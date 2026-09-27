@@ -19,7 +19,7 @@ Current phase: `docs/status.json`. Phase gates and exit criteria: docs/phases.md
 
 ## Tooling notes
 - npm workspaces (ADR 015), Node pinned in .nvmrc. Run a package script with `npm run <x> -w @cmtodo/<pkg>`.
-- TypeScript is pinned to 6.0.x because typescript-eslint does not support TS 7 yet.
+- TypeScript 7 (`@typescript/native`, the `tsc` binary) does all type checking. The `typescript` package is aliased to `@typescript/typescript6` (binary `tsc6`) only because tools like typescript-eslint, dependency-cruiser and later vue-tsc need the classic TS API, which TS 7 doesn't ship. Same setup as the Evolu repo.
 - npm 11 blocks dependency install scripts until approved: `npm install-scripts ls`, then `approve` or `deny`. Approvals live in package.json `allowScripts` and are pinned to exact versions.
 
 ## Commands
