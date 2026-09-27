@@ -96,3 +96,9 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
   - [FILT-17] operators are type-checked against fields.
   - [DATA-26] property keys can't shadow built-in names (a property keyed `title` would collide with the column).
   - The text syntax's details (operator spellings, how `under:"Title"` resolves titles to ids, durations like `1h30m`) are defined by the Peggy grammar and published in `docs/generated/filter-grammar.md`.
+
+## OQ-13 Project tasks show up in the Inbox
+
+- Status: open
+- Raised: 2026-09-27 (found with the fixture dataset, [VIEW-09]).
+- Notes: The confirmed Inbox filter is `open & no parent & no do & no tags`. A project is just a top-level task with children (ADR 007), and project roots usually have no do date or tags, so "Todo app", "Home" and "Finances" all appear in the Inbox (and in Anytime). Options: (a) keep the definition, so a project leaves the Inbox once it gets a tag or date; (b) exclude tasks with children: `open & no parent & no do & no tags & child_count = 0`, which the filter language can already express. Proposed: (b) for Inbox; Anytime stays as is (projects without dates belong there). Owner to decide; until then the spec's definition stands.

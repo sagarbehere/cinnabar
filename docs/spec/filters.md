@@ -41,7 +41,44 @@ estimate < 60m & energy = high
 no do & no parent            # Inbox
 ```
 
-Executable `filter-example` blocks (with expected matching task ids from `tests/fixtures`) replace these plain examples in Phase 1, once the fixture dataset exists.
+### Executable examples
+
+Each `filter-example` block is a filter followed by `→` and the ids of the tasks it matches in the fixture dataset (`tests/fixtures/dataset.ts`, today Sun 27 Sep 2026). A test runs every block, so these examples can't go stale.
+
+```filter-example
+do <= today & open
+→ car-insurance, electrician, evolu-spike, force-quit, headless, invoice, ios-test, property-tax, raw-sql, relay, storage-pressure
+```
+
+```filter-example
+do in this_week & open & (#work | #vps | priority >= P2)
+→ car-insurance, evolu-spike, headless, invoice, raw-sql, relay
+```
+
+```filter-example
+under:"Todo app" & !done
+→ evolu-spike, force-quit, headless, ios-test, raw-sql, relay, storage-pressure
+```
+
+```filter-example
+deadline within next 7d
+→ car-insurance, evolu-spike
+```
+
+```filter-example
+estimate < 60m & energy = high
+→ electrician
+```
+
+```filter-example
+no do & no parent            # Inbox
+→ finances, home, learn-rust, photo-library, printer-paper, standing-desk, todo-app
+```
+
+```filter-example
+context has_any [Laptop] & !done
+→ invoice, raw-sql, receipts
+```
 
 - **[FILT-04]** Every example above parses without error.
 - **[FILT-05]** `format(parse(text))` is canonical: formatting a parsed text and parsing it again yields the same canonical text. Covered by a property test.

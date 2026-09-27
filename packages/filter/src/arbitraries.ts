@@ -1,13 +1,8 @@
 // fast-check generators of valid, normalized filter ASTs (test support; not exported from index.ts).
 import fc from 'fast-check';
 import { NAMED_REL_DATES, NAMED_REL_RANGES, normalize, type Condition, type Filter, type Literal, type Op } from './ast';
-import { BUILTIN_FIELDS, OPS_BY_TYPE, STATUS_VALUES, type FieldInfo } from './fields';
+import { BUILTIN_FIELDS, OPS_BY_TYPE, STATUS_VALUES, type FieldInfo, type FilterProperty } from './fields';
 import { PROPERTIES, TASK_TITLES } from './testing';
-
-const FIELDS: FieldInfo[] = [
-  ...BUILTIN_FIELDS,
-  ...PROPERTIES.map((p) => ({ name: p.key, alias: p.key, type: p.type, settable: true, property: p })),
-];
 
 const date = fc
   .date({ min: new Date('2020-01-01T00:00:00Z'), max: new Date('2030-12-31T00:00:00Z'), noInvalidDate: true })
@@ -79,29 +74,36 @@ function condition(field: FieldInfo): fc.Arbitrary<Condition> {
   });
 }
 
-const leaf: fc.Arbitrary<Filter> = fc.oneof(
-  { weight: 8, arbitrary: fc.constantFrom(...FIELDS).chain(condition) },
-  {
-    weight: 1,
-    arbitrary: fc
-      .record({ under: fc.constantFrom(...Object.keys(TASK_TITLES), 'missing-id'), includeSelf: fc.boolean() })
-      .map(({ under, includeSelf }) => (includeSelf ? { under, includeSelf: true } : { under })),
-  },
-  { weight: 1, arbitrary: fc.constantFrom('estimate < 60', "title = 'a\"b'", 'depth > 1').map((sql) => ({ sql })) },
-);
+/** Generator of valid, normalized filters over the given properties and task ids. */
+export function makeFilterArb(properties: readonly FilterProperty[], taskIds: readonly string[], { sql = true } = {}): fc.Arbitrary<Filter> {
+  const fields: FieldInfo[] = [
+    ...BUILTIN_FIELDS,
+    ...properties.map((p) => ({ name: p.key, alias: p.key, type: p.type, settable: true, property: p })),
+  ];
+  const leaf: fc.Arbitrary<Filter> = fc.oneof(
+    { weight: 8, arbitrary: fc.constantFrom(...fields).chain(condition) },
+    {
+      weight: 1,
+      arbitrary: fc
+        .record({ under: fc.constantFrom(...taskIds, 'missing-id'), includeSelf: fc.boolean() })
+        .map(({ under, includeSelf }) => (includeSelf ? { under, includeSelf: true } : { under })),
+    },
+    ...(sql ? [{ weight: 1, arbitrary: fc.constantFrom('estimate < 60', "title = 'a\"b'", 'depth > 1').map((s) => ({ sql: s })) }] : []),
+  );
+  const tree = fc.letrec<{ node: Filter }>((tie) => ({
+    node: fc.oneof(
+      { depthSize: 'small', withCrossShrink: true },
+      leaf,
+      fc.array(tie('node'), { maxLength: 3 }).map((all) => ({ all })),
+      fc.array(tie('node'), { minLength: 1, maxLength: 3 }).map((any) => ({ any })),
+      tie('node').map((not) => ({ not })),
+    ),
+  })).node;
+  return tree.map(normalize);
+}
 
-const tree = fc.letrec<{ node: Filter }>((tie) => ({
-  node: fc.oneof(
-    { depthSize: 'small', withCrossShrink: true },
-    leaf,
-    fc.array(tie('node'), { maxLength: 3 }).map((all) => ({ all })),
-    fc.array(tie('node'), { minLength: 1, maxLength: 3 }).map((any) => ({ any })),
-    tie('node').map((not) => ({ not })),
-  ),
-})).node;
-
-/** Valid, normalized filters. */
-export const filterArb: fc.Arbitrary<Filter> = tree.map(normalize);
+/** Valid, normalized filters over the test context. */
+export const filterArb: fc.Arbitrary<Filter> = makeFilterArb(PROPERTIES, Object.keys(TASK_TITLES));
 
 /** Filters without raw SQL (for the reference evaluator). */
-export const evaluableFilterArb: fc.Arbitrary<Filter> = filterArb.filter((f) => !JSON.stringify(f).includes('"sql"'));
+export const evaluableFilterArb: fc.Arbitrary<Filter> = makeFilterArb(PROPERTIES, Object.keys(TASK_TITLES), { sql: false });
