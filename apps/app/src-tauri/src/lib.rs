@@ -1,0 +1,7 @@
+// The desktop shell: one window hosting the web UI. All app logic lives in the TypeScript packages.
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+  tauri::Builder::default()
+    .run(tauri::generate_context!())
+    .expect("error while running the app");
+}

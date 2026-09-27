@@ -12,7 +12,8 @@
     "packages/filter",
     "packages/storage",
     "packages/core",
-    "packages/ui"
+    "packages/ui",
+    "apps/app"
   ],
   "scripts": {
     "prepare": "lefthook install || true",
@@ -26,16 +27,22 @@
     "docs:gen": "tsx scripts/docs-gen.ts",
     "docs:check": "tsx scripts/docs-gen.ts --check",
     "verify": "npm run gen:check && npm run typecheck && npm run lint && npm run lint:deps && npm run lint:css && npm test && npm run spec:check && npm run docs:check",
-    "gen": "tsx scripts/gen-parser.ts",
-    "gen:check": "tsx scripts/gen-parser.ts --check",
+    "gen": "tsx scripts/gen.ts",
+    "gen:check": "tsx scripts/gen.ts --check",
     "schema:snapshot": "tsx -e \"import { SCHEMA } from './packages/storage/src/schema'; import { writeFileSync } from 'node:fs'; writeFileSync('packages/storage/src/schema.snapshot.json', JSON.stringify(SCHEMA, null, 2) + '\\n');\"",
     "bench": "tsx scripts/bench.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@histoire/plugin-vue": "1.0.0-beta.1",
+    "@playwright/test": "1.63.0",
+    "@tailwindcss/vite": "4.3.3",
+    "@tauri-apps/cli": "2.12.0",
     "@types/better-sqlite3": "9.6.0",
     "@types/node": "24.19.0",
     "@typescript/native": "npm:typescript@7.0.2",
+    "@vitejs/plugin-vue": "6.0.9",
+    "@vue/test-utils": "2.5.1",
     "better-sqlite3": "12.11.1",
     "dependency-cruiser": "18.4.0",
     "eslint": "10.11.0",
@@ -43,14 +50,20 @@
     "fast-check": "4.10.2",
     "fast-glob": "3.3.3",
     "globals": "17.12.0",
+    "happy-dom": "20.14.5",
+    "histoire": "1.0.0-beta.1",
     "lefthook": "2.1.14",
     "peggy": "5.1.0",
+    "postcss-html": "2.0.0",
     "stylelint": "17.15.0",
     "stylelint-config-standard": "40.0.0",
+    "tailwindcss": "4.3.3",
     "tsx": "4.23.15",
     "typescript": "npm:@typescript/typescript6@6.0.2",
     "typescript-eslint": "8.70.1",
+    "vite": "7.3.6",
     "vitest": "5.0.2",
+    "vue-tsc": "3.3.11",
     "yaml": "2.9.1"
   },
   "allowScripts": {
@@ -58,6 +71,7 @@
     "lefthook@2.1.14": true,
     "unrs-resolver@1.12.2": true,
     "fsevents": false,
-    "better-sqlite3@12.11.1": true
+    "better-sqlite3@12.11.1": true,
+    "vue-demi@0.14.10": true
   }
 }

@@ -19,6 +19,7 @@
 | [015](015-npm-workspaces-instead-of-pnpm.md) | npm workspaces instead of pnpm | accepted |
 | [016](016-iphone-as-pwa.md) | iPhone ships as a PWA, not a Tauri iOS app (amends 001) | accepted |
 | [017](017-phase-1-storage-and-dependencies.md) | Phase 1 storage: plain-SQL tasks_v, runtime dependencies | accepted |
+| [018](018-phase-2-ui-dependencies.md) | Phase 2 UI stack and dependencies (Vite 7 for Histoire) | proposed |
 
 ## Rules
 

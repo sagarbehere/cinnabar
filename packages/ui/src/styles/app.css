@@ -1,0 +1,58 @@
+/* App-wide styles: Tailwind v4 reading the design tokens, the self-hosted fonts, and base rules.
+   Colors, fonts, radii and sizes are defined only in ../../tokens.css ([UI-01]). */
+@import 'tailwindcss';
+@import '../../tokens.css';
+@import '@fontsource/newsreader/400.css';
+@import '@fontsource/newsreader/500.css';
+@import '@fontsource/instrument-sans/400.css';
+@import '@fontsource/instrument-sans/500.css';
+@import '@fontsource/instrument-sans/600.css';
+@import '@fontsource/jetbrains-mono/400.css';
+
+@source '../';
+@source '../../../../apps/app/src';
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-side: var(--side);
+  --color-pane: var(--pane);
+  --color-ink: var(--ink);
+  --color-mute: var(--mute);
+  --color-line: var(--line);
+  --color-acc: var(--acc);
+  --color-acc-soft: var(--acc-soft);
+  --color-row-sel: var(--row-sel);
+  --color-nav-sel: var(--nav-sel);
+  --color-red: var(--red);
+  --color-chip: var(--chip);
+  --color-star: var(--star);
+  --color-ok: var(--ok);
+  --font-display: var(--font-display);
+  --font-body: var(--font-body);
+  --font-mono: var(--font-mono);
+  --radius-row: var(--radius-row);
+  --radius-control: var(--radius-control);
+}
+
+@layer base {
+  html,
+  body,
+  #app {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 15px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* [UI-31] Keyboard focus is always visible. */
+  :focus-visible {
+    outline: 2px solid var(--acc);
+    outline-offset: 2px;
+  }
+}

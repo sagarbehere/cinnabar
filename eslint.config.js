@@ -29,11 +29,11 @@ export default tseslint.config(
   },
   {
     // Tests and test support may use the root devDependencies (vitest, fast-check, better-sqlite3).
-    files: ['**/*.test.ts', 'packages/*/src/testing.ts', 'packages/*/src/arbitraries.ts', 'tests/**', 'scripts/**'],
+    files: ['**/*.test.ts', '**/*.spec.ts', '**/*.story.vue', 'packages/*/src/testing.ts', 'packages/*/src/arbitraries.ts', 'tests/**', 'scripts/**', '**/vite.config.ts', '**/histoire.config.ts', '**/playwright.config.ts'],
     rules: {
       'import-x/no-extraneous-dependencies': [
         'error',
-        { devDependencies: true, packageDir: [import.meta.dirname, ...['filter', 'storage', 'core', 'ui'].map((p) => `${import.meta.dirname}/packages/${p}`)] },
+        { devDependencies: true, packageDir: [import.meta.dirname, ...['filter', 'storage', 'core', 'ui'].map((p) => `${import.meta.dirname}/packages/${p}`), `${import.meta.dirname}/apps/app`] },
       ],
     },
   },
