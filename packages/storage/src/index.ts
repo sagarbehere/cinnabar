@@ -1,2 +1,5 @@
-// Storage adapters (in-memory SQLite in Phase 1, Evolu after the Phase 0 spike).
-export {};
+// Storage: the adapter interface, the physical schema and the tasks_v projection.
+// The Node-only SQLite adapter is at `@cmtodo/storage/sqlite`.
+export * from './adapter';
+export * from './schema';
+export * from './tasks-view';

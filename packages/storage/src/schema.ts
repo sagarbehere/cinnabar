@@ -1,0 +1,88 @@
+// The physical schema shared by every adapter (docs/spec/data-model.md). Column names follow the
+// spec, except the system columns, which use Evolu's names: createdAt, updatedAt, isDeleted.
+// The schema is append-only ([DATA-23]): never rename or remove a table or column, never change a type.
+import type { TableName } from './adapter';
+
+export type ColumnType = 'text' | 'integer' | 'real' | 'json' | 'boolean';
+
+export const SYSTEM_COLUMNS = ['createdAt', 'updatedAt', 'isDeleted'] as const;
+
+export const SCHEMA: Readonly<Record<TableName, Readonly<Record<string, ColumnType>>>> = {
+  task: {
+    parent_id: 'text',
+    order_key: 'text',
+    title: 'text',
+    notes: 'text',
+    status: 'text',
+    completed_at: 'text',
+    do_date: 'text',
+    do_time: 'text',
+    due_date: 'text',
+    deadline: 'text',
+    recurrence: 'json',
+    created_by: 'text',
+    updated_by: 'text',
+  },
+  task_prop: {
+    task_id: 'text',
+    property_id: 'text',
+    value: 'json',
+    orphaned: 'json',
+  },
+  task_tag: {
+    task_id: 'text',
+    tag: 'text',
+  },
+  property_def: {
+    key: 'text',
+    name: 'text',
+    type: 'text',
+    options: 'json',
+    default_value: 'json',
+    show_as_chip: 'boolean',
+    order_key: 'text',
+  },
+  view: {
+    name: 'text',
+    icon: 'text',
+    color: 'text',
+    filter: 'json',
+    layout: 'text',
+    layout_opts: 'json',
+    sort: 'json',
+    group_by: 'json',
+    hierarchy_mode: 'text',
+    chip_props: 'json',
+    drop_rules: 'json',
+    pinned: 'boolean',
+    sidebar_group_id: 'text',
+    order_key: 'text',
+    is_builtin: 'boolean',
+  },
+  sidebar_group: {
+    name: 'text',
+    order_key: 'text',
+  },
+};
+
+const SQL_TYPE: Record<ColumnType, string> = { text: 'TEXT', integer: 'INTEGER', real: 'REAL', json: 'TEXT', boolean: 'INTEGER' };
+
+/** CREATE TABLE statements for a plain SQLite database (the SQLite adapter). */
+export function createTablesSql(): string {
+  const tables = Object.entries(SCHEMA).map(([table, columns]) => {
+    const cols = [
+      'id TEXT PRIMARY KEY',
+      ...Object.entries(columns).map(([name, type]) => `${name} ${SQL_TYPE[type]}`),
+      'createdAt TEXT NOT NULL',
+      'updatedAt TEXT NOT NULL',
+      'isDeleted INTEGER NOT NULL DEFAULT 0',
+    ];
+    return `CREATE TABLE IF NOT EXISTS ${table} (${cols.join(', ')});`;
+  });
+  return [
+    ...tables,
+    'CREATE INDEX IF NOT EXISTS task_parent ON task (parent_id);',
+    'CREATE INDEX IF NOT EXISTS task_prop_task ON task_prop (task_id, property_id);',
+    'CREATE INDEX IF NOT EXISTS task_tag_task ON task_tag (task_id, tag);',
+  ].join('\n');
+}

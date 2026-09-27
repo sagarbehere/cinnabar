@@ -1,0 +1,57 @@
+{
+  "task": {
+    "parent_id": "text",
+    "order_key": "text",
+    "title": "text",
+    "notes": "text",
+    "status": "text",
+    "completed_at": "text",
+    "do_date": "text",
+    "do_time": "text",
+    "due_date": "text",
+    "deadline": "text",
+    "recurrence": "json",
+    "created_by": "text",
+    "updated_by": "text"
+  },
+  "task_prop": {
+    "task_id": "text",
+    "property_id": "text",
+    "value": "json",
+    "orphaned": "json"
+  },
+  "task_tag": {
+    "task_id": "text",
+    "tag": "text"
+  },
+  "property_def": {
+    "key": "text",
+    "name": "text",
+    "type": "text",
+    "options": "json",
+    "default_value": "json",
+    "show_as_chip": "boolean",
+    "order_key": "text"
+  },
+  "view": {
+    "name": "text",
+    "icon": "text",
+    "color": "text",
+    "filter": "json",
+    "layout": "text",
+    "layout_opts": "json",
+    "sort": "json",
+    "group_by": "json",
+    "hierarchy_mode": "text",
+    "chip_props": "json",
+    "drop_rules": "json",
+    "pinned": "boolean",
+    "sidebar_group_id": "text",
+    "order_key": "text",
+    "is_builtin": "boolean"
+  },
+  "sidebar_group": {
+    "name": "text",
+    "order_key": "text"
+  }
+}

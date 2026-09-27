@@ -1,2 +1,42 @@
-// StorageAdapter interface (Phase 1). core may import only this file. See docs/spec/sync-security.md.
-export {};
+// The StorageAdapter interface. `core` depends only on this file ([SYNC-01]).
+// Implementations: the SQLite adapter (tests, benchmarks) and the Evolu adapter (apps).
+
+export type SqlValue = string | number | null;
+export type Row = Record<string, SqlValue>;
+
+/** SQL with `?` placeholders and the values to bind, in order. */
+export interface SqlQuery {
+  sql: string;
+  params: readonly unknown[];
+}
+
+export type TableName = 'task' | 'task_prop' | 'task_tag' | 'property_def' | 'view' | 'sidebar_group';
+
+export type MutationOp =
+  /** Inserts a row; `id` is generated unless given. */
+  | { type: 'insert'; table: TableName; values: Row }
+  /** Updates the given columns of an existing row. */
+  | { type: 'update'; table: TableName; id: string; values: Row }
+  /** Inserts the row if it doesn't exist, otherwise updates the given columns. */
+  | { type: 'upsert'; table: TableName; id: string; values: Row };
+
+export interface MutationResult {
+  /** The id of each op's row, in op order. */
+  ids: string[];
+}
+
+export interface StorageAdapter {
+  /** A random id in the storage layer's format. */
+  createId(): string;
+  /** A deterministic id derived from a string ([DATA-21], [DATA-25]). */
+  idFromString(key: string): string;
+  /** Runs a read-only query. */
+  query<R extends Row = Row>(q: SqlQuery): Promise<R[]>;
+  /**
+   * Runs a query now and again whenever data it may depend on changes, locally or by sync
+   * ([SYNC-03]). Returns an unsubscribe function.
+   */
+  subscribe<R extends Row = Row>(q: SqlQuery, onRows: (rows: R[]) => void): () => void;
+  /** Applies all ops in one transaction: all persist or none do ([SYNC-02]). */
+  mutate(ops: readonly MutationOp[]): Promise<MutationResult>;
+}

@@ -106,7 +106,7 @@ UI state: expanded nodes, "Show N completed" expansion, pane width, last view, t
 
 ## `tasks_v` (query-time projection)
 
-A Kysely builder (a CTE if `CREATE VIEW` isn't possible in the storage layer). Filters compile against it and raw SQL views query it.
+Plain SQL common table expressions built from the current property definitions (ADR 017), so every adapter runs the same projection. Filters compile against it and raw SQL views query it. Tasks whose parent chain loops are listed with NULL `depth`, `root_id` and `ancestor_ids`.
 
 - **[DATA-14]** `tasks_v` exposes every `task` column, plus `tags` as a JSON array of the task's non-deleted `task_tag` values, sorted.
 - **[DATA-15]** `tasks_v` exposes one typed column per non-deleted `property_def`, taken from its `task_prop` rows. For `select` properties it also exposes a sibling `<key>__rank` column holding the option's position, for ordering and comparison.
