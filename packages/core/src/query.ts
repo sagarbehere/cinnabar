@@ -1,0 +1,138 @@
+// Reading: property definitions, filter contexts and tasks_v queries.
+import {
+  compileFilter, MATCH_ALL,
+  type CompileContext, type Filter, type FilterProperty, type InvertContext, type SchemaContext, type TaskRow,
+} from '@cmtodo/filter';
+import type { Row } from '@cmtodo/storage/adapter';
+import type { CoreContext } from './context';
+
+export interface SelectOptionDef {
+  id: string;
+  label: string;
+  color?: string;
+}
+
+export interface PropertyDef {
+  id: string;
+  key: string;
+  name: string;
+  type: FilterProperty['type'];
+  options: SelectOptionDef[];
+  default_value: unknown;
+  show_as_chip: boolean;
+  order_key: string;
+}
+
+const json = <T>(v: unknown, fallback: T): T => (typeof v === 'string' && v !== '' ? (JSON.parse(v) as T) : fallback);
+
+export async function loadProperties(ctx: CoreContext): Promise<PropertyDef[]> {
+  const rows = await ctx.storage.query({
+    sql: 'SELECT * FROM property_def WHERE isDeleted IS NOT 1 ORDER BY order_key, id',
+    params: [],
+  });
+  return rows.map((r) => ({
+    id: r.id as string,
+    key: r.key as string,
+    name: r.name as string,
+    type: r.type as PropertyDef['type'],
+    options: json<SelectOptionDef[]>(r.options, []),
+    default_value: json<unknown>(r.default_value, null),
+    show_as_chip: r.show_as_chip === 1,
+    order_key: r.order_key as string,
+  }));
+}
+
+/** Everything needed to parse, format, compile and invert filters against current data. */
+export interface Schema {
+  properties: PropertyDef[];
+  filter: SchemaContext;
+  compile: CompileContext;
+  invert: InvertContext;
+}
+
+export async function loadSchema(ctx: CoreContext): Promise<Schema> {
+  const properties = await loadProperties(ctx);
+  const titles = (await ctx.storage.query({ sql: 'SELECT id, title FROM task WHERE isDeleted IS NOT 1', params: [] })) as {
+    id: string;
+    title: string;
+  }[];
+  const byTitle = new Map<string, string[]>();
+  const titleOf = new Map<string, string>();
+  for (const t of titles) {
+    titleOf.set(t.id, t.title);
+    byTitle.set(t.title, [...(byTitle.get(t.title) ?? []), t.id]);
+  }
+  const filter: SchemaContext = {
+    properties: properties.map((p) => ({ id: p.id, key: p.key, type: p.type, options: p.options })),
+    tasks: { idsByTitle: (t) => byTitle.get(t) ?? [], titleOf: (id) => titleOf.get(id) },
+  };
+  const compile: CompileContext = { ...filter, today: ctx.clock.today(), weekStart: ctx.weekStart };
+  const ancestors = await ancestorMap(ctx);
+  return { properties, filter, compile, invert: { ...compile, ancestorIdsOf: (id) => ancestors.get(id) } };
+}
+
+async function ancestorMap(ctx: CoreContext): Promise<Map<string, string[]>> {
+  const parents = (await ctx.storage.query({ sql: 'SELECT id, parent_id FROM task WHERE isDeleted IS NOT 1', params: [] })) as {
+    id: string;
+    parent_id: string | null;
+  }[];
+  const parentOf = new Map(parents.map((p) => [p.id, p.parent_id]));
+  const result = new Map<string, string[]>();
+  for (const { id } of parents) {
+    const chain: string[] = [];
+    const seen = new Set([id]);
+    let p = parentOf.get(id) ?? null;
+    while (p !== null && parentOf.has(p) && !seen.has(p)) {
+      chain.push(p);
+      seen.add(p);
+      p = parentOf.get(p) ?? null;
+    }
+    result.set(id, chain);
+  }
+  return result;
+}
+
+/** The SQL prefix that brings tasks_v into scope. */
+export const withTasksView = (ctx: CoreContext, schema: Schema) =>
+  `WITH RECURSIVE ${ctx.storage.tasksViewSql(schema.filter.properties)}`;
+
+export function decodeTaskRow(row: Row, schema: Schema): TaskRow {
+  const out: Record<string, unknown> = { ...row };
+  out.tags = json<string[]>(row.tags, []);
+  out.ancestor_ids = row.ancestor_ids === null ? undefined : json<string[]>(row.ancestor_ids, []);
+  for (const p of schema.properties) if (p.type === 'multi_select') out[p.key] = json<string[] | null>(row[p.key], null);
+  return out as TaskRow;
+}
+
+export interface TaskQuery {
+  filter?: Filter;
+  /** Restrict to these task ids. */
+  ids?: readonly string[];
+}
+
+/** Tasks matching a filter, as decoded tasks_v rows, in sibling order. */
+export async function queryTasks(ctx: CoreContext, schema: Schema, q: TaskQuery = {}): Promise<TaskRow[]> {
+  const compiled = compileFilter(q.filter ?? MATCH_ALL, schema.compile);
+  const idClause = q.ids ? ` AND id IN (${q.ids.map(() => '?').join(', ') || 'NULL'})` : '';
+  const rows = await ctx.storage.query({
+    sql: `${withTasksView(ctx, schema)} SELECT * FROM tasks_v WHERE ${compiled.sql}${idClause} ORDER BY order_key, id`,
+    params: [...compiled.params, ...(q.ids ?? [])],
+  });
+  return rows.map((r) => decodeTaskRow(r, schema));
+}
+
+export async function getTask(ctx: CoreContext, schema: Schema, id: string): Promise<TaskRow | undefined> {
+  const [row] = await queryTasks(ctx, schema, { ids: [id] });
+  return row;
+}
+
+/** Ids of a task's live descendants (not including the task), cycle-safe. */
+export async function descendantIds(ctx: CoreContext, id: string): Promise<string[]> {
+  const rows = (await ctx.storage.query({
+    sql: `WITH RECURSIVE sub(id) AS (SELECT id FROM task WHERE parent_id = ? AND isDeleted IS NOT 1
+            UNION SELECT t.id FROM task t JOIN sub ON t.parent_id = sub.id WHERE t.isDeleted IS NOT 1)
+          SELECT id FROM sub`,
+    params: [id],
+  })) as { id: string }[];
+  return rows.map((r) => r.id).filter((x) => x !== id);
+}

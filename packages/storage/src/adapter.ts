@@ -10,6 +10,24 @@ export interface SqlQuery {
   params: readonly unknown[];
 }
 
+/** What the tasks_v projection needs to know about a custom property. */
+export interface PropertyColumn {
+  id: string;
+  key: string;
+  type: string;
+  options?: readonly { id: string }[];
+}
+
+/** A value written to a column, with its hybrid-logical-clock timestamp (for history and sync). */
+export interface ColumnChange {
+  table: TableName;
+  id: string;
+  column: string;
+  value: SqlValue;
+  /** Sortable timestamp; later wins. */
+  ts: string;
+}
+
 export type TableName = 'task' | 'task_prop' | 'task_tag' | 'property_def' | 'view' | 'sidebar_group';
 
 export type MutationOp =
@@ -39,4 +57,11 @@ export interface StorageAdapter {
   subscribe<R extends Row = Row>(q: SqlQuery, onRows: (rows: R[]) => void): () => void;
   /** Applies all ops in one transaction: all persist or none do ([SYNC-02]). */
   mutate(ops: readonly MutationOp[]): Promise<MutationResult>;
+  /**
+   * The CTEs defining `tasks_v` for the given properties, to place after `WITH RECURSIVE`
+   * ([DATA-14]–[DATA-16]).
+   */
+  tasksViewSql(properties: readonly PropertyColumn[]): string;
+  /** Past values of one column, newest first, where the adapter keeps history ([TREE-09]). */
+  columnHistory?(table: TableName, id: string, column: string): Promise<ColumnChange[]>;
 }

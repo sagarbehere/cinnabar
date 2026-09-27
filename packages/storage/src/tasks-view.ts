@@ -1,13 +1,9 @@
 // tasks_v: the query-time projection filters compile against ([DATA-14]–[DATA-16], [TREE-08]).
 // It's plain SQL (common table expressions), so every adapter can run it.
 
-/** What tasks_v needs to know about a property (structurally a subset of the filter package's type). */
-export interface PropertyColumn {
-  id: string;
-  key: string;
-  type: string;
-  options?: readonly { id: string }[];
-}
+import type { PropertyColumn } from './adapter';
+
+export type { PropertyColumn };
 
 const ident = (name: string) => `"${name.replace(/"/g, '""')}"`;
 const literal = (s: string) => `'${s.replace(/'/g, "''")}'`;

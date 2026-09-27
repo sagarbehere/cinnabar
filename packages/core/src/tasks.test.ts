@@ -1,0 +1,310 @@
+import { describe, expect, it } from 'vitest';
+import { getTask, queryTasks } from './query';
+import {
+  addTagTx, completeTaskTx, createPropertyTx, deleteTaskTx, indentTx, inTx, moveTaskTx, openDescendantIds, outdentTx,
+  removeTagTx, setPropertyTx, setTagsTx, tagsOf, taskPropId, taskTagId, updateTaskTx,
+} from './tasks';
+import { addMockProperties, createTestCore, optionId, type TestCore } from './testing';
+
+const children = async (t: TestCore, parentId: string | null) => {
+  const rows = await t.storage.query({
+    sql: `SELECT title FROM task WHERE isDeleted IS NOT 1 AND ${parentId ? 'parent_id = ?' : 'parent_id IS NULL'} ORDER BY order_key, id`,
+    params: parentId ? [parentId] : [],
+  });
+  return rows.map((r) => r.title);
+};
+const row = async (t: TestCore, id: string) => (await getTask(t.ctx, await t.schema(), id))!;
+
+describe('task fields', () => {
+  it('[DATA-05] requires a non-empty title', async () => {
+    const t = createTestCore();
+    await expect(t.task({ title: '   ' })).rejects.toThrow('A task needs a title.');
+    const id = await t.task({ title: '  Buy milk ' });
+    expect((await row(t, id)).title).toBe('Buy milk');
+    await expect(inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, id, { title: '' }))).rejects.toThrow('A task needs a title.');
+  });
+
+  it('[DATA-06] status is open, done or cancelled', async () => {
+    const t = createTestCore();
+    const id = await t.task({ title: 'x' });
+    expect((await row(t, id)).status).toBe('open');
+    await expect(inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, id, { status: 'paused' }))).rejects.toThrow(/open, done or cancelled/);
+    await inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, id, { status: 'cancelled' }));
+    expect((await row(t, id)).status).toBe('cancelled');
+  });
+
+  it('[DATA-07] completed_at is set when leaving open and cleared on reopen', async () => {
+    const t = createTestCore();
+    const id = await t.task({ title: 'x' });
+    expect((await row(t, id)).completed_at).toBeNull();
+    await inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, id, { status: 'done' }));
+    const done = (await row(t, id)).completed_at as string;
+    expect(done).toMatch(/^2026-09-27T09:00:\d\d\.000Z$/);
+    await inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, id, { status: 'cancelled' }));
+    expect((await row(t, id)).completed_at).toBe(done); // done → cancelled keeps the original time
+    await inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, id, { status: 'open' }));
+    expect((await row(t, id)).completed_at).toBeNull();
+  });
+
+  it('[DATA-02] date fields are floating YYYY-MM-DD dates, stored as given', async () => {
+    const t = createTestCore();
+    const id = await t.task({ title: 'x', do_date: '2026-09-27', due_date: '2026-10-01', deadline: '2026-12-31' });
+    expect(await row(t, id)).toMatchObject({ do_date: '2026-09-27', due_date: '2026-10-01', deadline: '2026-12-31' });
+    await expect(t.task({ title: 'y', do_date: '2026-09-27T10:00:00Z' })).rejects.toThrow(/YYYY-MM-DD/);
+    await expect(t.task({ title: 'y', deadline: '2026-02-30' })).rejects.toThrow(/YYYY-MM-DD/);
+  });
+
+  it('[DATA-10] do_time is optional and HH:MM', async () => {
+    const t = createTestCore();
+    const id = await t.task({ title: 'x', do_time: '17:30' });
+    expect((await row(t, id)).do_time).toBe('17:30');
+    expect((await row(t, await t.task({ title: 'y' }))).do_time).toBeNull();
+    await expect(t.task({ title: 'z', do_time: '5pm' })).rejects.toThrow(/HH:MM/);
+    await expect(t.task({ title: 'z', do_time: '24:00' })).rejects.toThrow(/HH:MM/);
+  });
+
+  it('[DATA-09] every mutation records updated_by; creation records created_by', async () => {
+    const mac = createTestCore({ device: 'mac-studio' });
+    const id = await mac.task({ title: 'x' });
+    expect(await row(mac, id)).toMatchObject({ created_by: 'mac-studio', updated_by: 'mac-studio' });
+    const hermes = { ...mac.ctx, device: 'hermes' };
+    const before = (await row(mac, id)).updated_at as string;
+    await inTx(hermes, (tx) => updateTaskTx(tx, hermes, id, { do_date: '2026-09-28' }));
+    const after = await row(mac, id);
+    expect(after).toMatchObject({ created_by: 'mac-studio', updated_by: 'hermes' });
+    expect((after.updated_at as string) > before).toBe(true);
+    await inTx(mac.ctx, (tx) => addTagTx(tx, mac.ctx, id, 'work'));
+    expect((await row(mac, id)).updated_by).toBe('mac-studio');
+  });
+});
+
+describe('tags', () => {
+  it('[DATA-08] tags are stored lowercase without a leading #', async () => {
+    const t = createTestCore();
+    const id = await t.task({ title: 'x', tags: ['#Work', 'Deep Work'] });
+    expect(await tagsOf(t.ctx, id)).toEqual(['deep work', 'work']);
+    expect((await row(t, id)).tags).toEqual(['deep work', 'work']);
+  });
+
+  it('[DATA-24] each tag is its own row, so concurrent edits of different tags merge', async () => {
+    const t = createTestCore();
+    const id = await t.task({ title: 'x' });
+    await inTx(t.ctx, async (tx) => {
+      await addTagTx(tx, t.ctx, id, 'work');
+      await addTagTx(tx, t.ctx, id, 'calls');
+    });
+    const rows = await t.storage.query({ sql: 'SELECT tag FROM task_tag WHERE task_id = ? ORDER BY tag', params: [id] });
+    expect(rows).toEqual([{ tag: 'calls' }, { tag: 'work' }]);
+  });
+
+  it('[DATA-25] a tag row id is derived from (task, tag); remove and re-add reuse it', async () => {
+    const t = createTestCore();
+    const id = await t.task({ title: 'x', tags: ['work'] });
+    const tagRow = taskTagId(t.ctx, id, 'work');
+    expect(tagRow).toBe(t.storage.idFromString(`task_tag:${id}:work`));
+    await inTx(t.ctx, (tx) => removeTagTx(tx, t.ctx, id, 'work'));
+    await inTx(t.ctx, (tx) => addTagTx(tx, t.ctx, id, 'WORK'));
+    const rows = await t.storage.query({ sql: 'SELECT id, isDeleted FROM task_tag WHERE task_id = ?', params: [id] });
+    expect(rows).toEqual([{ id: tagRow, isDeleted: 0 }]);
+    await inTx(t.ctx, (tx) => setTagsTx(tx, t.ctx, id, ['calls']));
+    expect(await tagsOf(t.ctx, id)).toEqual(['calls']);
+  });
+});
+
+describe('custom properties', () => {
+  it('[DATA-11] keys match [a-z][a-z0-9_]* and are unique', async () => {
+    const t = createTestCore();
+    const add = async (key: string) => {
+      const s = await t.schema();
+      return inTx(t.ctx, async (tx) => {
+        await createPropertyTx(tx, t.ctx, s, { key, name: key, type: 'text' });
+      });
+    };
+    await add('waiting_on');
+    for (const bad of ['Waiting', '9lives', 'with-dash', '']) await expect(add(bad)).rejects.toThrow(/can’t be a property key/);
+    await expect(add('waiting_on')).rejects.toThrow(/already exists/);
+  });
+
+  it('[DATA-26] keys can’t shadow built-in names or keywords', async () => {
+    const t = createTestCore();
+    const s = await t.schema();
+    for (const bad of ['title', 'status', 'do', 'parent', 'tags', 'open', 'under', 'priority__rank']) {
+      await expect(inTx(t.ctx, async (tx) => void (await createPropertyTx(tx, t.ctx, s, { key: bad, name: bad, type: 'text' })))).rejects.toThrow(/can’t be a property key/);
+    }
+  });
+
+  it('[DATA-12] select options are ordered with ids, and values store ids', async () => {
+    const t = createTestCore();
+    await addMockProperties(t);
+    const s = await t.schema();
+    expect(s.properties.find((p) => p.key === 'priority')!.options.map((o) => o.label)).toEqual(['P1', 'P2', 'P3', 'P4']);
+    const p2 = optionId(s, 'priority', 'P2');
+    const id = await t.task({ title: 'x', props: { priority: p2 } });
+    expect((await row(t, id)).priority).toBe(p2);
+    await expect(t.task({ title: 'y', props: { priority: 'P2' } })).rejects.toThrow(/one of its options/);
+  });
+
+  it('[DATA-20] each value is its own row, so different properties merge independently', async () => {
+    const t = createTestCore();
+    await addMockProperties(t);
+    const s = await t.schema();
+    const id = await t.task({ title: 'x', props: { estimate: 60, energy: optionId(s, 'energy', 'high') } });
+    const rows = await t.storage.query({ sql: 'SELECT property_id FROM task_prop WHERE task_id = ?', params: [id] });
+    expect(rows).toHaveLength(2);
+    expect(await row(t, id)).toMatchObject({ estimate: 60, energy: optionId(s, 'energy', 'high') });
+  });
+
+  it('[DATA-21] a value row id is derived from (task, property); setting it again reuses the row', async () => {
+    const t = createTestCore();
+    await addMockProperties(t);
+    const s = await t.schema();
+    const id = await t.task({ title: 'x', props: { estimate: 15 } });
+    await inTx(t.ctx, (tx) => setPropertyTx(tx, t.ctx, s, id, 'estimate', 45));
+    const estimate = s.properties.find((p) => p.key === 'estimate')!;
+    const rows = await t.storage.query({ sql: 'SELECT id, value FROM task_prop WHERE task_id = ?', params: [id] });
+    expect(rows).toEqual([{ id: taskPropId(t.ctx, id, estimate.id), value: '45' }]);
+  });
+
+  it('[DATA-22] value rows reference the property id, not its key', async () => {
+    const t = createTestCore();
+    await addMockProperties(t);
+    const s = await t.schema();
+    const id = await t.task({ title: 'x', props: { estimate: 30 } });
+    const estimate = s.properties.find((p) => p.key === 'estimate')!;
+    expect(await t.storage.query({ sql: 'SELECT property_id FROM task_prop WHERE task_id = ?', params: [id] })).toEqual([{ property_id: estimate.id }]);
+    // Renaming the key touches only property_def; the value follows automatically.
+    await t.storage.mutate([{ type: 'update', table: 'property_def', id: estimate.id, values: { key: 'effort' } }]);
+    expect((await row(t, id)).effort).toBe(30);
+  });
+
+  it('validates values by property type', async () => {
+    const t = createTestCore();
+    await addMockProperties(t);
+    await expect(t.task({ title: 'x', props: { estimate: 1.5 } })).rejects.toThrow(/whole number of minutes/);
+    await expect(t.task({ title: 'x', props: { nope: 1 } })).rejects.toThrow(/no property "nope"/);
+  });
+});
+
+describe('hierarchy', () => {
+  it('[TREE-01] nesting depth is unlimited', async () => {
+    const t = createTestCore();
+    let parent: string | null = null;
+    for (let i = 0; i < 40; i++) parent = await t.task({ title: `level ${i}`, parentId: parent });
+    expect((await row(t, parent!)).depth).toBe(39);
+  });
+
+  it('[TREE-02] moving a task moves its whole subtree', async () => {
+    const t = createTestCore();
+    const a = await t.task({ title: 'A' });
+    const b = await t.task({ title: 'B' });
+    const child = await t.task({ title: 'child', parentId: a });
+    const grandchild = await t.task({ title: 'grandchild', parentId: child });
+    await inTx(t.ctx, (tx) => moveTaskTx(tx, t.ctx, child, b));
+    expect(await row(t, grandchild)).toMatchObject({ depth: 2, root_id: b, ancestor_ids: [child, b] });
+  });
+
+  it('[TREE-03] moving a task into its own subtree is rejected', async () => {
+    const t = createTestCore();
+    const a = await t.task({ title: 'A' });
+    const child = await t.task({ title: 'child', parentId: a });
+    const grandchild = await t.task({ title: 'grandchild', parentId: child });
+    for (const target of [a, child, grandchild]) {
+      await expect(inTx(t.ctx, (tx) => moveTaskTx(tx, t.ctx, a, target))).rejects.toThrow('A task can’t be moved into its own subtree.');
+    }
+  });
+
+  it('[TREE-04] changing the parent is always allowed otherwise', async () => {
+    const t = createTestCore();
+    const a = await t.task({ title: 'A' });
+    const b = await t.task({ title: 'B', parentId: a });
+    await inTx(t.ctx, (tx) => moveTaskTx(tx, t.ctx, b, null));
+    await inTx(t.ctx, (tx) => moveTaskTx(tx, t.ctx, a, b));
+    expect((await row(t, a)).parent_id).toBe(b);
+  });
+
+  it('[TREE-05] inserting between siblings never rewrites other keys', async () => {
+    const t = createTestCore();
+    const ids = [];
+    for (const title of ['one', 'two', 'three']) ids.push(await t.task({ title }));
+    const keys = async () => Object.fromEntries((await t.storage.query({ sql: 'SELECT id, order_key FROM task', params: [] })).map((r) => [r.id, r.order_key]));
+    const before = await keys();
+    await t.task({ title: 'between', position: { after: ids[0]! } });
+    await t.task({ title: 'first', position: 'first' });
+    const after = await keys();
+    for (const id of ids) expect(after[id]).toBe(before[id]);
+    expect(await children(t, null)).toEqual(['first', 'one', 'between', 'two', 'three']);
+  });
+
+  it('[TREE-07] a task reparented without a position becomes the last child', async () => {
+    const t = createTestCore();
+    const p = await t.task({ title: 'P' });
+    await t.task({ title: 'c1', parentId: p });
+    await t.task({ title: 'c2', parentId: p });
+    const loose = await t.task({ title: 'loose' });
+    await inTx(t.ctx, (tx) => moveTaskTx(tx, t.ctx, loose, p));
+    expect(await children(t, p)).toEqual(['c1', 'c2', 'loose']);
+  });
+
+  it('[CMD-08] indent makes the task the last child of its previous sibling; outdent the next sibling of its parent', async () => {
+    const t = createTestCore();
+    const a = await t.task({ title: 'A' });
+    await t.task({ title: 'A1', parentId: a });
+    const b = await t.task({ title: 'B' });
+    await t.task({ title: 'B1', parentId: b });
+    await t.task({ title: 'C' });
+    await inTx(t.ctx, (tx) => indentTx(tx, t.ctx, b));
+    expect(await children(t, a)).toEqual(['A1', 'B']);
+    expect((await queryTasks(t.ctx, await t.schema(), { filter: { under: a } })).map((r) => r.title).sort()).toEqual(['A1', 'B', 'B1']);
+    await inTx(t.ctx, (tx) => outdentTx(tx, t.ctx, b));
+    expect(await children(t, null)).toEqual(['A', 'B', 'C']);
+    await expect(inTx(t.ctx, (tx) => indentTx(tx, t.ctx, a))).rejects.toThrow(/no task above/);
+    await expect(inTx(t.ctx, (tx) => outdentTx(tx, t.ctx, a))).rejects.toThrow(/already at the top level/);
+  });
+
+  it('[TREE-11] completing a task with open subtasks completes them by default, or only it', async () => {
+    const t = createTestCore();
+    const p = await t.task({ title: 'P' });
+    const c1 = await t.task({ title: 'c1', parentId: p });
+    const c2 = await t.task({ title: 'c2', parentId: p, status: 'cancelled' });
+    const g = await t.task({ title: 'g', parentId: c1 });
+    expect((await openDescendantIds(t.ctx, p)).sort()).toEqual([c1, g].sort()); // "Complete all 2 subtasks?"
+    await inTx(t.ctx, (tx) => completeTaskTx(tx, t.ctx, p));
+    for (const id of [p, c1, g]) expect((await row(t, id)).status).toBe('done');
+    expect((await row(t, c2)).status).toBe('cancelled');
+
+    const q = await t.task({ title: 'Q' });
+    const q1 = await t.task({ title: 'q1', parentId: q });
+    await inTx(t.ctx, (tx) => completeTaskTx(tx, t.ctx, q, { subtasks: 'only-this' }));
+    expect((await row(t, q)).status).toBe('done');
+    expect((await row(t, q1)).status).toBe('open');
+  });
+
+  it('[TREE-12] completing the last open child does not complete the parent', async () => {
+    const t = createTestCore();
+    const p = await t.task({ title: 'P' });
+    const c = await t.task({ title: 'c', parentId: p });
+    await inTx(t.ctx, (tx) => completeTaskTx(tx, t.ctx, c));
+    expect((await row(t, p)).status).toBe('open');
+  });
+
+  it('[TREE-13] deleting a task soft-deletes its whole subtree', async () => {
+    const t = createTestCore();
+    const p = await t.task({ title: 'P' });
+    const c = await t.task({ title: 'c', parentId: p });
+    await t.task({ title: 'g', parentId: c });
+    const other = await t.task({ title: 'other' });
+    await inTx(t.ctx, (tx) => deleteTaskTx(tx, t.ctx, p));
+    expect((await queryTasks(t.ctx, await t.schema())).map((r) => r.id)).toEqual([other]);
+    expect(await t.storage.query({ sql: 'SELECT count(*) AS n FROM task WHERE isDeleted = 1', params: [] })).toEqual([{ n: 3 }]);
+  });
+
+  it('[TREE-14] undoing a delete restores the whole subtree in one step', async () => {
+    const t = createTestCore();
+    const p = await t.task({ title: 'P' });
+    const c = await t.task({ title: 'c', parentId: p });
+    await t.task({ title: 'g', parentId: c });
+    const set = await inTx(t.ctx, (tx) => deleteTaskTx(tx, t.ctx, p));
+    await t.storage.mutate(set.inverse);
+    expect((await queryTasks(t.ctx, await t.schema())).map((r) => r.title).sort()).toEqual(['P', 'c', 'g']);
+  });
+});

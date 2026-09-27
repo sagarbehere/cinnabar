@@ -1,9 +1,12 @@
 // A StorageAdapter on plain SQLite (better-sqlite3), for tests, fixtures and benchmarks. Node only:
-// import it from `@cmtodo/storage/sqlite`. It has no sync; ids match Evolu's format.
+// import it from `@cmtodo/storage/sqlite`. Ids match Evolu's format. Every column write is logged
+// with a hybrid-logical-clock timestamp, which gives column history and lets two adapters act as
+// syncing replicas in tests (per-column last-writer-wins, like Evolu).
 import Database from 'better-sqlite3';
 import { createHash, randomBytes } from 'node:crypto';
-import type { MutationOp, MutationResult, Row, SqlQuery, StorageAdapter } from './adapter';
+import type { ColumnChange, MutationOp, MutationResult, Row, SqlQuery, SqlValue, StorageAdapter, TableName } from './adapter';
 import { createTablesSql, SCHEMA } from './schema';
+import { tasksViewCtes } from './tasks-view';
 
 const base64Url = (bytes: Uint8Array) => Buffer.from(bytes).toString('base64url');
 
@@ -15,12 +18,19 @@ export const idFromString = (key: string) => base64Url(createHash('sha256').upda
 export interface SqliteAdapterOptions {
   /** Defaults to a fresh in-memory database. */
   db?: Database.Database;
-  /** Clock for createdAt/updatedAt. Defaults to the real time. */
+  /** Clock for createdAt/updatedAt and change timestamps. Defaults to the real time. */
   now?: () => string;
+  /** Replica id used to break timestamp ties. Defaults to a random id. */
+  nodeId?: string;
 }
 
 export interface SqliteAdapter extends StorageAdapter {
   readonly db: Database.Database;
+  columnHistory(table: TableName, id: string, column: string): Promise<ColumnChange[]>;
+  /** Every logged column change, oldest first (a replica's full history). */
+  exportChanges(): ColumnChange[];
+  /** Merges another replica's changes: per column, the latest timestamp wins. */
+  importChanges(changes: readonly ColumnChange[]): Promise<void>;
   close(): void;
 }
 
@@ -30,11 +40,18 @@ interface Subscription {
   last: string;
 }
 
+const CHANGES_SQL = `CREATE TABLE IF NOT EXISTS _changes (
+  tbl TEXT NOT NULL, row_id TEXT NOT NULL, col TEXT NOT NULL, value, ts TEXT NOT NULL,
+  PRIMARY KEY (tbl, row_id, col, ts)
+);`;
+
 export function createSqliteAdapter(options: SqliteAdapterOptions = {}): SqliteAdapter {
   const db = options.db ?? new Database(':memory:');
   const now = options.now ?? (() => new Date().toISOString());
+  const nodeId = options.nodeId ?? createRandomId().slice(0, 8);
   db.pragma('journal_mode = WAL');
   db.exec(createTablesSql());
+  db.exec(CHANGES_SQL);
 
   const statements = new Map<string, Database.Statement>();
   const prepare = (sql: string) => {
@@ -46,6 +63,19 @@ export function createSqliteAdapter(options: SqliteAdapterOptions = {}): SqliteA
     return s;
   };
   const run = (q: SqlQuery): Row[] => prepare(q.sql).all(...(q.params as unknown[])) as Row[];
+
+  // Hybrid logical clock: wall time, a counter for same-millisecond writes, and the node id.
+  let lastTs = '';
+  const nextTs = (): string => {
+    const wall = now();
+    const [lastWall = '', lastCount = '0'] = lastTs.split('|');
+    const count = wall > lastWall ? 0 : Number(lastCount) + 1;
+    lastTs = `${wall > lastWall ? wall : lastWall}|${String(count).padStart(6, '0')}|${nodeId}`;
+    return lastTs;
+  };
+  const observe = (ts: string) => {
+    if (ts > lastTs) lastTs = ts.split('|').slice(0, 2).join('|') + `|${nodeId}`;
+  };
 
   const subscriptions = new Set<Subscription>();
   const notify = () => {
@@ -59,47 +89,70 @@ export function createSqliteAdapter(options: SqliteAdapterOptions = {}): SqliteA
     }
   };
 
-  const columnsOf = (table: MutationOp['table']) => new Set(Object.keys(SCHEMA[table]));
-  const checkColumns = (op: MutationOp) => {
-    const allowed = columnsOf(op.table);
-    for (const c of Object.keys(op.values)) {
-      if (c !== 'id' && c !== 'isDeleted' && !allowed.has(c)) throw new Error(`Unknown column ${op.table}.${c}`);
+  const checkColumns = (table: TableName, values: Row) => {
+    const allowed = SCHEMA[table];
+    for (const c of Object.keys(values)) {
+      if (c !== 'id' && c !== 'isDeleted' && !(c in allowed)) throw new Error(`Unknown column ${table}.${c}`);
     }
   };
+  const logChange = (table: TableName, id: string, column: string, value: SqlValue, ts: string) =>
+    prepare('INSERT OR IGNORE INTO _changes (tbl, row_id, col, value, ts) VALUES (?, ?, ?, ?, ?)').run(table, id, column, value, ts);
+  const rowExists = (table: TableName, id: string) => prepare(`SELECT 1 FROM ${table} WHERE id = ?`).get(id) !== undefined;
+
+  function insertRow(table: TableName, id: string, values: Row, stamp: string) {
+    const cols = Object.keys(values).filter((c) => c !== 'id');
+    prepare(
+      `INSERT INTO ${table} (${['id', ...cols, 'createdAt', 'updatedAt'].join(', ')}) VALUES (${['id', ...cols, 'c', 'u'].map(() => '?').join(', ')})`,
+    ).run(id, ...cols.map((c) => values[c]), stamp, stamp);
+  }
+  function updateRow(table: TableName, id: string, values: Row, stamp: string) {
+    const cols = Object.keys(values).filter((c) => c !== 'id');
+    if (cols.length === 0) return;
+    prepare(`UPDATE ${table} SET ${[...cols.map((c) => `${c} = ?`), 'updatedAt = ?'].join(', ')} WHERE id = ?`).run(
+      ...cols.map((c) => values[c]),
+      stamp,
+      id,
+    );
+  }
 
   const apply = db.transaction((ops: readonly MutationOp[]): string[] => {
-    const stamp = now();
     return ops.map((op) => {
-      checkColumns(op);
-      if (op.type === 'insert') {
-        const id = (op.values.id as string | undefined) ?? createRandomId();
-        insertRow(op.table, { ...op.values, id }, stamp);
-        return id;
+      checkColumns(op.table, op.values);
+      const ts = nextTs();
+      const stamp = ts.split('|')[0] as string;
+      const id = op.type === 'insert' ? ((op.values.id as string | undefined) ?? createRandomId()) : op.id;
+      const values: Row = { ...op.values };
+      delete values.id;
+      if (op.type === 'insert' || !rowExists(op.table, id)) {
+        if (op.type === 'update') throw new Error(`No ${op.table} row with id ${id}`);
+        insertRow(op.table, id, values, stamp);
+      } else {
+        updateRow(op.table, id, values, stamp);
       }
-      const exists = prepare(`SELECT 1 FROM ${op.table} WHERE id = ?`).get(op.id) !== undefined;
-      if (!exists) {
-        if (op.type === 'update') throw new Error(`No ${op.table} row with id ${op.id}`);
-        insertRow(op.table, { ...op.values, id: op.id }, stamp);
-        return op.id;
-      }
-      const cols = Object.keys(op.values).filter((c) => c !== 'id');
-      const sets = [...cols.map((c) => `${c} = ?`), 'updatedAt = ?'];
-      prepare(`UPDATE ${op.table} SET ${sets.join(', ')} WHERE id = ?`).run(...cols.map((c) => op.values[c]), stamp, op.id);
-      return op.id;
+      for (const [col, value] of Object.entries(values)) logChange(op.table, id, col, value, ts);
+      return id;
     });
   });
 
-  function insertRow(table: MutationOp['table'], values: Row, stamp: string) {
-    const cols = Object.keys(values);
-    prepare(
-      `INSERT INTO ${table} (${[...cols, 'createdAt', 'updatedAt'].join(', ')}) VALUES (${[...cols, 'c', 'u'].map(() => '?').join(', ')})`,
-    ).run(...cols.map((c) => values[c]), stamp, stamp);
-  }
+  const merge = db.transaction((changes: readonly ColumnChange[]) => {
+    for (const c of changes) {
+      observe(c.ts);
+      const latest = prepare('SELECT max(ts) AS ts FROM _changes WHERE tbl = ? AND row_id = ? AND col = ?').get(c.table, c.id, c.column) as {
+        ts: string | null;
+      };
+      logChange(c.table, c.id, c.column, c.value, c.ts);
+      if (latest.ts !== null && latest.ts >= c.ts) continue;
+      const stamp = c.ts.split('|')[0] as string;
+      if (rowExists(c.table, c.id)) updateRow(c.table, c.id, { [c.column]: c.value }, stamp);
+      else insertRow(c.table, c.id, { [c.column]: c.value }, stamp);
+    }
+  });
 
   return {
     db,
     createId: createRandomId,
     idFromString,
+    tasksViewSql: tasksViewCtes,
     query: async <R extends Row>(q: SqlQuery) => run(q) as R[],
     subscribe: <R extends Row>(q: SqlQuery, onRows: (rows: R[]) => void) => {
       const rows = run(q);
@@ -114,6 +167,18 @@ export function createSqliteAdapter(options: SqliteAdapterOptions = {}): SqliteA
       const ids = apply(ops);
       notify();
       return { ids };
+    },
+    columnHistory: async (table, id, column) =>
+      (prepare('SELECT tbl AS "table", row_id AS id, col AS "column", value, ts FROM _changes WHERE tbl = ? AND row_id = ? AND col = ? ORDER BY ts DESC').all(
+        table,
+        id,
+        column,
+      ) as ColumnChange[]),
+    exportChanges: () =>
+      prepare('SELECT tbl AS "table", row_id AS id, col AS "column", value, ts FROM _changes ORDER BY ts').all() as ColumnChange[],
+    importChanges: async (changes) => {
+      merge(changes);
+      notify();
     },
     close: () => db.close(),
   };

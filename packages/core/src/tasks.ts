@@ -1,0 +1,304 @@
+// Task mutations. Each writes into a Tx so a command can combine several into one undo step.
+import { isIsoDate, isValidPropertyKey, STATUS_VALUES } from '@cmtodo/filter';
+import type { Row, SqlValue } from '@cmtodo/storage/adapter';
+import { generateKeyBetween } from 'fractional-indexing';
+import { CoreError, type CoreContext } from './context';
+import { descendantIds, type PropertyDef, type Schema } from './query';
+import { Tx, type ChangeSet } from './tx';
+
+export type Status = (typeof STATUS_VALUES)[number];
+export type Position = 'first' | 'last' | { before: string } | { after: string };
+
+export const TASK_FIELDS = ['title', 'notes', 'status', 'do_date', 'do_time', 'due_date', 'deadline'] as const;
+export type TaskField = (typeof TASK_FIELDS)[number];
+export type TaskPatch = Partial<Record<TaskField, string | null>>;
+
+export interface NewTask extends TaskPatch {
+  title: string;
+  parentId?: string | null;
+  position?: Position;
+  tags?: readonly string[];
+  /** Custom property values by key. */
+  props?: Readonly<Record<string, unknown>>;
+}
+
+// ---------------------------------------------------------------------------
+// Validation ([DATA-02], [DATA-05], [DATA-06], [DATA-08], [DATA-10])
+
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+function validatePatch(patch: TaskPatch): Row {
+  const out: Row = {};
+  for (const [field, raw] of Object.entries(patch) as [TaskField, string | null | undefined][]) {
+    if (raw === undefined) continue;
+    const v = typeof raw === 'string' ? raw : null;
+    switch (field) {
+      case 'title':
+        if (!v || !v.trim()) throw new CoreError('A task needs a title.');
+        out.title = v.trim();
+        break;
+      case 'status':
+        if (!v || !(STATUS_VALUES as readonly string[]).includes(v)) throw new CoreError('Status must be open, done or cancelled.');
+        out.status = v;
+        break;
+      case 'do_date':
+      case 'due_date':
+      case 'deadline':
+        if (v !== null && !isIsoDate(v)) throw new CoreError(`${field} must be a date in YYYY-MM-DD form.`);
+        out[field] = v;
+        break;
+      case 'do_time':
+        if (v !== null && !TIME_RE.test(v)) throw new CoreError('The time must be HH:MM.');
+        out.do_time = v;
+        break;
+      case 'notes':
+        out.notes = v;
+        break;
+    }
+  }
+  return out;
+}
+
+/** [DATA-08] "#Work" → "work". */
+export function normalizeTag(tag: string): string {
+  const t = tag.trim().replace(/^#+/, '').toLowerCase();
+  if (!t) throw new CoreError('A tag can’t be empty.');
+  return t;
+}
+
+// ---------------------------------------------------------------------------
+// Ids of per-value rows ([DATA-21], [DATA-25])
+
+export const taskPropId = (ctx: CoreContext, taskId: string, propertyId: string) => ctx.storage.idFromString(`task_prop:${taskId}:${propertyId}`);
+export const taskTagId = (ctx: CoreContext, taskId: string, tag: string) => ctx.storage.idFromString(`task_tag:${taskId}:${tag}`);
+
+// ---------------------------------------------------------------------------
+// Sibling order ([TREE-05], [TREE-07])
+
+async function siblings(ctx: CoreContext, parentId: string | null, exclude?: string) {
+  const rows = (await ctx.storage.query({
+    sql: `SELECT id, order_key FROM task WHERE isDeleted IS NOT 1 AND ${parentId === null ? 'parent_id IS NULL' : 'parent_id = ?'} ORDER BY order_key, id`,
+    params: parentId === null ? [] : [parentId],
+  })) as { id: string; order_key: string }[];
+  return rows.filter((r) => r.id !== exclude);
+}
+
+const between = (a: string | null, b: string | null) => (a !== null && b !== null && a >= b ? generateKeyBetween(a, null) : generateKeyBetween(a, b));
+
+async function orderKeyFor(ctx: CoreContext, parentId: string | null, position: Position, exclude?: string): Promise<string> {
+  const sibs = await siblings(ctx, parentId, exclude);
+  const keyAt = (i: number) => sibs[i]?.order_key ?? null;
+  if (position === 'last') return between(keyAt(sibs.length - 1), null);
+  if (position === 'first') return between(null, keyAt(0));
+  const anchor = 'before' in position ? position.before : position.after;
+  const i = sibs.findIndex((s) => s.id === anchor);
+  if (i === -1) throw new CoreError('That position refers to a task that isn’t a sibling.');
+  return 'before' in position ? between(keyAt(i - 1), keyAt(i)) : between(keyAt(i), keyAt(i + 1));
+}
+
+// ---------------------------------------------------------------------------
+// Mutations
+
+async function liveTask(ctx: CoreContext, id: string): Promise<Row> {
+  const [row] = await ctx.storage.query({ sql: 'SELECT * FROM task WHERE id = ? AND isDeleted IS NOT 1', params: [id] });
+  if (!row) throw new CoreError('That task doesn’t exist.');
+  return row;
+}
+
+/** [DATA-09] records who changed the task. */
+const touch = (tx: Tx, ctx: CoreContext, id: string) => tx.update('task', id, { updated_by: ctx.device });
+
+export async function createTaskTx(tx: Tx, ctx: CoreContext, schema: Schema, input: NewTask): Promise<string> {
+  const parentId = input.parentId ?? null;
+  if (parentId !== null) await liveTask(ctx, parentId);
+  const fields = validatePatch({ status: 'open', ...input });
+  if (fields.status !== 'open') fields.completed_at = ctx.clock.now();
+  const id = tx.insert('task', {
+    parent_id: parentId,
+    order_key: await orderKeyFor(ctx, parentId, input.position ?? 'last'),
+    notes: null, do_date: null, do_time: null, due_date: null, deadline: null, completed_at: null, recurrence: null,
+    ...fields,
+    created_by: ctx.device,
+    updated_by: ctx.device,
+  });
+  for (const tag of input.tags ?? []) await addTagTx(tx, ctx, id, tag, { touch: false });
+  for (const [key, value] of Object.entries(input.props ?? {})) await setPropertyTx(tx, ctx, schema, id, key, value, { touch: false });
+  return id;
+}
+
+export async function updateTaskTx(tx: Tx, ctx: CoreContext, id: string, patch: TaskPatch): Promise<void> {
+  const current = await liveTask(ctx, id);
+  const fields = validatePatch(patch);
+  // [DATA-07] completed_at follows status: set when leaving open, cleared on reopen.
+  if (fields.status !== undefined && fields.status !== current.status) {
+    if (fields.status === 'open') fields.completed_at = null;
+    else if (current.status === 'open') fields.completed_at = ctx.clock.now();
+  }
+  await tx.update('task', id, { ...fields, updated_by: ctx.device });
+}
+
+export async function addTagTx(tx: Tx, ctx: CoreContext, taskId: string, tag: string, o = { touch: true }): Promise<void> {
+  const t = normalizeTag(tag);
+  await tx.upsert('task_tag', taskTagId(ctx, taskId, t), { task_id: taskId, tag: t, isDeleted: 0 });
+  if (o.touch) await touch(tx, ctx, taskId);
+}
+
+export async function removeTagTx(tx: Tx, ctx: CoreContext, taskId: string, tag: string): Promise<void> {
+  const t = normalizeTag(tag);
+  await tx.upsert('task_tag', taskTagId(ctx, taskId, t), { task_id: taskId, tag: t, isDeleted: 1 });
+  await touch(tx, ctx, taskId);
+}
+
+export async function tagsOf(ctx: CoreContext, taskId: string): Promise<string[]> {
+  const rows = (await ctx.storage.query({
+    sql: 'SELECT tag FROM task_tag WHERE task_id = ? AND isDeleted IS NOT 1 ORDER BY tag',
+    params: [taskId],
+  })) as { tag: string }[];
+  return rows.map((r) => r.tag);
+}
+
+export async function setTagsTx(tx: Tx, ctx: CoreContext, taskId: string, tags: readonly string[]): Promise<void> {
+  const next = new Set(tags.map(normalizeTag));
+  const current = new Set(await tagsOf(ctx, taskId));
+  for (const t of next) if (!current.has(t)) await addTagTx(tx, ctx, taskId, t, { touch: false });
+  for (const t of current) if (!next.has(t)) await tx.upsert('task_tag', taskTagId(ctx, taskId, t), { task_id: taskId, tag: t, isDeleted: 1 });
+  await touch(tx, ctx, taskId);
+}
+
+function encodePropertyValue(p: PropertyDef, value: unknown): SqlValue {
+  if (value === null || value === undefined) return null;
+  const bad = (what: string): never => {
+    throw new CoreError(`${p.name} needs ${what}.`);
+  };
+  switch (p.type) {
+    case 'text':
+    case 'long_text':
+    case 'url':
+      if (typeof value !== 'string') bad('text');
+      break;
+    case 'number':
+      if (typeof value !== 'number' || !Number.isFinite(value)) bad('a number');
+      break;
+    case 'duration':
+      if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) bad('a whole number of minutes');
+      break;
+    case 'date':
+      if (!isIsoDate(value)) bad('a date in YYYY-MM-DD form');
+      break;
+    case 'boolean':
+      if (typeof value !== 'boolean') bad('true or false');
+      break;
+    case 'select':
+      // [DATA-12] values store option ids, never labels.
+      if (typeof value !== 'string' || !p.options.some((o) => o.id === value)) bad('one of its options');
+      break;
+    case 'multi_select':
+      if (!Array.isArray(value) || !value.every((v) => p.options.some((o) => o.id === v))) bad('a list of its options');
+      break;
+  }
+  return JSON.stringify(value);
+}
+
+/** [DATA-20]–[DATA-22] one row per (task, property), addressed by the property's id. */
+export async function setPropertyTx(
+  tx: Tx, ctx: CoreContext, schema: Schema, taskId: string, key: string, value: unknown, o = { touch: true },
+): Promise<void> {
+  const p = schema.properties.find((x) => x.key === key);
+  if (!p) throw new CoreError(`There’s no property "${key}".`);
+  await tx.upsert('task_prop', taskPropId(ctx, taskId, p.id), {
+    task_id: taskId, property_id: p.id, value: encodePropertyValue(p, value), isDeleted: 0,
+  });
+  if (o.touch) await touch(tx, ctx, taskId);
+}
+
+/** [TREE-02], [TREE-03], [TREE-04], [TREE-07] */
+export async function moveTaskTx(tx: Tx, ctx: CoreContext, id: string, parentId: string | null, position: Position = 'last'): Promise<void> {
+  await liveTask(ctx, id);
+  if (parentId !== null) {
+    await liveTask(ctx, parentId);
+    if (parentId === id || (await descendantIds(ctx, id)).includes(parentId)) {
+      throw new CoreError('A task can’t be moved into its own subtree.');
+    }
+  }
+  await tx.update('task', id, { parent_id: parentId, order_key: await orderKeyFor(ctx, parentId, position, id), updated_by: ctx.device });
+}
+
+/** [CMD-08] The task becomes the last child of its previous sibling. */
+export async function indentTx(tx: Tx, ctx: CoreContext, id: string): Promise<void> {
+  const task = await liveTask(ctx, id);
+  const sibs = await siblings(ctx, (task.parent_id as string | null) ?? null);
+  const i = sibs.findIndex((s) => s.id === id);
+  const previous = sibs[i - 1];
+  if (!previous) throw new CoreError('There’s no task above to indent under.');
+  await moveTaskTx(tx, ctx, id, previous.id, 'last');
+}
+
+/** [CMD-08] The task becomes the next sibling of its parent. */
+export async function outdentTx(tx: Tx, ctx: CoreContext, id: string): Promise<void> {
+  const task = await liveTask(ctx, id);
+  const parentId = task.parent_id as string | null;
+  if (parentId === null) throw new CoreError('The task is already at the top level.');
+  const parent = await liveTask(ctx, parentId);
+  await moveTaskTx(tx, ctx, id, (parent.parent_id as string | null) ?? null, { after: parentId });
+}
+
+/** Open tasks below this one; the number in "Complete all N subtasks?" ([TREE-11]). */
+export async function openDescendantIds(ctx: CoreContext, id: string): Promise<string[]> {
+  const ids = await descendantIds(ctx, id);
+  if (ids.length === 0) return [];
+  const rows = (await ctx.storage.query({
+    sql: `SELECT id FROM task WHERE status = 'open' AND isDeleted IS NOT 1 AND id IN (${ids.map(() => '?').join(', ')})`,
+    params: ids,
+  })) as { id: string }[];
+  return rows.map((r) => r.id);
+}
+
+/**
+ * [TREE-11] Completing a task with open subtasks completes them too unless `subtasks` is
+ * "only-this". [TREE-12] Completing the last open child never completes its parent.
+ */
+export async function completeTaskTx(tx: Tx, ctx: CoreContext, id: string, o: { subtasks?: 'all' | 'only-this' } = {}): Promise<void> {
+  await updateTaskTx(tx, ctx, id, { status: 'done' });
+  if ((o.subtasks ?? 'all') === 'all') {
+    for (const child of await openDescendantIds(ctx, id)) await updateTaskTx(tx, ctx, child, { status: 'done' });
+  }
+}
+
+export const reopenTaskTx = (tx: Tx, ctx: CoreContext, id: string) => updateTaskTx(tx, ctx, id, { status: 'open' });
+
+/** [TREE-13] Soft-deletes the task and its whole subtree. */
+export async function deleteTaskTx(tx: Tx, ctx: CoreContext, id: string): Promise<void> {
+  await liveTask(ctx, id);
+  for (const t of [id, ...(await descendantIds(ctx, id))]) await tx.update('task', t, { isDeleted: 1, updated_by: ctx.device });
+}
+
+// ---------------------------------------------------------------------------
+// Property definitions ([DATA-11], [DATA-12], [DATA-26]); editing flows come in Phase 3.
+
+export interface NewProperty {
+  key: string;
+  name: string;
+  type: PropertyDef['type'];
+  options?: readonly { label: string; color?: string }[];
+  showAsChip?: boolean;
+}
+
+export async function createPropertyTx(tx: Tx, ctx: CoreContext, schema: Schema, p: NewProperty): Promise<string> {
+  if (!isValidPropertyKey(p.key)) {
+    throw new CoreError(`"${p.key}" can’t be a property key: use lowercase letters, digits and _, starting with a letter, and not a built-in name.`);
+  }
+  if (schema.properties.some((x) => x.key === p.key)) throw new CoreError(`A property with key "${p.key}" already exists.`);
+  const options = (p.options ?? []).map((o) => ({ id: ctx.storage.createId(), label: o.label, ...(o.color ? { color: o.color } : {}) }));
+  const last = schema.properties.at(-1)?.order_key ?? null;
+  return tx.insert('property_def', {
+    key: p.key, name: p.name, type: p.type, options: JSON.stringify(options), default_value: null,
+    show_as_chip: p.showAsChip ? 1 : 0, order_key: generateKeyBetween(last, null),
+  });
+}
+
+/** Runs `fn` in a transaction and commits it as one change set. */
+export async function inTx(ctx: CoreContext, fn: (tx: Tx) => Promise<void>): Promise<ChangeSet> {
+  const tx = new Tx(ctx);
+  await fn(tx);
+  return tx.commit();
+}

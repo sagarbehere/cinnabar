@@ -4,7 +4,16 @@
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "module",
-  "exports": { ".": "./src/index.ts", "./app-info": "./src/app-info.ts" },
-  "scripts": { "typecheck": "tsc --noEmit" },
-  "dependencies": { "@cmtodo/filter": "*", "@cmtodo/storage": "*" }
+  "exports": {
+    ".": "./src/index.ts",
+    "./app-info": "./src/app-info.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@cmtodo/filter": "*",
+    "@cmtodo/storage": "*",
+    "fractional-indexing": "4.0.0"
+  }
 }
