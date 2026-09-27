@@ -21,7 +21,7 @@ A view is filter + layout + display + drop rules (ADR 008). There is no Project 
 
 | View | Filter | Sort / group | Drop rules (inferred unless stated) |
 |---|---|---|---|
-| Inbox | `open & no parent & no do & no tags` | created ↓ | inferred: clear do; move to top level; clear tags |
+| Inbox | `open & no parent & no do & no tags & child_count = 0` | created ↓ | inferred: clear do; move to top level; clear tags |
 | Today | `open & do <= today` (overdue included, marked) | group by root; manual | inferred: do → today ([INV-19]) |
 | Upcoming | `open & do > today` | group by do date | **explicit:** do → tomorrow |
 | This week | `open & do in this_week` | group by do date | inferred: do → today |

@@ -18,7 +18,7 @@
 | [014](014-evolu-spike-results.md) | Evolu spike results (gates G1–G6) | accepted |
 | [015](015-npm-workspaces-instead-of-pnpm.md) | npm workspaces instead of pnpm | accepted |
 | [016](016-iphone-as-pwa.md) | iPhone ships as a PWA, not a Tauri iOS app (amends 001) | accepted |
-| [017](017-phase-1-storage-and-dependencies.md) | Phase 1 storage: plain-SQL tasks_v, runtime dependencies | proposed |
+| [017](017-phase-1-storage-and-dependencies.md) | Phase 1 storage: plain-SQL tasks_v, runtime dependencies | accepted |
 
 ## Rules
 

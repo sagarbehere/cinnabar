@@ -58,7 +58,7 @@ describe('built-in views', () => {
       (await loadViews(t.ctx)).map((v) => [v.name, { filter: formatFilter(v.filter, schema.filter), sort: v.sort, group: v.group_by, rules: v.drop_rules }]),
     );
     expect(summary).toEqual({
-      Inbox: { filter: 'open & no parent & no do & no tags', sort: { kind: 'fields', fields: [{ field: 'created_at', dir: 'desc' }] }, group: null, rules: [] },
+      Inbox: { filter: 'open & no parent & no do & no tags & child_count = 0', sort: { kind: 'fields', fields: [{ field: 'created_at', dir: 'desc' }] }, group: null, rules: [] },
       Today: { filter: 'open & do <= today', sort: { kind: 'manual' }, group: { by: 'root' }, rules: [] },
       Upcoming: {
         filter: 'open & do > today', sort: { kind: 'fields', fields: [{ field: 'do_date', dir: 'asc' }] }, group: { by: 'field', field: 'do_date' },

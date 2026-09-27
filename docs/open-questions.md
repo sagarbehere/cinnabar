@@ -86,7 +86,7 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
 
 ## OQ-12 Filter and inversion gaps found while planning Phase 1
 
-- Status: resolved by default (2026-09-27); owner to review
+- Status: resolved (2026-09-27, owner approved the conservative choices below)
 - Raised: 2026-09-27.
 - Notes: The brief's built-in views table and inverter rules didn't cover these cases. The conservative choices below are now in the spec:
   - [INV-19] `do <= today` (Today) infers do → today: inclusive date bounds set the bound. Exclusive bounds, and ordering on numbers, durations and selects (e.g. `priority >= P2`), are uninvertible; a view can still add an explicit rule.
@@ -99,6 +99,6 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
 
 ## OQ-13 Project tasks show up in the Inbox
 
-- Status: open
+- Status: resolved (2026-09-27, owner approved option (b)): Inbox is `open & no parent & no do & no tags & child_count = 0`.
 - Raised: 2026-09-27 (found with the fixture dataset, [VIEW-09]).
 - Notes: The confirmed Inbox filter is `open & no parent & no do & no tags`. A project is just a top-level task with children (ADR 007), and project roots usually have no do date or tags, so "Todo app", "Home" and "Finances" all appear in the Inbox (and in Anytime). Options: (a) keep the definition, so a project leaves the Inbox once it gets a tag or date; (b) exclude tasks with children: `open & no parent & no do & no tags & child_count = 0`, which the filter language can already express. Proposed: (b) for Inbox; Anytime stays as is (projects without dates belong there). Owner to decide; until then the spec's definition stands.

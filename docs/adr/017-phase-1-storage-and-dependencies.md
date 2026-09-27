@@ -1,6 +1,6 @@
 # 017. Phase 1 storage layer: plain-SQL tasks_v and new runtime dependencies
 
-- Status: proposed
+- Status: accepted (by owner, 2026-09-27)
 - Date: 2026-09-27
 
 ## Context

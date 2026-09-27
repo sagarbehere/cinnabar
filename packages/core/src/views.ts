@@ -58,7 +58,7 @@ const byCreatedDesc: ViewSort = { kind: 'fields', fields: [{ field: 'created_at'
 const byDoDate: ViewSort = { kind: 'fields', fields: [{ field: 'do_date', dir: 'asc' }] };
 
 export const BUILTIN_VIEWS: readonly Seed[] = [
-  { key: 'inbox', name: 'Inbox', icon: 'inbox', filter: 'open & no parent & no do & no tags', sort: byCreatedDesc, group_by: null, drop_rules: [] },
+  { key: 'inbox', name: 'Inbox', icon: 'inbox', filter: 'open & no parent & no do & no tags & child_count = 0', sort: byCreatedDesc, group_by: null, drop_rules: [] },
   { key: 'today', name: 'Today', icon: 'star', filter: 'open & do <= today', sort: { kind: 'manual' }, group_by: { by: 'root' }, drop_rules: [] },
   {
     key: 'upcoming', name: 'Upcoming', icon: 'calendar', filter: 'open & do > today', sort: byDoDate, group_by: { by: 'field', field: 'do_date' },
