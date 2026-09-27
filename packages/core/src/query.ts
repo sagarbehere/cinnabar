@@ -121,6 +121,36 @@ export async function queryTasks(ctx: CoreContext, schema: Schema, q: TaskQuery 
   return rows.map((r) => decodeTaskRow(r, schema));
 }
 
+/** The structure of one task: enough to lay out a view without loading full rows. */
+export interface OutlineRow {
+  id: string;
+  parent_id: string | null;
+  order_key: string;
+  depth: number | null;
+  /** Nearest first; undefined for tasks caught in a parent cycle. */
+  ancestor_ids?: string[];
+}
+
+/**
+ * Ids and structure of the tasks matching a filter: the fast path for re-querying while the user
+ * types, and for laying out a virtualized list whose visible rows load separately ([UI-37]).
+ */
+export async function queryOutline(ctx: CoreContext, schema: Schema, q: TaskQuery = {}): Promise<OutlineRow[]> {
+  const compiled = compileFilter(q.filter ?? MATCH_ALL, schema.compile);
+  const idClause = q.ids ? ` AND id IN (${q.ids.map(() => '?').join(', ') || 'NULL'})` : '';
+  const rows = await ctx.storage.query({
+    sql: `${withTasksView(ctx, schema)} SELECT id, parent_id, order_key, depth, ancestor_ids FROM tasks_v WHERE ${compiled.sql}${idClause}`,
+    params: [...compiled.params, ...(q.ids ?? [])],
+  });
+  return rows.map((r) => ({
+    id: r.id as string,
+    parent_id: (r.parent_id as string | null) ?? null,
+    order_key: r.order_key as string,
+    depth: (r.depth as number | null) ?? null,
+    ...(r.ancestor_ids === null ? {} : { ancestor_ids: json<string[]>(r.ancestor_ids, []) }),
+  }));
+}
+
 export async function getTask(ctx: CoreContext, schema: Schema, id: string): Promise<TaskRow | undefined> {
   const [row] = await queryTasks(ctx, schema, { ids: [id] });
   return row;

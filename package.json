@@ -28,7 +28,8 @@
     "verify": "npm run gen:check && npm run typecheck && npm run lint && npm run lint:deps && npm run lint:css && npm test && npm run spec:check && npm run docs:check",
     "gen": "tsx scripts/gen-parser.ts",
     "gen:check": "tsx scripts/gen-parser.ts --check",
-    "schema:snapshot": "tsx -e \"import { SCHEMA } from './packages/storage/src/schema'; import { writeFileSync } from 'node:fs'; writeFileSync('packages/storage/src/schema.snapshot.json', JSON.stringify(SCHEMA, null, 2) + '\\n');\""
+    "schema:snapshot": "tsx -e \"import { SCHEMA } from './packages/storage/src/schema'; import { writeFileSync } from 'node:fs'; writeFileSync('packages/storage/src/schema.snapshot.json', JSON.stringify(SCHEMA, null, 2) + '\\n');\"",
+    "bench": "tsx scripts/bench.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

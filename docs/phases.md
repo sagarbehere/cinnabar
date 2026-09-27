@@ -73,7 +73,7 @@ Recurrence ([spec/data-model.md](spec/data-model.md)) and local notifications ([
 - **Integration tests:** two in-memory replicas syncing: concurrent edits, reparent races, property renames.
 - **E2E (Playwright, web build):** core flows in **keyboard-only mode** (a helper fails the test if the mouse is used), plus drag and drop.
 - **Visual regression:** Playwright screenshots of Histoire stories in light and dark. Snapshot updates go in a separate commit with a `visual-change: <what and why>` line.
-- **Performance budget:** 10,000 tasks, depth 8. Opening a view < 100 ms; typing into the filter box re-queries < 50 ms on an M-series Mac. `npm run bench`; CI warns on a > 20% regression.
+- **Performance budget:** 10,000 tasks, depth 8. Opening a view < 100 ms; typing into the filter box re-queries < 50 ms on an M-series Mac. The budget tests (`tests/perf`) enforce it on Apple Silicon. `npm run bench` compares with `tests/perf/baseline.json` and warns on a > 20% regression. **Deviation:** it runs locally, not in CI, because Linux CI runners aren't comparable with an M-series baseline; revisit with a macOS runner in Phase 2.
 - **Static checks:** `tsc --noEmit` strict, eslint (with the dependency rules), dependency-cruiser, stylelint (no raw colors), `npm run spec:check`, `npm run docs:check`.
 - **`npm run verify`** runs all of the above and is the single definition of done.
 
