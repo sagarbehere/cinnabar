@@ -1,0 +1,68 @@
+<script setup lang="ts">
+import Icon, { type IconName } from './Icon.vue';
+
+defineProps<{ name: string; icon: IconName; tone?: string | undefined; count?: number | undefined; active: boolean; filled?: boolean | undefined }>();
+defineEmits<{ select: [] }>();
+</script>
+
+<template>
+  <button type="button" class="link" :class="{ active }" :aria-current="active ? 'page' : undefined" @click="$emit('select')">
+    <span class="glyph" :class="tone"><Icon :name="icon" :size="17" :filled="filled" /></span>
+    <span class="name">{{ name }}</span>
+    <span v-if="count" class="count">{{ count }}</span>
+  </button>
+</template>
+
+<style scoped>
+.link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.link.active {
+  background: var(--nav-sel);
+  font-weight: 600;
+}
+
+.name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.count {
+  font-size: 12px;
+  color: var(--mute);
+}
+
+/* ui.md → Deviations: muted text on --nav-sel falls below 4.5:1 in the light theme. */
+.link.active .count {
+  color: var(--ink);
+}
+
+.glyph {
+  display: flex;
+  color: var(--mute);
+}
+
+.glyph.acc { color: var(--acc); }
+.glyph.star { color: var(--star); }
+.glyph.red { color: var(--red); }
+.glyph.ok { color: var(--ok); }
+.glyph.anytime { color: var(--icon-anytime); }
+.glyph.someday { color: var(--icon-someday); }
+.glyph.logbook { color: var(--icon-logbook); }
+</style>

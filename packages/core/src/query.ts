@@ -157,10 +157,13 @@ export async function queryOutline(ctx: CoreContext, schema: Schema, q: TaskQuer
  * The outline of every task, each flagged with whether it matches `filter`: one query, from which
  * a view's matches, their ancestors and their completed children can all be laid out.
  */
-export async function queryOutlineMarked(ctx: CoreContext, schema: Schema, filter: Filter): Promise<(OutlineRow & { matched: boolean })[]> {
+export async function queryOutlineMarked(
+  ctx: CoreContext, schema: Schema, filter: Filter, groupField?: 'do_date' | 'due_date' | 'deadline',
+): Promise<(OutlineRow & { matched: boolean; group_value?: string | null })[]> {
   const compiled = compileFilter(filter, schema.compile);
+  const group = groupField ? `, ${groupField} AS group_value` : '';
   const rows = await ctx.storage.query({
-    sql: `${withTasksView(ctx, schema)} SELECT id, parent_id, order_key, status, depth, ancestor_ids, (${compiled.sql}) AS matched FROM tasks_v`,
+    sql: `${withTasksView(ctx, schema)} SELECT id, parent_id, order_key, status, depth, ancestor_ids, (${compiled.sql}) AS matched${group} FROM tasks_v`,
     params: compiled.params,
   });
   return rows.map((r) => ({
@@ -171,6 +174,7 @@ export async function queryOutlineMarked(ctx: CoreContext, schema: Schema, filte
     depth: (r.depth as number | null) ?? null,
     ...(r.ancestor_ids === null ? {} : { ancestor_ids: json<string[]>(r.ancestor_ids, []) }),
     matched: r.matched === 1,
+    ...(groupField ? { group_value: (r.group_value as string | null) ?? null } : {}),
   }));
 }
 

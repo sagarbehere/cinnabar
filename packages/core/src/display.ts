@@ -20,6 +20,8 @@ export interface OutlineItem {
   /** For a completed-toggle row: how many completed children it holds, and whether it's expanded. */
   count?: number;
   expanded?: boolean;
+  /** With LayoutOptions.groupField: the task's value of that field. */
+  groupValue?: string | null;
 }
 
 export interface LayoutOptions {
@@ -29,6 +31,8 @@ export interface LayoutOptions {
   expanded?: ReadonlySet<string>;
   /** [UI-17] Tasks completed during this visit; they stay visible, struck through. */
   lingering?: ReadonlySet<string>;
+  /** Include each task's value of this field (for grouping by it). */
+  groupField?: 'do_date' | 'due_date' | 'deadline';
 }
 
 export interface Outline {
@@ -109,12 +113,14 @@ export function layoutOutline(
  * and the completed children of shown tasks.
  */
 export async function displayOutline(ctx: CoreContext, schema: Schema, filter: Filter, mode: 'context' | 'flat', options: LayoutOptions = {}): Promise<Outline> {
-  const all = await queryOutlineMarked(ctx, schema, filter);
+  const all = await queryOutlineMarked(ctx, schema, filter, options.groupField);
   const lingering = options.lingering ?? new Set<string>();
   const rowsById = new Map(all.map((r) => [r.id, r]));
   const matches = all.filter((r) => r.matched || lingering.has(r.id));
   const doneChildren = mode === 'context' ? all.filter((r) => r.status !== 'open' && r.parent_id !== null && !r.matched) : [];
-  return layoutOutline(matches, rowsById, mode, { ...options, doneChildren });
+  const outline = layoutOutline(matches, rowsById, mode, { ...options, doneChildren });
+  if (options.groupField) for (const item of outline.items) item.groupValue = rowsById.get(item.id)?.group_value ?? null;
+  return outline;
 }
 
 export interface DisplayItem extends OutlineItem {

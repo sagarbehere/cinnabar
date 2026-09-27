@@ -1,4 +1,5 @@
 // The default commands and keymap (docs/spec/commands.md → Default keymap, [CMD-07]).
+import type { Filter } from '@cmtodo/filter';
 import { CoreError } from '../context';
 import { loadViews, applyViewToTasksTx, createTaskInViewTx, getView, isDropTarget, type View } from '../views';
 import {
@@ -18,6 +19,7 @@ const manualSort = (ctx: CommandContext) => hasSelection(ctx) && ctx.view?.sort.
 async function undoable(ctx: CommandContext, label: string, fn: (tx: Tx) => Promise<void>): Promise<void> {
   const set = await inTx(ctx.core, fn);
   ctx.undo.push({ label, set });
+  if (set.forward.length) ctx.notify?.({ type: 'undoable', label });
 }
 
 const ui = (ctx: CommandContext) => {
@@ -60,28 +62,35 @@ export function createDefaultRegistry(): CommandRegistry {
 
   add(uiCommand('palette.open', 'Command palette / quick find', [{ keys: 'Mod+K' }], (ctx) => ui(ctx).openPalette()));
 
-  add<{ title: string }>({
+  add<{ title: string } | undefined>({
     id: 'task.new',
     title: 'New task',
     keys: [{ keys: 'N', when: notEditing }, { keys: 'Mod+N' }],
     // [CMD-10] In a view, the view's add rules fill in the new task.
-    run: async (ctx, { title }) => {
+    run: async (ctx, args) => {
+      if (!args?.title) return ui(ctx).promptNewTask('task');
       const schema = await ctx.schema();
+      let id = '';
       await undoable(ctx, 'New task', async (tx) => {
         const view = ctx.view;
-        if (view) await createTaskInViewTx(tx, ctx.core, schema, view, { title });
-        else await createTaskTx(tx, ctx.core, schema, { title });
+        id = view ? (await createTaskInViewTx(tx, ctx.core, schema, view, { title: args.title })).id : await createTaskTx(tx, ctx.core, schema, { title: args.title });
       });
+      ctx.notify?.({ type: 'created', id });
     },
   });
-  add<{ title: string }>({
+  add<{ title: string } | undefined>({
     id: 'task.newSubtask',
     title: 'New subtask',
     keys: [{ keys: 'Shift+N', when: notEditing }],
     when: (ctx) => ctx.selection.length === 1,
-    run: async (ctx, { title }) => {
+    run: async (ctx, args) => {
+      if (!args?.title) return ui(ctx).promptNewTask('subtask');
       const schema = await ctx.schema();
-      await undoable(ctx, 'New subtask', async (tx) => void (await createTaskTx(tx, ctx.core, schema, { title, parentId: ctx.selection[0] as string })));
+      let id = '';
+      await undoable(ctx, 'New subtask', async (tx) => {
+        id = await createTaskTx(tx, ctx.core, schema, { title: args.title, parentId: ctx.selection[0] as string });
+      });
+      ctx.notify?.({ type: 'created', id });
     },
   });
 
@@ -161,7 +170,7 @@ export function createDefaultRegistry(): CommandRegistry {
     },
   });
 
-  add<{ task: string } | { view: string } | undefined>({
+  add<{ task: string | null } | { view: string } | undefined>({
     id: 'task.moveTo',
     title: 'Move to…',
     keys: [{ keys: 'M', when: notEditing }],
@@ -177,7 +186,11 @@ export function createDefaultRegistry(): CommandRegistry {
       } else {
         const view = await getView(ctx.core, target.view);
         if (!isDropTarget(ctx.core, schema, view)) throw new CoreError(`Tasks can’t be moved to “${view.name}”.`);
-        await undoable(ctx, `Move to ${view.name}`, async (tx) => void (await applyViewToTasksTx(tx, ctx.core, schema, view, ctx.selection)));
+        let results: Awaited<ReturnType<typeof applyViewToTasksTx>> = [];
+        await undoable(ctx, `Move to ${view.name}`, async (tx) => {
+          results = await applyViewToTasksTx(tx, ctx.core, schema, view, ctx.selection);
+        });
+        ctx.notify?.({ type: 'drop', viewName: view.name, results }); // [DROP-09]
       }
     },
   });
@@ -228,6 +241,13 @@ export function createDefaultRegistry(): CommandRegistry {
     });
   }
 
+  add<{ notes: string }>({
+    id: 'task.setNotes',
+    title: 'Edit notes',
+    when: (ctx) => ctx.selection.length === 1,
+    run: (ctx, { notes }) => undoable(ctx, 'Edit notes', (tx) => updateTaskTx(tx, ctx.core, ctx.selection[0] as string, { notes: notes || null })),
+  });
+
   add({
     id: 'task.delete',
     title: 'Delete',
@@ -238,6 +258,15 @@ export function createDefaultRegistry(): CommandRegistry {
   });
 
   add(uiCommand('view.editFilter', 'Edit view filter', [{ keys: '/', when: notEditing }], (ctx) => ui(ctx).editFilter(), (ctx) => ctx.view !== undefined));
+  add<{ filter: Filter }>({
+    id: 'view.setFilter',
+    title: 'Set view filter',
+    when: (ctx) => ctx.view !== undefined,
+    run: async (ctx, { filter }) => {
+      const view = ctx.view as View;
+      await undoable(ctx, 'Change filter', (tx) => tx.update('view', view.id, { filter: JSON.stringify(filter) }));
+    },
+  });
   for (let n = 1; n <= 9; n++) {
     add(uiCommand(`view.jump.${n}`, `Jump to pinned view ${n}`, [{ keys: `Mod+${n}` }], (ctx) => ui(ctx).jumpToPinnedView(n)));
   }

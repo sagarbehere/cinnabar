@@ -49,7 +49,7 @@ tree(id, root_id, depth, path, ancestor_ids) AS (
 tasks_v AS (
   SELECT t.id, t.parent_id, t.order_key, t.title, t.notes, t.status, t.completed_at, t.do_date, t.do_time,
          t.due_date, t.deadline, t.recurrence, t.created_by, t.updated_by,
-         t.createdAt AS created_at, t.updatedAt AS updated_at,
+         t.createdAt AS created_at, coalesce(t.updatedAt, t.createdAt) AS updated_at,
          (SELECT coalesce(json_group_array(tag), '[]') FROM (SELECT tag FROM task_tag
             WHERE task_id = t.id AND isDeleted IS NOT 1 ORDER BY tag)) AS tags,
          tr.depth, tr.root_id, tr.ancestor_ids,

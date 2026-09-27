@@ -23,6 +23,7 @@ const ui: UiActions = {
   editFilter: () => uiCalls.push('filter'),
   jumpToPinnedView: (n) => uiCalls.push(`jump ${n}`),
   showShortcuts: () => uiCalls.push('shortcuts'),
+  promptNewTask: (k) => uiCalls.push(`new ${k}`),
 };
 
 beforeEach(async () => {

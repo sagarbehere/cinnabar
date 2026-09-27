@@ -1,0 +1,150 @@
+<script setup lang="ts">
+// One task in the list ([UI-07]): gutter chevron, circle checkbox, title, right-aligned chips.
+// Only the title is edited inline ([UI-06]).
+import { nextTick, ref, watch } from 'vue';
+import type { Chip as ChipData } from '../logic/format';
+import Checkbox from './Checkbox.vue';
+import Chip from './Chip.vue';
+import DisclosureChevron from './DisclosureChevron.vue';
+
+const props = defineProps<{
+  id: string;
+  title: string | undefined;
+  status: string;
+  depth: number;
+  chips: readonly ChipData[];
+  hasChildren: boolean;
+  expanded: boolean;
+  selected: boolean;
+  active: boolean;
+  editing: boolean;
+  dimmed: boolean;
+  struck: boolean;
+}>();
+const emit = defineEmits<{
+  select: [event: MouseEvent];
+  'toggle-complete': [];
+  'toggle-expand': [];
+  rename: [title: string];
+  'cancel-rename': [];
+  open: [];
+}>();
+
+const input = ref<HTMLInputElement>();
+const draft = ref('');
+watch(
+  () => props.editing,
+  async (editing) => {
+    if (!editing) return;
+    draft.value = props.title ?? '';
+    await nextTick();
+    input.value?.focus();
+    input.value?.select();
+  },
+  { immediate: true },
+);
+const commit = () => emit('rename', draft.value);
+</script>
+
+<template>
+  <div
+    :id="`task-${id}`"
+    role="treeitem"
+    class="row"
+    :class="{ selected, active, dimmed, struck }"
+    :aria-level="depth + 1"
+    :aria-selected="selected"
+    :aria-expanded="hasChildren ? expanded : undefined"
+    :style="{ paddingLeft: `calc(12px + ${depth} * var(--indent))` }"
+    @click="emit('select', $event)"
+    @dblclick="emit('open')"
+  >
+    <span class="gutter">
+      <DisclosureChevron v-if="hasChildren" :expanded="expanded" :label="expanded ? 'Collapse' : 'Expand'" @toggle="emit('toggle-expand')" />
+    </span>
+    <Checkbox :status="status" :label="`Complete ${title ?? 'task'}`" @toggle="emit('toggle-complete')" />
+    <input
+      v-if="editing"
+      ref="input"
+      v-model="draft"
+      class="title-input"
+      aria-label="Title"
+      @keydown.enter.prevent.stop="commit"
+      @keydown.escape.prevent.stop="emit('cancel-rename')"
+      @blur="commit"
+    />
+    <span v-else class="title" :class="{ parent: hasChildren }">{{ title ?? '…' }}</span>
+    <span class="spacer" />
+    <span class="chips"><Chip v-for="(c, i) in chips" :key="i" :chip="c" /></span>
+  </div>
+</template>
+
+<style scoped>
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--row-h);
+  box-sizing: border-box;
+  padding-right: 12px;
+  border-radius: var(--radius-row);
+  font-size: 15px;
+  cursor: default;
+}
+
+.row.selected {
+  background: var(--row-sel);
+}
+
+.row.active {
+  outline: 2px solid var(--acc);
+  outline-offset: -2px;
+}
+
+.row.dimmed .title {
+  color: var(--mute);
+}
+
+.row.struck .title {
+  color: var(--mute);
+  text-decoration: line-through;
+}
+
+.gutter {
+  width: 16px;
+  flex-shrink: 0;
+  display: flex;
+  justify-content: center;
+}
+
+.title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.title.parent {
+  font-weight: 500;
+}
+
+.title-input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  color: inherit;
+  padding: 2px 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--pane);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.chips {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+</style>

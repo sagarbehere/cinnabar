@@ -1,0 +1,245 @@
+<script setup lang="ts">
+// [UI-05] 408px, collapsible: breadcrumb, serif title (26px), notes, When/Due/Deadline/Tags,
+// Properties with "Edit fields", and a footer naming the last editor.
+import { ref, watch } from 'vue';
+import { formatDayDate } from '../logic/format';
+import Checkbox from './Checkbox.vue';
+import FieldRow from './FieldRow.vue';
+import Icon from './Icon.vue';
+import PropertyEditor, { type PropertyField } from './PropertyEditor.vue';
+
+export interface DetailTask {
+  id: string;
+  title: string;
+  notes: string | null;
+  status: string;
+  do_date: string | null;
+  due_date: string | null;
+  deadline: string | null;
+  tags: string[];
+  footer: string;
+}
+
+const props = defineProps<{ task: DetailTask; breadcrumb: string[]; properties: PropertyField[]; today: string }>();
+const emit = defineEmits<{
+  update: [field: 'title' | 'notes', value: string];
+  pick: [kind: 'do_date' | 'due_date' | 'deadline' | 'tags' | 'property', key?: string];
+  'set-property': [key: string, value: unknown];
+  'toggle-complete': [];
+  'edit-fields': [];
+  close: [];
+}>();
+
+const title = ref('');
+const notes = ref('');
+watch(
+  () => [props.task.id, props.task.title, props.task.notes],
+  () => {
+    title.value = props.task.title;
+    notes.value = props.task.notes ?? '';
+  },
+  { immediate: true },
+);
+const when = (d: string | null) => (d === null ? null : d === props.today ? 'Today' : formatDayDate(d, props.today));
+</script>
+
+<template>
+  <section class="pane" aria-label="Task details">
+    <div class="crumbs">
+      <template v-for="(c, i) in breadcrumb" :key="i">
+        <Icon v-if="i > 0" name="chevron-right" :size="11" :stroke="2" /><span>{{ c }}</span>
+      </template>
+      <span class="spacer" />
+      <button type="button" class="close" aria-label="Close details" @click="emit('close')"><Icon name="close" :size="16" /></button>
+    </div>
+    <div class="head">
+      <Checkbox :status="task.status" :label="`Complete ${task.title}`" @toggle="emit('toggle-complete')" />
+      <textarea
+        v-model="title"
+        class="title"
+        rows="1"
+        aria-label="Title"
+        @keydown.enter.prevent="emit('update', 'title', title)"
+        @blur="title !== task.title && emit('update', 'title', title)"
+      />
+    </div>
+    <textarea v-model="notes" class="notes" rows="3" placeholder="Notes" aria-label="Notes" @blur="notes !== (task.notes ?? '') && emit('update', 'notes', notes)" />
+
+    <div class="fields">
+      <FieldRow label="When">
+        <button type="button" class="value" @click="emit('pick', 'do_date')">
+          <template v-if="when(task.do_date)"><Icon v-if="task.do_date === today" name="star" :size="14" filled class="star" />{{ when(task.do_date) }}</template>
+          <span v-else class="placeholder">Add date</span>
+        </button>
+      </FieldRow>
+      <FieldRow label="Due">
+        <button type="button" class="value" @click="emit('pick', 'due_date')">
+          <template v-if="task.due_date">{{ when(task.due_date) }}</template><span v-else class="placeholder">Add due date</span>
+        </button>
+      </FieldRow>
+      <FieldRow label="Deadline">
+        <button type="button" class="value" @click="emit('pick', 'deadline')">
+          <span v-if="task.deadline" class="red">{{ when(task.deadline) }}</span><span v-else class="placeholder">Add deadline</span>
+        </button>
+      </FieldRow>
+      <FieldRow label="Tags">
+        <button type="button" class="value" @click="emit('pick', 'tags')">
+          <template v-if="task.tags.length"><span v-for="t in task.tags" :key="t" class="tag">#{{ t }}</span></template>
+          <span v-else class="placeholder">Add tags</span>
+        </button>
+      </FieldRow>
+    </div>
+
+    <div class="section">
+      <span>Properties</span>
+      <button type="button" class="link" @click="emit('edit-fields')">Edit fields</button>
+    </div>
+    <div class="fields">
+      <FieldRow v-for="p in properties" :key="p.key" :label="p.name">
+        <PropertyEditor :field="p" @set="(v) => emit('set-property', p.key, v)" @pick="emit('pick', 'property', p.key)" />
+      </FieldRow>
+    </div>
+
+    <div class="footer"><Icon name="bot" :size="14" />{{ task.footer }}</div>
+  </section>
+</template>
+
+<style scoped>
+.pane {
+  width: 408px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 28px 32px;
+  background: var(--pane);
+  border-left: 1px solid var(--line);
+  overflow-y: auto;
+}
+
+.crumbs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--mute);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.close {
+  display: flex;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mute);
+  cursor: pointer;
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.head :deep(.checkbox) {
+  margin-top: 8px;
+}
+
+.title {
+  flex: 1;
+  resize: none;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1.2;
+  field-sizing: content;
+}
+
+.notes {
+  resize: vertical;
+  border: 0;
+  background: none;
+  color: var(--mute);
+  font: inherit;
+  font-size: 14.5px;
+  line-height: 1.55;
+  field-sizing: content;
+  min-height: 3lh;
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--line);
+}
+
+.value {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.star {
+  color: var(--star);
+}
+
+.placeholder {
+  color: var(--mute);
+}
+
+.red {
+  color: var(--red);
+}
+
+.tag {
+  color: var(--acc);
+}
+
+.section {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: 4px;
+  margin-bottom: -10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--acc);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  cursor: pointer;
+}
+
+.footer {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--mute);
+}
+</style>

@@ -2,7 +2,7 @@
 // context menus are all built from it ([CMD-01], [CMD-03], [CMD-04], ADR 013).
 import type { CoreContext } from '../context';
 import type { Schema } from '../query';
-import type { View } from '../views';
+import type { View, ViewApplyResult } from '../views';
 import type { UndoStack } from './undo';
 
 /**
@@ -27,7 +27,15 @@ export interface UiActions {
   editFilter(): void;
   jumpToPinnedView(index: number): void;
   showShortcuts(): void;
+  /** Ask for a new task's title, then run task.new / task.newSubtask with it. */
+  promptNewTask(kind: 'task' | 'subtask'): void;
 }
+
+/** What a command tells the app after it ran (for toasts and selection). */
+export type CommandEvent =
+  | { type: 'undoable'; label: string }
+  | { type: 'drop'; viewName: string; results: ViewApplyResult[] }
+  | { type: 'created'; id: string };
 
 export interface CommandContext {
   core: CoreContext;
@@ -41,6 +49,7 @@ export interface CommandContext {
   ui?: UiActions;
   /** Loads the current schema (properties, titles); commands call it when they need it. */
   schema(): Promise<Schema>;
+  notify?(event: CommandEvent): void;
 }
 
 export interface Command<Args = void> {

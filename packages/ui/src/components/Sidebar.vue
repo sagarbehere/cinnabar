@@ -1,0 +1,155 @@
+<script setup lang="ts">
+// [UI-03] 248px: Quick find, built-in views, user sidebar groups, then "New view" and sync status.
+import { formatKeys } from '@cmtodo/core';
+import Icon, { type IconName } from './Icon.vue';
+import SidebarLink from './SidebarLink.vue';
+
+export interface SidebarView {
+  id: string;
+  name: string;
+  icon: IconName;
+  tone?: string | undefined;
+  filled?: boolean | undefined;
+  count?: number | undefined;
+}
+export interface SidebarGroup {
+  id: string;
+  name: string;
+  views: SidebarView[];
+}
+
+defineProps<{ builtin: SidebarView[]; groups: SidebarGroup[]; activeId: string | null; syncLabel: string; platform: 'mac' | 'other' }>();
+defineEmits<{ select: [id: string]; 'quick-find': []; 'new-view': [] }>();
+</script>
+
+<template>
+  <aside class="sidebar" aria-label="Views">
+    <button type="button" class="quick-find" @click="$emit('quick-find')">
+      <Icon name="search" :size="15" />
+      <span class="label">Quick find</span>
+      <span class="keys">{{ formatKeys('Mod+K', platform) }}</span>
+    </button>
+    <nav class="views">
+      <SidebarLink
+        v-for="v in builtin"
+        :key="v.id"
+        :name="v.name"
+        :icon="v.icon"
+        :tone="v.tone"
+        :filled="v.filled"
+        :count="v.count"
+        :active="v.id === activeId"
+        @select="$emit('select', v.id)"
+      />
+      <template v-for="g in groups" :key="g.id">
+        <div class="section">{{ g.name }}</div>
+        <SidebarLink
+          v-for="v in g.views"
+          :key="v.id"
+          :name="v.name"
+          :icon="v.icon"
+          :tone="v.tone"
+          :count="v.count"
+          :active="v.id === activeId"
+          @select="$emit('select', v.id)"
+        />
+      </template>
+    </nav>
+    <div class="footer">
+      <button type="button" class="new-view" @click="$emit('new-view')"><Icon name="plus" :size="15" />New view</button>
+      <div class="sync"><span class="dot" />{{ syncLabel }}</div>
+    </div>
+  </aside>
+</template>
+
+<style scoped>
+.sidebar {
+  width: 248px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 24px 12px 16px;
+  background: var(--side);
+  border-right: 1px solid var(--line);
+}
+
+.quick-find {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 10px;
+  margin-bottom: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--mute);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.quick-find .label {
+  flex: 1;
+  text-align: left;
+}
+
+.quick-find .keys {
+  font-size: 12px;
+}
+
+.views {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+}
+
+.section {
+  padding: 20px 10px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+.footer {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.new-view {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mute);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.sync {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--mute);
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--sync-ok);
+}
+</style>

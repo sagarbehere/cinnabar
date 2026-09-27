@@ -17,6 +17,7 @@ export default defineConfig({
   preview: { port: 4173, strictPort: true },
   build: { target: 'es2023' },
   // Vite bug workaround from Evolu's examples: keep the SQLite WASM module out of pre-bundling.
-  optimizeDeps: { exclude: ['@evolu/sqlite-wasm'] },
+  // and keep @evolu/web unbundled so its worker URLs resolve in dev.
+  optimizeDeps: { exclude: ['@evolu/sqlite-wasm', '@evolu/web'] },
   worker: { format: 'es' },
 });

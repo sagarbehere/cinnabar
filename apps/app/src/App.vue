@@ -1,7 +1,166 @@
 <script setup lang="ts">
-import { APP_DISPLAY_NAME } from '@cmtodo/core/app-info';
+import { AppShell, DetailPane, Icon, PickerDialog, Sidebar, TaskList, Toast, ViewHeader, browserThemeHost, startTheme } from '@cmtodo/ui';
+import { nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { devClock, devSeed } from './dev';
+import { isTextField, keyString } from './keyboard';
+import { openStorage } from './storage';
+import { createAppStore, type AppStore } from './store';
+
+const store = shallowRef<AppStore | null>(null);
+const error = ref<string | null>(null);
+const list = ref<InstanceType<typeof TaskList>>();
+const platform = /Mac|iPhone|iPad/.test(navigator.platform) ? 'mac' : 'other';
+
+const focusList = async () => {
+  await nextTick();
+  list.value?.focus();
+};
+
+function onKey(e: KeyboardEvent) {
+  const s = store.value;
+  if (!s || s.state.picker) return; // the open picker handles its own keys
+  if (isTextField(document.activeElement) && e.key !== 'Escape') return; // typing isn't a shortcut
+  const keys = keyString(e, platform);
+  if (!keys) return;
+  const command = s.registry.commandForKeys(keys, s.context());
+  if (!command) return;
+  e.preventDefault();
+  void s.run(command.id);
+}
+
+onMounted(async () => {
+  try {
+    const opened = await openStorage((e) => (error.value = `Storage error: ${JSON.stringify(e)}`));
+    await devSeed(opened.adapter);
+    await startTheme(browserThemeHost(document, window), opened.localState);
+    const device = import.meta.env.DEV ? (new URLSearchParams(location.search).get('device') ?? 'mac-studio') : 'mac-studio';
+    store.value = await createAppStore({ storage: opened.adapter, localState: opened.localState, clock: devClock(), device, platform });
+    if (import.meta.env.DEV) (window as unknown as { __todos: AppStore }).__todos = store.value;
+    window.addEventListener('keydown', onKey);
+    await focusList();
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : String(e);
+  }
+});
+onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
+
+// Back to the list when a picker or inline edit ends.
+watch(
+  () => [store.value?.state.picker, store.value?.state.editingId, store.value?.state.viewId],
+  ([picker, editing]) => {
+    if (!picker && !editing && !isTextField(document.activeElement)) void focusList();
+  },
+);
+
+async function rename(id: string, title: string) {
+  const s = store.value!;
+  s.state.editingId = null;
+  if (title.trim() && title !== s.state.rows.get(id)?.title) await s.run('task.rename', { title });
+  await focusList();
+}
 </script>
 
 <template>
-  <main class="p-8 font-display text-4xl text-ink">{{ APP_DISPLAY_NAME }}</main>
+  <div v-if="error" class="error">{{ error }}</div>
+  <AppShell v-else-if="store">
+    <template #sidebar>
+      <Sidebar
+        :builtin="store.sidebar.value.builtin"
+        :groups="store.sidebar.value.groups"
+        :active-id="store.state.viewId"
+        sync-label="Local only"
+        :platform="platform"
+        @select="(id) => store!.selectView(id)"
+        @quick-find="store.run('palette.open')"
+        @new-view="store.toast('New views arrive with the view editor (Phase 3).')"
+      />
+    </template>
+
+    <ViewHeader
+      v-if="store.header.value"
+      :title="store.header.value.title"
+      :icon="store.header.value.icon"
+      :tone="store.header.value.tone"
+      :filled="store.header.value.filled"
+      :subtitle="store.header.value.subtitle"
+      :filter-summary="store.header.value.summary"
+      @edit-filter="store.run('view.editFilter')"
+      @options="store.toast('View options arrive with the view editor (Phase 3).')"
+    />
+    <TaskList
+      ref="list"
+      :label="store.header.value?.title ?? 'Tasks'"
+      :rows="store.listRows.value"
+      :data="store.rowData.value"
+      :selection="store.state.selection"
+      :active-id="store.state.activeId"
+      :editing-id="store.state.editingId"
+      :struck="store.state.lingering"
+      @select="(id, mode) => store!.select(id, mode)"
+      @toggle-complete="(id) => (store!.select(id, 'replace'), store!.run('task.toggleComplete'))"
+      @toggle-expand="(id) => (store!.select(id, 'replace'), store!.run(store!.state.collapsed.has(id) ? 'tree.expand' : 'tree.collapse'))"
+      @toggle-completed="(id) => store!.toggleCompleted(id)"
+      @rename="rename"
+      @cancel-rename="(store.state.editingId = null), focusList()"
+      @open="(id) => (store!.select(id, 'replace'), (store!.state.detailOpen = true))"
+      @range="(ids) => store!.loadRows(ids)"
+    >
+      <template #after>
+        <button type="button" class="new-todo" @click="store.run('task.new')"><Icon name="plus" :size="16" />New to-do</button>
+      </template>
+    </TaskList>
+
+    <template #detail>
+      <DetailPane
+        v-if="store.state.detailOpen && store.detail.value"
+        :task="store.detail.value.task"
+        :breadcrumb="store.detail.value.breadcrumb"
+        :properties="store.detail.value.properties"
+        :today="store.state.today"
+        @update="(field, value) => store!.run(field === 'title' ? 'task.rename' : 'task.setNotes', field === 'title' ? { title: value } : { notes: value })"
+        @pick="(kind, key) => store!.pickField(kind, key)"
+        @set-property="(key, value) => store!.run('task.setProperty', { key, value })"
+        @toggle-complete="store.run('task.toggleComplete')"
+        @edit-fields="store.toast('Settings → Properties arrives in Phase 3.')"
+        @close="store.state.detailOpen = false"
+      />
+    </template>
+  </AppShell>
+
+  <template v-if="store && store.state.picker && store.pickerProps()">
+    <PickerDialog
+      :key="`${store.state.picker.kind}:${store.state.picker.key ?? ''}`"
+      v-bind="store.pickerProps()!"
+      @pick="(v) => store!.onPick(v)"
+      @close="store.state.picker = null"
+    />
+  </template>
+  <Toast
+    v-if="store?.state.toast"
+    :message="store.state.toast.message"
+    :action-label="store.state.toast.action"
+    @action="(store.state.toast = null), store.run('edit.undo')"
+  />
 </template>
+
+<style scoped>
+.new-todo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--row-h);
+  margin-top: 6px;
+  padding: 0 0 0 38px;
+  border: 0;
+  background: none;
+  color: var(--mute);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.error {
+  padding: 32px;
+  color: var(--red);
+}
+</style>

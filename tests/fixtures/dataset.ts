@@ -74,33 +74,39 @@ export const FIXTURE_TASKS: FixtureTask[] = [
 
 const orderKey = (i: number) => `a${String(i).padStart(3, '0')}`;
 
-/** Writes the fixture through the adapter. `idFromString` gives the same row ids core uses. */
-export async function loadFixture(storage: StorageAdapter): Promise<void> {
+/**
+ * Writes the fixture through the adapter. `idFromString` gives the same row ids core uses.
+ * `mapId` turns the readable ids into the adapter's id format where it requires one (Evolu).
+ */
+export async function loadFixture(storage: StorageAdapter, mapId: (id: string) => string = (id) => id): Promise<void> {
   const ops: MutationOp[] = [];
   FIXTURE_PROPERTIES.forEach((p, i) => {
     ops.push({
       type: 'insert', table: 'property_def',
       values: {
-        id: p.id, key: p.key, name: p.name, type: p.type, default_value: null, show_as_chip: p.showAsChip ? 1 : 0, order_key: orderKey(i),
+        id: mapId(p.id), key: p.key, name: p.name, type: p.type, default_value: null, show_as_chip: p.showAsChip ? 1 : 0, order_key: orderKey(i),
         options: JSON.stringify((p.options ?? []).map((label) => ({ id: optionId(p.key, label), label }))),
       },
     });
   });
   FIXTURE_TASKS.forEach((t, i) => {
     const values: Row = {
-      id: t.id, title: t.title, parent_id: t.parent ?? null, order_key: orderKey(i), status: t.status ?? 'open', notes: null,
+      id: mapId(t.id), title: t.title, parent_id: t.parent ? mapId(t.parent) : null, order_key: orderKey(i), status: t.status ?? 'open', notes: null,
       completed_at: t.completedAt ?? null, do_date: t.do ?? null, do_time: null, due_date: t.due ?? null, deadline: t.deadline ?? null,
       recurrence: null, created_by: t.by ?? 'mac-studio', updated_by: t.by ?? 'mac-studio', isDeleted: t.deleted ? 1 : 0,
     };
     ops.push({ type: 'insert', table: 'task', values });
     for (const tag of t.tags ?? []) {
-      ops.push({ type: 'insert', table: 'task_tag', values: { id: storage.idFromString(`task_tag:${t.id}:${tag}`), task_id: t.id, tag } });
+      ops.push({ type: 'insert', table: 'task_tag', values: { id: storage.idFromString(`task_tag:${mapId(t.id)}:${tag}`), task_id: mapId(t.id), tag } });
     }
     for (const [key, value] of Object.entries(t.props ?? {})) {
       const p = FIXTURE_PROPERTIES.find((x) => x.key === key)!;
       ops.push({
         type: 'insert', table: 'task_prop',
-        values: { id: storage.idFromString(`task_prop:${t.id}:${p.id}`), task_id: t.id, property_id: p.id, value: JSON.stringify(value), orphaned: null },
+        values: {
+          id: storage.idFromString(`task_prop:${mapId(t.id)}:${mapId(p.id)}`), task_id: mapId(t.id), property_id: mapId(p.id),
+          value: JSON.stringify(value), orphaned: null,
+        },
       });
     }
   });

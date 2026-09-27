@@ -1,0 +1,53 @@
+import type { OutlineItem } from '@cmtodo/core';
+import { describe, expect, it } from 'vitest';
+import { parseDateInput } from './dates';
+import { buildRows } from './rows';
+
+const task = (id: string, depth: number, matched = true): OutlineItem => ({ kind: 'task', id, depth, matched, dimmed: !matched });
+const TITLES: Record<string, string> = { app: 'Todo app', spike: 'Evolu spike', sql: 'Raw SQL', home: 'Home', call: 'Call', loose: 'Loose' };
+const base = { collapsed: new Set<string>(), titleOf: (id: string) => TITLES[id] ?? id, today: '2026-09-27' };
+const show = (rows: ReturnType<typeof buildRows>) =>
+  rows.map((r) => (r.kind === 'heading' ? `# ${r.title}` : r.kind === 'task' ? `${'  '.repeat(r.depth)}${r.id}${r.hasChildren ? (r.expanded ? ' ▾' : ' ▸') : ''}` : `${'  '.repeat(r.depth)}(${r.count} completed)`));
+
+describe('list rows', () => {
+  const items: OutlineItem[] = [
+    task('loose', 0), task('app', 0, false), task('spike', 1), task('sql', 2),
+    { kind: 'completed-toggle', id: 'spike', depth: 2, matched: false, dimmed: false, count: 1, expanded: false },
+    task('home', 0, false), task('call', 1),
+  ];
+
+  it('groups by root: non-matching roots become headings, their tasks move up a level', () => {
+    expect(show(buildRows(items, { ...base, groupBy: { by: 'root' } }))).toEqual([
+      'loose', '# Todo app', 'spike ▾', '  sql', '  (1 completed)', '# Home', 'call',
+    ]);
+  });
+
+  it('hides collapsed subtrees', () => {
+    expect(show(buildRows(items, { ...base, groupBy: { by: 'root' }, collapsed: new Set(['spike']) }))).toEqual(['loose', '# Todo app', 'spike ▸', '# Home', 'call']);
+  });
+
+  it('without grouping keeps the tree as is', () => {
+    expect(show(buildRows(items, { ...base, groupBy: null }))[1]).toBe('app ▾');
+  });
+
+  it('groups by a date field under day headings', () => {
+    const due: Record<string, string> = { sql: '2026-09-28', call: '2026-09-30', spike: '2026-09-28' };
+    const rows = buildRows(items, { ...base, groupBy: { by: 'field', field: 'do_date' }, fieldOf: (id) => due[id] });
+    expect(show(rows)).toEqual(['# ', 'loose', '# Mon 28 Sep', 'spike', 'sql', '# Wed 30 Sep', 'call'].map((x) => (x === '# ' ? '# No value' : x)));
+  });
+});
+
+describe('date input', () => {
+  it('[CMD-14] the do-date picker understands natural language', () => {
+    const today = '2026-09-27';
+    expect(parseDateInput('tmrw', today)).toBe('2026-09-28');
+    expect(parseDateInput('tomorrow', today)).toBe('2026-09-28');
+    expect(parseDateInput('next fri', today)).toBe('2026-10-02');
+    expect(parseDateInput('in 3 days', today)).toBe('2026-09-30');
+    expect(parseDateInput('oct 5', today)).toBe('2026-10-05');
+    expect(parseDateInput('today', today)).toBe('2026-09-27');
+    expect(parseDateInput('2026-12-24', today)).toBe('2026-12-24');
+    expect(parseDateInput('clear', today)).toBeNull();
+    expect(parseDateInput('purple', today)).toBeUndefined();
+  });
+});

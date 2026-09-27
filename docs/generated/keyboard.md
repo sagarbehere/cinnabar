@@ -47,4 +47,4 @@ Every command is also in the ⌘K palette. Some keys apply only when no text fie
 | Redo | `⇧⌘Z` | `Shift+Ctrl+Z` | `edit.redo` |
 | Shortcut sheet | `?` | `?` | `help.shortcuts` |
 
-Palette only: `task.delete` (Delete).
+Palette only: `task.setNotes` (Edit notes), `task.delete` (Delete), `view.setFilter` (Set view filter).

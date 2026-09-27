@@ -1,0 +1,34 @@
+<script setup lang="ts">
+defineProps<{ label: string }>();
+</script>
+
+<template>
+  <div class="field">
+    <span class="label">{{ label }}</span>
+    <div class="value"><slot /></div>
+  </div>
+</template>
+
+<style scoped>
+.field {
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.label {
+  width: 104px;
+  flex-shrink: 0;
+  color: var(--mute);
+}
+
+.value {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+</style>
