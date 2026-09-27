@@ -53,5 +53,9 @@
   "sidebar_group": {
     "name": "text",
     "order_key": "text"
+  },
+  "setting": {
+    "key": "text",
+    "value": "json"
   }
 }

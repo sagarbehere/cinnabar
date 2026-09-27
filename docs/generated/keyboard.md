@@ -43,8 +43,9 @@ Every command is also in the ⌘K palette. Some keys apply only when no text fie
 | Jump to pinned view 7 | `⌘7` | `Ctrl+7` | `view.jump.7` |
 | Jump to pinned view 8 | `⌘8` | `Ctrl+8` | `view.jump.8` |
 | Jump to pinned view 9 | `⌘9` | `Ctrl+9` | `view.jump.9` |
+| Settings… | `⌘,` | `Ctrl+,` | `settings.open` |
 | Undo | `⌘Z` | `Ctrl+Z` | `edit.undo` |
 | Redo | `⇧⌘Z` | `Shift+Ctrl+Z` | `edit.redo` |
 | Shortcut sheet | `?` | `?` | `help.shortcuts` |
 
-Palette only: `task.setNotes` (Edit notes), `task.delete` (Delete), `view.setFilter` (Set view filter).
+Palette only: `task.setNotes` (Edit notes), `task.delete` (Delete), `view.setFilter` (Set view filter), `view.edit` (Edit view…), `view.new` (New view…), `view.save` (Save view), `view.delete` (Delete view), `view.reset` (Reset view to default), `task.pinAsView` (Pin as view), `group.create` (New sidebar group), `task.dropOnTask` (Move by dragging), `settings.setWeekStart` (Set week start), `property.create` (New property), `property.update` (Edit property), `property.rename` (Rename property key), `property.changeType` (Change property type), `property.delete` (Delete property), `data.export` (Export all data (JSON)), `data.import` (Import data (JSON)).

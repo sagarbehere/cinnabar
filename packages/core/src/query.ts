@@ -1,10 +1,11 @@
 // Reading: property definitions, filter contexts and tasks_v queries.
 import {
-  compileFilter, MATCH_ALL,
+  compileFilter, findField, MATCH_ALL,
   type CompileContext, type Filter, type FilterProperty, type InvertContext, type SchemaContext, type TaskRow,
 } from '@cmtodo/filter';
 import type { Row } from '@cmtodo/storage/adapter';
-import type { CoreContext } from './context';
+import { CoreError, type CoreContext } from './context';
+import { weekStart } from './settings';
 
 export interface SelectOptionDef {
   id: string;
@@ -66,7 +67,7 @@ export async function loadSchema(ctx: CoreContext): Promise<Schema> {
     properties: properties.map((p) => ({ id: p.id, key: p.key, type: p.type, options: p.options })),
     tasks: { idsByTitle: (t) => byTitle.get(t) ?? [], titleOf: (id) => titleOf.get(id) },
   };
-  const compile: CompileContext = { ...filter, today: ctx.clock.today(), weekStart: ctx.weekStart };
+  const compile: CompileContext = { ...filter, today: ctx.clock.today(), weekStart: await weekStart(ctx) };
   const ancestors = await ancestorMap(ctx);
   return { properties, filter, compile, invert: { ...compile, ancestorIdsOf: (id) => ancestors.get(id) } };
 }
@@ -158,12 +159,19 @@ export async function queryOutline(ctx: CoreContext, schema: Schema, q: TaskQuer
  * a view's matches, their ancestors and their completed children can all be laid out.
  */
 export async function queryOutlineMarked(
-  ctx: CoreContext, schema: Schema, filter: Filter, groupField?: 'do_date' | 'due_date' | 'deadline',
-): Promise<(OutlineRow & { matched: boolean; group_value?: string | null })[]> {
+  ctx: CoreContext, schema: Schema, filter: Filter, groupField?: 'do_date' | 'due_date' | 'deadline', sortFields: readonly string[] = [],
+): Promise<(OutlineRow & { matched: boolean; group_value?: string | null; sort_values: unknown[] })[]> {
   const compiled = compileFilter(filter, schema.compile);
   const group = groupField ? `, ${groupField} AS group_value` : '';
+  // Sort columns: a select sorts by its option order (the __rank column).
+  const sortCols = sortFields.map((f, i) => {
+    const field = findField(schema.filter, f);
+    if (!field) throw new CoreError(`Unknown sort field "${f}".`);
+    const col = field.type === 'select' ? `${field.name}__rank` : field.name;
+    return `, "${col.replace(/"/g, '""')}" AS s${i}`;
+  }).join('');
   const rows = await ctx.storage.query({
-    sql: `${withTasksView(ctx, schema)} SELECT id, parent_id, order_key, status, depth, ancestor_ids, (${compiled.sql}) AS matched${group} FROM tasks_v`,
+    sql: `${withTasksView(ctx, schema)} SELECT id, parent_id, order_key, status, depth, ancestor_ids, (${compiled.sql}) AS matched${group}${sortCols} FROM tasks_v`,
     params: compiled.params,
   });
   return rows.map((r) => ({
@@ -175,6 +183,7 @@ export async function queryOutlineMarked(
     ...(r.ancestor_ids === null ? {} : { ancestor_ids: json<string[]>(r.ancestor_ids, []) }),
     matched: r.matched === 1,
     ...(groupField ? { group_value: (r.group_value as string | null) ?? null } : {}),
+    sort_values: sortFields.map((_, i) => r[`s${i}`] ?? null),
   }));
 }
 

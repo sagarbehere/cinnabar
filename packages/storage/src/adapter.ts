@@ -28,7 +28,7 @@ export interface ColumnChange {
   ts: string;
 }
 
-export type TableName = 'task' | 'task_prop' | 'task_tag' | 'property_def' | 'view' | 'sidebar_group';
+export type TableName = 'task' | 'task_prop' | 'task_tag' | 'property_def' | 'view' | 'sidebar_group' | 'setting';
 
 export type MutationOp =
   /** Inserts a row; `id` is generated unless given. */

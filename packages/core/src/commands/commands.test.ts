@@ -24,6 +24,9 @@ const ui: UiActions = {
   jumpToPinnedView: (n) => void uiCalls.push(`jump ${n}`),
   showShortcuts: () => void uiCalls.push('shortcuts'),
   promptNewTask: (k) => void uiCalls.push(`new ${k}`),
+  openViewEditor: (id, tab) => void uiCalls.push(`editor ${id} ${tab ?? ''}`),
+  openSettings: (s) => void uiCalls.push(`settings ${s ?? ''}`),
+  pickSidebarGroup: () => void uiCalls.push('group'),
 };
 
 beforeEach(async () => {

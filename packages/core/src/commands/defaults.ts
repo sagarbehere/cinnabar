@@ -1,12 +1,18 @@
 // The default commands and keymap (docs/spec/commands.md → Default keymap, [CMD-07]).
 import type { Filter } from '@cmtodo/filter';
 import { CoreError } from '../context';
-import { loadViews, applyViewToTasksTx, createTaskInViewTx, getView, isDropTarget, type View } from '../views';
 import {
-  completeTaskTx, createTaskTx, deleteTaskTx, indentTx, inTx, moveTaskTx, outdentTx, reopenTaskTx, setPropertyTx, setTagsTx,
-  updateTaskTx, type Position,
+  applyViewToTasksTx, createSidebarGroupTx, createTaskInViewTx, createViewTx, deleteViewTx, getView, isDropTarget, loadViews,
+  pinTaskAsViewTx, resetViewTx, updateViewTx, type View, type ViewInput,
+} from '../views';
+import { exportData, importData } from '../export';
+import { changePropertyTypeTx, deletePropertyTx, renamePropertyKeyTx, updatePropertyTx, type PropertyEdit } from '../properties';
+import { setWeekStartTx } from '../settings';
+import {
+  completeTaskTx, createPropertyTx, createTaskTx, deleteTaskTx, indentTx, inTx, moveTaskTx, outdentTx, planListDrop, reopenTaskTx,
+  setPropertyTx, setTagsTx, updateTaskTx, type DropPlacement, type NewProperty, type Position,
 } from '../tasks';
-import { getTask, queryTasks } from '../query';
+import { getTask, queryTasks, type PropertyDef } from '../query';
 import type { Tx } from '../tx';
 import { CommandRegistry, type Command, type CommandContext } from './registry';
 
@@ -270,6 +276,131 @@ export function createDefaultRegistry(): CommandRegistry {
   for (let n = 1; n <= 9; n++) {
     add(uiCommand(`view.jump.${n}`, `Jump to pinned view ${n}`, [{ keys: `Mod+${n}` }], (ctx) => ui(ctx).jumpToPinnedView(n)));
   }
+
+  // ---------------------------------------------------------------- views ([VIEW-05], Phase 3)
+
+  add(uiCommand('view.edit', 'Edit view…', undefined, (ctx) => ui(ctx).openViewEditor(ctx.view?.id ?? null), (ctx) => ctx.view !== undefined));
+  add(uiCommand('view.new', 'New view…', undefined, (ctx) => ui(ctx).openViewEditor(null)));
+  add<{ id?: string; view: ViewInput }>({
+    id: 'view.save',
+    title: 'Save view',
+    run: async (ctx, { id, view }) => {
+      const schema = await ctx.schema();
+      let created = '';
+      await undoable(ctx, id ? 'Edit view' : 'New view', async (tx) => {
+        if (id) await updateViewTx(tx, ctx.core, schema, id, view);
+        else created = await createViewTx(tx, ctx.core, schema, view);
+      });
+      if (created) ctx.notify?.({ type: 'created', id: created });
+    },
+  });
+  add({
+    id: 'view.delete',
+    title: 'Delete view',
+    when: (ctx) => ctx.view !== undefined && !ctx.view.is_builtin,
+    run: (ctx) => undoable(ctx, 'Delete view', (tx) => deleteViewTx(tx, ctx.core, (ctx.view as View).id)),
+  });
+  add({
+    id: 'view.reset',
+    title: 'Reset view to default',
+    when: (ctx) => ctx.view?.is_builtin === true,
+    run: (ctx) => undoable(ctx, 'Reset view', (tx) => resetViewTx(tx, ctx.core, (ctx.view as View).id)),
+  });
+  add<{ groupId: string | null } | { newGroup: string } | undefined>({
+    id: 'task.pinAsView',
+    title: 'Pin as view',
+    when: (ctx) => ctx.selection.length === 1,
+    run: async (ctx, args) => {
+      if (args === undefined) return ui(ctx).pickSidebarGroup();
+      const schema = await ctx.schema();
+      let id = '';
+      await undoable(ctx, 'Pin as view', async (tx) => {
+        const groupId = 'newGroup' in args ? await createSidebarGroupTx(tx, ctx.core, args.newGroup) : args.groupId;
+        id = await pinTaskAsViewTx(tx, ctx.core, schema, ctx.selection[0] as string, groupId);
+      });
+      ctx.notify?.({ type: 'created', id });
+    },
+  });
+  add<{ name: string }>({
+    id: 'group.create',
+    title: 'New sidebar group',
+    run: (ctx, { name }) => undoable(ctx, 'New group', async (tx) => void (await createSidebarGroupTx(tx, ctx.core, name))),
+  });
+  add<{ taskIds: string[]; targetId: string; placement: DropPlacement }>({
+    id: 'task.dropOnTask',
+    title: 'Move by dragging',
+    run: async (ctx, { taskIds, targetId, placement }) => {
+      const manual = ctx.view?.sort.kind !== 'fields'; // [TREE-06]
+      await undoable(ctx, 'Move', async (tx) => {
+        for (const id of placement === 'after' ? [...taskIds].reverse() : taskIds) {
+          const plan = await planListDrop(ctx.core, id, targetId, placement, manual);
+          await moveTaskTx(tx, ctx.core, id, plan.parentId, plan.position);
+        }
+      });
+    },
+  });
+
+  // ---------------------------------------------------------------- settings and properties
+
+  add(uiCommand('settings.open', 'Settings…', [{ keys: 'Mod+,' }], (ctx) => ui(ctx).openSettings()));
+  add<{ day: number }>({
+    id: 'settings.setWeekStart',
+    title: 'Set week start',
+    run: (ctx, { day }) => undoable(ctx, 'Week start', (tx) => setWeekStartTx(tx, ctx.core, day)),
+  });
+  add<NewProperty>({
+    id: 'property.create',
+    title: 'New property',
+    run: async (ctx, p) => {
+      const schema = await ctx.schema();
+      await undoable(ctx, 'New property', async (tx) => void (await createPropertyTx(tx, ctx.core, schema, p)));
+    },
+  });
+  add<{ key: string; edit: PropertyEdit }>({
+    id: 'property.update',
+    title: 'Edit property',
+    run: async (ctx, { key, edit }) => {
+      const schema = await ctx.schema();
+      await undoable(ctx, 'Edit property', (tx) => updatePropertyTx(tx, ctx.core, schema, key, edit));
+    },
+  });
+  add<{ key: string; newKey: string }>({
+    id: 'property.rename',
+    title: 'Rename property key',
+    run: async (ctx, { key, newKey }) => {
+      const schema = await ctx.schema();
+      await undoable(ctx, 'Rename key', (tx) => renamePropertyKeyTx(tx, ctx.core, schema, key, newKey));
+    },
+  });
+  add<{ key: string; type: PropertyDef['type']; convert?: boolean }>({
+    id: 'property.changeType',
+    title: 'Change property type',
+    run: async (ctx, { key, type, convert }) => {
+      const schema = await ctx.schema();
+      await undoable(ctx, 'Change type', async (tx) => void (await changePropertyTypeTx(tx, ctx.core, schema, key, type, { convert: convert ?? false })));
+    },
+  });
+  add<{ key: string }>({
+    id: 'property.delete',
+    title: 'Delete property',
+    run: async (ctx, { key }) => {
+      const schema = await ctx.schema();
+      await undoable(ctx, 'Delete property', (tx) => deletePropertyTx(tx, ctx.core, schema, key));
+    },
+  });
+
+  // ---------------------------------------------------------------- data
+
+  add({
+    id: 'data.export',
+    title: 'Export all data (JSON)',
+    run: async (ctx) => ctx.notify?.({ type: 'export', file: await exportData(ctx.core) }),
+  });
+  add<{ file: unknown; mode: 'empty' | 'merge' }>({
+    id: 'data.import',
+    title: 'Import data (JSON)',
+    run: async (ctx, { file, mode }) => ctx.notify?.({ type: 'imported', ...(await importData(ctx.core, file, mode)) }),
+  });
 
   add({
     id: 'edit.undo',

@@ -2,6 +2,7 @@
 // context menus are all built from it ([CMD-01], [CMD-03], [CMD-04], ADR 013).
 import type { CoreContext } from '../context';
 import type { Schema } from '../query';
+import type { ExportFile } from '../export';
 import type { View, ViewApplyResult } from '../views';
 import type { UndoStack } from './undo';
 
@@ -29,13 +30,21 @@ export interface UiActions {
   showShortcuts(): void | Promise<void>;
   /** Ask for a new task's title, then run task.new / task.newSubtask with it. */
   promptNewTask(kind: 'task' | 'subtask'): void | Promise<void>;
+  /** Open the view editor on a view (or a new one), optionally on one tab. */
+  openViewEditor(viewId: string | null, tab?: 'builder' | 'text' | 'sql'): void | Promise<void>;
+  /** Open Settings, optionally on one section. */
+  openSettings(section?: 'general' | 'properties' | 'data' | 'shortcuts'): void | Promise<void>;
+  /** Choose the sidebar group for "Pin as view". */
+  pickSidebarGroup(): void | Promise<void>;
 }
 
 /** What a command tells the app after it ran (for toasts and selection). */
 export type CommandEvent =
   | { type: 'undoable'; label: string }
   | { type: 'drop'; viewName: string; results: ViewApplyResult[] }
-  | { type: 'created'; id: string };
+  | { type: 'created'; id: string }
+  | { type: 'export'; file: ExportFile }
+  | { type: 'imported'; inserted: number; updated: number; skipped: number };
 
 export interface CommandContext {
   core: CoreContext;

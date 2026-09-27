@@ -302,3 +302,21 @@ export async function inTx(ctx: CoreContext, fn: (tx: Tx) => Promise<void>): Pro
   await fn(tx);
   return tx.commit();
 }
+
+/** Where a dragged task lands relative to a target row. */
+export type DropPlacement = 'before' | 'after' | 'inside';
+
+/**
+ * [TREE-06] Plans a drop in the list. With a manual sort a task can land between siblings;
+ * with any other sort only the parent can change, so every drop means "child of the target".
+ * [TREE-03] Dropping into its own subtree is rejected by the move itself.
+ */
+export async function planListDrop(
+  ctx: CoreContext, draggedId: string, targetId: string, placement: DropPlacement, manualSort: boolean,
+): Promise<{ parentId: string | null; position: Position }> {
+  if (!manualSort || placement === 'inside') return { parentId: targetId, position: 'last' };
+  const target = await liveTask(ctx, targetId);
+  const parentId = (target.parent_id as string | null) ?? null;
+  if (draggedId === targetId) throw new CoreError('A task can’t be dropped onto itself.');
+  return { parentId, position: placement === 'before' ? { before: targetId } : { after: targetId } };
+}

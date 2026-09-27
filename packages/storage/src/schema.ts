@@ -63,6 +63,10 @@ export const SCHEMA: Readonly<Record<TableName, Readonly<Record<string, ColumnTy
     name: 'text',
     order_key: 'text',
   },
+  setting: {
+    key: 'text',
+    value: 'json',
+  },
 };
 
 const SQL_TYPE: Record<ColumnType, string> = { text: 'TEXT', integer: 'INTEGER', real: 'REAL', json: 'TEXT', boolean: 'INTEGER' };

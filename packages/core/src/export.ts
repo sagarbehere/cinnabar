@@ -1,0 +1,77 @@
+// JSON export and import of all synced data (docs/spec/data-model.md → Export and import).
+import type { MutationOp, Row, TableName } from '@cmtodo/storage/adapter';
+import { EXPORT_FORMAT } from './app-info';
+import { CoreError, type CoreContext } from './context';
+
+export const SYNCED_TABLES: readonly TableName[] = ['property_def', 'sidebar_group', 'view', 'setting', 'task', 'task_tag', 'task_prop'];
+
+export interface ExportFile {
+  format: typeof EXPORT_FORMAT;
+  version: 1;
+  exportedAt: string;
+  tables: Partial<Record<TableName, Row[]>>;
+}
+
+const LOCAL_COLUMNS = new Set(['ownerId']);
+
+/**
+ * [EXP-01] Every synced table as JSON, including soft-deleted rows ([EXP-05]). Reads only the
+ * local database, so it works offline ([EXP-04]).
+ */
+export async function exportData(ctx: CoreContext): Promise<ExportFile> {
+  const tables: ExportFile['tables'] = {};
+  for (const table of SYNCED_TABLES) {
+    const rows = await ctx.storage.query({ sql: `SELECT * FROM ${table} ORDER BY id`, params: [] });
+    tables[table] = rows.map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => !LOCAL_COLUMNS.has(k))));
+  }
+  return { format: EXPORT_FORMAT, version: 1, exportedAt: ctx.clock.now(), tables };
+}
+
+const stamp = (r: Row) => String(r.updatedAt ?? r.createdAt ?? '');
+
+/**
+ * Imports an export, keeping ids. `empty` requires an account without tasks ([EXP-02]); `merge`
+ * inserts missing rows and overwrites an existing row only with a newer one ([EXP-03], [EXP-05]).
+ */
+export async function importData(ctx: CoreContext, file: unknown, mode: 'empty' | 'merge'): Promise<{ inserted: number; updated: number; skipped: number }> {
+  const data = file as Partial<ExportFile>;
+  if (data?.format !== EXPORT_FORMAT || data.version !== 1 || typeof data.tables !== 'object' || data.tables === null) {
+    throw new CoreError('This isn’t an export from this app (or it’s from a newer version).');
+  }
+  if (mode === 'empty') {
+    const [row] = await ctx.storage.query<{ n: number }>({ sql: 'SELECT count(*) AS n FROM task', params: [] });
+    if ((row?.n ?? 0) > 0) throw new CoreError('This account already has tasks; use merge instead.');
+  }
+  const ops: MutationOp[] = [];
+  let inserted = 0;
+  let updated = 0;
+  let skipped = 0;
+  for (const table of SYNCED_TABLES) {
+    const rows = data.tables[table] ?? [];
+    if (!Array.isArray(rows)) throw new CoreError(`The export’s ${table} table is malformed.`);
+    const ids = rows.map((r) => String(r.id));
+    const existing = new Map<string, Row>();
+    for (let i = 0; i < ids.length; i += 500) {
+      const chunk = ids.slice(i, i + 500);
+      if (!chunk.length) continue;
+      for (const r of await ctx.storage.query({ sql: `SELECT * FROM ${table} WHERE id IN (${chunk.map(() => '?').join(', ')})`, params: chunk })) {
+        existing.set(String(r.id), r);
+      }
+    }
+    for (const r of rows) {
+      const id = String(r.id);
+      const current = existing.get(id);
+      if (current && stamp(r) <= stamp(current)) {
+        skipped++;
+        continue;
+      }
+      const values: Row = {};
+      for (const [k, v] of Object.entries(r)) if (!['id', 'createdAt', 'updatedAt', 'ownerId'].includes(k)) values[k] = v;
+      ops.push({ type: 'upsert', table, id, values });
+      if (current) updated++;
+      else inserted++;
+    }
+  }
+  if (ops.length) await ctx.storage.mutate(ops);
+  return { inserted, updated, skipped };
+}

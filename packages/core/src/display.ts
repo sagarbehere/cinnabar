@@ -33,6 +33,26 @@ export interface LayoutOptions {
   lingering?: ReadonlySet<string>;
   /** Include each task's value of this field (for grouping by it). */
   groupField?: 'do_date' | 'due_date' | 'deadline';
+  /** [VIEW-11] The view's sort; `manual` (default) keeps sibling order. */
+  sort?: { kind: 'manual' } | { kind: 'fields'; fields: readonly { field: string; dir: 'asc' | 'desc' }[] };
+}
+
+type Sortable = OutlineRow & { sort_values?: unknown[] };
+
+/** Compares by the sort's fields, empty values last; 0 on a tie ([VIEW-11]). */
+function byFields(sort: LayoutOptions['sort']): (a: Sortable, b: Sortable) => number {
+  const fields = sort?.kind === 'fields' ? sort.fields : [];
+  return (a, b) => {
+    for (const [i, f] of fields.entries()) {
+      const x = a.sort_values?.[i] ?? null;
+      const y = b.sort_values?.[i] ?? null;
+      if (x === y) continue;
+      if (x === null) return 1;
+      if (y === null) return -1;
+      return (x < y ? -1 : 1) * (f.dir === 'desc' ? -1 : 1);
+    }
+    return 0;
+  };
 }
 
 export interface Outline {
@@ -79,8 +99,10 @@ export function layoutOutline(
     }
   }
   const items: OutlineItem[] = [];
+  const fieldOrder = byFields(options.sort);
+  const order = (a: Sortable, b: Sortable) => fieldOrder(a, b) || bySiblingOrder(a, b);
   const visit = (parent: string | null, depth: number) => {
-    for (const row of (childrenOf.get(parent) ?? []).sort(bySiblingOrder)) {
+    for (const row of (childrenOf.get(parent) ?? []).sort(order)) {
       const isMatch = matched.has(row.id);
       const done = row.status !== 'open';
       items.push({ kind: 'task', id: row.id, depth, matched: isMatch, dimmed: !isMatch && !lingering.has(row.id), ...(done && lingering.has(row.id) ? { completed: true } : {}) });
@@ -97,9 +119,15 @@ export function layoutOutline(
   };
   visit(null, 0);
   if (mode === 'flat') {
+    // Only the matches: in tree order, or by the sort's fields with tree order breaking ties.
+    const flat = items.filter((i) => i.kind === 'task' && (i.matched || lingering.has(i.id)));
+    const position = new Map(flat.map((it, i) => [it.id, i]));
+    if (options.sort?.kind === 'fields') {
+      flat.sort((a, b) => fieldOrder(rowsById.get(a.id) as Sortable, rowsById.get(b.id) as Sortable) || (position.get(a.id) ?? 0) - (position.get(b.id) ?? 0));
+    }
     return {
       count: matches.length,
-      items: items.filter((i) => i.kind === 'task' && (i.matched || lingering.has(i.id))).map((i) => {
+      items: flat.map((i) => {
         const ancestors = rowsById.get(i.id)?.ancestor_ids ?? [];
         return { kind: 'task' as const, id: i.id, depth: 0, matched: true, dimmed: false, breadcrumbIds: [...ancestors].reverse(), ...(i.completed ? { completed: true } : {}) };
       }),
@@ -113,7 +141,8 @@ export function layoutOutline(
  * and the completed children of shown tasks.
  */
 export async function displayOutline(ctx: CoreContext, schema: Schema, filter: Filter, mode: 'context' | 'flat', options: LayoutOptions = {}): Promise<Outline> {
-  const all = await queryOutlineMarked(ctx, schema, filter, options.groupField);
+  const sortFields = options.sort?.kind === 'fields' ? options.sort.fields.map((f) => f.field) : [];
+  const all = await queryOutlineMarked(ctx, schema, filter, options.groupField, sortFields);
   const lingering = options.lingering ?? new Set<string>();
   const rowsById = new Map(all.map((r) => [r.id, r]));
   const matches = all.filter((r) => r.matched || lingering.has(r.id));

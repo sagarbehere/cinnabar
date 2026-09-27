@@ -274,6 +274,10 @@ export async function createAppStore(o: AppOptions) {
     },
     showShortcuts: () => openPicker('shortcuts'),
     promptNewTask: (kind) => openPicker(kind === 'task' ? 'new-task' : 'new-subtask'),
+    // Filled in by the view editor and settings screens (next commits).
+    openViewEditor: () => toast('The view editor is being built.'),
+    openSettings: () => toast('Settings are being built.'),
+    pickSidebarGroup: () => toast('Pinning is being built.'),
   };
 
   const context = (): CommandContext => ({

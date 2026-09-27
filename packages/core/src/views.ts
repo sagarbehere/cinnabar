@@ -1,8 +1,9 @@
 // Views, built-in seeds, and drop/add rules (docs/spec/views.md).
 import {
   applyChanges, evaluateFilter, findField, invertFilter, isAll, isCondition, isRelValue, isMultiValue, MATCH_ALL,
-  parseFilter, resolveRelDate, type Change, type Filter, type Literal, type RelDate, type TaskRow,
+  parseFilter, resolveRelDate, validateFilter, type Change, type Filter, type Literal, type RelDate, type TaskRow,
 } from '@cmtodo/filter';
+import { generateKeyBetween } from 'fractional-indexing';
 import { compileFilter } from '@cmtodo/filter';
 import type { Row } from '@cmtodo/storage/adapter';
 import { CoreError, type CoreContext } from './context';
@@ -363,4 +364,141 @@ export async function createTaskInViewTx(tx: Tx, ctx: CoreContext, schema: Schem
   }
   const id = await createTaskTx(tx, ctx, schema, task);
   return { id, changes };
+}
+
+// ---------------------------------------------------------------------------
+// Creating and editing views ([VIEW-05]–[VIEW-07], [PROP-12]–[PROP-14], [DROP-08])
+
+export interface ViewInput {
+  name: string;
+  filter: Filter;
+  icon?: string | null;
+  sort?: ViewSort;
+  group_by?: GroupBy;
+  hierarchy_mode?: 'context' | 'flat';
+  chip_props?: string[];
+  drop_rules?: DropRule[];
+  layout?: Layout;
+  layout_opts?: Record<string, unknown>;
+  sidebar_group_id?: string | null;
+  pinned?: boolean;
+}
+
+/** A view's fields that point at nothing: a deleted property, say ([PROP-12]). */
+export function viewProblems(schema: Schema, view: Pick<View, 'filter' | 'sort' | 'group_by' | 'chip_props' | 'drop_rules'>): string[] {
+  const known = (field: string) => findField(schema.filter, field) !== undefined;
+  const problems = validateFilter(view.filter, schema.filter).map((i) => i.message);
+  const refs = [
+    ...(view.sort.kind === 'fields' ? view.sort.fields.map((s) => s.field) : []),
+    ...(view.group_by?.by === 'field' ? [view.group_by.field] : []),
+    ...view.chip_props,
+    ...view.drop_rules.map((r) => r.field),
+  ];
+  for (const r of refs) if (!known(r)) problems.push(`Unknown field "${r}".`);
+  return [...new Set(problems)];
+}
+
+/** [PROP-12] Views that refer to something that no longer exists are flagged, not changed. */
+export const viewNeedsRepair = (schema: Schema, view: View) => viewProblems(schema, view).length > 0;
+
+function checkView(schema: Schema, v: ViewInput): void {
+  if (!v.name.trim()) throw new CoreError('A view needs a name.');
+  const layout = v.layout ?? 'list';
+  if (layout !== 'list') throw new CoreError('Only the list layout is available for now; board and calendar come later.'); // [VIEW-07]
+  const problem = layoutProblem(layout, v.layout_opts ?? {}); // [VIEW-06]
+  if (problem) throw new CoreError(problem);
+  const problems = viewProblems(schema, {
+    filter: v.filter, sort: v.sort ?? { kind: 'manual' }, group_by: v.group_by ?? null, chip_props: v.chip_props ?? [], drop_rules: v.drop_rules ?? [],
+  });
+  if (problems.length) throw new CoreError(problems[0] as string);
+}
+
+async function nextViewOrder(ctx: CoreContext): Promise<string> {
+  const [row] = await ctx.storage.query<{ k: string | null }>({ sql: 'SELECT max(order_key) AS k FROM view WHERE isDeleted IS NOT 1', params: [] });
+  return generateKeyBetween(row?.k ?? null, null);
+}
+
+/** Creates a view. New views show the properties marked "show as chip" ([PROP-13]). */
+export async function createViewTx(tx: Tx, ctx: CoreContext, schema: Schema, v: ViewInput): Promise<string> {
+  checkView(schema, v);
+  return tx.insert('view', {
+    name: v.name.trim(),
+    icon: v.icon ?? null,
+    color: null,
+    filter: JSON.stringify(v.filter),
+    layout: 'list',
+    layout_opts: JSON.stringify(v.layout_opts ?? {}),
+    sort: JSON.stringify(v.sort ?? { kind: 'manual' }),
+    group_by: JSON.stringify(v.group_by ?? null),
+    hierarchy_mode: v.hierarchy_mode ?? 'context',
+    chip_props: JSON.stringify(v.chip_props ?? schema.properties.filter((p) => p.show_as_chip).map((p) => p.key)),
+    drop_rules: JSON.stringify(v.drop_rules ?? []),
+    pinned: v.pinned === false ? 0 : 1,
+    sidebar_group_id: v.sidebar_group_id ?? null,
+    order_key: await nextViewOrder(ctx),
+    is_builtin: 0,
+  });
+}
+
+/** Saves an edited view (built-in views too: they can be edited, not deleted). */
+export async function updateViewTx(tx: Tx, ctx: CoreContext, schema: Schema, id: string, v: ViewInput): Promise<void> {
+  await getView(ctx, id);
+  checkView(schema, v);
+  await tx.update('view', id, {
+    name: v.name.trim(),
+    ...(v.icon !== undefined ? { icon: v.icon } : {}),
+    filter: JSON.stringify(v.filter),
+    layout: 'list',
+    layout_opts: JSON.stringify(v.layout_opts ?? {}),
+    sort: JSON.stringify(v.sort ?? { kind: 'manual' }),
+    group_by: JSON.stringify(v.group_by ?? null),
+    hierarchy_mode: v.hierarchy_mode ?? 'context',
+    chip_props: JSON.stringify(v.chip_props ?? []),
+    drop_rules: JSON.stringify(v.drop_rules ?? []),
+    ...(v.sidebar_group_id !== undefined ? { sidebar_group_id: v.sidebar_group_id } : {}),
+    ...(v.pinned !== undefined ? { pinned: v.pinned ? 1 : 0 } : {}),
+  });
+}
+
+export type SidebarGroupRow = { id: string; name: string; order_key: string } & Record<string, string>;
+
+export async function loadSidebarGroups(ctx: CoreContext): Promise<SidebarGroupRow[]> {
+  return ctx.storage.query<SidebarGroupRow>({ sql: 'SELECT id, name, order_key FROM sidebar_group WHERE isDeleted IS NOT 1 ORDER BY order_key, id', params: [] });
+}
+
+export async function createSidebarGroupTx(tx: Tx, ctx: CoreContext, name: string): Promise<string> {
+  if (!name.trim()) throw new CoreError('A group needs a name.');
+  const groups = await loadSidebarGroups(ctx);
+  return tx.insert('sidebar_group', { name: name.trim(), order_key: generateKeyBetween(groups.at(-1)?.order_key ?? null, null) });
+}
+
+/** [VIEW-05] "Pin as view": a view of the task's subtree, named after it, in the chosen group. */
+export async function pinTaskAsViewTx(tx: Tx, ctx: CoreContext, schema: Schema, taskId: string, groupId: string | null): Promise<string> {
+  const [task] = await ctx.storage.query<{ title: string }>({ sql: 'SELECT title FROM task WHERE id = ? AND isDeleted IS NOT 1', params: [taskId] });
+  if (!task) throw new CoreError('That task doesn’t exist.');
+  return createViewTx(tx, ctx, schema, {
+    name: task.title,
+    icon: 'project',
+    filter: { under: taskId },
+    group_by: null,
+    sidebar_group_id: groupId,
+  });
+}
+
+/**
+ * [DROP-08] The editor's check: the effective rules must make a blank task, and each sample task,
+ * match the filter. Returns one problem per failing task (empty when the rules work).
+ */
+export function dropRuleProblems(ctx: CoreContext, schema: Schema, view: View, samples: readonly TaskRow[]): string[] {
+  if (JSON.stringify(view.filter).includes('"sql"')) return [];
+  const problems: string[] = [];
+  for (const row of [blankTaskRow(ctx), ...samples]) {
+    const matches = evaluateFilter(view.filter, row, schema.invert);
+    const plan = planViewRules(schema, view, row, matches);
+    if (!plan.ok) {
+      problems.push(`${row.title ? `“${String(row.title)}”` : 'A new task'}: ${plan.reason}`);
+      if (row.title === '') break; // no rules at all: one message is enough
+    }
+  }
+  return problems;
 }
