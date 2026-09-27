@@ -1,9 +1,9 @@
 # 006. Filters are a JSON AST compiled to SQL
 
-- Status: proposed
+- Status: accepted (by owner, 2026-09-27)
 - Date: 2026-09-27
 
-Seeded from IMPLEMENTATION_BRIEF §2; owner to mark accepted.
+Seeded from IMPLEMENTATION_BRIEF §2; accepted by the owner on 2026-09-27.
 
 ## Context
 

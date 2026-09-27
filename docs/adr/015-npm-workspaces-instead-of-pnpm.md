@@ -1,6 +1,6 @@
 # 015. npm workspaces instead of pnpm
 
-- Status: proposed
+- Status: accepted (by owner, 2026-09-27)
 - Date: 2026-09-27
 
 ## Context

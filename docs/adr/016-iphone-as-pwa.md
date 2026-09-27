@@ -1,6 +1,6 @@
 # 016. iPhone ships as a PWA, not a Tauri iOS app
 
-- Status: proposed
+- Status: accepted (by owner, 2026-09-27)
 - Date: 2026-09-27
 
 ## Context
