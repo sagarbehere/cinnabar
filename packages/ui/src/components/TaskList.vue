@@ -5,7 +5,6 @@ import { useVirtualizer } from '@tanstack/vue-virtual';
 import { computed, ref, watch } from 'vue';
 import type { Chip as ChipData } from '../logic/format';
 import type { ListRow } from '../logic/rows';
-import Icon from './Icon.vue';
 import TaskRow from './TaskRow.vue';
 
 export interface RowData {

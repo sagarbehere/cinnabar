@@ -1,0 +1,37 @@
+<script setup lang="ts">
+import type { OutlineItem } from '@cmtodo/core';
+import TaskList from '../components/TaskList.vue';
+import type { ListRow } from '../logic/rows';
+import ThemePair from './ThemePair.vue';
+import { chips } from './sample';
+
+const item = (id: string, depth: number, extra: Partial<OutlineItem> = {}): OutlineItem => ({ kind: 'task', id, depth, matched: true, dimmed: false, ...extra });
+const rows: ListRow[] = [
+  { kind: 'heading', key: 'h1', title: 'Todo app' },
+  { kind: 'task', key: 'spike', id: 'spike', depth: 0, item: item('spike', 1), hasChildren: true, expanded: true },
+  { kind: 'task', key: 'sql', id: 'sql', depth: 1, item: item('sql', 2), hasChildren: false, expanded: true },
+  { kind: 'completed-toggle', key: 'c', parentId: 'spike', depth: 1, count: 1, expanded: false },
+  { kind: 'heading', key: 'h2', title: 'Finances' },
+  { kind: 'task', key: 'invoice', id: 'invoice', depth: 0, item: item('invoice', 1), hasChildren: false, expanded: true },
+];
+const data = new Map([
+  ['spike', { title: 'Evolu spike', status: 'open', chips: chips.spike }],
+  ['sql', { title: 'Raw SQL WHERE through Kysely', status: 'open', chips: chips.sql }],
+  ['invoice', { title: 'Send invoice', status: 'open', chips: chips.invoice }],
+]);
+</script>
+
+<template>
+  <Story title="TaskList" group="list">
+    <Variant title="grouped by project">
+      <ThemePair width="720px" height="380px">
+        <div style="display: flex; flex-direction: column; height: 100%">
+          <TaskList label="Today" :rows="rows" :data="data" :selection="['sql']" active-id="sql" :editing-id="null" :struck="new Set()" />
+        </div>
+      </ThemePair>
+    </Variant>
+    <Variant title="empty">
+      <ThemePair width="720px" height="140px"><TaskList label="Inbox" :rows="[]" :data="new Map()" :selection="[]" :active-id="null" :editing-id="null" :struck="new Set()" /></ThemePair>
+    </Variant>
+  </Story>
+</template>

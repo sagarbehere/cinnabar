@@ -10,7 +10,9 @@
     "./styles.css": "./src/styles/app.css"
   },
   "scripts": {
-    "typecheck": "vue-tsc --noEmit"
+    "typecheck": "vue-tsc --noEmit",
+    "story": "histoire dev",
+    "story:build": "histoire build"
   },
   "dependencies": {
     "@cmtodo/core": "*",

@@ -1,0 +1,24 @@
+<script setup lang="ts">
+import DetailPane from '../components/DetailPane.vue';
+import ThemePair from './ThemePair.vue';
+
+const task = {
+  id: 'sql', title: 'Raw SQL WHERE through Kysely', status: 'open', do_date: '2026-09-27', due_date: null, deadline: '2026-10-03',
+  notes: 'Confirm a saved view can pass a read-only WHERE clause against tasks_v, and that the live query re-runs when a sync arrives.',
+  tags: ['sync', 'spike'], footer: 'Created 25 Sep · updated by Hermes 2h ago',
+};
+const properties = [
+  { key: 'priority', name: 'Priority', type: 'select', value: 'p1', display: 'P1' },
+  { key: 'energy', name: 'Energy', type: 'select', value: 'high', display: 'High' },
+  { key: 'estimate', name: 'Estimate', type: 'duration', value: 60, display: '1h' },
+  { key: 'context', name: 'Context', type: 'multi_select', value: ['laptop'], display: 'Laptop' },
+];
+</script>
+
+<template>
+  <Story title="DetailPane" group="detail">
+    <Variant title="task with properties">
+      <ThemePair height="760px"><DetailPane :task="task" :breadcrumb="['Todo app', 'Evolu spike']" :properties="properties" today="2026-09-27" style="height: 100%" /></ThemePair>
+    </Variant>
+  </Story>
+</template>

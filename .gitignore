@@ -11,3 +11,4 @@ test-results/
 spikes/**/data/
 /test-results/
 /playwright-report/
+.histoire/

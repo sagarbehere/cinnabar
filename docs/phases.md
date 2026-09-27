@@ -79,6 +79,7 @@ Recurrence ([spec/data-model.md](spec/data-model.md)) and local notifications ([
 
 ## Enforcement
 
+- **Visual snapshots:** `npm run visual` compares every Histoire story variant (each in light and dark) with `tests/visual/__snapshots__` (recorded on macOS; skipped on Linux CI). Updating them needs a `visual-change: <what and why>` commit line, checked by `spec:check` on CI.
 - **Git (lefthook):** pre-commit runs typecheck, lint, stylelint, `spec:check --staged` and `docs:check`. Pre-push runs `npm run verify`.
 - **Claude Code:** a `Stop` hook in `.claude/settings.json` runs `spec:check` and `docs:check` when the agent finishes a turn; failures are fed back to the agent.
 - **CI (GitHub Actions):** `npm run verify` on every push, with the diff rule enforced (`no-spec-change:` waiver). macOS Tauri build on tags from Phase 2, Linux agent build from Phase 4, web/PWA build from Phase 5. No Windows or Android jobs.

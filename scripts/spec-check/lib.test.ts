@@ -107,6 +107,13 @@ describe('checkDiff', () => {
     expect(r.errors).toEqual([]);
   });
 
+  it('requires a visual-change line when snapshots change (strict on CI)', () => {
+    const changed = ['tests/visual/__snapshots__/x-darwin.png'];
+    expect(checkDiff(changed, 'test: update', true).errors[0]).toMatch(/visual-change/);
+    expect(checkDiff(changed, 'test: update\n\nvisual-change: new chip colour', true).errors).toEqual([]);
+    expect(checkDiff(changed, '', false).warnings[0]).toMatch(/visual-change/);
+  });
+
   it('passes when spec, tests and code change together', () => {
     const r = checkDiff(['docs/spec/views.md', 'packages/core/src/drop.ts', 'packages/core/src/drop.test.ts'], '', true);
     expect(r).toEqual({ errors: [], warnings: [], info: [] });

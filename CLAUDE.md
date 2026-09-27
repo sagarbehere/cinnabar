@@ -23,8 +23,10 @@ Current phase: `docs/status.json`. Phase gates and exit criteria: docs/phases.md
 - npm 11 blocks dependency install scripts until approved: `npm install-scripts ls`, then `approve` or `deny`. Approvals live in package.json `allowScripts` and are pinned to exact versions.
 
 ## Commands
-npm run verify | npm test | npm run spec:check | npm run docs:gen | npm run docs:check | npm run typecheck | npm run lint
-Later phases add: npm run dev · npm run e2e · npm run story · npm run bench
+npm run verify (everything below) | npm test | npm run e2e | npm run visual (-- --update) | npm run story | npm run dev
+npm run spec:check | npm run phase:exit | npm run docs:gen | npm run docs:check | npm run gen | npm run bench | npm run schema:snapshot
+macOS app: `cd apps/app && npx tauri build --debug --bundles app` (or `npx tauri dev`).
+Dev-only URL hooks: `?seed=fixture&today=2026-09-27` (fixture data, fixed date), `?seed=large`.
 
 ## Done checklist (put in every summary)
 Spec IDs touched · tests added/changed · CHANGELOG entry · ADRs · deviations from docs/design · open questions.

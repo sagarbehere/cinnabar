@@ -1,0 +1,30 @@
+<script setup lang="ts">
+import TaskRow from '../components/TaskRow.vue';
+import ThemePair from './ThemePair.vue';
+import { chips } from './sample';
+
+const base = { chips: [], hasChildren: false, expanded: true, selected: false, active: false, editing: false, dimmed: false, struck: false, depth: 0, status: 'open' };
+</script>
+
+<template>
+  <Story title="TaskRow" group="rows">
+    <Variant title="parent with chips">
+      <ThemePair width="720px"><TaskRow v-bind="base" id="a" title="Evolu spike" :chips="chips.spike" :has-children="true" /></ThemePair>
+    </Variant>
+    <Variant title="selected and focused, nested">
+      <ThemePair width="720px"><TaskRow v-bind="base" id="b" title="Raw SQL WHERE through Kysely" :depth="1" :chips="chips.sql" :selected="true" :active="true" /></ThemePair>
+    </Variant>
+    <Variant title="done, struck through">
+      <ThemePair width="720px"><TaskRow v-bind="base" id="c" title="Vue composable wrapper" status="done" :struck="true" :depth="1" /></ThemePair>
+    </Variant>
+    <Variant title="dimmed context ancestor">
+      <ThemePair width="720px"><TaskRow v-bind="base" id="d" title="Todo app" :dimmed="true" :has-children="true" /></ThemePair>
+    </Variant>
+    <Variant title="overdue">
+      <ThemePair width="720px"><TaskRow v-bind="base" id="e" title="Send invoice" :chips="chips.invoice" /></ThemePair>
+    </Variant>
+    <Variant title="editing the title">
+      <ThemePair width="720px"><TaskRow v-bind="base" id="f" title="Pay property tax" :editing="true" /></ThemePair>
+    </Variant>
+  </Story>
+</template>

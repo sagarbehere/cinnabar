@@ -175,6 +175,7 @@ export function checkSpec(
 // Diff rule (brief §17.2 check 4): spec and code change together.
 
 const WAIVER = /^no-spec-change:\s*\S+/m;
+const VISUAL = /^visual-change:\s*\S+/m;
 
 export function isTestFile(path: string): boolean {
   return /\.(test|spec)\.ts$/.test(path) || path.startsWith('tests/');
@@ -190,6 +191,12 @@ export function checkDiff(changed: string[], commitMessages: string, strict: boo
   );
 
   const problems: string[] = [];
+  // [UI-28] Updated visual snapshots need an explicit reason.
+  if (changed.some((p) => p.startsWith('tests/visual/__snapshots__/')) && !VISUAL.test(commitMessages)) {
+    const message = 'visual snapshots changed without a `visual-change: <what and why>` line in the commit message';
+    if (strict) report.errors.push(message);
+    else report.warnings.push(message);
+  }
   if (specChanged && !testChanged) problems.push('docs/spec changed but no test changed');
   if (codeChanged && !specChanged && !adrChanged) problems.push('code in packages/ changed without a docs/spec or docs/adr change');
   if (problems.length === 0) return report;
