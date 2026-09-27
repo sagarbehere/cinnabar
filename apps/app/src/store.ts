@@ -166,6 +166,8 @@ export async function createAppStore(o: AppOptions) {
         const headings = state.outline.filter((i) => i.depth === 0 && i.dimmed).map((i) => i.id);
         await loadRows([...new Set([...state.rows.keys(), ...headings, ...state.selection])], true);
         state.selection = state.selection.filter((id) => state.rows.has(id));
+        // [UI-17] A task reopened (toggled again, undone, or on another device) is no longer struck through.
+        for (const id of state.lingering) if (state.rows.get(id)?.status === 'open') state.lingering.delete(id);
         await repairCycles(core);
       } while (again);
     })();

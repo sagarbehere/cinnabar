@@ -52,7 +52,7 @@ This is display, not filtering; built-in views remain pure filters.
 - **[UI-14]** In `context` hierarchy mode, done and cancelled direct children of a visible task that don't match the view's filter are grouped behind a "Show N completed" row, collapsed by default. (Children that do match, as in the Logbook, are shown like any match.)
 - **[UI-15]** Whether a "Show N completed" row is expanded is local-only state and is never synced.
 - **[UI-16]** The view display option `layout_opts.completed_children` is `"collapsed"` (default) or `"hidden"`; `"hidden"` omits the "Show N completed" row entirely.
-- **[UI-17]** A task completed during the current visit to a view stays visible, struck through, until the user leaves the view.
+- **[UI-17]** A task completed during the current visit to a view stays visible, struck through, until the user leaves the view. Reopening it (toggling it again, or Undo) removes the strikethrough at once.
 
 ## Drag and drop
 

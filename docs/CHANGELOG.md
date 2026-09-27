@@ -4,6 +4,9 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 
 ## [Unreleased]
 
+### Fixed
+- Reopening a task you just completed (clicking its checkbox again, or Undo) now removes the strikethrough straight away, instead of only after leaving the view.
+
 ### Added
 - The macOS app (Tauri): sidebar with the built-in views (Inbox, Today, Upcoming, This week, Anytime, Someday, Logbook) and counts, the task list grouped by project with nesting, chips (progress, tags, priority, estimate, due, deadline, overdue) and "Show N completed", and a detail pane for notes, dates, tags and properties.
 - Keyboard-first operation: every action is a command in the ⌘K palette, with the default shortcuts (N, ⇧N, X, Tab/⇧Tab, D, ⇧D, ⇧L, #, P, ., M, /, ⌘1–9, ⌘Z/⇧⌘Z, ?), keyboard pickers and natural-language dates ("tmrw", "next fri").

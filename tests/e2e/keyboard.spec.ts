@@ -100,6 +100,8 @@ test.describe('keyboard only', () => {
     await page.keyboard.press(`${mod}+1`); // Inbox
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Inbox');
     await page.keyboard.press('ArrowDown');
+    // The row's data loads a moment after the view switch; until then its title is a placeholder.
+    await expect.poll(() => activeTitle(page)).toMatch(/^[^…]+$/);
     const title = await activeTitle(page);
     await page.keyboard.press('d');
     await pickerOpen(page, 'When');
