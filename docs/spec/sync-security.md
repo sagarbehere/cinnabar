@@ -1,0 +1,49 @@
+---
+areas: [SYNC]
+phase: 4
+---
+
+# Sync, security and deployment
+
+Sync uses Evolu (ADR 004), subject to the Phase 0 spike gates recorded in ADR 014. If a gate fails, the fallback below applies behind the same interface. Until Phase 4 the macOS app runs local-only: sync is disabled by config, but data is still stored through the Evolu adapter, so enabling sync needs no migration.
+
+## Storage adapter
+
+`packages/storage` exposes a `StorageAdapter` interface: `query(kysely) → live result`, `mutate(ops[])` (one transaction), `subscribe`, `owner/mnemonic`, `export/import`.
+
+- **[SYNC-01]** `core` depends only on the `StorageAdapter` interface, never on Evolu directly. Enforced by dependency rules. (phase 1)
+- **[SYNC-02]** `mutate(ops[])` applies all ops in one transaction: either all persist or none do. (phase 1)
+- **[SYNC-03]** A live query re-runs and notifies subscribers when data it depends on changes, whether the change is local or arrives by sync. (phase 1)
+- **[SYNC-04]** With sync disabled by config, the app stores all data locally through the same adapter and makes no network connections. (phase 2)
+
+## Merging
+
+- **[SYNC-05]** Concurrent edits to two different custom properties of the same task on two replicas both survive after sync. ADR 014 (gate G6) decides how: `props` JSON vs a `task_prop` table.
+- **[SYNC-06]** Two replicas with concurrent edits, offline periods and reparent races converge to the same state. Covered by integration tests with two in-memory replicas and a scripted chaos test.
+- **[SYNC-07]** A property key rename on one replica, concurrent with value edits on another, converges without losing values.
+
+## Encryption and keys
+
+Encryption, key derivation and the mnemonic are Evolu's.
+
+- **[SYNC-08]** The relay only ever receives ciphertext. (manual: inspect relay storage and traffic for plaintext task data)
+- **[SYNC-09]** The agent never logs decrypted task data. Its audit log records tool names, arguments and resulting ids only. (manual: review agent log output after an end-to-end run)
+
+## Relay
+
+- **[SYNC-10]** The relay is self-hosted on the VPS with Docker, following Evolu's relay docs. (manual: deployment checklist in infra/relay)
+- **[SYNC-11]** The relay is reachable at `sync.<domain>` through the Cloudflare tunnel with an Access **Bypass** policy and a WAF rate limit; everything else on the VPS stays behind Access (ADR 011). (manual: verify Access policies and rate limit in the Cloudflare dashboard)
+- **[SYNC-12]** The client keeps the WebSocket alive or reconnects, so sync survives Cloudflare dropping idle connections (~100s). Verified with 10+ minutes idle. (manual: leave the app idle ≥10 minutes, then edit on another device and confirm it syncs)
+
+## Agent replica
+
+- **[SYNC-13]** The agent service runs a headless replica (Node LTS, native SQLite) using the owner's mnemonic, read from a file readable only by the dedicated system user `todos-agent`. Its device label is `hermes`. (manual: check file ownership and permissions on the VPS)
+
+## Fallback sync (only if Evolu fails a gate)
+
+- Per-field last-writer-wins op-log with hybrid logical clocks.
+- Ops are encrypted client-side with libsodium (XChaCha20-Poly1305); the key is derived from the mnemonic with Argon2id.
+- The relay is a dumb append-only blob store (`POST /ops`, `GET /ops?since=`) with a per-account token.
+- Same `StorageAdapter` interface. About 1k lines plus tests.
+
+If the fallback is adopted, ADR 014 records it and this section gains IDs.

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Paper — Properties</title>
+</head>
+<body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;family=Newsreader:opsz,wght@6..72,400;6..72,500&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+.t{--bg:#FBFAF7;--side:#F3F1EC;--ink:#1D1C1A;--mute:#6B675F;--line:#E6E2DA;--acc:#2E5BBA;--accs:#E7EDF9;--sel:#E6E2DA;--red:#AD3F28;--chip:#EFECE6;--pane:#FFFFFF;font-family:'Instrument Sans',system-ui,sans-serif;color:var(--ink)}
+.t.dark{--bg:#1B1A18;--side:#151412;--ink:#ECE9E3;--mute:#A29D93;--line:#2D2B28;--acc:#86A6EE;--accs:#24314F;--sel:#2A2825;--red:#E58A73;--chip:#2A2825;--pane:#201F1C}
+.serif{font-family:'Newsreader',Georgia,serif}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+.t a{color:inherit;text-decoration:none}
+.btn{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.lbl{font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--mute)}
+.p{display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:7px;font-size:14px}
+.p .ty{margin-left:auto;font-size:12px;color:var(--mute)}
+.p.on{background:var(--sel);font-weight:600}
+.lock{color:var(--mute)}
+.inp{display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--pane);font-size:14px}
+.f{display:flex;flex-direction:column;gap:6px}
+.f .k{font-size:12.5px;color:var(--mute)}
+.opt{display:flex;align-items:center;gap:10px;height:38px;padding:0 10px;border-bottom:1px solid var(--line);font-size:14px}
+.sw{width:14px;height:14px;border-radius:50%}
+.tg{width:34px;height:20px;border-radius:999px;position:relative;display:inline-block;flex-shrink:0}
+.tg span{position:absolute;top:3px;width:14px;height:14px;border-radius:50%;background:var(--pane)}
+</style>
+<div class="t" id="root" style="width: 1280px; height: 900px; background: var(--bg); display: flex; overflow: hidden">
+
+<aside style="width: 340px; flex-shrink: 0; box-sizing: border-box; padding: 40px 20px 24px; background: var(--side); border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px">
+<span class="lbl" style="padding: 0 10px 4px">Settings</span>
+<h1 class="serif" style="margin: 0 0 18px; padding: 0 10px; font-size: 30px; font-weight: 500">Properties</h1>
+<span class="lbl" style="padding: 8px 10px 6px">Built in</span>
+<div class="p lock"><span>Title</span><span class="ty">text</span></div>
+<div class="p lock"><span>Notes</span><span class="ty">long text</span></div>
+<div class="p lock"><span>Status</span><span class="ty">open / done</span></div>
+<div class="p lock"><span>Do date</span><span class="ty">date</span></div>
+<div class="p lock"><span>Due date</span><span class="ty">date</span></div>
+<div class="p lock"><span>Deadline</span><span class="ty">date</span></div>
+<div class="p lock"><span>Tags</span><span class="ty">tags</span></div>
+<span class="lbl" style="padding: 18px 10px 6px">Yours</span>
+<a href="#" class="p on"><span>Priority</span><span class="ty">select</span></a>
+<a href="#" class="p"><span>Energy</span><span class="ty">select</span></a>
+<a href="#" class="p"><span>Estimate</span><span class="ty">duration</span></a>
+<a href="#" class="p"><span>Context</span><span class="ty">select</span></a>
+<a href="#" class="p"><span>Waiting on</span><span class="ty">text</span></a>
+<a href="#" class="p" style="color: var(--acc); margin-top: 6px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>New property</a>
+</aside>
+
+<section style="flex-grow: 1; min-width: 0; box-sizing: border-box; padding: 40px 56px; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; align-items: flex-end; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 4px; flex-grow: 1"><span class="lbl">Edit property</span><h2 class="serif" style="margin: 0; font-size: 28px; font-weight: 500">Priority</h2></div>
+<span style="font-size: 13px; color: var(--mute)">Set on 23 tasks · used in 3 views</span>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+<label class="f"><span class="k">Name</span><span class="inp">Priority</span></label>
+<label class="f"><span class="k">Key in filters</span><span class="inp mono" style="font-size: 13px">priority</span></label>
+<label class="f"><span class="k">Type</span><span class="inp">Select, ordered<svg style="margin-left: auto" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></span></label>
+</div>
+
+<div class="f">
+<span class="k">Options, highest first. Order is what makes <span class="mono" style="font-size: 12px">priority &gt;= P2</span> work.</span>
+<div style="border: 1px solid var(--line); border-radius: 10px; background: var(--pane); padding: 0 6px">
+<div class="opt"><span style="color: var(--mute)">⋮⋮</span><span class="sw" style="background: #AD3F28"></span><span style="flex-grow: 1">P1</span><span style="font-size: 12.5px; color: var(--mute)">9 tasks</span></div>
+<div class="opt"><span style="color: var(--mute)">⋮⋮</span><span class="sw" style="background: #C98A12"></span><span style="flex-grow: 1">P2</span><span style="font-size: 12.5px; color: var(--mute)">8 tasks</span></div>
+<div class="opt"><span style="color: var(--mute)">⋮⋮</span><span class="sw" style="background: #2E5BBA"></span><span style="flex-grow: 1">P3</span><span style="font-size: 12.5px; color: var(--mute)">6 tasks</span></div>
+<div class="opt" style="border-bottom: 0"><span style="color: var(--mute)">⋮⋮</span><span class="sw" style="background: var(--chip); border: 1px solid var(--line)"></span><span style="flex-grow: 1">P4</span><span style="font-size: 12.5px; color: var(--mute)">0 tasks</span></div>
+</div>
+<a href="#" style="font-size: 13px; color: var(--acc)">+ Add option</a>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+<label class="f"><span class="k">Default for new tasks</span><span class="inp" style="color: var(--mute)">None</span></label>
+<label class="f"><span class="k">Show as a chip in new views</span><span style="display: flex; align-items: center; gap: 10px; height: 36px; font-size: 14px"><span class="tg" style="background: var(--acc)"><span style="right: 3px"></span></span>On</span></label>
+</div>
+
+<div style="margin-top: auto; display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 10px; border: 1px solid var(--line)">
+<div style="display: flex; flex-direction: column; gap: 2px; flex-grow: 1"><span style="font-size: 14px; font-weight: 500">Delete property</span><span style="font-size: 12.5px; color: var(--mute)">Clears it from 23 tasks. The 3 views that filter on it will be flagged for repair.</span></div>
+<button class="btn" style="height: 34px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--red); color: var(--red); font-size: 13.5px; font-weight: 600">Delete…</button>
+</div>
+</section>
+</div>
+<script>/* append ?dark to the URL for dark mode */if(location.search.includes("dark"))document.getElementById("root").classList.add("dark")</script>
+</body>
+</html>

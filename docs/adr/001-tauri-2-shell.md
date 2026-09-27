@@ -1,0 +1,22 @@
+# 001. Tauri 2 shell, one Vue 3 + TS codebase
+
+- Status: proposed
+- Date: 2026-09-27
+
+Seeded from IMPLEMENTATION_BRIEF §2; owner to mark accepted.
+
+## Context
+
+The app targets macOS, Linux, Windows, iOS, Android and (nice to have) web/PWA. Rollout: macOS local-only first, then the Linux VPS (relay and agent), then iPhone.
+
+## Decision
+
+Use a Tauri 2 shell with one Vue 3 + TypeScript codebase for desktop, mobile and web.
+
+## Consequences
+
+One UI codebase for every platform; Windows comes nearly free. Mobile support depends on Tauri 2 mobile, which the Phase 0 spike checks on the iOS Simulator (G3).
+
+## Revisit if
+
+Tauri mobile blocks a gate in Phase 0.

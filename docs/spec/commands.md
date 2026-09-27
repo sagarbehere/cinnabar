@@ -1,0 +1,65 @@
+---
+areas: [CMD]
+phase: 1
+---
+
+# Commands and keyboard
+
+A single command registry drives shortcuts, the ⌘K palette, menus and context menus (ADR 013). This file holds the hand-written semantics. The keymap generated from the registry lives in `docs/generated/keyboard.md`.
+
+## Registry
+
+Every user action is a `Command { id, title, keys?, when(ctx), run(ctx, args) }` in `packages/core/commands`.
+
+- **[CMD-01]** Every user action is registered as a command. The palette, menus, context menus and keyboard shortcuts are all built from the registry.
+- **[CMD-02]** No UI element calls a mutation directly; it dispatches a command. (manual: enforced by lint/dependency rules; review any new UI mutation path)
+- **[CMD-03]** A command is only offered and runnable when its `when(ctx)` returns true.
+- **[CMD-04]** Command ids are unique; registering a duplicate id fails.
+- **[CMD-05]** `docs/generated/keyboard.md` is generated from the registry, and `npm run docs:check` fails if it is stale.
+- **[CMD-06]** Every action is reachable by keyboard alone. Nothing is mouse-only. (phase 2)
+
+## Default keymap
+
+Seed; replaced by the generated `docs/generated/keyboard.md` once the registry exists in Phase 1. macOS shown; `Ctrl` replaces `⌘` on Linux and Windows.
+
+| Keys | Command |
+|---|---|
+| `⌘K` | Command palette / quick find (tasks, views, commands) |
+| `N` / `⌘N` | New task below / in current view (applies add rules) |
+| `⇧N` | New subtask |
+| `↑ ↓` or `J K` | Move selection |
+| `⇧↑ ⇧↓` | Extend selection |
+| `Enter` | Rename title inline |
+| `Space` or `⌘↓` | Open detail pane · `Esc` closes |
+| `⌘]` / `⌘[` or `Tab` / `⇧Tab` (when not editing) | Indent / outdent |
+| `⌥↑ ⌥↓` | Move among siblings (manual sort only) |
+| `→ ←` | Expand / collapse |
+| `X` or `⌘.` | Complete / reopen |
+| `M` | Move to… (fuzzy: tasks = reparent, views = apply drop rules) |
+| `D` | Set do date (natural language, chrono-node) |
+| `⇧D` / `⇧L` | Due date / deadline |
+| `#` | Tags |
+| `P` | Priority (or any property marked with a hotkey in its def) |
+| `.` | Set any property… |
+| `/` | Edit current view's filter (text mode) |
+| `⌘1…9` | Jump to pinned views |
+| `⌘Z / ⇧⌘Z` | Undo / redo |
+| `?` | Shortcut sheet |
+
+- **[CMD-07]** The default keymap binds the commands in the table above. On Linux and Windows, `Ctrl` replaces `⌘`.
+- **[CMD-08]** Indent makes the task the last child of its previous sibling; outdent makes it the next sibling of its parent. Both move the whole subtree.
+- **[CMD-09]** "Move among siblings" (`⌥↑ ⌥↓`) is only available when the view's sort is `manual`.
+- **[CMD-10]** New task (`N` / `⌘N`) in a view applies that view's add rules ([views.md](views.md)).
+- **[CMD-11]** "Move to…" lists tasks (choosing one reparents) and views (choosing one applies its drop rules). Views that can't be drop targets are hidden.
+- **[CMD-12]** `Tab` / `⇧Tab` indent and outdent only when no text field is being edited.
+
+## Pickers
+
+- **[CMD-13]** The date, tag, property and move pickers are comboboxes that are fully operable by keyboard. (phase 2)
+- **[CMD-14]** The do-date picker accepts natural language (chrono-node), e.g. "tmrw", "next fri". (phase 2)
+
+## Undo and redo
+
+- **[CMD-15]** Undo/redo is a command-level stack of inverse operations, kept locally and never synced.
+- **[CMD-16]** One command is one undo step, however many rows it changes.
+- **[CMD-17]** Redo re-applies the last undone command; running a new command clears the redo stack.

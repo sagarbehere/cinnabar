@@ -1,0 +1,33 @@
+import js from '@eslint/js';
+import tseslint from 'typescript-eslint';
+import { importX } from 'eslint-plugin-import-x';
+import globals from 'globals';
+
+const PLATFORM_IMPORTS = {
+  patterns: [
+    { group: ['vue', 'vue/*', '@vue/*'], message: 'core and filter must not import Vue.' },
+    { group: ['@tauri-apps/*'], message: 'core and filter must not import Tauri.' },
+    { group: ['@evolu/*'], message: 'core and filter must not import Evolu. Use the StorageAdapter interface.' },
+  ],
+};
+
+export default tseslint.config(
+  { ignores: ['**/node_modules/**', '**/dist/**', '**/target/**', 'spikes/**', 'docs/**'] },
+  js.configs.recommended,
+  ...tseslint.configs.recommended,
+  {
+    plugins: { 'import-x': importX },
+    rules: {
+      'import-x/no-extraneous-dependencies': 'error',
+      '@typescript-eslint/consistent-type-imports': 'error',
+    },
+  },
+  {
+    files: ['*.{js,cjs}', 'scripts/**'],
+    languageOptions: { globals: globals.node },
+  },
+  {
+    files: ['packages/core/**', 'packages/filter/**'],
+    rules: { 'no-restricted-imports': ['error', PLATFORM_IMPORTS] },
+  },
+);

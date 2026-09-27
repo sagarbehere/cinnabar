@@ -1,0 +1,39 @@
+---
+areas: [AGENT]
+phase: 4
+---
+
+# Agent API (Hermes)
+
+`apps/agent` is a Node service on the owner's VPS: a headless storage replica plus an MCP server, so the Hermes agent can fully manage tasks (ADR 010). Replica and key handling are in [sync-security.md](sync-security.md). Tool schemas are generated from the MCP tool definitions into `docs/generated/agent-tools.md` in Phase 4; this file holds the prose.
+
+## Transport
+
+- **[AGENT-01]** The MCP server is exposed over stdio (preferred) or localhost HTTP. Nothing is exposed through the Cloudflare tunnel. (manual: confirm no tunnel route points at the agent)
+- **[AGENT-02]** The MCP server name is `todos`.
+
+## Tools
+
+Tools are thin wrappers over `core` commands.
+
+| Tool | Purpose |
+|---|---|
+| `list_views` | List views |
+| `run_view(view, limit?)` | Run a view and return its tasks |
+| `query(filter_text \| filter_ast \| read_only_sql, limit?)` | Ad-hoc query |
+| `get_task(id)` | Read one task |
+| `create_task({...})` | Create a task |
+| `update_task(id, patch)` | Patch a task |
+| `move_task(id, parent_id \| null, position?)` | Reparent / reorder |
+| `complete_task(id)` | Complete a task |
+| `delete_task(id)` | Soft-delete a task (and its subtree) |
+| `create_view`, `update_view`, `delete_view` | Manage views |
+| `list_properties` | List property definitions |
+
+- **[AGENT-03]** The server provides exactly the tools in the table above.
+- **[AGENT-04]** Every write tool goes through `core` commands/mutations. There is no write SQL.
+- **[AGENT-05]** `query` with `read_only_sql` goes through the same read-only validation as raw `sql` filter nodes ([FILT-11]).
+- **[AGENT-06]** Every mutation made by the agent sets `updated_by = "hermes"` (and `created_by = "hermes"` on creation).
+- **[AGENT-07]** Every tool call is appended to a JSON-lines audit log with its arguments and resulting ids.
+- **[AGENT-08]** `npm run docs:check` fails if `docs/generated/agent-tools.md` doesn't match the tool definitions.
+- **[AGENT-09]** End to end, Hermes can run `run_view("Today")`, `create_task` and `move_task` against the VPS replica and see the results on the Mac. (manual: Phase 4 exit check)

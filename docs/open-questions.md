@@ -1,0 +1,79 @@
+# Open questions
+
+Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution. Numbers are never reused.
+
+## OQ-01 Dropping a task onto a view it already matches
+
+- Status: resolved (2026-09-27, owner approved)
+- Raised: 2026-09-27. The "Drop a task on a view" mock shows `do → Mon 28 Sep` when dropping a Today task onto This week on Sun 27 Sep.
+- Resolution: If the task already matches the view's filter, the drop is a **no-op**: no rules apply (explicit rules included) and the toast says "Already in <View>". The mock contradicts the inverter spec (`within this_week` → today when today is in range; minimal change); the spec wins. The §7 toast example is replaced with a realistic case.
+
+## OQ-02 Completed subtasks in context mode
+
+- Status: resolved (2026-09-27, owner approved)
+- Raised: 2026-09-27. Today (`open & do <= today`) mocks show a completed subtask (desktop inline, phone "Show 1 completed").
+- Resolution: A display rule, not a filter change. In `context` mode, done/cancelled children of a visible task sit behind a **"Show N completed"** row, collapsed by default; expansion is local-only UI state. Per-view option `layout_opts.completed_children`: `"collapsed"` (default) | `"hidden"`. A task completed in the current view lingers (struck through) until the user leaves the view.
+
+## OQ-03 Row chip formats
+
+- Status: resolved (2026-09-27, owner approved)
+- Raised: 2026-09-27. Mocks show chips not described in the brief.
+- Resolution:
+  - **Progress:** closed (done + cancelled) / total direct children, excluding deleted, e.g. "1 of 5". Only on tasks with children.
+  - **Deadline:** always absolute, red with a flag: "Sat 3 Oct"; year appended if not the current year. On phone: weekday only within 6 days.
+  - **Due:** relative — "Due Today", "Due Tomorrow", "Due Wed" within 6 days, else "Due 12 Oct". Overdue in red.
+  - **Duration:** "15m", "1h", "1h 30m".
+  - **Order:** progress, tags, `chip_props` (view order), due, deadline.
+
+## OQ-04 Package manager
+
+- Status: resolved (2026-09-27, owner approved)
+- Raised: 2026-09-27.
+- Resolution: npm workspaces instead of pnpm; Node pinned to 24.21.0 LTS. See ADR 015.
+
+## OQ-05 License
+
+- Status: resolved (2026-09-27, owner approved)
+- Raised: 2026-09-27 (brief §19.6).
+- Resolution: AGPL-3.0 for the app, MIT for `packages/filter`.
+
+## OQ-06 Xcode requirement
+
+- Status: resolved (2026-09-27)
+- Raised: 2026-09-27.
+- Resolution: macOS builds need only the Xcode Command Line Tools (installed). Full Xcode is needed for iOS (SDK, Simulator, signing), i.e. spike gate G3. Owner installs Xcode before the spike reaches G3.
+
+## OQ-07 iOS distribution cost
+
+- Status: open
+- Raised: 2026-09-27 (brief §19.1).
+- Notes: Apple Developer Program (US$99/yr) vs weekly re-sign from Xcode vs PWA on iOS. Default: free provisioning during development. **Decide before Phase 5.**
+
+## OQ-08 Docker for spike gate G4
+
+- Status: open
+- Raised: 2026-09-27.
+- Notes: Docker Desktop is not installed. The Evolu relay may run as a plain Node process for the localhost spike. Verify against Evolu's current docs and record in ADR 014. Production relay on the VPS still uses Docker.
+
+## OQ-09 Per-property merge
+
+- Status: open
+- Raised: 2026-09-27 (brief §14.1, §19.7).
+- Notes: `props` JSON column (per-column LWW: concurrent edits to different properties conflict) vs a separate `task_prop(task_id, key, value)` table. Recommended: separate table. Decided in spike gate G6, recorded in ADR 014.
+
+## OQ-10 Rules inferred while splitting the brief
+
+- Status: open (owner to review)
+- Raised: 2026-09-27.
+- Notes: The brief implies these but does not state them. They were written into the spec as the most conventional reading; the owner confirms or corrects:
+  - [CMD-08] indent → last child of the previous sibling; outdent → next sibling of the parent; both move the subtree.
+  - [CMD-17] running a new command clears the redo stack.
+  - [TREE-05] inserting between siblings never rewrites other siblings' `order_key`s.
+  - [TREE-14] Undo of a delete restores the whole subtree in one step.
+  - [DROP-06] meaning of `set`, `set_if_empty`, `add`, `remove`, `clear`.
+  - [FILT-01] an unknown field is a validation error (a view referencing a *deleted* property is flagged "needs repair" instead, per the properties spec).
+  - [FILT-07] parse errors carry a position and a message.
+  - [AGENT-05] the agent's `read_only_sql` uses the same read-only validation as raw `sql` filter nodes.
+  - [PROP-13] `show_as_chip` decides whether a property joins `chip_props` in newly created views (from the Properties mock).
+  - [UI-18] the "new parent" label on the target while re-nesting (from the Drag to re-nest mock).
+  - **Still open:** [DATA-07] says `completed_at` is set when status leaves `open`. What happens on reopen? Proposed: cleared to null, so a reopened task leaves the Logbook and its old completion time.

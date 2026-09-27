@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && { npm run -s spec:check && npm run -s docs:check; } 1>&2 || exit 2"
+          }
+        ]
+      }
+    ]
+  }
+}

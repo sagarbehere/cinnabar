@@ -1,0 +1,22 @@
+# Git hooks (docs/README.md). Install: `npm install` runs `lefthook install`.
+pre-commit:
+  parallel: true
+  commands:
+    typecheck:
+      glob: '*.{ts,vue}'
+      run: npm run -s typecheck
+    lint:
+      glob: '*.{ts,js,cjs,vue}'
+      run: npx eslint {staged_files}
+    lint-css:
+      glob: '*.{css,vue}'
+      run: npx stylelint {staged_files} --allow-empty-input
+    spec-check:
+      run: npm run -s spec:check -- --staged
+    docs-check:
+      run: npm run -s docs:check
+
+pre-push:
+  commands:
+    verify:
+      run: npm run -s verify

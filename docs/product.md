@@ -1,0 +1,55 @@
+# Product
+
+A personal todo app with the calm feel of Things 3 and the power of a database.
+
+## Summary
+
+- **Offline-first, local-first.** Every device holds the full dataset in SQLite and works without a network.
+- **Platforms:** macOS, Linux, Windows (desktop via Tauri 2); iOS and Android (Tauri 2 mobile); web/PWA (nice to have).
+- **Sync** through a self-hosted relay that only ever sees ciphertext.
+- **Multi-user** means separate users, each with their own data. No shared lists.
+- **An AI agent (Hermes, on the owner's VPS)** fully manages tasks through an MCP server: read, CRUD, run views, create views.
+- **Keyboard-first.** Everything is doable without a mouse.
+
+## Rollout order (owner's decision)
+
+1. **macOS, local-only**, until it works well.
+2. The **Linux VPS**: relay and the Hermes agent service.
+3. **iPhone**.
+
+Windows, Android and web come later or never. Don't build for later targets early, but don't make choices that block them. That's why the Phase 0 spike still checks iOS (in the simulator) and headless Node.
+
+## Naming
+
+- Display name: **CM Todo** (working name). It appears in exactly one place: `APP_DISPLAY_NAME` in `packages/core/src/app-info.ts`, which `tauri.conf.json` `productName` and window titles read at build time.
+- **Permanent, never rename:** bundle identifier `com.codemastery.todos` (decides macOS/iOS data and keychain locations and App Store identity).
+- Other permanent internal identifiers stay neutral and never contain the display name: storage/database name `todos`, export format `codemastery-todos-export`, MCP server name `todos`, agent system user `todos-agent`.
+- Repo `cm-todo`, packages `@cmtodo/*`. These can be renamed later at low cost.
+
+## Principles (tie-breakers)
+
+1. **One concept per job.** Filter = which tasks. View = filter + presentation. Task = the only unit of work; "projects" are tasks with children.
+2. **Nothing magic, nothing hidden.** Every view shows its filter. Every drop shows what changed, with Undo.
+3. **Core logic outside the UI.** The UI renders and dispatches commands. All rules live in `packages/core` and are unit-tested.
+4. **Boring storage.** SQLite. Plain columns and one JSON column for custom properties. No derived data is ever synced.
+5. **Calm UI.** Whitespace, a serif display face, few colors. Density is not a goal.
+
+## Non-goals for v1
+
+- Shared or collaborative lists, permissions, or teams.
+- Board and Calendar layouts (the data model supports them; only List ships in v1).
+- Attachments, rich-text notes (plain text or Markdown only), time tracking.
+- Import from other apps. JSON export/import of our own format **is** in scope.
+- Property inheritance from parent to children.
+
+## Open decisions
+
+| # | Decision | State |
+|---|---|---|
+| 1 | iOS distribution cost (Apple Developer Program US$99/yr vs weekly re-sign vs PWA) | Free provisioning during development; **decide before Phase 5** (OQ-07) |
+| 2 | macOS code signing | Unsigned (Gatekeeper override on first launch) until decision 1 |
+| 3 | Week start | **Monday — confirmed by owner** |
+| 4 | Completing a parent with open children | **Complete all subtasks by default — confirmed** |
+| 5 | Inbox definition | **`no parent & no do & no tags` — confirmed** |
+| 6 | License | **AGPL-3.0 for the app, MIT for `packages/filter` — confirmed** |
+| 7 | Per-property merge (`props` JSON vs `task_prop` table) | Decided in spike gate G6, recorded in ADR 014 (OQ-09) |

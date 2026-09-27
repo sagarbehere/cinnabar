@@ -1,0 +1,44 @@
+---
+areas: [PROP]
+phase: 3
+---
+
+# Properties
+
+User-defined properties are stored as `property_def` rows ([data-model.md](data-model.md)). The screen is Settings → Properties (mock: `docs/design/paper-properties.png`).
+
+## Types
+
+`text`, `long_text`, `number`, `duration` (minutes), `date`, `boolean`, `select` (ordered options), `multi_select`, `url`.
+
+- **[PROP-01]** Select option order defines comparison: options are listed highest first, and `priority >= P2` matches P1 and P2.
+- **[PROP-02]** Renaming a select option's label doesn't change any task's value, because values store option ids.
+
+## Settings screen
+
+- **[PROP-03]** Settings → Properties supports creating, editing and deleting user properties.
+- **[PROP-04]** Built-in fields (Title, Notes, Status, Do date, Due date, Deadline, Tags) are listed but locked.
+
+The mock lists Status as "open / done". The data model has `open | done | cancelled`; the model wins.
+
+## Key rename
+
+- **[PROP-05]** A property's key is set at creation. It can only be changed through a rename migration.
+- **[PROP-06]** The rename migration rewrites the key in every task's stored property values and in every view AST (filter, sort, group, chip_props, drop_rules) that references it.
+- **[PROP-07]** The rename migration is atomic: on any failure, nothing changes.
+
+## Type change
+
+- **[PROP-08]** These type changes are allowed directly, without converting values: text ↔ long_text, select ↔ multi_select, number ↔ duration.
+- **[PROP-09]** Any other type change requires "convert values", which first previews how many values will fail to convert.
+- **[PROP-10]** Values that fail to convert are moved to `props.__orphaned` on their task and are never silently dropped.
+
+## Delete
+
+- **[PROP-11]** Before deleting, the UI shows how many tasks have a value for the property and which views reference it.
+- **[PROP-12]** Views that reference a deleted property are flagged "needs repair" (red dot in the sidebar) and are not silently changed.
+
+## Chips
+
+- **[PROP-13]** `show_as_chip` on a property decides whether it is added to `chip_props` for newly created views.
+- **[PROP-14]** Each view's `chip_props` decides which properties appear as chips on its rows.

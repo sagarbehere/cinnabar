@@ -1,0 +1,92 @@
+import { describe, expect, it } from 'vitest';
+import { checkDiff, checkSpec, type SourceFile } from './lib';
+
+// IDs are assembled at runtime so this file never looks like a test covering real spec IDs.
+const id = (area: string, n: number) => `[${area}-${String(n).padStart(2, '0')}]`;
+const def = (area: string, n: number, rest = 'a rule') => `- **${id(area, n)}** ${rest}`;
+
+function spec(body: string, areas = '[DROP]', phase = 1): SourceFile {
+  return { path: 'docs/spec/views.md', content: `---\nareas: ${areas}\nphase: ${phase}\n---\n# Views\n\n${body}\n` };
+}
+const test = (content: string): SourceFile => ({ path: 'packages/core/src/x.test.ts', content });
+
+describe('checkSpec', () => {
+  it('passes when every due ID has a test', () => {
+    const r = checkSpec([spec(def('DROP', 1))], [test(`it('${id('DROP', 1)} works')`)], 1);
+    expect(r.errors).toEqual([]);
+  });
+
+  it('fails when a due ID has no test', () => {
+    const r = checkSpec([spec(def('DROP', 1))], [], 1);
+    expect(r.errors[0]).toMatch(/DROP-01 \(phase 1\) has no test/);
+  });
+
+  it('defers IDs scheduled for a later phase', () => {
+    const r = checkSpec([spec(def('DROP', 1), '[DROP]', 3)], [], 1);
+    expect(r.errors).toEqual([]);
+    expect(r.info[0]).toMatch(/1 scheduled after phase 1/);
+  });
+
+  it('honours an inline (phase N) override', () => {
+    const r = checkSpec([spec(def('DROP', 1, 'later rule (phase 4)'))], [], 1);
+    expect(r.errors).toEqual([]);
+  });
+
+  it('exempts (manual: ...) IDs but requires a description', () => {
+    expect(checkSpec([spec(def('DROP', 1, 'looks calm (manual: compare to mock)'))], [], 1).errors).toEqual([]);
+    expect(checkSpec([spec(def('DROP', 1, 'looks calm (manual: )'))], [], 1).errors[0]).toMatch(/does not say how/);
+  });
+
+  it('recognises IDs in the first cell of a table row', () => {
+    const r = checkSpec([spec(`| ID | case |\n|---|---|\n| **${id('DROP', 1)}** | eq |`)], [], 1);
+    expect(r.errors[0]).toMatch(/DROP-01/);
+  });
+
+  it('fails on tests that reference unknown IDs', () => {
+    const r = checkSpec([spec(def('DROP', 1))], [test(`${id('DROP', 1)} ${id('DROP', 9)}`)], 1);
+    expect(r.errors).toEqual([expect.stringMatching(/unknown spec ID DROP-09/)]);
+  });
+
+  it('fails on duplicate IDs', () => {
+    const r = checkSpec([spec(`${def('DROP', 1)}\n${def('DROP', 1)}`)], [test(id('DROP', 1))], 1);
+    expect(r.errors[0]).toMatch(/duplicate spec ID DROP-01/);
+  });
+
+  it('fails when an ID area is not declared in frontmatter', () => {
+    const r = checkSpec([spec(def('TREE', 1))], [test(id('TREE', 1))], 1);
+    expect(r.errors[0]).toMatch(/not in this file's frontmatter/);
+  });
+
+  it('fails on references to unknown IDs inside the spec', () => {
+    const r = checkSpec([spec(`${def('DROP', 1)}\nSee ${id('DROP', 2)}.`)], [test(id('DROP', 1))], 1);
+    expect(r.errors[0]).toMatch(/reference to unknown spec ID DROP-02/);
+  });
+
+  it('fails on malformed IDs and missing frontmatter', () => {
+    expect(checkSpec([spec('- **[DRP-1]** typo')], [], 1).errors[0]).toMatch(/malformed/);
+    expect(checkSpec([{ path: 'docs/spec/x.md', content: '# x' }], [], 1).errors[0]).toMatch(/frontmatter/);
+  });
+});
+
+describe('checkDiff', () => {
+  it('warns locally when spec changes without tests', () => {
+    const r = checkDiff(['docs/spec/views.md'], '', false);
+    expect(r.errors).toEqual([]);
+    expect(r.warnings).toEqual(['docs/spec changed but no test changed']);
+  });
+
+  it('errors on CI when code changes without spec or ADR', () => {
+    const r = checkDiff(['packages/core/src/drop.ts'], 'feat: x', true);
+    expect(r.errors[0]).toMatch(/without a docs\/spec or docs\/adr change/);
+  });
+
+  it('accepts a no-spec-change waiver on CI', () => {
+    const r = checkDiff(['packages/core/src/drop.ts'], 'refactor: x\n\nno-spec-change: pure rename', true);
+    expect(r.errors).toEqual([]);
+  });
+
+  it('passes when spec, tests and code change together', () => {
+    const r = checkDiff(['docs/spec/views.md', 'packages/core/src/drop.ts', 'packages/core/src/drop.test.ts'], '', true);
+    expect(r).toEqual({ errors: [], warnings: [], info: [] });
+  });
+});

@@ -1,0 +1,189 @@
+/**
+ * spec-check: keeps docs/spec IDs and tests linked. Conventions are documented in docs/README.md.
+ * Pure functions only; file and git access live in scripts/spec-check.ts.
+ */
+import { parse as parseYaml } from 'yaml';
+
+export const AREAS = ['DATA', 'FILT', 'INV', 'VIEW', 'DROP', 'TREE', 'PROP', 'CMD', 'UI', 'SYNC', 'AGENT', 'EXP'] as const;
+
+const AREA_ALT = AREAS.join('|');
+const BULLET_DEF = new RegExp(`^\\s*[-*]\\s+\\*\\*\\[((?:${AREA_ALT})-\\d{2})\\]\\*\\*`);
+const TABLE_DEF = new RegExp(`^\\s*\\|\\s*\\*\\*\\[((?:${AREA_ALT})-\\d{2})\\]\\*\\*\\s*\\|`);
+const ANY_REF = new RegExp(`\\[((?:${AREA_ALT})-\\d{2})\\]`, 'g');
+const ANY_DEF_SHAPE = /\*\*\[([A-Z]+-\d+)\]\*\*/;
+const PHASE_MARKER = /\(phase (\d+)\)/;
+const MANUAL_MARKER = /\(manual:([^)]*)\)/;
+
+export interface SourceFile {
+  path: string;
+  content: string;
+}
+
+export interface SpecId {
+  id: string;
+  file: string;
+  line: number;
+  phase: number;
+  manual: boolean;
+}
+
+export interface Report {
+  errors: string[];
+  warnings: string[];
+  info: string[];
+}
+
+interface Frontmatter {
+  areas: string[];
+  phase: number;
+}
+
+function readFrontmatter(file: SourceFile, errors: string[]): Frontmatter | null {
+  const match = /^---\n([\s\S]*?)\n---\n/.exec(file.content);
+  if (!match) {
+    errors.push(`${file.path}: missing YAML frontmatter with \`areas\` and \`phase\``);
+    return null;
+  }
+  const data = parseYaml(match[1] ?? '') as Partial<Frontmatter> | null;
+  const areas = data?.areas;
+  const phase = data?.phase;
+  if (!Array.isArray(areas) || typeof phase !== 'number') {
+    errors.push(`${file.path}: frontmatter needs \`areas: [..]\` and a numeric \`phase\``);
+    return null;
+  }
+  return { areas, phase };
+}
+
+export function parseSpecIds(files: SourceFile[], errors: string[]): SpecId[] {
+  const ids: SpecId[] = [];
+  for (const file of files) {
+    const fm = readFrontmatter(file, errors);
+    if (!fm) continue;
+    const lines = file.content.split('\n');
+    lines.forEach((text, i) => {
+      const line = i + 1;
+      const def = BULLET_DEF.exec(text) ?? TABLE_DEF.exec(text);
+      if (!def) {
+        const shape = ANY_DEF_SHAPE.exec(text);
+        if (shape && /^\s*([-*]|\|)/.test(text)) {
+          errors.push(`${file.path}:${line}: malformed spec ID **[${shape[1]}]** (expected a known area and two digits)`);
+        }
+        return;
+      }
+      const id = def[1] as string;
+      const area = id.split('-')[0] as string;
+      if (!fm.areas.includes(area)) {
+        errors.push(`${file.path}:${line}: ${id} uses area ${area}, which is not in this file's frontmatter areas`);
+      }
+      const phaseMatch = PHASE_MARKER.exec(text);
+      const manualMatch = MANUAL_MARKER.exec(text);
+      if (manualMatch && !manualMatch[1]?.trim()) {
+        errors.push(`${file.path}:${line}: ${id} is marked (manual:) but does not say how to check it`);
+      }
+      ids.push({
+        id,
+        file: file.path,
+        line,
+        phase: phaseMatch ? Number(phaseMatch[1]) : fm.phase,
+        manual: Boolean(manualMatch),
+      });
+    });
+  }
+  return ids;
+}
+
+export function collectTestRefs(testFiles: SourceFile[]): Map<string, string[]> {
+  const refs = new Map<string, string[]>();
+  for (const file of testFiles) {
+    for (const m of file.content.matchAll(ANY_REF)) {
+      const id = m[1] as string;
+      const where = refs.get(id) ?? [];
+      if (!where.includes(file.path)) where.push(file.path);
+      refs.set(id, where);
+    }
+  }
+  return refs;
+}
+
+export function checkSpec(specFiles: SourceFile[], testFiles: SourceFile[], currentPhase: number): Report {
+  const report: Report = { errors: [], warnings: [], info: [] };
+  const ids = parseSpecIds(specFiles, report.errors);
+  const known = new Map<string, SpecId>();
+
+  for (const spec of ids) {
+    const prior = known.get(spec.id);
+    if (prior) {
+      report.errors.push(`${spec.file}:${spec.line}: duplicate spec ID ${spec.id} (first defined at ${prior.file}:${prior.line})`);
+    } else {
+      known.set(spec.id, spec);
+    }
+  }
+
+  // References inside the spec itself must point at real IDs.
+  for (const file of specFiles) {
+    file.content.split('\n').forEach((text, i) => {
+      for (const m of text.matchAll(ANY_REF)) {
+        if (!known.has(m[1] as string)) {
+          report.errors.push(`${file.path}:${i + 1}: reference to unknown spec ID ${m[1]}`);
+        }
+      }
+    });
+  }
+
+  const refs = collectTestRefs(testFiles);
+  for (const [id, where] of refs) {
+    if (!known.has(id)) report.errors.push(`${where.join(', ')}: test references unknown spec ID ${id}`);
+  }
+
+  let deferred = 0;
+  let manual = 0;
+  let covered = 0;
+  for (const spec of known.values()) {
+    if (spec.manual) {
+      manual++;
+    } else if (refs.has(spec.id)) {
+      covered++;
+    } else if (spec.phase <= currentPhase) {
+      report.errors.push(`${spec.file}:${spec.line}: ${spec.id} (phase ${spec.phase}) has no test referencing it`);
+    } else {
+      deferred++;
+    }
+  }
+  report.info.push(
+    `${known.size} spec IDs: ${covered} tested, ${manual} manual, ${deferred} scheduled after phase ${currentPhase}`,
+  );
+  return report;
+}
+
+// ---------------------------------------------------------------------------
+// Diff rule (brief §17.2 check 4): spec and code change together.
+
+const WAIVER = /^no-spec-change:\s*\S+/m;
+
+export function isTestFile(path: string): boolean {
+  return /\.(test|spec)\.ts$/.test(path) || path.startsWith('tests/');
+}
+
+export function checkDiff(changed: string[], commitMessages: string, strict: boolean): Report {
+  const report: Report = { errors: [], warnings: [], info: [] };
+  const specChanged = changed.some((p) => p.startsWith('docs/spec/'));
+  const adrChanged = changed.some((p) => p.startsWith('docs/adr/'));
+  const testChanged = changed.some(isTestFile);
+  const codeChanged = changed.some(
+    (p) => p.startsWith('packages/') && !isTestFile(p) && /\.(ts|vue|css)$/.test(p),
+  );
+
+  const problems: string[] = [];
+  if (specChanged && !testChanged) problems.push('docs/spec changed but no test changed');
+  if (codeChanged && !specChanged && !adrChanged) problems.push('code in packages/ changed without a docs/spec or docs/adr change');
+  if (problems.length === 0) return report;
+
+  if (WAIVER.test(commitMessages)) {
+    report.info.push(`diff rule waived by no-spec-change: (${problems.join('; ')})`);
+  } else if (strict) {
+    report.errors.push(...problems.map((p) => `${p}. Add a \`no-spec-change: <reason>\` line to the commit message if intended.`));
+  } else {
+    report.warnings.push(...problems);
+  }
+  return report;
+}

@@ -1,0 +1,26 @@
+# Architecture Decision Records
+
+| # | Title | Status |
+|---|---|---|
+| [001](001-tauri-2-shell.md) | Tauri 2 shell, one Vue 3 + TS codebase | proposed |
+| [002](002-vue-3.md) | Vue 3 (not React) | proposed |
+| [003](003-sqlite-on-every-device.md) | Storage: SQLite on every device | proposed |
+| [004](004-evolu-sync.md) | Sync: Evolu, subject to Phase 0 gates | proposed |
+| [005](005-no-app-backend.md) | No app backend | proposed |
+| [006](006-filters-json-ast-compiled-to-sql.md) | Filters are a JSON AST compiled to SQL | proposed |
+| [007](007-no-project-entity.md) | No Project entity | proposed |
+| [008](008-view-model.md) | View = filter + layout + display + drop rules | proposed |
+| [009](009-detail-pane.md) | Details in a right-hand pane; inline edit only for the title | proposed |
+| [010](010-hermes-full-replica.md) | Hermes runs as a full replica on the VPS | proposed |
+| [011](011-relay-behind-cloudflare-bypass.md) | Relay on its own hostname with a Cloudflare Access Bypass policy | proposed |
+| [012](012-paper-visual-direction.md) | Visual direction "Paper" | proposed |
+| [013](013-command-registry.md) | Keyboard: a single command registry | proposed |
+| 014 | *Reserved:* Evolu spike gates G1–G6 (written during Phase 0 step 2) | — |
+| [015](015-npm-workspaces-instead-of-pnpm.md) | npm workspaces instead of pnpm | proposed |
+
+## Rules
+
+- A new ADR (or one that supersedes an old one) is required for: any change to a decision above, any new dependency beyond a devDependency, and any deviation from the spec because of library reality.
+- Status is `proposed`, `accepted`, or `superseded by NNN`.
+- **The agent writes ADRs with status `proposed` only.** The owner flips them to `accepted`.
+- Copy [000-template.md](000-template.md). Numbers are never reused.

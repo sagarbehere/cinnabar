@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run verify
+        env:
+          SPEC_CHECK_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+
+  # Added later, per the brief (§17.7): macOS Tauri build on tags (Phase 2, once apps/app exists),
+  # Linux agent build (Phase 4), iOS build (Phase 5). No Windows or Android jobs.

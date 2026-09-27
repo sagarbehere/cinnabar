@@ -1,0 +1,92 @@
+---
+areas: [FILT, INV]
+phase: 1
+---
+
+# Filter language
+
+Filters are stored as a JSON AST, compiled to SQL and evaluated by SQLite (ADR 006). All of this lives in `packages/filter`, which depends on nothing else in the repo.
+
+## AST
+
+```ts
+type Filter =
+  | { all: Filter[] } | { any: Filter[] } | { not: Filter }
+  | { field: FieldRef; op: Op; value?: Value }
+  | { under: TaskId; includeSelf?: boolean }        // descendants of a task
+  | { sql: string };                                // read-only WHERE fragment over tasks_v (escape hatch)
+type FieldRef = string;                              // built-in name or property key
+type Op = 'eq'|'neq'|'lt'|'lte'|'gt'|'gte'|'in'|'nin'|'contains'|'has_any'|'has_all'|'has_none'|'is_empty'|'not_empty'|'within';
+type Value = literal | { rel: RelDate } | { rel: RelRange };
+type RelDate  = 'today'|'tomorrow'|'yesterday'|'start_of_week'|'end_of_week'|'start_of_month'|'end_of_month'|{ offsetDays: number };
+type RelRange = 'this_week'|'next_week'|'this_month'|{ nextDays: number }|{ pastDays: number };
+```
+
+- **[FILT-01]** A `FieldRef` resolves to a built-in task field or to a non-deleted property key. An unknown field is a validation error.
+- **[FILT-02]** Week-relative values (`start_of_week`, `end_of_week`, `this_week`, `next_week`) use the week-start setting, default Monday.
+- **[FILT-03]** Select-property comparisons (`lt`, `lte`, `gt`, `gte`) use option order, so `priority >= P2` matches P1 and P2 when options are ordered highest first.
+
+## Text syntax
+
+Todoist-flavoured, parsed with Peggy. The grammar and its examples are generated into `docs/generated/filter-grammar.md`.
+
+```text
+do <= today & open
+do in this_week & open & (#work | #vps | priority >= P2)
+under:"Todo app" & !done
+deadline within next 7d
+estimate < 60m & energy = high
+no do & no parent            # Inbox
+```
+
+Executable `filter-example` blocks (with expected matching task ids from `tests/fixtures`) replace these plain examples in Phase 1, once the fixture dataset exists.
+
+- **[FILT-04]** Every example above parses without error.
+- **[FILT-05]** `format(parse(text))` is canonical: formatting a parsed text and parsing it again yields the same canonical text. Covered by a property test.
+- **[FILT-06]** `parse(format(ast))` equals `ast` for every valid AST. Covered by a property test.
+- **[FILT-07]** Parse errors report a position and a message suitable for showing in the view editor.
+
+## SQL compilation
+
+- **[FILT-08]** A filter compiles to a parameterized WHERE clause over `tasks_v`. User values are always bound parameters, never spliced into SQL.
+- **[FILT-09]** Relative dates and ranges are resolved to bound parameters at query time, in the device's local timezone.
+- **[FILT-10]** `under` compiles to `id IN (recursive CTE over parent_id)`. With `includeSelf: true` the task itself also matches.
+- **[FILT-11]** A raw `sql` node is validated read-only: a single expression, no `;`, no DDL or DML keywords. Invalid fragments are rejected with an error shown in the editor.
+- **[FILT-12]** Raw `sql` fragments run on a read-only connection where the platform allows it. (manual: on each platform, confirm the adapter opens a read-only connection or document why it can't)
+- **[FILT-13]** Compiling a filter and executing it against the fixture DB returns the same tasks as a reference evaluator over the same data. Covered by a property test.
+
+## Hierarchy display
+
+`hierarchy_mode` on a view controls how matches are shown.
+
+- **[FILT-14]** `context` (default): matching tasks appear under their ancestors. Ancestors that don't match are shown dimmed and are not counted.
+- **[FILT-15]** `flat`: only matches are shown, each with a breadcrumb of its ancestors under the title.
+
+## Inversion
+
+`invert(filter, task, now) → Change[] | Uninvertible(reason)` computes the minimal change that makes `task` match `filter`. It drives drop and add rules ([views.md](views.md)).
+
+- **[INV-01]** If `task` already matches `filter`, `invert` returns an empty change list.
+
+Every row below is a spec rule. "Today" is Sun 2026-09-27 and the week starts Monday unless stated.
+
+| ID | Filter | Task / context | Result |
+|---|---|---|---|
+| **[INV-02]** | `{all:[A,B]}` | A and B invert to changes on different fields | merged changes of A and B |
+| **[INV-03]** | `{all:[A,B]}` | A and B invert to conflicting values for the same field | Uninvertible (conflict) |
+| **[INV-04]** | `{field:"status",op:"eq",value:"open"}` | status `done` | status → `open` |
+| **[INV-05]** | `{field:"tags",op:"has_any",value:["work"]}` | no tags | tags += `work` |
+| **[INV-06]** | `{field:"tags",op:"has_any",value:["work","vps"]}` | neither tag | Uninvertible (several choices) |
+| **[INV-07]** | `{field:"tags",op:"contains",value:"work"}` | no tags | tags += `work` |
+| **[INV-08]** | `{not:{field:"tags",op:"has_any",value:["someday"]}}` | tags `[someday]` | tags −= `someday` |
+| **[INV-09]** | `{field:"do_date",op:"within",value:{rel:"this_week"}}` | no do date; today Sun 2026-09-27 (in range) | do → 2026-09-27 |
+| **[INV-10]** | `{field:"do_date",op:"within",value:{rel:"next_week"}}` | no do date; today not in range | do → 2026-09-28 (start of range) |
+| **[INV-11]** | `{under:"T1"}` | task not under T1 | parent → T1, appended as last child |
+| **[INV-12]** | `{field:"do_date",op:"is_empty"}` | do date 2026-09-30 | do → cleared |
+| **[INV-13]** | `{any:[A,B]}` | exactly one branch already satisfied | changes from that branch (empty, since it is satisfied) |
+| **[INV-14]** | `{any:[A,B]}` | no branch satisfied, no explicit rule on the view | Uninvertible (ambiguous `any`) |
+| **[INV-15]** | `{field:"deadline",op:"within",value:{rel:{nextDays:7}}}` | no deadline | Uninvertible (range without a natural point) |
+| **[INV-16]** | `{field:"created_by",op:"eq",value:"hermes"}` | created_by `mac-studio` | Uninvertible (field can't be set) |
+| **[INV-17]** | `{sql:"estimate < 60"}` | any | Uninvertible (raw SQL) |
+
+`any` with an explicit view rule is handled by the view's drop rules, not by `invert` ([views.md](views.md), DROP rules).

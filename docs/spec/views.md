@@ -1,0 +1,54 @@
+---
+areas: [VIEW, DROP]
+phase: 1
+---
+
+# Views, drop rules and add rules
+
+A view is filter + layout + display + drop rules (ADR 008). There is no Project entity: a project is a task with children, and its sidebar link is a view `{ under: task.id }` (ADR 007).
+
+## Views
+
+- **[VIEW-01]** Built-in views are ordinary `view` rows with `is_builtin = true`, each defined only by the filter language. No view-specific behaviour exists in code.
+- **[VIEW-02]** Built-in views can be edited but not deleted.
+- **[VIEW-03]** "Reset to default" restores a built-in view's filter, display settings and drop rules to the seed definition below.
+- **[VIEW-04]** Every view shows its filter (the filter summary pill); there are no hidden filters. (phase 2)
+- **[VIEW-05]** "Pin as view" on any task creates a view with filter `{ under: task.id }`, named after the task and placed in the chosen sidebar group. (phase 3)
+- **[VIEW-06]** `layout_opts` is validated against the layout: `list` requires nothing; `board` requires `column_prop`; `calendar` requires `date_field`. Invalid combinations are rejected.
+- **[VIEW-07]** In v1 only `layout = "list"` can be selected. Board and Calendar are shown disabled as "later" in the editor. (phase 3)
+
+### Built-in views (seed definitions)
+
+| View | Filter | Sort / group | Drop rules (inferred unless stated) |
+|---|---|---|---|
+| Inbox | `open & no parent & no do & no tags` | created ↓ | clear do; move to top level |
+| Today | `open & do <= today` (overdue included, marked) | group by root; manual | do → today |
+| Upcoming | `open & do > today` | group by do date | do → tomorrow (explicit rule) |
+| This week | `open & do within this_week` | group by do date | do → today |
+| Anytime | `open & no do & !#someday` | group by root | clear do; remove #someday |
+| Someday | `open & #someday` | group by root | add #someday; clear do |
+| Logbook | `done \| cancelled` | completed_at ↓ | status → done |
+
+- **[VIEW-08]** Each built-in view's seed filter, sort, grouping and drop rules match the table above.
+- **[VIEW-09]** Each built-in view's filter, run against the fixture dataset, returns exactly the tasks the table's definition describes.
+- **[VIEW-10]** In Today, overdue tasks (`do < today`) are included and marked as overdue. (phase 2)
+
+## Drop and add rules
+
+The same rules apply to (a) a task dropped onto a sidebar view, (b) a task created while that view is open, and (c) the keyboard "Move to…" command targeting a view.
+
+A rule is `{ field, action, value }` with `action ∈ set | set_if_empty | add | remove | clear`. `value` may be relative (`end_of_week`, `{offsetDays: 3}`) and is resolved at drop time.
+
+- **[DROP-01]** Drop, add-while-open and "Move to…" targeting a view all apply the same effective rules through one code path.
+- **[DROP-02]** Relative rule values are resolved at the moment of the drop, in the local timezone.
+- **[DROP-03]** Effective rules = the inverter's output ([filters.md](filters.md)), overridden or extended by the view's explicit `drop_rules`.
+- **[DROP-04]** Explicit rules override inferred rules that touch the same field.
+- **[DROP-05]** If the task already matches the view's filter, the drop, add or "Move to…" is a no-op: no rules (inferred or explicit) are applied, and the toast says "Already in <View>".
+- **[DROP-06]** `set` sets the field; `set_if_empty` sets it only if currently empty; `add` adds a value to a multi-value field; `remove` removes one; `clear` empties the field.
+- **[DROP-07]** A view that is uninvertible and has no explicit rules is not a drop target: it is faded during drag and hidden from "Move to…".
+- **[DROP-08]** Editor validation: after applying the effective rules to a blank task and to each fixture task, the result must match the view's filter; otherwise the editor shows a blocking warning. (phase 3)
+- **[DROP-09]** Every applied drop shows a toast listing the changes, with Undo. Example: dropping a task with no do date onto This week on Sun 27 Sep shows `do → Sun 27 Sep · Undo`. (phase 2)
+- **[DROP-10]** Undo of a drop reverts all its changes as a single transaction.
+- **[DROP-11]** A multi-select drop applies the rules to each task individually and is undone in one step.
+
+**Deviation (mock):** `docs/design/paper-drop-on-view.png` shows `do → Mon 28 Sep` for a drop onto This week on Sun 27 Sep. That contradicts the inversion rule for `within this_week` ([INV-09]) and the already-matches rule ([DROP-05]). The spec wins. See `docs/design/README.md`.

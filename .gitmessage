@@ -1,0 +1,10 @@
+# type(scope): summary [SPEC-IDS, ...]
+#
+# Why this change, what it does.
+#
+# Checklist (docs/README.md):
+#  - spec updated, or a line: no-spec-change: <reason>
+#  - tests reference the spec IDs they cover
+#  - docs/CHANGELOG.md updated for user-visible changes
+#  - ADR added (status: proposed) if a decision changed
+#  - snapshots reviewed; if updated, a line: visual-change: <what and why>

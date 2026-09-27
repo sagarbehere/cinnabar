@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Paper — Drop a task on a view</title>
+</head>
+<body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;family=Newsreader:opsz,wght@6..72,400;6..72,500&amp;display=swap">
+<style>
+body{margin:0}
+.t{--bg:#FBFAF7;--side:#F3F1EC;--ink:#1D1C1A;--mute:#6B675F;--line:#E6E2DA;--acc:#2E5BBA;--accs:#E7EDF9;--hi:#E9EFFA;--sel:#E6E2DA;--red:#AD3F28;--chip:#EFECE6;--pane:#FFFFFF;--star:#C98A12;font-family:'Instrument Sans',system-ui,sans-serif;color:var(--ink)}
+.t.dark{--bg:#1B1A18;--side:#151412;--ink:#ECE9E3;--mute:#A29D93;--line:#2D2B28;--acc:#86A6EE;--accs:#24314F;--hi:#232C3D;--sel:#2A2825;--red:#E58A73;--chip:#2A2825;--pane:#201F1C;--star:#E0A93A}
+.serif{font-family:'Newsreader',Georgia,serif}
+.t a{color:inherit;text-decoration:none}
+.btn{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.nav{display:flex;align-items:center;gap:10px;height:32px;padding:0 10px;border-radius:7px;font-size:14px;position:relative}
+.nav .n{margin-left:auto;font-size:12px;color:var(--mute)}
+.nav.on{background:var(--sel);font-weight:600}
+.nav.no{opacity:.38}
+.sec{font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--mute);padding:20px 10px 6px}
+.row{display:flex;align-items:center;gap:10px;min-height:38px;border-radius:8px;padding-right:12px;font-size:15px}
+.gut{width:16px;flex-shrink:0;display:flex;justify-content:center;color:var(--mute)}
+.cb{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--mute);box-sizing:border-box;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.cb.on{background:var(--acc);border-color:var(--acc);color:var(--pane)}
+.chip{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--chip);color:var(--mute);white-space:nowrap}
+.tag{font-size:12.5px;color:var(--acc);white-space:nowrap}
+.dl{display:flex;align-items:center;gap:4px;font-size:12.5px;color:var(--red);white-space:nowrap}
+.grp{display:flex;align-items:baseline;gap:8px;padding:22px 12px 6px 38px;margin-bottom:4px;border-bottom:1px solid var(--line)}
+.pill{font-size:12.5px;padding:3px 9px;border-radius:999px;background:var(--accs);color:var(--acc);white-space:nowrap}
+</style>
+<div class="t" id="root" style="width: 1440px; height: 900px; display: flex; background: var(--bg); overflow: hidden; position: relative">
+
+<aside style="width: 248px; flex-shrink: 0; box-sizing: border-box; padding: 24px 12px 16px; background: var(--side); border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; position: relative; z-index: 2">
+<button class="btn" style="display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px; margin-bottom: 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--mute); font-size: 13px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path></svg><span style="flex-grow: 1; text-align: left">Quick find</span><span style="font-size: 12px">⌘K</span></button>
+
+<a href="#" class="nav"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--acc)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"></path><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg><span>Inbox</span><span class="n">3</span></a>
+<a href="#" class="nav on"><svg width="17" height="17" viewBox="0 0 24 24" fill="var(--star)" stroke="var(--star)" stroke-width="1.75" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path></svg><span>Today</span><span class="n">11</span></a>
+<a href="#" class="nav"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path></svg><span>Upcoming</span></a>
+<a href="#" class="nav" style="background: var(--accs); box-shadow: inset 0 0 0 2px var(--acc); font-weight: 600"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#2F7D6D" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M3 10h18M8 15h8"></path></svg><span>This week</span><span class="n">19</span>
+<span style="position: absolute; left: calc(100% + 18px); top: -6px; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 10px; background: var(--pane); border: 1px solid var(--line); box-shadow: 0 10px 28px rgba(0,0,0,.14); font-weight: 400; white-space: nowrap"><span style="font-size: 11px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--mute)">Drop to apply</span><span style="display: flex; gap: 6px"><span class="pill">do → Mon 28 Sep</span></span><span style="font-size: 12px; color: var(--mute)">Already open and tagged, so nothing else changes.</span></span></a>
+<a href="#" class="nav"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#3F7F9E" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 10 5-10 5L2 7l10-5z"></path><path d="m2 17 10 5 10-5"></path><path d="m2 12 10 5 10-5"></path></svg><span>Anytime</span></a>
+<a href="#" class="nav"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#9A7B3F" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="5" rx="1"></rect><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4"></path></svg><span>Someday</span></a>
+<a href="#" class="nav"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#4E8A3E" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg><span>Logbook</span></a>
+
+<div class="sec">Projects</div>
+<a href="#" class="nav"><svg width="17" height="17" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="var(--acc)" stroke-width="2"></circle><path d="M12 4a8 8 0 0 1 7.6 5.5L12 12z" fill="var(--acc)"></path></svg><span>Todo app</span><span class="n">7</span></a>
+<a href="#" class="nav"><svg width="17" height="17" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="var(--acc)" stroke-width="2"></circle><path d="M12 4a8 8 0 0 1 0 16z" fill="var(--acc)"></path></svg><span>Home</span><span class="n">5</span></a>
+<a href="#" class="nav"><svg width="17" height="17" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="var(--acc)" stroke-width="2"></circle></svg><span>Finances</span><span class="n">2</span></a>
+
+<div class="sec">Saved views</div>
+<a href="#" class="nav no" title="Can't infer a deadline value"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--mute)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"></path></svg><span>Deadlines ≤ 7 days</span><span class="n"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="m5.7 5.7 12.6 12.6"></path></svg></span></a>
+<a href="#" class="nav"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--mute)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"></path></svg><span>High energy, &lt; 1h</span><span class="n">6</span></a>
+<a href="#" class="nav no" title="Created-by can't be set"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--mute)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"></path></svg><span>Added by Hermes</span><span class="n"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="m5.7 5.7 12.6 12.6"></path></svg></span></a>
+
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 10px; padding: 12px 10px 0; border-top: 1px solid var(--line)">
+<a href="#" style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--mute)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>New view</a>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--mute)"><span style="width: 7px; height: 7px; border-radius: 50%; background: #3E8E5A"></span>Synced · 3 devices + Hermes</div>
+</div>
+</aside>
+
+<main style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column">
+<header style="padding: 44px 48px 8px 48px; display: flex; align-items: flex-end; gap: 12px">
+<div style="flex-grow: 1; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; align-items: center; gap: 12px">
+<svg width="26" height="26" viewBox="0 0 24 24" fill="var(--star)" stroke="var(--star)" stroke-width="1.5" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path></svg>
+<h1 class="serif" style="margin: 0; font-size: 38px; font-weight: 500; letter-spacing: -0.01em">Today</h1>
+</div>
+<div style="font-size: 14px; color: var(--mute); padding-left: 38px">Sunday, 27 September</div>
+</div>
+</header>
+
+<div style="padding: 4px 36px 24px 22px; display: flex; flex-direction: column">
+<div class="grp"><span class="serif" style="font-size: 18px; font-weight: 500; color: var(--acc)">Todo app</span></div>
+<div class="row" style="padding-left: 12px"><span class="gut"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></span><span class="cb"></span><span style="font-weight: 500">Evolu spike</span><span style="flex-grow: 1"></span><span class="chip">1 of 5</span><span class="chip">P1</span></div>
+<div class="row" style="padding-left: 40px"><span class="gut"></span><span class="cb"></span><span>Raw SQL WHERE through Kysely</span><span style="flex-grow: 1"></span><span class="chip">P1</span><span class="chip">1h</span></div>
+<div class="row" style="padding-left: 40px"><span class="gut"></span><span class="cb"></span><span>Relay on sync host with Access bypass</span><span style="flex-grow: 1"></span><span class="chip">1h</span></div>
+
+<div class="grp"><span class="serif" style="font-size: 18px; font-weight: 500; color: var(--acc)">Home</span></div>
+<div class="row" style="padding-left: 12px; box-shadow: inset 0 0 0 1.5px var(--line); color: var(--mute); background: repeating-linear-gradient(135deg, transparent 0 6px, var(--chip) 6px 7px)"><span class="gut"></span><span class="cb" style="opacity: .5"></span><span>Call electrician about the inverter</span></div>
+<div class="row" style="padding-left: 12px"><span class="gut"></span><span class="cb"></span><span>Renew car insurance</span><span style="flex-grow: 1"></span><span class="chip">P1</span><span class="dl">Tue 29 Sep</span></div>
+
+<div class="grp"><span class="serif" style="font-size: 18px; font-weight: 500; color: var(--acc)">Finances</span></div>
+<div class="row" style="padding-left: 12px"><span class="gut"></span><span class="cb"></span><span>Pay property tax</span><span style="flex-grow: 1"></span><span class="tag">#admin</span><span class="chip">Due Wed</span></div>
+</div>
+
+<div style="margin-top: auto; align-self: center; margin-bottom: 28px; display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: 13px">Drop on a view to make the task match it<span style="opacity: .6">·</span><span style="opacity: .75">faded views can’t infer a value</span><span style="opacity: .6">·</span><span style="opacity: .75">Esc cancels</span></div>
+</main>
+
+<div style="position: absolute; left: 150px; top: 196px; z-index: 3; width: 330px; display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px; border-radius: 9px; background: var(--pane); border: 1px solid var(--line); box-shadow: 0 16px 36px rgba(0,0,0,.2); transform: rotate(-1.5deg); font-size: 15px"><span class="cb"></span><span>Call electrician about the inverter</span><span style="flex-grow: 1"></span><span class="tag">#calls</span></div>
+</div>
+<script>/* append ?dark to the URL for dark mode */if(location.search.includes("dark"))document.getElementById("root").classList.add("dark")</script>
+</body>
+</html>

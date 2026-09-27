@@ -1,0 +1,109 @@
+---
+areas: [UI]
+phase: 2
+---
+
+# UI — "Paper"
+
+Visual direction "Paper" (ADR 012). The mocks in `docs/design/` are reference; this file is normative. Where the UI departs from a mock, add a **Deviation** entry at the end of this file.
+
+## Tokens
+
+`packages/ui/tokens.css` is the single source of colors, fonts, radii and spacing. Tailwind v4 reads these variables.
+
+```css
+:root{
+  --bg:#FBFAF7; --side:#F3F1EC; --pane:#FFFFFF; --ink:#1D1C1A; --mute:#6B675F;
+  --line:#E6E2DA; --acc:#2E5BBA; --acc-soft:#E7EDF9; --row-sel:#E9EFFA; --nav-sel:#E6E2DA;
+  --red:#AD3F28; --chip:#EFECE6; --star:#C98A12; --ok:#2F7D6D;
+  --font-display:'Newsreader',Georgia,serif; --font-body:'Instrument Sans',system-ui,sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,monospace;
+  --radius-row:8px; --radius-control:7px; --row-h:38px; --indent:28px;
+}
+[data-theme=dark]{ --bg:#1B1A18; --side:#151412; --pane:#201F1C; --ink:#ECE9E3; --mute:#A29D93;
+  --line:#2D2B28; --acc:#86A6EE; --acc-soft:#24314F; --row-sel:#232C3D; --nav-sel:#2A2825;
+  --red:#E58A73; --chip:#2A2825; --star:#E0A93A; --ok:#6FC2AE; }
+```
+
+- **[UI-01]** No raw color values (hex, rgb, hsl) appear in components or styles outside `tokens.css`. Enforced by stylelint/CI grep.
+- **[UI-02]** The theme follows the system setting, with a manual override (light / dark / system) stored as local-only state.
+
+## Desktop layout
+
+- **[UI-03]** Sidebar is 248px wide and contains, in order: Quick find, built-in views, user sidebar groups, then "New view" and the sync status.
+- **[UI-04]** The main list header shows the view title in the display serif at 38px, a date subtitle, the filter summary pill (click opens the view editor) and a view options button.
+- **[UI-05]** The detail pane is 408px wide and collapsible. It contains a breadcrumb, the title (serif 26px), notes, When/Due/Deadline/Tags rows, a Properties section with "Edit fields", and a footer naming the last editor (e.g. "rescheduled by Hermes 2h ago").
+- **[UI-06]** Details open in the right-hand pane on desktop; only the title is edited inline in the list (ADR 009).
+- **[UI-07]** A row shows a circle checkbox, the title, then right-aligned chips. Each nesting level indents 28px, with a disclosure chevron in the gutter. The selected row uses `--row-sel`.
+
+## Row chips
+
+- **[UI-08]** Chip order on a row: progress, tags, `chip_props` (in the view's order), due, deadline.
+- **[UI-09]** Tags show as `#tag` in the accent color.
+- **[UI-10]** The progress chip "N of M" shows closed (done + cancelled) direct children out of all non-deleted direct children. It only appears when the task has children.
+- **[UI-11]** The deadline chip is always absolute, `Ddd D Mon` (e.g. "Sat 3 Oct"), in red with a flag icon. The year is appended when it isn't the current year.
+- **[UI-12]** The due chip reads "Due Today", "Due Tomorrow" or "Due <Ddd>" when the date is within the next 6 days, otherwise "Due D Mon" (year appended when not the current year). An overdue due date is shown in red.
+- **[UI-13]** Duration values format as "15m", "1h", "1h 30m".
+
+## Completed subtasks
+
+This is display, not filtering; built-in views remain pure filters.
+
+- **[UI-14]** In `context` hierarchy mode, done and cancelled direct children of a visible task are grouped behind a "Show N completed" row, collapsed by default.
+- **[UI-15]** Whether a "Show N completed" row is expanded is local-only state and is never synced.
+- **[UI-16]** The view display option `layout_opts.completed_children` is `"collapsed"` (default) or `"hidden"`; `"hidden"` omits the "Show N completed" row entirely.
+- **[UI-17]** A task completed during the current visit to a view stays visible, struck through, until the user leaves the view.
+
+## Drag and drop
+
+- **[UI-18]** While re-nesting: a dashed placeholder at the origin, a floating ghost, a blue drop line at the target depth, and the target parent highlighted with a "new parent" label. (phase 3)
+- **[UI-19]** While dragging over the sidebar: valid drop-target views get an outline and a callout listing the effective changes; invalid views fade to 38% opacity with a ⊘ icon; a hint pill is shown at the bottom. (phase 3)
+
+## Screens for v1
+
+1. **Main list** for any view. Mocks: `paper-today-desktop`, `paper-drop-on-view`, `paper-drag-renest`.
+2. **Detail pane.**
+3. **View editor.** Mock: `paper-view-editor`.
+4. **Settings → Properties.** Mock: `paper-properties`. Behaviour in [properties.md](properties.md).
+5. **Settings:** general (week start, theme), sync and devices (mnemonic, linked devices, relay URL), export/import, shortcuts.
+6. **Onboarding.**
+7. **Phone.** Mock: `paper-today-iphone`.
+
+- **[UI-20]** The view editor has Builder, Text and SQL tabs that all edit the same view. (phase 3)
+- **[UI-21]** The view editor has a Filter section, a Layout section (List active; Board and Calendar shown disabled as "later"), a Display section (group, sort, hierarchy mode, row chips, completed subtasks), and drop/add rules with validation and a live preview. (phase 3)
+- **[UI-22]** General settings include week start (default Monday) and theme. (phase 3)
+- **[UI-23]** Onboarding offers "create a new account", which shows the mnemonic and requires the user to confirm it, or "restore from a mnemonic"; both then ask for the relay URL. (phase 4)
+- **[UI-24]** Phone: a view list screen; a view screen with a large serif title, 46px rows and a floating + button; task detail full screen. (phase 5)
+- **[UI-25]** Phone quick-add sheet parses tokens live, e.g. `tmrw 5pm #calls !p2 ~15m`. (phase 5)
+- **[UI-26]** Phone gestures: swipe right completes, swipe left opens "Move to…", long-press starts a drag. (phase 5)
+- **[UI-27]** On phone the deadline chip shows the weekday only (e.g. "Sat") when within the next 6 days, else `D Mon`. (phase 5)
+
+## Components
+
+AppShell, Sidebar, SidebarLink (drop target), ViewHeader, FilterPill, TaskList (virtualized with TanStack Virtual), TaskRow, Checkbox, Chip, DisclosureChevron, DragGhost, DropLine, DetailPane, FieldRow, PropertyEditor (one per type), DatePicker, TagInput, Combobox, CommandPalette, Toast (with Undo), ViewEditor (+ ConditionRow, ConditionGroup, RuleRow), PropertySettings, QuickAddSheet.
+
+- **[UI-28]** Every component has a Histoire story in light and dark, covered by visual regression snapshots. (manual: snapshot updates need a `visual-change:` line in the commit message)
+- **[UI-29]** TaskList is virtualized (TanStack Virtual).
+
+## Accessibility
+
+- **[UI-30]** The task list uses the ARIA tree pattern: `role=tree`, `treeitem`, `aria-level`, `aria-expanded`.
+- **[UI-31]** Keyboard focus is always visible.
+- **[UI-32]** Touch hit targets are at least 44px. (phase 5)
+- **[UI-33]** Text contrast is at least 4.5:1 in both themes.
+
+## Notifications (Phase 6, nice to have)
+
+- **[UI-34]** Local notifications only (`tauri-plugin-notification`), scheduled from `do_date + do_time` and from deadlines (morning of). (phase 6)
+- **[UI-35]** Notifications are rescheduled on app start and after sync. (phase 6)
+
+There is no push server. On iOS, reminders fire only for tasks the device has already synced; the user-facing docs must say so.
+
+## Performance
+
+- **[UI-36]** With 10,000 tasks at depth 8, opening a view takes under 100ms on an M-series Mac. (phase 1)
+- **[UI-37]** With the same dataset, typing into the filter box re-queries in under 50ms. (phase 1)
+
+## Deviations
+
+- `paper-drop-on-view`: the callout shows `do → Mon 28 Sep`; spec says the task already matches This week, so the drop is a no-op ([DROP-05]).

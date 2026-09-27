@@ -1,0 +1,10 @@
+{
+  "name": "@cmtodo/core",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "exports": { ".": "./src/index.ts", "./app-info": "./src/app-info.ts" },
+  "scripts": { "typecheck": "tsc --noEmit" },
+  "dependencies": { "@cmtodo/filter": "*", "@cmtodo/storage": "*" }
+}

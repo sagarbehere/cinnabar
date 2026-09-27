@@ -1,0 +1,84 @@
+# Phases, exit criteria and quality gates
+
+The current phase is in [status.json](status.json). **Phase gates are real:** a phase starts only when the previous phase's exit criteria pass. Moving to the next phase means bumping `status.json`, which makes `npm run spec:check` require tests for that phase's spec IDs.
+
+## Repository layout
+
+```
+/
+├─ CLAUDE.md                 # agent rules
+├─ docs/                     # source of truth
+├─ packages/
+│  ├─ core/                  # domain: schema, mutations, hierarchy, ordering, drop rules, commands (no UI, no platform APIs)
+│  ├─ filter/                # AST types, text parser, SQL compiler, inverter, formatter
+│  ├─ storage/               # adapter interface + Evolu adapter (+ fallback adapter if needed)
+│  └─ ui/                    # Vue components, tokens.css, composables (no business rules)
+├─ apps/
+│  ├─ app/                   # Tauri 2 app (desktop + mobile) + web build
+│  └─ agent/                 # Node service: headless replica + MCP server for Hermes
+├─ infra/relay/              # relay deployment, Cloudflare tunnel notes
+├─ tests/e2e/                # Playwright (web build), keyboard-only flows
+├─ tests/fixtures/           # canonical sample dataset used by tests and docs examples
+└─ scripts/                  # spec-check, docs generators
+```
+
+Dependency rules, enforced by `.dependency-cruiser.cjs` (`npm run lint:deps`) and eslint:
+`ui → core, filter` · `app → ui, core, filter, storage` · `agent → core, filter, storage` · `core → filter, storage (interface only: @cmtodo/storage/adapter)` · `filter → nothing`.
+
+## Phase 0 — Bootstrap and spike
+
+1. Monorepo, `docs/` tree, ADRs 001–013, CLAUDE.md, hooks, CI skeleton, `spec:check`, `docs:check`.
+2. **Evolu spike** in `spikes/evolu/` (thrown away afterwards), all on the owner's Mac. Each gate's pass/fail goes in ADR 014:
+   - **G1:** works from Vue 3 inside a Tauri macOS window (reactive live-query composable, about 30 lines).
+   - **G2:** a Kysely query with a recursive CTE and a raw read-only WHERE fragment runs through Evolu's query API and re-runs live on change.
+   - **G3:** data persists in the **iOS Simulator** (Tauri iOS) across app kill and relaunch, and restore from the mnemonic works. Needs full Xcode (OQ-06). Real-device and storage-pressure checks move to Phase 5.
+   - **G4:** the relay runs **on localhost** and two app instances sync through it (Docker or a plain Node process, OQ-08). The Cloudflare tunnel and idle-keepalive check move to Phase 4.
+   - **G5:** a **headless Node replica** (native SQLite) syncs bidirectionally with the app using the same mnemonic. This proves the Hermes path.
+   - **G6:** per-property merge approach decided (`props` JSON vs a `task_prop` table).
+   - **Exit:** all gates pass (use Evolu), or ADR 014 says which failed and switches to the fallback sync ([spec/sync-security.md](spec/sync-security.md)).
+   - Until Phase 4 the macOS app runs **local-only**: sync is disabled by config, but data is stored through the Evolu adapter, so turning sync on later needs no migration.
+
+## Phase 1 — Core and filter, no UI
+
+`packages/filter` (AST, parser, formatter, compiler, inverter) and `packages/core` (mutations, hierarchy, ordering, cycle repair, drop rules, command registry, undo) against an in-memory SQLite adapter, plus fixtures.
+**Exit:** all FILT, INV, TREE, DROP and CMD IDs due in phase 1 are tested; round-trip property tests pass; the perf benchmark meets budget.
+
+## Phase 2 — macOS app: list, detail, keyboard
+
+Tauri shell, tokens, AppShell, Sidebar, TaskList (virtualized, tree, context and flat modes), TaskRow, DetailPane, property editors, CommandPalette, the full keymap, undo toasts, built-in views.
+**Exit:** keyboard-only E2E covers create / nest / complete / edit properties / switch views / undo. Histoire stories and snapshots exist for all components.
+
+## Phase 3 — Views, drag and drop, properties settings
+
+View editor (Builder / Text / SQL), Pin as view, sidebar groups, drag to re-nest, drop onto views with a callout and fading, Move to…, Settings → Properties including rename, type change and delete flows.
+**Exit:** all VIEW, DROP and PROP IDs tested; drag E2E passes; drop behavior matches the mocks. JSON export/import works. **The owner uses the macOS app daily for two weeks before Phase 4 starts.**
+
+## Phase 4 — Linux VPS: relay and Hermes agent
+
+Enable sync in the app: onboarding, devices screen, relay URL. Deploy the relay on the VPS behind the Cloudflare tunnel (bypassed hostname, WAF rate limit, keepalive verified with 10+ minutes idle). Build `apps/agent` with its MCP tools, audit log and systemd unit, running as a dedicated user. Add conflict and reparent-race integration tests.
+**Exit:** Mac plus agent converge under a scripted chaos test (random offline periods, concurrent edits). Hermes can run `run_view("Today")`, `create_task` and `move_task` end to end.
+
+## Phase 5 — iPhone
+
+Phone layouts, quick-add parser, swipe actions, long-press drag, iOS build on a real device. Run the real-device storage-pressure check deferred from G3.
+**Exit:** daily use on the owner's iPhone for a week alongside the Mac and Hermes, without data loss. Android is not planned.
+
+## Phase 6 — Recurrence and notifications
+
+Recurrence ([spec/data-model.md](spec/data-model.md)) and local notifications ([spec/ui.md](spec/ui.md)).
+
+## Quality gates
+
+- **Unit tests (Vitest)** for `filter`: parser, formatter, compiler, inverter, with property tests (fast-check) for round-trip and for compile-then-execute against the fixture DB. For `core`: mutations, hierarchy, cycle repair, drop rules, commands, undo.
+- **Integration tests:** two in-memory replicas syncing: concurrent edits, reparent races, property renames.
+- **E2E (Playwright, web build):** core flows in **keyboard-only mode** (a helper fails the test if the mouse is used), plus drag and drop.
+- **Visual regression:** Playwright screenshots of Histoire stories in light and dark. Snapshot updates go in a separate commit with a `visual-change: <what and why>` line.
+- **Performance budget:** 10,000 tasks, depth 8. Opening a view < 100 ms; typing into the filter box re-queries < 50 ms on an M-series Mac. `npm run bench`; CI warns on a > 20% regression.
+- **Static checks:** `tsc --noEmit` strict, eslint (with the dependency rules), dependency-cruiser, stylelint (no raw colors), `npm run spec:check`, `npm run docs:check`.
+- **`npm run verify`** runs all of the above and is the single definition of done.
+
+## Enforcement
+
+- **Git (lefthook):** pre-commit runs typecheck, lint, stylelint, `spec:check --staged` and `docs:check`. Pre-push runs `npm run verify`.
+- **Claude Code:** a `Stop` hook in `.claude/settings.json` runs `spec:check` and `docs:check` when the agent finishes a turn; failures are fed back to the agent.
+- **CI (GitHub Actions):** `npm run verify` on every push, with the diff rule enforced (`no-spec-change:` waiver). macOS Tauri build on tags from Phase 2, Linux agent build from Phase 4, iOS from Phase 5. No Windows or Android jobs.

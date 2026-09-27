@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Paper — Today on iPhone</title>
+</head>
+<body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;family=Newsreader:opsz,wght@6..72,400;6..72,500&amp;display=swap">
+<style>
+body{margin:0}
+.t{--bg:#FBFAF7;--ink:#1D1C1A;--mute:#6B675F;--line:#E6E2DA;--acc:#2E5BBA;--accs:#E7EDF9;--red:#AD3F28;--chip:#EFECE6;--pane:#FFFFFF;--star:#C98A12;font-family:'Instrument Sans',system-ui,sans-serif;color:var(--ink)}
+.t.dark{--bg:#1B1A18;--ink:#ECE9E3;--mute:#A29D93;--line:#2D2B28;--acc:#86A6EE;--accs:#24314F;--red:#E58A73;--chip:#2A2825;--pane:#201F1C;--star:#E0A93A}
+.serif{font-family:'Newsreader',Georgia,serif}
+.t a{color:inherit;text-decoration:none}
+.btn{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.row{display:flex;align-items:center;gap:12px;min-height:46px;padding-right:20px;font-size:16px}
+.gut{width:14px;flex-shrink:0;display:flex;justify-content:center;color:var(--mute)}
+.cb{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--mute);box-sizing:border-box;flex-shrink:0}
+.chip{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--chip);color:var(--mute);white-space:nowrap}
+.dl{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--red);white-space:nowrap}
+.grp{padding:20px 20px 4px 44px;font-size:17px;font-weight:500;color:var(--acc);border-bottom:1px solid var(--line);margin:0 0 2px 0}
+</style>
+<div class="t" id="root" style="width: 390px; height: 844px; background: var(--bg); display: flex; flex-direction: column; position: relative; overflow: hidden">
+<div style="padding: 58px 16px 0; display: flex; align-items: center; justify-content: space-between">
+<a href="#" style="display: flex; align-items: center; gap: 2px; min-height: 44px; color: var(--acc); font-size: 17px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg>Views</a>
+<button class="btn" aria-label="View options" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: var(--acc)"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"></circle><circle cx="12" cy="12" r="1.6"></circle><circle cx="19" cy="12" r="1.6"></circle></svg></button>
+</div>
+<div style="padding: 6px 24px 8px; display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; align-items: center; gap: 10px">
+<svg width="26" height="26" viewBox="0 0 24 24" fill="var(--star)" stroke="var(--star)" stroke-width="1.5" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path></svg>
+<h1 class="serif" style="margin: 0; font-size: 36px; font-weight: 500">Today</h1>
+</div>
+<div style="font-size: 14px; color: var(--mute); padding-left: 36px">Sunday, 27 September</div>
+</div>
+
+<div style="display: flex; flex-direction: column">
+<div class="grp serif">Todo app</div>
+<div class="row" style="padding-left: 8px"><span class="gut"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></span><span class="cb"></span><span style="font-weight: 500; flex-grow: 1">Evolu spike</span><span class="dl"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22V4a1 1 0 0 1 1-1h13l-2 5 2 5H5"></path></svg>Sat</span></div>
+<div class="row" style="padding-left: 34px"><span class="gut"></span><span class="cb"></span><span style="flex-grow: 1">Raw SQL WHERE via Kysely</span><span class="chip">1h</span></div>
+<div class="row" style="padding-left: 34px"><span class="gut"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg></span><span class="cb"></span><span style="flex-grow: 1">iOS persistence test</span><span class="chip">0 of 2</span></div>
+<div class="row" style="padding-left: 34px"><span class="gut"></span><span class="cb"></span><span style="flex-grow: 1">Relay on sync host</span><span class="chip">1h</span></div>
+<div class="row" style="padding-left: 34px"><span class="gut"></span><span class="cb"></span><span style="flex-grow: 1">Headless Node client</span><span class="chip">2h</span></div>
+<a href="#" style="padding: 4px 0 6px 70px; font-size: 13px; color: var(--mute)">Show 1 completed</a>
+
+<div class="grp serif">Home</div>
+<div class="row" style="padding-left: 8px"><span class="gut"></span><span class="cb"></span><span style="flex-grow: 1">Call electrician</span><span class="chip">15m</span></div>
+<div class="row" style="padding-left: 8px"><span class="gut"></span><span class="cb"></span><span style="flex-grow: 1">Renew car insurance</span><span class="dl"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22V4a1 1 0 0 1 1-1h13l-2 5 2 5H5"></path></svg>Tue</span></div>
+
+<div class="grp serif">Finances</div>
+<div class="row" style="padding-left: 8px"><span class="gut"></span><span class="cb"></span><span style="flex-grow: 1">Pay property tax</span><span class="chip">Due Wed</span></div>
+</div>
+
+<button class="btn" aria-label="New to-do" style="position: absolute; right: 24px; bottom: 40px; width: 58px; height: 58px; border-radius: 50%; background: var(--acc); color: var(--pane); display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 18px rgba(20,30,60,.22)"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></button>
+</div>
+<script>/* append ?dark to the URL for dark mode */if(location.search.includes("dark"))document.getElementById("root").classList.add("dark")</script>
+</body>
+</html>

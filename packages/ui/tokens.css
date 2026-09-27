@@ -1,0 +1,41 @@
+/* The single source of colors, fonts, radii and sizes (docs/spec/ui.md). No hex values anywhere else. */
+:root {
+  --bg: #fbfaf7;
+  --side: #f3f1ec;
+  --pane: #fff;
+  --ink: #1d1c1a;
+  --mute: #6b675f;
+  --line: #e6e2da;
+  --acc: #2e5bba;
+  --acc-soft: #e7edf9;
+  --row-sel: #e9effa;
+  --nav-sel: #e6e2da;
+  --red: #ad3f28;
+  --chip: #efece6;
+  --star: #c98a12;
+  --ok: #2f7d6d;
+  --font-display: 'Newsreader', georgia, serif;
+  --font-body: 'Instrument Sans', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --radius-row: 8px;
+  --radius-control: 7px;
+  --row-h: 38px;
+  --indent: 28px;
+}
+
+[data-theme='dark'] {
+  --bg: #1b1a18;
+  --side: #151412;
+  --pane: #201f1c;
+  --ink: #ece9e3;
+  --mute: #a29d93;
+  --line: #2d2b28;
+  --acc: #86a6ee;
+  --acc-soft: #24314f;
+  --row-sel: #232c3d;
+  --nav-sel: #2a2825;
+  --red: #e58a73;
+  --chip: #2a2825;
+  --star: #e0a93a;
+  --ok: #6fc2ae;
+}
