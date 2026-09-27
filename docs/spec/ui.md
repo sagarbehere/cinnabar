@@ -76,6 +76,8 @@ This is display, not filtering; built-in views remain pure filters.
 - **[UI-24]** Phone: a view list screen; a view screen with a large serif title, 46px rows and a floating + button; task detail full screen. (phase 5)
 - **[UI-25]** Phone quick-add sheet parses tokens live, e.g. `tmrw 5pm #calls !p2 ~15m`. (phase 5)
 - **[UI-26]** Phone gestures: swipe right completes, swipe left opens "Move to…", long-press starts a drag. (phase 5)
+- **[UI-39]** The iPhone app is the web build installed from Safari as a PWA: a web manifest (name from `APP_DISPLAY_NAME`, icons, standalone display) and a service worker that caches the app shell, so the app launches offline after the first visit (ADR 016). (phase 5)
+- **[UI-40]** The web build requests persistent storage (`navigator.storage.persist()`) on first launch and shows in Settings whether it was granted. (phase 5)
 - **[UI-27]** On phone the deadline chip shows the weekday only (e.g. "Sat") when within the next 6 days, else `D Mon`. (phase 5)
 
 ## Components
@@ -97,7 +99,9 @@ AppShell, Sidebar, SidebarLink (drop target), ViewHeader, FilterPill, TaskList (
 - **[UI-34]** Local notifications only (`tauri-plugin-notification`), scheduled from `do_date + do_time` and from deadlines (morning of). (phase 6)
 - **[UI-35]** Notifications are rescheduled on app start and after sync. (phase 6)
 
-There is no push server. On iOS, reminders fire only for tasks the device has already synced; the user-facing docs must say so.
+- **[UI-38]** The iPhone PWA shows no notifications in v1: iOS web apps can't schedule local notifications, and there is no push server (ADR 016). The user-facing docs say so. (manual: confirm the user docs state it)
+
+There is no push server. On desktop, reminders fire only for tasks the device has already synced; the user-facing docs must say so.
 
 ## Performance
 

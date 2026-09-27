@@ -31,8 +31,8 @@ Dependency rules, enforced by `.dependency-cruiser.cjs` (`npm run lint:deps`) an
 2. **Evolu spike** in `spikes/evolu/` (thrown away afterwards), all on the owner's Mac. Each gate's pass/fail goes in ADR 014:
    - **G1:** works from Vue 3 inside a Tauri macOS window (reactive live-query composable, about 30 lines).
    - **G2:** a Kysely query with a recursive CTE and a raw read-only WHERE fragment runs through Evolu's query API and re-runs live on change.
-   - **G3:** data persists in the **iOS Simulator** (Tauri iOS) across app kill and relaunch, and restore from the mnemonic works. Needs full Xcode (OQ-06). Real-device and storage-pressure checks move to Phase 5.
-   - **G4:** the relay runs **on localhost** and two app instances sync through it (Docker or a plain Node process, OQ-08). The Cloudflare tunnel and idle-keepalive check move to Phase 4.
+   - **G3:** data persists in a **Home Screen web app in iOS Safari** (the PWA, ADR 016) across force-quit and relaunch, and restore from the mnemonic works. Checked on the owner's iPhone against a build served over HTTPS. The storage-pressure check moves to Phase 5.
+   - **G4:** the relay runs **on localhost** and two app instances sync through it (a plain Node process on the Mac; Docker Desktop not required, OQ-08). The Cloudflare tunnel and idle-keepalive check move to Phase 4.
    - **G5:** a **headless Node replica** (native SQLite) syncs bidirectionally with the app using the same mnemonic. This proves the Hermes path.
    - **G6:** per-property merge approach decided (`props` JSON vs a `task_prop` table).
    - **Exit:** all gates pass (use Evolu), or ADR 014 says which failed and switches to the fallback sync ([spec/sync-security.md](spec/sync-security.md)).
@@ -60,7 +60,7 @@ Enable sync in the app: onboarding, devices screen, relay URL. Deploy the relay 
 
 ## Phase 5 — iPhone
 
-Phone layouts, quick-add parser, swipe actions, long-press drag, iOS build on a real device. Run the real-device storage-pressure check deferred from G3.
+Phone layouts, quick-add parser, swipe actions, long-press drag, and the PWA: web manifest, service worker, persistent-storage request, and the static host on the VPS (ADR 016). Run the storage-pressure check deferred from G3.
 **Exit:** daily use on the owner's iPhone for a week alongside the Mac and Hermes, without data loss. Android is not planned.
 
 ## Phase 6 — Recurrence and notifications
@@ -81,4 +81,4 @@ Recurrence ([spec/data-model.md](spec/data-model.md)) and local notifications ([
 
 - **Git (lefthook):** pre-commit runs typecheck, lint, stylelint, `spec:check --staged` and `docs:check`. Pre-push runs `npm run verify`.
 - **Claude Code:** a `Stop` hook in `.claude/settings.json` runs `spec:check` and `docs:check` when the agent finishes a turn; failures are fed back to the agent.
-- **CI (GitHub Actions):** `npm run verify` on every push, with the diff rule enforced (`no-spec-change:` waiver). macOS Tauri build on tags from Phase 2, Linux agent build from Phase 4, iOS from Phase 5. No Windows or Android jobs.
+- **CI (GitHub Actions):** `npm run verify` on every push, with the diff rule enforced (`no-spec-change:` waiver). macOS Tauri build on tags from Phase 2, Linux agent build from Phase 4, web/PWA build from Phase 5. No Windows or Android jobs.

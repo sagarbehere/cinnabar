@@ -41,19 +41,19 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
 
 - Status: resolved (2026-09-27)
 - Raised: 2026-09-27.
-- Resolution: macOS builds need only the Xcode Command Line Tools (installed). Full Xcode is needed for iOS (SDK, Simulator, signing), i.e. spike gate G3. Owner installs Xcode before the spike reaches G3.
+- Resolution: macOS builds need only the Xcode Command Line Tools (installed). Full Xcode would be needed only for a native iOS app; with the PWA decision (OQ-07, ADR 016) it is not needed at all.
 
 ## OQ-07 iOS distribution cost
 
-- Status: open
+- Status: resolved (2026-09-27, owner approved)
 - Raised: 2026-09-27 (brief §19.1).
-- Notes: Apple Developer Program (US$99/yr) vs weekly re-sign from Xcode vs PWA on iOS. Default: free provisioning during development. **Decide before Phase 5.**
+- Resolution: No developer account. The iPhone app is the web build installed as a PWA from Safari, served from the VPS behind a bypassed hostname. No reminders on iPhone in v1. Spike gate G3 is re-scoped to the PWA. See ADR 016.
 
 ## OQ-08 Docker for spike gate G4
 
 - Status: open
 - Raised: 2026-09-27.
-- Notes: Docker Desktop is not installed. The Evolu relay may run as a plain Node process for the localhost spike. Verify against Evolu's current docs and record in ADR 014. Production relay on the VPS still uses Docker.
+- Notes: Docker Desktop is not installed and is not required: on the Mac the relay can run as a plain Node process for the localhost spike (or under free Docker alternatives such as Colima). Verify against Evolu's current docs and record in ADR 014. Production relay on the VPS still uses Docker.
 
 ## OQ-09 Per-property merge
 
@@ -63,7 +63,7 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
 
 ## OQ-10 Rules inferred while splitting the brief
 
-- Status: open (owner to review)
+- Status: resolved (2026-09-27, owner approved all, including clearing `completed_at` on reopen)
 - Raised: 2026-09-27.
 - Notes: The brief implies these but does not state them. They were written into the spec as the most conventional reading; the owner confirms or corrects:
   - [CMD-08] indent → last child of the previous sibling; outdent → next sibling of the parent; both move the subtree.
@@ -76,4 +76,4 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
   - [AGENT-05] the agent's `read_only_sql` uses the same read-only validation as raw `sql` filter nodes.
   - [PROP-13] `show_as_chip` decides whether a property joins `chip_props` in newly created views (from the Properties mock).
   - [UI-18] the "new parent" label on the target while re-nesting (from the Drag to re-nest mock).
-  - **Still open:** [DATA-07] says `completed_at` is set when status leaves `open`. What happens on reopen? Proposed: cleared to null, so a reopened task leaves the Logbook and its old completion time.
+  - **Resolved:** [DATA-07] said `completed_at` is set when status leaves `open`. On reopen it is now cleared to null, so a reopened task leaves the Logbook and drops its old completion time.

@@ -31,9 +31,13 @@ Encryption, key derivation and the mnemonic are Evolu's.
 
 ## Relay
 
-- **[SYNC-10]** The relay is self-hosted on the VPS with Docker, following Evolu's relay docs. (manual: deployment checklist in infra/relay)
+- **[SYNC-10]** The relay is self-hosted on the VPS with Docker Engine, following Evolu's relay docs. (manual: deployment checklist in infra/relay)
 - **[SYNC-11]** The relay is reachable at `sync.<domain>` through the Cloudflare tunnel with an Access **Bypass** policy and a WAF rate limit; everything else on the VPS stays behind Access (ADR 011). (manual: verify Access policies and rate limit in the Cloudflare dashboard)
 - **[SYNC-12]** The client keeps the WebSocket alive or reconnects, so sync survives Cloudflare dropping idle connections (~100s). Verified with 10+ minutes idle. (manual: leave the app idle ≥10 minutes, then edit on another device and confirm it syncs)
+
+## Web app host
+
+- **[SYNC-14]** The PWA's static build is served from the VPS on its own hostname through the Cloudflare tunnel with an Access **Bypass** policy (ADR 016). The host serves only static files, over HTTPS, and is locked down like the relay because it delivers the code that holds the keys. (manual: verify the Access policy, HTTPS and that nothing but the static build is served)
 
 ## Agent replica
 

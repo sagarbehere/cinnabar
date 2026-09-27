@@ -15,7 +15,7 @@ Use a Tauri 2 shell with one Vue 3 + TypeScript codebase for desktop, mobile and
 
 ## Consequences
 
-One UI codebase for every platform; Windows comes nearly free. Mobile support depends on Tauri 2 mobile, which the Phase 0 spike checks on the iOS Simulator (G3).
+One UI codebase for every platform; Windows comes nearly free. Mobile support depends on Tauri 2 mobile. Amended by ADR 016: the iPhone app ships as a PWA from the web build instead, so Tauri iOS is not used in v1.
 
 ## Revisit if
 

@@ -5,7 +5,7 @@ A personal todo app with the calm feel of Things 3 and the power of a database.
 ## Summary
 
 - **Offline-first, local-first.** Every device holds the full dataset in SQLite and works without a network.
-- **Platforms:** macOS, Linux, Windows (desktop via Tauri 2); iOS and Android (Tauri 2 mobile); web/PWA (nice to have).
+- **Platforms:** macOS, Linux, Windows (desktop via Tauri 2); **iPhone as a PWA** from the web build (ADR 016); Android later or never.
 - **Sync** through a self-hosted relay that only ever sees ciphertext.
 - **Multi-user** means separate users, each with their own data. No shared lists.
 - **An AI agent (Hermes, on the owner's VPS)** fully manages tasks through an MCP server: read, CRUD, run views, create views.
@@ -15,9 +15,9 @@ A personal todo app with the calm feel of Things 3 and the power of a database.
 
 1. **macOS, local-only**, until it works well.
 2. The **Linux VPS**: relay and the Hermes agent service.
-3. **iPhone**.
+3. **iPhone**, as a PWA installed from Safari (ADR 016).
 
-Windows, Android and web come later or never. Don't build for later targets early, but don't make choices that block them. That's why the Phase 0 spike still checks iOS (in the simulator) and headless Node.
+Windows, Android and web come later or never. Don't build for later targets early, but don't make choices that block them. That's why the Phase 0 spike still checks the iPhone PWA and headless Node.
 
 ## Naming
 
@@ -46,7 +46,7 @@ Windows, Android and web come later or never. Don't build for later targets earl
 
 | # | Decision | State |
 |---|---|---|
-| 1 | iOS distribution cost (Apple Developer Program US$99/yr vs weekly re-sign vs PWA) | Free provisioning during development; **decide before Phase 5** (OQ-07) |
+| 1 | iOS distribution cost (Apple Developer Program US$99/yr vs weekly re-sign vs PWA) | **Decided:** PWA, no developer account (ADR 016, OQ-07) |
 | 2 | macOS code signing | Unsigned (Gatekeeper override on first launch) until decision 1 |
 | 3 | Week start | **Monday — confirmed by owner** |
 | 4 | Completing a parent with open children | **Complete all subtasks by default — confirmed** |

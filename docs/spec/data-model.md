@@ -40,7 +40,7 @@ Where custom property values physically live (`props` JSON column vs a separate 
 
 - **[DATA-05]** A task's `title` is required and must be non-empty; a mutation that would violate this is rejected.
 - **[DATA-06]** `status` is one of `open`, `done`, `cancelled`.
-- **[DATA-07]** `completed_at` is set when status changes from `open` to `done` or `cancelled`.
+- **[DATA-07]** `completed_at` is set when status changes from `open` to `done` or `cancelled`, and cleared to null when the task is reopened.
 - **[DATA-08]** Tags are stored lowercase without a leading `#`. Input such as `#Work` is normalised to `work`.
 - **[DATA-09]** Every mutation sets `updated_at` and `updated_by` (the device label). Creation also sets `created_at` and `created_by`.
 - **[DATA-10]** `do_time` is optional and, when set, is `HH:MM`.

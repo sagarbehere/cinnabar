@@ -17,6 +17,7 @@
 | [013](013-command-registry.md) | Keyboard: a single command registry | proposed |
 | 014 | *Reserved:* Evolu spike gates G1–G6 (written during Phase 0 step 2) | — |
 | [015](015-npm-workspaces-instead-of-pnpm.md) | npm workspaces instead of pnpm | proposed |
+| [016](016-iphone-as-pwa.md) | iPhone ships as a PWA, not a Tauri iOS app (amends 001) | proposed |
 
 ## Rules
 
