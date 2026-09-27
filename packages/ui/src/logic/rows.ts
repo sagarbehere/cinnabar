@@ -1,4 +1,4 @@
-// Turns a view's outline into the rows the list renders: group headings, tasks and
+// Turns a view's outline into the rows the list renders: date-group headings, tasks and
 // "Show N completed" rows, honouring collapsed subtrees.
 import type { OutlineItem } from '@cmtodo/core';
 import { formatDayDate } from './format';
@@ -19,9 +19,9 @@ export interface RowOptions {
 }
 
 /**
- * Group by root (context mode): each non-matching top-level ancestor becomes a heading and its
- * descendants move up a level; matching top-level tasks come first, without a heading.
- * Group by a field: flat matches under a heading per value.
+ * Group by top-level task (context mode): matching top-level tasks come first, then each branch
+ * whose top-level task doesn't match, led by that task as a normal, dimmed row ([UI-43]).
+ * Group by a field: flat matches under a heading per value (the only headings).
  */
 export function buildRows(items: readonly OutlineItem[], o: RowOptions): ListRow[] {
   if (o.groupBy?.by === 'field') return groupByField(items, o.groupBy.field, o);
@@ -30,20 +30,15 @@ export function buildRows(items: readonly OutlineItem[], o: RowOptions): ListRow
   const rows: ListRow[] = [];
   const headed: ListRow[] = [];
   let hideBelow: number | null = null;
-  let inHeading: string | null = null;
+  let inGroup = false;
   const byRoot = o.groupBy?.by === 'root';
 
   for (const { item, hasChildren } of withChildren) {
     if (hideBelow !== null && item.depth > hideBelow) continue;
     hideBelow = null;
-    if (byRoot && item.depth === 0) inHeading = null;
-    if (byRoot && item.depth === 0 && item.kind === 'task' && item.dimmed) {
-      inHeading = item.id;
-      headed.push({ kind: 'heading', key: `h:${item.id}`, title: o.titleOf(item.id), taskId: item.id });
-      continue;
-    }
-    const depth = inHeading ? item.depth - 1 : item.depth;
-    const target = inHeading ? headed : rows;
+    if (byRoot && item.depth === 0) inGroup = item.kind === 'task' && item.dimmed;
+    const depth = item.depth;
+    const target = inGroup ? headed : rows;
     if (item.kind === 'completed-toggle') {
       target.push({ kind: 'completed-toggle', key: `c:${item.id}`, parentId: item.id, depth, count: item.count ?? 0, expanded: item.expanded ?? false });
       continue;

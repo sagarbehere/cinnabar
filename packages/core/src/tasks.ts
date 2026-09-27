@@ -4,6 +4,7 @@ import type { Row, SqlValue } from '@cmtodo/storage/adapter';
 import { generateKeyBetween } from 'fractional-indexing';
 import { CoreError, type CoreContext } from './context';
 import { descendantIds, type PropertyDef, type Schema } from './query';
+import { inheritedFields } from './settings';
 import { Tx, type ChangeSet } from './tx';
 
 export type Status = (typeof STATUS_VALUES)[number];
@@ -20,8 +21,10 @@ export interface NewTask extends TaskPatch {
   tags?: readonly string[];
   /** Custom property values by key. */
   props?: Readonly<Record<string, unknown>>;
-  /** [DATA-28] In the Inbox, not yet processed. */
+  /** [DATA-28] Own Inbox value (unset: inherit from the parent). */
   inbox?: boolean;
+  /** [DATA-30] Own Someday value. */
+  someday?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -119,7 +122,8 @@ export async function createTaskTx(tx: Tx, ctx: CoreContext, schema: Schema, inp
     parent_id: parentId,
     order_key: await orderKeyFor(ctx, parentId, input.position ?? 'last'),
     notes: null, do_date: null, do_time: null, due_date: null, deadline: null, completed_at: null, recurrence: null,
-    inbox: input.inbox ? 1 : null,
+    inbox: input.inbox === undefined ? null : input.inbox ? 1 : 0,
+    someday: input.someday === undefined ? null : input.someday ? 1 : 0,
     ...fields,
     created_by: ctx.device,
     updated_by: ctx.device,
@@ -216,38 +220,66 @@ export async function setPropertyTx(
 
 /** [TREE-02], [TREE-03], [TREE-04], [TREE-07] */
 export async function moveTaskTx(tx: Tx, ctx: CoreContext, id: string, parentId: string | null, position: Position = 'last'): Promise<void> {
-  await liveTask(ctx, id);
+  const current = await liveTask(ctx, id);
   if (parentId !== null) {
     await liveTask(ctx, parentId);
     if (parentId === id || (await descendantIds(ctx, id)).includes(parentId)) {
       throw new CoreError('A task can’t be moved into its own subtree.');
     }
   }
-  await tx.update('task', id, { parent_id: parentId, order_key: await orderKeyFor(ctx, parentId, position, id), updated_by: ctx.device });
-  // [VIEW-12] Filing it under a task that isn't in the Inbox processes it; moving among Inbox tasks doesn't.
-  if (parentId !== null && !(await isInInbox(ctx, parentId))) await processTaskTx(tx, ctx, id);
+  const moved = ((current.parent_id as string | null) ?? null) !== parentId;
+  const flags = moved ? await rebasedFlags(ctx, id, parentId) : null;
+  await tx.update('task', id, { parent_id: parentId, order_key: await orderKeyFor(ctx, parentId, position, id), updated_by: ctx.device, ...flags?.task });
+  for (const [propertyId, value] of flags?.props ?? []) {
+    await tx.upsert('task_prop', taskPropId(ctx, id, propertyId), { task_id: id, property_id: propertyId, value, isDeleted: 0 });
+  }
 }
 
-export async function isInInbox(ctx: CoreContext, id: string): Promise<boolean> {
-  const [row] = await ctx.storage.query<{ inbox: number | null }>({ sql: 'SELECT inbox FROM task WHERE id = ?', params: [id] });
-  return row?.inbox === 1;
+/** The inherited yes/no fields: built-in ones switched on, and yes/no properties marked inherited. */
+async function inheritedFlags(ctx: CoreContext): Promise<{ builtin: string[]; props: string[] }> {
+  const builtin = (await inheritedFields(ctx)).filter((f) => f === 'inbox' || f === 'someday');
+  const props = await ctx.storage.query<{ id: string }>({
+    sql: "SELECT id FROM property_def WHERE isDeleted IS NOT 1 AND type = 'boolean' AND inherited = 1",
+    params: [],
+  });
+  return { builtin, props: props.map((p) => p.id) };
+}
+
+/** A task's own value for a field, or its nearest ancestor's ([DATA-31]). */
+async function inheritedValue(ctx: CoreContext, id: string, own: string): Promise<SqlValue> {
+  const [row] = await ctx.storage.query<{ v: SqlValue }>({
+    sql: `WITH RECURSIVE up(id, parent_id, v, n) AS (
+            SELECT t.id, t.parent_id, ${own}, 0 FROM task t WHERE t.id = ?
+            UNION ALL
+            SELECT t.id, t.parent_id, ${own}, up.n + 1 FROM up JOIN task t ON t.id = up.parent_id
+              WHERE up.v IS NULL AND up.n < 256 AND t.isDeleted IS NOT 1
+          ) SELECT v FROM up WHERE v IS NOT NULL ORDER BY n LIMIT 1`,
+    params: [id],
+  });
+  return row?.v ?? null;
 }
 
 /**
- * [VIEW-12] Processes a task: it and its whole subtree leave the Inbox. Returns whether any task
- * was in it.
+ * [TREE-15] A task moved under a new parent takes that branch's yes/no values (its own are
+ * cleared); moved to the top level, it keeps what it had (its effective values become its own).
+ * Dates and other values are never touched by a move (OQ-17).
  */
-export async function processTaskTx(tx: Tx, ctx: CoreContext, id: string): Promise<boolean> {
-  const ids = [id, ...(await descendantIds(ctx, id))];
-  const flagged = await ctx.storage.query<{ id: string }>({
-    sql: `SELECT id FROM task WHERE inbox = 1 AND isDeleted IS NOT 1 AND id IN (${ids.map(() => '?').join(', ')})`,
-    params: ids,
-  });
-  for (const r of flagged) await tx.update('task', r.id, { inbox: 0, updated_by: ctx.device });
-  return flagged.length > 0;
+async function rebasedFlags(ctx: CoreContext, id: string, parentId: string | null) {
+  const { builtin, props } = await inheritedFlags(ctx);
+  const task: Row = {};
+  const propValues: [string, SqlValue][] = [];
+  const propOwn = (propertyId: string) => `(SELECT v.value FROM task_prop v WHERE v.task_id = t.id AND v.property_id = '${propertyId.replace(/'/g, "''")}' AND v.isDeleted IS NOT 1)`;
+  for (const f of builtin) task[f] = parentId === null ? await inheritedValue(ctx, id, `t.${f}`) : null;
+  for (const p of props) propValues.push([p, parentId === null ? await inheritedValue(ctx, id, propOwn(p)) : null]);
+  return { task, props: propValues };
 }
 
-/** [CMD-08] The task becomes the last child of its previous sibling. */
+/** Sets a task's own value for a built-in yes/no field (`inbox`, `someday`); null inherits again. */
+export async function setFlagTx(tx: Tx, ctx: CoreContext, id: string, field: 'inbox' | 'someday', value: boolean | null): Promise<void> {
+  await liveTask(ctx, id);
+  await tx.update('task', id, { [field]: value === null ? null : value ? 1 : 0, updated_by: ctx.device });
+}
+
 export async function indentTx(tx: Tx, ctx: CoreContext, id: string): Promise<void> {
   const task = await liveTask(ctx, id);
   const sibs = await siblings(ctx, (task.parent_id as string | null) ?? null);

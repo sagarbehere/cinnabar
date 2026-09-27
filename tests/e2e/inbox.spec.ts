@@ -30,15 +30,16 @@ test.describe('Inbox and leaving a view', () => {
     await expect(row(page, 'Book flights')).toHaveAttribute('aria-level', '2');
     await expect(row(page, 'Pack')).toBeVisible();
 
-    // Not in Anytime while unprocessed; "Mark processed" (E) moves it (and its subtasks) there.
+    // Undated, so in Anytime too ([VIEW-12], ADR 020); "Mark processed" (E) takes the branch out of the Inbox.
     await page.keyboard.press(`${mod}+5`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anytime');
-    await expect(row(page, 'Plan the trip')).toHaveCount(0);
+    await expect(row(page, 'Book flights')).toBeVisible();
     await page.keyboard.press(`${mod}+1`);
     await row(page, 'Plan the trip').click();
+    await expect(row(page, 'Plan the trip')).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('e');
     await expect(row(page, 'Plan the trip')).toHaveCount(0);
-    await expect(row(page, 'Book flights')).toHaveCount(0);
+    await expect(row(page, 'Book flights')).toHaveCount(0); // it followed its parent
     await page.keyboard.press(`${mod}+5`);
     await expect(row(page, 'Book flights')).toBeVisible();
   });

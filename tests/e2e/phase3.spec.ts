@@ -129,8 +129,12 @@ test.describe('settings', () => {
     const settings = page.getByRole('region', { name: 'Settings' });
     await settings.getByRole('button', { name: 'Properties' }).click();
     const list = settings.getByRole('navigation', { name: 'Properties' });
-    await expect(list.locator('.locked', { hasText: 'Status' })).toHaveAttribute('aria-disabled', 'true');
+    await expect(list.locator('.locked', { hasText: 'Status' })).toHaveAttribute('title', /can’t be renamed, retyped or deleted/);
     await expect(list.getByRole('button', { name: /Title/ })).toHaveCount(0);
+    // [PROP-17] …but whether a built-in field is inherited is the user's choice.
+    await expect(list.getByRole('checkbox', { name: 'Deadline inherited by subtasks' })).toBeChecked();
+    await expect(list.getByRole('checkbox', { name: 'Do date inherited by subtasks' })).not.toBeChecked();
+    await expect(list.getByRole('checkbox', { name: 'Status inherited by subtasks' })).toHaveCount(0);
 
     await list.getByRole('button', { name: 'New property' }).click();
     const edit = settings.getByRole('region', { name: 'Edit property' });

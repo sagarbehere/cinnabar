@@ -142,10 +142,8 @@ describe('task commands', () => {
   it('[CMD-10] new task in a view applies the view’s add rules', async () => {
     await run('task.new', { title: 'call mum' }, { view: await view('today') });
     await run('task.new', { title: 'someday maybe' }, { view: await view('someday') });
-    const rows = await t.storage.query({ sql: 'SELECT title, do_date FROM task ORDER BY title', params: [] });
-    expect(rows).toEqual([{ title: 'call mum', do_date: '2026-09-27' }, { title: 'someday maybe', do_date: null }]);
-    const tags = await t.storage.query({ sql: 'SELECT tag FROM task_tag', params: [] });
-    expect(tags).toEqual([{ tag: 'someday' }]);
+    const rows = await t.storage.query({ sql: 'SELECT title, do_date, someday FROM task ORDER BY title', params: [] });
+    expect(rows).toEqual([{ title: 'call mum', do_date: '2026-09-27', someday: null }, { title: 'someday maybe', do_date: null, someday: 1 }]);
   });
 
   it('[CMD-11] Move to… lists tasks and drop-target views; a task reparents, a view applies its rules', async () => {

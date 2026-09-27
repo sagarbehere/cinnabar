@@ -125,11 +125,25 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
 - Status: resolved (2026-09-27, owner accepted these defaults with ADR 019)
 - Raised: 2026-09-27.
 - Notes: The owner approved the approach (flag, processing, Today with due and deadline, Hermes into the Inbox, the edge cases, one countdown for completed and misfiled tasks). These details weren't discussed and use the conservative option:
-  - Giving an Inbox task a do date or a tag also processes it ([VIEW-12]), as the old definition (`no do & no tags`) implied. A due date, a deadline or a property doesn't.
+  - ~~Giving an Inbox task a do date or a tag also processes it.~~ Superseded by ADR 020: a do date takes a task out of the Inbox through the Inbox's filter; tags don't.
   - "Mark processed" is bound to `E` ([CMD-18]), like "archive" in mail clients; it was free in the keymap.
   - Dropping a task onto the Inbox only sets the flag; it no longer clears its do date and tags.
   - The Inbox badge counts every flagged open task, subtasks included, like every other view's count.
   - A misfiled new task's destination is the first view in sidebar order it matches ([UI-42]).
   - The agent's `create_task` skips the Inbox when the call gives a do date, a tag or an unflagged parent, since those process a task anyway ([AGENT-10]).
   - This week keeps `open & do in this_week`; only Today gains due and deadline.
+
+## OQ-16 Consequences of ADR 020 to confirm in daily use
+
+- Status: resolved (2026-09-27, owner accepted both)
+- Raised: 2026-09-27.
+- Notes: Both follow from the four rules in ADR 020 rather than from special cases:
+  - Giving an Inbox *parent* a do date (or a tag) takes only the parent out of the Inbox. Its undated subtasks stay there, under it as a dimmed context row, because they are still undated and unfiled. The alternative would be a rule that treats a parent's date as the branch's, which the rules deliberately avoid.
+  - Moving a task under a different parent clears its own values for inherited fields ([TREE-15]), so a subtask that was individually parked in Someday joins its new branch's Someday value. Moving to the top level keeps them.
+
+## OQ-17 Moves and inherited dates
+
+- Status: resolved by default (2026-09-27); owner to review
+- Raised: 2026-09-27, while implementing ADR 020.
+- Notes: [TREE-15] as first written cleared a moved task's own values for *every* inherited field. With due date and deadline inherited by default, that would erase a task's own due date or deadline whenever it moved. The conservative reading, now in the spec: a move resets only inherited yes/no fields (`inbox`, `someday`, and yes/no properties), which is what filing a capture needs. Dates and other values stay with the task; only what it inherits changes.
 

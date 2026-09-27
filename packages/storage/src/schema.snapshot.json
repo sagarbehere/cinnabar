@@ -13,7 +13,8 @@
     "recurrence": "json",
     "created_by": "text",
     "updated_by": "text",
-    "inbox": "boolean"
+    "inbox": "boolean",
+    "someday": "boolean"
   },
   "task_prop": {
     "task_id": "text",
@@ -32,7 +33,8 @@
     "options": "json",
     "default_value": "json",
     "show_as_chip": "boolean",
-    "order_key": "text"
+    "order_key": "text",
+    "inherited": "boolean"
   },
   "view": {
     "name": "text",

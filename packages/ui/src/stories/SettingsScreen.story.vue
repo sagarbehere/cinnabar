@@ -4,11 +4,11 @@ import SettingsScreen from '../components/SettingsScreen.vue';
 import ThemePair from './ThemePair.vue';
 
 const properties: EditableProperty[] = [
-  { id: 'p', key: 'priority', name: 'Priority', type: 'select', show_as_chip: true, options: [
+  { id: 'p', key: 'priority', name: 'Priority', type: 'select', show_as_chip: true, inherited: false, options: [
     { id: 'p1', label: 'P1', color: 'red' }, { id: 'p2', label: 'P2', color: 'star' }, { id: 'p3', label: 'P3', color: 'acc' },
   ] },
-  { id: 'e', key: 'estimate', name: 'Estimate', type: 'duration', show_as_chip: true, options: [] },
-  { id: 'w', key: 'waiting_on', name: 'Waiting on', type: 'text', show_as_chip: false, options: [] },
+  { id: 'e', key: 'estimate', name: 'Estimate', type: 'duration', show_as_chip: true, inherited: false, options: [] },
+  { id: 'w', key: 'waiting_on', name: 'Waiting on', type: 'text', show_as_chip: false, inherited: true, options: [] },
 ];
 const usage = { tasks: 7, views: ['This week'], optionCounts: { p1: 4, p2: 2, p3: 0 } };
 const shortcuts = [{ title: 'Command palette', keys: '⌘K' }, { title: 'New task', keys: 'N' }, { title: 'Settings…', keys: '⌘,' }];
@@ -25,7 +25,7 @@ const shortcuts = [{ title: 'Command palette', keys: '⌘K' }, { title: 'New tas
       <ThemePair width="1200px" height="820px">
         <SettingsScreen section="properties" :week-start="1" theme="system" :shortcuts="shortcuts">
           <template #properties>
-            <PropertySettings :properties="properties" selected-key="priority" :usage="usage" :preview="null" />
+            <PropertySettings :properties="properties" selected-key="priority" :usage="usage" :preview="null" :builtin-inherited="{ inbox: true, someday: true, do_date: false, due_date: true, deadline: true }" />
           </template>
         </SettingsScreen>
       </ThemePair>

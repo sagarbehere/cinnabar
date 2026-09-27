@@ -55,6 +55,7 @@ test.describe('keyboard only', () => {
   });
 
   test('[CMD-13] the date, tag, move and property pickers work by keyboard', async ({ keyboardOnly: page }) => {
+    await page.keyboard.press('ArrowDown'); // Todo app (a context row, [UI-43])
     await page.keyboard.press('ArrowDown'); // Evolu spike
     await page.keyboard.press('ArrowDown'); // Raw SQL WHERE through Kysely
     await expect.poll(() => activeTitle(page)).toBe('Raw SQL WHERE through Kysely');

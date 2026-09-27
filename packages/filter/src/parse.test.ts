@@ -48,6 +48,12 @@ describe('text syntax', () => {
     expect(canon('')).toBe('');
   });
 
+  it('[DATA-30] someday is a built-in boolean field; #someday stays an ordinary tag', () => {
+    expect(parse('open & someday')).toEqual({ all: [{ field: 'status', op: 'eq', value: 'open' }, { field: 'someday', op: 'eq', value: true }] });
+    expect(parse('#someday')).toEqual({ field: 'tags', op: 'contains', value: 'someday' });
+    expect(formatFilter(parse('open & no do & !someday'), schema)).toBe('open & no do & !someday');
+  });
+
   it('[DATA-28] inbox is a built-in boolean field: `inbox` and `!inbox`', () => {
     expect(parse('open & inbox')).toEqual({ all: [{ field: 'status', op: 'eq', value: 'open' }, { field: 'inbox', op: 'eq', value: true }] });
     expect(parse('!inbox')).toEqual({ not: { field: 'inbox', op: 'eq', value: true } });

@@ -23,6 +23,7 @@ export const SCHEMA: Readonly<Record<TableName, Readonly<Record<string, ColumnTy
     created_by: 'text',
     updated_by: 'text',
     inbox: 'boolean', // [DATA-28] appended (ADR 019)
+    someday: 'boolean', // [DATA-30] appended (ADR 020)
   },
   task_prop: {
     task_id: 'text',
@@ -42,6 +43,7 @@ export const SCHEMA: Readonly<Record<TableName, Readonly<Record<string, ColumnTy
     default_value: 'json',
     show_as_chip: 'boolean',
     order_key: 'text',
+    inherited: 'boolean', // [PROP-17] appended (ADR 020)
   },
   view: {
     name: 'text',

@@ -1,6 +1,6 @@
 # 019. The Inbox is an explicit flag; Today includes due and deadline; tasks that stop matching linger with a countdown
 
-- Status: accepted (by owner, 2026-09-27)
+- Status: accepted (by owner, 2026-09-27); partly superseded by ADR 020 (processing rules, Inbox and Anytime filters, per-task flag)
 - Date: 2026-09-27
 
 ## Context

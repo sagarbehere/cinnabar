@@ -60,10 +60,10 @@ describe('chips', () => {
 });
 
 describe('filter pill and toasts', () => {
-  it('[VIEW-04] the filter pill spells out the whole filter and grouping', () => {
+  it('[VIEW-04] [UI-45] the filter pill spells out the whole filter and grouping, "by top-level task"', () => {
     const r = parseFilter('open & do <= today', { properties: [] });
     if (!r.ok) throw new Error(r.error.message);
-    expect(filterSummary(r.filter, { properties: [] }, { by: 'root' })).toBe('open · do ≤ today · by project');
+    expect(filterSummary(r.filter, { properties: [] }, { by: 'root' })).toBe('open · do ≤ today · by top-level task');
     expect(filterSummary({ all: [] }, { properties: [] }, null)).toBe('all tasks');
   });
 

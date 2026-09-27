@@ -35,7 +35,8 @@ Condition
   / "has" __ field:FieldName { return { type: 'empty', field, negate: true, loc: location() }; }
   / Comparison
   / value:StatusWord { return { type: 'status', value, loc: location() }; }
-  / ("inbox" !WordChar) { return { type: 'inbox', loc: location() }; }
+  / ("inbox" !WordChar) { return { type: 'flag', field: 'inbox', loc: location() }; }
+  / ("someday" !WordChar) { return { type: 'flag', field: 'someday', loc: location() }; }
 
 Comparison
   = field:FieldName _ rest:OpAndValue { return { type: 'cond', field, ...rest, loc: location() }; }

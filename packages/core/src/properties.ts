@@ -89,6 +89,8 @@ export interface PropertyEdit {
   /** The full, ordered option list. Existing options keep their ids; new ones have none. */
   options?: readonly { id?: string; label: string; color?: string }[];
   showAsChip?: boolean;
+  /** [PROP-17] Inherited by subtasks. */
+  inherited?: boolean;
 }
 
 /** [PROP-02] Relabelling or reordering options keeps their ids, so no task value changes. */
@@ -110,6 +112,7 @@ export async function updatePropertyTx(tx: Tx, ctx: CoreContext, schema: Schema,
     values.options = JSON.stringify(options);
   }
   if (edit.showAsChip !== undefined) values.show_as_chip = edit.showAsChip ? 1 : 0;
+  if (edit.inherited !== undefined) values.inherited = edit.inherited ? 1 : 0;
   await tx.update('property_def', p.id, values);
 }
 

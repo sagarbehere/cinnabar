@@ -40,6 +40,7 @@ export const BUILTIN_FIELDS: readonly FieldInfo[] = [
   { name: 'deadline', alias: 'deadline', type: 'date', settable: true },
   { name: 'tags', alias: 'tags', type: 'tags', settable: true },
   { name: 'inbox', alias: 'inbox', type: 'boolean', settable: true }, // [DATA-28]
+  { name: 'someday', alias: 'someday', type: 'boolean', settable: true }, // [DATA-30]
   { name: 'parent_id', alias: 'parent', type: 'parent', settable: true },
   { name: 'created_at', alias: 'created', type: 'timestamp', settable: false },
   { name: 'updated_at', alias: 'updated', type: 'timestamp', settable: false },
@@ -56,7 +57,7 @@ export const STATUS_VALUES = ['open', 'done', 'cancelled'] as const;
 export const KEYWORDS = [
   ...STATUS_VALUES, 'no', 'has', 'in', 'not', 'within', 'contains', 'has_any', 'has_all', 'has_none',
   'true', 'false', 'today', 'tomorrow', 'yesterday', 'start_of_week', 'end_of_week', 'start_of_month',
-  'end_of_month', 'this_week', 'next_week', 'this_month', 'next', 'past', 'under', 'under_or_self', 'sql', 'id', 'inbox',
+  'end_of_month', 'this_week', 'next_week', 'this_month', 'next', 'past', 'under', 'under_or_self', 'sql', 'id', 'inbox', 'someday',
 ] as const;
 
 export const RESERVED_NAMES: ReadonlySet<string> = new Set([
@@ -67,7 +68,7 @@ export const RESERVED_NAMES: ReadonlySet<string> = new Set([
 
 /** [DATA-11], [DATA-26] */
 export function isValidPropertyKey(key: string): boolean {
-  return /^[a-z][a-z0-9_]*$/.test(key) && !RESERVED_NAMES.has(key) && !key.endsWith('__rank');
+  return /^[a-z][a-z0-9_]*$/.test(key) && !RESERVED_NAMES.has(key) && !/__(rank|own|from)$/.test(key);
 }
 
 /** Everything that depends on the user's data: custom properties and task titles. */
@@ -113,7 +114,9 @@ export function tasksViewColumns(ctx: SchemaContext): ReadonlySet<string> {
   return new Set([
     'id', 'order_key', 'recurrence', 'root_id', 'ancestor_ids', 'is_leaf',
     ...BUILTIN_FIELDS.map((f) => f.name),
-    ...ctx.properties.flatMap((p) => (p.type === 'select' ? [p.key, `${p.key}__rank`] : [p.key])),
+    // [DATA-31] own values and their sources, for inheritable fields and every property.
+    ...['inbox', 'someday', 'do_date', 'due_date', 'deadline'].flatMap((f) => [`${f}__own`, `${f}__from`]),
+    ...ctx.properties.flatMap((p) => [p.key, `${p.key}__own`, `${p.key}__from`, ...(p.type === 'select' ? [`${p.key}__rank`] : [])]),
   ]);
 }
 

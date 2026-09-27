@@ -10,6 +10,7 @@ export interface EditableProperty {
   type: string;
   options: { id: string; label: string; color?: string }[];
   show_as_chip: boolean;
+  inherited: boolean;
 }
 export interface PropertyUsageInfo {
   tasks: number;
@@ -24,9 +25,12 @@ export interface TypePreview {
   safe: boolean;
 }
 
-const BUILTIN = [
+// [PROP-04] Key, type and deletion are locked; [PROP-17] inheritance is the user's choice where it means something.
+const BUILTIN: { name: string; type: string; field?: string }[] = [
   { name: 'Title', type: 'text' }, { name: 'Notes', type: 'long text' }, { name: 'Status', type: 'open / done / cancelled' },
-  { name: 'Do date', type: 'date' }, { name: 'Due date', type: 'date' }, { name: 'Deadline', type: 'date' }, { name: 'Tags', type: 'tags' },
+  { name: 'Do date', type: 'date', field: 'do_date' }, { name: 'Due date', type: 'date', field: 'due_date' },
+  { name: 'Deadline', type: 'date', field: 'deadline' }, { name: 'Tags', type: 'tags' },
+  { name: 'Inbox', type: 'yes / no', field: 'inbox' }, { name: 'Someday', type: 'yes / no', field: 'someday' },
 ];
 const TYPES: [string, string][] = [
   ['text', 'Text'], ['long_text', 'Long text'], ['number', 'Number'], ['duration', 'Duration'], ['date', 'Date'],
@@ -41,12 +45,16 @@ const props = defineProps<{
   preview: TypePreview | null;
   /** A message to show next to the key field (e.g. a rename that was refused). */
   keyError?: string | null;
+  /** [PROP-17] Which built-in fields are inherited by subtasks. */
+  builtinInherited?: Readonly<Record<string, boolean>> | undefined;
 }>();
 const emit = defineEmits<{
   select: [key: string];
   create: [];
   /** Options without an id are new; core assigns one. */
-  update: [key: string, edit: { name?: string; options?: { id?: string; label: string; color?: string }[]; showAsChip?: boolean }];
+  update: [key: string, edit: { name?: string; options?: { id?: string; label: string; color?: string }[]; showAsChip?: boolean; inherited?: boolean }];
+  /** [PROP-17] A built-in field's "Inherited by subtasks" setting. */
+  'set-inherited': [field: string, inherited: boolean];
   rename: [key: string, newKey: string];
   'preview-type': [key: string, type: string];
   'change-type': [key: string, type: string, convert: boolean];
@@ -114,8 +122,15 @@ function onType(e: Event) {
   <div class="settings-props">
     <nav class="list" aria-label="Properties">
       <div class="section">Built in</div>
-      <div v-for="b in BUILTIN" :key="b.name" class="item locked" :aria-disabled="true" title="Built-in fields can’t be edited">
-        <span>{{ b.name }}</span><span class="type">{{ b.type }}</span>
+      <div v-for="b in BUILTIN" :key="b.name" class="item locked" title="Built-in fields can’t be renamed, retyped or deleted">
+        <span>{{ b.name }}</span>
+        <span class="type">{{ b.type }}</span>
+        <label v-if="b.field" class="inherit" title="Inherited by subtasks">
+          <input
+            type="checkbox" :checked="builtinInherited?.[b.field] ?? false" :aria-label="`${b.name} inherited by subtasks`"
+            @change="emit('set-inherited', b.field, ($event.target as HTMLInputElement).checked)"
+          />↳
+        </label>
       </div>
       <div class="section">Yours</div>
       <button
@@ -187,6 +202,10 @@ function onType(e: Event) {
         <input type="checkbox" :checked="selected.show_as_chip" @change="emit('update', selected.key, { showAsChip: ($event.target as HTMLInputElement).checked })" />
         Show as a chip in new views
       </label>
+      <label class="toggle">
+        <input type="checkbox" :checked="selected.inherited" @change="emit('update', selected.key, { inherited: ($event.target as HTMLInputElement).checked })" />
+        Inherited by subtasks (a subtask without its own value takes its parent’s)
+      </label>
 
       <div class="danger">
         <div>
@@ -245,6 +264,24 @@ function onType(e: Event) {
 .item.locked {
   color: var(--mute);
   cursor: default;
+}
+
+.item.locked > span:first-child {
+  flex: 1;
+}
+
+.inherit {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 10px;
+  font-size: 13px;
+  color: var(--mute);
+  cursor: pointer;
+}
+
+.inherit input {
+  accent-color: var(--acc);
 }
 
 .item.active {

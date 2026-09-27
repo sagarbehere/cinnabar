@@ -7,14 +7,16 @@ import { chips } from './sample';
 
 const item = (id: string, depth: number, extra: Partial<OutlineItem> = {}): OutlineItem => ({ kind: 'task', id, depth, matched: true, dimmed: false, ...extra });
 const rows: ListRow[] = [
-  { kind: 'heading', key: 'h1', title: 'Todo app' },
-  { kind: 'task', key: 'spike', id: 'spike', depth: 0, item: item('spike', 1), hasChildren: true, expanded: true },
-  { kind: 'task', key: 'sql', id: 'sql', depth: 1, item: item('sql', 2), hasChildren: false, expanded: true },
-  { kind: 'completed-toggle', key: 'c', parentId: 'spike', depth: 1, count: 1, expanded: false },
-  { kind: 'heading', key: 'h2', title: 'Finances' },
-  { kind: 'task', key: 'invoice', id: 'invoice', depth: 0, item: item('invoice', 1), hasChildren: false, expanded: true },
+  { kind: 'task', key: 'app', id: 'app', depth: 0, item: item('app', 0, { matched: false, dimmed: true }), hasChildren: true, expanded: true },
+  { kind: 'task', key: 'spike', id: 'spike', depth: 1, item: item('spike', 1), hasChildren: true, expanded: true },
+  { kind: 'task', key: 'sql', id: 'sql', depth: 2, item: item('sql', 2), hasChildren: false, expanded: true },
+  { kind: 'completed-toggle', key: 'c', parentId: 'spike', depth: 2, count: 1, expanded: false },
+  { kind: 'task', key: 'fin', id: 'fin', depth: 0, item: item('fin', 0, { matched: false, dimmed: true }), hasChildren: true, expanded: true },
+  { kind: 'task', key: 'invoice', id: 'invoice', depth: 1, item: item('invoice', 1), hasChildren: false, expanded: true },
 ];
 const data = new Map([
+  ['app', { title: 'Todo app', status: 'open', chips: [] }],
+  ['fin', { title: 'Finances', status: 'open', chips: [] }],
   ['spike', { title: 'Evolu spike', status: 'open', chips: chips.spike }],
   ['sql', { title: 'Raw SQL WHERE through Kysely', status: 'open', chips: chips.sql }],
   ['invoice', { title: 'Send invoice', status: 'open', chips: chips.invoice }],
@@ -23,7 +25,7 @@ const data = new Map([
 
 <template>
   <Story title="TaskList" group="list">
-    <Variant title="grouped by project">
+    <Variant title="grouped by top-level task">
       <ThemePair width="720px" height="380px">
         <div style="display: flex; flex-direction: column; height: 100%">
           <TaskList label="Today" :rows="rows" :data="data" :selection="['sql']" active-id="sql" :editing-id="null" :lingering="new Map()" />
@@ -35,7 +37,7 @@ const data = new Map([
         <div style="display: flex; flex-direction: column; height: 100%">
           <TaskList
             label="Today" :rows="rows" :data="data" :selection="['invoice']" :active-id="null" :editing-id="null" :lingering="new Map()"
-            :drag="{ rows: new Set(['invoice']), line: { index: 3, depth: 2 }, newParentId: 'sql' }"
+            :drag="{ rows: new Set(['invoice']), line: { index: 3, depth: 3 }, newParentId: 'sql' }"
           />
         </div>
       </ThemePair>

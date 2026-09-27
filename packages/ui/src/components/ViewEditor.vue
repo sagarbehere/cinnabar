@@ -31,8 +31,8 @@ export interface PreviewRow {
   id: string;
   title: string;
   depth: number;
-  /** A context ancestor or a group heading, not a match. */
-  heading: boolean;
+  /** A context ancestor, shown dimmed, not a match ([UI-43]). */
+  context: boolean;
   meta: string;
 }
 export interface RuleCheck {
@@ -180,7 +180,7 @@ const valuePlaceholder = (c: BuilderCondition) =>
 // ---------------------------------------------------------------- display
 
 const GROUPS: { value: string; label: string }[] = [
-  { value: '', label: 'None' }, { value: 'root', label: 'Project' }, { value: 'do_date', label: 'Do date' },
+  { value: '', label: 'None' }, { value: 'root', label: 'Top-level task' }, { value: 'do_date', label: 'Do date' },
   { value: 'due_date', label: 'Due date' }, { value: 'deadline', label: 'Deadline' },
 ];
 const groupValue = computed(() => (draft.group_by === null ? '' : draft.group_by.by === 'root' ? 'root' : draft.group_by.field));
@@ -258,7 +258,7 @@ onMounted(async () => {
   await nextTick();
   root.value?.querySelector<HTMLElement>(tab.value === 'text' ? 'textarea' : '.name')?.focus();
 });
-const moreCount = computed(() => (props.preview ? Math.max(0, props.preview.count - props.preview.rows.filter((r) => !r.heading).length) : 0));
+const moreCount = computed(() => (props.preview ? Math.max(0, props.preview.count - props.preview.rows.filter((r) => !r.context).length) : 0));
 </script>
 
 <template>
@@ -433,8 +433,8 @@ const moreCount = computed(() => (props.preview ? Math.max(0, props.preview.coun
       <section class="preview" aria-label="Live preview">
         <div class="preview-head"><span class="label">Live preview</span><span class="mute">{{ preview ? `${preview.count} tasks` : '…' }}</span></div>
         <template v-if="preview">
-          <div v-for="r in preview.rows" :key="r.id" class="prow" :class="{ heading: r.heading }" :style="{ paddingLeft: `${r.depth * 32}px` }">
-            <span v-if="!r.heading" class="circle" />
+          <div v-for="r in preview.rows" :key="r.id" class="prow" :class="{ context: r.context }" :style="{ paddingLeft: `${r.depth * 32}px` }">
+            <span class="circle" />
             <span class="ptitle">{{ r.title }}</span>
             <span class="meta">{{ r.meta }}</span>
           </div>
@@ -871,10 +871,8 @@ const moreCount = computed(() => (props.preview ? Math.max(0, props.preview.coun
   font-size: 14px;
 }
 
-.prow.heading {
-  border-bottom: 0;
-  color: var(--acc);
-  font-weight: 600;
+.prow.context {
+  color: var(--mute);
 }
 
 .circle {

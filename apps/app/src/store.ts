@@ -2,7 +2,7 @@
 // a command ([CMD-02]).
 import {
   blankTaskRow, builtinViewId, CoreError, createContext, createDefaultRegistry, displayOutline, dropRuleProblems, ensureBuiltinViews,
-  formatKeys, isDropTarget, loadSchema, loadSidebarGroups, loadViews, migrateInboxFlag, moveToTargets, planViewRules, previewTypeChange, propertyUsage, queryTasks,
+  formatKeys, isDropTarget, loadSchema, loadSidebarGroups, loadViews, migrateInboxFlag, migrateInheritedFields, moveToTargets, planViewRules, previewTypeChange, propertyUsage, queryTasks,
   repairCycles, UndoStack, viewNeedsRepair, weekStart, withTasksView,
   type Clock, type CommandContext, type CommandEvent, type LocalState, type OutlineItem, type PropertyDef, type Schema, type UiActions,
   type View, type ViewInput,
@@ -56,6 +56,7 @@ const BUILTIN_STYLE: Record<string, { icon: IconName; tone: string; filled?: boo
   anytime: { icon: 'layers', tone: 'anytime', counted: false },
   someday: { icon: 'archive', tone: 'someday', counted: false },
   logbook: { icon: 'check', tone: 'logbook', counted: false },
+  all: { icon: 'list', tone: 'mute', counted: false }, // [VIEW-15]
 };
 
 export async function createAppStore(o: AppOptions) {
@@ -64,6 +65,7 @@ export async function createAppStore(o: AppOptions) {
   const undo = new UndoStack();
   await ensureBuiltinViews(core);
   await migrateInboxFlag(core); // [DATA-29] once per account
+  await migrateInheritedFields(core); // [DATA-32]
   await repairCycles(core);
   const builtinKeyOf = new Map(Object.keys(BUILTIN_STYLE).map((k) => [builtinViewId(core, k), k]));
 
@@ -174,7 +176,7 @@ export async function createAppStore(o: AppOptions) {
         }
         state.counts = await loadCounts(state.views, schema.value);
         await loadOutline();
-        // Reload cached rows (they may have changed) plus headings and the detail task.
+        // Reload cached rows (they may have changed) plus top-level context rows and the detail task.
         const inView = new Set(state.outline.map((i) => i.id));
         for (const id of [...state.rows.keys()]) if (!inView.has(id) && !state.selection.includes(id)) state.rows.delete(id);
         const headings = state.outline.filter((i) => i.depth === 0 && i.dimmed).map((i) => i.id);
@@ -194,7 +196,8 @@ export async function createAppStore(o: AppOptions) {
   // Any change to the data, local or synced, refreshes the view ([SYNC-03]).
   const changeSignal = {
     sql: `SELECT (SELECT max(updatedAt) FROM task) a, (SELECT count(*) FROM task) b, (SELECT max(updatedAt) FROM task_tag) c,
-      (SELECT max(updatedAt) FROM task_prop) d, (SELECT max(updatedAt) FROM view) e, (SELECT max(updatedAt) FROM property_def) f`,
+      (SELECT max(updatedAt) FROM task_prop) d, (SELECT max(updatedAt) FROM view) e, (SELECT max(updatedAt) FROM property_def) f,
+      (SELECT max(coalesce(updatedAt, createdAt)) FROM setting) g`,
     params: [],
   };
   let lastSignal = '';
@@ -913,7 +916,7 @@ export async function createAppStore(o: AppOptions) {
             rows: shown.map((i) => {
               const r = rows.get(i.id);
               const meta = r ? rowChips(r, { today: state.today, chipProps }).filter((c) => c.kind === 'prop' || c.kind === 'due').map((c) => c.text).join(' · ') : '';
-              return { id: i.id, title: String(r?.title ?? '…'), depth: i.depth, heading: i.dimmed, meta: i.dimmed ? 'context' : meta };
+              return { id: i.id, title: String(r?.title ?? '…'), depth: i.depth, context: i.dimmed, meta: i.dimmed ? '' : meta };
             }),
           };
         } catch (e) {
@@ -950,7 +953,7 @@ export async function createAppStore(o: AppOptions) {
 
   const editableProperties = computed<EditableProperty[]>(() =>
     (schema.value?.properties ?? []).map((p) => ({
-      id: p.id, key: p.key, name: p.name, type: p.type, show_as_chip: p.show_as_chip,
+      id: p.id, key: p.key, name: p.name, type: p.type, show_as_chip: p.show_as_chip, inherited: p.inherited,
       options: p.options.map((x) => ({ id: x.id, label: x.label, ...(x.color ? { color: x.color } : {}) })),
     })),
   );
@@ -1036,6 +1039,9 @@ export async function createAppStore(o: AppOptions) {
       await run('property.delete', { key });
       await afterPropertyChange(null);
     },
+    setInherited: async (field: string, inherited: boolean) => {
+      await run('settings.setInherited', { field, inherited }); // [PROP-17]
+    },
     weekStart: async (day: number) => {
       await run('settings.setWeekStart', { day });
       state.settings.weekStart = await weekStart(core);
@@ -1056,6 +1062,11 @@ export async function createAppStore(o: AppOptions) {
       await run('data.import', { file: data, mode });
     },
   };
+
+  /** [PROP-17] Which built-in fields are inherited, for Settings → Properties. */
+  const builtinInherited = computed(() =>
+    Object.fromEntries(['inbox', 'someday', 'do_date', 'due_date', 'deadline'].map((f) => [f, schema.value?.inherited.includes(f) ?? false])),
+  );
 
   const shortcutList = computed(() =>
     registry.all().filter((c) => c.keys?.length).map((c) => ({ title: c.title, keys: c.keys!.map((k) => formatKeys(k.keys, o.platform)).join(' · ') })),
@@ -1078,6 +1089,16 @@ export async function createAppStore(o: AppOptions) {
         id: t.id, title: String(t.title), notes: (t.notes as string | null) ?? null, status: String(t.status), do_date: (t.do_date as string | null) ?? null,
         due_date: (t.due_date as string | null) ?? null, deadline: (t.deadline as string | null) ?? null, tags: (t.tags as string[]) ?? [],
         footer: `Created ${created} · updated by ${who === 'hermes' ? 'Hermes' : who} ${ago}`,
+        // [UI-44] where inherited values come from
+        inherited: Object.fromEntries((['do_date', 'due_date', 'deadline'] as const).flatMap((f) => {
+          const from = t[`${f}__from`] as string | null | undefined;
+          return from && from !== t.id ? [[f, s.filter.tasks?.titleOf(from) ?? 'a parent task']] : [];
+        })),
+        flags: Object.fromEntries((['inbox', 'someday'] as const).map((f) => {
+          const own = t[`${f}__own`] as number | null | undefined;
+          const from = t[`${f}__from`] as string | null | undefined;
+          return [f, { own: own == null ? null : own === 1, effective: t[f] === 1, from: from && from !== t.id ? (s.filter.tasks?.titleOf(from) ?? 'a parent task') : undefined }];
+        })) as Record<'inbox' | 'someday', { own: boolean | null; effective: boolean; from?: string }>,
       },
       breadcrumb: [...(t.ancestor_ids ?? [])].reverse().map((id) => s.filter.tasks?.titleOf(id) ?? ''),
       properties: s.properties.map((p) => ({ key: p.key, name: p.name, type: p.type, value: t[p.key], display: propertyText(p, t[p.key]) })),
@@ -1089,7 +1110,7 @@ export async function createAppStore(o: AppOptions) {
     state, schema, view, listRows, rowData, sidebar, header, detail, registry, undo, context, run, runKey, refresh, loadRows, select,
     selectView, toggleCompleted, pickerProps, onPick, pickField, isEditing, toast, platform: o.platform,
     openViewEditor, editorChange, saveView, closeScreen, openSettings, settingsSection, selectProperty, settingsActions,
-    editableProperties, shortcutList, lingerMs: LINGER_MS, startDrag, dragOver, endDrag, cancelDrag, dragView,
+    editableProperties, builtinInherited, shortcutList, lingerMs: LINGER_MS, startDrag, dragOver, endDrag, cancelDrag, dragView,
   };
 }
 

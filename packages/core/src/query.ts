@@ -5,7 +5,7 @@ import {
 } from '@cmtodo/filter';
 import type { Row } from '@cmtodo/storage/adapter';
 import { CoreError, type CoreContext } from './context';
-import { weekStart } from './settings';
+import { inheritedFields, weekStart } from './settings';
 
 export interface SelectOptionDef {
   id: string;
@@ -21,6 +21,8 @@ export interface PropertyDef {
   options: SelectOptionDef[];
   default_value: unknown;
   show_as_chip: boolean;
+  /** [PROP-17] Inherited by subtasks. */
+  inherited: boolean;
   order_key: string;
 }
 
@@ -39,6 +41,7 @@ export async function loadProperties(ctx: CoreContext): Promise<PropertyDef[]> {
     options: json<SelectOptionDef[]>(r.options, []),
     default_value: json<unknown>(r.default_value, null),
     show_as_chip: r.show_as_chip === 1,
+    inherited: r.inherited === 1,
     order_key: r.order_key as string,
   }));
 }
@@ -46,6 +49,8 @@ export async function loadProperties(ctx: CoreContext): Promise<PropertyDef[]> {
 /** Everything needed to parse, format, compile and invert filters against current data. */
 export interface Schema {
   properties: PropertyDef[];
+  /** [DATA-31] Built-in fields inherited down a branch (properties carry their own flag). */
+  inherited: readonly string[];
   filter: SchemaContext;
   compile: CompileContext;
   invert: InvertContext;
@@ -69,7 +74,7 @@ export async function loadSchema(ctx: CoreContext): Promise<Schema> {
   };
   const compile: CompileContext = { ...filter, today: ctx.clock.today(), weekStart: await weekStart(ctx) };
   const ancestors = await ancestorMap(ctx);
-  return { properties, filter, compile, invert: { ...compile, ancestorIdsOf: (id) => ancestors.get(id) } };
+  return { properties, inherited: await inheritedFields(ctx), filter, compile, invert: { ...compile, ancestorIdsOf: (id) => ancestors.get(id) } };
 }
 
 async function ancestorMap(ctx: CoreContext): Promise<Map<string, string[]>> {
@@ -95,7 +100,7 @@ async function ancestorMap(ctx: CoreContext): Promise<Map<string, string[]>> {
 
 /** The SQL prefix that brings tasks_v into scope. */
 export const withTasksView = (ctx: CoreContext, schema: Schema) =>
-  `WITH RECURSIVE ${ctx.storage.tasksViewSql(schema.filter.properties)}`;
+  `WITH RECURSIVE ${ctx.storage.tasksViewSql(schema.properties.map((p) => ({ id: p.id, key: p.key, type: p.type, options: p.options, inherited: p.inherited })), schema.inherited)}`;
 
 export function decodeTaskRow(row: Row, schema: Schema): TaskRow {
   const out: Record<string, unknown> = { ...row };

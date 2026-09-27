@@ -11,11 +11,17 @@ export interface SqlQuery {
 }
 
 /** What the tasks_v projection needs to know about a custom property. */
+/** Built-in fields that can be inherited down a branch ([DATA-31], [PROP-17]). */
+export const INHERITABLE_FIELDS = ['inbox', 'someday', 'do_date', 'due_date', 'deadline'] as const;
+export type InheritableField = (typeof INHERITABLE_FIELDS)[number];
+
 export interface PropertyColumn {
   id: string;
   key: string;
   type: string;
   options?: readonly { id: string }[];
+  /** [PROP-17] Inherited by subtasks. */
+  inherited?: boolean;
 }
 
 /** A value written to a column, with its hybrid-logical-clock timestamp (for history and sync). */
@@ -61,7 +67,8 @@ export interface StorageAdapter {
    * The CTEs defining `tasks_v` for the given properties, to place after `WITH RECURSIVE`
    * ([DATA-14]–[DATA-16]).
    */
-  tasksViewSql(properties: readonly PropertyColumn[]): string;
+  /** `inherited`: the built-in fields inherited down a branch ([DATA-31]); properties say it themselves. */
+  tasksViewSql(properties: readonly PropertyColumn[], inherited?: readonly string[]): string;
   /** Past values of one column, newest first, where the adapter keeps history ([TREE-09]). */
   columnHistory?(table: TableName, id: string, column: string): Promise<ColumnChange[]>;
 }

@@ -20,7 +20,7 @@ test.describe('layout', () => {
     expect((await box(sidebar)).width).toBe(248);
     const labels = await sidebar.locator('button, .sync').allInnerTexts();
     expect(labels.map((l) => l.replace(/\s+\d+$/, '').trim()).filter(Boolean)).toEqual([
-      expect.stringContaining('Quick find'), 'Inbox', 'Today', 'Upcoming', 'This week', 'Anytime', 'Someday', 'Logbook', 'New view', 'Local only',
+      expect.stringContaining('Quick find'), 'Inbox', 'Today', 'Upcoming', 'This week', 'Anytime', 'Someday', 'Logbook', 'All tasks', 'New view', 'Local only',
     ]);
     await expect(sidebar.getByRole('button', { name: 'Settings' })).toBeVisible(); // next to the sync status (not in the mock)
   });
@@ -31,19 +31,20 @@ test.describe('layout', () => {
     expect(await css(title, 'font-size')).toBe('38px');
     expect(await css(title, 'font-family')).toMatch(/Newsreader/);
     await expect(page.getByText('Sunday, 27 September')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'open · (do ≤ today | due ≤ today | deadline ≤ today) · by project' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'open · (do ≤ today | due ≤ today | deadline ≤ today) · by top-level task' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'View options' })).toBeVisible();
   });
 
   test('[VIEW-04] every view shows its filter', async ({ app: page }) => {
     const expected: Record<string, string> = {
-      Inbox: 'open · inbox',
-      Today: 'open · (do ≤ today | due ≤ today | deadline ≤ today) · by project',
+      Inbox: 'open · inbox · no do · no tags · !someday',
+      Today: 'open · (do ≤ today | due ≤ today | deadline ≤ today) · by top-level task',
       Upcoming: 'open · do > today · by do date',
       'This week': 'open · do in this_week · by do date',
-      Anytime: 'open · no do · !#someday · !inbox · by project',
-      Someday: 'open · #someday · by project',
+      Anytime: 'open · no do · !someday · by top-level task',
+      Someday: 'open · someday · by top-level task',
       Logbook: 'done | cancelled',
+      'All tasks': 'all tasks · by top-level task', // [VIEW-15]
     };
     for (const [n, [name, summary]] of Object.entries(expected).entries()) {
       await page.keyboard.press(`${mod}+${n + 1}`);
@@ -53,6 +54,7 @@ test.describe('layout', () => {
   });
 
   test('[UI-05] the detail pane is 408px with breadcrumb, serif title, fields, properties and a footer', async ({ app: page }) => {
+    await page.keyboard.press('ArrowDown'); // Todo app (a context row, [UI-43])
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Space');
@@ -94,8 +96,7 @@ test.describe('layout', () => {
     expect(await css(child.getByRole('checkbox'), 'border-radius')).toBe('50%');
     const chips = await box(child.locator('.chips'));
     expect(chips.x + chips.width).toBeGreaterThan((await box(child)).x + (await box(child)).width - 20);
-    await page.keyboard.press('ArrowDown');
-    await page.keyboard.press('ArrowDown');
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown');
     const selected = await token(page, '--row-sel');
     await expect.poll(() => css(child, 'background-color')).toBe(selected);
   });
@@ -105,11 +106,13 @@ test.describe('accessibility', () => {
   test('[UI-30] the list is an ARIA tree with levels and expanded state', async ({ app: page }) => {
     const tree = page.getByRole('tree', { name: 'Today' });
     await expect(tree).toHaveAttribute('aria-multiselectable', 'true');
-    await expect(row(page, 'Evolu spike')).toHaveAttribute('aria-level', '1');
+    await expect(row(page, 'Todo app')).toHaveAttribute('aria-level', '1'); // a context row is a task too ([UI-43])
+    await expect(row(page, 'Evolu spike')).toHaveAttribute('aria-level', '2');
     await expect(row(page, 'Evolu spike')).toHaveAttribute('aria-expanded', 'true');
-    await expect(row(page, 'Raw SQL WHERE through Kysely')).toHaveAttribute('aria-level', '2');
-    await expect(row(page, 'Force-quit and reopen')).toHaveAttribute('aria-level', '3');
+    await expect(row(page, 'Raw SQL WHERE through Kysely')).toHaveAttribute('aria-level', '3');
+    await expect(row(page, 'Force-quit and reopen')).toHaveAttribute('aria-level', '4');
     await expect(row(page, 'Force-quit and reopen')).not.toHaveAttribute('aria-expanded', /.*/);
+    await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowDown');
     await expect(tree).toHaveAttribute('aria-activedescendant', /^task-/);
     await page.keyboard.press('ArrowLeft'); // collapse
@@ -119,7 +122,7 @@ test.describe('accessibility', () => {
 
   test('[UI-31] keyboard focus is always visible', async ({ app: page }) => {
     await page.keyboard.press('ArrowDown');
-    const active = row(page, 'Evolu spike');
+    const active = row(page, 'Todo app');
     const accent = await token(page, '--acc');
     await expect.poll(() => css(active, 'outline-style')).toBe('solid');
     await expect.poll(() => css(active, 'outline-color')).toBe(accent);

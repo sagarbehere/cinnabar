@@ -7,8 +7,10 @@ defineProps<{ chip: Chip }>();
 
 <template>
   <span v-if="chip.kind === 'tag'" class="tag">{{ chip.text }}</span>
-  <span v-else-if="chip.kind === 'deadline'" class="deadline"><Icon name="flag" :size="12" :stroke="2" />{{ chip.text }}</span>
-  <span v-else class="chip" :class="{ red: chip.tone === 'red' }">{{ chip.text }}</span>
+  <span v-else-if="chip.kind === 'deadline'" class="deadline" :class="{ inherited: chip.inherited }" :title="chip.inherited ? 'Inherited from a parent task' : undefined">
+    <Icon name="flag" :size="12" :stroke="2" />{{ chip.text }}
+  </span>
+  <span v-else class="chip" :class="{ red: chip.tone === 'red', inherited: chip.inherited }" :title="chip.inherited ? 'Inherited from a parent task' : undefined">{{ chip.text }}</span>
 </template>
 
 <style scoped>
@@ -23,6 +25,11 @@ defineProps<{ chip: Chip }>();
 
 .chip.red {
   color: var(--red);
+}
+
+.chip.inherited,
+.deadline.inherited {
+  opacity: 0.55;
 }
 
 .tag {

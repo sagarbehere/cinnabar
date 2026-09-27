@@ -39,7 +39,7 @@ under:"Todo app" & !done
 deadline within next 7d
 estimate < 60m & energy = high
 no do & no parent            # undated top-level tasks
-open & inbox                 # the Inbox
+open & inbox & no do         # the Inbox
 ```
 
 ### Executable examples
@@ -62,8 +62,8 @@ under:"Todo app" & !done
 ```
 
 ```filter-example
-deadline within next 7d
-→ car-insurance, evolu-spike
+deadline within next 7d     # subtasks inherit Evolu spike's deadline (ADR 020)
+→ car-insurance, evolu-spike, force-quit, headless, ios-test, raw-sql, relay, storage-pressure, vue-wrapper
 ```
 
 ```filter-example
@@ -112,10 +112,11 @@ context has_any [Laptop] & !done
 - **[INV-19]** An inclusive bound on a date field (`lte` / `gte`) inverts to setting the field to the bound, so Today (`do <= today`) sets do → today. Exclusive bounds (`lt` / `gt`) and ordering comparisons on number, duration and select fields are uninvertible.
 - **[INV-20]** `in` with exactly one value inverts like `eq`; with several values it is uninvertible. `neq`, `nin` and `not_empty` are uninvertible.
 - **[INV-21]** `not` is pushed inward (`not all` → `any` of `not`s, `not any` → `all` of `not`s, `not not X` → `X`). On tags and `multi_select`, `not contains v` and `has_none` remove the values; `has_all` adds the missing ones. Any other negated condition is uninvertible.
-- **[INV-22]** Only these fields can be changed by inversion: `status`, `do_date`, `do_time`, `due_date`, `deadline`, `inbox`, the parent (through `under` or `parent` `is_empty`), tags and custom properties. Conditions on `title`, `notes`, timestamps and `created_by`/`updated_by` are uninvertible unless already satisfied.
+- **[INV-22]** Only these fields can be changed by inversion: `status`, `do_date`, `do_time`, `due_date`, `deadline`, `inbox`, `someday`, the parent (through `under` or `parent` `is_empty`), tags and custom properties. Conditions on `title`, `notes`, timestamps and `created_by`/`updated_by` are uninvertible unless already satisfied.
 - **[INV-23]** `under X` is uninvertible when X is the task itself or one of its descendants.
 - **[INV-24]** The merged changes of an `all` are checked with the reference evaluator; if the changed task still doesn't match, the filter is uninvertible.
-- **[INV-25]** `inbox` inverts to inbox → yes and `!inbox` to inbox → no. (phase 3)
+- **[INV-25]** `inbox` / `someday` invert to setting the task's own value to yes, and `!inbox` / `!someday` to setting it to no, which overrides an inherited yes. (phase 3)
+- **[INV-26]** On any inherited field, a change sets or clears the task's *own* value; `clear` makes it inherit again. The check after merging ([INV-24]) treats a cleared field as empty, since the evaluator can't see what the task would inherit: a rule that relies on inheriting a value is reported as not working (conservative). (phase 3)
 
 Every row below is a spec rule. "Today" is Sun 2026-09-27 and the week starts Monday unless stated.
 

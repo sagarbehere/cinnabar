@@ -7,9 +7,9 @@ import {
 } from '../views';
 import { exportData, importData } from '../export';
 import { changePropertyTypeTx, deletePropertyTx, renamePropertyKeyTx, updatePropertyTx, type PropertyEdit } from '../properties';
-import { setWeekStartTx } from '../settings';
+import { setInheritedTx, setWeekStartTx } from '../settings';
 import {
-  completeTaskTx, createPropertyTx, createTaskTx, deleteTaskTx, indentTx, inTx, moveTaskTx, outdentTx, planListDrop, processTaskTx, reopenTaskTx,
+  completeTaskTx, createPropertyTx, createTaskTx, deleteTaskTx, indentTx, inTx, moveTaskTx, outdentTx, planListDrop, reopenTaskTx, setFlagTx,
   setPropertyTx, setTagsTx, updateTaskTx, type DropPlacement, type NewProperty, type Position,
 } from '../tasks';
 import { getTask, queryTasks, type PropertyDef } from '../query';
@@ -220,10 +220,7 @@ export function createDefaultRegistry(): CommandRegistry {
       run: async (ctx, args) => {
         if (args === undefined) return ui(ctx).openPicker(field);
         await undoable(ctx, title, async (tx) => {
-          for (const t of ctx.selection) {
-            await updateTaskTx(tx, ctx.core, t, { [field]: args.date });
-            if (field === 'do_date' && args.date) await processTaskTx(tx, ctx.core, t); // [VIEW-12]
-          }
+          for (const t of ctx.selection) await updateTaskTx(tx, ctx.core, t, { [field]: args.date });
         });
       },
     });
@@ -237,10 +234,7 @@ export function createDefaultRegistry(): CommandRegistry {
     run: async (ctx, args) => {
       if (args === undefined) return ui(ctx).openPicker('tags');
       await undoable(ctx, 'Set tags', async (tx) => {
-        for (const t of ctx.selection) {
-          await setTagsTx(tx, ctx.core, t, args.tags);
-          if (args.tags.length) await processTaskTx(tx, ctx.core, t); // [VIEW-12]
-        }
+        for (const t of ctx.selection) await setTagsTx(tx, ctx.core, t, args.tags);
       });
     },
   });
@@ -284,9 +278,18 @@ export function createDefaultRegistry(): CommandRegistry {
     title: 'Mark processed',
     keys: [{ keys: 'E', when: notEditing }],
     when: hasSelection,
-    // [CMD-18] Out of the Inbox, with its subtasks.
+    // [CMD-18] Its own inbox → no; subtasks that don't set their own follow ([DATA-31]).
     run: (ctx) => undoable(ctx, 'Mark processed', async (tx) => {
-      for (const id of ctx.selection) await processTaskTx(tx, ctx.core, id);
+      for (const id of ctx.selection) await setFlagTx(tx, ctx.core, id, 'inbox', false);
+    }),
+  });
+  add<{ field: 'inbox' | 'someday'; value: boolean | null }>({
+    id: 'task.setFlag',
+    title: 'Set Inbox or Someday',
+    when: hasSelection,
+    // [DATA-31] The task's own value; null inherits from the parent again ([UI-44]).
+    run: (ctx, { field, value }) => undoable(ctx, field === 'inbox' ? 'Inbox' : 'Someday', async (tx) => {
+      for (const id of ctx.selection) await setFlagTx(tx, ctx.core, id, field, value);
     }),
   });
   add<{ filter: Filter }>({
@@ -368,6 +371,12 @@ export function createDefaultRegistry(): CommandRegistry {
   // ---------------------------------------------------------------- settings and properties
 
   add(uiCommand('settings.open', 'Settings…', [{ keys: 'Mod+,' }], (ctx) => ui(ctx).openSettings()));
+  add<{ field: string; inherited: boolean }>({
+    id: 'settings.setInherited',
+    title: 'Inherited by subtasks',
+    // [PROP-17] Built-in fields; properties use property.update.
+    run: (ctx, { field, inherited }) => undoable(ctx, 'Inherited by subtasks', (tx) => setInheritedTx(tx, ctx.core, field, inherited)),
+  });
   add<{ day: number }>({
     id: 'settings.setWeekStart',
     title: 'Set week start',

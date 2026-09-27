@@ -17,7 +17,7 @@ User-defined properties are stored as `property_def` rows ([data-model.md](data-
 ## Settings screen
 
 - **[PROP-03]** Settings → Properties supports creating, editing and deleting user properties.
-- **[PROP-04]** Built-in fields (Title, Notes, Status, Do date, Due date, Deadline, Tags) are listed but locked.
+- **[PROP-04]** Built-in fields (Title, Notes, Status, Do date, Due date, Deadline, Tags, Inbox, Someday) are listed; their key, type and deletion are locked, because the app depends on them. Their "Inherited by subtasks" setting is not ([PROP-17]).
 
 The mock lists Status as "open / done". The data model has `open | done | cancelled`; the model wins.
 
@@ -38,6 +38,10 @@ The mock lists Status as "open / done". The data model has `open | done | cancel
 
 - **[PROP-11]** Before deleting, the UI shows how many tasks have a value for the property and which views reference it.
 - **[PROP-16]** Deleting a property soft-deletes its definition and clears its values from every task, in one undoable step.
+
+## Inheritance (ADR 020)
+
+- **[PROP-17]** Any property, and the built-in fields `inbox`, `someday`, do date, due date and deadline, can be marked "Inherited by subtasks" in Settings → Properties (defaults: on for `inbox`, `someday`, due date and deadline; off otherwise; not offered for title, notes, status or tags). A subtask that doesn't set the property takes its nearest ancestor's value ([DATA-31]); setting it on the subtask overrides that, and clearing it inherits again. Turning inheritance on or off changes only effective values, never stored ones, and can be undone. (phase 3)
 - **[PROP-12]** Views that reference a deleted property are flagged "needs repair" (red dot in the sidebar) and are not silently changed.
 
 ## Chips

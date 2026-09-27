@@ -118,6 +118,7 @@ describe('SQL compilation', () => {
         context: fc.constantFrom(null, [], ['o-laptop'], ['o-phone', 'o-errand']),
         depth: fc.constantFrom(0, 1, 3),
         inbox: fc.constantFrom(0, 1),
+        someday: fc.constantFrom(0, 1),
       },
       { requiredKeys: [] },
     );
@@ -126,7 +127,8 @@ describe('SQL compilation', () => {
       return {
         ...r,
         id: `r${String(i).padStart(2, '0')}`,
-        inbox: (r as TaskRow).inbox ?? 0, // tasks_v coalesces it, so never null
+        inbox: (r as TaskRow).inbox ?? 0, // tasks_v coalesces these, so never null
+        someday: (r as TaskRow).someday ?? 0,
         priority__rank: priority ? ['o-p1', 'o-p2', 'o-p3', 'o-p4'].indexOf(priority) : null,
         ancestor_ids: i % 3 === 0 ? ['t1'] : [],
         parent_id: i % 3 === 0 ? 't1' : null,

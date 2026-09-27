@@ -29,19 +29,20 @@ const ids = async (filter: Parameters<typeof queryTasks>[2]['filter']) => (await
 describe('built-in views on the fixture', () => {
   it('[VIEW-09] each built-in filter returns exactly the tasks its definition describes', async () => {
     const result: Record<string, string[]> = {};
-    for (const key of ['inbox', 'today', 'upcoming', 'this_week', 'anytime', 'someday', 'logbook']) {
+    for (const key of ['inbox', 'today', 'upcoming', 'this_week', 'anytime', 'someday', 'logbook', 'all']) {
       result[key] = await ids((await getView(ctx, builtinViewId(ctx, key))).filter);
     }
     const today = ['car-insurance', 'electrician', 'evolu-spike', 'force-quit', 'headless', 'invoice', 'ios-test', 'property-tax', 'raw-sql', 'relay', 'storage-pressure'];
     expect(result).toEqual({
-      // Open tasks flagged as in the Inbox (ADR 019).
+      // Open tasks in the Inbox with nothing decided yet (ADR 019, ADR 020).
       inbox: ['printer-paper', 'standing-desk'],
       today, // 11, as in the Today mock; the overdue "Send invoice" is included
       upcoming: ['tax-return', 'water-purifier'],
       this_week: today, // Mon 21 – Sun 27 September
-      anytime: ['finances', 'home', 'photo-library', 'receipts', 'todo-app'], // Inbox tasks are left out
+      anytime: ['finances', 'home', 'photo-library', 'printer-paper', 'receipts', 'standing-desk', 'todo-app'], // Inbox tasks too (ADR 020)
       someday: ['learn-rust'],
       logbook: ['dentist', 'gym', 'vue-wrapper'],
+      all: FIXTURE_TASKS.filter((x) => !x.deleted).map((x) => x.id).sort(), // [VIEW-15] every task
     });
   });
 });

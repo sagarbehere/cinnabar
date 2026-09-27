@@ -40,6 +40,8 @@ interface FixtureTask {
   completedAt?: string;
   /** In the Inbox ([DATA-28]). */
   inbox?: boolean;
+  /** Parked ([DATA-30]). */
+  someday?: boolean;
 }
 
 const P = (label: string) => optionId('priority', label);
@@ -67,7 +69,7 @@ export const FIXTURE_TASKS: FixtureTask[] = [
   { id: 'receipts', title: 'File receipts', parent: 'finances', props: { waiting_on: 'Accountant', context: C('Laptop', 'Errand') } },
   { id: 'printer-paper', title: 'Buy printer paper', inbox: true },
   { id: 'standing-desk', title: 'Look into standing desks', by: 'hermes', inbox: true },
-  { id: 'learn-rust', title: 'Learn Rust properly', tags: ['someday'] },
+  { id: 'learn-rust', title: 'Learn Rust properly', someday: true },
   { id: 'photo-library', title: 'Clean up photo library', tags: ['home'], props: { energy: E('low') } },
   { id: 'tax-return', title: 'Prepare tax return', do: '2026-10-05', deadline: '2026-10-15', tags: ['admin'], props: { priority: P('P3') } },
   { id: 'dentist', title: 'Book dentist', status: 'done', do: '2026-09-25', completedAt: '2026-09-25T11:00:00.000Z', by: 'hermes' },
@@ -95,7 +97,7 @@ export async function loadFixture(storage: StorageAdapter, mapId: (id: string) =
     const values: Row = {
       id: mapId(t.id), title: t.title, parent_id: t.parent ? mapId(t.parent) : null, order_key: orderKey(i), status: t.status ?? 'open', notes: null,
       completed_at: t.completedAt ?? null, do_date: t.do ?? null, do_time: null, due_date: t.due ?? null, deadline: t.deadline ?? null,
-      recurrence: null, created_by: t.by ?? 'mac-studio', updated_by: t.by ?? 'mac-studio', isDeleted: t.deleted ? 1 : 0, inbox: t.inbox ? 1 : null,
+      recurrence: null, created_by: t.by ?? 'mac-studio', updated_by: t.by ?? 'mac-studio', isDeleted: t.deleted ? 1 : 0, inbox: t.inbox ? 1 : null, someday: t.someday ? 1 : null,
     };
     ops.push({ type: 'insert', table: 'task', values });
     for (const tag of t.tags ?? []) {

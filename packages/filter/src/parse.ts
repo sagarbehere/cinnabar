@@ -54,8 +54,8 @@ function resolve(node: RawNode, ctx: SchemaContext): Filter {
       return { not: resolve(node.item, ctx) };
     case 'status':
       return { field: 'status', op: 'eq', value: node.value };
-    case 'inbox':
-      return { field: 'inbox', op: 'eq', value: true }; // [DATA-28]
+    case 'flag':
+      return { field: node.field, op: 'eq', value: true }; // [DATA-28], [DATA-30]
     case 'tag':
       return { field: 'tags', op: 'contains', value: normalizeTag(node.tag) };
     case 'sql':

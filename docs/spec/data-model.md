@@ -32,7 +32,8 @@ All synced tables live in the storage layer (`packages/storage`). `core` sees th
 | recurrence | JSON \| null | RRULE + mode (see Recurrence). Phase 6 |
 | created_at, updated_at | timestamp | |
 | created_by, updated_by | text | device label, e.g. `mac-studio`, `iphone`, `hermes` |
-| inbox | bool \| null | in the Inbox, not yet processed (ADR 019); null = no |
+| inbox | bool \| null | not dealt with yet (ADR 019). Inherited: null = take the parent's value; a top-level null = no |
+| someday | bool \| null | parked (ADR 020). Inherited like `inbox` |
 | is_deleted | bool | soft delete (Evolu convention) |
 
 Custom property values live in the `task_prop` table and tags in the `task_tag` table below, not on `task` (ADR 014, gate G6; OQ-11).
@@ -43,17 +44,20 @@ Custom property values live in the `task_prop` table and tags in the `task_tag` 
 - **[DATA-08]** Tags are stored lowercase without a leading `#`. Input such as `#Work` is normalised to `work`.
 - **[DATA-09]** Every mutation sets `updated_at` and `updated_by` (the device label). Creation also sets `created_at` and `created_by`.
 - **[DATA-10]** `do_time` is optional and, when set, is `HH:MM`.
-- **[DATA-28]** `inbox` is a synced boolean column on `task` (null means no). It is a built-in filter field, written `inbox` and `!inbox` in text, and can be set by inversion ([INV-25]). (phase 3)
+- **[DATA-28]** `inbox` is a synced, inherited boolean column on `task` ([DATA-31]). It is a built-in filter field, written `inbox` and `!inbox` in text, and can be set by inversion ([INV-25]). (phase 3)
+- **[DATA-30]** `someday` is a synced, inherited boolean column on `task` ([DATA-31]), written `someday` and `!someday` in filters. It replaces the `#someday` tag (ADR 020). (phase 3)
+- **[DATA-31]** Inherited fields: every field whose "Inherited by subtasks" setting is on ([PROP-17]); by default `inbox`, `someday`, `due_date` and `deadline`. The setting for built-in fields is the synced setting `inherited_fields` (a map of field → yes/no); for user properties it is `property_def.inherited`. A task's *effective* value is its own value if set, otherwise its nearest ancestor's that is set, otherwise empty (no, for booleans). A yes/no field can be overridden with no; a date can be overridden only with another date. `tasks_v` exposes the effective value under the field's name, which filters and chips use, and the task's own value as `<name>__own`. It is computed at query time down the tree, like `depth`, and never stored ([DATA-01]). (phase 3)
+- **[DATA-32]** Migration for ADR 020, run once per account like [DATA-29] and recorded in `migration.inherited_fields`: every `inbox` = no becomes unset; every `inbox` = yes whose parent is effectively in the Inbox becomes unset (it inherits); every task tagged `#someday` gets `someday` = yes and loses the tag; the Inbox, Anytime and Someday built-in views move to their new filters unless the user edited them; and the All tasks view is created. (phase 3)
 - **[DATA-29]** Migration: the first time a version with `inbox` opens an account, it flags every open task matching the previous Inbox filter (`open & no parent & no do & no tags & child_count = 0`) and records this in the synced setting `migration.inbox_flag`, so it runs once per account rather than once per device. (phase 3)
 
 ## `property_def`
 
-`id, key, name, type, options (JSON), default (JSON|null), show_as_chip (bool), order_key, is_deleted`
+`id, key, name, type, options (JSON), default (JSON|null), show_as_chip (bool), inherited (bool|null), order_key, is_deleted`
 
 Types: `text`, `long_text`, `number`, `duration` (minutes), `date`, `boolean`, `select` (ordered options), `multi_select`, `url`. Behaviour (key rename, type change, delete) is specified in [properties.md](properties.md).
 
 - **[DATA-11]** A property `key` matches `[a-z][a-z0-9_]*` and is unique among non-deleted property defs.
-- **[DATA-26]** A property `key` may not equal a built-in field name or filter keyword (for example `title`, `status`, `do`, `parent`, `tags`, `open`, `under`), and may not end in `__rank`, so `tasks_v` columns never collide.
+- **[DATA-26]** A property `key` may not equal a built-in field name or filter keyword (for example `title`, `status`, `do`, `parent`, `tags`, `open`, `under`), and may not end in `__rank` or `__own`, so `tasks_v` columns never collide.
 - **[DATA-12]** Options for `select` and `multi_select` are an ordered list `[{id, label, color}]`. Values store option **ids**, never labels.
 
 ## `view`

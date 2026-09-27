@@ -54,6 +54,8 @@ export interface Chip {
   text: string;
   /** Visual tone: accent (tags), red (deadline, overdue), or plain. */
   tone: 'accent' | 'red' | 'plain';
+  /** [UI-44] Inherited from an ancestor, shown muted. */
+  inherited?: boolean;
 }
 
 export interface ChipProperty {
@@ -75,17 +77,19 @@ export function rowChips(task: Record<string, unknown>, o: { today: string; chip
 
   for (const tag of (task.tags as string[] | undefined) ?? []) chips.push({ kind: 'tag', text: `#${tag}`, tone: 'accent' }); // [UI-09]
 
+  // [UI-44] A value the task inherits (it has none of its own) is shown muted.
+  const inherited = (field: string) => `${field}__own` in task && task[`${field}__own`] == null ? { inherited: true } : {};
   for (const p of o.chipProps) {
     const text = propertyText(p, task[p.key]);
-    if (text) chips.push({ kind: 'prop', text, tone: 'plain' });
+    if (text) chips.push({ kind: 'prop', text, tone: 'plain', ...inherited(p.key) });
   }
   const due = task.due_date as string | null | undefined;
   if (due) {
     const d = formatDue(due, o.today);
-    chips.push({ kind: 'due', text: d.text, tone: d.overdue ? 'red' : 'plain' });
+    chips.push({ kind: 'due', text: d.text, tone: d.overdue ? 'red' : 'plain', ...inherited('due_date') });
   }
   const deadline = task.deadline as string | null | undefined;
-  if (deadline) chips.push({ kind: 'deadline', text: formatDeadline(deadline, o.today), tone: 'red' });
+  if (deadline) chips.push({ kind: 'deadline', text: formatDeadline(deadline, o.today), tone: 'red', ...inherited('deadline') });
   return chips;
 }
 
@@ -111,7 +115,7 @@ export function propertyText(p: ChipProperty, value: unknown): string | null {
 export function filterSummary(filter: Filter, schema: SchemaContext, groupBy: { by: 'root' } | { by: 'field'; field: string } | null): string {
   const text = formatFilter(filter, schema) || 'all tasks';
   const pretty = text.replace(/ & /g, ' · ').replace(/ <= /g, ' ≤ ').replace(/ >= /g, ' ≥ ').replace(/ != /g, ' ≠ ');
-  const group = groupBy === null ? '' : groupBy.by === 'root' ? ' · by project' : ` · by ${groupBy.field === 'do_date' ? 'do date' : groupBy.field}`;
+  const group = groupBy === null ? '' : groupBy.by === 'root' ? ' · by top-level task' : ` · by ${groupBy.field === 'do_date' ? 'do date' : groupBy.field}`;
   return pretty + group;
 }
 

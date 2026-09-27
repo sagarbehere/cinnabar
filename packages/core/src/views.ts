@@ -1,6 +1,6 @@
 // Views, built-in seeds, and drop/add rules (docs/spec/views.md).
 import {
-  applyChanges, evaluateFilter, findField, invertFilter, isAll, isCondition, isRelValue, isMultiValue, MATCH_ALL,
+  applyChanges, evaluateFilter, findField, invertFilter, isRelValue, isMultiValue, MATCH_ALL,
   parseFilter, resolveRelDate, validateFilter, type Change, type Filter, type Literal, type RelDate, type TaskRow,
 } from '@cmtodo/filter';
 import { generateKeyBetween } from 'fractional-indexing';
@@ -9,7 +9,7 @@ import type { Row } from '@cmtodo/storage/adapter';
 import { CoreError, type CoreContext } from './context';
 import { decodeTaskRow, withTasksView, type Schema } from './query';
 import {
-  addTagTx, createTaskTx, moveTaskTx, processTaskTx, removeTagTx, setPropertyTx, setTagsTx, updateTaskTx, type NewTask, type TaskField,
+  addTagTx, createTaskTx, moveTaskTx, removeTagTx, setPropertyTx, setTagsTx, updateTaskTx, type NewTask, type TaskField,
 } from './tasks';
 import type { Tx } from './tx';
 
@@ -59,8 +59,9 @@ const byCreatedDesc: ViewSort = { kind: 'fields', fields: [{ field: 'created_at'
 const byDoDate: ViewSort = { kind: 'fields', fields: [{ field: 'do_date', dir: 'asc' }] };
 
 export const BUILTIN_VIEWS: readonly Seed[] = [
-  // ADR 019: the Inbox is the explicit flag; Today includes what's due or has a deadline today.
-  { key: 'inbox', name: 'Inbox', icon: 'inbox', filter: 'open & inbox', sort: byCreatedDesc, group_by: null, drop_rules: [] },
+  // ADR 019, ADR 020: Inbox, Anytime and Someday are plain filters on inherited fields; Today
+  // includes what's due or has a deadline today.
+  { key: 'inbox', name: 'Inbox', icon: 'inbox', filter: 'open & inbox & no do & no tags & !someday', sort: byCreatedDesc, group_by: null, drop_rules: [] },
   {
     key: 'today', name: 'Today', icon: 'star', filter: 'open & (do <= today | due <= today | deadline <= today)', sort: { kind: 'manual' }, group_by: { by: 'root' },
     drop_rules: [{ field: 'do_date', action: 'set', value: { rel: 'today' } }],
@@ -70,15 +71,20 @@ export const BUILTIN_VIEWS: readonly Seed[] = [
     drop_rules: [{ field: 'do_date', action: 'set', value: { rel: 'tomorrow' } }],
   },
   { key: 'this_week', name: 'This week', icon: 'week', filter: 'open & do in this_week', sort: byDoDate, group_by: { by: 'field', field: 'do_date' }, drop_rules: [] },
-  { key: 'anytime', name: 'Anytime', icon: 'layers', filter: 'open & no do & !#someday & !inbox', sort: { kind: 'manual' }, group_by: { by: 'root' }, drop_rules: [] },
+  { key: 'anytime', name: 'Anytime', icon: 'layers', filter: 'open & no do & !someday', sort: { kind: 'manual' }, group_by: { by: 'root' }, drop_rules: [] },
   {
-    key: 'someday', name: 'Someday', icon: 'archive', filter: 'open & #someday', sort: { kind: 'manual' }, group_by: { by: 'root' },
+    key: 'someday', name: 'Someday', icon: 'archive', filter: 'open & someday', sort: { kind: 'manual' }, group_by: { by: 'root' },
     drop_rules: [{ field: 'do_date', action: 'clear' }],
   },
   {
     key: 'logbook', name: 'Logbook', icon: 'check', filter: 'done | cancelled', sort: { kind: 'fields', fields: [{ field: 'completed_at', dir: 'desc' }] },
     group_by: null, drop_rules: [{ field: 'status', action: 'set', value: 'done' }],
+  },  // [VIEW-15] Every task is always somewhere visible. New tasks created here go to the Inbox ([DROP-12]).
+  {
+    key: 'all', name: 'All tasks', icon: 'list', filter: '', sort: { kind: 'manual' }, group_by: { by: 'root' },
+    drop_rules: [{ field: 'inbox', action: 'set', value: true }],
   },
+
 ];
 
 export const builtinViewId = (ctx: CoreContext, key: string) => ctx.storage.idFromString(`builtin_view:${key}`);
@@ -198,17 +204,9 @@ export type RulePlan =
 
 const isEmpty = (v: unknown) => v === null || v === undefined || v === '' || (Array.isArray(v) && v.length === 0);
 
-/**
- * The effective rules for putting `row` into `view`: the inverter's output with the view's
- * explicit rules layered on top ([DROP-03], [DROP-04]). `matches` says whether the task already
- * matches the view's filter ([DROP-05]).
- */
-export function planViewRules(schema: Schema, view: View, row: TaskRow, matches: boolean): RulePlan {
-  if (matches) return { ok: true, alreadyMatches: true, changes: [] };
+/** The view's explicit rules as changes to `row`; [DROP-02] relative values resolve now, locally. */
+export function explicitChanges(schema: Schema, view: View, row: TaskRow): Change[] {
   const ctx = schema.invert;
-  const explicitFields = new Set(view.drop_rules.map((r) => r.field));
-
-  // The view's explicit rules first ([DROP-04]); [DROP-02] relative values resolve now, locally.
   const explicit: Change[] = [];
   for (const rule of view.drop_rules) {
     const value = isRelValue(rule.value) ? resolveRelDate(rule.value.rel as RelDate, ctx) : rule.value;
@@ -229,6 +227,22 @@ export function planViewRules(schema: Schema, view: View, row: TaskRow, matches:
     }
   }
 
+  return explicit;
+}
+
+/**
+ * The effective rules for putting `row` into `view`: the inverter's output with the view's
+ * explicit rules layered on top ([DROP-03], [DROP-04]). `matches` says whether the task already
+ * matches the view's filter ([DROP-05]).
+ */
+export function planViewRules(schema: Schema, view: View, row: TaskRow, matches: boolean): RulePlan {
+  if (matches) return { ok: true, alreadyMatches: true, changes: [] };
+  const ctx = schema.invert;
+  const explicitFields = new Set(view.drop_rules.map((r) => r.field));
+
+  // The view's explicit rules first ([DROP-04]).
+  const explicit = explicitChanges(schema, view, row);
+
   // Then the inverter fills in whatever the filter still needs ([DROP-03]). Inferring after the
   // explicit rules lets them settle a choice the inverter can't make, such as an `any` ([INV-14]).
   const raw = JSON.stringify(view.filter).includes('"sql"');
@@ -241,6 +255,15 @@ export function planViewRules(schema: Schema, view: View, row: TaskRow, matches:
     return { ok: false, reason: `These rules don’t make the task match “${view.name}”.` };
   }
   return { ok: true, alreadyMatches: false, changes };
+}
+
+/** A new subtask's inherited values: its parent's effective values of inherited fields ([DATA-31]). */
+async function inheritedFrom(ctx: CoreContext, schema: Schema, parentId: string): Promise<Record<string, unknown>> {
+  const [row] = await ctx.storage.query({ sql: `${withTasksView(ctx, schema)} SELECT * FROM tasks_v WHERE id = ?`, params: [parentId] });
+  if (!row) return {};
+  const parent = decodeTaskRow(row, schema);
+  const fields = [...schema.inherited, ...schema.properties.filter((p) => p.inherited).map((p) => p.key)];
+  return Object.fromEntries(fields.map((f) => [f, parent[f] ?? null]));
 }
 
 /** A task with nothing set, as a view's add rules see it. */
@@ -277,8 +300,9 @@ export async function applyChangesTx(tx: Tx, ctx: CoreContext, schema: Schema, t
       await moveTaskTx(tx, ctx, taskId, c.action === 'set' ? (c.value as string) : null); // appended last ([INV-11])
       continue;
     }
-    if (c.field === 'inbox') {
-      await tx.update('task', taskId, { inbox: c.action === 'set' && c.value === true ? 1 : 0, updated_by: ctx.device }); // [INV-25]
+    if (c.field === 'inbox' || c.field === 'someday') {
+      // [INV-25], [INV-26] the task's own value; clear inherits again.
+      await tx.update('task', taskId, { [c.field]: c.action === 'clear' ? null : c.action === 'set' && c.value === true ? 1 : 0, updated_by: ctx.device });
       continue;
     }
     if (c.field === 'tags') {
@@ -340,21 +364,13 @@ export async function applyViewToTasksTx(tx: Tx, ctx: CoreContext, schema: Schem
       results.push({ taskId, outcome: 'failed', changes: [], message: plan.reason });
       continue;
     }
-    if (!plan.alreadyMatches) await applyChangesTx(tx, ctx, schema, taskId, plan.changes);
-    // [VIEW-12] Placing a task in any view that doesn't require the Inbox processes it, even when
-    // it already matched ([DROP-05]).
-    const processed = !requiresInbox(view.filter) && (await processTaskTx(tx, ctx, taskId));
-    if (plan.alreadyMatches) {
-      results.push({ taskId, outcome: 'already', changes: [], message: processed ? `Moved out of the Inbox; already in ${view.name}` : `Already in ${view.name}` });
-    } else results.push({ taskId, outcome: 'changed', changes: plan.changes });
+    if (plan.alreadyMatches) results.push({ taskId, outcome: 'already', changes: [], message: `Already in ${view.name}` });
+    else {
+      await applyChangesTx(tx, ctx, schema, taskId, plan.changes);
+      results.push({ taskId, outcome: 'changed', changes: plan.changes });
+    }
   }
   return results;
-}
-
-/** Whether a filter only matches Inbox tasks: `inbox` at its top level ([VIEW-12]). */
-export function requiresInbox(f: Filter): boolean {
-  const isInbox = (x: Filter) => isCondition(x) && x.field === 'inbox' && x.op === 'eq' && x.value === true;
-  return isInbox(f) || (isAll(f) && f.all.some(requiresInbox));
 }
 
 /**
@@ -365,17 +381,21 @@ export async function createTaskInViewTx(
   tx: Tx, ctx: CoreContext, schema: Schema, view: View, input: NewTask,
 ): Promise<{ id: string; changes: Change[] }> {
   const parentId = input.parentId ?? null;
-  const blank = {
+  const blank: TaskRow = {
     ...blankTaskRow(ctx, parentId), title: input.title,
     ancestor_ids: parentId ? [parentId, ...(schema.invert.ancestorIdsOf(parentId) ?? [])] : [],
+    ...(parentId ? await inheritedFrom(ctx, schema, parentId) : {}),
   };
   const matches = !JSON.stringify(view.filter).includes('"sql"') && evaluateFilter(view.filter, blank, schema.invert);
-  const plan = planViewRules(schema, view, blank, matches);
+  // [DROP-12] A new task always gets the view's explicit rules, even when it already matches.
+  const plan = matches ? { ok: true as const, changes: explicitChanges(schema, view, blank) } : planViewRules(schema, view, blank, false);
   const changes = (plan.ok ? plan.changes : []).filter((c) => parentId === null || c.field !== 'parent_id');
   const task: NewTask = { ...input, tags: [...(input.tags ?? [])], props: { ...(input.props ?? {}) } };
   for (const c of changes) {
     if (c.field === 'parent_id') task.parentId = c.action === 'set' ? (c.value as string) : null;
-    else if (c.field === 'inbox') task.inbox = c.action === 'set' && c.value === true; // [INV-25]
+    else if (c.field === 'inbox' || c.field === 'someday') {
+      if (c.action === 'set') task[c.field] = c.value === true; // [INV-25]
+    }
     else if (c.field === 'tags') {
       if (c.action === 'add') (task.tags as string[]).push(c.value);
       if (c.action === 'remove' || c.action === 'clear') task.tags = (task.tags as string[]).filter((t) => c.action === 'clear' ? false : t !== c.value);

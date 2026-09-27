@@ -5,7 +5,7 @@ phase: 1
 
 # Hierarchy and ordering
 
-Tasks nest to arbitrary depth through `parent_id`. A "project" is just a task with children.
+Tasks nest to arbitrary depth through `parent_id`. A task and everything under it is a *branch*; there is no separate project type (ADR 007).
 
 ## Moving
 
@@ -13,6 +13,7 @@ Tasks nest to arbitrary depth through `parent_id`. A "project" is just a task wi
 - **[TREE-02]** Moving a task moves its whole subtree with it.
 - **[TREE-03]** Moving a task into its own subtree (itself or any descendant as the new parent) is rejected.
 - **[TREE-04]** Changing a task's parent is always allowed (subject to [TREE-03]), whatever the view's sort.
+- **[TREE-15]** Moving a task under a different parent clears its own values for inherited *yes/no* fields ([DATA-31]), so it and its subtasks take the new branch's values; filing an Inbox capture under a task that isn't in the Inbox takes it out. Moving a task to the top level keeps what it had: its effective yes/no values become its own. Dates and other values are never changed by a move; only what the task inherits changes (OQ-17). Reordering among the same siblings changes nothing. This applies to drags, "Move to…", indent and outdent. (phase 3)
 
 ## Sibling order
 

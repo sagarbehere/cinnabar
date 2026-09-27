@@ -16,14 +16,15 @@ describe('list rows', () => {
     task('home', 0, false), task('call', 1),
   ];
 
-  it('groups by root: non-matching roots become headings, their tasks move up a level', () => {
-    expect(show(buildRows(items, { ...base, groupBy: { by: 'root' } }))).toEqual([
-      'loose', '# Todo app', 'spike ▾', '  sql', '  (1 completed)', '# Home', 'call',
-    ]);
+  it('[UI-43] groups by top-level task: a non-matching top-level task leads its group as a normal row, not a heading', () => {
+    const rows = buildRows(items, { ...base, groupBy: { by: 'root' } });
+    expect(show(rows)).toEqual(['loose', 'app ▾', '  spike ▾', '    sql', '    (1 completed)', 'home ▾', '  call']);
+    expect(rows.filter((r) => r.kind === 'heading')).toEqual([]);
+    expect(rows.find((r) => r.kind === 'task' && r.id === 'app')).toMatchObject({ kind: 'task', item: { dimmed: true } });
   });
 
   it('hides collapsed subtrees', () => {
-    expect(show(buildRows(items, { ...base, groupBy: { by: 'root' }, collapsed: new Set(['spike']) }))).toEqual(['loose', '# Todo app', 'spike ▸', '# Home', 'call']);
+    expect(show(buildRows(items, { ...base, groupBy: { by: 'root' }, collapsed: new Set(['spike']) }))).toEqual(['loose', 'app ▾', '  spike ▸', 'home ▾', '  call']);
   });
 
   it('without grouping keeps the tree as is', () => {

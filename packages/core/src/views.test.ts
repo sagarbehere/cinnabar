@@ -33,7 +33,7 @@ const customView = (filter: string, drop_rules: View['drop_rules'] = []): View =
 describe('built-in views', () => {
   it('[VIEW-01] are ordinary view rows defined only by the filter language', async () => {
     const views = await loadViews(t.ctx);
-    expect(views.map((v) => v.name)).toEqual(['Inbox', 'Today', 'Upcoming', 'This week', 'Anytime', 'Someday', 'Logbook']);
+    expect(views.map((v) => v.name)).toEqual(['Inbox', 'Today', 'Upcoming', 'This week', 'Anytime', 'Someday', 'Logbook', 'All tasks']);
     const schema = await t.schema();
     for (const v of views) {
       expect(v.is_builtin).toBe(true);
@@ -49,7 +49,7 @@ describe('built-in views', () => {
     await ensureBuiltinViews(other.ctx);
     expect((await loadViews(other.ctx)).map((v) => v.id)).toEqual((await loadViews(t.ctx)).map((v) => v.id));
     await ensureBuiltinViews(t.ctx); // idempotent
-    expect(await loadViews(t.ctx)).toHaveLength(7);
+    expect(await loadViews(t.ctx)).toHaveLength(8);
   });
 
   it('[VIEW-08] seed filter, sort, grouping and drop rules match the spec table', async () => {
@@ -58,7 +58,7 @@ describe('built-in views', () => {
       (await loadViews(t.ctx)).map((v) => [v.name, { filter: formatFilter(v.filter, schema.filter), sort: v.sort, group: v.group_by, rules: v.drop_rules }]),
     );
     expect(summary).toEqual({
-      Inbox: { filter: 'open & inbox', sort: { kind: 'fields', fields: [{ field: 'created_at', dir: 'desc' }] }, group: null, rules: [] },
+      Inbox: { filter: 'open & inbox & no do & no tags & !someday', sort: { kind: 'fields', fields: [{ field: 'created_at', dir: 'desc' }] }, group: null, rules: [] },
       Today: {
         filter: 'open & (do <= today | due <= today | deadline <= today)', sort: { kind: 'manual' }, group: { by: 'root' },
         rules: [{ field: 'do_date', action: 'set', value: { rel: 'today' } }],
@@ -68,12 +68,13 @@ describe('built-in views', () => {
         rules: [{ field: 'do_date', action: 'set', value: { rel: 'tomorrow' } }],
       },
       'This week': { filter: 'open & do in this_week', sort: { kind: 'fields', fields: [{ field: 'do_date', dir: 'asc' }] }, group: { by: 'field', field: 'do_date' }, rules: [] },
-      Anytime: { filter: 'open & no do & !#someday & !inbox', sort: { kind: 'manual' }, group: { by: 'root' }, rules: [] },
-      Someday: { filter: 'open & #someday', sort: { kind: 'manual' }, group: { by: 'root' }, rules: [{ field: 'do_date', action: 'clear' }] },
+      Anytime: { filter: 'open & no do & !someday', sort: { kind: 'manual' }, group: { by: 'root' }, rules: [] },
+      Someday: { filter: 'open & someday', sort: { kind: 'manual' }, group: { by: 'root' }, rules: [{ field: 'do_date', action: 'clear' }] },
       Logbook: {
         filter: 'done | cancelled', sort: { kind: 'fields', fields: [{ field: 'completed_at', dir: 'desc' }] }, group: null,
         rules: [{ field: 'status', action: 'set', value: 'done' }],
       },
+      'All tasks': { filter: '', sort: { kind: 'manual' }, group: { by: 'root' }, rules: [{ field: 'inbox', action: 'set', value: true }] },
     });
   });
 
@@ -191,7 +192,7 @@ describe('drop and add rules', () => {
   it('[DROP-07] uninvertible views without explicit rules are not drop targets', async () => {
     const schema = await t.schema();
     const targets = Object.fromEntries((await loadViews(t.ctx)).map((v) => [v.name, isDropTarget(t.ctx, schema, v)]));
-    expect(targets).toEqual({ Inbox: true, Today: true, Upcoming: true, 'This week': true, Anytime: true, Someday: true, Logbook: true });
+    expect(targets).toEqual({ Inbox: true, Today: true, Upcoming: true, 'This week': true, Anytime: true, Someday: true, Logbook: true, 'All tasks': true });
     expect(isDropTarget(t.ctx, schema, customView('deadline within next 7d'))).toBe(false);
     expect(isDropTarget(t.ctx, schema, customView('created_by = hermes'))).toBe(false);
     expect(isDropTarget(t.ctx, schema, customView('#work | #vps'))).toBe(false);
@@ -200,10 +201,10 @@ describe('drop and add rules', () => {
 
   it('[DROP-10] undoing a drop reverts all its changes in one transaction', async () => {
     await addMockProperties(t);
-    const id = await t.task({ title: 'x', tags: ['someday'], status: 'done' });
+    const id = await t.task({ title: 'x', someday: true, status: 'done', do_date: '2026-10-01' });
     const before = await task(id);
     const { set } = await drop(await builtin('anytime'), [id]);
-    expect(await task(id)).toMatchObject({ status: 'open', tags: [] });
+    expect(await task(id)).toMatchObject({ status: 'open', someday: 0, do_date: null });
     await t.storage.mutate(set.inverse);
     const after = await task(id);
     expect(after).toMatchObject({ status: before.status, tags: before.tags, completed_at: before.completed_at });

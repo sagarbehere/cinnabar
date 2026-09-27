@@ -24,10 +24,10 @@ const draft: ViewDraft = {
   completed_children: 'collapsed', pinned: true,
 };
 const rows: PreviewRow[] = [
-  { id: 'a', title: 'Todo app', depth: 0, heading: true, meta: 'context' },
-  { id: 'b', title: 'Raw SQL WHERE through Kysely', depth: 1, heading: false, meta: 'P1 · 1h' },
-  { id: 'c', title: 'Relay on sync host', depth: 1, heading: false, meta: '1h' },
-  { id: 'd', title: 'Service the water purifier', depth: 0, heading: false, meta: 'P2' },
+  { id: 'a', title: 'Todo app', depth: 0, context: true, meta: '' },
+  { id: 'b', title: 'Raw SQL WHERE through Kysely', depth: 1, context: false, meta: 'P1 · 1h' },
+  { id: 'c', title: 'Relay on sync host', depth: 1, context: false, meta: '1h' },
+  { id: 'd', title: 'Service the water purifier', depth: 0, context: false, meta: 'P2' },
 ];
 const ok: RuleCheck = { inferred: [{ field: 'do_date', action: 'set', value: 'Today' }], alreadyMatches: false, problems: [] };
 const bad: RuleCheck = { inferred: [], alreadyMatches: false, problems: ['A new task: These rules don’t make the task match “This week”.'] };

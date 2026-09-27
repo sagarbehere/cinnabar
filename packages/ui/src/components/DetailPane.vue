@@ -18,6 +18,10 @@ export interface DetailTask {
   deadline: string | null;
   tags: string[];
   footer: string;
+  /** [UI-44] Values the task inherits, with the title of the task they come from. */
+  inherited?: Partial<Record<'do_date' | 'due_date' | 'deadline', string>> | undefined;
+  /** [DATA-28], [DATA-30] Own and effective yes/no values, and where an inherited one comes from. */
+  flags?: Record<'inbox' | 'someday', { own: boolean | null; effective: boolean; from?: string | undefined }> | undefined;
 }
 
 const props = defineProps<{ task: DetailTask; breadcrumb: string[]; properties: PropertyField[]; today: string }>();
@@ -26,6 +30,8 @@ const emit = defineEmits<{
   pick: [kind: 'do_date' | 'due_date' | 'deadline' | 'tags' | 'property', key?: string];
   'set-property': [key: string, value: unknown];
   'toggle-complete': [];
+  /** Sets the task's own yes/no value; null inherits again. */
+  'set-flag': [field: 'inbox' | 'someday', value: boolean | null];
   'edit-fields': [];
   close: [];
 }>();
@@ -75,12 +81,28 @@ const when = (d: string | null) => (d === null ? null : d === props.today ? 'Tod
       <FieldRow label="Due">
         <button type="button" class="value" @click="emit('pick', 'due_date')">
           <template v-if="task.due_date">{{ when(task.due_date) }}</template><span v-else class="placeholder">Add due date</span>
+          <span v-if="task.inherited?.due_date" class="from">from {{ task.inherited.due_date }}</span>
         </button>
       </FieldRow>
       <FieldRow label="Deadline">
         <button type="button" class="value" @click="emit('pick', 'deadline')">
           <span v-if="task.deadline" class="red">{{ when(task.deadline) }}</span><span v-else class="placeholder">Add deadline</span>
+          <span v-if="task.inherited?.deadline" class="from">from {{ task.inherited.deadline }}</span>
         </button>
+      </FieldRow>
+      <FieldRow v-for="f in (task.flags ? (['inbox', 'someday'] as const) : [])" :key="f" :label="f === 'inbox' ? 'Inbox' : 'Someday'">
+        <select
+          v-if="task.flags"
+          class="flag"
+          :aria-label="f === 'inbox' ? 'In the Inbox' : 'In Someday'"
+          :value="task.flags[f].own === null ? 'inherit' : task.flags[f].own ? 'yes' : 'no'"
+          @change="emit('set-flag', f, ({ inherit: null, yes: true, no: false } as const)[($event.target as HTMLSelectElement).value as 'inherit' | 'yes' | 'no'])"
+        >
+          <option value="yes">Yes</option>
+          <option value="no">No</option>
+          <option value="inherit">{{ task.flags[f].from ? `As parent (${task.flags[f].effective ? 'yes' : 'no'})` : 'Not set (no)' }}</option>
+        </select>
+        <span v-if="task.flags?.[f].own === null && task.flags[f].from" class="from">from {{ task.flags[f].from }}</span>
       </FieldRow>
       <FieldRow label="Tags">
         <button type="button" class="value" @click="emit('pick', 'tags')">
@@ -105,6 +127,22 @@ const when = (d: string | null) => (d === null ? null : d === props.today ? 'Tod
 </template>
 
 <style scoped>
+.from {
+  margin-left: 8px;
+  font-size: 12.5px;
+  color: var(--mute);
+}
+
+.flag {
+  height: 28px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--pane);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+}
+
 .pane {
   width: 408px;
   flex-shrink: 0;

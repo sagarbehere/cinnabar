@@ -193,6 +193,7 @@ async function rename(id: string, title: string) {
           :usage="store.state.settings.usage"
           :preview="store.state.settings.preview"
           :key-error="store.state.settings.keyError"
+          :builtin-inherited="store.builtinInherited.value"
           @select="(k) => store!.selectProperty(k)"
           @create="store.settingsActions.create()"
           @update="(k, e) => store!.settingsActions.update(k, e)"
@@ -200,6 +201,7 @@ async function rename(id: string, title: string) {
           @preview-type="(k, t) => store!.settingsActions.previewType(k, t)"
           @change-type="(k, t, c) => store!.settingsActions.changeType(k, t, c)"
           @delete="(k) => store!.settingsActions.remove(k)"
+          @set-inherited="(f, on) => store!.settingsActions.setInherited(f, on)"
         />
       </template>
     </SettingsScreen>
@@ -253,6 +255,7 @@ async function rename(id: string, title: string) {
         @pick="(kind, key) => store!.pickField(kind, key)"
         @set-property="(key, value) => store!.run('task.setProperty', { key, value })"
         @toggle-complete="store.run('task.toggleComplete')"
+        @set-flag="(f, v) => store!.run('task.setFlag', { field: f, value: v })"
         @edit-fields="store.openSettings('properties')"
         @close="store.state.detailOpen = false"
       />

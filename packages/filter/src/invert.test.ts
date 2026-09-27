@@ -36,6 +36,11 @@ describe('invert', () => {
     expect(inv(text('no tags & #work'))).toEqual(uninvertible(/No single change/));
   });
 
+  it('[INV-25] someday and !someday set the value, like inbox', () => {
+    expect(inv(text('open & someday'))).toEqual({ ok: true, changes: [{ field: 'someday', action: 'set', value: true }] });
+    expect(inv(text('open & no do & !someday'), task({ someday: 1 }))).toEqual({ ok: true, changes: [{ field: 'someday', action: 'set', value: false }] });
+  });
+
   it('[INV-25] inbox sets the flag; !inbox clears it', () => {
     expect(inv(text('open & inbox'))).toEqual({ ok: true, changes: [{ field: 'inbox', action: 'set', value: true }] });
     expect(inv(text('open & no do & !inbox'), task({ inbox: 1 }))).toEqual({ ok: true, changes: [{ field: 'inbox', action: 'set', value: false }] });
