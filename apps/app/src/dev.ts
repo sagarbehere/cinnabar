@@ -10,10 +10,17 @@ export function devClock(): Clock {
 }
 
 export async function devSeed(storage: StorageAdapter): Promise<void> {
-  if (!import.meta.env.DEV || new URLSearchParams(location.search).get('seed') !== 'fixture') return;
+  const seed = import.meta.env.DEV ? new URLSearchParams(location.search).get('seed') : null;
+  if (seed !== 'fixture' && seed !== 'large') return;
   const [row] = await storage.query<{ n: number }>({ sql: 'SELECT count(*) AS n FROM task', params: [] });
   if (row && row.n > 0) return;
-  const { loadFixture } = await import('../../../tests/fixtures/dataset');
-  // Evolu row ids must be real ids, so map the fixture's readable ones.
-  await loadFixture(storage, (id) => storage.idFromString(`fixture:${id}`));
+  // Evolu row ids must be real ids, so map the fixtures' readable ones.
+  const mapId = (id: string) => storage.idFromString(`fixture:${id}`);
+  if (seed === 'large') {
+    const { loadLargeDataset } = await import('../../../tests/perf/dataset');
+    await loadLargeDataset(storage, { tasks: 2000, mapId });
+  } else {
+    const { loadFixture } = await import('../../../tests/fixtures/dataset');
+    await loadFixture(storage, mapId);
+  }
 }

@@ -15,20 +15,20 @@ export interface KeyBinding {
   when?: (ctx: CommandContext) => boolean;
 }
 
-/** Actions only the UI can perform (moving the selection, opening pickers…). */
+/** Actions only the UI can perform (moving the selection, opening pickers…). Commands await them. */
 export interface UiActions {
-  openPalette(): void;
-  moveSelection(delta: number, extend: boolean): void;
-  openDetail(): void;
-  closeDetail(): void;
-  setExpanded(expanded: boolean): void;
-  startRename(): void;
-  openPicker(kind: 'do_date' | 'due_date' | 'deadline' | 'tags' | 'property' | 'move', propertyKey?: string): void;
-  editFilter(): void;
-  jumpToPinnedView(index: number): void;
-  showShortcuts(): void;
+  openPalette(): void | Promise<void>;
+  moveSelection(delta: number, extend: boolean): void | Promise<void>;
+  openDetail(): void | Promise<void>;
+  closeDetail(): void | Promise<void>;
+  setExpanded(expanded: boolean): void | Promise<void>;
+  startRename(): void | Promise<void>;
+  openPicker(kind: 'do_date' | 'due_date' | 'deadline' | 'tags' | 'property' | 'move', propertyKey?: string): void | Promise<void>;
+  editFilter(): void | Promise<void>;
+  jumpToPinnedView(index: number): void | Promise<void>;
+  showShortcuts(): void | Promise<void>;
   /** Ask for a new task's title, then run task.new / task.newSubtask with it. */
-  promptNewTask(kind: 'task' | 'subtask'): void;
+  promptNewTask(kind: 'task' | 'subtask'): void | Promise<void>;
 }
 
 /** What a command tells the app after it ran (for toasts and selection). */

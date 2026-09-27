@@ -5,7 +5,7 @@ import {
   ComboboxContent, ComboboxEmpty, ComboboxGroup, ComboboxInput, ComboboxItem, ComboboxLabel, ComboboxRoot, ComboboxViewport,
   DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle, VisuallyHidden,
 } from 'reka-ui';
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import Icon from './Icon.vue';
 
 export interface PickerItem {
@@ -59,6 +59,10 @@ const groups = computed(() => {
   return out;
 });
 
+// Enter always picks the top match: re-highlight the first item whenever the list changes.
+const root = ref<{ highlightFirstItem?: () => void }>();
+watch(shown, () => nextTick(() => root.value?.highlightFirstItem?.()), { immediate: true, flush: 'post' });
+
 const onPick = (value: unknown) => {
   if (typeof value !== 'string' || !value) return;
   emit('pick', value);
@@ -73,10 +77,18 @@ const onPick = (value: unknown) => {
       <DialogOverlay class="pk-overlay" />
       <DialogContent class="pk-dialog" :aria-describedby="undefined">
         <VisuallyHidden><DialogTitle>{{ title }}</DialogTitle><DialogDescription>{{ placeholder }}</DialogDescription></VisuallyHidden>
-        <ComboboxRoot :open="true" :ignore-filter="true" :reset-search-term-on-select="false" :model-value="null" @update:model-value="onPick">
+        <ComboboxRoot ref="root" :open="true" :ignore-filter="true" :reset-search-term-on-select="false" :model-value="null" @update:model-value="onPick">
           <div class="pk-input-row">
             <Icon name="search" :size="15" />
-            <ComboboxInput v-model="query" class="pk-input" :placeholder="placeholder" auto-focus :aria-label="title" />
+            <!-- The combobox swallows Escape (it would close its list), so close the picker here. -->
+            <ComboboxInput
+              v-model="query"
+              class="pk-input"
+              :placeholder="placeholder"
+              auto-focus
+              :aria-label="title"
+              @keydown.escape.prevent.stop="open = false"
+            />
           </div>
           <ComboboxContent class="pk-content" :dismissable="false">
             <ComboboxViewport class="pk-viewport">

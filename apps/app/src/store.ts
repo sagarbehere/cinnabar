@@ -251,25 +251,29 @@ export async function createAppStore(o: AppOptions) {
   };
 
   const ui: UiActions = {
-    openPalette: () => void openPicker('palette'),
+    openPalette: () => openPicker('palette'),
     moveSelection: (delta, extend) => moveSelection(delta, extend),
-    openDetail: () => (state.detailOpen = true),
+    openDetail: () => {
+      state.detailOpen = true;
+    },
     closeDetail: () => {
       if (state.picker) state.picker = null;
       else if (state.editingId) state.editingId = null;
       else state.detailOpen = false;
     },
-    setExpanded: (expanded) => void setExpanded(expanded),
-    startRename: () => (state.editingId = state.selection[0] ?? null),
-    openPicker: (kind, key) => void openPicker(kind, key),
-    editFilter: () => void openPicker('filter'),
-    jumpToPinnedView: (n) => {
-      const pinned = state.views.filter((v) => v.pinned);
-      const v = pinned[n - 1];
-      if (v) void selectView(v.id);
+    setExpanded: (expanded) => setExpanded(expanded),
+    startRename: () => {
+      state.editingId = state.selection[0] ?? null;
     },
-    showShortcuts: () => void openPicker('shortcuts'),
-    promptNewTask: (kind) => void openPicker(kind === 'task' ? 'new-task' : 'new-subtask'),
+    // P (priority) arrives with a fixed property: go straight to its values.
+    openPicker: (kind, key) => (kind === 'property' && key ? openPicker('property-value', key) : openPicker(kind)),
+    editFilter: () => openPicker('filter'),
+    jumpToPinnedView: async (n) => {
+      const v = state.views.filter((x) => x.pinned)[n - 1];
+      if (v) await selectView(v.id);
+    },
+    showShortcuts: () => openPicker('shortcuts'),
+    promptNewTask: (kind) => openPicker(kind === 'task' ? 'new-task' : 'new-subtask'),
   };
 
   const context = (): CommandContext => ({
@@ -283,12 +287,29 @@ export async function createAppStore(o: AppOptions) {
     notify,
   });
 
-  async function run(id: string, args?: unknown) {
+  // UI state is persisted without waiting: it never blocks a command (and Evolu doesn't always
+  // report completion for local-only tables).
+  // Commands run one after another, so a fast typist's keys apply in order (e.g. switching view,
+  // then moving the selection in the new view).
+  let queue: Promise<void> = Promise.resolve();
+  function run(id: string, args?: unknown, o: { fromKey?: boolean } = {}): Promise<void> {
+    queue = queue.then(() => {
+      // A key pressed while a picker was opening belongs to the picker, not the list.
+      if (o.fromKey && state.picker) return;
+      return runNow(id, args);
+    });
+    return queue;
+  }
+
+  async function runNow(id: string, args?: unknown) {
     const completing = id === 'task.toggleComplete' ? state.selection.filter((s) => state.rows.get(s)?.status === 'open') : [];
     try {
+      const before = undo.nextUndo;
       await registry.run(id, context(), args);
       completing.forEach((c) => state.lingering.add(c)); // [UI-17]
-      await refresh();
+      // Refresh right away after data changes (the live query would catch them too, a moment later).
+      const changedData = id === 'edit.undo' || id === 'edit.redo' || undo.nextUndo !== before || createdId !== null;
+      if (changedData) await refresh();
       if (createdId) {
         const created = createdId;
         createdId = null;
@@ -334,13 +355,13 @@ export async function createAppStore(o: AppOptions) {
       const parent = id.slice(2);
       if (expanded) state.expandedCompleted.add(parent);
       else state.expandedCompleted.delete(parent);
-      await o.localState.set('expandedCompleted', [...state.expandedCompleted]); // [UI-15]
+      void o.localState.set('expandedCompleted', [...state.expandedCompleted]); // [UI-15]
       await loadOutline();
       return;
     }
     if (expanded) state.collapsed.delete(id);
     else state.collapsed.add(id);
-    await o.localState.set('collapsed', [...state.collapsed]);
+    void o.localState.set('collapsed', [...state.collapsed]);
   }
 
   async function toggleCompleted(parentId: string) {
@@ -354,7 +375,7 @@ export async function createAppStore(o: AppOptions) {
     state.activeId = null;
     state.anchor = null;
     state.lingering = new Set(); // [UI-17] leaving the view drops struck-through tasks
-    await o.localState.set('lastView', id);
+    void o.localState.set('lastView', id);
     await loadOutline();
   }
 

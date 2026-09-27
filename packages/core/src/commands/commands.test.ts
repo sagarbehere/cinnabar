@@ -13,17 +13,17 @@ let ctx: CommandContext;
 const registry = createDefaultRegistry();
 const uiCalls: string[] = [];
 const ui: UiActions = {
-  openPalette: () => uiCalls.push('palette'),
-  moveSelection: (d, e) => uiCalls.push(`select ${d} ${e}`),
-  openDetail: () => uiCalls.push('detail'),
-  closeDetail: () => uiCalls.push('close'),
-  setExpanded: (x) => uiCalls.push(`expand ${x}`),
-  startRename: () => uiCalls.push('rename'),
-  openPicker: (k) => uiCalls.push(`picker ${k}`),
-  editFilter: () => uiCalls.push('filter'),
-  jumpToPinnedView: (n) => uiCalls.push(`jump ${n}`),
-  showShortcuts: () => uiCalls.push('shortcuts'),
-  promptNewTask: (k) => uiCalls.push(`new ${k}`),
+  openPalette: () => void uiCalls.push('palette'),
+  moveSelection: (d, e) => void uiCalls.push(`select ${d} ${e}`),
+  openDetail: () => void uiCalls.push('detail'),
+  closeDetail: () => void uiCalls.push('close'),
+  setExpanded: (x) => void uiCalls.push(`expand ${x}`),
+  startRename: () => void uiCalls.push('rename'),
+  openPicker: (k) => void uiCalls.push(`picker ${k}`),
+  editFilter: () => void uiCalls.push('filter'),
+  jumpToPinnedView: (n) => void uiCalls.push(`jump ${n}`),
+  showShortcuts: () => void uiCalls.push('shortcuts'),
+  promptNewTask: (k) => void uiCalls.push(`new ${k}`),
 };
 
 beforeEach(async () => {

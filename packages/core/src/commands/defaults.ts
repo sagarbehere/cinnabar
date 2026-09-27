@@ -27,8 +27,8 @@ const ui = (ctx: CommandContext) => {
   return ctx.ui;
 };
 
-function uiCommand(id: string, title: string, keys: Command['keys'], run: (ctx: CommandContext) => void, when?: Command['when']): Command {
-  return { id, title, ...(keys ? { keys } : {}), ...(when ? { when } : {}), run: async (ctx) => run(ctx) };
+function uiCommand(id: string, title: string, keys: Command['keys'], run: (ctx: CommandContext) => void | Promise<void>, when?: Command['when']): Command {
+  return { id, title, ...(keys ? { keys } : {}), ...(when ? { when } : {}), run: async (ctx) => { await run(ctx); } };
 }
 
 async function siblingNeighbour(ctx: CommandContext, id: string, direction: -1 | 1): Promise<Position | null> {

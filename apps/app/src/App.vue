@@ -19,13 +19,14 @@ const focusList = async () => {
 function onKey(e: KeyboardEvent) {
   const s = store.value;
   if (!s || s.state.picker) return; // the open picker handles its own keys
+  if (s.state.editingId) return; // an inline edit has started, even if its input isn't focused yet
   if (isTextField(document.activeElement) && e.key !== 'Escape') return; // typing isn't a shortcut
   const keys = keyString(e, platform);
   if (!keys) return;
   const command = s.registry.commandForKeys(keys, s.context());
   if (!command) return;
   e.preventDefault();
-  void s.run(command.id);
+  void s.run(command.id, undefined, { fromKey: true });
 }
 
 onMounted(async () => {

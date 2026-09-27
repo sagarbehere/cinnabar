@@ -1,0 +1,114 @@
+import { activeTitle, expect, pickerOpen, row, test } from './support';
+
+const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
+
+test.describe('keyboard only', () => {
+  test('[CMD-06] create, nest, complete, edit properties, switch views and undo without a mouse', async ({ keyboardOnly: page }) => {
+    // Create: N asks for a title; the new task lands in Today (the view's add rules set do → today).
+    await page.keyboard.press('n');
+    await pickerOpen(page, 'New task');
+    await page.keyboard.type('Write the release notes');
+    await page.keyboard.press('Enter');
+    await expect(row(page, 'Write the release notes')).toBeVisible();
+    expect(await activeTitle(page)).toBe('Write the release notes');
+
+    // A second task, then nest it under the first with Tab.
+    await page.keyboard.press('n');
+    await pickerOpen(page, 'New task');
+    await page.keyboard.type('Collect screenshots');
+    await page.keyboard.press('Enter');
+    await expect(row(page, 'Collect screenshots')).toHaveAttribute('aria-level', '1');
+    await page.keyboard.press('Tab');
+    await expect(row(page, 'Collect screenshots')).toHaveAttribute('aria-level', '2');
+    await expect(row(page, 'Write the release notes')).toHaveAttribute('aria-expanded', 'true');
+
+    // Edit properties: P sets priority, D sets the do date in natural language.
+    await page.keyboard.press('p');
+    await pickerOpen(page, 'Priority');
+    await page.keyboard.type('P2');
+    await page.keyboard.press('Enter');
+    await expect(row(page, 'Collect screenshots').locator('.chip', { hasText: 'P2' })).toBeVisible();
+
+    // Complete with X: it stays visible, struck through, until we leave the view ([UI-17]).
+    await page.keyboard.press('x');
+    await expect(row(page, 'Collect screenshots')).toHaveClass(/struck/);
+    await expect(row(page, 'Collect screenshots').getByRole('checkbox')).toHaveAttribute('aria-checked', 'true');
+
+    // Undo brings it back to open.
+    await page.keyboard.press(`${mod}+z`);
+    await expect(row(page, 'Collect screenshots').getByRole('checkbox')).toHaveAttribute('aria-checked', 'false');
+
+    // Switch views with ⌘3 (Upcoming) and back with ⌘2 (Today).
+    await page.keyboard.press(`${mod}+3`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Upcoming');
+    await expect(row(page, 'Service the water purifier')).toBeVisible();
+    await page.keyboard.press(`${mod}+2`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Today');
+
+    // Rename inline with Enter; Escape cancels.
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('textbox', { name: 'Title' })).toBeFocused(); // with the title selected
+    await page.keyboard.type('Renamed by keyboard');
+    await page.keyboard.press('Enter');
+    await expect(row(page, 'Renamed by keyboard')).toBeVisible();
+  });
+
+  test('[CMD-13] the date, tag, move and property pickers work by keyboard', async ({ keyboardOnly: page }) => {
+    await page.keyboard.press('ArrowDown'); // Evolu spike
+    await page.keyboard.press('ArrowDown'); // Raw SQL WHERE through Kysely
+    expect(await activeTitle(page)).toBe('Raw SQL WHERE through Kysely');
+
+    // Tags: # opens the picker; type a new tag and Enter creates it; Esc closes.
+    await page.keyboard.press('#');
+    await expect(page.getByRole('combobox', { name: 'Tags' })).toBeFocused();
+    await page.keyboard.type('review');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Escape');
+    await expect(row(page, 'Raw SQL WHERE').getByText('#review')).toBeVisible();
+
+    // Deadline: ⇧L, pick with arrows.
+    await page.keyboard.press('Shift+L');
+    await pickerOpen(page, 'Deadline');
+    await page.keyboard.type('oct 10');
+    await page.keyboard.press('Enter');
+    await expect(row(page, 'Raw SQL WHERE').getByText('Sat 10 Oct')).toBeVisible();
+
+    // Any property: "." then choose the property, then the value.
+    await page.keyboard.press('.');
+    await pickerOpen(page, 'Set a property');
+    await page.keyboard.type('energy');
+    await page.keyboard.press('Enter');
+    await pickerOpen(page, 'Energy');
+    await page.keyboard.type('low');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Space');
+    await expect(page.getByLabel('Task details')).toContainText('low');
+    await page.keyboard.press('Escape');
+
+    // Move: M, choose the Home task; the task is nested there.
+    await page.keyboard.press('m');
+    await pickerOpen(page, 'Move to…');
+    await page.keyboard.type('Home');
+    await expect(page.getByRole('option', { name: 'Home', exact: true })).toHaveAttribute('data-highlighted', '');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('status')).toContainText('Move');
+    await expect(page.getByText('Home', { exact: true }).first()).toBeVisible();
+  });
+
+  test('[CMD-14] the do-date picker takes natural language', async ({ keyboardOnly: page }) => {
+    await page.keyboard.press(`${mod}+1`); // Inbox
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Inbox');
+    await page.keyboard.press('ArrowDown');
+    const title = await activeTitle(page);
+    await page.keyboard.press('d');
+    await pickerOpen(page, 'When');
+    await page.keyboard.type('tmrw');
+    await expect(page.getByRole('option', { name: /Mon 28 Sep/ })).toBeVisible();
+    await page.keyboard.press('Enter');
+    // It left the Inbox (it has a do date now) and shows up in Upcoming.
+    await expect(row(page, String(title))).toHaveCount(0);
+    await page.keyboard.press(`${mod}+3`);
+    await expect(row(page, String(title))).toBeVisible();
+  });
+});

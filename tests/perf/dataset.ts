@@ -16,13 +16,16 @@ function rng(seed: number) {
 
 const TAGS = ['work', 'home', 'calls', 'admin', 'vps', 'sync', 'errand', 'reading', 'someday', 'health', 'money', 'garden'];
 
-export async function loadLargeDataset(storage: StorageAdapter, { tasks = 10_000, maxDepth = 8, seed = 42 } = {}): Promise<{ deepest: number }> {
+export async function loadLargeDataset(
+  storage: StorageAdapter,
+  { tasks = 10_000, maxDepth = 8, seed = 42, mapId = (id: string) => id }: { tasks?: number; maxDepth?: number; seed?: number; mapId?: (id: string) => string } = {},
+): Promise<{ deepest: number }> {
   const random = rng(seed);
   const pick = <T>(xs: readonly T[]) => xs[Math.floor(random() * xs.length)] as T;
   const ops: MutationOp[] = FIXTURE_PROPERTIES.map((p, i) => ({
     type: 'insert', table: 'property_def',
     values: {
-      id: p.id, key: p.key, name: p.name, type: p.type, default_value: null, show_as_chip: p.showAsChip ? 1 : 0, order_key: `a${i}`,
+      id: mapId(p.id), key: p.key, name: p.name, type: p.type, default_value: null, show_as_chip: p.showAsChip ? 1 : 0, order_key: `a${i}`,
       options: JSON.stringify((p.options ?? []).map((label) => ({ id: optionId(p.key, label), label }))),
     },
   }));
@@ -30,7 +33,7 @@ export async function loadLargeDataset(storage: StorageAdapter, { tasks = 10_000
   const ids: string[] = [];
   let deepest = 0;
   for (let i = 0; i < tasks; i++) {
-    const id = `t${i}`;
+    const id = mapId(`t${i}`);
     // Roots first, then attach to a random earlier task that still has room below it.
     let parent: number | null = null;
     if (i >= 60) {
@@ -67,7 +70,7 @@ export async function loadLargeDataset(storage: StorageAdapter, { tasks = 10_000
     for (const [propertyId, value] of props) {
       ops.push({
         type: 'insert', table: 'task_prop',
-        values: { id: storage.idFromString(`task_prop:${id}:${propertyId}`), task_id: id, property_id: propertyId, value: JSON.stringify(value), orphaned: null },
+        values: { id: storage.idFromString(`task_prop:${id}:${mapId(propertyId)}`), task_id: id, property_id: mapId(propertyId), value: JSON.stringify(value), orphaned: null },
       });
     }
   }
