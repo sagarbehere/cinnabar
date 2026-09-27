@@ -1,0 +1,200 @@
+import { readFileSync } from 'node:fs';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { getTask, loadSchema } from '../query';
+import { SCHEMA } from '@cmtodo/storage';
+import { createTestCore, type TestCore } from '../testing';
+import { builtinViewId, ensureBuiltinViews, getView, type View } from '../views';
+import { createDefaultRegistry, moveToTargets } from './defaults';
+import { CommandRegistry, formatKeys, type CommandContext, type UiActions } from './registry';
+import { UndoStack } from './undo';
+
+let t: TestCore;
+let ctx: CommandContext;
+const registry = createDefaultRegistry();
+const uiCalls: string[] = [];
+const ui: UiActions = {
+  openPalette: () => uiCalls.push('palette'),
+  moveSelection: (d, e) => uiCalls.push(`select ${d} ${e}`),
+  openDetail: () => uiCalls.push('detail'),
+  closeDetail: () => uiCalls.push('close'),
+  setExpanded: (x) => uiCalls.push(`expand ${x}`),
+  startRename: () => uiCalls.push('rename'),
+  openPicker: (k) => uiCalls.push(`picker ${k}`),
+  editFilter: () => uiCalls.push('filter'),
+  jumpToPinnedView: (n) => uiCalls.push(`jump ${n}`),
+  showShortcuts: () => uiCalls.push('shortcuts'),
+};
+
+beforeEach(async () => {
+  t = createTestCore();
+  await ensureBuiltinViews(t.ctx);
+  uiCalls.length = 0;
+  ctx = { core: t.ctx, undo: new UndoStack(), selection: [], editing: false, ui, schema: () => loadSchema(t.ctx) };
+});
+
+const run = (id: string, args?: unknown, over: Partial<CommandContext> = {}) => registry.run(id, { ...ctx, ...over }, args);
+const title = async (id: string) => (await getTask(t.ctx, await t.schema(), id))?.title;
+const view = (key: string) => getView(t.ctx, builtinViewId(t.ctx, key));
+
+// The seed keymap from docs/spec/commands.md, in the registry's notation.
+const KEYMAP: [string, string[]][] = [
+  ['palette.open', ['Mod+K']],
+  ['task.new', ['N', 'Mod+N']],
+  ['task.newSubtask', ['Shift+N']],
+  ['selection.down', ['ArrowDown', 'J']],
+  ['selection.up', ['ArrowUp', 'K']],
+  ['selection.extendDown', ['Shift+ArrowDown']],
+  ['selection.extendUp', ['Shift+ArrowUp']],
+  ['task.rename', ['Enter']],
+  ['detail.open', ['Space', 'Mod+ArrowDown']],
+  ['detail.close', ['Escape']],
+  ['task.indent', ['Mod+]', 'Tab']],
+  ['task.outdent', ['Mod+[', 'Shift+Tab']],
+  ['task.moveUp', ['Alt+ArrowUp']],
+  ['task.moveDown', ['Alt+ArrowDown']],
+  ['tree.expand', ['ArrowRight']],
+  ['tree.collapse', ['ArrowLeft']],
+  ['task.toggleComplete', ['X', 'Mod+.']],
+  ['task.moveTo', ['M']],
+  ['task.setDoDate', ['D']],
+  ['task.setDueDate', ['Shift+D']],
+  ['task.setDeadline', ['Shift+L']],
+  ['task.setTags', ['#']],
+  ['task.setPriority', ['P']],
+  ['task.setProperty', ['.']],
+  ['view.editFilter', ['/']],
+  ...Array.from({ length: 9 }, (_, i) => [`view.jump.${i + 1}`, [`Mod+${i + 1}`]] as [string, string[]]),
+  ['edit.undo', ['Mod+Z']],
+  ['edit.redo', ['Shift+Mod+Z']],
+  ['help.shortcuts', ['?']],
+];
+
+describe('registry', () => {
+  it('[CMD-01] every keymap action is a registered command, and the palette is built from the registry', () => {
+    for (const [id] of KEYMAP) expect(registry.get(id), id).toBeDefined();
+    const everything = { ...ctx, selection: ['x'], view: { sort: { kind: 'manual' } } as View };
+    expect(registry.available(everything).map((c) => c.id)).toEqual(expect.arrayContaining(KEYMAP.map(([id]) => id).filter((id) => id !== 'edit.undo' && id !== 'edit.redo')));
+    expect(registry.get('task.delete')).toBeDefined(); // actions without a default key are still commands
+  });
+
+  it('[CMD-03] a command is offered and runnable only when its when() is true', async () => {
+    expect(registry.available(ctx).map((c) => c.id)).not.toContain('task.indent'); // nothing selected
+    await expect(run('task.indent')).rejects.toThrow('“Indent” isn’t available right now.');
+    expect(registry.available({ ...ctx, selection: ['a'] }).map((c) => c.id)).toContain('task.indent');
+  });
+
+  it('[CMD-04] registering a duplicate id fails', () => {
+    const r = new CommandRegistry();
+    r.register({ id: 'x', title: 'X', run: async () => {} });
+    expect(() => r.register({ id: 'x', title: 'X again', run: async () => {} })).toThrow('A command with id "x" is already registered.');
+  });
+
+  it('[CMD-07] the default keymap binds the spec’s keys; Ctrl replaces ⌘ off macOS', () => {
+    for (const [id, keys] of KEYMAP) expect(registry.get(id)!.keys!.map((k) => k.keys), id).toEqual(keys);
+    expect(formatKeys('Mod+K', 'mac')).toBe('⌘K');
+    expect(formatKeys('Mod+K', 'other')).toBe('Ctrl+K');
+    expect(formatKeys('Shift+Mod+Z', 'mac')).toBe('⇧⌘Z');
+    expect(formatKeys('Shift+Mod+Z', 'other')).toBe('Shift+Ctrl+Z');
+    expect(formatKeys('Alt+ArrowUp', 'mac')).toBe('⌥↑');
+    expect(formatKeys('Mod+.', 'mac')).toBe('⌘.');
+  });
+
+  it('[CMD-05] docs/generated/keyboard.md matches the registry', async () => {
+    const { generateKeyboardDoc } = await import('../../../../scripts/docs-gen/keyboard');
+    const committed = readFileSync(new URL('../../../../docs/generated/keyboard.md', import.meta.url), 'utf8');
+    expect(committed).toContain(generateKeyboardDoc(registry));
+  });
+
+  it('[CMD-12] Tab indents only when no text field is being edited; ⌘] always does', () => {
+    const selected = { ...ctx, selection: ['a'] };
+    expect(registry.commandForKeys('Tab', selected)?.id).toBe('task.indent');
+    expect(registry.commandForKeys('Tab', { ...selected, editing: true })).toBeUndefined();
+    expect(registry.commandForKeys('Mod+]', { ...selected, editing: true })?.id).toBe('task.indent');
+    expect(registry.commandForKeys('Shift+Tab', { ...selected, editing: true })).toBeUndefined();
+  });
+
+  it('UI-only commands delegate to the UI', async () => {
+    await run('palette.open');
+    await run('selection.down');
+    await run('task.setDoDate', undefined, { selection: ['a'] });
+    expect(uiCalls).toEqual(['palette', 'select 1 false', 'picker do_date']);
+  });
+});
+
+describe('task commands', () => {
+  it('[CMD-09] moving among siblings is only available in manually sorted views', async () => {
+    const a = await t.task({ title: 'a' });
+    const b = await t.task({ title: 'b' });
+    const manual = { ...ctx, selection: [b], view: await view('today') };
+    const sorted = { ...ctx, selection: [b], view: await view('upcoming') };
+    expect(registry.available(manual).map((c) => c.id)).toContain('task.moveUp');
+    expect(registry.available(sorted).map((c) => c.id)).not.toContain('task.moveUp');
+    await registry.run('task.moveUp', manual, undefined);
+    const order = await t.storage.query({ sql: 'SELECT id FROM task ORDER BY order_key', params: [] });
+    expect(order.map((r) => r.id)).toEqual([b, a]);
+  });
+
+  it('[CMD-10] new task in a view applies the view’s add rules', async () => {
+    await run('task.new', { title: 'call mum' }, { view: await view('today') });
+    await run('task.new', { title: 'someday maybe' }, { view: await view('someday') });
+    const rows = await t.storage.query({ sql: 'SELECT title, do_date FROM task ORDER BY title', params: [] });
+    expect(rows).toEqual([{ title: 'call mum', do_date: '2026-09-27' }, { title: 'someday maybe', do_date: null }]);
+    const tags = await t.storage.query({ sql: 'SELECT tag FROM task_tag', params: [] });
+    expect(tags).toEqual([{ tag: 'someday' }]);
+  });
+
+  it('[CMD-11] Move to… lists tasks and drop-target views; a task reparents, a view applies its rules', async () => {
+    const project = await t.task({ title: 'Project' });
+    const x = await t.task({ title: 'x' });
+    await t.storage.mutate([{
+      type: 'insert', table: 'view',
+      values: { id: 'deadlines', name: 'Deadlines ≤ 7 days', filter: JSON.stringify({ field: 'deadline', op: 'within', value: { rel: { nextDays: 7 } } }), drop_rules: '[]', order_key: 'z' },
+    }]);
+    const targets = await moveToTargets({ ...ctx, selection: [x] });
+    expect(targets.tasks.map((r) => r.title)).toEqual(['Project']);
+    expect(targets.views.map((v) => v.name)).not.toContain('Deadlines ≤ 7 days');
+    expect(targets.views.map((v) => v.name)).toContain('Today');
+    await run('task.moveTo', { task: project }, { selection: [x] });
+    expect((await getTask(t.ctx, await t.schema(), x))!.parent_id).toBe(project);
+    await run('task.moveTo', { view: builtinViewId(t.ctx, 'today') }, { selection: [x] });
+    expect((await getTask(t.ctx, await t.schema(), x))!.do_date).toBe('2026-09-27');
+    await expect(run('task.moveTo', { view: 'deadlines' }, { selection: [x] })).rejects.toThrow(/can’t be moved to “Deadlines ≤ 7 days”/);
+  });
+});
+
+describe('undo and redo', () => {
+  it('[CMD-15] undo is a local stack of inverse operations, never synced', async () => {
+    const a = await t.task({ title: 'a' });
+    await run('task.rename', { title: 'renamed' }, { selection: [a] });
+    expect(await title(a)).toBe('renamed');
+    await run('edit.undo');
+    expect(await title(a)).toBe('a');
+    // Nothing about undo is stored in the (synced) database.
+    expect(Object.keys(SCHEMA).some((table) => /undo|history/.test(table))).toBe(false);
+  });
+
+  it('[CMD-16] one command is one undo step, however many rows it changes', async () => {
+    const ids = [await t.task({ title: 'a' }), await t.task({ title: 'b' }), await t.task({ title: 'c' })];
+    await run('task.setTags', { tags: ['work', 'calls'] }, { selection: ids });
+    await run('task.toggleComplete', undefined, { selection: ids });
+    await run('edit.undo'); // un-complete all three
+    const rows = await t.storage.query({ sql: 'SELECT status FROM task', params: [] });
+    expect(rows.map((r) => r.status)).toEqual(['open', 'open', 'open']);
+    expect(await t.storage.query({ sql: 'SELECT count(*) AS n FROM task_tag WHERE isDeleted = 0', params: [] })).toEqual([{ n: 6 }]);
+    await run('edit.undo'); // remove all six tags
+    expect(await t.storage.query({ sql: 'SELECT count(*) AS n FROM task_tag WHERE isDeleted = 0', params: [] })).toEqual([{ n: 0 }]);
+  });
+
+  it('[CMD-17] redo re-applies the last undone command; a new command clears redo', async () => {
+    const a = await t.task({ title: 'a' });
+    await run('task.rename', { title: 'b' }, { selection: [a] });
+    await run('edit.undo');
+    await run('edit.redo');
+    expect(await title(a)).toBe('b');
+    await run('edit.undo');
+    expect(ctx.undo.canRedo).toBe(true);
+    await run('task.rename', { title: 'c' }, { selection: [a] });
+    expect(ctx.undo.canRedo).toBe(false);
+    expect(registry.available(ctx).map((c) => c.id)).not.toContain('edit.redo');
+  });
+});

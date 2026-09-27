@@ -1,0 +1,262 @@
+// The default commands and keymap (docs/spec/commands.md → Default keymap, [CMD-07]).
+import { CoreError } from '../context';
+import { loadViews, applyViewToTasksTx, createTaskInViewTx, getView, isDropTarget, type View } from '../views';
+import {
+  completeTaskTx, createTaskTx, deleteTaskTx, indentTx, inTx, moveTaskTx, outdentTx, reopenTaskTx, setPropertyTx, setTagsTx,
+  updateTaskTx, type Position,
+} from '../tasks';
+import { getTask, queryTasks } from '../query';
+import type { Tx } from '../tx';
+import { CommandRegistry, type Command, type CommandContext } from './registry';
+
+const notEditing = (ctx: CommandContext) => !ctx.editing;
+const hasSelection = (ctx: CommandContext) => ctx.selection.length > 0;
+/** [CMD-09] Sibling reordering only in manually sorted views. */
+const manualSort = (ctx: CommandContext) => hasSelection(ctx) && ctx.view?.sort.kind === 'manual';
+
+/** Runs a transaction over the selection and records it as one undo step ([CMD-16]). */
+async function undoable(ctx: CommandContext, label: string, fn: (tx: Tx) => Promise<void>): Promise<void> {
+  const set = await inTx(ctx.core, fn);
+  ctx.undo.push({ label, set });
+}
+
+const ui = (ctx: CommandContext) => {
+  if (!ctx.ui) throw new CoreError('This command needs the app’s user interface.');
+  return ctx.ui;
+};
+
+function uiCommand(id: string, title: string, keys: Command['keys'], run: (ctx: CommandContext) => void, when?: Command['when']): Command {
+  return { id, title, ...(keys ? { keys } : {}), ...(when ? { when } : {}), run: async (ctx) => run(ctx) };
+}
+
+async function siblingNeighbour(ctx: CommandContext, id: string, direction: -1 | 1): Promise<Position | null> {
+  const schema = await ctx.schema();
+  const task = await getTask(ctx.core, schema, id);
+  if (!task) return null;
+  const parent = (task.parent_id as string | null) ?? null;
+  const sibs = (await queryTasks(ctx.core, schema, parent ? { filter: { under: parent } } : {})).filter(
+    (r) => ((r.parent_id as string | null) ?? null) === parent,
+  );
+  const i = sibs.findIndex((s) => s.id === id);
+  const neighbour = sibs[i + direction];
+  if (!neighbour) return null;
+  return direction === -1 ? { before: neighbour.id } : { after: neighbour.id };
+}
+
+/** "Move to…" targets: any task (reparent) or a view that can take drops ([CMD-11], [DROP-07]). */
+export async function moveToTargets(ctx: CommandContext): Promise<{ tasks: { id: string; title: string }[]; views: View[] }> {
+  const schema = await ctx.schema();
+  const selected = new Set(ctx.selection);
+  const tasks = (await queryTasks(ctx.core, schema, { filter: { field: 'status', op: 'eq', value: 'open' } }))
+    .filter((t) => !selected.has(t.id))
+    .map((t) => ({ id: t.id, title: String(t.title) }));
+  const views = (await loadViews(ctx.core)).filter((v) => isDropTarget(ctx.core, schema, v));
+  return { tasks, views };
+}
+
+export function createDefaultRegistry(): CommandRegistry {
+  const r = new CommandRegistry();
+  const add = <A>(c: Command<A>) => r.register(c);
+
+  add(uiCommand('palette.open', 'Command palette / quick find', [{ keys: 'Mod+K' }], (ctx) => ui(ctx).openPalette()));
+
+  add<{ title: string }>({
+    id: 'task.new',
+    title: 'New task',
+    keys: [{ keys: 'N', when: notEditing }, { keys: 'Mod+N' }],
+    // [CMD-10] In a view, the view's add rules fill in the new task.
+    run: async (ctx, { title }) => {
+      const schema = await ctx.schema();
+      await undoable(ctx, 'New task', async (tx) => {
+        const view = ctx.view;
+        if (view) await createTaskInViewTx(tx, ctx.core, schema, view, { title });
+        else await createTaskTx(tx, ctx.core, schema, { title });
+      });
+    },
+  });
+  add<{ title: string }>({
+    id: 'task.newSubtask',
+    title: 'New subtask',
+    keys: [{ keys: 'Shift+N', when: notEditing }],
+    when: (ctx) => ctx.selection.length === 1,
+    run: async (ctx, { title }) => {
+      const schema = await ctx.schema();
+      await undoable(ctx, 'New subtask', async (tx) => void (await createTaskTx(tx, ctx.core, schema, { title, parentId: ctx.selection[0] as string })));
+    },
+  });
+
+  add(uiCommand('selection.down', 'Move selection down', [{ keys: 'ArrowDown' }, { keys: 'J', when: notEditing }], (ctx) => ui(ctx).moveSelection(1, false)));
+  add(uiCommand('selection.up', 'Move selection up', [{ keys: 'ArrowUp' }, { keys: 'K', when: notEditing }], (ctx) => ui(ctx).moveSelection(-1, false)));
+  add(uiCommand('selection.extendDown', 'Extend selection down', [{ keys: 'Shift+ArrowDown' }], (ctx) => ui(ctx).moveSelection(1, true)));
+  add(uiCommand('selection.extendUp', 'Extend selection up', [{ keys: 'Shift+ArrowUp' }], (ctx) => ui(ctx).moveSelection(-1, true)));
+
+  add<{ title?: string }>({
+    id: 'task.rename',
+    title: 'Rename title',
+    keys: [{ keys: 'Enter', when: notEditing }],
+    when: (ctx) => ctx.selection.length === 1,
+    run: async (ctx, args) => {
+      if (args?.title === undefined) return ui(ctx).startRename();
+      await undoable(ctx, 'Rename', (tx) => updateTaskTx(tx, ctx.core, ctx.selection[0] as string, { title: args.title as string }));
+    },
+  });
+
+  add(uiCommand('detail.open', 'Open detail pane', [{ keys: 'Space', when: notEditing }, { keys: 'Mod+ArrowDown' }], (ctx) => ui(ctx).openDetail(), hasSelection));
+  add(uiCommand('detail.close', 'Close detail pane', [{ keys: 'Escape' }], (ctx) => ui(ctx).closeDetail()));
+
+  add({
+    id: 'task.indent',
+    title: 'Indent',
+    // [CMD-12] Tab only when no text field is being edited.
+    keys: [{ keys: 'Mod+]' }, { keys: 'Tab', when: notEditing }],
+    when: hasSelection,
+    run: (ctx) => undoable(ctx, 'Indent', async (tx) => {
+      for (const id of ctx.selection) await indentTx(tx, ctx.core, id);
+    }),
+  });
+  add({
+    id: 'task.outdent',
+    title: 'Outdent',
+    keys: [{ keys: 'Mod+[' }, { keys: 'Shift+Tab', when: notEditing }],
+    when: hasSelection,
+    run: (ctx) => undoable(ctx, 'Outdent', async (tx) => {
+      for (const id of [...ctx.selection].reverse()) await outdentTx(tx, ctx.core, id);
+    }),
+  });
+
+  for (const [id, title, keys, direction] of [
+    ['task.moveUp', 'Move up among siblings', 'Alt+ArrowUp', -1],
+    ['task.moveDown', 'Move down among siblings', 'Alt+ArrowDown', 1],
+  ] as const) {
+    add({
+      id, title, keys: [{ keys }], when: manualSort,
+      run: async (ctx) => {
+        const target = ctx.selection[0] as string;
+        const position = await siblingNeighbour(ctx, target, direction);
+        if (!position) return;
+        const task = await getTask(ctx.core, await ctx.schema(), target);
+        await undoable(ctx, title, (tx) => moveTaskTx(tx, ctx.core, target, (task?.parent_id as string | null) ?? null, position));
+      },
+    });
+  }
+
+  add(uiCommand('tree.expand', 'Expand', [{ keys: 'ArrowRight', when: notEditing }], (ctx) => ui(ctx).setExpanded(true), hasSelection));
+  add(uiCommand('tree.collapse', 'Collapse', [{ keys: 'ArrowLeft', when: notEditing }], (ctx) => ui(ctx).setExpanded(false), hasSelection));
+
+  add<{ subtasks?: 'all' | 'only-this' } | undefined>({
+    id: 'task.toggleComplete',
+    title: 'Complete / reopen',
+    keys: [{ keys: 'X', when: notEditing }, { keys: 'Mod+.' }],
+    when: hasSelection,
+    run: async (ctx, args) => {
+      const schema = await ctx.schema();
+      await undoable(ctx, 'Complete', async (tx) => {
+        for (const id of ctx.selection) {
+          const task = await getTask(ctx.core, schema, id);
+          if (!task) continue;
+          if (task.status === 'open') await completeTaskTx(tx, ctx.core, id, { subtasks: args?.subtasks ?? 'all' });
+          else await reopenTaskTx(tx, ctx.core, id);
+        }
+      });
+    },
+  });
+
+  add<{ task: string } | { view: string } | undefined>({
+    id: 'task.moveTo',
+    title: 'Move to…',
+    keys: [{ keys: 'M', when: notEditing }],
+    when: hasSelection,
+    // [CMD-11] A task target reparents; a view target applies its drop rules.
+    run: async (ctx, target) => {
+      if (!target) return ui(ctx).openPicker('move');
+      const schema = await ctx.schema();
+      if ('task' in target) {
+        await undoable(ctx, 'Move', async (tx) => {
+          for (const id of ctx.selection) await moveTaskTx(tx, ctx.core, id, target.task);
+        });
+      } else {
+        const view = await getView(ctx.core, target.view);
+        if (!isDropTarget(ctx.core, schema, view)) throw new CoreError(`Tasks can’t be moved to “${view.name}”.`);
+        await undoable(ctx, `Move to ${view.name}`, async (tx) => void (await applyViewToTasksTx(tx, ctx.core, schema, view, ctx.selection)));
+      }
+    },
+  });
+
+  for (const [id, title, keys, field] of [
+    ['task.setDoDate', 'Set do date', 'D', 'do_date'],
+    ['task.setDueDate', 'Set due date', 'Shift+D', 'due_date'],
+    ['task.setDeadline', 'Set deadline', 'Shift+L', 'deadline'],
+  ] as const) {
+    add<{ date: string | null } | undefined>({
+      id, title, keys: [{ keys, when: notEditing }], when: hasSelection,
+      run: async (ctx, args) => {
+        if (args === undefined) return ui(ctx).openPicker(field);
+        await undoable(ctx, title, async (tx) => {
+          for (const t of ctx.selection) await updateTaskTx(tx, ctx.core, t, { [field]: args.date });
+        });
+      },
+    });
+  }
+
+  add<{ tags: string[] } | undefined>({
+    id: 'task.setTags',
+    title: 'Tags',
+    keys: [{ keys: '#', when: notEditing }],
+    when: hasSelection,
+    run: async (ctx, args) => {
+      if (args === undefined) return ui(ctx).openPicker('tags');
+      await undoable(ctx, 'Set tags', async (tx) => {
+        for (const t of ctx.selection) await setTagsTx(tx, ctx.core, t, args.tags);
+      });
+    },
+  });
+
+  for (const [id, title, keys, fixedKey] of [
+    ['task.setPriority', 'Priority', 'P', 'priority'],
+    ['task.setProperty', 'Set any property…', '.', undefined],
+  ] as const) {
+    add<{ key?: string; value: unknown } | undefined>({
+      id, title, keys: [{ keys, when: notEditing }], when: hasSelection,
+      run: async (ctx, args) => {
+        const key = fixedKey ?? args?.key;
+        if (args === undefined || key === undefined) return ui(ctx).openPicker('property', fixedKey);
+        const schema = await ctx.schema();
+        await undoable(ctx, `Set ${key}`, async (tx) => {
+          for (const t of ctx.selection) await setPropertyTx(tx, ctx.core, schema, t, key, args.value);
+        });
+      },
+    });
+  }
+
+  add({
+    id: 'task.delete',
+    title: 'Delete',
+    when: hasSelection,
+    run: (ctx) => undoable(ctx, 'Delete', async (tx) => {
+      for (const id of ctx.selection) await deleteTaskTx(tx, ctx.core, id);
+    }),
+  });
+
+  add(uiCommand('view.editFilter', 'Edit view filter', [{ keys: '/', when: notEditing }], (ctx) => ui(ctx).editFilter(), (ctx) => ctx.view !== undefined));
+  for (let n = 1; n <= 9; n++) {
+    add(uiCommand(`view.jump.${n}`, `Jump to pinned view ${n}`, [{ keys: `Mod+${n}` }], (ctx) => ui(ctx).jumpToPinnedView(n)));
+  }
+
+  add({
+    id: 'edit.undo',
+    title: 'Undo',
+    keys: [{ keys: 'Mod+Z' }],
+    when: (ctx) => ctx.undo.canUndo,
+    run: async (ctx) => void (await ctx.undo.undo(ctx.core.storage)),
+  });
+  add({
+    id: 'edit.redo',
+    title: 'Redo',
+    keys: [{ keys: 'Shift+Mod+Z' }],
+    when: (ctx) => ctx.undo.canRedo,
+    run: async (ctx) => void (await ctx.undo.redo(ctx.core.storage)),
+  });
+
+  add(uiCommand('help.shortcuts', 'Shortcut sheet', [{ keys: '?', when: notEditing }], (ctx) => ui(ctx).showShortcuts()));
+  return r;
+}

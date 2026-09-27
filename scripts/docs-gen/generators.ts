@@ -4,6 +4,7 @@
  */
 import { existsSync } from 'node:fs';
 import { generateFilterGrammar } from './filter-grammar';
+import { generateKeyboard } from './keyboard';
 
 export interface Generator {
   file: string;
@@ -19,6 +20,7 @@ export const GENERATORS: Generator[] = [
     title: 'Keyboard shortcuts',
     source: 'packages/core/src/commands/registry.ts',
     arrives: 'Phase 1',
+    generate: generateKeyboard,
   },
   {
     file: 'filter-grammar.md',

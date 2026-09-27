@@ -4,4 +4,47 @@
 
 Source: `packages/core/src/commands/registry.ts`
 
-Not generated yet: `packages/core/src/commands/registry.ts` does not exist (arrives in Phase 1).
+Every command is also in the ⌘K palette. Some keys apply only when no text field is being edited
+(for example `Tab` indents, `N` creates a task).
+
+| Command | macOS | Linux / Windows | Id |
+|---|---|---|---|
+| Command palette / quick find | `⌘K` | `Ctrl+K` | `palette.open` |
+| New task | `N` · `⌘N` | `N` · `Ctrl+N` | `task.new` |
+| New subtask | `⇧N` | `Shift+N` | `task.newSubtask` |
+| Move selection down | `↓` · `J` | `↓` · `J` | `selection.down` |
+| Move selection up | `↑` · `K` | `↑` · `K` | `selection.up` |
+| Extend selection down | `⇧↓` | `Shift+↓` | `selection.extendDown` |
+| Extend selection up | `⇧↑` | `Shift+↑` | `selection.extendUp` |
+| Rename title | `Enter` | `Enter` | `task.rename` |
+| Open detail pane | `Space` · `⌘↓` | `Space` · `Ctrl+↓` | `detail.open` |
+| Close detail pane | `Esc` | `Esc` | `detail.close` |
+| Indent | `⌘]` · `Tab` | `Ctrl+]` · `Tab` | `task.indent` |
+| Outdent | `⌘[` · `⇧Tab` | `Ctrl+[` · `Shift+Tab` | `task.outdent` |
+| Move up among siblings | `⌥↑` | `Alt+↑` | `task.moveUp` |
+| Move down among siblings | `⌥↓` | `Alt+↓` | `task.moveDown` |
+| Expand | `→` | `→` | `tree.expand` |
+| Collapse | `←` | `←` | `tree.collapse` |
+| Complete / reopen | `X` · `⌘.` | `X` · `Ctrl+.` | `task.toggleComplete` |
+| Move to… | `M` | `M` | `task.moveTo` |
+| Set do date | `D` | `D` | `task.setDoDate` |
+| Set due date | `⇧D` | `Shift+D` | `task.setDueDate` |
+| Set deadline | `⇧L` | `Shift+L` | `task.setDeadline` |
+| Tags | `#` | `#` | `task.setTags` |
+| Priority | `P` | `P` | `task.setPriority` |
+| Set any property… | `.` | `.` | `task.setProperty` |
+| Edit view filter | `/` | `/` | `view.editFilter` |
+| Jump to pinned view 1 | `⌘1` | `Ctrl+1` | `view.jump.1` |
+| Jump to pinned view 2 | `⌘2` | `Ctrl+2` | `view.jump.2` |
+| Jump to pinned view 3 | `⌘3` | `Ctrl+3` | `view.jump.3` |
+| Jump to pinned view 4 | `⌘4` | `Ctrl+4` | `view.jump.4` |
+| Jump to pinned view 5 | `⌘5` | `Ctrl+5` | `view.jump.5` |
+| Jump to pinned view 6 | `⌘6` | `Ctrl+6` | `view.jump.6` |
+| Jump to pinned view 7 | `⌘7` | `Ctrl+7` | `view.jump.7` |
+| Jump to pinned view 8 | `⌘8` | `Ctrl+8` | `view.jump.8` |
+| Jump to pinned view 9 | `⌘9` | `Ctrl+9` | `view.jump.9` |
+| Undo | `⌘Z` | `Ctrl+Z` | `edit.undo` |
+| Redo | `⇧⌘Z` | `Shift+Ctrl+Z` | `edit.redo` |
+| Shortcut sheet | `?` | `?` | `help.shortcuts` |
+
+Palette only: `task.delete` (Delete).

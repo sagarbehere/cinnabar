@@ -1,0 +1,109 @@
+// The command registry: every user action is a command; shortcuts, the palette, menus and
+// context menus are all built from it ([CMD-01], [CMD-03], [CMD-04], ADR 013).
+import type { CoreContext } from '../context';
+import type { Schema } from '../query';
+import type { View } from '../views';
+import type { UndoStack } from './undo';
+
+/**
+ * Keys in a platform-neutral notation: modifiers joined with "+", then the key. `Mod` is ⌘ on
+ * macOS and Ctrl elsewhere ([CMD-07]). Examples: "Mod+K", "Shift+N", "ArrowUp", "#".
+ */
+export interface KeyBinding {
+  keys: string;
+  /** Extra condition for this binding only (e.g. Tab indents only when not editing, [CMD-12]). */
+  when?: (ctx: CommandContext) => boolean;
+}
+
+/** Actions only the UI can perform (moving the selection, opening pickers…). */
+export interface UiActions {
+  openPalette(): void;
+  moveSelection(delta: number, extend: boolean): void;
+  openDetail(): void;
+  closeDetail(): void;
+  setExpanded(expanded: boolean): void;
+  startRename(): void;
+  openPicker(kind: 'do_date' | 'due_date' | 'deadline' | 'tags' | 'property' | 'move', propertyKey?: string): void;
+  editFilter(): void;
+  jumpToPinnedView(index: number): void;
+  showShortcuts(): void;
+}
+
+export interface CommandContext {
+  core: CoreContext;
+  undo: UndoStack;
+  /** Selected task ids, in list order. */
+  selection: readonly string[];
+  /** The view being shown, if any. */
+  view?: View;
+  /** Whether a text field is being edited. */
+  editing: boolean;
+  ui?: UiActions;
+  /** Loads the current schema (properties, titles); commands call it when they need it. */
+  schema(): Promise<Schema>;
+}
+
+export interface Command<Args = void> {
+  id: string;
+  title: string;
+  keys?: readonly KeyBinding[];
+  /** Whether the command is offered and runnable right now. Defaults to always. */
+  when?: (ctx: CommandContext) => boolean;
+  run(ctx: CommandContext, args: Args): Promise<void>;
+}
+
+// Commands with different argument types live in one registry.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type AnyCommand = Command<any>;
+
+export class CommandError extends Error {
+  override name = 'CommandError';
+}
+
+export class CommandRegistry {
+  private readonly commands = new Map<string, AnyCommand>();
+
+  /** [CMD-04] ids are unique. */
+  register(command: AnyCommand): void {
+    if (this.commands.has(command.id)) throw new CommandError(`A command with id "${command.id}" is already registered.`);
+    this.commands.set(command.id, command);
+  }
+
+  get(id: string): AnyCommand | undefined {
+    return this.commands.get(id);
+  }
+
+  all(): AnyCommand[] {
+    return [...this.commands.values()];
+  }
+
+  /** [CMD-03] What the palette offers right now. */
+  available(ctx: CommandContext): AnyCommand[] {
+    return this.all().filter((c) => c.when?.(ctx) ?? true);
+  }
+
+  /** [CMD-03] Runs a command, refusing when its `when` is false. */
+  async run<Args>(id: string, ctx: CommandContext, args: Args): Promise<void> {
+    const command = this.commands.get(id);
+    if (!command) throw new CommandError(`Unknown command "${id}".`);
+    if (!(command.when?.(ctx) ?? true)) throw new CommandError(`“${command.title}” isn’t available right now.`);
+    await command.run(ctx, args);
+  }
+
+  /** The command a key press triggers, honouring each binding's own condition. */
+  commandForKeys(keys: string, ctx: CommandContext): AnyCommand | undefined {
+    return this.available(ctx).find((c) => c.keys?.some((k) => k.keys === keys && (k.when?.(ctx) ?? true)));
+  }
+}
+
+const MAC_SYMBOLS: Record<string, string> = {
+  Mod: '⌘', Shift: '⇧', Alt: '⌥', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→',
+  Enter: 'Enter', Escape: 'Esc', Space: 'Space', Tab: 'Tab', Backspace: '⌫',
+};
+const OTHER_NAMES: Record<string, string> = { ...MAC_SYMBOLS, Mod: 'Ctrl', Shift: 'Shift', Alt: 'Alt', Backspace: 'Backspace' };
+
+/** Shows a binding for a platform: "Shift+Mod+Z" → "⇧⌘Z" on macOS, "Shift+Ctrl+Z" elsewhere. */
+export function formatKeys(keys: string, platform: 'mac' | 'other'): string {
+  const parts = keys.split(/\+(?!$)/).map((p) => (platform === 'mac' ? MAC_SYMBOLS : OTHER_NAMES)[p] ?? p);
+  return platform === 'mac' ? parts.join('') : parts.join('+');
+}
