@@ -126,6 +126,7 @@ export interface OutlineRow {
   id: string;
   parent_id: string | null;
   order_key: string;
+  status: string;
   depth: number | null;
   /** Nearest first; undefined for tasks caught in a parent cycle. */
   ancestor_ids?: string[];
@@ -139,15 +140,37 @@ export async function queryOutline(ctx: CoreContext, schema: Schema, q: TaskQuer
   const compiled = compileFilter(q.filter ?? MATCH_ALL, schema.compile);
   const idClause = q.ids ? ` AND id IN (${q.ids.map(() => '?').join(', ') || 'NULL'})` : '';
   const rows = await ctx.storage.query({
-    sql: `${withTasksView(ctx, schema)} SELECT id, parent_id, order_key, depth, ancestor_ids FROM tasks_v WHERE ${compiled.sql}${idClause}`,
+    sql: `${withTasksView(ctx, schema)} SELECT id, parent_id, order_key, status, depth, ancestor_ids FROM tasks_v WHERE ${compiled.sql}${idClause}`,
     params: [...compiled.params, ...(q.ids ?? [])],
   });
   return rows.map((r) => ({
     id: r.id as string,
     parent_id: (r.parent_id as string | null) ?? null,
     order_key: r.order_key as string,
+    status: r.status as string,
     depth: (r.depth as number | null) ?? null,
     ...(r.ancestor_ids === null ? {} : { ancestor_ids: json<string[]>(r.ancestor_ids, []) }),
+  }));
+}
+
+/**
+ * The outline of every task, each flagged with whether it matches `filter`: one query, from which
+ * a view's matches, their ancestors and their completed children can all be laid out.
+ */
+export async function queryOutlineMarked(ctx: CoreContext, schema: Schema, filter: Filter): Promise<(OutlineRow & { matched: boolean })[]> {
+  const compiled = compileFilter(filter, schema.compile);
+  const rows = await ctx.storage.query({
+    sql: `${withTasksView(ctx, schema)} SELECT id, parent_id, order_key, status, depth, ancestor_ids, (${compiled.sql}) AS matched FROM tasks_v`,
+    params: compiled.params,
+  });
+  return rows.map((r) => ({
+    id: r.id as string,
+    parent_id: (r.parent_id as string | null) ?? null,
+    order_key: r.order_key as string,
+    status: r.status as string,
+    depth: (r.depth as number | null) ?? null,
+    ...(r.ancestor_ids === null ? {} : { ancestor_ids: json<string[]>(r.ancestor_ids, []) }),
+    matched: r.matched === 1,
   }));
 }
 

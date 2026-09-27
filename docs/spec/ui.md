@@ -38,7 +38,7 @@ Visual direction "Paper" (ADR 012). The mocks in `docs/design/` are reference; t
 
 ## Row chips
 
-- **[UI-08]** Chip order on a row: progress, tags, `chip_props` (in the view's order), due, deadline.
+- **[UI-08]** Chip order on a row: overdue, progress, tags, `chip_props` (in the view's order), due, deadline. The overdue chip is a red "Overdue" shown for open tasks whose do date is before today ([VIEW-10]).
 - **[UI-09]** Tags show as `#tag` in the accent color.
 - **[UI-10]** The progress chip "N of M" shows closed (done + cancelled) direct children out of all non-deleted direct children. It only appears when the task has children.
 - **[UI-11]** The deadline chip is always absolute, `Ddd D Mon` (e.g. "Sat 3 Oct"), in red with a flag icon. The year is appended when it isn't the current year.
@@ -49,7 +49,7 @@ Visual direction "Paper" (ADR 012). The mocks in `docs/design/` are reference; t
 
 This is display, not filtering; built-in views remain pure filters.
 
-- **[UI-14]** In `context` hierarchy mode, done and cancelled direct children of a visible task are grouped behind a "Show N completed" row, collapsed by default.
+- **[UI-14]** In `context` hierarchy mode, done and cancelled direct children of a visible task that don't match the view's filter are grouped behind a "Show N completed" row, collapsed by default. (Children that do match, as in the Logbook, are shown like any match.)
 - **[UI-15]** Whether a "Show N completed" row is expanded is local-only state and is never synced.
 - **[UI-16]** The view display option `layout_opts.completed_children` is `"collapsed"` (default) or `"hidden"`; `"hidden"` omits the "Show N completed" row entirely.
 - **[UI-17]** A task completed during the current visit to a view stays visible, struck through, until the user leaves the view.

@@ -1,0 +1,85 @@
+import { parseFilter } from '@cmtodo/filter';
+import { describe, expect, it } from 'vitest';
+import { dropToastText, filterSummary, formatDeadline, formatDue, formatDuration, rowChips } from './format';
+
+const TODAY = '2026-09-27'; // Sunday
+
+describe('chips', () => {
+  it('[UI-13] durations format as 15m, 1h, 1h 30m', () => {
+    expect([15, 60, 90, 45, 120, 0, 125].map(formatDuration)).toEqual(['15m', '1h', '1h 30m', '45m', '2h', '0m', '2h 5m']);
+  });
+
+  it('[UI-11] deadlines are always absolute "Ddd D Mon", with the year when not current', () => {
+    expect(formatDeadline('2026-10-03', TODAY)).toBe('Sat 3 Oct');
+    expect(formatDeadline('2026-09-29', TODAY)).toBe('Tue 29 Sep');
+    expect(formatDeadline('2027-01-05', TODAY)).toBe('Tue 5 Jan 2027');
+  });
+
+  it('[UI-12] due dates are relative within six days, otherwise short; overdue is red', () => {
+    expect(formatDue('2026-09-27', TODAY)).toEqual({ text: 'Due Today', overdue: false });
+    expect(formatDue('2026-09-28', TODAY)).toEqual({ text: 'Due Tomorrow', overdue: false });
+    expect(formatDue('2026-09-30', TODAY)).toEqual({ text: 'Due Wed', overdue: false });
+    expect(formatDue('2026-10-03', TODAY)).toEqual({ text: 'Due Sat', overdue: false });
+    expect(formatDue('2026-10-12', TODAY)).toEqual({ text: 'Due 12 Oct', overdue: false });
+    expect(formatDue('2026-09-20', TODAY)).toEqual({ text: 'Due 20 Sep', overdue: true });
+    expect(formatDue('2027-03-01', TODAY)).toEqual({ text: 'Due 1 Mar 2027', overdue: false });
+  });
+
+  it('[UI-10] progress is closed of all direct children, only when there are children', () => {
+    expect(rowChips({ child_count: 5, open_child_count: 4 }, { today: TODAY, chipProps: [] })).toEqual([{ kind: 'progress', text: '1 of 5', tone: 'plain' }]);
+    expect(rowChips({ child_count: 0, open_child_count: 0 }, { today: TODAY, chipProps: [] })).toEqual([]);
+  });
+
+  it('[UI-09] tags show as #tag in the accent color', () => {
+    expect(rowChips({ tags: ['sync', 'deep work'] }, { today: TODAY, chipProps: [] })).toEqual([
+      { kind: 'tag', text: '#sync', tone: 'accent' },
+      { kind: 'tag', text: '#deep work', tone: 'accent' },
+    ]);
+  });
+
+  it('[UI-08] chips come in order: overdue, progress, tags, chip props, due, deadline', () => {
+    const task = {
+      status: 'open', do_date: '2026-09-24', child_count: 2, open_child_count: 2, tags: ['vps'],
+      priority: 'p1', estimate: 60, due_date: '2026-09-30', deadline: '2026-10-03',
+    };
+    const chipProps = [
+      { key: 'priority', type: 'select', options: [{ id: 'p1', label: 'P1' }] },
+      { key: 'estimate', type: 'duration' },
+    ];
+    expect(rowChips(task, { today: TODAY, chipProps }).map((c) => [c.kind, c.text])).toEqual([
+      ['overdue', 'Overdue'], ['progress', '0 of 2'], ['tag', '#vps'], ['prop', 'P1'], ['prop', '1h'], ['due', 'Due Wed'], ['deadline', 'Sat 3 Oct'],
+    ]);
+  });
+
+  it('[VIEW-10] open tasks with a do date before today are marked overdue', () => {
+    const overdue = (t: Record<string, unknown>) => rowChips(t, { today: TODAY, chipProps: [] }).some((c) => c.kind === 'overdue');
+    expect(overdue({ status: 'open', do_date: '2026-09-24' })).toBe(true);
+    expect(overdue({ status: 'open', do_date: '2026-09-27' })).toBe(false);
+    expect(overdue({ status: 'done', do_date: '2026-09-24' })).toBe(false);
+  });
+});
+
+describe('filter pill and toasts', () => {
+  it('[VIEW-04] the filter pill spells out the whole filter and grouping', () => {
+    const r = parseFilter('open & do <= today', { properties: [] });
+    if (!r.ok) throw new Error(r.error.message);
+    expect(filterSummary(r.filter, { properties: [] }, { by: 'root' })).toBe('open · do ≤ today · by project');
+    expect(filterSummary({ all: [] }, { properties: [] }, null)).toBe('all tasks');
+  });
+
+  it('[DROP-09] a drop toast lists the changes, then Undo', () => {
+    expect(dropToastText([{ field: 'do_date', action: 'set', value: '2026-09-27' }], { today: TODAY })).toBe('do → Sun 27 Sep · Undo');
+    expect(
+      dropToastText(
+        [
+          { field: 'do_date', action: 'set', value: '2026-09-28' },
+          { field: 'deadline', action: 'set', value: '2026-10-04' },
+          { field: 'tags', action: 'remove', value: 'someday' },
+          { field: 'parent_id', action: 'set', value: 'p' },
+          { field: 'status', action: 'set', value: 'open' },
+        ],
+        { today: TODAY, titleOf: () => 'Todo app' },
+      ),
+    ).toBe('do → Mon 28 Sep · deadline → Sun 4 Oct · −#someday · moved under Todo app · status → open · Undo');
+  });
+});
