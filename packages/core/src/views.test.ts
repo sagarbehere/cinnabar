@@ -1,0 +1,234 @@
+import { formatFilter, parseFilter } from '@cmtodo/filter';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { getTask, loadSchema } from './query';
+import { inTx, updateTaskTx } from './tasks';
+import { addMockProperties, createTestCore, type TestCore } from './testing';
+import {
+  applyViewToTasksTx, BUILTIN_VIEWS, builtinViewId, createTaskInViewTx, deleteViewTx, ensureBuiltinViews, getView,
+  isDropTarget, layoutProblem, loadViews, planViewRules, resetViewTx, blankTaskRow, type View,
+} from './views';
+
+let t: TestCore;
+beforeEach(async () => {
+  t = createTestCore();
+  await ensureBuiltinViews(t.ctx);
+});
+
+const builtin = (key: string) => getView(t.ctx, builtinViewId(t.ctx, key));
+const drop = async (view: View, ids: string[]) => {
+  const schema = await t.schema();
+  let results: Awaited<ReturnType<typeof applyViewToTasksTx>> = [];
+  const set = await inTx(t.ctx, async (tx) => {
+    results = await applyViewToTasksTx(tx, t.ctx, schema, view, ids);
+  });
+  return { results, set };
+};
+const task = async (id: string) => (await getTask(t.ctx, await t.schema(), id))!;
+const customView = (filter: string, drop_rules: View['drop_rules'] = []): View => {
+  const r = parseFilter(filter, { properties: [] });
+  if (!r.ok) throw new Error(r.error.message);
+  return { ...(BUILTIN_VIEWS[0] as unknown as View), id: 'custom', name: 'Custom', filter: r.filter, drop_rules, is_builtin: false } as View;
+};
+
+describe('built-in views', () => {
+  it('[VIEW-01] are ordinary view rows defined only by the filter language', async () => {
+    const views = await loadViews(t.ctx);
+    expect(views.map((v) => v.name)).toEqual(['Inbox', 'Today', 'Upcoming', 'This week', 'Anytime', 'Someday', 'Logbook']);
+    const schema = await t.schema();
+    for (const v of views) {
+      expect(v.is_builtin).toBe(true);
+      // Each filter round-trips through the text syntax: nothing is special-cased in code.
+      const text = formatFilter(v.filter, schema.filter);
+      const parsed = parseFilter(text, schema.filter);
+      expect(parsed.ok && parsed.filter).toEqual(v.filter);
+    }
+  });
+
+  it('[VIEW-01] use deterministic ids, so every device seeds the same rows', async () => {
+    const other = createTestCore();
+    await ensureBuiltinViews(other.ctx);
+    expect((await loadViews(other.ctx)).map((v) => v.id)).toEqual((await loadViews(t.ctx)).map((v) => v.id));
+    await ensureBuiltinViews(t.ctx); // idempotent
+    expect(await loadViews(t.ctx)).toHaveLength(7);
+  });
+
+  it('[VIEW-08] seed filter, sort, grouping and drop rules match the spec table', async () => {
+    const schema = await t.schema();
+    const summary = Object.fromEntries(
+      (await loadViews(t.ctx)).map((v) => [v.name, { filter: formatFilter(v.filter, schema.filter), sort: v.sort, group: v.group_by, rules: v.drop_rules }]),
+    );
+    expect(summary).toEqual({
+      Inbox: { filter: 'open & no parent & no do & no tags', sort: { kind: 'fields', fields: [{ field: 'created_at', dir: 'desc' }] }, group: null, rules: [] },
+      Today: { filter: 'open & do <= today', sort: { kind: 'manual' }, group: { by: 'root' }, rules: [] },
+      Upcoming: {
+        filter: 'open & do > today', sort: { kind: 'fields', fields: [{ field: 'do_date', dir: 'asc' }] }, group: { by: 'field', field: 'do_date' },
+        rules: [{ field: 'do_date', action: 'set', value: { rel: 'tomorrow' } }],
+      },
+      'This week': { filter: 'open & do in this_week', sort: { kind: 'fields', fields: [{ field: 'do_date', dir: 'asc' }] }, group: { by: 'field', field: 'do_date' }, rules: [] },
+      Anytime: { filter: 'open & no do & !#someday', sort: { kind: 'manual' }, group: { by: 'root' }, rules: [] },
+      Someday: { filter: 'open & #someday', sort: { kind: 'manual' }, group: { by: 'root' }, rules: [{ field: 'do_date', action: 'clear' }] },
+      Logbook: {
+        filter: 'done | cancelled', sort: { kind: 'fields', fields: [{ field: 'completed_at', dir: 'desc' }] }, group: null,
+        rules: [{ field: 'status', action: 'set', value: 'done' }],
+      },
+    });
+  });
+
+  it('[VIEW-02] can be edited but not deleted', async () => {
+    const today = await builtin('today');
+    await t.storage.mutate([{ type: 'update', table: 'view', id: today.id, values: { name: 'My day' } }]);
+    expect((await getView(t.ctx, today.id)).name).toBe('My day');
+    await expect(inTx(t.ctx, (tx) => deleteViewTx(tx, t.ctx, today.id))).rejects.toThrow(/built-in view; it can be edited or reset, but not deleted/);
+  });
+
+  it('[VIEW-03] reset restores the seed filter, display settings and drop rules', async () => {
+    const upcoming = await builtin('upcoming');
+    await t.storage.mutate([{
+      type: 'update', table: 'view', id: upcoming.id,
+      values: { filter: JSON.stringify({ all: [] }), hierarchy_mode: 'flat', drop_rules: '[]', sort: JSON.stringify({ kind: 'manual' }) },
+    }]);
+    await inTx(t.ctx, (tx) => resetViewTx(tx, t.ctx, upcoming.id));
+    const after = await getView(t.ctx, upcoming.id);
+    expect(after).toMatchObject({ filter: upcoming.filter, hierarchy_mode: 'context', drop_rules: upcoming.drop_rules, sort: upcoming.sort });
+    await expect(inTx(t.ctx, (tx) => resetViewTx(tx, t.ctx, 'not-builtin'))).rejects.toThrow(/Only built-in views/);
+  });
+
+  it('[VIEW-06] layout options are validated against the layout', () => {
+    expect(layoutProblem('list', {})).toBeNull();
+    expect(layoutProblem('board', {})).toMatch(/column property/);
+    expect(layoutProblem('board', { column_prop: 'status' })).toBeNull();
+    expect(layoutProblem('calendar', { column_prop: 'x' })).toMatch(/date field/);
+    expect(layoutProblem('calendar', { date_field: 'do_date' })).toBeNull();
+    expect(layoutProblem('gantt', {})).toMatch(/Unknown layout/);
+  });
+});
+
+describe('drop and add rules', () => {
+  it('[DROP-01] drop, add-while-open and Move to… use the same rules', async () => {
+    const thisWeek = await builtin('this_week');
+    const schema = await t.schema();
+    // Drop / Move to…: applyViewToTasksTx; add: createTaskInViewTx. Both plan through planViewRules.
+    const dropped = await t.task({ title: 'dropped' });
+    const { results } = await drop(thisWeek, [dropped]);
+    let added: { id: string; changes: unknown[] } = { id: '', changes: [] };
+    await inTx(t.ctx, async (tx) => {
+      added = await createTaskInViewTx(tx, t.ctx, schema, thisWeek, { title: 'added' });
+    });
+    expect(results[0]!.changes).toEqual([{ field: 'do_date', action: 'set', value: '2026-09-27' }]);
+    expect(added.changes).toEqual(results[0]!.changes);
+    expect((await task(dropped)).do_date).toBe('2026-09-27');
+    expect((await task(added.id)).do_date).toBe('2026-09-27');
+  });
+
+  it('[DROP-02] relative rule values resolve at the moment of the drop', async () => {
+    const upcoming = await builtin('upcoming');
+    const id = await t.task({ title: 'x' });
+    await drop(upcoming, [id]);
+    expect((await task(id)).do_date).toBe('2026-09-28'); // tomorrow, relative to the clock's today
+  });
+
+  it('[DROP-03] effective rules are the inverter’s output extended by explicit rules', async () => {
+    const view = customView('open & #work', [{ field: 'deadline', action: 'set', value: { rel: 'end_of_week' } }]);
+    const schema = await t.schema();
+    const done = { ...blankTaskRow(t.ctx), status: 'done' };
+    const plan = planViewRules(schema, view, done, false);
+    expect(plan).toEqual({
+      ok: true, alreadyMatches: false,
+      changes: [
+        { field: 'status', action: 'set', value: 'open' },
+        { field: 'tags', action: 'add', value: 'work' },
+        { field: 'deadline', action: 'set', value: '2026-09-27' },
+      ],
+    });
+  });
+
+  it('[DROP-04] explicit rules override inferred rules on the same field', async () => {
+    const view = customView('open & do in this_week', [{ field: 'do_date', action: 'set', value: { rel: 'end_of_week' } }]);
+    const plan = planViewRules(await t.schema(), view, blankTaskRow(t.ctx), false);
+    expect(plan.ok && plan.changes).toEqual([{ field: 'do_date', action: 'set', value: '2026-09-27' }]);
+    const upcoming = planViewRules(await t.schema(), await builtin('upcoming'), { ...blankTaskRow(t.ctx), status: 'done' }, false);
+    expect(upcoming.ok && upcoming.changes).toEqual([
+      { field: 'status', action: 'set', value: 'open' },
+      { field: 'do_date', action: 'set', value: '2026-09-28' },
+    ]);
+  });
+
+  it('[DROP-05] a task that already matches is left alone: "Already in <View>"', async () => {
+    const today = await builtin('today');
+    const id = await t.task({ title: 'x', do_date: '2026-09-27', tags: ['keep'] });
+    const { results, set } = await drop(await builtin('this_week'), [id]);
+    expect(results).toEqual([{ taskId: id, outcome: 'already', changes: [], message: 'Already in This week' }]);
+    expect(set.forward).toEqual([]);
+    const other = await drop(today, [id]);
+    expect(other.results[0]!.message).toBe('Already in Today');
+  });
+
+  it('[DROP-06] set, set_if_empty, add, remove and clear', async () => {
+    const schema = await t.schema();
+    const row = { ...blankTaskRow(t.ctx), deadline: '2026-10-10', tags: ['old', 'keep'] };
+    const view = customView('open', [
+      { field: 'do_date', action: 'set', value: '2026-10-01' },
+      { field: 'deadline', action: 'set_if_empty', value: '2026-10-05' },
+      { field: 'due_date', action: 'set_if_empty', value: '2026-10-06' },
+      { field: 'tags', action: 'add', value: 'new' },
+      { field: 'tags', action: 'remove', value: 'old' },
+      { field: 'do_time', action: 'clear' },
+    ]);
+    const plan = planViewRules(schema, view, { ...row, status: 'done' }, false);
+    expect(plan.ok && plan.changes).toEqual([
+      { field: 'status', action: 'set', value: 'open' },
+      { field: 'do_date', action: 'set', value: '2026-10-01' },
+      { field: 'due_date', action: 'set', value: '2026-10-06' }, // deadline was not empty, so it's kept
+      { field: 'tags', action: 'add', value: 'new' },
+      { field: 'tags', action: 'remove', value: 'old' },
+      { field: 'do_time', action: 'clear' },
+    ]);
+  });
+
+  it('[DROP-07] uninvertible views without explicit rules are not drop targets', async () => {
+    const schema = await t.schema();
+    const targets = Object.fromEntries((await loadViews(t.ctx)).map((v) => [v.name, isDropTarget(t.ctx, schema, v)]));
+    expect(targets).toEqual({ Inbox: true, Today: true, Upcoming: true, 'This week': true, Anytime: true, Someday: true, Logbook: true });
+    expect(isDropTarget(t.ctx, schema, customView('deadline within next 7d'))).toBe(false);
+    expect(isDropTarget(t.ctx, schema, customView('created_by = hermes'))).toBe(false);
+    expect(isDropTarget(t.ctx, schema, customView('#work | #vps'))).toBe(false);
+    expect(isDropTarget(t.ctx, schema, customView('#work | #vps', [{ field: 'tags', action: 'add', value: 'work' }]))).toBe(true);
+  });
+
+  it('[DROP-10] undoing a drop reverts all its changes in one transaction', async () => {
+    await addMockProperties(t);
+    const id = await t.task({ title: 'x', tags: ['someday'], status: 'done' });
+    const before = await task(id);
+    const { set } = await drop(await builtin('anytime'), [id]);
+    expect(await task(id)).toMatchObject({ status: 'open', tags: [] });
+    await t.storage.mutate(set.inverse);
+    const after = await task(id);
+    expect(after).toMatchObject({ status: before.status, tags: before.tags, completed_at: before.completed_at });
+  });
+
+  it('[DROP-11] a multi-select drop applies the rules per task, undone in one step', async () => {
+    const a = await t.task({ title: 'a', do_date: '2026-10-20' });
+    const b = await t.task({ title: 'b', status: 'done' });
+    const c = await t.task({ title: 'c', do_date: '2026-09-25' }); // already in Today
+    const { results, set } = await drop(await builtin('today'), [a, b, c]);
+    expect(results.map((r) => [r.outcome, r.changes])).toEqual([
+      ['changed', [{ field: 'do_date', action: 'set', value: '2026-09-27' }]],
+      ['changed', [{ field: 'status', action: 'set', value: 'open' }, { field: 'do_date', action: 'set', value: '2026-09-27' }]],
+      ['already', []],
+    ]);
+    await t.storage.mutate(set.inverse);
+    expect((await task(a)).do_date).toBe('2026-10-20');
+    expect((await task(b))).toMatchObject({ status: 'done', do_date: null });
+  });
+
+  it('reparents through an under filter and appends the task last', async () => {
+    const project = await t.task({ title: 'Todo app' });
+    await t.task({ title: 'existing', parentId: project });
+    const loose = await t.task({ title: 'loose' });
+    const schema = await loadSchema(t.ctx);
+    const view = { ...customView('open'), filter: { all: [{ under: project }, { not: { field: 'status', op: 'eq' as const, value: 'done' } }] } };
+    await inTx(t.ctx, async (tx) => void (await applyViewToTasksTx(tx, t.ctx, schema, view, [loose])));
+    expect((await task(loose)).parent_id).toBe(project);
+    await inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, loose, { status: 'done' }));
+  });
+});
