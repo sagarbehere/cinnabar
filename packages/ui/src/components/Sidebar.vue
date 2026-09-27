@@ -11,6 +11,8 @@ export interface SidebarView {
   tone?: string | undefined;
   filled?: boolean | undefined;
   count?: number | undefined;
+  /** [PROP-12] The view refers to something that no longer exists. */
+  needsRepair?: boolean | undefined;
 }
 export interface SidebarGroup {
   id: string;
@@ -19,7 +21,7 @@ export interface SidebarGroup {
 }
 
 defineProps<{ builtin: SidebarView[]; groups: SidebarGroup[]; activeId: string | null; syncLabel: string; platform: 'mac' | 'other' }>();
-defineEmits<{ select: [id: string]; 'quick-find': []; 'new-view': [] }>();
+defineEmits<{ select: [id: string]; 'quick-find': []; 'new-view': []; settings: [] }>();
 </script>
 
 <template>
@@ -50,6 +52,7 @@ defineEmits<{ select: [id: string]; 'quick-find': []; 'new-view': [] }>();
           :icon="v.icon"
           :tone="v.tone"
           :count="v.count"
+          :needs-repair="v.needsRepair"
           :active="v.id === activeId"
           @select="$emit('select', v.id)"
         />
@@ -57,7 +60,12 @@ defineEmits<{ select: [id: string]; 'quick-find': []; 'new-view': [] }>();
     </nav>
     <div class="footer">
       <button type="button" class="new-view" @click="$emit('new-view')"><Icon name="plus" :size="15" />New view</button>
-      <div class="sync"><span class="dot" />{{ syncLabel }}</div>
+      <div class="sync">
+        <span class="dot" />{{ syncLabel }}
+        <button type="button" class="gear" aria-label="Settings" :title="`Settings (${formatKeys('Mod+,', platform)})`" @click="$emit('settings')">
+          <Icon name="settings" :size="15" />
+        </button>
+      </div>
     </div>
   </aside>
 </template>
@@ -144,6 +152,16 @@ defineEmits<{ select: [id: string]; 'quick-find': []; 'new-view': [] }>();
   gap: 8px;
   font-size: 12px;
   color: var(--mute);
+}
+
+.gear {
+  display: flex;
+  margin-left: auto;
+  padding: 2px;
+  border: 0;
+  background: none;
+  color: var(--mute);
+  cursor: pointer;
 }
 
 .dot {

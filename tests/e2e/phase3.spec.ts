@@ -1,0 +1,158 @@
+import { expect, pickerOpen, test } from './support';
+
+const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
+
+test.describe('view editor', () => {
+  test('[UI-20] [UI-21] the filter pill opens the editor; Builder and Text edit the same filter; saving applies it', async ({ app: page }) => {
+    await page.getByRole('button', { name: /^This week/ }).click();
+    await page.getByTitle(/^Filter:/).click();
+    const editor = page.getByRole('form', { name: 'Edit view' });
+    await expect(editor).toBeVisible();
+    await expect(editor.getByRole('textbox', { name: 'View name' })).toHaveValue('This week');
+
+    // Builder: one row per condition, the text shown underneath.
+    const asText = editor.getByRole('region', { name: 'As text' });
+    await expect(asText).toContainText('do in this_week');
+    const fields = () => editor.getByRole('combobox', { name: 'Field' }).evaluateAll((els) => els.map((e) => (e as HTMLSelectElement).value));
+    await expect.poll(fields).toEqual(expect.arrayContaining(['status', 'do_date']));
+
+    // Sections: layout (board and calendar later), display, rules, preview.
+    await expect(editor.getByRole('button', { name: 'Board · later' })).toBeDisabled();
+    await expect(editor.getByRole('button', { name: 'Calendar · later' })).toBeDisabled();
+    await expect(editor.getByRole('combobox', { name: 'Hierarchy' })).toBeVisible();
+    await expect(editor.getByRole('combobox', { name: 'Completed subtasks' })).toBeVisible();
+    await expect(editor.getByRole('region', { name: 'Live preview' })).toContainText(/\d+ tasks/);
+    await expect(editor.getByRole('region', { name: 'Drop rules' })).toContainText('inferred');
+
+    // Text: add a condition; the Builder shows it as a new row.
+    await editor.getByRole('tab', { name: 'Text' }).click();
+    const text = editor.getByRole('textbox', { name: 'Filter text' });
+    await text.fill('do in this_week & open & #work');
+    await editor.getByRole('tab', { name: 'Builder' }).click();
+    await expect(asText).toContainText('#work');
+    await expect(editor.getByRole('textbox', { name: 'Value' }).last()).toHaveValue('work');
+
+    // A bad value blocks saving and points at its row.
+    await editor.getByRole('tab', { name: 'Text' }).click();
+    await text.fill('do in this_week & priority >= P9');
+    await expect(editor.getByRole('alert')).toContainText('P9');
+    await expect(editor.getByRole('button', { name: 'Save view' })).toBeDisabled();
+    await text.fill('do in this_week & open & #work');
+
+    await editor.getByRole('button', { name: 'Save view' }).click();
+    await expect(editor).toBeHidden();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('This week');
+    await expect(page.getByRole('button', { name: /#work/ }).first()).toBeVisible();
+  });
+
+  test('[UI-41] the SQL tab shows the compiled SQL; editing it makes a custom SQL filter', async ({ app: page }) => {
+    await page.keyboard.press('/');
+    const editor = page.getByRole('form', { name: 'Edit view' });
+    await expect(editor.getByRole('textbox', { name: 'Filter text' })).toBeFocused(); // `/` opens the Text tab
+    await editor.getByRole('tab', { name: 'SQL' }).click();
+    await expect(editor.getByLabel('Compiled SQL')).toContainText('do_date');
+    await editor.getByRole('button', { name: 'Edit as SQL' }).click();
+    const sql = editor.getByRole('textbox', { name: 'SQL fragment' });
+    await sql.fill("status = 'open' AND nonsense_column = 1");
+    await expect(editor.getByRole('alert')).toBeVisible(); // [FILT-18]
+    await expect(editor.getByRole('button', { name: 'Save view' })).toBeDisabled();
+    await sql.fill("status = 'open' AND title LIKE '%app%'");
+    await expect(editor.getByRole('alert')).toBeHidden();
+    await editor.getByRole('tab', { name: 'Builder' }).click();
+    await expect(editor.getByText(/custom SQL: /)).toBeVisible();
+  });
+
+  test('[VIEW-05] [DROP-08] a new view: its rules are checked, and it lands in the sidebar', async ({ app: page }) => {
+    await page.getByRole('button', { name: 'New view' }).click();
+    const editor = page.getByRole('form', { name: 'New view' });
+    await expect(editor.getByRole('textbox', { name: 'View name' })).toBeFocused();
+    await page.keyboard.type('Deep work');
+    await editor.getByRole('tab', { name: 'Text' }).click();
+    await editor.getByRole('textbox', { name: 'Filter text' }).fill('open & #deep');
+    const rules = editor.getByRole('region', { name: 'Drop rules' });
+    await expect(rules).toContainText('A task changed by these rules will match this view.');
+
+    // A rule that contradicts the filter is a blocking warning.
+    await rules.getByRole('button', { name: '+ Add rule' }).click();
+    await rules.getByRole('combobox', { name: 'Rule field' }).selectOption('tags');
+    await rules.getByRole('combobox', { name: 'Rule action' }).selectOption('clear');
+    await expect(rules.getByRole('status')).toContainText('don’t make the task match');
+    await expect(editor.getByRole('button', { name: 'Save view' })).toBeDisabled();
+    await rules.getByRole('combobox', { name: 'Rule action' }).selectOption('add');
+    await rules.getByRole('textbox', { name: 'Rule value' }).fill('deep');
+    await expect(rules.getByRole('status')).toContainText('will match');
+
+    await page.keyboard.press(`${mod}+Enter`);
+    await expect(editor).toBeHidden();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Deep work');
+    await expect(page.getByRole('complementary', { name: 'Views' }).getByText('Deep work')).toBeVisible();
+  });
+
+  test('[VIEW-05] pin a task as a view in a new sidebar group', async ({ app: page }) => {
+    // Find the task with the palette (it selects it), then pin it.
+    await page.keyboard.press(`${mod}+k`);
+    await pickerOpen(page);
+    await page.keyboard.type('Todo app');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('region', { name: 'Task details' })).toBeVisible();
+    await page.keyboard.press(`${mod}+k`);
+    await pickerOpen(page);
+    await page.keyboard.type('Pin as view');
+    await page.keyboard.press('Enter');
+    await pickerOpen(page, 'Pin as view');
+    await page.keyboard.type('Projects');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Todo app');
+    const nav = page.getByRole('complementary', { name: 'Views' });
+    await expect(nav.getByText('Projects')).toBeVisible();
+  });
+});
+
+test.describe('settings', () => {
+  test('[UI-22] week start and theme', async ({ app: page }) => {
+    await page.keyboard.press(`${mod}+,`);
+    const settings = page.getByRole('region', { name: 'Settings' });
+    await expect(settings.getByRole('heading', { name: 'General' })).toBeVisible();
+    const week = settings.getByRole('combobox', { name: 'Week starts on' });
+    await expect(week).toHaveValue('1'); // Monday by default
+    await week.selectOption('7');
+    await expect(week).toHaveValue('7');
+    await settings.getByRole('combobox', { name: 'Theme' }).selectOption('dark');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await page.keyboard.press('Escape');
+    await expect(settings).toBeHidden();
+    await expect(page.getByRole('tree')).toBeVisible();
+  });
+
+  test('[PROP-03] [PROP-04] built-in fields are locked; user properties can be created, edited and deleted', async ({ app: page }) => {
+    await page.getByRole('button', { name: 'Settings' }).click();
+    const settings = page.getByRole('region', { name: 'Settings' });
+    await settings.getByRole('button', { name: 'Properties' }).click();
+    const list = settings.getByRole('navigation', { name: 'Properties' });
+    await expect(list.locator('.locked', { hasText: 'Status' })).toHaveAttribute('aria-disabled', 'true');
+    await expect(list.getByRole('button', { name: /Title/ })).toHaveCount(0);
+
+    await list.getByRole('button', { name: 'New property' }).click();
+    const edit = settings.getByRole('region', { name: 'Edit property' });
+    await expect(edit.getByRole('heading', { level: 2 })).toHaveText(/Property \d/);
+    const name = edit.getByRole('textbox', { name: 'Name' });
+    await name.fill('Energy level');
+    await name.press('Enter');
+    await expect(edit.getByRole('heading', { level: 2 })).toHaveText('Energy level');
+    await expect(list.getByRole('button', { name: /Energy level/ })).toBeVisible();
+
+    await edit.getByRole('button', { name: 'Delete…' }).click();
+    await edit.getByRole('button', { name: 'Delete Energy level' }).click();
+    await expect(list.getByRole('button', { name: /Energy level/ })).toHaveCount(0);
+  });
+
+  test('[EXP-01] export downloads the data as JSON', async ({ app: page }) => {
+    await page.keyboard.press(`${mod}+,`);
+    const settings = page.getByRole('region', { name: 'Settings' });
+    await settings.getByRole('button', { name: 'Data' }).click();
+    const download = page.waitForEvent('download');
+    await settings.getByRole('button', { name: 'Export all data as JSON' }).click();
+    const file = await download;
+    expect(file.suggestedFilename()).toMatch(/\.json$/);
+  });
+});

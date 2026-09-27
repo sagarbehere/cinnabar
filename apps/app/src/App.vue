@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { AppShell, DetailPane, Icon, PickerDialog, Sidebar, TaskList, Toast, ViewHeader, browserThemeHost, startTheme } from '@cmtodo/ui';
+import {
+  AppShell, DetailPane, Icon, PickerDialog, PropertySettings, SettingsScreen, Sidebar, TaskList, Toast, ViewEditor, ViewHeader, browserThemeHost, startTheme,
+} from '@cmtodo/ui';
 import { nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { devClock, devSeed } from './dev';
 import { isTextField, keyString } from './keyboard';
@@ -22,6 +24,11 @@ function onKey(e: KeyboardEvent) {
   const s = store.value;
   if (!s || s.state.picker) return; // the open picker handles its own keys
   if (s.state.editingId) return; // an inline edit has started, even if its input isn't focused yet
+  if (s.state.screen !== 'list') {
+    // The editor and settings handle their own keys; Escape closes them from anywhere.
+    if (e.key === 'Escape' && !e.defaultPrevented) closeScreen();
+    return;
+  }
   if (isTextField(document.activeElement) && e.key !== 'Escape') return; // typing isn't a shortcut
   const keys = keyString(e, platform);
   if (!keys || !s.registry.isBound(keys)) return;
@@ -36,9 +43,9 @@ onMounted(async () => {
       () => (volatile.value = true),
     );
     await devSeed(opened.adapter);
-    await startTheme(browserThemeHost(document, window), opened.localState);
+    const theme = await startTheme(browserThemeHost(document, window), opened.localState);
     const device = import.meta.env.DEV ? (new URLSearchParams(location.search).get('device') ?? 'mac-studio') : 'mac-studio';
-    store.value = await createAppStore({ storage: opened.adapter, localState: opened.localState, clock: devClock(), device, platform });
+    store.value = await createAppStore({ storage: opened.adapter, localState: opened.localState, clock: devClock(), device, platform, theme, download });
     if (import.meta.env.DEV) (window as unknown as { __todos: AppStore }).__todos = store.value;
     window.addEventListener('keydown', onKey);
     await focusList();
@@ -55,6 +62,21 @@ watch(
     if (!picker && !editing && !isTextField(document.activeElement)) void focusList();
   },
 );
+
+/** Saves text as a file through the browser (the Tauri webview downloads it too). */
+function download(name: string, text: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: name });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function closeScreen() {
+  store.value?.closeScreen();
+  void focusList();
+}
 
 async function rename(id: string, title: string) {
   const s = store.value!;
@@ -77,10 +99,59 @@ async function rename(id: string, title: string) {
         :platform="platform"
         @select="(id) => store!.selectView(id)"
         @quick-find="store.run('palette.open')"
-        @new-view="store.toast('New views arrive with the view editor (Phase 3).')"
+        @new-view="store.run('view.new')"
+        @settings="store.run('settings.open')"
       />
     </template>
 
+    <ViewEditor
+      v-if="store.state.screen === 'editor' && store.state.editor && store.schema.value"
+      :key="store.state.editor.key"
+      :mode="store.state.editor.viewId ? 'edit' : 'new'"
+      :initial="store.state.editor.initial"
+      :initial-tab="store.state.editor.tab"
+      :builtin="store.state.views.find((v) => v.id === store!.state.editor!.viewId)?.is_builtin ?? false"
+      :ctx="store.schema.value.filter"
+      :compile="store.schema.value.compile"
+      :preview="store.state.editor.preview"
+      :check="store.state.editor.check"
+      :chip-options="store.schema.value.properties.map((p) => ({ key: p.key, name: p.name }))"
+      :error="store.state.editor.error"
+      @change="(d) => store!.editorChange(d)"
+      @save="(d) => store!.saveView(d)"
+      @cancel="closeScreen"
+    />
+    <SettingsScreen
+      v-else-if="store.state.screen === 'settings'"
+      :section="store.state.settings.section"
+      :week-start="store.state.settings.weekStart"
+      :theme="store.state.settings.theme"
+      :shortcuts="store.shortcutList.value"
+      @section="(k) => store!.settingsSection(k)"
+      @close="closeScreen"
+      @week-start="(d) => store!.settingsActions.weekStart(d)"
+      @theme="(t) => store!.settingsActions.theme(t)"
+      @export="store.settingsActions.exportData()"
+      @import="(f, m) => store!.settingsActions.importData(f, m)"
+    >
+      <template #properties>
+        <PropertySettings
+          :properties="store.editableProperties.value"
+          :selected-key="store.state.settings.selectedKey"
+          :usage="store.state.settings.usage"
+          :preview="store.state.settings.preview"
+          :key-error="store.state.settings.keyError"
+          @select="(k) => store!.selectProperty(k)"
+          @create="store.settingsActions.create()"
+          @update="(k, e) => store!.settingsActions.update(k, e)"
+          @rename="(k, n) => store!.settingsActions.rename(k, n)"
+          @preview-type="(k, t) => store!.settingsActions.previewType(k, t)"
+          @change-type="(k, t, c) => store!.settingsActions.changeType(k, t, c)"
+          @delete="(k) => store!.settingsActions.remove(k)"
+        />
+      </template>
+    </SettingsScreen>
+    <template v-else>
     <ViewHeader
       v-if="store.header.value"
       :title="store.header.value.title"
@@ -89,8 +160,8 @@ async function rename(id: string, title: string) {
       :filled="store.header.value.filled"
       :subtitle="store.header.value.subtitle"
       :filter-summary="store.header.value.summary"
-      @edit-filter="store.run('view.editFilter')"
-      @options="store.toast('View options arrive with the view editor (Phase 3).')"
+      @edit-filter="store.run('view.edit')"
+      @options="store.run('view.edit')"
     />
     <TaskList
       ref="list"
@@ -114,6 +185,7 @@ async function rename(id: string, title: string) {
         <button type="button" class="new-todo" @click="store.run('task.new')"><Icon name="plus" :size="16" />New to-do</button>
       </template>
     </TaskList>
+    </template>
 
     <template #detail>
       <DetailPane
@@ -126,7 +198,7 @@ async function rename(id: string, title: string) {
         @pick="(kind, key) => store!.pickField(kind, key)"
         @set-property="(key, value) => store!.run('task.setProperty', { key, value })"
         @toggle-complete="store.run('task.toggleComplete')"
-        @edit-fields="store.toast('Settings → Properties arrives in Phase 3.')"
+        @edit-fields="store.openSettings('properties')"
         @close="store.state.detailOpen = false"
       />
     </template>

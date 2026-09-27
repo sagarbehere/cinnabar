@@ -1,0 +1,511 @@
+<script setup lang="ts">
+// Settings → Properties (mock: paper-properties). Built-in fields are listed but locked ([PROP-04]).
+import { computed, ref, watch } from 'vue';
+import Icon from './Icon.vue';
+
+export interface EditableProperty {
+  id: string;
+  key: string;
+  name: string;
+  type: string;
+  options: { id: string; label: string; color?: string }[];
+  show_as_chip: boolean;
+}
+export interface PropertyUsageInfo {
+  tasks: number;
+  views: string[];
+  /** Tasks per option id. */
+  optionCounts: Record<string, number>;
+}
+export interface TypePreview {
+  type: string;
+  values: number;
+  failures: number;
+  safe: boolean;
+}
+
+const BUILTIN = [
+  { name: 'Title', type: 'text' }, { name: 'Notes', type: 'long text' }, { name: 'Status', type: 'open / done / cancelled' },
+  { name: 'Do date', type: 'date' }, { name: 'Due date', type: 'date' }, { name: 'Deadline', type: 'date' }, { name: 'Tags', type: 'tags' },
+];
+const TYPES: [string, string][] = [
+  ['text', 'Text'], ['long_text', 'Long text'], ['number', 'Number'], ['duration', 'Duration'], ['date', 'Date'],
+  ['boolean', 'Checkbox'], ['select', 'Select, ordered'], ['multi_select', 'Multi-select'], ['url', 'Link'],
+];
+const COLORS = ['red', 'star', 'acc', 'ok', 'mute'];
+
+const props = defineProps<{
+  properties: EditableProperty[];
+  selectedKey: string | null;
+  usage: PropertyUsageInfo | null;
+  preview: TypePreview | null;
+  /** A message to show next to the key field (e.g. a rename that was refused). */
+  keyError?: string | null;
+}>();
+const emit = defineEmits<{
+  select: [key: string];
+  create: [];
+  /** Options without an id are new; core assigns one. */
+  update: [key: string, edit: { name?: string; options?: { id?: string; label: string; color?: string }[]; showAsChip?: boolean }];
+  rename: [key: string, newKey: string];
+  'preview-type': [key: string, type: string];
+  'change-type': [key: string, type: string, convert: boolean];
+  delete: [key: string];
+}>();
+
+const selected = computed(() => props.properties.find((p) => p.key === props.selectedKey) ?? null);
+const name = ref('');
+const key = ref('');
+const confirmDelete = ref(false);
+watch(
+  selected,
+  (p) => {
+    name.value = p?.name ?? '';
+    key.value = p?.key ?? '';
+    confirmDelete.value = false;
+  },
+  { immediate: true },
+);
+
+const isSelect = computed(() => selected.value?.type === 'select' || selected.value?.type === 'multi_select');
+const typeLabel = (t: string) => TYPES.find(([k]) => k === t)?.[1] ?? t;
+
+function commitName() {
+  const p = selected.value;
+  if (p && name.value.trim() && name.value !== p.name) emit('update', p.key, { name: name.value });
+}
+function commitKey() {
+  const p = selected.value;
+  if (p && key.value !== p.key) emit('rename', p.key, key.value);
+}
+function setOptions(options: { id?: string; label: string; color?: string }[]) {
+  if (selected.value) emit('update', selected.value.key, { options });
+}
+function moveOption(i: number, delta: number) {
+  const opts = [...(selected.value?.options ?? [])];
+  const j = i + delta;
+  if (j < 0 || j >= opts.length) return;
+  [opts[i], opts[j]] = [opts[j]!, opts[i]!];
+  setOptions(opts);
+}
+function relabel(i: number, label: string) {
+  const opts = (selected.value?.options ?? []).map((o, k) => (k === i ? { ...o, label } : o));
+  if (label.trim()) setOptions(opts);
+}
+function recolor(i: number) {
+  const opts = (selected.value?.options ?? []).map((o, k) => (k === i ? { ...o, color: COLORS[(COLORS.indexOf(o.color ?? 'mute') + 1) % COLORS.length] as string } : o));
+  setOptions(opts);
+}
+function addOption() {
+  const opts = selected.value?.options ?? [];
+  setOptions([...opts, { label: `Option ${opts.length + 1}` }]);
+}
+function removeOption(i: number) {
+  setOptions((selected.value?.options ?? []).filter((_, k) => k !== i));
+}
+function onType(e: Event) {
+  const p = selected.value;
+  const type = (e.target as HTMLSelectElement).value;
+  if (p && type !== p.type) emit('preview-type', p.key, type);
+}
+</script>
+
+<template>
+  <div class="settings-props">
+    <nav class="list" aria-label="Properties">
+      <div class="section">Built in</div>
+      <div v-for="b in BUILTIN" :key="b.name" class="item locked" :aria-disabled="true" title="Built-in fields can’t be edited">
+        <span>{{ b.name }}</span><span class="type">{{ b.type }}</span>
+      </div>
+      <div class="section">Yours</div>
+      <button
+        v-for="p in properties"
+        :key="p.id"
+        type="button"
+        class="item"
+        :class="{ active: p.key === selectedKey }"
+        :aria-current="p.key === selectedKey ? 'true' : undefined"
+        @click="emit('select', p.key)"
+      >
+        <span>{{ p.name }}</span><span class="type">{{ typeLabel(p.type).split(',')[0]?.toLowerCase() }}</span>
+      </button>
+      <button type="button" class="new" @click="emit('create')"><Icon name="plus" :size="16" />New property</button>
+    </nav>
+
+    <section v-if="selected" class="editor" aria-label="Edit property">
+      <div class="eyebrow">Edit property</div>
+      <div class="head">
+        <h2 class="title">{{ selected.name }}</h2>
+        <span v-if="usage" class="usage">Set on {{ usage.tasks }} task{{ usage.tasks === 1 ? '' : 's' }} · used in {{ usage.views.length }} view{{ usage.views.length === 1 ? '' : 's' }}</span>
+      </div>
+
+      <div class="fields">
+        <label class="field"><span>Name</span><input v-model="name" @blur="commitName" @keydown.enter="commitName" /></label>
+        <label class="field">
+          <span>Key in filters</span>
+          <input v-model="key" class="mono" @blur="commitKey" @keydown.enter="commitKey" />
+          <small v-if="keyError" class="error">{{ keyError }}</small>
+        </label>
+        <label class="field">
+          <span>Type</span>
+          <select :value="selected.type" @change="onType">
+            <option v-for="[k, l] in TYPES" :key="k" :value="k">{{ l }}</option>
+          </select>
+        </label>
+      </div>
+
+      <div v-if="preview" class="convert" role="alert">
+        <template v-if="preview.safe">Change to {{ typeLabel(preview.type) }}? Values stay as they are.</template>
+        <template v-else>
+          Converting {{ preview.values }} value{{ preview.values === 1 ? '' : 's' }} to {{ typeLabel(preview.type) }}:
+          <strong>{{ preview.failures }}</strong> can’t be converted and will be kept aside, not lost.
+        </template>
+        <div class="convert-actions">
+          <button type="button" class="primary" @click="emit('change-type', selected.key, preview.type, !preview.safe)">{{ preview.safe ? 'Change type' : 'Convert values' }}</button>
+          <button type="button" @click="emit('preview-type', selected.key, selected.type)">Cancel</button>
+        </div>
+      </div>
+
+      <template v-if="isSelect">
+        <p class="hint">Options, highest first. Order is what makes <code>{{ selected.key }} >= {{ selected.options[1]?.label ?? '…' }}</code> work.</p>
+        <ol class="options">
+          <li v-for="(o, i) in selected.options" :key="o.id" class="option">
+            <span class="order">
+              <button type="button" :aria-label="`Move ${o.label} up`" :disabled="i === 0" @click="moveOption(i, -1)"><Icon name="chevron-up" :size="13" /></button>
+              <button type="button" :aria-label="`Move ${o.label} down`" :disabled="i === selected.options.length - 1" @click="moveOption(i, 1)"><Icon name="chevron-down" :size="13" /></button>
+            </span>
+            <button type="button" class="dot" :class="o.color ?? 'mute'" :aria-label="`Colour of ${o.label}`" @click="recolor(i)" />
+            <input class="label" :value="o.label" :aria-label="`Option ${i + 1}`" @change="relabel(i, ($event.target as HTMLInputElement).value)" />
+            <span class="count">{{ usage?.optionCounts[o.id] ?? 0 }} task{{ (usage?.optionCounts[o.id] ?? 0) === 1 ? '' : 's' }}</span>
+            <button type="button" class="remove" :aria-label="`Remove ${o.label}`" :disabled="(usage?.optionCounts[o.id] ?? 0) > 0" @click="removeOption(i)"><Icon name="close" :size="14" /></button>
+          </li>
+        </ol>
+        <button type="button" class="link" @click="addOption">+ Add option</button>
+      </template>
+
+      <label class="toggle">
+        <input type="checkbox" :checked="selected.show_as_chip" @change="emit('update', selected.key, { showAsChip: ($event.target as HTMLInputElement).checked })" />
+        Show as a chip in new views
+      </label>
+
+      <div class="danger">
+        <div>
+          <strong>Delete property</strong>
+          <p v-if="usage">Clears it from {{ usage.tasks }} task{{ usage.tasks === 1 ? '' : 's' }}.<template v-if="usage.views.length"> The {{ usage.views.length }} view{{ usage.views.length === 1 ? '' : 's' }} that use it ({{ usage.views.join(', ') }}) will be flagged for repair.</template></p>
+        </div>
+        <button v-if="!confirmDelete" type="button" class="delete" @click="confirmDelete = true">Delete…</button>
+        <button v-else type="button" class="delete confirm" @click="emit('delete', selected.key)">Delete {{ selected.name }}</button>
+      </div>
+    </section>
+    <section v-else class="editor empty">Choose a property, or create one.</section>
+  </div>
+</template>
+
+<style scoped>
+.settings-props {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+}
+
+.list {
+  width: 262px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  padding: 8px 16px 24px;
+  border-right: 1px solid var(--line);
+  overflow-y: auto;
+}
+
+.section {
+  padding: 18px 12px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+.item {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  align-items: center;
+  cursor: pointer;
+}
+
+.item.locked {
+  color: var(--mute);
+  cursor: default;
+}
+
+.item.active {
+  background: var(--nav-sel);
+  font-weight: 600;
+}
+
+.type {
+  font-size: 12.5px;
+  color: var(--mute);
+  font-weight: 400;
+}
+
+.item.active .type {
+  color: var(--ink);
+}
+
+.new,
+.link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--acc);
+  font: inherit;
+  cursor: pointer;
+}
+
+.editor {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 8px 40px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  overflow-y: auto;
+}
+
+.editor.empty {
+  color: var(--mute);
+  padding-top: 40px;
+}
+
+.eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: -12px;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 500;
+}
+
+.usage {
+  font-size: 13px;
+  color: var(--mute);
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--mute);
+}
+
+.field input,
+.field select {
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--pane);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+}
+
+.mono {
+  font-family: var(--font-mono) !important;
+}
+
+.error {
+  color: var(--red);
+}
+
+.convert {
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-row);
+  background: var(--acc-soft);
+  font-size: 14px;
+}
+
+.convert-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.convert-actions button {
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--pane);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.convert-actions .primary {
+  background: var(--acc);
+  border-color: var(--acc);
+  color: var(--pane);
+}
+
+.hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--mute);
+}
+
+.hint code {
+  font-family: var(--font-mono);
+  color: var(--ink);
+}
+
+.options {
+  margin: -8px 0 0;
+  padding: 4px 8px;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--pane);
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 46px;
+  border-bottom: 1px solid var(--line);
+}
+
+.option:last-child {
+  border-bottom: 0;
+}
+
+.order {
+  display: flex;
+  flex-direction: column;
+}
+
+.order button,
+.remove {
+  display: flex;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mute);
+  cursor: pointer;
+}
+
+.order button:disabled,
+.remove:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.dot {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.dot.red { background: var(--red); }
+.dot.star { background: var(--star); }
+.dot.acc { background: var(--acc); }
+.dot.ok { background: var(--ok); }
+.dot.mute { background: var(--line); }
+
+.label {
+  flex: 1;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+}
+
+.count {
+  font-size: 13px;
+  color: var(--mute);
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.danger {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--pane);
+}
+
+.danger p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--mute);
+}
+
+.delete {
+  height: 36px;
+  padding: 0 16px;
+  border: 1px solid var(--red);
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--red);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.delete.confirm {
+  background: var(--red);
+  color: var(--pane);
+}
+</style>

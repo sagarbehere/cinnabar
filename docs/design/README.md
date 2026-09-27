@@ -18,3 +18,6 @@ Source: [todo-app-directions.pdf](todo-app-directions.pdf) ("Todo App Directions
 1. **paper-drop-on-view:** the callout shows `do → Mon 28 Sep`. The task already matches This week, so the spec makes the drop a no-op with the toast "Already in This week" (OQ-01).
 2. **paper-properties:** Status is listed as "open / done"; the data model also has `cancelled`. The mock is shorthand.
 3. **paper-today-desktop:** a completed subtask is shown inline. The spec puts completed subtasks behind "Show N completed", collapsed by default (OQ-02); the mock represents the expanded state.
+4. **paper-view-editor:** "Show on each row" lists Deadline and Tags as checkboxes. Tags, due date and deadline chips are always shown ([UI-09]); `chip_props` holds only user properties, so only those are listed.
+5. **paper-view-editor:** the mock has no controls for completed subtasks ([UI-16]) or a way to type a filter row's value; the editor adds a "Completed subtasks" select and uses text inputs for values. Built-in views have no "Pin to sidebar" toggle (they are always in the sidebar).
+6. **Sidebar:** a settings gear sits next to the sync status, so Settings (also ⌘,) has a mouse path ([CMD-02]). No mock shows where Settings opens from.

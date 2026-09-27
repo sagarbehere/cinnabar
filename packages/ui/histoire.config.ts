@@ -12,7 +12,7 @@ export default defineConfig({
   vite: { plugins: [vue(), tailwindcss()] },
   theme: { title: 'CM Todo components' },
   tree: {
-    groups: ['layout', 'navigation', 'list', 'rows', 'detail', 'pickers', 'feedback', 'basics'].map((id) => ({
+    groups: ['layout', 'navigation', 'list', 'rows', 'detail', 'editor', 'settings', 'pickers', 'feedback', 'basics'].map((id) => ({
       id,
       title: id[0]!.toUpperCase() + id.slice(1),
     })),

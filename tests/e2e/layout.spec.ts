@@ -19,9 +19,10 @@ test.describe('layout', () => {
     const sidebar = page.getByRole('complementary', { name: 'Views' });
     expect((await box(sidebar)).width).toBe(248);
     const labels = await sidebar.locator('button, .sync').allInnerTexts();
-    expect(labels.map((l) => l.replace(/\s+\d+$/, '').trim())).toEqual([
+    expect(labels.map((l) => l.replace(/\s+\d+$/, '').trim()).filter(Boolean)).toEqual([
       expect.stringContaining('Quick find'), 'Inbox', 'Today', 'Upcoming', 'This week', 'Anytime', 'Someday', 'Logbook', 'New view', 'Local only',
     ]);
+    await expect(sidebar.getByRole('button', { name: 'Settings' })).toBeVisible(); // next to the sync status (not in the mock)
   });
 
   test('[UI-04] the header shows the title in the serif at 38px, a date, the filter pill and view options', async ({ app: page }) => {

@@ -20,3 +20,8 @@ export * from './logic/dates';
 export * from './logic/format';
 export * from './logic/rows';
 export * from './logic/theme';
+export { default as PropertySettings, type EditableProperty, type PropertyUsageInfo, type TypePreview } from './components/PropertySettings.vue';
+export { default as SettingsScreen, type SettingsSection } from './components/SettingsScreen.vue';
+export { default as ViewEditor, type PreviewRow, type RuleCheck, type ViewDraft } from './components/ViewEditor.vue';
+export * from './logic/builder';
+export * from './logic/editor';

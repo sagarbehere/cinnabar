@@ -115,3 +115,7 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
   - [VIEW-11] views apply their sort (seeded in Phase 2 but not yet applied to the list).
   - [EXP-05] export includes deleted rows; a merge import only overwrites an existing row with a newer one.
   - Sidebar groups are created on demand (e.g. when pinning a project); none are seeded.
+  - [DROP-08] the editor's warning blocks saving only when the view has rules you wrote that don't work. A view with no rules whose filter can't be inverted can still be saved; the editor says it isn't a drop target ([DROP-07]).
+  - A new view starts with an empty filter (all tasks), pinned, with the "show as chip" properties.
+  - `/` opens the view editor on its Text tab (the Phase 2 quick filter picker is gone); the filter pill and the view options button open it on the Builder tab.
+  - Turning compiled SQL into a raw fragment freezes relative dates at today's values (the SQL tab says so).

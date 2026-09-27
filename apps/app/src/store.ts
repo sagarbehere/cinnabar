@@ -1,21 +1,27 @@
 // App state: wires core, storage and the UI. Components render it; every change goes through
 // a command ([CMD-02]).
 import {
-  builtinViewId, CoreError, createContext, createDefaultRegistry, displayOutline, ensureBuiltinViews, formatKeys, loadSchema,
-  loadViews, moveToTargets, queryTasks, repairCycles, UndoStack, withTasksView,
-  type Clock, type CommandContext, type CommandEvent, type LocalState, type OutlineItem, type Schema, type UiActions, type View,
+  blankTaskRow, builtinViewId, CoreError, createContext, createDefaultRegistry, displayOutline, dropRuleProblems, ensureBuiltinViews,
+  formatKeys, loadSchema, loadSidebarGroups, loadViews, moveToTargets, planViewRules, previewTypeChange, propertyUsage, queryTasks,
+  repairCycles, UndoStack, viewNeedsRepair, weekStart, withTasksView,
+  type Clock, type CommandContext, type CommandEvent, type LocalState, type OutlineItem, type PropertyDef, type Schema, type UiActions,
+  type View, type ViewInput,
 } from '@cmtodo/core';
-import { compileFilter, formatFilter, parseFilter, type TaskRow } from '@cmtodo/filter';
+import { compileFilter, evaluateFilter, type TaskRow } from '@cmtodo/filter';
 import type { StorageAdapter } from '@cmtodo/storage';
 import {
-  buildRows, dropToastText, filterSummary, formatDayDate, parseDateInput, propertyText, rowChips,
-  type IconName, type ListRow, type PickerItem, type RowData,
+  buildRows, changeRow, dropToastText, filterSummary, formatDayDate, parseDateInput, propertyText, rowChips,
+  type EditableProperty, type IconName, type ListRow, type PickerItem, type PreviewRow, type PropertyUsageInfo, type RowData,
+  type RuleCheck, type RuleRow, type SettingsSection, type ThemePreference, type TypePreview, type ViewDraft,
 } from '@cmtodo/ui';
 import { computed, reactive, shallowRef } from 'vue';
 
 export type PickerKind =
   | 'palette' | 'shortcuts' | 'do_date' | 'due_date' | 'deadline' | 'tags' | 'move' | 'property' | 'property-value'
-  | 'new-task' | 'new-subtask' | 'filter';
+  | 'new-task' | 'new-subtask' | 'pin-group';
+
+export type Screen = 'list' | 'settings' | 'editor';
+export type EditorTab = 'builder' | 'text' | 'sql';
 
 export interface AppOptions {
   storage: StorageAdapter;
@@ -23,6 +29,10 @@ export interface AppOptions {
   clock: Clock;
   device: string;
   platform: 'mac' | 'other';
+  /** The device's theme preference ([UI-02], [UI-22]). */
+  theme?: { readonly preference: ThemePreference; set(next: ThemePreference): Promise<void> };
+  /** Saves a file for the user (the JSON export). */
+  download?: (name: string, text: string) => void;
 }
 
 const BUILTIN_STYLE: Record<string, { icon: IconName; tone: string; filled?: boolean; counted: boolean }> = {
@@ -46,6 +56,7 @@ export async function createAppStore(o: AppOptions) {
   const schema = shallowRef<Schema | null>(null);
   const state = reactive({
     views: [] as View[],
+    groups: [] as { id: string; name: string }[],
     counts: {} as Record<string, number>,
     viewId: '',
     outline: [] as OutlineItem[],
@@ -65,6 +76,15 @@ export async function createAppStore(o: AppOptions) {
     expandedCompleted: new Set<string>((await o.localState.get<string[]>('expandedCompleted')) ?? []),
     lingering: new Set<string>(),
     today: o.clock.today(),
+    screen: 'list' as Screen,
+    editor: null as null | {
+      viewId: string | null; tab: EditorTab; initial: ViewDraft; preview: { count: number; rows: PreviewRow[] } | null;
+      check: RuleCheck | null; error: string | null; key: number;
+    },
+    settings: {
+      section: 'general' as SettingsSection, selectedKey: null as string | null, usage: null as PropertyUsageInfo | null,
+      preview: null as TypePreview | null, keyError: null as string | null, weekStart: 1, theme: (o.theme?.preference ?? 'system') as ThemePreference,
+    },
   });
 
   const view = computed(() => state.views.find((v) => v.id === state.viewId));
@@ -94,6 +114,7 @@ export async function createAppStore(o: AppOptions) {
       completedChildren: (v.layout_opts.completed_children as 'collapsed' | 'hidden' | undefined) ?? 'collapsed',
       expanded: state.expandedCompleted,
       lingering: state.lingering,
+      sort: v.sort, // [VIEW-11]
       ...(groupField ? { groupField } : {}),
     });
     state.outline = outline.items;
@@ -127,6 +148,7 @@ export async function createAppStore(o: AppOptions) {
         state.today = o.clock.today();
         schema.value = await loadSchema(core);
         state.views = await loadViews(core);
+        state.groups = await loadSidebarGroups(core);
         if (!state.views.some((v) => v.id === state.viewId)) {
           const last = await o.localState.get<string>('lastView');
           state.viewId = state.views.find((v) => v.id === last)?.id ?? builtinViewId(core, 'today');
@@ -201,8 +223,15 @@ export async function createAppStore(o: AppOptions) {
       const style = BUILTIN_STYLE[builtinKey(v.id) ?? ''];
       return { id: v.id, name: v.name, icon: style?.icon ?? 'filter', tone: style?.tone, filled: style?.filled, count: style?.counted ? state.counts[v.id] : undefined };
     });
-    const user = state.views.filter((v) => !v.is_builtin).map((v) => ({ id: v.id, name: v.name, icon: 'filter' as IconName, count: state.counts[v.id] }));
-    return { builtin, groups: user.length ? [{ id: 'saved', name: 'Saved views', views: user }] : [] };
+    const s = schema.value;
+    const entry = (v: View) => ({
+      id: v.id, name: v.name, icon: (v.icon === 'project' ? 'project' : 'filter') as IconName, count: state.counts[v.id],
+      needsRepair: s ? viewNeedsRepair(s, v) : false, // [PROP-12]
+    });
+    const user = state.views.filter((v) => !v.is_builtin && v.pinned);
+    const groups = state.groups.map((g) => ({ id: g.id, name: g.name, views: user.filter((v) => v.sidebar_group_id === g.id).map(entry) }));
+    const ungrouped = user.filter((v) => !v.sidebar_group_id || !state.groups.some((g) => g.id === v.sidebar_group_id)).map(entry);
+    return { builtin, groups: [...groups.filter((g) => g.views.length), ...(ungrouped.length ? [{ id: 'saved', name: 'Saved views', views: ungrouped }] : [])] };
   });
 
   const header = computed(() => {
@@ -242,6 +271,10 @@ export async function createAppStore(o: AppOptions) {
       } else if (changed.length > 1) toast(`${changed.length} tasks moved to ${e.viewName}`, 'Undo');
       else toast(failed?.message ?? `Already in ${e.viewName}`);
     } else if (e.type === 'undoable') toast(e.label, 'Undo');
+    else if (e.type === 'export') {
+      o.download?.(`cm-todo-export-${state.today}.json`, JSON.stringify(e.file, null, 2)); // [EXP-01]
+      toast('Exported all data');
+    } else if (e.type === 'imported') toast(`Imported: ${e.inserted} added, ${e.updated} updated, ${e.skipped} unchanged`);
   }
 
   const isEditing = () => state.editingId !== null || isTextFocused();
@@ -267,17 +300,16 @@ export async function createAppStore(o: AppOptions) {
     },
     // P (priority) arrives with a fixed property: go straight to its values.
     openPicker: (kind, key) => (kind === 'property' && key ? openPicker('property-value', key) : openPicker(kind)),
-    editFilter: () => openPicker('filter'),
+    editFilter: () => openViewEditor(state.viewId, 'text'), // `/`: the filter as text
     jumpToPinnedView: async (n) => {
       const v = state.views.filter((x) => x.pinned)[n - 1];
       if (v) await selectView(v.id);
     },
     showShortcuts: () => openPicker('shortcuts'),
     promptNewTask: (kind) => openPicker(kind === 'task' ? 'new-task' : 'new-subtask'),
-    // Filled in by the view editor and settings screens (next commits).
-    openViewEditor: () => toast('The view editor is being built.'),
-    openSettings: () => toast('Settings are being built.'),
-    pickSidebarGroup: () => toast('Pinning is being built.'),
+    openViewEditor: (viewId, tab) => openViewEditor(viewId, tab),
+    openSettings: (section) => openSettings(section),
+    pickSidebarGroup: () => openPicker('pin-group'),
   };
 
   const context = (): CommandContext => ({
@@ -315,7 +347,7 @@ export async function createAppStore(o: AppOptions) {
     return queue;
   }
 
-  async function runNow(id: string, args?: unknown) {
+  async function runNow(id: string, args?: unknown, rethrow = false) {
     const completing = id === 'task.toggleComplete' ? state.selection.filter((s) => state.rows.get(s)?.status === 'open') : [];
     try {
       const before = undo.nextUndo;
@@ -327,12 +359,23 @@ export async function createAppStore(o: AppOptions) {
       if (createdId) {
         const created = createdId;
         createdId = null;
-        await loadRows([created]);
-        select(created, 'replace');
+        if (state.views.some((v) => v.id === created)) await selectView(created); // a new or pinned view
+        else {
+          await loadRows([created]);
+          select(created, 'replace');
+        }
       }
     } catch (e) {
+      if (rethrow) throw e;
       toast(e instanceof Error ? e.message : String(e));
     }
+  }
+
+  /** Runs a command in turn and reports its error to the caller (for forms that show it). */
+  function runOrThrow(id: string, args?: unknown): Promise<void> {
+    const next = queue.then(() => runNow(id, args, true));
+    queue = next.catch(() => undefined);
+    return next;
   }
 
   // ---------------------------------------------------------------- selection and view
@@ -434,6 +477,14 @@ export async function createAppStore(o: AppOptions) {
       return d ? [{ value: d, label: formatDayDate(d, state.today), hint: q }] : [];
     };
     switch (p.kind) {
+      case 'pin-group':
+        return {
+          title: 'Pin as view', placeholder: 'Sidebar group, or a new group name',
+          items: [...state.groups.map((g) => ({ value: `group:${g.id}`, label: g.name })), { value: 'group:', label: 'No group (Saved views)' }],
+          extra: (q: string) => (q.trim() && !state.groups.some((g) => g.name.toLowerCase() === q.trim().toLowerCase())
+            ? [{ value: `new:${q.trim()}`, label: `New group “${q.trim()}”` }]
+            : []),
+        };
       case 'palette':
         return {
           title: 'Command palette', placeholder: 'Find tasks, views and commands',
@@ -499,15 +550,6 @@ export async function createAppStore(o: AppOptions) {
           title: p.kind === 'new-task' ? 'New task' : 'New subtask', placeholder: p.kind === 'new-task' ? 'New task title' : 'New subtask title', items: [],
           extra: (q: string) => (q.trim() ? [{ value: `create:${q.trim()}`, label: `Create “${q.trim()}”`, hint: '↵' }] : []),
         };
-      case 'filter': {
-        return {
-          title: 'Edit filter', placeholder: 'e.g. open & do <= today', items: [], initialQuery: view.value ? formatFilter(view.value.filter, s.filter) : '',
-          extra: (q: string) => {
-            const r = parseFilter(q, s.filter);
-            return r.ok ? [{ value: `apply:${q}`, label: `Apply: ${formatFilter(r.filter, s.filter) || 'all tasks'}`, hint: '↵' }] : [{ value: '', label: r.error.message }];
-          },
-        };
-      }
     }
   }
 
@@ -518,6 +560,10 @@ export async function createAppStore(o: AppOptions) {
     const [kind, ...rest] = value.split(':');
     const arg = rest.join(':');
     switch (p.kind) {
+      case 'pin-group':
+        state.picker = null;
+        await run('task.pinAsView', kind === 'new' ? { newGroup: arg } : { groupId: arg || null });
+        return;
       case 'palette':
       case 'shortcuts':
         state.picker = null;
@@ -576,15 +622,235 @@ export async function createAppStore(o: AppOptions) {
         state.picker = null;
         if (kind === 'create') await run(p.kind === 'new-task' ? 'task.new' : 'task.newSubtask', { title: arg });
         return;
-      case 'filter': {
-        const r = parseFilter(arg, s.filter);
-        if (!r.ok) return;
-        state.picker = null;
-        await run('view.setFilter', { filter: r.filter });
-        return;
-      }
     }
   }
+
+  // ---------------------------------------------------------------- view editor ([UI-20], [UI-21])
+
+  let editorKey = 0;
+  let samples: TaskRow[] = [];
+
+  function draftOf(v: View | undefined): ViewDraft {
+    return v
+      ? {
+          name: v.name, filter: v.filter, sort: v.sort, group_by: v.group_by, hierarchy_mode: v.hierarchy_mode,
+          // Until a view is edited, it shows the properties marked "show as chip" (as the list does).
+          chip_props: v.chip_props.length ? [...v.chip_props] : (schema.value?.properties.filter((p) => p.show_as_chip).map((p) => p.key) ?? []),
+          drop_rules: v.drop_rules as ViewDraft['drop_rules'], pinned: v.pinned,
+          completed_children: (v.layout_opts.completed_children as 'collapsed' | 'hidden' | undefined) ?? 'collapsed',
+        }
+      : {
+          name: '', filter: { all: [] }, sort: { kind: 'manual' }, group_by: null, hierarchy_mode: 'context', drop_rules: [], pinned: true,
+          chip_props: schema.value?.properties.filter((p) => p.show_as_chip).map((p) => p.key) ?? [], completed_children: 'collapsed',
+        };
+  }
+
+  async function openViewEditor(viewId: string | null, tab: EditorTab = 'builder') {
+    const v = viewId ? state.views.find((x) => x.id === viewId) : undefined;
+    const ids = await o.storage.query<{ id: string }>({ sql: "SELECT id FROM task WHERE isDeleted IS NOT 1 AND status = 'open' ORDER BY id LIMIT 20", params: [] });
+    samples = schema.value ? await queryTasks(core, schema.value, { ids: ids.map((r) => r.id) }) : [];
+    state.picker = null;
+    state.detailOpen = false;
+    state.editor = { viewId: v?.id ?? null, tab, initial: draftOf(v), preview: null, check: null, error: null, key: ++editorKey };
+    state.screen = 'editor';
+  }
+
+  const asView = (d: ViewDraft, base: View | undefined): View => ({
+    id: base?.id ?? '(draft)', name: d.name || 'this view', icon: base?.icon ?? null, color: null, filter: d.filter, layout: 'list',
+    layout_opts: { ...(base?.layout_opts ?? {}), completed_children: d.completed_children }, sort: d.sort, group_by: d.group_by,
+    hierarchy_mode: d.hierarchy_mode, chip_props: d.chip_props, drop_rules: d.drop_rules, pinned: d.pinned,
+    sidebar_group_id: base?.sidebar_group_id ?? null, order_key: base?.order_key ?? '', is_builtin: base?.is_builtin ?? false,
+  });
+
+  /** Dates in inferred rules read as they do in the list (Today, Sun 27 Sep). */
+  const friendly = (r: RuleRow): RuleRow =>
+    /^\d{4}-\d{2}-\d{2}$/.test(r.value) ? { ...r, value: r.value === state.today ? 'Today' : formatDayDate(r.value, state.today) } : r;
+
+  /** [DROP-08] What a new task gets when added here, and whether the rules work for the sample tasks. */
+  function ruleCheck(s: Schema, view: View): RuleCheck {
+    const blank = blankTaskRow(core);
+    const raw = JSON.stringify(view.filter).includes('"sql"');
+    const alreadyMatches = !raw && evaluateFilter(view.filter, blank, s.invert);
+    const explicit = new Set(view.drop_rules.map((r) => r.field));
+    let plan = planViewRules(s, view, blank, false);
+    if (!plan.ok) plan = planViewRules(s, { ...view, drop_rules: [] }, blank, false);
+    const inferred = raw ? null : alreadyMatches ? [] : plan.ok ? plan.changes.filter((c) => !explicit.has(c.field)).map((c) => friendly(changeRow(s.filter, c))) : null;
+    return { inferred, alreadyMatches, problems: alreadyMatches && !view.drop_rules.length ? [] : dropRuleProblems(core, s, view, samples) };
+  }
+
+  let previewTimer: ReturnType<typeof setTimeout> | undefined;
+  let previewRun = 0;
+  function editorChange(d: ViewDraft) {
+    const ed = state.editor;
+    const s = schema.value;
+    if (!ed || !s) return;
+    const base = state.views.find((v) => v.id === ed.viewId);
+    const view = asView(d, base);
+    ed.check = ruleCheck(s, view);
+    clearTimeout(previewTimer);
+    const run = ++previewRun;
+    previewTimer = setTimeout(() => {
+      void (async () => {
+        try {
+          const outline = await displayOutline(core, s, d.filter, d.group_by?.by === 'field' ? 'flat' : d.hierarchy_mode, {
+            completedChildren: d.completed_children, sort: d.sort,
+          });
+          const shown = outline.items.slice(0, 12);
+          const rows = new Map((await queryTasks(core, s, { ids: shown.map((i) => i.id) })).map((r) => [r.id, r]));
+          const chipProps = d.chip_props.flatMap((k) => s.properties.filter((p) => p.key === k));
+          if (run !== previewRun || state.editor !== ed) return;
+          ed.preview = {
+            count: outline.count,
+            rows: shown.map((i) => {
+              const r = rows.get(i.id);
+              const meta = r ? rowChips(r, { today: state.today, chipProps }).filter((c) => c.kind === 'prop' || c.kind === 'due').map((c) => c.text).join(' · ') : '';
+              return { id: i.id, title: String(r?.title ?? '…'), depth: i.depth, heading: i.dimmed, meta: i.dimmed ? 'context' : meta };
+            }),
+          };
+        } catch (e) {
+          if (state.editor === ed) ed.preview = null;
+          console.warn('preview failed', e);
+        }
+      })();
+    }, 120);
+  }
+
+  async function saveView(d: ViewDraft) {
+    const ed = state.editor;
+    if (!ed) return;
+    const base = state.views.find((v) => v.id === ed.viewId);
+    const view: ViewInput = {
+      name: d.name, filter: d.filter, sort: d.sort, group_by: d.group_by, hierarchy_mode: d.hierarchy_mode, chip_props: d.chip_props,
+      drop_rules: d.drop_rules, layout: 'list', layout_opts: { ...(base?.layout_opts ?? {}), completed_children: d.completed_children }, pinned: d.pinned,
+    };
+    try {
+      await runOrThrow('view.save', ed.viewId ? { id: ed.viewId, view } : { view });
+      closeScreen();
+      if (ed.viewId) await loadOutline();
+    } catch (e) {
+      ed.error = e instanceof Error ? e.message : String(e);
+    }
+  }
+
+  function closeScreen() {
+    state.screen = 'list';
+    state.editor = null;
+  }
+
+  // ---------------------------------------------------------------- settings ([UI-22], [PROP-03], [PROP-04])
+
+  const editableProperties = computed<EditableProperty[]>(() =>
+    (schema.value?.properties ?? []).map((p) => ({
+      id: p.id, key: p.key, name: p.name, type: p.type, show_as_chip: p.show_as_chip,
+      options: p.options.map((x) => ({ id: x.id, label: x.label, ...(x.color ? { color: x.color } : {}) })),
+    })),
+  );
+
+  async function openSettings(section: SettingsSection = 'general') {
+    state.picker = null;
+    state.detailOpen = false;
+    state.editor = null;
+    state.settings.weekStart = await weekStart(core);
+    state.settings.section = section;
+    state.screen = 'settings';
+    if (section === 'properties' && !state.settings.selectedKey && schema.value?.properties[0]) await selectProperty(schema.value.properties[0].key);
+  }
+
+  async function settingsSection(section: SettingsSection) {
+    await openSettings(section);
+  }
+
+  async function selectProperty(key: string) {
+    const s = schema.value;
+    const p = s?.properties.find((x) => x.key === key);
+    if (!s || !p) return;
+    state.settings.selectedKey = key;
+    state.settings.preview = null;
+    state.settings.keyError = null;
+    const usage = await propertyUsage(core, s, key);
+    const values = await o.storage.query<{ value: string }>({
+      sql: `SELECT tp.value FROM task_prop tp JOIN task t ON t.id = tp.task_id
+            WHERE tp.property_id = ? AND tp.isDeleted IS NOT 1 AND tp.value IS NOT NULL AND t.isDeleted IS NOT 1`,
+      params: [p.id],
+    });
+    const optionCounts: Record<string, number> = {};
+    for (const r of values) {
+      const v = JSON.parse(r.value) as unknown;
+      for (const id of Array.isArray(v) ? v : [v]) if (typeof id === 'string') optionCounts[id] = (optionCounts[id] ?? 0) + 1;
+    }
+    state.settings.usage = { tasks: usage.tasks, views: usage.views.map((v) => v.name), optionCounts };
+  }
+
+  /** Re-reads the selected property after a change (its key may have changed). */
+  async function afterPropertyChange(key: string | null) {
+    const s = schema.value;
+    const next = key && s?.properties.some((p) => p.key === key) ? key : (s?.properties[0]?.key ?? null);
+    state.settings.selectedKey = null;
+    if (next) await selectProperty(next);
+  }
+
+  const settingsActions = {
+    create: async () => {
+      const keys = new Set(schema.value?.properties.map((p) => p.key));
+      let n = 1;
+      while (keys.has(`property_${n}`)) n++;
+      await run('property.create', { key: `property_${n}`, name: `Property ${n}`, type: 'text' });
+      await afterPropertyChange(`property_${n}`);
+    },
+    update: async (key: string, edit: { name?: string; options?: { id?: string; label: string; color?: string }[]; showAsChip?: boolean }) => {
+      await run('property.update', { key, edit });
+      await afterPropertyChange(key);
+    },
+    rename: async (key: string, newKey: string) => {
+      try {
+        await runOrThrow('property.rename', { key, newKey });
+        await afterPropertyChange(newKey);
+      } catch (e) {
+        state.settings.keyError = e instanceof Error ? e.message : String(e);
+      }
+    },
+    previewType: async (key: string, type: string) => {
+      const s = schema.value;
+      if (!s) return;
+      const current = s.properties.find((p) => p.key === key);
+      if (!current || current.type === type) {
+        state.settings.preview = null;
+        return;
+      }
+      state.settings.preview = { type, ...(await previewTypeChange(core, s, key, type as PropertyDef['type'])) };
+    },
+    changeType: async (key: string, type: string, convert: boolean) => {
+      await run('property.changeType', { key, type, convert });
+      await afterPropertyChange(key);
+    },
+    remove: async (key: string) => {
+      await run('property.delete', { key });
+      await afterPropertyChange(null);
+    },
+    weekStart: async (day: number) => {
+      await run('settings.setWeekStart', { day });
+      state.settings.weekStart = await weekStart(core);
+    },
+    theme: async (theme: ThemePreference) => {
+      await o.theme?.set(theme);
+      state.settings.theme = theme;
+    },
+    exportData: () => run('data.export'),
+    importData: async (file: File, mode: 'merge' | 'empty') => {
+      let data: unknown;
+      try {
+        data = JSON.parse(await file.text());
+      } catch {
+        toast('That file isn’t JSON.');
+        return;
+      }
+      await run('data.import', { file: data, mode });
+    },
+  };
+
+  const shortcutList = computed(() =>
+    registry.all().filter((c) => c.keys?.length).map((c) => ({ title: c.title, keys: c.keys!.map((k) => formatKeys(k.keys, o.platform)).join(' · ') })),
+  );
 
   // ---------------------------------------------------------------- detail pane
 
@@ -613,6 +879,8 @@ export async function createAppStore(o: AppOptions) {
   return {
     state, schema, view, listRows, rowData, sidebar, header, detail, registry, undo, context, run, runKey, refresh, loadRows, select,
     selectView, toggleCompleted, pickerProps, onPick, pickField, isEditing, toast, platform: o.platform,
+    openViewEditor, editorChange, saveView, closeScreen, openSettings, settingsSection, selectProperty, settingsActions,
+    editableProperties, shortcutList,
   };
 }
 

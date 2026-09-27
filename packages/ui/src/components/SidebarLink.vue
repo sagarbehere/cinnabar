@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import Icon, { type IconName } from './Icon.vue';
 
-defineProps<{ name: string; icon: IconName; tone?: string | undefined; count?: number | undefined; active: boolean; filled?: boolean | undefined }>();
+defineProps<{
+  name: string; icon: IconName; tone?: string | undefined; count?: number | undefined; active: boolean; filled?: boolean | undefined;
+  needsRepair?: boolean | undefined;
+}>();
 defineEmits<{ select: [] }>();
 </script>
 
@@ -9,6 +12,7 @@ defineEmits<{ select: [] }>();
   <button type="button" class="link" :class="{ active }" :aria-current="active ? 'page' : undefined" @click="$emit('select')">
     <span class="glyph" :class="tone"><Icon :name="icon" :size="17" :filled="filled" /></span>
     <span class="name">{{ name }}</span>
+    <span v-if="needsRepair" class="repair" title="Needs repair: it refers to a property that was deleted" aria-label="needs repair" />
     <span v-if="count" class="count">{{ count }}</span>
   </button>
 </template>
@@ -41,6 +45,13 @@ defineEmits<{ select: [] }>();
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.repair {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--red);
 }
 
 .count {
