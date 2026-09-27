@@ -1,5 +1,6 @@
 /**
  * npm run spec:check [-- --staged]
+ * npm run phase:exit   (also requires tests for every ID of the current phase)
  *
  * 1. Spec IDs ↔ tests (see scripts/spec-check/lib.ts and docs/README.md).
  * 2. Diff rule: spec and code change together. A warning locally; on CI (CI=true) an error
@@ -50,7 +51,8 @@ function diffReport(): Report {
 }
 
 const status = JSON.parse(readFileSync('docs/status.json', 'utf8')) as { phase: number };
-const spec = checkSpec(load(['docs/spec/*.md']), load(TEST_GLOBS), status.phase);
+const strictCurrent = process.argv.includes('--phase-exit');
+const spec = checkSpec(load(['docs/spec/*.md']), load(TEST_GLOBS), status.phase, { strictCurrent });
 const diff = diffReport();
 
 const errors = [...spec.errors, ...diff.errors];

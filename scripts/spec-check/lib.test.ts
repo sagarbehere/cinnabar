@@ -16,29 +16,40 @@ describe('checkSpec', () => {
     expect(r.errors).toEqual([]);
   });
 
-  it('fails when a due ID has no test', () => {
+  it('fails when an ID from an earlier phase has no test', () => {
+    const r = checkSpec([spec(def('DROP', 1))], [], 2);
+    expect(r.errors[0]).toMatch(/DROP-01 \(phase 1\) has no test/);
+  });
+
+  it('counts current-phase IDs without tests as to-do, not errors', () => {
     const r = checkSpec([spec(def('DROP', 1))], [], 1);
+    expect(r.errors).toEqual([]);
+    expect(r.info[0]).toMatch(/1 still to test in phase 1/);
+  });
+
+  it('requires current-phase tests in the phase exit check', () => {
+    const r = checkSpec([spec(def('DROP', 1))], [], 1, { strictCurrent: true });
     expect(r.errors[0]).toMatch(/DROP-01 \(phase 1\) has no test/);
   });
 
   it('defers IDs scheduled for a later phase', () => {
     const r = checkSpec([spec(def('DROP', 1), '[DROP]', 3)], [], 1);
     expect(r.errors).toEqual([]);
-    expect(r.info[0]).toMatch(/1 scheduled after phase 1/);
+    expect(r.info[0]).toMatch(/1 scheduled later/);
   });
 
   it('honours an inline (phase N) override', () => {
-    const r = checkSpec([spec(def('DROP', 1, 'later rule (phase 4)'))], [], 1);
+    const r = checkSpec([spec(def('DROP', 1, 'later rule (phase 4)'))], [], 2);
     expect(r.errors).toEqual([]);
   });
 
   it('exempts (manual: ...) IDs but requires a description', () => {
-    expect(checkSpec([spec(def('DROP', 1, 'looks calm (manual: compare to mock)'))], [], 1).errors).toEqual([]);
+    expect(checkSpec([spec(def('DROP', 1, 'looks calm (manual: compare to mock)'))], [], 2).errors).toEqual([]);
     expect(checkSpec([spec(def('DROP', 1, 'looks calm (manual: )'))], [], 1).errors[0]).toMatch(/does not say how/);
   });
 
   it('recognises IDs in the first cell of a table row', () => {
-    const r = checkSpec([spec(`| ID | case |\n|---|---|\n| **${id('DROP', 1)}** | eq |`)], [], 1);
+    const r = checkSpec([spec(`| ID | case |\n|---|---|\n| **${id('DROP', 1)}** | eq |`)], [], 2);
     expect(r.errors[0]).toMatch(/DROP-01/);
   });
 

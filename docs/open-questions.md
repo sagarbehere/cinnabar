@@ -80,6 +80,6 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
 
 ## OQ-11 Merging concurrent tag edits
 
-- Status: open
+- Status: resolved (2026-09-27, owner approved option (b)): a `task_tag` table, [DATA-24], [DATA-25].
 - Raised: 2026-09-27 (found in spike gate G6, ADR 014).
 - Notes: `task.tags` is a JSON array, so like the old `props` column it merges as a whole: if the Mac adds `#work` while the iPhone adds `#calls` to the same task offline, one tag is lost. Options: (a) accept it (tags change rarely, and concurrent offline tag edits on one task are rare); (b) store tags as rows in a `task_tag(id = hash(task_id, tag), task_id, tag, is_deleted)` table, like `task_prop`, so concurrent adds and removes all survive. Proposed: (b), decided before Phase 1 builds the data model.

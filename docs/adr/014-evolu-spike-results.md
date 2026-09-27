@@ -1,6 +1,6 @@
 # 014. Evolu spike results (Phase 0 gates G1–G6)
 
-- Status: proposed
+- Status: accepted (by owner, 2026-09-27)
 - Date: 2026-09-27
 
 ## Context

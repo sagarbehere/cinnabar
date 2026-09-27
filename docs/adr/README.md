@@ -5,7 +5,7 @@
 | [001](001-tauri-2-shell.md) | Tauri 2 shell, one Vue 3 + TS codebase | accepted |
 | [002](002-vue-3.md) | Vue 3 (not React) | accepted |
 | [003](003-sqlite-on-every-device.md) | Storage: SQLite on every device | accepted |
-| [004](004-evolu-sync.md) | Sync: Evolu, subject to Phase 0 gates | proposed |
+| [004](004-evolu-sync.md) | Sync: Evolu, subject to Phase 0 gates | accepted |
 | [005](005-no-app-backend.md) | No app backend | accepted |
 | [006](006-filters-json-ast-compiled-to-sql.md) | Filters are a JSON AST compiled to SQL | accepted |
 | [007](007-no-project-entity.md) | No Project entity | accepted |
@@ -15,7 +15,7 @@
 | [011](011-relay-behind-cloudflare-bypass.md) | Relay on its own hostname with a Cloudflare Access Bypass policy | accepted |
 | [012](012-paper-visual-direction.md) | Visual direction "Paper" | accepted |
 | [013](013-command-registry.md) | Keyboard: a single command registry | accepted |
-| [014](014-evolu-spike-results.md) | Evolu spike results (gates G1–G6) | proposed |
+| [014](014-evolu-spike-results.md) | Evolu spike results (gates G1–G6) | accepted |
 | [015](015-npm-workspaces-instead-of-pnpm.md) | npm workspaces instead of pnpm | accepted |
 | [016](016-iphone-as-pwa.md) | iPhone ships as a PWA, not a Tauri iOS app (amends 001) | accepted |
 

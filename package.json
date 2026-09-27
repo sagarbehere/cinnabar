@@ -22,6 +22,7 @@
     "lint:css": "stylelint \"packages/**/*.css\" --allow-empty-input",
     "test": "vitest run --passWithNoTests",
     "spec:check": "tsx scripts/spec-check.ts",
+    "phase:exit": "tsx scripts/spec-check.ts --phase-exit",
     "docs:gen": "tsx scripts/docs-gen.ts",
     "docs:check": "tsx scripts/docs-gen.ts --check",
     "verify": "npm run typecheck && npm run lint && npm run lint:deps && npm run lint:css && npm test && npm run spec:check && npm run docs:check"

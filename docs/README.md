@@ -51,7 +51,7 @@
 - Tests reference IDs in their names: `it('[DROP-04] explicit rules override inferred', ...)`.
 - IDs are never reused or renumbered.
 
-`npm run spec:check` fails when an ID whose phase ≤ the current phase (from `status.json`) has no test, when a test references an unknown ID, or when an ID is duplicated. IDs scheduled for later phases are counted in its summary but not required yet. It also warns when spec and code change without each other (required `no-spec-change:` line on CI).
+`npm run spec:check` fails when an ID from an *earlier* phase than the current one (from `status.json`) has no test, when a test references an unknown ID, or when an ID is duplicated. IDs of the current phase without tests are listed as a to-do count; later phases are just counted. `npm run phase:exit` is the gate for leaving a phase: it also requires a test for every ID of the current phase. It also warns when spec and code change without each other (required `no-spec-change:` line on CI).
 
 **Executable examples:** fenced blocks tagged `filter-example` in `spec/filters.md` list the expected matching task ids from `tests/fixtures`; a test runs them all.
 

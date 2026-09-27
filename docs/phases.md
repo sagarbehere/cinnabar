@@ -1,6 +1,6 @@
 # Phases, exit criteria and quality gates
 
-The current phase is in [status.json](status.json). **Phase gates are real:** a phase starts only when the previous phase's exit criteria pass. Moving to the next phase means bumping `status.json`, which makes `npm run spec:check` require tests for that phase's spec IDs.
+The current phase is in [status.json](status.json). **Phase gates are real:** a phase starts only when the previous phase's exit criteria pass. `status.json` holds the phase in progress. During a phase, `npm run spec:check` reports its untested IDs as a to-do count. To leave a phase, `npm run phase:exit` must pass (every ID of the phase has a test) along with the phase's other exit criteria; then bump `status.json`.
 
 ## Repository layout
 

@@ -29,13 +29,12 @@ All synced tables live in the storage layer (`packages/storage`). `core` sees th
 | do_time | `HH:MM` \| null | optional |
 | due_date | date \| null | soft target |
 | deadline | date \| null | hard; shown in red |
-| tags | JSON array of strings | lowercase, no `#` stored (merge behavior: OQ-11) |
 | recurrence | JSON \| null | RRULE + mode (see Recurrence). Phase 6 |
 | created_at, updated_at | timestamp | |
 | created_by, updated_by | text | device label, e.g. `mac-studio`, `iphone`, `hermes` |
 | is_deleted | bool | soft delete (Evolu convention) |
 
-Custom property values live in the `task_prop` table below, not on `task` (ADR 014, gate G6).
+Custom property values live in the `task_prop` table and tags in the `task_tag` table below, not on `task` (ADR 014, gate G6; OQ-11).
 
 - **[DATA-05]** A task's `title` is required and must be non-empty; a mutation that would violate this is rejected.
 - **[DATA-06]** `status` is one of `open`, `done`, `cancelled`.
@@ -76,6 +75,20 @@ One row per (task, property) holding that task's value for a custom property.
 - **[DATA-21]** A `task_prop` row's id is derived deterministically from `(task_id, property_id)`. Two replicas setting the same property on the same task write the same row, which resolves last-writer-wins; no duplicate rows arise.
 - **[DATA-22]** `task_prop` rows reference the property by `property_def.id`, never by key, so renaming a key changes no stored values.
 
+## `task_tag`
+
+One row per (task, tag).
+
+| column | type | notes |
+|---|---|---|
+| id | id | derived from `(task_id, tag)`, never random |
+| task_id | id | the task |
+| tag | text | lowercase, no `#` |
+| is_deleted | bool | removing a tag soft-deletes its row; re-adding it un-deletes the same row |
+
+- **[DATA-24]** Each tag on a task is stored as its own `task_tag` row, so concurrent adds and removes of different tags on the same task on two replicas all survive sync.
+- **[DATA-25]** A `task_tag` row's id is derived deterministically from `(task_id, tag)`. Adding the same tag on two replicas writes one row; removing a tag sets `is_deleted` on that row, and re-adding it clears `is_deleted`.
+
 ## Schema evolution
 
 - **[DATA-23]** The synced schema is append-only: tables and columns are never renamed or removed, and a column's type never changes; only new tables and columns are added (an Evolu constraint, ADR 014). A test compares the schema with a committed snapshot and fails on any removal, rename or type change.
@@ -94,7 +107,7 @@ UI state: expanded nodes, "Show N completed" expansion, pane width, last view, t
 
 A Kysely builder (a CTE if `CREATE VIEW` isn't possible in the storage layer). Filters compile against it and raw SQL views query it.
 
-- **[DATA-14]** `tasks_v` exposes every `task` column.
+- **[DATA-14]** `tasks_v` exposes every `task` column, plus `tags` as a JSON array of the task's non-deleted `task_tag` values, sorted.
 - **[DATA-15]** `tasks_v` exposes one typed column per non-deleted `property_def`, taken from its `task_prop` rows. For `select` properties it also exposes a sibling `<key>__rank` column holding the option's position, for ordering and comparison.
 - **[DATA-16]** `tasks_v` exposes `depth`, `root_id`, `ancestor_ids`, `child_count`, `open_child_count` and `is_leaf`, computed with a recursive CTE.
 

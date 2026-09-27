@@ -105,7 +105,16 @@ export function collectTestRefs(testFiles: SourceFile[]): Map<string, string[]> 
   return refs;
 }
 
-export function checkSpec(specFiles: SourceFile[], testFiles: SourceFile[], currentPhase: number): Report {
+/**
+ * IDs from earlier phases must have tests (errors). IDs of the current phase without tests are
+ * reported as a to-do count, unless `strictCurrent` (the phase exit check) makes them errors too.
+ */
+export function checkSpec(
+  specFiles: SourceFile[],
+  testFiles: SourceFile[],
+  currentPhase: number,
+  { strictCurrent = false }: { strictCurrent?: boolean } = {},
+): Report {
   const report: Report = { errors: [], warnings: [], info: [] };
   const ids = parseSpecIds(specFiles, report.errors);
   const known = new Map<string, SpecId>();
@@ -138,19 +147,22 @@ export function checkSpec(specFiles: SourceFile[], testFiles: SourceFile[], curr
   let deferred = 0;
   let manual = 0;
   let covered = 0;
+  const todo: SpecId[] = [];
   for (const spec of known.values()) {
     if (spec.manual) {
       manual++;
     } else if (refs.has(spec.id)) {
       covered++;
-    } else if (spec.phase <= currentPhase) {
+    } else if (spec.phase < currentPhase || (spec.phase === currentPhase && strictCurrent)) {
       report.errors.push(`${spec.file}:${spec.line}: ${spec.id} (phase ${spec.phase}) has no test referencing it`);
+    } else if (spec.phase === currentPhase) {
+      todo.push(spec);
     } else {
       deferred++;
     }
   }
   report.info.push(
-    `${known.size} spec IDs: ${covered} tested, ${manual} manual, ${deferred} scheduled after phase ${currentPhase}`,
+    `${known.size} spec IDs: ${covered} tested, ${manual} manual, ${todo.length} still to test in phase ${currentPhase}, ${deferred} scheduled later`,
   );
   return report;
 }
