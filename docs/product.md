@@ -52,4 +52,4 @@ Windows, Android and web come later or never. Don't build for later targets earl
 | 4 | Completing a parent with open children | **Complete all subtasks by default — confirmed** |
 | 5 | Inbox definition | **`no parent & no do & no tags` — confirmed** |
 | 6 | License | **AGPL-3.0 for the app, MIT for `packages/filter` — confirmed** |
-| 7 | Per-property merge (`props` JSON vs `task_prop` table) | Decided in spike gate G6, recorded in ADR 014 (OQ-09) |
+| 7 | Per-property merge (`props` JSON vs `task_prop` table) | **Decided:** `task_prop` table (ADR 014, OQ-09) |

@@ -51,13 +51,13 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
 
 ## OQ-08 Docker for spike gate G4
 
-- Status: open
+- Status: resolved (2026-09-27): the relay ran as a plain Node process for G4 (ADR 014). The VPS uses Docker Engine.
 - Raised: 2026-09-27.
 - Notes: Docker Desktop is not installed and is not required: on the Mac the relay can run as a plain Node process for the localhost spike (or under free Docker alternatives such as Colima). Verify against Evolu's current docs and record in ADR 014. Production relay on the VPS still uses Docker.
 
 ## OQ-09 Per-property merge
 
-- Status: open
+- Status: resolved (2026-09-27): a `task_prop` table, one row per (task, property) with a deterministic id; ADR 014, [DATA-20]–[DATA-22].
 - Raised: 2026-09-27 (brief §14.1, §19.7).
 - Notes: `props` JSON column (per-column LWW: concurrent edits to different properties conflict) vs a separate `task_prop(task_id, key, value)` table. Recommended: separate table. Decided in spike gate G6, recorded in ADR 014.
 
@@ -77,3 +77,9 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
   - [PROP-13] `show_as_chip` decides whether a property joins `chip_props` in newly created views (from the Properties mock).
   - [UI-18] the "new parent" label on the target while re-nesting (from the Drag to re-nest mock).
   - **Resolved:** [DATA-07] said `completed_at` is set when status leaves `open`. On reopen it is now cleared to null, so a reopened task leaves the Logbook and drops its old completion time.
+
+## OQ-11 Merging concurrent tag edits
+
+- Status: open
+- Raised: 2026-09-27 (found in spike gate G6, ADR 014).
+- Notes: `task.tags` is a JSON array, so like the old `props` column it merges as a whole: if the Mac adds `#work` while the iPhone adds `#calls` to the same task offline, one tag is lost. Options: (a) accept it (tags change rarely, and concurrent offline tag edits on one task are rare); (b) store tags as rows in a `task_tag(id = hash(task_id, tag), task_id, tag, is_deleted)` table, like `task_prop`, so concurrent adds and removes all survive. Proposed: (b), decided before Phase 1 builds the data model.

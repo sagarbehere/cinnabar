@@ -24,14 +24,14 @@ The mock lists Status as "open / done". The data model has `open | done | cancel
 ## Key rename
 
 - **[PROP-05]** A property's key is set at creation. It can only be changed through a rename migration.
-- **[PROP-06]** The rename migration rewrites the key in every task's stored property values and in every view AST (filter, sort, group, chip_props, drop_rules) that references it.
+- **[PROP-06]** The rename migration rewrites `property_def.key` and every view AST (filter, sort, group, chip_props, drop_rules) that references the old key. Stored values are untouched, because `task_prop` rows reference the property's id ([DATA-22]).
 - **[PROP-07]** The rename migration is atomic: on any failure, nothing changes.
 
 ## Type change
 
 - **[PROP-08]** These type changes are allowed directly, without converting values: text ↔ long_text, select ↔ multi_select, number ↔ duration.
 - **[PROP-09]** Any other type change requires "convert values", which first previews how many values will fail to convert.
-- **[PROP-10]** Values that fail to convert are moved to `props.__orphaned` on their task and are never silently dropped.
+- **[PROP-10]** A value that fails to convert is moved to its `task_prop` row's `orphaned` column (and `value` becomes null); it is never silently dropped.
 
 ## Delete
 

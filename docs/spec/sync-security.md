@@ -5,7 +5,7 @@ phase: 4
 
 # Sync, security and deployment
 
-Sync uses Evolu (ADR 004), subject to the Phase 0 spike gates recorded in ADR 014. If a gate fails, the fallback below applies behind the same interface. Until Phase 4 the macOS app runs local-only: sync is disabled by config, but data is still stored through the Evolu adapter, so enabling sync needs no migration.
+Sync uses Evolu (ADR 004). All Phase 0 spike gates passed (ADR 014), so the fallback below is not used. Until Phase 4 the macOS app runs local-only: sync is disabled by config, but data is still stored through the Evolu adapter, so enabling sync needs no migration.
 
 ## Storage adapter
 
@@ -16,9 +16,13 @@ Sync uses Evolu (ADR 004), subject to the Phase 0 spike gates recorded in ADR 01
 - **[SYNC-03]** A live query re-runs and notifies subscribers when data it depends on changes, whether the change is local or arrives by sync. (phase 1)
 - **[SYNC-04]** With sync disabled by config, the app stores all data locally through the same adapter and makes no network connections. (phase 2)
 
+- **[SYNC-15]** The Evolu adapter always passes `transports` explicitly: the configured relay URL(s), or `[]` when sync is disabled. It never falls back to Evolu's default public relay. (phase 1)
+- **[SYNC-16]** The main thread calls Evolu's `installPolyfills()` before any other Evolu code runs, in the app and in the agent. (phase 2)
+- **[SYNC-17]** In the Tauri desktop app, Evolu runs with its one-tab SharedWorker fallback (SharedWorker is removed before Evolu loads), because Evolu's SharedWorker does not start in WKWebView under `tauri://` (ADR 014). (phase 2)
+
 ## Merging
 
-- **[SYNC-05]** Concurrent edits to two different custom properties of the same task on two replicas both survive after sync. ADR 014 (gate G6) decides how: `props` JSON vs a `task_prop` table.
+- **[SYNC-05]** Concurrent edits to two different custom properties of the same task on two replicas both survive after sync ([DATA-20], [DATA-21]).
 - **[SYNC-06]** Two replicas with concurrent edits, offline periods and reparent races converge to the same state. Covered by integration tests with two in-memory replicas and a scripted chaos test.
 - **[SYNC-07]** A property key rename on one replica, concurrent with value edits on another, converges without losing values.
 
@@ -41,7 +45,7 @@ Encryption, key derivation and the mnemonic are Evolu's.
 
 ## Agent replica
 
-- **[SYNC-13]** The agent service runs a headless replica (Node LTS, native SQLite) using the owner's mnemonic, read from a file readable only by the dedicated system user `todos-agent`. Its device label is `hermes`. (manual: check file ownership and permissions on the VPS)
+- **[SYNC-13]** The agent service runs a headless replica (Node LTS, native SQLite) using the owner's mnemonic, read from a file readable only by the dedicated system user `todos-agent`. Its local SQLite database is not encrypted at rest, so its data directory is mode 0700 and owned by `todos-agent` (ADR 014). Its device label is `hermes`. (manual: check file ownership and permissions on the VPS)
 
 ## Fallback sync (only if Evolu fails a gate)
 

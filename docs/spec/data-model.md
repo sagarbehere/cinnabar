@@ -29,14 +29,13 @@ All synced tables live in the storage layer (`packages/storage`). `core` sees th
 | do_time | `HH:MM` \| null | optional |
 | due_date | date \| null | soft target |
 | deadline | date \| null | hard; shown in red |
-| tags | JSON array of strings | lowercase, no `#` stored |
-| props | JSON object | custom property values keyed by property **key** |
+| tags | JSON array of strings | lowercase, no `#` stored (merge behavior: OQ-11) |
 | recurrence | JSON \| null | RRULE + mode (see Recurrence). Phase 6 |
 | created_at, updated_at | timestamp | |
 | created_by, updated_by | text | device label, e.g. `mac-studio`, `iphone`, `hermes` |
 | is_deleted | bool | soft delete (Evolu convention) |
 
-Where custom property values physically live (`props` JSON column vs a separate `task_prop` table) is decided by the Phase 0 spike (gate G6, ADR 014). The logical model above is unchanged either way.
+Custom property values live in the `task_prop` table below, not on `task` (ADR 014, gate G6).
 
 - **[DATA-05]** A task's `title` is required and must be non-empty; a mutation that would violate this is rejected.
 - **[DATA-06]** `status` is one of `open`, `done`, `cancelled`.
@@ -60,6 +59,27 @@ Types: `text`, `long_text`, `number`, `duration` (minutes), `date`, `boolean`, `
 
 `layout_opts` for `list` holds the display option `completed_children: "collapsed" | "hidden"` (default `"collapsed"`); see [ui.md](ui.md). Behaviour is specified in [views.md](views.md).
 
+## `task_prop`
+
+One row per (task, property) holding that task's value for a custom property.
+
+| column | type | notes |
+|---|---|---|
+| id | id | derived from `(task_id, property_id)`, never random |
+| task_id | id | the task |
+| property_id | id | the `property_def` row (its id, not its key) |
+| value | JSON \| null | the value; select types store option ids |
+| orphaned | JSON \| null | a value that failed a type conversion, kept instead of dropped |
+| is_deleted | bool | soft delete |
+
+- **[DATA-20]** Each custom property value is stored as its own `task_prop` row, so concurrent edits to different properties of one task on two replicas both survive sync.
+- **[DATA-21]** A `task_prop` row's id is derived deterministically from `(task_id, property_id)`. Two replicas setting the same property on the same task write the same row, which resolves last-writer-wins; no duplicate rows arise.
+- **[DATA-22]** `task_prop` rows reference the property by `property_def.id`, never by key, so renaming a key changes no stored values.
+
+## Schema evolution
+
+- **[DATA-23]** The synced schema is append-only: tables and columns are never renamed or removed, and a column's type never changes; only new tables and columns are added (an Evolu constraint, ADR 014). A test compares the schema with a committed snapshot and fails on any removal, rename or type change.
+
 ## `sidebar_group`
 
 `id, name, order_key, is_deleted`. Headings such as "Projects" and "Saved views" are cosmetic.
@@ -68,14 +88,14 @@ Types: `text`, `long_text`, `number`, `duration` (minutes), `date`, `boolean`, `
 
 UI state: expanded nodes, "Show N completed" expansion, pane width, last view, theme override.
 
-- **[DATA-13]** Local-only UI state is stored outside the synced tables and never reaches the relay.
+- **[DATA-13]** Local-only UI state is stored outside the synced tables and never reaches the relay. With Evolu this means tables whose names start with `_`, which never sync.
 
 ## `tasks_v` (query-time projection)
 
 A Kysely builder (a CTE if `CREATE VIEW` isn't possible in the storage layer). Filters compile against it and raw SQL views query it.
 
 - **[DATA-14]** `tasks_v` exposes every `task` column.
-- **[DATA-15]** `tasks_v` exposes one typed column per non-deleted `property_def`, extracted from the stored property values. For `select` properties it also exposes a sibling `<key>__rank` column holding the option's position, for ordering and comparison.
+- **[DATA-15]** `tasks_v` exposes one typed column per non-deleted `property_def`, taken from its `task_prop` rows. For `select` properties it also exposes a sibling `<key>__rank` column holding the option's position, for ordering and comparison.
 - **[DATA-16]** `tasks_v` exposes `depth`, `root_id`, `ancestor_ids`, `child_count`, `open_child_count` and `is_leaf`, computed with a recursive CTE.
 
 ## Export and import
@@ -91,6 +111,6 @@ Export is the backup story alongside the relay; the Logbook has no trash view in
 
 `recurrence = { rrule: <RFC 5545 string>, mode: "fixed" | "after_completion", anchor: "do" | "due" | "deadline" }`, evaluated with `rrule` (rrule.js).
 
-- **[DATA-17]** Completing a recurring task creates the next instance: a new task copying title, notes, tags, props and the subtree template, with anchor dates shifted per the rule and mode. (phase 6)
+- **[DATA-17]** Completing a recurring task creates the next instance: a new task copying title, notes, tags, custom property values and the subtree template, with anchor dates shifted per the rule and mode. (phase 6)
 - **[DATA-18]** The completed instance stays in the Logbook unchanged. (phase 6)
 - **[DATA-19]** A series is never pre-generated: the next instance is created only when the current one is completed. (phase 6)

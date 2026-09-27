@@ -10,7 +10,15 @@ const safeJson = (v: unknown) => {
     return String(v);
   }
 };
+// Last lines, shown on screen for devices without a readable console (iPhone).
+export const recent: string[] = [];
+const listeners = new Set<() => void>();
+export const onRecent = (f: () => void) => listeners.add(f);
+
 const send = (msg: string) => {
+  recent.push(`${new Date().toISOString().slice(11, 19)} ${msg.slice(0, 200)}`);
+  if (recent.length > 12) recent.shift();
+  for (const f of listeners) f();
   if (isTauri()) void invoke("spike_log", { msg }).catch(() => {});
 };
 

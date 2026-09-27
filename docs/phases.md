@@ -35,7 +35,7 @@ Dependency rules, enforced by `.dependency-cruiser.cjs` (`npm run lint:deps`) an
    - **G4:** the relay runs **on localhost** and two app instances sync through it (a plain Node process on the Mac; Docker Desktop not required, OQ-08). The Cloudflare tunnel and idle-keepalive check move to Phase 4.
    - **G5:** a **headless Node replica** (native SQLite) syncs bidirectionally with the app using the same mnemonic. This proves the Hermes path.
    - **G6:** per-property merge approach decided (`props` JSON vs a `task_prop` table).
-   - **Exit:** all gates pass (use Evolu), or ADR 014 says which failed and switches to the fallback sync ([spec/sync-security.md](spec/sync-security.md)).
+   - **Exit:** all gates pass (use Evolu), or ADR 014 says which failed and switches to the fallback sync ([spec/sync-security.md](spec/sync-security.md)). **Result (2026-09-27): all six gates passed; see ADR 014.**
    - Until Phase 4 the macOS app runs **local-only**: sync is disabled by config, but data is stored through the Evolu adapter, so turning sync on later needs no migration.
 
 ## Phase 1 — Core and filter, no UI
