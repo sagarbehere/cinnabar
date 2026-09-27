@@ -1,8 +1,7 @@
-// Local-only UI state (expanded rows, pane width, last view, theme override). Never synced ([DATA-13]).
-export interface LocalState {
-  get<T>(key: string): Promise<T | undefined>;
-  set(key: string, value: unknown): Promise<void>;
-}
+// Local-only UI state stores ([DATA-13]).
+import type { LocalState } from './adapter';
+
+export type { LocalState };
 
 /** In-memory local state, for tests and stories. */
 export function createMemoryLocalState(initial: Record<string, unknown> = {}): LocalState {

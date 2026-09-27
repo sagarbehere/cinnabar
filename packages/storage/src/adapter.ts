@@ -65,3 +65,9 @@ export interface StorageAdapter {
   /** Past values of one column, newest first, where the adapter keeps history ([TREE-09]). */
   columnHistory?(table: TableName, id: string, column: string): Promise<ColumnChange[]>;
 }
+
+/** Local-only UI state (expanded rows, pane width, last view, theme override). Never synced ([DATA-13]). */
+export interface LocalState {
+  get<T>(key: string): Promise<T | undefined>;
+  set(key: string, value: unknown): Promise<void>;
+}

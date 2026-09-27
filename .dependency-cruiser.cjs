@@ -30,9 +30,9 @@ module.exports = {
     },
     {
       name: 'ui-allowed-deps',
-      comment: 'ui may depend only on core and filter (never storage).',
+      comment: 'ui may depend only on core and filter (never storage); tests may use a concrete store.',
       severity: 'error',
-      from: { path: pkg('ui') },
+      from: { path: pkg('ui'), pathNot: '(\\.test\\.ts|\\.story\\.vue)$' },
       to: { path: '^packages/(?!ui/|core/|filter/)' },
     },
     {

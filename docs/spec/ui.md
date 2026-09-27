@@ -111,3 +111,4 @@ There is no push server. On desktop, reminders fire only for tasks the device ha
 ## Deviations
 
 - `paper-drop-on-view`: the callout shows `do → Mon 28 Sep`; spec says the task already matches This week, so the drop is a no-op ([DROP-05]).
+- Sidebar: the selected view's count is drawn in `--ink`, not `--mute` as in the mocks, because muted text on `--nav-sel` is 4.36:1 in the light theme, below [UI-33]'s 4.5:1.

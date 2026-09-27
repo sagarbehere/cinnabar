@@ -1,6 +1,7 @@
 // Domain: schema, mutations, hierarchy, ordering, drop rules, commands (no UI, no platform APIs).
 // See docs/spec/. Storage is reached only through the StorageAdapter interface.
 export * from './app-info';
+export type { LocalState } from '@cmtodo/storage/adapter';
 export * from './commands/defaults';
 export * from './commands/registry';
 export * from './commands/undo';
