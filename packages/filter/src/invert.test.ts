@@ -1,0 +1,153 @@
+import { describe, expect, it } from 'vitest';
+import type { Filter } from './ast';
+import type { TaskRow } from './evaluate';
+import { applyChanges, invertFilter } from './invert';
+import { parseFilter } from './parse';
+import { invertCtx, schema } from './testing';
+
+// Today is Sun 2026-09-27; the week starts Monday (docs/spec/filters.md → Inversion).
+const task = (over: Partial<TaskRow> = {}): TaskRow => ({
+  id: 'tx', status: 'open', parent_id: null, ancestor_ids: [], depth: 0, tags: [], do_date: null, deadline: null,
+  created_by: 'mac-studio', title: 'A task', ...over,
+});
+const inv = (f: Filter, row = task()) => invertFilter(f, row, invertCtx);
+const text = (t: string): Filter => {
+  const r = parseFilter(t, schema);
+  if (!r.ok) throw new Error(r.error.message);
+  return r.filter;
+};
+const uninvertible = (reason: RegExp) => ({ ok: false, reason: expect.stringMatching(reason) });
+
+describe('invert', () => {
+  it('[INV-01] a task that already matches needs no change', () => {
+    expect(inv(text('open & do <= today'), task({ do_date: '2026-09-20' }))).toEqual({ ok: true, changes: [] });
+  });
+
+  it('[INV-02] all: merges changes to different fields', () => {
+    const r = inv({ all: [{ field: 'status', op: 'eq', value: 'open' }, { field: 'do_date', op: 'eq', value: '2026-09-30' }] }, task({ status: 'done' }));
+    expect(r).toEqual({ ok: true, changes: [{ field: 'status', action: 'set', value: 'open' }, { field: 'do_date', action: 'set', value: '2026-09-30' }] });
+  });
+
+  it('[INV-03] all: conflicting values for the same field are uninvertible', () => {
+    const f: Filter = { all: [{ field: 'do_date', op: 'eq', value: '2026-09-30' }, { field: 'do_date', op: 'eq', value: '2026-10-01' }] };
+    expect(inv(f)).toEqual(uninvertible(/Conflicting changes to do_date/));
+    expect(inv(text('no tags & #work'), task({ tags: ['x'] }))).toEqual(uninvertible(/Conflicting changes to tags/));
+    // With no tags, "no tags" is already satisfied, so only #work changes; the re-check then fails ([INV-24]).
+    expect(inv(text('no tags & #work'))).toEqual(uninvertible(/No single change/));
+  });
+
+  it('[INV-04] eq sets the value', () => {
+    expect(inv({ field: 'status', op: 'eq', value: 'open' }, task({ status: 'done' }))).toEqual({ ok: true, changes: [{ field: 'status', action: 'set', value: 'open' }] });
+  });
+
+  it('[INV-05] has_any with one tag adds it', () => {
+    expect(inv({ field: 'tags', op: 'has_any', value: ['work'] })).toEqual({ ok: true, changes: [{ field: 'tags', action: 'add', value: 'work' }] });
+  });
+
+  it('[INV-06] has_any with several tags is uninvertible', () => {
+    expect(inv({ field: 'tags', op: 'has_any', value: ['work', 'vps'] })).toEqual(uninvertible(/Several tags/));
+  });
+
+  it('[INV-07] contains on tags adds the tag', () => {
+    expect(inv({ field: 'tags', op: 'contains', value: 'work' })).toEqual({ ok: true, changes: [{ field: 'tags', action: 'add', value: 'work' }] });
+  });
+
+  it('[INV-08] not has_any removes the tag', () => {
+    const r = inv({ not: { field: 'tags', op: 'has_any', value: ['someday'] } }, task({ tags: ['someday'] }));
+    expect(r).toEqual({ ok: true, changes: [{ field: 'tags', action: 'remove', value: 'someday' }] });
+  });
+
+  it('[INV-09] within this_week sets today when today is in range', () => {
+    expect(inv({ field: 'do_date', op: 'within', value: { rel: 'this_week' } })).toEqual({ ok: true, changes: [{ field: 'do_date', action: 'set', value: '2026-09-27' }] });
+  });
+
+  it('[INV-10] within next_week sets the start of the range when today is outside it', () => {
+    expect(inv({ field: 'do_date', op: 'within', value: { rel: 'next_week' } })).toEqual({ ok: true, changes: [{ field: 'do_date', action: 'set', value: '2026-09-28' }] });
+  });
+
+  it('[INV-11] under reparents the task (appended last by the caller)', () => {
+    expect(inv({ under: 't1' })).toEqual({ ok: true, changes: [{ field: 'parent_id', action: 'set', value: 't1' }] });
+  });
+
+  it('[INV-12] is_empty clears the field', () => {
+    expect(inv({ field: 'do_date', op: 'is_empty' }, task({ do_date: '2026-09-30' }))).toEqual({ ok: true, changes: [{ field: 'do_date', action: 'clear' }] });
+    expect(inv({ field: 'parent_id', op: 'is_empty' }, task({ parent_id: 't1', ancestor_ids: ['t1'] }))).toEqual({ ok: true, changes: [{ field: 'parent_id', action: 'clear' }] });
+  });
+
+  it('[INV-13] any with a satisfied branch needs no change', () => {
+    expect(inv(text('#work | #vps'), task({ tags: ['vps'] }))).toEqual({ ok: true, changes: [] });
+  });
+
+  it('[INV-14] any with no satisfied branch is uninvertible', () => {
+    expect(inv(text('#work | #vps'))).toEqual(uninvertible(/"any" group/));
+  });
+
+  it('[INV-15] a range without a natural point is uninvertible', () => {
+    expect(inv({ field: 'deadline', op: 'within', value: { rel: { nextDays: 7 } } })).toEqual(uninvertible(/no natural date/));
+  });
+
+  it('[INV-16] fields that cannot be set are uninvertible', () => {
+    expect(inv({ field: 'created_by', op: 'eq', value: 'hermes' })).toEqual(uninvertible(/created_by can’t be changed/));
+  });
+
+  it('[INV-17] raw SQL is uninvertible', () => {
+    expect(inv({ sql: 'estimate < 60' })).toEqual(uninvertible(/raw SQL/));
+    expect(inv({ all: [{ field: 'status', op: 'eq', value: 'open' }, { sql: '1' }] })).toEqual(uninvertible(/raw SQL/));
+  });
+
+  it('[INV-18] satisfied children of all contribute no change', () => {
+    expect(inv(text('under:"Todo app" & !done'))).toEqual({ ok: true, changes: [{ field: 'parent_id', action: 'set', value: 't1' }] });
+  });
+
+  it('[INV-19] inclusive date bounds set the bound; exclusive bounds and non-date ranges do not invert', () => {
+    expect(inv(text('open & do <= today'), task({ do_date: '2026-10-05' }))).toEqual({ ok: true, changes: [{ field: 'do_date', action: 'set', value: '2026-09-27' }] });
+    expect(inv(text('do >= tomorrow'))).toEqual({ ok: true, changes: [{ field: 'do_date', action: 'set', value: '2026-09-28' }] });
+    expect(inv(text('do > today'))).toEqual(uninvertible(/no single value/));
+    expect(inv(text('priority >= P2'))).toEqual(uninvertible(/no natural value/));
+    expect(inv(text('estimate <= 60m'))).toEqual(uninvertible(/no natural value/));
+  });
+
+  it('[INV-20] in with one value sets it; several values, neq, nin and not_empty are uninvertible', () => {
+    expect(inv(text('status in [open]'), task({ status: 'done' }))).toEqual({ ok: true, changes: [{ field: 'status', action: 'set', value: 'open' }] });
+    expect(inv(text('done | cancelled'))).toEqual(uninvertible(/"any" group/));
+    expect(inv(text('status in [done, cancelled]'))).toEqual(uninvertible(/Several values/));
+    expect(inv(text('status != open'))).toEqual(uninvertible(/no single value/));
+    expect(inv(text('has do'))).toEqual(uninvertible(/no single value/));
+  });
+
+  it('[INV-21] negation is pushed inward', () => {
+    expect(inv(text('!!#work'))).toEqual({ ok: true, changes: [{ field: 'tags', action: 'add', value: 'work' }] });
+    // !(#a | #b) → !#a & !#b → remove both
+    expect(inv(text('!(#a | #b)'), task({ tags: ['a', 'b', 'c'] }))).toEqual({
+      ok: true, changes: [{ field: 'tags', action: 'remove', value: 'a' }, { field: 'tags', action: 'remove', value: 'b' }],
+    });
+    expect(inv(text('tags has_all [a, b]'), task({ tags: ['a'] }))).toEqual({ ok: true, changes: [{ field: 'tags', action: 'add', value: 'b' }] });
+    expect(inv(text('!(no do)'))).toEqual(uninvertible(/no single value/));
+    expect(inv(text('!done'), task({ status: 'done' }))).toEqual(uninvertible(/no single value/));
+    expect(inv(text('!(open & #x)'), task({ tags: ['x'] }))).toEqual(uninvertible(/"any" group/));
+  });
+
+  it('[INV-22] only settable fields invert', () => {
+    expect(inv(text('title contains spike'))).toEqual(uninvertible(/title can’t be changed/));
+    expect(inv(text('created >= today'))).toEqual(uninvertible(/created can’t be changed/));
+    expect(inv(text('energy = high'))).toEqual({ ok: true, changes: [{ field: 'energy', action: 'set', value: 'o-high' }] });
+    expect(inv(text('context has_any [Laptop]'))).toEqual({ ok: true, changes: [{ field: 'context', action: 'add', value: 'o-laptop' }] });
+  });
+
+  it('[INV-23] under the task itself or a descendant is uninvertible', () => {
+    expect(inv({ under: 'tx' })).toEqual(uninvertible(/own subtree/));
+    expect(inv({ under: 't6' }, task({ id: 't1' }))).toEqual(uninvertible(/own subtree/));
+  });
+
+  it('[INV-24] merged changes are re-checked and rejected if the task still does not match', () => {
+    // Setting status → open satisfies the first child but makes "done" impossible.
+    expect(inv(text('open & done'), task({ status: 'cancelled' }))).toEqual(uninvertible(/Conflicting|No single change/));
+    const f = text('do >= today & do <= today');
+    expect(inv(f)).toEqual({ ok: true, changes: [{ field: 'do_date', action: 'set', value: '2026-09-27' }] });
+  });
+
+  it('applyChanges updates parent-derived columns and select ranks', () => {
+    const row = applyChanges(task(), [{ field: 'parent_id', action: 'set', value: 't5' }, { field: 'priority', action: 'set', value: 'o-p2' }], invertCtx);
+    expect(row).toMatchObject({ parent_id: 't5', ancestor_ids: ['t5', 't1'], depth: 2, priority: 'o-p2', priority__rank: 1 });
+  });
+});

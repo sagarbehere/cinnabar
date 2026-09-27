@@ -1,0 +1,110 @@
+// Field catalogue: built-in task fields and custom properties, with their types and text aliases.
+import type { Op } from './ast';
+
+export type FieldType =
+  | 'text' | 'long_text' | 'url' | 'number' | 'duration' | 'date' | 'time' | 'timestamp'
+  | 'boolean' | 'select' | 'multi_select' | 'tags' | 'status' | 'parent';
+
+export interface SelectOption {
+  id: string;
+  label: string;
+}
+
+/** What the filter package needs to know about a custom property. */
+export interface FilterProperty {
+  id: string;
+  key: string;
+  type: Exclude<FieldType, 'time' | 'timestamp' | 'tags' | 'status' | 'parent'>;
+  options?: readonly SelectOption[];
+}
+
+export interface FieldInfo {
+  /** Name in the AST and column name in `tasks_v`. */
+  name: string;
+  /** Name in the text syntax. */
+  alias: string;
+  type: FieldType;
+  /** Whether inversion may change this field ([INV-22]). */
+  settable: boolean;
+  property?: FilterProperty;
+}
+
+export const BUILTIN_FIELDS: readonly FieldInfo[] = [
+  { name: 'title', alias: 'title', type: 'text', settable: false },
+  { name: 'notes', alias: 'notes', type: 'long_text', settable: false },
+  { name: 'status', alias: 'status', type: 'status', settable: true },
+  { name: 'completed_at', alias: 'completed', type: 'timestamp', settable: false },
+  { name: 'do_date', alias: 'do', type: 'date', settable: true },
+  { name: 'do_time', alias: 'do_time', type: 'time', settable: true },
+  { name: 'due_date', alias: 'due', type: 'date', settable: true },
+  { name: 'deadline', alias: 'deadline', type: 'date', settable: true },
+  { name: 'tags', alias: 'tags', type: 'tags', settable: true },
+  { name: 'parent_id', alias: 'parent', type: 'parent', settable: true },
+  { name: 'created_at', alias: 'created', type: 'timestamp', settable: false },
+  { name: 'updated_at', alias: 'updated', type: 'timestamp', settable: false },
+  { name: 'created_by', alias: 'created_by', type: 'text', settable: false },
+  { name: 'updated_by', alias: 'updated_by', type: 'text', settable: false },
+  { name: 'depth', alias: 'depth', type: 'number', settable: false },
+  { name: 'child_count', alias: 'child_count', type: 'number', settable: false },
+  { name: 'open_child_count', alias: 'open_child_count', type: 'number', settable: false },
+];
+
+export const STATUS_VALUES = ['open', 'done', 'cancelled'] as const;
+
+/** Words with a meaning in the text syntax. Property keys may not use them ([DATA-26]). */
+export const KEYWORDS = [
+  ...STATUS_VALUES, 'no', 'has', 'in', 'not', 'within', 'contains', 'has_any', 'has_all', 'has_none',
+  'true', 'false', 'today', 'tomorrow', 'yesterday', 'start_of_week', 'end_of_week', 'start_of_month',
+  'end_of_month', 'this_week', 'next_week', 'this_month', 'next', 'past', 'under', 'under_or_self', 'sql', 'id',
+] as const;
+
+export const RESERVED_NAMES: ReadonlySet<string> = new Set([
+  ...BUILTIN_FIELDS.flatMap((f) => [f.name, f.alias]),
+  ...KEYWORDS,
+  'id', 'order_key', 'is_deleted', 'recurrence', 'root_id', 'ancestor_ids', 'is_leaf',
+]);
+
+/** [DATA-11], [DATA-26] */
+export function isValidPropertyKey(key: string): boolean {
+  return /^[a-z][a-z0-9_]*$/.test(key) && !RESERVED_NAMES.has(key) && !key.endsWith('__rank');
+}
+
+/** Everything that depends on the user's data: custom properties and task titles. */
+export interface SchemaContext {
+  properties: readonly FilterProperty[];
+  /** Resolves `under:"Title"` in text. Optional: without it, only `under:id:"…"` works. */
+  tasks?: {
+    idsByTitle(title: string): readonly string[];
+    titleOf(id: string): string | undefined;
+  };
+}
+
+export function findField(ctx: SchemaContext, ref: string): FieldInfo | undefined {
+  const builtin = BUILTIN_FIELDS.find((f) => f.name === ref || f.alias === ref);
+  if (builtin) return builtin;
+  const property = ctx.properties.find((p) => p.key === ref);
+  return property && { name: property.key, alias: property.key, type: property.type, settable: true, property };
+}
+
+const COMMON: readonly Op[] = ['is_empty', 'not_empty'];
+const ORDERED: readonly Op[] = ['eq', 'neq', 'lt', 'lte', 'gt', 'gte', 'in', 'nin', ...COMMON];
+
+/** [FILT-17] Operators allowed per field type. */
+export const OPS_BY_TYPE: Readonly<Record<FieldType, readonly Op[]>> = {
+  text: ['eq', 'neq', 'in', 'nin', 'contains', ...COMMON],
+  long_text: ['eq', 'neq', 'contains', ...COMMON],
+  url: ['eq', 'neq', 'contains', ...COMMON],
+  number: ORDERED,
+  duration: ORDERED,
+  select: ORDERED,
+  time: ['eq', 'neq', 'lt', 'lte', 'gt', 'gte', ...COMMON],
+  date: ['eq', 'neq', 'lt', 'lte', 'gt', 'gte', 'within', ...COMMON],
+  timestamp: ['eq', 'neq', 'lt', 'lte', 'gt', 'gte', 'within', ...COMMON],
+  boolean: ['eq', 'neq', ...COMMON],
+  multi_select: ['contains', 'has_any', 'has_all', 'has_none', ...COMMON],
+  tags: ['contains', 'has_any', 'has_all', 'has_none', ...COMMON],
+  status: ['eq', 'neq', 'in', 'nin'],
+  parent: COMMON,
+};
+
+export const isMultiValue = (t: FieldType) => t === 'tags' || t === 'multi_select';

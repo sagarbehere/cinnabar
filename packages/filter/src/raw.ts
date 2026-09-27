@@ -1,0 +1,27 @@
+// The unresolved tree produced by the generated parser (see grammar.peggy).
+import type { PeggyLocation } from './generated/parser';
+import type { Op, RelDate, RelRange } from './ast';
+
+export type RawValue =
+  | { kind: 'string'; v: string }
+  | { kind: 'word'; v: string }
+  | { kind: 'id'; v: string }
+  | { kind: 'number'; v: number }
+  | { kind: 'duration'; minutes: number }
+  | { kind: 'date'; v: string }
+  | { kind: 'time'; v: string }
+  | { kind: 'bool'; v: boolean }
+  | { kind: 'rel'; rel: RelDate }
+  | { kind: 'range'; rel: RelRange }
+  | { kind: 'list'; items: RawValue[] };
+
+export type RawNode =
+  | { type: 'and'; items: RawNode[] }
+  | { type: 'or'; items: RawNode[] }
+  | { type: 'not'; item: RawNode }
+  | { type: 'status'; value: string; loc: PeggyLocation }
+  | { type: 'tag'; tag: string; loc: PeggyLocation }
+  | { type: 'empty'; field: string; negate: boolean; loc: PeggyLocation }
+  | { type: 'under'; ref: { title: string } | { id: string }; includeSelf: boolean; loc: PeggyLocation }
+  | { type: 'sql'; sql: string; loc: PeggyLocation }
+  | { type: 'cond'; field: string; op: Op; value: RawValue; loc: PeggyLocation };

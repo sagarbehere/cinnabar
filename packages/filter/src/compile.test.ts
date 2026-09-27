@@ -1,0 +1,145 @@
+import Database from 'better-sqlite3';
+import fc from 'fast-check';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { evaluableFilterArb } from './arbitraries';
+import type { Filter } from './ast';
+import { compileFilter, quoteIdent } from './compile';
+import { evaluateFilter, type TaskRow } from './evaluate';
+import { BUILTIN_FIELDS } from './fields';
+import { ctx, PROPERTIES } from './testing';
+
+// A stand-in `tasks_v` table with every column the test context knows about. The real projection
+// lives in packages/storage; tests there and in tests/ run filters against it too ([FILT-13]).
+const COLUMNS = [
+  'id', 'ancestor_ids', ...BUILTIN_FIELDS.map((f) => f.name),
+  ...PROPERTIES.flatMap((p) => (p.type === 'select' ? [p.key, `${p.key}__rank`] : [p.key])),
+];
+const JSON_COLUMNS = new Set(['tags', 'ancestor_ids', 'context']);
+
+let db: Database.Database;
+const insert = (row: TaskRow) => {
+  const values = COLUMNS.map((c) => {
+    const v = row[c];
+    if (JSON_COLUMNS.has(c)) return v === undefined || v === null ? null : JSON.stringify(v);
+    return typeof v === 'boolean' ? Number(v) : (v ?? null);
+  });
+  db.prepare(`INSERT INTO tasks_v (${COLUMNS.map(quoteIdent).join(', ')}) VALUES (${COLUMNS.map(() => '?').join(', ')})`).run(...values);
+};
+const query = (filter: Filter): string[] => {
+  const { sql, params } = compileFilter(filter, ctx);
+  return (db.prepare(`SELECT id FROM tasks_v WHERE ${sql} ORDER BY id`).all(...params) as { id: string }[]).map((r) => r.id);
+};
+
+const ROWS: TaskRow[] = [
+  { id: 't1', title: 'Todo app', status: 'open', ancestor_ids: [], parent_id: null, tags: ['work'], do_date: '2026-09-27', priority: 'o-p1', priority__rank: 0, depth: 0 },
+  { id: 't5', title: 'Evolu spike', status: 'open', ancestor_ids: ['t1'], parent_id: 't1', tags: [], do_date: '2026-09-21', deadline: '2026-10-03', priority: 'o-p2', priority__rank: 1, estimate: 120, depth: 1 },
+  { id: 't6', title: 'Raw SQL WHERE', status: 'open', ancestor_ids: ['t5', 't1'], parent_id: 't5', tags: ['sync', 'spike'], do_date: '2026-09-28', priority: 'o-p3', priority__rank: 2, estimate: 60, depth: 2 },
+  { id: 't7', title: 'Call electrician', status: 'done', ancestor_ids: [], parent_id: null, tags: ['calls'], do_date: null, energy: 'o-high', energy__rank: 0, estimate: 15, depth: 0 },
+  { id: 't8', title: 'Straße', status: 'cancelled', ancestor_ids: [], parent_id: null, tags: null, energy: null, due_date: '2026-10-05', depth: 0 },
+];
+
+beforeAll(() => {
+  db = new Database(':memory:');
+  db.exec(`CREATE TABLE tasks_v (${COLUMNS.map(quoteIdent).join(', ')})`);
+  ROWS.forEach(insert);
+});
+
+describe('SQL compilation', () => {
+  it('[FILT-08] binds user values as parameters, never splicing them into SQL', () => {
+    const evil = "x'); DROP TABLE tasks_v; --";
+    const { sql, params } = compileFilter({ field: 'title', op: 'eq', value: evil }, ctx);
+    expect(sql).not.toContain(evil);
+    expect(sql).not.toContain('DROP');
+    expect(params).toEqual([evil]);
+    expect(query({ field: 'title', op: 'eq', value: evil })).toEqual([]);
+    expect(db.prepare('SELECT count(*) AS n FROM tasks_v').get()).toEqual({ n: ROWS.length });
+  });
+
+  it('[FILT-09] resolves relative dates to bound parameters for the given local today', () => {
+    const { params } = compileFilter({ field: 'do_date', op: 'lte', value: { rel: 'today' } }, ctx);
+    expect(params).toEqual(['2026-09-28']); // do < tomorrow
+    expect(query({ field: 'do_date', op: 'lte', value: { rel: 'today' } })).toEqual(['t1', 't5']);
+    expect(query({ field: 'do_date', op: 'eq', value: { rel: 'tomorrow' } })).toEqual(['t6']);
+    const later = compileFilter({ field: 'do_date', op: 'lte', value: { rel: 'today' } }, { ...ctx, today: '2026-10-01' });
+    expect(later.params).toEqual(['2026-10-02']);
+  });
+
+  it('[FILT-02] week-relative values follow the week-start setting (default Monday)', () => {
+    const thisWeek: Filter = { field: 'do_date', op: 'within', value: { rel: 'this_week' } };
+    expect(compileFilter(thisWeek, ctx).params).toEqual(['2026-09-21', '2026-09-28']); // Mon 21 – Sun 27
+    expect(compileFilter(thisWeek, { properties: ctx.properties, today: ctx.today }).params).toEqual(['2026-09-21', '2026-09-28']);
+    expect(compileFilter(thisWeek, { ...ctx, weekStart: 7 }).params).toEqual(['2026-09-27', '2026-10-04']); // Sun 27 – Sat 3
+    expect(query(thisWeek)).toEqual(['t1', 't5']);
+    expect(compileFilter({ field: 'do_date', op: 'eq', value: { rel: 'end_of_week' } }, ctx).params).toEqual(['2026-09-27', '2026-09-28']);
+  });
+
+  it('[FILT-10] under matches descendants, and the task itself with includeSelf', () => {
+    expect(query({ under: 't1' })).toEqual(['t5', 't6']);
+    expect(query({ under: 't1', includeSelf: true })).toEqual(['t1', 't5', 't6']);
+    expect(query({ under: 't6' })).toEqual([]);
+    expect(compileFilter({ under: 't1' }, ctx).sql).toMatch(/id IN \(SELECT id FROM \(WITH RECURSIVE/);
+  });
+
+  it('[FILT-03] select comparisons use option order, highest first', () => {
+    expect(query({ field: 'priority', op: 'gte', value: 'o-p2' })).toEqual(['t1', 't5']);
+    expect(query({ field: 'priority', op: 'gt', value: 'o-p2' })).toEqual(['t1']);
+    expect(query({ field: 'priority', op: 'lte', value: 'o-p2' })).toEqual(['t5', 't6']);
+    expect(query({ field: 'priority', op: 'lt', value: 'o-p2' })).toEqual(['t6']);
+  });
+
+  it('[FILT-16] empty values: comparisons never match them, neq/nin/has_none do', () => {
+    expect(query({ field: 'energy', op: 'eq', value: 'o-high' })).toEqual(['t7']);
+    expect(query({ field: 'energy', op: 'neq', value: 'o-high' })).toEqual(['t1', 't5', 't6', 't8']);
+    expect(query({ field: 'priority', op: 'gte', value: 'o-p4' })).toEqual(['t1', 't5', 't6']);
+    expect(query({ field: 'estimate', op: 'lt', value: 1000 })).toEqual(['t5', 't6', 't7']);
+    expect(query({ field: 'energy', op: 'nin', value: ['o-high'] })).toEqual(['t1', 't5', 't6', 't8']);
+    expect(query({ field: 'tags', op: 'has_none', value: ['work'] })).toEqual(['t5', 't6', 't7', 't8']);
+    expect(query({ field: 'tags', op: 'is_empty' })).toEqual(['t5', 't8']);
+    expect(query({ not: { field: 'energy', op: 'eq', value: 'o-high' } })).toEqual(['t1', 't5', 't6', 't8']);
+    expect(query({ field: 'deadline', op: 'neq', value: '2026-10-03' })).toEqual(['t1', 't6', 't7', 't8']);
+  });
+
+  it('[FILT-16] SQL and the reference evaluator agree on every generated filter', () => {
+    const rowArb = fc.record(
+      {
+        id: fc.constant(''),
+        title: fc.constantFrom('Todo app', 'straße', 'Call', '', null),
+        notes: fc.constantFrom('a;b', null, ''),
+        status: fc.constantFrom('open', 'done', 'cancelled'),
+        do_date: fc.constantFrom(null, '2026-09-20', '2026-09-27', '2026-09-28', '2026-10-31'),
+        deadline: fc.constantFrom(null, '2026-09-30'),
+        created_at: fc.constantFrom('2026-09-27T09:30:00.000Z', '2026-09-26T23:59:59.999Z'),
+        tags: fc.constantFrom(null, [], ['work'], ['calls', 'work'], ['äö()']),
+        priority: fc.constantFrom(null, 'o-p1', 'o-p3'),
+        estimate: fc.constantFrom(null, 0, 45, 60),
+        points: fc.constantFrom(null, -3, 0.5, 7),
+        billable: fc.constantFrom(null, 0, 1),
+        do_time: fc.constantFrom(null, '09:30'),
+        context: fc.constantFrom(null, [], ['o-laptop'], ['o-phone', 'o-errand']),
+        depth: fc.constantFrom(0, 1, 3),
+      },
+      { requiredKeys: [] },
+    );
+    const rows = fc.sample(rowArb, { numRuns: 60, seed: 42 }).map((r, i) => {
+      const priority = (r as TaskRow).priority as string | null | undefined;
+      return {
+        ...r,
+        id: `r${String(i).padStart(2, '0')}`,
+        priority__rank: priority ? ['o-p1', 'o-p2', 'o-p3', 'o-p4'].indexOf(priority) : null,
+        ancestor_ids: i % 3 === 0 ? ['t1'] : [],
+        parent_id: i % 3 === 0 ? 't1' : null,
+      } as TaskRow;
+    });
+    db.exec("DELETE FROM tasks_v WHERE id LIKE 'r%'");
+    rows.forEach(insert);
+    const decoded = rows.map((r) => ({ ...r, tags: r.tags ?? null, context: r.context ?? null }));
+    fc.assert(
+      fc.property(evaluableFilterArb, (filter) => {
+        const expected = decoded.filter((r) => evaluateFilter(filter, r, ctx)).map((r) => r.id).sort();
+        const actual = query(filter).filter((id) => id.startsWith('r'));
+        expect(actual).toEqual(expected);
+      }),
+      { numRuns: 2000 },
+    );
+  });
+});

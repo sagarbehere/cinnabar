@@ -1,0 +1,78 @@
+// The stored form of a filter (docs/spec/filters.md → AST).
+
+export type TaskId = string;
+
+export type Filter =
+  | { all: Filter[] }
+  | { any: Filter[] }
+  | { not: Filter }
+  | Condition
+  | { under: TaskId; includeSelf?: boolean }
+  | { sql: string };
+
+export interface Condition {
+  field: FieldRef;
+  op: Op;
+  value?: Value;
+}
+
+/** A built-in field name (e.g. `do_date`) or a custom property key. */
+export type FieldRef = string;
+
+export const OPS = [
+  'eq', 'neq', 'lt', 'lte', 'gt', 'gte', 'in', 'nin', 'contains',
+  'has_any', 'has_all', 'has_none', 'is_empty', 'not_empty', 'within',
+] as const;
+export type Op = (typeof OPS)[number];
+
+export type Literal = string | number | boolean;
+export type Value = Literal | Literal[] | { rel: RelDate | RelRange };
+
+export const NAMED_REL_DATES = [
+  'today', 'tomorrow', 'yesterday', 'start_of_week', 'end_of_week', 'start_of_month', 'end_of_month',
+] as const;
+export type NamedRelDate = (typeof NAMED_REL_DATES)[number];
+export type RelDate = NamedRelDate | { offsetDays: number };
+
+export const NAMED_REL_RANGES = ['this_week', 'next_week', 'this_month'] as const;
+export type NamedRelRange = (typeof NAMED_REL_RANGES)[number];
+export type RelRange = NamedRelRange | { nextDays: number } | { pastDays: number };
+
+export const isAll = (f: Filter): f is { all: Filter[] } => 'all' in f;
+export const isAny = (f: Filter): f is { any: Filter[] } => 'any' in f;
+export const isNot = (f: Filter): f is { not: Filter } => 'not' in f;
+export const isUnder = (f: Filter): f is { under: TaskId; includeSelf?: boolean } => 'under' in f;
+export const isSql = (f: Filter): f is { sql: string } => 'sql' in f;
+export const isCondition = (f: Filter): f is Condition => 'field' in f;
+
+export const isRelValue = (v: Value | undefined): v is { rel: RelDate | RelRange } =>
+  typeof v === 'object' && v !== null && !Array.isArray(v) && 'rel' in v;
+
+export const isRelRange = (rel: RelDate | RelRange): rel is RelRange =>
+  typeof rel === 'string'
+    ? (NAMED_REL_RANGES as readonly string[]).includes(rel)
+    : 'nextDays' in rel || 'pastDays' in rel;
+
+/**
+ * Canonical shape: nested groups of the same kind are flattened, one-element groups are
+ * replaced by their element, and `{all: []}` inside `all` disappears. Parsing always returns
+ * a normalized filter, and formatting expects one.
+ */
+export function normalize(f: Filter): Filter {
+  if (isAll(f) || isAny(f)) {
+    const kind = isAll(f) ? 'all' : 'any';
+    const children: Filter[] = [];
+    for (const child of (isAll(f) ? f.all : f.any).map(normalize)) {
+      if (kind === 'all' && isAll(child)) children.push(...child.all);
+      else if (kind === 'any' && isAny(child)) children.push(...child.any);
+      else children.push(child);
+    }
+    if (children.length === 1) return children[0] as Filter;
+    return kind === 'all' ? { all: children } : { any: children };
+  }
+  if (isNot(f)) return { not: normalize(f.not) };
+  return f;
+}
+
+/** The filter that matches every task. */
+export const MATCH_ALL: Filter = { all: [] };

@@ -12,7 +12,7 @@ const PLATFORM_IMPORTS = {
 };
 
 export default tseslint.config(
-  { ignores: ['**/node_modules/**', '**/dist/**', '**/target/**', 'spikes/**', 'docs/**'] },
+  { ignores: ['**/node_modules/**', '**/dist/**', '**/target/**', 'spikes/**', 'docs/**', 'packages/*/src/generated/*.js'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -25,6 +25,16 @@ export default tseslint.config(
   {
     files: ['*.{js,cjs}', 'scripts/**'],
     languageOptions: { globals: globals.node },
+  },
+  {
+    // Tests and test support may use the root devDependencies (vitest, fast-check, better-sqlite3).
+    files: ['**/*.test.ts', 'packages/*/src/testing.ts', 'packages/*/src/arbitraries.ts', 'tests/**', 'scripts/**'],
+    rules: {
+      'import-x/no-extraneous-dependencies': [
+        'error',
+        { devDependencies: true, packageDir: [import.meta.dirname, ...['filter', 'storage', 'core', 'ui'].map((p) => `${import.meta.dirname}/packages/${p}`)] },
+      ],
+    },
   },
   {
     files: ['packages/core/**', 'packages/filter/**'],

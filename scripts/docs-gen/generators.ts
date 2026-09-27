@@ -3,6 +3,7 @@
  * Until its source exists, a generator emits a placeholder naming that source.
  */
 import { existsSync } from 'node:fs';
+import { generateFilterGrammar } from './filter-grammar';
 
 export interface Generator {
   file: string;
@@ -24,6 +25,7 @@ export const GENERATORS: Generator[] = [
     title: 'Filter grammar',
     source: 'packages/filter/src/grammar.peggy',
     arrives: 'Phase 1',
+    generate: () => generateFilterGrammar('packages/filter/src/grammar.peggy'),
   },
   {
     file: 'agent-tools.md',

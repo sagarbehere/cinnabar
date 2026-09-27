@@ -1,0 +1,142 @@
+import { describe, expect, it } from 'vitest';
+import { formatFilter } from './format';
+import { parseFilter } from './parse';
+import { schema } from './testing';
+import { checkReadOnlySql, validateFilter } from './validate';
+
+const parse = (text: string) => {
+  const r = parseFilter(text, schema);
+  if (!r.ok) throw new Error(`${text}: ${r.error.message}`);
+  return r.filter;
+};
+
+describe('text syntax', () => {
+  it('[FILT-04] parses every example in the spec', () => {
+    expect(parse('do <= today & open')).toEqual({
+      all: [{ field: 'do_date', op: 'lte', value: { rel: 'today' } }, { field: 'status', op: 'eq', value: 'open' }],
+    });
+    expect(parse('do in this_week & open & (#work | #vps | priority >= P2)')).toEqual({
+      all: [
+        { field: 'do_date', op: 'within', value: { rel: 'this_week' } },
+        { field: 'status', op: 'eq', value: 'open' },
+        {
+          any: [
+            { field: 'tags', op: 'contains', value: 'work' },
+            { field: 'tags', op: 'contains', value: 'vps' },
+            { field: 'priority', op: 'gte', value: 'o-p2' },
+          ],
+        },
+      ],
+    });
+    expect(parse('under:"Todo app" & !done')).toEqual({
+      all: [{ under: 't1' }, { not: { field: 'status', op: 'eq', value: 'done' } }],
+    });
+    expect(parse('deadline within next 7d')).toEqual({ field: 'deadline', op: 'within', value: { rel: { nextDays: 7 } } });
+    expect(parse('estimate < 60m & energy = high')).toEqual({
+      all: [{ field: 'estimate', op: 'lt', value: 60 }, { field: 'energy', op: 'eq', value: 'o-high' }],
+    });
+    expect(parse('no do & no parent            # Inbox')).toEqual({
+      all: [{ field: 'do_date', op: 'is_empty' }, { field: 'parent_id', op: 'is_empty' }],
+    });
+  });
+
+  it('[FILT-04] formats the examples canonically', () => {
+    const canon = (t: string) => formatFilter(parse(t), schema);
+    expect(canon('do in this_week & open & (#work | #vps | priority ≥ P2)')).toBe('do in this_week & open & (#work | #vps | priority >= P2)');
+    expect(canon('no do & no parent            # Inbox')).toBe('no do & no parent');
+    expect(canon('estimate < 60m & energy = high')).toBe('estimate < 1h & energy = high');
+    expect(canon('')).toBe('');
+  });
+
+  it('[FILT-07] reports a position and message for syntax errors', () => {
+    const r = parseFilter('do <= & open', schema);
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.error).toMatchObject({ offset: 6, line: 1, column: 7 });
+    expect(r.error.message).toMatch(/but "&" found/);
+  });
+
+  it('[FILT-07] reports a position for resolution errors', () => {
+    const r = parseFilter('open & energy = extreme', schema);
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.error).toMatchObject({ offset: 7, column: 8 });
+    expect(r.error.message).toBe('"extreme" is not an option of energy (high, medium, low).');
+  });
+
+  it('[FILT-07] explains ambiguous or unknown task titles', () => {
+    const dup = parseFilter('under:"Dup"', schema);
+    expect(!dup.ok && dup.error.message).toMatch(/2 tasks are titled "Dup"/);
+    const missing = parseFilter('under:"Nope"', schema);
+    expect(!missing.ok && missing.error.message).toMatch(/No task is titled "Nope"/);
+    expect(parse('under:id:"t3"')).toEqual({ under: 't3' });
+  });
+});
+
+describe('validation', () => {
+  it('[FILT-01] rejects unknown fields and accepts built-ins and property keys', () => {
+    const r = parseFilter('mood = happy', schema);
+    expect(!r.ok && r.error.message).toBe('Unknown field "mood".');
+    expect(validateFilter({ field: 'mood', op: 'eq', value: 'x' }, schema)).toEqual([{ message: 'Unknown field "mood".' }]);
+    expect(validateFilter({ field: 'do_date', op: 'is_empty' }, schema)).toEqual([]);
+    expect(validateFilter({ field: 'estimate', op: 'lt', value: 30 }, schema)).toEqual([]);
+  });
+
+  it('[FILT-01] rejects properties that are not in the context (e.g. deleted)', () => {
+    const noProps = { properties: [] };
+    expect(validateFilter({ field: 'priority', op: 'eq', value: 'o-p1' }, noProps)).toEqual([{ message: 'Unknown field "priority".' }]);
+  });
+
+  it('[FILT-17] rejects operators that do not fit the field type', () => {
+    expect(validateFilter({ field: 'do_date', op: 'has_any', value: ['x'] }, schema)[0]?.message).toMatch(/can't be used with do/);
+    expect(validateFilter({ field: 'tags', op: 'lt', value: 'x' }, schema)[0]?.message).toMatch(/can't be used with tags/);
+    expect(validateFilter({ field: 'parent_id', op: 'eq', value: 't1' }, schema)[0]?.message).toMatch(/can't be used with parent/);
+    expect(validateFilter({ field: 'estimate', op: 'within', value: { rel: 'this_week' } }, schema)[0]?.message).toMatch(/can't be used/);
+    const r = parseFilter('title within this_week', schema);
+    expect(r.ok).toBe(false);
+  });
+
+  it('[FILT-17] rejects values of the wrong shape', () => {
+    expect(validateFilter({ field: 'do_date', op: 'eq', value: '2026-02-30' }, schema)[0]?.message).toMatch(/needs a date/);
+    expect(validateFilter({ field: 'estimate', op: 'eq', value: 1.5 }, schema)[0]?.message).toMatch(/duration/);
+    expect(validateFilter({ field: 'status', op: 'eq', value: 'paused' }, schema)[0]?.message).toMatch(/open, done or cancelled/);
+    expect(validateFilter({ field: 'tags', op: 'contains', value: 'Work' }, schema)[0]?.message).toMatch(/lowercase/);
+    expect(validateFilter({ field: 'tags', op: 'contains', value: 'deep work' }, schema)).toEqual([]);
+    expect(validateFilter({ field: 'tags', op: 'contains', value: '#work' }, schema)[0]?.message).toMatch(/leading/);
+    expect(validateFilter({ field: 'priority', op: 'eq', value: 'o-nope' }, schema)[0]?.message).toMatch(/Unknown option/);
+    expect(validateFilter({ any: [] }, schema)[0]?.message).toMatch(/at least one/);
+  });
+});
+
+describe('raw SQL fragments', () => {
+  it('[FILT-11] accepts single read-only expressions', () => {
+    for (const ok of [
+      'estimate < 60',
+      "title LIKE '%;%'", // a semicolon inside a string literal is fine
+      "replace(title, 'a', 'b') = 'x'",
+      'EXISTS (SELECT 1 FROM json_each(tags) WHERE value = \'work\')',
+      '"updated_at" > created_at',
+    ]) {
+      expect(checkReadOnlySql(ok), ok).toBeNull();
+    }
+  });
+
+  it('[FILT-11] rejects statements, DDL/DML, comments, parameters and unbalanced parentheses', () => {
+    const cases: [string, RegExp][] = [
+      ['1; DROP TABLE task', /single expression/],
+      ['1 = 1 OR (DELETE FROM task)', /DELETE/],
+      ['(SELECT 1) UNION SELECT load_extension(\'x\')', /LOAD_EXTENSION/],
+      ['1 -- comment', /Comments/],
+      ['1 /* x */', /Comments/],
+      ['estimate < ?', /Parameters/],
+      ['estimate < :max', /Parameters/],
+      ['1) OR (1', /Unbalanced/],
+      ["title = 'open", /Unterminated/],
+      ['PRAGMA writable_schema', /PRAGMA/],
+      ['   ', /empty/],
+    ];
+    for (const [sql, message] of cases) expect(checkReadOnlySql(sql), sql).toMatch(message);
+    const r = parseFilter('sql:"1; DROP TABLE task"', schema);
+    expect(!r.ok && r.error.message).toMatch(/single expression/);
+  });
+});

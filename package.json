@@ -25,18 +25,24 @@
     "phase:exit": "tsx scripts/spec-check.ts --phase-exit",
     "docs:gen": "tsx scripts/docs-gen.ts",
     "docs:check": "tsx scripts/docs-gen.ts --check",
-    "verify": "npm run typecheck && npm run lint && npm run lint:deps && npm run lint:css && npm test && npm run spec:check && npm run docs:check"
+    "verify": "npm run gen:check && npm run typecheck && npm run lint && npm run lint:deps && npm run lint:css && npm test && npm run spec:check && npm run docs:check",
+    "gen": "tsx scripts/gen-parser.ts",
+    "gen:check": "tsx scripts/gen-parser.ts --check"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@types/better-sqlite3": "9.6.0",
     "@types/node": "24.19.0",
     "@typescript/native": "npm:typescript@7.0.2",
+    "better-sqlite3": "12.11.1",
     "dependency-cruiser": "18.4.0",
     "eslint": "10.11.0",
     "eslint-plugin-import-x": "4.17.1",
+    "fast-check": "4.10.2",
     "fast-glob": "3.3.3",
     "globals": "17.12.0",
     "lefthook": "2.1.14",
+    "peggy": "5.1.0",
     "stylelint": "17.15.0",
     "stylelint-config-standard": "40.0.0",
     "tsx": "4.23.15",
@@ -49,6 +55,7 @@
     "esbuild@0.28.2": true,
     "lefthook@2.1.14": true,
     "unrs-resolver@1.12.2": true,
-    "fsevents": false
+    "fsevents": false,
+    "better-sqlite3@12.11.1": true
   }
 }

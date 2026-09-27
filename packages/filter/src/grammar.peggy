@@ -1,0 +1,123 @@
+// Filter text syntax (docs/spec/filters.md). Produces a raw tree; parse.ts resolves names and
+// values against the user's properties and tasks. Regenerate the parser with `npm run gen`.
+//
+// Examples:
+//   do <= today & open
+//   do in this_week & open & (#work | #vps | priority >= P2)
+//   under:"Todo app" & !done
+//   deadline within next 7d
+//   estimate < 60m & energy = high
+//   no do & no parent            # Inbox
+
+Start
+  = _ e:Or? _ { return e ?? { type: 'and', items: [] }; }
+
+Or
+  = head:And tail:(_ "|" _ @And)* { return tail.length ? { type: 'or', items: [head, ...tail] } : head; }
+
+And
+  = head:Unary tail:(_ "&" _ @Unary)* { return tail.length ? { type: 'and', items: [head, ...tail] } : head; }
+
+Unary
+  = "!" _ item:Unary { return { type: 'not', item }; }
+  / Primary
+
+Primary
+  = "(" _ e:Or? _ ")" { return e ?? { type: 'and', items: [] }; }
+  / Condition
+
+Condition
+  = "#" tag:TagName { return { type: 'tag', tag, loc: location() }; }
+  / "under_or_self:" ref:TaskRef { return { type: 'under', ref, includeSelf: true, loc: location() }; }
+  / "under:" ref:TaskRef { return { type: 'under', ref, includeSelf: false, loc: location() }; }
+  / "sql:" sql:String { return { type: 'sql', sql, loc: location() }; }
+  / "no" __ field:FieldName { return { type: 'empty', field, negate: false, loc: location() }; }
+  / "has" __ field:FieldName { return { type: 'empty', field, negate: true, loc: location() }; }
+  / Comparison
+  / value:StatusWord { return { type: 'status', value, loc: location() }; }
+
+Comparison
+  = field:FieldName _ rest:OpAndValue { return { type: 'cond', field, ...rest, loc: location() }; }
+
+OpAndValue
+  = ("not" !WordChar) __ ("in" !WordChar) _ value:List { return { op: 'nin', value }; }
+  / ("in" !WordChar) _ value:List { return { op: 'in', value }; }
+  / (("in" !WordChar) / ("within" !WordChar)) _ value:Range { return { op: 'within', value }; }
+  / ("contains" !WordChar) _ value:Value { return { op: 'contains', value }; }
+  / ("has_any" !WordChar) _ value:List { return { op: 'has_any', value }; }
+  / ("has_all" !WordChar) _ value:List { return { op: 'has_all', value }; }
+  / ("has_none" !WordChar) _ value:List { return { op: 'has_none', value }; }
+  / op:CmpOp _ value:Value { return { op, value }; }
+
+CmpOp
+  = ("<=" / "≤") { return 'lte'; }
+  / (">=" / "≥") { return 'gte'; }
+  / ("!=" / "≠") { return 'neq'; }
+  / "=" { return 'eq'; }
+  / "<" { return 'lt'; }
+  / ">" { return 'gt'; }
+
+List
+  = "[" _ items:(@Value|.., _ "," _|) _ "]" { return { kind: 'list', items }; }
+
+Value
+  = s:String { return { kind: 'string', v: s }; }
+  / "id:" s:String { return { kind: 'id', v: s }; }
+  / d:$([0-9][0-9][0-9][0-9] "-" [0-9][0-9] "-" [0-9][0-9]) !WordChar { return { kind: 'date', v: d }; }
+  / t:$([0-9][0-9] ":" [0-9][0-9]) !WordChar { return { kind: 'time', v: t }; }
+  / d:Duration { return { kind: 'duration', minutes: d }; }
+  / n:Number { return { kind: 'number', v: n }; }
+  / r:RelDate { return { kind: 'rel', rel: r }; }
+  / ("true" !WordChar) { return { kind: 'bool', v: true }; }
+  / ("false" !WordChar) { return { kind: 'bool', v: false }; }
+  / w:$WordChar+ { return { kind: 'word', v: w }; }
+
+Duration
+  = h:Int "h" m:(@Int "m")? !WordChar { return h * 60 + (m ?? 0); }
+  / m:Int "m" !WordChar { return m; }
+
+RelDate
+  = "today" sign:[+-] n:Int "d" !WordChar { return { offsetDays: sign === '-' ? -n : n }; }
+  / name:((@"today" !WordChar) / (@"tomorrow" !WordChar) / (@"yesterday" !WordChar) / (@"start_of_week" !WordChar) / (@"end_of_week" !WordChar) / (@"start_of_month" !WordChar) / (@"end_of_month" !WordChar)) { return name; }
+
+Range
+  = name:((@"this_week" !WordChar) / (@"next_week" !WordChar) / (@"this_month" !WordChar)) { return { kind: 'range', rel: name }; }
+  / ("next" !WordChar) __ n:Int "d" !WordChar { return { kind: 'range', rel: { nextDays: n } }; }
+  / ("past" !WordChar) __ n:Int "d" !WordChar { return { kind: 'range', rel: { pastDays: n } }; }
+
+StatusWord
+  = v:$("open" / "done" / "cancelled") !WordChar { return v; }
+
+TaskRef
+  = "id:" s:String { return { id: s }; }
+  / s:String { return { title: s }; }
+
+FieldName "field name"
+  = name:$([a-z_] [a-z0-9_]*) !WordChar { return name; }
+
+TagName "tag"
+  = $TagChar+
+
+Int
+  = digits:$[0-9]+ { return Number(digits); }
+
+Number
+  = n:$("-"? [0-9]+ ("." [0-9]+)?) !WordChar { return Number(n); }
+
+String "quoted string"
+  = '"' chars:(@[^"\\] / "\\" @["\\])* '"' { return chars.join(''); }
+
+TagChar
+  = [^ \t\r\n()&|!#,\[\]"]
+
+WordChar
+  = [^ \t\r\n()&|!#,\[\]"=<>≤≥≠]
+
+Comment "comment"
+  = "#" ([ \t] [^\n]* / &[\n] / !.)
+
+__ "whitespace"
+  = [ \t\r\n]+
+
+_ "whitespace"
+  = ([ \t\r\n] / Comment)*

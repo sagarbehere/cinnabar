@@ -1,2 +1,11 @@
-// Filter AST, text parser, SQL compiler, inverter, formatter (Phase 1). See docs/spec/filters.md.
-export {};
+// Filter AST types, text parser, formatter, SQL compiler, reference evaluator and inverter.
+// See docs/spec/filters.md. This package depends on no other workspace package.
+export * from './ast';
+export * from './compile';
+export * from './dates';
+export * from './evaluate';
+export * from './fields';
+export * from './format';
+export * from './invert';
+export * from './parse';
+export { checkReadOnlySql, validateFilter, type FilterIssue } from './validate';

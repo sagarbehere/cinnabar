@@ -1,0 +1,85 @@
+// Reference evaluator: the same semantics as compile.ts, in plain TypeScript over one tasks_v row.
+// Used to check the compiler ([FILT-13]) and by the inverter ([INV-01], [INV-24]).
+import { isAll, isAny, isCondition, isNot, isSql, isUnder, type Condition, type Filter, type Literal } from './ast';
+import type { CompileContext } from './compile';
+import { findField, isMultiValue, type FieldInfo } from './fields';
+import { asciiLower, dateBounds, optionRank } from './resolve';
+
+/**
+ * One `tasks_v` row with JSON columns decoded: `tags`, `multi_select` properties and `ancestor_ids`
+ * are arrays. Booleans may be 0/1 (as SQLite returns them) or true/false.
+ */
+export type TaskRow = Record<string, unknown> & { id: string; ancestor_ids?: readonly string[] };
+
+export function evaluateFilter(filter: Filter, row: TaskRow, ctx: CompileContext): boolean {
+  if (isAll(filter)) return filter.all.every((f) => evaluateFilter(f, row, ctx));
+  if (isAny(filter)) return filter.any.some((f) => evaluateFilter(f, row, ctx));
+  if (isNot(filter)) return !evaluateFilter(filter.not, row, ctx);
+  if (isUnder(filter)) {
+    return (filter.includeSelf === true && row.id === filter.under) || (row.ancestor_ids ?? []).includes(filter.under);
+  }
+  if (isSql(filter)) throw new Error('The reference evaluator cannot evaluate raw SQL.');
+  if (isCondition(filter)) {
+    const field = findField(ctx, filter.field);
+    if (!field) throw new Error(`Unknown field "${filter.field}"`);
+    return leaf(filter, field, row, ctx);
+  }
+  throw new Error(`Unknown filter node ${JSON.stringify(filter)}`);
+}
+
+const norm = (v: unknown): unknown => (typeof v === 'boolean' ? (v ? 1 : 0) : v);
+const isEmptyValue = (v: unknown) => v === null || v === undefined;
+
+function leaf(c: Condition, field: FieldInfo, row: TaskRow, ctx: CompileContext): boolean {
+  const raw = row[field.name];
+
+  if (isMultiValue(field.type)) {
+    const items = Array.isArray(raw) ? (raw as unknown[]) : [];
+    const values = (c.value ?? []) as Literal[];
+    switch (c.op) {
+      case 'is_empty': return items.length === 0;
+      case 'not_empty': return items.length > 0;
+      case 'contains': return items.includes(c.value);
+      case 'has_any': return values.some((v) => items.includes(v));
+      case 'has_all': return values.every((v) => items.includes(v));
+      case 'has_none': return !values.some((v) => items.includes(v));
+      default: throw new Error(`"${c.op}" is not valid for ${field.alias}`);
+    }
+  }
+
+  const textual = field.type === 'text' || field.type === 'long_text' || field.type === 'url';
+  const empty = isEmptyValue(raw) || (textual && raw === '');
+  if (c.op === 'is_empty') return empty;
+  if (c.op === 'not_empty') return !empty;
+
+  if (field.type === 'date' || field.type === 'timestamp') {
+    if (isEmptyValue(raw)) return c.op === 'neq';
+    const b = dateBounds(c, field, ctx);
+    const v = raw as string;
+    const inRange = (b.lo === undefined || v >= (b.lo as string)) && (b.hi === undefined || v < (b.hi as string));
+    return c.op === 'neq' ? !inRange : inRange;
+  }
+
+  if (field.type === 'select' && ['lt', 'lte', 'gt', 'gte'].includes(c.op)) {
+    const rank = row[`${field.name}__rank`];
+    if (isEmptyValue(rank)) return false;
+    const r = optionRank(field, c.value as Literal);
+    const x = rank as number;
+    return c.op === 'gte' ? x <= r : c.op === 'gt' ? x < r : c.op === 'lte' ? x >= r : x > r;
+  }
+
+  const v = norm(raw);
+  const target = norm(c.value);
+  switch (c.op) {
+    case 'eq': return !isEmptyValue(v) && v === target;
+    case 'neq': return isEmptyValue(v) || v !== target;
+    case 'lt': return !isEmptyValue(v) && (v as number) < (target as number);
+    case 'lte': return !isEmptyValue(v) && (v as number) <= (target as number);
+    case 'gt': return !isEmptyValue(v) && (v as number) > (target as number);
+    case 'gte': return !isEmptyValue(v) && (v as number) >= (target as number);
+    case 'in': return !isEmptyValue(v) && (c.value as Literal[]).map(norm).includes(v);
+    case 'nin': return isEmptyValue(v) || !(c.value as Literal[]).map(norm).includes(v);
+    case 'contains': return !isEmptyValue(v) && asciiLower(String(v)).includes(asciiLower(String(c.value)));
+    default: throw new Error(`"${c.op}" is not valid for ${field.alias}`);
+  }
+}
