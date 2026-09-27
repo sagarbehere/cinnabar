@@ -123,3 +123,13 @@ describe('Evolu adapter', () => {
     expect((await getTask(ctx, await loadSchema(ctx), child))!.status).toBe('done');
   });
 });
+
+describe('app bootstrap', () => {
+  it('[SYNC-16] the app installs Evolu’s polyfills before any other Evolu code runs', () => {
+    const imports = [...readFileSync('apps/app/src/main.ts', 'utf8').matchAll(/^import\s+(?:[^'"]*from\s+)?'([^']+)'/gm)].map((m) => m[1]);
+    expect(imports[0]).toBe('./platform');
+    expect(readFileSync('apps/app/src/platform.ts', 'utf8')).toMatch(/prepareEvoluPlatform\(window/);
+    const node = readFileSync('packages/storage/src/evolu/node.ts', 'utf8');
+    expect(node.indexOf('prepareEvoluPlatform(')).toBeLessThan(node.indexOf('createEvolu(EVOLU_SCHEMA'));
+  });
+});

@@ -8,6 +8,8 @@ import { createAppStore, type AppStore } from './store';
 
 const store = shallowRef<AppStore | null>(null);
 const error = ref<string | null>(null);
+/** The browser gave no persistent storage (e.g. a private window): data lives only in memory. */
+const volatile = ref(false);
 const list = ref<InstanceType<typeof TaskList>>();
 const platform = /Mac|iPhone|iPad/.test(navigator.platform) ? 'mac' : 'other';
 
@@ -22,16 +24,17 @@ function onKey(e: KeyboardEvent) {
   if (s.state.editingId) return; // an inline edit has started, even if its input isn't focused yet
   if (isTextField(document.activeElement) && e.key !== 'Escape') return; // typing isn't a shortcut
   const keys = keyString(e, platform);
-  if (!keys) return;
-  const command = s.registry.commandForKeys(keys, s.context());
-  if (!command) return;
+  if (!keys || !s.registry.isBound(keys)) return;
   e.preventDefault();
-  void s.run(command.id, undefined, { fromKey: true });
+  void s.runKey(keys);
 }
 
 onMounted(async () => {
   try {
-    const opened = await openStorage((e) => (error.value = `Storage error: ${JSON.stringify(e)}`));
+    const opened = await openStorage(
+      (e) => (error.value = `Storage error: ${JSON.stringify(e)}`),
+      () => (volatile.value = true),
+    );
     await devSeed(opened.adapter);
     await startTheme(browserThemeHost(document, window), opened.localState);
     const device = import.meta.env.DEV ? (new URLSearchParams(location.search).get('device') ?? 'mac-studio') : 'mac-studio';
@@ -62,6 +65,7 @@ async function rename(id: string, title: string) {
 </script>
 
 <template>
+  <div v-if="volatile" class="volatile" role="alert">This window can’t store data permanently: changes are lost when it closes.</div>
   <div v-if="error" class="error">{{ error }}</div>
   <AppShell v-else-if="store">
     <template #sidebar>
@@ -145,6 +149,19 @@ async function rename(id: string, title: string) {
 </template>
 
 <style scoped>
+.volatile {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  border-radius: 0 0 8px 8px;
+  background: var(--red);
+  color: var(--bg);
+  font-size: 13px;
+  z-index: 60;
+}
+
 .new-todo {
   display: flex;
   align-items: center;

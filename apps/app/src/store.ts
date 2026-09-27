@@ -292,11 +292,21 @@ export async function createAppStore(o: AppOptions) {
   // Commands run one after another, so a fast typist's keys apply in order (e.g. switching view,
   // then moving the selection in the new view).
   let queue: Promise<void> = Promise.resolve();
-  function run(id: string, args?: unknown, o: { fromKey?: boolean } = {}): Promise<void> {
+  function run(id: string, args?: unknown): Promise<void> {
+    queue = queue.then(() => runNow(id, args));
+    return queue;
+  }
+
+  /**
+   * Queues a key press. It is resolved to a command when its turn comes, against the state the
+   * earlier keys left behind (a queued ↓ changes what Enter means).
+   */
+  function runKey(keys: string): Promise<void> {
     queue = queue.then(() => {
       // A key pressed while a picker was opening belongs to the picker, not the list.
-      if (o.fromKey && state.picker) return;
-      return runNow(id, args);
+      if (state.picker || state.editingId) return;
+      const command = registry.commandForKeys(keys, context());
+      return command ? runNow(command.id) : undefined;
     });
     return queue;
   }
@@ -597,7 +607,7 @@ export async function createAppStore(o: AppOptions) {
 
   await refresh();
   return {
-    state, schema, view, listRows, rowData, sidebar, header, detail, registry, undo, context, run, refresh, loadRows, select,
+    state, schema, view, listRows, rowData, sidebar, header, detail, registry, undo, context, run, runKey, refresh, loadRows, select,
     selectView, toggleCompleted, pickerProps, onPick, pickField, isEditing, toast, platform: o.platform,
   };
 }

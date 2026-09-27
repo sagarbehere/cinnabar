@@ -16,6 +16,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - run: npx playwright install --with-deps chromium webkit
       - run: npm run verify
         env:
           SPEC_CHECK_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}

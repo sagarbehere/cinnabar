@@ -99,6 +99,11 @@ export class CommandRegistry {
     await command.run(ctx, args);
   }
 
+  /** Whether any command binds these keys (whatever its conditions). */
+  isBound(keys: string): boolean {
+    return this.all().some((c) => c.keys?.some((k) => k.keys === keys));
+  }
+
   /** The command a key press triggers, honouring each binding's own condition. */
   commandForKeys(keys: string, ctx: CommandContext): AnyCommand | undefined {
     return this.available(ctx).find((c) => c.keys?.some((k) => k.keys === keys && (k.when?.(ctx) ?? true)));

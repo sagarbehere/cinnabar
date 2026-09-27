@@ -6,9 +6,9 @@ import { openEvoluWeb } from '@cmtodo/storage/evolu/web';
 // same local database opens on every launch.
 const OWNER_KEY = 'todos:owner';
 
-export async function openStorage(onError: (e: unknown) => void) {
+export async function openStorage(onError: (e: unknown) => void, onStorageUnavailable: () => void) {
   const mnemonic = localStorage.getItem(OWNER_KEY) ?? undefined;
-  const opened = await openEvoluWeb({ appName: STORAGE_NAME, relays: [], onError, ...(mnemonic ? { mnemonic } : {}) });
+  const opened = await openEvoluWeb({ appName: STORAGE_NAME, relays: [], onError, onStorageUnavailable, ...(mnemonic ? { mnemonic } : {}) });
   if (!mnemonic) localStorage.setItem(OWNER_KEY, opened.mnemonic);
   return opened;
 }

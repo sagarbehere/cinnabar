@@ -10,7 +10,7 @@ test.describe('keyboard only', () => {
     await page.keyboard.type('Write the release notes');
     await page.keyboard.press('Enter');
     await expect(row(page, 'Write the release notes')).toBeVisible();
-    expect(await activeTitle(page)).toBe('Write the release notes');
+    await expect.poll(() => activeTitle(page)).toBe('Write the release notes');
 
     // A second task, then nest it under the first with Tab.
     await page.keyboard.press('n');
@@ -57,7 +57,7 @@ test.describe('keyboard only', () => {
   test('[CMD-13] the date, tag, move and property pickers work by keyboard', async ({ keyboardOnly: page }) => {
     await page.keyboard.press('ArrowDown'); // Evolu spike
     await page.keyboard.press('ArrowDown'); // Raw SQL WHERE through Kysely
-    expect(await activeTitle(page)).toBe('Raw SQL WHERE through Kysely');
+    await expect.poll(() => activeTitle(page)).toBe('Raw SQL WHERE through Kysely');
 
     // Tags: # opens the picker; type a new tag and Enter creates it; Esc closes.
     await page.keyboard.press('#');

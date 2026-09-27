@@ -9,3 +9,5 @@ coverage/
 playwright-report/
 test-results/
 spikes/**/data/
+/test-results/
+/playwright-report/
