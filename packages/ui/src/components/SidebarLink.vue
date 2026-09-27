@@ -4,16 +4,27 @@ import Icon, { type IconName } from './Icon.vue';
 defineProps<{
   name: string; icon: IconName; tone?: string | undefined; count?: number | undefined; active: boolean; filled?: boolean | undefined;
   needsRepair?: boolean | undefined;
+  /** [UI-19] While a task is dragged: a drop target, not one, or the one under the pointer. */
+  drop?: 'target' | 'blocked' | 'over' | undefined;
+  viewId?: string | undefined;
 }>();
 defineEmits<{ select: [] }>();
 </script>
 
 <template>
-  <button type="button" class="link" :class="{ active }" :aria-current="active ? 'page' : undefined" @click="$emit('select')">
+  <button
+    type="button"
+    class="link"
+    :class="[{ active }, drop]"
+    :data-view-id="viewId"
+    :aria-current="active ? 'page' : undefined"
+    @click="$emit('select')"
+  >
     <span class="glyph" :class="tone"><Icon :name="icon" :size="17" :filled="filled" /></span>
     <span class="name">{{ name }}</span>
     <span v-if="needsRepair" class="repair" title="Needs repair: it refers to a property that was deleted" aria-label="needs repair" />
-    <span v-if="count" class="count">{{ count }}</span>
+    <Icon v-if="drop === 'blocked'" name="blocked" :size="15" class="blocked-icon" aria-label="can’t drop here" />
+    <span v-else-if="count" class="count">{{ count }}</span>
   </button>
 </template>
 
@@ -33,6 +44,23 @@ defineEmits<{ select: [] }>();
   font-size: 14px;
   text-align: left;
   cursor: pointer;
+}
+
+.link {
+  position: relative;
+}
+
+.link.blocked {
+  opacity: 0.38;
+}
+
+.link.over {
+  outline: 2px solid var(--acc);
+  outline-offset: -2px;
+}
+
+.blocked-icon {
+  color: var(--mute);
 }
 
 .link.active {

@@ -56,3 +56,10 @@
     outline-offset: 2px;
   }
 }
+
+/* While a task is dragged ([UI-18]): no text selection, a grabbing cursor everywhere. */
+body.dragging,
+body.dragging * {
+  cursor: grabbing !important;
+  user-select: none;
+}

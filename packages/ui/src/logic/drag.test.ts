@@ -1,0 +1,41 @@
+import type { OutlineItem } from '@cmtodo/core';
+import { describe, expect, it } from 'vitest';
+import { draggedSubtree, listDropAt } from './drag';
+import type { ListRow } from './rows';
+
+const item = (id: string, depth: number): OutlineItem => ({ id, depth, kind: 'task', dimmed: false }) as OutlineItem;
+const task = (id: string, depth: number): ListRow => ({ kind: 'task', key: id, id, depth, item: item(id, depth), hasChildren: false, expanded: true });
+// The mock (paper-drag-renest): Todo app heading, Evolu spike > (Raw SQL, iOS > (Force-quit, Simulate)), Relay, Headless; Home heading.
+const rows: ListRow[] = [
+  { kind: 'heading', key: 'h:app', title: 'Todo app', taskId: 'app' },
+  task('evolu', 0), task('sql', 1), task('ios', 1), task('quit', 2), task('pressure', 2), task('relay', 1), task('headless', 1),
+  { kind: 'heading', key: 'h:home', title: 'Home', taskId: 'home' },
+  task('call', 0),
+];
+const dragged = draggedSubtree(rows, ['headless']);
+const at = (gap: number, depth: number, manual = true, hovered = gap) => listDropAt(rows, { gap, hovered, depth, manual, dragged });
+
+describe('drag to re-nest', () => {
+  it('[UI-18] the drop line after "Simulate storage pressure" nests under "iOS persistence test" as its new parent', () => {
+    expect(at(6, 2)).toEqual({ targetId: 'pressure', placement: 'after', parentId: 'ios', line: { index: 6, depth: 2 } });
+    // Moving left changes the depth: a sibling of iOS (parent Evolu spike), then of Evolu spike.
+    expect(at(6, 1)).toMatchObject({ targetId: 'relay', placement: 'before', parentId: 'evolu' });
+    expect(at(6, 0)).toEqual(at(6, 1)); // Relay (depth 1) is below the gap: shallower isn't possible, so it clamps
+    // Moving right under a leaf makes it the first child.
+    expect(at(6, 3)).toEqual({ targetId: 'pressure', placement: 'inside', parentId: 'pressure', line: { index: 6, depth: 3 } });
+  });
+
+  it('[UI-18] the dragged task and its subtree are not drop targets', () => {
+    expect(draggedSubtree(rows, ['ios'])).toEqual(new Set(['ios', 'quit', 'pressure']));
+    const d = draggedSubtree(rows, ['ios']);
+    expect(listDropAt(rows, { gap: 5, hovered: 5, depth: 3, manual: true, dragged: d })).toMatchObject({ targetId: 'sql', placement: 'inside' });
+    // After the last row of a group: back out to the root heading's level.
+    expect(at(8, -1)).toMatchObject({ targetId: 'home', placement: 'before', parentId: null });
+    expect(at(8, 0)).toMatchObject({ targetId: 'evolu', placement: 'after', parentId: 'app' });
+  });
+
+  it('[TREE-06] with a non-manual sort the drop only means "child of" the hovered row', () => {
+    expect(at(3, 0, false, 2)).toEqual({ targetId: 'sql', placement: 'inside', parentId: 'sql', line: { index: 3, depth: 2 } });
+    expect(at(1, 0, false, 0)).toMatchObject({ targetId: 'app', placement: 'inside' }); // onto a root heading
+  });
+});

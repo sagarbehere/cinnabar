@@ -30,6 +30,16 @@ const data = new Map([
         </div>
       </ThemePair>
     </Variant>
+    <Variant title="re-nesting: placeholder, drop line, new parent">
+      <ThemePair width="720px" height="380px">
+        <div style="display: flex; flex-direction: column; height: 100%">
+          <TaskList
+            label="Today" :rows="rows" :data="data" :selection="['invoice']" :active-id="null" :editing-id="null" :struck="new Set()"
+            :drag="{ rows: new Set(['invoice']), line: { index: 3, depth: 2 }, newParentId: 'sql' }"
+          />
+        </div>
+      </ThemePair>
+    </Variant>
     <Variant title="empty">
       <ThemePair width="720px" height="140px"><TaskList label="Inbox" :rows="[]" :data="new Map()" :selection="[]" :active-id="null" :editing-id="null" :struck="new Set()" /></ThemePair>
     </Variant>

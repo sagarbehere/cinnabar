@@ -2,7 +2,7 @@
 // The task list: a virtualized ([UI-29]) ARIA tree ([UI-30]). The tree element keeps focus and
 // points aria-activedescendant at the active row; keys are handled by the command registry.
 import { useVirtualizer } from '@tanstack/vue-virtual';
-import { computed, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import type { Chip as ChipData } from '../logic/format';
 import type { ListRow } from '../logic/rows';
 import TaskRow from './TaskRow.vue';
@@ -23,6 +23,8 @@ const props = defineProps<{
   editingId: string | null;
   /** Tasks completed during this visit (struck through). */
   struck: ReadonlySet<string>;
+  /** [UI-18] While dragging: the rows being moved, the drop line and the new parent. */
+  drag?: { rows: ReadonlySet<string>; line: { index: number; depth: number } | null; newParentId: string | null } | null | undefined;
 }>();
 const emit = defineEmits<{
   select: [id: string, mode: 'replace' | 'extend' | 'toggle'];
@@ -33,6 +35,8 @@ const emit = defineEmits<{
   'cancel-rename': [];
   open: [id: string];
   range: [ids: string[]];
+  /** A task row was dragged past the threshold; the app follows the pointer from here. */
+  'drag-start': [id: string, event: PointerEvent];
 }>();
 
 const scroller = ref<HTMLElement>();
@@ -86,7 +90,50 @@ const onSelect = (id: string, e: MouseEvent) => {
   emit('select', id, e.shiftKey ? 'extend' : e.metaKey || e.ctrlKey ? 'toggle' : 'replace');
 };
 
-defineExpose({ focus: () => tree.value?.focus() });
+// ---------------------------------------------------------------- dragging ([UI-18])
+
+let pressed: { id: string; x: number; y: number } | null = null;
+function onPointerDown(e: PointerEvent, id: string) {
+  if (e.button !== 0 || (e.target as HTMLElement).closest('button, input, [role=checkbox]')) return;
+  pressed = { id, x: e.clientX, y: e.clientY };
+  window.addEventListener('pointermove', onPointerMove);
+  window.addEventListener('pointerup', release, { once: true });
+}
+function onPointerMove(e: PointerEvent) {
+  if (!pressed || Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y) < 5) return;
+  const id = pressed.id;
+  release();
+  emit('drag-start', id, e);
+}
+function release() {
+  pressed = null;
+  window.removeEventListener('pointermove', onPointerMove);
+}
+onBeforeUnmount(release);
+
+/** The gap (above which row) and the row under a point, in `rows` indexes. Null outside the list. */
+function hitTest(x: number, y: number): { gap: number; hovered: number } | null {
+  const box = tree.value?.getBoundingClientRect();
+  if (!box || x < box.left || x > box.right) return null;
+  const offset = y - box.top;
+  const measured = virtualizer.value.measurementsCache;
+  if (!measured.length) return { gap: 0, hovered: -1 };
+  let hovered = measured.findIndex((m) => offset >= m.start && offset < m.end);
+  if (hovered === -1) hovered = offset < 0 ? 0 : measured.length - 1;
+  const m = measured[hovered]!;
+  return { hovered, gap: offset > (m.start + m.end) / 2 ? hovered + 1 : hovered };
+}
+const indentPx = () => parseFloat(getComputedStyle(tree.value ?? document.documentElement).getPropertyValue('--indent')) || 24;
+
+const lineTop = computed(() => {
+  const line = props.drag?.line;
+  if (!line) return null;
+  const m = virtualizer.value.measurementsCache[line.index];
+  return m ? m.start : virtualizer.value.getTotalSize();
+});
+const rowIdOf = (r: ListRow) => (r.kind === 'task' ? r.id : r.kind === 'heading' ? r.taskId : undefined);
+
+defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
 </script>
 
 <template>
@@ -101,8 +148,21 @@ defineExpose({ focus: () => tree.value?.focus() });
       :aria-activedescendant="activeDescendant"
       :style="{ height: `${virtualizer.getTotalSize()}px` }"
     >
-      <div v-for="r in rendered" :key="r.key" class="slot" :data-index="r.index" :style="{ transform: `translateY(${r.start}px)` }">
-        <div v-if="r.row.kind === 'heading'" role="presentation" class="heading">{{ r.row.title }}</div>
+      <div
+        v-for="r in rendered"
+        :key="r.key"
+        class="slot"
+        :class="{
+          placeholder: r.row.kind === 'task' && drag?.rows.has(r.row.id),
+          'new-parent': drag?.newParentId != null && rowIdOf(r.row) === drag.newParentId,
+        }"
+        :data-index="r.index"
+        :style="{ transform: `translateY(${r.start}px)` }"
+        @pointerdown="r.row.kind === 'task' && onPointerDown($event, r.row.id)"
+      >
+        <div v-if="r.row.kind === 'heading'" role="presentation" class="heading">
+          {{ r.row.title }}<span v-if="drag?.newParentId != null && r.row.taskId === drag.newParentId" class="badge">new parent</span>
+        </div>
         <div
           v-else-if="r.row.kind === 'completed-toggle'"
           :id="`completed-${r.row.parentId}`"
@@ -131,6 +191,7 @@ defineExpose({ focus: () => tree.value?.focus() });
           :editing="editingId === r.row.id"
           :dimmed="r.row.item.dimmed"
           :struck="struck.has(r.row.id) || r.row.item.completed === true"
+          :badge="drag?.newParentId === r.row.id ? 'new parent' : undefined"
           @select="(e: MouseEvent) => r.row.kind === 'task' && onSelect(r.row.id, e)"
           @toggle-complete="r.row.kind === 'task' && emit('toggle-complete', r.row.id)"
           @toggle-expand="r.row.kind === 'task' && emit('toggle-expand', r.row.id)"
@@ -139,6 +200,12 @@ defineExpose({ focus: () => tree.value?.focus() });
           @open="r.row.kind === 'task' && emit('open', r.row.id)"
         />
       </div>
+      <div
+        v-if="drag?.line && lineTop !== null"
+        class="drop-line"
+        aria-hidden="true"
+        :style="{ top: `${lineTop - 1}px`, left: `calc(38px + ${drag.line.depth} * var(--indent))` }"
+      />
     </div>
     <div v-if="rows.length === 0" class="empty">Nothing here.</div>
     <slot name="after" />
@@ -163,6 +230,53 @@ defineExpose({ focus: () => tree.value?.focus() });
   top: 0;
   left: 0;
   width: 100%;
+}
+
+.slot.placeholder {
+  border-radius: var(--radius-row);
+  outline: 1px dashed var(--line);
+  outline-offset: -1px;
+  background: repeating-linear-gradient(135deg, transparent 0 6px, var(--chip) 6px 7px);
+}
+
+.slot.placeholder > * {
+  opacity: 0.35;
+}
+
+.slot.placeholder > :deep(.row) {
+  outline: none;
+  background: none;
+}
+
+.slot.new-parent > :deep(.row) {
+  background: var(--acc-soft);
+}
+
+.drop-line {
+  position: absolute;
+  right: 12px;
+  height: 2px;
+  background: var(--acc);
+  pointer-events: none;
+}
+
+.drop-line::before {
+  content: '';
+  position: absolute;
+  left: -6px;
+  top: -4px;
+  width: 6px;
+  height: 6px;
+  border: 2px solid var(--acc);
+  border-radius: 50%;
+  background: var(--bg);
+}
+
+.badge {
+  margin-left: 10px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 400;
 }
 
 .heading {

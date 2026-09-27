@@ -13,4 +13,5 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - View editor: build a filter row by row, as text, or as SQL; choose grouping, sort, hierarchy, row chips and how completed subtasks show; see which changes a dropped task gets, with a check that they work, and a live preview. Open it from the filter pill, the view options button, / or "New view".
 - Settings (⌘, or the gear in the sidebar): week start and theme; create, rename, retype and delete properties; export all data as JSON and import it back; the shortcut list.
 - "Pin as view" turns a project into a sidebar view, in a group you pick or create.
+- Drag and drop: drag a task to re-nest it (a drop line and the new parent show where it lands; move left or right to change depth), or onto a sidebar view to make it match that view, with a callout listing the changes. Views that can't take the task fade. Esc cancels; Undo reverts.
 - Repository bootstrap: docs tree, ADRs, tooling.

@@ -10,7 +10,7 @@ export { default as FilterPill } from './components/FilterPill.vue';
 export { default as Icon, type IconName } from './components/Icon.vue';
 export { default as PickerDialog, type PickerItem } from './components/PickerDialog.vue';
 export { default as PropertyEditor, type PropertyField } from './components/PropertyEditor.vue';
-export { default as Sidebar, type SidebarGroup, type SidebarView } from './components/Sidebar.vue';
+export { default as Sidebar, type SidebarDrop, type SidebarGroup, type SidebarView } from './components/Sidebar.vue';
 export { default as SidebarLink } from './components/SidebarLink.vue';
 export { default as TaskList, type RowData } from './components/TaskList.vue';
 export { default as TaskRow } from './components/TaskRow.vue';
@@ -25,3 +25,5 @@ export { default as SettingsScreen, type SettingsSection } from './components/Se
 export { default as ViewEditor, type PreviewRow, type RuleCheck, type ViewDraft } from './components/ViewEditor.vue';
 export * from './logic/builder';
 export * from './logic/editor';
+export { default as DragOverlay } from './components/DragOverlay.vue';
+export * from './logic/drag';

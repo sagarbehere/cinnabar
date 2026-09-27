@@ -20,6 +20,8 @@ const props = defineProps<{
   editing: boolean;
   dimmed: boolean;
   struck: boolean;
+  /** A short label after the title (e.g. "new parent" while dragging). */
+  badge?: string | undefined;
 }>();
 const emit = defineEmits<{
   select: [event: MouseEvent];
@@ -74,6 +76,7 @@ const commit = () => emit('rename', draft.value);
       @blur="commit"
     />
     <span v-else class="title" :class="{ parent: hasChildren }">{{ title ?? '…' }}</span>
+    <span v-if="badge" class="badge">{{ badge }}</span>
     <span class="spacer" />
     <span class="chips"><Chip v-for="(c, i) in chips" :key="i" :chip="c" /></span>
   </div>
@@ -136,6 +139,12 @@ const commit = () => emit('rename', draft.value);
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
   background: var(--pane);
+}
+
+.badge {
+  font-size: 13px;
+  color: var(--acc);
+  white-space: nowrap;
 }
 
 .spacer {

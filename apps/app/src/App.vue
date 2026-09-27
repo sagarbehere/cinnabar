@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {
-  AppShell, DetailPane, Icon, PickerDialog, PropertySettings, SettingsScreen, Sidebar, TaskList, Toast, ViewEditor, ViewHeader, browserThemeHost, startTheme,
+  AppShell, DetailPane, DragOverlay, Icon, PickerDialog, PropertySettings, SettingsScreen, Sidebar, TaskList, Toast, ViewEditor, ViewHeader, browserThemeHost, startTheme,
 } from '@cmtodo/ui';
 import { nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { devClock, devSeed } from './dev';
@@ -22,6 +22,13 @@ const focusList = async () => {
 
 function onKey(e: KeyboardEvent) {
   const s = store.value;
+  if (s?.state.drag) {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      stopDrag(false);
+    }
+    return;
+  }
   if (!s || s.state.picker) return; // the open picker handles its own keys
   if (s.state.editingId) return; // an inline edit has started, even if its input isn't focused yet
   if (s.state.screen !== 'list') {
@@ -78,6 +85,50 @@ function closeScreen() {
   void focusList();
 }
 
+// ---------------------------------------------------------------- dragging ([UI-18], [UI-19])
+
+function startDrag(id: string, e: PointerEvent) {
+  const s = store.value!;
+  s.startDrag(id, e.clientX, e.clientY);
+  window.addEventListener('pointermove', onDragMove);
+  window.addEventListener('pointerup', onDragUp);
+  window.addEventListener('pointercancel', onDragCancel);
+  document.body.classList.add('dragging');
+  onDragMove(e);
+}
+
+function onDragMove(e: PointerEvent) {
+  const s = store.value;
+  if (!s?.state.drag) return;
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  const link = el?.closest<HTMLElement>('[data-view-id]');
+  if (link) {
+    const box = link.getBoundingClientRect();
+    s.dragOver(e.clientX, e.clientY, { viewId: link.dataset.viewId!, x: box.right + 16, y: box.top - 6 });
+    return;
+  }
+  const hit = el?.closest('[role=tree]') ? list.value?.hitTest(e.clientX, e.clientY) : null;
+  s.dragOver(e.clientX, e.clientY, hit ? { ...hit, indent: list.value!.indentPx() } : null);
+}
+
+const onDragUp = () => stopDrag(true);
+const onDragCancel = () => stopDrag(false);
+
+function stopDrag(drop: boolean) {
+  window.removeEventListener('pointermove', onDragMove);
+  window.removeEventListener('pointerup', onDragUp);
+  window.removeEventListener('pointercancel', onDragCancel);
+  document.body.classList.remove('dragging');
+  // The pointerup that ends a drag would also click what's under it (a sidebar view): swallow it.
+  const swallow = (e: Event) => e.stopPropagation();
+  window.addEventListener('click', swallow, { capture: true, once: true });
+  setTimeout(() => window.removeEventListener('click', swallow, { capture: true }), 0);
+  const s = store.value;
+  if (!s) return;
+  if (drop) void s.endDrag().then(focusList);
+  else s.cancelDrag();
+}
+
 async function rename(id: string, title: string) {
   const s = store.value!;
   s.state.editingId = null;
@@ -97,6 +148,7 @@ async function rename(id: string, title: string) {
         :active-id="store.state.viewId"
         sync-label="Local only"
         :platform="platform"
+        :drop="store.dragView.value?.sidebar"
         @select="(id) => store!.selectView(id)"
         @quick-find="store.run('palette.open')"
         @new-view="store.run('view.new')"
@@ -172,6 +224,7 @@ async function rename(id: string, title: string) {
       :active-id="store.state.activeId"
       :editing-id="store.state.editingId"
       :struck="store.state.lingering"
+      :drag="store.dragView.value?.list"
       @select="(id, mode) => store!.select(id, mode)"
       @toggle-complete="(id) => (store!.select(id, 'replace'), store!.run('task.toggleComplete'))"
       @toggle-expand="(id) => (store!.select(id, 'replace'), store!.run(store!.state.collapsed.has(id) ? 'tree.expand' : 'tree.collapse'))"
@@ -180,6 +233,7 @@ async function rename(id: string, title: string) {
       @cancel-rename="(store.state.editingId = null), focusList()"
       @open="(id) => (store!.select(id, 'replace'), (store!.state.detailOpen = true))"
       @range="(ids) => store!.loadRows(ids)"
+      @drag-start="startDrag"
     >
       <template #after>
         <button type="button" class="new-todo" @click="store.run('task.new')"><Icon name="plus" :size="16" />New to-do</button>
@@ -212,6 +266,7 @@ async function rename(id: string, title: string) {
       @close="store.state.picker = null"
     />
   </template>
+  <DragOverlay v-if="store?.dragView.value" :ghost="store.dragView.value.ghost" :callout="store.dragView.value.callout" :hint="store.dragView.value.hint" />
   <Toast
     v-if="store?.state.toast"
     :message="store.state.toast.message"

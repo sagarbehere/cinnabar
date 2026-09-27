@@ -2,7 +2,7 @@
 // a command ([CMD-02]).
 import {
   blankTaskRow, builtinViewId, CoreError, createContext, createDefaultRegistry, displayOutline, dropRuleProblems, ensureBuiltinViews,
-  formatKeys, loadSchema, loadSidebarGroups, loadViews, moveToTargets, planViewRules, previewTypeChange, propertyUsage, queryTasks,
+  formatKeys, isDropTarget, loadSchema, loadSidebarGroups, loadViews, moveToTargets, planViewRules, previewTypeChange, propertyUsage, queryTasks,
   repairCycles, UndoStack, viewNeedsRepair, weekStart, withTasksView,
   type Clock, type CommandContext, type CommandEvent, type LocalState, type OutlineItem, type PropertyDef, type Schema, type UiActions,
   type View, type ViewInput,
@@ -10,7 +10,7 @@ import {
 import { compileFilter, evaluateFilter, type TaskRow } from '@cmtodo/filter';
 import type { StorageAdapter } from '@cmtodo/storage';
 import {
-  buildRows, changeRow, dropToastText, filterSummary, formatDayDate, parseDateInput, propertyText, rowChips,
+  buildRows, changeRow, draggedSubtree, dropToastText, listDropAt, type ListDrop, filterSummary, formatDayDate, parseDateInput, propertyText, rowChips,
   type EditableProperty, type IconName, type ListRow, type PickerItem, type PreviewRow, type PropertyUsageInfo, type RowData,
   type RuleCheck, type RuleRow, type SettingsSection, type ThemePreference, type TypePreview, type ViewDraft,
 } from '@cmtodo/ui';
@@ -84,6 +84,11 @@ export async function createAppStore(o: AppOptions) {
     settings: {
       section: 'general' as SettingsSection, selectedKey: null as string | null, usage: null as PropertyUsageInfo | null,
       preview: null as TypePreview | null, keyError: null as string | null, weekStart: 1, theme: (o.theme?.preference ?? 'system') as ThemePreference,
+    },
+    drag: null as null | {
+      ids: string[]; rows: Set<string>; originDepth: number; startX: number; x: number; y: number;
+      over: null | { kind: 'list'; drop: ListDrop } | { kind: 'view'; viewId: string; x: number; y: number };
+      targets: Record<string, { ok: boolean; text: string }>;
     },
   });
 
@@ -625,6 +630,108 @@ export async function createAppStore(o: AppOptions) {
     }
   }
 
+  // ---------------------------------------------------------------- dragging ([UI-18], [UI-19])
+
+  const changesText = (changes: Parameters<typeof dropToastText>[0]) =>
+    dropToastText(changes, {
+      today: state.today,
+      titleOf: (id) => schema.value?.filter.tasks?.titleOf(id),
+      labelOf: (field, value) => schema.value?.properties.find((p) => p.key === field)?.options.find((x) => x.id === value)?.label,
+    }).replace(/ · Undo$/, '');
+
+  /** What dropping the first dragged task on each sidebar view would do (the same rules as a drop). */
+  function dropTargets(ids: string[]): Record<string, { ok: boolean; text: string }> {
+    const s = schema.value;
+    const row = state.rows.get(ids[0] ?? '');
+    const out: Record<string, { ok: boolean; text: string }> = {};
+    if (!s || !row) return out;
+    for (const v of state.views) {
+      if (!isDropTarget(core, s, v)) {
+        out[v.id] = { ok: false, text: '' };
+        continue;
+      }
+      const raw = JSON.stringify(v.filter).includes('"sql"');
+      const plan = planViewRules(s, v, row, !raw && evaluateFilter(v.filter, row, s.invert));
+      out[v.id] = !plan.ok
+        ? { ok: false, text: '' }
+        : { ok: true, text: plan.alreadyMatches ? `Already in ${v.name}: nothing changes.` : `${changesText(plan.changes)}${ids.length > 1 ? ` (for each of ${ids.length} tasks)` : ''}` };
+    }
+    return out;
+  }
+
+  function startDrag(id: string, x: number, y: number) {
+    if (!state.selection.includes(id)) select(id, 'replace');
+    const ids = navigable.value.filter((x) => state.selection.includes(x));
+    const origin = listRows.value.find((r) => r.kind === 'task' && r.id === id);
+    state.drag = {
+      ids, rows: draggedSubtree(listRows.value, ids), originDepth: origin?.kind === 'task' ? origin.depth : 0, startX: x, x, y,
+      over: null, targets: dropTargets(ids),
+    };
+  }
+
+  /** The pointer moved: over a sidebar view (its link's box), over the list (gap and row), or elsewhere. */
+  function dragOver(x: number, y: number, target: { viewId: string; x: number; y: number } | { gap: number; hovered: number; indent: number } | null) {
+    const d = state.drag;
+    if (!d) return;
+    d.x = x;
+    d.y = y;
+    if (!target) d.over = null;
+    else if ('viewId' in target) d.over = d.targets[target.viewId]?.ok ? { kind: 'view', ...target } : null;
+    else {
+      const drop = listDropAt(listRows.value, {
+        gap: target.gap, hovered: target.hovered, depth: d.originDepth + Math.round((x - d.startX) / target.indent),
+        manual: view.value?.sort.kind !== 'fields', dragged: d.rows, // [TREE-06]
+      });
+      d.over = drop ? { kind: 'list', drop } : null;
+    }
+  }
+
+  async function endDrag() {
+    const d = state.drag;
+    state.drag = null;
+    if (!d?.over) return;
+    if (d.over.kind === 'list') {
+      const { targetId, placement } = d.over.drop;
+      await run('task.dropOnTask', { taskIds: d.ids, targetId, placement });
+    } else {
+      state.selection = d.ids;
+      await run('task.moveTo', { view: d.over.viewId }); // [DROP-01] the same path as "Move to…"
+    }
+  }
+
+  function cancelDrag() {
+    state.drag = null;
+  }
+
+  const dragView = computed(() => {
+    const d = state.drag;
+    if (!d) return null;
+    const first = d.ids[0] ?? '';
+    const data = rowData.value.get(first);
+    const over = d.over;
+    const parentTitle = over?.kind === 'list' && over.drop.parentId ? (schema.value?.filter.tasks?.titleOf(over.drop.parentId) ?? '') : null;
+    const key = (id: string) => {
+      const k = registry.all().find((c) => c.id === id)?.keys?.[0];
+      return k ? formatKeys(k.keys, o.platform) : '';
+    };
+    const hint = over?.kind === 'list'
+      ? [
+          { text: over.drop.parentId ? 'Nest under' : 'Move to the top level' },
+          ...(parentTitle ? [{ text: parentTitle, strong: true, joined: true }] : []),
+          { text: view.value?.sort.kind === 'fields' ? 'this view is sorted, so only the parent changes' : 'move left or right to change depth' },
+          { text: `keyboard: ${['task.indent', 'task.outdent', 'task.moveUp', 'task.moveDown'].map(key).join(' ')}` },
+          { text: 'Esc cancels' },
+        ]
+      : [{ text: 'Drop on a view to make the task match it' }, { text: 'faded views can’t infer a value' }, { text: 'Esc cancels' }];
+    return {
+      ghost: { title: data?.title ?? '…', chips: data?.chips ?? [], count: d.ids.length, x: d.x + 12, y: d.y - 20 },
+      callout: over?.kind === 'view' ? { text: d.targets[over.viewId]?.text ?? '', x: over.x, y: over.y } : null,
+      hint,
+      list: { rows: d.rows, line: over?.kind === 'list' ? over.drop.line : null, newParentId: over?.kind === 'list' ? over.drop.parentId : null },
+      sidebar: { targets: Object.fromEntries(Object.entries(d.targets).map(([k, v]) => [k, v.ok])), overId: over?.kind === 'view' ? over.viewId : null },
+    };
+  });
+
   // ---------------------------------------------------------------- view editor ([UI-20], [UI-21])
 
   let editorKey = 0;
@@ -880,7 +987,7 @@ export async function createAppStore(o: AppOptions) {
     state, schema, view, listRows, rowData, sidebar, header, detail, registry, undo, context, run, runKey, refresh, loadRows, select,
     selectView, toggleCompleted, pickerProps, onPick, pickField, isEditing, toast, platform: o.platform,
     openViewEditor, editorChange, saveView, closeScreen, openSettings, settingsSection, selectProperty, settingsActions,
-    editableProperties, shortcutList,
+    editableProperties, shortcutList, startDrag, dragOver, endDrag, cancelDrag, dragView,
   };
 }
 

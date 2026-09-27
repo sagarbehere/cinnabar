@@ -20,7 +20,18 @@ export interface SidebarGroup {
   views: SidebarView[];
 }
 
-defineProps<{ builtin: SidebarView[]; groups: SidebarGroup[]; activeId: string | null; syncLabel: string; platform: 'mac' | 'other' }>();
+/** [UI-19] While a task is dragged: which views take it, and the one under the pointer. */
+export interface SidebarDrop {
+  targets: Readonly<Record<string, boolean>>;
+  overId: string | null;
+}
+
+const props = defineProps<{
+  builtin: SidebarView[]; groups: SidebarGroup[]; activeId: string | null; syncLabel: string; platform: 'mac' | 'other';
+  drop?: SidebarDrop | null | undefined;
+}>();
+const dropOf = (id: string) =>
+  !props.drop ? undefined : props.drop.overId === id && props.drop.targets[id] ? 'over' : props.drop.targets[id] ? 'target' : 'blocked';
 defineEmits<{ select: [id: string]; 'quick-find': []; 'new-view': []; settings: [] }>();
 </script>
 
@@ -41,6 +52,8 @@ defineEmits<{ select: [id: string]; 'quick-find': []; 'new-view': []; settings: 
         :filled="v.filled"
         :count="v.count"
         :active="v.id === activeId"
+        :view-id="v.id"
+        :drop="dropOf(v.id)"
         @select="$emit('select', v.id)"
       />
       <template v-for="g in groups" :key="g.id">
@@ -54,6 +67,8 @@ defineEmits<{ select: [id: string]; 'quick-find': []; 'new-view': []; settings: 
           :count="v.count"
           :needs-repair="v.needsRepair"
           :active="v.id === activeId"
+          :view-id="v.id"
+          :drop="dropOf(v.id)"
           @select="$emit('select', v.id)"
         />
       </template>

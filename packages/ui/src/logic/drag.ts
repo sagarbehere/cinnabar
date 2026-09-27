@@ -1,0 +1,103 @@
+// Where a dragged task lands in the list ([UI-18], [TREE-06]). Pure: the list gives the gap under
+// the pointer and the depth the pointer asks for; this picks the target and placement.
+import type { ListRow } from './rows';
+
+export type DropPlacement = 'before' | 'after' | 'inside';
+export interface ListDrop {
+  targetId: string;
+  placement: DropPlacement;
+  /** The drop line: drawn above rows[index] (or after the last row) at this depth. */
+  line: { index: number; depth: number };
+  /** The task that becomes the parent (null: top level). */
+  parentId: string | null;
+}
+
+interface Slot {
+  index: number;
+  id: string | null;
+  depth: number;
+}
+
+/** Task rows and headings as slots; a root heading stands for its task one level up. */
+function slots(rows: readonly ListRow[], excluded: ReadonlySet<string>): Slot[] {
+  const out: Slot[] = [];
+  let skipBelow: number | null = null;
+  for (const [index, r] of rows.entries()) {
+    if (r.kind === 'completed-toggle') continue;
+    if (r.kind === 'heading') {
+      skipBelow = null;
+      out.push({ index, id: r.taskId ?? null, depth: -1 });
+      continue;
+    }
+    if (skipBelow !== null && r.depth > skipBelow) continue; // inside the dragged subtree
+    skipBelow = null;
+    if (excluded.has(r.id)) {
+      skipBelow = r.depth;
+      continue;
+    }
+    out.push({ index, id: r.id, depth: r.depth });
+  }
+  return out;
+}
+
+/** The dragged tasks plus everything shown under them. */
+export function draggedSubtree(rows: readonly ListRow[], ids: readonly string[]): Set<string> {
+  const out = new Set<string>();
+  let within: number | null = null;
+  for (const r of rows) {
+    if (r.kind !== 'task') continue;
+    if (within !== null && r.depth > within) out.add(r.id);
+    else within = null;
+    if (ids.includes(r.id)) {
+      out.add(r.id);
+      within = r.depth;
+    }
+  }
+  return out;
+}
+
+function parentOf(list: Slot[], at: number): string | null {
+  const s = list[at];
+  if (!s) return null;
+  for (let i = at - 1; i >= 0; i--) {
+    const p = list[i] as Slot;
+    if (p.depth < s.depth) return p.id;
+  }
+  return null;
+}
+
+/**
+ * [UI-18] A manual-sort drop into the gap above `rows[gap]`, as deep as the pointer asks within
+ * what the neighbours allow. [TREE-06] With any other sort, only "child of the row under the
+ * pointer" (`hovered`) is possible.
+ */
+export function listDropAt(
+  rows: readonly ListRow[], o: { gap: number; hovered: number; depth: number; manual: boolean; dragged: ReadonlySet<string> },
+): ListDrop | null {
+  const list = slots(rows, o.dragged);
+  if (!o.manual) {
+    const at = list.findIndex((s) => s.index === o.hovered);
+    const target = list[at];
+    if (!target?.id) return null;
+    const next = list[at + 1];
+    return { targetId: target.id, placement: 'inside', parentId: target.id, line: { index: next?.index ?? rows.length, depth: target.depth + 1 } };
+  }
+  const belowAt = list.findIndex((s) => s.index >= o.gap);
+  const aboveAt = belowAt === -1 ? list.length - 1 : belowAt - 1;
+  const above = list[aboveAt];
+  const below = belowAt === -1 ? undefined : list[belowAt];
+  const floor = Math.min(0, ...list.map((s) => s.depth));
+  const max = above ? above.depth + 1 : (below?.depth ?? 0);
+  const min = below ? below.depth : floor;
+  const depth = Math.max(min, Math.min(max, o.depth));
+  const line = { index: below?.index ?? rows.length, depth };
+
+  if (below?.id && depth === below.depth) return { targetId: below.id, placement: 'before', parentId: parentOf(list, belowAt), line };
+  if (above?.id && depth === above.depth + 1) return { targetId: above.id, placement: 'inside', parentId: above.id, line };
+  for (let i = aboveAt; i >= 0; i--) {
+    const s = list[i] as Slot;
+    if (s.depth === depth) return s.id ? { targetId: s.id, placement: 'after', parentId: parentOf(list, i), line } : null;
+    if (s.depth < depth) break;
+  }
+  return null;
+}
