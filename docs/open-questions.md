@@ -83,3 +83,16 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
 - Status: resolved (2026-09-27, owner approved option (b)): a `task_tag` table, [DATA-24], [DATA-25].
 - Raised: 2026-09-27 (found in spike gate G6, ADR 014).
 - Notes: `task.tags` is a JSON array, so like the old `props` column it merges as a whole: if the Mac adds `#work` while the iPhone adds `#calls` to the same task offline, one tag is lost. Options: (a) accept it (tags change rarely, and concurrent offline tag edits on one task are rare); (b) store tags as rows in a `task_tag(id = hash(task_id, tag), task_id, tag, is_deleted)` table, like `task_prop`, so concurrent adds and removes all survive. Proposed: (b), decided before Phase 1 builds the data model.
+
+## OQ-12 Filter and inversion gaps found while planning Phase 1
+
+- Status: resolved by default (2026-09-27); owner to review
+- Raised: 2026-09-27.
+- Notes: The brief's built-in views table and inverter rules didn't cover these cases. The conservative choices below are now in the spec:
+  - [INV-19] `do <= today` (Today) infers do → today: inclusive date bounds set the bound. Exclusive bounds, and ordering on numbers, durations and selects (e.g. `priority >= P2`), are uninvertible; a view can still add an explicit rule.
+  - Built-in drop rules: Upcoming's do → tomorrow, Someday's clear do and Logbook's status → done are **explicit** seed rules, because the inverter can't infer them (Someday's filter doesn't require an empty do date; Logbook's `done | cancelled` has two choices). Inbox's inferred rules also clear tags, since its filter requires `no tags`.
+  - [INV-18]/[INV-20]–[INV-24] spell out the inverter's remaining cases (satisfied children need no change, `in`/`nin`/`neq`, negation, which fields are settable, cycles, a final re-check).
+  - [FILT-16] empty values: `energy != high` **does** match tasks with no energy; `priority >= P2` does not match tasks with no priority.
+  - [FILT-17] operators are type-checked against fields.
+  - [DATA-26] property keys can't shadow built-in names (a property keyed `title` would collide with the column).
+  - The text syntax's details (operator spellings, how `under:"Title"` resolves titles to ids, durations like `1h30m`) are defined by the Peggy grammar and published in `docs/generated/filter-grammar.md`.

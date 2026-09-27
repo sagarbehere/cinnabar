@@ -25,6 +25,8 @@ type RelRange = 'this_week'|'next_week'|'this_month'|{ nextDays: number }|{ past
 - **[FILT-01]** A `FieldRef` resolves to a built-in task field or to a non-deleted property key. An unknown field is a validation error.
 - **[FILT-02]** Week-relative values (`start_of_week`, `end_of_week`, `this_week`, `next_week`) use the week-start setting, default Monday.
 - **[FILT-03]** Select-property comparisons (`lt`, `lte`, `gt`, `gte`) use option order, so `priority >= P2` matches P1 and P2 when options are ordered highest first.
+- **[FILT-16]** Empty values: `eq`, `lt`, `lte`, `gt`, `gte`, `in`, `within`, `contains`, `has_any` and `has_all` never match a task whose field is empty; `neq`, `nin` and `has_none` do match it; `is_empty` / `not_empty` test emptiness directly. A multi-value field (tags, `multi_select`) is empty when it has no values.
+- **[FILT-17]** Each operator is only valid for compatible field types (for example `within` for dates, `has_any` for tags and `multi_select`, ordering operators for numbers, durations, dates and selects). An incompatible combination is a validation error.
 
 ## Text syntax
 
@@ -67,6 +69,13 @@ Executable `filter-example` blocks (with expected matching task ids from `tests/
 `invert(filter, task, now) → Change[] | Uninvertible(reason)` computes the minimal change that makes `task` match `filter`. It drives drop and add rules ([views.md](views.md)).
 
 - **[INV-01]** If `task` already matches `filter`, `invert` returns an empty change list.
+- **[INV-18]** Inside `all`, a child the task already satisfies contributes no change. For example `under:"Todo app" & !done` inverts for an open task by reparenting only.
+- **[INV-19]** An inclusive bound on a date field (`lte` / `gte`) inverts to setting the field to the bound, so Today (`do <= today`) sets do → today. Exclusive bounds (`lt` / `gt`) and ordering comparisons on number, duration and select fields are uninvertible.
+- **[INV-20]** `in` with exactly one value inverts like `eq`; with several values it is uninvertible. `neq`, `nin` and `not_empty` are uninvertible.
+- **[INV-21]** `not` is pushed inward (`not all` → `any` of `not`s, `not any` → `all` of `not`s, `not not X` → `X`). On tags and `multi_select`, `not contains v` and `has_none` remove the values; `has_all` adds the missing ones. Any other negated condition is uninvertible.
+- **[INV-22]** Only these fields can be changed by inversion: `status`, `do_date`, `do_time`, `due_date`, `deadline`, the parent (through `under` or `parent` `is_empty`), tags and custom properties. Conditions on `title`, `notes`, timestamps and `created_by`/`updated_by` are uninvertible unless already satisfied.
+- **[INV-23]** `under X` is uninvertible when X is the task itself or one of its descendants.
+- **[INV-24]** The merged changes of an `all` are checked with the reference evaluator; if the changed task still doesn't match, the filter is uninvertible.
 
 Every row below is a spec rule. "Today" is Sun 2026-09-27 and the week starts Monday unless stated.
 

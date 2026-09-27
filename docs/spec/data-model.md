@@ -50,6 +50,7 @@ Custom property values live in the `task_prop` table and tags in the `task_tag` 
 Types: `text`, `long_text`, `number`, `duration` (minutes), `date`, `boolean`, `select` (ordered options), `multi_select`, `url`. Behaviour (key rename, type change, delete) is specified in [properties.md](properties.md).
 
 - **[DATA-11]** A property `key` matches `[a-z][a-z0-9_]*` and is unique among non-deleted property defs.
+- **[DATA-26]** A property `key` may not equal a built-in field name or filter keyword (for example `title`, `status`, `do`, `parent`, `tags`, `open`, `under`), and may not end in `__rank`, so `tasks_v` columns never collide.
 - **[DATA-12]** Options for `select` and `multi_select` are an ordered list `[{id, label, color}]`. Values store option **ids**, never labels.
 
 ## `view`

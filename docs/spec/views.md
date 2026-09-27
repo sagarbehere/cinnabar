@@ -21,13 +21,15 @@ A view is filter + layout + display + drop rules (ADR 008). There is no Project 
 
 | View | Filter | Sort / group | Drop rules (inferred unless stated) |
 |---|---|---|---|
-| Inbox | `open & no parent & no do & no tags` | created ↓ | clear do; move to top level |
-| Today | `open & do <= today` (overdue included, marked) | group by root; manual | do → today |
-| Upcoming | `open & do > today` | group by do date | do → tomorrow (explicit rule) |
-| This week | `open & do within this_week` | group by do date | do → today |
-| Anytime | `open & no do & !#someday` | group by root | clear do; remove #someday |
-| Someday | `open & #someday` | group by root | add #someday; clear do |
-| Logbook | `done \| cancelled` | completed_at ↓ | status → done |
+| Inbox | `open & no parent & no do & no tags` | created ↓ | inferred: clear do; move to top level; clear tags |
+| Today | `open & do <= today` (overdue included, marked) | group by root; manual | inferred: do → today ([INV-19]) |
+| Upcoming | `open & do > today` | group by do date | **explicit:** do → tomorrow |
+| This week | `open & do in this_week` | group by do date | inferred: do → today |
+| Anytime | `open & no do & !#someday` | group by root | inferred: clear do; remove #someday |
+| Someday | `open & #someday` | group by root | inferred: add #someday; **explicit:** clear do |
+| Logbook | `done \| cancelled` | completed_at ↓ | **explicit:** status → done |
+
+Every view's inferred rules also include status → open when its filter requires `open`.
 
 - **[VIEW-08]** Each built-in view's seed filter, sort, grouping and drop rules match the table above.
 - **[VIEW-09]** Each built-in view's filter, run against the fixture dataset, returns exactly the tasks the table's definition describes.
