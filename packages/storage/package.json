@@ -7,7 +7,12 @@
   "exports": {
     ".": "./src/index.ts",
     "./adapter": "./src/adapter.ts",
-    "./sqlite": "./src/sqlite-adapter.ts"
+    "./sqlite": "./src/sqlite-adapter.ts",
+    "./evolu": "./src/evolu/adapter.ts",
+    "./evolu/web": "./src/evolu/web.ts",
+    "./evolu/platform": "./src/evolu/platform.ts",
+    "./local-state": "./src/local-state.ts",
+    "./evolu/node": "./src/evolu/node.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

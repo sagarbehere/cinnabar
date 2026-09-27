@@ -1,7 +1,7 @@
 // AST → parameterized WHERE clause over tasks_v ([FILT-08], [FILT-09], [FILT-10], [FILT-16]).
 import { isAll, isAny, isCondition, isNot, isSql, isUnder, type Condition, type Filter, type Literal } from './ast';
 import type { TimeContext } from './dates';
-import { findField, isMultiValue, type FieldInfo, type SchemaContext } from './fields';
+import { findField, isMultiValue, tasksViewColumns, type FieldInfo, type SchemaContext } from './fields';
 import { dateBounds, optionRank } from './resolve';
 import { checkReadOnlySql } from './validate';
 
@@ -42,7 +42,8 @@ function compileNode(f: Filter, ctx: CompileContext, bind: Bind): string {
     return f.includeSelf ? `(id = ${bind(f.under)} OR id IN (${sub}))` : `(id IN (${sub}))`;
   }
   if (isSql(f)) {
-    const problem = checkReadOnlySql(f.sql);
+    // Never let an unverified fragment reach storage: Evolu can't recover from a failing query ([FILT-18]).
+    const problem = checkReadOnlySql(f.sql, tasksViewColumns(ctx));
     if (problem) throw new Error(problem);
     return `coalesce((${f.sql}), 0)`;
   }

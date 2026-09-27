@@ -3,3 +3,4 @@
 export * from './adapter';
 export * from './schema';
 export * from './tasks-view';
+export * from './local-state';

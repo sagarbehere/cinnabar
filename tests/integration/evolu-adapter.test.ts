@@ -1,0 +1,125 @@
+import { readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { createContext, type CoreContext } from '../../packages/core/src/context';
+import { displayFilter } from '../../packages/core/src/display';
+import { getTask, loadSchema } from '../../packages/core/src/query';
+import { completeTaskTx, createTaskTx, inTx } from '../../packages/core/src/tasks';
+import { builtinViewId, ensureBuiltinViews, getView } from '../../packages/core/src/views';
+import type { StorageAdapter } from '../../packages/storage/src/adapter';
+import { evoluTransports, toEvoluQuery } from '../../packages/storage/src/evolu/adapter';
+import { openEvoluNode } from '../../packages/storage/src/evolu/node';
+import { prepareEvoluPlatform } from '../../packages/storage/src/evolu/platform';
+import { EVOLU_SCHEMA } from '../../packages/storage/src/evolu/schema';
+import { splitAtPlaceholders } from '../../packages/storage/src/evolu/sql-parts';
+import type { LocalState } from '../../packages/storage/src/local-state';
+import { SCHEMA } from '../../packages/storage/src/schema';
+
+let adapter: StorageAdapter;
+let localState: LocalState;
+let ctx: CoreContext;
+let sockets = 0;
+const errors: unknown[] = [];
+
+beforeAll(async () => {
+  const RealWebSocket = globalThis.WebSocket;
+  globalThis.WebSocket = class extends RealWebSocket {
+    constructor(...args: ConstructorParameters<typeof WebSocket>) {
+      sockets++;
+      super(...args);
+    }
+  } as typeof WebSocket;
+  ({ adapter, localState } = await openEvoluNode({
+    // A query failing at run time would wedge Evolu; FILT-18 keeps such queries out, so any error here is a bug.
+    appName: 'todos-test', relays: [], dir: tmpdir(), memoryOnly: true, onError: (e) => errors.push(e),
+  }));
+  ctx = createContext({ storage: adapter, device: 'mac-studio', clock: { now: () => new Date().toISOString(), today: () => '2026-09-27' }, logger: { warn: () => {} } });
+});
+
+describe('Evolu adapter', () => {
+  it('[SYNC-15] passes transports explicitly: [] when sync is off, never the default relay', () => {
+    expect(evoluTransports([])).toEqual([]);
+    expect(evoluTransports(['wss://sync.example.com'])).toEqual([{ type: 'WebSocket', url: 'wss://sync.example.com' }]);
+    const web = readFileSync('packages/storage/src/evolu/web.ts', 'utf8');
+    const node = readFileSync('packages/storage/src/evolu/node.ts', 'utf8');
+    for (const src of [web, node]) expect(src).toMatch(/transports: evoluTransports\(o\.relays\)/);
+  });
+
+  it('[SYNC-04] with sync disabled, data is stored locally and no network connection is made', async () => {
+    const id = adapter.createId();
+    await adapter.mutate([{ type: 'upsert', table: 'task', id, values: { title: 'offline', status: 'open', order_key: 'a0' } }]);
+    expect(await adapter.query({ sql: 'SELECT title FROM task WHERE id = ?', params: [id] })).toEqual([{ title: 'offline' }]);
+    await new Promise((r) => setTimeout(r, 200));
+    expect(sockets).toBe(0);
+  });
+
+  it('[SYNC-17] removes SharedWorker only in Tauri, after installing the polyfills', () => {
+    const tauriWindow: { SharedWorker?: unknown } = { SharedWorker: class {} };
+    prepareEvoluPlatform(tauriWindow, { isTauri: true });
+    expect(tauriWindow.SharedWorker).toBeUndefined();
+    const browser: { SharedWorker?: unknown } = { SharedWorker: class {} };
+    prepareEvoluPlatform(browser, { isTauri: false });
+    expect(browser.SharedWorker).toBeDefined();
+    expect(typeof (Map.prototype as { getOrInsertComputed?: unknown }).getOrInsertComputed).toBe('function');
+  });
+
+  it('[DATA-13] local UI state lives in the local-only _ui table, outside the synced schema', async () => {
+    expect(Object.keys(EVOLU_SCHEMA).filter((t) => t.startsWith('_'))).toEqual(['_ui']);
+    expect(Object.keys(SCHEMA).some((t) => t.startsWith('_'))).toBe(false);
+    expect(await localState.get('paneWidth')).toBeUndefined();
+    await localState.set('paneWidth', 420);
+    await localState.set('expanded', ['a', 'b']);
+    expect(await localState.get('paneWidth')).toBe(420);
+    expect(await localState.get('expanded')).toEqual(['a', 'b']);
+  });
+
+  it('binds parameters but leaves "?" inside string literals alone', async () => {
+    expect(splitAtPlaceholders("SELECT ? AS a, 'what?' AS b, \"q?\" AS c -- ?\n, ? AS d")).toHaveLength(3);
+    const rows = await adapter.query<{ a: number; b: string; d: string }>({ sql: "SELECT ? AS a, 'what?' AS b, ? AS d", params: [7, 'x'] });
+    expect(rows).toEqual([{ a: 7, b: 'what?', d: 'x' }]);
+    expect(() => toEvoluQuery({ sql: 'SELECT ?', params: [] })).toThrow(/1 placeholders but 0 values/);
+  });
+
+  it('[SYNC-02] applies a mutation’s ops as one batch', async () => {
+    const [a, b] = [adapter.createId(), adapter.createId()];
+    await adapter.mutate([
+      { type: 'upsert', table: 'task', id: a, values: { title: 'batch a', status: 'open', order_key: 'a0' } },
+      { type: 'upsert', table: 'task', id: b, values: { title: 'batch b', status: 'open', order_key: 'a1' } },
+    ]);
+    const rows = await adapter.query({ sql: 'SELECT title FROM task WHERE id IN (?, ?) ORDER BY title', params: [a, b] });
+    expect(rows).toEqual([{ title: 'batch a' }, { title: 'batch b' }]);
+  });
+
+  it('[SYNC-03] a live query re-runs when its data changes', async () => {
+    const id = adapter.createId();
+    const seen: number[] = [];
+    const stop = adapter.subscribe<{ n: number }>({ sql: "SELECT count(*) AS n FROM task WHERE title = 'live'", params: [] }, (rows) => seen.push(rows[0]?.n ?? -1));
+    await new Promise((r) => setTimeout(r, 50));
+    await adapter.mutate([{ type: 'upsert', table: 'task', id, values: { title: 'live', status: 'open', order_key: 'a0' } }]);
+    await new Promise((r) => setTimeout(r, 50));
+    stop();
+    expect(seen.at(-1)).toBe(1);
+    expect(seen).toContain(0);
+  });
+
+  it('runs core on Evolu: tasks, tags, completion and the Today view', async () => {
+    await ensureBuiltinViews(ctx);
+    let schema = await loadSchema(ctx);
+    let parent = '';
+    await inTx(ctx, async (tx) => {
+      parent = await createTaskTx(tx, ctx, schema, { title: 'Evolu project' });
+    });
+    schema = await loadSchema(ctx);
+    let child = '';
+    await inTx(ctx, async (tx) => {
+      child = await createTaskTx(tx, ctx, schema, { title: 'Evolu child', parentId: parent, do_date: '2026-09-27', tags: ['#Work'] });
+    });
+    expect(await getTask(ctx, schema, child)).toMatchObject({ depth: 1, root_id: parent, tags: ['work'] });
+    expect(errors).toEqual([]);
+    const today = await getView(ctx, builtinViewId(ctx, 'today'));
+    const display = await displayFilter(ctx, await loadSchema(ctx), today.filter, 'context');
+    expect(display.items.map((i) => [i.task.title, i.dimmed])).toEqual(expect.arrayContaining([['Evolu project', true], ['Evolu child', false]]));
+    await inTx(ctx, (tx) => completeTaskTx(tx, ctx, parent));
+    expect((await getTask(ctx, await loadSchema(ctx), child))!.status).toBe('done');
+  });
+});

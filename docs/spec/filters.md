@@ -91,6 +91,7 @@ context has_any [Laptop] & !done
 - **[FILT-09]** Relative dates and ranges are resolved to bound parameters at query time, in the device's local timezone.
 - **[FILT-10]** `under` compiles to `id IN (recursive CTE over parent_id)`. With `includeSelf: true` the task itself also matches.
 - **[FILT-11]** A raw `sql` node is validated read-only: a single expression, no `;`, no DDL or DML keywords. Invalid fragments are rejected with an error shown in the editor.
+- **[FILT-18]** A raw `sql` fragment may only name `tasks_v` columns (built-in fields, property keys and their `__rank` columns, and the derived columns), SQLite's built-in functions, the columns of `json_each`/`json_tree`, aliases it declares with `AS`, and SQL expression keywords. Anything else (an unknown column or function, `WITH`) is rejected in the editor, because Evolu can't recover from a query that fails at run time (ADR 014).
 - **[FILT-12]** Raw `sql` fragments run on a read-only connection where the platform allows it. (manual: on each platform, confirm the adapter opens a read-only connection or document why it can't)
 - **[FILT-13]** Compiling a filter and executing it against the fixture DB returns the same tasks as a reference evaluator over the same data. Covered by a property test.
 

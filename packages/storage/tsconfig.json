@@ -6,6 +6,11 @@
   "compilerOptions": {
     "types": [
       "node"
+    ],
+    "lib": [
+      "ES2023",
+      "DOM",
+      "DOM.Iterable"
     ]
   }
 }

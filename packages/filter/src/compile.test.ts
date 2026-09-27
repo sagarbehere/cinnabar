@@ -143,3 +143,33 @@ describe('SQL compilation', () => {
     );
   });
 });
+
+describe('raw SQL fragments against tasks_v', () => {
+  const accepted = [
+    'estimate < 60',
+    'priority__rank <= 1 AND depth > 0',
+    "EXISTS (SELECT 1 FROM json_each(tags) WHERE value = 'work')",
+    "EXISTS (SELECT 1 FROM json_each(tags) AS j WHERE j.value LIKE 'w%')",
+    "coalesce(\"deadline\", do_date) <= '2026-10-01'",
+    "lower(title) GLOB '*todo*' OR instr(title, '?') > 0",
+    'CAST(estimate AS INTEGER) BETWEEN 10 AND 100',
+    'CASE WHEN status = \'open\' THEN 1 ELSE 0 END = 1',
+    "json_array_length(tags) > 1 AND abs(points) IS NOT NULL",
+  ];
+  const rejected: [string, RegExp][] = [
+    ['nonsense_column > 1', /Unknown column "nonsense_column"/],
+    ['regexp(title, \'x\')', /Unknown SQL function "regexp"/],
+    ['"no such" = 1', /Unknown column "no such"/],
+    ['EXISTS (SELECT 1 FROM task)', /Unknown column "task"/],
+    ['WITH x AS (SELECT 1) SELECT 1', /WITH/],
+  ];
+
+  it('[FILT-18] every accepted fragment runs, and unknown names are rejected before reaching storage', () => {
+    for (const sql of accepted) {
+      expect(() => query({ sql }), sql).not.toThrow();
+    }
+    for (const [sql, message] of rejected) {
+      expect(() => compileFilter({ sql }, ctx), sql).toThrow(message);
+    }
+  });
+});

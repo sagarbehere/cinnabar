@@ -107,4 +107,13 @@ export const OPS_BY_TYPE: Readonly<Record<FieldType, readonly Op[]>> = {
   parent: COMMON,
 };
 
+/** Every column of tasks_v for this schema: what raw SQL fragments may reference ([FILT-18]). */
+export function tasksViewColumns(ctx: SchemaContext): ReadonlySet<string> {
+  return new Set([
+    'id', 'order_key', 'recurrence', 'root_id', 'ancestor_ids', 'is_leaf',
+    ...BUILTIN_FIELDS.map((f) => f.name),
+    ...ctx.properties.flatMap((p) => (p.type === 'select' ? [p.key, `${p.key}__rank`] : [p.key])),
+  ]);
+}
+
 export const isMultiValue = (t: FieldType) => t === 'tags' || t === 'multi_select';
