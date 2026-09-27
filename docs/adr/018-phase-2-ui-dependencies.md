@@ -1,6 +1,6 @@
 # 018. Phase 2 UI stack and dependencies
 
-- Status: proposed
+- Status: accepted (by owner, 2026-09-27)
 - Date: 2026-09-27
 
 ## Context
