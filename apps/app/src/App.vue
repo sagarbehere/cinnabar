@@ -3,7 +3,7 @@ import {
   AppShell, DetailPane, DragOverlay, Icon, PickerDialog, PropertySettings, SettingsScreen, Sidebar, TaskList, Toast, ViewEditor, ViewHeader, browserThemeHost, startTheme,
 } from '@cmtodo/ui';
 import { nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
-import { devClock, devSeed } from './dev';
+import { devClock, devLinger, devSeed } from './dev';
 import { isTextField, keyString } from './keyboard';
 import { openStorage } from './storage';
 import { createAppStore, type AppStore } from './store';
@@ -52,7 +52,7 @@ onMounted(async () => {
     await devSeed(opened.adapter);
     const theme = await startTheme(browserThemeHost(document, window), opened.localState);
     const device = import.meta.env.DEV ? (new URLSearchParams(location.search).get('device') ?? 'mac-studio') : 'mac-studio';
-    store.value = await createAppStore({ storage: opened.adapter, localState: opened.localState, clock: devClock(), device, platform, theme, download });
+    store.value = await createAppStore({ storage: opened.adapter, localState: opened.localState, clock: devClock(), device, platform, theme, download, ...devLinger() });
     if (import.meta.env.DEV) (window as unknown as { __todos: AppStore }).__todos = store.value;
     window.addEventListener('keydown', onKey);
     await focusList();
@@ -223,7 +223,8 @@ async function rename(id: string, title: string) {
       :selection="store.state.selection"
       :active-id="store.state.activeId"
       :editing-id="store.state.editingId"
-      :struck="store.state.lingering"
+      :lingering="store.state.lingering"
+      :linger-ms="store.lingerMs"
       :drag="store.dragView.value?.list"
       @select="(id, mode) => store!.select(id, mode)"
       @toggle-complete="(id) => (store!.select(id, 'replace'), store!.run('task.toggleComplete'))"

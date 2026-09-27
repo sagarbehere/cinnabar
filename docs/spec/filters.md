@@ -38,7 +38,8 @@ do in this_week & open & (#work | #vps | priority >= P2)
 under:"Todo app" & !done
 deadline within next 7d
 estimate < 60m & energy = high
-no do & no parent            # Inbox
+no do & no parent            # undated top-level tasks
+open & inbox                 # the Inbox
 ```
 
 ### Executable examples
@@ -71,7 +72,7 @@ estimate < 60m & energy = high
 ```
 
 ```filter-example
-no do & no parent            # Inbox
+no do & no parent            # undated top-level tasks
 → finances, home, learn-rust, photo-library, printer-paper, standing-desk, todo-app
 ```
 
@@ -111,9 +112,10 @@ context has_any [Laptop] & !done
 - **[INV-19]** An inclusive bound on a date field (`lte` / `gte`) inverts to setting the field to the bound, so Today (`do <= today`) sets do → today. Exclusive bounds (`lt` / `gt`) and ordering comparisons on number, duration and select fields are uninvertible.
 - **[INV-20]** `in` with exactly one value inverts like `eq`; with several values it is uninvertible. `neq`, `nin` and `not_empty` are uninvertible.
 - **[INV-21]** `not` is pushed inward (`not all` → `any` of `not`s, `not any` → `all` of `not`s, `not not X` → `X`). On tags and `multi_select`, `not contains v` and `has_none` remove the values; `has_all` adds the missing ones. Any other negated condition is uninvertible.
-- **[INV-22]** Only these fields can be changed by inversion: `status`, `do_date`, `do_time`, `due_date`, `deadline`, the parent (through `under` or `parent` `is_empty`), tags and custom properties. Conditions on `title`, `notes`, timestamps and `created_by`/`updated_by` are uninvertible unless already satisfied.
+- **[INV-22]** Only these fields can be changed by inversion: `status`, `do_date`, `do_time`, `due_date`, `deadline`, `inbox`, the parent (through `under` or `parent` `is_empty`), tags and custom properties. Conditions on `title`, `notes`, timestamps and `created_by`/`updated_by` are uninvertible unless already satisfied.
 - **[INV-23]** `under X` is uninvertible when X is the task itself or one of its descendants.
 - **[INV-24]** The merged changes of an `all` are checked with the reference evaluator; if the changed task still doesn't match, the filter is uninvertible.
+- **[INV-25]** `inbox` inverts to inbox → yes and `!inbox` to inbox → no. (phase 3)
 
 Every row below is a spec rule. "Today" is Sun 2026-09-27 and the week starts Monday unless stated.
 

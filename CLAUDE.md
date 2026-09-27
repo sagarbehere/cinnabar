@@ -26,7 +26,7 @@ Current phase: `docs/status.json`. Phase gates and exit criteria: docs/phases.md
 npm run verify (everything below) | npm test | npm run e2e | npm run visual (-- --update) | npm run story | npm run dev
 npm run spec:check | npm run phase:exit | npm run docs:gen | npm run docs:check | npm run gen | npm run bench | npm run schema:snapshot
 macOS app: `cd apps/app && npx tauri build --debug --bundles app` (or `npx tauri dev`).
-Dev-only URL hooks: `?seed=fixture&today=2026-09-27` (fixture data, fixed date), `?seed=large`.
+Dev-only URL hooks: `?seed=fixture&today=2026-09-27` (fixture data, fixed date), `?seed=large`, `?linger=1500` (shorter leave-the-view countdowns).
 
 ## Done checklist (put in every summary)
 Spec IDs touched · tests added/changed · CHANGELOG entry · ADRs · deviations from docs/design · open questions.

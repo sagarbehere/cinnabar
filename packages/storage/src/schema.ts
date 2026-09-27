@@ -22,6 +22,7 @@ export const SCHEMA: Readonly<Record<TableName, Readonly<Record<string, ColumnTy
     recurrence: 'json',
     created_by: 'text',
     updated_by: 'text',
+    inbox: 'boolean', // [DATA-28] appended (ADR 019)
   },
   task_prop: {
     task_id: 'text',

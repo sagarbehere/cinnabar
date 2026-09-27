@@ -115,6 +115,10 @@ function leaf(c: NegatedCondition, row: TaskRow, ctx: InvertContext): Change[] {
     }
   }
 
+  if (field.type === 'boolean' && (c.op === 'eq' || c.op === 'neq') && typeof c.value === 'boolean') {
+    return [{ field: name, action: 'set', value: c.op === 'eq' ? c.value : !c.value }]; // [INV-25]
+  }
+
   switch (c.op) {
     case 'is_empty':
       return [{ field: name, action: 'clear' }]; // [INV-12]

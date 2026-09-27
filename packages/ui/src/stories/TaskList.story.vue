@@ -26,7 +26,7 @@ const data = new Map([
     <Variant title="grouped by project">
       <ThemePair width="720px" height="380px">
         <div style="display: flex; flex-direction: column; height: 100%">
-          <TaskList label="Today" :rows="rows" :data="data" :selection="['sql']" active-id="sql" :editing-id="null" :struck="new Set()" />
+          <TaskList label="Today" :rows="rows" :data="data" :selection="['sql']" active-id="sql" :editing-id="null" :lingering="new Map()" />
         </div>
       </ThemePair>
     </Variant>
@@ -34,14 +34,14 @@ const data = new Map([
       <ThemePair width="720px" height="380px">
         <div style="display: flex; flex-direction: column; height: 100%">
           <TaskList
-            label="Today" :rows="rows" :data="data" :selection="['invoice']" :active-id="null" :editing-id="null" :struck="new Set()"
+            label="Today" :rows="rows" :data="data" :selection="['invoice']" :active-id="null" :editing-id="null" :lingering="new Map()"
             :drag="{ rows: new Set(['invoice']), line: { index: 3, depth: 2 }, newParentId: 'sql' }"
           />
         </div>
       </ThemePair>
     </Variant>
     <Variant title="empty">
-      <ThemePair width="720px" height="140px"><TaskList label="Inbox" :rows="[]" :data="new Map()" :selection="[]" :active-id="null" :editing-id="null" :struck="new Set()" /></ThemePair>
+      <ThemePair width="720px" height="140px"><TaskList label="Inbox" :rows="[]" :data="new Map()" :selection="[]" :active-id="null" :editing-id="null" :lingering="new Map()" /></ThemePair>
     </Variant>
   </Story>
 </template>

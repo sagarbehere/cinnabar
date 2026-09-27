@@ -9,7 +9,7 @@ import { exportData, importData } from '../export';
 import { changePropertyTypeTx, deletePropertyTx, renamePropertyKeyTx, updatePropertyTx, type PropertyEdit } from '../properties';
 import { setWeekStartTx } from '../settings';
 import {
-  completeTaskTx, createPropertyTx, createTaskTx, deleteTaskTx, indentTx, inTx, moveTaskTx, outdentTx, planListDrop, reopenTaskTx,
+  completeTaskTx, createPropertyTx, createTaskTx, deleteTaskTx, indentTx, inTx, moveTaskTx, outdentTx, planListDrop, processTaskTx, reopenTaskTx,
   setPropertyTx, setTagsTx, updateTaskTx, type DropPlacement, type NewProperty, type Position,
 } from '../tasks';
 import { getTask, queryTasks, type PropertyDef } from '../query';
@@ -77,11 +77,15 @@ export function createDefaultRegistry(): CommandRegistry {
       if (!args?.title) return ui(ctx).promptNewTask('task');
       const schema = await ctx.schema();
       let id = '';
+      const view = ctx.view;
+      // [VIEW-13] Outside a view, and [CMD-20] in a view that can't hold tasks, new tasks go to the Inbox.
+      const target = view && isDropTarget(ctx.core, schema, view) ? view : undefined;
       await undoable(ctx, 'New task', async (tx) => {
-        const view = ctx.view;
-        id = view ? (await createTaskInViewTx(tx, ctx.core, schema, view, { title: args.title })).id : await createTaskTx(tx, ctx.core, schema, { title: args.title });
+        id = target
+          ? (await createTaskInViewTx(tx, ctx.core, schema, target, { title: args.title })).id
+          : await createTaskTx(tx, ctx.core, schema, { title: args.title, inbox: true });
       });
-      ctx.notify?.({ type: 'created', id });
+      ctx.notify?.(view && !target ? { type: 'created', id, note: `Added to Inbox: ${view.name} can’t hold new tasks` } : { type: 'created', id });
     },
   });
   add<{ title: string } | undefined>({
@@ -93,8 +97,13 @@ export function createDefaultRegistry(): CommandRegistry {
       if (!args?.title) return ui(ctx).promptNewTask('subtask');
       const schema = await ctx.schema();
       let id = '';
+      const view = ctx.view;
+      const input = { title: args.title, parentId: ctx.selection[0] as string };
       await undoable(ctx, 'New subtask', async (tx) => {
-        id = await createTaskTx(tx, ctx.core, schema, { title: args.title, parentId: ctx.selection[0] as string });
+        // [CMD-19] The view's add rules apply to subtasks too, except for the parent.
+        id = view && isDropTarget(ctx.core, schema, view)
+          ? (await createTaskInViewTx(tx, ctx.core, schema, view, input)).id
+          : await createTaskTx(tx, ctx.core, schema, input);
       });
       ctx.notify?.({ type: 'created', id });
     },
@@ -211,7 +220,10 @@ export function createDefaultRegistry(): CommandRegistry {
       run: async (ctx, args) => {
         if (args === undefined) return ui(ctx).openPicker(field);
         await undoable(ctx, title, async (tx) => {
-          for (const t of ctx.selection) await updateTaskTx(tx, ctx.core, t, { [field]: args.date });
+          for (const t of ctx.selection) {
+            await updateTaskTx(tx, ctx.core, t, { [field]: args.date });
+            if (field === 'do_date' && args.date) await processTaskTx(tx, ctx.core, t); // [VIEW-12]
+          }
         });
       },
     });
@@ -225,7 +237,10 @@ export function createDefaultRegistry(): CommandRegistry {
     run: async (ctx, args) => {
       if (args === undefined) return ui(ctx).openPicker('tags');
       await undoable(ctx, 'Set tags', async (tx) => {
-        for (const t of ctx.selection) await setTagsTx(tx, ctx.core, t, args.tags);
+        for (const t of ctx.selection) {
+          await setTagsTx(tx, ctx.core, t, args.tags);
+          if (args.tags.length) await processTaskTx(tx, ctx.core, t); // [VIEW-12]
+        }
       });
     },
   });
@@ -264,6 +279,16 @@ export function createDefaultRegistry(): CommandRegistry {
   });
 
   add(uiCommand('view.editFilter', 'Edit view filter', [{ keys: '/', when: notEditing }], (ctx) => ui(ctx).editFilter(), (ctx) => ctx.view !== undefined));
+  add({
+    id: 'task.markProcessed',
+    title: 'Mark processed',
+    keys: [{ keys: 'E', when: notEditing }],
+    when: hasSelection,
+    // [CMD-18] Out of the Inbox, with its subtasks.
+    run: (ctx) => undoable(ctx, 'Mark processed', async (tx) => {
+      for (const id of ctx.selection) await processTaskTx(tx, ctx.core, id);
+    }),
+  });
   add<{ filter: Filter }>({
     id: 'view.setFilter',
     title: 'Set view filter',

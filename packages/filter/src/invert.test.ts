@@ -36,6 +36,14 @@ describe('invert', () => {
     expect(inv(text('no tags & #work'))).toEqual(uninvertible(/No single change/));
   });
 
+  it('[INV-25] inbox sets the flag; !inbox clears it', () => {
+    expect(inv(text('open & inbox'))).toEqual({ ok: true, changes: [{ field: 'inbox', action: 'set', value: true }] });
+    expect(inv(text('open & no do & !inbox'), task({ inbox: 1 }))).toEqual({ ok: true, changes: [{ field: 'inbox', action: 'set', value: false }] });
+    expect(inv(text('!inbox'), task({ inbox: null }))).toEqual({ ok: true, changes: [] }); // unset means no
+    const r = inv(text('open & inbox'), task({ status: 'done' }));
+    expect(r.ok && applyChanges(task({ status: 'done' }), r.changes, invertCtx)).toMatchObject({ status: 'open', inbox: true });
+  });
+
   it('[INV-04] eq sets the value', () => {
     expect(inv({ field: 'status', op: 'eq', value: 'open' }, task({ status: 'done' }))).toEqual({ ok: true, changes: [{ field: 'status', action: 'set', value: 'open' }] });
   });

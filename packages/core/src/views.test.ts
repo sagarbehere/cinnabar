@@ -58,14 +58,17 @@ describe('built-in views', () => {
       (await loadViews(t.ctx)).map((v) => [v.name, { filter: formatFilter(v.filter, schema.filter), sort: v.sort, group: v.group_by, rules: v.drop_rules }]),
     );
     expect(summary).toEqual({
-      Inbox: { filter: 'open & no parent & no do & no tags & child_count = 0', sort: { kind: 'fields', fields: [{ field: 'created_at', dir: 'desc' }] }, group: null, rules: [] },
-      Today: { filter: 'open & do <= today', sort: { kind: 'manual' }, group: { by: 'root' }, rules: [] },
+      Inbox: { filter: 'open & inbox', sort: { kind: 'fields', fields: [{ field: 'created_at', dir: 'desc' }] }, group: null, rules: [] },
+      Today: {
+        filter: 'open & (do <= today | due <= today | deadline <= today)', sort: { kind: 'manual' }, group: { by: 'root' },
+        rules: [{ field: 'do_date', action: 'set', value: { rel: 'today' } }],
+      },
       Upcoming: {
         filter: 'open & do > today', sort: { kind: 'fields', fields: [{ field: 'do_date', dir: 'asc' }] }, group: { by: 'field', field: 'do_date' },
         rules: [{ field: 'do_date', action: 'set', value: { rel: 'tomorrow' } }],
       },
       'This week': { filter: 'open & do in this_week', sort: { kind: 'fields', fields: [{ field: 'do_date', dir: 'asc' }] }, group: { by: 'field', field: 'do_date' }, rules: [] },
-      Anytime: { filter: 'open & no do & !#someday', sort: { kind: 'manual' }, group: { by: 'root' }, rules: [] },
+      Anytime: { filter: 'open & no do & !#someday & !inbox', sort: { kind: 'manual' }, group: { by: 'root' }, rules: [] },
       Someday: { filter: 'open & #someday', sort: { kind: 'manual' }, group: { by: 'root' }, rules: [{ field: 'do_date', action: 'clear' }] },
       Logbook: {
         filter: 'done | cancelled', sort: { kind: 'fields', fields: [{ field: 'completed_at', dir: 'desc' }] }, group: null,

@@ -99,7 +99,7 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
 
 ## OQ-13 Project tasks show up in the Inbox
 
-- Status: resolved (2026-09-27, owner approved option (b)): Inbox is `open & no parent & no do & no tags & child_count = 0`.
+- Status: superseded (2026-09-27) by ADR 019: the Inbox is an explicit `inbox` flag. Previously resolved with option (b), `open & no parent & no do & no tags & child_count = 0`, which hid an Inbox item as soon as it got a subtask.
 - Raised: 2026-09-27 (found with the fixture dataset, [VIEW-09]).
 - Notes: The confirmed Inbox filter is `open & no parent & no do & no tags`. A project is just a top-level task with children (ADR 007), and project roots usually have no do date or tags, so "Todo app", "Home" and "Finances" all appear in the Inbox (and in Anytime). Options: (a) keep the definition, so a project leaves the Inbox once it gets a tag or date; (b) exclude tasks with children: `open & no parent & no do & no tags & child_count = 0`, which the filter language can already express. Proposed: (b) for Inbox; Anytime stays as is (projects without dates belong there). Owner to decide; until then the spec's definition stands.
 
@@ -119,3 +119,17 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
   - A new view starts with an empty filter (all tasks), pinned, with the "show as chip" properties.
   - `/` opens the view editor on its Text tab (the Phase 2 quick filter picker is gone); the filter pill and the view options button open it on the Builder tab.
   - Turning compiled SQL into a raw fragment freezes relative dates at today's values (the SQL tab says so).
+
+## OQ-15 Defaults chosen while writing ADR 019 (Inbox flag, Today, lingering)
+
+- Status: resolved (2026-09-27, owner accepted these defaults with ADR 019)
+- Raised: 2026-09-27.
+- Notes: The owner approved the approach (flag, processing, Today with due and deadline, Hermes into the Inbox, the edge cases, one countdown for completed and misfiled tasks). These details weren't discussed and use the conservative option:
+  - Giving an Inbox task a do date or a tag also processes it ([VIEW-12]), as the old definition (`no do & no tags`) implied. A due date, a deadline or a property doesn't.
+  - "Mark processed" is bound to `E` ([CMD-18]), like "archive" in mail clients; it was free in the keymap.
+  - Dropping a task onto the Inbox only sets the flag; it no longer clears its do date and tags.
+  - The Inbox badge counts every flagged open task, subtasks included, like every other view's count.
+  - A misfiled new task's destination is the first view in sidebar order it matches ([UI-42]).
+  - The agent's `create_task` skips the Inbox when the call gives a do date, a tag or an unflagged parent, since those process a task anyway ([AGENT-10]).
+  - This week keeps `open & do in this_week`; only Today gains due and deadline.
+

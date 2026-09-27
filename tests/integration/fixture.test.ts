@@ -34,12 +34,12 @@ describe('built-in views on the fixture', () => {
     }
     const today = ['car-insurance', 'electrician', 'evolu-spike', 'force-quit', 'headless', 'invoice', 'ios-test', 'property-tax', 'raw-sql', 'relay', 'storage-pressure'];
     expect(result).toEqual({
-      // Open top-level tasks with no do date, no tags and no children: project roots stay out (OQ-13).
+      // Open tasks flagged as in the Inbox (ADR 019).
       inbox: ['printer-paper', 'standing-desk'],
       today, // 11, as in the Today mock; the overdue "Send invoice" is included
       upcoming: ['tax-return', 'water-purifier'],
       this_week: today, // Mon 21 – Sun 27 September
-      anytime: ['finances', 'home', 'photo-library', 'printer-paper', 'receipts', 'standing-desk', 'todo-app'],
+      anytime: ['finances', 'home', 'photo-library', 'receipts', 'todo-app'], // Inbox tasks are left out
       someday: ['learn-rust'],
       logbook: ['dentist', 'gym', 'vue-wrapper'],
     });

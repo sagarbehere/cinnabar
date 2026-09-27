@@ -45,14 +45,16 @@ Visual direction "Paper" (ADR 012). The mocks in `docs/design/` are reference; t
 - **[UI-12]** The due chip reads "Due Today", "Due Tomorrow" or "Due <Ddd>" when the date is within the next 6 days, otherwise "Due D Mon" (year appended when not the current year). An overdue due date is shown in red.
 - **[UI-13]** Duration values format as "15m", "1h", "1h 30m".
 
-## Completed subtasks
+## Completed subtasks and tasks that stop matching
 
 This is display, not filtering; built-in views remain pure filters.
 
 - **[UI-14]** In `context` hierarchy mode, done and cancelled direct children of a visible task that don't match the view's filter are grouped behind a "Show N completed" row, collapsed by default. (Children that do match, as in the Logbook, are shown like any match.)
 - **[UI-15]** Whether a "Show N completed" row is expanded is local-only state and is never synced.
 - **[UI-16]** The view display option `layout_opts.completed_children` is `"collapsed"` (default) or `"hidden"`; `"hidden"` omits the "Show N completed" row entirely.
-- **[UI-17]** A task completed during the current visit to a view stays visible, struck through, until the user leaves the view. Reopening it (toggling it again, or Undo) removes the strikethrough at once.
+- **[UI-17]** A task that stops matching the current view because of something done in it stays in place, marked: struck through when completed, or dimmed with "→ <destination>" when created with values that don't match ([UI-42]). A ring beside it empties over 10 seconds; then the task goes where it belongs (out of the view, or into its parent's "Show N completed"). The countdown pauses while the task is selected or being edited and restarts when it isn't. If the task matches again (reopened, undone, edited), the mark goes and it stays. Leaving the view ends every countdown at once. With reduced motion the ring doesn't animate. (phase 3) (ADR 019)
+
+- **[UI-42]** A new task that doesn't match the view it was created in is marked with its destination: the first view in sidebar order that it matches, with its do date if it has one (e.g. "→ Upcoming · Tue 29 Sep"), or "→ no view" if none. When its countdown ends, a toast says "Added to <destination>". Undo during the countdown removes the task at once, without that toast. Typed values (Quick Add, [UI-25]) win over the view's add rules. (phase 3)
 
 ## Drag and drop
 

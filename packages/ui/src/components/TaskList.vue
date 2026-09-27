@@ -21,8 +21,10 @@ const props = defineProps<{
   selection: readonly string[];
   activeId: string | null;
   editingId: string | null;
-  /** Tasks completed during this visit (struck through). */
-  struck: ReadonlySet<string>;
+  /** [UI-17] Tasks that stopped matching during this visit, with their countdowns. */
+  lingering: ReadonlyMap<string, { kind: 'done' | 'moved'; destination?: string | undefined; startedAt: number | null }>;
+  /** How long a countdown lasts. */
+  lingerMs?: number | undefined;
   /** [UI-18] While dragging: the rows being moved, the drop line and the new parent. */
   drag?: { rows: ReadonlySet<string>; line: { index: number; depth: number } | null; newParentId: string | null } | null | undefined;
 }>();
@@ -131,6 +133,10 @@ const lineTop = computed(() => {
   const m = virtualizer.value.measurementsCache[line.index];
   return m ? m.start : virtualizer.value.getTotalSize();
 });
+const lingerOf = (id: string) => {
+  const l = props.lingering.get(id);
+  return l ? { ...l, durationMs: props.lingerMs ?? 10_000 } : undefined;
+};
 const rowIdOf = (r: ListRow) => (r.kind === 'task' ? r.id : r.kind === 'heading' ? r.taskId : undefined);
 
 defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
@@ -190,7 +196,8 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
           :active="activeId === r.row.id"
           :editing="editingId === r.row.id"
           :dimmed="r.row.item.dimmed"
-          :struck="struck.has(r.row.id) || r.row.item.completed === true"
+          :struck="lingering.get(r.row.id)?.kind === 'done' || r.row.item.completed === true"
+          :linger="lingerOf(r.row.id)"
           :badge="drag?.newParentId === r.row.id ? 'new parent' : undefined"
           @select="(e: MouseEvent) => r.row.kind === 'task' && onSelect(r.row.id, e)"
           @toggle-complete="r.row.kind === 'task' && emit('toggle-complete', r.row.id)"

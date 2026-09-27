@@ -4,6 +4,14 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 
 ## [Unreleased]
 
+### Changed
+- The Inbox is now an explicit list: tasks created there (and their subtasks) stay until you process them, by giving one a do date or a tag, filing it under a project, dragging it to another view, or pressing E ("Mark processed"). Adding a subtask no longer makes a task vanish from the Inbox. Tasks Hermes creates will land in the Inbox by default.
+- Anytime no longer shows unprocessed Inbox tasks.
+- Today also shows tasks due today or with a deadline today (or earlier).
+- A task you complete, or a new task that belongs in another view, stays in place for 10 seconds after you move off it, with a countdown ring, and then leaves. A new task shows where it's going (e.g. "→ Upcoming · Tue 29 Sep").
+- New subtasks follow the view's rules too (a subtask created in Today gets today's date). A new task in a view that can't hold tasks goes to the Inbox, with a note.
+- Existing data is migrated once: the tasks the old Inbox showed are marked as in the Inbox.
+
 ### Fixed
 - Reopening a task you just completed (clicking its checkbox again, or Undo) now removes the strikethrough straight away, instead of only after leaving the view.
 

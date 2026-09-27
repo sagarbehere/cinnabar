@@ -32,6 +32,7 @@ All synced tables live in the storage layer (`packages/storage`). `core` sees th
 | recurrence | JSON \| null | RRULE + mode (see Recurrence). Phase 6 |
 | created_at, updated_at | timestamp | |
 | created_by, updated_by | text | device label, e.g. `mac-studio`, `iphone`, `hermes` |
+| inbox | bool \| null | in the Inbox, not yet processed (ADR 019); null = no |
 | is_deleted | bool | soft delete (Evolu convention) |
 
 Custom property values live in the `task_prop` table and tags in the `task_tag` table below, not on `task` (ADR 014, gate G6; OQ-11).
@@ -42,6 +43,8 @@ Custom property values live in the `task_prop` table and tags in the `task_tag` 
 - **[DATA-08]** Tags are stored lowercase without a leading `#`. Input such as `#Work` is normalised to `work`.
 - **[DATA-09]** Every mutation sets `updated_at` and `updated_by` (the device label). Creation also sets `created_at` and `created_by`.
 - **[DATA-10]** `do_time` is optional and, when set, is `HH:MM`.
+- **[DATA-28]** `inbox` is a synced boolean column on `task` (null means no). It is a built-in filter field, written `inbox` and `!inbox` in text, and can be set by inversion ([INV-25]). (phase 3)
+- **[DATA-29]** Migration: the first time a version with `inbox` opens an account, it flags every open task matching the previous Inbox filter (`open & no parent & no do & no tags & child_count = 0`) and records this in the synced setting `migration.inbox_flag`, so it runs once per account rather than once per device. (phase 3)
 
 ## `property_def`
 

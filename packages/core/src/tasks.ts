@@ -20,6 +20,8 @@ export interface NewTask extends TaskPatch {
   tags?: readonly string[];
   /** Custom property values by key. */
   props?: Readonly<Record<string, unknown>>;
+  /** [DATA-28] In the Inbox, not yet processed. */
+  inbox?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -117,6 +119,7 @@ export async function createTaskTx(tx: Tx, ctx: CoreContext, schema: Schema, inp
     parent_id: parentId,
     order_key: await orderKeyFor(ctx, parentId, input.position ?? 'last'),
     notes: null, do_date: null, do_time: null, due_date: null, deadline: null, completed_at: null, recurrence: null,
+    inbox: input.inbox ? 1 : null,
     ...fields,
     created_by: ctx.device,
     updated_by: ctx.device,
@@ -221,6 +224,27 @@ export async function moveTaskTx(tx: Tx, ctx: CoreContext, id: string, parentId:
     }
   }
   await tx.update('task', id, { parent_id: parentId, order_key: await orderKeyFor(ctx, parentId, position, id), updated_by: ctx.device });
+  // [VIEW-12] Filing it under a task that isn't in the Inbox processes it; moving among Inbox tasks doesn't.
+  if (parentId !== null && !(await isInInbox(ctx, parentId))) await processTaskTx(tx, ctx, id);
+}
+
+export async function isInInbox(ctx: CoreContext, id: string): Promise<boolean> {
+  const [row] = await ctx.storage.query<{ inbox: number | null }>({ sql: 'SELECT inbox FROM task WHERE id = ?', params: [id] });
+  return row?.inbox === 1;
+}
+
+/**
+ * [VIEW-12] Processes a task: it and its whole subtree leave the Inbox. Returns whether any task
+ * was in it.
+ */
+export async function processTaskTx(tx: Tx, ctx: CoreContext, id: string): Promise<boolean> {
+  const ids = [id, ...(await descendantIds(ctx, id))];
+  const flagged = await ctx.storage.query<{ id: string }>({
+    sql: `SELECT id FROM task WHERE inbox = 1 AND isDeleted IS NOT 1 AND id IN (${ids.map(() => '?').join(', ')})`,
+    params: ids,
+  });
+  for (const r of flagged) await tx.update('task', r.id, { inbox: 0, updated_by: ctx.device });
+  return flagged.length > 0;
 }
 
 /** [CMD-08] The task becomes the last child of its previous sibling. */

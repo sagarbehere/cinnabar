@@ -47,6 +47,7 @@ function condition(c: Condition, ctx: SchemaContext): string {
   if (!field) throw new Error(`Unknown field "${c.field}"`);
   const name = field.alias;
   if (field.type === 'status' && c.op === 'eq' && typeof c.value === 'string') return c.value;
+  if (field.name === 'inbox' && c.op === 'eq' && c.value === true) return 'inbox';
   if (field.type === 'tags' && c.op === 'contains' && typeof c.value === 'string' && TAG_RE.test(c.value)) return `#${c.value}`;
   switch (c.op) {
     case 'is_empty':

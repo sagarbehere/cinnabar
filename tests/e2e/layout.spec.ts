@@ -31,17 +31,17 @@ test.describe('layout', () => {
     expect(await css(title, 'font-size')).toBe('38px');
     expect(await css(title, 'font-family')).toMatch(/Newsreader/);
     await expect(page.getByText('Sunday, 27 September')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'open · do ≤ today · by project' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'open · (do ≤ today | due ≤ today | deadline ≤ today) · by project' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'View options' })).toBeVisible();
   });
 
   test('[VIEW-04] every view shows its filter', async ({ app: page }) => {
     const expected: Record<string, string> = {
-      Inbox: 'open · no parent · no do · no tags · child_count = 0',
-      Today: 'open · do ≤ today · by project',
+      Inbox: 'open · inbox',
+      Today: 'open · (do ≤ today | due ≤ today | deadline ≤ today) · by project',
       Upcoming: 'open · do > today · by do date',
       'This week': 'open · do in this_week · by do date',
-      Anytime: 'open · no do · !#someday · by project',
+      Anytime: 'open · no do · !#someday · !inbox · by project',
       Someday: 'open · #someday · by project',
       Logbook: 'done | cancelled',
     };

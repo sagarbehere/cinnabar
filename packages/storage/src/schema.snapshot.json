@@ -12,7 +12,8 @@
     "deadline": "text",
     "recurrence": "json",
     "created_by": "text",
-    "updated_by": "text"
+    "updated_by": "text",
+    "inbox": "boolean"
   },
   "task_prop": {
     "task_id": "text",

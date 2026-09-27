@@ -6,6 +6,7 @@ import type { Chip as ChipData } from '../logic/format';
 import Checkbox from './Checkbox.vue';
 import Chip from './Chip.vue';
 import DisclosureChevron from './DisclosureChevron.vue';
+import LingerRing from './LingerRing.vue';
 
 const props = defineProps<{
   id: string;
@@ -22,6 +23,8 @@ const props = defineProps<{
   struck: boolean;
   /** A short label after the title (e.g. "new parent" while dragging). */
   badge?: string | undefined;
+  /** [UI-17], [UI-42] The task no longer matches the view and is about to leave it. */
+  linger?: { kind: 'done' | 'moved'; destination?: string | undefined; startedAt: number | null; durationMs: number } | undefined;
 }>();
 const emit = defineEmits<{
   select: [event: MouseEvent];
@@ -53,7 +56,7 @@ const commit = () => emit('rename', draft.value);
     :id="`task-${id}`"
     role="treeitem"
     class="row"
-    :class="{ selected, active, dimmed, struck }"
+    :class="{ selected, active, dimmed, struck, leaving: linger?.kind === 'moved' }"
     :aria-level="depth + 1"
     :aria-selected="selected"
     :aria-expanded="hasChildren ? expanded : undefined"
@@ -77,8 +80,10 @@ const commit = () => emit('rename', draft.value);
     />
     <span v-else class="title" :class="{ parent: hasChildren }">{{ title ?? '…' }}</span>
     <span v-if="badge" class="badge">{{ badge }}</span>
+    <span v-if="linger?.kind === 'moved'" class="destination">→ {{ linger.destination }}</span>
     <span class="spacer" />
     <span class="chips"><Chip v-for="(c, i) in chips" :key="i" :chip="c" /></span>
+    <LingerRing v-if="linger" :running="linger.startedAt !== null" :started-at="linger.startedAt" :duration-ms="linger.durationMs" />
   </div>
 </template>
 
@@ -106,6 +111,17 @@ const commit = () => emit('rename', draft.value);
 
 .row.dimmed .title {
   color: var(--mute);
+}
+
+.row.leaving .title,
+.row.leaving .chips {
+  opacity: 0.55;
+}
+
+.destination {
+  font-size: 13px;
+  color: var(--mute);
+  white-space: nowrap;
 }
 
 .row.struck .title {

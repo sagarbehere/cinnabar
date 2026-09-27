@@ -31,7 +31,8 @@ const norm = (v: unknown): unknown => (typeof v === 'boolean' ? (v ? 1 : 0) : v)
 const isEmptyValue = (v: unknown) => v === null || v === undefined;
 
 function leaf(c: Condition, field: FieldInfo, row: TaskRow, ctx: CompileContext): boolean {
-  const raw = row[field.name];
+  // tasks_v exposes inbox as coalesce(inbox, 0): unset means no ([DATA-28]).
+  const raw = field.name === 'inbox' ? norm(row.inbox ?? false) : row[field.name];
 
   if (isMultiValue(field.type)) {
     const items = Array.isArray(raw) ? (raw as unknown[]) : [];

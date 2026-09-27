@@ -39,6 +39,7 @@ export const BUILTIN_FIELDS: readonly FieldInfo[] = [
   { name: 'due_date', alias: 'due', type: 'date', settable: true },
   { name: 'deadline', alias: 'deadline', type: 'date', settable: true },
   { name: 'tags', alias: 'tags', type: 'tags', settable: true },
+  { name: 'inbox', alias: 'inbox', type: 'boolean', settable: true }, // [DATA-28]
   { name: 'parent_id', alias: 'parent', type: 'parent', settable: true },
   { name: 'created_at', alias: 'created', type: 'timestamp', settable: false },
   { name: 'updated_at', alias: 'updated', type: 'timestamp', settable: false },
@@ -55,7 +56,7 @@ export const STATUS_VALUES = ['open', 'done', 'cancelled'] as const;
 export const KEYWORDS = [
   ...STATUS_VALUES, 'no', 'has', 'in', 'not', 'within', 'contains', 'has_any', 'has_all', 'has_none',
   'true', 'false', 'today', 'tomorrow', 'yesterday', 'start_of_week', 'end_of_week', 'start_of_month',
-  'end_of_month', 'this_week', 'next_week', 'this_month', 'next', 'past', 'under', 'under_or_self', 'sql', 'id',
+  'end_of_month', 'this_week', 'next_week', 'this_month', 'next', 'past', 'under', 'under_or_self', 'sql', 'id', 'inbox',
 ] as const;
 
 export const RESERVED_NAMES: ReadonlySet<string> = new Set([

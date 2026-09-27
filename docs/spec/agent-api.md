@@ -36,4 +36,5 @@ Tools are thin wrappers over `core` commands.
 - **[AGENT-06]** Every mutation made by the agent sets `updated_by = "hermes"` (and `created_by = "hermes"` on creation).
 - **[AGENT-07]** Every tool call is appended to a JSON-lines audit log with its arguments and resulting ids.
 - **[AGENT-08]** `npm run docs:check` fails if `docs/generated/agent-tools.md` doesn't match the tool definitions.
+- **[AGENT-10]** `create_task` puts the task in the Inbox (`inbox` set) unless the call passes `inbox: false`, or gives it a do date, a tag or a parent that isn't flagged (the same things that process a task, [VIEW-12]). (phase 4)
 - **[AGENT-09]** End to end, Hermes can run `run_view("Today")`, `create_task` and `move_task` against the VPS replica and see the results on the Mac. (manual: Phase 4 exit check)

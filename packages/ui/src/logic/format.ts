@@ -127,6 +127,7 @@ export function dropToastText(
 ): string {
   const describe = (c: Change): string => {
     const field = FIELD_LABEL[c.field] ?? c.field;
+    if (c.field === 'inbox') return c.action === 'set' && c.value === true ? 'into the Inbox' : 'out of the Inbox';
     if (c.action === 'clear') return c.field === 'parent_id' ? 'moved to top level' : `${field} cleared`;
     if (c.field === 'tags') return `${c.action === 'add' ? '+' : '−'}#${c.value}`;
     if (c.action === 'add' || c.action === 'remove') return `${field} ${c.action === 'add' ? '+' : '−'}${o.labelOf?.(c.field, c.value) ?? c.value}`;

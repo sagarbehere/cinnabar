@@ -48,6 +48,14 @@ describe('text syntax', () => {
     expect(canon('')).toBe('');
   });
 
+  it('[DATA-28] inbox is a built-in boolean field: `inbox` and `!inbox`', () => {
+    expect(parse('open & inbox')).toEqual({ all: [{ field: 'status', op: 'eq', value: 'open' }, { field: 'inbox', op: 'eq', value: true }] });
+    expect(parse('!inbox')).toEqual({ not: { field: 'inbox', op: 'eq', value: true } });
+    expect(parse('inbox = false')).toEqual({ field: 'inbox', op: 'eq', value: false });
+    expect(formatFilter(parse('open & no do & !#someday & !inbox'), schema)).toBe('open & no do & !#someday & !inbox');
+    expect(parseFilter('inboxes = 1', schema).ok).toBe(false); // a word boundary, not a prefix
+  });
+
   it('[FILT-07] reports a position and message for syntax errors', () => {
     const r = parseFilter('do <= & open', schema);
     expect(r.ok).toBe(false);

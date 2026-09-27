@@ -70,6 +70,7 @@ const KEYMAP: [string, string[]][] = [
   ...Array.from({ length: 9 }, (_, i) => [`view.jump.${i + 1}`, [`Mod+${i + 1}`]] as [string, string[]]),
   ['edit.undo', ['Mod+Z']],
   ['edit.redo', ['Shift+Mod+Z']],
+  ['task.markProcessed', ['E']],
   ['help.shortcuts', ['?']],
 ];
 

@@ -50,6 +50,6 @@ Windows, Android and web come later or never. Don't build for later targets earl
 | 2 | macOS code signing | Unsigned (Gatekeeper override on first launch) until decision 1 |
 | 3 | Week start | **Monday — confirmed by owner** |
 | 4 | Completing a parent with open children | **Complete all subtasks by default — confirmed** |
-| 5 | Inbox definition | **`no parent & no do & no tags` — confirmed** |
+| 5 | Inbox definition | **Explicit `inbox` flag, cleared when a task is processed — confirmed (ADR 019; supersedes `no parent & no do & no tags`)** |
 | 6 | License | **AGPL-3.0 for the app, MIT for `packages/filter` — confirmed** |
 | 7 | Per-property merge (`props` JSON vs `task_prop` table) | **Decided:** `task_prop` table (ADR 014, OQ-09) |

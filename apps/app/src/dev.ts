@@ -9,6 +9,12 @@ export function devClock(): Clock {
   return { now: () => new Date().toISOString(), today: () => today };
 }
 
+/** `?linger=1500`: shorter countdowns for tasks that leave a view ([UI-17]), for tests. */
+export function devLinger(): { lingerMs?: number } {
+  const ms = import.meta.env.DEV ? Number(new URLSearchParams(location.search).get('linger')) : 0;
+  return ms > 0 ? { lingerMs: ms } : {};
+}
+
 export async function devSeed(storage: StorageAdapter): Promise<void> {
   const seed = import.meta.env.DEV ? new URLSearchParams(location.search).get('seed') : null;
   if (seed !== 'fixture' && seed !== 'large') return;

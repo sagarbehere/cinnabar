@@ -9,6 +9,7 @@ export * from './context';
 export * from './cycles';
 export * from './display';
 export * from './export';
+export * from './migrations';
 export * from './query';
 export * from './properties';
 export * from './settings';

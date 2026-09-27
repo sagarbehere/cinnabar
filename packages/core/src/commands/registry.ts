@@ -42,7 +42,7 @@ export interface UiActions {
 export type CommandEvent =
   | { type: 'undoable'; label: string }
   | { type: 'drop'; viewName: string; results: ViewApplyResult[] }
-  | { type: 'created'; id: string }
+  | { type: 'created'; id: string; note?: string }
   | { type: 'export'; file: ExportFile }
   | { type: 'imported'; inserted: number; updated: number; skipped: number };
 

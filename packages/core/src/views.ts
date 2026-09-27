@@ -9,7 +9,7 @@ import type { Row } from '@cmtodo/storage/adapter';
 import { CoreError, type CoreContext } from './context';
 import { decodeTaskRow, withTasksView, type Schema } from './query';
 import {
-  addTagTx, createTaskTx, moveTaskTx, removeTagTx, setPropertyTx, setTagsTx, updateTaskTx, type NewTask, type TaskField,
+  addTagTx, createTaskTx, moveTaskTx, processTaskTx, removeTagTx, setPropertyTx, setTagsTx, updateTaskTx, type NewTask, type TaskField,
 } from './tasks';
 import type { Tx } from './tx';
 
@@ -45,7 +45,7 @@ export interface View {
 // ---------------------------------------------------------------------------
 // Built-in views ([VIEW-01], [VIEW-08]). Defined only through the filter language.
 
-interface Seed {
+export interface Seed {
   key: string;
   name: string;
   icon: string;
@@ -59,14 +59,18 @@ const byCreatedDesc: ViewSort = { kind: 'fields', fields: [{ field: 'created_at'
 const byDoDate: ViewSort = { kind: 'fields', fields: [{ field: 'do_date', dir: 'asc' }] };
 
 export const BUILTIN_VIEWS: readonly Seed[] = [
-  { key: 'inbox', name: 'Inbox', icon: 'inbox', filter: 'open & no parent & no do & no tags & child_count = 0', sort: byCreatedDesc, group_by: null, drop_rules: [] },
-  { key: 'today', name: 'Today', icon: 'star', filter: 'open & do <= today', sort: { kind: 'manual' }, group_by: { by: 'root' }, drop_rules: [] },
+  // ADR 019: the Inbox is the explicit flag; Today includes what's due or has a deadline today.
+  { key: 'inbox', name: 'Inbox', icon: 'inbox', filter: 'open & inbox', sort: byCreatedDesc, group_by: null, drop_rules: [] },
+  {
+    key: 'today', name: 'Today', icon: 'star', filter: 'open & (do <= today | due <= today | deadline <= today)', sort: { kind: 'manual' }, group_by: { by: 'root' },
+    drop_rules: [{ field: 'do_date', action: 'set', value: { rel: 'today' } }],
+  },
   {
     key: 'upcoming', name: 'Upcoming', icon: 'calendar', filter: 'open & do > today', sort: byDoDate, group_by: { by: 'field', field: 'do_date' },
     drop_rules: [{ field: 'do_date', action: 'set', value: { rel: 'tomorrow' } }],
   },
   { key: 'this_week', name: 'This week', icon: 'week', filter: 'open & do in this_week', sort: byDoDate, group_by: { by: 'field', field: 'do_date' }, drop_rules: [] },
-  { key: 'anytime', name: 'Anytime', icon: 'layers', filter: 'open & no do & !#someday', sort: { kind: 'manual' }, group_by: { by: 'root' }, drop_rules: [] },
+  { key: 'anytime', name: 'Anytime', icon: 'layers', filter: 'open & no do & !#someday & !inbox', sort: { kind: 'manual' }, group_by: { by: 'root' }, drop_rules: [] },
   {
     key: 'someday', name: 'Someday', icon: 'archive', filter: 'open & #someday', sort: { kind: 'manual' }, group_by: { by: 'root' },
     drop_rules: [{ field: 'do_date', action: 'clear' }],
@@ -79,7 +83,7 @@ export const BUILTIN_VIEWS: readonly Seed[] = [
 
 export const builtinViewId = (ctx: CoreContext, key: string) => ctx.storage.idFromString(`builtin_view:${key}`);
 
-function seedFilter(seed: Seed): Filter {
+export function seedFilter(seed: Pick<Seed, 'key' | 'filter'>): Filter {
   const r = parseFilter(seed.filter, { properties: [] });
   if (!r.ok) throw new Error(`built-in view ${seed.key}: ${r.error.message}`);
   return r.filter;
@@ -192,9 +196,6 @@ export type RulePlan =
   | { ok: true; alreadyMatches: false; changes: Change[] }
   | { ok: false; reason: string };
 
-const fieldsOf = (f: Filter): string[] =>
-  isCondition(f) ? [f.field] : 'all' in f ? f.all.flatMap(fieldsOf) : 'any' in f ? f.any.flatMap(fieldsOf) : 'not' in f ? fieldsOf(f.not) : 'under' in f ? ['parent_id'] : ['sql'];
-
 const isEmpty = (v: unknown) => v === null || v === undefined || v === '' || (Array.isArray(v) && v.length === 0);
 
 /**
@@ -207,35 +208,36 @@ export function planViewRules(schema: Schema, view: View, row: TaskRow, matches:
   const ctx = schema.invert;
   const explicitFields = new Set(view.drop_rules.map((r) => r.field));
 
-  // Conditions on fields that explicit rules handle are left to those rules.
-  const top = isAll(view.filter) ? view.filter.all : [view.filter];
-  const rest = top.filter((f) => !fieldsOf(f).every((field) => explicitFields.has(field)));
-  const reduced: Filter = rest.length === 1 ? (rest[0] as Filter) : { all: rest };
-
-  const inferred = invertFilter(reduced, row, ctx);
-  if (!inferred.ok && view.drop_rules.length === 0) return { ok: false, reason: inferred.reason }; // [DROP-07]
-  const changes: Change[] = (inferred.ok ? inferred.changes : []).filter((c) => !explicitFields.has(c.field));
-
+  // The view's explicit rules first ([DROP-04]); [DROP-02] relative values resolve now, locally.
+  const explicit: Change[] = [];
   for (const rule of view.drop_rules) {
-    // [DROP-02] relative values resolve now, in the local timezone.
     const value = isRelValue(rule.value) ? resolveRelDate(rule.value.rel as RelDate, ctx) : rule.value;
     switch (rule.action) {
       case 'set':
-        if (value !== undefined) changes.push({ field: rule.field, action: 'set', value });
+        if (value !== undefined) explicit.push({ field: rule.field, action: 'set', value });
         break;
       case 'set_if_empty':
-        if (value !== undefined && isEmpty(row[rule.field])) changes.push({ field: rule.field, action: 'set', value });
+        if (value !== undefined && isEmpty(row[rule.field])) explicit.push({ field: rule.field, action: 'set', value });
         break;
       case 'add':
       case 'remove':
-        if (typeof value === 'string') changes.push({ field: rule.field, action: rule.action, value });
+        if (typeof value === 'string') explicit.push({ field: rule.field, action: rule.action, value });
         break;
       case 'clear':
-        changes.push({ field: rule.field, action: 'clear' });
+        explicit.push({ field: rule.field, action: 'clear' });
         break;
     }
   }
-  if (!JSON.stringify(view.filter).includes('"sql"') && !evaluateFilter(view.filter, applyChanges(row, changes, ctx), ctx)) {
+
+  // Then the inverter fills in whatever the filter still needs ([DROP-03]). Inferring after the
+  // explicit rules lets them settle a choice the inverter can't make, such as an `any` ([INV-14]).
+  const raw = JSON.stringify(view.filter).includes('"sql"');
+  const partial = applyChanges(row, explicit, ctx);
+  const inferred = raw ? ({ ok: false, reason: 'A raw SQL filter can’t infer a change.' } as const) : invertFilter(view.filter, partial, ctx);
+  if (!inferred.ok && view.drop_rules.length === 0) return { ok: false, reason: inferred.reason }; // [DROP-07]
+  const changes: Change[] = [...(inferred.ok ? inferred.changes : []).filter((c) => !explicitFields.has(c.field)), ...explicit];
+
+  if (!raw && !evaluateFilter(view.filter, applyChanges(row, changes, ctx), ctx)) {
     return { ok: false, reason: `These rules don’t make the task match “${view.name}”.` };
   }
   return { ok: true, alreadyMatches: false, changes };
@@ -273,6 +275,10 @@ export async function applyChangesTx(tx: Tx, ctx: CoreContext, schema: Schema, t
   for (const c of changes) {
     if (c.field === 'parent_id') {
       await moveTaskTx(tx, ctx, taskId, c.action === 'set' ? (c.value as string) : null); // appended last ([INV-11])
+      continue;
+    }
+    if (c.field === 'inbox') {
+      await tx.update('task', taskId, { inbox: c.action === 'set' && c.value === true ? 1 : 0, updated_by: ctx.device }); // [INV-25]
       continue;
     }
     if (c.field === 'tags') {
@@ -330,25 +336,46 @@ export async function applyViewToTasksTx(tx: Tx, ctx: CoreContext, schema: Schem
       continue;
     }
     const plan = planViewRules(schema, view, row, matching.has(taskId));
-    if (!plan.ok) results.push({ taskId, outcome: 'failed', changes: [], message: plan.reason });
-    else if (plan.alreadyMatches) results.push({ taskId, outcome: 'already', changes: [], message: `Already in ${view.name}` });
-    else {
-      await applyChangesTx(tx, ctx, schema, taskId, plan.changes);
-      results.push({ taskId, outcome: 'changed', changes: plan.changes });
+    if (!plan.ok) {
+      results.push({ taskId, outcome: 'failed', changes: [], message: plan.reason });
+      continue;
     }
+    if (!plan.alreadyMatches) await applyChangesTx(tx, ctx, schema, taskId, plan.changes);
+    // [VIEW-12] Placing a task in any view that doesn't require the Inbox processes it, even when
+    // it already matched ([DROP-05]).
+    const processed = !requiresInbox(view.filter) && (await processTaskTx(tx, ctx, taskId));
+    if (plan.alreadyMatches) {
+      results.push({ taskId, outcome: 'already', changes: [], message: processed ? `Moved out of the Inbox; already in ${view.name}` : `Already in ${view.name}` });
+    } else results.push({ taskId, outcome: 'changed', changes: plan.changes });
   }
   return results;
 }
 
-/** Creates a task in a view: the view's add rules fill in its fields ([DROP-01], [CMD-10]). */
-export async function createTaskInViewTx(tx: Tx, ctx: CoreContext, schema: Schema, view: View, input: NewTask): Promise<{ id: string; changes: Change[] }> {
-  const blank = { ...blankTaskRow(ctx, input.parentId ?? null), title: input.title };
+/** Whether a filter only matches Inbox tasks: `inbox` at its top level ([VIEW-12]). */
+export function requiresInbox(f: Filter): boolean {
+  const isInbox = (x: Filter) => isCondition(x) && x.field === 'inbox' && x.op === 'eq' && x.value === true;
+  return isInbox(f) || (isAll(f) && f.all.some(requiresInbox));
+}
+
+/**
+ * Creates a task in a view: the view's add rules fill in its fields ([DROP-01], [CMD-10]). A new
+ * subtask keeps the parent it was created under ([CMD-19]).
+ */
+export async function createTaskInViewTx(
+  tx: Tx, ctx: CoreContext, schema: Schema, view: View, input: NewTask,
+): Promise<{ id: string; changes: Change[] }> {
+  const parentId = input.parentId ?? null;
+  const blank = {
+    ...blankTaskRow(ctx, parentId), title: input.title,
+    ancestor_ids: parentId ? [parentId, ...(schema.invert.ancestorIdsOf(parentId) ?? [])] : [],
+  };
   const matches = !JSON.stringify(view.filter).includes('"sql"') && evaluateFilter(view.filter, blank, schema.invert);
   const plan = planViewRules(schema, view, blank, matches);
-  const changes = plan.ok ? plan.changes : [];
+  const changes = (plan.ok ? plan.changes : []).filter((c) => parentId === null || c.field !== 'parent_id');
   const task: NewTask = { ...input, tags: [...(input.tags ?? [])], props: { ...(input.props ?? {}) } };
   for (const c of changes) {
     if (c.field === 'parent_id') task.parentId = c.action === 'set' ? (c.value as string) : null;
+    else if (c.field === 'inbox') task.inbox = c.action === 'set' && c.value === true; // [INV-25]
     else if (c.field === 'tags') {
       if (c.action === 'add') (task.tags as string[]).push(c.value);
       if (c.action === 'remove' || c.action === 'clear') task.tags = (task.tags as string[]).filter((t) => c.action === 'clear' ? false : t !== c.value);

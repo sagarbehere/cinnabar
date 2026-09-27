@@ -26,5 +26,15 @@ const base = { chips: [], hasChildren: false, expanded: true, selected: false, a
     <Variant title="editing the title">
       <ThemePair width="720px"><TaskRow v-bind="base" id="f" title="Pay property tax" :editing="true" /></ThemePair>
     </Variant>
+    <Variant title="completed, about to leave (countdown paused)">
+      <ThemePair width="720px">
+        <TaskRow v-bind="base" id="g" title="Call electrician about the inverter" status="done" :struck="true" :linger="{ kind: 'done', startedAt: null, durationMs: 10000 }" />
+      </ThemePair>
+    </Variant>
+    <Variant title="new task that belongs elsewhere">
+      <ThemePair width="720px">
+        <TaskRow v-bind="base" id="h" title="Dentist appointment" :linger="{ kind: 'moved', destination: 'Upcoming · Tue 29 Sep', startedAt: null, durationMs: 10000 }" />
+      </ThemePair>
+    </Variant>
   </Story>
 </template>

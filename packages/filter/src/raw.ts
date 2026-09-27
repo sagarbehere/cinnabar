@@ -20,6 +20,7 @@ export type RawNode =
   | { type: 'or'; items: RawNode[] }
   | { type: 'not'; item: RawNode }
   | { type: 'status'; value: string; loc: PeggyLocation }
+  | { type: 'inbox'; loc: PeggyLocation }
   | { type: 'tag'; tag: string; loc: PeggyLocation }
   | { type: 'empty'; field: string; negate: boolean; loc: PeggyLocation }
   | { type: 'under'; ref: { title: string } | { id: string }; includeSelf: boolean; loc: PeggyLocation }

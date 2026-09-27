@@ -44,14 +44,18 @@ Seed; replaced by the generated `docs/generated/keyboard.md` once the registry e
 | `/` | Edit current view's filter (text mode) |
 | `⌘1…9` | Jump to pinned views |
 | `⌘Z / ⇧⌘Z` | Undo / redo |
+| `E` | Mark processed (leave the Inbox) |
 | `?` | Shortcut sheet |
 
 - **[CMD-07]** The default keymap binds the commands in the table above. On Linux and Windows, `Ctrl` replaces `⌘`.
 - **[CMD-08]** Indent makes the task the last child of its previous sibling; outdent makes it the next sibling of its parent. Both move the whole subtree.
 - **[CMD-09]** "Move among siblings" (`⌥↑ ⌥↓`) is only available when the view's sort is `manual`.
 - **[CMD-10]** New task (`N` / `⌘N`) in a view applies that view's add rules ([views.md](views.md)).
+- **[CMD-19]** New subtask (`⇧N`) applies the view's add rules too, except that it never changes the parent: a subtask created in Today gets do → today, and one created in the Inbox is flagged. (phase 3)
+- **[CMD-20]** New task in a view that isn't a drop target ([DROP-07]), such as a view filtering on title text or raw SQL, creates the task in the Inbox instead, with the toast "Added to Inbox: <View> can't hold new tasks". (The Logbook is a drop target: a task created there is created completed.) (phase 3)
 - **[CMD-11]** "Move to…" lists tasks (choosing one reparents) and views (choosing one applies its drop rules). Views that can't be drop targets are hidden.
 - **[CMD-12]** `Tab` / `⇧Tab` indent and outdent only when no text field is being edited.
+- **[CMD-18]** "Mark processed" (`E`, when not editing) clears the `inbox` flag on the selected tasks and their subtrees ([VIEW-12]), undoably. (phase 3)
 
 ## Pickers
 

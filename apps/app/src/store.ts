@@ -2,7 +2,7 @@
 // a command ([CMD-02]).
 import {
   blankTaskRow, builtinViewId, CoreError, createContext, createDefaultRegistry, displayOutline, dropRuleProblems, ensureBuiltinViews,
-  formatKeys, isDropTarget, loadSchema, loadSidebarGroups, loadViews, moveToTargets, planViewRules, previewTypeChange, propertyUsage, queryTasks,
+  formatKeys, isDropTarget, loadSchema, loadSidebarGroups, loadViews, migrateInboxFlag, moveToTargets, planViewRules, previewTypeChange, propertyUsage, queryTasks,
   repairCycles, UndoStack, viewNeedsRepair, weekStart, withTasksView,
   type Clock, type CommandContext, type CommandEvent, type LocalState, type OutlineItem, type PropertyDef, type Schema, type UiActions,
   type View, type ViewInput,
@@ -14,7 +14,7 @@ import {
   type EditableProperty, type IconName, type ListRow, type PickerItem, type PreviewRow, type PropertyUsageInfo, type RowData,
   type RuleCheck, type RuleRow, type SettingsSection, type ThemePreference, type TypePreview, type ViewDraft,
 } from '@cmtodo/ui';
-import { computed, reactive, shallowRef } from 'vue';
+import { computed, reactive, shallowRef, watch } from 'vue';
 
 export type PickerKind =
   | 'palette' | 'shortcuts' | 'do_date' | 'due_date' | 'deadline' | 'tags' | 'move' | 'property' | 'property-value'
@@ -33,6 +33,19 @@ export interface AppOptions {
   theme?: { readonly preference: ThemePreference; set(next: ThemePreference): Promise<void> };
   /** Saves a file for the user (the JSON export). */
   download?: (name: string, text: string) => void;
+  /** How long a task that stops matching stays in place ([UI-17]); 10 s unless a test shortens it. */
+  lingerMs?: number;
+}
+
+/** [UI-17] A task that stopped matching the view, kept in place until its countdown ends. */
+export interface Linger {
+  kind: 'done' | 'moved';
+  /** [UI-42] Where a new task went, e.g. "Upcoming · Tue 29 Sep". */
+  destination?: string;
+  /** Whether a toast already explained it (then none when the countdown ends). */
+  announced?: boolean;
+  /** When the running countdown started; null while paused (selected or being edited). */
+  startedAt: number | null;
 }
 
 const BUILTIN_STYLE: Record<string, { icon: IconName; tone: string; filled?: boolean; counted: boolean }> = {
@@ -50,6 +63,7 @@ export async function createAppStore(o: AppOptions) {
   const registry = createDefaultRegistry();
   const undo = new UndoStack();
   await ensureBuiltinViews(core);
+  await migrateInboxFlag(core); // [DATA-29] once per account
   await repairCycles(core);
   const builtinKeyOf = new Map(Object.keys(BUILTIN_STYLE).map((k) => [builtinViewId(core, k), k]));
 
@@ -74,7 +88,7 @@ export async function createAppStore(o: AppOptions) {
     toast: null as { message: string; action?: string } | null,
     collapsed: new Set<string>((await o.localState.get<string[]>('collapsed')) ?? []),
     expandedCompleted: new Set<string>((await o.localState.get<string[]>('expandedCompleted')) ?? []),
-    lingering: new Set<string>(),
+    lingering: new Map<string, Linger>(),
     today: o.clock.today(),
     screen: 'list' as Screen,
     editor: null as null | {
@@ -118,7 +132,7 @@ export async function createAppStore(o: AppOptions) {
     const outline = await displayOutline(core, s, v.filter, v.group_by?.by === 'field' ? 'flat' : v.hierarchy_mode, {
       completedChildren: (v.layout_opts.completed_children as 'collapsed' | 'hidden' | undefined) ?? 'collapsed',
       expanded: state.expandedCompleted,
-      lingering: state.lingering,
+      lingering: new Set(state.lingering.keys()),
       sort: v.sort, // [VIEW-11]
       ...(groupField ? { groupField } : {}),
     });
@@ -166,8 +180,7 @@ export async function createAppStore(o: AppOptions) {
         const headings = state.outline.filter((i) => i.depth === 0 && i.dimmed).map((i) => i.id);
         await loadRows([...new Set([...state.rows.keys(), ...headings, ...state.selection])], true);
         state.selection = state.selection.filter((id) => state.rows.has(id));
-        // [UI-17] A task reopened (toggled again, undone, or on another device) is no longer struck through.
-        for (const id of state.lingering) if (state.rows.get(id)?.status === 'open') state.lingering.delete(id);
+        await pruneLingering();
         await repairCycles(core);
       } while (again);
     })();
@@ -263,8 +276,13 @@ export async function createAppStore(o: AppOptions) {
   }
 
   let createdId: string | null = null;
+  let createdNote: string | undefined;
   function notify(e: CommandEvent) {
-    if (e.type === 'created') createdId = e.id;
+    if (e.type === 'created') {
+      createdId = e.id;
+      createdNote = e.note;
+      if (e.note) toast(e.note, 'Undo'); // [CMD-20]
+    }
     else if (e.type === 'drop') {
       const changed = e.results.filter((r) => r.outcome === 'changed');
       const failed = e.results.find((r) => r.outcome === 'failed');
@@ -359,7 +377,7 @@ export async function createAppStore(o: AppOptions) {
     try {
       const before = undo.nextUndo;
       await registry.run(id, context(), args);
-      completing.forEach((c) => state.lingering.add(c)); // [UI-17]
+      completing.forEach((c) => state.lingering.set(c, { kind: 'done', startedAt: null })); // [UI-17]
       // Refresh right away after data changes (the live query would catch them too, a moment later).
       const changedData = id === 'edit.undo' || id === 'edit.redo' || undo.nextUndo !== before || createdId !== null;
       if (changedData) await refresh();
@@ -368,9 +386,11 @@ export async function createAppStore(o: AppOptions) {
         createdId = null;
         if (state.views.some((v) => v.id === created)) await selectView(created); // a new or pinned view
         else {
+          await lingerIfElsewhere(created, createdNote);
           await loadRows([created]);
           select(created, 'replace');
         }
+        createdNote = undefined;
       }
     } catch (e) {
       if (rethrow) throw e;
@@ -438,7 +458,7 @@ export async function createAppStore(o: AppOptions) {
     state.selection = [];
     state.activeId = null;
     state.anchor = null;
-    state.lingering = new Set(); // [UI-17] leaving the view drops struck-through tasks
+    endLingering(); // [UI-17] leaving the view ends every countdown
     void o.localState.set('lastView', id);
     await loadOutline();
   }
@@ -631,6 +651,86 @@ export async function createAppStore(o: AppOptions) {
         return;
     }
   }
+
+  // ---------------------------------------------------------------- tasks that stop matching ([UI-17], [UI-42])
+
+  const LINGER_MS = o.lingerMs ?? 10_000;
+  const lingerTimers = new Map<string, ReturnType<typeof setTimeout>>();
+
+  /** Which of these tasks match a filter (in SQL, so lingering rows don't count as matches). */
+  async function matchingOf(filter: View['filter'], ids: readonly string[]): Promise<Set<string>> {
+    const s = schema.value;
+    if (!s || !ids.length) return new Set();
+    const c = compileFilter(filter, s.compile);
+    const rows = await o.storage.query<{ id: string }>({
+      sql: `${withTasksView(core, s)} SELECT id FROM tasks_v WHERE ${c.sql} AND id IN (${ids.map(() => '?').join(', ')})`,
+      params: [...c.params, ...ids],
+    });
+    return new Set(rows.map((r) => r.id));
+  }
+
+  /** Drops tasks that match again (reopened, undone, edited) or no longer exist. */
+  async function pruneLingering() {
+    const v = view.value;
+    if (!state.lingering.size || !v) return;
+    const ids = [...state.lingering.keys()];
+    const matching = await matchingOf(v.filter, ids);
+    const present = new Set(state.outline.map((i) => i.id));
+    for (const id of ids) if (matching.has(id) || !present.has(id)) stopLinger(id);
+  }
+
+  /** [UI-42] A new task that doesn't match this view stays, marked with where it went. */
+  async function lingerIfElsewhere(id: string, note: string | undefined) {
+    const v = view.value;
+    const s = schema.value;
+    if (!v || !s || (await matchingOf(v.filter, [id])).has(id)) return;
+    const order = [...sidebar.value.builtin.map((b) => b.id), ...sidebar.value.groups.flatMap((g) => g.views.map((x) => x.id))];
+    let destination = 'no view';
+    for (const viewId of order) {
+      const target = state.views.find((x) => x.id === viewId);
+      if (target && viewId !== v.id && (await matchingOf(target.filter, [id])).has(id)) {
+        const [row] = await queryTasks(core, s, { ids: [id] });
+        const doDate = row?.do_date as string | null | undefined;
+        destination = doDate ? `${target.name} · ${formatDayDate(doDate, state.today)}` : target.name;
+        break;
+      }
+    }
+    state.lingering.set(id, { kind: 'moved', destination, startedAt: null, ...(note ? { announced: true } : {}) });
+    await loadOutline();
+  }
+
+  function stopLinger(id: string) {
+    clearTimeout(lingerTimers.get(id));
+    lingerTimers.delete(id);
+    state.lingering.delete(id);
+  }
+
+  function endLingering() {
+    for (const id of [...state.lingering.keys()]) stopLinger(id);
+  }
+
+  function expireLinger(id: string) {
+    const entry = state.lingering.get(id);
+    stopLinger(id);
+    if (entry?.kind === 'moved' && !entry.announced) toast(`Added to ${entry.destination}`);
+    void loadOutline();
+  }
+
+  /** Countdowns run only while the task is neither selected nor being edited; they restart from full. */
+  function syncLingerTimers() {
+    for (const [id, entry] of state.lingering) {
+      const paused = state.selection.includes(id) || state.editingId === id;
+      if (paused && entry.startedAt !== null) {
+        clearTimeout(lingerTimers.get(id));
+        lingerTimers.delete(id);
+        entry.startedAt = null;
+      } else if (!paused && entry.startedAt === null) {
+        entry.startedAt = Date.now();
+        lingerTimers.set(id, setTimeout(() => expireLinger(id), LINGER_MS));
+      }
+    }
+  }
+  watch(() => [[...state.lingering.keys()].join(), state.selection.join(), state.editingId], syncLingerTimers);
 
   // ---------------------------------------------------------------- dragging ([UI-18], [UI-19])
 
@@ -989,7 +1089,7 @@ export async function createAppStore(o: AppOptions) {
     state, schema, view, listRows, rowData, sidebar, header, detail, registry, undo, context, run, runKey, refresh, loadRows, select,
     selectView, toggleCompleted, pickerProps, onPick, pickField, isEditing, toast, platform: o.platform,
     openViewEditor, editorChange, saveView, closeScreen, openSettings, settingsSection, selectProperty, settingsActions,
-    editableProperties, shortcutList, startDrag, dragOver, endDrag, cancelDrag, dragView,
+    editableProperties, shortcutList, lingerMs: LINGER_MS, startDrag, dragOver, endDrag, cancelDrag, dragView,
   };
 }
 
