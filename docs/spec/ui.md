@@ -71,6 +71,7 @@ This is display, not filtering; built-in views remain pure filters.
 
 - **[UI-20]** The view editor has Builder, Text and SQL tabs that all edit the same view. (phase 3)
 - **[UI-21]** The view editor has a Filter section, a Layout section (List active; Board and Calendar shown disabled as "later"), a Display section (group, sort, hierarchy mode, row chips, completed subtasks), and drop/add rules with validation and a live preview. (phase 3)
+- **[UI-41]** The SQL tab shows the view's filter compiled to SQL over `tasks_v`, read-only. Editing it turns the filter into a raw `sql` fragment (validated as in [FILT-11] and [FILT-18]); the Builder then shows it as one "custom SQL" condition, and inverted drop rules no longer apply ([INV-17]). (phase 3)
 - **[UI-22]** General settings include week start (default Monday) and theme. (phase 3)
 - **[UI-23]** Onboarding offers "create a new account", which shows the mnemonic and requires the user to confirm it, or "restore from a mnemonic"; both then ask for the relay URL. (phase 4)
 - **[UI-24]** Phone: a view list screen; a view screen with a large serif title, 46px rows and a floating + button; task detail full screen. (phase 5)

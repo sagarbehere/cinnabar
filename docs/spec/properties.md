@@ -31,11 +31,13 @@ The mock lists Status as "open / done". The data model has `open | done | cancel
 
 - **[PROP-08]** These type changes are allowed directly, without converting values: text ↔ long_text, select ↔ multi_select, number ↔ duration.
 - **[PROP-09]** Any other type change requires "convert values", which first previews how many values will fail to convert.
+- **[PROP-15]** "Convert values" goes through each value's text form: to text, a value becomes its displayed text (option labels, `1h 30m`, `YYYY-MM-DD`, `true`/`false`); from text, it is parsed as the target type (numbers, durations such as `1h 30m` or `90`, `YYYY-MM-DD` dates, `true`/`false`/`yes`/`no`, and option labels matched case-insensitively). Anything that doesn't parse fails.
 - **[PROP-10]** A value that fails to convert is moved to its `task_prop` row's `orphaned` column (and `value` becomes null); it is never silently dropped.
 
 ## Delete
 
 - **[PROP-11]** Before deleting, the UI shows how many tasks have a value for the property and which views reference it.
+- **[PROP-16]** Deleting a property soft-deletes its definition and clears its values from every task, in one undoable step.
 - **[PROP-12]** Views that reference a deleted property are flagged "needs repair" (red dot in the sidebar) and are not silently changed.
 
 ## Chips

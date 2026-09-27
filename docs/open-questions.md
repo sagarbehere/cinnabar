@@ -102,3 +102,16 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
 - Status: resolved (2026-09-27, owner approved option (b)): Inbox is `open & no parent & no do & no tags & child_count = 0`.
 - Raised: 2026-09-27 (found with the fixture dataset, [VIEW-09]).
 - Notes: The confirmed Inbox filter is `open & no parent & no do & no tags`. A project is just a top-level task with children (ADR 007), and project roots usually have no do date or tags, so "Todo app", "Home" and "Finances" all appear in the Inbox (and in Anytime). Options: (a) keep the definition, so a project leaves the Inbox once it gets a tag or date; (b) exclude tasks with children: `open & no parent & no do & no tags & child_count = 0`, which the filter language can already express. Proposed: (b) for Inbox; Anytime stays as is (projects without dates belong there). Owner to decide; until then the spec's definition stands.
+
+## OQ-14 Gaps found while planning Phase 3
+
+- Status: resolved by default (2026-09-27); owner to review
+- Raised: 2026-09-27.
+- Notes: Conservative choices now in the spec:
+  - [DATA-27] a synced `setting` table holds week start (it changes what `this_week` means on every device and for the agent); the theme stays local.
+  - [PROP-15] "convert values" goes through the value's text form (e.g. `1h 30m` → 90 minutes, option labels → option ids).
+  - [PROP-16] deleting a property also clears its values (the mock says "Clears it from 23 tasks"), undoably.
+  - [UI-41] the SQL tab shows the compiled SQL read-only; editing it turns the filter into a raw SQL fragment, after which drop rules can't be inferred.
+  - [VIEW-11] views apply their sort (seeded in Phase 2 but not yet applied to the list).
+  - [EXP-05] export includes deleted rows; a merge import only overwrites an existing row with a newer one.
+  - Sidebar groups are created on demand (e.g. when pinning a project); none are seeded.

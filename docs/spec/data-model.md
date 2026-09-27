@@ -90,6 +90,12 @@ One row per (task, tag).
 - **[DATA-24]** Each tag on a task is stored as its own `task_tag` row, so concurrent adds and removes of different tags on the same task on two replicas all survive sync.
 - **[DATA-25]** A `task_tag` row's id is derived deterministically from `(task_id, tag)`. Adding the same tag on two replicas writes one row; removing a tag sets `is_deleted` on that row, and re-adding it clears `is_deleted`.
 
+## `setting`
+
+`id, key, value (JSON), is_deleted`. Synced preferences that change what filters mean on every device (including the agent).
+
+- **[DATA-27]** Week start is a synced setting (`week_start`, 1 = Monday … 7 = Sunday, default 1), stored in a `setting` row whose id is derived from its key, so every device reads the same value. The theme override stays local-only ([UI-02]). (phase 3)
+
 ## Schema evolution
 
 - **[DATA-23]** The synced schema is append-only: tables and columns are never renamed or removed, and a column's type never changes; only new tables and columns are added (an Evolu constraint, ADR 014). A test compares the schema with a committed snapshot and fails on any removal, rename or type change.
@@ -118,6 +124,7 @@ Plain SQL common table expressions built from the current property definitions (
 - **[EXP-02]** Import into an empty account restores all rows, keeping ids. (phase 3)
 - **[EXP-03]** Import in merge mode into an existing account keeps ids. (phase 3)
 - **[EXP-04]** Export works fully offline. (phase 3)
+- **[EXP-05]** Export includes soft-deleted rows (it is the escape hatch for deleted data). A merge import inserts rows that don't exist and updates an existing row only when the exported row is newer (by `updatedAt`, falling back to `createdAt`). (phase 3)
 
 Export is the backup story alongside the relay; the Logbook has no trash view in v1, so export is also the escape hatch for deleted data.
 
