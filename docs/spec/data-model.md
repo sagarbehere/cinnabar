@@ -102,7 +102,7 @@ One row per (task, tag).
 
 UI state: expanded nodes, "Show N completed" expansion, pane width, last view, theme override.
 
-- **[DATA-13]** Local-only UI state is stored outside the synced tables and never reaches the relay. With Evolu this means tables whose names start with `_`, which never sync.
+- **[DATA-13]** Local-only UI state is stored outside the synced tables and never reaches the relay. With Evolu this means tables whose names start with `_`, which never sync. (phase 2)
 
 ## `tasks_v` (query-time projection)
 

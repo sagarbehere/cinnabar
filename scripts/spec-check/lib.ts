@@ -10,6 +10,8 @@ const AREA_ALT = AREAS.join('|');
 const BULLET_DEF = new RegExp(`^\\s*[-*]\\s+\\*\\*\\[((?:${AREA_ALT})-\\d{2})\\]\\*\\*`);
 const TABLE_DEF = new RegExp(`^\\s*\\|\\s*\\*\\*\\[((?:${AREA_ALT})-\\d{2})\\]\\*\\*\\s*\\|`);
 const ANY_REF = new RegExp(`\\[((?:${AREA_ALT})-\\d{2})\\]`, 'g');
+// A test or suite title: it('…'), test.each(...)('…'), describe.skip("…") and so on.
+const TEST_TITLE = /\b(?:it|test|describe)(?:\.\w+)*(?:\([^)]*\))?\(\s*(['"`])((?:\\.|(?!\1)[^\\])*)\1/g;
 const ANY_DEF_SHAPE = /\*\*\[([A-Z]+-\d+)\]\*\*/;
 const PHASE_MARKER = /\(phase (\d+)\)/;
 const MANUAL_MARKER = /\(manual:([^)]*)\)/;
@@ -92,10 +94,12 @@ export function parseSpecIds(files: SourceFile[], errors: string[]): SpecId[] {
   return ids;
 }
 
+/** Spec IDs named in test and suite titles (not in comments or other code). */
 export function collectTestRefs(testFiles: SourceFile[]): Map<string, string[]> {
   const refs = new Map<string, string[]>();
   for (const file of testFiles) {
-    for (const m of file.content.matchAll(ANY_REF)) {
+    const titles = [...file.content.matchAll(TEST_TITLE)].map((t) => t[2] ?? '').join('\n');
+    for (const m of titles.matchAll(ANY_REF)) {
       const id = m[1] as string;
       const where = refs.get(id) ?? [];
       if (!where.includes(file.path)) where.push(file.path);

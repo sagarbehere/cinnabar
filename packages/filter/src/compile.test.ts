@@ -9,7 +9,7 @@ import { BUILTIN_FIELDS } from './fields';
 import { ctx, PROPERTIES } from './testing';
 
 // A stand-in `tasks_v` table with every column the test context knows about. The real projection
-// lives in packages/storage; tests there and in tests/ run filters against it too ([FILT-13]).
+// lives in packages/storage; the fixture-based compiler check is in tests/integration.
 const COLUMNS = [
   'id', 'ancestor_ids', ...BUILTIN_FIELDS.map((f) => f.name),
   ...PROPERTIES.flatMap((p) => (p.type === 'select' ? [p.key, `${p.key}__rank`] : [p.key])),

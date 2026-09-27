@@ -8,11 +8,13 @@ const def = (area: string, n: number, rest = 'a rule') => `- **${id(area, n)}** 
 function spec(body: string, areas = '[DROP]', phase = 1): SourceFile {
   return { path: 'docs/spec/views.md', content: `---\nareas: ${areas}\nphase: ${phase}\n---\n# Views\n\n${body}\n` };
 }
-const test = (content: string): SourceFile => ({ path: 'packages/core/src/x.test.ts', content });
+const rawTest = (content: string): SourceFile => ({ path: 'packages/core/src/x.test.ts', content });
+/** A test file with one test whose title is `title`. */
+const test = (title: string) => rawTest(`it('${title}', () => {});`);
 
 describe('checkSpec', () => {
   it('passes when every due ID has a test', () => {
-    const r = checkSpec([spec(def('DROP', 1))], [test(`it('${id('DROP', 1)} works')`)], 1);
+    const r = checkSpec([spec(def('DROP', 1))], [test(`${id('DROP', 1)} works`)], 1);
     expect(r.errors).toEqual([]);
   });
 
@@ -56,6 +58,15 @@ describe('checkSpec', () => {
   it('fails on tests that reference unknown IDs', () => {
     const r = checkSpec([spec(def('DROP', 1))], [test(`${id('DROP', 1)} ${id('DROP', 9)}`)], 1);
     expect(r.errors).toEqual([expect.stringMatching(/unknown spec ID DROP-09/)]);
+  });
+
+  it('only counts IDs named in test or suite titles, not in comments', () => {
+    const commentOnly = rawTest(`// covers ${id('DROP', 1)}\nit('something else', () => {});`);
+    expect(checkSpec([spec(def('DROP', 1))], [commentOnly], 2).errors[0]).toMatch(/DROP-01 \(phase 1\) has no test/);
+    const inDescribe = rawTest(`describe("${id('DROP', 1)} group", () => {});`);
+    expect(checkSpec([spec(def('DROP', 1))], [inDescribe], 2).errors).toEqual([]);
+    const inTemplate = rawTest(`it.each([1])(\`${id('DROP', 1)} case %s\`, () => {});`);
+    expect(checkSpec([spec(def('DROP', 1))], [inTemplate], 2).errors).toEqual([]);
   });
 
   it('fails on duplicate IDs', () => {

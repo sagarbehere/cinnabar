@@ -16,7 +16,7 @@ Sync uses Evolu (ADR 004). All Phase 0 spike gates passed (ADR 014), so the fall
 - **[SYNC-03]** A live query re-runs and notifies subscribers when data it depends on changes, whether the change is local or arrives by sync. (phase 1)
 - **[SYNC-04]** With sync disabled by config, the app stores all data locally through the same adapter and makes no network connections. (phase 2)
 
-- **[SYNC-15]** The Evolu adapter always passes `transports` explicitly: the configured relay URL(s), or `[]` when sync is disabled. It never falls back to Evolu's default public relay. (phase 1)
+- **[SYNC-15]** The Evolu adapter always passes `transports` explicitly: the configured relay URL(s), or `[]` when sync is disabled. It never falls back to Evolu's default public relay. (phase 2)
 - **[SYNC-16]** The main thread calls Evolu's `installPolyfills()` before any other Evolu code runs, in the app and in the agent. (phase 2)
 - **[SYNC-17]** In the Tauri desktop app, Evolu runs with its one-tab SharedWorker fallback (SharedWorker is removed before Evolu loads), because Evolu's SharedWorker does not start in WKWebView under `tauri://` (ADR 014). (phase 2)
 
