@@ -3,6 +3,7 @@
 ## What this is
 Local-first E2EE todo app (Tauri 2 + Vue 3, SQLite, Evolu sync). Source of truth: `docs/`. Start at docs/README.md.
 Current phase: `docs/status.json`. Phase gates and exit criteria: docs/phases.md.
+**Where we are and what to do next: docs/progress.md.** Read it first; update it before ending a session that changed the state.
 
 ## Non-negotiables
 - Spec first: behavior changes edit docs/spec/* (with [AREA-NN] IDs) BEFORE code, in the same commit.

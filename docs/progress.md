@@ -1,0 +1,98 @@
+# Progress and handoff
+
+Where development stands, what is waiting on whom, and what to do next. Keep this file current: update it at the end of every session that changes the state below. The rules themselves live in `spec/`, the reasons in `adr/`; this file only says where we are.
+
+_Last updated: 2026-09-27, after commit `34a12bf` (ADR 020)._
+
+## Phases
+
+| Phase | State |
+|---|---|
+| 0 — Bootstrap and Evolu spike | **Done.** All six gates passed (ADR 014); G3 checked on the owner's iPhone as a PWA. |
+| 1 — Core and filter, no UI | **Done.** `phase:exit` passed. Perf budget met (open a view ≈ 57 ms, re-query while typing ≈ 30 ms; baseline in `tests/perf/baseline.json`). |
+| 2 — macOS app: list, detail, keyboard | **Done.** Keyboard-only E2E, Histoire stories and visual snapshots for every component; the macOS `.app` builds and runs. |
+| 3 — Views, drag and drop, properties settings | **Code complete; waiting on the owner's daily use** (see below). `docs/status.json` = `{"phase": 3}`. |
+| 4 — VPS relay and Hermes agent | Not started. |
+| 5 — iPhone (PWA) | Not started. |
+| 6 — Recurrence and notifications | Not started. |
+
+## Phase 3: what's done
+
+- **The view editor.** Builder, Text and SQL tabs; layout and display settings; drop/add rules with their validation check; live preview.
+- **Settings.** Week start and theme; properties, with rename, type change, delete and "Inherited by subtasks"; JSON export and import; the shortcut list.
+- **Sidebar views.** Pin as view, sidebar groups, and the All tasks view.
+- **Drag and drop.** Re-nesting in the list, and dropping onto sidebar views with a callout and fading.
+- **Changes from the owner's daily-use feedback** (all spec-first, accepted):
+  - `689c933`: reopening a just-completed task removes its strikethrough ([UI-17]).
+  - `52b43bc`, ADR 019:
+    - the Inbox became an explicit flag;
+    - Today includes due and deadline;
+    - completed or misfiled tasks linger with a 10-second countdown ring ([UI-17], [UI-42]);
+    - new subtasks follow the view's rules ([CMD-19]).
+  - `34a12bf`, ADR 020 (supersedes parts of 019):
+    - inherited fields ([DATA-31], [PROP-17]): `inbox`, `someday`, due date and deadline inherit by default;
+    - Inbox, Anytime and Someday are plain filters: Inbox = `open & inbox & no do & no tags & !someday`, Anytime = `open & no do & !someday`, Someday = `open & someday`;
+    - `#someday` became the `someday` field;
+    - All tasks view ([VIEW-15]);
+    - a new task always gets its view's explicit rules ([DROP-12]);
+    - top-level context tasks are dimmed task rows, not headings ([UI-43]);
+    - muted inherited chips and value sources ([UI-44]);
+    - the wording "task / subtask / parent / branch" and "by top-level task" ([UI-45]).
+- **Checks as of `34a12bf`:**
+  - `npm run verify` passes: 241 unit tests, 69 E2E tests (Chromium and WebKit) and 47 visual snapshots.
+  - `npm run phase:exit` passes: 232 spec IDs, 195 tested, 13 manual, 24 scheduled for later phases.
+- **The macOS app** was rebuilt at `apps/app/src-tauri/target/debug/bundle/macos/CM Todo.app`.
+
+## Waiting on the owner
+
+1. **Two weeks of daily use of the macOS app** (a Phase 3 exit criterion), which started 2026-09-27. The owner reports bugs and design issues as they come; fix them before Phase 4.
+2. **Review of OQ-14** in `open-questions.md`: the Phase 3 defaults, including the view editor ones.
+3. **Review of OQ-17:** moving a task under a new parent resets only inherited yes/no fields, and dates stay with the task.
+4. **"Drop behavior matches the mocks"** is also a Phase 3 exit criterion, and it's a manual check. The known differences are listed in `design/README.md` (deviations 1–7).
+
+## Things to watch in daily use
+
+Known consequences of the current design. They are documented, not bugs, but they're the likely source of the next feedback.
+
+- **Lingering countdown:** it pauses while the task is selected, so a new task that is the only row in a view never leaves until the selection moves elsewhere. The alternative is to pause only while editing ([UI-17]).
+- **Inherited dates:** subtasks inherit a parent's due date and deadline. On the parent's due day, the whole open branch shows in Today, and deadline views list the whole branch.
+- **Dragging an Inbox task to Anytime doesn't file it,** because it already matches Anytime. `E`, a tag, a do date or Someday files it ([VIEW-12]).
+- **Removing a task's only date or tag** sends it back to the Inbox if it was never marked processed.
+- **Dropping a tagged or dated task on the Inbox** clears its tags and do date (shown in the toast; Undo reverts it).
+- **The check after a drop** treats a cleared inherited field as empty. It errs on the side of refusing ([INV-26]).
+- **Built-in views are migrated only if unedited.** An edited Inbox, Anytime or Someday keeps its old filter ([DATA-29], [DATA-32]).
+
+## What to do next
+
+1. **While the daily-use period runs:** handle the owner's feedback. For each report:
+   - find the cause, and change the spec first (or write an ADR for design changes, status `proposed` until the owner accepts);
+   - add a test that reproduces it, fix it, run `npm run verify`, commit with the spec IDs, and rebuild the app;
+   - update this file.
+2. **When the owner confirms the two weeks and the OQ reviews:**
+   - run `npm run phase:exit`;
+   - set `docs/status.json` to `{"phase": 4}`, commit ("start Phase 4");
+   - plan Phase 4 from `phases.md`:
+     - enable sync: the onboarding flow ([UI-23]), a devices screen, the relay URL;
+     - deploy the relay on the owner's VPS behind the Cloudflare tunnel (bypassed hostname, WAF rate limit, a 10-minute idle keepalive check);
+     - build `apps/agent`, a headless replica plus the MCP tools in `spec/agent-api.md`, with an audit log and a systemd unit running as a dedicated user. `create_task` puts top-level tasks in the Inbox ([AGENT-10]);
+     - add conflict and reparent-race integration tests, and a chaos test for the exit criterion.
+
+     Phase 4 needs the owner: VPS access, the Cloudflare setup, and the relay URL. Ask before assuming.
+
+## Resuming a session
+
+- **Read** `CLAUDE.md`, then this file, then `phases.md` and the spec files for the task at hand. Assistant memory also holds the owner's standing preferences.
+- **The owner's standing decisions** (also in `product.md` and the ADRs):
+  - npm, Node LTS, TypeScript 7;
+  - local git only (no remote yet);
+  - no Xcode or Docker Desktop; iPhone as a PWA;
+  - AGPL for the app, MIT for `packages/filter`;
+  - leave `/Users/sagar/experiments/finzytrack` alone;
+  - opinionated only where needed: user-changeable defaults over locked behaviour, and plain view filters over hidden per-view rules;
+  - say task / subtask / parent / branch, never "project".
+- **Build the macOS app:** `cd apps/app && PATH="$HOME/.cargo/bin:$PATH" npx tauri build --debug --bundles app`.
+- **Dev URL hooks:**
+  - `?seed=fixture&today=2026-09-27`: fixture data, fixed date;
+  - `?seed=large`;
+  - `?linger=1500`: shorter countdowns for tests.
+- **Every ADR (000–020) is accepted.** ADR 019 is partly superseded by 020. **Open questions:** OQ-14 and OQ-17 await review; all others are resolved.

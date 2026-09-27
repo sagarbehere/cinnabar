@@ -23,6 +23,7 @@
 | [open-questions.md](open-questions.md) | Unresolved and resolved questions |
 | [CHANGELOG.md](CHANGELOG.md) | User-visible changes |
 | [status.json](status.json) | Current phase: `{"phase": N}` |
+| [progress.md](progress.md) | **Where we are:** what's done, what waits on the owner, what to do next. Read at the start of a session; update at the end |
 | [archive/](archive/) | The original implementation brief (frozen) |
 
 ## How to change things (every task)
