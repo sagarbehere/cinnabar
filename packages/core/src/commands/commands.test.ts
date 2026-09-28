@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getTask, loadSchema } from '../query';
 import { SCHEMA } from '@cmtodo/storage';
-import { createTestCore, type TestCore } from '../testing';
+import { addMockProperties, createTestCore, optionId, type TestCore } from '../testing';
 import { builtinViewId, ensureBuiltinViews, getView, type View } from '../views';
 import { createDefaultRegistry, moveToTargets } from './defaults';
 import { CommandRegistry, formatKeys, type CommandContext, type UiActions } from './registry';
@@ -188,6 +188,34 @@ describe('task commands', () => {
     await run('detail.close');
     expect(uiCalls).toEqual(['select all', 'close']);
     expect(registry.commandForKeys('Mod+A', { ...ctx, editing: true })).toBeUndefined(); // ⌘A in a text field selects text
+  });
+
+  it('[CMD-25] with several selected, a tag or multi-select option is added to all, or removed from all when all have it', async () => {
+    await addMockProperties(t);
+    const schema = await t.schema();
+    const a = await t.task({ title: 'a', tags: ['home'] });
+    const b = await t.task({ title: 'b', tags: ['work'] });
+    const tagsOf = async (id: string) => ((await getTask(t.ctx, await t.schema(), id))?.tags as string[]).sort();
+    await run('task.setTags', { toggle: 'home' }, { selection: [a, b] });
+    expect([await tagsOf(a), await tagsOf(b)]).toEqual([['home'], ['home', 'work']]); // added where missing, others kept
+    await run('task.setTags', { toggle: 'home' }, { selection: [a, b] });
+    expect([await tagsOf(a), await tagsOf(b)]).toEqual([[], ['work']]); // all had it: removed from all
+    const laptop = optionId(schema, 'context', 'Laptop');
+    const phone = optionId(schema, 'context', 'Phone');
+    await run('task.setProperty', { key: 'context', value: [phone] }, { selection: [a] });
+    await run('task.setProperty', { key: 'context', toggle: laptop }, { selection: [a, b] });
+    const ctxOf = async (id: string) => (((await getTask(t.ctx, await t.schema(), id))?.context as string[] | null) ?? []).sort();
+    expect([await ctxOf(a), await ctxOf(b)]).toEqual([[laptop, phone].sort(), [laptop]]);
+  });
+
+  it('[CMD-26] completing a mixed selection completes the open ones; only an all-done selection reopens', async () => {
+    const open = await t.task({ title: 'open' });
+    const done = await t.task({ title: 'done', status: 'done' });
+    const statusOf = async (id: string) => (await getTask(t.ctx, await t.schema(), id))?.status;
+    await run('task.toggleComplete', undefined, { selection: [open, done] });
+    expect([await statusOf(open), await statusOf(done)]).toEqual(['done', 'done']);
+    await run('task.toggleComplete', undefined, { selection: [open, done] });
+    expect([await statusOf(open), await statusOf(done)]).toEqual(['open', 'open']);
   });
 
   it('[CMD-11] Move to… lists tasks and drop-target views; a task reparents, a view applies its rules', async () => {

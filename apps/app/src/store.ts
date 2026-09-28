@@ -301,7 +301,7 @@ export async function createAppStore(o: AppOptions) {
     const [y, m, d] = state.today.split('-').map(Number) as [number, number, number];
     const date = new Date(y, m - 1, d);
     // [UI-04] The date, then how many tasks the view matches (as in the sidebar).
-    const subtitle = `${date.toLocaleDateString('en-GB', { weekday: 'long' })}, ${date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })} · ${state.count} ${state.count === 1 ? 'task' : 'tasks'}${state.selection.length > 1 ? ` · ${state.selection.length} selected` : ''}`; // [UI-49]
+    const subtitle = `${date.toLocaleDateString('en-GB', { weekday: 'long' })}, ${date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })} · ${state.count} ${state.count === 1 ? 'task' : 'tasks'}`;
     return { title: v.name, icon: style?.icon ?? ('filter' as IconName), tone: style?.tone, filled: style?.filled, subtitle, summary: filterSummary(v.filter, s.filter, v.group_by) };
   });
 
@@ -559,6 +559,13 @@ export async function createAppStore(o: AppOptions) {
   }
 
   const detailTask = computed(() => (state.selection.length === 1 ? state.rows.get(state.selection[0] as string) : undefined));
+  /** The loaded rows of the selection (one or several). */
+  const selectedRows = computed(() => state.selection.flatMap((id) => { const r = state.rows.get(id); return r ? [r] : []; }));
+  /** [CMD-25] Items every selected task has (tags, multi-select options): shown checked. */
+  const sharedValues = (valuesOf: (r: TaskRow) => readonly string[]) => {
+    const [first, ...rest] = selectedRows.value;
+    return new Set(first ? valuesOf(first).filter((v) => rest.every((r) => valuesOf(r).includes(v))) : []);
+  };
 
   function pickerProps() {
     const p = state.picker;
@@ -610,10 +617,11 @@ export async function createAppStore(o: AppOptions) {
           calendar: calendar(task?.[p.kind]),
         };
       case 'tags': {
-        const current = new Set((task?.tags as string[] | undefined) ?? []);
+        const current = sharedValues((r) => (r.tags as string[] | undefined) ?? []);
+        const any = new Set(selectedRows.value.flatMap((r) => (r.tags as string[] | undefined) ?? []));
         return {
           title: 'Tags', placeholder: 'Add or remove tags', multi: true,
-          items: [...new Set([...state.tags, ...current])].map((t) => ({ value: `tag:${t}`, label: `#${t}`, checked: current.has(t) })),
+          items: [...new Set([...state.tags, ...any])].map((t) => ({ value: `tag:${t}`, label: `#${t}`, checked: current.has(t) })),
           extra: (q: string) => {
             const t = q.trim().replace(/^#/, '').toLowerCase();
             return t && !state.tags.includes(t) && !current.has(t) ? [{ value: `tag:${t}`, label: `Create #${t}` }] : [];
@@ -636,7 +644,8 @@ export async function createAppStore(o: AppOptions) {
         if (!prop) return null;
         const value = task?.[prop.key];
         if (prop.type === 'select' || prop.type === 'multi_select') {
-          const selected = new Set(Array.isArray(value) ? value : value ? [value] : []);
+          // [CMD-25] Checked only when every selected task has it.
+          const selected = sharedValues((r) => { const v = r[prop.key]; return Array.isArray(v) ? (v as string[]) : v ? [String(v)] : []; });
           return {
             title: prop.name, placeholder: prop.name, multi: prop.type === 'multi_select',
             items: [...prop.options.map((x) => ({ value: `opt:${x.id}`, label: x.label, checked: selected.has(x.id) })), { value: 'clear', label: 'Clear' }],
@@ -686,14 +695,9 @@ export async function createAppStore(o: AppOptions) {
         state.picker = null;
         await run({ do_date: 'task.setDoDate', due_date: 'task.setDueDate', deadline: 'task.setDeadline' }[p.kind], { date: value === 'clear' ? null : value });
         return;
-      case 'tags': {
-        const task = detailTask.value;
-        const current = new Set((task?.tags as string[] | undefined) ?? []);
-        if (current.has(arg)) current.delete(arg);
-        else current.add(arg);
-        await run('task.setTags', { tags: [...current] });
+      case 'tags':
+        await run('task.setTags', { toggle: arg }); // [CMD-25] for one task or several
         return;
-      }
       case 'move':
         state.picker = null;
         await run('task.moveTo', kind === 'view' ? { view: arg } : kind === 'top' ? { task: null } : { task: arg });
@@ -707,10 +711,8 @@ export async function createAppStore(o: AppOptions) {
         let next: unknown;
         if (value === 'clear') next = null;
         else if (kind === 'opt' && prop.type === 'multi_select') {
-          const current = new Set((detailTask.value?.[prop.key] as string[] | null | undefined) ?? []);
-          if (current.has(arg)) current.delete(arg);
-          else current.add(arg);
-          next = [...current];
+          await run('task.setProperty', { key: prop.key, toggle: arg }); // [CMD-25]
+          return;
         } else if (kind === 'opt') next = arg;
         else if (prop.type === 'duration') {
           const m = /^(?:(\d+)\s*h)?\s*(?:(\d+)\s*m?)?$/.exec(arg.trim());
@@ -1194,6 +1196,34 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- detail pane
 
+  /** [UI-51] The pane for several selected tasks: shared values, "Mixed" where they differ. */
+  const bulk = computed(() => {
+    const rows = selectedRows.value;
+    const s = schema.value;
+    if (state.selection.length < 2 || !s) return null;
+    const same = (valueOf: (r: TaskRow) => unknown) => {
+      const values = rows.map((r) => JSON.stringify(valueOf(r) ?? null));
+      return { mixed: new Set(values).size > 1, value: rows[0] ? valueOf(rows[0]) : null };
+    };
+    const date = (kind: 'do_date' | 'due_date' | 'deadline', label: string) => {
+      const { mixed, value } = same((r) => r[kind]);
+      return { kind, label, mixed, text: typeof value === 'string' ? formatDayDate(value, state.today) : null };
+    };
+    const tags = same((r) => [...((r.tags as string[] | undefined) ?? [])].sort());
+    return {
+      count: state.selection.length,
+      allDone: rows.length > 0 && rows.every((r) => r.status === 'done'),
+      fields: [
+        date('do_date', 'When'), date('due_date', 'Due'), date('deadline', 'Deadline'),
+        { kind: 'tags' as const, label: 'Tags', mixed: tags.mixed, text: (tags.value as string[] | null)?.length ? (tags.value as string[]).map((t) => `#${t}`).join(' ') : null },
+      ],
+      properties: s.properties.map((p) => {
+        const { mixed, value } = same((r) => r[p.key]);
+        return { key: p.key, name: p.name, type: p.type, value, display: propertyText(p, value), mixed };
+      }),
+    };
+  });
+
   const detail = computed(() => {
     const t = detailTask.value;
     const s = schema.value;
@@ -1228,7 +1258,7 @@ export async function createAppStore(o: AppOptions) {
   await refresh();
   return {
     state, schema, view, listRows, rowData, sidebar, header, detail, registry, undo, context, run, runKey, refresh, loadRows, select,
-    selectView, pickerProps, contextMenu, onRowContext, onPick, pickField, isEditing, toast, platform: o.platform,
+    selectView, pickerProps, contextMenu, onRowContext, bulk, onPick, pickField, isEditing, toast, platform: o.platform,
     openViewEditor, editorChange, saveView, closeScreen, openSettings, settingsSection, selectProperty, settingsActions,
     editableProperties, builtinInherited, shortcutList, lingerMs: LINGER_MS, startDrag, dragOver, endDrag, cancelDrag, dragView,
   };

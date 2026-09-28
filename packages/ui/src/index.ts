@@ -4,6 +4,7 @@ export { default as AppShell } from './components/AppShell.vue';
 export { default as Checkbox } from './components/Checkbox.vue';
 export { default as Chip } from './components/Chip.vue';
 export { default as DetailPane, type DetailTask } from './components/DetailPane.vue';
+export { default as BulkPane, type BulkField } from './components/BulkPane.vue';
 export { default as DisclosureChevron } from './components/DisclosureChevron.vue';
 export { default as FieldRow } from './components/FieldRow.vue';
 export { default as FilterPill } from './components/FilterPill.vue';

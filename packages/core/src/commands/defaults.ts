@@ -10,7 +10,7 @@ import { changePropertyTypeTx, deletePropertyTx, renamePropertyKeyTx, updateProp
 import { setInheritedTx, setWeekStartTx } from '../settings';
 import {
   completeTaskTx, createPropertyTx, createTaskTx, deleteTaskTx, indentTx, inTx, moveTaskTx, outdentTx, planListDrop, reopenTaskTx, setFlagTx,
-  setPropertyTx, setTagsTx, updateTaskTx, type DropPlacement, type NewProperty, type Position,
+  normalizeTag, setPropertyTx, setTagsTx, tagsOf, updateTaskTx, type DropPlacement, type NewProperty, type Position,
 } from '../tasks';
 import { descendantIds, getTask, queryTasks, type PropertyDef } from '../query';
 import type { Tx } from '../tx';
@@ -197,12 +197,13 @@ export function createDefaultRegistry(): CommandRegistry {
     when: hasSelection,
     run: async (ctx, args) => {
       const schema = await ctx.schema();
-      await undoable(ctx, 'Complete', async (tx) => {
-        for (const id of ctx.selection) {
-          const task = await getTask(ctx.core, schema, id);
-          if (!task) continue;
-          if (task.status === 'open') await completeTaskTx(tx, ctx.core, id, { subtasks: args?.subtasks ?? 'all' });
-          else await reopenTaskTx(tx, ctx.core, id);
+      // [CMD-26] Complete the open ones if there are any; reopen only when all are done.
+      const tasks = (await Promise.all(ctx.selection.map((id) => getTask(ctx.core, schema, id)))).filter((t) => t !== undefined);
+      const anyOpen = tasks.some((t) => t.status === 'open');
+      await undoable(ctx, anyOpen ? 'Complete' : 'Reopen', async (tx) => {
+        for (const task of tasks) {
+          if (anyOpen && task.status === 'open') await completeTaskTx(tx, ctx.core, task.id, { subtasks: args?.subtasks ?? 'all' });
+          else if (!anyOpen) await reopenTaskTx(tx, ctx.core, task.id);
         }
       });
     },
@@ -249,7 +250,7 @@ export function createDefaultRegistry(): CommandRegistry {
     });
   }
 
-  add<{ tags: string[] } | undefined>({
+  add<{ tags: readonly string[] } | { toggle: string } | undefined>({
     id: 'task.setTags',
     title: 'Tags',
     keys: [{ keys: '#', when: notEditing }],
@@ -257,7 +258,16 @@ export function createDefaultRegistry(): CommandRegistry {
     run: async (ctx, args) => {
       if (args === undefined) return ui(ctx).openPicker('tags');
       await undoable(ctx, 'Set tags', async (tx) => {
-        for (const t of ctx.selection) await setTagsTx(tx, ctx.core, t, args.tags);
+        if ('tags' in args) {
+          for (const t of ctx.selection) await setTagsTx(tx, ctx.core, t, args.tags);
+          return;
+        }
+        // [CMD-25] Add the tag to all, or remove it from all when every one has it; leave the rest.
+        const tag = normalizeTag(args.toggle);
+        const current = new Map<string, string[]>();
+        for (const t of ctx.selection) current.set(t, await tagsOf(ctx.core, t));
+        const allHave = [...current.values()].every((tags) => tags.includes(tag));
+        for (const [t, tags] of current) await setTagsTx(tx, ctx.core, t, allHave ? tags.filter((x) => x !== tag) : [...tags, tag]);
       });
     },
   });
@@ -266,12 +276,25 @@ export function createDefaultRegistry(): CommandRegistry {
     ['task.setPriority', 'Priority', 'P', 'priority'],
     ['task.setProperty', 'Set any property…', '.', undefined],
   ] as const) {
-    add<{ key?: string; value: unknown } | undefined>({
+    add<{ key?: string; value: unknown } | { key?: string; toggle: string } | undefined>({
       id, title, keys: [{ keys, when: notEditing }], when: hasSelection,
       run: async (ctx, args) => {
         const key = fixedKey ?? args?.key;
         if (args === undefined || key === undefined) return ui(ctx).openPicker('property', fixedKey);
         const schema = await ctx.schema();
+        if ('toggle' in args) {
+          // [CMD-25] A multi-select option: add it to all, or remove it from all when every one has it.
+          const rows = await queryTasks(ctx.core, schema, { ids: ctx.selection });
+          const valuesOf = (r: Record<string, unknown>) => (Array.isArray(r[key]) ? (r[key] as string[]) : []);
+          const allHave = rows.length > 0 && rows.every((r) => valuesOf(r).includes(args.toggle));
+          await undoable(ctx, `Set ${key}`, async (tx) => {
+            for (const r of rows) {
+              const values = valuesOf(r);
+              await setPropertyTx(tx, ctx.core, schema, r.id, key, allHave ? values.filter((v) => v !== args.toggle) : [...new Set([...values, args.toggle])]);
+            }
+          });
+          return;
+        }
         await undoable(ctx, `Set ${key}`, async (tx) => {
           for (const t of ctx.selection) await setPropertyTx(tx, ctx.core, schema, t, key, args.value);
         });

@@ -12,7 +12,11 @@ export interface PropertyField {
   display: string | null;
 }
 
-const props = defineProps<{ field: PropertyField }>();
+const props = defineProps<{
+  field: PropertyField;
+  /** [UI-51] Several tasks with different values: say "Mixed" instead of "Add …". */
+  mixed?: boolean | undefined;
+}>();
 const emit = defineEmits<{ set: [value: unknown]; pick: [] }>();
 
 const draft = ref('');
@@ -45,18 +49,19 @@ function commit() {
 
 <template>
   <button v-if="field.type === 'select' || field.type === 'multi_select' || field.type === 'date'" type="button" class="picker" @click="emit('pick')">
-    <span v-if="field.display" :class="{ primary: field.key === 'priority' }">{{ field.display }}</span>
+    <span v-if="mixed">Mixed</span>
+    <span v-else-if="field.display" :class="{ primary: field.key === 'priority' }">{{ field.display }}</span>
     <span v-else class="placeholder">Add {{ field.name.toLowerCase() }}</span>
   </button>
   <label v-else-if="field.type === 'boolean'" class="bool">
-    <input type="checkbox" :checked="field.value === true" @change="emit('set', ($event.target as HTMLInputElement).checked)" />
+    <input type="checkbox" :checked="field.value === true" :indeterminate="mixed" @change="emit('set', ($event.target as HTMLInputElement).checked)" />
   </label>
   <input
     v-else
     v-model="draft"
     class="text"
     :aria-label="field.name"
-    :placeholder="`Add ${field.name.toLowerCase()}`"
+    :placeholder="mixed ? 'Mixed' : `Add ${field.name.toLowerCase()}`"
     @keydown.enter.prevent="commit"
     @blur="commit"
   />

@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- With several tasks selected, the detail pane (Space, or "N selected" in the header) edits them together: When, Due, Deadline, Tags and properties show the shared value or "Mixed", and a new value applies to all. It also has Complete, Move to… and Delete for all of them.
 - Right-clicking a task opens a small menu: New task below, New subtask, Delete (each shows its key). With several tasks selected it offers Delete for all of them.
 - Keyboard: `⌫` (or Delete) deletes the selected tasks and their subtasks, with Undo in the toast ("Deleted “Plan trip” and 4 subtasks"). `⌘A` selects every task in the view, and `Esc` clears the selection once nothing else is open. With several tasks selected, the header says how many.
 - Date pickers (do date, due date, deadline and date properties) have a month calendar. Click a day, or press Tab to move into the calendar and use the arrow keys, PageUp/PageDown (month) and Home/End (week), then Enter. A date you type shows in the calendar. Weeks start on the day set in Settings.
@@ -30,6 +31,9 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - Existing data is migrated once: the tasks the old Inbox showed are marked as in the Inbox.
 
 ### Fixed
+- With several tasks selected, choosing a tag (or a multi-select option) replaced each task's whole list; it now adds it to all, or removes it from all when every one has it.
+- Completing a selection that mixed open and done tasks reopened the done ones; it now completes the open ones.
+- Closing a picker with Esc could also close the detail pane behind it, and after clicking an item in a multi-select picker Esc did nothing.
 - In a picker (Move to…, dates, tags, the palette), pressing Enter right after typing sometimes did nothing or picked an old match, because the top item wasn't highlighted yet. Enter now always picks the top match.
 - This week and Upcoming now show a task's parent, muted, above its subtasks in each day. Grouping by date used to switch the view to a flat list silently, whatever its Hierarchy setting said; the setting is now respected.
 - In a narrow window, the filter pill no longer overlaps the date under a view's title: it moves to its own line and is shortened with an ellipsis.

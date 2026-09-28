@@ -85,8 +85,13 @@ function onEnter(e: KeyboardEvent) {
 const onPick = (value: unknown) => {
   if (typeof value !== 'string' || !value) return;
   emit('pick', value);
-  if (props.multi) query.value = '';
-  else open.value = false;
+  if (!props.multi) {
+    open.value = false;
+    return;
+  }
+  query.value = '';
+  // A click leaves focus on the option, where the combobox swallows Esc: go back to the text box.
+  void nextTick(() => document.querySelector<HTMLInputElement>('.pk-dialog .pk-input')?.focus());
 };
 </script>
 

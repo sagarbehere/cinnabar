@@ -1,0 +1,54 @@
+import type { Page } from '@playwright/test';
+import { expect, pickerOpen, row, test } from './support';
+
+const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
+const pane = (page: Page) => page.getByRole('complementary', { name: 'Task details' });
+const field = (page: Page, label: string) => pane(page).locator('.field', { has: page.locator('.label', { hasText: new RegExp(`^${label}$`) }) });
+
+async function selectTwo(page: Page) {
+  await page.keyboard.press(`${mod}+8`); // All tasks: the tasks stay in view while we change them
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('All tasks');
+  await row(page, 'Pay property tax').click();
+  await row(page, 'Send invoice').click({ modifiers: [mod] });
+}
+
+test.describe('the pane for several tasks', () => {
+  test('[UI-49] [UI-51] "2 selected" opens the pane: shared values, Mixed where they differ, set for all at once', async ({ app: page }) => {
+    await selectTwo(page);
+    await page.getByRole('button', { name: '2 selected' }).click();
+    await expect(pane(page)).toContainText('2 tasks selected');
+    await expect(field(page, 'When')).toContainText('Mixed'); // Sun 27 vs Thu 24
+    await expect(field(page, 'Tags')).toContainText('Mixed'); // #admin vs none
+
+    await field(page, 'When').getByRole('button').click();
+    await pickerOpen(page, 'When');
+    await page.keyboard.type('oct 9');
+    await page.keyboard.press('Enter');
+    await expect(field(page, 'When')).toContainText('9 Oct');
+    await expect(field(page, 'When')).not.toContainText('Mixed');
+
+    // [CMD-25] Choosing #admin adds it where it's missing; the pane then shows it as shared.
+    await field(page, 'Tags').getByRole('button').click();
+    await pickerOpen(page, 'Tags');
+    await page.keyboard.type('admin');
+    await page.getByRole('option', { name: '#admin' }).click();
+    await page.keyboard.press('Escape');
+    await expect(field(page, 'Tags')).toHaveText(/#admin/);
+
+    await pane(page).getByRole('button', { name: 'Complete 2 tasks' }).click();
+    await expect(row(page, 'Send invoice').getByRole('checkbox')).toHaveAttribute('aria-checked', 'true');
+    await expect(row(page, 'Pay property tax').getByRole('checkbox')).toHaveAttribute('aria-checked', 'true');
+    await expect(pane(page).getByRole('button', { name: 'Reopen 2 tasks' })).toBeVisible();
+  });
+
+  test('[UI-51] Space opens it from the keyboard, and Delete removes them all', async ({ app: page }) => {
+    await selectTwo(page);
+    await page.getByRole('tree').focus();
+    await page.keyboard.press('Space');
+    await expect(pane(page)).toContainText('2 tasks selected');
+    await pane(page).getByRole('button', { name: 'Delete 2 tasks' }).click();
+    await expect(page.getByRole('status')).toContainText('Deleted 2 tasks');
+    await expect(row(page, 'Send invoice')).toHaveCount(0);
+    await expect(pane(page)).toHaveCount(0); // [UI-48] its tasks left the list
+  });
+});

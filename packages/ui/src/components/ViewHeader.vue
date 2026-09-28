@@ -3,8 +3,12 @@
 import FilterPill from './FilterPill.vue';
 import Icon, { type IconName } from './Icon.vue';
 
-defineProps<{ title: string; icon: IconName; tone?: string | undefined; filled?: boolean | undefined; subtitle: string; filterSummary: string }>();
-defineEmits<{ 'edit-filter': []; options: [] }>();
+defineProps<{
+  title: string; icon: IconName; tone?: string | undefined; filled?: boolean | undefined; subtitle: string; filterSummary: string;
+  /** [UI-49] How many tasks are selected (shown from two up, as a button that opens the pane). */
+  selected?: number | undefined;
+}>();
+defineEmits<{ 'edit-filter': []; options: []; 'open-selection': [] }>();
 </script>
 
 <template>
@@ -14,7 +18,9 @@ defineEmits<{ 'edit-filter': []; options: [] }>();
         <span class="glyph" :class="tone"><Icon :name="icon" :size="26" :filled="filled" :stroke="1.5" /></span>
         <h1 class="title">{{ title }}</h1>
       </div>
-      <div class="subtitle">{{ subtitle }}</div>
+      <div class="subtitle">
+        {{ subtitle }}<template v-if="(selected ?? 0) > 1"> · <button type="button" class="selected" @click="$emit('open-selection')">{{ selected }} selected</button></template>
+      </div>
     </div>
     <!-- When the list is narrow, these wrap onto their own line under the title ([UI-04]). -->
     <div class="actions">
@@ -71,6 +77,15 @@ defineEmits<{ 'edit-filter': []; options: [] }>();
 
 .actions > :first-child {
   min-width: 0;
+}
+
+.selected {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--acc);
+  font: inherit;
+  cursor: pointer;
 }
 
 .options {

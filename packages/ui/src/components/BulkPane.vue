@@ -1,0 +1,142 @@
+<script setup lang="ts">
+// [UI-51] The detail pane for several selected tasks: the fields they can share, "Mixed" where
+// they differ, and actions for all of them. Choosing a value applies it to every one ([CMD-25]).
+import FieldRow from './FieldRow.vue';
+import Icon from './Icon.vue';
+import PropertyEditor, { type PropertyField } from './PropertyEditor.vue';
+
+export interface BulkField {
+  kind: 'do_date' | 'due_date' | 'deadline' | 'tags';
+  label: string;
+  /** The shared value as shown, or null when none of them has one. */
+  text: string | null;
+  mixed: boolean;
+}
+
+defineProps<{ count: number; fields: readonly BulkField[]; properties: readonly (PropertyField & { mixed: boolean })[]; allDone: boolean }>();
+const emit = defineEmits<{
+  pick: [kind: BulkField['kind'] | 'property', key?: string];
+  'set-property': [key: string, value: unknown];
+  complete: [];
+  move: [];
+  delete: [];
+  close: [];
+}>();
+</script>
+
+<template>
+  <aside class="pane" aria-label="Task details">
+    <div class="top">
+      <h2 class="count">{{ count }} tasks selected</h2>
+      <button type="button" class="close" aria-label="Close details" @click="emit('close')"><Icon name="close" :size="16" /></button>
+    </div>
+
+    <div class="fields">
+      <FieldRow v-for="f in fields" :key="f.kind" :label="f.label">
+        <button type="button" class="value" :class="{ empty: !f.text && !f.mixed }" @click="emit('pick', f.kind)">
+          {{ f.mixed ? 'Mixed' : (f.text ?? `Add ${f.label.toLowerCase()}`) }}
+        </button>
+      </FieldRow>
+    </div>
+
+    <div v-if="properties.length" class="section">Properties</div>
+    <div class="fields">
+      <FieldRow v-for="p in properties" :key="p.key" :label="p.name">
+        <PropertyEditor
+          :field="p.mixed ? { ...p, value: null, display: null } : p"
+          :mixed="p.mixed"
+          @set="(v) => emit('set-property', p.key, v)"
+          @pick="emit('pick', 'property', p.key)"
+        />
+      </FieldRow>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="action" @click="emit('complete')">{{ allDone ? 'Reopen' : 'Complete' }} {{ count }} tasks</button>
+      <button type="button" class="action" @click="emit('move')">Move to…</button>
+      <button type="button" class="action danger" @click="emit('delete')">Delete {{ count }} tasks</button>
+    </div>
+  </aside>
+</template>
+
+<style scoped>
+.pane {
+  width: 408px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 28px 32px;
+  background: var(--pane);
+  border-left: 1px solid var(--line);
+  overflow-y: auto;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.count {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 500;
+}
+
+.close {
+  display: flex;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mute);
+  cursor: pointer;
+}
+
+.value {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.value.empty {
+  color: var(--mute);
+}
+
+.section {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.action {
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.action.danger {
+  color: var(--red);
+}
+</style>

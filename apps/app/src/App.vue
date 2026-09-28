@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {
-  AppShell, DetailPane, DragOverlay, Icon, PickerDialog, PropertySettings, SettingsScreen, Sidebar, TaskList, Toast, ViewEditor, ViewHeader, browserThemeHost, startTheme,
+  AppShell, BulkPane, DetailPane, DragOverlay, Icon, PickerDialog, PropertySettings, SettingsScreen, Sidebar, TaskList, Toast, ViewEditor, ViewHeader, browserThemeHost, startTheme,
 } from '@cmtodo/ui';
 import { nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { devClock, devLinger, devSeed } from './dev';
@@ -30,7 +30,9 @@ function onKey(e: KeyboardEvent) {
     return;
   }
   if (!s || s.state.picker) return; // the open picker handles its own keys
-  if ((e.target as Element | null)?.closest?.('[role=menu]')) return; // [UI-50] the right-click menu handles its own keys
+  // The right-click menu ([UI-50]) and dialogs (pickers) handle their own keys, Esc included: an Esc
+  // that closes a picker must not also close the pane behind it.
+  if ((e.target as Element | null)?.closest?.('[role=menu], [role=dialog]')) return;
   if (s.state.editingId) return; // an inline edit has started, even if its input isn't focused yet
   if (s.state.screen !== 'list') {
     // The editor and settings handle their own keys; Escape closes them from anywhere.
@@ -215,8 +217,10 @@ async function rename(id: string, title: string) {
       :filled="store.header.value.filled"
       :subtitle="store.header.value.subtitle"
       :filter-summary="store.header.value.summary"
+      :selected="store.state.selection.length"
       @edit-filter="store.run('view.edit')"
       @options="store.run('view.edit')"
+      @open-selection="store.state.detailOpen = true"
     />
     <TaskList
       ref="list"
@@ -248,8 +252,21 @@ async function rename(id: string, title: string) {
     </template>
 
     <template #detail>
+      <BulkPane
+        v-if="store.state.detailOpen && store.bulk.value"
+        :count="store.bulk.value.count"
+        :fields="store.bulk.value.fields"
+        :properties="store.bulk.value.properties"
+        :all-done="store.bulk.value.allDone"
+        @pick="(kind, key) => store!.pickField(kind, key)"
+        @set-property="(key, value) => store!.run('task.setProperty', { key, value })"
+        @complete="store.run('task.toggleComplete')"
+        @move="store.run('task.moveTo')"
+        @delete="store.run('task.delete')"
+        @close="store.state.detailOpen = false"
+      />
       <DetailPane
-        v-if="store.state.detailOpen && store.detail.value"
+        v-else-if="store.state.detailOpen && store.detail.value"
         :task="store.detail.value.task"
         :breadcrumb="store.detail.value.breadcrumb"
         :properties="store.detail.value.properties"

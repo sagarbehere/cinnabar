@@ -2,7 +2,7 @@
 
 Where development stands, what is waiting on whom, and what to do next. Keep this file current: update it at the end of every session that changes the state below. The rules themselves live in `spec/`, the reasons in `adr/`; this file only says where we are.
 
-_Last updated: 2026-09-28, after step 2 of the list-editing plan (right-click menu)._
+_Last updated: 2026-09-28, after step 3 of the list-editing plan (the pane for several tasks)._
 
 ## Phases
 
@@ -48,11 +48,11 @@ _Last updated: 2026-09-28, after step 2 of the list-editing plan (right-click me
   - [FILT-14], [FILT-15], [UI-43] (owner's decisions, 2026-09-28): grouping by date no longer forces flat mode. In context mode a parent is repeated, dimmed, in each day group; rows are keyed `<task id>@<group>` so the cursor, clicks and screen readers tell the copies apart. Flat mode shows no parents, only a "↳" hint. Dimmed rows use style A.
   - ADR 023 (accepted 2026-09-28): views show only their matches (the "Show N completed" row, [UI-14]–[UI-16], is removed); parents show the number of open tasks below them at all levels ([UI-10]); the header shows the view's task count ([UI-04]).
   - ADR 024 (accepted 2026-09-28): no cancelled status; stored `cancelled` becomes `done` on every load/refresh, and the unedited Logbook moves to `done` ([DATA-06], [DATA-07], [DATA-33]).
-  - Owner's list-editing plan (2026-09-28), steps 1–2 of 4: `⌫` delete with a descriptive Undo toast ([CMD-23]), `N` = new task below / `⌘N` = new top-level task ([CMD-22]), `⇧N` opens a collapsed parent ([CMD-19]), `⌘A` / `Esc` ([CMD-24]), "· N selected" in the header ([UI-49]). Step 2: the right-click menu ([UI-50]). Still to do, in order: the detail pane as a bulk panel for several tasks, and continuous inline entry replacing the new-task dialog.
+  - Owner's list-editing plan (2026-09-28), steps 1–3 of 4: `⌫` delete with a descriptive Undo toast ([CMD-23]), `N` = new task below / `⌘N` = new top-level task ([CMD-22]), `⇧N` opens a collapsed parent ([CMD-19]), `⌘A` / `Esc` ([CMD-24]), "· N selected" in the header ([UI-49]). Step 2: the right-click menu ([UI-50]). Step 3: the detail pane for several tasks ([UI-51]), with tags and multi-select options added or removed across all ([CMD-25]) and mixed completion completing the open ones ([CMD-26]). Still to do: continuous inline entry replacing the new-task dialog.
   - ADR 022 (accepted 2026-09-28): date pickers have a month calendar built on Reka UI's `Calendar`, with `@internationalized/date` as a new direct dependency ([UI-47]). Reka handles the arrow keys and Enter; PageUp/PageDown and Home/End are ours.
-- **Checks as of list-editing step 2:**
-  - `npm run verify` passes: 249 unit tests, 114 E2E tests (Chromium and WebKit) and 47 visual snapshots.
-  - `npm run phase:exit` passes: 239 spec IDs, 202 tested, 13 manual, 24 scheduled for later phases.
+- **Checks as of list-editing step 3:**
+  - `npm run verify` passes: 251 unit tests, 118 E2E tests (Chromium and WebKit) and 48 visual snapshots.
+  - `npm run phase:exit` passes: 242 spec IDs, 205 tested, 13 manual, 24 scheduled for later phases.
 - **The macOS app** was rebuilt at `apps/app/src-tauri/target/debug/bundle/macos/CM Todo.app`.
 
 ## Waiting on the owner
@@ -73,6 +73,8 @@ Known consequences of the current design. They are documented, not bugs, but the
 - **Built-in views are migrated only if unedited.** An edited Inbox, Anytime or Someday keeps its old filter ([DATA-29], [DATA-32]).
 
 ## What to do next
+
+0. **Known flaky test:** `tests/e2e/phase3.spec.ts` "[PROP-03] [PROP-04] …" in WebKit sometimes can't find the "Delete Energy level" confirmation after "Delete…" (6 of 12 repeated runs failed on commit `7f4bfb3`; 12 of 12 passed after step 3, but it failed once in a full run). Investigate before Phase 4.
 
 1. **While the daily-use period runs:** handle the owner's feedback. For each report:
    - find the cause, and change the spec first (or write an ADR for design changes, status `proposed` until the owner accepts);
