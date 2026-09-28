@@ -2,7 +2,7 @@
  * The only place the display name is written. `tauri.conf.json` productName and
  * window titles read it at build time, so renaming the app is a one-line change.
  */
-export const APP_DISPLAY_NAME = 'CM Todo';
+export const APP_DISPLAY_NAME = 'Cinnabar';
 
 // Permanent identifiers. Never rename these, and keep the display name out of them.
 export const BUNDLE_ID = 'com.codemastery.todos';

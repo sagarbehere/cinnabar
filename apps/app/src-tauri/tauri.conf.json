@@ -1,6 +1,6 @@
 {
   "$schema": "../../../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "CM Todo",
+  "productName": "Cinnabar",
   "version": "0.1.0",
   "identifier": "com.codemastery.todos",
   "build": {
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "CM Todo",
+        "title": "Cinnabar",
         "width": 1280,
         "height": 820,
         "minWidth": 900,

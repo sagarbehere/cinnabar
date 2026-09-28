@@ -46,7 +46,7 @@ Changes from the owner's daily use, all spec-first and accepted. Day 1 (2026-09-
 - **Layout:** the filter pill wraps under the title in a narrow window ([UI-04]); custom properties appear by name in the editor's field lists ([UI-21]); long titles wrap instead of being cut off, with the checkbox and chips level with the first line (owner chose option B, [UI-56]); in a list narrower than 560px the chips move under the title (owner chose N3; 2026-09-28).
 - **Robustness from the bug review** (see "Bug patterns" below): a refresh never discards what the user is in the middle of ([UI-53]); the picker's Enter always picks the top match; siblings are drawn in stored order-key order.
 
-**Checks now:** `npm run verify` passes (259 unit tests, 192 E2E tests in Chromium and WebKit, 50 visual snapshots); `npm run phase:exit` passes (252 spec IDs: 215 tested, 13 manual, 24 scheduled for later phases). The macOS app is rebuilt at `apps/app/src-tauri/target/debug/bundle/macos/CM Todo.app`.
+**Checks now:** `npm run verify` passes (259 unit tests, 192 E2E tests in Chromium and WebKit, 50 visual snapshots); `npm run phase:exit` passes (252 spec IDs: 215 tested, 13 manual, 24 scheduled for later phases). The macOS app is rebuilt at `apps/app/src-tauri/target/debug/bundle/macos/Cinnabar.app`.
 
 ## Where the newer mechanisms live
 
@@ -133,7 +133,7 @@ Most bugs found during the daily-use fixes fell into these patterns. Check new w
   - leave `/Users/sagar/experiments/finzytrack` alone;
   - opinionated only where needed: user-changeable defaults over locked behaviour, and plain view filters over hidden per-view rules;
   - say task / subtask / parent / branch, never "project".
-- **Build the macOS app:** `cd apps/app && PATH="$HOME/.cargo/bin:$PATH" npx tauri build --debug --bundles app`.
+- **Build the macOS app:** `cd apps/app && PATH="$HOME/.cargo/bin:$PATH" npx tauri build --debug --bundles app` (builds `Cinnabar.app`; the name comes from `APP_DISPLAY_NAME`).
 - **Dev URL hooks** (development build only):
   - `?seed=fixture&today=2026-09-27`: fixture data, fixed date;
   - `?seed=large`;

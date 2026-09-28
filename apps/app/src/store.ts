@@ -1,6 +1,7 @@
 // App state: wires core, storage and the UI. Components render it; every change goes through
 // a command ([CMD-02]).
 import {
+  APP_DISPLAY_NAME,
   blankTaskRow, builtinViewId, CoreError, createContext, createDefaultRegistry, displayOutline, dropRuleProblems, ensureBuiltinViews,
   convertCancelled, formatKeys, isDropTarget, loadSchema, loadSidebarGroups, loadViews, migrateInboxFlag, migrateInboxSubtaskOrder, migrateInheritedFields, migrateNoCancelled, moveToTargets, planViewRules, previewTypeChange, propertyUsage, queryTasks,
   repairCycles, UndoStack, viewNeedsRepair, weekStart, withTasksView,
@@ -363,7 +364,7 @@ export async function createAppStore(o: AppOptions) {
       else toast(failed?.message ?? `Already in ${e.viewName}`);
     } else if (e.type === 'undoable') toast(e.label, 'Undo');
     else if (e.type === 'export') {
-      o.download?.(`cm-todo-export-${state.today}.json`, JSON.stringify(e.file, null, 2)); // [EXP-01]
+      o.download?.(`${APP_DISPLAY_NAME.toLowerCase().replace(/\s+/g, '-')}-export-${state.today}.json`, JSON.stringify(e.file, null, 2)); // [EXP-01]
       toast('Exported all data');
     } else if (e.type === 'imported') toast(`Imported: ${e.inserted} added, ${e.updated} updated, ${e.skipped} unchanged`);
   }

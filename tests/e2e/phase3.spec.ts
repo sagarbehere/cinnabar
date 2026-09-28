@@ -1,4 +1,5 @@
 import { expect, pickerOpen, syncedChange, test } from './support';
+import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
 
 const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
 
@@ -178,6 +179,6 @@ test.describe('settings', () => {
     const download = page.waitForEvent('download');
     await settings.getByRole('button', { name: 'Export all data as JSON' }).click();
     const file = await download;
-    expect(file.suggestedFilename()).toMatch(/\.json$/);
+    expect(file.suggestedFilename()).toBe(`${APP_DISPLAY_NAME.toLowerCase().replace(/\s+/g, '-')}-export-2026-09-27.json`);
   });
 });

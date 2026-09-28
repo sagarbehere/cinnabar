@@ -21,7 +21,7 @@ Windows, Android and web come later or never. Don't build for later targets earl
 
 ## Naming
 
-- Display name: **CM Todo** (working name). It appears in exactly one place: `APP_DISPLAY_NAME` in `packages/core/src/app-info.ts`, which `tauri.conf.json` `productName` and window titles read at build time.
+- Display name: **Cinnabar** (chosen 2026-09-28; the working name was CM Todo). It appears in exactly one place: `APP_DISPLAY_NAME` in `packages/core/src/app-info.ts`, which `tauri.conf.json` `productName` and window titles read at build time.
 - **Permanent, never rename:** bundle identifier `com.codemastery.todos` (decides macOS/iOS data and keychain locations and App Store identity).
 - Other permanent internal identifiers stay neutral and never contain the display name: storage/database name `todos`, export format `codemastery-todos-export`, MCP server name `todos`, agent system user `todos-agent`.
 - Repo `cm-todo`, packages `@cmtodo/*`. These can be renamed later at low cost.

@@ -1,4 +1,4 @@
-# CM Todo docs
+# Cinnabar docs
 
 `docs/` is the **source of truth**. The docs describe what the code does, always; tooling enforces it.
 
