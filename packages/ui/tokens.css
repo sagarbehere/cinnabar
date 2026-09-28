@@ -24,6 +24,7 @@
   --font-body: 'Instrument Sans', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
   --radius-row: 8px;
+  --radius-join: 3px; /* [UI-54] where two selected rows meet */
   --radius-control: 7px;
   --row-h: 38px;
   --indent: 28px;

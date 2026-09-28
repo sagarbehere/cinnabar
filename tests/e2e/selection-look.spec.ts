@@ -1,12 +1,13 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, row, test } from './support';
 
-const css = (l: Locator, prop: string) => l.evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), prop);
+/** A computed style of the row's selection highlight (its ::before layer). */
+const before = (l: Locator, prop: string) => l.evaluate((el, p) => getComputedStyle(el, '::before').getPropertyValue(p), prop);
 const selectedText = (page: Page) => page.evaluate(() => window.getSelection()?.toString() ?? '');
 const pane = (page: Page) => page.getByRole('complementary', { name: 'Task details' });
 
 test.describe('how a selection looks and behaves with the mouse', () => {
-  test('[UI-54] a shift-click range is one block, and no text gets selected', async ({ app: page }) => {
+  test('[UI-54] a shift-click range reads as one group of separate tasks, and no text gets selected', async ({ app: page }) => {
     await row(page, 'Evolu spike').click();
     await row(page, 'Relay on sync host with Access bypass').click({ modifiers: ['Shift'] });
     expect(await selectedText(page)).toBe('');
@@ -22,15 +23,16 @@ test.describe('how a selection looks and behaves with the mouse', () => {
 
     await row(page, 'Evolu spike').click();
     await row(page, 'Relay on sync host with Access bypass').click({ modifiers: ['Shift'] });
+    // Each selected row has its own highlight (a layer behind it): 2px apart from the next selected
+    // row, slightly rounded where they meet, fully rounded at the ends of the run.
     const first = row(page, 'Evolu spike');
     const middle = row(page, 'iOS persistence test');
     const last = row(page, 'Relay on sync host with Access bypass');
-    expect(await css(first, 'border-top-left-radius')).not.toBe('0px');
-    expect(await css(first, 'border-bottom-left-radius')).toBe('0px');
-    expect(await css(middle, 'border-top-left-radius')).toBe('0px');
-    expect(await css(middle, 'border-bottom-left-radius')).toBe('0px');
-    expect(await css(last, 'border-top-left-radius')).toBe('0px');
-    expect(await css(last, 'border-bottom-left-radius')).not.toBe('0px');
+    const join = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--radius-join').trim());
+    const end = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--radius-row').trim());
+    expect([await before(first, 'border-top-left-radius'), await before(first, 'border-bottom-left-radius'), await before(first, 'bottom')]).toEqual([end, join, '2px']);
+    expect([await before(middle, 'border-top-left-radius'), await before(middle, 'border-bottom-left-radius'), await before(middle, 'bottom')]).toEqual([join, join, '2px']);
+    expect([await before(last, 'border-top-left-radius'), await before(last, 'border-bottom-left-radius'), await before(last, 'bottom')]).toEqual([join, end, '0px']);
   });
 
   test('[UI-31] the keyboard cursor outline hides after a click and shows again after a key', async ({ app: page }) => {

@@ -98,7 +98,8 @@ test.describe('layout', () => {
     expect(chips.x + chips.width).toBeGreaterThan((await box(child)).x + (await box(child)).width - 20);
     for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown');
     const selected = await token(page, '--row-sel');
-    await expect.poll(() => css(child, 'background-color')).toBe(selected);
+    // [UI-54] The highlight is a layer behind the row (so selected neighbours can sit 2px apart).
+    await expect.poll(() => child.evaluate((el) => getComputedStyle(el, '::before').backgroundColor)).toBe(selected);
   });
 });
 

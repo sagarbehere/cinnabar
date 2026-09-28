@@ -118,19 +118,33 @@ const cancel = () => {
   cursor: default;
 }
 
-.row.selected {
+/*
+ * [UI-54] The selection highlight is a layer behind the row, so it can stop 2px short of a selected
+ * row below and round the meeting corners less, without clipping the row or its cursor outline.
+ */
+.row {
+  position: relative;
+  isolation: isolate;
+}
+
+.row.selected::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: var(--radius-row);
   background: var(--row-sel);
 }
 
-/* [UI-54] Adjacent selected rows form one block, rounded only at its ends. */
-.row.selected.join-above {
-  border-top-left-radius: 0;
-  border-top-right-radius: 0;
+.row.selected.join-above::before {
+  border-top-left-radius: var(--radius-join);
+  border-top-right-radius: var(--radius-join);
 }
 
-.row.selected.join-below {
-  border-bottom-left-radius: 0;
-  border-bottom-right-radius: 0;
+.row.selected.join-below::before {
+  bottom: 2px;
+  border-bottom-left-radius: var(--radius-join);
+  border-bottom-right-radius: var(--radius-join);
 }
 
 .title-input {

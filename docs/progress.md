@@ -2,7 +2,7 @@
 
 Where development stands, what is waiting on whom, and what to do next. Keep this file current: update it at the end of every session that changes the state below. The rules themselves live in `spec/`, the reasons in `adr/`; this file only says where we are.
 
-_Last updated: 2026-09-28, after the selection look and double-click ([UI-31], [UI-54], [UI-55])._
+_Last updated: 2026-09-28, after the selection look (option A: separate highlights, 2px apart, [UI-54])._
 
 ## Phases
 
