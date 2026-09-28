@@ -13,7 +13,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - Date pickers (do date, due date, deadline and date properties) have a month calendar. Click a day, or press Tab to move into the calendar and use the arrow keys, PageUp/PageDown (month) and Home/End (week), then Enter. A date you type shows in the calendar. Weeks start on the day set in Settings.
 
 ### Changed
-- In the entry row, Enter now adds the task and finishes, so there is no empty row left to dismiss with Esc. To add several in a row, press ⇧Enter after each one (Tab / ⇧Tab still nest the next one), and Enter after the last.
+- In the entry row, Enter now adds the task and finishes, so there is no empty row left to dismiss with Esc. To add several in a row, press ⇧Enter after each one (Tab / ⇧Tab still nest the next one), and Enter after the last. Once you've typed a title, a faint "⏎ done · ⇧⏎ add another" at the end of the row says so.
 - The toast after creating a task names it: "New task “Buy milk” · Undo" (or "New subtask …"), like the toast after deleting one.
 - Long task titles wrap onto more lines in the list instead of being cut off with "…". The checkbox and chips stay level with the first line; one-line rows look as before. In a narrow list (a small window with the detail pane open), each task's chips move to a line under its title, so titles are never squeezed.
 - Creating tasks happens in the list, with no dialog: `N`, `⇧N`, `⌘N` or "New to-do" open an entry row where the task will go. Type a title and press Enter, and the next row opens right below it, so you can add several in a row; `Tab` makes the next one a subtask of the task above, `⇧Tab` moves it back out. `Esc` (or Enter on an empty row) finishes, and the selection stays where it was.

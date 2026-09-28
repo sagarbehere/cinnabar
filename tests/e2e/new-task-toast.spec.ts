@@ -65,3 +65,29 @@ test('[CMD-27] ⇧Enter keeps adding; Enter on the last one finishes without an 
   await expect(page.locator('.entry-input')).toHaveCount(0);
   for (const t of ['Bread', 'Eggs', 'Butter']) await expect(page.getByRole('treeitem').filter({ hasText: t })).toHaveCount(1);
 });
+
+test('[UI-52] the entry row shows "⏎ done · ⇧⏎ add another" once a title is typed, except in a narrow list', async ({ app: page }) => {
+  const hint = page.locator('.entry-hint');
+  await page.keyboard.press(`${mod}+N`);
+  const input = await entryOpen(page);
+  await expect(hint).toHaveCount(0);
+  await page.keyboard.type('Buy milk');
+  await expect(hint).toBeVisible();
+  await expect(hint).toHaveText('⏎ done · ⇧⏎ add another');
+  await expect(input).toHaveAccessibleDescription('⏎ done · ⇧⏎ add another');
+  await page.keyboard.press(`${mod}+A`);
+  await page.keyboard.press('Backspace');
+  await expect(hint).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  // A narrow list (a small window with the detail pane open) leaves the hint out.
+  await page.setViewportSize({ width: 1100, height: 760 });
+  await page.getByRole('treeitem').filter({ hasText: 'Send invoice' }).first().dblclick();
+  await expect(page.getByLabel('Task details')).toBeVisible();
+  await page.getByRole('tree').focus();
+  await page.keyboard.press(`${mod}+N`);
+  const narrowInput = await entryOpen(page);
+  await page.keyboard.type('Buy milk');
+  await expect(narrowInput).toHaveValue('Buy milk');
+  await expect(hint).toBeHidden();
+});

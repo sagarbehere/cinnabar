@@ -336,8 +336,11 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
             class="entry-input"
             :placeholder="entry?.placeholder"
             :aria-label="`${entry?.placeholder ?? 'New task'} title`"
+            :aria-describedby="entryText.trim() ? 'entry-hint' : undefined"
             @keydown="onEntryKey"
           />
+          <!-- [UI-52] Once there's a title to save: which key finishes and which adds another (ADR 026). -->
+          <span v-if="entryText.trim()" id="entry-hint" class="entry-hint"><b>⏎</b> done · <b>⇧⏎</b> add another</span>
         </div>
         <TaskRow
           v-else-if="r.row.kind === 'task'"
@@ -492,6 +495,24 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
   gap: 10px;
   min-height: var(--row-h);
   padding-right: 12px;
+}
+
+.entry-hint {
+  flex-shrink: 0;
+  font-size: 12.5px;
+  color: var(--mute);
+  white-space: nowrap;
+}
+
+.entry-hint b {
+  font-weight: 500;
+}
+
+/* [UI-52] A narrow list keeps the whole row for the title. */
+@container list (width < 560px) {
+  .entry-hint {
+    display: none;
+  }
 }
 
 .entry-gutter {

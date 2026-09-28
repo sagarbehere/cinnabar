@@ -34,7 +34,7 @@ Changes from the owner's daily use, all spec-first and accepted. Day 1 (2026-09-
 - **Creating, deleting, keys:**
   - `⌫` deletes with a descriptive Undo toast ([CMD-23]); `⌘A` / `Esc` ([CMD-24]); `N` new task below, `⌘N` new top-level, `⇧N` subtask ([CMD-22], [CMD-19]);
   - right-click menu with New task below, New subtask, Delete ([UI-50]); nothing else in it (owner's call);
-  - **inline entry** replaces the new-task dialog ([CMD-27], [UI-52]): Enter adds the task and finishes, ⇧Enter adds it and opens the next row (ADR 026), Tab/⇧Tab for the level (Tab nests under the task just entered), Esc ends; the selection never moves. The entry row sits where its task will appear ([CMD-29]); `⇧N` starts directly below the parent as its first subtask;
+  - **inline entry** replaces the new-task dialog ([CMD-27], [UI-52]): Enter adds the task and finishes, ⇧Enter adds it and opens the next row (ADR 026; a hint shows once a title is typed, owner chose D), Tab/⇧Tab for the level (Tab nests under the task just entered), Esc ends; the selection never moves. The entry row sits where its task will appear ([CMD-29]); `⇧N` starts directly below the parent as its first subtask;
   - keys typed into a text field only edit the text; Esc acts on the innermost thing ([CMD-28]).
 - **Views and hierarchy:**
   - views show only what their filter matches: the "Show N completed" row is gone (ADR 023); parents show the number of open tasks below them at all levels ([UI-10]); the header shows the view's task count ([UI-04]);
@@ -46,7 +46,7 @@ Changes from the owner's daily use, all spec-first and accepted. Day 1 (2026-09-
 - **Layout:** the filter pill wraps under the title in a narrow window ([UI-04]); custom properties appear by name in the editor's field lists ([UI-21]); long titles wrap instead of being cut off, with the checkbox and chips level with the first line (owner chose option B, [UI-56]); in a list narrower than 560px the chips move under the title (owner chose N3; 2026-09-28).
 - **Robustness from the bug review** (see "Bug patterns" below): a refresh never discards what the user is in the middle of ([UI-53]); the picker's Enter always picks the top match; siblings are drawn in stored order-key order.
 
-**Checks now:** `npm run verify` passes (259 unit tests, 190 E2E tests in Chromium and WebKit, 50 visual snapshots); `npm run phase:exit` passes (252 spec IDs: 215 tested, 13 manual, 24 scheduled for later phases). The macOS app is rebuilt at `apps/app/src-tauri/target/debug/bundle/macos/CM Todo.app`.
+**Checks now:** `npm run verify` passes (259 unit tests, 192 E2E tests in Chromium and WebKit, 50 visual snapshots); `npm run phase:exit` passes (252 spec IDs: 215 tested, 13 manual, 24 scheduled for later phases). The macOS app is rebuilt at `apps/app/src-tauri/target/debug/bundle/macos/CM Todo.app`.
 
 ## Where the newer mechanisms live
 
