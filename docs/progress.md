@@ -2,7 +2,7 @@
 
 Where development stands, what is waiting on whom, and what to do next. Keep this file current: update it at the end of every session that changes the state below. The rules themselves live in `spec/`, the reasons in `adr/`; this file only says where we are.
 
-_Last updated: 2026-09-28, after the typed-date fixes ([CMD-21])._
+_Last updated: 2026-09-28, after selection follows the list ([UI-48])._
 
 ## Phases
 
@@ -43,10 +43,11 @@ _Last updated: 2026-09-28, after the typed-date fixes ([CMD-21])._
     - moving to another view, deleting and synced changes still remove it at once;
     - the countdown pauses only while the task is being edited, not while it's selected ([UI-17]).
   - [CMD-21]: typed dates are all or nothing (no guessing from part of the input), "day after tomorrow" works without "the", and "last …" / "… ago" give past dates.
+  - [UI-48]: when a selected task leaves the list, the detail pane closes and the next row is selected (owner chose closing over following, 2026-09-28).
   - ADR 022 (accepted 2026-09-28): date pickers have a month calendar built on Reka UI's `Calendar`, with `@internationalized/date` as a new direct dependency ([UI-47]). Reka handles the arrow keys and Enter; PageUp/PageDown and Home/End are ours.
-- **Checks as of [CMD-21]:**
-  - `npm run verify` passes: 242 unit tests, 83 E2E tests (Chromium and WebKit) and 47 visual snapshots.
-  - `npm run phase:exit` passes: 235 spec IDs, 198 tested, 13 manual, 24 scheduled for later phases.
+- **Checks as of [UI-48]:**
+  - `npm run verify` passes: 242 unit tests, 91 E2E tests (Chromium and WebKit) and 47 visual snapshots.
+  - `npm run phase:exit` passes: 236 spec IDs, 199 tested, 13 manual, 24 scheduled for later phases.
 - **The macOS app** was rebuilt at `apps/app/src-tauri/target/debug/bundle/macos/CM Todo.app`.
 
 ## Waiting on the owner

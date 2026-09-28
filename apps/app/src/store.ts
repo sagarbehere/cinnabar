@@ -140,8 +140,33 @@ export async function createAppStore(o: AppOptions) {
       sort: v.sort, // [VIEW-11]
       ...(groupField ? { groupField } : {}),
     });
+    const before = navigable.value;
     state.outline = outline.items;
     state.count = outline.count;
+    followList(before);
+  }
+
+  /**
+   * [UI-48] Selected tasks that left the list leave the selection and close the detail pane; the
+   * cursor moves to the row that took their place. Tasks that weren't in the list (opened from
+   * the palette) are left alone.
+   */
+  function followList(before: readonly string[]) {
+    const now = new Set(navigable.value);
+    const gone = (id: string) => !now.has(id) && before.includes(id);
+    const leaving = state.selection.filter(gone);
+    const cursorGone = state.activeId !== null && gone(state.activeId);
+    if (!leaving.length && !cursorGone) return;
+    state.selection = state.selection.filter((id) => !gone(id));
+    if (leaving.length) state.detailOpen = false;
+    if (!cursorGone && state.selection.length) return;
+    const from = before.indexOf(cursorGone ? (state.activeId as string) : (leaving[0] as string));
+    const next = before.slice(from + 1).find((id) => now.has(id)) ?? before.slice(0, from).reverse().find((id) => now.has(id));
+    if (!next) {
+      state.activeId = null;
+      state.anchor = null;
+    } else if (state.selection.length) state.activeId = next;
+    else select(next, 'replace');
   }
 
   const loading = new Set<string>();

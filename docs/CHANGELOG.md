@@ -21,6 +21,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - Existing data is migrated once: the tasks the old Inbox showed are marked as in the Inbox.
 
 ### Fixed
+- When the selected task leaves the list (its countdown ends, it's moved to another view or deleted), the detail pane closes and the next row is selected, so ↑/↓ carry on from where you were. Before, the pane kept showing the task and ↓ jumped to the top of the list.
 - Typed dates no longer guess from part of what you typed: "first monday of nov" shows no match instead of this Monday. "day after tomorrow" works without "the", and "last fri" means the Friday just gone instead of the coming one.
 - Reopening a task you just completed (clicking its checkbox again, or Undo) now removes the strikethrough straight away, instead of only after leaving the view.
 
