@@ -38,14 +38,22 @@ const emit = defineEmits<{
 
 const title = ref('');
 const notes = ref('');
+/** [UI-53] The field being typed in: a refresh or a synced edit mustn't overwrite it. */
+const typing = ref<'title' | 'notes' | null>(null);
 watch(
-  () => [props.task.id, props.task.title, props.task.notes],
+  () => props.task.id,
   () => {
     title.value = props.task.title;
     notes.value = props.task.notes ?? '';
   },
   { immediate: true },
 );
+watch(() => props.task.title, (t) => {
+  if (typing.value !== 'title') title.value = t;
+});
+watch(() => props.task.notes, (n) => {
+  if (typing.value !== 'notes') notes.value = n ?? '';
+});
 const when = (d: string | null) => (d === null ? null : d === props.today ? 'Today' : formatDayDate(d, props.today));
 </script>
 
@@ -66,10 +74,19 @@ const when = (d: string | null) => (d === null ? null : d === props.today ? 'Tod
         rows="1"
         aria-label="Title"
         @keydown.enter.prevent="emit('update', 'title', title)"
-        @blur="title !== task.title && emit('update', 'title', title)"
+        @focus="typing = 'title'"
+        @blur="(typing = null), title !== task.title && emit('update', 'title', title)"
       />
     </div>
-    <textarea v-model="notes" class="notes" rows="3" placeholder="Notes" aria-label="Notes" @blur="notes !== (task.notes ?? '') && emit('update', 'notes', notes)" />
+    <textarea
+      v-model="notes"
+      class="notes"
+      rows="3"
+      placeholder="Notes"
+      aria-label="Notes"
+      @focus="typing = 'notes'"
+      @blur="(typing = null), notes !== (task.notes ?? '') && emit('update', 'notes', notes)"
+    />
 
     <div class="fields">
       <FieldRow label="When">

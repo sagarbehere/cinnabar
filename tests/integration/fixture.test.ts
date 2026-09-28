@@ -95,3 +95,28 @@ describe('architecture', () => {
     expect(Object.keys(pkg.dependencies).some((d) => d.startsWith('@evolu/'))).toBe(false);
   });
 });
+
+describe('test data', () => {
+  // Pattern G from the 2026-09-28 bug review: data written by hand, not by the app, broke the first
+  // feature that inserted between two tasks. The fixture and the large dataset must be data the
+  // app could have written itself.
+  it('the fixture and the large dataset have valid order keys and statuses', async () => {
+    const { generateKeyBetween } = await import('fractional-indexing');
+    const { STATUS_VALUES } = await import('../../packages/filter/src/fields');
+    const { loadLargeDataset } = await import('../perf/dataset');
+    for (const [name, load] of [['fixture', loadFixture], ['large', (s: CoreContext['storage']) => loadLargeDataset(s, { tasks: 500 })]] as const) {
+      const c = makeCtx(FIXTURE_TODAY);
+      await load(c.storage);
+      const rows = await c.storage.query<{ id: string; parent_id: string | null; order_key: string; status: string }>({
+        sql: 'SELECT id, parent_id, order_key, status FROM task WHERE isDeleted IS NOT 1 ORDER BY parent_id, order_key', params: [],
+      });
+      for (const r of rows) expect(STATUS_VALUES, `${name}: status of ${r.id}`).toContain(r.status);
+      const byParent = new Map<string | null, string[]>();
+      for (const r of rows) byParent.set(r.parent_id, [...(byParent.get(r.parent_id) ?? []), r.order_key]);
+      for (const keys of byParent.values()) {
+        // Inserting before the first, between each pair and after the last must all work.
+        for (let i = 0; i <= keys.length; i++) expect(() => generateKeyBetween(keys[i - 1] ?? null, keys[i] ?? null), `${name}: key at ${i}`).not.toThrow();
+      }
+    }
+  });
+});

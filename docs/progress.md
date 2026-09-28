@@ -2,7 +2,7 @@
 
 Where development stands, what is waiting on whom, and what to do next. Keep this file current: update it at the end of every session that changes the state below. The rules themselves live in `spec/`, the reasons in `adr/`; this file only says where we are.
 
-_Last updated: 2026-09-28, after step 4 of the list-editing plan (continuous inline entry)._
+_Last updated: 2026-09-28, after the bug-pattern review and fixes._
 
 ## Phases
 
@@ -50,9 +50,9 @@ _Last updated: 2026-09-28, after step 4 of the list-editing plan (continuous inl
   - ADR 024 (accepted 2026-09-28): no cancelled status; stored `cancelled` becomes `done` on every load/refresh, and the unedited Logbook moves to `done` ([DATA-06], [DATA-07], [DATA-33]).
   - Owner's list-editing plan (2026-09-28), all 4 steps: `⌫` delete with a descriptive Undo toast ([CMD-23]), `N` = new task below / `⌘N` = new top-level task ([CMD-22]), `⇧N` opens a collapsed parent ([CMD-19]), `⌘A` / `Esc` ([CMD-24]), "· N selected" in the header ([UI-49]). Step 2: the right-click menu ([UI-50]). Step 3: the detail pane for several tasks ([UI-51]), with tags and multi-select options added or removed across all ([CMD-25]) and mixed completion completing the open ones ([CMD-26]). Step 4: continuous inline entry replaces the new-task dialog ([CMD-27], [UI-52]); the store runs the create commands "as if" the anchor task were selected, so the real selection never moves.
   - ADR 022 (accepted 2026-09-28): date pickers have a month calendar built on Reka UI's `Calendar`, with `@internationalized/date` as a new direct dependency ([UI-47]). Reka handles the arrow keys and Enter; PageUp/PageDown and Home/End are ours.
-- **Checks as of list-editing step 4:**
-  - `npm run verify` passes: 251 unit tests, 122 E2E tests (Chromium and WebKit) and 49 visual snapshots.
-  - `npm run phase:exit` passes: 244 spec IDs, 207 tested, 13 manual, 24 scheduled for later phases.
+- **Checks as of the bug-pattern review:**
+  - `npm run verify` passes: 252 unit tests, 156 E2E tests (Chromium and WebKit) and 49 visual snapshots.
+  - `npm run phase:exit` passes: 246 spec IDs, 209 tested, 13 manual, 24 scheduled for later phases.
 - **The macOS app** was rebuilt at `apps/app/src-tauri/target/debug/bundle/macos/CM Todo.app`.
 
 ## Waiting on the owner
@@ -72,9 +72,21 @@ Known consequences of the current design. They are documented, not bugs, but the
 - **The check after a drop** treats a cleared inherited field as empty. It errs on the side of refusing ([INV-26]).
 - **Built-in views are migrated only if unedited.** An edited Inbox, Anytime or Someday keeps its old filter ([DATA-29], [DATA-32]).
 
+## Bug patterns to check for (review of 2026-09-28)
+
+Most bugs found during the Phase 3 daily-use fixes fell into these patterns. Check new work against them; the guards named here exist now.
+
+- **A. A refresh wipes what the user is in the middle of** (drafts, confirmations). Guard: [UI-53] tests in `tests/e2e/refresh.spec.ts`, using `syncedChange()` from `tests/e2e/support.ts`. Rule of thumb: reset local UI state only when the *identity* changes (another task or property), never on a new object with the same id, and never overwrite a field that has focus. This matters more once sync (Phase 4) makes refreshes arrive at any time.
+- **B. Single-task assumptions in commands that accept several** (tags replaced, mixed completion reopened). Guard: [CMD-25], [CMD-26] tests. Any command with `when: hasSelection` must loop over the selection and treat a mixed selection sensibly; single-task commands need `selection.length === 1` in `when`.
+- **C. Several layers handling one key** (window shortcuts, dialogs, menus, rename, the entry row). Guard: [CMD-28] tests in `tests/e2e/keys-in-fields.spec.ts`. A component that handles a key stops it; a blur caused by removing a field must not save when Esc meant "cancel".
+- **D. Races between fast input and async work** (picker highlight, entry Tab/Esc, rename Esc). Guard: queue input behind pending commands; check timing-sensitive tests with `npx playwright test <file> --repeat-each=10` before committing.
+- **E. List order assumed to be tree or creation order** (Tab in the newest-first Inbox). Use the rows as drawn (`listRows`), not order keys or creation order, for anything the user sees as "above" or "below".
+- **F. Spec says it, nothing checks the UI does it** (breadcrumb never shown, cancelled unreachable, hidden flat override). When a spec rule describes something visible, its test should look at the UI, not just the data.
+- **G. Test data not made the way the app makes it** (fixture order keys). Guard: "test data" test in `tests/integration/fixture.test.ts`.
+- **WebKit stalls under heavy CPU load** (clicks time out waiting for "stable"): E2E runs with 4 workers locally, and no local retries, so real races still show.
+
 ## What to do next
 
-0. **Known flaky test:** `tests/e2e/phase3.spec.ts` "[PROP-03] [PROP-04] …" in WebKit sometimes can't find the "Delete Energy level" confirmation after "Delete…" (6 of 12 repeated runs failed on commit `7f4bfb3`; 12 of 12 passed after step 3, but it failed once in a full run). Investigate before Phase 4.
 
 1. **While the daily-use period runs:** handle the owner's feedback. For each report:
    - find the cause, and change the spec first (or write an ADR for design changes, status `proposed` until the owner accepts);

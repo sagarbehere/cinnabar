@@ -65,15 +65,25 @@ const selected = computed(() => props.properties.find((p) => p.key === props.sel
 const name = ref('');
 const key = ref('');
 const confirmDelete = ref(false);
+/** The field being typed in: a change from elsewhere (a refresh, a synced edit) mustn't overwrite it. */
+const typing = ref<'name' | 'key' | null>(null);
+// Reset the drafts and the delete confirmation only when another property is selected. A refresh
+// replaces the property object (after a save, or when a synced change arrives) and must not wipe them.
 watch(
-  selected,
-  (p) => {
-    name.value = p?.name ?? '';
-    key.value = p?.key ?? '';
+  () => selected.value?.id,
+  () => {
+    name.value = selected.value?.name ?? '';
+    key.value = selected.value?.key ?? '';
     confirmDelete.value = false;
   },
   { immediate: true },
 );
+watch(() => selected.value?.name, (n) => {
+  if (typing.value !== 'name') name.value = n ?? '';
+});
+watch(() => selected.value?.key, (k) => {
+  if (typing.value !== 'key') key.value = k ?? '';
+});
 
 const isSelect = computed(() => selected.value?.type === 'select' || selected.value?.type === 'multi_select');
 const typeLabel = (t: string) => TYPES.find(([k]) => k === t)?.[1] ?? t;
@@ -96,6 +106,8 @@ function moveOption(i: number, delta: number) {
   [opts[i], opts[j]] = [opts[j]!, opts[i]!];
   setOptions(opts);
 }
+/** [UI-53] Option labels being typed, by option id: a re-render mustn't reset them. */
+const labelDrafts = ref<Record<string, string>>({});
 function relabel(i: number, label: string) {
   const opts = (selected.value?.options ?? []).map((o, k) => (k === i ? { ...o, label } : o));
   if (label.trim()) setOptions(opts);
@@ -155,10 +167,10 @@ function onType(e: Event) {
       </div>
 
       <div class="fields">
-        <label class="field"><span>Name</span><input v-model="name" @blur="commitName" @keydown.enter="commitName" /></label>
+        <label class="field"><span>Name</span><input v-model="name" @focus="typing = 'name'" @blur="(typing = null), commitName()" @keydown.enter="commitName" /></label>
         <label class="field">
           <span>Key in filters</span>
-          <input v-model="key" class="mono" @blur="commitKey" @keydown.enter="commitKey" />
+          <input v-model="key" class="mono" @focus="typing = 'key'" @blur="(typing = null), commitKey()" @keydown.enter="commitKey" />
           <small v-if="keyError" class="error">{{ keyError }}</small>
         </label>
         <label class="field">
@@ -190,7 +202,14 @@ function onType(e: Event) {
               <button type="button" :aria-label="`Move ${o.label} down`" :disabled="i === selected.options.length - 1" @click="moveOption(i, 1)"><Icon name="chevron-down" :size="13" /></button>
             </span>
             <button type="button" class="dot" :class="o.color ?? 'mute'" :aria-label="`Colour of ${o.label}`" @click="recolor(i)" />
-            <input class="label" :value="o.label" :aria-label="`Option ${i + 1}`" @change="relabel(i, ($event.target as HTMLInputElement).value)" />
+            <input
+              class="label"
+              :value="labelDrafts[o.id] ?? o.label"
+              :aria-label="`Option ${i + 1}`"
+              @input="labelDrafts[o.id] = ($event.target as HTMLInputElement).value"
+              @change="relabel(i, ($event.target as HTMLInputElement).value)"
+              @blur="delete labelDrafts[o.id]"
+            />
             <span class="count">{{ usage?.optionCounts[o.id] ?? 0 }} task{{ (usage?.optionCounts[o.id] ?? 0) === 1 ? '' : 's' }}</span>
             <button type="button" class="remove" :aria-label="`Remove ${o.label}`" :disabled="(usage?.optionCounts[o.id] ?? 0) > 0" @click="removeOption(i)"><Icon name="close" :size="14" /></button>
           </li>

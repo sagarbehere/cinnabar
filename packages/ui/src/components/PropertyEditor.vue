@@ -20,9 +20,12 @@ const props = defineProps<{
 const emit = defineEmits<{ set: [value: unknown]; pick: [] }>();
 
 const draft = ref('');
+/** [UI-53] While typing, a refresh or synced edit doesn't overwrite the text. */
+const typing = ref(false);
 watch(
   () => props.field.value,
   (v) => {
+    if (typing.value) return;
     draft.value = v === null || v === undefined ? '' : props.field.type === 'duration' ? formatDuration(Number(v)) : String(v);
   },
   { immediate: true },
@@ -63,7 +66,8 @@ function commit() {
     :aria-label="field.name"
     :placeholder="mixed ? 'Mixed' : `Add ${field.name.toLowerCase()}`"
     @keydown.enter.prevent="commit"
-    @blur="commit"
+    @focus="typing = true"
+    @blur="(typing = false), commit()"
   />
 </template>
 

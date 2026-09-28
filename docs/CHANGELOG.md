@@ -32,6 +32,9 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - Existing data is migrated once: the tasks the old Inbox showed are marked as in the Inbox.
 
 ### Fixed
+- Text you were typing could be replaced by the saved text when the app refreshed (e.g. after a save, or a change from another device): the detail pane's title and notes, property fields, property names and option labels in Settings. A pending "Delete property" confirmation could also vanish.
+- Pressing Esc while renaming a task inline could save the new name instead of cancelling.
+- "Move up/down among siblings" (⌥↑/⌥↓) with nothing selected showed an error; it now needs exactly one selected task.
 - With several tasks selected, choosing a tag (or a multi-select option) replaced each task's whole list; it now adds it to all, or removes it from all when every one has it.
 - Completing a selection that mixed open and done tasks reopened the done ones; it now completes the open ones.
 - Closing a picker with Esc could also close the detail pane behind it, and after clicking an item in a multi-select picker Esc did nothing.

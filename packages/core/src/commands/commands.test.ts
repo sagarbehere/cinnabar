@@ -138,6 +138,9 @@ describe('task commands', () => {
     const sorted = { ...ctx, selection: [b], view: await view('upcoming') };
     expect(registry.available(manual).map((c) => c.id)).toContain('task.moveUp');
     expect(registry.available(sorted).map((c) => c.id)).not.toContain('task.moveUp');
+    // …and only with exactly one task selected.
+    expect(registry.available({ ...manual, selection: [] }).map((c) => c.id)).not.toContain('task.moveUp');
+    expect(registry.available({ ...manual, selection: [a, b] }).map((c) => c.id)).not.toContain('task.moveUp');
     await registry.run('task.moveUp', manual, undefined);
     const order = await t.storage.query({ sql: 'SELECT id FROM task ORDER BY order_key', params: [] });
     expect(order.map((r) => r.id)).toEqual([b, a]);

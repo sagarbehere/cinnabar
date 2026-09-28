@@ -176,7 +176,8 @@ export function createDefaultRegistry(): CommandRegistry {
     ['task.moveDown', 'Move down among siblings', 'Alt+ArrowDown', 1],
   ] as const) {
     add({
-      id, title, keys: [{ keys }], when: manualSort,
+      // [CMD-09] Manual sort, one task (with none it used to fail; with several it moved only the first).
+      id, title, keys: [{ keys }], when: (ctx) => manualSort(ctx) && ctx.selection.length === 1,
       run: async (ctx) => {
         const target = ctx.selection[0] as string;
         const position = await siblingNeighbour(ctx, target, direction);

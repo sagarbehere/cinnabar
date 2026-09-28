@@ -1,4 +1,4 @@
-import { expect, pickerOpen, test } from './support';
+import { expect, pickerOpen, syncedChange, test } from './support';
 
 const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
 
@@ -148,6 +148,23 @@ test.describe('settings', () => {
     await edit.getByRole('button', { name: 'Delete…' }).click();
     await edit.getByRole('button', { name: 'Delete Energy level' }).click();
     await expect(list.getByRole('button', { name: /Energy level/ })).toHaveCount(0);
+  });
+
+  test('[UI-53] a refresh keeps a pending delete confirmation and a property name being typed', async ({ app: page }) => {
+    await page.getByRole('button', { name: 'Settings' }).click();
+    const settings = page.getByRole('region', { name: 'Settings' });
+    await settings.getByRole('button', { name: 'Properties' }).click();
+    await settings.getByRole('navigation', { name: 'Properties' }).getByRole('button', { name: /Energy/ }).click();
+    const edit = settings.getByRole('region', { name: 'Edit property' });
+    await edit.getByRole('button', { name: 'Delete…' }).click();
+    await syncedChange(page);
+    await expect(edit.getByRole('button', { name: 'Delete Energy' })).toBeVisible(); // still confirming
+
+    const name = edit.getByRole('textbox', { name: 'Name' });
+    await name.click();
+    await name.fill('Energy lev');
+    await syncedChange(page);
+    await expect(name).toHaveValue('Energy lev'); // the half-typed name survives
   });
 
   test('[EXP-01] export downloads the data as JSON', async ({ app: page }) => {

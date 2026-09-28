@@ -39,6 +39,22 @@ export const activeTitle = (page: Page) =>
 
 export const row = (page: Page, title: string) => page.getByRole('treeitem').filter({ hasText: title }).first();
 
+/**
+ * [SYNC-03] Simulates a change arriving from another device: a direct write to the database (as
+ * the sync layer makes), which refreshes the view while the user may be in the middle of something.
+ * Resolves once the app has refreshed.
+ */
+export async function syncedChange(page: Page) {
+  await page.evaluate(async () => {
+    type Storage = { query(q: unknown): Promise<{ id: string }[]>; mutate(ops: unknown[]): Promise<void> };
+    const todos = (window as unknown as { __todos: { context(): { core: { storage: Storage } }; refresh(): Promise<void> } }).__todos;
+    const storage = todos.context().core.storage;
+    const [task] = await storage.query({ sql: "SELECT id FROM task WHERE title = 'Book dentist'", params: [] });
+    await storage.mutate([{ type: 'update', table: 'task', id: task!.id, values: { notes: `synced ${Date.now()}` } }]);
+    await todos.refresh();
+  });
+}
+
 /** [CMD-27] The entry row for new tasks, once it's open and focused. */
 export async function entryOpen(page: Page) {
   const input = page.locator('.entry-input');

@@ -46,13 +46,22 @@ watch(
   async (editing) => {
     if (!editing) return;
     draft.value = props.title ?? '';
+    cancelled = false;
     await nextTick();
     input.value?.focus();
     input.value?.select();
   },
   { immediate: true },
 );
-const commit = () => emit('rename', draft.value);
+// Esc cancels; removing the field then fires a blur, which mustn't save the text after all.
+let cancelled = false;
+const commit = () => {
+  if (!cancelled) emit('rename', draft.value);
+};
+const cancel = () => {
+  cancelled = true;
+  emit('cancel-rename');
+};
 </script>
 
 <template>
@@ -81,7 +90,7 @@ const commit = () => emit('rename', draft.value);
       class="title-input"
       aria-label="Title"
       @keydown.enter.prevent.stop="commit"
-      @keydown.escape.prevent.stop="emit('cancel-rename')"
+      @keydown.escape.prevent.stop="cancel"
       @blur="commit"
     />
     <span v-else class="title" :class="{ parent: hasChildren }">{{ title ?? '…' }}</span>
