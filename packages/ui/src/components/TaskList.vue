@@ -6,6 +6,7 @@ import { ContextMenuContent, ContextMenuItem, ContextMenuPortal, ContextMenuRoot
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import type { Chip as ChipData } from '../logic/format';
 import { domIdOfKey, taskOfKey, type ListRow } from '../logic/rows';
+import { LINGER_MS } from '../logic/timing';
 import TaskRow from './TaskRow.vue';
 
 export interface RowData {
@@ -205,7 +206,7 @@ const lineTop = computed(() => {
 });
 const lingerOf = (id: string) => {
   const l = props.lingering.get(id);
-  return l ? { ...l, durationMs: props.lingerMs ?? 10_000 } : undefined;
+  return l ? { ...l, durationMs: props.lingerMs ?? LINGER_MS } : undefined;
 };
 const rowIdOf = (r: ListRow | EntryRow) => (r.kind === 'task' ? r.id : r.kind === 'heading' ? r.taskId : undefined);
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import TaskRow from '../components/TaskRow.vue';
+import { LINGER_MS } from '../logic/timing';
 import ThemePair from './ThemePair.vue';
 import { chips } from './sample';
 
@@ -28,12 +29,12 @@ const base = { chips: [], hasChildren: false, expanded: true, selected: false, a
     </Variant>
     <Variant title="completed, about to leave (countdown paused)">
       <ThemePair width="720px">
-        <TaskRow v-bind="base" id="g" title="Call electrician about the inverter" status="done" :struck="true" :linger="{ kind: 'done', startedAt: null, durationMs: 10000 }" />
+        <TaskRow v-bind="base" id="g" title="Call electrician about the inverter" status="done" :struck="true" :linger="{ kind: 'done', startedAt: null, durationMs: LINGER_MS }" />
       </ThemePair>
     </Variant>
     <Variant title="new task that belongs elsewhere">
       <ThemePair width="720px">
-        <TaskRow v-bind="base" id="h" title="Dentist appointment" :linger="{ kind: 'moved', destination: 'Upcoming · Tue 29 Sep', startedAt: null, durationMs: 10000 }" />
+        <TaskRow v-bind="base" id="h" title="Dentist appointment" :linger="{ kind: 'moved', destination: 'Upcoming · Tue 29 Sep', startedAt: null, durationMs: LINGER_MS }" />
       </ThemePair>
     </Variant>
     <Variant title="flat view: subtask with a parent hint">

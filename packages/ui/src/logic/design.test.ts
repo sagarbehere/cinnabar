@@ -24,6 +24,23 @@ describe('design tokens', () => {
     }
   });
 
+  it('[UI-17] the linger time is defined once, in logic/timing.ts', () => {
+    // Anything like `lingerMs ?? 10_000` or `durationMs: 5000` elsewhere would be a second definition.
+    const literal = /(linger|duration)Ms\s*(\?\?|:|=)\s*[\d_]+/i;
+    const offenders: string[] = [];
+    const walk = (dir: string) => {
+      for (const name of readdirSync(dir)) {
+        const path = join(dir, name);
+        if (statSync(path).isDirectory()) walk(path);
+        else if (/\.(ts|vue)$/.test(name) && !name.endsWith('.test.ts') && !path.endsWith(join('logic', 'timing.ts'))) {
+          readFileSync(path, 'utf8').split('\n').forEach((line, i) => literal.test(line) && offenders.push(`${path}:${i + 1}`));
+        }
+      }
+    };
+    for (const dir of ['../../src', '../../../../apps/app/src']) walk(new URL(dir, import.meta.url).pathname);
+    expect(offenders).toEqual([]);
+  });
+
   it('[UI-01] no raw color values outside tokens.css', () => {
     const files: string[] = [];
     const walk = (dir: string) => {

@@ -2,7 +2,7 @@
 
 Where development stands, what is waiting on whom, and what to do next. Keep this file current: update it at the end of every session that changes the state below. The rules themselves live in `spec/`, the reasons in `adr/`; this file only says where we are.
 
-_Last updated: 2026-09-28, after the repeated-edit lingering fix._
+_Last updated: 2026-09-28, after the linger time went to 5 s (one definition: `LINGER_MS` in `packages/ui/src/logic/timing.ts`)._
 
 ## Phases
 
@@ -27,7 +27,7 @@ _Last updated: 2026-09-28, after the repeated-edit lingering fix._
   - `52b43bc`, ADR 019:
     - the Inbox became an explicit flag;
     - Today includes due and deadline;
-    - completed or misfiled tasks linger with a 10-second countdown ring ([UI-17], [UI-42]);
+    - completed or misfiled tasks linger with a countdown ring (10 s at first, 5 s since 2026-09-28) ([UI-17], [UI-42]);
     - new subtasks follow the view's rules ([CMD-19]).
   - `34a12bf`, ADR 020 (supersedes parts of 019):
     - inherited fields ([DATA-31], [PROP-17]): `inbox`, `someday`, due date and deadline inherit by default;
@@ -51,8 +51,8 @@ _Last updated: 2026-09-28, after the repeated-edit lingering fix._
   - Owner's list-editing plan (2026-09-28), all 4 steps: `⌫` delete with a descriptive Undo toast ([CMD-23]), `N` = new task below / `⌘N` = new top-level task ([CMD-22]), `⇧N` opens a collapsed parent ([CMD-19]), `⌘A` / `Esc` ([CMD-24]), "· N selected" in the header ([UI-49]). Step 2: the right-click menu ([UI-50]). Step 3: the detail pane for several tasks ([UI-51]), with tags and multi-select options added or removed across all ([CMD-25]) and mixed completion completing the open ones ([CMD-26]). Step 4: continuous inline entry replaces the new-task dialog ([CMD-27], [UI-52]); the store runs the create commands "as if" the anchor task were selected, so the real selection never moves.
   - Entry placement ([CMD-29]) and "Sort subtasks too" ([VIEW-11], off for the Inbox via [DATA-34]): the entry row sits where its task will appear; `⇧N` starts directly below the parent (first subtask, [CMD-19]).
   - ADR 022 (accepted 2026-09-28): date pickers have a month calendar built on Reka UI's `Calendar`, with `@internationalized/date` as a new direct dependency ([UI-47]). Reka handles the arrow keys and Enter; PageUp/PageDown and Home/End are ours.
-- **Checks as of the repeated-edit fix:**
-  - `npm run verify` passes: 257 unit tests, 176 E2E tests (Chromium and WebKit) and 49 visual snapshots.
+- **Checks as of the 5-second linger:**
+  - `npm run verify` passes: 258 unit tests, 176 E2E tests (Chromium and WebKit) and 49 visual snapshots.
   - `npm run phase:exit` passes: 251 spec IDs, 214 tested, 13 manual, 24 scheduled for later phases.
 - **The macOS app** was rebuilt at `apps/app/src-tauri/target/debug/bundle/macos/CM Todo.app`.
 
@@ -65,7 +65,7 @@ _Last updated: 2026-09-28, after the repeated-edit lingering fix._
 
 Known consequences of the current design. They are documented, not bugs, but they're the likely source of the next feedback.
 
-- **Lingering after edits ([UI-46]):** every edit that takes a task out of the view now leaves it in place for 10 seconds, even while it stays selected. While working through a long Inbox that may feel slow; that's ADR 021's "revisit if".
+- **Lingering after edits ([UI-46]):** every edit that takes a task out of the view now leaves it in place for 5 seconds, even while it stays selected. While working through a long Inbox that may feel slow; that's ADR 021's "revisit if".
 - **Inherited dates:** subtasks inherit a parent's due date and deadline. On the parent's due day, the whole open branch shows in Today, and deadline views list the whole branch.
 - **Dragging an Inbox task to Anytime doesn't file it,** because it already matches Anytime. `E`, a tag, a do date or Someday files it ([VIEW-12]).
 - **Removing a task's only date or tag** sends it back to the Inbox if it was never marked processed.

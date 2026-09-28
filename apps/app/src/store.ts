@@ -10,7 +10,7 @@ import {
 import { compileFilter, evaluateFilter, type TaskRow } from '@cmtodo/filter';
 import type { StorageAdapter } from '@cmtodo/storage';
 import {
-  buildRows, changeRow, draggedSubtree, dropToastText, listDropAt, type ListDrop, filterSummary, formatDayDate, parseDateInput, propertyText, rowChips, taskOfKey,
+  buildRows, changeRow, draggedSubtree, LINGER_MS, dropToastText, listDropAt, type ListDrop, filterSummary, formatDayDate, parseDateInput, propertyText, rowChips, taskOfKey,
   type EditableProperty, type IconName, type ListRow, type PickerItem, type PreviewRow, type PropertyUsageInfo, type RowData,
   type RuleCheck, type RuleRow, type SettingsSection, type ThemePreference, type TypePreview, type ViewDraft,
 } from '@cmtodo/ui';
@@ -33,7 +33,7 @@ export interface AppOptions {
   theme?: { readonly preference: ThemePreference; set(next: ThemePreference): Promise<void> };
   /** Saves a file for the user (the JSON export). */
   download?: (name: string, text: string) => void;
-  /** How long a task that stops matching stays in place ([UI-17]); 10 s unless a test shortens it. */
+  /** How long a task that stops matching stays in place ([UI-17]); LINGER_MS unless a test shortens it. */
   lingerMs?: number;
 }
 
@@ -890,7 +890,7 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- tasks that stop matching ([UI-17], [UI-42])
 
-  const LINGER_MS = o.lingerMs ?? 10_000;
+  const lingerMs = o.lingerMs ?? LINGER_MS; // [UI-17] one definition, in @cmtodo/ui
   const lingerTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
   /** Which of these tasks match a filter (in SQL, so lingering rows don't count as matches). */
@@ -1010,7 +1010,7 @@ export async function createAppStore(o: AppOptions) {
         entry.startedAt = null;
       } else if (!paused && entry.startedAt === null) {
         entry.startedAt = Date.now();
-        lingerTimers.set(id, setTimeout(() => expireLinger(id), LINGER_MS));
+        lingerTimers.set(id, setTimeout(() => expireLinger(id), lingerMs));
       }
     }
   }
@@ -1422,7 +1422,7 @@ export async function createAppStore(o: AppOptions) {
     state, schema, view, listRows, rowData, sidebar, header, detail, registry, undo, context, run, runKey, refresh, loadRows, select,
     selectView, pickerProps, contextMenu, onRowContext, bulk, entry, entryRow, onPick, pickField, isEditing, toast, platform: o.platform,
     openViewEditor, editorChange, saveView, closeScreen, openSettings, settingsSection, selectProperty, settingsActions,
-    editableProperties, builtinInherited, shortcutList, lingerMs: LINGER_MS, startDrag, dragOver, endDrag, cancelDrag, dragView,
+    editableProperties, builtinInherited, shortcutList, lingerMs, startDrag, dragOver, endDrag, cancelDrag, dragView,
   };
 }
 
