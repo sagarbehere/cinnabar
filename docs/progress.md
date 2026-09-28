@@ -2,7 +2,7 @@
 
 Where development stands, what is waiting on whom, and what to do next. Keep this file current: update it at the end of every session that changes the state below. The rules themselves live in `spec/`, the reasons in `adr/`; this file only says where we are.
 
-_Last updated: 2026-09-28, after the ADR 022 commit (date picker calendar)._
+_Last updated: 2026-09-28, after the typed-date fixes ([CMD-21])._
 
 ## Phases
 
@@ -42,10 +42,11 @@ _Last updated: 2026-09-28, after the ADR 022 commit (date picker calendar)._
     - a task edited so it no longer matches the view lingers like a new task, dimmed with "→ destination", with no toast ([UI-46]);
     - moving to another view, deleting and synced changes still remove it at once;
     - the countdown pauses only while the task is being edited, not while it's selected ([UI-17]).
+  - [CMD-21]: typed dates are all or nothing (no guessing from part of the input), "day after tomorrow" works without "the", and "last …" / "… ago" give past dates.
   - ADR 022 (accepted 2026-09-28): date pickers have a month calendar built on Reka UI's `Calendar`, with `@internationalized/date` as a new direct dependency ([UI-47]). Reka handles the arrow keys and Enter; PageUp/PageDown and Home/End are ours.
-- **Checks as of ADR 022:**
-  - `npm run verify` passes: 241 unit tests, 83 E2E tests (Chromium and WebKit) and 47 visual snapshots.
-  - `npm run phase:exit` passes: 234 spec IDs, 197 tested, 13 manual, 24 scheduled for later phases.
+- **Checks as of [CMD-21]:**
+  - `npm run verify` passes: 242 unit tests, 83 E2E tests (Chromium and WebKit) and 47 visual snapshots.
+  - `npm run phase:exit` passes: 235 spec IDs, 198 tested, 13 manual, 24 scheduled for later phases.
 - **The macOS app** was rebuilt at `apps/app/src-tauri/target/debug/bundle/macos/CM Todo.app`.
 
 ## Waiting on the owner
@@ -100,4 +101,4 @@ Known consequences of the current design. They are documented, not bugs, but the
   - `?seed=fixture&today=2026-09-27`: fixture data, fixed date;
   - `?seed=large`;
   - `?linger=1500`: shorter countdowns for tests.
-- **Every ADR (000–022) is accepted.** ADR 019 is partly superseded by 020 and amended by 021. **Open questions:** OQ-14 and OQ-17 await review; all others are resolved.
+- **Every ADR (000–022) is accepted.** ADR 019 is partly superseded by 020 and amended by 021. **Open questions:** OQ-14 and OQ-17 await review. OQ-18 (a small local AI model for typed input) is deferred until after Phase 4. All others are resolved.

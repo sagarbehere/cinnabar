@@ -61,6 +61,7 @@ Seed; replaced by the generated `docs/generated/keyboard.md` once the registry e
 
 - **[CMD-13]** The date, tag, property and move pickers are comboboxes that are fully operable by keyboard. (phase 2)
 - **[CMD-14]** The do-date picker accepts natural language (chrono-node), e.g. "tmrw", "next fri". (phase 2)
+- **[CMD-21]** Typed dates are all-or-nothing. If any word of the input isn't part of the date, the picker shows no date rather than a guess ("first monday of nov" → no match, not this Monday). The only extra words allowed are a leading "on", "by", "at" or "due", and a time, which is dropped. "day after tomorrow" and "day before yesterday" work with or without "the". Input that points back in time ("last fri", "2 days ago", "last week") gives the past date; everything else gives the next matching date ("sep 1" → next 1 September). (phase 3)
 
 ## Undo and redo
 
