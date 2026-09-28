@@ -35,28 +35,89 @@ test.describe('Inbox and leaving a view', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anytime');
     await expect(row(page, 'Book flights')).toBeVisible();
     await page.keyboard.press(`${mod}+1`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Inbox');
     await row(page, 'Plan the trip').click();
     await expect(row(page, 'Plan the trip')).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('e');
-    await expect(row(page, 'Plan the trip')).toHaveCount(0);
+    // [UI-46] The branch stays for its countdown, marked with where it goes, then leaves together.
+    await expect(row(page, 'Plan the trip')).toContainText('→ Anytime');
+    await expect(row(page, 'Book flights')).toContainText('→ Anytime');
+    await expect(row(page, 'Plan the trip')).toHaveCount(0, { timeout: LINGER * 4 });
     await expect(row(page, 'Book flights')).toHaveCount(0); // it followed its parent
     await page.keyboard.press(`${mod}+5`);
     await expect(row(page, 'Book flights')).toBeVisible();
   });
 
-  test('[UI-17] a completed task stays struck through with a countdown, paused while selected, then leaves', async ({ page }) => {
+  test('[UI-17] a completed task stays struck through with a countdown, then leaves, even while selected', async ({ page }) => {
     await open(page);
     const task = row(page, 'Call electrician about the inverter');
     await task.click();
     await page.keyboard.press('x');
     await expect(task).toHaveClass(/struck/);
     await expect(task.locator('.countdown')).toBeVisible();
+    await expect(task).toHaveAttribute('aria-selected', 'true');
+    await expect(task.locator('.remaining')).toHaveClass(/running/); // selection doesn't pause it
+    await expect(task).toHaveCount(0, { timeout: LINGER * 4 });
+  });
+
+  test('[UI-17] the countdown pauses while the task is being edited and restarts after', async ({ page }) => {
+    await open(page);
+    const task = row(page, 'Call electrician about the inverter');
+    await task.click();
+    await page.keyboard.press('x');
+    await page.keyboard.press('Enter'); // rename (the title is now an input, so find the row by selection)
+    const editing = page.getByRole('treeitem', { selected: true });
+    await expect(editing.getByRole('textbox', { name: 'Title' })).toBeFocused();
+    await expect(editing.locator('.remaining')).not.toHaveClass(/running/);
     await page.waitForTimeout(LINGER * 2);
-    await expect(task).toBeVisible(); // still selected: paused
-    await expect(task.locator('.remaining')).not.toHaveClass(/running/);
-    await page.keyboard.press('ArrowDown'); // moving on starts the countdown
+    await expect(editing.locator('.countdown')).toBeVisible();
+    await page.keyboard.press('Escape');
     await expect(task.locator('.remaining')).toHaveClass(/running/);
     await expect(task).toHaveCount(0, { timeout: LINGER * 4 });
+  });
+
+  test('[UI-46] a task edited so it no longer matches stays, marked with its destination, then leaves', async ({ page }) => {
+    await open(page);
+    await page.keyboard.press(`${mod}+1`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Inbox');
+    const task = row(page, 'Buy printer paper');
+    await task.click();
+    await page.keyboard.press('d');
+    await pickerOpen(page, 'When');
+    await page.keyboard.type('tmrw');
+    await expect(page.getByRole('option', { name: /Mon 28 Sep/ })).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(task).toContainText('→ Upcoming · ');
+    await expect(task).toHaveClass(/leaving/);
+    await expect(task).toHaveAttribute('aria-selected', 'true'); // still selected, and still leaving
+    await expect(task).toHaveCount(0, { timeout: LINGER * 4 });
+    await expect(page.getByText(/Added to/)).toHaveCount(0); // no toast for an edit
+    await page.keyboard.press(`${mod}+3`);
+    await expect(row(page, 'Buy printer paper')).toBeVisible();
+  });
+
+  test('[UI-46] undo during the countdown keeps the edited task in the view', async ({ page }) => {
+    await open(page);
+    await page.keyboard.press(`${mod}+1`);
+    const task = row(page, 'Buy printer paper');
+    await task.click();
+    await page.keyboard.press('e');
+    await expect(task).toContainText('→ Anytime');
+    await page.keyboard.press(`${mod}+z`);
+    await expect(task).not.toContainText('→');
+    await page.waitForTimeout(LINGER * 2);
+    await expect(task).toBeVisible();
+  });
+
+  test('[UI-46] moving a task to another view removes it at once', async ({ page }) => {
+    await open(page);
+    await page.keyboard.press(`${mod}+1`);
+    await row(page, 'Buy printer paper').click();
+    await page.keyboard.press('m');
+    await pickerOpen(page, 'Move to…');
+    await page.keyboard.type('Someday');
+    await page.keyboard.press('Enter');
+    await expect(row(page, 'Buy printer paper')).toHaveCount(0, { timeout: LINGER / 2 });
   });
 
   test('[UI-17] leaving the view ends every countdown', async ({ page }) => {
@@ -86,8 +147,7 @@ test.describe('Inbox and leaving a view', () => {
     await expect(created).toContainText('→ Inbox');
     await expect(created).toHaveClass(/leaving/);
     await expect(page.getByText('Added to Inbox: Bank errands can’t hold new tasks')).toBeVisible();
-    await expect(created.locator('.remaining')).not.toHaveClass(/running/); // selected: paused
-    await row(page, 'Renew car insurance').click(); // move off it: the countdown runs
+    await expect(created.locator('.remaining')).toHaveClass(/running/); // selected, but not paused
     await expect(created).toHaveCount(0, { timeout: LINGER * 6 });
     await page.keyboard.press(`${mod}+1`);
     await expect(row(page, 'Call the plumber')).toBeVisible();

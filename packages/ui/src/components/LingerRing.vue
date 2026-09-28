@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // [UI-17] The countdown beside a task that is about to leave the view: a ring that empties.
-// Paused (the task is selected or being edited), it stays full; with reduced motion it doesn't move.
+// Paused (the task is being edited), it stays full; with reduced motion it doesn't move.
 defineProps<{ running: boolean; startedAt: number | null; durationMs: number }>();
 const R = 6;
 const C = 2 * Math.PI * R;

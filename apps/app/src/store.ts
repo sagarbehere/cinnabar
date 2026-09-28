@@ -44,7 +44,7 @@ export interface Linger {
   destination?: string;
   /** Whether a toast already explained it (then none when the countdown ends). */
   announced?: boolean;
-  /** When the running countdown started; null while paused (selected or being edited). */
+  /** When the running countdown started; null while paused (being edited). */
   startedAt: number | null;
 }
 
@@ -91,6 +91,8 @@ export async function createAppStore(o: AppOptions) {
     collapsed: new Set<string>((await o.localState.get<string[]>('collapsed')) ?? []),
     expandedCompleted: new Set<string>((await o.localState.get<string[]>('expandedCompleted')) ?? []),
     lingering: new Map<string, Linger>(),
+    /** Whether a text field has focus (pauses the countdown of a selected lingering task, [UI-17]). */
+    textFocused: false,
     today: o.clock.today(),
     screen: 'list' as Screen,
     editor: null as null | {
@@ -377,10 +379,13 @@ export async function createAppStore(o: AppOptions) {
 
   async function runNow(id: string, args?: unknown, rethrow = false) {
     const completing = id === 'task.toggleComplete' ? state.selection.filter((s) => state.rows.get(s)?.status === 'open') : [];
+    const matchedBefore = lingersAfterEdit(id, args) ? matchedInView() : [];
+    const viewBefore = state.viewId;
     try {
       const before = undo.nextUndo;
       await registry.run(id, context(), args);
       completing.forEach((c) => state.lingering.set(c, { kind: 'done', startedAt: null })); // [UI-17]
+      if (matchedBefore.length && state.viewId === viewBefore && undo.nextUndo !== before) await lingerIfLeft(matchedBefore); // [UI-46]
       // Refresh right away after data changes (the live query would catch them too, a moment later).
       const changedData = id === 'edit.undo' || id === 'edit.redo' || undo.nextUndo !== before || createdId !== null;
       if (changedData) await refresh();
@@ -682,24 +687,61 @@ export async function createAppStore(o: AppOptions) {
     for (const id of ids) if (matching.has(id) || !present.has(id)) stopLinger(id);
   }
 
+  /**
+   * [UI-42] Where tasks that left this view went: the first other view in sidebar order that each
+   * matches, with its do date if it has one, or "no view".
+   */
+  async function destinationsOf(ids: readonly string[]): Promise<Map<string, string>> {
+    const s = schema.value;
+    const out = new Map<string, string>();
+    if (!s) return out;
+    const order = [...sidebar.value.builtin.map((b) => b.id), ...sidebar.value.groups.flatMap((g) => g.views.map((x) => x.id))];
+    const doDates = new Map((await queryTasks(core, s, { ids: [...ids] })).map((r) => [r.id, r.do_date as string | null | undefined]));
+    let left = [...ids];
+    for (const viewId of order) {
+      const target = state.views.find((x) => x.id === viewId);
+      if (!target || viewId === state.viewId || !left.length) continue;
+      const matching = await matchingOf(target.filter, left);
+      for (const id of matching) {
+        const doDate = doDates.get(id);
+        out.set(id, doDate ? `${target.name} · ${formatDayDate(doDate, state.today)}` : target.name);
+      }
+      left = left.filter((id) => !matching.has(id));
+    }
+    for (const id of left) out.set(id, 'no view');
+    return out;
+  }
+
   /** [UI-42] A new task that doesn't match this view stays, marked with where it went. */
   async function lingerIfElsewhere(id: string, note: string | undefined) {
     const v = view.value;
-    const s = schema.value;
-    if (!v || !s || (await matchingOf(v.filter, [id])).has(id)) return;
-    const order = [...sidebar.value.builtin.map((b) => b.id), ...sidebar.value.groups.flatMap((g) => g.views.map((x) => x.id))];
-    let destination = 'no view';
-    for (const viewId of order) {
-      const target = state.views.find((x) => x.id === viewId);
-      if (target && viewId !== v.id && (await matchingOf(target.filter, [id])).has(id)) {
-        const [row] = await queryTasks(core, s, { ids: [id] });
-        const doDate = row?.do_date as string | null | undefined;
-        destination = doDate ? `${target.name} · ${formatDayDate(doDate, state.today)}` : target.name;
-        break;
-      }
-    }
+    if (!v || !schema.value || (await matchingOf(v.filter, [id])).has(id)) return;
+    const destination = (await destinationsOf([id])).get(id) ?? 'no view';
     state.lingering.set(id, { kind: 'moved', destination, startedAt: null, ...(note ? { announced: true } : {}) });
     await loadOutline();
+  }
+
+  /**
+   * [UI-46] Edits made in the view linger; moving a task to another view, deleting it, creating
+   * or completing one (handled on their own), undo and view or settings changes don't.
+   */
+  function lingersAfterEdit(id: string, args: unknown): boolean {
+    if (!id.startsWith('task.') || ['task.new', 'task.newSubtask', 'task.toggleComplete', 'task.delete', 'task.pinAsView'].includes(id)) return false;
+    return !(id === 'task.moveTo' && typeof args === 'object' && args !== null && 'view' in args);
+  }
+
+  /** The open tasks the view shows as matches (not lingering ones). */
+  const matchedInView = () => state.outline.filter((i) => i.kind === 'task' && i.matched && !state.lingering.has(i.id)).map((i) => i.id);
+
+  /** [UI-46] Of the tasks that matched before an edit, those that no longer do stay, marked with where they went. */
+  async function lingerIfLeft(ids: readonly string[]) {
+    const v = view.value;
+    if (!v || !schema.value) return;
+    const matching = await matchingOf(v.filter, ids);
+    const left = ids.filter((id) => !matching.has(id));
+    if (!left.length) return;
+    const destinations = await destinationsOf(left);
+    for (const id of left) state.lingering.set(id, { kind: 'moved', destination: destinations.get(id) ?? 'no view', startedAt: null, announced: true });
   }
 
   function stopLinger(id: string) {
@@ -719,10 +761,15 @@ export async function createAppStore(o: AppOptions) {
     void loadOutline();
   }
 
-  /** Countdowns run only while the task is neither selected nor being edited; they restart from full. */
+  /**
+   * [UI-17] Countdowns pause only while the task is being edited: renamed, or selected while a
+   * picker is open or a text field has focus. They restart from full.
+   */
   function syncLingerTimers() {
+    // Read focus directly too: removing a focused input (a picker closing) doesn't always fire focusout.
+    state.textFocused = isTextFocused();
     for (const [id, entry] of state.lingering) {
-      const paused = state.selection.includes(id) || state.editingId === id;
+      const paused = state.editingId === id || (state.selection.includes(id) && (state.picker !== null || state.textFocused));
       if (paused && entry.startedAt !== null) {
         clearTimeout(lingerTimers.get(id));
         lingerTimers.delete(id);
@@ -733,7 +780,12 @@ export async function createAppStore(o: AppOptions) {
       }
     }
   }
-  watch(() => [[...state.lingering.keys()].join(), state.selection.join(), state.editingId], syncLingerTimers);
+  watch(() => [[...state.lingering.keys()].join(), state.selection.join(), state.editingId, state.picker, state.textFocused], syncLingerTimers, { flush: 'post' });
+  const onFocusChange = () => {
+    state.textFocused = isTextFocused();
+  };
+  document.addEventListener('focusin', onFocusChange);
+  document.addEventListener('focusout', () => setTimeout(onFocusChange));
 
   // ---------------------------------------------------------------- dragging ([UI-18], [UI-19])
 

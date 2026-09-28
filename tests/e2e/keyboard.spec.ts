@@ -29,7 +29,7 @@ test.describe('keyboard only', () => {
     await page.keyboard.press('Enter');
     await expect(row(page, 'Collect screenshots').locator('.chip', { hasText: 'P2' })).toBeVisible();
 
-    // Complete with X: it stays visible, struck through, until we leave the view ([UI-17]).
+    // Complete with X: it stays visible, struck through, while its countdown runs ([UI-17]).
     await page.keyboard.press('x');
     await expect(row(page, 'Collect screenshots')).toHaveClass(/struck/);
     await expect(row(page, 'Collect screenshots').getByRole('checkbox')).toHaveAttribute('aria-checked', 'true');
@@ -109,8 +109,8 @@ test.describe('keyboard only', () => {
     await page.keyboard.type('tmrw');
     await expect(page.getByRole('option', { name: /Mon 28 Sep/ })).toBeVisible();
     await page.keyboard.press('Enter');
-    // It left the Inbox (it has a do date now) and shows up in Upcoming.
-    await expect(row(page, String(title))).toHaveCount(0);
+    // It's leaving the Inbox (it has a do date now), marked with where it goes ([UI-46]), and shows up in Upcoming.
+    await expect(row(page, String(title))).toContainText('→ Upcoming');
     await page.keyboard.press(`${mod}+3`);
     await expect(row(page, String(title))).toBeVisible();
   });

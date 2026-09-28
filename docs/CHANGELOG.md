@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Changed
+- A task you edit so that it no longer belongs in the view (e.g. an Inbox task given a do date) now stays in place for 10 seconds, dimmed, showing where it's going, instead of vanishing at once. Selecting a leaving task no longer pauses its countdown; only editing it does, so a task that is the only one in a view leaves too.
 - Inherited fields (ADR 020): a subtask takes its parent's Inbox, Someday, due date and deadline unless it sets its own, so a branch moves together. Dropping a parent on the Inbox brings its subtasks along. Any property can be marked "Inherited by subtasks" in Settings → Properties, and the built-in fields' inheritance can be switched off there too. Inherited values show as muted chips, and the detail pane says where they come from.
 - The Inbox is `open & inbox & no do & no tags & !someday`: giving a task a do date, a tag or Someday takes it out (and removing them brings it back); E files it. Anytime is simply "no do date" (it now includes Inbox tasks), and Someday is a field rather than the #someday tag (converted automatically).
 - A new "All tasks" view (⌘8) shows every task, completed ones included.

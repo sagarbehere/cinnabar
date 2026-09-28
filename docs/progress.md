@@ -2,7 +2,7 @@
 
 Where development stands, what is waiting on whom, and what to do next. Keep this file current: update it at the end of every session that changes the state below. The rules themselves live in `spec/`, the reasons in `adr/`; this file only says where we are.
 
-_Last updated: 2026-09-27, after commit `34a12bf` (ADR 020)._
+_Last updated: 2026-09-28, after the ADR 021 commit (edits linger)._
 
 ## Phases
 
@@ -38,9 +38,13 @@ _Last updated: 2026-09-27, after commit `34a12bf` (ADR 020)._
     - top-level context tasks are dimmed task rows, not headings ([UI-43]);
     - muted inherited chips and value sources ([UI-44]);
     - the wording "task / subtask / parent / branch" and "by top-level task" ([UI-45]).
-- **Checks as of `34a12bf`:**
-  - `npm run verify` passes: 241 unit tests, 69 E2E tests (Chromium and WebKit) and 47 visual snapshots.
-  - `npm run phase:exit` passes: 232 spec IDs, 195 tested, 13 manual, 24 scheduled for later phases.
+  - ADR 021 (**proposed**; the owner asked for it on 2026-09-28, but it needs formal acceptance):
+    - a task edited so it no longer matches the view lingers like a new task, dimmed with "→ destination", with no toast ([UI-46]);
+    - moving to another view, deleting and synced changes still remove it at once;
+    - the countdown pauses only while the task is being edited, not while it's selected ([UI-17]).
+- **Checks as of ADR 021:**
+  - `npm run verify` passes: 241 unit tests, 77 E2E tests (Chromium and WebKit) and 47 visual snapshots.
+  - `npm run phase:exit` passes: 233 spec IDs, 196 tested, 13 manual, 24 scheduled for later phases.
 - **The macOS app** was rebuilt at `apps/app/src-tauri/target/debug/bundle/macos/CM Todo.app`.
 
 ## Waiting on the owner
@@ -54,7 +58,7 @@ _Last updated: 2026-09-27, after commit `34a12bf` (ADR 020)._
 
 Known consequences of the current design. They are documented, not bugs, but they're the likely source of the next feedback.
 
-- **Lingering countdown:** it pauses while the task is selected, so a new task that is the only row in a view never leaves until the selection moves elsewhere. The alternative is to pause only while editing ([UI-17]).
+- **Lingering after edits ([UI-46]):** every edit that takes a task out of the view now leaves it in place for 10 seconds, even while it stays selected. While working through a long Inbox that may feel slow; that's ADR 021's "revisit if".
 - **Inherited dates:** subtasks inherit a parent's due date and deadline. On the parent's due day, the whole open branch shows in Today, and deadline views list the whole branch.
 - **Dragging an Inbox task to Anytime doesn't file it,** because it already matches Anytime. `E`, a tag, a do date or Someday files it ([VIEW-12]).
 - **Removing a task's only date or tag** sends it back to the Inbox if it was never marked processed.
@@ -95,4 +99,4 @@ Known consequences of the current design. They are documented, not bugs, but the
   - `?seed=fixture&today=2026-09-27`: fixture data, fixed date;
   - `?seed=large`;
   - `?linger=1500`: shorter countdowns for tests.
-- **Every ADR (000–020) is accepted.** ADR 019 is partly superseded by 020. **Open questions:** OQ-14 and OQ-17 await review; all others are resolved.
+- **ADRs 000–020 are accepted; 021 is proposed.** ADR 019 is partly superseded by 020 and amended by 021. **Open questions:** OQ-14 and OQ-17 await review; all others are resolved.
