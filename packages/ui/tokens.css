@@ -39,7 +39,7 @@
   --line: #2d2b28;
   --acc: #86a6ee;
   --acc-soft: #24314f;
-  --row-sel: #232c3d;
+  --row-sel: #26324a; /* brightest that keeps muted text at 4.5:1 ([UI-33]) */
   --nav-sel: #2a2825;
   --red: #e58a73;
   --chip: #2a2825;

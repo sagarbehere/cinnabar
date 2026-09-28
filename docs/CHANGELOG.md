@@ -34,6 +34,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - Existing data is migrated once: the tasks the old Inbox showed are marked as in the Inbox.
 
 ### Fixed
+- Dark mode: the highlight of selected tasks is a little brighter, so a selection stands out against the background (text on it stays at least 4.5:1).
 - Selecting several tasks looks like one selection of separate tasks: each selected row has its own highlight, 2px apart from the next, with only slightly rounded corners where they meet, titles in the list no longer get text-highlighted by shift-clicks or drags (so nothing is left highlighted after Esc), and the keyboard cursor's outline only shows while you use the keyboard.
 - View editor: custom properties appear in the filter and sort field lists by their name (they showed their key); the "Sort" label lines up with the first sort, and a focused dropdown's ring no longer runs into the button next to it.
 - A task added at the top of a list of subtasks (`⇧N` on a parent that already has some) was drawn at the bottom, even though it was stored first. The list now draws tasks in the stored order.
