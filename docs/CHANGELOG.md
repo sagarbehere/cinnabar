@@ -26,6 +26,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - Existing data is migrated once: the tasks the old Inbox showed are marked as in the Inbox.
 
 ### Fixed
+- In a picker (Move to…, dates, tags, the palette), pressing Enter right after typing sometimes did nothing or picked an old match, because the top item wasn't highlighted yet. Enter now always picks the top match.
 - This week and Upcoming now show a task's parent, muted, above its subtasks in each day. Grouping by date used to switch the view to a flat list silently, whatever its Hierarchy setting said; the setting is now respected.
 - In a narrow window, the filter pill no longer overlaps the date under a view's title: it moves to its own line and is shortened with an ellipsis.
 - When the selected task leaves the list (its countdown ends, it's moved to another view or deleted), the detail pane closes and the next row is selected, so ↑/↓ carry on from where you were. Before, the pane kept showing the task and ↓ jumped to the top of the list.

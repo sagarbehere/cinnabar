@@ -64,9 +64,23 @@ const groups = computed(() => {
   return out;
 });
 
-// Enter always picks the top match: re-highlight the first item whenever the list changes.
+// Enter always picks the top match: re-highlight the first item whenever the list changes, and
+// again a frame later, since under load the items may register after the first attempt.
 const root = ref<{ highlightFirstItem?: () => void }>();
-watch(shown, () => nextTick(() => root.value?.highlightFirstItem?.()), { immediate: true, flush: 'post' });
+const highlightFirst = () => root.value?.highlightFirstItem?.();
+watch(shown, () => nextTick(() => {
+  highlightFirst();
+  requestAnimationFrame(highlightFirst);
+}), { immediate: true, flush: 'post' });
+
+/** [CMD-13] Enter with nothing highlighted (typed faster than the list updated) picks the top match. */
+function onEnter(e: KeyboardEvent) {
+  const dialog = (e.target as HTMLElement).closest('.pk-dialog');
+  const top = shown.value[0];
+  if (!top || dialog?.querySelector('.pk-item[data-highlighted]')) return;
+  e.preventDefault();
+  onPick(top.value);
+}
 
 const onPick = (value: unknown) => {
   if (typeof value !== 'string' || !value) return;
@@ -93,6 +107,7 @@ const onPick = (value: unknown) => {
               auto-focus
               :aria-label="title"
               @keydown.escape.prevent.stop="open = false"
+              @keydown.enter="onEnter"
             />
           </div>
           <ComboboxContent class="pk-content" :dismissable="false">

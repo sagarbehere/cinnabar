@@ -41,6 +41,7 @@ test.describe('selection follows the list', () => {
     await page.keyboard.press('m');
     await pickerOpen(page, 'Move to…');
     await page.keyboard.type('Someday');
+    await expect(page.getByRole('option', { name: 'Someday', exact: true })).toHaveAttribute('data-highlighted', ''); // not a stale match
     await page.keyboard.press('Enter');
     await expect(row(page, title)).toHaveCount(0);
     await expect(pane(page)).toHaveCount(0);
