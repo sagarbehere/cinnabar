@@ -63,6 +63,8 @@ A view shows exactly what its filter matches. UI-14, UI-15 and UI-16 (the "Show 
 - **[UI-51]** With two or more tasks selected, the detail pane (opened with `Space` or the "N selected" button) shows "N tasks selected" and the fields that can be set on all of them at once: When, Due, Deadline, Tags and the properties. Each shows the shared value, or "Mixed" where they differ; choosing a value applies it to all ([CMD-25]). Below them: Complete ("Reopen" when all are done), Move to… and Delete, each for all the selected tasks. Title and notes aren't shown. (phase 3)
 - **[UI-52]** The entry row ([CMD-27]) is a text field at the new task's indent, with an empty checkbox circle and the placeholder "New task" ("New subtask" under a parent). It is focused, and the list scrolls to keep it in view. (phase 3)
 - **[UI-53]** A refresh, whether after the user's own save or when a synced change arrives ([SYNC-03]), never discards what the user is in the middle of: text being typed in any field, an open picker or menu, a pending confirmation, the entry row, the selection or the open detail pane. Only data changes show; the user's unfinished input stays. (phase 3)
+- **[UI-54]** Selected tasks look like one selection: adjacent selected rows join into a single highlighted block, rounded only at its top and bottom. Task titles in the list can't be selected as text (clicks, shift-clicks and drags select tasks, never text); text fields (rename, the entry row) work as usual. (phase 3)
+- **[UI-55]** Double-clicking a task that's part of a selection of several opens the detail pane for all of them ([UI-51]) and keeps the selection. A single click on one of them selects just that task, once it's clear no second click is coming. (phase 3)
 
 ## Drag and drop
 
@@ -101,7 +103,7 @@ AppShell, Sidebar, SidebarLink (drop target), ViewHeader, FilterPill, TaskList (
 ## Accessibility
 
 - **[UI-30]** The task list uses the ARIA tree pattern: `role=tree`, `treeitem`, `aria-level`, `aria-expanded`.
-- **[UI-31]** Keyboard focus is always visible.
+- **[UI-31]** Keyboard focus is always visible. In the task list, the keyboard cursor (the outlined row that ↑ and ↓ move from) shows whenever the keyboard is being used on the list; a mouse click in the list hides it until the next key.
 - **[UI-32]** Touch hit targets are at least 44px. (phase 5)
 - **[UI-33]** Text contrast is at least 4.5:1 in both themes.
 

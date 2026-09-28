@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- Double-clicking a task inside a selection of several opens the detail pane for all of them, keeping the selection (a single click still selects just that task).
 - Views sorted by a field have a "Sort subtasks too" option (in the view editor, next to the sort). When it's off, the sort orders only top-level tasks and subtasks keep their own order. It's off for the Inbox, so captures are newest first but a task's subtasks read in the order you wrote them.
 - With several tasks selected, the detail pane (Space, or "N selected" in the header) edits them together: When, Due, Deadline, Tags and properties show the shared value or "Mixed", and a new value applies to all. It also has Complete, Move to… and Delete for all of them.
 - Right-clicking a task opens a small menu: New task below, New subtask, Delete (each shows its key). With several tasks selected it offers Delete for all of them.
@@ -33,6 +34,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - Existing data is migrated once: the tasks the old Inbox showed are marked as in the Inbox.
 
 ### Fixed
+- Selecting several tasks looks like one selection: adjacent selected rows join into a single block, titles in the list no longer get text-highlighted by shift-clicks or drags (so nothing is left highlighted after Esc), and the keyboard cursor's outline only shows while you use the keyboard.
 - View editor: custom properties appear in the filter and sort field lists by their name (they showed their key); the "Sort" label lines up with the first sort, and a focused dropdown's ring no longer runs into the button next to it.
 - A task added at the top of a list of subtasks (`⇧N` on a parent that already has some) was drawn at the bottom, even though it was stored first. The list now draws tasks in the stored order.
 - Creating subtasks no longer makes rows jump: the entry row sits where the new task will appear. A new subtask (`⇧N`) opens directly below its parent and the ones you add keep the order you typed; in a view sorted newest first, the row stays at the top and each new task appears right under it.

@@ -2,7 +2,7 @@
 
 Where development stands, what is waiting on whom, and what to do next. Keep this file current: update it at the end of every session that changes the state below. The rules themselves live in `spec/`, the reasons in `adr/`; this file only says where we are.
 
-_Last updated: 2026-09-28, after view-editor sort polish._
+_Last updated: 2026-09-28, after the selection look and double-click ([UI-31], [UI-54], [UI-55])._
 
 ## Phases
 
@@ -51,9 +51,9 @@ _Last updated: 2026-09-28, after view-editor sort polish._
   - Owner's list-editing plan (2026-09-28), all 4 steps: `⌫` delete with a descriptive Undo toast ([CMD-23]), `N` = new task below / `⌘N` = new top-level task ([CMD-22]), `⇧N` opens a collapsed parent ([CMD-19]), `⌘A` / `Esc` ([CMD-24]), "· N selected" in the header ([UI-49]). Step 2: the right-click menu ([UI-50]). Step 3: the detail pane for several tasks ([UI-51]), with tags and multi-select options added or removed across all ([CMD-25]) and mixed completion completing the open ones ([CMD-26]). Step 4: continuous inline entry replaces the new-task dialog ([CMD-27], [UI-52]); the store runs the create commands "as if" the anchor task were selected, so the real selection never moves.
   - Entry placement ([CMD-29]) and "Sort subtasks too" ([VIEW-11], off for the Inbox via [DATA-34]): the entry row sits where its task will appear; `⇧N` starts directly below the parent (first subtask, [CMD-19]).
   - ADR 022 (accepted 2026-09-28): date pickers have a month calendar built on Reka UI's `Calendar`, with `@internationalized/date` as a new direct dependency ([UI-47]). Reka handles the arrow keys and Enter; PageUp/PageDown and Home/End are ours.
-- **Checks as of the sibling-order fix:**
-  - `npm run verify` passes: 256 unit tests, 164 E2E tests (Chromium and WebKit) and 49 visual snapshots.
-  - `npm run phase:exit` passes: 248 spec IDs, 211 tested, 13 manual, 24 scheduled for later phases.
+- **Checks as of the selection look:**
+  - `npm run verify` passes: 256 unit tests, 170 E2E tests (Chromium and WebKit) and 49 visual snapshots.
+  - `npm run phase:exit` passes: 250 spec IDs, 213 tested, 13 manual, 24 scheduled for later phases.
 - **The macOS app** was rebuilt at `apps/app/src-tauri/target/debug/bundle/macos/CM Todo.app`.
 
 ## Waiting on the owner

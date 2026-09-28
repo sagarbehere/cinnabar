@@ -23,6 +23,9 @@ const props = defineProps<{
   editing: boolean;
   dimmed: boolean;
   struck: boolean;
+  /** [UI-54] The row above / below is selected too: join into one block. */
+  joinAbove?: boolean | undefined;
+  joinBelow?: boolean | undefined;
   /** [FILT-15] Flat mode: the parent's title, shown as a "↳" hint. */
   parentTitle?: string | undefined;
   /** A short label after the title (e.g. "new parent" while dragging). */
@@ -69,7 +72,7 @@ const cancel = () => {
     :id="domId ?? `task-${id}`"
     role="treeitem"
     class="row"
-    :class="{ selected, active, dimmed, struck, leaving: linger?.kind === 'moved' }"
+    :class="{ selected, active, dimmed, struck, leaving: linger?.kind === 'moved', 'join-above': joinAbove, 'join-below': joinBelow }"
     :aria-level="depth + 1"
     :aria-description="parentTitle ? `Subtask of ${parentTitle}` : undefined"
     :aria-selected="selected"
@@ -117,6 +120,22 @@ const cancel = () => {
 
 .row.selected {
   background: var(--row-sel);
+}
+
+/* [UI-54] Adjacent selected rows form one block, rounded only at its ends. */
+.row.selected.join-above {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+.row.selected.join-below {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.title-input {
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 .row.active {

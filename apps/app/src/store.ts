@@ -85,6 +85,8 @@ export async function createAppStore(o: AppOptions) {
     anchor: null as string | null,
     activeId: null as string | null,
     editingId: null as string | null,
+    /** [UI-31] Outline the keyboard cursor's row: after a key, not after a mouse click in the list. */
+    showCursor: true,
     detailOpen: false,
     picker: null as { kind: PickerKind; key?: string } | null,
     pickerTasks: [] as { id: string; title: string }[],

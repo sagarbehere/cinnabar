@@ -27,6 +27,11 @@ const props = defineProps<{
   lingering: ReadonlyMap<string, { kind: 'done' | 'moved'; destination?: string | undefined; startedAt: number | null }>;
   /** How long a countdown lasts. */
   lingerMs?: number | undefined;
+  /**
+   * [UI-31] Don't outline the keyboard cursor's row (after a mouse click, until the next key).
+   * Phrased as "hide" because Vue reads an omitted boolean prop as false.
+   */
+  hideCursor?: boolean | undefined;
   /** [CMD-27] [UI-52] The entry row: after which row key (null: first), at what indent. */
   entry?: { anchorKey: string | null; depth: number; placeholder: string } | null | undefined;
   /** [UI-50] The right-click menu for the selection: commands with their keys (a separator before an item if set). */
@@ -49,6 +54,10 @@ const emit = defineEmits<{
   'entry-indent': [];
   'entry-outdent': [];
   'entry-end': [title: string];
+  /** [UI-31] The list was clicked: hide the keyboard cursor until the next key. */
+  pointer: [];
+  /** [UI-55] A double-click inside a selection of several: open the pane for all of them. */
+  'open-selection': [];
   /** [UI-50] A row was right-clicked (its key): select it unless it's already in the selection. */
   context: [key: string];
   /** [UI-50] A menu item was chosen: its command id. */
@@ -118,8 +127,38 @@ const editingKey = computed(() => {
   return props.rows.find((r) => r.kind === 'task' && r.id === id)?.key ?? null;
 });
 
+// [UI-55] A plain click on one task of a selection of several waits for a possible second click:
+// a double-click opens the pane for all of them; a single click then selects just that task.
+let reduceTimer: ReturnType<typeof setTimeout> | null = null;
+const cancelReduce = () => {
+  if (reduceTimer) clearTimeout(reduceTimer);
+  reduceTimer = null;
+};
+onBeforeUnmount(cancelReduce);
+function onOpen(key: string) {
+  if (reduceTimer) {
+    cancelReduce();
+    emit('open-selection');
+  } else emit('open', key);
+}
+/** [UI-54] Whether the drawn row above / below is also selected (rows then join into one block). */
+const selectedAt = (i: number) => {
+  const r = shownRows.value[i];
+  return r?.kind === 'task' && selected.value.has(r.id);
+};
+
 const onSelect = (key: string, e: MouseEvent) => {
   tree.value?.focus();
+  if (e.detail > 1) return; // the second click of a double-click: the double-click decides
+  const plain = !e.shiftKey && !e.metaKey && !e.ctrlKey;
+  if (plain && props.selection.length > 1 && selected.value.has(taskOfKey(key))) {
+    cancelReduce();
+    reduceTimer = setTimeout(() => {
+      reduceTimer = null;
+      emit('select', key, 'replace');
+    }, 300);
+    return;
+  }
   emit('select', key, e.shiftKey ? 'extend' : e.metaKey || e.ctrlKey ? 'toggle' : 'replace');
 };
 
@@ -247,6 +286,7 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
       :aria-activedescendant="activeDescendant"
       :style="{ height: `${virtualizer.getTotalSize()}px` }"
       @contextmenu.capture="onTreeContextMenu"
+      @pointerdown="emit('pointer')"
     >
       <div
         v-for="r in rendered"
@@ -287,7 +327,9 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
           :has-children="r.row.hasChildren"
           :expanded="r.row.expanded"
           :selected="selected.has(r.row.id)"
-          :active="activeId === r.row.key"
+          :active="!hideCursor && activeId === r.row.key"
+          :join-above="selected.has(r.row.id) && selectedAt(r.index - 1)"
+          :join-below="selected.has(r.row.id) && selectedAt(r.index + 1)"
           :editing="editingKey === r.row.key"
           :dimmed="r.row.item.dimmed"
           :struck="lingering.get(r.row.id)?.kind === 'done' || r.row.item.completed === true"
@@ -298,7 +340,7 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
           @toggle-expand="r.row.kind === 'task' && emit('toggle-expand', r.row.id)"
           @rename="(t: string) => r.row.kind === 'task' && emit('rename', r.row.id, t)"
           @cancel-rename="emit('cancel-rename')"
-          @open="r.row.kind === 'task' && emit('open', r.row.key)"
+          @open="r.row.kind === 'task' && onOpen(r.row.key)"
         />
       </div>
       <div
@@ -337,6 +379,17 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
 .tree {
   position: relative;
   outline: none;
+}
+
+/* [UI-54] Clicks, shift-clicks and drags select tasks, never text. */
+.tree {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.entry-input {
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 .slot {

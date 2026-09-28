@@ -42,6 +42,7 @@ function onKey(e: KeyboardEvent) {
   if (isTextField(document.activeElement) && e.key !== 'Escape') return; // typing isn't a shortcut
   const keys = keyString(e, platform);
   if (!keys || !s.registry.isBound(keys)) return;
+  s.state.showCursor = true; // [UI-31] the keyboard is in use: show where the cursor is
   e.preventDefault();
   void s.runKey(keys);
 }
@@ -242,6 +243,9 @@ async function rename(id: string, title: string) {
       @range="(ids) => store!.loadRows(ids)"
       @drag-start="startDrag"
       :menu="store.contextMenu.value"
+      :hide-cursor="!store.state.showCursor"
+      @pointer="store.state.showCursor = false"
+      @open-selection="store.state.detailOpen = true"
       :entry="store.entryRow.value"
       @entry-submit="(title) => store!.entry.submit(title)"
       @entry-indent="store.entry.indent()"
