@@ -1,6 +1,6 @@
 // One-time data migrations, each recorded in a synced setting so it runs once per account, not
 // once per device.
-import { compileFilter } from '@cmtodo/filter';
+import { compileFilter } from '@cinnabar/filter';
 import type { CoreContext } from './context';
 import { loadSchema, withTasksView } from './query';
 import { getSetting, setSettingTx } from './settings';

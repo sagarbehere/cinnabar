@@ -1,5 +1,5 @@
 // Presentation formats for rows and toasts (docs/spec/ui.md → Rows and chips). Pure functions.
-import { addDays, formatFilter, type Change, type Filter, type SchemaContext } from '@cmtodo/filter';
+import { addDays, formatFilter, type Change, type Filter, type SchemaContext } from '@cinnabar/filter';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

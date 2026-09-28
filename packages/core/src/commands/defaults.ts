@@ -1,5 +1,5 @@
 // The default commands and keymap (docs/spec/commands.md → Default keymap, [CMD-07]).
-import type { Filter } from '@cmtodo/filter';
+import type { Filter } from '@cinnabar/filter';
 import { CoreError } from '../context';
 import {
   applyViewToTasksTx, createSidebarGroupTx, createTaskInViewTx, createViewTx, deleteViewTx, getView, isDropTarget, loadViews,

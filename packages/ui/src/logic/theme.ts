@@ -1,5 +1,5 @@
 // [UI-02] The theme follows the system setting, with a manual override kept in local-only state.
-import type { LocalState } from '@cmtodo/core';
+import type { LocalState } from '@cinnabar/core';
 
 export type ThemePreference = 'system' | 'light' | 'dark';
 export const THEME_KEY = 'theme';

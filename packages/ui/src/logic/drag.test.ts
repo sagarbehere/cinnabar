@@ -1,4 +1,4 @@
-import type { OutlineItem } from '@cmtodo/core';
+import type { OutlineItem } from '@cinnabar/core';
 import { describe, expect, it } from 'vitest';
 import { draggedSubtree, listDropAt } from './drag';
 import type { ListRow } from './rows';

@@ -1,5 +1,5 @@
 // A StorageAdapter on plain SQLite (better-sqlite3), for tests, fixtures and benchmarks. Node only:
-// import it from `@cmtodo/storage/sqlite`. Ids match Evolu's format. Every column write is logged
+// import it from `@cinnabar/storage/sqlite`. Ids match Evolu's format. Every column write is logged
 // with a hybrid-logical-clock timestamp, which gives column history and lets two adapters act as
 // syncing replicas in tests (per-column last-writer-wins, like Evolu).
 import Database from 'better-sqlite3';

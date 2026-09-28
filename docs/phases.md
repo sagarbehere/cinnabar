@@ -23,7 +23,7 @@ The current phase is in [status.json](status.json). **Phase gates are real:** a 
 ```
 
 Dependency rules, enforced by `.dependency-cruiser.cjs` (`npm run lint:deps`) and eslint:
-`ui → core, filter` · `app → ui, core, filter, storage` · `agent → core, filter, storage` · `core → filter, storage (interface only: @cmtodo/storage/adapter)` · `filter → nothing`.
+`ui → core, filter` · `app → ui, core, filter, storage` · `agent → core, filter, storage` · `core → filter, storage (interface only: @cinnabar/storage/adapter)` · `filter → nothing`.
 
 ## Phase 0 — Bootstrap and spike
 

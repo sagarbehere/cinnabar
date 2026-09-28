@@ -1,6 +1,6 @@
 // What every core operation runs against: storage, this device's label, a clock and settings.
-import type { IsoDate } from '@cmtodo/filter';
-import type { StorageAdapter } from '@cmtodo/storage/adapter';
+import type { IsoDate } from '@cinnabar/filter';
+import type { StorageAdapter } from '@cinnabar/storage/adapter';
 
 export interface Clock {
   /** Current instant, ISO 8601 UTC. */

@@ -2,10 +2,10 @@
 import {
   applyChanges, evaluateFilter, findField, invertFilter, isRelValue, isMultiValue, MATCH_ALL,
   parseFilter, resolveRelDate, validateFilter, type Change, type Filter, type Literal, type RelDate, type TaskRow,
-} from '@cmtodo/filter';
+} from '@cinnabar/filter';
 import { generateKeyBetween } from 'fractional-indexing';
-import { compileFilter } from '@cmtodo/filter';
-import type { Row } from '@cmtodo/storage/adapter';
+import { compileFilter } from '@cinnabar/filter';
+import type { Row } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
 import { decodeTaskRow, withTasksView, type Schema } from './query';
 import {

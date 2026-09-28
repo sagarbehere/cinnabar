@@ -1,4 +1,4 @@
-import { parseFilter } from '@cmtodo/filter';
+import { parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { EXPORT_FORMAT } from './app-info';
 import { displayFilter } from './display';

@@ -1,6 +1,6 @@
 // Turns a view's outline into the rows the list renders: date-group headings and tasks,
 // honouring collapsed subtrees.
-import type { OutlineItem } from '@cmtodo/core';
+import type { OutlineItem } from '@cinnabar/core';
 import { formatDayDate } from './format';
 
 export type ListRow =

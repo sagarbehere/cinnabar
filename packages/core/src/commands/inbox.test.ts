@@ -1,6 +1,6 @@
 // The Inbox, Someday and inherited fields (ADR 019, ADR 020): how tasks enter and leave views
 // through their fields, how branches follow their parent, and how new tasks are placed.
-import { compileFilter, parseFilter } from '@cmtodo/filter';
+import { compileFilter, parseFilter } from '@cinnabar/filter';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { migrateInboxFlag, migrateInheritedFields } from '../migrations';
 import { getTask, loadSchema, withTasksView } from '../query';

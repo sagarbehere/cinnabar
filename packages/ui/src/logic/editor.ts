@@ -1,7 +1,7 @@
 // View editor helpers: the SQL tab's text ([UI-41]) and drop/add rules as editable rows ([UI-21]).
 import {
   BUILTIN_FIELDS, NAMED_REL_DATES, type Change, type CompiledSql, type FieldInfo, type Literal, type RelDate, type SchemaContext,
-} from '@cmtodo/filter';
+} from '@cinnabar/filter';
 
 /** Compiled SQL with its parameters written in, for reading (and editing into a raw fragment). */
 export function sqlText(c: CompiledSql): string {

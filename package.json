@@ -1,5 +1,5 @@
 {
-  "name": "cm-todo",
+  "name": "cinnabar",
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "module",
@@ -32,8 +32,8 @@
     "schema:snapshot": "tsx -e \"import { SCHEMA } from './packages/storage/src/schema'; import { writeFileSync } from 'node:fs'; writeFileSync('packages/storage/src/schema.snapshot.json', JSON.stringify(SCHEMA, null, 2) + '\\n');\"",
     "bench": "tsx scripts/bench.ts",
     "e2e": "playwright test",
-    "dev": "npm run dev -w @cmtodo/app",
-    "story": "npm run story -w @cmtodo/ui",
+    "dev": "npm run dev -w @cinnabar/app",
+    "story": "npm run story -w @cinnabar/ui",
     "visual": "tsx scripts/visual.ts"
   },
   "devDependencies": {

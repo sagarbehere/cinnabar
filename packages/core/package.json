@@ -1,5 +1,5 @@
 {
-  "name": "@cmtodo/core",
+  "name": "@cinnabar/core",
   "version": "0.0.0",
   "private": true,
   "license": "AGPL-3.0-only",
@@ -12,8 +12,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@cmtodo/filter": "*",
-    "@cmtodo/storage": "*",
+    "@cinnabar/filter": "*",
+    "@cinnabar/storage": "*",
     "fractional-indexing": "4.0.0"
   }
 }

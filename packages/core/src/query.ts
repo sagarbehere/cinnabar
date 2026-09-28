@@ -2,8 +2,8 @@
 import {
   compileFilter, findField, MATCH_ALL,
   type CompileContext, type Filter, type FilterProperty, type InvertContext, type SchemaContext, type TaskRow,
-} from '@cmtodo/filter';
-import type { Row } from '@cmtodo/storage/adapter';
+} from '@cinnabar/filter';
+import type { Row } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
 import { inheritedFields, weekStart } from './settings';
 

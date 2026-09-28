@@ -1,5 +1,5 @@
 // Command-level undo/redo: a local stack of change sets, never synced ([CMD-15]–[CMD-17]).
-import type { StorageAdapter } from '@cmtodo/storage/adapter';
+import type { StorageAdapter } from '@cinnabar/storage/adapter';
 import type { ChangeSet } from '../tx';
 
 export interface UndoEntry {

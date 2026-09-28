@@ -1,5 +1,5 @@
 // JSON export and import of all synced data (docs/spec/data-model.md → Export and import).
-import type { MutationOp, Row, TableName } from '@cmtodo/storage/adapter';
+import type { MutationOp, Row, TableName } from '@cinnabar/storage/adapter';
 import { EXPORT_FORMAT } from './app-info';
 import { CoreError, type CoreContext } from './context';
 

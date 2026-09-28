@@ -1,4 +1,4 @@
-import { parseFilter, type SchemaContext } from '@cmtodo/filter';
+import { parseFilter, type SchemaContext } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { conditionText, fromBuilder, opLabel, toBuilder } from './builder';
 

@@ -1,4 +1,4 @@
-import type { OutlineItem } from '@cmtodo/core';
+import type { OutlineItem } from '@cinnabar/core';
 import { describe, expect, it } from 'vitest';
 import { parseDateInput } from './dates';
 import { buildRows, domIdOfKey, taskOfKey } from './rows';

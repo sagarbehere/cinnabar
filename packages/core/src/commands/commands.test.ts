@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getTask, loadSchema } from '../query';
-import { SCHEMA } from '@cmtodo/storage';
+import { SCHEMA } from '@cinnabar/storage';
 import { addMockProperties, createTestCore, optionId, type TestCore } from '../testing';
 import { builtinViewId, ensureBuiltinViews, getView, type View } from '../views';
 import { createDefaultRegistry, moveToTargets } from './defaults';

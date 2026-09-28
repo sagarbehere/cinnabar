@@ -1,6 +1,6 @@
 // Records a set of writes and their inverse, then applies them in one storage transaction.
 // The inverse is what undo applies ([CMD-15], [CMD-16]).
-import type { MutationOp, Row, SqlValue, TableName } from '@cmtodo/storage/adapter';
+import type { MutationOp, Row, SqlValue, TableName } from '@cinnabar/storage/adapter';
 import type { CoreContext } from './context';
 
 /** Forward and inverse ops of one user action. Replaying `forward` is idempotent (inserts are upserts). */

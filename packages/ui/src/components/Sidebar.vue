@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // [UI-03] 248px: Quick find, built-in views, user sidebar groups, then "New view" and sync status.
-import { formatKeys } from '@cmtodo/core';
+import { formatKeys } from '@cinnabar/core';
 import Icon, { type IconName } from './Icon.vue';
 import SidebarLink from './SidebarLink.vue';
 

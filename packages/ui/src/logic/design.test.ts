@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { createMemoryLocalState } from '@cmtodo/storage/local-state';
+import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { contrastRatio, readThemes } from './contrast';
 import { resolveTheme, startTheme, THEME_KEY, type ThemeHost } from './theme';
 

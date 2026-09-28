@@ -1,5 +1,5 @@
 // [DATA-33] ADR 024: tasks are open or done; stored `cancelled` values are converted.
-import { parseFilter } from '@cmtodo/filter';
+import { parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { convertCancelled, migrateInboxSubtaskOrder, migrateNoCancelled } from './migrations';
 import { getSetting } from './settings';

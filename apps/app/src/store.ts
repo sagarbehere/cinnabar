@@ -7,14 +7,14 @@ import {
   repairCycles, UndoStack, viewNeedsRepair, weekStart, withTasksView,
   type Clock, type CommandContext, type CommandEvent, type LocalState, type OutlineItem, type PropertyDef, type Schema, type UiActions,
   type View, type ViewInput,
-} from '@cmtodo/core';
-import { compileFilter, evaluateFilter, type TaskRow } from '@cmtodo/filter';
-import type { StorageAdapter } from '@cmtodo/storage';
+} from '@cinnabar/core';
+import { compileFilter, evaluateFilter, type TaskRow } from '@cinnabar/filter';
+import type { StorageAdapter } from '@cinnabar/storage';
 import {
   buildRows, changeRow, draggedSubtree, LINGER_MS, dropToastText, listDropAt, type ListDrop, filterSummary, formatDayDate, parseDateInput, propertyText, rowChips, taskOfKey,
   type EditableProperty, type IconName, type ListRow, type PickerItem, type PreviewRow, type PropertyUsageInfo, type RowData,
   type RuleCheck, type RuleRow, type SettingsSection, type ThemePreference, type TypePreview, type ViewDraft,
-} from '@cmtodo/ui';
+} from '@cinnabar/ui';
 import { computed, reactive, shallowRef, watch } from 'vue';
 
 export type PickerKind =
@@ -900,7 +900,7 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- tasks that stop matching ([UI-17], [UI-42])
 
-  const lingerMs = o.lingerMs ?? LINGER_MS; // [UI-17] one definition, in @cmtodo/ui
+  const lingerMs = o.lingerMs ?? LINGER_MS; // [UI-17] one definition, in @cinnabar/ui
   const lingerTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
   /** Which of these tasks match a filter (in SQL, so lingering rows don't count as matches). */

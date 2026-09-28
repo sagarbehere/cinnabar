@@ -1,4 +1,4 @@
-import { compileFilter, parseFilter, validateFilter, type CompileContext } from '@cmtodo/filter';
+import { compileFilter, parseFilter, validateFilter, type CompileContext } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { ruleFromRow, ruleRow, sqlText } from './editor';
 

@@ -1,5 +1,5 @@
 {
-  "name": "@cmtodo/app",
+  "name": "@cinnabar/app",
   "version": "0.0.0",
   "private": true,
   "license": "AGPL-3.0-only",
@@ -12,10 +12,10 @@
     "tauri": "tauri"
   },
   "dependencies": {
-    "@cmtodo/core": "*",
-    "@cmtodo/filter": "*",
-    "@cmtodo/storage": "*",
-    "@cmtodo/ui": "*",
+    "@cinnabar/core": "*",
+    "@cinnabar/filter": "*",
+    "@cinnabar/storage": "*",
+    "@cinnabar/ui": "*",
     "@tauri-apps/api": "2.12.0",
     "vue": "3.5.43"
   }

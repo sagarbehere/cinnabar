@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {
   AppShell, BulkPane, DetailPane, DragOverlay, Icon, PickerDialog, PropertySettings, SettingsScreen, Sidebar, TaskList, Toast, ViewEditor, ViewHeader, browserThemeHost, startTheme,
-} from '@cmtodo/ui';
+} from '@cinnabar/ui';
 import { nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { devClock, devLinger, devSeed } from './dev';
 import { isTextField, keyString } from './keyboard';

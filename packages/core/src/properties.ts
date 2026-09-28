@@ -1,5 +1,5 @@
 // Managing custom properties: rename, edit options, change type, delete (docs/spec/properties.md).
-import { isAll, isAny, isCondition, isNot, isIsoDate, isValidPropertyKey, type Filter } from '@cmtodo/filter';
+import { isAll, isAny, isCondition, isNot, isIsoDate, isValidPropertyKey, type Filter } from '@cinnabar/filter';
 import { CoreError, type CoreContext } from './context';
 import type { PropertyDef, Schema, SelectOptionDef } from './query';
 import type { Tx } from './tx';

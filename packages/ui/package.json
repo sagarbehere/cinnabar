@@ -1,5 +1,5 @@
 {
-  "name": "@cmtodo/ui",
+  "name": "@cinnabar/ui",
   "version": "0.0.0",
   "private": true,
   "license": "AGPL-3.0-only",
@@ -15,8 +15,8 @@
     "story:build": "histoire build"
   },
   "dependencies": {
-    "@cmtodo/core": "*",
-    "@cmtodo/filter": "*",
+    "@cinnabar/core": "*",
+    "@cinnabar/filter": "*",
     "@fontsource/instrument-sans": "5.3.0",
     "@fontsource/jetbrains-mono": "5.3.0",
     "@fontsource/newsreader": "5.3.0",

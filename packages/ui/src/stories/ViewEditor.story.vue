@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { CompileContext } from '@cmtodo/filter';
+import type { CompileContext } from '@cinnabar/filter';
 import ViewEditor, { type PreviewRow, type RuleCheck, type ViewDraft } from '../components/ViewEditor.vue';
 import ThemePair from './ThemePair.vue';
 

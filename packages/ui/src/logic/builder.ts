@@ -3,7 +3,7 @@
 import {
   findField, formatFilter, isAll, isAny, isCondition, normalize, OPS_BY_TYPE, parseFilter,
   type Condition, type Filter, type Op, type SchemaContext,
-} from '@cmtodo/filter';
+} from '@cinnabar/filter';
 
 export interface BuilderCondition {
   kind: 'condition';

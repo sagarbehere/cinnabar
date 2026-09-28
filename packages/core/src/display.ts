@@ -1,5 +1,5 @@
 // How a view's matches are laid out ([FILT-14], [FILT-15]).
-import type { Filter, TaskRow } from '@cmtodo/filter';
+import type { Filter, TaskRow } from '@cinnabar/filter';
 import type { CoreContext } from './context';
 import { queryOutlineMarked, queryTasks, type OutlineRow, type Schema } from './query';
 

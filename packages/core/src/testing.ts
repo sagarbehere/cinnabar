@@ -1,5 +1,5 @@
 // Test support for core (not exported from index.ts): an in-memory SQLite adapter with a fixed clock.
-import { createSqliteAdapter, type SqliteAdapter } from '@cmtodo/storage/sqlite';
+import { createSqliteAdapter, type SqliteAdapter } from '@cinnabar/storage/sqlite';
 import { createContext, type Clock, type CoreContext } from './context';
 import { loadSchema, type Schema } from './query';
 import { createPropertyTx, createTaskTx, inTx, type NewTask } from './tasks';

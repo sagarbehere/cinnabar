@@ -1,4 +1,4 @@
-import { parseFilter } from '@cmtodo/filter';
+import { parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { dropToastText, filterSummary, formatDeadline, formatDue, formatDuration, rowChips } from './format';
 

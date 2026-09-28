@@ -9,7 +9,7 @@ export default defineConfig({
   use: { baseURL: 'http://localhost:4567' },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1 } }],
   webServer: {
-    command: 'npm run story:build -w @cmtodo/ui && npx vite preview --outDir .histoire/dist --port 4567 --strictPort',
+    command: 'npm run story:build -w @cinnabar/ui && npx vite preview --outDir .histoire/dist --port 4567 --strictPort',
     url: 'http://localhost:4567/histoire.json',
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,

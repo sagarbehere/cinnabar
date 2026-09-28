@@ -12,7 +12,7 @@ The brief (§3, §16, §20) specified a pnpm monorepo. The owner asked to use np
 - Use **npm workspaces** for the monorepo.
 - Pin **Node 24.21.0** (latest LTS, "Krypton") via `.nvmrc`, `.node-version`, `engines` in the root `package.json`, and `engine-strict=true` in `.npmrc`.
 - Use **npm 11.19.0**, the version bundled with Node 24. npm 12 exists, but we stay on the major bundled with the LTS.
-- Every `pnpm <x>` in the brief becomes `npm run <x>`; per package: `npm run <x> -w @cmtodo/<pkg>`.
+- Every `pnpm <x>` in the brief becomes `npm run <x>`; per package: `npm run <x> -w @cinnabar/<pkg>`.
 
 ## Consequences
 

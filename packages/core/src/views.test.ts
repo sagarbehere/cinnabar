@@ -1,4 +1,4 @@
-import { formatFilter, parseFilter } from '@cmtodo/filter';
+import { formatFilter, parseFilter } from '@cinnabar/filter';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getTask, loadSchema } from './query';
 import { inTx, updateTaskTx } from './tasks';

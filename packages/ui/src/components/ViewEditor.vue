@@ -2,11 +2,11 @@
 // The view editor (mock: paper-view-editor): Builder, Text and SQL tabs over one filter ([UI-20],
 // [UI-41]); Layout and Display sections, drop/add rules with their check, and a live preview
 // ([UI-21], [DROP-08]). It holds the draft; the app computes the preview and the rule check.
-import type { GroupBy, ViewSort } from '@cmtodo/core';
+import type { GroupBy, ViewSort } from '@cinnabar/core';
 import {
   BUILTIN_FIELDS, compileFilter, findField, formatFilter, isSql, parseFilter, validateFilter,
   type CompileContext, type Filter, type Op, type SchemaContext,
-} from '@cmtodo/filter';
+} from '@cinnabar/filter';
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
 import {
   fromBuilder, newCondition, opLabel, opsFor, toBuilder, type BuilderCondition, type BuilderCustom, type BuilderGroup, type BuilderModel,

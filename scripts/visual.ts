@@ -11,6 +11,6 @@ if (process.env.CI || process.platform !== 'darwin') {
   process.exit(0);
 }
 // Always rebuild: a stale build would compare old stories and pass.
-execFileSync('npm', ['run', 'story:build', '-w', '@cmtodo/ui'], { stdio: 'inherit' });
+execFileSync('npm', ['run', 'story:build', '-w', '@cinnabar/ui'], { stdio: 'inherit' });
 const args = ['playwright', 'test', '-c', 'playwright.visual.config.ts', ...(process.argv.includes('--update') ? ['--update-snapshots'] : [])];
 execFileSync('npx', args, { stdio: 'inherit' });

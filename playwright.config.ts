@@ -17,7 +17,7 @@ export default defineConfig({
     { name: 'webkit', use: { ...devices['Desktop Safari'], viewport: { width: 1440, height: 900 } } },
   ],
   webServer: {
-    command: 'npm run dev -w @cmtodo/app',
+    command: 'npm run dev -w @cinnabar/app',
     url: 'http://localhost:1420',
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,

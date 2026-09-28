@@ -1,6 +1,6 @@
 // Opens the local database. Phase 2 runs local-only: no relays, so no network ([SYNC-04]).
-import { STORAGE_NAME } from '@cmtodo/core/app-info';
-import { openEvoluWeb } from '@cmtodo/storage/evolu/web';
+import { STORAGE_NAME } from '@cinnabar/core/app-info';
+import { openEvoluWeb } from '@cinnabar/storage/evolu/web';
 
 // Until onboarding (Phase 4) the owner's mnemonic lives in the webview's local storage, so the
 // same local database opens on every launch.

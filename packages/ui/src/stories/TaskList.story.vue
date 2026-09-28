@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { OutlineItem } from '@cmtodo/core';
+import type { OutlineItem } from '@cinnabar/core';
 import TaskList from '../components/TaskList.vue';
 import type { ListRow } from '../logic/rows';
 import ThemePair from './ThemePair.vue';

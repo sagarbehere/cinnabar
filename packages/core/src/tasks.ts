@@ -1,6 +1,6 @@
 // Task mutations. Each writes into a Tx so a command can combine several into one undo step.
-import { isIsoDate, isValidPropertyKey, STATUS_VALUES } from '@cmtodo/filter';
-import type { Row, SqlValue } from '@cmtodo/storage/adapter';
+import { isIsoDate, isValidPropertyKey, STATUS_VALUES } from '@cinnabar/filter';
+import type { Row, SqlValue } from '@cinnabar/storage/adapter';
 import { generateKeyBetween } from 'fractional-indexing';
 import { CoreError, type CoreContext } from './context';
 import { descendantIds, type PropertyDef, type Schema } from './query';

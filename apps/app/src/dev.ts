@@ -1,7 +1,7 @@
 // Development and end-to-end test hooks (dev builds only): ?today=YYYY-MM-DD fixes the date and
 // ?seed=fixture loads the canonical fixture dataset into an empty database.
-import { systemClock, type Clock } from '@cmtodo/core';
-import type { StorageAdapter } from '@cmtodo/storage';
+import { systemClock, type Clock } from '@cinnabar/core';
+import type { StorageAdapter } from '@cinnabar/storage';
 
 export function devClock(): Clock {
   const today = import.meta.env.DEV ? new URLSearchParams(location.search).get('today') : null;
