@@ -144,6 +144,9 @@ describe('export and import', () => {
     expect(child).toMatchObject({ estimate: 45, priority: optionId(s, 'priority', 'P1') });
     await expect(importData(target.ctx, file, 'empty')).rejects.toThrow(/already has tasks/);
     await expect(importData(target.ctx, { format: 'something-else' }, 'merge')).rejects.toThrow(/isn’t an export/);
+    // [EXP-01] Exports made under the earlier format name still import (ADR 029).
+    const legacy = createTestCore();
+    expect((await importData(legacy.ctx, { ...file, format: 'codemastery-todos-export' }, 'empty')).inserted).toBeGreaterThan(0);
   });
 
   it('[EXP-02] [DATA-35] an import keeps when each task was made, also from a file exported before created_at existed', async () => {

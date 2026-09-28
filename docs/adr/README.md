@@ -30,6 +30,7 @@
 | [026](026-enter-finishes-entry.md) | In the entry row, Enter finishes and ⇧Enter adds another | accepted |
 | [027](027-agent-facing-names-use-cinnabar.md) | The MCP server and the agent's system user are named after the app | proposed |
 | [028](028-task-created-at-column.md) | Tasks keep their own creation time, so an import restores it | proposed |
+| [029](029-identifiers-renamed-to-cinnabar.md) | The permanent identifiers are renamed to Cinnabar, once, before sync | proposed |
 
 ## Rules
 

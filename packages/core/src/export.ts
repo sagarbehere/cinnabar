@@ -1,6 +1,6 @@
 // JSON export and import of all synced data (docs/spec/data-model.md → Export and import).
 import type { MutationOp, Row, TableName } from '@cinnabar/storage/adapter';
-import { EXPORT_FORMAT } from './app-info';
+import { EXPORT_FORMAT, LEGACY_EXPORT_FORMATS } from './app-info';
 import { CoreError, type CoreContext } from './context';
 
 export const SYNCED_TABLES: readonly TableName[] = ['property_def', 'sidebar_group', 'view', 'setting', 'task', 'task_tag', 'task_prop'];
@@ -35,7 +35,8 @@ const stamp = (r: Row) => String(r.updatedAt ?? r.createdAt ?? '');
  */
 export async function importData(ctx: CoreContext, file: unknown, mode: 'empty' | 'merge'): Promise<{ inserted: number; updated: number; skipped: number }> {
   const data = file as Partial<ExportFile>;
-  if (data?.format !== EXPORT_FORMAT || data.version !== 1 || typeof data.tables !== 'object' || data.tables === null) {
+  const format = String(data?.format);
+  if ((format !== EXPORT_FORMAT && !LEGACY_EXPORT_FORMATS.includes(format)) || data.version !== 1 || typeof data.tables !== 'object' || data.tables === null) {
     throw new CoreError('This isn’t an export from this app (or it’s from a newer version).');
   }
   if (mode === 'empty') {
