@@ -67,6 +67,8 @@ export async function importData(ctx: CoreContext, file: unknown, mode: 'empty' 
       }
       const values: Row = {};
       for (const [k, v] of Object.entries(r)) if (!['id', 'createdAt', 'updatedAt', 'ownerId'].includes(k)) values[k] = v;
+      // [EXP-02] Keep when the task was made: files from before [DATA-35] have only Evolu's createdAt.
+      if (table === 'task' && values.created_at == null && r.createdAt != null) values.created_at = r.createdAt;
       ops.push({ type: 'upsert', table, id, values });
       if (current) updated++;
       else inserted++;

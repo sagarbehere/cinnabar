@@ -38,6 +38,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - Existing data is migrated once: the tasks the old Inbox showed are marked as in the Inbox.
 
 ### Fixed
+- Importing an export gave every task the import time as its creation time (so the Inbox, sorted newest first, lost its order). Tasks now keep when they were created, also when imported from an export made before this fix.
 - Clicking a task inside a selection and then quickly ⇧-clicking another selected the range for a moment, then dropped back to the one task. The range now counts from the clicked task and stays.
 - Typing Enter, Tab and the next title quickly in the entry row sometimes made a top-level task instead of a subtask.
 - After the first edit that took a task out of a view, the next ones (e.g. a second do date change) made the task vanish at once and closed its detail pane, instead of showing the countdown. Every such edit now lingers.

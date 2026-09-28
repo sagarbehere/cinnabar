@@ -14,7 +14,8 @@
     "created_by": "text",
     "updated_by": "text",
     "inbox": "boolean",
-    "someday": "boolean"
+    "someday": "boolean",
+    "created_at": "text"
   },
   "task_prop": {
     "task_id": "text",

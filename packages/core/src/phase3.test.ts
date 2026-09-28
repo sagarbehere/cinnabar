@@ -146,6 +146,27 @@ describe('export and import', () => {
     await expect(importData(target.ctx, { format: 'something-else' }, 'merge')).rejects.toThrow(/isn’t an export/);
   });
 
+  it('[EXP-02] [DATA-35] an import keeps when each task was made, also from a file exported before created_at existed', async () => {
+    const source = createTestCore({ clock: testClock(Date.UTC(2026, 8, 20, 9, 0, 0)) });
+    await source.task({ title: 'Old task' });
+    const file = await exportData(source.ctx);
+    const made = file.tables.task![0]!;
+    expect(made.created_at).toMatch(/^2026-09-20T09:00/); // its own column ([DATA-35])
+
+    // A week later, into a new account: the task still says when it was made.
+    const created = async (f: unknown) => {
+      const target = createTestCore({ clock: testClock(Date.UTC(2026, 8, 27, 9, 0, 0)) });
+      await importData(target.ctx, f, 'empty');
+      return (await queryTasks(target.ctx, await target.schema())).find((r) => r.title === 'Old task')!.created_at;
+    };
+    expect(await created(file)).toBe(made.created_at);
+    // An older export has no created_at column, only Evolu's createdAt.
+    const older = { ...file, tables: { ...file.tables, task: file.tables.task!.map(({ created_at: _, ...r }) => r) } };
+    expect(older.tables.task[0]).not.toHaveProperty('created_at');
+    expect(older.tables.task[0]!.createdAt).toMatch(/^2026-09-20T09:00/);
+    expect(await created(older)).toBe(made.createdAt);
+  });
+
   it('[EXP-03] a merge import keeps ids and adds what is missing', async () => {
     const source = await populated();
     const file = await exportData(source.ctx);

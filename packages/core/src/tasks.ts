@@ -125,6 +125,7 @@ export async function createTaskTx(tx: Tx, ctx: CoreContext, schema: Schema, inp
     inbox: input.inbox === undefined ? null : input.inbox ? 1 : 0,
     someday: input.someday === undefined ? null : input.someday ? 1 : 0,
     ...fields,
+    created_at: ctx.clock.now(), // [DATA-35]
     created_by: ctx.device,
     updated_by: ctx.device,
   });

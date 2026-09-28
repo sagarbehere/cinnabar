@@ -30,7 +30,8 @@ All synced tables live in the storage layer (`packages/storage`). `core` sees th
 | due_date | date \| null | soft target |
 | deadline | date \| null | hard; shown in red |
 | recurrence | JSON \| null | RRULE + mode (see Recurrence). Phase 6 |
-| created_at, updated_at | timestamp | |
+| created_at | timestamp | set at creation; its own column since [DATA-35] (ADR 028) |
+| updated_at | timestamp | Evolu's `updatedAt` |
 | created_by, updated_by | text | device label, e.g. `mac-studio`, `iphone`, `hermes` |
 | inbox | bool \| null | not dealt with yet (ADR 019). Inherited: null = take the parent's value; a top-level null = no |
 | someday | bool \| null | parked (ADR 020). Inherited like `inbox` |
@@ -43,6 +44,7 @@ Custom property values live in the `task_prop` table and tags in the `task_tag` 
 - **[DATA-07]** `completed_at` is set when status changes from `open` to `done`, and cleared to null when the task is reopened.
 - **[DATA-08]** Tags are stored lowercase without a leading `#`. Input such as `#Work` is normalised to `work`.
 - **[DATA-09]** Every mutation sets `updated_at` and `updated_by` (the device label). Creation also sets `created_at` and `created_by`.
+- **[DATA-35]** `created_at` is an appended synced column on `task`, set when the task is created (ADR 028). `tasks_v.created_at` is that column, or Evolu's `createdAt` for tasks created before it existed. (phase 3)
 - **[DATA-10]** `do_time` is optional and, when set, is `HH:MM`.
 - **[DATA-28]** `inbox` is a synced, inherited boolean column on `task` ([DATA-31]). It is a built-in filter field, written `inbox` and `!inbox` in text, and can be set by inversion ([INV-25]). (phase 3)
 - **[DATA-30]** `someday` is a synced, inherited boolean column on `task` ([DATA-31]), written `someday` and `!someday` in filters. It replaces the `#someday` tag (ADR 020). (phase 3)
@@ -130,7 +132,7 @@ Plain SQL common table expressions built from the current property definitions (
 ## Export and import
 
 - **[EXP-01]** Export writes all synced tables as JSON, versioned `{ "format": "codemastery-todos-export", "version": 1, ... }`. (phase 3)
-- **[EXP-02]** Import into an empty account restores all rows, keeping ids. (phase 3)
+- **[EXP-02]** Import into an empty account restores all rows, keeping ids and each task's creation time: its `created_at`, or, in a file exported before [DATA-35], its `createdAt`. "Last updated" times become the import time. (phase 3)
 - **[EXP-03]** Import in merge mode into an existing account keeps ids. (phase 3)
 - **[EXP-04]** Export works fully offline. (phase 3)
 - **[EXP-05]** Export includes soft-deleted rows (it is the escape hatch for deleted data). A merge import inserts rows that don't exist and updates an existing row only when the exported row is newer (by `updatedAt`, falling back to `createdAt`). (phase 3)
