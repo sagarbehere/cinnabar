@@ -13,14 +13,14 @@ export interface OutlineItem {
   matched: boolean;
   /** Context-only ancestors are shown dimmed and aren't counted. */
   dimmed: boolean;
-  /** Flat mode: ancestor ids, root first (titles come with the rows). */
+  /** Flat mode: ancestor ids, root first ([FILT-15]: the row hints at its parent). */
   breadcrumbIds?: string[];
   /** A done/cancelled child shown under an expanded "Show N completed" row, or a task completed during this visit. */
   completed?: boolean;
   /** For a completed-toggle row: how many completed children it holds, and whether it's expanded. */
   count?: number;
   expanded?: boolean;
-  /** With LayoutOptions.groupField: the task's value of that field. */
+  /** With LayoutOptions.groupField: the group the row is shown in (in context mode, an ancestor's group is its subtask's). */
   groupValue?: string | null;
 }
 
@@ -146,10 +146,31 @@ export async function displayOutline(ctx: CoreContext, schema: Schema, filter: F
   const lingering = options.lingering ?? new Set<string>();
   const rowsById = new Map(all.map((r) => [r.id, r]));
   const matches = all.filter((r) => r.matched || lingering.has(r.id));
+  if (mode === 'context' && options.groupField) return groupedContext(matches, rowsById, options);
   const doneChildren = mode === 'context' ? all.filter((r) => r.status !== 'open' && r.parent_id !== null && !r.matched) : [];
   const outline = layoutOutline(matches, rowsById, mode, { ...options, doneChildren });
   if (options.groupField) for (const item of outline.items) item.groupValue = rowsById.get(item.id)?.group_value ?? null;
   return outline;
+}
+
+/**
+ * [FILT-14] Context mode in a view grouped by a date field: each group is laid out on its own, so
+ * a parent appears (dimmed) in every group holding matching subtasks of it. Date groups have no
+ * "Show N completed" rows. Items come in group order, each with the group it's shown in.
+ */
+function groupedContext(matches: readonly (OutlineRow & { group_value?: string | null })[], rowsById: ReadonlyMap<string, OutlineRow>, options: LayoutOptions): Outline {
+  const lingering = options.lingering ?? new Set<string>();
+  const groups = new Map<string, OutlineRow[]>();
+  for (const m of matches) {
+    const g = m.group_value ?? '';
+    groups.set(g, [...(groups.get(g) ?? []), m]);
+  }
+  const items: OutlineItem[] = [];
+  for (const [g, members] of [...groups].sort(([a], [b]) => a.localeCompare(b))) {
+    const layout = layoutOutline(members, rowsById, 'context', { ...options, completedChildren: 'hidden' });
+    for (const item of layout.items) items.push({ ...item, groupValue: g || null });
+  }
+  return { items, count: matches.filter((m) => !lingering.has(m.id) || m.status === 'open').length };
 }
 
 export interface DisplayItem extends OutlineItem {

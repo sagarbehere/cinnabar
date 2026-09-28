@@ -10,6 +10,8 @@ import LingerRing from './LingerRing.vue';
 
 const props = defineProps<{
   id: string;
+  /** The row's DOM id; a parent repeated in several date groups needs one per row ([FILT-14]). */
+  domId?: string | undefined;
   title: string | undefined;
   status: string;
   depth: number;
@@ -21,6 +23,8 @@ const props = defineProps<{
   editing: boolean;
   dimmed: boolean;
   struck: boolean;
+  /** [FILT-15] Flat mode: the parent's title, shown as a "↳" hint. */
+  parentTitle?: string | undefined;
   /** A short label after the title (e.g. "new parent" while dragging). */
   badge?: string | undefined;
   /** [UI-17], [UI-42] The task no longer matches the view and is about to leave it. */
@@ -53,11 +57,12 @@ const commit = () => emit('rename', draft.value);
 
 <template>
   <div
-    :id="`task-${id}`"
+    :id="domId ?? `task-${id}`"
     role="treeitem"
     class="row"
     :class="{ selected, active, dimmed, struck, leaving: linger?.kind === 'moved' }"
     :aria-level="depth + 1"
+    :aria-description="parentTitle ? `Subtask of ${parentTitle}` : undefined"
     :aria-selected="selected"
     :aria-expanded="hasChildren ? expanded : undefined"
     :style="{ paddingLeft: `calc(12px + ${depth} * var(--indent))` }"
@@ -67,6 +72,7 @@ const commit = () => emit('rename', draft.value);
     <span class="gutter">
       <DisclosureChevron v-if="hasChildren" :expanded="expanded" :label="expanded ? 'Collapse' : 'Expand'" @toggle="emit('toggle-expand')" />
     </span>
+    <span v-if="parentTitle" class="sub-hint" :title="`Subtask of ${parentTitle}`" aria-hidden="true">↳</span>
     <Checkbox :status="status" :label="`Complete ${title ?? 'task'}`" @toggle="emit('toggle-complete')" />
     <input
       v-if="editing"
@@ -109,7 +115,30 @@ const commit = () => emit('rename', draft.value);
   outline-offset: -2px;
 }
 
+/* [UI-43] A context-only row is quieter than a match: regular weight, smaller, muted, a lighter
+   checkbox (still >= 3:1) and plain-text chips. */
+.row.dimmed {
+  font-size: 14px;
+}
+
 .row.dimmed .title {
+  color: var(--mute);
+  font-weight: 400;
+}
+
+.row.dimmed :deep(.checkbox) {
+  opacity: 0.75;
+}
+
+.row.dimmed :deep(.chip) {
+  padding: 0;
+  background: none;
+}
+
+.sub-hint {
+  flex-shrink: 0;
+  margin-right: -4px;
+  font-size: 13px;
   color: var(--mute);
 }
 

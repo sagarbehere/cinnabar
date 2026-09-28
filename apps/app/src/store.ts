@@ -10,7 +10,7 @@ import {
 import { compileFilter, evaluateFilter, type TaskRow } from '@cmtodo/filter';
 import type { StorageAdapter } from '@cmtodo/storage';
 import {
-  buildRows, changeRow, draggedSubtree, dropToastText, listDropAt, type ListDrop, filterSummary, formatDayDate, parseDateInput, propertyText, rowChips,
+  buildRows, changeRow, draggedSubtree, dropToastText, listDropAt, type ListDrop, filterSummary, formatDayDate, parseDateInput, propertyText, rowChips, taskOfKey,
   type EditableProperty, type IconName, type ListRow, type PickerItem, type PreviewRow, type PropertyUsageInfo, type RowData,
   type RuleCheck, type RuleRow, type SettingsSection, type ThemePreference, type TypePreview, type ViewDraft,
 } from '@cmtodo/ui';
@@ -133,7 +133,7 @@ export async function createAppStore(o: AppOptions) {
     const groupField = v.group_by?.by === 'field' && ['do_date', 'due_date', 'deadline'].includes(v.group_by.field)
       ? (v.group_by.field as 'do_date' | 'due_date' | 'deadline')
       : undefined;
-    const outline = await displayOutline(core, s, v.filter, v.group_by?.by === 'field' ? 'flat' : v.hierarchy_mode, {
+    const outline = await displayOutline(core, s, v.filter, v.hierarchy_mode, { // grouping never changes it ([FILT-15])
       completedChildren: (v.layout_opts.completed_children as 'collapsed' | 'hidden' | undefined) ?? 'collapsed',
       expanded: state.expandedCompleted,
       lingering: new Set(state.lingering.keys()),
@@ -152,16 +152,25 @@ export async function createAppStore(o: AppOptions) {
    * the palette) are left alone.
    */
   function followList(before: readonly string[]) {
-    const now = new Set(navigable.value);
-    const gone = (id: string) => !now.has(id) && before.includes(id);
-    const leaving = state.selection.filter(gone);
-    const cursorGone = state.activeId !== null && gone(state.activeId);
+    const keys = navigable.value;
+    const now = new Set(keys);
+    const tasksNow = new Set(keys.map(taskOfKey));
+    const hadRow = (id: string) => before.some((k) => taskOfKey(k) === id);
+    const leaving = state.selection.filter((id) => !tasksNow.has(id) && hadRow(id));
+    const cursor = state.activeId;
+    const cursorGone = cursor !== null && !now.has(cursor) && before.includes(cursor);
     if (!leaving.length && !cursorGone) return;
-    state.selection = state.selection.filter((id) => !gone(id));
+    state.selection = state.selection.filter((id) => !leaving.includes(id));
     if (leaving.length) state.detailOpen = false;
+    // The cursor's task is still in the list, in another row (e.g. it moved to another date group).
+    const same = cursorGone ? keys.find((k) => taskOfKey(k) === taskOfKey(cursor)) : undefined;
+    if (same) {
+      state.activeId = same;
+      return;
+    }
     if (!cursorGone && state.selection.length) return;
-    const from = before.indexOf(cursorGone ? (state.activeId as string) : (leaving[0] as string));
-    const next = before.slice(from + 1).find((id) => now.has(id)) ?? before.slice(0, from).reverse().find((id) => now.has(id));
+    const from = cursorGone ? before.indexOf(cursor) : before.findIndex((k) => taskOfKey(k) === leaving[0]);
+    const next = before.slice(from + 1).find((k) => now.has(k)) ?? before.slice(0, from).reverse().find((k) => now.has(k));
     if (!next) {
       state.activeId = null;
       state.anchor = null;
@@ -265,7 +274,7 @@ export async function createAppStore(o: AppOptions) {
   });
 
   const navigable = computed(() =>
-    listRows.value.flatMap((r) => (r.kind === 'task' ? [r.id] : r.kind === 'completed-toggle' ? [`c:${r.parentId}`] : [])),
+    listRows.value.flatMap((r) => (r.kind === 'task' || r.kind === 'completed-toggle' ? [r.key] : [])), // row keys ([FILT-14])
   );
 
   const sidebar = computed(() => {
@@ -440,20 +449,34 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- selection and view
 
-  function select(id: string, mode: 'replace' | 'extend' | 'toggle') {
-    state.activeId = id;
-    if (id.startsWith('c:')) {
+  /**
+   * The row key for a task id or key ([FILT-14]: a parent can have a row in several date groups):
+   * the key itself, the active row if it's a copy of that task, else the task's first row.
+   */
+  function keyFor(idOrKey: string): string {
+    const keys = navigable.value;
+    if (keys.includes(idOrKey)) return idOrKey;
+    if (state.activeId && taskOfKey(state.activeId) === idOrKey) return state.activeId;
+    return keys.find((k) => taskOfKey(k) === idOrKey) ?? idOrKey;
+  }
+
+  /** Selects a row by key (or a task by id); the selection itself holds task ids. */
+  function select(idOrKey: string, mode: 'replace' | 'extend' | 'toggle') {
+    const key = keyFor(idOrKey);
+    state.activeId = key;
+    const id = taskOfKey(key);
+    if (id === null) {
       state.selection = [];
       return;
     }
     if (mode === 'toggle') state.selection = state.selection.includes(id) ? state.selection.filter((x) => x !== id) : [...state.selection, id];
     else if (mode === 'extend' && state.anchor) {
-      const ids = navigable.value.filter((x) => !x.startsWith('c:'));
-      const [a, b] = [ids.indexOf(state.anchor), ids.indexOf(id)].sort((x, y) => x - y) as [number, number];
-      state.selection = a >= 0 ? ids.slice(a, b + 1) : [id];
+      const keys = navigable.value.filter((x) => !x.startsWith('c:'));
+      const [a, b] = [keys.indexOf(state.anchor), keys.indexOf(key)].sort((x, y) => x - y) as [number, number];
+      state.selection = a >= 0 ? [...new Set(keys.slice(a, b + 1).map((k) => taskOfKey(k) as string))] : [id];
     } else {
       state.selection = [id];
-      state.anchor = id;
+      state.anchor = key;
     }
   }
 
@@ -466,9 +489,10 @@ export async function createAppStore(o: AppOptions) {
   }
 
   async function setExpanded(expanded: boolean) {
-    const id = state.activeId;
-    if (!id) return;
-    if (id.startsWith('c:')) {
+    const key = state.activeId;
+    if (!key) return;
+    const id = taskOfKey(key) ?? key;
+    if (key.startsWith('c:')) {
       const parent = id.slice(2);
       if (expanded) state.expandedCompleted.add(parent);
       else state.expandedCompleted.delete(parent);
@@ -849,7 +873,7 @@ export async function createAppStore(o: AppOptions) {
 
   function startDrag(id: string, x: number, y: number) {
     if (!state.selection.includes(id)) select(id, 'replace');
-    const ids = navigable.value.filter((x) => state.selection.includes(x));
+    const ids = [...new Set(navigable.value.map(taskOfKey))].filter((x): x is string => x !== null && state.selection.includes(x));
     const origin = listRows.value.find((r) => r.kind === 'task' && r.id === id);
     state.drag = {
       ids, rows: draggedSubtree(listRows.value, ids), originDepth: origin?.kind === 'task' ? origin.depth : 0, startX: x, x, y,
@@ -987,7 +1011,7 @@ export async function createAppStore(o: AppOptions) {
     previewTimer = setTimeout(() => {
       void (async () => {
         try {
-          const outline = await displayOutline(core, s, d.filter, d.group_by?.by === 'field' ? 'flat' : d.hierarchy_mode, {
+          const outline = await displayOutline(core, s, d.filter, d.hierarchy_mode, {
             completedChildren: d.completed_children, sort: d.sort,
           });
           const shown = outline.items.slice(0, 12);

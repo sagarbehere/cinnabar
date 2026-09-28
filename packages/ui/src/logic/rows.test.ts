@@ -1,7 +1,7 @@
 import type { OutlineItem } from '@cmtodo/core';
 import { describe, expect, it } from 'vitest';
 import { parseDateInput } from './dates';
-import { buildRows } from './rows';
+import { buildRows, domIdOfKey, taskOfKey } from './rows';
 
 const task = (id: string, depth: number, matched = true): OutlineItem => ({ kind: 'task', id, depth, matched, dimmed: !matched });
 const TITLES: Record<string, string> = { app: 'Todo app', spike: 'Evolu spike', sql: 'Raw SQL', home: 'Home', call: 'Call', loose: 'Loose' };
@@ -31,10 +31,26 @@ describe('list rows', () => {
     expect(show(buildRows(items, { ...base, groupBy: null }))[1]).toBe('app ▾');
   });
 
-  it('groups by a date field under day headings', () => {
-    const due: Record<string, string> = { sql: '2026-09-28', call: '2026-09-30', spike: '2026-09-28' };
-    const rows = buildRows(items, { ...base, groupBy: { by: 'field', field: 'do_date' }, fieldOf: (id) => due[id] });
-    expect(show(rows)).toEqual(['# ', 'loose', '# Mon 28 Sep', 'spike', 'sql', '# Wed 30 Sep', 'call'].map((x) => (x === '# ' ? '# No value' : x)));
+  it('[FILT-14] groups by a date field: each group has its own tree, and a repeated parent gets a key per group', () => {
+    const at = (item: OutlineItem, groupValue: string | null): OutlineItem => ({ ...item, groupValue });
+    const grouped = [
+      at(task('loose', 0), null),
+      at(task('app', 0, false), '2026-09-28'), at(task('spike', 1), '2026-09-28'), at(task('sql', 2), '2026-09-28'),
+      at(task('app', 0, false), '2026-09-30'), at(task('call', 1), '2026-09-30'),
+    ];
+    const rows = buildRows(grouped, { ...base, groupBy: { by: 'field', field: 'do_date' } });
+    expect(show(rows)).toEqual(['# No value', 'loose', '# Mon 28 Sep', 'app ▾', '  spike ▾', '    sql', '# Wed 30 Sep', 'app ▾', '  call']);
+    const keys = rows.filter((r) => r.kind === 'task').map((r) => r.key);
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(keys.filter((k) => taskOfKey(k) === 'app')).toEqual(['app@2026-09-28', 'app@2026-09-30']);
+    expect(domIdOfKey('app@2026-09-30')).toBe('task-app-in-2026-09-30');
+    expect(domIdOfKey('app')).toBe('task-app');
+  });
+
+  it('[FILT-15] a flat row with a parent carries the parent\'s title for the hint', () => {
+    const flat: OutlineItem[] = [{ ...task('sql', 0), breadcrumbIds: ['app', 'spike'] }, { ...task('loose', 0), breadcrumbIds: [] }];
+    const rows = buildRows(flat, { ...base, groupBy: null });
+    expect(rows.map((r) => (r.kind === 'task' ? [r.id, r.parentTitle] : null))).toEqual([['sql', 'Evolu spike'], ['loose', undefined]]);
   });
 });
 

@@ -8,6 +8,8 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - Date pickers (do date, due date, deadline and date properties) have a month calendar. Click a day, or press Tab to move into the calendar and use the arrow keys, PageUp/PageDown (month) and Home/End (week), then Enter. A date you type shows in the calendar. Weeks start on the day set in Settings.
 
 ### Changed
+- Muted parent rows are quieter: regular weight, slightly smaller, a lighter checkbox, and plain "4 of 23" text instead of a pill.
+- Views set to "Flat list" show no parents at all; a subtask shows a small "↳" whose tooltip names its parent.
 - A task you edit so that it no longer belongs in the view (e.g. an Inbox task given a do date) now stays in place for 10 seconds, dimmed, showing where it's going, instead of vanishing at once. Selecting a leaving task no longer pauses its countdown; only editing it does, so a task that is the only one in a view leaves too.
 - Inherited fields (ADR 020): a subtask takes its parent's Inbox, Someday, due date and deadline unless it sets its own, so a branch moves together. Dropping a parent on the Inbox brings its subtasks along. Any property can be marked "Inherited by subtasks" in Settings → Properties, and the built-in fields' inheritance can be switched off there too. Inherited values show as muted chips, and the detail pane says where they come from.
 - The Inbox is `open & inbox & no do & no tags & !someday`: giving a task a do date, a tag or Someday takes it out (and removing them brings it back); E files it. Anytime is simply "no do date" (it now includes Inbox tasks), and Someday is a field rather than the #someday tag (converted automatically).
@@ -21,6 +23,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - Existing data is migrated once: the tasks the old Inbox showed are marked as in the Inbox.
 
 ### Fixed
+- This week and Upcoming now show a task's parent, muted, above its subtasks in each day. Grouping by date used to switch the view to a flat list silently, whatever its Hierarchy setting said; the setting is now respected.
 - In a narrow window, the filter pill no longer overlaps the date under a view's title: it moves to its own line and is shortened with an ellipsis.
 - When the selected task leaves the list (its countdown ends, it's moved to another view or deleted), the detail pane closes and the next row is selected, so ↑/↓ carry on from where you were. Before, the pane kept showing the task and ↓ jumped to the top of the list.
 - Typed dates no longer guess from part of what you typed: "first monday of nov" shows no match instead of this Monday. "day after tomorrow" works without "the", and "last fri" means the Friday just gone instead of the coming one.

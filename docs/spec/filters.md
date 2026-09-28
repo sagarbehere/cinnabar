@@ -100,8 +100,8 @@ context has_any [Laptop] & !done
 
 `hierarchy_mode` on a view controls how matches are shown.
 
-- **[FILT-14]** `context` (default): matching tasks appear under their ancestors. Ancestors that don't match are shown dimmed and are not counted.
-- **[FILT-15]** `flat`: only matches are shown, each with a breadcrumb of its ancestors under the title.
+- **[FILT-14]** `context` (default): matching tasks appear under their ancestors. Ancestors that don't match are shown dimmed and are not counted. In a view grouped by a date field, this applies within each group: a parent appears, dimmed, in every group that holds matching subtasks of it, and as a normal row in the group it matches itself, if any. Date groups have no "Show N completed" rows.
+- **[FILT-15]** `flat`: only matches are shown, with no parent rows or parent names. A task that has a parent shows a small "↳" before its title; its tooltip, and what screen readers announce, is "Subtask of <parent's title>". The detail pane still shows the full path. Grouping never changes a view's hierarchy mode.
 
 ## Inversion
 

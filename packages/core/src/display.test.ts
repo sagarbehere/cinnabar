@@ -32,7 +32,29 @@ describe('hierarchy display', () => {
     expect(d.count).toBe(3);
   });
 
-  it('[FILT-15] flat mode shows only matches, each with a breadcrumb', async () => {
+  it('[FILT-14] grouped by a date, context applies within each group: a parent repeats in every group with its subtasks', async () => {
+    const { t, schema } = await setup();
+    const dated = parseFilter('open & do >= 2026-09-01', schema.filter);
+    if (!dated.ok) throw new Error(dated.error.message);
+    const d = await displayFilter(t.ctx, schema, dated.filter, 'context', { groupField: 'do_date' });
+    expect(d.items.map((i) => `${i.groupValue} ${'  '.repeat(i.depth)}${i.task.title}${i.dimmed ? ' (dimmed)' : ''}`)).toEqual([
+      '2026-09-26 Call electrician',
+      '2026-09-27 Todo app (dimmed)',
+      '2026-09-27   Evolu spike (dimmed)',
+      '2026-09-27     Raw SQL WHERE',
+      '2026-09-27   Relay',
+      '2026-10-10 Todo app (dimmed)',
+      '2026-10-10   Later',
+    ]); // and no "Show N completed" rows in date groups
+    expect(d.count).toBe(4);
+    // A parent that matches in its own group is a normal row there, and dimmed elsewhere.
+    const trip = await t.task({ title: 'Plan trip', do_date: '2026-10-10' });
+    await t.task({ title: 'Book flights', parentId: trip, do_date: '2026-09-27' });
+    const again = await displayFilter(t.ctx, schema, dated.filter, 'context', { groupField: 'do_date' });
+    expect(again.items.filter((i) => i.task.title === 'Plan trip').map((i) => [i.groupValue, i.dimmed])).toEqual([['2026-09-27', true], ['2026-10-10', false]]);
+  });
+
+  it('[FILT-15] flat mode shows only matches; each knows its ancestors (for the parent hint)', async () => {
     const { t, schema, filter } = await setup();
     const d = await displayFilter(t.ctx, schema, filter, 'flat');
     expect(d.items.map((i) => [i.task.title, i.breadcrumb, i.depth, i.dimmed])).toEqual([

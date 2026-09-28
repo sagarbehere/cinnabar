@@ -5,7 +5,11 @@ import { formatDayDate } from './format';
 
 export type ListRow =
   | { kind: 'heading'; key: string; title: string; taskId?: string }
-  | { kind: 'task'; key: string; id: string; depth: number; item: OutlineItem; hasChildren: boolean; expanded: boolean }
+  | {
+    kind: 'task'; key: string; id: string; depth: number; item: OutlineItem; hasChildren: boolean; expanded: boolean;
+    /** [FILT-15] Flat mode: the parent's title, for the "↳" hint. */
+    parentTitle?: string;
+  }
   | { kind: 'completed-toggle'; key: string; parentId: string; depth: number; count: number; expanded: boolean };
 
 export interface RowOptions {
@@ -19,19 +23,36 @@ export interface RowOptions {
 }
 
 /**
+ * A row's key: the task id, or in a date group `<task id>@<group value>`, since a parent can
+ * appear in several groups ([FILT-14]). "Show N completed" rows are `c:<parent id>`.
+ */
+export const rowKey = (id: string, group?: string) => (group === undefined ? id : `${id}@${group}`);
+/** The task a row key stands for (null for a "Show N completed" row). */
+export const taskOfKey = (key: string): string | null => (key.startsWith('c:') ? null : key.split('@')[0] as string);
+/** The DOM id of a row, for aria-activedescendant. */
+export const domIdOfKey = (key: string) => {
+  if (key.startsWith('c:')) return `completed-${key.slice(2)}`;
+  const [id, group] = key.split('@');
+  return group === undefined ? `task-${id}` : `task-${id}-in-${group || 'none'}`;
+};
+
+/**
  * Group by top-level task (context mode): matching top-level tasks come first, then each branch
  * whose top-level task doesn't match, led by that task as a normal, dimmed row ([UI-43]).
- * Group by a field: flat matches under a heading per value (the only headings).
+ * Group by a field: a heading per value (the only headings), each over its own rows.
  */
 export function buildRows(items: readonly OutlineItem[], o: RowOptions): ListRow[] {
   if (o.groupBy?.by === 'field') return groupByField(items, o.groupBy.field, o);
+  return treeRows(items, o, o.groupBy?.by === 'root');
+}
 
+/** Task and "Show N completed" rows for an outline, honouring collapsed subtrees. */
+function treeRows(items: readonly OutlineItem[], o: RowOptions, byRoot: boolean, group?: string): ListRow[] {
   const withChildren = items.map((item, i) => ({ item, hasChildren: (items[i + 1]?.depth ?? -1) > item.depth && items[i + 1]?.kind === 'task' }));
   const rows: ListRow[] = [];
   const headed: ListRow[] = [];
   let hideBelow: number | null = null;
   let inGroup = false;
-  const byRoot = o.groupBy?.by === 'root';
 
   for (const { item, hasChildren } of withChildren) {
     if (hideBelow !== null && item.depth > hideBelow) continue;
@@ -44,24 +65,27 @@ export function buildRows(items: readonly OutlineItem[], o: RowOptions): ListRow
       continue;
     }
     const expanded = !o.collapsed.has(item.id);
-    target.push({ kind: 'task', key: item.id, id: item.id, depth, item, hasChildren, expanded });
+    const parentId = item.breadcrumbIds?.at(-1);
+    target.push({
+      kind: 'task', key: rowKey(item.id, group), id: item.id, depth, item, hasChildren, expanded, ...(parentId ? { parentTitle: o.titleOf(parentId) } : {}),
+    });
     if (hasChildren && !expanded) hideBelow = item.depth;
   }
   return [...rows, ...headed];
 }
 
 function groupByField(items: readonly OutlineItem[], field: string, o: RowOptions): ListRow[] {
+  // Items come in tree order; in context mode a group's parents come with it ([FILT-14]).
   const groups = new Map<string, OutlineItem[]>();
   for (const item of items) {
-    if (item.kind !== 'task' || !item.matched) continue;
-    const value = o.fieldOf?.(item.id, field) ?? '';
+    const value = item.groupValue ?? o.fieldOf?.(item.id, field) ?? '';
     groups.set(value, [...(groups.get(value) ?? []), item]);
   }
   const rows: ListRow[] = [];
   for (const [value, members] of [...groups].sort(([a], [b]) => a.localeCompare(b))) {
     const title = /^\d{4}-\d{2}-\d{2}$/.test(value) ? formatDayDate(value, o.today) : value || 'No value';
     rows.push({ kind: 'heading', key: `h:${value}`, title });
-    for (const item of members) rows.push({ kind: 'task', key: item.id, id: item.id, depth: 0, item, hasChildren: false, expanded: true });
+    rows.push(...treeRows(members, o, false, value));
   }
   return rows;
 }

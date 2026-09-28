@@ -4,7 +4,7 @@
 import { useVirtualizer } from '@tanstack/vue-virtual';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import type { Chip as ChipData } from '../logic/format';
-import type { ListRow } from '../logic/rows';
+import { domIdOfKey, taskOfKey, type ListRow } from '../logic/rows';
 import TaskRow from './TaskRow.vue';
 
 export interface RowData {
@@ -19,6 +19,7 @@ const props = defineProps<{
   /** Loaded row data by task id; rows without data show a placeholder until loaded. */
   data: ReadonlyMap<string, RowData>;
   selection: readonly string[];
+  /** The active row's key (a task id, `<id>@<group>` in date groups, or `c:<parent>`). */
   activeId: string | null;
   editingId: string | null;
   /** [UI-17] Tasks that stopped matching during this visit, with their countdowns. */
@@ -29,13 +30,15 @@ const props = defineProps<{
   drag?: { rows: ReadonlySet<string>; line: { index: number; depth: number } | null; newParentId: string | null } | null | undefined;
 }>();
 const emit = defineEmits<{
-  select: [id: string, mode: 'replace' | 'extend' | 'toggle'];
+  /** A row was clicked: its key, since a parent can appear in several date groups ([FILT-14]). */
+  select: [key: string, mode: 'replace' | 'extend' | 'toggle'];
   'toggle-complete': [id: string];
   'toggle-expand': [id: string];
   'toggle-completed': [parentId: string];
   rename: [id: string, title: string];
   'cancel-rename': [];
-  open: [id: string];
+  /** A row was double-clicked: its key. */
+  open: [key: string];
   range: [ids: string[]];
   /** A task row was dragged past the threshold; the app follows the pointer from here. */
   'drag-start': [id: string, event: PointerEvent];
@@ -76,20 +79,24 @@ watch(
 watch(
   () => props.activeId,
   (id) => {
-    const i = props.rows.findIndex((r) => (r.kind === 'task' ? r.id : r.kind === 'completed-toggle' ? `c:${r.parentId}` : '') === id);
+    const i = props.rows.findIndex((r) => r.key === id);
     if (i >= 0) virtualizer.value.scrollToIndex(i, { align: 'auto' });
   },
 );
 
-const activeDescendant = computed(() => {
-  const id = props.activeId;
-  if (!id) return undefined;
-  return id.startsWith('c:') ? `completed-${id.slice(2)}` : `task-${id}`;
+const activeDescendant = computed(() => (props.activeId ? domIdOfKey(props.activeId) : undefined));
+
+// The row whose title is being renamed: the active copy of the task, else its first row.
+const editingKey = computed(() => {
+  const id = props.editingId;
+  if (!id) return null;
+  if (props.activeId && taskOfKey(props.activeId) === id) return props.activeId;
+  return props.rows.find((r) => r.kind === 'task' && r.id === id)?.key ?? null;
 });
 
-const onSelect = (id: string, e: MouseEvent) => {
+const onSelect = (key: string, e: MouseEvent) => {
   tree.value?.focus();
-  emit('select', id, e.shiftKey ? 'extend' : e.metaKey || e.ctrlKey ? 'toggle' : 'replace');
+  emit('select', key, e.shiftKey ? 'extend' : e.metaKey || e.ctrlKey ? 'toggle' : 'replace');
 };
 
 // ---------------------------------------------------------------- dragging ([UI-18])
@@ -186,6 +193,8 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
         <TaskRow
           v-else
           :id="r.row.id"
+          :dom-id="domIdOfKey(r.row.key)"
+          :parent-title="r.row.parentTitle"
           :title="data.get(r.row.id)?.title"
           :status="data.get(r.row.id)?.status ?? 'open'"
           :depth="r.row.depth"
@@ -193,18 +202,18 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
           :has-children="r.row.hasChildren"
           :expanded="r.row.expanded"
           :selected="selected.has(r.row.id)"
-          :active="activeId === r.row.id"
-          :editing="editingId === r.row.id"
+          :active="activeId === r.row.key"
+          :editing="editingKey === r.row.key"
           :dimmed="r.row.item.dimmed"
           :struck="lingering.get(r.row.id)?.kind === 'done' || r.row.item.completed === true"
           :linger="lingerOf(r.row.id)"
           :badge="drag?.newParentId === r.row.id ? 'new parent' : undefined"
-          @select="(e: MouseEvent) => r.row.kind === 'task' && onSelect(r.row.id, e)"
+          @select="(e: MouseEvent) => r.row.kind === 'task' && onSelect(r.row.key, e)"
           @toggle-complete="r.row.kind === 'task' && emit('toggle-complete', r.row.id)"
           @toggle-expand="r.row.kind === 'task' && emit('toggle-expand', r.row.id)"
           @rename="(t: string) => r.row.kind === 'task' && emit('rename', r.row.id, t)"
           @cancel-rename="emit('cancel-rename')"
-          @open="r.row.kind === 'task' && emit('open', r.row.id)"
+          @open="r.row.kind === 'task' && emit('open', r.row.key)"
         />
       </div>
       <div

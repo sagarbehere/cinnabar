@@ -2,7 +2,7 @@
 
 Where development stands, what is waiting on whom, and what to do next. Keep this file current: update it at the end of every session that changes the state below. The rules themselves live in `spec/`, the reasons in `adr/`; this file only says where we are.
 
-_Last updated: 2026-09-28, after the narrow-header fix ([UI-04])._
+_Last updated: 2026-09-28, after parents in date-grouped views ([FILT-14], [FILT-15], [UI-43])._
 
 ## Phases
 
@@ -45,9 +45,10 @@ _Last updated: 2026-09-28, after the narrow-header fix ([UI-04])._
   - [CMD-21]: typed dates are all or nothing (no guessing from part of the input), "day after tomorrow" works without "the", and "last …" / "… ago" give past dates.
   - [UI-48]: when a selected task leaves the list, the detail pane closes and the next row is selected (owner chose closing over following, 2026-09-28).
   - [UI-04]: in a narrow window the filter pill wraps under the title instead of overlapping the date.
+  - [FILT-14], [FILT-15], [UI-43] (owner's decisions, 2026-09-28): grouping by date no longer forces flat mode. In context mode a parent is repeated, dimmed, in each day group; rows are keyed `<task id>@<group>` so the cursor, clicks and screen readers tell the copies apart. Flat mode shows no parents, only a "↳" hint. Dimmed rows use style A.
   - ADR 022 (accepted 2026-09-28): date pickers have a month calendar built on Reka UI's `Calendar`, with `@internationalized/date` as a new direct dependency ([UI-47]). Reka handles the arrow keys and Enter; PageUp/PageDown and Home/End are ours.
-- **Checks as of the [UI-04] fix:**
-  - `npm run verify` passes: 242 unit tests, 93 E2E tests (Chromium and WebKit) and 47 visual snapshots.
+- **Checks as of the date-group parents change:**
+  - `npm run verify` passes: 244 unit tests, 97 E2E tests (Chromium and WebKit) and 48 visual snapshots.
   - `npm run phase:exit` passes: 236 spec IDs, 199 tested, 13 manual, 24 scheduled for later phases.
 - **The macOS app** was rebuilt at `apps/app/src-tauri/target/debug/bundle/macos/CM Todo.app`.
 

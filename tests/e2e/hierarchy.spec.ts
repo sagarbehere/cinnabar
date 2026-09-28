@@ -1,0 +1,55 @@
+import type { Page } from '@playwright/test';
+import { expect, test } from './support';
+
+const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
+// The fixture's This week (today Sun 27 Sep, weeks start Monday): "Send invoice" on Thu 24 and
+// "Pay property tax" on Sun 27 are both subtasks of Finances.
+const rowsNamed = (page: Page, title: string) => page.getByRole('treeitem').filter({ has: page.locator('.title', { hasText: new RegExp(`^${title}$`) }) });
+
+async function thisWeek(page: Page) {
+  await page.keyboard.press(`${mod}+4`);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('This week');
+}
+
+test.describe('hierarchy in date-grouped views', () => {
+  test('[FILT-14] [UI-43] in context mode a parent is repeated, dimmed, in each day group with its subtasks', async ({ app: page }) => {
+    await thisWeek(page);
+    const finances = rowsNamed(page, 'Finances');
+    await expect(finances).toHaveCount(2);
+    await expect(finances.nth(0)).toHaveClass(/dimmed/);
+    await expect(finances.nth(1)).toHaveClass(/dimmed/);
+    // Each copy is its own row: distinct DOM ids, and the cursor can sit on either.
+    const ids = await page.getByRole('treeitem').evaluateAll((els) => els.map((e) => e.id));
+    expect(new Set(ids).size).toBe(ids.length);
+    await finances.nth(1).click();
+    await expect(page.getByRole('tree')).toHaveAttribute('aria-activedescendant', String(await finances.nth(1).getAttribute('id')));
+    await expect(finances.nth(0)).toHaveAttribute('aria-selected', 'true'); // same task: both copies are selected
+    // The keyboard walks every row once, in order.
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByRole('tree')).toHaveAttribute('aria-activedescendant', String(await finances.nth(1).getAttribute('id')));
+
+    // [UI-43] A dimmed row is quieter: regular weight, 14px, lighter checkbox.
+    const style = await finances.nth(0).evaluate((row) => {
+      const title = getComputedStyle(row.querySelector('.title')!);
+      return { weight: title.fontWeight, size: getComputedStyle(row).fontSize, checkbox: getComputedStyle(row.querySelector('.checkbox')!).opacity };
+    });
+    expect(style).toEqual({ weight: '400', size: '14px', checkbox: '0.75' });
+  });
+
+  test('[FILT-15] a flat view shows no parents, only a "↳" hint naming the parent', async ({ app: page }) => {
+    await thisWeek(page);
+    await page.getByRole('button', { name: 'View options' }).click();
+    const editor = page.getByRole('form', { name: 'Edit view' });
+    await editor.getByRole('combobox', { name: 'Hierarchy' }).selectOption({ label: 'Flat list' });
+    await editor.getByRole('button', { name: 'Save view' }).click();
+    await expect(editor).toBeHidden();
+
+    await expect(rowsNamed(page, 'Finances')).toHaveCount(0);
+    await expect(page.locator('.row.dimmed')).toHaveCount(0);
+    const invoice = rowsNamed(page, 'Send invoice');
+    await expect(invoice.locator('.sub-hint')).toHaveAttribute('title', 'Subtask of Finances');
+    await expect(invoice).toHaveAttribute('aria-description', 'Subtask of Finances');
+    await expect(invoice).not.toContainText('Finances'); // no breadcrumb text
+  });
+});

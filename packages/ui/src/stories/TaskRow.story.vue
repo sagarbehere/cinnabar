@@ -36,5 +36,8 @@ const base = { chips: [], hasChildren: false, expanded: true, selected: false, a
         <TaskRow v-bind="base" id="h" title="Dentist appointment" :linger="{ kind: 'moved', destination: 'Upcoming · Tue 29 Sep', startedAt: null, durationMs: 10000 }" />
       </ThemePair>
     </Variant>
+    <Variant title="flat view: subtask with a parent hint">
+      <ThemePair width="720px"><TaskRow v-bind="base" id="i" title="Send invoice" parent-title="Finances" :chips="chips.invoice" /></ThemePair>
+    </Variant>
   </Story>
 </template>
