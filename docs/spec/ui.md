@@ -31,7 +31,7 @@ Visual direction "Paper" (ADR 012). The mocks in `docs/design/` are reference; t
 ## Desktop layout
 
 - **[UI-03]** Sidebar is 248px wide and contains, in order: Quick find, built-in views, user sidebar groups, then "New view" and the sync status.
-- **[UI-04]** The main list header shows the view title in the display serif at 38px, a date subtitle, the filter summary pill (click opens the view editor) and a view options button.
+- **[UI-04]** The main list header shows the view title in the display serif at 38px, a date subtitle, the filter summary pill (click opens the view editor) and a view options button. The title and subtitle never wrap or overlap. When the list is too narrow for everything on one line, the pill and the options button move to a line of their own under the title, and the pill's text is cut short with an ellipsis (the full filter is in its tooltip).
 - **[UI-05]** The detail pane is 408px wide and collapsible. It contains a breadcrumb, the title (serif 26px), notes, When/Due/Deadline/Tags rows, a Properties section with "Edit fields", and a footer naming the last editor (e.g. "rescheduled by Hermes 2h ago").
 - **[UI-06]** Details open in the right-hand pane on desktop; only the title is edited inline in the list (ADR 009).
 - **[UI-07]** A row shows a circle checkbox, the title, then right-aligned chips. Each nesting level indents 28px, with a disclosure chevron in the gutter. The selected row uses `--row-sel`.

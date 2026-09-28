@@ -16,22 +16,25 @@ defineEmits<{ 'edit-filter': []; options: [] }>();
       </div>
       <div class="subtitle">{{ subtitle }}</div>
     </div>
-    <FilterPill :summary="filterSummary" @edit="$emit('edit-filter')" />
-    <button type="button" class="options" aria-label="View options" @click="$emit('options')"><Icon name="options" :size="17" /></button>
+    <!-- When the list is narrow, these wrap onto their own line under the title ([UI-04]). -->
+    <div class="actions">
+      <FilterPill :summary="filterSummary" @edit="$emit('edit-filter')" />
+      <button type="button" class="options" aria-label="View options" @click="$emit('options')"><Icon name="options" :size="17" /></button>
+    </div>
   </header>
 </template>
 
 <style scoped>
 .header {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
-  gap: 12px;
+  gap: 10px 12px;
   padding: 44px 48px 8px;
 }
 
 .titles {
-  flex: 1;
-  min-width: 0;
+  flex: 1 0 auto;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -53,11 +56,25 @@ defineEmits<{ 'edit-filter': []; options: [] }>();
 
 .subtitle {
   padding-left: 38px;
+  white-space: nowrap;
   font-size: 14px;
   color: var(--mute);
 }
 
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  margin-left: auto;
+}
+
+.actions > :first-child {
+  min-width: 0;
+}
+
 .options {
+  flex-shrink: 0;
   width: 30px;
   height: 30px;
   display: flex;
