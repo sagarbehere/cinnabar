@@ -280,9 +280,13 @@ export function blankTaskRow(ctx: CoreContext, parentId: string | null = null): 
 /** [DROP-07] Views whose rules can't place a task are not drop targets and are hidden from "Move to…". */
 export function isDropTarget(ctx: CoreContext, schema: Schema, view: View): boolean {
   const blank = blankTaskRow(ctx);
-  const matches = !JSON.stringify(view.filter).includes('"sql"') && evaluateFilter(view.filter, blank, schema.invert);
-  if (matches) return true;
-  return planViewRules(schema, view, blank, false).ok;
+  try {
+    const matches = !JSON.stringify(view.filter).includes('"sql"') && evaluateFilter(view.filter, blank, schema.invert);
+    if (matches) return true;
+    return planViewRules(schema, view, blank, false).ok;
+  } catch {
+    return false; // [PROP-18] a view that needs repair (e.g. a deleted property) is not a drop target
+  }
 }
 
 async function matchingIds(ctx: CoreContext, schema: Schema, view: View, ids: readonly string[]): Promise<Set<string>> {

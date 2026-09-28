@@ -43,6 +43,7 @@ The mock lists Status as "open / done", which matches the data model since ADR 0
 
 - **[PROP-17]** Any property, and the built-in fields `inbox`, `someday`, do date, due date and deadline, can be marked "Inherited by subtasks" in Settings → Properties (defaults: on for `inbox`, `someday`, due date and deadline; off otherwise; not offered for title, notes, status or tags). A subtask that doesn't set the property takes its nearest ancestor's value ([DATA-31]); setting it on the subtask overrides that, and clearing it inherits again. Turning inheritance on or off changes only effective values, never stored ones, and can be undone. (phase 3)
 - **[PROP-12]** Views that reference a deleted property are flagged "needs repair" (red dot in the sidebar) and are not silently changed.
+- **[PROP-18]** A view that needs repair never affects the rest of the app: it has no sidebar count, isn't offered as a drop target or a "Move to…" destination, and is skipped when working out where a task went ([UI-42]); the list, the other views and every command keep working. (phase 3)
 
 ## Chips
 

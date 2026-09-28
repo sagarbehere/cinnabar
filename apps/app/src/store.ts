@@ -130,14 +130,23 @@ export async function createAppStore(o: AppOptions) {
   // ---------------------------------------------------------------- loading
 
   async function loadCounts(views: View[], s: Schema) {
-    const counted = views.filter((v) => !v.is_builtin || BUILTIN_STYLE[builtinKey(v.id) ?? '']?.counted);
+    // [PROP-18] A view whose filter no longer compiles (it needs repair) just has no count.
+    const counted = views
+      .filter((v) => !v.is_builtin || BUILTIN_STYLE[builtinKey(v.id) ?? '']?.counted)
+      .flatMap((v) => {
+        try {
+          return [{ v, part: compileFilter(v.filter, s.compile) }];
+        } catch {
+          return [];
+        }
+      });
     if (!counted.length) return {};
-    const parts = counted.map((v) => compileFilter(v.filter, s.compile));
+    const parts = counted.map((c) => c.part);
     const [row] = await o.storage.query({
       sql: `${withTasksView(core, s)} SELECT ${parts.map((p, i) => `coalesce(sum(${p.sql}), 0) AS c${i}`).join(', ')} FROM tasks_v`,
       params: parts.flatMap((p) => p.params),
     });
-    return Object.fromEntries(counted.map((v, i) => [v.id, Number(row?.[`c${i}`] ?? 0)]));
+    return Object.fromEntries(counted.map((c, i) => [c.v.id, Number(row?.[`c${i}`] ?? 0)]));
   }
 
   async function loadOutline() {
@@ -147,11 +156,12 @@ export async function createAppStore(o: AppOptions) {
     const groupField = v.group_by?.by === 'field' && ['do_date', 'due_date', 'deadline'].includes(v.group_by.field)
       ? (v.group_by.field as 'do_date' | 'due_date' | 'deadline')
       : undefined;
+    // [PROP-18] A view that needs repair shows nothing rather than stopping every refresh.
     const outline = await displayOutline(core, s, v.filter, v.hierarchy_mode, { // grouping never changes it ([FILT-15])
       lingering: new Set(state.lingering.keys()),
       sort: v.sort, // [VIEW-11]
       ...(groupField ? { groupField } : {}),
-    });
+    }).catch(() => ({ items: [], count: 0 }));
     const before = navigable.value;
     state.outline = outline.items;
     state.count = outline.count;
@@ -897,7 +907,8 @@ export async function createAppStore(o: AppOptions) {
     const v = view.value;
     if (!state.lingering.size || !v) return;
     const ids = [...state.lingering.keys()];
-    const matching = await matchingOf(v.filter, ids);
+    const matching = await matchingOf(v.filter, ids).catch(() => null); // [PROP-18]
+    if (!matching) return;
     const present = new Set(state.outline.map((i) => i.id));
     for (const id of ids) if (matching.has(id) || !present.has(id)) stopLinger(id);
   }
@@ -916,7 +927,7 @@ export async function createAppStore(o: AppOptions) {
     for (const viewId of order) {
       const target = state.views.find((x) => x.id === viewId);
       if (!target || viewId === state.viewId || !left.length) continue;
-      const matching = await matchingOf(target.filter, left);
+      const matching = await matchingOf(target.filter, left).catch(() => new Set<string>()); // [PROP-18] skip a view that needs repair
       for (const id of matching) {
         const doDate = doDates.get(id);
         out.set(id, doDate ? `${target.name} · ${formatDayDate(doDate, state.today)}` : target.name);
@@ -952,7 +963,8 @@ export async function createAppStore(o: AppOptions) {
   async function lingerIfLeft(ids: readonly string[]) {
     const v = view.value;
     if (!v || !schema.value) return;
-    const matching = await matchingOf(v.filter, ids);
+    const matching = await matchingOf(v.filter, ids).catch(() => null); // [PROP-18]
+    if (!matching) return;
     const left = ids.filter((id) => !matching.has(id));
     if (!left.length) return;
     const destinations = await destinationsOf(left);

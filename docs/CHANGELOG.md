@@ -34,6 +34,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - Existing data is migrated once: the tasks the old Inbox showed are marked as in the Inbox.
 
 ### Fixed
+- A saved view that refers to a deleted property (marked "needs repair" in the sidebar) froze the task list: new tasks, completions and other changes stopped showing, with an "Unknown field" message. Such a view is now simply skipped (no count, not a drop target), and opening it shows an empty list.
 - Dark mode: the highlight of selected tasks is a little brighter, so a selection stands out against the background (text on it stays at least 4.5:1).
 - Selecting several tasks looks like one selection of separate tasks: each selected row has its own highlight, 2px apart from the next, with only slightly rounded corners where they meet, titles in the list no longer get text-highlighted by shift-clicks or drags (so nothing is left highlighted after Esc), and the keyboard cursor's outline only shows while you use the keyboard.
 - View editor: custom properties appear in the filter and sort field lists by their name (they showed their key); the "Sort" label lines up with the first sort, and a focused dropdown's ring no longer runs into the button next to it.
