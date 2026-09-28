@@ -27,7 +27,7 @@ export interface LayoutOptions {
   /** Include each task's value of this field (for grouping by it). */
   groupField?: 'do_date' | 'due_date' | 'deadline';
   /** [VIEW-11] The view's sort; `manual` (default) keeps sibling order. */
-  sort?: { kind: 'manual' } | { kind: 'fields'; fields: readonly { field: string; dir: 'asc' | 'desc' }[] };
+  sort?: { kind: 'manual' } | { kind: 'fields'; fields: readonly { field: string; dir: 'asc' | 'desc' }[]; subtasks?: boolean };
 }
 
 type Sortable = OutlineRow & { sort_values?: unknown[] };
@@ -86,8 +86,10 @@ export function layoutOutline(
   const items: OutlineItem[] = [];
   const fieldOrder = byFields(options.sort);
   const order = (a: Sortable, b: Sortable) => fieldOrder(a, b) || bySiblingOrder(a, b);
+  // [VIEW-11] With "Sort subtasks too" off, only the top level is sorted by the fields.
+  const sortsSubtasks = options.sort?.kind !== 'fields' || options.sort.subtasks !== false;
   const visit = (parent: string | null, depth: number) => {
-    for (const row of (childrenOf.get(parent) ?? []).sort(order)) {
+    for (const row of (childrenOf.get(parent) ?? []).sort(depth === 0 || sortsSubtasks ? order : bySiblingOrder)) {
       const isMatch = matched.has(row.id);
       const done = row.status !== 'open';
       items.push({ kind: 'task', id: row.id, depth, matched: isMatch, dimmed: !isMatch && !lingering.has(row.id), ...(done && lingering.has(row.id) ? { completed: true } : {}) });

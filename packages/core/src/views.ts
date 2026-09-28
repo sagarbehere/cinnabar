@@ -19,7 +19,8 @@ export interface DropRule {
   action: DropAction;
   value?: Literal | { rel: RelDate };
 }
-export type ViewSort = { kind: 'manual' } | { kind: 'fields'; fields: { field: string; dir: 'asc' | 'desc' }[] };
+/** [VIEW-11] `subtasks: false` ("Sort subtasks too" off): the fields order only top-level tasks. */
+export type ViewSort = { kind: 'manual' } | { kind: 'fields'; fields: { field: string; dir: 'asc' | 'desc' }[]; subtasks?: boolean };
 export type GroupBy = { by: 'root' } | { by: 'field'; field: string } | null;
 export type Layout = 'list' | 'board' | 'calendar';
 
@@ -55,13 +56,14 @@ export interface Seed {
   drop_rules: DropRule[];
 }
 
-const byCreatedDesc: ViewSort = { kind: 'fields', fields: [{ field: 'created_at', dir: 'desc' }] };
+/** [VIEW-08] The Inbox: newest captures first; subtasks keep the order they were written in. */
+export const INBOX_SORT: ViewSort = { kind: 'fields', fields: [{ field: 'created_at', dir: 'desc' }], subtasks: false };
 const byDoDate: ViewSort = { kind: 'fields', fields: [{ field: 'do_date', dir: 'asc' }] };
 
 export const BUILTIN_VIEWS: readonly Seed[] = [
   // ADR 019, ADR 020: Inbox, Anytime and Someday are plain filters on inherited fields; Today
   // includes what's due or has a deadline today.
-  { key: 'inbox', name: 'Inbox', icon: 'inbox', filter: 'open & inbox & no do & no tags & !someday', sort: byCreatedDesc, group_by: null, drop_rules: [] },
+  { key: 'inbox', name: 'Inbox', icon: 'inbox', filter: 'open & inbox & no do & no tags & !someday', sort: INBOX_SORT, group_by: null, drop_rules: [] },
   {
     key: 'today', name: 'Today', icon: 'star', filter: 'open & (do <= today | due <= today | deadline <= today)', sort: { kind: 'manual' }, group_by: { by: 'root' },
     drop_rules: [{ field: 'do_date', action: 'set', value: { rel: 'today' } }],

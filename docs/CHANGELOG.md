@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- Views sorted by a field have a "Sort subtasks too" option (in the view editor, next to the sort). When it's off, the sort orders only top-level tasks and subtasks keep their own order. It's off for the Inbox, so captures are newest first but a task's subtasks read in the order you wrote them.
 - With several tasks selected, the detail pane (Space, or "N selected" in the header) edits them together: When, Due, Deadline, Tags and properties show the shared value or "Mixed", and a new value applies to all. It also has Complete, Move to… and Delete for all of them.
 - Right-clicking a task opens a small menu: New task below, New subtask, Delete (each shows its key). With several tasks selected it offers Delete for all of them.
 - Keyboard: `⌫` (or Delete) deletes the selected tasks and their subtasks, with Undo in the toast ("Deleted “Plan trip” and 4 subtasks"). `⌘A` selects every task in the view, and `Esc` clears the selection once nothing else is open. With several tasks selected, the header says how many.
@@ -32,6 +33,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - Existing data is migrated once: the tasks the old Inbox showed are marked as in the Inbox.
 
 ### Fixed
+- Creating subtasks no longer makes rows jump: the entry row sits where the new task will appear. A new subtask (`⇧N`) opens directly below its parent and the ones you add keep the order you typed; in a view sorted newest first, the row stays at the top and each new task appears right under it.
 - Text you were typing could be replaced by the saved text when the app refreshed (e.g. after a save, or a change from another device): the detail pane's title and notes, property fields, property names and option labels in Settings. A pending "Delete property" confirmation could also vanish.
 - Pressing Esc while renaming a task inline could save the new name instead of cancelling.
 - "Move up/down among siblings" (⌥↑/⌥↓) with nothing selected showed an error; it now needs exactly one selected task.

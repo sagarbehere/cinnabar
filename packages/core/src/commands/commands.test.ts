@@ -170,6 +170,15 @@ describe('task commands', () => {
     expect(uiCalls).toEqual(['new below']);
   });
 
+  it('[CMD-19] a new subtask becomes its parent’s first subtask, unless a position is given', async () => {
+    const parent = await t.task({ title: 'Plan trip' });
+    await t.task({ title: 'Pack', parentId: parent });
+    await run('task.newSubtask', { title: 'Book flights' }, { selection: [parent] });
+    await run('task.newSubtask', { title: 'Tip the driver', position: 'last' }, { selection: [parent] });
+    const kids = await t.storage.query<{ title: string }>({ sql: 'SELECT title FROM task WHERE parent_id = ? ORDER BY order_key', params: [parent] });
+    expect(kids.map((k) => k.title)).toEqual(['Book flights', 'Pack', 'Tip the driver']);
+  });
+
   it('[CMD-23] delete removes the selected tasks and their subtasks in one step, and the toast says what went', async () => {
     const parent = await t.task({ title: 'Plan trip' });
     const child = await t.task({ title: 'Book flights', parentId: parent });

@@ -15,14 +15,14 @@ A view is filter + layout + display + drop rules (ADR 008). There is no project 
 - **[VIEW-04]** Every view shows its filter (the filter summary pill); there are no hidden filters. (phase 2)
 - **[VIEW-05]** "Pin as view" on any task creates a view with filter `{ under: task.id }`, named after the task and placed in the chosen sidebar group. (phase 3)
 - **[VIEW-06]** `layout_opts` is validated against the layout: `list` requires nothing; `board` requires `column_prop`; `calendar` requires `date_field`. Invalid combinations are rejected.
-- **[VIEW-11]** A view's sort orders the list: `manual` keeps sibling order (`order_key`); a field sort orders siblings in `context` mode and all matches in `flat` mode by the given fields, empty values last, ties by sibling order. (phase 3)
+- **[VIEW-11]** A view's sort orders the list: `manual` keeps sibling order (`order_key`); a field sort orders siblings in `context` mode and all matches in `flat` mode by the given fields, empty values last, ties by sibling order. A field sort has the option "Sort subtasks too", on by default: when it's off, the sort orders only top-level tasks in `context` mode, and subtasks keep their manual order. (phase 3)
 - **[VIEW-07]** In v1 only `layout = "list"` can be selected. Board and Calendar are shown disabled as "later" in the editor. (phase 3)
 
 ### Built-in views (seed definitions)
 
 | View | Filter | Sort / group | Drop rules (inferred unless stated) |
 |---|---|---|---|
-| Inbox | `open & inbox & no do & no tags & !someday` | created ↓ | inferred: inbox → yes; clear do; clear tags; someday → no |
+| Inbox | `open & inbox & no do & no tags & !someday` | created ↓, top-level tasks only ("Sort subtasks too" off) | inferred: inbox → yes; clear do; clear tags; someday → no |
 | Today | `open & (do <= today \| due <= today \| deadline <= today)` (overdue included, marked) | group by top-level task; manual | **explicit:** do → today (an `any` can't be inverted, [INV-14]) |
 | Upcoming | `open & do > today` | group by do date | **explicit:** do → tomorrow |
 | This week | `open & do in this_week` | group by do date | inferred: do → today |

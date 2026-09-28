@@ -191,17 +191,23 @@ const SORT_FIELDS = computed(() => [
   ...props.ctx.properties.map((p) => ({ name: p.key, label: p.key })),
 ]);
 const sortFields = computed(() => (draft.sort.kind === 'fields' ? draft.sort.fields : []));
+/** [VIEW-11] "Sort subtasks too" (on unless turned off), kept across edits to the sort fields. */
+const sortsSubtasks = computed(() => draft.sort.kind !== 'fields' || draft.sort.subtasks !== false);
+const keepSubtasks = () => (sortsSubtasks.value ? {} : { subtasks: false });
 function addSort() {
   const used = new Set(sortFields.value.map((f) => f.field));
   const next = SORT_FIELDS.value.find((f) => !used.has(f.name));
-  if (next) draft.sort = { kind: 'fields', fields: [...sortFields.value, { field: next.name, dir: 'asc' }] };
+  if (next) draft.sort = { kind: 'fields', fields: [...sortFields.value, { field: next.name, dir: 'asc' }], ...keepSubtasks() };
 }
 function setSort(i: number, patch: Partial<{ field: string; dir: 'asc' | 'desc' }>) {
-  draft.sort = { kind: 'fields', fields: sortFields.value.map((f, j) => (j === i ? { ...f, ...patch } : f)) };
+  draft.sort = { kind: 'fields', fields: sortFields.value.map((f, j) => (j === i ? { ...f, ...patch } : f)), ...keepSubtasks() };
 }
 function removeSort(i: number) {
   const fields = sortFields.value.filter((_, j) => j !== i);
-  draft.sort = fields.length ? { kind: 'fields', fields } : { kind: 'manual' };
+  draft.sort = fields.length ? { kind: 'fields', fields, ...keepSubtasks() } : { kind: 'manual' };
+}
+function setSortsSubtasks(on: boolean) {
+  draft.sort = { kind: 'fields', fields: sortFields.value, ...(on ? {} : { subtasks: false }) };
 }
 function toggleChip(key: string, on: boolean) {
   draft.chip_props = on ? [...draft.chip_props, key] : draft.chip_props.filter((k) => k !== key);
@@ -397,6 +403,10 @@ const moreCount = computed(() => (props.preview ? Math.max(0, props.preview.coun
                 <button type="button" class="x" :aria-label="`Remove sort ${i + 1}`" @click="removeSort(i)"><Icon name="close" :size="12" /></button>
               </span>
               <button type="button" class="add" @click="addSort">+ Sort</button>
+              <label v-if="sortFields.length" class="subtasks">
+                <input type="checkbox" :checked="sortsSubtasks" @change="setSortsSubtasks(($event.target as HTMLInputElement).checked)" />
+                Sort subtasks too
+              </label>
             </div>
           </div>
           <label class="field">
@@ -812,6 +822,14 @@ const moreCount = computed(() => (props.preview ? Math.max(0, props.preview.coun
 .field > span:first-child {
   width: 130px;
   flex-shrink: 0;
+  color: var(--mute);
+}
+
+.subtasks {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
   color: var(--mute);
 }
 

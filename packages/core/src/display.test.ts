@@ -92,6 +92,21 @@ describe('hierarchy display', () => {
     expect(rows.map((r) => typeof r.open_descendant_count)).toEqual(['number', 'number']);
   });
 
+  it('[VIEW-11] with "Sort subtasks too" off, the fields sort only the top level; subtasks keep their order', async () => {
+    const t = createTestCore();
+    const a = await t.task({ title: 'Older capture' });
+    await t.task({ title: 'first step', parentId: a });
+    await t.task({ title: 'second step', parentId: a });
+    await t.task({ title: 'Newer capture' });
+    const schema = await t.schema();
+    const all = parseFilter('open', schema.filter);
+    if (!all.ok) throw new Error();
+    const byCreated = { kind: 'fields' as const, fields: [{ field: 'created_at', dir: 'desc' as const }] };
+    const show = async (sort: typeof byCreated & { subtasks?: boolean }) => lines(await displayFilter(t.ctx, schema, all.filter, 'context', { sort }));
+    expect(await show(byCreated)).toEqual(['Newer capture', 'Older capture', '  second step', '  first step']);
+    expect(await show({ ...byCreated, subtasks: false })).toEqual(['Newer capture', 'Older capture', '  first step', '  second step']);
+  });
+
   it('[UI-17] a task completed during this visit stays visible, struck through, and stops counting', async () => {
     const { t, schema, filter } = await setup();
     const relay = (await displayFilter(t.ctx, schema, filter, 'context')).items.find((i) => i.task.title === 'Relay')!.id;

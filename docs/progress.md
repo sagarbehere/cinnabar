@@ -2,7 +2,7 @@
 
 Where development stands, what is waiting on whom, and what to do next. Keep this file current: update it at the end of every session that changes the state below. The rules themselves live in `spec/`, the reasons in `adr/`; this file only says where we are.
 
-_Last updated: 2026-09-28, after the bug-pattern review and fixes._
+_Last updated: 2026-09-28, after entry placement and "Sort subtasks too"._
 
 ## Phases
 
@@ -49,10 +49,11 @@ _Last updated: 2026-09-28, after the bug-pattern review and fixes._
   - ADR 023 (accepted 2026-09-28): views show only their matches (the "Show N completed" row, [UI-14]–[UI-16], is removed); parents show the number of open tasks below them at all levels ([UI-10]); the header shows the view's task count ([UI-04]).
   - ADR 024 (accepted 2026-09-28): no cancelled status; stored `cancelled` becomes `done` on every load/refresh, and the unedited Logbook moves to `done` ([DATA-06], [DATA-07], [DATA-33]).
   - Owner's list-editing plan (2026-09-28), all 4 steps: `⌫` delete with a descriptive Undo toast ([CMD-23]), `N` = new task below / `⌘N` = new top-level task ([CMD-22]), `⇧N` opens a collapsed parent ([CMD-19]), `⌘A` / `Esc` ([CMD-24]), "· N selected" in the header ([UI-49]). Step 2: the right-click menu ([UI-50]). Step 3: the detail pane for several tasks ([UI-51]), with tags and multi-select options added or removed across all ([CMD-25]) and mixed completion completing the open ones ([CMD-26]). Step 4: continuous inline entry replaces the new-task dialog ([CMD-27], [UI-52]); the store runs the create commands "as if" the anchor task were selected, so the real selection never moves.
+  - Entry placement ([CMD-29]) and "Sort subtasks too" ([VIEW-11], off for the Inbox via [DATA-34]): the entry row sits where its task will appear; `⇧N` starts directly below the parent (first subtask, [CMD-19]).
   - ADR 022 (accepted 2026-09-28): date pickers have a month calendar built on Reka UI's `Calendar`, with `@internationalized/date` as a new direct dependency ([UI-47]). Reka handles the arrow keys and Enter; PageUp/PageDown and Home/End are ours.
-- **Checks as of the bug-pattern review:**
-  - `npm run verify` passes: 252 unit tests, 156 E2E tests (Chromium and WebKit) and 49 visual snapshots.
-  - `npm run phase:exit` passes: 246 spec IDs, 209 tested, 13 manual, 24 scheduled for later phases.
+- **Checks as of entry placement:**
+  - `npm run verify` passes: 255 unit tests, 162 E2E tests (Chromium and WebKit) and 49 visual snapshots.
+  - `npm run phase:exit` passes: 248 spec IDs, 211 tested, 13 manual, 24 scheduled for later phases.
 - **The macOS app** was rebuilt at `apps/app/src-tauri/target/debug/bundle/macos/CM Todo.app`.
 
 ## Waiting on the owner

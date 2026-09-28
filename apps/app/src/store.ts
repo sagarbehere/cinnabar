@@ -2,7 +2,7 @@
 // a command ([CMD-02]).
 import {
   blankTaskRow, builtinViewId, CoreError, createContext, createDefaultRegistry, displayOutline, dropRuleProblems, ensureBuiltinViews,
-  convertCancelled, formatKeys, isDropTarget, loadSchema, loadSidebarGroups, loadViews, migrateInboxFlag, migrateInheritedFields, migrateNoCancelled, moveToTargets, planViewRules, previewTypeChange, propertyUsage, queryTasks,
+  convertCancelled, formatKeys, isDropTarget, loadSchema, loadSidebarGroups, loadViews, migrateInboxFlag, migrateInboxSubtaskOrder, migrateInheritedFields, migrateNoCancelled, moveToTargets, planViewRules, previewTypeChange, propertyUsage, queryTasks,
   repairCycles, UndoStack, viewNeedsRepair, weekStart, withTasksView,
   type Clock, type CommandContext, type CommandEvent, type LocalState, type OutlineItem, type PropertyDef, type Schema, type UiActions,
   type View, type ViewInput,
@@ -67,6 +67,7 @@ export async function createAppStore(o: AppOptions) {
   await migrateInboxFlag(core); // [DATA-29] once per account
   await migrateInheritedFields(core); // [DATA-32]
   await migrateNoCancelled(core); // [DATA-33]
+  await migrateInboxSubtaskOrder(core); // [DATA-34]
   await convertCancelled(core);
   await repairCycles(core);
   const builtinKeyOf = new Map(Object.keys(BUILTIN_STYLE).map((k) => [builtinViewId(core, k), k]));
@@ -93,11 +94,15 @@ export async function createAppStore(o: AppOptions) {
     collapsed: new Set<string>((await o.localState.get<string[]>('collapsed')) ?? []),
     lingering: new Map<string, Linger>(),
     /**
-     * [CMD-27] The entry row while creating tasks: after a task (a sibling below it), as the last
-     * child of a task, or at the top level of the view. `fallbackKey` keeps its place if the
-     * task it follows leaves the list.
+     * [CMD-27] [CMD-29] The entry row while creating tasks: the parent the new task goes under
+     * (null: top level) and where among its siblings (first, last, or right after one).
+     * `fallback` keeps it where it was drawn until the task it follows is in the list (or if it leaves).
      */
-    entry: null as null | { mode: 'after' | 'child' | 'top'; ref: string | null; fallbackKey: string | null },
+    entry: null as null | {
+      parent: string | null; place: 'first' | 'last' | { after: string }; fallback: { key: string | null; depth: number } | null;
+      /** The task entered just before, on this level: what Tab nests under ([CMD-27]). */
+      previous?: string;
+    },
     /** Whether a text field has focus (pauses the countdown of a selected lingering task, [UI-17]). */
     textFocused: false,
     today: o.clock.today(),
@@ -439,6 +444,13 @@ export async function createAppStore(o: AppOptions) {
       if (matchedBefore.length && state.viewId === viewBefore && undo.nextUndo !== before) await lingerIfLeft(matchedBefore); // [UI-46]
       // Refresh right away after data changes (the live query would catch them too, a moment later).
       const changedData = id === 'edit.undo' || id === 'edit.redo' || undo.nextUndo !== before || createdId !== null;
+      // [CMD-29] Move the entry row below the new task now, so the refresh draws both at once; until
+      // the new row is in the list the entry row keeps exactly its old spot.
+      if (createdId && submittedEntry && state.entry && state.entry === submittedEntry) {
+        const p = state.entry.parent;
+        const was = entryRow.value;
+        state.entry = { parent: p, place: placeFor(p, { after: createdId }), fallback: was ? { key: was.anchorKey, depth: was.depth } : null, previous: createdId };
+      }
       if (changedData) await refresh();
       if (createdId) {
         const created = createdId;
@@ -453,7 +465,6 @@ export async function createAppStore(o: AppOptions) {
           // [CMD-27] During entry the next row opens below the new task, unless the row was moved
           // meanwhile (a fast Tab or ⇧Tab); the selection stays put.
           if (submittedEntry) {
-            if (state.entry && state.entry === submittedEntry) state.entry = { mode: 'after', ref: created, fallbackKey: entryRow.value?.anchorKey ?? null };
             submittedEntry = null; // created from the entry row: never select it, even if the entry ended meanwhile
           } else select(created, 'replace');
         }
@@ -523,13 +534,33 @@ export async function createAppStore(o: AppOptions) {
     if (state.collapsed.delete(id)) void o.localState.set('collapsed', [...state.collapsed]);
   };
 
+  /** [VIEW-11] Whether the view's sort orders this level (the top level, or subtasks too). */
+  function levelSorted(parent: string | null): boolean {
+    const sort = view.value?.sort;
+    if (sort?.kind !== 'fields') return false;
+    return parent === null || view.value?.hierarchy_mode === 'flat' || sort.subtasks !== false;
+  }
+  /**
+   * [CMD-29] Where the entry row goes on a level: where the view's sort will put a new task if it
+   * sorts that level (the top for "created/updated, newest first", else the end), otherwise `manual`.
+   */
+  function placeFor(parent: string | null, manual: 'first' | 'last' | { after: string }): 'first' | 'last' | { after: string } {
+    if (!levelSorted(parent)) return manual;
+    const sort = view.value?.sort;
+    const first = sort?.kind === 'fields' ? sort.fields[0] : undefined;
+    return first && ['created_at', 'updated_at'].includes(first.field) && first.dir === 'desc' ? 'first' : 'last';
+  }
+  const parentOf = (id: string) => (state.rows.get(id)?.parent_id as string | null | undefined) ?? null;
+
   function startEntry(kind: 'task' | 'below' | 'subtask') {
     const one = state.selection.length === 1 ? (state.selection[0] as string) : null;
     if (kind === 'subtask' && one) {
       expand(one);
-      state.entry = { mode: 'child', ref: one, fallbackKey: null };
-    } else if (kind === 'below' && one) state.entry = { mode: 'after', ref: one, fallbackKey: null };
-    else state.entry = { mode: 'top', ref: null, fallbackKey: null };
+      state.entry = { parent: one, place: placeFor(one, 'first'), fallback: null }; // [CMD-19] directly below the parent
+    } else if (kind === 'below' && one) {
+      const parent = parentOf(one);
+      state.entry = { parent, place: placeFor(parent, { after: one }), fallback: null };
+    } else state.entry = { parent: null, place: placeFor(null, 'last'), fallback: null };
   }
 
   /** Where the entry row is drawn: after which row, and at what indent. */
@@ -538,28 +569,36 @@ export async function createAppStore(o: AppOptions) {
     if (!e) return null;
     const rows = listRows.value;
     const lastKey = rows.at(-1)?.key ?? null;
-    const i = rowOf(e.ref);
-    const row = rows[i];
-    if (e.mode === 'top' || !row || row.kind !== 'task') {
-      const fallback = e.mode !== 'top' && e.fallbackKey && rows.some((r) => r.key === e.fallbackKey) ? e.fallbackKey : lastKey;
-      const depth = e.mode === 'top' ? 0 : (rows.find((r) => r.key === fallback) as { depth?: number } | undefined)?.depth ?? 0;
-      return { anchorKey: fallback, depth, placeholder: depth > 0 ? 'New subtask' : 'New task' };
+    const at = (anchorKey: string | null, depth: number) => ({ anchorKey, depth, placeholder: depth > 0 ? 'New subtask' : 'New task' });
+    const fallback = () => {
+      const f = e.fallback;
+      if (f && (f.key === null || rows.some((r) => r.key === f.key))) return at(f.key, f.depth);
+      return at(lastKey, (rows.find((r) => r.key === lastKey) as { depth?: number } | undefined)?.depth ?? 0);
+    };
+    if (typeof e.place === 'object') {
+      const i = rowOf(e.place.after);
+      const row = rows[i];
+      return row?.kind === 'task' ? at(rows[subtreeEnd(i)]?.key ?? null, row.depth) : fallback();
     }
-    const depth = e.mode === 'child' ? row.depth + 1 : row.depth;
-    return { anchorKey: rows[subtreeEnd(i)]?.key ?? null, depth, placeholder: depth > 0 ? 'New subtask' : 'New task' };
+    if (e.parent === null) return e.place === 'first' ? at(null, 0) : at(lastKey, 0);
+    const i = rowOf(e.parent);
+    const row = rows[i];
+    if (row?.kind !== 'task') return fallback();
+    return at(e.place === 'first' ? row.key : rows[subtreeEnd(i)]?.key ?? null, row.depth + 1);
   });
 
   /** The entry row as it was when its last title was submitted ([CMD-27]). */
   let submittedEntry: typeof state.entry = null;
   const entry = {
-    /** Enter with a title: create it where the row is; the next row opens below it. */
+    /** Enter with a title: create it where the row is; the next row opens where the next one will go. */
     submit(title: string) {
       const e = state.entry;
-      if (!e || !title.trim()) return Promise.resolve();
+      const t = title.trim();
+      if (!e || !t) return Promise.resolve();
       submittedEntry = e;
-      if (e.mode === 'after' && e.ref) return runFor([e.ref], 'task.newBelow', { title: title.trim() });
-      if (e.mode === 'child' && e.ref) return runFor([e.ref], 'task.newSubtask', { title: title.trim() });
-      return runFor([], 'task.new', { title: title.trim() });
+      if (typeof e.place === 'object') return runFor([e.place.after], 'task.newBelow', { title: t });
+      if (e.parent !== null) return runFor([e.parent], 'task.newSubtask', { title: t, position: e.place });
+      return runFor([], 'task.new', { title: t, position: e.place });
     },
     /**
      * Tab: become a subtask of the task just above the entry row at the same level. Queued behind
@@ -570,8 +609,9 @@ export async function createAppStore(o: AppOptions) {
         const at = entryRow.value;
         if (!state.entry || !at) return;
         const rows = listRows.value;
-        let above: string | null = null;
-        for (let j = rows.findIndex((r) => r.key === at.anchorKey); j >= 0; j--) {
+        // The task just entered on this level (below the row in a newest-first level), else the one above.
+        let above: string | null = state.entry.previous ?? null;
+        for (let j = above ? -1 : rows.findIndex((r) => r.key === at.anchorKey); j >= 0; j--) {
           const r = rows[j];
           if (r?.kind !== 'task') break; // a date heading: nothing above in this group
           if (r.depth < at.depth) break;
@@ -582,19 +622,17 @@ export async function createAppStore(o: AppOptions) {
         }
         if (!above) return;
         expand(above);
-        state.entry = { mode: 'child', ref: above, fallbackKey: null };
+        state.entry = { parent: above, place: placeFor(above, 'last'), fallback: null };
       });
     },
     /** ⇧Tab: move out one level, below the current parent. */
     outdent() {
       queue = queue.then(() => {
         const e = state.entry;
-        if (!e || e.mode === 'top' || !e.ref) return;
-        if (e.mode === 'child') state.entry = { mode: 'after', ref: e.ref, fallbackKey: null };
-        else {
-          const parent = state.rows.get(e.ref)?.parent_id as string | null | undefined;
-          if (parent) state.entry = { mode: 'after', ref: parent, fallbackKey: null };
-        }
+        const parent = e ? (typeof e.place === 'object' ? parentOf(e.place.after) : e.parent) : null;
+        if (!e || parent === null) return;
+        const grand = parentOf(parent);
+        state.entry = { parent: grand, place: placeFor(grand, { after: parent }), fallback: null, previous: parent };
       });
     },
     /** Esc, Enter on an empty row, or a click elsewhere (keeping a typed title). */

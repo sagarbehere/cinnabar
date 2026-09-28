@@ -1,7 +1,7 @@
 // [DATA-33] ADR 024: tasks are open or done; stored `cancelled` values are converted.
 import { parseFilter } from '@cmtodo/filter';
 import { describe, expect, it } from 'vitest';
-import { convertCancelled, migrateNoCancelled } from './migrations';
+import { convertCancelled, migrateInboxSubtaskOrder, migrateNoCancelled } from './migrations';
 import { getSetting } from './settings';
 import { createTestCore } from './testing';
 import { builtinViewId, ensureBuiltinViews, getView } from './views';
@@ -38,5 +38,23 @@ describe('no cancelled status', () => {
     await u.storage.mutate([{ type: 'update', table: 'view', id: builtinViewId(u.ctx, 'logbook'), values: { filter: JSON.stringify(edited) } }]);
     await migrateNoCancelled(u.ctx);
     expect((await getView(u.ctx, builtinViewId(u.ctx, 'logbook')))?.filter).toEqual(edited);
+  });
+
+  it('[DATA-34] the seeded Inbox sort stops sorting subtasks, once per account; an edited sort is left alone', async () => {
+    const t = createTestCore();
+    await ensureBuiltinViews(t.ctx);
+    const inbox = builtinViewId(t.ctx, 'inbox');
+    const seeded = { kind: 'fields', fields: [{ field: 'created_at', dir: 'desc' }] };
+    await t.storage.mutate([{ type: 'update', table: 'view', id: inbox, values: { sort: JSON.stringify(seeded) } }]);
+    expect(await migrateInboxSubtaskOrder(t.ctx)).toBe(true);
+    expect((await getView(t.ctx, inbox))?.sort).toEqual({ ...seeded, subtasks: false });
+    expect(await migrateInboxSubtaskOrder(t.ctx)).toBe(false);
+
+    const u = createTestCore();
+    await ensureBuiltinViews(u.ctx);
+    const edited = { kind: 'fields', fields: [{ field: 'title', dir: 'asc' }] };
+    await u.storage.mutate([{ type: 'update', table: 'view', id: builtinViewId(u.ctx, 'inbox'), values: { sort: JSON.stringify(edited) } }]);
+    await migrateInboxSubtaskOrder(u.ctx);
+    expect((await getView(u.ctx, builtinViewId(u.ctx, 'inbox')))?.sort).toEqual(edited);
   });
 });

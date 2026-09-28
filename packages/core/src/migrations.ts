@@ -5,7 +5,7 @@ import type { CoreContext } from './context';
 import { loadSchema, withTasksView } from './query';
 import { getSetting, setSettingTx } from './settings';
 import { inTx } from './tasks';
-import { BUILTIN_VIEWS, builtinViewId, seedFilter, type DropRule } from './views';
+import { BUILTIN_VIEWS, builtinViewId, INBOX_SORT, seedFilter, type DropRule } from './views';
 
 /** The built-in views as they were before ADR 019. */
 const BEFORE_INBOX_FLAG: Record<string, { filter: string; drop_rules: DropRule[] }> = {
@@ -113,6 +113,23 @@ export async function migrateNoCancelled(ctx: CoreContext): Promise<boolean> {
   const seed = BUILTIN_VIEWS.find((s) => s.key === 'logbook')!;
   await inTx(ctx, async (tx) => {
     if (row?.filter === LOGBOOK_WITH_CANCELLED) await tx.update('view', id, { filter: JSON.stringify(seedFilter(seed)) });
+    await setSettingTx(tx, ctx, KEY, ctx.clock.now());
+  });
+  return true;
+}
+
+/**
+ * [DATA-34] Once per account: the Inbox's seeded "created ↓" sort gets "Sort subtasks too" off, so
+ * subtasks keep the order they were written in. An edited sort is left alone. Returns whether it ran.
+ */
+export async function migrateInboxSubtaskOrder(ctx: CoreContext): Promise<boolean> {
+  const KEY = 'migration.inbox_subtask_order';
+  if (await getSetting(ctx, KEY)) return false;
+  const id = builtinViewId(ctx, 'inbox');
+  const [row] = await ctx.storage.query<{ sort: string }>({ sql: 'SELECT sort FROM view WHERE id = ? AND isDeleted IS NOT 1', params: [id] });
+  const seeded = JSON.stringify({ kind: 'fields', fields: [{ field: 'created_at', dir: 'desc' }] });
+  await inTx(ctx, async (tx) => {
+    if (row?.sort === seeded) await tx.update('view', id, { sort: JSON.stringify(INBOX_SORT) });
     await setSettingTx(tx, ctx, KEY, ctx.clock.now());
   });
   return true;

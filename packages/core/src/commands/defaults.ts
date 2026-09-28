@@ -69,7 +69,8 @@ export function createDefaultRegistry(): CommandRegistry {
   add(uiCommand('palette.open', 'Command palette / quick find', [{ keys: 'Mod+K' }], (ctx) => ui(ctx).openPalette()));
 
   // [CMD-10] In a view, the view's add rules fill in the new task.
-  async function newTopLevel(ctx: CommandContext, title: string) {
+  /** `position`: first or last among the top-level tasks ([CMD-29]); last when not given. */
+  async function newTopLevel(ctx: CommandContext, title: string, position?: 'first' | 'last') {
     const schema = await ctx.schema();
     let id = '';
     const view = ctx.view;
@@ -77,16 +78,16 @@ export function createDefaultRegistry(): CommandRegistry {
     const target = view && isDropTarget(ctx.core, schema, view) ? view : undefined;
     await undoable(ctx, 'New task', async (tx) => {
       id = target
-        ? (await createTaskInViewTx(tx, ctx.core, schema, target, { title })).id
-        : await createTaskTx(tx, ctx.core, schema, { title, inbox: true });
+        ? (await createTaskInViewTx(tx, ctx.core, schema, target, { title, ...(position ? { position } : {}) })).id
+        : await createTaskTx(tx, ctx.core, schema, { title, inbox: true, ...(position ? { position } : {}) });
     });
     ctx.notify?.(view && !target ? { type: 'created', id, note: `Added to Inbox: ${view.name} can’t hold new tasks` } : { type: 'created', id });
   }
-  add<{ title: string } | undefined>({
+  add<{ title: string; position?: 'first' | 'last' } | undefined>({
     id: 'task.new',
     title: 'New task',
     keys: [{ keys: 'Mod+N' }],
-    run: async (ctx, args) => (args?.title ? newTopLevel(ctx, args.title) : ui(ctx).promptNewTask('task')),
+    run: async (ctx, args) => (args?.title ? newTopLevel(ctx, args.title, args.position) : ui(ctx).promptNewTask('task')),
   });
   add<{ title: string } | undefined>({
     id: 'task.newBelow',
@@ -110,7 +111,7 @@ export function createDefaultRegistry(): CommandRegistry {
       ctx.notify?.({ type: 'created', id });
     },
   });
-  add<{ title: string } | undefined>({
+  add<{ title: string; position?: 'first' | 'last' } | undefined>({
     id: 'task.newSubtask',
     title: 'New subtask',
     keys: [{ keys: 'Shift+N', when: notEditing }],
@@ -120,7 +121,8 @@ export function createDefaultRegistry(): CommandRegistry {
       const schema = await ctx.schema();
       let id = '';
       const view = ctx.view;
-      const input = { title: args.title, parentId: ctx.selection[0] as string };
+      // [CMD-19] The parent's first subtask unless told otherwise ([CMD-29]).
+      const input = { title: args.title, parentId: ctx.selection[0] as string, position: args.position ?? ('first' as const) };
       await undoable(ctx, 'New subtask', async (tx) => {
         // [CMD-19] The view's add rules apply to subtasks too, except for the parent.
         id = view && isDropTarget(ctx.core, schema, view)
