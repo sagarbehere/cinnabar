@@ -57,9 +57,7 @@ _Last updated: 2026-09-28, after ADR 024 (no cancelled status)._
 ## Waiting on the owner
 
 1. **Two weeks of daily use of the macOS app** (a Phase 3 exit criterion), which started 2026-09-27. The owner reports bugs and design issues as they come; fix them before Phase 4.
-2. **Review of OQ-14** in `open-questions.md`: the Phase 3 defaults, including the view editor ones.
-3. **Review of OQ-17:** moving a task under a new parent resets only inherited yes/no fields, and dates stay with the task.
-4. **"Drop behavior matches the mocks"** is also a Phase 3 exit criterion, and it's a manual check. The known differences are listed in `design/README.md` (deviations 1–7).
+2. **"Drop behavior matches the mocks"** is also a Phase 3 exit criterion, and it's a manual check. The known differences are listed in `design/README.md` (deviations 1–7).
 
 ## Things to watch in daily use
 
@@ -79,7 +77,7 @@ Known consequences of the current design. They are documented, not bugs, but the
    - find the cause, and change the spec first (or write an ADR for design changes, status `proposed` until the owner accepts);
    - add a test that reproduces it, fix it, run `npm run verify`, commit with the spec IDs, and rebuild the app;
    - update this file.
-2. **When the owner confirms the two weeks and the OQ reviews:**
+2. **When the owner confirms the two weeks and the drop-behavior check** (OQ-14 and OQ-17 were approved on 2026-09-28):
    - run `npm run phase:exit`;
    - set `docs/status.json` to `{"phase": 4}`, commit ("start Phase 4");
    - plan Phase 4 from `phases.md`:
@@ -106,4 +104,4 @@ Known consequences of the current design. They are documented, not bugs, but the
   - `?seed=fixture&today=2026-09-27`: fixture data, fixed date;
   - `?seed=large`;
   - `?linger=1500`: shorter countdowns for tests.
-- **Every ADR (000–024) is accepted.** ADR 019 is partly superseded by 020 and amended by 021. **Open questions:** OQ-14 and OQ-17 await review. OQ-18 (a small local AI model for typed input) is deferred until after Phase 4. All others are resolved.
+- **Every ADR (000–024) is accepted.** ADR 019 is partly superseded by 020 and amended by 021. **Open questions:** OQ-18 (a small local AI model for typed input) is deferred until after Phase 4. All others are resolved.

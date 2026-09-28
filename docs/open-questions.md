@@ -105,7 +105,7 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
 
 ## OQ-14 Gaps found while planning Phase 3
 
-- Status: resolved by default (2026-09-27); owner to review
+- Status: resolved (2026-09-28, owner approved these defaults as they stand)
 - Raised: 2026-09-27.
 - Notes: Conservative choices now in the spec:
   - [DATA-27] a synced `setting` table holds week start (it changes what `this_week` means on every device and for the agent); the theme stays local.
@@ -143,7 +143,7 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
 
 ## OQ-17 Moves and inherited dates
 
-- Status: resolved by default (2026-09-27); owner to review
+- Status: resolved (2026-09-28, owner approved as it stands)
 - Raised: 2026-09-27, while implementing ADR 020.
 - Notes: [TREE-15] as first written cleared a moved task's own values for *every* inherited field. With due date and deadline inherited by default, that would erase a task's own due date or deadline whenever it moved. The conservative reading, now in the spec: a move resets only inherited yes/no fields (`inbox`, `someday`, and yes/no properties), which is what filing a capture needs. Dates and other values stay with the task; only what it inherits changes.
 
