@@ -39,6 +39,32 @@ export const activeTitle = (page: Page) =>
 
 export const row = (page: Page, title: string) => page.getByRole('treeitem').filter({ hasText: title }).first();
 
+/** [CMD-27] The entry row for new tasks, once it's open and focused. */
+export async function entryOpen(page: Page) {
+  const input = page.locator('.entry-input');
+  await expect(input).toBeFocused();
+  return input;
+}
+
+/**
+ * [CMD-27] Opens the entry row with `key` (if given), types each title with Enter after it (a
+ * string starting with Tab or Shift+Tab presses that key first), then ends the entry with Esc.
+ */
+export async function enterTasks(page: Page, titles: readonly string[], key?: string) {
+  if (key) await page.keyboard.press(key);
+  await entryOpen(page);
+  for (const t of titles) {
+    const [, indent, title] = /^(?:(Tab|Shift\+Tab) )?(.*)$/.exec(t) as unknown as [string, string | undefined, string];
+    if (indent) await page.keyboard.press(indent);
+    await page.keyboard.type(title);
+    await page.keyboard.press('Enter');
+    await expect(row(page, title)).toBeVisible();
+    await entryOpen(page);
+  }
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.entry-input')).toHaveCount(0);
+}
+
 /** Waits until a picker is open with its input focused (as a person would see it before typing). */
 export async function pickerOpen(page: Page, name?: string) {
   await expect(page.getByRole('combobox', name ? { name } : {})).toBeFocused();

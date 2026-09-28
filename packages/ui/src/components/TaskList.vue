@@ -3,7 +3,7 @@
 // points aria-activedescendant at the active row; keys are handled by the command registry.
 import { useVirtualizer } from '@tanstack/vue-virtual';
 import { ContextMenuContent, ContextMenuItem, ContextMenuPortal, ContextMenuRoot, ContextMenuSeparator, ContextMenuTrigger } from 'reka-ui';
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import type { Chip as ChipData } from '../logic/format';
 import { domIdOfKey, taskOfKey, type ListRow } from '../logic/rows';
 import TaskRow from './TaskRow.vue';
@@ -27,6 +27,8 @@ const props = defineProps<{
   lingering: ReadonlyMap<string, { kind: 'done' | 'moved'; destination?: string | undefined; startedAt: number | null }>;
   /** How long a countdown lasts. */
   lingerMs?: number | undefined;
+  /** [CMD-27] [UI-52] The entry row: after which row key (null: first), at what indent. */
+  entry?: { anchorKey: string | null; depth: number; placeholder: string } | null | undefined;
   /** [UI-50] The right-click menu for the selection: commands with their keys (a separator before an item if set). */
   menu?: readonly { id: string; label: string; keys?: string | undefined; separator?: boolean }[] | undefined;
   /** [UI-18] While dragging: the rows being moved, the drop line and the new parent. */
@@ -42,6 +44,11 @@ const emit = defineEmits<{
   /** A row was double-clicked: its key. */
   open: [key: string];
   range: [ids: string[]];
+  /** [CMD-27] The entry row: Enter with a title, Tab, ⇧Tab, and ending (Esc, Enter on empty, a click elsewhere). */
+  'entry-submit': [title: string];
+  'entry-indent': [];
+  'entry-outdent': [];
+  'entry-end': [title: string];
   /** [UI-50] A row was right-clicked (its key): select it unless it's already in the selection. */
   context: [key: string];
   /** [UI-50] A menu item was chosen: its command id. */
@@ -50,20 +57,31 @@ const emit = defineEmits<{
   'drag-start': [id: string, event: PointerEvent];
 }>();
 
+type EntryRow = { kind: 'entry'; key: string; depth: number };
+/** The rows as drawn: the list's rows plus the entry row while creating tasks ([CMD-27]). */
+const shownRows = computed<(ListRow | EntryRow)[]>(() => {
+  const e = props.entry;
+  if (!e) return [...props.rows];
+  const at = e.anchorKey === null ? 0 : props.rows.findIndex((r) => r.key === e.anchorKey) + 1;
+  const rows: (ListRow | EntryRow)[] = [...props.rows];
+  rows.splice(at > 0 ? at : e.anchorKey === null ? 0 : rows.length, 0, { kind: 'entry', key: '__entry', depth: e.depth });
+  return rows;
+});
+
 const scroller = ref<HTMLElement>();
 const tree = ref<HTMLElement>();
 const virtualizer = useVirtualizer(
   computed(() => ({
-    count: props.rows.length,
+    count: shownRows.value.length,
     getScrollElement: () => scroller.value ?? null,
-    estimateSize: (i: number) => (props.rows[i]?.kind === 'heading' ? 52 : 38),
+    estimateSize: (i: number) => (shownRows.value[i]?.kind === 'heading' ? 52 : 38),
     overscan: 12,
-    getItemKey: (i: number) => props.rows[i]?.key ?? i,
+    getItemKey: (i: number) => shownRows.value[i]?.key ?? i,
   })),
 );
 const items = computed(() => virtualizer.value.getVirtualItems());
 const rendered = computed(() => items.value.flatMap((v) => {
-  const row = props.rows[v.index];
+  const row = shownRows.value[v.index];
   return row ? [{ key: String(v.key), index: v.index, start: v.start, row }] : [];
 }));
 const selected = computed(() => new Set(props.selection));
@@ -73,7 +91,7 @@ watch(
   items,
   (visible) => {
     const ids = visible.flatMap((v) => {
-      const r = props.rows[v.index];
+      const r = shownRows.value[v.index];
       return r?.kind === 'task' && !props.data.has(r.id) ? [r.id] : [];
     });
     if (ids.length) emit('range', ids);
@@ -85,7 +103,7 @@ watch(
 watch(
   () => props.activeId,
   (id) => {
-    const i = props.rows.findIndex((r) => r.key === id);
+    const i = shownRows.value.findIndex((r) => r.key === id);
     if (i >= 0) virtualizer.value.scrollToIndex(i, { align: 'auto' });
   },
 );
@@ -150,7 +168,60 @@ const lingerOf = (id: string) => {
   const l = props.lingering.get(id);
   return l ? { ...l, durationMs: props.lingerMs ?? 10_000 } : undefined;
 };
-const rowIdOf = (r: ListRow) => (r.kind === 'task' ? r.id : r.kind === 'heading' ? r.taskId : undefined);
+const rowIdOf = (r: ListRow | EntryRow) => (r.kind === 'task' ? r.id : r.kind === 'heading' ? r.taskId : undefined);
+
+// ---------------------------------------------------------------- the entry row ([CMD-27], [UI-52])
+
+const entryText = ref('');
+/** Keep the entry row focused and in view as it moves (after each new task, Tab, ⇧Tab). */
+watch(
+  () => (props.entry ? `${props.entry.anchorKey}|${props.entry.depth}|${props.rows.length}` : null),
+  async (placed) => {
+    if (placed === null) {
+      entryText.value = '';
+      return;
+    }
+    await nextTick();
+    const i = shownRows.value.findIndex((r) => r.kind === 'entry');
+    if (i >= 0) virtualizer.value.scrollToIndex(i, { align: 'auto' });
+    await nextTick();
+    // (The row is rendered in the virtual list's loop, so look the input up rather than use a ref.)
+    tree.value?.querySelector<HTMLInputElement>('.entry-input')?.focus();
+  },
+  { immediate: true, flush: 'post' },
+);
+function onEntryKey(e: KeyboardEvent) {
+  // The keys handled here stop here: by the time the event would reach the app's own handler,
+  // the row may already be gone, and the same Enter would rename the selected task.
+  if (['Enter', 'Escape', 'Tab'].includes(e.key)) e.stopPropagation();
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    const title = entryText.value.trim();
+    entryText.value = '';
+    if (title) emit('entry-submit', title);
+    else emit('entry-end', '');
+  } else if (e.key === 'Escape') {
+    e.preventDefault();
+    entryText.value = '';
+    emit('entry-end', '');
+  } else if (e.key === 'Tab') {
+    e.preventDefault();
+    if (e.shiftKey) emit('entry-outdent');
+    else emit('entry-indent');
+  }
+}
+/** A click outside the entry row ends the entry, keeping a typed title. */
+function onDocumentPointer(e: PointerEvent) {
+  if (!props.entry || (e.target as HTMLElement).closest('.entry')) return;
+  const title = entryText.value;
+  entryText.value = '';
+  emit('entry-end', title);
+}
+watch(() => props.entry !== null && props.entry !== undefined, (on) => {
+  if (on) document.addEventListener('pointerdown', onDocumentPointer, true);
+  else document.removeEventListener('pointerdown', onDocumentPointer, true);
+}, { immediate: true });
+onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPointer, true));
 
 // [UI-50] Only a right-click on a task row opens the menu; elsewhere in the list nothing opens.
 function onTreeContextMenu(e: MouseEvent) {
@@ -193,8 +264,19 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
         <div v-if="r.row.kind === 'heading'" role="presentation" class="heading">
           {{ r.row.title }}<span v-if="drag?.newParentId != null && r.row.taskId === drag.newParentId" class="badge">new parent</span>
         </div>
+        <div v-else-if="r.row.kind === 'entry'" class="entry" :style="{ paddingLeft: `calc(12px + ${r.row.depth} * var(--indent))` }">
+          <span class="entry-gutter" />
+          <span class="entry-circle" aria-hidden="true" />
+          <input
+            v-model="entryText"
+            class="entry-input"
+            :placeholder="entry?.placeholder"
+            :aria-label="`${entry?.placeholder ?? 'New task'} title`"
+            @keydown="onEntryKey"
+          />
+        </div>
         <TaskRow
-          v-else
+          v-else-if="r.row.kind === 'task'"
           :id="r.row.id"
           :dom-id="domIdOfKey(r.row.key)"
           :parent-title="r.row.parentTitle"
@@ -322,6 +404,40 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
   font-size: 18px;
   font-weight: 500;
   color: var(--acc);
+}
+
+.entry {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--row-h);
+  padding-right: 12px;
+}
+
+.entry-gutter {
+  width: 16px;
+  flex-shrink: 0;
+}
+
+.entry-circle {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  border: 1.5px dashed var(--mute);
+  border-radius: 50%;
+}
+
+.entry-input {
+  flex: 1;
+  min-width: 0;
+  padding: 2px 4px;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
 }
 
 .empty {

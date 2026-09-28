@@ -65,11 +65,11 @@ onMounted(async () => {
 });
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
 
-// Back to the list when a picker or inline edit ends.
+// Back to the list when a picker, an inline edit or task entry ([CMD-27]) ends.
 watch(
-  () => [store.value?.state.picker, store.value?.state.editingId, store.value?.state.viewId],
-  ([picker, editing]) => {
-    if (!picker && !editing && !isTextField(document.activeElement)) void focusList();
+  () => [store.value?.state.picker, store.value?.state.editingId, store.value?.state.viewId, store.value?.state.entry],
+  ([picker, editing, , entry]) => {
+    if (!picker && !editing && !entry && !isTextField(document.activeElement)) void focusList();
   },
 );
 
@@ -242,6 +242,11 @@ async function rename(id: string, title: string) {
       @range="(ids) => store!.loadRows(ids)"
       @drag-start="startDrag"
       :menu="store.contextMenu.value"
+      :entry="store.entryRow.value"
+      @entry-submit="(title) => store!.entry.submit(title)"
+      @entry-indent="store.entry.indent()"
+      @entry-outdent="store.entry.outdent()"
+      @entry-end="(title) => store!.entry.end(title)"
       @context="(key) => store!.onRowContext(key)"
       @command="(id) => store!.run(id)"
     >

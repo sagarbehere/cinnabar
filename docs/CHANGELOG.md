@@ -11,6 +11,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - Date pickers (do date, due date, deadline and date properties) have a month calendar. Click a day, or press Tab to move into the calendar and use the arrow keys, PageUp/PageDown (month) and Home/End (week), then Enter. A date you type shows in the calendar. Weeks start on the day set in Settings.
 
 ### Changed
+- Creating tasks happens in the list, with no dialog: `N`, `⇧N`, `⌘N` or "New to-do" open an entry row where the task will go. Type a title and press Enter, and the next row opens right below it, so you can add several in a row; `Tab` makes the next one a subtask of the task above, `⇧Tab` moves it back out. `Esc` (or Enter on an empty row) finishes, and the selection stays where it was.
 - `N` now adds a task right below the selected one, at the same level (as a sibling). `⌘N` adds a top-level task to the view, as `N` did before. A new subtask (`⇧N`) opens its collapsed parent.
 - Tasks are either open or done; the unused "cancelled" state is gone. Any cancelled tasks (from older data or an import) become done, keeping when they were closed, and the Logbook's filter is simply `done`.
 - A view shows only the tasks its filter matches. The "Show N completed" row under parents is gone, along with the "Completed subtasks" view option; a task you complete leaves after its countdown. To see completed tasks, use the Logbook or All tasks, or a view whose filter includes them (e.g. `open | completed >= today`).

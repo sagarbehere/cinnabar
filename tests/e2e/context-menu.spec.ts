@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, pickerOpen, row, test } from './support';
+import { enterTasks, expect, row, test } from './support';
 
 const menu = (page: Page) => page.getByRole('menu', { name: 'Task actions' });
 
@@ -11,10 +11,8 @@ test.describe('right-click menu', () => {
     await expect(page.locator('.row.selected', { hasText: 'Send invoice' })).toBeVisible();
     await expect(menu(page).getByRole('menuitem')).toHaveText([/New task below\s*N/, /New subtask\s*⇧N/, /Delete\s*⌫/]);
     await menu(page).getByRole('menuitem', { name: /New subtask/ }).click();
-    await pickerOpen(page, 'New subtask');
-    await page.keyboard.type('Attach receipt');
-    await page.keyboard.press('Enter');
-    await expect(row(page, 'Attach receipt')).toBeVisible();
+    await enterTasks(page, ['Attach receipt']); // [CMD-27] the entry row opens under it
+    await expect(row(page, 'Attach receipt')).toHaveAttribute('aria-level', '3');
   });
 
   test('[UI-50] inside a selection of several tasks the menu offers only Delete for all of them', async ({ app: page }) => {

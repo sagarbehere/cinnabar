@@ -2,7 +2,7 @@
 
 Where development stands, what is waiting on whom, and what to do next. Keep this file current: update it at the end of every session that changes the state below. The rules themselves live in `spec/`, the reasons in `adr/`; this file only says where we are.
 
-_Last updated: 2026-09-28, after step 3 of the list-editing plan (the pane for several tasks)._
+_Last updated: 2026-09-28, after step 4 of the list-editing plan (continuous inline entry)._
 
 ## Phases
 
@@ -48,11 +48,11 @@ _Last updated: 2026-09-28, after step 3 of the list-editing plan (the pane for s
   - [FILT-14], [FILT-15], [UI-43] (owner's decisions, 2026-09-28): grouping by date no longer forces flat mode. In context mode a parent is repeated, dimmed, in each day group; rows are keyed `<task id>@<group>` so the cursor, clicks and screen readers tell the copies apart. Flat mode shows no parents, only a "↳" hint. Dimmed rows use style A.
   - ADR 023 (accepted 2026-09-28): views show only their matches (the "Show N completed" row, [UI-14]–[UI-16], is removed); parents show the number of open tasks below them at all levels ([UI-10]); the header shows the view's task count ([UI-04]).
   - ADR 024 (accepted 2026-09-28): no cancelled status; stored `cancelled` becomes `done` on every load/refresh, and the unedited Logbook moves to `done` ([DATA-06], [DATA-07], [DATA-33]).
-  - Owner's list-editing plan (2026-09-28), steps 1–3 of 4: `⌫` delete with a descriptive Undo toast ([CMD-23]), `N` = new task below / `⌘N` = new top-level task ([CMD-22]), `⇧N` opens a collapsed parent ([CMD-19]), `⌘A` / `Esc` ([CMD-24]), "· N selected" in the header ([UI-49]). Step 2: the right-click menu ([UI-50]). Step 3: the detail pane for several tasks ([UI-51]), with tags and multi-select options added or removed across all ([CMD-25]) and mixed completion completing the open ones ([CMD-26]). Still to do: continuous inline entry replacing the new-task dialog.
+  - Owner's list-editing plan (2026-09-28), all 4 steps: `⌫` delete with a descriptive Undo toast ([CMD-23]), `N` = new task below / `⌘N` = new top-level task ([CMD-22]), `⇧N` opens a collapsed parent ([CMD-19]), `⌘A` / `Esc` ([CMD-24]), "· N selected" in the header ([UI-49]). Step 2: the right-click menu ([UI-50]). Step 3: the detail pane for several tasks ([UI-51]), with tags and multi-select options added or removed across all ([CMD-25]) and mixed completion completing the open ones ([CMD-26]). Step 4: continuous inline entry replaces the new-task dialog ([CMD-27], [UI-52]); the store runs the create commands "as if" the anchor task were selected, so the real selection never moves.
   - ADR 022 (accepted 2026-09-28): date pickers have a month calendar built on Reka UI's `Calendar`, with `@internationalized/date` as a new direct dependency ([UI-47]). Reka handles the arrow keys and Enter; PageUp/PageDown and Home/End are ours.
-- **Checks as of list-editing step 3:**
-  - `npm run verify` passes: 251 unit tests, 118 E2E tests (Chromium and WebKit) and 48 visual snapshots.
-  - `npm run phase:exit` passes: 242 spec IDs, 205 tested, 13 manual, 24 scheduled for later phases.
+- **Checks as of list-editing step 4:**
+  - `npm run verify` passes: 251 unit tests, 122 E2E tests (Chromium and WebKit) and 49 visual snapshots.
+  - `npm run phase:exit` passes: 244 spec IDs, 207 tested, 13 manual, 24 scheduled for later phases.
 - **The macOS app** was rebuilt at `apps/app/src-tauri/target/debug/bundle/macos/CM Todo.app`.
 
 ## Waiting on the owner
@@ -88,6 +88,8 @@ Known consequences of the current design. They are documented, not bugs, but the
      - deploy the relay on the owner's VPS behind the Cloudflare tunnel (bypassed hostname, WAF rate limit, a 10-minute idle keepalive check);
      - build `apps/agent`, a headless replica plus the MCP tools in `spec/agent-api.md`, with an audit log and a systemd unit running as a dedicated user. `create_task` puts top-level tasks in the Inbox ([AGENT-10]);
      - add conflict and reparent-race integration tests, and a chaos test for the exit criterion.
+
+     Phase 5 (iPhone) note: the right-click menu ([UI-50]) becomes a long-press menu with the same items; [UI-26] currently gives long-press to dragging, so the two need reconciling there (e.g. long-press opens the menu, press-and-move drags).
 
      Phase 4 needs the owner: VPS access, the Cloudflare setup, and the relay URL. Ask before assuming.
 

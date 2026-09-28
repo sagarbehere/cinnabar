@@ -1,26 +1,35 @@
-import { activeTitle, expect, pickerOpen, row, test } from './support';
+import type { Page } from '@playwright/test';
+import { activeTitle, entryOpen, expect, pickerOpen, row, test } from './support';
 
 const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
 
+/** Moves the keyboard cursor down until it's on a task. */
+async function arrowTo(page: Page, title: string) {
+  for (let i = 0; i < 60 && (await activeTitle(page)) !== title; i++) await page.keyboard.press('ArrowDown');
+  await expect.poll(() => activeTitle(page)).toBe(title);
+}
+
 test.describe('keyboard only', () => {
-  test('[CMD-06] create, nest, complete, edit properties, switch views and undo without a mouse', async ({ keyboardOnly: page }) => {
-    // Create: N asks for a title; the new task lands in Today (the view's add rules set do → today).
+  test('[CMD-06] [CMD-27] create, nest, complete, edit properties, switch views and undo without a mouse', async ({ keyboardOnly: page }) => {
+    // Create: N opens an entry row; the new task lands in Today (the view's add rules set do → today).
     await page.keyboard.press('n');
-    await pickerOpen(page, 'New task');
+    await entryOpen(page);
     await page.keyboard.type('Write the release notes');
     await page.keyboard.press('Enter');
     await expect(row(page, 'Write the release notes')).toBeVisible();
-    await expect.poll(() => activeTitle(page)).toBe('Write the release notes');
 
-    // A second task, then nest it under the first with Tab.
-    await page.keyboard.press('n');
-    await pickerOpen(page, 'New task');
+    // The next row opens below it; Tab makes it a subtask of the task above.
+    await entryOpen(page);
+    await page.keyboard.press('Tab');
     await page.keyboard.type('Collect screenshots');
     await page.keyboard.press('Enter');
-    await expect(row(page, 'Collect screenshots')).toHaveAttribute('aria-level', '1');
-    await page.keyboard.press('Tab');
     await expect(row(page, 'Collect screenshots')).toHaveAttribute('aria-level', '2');
     await expect(row(page, 'Write the release notes')).toHaveAttribute('aria-expanded', 'true');
+    await page.keyboard.press('Escape'); // ends the entry; the selection is where it was
+    await expect(page.locator('.entry-input')).toHaveCount(0);
+
+    // Select the new subtask with the arrow keys (entry left the selection alone).
+    await arrowTo(page, 'Collect screenshots');
 
     // Edit properties: P sets priority, D sets the do date in natural language.
     await page.keyboard.press('p');

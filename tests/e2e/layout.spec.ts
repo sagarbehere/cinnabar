@@ -164,6 +164,7 @@ test.describe('state and scale', () => {
     await page.goto(APP);
     await expect(page.getByRole('treeitem').first()).toBeVisible();
     await page.keyboard.press('n');
+    await expect(page.locator('.entry-input')).toBeFocused();
     await page.keyboard.type('Offline task');
     await page.keyboard.press('Enter');
     await expect(row(page, 'Offline task')).toBeVisible();

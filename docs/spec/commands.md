@@ -55,8 +55,8 @@ Seed; replaced by the generated `docs/generated/keyboard.md` once the registry e
 - **[CMD-08]** Indent makes the task the last child of its previous sibling; outdent makes it the next sibling of its parent. Both move the whole subtree.
 - **[CMD-09]** "Move among siblings" (`⌥↑ ⌥↓`) is only available when the view's sort is `manual`.
 - **[CMD-10]** New task (`N` / `⌘N`) in a view applies that view's add rules ([views.md](views.md)).
-- **[CMD-22]** `N` with one task selected creates the new task right below it, under the same parent, and applies the view's add rules except the parent (as [CMD-19]). With no task or several selected, it behaves like `⌘N`, which always creates a top-level task in the view. (phase 3)
-- **[CMD-19]** New subtask (`⇧N`) applies the view's add rules too, except that it never changes the parent: a subtask created in Today gets do → today, and one created in the Inbox inherits `inbox` from its parent. A collapsed parent expands to show the new subtask. (phase 3)
+- **[CMD-22]** `N` with one task selected opens a new task right below it ([CMD-27]), under the same parent, and applies the view's add rules except the parent (as [CMD-19]). With no task or several selected, it behaves like `⌘N`, which always creates a top-level task in the view. (phase 3)
+- **[CMD-19]** New subtask (`⇧N`) applies the view's add rules too, except that it never changes the parent: a subtask created in Today gets do → today, and one created in the Inbox inherits `inbox` from its parent. It opens as the parent's last child ([CMD-27]). A collapsed parent expands to show the new subtask. (phase 3)
 - **[CMD-20]** New task in a view that isn't a drop target ([DROP-07]), such as a view filtering on title text or raw SQL, creates the task in the Inbox instead, with the toast "Added to Inbox: <View> can't hold new tasks". (The Logbook is a drop target: a task created there is created completed.) (phase 3)
 - **[CMD-11]** "Move to…" lists tasks (choosing one reparents) and views (choosing one applies its drop rules). Views that can't be drop targets are hidden.
 - **[CMD-12]** `Tab` / `⇧Tab` indent and outdent only when no text field is being edited.
@@ -65,6 +65,7 @@ Seed; replaced by the generated `docs/generated/keyboard.md` once the registry e
 - **[CMD-24]** `⌘A` (when not editing) selects every task the view shows. `Esc` closes, in order, an open picker, an inline rename and the detail pane; when none is open, it clears the selection and keeps the keyboard cursor where it is. (phase 3)
 - **[CMD-25]** With several tasks selected, choosing a tag, or an option of a multi-select property, adds it to all of them, or removes it from all when every one already has it; their other tags and options are left alone. The picker shows it checked only when all of them have it. (phase 3)
 - **[CMD-26]** Complete / reopen (`X`, `⌘.`, the checkbox, the bulk pane's button) on several tasks: if any of them is open, the open ones are completed and the done ones are left alone; only when all are done are they reopened. (phase 3)
+- **[CMD-27]** Creating tasks is continuous. `N`, `⇧N`, `⌘N` and the "New to-do" button open an entry row in the list where the task will go ([UI-52]); there is no dialog. Enter creates the task and opens the next entry row right below it, at the same level. While typing, `Tab` makes the row a subtask of the task above it at the same level, and `⇧Tab` moves it out one level, below its parent. `Esc`, or Enter on an empty row, ends the entry; so does clicking elsewhere, which keeps a typed title as a task. The selection stays where it was before the entry started, and each new task follows the view's rules as in [CMD-10], [CMD-19] and [CMD-22]. (phase 3)
 
 ## Pickers
 

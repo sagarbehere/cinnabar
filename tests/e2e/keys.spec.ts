@@ -1,21 +1,18 @@
 import type { Page } from '@playwright/test';
-import { APP, expect, pickerOpen, row, test } from './support';
+import { APP, enterTasks, entryOpen, expect, row, test } from './support';
 
 const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
 const subtitle = (page: Page) => page.locator('header.header .subtitle');
+const titles = (page: Page) => page.locator('[role=treeitem] .title').allTextContents();
 
 test.describe('creating, deleting and selecting by keyboard', () => {
   test('[CMD-22] N adds a task right below the selected one, at the same level', async ({ app: page }) => {
     await row(page, 'Call electrician about the inverter').click();
-    await page.keyboard.press('n');
-    await pickerOpen(page, 'New task');
-    await page.keyboard.type('Buy fuses');
-    await page.keyboard.press('Enter');
+    await enterTasks(page, ['Buy fuses'], 'n');
     const fuses = row(page, 'Buy fuses');
-    await expect(fuses).toBeVisible();
     await expect(fuses).toHaveAttribute('aria-level', '2'); // a sibling, under Home
-    const titles = await page.locator('[role=treeitem] .title').allTextContents();
-    expect(titles.indexOf('Buy fuses')).toBe(titles.indexOf('Call electrician about the inverter') + 1);
+    const all = await titles(page);
+    expect(all.indexOf('Buy fuses')).toBe(all.indexOf('Call electrician about the inverter') + 1);
   });
 
   test('[CMD-19] a new subtask opens its collapsed parent', async ({ app: page }) => {
@@ -23,12 +20,37 @@ test.describe('creating, deleting and selecting by keyboard', () => {
     await home.click();
     await page.keyboard.press('ArrowLeft'); // collapse
     await expect(row(page, 'Renew car insurance')).toHaveCount(0);
-    await page.keyboard.press('Shift+N');
-    await pickerOpen(page, 'New subtask');
-    await page.keyboard.type('Fix the gate');
-    await page.keyboard.press('Enter');
-    await expect(row(page, 'Fix the gate')).toBeVisible();
+    await enterTasks(page, ['Fix the gate'], 'Shift+N');
     await expect(row(page, 'Renew car insurance')).toBeVisible();
+  });
+
+  test('[CMD-27] [UI-52] entry is continuous: Enter for the next, Tab and ⇧Tab for the level, and the selection stays', async ({ app: page }) => {
+    await row(page, 'Send invoice').click();
+    await page.keyboard.press('Shift+N');
+    const input = await entryOpen(page);
+    await expect(input).toHaveAttribute('placeholder', 'New subtask');
+    await enterTasks(page, ['Scan receipts', 'Tab Attach the PDF', 'Shift+Tab Email the accountant']);
+    await expect(row(page, 'Scan receipts')).toHaveAttribute('aria-level', '3'); // Finances › Send invoice › …
+    await expect(row(page, 'Attach the PDF')).toHaveAttribute('aria-level', '4');
+    await expect(row(page, 'Email the accountant')).toHaveAttribute('aria-level', '3');
+    const all = await titles(page);
+    expect(all.slice(all.indexOf('Send invoice') + 1, all.indexOf('Send invoice') + 4)).toEqual(['Scan receipts', 'Attach the PDF', 'Email the accountant']);
+    await expect(row(page, 'Send invoice')).toHaveAttribute('aria-selected', 'true'); // where it started
+  });
+
+  test('[CMD-27] Enter on an empty row ends the entry; a click elsewhere keeps what was typed', async ({ app: page }) => {
+    await row(page, 'Send invoice').click();
+    await page.keyboard.press('n');
+    await entryOpen(page);
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.entry-input')).toHaveCount(0);
+
+    await page.keyboard.press('n');
+    await entryOpen(page);
+    await page.keyboard.type('Half typed');
+    await row(page, 'Home').click();
+    await expect(page.locator('.entry-input')).toHaveCount(0);
+    await expect(row(page, 'Half typed')).toBeVisible();
   });
 
   test('[CMD-23] ⌫ deletes the selection and its subtasks; Undo brings them back', async ({ app: page }) => {

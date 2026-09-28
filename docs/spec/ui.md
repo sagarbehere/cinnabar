@@ -61,6 +61,7 @@ A view shows exactly what its filter matches. UI-14, UI-15 and UI-16 (the "Show 
 - **[UI-49]** When two or more tasks are selected, the header's date line ends with how many: "Monday, 28 September · 11 tasks · 3 selected". "3 selected" is a button that opens the detail pane for them ([UI-51]), since a double-click selects a single task. (phase 3)
 - **[UI-50]** Right-clicking a task row opens a small menu built from the command registry, each item showing its key: "New task below" (`N`), "New subtask" (`⇧N`) and, after a separator, "Delete" (`⌫`). Right-clicking a row that isn't selected selects it first; right-clicking inside a selection of several tasks keeps it, and the menu then offers only "Delete N tasks". The menu is for the mouse only: every item has its own key. Esc or a click elsewhere closes it. (phase 3)
 - **[UI-51]** With two or more tasks selected, the detail pane (opened with `Space` or the "N selected" button) shows "N tasks selected" and the fields that can be set on all of them at once: When, Due, Deadline, Tags and the properties. Each shows the shared value, or "Mixed" where they differ; choosing a value applies it to all ([CMD-25]). Below them: Complete ("Reopen" when all are done), Move to… and Delete, each for all the selected tasks. Title and notes aren't shown. (phase 3)
+- **[UI-52]** The entry row ([CMD-27]) is a text field at the new task's indent, with an empty checkbox circle and the placeholder "New task" ("New subtask" under a parent). It is focused, and the list scrolls to keep it in view. (phase 3)
 
 ## Drag and drop
 

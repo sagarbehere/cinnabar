@@ -18,7 +18,7 @@ import { computed, reactive, shallowRef, watch } from 'vue';
 
 export type PickerKind =
   | 'palette' | 'shortcuts' | 'do_date' | 'due_date' | 'deadline' | 'tags' | 'move' | 'property' | 'property-value'
-  | 'new-task' | 'new-below' | 'new-subtask' | 'pin-group';
+  | 'pin-group';
 
 export type Screen = 'list' | 'settings' | 'editor';
 export type EditorTab = 'builder' | 'text' | 'sql';
@@ -92,6 +92,12 @@ export async function createAppStore(o: AppOptions) {
     toast: null as { message: string; action?: string } | null,
     collapsed: new Set<string>((await o.localState.get<string[]>('collapsed')) ?? []),
     lingering: new Map<string, Linger>(),
+    /**
+     * [CMD-27] The entry row while creating tasks: after a task (a sibling below it), as the last
+     * child of a task, or at the top level of the view. `fallbackKey` keeps its place if the
+     * task it follows leaves the list.
+     */
+    entry: null as null | { mode: 'after' | 'child' | 'top'; ref: string | null; fallbackKey: string | null },
     /** Whether a text field has focus (pauses the countdown of a selected lingering task, [UI-17]). */
     textFocused: false,
     today: o.clock.today(),
@@ -376,16 +382,16 @@ export async function createAppStore(o: AppOptions) {
       if (v) await selectView(v.id);
     },
     showShortcuts: () => openPicker('shortcuts'),
-    promptNewTask: (kind) => openPicker(kind === 'task' ? 'new-task' : kind === 'below' ? 'new-below' : 'new-subtask'),
+    promptNewTask: (kind) => startEntry(kind),
     openViewEditor: (viewId, tab) => openViewEditor(viewId, tab),
     openSettings: (section) => openSettings(section),
     pickSidebarGroup: () => openPicker('pin-group'),
   };
 
-  const context = (): CommandContext => ({
+  const context = (selection: readonly string[] = state.selection): CommandContext => ({
     core,
     undo,
-    selection: [...state.selection],
+    selection: [...selection],
     ...(view.value ? { view: view.value } : {}),
     editing: isEditing(),
     ui,
@@ -402,6 +408,11 @@ export async function createAppStore(o: AppOptions) {
     queue = queue.then(() => runNow(id, args));
     return queue;
   }
+  /** Runs a command as if these tasks were selected, without changing the selection ([CMD-27]). */
+  function runFor(selection: readonly string[], id: string, args?: unknown): Promise<void> {
+    queue = queue.then(() => runNow(id, args, false, selection));
+    return queue;
+  }
 
   /**
    * Queues a key press. It is resolved to a command when its turn comes, against the state the
@@ -410,20 +421,20 @@ export async function createAppStore(o: AppOptions) {
   function runKey(keys: string): Promise<void> {
     queue = queue.then(() => {
       // A key pressed while a picker was opening belongs to the picker, not the list.
-      if (state.picker || state.editingId) return;
+      if (state.picker || state.editingId || state.entry) return;
       const command = registry.commandForKeys(keys, context());
       return command ? runNow(command.id) : undefined;
     });
     return queue;
   }
 
-  async function runNow(id: string, args?: unknown, rethrow = false) {
+  async function runNow(id: string, args?: unknown, rethrow = false, selection?: readonly string[]) {
     const completing = id === 'task.toggleComplete' ? state.selection.filter((s) => state.rows.get(s)?.status === 'open') : [];
     const matchedBefore = lingersAfterEdit(id, args) ? matchedInView() : [];
     const viewBefore = state.viewId;
     try {
       const before = undo.nextUndo;
-      await registry.run(id, context(), args);
+      await registry.run(id, context(selection), args);
       completing.forEach((c) => state.lingering.set(c, { kind: 'done', startedAt: null })); // [UI-17]
       if (matchedBefore.length && state.viewId === viewBefore && undo.nextUndo !== before) await lingerIfLeft(matchedBefore); // [UI-46]
       // Refresh right away after data changes (the live query would catch them too, a moment later).
@@ -439,7 +450,12 @@ export async function createAppStore(o: AppOptions) {
           // [CMD-19] A collapsed parent opens to show its new subtask.
           const parent = state.rows.get(created)?.parent_id as string | null | undefined;
           if (parent && state.collapsed.delete(parent)) void o.localState.set('collapsed', [...state.collapsed]);
-          select(created, 'replace');
+          // [CMD-27] During entry the next row opens below the new task, unless the row was moved
+          // meanwhile (a fast Tab or ⇧Tab); the selection stays put.
+          if (submittedEntry) {
+            if (state.entry && state.entry === submittedEntry) state.entry = { mode: 'after', ref: created, fallbackKey: entryRow.value?.anchorKey ?? null };
+            submittedEntry = null; // created from the entry row: never select it, even if the entry ended meanwhile
+          } else select(created, 'replace');
         }
         createdNote = undefined;
       }
@@ -488,6 +504,105 @@ export async function createAppStore(o: AppOptions) {
       state.anchor = key;
     }
   }
+
+  // ---------------------------------------------------------------- continuous entry ([CMD-27], [UI-52])
+
+  const rowOf = (id: string | null) => (id ? listRows.value.findIndex((r) => r.kind === 'task' && r.key === keyFor(id)) : -1);
+  /** The index of the last row in a row's subtree. */
+  function subtreeEnd(i: number): number {
+    const row = listRows.value[i];
+    if (!row || row.kind !== 'task') return i;
+    let end = i;
+    while (true) {
+      const next = listRows.value[end + 1];
+      if (!next || next.kind !== 'task' || next.depth <= row.depth) return end;
+      end++;
+    }
+  }
+  const expand = (id: string) => {
+    if (state.collapsed.delete(id)) void o.localState.set('collapsed', [...state.collapsed]);
+  };
+
+  function startEntry(kind: 'task' | 'below' | 'subtask') {
+    const one = state.selection.length === 1 ? (state.selection[0] as string) : null;
+    if (kind === 'subtask' && one) {
+      expand(one);
+      state.entry = { mode: 'child', ref: one, fallbackKey: null };
+    } else if (kind === 'below' && one) state.entry = { mode: 'after', ref: one, fallbackKey: null };
+    else state.entry = { mode: 'top', ref: null, fallbackKey: null };
+  }
+
+  /** Where the entry row is drawn: after which row, and at what indent. */
+  const entryRow = computed(() => {
+    const e = state.entry;
+    if (!e) return null;
+    const rows = listRows.value;
+    const lastKey = rows.at(-1)?.key ?? null;
+    const i = rowOf(e.ref);
+    const row = rows[i];
+    if (e.mode === 'top' || !row || row.kind !== 'task') {
+      const fallback = e.mode !== 'top' && e.fallbackKey && rows.some((r) => r.key === e.fallbackKey) ? e.fallbackKey : lastKey;
+      const depth = e.mode === 'top' ? 0 : (rows.find((r) => r.key === fallback) as { depth?: number } | undefined)?.depth ?? 0;
+      return { anchorKey: fallback, depth, placeholder: depth > 0 ? 'New subtask' : 'New task' };
+    }
+    const depth = e.mode === 'child' ? row.depth + 1 : row.depth;
+    return { anchorKey: rows[subtreeEnd(i)]?.key ?? null, depth, placeholder: depth > 0 ? 'New subtask' : 'New task' };
+  });
+
+  /** The entry row as it was when its last title was submitted ([CMD-27]). */
+  let submittedEntry: typeof state.entry = null;
+  const entry = {
+    /** Enter with a title: create it where the row is; the next row opens below it. */
+    submit(title: string) {
+      const e = state.entry;
+      if (!e || !title.trim()) return Promise.resolve();
+      submittedEntry = e;
+      if (e.mode === 'after' && e.ref) return runFor([e.ref], 'task.newBelow', { title: title.trim() });
+      if (e.mode === 'child' && e.ref) return runFor([e.ref], 'task.newSubtask', { title: title.trim() });
+      return runFor([], 'task.new', { title: title.trim() });
+    },
+    /**
+     * Tab: become a subtask of the task just above the entry row at the same level. Queued behind
+     * any task still being created, so a fast Tab applies to the row's new place.
+     */
+    indent() {
+      queue = queue.then(() => {
+        const at = entryRow.value;
+        if (!state.entry || !at) return;
+        const rows = listRows.value;
+        let above: string | null = null;
+        for (let j = rows.findIndex((r) => r.key === at.anchorKey); j >= 0; j--) {
+          const r = rows[j];
+          if (r?.kind !== 'task') break; // a date heading: nothing above in this group
+          if (r.depth < at.depth) break;
+          if (r.depth === at.depth) {
+            above = r.id;
+            break;
+          }
+        }
+        if (!above) return;
+        expand(above);
+        state.entry = { mode: 'child', ref: above, fallbackKey: null };
+      });
+    },
+    /** ⇧Tab: move out one level, below the current parent. */
+    outdent() {
+      queue = queue.then(() => {
+        const e = state.entry;
+        if (!e || e.mode === 'top' || !e.ref) return;
+        if (e.mode === 'child') state.entry = { mode: 'after', ref: e.ref, fallbackKey: null };
+        else {
+          const parent = state.rows.get(e.ref)?.parent_id as string | null | undefined;
+          if (parent) state.entry = { mode: 'after', ref: parent, fallbackKey: null };
+        }
+      });
+    },
+    /** Esc, Enter on an empty row, or a click elsewhere (keeping a typed title). */
+    async end(title = '') {
+      if (title.trim()) await entry.submit(title);
+      state.entry = null;
+    },
+  };
 
   /** [UI-50] A right-click selects the row, unless it's already part of the selection. */
   function onRowContext(key: string) {
@@ -657,13 +772,6 @@ export async function createAppStore(o: AppOptions) {
           extra: (q: string) => (q.trim() ? [{ value: `set:${q.trim()}`, label: `Set to “${q.trim()}”` }] : []),
         };
       }
-      case 'new-task':
-      case 'new-below':
-      case 'new-subtask':
-        return {
-          title: p.kind === 'new-subtask' ? 'New subtask' : 'New task', placeholder: p.kind === 'new-subtask' ? 'New subtask title' : 'New task title', items: [],
-          extra: (q: string) => (q.trim() ? [{ value: `create:${q.trim()}`, label: `Create “${q.trim()}”`, hint: '↵' }] : []),
-        };
     }
   }
 
@@ -724,12 +832,6 @@ export async function createAppStore(o: AppOptions) {
         await run(prop.key === 'priority' ? 'task.setPriority' : 'task.setProperty', { key: prop.key, value: next });
         return;
       }
-      case 'new-task':
-      case 'new-below':
-      case 'new-subtask':
-        state.picker = null;
-        if (kind === 'create') await run({ 'new-task': 'task.new', 'new-below': 'task.newBelow', 'new-subtask': 'task.newSubtask' }[p.kind], { title: arg });
-        return;
     }
   }
 
@@ -799,7 +901,7 @@ export async function createAppStore(o: AppOptions) {
    * or completing one (handled on their own), undo and view or settings changes don't.
    */
   function lingersAfterEdit(id: string, args: unknown): boolean {
-    if (!id.startsWith('task.') || ['task.new', 'task.newSubtask', 'task.toggleComplete', 'task.delete', 'task.pinAsView'].includes(id)) return false;
+    if (!id.startsWith('task.') || ['task.new', 'task.newBelow', 'task.newSubtask', 'task.toggleComplete', 'task.delete', 'task.pinAsView'].includes(id)) return false;
     return !(id === 'task.moveTo' && typeof args === 'object' && args !== null && 'view' in args);
   }
 
@@ -890,6 +992,7 @@ export async function createAppStore(o: AppOptions) {
   }
 
   function startDrag(id: string, x: number, y: number) {
+    state.entry = null; // [CMD-27] a drag ends the entry
     if (!state.selection.includes(id)) select(id, 'replace');
     const ids = [...new Set(navigable.value.map(taskOfKey))].filter((x): x is string => x !== null && state.selection.includes(x));
     const origin = listRows.value.find((r) => r.kind === 'task' && r.id === id);
@@ -1258,7 +1361,7 @@ export async function createAppStore(o: AppOptions) {
   await refresh();
   return {
     state, schema, view, listRows, rowData, sidebar, header, detail, registry, undo, context, run, runKey, refresh, loadRows, select,
-    selectView, pickerProps, contextMenu, onRowContext, bulk, onPick, pickField, isEditing, toast, platform: o.platform,
+    selectView, pickerProps, contextMenu, onRowContext, bulk, entry, entryRow, onPick, pickField, isEditing, toast, platform: o.platform,
     openViewEditor, editorChange, saveView, closeScreen, openSettings, settingsSection, selectProperty, settingsActions,
     editableProperties, builtinInherited, shortcutList, lingerMs: LINGER_MS, startDrag, dragOver, endDrag, cancelDrag, dragView,
   };

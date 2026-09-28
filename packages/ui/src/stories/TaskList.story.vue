@@ -44,5 +44,16 @@ const data = new Map([
     <Variant title="empty">
       <ThemePair width="720px" height="140px"><TaskList label="Inbox" :rows="[]" :data="new Map()" :selection="[]" :active-id="null" :editing-id="null" :lingering="new Map()" /></ThemePair>
     </Variant>
+    <!-- [UI-52] Creating a subtask of "Raw SQL WHERE…": the entry row under it, one level in. -->
+    <Variant title="entry row for a new subtask">
+      <ThemePair width="720px" height="380px">
+        <div style="display: flex; flex-direction: column; height: 100%">
+          <TaskList
+            label="Today" :rows="rows" :data="data" :selection="['sql']" :active-id="null" :editing-id="null" :lingering="new Map()"
+            :entry="{ anchorKey: 'sql', depth: 3, placeholder: 'New subtask' }"
+          />
+        </div>
+      </ThemePair>
+    </Variant>
   </Story>
 </template>

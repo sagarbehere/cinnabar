@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { APP, expect, pickerOpen, row, test } from './support';
+import { APP, enterTasks, expect, pickerOpen, row, test } from './support';
 
 const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
 const LINGER = 700;
@@ -8,13 +8,7 @@ async function open(page: Page) {
   await page.goto(`${APP}&linger=${LINGER}`);
   await expect(page.getByRole('treeitem').first()).toBeVisible();
 }
-async function newTask(page: Page, title: string, key = 'n') {
-  await page.keyboard.press(key);
-  await pickerOpen(page);
-  await page.keyboard.type(title);
-  await page.keyboard.press('Enter');
-  await expect(row(page, title)).toBeVisible();
-}
+const newTask = (page: Page, title: string) => enterTasks(page, [title], 'n');
 
 test.describe('Inbox and leaving a view', () => {
   test('[DATA-28] [CMD-19] a task and the subtasks added to it in the Inbox stay there, nested', async ({ page }) => {
@@ -22,9 +16,8 @@ test.describe('Inbox and leaving a view', () => {
     await page.keyboard.press(`${mod}+1`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Inbox');
     await expect(row(page, 'Buy printer paper')).toBeVisible(); // [DATA-29] flagged by the fixture/migration
-    await newTask(page, 'Plan the trip');
-    await newTask(page, 'Book flights', 'Shift+N');
-    await newTask(page, 'Pack', 'Shift+N');
+    // [CMD-27] One entry: a task, then Tab for a subtask of it, then Tab again for one under that.
+    await enterTasks(page, ['Plan the trip', 'Tab Book flights', 'Tab Pack'], 'n');
     await page.waitForTimeout(LINGER * 2); // nothing is leaving
     await expect(row(page, 'Plan the trip')).toHaveAttribute('aria-level', '1');
     await expect(row(page, 'Book flights')).toHaveAttribute('aria-level', '2');
@@ -147,7 +140,7 @@ test.describe('Inbox and leaving a view', () => {
     await expect(created).toContainText('→ Inbox');
     await expect(created).toHaveClass(/leaving/);
     await expect(page.getByText('Added to Inbox: Bank errands can’t hold new tasks')).toBeVisible();
-    await expect(created.locator('.remaining')).toHaveClass(/running/); // selected, but not paused
+    await expect(created.locator('.remaining')).toHaveClass(/running/);
     await expect(created).toHaveCount(0, { timeout: LINGER * 6 });
     await page.keyboard.press(`${mod}+1`);
     await expect(row(page, 'Call the plumber')).toBeVisible();
