@@ -55,11 +55,12 @@ test('[UI-17] a task whose date is cleared in Upcoming stays under its day headi
       }
       return null;
     }, title);
+  await expect(row(page, 'Service the water purifier')).toBeVisible();
   const before = await headingAbove('Service the water purifier');
   await row(page, 'Service the water purifier').dblclick();
   await pane(page).locator('.field', { hasText: 'When' }).getByRole('button').click();
   await pickerOpen(page, 'When');
   await page.getByRole('option', { name: /Clear/ }).click();
   await expect(row(page, 'Service the water purifier')).toHaveClass(/leaving/);
-  expect(await headingAbove('Service the water purifier')).toBe(before);
+  await expect.poll(() => headingAbove('Service the water purifier')).toBe(before);
 });

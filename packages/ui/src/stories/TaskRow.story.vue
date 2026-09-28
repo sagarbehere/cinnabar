@@ -40,5 +40,10 @@ const base = { chips: [], hasChildren: false, expanded: true, selected: false, a
     <Variant title="flat view: subtask with a parent hint">
       <ThemePair width="720px"><TaskRow v-bind="base" id="i" title="Send invoice" parent-title="Finances" :chips="chips.invoice" /></ThemePair>
     </Variant>
+    <Variant title="long title wraps [UI-56]">
+      <ThemePair width="720px">
+        <TaskRow v-bind="base" id="j" title="Call the electrician about the inverter and ask whether the warranty covers the fan that started rattling after the storm" :depth="1" :chips="chips.sql" />
+      </ThemePair>
+    </Variant>
   </Story>
 </template>

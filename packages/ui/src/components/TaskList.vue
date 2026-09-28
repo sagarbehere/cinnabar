@@ -89,6 +89,10 @@ const virtualizer = useVirtualizer(
     getItemKey: (i: number) => shownRows.value[i]?.key ?? i,
   })),
 );
+/** [UI-56] Rows are as tall as their wrapped titles: measure each one as it renders. */
+const measure = (el: unknown) => {
+  if (el instanceof Element) virtualizer.value.measureElement(el);
+};
 const items = computed(() => virtualizer.value.getVirtualItems());
 const rendered = computed(() => items.value.flatMap((v) => {
   const row = shownRows.value[v.index];
@@ -298,6 +302,7 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
           'new-parent': drag?.newParentId != null && rowIdOf(r.row) === drag.newParentId,
         }"
         :data-index="r.index"
+        :ref="measure"
         :style="{ transform: `translateY(${r.start}px)` }"
         @pointerdown="r.row.kind === 'task' && onPointerDown($event, r.row.id)"
         @contextmenu="r.row.kind === 'task' && emit('context', r.row.key)"

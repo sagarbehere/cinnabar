@@ -81,34 +81,39 @@ const cancel = () => {
     @click="emit('select', $event)"
     @dblclick="emit('open')"
   >
-    <span class="gutter">
+    <span class="gutter cell">
       <DisclosureChevron v-if="hasChildren" :expanded="expanded" :label="expanded ? 'Collapse' : 'Expand'" @toggle="emit('toggle-expand')" />
     </span>
-    <span v-if="parentTitle" class="sub-hint" :title="`Subtask of ${parentTitle}`" aria-hidden="true">↳</span>
-    <Checkbox :status="status" :label="`Complete ${title ?? 'task'}`" @toggle="emit('toggle-complete')" />
-    <input
-      v-if="editing"
-      ref="input"
-      v-model="draft"
-      class="title-input"
-      aria-label="Title"
-      @keydown.enter.prevent.stop="commit"
-      @keydown.escape.prevent.stop="cancel"
-      @blur="commit"
-    />
+    <span v-if="parentTitle" class="sub-hint cell" :title="`Subtask of ${parentTitle}`" aria-hidden="true">↳</span>
+    <span class="cell"><Checkbox :status="status" :label="`Complete ${title ?? 'task'}`" @toggle="emit('toggle-complete')" /></span>
+    <span v-if="editing" class="cell editing">
+      <input
+        ref="input"
+        v-model="draft"
+        class="title-input"
+        aria-label="Title"
+        @keydown.enter.prevent.stop="commit"
+        @keydown.escape.prevent.stop="cancel"
+        @blur="commit"
+      />
+    </span>
     <span v-else class="title" :class="{ parent: hasChildren }">{{ title ?? '…' }}</span>
-    <span v-if="badge" class="badge">{{ badge }}</span>
-    <span v-if="linger?.kind === 'moved'" class="destination">→ {{ linger.destination }}</span>
+    <span v-if="badge" class="badge cell">{{ badge }}</span>
+    <span v-if="linger?.kind === 'moved'" class="destination cell">→ {{ linger.destination }}</span>
     <span class="spacer" />
-    <span class="chips"><Chip v-for="(c, i) in chips" :key="i" :chip="c" /></span>
-    <LingerRing v-if="linger" :running="linger.startedAt !== null" :started-at="linger.startedAt" :duration-ms="linger.durationMs" />
+    <span class="chips cell"><Chip v-for="(c, i) in chips" :key="i" :chip="c" /></span>
+    <span v-if="linger" class="cell"><LingerRing :running="linger.startedAt !== null" :started-at="linger.startedAt" :duration-ms="linger.durationMs" /></span>
   </div>
 </template>
 
 <style scoped>
+/*
+ * [UI-56] Titles wrap. Everything else sits in a cell one row tall, so it lines up with the title's
+ * first line, and a one-line row is exactly --row-h.
+ */
 .row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
   min-height: var(--row-h);
   box-sizing: border-box;
@@ -207,10 +212,24 @@ const cancel = () => {
   justify-content: center;
 }
 
+.cell {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  height: var(--row-h);
+}
+
 .title {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  flex: 0 1 auto;
+  min-width: 0;
+  padding-block: calc((var(--row-h) - 1lh) / 2);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.editing {
+  flex: 1;
+  min-width: 0;
 }
 
 .title.parent {

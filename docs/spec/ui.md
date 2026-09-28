@@ -35,6 +35,7 @@ Visual direction "Paper" (ADR 012). The mocks in `docs/design/` are reference; t
 - **[UI-05]** The detail pane is 408px wide and collapsible. It contains a breadcrumb, the title (serif 26px), notes, When/Due/Deadline/Tags rows, a Properties section with "Edit fields", and a footer naming the last editor (e.g. "rescheduled by Hermes 2h ago").
 - **[UI-06]** Details open in the right-hand pane on desktop; only the title is edited inline in the list (ADR 009).
 - **[UI-07]** A row shows a circle checkbox, the title, then right-aligned chips. Each nesting level indents 28px, with a disclosure chevron in the gutter. The selected row uses `--row-sel`.
+- **[UI-56]** A title in the list wraps onto as many lines as it needs; it is never cut short. The chevron, checkbox, badges, chips and countdown ring line up with the title's first line, and a one-line row is as tall as before (`--row-h`). A word too long for the line breaks. The title being edited inline stays on one line. (The drag preview and the ⌘K palette still show one line each.)
 
 ## Row chips
 

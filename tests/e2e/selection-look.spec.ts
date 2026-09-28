@@ -28,11 +28,12 @@ test.describe('how a selection looks and behaves with the mouse', () => {
     const first = row(page, 'Evolu spike');
     const middle = row(page, 'iOS persistence test');
     const last = row(page, 'Relay on sync host with Access bypass');
+    await expect(last).toHaveAttribute('aria-selected', 'true');
     const join = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--radius-join').trim());
     const end = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--radius-row').trim());
-    expect([await before(first, 'border-top-left-radius'), await before(first, 'border-bottom-left-radius'), await before(first, 'bottom')]).toEqual([end, join, '2px']);
-    expect([await before(middle, 'border-top-left-radius'), await before(middle, 'border-bottom-left-radius'), await before(middle, 'bottom')]).toEqual([join, join, '2px']);
-    expect([await before(last, 'border-top-left-radius'), await before(last, 'border-bottom-left-radius'), await before(last, 'bottom')]).toEqual([join, end, '0px']);
+    await expect.poll(async () => [await before(first, 'border-top-left-radius'), await before(first, 'border-bottom-left-radius'), await before(first, 'bottom')]).toEqual([end, join, '2px']);
+    await expect.poll(async () => [await before(middle, 'border-top-left-radius'), await before(middle, 'border-bottom-left-radius'), await before(middle, 'bottom')]).toEqual([join, join, '2px']);
+    await expect.poll(async () => [await before(last, 'border-top-left-radius'), await before(last, 'border-bottom-left-radius'), await before(last, 'bottom')]).toEqual([join, end, '0px']);
   });
 
   test('[UI-31] the keyboard cursor outline hides after a click and shows again after a key', async ({ app: page }) => {
