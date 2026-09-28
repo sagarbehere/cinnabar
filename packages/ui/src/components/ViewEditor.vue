@@ -134,7 +134,7 @@ function selectTab(next: Tab) {
 
 const FILTER_FIELDS = computed(() => [
   ...BUILTIN_FIELDS.filter((f) => !['do_time', 'parent_id', 'depth', 'created_by', 'updated_by', 'open_child_count'].includes(f.name)).map((f) => ({ name: f.name, label: fieldLabel(f.name) })),
-  ...props.ctx.properties.map((p) => ({ name: p.key, label: p.key })),
+  ...props.ctx.properties.map((p) => ({ name: p.key, label: p.name ?? p.key })), // custom properties by name; the key is stored
 ]);
 function fieldLabel(name: string) {
   const labels: Record<string, string> = {
@@ -188,7 +188,7 @@ function setGroup(v: string) {
 }
 const SORT_FIELDS = computed(() => [
   ...['do_date', 'due_date', 'deadline', 'title', 'status', 'created_at', 'updated_at', 'completed_at'].map((n) => ({ name: n, label: fieldLabel(n) })),
-  ...props.ctx.properties.map((p) => ({ name: p.key, label: p.key })),
+  ...props.ctx.properties.map((p) => ({ name: p.key, label: p.name ?? p.key })), // custom properties by name; the key is stored
 ]);
 const sortFields = computed(() => (draft.sort.kind === 'fields' ? draft.sort.fields : []));
 /** [VIEW-11] "Sort subtasks too" (on unless turned off), kept across edits to the sort fields. */
@@ -391,7 +391,7 @@ const moreCount = computed(() => (props.preview ? Math.max(0, props.preview.coun
               <option v-for="g in GROUPS" :key="g.value" :value="g.value">{{ g.label }}</option>
             </select>
           </label>
-          <div class="field">
+          <div class="field top">
             <span>Sort</span>
             <div class="sorts">
               <span v-if="!sortFields.length" class="mute">Manual</span>
@@ -678,6 +678,11 @@ const moreCount = computed(() => (props.preview ? Math.max(0, props.preview.coun
   background: var(--chip);
 }
 
+.pill:focus {
+  outline: 2px solid var(--acc);
+  outline-offset: -2px; /* inside the border, so it never runs into the control next to it */
+}
+
 .pill {
   height: 32px;
   padding: 0 10px;
@@ -825,6 +830,16 @@ const moreCount = computed(() => (props.preview ? Math.max(0, props.preview.coun
   color: var(--mute);
 }
 
+/* A field whose control wraps onto more lines (Sort): the label sits beside the first line. */
+.field.top {
+  align-items: flex-start;
+  padding-top: 6px;
+}
+
+.field.top > span:first-child {
+  line-height: 32px;
+}
+
 .subtasks {
   display: flex;
   align-items: center;
@@ -843,7 +858,7 @@ const moreCount = computed(() => (props.preview ? Math.max(0, props.preview.coun
 .sort {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 6px;
 }
 
 .chips {

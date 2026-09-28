@@ -14,6 +14,8 @@ export interface SelectOption {
 export interface FilterProperty {
   id: string;
   key: string;
+  /** The name people see (e.g. "Waiting on"); filters use the key. */
+  name?: string;
   type: Exclude<FieldType, 'time' | 'timestamp' | 'tags' | 'status' | 'parent'>;
   options?: readonly SelectOption[];
 }

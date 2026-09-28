@@ -69,7 +69,7 @@ export async function loadSchema(ctx: CoreContext): Promise<Schema> {
     byTitle.set(t.title, [...(byTitle.get(t.title) ?? []), t.id]);
   }
   const filter: SchemaContext = {
-    properties: properties.map((p) => ({ id: p.id, key: p.key, type: p.type, options: p.options })),
+    properties: properties.map((p) => ({ id: p.id, key: p.key, name: p.name, type: p.type, options: p.options })),
     tasks: { idsByTitle: (t) => byTitle.get(t) ?? [], titleOf: (id) => titleOf.get(id) },
   };
   const compile: CompileContext = { ...filter, today: ctx.clock.today(), weekStart: await weekStart(ctx) };

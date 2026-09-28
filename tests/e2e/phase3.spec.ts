@@ -20,6 +20,10 @@ test.describe('view editor', () => {
     await expect(editor.getByRole('button', { name: 'Board · later' })).toBeDisabled();
     await expect(editor.getByRole('button', { name: 'Calendar · later' })).toBeDisabled();
     await expect(editor.getByRole('combobox', { name: 'Hierarchy' })).toBeVisible();
+    // Custom properties are in the sort list by name (the key is what's stored).
+    await editor.getByRole('button', { name: '+ Sort' }).click();
+    await expect(editor.getByRole('combobox', { name: 'Sort 1' }).locator('option', { hasText: 'Waiting on' })).toHaveCount(1);
+    await editor.getByRole('button', { name: 'Remove sort 1' }).click();
     await expect(editor.getByRole('combobox', { name: 'Completed subtasks' })).toHaveCount(0); // removed (ADR 023)
     await expect(editor.getByRole('region', { name: 'Live preview' })).toContainText(/\d+ tasks/);
     await expect(editor.getByRole('region', { name: 'Drop rules' })).toContainText('inferred');
