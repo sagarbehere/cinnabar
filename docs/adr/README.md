@@ -23,6 +23,7 @@
 | [019](019-inbox-flag-and-view-membership.md) | The Inbox is an explicit flag; Today includes due and deadline; leaving tasks linger with a countdown | accepted; partly superseded by 020 |
 | [020](020-inherited-fields.md) | Inherited fields; Inbox, Anytime and Someday as plain filters; All tasks view | accepted |
 | [021](021-edits-linger.md) | Edited tasks linger too; the countdown pauses only while editing | proposed |
+| [022](022-date-library-for-the-calendar.md) | `@internationalized/date` for the date picker's calendar | proposed |
 
 ## Rules
 

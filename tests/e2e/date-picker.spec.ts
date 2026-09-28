@@ -1,0 +1,77 @@
+import type { Page } from '@playwright/test';
+import { activeTitle, expect, pickerOpen, row, test } from './support';
+
+const day = (page: Page, iso: string) => page.getByRole('dialog').locator(`[data-value="${iso}"]`);
+
+test.describe('date picker calendar', () => {
+  test('[UI-47] [CMD-14] a typed date shows in the calendar; Tab, arrows and Enter pick a day', async ({ keyboardOnly: page }) => {
+    await page.keyboard.press('ArrowDown'); // the first task in Today (fixture date Sun 27 Sep 2026)
+    await expect.poll(() => activeTitle(page)).toMatch(/^[^…]+$/);
+    const title = String(await activeTitle(page));
+    await page.keyboard.press('d');
+    await pickerOpen(page, 'When');
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('application')).toBeVisible();
+    await expect(dialog.locator('.dp-weekday').first()).toHaveText('Mon'); // week start defaults to Monday ([DATA-27])
+    await expect(day(page, '2026-09-27')).toHaveClass(/today/);
+
+    await page.keyboard.type('oct 5');
+    await expect(dialog.locator('.dp-heading')).toHaveText('October 2026');
+    await expect(day(page, '2026-10-05')).toHaveClass(/suggested/);
+
+    await page.keyboard.press('Tab'); // into the calendar, on the typed date
+    await expect(day(page, '2026-10-05')).toBeFocused();
+    await page.keyboard.press('ArrowDown'); // a week later
+    await expect(day(page, '2026-10-12')).toBeFocused();
+    await page.keyboard.press('PageDown'); // a month later
+    await expect(dialog.locator('.dp-heading')).toHaveText('November 2026');
+    await expect(day(page, '2026-11-12')).toBeFocused();
+    await page.keyboard.press('Shift+Tab'); // back to the text box
+    await expect(page.getByRole('combobox', { name: 'When' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(day(page, '2026-11-12')).toBeFocused();
+    await page.keyboard.press('Home'); // the week's first day (Monday)
+    await expect(day(page, '2026-11-09')).toBeFocused();
+    await page.keyboard.press('End');
+    await expect(day(page, '2026-11-15')).toBeFocused();
+    await page.keyboard.press('PageUp');
+    await expect(dialog.locator('.dp-heading')).toHaveText('October 2026');
+    await expect(day(page, '2026-10-15')).toBeFocused();
+    await page.keyboard.press('PageDown');
+    await page.keyboard.press('Home');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await expect(day(page, '2026-11-11')).toBeFocused();
+    await page.keyboard.press('Enter');
+
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(row(page, title)).toBeVisible();
+    await page.keyboard.press('Space'); // the detail pane shows the new date
+    await expect(page.getByLabel('Task details')).toContainText('Wed 11 Nov');
+  });
+
+  test('[UI-47] the calendar starts on the current date, and clicking a day picks it', async ({ app: page }) => {
+    await page.keyboard.press(`${process.platform === 'darwin' ? 'Meta' : 'Control'}+3`); // Upcoming
+    await row(page, 'Service the water purifier').click(); // do date Wed 30 Sep
+    await page.keyboard.press('d');
+    await pickerOpen(page, 'When');
+    await expect(day(page, '2026-09-30')).toHaveAttribute('data-selected', 'true');
+    await page.getByRole('button', { name: 'Next month' }).click();
+    await expect(page.getByRole('dialog').locator('.dp-heading')).toHaveText('October 2026');
+    await day(page, '2026-10-02').click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.keyboard.press('Space'); // the detail pane shows the new date
+    await expect(page.getByLabel('Task details')).toContainText('Fri 2 Oct');
+  });
+
+  test('[UI-47] the calendar follows the week-start setting', async ({ app: page }) => {
+    await page.getByRole('button', { name: 'Settings' }).click();
+    await page.getByRole('combobox', { name: 'Week starts on' }).selectOption({ label: 'Sunday' });
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('tree')).toBeVisible();
+    await page.getByRole('treeitem').first().click();
+    await page.keyboard.press('d');
+    await pickerOpen(page, 'When');
+    await expect(page.getByRole('dialog').locator('.dp-weekday').first()).toHaveText('Sun');
+  });
+});

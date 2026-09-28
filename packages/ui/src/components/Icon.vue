@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import {
-  Archive, Ban, Bot, Calendar, CalendarDays, Check, ChevronDown, ChevronRight, ChevronUp, CircleCheck, CircleDashed, CornerDownLeft,
+  Archive, Ban, Bot, Calendar, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CircleCheck, CircleDashed, CornerDownLeft,
   Ellipsis, Flag, Funnel, GripVertical, Inbox, Layers, List, Plus, Search, Settings, SlidersHorizontal, Star, Trash2, X,
 } from '@lucide/vue';
 
 const ICONS = {
   inbox: Inbox, star: Star, calendar: Calendar, week: CalendarDays, layers: Layers, archive: Archive, check: CircleCheck,
   search: Search, plus: Plus, filter: Funnel, options: SlidersHorizontal, 'chevron-down': ChevronDown,
-  'chevron-right': ChevronRight, flag: Flag, tick: Check, more: Ellipsis, bot: Bot, close: X, enter: CornerDownLeft,
+  'chevron-left': ChevronLeft, 'chevron-right': ChevronRight, flag: Flag, tick: Check, more: Ellipsis, bot: Bot, close: X, enter: CornerDownLeft,
   project: CircleDashed, blocked: Ban, grip: GripVertical, settings: Settings, trash: Trash2, 'chevron-up': ChevronUp,
   list: List,
 } as const;

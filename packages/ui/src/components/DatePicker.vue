@@ -1,0 +1,200 @@
+<script setup lang="ts">
+// [UI-47] The month calendar in the date pickers, built on Reka UI's Calendar (ADR 022). Dates are
+// `YYYY-MM-DD` text outside this component. Tab from the picker's text box lands on the typed
+// date, the current date or today. Reka handles the arrows and Enter/Space; PageUp/PageDown (a
+// month) and Home/End (the week's first and last day) are added here.
+import { type DateValue, parseDate } from '@internationalized/date';
+import {
+  CalendarCell, CalendarCellTrigger, CalendarGrid, CalendarGridBody, CalendarGridHead, CalendarGridRow, CalendarHeadCell,
+  CalendarHeader, CalendarHeading, CalendarNext, CalendarPrev, CalendarRoot,
+} from 'reka-ui';
+import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue';
+import Icon from './Icon.vue';
+
+const props = defineProps<{
+  /** The task's current date, if any. */
+  value: string | null;
+  today: string;
+  /** 1 = Monday … 7 = Sunday ([DATA-27]). */
+  weekStart: number;
+  /** A date typed in the text box ([CMD-14]): its month is shown and the day marked. */
+  suggested?: string | null;
+}>();
+const emit = defineEmits<{ pick: [date: string] }>();
+
+const toDate = (iso: string | null | undefined): DateValue | undefined => {
+  try {
+    return iso ? parseDate(iso) : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+const model = computed(() => toDate(props.value) ?? null);
+const placeholder = shallowRef<DateValue>(toDate(props.suggested) ?? model.value ?? (toDate(props.today) as DateValue));
+watch(() => props.suggested, (s) => {
+  const d = toDate(s) ?? model.value ?? toDate(props.today);
+  if (d) placeholder.value = d;
+});
+
+const weekStartsOn = computed(() => (props.weekStart % 7) as 0 | 1 | 2 | 3 | 4 | 5 | 6);
+const onPick = (d: DateValue | DateValue[] | undefined) => {
+  if (d && !Array.isArray(d)) emit('pick', d.toString());
+};
+
+const root = useTemplateRef<{ $el: HTMLElement }>('root');
+function onKeydown(e: KeyboardEvent) {
+  const from = toDate((e.target as HTMLElement).closest('[data-value]')?.getAttribute('data-value'));
+  if (!from) return;
+  const offset = (from.toDate('UTC').getUTCDay() - weekStartsOn.value + 7) % 7; // days since the week started
+  const moves: Record<string, () => DateValue> = {
+    PageUp: () => from.subtract({ months: 1 }),
+    PageDown: () => from.add({ months: 1 }),
+    Home: () => from.subtract({ days: offset }),
+    End: () => from.add({ days: 6 - offset }),
+  };
+  const to = moves[e.key]?.();
+  if (!to) return;
+  e.preventDefault();
+  placeholder.value = to;
+  void nextTick(() => root.value?.$el.querySelector<HTMLElement>(`[data-value="${to.toString()}"]:not([data-outside-view])`)?.focus());
+}
+</script>
+
+<template>
+  <CalendarRoot
+    v-slot="{ weekDays, grid }"
+    ref="root"
+    v-model:placeholder="placeholder"
+    class="dp"
+    :model-value="model"
+    :week-starts-on="weekStartsOn"
+    locale="en-GB"
+    weekday-format="short"
+    fixed-weeks
+    prevent-deselect
+    calendar-label="Calendar"
+    @update:model-value="onPick"
+    @keydown="onKeydown"
+  >
+    <CalendarHeader class="dp-header">
+      <CalendarPrev class="dp-nav" aria-label="Previous month" tabindex="-1"><Icon name="chevron-left" :size="15" /></CalendarPrev>
+      <CalendarHeading class="dp-heading" />
+      <CalendarNext class="dp-nav" aria-label="Next month" tabindex="-1"><Icon name="chevron-right" :size="15" /></CalendarNext>
+    </CalendarHeader>
+    <CalendarGrid v-for="month in grid" :key="month.value.toString()" class="dp-grid">
+      <CalendarGridHead>
+        <CalendarGridRow>
+          <CalendarHeadCell v-for="day in weekDays" :key="day" class="dp-weekday">{{ day }}</CalendarHeadCell>
+        </CalendarGridRow>
+      </CalendarGridHead>
+      <CalendarGridBody>
+        <CalendarGridRow v-for="(week, i) in month.rows" :key="i">
+          <CalendarCell v-for="day in week" :key="day.toString()" :date="day" class="dp-cell">
+            <CalendarCellTrigger
+              :day="day"
+              :month="month.value"
+              class="dp-day"
+              :class="{ today: day.toString() === today, suggested: day.toString() === suggested }"
+            />
+          </CalendarCell>
+        </CalendarGridRow>
+      </CalendarGridBody>
+    </CalendarGrid>
+  </CalendarRoot>
+</template>
+
+<style>
+/* Not scoped: it renders inside the teleported picker dialog. Classes are prefixed dp-. */
+.dp {
+  padding: 8px 12px 12px;
+  border-top: 1px solid var(--line);
+}
+
+.dp-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2px 6px;
+}
+
+.dp-heading {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dp-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--mute);
+  cursor: pointer;
+}
+
+.dp-nav:hover {
+  background: var(--row-sel);
+  color: var(--ink);
+}
+
+.dp-grid {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.dp-weekday {
+  padding: 2px 0 4px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--mute);
+}
+
+.dp-cell {
+  padding: 1px;
+  text-align: center;
+}
+
+.dp-day {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  border-radius: var(--radius-control);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  outline: none;
+}
+
+.dp-day:hover {
+  background: var(--row-sel);
+}
+
+.dp-day[data-outside-view] {
+  color: var(--mute);
+  opacity: 0.55;
+}
+
+.dp-day.today {
+  color: var(--acc);
+  font-weight: 600;
+}
+
+.dp-day.suggested {
+  box-shadow: inset 0 0 0 1px var(--acc);
+}
+
+.dp-day[data-selected] {
+  background: var(--acc);
+  color: var(--pane);
+}
+
+.dp-day:focus-visible,
+.dp-day[data-focused] {
+  box-shadow: inset 0 0 0 2px var(--acc);
+}
+</style>

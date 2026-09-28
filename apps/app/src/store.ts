@@ -483,6 +483,8 @@ export async function createAppStore(o: AppOptions) {
       state.pickerViews = targets.views;
     } else if (kind === 'tags') {
       state.tags = (await o.storage.query<{ tag: string }>({ sql: 'SELECT DISTINCT tag FROM task_tag WHERE isDeleted IS NOT 1 ORDER BY tag', params: [] })).map((r) => r.tag);
+    } else if (['do_date', 'due_date', 'deadline', 'property-value'].includes(kind)) {
+      state.settings.weekStart = await weekStart(core); // the calendar's first day ([UI-47])
     }
     state.picker = key ? { kind, key } : { kind };
   }
@@ -506,6 +508,7 @@ export async function createAppStore(o: AppOptions) {
       { value: parseDateInput('next monday', state.today) as string, label: 'Next week' },
       { value: 'clear', label: 'Clear' },
     ];
+    const calendar = (value: unknown) => ({ value: typeof value === 'string' ? value : null, today: state.today, weekStart: state.settings.weekStart }); // [UI-47]
     const dateExtra = (q: string): PickerItem[] => {
       if (!q.trim()) return [];
       const d = parseDateInput(q, state.today);
@@ -539,7 +542,10 @@ export async function createAppStore(o: AppOptions) {
       case 'do_date':
       case 'due_date':
       case 'deadline':
-        return { title: { do_date: 'When', due_date: 'Due date', deadline: 'Deadline' }[p.kind], placeholder: 'tmrw, next fri, oct 5…', items: dateItems(), extra: dateExtra };
+        return {
+          title: { do_date: 'When', due_date: 'Due date', deadline: 'Deadline' }[p.kind], placeholder: 'tmrw, next fri, oct 5…', items: dateItems(), extra: dateExtra,
+          calendar: calendar(task?.[p.kind]),
+        };
       case 'tags': {
         const current = new Set((task?.tags as string[] | undefined) ?? []);
         return {
@@ -573,7 +579,7 @@ export async function createAppStore(o: AppOptions) {
             items: [...prop.options.map((x) => ({ value: `opt:${x.id}`, label: x.label, checked: selected.has(x.id) })), { value: 'clear', label: 'Clear' }],
           };
         }
-        if (prop.type === 'date') return { title: prop.name, placeholder: 'tmrw, next fri, oct 5…', items: dateItems(), extra: dateExtra };
+        if (prop.type === 'date') return { title: prop.name, placeholder: 'tmrw, next fri, oct 5…', items: dateItems(), extra: dateExtra, calendar: calendar(value) };
         return {
           title: prop.name, placeholder: prop.type === 'duration' ? '15m, 1h 30m…' : prop.name, items: [{ value: 'clear', label: 'Clear' }],
           extra: (q: string) => (q.trim() ? [{ value: `set:${q.trim()}`, label: `Set to “${q.trim()}”` }] : []),

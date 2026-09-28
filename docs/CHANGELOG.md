@@ -4,6 +4,9 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 
 ## [Unreleased]
 
+### Added
+- Date pickers (do date, due date, deadline and date properties) have a month calendar. Click a day, or press Tab to move into the calendar and use the arrow keys, PageUp/PageDown (month) and Home/End (week), then Enter. A date you type shows in the calendar. Weeks start on the day set in Settings.
+
 ### Changed
 - A task you edit so that it no longer belongs in the view (e.g. an Inbox task given a do date) now stays in place for 10 seconds, dimmed, showing where it's going, instead of vanishing at once. Selecting a leaving task no longer pauses its countdown; only editing it does, so a task that is the only one in a view leaves too.
 - Inherited fields (ADR 020): a subtask takes its parent's Inbox, Someday, due date and deadline unless it sets its own, so a branch moves together. Dropping a parent on the Inbox brings its subtasks along. Any property can be marked "Inherited by subtasks" in Settings → Properties, and the built-in fields' inheritance can be switched off there too. Inherited values show as muted chips, and the detail pane says where they come from.

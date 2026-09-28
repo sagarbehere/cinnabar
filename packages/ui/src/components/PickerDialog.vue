@@ -6,6 +6,7 @@ import {
   DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle, VisuallyHidden,
 } from 'reka-ui';
 import { computed, nextTick, ref, watch } from 'vue';
+import DatePicker from './DatePicker.vue';
 import Icon from './Icon.vue';
 
 export interface PickerItem {
@@ -31,8 +32,10 @@ const props = withDefaults(
     limit?: number;
     /** Text the input starts with (e.g. the current filter). */
     initialQuery?: string;
+    /** [UI-47] A date picker: show a month calendar under the list. Item values are `YYYY-MM-DD`. */
+    calendar?: { value: string | null; today: string; weekStart: number } | undefined;
   }>(),
-  { extra: () => [], multi: false, limit: 50, initialQuery: '' },
+  { extra: () => [], multi: false, limit: 50, initialQuery: '', calendar: undefined },
 );
 const emit = defineEmits<{ pick: [value: string]; close: [] }>();
 
@@ -48,6 +51,8 @@ const shown = computed(() => {
   const matches = q ? props.items.filter((i) => normalize(i.label).includes(q) || normalize(i.hint ?? '').includes(q)) : props.items;
   return [...props.extra(query.value), ...matches].slice(0, props.limit);
 });
+// The date typed in the box, if it parses: the calendar shows it.
+const suggested = computed(() => (query.value.trim() ? (props.extra(query.value).find((i) => /^\d{4}-\d{2}-\d{2}$/.test(i.value))?.value ?? null) : null));
 const groups = computed(() => {
   const out: { name: string; items: PickerItem[] }[] = [];
   for (const item of shown.value) {
@@ -103,6 +108,15 @@ const onPick = (value: unknown) => {
               </ComboboxGroup>
             </ComboboxViewport>
           </ComboboxContent>
+          <!-- Inside the root: the open combobox hides everything outside it from screen readers. -->
+          <DatePicker
+            v-if="calendar"
+            :value="calendar.value"
+            :today="calendar.today"
+            :week-start="calendar.weekStart"
+            :suggested="suggested"
+            @pick="onPick"
+          />
         </ComboboxRoot>
       </DialogContent>
     </DialogPortal>
