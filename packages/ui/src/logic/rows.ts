@@ -1,5 +1,5 @@
-// Turns a view's outline into the rows the list renders: date-group headings, tasks and
-// "Show N completed" rows, honouring collapsed subtrees.
+// Turns a view's outline into the rows the list renders: date-group headings and tasks,
+// honouring collapsed subtrees.
 import type { OutlineItem } from '@cmtodo/core';
 import { formatDayDate } from './format';
 
@@ -9,8 +9,7 @@ export type ListRow =
     kind: 'task'; key: string; id: string; depth: number; item: OutlineItem; hasChildren: boolean; expanded: boolean;
     /** [FILT-15] Flat mode: the parent's title, for the "↳" hint. */
     parentTitle?: string;
-  }
-  | { kind: 'completed-toggle'; key: string; parentId: string; depth: number; count: number; expanded: boolean };
+  };
 
 export interface RowOptions {
   groupBy: { by: 'root' } | { by: 'field'; field: string } | null;
@@ -24,14 +23,13 @@ export interface RowOptions {
 
 /**
  * A row's key: the task id, or in a date group `<task id>@<group value>`, since a parent can
- * appear in several groups ([FILT-14]). "Show N completed" rows are `c:<parent id>`.
+ * appear in several groups ([FILT-14]).
  */
 export const rowKey = (id: string, group?: string) => (group === undefined ? id : `${id}@${group}`);
-/** The task a row key stands for (null for a "Show N completed" row). */
-export const taskOfKey = (key: string): string | null => (key.startsWith('c:') ? null : key.split('@')[0] as string);
+/** The task a row key stands for. */
+export const taskOfKey = (key: string): string => key.split('@')[0] as string;
 /** The DOM id of a row, for aria-activedescendant. */
 export const domIdOfKey = (key: string) => {
-  if (key.startsWith('c:')) return `completed-${key.slice(2)}`;
   const [id, group] = key.split('@');
   return group === undefined ? `task-${id}` : `task-${id}-in-${group || 'none'}`;
 };
@@ -46,9 +44,9 @@ export function buildRows(items: readonly OutlineItem[], o: RowOptions): ListRow
   return treeRows(items, o, o.groupBy?.by === 'root');
 }
 
-/** Task and "Show N completed" rows for an outline, honouring collapsed subtrees. */
+/** Task rows for an outline, honouring collapsed subtrees. */
 function treeRows(items: readonly OutlineItem[], o: RowOptions, byRoot: boolean, group?: string): ListRow[] {
-  const withChildren = items.map((item, i) => ({ item, hasChildren: (items[i + 1]?.depth ?? -1) > item.depth && items[i + 1]?.kind === 'task' }));
+  const withChildren = items.map((item, i) => ({ item, hasChildren: (items[i + 1]?.depth ?? -1) > item.depth }));
   const rows: ListRow[] = [];
   const headed: ListRow[] = [];
   let hideBelow: number | null = null;
@@ -57,13 +55,9 @@ function treeRows(items: readonly OutlineItem[], o: RowOptions, byRoot: boolean,
   for (const { item, hasChildren } of withChildren) {
     if (hideBelow !== null && item.depth > hideBelow) continue;
     hideBelow = null;
-    if (byRoot && item.depth === 0) inGroup = item.kind === 'task' && item.dimmed;
+    if (byRoot && item.depth === 0) inGroup = item.dimmed;
     const depth = item.depth;
     const target = inGroup ? headed : rows;
-    if (item.kind === 'completed-toggle') {
-      target.push({ kind: 'completed-toggle', key: `c:${item.id}`, parentId: item.id, depth, count: item.count ?? 0, expanded: item.expanded ?? false });
-      continue;
-    }
     const expanded = !o.collapsed.has(item.id);
     const parentId = item.breadcrumbIds?.at(-1);
     target.push({

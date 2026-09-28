@@ -133,24 +133,6 @@ test.describe('accessibility', () => {
 });
 
 test.describe('state and scale', () => {
-  test('[UI-15] a "Show N completed" row’s expansion is kept locally, across reloads', async ({ app: page, browserName }) => {
-    // Playwright's WebKit has no OPFS, so Evolu keeps the database in memory there and a reload
-    // starts empty. Real Safari and WKWebView persist (spike gate G3, ADR 014).
-    test.skip(browserName === 'webkit', 'no persistent storage in Playwright WebKit');
-    const toggle = page.getByRole('treeitem', { name: /Show 1 completed/ }).first();
-    await toggle.click();
-    await expect(row(page, 'Vue composable wrapper')).toBeVisible();
-    // Stored in the local-only _ui table (not in any synced table); wait for the write, then reload.
-    const uiRows = () =>
-      page.evaluate(async () => {
-        const s = (window as unknown as { __todos: { context(): { core: { storage: { query(q: unknown): Promise<unknown[]> } } } } }).__todos;
-        return (await s.context().core.storage.query({ sql: 'SELECT value FROM _ui', params: [] })).length;
-      });
-    await expect.poll(uiRows).toBeGreaterThan(0);
-    await page.reload();
-    await expect(row(page, 'Vue composable wrapper')).toBeVisible();
-  });
-
   test('[UI-29] the list is virtualized', async ({ page }) => {
     await page.goto('/?seed=large&today=2026-09-27');
     await expect(page.getByRole('treeitem').first()).toBeVisible({ timeout: 30_000 });

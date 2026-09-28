@@ -64,7 +64,7 @@ Types: `text`, `long_text`, `number`, `duration` (minutes), `date`, `boolean`, `
 
 `id, name, icon, color, filter (JSON AST), layout ("list"), layout_opts (JSON), sort (JSON), group_by (JSON|null), hierarchy_mode ("context" | "flat"), chip_props (JSON array of keys), drop_rules (JSON), pinned (bool), sidebar_group_id (id|null), order_key, is_builtin (bool), is_deleted`
 
-`layout_opts` for `list` holds the display option `completed_children: "collapsed" | "hidden"` (default `"collapsed"`); see [ui.md](ui.md). Behaviour is specified in [views.md](views.md).
+`layout_opts` for `list` once held `completed_children`; it is no longer used and stored values are ignored (ADR 023). Behaviour is specified in [views.md](views.md).
 
 ## `task_prop`
 

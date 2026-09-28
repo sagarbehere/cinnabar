@@ -231,7 +231,6 @@ async function rename(id: string, title: string) {
       @select="(id, mode) => store!.select(id, mode)"
       @toggle-complete="(id) => (store!.select(id, 'replace'), store!.run('task.toggleComplete'))"
       @toggle-expand="(id) => (store!.select(id, 'replace'), store!.run(store!.state.collapsed.has(id) ? 'tree.expand' : 'tree.collapse'))"
-      @toggle-completed="(id) => store!.toggleCompleted(id)"
       @rename="rename"
       @cancel-rename="(store.state.editingId = null), focusList()"
       @open="(id) => (store!.select(id, 'replace'), (store!.state.detailOpen = true))"

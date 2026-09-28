@@ -25,8 +25,10 @@ describe('chips', () => {
     expect(formatDue('2027-03-01', TODAY)).toEqual({ text: 'Due 1 Mar 2027', overdue: false });
   });
 
-  it('[UI-10] progress is closed of all direct children, only when there are children', () => {
-    expect(rowChips({ child_count: 5, open_child_count: 4 }, { today: TODAY, chipProps: [] })).toEqual([{ kind: 'progress', text: '1 of 5', tone: 'plain' }]);
+  it('[UI-10] the chip is the number of open tasks below, at all levels, and absent when none are open', () => {
+    expect(rowChips({ open_descendant_count: 19 }, { today: TODAY, chipProps: [] })).toEqual([{ kind: 'open', text: '19', tone: 'plain', label: '19 open subtasks, at all levels' }]);
+    expect(rowChips({ open_descendant_count: 1 }, { today: TODAY, chipProps: [] })[0]?.label).toBe('1 open subtask, at all levels');
+    expect(rowChips({ open_descendant_count: 0, child_count: 3 }, { today: TODAY, chipProps: [] })).toEqual([]); // all done: no chip
     expect(rowChips({ child_count: 0, open_child_count: 0 }, { today: TODAY, chipProps: [] })).toEqual([]);
   });
 
@@ -37,9 +39,9 @@ describe('chips', () => {
     ]);
   });
 
-  it('[UI-08] chips come in order: overdue, progress, tags, chip props, due, deadline', () => {
+  it('[UI-08] chips come in order: overdue, open subtasks, tags, chip props, due, deadline', () => {
     const task = {
-      status: 'open', do_date: '2026-09-24', child_count: 2, open_child_count: 2, tags: ['vps'],
+      status: 'open', do_date: '2026-09-24', open_descendant_count: 2, tags: ['vps'],
       priority: 'p1', estimate: 60, due_date: '2026-09-30', deadline: '2026-10-03',
     };
     const chipProps = [
@@ -47,7 +49,7 @@ describe('chips', () => {
       { key: 'estimate', type: 'duration' },
     ];
     expect(rowChips(task, { today: TODAY, chipProps }).map((c) => [c.kind, c.text])).toEqual([
-      ['overdue', 'Overdue'], ['progress', '0 of 2'], ['tag', '#vps'], ['prop', 'P1'], ['prop', '1h'], ['due', 'Due Wed'], ['deadline', 'Sat 3 Oct'],
+      ['overdue', 'Overdue'], ['open', '2'], ['tag', '#vps'], ['prop', 'P1'], ['prop', '1h'], ['due', 'Due Wed'], ['deadline', 'Sat 3 Oct'],
     ]);
   });
 

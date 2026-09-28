@@ -3,7 +3,7 @@ import type { Chip } from '../logic/format';
 
 export const chips = {
   spike: [
-    { kind: 'progress', text: '1 of 5', tone: 'plain' },
+    { kind: 'open', text: '4', tone: 'plain', label: '4 open subtasks, at all levels' },
     { kind: 'prop', text: 'P1', tone: 'plain' },
     { kind: 'deadline', text: 'Sat 3 Oct', tone: 'red' },
   ],

@@ -24,7 +24,6 @@ export interface ViewDraft {
   hierarchy_mode: 'context' | 'flat';
   chip_props: string[];
   drop_rules: StoredRule[];
-  completed_children: 'collapsed' | 'hidden';
   pinned: boolean;
 }
 export interface PreviewRow {
@@ -405,13 +404,6 @@ const moreCount = computed(() => (props.preview ? Math.max(0, props.preview.coun
             <select v-model="draft.hierarchy_mode" class="pill" aria-label="Hierarchy">
               <option value="context">Matches in context</option>
               <option value="flat">Flat list</option>
-            </select>
-          </label>
-          <label class="field">
-            <span>Completed subtasks</span>
-            <select v-model="draft.completed_children" class="pill" aria-label="Completed subtasks">
-              <option value="collapsed">Collapsed</option>
-              <option value="hidden">Hidden</option>
             </select>
           </label>
         </section>

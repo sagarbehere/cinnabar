@@ -31,28 +31,25 @@ Visual direction "Paper" (ADR 012). The mocks in `docs/design/` are reference; t
 ## Desktop layout
 
 - **[UI-03]** Sidebar is 248px wide and contains, in order: Quick find, built-in views, user sidebar groups, then "New view" and the sync status.
-- **[UI-04]** The main list header shows the view title in the display serif at 38px, a date subtitle, the filter summary pill (click opens the view editor) and a view options button. The title and subtitle never wrap or overlap. When the list is too narrow for everything on one line, the pill and the options button move to a line of their own under the title, and the pill's text is cut short with an ellipsis (the full filter is in its tooltip).
+- **[UI-04]** The main list header shows the view title in the display serif at 38px, a date subtitle followed by how many tasks the view matches ("Monday, 28 September · 12 tasks"; the same count as the sidebar, without muted parents or leaving tasks), the filter summary pill (click opens the view editor) and a view options button. The title and subtitle never wrap or overlap. When the list is too narrow for everything on one line, the pill and the options button move to a line of their own under the title, and the pill's text is cut short with an ellipsis (the full filter is in its tooltip).
 - **[UI-05]** The detail pane is 408px wide and collapsible. It contains a breadcrumb, the title (serif 26px), notes, When/Due/Deadline/Tags rows, a Properties section with "Edit fields", and a footer naming the last editor (e.g. "rescheduled by Hermes 2h ago").
 - **[UI-06]** Details open in the right-hand pane on desktop; only the title is edited inline in the list (ADR 009).
 - **[UI-07]** A row shows a circle checkbox, the title, then right-aligned chips. Each nesting level indents 28px, with a disclosure chevron in the gutter. The selected row uses `--row-sel`.
 
 ## Row chips
 
-- **[UI-08]** Chip order on a row: overdue, progress, tags, `chip_props` (in the view's order), due, deadline. The overdue chip is a red "Overdue" shown for open tasks whose do date is before today ([VIEW-10]).
+- **[UI-08]** Chip order on a row: overdue, open subtasks ([UI-10]), tags, `chip_props` (in the view's order), due, deadline. The overdue chip is a red "Overdue" shown for open tasks whose do date is before today ([VIEW-10]).
 - **[UI-09]** Tags show as `#tag` in the accent color.
-- **[UI-10]** The progress chip "N of M" shows closed (done + cancelled) direct children out of all non-deleted direct children. It only appears when the task has children.
+- **[UI-10]** The open-subtasks chip is a plain muted number: how many open tasks are below this one, at every level (subtasks, their subtasks, and so on; parents in between count too). It's the same in every view. Its tooltip and screen-reader label are "N open subtasks, at all levels". It doesn't appear when nothing below the task is open. (ADR 023)
 - **[UI-11]** The deadline chip is always absolute, `Ddd D Mon` (e.g. "Sat 3 Oct"), in red with a flag icon. The year is appended when it isn't the current year.
 - **[UI-12]** The due chip reads "Due Today", "Due Tomorrow" or "Due <Ddd>" when the date is within the next 6 days, otherwise "Due D Mon" (year appended when not the current year). An overdue due date is shown in red.
 - **[UI-13]** Duration values format as "15m", "1h", "1h 30m".
 
-## Completed subtasks and tasks that stop matching
+## Tasks that stop matching
 
-This is display, not filtering; built-in views remain pure filters.
+A view shows exactly what its filter matches. UI-14, UI-15 and UI-16 (the "Show N completed" row under a parent, its expanded state and the `completed_children` option) were removed by ADR 023; the IDs are not reused.
 
-- **[UI-14]** In `context` hierarchy mode, done and cancelled direct children of a visible task that don't match the view's filter are grouped behind a "Show N completed" row, collapsed by default. (Children that do match, as in the Logbook, are shown like any match.)
-- **[UI-15]** Whether a "Show N completed" row is expanded is local-only state and is never synced.
-- **[UI-16]** The view display option `layout_opts.completed_children` is `"collapsed"` (default) or `"hidden"`; `"hidden"` omits the "Show N completed" row entirely.
-- **[UI-17]** A task that stops matching the current view because of something done in it stays in place, marked: struck through when completed, or dimmed with "→ <destination>" when created ([UI-42]) or edited ([UI-46]) so that it doesn't match. A ring beside it empties over 10 seconds; then the task goes where it belongs (out of the view, or into its parent's "Show N completed"). Selecting the task doesn't pause the countdown. It pauses only while the task is being edited (its title is being renamed, or it is selected while a picker is open or a text field has focus) and restarts from full when editing ends. If the task matches again (reopened, undone, edited), the mark goes and it stays. Leaving the view ends every countdown at once. With reduced motion the ring doesn't animate. (phase 3) (ADR 019, ADR 021)
+- **[UI-17]** A task that stops matching the current view because of something done in it stays in place, marked: struck through when completed, or dimmed with "→ <destination>" when created ([UI-42]) or edited ([UI-46]) so that it doesn't match. A ring beside it empties over 10 seconds; then the task leaves the view. Selecting the task doesn't pause the countdown. It pauses only while the task is being edited (its title is being renamed, or it is selected while a picker is open or a text field has focus) and restarts from full when editing ends. If the task matches again (reopened, undone, edited), the mark goes and it stays. Leaving the view ends every countdown at once. With reduced motion the ring doesn't animate. (phase 3) (ADR 019, ADR 021)
 
 - **[UI-43]** Rows are always tasks ([FILT-14]). An ancestor shown for context, including the top-level task that starts a "by top-level task" group, is a normal task row, dimmed when it doesn't match: it can be selected, opened, completed, dragged and dropped onto. Only date groups (Upcoming, This week) have headings. A dimmed row is visibly quieter than a match: regular weight (never bold), 14px text in the muted colour, a lighter checkbox (still at least 3:1 contrast), and plain-text chips instead of pills (e.g. "4 of 23"). (phase 3)
 - **[UI-44]** Inherited values show on rows as muted chips (e.g. a parent's deadline on its subtasks). The detail pane shows them with their source, e.g. "Deadline: Sat 3 Oct (from CM-Todo development)", and lets you set the task's own value or clear it to inherit again. Settings → Properties shows "Inherited by subtasks" for each property ([PROP-17]). (phase 3)
@@ -78,7 +75,7 @@ This is display, not filtering; built-in views remain pure filters.
 7. **Phone.** Mock: `paper-today-iphone`.
 
 - **[UI-20]** The view editor has Builder, Text and SQL tabs that all edit the same view. (phase 3)
-- **[UI-21]** The view editor has a Filter section, a Layout section (List active; Board and Calendar shown disabled as "later"), a Display section (group, sort, hierarchy mode, row chips, completed subtasks), and drop/add rules with validation and a live preview. (phase 3)
+- **[UI-21]** The view editor has a Filter section, a Layout section (List active; Board and Calendar shown disabled as "later"), a Display section (group, sort, hierarchy mode, row chips), and drop/add rules with validation and a live preview. (phase 3)
 - **[UI-41]** The SQL tab shows the view's filter compiled to SQL over `tasks_v`, read-only. Editing it turns the filter into a raw `sql` fragment (validated as in [FILT-11] and [FILT-18]); the Builder then shows it as one "custom SQL" condition, and inverted drop rules no longer apply ([INV-17]). (phase 3)
 - **[UI-22]** General settings include week start (default Monday) and theme. (phase 3)
 - **[UI-23]** Onboarding offers "create a new account", which shows the mnemonic and requires the user to confirm it, or "restore from a mnemonic"; both then ask for the relay URL. (phase 4)

@@ -3,7 +3,7 @@ import Chip from '../components/Chip.vue';
 import ThemePair from './ThemePair.vue';
 
 const all = [
-  { kind: 'progress', text: '1 of 5', tone: 'plain' },
+  { kind: 'open', text: '4', tone: 'plain', label: '4 open subtasks, at all levels' },
   { kind: 'tag', text: '#sync', tone: 'accent' },
   { kind: 'prop', text: 'P1', tone: 'plain' },
   { kind: 'due', text: 'Due Wed', tone: 'plain' },

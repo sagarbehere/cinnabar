@@ -2,7 +2,7 @@
 
 Where development stands, what is waiting on whom, and what to do next. Keep this file current: update it at the end of every session that changes the state below. The rules themselves live in `spec/`, the reasons in `adr/`; this file only says where we are.
 
-_Last updated: 2026-09-28, after parents in date-grouped views ([FILT-14], [FILT-15], [UI-43])._
+_Last updated: 2026-09-28, after ADR 023 (views show only their matches; open-subtask counts)._
 
 ## Phases
 
@@ -46,10 +46,11 @@ _Last updated: 2026-09-28, after parents in date-grouped views ([FILT-14], [FILT
   - [UI-48]: when a selected task leaves the list, the detail pane closes and the next row is selected (owner chose closing over following, 2026-09-28).
   - [UI-04]: in a narrow window the filter pill wraps under the title instead of overlapping the date.
   - [FILT-14], [FILT-15], [UI-43] (owner's decisions, 2026-09-28): grouping by date no longer forces flat mode. In context mode a parent is repeated, dimmed, in each day group; rows are keyed `<task id>@<group>` so the cursor, clicks and screen readers tell the copies apart. Flat mode shows no parents, only a "↳" hint. Dimmed rows use style A.
+  - ADR 023 (**proposed**): views show only their matches (the "Show N completed" row, [UI-14]–[UI-16], is removed); parents show the number of open tasks below them at all levels ([UI-10]); the header shows the view's task count ([UI-04]).
   - ADR 022 (accepted 2026-09-28): date pickers have a month calendar built on Reka UI's `Calendar`, with `@internationalized/date` as a new direct dependency ([UI-47]). Reka handles the arrow keys and Enter; PageUp/PageDown and Home/End are ours.
-- **Checks as of the date-group parents change:**
-  - `npm run verify` passes: 244 unit tests, 97 E2E tests (Chromium and WebKit) and 48 visual snapshots.
-  - `npm run phase:exit` passes: 236 spec IDs, 199 tested, 13 manual, 24 scheduled for later phases.
+- **Checks as of ADR 023:**
+  - `npm run verify` passes: 244 unit tests, 100 E2E tests (Chromium and WebKit) and 48 visual snapshots.
+  - `npm run phase:exit` passes: 233 spec IDs, 196 tested, 13 manual, 24 scheduled for later phases.
 - **The macOS app** was rebuilt at `apps/app/src-tauri/target/debug/bundle/macos/CM Todo.app`.
 
 ## Waiting on the owner
@@ -104,4 +105,4 @@ Known consequences of the current design. They are documented, not bugs, but the
   - `?seed=fixture&today=2026-09-27`: fixture data, fixed date;
   - `?seed=large`;
   - `?linger=1500`: shorter countdowns for tests.
-- **Every ADR (000–022) is accepted.** ADR 019 is partly superseded by 020 and amended by 021. **Open questions:** OQ-14 and OQ-17 await review. OQ-18 (a small local AI model for typed input) is deferred until after Phase 4. All others are resolved.
+- **ADRs 000–022 are accepted; 023 is proposed.** ADR 019 is partly superseded by 020 and amended by 021. **Open questions:** OQ-14 and OQ-17 await review. OQ-18 (a small local AI model for typed input) is deferred until after Phase 4. All others are resolved.

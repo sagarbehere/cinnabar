@@ -23,7 +23,6 @@ function slots(rows: readonly ListRow[], excluded: ReadonlySet<string>): Slot[] 
   const out: Slot[] = [];
   let skipBelow: number | null = null;
   for (const [index, r] of rows.entries()) {
-    if (r.kind === 'completed-toggle') continue;
     if (r.kind === 'heading') {
       skipBelow = null;
       out.push({ index, id: r.taskId ?? null, depth: -1 });

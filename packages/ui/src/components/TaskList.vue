@@ -34,7 +34,6 @@ const emit = defineEmits<{
   select: [key: string, mode: 'replace' | 'extend' | 'toggle'];
   'toggle-complete': [id: string];
   'toggle-expand': [id: string];
-  'toggle-completed': [parentId: string];
   rename: [id: string, title: string];
   'cancel-rename': [];
   /** A row was double-clicked: its key. */
@@ -176,20 +175,6 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
         <div v-if="r.row.kind === 'heading'" role="presentation" class="heading">
           {{ r.row.title }}<span v-if="drag?.newParentId != null && r.row.taskId === drag.newParentId" class="badge">new parent</span>
         </div>
-        <div
-          v-else-if="r.row.kind === 'completed-toggle'"
-          :id="`completed-${r.row.parentId}`"
-          role="treeitem"
-          class="completed"
-          :class="{ active: activeId === `c:${r.row.parentId}` }"
-          :aria-level="r.row.depth + 1"
-          :aria-expanded="r.row.expanded"
-          :aria-selected="false"
-          :style="{ paddingLeft: `calc(38px + ${r.row.depth} * var(--indent))` }"
-          @click="emit('toggle-completed', r.row.parentId)"
-        >
-          {{ r.row.expanded ? 'Hide' : 'Show' }} {{ r.row.count }} completed
-        </div>
         <TaskRow
           v-else
           :id="r.row.id"
@@ -306,21 +291,6 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
   font-size: 18px;
   font-weight: 500;
   color: var(--acc);
-}
-
-.completed {
-  display: flex;
-  align-items: center;
-  height: 32px;
-  font-size: 13px;
-  color: var(--mute);
-  border-radius: var(--radius-row);
-  cursor: pointer;
-}
-
-.completed.active {
-  outline: 2px solid var(--acc);
-  outline-offset: -2px;
 }
 
 .empty {

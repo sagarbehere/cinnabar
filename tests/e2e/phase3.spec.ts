@@ -20,7 +20,7 @@ test.describe('view editor', () => {
     await expect(editor.getByRole('button', { name: 'Board · later' })).toBeDisabled();
     await expect(editor.getByRole('button', { name: 'Calendar · later' })).toBeDisabled();
     await expect(editor.getByRole('combobox', { name: 'Hierarchy' })).toBeVisible();
-    await expect(editor.getByRole('combobox', { name: 'Completed subtasks' })).toBeVisible();
+    await expect(editor.getByRole('combobox', { name: 'Completed subtasks' })).toHaveCount(0); // removed (ADR 023)
     await expect(editor.getByRole('region', { name: 'Live preview' })).toContainText(/\d+ tasks/);
     await expect(editor.getByRole('region', { name: 'Drop rules' })).toContainText('inferred');
 

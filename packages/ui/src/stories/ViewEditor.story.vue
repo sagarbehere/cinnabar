@@ -21,7 +21,7 @@ const draft: ViewDraft = {
   sort: { kind: 'fields', fields: [{ field: 'do_date', dir: 'asc' }, { field: 'priority', dir: 'desc' }] },
   group_by: { by: 'root' }, hierarchy_mode: 'context', chip_props: ['priority', 'estimate'],
   drop_rules: [{ field: 'deadline', action: 'set_if_empty', value: { rel: 'end_of_week' } }, { field: 'tags', action: 'add', value: 'work' }],
-  completed_children: 'collapsed', pinned: true,
+  pinned: true,
 };
 const rows: PreviewRow[] = [
   { id: 'a', title: 'Todo app', depth: 0, context: true, meta: '' },

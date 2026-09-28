@@ -10,7 +10,7 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
 
 ## OQ-02 Completed subtasks in context mode
 
-- Status: resolved (2026-09-27, owner approved)
+- Status: resolved (2026-09-27, owner approved); superseded by ADR 023 (2026-09-28): the "Show N completed" row is removed, and views show only what their filter matches.
 - Raised: 2026-09-27. Today (`open & do <= today`) mocks show a completed subtask (desktop inline, phone "Show 1 completed").
 - Resolution: A display rule, not a filter change. In `context` mode, done/cancelled children of a visible task sit behind a **"Show N completed"** row, collapsed by default; expansion is local-only UI state. Per-view option `layout_opts.completed_children`: `"collapsed"` (default) | `"hidden"`. A task completed in the current view lingers (struck through) until the user leaves the view.
 

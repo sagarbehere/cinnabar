@@ -48,7 +48,7 @@ export function formatDue(date: string, today: string): { text: string; overdue:
   return { text: `Due ${formatShortDate(date, today)}`, overdue: date < today };
 }
 
-export type ChipKind = 'overdue' | 'progress' | 'tag' | 'prop' | 'due' | 'deadline';
+export type ChipKind = 'overdue' | 'open' | 'tag' | 'prop' | 'due' | 'deadline';
 export interface Chip {
   kind: ChipKind;
   text: string;
@@ -56,6 +56,8 @@ export interface Chip {
   tone: 'accent' | 'red' | 'plain';
   /** [UI-44] Inherited from an ancestor, shown muted. */
   inherited?: boolean;
+  /** The full meaning, for the tooltip and screen readers (e.g. "19 open subtasks, at all levels"). */
+  label?: string;
 }
 
 export interface ChipProperty {
@@ -71,9 +73,9 @@ export function rowChips(task: Record<string, unknown>, o: { today: string; chip
   const doDate = task.do_date as string | null | undefined;
   if (status === 'open' && doDate && doDate < o.today) chips.push({ kind: 'overdue', text: 'Overdue', tone: 'red' });
 
-  // [UI-10] closed (done + cancelled) direct children out of all direct children.
-  const total = Number(task.child_count ?? 0);
-  if (total > 0) chips.push({ kind: 'progress', text: `${total - Number(task.open_child_count ?? 0)} of ${total}`, tone: 'plain' });
+  // [UI-10] Open tasks below this one, at every level; nothing when none are open.
+  const open = Number(task.open_descendant_count ?? 0);
+  if (open > 0) chips.push({ kind: 'open', text: String(open), tone: 'plain', label: `${open} open subtask${open === 1 ? '' : 's'}, at all levels` });
 
   for (const tag of (task.tags as string[] | undefined) ?? []) chips.push({ kind: 'tag', text: `#${tag}`, tone: 'accent' }); // [UI-09]
 

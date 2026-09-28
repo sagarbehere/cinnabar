@@ -4,8 +4,8 @@ import type { CoreContext } from './context';
 import { queryOutlineMarked, queryTasks, type OutlineRow, type Schema } from './query';
 
 export interface OutlineItem {
-  /** A task row, or the "Show N completed" row under `id` ([UI-14]). */
-  kind: 'task' | 'completed-toggle';
+  /** Always a task: a view shows only its matches and their context (ADR 023). */
+  kind: 'task';
   id: string;
   /** Indent level in this view. */
   depth: number;
@@ -15,21 +15,14 @@ export interface OutlineItem {
   dimmed: boolean;
   /** Flat mode: ancestor ids, root first ([FILT-15]: the row hints at its parent). */
   breadcrumbIds?: string[];
-  /** A done/cancelled child shown under an expanded "Show N completed" row, or a task completed during this visit. */
+  /** A task completed during this visit, still shown while its countdown runs ([UI-17]). */
   completed?: boolean;
-  /** For a completed-toggle row: how many completed children it holds, and whether it's expanded. */
-  count?: number;
-  expanded?: boolean;
   /** With LayoutOptions.groupField: the group the row is shown in (in context mode, an ancestor's group is its subtask's). */
   groupValue?: string | null;
 }
 
 export interface LayoutOptions {
-  /** [UI-16] `layout_opts.completed_children`. */
-  completedChildren?: 'collapsed' | 'hidden';
-  /** [UI-15] Parents whose "Show N completed" row is expanded (local-only state). */
-  expanded?: ReadonlySet<string>;
-  /** [UI-17] Tasks completed during this visit; they stay visible, struck through. */
+  /** [UI-17] Tasks that stopped matching during this visit; they stay visible until their countdown ends. */
   lingering?: ReadonlySet<string>;
   /** Include each task's value of this field (for grouping by it). */
   groupField?: 'do_date' | 'due_date' | 'deadline';
@@ -57,7 +50,7 @@ function byFields(sort: LayoutOptions['sort']): (a: Sortable, b: Sortable) => nu
 
 export interface Outline {
   items: OutlineItem[];
-  /** Number of matching tasks (the view's count). */
+  /** Number of matching tasks, not counting lingering ones (the view's count, [UI-04]). */
   count: number;
 }
 
@@ -71,7 +64,7 @@ export function layoutOutline(
   matches: readonly OutlineRow[],
   rowsById: ReadonlyMap<string, OutlineRow>,
   mode: 'context' | 'flat',
-  options: LayoutOptions & { completedChildren?: 'collapsed' | 'hidden'; doneChildren?: readonly OutlineRow[] } = {},
+  options: LayoutOptions = {},
 ): Outline {
   const matched = new Set(matches.map((m) => m.id));
   const lingering = options.lingering ?? new Set<string>();
@@ -90,14 +83,6 @@ export function layoutOutline(
     if (list) list.push(row);
     else childrenOf.set(parent, [row]);
   }
-  // [UI-14] done/cancelled children of shown tasks that don't match, grouped per parent.
-  const doneByParent = new Map<string, OutlineRow[]>();
-  if (mode === 'context' && options.completedChildren !== 'hidden') {
-    for (const row of options.doneChildren ?? []) {
-      if (row.parent_id === null || !shown.has(row.parent_id) || shown.has(row.id)) continue;
-      doneByParent.set(row.parent_id, [...(doneByParent.get(row.parent_id) ?? []), row]);
-    }
-  }
   const items: OutlineItem[] = [];
   const fieldOrder = byFields(options.sort);
   const order = (a: Sortable, b: Sortable) => fieldOrder(a, b) || bySiblingOrder(a, b);
@@ -107,14 +92,6 @@ export function layoutOutline(
       const done = row.status !== 'open';
       items.push({ kind: 'task', id: row.id, depth, matched: isMatch, dimmed: !isMatch && !lingering.has(row.id), ...(done && lingering.has(row.id) ? { completed: true } : {}) });
       visit(row.id, depth + 1);
-      const done_ = doneByParent.get(row.id);
-      if (done_?.length) {
-        const expanded = options.expanded?.has(row.id) ?? false;
-        items.push({ kind: 'completed-toggle', id: row.id, depth: depth + 1, matched: false, dimmed: false, count: done_.length, expanded });
-        if (expanded) {
-          for (const d of [...done_].sort(bySiblingOrder)) items.push({ kind: 'task', id: d.id, depth: depth + 1, matched: false, dimmed: false, completed: true });
-        }
-      }
     }
   };
   visit(null, 0);
@@ -126,20 +103,17 @@ export function layoutOutline(
       flat.sort((a, b) => fieldOrder(rowsById.get(a.id) as Sortable, rowsById.get(b.id) as Sortable) || (position.get(a.id) ?? 0) - (position.get(b.id) ?? 0));
     }
     return {
-      count: matches.length,
+      count: matches.filter((m) => !lingering.has(m.id)).length,
       items: flat.map((i) => {
         const ancestors = rowsById.get(i.id)?.ancestor_ids ?? [];
         return { kind: 'task' as const, id: i.id, depth: 0, matched: true, dimmed: false, breadcrumbIds: [...ancestors].reverse(), ...(i.completed ? { completed: true } : {}) };
       }),
     };
   }
-  return { items, count: matches.filter((m) => !lingering.has(m.id) || m.status === 'open').length };
+  return { items, count: matches.filter((m) => !lingering.has(m.id)).length };
 }
 
-/**
- * Lays out a view from one query over all tasks: its matches, the ancestors context mode needs
- * and the completed children of shown tasks.
- */
+/** Lays out a view from one query over all tasks: its matches and the ancestors context mode needs. */
 export async function displayOutline(ctx: CoreContext, schema: Schema, filter: Filter, mode: 'context' | 'flat', options: LayoutOptions = {}): Promise<Outline> {
   const sortFields = options.sort?.kind === 'fields' ? options.sort.fields.map((f) => f.field) : [];
   const all = await queryOutlineMarked(ctx, schema, filter, options.groupField, sortFields);
@@ -147,16 +121,15 @@ export async function displayOutline(ctx: CoreContext, schema: Schema, filter: F
   const rowsById = new Map(all.map((r) => [r.id, r]));
   const matches = all.filter((r) => r.matched || lingering.has(r.id));
   if (mode === 'context' && options.groupField) return groupedContext(matches, rowsById, options);
-  const doneChildren = mode === 'context' ? all.filter((r) => r.status !== 'open' && r.parent_id !== null && !r.matched) : [];
-  const outline = layoutOutline(matches, rowsById, mode, { ...options, doneChildren });
+  const outline = layoutOutline(matches, rowsById, mode, options);
   if (options.groupField) for (const item of outline.items) item.groupValue = rowsById.get(item.id)?.group_value ?? null;
   return outline;
 }
 
 /**
  * [FILT-14] Context mode in a view grouped by a date field: each group is laid out on its own, so
- * a parent appears (dimmed) in every group holding matching subtasks of it. Date groups have no
- * "Show N completed" rows. Items come in group order, each with the group it's shown in.
+ * a parent appears (dimmed) in every group holding matching subtasks of it. Items come in group
+ * order, each with the group it's shown in.
  */
 function groupedContext(matches: readonly (OutlineRow & { group_value?: string | null })[], rowsById: ReadonlyMap<string, OutlineRow>, options: LayoutOptions): Outline {
   const lingering = options.lingering ?? new Set<string>();
@@ -167,10 +140,10 @@ function groupedContext(matches: readonly (OutlineRow & { group_value?: string |
   }
   const items: OutlineItem[] = [];
   for (const [g, members] of [...groups].sort(([a], [b]) => a.localeCompare(b))) {
-    const layout = layoutOutline(members, rowsById, 'context', { ...options, completedChildren: 'hidden' });
+    const layout = layoutOutline(members, rowsById, 'context', options);
     for (const item of layout.items) items.push({ ...item, groupValue: g || null });
   }
-  return { items, count: matches.filter((m) => !lingering.has(m.id) || m.status === 'open').length };
+  return { items, count: matches.filter((m) => !lingering.has(m.id)).length };
 }
 
 export interface DisplayItem extends OutlineItem {
@@ -190,7 +163,6 @@ export async function loadDisplayRows(ctx: CoreContext, schema: Schema, items: r
   const rows = new Map((await queryTasks(ctx, schema, { ids })).map((r) => [r.id, r]));
   return items.flatMap((i) => {
     const task = rows.get(i.id);
-    if (i.kind === 'completed-toggle') return task ? [{ ...i, task }] : [];
     if (!task) return [];
     return [{ ...i, task, ...(i.breadcrumbIds ? { breadcrumb: i.breadcrumbIds.map((a) => String(rows.get(a)?.title ?? '')) } : {}) }];
   });

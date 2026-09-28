@@ -10,7 +10,6 @@ const rows: ListRow[] = [
   { kind: 'task', key: 'app', id: 'app', depth: 0, item: item('app', 0, { matched: false, dimmed: true }), hasChildren: true, expanded: true },
   { kind: 'task', key: 'spike', id: 'spike', depth: 1, item: item('spike', 1), hasChildren: true, expanded: true },
   { kind: 'task', key: 'sql', id: 'sql', depth: 2, item: item('sql', 2), hasChildren: false, expanded: true },
-  { kind: 'completed-toggle', key: 'c', parentId: 'spike', depth: 2, count: 1, expanded: false },
   { kind: 'task', key: 'fin', id: 'fin', depth: 0, item: item('fin', 0, { matched: false, dimmed: true }), hasChildren: true, expanded: true },
   { kind: 'task', key: 'invoice', id: 'invoice', depth: 1, item: item('invoice', 1), hasChildren: false, expanded: true },
 ];

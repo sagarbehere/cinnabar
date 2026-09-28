@@ -116,15 +116,32 @@ export interface TaskQuery {
   ids?: readonly string[];
 }
 
-/** Tasks matching a filter, as decoded tasks_v rows, in sibling order. */
+/**
+ * Tasks matching a filter, as decoded tasks_v rows, in sibling order. Each also carries
+ * `open_descendant_count`: open tasks below it at every level ([UI-10]).
+ */
 export async function queryTasks(ctx: CoreContext, schema: Schema, q: TaskQuery = {}): Promise<TaskRow[]> {
   const compiled = compileFilter(q.filter ?? MATCH_ALL, schema.compile);
-  const idClause = q.ids ? ` AND id IN (${q.ids.map(() => '?').join(', ') || 'NULL'})` : '';
+  const idList = q.ids ? q.ids.map(() => '?').join(', ') || 'NULL' : null;
+  const idClause = idList ? ` AND id IN (${idList})` : '';
   const rows = await ctx.storage.query({
     sql: `${withTasksView(ctx, schema)} SELECT * FROM tasks_v WHERE ${compiled.sql}${idClause} ORDER BY order_key, id`,
     params: [...compiled.params, ...(q.ids ?? [])],
   });
-  return rows.map((r) => decodeTaskRow(r, schema));
+  // Walk down from the rows asked for (the raw table: cheaper than rebuilding tasks_v) and count
+  // the open tasks below each one, at every level. UNION (not ALL) stops even if synced data has a
+  // parent cycle before it's repaired.
+  const counts = await ctx.storage.query<{ id: string; n: number }>({
+    sql: `WITH RECURSIVE below(root, id) AS (
+        SELECT id, id FROM task WHERE isDeleted IS NOT 1${idList ? ` AND id IN (${idList})` : ''}
+        UNION SELECT below.root, c.id FROM task c JOIN below ON c.parent_id = below.id WHERE c.isDeleted IS NOT 1
+      )
+      SELECT below.root AS id, count(*) AS n FROM below JOIN task t ON t.id = below.id
+      WHERE below.id <> below.root AND t.status = 'open' GROUP BY below.root`,
+    params: [...(q.ids ?? [])],
+  });
+  const open = new Map(counts.map((c) => [c.id, Number(c.n)]));
+  return rows.map((r) => ({ ...decodeTaskRow(r, schema), open_descendant_count: open.get(r.id as string) ?? 0 }));
 }
 
 /** The structure of one task: enough to lay out a view without loading full rows. */

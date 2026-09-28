@@ -24,6 +24,7 @@
 | [020](020-inherited-fields.md) | Inherited fields; Inbox, Anytime and Someday as plain filters; All tasks view | accepted |
 | [021](021-edits-linger.md) | Edited tasks linger too; the countdown pauses only while editing | accepted |
 | [022](022-date-library-for-the-calendar.md) | `@internationalized/date` for the date picker's calendar | accepted |
+| [023](023-views-show-only-their-matches.md) | Views show only what their filter matches; parents show their open subtasks | proposed |
 
 ## Rules
 

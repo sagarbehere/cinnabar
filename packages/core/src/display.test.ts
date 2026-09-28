@@ -1,6 +1,7 @@
 import { parseFilter } from '@cmtodo/filter';
 import { describe, expect, it } from 'vitest';
 import { displayFilter } from './display';
+import { queryTasks } from './query';
 import { createTestCore } from './testing';
 
 async function setup() {
@@ -21,7 +22,7 @@ async function setup() {
 describe('hierarchy display', () => {
   it('[FILT-14] context mode shows matches under their ancestors; non-matching ancestors are dimmed and not counted', async () => {
     const { t, schema, filter } = await setup();
-    const d = await displayFilter(t.ctx, schema, filter, 'context', { completedChildren: 'hidden' });
+    const d = await displayFilter(t.ctx, schema, filter, 'context');
     expect(d.items.map((i) => `${'  '.repeat(i.depth)}${i.task.title}${i.dimmed ? ' (dimmed)' : ''}`)).toEqual([
       'Todo app (dimmed)',
       '  Evolu spike (dimmed)',
@@ -66,35 +67,38 @@ describe('hierarchy display', () => {
   });
 
   const lines = (d: Awaited<ReturnType<typeof displayFilter>>) =>
-    d.items.map((i) => `${'  '.repeat(i.depth)}${i.kind === 'completed-toggle' ? `Show ${i.count} completed${i.expanded ? ' ▾' : ''}` : `${i.task.title}${i.completed ? ' (struck)' : ''}`}`);
+    d.items.map((i) => `${'  '.repeat(i.depth)}${i.task.title}${i.completed ? ' (struck)' : ''}`);
 
-  it('[UI-14] context mode groups completed children of shown tasks behind "Show N completed", collapsed by default', async () => {
+  it('[UI-10] a view shows only its matches (no completed subtasks); each row knows how many tasks below it are open', async () => {
     const { t, schema, filter } = await setup();
     const d = await displayFilter(t.ctx, schema, filter, 'context');
-    expect(lines(d)).toEqual(['Todo app', '  Evolu spike', '    Raw SQL WHERE', '    Show 1 completed', '  Relay', 'Call electrician']);
-    const expanded = await displayFilter(t.ctx, schema, filter, 'context', { expanded: new Set([d.items[1]!.id]) });
-    expect(lines(expanded)).toEqual(['Todo app', '  Evolu spike', '    Raw SQL WHERE', '    Show 1 completed ▾', '    Vue wrapper (struck)', '  Relay', 'Call electrician']);
-    expect(d.count).toBe(3);
-    // Children that match the filter themselves (as in the Logbook) are ordinary matches.
+    expect(lines(d)).toEqual(['Todo app', '  Evolu spike', '    Raw SQL WHERE', '  Relay', 'Call electrician']); // "Vue wrapper" is done
+    // Open tasks below, at every level (parents in between count): Todo app has Evolu spike, Raw SQL, Relay, Later.
+    expect(d.items.map((i) => [i.task.title, i.task.open_descendant_count])).toEqual([
+      ['Todo app', 4], ['Evolu spike', 1], ['Raw SQL WHERE', 0], ['Relay', 0], ['Call electrician', 0],
+    ]);
+    // A view whose filter matches completed tasks (the Logbook) shows them like any match.
     const logbook = parseFilter('done | cancelled', schema.filter);
     if (!logbook.ok) throw new Error();
     const lb = await displayFilter(t.ctx, schema, logbook.filter, 'context');
     expect(lines(lb)).toEqual(['Todo app', '  Evolu spike', '    Vue wrapper']);
   });
 
-  it('[UI-16] completed_children "hidden" omits the completed row entirely', async () => {
+  it('[UI-10] counting open subtasks stops even if synced data briefly has a parent cycle', async () => {
     const { t, schema, filter } = await setup();
-    const d = await displayFilter(t.ctx, schema, filter, 'context', { completedChildren: 'hidden' });
-    expect(d.items.some((i) => i.kind === 'completed-toggle')).toBe(false);
+    const [app, spike] = (await displayFilter(t.ctx, schema, filter, 'context')).items.map((i) => i.id);
+    await t.storage.mutate([{ type: 'update', table: 'task', id: app!, values: { parent_id: spike! } }]); // app ⇄ spike
+    const rows = await queryTasks(t.ctx, schema, { ids: [app!, spike!] });
+    expect(rows.map((r) => typeof r.open_descendant_count)).toEqual(['number', 'number']);
   });
 
   it('[UI-17] a task completed during this visit stays visible, struck through, and stops counting', async () => {
     const { t, schema, filter } = await setup();
     const relay = (await displayFilter(t.ctx, schema, filter, 'context')).items.find((i) => i.task.title === 'Relay')!.id;
     await t.storage.mutate([{ type: 'update', table: 'task', id: relay, values: { status: 'done' } }]);
-    const gone = await displayFilter(t.ctx, schema, filter, 'context', { completedChildren: 'hidden' });
+    const gone = await displayFilter(t.ctx, schema, filter, 'context');
     expect(gone.items.map((i) => i.task.title)).not.toContain('Relay');
-    const stays = await displayFilter(t.ctx, schema, filter, 'context', { completedChildren: 'hidden', lingering: new Set([relay]) });
+    const stays = await displayFilter(t.ctx, schema, filter, 'context', { lingering: new Set([relay]) });
     expect(lines(stays)).toContain('  Relay (struck)');
     expect(stays.count).toBe(2);
   });

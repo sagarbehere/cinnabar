@@ -28,7 +28,7 @@ test.describe('selection follows the list', () => {
     await expect(row(page, title)).toHaveCount(0, { timeout: LINGER * 4 });
     await expect(pane(page)).toHaveCount(0);
     await expect(page.locator(`#${next}`)).toHaveAttribute('aria-selected', 'true');
-    await page.keyboard.press('ArrowDown'); // the cursor carries on from there (here, the "Show 2 completed" row)
+    await page.keyboard.press('ArrowDown'); // the cursor carries on from there
     await expect(page.getByRole('tree')).toHaveAttribute('aria-activedescendant', String(afterNext));
   });
 

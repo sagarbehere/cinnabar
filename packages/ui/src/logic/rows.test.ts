@@ -7,18 +7,17 @@ const task = (id: string, depth: number, matched = true): OutlineItem => ({ kind
 const TITLES: Record<string, string> = { app: 'Todo app', spike: 'Evolu spike', sql: 'Raw SQL', home: 'Home', call: 'Call', loose: 'Loose' };
 const base = { collapsed: new Set<string>(), titleOf: (id: string) => TITLES[id] ?? id, today: '2026-09-27' };
 const show = (rows: ReturnType<typeof buildRows>) =>
-  rows.map((r) => (r.kind === 'heading' ? `# ${r.title}` : r.kind === 'task' ? `${'  '.repeat(r.depth)}${r.id}${r.hasChildren ? (r.expanded ? ' ▾' : ' ▸') : ''}` : `${'  '.repeat(r.depth)}(${r.count} completed)`));
+  rows.map((r) => (r.kind === 'heading' ? `# ${r.title}` : `${'  '.repeat(r.depth)}${r.id}${r.hasChildren ? (r.expanded ? ' ▾' : ' ▸') : ''}`));
 
 describe('list rows', () => {
   const items: OutlineItem[] = [
     task('loose', 0), task('app', 0, false), task('spike', 1), task('sql', 2),
-    { kind: 'completed-toggle', id: 'spike', depth: 2, matched: false, dimmed: false, count: 1, expanded: false },
     task('home', 0, false), task('call', 1),
   ];
 
   it('[UI-43] groups by top-level task: a non-matching top-level task leads its group as a normal row, not a heading', () => {
     const rows = buildRows(items, { ...base, groupBy: { by: 'root' } });
-    expect(show(rows)).toEqual(['loose', 'app ▾', '  spike ▾', '    sql', '    (1 completed)', 'home ▾', '  call']);
+    expect(show(rows)).toEqual(['loose', 'app ▾', '  spike ▾', '    sql', 'home ▾', '  call']);
     expect(rows.filter((r) => r.kind === 'heading')).toEqual([]);
     expect(rows.find((r) => r.kind === 'task' && r.id === 'app')).toMatchObject({ kind: 'task', item: { dimmed: true } });
   });

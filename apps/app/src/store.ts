@@ -89,7 +89,6 @@ export async function createAppStore(o: AppOptions) {
     tags: [] as string[],
     toast: null as { message: string; action?: string } | null,
     collapsed: new Set<string>((await o.localState.get<string[]>('collapsed')) ?? []),
-    expandedCompleted: new Set<string>((await o.localState.get<string[]>('expandedCompleted')) ?? []),
     lingering: new Map<string, Linger>(),
     /** Whether a text field has focus (pauses the countdown of a selected lingering task, [UI-17]). */
     textFocused: false,
@@ -134,8 +133,6 @@ export async function createAppStore(o: AppOptions) {
       ? (v.group_by.field as 'do_date' | 'due_date' | 'deadline')
       : undefined;
     const outline = await displayOutline(core, s, v.filter, v.hierarchy_mode, { // grouping never changes it ([FILT-15])
-      completedChildren: (v.layout_opts.completed_children as 'collapsed' | 'hidden' | undefined) ?? 'collapsed',
-      expanded: state.expandedCompleted,
       lingering: new Set(state.lingering.keys()),
       sort: v.sort, // [VIEW-11]
       ...(groupField ? { groupField } : {}),
@@ -274,7 +271,7 @@ export async function createAppStore(o: AppOptions) {
   });
 
   const navigable = computed(() =>
-    listRows.value.flatMap((r) => (r.kind === 'task' || r.kind === 'completed-toggle' ? [r.key] : [])), // row keys ([FILT-14])
+    listRows.value.flatMap((r) => (r.kind === 'task' ? [r.key] : [])), // row keys ([FILT-14])
   );
 
   const sidebar = computed(() => {
@@ -300,7 +297,8 @@ export async function createAppStore(o: AppOptions) {
     const style = v.is_builtin ? BUILTIN_STYLE[builtinKey(v.id) ?? ''] : undefined;
     const [y, m, d] = state.today.split('-').map(Number) as [number, number, number];
     const date = new Date(y, m - 1, d);
-    const subtitle = `${date.toLocaleDateString('en-GB', { weekday: 'long' })}, ${date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}`;
+    // [UI-04] The date, then how many tasks the view matches (as in the sidebar).
+    const subtitle = `${date.toLocaleDateString('en-GB', { weekday: 'long' })}, ${date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })} · ${state.count} ${state.count === 1 ? 'task' : 'tasks'}`;
     return { title: v.name, icon: style?.icon ?? ('filter' as IconName), tone: style?.tone, filled: style?.filled, subtitle, summary: filterSummary(v.filter, s.filter, v.group_by) };
   });
 
@@ -471,7 +469,7 @@ export async function createAppStore(o: AppOptions) {
     }
     if (mode === 'toggle') state.selection = state.selection.includes(id) ? state.selection.filter((x) => x !== id) : [...state.selection, id];
     else if (mode === 'extend' && state.anchor) {
-      const keys = navigable.value.filter((x) => !x.startsWith('c:'));
+      const keys = navigable.value;
       const [a, b] = [keys.indexOf(state.anchor), keys.indexOf(key)].sort((x, y) => x - y) as [number, number];
       state.selection = a >= 0 ? [...new Set(keys.slice(a, b + 1).map((k) => taskOfKey(k) as string))] : [id];
     } else {
@@ -491,23 +489,10 @@ export async function createAppStore(o: AppOptions) {
   async function setExpanded(expanded: boolean) {
     const key = state.activeId;
     if (!key) return;
-    const id = taskOfKey(key) ?? key;
-    if (key.startsWith('c:')) {
-      const parent = id.slice(2);
-      if (expanded) state.expandedCompleted.add(parent);
-      else state.expandedCompleted.delete(parent);
-      void o.localState.set('expandedCompleted', [...state.expandedCompleted]); // [UI-15]
-      await loadOutline();
-      return;
-    }
+    const id = taskOfKey(key);
     if (expanded) state.collapsed.delete(id);
     else state.collapsed.add(id);
     void o.localState.set('collapsed', [...state.collapsed]);
-  }
-
-  async function toggleCompleted(parentId: string) {
-    state.activeId = `c:${parentId}`;
-    await setExpanded(!state.expandedCompleted.has(parentId));
   }
 
   async function selectView(id: string) {
@@ -956,11 +941,10 @@ export async function createAppStore(o: AppOptions) {
           // Until a view is edited, it shows the properties marked "show as chip" (as the list does).
           chip_props: v.chip_props.length ? [...v.chip_props] : (schema.value?.properties.filter((p) => p.show_as_chip).map((p) => p.key) ?? []),
           drop_rules: v.drop_rules as ViewDraft['drop_rules'], pinned: v.pinned,
-          completed_children: (v.layout_opts.completed_children as 'collapsed' | 'hidden' | undefined) ?? 'collapsed',
         }
       : {
           name: '', filter: { all: [] }, sort: { kind: 'manual' }, group_by: null, hierarchy_mode: 'context', drop_rules: [], pinned: true,
-          chip_props: schema.value?.properties.filter((p) => p.show_as_chip).map((p) => p.key) ?? [], completed_children: 'collapsed',
+          chip_props: schema.value?.properties.filter((p) => p.show_as_chip).map((p) => p.key) ?? [],
         };
   }
 
@@ -976,7 +960,7 @@ export async function createAppStore(o: AppOptions) {
 
   const asView = (d: ViewDraft, base: View | undefined): View => ({
     id: base?.id ?? '(draft)', name: d.name || 'this view', icon: base?.icon ?? null, color: null, filter: d.filter, layout: 'list',
-    layout_opts: { ...(base?.layout_opts ?? {}), completed_children: d.completed_children }, sort: d.sort, group_by: d.group_by,
+    layout_opts: base?.layout_opts ?? {}, sort: d.sort, group_by: d.group_by,
     hierarchy_mode: d.hierarchy_mode, chip_props: d.chip_props, drop_rules: d.drop_rules, pinned: d.pinned,
     sidebar_group_id: base?.sidebar_group_id ?? null, order_key: base?.order_key ?? '', is_builtin: base?.is_builtin ?? false,
   });
@@ -1011,9 +995,7 @@ export async function createAppStore(o: AppOptions) {
     previewTimer = setTimeout(() => {
       void (async () => {
         try {
-          const outline = await displayOutline(core, s, d.filter, d.hierarchy_mode, {
-            completedChildren: d.completed_children, sort: d.sort,
-          });
+          const outline = await displayOutline(core, s, d.filter, d.hierarchy_mode, { sort: d.sort });
           const shown = outline.items.slice(0, 12);
           const rows = new Map((await queryTasks(core, s, { ids: shown.map((i) => i.id) })).map((r) => [r.id, r]));
           const chipProps = d.chip_props.flatMap((k) => s.properties.filter((p) => p.key === k));
@@ -1040,7 +1022,7 @@ export async function createAppStore(o: AppOptions) {
     const base = state.views.find((v) => v.id === ed.viewId);
     const view: ViewInput = {
       name: d.name, filter: d.filter, sort: d.sort, group_by: d.group_by, hierarchy_mode: d.hierarchy_mode, chip_props: d.chip_props,
-      drop_rules: d.drop_rules, layout: 'list', layout_opts: { ...(base?.layout_opts ?? {}), completed_children: d.completed_children }, pinned: d.pinned,
+      drop_rules: d.drop_rules, layout: 'list', layout_opts: base?.layout_opts ?? {}, pinned: d.pinned,
     };
     try {
       await runOrThrow('view.save', ed.viewId ? { id: ed.viewId, view } : { view });
@@ -1215,7 +1197,7 @@ export async function createAppStore(o: AppOptions) {
   await refresh();
   return {
     state, schema, view, listRows, rowData, sidebar, header, detail, registry, undo, context, run, runKey, refresh, loadRows, select,
-    selectView, toggleCompleted, pickerProps, onPick, pickField, isEditing, toast, platform: o.platform,
+    selectView, pickerProps, onPick, pickField, isEditing, toast, platform: o.platform,
     openViewEditor, editorChange, saveView, closeScreen, openSettings, settingsSection, selectProperty, settingsActions,
     editableProperties, builtinInherited, shortcutList, lingerMs: LINGER_MS, startDrag, dragOver, endDrag, cancelDrag, dragView,
   };
