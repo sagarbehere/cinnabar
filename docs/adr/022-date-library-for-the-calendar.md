@@ -1,6 +1,6 @@
 # 022. `@internationalized/date` for the date picker's calendar
 
-- Status: proposed
+- Status: accepted (by owner, 2026-09-28)
 - Date: 2026-09-28
 
 ## Context

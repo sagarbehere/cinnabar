@@ -38,11 +38,11 @@ _Last updated: 2026-09-28, after the ADR 022 commit (date picker calendar)._
     - top-level context tasks are dimmed task rows, not headings ([UI-43]);
     - muted inherited chips and value sources ([UI-44]);
     - the wording "task / subtask / parent / branch" and "by top-level task" ([UI-45]).
-  - ADR 021 (**proposed**; the owner asked for it on 2026-09-28, but it needs formal acceptance):
+  - ADR 021 (accepted 2026-09-28):
     - a task edited so it no longer matches the view lingers like a new task, dimmed with "→ destination", with no toast ([UI-46]);
     - moving to another view, deleting and synced changes still remove it at once;
     - the countdown pauses only while the task is being edited, not while it's selected ([UI-17]).
-  - ADR 022 (**proposed**): date pickers have a month calendar built on Reka UI's `Calendar`, with `@internationalized/date` as a new direct dependency ([UI-47]). Reka handles the arrow keys and Enter; PageUp/PageDown and Home/End are ours.
+  - ADR 022 (accepted 2026-09-28): date pickers have a month calendar built on Reka UI's `Calendar`, with `@internationalized/date` as a new direct dependency ([UI-47]). Reka handles the arrow keys and Enter; PageUp/PageDown and Home/End are ours.
 - **Checks as of ADR 022:**
   - `npm run verify` passes: 241 unit tests, 83 E2E tests (Chromium and WebKit) and 47 visual snapshots.
   - `npm run phase:exit` passes: 234 spec IDs, 197 tested, 13 manual, 24 scheduled for later phases.
@@ -100,4 +100,4 @@ Known consequences of the current design. They are documented, not bugs, but the
   - `?seed=fixture&today=2026-09-27`: fixture data, fixed date;
   - `?seed=large`;
   - `?linger=1500`: shorter countdowns for tests.
-- **ADRs 000–020 are accepted; 021 and 022 are proposed.** ADR 019 is partly superseded by 020 and amended by 021. **Open questions:** OQ-14 and OQ-17 await review; all others are resolved.
+- **Every ADR (000–022) is accepted.** ADR 019 is partly superseded by 020 and amended by 021. **Open questions:** OQ-14 and OQ-17 await review; all others are resolved.

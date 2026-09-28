@@ -1,6 +1,6 @@
 # 021. Edited tasks linger too; the countdown pauses only while editing
 
-- Status: proposed
+- Status: accepted (by owner, 2026-09-28)
 - Date: 2026-09-28
 
 ## Context
