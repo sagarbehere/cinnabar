@@ -11,18 +11,6 @@ test.describe('how a selection looks and behaves with the mouse', () => {
     await row(page, 'Evolu spike').click();
     await row(page, 'Relay on sync host with Access bypass').click({ modifiers: ['Shift'] });
     expect(await selectedText(page)).toBe('');
-    // Dragging across titles doesn't select text either.
-    const a = await row(page, 'Force-quit and reopen').locator('.title').boundingBox();
-    const b = await row(page, 'Headless Node client on VPS').locator('.title').boundingBox();
-    await page.mouse.move(a!.x + 5, a!.y + 5);
-    await page.mouse.down();
-    await page.mouse.move(b!.x + 40, b!.y + 5, { steps: 5 });
-    await page.mouse.up();
-    await page.keyboard.press('Escape');
-    expect(await selectedText(page)).toBe('');
-
-    await row(page, 'Evolu spike').click();
-    await row(page, 'Relay on sync host with Access bypass').click({ modifiers: ['Shift'] });
     // Each selected row has its own highlight (a layer behind it): 2px apart from the next selected
     // row, slightly rounded where they meet, fully rounded at the ends of the run.
     const first = row(page, 'Evolu spike');
@@ -34,6 +22,17 @@ test.describe('how a selection looks and behaves with the mouse', () => {
     await expect.poll(async () => [await before(first, 'border-top-left-radius'), await before(first, 'border-bottom-left-radius'), await before(first, 'bottom')]).toEqual([end, join, '2px']);
     await expect.poll(async () => [await before(middle, 'border-top-left-radius'), await before(middle, 'border-bottom-left-radius'), await before(middle, 'bottom')]).toEqual([join, join, '2px']);
     await expect.poll(async () => [await before(last, 'border-top-left-radius'), await before(last, 'border-bottom-left-radius'), await before(last, 'bottom')]).toEqual([join, end, '0px']);
+
+    // Dragging across titles doesn't select text either. (Last: the drag also moves the selected
+    // tasks, which would change the rows checked above.)
+    const a = await row(page, 'Force-quit and reopen').locator('.title').boundingBox();
+    const b = await row(page, 'Headless Node client on VPS').locator('.title').boundingBox();
+    await page.mouse.move(a!.x + 5, a!.y + 5);
+    await page.mouse.down();
+    await page.mouse.move(b!.x + 40, b!.y + 5, { steps: 5 });
+    await page.mouse.up();
+    await page.keyboard.press('Escape');
+    expect(await selectedText(page)).toBe('');
   });
 
   test('[UI-31] the keyboard cursor outline hides after a click and shows again after a key', async ({ app: page }) => {
@@ -56,4 +55,16 @@ test.describe('how a selection looks and behaves with the mouse', () => {
     await expect(row(page, 'Pay property tax')).toHaveAttribute('aria-selected', 'false');
     await expect(row(page, 'Send invoice')).toHaveAttribute('aria-selected', 'true');
   });
+});
+
+test('[UI-55] a click inside a selection, then a quick ⇧-click, selects the range from the clicked task', async ({ app: page }) => {
+  await row(page, 'Evolu spike').click();
+  await row(page, 'Headless Node client on VPS').click({ modifiers: ['Shift'] });
+  // Inside the selection: this click waits for a possible double-click…
+  await row(page, 'Force-quit and reopen').click();
+  // …and a ⇧-click before the wait is over counts from it.
+  await row(page, 'Relay on sync host with Access bypass').click({ modifiers: ['Shift'] });
+  await page.waitForTimeout(500); // past the double-click wait
+  const selected = await page.locator('[role=treeitem][aria-selected=true] .title').allTextContents();
+  expect(selected).toEqual(['Force-quit and reopen', 'Simulate storage pressure', 'Relay on sync host with Access bypass']);
 });

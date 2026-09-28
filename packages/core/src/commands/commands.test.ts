@@ -179,6 +179,20 @@ describe('task commands', () => {
     expect(kids.map((k) => k.title)).toEqual(['Book flights', 'Pack', 'Tip the driver']);
   });
 
+  it('[CMD-30] creating a task names it in the undo toast', async () => {
+    const events: unknown[] = [];
+    const notify = (e: unknown) => void events.push(e);
+    await run('task.new', { title: 'Buy milk' }, { notify });
+    const [milk] = await t.storage.query<{ id: string }>({ sql: "SELECT id FROM task WHERE title = 'Buy milk'", params: [] });
+    await run('task.newBelow', { title: 'Buy bread' }, { selection: [milk!.id], notify });
+    await run('task.newSubtask', { title: 'Oat milk' }, { selection: [milk!.id], notify });
+    expect(events.filter((e) => (e as { type: string }).type === 'undoable')).toEqual([
+      { type: 'undoable', label: 'New task “Buy milk”' },
+      { type: 'undoable', label: 'New task “Buy bread”' },
+      { type: 'undoable', label: 'New subtask “Oat milk”' },
+    ]);
+  });
+
   it('[CMD-23] delete removes the selected tasks and their subtasks in one step, and the toast says what went', async () => {
     const parent = await t.task({ title: 'Plan trip' });
     const child = await t.task({ title: 'Book flights', parentId: parent });

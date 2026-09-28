@@ -428,11 +428,6 @@ export async function createAppStore(o: AppOptions) {
     queue = queue.then(() => runNow(id, args));
     return queue;
   }
-  /** Runs a command as if these tasks were selected, without changing the selection ([CMD-27]). */
-  function runFor(selection: readonly string[], id: string, args?: unknown): Promise<void> {
-    queue = queue.then(() => runNow(id, args, false, selection));
-    return queue;
-  }
 
   /**
    * Queues a key press. It is resolved to a command when its turn comes, against the state the
@@ -605,15 +600,23 @@ export async function createAppStore(o: AppOptions) {
   /** The entry row as it was when its last title was submitted ([CMD-27]). */
   let submittedEntry: typeof state.entry = null;
   const entry = {
-    /** Enter with a title: create it where the row is; the next row opens where the next one will go. */
+    /**
+     * Enter with a title: create it where the row is; the next row opens where the next one will go.
+     * Queued like Tab, so the row's place is read after the keys before it (Enter, Tab, Enter typed
+     * fast makes a subtask).
+     */
     submit(title: string) {
-      const e = state.entry;
       const t = title.trim();
-      if (!e || !t) return Promise.resolve();
-      submittedEntry = e;
-      if (typeof e.place === 'object') return runFor([e.place.after], 'task.newBelow', { title: t });
-      if (e.parent !== null) return runFor([e.parent], 'task.newSubtask', { title: t, position: e.place });
-      return runFor([], 'task.new', { title: t, position: e.place });
+      if (!t) return Promise.resolve();
+      queue = queue.then(() => {
+        const e = state.entry;
+        if (!e) return;
+        submittedEntry = e;
+        if (typeof e.place === 'object') return runNow('task.newBelow', { title: t }, false, [e.place.after]);
+        if (e.parent !== null) return runNow('task.newSubtask', { title: t, position: e.place }, false, [e.parent]);
+        return runNow('task.new', { title: t, position: e.place }, false, []);
+      });
+      return queue;
     },
     /**
      * Tab: become a subtask of the task just above the entry row at the same level. Queued behind

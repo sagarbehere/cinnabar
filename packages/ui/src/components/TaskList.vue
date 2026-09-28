@@ -135,9 +135,17 @@ const editingKey = computed(() => {
 // [UI-55] A plain click on one task of a selection of several waits for a possible second click:
 // a double-click opens the pane for all of them; a single click then selects just that task.
 let reduceTimer: ReturnType<typeof setTimeout> | null = null;
+let reduceTo: string | null = null;
 const cancelReduce = () => {
   if (reduceTimer) clearTimeout(reduceTimer);
   reduceTimer = null;
+};
+/** A click on another row ends the wait: select just the waiting task now, then apply that click. */
+const flushReduce = () => {
+  const key = reduceTo;
+  if (!reduceTimer || key === null) return;
+  cancelReduce();
+  emit('select', key, 'replace');
 };
 onBeforeUnmount(cancelReduce);
 function onOpen(key: string) {
@@ -155,9 +163,10 @@ const selectedAt = (i: number) => {
 const onSelect = (key: string, e: MouseEvent) => {
   tree.value?.focus();
   if (e.detail > 1) return; // the second click of a double-click: the double-click decides
+  flushReduce();
   const plain = !e.shiftKey && !e.metaKey && !e.ctrlKey;
   if (plain && props.selection.length > 1 && selected.value.has(taskOfKey(key))) {
-    cancelReduce();
+    reduceTo = key;
     reduceTimer = setTimeout(() => {
       reduceTimer = null;
       emit('select', key, 'replace');

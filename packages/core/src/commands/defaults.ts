@@ -28,6 +28,9 @@ async function undoable(ctx: CommandContext, label: string, fn: (tx: Tx) => Prom
   if (set.forward.length) ctx.notify?.({ type: 'undoable', label });
 }
 
+/** [CMD-30] An undo label (and so its toast) that names the task: New task “Buy milk”. */
+const named = (what: string, title: string) => `${what} “${title}”`;
+
 const ui = (ctx: CommandContext) => {
   if (!ctx.ui) throw new CoreError('This command needs the app’s user interface.');
   return ctx.ui;
@@ -76,7 +79,7 @@ export function createDefaultRegistry(): CommandRegistry {
     const view = ctx.view;
     // [VIEW-13] Outside a view, and [CMD-20] in a view that can't hold tasks, new tasks go to the Inbox.
     const target = view && isDropTarget(ctx.core, schema, view) ? view : undefined;
-    await undoable(ctx, 'New task', async (tx) => {
+    await undoable(ctx, named('New task', title), async (tx) => {
       id = target
         ? (await createTaskInViewTx(tx, ctx.core, schema, target, { title, ...(position ? { position } : {}) })).id
         : await createTaskTx(tx, ctx.core, schema, { title, inbox: true, ...(position ? { position } : {}) });
@@ -103,7 +106,7 @@ export function createDefaultRegistry(): CommandRegistry {
       const input = { title: args.title, parentId: (sibling?.parent_id as string | null | undefined) ?? null, position: { after: one } };
       const view = ctx.view;
       let id = '';
-      await undoable(ctx, 'New task', async (tx) => {
+      await undoable(ctx, named('New task', args.title), async (tx) => {
         id = view && isDropTarget(ctx.core, schema, view)
           ? (await createTaskInViewTx(tx, ctx.core, schema, view, input, { keepParent: true })).id
           : await createTaskTx(tx, ctx.core, schema, input);
@@ -123,7 +126,7 @@ export function createDefaultRegistry(): CommandRegistry {
       const view = ctx.view;
       // [CMD-19] The parent's first subtask unless told otherwise ([CMD-29]).
       const input = { title: args.title, parentId: ctx.selection[0] as string, position: args.position ?? ('first' as const) };
-      await undoable(ctx, 'New subtask', async (tx) => {
+      await undoable(ctx, named('New subtask', args.title), async (tx) => {
         // [CMD-19] The view's add rules apply to subtasks too, except for the parent.
         id = view && isDropTarget(ctx.core, schema, view)
           ? (await createTaskInViewTx(tx, ctx.core, schema, view, input)).id

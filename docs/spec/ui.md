@@ -65,7 +65,7 @@ A view shows exactly what its filter matches. UI-14, UI-15 and UI-16 (the "Show 
 - **[UI-52]** The entry row ([CMD-27]) is a text field at the new task's indent, with an empty checkbox circle and the placeholder "New task" ("New subtask" under a parent). It is focused, and the list scrolls to keep it in view. (phase 3)
 - **[UI-53]** A refresh, whether after the user's own save or when a synced change arrives ([SYNC-03]), never discards what the user is in the middle of: text being typed in any field, an open picker or menu, a pending confirmation, the entry row, the selection or the open detail pane. Only data changes show; the user's unfinished input stays. (phase 3)
 - **[UI-54]** Selected tasks look like one selection made of separate tasks: each selected row has its own highlight, adjacent selected rows are 2px apart, and the corners where they meet are only slightly rounded, so a run reads as one group with its outer ends fully rounded. Task titles in the list can't be selected as text (clicks, shift-clicks and drags select tasks, never text); text fields (rename, the entry row) work as usual. (phase 3)
-- **[UI-55]** Double-clicking a task that's part of a selection of several opens the detail pane for all of them ([UI-51]) and keeps the selection. A single click on one of them selects just that task, once it's clear no second click is coming. (phase 3)
+- **[UI-55]** Double-clicking a task that's part of a selection of several opens the detail pane for all of them ([UI-51]) and keeps the selection. A single click on one of them selects just that task, once it's clear no second click is coming; a click on another row before then (e.g. a ⇧-click to select a range) counts from that task, as if the wait were over. (phase 3)
 
 ## Drag and drop
 

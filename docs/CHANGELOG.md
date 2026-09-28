@@ -13,6 +13,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - Date pickers (do date, due date, deadline and date properties) have a month calendar. Click a day, or press Tab to move into the calendar and use the arrow keys, PageUp/PageDown (month) and Home/End (week), then Enter. A date you type shows in the calendar. Weeks start on the day set in Settings.
 
 ### Changed
+- The toast after creating a task names it: "New task “Buy milk” · Undo" (or "New subtask …"), like the toast after deleting one.
 - Long task titles wrap onto more lines in the list instead of being cut off with "…". The checkbox and chips stay level with the first line; one-line rows look as before. In a narrow list (a small window with the detail pane open), each task's chips move to a line under its title, so titles are never squeezed.
 - Creating tasks happens in the list, with no dialog: `N`, `⇧N`, `⌘N` or "New to-do" open an entry row where the task will go. Type a title and press Enter, and the next row opens right below it, so you can add several in a row; `Tab` makes the next one a subtask of the task above, `⇧Tab` moves it back out. `Esc` (or Enter on an empty row) finishes, and the selection stays where it was.
 - `N` now adds a task right below the selected one, at the same level (as a sibling). `⌘N` adds a top-level task to the view, as `N` did before. A new subtask (`⇧N`) opens its collapsed parent.
@@ -35,6 +36,8 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - Existing data is migrated once: the tasks the old Inbox showed are marked as in the Inbox.
 
 ### Fixed
+- Clicking a task inside a selection and then quickly ⇧-clicking another selected the range for a moment, then dropped back to the one task. The range now counts from the clicked task and stays.
+- Typing Enter, Tab and the next title quickly in the entry row sometimes made a top-level task instead of a subtask.
 - After the first edit that took a task out of a view, the next ones (e.g. a second do date change) made the task vanish at once and closed its detail pane, instead of showing the countdown. Every such edit now lingers.
 - A task whose date you clear in Upcoming or This week now stays under its day heading while it counts down, instead of jumping to a "No value" group.
 - A saved view that refers to a deleted property (marked "needs repair" in the sidebar) froze the task list: new tasks, completions and other changes stopped showing, with an "Unknown field" message. Such a view is now simply skipped (no count, not a drop target), and opening it shows an empty list.
