@@ -46,6 +46,8 @@ export interface Linger {
   announced?: boolean;
   /** When the running countdown started; null while paused (being edited). */
   startedAt: number | null;
+  /** [UI-17] The date group it was drawn in when it started to leave, so it stays in place. */
+  group?: string | null;
 }
 
 const BUILTIN_STYLE: Record<string, { icon: IconName; tone: string; filled?: boolean; counted: boolean }> = {
@@ -159,6 +161,7 @@ export async function createAppStore(o: AppOptions) {
     // [PROP-18] A view that needs repair shows nothing rather than stopping every refresh.
     const outline = await displayOutline(core, s, v.filter, v.hierarchy_mode, { // grouping never changes it ([FILT-15])
       lingering: new Set(state.lingering.keys()),
+      lingeringGroups: new Map([...state.lingering].flatMap(([id, l]) => (l.group !== undefined ? [[id, l.group] as const] : []))),
       sort: v.sort, // [VIEW-11]
       ...(groupField ? { groupField } : {}),
     }).catch(() => ({ items: [], count: 0 }));
@@ -450,12 +453,12 @@ export async function createAppStore(o: AppOptions) {
     const matchedBefore = lingersAfterEdit(id, args) ? matchedInView() : [];
     const viewBefore = state.viewId;
     try {
-      const before = undo.nextUndo;
+      const before = undo.version; // not nextUndo: two commands in a row can share a label
       await registry.run(id, context(selection), args);
       completing.forEach((c) => state.lingering.set(c, { kind: 'done', startedAt: null })); // [UI-17]
-      if (matchedBefore.length && state.viewId === viewBefore && undo.nextUndo !== before) await lingerIfLeft(matchedBefore); // [UI-46]
+      if (matchedBefore.length && state.viewId === viewBefore && undo.version !== before) await lingerIfLeft(matchedBefore); // [UI-46]
       // Refresh right away after data changes (the live query would catch them too, a moment later).
-      const changedData = id === 'edit.undo' || id === 'edit.redo' || undo.nextUndo !== before || createdId !== null;
+      const changedData = id === 'edit.undo' || id === 'edit.redo' || undo.version !== before || createdId !== null;
       // [CMD-29] Move the entry row below the new task now, so the refresh draws both at once; until
       // the new row is in the list the entry row keeps exactly its old spot.
       if (createdId && submittedEntry && state.entry && state.entry === submittedEntry) {
@@ -968,7 +971,11 @@ export async function createAppStore(o: AppOptions) {
     const left = ids.filter((id) => !matching.has(id));
     if (!left.length) return;
     const destinations = await destinationsOf(left);
-    for (const id of left) state.lingering.set(id, { kind: 'moved', destination: destinations.get(id) ?? 'no view', startedAt: null, announced: true });
+    const groupOf = new Map(state.outline.map((i) => [i.id, i.groupValue] as const)); // where it's drawn now
+    for (const id of left) {
+      const group = groupOf.get(id);
+      state.lingering.set(id, { kind: 'moved', destination: destinations.get(id) ?? 'no view', startedAt: null, announced: true, ...(group !== undefined ? { group } : {}) });
+    }
   }
 
   function stopLinger(id: string) {

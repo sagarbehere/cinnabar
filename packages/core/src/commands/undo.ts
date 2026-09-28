@@ -10,6 +10,7 @@ export interface UndoEntry {
 export class UndoStack {
   private done: UndoEntry[] = [];
   private undone: UndoEntry[] = [];
+  private changes = 0;
 
   constructor(private readonly limit = 200) {}
 
@@ -25,10 +26,19 @@ export class UndoStack {
   get nextRedo(): string | undefined {
     return this.undone.at(-1)?.label;
   }
+  /**
+   * Counts every recorded command, undo and redo: compare it before and after a command to know
+   * whether it changed data. (Comparing `nextUndo` doesn't work: two "Set do date" in a row have
+   * the same label.)
+   */
+  get version(): number {
+    return this.changes;
+  }
 
   /** Records a completed command. A new command clears the redo stack ([CMD-17]). */
   push(entry: UndoEntry): void {
     if (entry.set.forward.length === 0) return;
+    this.changes++;
     this.done.push(entry);
     if (this.done.length > this.limit) this.done.shift();
     this.undone = [];
@@ -39,6 +49,7 @@ export class UndoStack {
     const entry = this.done.pop();
     if (!entry) return undefined;
     await storage.mutate(entry.set.inverse);
+    this.changes++;
     this.undone.push(entry);
     return entry;
   }
@@ -47,6 +58,7 @@ export class UndoStack {
     const entry = this.undone.pop();
     if (!entry) return undefined;
     await storage.mutate(entry.set.forward);
+    this.changes++;
     this.done.push(entry);
     return entry;
   }

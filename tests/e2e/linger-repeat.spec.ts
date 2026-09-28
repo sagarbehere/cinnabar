@@ -1,0 +1,65 @@
+// [UI-46] [UI-17] The owner's sequence: edits that take a task out of the view linger every time,
+// not only the first (two "Set do date" in a row once looked like "nothing changed"), and a task
+// leaving a date group stays under its heading while it counts down.
+import type { Page } from '@playwright/test';
+import { APP, expect, pickerOpen, row, test } from './support';
+
+const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
+const LINGER = 1200;
+const pane = (page: Page) => page.getByLabel('Task details');
+
+/** Opens the task's pane, sets When with the given option, and checks it lingers, then leaves. */
+async function setWhenAndLinger(page: Page, title: string, option: RegExp) {
+  const task = row(page, title);
+  await task.dblclick();
+  await pane(page).locator('.field', { hasText: 'When' }).getByRole('button').click();
+  await pickerOpen(page, 'When');
+  await page.getByRole('option', { name: option }).click();
+  await expect(task).toHaveClass(/leaving/); // lingers, marked with where it goes
+  await expect(task.locator('.countdown')).toBeVisible();
+  await expect(pane(page)).toBeVisible(); // the pane stays while it counts down
+  await expect(task).toHaveCount(0, { timeout: LINGER * 4 }); // then it leaves…
+  await expect(pane(page)).toHaveCount(0); // …and the pane with it ([UI-48])
+}
+
+test('[UI-46] [UI-17] edits linger every time: Anytime → Upcoming → clear → Anytime again', async ({ page }) => {
+  await page.goto(`${APP}&linger=${LINGER}`);
+  await expect(page.getByRole('treeitem').first()).toBeVisible();
+  await page.keyboard.press(`${mod}+5`);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anytime');
+  await setWhenAndLinger(page, 'Clean up photo library', /Tomorrow/);
+
+  await page.keyboard.press(`${mod}+3`);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Upcoming');
+  await setWhenAndLinger(page, 'Clean up photo library', /Clear/);
+
+  await page.keyboard.press(`${mod}+5`);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anytime');
+  await setWhenAndLinger(page, 'File receipts', /Tomorrow/);
+  await setWhenAndLinger(page, 'Clean up photo library', /Tomorrow/);
+});
+
+test('[UI-17] a task whose date is cleared in Upcoming stays under its day heading while it counts down', async ({ page }) => {
+  await page.goto(`${APP}&linger=5000`);
+  await expect(page.getByRole('treeitem').first()).toBeVisible();
+  await page.keyboard.press(`${mod}+3`);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Upcoming');
+  const headingAbove = (title: string) =>
+    page.evaluate((t) => {
+      const slots = [...document.querySelectorAll('[role=tree] .slot')].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
+      let heading = '';
+      for (const s of slots) {
+        const h = s.querySelector('.heading')?.textContent?.trim();
+        if (h) heading = h;
+        if (s.querySelector('.title')?.textContent?.trim() === t) return heading;
+      }
+      return null;
+    }, title);
+  const before = await headingAbove('Service the water purifier');
+  await row(page, 'Service the water purifier').dblclick();
+  await pane(page).locator('.field', { hasText: 'When' }).getByRole('button').click();
+  await pickerOpen(page, 'When');
+  await page.getByRole('option', { name: /Clear/ }).click();
+  await expect(row(page, 'Service the water purifier')).toHaveClass(/leaving/);
+  expect(await headingAbove('Service the water purifier')).toBe(before);
+});

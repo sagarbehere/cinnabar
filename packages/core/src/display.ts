@@ -24,6 +24,8 @@ export interface OutlineItem {
 export interface LayoutOptions {
   /** [UI-17] Tasks that stopped matching during this visit; they stay visible until their countdown ends. */
   lingering?: ReadonlySet<string>;
+  /** [UI-17] The date group each leaving task was drawn in, so it stays in place (its own date may have changed). */
+  lingeringGroups?: ReadonlyMap<string, string | null>;
   /** Include each task's value of this field (for grouping by it). */
   groupField?: 'do_date' | 'due_date' | 'deadline';
   /** [VIEW-11] The view's sort; `manual` (default) keeps sibling order. */
@@ -129,7 +131,11 @@ export async function displayOutline(ctx: CoreContext, schema: Schema, filter: F
   const matches = all.filter((r) => r.matched || lingering.has(r.id));
   if (mode === 'context' && options.groupField) return groupedContext(matches, rowsById, options);
   const outline = layoutOutline(matches, rowsById, mode, options);
-  if (options.groupField) for (const item of outline.items) item.groupValue = rowsById.get(item.id)?.group_value ?? null;
+  if (options.groupField) {
+    for (const item of outline.items) {
+      item.groupValue = options.lingeringGroups?.has(item.id) ? (options.lingeringGroups.get(item.id) ?? null) : (rowsById.get(item.id)?.group_value ?? null);
+    }
+  }
   return outline;
 }
 
@@ -142,7 +148,7 @@ function groupedContext(matches: readonly (OutlineRow & { group_value?: string |
   const lingering = options.lingering ?? new Set<string>();
   const groups = new Map<string, OutlineRow[]>();
   for (const m of matches) {
-    const g = m.group_value ?? '';
+    const g = (options.lingeringGroups?.has(m.id) ? options.lingeringGroups.get(m.id) : m.group_value) ?? '';
     groups.set(g, [...(groups.get(g) ?? []), m]);
   }
   const items: OutlineItem[] = [];

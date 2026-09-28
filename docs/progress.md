@@ -2,7 +2,7 @@
 
 Where development stands, what is waiting on whom, and what to do next. Keep this file current: update it at the end of every session that changes the state below. The rules themselves live in `spec/`, the reasons in `adr/`; this file only says where we are.
 
-_Last updated: 2026-09-28, after [PROP-18] (a view that needs repair no longer freezes the list)._
+_Last updated: 2026-09-28, after the repeated-edit lingering fix._
 
 ## Phases
 
@@ -51,8 +51,8 @@ _Last updated: 2026-09-28, after [PROP-18] (a view that needs repair no longer f
   - Owner's list-editing plan (2026-09-28), all 4 steps: `⌫` delete with a descriptive Undo toast ([CMD-23]), `N` = new task below / `⌘N` = new top-level task ([CMD-22]), `⇧N` opens a collapsed parent ([CMD-19]), `⌘A` / `Esc` ([CMD-24]), "· N selected" in the header ([UI-49]). Step 2: the right-click menu ([UI-50]). Step 3: the detail pane for several tasks ([UI-51]), with tags and multi-select options added or removed across all ([CMD-25]) and mixed completion completing the open ones ([CMD-26]). Step 4: continuous inline entry replaces the new-task dialog ([CMD-27], [UI-52]); the store runs the create commands "as if" the anchor task were selected, so the real selection never moves.
   - Entry placement ([CMD-29]) and "Sort subtasks too" ([VIEW-11], off for the Inbox via [DATA-34]): the entry row sits where its task will appear; `⇧N` starts directly below the parent (first subtask, [CMD-19]).
   - ADR 022 (accepted 2026-09-28): date pickers have a month calendar built on Reka UI's `Calendar`, with `@internationalized/date` as a new direct dependency ([UI-47]). Reka handles the arrow keys and Enter; PageUp/PageDown and Home/End are ours.
-- **Checks as of [PROP-18]:**
-  - `npm run verify` passes: 256 unit tests, 172 E2E tests (Chromium and WebKit) and 49 visual snapshots.
+- **Checks as of the repeated-edit fix:**
+  - `npm run verify` passes: 257 unit tests, 176 E2E tests (Chromium and WebKit) and 49 visual snapshots.
   - `npm run phase:exit` passes: 251 spec IDs, 214 tested, 13 manual, 24 scheduled for later phases.
 - **The macOS app** was rebuilt at `apps/app/src-tauri/target/debug/bundle/macos/CM Todo.app`.
 
@@ -86,6 +86,7 @@ Most bugs found during the Phase 3 daily-use fixes fell into these patterns. Che
 - **G. Test data not made the way the app makes it** (fixture order keys). Guard: "test data" test in `tests/integration/fixture.test.ts`.
 - **H. Code that orders or compares differently from the database** (sibling order used `localeCompare`, which ignores case; SQLite compares plain characters, and a key inserted first, like "Zz…", was drawn last). Order keys and other stored text keys are compared with plain `<`, never `localeCompare`. Guard: a unit test that the drawn order equals `ORDER BY order_key`.
 - **I. One broken item stopping everything** (a view referring to a deleted property made every refresh fail, so the list froze). Anything computed for *all* views, properties or tasks must skip an item that fails, not abort. Guard: [PROP-18] test in `tests/e2e/broken-view.spec.ts`.
+- **J. Detecting a change by a value that can repeat** (the store compared the Undo list's top label before and after a command; two "Set do date" in a row looked like no change, so the second edit didn't linger and the pane closed). Detect changes with a counter or identity, never with a label or other value that can recur. Testing lesson: **do things twice** — the owner found it on the second edit; every E2E flow that changes something should repeat it at least once (guard: `tests/e2e/linger-repeat.spec.ts`).
 - **WebKit stalls under heavy CPU load** (clicks time out waiting for "stable"): E2E runs with 4 workers locally, and no local retries, so real races still show.
 
 ## What to do next

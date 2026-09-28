@@ -272,6 +272,18 @@ describe('undo and redo', () => {
     expect(await t.storage.query({ sql: 'SELECT count(*) AS n FROM task_tag WHERE isDeleted = 0', params: [] })).toEqual([{ n: 0 }]);
   });
 
+  it('[CMD-15] the undo stack counts every change, even two commands with the same label', async () => {
+    const a = await t.task({ title: 'a' });
+    const b = await t.task({ title: 'b' });
+    const v0 = ctx.undo.version;
+    await run('task.setDoDate', { date: '2026-09-28' }, { selection: [a] });
+    const v1 = ctx.undo.version;
+    await run('task.setDoDate', { date: '2026-09-28' }, { selection: [b] }); // same label, "Set do date"
+    const v2 = ctx.undo.version;
+    await run('edit.undo');
+    expect([v1 > v0, v2 > v1, ctx.undo.version > v2]).toEqual([true, true, true]);
+  });
+
   it('[CMD-17] redo re-applies the last undone command; a new command clears redo', async () => {
     const a = await t.task({ title: 'a' });
     await run('task.rename', { title: 'b' }, { selection: [a] });
