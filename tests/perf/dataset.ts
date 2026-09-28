@@ -1,6 +1,11 @@
 // A large, seeded dataset for the performance budget ([UI-36], [UI-37]): 10,000 tasks, depth 8.
 import type { MutationOp, StorageAdapter } from '../../packages/storage/src/adapter';
+import { generateNKeysBetween } from 'fractional-indexing';
 import { FIXTURE_PROPERTIES, optionId } from '../fixtures/dataset';
+
+// Real fractional-indexing keys, so tasks can be inserted between generated ones.
+const ORDER_KEYS = generateNKeysBetween(null, null, 20_000);
+const orderKey = (i: number) => ORDER_KEYS[i] as string;
 
 /** Deterministic pseudo-random numbers (mulberry32). */
 function rng(seed: number) {
@@ -25,7 +30,7 @@ export async function loadLargeDataset(
   const ops: MutationOp[] = FIXTURE_PROPERTIES.map((p, i) => ({
     type: 'insert', table: 'property_def',
     values: {
-      id: mapId(p.id), key: p.key, name: p.name, type: p.type, default_value: null, show_as_chip: p.showAsChip ? 1 : 0, order_key: `a${i}`,
+      id: mapId(p.id), key: p.key, name: p.name, type: p.type, default_value: null, show_as_chip: p.showAsChip ? 1 : 0, order_key: orderKey(i),
       options: JSON.stringify((p.options ?? []).map((label) => ({ id: optionId(p.key, label), label }))),
     },
   }));
@@ -53,7 +58,7 @@ export async function loadLargeDataset(
     ops.push({
       type: 'insert', table: 'task',
       values: {
-        id, title: `Task ${i}`, parent_id: parent === null ? null : (ids[parent] as string), order_key: `a${String(i).padStart(6, '0')}`,
+        id, title: `Task ${i}`, parent_id: parent === null ? null : (ids[parent] as string), order_key: orderKey(i),
         status, notes: null, completed_at: status === 'open' ? null : '2026-09-20T10:00:00.000Z', do_date: doDate, do_time: null,
         due_date: null, deadline: random() < 0.1 ? doDate : null, recurrence: null, created_by: 'mac-studio', updated_by: 'mac-studio',
       },

@@ -28,8 +28,10 @@ export interface UiActions {
   editFilter(): void | Promise<void>;
   jumpToPinnedView(index: number): void | Promise<void>;
   showShortcuts(): void | Promise<void>;
-  /** Ask for a new task's title, then run task.new / task.newSubtask with it. */
-  promptNewTask(kind: 'task' | 'subtask'): void | Promise<void>;
+  /** Ask for a new task's title, then run task.new / task.newBelow / task.newSubtask with it. */
+  promptNewTask(kind: 'task' | 'below' | 'subtask'): void | Promise<void>;
+  /** [CMD-24] Select every task the view shows. */
+  selectAll(): void | Promise<void>;
   /** Open the view editor on a view (or a new one), optionally on one tab. */
   openViewEditor(viewId: string | null, tab?: 'builder' | 'text' | 'sql'): void | Promise<void>;
   /** Open Settings, optionally on one section. */

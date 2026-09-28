@@ -2,6 +2,7 @@
 // Paper mocks (docs/design/). Today is Sunday 27 September 2026; the week starts Monday.
 // Ids are readable so expected results stay legible in tests and docs.
 import type { MutationOp, Row, StorageAdapter } from '../../packages/storage/src/adapter';
+import { generateNKeysBetween } from 'fractional-indexing';
 
 export const FIXTURE_TODAY = '2026-09-27';
 
@@ -76,7 +77,9 @@ export const FIXTURE_TASKS: FixtureTask[] = [
   { id: 'old-idea', title: 'Old idea', deleted: true },
 ];
 
-const orderKey = (i: number) => `a${String(i).padStart(3, '0')}`;
+// Real fractional-indexing keys, so tasks can be inserted between fixture tasks ([CMD-22]).
+const ORDER_KEYS = generateNKeysBetween(null, null, 200);
+const orderKey = (i: number) => ORDER_KEYS[i] as string;
 
 /**
  * Writes the fixture through the adapter. `idFromString` gives the same row ids core uses.

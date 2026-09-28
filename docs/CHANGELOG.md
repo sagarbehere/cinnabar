@@ -5,9 +5,11 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- Keyboard: `⌫` (or Delete) deletes the selected tasks and their subtasks, with Undo in the toast ("Deleted “Plan trip” and 4 subtasks"). `⌘A` selects every task in the view, and `Esc` clears the selection once nothing else is open. With several tasks selected, the header says how many.
 - Date pickers (do date, due date, deadline and date properties) have a month calendar. Click a day, or press Tab to move into the calendar and use the arrow keys, PageUp/PageDown (month) and Home/End (week), then Enter. A date you type shows in the calendar. Weeks start on the day set in Settings.
 
 ### Changed
+- `N` now adds a task right below the selected one, at the same level (as a sibling). `⌘N` adds a top-level task to the view, as `N` did before. A new subtask (`⇧N`) opens its collapsed parent.
 - Tasks are either open or done; the unused "cancelled" state is gone. Any cancelled tasks (from older data or an import) become done, keeping when they were closed, and the Logbook's filter is simply `done`.
 - A view shows only the tasks its filter matches. The "Show N completed" row under parents is gone, along with the "Completed subtasks" view option; a task you complete leaves after its countdown. To see completed tasks, use the Logbook or All tasks, or a view whose filter includes them (e.g. `open | completed >= today`).
 - A parent's "N of M" chip is replaced by a plain number: how many tasks below it are still open, at every level. It's the same in every view; hover it for "N open subtasks, at all levels".

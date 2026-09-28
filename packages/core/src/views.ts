@@ -378,7 +378,7 @@ export async function applyViewToTasksTx(tx: Tx, ctx: CoreContext, schema: Schem
  * subtask keeps the parent it was created under ([CMD-19]).
  */
 export async function createTaskInViewTx(
-  tx: Tx, ctx: CoreContext, schema: Schema, view: View, input: NewTask,
+  tx: Tx, ctx: CoreContext, schema: Schema, view: View, input: NewTask, opts: { keepParent?: boolean } = {},
 ): Promise<{ id: string; changes: Change[] }> {
   const parentId = input.parentId ?? null;
   const blank: TaskRow = {
@@ -389,7 +389,8 @@ export async function createTaskInViewTx(
   const matches = !JSON.stringify(view.filter).includes('"sql"') && evaluateFilter(view.filter, blank, schema.invert);
   // [DROP-12] A new task always gets the view's explicit rules, even when it already matches.
   const plan = matches ? { ok: true as const, changes: explicitChanges(schema, view, blank) } : planViewRules(schema, view, blank, false);
-  const changes = (plan.ok ? plan.changes : []).filter((c) => parentId === null || c.field !== 'parent_id');
+  // A subtask, or a task created below another ([CMD-22]), keeps the parent it was created under.
+  const changes = (plan.ok ? plan.changes : []).filter((c) => (parentId === null && !opts.keepParent) || c.field !== 'parent_id');
   const task: NewTask = { ...input, tags: [...(input.tags ?? [])], props: { ...(input.props ?? {}) } };
   for (const c of changes) {
     if (c.field === 'parent_id') task.parentId = c.action === 'set' ? (c.value as string) : null;

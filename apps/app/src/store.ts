@@ -18,7 +18,7 @@ import { computed, reactive, shallowRef, watch } from 'vue';
 
 export type PickerKind =
   | 'palette' | 'shortcuts' | 'do_date' | 'due_date' | 'deadline' | 'tags' | 'move' | 'property' | 'property-value'
-  | 'new-task' | 'new-subtask' | 'pin-group';
+  | 'new-task' | 'new-below' | 'new-subtask' | 'pin-group';
 
 export type Screen = 'list' | 'settings' | 'editor';
 export type EditorTab = 'builder' | 'text' | 'sql';
@@ -301,7 +301,7 @@ export async function createAppStore(o: AppOptions) {
     const [y, m, d] = state.today.split('-').map(Number) as [number, number, number];
     const date = new Date(y, m - 1, d);
     // [UI-04] The date, then how many tasks the view matches (as in the sidebar).
-    const subtitle = `${date.toLocaleDateString('en-GB', { weekday: 'long' })}, ${date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })} · ${state.count} ${state.count === 1 ? 'task' : 'tasks'}`;
+    const subtitle = `${date.toLocaleDateString('en-GB', { weekday: 'long' })}, ${date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })} · ${state.count} ${state.count === 1 ? 'task' : 'tasks'}${state.selection.length > 1 ? ` · ${state.selection.length} selected` : ''}`; // [UI-49]
     return { title: v.name, icon: style?.icon ?? ('filter' as IconName), tone: style?.tone, filled: style?.filled, subtitle, summary: filterSummary(v.filter, s.filter, v.group_by) };
   });
 
@@ -354,10 +354,15 @@ export async function createAppStore(o: AppOptions) {
     openDetail: () => {
       state.detailOpen = true;
     },
+    // [CMD-24] Esc: the picker, the rename, the pane; with nothing open, the selection.
     closeDetail: () => {
       if (state.picker) state.picker = null;
       else if (state.editingId) state.editingId = null;
-      else state.detailOpen = false;
+      else if (state.detailOpen) state.detailOpen = false;
+      else state.selection = [];
+    },
+    selectAll: () => {
+      state.selection = [...new Set(navigable.value.map(taskOfKey))];
     },
     setExpanded: (expanded) => setExpanded(expanded),
     startRename: () => {
@@ -371,7 +376,7 @@ export async function createAppStore(o: AppOptions) {
       if (v) await selectView(v.id);
     },
     showShortcuts: () => openPicker('shortcuts'),
-    promptNewTask: (kind) => openPicker(kind === 'task' ? 'new-task' : 'new-subtask'),
+    promptNewTask: (kind) => openPicker(kind === 'task' ? 'new-task' : kind === 'below' ? 'new-below' : 'new-subtask'),
     openViewEditor: (viewId, tab) => openViewEditor(viewId, tab),
     openSettings: (section) => openSettings(section),
     pickSidebarGroup: () => openPicker('pin-group'),
@@ -431,6 +436,9 @@ export async function createAppStore(o: AppOptions) {
         else {
           await lingerIfElsewhere(created, createdNote);
           await loadRows([created]);
+          // [CMD-19] A collapsed parent opens to show its new subtask.
+          const parent = state.rows.get(created)?.parent_id as string | null | undefined;
+          if (parent && state.collapsed.delete(parent)) void o.localState.set('collapsed', [...state.collapsed]);
           select(created, 'replace');
         }
         createdNote = undefined;
@@ -623,9 +631,10 @@ export async function createAppStore(o: AppOptions) {
         };
       }
       case 'new-task':
+      case 'new-below':
       case 'new-subtask':
         return {
-          title: p.kind === 'new-task' ? 'New task' : 'New subtask', placeholder: p.kind === 'new-task' ? 'New task title' : 'New subtask title', items: [],
+          title: p.kind === 'new-subtask' ? 'New subtask' : 'New task', placeholder: p.kind === 'new-subtask' ? 'New subtask title' : 'New task title', items: [],
           extra: (q: string) => (q.trim() ? [{ value: `create:${q.trim()}`, label: `Create “${q.trim()}”`, hint: '↵' }] : []),
         };
     }
@@ -696,9 +705,10 @@ export async function createAppStore(o: AppOptions) {
         return;
       }
       case 'new-task':
+      case 'new-below':
       case 'new-subtask':
         state.picker = null;
-        if (kind === 'create') await run(p.kind === 'new-task' ? 'task.new' : 'task.newSubtask', { title: arg });
+        if (kind === 'create') await run({ 'new-task': 'task.new', 'new-below': 'task.newBelow', 'new-subtask': 'task.newSubtask' }[p.kind], { title: arg });
         return;
     }
   }

@@ -10,7 +10,8 @@ Every command is also in the ⌘K palette. Some keys apply only when no text fie
 | Command | macOS | Linux / Windows | Id |
 |---|---|---|---|
 | Command palette / quick find | `⌘K` | `Ctrl+K` | `palette.open` |
-| New task | `N` · `⌘N` | `N` · `Ctrl+N` | `task.new` |
+| New task | `⌘N` | `Ctrl+N` | `task.new` |
+| New task below | `N` | `N` | `task.newBelow` |
 | New subtask | `⇧N` | `Shift+N` | `task.newSubtask` |
 | Move selection down | `↓` · `J` | `↓` · `J` | `selection.down` |
 | Move selection up | `↑` · `K` | `↑` · `K` | `selection.up` |
@@ -18,7 +19,7 @@ Every command is also in the ⌘K palette. Some keys apply only when no text fie
 | Extend selection up | `⇧↑` | `Shift+↑` | `selection.extendUp` |
 | Rename title | `Enter` | `Enter` | `task.rename` |
 | Open detail pane | `Space` · `⌘↓` | `Space` · `Ctrl+↓` | `detail.open` |
-| Close detail pane | `Esc` | `Esc` | `detail.close` |
+| Close, or clear the selection | `Esc` | `Esc` | `detail.close` |
 | Indent | `⌘]` · `Tab` | `Ctrl+]` · `Tab` | `task.indent` |
 | Outdent | `⌘[` · `⇧Tab` | `Ctrl+[` · `Shift+Tab` | `task.outdent` |
 | Move up among siblings | `⌥↑` | `Alt+↑` | `task.moveUp` |
@@ -33,6 +34,8 @@ Every command is also in the ⌘K palette. Some keys apply only when no text fie
 | Tags | `#` | `#` | `task.setTags` |
 | Priority | `P` | `P` | `task.setPriority` |
 | Set any property… | `.` | `.` | `task.setProperty` |
+| Delete | `⌫` · `Delete` | `Backspace` · `Delete` | `task.delete` |
+| Select all | `⌘A` | `Ctrl+A` | `selection.all` |
 | Edit view filter | `/` | `/` | `view.editFilter` |
 | Mark processed | `E` | `E` | `task.markProcessed` |
 | Jump to pinned view 1 | `⌘1` | `Ctrl+1` | `view.jump.1` |
@@ -49,4 +52,4 @@ Every command is also in the ⌘K palette. Some keys apply only when no text fie
 | Redo | `⇧⌘Z` | `Shift+Ctrl+Z` | `edit.redo` |
 | Shortcut sheet | `?` | `?` | `help.shortcuts` |
 
-Palette only: `task.setNotes` (Edit notes), `task.delete` (Delete), `task.setFlag` (Set Inbox or Someday), `view.setFilter` (Set view filter), `view.edit` (Edit view…), `view.new` (New view…), `view.save` (Save view), `view.delete` (Delete view), `view.reset` (Reset view to default), `task.pinAsView` (Pin as view), `group.create` (New sidebar group), `task.dropOnTask` (Move by dragging), `settings.setInherited` (Inherited by subtasks), `settings.setWeekStart` (Set week start), `property.create` (New property), `property.update` (Edit property), `property.rename` (Rename property key), `property.changeType` (Change property type), `property.delete` (Delete property), `data.export` (Export all data (JSON)), `data.import` (Import data (JSON)).
+Palette only: `task.setNotes` (Edit notes), `task.setFlag` (Set Inbox or Someday), `view.setFilter` (Set view filter), `view.edit` (Edit view…), `view.new` (New view…), `view.save` (Save view), `view.delete` (Delete view), `view.reset` (Reset view to default), `task.pinAsView` (Pin as view), `group.create` (New sidebar group), `task.dropOnTask` (Move by dragging), `settings.setInherited` (Inherited by subtasks), `settings.setWeekStart` (Set week start), `property.create` (New property), `property.update` (Edit property), `property.rename` (Rename property key), `property.changeType` (Change property type), `property.delete` (Delete property), `data.export` (Export all data (JSON)), `data.import` (Import data (JSON)).

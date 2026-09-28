@@ -27,6 +27,7 @@ const ui: UiActions = {
   openViewEditor: (id, tab) => void uiCalls.push(`editor ${id} ${tab ?? ''}`),
   openSettings: (s) => void uiCalls.push(`settings ${s ?? ''}`),
   pickSidebarGroup: () => void uiCalls.push('group'),
+  selectAll: () => void uiCalls.push('select all'),
 };
 
 beforeEach(async () => {
@@ -43,7 +44,10 @@ const view = (key: string) => getView(t.ctx, builtinViewId(t.ctx, key));
 // The seed keymap from docs/spec/commands.md, in the registry's notation.
 const KEYMAP: [string, string[]][] = [
   ['palette.open', ['Mod+K']],
-  ['task.new', ['N', 'Mod+N']],
+  ['task.new', ['Mod+N']],
+  ['task.newBelow', ['N']],
+  ['task.delete', ['Backspace', 'Delete']],
+  ['selection.all', ['Mod+A']],
   ['task.newSubtask', ['Shift+N']],
   ['selection.down', ['ArrowDown', 'J']],
   ['selection.up', ['ArrowUp', 'K']],
@@ -144,6 +148,46 @@ describe('task commands', () => {
     await run('task.new', { title: 'someday maybe' }, { view: await view('someday') });
     const rows = await t.storage.query({ sql: 'SELECT title, do_date, someday FROM task ORDER BY title', params: [] });
     expect(rows).toEqual([{ title: 'call mum', do_date: '2026-09-27', someday: null }, { title: 'someday maybe', do_date: null, someday: 1 }]);
+  });
+
+  it('[CMD-22] N creates the task right below the selected one, under the same parent, with the view’s other rules', async () => {
+    const parent = await t.task({ title: 'Plan trip' });
+    const a = await t.task({ title: 'Book flights', parentId: parent });
+    await t.task({ title: 'Pack', parentId: parent });
+    await run('task.newBelow', { title: 'Book hotel' }, { selection: [a], view: await view('today') });
+    const kids = await t.storage.query<{ title: string; do_date: string | null }>({
+      sql: 'SELECT title, do_date FROM task WHERE parent_id = ? AND isDeleted IS NOT 1 ORDER BY order_key', params: [parent],
+    });
+    expect(kids).toEqual([{ title: 'Book flights', do_date: null }, { title: 'Book hotel', do_date: '2026-09-27' }, { title: 'Pack', do_date: null }]);
+    // Without one selected task it is ⌘N: a top-level task in the view.
+    await run('task.newBelow', { title: 'Loose end' }, { selection: [], view: await view('today') });
+    const [loose] = await t.storage.query<{ parent_id: string | null }>({ sql: "SELECT parent_id FROM task WHERE title = 'Loose end'", params: [] });
+    expect(loose?.parent_id).toBeNull();
+    await run('task.newBelow', undefined, { selection: [a] });
+    expect(uiCalls).toEqual(['new below']);
+  });
+
+  it('[CMD-23] delete removes the selected tasks and their subtasks in one step, and the toast says what went', async () => {
+    const parent = await t.task({ title: 'Plan trip' });
+    const child = await t.task({ title: 'Book flights', parentId: parent });
+    await t.task({ title: 'Seats', parentId: child });
+    const other = await t.task({ title: 'Call plumber' });
+    const events: unknown[] = [];
+    const notify = (e: unknown) => void events.push(e);
+    await run('task.delete', undefined, { selection: [parent, child], notify });
+    expect(events).toEqual([{ type: 'undoable', label: 'Deleted “Plan trip” and 2 subtasks' }]);
+    await run('edit.undo');
+    await run('task.delete', undefined, { selection: [parent, other], notify });
+    expect(events.at(-1)).toEqual({ type: 'undoable', label: 'Deleted 2 tasks and 2 subtasks' });
+    const [n] = await t.storage.query<{ n: number }>({ sql: 'SELECT count(*) n FROM task WHERE isDeleted IS NOT 1', params: [] });
+    expect(n?.n).toBe(0);
+  });
+
+  it('[CMD-24] ⌘A selects all and Esc closes or clears, through the UI', async () => {
+    await run('selection.all');
+    await run('detail.close');
+    expect(uiCalls).toEqual(['select all', 'close']);
+    expect(registry.commandForKeys('Mod+A', { ...ctx, editing: true })).toBeUndefined(); // ⌘A in a text field selects text
   });
 
   it('[CMD-11] Move to… lists tasks and drop-target views; a task reparents, a view applies its rules', async () => {

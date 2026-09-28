@@ -25,12 +25,16 @@ Seed; replaced by the generated `docs/generated/keyboard.md` once the registry e
 | Keys | Command |
 |---|---|
 | `⌘K` | Command palette / quick find (tasks, views, commands) |
-| `N` / `⌘N` | New task below / in current view (applies add rules) |
-| `⇧N` | New subtask |
+| `N` | New task below the selected task, at the same level (in the current view if nothing is selected) |
+| `⌘N` | New top-level task in the current view |
+| `⇧N` | New subtask of the selected task |
+| `⌫` or `Delete` | Delete the selected tasks (Undo in the toast) |
+| `⌘A` | Select every task in the view |
 | `↑ ↓` or `J K` | Move selection |
 | `⇧↑ ⇧↓` | Extend selection |
 | `Enter` | Rename title inline |
-| `Space` or `⌘↓` | Open detail pane · `Esc` closes |
+| `Space` or `⌘↓` | Open detail pane |
+| `Esc` | Close the picker, the rename, then the detail pane; then clear the selection |
 | `⌘]` / `⌘[` or `Tab` / `⇧Tab` (when not editing) | Indent / outdent |
 | `⌥↑ ⌥↓` | Move among siblings (manual sort only) |
 | `→ ←` | Expand / collapse |
@@ -51,11 +55,14 @@ Seed; replaced by the generated `docs/generated/keyboard.md` once the registry e
 - **[CMD-08]** Indent makes the task the last child of its previous sibling; outdent makes it the next sibling of its parent. Both move the whole subtree.
 - **[CMD-09]** "Move among siblings" (`⌥↑ ⌥↓`) is only available when the view's sort is `manual`.
 - **[CMD-10]** New task (`N` / `⌘N`) in a view applies that view's add rules ([views.md](views.md)).
-- **[CMD-19]** New subtask (`⇧N`) applies the view's add rules too, except that it never changes the parent: a subtask created in Today gets do → today, and one created in the Inbox inherits `inbox` from its parent. (phase 3)
+- **[CMD-22]** `N` with one task selected creates the new task right below it, under the same parent, and applies the view's add rules except the parent (as [CMD-19]). With no task or several selected, it behaves like `⌘N`, which always creates a top-level task in the view. (phase 3)
+- **[CMD-19]** New subtask (`⇧N`) applies the view's add rules too, except that it never changes the parent: a subtask created in Today gets do → today, and one created in the Inbox inherits `inbox` from its parent. A collapsed parent expands to show the new subtask. (phase 3)
 - **[CMD-20]** New task in a view that isn't a drop target ([DROP-07]), such as a view filtering on title text or raw SQL, creates the task in the Inbox instead, with the toast "Added to Inbox: <View> can't hold new tasks". (The Logbook is a drop target: a task created there is created completed.) (phase 3)
 - **[CMD-11]** "Move to…" lists tasks (choosing one reparents) and views (choosing one applies its drop rules). Views that can't be drop targets are hidden.
 - **[CMD-12]** `Tab` / `⇧Tab` indent and outdent only when no text field is being edited.
 - **[CMD-18]** "Mark processed" (`E`, when not editing) sets the selected tasks' own `inbox` to no ([VIEW-12]); their subtasks follow by inheritance unless they set their own. Undoable. (phase 3)
+- **[CMD-23]** `⌫` or `Delete` (when not editing) deletes the selected tasks and their subtasks ([TREE-13]) as one undo step. The toast names what went, e.g. "Deleted “Plan trip” and 4 subtasks · Undo" or "Deleted 3 tasks · Undo". (phase 3)
+- **[CMD-24]** `⌘A` (when not editing) selects every task the view shows. `Esc` closes, in order, an open picker, an inline rename and the detail pane; when none is open, it clears the selection and keeps the keyboard cursor where it is. (phase 3)
 
 ## Pickers
 

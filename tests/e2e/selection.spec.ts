@@ -54,10 +54,8 @@ test.describe('selection follows the list', () => {
     const [next] = await idsAfter(page, title);
     await row(page, title).dblclick();
     await expect(pane(page)).toBeVisible();
-    await page.keyboard.press(`${mod}+k`);
-    await pickerOpen(page, 'Command palette');
-    await page.keyboard.type('Delete');
-    await page.getByRole('option', { name: 'Delete', exact: true }).click();
+    await page.getByRole('tree').focus();
+    await page.keyboard.press('Backspace'); // [CMD-23]
     await expect(row(page, title)).toHaveCount(0);
     await expect(pane(page)).toHaveCount(0);
     await expect(page.locator(`#${next}`)).toHaveAttribute('aria-selected', 'true');

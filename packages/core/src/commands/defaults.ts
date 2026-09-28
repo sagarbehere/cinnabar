@@ -12,7 +12,7 @@ import {
   completeTaskTx, createPropertyTx, createTaskTx, deleteTaskTx, indentTx, inTx, moveTaskTx, outdentTx, planListDrop, reopenTaskTx, setFlagTx,
   setPropertyTx, setTagsTx, updateTaskTx, type DropPlacement, type NewProperty, type Position,
 } from '../tasks';
-import { getTask, queryTasks, type PropertyDef } from '../query';
+import { descendantIds, getTask, queryTasks, type PropertyDef } from '../query';
 import type { Tx } from '../tx';
 import { CommandRegistry, type Command, type CommandContext } from './registry';
 
@@ -68,24 +68,46 @@ export function createDefaultRegistry(): CommandRegistry {
 
   add(uiCommand('palette.open', 'Command palette / quick find', [{ keys: 'Mod+K' }], (ctx) => ui(ctx).openPalette()));
 
+  // [CMD-10] In a view, the view's add rules fill in the new task.
+  async function newTopLevel(ctx: CommandContext, title: string) {
+    const schema = await ctx.schema();
+    let id = '';
+    const view = ctx.view;
+    // [VIEW-13] Outside a view, and [CMD-20] in a view that can't hold tasks, new tasks go to the Inbox.
+    const target = view && isDropTarget(ctx.core, schema, view) ? view : undefined;
+    await undoable(ctx, 'New task', async (tx) => {
+      id = target
+        ? (await createTaskInViewTx(tx, ctx.core, schema, target, { title })).id
+        : await createTaskTx(tx, ctx.core, schema, { title, inbox: true });
+    });
+    ctx.notify?.(view && !target ? { type: 'created', id, note: `Added to Inbox: ${view.name} can’t hold new tasks` } : { type: 'created', id });
+  }
   add<{ title: string } | undefined>({
     id: 'task.new',
     title: 'New task',
-    keys: [{ keys: 'N', when: notEditing }, { keys: 'Mod+N' }],
-    // [CMD-10] In a view, the view's add rules fill in the new task.
+    keys: [{ keys: 'Mod+N' }],
+    run: async (ctx, args) => (args?.title ? newTopLevel(ctx, args.title) : ui(ctx).promptNewTask('task')),
+  });
+  add<{ title: string } | undefined>({
+    id: 'task.newBelow',
+    title: 'New task below',
+    keys: [{ keys: 'N', when: notEditing }],
+    // [CMD-22] Right below the one selected task, under the same parent; otherwise like ⌘N.
     run: async (ctx, args) => {
-      if (!args?.title) return ui(ctx).promptNewTask('task');
+      const one = ctx.selection.length === 1 ? (ctx.selection[0] as string) : null;
+      if (!args?.title) return ui(ctx).promptNewTask(one ? 'below' : 'task');
+      if (!one) return newTopLevel(ctx, args.title);
       const schema = await ctx.schema();
-      let id = '';
+      const sibling = await getTask(ctx.core, schema, one);
+      const input = { title: args.title, parentId: (sibling?.parent_id as string | null | undefined) ?? null, position: { after: one } };
       const view = ctx.view;
-      // [VIEW-13] Outside a view, and [CMD-20] in a view that can't hold tasks, new tasks go to the Inbox.
-      const target = view && isDropTarget(ctx.core, schema, view) ? view : undefined;
+      let id = '';
       await undoable(ctx, 'New task', async (tx) => {
-        id = target
-          ? (await createTaskInViewTx(tx, ctx.core, schema, target, { title: args.title })).id
-          : await createTaskTx(tx, ctx.core, schema, { title: args.title, inbox: true });
+        id = view && isDropTarget(ctx.core, schema, view)
+          ? (await createTaskInViewTx(tx, ctx.core, schema, view, input, { keepParent: true })).id
+          : await createTaskTx(tx, ctx.core, schema, input);
       });
-      ctx.notify?.(view && !target ? { type: 'created', id, note: `Added to Inbox: ${view.name} can’t hold new tasks` } : { type: 'created', id });
+      ctx.notify?.({ type: 'created', id });
     },
   });
   add<{ title: string } | undefined>({
@@ -126,7 +148,8 @@ export function createDefaultRegistry(): CommandRegistry {
   });
 
   add(uiCommand('detail.open', 'Open detail pane', [{ keys: 'Space', when: notEditing }, { keys: 'Mod+ArrowDown' }], (ctx) => ui(ctx).openDetail(), hasSelection));
-  add(uiCommand('detail.close', 'Close detail pane', [{ keys: 'Escape' }], (ctx) => ui(ctx).closeDetail()));
+  // [CMD-24] Esc closes the innermost open thing; with nothing open it clears the selection.
+  add(uiCommand('detail.close', 'Close, or clear the selection', [{ keys: 'Escape' }], (ctx) => ui(ctx).closeDetail()));
 
   add({
     id: 'task.indent',
@@ -266,11 +289,29 @@ export function createDefaultRegistry(): CommandRegistry {
   add({
     id: 'task.delete',
     title: 'Delete',
+    keys: [{ keys: 'Backspace', when: notEditing }, { keys: 'Delete', when: notEditing }],
     when: hasSelection,
-    run: (ctx) => undoable(ctx, 'Delete', async (tx) => {
-      for (const id of ctx.selection) await deleteTaskTx(tx, ctx.core, id);
-    }),
+    // [CMD-23] One undo step; the toast names what went.
+    run: async (ctx) => {
+      const schema = await ctx.schema();
+      const selected = new Set(ctx.selection);
+      const tops: string[] = [];
+      const gone = new Set<string>();
+      for (const id of ctx.selection) {
+        const ancestors = schema.invert.ancestorIdsOf(id) ?? [];
+        if (!ancestors.some((a) => selected.has(a))) tops.push(id);
+      }
+      for (const id of tops) for (const d of [id, ...(await descendantIds(ctx.core, id))]) gone.add(d);
+      const subtasks = gone.size - tops.length;
+      const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+      const what = tops.length === 1 ? `“${schema.filter.tasks?.titleOf(tops[0] as string) ?? 'task'}”` : plural(tops.length, 'task');
+      const label = `Deleted ${what}${subtasks ? ` and ${plural(subtasks, 'subtask')}` : ''}`;
+      await undoable(ctx, label, async (tx) => {
+        for (const id of tops) await deleteTaskTx(tx, ctx.core, id);
+      });
+    },
   });
+  add(uiCommand('selection.all', 'Select all', [{ keys: 'Mod+A', when: notEditing }], (ctx) => ui(ctx).selectAll()));
 
   add(uiCommand('view.editFilter', 'Edit view filter', [{ keys: '/', when: notEditing }], (ctx) => ui(ctx).editFilter(), (ctx) => ctx.view !== undefined));
   add({
