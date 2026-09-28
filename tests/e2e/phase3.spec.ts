@@ -181,4 +181,27 @@ test.describe('settings', () => {
     const file = await download;
     expect(file.suggestedFilename()).toBe(`${APP_DISPLAY_NAME.toLowerCase().replace(/\s+/g, '-')}-export-2026-09-27.json`);
   });
+
+  test('[EXP-06] importing into an empty account says how many tasks, views and properties came in', async ({ app: page, browser }) => {
+    await page.keyboard.press(`${mod}+,`);
+    const settings = page.getByRole('region', { name: 'Settings' });
+    await settings.getByRole('button', { name: 'Data' }).click();
+    const download = page.waitForEvent('download');
+    await settings.getByRole('button', { name: 'Export all data as JSON' }).click();
+    const file = JSON.parse(await (await (await download).createReadStream()).toArray().then((c) => Buffer.concat(c).toString())) as {
+      tables: Record<string, { isDeleted?: number }[]>;
+    };
+    const live = (t: string) => file.tables[t]!.filter((r) => r.isDeleted !== 1).length;
+
+    // A new install: no seed, so only what the app makes for itself.
+    const fresh = await (await browser.newContext()).newPage();
+    await fresh.goto('/?today=2026-09-27');
+    await expect(fresh.getByRole('button', { name: 'Inbox' })).toBeVisible();
+    await fresh.keyboard.press(`${mod}+,`);
+    const target = fresh.getByRole('region', { name: 'Settings' });
+    await target.getByRole('button', { name: 'Data' }).click();
+    await target.getByLabel('Import into an empty account').setInputFiles({ name: 'export.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) });
+    await expect(fresh.getByRole('status')).toContainText(`Imported ${live('task')} tasks, ${live('view')} views and ${live('property_def')} properties`);
+    await expect(fresh.getByRole('status')).not.toContainText('updated');
+  });
 });

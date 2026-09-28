@@ -3,7 +3,7 @@
 import {
   APP_DISPLAY_NAME,
   blankTaskRow, builtinViewId, CoreError, createContext, createDefaultRegistry, displayOutline, dropRuleProblems, ensureBuiltinViews,
-  convertCancelled, formatKeys, isDropTarget, loadSchema, loadSidebarGroups, loadViews, migrateInboxFlag, migrateInboxSubtaskOrder, migrateInheritedFields, migrateNoCancelled, moveToTargets, planViewRules, previewTypeChange, propertyUsage, queryTasks,
+  convertCancelled, formatKeys, importToastText, isDropTarget, loadSchema, loadSidebarGroups, loadViews, migrateInboxFlag, migrateInboxSubtaskOrder, migrateInheritedFields, migrateNoCancelled, moveToTargets, planViewRules, previewTypeChange, propertyUsage, queryTasks,
   repairCycles, UndoStack, viewNeedsRepair, weekStart, withTasksView,
   type Clock, type CommandContext, type CommandEvent, type LocalState, type OutlineItem, type PropertyDef, type Schema, type UiActions,
   type View, type ViewInput,
@@ -366,7 +366,7 @@ export async function createAppStore(o: AppOptions) {
     else if (e.type === 'export') {
       o.download?.(`${APP_DISPLAY_NAME.toLowerCase().replace(/\s+/g, '-')}-export-${state.today}.json`, JSON.stringify(e.file, null, 2)); // [EXP-01]
       toast('Exported all data');
-    } else if (e.type === 'imported') toast(`Imported: ${e.inserted} added, ${e.updated} updated, ${e.skipped} unchanged`);
+    } else if (e.type === 'imported') toast(importToastText(e)); // [EXP-06]
   }
 
   const isEditing = () => state.editingId !== null || isTextFocused();

@@ -2,7 +2,7 @@ import { parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { EXPORT_FORMAT } from './app-info';
 import { displayFilter } from './display';
-import { exportData, importData } from './export';
+import { exportData, importData, importToastText } from './export';
 import { getTask, loadSchema, queryTasks } from './query';
 import { getSetting, setWeekStartTx, weekStart } from './settings';
 import { inTx, moveTaskTx, planListDrop } from './tasks';
@@ -185,6 +185,24 @@ describe('export and import', () => {
     await ensureBuiltinViews(target.ctx);
     await importData(target.ctx, file, 'empty');
     expect((await getView(target.ctx, inbox))?.name).toBe('Capture');
+  });
+
+  it('[EXP-06] the import toast counts tasks, views and properties, not the rows the new account made for itself', async () => {
+    const source = await populated(); // 2 tasks and 1 deleted, the built-in views, 4 properties
+    const file = await exportData(source.ctx);
+    const views = file.tables.view!.length;
+    const target = createTestCore({ clock: testClock(Date.UTC(2026, 8, 28, 9, 0, 0)) }); // imports after the export
+    await ensureBuiltinViews(target.ctx); // a new install's own views, replaced by the file's
+    const result = await importData(target.ctx, file, 'empty');
+    expect(result.updated).toBe(views);
+    expect(importToastText(result)).toBe(`Imported 2 tasks, ${views} views and 4 properties`);
+    // A merge of the same file changes nothing.
+    const merge = await importData(target.ctx, file, 'merge');
+    expect(importToastText(merge)).toBe(`Merged: 0 added, 0 updated, ${merge.skipped} already up to date`);
+    // Kinds with none are left out, except tasks; one of a kind is singular.
+    const r = { mode: 'empty' as const, inserted: 0, updated: 0, skipped: 0 };
+    expect(importToastText({ ...r, counts: { tasks: 1, views: 0, properties: 0 } })).toBe('Imported 1 task');
+    expect(importToastText({ ...r, counts: { tasks: 0, views: 1, properties: 1 } })).toBe('Imported 0 tasks, 1 view and 1 property');
   });
 
   it('[EXP-03] a merge import keeps ids and adds what is missing', async () => {

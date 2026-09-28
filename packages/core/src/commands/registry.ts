@@ -2,7 +2,7 @@
 // context menus are all built from it ([CMD-01], [CMD-03], [CMD-04], ADR 013).
 import type { CoreContext } from '../context';
 import type { Schema } from '../query';
-import type { ExportFile } from '../export';
+import type { ExportFile, ImportResult } from '../export';
 import type { View, ViewApplyResult } from '../views';
 import type { UndoStack } from './undo';
 
@@ -46,7 +46,7 @@ export type CommandEvent =
   | { type: 'drop'; viewName: string; results: ViewApplyResult[] }
   | { type: 'created'; id: string; note?: string }
   | { type: 'export'; file: ExportFile }
-  | { type: 'imported'; inserted: number; updated: number; skipped: number };
+  | ({ type: 'imported' } & ImportResult);
 
 export interface CommandContext {
   core: CoreContext;

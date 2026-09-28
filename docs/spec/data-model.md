@@ -136,6 +136,7 @@ Plain SQL common table expressions built from the current property definitions (
 - **[EXP-03]** Import in merge mode into an existing account keeps ids. (phase 3)
 - **[EXP-04]** Export works fully offline. (phase 3)
 - **[EXP-05]** Export includes soft-deleted rows (it is the escape hatch for deleted data). A merge import inserts rows that don't exist and updates an existing row only when the exported row is newer (by `updatedAt`, falling back to `createdAt`). (phase 3)
+- **[EXP-06]** After an import, a toast says what it brought in, in the user's terms. Into an empty account: "Imported 42 tasks, 9 views and 3 properties", counting the file's tasks, views (built-in ones included) and properties that aren't deleted; a kind with none is left out, except tasks. The rows the new account made for itself and the file replaced are not reported separately. A merge: "Merged: 3 added, 2 updated, 40 already up to date", counting rows of every table. (phase 3)
 
 Export is the backup story alongside the relay; the Logbook has no trash view in v1, so export is also the escape hatch for deleted data.
 

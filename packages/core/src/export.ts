@@ -29,11 +29,33 @@ export async function exportData(ctx: CoreContext): Promise<ExportFile> {
 
 const stamp = (r: Row) => String(r.updatedAt ?? r.createdAt ?? '');
 
+export interface ImportResult {
+  mode: 'empty' | 'merge';
+  inserted: number;
+  updated: number;
+  skipped: number;
+  /** [EXP-06] What the file holds that isn't deleted, for the toast. */
+  counts: { tasks: number; views: number; properties: number };
+}
+
+const live = (rows: unknown) => (Array.isArray(rows) ? rows.filter((r: Row) => r.isDeleted !== 1).length : 0);
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** [EXP-06] The toast after an import, in the user's terms. */
+export function importToastText(r: ImportResult): string {
+  if (r.mode === 'merge') return `Merged: ${r.inserted} added, ${r.updated} updated, ${r.skipped} already up to date`;
+  const parts = [plural(r.counts.tasks, 'task', 'tasks')];
+  if (r.counts.views) parts.push(plural(r.counts.views, 'view', 'views'));
+  if (r.counts.properties) parts.push(plural(r.counts.properties, 'property', 'properties'));
+  const last = parts.pop()!;
+  return `Imported ${parts.length ? `${parts.join(', ')} and ${last}` : last}`;
+}
+
 /**
  * Imports an export, keeping ids. `empty` requires an account without tasks ([EXP-02]); `merge`
  * inserts missing rows and overwrites an existing row only with a newer one ([EXP-03], [EXP-05]).
  */
-export async function importData(ctx: CoreContext, file: unknown, mode: 'empty' | 'merge'): Promise<{ inserted: number; updated: number; skipped: number }> {
+export async function importData(ctx: CoreContext, file: unknown, mode: 'empty' | 'merge'): Promise<ImportResult> {
   const data = file as Partial<ExportFile>;
   const format = String(data?.format);
   if ((format !== EXPORT_FORMAT && !LEGACY_EXPORT_FORMATS.includes(format)) || data.version !== 1 || typeof data.tables !== 'object' || data.tables === null) {
@@ -78,5 +100,6 @@ export async function importData(ctx: CoreContext, file: unknown, mode: 'empty' 
     }
   }
   if (ops.length) await ctx.storage.mutate(ops);
-  return { inserted, updated, skipped };
+  const counts = { tasks: live(data.tables.task), views: live(data.tables.view), properties: live(data.tables.property_def) };
+  return { mode, inserted, updated, skipped, counts };
 }
