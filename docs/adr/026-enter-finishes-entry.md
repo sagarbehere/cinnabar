@@ -1,6 +1,6 @@
 # 026. In the entry row, Enter finishes and ⇧Enter adds another
 
-- Status: proposed
+- Status: accepted (by owner, 2026-09-28)
 - Date: 2026-09-28
 
 ## Context
