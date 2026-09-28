@@ -132,7 +132,7 @@ Plain SQL common table expressions built from the current property definitions (
 ## Export and import
 
 - **[EXP-01]** Export writes all synced tables as JSON, versioned `{ "format": "cinnabar-export", "version": 1, ... }`. Import also accepts the earlier format name `codemastery-todos-export` (ADR 029). (phase 3)
-- **[EXP-02]** Import into an empty account restores all rows, keeping ids and each task's creation time: its `created_at`, or, in a file exported before [DATA-35], its `createdAt`. "Last updated" times become the import time. (phase 3)
+- **[EXP-02]** Import into an empty account restores all rows, keeping ids and each task's creation time: its `created_at`, or, in a file exported before [DATA-35], its `createdAt`. "Last updated" times become the import time. What the new account made for itself (built-in views, settings) is replaced by the file's rows, so edits to built-in views come back too. (phase 3)
 - **[EXP-03]** Import in merge mode into an existing account keeps ids. (phase 3)
 - **[EXP-04]** Export works fully offline. (phase 3)
 - **[EXP-05]** Export includes soft-deleted rows (it is the escape hatch for deleted data). A merge import inserts rows that don't exist and updates an existing row only when the exported row is newer (by `updatedAt`, falling back to `createdAt`). (phase 3)

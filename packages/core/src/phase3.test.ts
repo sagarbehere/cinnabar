@@ -170,6 +170,23 @@ describe('export and import', () => {
     expect(await created(older)).toBe(made.createdAt);
   });
 
+  it('[EXP-02] importing into a new install restores edited built-in views over its fresh ones', async () => {
+    const source = createTestCore({ clock: testClock(Date.UTC(2026, 8, 20, 9, 0, 0)) });
+    await ensureBuiltinViews(source.ctx);
+    const inbox = builtinViewId(source.ctx, 'inbox');
+    const s = await source.schema();
+    const view = (await getView(source.ctx, inbox))!;
+    await inTx(source.ctx, (tx) => updateViewTx(tx, source.ctx, s, inbox, { ...view, name: 'Capture' }));
+    await source.task({ title: 'Old task' });
+    const file = await exportData(source.ctx);
+
+    // A week later, a new install (its own fresh built-in views), then the import.
+    const target = createTestCore({ clock: testClock(Date.UTC(2026, 8, 27, 9, 0, 0)) });
+    await ensureBuiltinViews(target.ctx);
+    await importData(target.ctx, file, 'empty');
+    expect((await getView(target.ctx, inbox))?.name).toBe('Capture');
+  });
+
   it('[EXP-03] a merge import keeps ids and adds what is missing', async () => {
     const source = await populated();
     const file = await exportData(source.ctx);

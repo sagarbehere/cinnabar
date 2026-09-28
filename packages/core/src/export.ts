@@ -62,7 +62,9 @@ export async function importData(ctx: CoreContext, file: unknown, mode: 'empty' 
     for (const r of rows) {
       const id = String(r.id);
       const current = existing.get(id);
-      if (current && stamp(r) <= stamp(current)) {
+      // [EXP-05] A merge keeps the newer row. [EXP-02] An empty account holds only what the app made
+      // for itself (built-in views, settings), so the file's rows replace them.
+      if (current && mode === 'merge' && stamp(r) <= stamp(current)) {
         skipped++;
         continue;
       }
