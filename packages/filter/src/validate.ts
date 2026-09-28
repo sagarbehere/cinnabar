@@ -95,7 +95,7 @@ function elementProblem(field: FieldInfo, v: Literal): string | null {
     case 'boolean':
       return typeof v === 'boolean' ? null : `${field.alias} needs true or false.`;
     case 'status':
-      return (STATUS_VALUES as readonly Literal[]).includes(v) ? null : `Status is open, done or cancelled.`;
+      return (STATUS_VALUES as readonly Literal[]).includes(v) ? null : `Status is open or done.`;
     case 'tags':
       // [DATA-08] lowercase, no leading "#", no surrounding whitespace.
       return typeof v === 'string' && v !== '' && v === v.trim() && !v.startsWith('#') && v === v.toLowerCase()

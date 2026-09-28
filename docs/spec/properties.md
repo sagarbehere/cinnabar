@@ -19,7 +19,7 @@ User-defined properties are stored as `property_def` rows ([data-model.md](data-
 - **[PROP-03]** Settings → Properties supports creating, editing and deleting user properties.
 - **[PROP-04]** Built-in fields (Title, Notes, Status, Do date, Due date, Deadline, Tags, Inbox, Someday) are listed; their key, type and deletion are locked, because the app depends on them. Their "Inherited by subtasks" setting is not ([PROP-17]).
 
-The mock lists Status as "open / done". The data model has `open | done | cancelled`; the model wins.
+The mock lists Status as "open / done", which matches the data model since ADR 024.
 
 ## Key rename
 

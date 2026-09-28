@@ -133,7 +133,7 @@ function resolveLiteral(raw: RawValue, field: FieldInfo, loc: PeggyLocation): Li
       return raw.kind === 'bool' ? raw.v : fail('true or false');
     case 'status': {
       const v = raw.kind === 'word' || raw.kind === 'string' ? raw.v : '';
-      return (STATUS_VALUES as readonly string[]).includes(v) ? v : fail('open, done or cancelled');
+      return (STATUS_VALUES as readonly string[]).includes(v) ? v : fail('open or done');
     }
     case 'tags':
       return raw.kind === 'word' || raw.kind === 'string' ? normalizeTag(raw.v) : fail('a tag');

@@ -96,7 +96,7 @@ export function ruleFromRow(ctx: SchemaContext, row: RuleRow): RuleParse {
       return { ok: false, error: 'Use a date (2026-10-01), today, tomorrow, end_of_week… or today+3d.' };
     }
     case 'status':
-      return ['open', 'done', 'cancelled'].includes(text) ? rule(text) : { ok: false, error: 'Status is open, done or cancelled.' };
+      return ['open', 'done'].includes(text) ? rule(text) : { ok: false, error: 'Status is open or done.' };
     case 'select':
     case 'multi_select': {
       const opt = f.property?.options?.find((o) => o.label.toLowerCase() === text.toLowerCase());

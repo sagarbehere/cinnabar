@@ -23,7 +23,7 @@ All synced tables live in the storage layer (`packages/storage`). `core` sees th
 | order_key | text | fractional index among siblings (`fractional-indexing` package) |
 | title | text | required, non-empty |
 | notes | text \| null | plain text / Markdown |
-| status | `open` \| `done` \| `cancelled` | |
+| status | `open` \| `done` | a stored `cancelled` is converted to `done` ([DATA-33]) |
 | completed_at | timestamp \| null | set when status leaves `open` |
 | do_date | `YYYY-MM-DD` \| null | "when I intend to do it". Floating local date |
 | do_time | `HH:MM` \| null | optional |
@@ -39,8 +39,8 @@ All synced tables live in the storage layer (`packages/storage`). `core` sees th
 Custom property values live in the `task_prop` table and tags in the `task_tag` table below, not on `task` (ADR 014, gate G6; OQ-11).
 
 - **[DATA-05]** A task's `title` is required and must be non-empty; a mutation that would violate this is rejected.
-- **[DATA-06]** `status` is one of `open`, `done`, `cancelled`.
-- **[DATA-07]** `completed_at` is set when status changes from `open` to `done` or `cancelled`, and cleared to null when the task is reopened.
+- **[DATA-06]** `status` is `open` or `done` (ADR 024).
+- **[DATA-07]** `completed_at` is set when status changes from `open` to `done`, and cleared to null when the task is reopened.
 - **[DATA-08]** Tags are stored lowercase without a leading `#`. Input such as `#Work` is normalised to `work`.
 - **[DATA-09]** Every mutation sets `updated_at` and `updated_by` (the device label). Creation also sets `created_at` and `created_by`.
 - **[DATA-10]** `do_time` is optional and, when set, is `HH:MM`.
@@ -48,6 +48,7 @@ Custom property values live in the `task_prop` table and tags in the `task_tag` 
 - **[DATA-30]** `someday` is a synced, inherited boolean column on `task` ([DATA-31]), written `someday` and `!someday` in filters. It replaces the `#someday` tag (ADR 020). (phase 3)
 - **[DATA-31]** Inherited fields: every field whose "Inherited by subtasks" setting is on ([PROP-17]); by default `inbox`, `someday`, `due_date` and `deadline`. The setting for built-in fields is the synced setting `inherited_fields` (a map of field → yes/no); for user properties it is `property_def.inherited`. A task's *effective* value is its own value if set, otherwise its nearest ancestor's that is set, otherwise empty (no, for booleans). A yes/no field can be overridden with no; a date can be overridden only with another date. `tasks_v` exposes the effective value under the field's name, which filters and chips use, and the task's own value as `<name>__own`. It is computed at query time down the tree, like `depth`, and never stored ([DATA-01]). (phase 3)
 - **[DATA-32]** Migration for ADR 020, run once per account like [DATA-29] and recorded in `migration.inherited_fields`: every `inbox` = no becomes unset; every `inbox` = yes whose parent is effectively in the Inbox becomes unset (it inherits); every task tagged `#someday` gets `someday` = yes and loses the tag; the Inbox, Anytime and Someday built-in views move to their new filters unless the user edited them; and the All tasks view is created. (phase 3)
+- **[DATA-33]** Migration for ADR 024. Whenever the app loads or refreshes its data, every task whose stored status is `cancelled` (from older data, an import, or a device on an older version) becomes `done`, keeping its `completed_at`. Once per account, recorded in `migration.no_cancelled`, the Logbook moves from `done | cancelled` to `done` unless the user edited it. Other views that mention `cancelled` keep working (that part matches nothing); the view editor flags the value when the view is next edited. (phase 3)
 - **[DATA-29]** Migration: the first time a version with `inbox` opens an account, it flags every open task matching the previous Inbox filter (`open & no parent & no do & no tags & child_count = 0`) and records this in the synced setting `migration.inbox_flag`, so it runs once per account rather than once per device. (phase 3)
 
 ## `property_def`
@@ -113,7 +114,7 @@ One row per (task, tag).
 
 ## Local-only state (not synced)
 
-UI state: expanded nodes, "Show N completed" expansion, pane width, last view, theme override.
+UI state: expanded nodes, pane width, last view, theme override.
 
 - **[DATA-13]** Local-only UI state is stored outside the synced tables and never reaches the relay. With Evolu this means tables whose names start with `_`, which never sync. (phase 2)
 

@@ -12,13 +12,12 @@ defineEmits<{ toggle: [] }>();
     role="checkbox"
     tabindex="-1"
     class="checkbox"
-    :class="{ done: status === 'done', cancelled: status === 'cancelled' }"
+    :class="{ done: status === 'done' }"
     :aria-checked="status !== 'open'"
     :aria-label="label"
     @click.stop="$emit('toggle')"
   >
     <Icon v-if="status === 'done'" name="tick" :size="11" :stroke="3.5" />
-    <Icon v-else-if="status === 'cancelled'" name="close" :size="11" :stroke="3" />
   </button>
 </template>
 
@@ -41,10 +40,5 @@ defineEmits<{ toggle: [] }>();
 .checkbox.done {
   background: var(--acc);
   border-color: var(--acc);
-}
-
-.checkbox.cancelled {
-  border-color: var(--mute);
-  color: var(--mute);
 }
 </style>

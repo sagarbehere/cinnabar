@@ -78,7 +78,7 @@ describe('hierarchy display', () => {
       ['Todo app', 4], ['Evolu spike', 1], ['Raw SQL WHERE', 0], ['Relay', 0], ['Call electrician', 0],
     ]);
     // A view whose filter matches completed tasks (the Logbook) shows them like any match.
-    const logbook = parseFilter('done | cancelled', schema.filter);
+    const logbook = parseFilter('done', schema.filter);
     if (!logbook.ok) throw new Error();
     const lb = await displayFilter(t.ctx, schema, logbook.filter, 'context');
     expect(lines(lb)).toEqual(['Todo app', '  Evolu spike', '    Vue wrapper']);

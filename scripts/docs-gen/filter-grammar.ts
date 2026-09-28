@@ -19,7 +19,7 @@ const EXAMPLES = [
   'deadline within next 7d',
   'estimate < 60m & energy = high',
   'no do & no parent            # Inbox',
-  'done | cancelled',
+  'open | done',
   'tags has_any [work, "deep work"] & !(#someday)',
   'do_date >= today-3d & due in next_week',
 ];

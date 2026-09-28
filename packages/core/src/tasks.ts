@@ -43,7 +43,7 @@ function validatePatch(patch: TaskPatch): Row {
         out.title = v.trim();
         break;
       case 'status':
-        if (!v || !(STATUS_VALUES as readonly string[]).includes(v)) throw new CoreError('Status must be open, done or cancelled.');
+        if (!v || !(STATUS_VALUES as readonly string[]).includes(v)) throw new CoreError('Status must be open or done.');
         out.status = v;
         break;
       case 'do_date':

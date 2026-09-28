@@ -51,7 +51,7 @@ export const BUILTIN_FIELDS: readonly FieldInfo[] = [
   { name: 'open_child_count', alias: 'open_child_count', type: 'number', settable: false },
 ];
 
-export const STATUS_VALUES = ['open', 'done', 'cancelled'] as const;
+export const STATUS_VALUES = ['open', 'done'] as const; // ADR 024: no cancelled
 
 /** Words with a meaning in the text syntax. Property keys may not use them ([DATA-26]). */
 export const KEYWORDS = [

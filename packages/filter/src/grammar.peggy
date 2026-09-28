@@ -88,7 +88,7 @@ Range
   / ("past" !WordChar) __ n:Int "d" !WordChar { return { kind: 'range', rel: { pastDays: n } }; }
 
 StatusWord
-  = v:$("open" / "done" / "cancelled") !WordChar { return v; }
+  = v:$("open" / "done") !WordChar { return v; }
 
 TaskRef
   = "id:" s:String { return { id: s }; }

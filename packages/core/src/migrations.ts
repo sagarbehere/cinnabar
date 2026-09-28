@@ -89,3 +89,31 @@ export async function migrateInheritedFields(ctx: CoreContext): Promise<boolean>
   return true;
 }
 
+
+/** The Logbook's filter before ADR 024, as stored (`done | cancelled`). */
+const LOGBOOK_WITH_CANCELLED = JSON.stringify({ any: [{ field: 'status', op: 'eq', value: 'done' }, { field: 'status', op: 'eq', value: 'cancelled' }] });
+
+/**
+ * [DATA-33] ADR 024: a task is open or done. Converts any stored `cancelled` (older data, an import,
+ * a device on an older version) to `done`, keeping `completed_at`. Cheap when there are none, so
+ * it runs whenever the app loads or refreshes. Returns how many it converted.
+ */
+export async function convertCancelled(ctx: CoreContext): Promise<number> {
+  const rows = await ctx.storage.query<{ id: string }>({ sql: "SELECT id FROM task WHERE status = 'cancelled'", params: [] });
+  if (rows.length) await inTx(ctx, async (tx) => { for (const { id } of rows) await tx.update('task', id, { status: 'done' }); });
+  return rows.length;
+}
+
+/** [DATA-33] Once per account: the Logbook moves to `done` unless the user edited it. Returns whether it ran. */
+export async function migrateNoCancelled(ctx: CoreContext): Promise<boolean> {
+  const KEY = 'migration.no_cancelled';
+  if (await getSetting(ctx, KEY)) return false;
+  const id = builtinViewId(ctx, 'logbook');
+  const [row] = await ctx.storage.query<{ filter: string }>({ sql: 'SELECT filter FROM view WHERE id = ? AND isDeleted IS NOT 1', params: [id] });
+  const seed = BUILTIN_VIEWS.find((s) => s.key === 'logbook')!;
+  await inTx(ctx, async (tx) => {
+    if (row?.filter === LOGBOOK_WITH_CANCELLED) await tx.update('view', id, { filter: JSON.stringify(seedFilter(seed)) });
+    await setSettingTx(tx, ctx, KEY, ctx.clock.now());
+  });
+  return true;
+}

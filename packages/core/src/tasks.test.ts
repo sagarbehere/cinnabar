@@ -24,13 +24,14 @@ describe('task fields', () => {
     await expect(inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, id, { title: '' }))).rejects.toThrow('A task needs a title.');
   });
 
-  it('[DATA-06] status is open, done or cancelled', async () => {
+  it('[DATA-06] status is open or done', async () => {
     const t = createTestCore();
     const id = await t.task({ title: 'x' });
     expect((await row(t, id)).status).toBe('open');
-    await expect(inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, id, { status: 'paused' }))).rejects.toThrow(/open, done or cancelled/);
-    await inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, id, { status: 'cancelled' }));
-    expect((await row(t, id)).status).toBe('cancelled');
+    await expect(inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, id, { status: 'paused' }))).rejects.toThrow(/open or done/);
+    await expect(inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, id, { status: 'cancelled' }))).rejects.toThrow(/open or done/);
+    await inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, id, { status: 'done' }));
+    expect((await row(t, id)).status).toBe('done');
   });
 
   it('[DATA-07] completed_at is set when leaving open and cleared on reopen', async () => {
@@ -40,8 +41,8 @@ describe('task fields', () => {
     await inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, id, { status: 'done' }));
     const done = (await row(t, id)).completed_at as string;
     expect(done).toMatch(/^2026-09-27T09:00:\d\d\.000Z$/);
-    await inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, id, { status: 'cancelled' }));
-    expect((await row(t, id)).completed_at).toBe(done); // done → cancelled keeps the original time
+    await inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, id, { status: 'done' }));
+    expect((await row(t, id)).completed_at).toBe(done); // done again keeps the original time
     await inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, id, { status: 'open' }));
     expect((await row(t, id)).completed_at).toBeNull();
   });
@@ -265,12 +266,12 @@ describe('hierarchy', () => {
     const t = createTestCore();
     const p = await t.task({ title: 'P' });
     const c1 = await t.task({ title: 'c1', parentId: p });
-    const c2 = await t.task({ title: 'c2', parentId: p, status: 'cancelled' });
+    const c2 = await t.task({ title: 'c2', parentId: p, status: 'done' });
     const g = await t.task({ title: 'g', parentId: c1 });
     expect((await openDescendantIds(t.ctx, p)).sort()).toEqual([c1, g].sort()); // "Complete all 2 subtasks?"
     await inTx(t.ctx, (tx) => completeTaskTx(tx, t.ctx, p));
     for (const id of [p, c1, g]) expect((await row(t, id)).status).toBe('done');
-    expect((await row(t, c2)).status).toBe('cancelled');
+    expect((await row(t, c2)).status).toBe('done'); // already closed: untouched
 
     const q = await t.task({ title: 'Q' });
     const q1 = await t.task({ title: 'q1', parentId: q });

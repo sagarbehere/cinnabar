@@ -122,8 +122,8 @@ describe('invert', () => {
 
   it('[INV-20] in with one value sets it; several values, neq, nin and not_empty are uninvertible', () => {
     expect(inv(text('status in [open]'), task({ status: 'done' }))).toEqual({ ok: true, changes: [{ field: 'status', action: 'set', value: 'open' }] });
-    expect(inv(text('done | cancelled'))).toEqual(uninvertible(/"any" group/));
-    expect(inv(text('status in [done, cancelled]'))).toEqual(uninvertible(/Several values/));
+    expect(inv(text('done | #errand'))).toEqual(uninvertible(/"any" group/));
+    expect(inv(text('priority in [P1, P2]'))).toEqual(uninvertible(/Several values/));
     expect(inv(text('status != open'))).toEqual(uninvertible(/no single value/));
     expect(inv(text('has do'))).toEqual(uninvertible(/no single value/));
   });
@@ -154,7 +154,7 @@ describe('invert', () => {
 
   it('[INV-24] merged changes are re-checked and rejected if the task still does not match', () => {
     // Setting status → open satisfies the first child but makes "done" impossible.
-    expect(inv(text('open & done'), task({ status: 'cancelled' }))).toEqual(uninvertible(/Conflicting|No single change/));
+    expect(inv(text('open & done'), task({ status: 'done' }))).toEqual(uninvertible(/Conflicting|No single change/));
     const f = text('do >= today & do <= today');
     expect(inv(f)).toEqual({ ok: true, changes: [{ field: 'do_date', action: 'set', value: '2026-09-27' }] });
   });

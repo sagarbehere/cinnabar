@@ -18,7 +18,7 @@ canonical form ([FILT-05], [FILT-06]).
 | `deadline within next 7d` | `deadline within next 7d` |
 | `estimate < 60m & energy = high` | `estimate < 1h & energy = high` |
 | `no do & no parent            # Inbox` | `no do & no parent` |
-| `done \| cancelled` | `done \| cancelled` |
+| `open \| done` | `open \| done` |
 | `tags has_any [work, "deep work"] & !(#someday)` | `tags has_any [work, "deep work"] & !#someday` |
 | `do_date >= today-3d & due in next_week` | `do >= today-3d & due in next_week` |
 
@@ -120,7 +120,7 @@ Range
   / ("past" !WordChar) __ n:Int "d" !WordChar { return { kind: 'range', rel: { pastDays: n } }; }
 
 StatusWord
-  = v:$("open" / "done" / "cancelled") !WordChar { return v; }
+  = v:$("open" / "done") !WordChar { return v; }
 
 TaskRef
   = "id:" s:String { return { id: s }; }

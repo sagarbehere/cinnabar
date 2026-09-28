@@ -77,7 +77,7 @@ export const BUILTIN_VIEWS: readonly Seed[] = [
     drop_rules: [{ field: 'do_date', action: 'clear' }],
   },
   {
-    key: 'logbook', name: 'Logbook', icon: 'check', filter: 'done | cancelled', sort: { kind: 'fields', fields: [{ field: 'completed_at', dir: 'desc' }] },
+    key: 'logbook', name: 'Logbook', icon: 'check', filter: 'done', sort: { kind: 'fields', fields: [{ field: 'completed_at', dir: 'desc' }] },
     group_by: null, drop_rules: [{ field: 'status', action: 'set', value: 'done' }],
   },  // [VIEW-15] Every task is always somewhere visible. New tasks created here go to the Inbox ([DROP-12]).
   {

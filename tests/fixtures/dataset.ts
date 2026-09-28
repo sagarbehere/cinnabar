@@ -29,7 +29,7 @@ interface FixtureTask {
   id: string;
   title: string;
   parent?: string;
-  status?: 'open' | 'done' | 'cancelled';
+  status?: 'open' | 'done';
   do?: string;
   due?: string;
   deadline?: string;
@@ -62,7 +62,7 @@ export const FIXTURE_TASKS: FixtureTask[] = [
   { id: 'electrician', title: 'Call electrician about the inverter', parent: 'home', do: '2026-09-27', tags: ['calls'], props: { estimate: 15, energy: E('high'), context: C('Phone') } },
   { id: 'car-insurance', title: 'Renew car insurance', parent: 'home', do: '2026-09-27', deadline: '2026-09-29', props: { priority: P('P1') } },
   { id: 'water-purifier', title: 'Service the water purifier', parent: 'home', do: '2026-09-30', props: { priority: P('P2') } },
-  { id: 'gym', title: 'Renew gym membership', parent: 'home', status: 'cancelled', completedAt: '2026-09-20T08:00:00.000Z' },
+  { id: 'gym', title: 'Renew gym membership', parent: 'home', status: 'done', completedAt: '2026-09-20T08:00:00.000Z' },
   { id: 'finances', title: 'Finances' },
   { id: 'property-tax', title: 'Pay property tax', parent: 'finances', do: '2026-09-27', due: '2026-09-30', tags: ['admin'] },
   { id: 'invoice', title: 'Send invoice', parent: 'finances', do: '2026-09-24', props: { priority: P('P1'), estimate: 30, context: C('Laptop') } },

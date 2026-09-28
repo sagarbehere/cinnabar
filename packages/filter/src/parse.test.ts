@@ -113,7 +113,7 @@ describe('validation', () => {
   it('[FILT-17] rejects values of the wrong shape', () => {
     expect(validateFilter({ field: 'do_date', op: 'eq', value: '2026-02-30' }, schema)[0]?.message).toMatch(/needs a date/);
     expect(validateFilter({ field: 'estimate', op: 'eq', value: 1.5 }, schema)[0]?.message).toMatch(/duration/);
-    expect(validateFilter({ field: 'status', op: 'eq', value: 'paused' }, schema)[0]?.message).toMatch(/open, done or cancelled/);
+    expect(validateFilter({ field: 'status', op: 'eq', value: 'paused' }, schema)[0]?.message).toMatch(/open or done/);
     expect(validateFilter({ field: 'tags', op: 'contains', value: 'Work' }, schema)[0]?.message).toMatch(/lowercase/);
     expect(validateFilter({ field: 'tags', op: 'contains', value: 'deep work' }, schema)).toEqual([]);
     expect(validateFilter({ field: 'tags', op: 'contains', value: '#work' }, schema)[0]?.message).toMatch(/leading/);

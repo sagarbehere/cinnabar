@@ -71,7 +71,7 @@ describe('built-in views', () => {
       Anytime: { filter: 'open & no do & !someday', sort: { kind: 'manual' }, group: { by: 'root' }, rules: [] },
       Someday: { filter: 'open & someday', sort: { kind: 'manual' }, group: { by: 'root' }, rules: [{ field: 'do_date', action: 'clear' }] },
       Logbook: {
-        filter: 'done | cancelled', sort: { kind: 'fields', fields: [{ field: 'completed_at', dir: 'desc' }] }, group: null,
+        filter: 'done', sort: { kind: 'fields', fields: [{ field: 'completed_at', dir: 'desc' }] }, group: null,
         rules: [{ field: 'status', action: 'set', value: 'done' }],
       },
       'All tasks': { filter: '', sort: { kind: 'manual' }, group: { by: 'root' }, rules: [{ field: 'inbox', action: 'set', value: true }] },

@@ -43,7 +43,7 @@ test.describe('layout', () => {
       'This week': 'open · do in this_week · by do date',
       Anytime: 'open · no do · !someday · by top-level task',
       Someday: 'open · someday · by top-level task',
-      Logbook: 'done | cancelled',
+      Logbook: 'done',
       'All tasks': 'all tasks · by top-level task', // [VIEW-15]
     };
     for (const [n, [name, summary]] of Object.entries(expected).entries()) {

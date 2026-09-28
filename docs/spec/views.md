@@ -28,7 +28,7 @@ A view is filter + layout + display + drop rules (ADR 008). There is no project 
 | This week | `open & do in this_week` | group by do date | inferred: do → today |
 | Anytime | `open & no do & !someday` | group by top-level task | inferred: clear do; someday → no |
 | Someday | `open & someday` | group by top-level task | inferred: someday → yes; **explicit:** clear do |
-| Logbook | `done \| cancelled` | completed_at ↓ | **explicit:** status → done |
+| Logbook | `done` | completed_at ↓ | **explicit:** status → done |
 | All tasks | *(no filter: every task, completed included)* | group by top-level task; manual | **explicit:** inbox → yes (applies to new tasks, [DROP-12]) |
 
 Every view's inferred rules also include status → open when its filter requires `open`.

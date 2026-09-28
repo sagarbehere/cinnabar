@@ -47,7 +47,7 @@ export async function loadLargeDataset(
     ids.push(id);
     deepest = Math.max(deepest, depth);
     const r = random();
-    const status = r < 0.7 ? 'open' : r < 0.95 ? 'done' : 'cancelled';
+    const status = r < 0.7 ? 'open' : 'done';
     const doOffset = random() < 0.6 ? Math.floor(random() * 60) - 30 : null;
     const doDate = doOffset === null ? null : new Date(Date.UTC(2026, 8, 27 + doOffset)).toISOString().slice(0, 10);
     ops.push({

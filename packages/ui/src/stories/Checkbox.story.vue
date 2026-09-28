@@ -5,7 +5,7 @@ import ThemePair from './ThemePair.vue';
 
 <template>
   <Story title="Checkbox" group="rows">
-    <Variant v-for="status in ['open', 'done', 'cancelled']" :key="status" :title="status">
+    <Variant v-for="status in ['open', 'done']" :key="status" :title="status">
       <ThemePair><Checkbox :status="status" :label="`A ${status} task`" /></ThemePair>
     </Variant>
   </Story>

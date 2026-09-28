@@ -35,7 +35,7 @@ const ROWS: TaskRow[] = [
   { id: 't5', title: 'Evolu spike', status: 'open', ancestor_ids: ['t1'], parent_id: 't1', tags: [], do_date: '2026-09-21', deadline: '2026-10-03', priority: 'o-p2', priority__rank: 1, estimate: 120, depth: 1 },
   { id: 't6', title: 'Raw SQL WHERE', status: 'open', ancestor_ids: ['t5', 't1'], parent_id: 't5', tags: ['sync', 'spike'], do_date: '2026-09-28', priority: 'o-p3', priority__rank: 2, estimate: 60, depth: 2 },
   { id: 't7', title: 'Call electrician', status: 'done', ancestor_ids: [], parent_id: null, tags: ['calls'], do_date: null, energy: 'o-high', energy__rank: 0, estimate: 15, depth: 0 },
-  { id: 't8', title: 'Straße', status: 'cancelled', ancestor_ids: [], parent_id: null, tags: null, energy: null, due_date: '2026-10-05', depth: 0 },
+  { id: 't8', title: 'Straße', status: 'done', ancestor_ids: [], parent_id: null, tags: null, energy: null, due_date: '2026-10-05', depth: 0 },
 ];
 
 beforeAll(() => {
@@ -105,7 +105,7 @@ describe('SQL compilation', () => {
         id: fc.constant(''),
         title: fc.constantFrom('Todo app', 'straße', 'Call', '', null),
         notes: fc.constantFrom('a;b', null, ''),
-        status: fc.constantFrom('open', 'done', 'cancelled'),
+        status: fc.constantFrom('open', 'done'),
         do_date: fc.constantFrom(null, '2026-09-20', '2026-09-27', '2026-09-28', '2026-10-31'),
         deadline: fc.constantFrom(null, '2026-09-30'),
         created_at: fc.constantFrom('2026-09-27T09:30:00.000Z', '2026-09-26T23:59:59.999Z'),

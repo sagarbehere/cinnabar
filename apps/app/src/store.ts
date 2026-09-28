@@ -2,7 +2,7 @@
 // a command ([CMD-02]).
 import {
   blankTaskRow, builtinViewId, CoreError, createContext, createDefaultRegistry, displayOutline, dropRuleProblems, ensureBuiltinViews,
-  formatKeys, isDropTarget, loadSchema, loadSidebarGroups, loadViews, migrateInboxFlag, migrateInheritedFields, moveToTargets, planViewRules, previewTypeChange, propertyUsage, queryTasks,
+  convertCancelled, formatKeys, isDropTarget, loadSchema, loadSidebarGroups, loadViews, migrateInboxFlag, migrateInheritedFields, migrateNoCancelled, moveToTargets, planViewRules, previewTypeChange, propertyUsage, queryTasks,
   repairCycles, UndoStack, viewNeedsRepair, weekStart, withTasksView,
   type Clock, type CommandContext, type CommandEvent, type LocalState, type OutlineItem, type PropertyDef, type Schema, type UiActions,
   type View, type ViewInput,
@@ -66,6 +66,8 @@ export async function createAppStore(o: AppOptions) {
   await ensureBuiltinViews(core);
   await migrateInboxFlag(core); // [DATA-29] once per account
   await migrateInheritedFields(core); // [DATA-32]
+  await migrateNoCancelled(core); // [DATA-33]
+  await convertCancelled(core);
   await repairCycles(core);
   const builtinKeyOf = new Map(Object.keys(BUILTIN_STYLE).map((k) => [builtinViewId(core, k), k]));
 
@@ -216,6 +218,7 @@ export async function createAppStore(o: AppOptions) {
         await loadRows([...new Set([...state.rows.keys(), ...headings, ...state.selection])], true);
         state.selection = state.selection.filter((id) => state.rows.has(id));
         await pruneLingering();
+        await convertCancelled(core); // [DATA-33] e.g. from an import or an older device
         await repairCycles(core);
       } while (again);
     })();
