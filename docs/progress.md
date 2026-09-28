@@ -129,7 +129,7 @@ Most bugs found during the daily-use fixes fell into these patterns. Check new w
 - **Read** `CLAUDE.md`, then this file, then `phases.md` and the spec files for the task at hand. Assistant memory also holds the owner's standing preferences and tooling gotchas.
 - **The owner's standing decisions** (also in `product.md` and the ADRs):
   - npm, Node LTS, TypeScript 7;
-  - local git only (no remote yet);
+  - git remote `origin` = `git@github.com:sagarbehere/cinnabar.git` (private, SSH, since 2026-09-29); push after every commit. The pre-push hook runs `npm run verify` first, so a push takes a few minutes;
   - no Xcode or Docker Desktop; iPhone as a PWA;
   - AGPL for the app, MIT for `packages/filter`;
   - leave `/Users/sagar/experiments/finzytrack` alone;
