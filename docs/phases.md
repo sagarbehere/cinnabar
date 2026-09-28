@@ -51,7 +51,7 @@ Tauri shell, tokens, AppShell, Sidebar, TaskList (virtualized, tree, context and
 ## Phase 3 — Views, drag and drop, properties settings
 
 View editor (Builder / Text / SQL), Pin as view, sidebar groups, drag to re-nest, drop onto views with a callout and fading, Move to…, Settings → Properties including rename, type change and delete flows.
-**Exit:** all VIEW, DROP and PROP IDs tested; drag E2E passes; drop behavior matches the mocks. JSON export/import works. **The owner uses the macOS app daily for two weeks before Phase 4 starts.** **State (2026-09-27): code complete and `phase:exit` passes; the two weeks of daily use started 2026-09-27. See [progress.md](progress.md).**
+**Exit:** all VIEW, DROP and PROP IDs tested; drag E2E passes; drop behavior matches the mocks. JSON export/import works. **The owner uses the macOS app daily for two weeks before Phase 4 starts.** **State (2026-09-27): code complete and `phase:exit` passes; the two weeks of daily use started 2026-09-27; the owner confirmed drop behavior matches the mocks on 2026-09-29. See [progress.md](progress.md).**
 
 ## Phase 4 — Linux VPS: relay and Hermes agent
 

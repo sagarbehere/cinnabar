@@ -1,6 +1,6 @@
 # 028. Tasks keep their own creation time, so an import restores it
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-09-28
 
 ## Context

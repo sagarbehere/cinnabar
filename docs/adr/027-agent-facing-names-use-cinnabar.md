@@ -1,6 +1,6 @@
 # 027. The MCP server and the agent's system user are named after the app
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-09-28
 
 ## Context

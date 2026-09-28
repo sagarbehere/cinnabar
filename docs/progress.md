@@ -2,7 +2,7 @@
 
 Where development stands, what is waiting on whom, and what to do next. Keep this file current: update it at the end of every session that changes the state below. The rules themselves live in `spec/`, the reasons in `adr/`; this file only says where we are.
 
-_Last updated: 2026-09-28, end of the second daily-use session (27 commits after `7a0f5e5`; ADRs 021–025 written and accepted)._
+_Last updated: 2026-09-29: ADRs 027–029 (the rename to Cinnabar) accepted, the owner's data moved into the renamed app, and the drop-behavior check passed._
 
 ## Phases
 
@@ -61,9 +61,9 @@ Not obvious from the spec; read these before changing the list:
 
 ## Waiting on the owner
 
-0. **Accept ADRs 027–029** (the rename to Cinnabar: agent-facing names, the task `created_at` column, the new bundle id / storage name / export format), and **move the data** into the new app once by export and import (2026-09-28).
-1. **Two weeks of daily use of the macOS app** (a Phase 3 exit criterion), which started 2026-09-27. The owner reports bugs and design issues as they come; fix them before Phase 4.
-2. **"Drop behavior matches the mocks"** (a Phase 3 exit criterion, a manual check). The known differences are in `design/README.md`, deviations 1–8.
+1. **Two weeks of daily use of the macOS app** (a Phase 3 exit criterion), which started 2026-09-27 (so until about 2026-10-11). The owner reports bugs and design issues as they come; fix them before Phase 4.
+
+Done: "drop behavior matches the mocks" (the other manual Phase 3 exit criterion) was confirmed by the owner on 2026-09-29; the owner's data was moved into the renamed app by export and import on 2026-09-29 (the toast's "12 updated" were the new account's own built-in views and settings rows, replaced by the file's per [EXP-02]).
 
 ## The owner's own open notes (seen in their task list, not yet discussed)
 
@@ -111,7 +111,7 @@ Most bugs found during the daily-use fixes fell into these patterns. Check new w
    - add a test that reproduces it and fails on the old code, fix it, run `npm run verify`, commit with the spec IDs (plus `no-spec-change:` / `visual-change:` lines when they apply), and rebuild the app;
    - for visual choices, render the options and open them on the owner's screen (`open <png>`) before asking;
    - update this file.
-2. **When the owner confirms the two weeks and the drop-behavior check** (OQ-14 and OQ-17 were approved on 2026-09-28):
+2. **When the owner confirms the two weeks** (the drop-behavior check passed 2026-09-29; OQ-14 and OQ-17 were approved on 2026-09-28):
    - run `npm run phase:exit`;
    - set `docs/status.json` to `{"phase": 4}`, commit ("start Phase 4");
    - plan Phase 4 from `phases.md`:
@@ -140,4 +140,4 @@ Most bugs found during the daily-use fixes fell into these patterns. Check new w
   - `?seed=fixture&today=2026-09-27`: fixture data, fixed date;
   - `?seed=large`;
   - `?linger=1500`: shorter countdowns for tests.
-- **ADRs 000–026 are accepted; ADRs 027–029 (the rename to Cinnabar) are proposed.** ADR 019 is partly superseded by 020 and amended by 021 and 025; ADR 023 supersedes OQ-02. **Open questions:** OQ-18 (a small local AI model for typed input) is deferred until after Phase 4; all others are resolved.
+- **Every ADR (000–029) is accepted.** ADR 019 is partly superseded by 020 and amended by 021 and 025; ADR 023 supersedes OQ-02. **Open questions:** OQ-18 (a small local AI model for typed input) is deferred until after Phase 4; all others are resolved.

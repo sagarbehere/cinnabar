@@ -1,6 +1,6 @@
 # 029. The permanent identifiers are renamed to Cinnabar, once, before sync
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-09-28
 
 ## Context
