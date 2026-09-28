@@ -340,7 +340,7 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
             @keydown="onEntryKey"
           />
           <!-- [UI-52] Once there's a title to save: which key finishes and which adds another (ADR 026). -->
-          <span v-if="entryText.trim()" id="entry-hint" class="entry-hint"><b>⏎</b> done · <b>⇧⏎</b> add another</span>
+          <span v-if="entryText.trim()" id="entry-hint" class="entry-hint"><b>⏎</b> done <span class="sep">·</span> <b>⇧⏎</b> add another</span>
         </div>
         <TaskRow
           v-else-if="r.row.kind === 'task'"
@@ -506,6 +506,10 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
 
 .entry-hint b {
   font-weight: 500;
+}
+
+.entry-hint .sep {
+  margin: 0 4px;
 }
 
 /* [UI-52] A narrow list keeps the whole row for the title. */
