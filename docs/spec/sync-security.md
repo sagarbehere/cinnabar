@@ -45,7 +45,7 @@ Encryption, key derivation and the mnemonic are Evolu's.
 
 ## Agent replica
 
-- **[SYNC-13]** The agent service runs a headless replica (Node LTS, native SQLite) using the owner's mnemonic, read from a file readable only by the dedicated system user `todos-agent`. Its local SQLite database is not encrypted at rest, so its data directory is mode 0700 and owned by `todos-agent` (ADR 014). Its device label is `hermes`. (manual: check file ownership and permissions on the VPS)
+- **[SYNC-13]** The agent service runs a headless replica (Node LTS, native SQLite) using the owner's mnemonic, read from a file readable only by the dedicated system user `cinnabar-agent` (ADR 027). Its local SQLite database is not encrypted at rest, so its data directory is mode 0700 and owned by `cinnabar-agent` (ADR 014). Its device label is `hermes`. (manual: check file ownership and permissions on the VPS)
 
 ## Fallback sync (only if Evolu fails a gate)
 

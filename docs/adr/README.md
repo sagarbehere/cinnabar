@@ -28,6 +28,7 @@
 | [024](024-no-cancelled-status.md) | Tasks are open or done; no cancelled status | accepted |
 | [025](025-five-second-linger.md) | Tasks leaving a view linger for 5 seconds | accepted |
 | [026](026-enter-finishes-entry.md) | In the entry row, Enter finishes and ⇧Enter adds another | accepted |
+| [027](027-agent-facing-names-use-cinnabar.md) | The MCP server and the agent's system user are named after the app | proposed |
 
 ## Rules
 

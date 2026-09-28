@@ -10,7 +10,7 @@ phase: 4
 ## Transport
 
 - **[AGENT-01]** The MCP server is exposed over stdio (preferred) or localhost HTTP. Nothing is exposed through the Cloudflare tunnel. (manual: confirm no tunnel route points at the agent)
-- **[AGENT-02]** The MCP server name is `todos`.
+- **[AGENT-02]** The MCP server name is `cinnabar` (ADR 027).
 
 ## Tools
 

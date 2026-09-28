@@ -61,6 +61,7 @@ Not obvious from the spec; read these before changing the list:
 
 ## Waiting on the owner
 
+0. **Accept ADR 027** (MCP server `cinnabar`, agent user `cinnabar-agent`; the owner asked for these names on 2026-09-28).
 1. **Two weeks of daily use of the macOS app** (a Phase 3 exit criterion), which started 2026-09-27. The owner reports bugs and design issues as they come; fix them before Phase 4.
 2. **"Drop behavior matches the mocks"** (a Phase 3 exit criterion, a manual check). The known differences are in `design/README.md`, deviations 1–8.
 
@@ -116,7 +117,7 @@ Most bugs found during the daily-use fixes fell into these patterns. Check new w
    - plan Phase 4 from `phases.md`:
      - enable sync: the onboarding flow ([UI-23]), a devices screen, the relay URL;
      - deploy the relay on the owner's VPS behind the Cloudflare tunnel (bypassed hostname, WAF rate limit, a 10-minute idle keepalive check);
-     - build `apps/agent`, a headless replica plus the MCP tools in `spec/agent-api.md`, with an audit log and a systemd unit running as a dedicated user. `create_task` puts top-level tasks in the Inbox ([AGENT-10]);
+     - build `apps/agent`, a headless replica plus the MCP tools in `spec/agent-api.md` (MCP server `cinnabar`, system user `cinnabar-agent`, ADR 027), with an audit log and a systemd unit running as a dedicated user. `create_task` puts top-level tasks in the Inbox ([AGENT-10]);
      - add conflict and reparent-race integration tests, and a chaos test for the exit criterion. Re-run the [UI-53] refresh tests against real sync.
 
      Phase 4 needs the owner: VPS access, the Cloudflare setup, and the relay URL. Ask before assuming.
@@ -124,6 +125,7 @@ Most bugs found during the daily-use fixes fell into these patterns. Check new w
 
 ## Resuming a session
 
+- **The repo folder** is `~/experiments/cinnabar` once the owner has renamed it from `~/experiments/cm-todo` (2026-09-28); start sessions there.
 - **Read** `CLAUDE.md`, then this file, then `phases.md` and the spec files for the task at hand. Assistant memory also holds the owner's standing preferences and tooling gotchas.
 - **The owner's standing decisions** (also in `product.md` and the ADRs):
   - npm, Node LTS, TypeScript 7;
@@ -138,4 +140,4 @@ Most bugs found during the daily-use fixes fell into these patterns. Check new w
   - `?seed=fixture&today=2026-09-27`: fixture data, fixed date;
   - `?seed=large`;
   - `?linger=1500`: shorter countdowns for tests.
-- **Every ADR (000–026) is accepted.** ADR 019 is partly superseded by 020 and amended by 021 and 025; ADR 023 supersedes OQ-02. **Open questions:** OQ-18 (a small local AI model for typed input) is deferred until after Phase 4; all others are resolved.
+- **ADRs 000–026 are accepted; ADR 027 (agent-facing names use cinnabar) is proposed.** ADR 019 is partly superseded by 020 and amended by 021 and 025; ADR 023 supersedes OQ-02. **Open questions:** OQ-18 (a small local AI model for typed input) is deferred until after Phase 4; all others are resolved.
