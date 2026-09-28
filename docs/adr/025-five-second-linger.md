@@ -1,6 +1,6 @@
 # 025. Tasks leaving a view linger for 5 seconds
 
-- Status: proposed
+- Status: accepted (by owner, 2026-09-28)
 - Date: 2026-09-28
 
 ## Context
