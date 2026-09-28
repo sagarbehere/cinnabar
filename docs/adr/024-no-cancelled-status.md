@@ -1,6 +1,6 @@
 # 024. Tasks are open or done; no cancelled status
 
-- Status: proposed
+- Status: accepted (by owner, 2026-09-28)
 - Date: 2026-09-28
 
 ## Context

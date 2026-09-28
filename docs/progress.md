@@ -46,8 +46,8 @@ _Last updated: 2026-09-28, after ADR 024 (no cancelled status)._
   - [UI-48]: when a selected task leaves the list, the detail pane closes and the next row is selected (owner chose closing over following, 2026-09-28).
   - [UI-04]: in a narrow window the filter pill wraps under the title instead of overlapping the date.
   - [FILT-14], [FILT-15], [UI-43] (owner's decisions, 2026-09-28): grouping by date no longer forces flat mode. In context mode a parent is repeated, dimmed, in each day group; rows are keyed `<task id>@<group>` so the cursor, clicks and screen readers tell the copies apart. Flat mode shows no parents, only a "↳" hint. Dimmed rows use style A.
-  - ADR 023 (**proposed**): views show only their matches (the "Show N completed" row, [UI-14]–[UI-16], is removed); parents show the number of open tasks below them at all levels ([UI-10]); the header shows the view's task count ([UI-04]).
-  - ADR 024 (**proposed**): no cancelled status; stored `cancelled` becomes `done` on every load/refresh, and the unedited Logbook moves to `done` ([DATA-06], [DATA-07], [DATA-33]).
+  - ADR 023 (accepted 2026-09-28): views show only their matches (the "Show N completed" row, [UI-14]–[UI-16], is removed); parents show the number of open tasks below them at all levels ([UI-10]); the header shows the view's task count ([UI-04]).
+  - ADR 024 (accepted 2026-09-28): no cancelled status; stored `cancelled` becomes `done` on every load/refresh, and the unedited Logbook moves to `done` ([DATA-06], [DATA-07], [DATA-33]).
   - ADR 022 (accepted 2026-09-28): date pickers have a month calendar built on Reka UI's `Calendar`, with `@internationalized/date` as a new direct dependency ([UI-47]). Reka handles the arrow keys and Enter; PageUp/PageDown and Home/End are ours.
 - **Checks as of ADR 024:**
   - `npm run verify` passes: 246 unit tests, 100 E2E tests (Chromium and WebKit) and 47 visual snapshots.
@@ -106,4 +106,4 @@ Known consequences of the current design. They are documented, not bugs, but the
   - `?seed=fixture&today=2026-09-27`: fixture data, fixed date;
   - `?seed=large`;
   - `?linger=1500`: shorter countdowns for tests.
-- **ADRs 000–022 are accepted; 023 and 024 are proposed.** ADR 019 is partly superseded by 020 and amended by 021. **Open questions:** OQ-14 and OQ-17 await review. OQ-18 (a small local AI model for typed input) is deferred until after Phase 4. All others are resolved.
+- **Every ADR (000–024) is accepted.** ADR 019 is partly superseded by 020 and amended by 021. **Open questions:** OQ-14 and OQ-17 await review. OQ-18 (a small local AI model for typed input) is deferred until after Phase 4. All others are resolved.

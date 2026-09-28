@@ -1,6 +1,6 @@
 # 023. Views show only what their filter matches; parents show their open subtasks
 
-- Status: proposed
+- Status: accepted (by owner, 2026-09-28)
 - Date: 2026-09-28
 
 ## Context
