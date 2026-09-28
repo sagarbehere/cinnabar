@@ -30,6 +30,7 @@ function onKey(e: KeyboardEvent) {
     return;
   }
   if (!s || s.state.picker) return; // the open picker handles its own keys
+  if ((e.target as Element | null)?.closest?.('[role=menu]')) return; // [UI-50] the right-click menu handles its own keys
   if (s.state.editingId) return; // an inline edit has started, even if its input isn't focused yet
   if (s.state.screen !== 'list') {
     // The editor and settings handle their own keys; Escape closes them from anywhere.
@@ -236,6 +237,9 @@ async function rename(id: string, title: string) {
       @open="(id) => (store!.select(id, 'replace'), (store!.state.detailOpen = true))"
       @range="(ids) => store!.loadRows(ids)"
       @drag-start="startDrag"
+      :menu="store.contextMenu.value"
+      @context="(key) => store!.onRowContext(key)"
+      @command="(id) => store!.run(id)"
     >
       <template #after>
         <button type="button" class="new-todo" @click="store.run('task.new')"><Icon name="plus" :size="16" />New to-do</button>

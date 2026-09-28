@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- Right-clicking a task opens a small menu: New task below, New subtask, Delete (each shows its key). With several tasks selected it offers Delete for all of them.
 - Keyboard: `⌫` (or Delete) deletes the selected tasks and their subtasks, with Undo in the toast ("Deleted “Plan trip” and 4 subtasks"). `⌘A` selects every task in the view, and `Esc` clears the selection once nothing else is open. With several tasks selected, the header says how many.
 - Date pickers (do date, due date, deadline and date properties) have a month calendar. Click a day, or press Tab to move into the calendar and use the arrow keys, PageUp/PageDown (month) and Home/End (week), then Enter. A date you type shows in the calendar. Weeks start on the day set in Settings.
 

@@ -489,6 +489,24 @@ export async function createAppStore(o: AppOptions) {
     }
   }
 
+  /** [UI-50] A right-click selects the row, unless it's already part of the selection. */
+  function onRowContext(key: string) {
+    if (!state.selection.includes(taskOfKey(key))) select(key, 'replace');
+    else state.activeId = key;
+  }
+
+  /** [UI-50] The right-click menu: commands from the registry, with their keys. */
+  const contextMenu = computed(() => {
+    const item = (id: string, label?: string, separator = false) => {
+      const keys = registry.get(id)?.keys?.[0]?.keys;
+      return { id, label: label ?? registry.get(id)?.title ?? id, ...(keys ? { keys: formatKeys(keys, o.platform) } : {}), ...(separator ? { separator } : {}) };
+    };
+    const n = state.selection.length;
+    if (n > 1) return [item('task.delete', `Delete ${n} tasks`)];
+    if (n === 1) return [item('task.newBelow'), item('task.newSubtask'), item('task.delete', undefined, true)];
+    return [];
+  });
+
   function moveSelection(delta: number, extend: boolean) {
     const ids = navigable.value;
     if (!ids.length) return;
@@ -1210,7 +1228,7 @@ export async function createAppStore(o: AppOptions) {
   await refresh();
   return {
     state, schema, view, listRows, rowData, sidebar, header, detail, registry, undo, context, run, runKey, refresh, loadRows, select,
-    selectView, pickerProps, onPick, pickField, isEditing, toast, platform: o.platform,
+    selectView, pickerProps, contextMenu, onRowContext, onPick, pickField, isEditing, toast, platform: o.platform,
     openViewEditor, editorChange, saveView, closeScreen, openSettings, settingsSection, selectProperty, settingsActions,
     editableProperties, builtinInherited, shortcutList, lingerMs: LINGER_MS, startDrag, dragOver, endDrag, cancelDrag, dragView,
   };

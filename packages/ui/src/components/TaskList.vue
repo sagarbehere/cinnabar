@@ -2,6 +2,7 @@
 // The task list: a virtualized ([UI-29]) ARIA tree ([UI-30]). The tree element keeps focus and
 // points aria-activedescendant at the active row; keys are handled by the command registry.
 import { useVirtualizer } from '@tanstack/vue-virtual';
+import { ContextMenuContent, ContextMenuItem, ContextMenuPortal, ContextMenuRoot, ContextMenuSeparator, ContextMenuTrigger } from 'reka-ui';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import type { Chip as ChipData } from '../logic/format';
 import { domIdOfKey, taskOfKey, type ListRow } from '../logic/rows';
@@ -26,6 +27,8 @@ const props = defineProps<{
   lingering: ReadonlyMap<string, { kind: 'done' | 'moved'; destination?: string | undefined; startedAt: number | null }>;
   /** How long a countdown lasts. */
   lingerMs?: number | undefined;
+  /** [UI-50] The right-click menu for the selection: commands with their keys (a separator before an item if set). */
+  menu?: readonly { id: string; label: string; keys?: string | undefined; separator?: boolean }[] | undefined;
   /** [UI-18] While dragging: the rows being moved, the drop line and the new parent. */
   drag?: { rows: ReadonlySet<string>; line: { index: number; depth: number } | null; newParentId: string | null } | null | undefined;
 }>();
@@ -39,6 +42,10 @@ const emit = defineEmits<{
   /** A row was double-clicked: its key. */
   open: [key: string];
   range: [ids: string[]];
+  /** [UI-50] A row was right-clicked (its key): select it unless it's already in the selection. */
+  context: [key: string];
+  /** [UI-50] A menu item was chosen: its command id. */
+  command: [id: string];
   /** A task row was dragged past the threshold; the app follows the pointer from here. */
   'drag-start': [id: string, event: PointerEvent];
 }>();
@@ -145,11 +152,20 @@ const lingerOf = (id: string) => {
 };
 const rowIdOf = (r: ListRow) => (r.kind === 'task' ? r.id : r.kind === 'heading' ? r.taskId : undefined);
 
+// [UI-50] Only a right-click on a task row opens the menu; elsewhere in the list nothing opens.
+function onTreeContextMenu(e: MouseEvent) {
+  if ((e.target as HTMLElement).closest('[role=treeitem]')) return;
+  e.preventDefault();
+  e.stopPropagation();
+}
+
 defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
 </script>
 
 <template>
   <div ref="scroller" class="scroller">
+    <ContextMenuRoot>
+    <ContextMenuTrigger as-child>
     <div
       ref="tree"
       role="tree"
@@ -159,6 +175,7 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
       aria-multiselectable="true"
       :aria-activedescendant="activeDescendant"
       :style="{ height: `${virtualizer.getTotalSize()}px` }"
+      @contextmenu.capture="onTreeContextMenu"
     >
       <div
         v-for="r in rendered"
@@ -171,6 +188,7 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
         :data-index="r.index"
         :style="{ transform: `translateY(${r.start}px)` }"
         @pointerdown="r.row.kind === 'task' && onPointerDown($event, r.row.id)"
+        @contextmenu="r.row.kind === 'task' && emit('context', r.row.key)"
       >
         <div v-if="r.row.kind === 'heading'" role="presentation" class="heading">
           {{ r.row.title }}<span v-if="drag?.newParentId != null && r.row.taskId === drag.newParentId" class="badge">new parent</span>
@@ -208,6 +226,19 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
         :style="{ top: `${lineTop - 1}px`, left: `calc(38px + ${drag.line.depth} * var(--indent))` }"
       />
     </div>
+    </ContextMenuTrigger>
+    <ContextMenuPortal>
+      <!-- A chosen item may open a picker: don't pull focus back to the list when the menu closes. -->
+      <ContextMenuContent class="cm-menu" aria-label="Task actions" @close-auto-focus.prevent>
+        <template v-for="item in menu ?? []" :key="item.id">
+          <ContextMenuSeparator v-if="item.separator" class="cm-separator" />
+          <ContextMenuItem class="cm-item" @select="emit('command', item.id)">
+            <span>{{ item.label }}</span><span v-if="item.keys" class="cm-keys">{{ item.keys }}</span>
+          </ContextMenuItem>
+        </template>
+      </ContextMenuContent>
+    </ContextMenuPortal>
+    </ContextMenuRoot>
     <div v-if="rows.length === 0" class="empty">Nothing here.</div>
     <slot name="after" />
   </div>
@@ -296,5 +327,48 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
 .empty {
   padding: 24px 38px;
   color: var(--mute);
+}
+</style>
+
+<style>
+/* [UI-50] The right-click menu. Not scoped: it is teleported to <body>. Classes are prefixed cm-. */
+.cm-menu {
+  min-width: 200px;
+  padding: 4px;
+  background: var(--pane);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  box-shadow: 0 8px 24px var(--line);
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  z-index: 50;
+}
+
+.cm-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: var(--radius-control);
+  cursor: default;
+  outline: none;
+}
+
+.cm-item[data-highlighted] {
+  background: var(--row-sel);
+}
+
+.cm-keys {
+  color: var(--mute);
+  font-size: 12.5px;
+}
+
+.cm-separator {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--line);
 }
 </style>
