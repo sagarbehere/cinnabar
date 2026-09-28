@@ -76,7 +76,7 @@ function groupByField(items: readonly OutlineItem[], field: string, o: RowOption
     groups.set(value, [...(groups.get(value) ?? []), item]);
   }
   const rows: ListRow[] = [];
-  for (const [value, members] of [...groups].sort(([a], [b]) => a.localeCompare(b))) {
+  for (const [value, members] of [...groups].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
     const title = /^\d{4}-\d{2}-\d{2}$/.test(value) ? formatDayDate(value, o.today) : value || 'No value';
     rows.push({ kind: 'heading', key: `h:${value}`, title });
     rows.push(...treeRows(members, o, false, value));

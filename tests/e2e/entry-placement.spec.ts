@@ -1,7 +1,7 @@
 // [CMD-29] The entry row sits where its task will appear: after Enter, the new task is exactly where
 // the row was, and nothing else moves.
 import type { Page } from '@playwright/test';
-import { entryOpen, expect, row, test } from './support';
+import { enterTasks, entryOpen, expect, row, test } from './support';
 
 const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
 const ENTRY = '[entry]';
@@ -74,6 +74,20 @@ test.describe('where the entry row goes', () => {
     const after = await enterInPlace(page, 'Order two reams');
     const i = after.indexOf('Buy printer paper');
     expect(after.slice(i + 1, i + 4)).toEqual(['Check the size', 'Order two reams', ENTRY]);
+  });
+
+  test('[CMD-29] [CMD-19] ⇧N again on a parent that already has subtasks: the new one stays first', async ({ app: page }) => {
+    // The owner's case: subtasks made in the app get keys from "a0", and a task inserted before
+    // "a0" gets "Zz…", which a case-blind comparison used to draw last.
+    await page.keyboard.press(`${mod}+1`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Inbox');
+    await row(page, 'Buy printer paper').click();
+    await enterTasks(page, ['One', 'Two', 'Three'], 'Shift+N');
+    await page.keyboard.press('Shift+N');
+    await entryOpen(page);
+    const after = await enterInPlace(page, 'Zero');
+    const i = after.indexOf('Buy printer paper');
+    expect(after.slice(i + 1, i + 6)).toEqual(['Zero', ENTRY, 'One', 'Two', 'Three']);
   });
 
   test('[CMD-29] [VIEW-11] with subtasks sorted newest first, the row stays at the top and each task appears there', async ({ app: page }) => {

@@ -54,7 +54,12 @@ export interface Outline {
   count: number;
 }
 
-const bySiblingOrder = (a: OutlineRow, b: OutlineRow) => a.order_key.localeCompare(b.order_key) || a.id.localeCompare(b.id);
+/**
+ * Plain character order, as SQLite compares text. Order keys are fractional-indexing keys, where
+ * "Zz" (inserted before "a0") must sort first; localeCompare ignores case and got that wrong.
+ */
+const ordinal = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+const bySiblingOrder = (a: OutlineRow, b: OutlineRow) => ordinal(a.order_key, b.order_key) || ordinal(a.id, b.id);
 
 /**
  * `context`: matches appear under their ancestors; ancestors that don't match are dimmed and not
@@ -141,7 +146,7 @@ function groupedContext(matches: readonly (OutlineRow & { group_value?: string |
     groups.set(g, [...(groups.get(g) ?? []), m]);
   }
   const items: OutlineItem[] = [];
-  for (const [g, members] of [...groups].sort(([a], [b]) => a.localeCompare(b))) {
+  for (const [g, members] of [...groups].sort(([a], [b]) => ordinal(a, b))) {
     const layout = layoutOutline(members, rowsById, 'context', options);
     for (const item of layout.items) items.push({ ...item, groupValue: g || null });
   }

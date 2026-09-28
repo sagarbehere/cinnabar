@@ -107,6 +107,21 @@ describe('hierarchy display', () => {
     expect(await show({ ...byCreated, subtasks: false })).toEqual(['Newer capture', 'Older capture', '  first step', '  second step']);
   });
 
+  it('[CMD-19] [VIEW-11] siblings are drawn in order-key order, as stored: a task inserted first comes first', async () => {
+    const t = createTestCore();
+    const parent = await t.task({ title: 'Buy printer paper' });
+    await t.task({ title: 'One', parentId: parent });
+    await t.task({ title: 'Two', parentId: parent });
+    await t.task({ title: 'Zero', parentId: parent, position: 'first' }); // key "Zz…", before "a0"
+    const schema = await t.schema();
+    const open = parseFilter('open', schema.filter);
+    if (!open.ok) throw new Error();
+    const drawn = lines(await displayFilter(t.ctx, schema, open.filter, 'context'));
+    const stored = await t.storage.query<{ title: string }>({ sql: 'SELECT title FROM task WHERE parent_id = ? ORDER BY order_key', params: [parent] });
+    expect(drawn).toEqual(['Buy printer paper', '  Zero', '  One', '  Two']);
+    expect(stored.map((r) => `  ${r.title}`)).toEqual(drawn.slice(1)); // the same order SQLite gives
+  });
+
   it('[UI-17] a task completed during this visit stays visible, struck through, and stops counting', async () => {
     const { t, schema, filter } = await setup();
     const relay = (await displayFilter(t.ctx, schema, filter, 'context')).items.find((i) => i.task.title === 'Relay')!.id;

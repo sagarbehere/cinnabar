@@ -33,6 +33,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - Existing data is migrated once: the tasks the old Inbox showed are marked as in the Inbox.
 
 ### Fixed
+- A task added at the top of a list of subtasks (`⇧N` on a parent that already has some) was drawn at the bottom, even though it was stored first. The list now draws tasks in the stored order.
 - Creating subtasks no longer makes rows jump: the entry row sits where the new task will appear. A new subtask (`⇧N`) opens directly below its parent and the ones you add keep the order you typed; in a view sorted newest first, the row stays at the top and each new task appears right under it.
 - Text you were typing could be replaced by the saved text when the app refreshed (e.g. after a save, or a change from another device): the detail pane's title and notes, property fields, property names and option labels in Settings. A pending "Delete property" confirmation could also vanish.
 - Pressing Esc while renaming a task inline could save the new name instead of cancelling.
