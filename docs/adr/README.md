@@ -26,6 +26,7 @@
 | [022](022-date-library-for-the-calendar.md) | `@internationalized/date` for the date picker's calendar | accepted |
 | [023](023-views-show-only-their-matches.md) | Views show only what their filter matches; parents show their open subtasks | accepted |
 | [024](024-no-cancelled-status.md) | Tasks are open or done; no cancelled status | accepted |
+| [025](025-five-second-linger.md) | Tasks leaving a view linger for 5 seconds | proposed |
 
 ## Rules
 

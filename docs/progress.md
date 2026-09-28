@@ -125,4 +125,4 @@ Most bugs found during the Phase 3 daily-use fixes fell into these patterns. Che
   - `?seed=fixture&today=2026-09-27`: fixture data, fixed date;
   - `?seed=large`;
   - `?linger=1500`: shorter countdowns for tests.
-- **Every ADR (000–024) is accepted.** ADR 019 is partly superseded by 020 and amended by 021. **Open questions:** OQ-18 (a small local AI model for typed input) is deferred until after Phase 4. All others are resolved.
+- **ADRs 000–024 are accepted; 025 (5-second linger) is proposed.** ADR 019 is partly superseded by 020 and amended by 021. **Open questions:** OQ-18 (a small local AI model for typed input) is deferred until after Phase 4. All others are resolved.
