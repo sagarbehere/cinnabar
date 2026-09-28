@@ -41,12 +41,12 @@ Changes from the owner's daily use, all spec-first and accepted. Day 1 (2026-09-
   - grouping by date keeps the view's hierarchy mode: a parent repeats, dimmed, in each day group; flat mode shows no parents, only a "↳" hint ([FILT-14], [FILT-15]); dimmed rows are quieter ([UI-43]);
   - field sorts have "Sort subtasks too" (on by default, off for the Inbox, migrated by [DATA-34]) ([VIEW-11]);
   - a view that needs repair (refers to a deleted property) no longer freezes the list ([PROP-18]).
-- **Data:** tasks are open or done, no cancelled (ADR 024, [DATA-33] converts any `cancelled`).
+- **Data:** tasks are open or done, no cancelled (ADR 024, [DATA-33] converts any `cancelled`). The import toast counts tasks, views and properties, not rows ([EXP-06], 2026-09-29).
 - **Dates:** the date pickers have a month calendar (ADR 022, [UI-47]); typed dates are all or nothing and understand "day after tomorrow", "last fri" ([CMD-21]).
 - **Layout:** the filter pill wraps under the title in a narrow window ([UI-04]); custom properties appear by name in the editor's field lists ([UI-21]); long titles wrap instead of being cut off, with the checkbox and chips level with the first line (owner chose option B, [UI-56]); in a list narrower than 560px the chips move under the title (owner chose N3; 2026-09-28).
 - **Robustness from the bug review** (see "Bug patterns" below): a refresh never discards what the user is in the middle of ([UI-53]); the picker's Enter always picks the top match; siblings are drawn in stored order-key order.
 
-**Checks now:** `npm run verify` passes (259 unit tests, 192 E2E tests in Chromium and WebKit, 50 visual snapshots); `npm run phase:exit` passes (252 spec IDs: 215 tested, 13 manual, 24 scheduled for later phases). The macOS app is rebuilt at `apps/app/src-tauri/target/debug/bundle/macos/Cinnabar.app`.
+**Checks now (2026-09-29):** `npm run verify` passes (262 unit tests, 194 E2E tests in Chromium and WebKit, 50 visual snapshots); spec:check: 255 spec IDs, 218 tested, 13 manual, 24 scheduled for later phases. The macOS app is rebuilt at `apps/app/src-tauri/target/debug/bundle/macos/Cinnabar.app`.
 
 ## Where the newer mechanisms live
 
