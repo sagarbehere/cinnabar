@@ -34,7 +34,7 @@ async function enterInPlace(page: Page, title: string, { rowStays = false } = {}
     };
     requestAnimationFrame(tick);
   }, { entry: ENTRY, t: title });
-  await page.keyboard.press('Enter');
+  await page.keyboard.press('Shift+Enter'); // add it and keep adding (ADR 026)
   await expect(row(page, title)).toBeVisible();
   await entryOpen(page);
   await page.waitForTimeout(1600);

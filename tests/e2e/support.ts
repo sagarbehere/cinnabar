@@ -63,8 +63,9 @@ export async function entryOpen(page: Page) {
 }
 
 /**
- * [CMD-27] Opens the entry row with `key` (if given), types each title with Enter after it (a
- * string starting with Tab or Shift+Tab presses that key first), then ends the entry with Esc.
+ * [CMD-27] Opens the entry row with `key` (if given), types each title with ⇧Enter after it, to
+ * keep adding (ADR 026; a string starting with Tab or Shift+Tab presses that key first), then ends
+ * the entry with Esc on the empty row.
  */
 export async function enterTasks(page: Page, titles: readonly string[], key?: string) {
   if (key) await page.keyboard.press(key);
@@ -73,7 +74,7 @@ export async function enterTasks(page: Page, titles: readonly string[], key?: st
     const [, indent, title] = /^(?:(Tab|Shift\+Tab) )?(.*)$/.exec(t) as unknown as [string, string | undefined, string];
     if (indent) await page.keyboard.press(indent);
     await page.keyboard.type(title);
-    await page.keyboard.press('Enter');
+    await page.keyboard.press('Shift+Enter');
     await expect(row(page, title)).toBeVisible();
     await entryOpen(page);
   }

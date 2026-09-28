@@ -251,17 +251,26 @@ function onEntryKey(e: KeyboardEvent) {
     e.preventDefault();
     const title = entryText.value.trim();
     entryText.value = '';
-    if (title) emit('entry-submit', title);
-    else emit('entry-end', '');
+    // ADR 026: Enter creates the task and finishes; ⇧Enter creates it and opens the next row.
+    if (title && e.shiftKey) emit('entry-submit', title);
+    else finishEntry(title);
   } else if (e.key === 'Escape') {
     e.preventDefault();
     entryText.value = '';
-    emit('entry-end', '');
+    finishEntry('');
   } else if (e.key === 'Tab') {
     e.preventDefault();
     if (e.shiftKey) emit('entry-outdent');
     else emit('entry-indent');
   }
+}
+/**
+ * Ends the entry (keeping a typed title as a task). The list takes the focus back at once, so a key
+ * pressed right after lands on the list, not in the row that is about to go.
+ */
+function finishEntry(title: string) {
+  tree.value?.focus();
+  emit('entry-end', title);
 }
 /** A click outside the entry row ends the entry, keeping a typed title. */
 function onDocumentPointer(e: PointerEvent) {

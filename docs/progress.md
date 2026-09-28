@@ -34,7 +34,7 @@ Changes from the owner's daily use, all spec-first and accepted. Day 1 (2026-09-
 - **Creating, deleting, keys:**
   - `⌫` deletes with a descriptive Undo toast ([CMD-23]); `⌘A` / `Esc` ([CMD-24]); `N` new task below, `⌘N` new top-level, `⇧N` subtask ([CMD-22], [CMD-19]);
   - right-click menu with New task below, New subtask, Delete ([UI-50]); nothing else in it (owner's call);
-  - **continuous inline entry** replaces the new-task dialog ([CMD-27], [UI-52]): Enter for the next task, Tab/⇧Tab for the level (Tab nests under the task just entered), Esc ends; the selection never moves. The entry row sits where its task will appear ([CMD-29]); `⇧N` starts directly below the parent as its first subtask;
+  - **inline entry** replaces the new-task dialog ([CMD-27], [UI-52]): Enter adds the task and finishes, ⇧Enter adds it and opens the next row (ADR 026, proposed), Tab/⇧Tab for the level (Tab nests under the task just entered), Esc ends; the selection never moves. The entry row sits where its task will appear ([CMD-29]); `⇧N` starts directly below the parent as its first subtask;
   - keys typed into a text field only edit the text; Esc acts on the innermost thing ([CMD-28]).
 - **Views and hierarchy:**
   - views show only what their filter matches: the "Show N completed" row is gone (ADR 023); parents show the number of open tasks below them at all levels ([UI-10]); the header shows the view's task count ([UI-04]);
@@ -46,7 +46,7 @@ Changes from the owner's daily use, all spec-first and accepted. Day 1 (2026-09-
 - **Layout:** the filter pill wraps under the title in a narrow window ([UI-04]); custom properties appear by name in the editor's field lists ([UI-21]); long titles wrap instead of being cut off, with the checkbox and chips level with the first line (owner chose option B, [UI-56]); in a list narrower than 560px the chips move under the title (owner chose N3; 2026-09-28).
 - **Robustness from the bug review** (see "Bug patterns" below): a refresh never discards what the user is in the middle of ([UI-53]); the picker's Enter always picks the top match; siblings are drawn in stored order-key order.
 
-**Checks now:** `npm run verify` passes (259 unit tests, 186 E2E tests in Chromium and WebKit, 50 visual snapshots); `npm run phase:exit` passes (252 spec IDs: 215 tested, 13 manual, 24 scheduled for later phases). The macOS app is rebuilt at `apps/app/src-tauri/target/debug/bundle/macos/CM Todo.app`.
+**Checks now:** `npm run verify` passes (259 unit tests, 190 E2E tests in Chromium and WebKit, 50 visual snapshots); `npm run phase:exit` passes (252 spec IDs: 215 tested, 13 manual, 24 scheduled for later phases). The macOS app is rebuilt at `apps/app/src-tauri/target/debug/bundle/macos/CM Todo.app`.
 
 ## Where the newer mechanisms live
 
@@ -61,6 +61,7 @@ Not obvious from the spec; read these before changing the list:
 
 ## Waiting on the owner
 
+0. **Accept ADR 026** (or ask for changes): Enter finishes the entry row, ⇧Enter adds another. Built and in the app since 2026-09-28.
 1. **Two weeks of daily use of the macOS app** (a Phase 3 exit criterion), which started 2026-09-27. The owner reports bugs and design issues as they come; fix them before Phase 4.
 2. **"Drop behavior matches the mocks"** (a Phase 3 exit criterion, a manual check). The known differences are in `design/README.md`, deviations 1–8.
 
@@ -138,4 +139,4 @@ Most bugs found during the daily-use fixes fell into these patterns. Check new w
   - `?seed=fixture&today=2026-09-27`: fixture data, fixed date;
   - `?seed=large`;
   - `?linger=1500`: shorter countdowns for tests.
-- **Every ADR (000–025) is accepted.** ADR 019 is partly superseded by 020 and amended by 021 and 025; ADR 023 supersedes OQ-02. **Open questions:** OQ-18 (a small local AI model for typed input) is deferred until after Phase 4; all others are resolved.
+- **ADRs 000–025 are accepted; ADR 026 (Enter finishes the entry, ⇧Enter adds another) is proposed**, waiting for the owner. ADR 019 is partly superseded by 020 and amended by 021 and 025; ADR 023 supersedes OQ-02. **Open questions:** OQ-18 (a small local AI model for typed input) is deferred until after Phase 4; all others are resolved.

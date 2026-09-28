@@ -15,17 +15,16 @@ test.describe('keyboard only', () => {
     await page.keyboard.press('n');
     await entryOpen(page);
     await page.keyboard.type('Write the release notes');
-    await page.keyboard.press('Enter');
+    await page.keyboard.press('Shift+Enter'); // ⇧Enter: add it and open the next row (ADR 026)
     await expect(row(page, 'Write the release notes')).toBeVisible();
 
     // The next row opens below it; Tab makes it a subtask of the task above.
     await entryOpen(page);
     await page.keyboard.press('Tab');
     await page.keyboard.type('Collect screenshots');
-    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter'); // Enter: add it and finish; the selection is where it was
     await expect(row(page, 'Collect screenshots')).toHaveAttribute('aria-level', '2');
     await expect(row(page, 'Write the release notes')).toHaveAttribute('aria-expanded', 'true');
-    await page.keyboard.press('Escape'); // ends the entry; the selection is where it was
     await expect(page.locator('.entry-input')).toHaveCount(0);
 
     // Select the new subtask with the arrow keys (entry left the selection alone).

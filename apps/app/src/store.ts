@@ -653,10 +653,16 @@ export async function createAppStore(o: AppOptions) {
         state.entry = { parent: grand, place: placeFor(grand, { after: parent }), fallback: null, previous: parent };
       });
     },
-    /** Esc, Enter on an empty row, or a click elsewhere (keeping a typed title). */
-    async end(title = '') {
-      if (title.trim()) await entry.submit(title);
-      state.entry = null;
+    /**
+     * Enter (ADR 026), Esc, Enter on an empty row, or a click elsewhere (keeping a typed title).
+     * Queued, so keys pressed right after apply once the entry is over.
+     */
+    end(title = '') {
+      if (title.trim()) void entry.submit(title);
+      queue = queue.then(() => {
+        state.entry = null;
+      });
+      return queue;
     },
   };
 
