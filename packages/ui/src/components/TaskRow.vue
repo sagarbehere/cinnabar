@@ -86,22 +86,25 @@ const cancel = () => {
     </span>
     <span v-if="parentTitle" class="sub-hint cell" :title="`Subtask of ${parentTitle}`" aria-hidden="true">↳</span>
     <span class="cell"><Checkbox :status="status" :label="`Complete ${title ?? 'task'}`" @toggle="emit('toggle-complete')" /></span>
-    <span v-if="editing" class="cell editing">
-      <input
-        ref="input"
-        v-model="draft"
-        class="title-input"
-        aria-label="Title"
-        @keydown.enter.prevent.stop="commit"
-        @keydown.escape.prevent.stop="cancel"
-        @blur="commit"
-      />
+    <!-- [UI-56] The title and what follows it; in a narrow list the chips wrap under the title. -->
+    <span class="body">
+      <span v-if="editing" class="cell editing">
+        <input
+          ref="input"
+          v-model="draft"
+          class="title-input"
+          aria-label="Title"
+          @keydown.enter.prevent.stop="commit"
+          @keydown.escape.prevent.stop="cancel"
+          @blur="commit"
+        />
+      </span>
+      <span v-else class="title" :class="{ parent: hasChildren }">{{ title ?? '…' }}</span>
+      <span v-if="badge" class="badge cell">{{ badge }}</span>
+      <span v-if="linger?.kind === 'moved'" class="destination cell">→ {{ linger.destination }}</span>
+      <span class="spacer" />
+      <span v-if="chips.length" class="chips cell"><Chip v-for="(c, i) in chips" :key="i" :chip="c" /></span>
     </span>
-    <span v-else class="title" :class="{ parent: hasChildren }">{{ title ?? '…' }}</span>
-    <span v-if="badge" class="badge cell">{{ badge }}</span>
-    <span v-if="linger?.kind === 'moved'" class="destination cell">→ {{ linger.destination }}</span>
-    <span class="spacer" />
-    <span class="chips cell"><Chip v-for="(c, i) in chips" :key="i" :chip="c" /></span>
     <span v-if="linger" class="cell"><LingerRing :running="linger.startedAt !== null" :started-at="linger.startedAt" :duration-ms="linger.durationMs" /></span>
   </div>
 </template>
@@ -219,9 +222,10 @@ const cancel = () => {
   height: var(--row-h);
 }
 
+/* The title never gets squeezed below a readable width; when space runs out, the chips wrap. */
 .title {
   flex: 0 1 auto;
-  min-width: 0;
+  min-width: min(10em, 50%);
   padding-block: calc((var(--row-h) - 1lh) / 2);
   line-height: 1.4;
   overflow-wrap: anywhere;
@@ -229,6 +233,14 @@ const cancel = () => {
 
 .editing {
   flex: 1;
+  min-width: 0;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: 10px;
   min-width: 0;
 }
 
@@ -257,9 +269,41 @@ const cancel = () => {
   flex: 1;
 }
 
+/* The title gives way first; the chips wrap only where they'd otherwise squeeze it (see .title). */
 .chips {
   display: flex;
+  flex-shrink: 0;
+  max-width: calc(100% - min(10em, 50%) - 10px);
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  justify-content: flex-end;
+  gap: 4px 8px;
+  height: auto;
+  min-height: var(--row-h);
+}
+
+/* [UI-56] A narrow list (the container is the list, see TaskList) puts the chips under the title. */
+@container list (width < 560px) {
+  .body {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  .title {
+    flex: 1 1 0;
+  }
+
+  .spacer {
+    display: none;
+  }
+
+  .chips {
+    flex-basis: 100%;
+    max-width: none;
+    justify-content: flex-start;
+    min-height: 0;
+    margin-top: -6px;
+    padding-bottom: 8px;
+  }
 }
 </style>

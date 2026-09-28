@@ -43,10 +43,10 @@ Changes from the owner's daily use, all spec-first and accepted. Day 1 (2026-09-
   - a view that needs repair (refers to a deleted property) no longer freezes the list ([PROP-18]).
 - **Data:** tasks are open or done, no cancelled (ADR 024, [DATA-33] converts any `cancelled`).
 - **Dates:** the date pickers have a month calendar (ADR 022, [UI-47]); typed dates are all or nothing and understand "day after tomorrow", "last fri" ([CMD-21]).
-- **Layout:** the filter pill wraps under the title in a narrow window ([UI-04]); custom properties appear by name in the editor's field lists ([UI-21]); long titles wrap instead of being cut off, with the checkbox and chips level with the first line (owner chose option B, [UI-56]; 2026-09-28).
+- **Layout:** the filter pill wraps under the title in a narrow window ([UI-04]); custom properties appear by name in the editor's field lists ([UI-21]); long titles wrap instead of being cut off, with the checkbox and chips level with the first line (owner chose option B, [UI-56]); in a list narrower than 560px the chips move under the title (owner chose N3; 2026-09-28).
 - **Robustness from the bug review** (see "Bug patterns" below): a refresh never discards what the user is in the middle of ([UI-53]); the picker's Enter always picks the top match; siblings are drawn in stored order-key order.
 
-**Checks now:** `npm run verify` passes (258 unit tests, 178 E2E tests in Chromium and WebKit, 50 visual snapshots); `npm run phase:exit` passes (252 spec IDs: 215 tested, 13 manual, 24 scheduled for later phases). The macOS app is rebuilt at `apps/app/src-tauri/target/debug/bundle/macos/CM Todo.app`.
+**Checks now:** `npm run verify` passes (258 unit tests, 180 E2E tests in Chromium and WebKit, 50 visual snapshots); `npm run phase:exit` passes (252 spec IDs: 215 tested, 13 manual, 24 scheduled for later phases). The macOS app is rebuilt at `apps/app/src-tauri/target/debug/bundle/macos/CM Todo.app`.
 
 ## Where the newer mechanisms live
 
@@ -54,7 +54,7 @@ Not obvious from the spec; read these before changing the list:
 
 - **Row keys** (`packages/ui/src/logic/rows.ts`): a task row's key is its id, or `<id>@<group>` in date groups, because a parent can appear in several day groups. `taskOfKey`, `domIdOfKey`. The keyboard cursor (`state.activeId`) is a row key; the selection holds task ids. `keyFor()` in the store resolves either.
 - **The entry row** (`apps/app/src/store.ts`, "continuous entry"): `state.entry = { parent, place: 'first' | 'last' | { after }, fallback, previous }`; `placeFor()` decides the place from the view's sort; `runFor(selection, id, args)` runs the create commands as if the anchor task were selected. `TaskList.vue` draws it as an extra `entry` row.
-- **Row heights** ([UI-56]): rows are measured (`measure` in `TaskList.vue`, the virtualizer's `measureElement`), because wrapped titles make them taller. In `TaskRow.vue` everything but the title sits in a `.cell` one `--row-h` tall. A measured row settles a frame after it changes size, so E2E checks of positions or highlights should wait (`expect.poll`), not read once.
+- **Row heights** ([UI-56]): rows are measured (`measure` in `TaskList.vue`, the virtualizer's `measureElement`), because wrapped titles make them taller. In `TaskRow.vue` everything but the title sits in a `.cell` one `--row-h` tall; the title, badges and chips share a `.body`, which wraps the chips under the title under `@container list (width < 560px)` (the container is `.tree` in `TaskList.vue`). The title has a minimum width and the chips a matching maximum, so the title gives way first. A measured row settles a frame after it changes size, so E2E checks of positions or highlights should wait (`expect.poll`), not read once.
 - **Lingering** (`store.ts`, "tasks that stop matching"): `lingerIfLeft` after edits, `lingerIfElsewhere` for new tasks, `destinationsOf` for "→ View · date"; `followList()` handles a selected task leaving the list ([UI-48]).
 - **Drafts vs refreshes** ([UI-53]): components reset local state only when the *id* changes and never overwrite a focused field (`DetailPane`, `PropertyEditor`, `PropertySettings`).
 - **Keys:** `App.vue`'s `onKey` ignores events from inside `[role=menu]` and `[role=dialog]`; components that handle Enter/Esc/Tab stop them.

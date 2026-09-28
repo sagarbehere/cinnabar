@@ -29,6 +29,41 @@ async function expectNoOverlap(page: Page, name: string) {
 }
 
 test.describe('long titles', () => {
+  test('[UI-56] with the pane open, titles keep a readable width; in a narrow list the chips move under the title', async ({ app: page }) => {
+    await page.setViewportSize({ width: 1440, height: 760 });
+    await row(page, 'Call electrician about the inverter').dblclick(); // the detail pane narrows the list
+    await expect(page.getByLabel('Task details')).toBeVisible();
+    for (const [width, narrow] of [[1440, false], [1300, false], [1100, true]] as const) {
+      await page.setViewportSize({ width, height: 760 });
+      await expect(async () => {
+        const listWidth = await page.getByRole('tree').evaluate((t) => t.clientWidth);
+        expect(listWidth < 560, `${width}px window: the list (${listWidth}px) is ${narrow ? 'narrow' : 'wide'}`).toBe(narrow);
+        const squeezed = await page.locator('.row').evaluateAll((rows) => rows.flatMap((r) => {
+          const title = r.querySelector<HTMLElement>('.title');
+          if (!title) return [];
+          const box = title.getBoundingClientRect();
+          const wraps = box.height > parseFloat(getComputedStyle(title).lineHeight) * 1.5 + 17;
+          const body = r.querySelector<HTMLElement>('.body')!.clientWidth;
+          const floor = Math.min(parseFloat(getComputedStyle(r).fontSize) * 10, body / 2) - 1;
+          return wraps && box.width < floor ? [`${title.textContent} (${Math.round(box.width)}px)`] : [];
+        }));
+        expect(squeezed, `${width}px window: titles squeezed below 10 characters`).toEqual([]);
+        for (const task of ['Raw SQL WHERE through Kysely', 'Send invoice', 'Evolu spike']) {
+          const r = row(page, task);
+          const [title, chips] = await Promise.all([r.locator('.title').boundingBox(), r.locator('.chips').boundingBox()]);
+          if (!title || !chips) throw new Error(`${task}: row parts missing`);
+          if (narrow) {
+            expect(chips.y, `${width}px: ${task}'s chips are under its title`).toBeGreaterThanOrEqual(title.y + title.height - 8);
+            expect(Math.abs(chips.x - title.x), `${width}px: ${task}'s chips start where its title starts`).toBeLessThan(1);
+          } else {
+            expect(title.x + title.width, `${width}px: ${task}'s chips are right of its title`).toBeLessThanOrEqual(chips.x + 0.5);
+          }
+        }
+      }).toPass({ timeout: 2000 });
+      await expectNoOverlap(page, `${width}px window with the pane open`);
+    }
+  });
+
   test('[UI-56] a long title wraps in full, lines up with its first line, and pushes the rows below down', async ({ app: page }) => {
     await page.setViewportSize({ width: 1000, height: 800 });
     await rename(page, 'Call electrician about the inverter', LONG);
@@ -47,12 +82,13 @@ test.describe('long titles', () => {
     expect(Math.abs(chipsBox.y + chipsBox.height / 2 - firstLine), 'the chips line up with the first line').toBeLessThan(1.5);
     await expectNoOverlap(page, 'wide');
 
-    // A narrower window wraps it onto more lines; the list follows.
+    // A narrower window (a narrow list: chips move under the title) makes the row taller; the list follows.
     await page.setViewportSize({ width: 760, height: 800 });
     await expect.poll(async () => (await r.boundingBox())?.height ?? 0).toBeGreaterThan(rowBox.height);
     await expectNoOverlap(page, 'narrow');
 
-    // And back to one line (done twice: the list must follow every change, not just the first).
+    // And back to one line in a wide list (done twice: the list must follow every change, not just the first).
+    await page.setViewportSize({ width: 1000, height: 800 });
     for (const short of ['Call electrician', 'Call the electrician']) {
       const before = (await page.locator('.row .title').filter({ hasText: /^Call/ }).first().textContent())!.trim();
       await rename(page, before, short);

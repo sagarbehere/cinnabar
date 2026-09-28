@@ -385,6 +385,9 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
 .tree {
   position: relative;
   outline: none;
+
+  /* [UI-56] Rows lay out by the list's width (TaskRow's `@container list`). */
+  container: list / inline-size;
 }
 
 /* [UI-54] Clicks, shift-clicks and drags select tasks, never text. */
