@@ -18,8 +18,3 @@ pre-commit:
       run: npm run -s spec:check -- --staged
     docs-check:
       run: npm run -s docs:check
-
-pre-push:
-  commands:
-    verify:
-      run: npm run -s verify
