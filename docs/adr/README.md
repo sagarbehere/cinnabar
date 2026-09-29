@@ -31,6 +31,7 @@
 | [027](027-agent-facing-names-use-cinnabar.md) | The MCP server and the agent's system user are named after the app | accepted |
 | [028](028-task-created-at-column.md) | Tasks keep their own creation time, so an import restores it | accepted |
 | [029](029-identifiers-renamed-to-cinnabar.md) | The permanent identifiers are renamed to Cinnabar, once, before sync | accepted |
+| [030](030-quick-filter.md) | A quick filter narrows the open view; the filter pill only shows the filter | proposed |
 
 ## Rules
 
