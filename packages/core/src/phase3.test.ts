@@ -89,6 +89,24 @@ describe('drop rule validation', () => {
     const wrong: View = { ...broken, drop_rules: [{ field: 'tags', action: 'add', value: 'c' }] };
     expect(dropRuleProblems(t.ctx, s, wrong, [done])[0]).toMatch(/don’t make the task match/);
   });
+
+  it('[DROP-08] a pinned task and the tasks above it are left out of the check: the tree keeps them out, not the rules', async () => {
+    const t = createTestCore();
+    await ensureBuiltinViews(t.ctx);
+    const top = await t.task({ title: 'Home' });
+    const pinned = await t.task({ title: 'Garden', parentId: top });
+    const kid = await t.task({ title: 'Plant roses', parentId: pinned });
+    const other = await t.task({ title: 'Elsewhere' });
+    const s = await loadSchema(t.ctx);
+    let id = '';
+    await inTx(t.ctx, async (tx) => {
+      id = await pinTaskAsViewTx(tx, t.ctx, s, pinned, null);
+    });
+    const v = await getView(t.ctx, id);
+    const samples = await queryTasks(t.ctx, s, { ids: [top, pinned, kid, other] });
+    expect(dropRuleProblems(t.ctx, s, v, samples)).toEqual([]);
+    expect(dropRuleProblems(t.ctx, s, { ...v, filter: { all: [await parse(t, 'open'), { under: pinned }] } }, samples)).toEqual([]);
+  });
 });
 
 describe('dragging in the list', () => {

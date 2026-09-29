@@ -139,7 +139,7 @@ const FILTER_FIELDS = computed(() => [
 function fieldLabel(name: string) {
   const labels: Record<string, string> = {
     title: 'Title', notes: 'Notes', status: 'Status', completed_at: 'Completed', do_date: 'Do date', due_date: 'Due date', deadline: 'Deadline',
-    tags: 'Tags', created_at: 'Created', updated_at: 'Updated', child_count: 'Subtasks',
+    tags: 'Tags', created_at: 'Created', updated_at: 'Updated', child_count: 'Subtasks', parent_id: 'Parent',
   };
   return labels[name] ?? name;
 }
@@ -217,7 +217,7 @@ function toggleChip(key: string, on: boolean) {
 
 const RULE_FIELDS = computed(() => ruleFields(props.ctx));
 const ruleType = (field: string) => RULE_FIELDS.value.find((f) => f.name === field)?.type ?? 'text';
-const ruleLabel = (field: string) => RULE_FIELDS.value.find((f) => f.name === field)?.label ?? field;
+const ruleLabel = (field: string) => RULE_FIELDS.value.find((f) => f.name === field)?.label ?? fieldLabel(field);
 const parsedRules = computed(() => rules.value.map((r) => ruleFromRow(props.ctx, r)));
 watch(parsedRules, (parsed) => {
   if (parsed.every((p) => p.ok)) draft.drop_rules = parsed.map((p) => (p as { ok: true; rule: StoredRule }).rule);
@@ -450,7 +450,7 @@ const moreCount = computed(() => (props.preview ? Math.max(0, props.preview.coun
           <div v-for="(r, i) in check.inferred ?? []" :key="`i${i}`" class="rule">
             <span class="pill static">{{ ruleLabel(r.field) }}</span>
             <span class="pill static">{{ ruleActionLabel(r.action) }}</span>
-            <span v-if="r.value" class="pill static">{{ r.value }}</span>
+            <span v-if="r.value" class="pill static" :title="r.value">{{ r.value }}</span>
             <span class="tag">inferred</span>
           </div>
         </template>
@@ -470,7 +470,8 @@ const moreCount = computed(() => (props.preview ? Math.max(0, props.preview.coun
         <template v-else-if="check">
           <div v-if="check.problems.length" :class="blocking ? 'err' : 'mute'" role="status">
             <template v-if="blocking">{{ check.problems[0] }}</template>
-            <template v-else>Tasks can’t be added or dropped here (nothing can be inferred). Add a rule to make it a drop target.</template>
+            <template v-else-if="check.inferred === null">Tasks can’t be added or dropped here (nothing can be inferred). Add a rule to make it a drop target.</template>
+            <template v-else>{{ check.problems[0] }}</template>
           </div>
           <div v-else class="ok" role="status">
             <Icon name="check" :size="14" />
@@ -719,8 +720,11 @@ const moreCount = computed(() => (props.preview ? Math.max(0, props.preview.coun
 }
 
 .pill.static {
-  display: inline-flex;
-  align-items: center;
+  display: block;
+  line-height: 30px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .kind,

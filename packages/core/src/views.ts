@@ -1,6 +1,6 @@
 // Views, built-in seeds, and drop/add rules (docs/spec/views.md).
 import {
-  applyChanges, evaluateFilter, findField, invertFilter, isRelValue, isMultiValue, MATCH_ALL,
+  applyChanges, evaluateFilter, findField, invertFilter, isAll, isAny, isNot, isRelValue, isMultiValue, isUnder, MATCH_ALL,
   parseFilter, resolveRelDate, validateFilter, type Change, type Filter, type Literal, type RelDate, type TaskRow,
 } from '@cinnabar/filter';
 import { generateKeyBetween } from 'fractional-indexing';
@@ -539,14 +539,26 @@ export async function pinTaskAsViewTx(tx: Tx, ctx: CoreContext, schema: Schema, 
   });
 }
 
+/** The tasks whose branches a filter names with `under:`. */
+function branchesOf(f: Filter): string[] {
+  if (isUnder(f)) return [f.under];
+  if (isAll(f)) return f.all.flatMap(branchesOf);
+  if (isAny(f)) return f.any.flatMap(branchesOf);
+  if (isNot(f)) return branchesOf(f.not);
+  return [];
+}
+
 /**
  * [DROP-08] The editor's check: the effective rules must make a blank task, and each sample task,
  * match the filter. Returns one problem per failing task (empty when the rules work).
  */
 export function dropRuleProblems(ctx: CoreContext, schema: Schema, view: View, samples: readonly TaskRow[]): string[] {
   if (JSON.stringify(view.filter).includes('"sql"')) return [];
+  // A branch's own task, and the tasks above it, can't move into the branch: the tree keeps them
+  // out, whatever the rules say.
+  const outside = new Set(branchesOf(view.filter).flatMap((id) => [id, ...(schema.invert.ancestorIdsOf(id) ?? [])]));
   const problems: string[] = [];
-  for (const row of [blankTaskRow(ctx), ...samples]) {
+  for (const row of [blankTaskRow(ctx), ...samples.filter((r) => !outside.has(r.id))]) {
     const matches = evaluateFilter(view.filter, row, schema.invert);
     const plan = planViewRules(schema, view, row, matches);
     if (!plan.ok) {

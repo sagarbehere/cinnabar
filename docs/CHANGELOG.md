@@ -40,6 +40,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - Existing data is migrated once: the tasks the old Inbox showed are marked as in the Inbox.
 
 ### Fixed
+- In the view editor of a view made with "Pin as view", the drop rule showed the task's internal id, which ran out of its box, and the editor wrongly said "nothing can be inferred". It now reads "Parent · set to · <task title>", a long title ends in "…", and the pinned task itself (which can't be moved into its own branch) no longer counts as a problem with the rules.
 - Importing into a new, empty account kept the new account's own built-in views instead of the ones in the file, so edits to them (a renamed view, a changed sort) were lost. The file's versions now win.
 - Importing an export gave every task the import time as its creation time (so the Inbox, sorted newest first, lost its order). Tasks now keep when they were created, also when imported from an export made before this fix.
 - Clicking a task inside a selection and then quickly ⇧-clicking another selected the range for a moment, then dropped back to the one task. The range now counts from the clicked task and stays.

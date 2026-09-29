@@ -93,6 +93,24 @@ test.describe('view editor', () => {
     await expect(page.getByRole('complementary', { name: 'Views' }).getByText('Deep work')).toBeVisible();
   });
 
+  test('[DROP-08] a pinned task’s view: the inferred rule names the parent by title and fits its box', async ({ app: page }) => {
+    await page.getByRole('treeitem').filter({ hasText: 'Send invoice' }).first().click({ button: 'right' });
+    await page.getByRole('menu', { name: 'Task actions' }).getByRole('menuitem', { name: 'Pin as view' }).click();
+    await pickerOpen(page, 'Pin as view');
+    await page.keyboard.type('Pinned');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Send invoice');
+    await page.getByTitle(/^Filter:/).click();
+    const rules = page.getByRole('form', { name: 'Edit view' }).getByRole('region', { name: 'Drop rules' });
+    const pills = rules.locator('.rule').first().locator('.pill');
+    await expect(pills).toHaveText(['Parent', 'set to', 'Send invoice']);
+    await expect(rules.getByRole('status')).not.toContainText('nothing can be inferred');
+    // A long value ends in "…" inside its box instead of running over the "inferred" tag.
+    await expect(pills.last()).toHaveCSS('text-overflow', 'ellipsis');
+    const [value, tag] = await Promise.all([pills.last().boundingBox(), rules.locator('.rule').first().locator('.tag').boundingBox()]);
+    expect((value?.x ?? 0) + (value?.width ?? 0)).toBeLessThanOrEqual(tag?.x ?? 0);
+  });
+
   test('[VIEW-05] pin a task as a view in a new sidebar group', async ({ app: page }) => {
     // Find the task with the palette (it selects it), then pin it.
     await page.keyboard.press(`${mod}+k`);

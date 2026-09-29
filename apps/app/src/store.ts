@@ -1170,9 +1170,11 @@ export async function createAppStore(o: AppOptions) {
     sidebar_group_id: base?.sidebar_group_id ?? null, order_key: base?.order_key ?? '', is_builtin: base?.is_builtin ?? false,
   });
 
-  /** Dates in inferred rules read as they do in the list (Today, Sun 27 Sep). */
-  const friendly = (r: RuleRow): RuleRow =>
-    /^\d{4}-\d{2}-\d{2}$/.test(r.value) ? { ...r, value: r.value === state.today ? 'Today' : formatDayDate(r.value, state.today) } : r;
+  /** Inferred rules read as the list does: dates as Today or Sun 27 Sep, a parent by its title ([DROP-08]). */
+  const friendly = (r: RuleRow): RuleRow => {
+    if (r.field === 'parent_id' && r.value) return { ...r, value: schema.value?.filter.tasks?.titleOf(r.value) ?? r.value };
+    return /^\d{4}-\d{2}-\d{2}$/.test(r.value) ? { ...r, value: r.value === state.today ? 'Today' : formatDayDate(r.value, state.today) } : r;
+  };
 
   /** [DROP-08] What a new task gets when added here, and whether the rules work for the sample tasks. */
   function ruleCheck(s: Schema, view: View): RuleCheck {
