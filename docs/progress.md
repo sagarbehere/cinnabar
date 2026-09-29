@@ -2,7 +2,7 @@
 
 Where development stands, what is waiting on whom, and what to do next. Keep this file current: update it at the end of every session that changes the state below. The rules themselves live in `spec/`, the reasons in `adr/`; this file only says where we are.
 
-_Last updated: 2026-09-29: ADRs 027–029 (the rename to Cinnabar) accepted, the owner's data moved into the renamed app, and the drop-behavior check passed._
+_Last updated: 2026-09-29: ADRs 027–029 accepted, data moved into the renamed app, drop-behavior check passed, code on GitHub, and a second development machine (the VPS) being set up._
 
 ## Phases
 
@@ -115,7 +115,7 @@ Most bugs found during the daily-use fixes fell into these patterns. Check new w
    - run `npm run phase:exit`;
    - set `docs/status.json` to `{"phase": 4}`, commit ("start Phase 4");
    - plan Phase 4 from `phases.md`:
-     - switch CI back on (`.github/workflows/ci.yml` → `on: push` / `pull_request`; it's manual only since 2026-09-29). First fix the E2E tests that assume macOS. They failed identically on all three Linux runs of 2026-09-28: `context-menu.spec.ts` expects the Mac key labels `⇧N` and `⌫` (Linux shows `Shift+N` and `Backspace`, which is correct), and `layout.spec.ts` [UI-31] presses `Meta+k` instead of the file's `mod`. [CMD-27] in `new-task-toast.spec.ts` was flaky once in WebKit; a CI run takes 11–16 minutes on one worker;
+     - switch CI back on (`.github/workflows/ci.yml` → `on: push` / `pull_request`; it's manual only since 2026-09-29). The E2E tests that assumed macOS (the Mac key labels in `context-menu.spec.ts`, `Meta+k` in `layout.spec.ts` [UI-31]) were fixed on 2026-09-29 but not yet seen passing on Linux; start with a manual run. [CMD-27] in `new-task-toast.spec.ts` was flaky once in WebKit; a CI run takes 11–16 minutes on one worker;
      - enable sync: the onboarding flow ([UI-23]), a devices screen, the relay URL;
      - deploy the relay on the owner's VPS behind the Cloudflare tunnel (bypassed hostname, WAF rate limit, a 10-minute idle keepalive check);
      - build `apps/agent`, a headless replica plus the MCP tools in `spec/agent-api.md` (MCP server `cinnabar`, system user `cinnabar-agent`, ADR 027), with an audit log and a systemd unit running as a dedicated user. `create_task` puts top-level tasks in the Inbox ([AGENT-10]);
@@ -126,14 +126,16 @@ Most bugs found during the daily-use fixes fell into these patterns. Check new w
 
 ## Resuming a session
 
-- **The repo folder** is `~/experiments/cinnabar` once the owner has renamed it from `~/experiments/cm-todo` (2026-09-28); start sessions there.
-- **Read** `CLAUDE.md`, then this file, then `phases.md` and the spec files for the task at hand. Assistant memory also holds the owner's standing preferences and tooling gotchas.
+- **Two development machines** (since 2026-09-29), both working on `main` and pushing to GitHub, so **`git pull` before starting and push after every commit**:
+  - **the Mac**, `~/experiments/cinnabar`: the only place the macOS app is built and the visual snapshots run;
+  - **the VPS** (Contabo, Ubuntu 24.04, 4 CPUs, shared with the owner's Hermes agent), user `dev`, `~/cinnabar`, steered from the owner's iPad through Claude Code Remote Control. Node 24 comes from nvm, loaded in `~/.profile`. `E2E_WORKERS=2` there (read by `playwright.config.ts`). Its setup, and what is still pending, is recorded in the owner's Mycelium wiki: `references/procedures/vps-development-environment.md`. **Open (2026-09-29):** under full load the VPS timed out many E2E tests (each waits 5 s for the app's first rows); being measured to decide the worker count or a bigger VPS.
+- **Read** `CLAUDE.md`, then this file, then `phases.md` and the spec files for the task at hand. Assistant memory also holds the owner's standing preferences and tooling gotchas; it is per machine (the VPS got a copy on 2026-09-29) and does not sync, so anything every session needs belongs in this file.
 - **The owner's standing decisions** (also in `product.md` and the ADRs):
   - npm, Node LTS, TypeScript 7;
   - git remote `origin` = `git@github.com:sagarbehere/cinnabar.git` (private, SSH, since 2026-09-29); push after every commit. There is no pre-push hook (removed 2026-09-29), so run `npm run verify` before committing code;
   - no Xcode or Docker Desktop; iPhone as a PWA;
   - AGPL for the app, MIT for `packages/filter`;
-  - leave `/Users/sagar/experiments/finzytrack` alone;
+  - leave `/Users/sagar/experiments/finzytrack` on the Mac alone (a different project on older TS/npm; the VPS has its own clone);
   - opinionated only where needed: user-changeable defaults over locked behaviour, and plain view filters over hidden per-view rules;
   - say task / subtask / parent / branch, never "project".
 - **Build the macOS app:** `cd apps/app && PATH="$HOME/.cargo/bin:$PATH" npx tauri build --debug --bundles app` (builds `Cinnabar.app`; the name comes from `APP_DISPLAY_NAME`).

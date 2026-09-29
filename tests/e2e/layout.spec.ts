@@ -127,7 +127,7 @@ test.describe('accessibility', () => {
     const accent = await token(page, '--acc');
     await expect.poll(() => css(active, 'outline-style')).toBe('solid');
     await expect.poll(() => css(active, 'outline-color')).toBe(accent);
-    await page.keyboard.press('Meta+k');
+    await page.keyboard.press(`${mod}+k`);
     const input = page.getByRole('combobox');
     await expect(input).toBeFocused();
   });
