@@ -4,6 +4,12 @@ import { expect, test as base, type Page } from '@playwright/test';
 export const APP = '/?seed=fixture&today=2026-09-27';
 
 /**
+ * Test-only countdown lengths (`?linger=`), scaled on a slow machine (E2E_SLOW_MACHINE, see
+ * playwright.config.ts): at 0.7 s a countdown could end before a slow machine got to check it.
+ */
+export const lingerMs = (ms: number) => (process.env.E2E_SLOW_MACHINE ? ms * 3 : ms);
+
+/**
  * [CMD-06] A page that must be driven by keyboard alone: any trusted mouse or pointer event fails
  * the test.
  */

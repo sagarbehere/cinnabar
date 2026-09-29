@@ -2,9 +2,18 @@ import { defineConfig, devices } from '@playwright/test';
 
 // End-to-end tests run against the web build's dev server, in Chromium and in WebKit (the engine
 // of Tauri's macOS webview and of iOS Safari).
+//
+// E2E_SLOW_MACHINE=1 (set on the VPS) is for a machine far slower than an M-series Mac. The dev
+// server sends hundreds of unbundled modules on every page load, which there took longer than the
+// 5 s the tests wait for the first rows. So instead the tests run against a development-mode build
+// (the dev URL hooks still work) served by `vite preview`, built fresh for every run and never
+// reused, since a stale build would test old code. Elements get 15 s and each test 90 s.
+const slow = !!process.env.E2E_SLOW_MACHINE;
+
 export default defineConfig({
   testDir: 'tests/e2e',
   fullyParallel: true,
+  ...(slow ? { timeout: 90_000, expect: { timeout: 15_000 } } : {}),
   // At the default (half the cores, 7 here) Chromium and WebKit together can starve WebKit of
   // animation frames when the machine is busy, and clicks then time out waiting for "stable".
   // Four is ~12 s slower and hasn't stalled. No local retries: they would hide real races.
@@ -17,10 +26,17 @@ export default defineConfig({
     { name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
     { name: 'webkit', use: { ...devices['Desktop Safari'], viewport: { width: 1440, height: 900 } } },
   ],
-  webServer: {
-    command: 'npm run dev -w @cinnabar/app',
-    url: 'http://localhost:1420',
-    reuseExistingServer: !process.env.CI,
-    timeout: 60_000,
-  },
+  webServer: slow
+    ? {
+        command: 'npm run build:e2e -w @cinnabar/app && npm run preview:e2e -w @cinnabar/app',
+        url: 'http://localhost:1420',
+        reuseExistingServer: false,
+        timeout: 180_000,
+      }
+    : {
+        command: 'npm run dev -w @cinnabar/app',
+        url: 'http://localhost:1420',
+        reuseExistingServer: !process.env.CI,
+        timeout: 60_000,
+      },
 });

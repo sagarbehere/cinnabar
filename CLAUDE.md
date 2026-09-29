@@ -21,7 +21,7 @@ Current phase: `docs/status.json`. Phase gates and exit criteria: docs/phases.md
 ## Tooling notes
 - npm workspaces (ADR 015), Node pinned in .nvmrc. Run a package script with `npm run <x> -w @cinnabar/<pkg>`.
 - TypeScript 7 (`@typescript/native`, the `tsc` binary) does all type checking. The `typescript` package is aliased to `@typescript/typescript6` (binary `tsc6`) only because tools like typescript-eslint, dependency-cruiser and later vue-tsc need the classic TS API, which TS 7 doesn't ship. Same setup as the Evolu repo.
-- Two development machines, the Mac and a Linux VPS (see docs/progress.md → Resuming a session): pull before starting. `E2E_WORKERS` overrides the Playwright worker count (2 on the VPS).
+- Two development machines, the Mac and a Linux VPS (see docs/progress.md → Resuming a session): pull before starting. `E2E_WORKERS` overrides the Playwright worker count, and `E2E_SLOW_MACHINE=1` tests a pre-built app with longer waits (both set on the VPS). On the VPS, run only the affected E2E files while iterating; the full `npm run verify` takes ~12 min there. Visual snapshots run only on macOS.
 - npm 11 blocks dependency install scripts until approved: `npm install-scripts ls`, then `approve` or `deny`. Approvals live in package.json `allowScripts` and are pinned to exact versions.
 
 ## Commands

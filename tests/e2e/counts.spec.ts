@@ -1,4 +1,4 @@
-import { expect, row, test } from './support';
+import { expect, lingerMs, row, test } from './support';
 
 const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
 
@@ -20,7 +20,7 @@ test.describe('counts (ADR 023)', () => {
   });
 
   test('[UI-04] [UI-17] the header counts the view\'s tasks; completed subtasks don\'t appear, and a completed task leaves', async ({ page }) => {
-    await page.goto('/?seed=fixture&today=2026-09-27&linger=700');
+    await page.goto(`/?seed=fixture&today=2026-09-27&linger=${lingerMs(700)}`);
     await expect(page.getByRole('treeitem').first()).toBeVisible();
     const sidebarToday = page.getByRole('complementary', { name: 'Views' }).getByRole('button', { name: /^Today/ });
     const sidebarCount = Number(await sidebarToday.locator('.count').textContent());

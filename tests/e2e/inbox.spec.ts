@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test';
-import { APP, enterTasks, expect, pickerOpen, row, test } from './support';
+import { APP, enterTasks, expect, lingerMs, pickerOpen, row, test } from './support';
 
 const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
-const LINGER = 700;
+const LINGER = lingerMs(700);
 
 async function open(page: Page) {
   await page.goto(`${APP}&linger=${LINGER}`);
