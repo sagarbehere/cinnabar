@@ -1,9 +1,24 @@
 <script setup lang="ts">
-// Settings: General ([UI-22]), Properties ([PROP-03], [PROP-04]), Data (export/import) and Shortcuts.
+// Settings: General ([UI-22]), Views ([UI-58]), Properties ([PROP-03], [PROP-04]), Data (export/import) and Shortcuts.
 import Icon from './Icon.vue';
 
-export type SettingsSection = 'general' | 'properties' | 'data' | 'shortcuts';
-const SECTIONS: [SettingsSection, string][] = [['general', 'General'], ['properties', 'Properties'], ['data', 'Data'], ['shortcuts', 'Shortcuts']];
+export type SettingsSection = 'general' | 'views' | 'properties' | 'data' | 'shortcuts';
+const SECTIONS: [SettingsSection, string][] = [['general', 'General'], ['views', 'Views'], ['properties', 'Properties'], ['data', 'Data'], ['shortcuts', 'Shortcuts']];
+
+/** [UI-58] One view in the Views section. */
+export interface SettingsView {
+  id: string;
+  name: string;
+  /** The filter as the header's pill shows it. */
+  summary: string;
+  builtin: boolean;
+  pinned: boolean;
+}
+/** [UI-58] Each sidebar group of your views, then the built-in ones. */
+export interface SettingsViewGroup {
+  name: string;
+  views: SettingsView[];
+}
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 defineProps<{
@@ -11,6 +26,7 @@ defineProps<{
   weekStart: number;
   theme: 'system' | 'light' | 'dark';
   shortcuts: { title: string; keys: string }[];
+  views?: SettingsViewGroup[] | undefined;
 }>();
 const emit = defineEmits<{
   section: [section: SettingsSection];
@@ -19,6 +35,10 @@ const emit = defineEmits<{
   theme: [theme: 'system' | 'light' | 'dark'];
   export: [];
   import: [file: File, mode: 'merge' | 'empty'];
+  'view-edit': [id: string];
+  'view-pin': [id: string, pinned: boolean];
+  'view-reset': [id: string];
+  'view-delete': [id: string];
 }>();
 
 function onImport(e: Event, mode: 'merge' | 'empty') {
@@ -72,6 +92,29 @@ function onImport(e: Event, mode: 'merge' | 'empty') {
           </select>
         </label>
         <p class="note">Only on this device.</p>
+      </div>
+
+      <div v-else-if="section === 'views'" class="panel wide">
+        <p v-if="(views ?? []).every((g) => g.views.every((v) => v.builtin))" class="note">
+          Views you make appear here: “New view” in the sidebar, or “Pin as view” on a task.
+        </p>
+        <section v-for="g in views ?? []" :key="g.name" class="vgroup" :aria-label="g.name">
+          <h2 class="vhead">{{ g.name }}</h2>
+          <div v-for="v in g.views" :key="v.id" class="vrow" :aria-label="v.name">
+            <div class="vtext">
+              <div class="vname">{{ v.name }}</div>
+              <div class="vfilter" :title="v.summary">{{ v.summary }}</div>
+            </div>
+            <span v-if="v.builtin" />
+            <label v-else class="pin">
+              <span>In sidebar</span>
+              <input type="checkbox" role="switch" class="switch" :checked="v.pinned" :aria-label="`${v.name} in sidebar`" @change="emit('view-pin', v.id, ($event.target as HTMLInputElement).checked)" />
+            </label>
+            <button type="button" class="button" :aria-label="`Edit ${v.name}`" @click="emit('view-edit', v.id)">Edit</button>
+            <button v-if="v.builtin" type="button" class="button" :aria-label="`Reset ${v.name}`" @click="emit('view-reset', v.id)">Reset</button>
+            <button v-else type="button" class="button danger" :aria-label="`Delete ${v.name}`" @click="emit('view-delete', v.id)">Delete</button>
+          </div>
+        </section>
       </div>
 
       <div v-else-if="section === 'data'" class="panel">
@@ -200,6 +243,99 @@ function onImport(e: Event, mode: 'merge' | 'empty') {
   margin: 6px 0 18px;
   font-size: 13px;
   color: var(--mute);
+}
+
+.panel.wide {
+  max-width: 820px;
+  overflow-y: auto;
+  box-sizing: border-box;
+  max-height: 100%;
+}
+
+.vgroup + .vgroup {
+  margin-top: 28px;
+}
+
+.vhead {
+  margin: 0 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+.vrow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  border-bottom: 1px solid var(--line);
+}
+
+.vtext {
+  min-width: 0;
+}
+
+.vname {
+  font-size: 15px;
+}
+
+.vfilter {
+  margin-top: 2px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  color: var(--mute);
+}
+
+.pin {
+  font-size: 13px;
+  color: var(--mute);
+}
+
+.pin {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.button.danger {
+  color: var(--red);
+}
+
+.switch {
+  appearance: none;
+  position: relative;
+  width: 40px;
+  height: 22px;
+  margin: 0;
+  border-radius: 11px;
+  background: var(--line);
+  cursor: pointer;
+}
+
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--bg);
+  transition: left 0.12s;
+}
+
+.switch:checked {
+  background: var(--acc);
+}
+
+.switch:checked::after {
+  left: 21px;
 }
 
 kbd {

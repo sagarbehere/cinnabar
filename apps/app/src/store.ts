@@ -13,7 +13,7 @@ import type { StorageAdapter } from '@cinnabar/storage';
 import {
   buildRows, changeRow, draggedSubtree, LINGER_MS, dropToastText, listDropAt, type ListDrop, filterSummary, formatDayDate, parseDateInput, propertyText, rowChips, taskOfKey,
   type EditableProperty, type IconName, type ListRow, type PickerItem, type PreviewRow, type PropertyUsageInfo, type RowData,
-  type RuleCheck, type RuleRow, type SettingsSection, type ThemePreference, type TypePreview, type ViewDraft,
+  type RuleCheck, type RuleRow, type SettingsSection, type SettingsView, type SettingsViewGroup, type ThemePreference, type TypePreview, type ViewDraft,
 } from '@cinnabar/ui';
 import { computed, reactive, shallowRef, watch } from 'vue';
 
@@ -409,11 +409,11 @@ export async function createAppStore(o: AppOptions) {
     pickSidebarGroup: () => openPicker('pin-group'),
   };
 
-  const context = (selection: readonly string[] = state.selection): CommandContext => ({
+  const context = (selection: readonly string[] = state.selection, onView: View | undefined = view.value): CommandContext => ({
     core,
     undo,
     selection: [...selection],
-    ...(view.value ? { view: view.value } : {}),
+    ...(onView ? { view: onView } : {}),
     editing: isEditing(),
     ui,
     schema: async () => schema.value ?? loadSchema(core),
@@ -444,13 +444,13 @@ export async function createAppStore(o: AppOptions) {
     return queue;
   }
 
-  async function runNow(id: string, args?: unknown, rethrow = false, selection?: readonly string[]) {
+  async function runNow(id: string, args?: unknown, rethrow = false, selection?: readonly string[], onView?: View) {
     const completing = id === 'task.toggleComplete' ? state.selection.filter((s) => state.rows.get(s)?.status === 'open') : [];
     const matchedBefore = lingersAfterEdit(id, args) ? matchedInView() : [];
     const viewBefore = state.viewId;
     try {
       const before = undo.version; // not nextUndo: two commands in a row can share a label
-      await registry.run(id, context(selection), args);
+      await registry.run(id, onView ? context([], onView) : context(selection), args);
       completing.forEach((c) => state.lingering.set(c, { kind: 'done', startedAt: null })); // [UI-17]
       if (matchedBefore.length && state.viewId === viewBefore && undo.version !== before) await lingerIfLeft(matchedBefore); // [UI-46]
       // Refresh right away after data changes (the live query would catch them too, a moment later).
@@ -1311,6 +1311,39 @@ export async function createAppStore(o: AppOptions) {
     if (next) await selectProperty(next);
   }
 
+  /** [UI-58] Every view for Settings → Views: yours by sidebar group, pinned or not, then the built-in ones. */
+  const settingsViews = computed<SettingsViewGroup[]>(() => {
+    const s = schema.value;
+    if (!s) return [];
+    const row = (v: View): SettingsView => ({ id: v.id, name: v.name, summary: filterSummary(v.filter, s.filter, v.group_by), builtin: v.is_builtin, pinned: v.pinned });
+    const user = state.views.filter((v) => !v.is_builtin);
+    const grouped = state.groups.map((g) => ({ name: g.name, views: user.filter((v) => v.sidebar_group_id === g.id).map(row) }));
+    const ungrouped = user.filter((v) => !v.sidebar_group_id || !state.groups.some((g) => g.id === v.sidebar_group_id)).map(row);
+    return [
+      ...grouped.filter((g) => g.views.length),
+      ...(ungrouped.length ? [{ name: 'Saved views', views: ungrouped }] : []),
+      { name: 'Built-in · always in the sidebar', views: state.views.filter((v) => v.is_builtin).map(row) },
+    ];
+  });
+
+  /** [UI-58] Runs a view command for a view in Settings, as if that view were open. */
+  function runOnView(viewId: string, id: string): Promise<void> {
+    const v = state.views.find((x) => x.id === viewId);
+    if (!v) return queue;
+    queue = queue.then(() => runNow(id, undefined, false, [], v));
+    return queue;
+  }
+
+  const viewActions = {
+    edit: async (id: string) => {
+      await selectView(id);
+      await openViewEditor(id);
+    },
+    pin: (id: string, pinned: boolean) => runOnView(id, pinned ? 'view.pin' : 'view.unpin'),
+    reset: (id: string) => runOnView(id, 'view.reset'),
+    remove: (id: string) => runOnView(id, 'view.delete'),
+  };
+
   const settingsActions = {
     create: async () => {
       const keys = new Set(schema.value?.properties.map((p) => p.key));
@@ -1446,7 +1479,7 @@ export async function createAppStore(o: AppOptions) {
   await refresh();
   return {
     state, schema, view, listRows, rowData, sidebar, header, detail, registry, undo, context, run, runKey, refresh, loadRows, select,
-    selectView, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, bulk, entry, entryRow, onPick, pickField, isEditing, toast, platform: o.platform,
+    selectView, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews, viewActions, bulk, entry, entryRow, onPick, pickField, isEditing, toast, platform: o.platform,
     openViewEditor, editorChange, saveView, closeScreen, openSettings, settingsSection, selectProperty, settingsActions,
     editableProperties, builtinInherited, shortcutList, lingerMs, startDrag, dragOver, endDrag, cancelDrag, dragView,
   };

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import PropertySettings, { type EditableProperty } from '../components/PropertySettings.vue';
-import SettingsScreen from '../components/SettingsScreen.vue';
+import SettingsScreen, { type SettingsViewGroup } from '../components/SettingsScreen.vue';
 import ThemePair from './ThemePair.vue';
 
 const properties: EditableProperty[] = [
@@ -12,6 +12,16 @@ const properties: EditableProperty[] = [
 ];
 const usage = { tasks: 7, views: ['This week'], optionCounts: { p1: 4, p2: 2, p3: 0 } };
 const shortcuts = [{ title: 'Command palette', keys: '⌘K' }, { title: 'New task', keys: 'N' }, { title: 'Settings…', keys: '⌘,' }];
+const views: SettingsViewGroup[] = [
+  { name: 'Projects', views: [
+    { id: 'a', name: 'Todo app', summary: 'open · under:"Todo app"', builtin: false, pinned: true },
+    { id: 'b', name: 'Garden', summary: 'open · under:"Garden"', builtin: false, pinned: false },
+  ] },
+  { name: 'Built-in · always in the sidebar', views: [
+    { id: 'i', name: 'Inbox', summary: 'open · inbox · no do · no tags · !someday', builtin: true, pinned: true },
+    { id: 't', name: 'Today', summary: 'open · (do ≤ today | due ≤ today | deadline ≤ today) · by top-level task', builtin: true, pinned: true },
+  ] },
+];
 </script>
 
 <template>
@@ -45,6 +55,11 @@ const shortcuts = [{ title: 'Command palette', keys: '⌘K' }, { title: 'New tas
     <Variant title="data">
       <ThemePair width="900px" height="420px">
         <SettingsScreen section="data" :week-start="1" theme="system" :shortcuts="shortcuts" />
+      </ThemePair>
+    </Variant>
+    <Variant title="views">
+      <ThemePair width="900px" height="520px">
+        <SettingsScreen section="views" :week-start="1" theme="system" :shortcuts="shortcuts" :views="views" />
       </ThemePair>
     </Variant>
   </Story>

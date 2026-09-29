@@ -192,6 +192,11 @@ async function rename(id: string, title: string) {
       @theme="(t) => store!.settingsActions.theme(t)"
       @export="store.settingsActions.exportData()"
       @import="(f, m) => store!.settingsActions.importData(f, m)"
+      :views="store.settingsViews.value"
+      @view-edit="(id) => store!.viewActions.edit(id)"
+      @view-pin="(id, on) => store!.viewActions.pin(id, on)"
+      @view-reset="(id) => store!.viewActions.reset(id)"
+      @view-delete="(id) => store!.viewActions.remove(id)"
     >
       <template #properties>
         <PropertySettings
