@@ -29,11 +29,13 @@ const customView = (filter: string, drop_rules: View['drop_rules'] = []): View =
   if (!r.ok) throw new Error(r.error.message);
   return { ...(BUILTIN_VIEWS[0] as unknown as View), id: 'custom', name: 'Custom', filter: r.filter, drop_rules, is_builtin: false } as View;
 };
+/** A view of your own like the old built-in This week (ADR 031): its only rule is inferred, do → today. */
+const weekView = (): View => ({ ...customView('open & do in this_week'), name: 'My week' });
 
 describe('built-in views', () => {
   it('[VIEW-01] are ordinary view rows defined only by the filter language', async () => {
     const views = await loadViews(t.ctx);
-    expect(views.map((v) => v.name)).toEqual(['Inbox', 'Today', 'Upcoming', 'This week', 'Anytime', 'Someday', 'Logbook', 'All tasks']);
+    expect(views.map((v) => v.name)).toEqual(['Inbox', 'Today', 'Upcoming', 'Anytime', 'Someday', 'Logbook', 'All tasks']);
     const schema = await t.schema();
     for (const v of views) {
       expect(v.is_builtin).toBe(true);
@@ -49,7 +51,7 @@ describe('built-in views', () => {
     await ensureBuiltinViews(other.ctx);
     expect((await loadViews(other.ctx)).map((v) => v.id)).toEqual((await loadViews(t.ctx)).map((v) => v.id));
     await ensureBuiltinViews(t.ctx); // idempotent
-    expect(await loadViews(t.ctx)).toHaveLength(8);
+    expect(await loadViews(t.ctx)).toHaveLength(7);
   });
 
   it('[VIEW-08] seed filter, sort, grouping and drop rules match the spec table', async () => {
@@ -67,7 +69,6 @@ describe('built-in views', () => {
         filter: 'open & do > today', sort: { kind: 'fields', fields: [{ field: 'do_date', dir: 'asc' }] }, group: { by: 'field', field: 'do_date' },
         rules: [{ field: 'do_date', action: 'set', value: { rel: 'tomorrow' } }],
       },
-      'This week': { filter: 'open & do in this_week', sort: { kind: 'fields', fields: [{ field: 'do_date', dir: 'asc' }] }, group: { by: 'field', field: 'do_date' }, rules: [] },
       Anytime: { filter: 'open & no do & !someday', sort: { kind: 'manual' }, group: { by: 'root' }, rules: [] },
       Someday: { filter: 'open & someday', sort: { kind: 'manual' }, group: { by: 'root' }, rules: [{ field: 'do_date', action: 'clear' }] },
       Logbook: {
@@ -109,7 +110,7 @@ describe('built-in views', () => {
 
 describe('drop and add rules', () => {
   it('[DROP-01] drop, add-while-open and Move to… use the same rules', async () => {
-    const thisWeek = await builtin('this_week');
+    const thisWeek = weekView();
     const schema = await t.schema();
     // Drop / Move to…: applyViewToTasksTx; add: createTaskInViewTx. Both plan through planViewRules.
     const dropped = await t.task({ title: 'dropped' });
@@ -160,8 +161,8 @@ describe('drop and add rules', () => {
   it('[DROP-05] a task that already matches is left alone: "Already in <View>"', async () => {
     const today = await builtin('today');
     const id = await t.task({ title: 'x', do_date: '2026-09-27', tags: ['keep'] });
-    const { results, set } = await drop(await builtin('this_week'), [id]);
-    expect(results).toEqual([{ taskId: id, outcome: 'already', changes: [], message: 'Already in This week' }]);
+    const { results, set } = await drop(weekView(), [id]);
+    expect(results).toEqual([{ taskId: id, outcome: 'already', changes: [], message: 'Already in My week' }]);
     expect(set.forward).toEqual([]);
     const other = await drop(today, [id]);
     expect(other.results[0]!.message).toBe('Already in Today');
@@ -192,7 +193,7 @@ describe('drop and add rules', () => {
   it('[DROP-07] uninvertible views without explicit rules are not drop targets', async () => {
     const schema = await t.schema();
     const targets = Object.fromEntries((await loadViews(t.ctx)).map((v) => [v.name, isDropTarget(t.ctx, schema, v)]));
-    expect(targets).toEqual({ Inbox: true, Today: true, Upcoming: true, 'This week': true, Anytime: true, Someday: true, Logbook: true, 'All tasks': true });
+    expect(targets).toEqual({ Inbox: true, Today: true, Upcoming: true, Anytime: true, Someday: true, Logbook: true, 'All tasks': true });
     expect(isDropTarget(t.ctx, schema, customView('deadline within next 7d'))).toBe(false);
     expect(isDropTarget(t.ctx, schema, customView('created_by = hermes'))).toBe(false);
     expect(isDropTarget(t.ctx, schema, customView('#work | #vps'))).toBe(false);

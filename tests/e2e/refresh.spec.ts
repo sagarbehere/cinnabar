@@ -38,7 +38,7 @@ test.describe('a refresh while in the middle of something', () => {
   });
 
   test('[UI-53] a text property being typed in the pane', async ({ app: page }) => {
-    await page.keyboard.press(`${mod}+8`);
+    await page.keyboard.press(`${mod}+7`);
     await row(page, 'File receipts').dblclick();
     const waiting = pane(page).getByRole('textbox', { name: 'Waiting on' });
     await waiting.click();

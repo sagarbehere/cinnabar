@@ -6,7 +6,7 @@ const pane = (page: Page) => page.getByRole('complementary', { name: 'Task detai
 const field = (page: Page, label: string) => pane(page).locator('.field', { has: page.locator('.label', { hasText: new RegExp(`^${label}$`) }) });
 
 async function selectTwo(page: Page) {
-  await page.keyboard.press(`${mod}+8`); // All tasks: the tasks stay in view while we change them
+  await page.keyboard.press(`${mod}+7`); // All tasks: the tasks stay in view while we change them
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('All tasks');
   await row(page, 'Pay property tax').click();
   await row(page, 'Send invoice').click({ modifiers: [mod] });

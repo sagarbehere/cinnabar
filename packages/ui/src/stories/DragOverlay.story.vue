@@ -7,14 +7,13 @@ import { chips } from './sample';
 const builtin = [
   { id: 'inbox', name: 'Inbox', icon: 'inbox' as const, tone: 'acc', count: 3 },
   { id: 'today', name: 'Today', icon: 'star' as const, tone: 'star', filled: true, count: 11 },
-  { id: 'week', name: 'This week', icon: 'week' as const, tone: 'ok', count: 19 },
   { id: 'anytime', name: 'Anytime', icon: 'layers' as const, tone: 'anytime' },
 ];
 const groups = [{ id: 'saved', name: 'Saved views', views: [
   { id: 'deadlines', name: 'Deadlines ≤ 7 days', icon: 'filter' as const, count: 4 },
   { id: 'energy', name: 'High energy, < 1h', icon: 'filter' as const, count: 6 },
 ] }];
-const drop = { targets: { inbox: true, today: true, week: true, anytime: true, deadlines: false, energy: true }, overId: 'week' };
+const drop = { targets: { inbox: true, today: true, anytime: true, deadlines: false, energy: true }, overId: 'today' };
 </script>
 
 <template>

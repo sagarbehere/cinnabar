@@ -3,7 +3,7 @@
 import {
   APP_DISPLAY_NAME,
   blankTaskRow, builtinViewId, CoreError, createContext, createDefaultRegistry, displayOutline, dropRuleProblems, ensureBuiltinViews,
-  convertCancelled, formatKeys, importToastText, isDropTarget, loadSchema, loadSidebarGroups, loadViews, migrateInboxFlag, migrateInboxSubtaskOrder, migrateInheritedFields, migrateNoCancelled, moveToTargets, planViewRules, previewTypeChange, propertyUsage, queryTasks, readQuickFilter, shortcutSheet,
+  convertCancelled, formatKeys, importToastText, isDropTarget, loadSchema, loadSidebarGroups, loadViews, migrateInboxFlag, migrateInboxSubtaskOrder, migrateInheritedFields, migrateNoCancelled, moveToTargets, removeThisWeekView, planViewRules, previewTypeChange, propertyUsage, queryTasks, readQuickFilter, shortcutSheet,
   repairCycles, UndoStack, viewNeedsRepair, weekStart, withTasksView,
   type Clock, type CommandContext, type CommandEvent, type LocalState, type OutlineItem, type PropertyDef, type Schema, type UiActions,
   type View, type ViewInput,
@@ -55,7 +55,6 @@ const BUILTIN_STYLE: Record<string, { icon: IconName; tone: string; filled?: boo
   inbox: { icon: 'inbox', tone: 'acc', counted: true },
   today: { icon: 'star', tone: 'star', filled: true, counted: true },
   upcoming: { icon: 'calendar', tone: 'red', counted: false },
-  this_week: { icon: 'week', tone: 'ok', counted: true },
   anytime: { icon: 'layers', tone: 'anytime', counted: false },
   someday: { icon: 'archive', tone: 'someday', counted: false },
   logbook: { icon: 'check', tone: 'logbook', counted: false },
@@ -72,6 +71,7 @@ export async function createAppStore(o: AppOptions) {
   await migrateNoCancelled(core); // [DATA-33]
   await migrateInboxSubtaskOrder(core); // [DATA-34]
   await convertCancelled(core);
+  await removeThisWeekView(core); // [DATA-36]
   await repairCycles(core);
   const builtinKeyOf = new Map(Object.keys(BUILTIN_STYLE).map((k) => [builtinViewId(core, k), k]));
 
@@ -256,6 +256,7 @@ export async function createAppStore(o: AppOptions) {
         state.selection = state.selection.filter((id) => state.rows.has(id));
         await pruneLingering();
         await convertCancelled(core); // [DATA-33] e.g. from an import or an older device
+        await removeThisWeekView(core); // [DATA-36] likewise
         await repairCycles(core);
       } while (again);
     })();

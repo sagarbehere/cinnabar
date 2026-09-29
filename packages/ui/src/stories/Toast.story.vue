@@ -9,7 +9,7 @@ import ThemePair from './ThemePair.vue';
       <ThemePair width="560px" height="96px"><Toast message="do → Sun 27 Sep · deadline → Sun 4 Oct" action-label="Undo" /></ThemePair>
     </Variant>
     <Variant title="message only">
-      <ThemePair width="560px" height="96px"><Toast message="Already in This week" /></ThemePair>
+      <ThemePair width="560px" height="96px"><Toast message="Already in Today" /></ThemePair>
     </Variant>
   </Story>
 </template>

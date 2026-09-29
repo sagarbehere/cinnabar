@@ -47,6 +47,9 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - New subtasks follow the view's rules too (a subtask created in Today gets today's date). A new task in a view that can't hold tasks goes to the Inbox, with a note.
 - Existing data is migrated once: the tasks the old Inbox showed are marked as in the Inbox.
 
+### Removed
+- The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). It disappears when you open the updated app, and after importing an older export; no task changes. The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
+
 ### Fixed
 - In the view editor of a view made with "Pin as view", the drop rule showed the task's internal id, which ran out of its box, and the editor wrongly said "nothing can be inferred". It now reads "Parent · set to · <task title>", a long title ends in "…", and the pinned task itself (which can't be moved into its own branch) no longer counts as a problem with the rules.
 - Importing into a new, empty account kept the new account's own built-in views instead of the ones in the file, so edits to them (a renamed view, a changed sort) were lost. The file's versions now win.

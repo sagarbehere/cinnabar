@@ -25,7 +25,6 @@ A view is filter + layout + display + drop rules (ADR 008). There is no project 
 | Inbox | `open & inbox & no do & no tags & !someday` | created ↓, top-level tasks only ("Sort subtasks too" off) | inferred: inbox → yes; clear do; clear tags; someday → no |
 | Today | `open & (do <= today \| due <= today \| deadline <= today)` (overdue included, marked) | group by top-level task; manual | **explicit:** do → today (an `any` can't be inverted, [INV-14]) |
 | Upcoming | `open & do > today` | group by do date | **explicit:** do → tomorrow |
-| This week | `open & do in this_week` | group by do date | inferred: do → today |
 | Anytime | `open & no do & !someday` | group by top-level task | inferred: clear do; someday → no |
 | Someday | `open & someday` | group by top-level task | inferred: someday → yes; **explicit:** clear do |
 | Logbook | `done` | completed_at ↓ | **explicit:** status → done |
@@ -44,7 +43,7 @@ The Inbox holds tasks you haven't dealt with yet; Someday holds parked ones. Bot
 - **[VIEW-12]** A task leaves the Inbox only through its fields, as the Inbox's filter says: it gets a do date, a tag or Someday; its own `inbox` is set to no ("Mark processed", [CMD-18]); or it is moved into a branch that isn't in the Inbox ([TREE-15]). If the only thing that took it out is removed (its do date, its last tag), it is back in the Inbox. Dragging an Inbox task to Anytime doesn't file it: it already matches Anytime ([DROP-05]). (phase 3)
 - **[VIEW-13]** A top-level task created outside any view is in the Inbox: the agent's `create_task` unless told otherwise ([AGENT-10]), captures from the phone, and the palette with no view open. A new subtask inherits from its parent. Import restores the fields exactly as the file holds them. (phase 3)
 - **[VIEW-14]** "Mark processed" on a subtask sets that subtask's own `inbox` to no: its parent stays in the Inbox, and the subtask's own subtasks follow it by inheritance. Dropping a parent on the Inbox sets only the parent's own value, and every subtask that doesn't set its own follows. Giving an Inbox parent a do date or a tag takes only the parent out; its untouched subtasks stay, under it as a dimmed row (OQ-16). (phase 3)
-- **[VIEW-15]** "All tasks" is the last built-in view (⌘8) and shows every task, completed included, grouped by top-level task, without a count. (phase 3)
+- **[VIEW-15]** "All tasks" is the last built-in view (⌘7; there is no This week view, ADR 031) and shows every task, completed included, grouped by top-level task, without a count. (phase 3)
 - **[VIEW-16]** "Unpin from sidebar" takes a view you made out of the sidebar without deleting it; "Pin to sidebar" puts it back in its place. Both are commands for the open view and can be undone; the view editor's "Pin to sidebar" switch does the same. Built-in views are always pinned. (phase 3)
 
 ## Drop and add rules
@@ -61,7 +60,7 @@ A rule is `{ field, action, value }` with `action ∈ set | set_if_empty | add |
 - **[DROP-06]** `set` sets the field; `set_if_empty` sets it only if currently empty; `add` adds a value to a multi-value field; `remove` removes one; `clear` empties the field.
 - **[DROP-07]** A view that is uninvertible and has no explicit rules is not a drop target: it is faded during drag and hidden from "Move to…".
 - **[DROP-08]** Editor validation: after applying the effective rules to a blank task and to each fixture task, the result must match the view's filter; otherwise the editor shows a blocking warning. A sample task that the tree itself keeps out (the task a `under:` filter names, or one above it, can't move into its own branch) is left out of the check: that isn't a fault of the rules. The editor says "nothing can be inferred" only when no rule can be inferred; any other problem is shown as it is. Inferred rules read like the rest of the app: `parent_id` shows as "Parent" and its value as the task's title, and a value too long for its box ends in "…". (phase 3)
-- **[DROP-09]** Every applied drop shows a toast listing the changes, with Undo. Example: dropping a task with no do date onto This week on Sun 27 Sep shows `do → Sun 27 Sep · Undo`. (phase 2)
+- **[DROP-09]** Every applied drop shows a toast listing the changes, with Undo. Example: dropping a task with no do date onto Upcoming on Sun 27 Sep shows `do → Mon 28 Sep · Undo`. (phase 2)
 - **[DROP-10]** Undo of a drop reverts all its changes as a single transaction.
 - **[DROP-11]** A multi-select drop applies the rules to each task individually and is undone in one step.
 - **[DROP-12]** A task created in a view always gets the view's explicit add rules, even when the blank task already matches its filter (so a view that matches everything can still fill in new tasks). Drops onto a view the task already matches stay a no-op ([DROP-05]). (phase 3)

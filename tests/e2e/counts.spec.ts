@@ -12,7 +12,7 @@ test.describe('counts (ADR 023)', () => {
     await expect(count.locator('.sr-only')).toHaveText(`${n} open subtasks, at all levels`);
     // More than the subtasks Today shows under it: the count is about the task, not the view.
     expect(n).toBeGreaterThan(await page.getByRole('treeitem').filter({ has: page.locator('.title', { hasText: 'Evolu spike' }) }).count());
-    await page.keyboard.press(`${mod}+8`); // All tasks
+    await page.keyboard.press(`${mod}+7`); // All tasks
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('All tasks');
     await expect(row(page, 'Todo app').locator('.count [aria-hidden=true]')).toHaveText(String(n));
     // A task with nothing open below it has no count.

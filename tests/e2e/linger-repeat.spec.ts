@@ -25,7 +25,7 @@ async function setWhenAndLinger(page: Page, title: string, option: RegExp) {
 test('[UI-46] [UI-17] edits linger every time: Anytime → Upcoming → clear → Anytime again', async ({ page }) => {
   await page.goto(`${APP}&linger=${LINGER}`);
   await expect(page.getByRole('treeitem').first()).toBeVisible();
-  await page.keyboard.press(`${mod}+5`);
+  await page.keyboard.press(`${mod}+4`);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anytime');
   await setWhenAndLinger(page, 'Clean up photo library', /Tomorrow/);
 
@@ -33,7 +33,7 @@ test('[UI-46] [UI-17] edits linger every time: Anytime → Upcoming → clear �
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Upcoming');
   await setWhenAndLinger(page, 'Clean up photo library', /Clear/);
 
-  await page.keyboard.press(`${mod}+5`);
+  await page.keyboard.press(`${mod}+4`);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anytime');
   await setWhenAndLinger(page, 'File receipts', /Tomorrow/);
   await setWhenAndLinger(page, 'Clean up photo library', /Tomorrow/);

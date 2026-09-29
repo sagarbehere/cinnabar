@@ -72,7 +72,6 @@ export const BUILTIN_VIEWS: readonly Seed[] = [
     key: 'upcoming', name: 'Upcoming', icon: 'calendar', filter: 'open & do > today', sort: byDoDate, group_by: { by: 'field', field: 'do_date' },
     drop_rules: [{ field: 'do_date', action: 'set', value: { rel: 'tomorrow' } }],
   },
-  { key: 'this_week', name: 'This week', icon: 'week', filter: 'open & do in this_week', sort: byDoDate, group_by: { by: 'field', field: 'do_date' }, drop_rules: [] },
   { key: 'anytime', name: 'Anytime', icon: 'layers', filter: 'open & no do & !someday', sort: { kind: 'manual' }, group_by: { by: 'root' }, drop_rules: [] },
   {
     key: 'someday', name: 'Someday', icon: 'archive', filter: 'open & someday', sort: { kind: 'manual' }, group_by: { by: 'root' },

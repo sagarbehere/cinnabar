@@ -1,12 +1,36 @@
 // [DATA-33] ADR 024: tasks are open or done; stored `cancelled` values are converted.
 import { parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
-import { convertCancelled, migrateInboxSubtaskOrder, migrateNoCancelled } from './migrations';
+import { convertCancelled, migrateInboxSubtaskOrder, migrateNoCancelled, removeThisWeekView } from './migrations';
 import { getSetting } from './settings';
 import { createTestCore } from './testing';
-import { builtinViewId, ensureBuiltinViews, getView } from './views';
+import { builtinViewId, ensureBuiltinViews, getView, loadViews } from './views';
 
 const OLD_LOGBOOK = { any: [{ field: 'status', op: 'eq', value: 'done' }, { field: 'status', op: 'eq', value: 'cancelled' }] };
+
+describe('no This week view', () => {
+  it('[DATA-36] the built-in This week view is deleted, tasks untouched; running again changes nothing; new accounts never get it', async () => {
+    const t = createTestCore();
+    await ensureBuiltinViews(t.ctx);
+    const id = builtinViewId(t.ctx, 'this_week');
+    // An account from before ADR 031 (or an import of an older export) still has the view.
+    await t.storage.mutate([{
+      type: 'upsert', table: 'view', id,
+      values: { name: 'This week', icon: 'week', color: null, filter: '{"all":[]}', layout: 'list', layout_opts: '{}', sort: '{"kind":"manual"}', group_by: null, hierarchy_mode: 'context', chip_props: '[]', drop_rules: '[]', pinned: 1, sidebar_group_id: null, order_key: 'a3', is_builtin: 1, isDeleted: 0 },
+    }]);
+    const task = await t.task({ title: 'Plan the week', do_date: '2026-09-28' });
+    expect((await loadViews(t.ctx)).map((v) => v.name)).toContain('This week');
+    expect(await removeThisWeekView(t.ctx)).toBe(true);
+    expect((await loadViews(t.ctx)).map((v) => v.name)).not.toContain('This week');
+    expect(await removeThisWeekView(t.ctx)).toBe(false);
+    const [row] = await t.storage.query<{ title: string }>({ sql: 'SELECT title FROM task WHERE id = ? AND isDeleted IS NOT 1', params: [task] });
+    expect(row?.title).toBe('Plan the week');
+
+    const fresh = createTestCore();
+    await ensureBuiltinViews(fresh.ctx);
+    expect((await loadViews(fresh.ctx)).map((v) => v.name)).toEqual(['Inbox', 'Today', 'Upcoming', 'Anytime', 'Someday', 'Logbook', 'All tasks']);
+  });
+});
 
 describe('no cancelled status', () => {
   it('[DATA-33] cancelled tasks become done, keeping when they were closed; running again changes nothing', async () => {

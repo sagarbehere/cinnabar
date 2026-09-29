@@ -24,7 +24,7 @@ test.describe('Inbox and leaving a view', () => {
     await expect(row(page, 'Pack')).toBeVisible();
 
     // Undated, so in Anytime too ([VIEW-12], ADR 020); "Mark processed" (E) takes the branch out of the Inbox.
-    await page.keyboard.press(`${mod}+5`);
+    await page.keyboard.press(`${mod}+4`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anytime');
     await expect(row(page, 'Book flights')).toBeVisible();
     await page.keyboard.press(`${mod}+1`);
@@ -37,7 +37,7 @@ test.describe('Inbox and leaving a view', () => {
     await expect(row(page, 'Book flights')).toContainText('→ Anytime');
     await expect(row(page, 'Plan the trip')).toHaveCount(0, { timeout: LINGER * 4 });
     await expect(row(page, 'Book flights')).toHaveCount(0); // it followed its parent
-    await page.keyboard.press(`${mod}+5`);
+    await page.keyboard.press(`${mod}+4`);
     await expect(row(page, 'Book flights')).toBeVisible();
   });
 
@@ -117,7 +117,7 @@ test.describe('Inbox and leaving a view', () => {
     await open(page);
     await row(page, 'Call electrician about the inverter').click();
     await page.keyboard.press('x');
-    await page.keyboard.press(`${mod}+5`);
+    await page.keyboard.press(`${mod}+4`);
     await page.keyboard.press(`${mod}+2`);
     await expect(row(page, 'Call electrician about the inverter')).toHaveCount(0);
   });

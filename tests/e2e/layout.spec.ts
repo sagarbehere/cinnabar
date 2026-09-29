@@ -20,7 +20,7 @@ test.describe('layout', () => {
     expect((await box(sidebar)).width).toBe(248);
     const labels = await sidebar.locator('button, .sync').allInnerTexts();
     expect(labels.map((l) => l.replace(/\s+\d+$/, '').trim()).filter(Boolean)).toEqual([
-      expect.stringContaining('Quick find'), 'Inbox', 'Today', 'Upcoming', 'This week', 'Anytime', 'Someday', 'Logbook', 'All tasks', 'New view', 'Local only',
+      expect.stringContaining('Quick find'), 'Inbox', 'Today', 'Upcoming', 'Anytime', 'Someday', 'Logbook', 'All tasks', 'New view', 'Local only',
     ]);
     await expect(sidebar.getByRole('button', { name: 'Settings' })).toBeVisible(); // next to the sync status (not in the mock)
   });
@@ -42,7 +42,6 @@ test.describe('layout', () => {
       Inbox: 'open · inbox · no do · no tags · !someday',
       Today: 'open · (do ≤ today | due ≤ today | deadline ≤ today) · by top-level task',
       Upcoming: 'open · do > today · by do date',
-      'This week': 'open · do in this_week · by do date',
       Anytime: 'open · no do · !someday · by top-level task',
       Someday: 'open · someday · by top-level task',
       Logbook: 'done',
@@ -139,8 +138,8 @@ test.describe('state and scale', () => {
   test('[UI-29] the list is virtualized', async ({ page }) => {
     await page.goto('/?seed=large&today=2026-09-27');
     await expect(page.getByRole('treeitem').first()).toBeVisible({ timeout: 30_000 });
-    await page.keyboard.press(`${mod}+6`); // Someday: few; Anytime (⌘5) has many tasks without a do date
-    await page.keyboard.press(`${mod}+5`);
+    await page.keyboard.press(`${mod}+5`); // Someday: few; Anytime (⌘4) has many tasks without a do date
+    await page.keyboard.press(`${mod}+4`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anytime');
     const total = await page.evaluate(() => (window as unknown as { __todos: { listRows: { value: unknown[] } } }).__todos.listRows.value.length);
     expect(total).toBeGreaterThan(200);

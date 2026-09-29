@@ -64,15 +64,15 @@ test.describe('Settings → Views', () => {
   });
 
   test('[UI-58] Reset restores a built-in view’s filter', async ({ app: page }) => {
-    await sidebar(page).getByRole('button', { name: /^This week/ }).click();
+    await sidebar(page).getByRole('button', { name: /^Upcoming/ }).click();
     await page.keyboard.press('/');
     const editor = page.getByRole('form', { name: 'Edit view' });
-    await editor.getByRole('textbox', { name: 'Filter text' }).fill('open & do in this_week & #work');
+    await editor.getByRole('textbox', { name: 'Filter text' }).fill('open & do > today & #work');
     await editor.getByRole('button', { name: 'Save view' }).click();
     await expect(page.getByTitle(/^Filter:/)).toHaveAttribute('title', /#work/);
     await openViews(page);
-    await settings(page).getByRole('button', { name: 'Reset This week' }).click();
-    await expect(settings(page).getByLabel('This week', { exact: true })).not.toContainText('#work');
+    await settings(page).getByRole('button', { name: 'Reset Upcoming' }).click();
+    await expect(settings(page).getByLabel('Upcoming', { exact: true })).not.toContainText('#work');
     await page.getByRole('button', { name: 'Close settings' }).click();
     await expect(page.getByTitle(/^Filter:/)).not.toHaveAttribute('title', /#work/);
   });

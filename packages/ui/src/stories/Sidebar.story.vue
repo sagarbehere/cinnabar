@@ -6,7 +6,6 @@ const builtin = [
   { id: 'inbox', name: 'Inbox', icon: 'inbox', tone: 'acc', count: 3 },
   { id: 'today', name: 'Today', icon: 'star', tone: 'star', filled: true, count: 11 },
   { id: 'upcoming', name: 'Upcoming', icon: 'calendar', tone: 'red' },
-  { id: 'week', name: 'This week', icon: 'week', tone: 'ok', count: 19 },
   { id: 'anytime', name: 'Anytime', icon: 'layers', tone: 'anytime' },
   { id: 'someday', name: 'Someday', icon: 'archive', tone: 'someday' },
   { id: 'logbook', name: 'Logbook', icon: 'check', tone: 'logbook' },

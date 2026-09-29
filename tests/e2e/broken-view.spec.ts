@@ -27,7 +27,7 @@ test('[PROP-18] with a view that needs repair, the list, counts and leaving a vi
   await page.keyboard.press('Escape'); // back to the list
   await expect(page.locator('[data-view-id] .repair')).toHaveCount(1); // [PROP-12] flagged
 
-  await page.keyboard.press(`${mod}+5`);
+  await page.keyboard.press(`${mod}+4`);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anytime');
   // The list still updates: a new task appears, and completing one shows it checked.
   await page.keyboard.press(`${mod}+n`);

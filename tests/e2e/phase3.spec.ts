@@ -5,15 +5,15 @@ const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
 
 test.describe('view editor', () => {
   test('[UI-20] [UI-21] the view options button opens the editor; Builder and Text edit the same filter; saving applies it', async ({ app: page }) => {
-    await page.getByRole('button', { name: /^This week/ }).click();
+    await page.getByRole('button', { name: /^Upcoming/ }).click();
     await page.getByRole('button', { name: 'View options' }).click();
     const editor = page.getByRole('form', { name: 'Edit view' });
     await expect(editor).toBeVisible();
-    await expect(editor.getByRole('textbox', { name: 'View name' })).toHaveValue('This week');
+    await expect(editor.getByRole('textbox', { name: 'View name' })).toHaveValue('Upcoming');
 
     // Builder: one row per condition, the text shown underneath.
     const asText = editor.getByRole('region', { name: 'As text' });
-    await expect(asText).toContainText('do in this_week');
+    await expect(asText).toContainText('do > today');
     const fields = () => editor.getByRole('combobox', { name: 'Field' }).evaluateAll((els) => els.map((e) => (e as HTMLSelectElement).value));
     await expect.poll(fields).toEqual(expect.arrayContaining(['status', 'do_date']));
 
@@ -27,26 +27,26 @@ test.describe('view editor', () => {
     await editor.getByRole('button', { name: 'Remove sort 1' }).click();
     await expect(editor.getByRole('combobox', { name: 'Completed subtasks' })).toHaveCount(0); // removed (ADR 023)
     await expect(editor.getByRole('region', { name: 'Live preview' })).toContainText(/\d+ tasks/);
-    await expect(editor.getByRole('region', { name: 'Drop rules' })).toContainText('inferred');
+    await expect(editor.getByRole('region', { name: 'Drop rules' })).toContainText('A task changed by these rules will match this view.'); // Upcoming's rule is explicit (do → tomorrow)
 
     // Text: add a condition; the Builder shows it as a new row.
     await editor.getByRole('tab', { name: 'Text' }).click();
     const text = editor.getByRole('textbox', { name: 'Filter text' });
-    await text.fill('do in this_week & open & #work');
+    await text.fill('do > today & open & #work');
     await editor.getByRole('tab', { name: 'Builder' }).click();
     await expect(asText).toContainText('#work');
-    await expect(editor.getByRole('textbox', { name: 'Value' }).last()).toHaveValue('work');
+    await expect(editor.getByRole('textbox', { name: 'Value', exact: true }).last()).toHaveValue('work');
 
     // A bad value blocks saving and points at its row.
     await editor.getByRole('tab', { name: 'Text' }).click();
-    await text.fill('do in this_week & priority >= P9');
+    await text.fill('do > today & priority >= P9');
     await expect(editor.getByRole('alert')).toContainText('P9');
     await expect(editor.getByRole('button', { name: 'Save view' })).toBeDisabled();
-    await text.fill('do in this_week & open & #work');
+    await text.fill('do > today & open & #work');
 
     await editor.getByRole('button', { name: 'Save view' }).click();
     await expect(editor).toBeHidden();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('This week');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Upcoming');
     await expect(page.getByTitle(/^Filter:.*#work/)).toBeVisible();
   });
 

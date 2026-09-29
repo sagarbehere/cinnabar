@@ -35,7 +35,7 @@ test.describe('inherited fields and rows', () => {
   });
 
   test('[VIEW-14] [DATA-28] dropping a parent on the Inbox brings its whole branch', async ({ app: page }) => {
-    await page.keyboard.press(`${mod}+5`);
+    await page.keyboard.press(`${mod}+4`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anytime');
     await expect(row(page, 'File receipts')).toBeVisible();
     await dragTo(page, 'Finances', page.getByRole('complementary', { name: 'Views' }).getByRole('button', { name: /^Inbox/ }));
@@ -56,7 +56,7 @@ test.describe('inherited fields and rows', () => {
   });
 
   test('[VIEW-15] All tasks shows everything, including completed tasks', async ({ app: page }) => {
-    await page.keyboard.press(`${mod}+8`);
+    await page.keyboard.press(`${mod}+7`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('All tasks');
     await expect(row(page, 'Book dentist')).toBeVisible(); // completed
     await expect(row(page, 'Learn Rust properly')).toBeVisible(); // Someday

@@ -25,7 +25,7 @@ test.describe('view header', () => {
     await expectTidyHeader(page, 'Today with the pane open');
 
     await page.setViewportSize({ width: 720, height: 720 });
-    for (const [key, name] of [['1', 'Inbox'], ['2', 'Today'], ['3', 'Upcoming'], ['4', 'This week'], ['5', 'Anytime'], ['8', 'All tasks']] as const) {
+    for (const [key, name] of [['1', 'Inbox'], ['2', 'Today'], ['3', 'Upcoming'], ['4', 'Anytime'], ['7', 'All tasks']] as const) {
       await page.keyboard.press(`${mod}+${key}`);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
       await expectTidyHeader(page, name);
