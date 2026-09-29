@@ -32,7 +32,8 @@
 | [028](028-task-created-at-column.md) | Tasks keep their own creation time, so an import restores it | accepted |
 | [029](029-identifiers-renamed-to-cinnabar.md) | The permanent identifiers are renamed to Cinnabar, once, before sync | accepted |
 | [030](030-quick-filter.md) | A quick filter narrows the open view; the filter pill only shows the filter | accepted |
-| [031](031-no-this-week-view.md) | No built-in This week view | accepted |
+| [031](031-no-this-week-view.md) | No built-in This week view | accepted; its migration replaced by 032 |
+| [032](032-built-in-views-can-be-deleted.md) | Built-in views can be unpinned and deleted; retired ones become yours | accepted |
 
 ## Rules
 

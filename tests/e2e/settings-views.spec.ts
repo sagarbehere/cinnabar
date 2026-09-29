@@ -28,13 +28,13 @@ test.describe('Settings → Views', () => {
     await pin(page, 'Pay property tax');
     await openViews(page);
     const groups = settings(page).getByRole('region');
-    await expect(groups.locator('h2')).toHaveText(['Admin', 'Built-in · always in the sidebar']);
+    await expect(groups.locator('h2')).toHaveText(['Admin', 'Built-in']);
     await expect(groups.first()).toContainText('open · under:"Send invoice"');
     await expect(settings(page)).not.toContainText('Views you make appear here');
-    // Built-in views can be edited and reset, never unpinned or deleted.
+    // Built-in views can also be reset ([VIEW-02]).
     const today = groups.last().getByLabel('Today', { exact: true });
-    await expect(today.getByRole('button')).toHaveText(['Edit', 'Reset']);
-    await expect(today.getByRole('switch')).toHaveCount(0);
+    await expect(today.getByRole('button')).toHaveText(['Edit', 'Reset', 'Delete']);
+    await expect(today.getByRole('switch')).toBeChecked();
 
     // Unpinning keeps the view listed; the switch puts it back.
     const toggle = settings(page).getByRole('switch', { name: 'Send invoice in sidebar' });
@@ -77,4 +77,21 @@ test.describe('Settings → Views', () => {
     await expect(page.getByTitle(/^Filter:/)).not.toHaveAttribute('title', /#work/);
   });
 
+
+  test('[VIEW-02] a built-in view can be deleted (its tasks stay) and Restore brings it back', async ({ app: page }) => {
+    const inboxLink = sidebar(page).getByRole('button', { name: /^Inbox/ });
+    await inboxLink.click({ button: 'right' });
+    await page.getByRole('menu', { name: 'View actions' }).getByRole('menuitem', { name: 'Delete view' }).click();
+    await expect(inboxLink).toHaveCount(0);
+    await expect(page.locator('h1')).not.toHaveText('Inbox'); // another view is shown
+    // Its tasks aren't deleted: an Inbox capture still shows in Anytime.
+    await sidebar(page).getByRole('button', { name: /^Anytime/ }).click();
+    await expect(row(page, 'Buy printer paper')).toBeVisible();
+
+    await openViews(page);
+    await expect(settings(page).getByRole('button', { name: 'Delete Inbox' })).toHaveCount(0);
+    await settings(page).getByRole('button', { name: 'Restore built-in views' }).click();
+    await expect(settings(page).getByRole('button', { name: 'Delete Inbox' })).toBeVisible();
+    await expect(inboxLink).toBeVisible();
+  });
 });

@@ -42,7 +42,7 @@ const hint = useKeyHint(); // [UI-61]
       class="field"
       :value="text"
       aria-label="Quick filter"
-      placeholder="Filter this view: #calls, priority = P1, or words in the title"
+      placeholder="Any filter (#calls, do <= today, priority >= P2, …) or words from a title"
       spellcheck="false"
       autocomplete="off"
       @input="emit('input', ($event.target as HTMLInputElement).value)"

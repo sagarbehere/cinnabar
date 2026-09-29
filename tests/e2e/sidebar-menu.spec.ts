@@ -20,10 +20,10 @@ async function pinSendInvoice(page: Page) {
 }
 
 test.describe('sidebar menu', () => {
-  test('[UI-57] a built-in view offers Edit view… and Reset view to default, and right-clicking opens it', async ({ app: page }) => {
+  test('[UI-57] a built-in view offers Edit view…, Reset view to default, Unpin and Delete, and right-clicking opens it', async ({ app: page }) => {
     await sidebar(page).getByRole('button', { name: /^Upcoming/ }).click({ button: 'right' });
     await expect(heading(page)).toHaveText('Upcoming');
-    await expect(menu(page).getByRole('menuitem')).toHaveText(['Edit view…', 'Reset view to default']);
+    await expect(menu(page).getByRole('menuitem')).toHaveText(['Edit view…', 'Reset view to default', 'Unpin from sidebar', 'Delete view']);
     await menu(page).getByRole('menuitem', { name: 'Edit view…' }).click();
     await expect(page.getByRole('form', { name: 'Edit view' }).getByRole('textbox', { name: 'View name' })).toHaveValue('Upcoming');
   });

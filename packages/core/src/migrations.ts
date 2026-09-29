@@ -94,19 +94,6 @@ export async function migrateInheritedFields(ctx: CoreContext): Promise<boolean>
 const LOGBOOK_WITH_CANCELLED = JSON.stringify({ any: [{ field: 'status', op: 'eq', value: 'done' }, { field: 'status', op: 'eq', value: 'cancelled' }] });
 
 /**
- * [DATA-36] ADR 031: there is no built-in This week view. Deletes it if an older account, an import
- * of an older export, or (later) an older device still has it. Cheap, so it runs whenever the app
- * loads or refreshes. Returns whether it deleted it.
- */
-export async function removeThisWeekView(ctx: CoreContext): Promise<boolean> {
-  const id = builtinViewId(ctx, 'this_week');
-  const [row] = await ctx.storage.query<{ id: string }>({ sql: 'SELECT id FROM view WHERE id = ? AND isDeleted IS NOT 1', params: [id] });
-  if (!row) return false;
-  await inTx(ctx, async (tx) => tx.update('view', id, { isDeleted: 1 }));
-  return true;
-}
-
-/**
  * [DATA-33] ADR 024: a task is open or done. Converts any stored `cancelled` (older data, an import,
  * a device on an older version) to `done`, keeping `completed_at`. Cheap when there are none, so
  * it runs whenever the app loads or refreshes. Returns how many it converted.

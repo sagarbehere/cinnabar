@@ -202,6 +202,7 @@ async function rename(id: string, title: string) {
       @view-pin="(id, on) => store!.viewActions.pin(id, on)"
       @view-reset="(id) => store!.viewActions.reset(id)"
       @view-delete="(id) => store!.viewActions.remove(id)"
+      @restore-builtins="store.viewActions.restore()"
     >
       <template #properties>
         <PropertySettings

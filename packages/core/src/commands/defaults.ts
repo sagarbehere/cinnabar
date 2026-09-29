@@ -3,7 +3,7 @@ import type { Filter } from '@cinnabar/filter';
 import { CoreError } from '../context';
 import {
   applyViewToTasksTx, createSidebarGroupTx, createTaskInViewTx, createViewTx, deleteViewTx, getView, isDropTarget, loadViews,
-  pinTaskAsViewTx, resetViewTx, updateViewTx, type View, type ViewInput,
+  pinTaskAsViewTx, resetViewTx, restoreBuiltinViewsTx, updateViewTx, type View, type ViewInput,
 } from '../views';
 import { exportData, importData } from '../export';
 import { changePropertyTypeTx, deletePropertyTx, renamePropertyKeyTx, updatePropertyTx, type PropertyEdit } from '../properties';
@@ -396,7 +396,7 @@ export function createDefaultRegistry(): CommandRegistry {
   add({
     id: 'view.delete',
     title: 'Delete view',
-    when: (ctx) => ctx.view !== undefined && !ctx.view.is_builtin,
+    when: (ctx) => ctx.view !== undefined, // [VIEW-02] built-in ones too
     run: (ctx) => undoable(ctx, 'Delete view', (tx) => deleteViewTx(tx, ctx.core, (ctx.view as View).id)),
   });
   add({
@@ -405,17 +405,25 @@ export function createDefaultRegistry(): CommandRegistry {
     when: (ctx) => ctx.view?.is_builtin === true,
     run: (ctx) => undoable(ctx, 'Reset view', (tx) => resetViewTx(tx, ctx.core, (ctx.view as View).id)),
   });
-  // [VIEW-16] Take a view you made out of the sidebar, or put it back; built-in views are always there.
+  add({
+    id: 'view.restoreBuiltins',
+    title: 'Restore built-in views',
+    // [VIEW-02] Brings back deleted built-in views as the app first made them.
+    run: (ctx) => undoable(ctx, 'Restore built-in views', async (tx) => {
+      await restoreBuiltinViewsTx(tx, ctx.core);
+    }),
+  });
+  // [VIEW-16] Take a view out of the sidebar, or put it back.
   add({
     id: 'view.unpin',
     title: 'Unpin from sidebar',
-    when: (ctx) => ctx.view !== undefined && !ctx.view.is_builtin && ctx.view.pinned,
+    when: (ctx) => ctx.view !== undefined && ctx.view.pinned,
     run: (ctx) => undoable(ctx, 'Unpin view', (tx) => tx.update('view', (ctx.view as View).id, { pinned: 0 })),
   });
   add({
     id: 'view.pin',
     title: 'Pin to sidebar',
-    when: (ctx) => ctx.view !== undefined && !ctx.view.is_builtin && !ctx.view.pinned,
+    when: (ctx) => ctx.view !== undefined && !ctx.view.pinned,
     run: (ctx) => undoable(ctx, 'Pin view', (tx) => tx.update('view', (ctx.view as View).id, { pinned: 1 })),
   });
   add<{ groupId: string | null } | { newGroup: string } | undefined>({

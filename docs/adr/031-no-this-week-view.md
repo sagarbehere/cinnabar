@@ -1,6 +1,6 @@
 # 031. No built-in This week view
 
-- Status: accepted (by owner, 2026-09-29)
+- Status: accepted (by owner, 2026-09-29); its migration is replaced by ADR 032
 - Date: 2026-09-29
 
 ## Context

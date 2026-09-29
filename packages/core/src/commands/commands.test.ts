@@ -272,7 +272,7 @@ describe('task commands', () => {
 });
 
 describe('view commands', () => {
-  it('[VIEW-16] Unpin from sidebar and Pin to sidebar toggle a view you made, undoably; built-in views stay pinned', async () => {
+  it('[VIEW-16] Unpin from sidebar and Pin to sidebar toggle a view, undoably', async () => {
     const task = await t.task({ title: 'Garden' });
     let id = '';
     await inTx(t.ctx, async (tx) => {
@@ -289,9 +289,37 @@ describe('view commands', () => {
     await run('view.unpin', undefined, { view: await getView(t.ctx, id) });
     await run('view.pin', undefined, { view: await getView(t.ctx, id) });
     expect((await getView(t.ctx, id)).pinned).toBe(true);
-    const today = await ids(await view('today'));
-    expect(today).toEqual(expect.arrayContaining(['view.edit', 'view.reset']));
-    expect(today.filter((c) => ['view.unpin', 'view.pin', 'view.delete'].includes(c))).toEqual([]);
+  });
+
+  it('[VIEW-02] built-in views can be unpinned and deleted, with Undo; Restore brings them back as first made', async () => {
+    const ids = async (v: View) => registry.available({ ...ctx, view: v }).map((c) => c.id);
+    const today = await view('today');
+    expect(await ids(today)).toEqual(expect.arrayContaining(['view.edit', 'view.reset', 'view.unpin', 'view.delete', 'view.restoreBuiltins']));
+    await run('view.unpin', undefined, { view: today });
+    expect((await view('today')).pinned).toBe(false);
+    await run('view.pin', undefined, { view: await view('today') });
+
+    // Edit the Inbox, then delete it: its tasks stay (they carry the Inbox flag, not the view).
+    const capture = await t.task({ title: 'Buy stamps', inbox: true });
+    const inboxId = builtinViewId(t.ctx, 'inbox');
+    await t.storage.mutate([{ type: 'update', table: 'view', id: inboxId, values: { name: 'My inbox', pinned: 0 } }]);
+    await run('view.delete', undefined, { view: await view('inbox') });
+    const names = async () => (await t.storage.query<{ name: string }>({ sql: 'SELECT name FROM view WHERE isDeleted IS NOT 1 ORDER BY order_key', params: [] })).map((r) => r.name);
+    expect(await names()).not.toContain('My inbox');
+    expect(await title(capture)).toBe('Buy stamps');
+    await run('edit.undo');
+    expect(await names()).toContain('My inbox');
+    await run('view.delete', undefined, { view: await view('inbox') });
+    await ensureBuiltinViews(t.ctx); // a deleted built-in isn't recreated on the next start
+    expect(await names()).not.toContain('My inbox');
+    expect(await names()).not.toContain('Inbox');
+
+    await run('view.restoreBuiltins');
+    const inbox = await view('inbox');
+    expect(inbox).toMatchObject({ name: 'Inbox', pinned: true, is_builtin: true });
+    expect((await names())[0]).toBe('Inbox'); // back in its first place
+    await run('edit.undo');
+    expect(await names()).not.toContain('Inbox');
   });
 });
 

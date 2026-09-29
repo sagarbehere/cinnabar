@@ -4,8 +4,8 @@ import { getTask, loadSchema } from './query';
 import { inTx, updateTaskTx } from './tasks';
 import { addMockProperties, createTestCore, type TestCore } from './testing';
 import {
-  applyViewToTasksTx, BUILTIN_VIEWS, builtinViewId, createTaskInViewTx, deleteViewTx, ensureBuiltinViews, getView,
-  isDropTarget, layoutProblem, loadViews, planViewRules, resetViewTx, blankTaskRow, type View,
+  applyViewToTasksTx, BUILTIN_VIEWS, builtinViewId, createTaskInViewTx, createViewTx, deleteViewTx, ensureBuiltinViews, getView,
+  isDropTarget, layoutProblem, loadViews, planViewRules, resetViewTx, retireOldBuiltinViews, blankTaskRow, type View,
 } from './views';
 
 let t: TestCore;
@@ -79,11 +79,33 @@ describe('built-in views', () => {
     });
   });
 
-  it('[VIEW-02] can be edited but not deleted', async () => {
+  it('[VIEW-02] can be edited and deleted like any view', async () => {
     const today = await builtin('today');
     await t.storage.mutate([{ type: 'update', table: 'view', id: today.id, values: { name: 'My day' } }]);
     expect((await getView(t.ctx, today.id)).name).toBe('My day');
-    await expect(inTx(t.ctx, (tx) => deleteViewTx(tx, t.ctx, today.id))).rejects.toThrow(/built-in view; it can be edited or reset, but not deleted/);
+    await inTx(t.ctx, (tx) => deleteViewTx(tx, t.ctx, today.id));
+    expect((await loadViews(t.ctx)).map((v) => v.id)).not.toContain(today.id);
+  });
+
+  it('[VIEW-02] a built-in the app no longer ships becomes an ordinary view; yours and current built-ins are untouched', async () => {
+    // e.g. This week (ADR 031), from an older account, an import of an older export, or an older device.
+    const retired = builtinViewId(t.ctx, 'this_week');
+    await t.storage.mutate([{
+      type: 'upsert', table: 'view', id: retired,
+      values: { name: 'This week', icon: 'week', color: null, filter: '{"all":[]}', layout: 'list', layout_opts: '{}', sort: '{"kind":"manual"}', group_by: null, hierarchy_mode: 'context', chip_props: '[]', drop_rules: '[]', pinned: 1, sidebar_group_id: null, order_key: 'a3', is_builtin: 1, isDeleted: 0 },
+    }]);
+    const mine = customView('open & do in this_week');
+    let myId = '';
+    await inTx(t.ctx, async (tx) => {
+      myId = await createViewTx(tx, t.ctx, await t.schema(), { name: 'This week', filter: mine.filter });
+    });
+    const before = await loadViews(t.ctx);
+    expect(await retireOldBuiltinViews(t.ctx)).toBe(1);
+    const after = await loadViews(t.ctx);
+    expect(after.find((v) => v.id === retired)).toMatchObject({ name: 'This week', is_builtin: false, pinned: true }); // kept, now yours
+    expect(after.find((v) => v.id === myId)).toMatchObject({ name: 'This week', is_builtin: false });
+    expect(after.filter((v) => v.is_builtin).map((v) => v.id)).toEqual(before.filter((v) => v.is_builtin && v.id !== retired).map((v) => v.id));
+    expect(await retireOldBuiltinViews(t.ctx)).toBe(0); // runs every start: nothing left to do
   });
 
   it('[VIEW-03] reset restores the seed filter, display settings and drop rules', async () => {

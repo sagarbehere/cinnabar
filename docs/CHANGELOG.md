@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- Built-in views can be unpinned and deleted like any other view (right-click menu, ⌘K, Settings → Views), with Undo. Deleting one deletes no tasks. "Restore built-in views" in Settings → Views (and ⌘K) brings back any you deleted, as they first were.
 - Settings → Help (replacing Shortcuts) has two read-only pages. Filter syntax explains how filters are written, with examples (`priority = P1`, `deadline within next 7d`, `under:"…"`, …); the quick filter's "Syntax" link and ⌘K "Filter syntax" open it beside the list, so you can read it while you type. Keyboard shortcuts lists every key, grouped, including the entry row's; `?` opens it.
 - Buttons, fields and other controls show their key in their tooltip: "Complete (X)", "Do date (D)", "Delete tasks (⌫)", "Today (⌘2)", "Save view (⌘⏎)", and so on.
 - Quick filter: press `F` (or the list-filter button in the header) and type to narrow the open view. A filter such as `#calls` or `priority = P1` works as in view filters; plain words search task titles ("invoice"). A tinted bar under the header shows "3 of 11 tasks", "Save as view" (a new view with both filters) and ×. `↓` moves into the list; `Esc`, × or leaving the view clears it. It's never saved. While the text isn't a filter yet, hovering "Not a filter yet" says why, and "Syntax" next to it opens the filter syntax help beside the list.
@@ -18,6 +19,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - Date pickers (do date, due date, deadline and date properties) have a month calendar. Click a day, or press Tab to move into the calendar and use the arrow keys, PageUp/PageDown (month) and Home/End (week), then Enter. A date you type shows in the calendar. Weeks start on the day set in Settings.
 
 ### Changed
+- The quick filter's placeholder says any filter works: "Any filter (#calls, do <= today, priority >= P2, …) or words from a title".
 - "Delete" is now called "Delete task" in the command palette and the right-click menu, next to "Delete view" and "Delete property".
 - Clicking the filter pill in a view's header no longer opens the view editor; the pill just shows the filter. The view options button next to it (or `/`) opens the editor.
 - "Pin as view" now makes a view of the task's open subtasks (`open & under:"<task>"`), like the built-in views, instead of all of them including done ones. Remove `open` from its filter to see the done ones too. Views you already pinned keep their filter.
@@ -48,7 +50,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - Existing data is migrated once: the tasks the old Inbox showed are marked as in the Inbox.
 
 ### Removed
-- The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). It disappears when you open the updated app, and after importing an older export; no task changes. The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
+- The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). An existing This week becomes an ordinary view of yours, which you can keep or delete; no task changes. The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
 - In the view editor of a view made with "Pin as view", the drop rule showed the task's internal id, which ran out of its box, and the editor wrongly said "nothing can be inferred". It now reads "Parent · set to · <task title>", a long title ends in "…", and the pinned task itself (which can't be moved into its own branch) no longer counts as a problem with the rules.

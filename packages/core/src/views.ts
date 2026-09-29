@@ -167,11 +167,41 @@ export async function getView(ctx: CoreContext, id: string): Promise<View> {
   return decodeView(row);
 }
 
-/** [VIEW-02] Built-in views can be edited but not deleted. */
+/** [VIEW-02] Any view can be deleted, built-in ones too (ADR 032); "Restore built-in views" brings those back. */
 export async function deleteViewTx(tx: Tx, ctx: CoreContext, id: string): Promise<void> {
-  const view = await getView(ctx, id);
-  if (view.is_builtin) throw new CoreError(`“${view.name}” is a built-in view; it can be edited or reset, but not deleted.`);
+  await getView(ctx, id); // throws if it doesn't exist
   await tx.update('view', id, { isDeleted: 1 });
+}
+
+/** [VIEW-02] Brings back every deleted built-in view as the app first made it, pinned. Returns how many. */
+export async function restoreBuiltinViewsTx(tx: Tx, ctx: CoreContext): Promise<number> {
+  const ids = BUILTIN_VIEWS.map((s) => builtinViewId(ctx, s.key));
+  const deleted = new Set(
+    (await ctx.storage.query<{ id: string }>({ sql: `SELECT id FROM view WHERE isDeleted = 1 AND id IN (${ids.map(() => '?').join(', ')})`, params: ids })).map((r) => r.id),
+  );
+  let n = 0;
+  for (const [i, seed] of BUILTIN_VIEWS.entries()) {
+    const id = ids[i] as string;
+    if (!deleted.has(id)) continue;
+    await tx.update('view', id, { name: seed.name, icon: seed.icon, ...seedSettings(seed), pinned: 1, sidebar_group_id: null, order_key: `a${i}`, is_builtin: 1, isDeleted: 0 });
+    n++;
+  }
+  return n;
+}
+
+/**
+ * [VIEW-02] A view marked built-in whose seed the app no longer ships (e.g. This week, ADR 031)
+ * becomes an ordinary view of yours: nothing is deleted behind your back. Cheap, so it runs whenever
+ * the app loads or refreshes (also after an import, or a sync from an older device). Returns how many.
+ */
+export async function retireOldBuiltinViews(ctx: CoreContext): Promise<number> {
+  const ids = BUILTIN_VIEWS.map((s) => builtinViewId(ctx, s.key));
+  const rows = await ctx.storage.query<{ id: string }>({
+    sql: `SELECT id FROM view WHERE is_builtin = 1 AND isDeleted IS NOT 1 AND id NOT IN (${ids.map(() => '?').join(', ')})`,
+    params: ids,
+  });
+  if (rows.length) await ctx.storage.mutate(rows.map(({ id }) => ({ type: 'update' as const, table: 'view' as const, id, values: { is_builtin: 0 } })));
+  return rows.length;
 }
 
 /** [VIEW-03] Restores a built-in view's filter, display settings and drop rules. */

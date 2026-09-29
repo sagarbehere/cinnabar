@@ -3,7 +3,7 @@
 import {
   APP_DISPLAY_NAME,
   blankTaskRow, builtinViewId, CoreError, createContext, createDefaultRegistry, displayOutline, dropRuleProblems, ensureBuiltinViews,
-  convertCancelled, formatKeys, importToastText, isDropTarget, loadSchema, loadSidebarGroups, loadViews, migrateInboxFlag, migrateInboxSubtaskOrder, migrateInheritedFields, migrateNoCancelled, moveToTargets, removeThisWeekView, planViewRules, previewTypeChange, propertyUsage, queryTasks, readQuickFilter, shortcutSheet,
+  convertCancelled, formatKeys, importToastText, isDropTarget, loadSchema, loadSidebarGroups, loadViews, migrateInboxFlag, migrateInboxSubtaskOrder, migrateInheritedFields, migrateNoCancelled, moveToTargets, retireOldBuiltinViews, planViewRules, previewTypeChange, propertyUsage, queryTasks, readQuickFilter, shortcutSheet,
   repairCycles, UndoStack, viewNeedsRepair, weekStart, withTasksView,
   type Clock, type CommandContext, type CommandEvent, type LocalState, type OutlineItem, type PropertyDef, type Schema, type UiActions,
   type View, type ViewInput,
@@ -71,7 +71,7 @@ export async function createAppStore(o: AppOptions) {
   await migrateNoCancelled(core); // [DATA-33]
   await migrateInboxSubtaskOrder(core); // [DATA-34]
   await convertCancelled(core);
-  await removeThisWeekView(core); // [DATA-36]
+  await retireOldBuiltinViews(core); // [VIEW-02]
   await repairCycles(core);
   const builtinKeyOf = new Map(Object.keys(BUILTIN_STYLE).map((k) => [builtinViewId(core, k), k]));
 
@@ -244,7 +244,8 @@ export async function createAppStore(o: AppOptions) {
         state.groups = await loadSidebarGroups(core);
         if (!state.views.some((v) => v.id === state.viewId)) {
           const last = await o.localState.get<string>('lastView');
-          state.viewId = state.views.find((v) => v.id === last)?.id ?? builtinViewId(core, 'today');
+          // [VIEW-02] Today may have been deleted: then the first view left.
+          state.viewId = state.views.find((v) => v.id === last)?.id ?? state.views.find((v) => v.id === builtinViewId(core, 'today'))?.id ?? state.views[0]?.id ?? '';
         }
         state.counts = await loadCounts(state.views, schema.value);
         await loadOutline();
@@ -256,7 +257,7 @@ export async function createAppStore(o: AppOptions) {
         state.selection = state.selection.filter((id) => state.rows.has(id));
         await pruneLingering();
         await convertCancelled(core); // [DATA-33] e.g. from an import or an older device
-        await removeThisWeekView(core); // [DATA-36] likewise
+        await retireOldBuiltinViews(core); // [VIEW-02] likewise
         await repairCycles(core);
       } while (again);
     })();
@@ -328,7 +329,7 @@ export async function createAppStore(o: AppOptions) {
   };
 
   const sidebar = computed(() => {
-    const builtin = state.views.filter((v) => v.is_builtin).map((v) => {
+    const builtin = state.views.filter((v) => v.is_builtin && v.pinned).map((v) => { // [VIEW-16] built-ins can be unpinned too
       const style = BUILTIN_STYLE[builtinKey(v.id) ?? ''];
       return { id: v.id, name: v.name, icon: style?.icon ?? 'filter', tone: style?.tone, filled: style?.filled, count: style?.counted ? state.counts[v.id] : undefined, keys: jumpKey(v.id) };
     });
@@ -1405,7 +1406,7 @@ export async function createAppStore(o: AppOptions) {
     return [
       ...grouped.filter((g) => g.views.length),
       ...(ungrouped.length ? [{ name: 'Saved views', views: ungrouped }] : []),
-      { name: 'Built-in · always in the sidebar', views: state.views.filter((v) => v.is_builtin).map(row) },
+      { name: 'Built-in', builtin: true, views: state.views.filter((v) => v.is_builtin).map(row) },
     ];
   });
 
@@ -1424,6 +1425,7 @@ export async function createAppStore(o: AppOptions) {
     },
     pin: (id: string, pinned: boolean) => runOnView(id, pinned ? 'view.pin' : 'view.unpin'),
     reset: (id: string) => runOnView(id, 'view.reset'),
+    restore: () => run('view.restoreBuiltins'), // [VIEW-02]
     remove: (id: string) => runOnView(id, 'view.delete'),
   };
 

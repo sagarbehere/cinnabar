@@ -277,7 +277,7 @@ const hint = useKeyHint(); // [UI-61]
           <div class="eyebrow">{{ mode === 'new' ? 'New view' : 'Edit view' }}</div>
           <input v-model="draft.name" class="name" aria-label="View name" placeholder="View name" />
         </div>
-        <label v-if="!builtin" class="pin">
+        <label class="pin">
           <span>Pin to sidebar</span>
           <input v-model="draft.pinned" type="checkbox" role="switch" class="switch" aria-label="Pin to sidebar" />
         </label>

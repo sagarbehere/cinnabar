@@ -20,6 +20,8 @@ export interface SettingsView {
 /** [UI-58] Each sidebar group of your views, then the built-in ones. */
 export interface SettingsViewGroup {
   name: string;
+  /** The built-in views' group, which offers "Restore built-in views". */
+  builtin?: boolean | undefined;
   views: SettingsView[];
 }
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -43,6 +45,7 @@ const emit = defineEmits<{
   'view-pin': [id: string, pinned: boolean];
   'view-reset': [id: string];
   'view-delete': [id: string];
+  'restore-builtins': [];
   'help-page': [page: HelpPageKey];
 }>();
 
@@ -111,15 +114,16 @@ const hint = useKeyHint(); // [UI-61]
               <div class="vname">{{ v.name }}</div>
               <div class="vfilter" :title="v.summary">{{ v.summary }}</div>
             </div>
-            <span v-if="v.builtin" />
-            <label v-else class="pin">
+            <label class="pin">
               <span>In sidebar</span>
               <input type="checkbox" role="switch" class="switch" :checked="v.pinned" :aria-label="`${v.name} in sidebar`" @change="emit('view-pin', v.id, ($event.target as HTMLInputElement).checked)" />
             </label>
             <button type="button" class="button" :aria-label="`Edit ${v.name}`" @click="emit('view-edit', v.id)">Edit</button>
             <button v-if="v.builtin" type="button" class="button" :aria-label="`Reset ${v.name}`" @click="emit('view-reset', v.id)">Reset</button>
-            <button v-else type="button" class="button danger" :aria-label="`Delete ${v.name}`" @click="emit('view-delete', v.id)">Delete</button>
+            <button type="button" class="button danger" :aria-label="`Delete ${v.name}`" @click="emit('view-delete', v.id)">Delete</button>
           </div>
+          <!-- [VIEW-02] Built-in views can be deleted; this brings them back. -->
+          <button v-if="g.builtin" type="button" class="button restore" @click="emit('restore-builtins')">Restore built-in views</button>
         </section>
       </div>
 
@@ -280,8 +284,7 @@ const hint = useKeyHint(); // [UI-61]
 }
 
 .vrow {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  display: flex;
   align-items: center;
   gap: 12px;
   min-height: 56px;
@@ -289,7 +292,12 @@ const hint = useKeyHint(); // [UI-61]
 }
 
 .vtext {
+  flex: 1;
   min-width: 0;
+}
+
+.restore {
+  margin-top: 14px;
 }
 
 .vname {

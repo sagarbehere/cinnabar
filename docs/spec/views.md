@@ -10,7 +10,7 @@ A view is filter + layout + display + drop rules (ADR 008). There is no project 
 ## Views
 
 - **[VIEW-01]** Built-in views are ordinary `view` rows with `is_builtin = true`, each defined only by the filter language. No view-specific behaviour exists in code.
-- **[VIEW-02]** Built-in views can be edited but not deleted.
+- **[VIEW-02]** Built-in views are views like any other: they can be edited, unpinned and deleted, with Undo (ADR 032). "Restore built-in views" (Settings → Views, and the command palette) brings back every deleted built-in view as the app first made it, pinned. A view marked built-in whose seed the app no longer ships (such as This week, ADR 031) stops being built-in whenever the app loads or refreshes its data, and becomes an ordinary view of yours. (phase 3)
 - **[VIEW-03]** "Reset to default" restores a built-in view's filter, display settings and drop rules to the seed definition below.
 - **[VIEW-04]** Every view shows its filter (the filter summary pill); there are no hidden filters. (phase 2)
 - **[VIEW-05]** "Pin as view" on any task creates a view with the filter `open & under:<task>` (only the open tasks of that branch, like the built-in views), named after the task and placed in the chosen sidebar group. The filter is an ordinary one: removing `open` shows the done tasks too. (phase 3)
@@ -44,7 +44,7 @@ The Inbox holds tasks you haven't dealt with yet; Someday holds parked ones. Bot
 - **[VIEW-13]** A top-level task created outside any view is in the Inbox: the agent's `create_task` unless told otherwise ([AGENT-10]), captures from the phone, and the palette with no view open. A new subtask inherits from its parent. Import restores the fields exactly as the file holds them. (phase 3)
 - **[VIEW-14]** "Mark processed" on a subtask sets that subtask's own `inbox` to no: its parent stays in the Inbox, and the subtask's own subtasks follow it by inheritance. Dropping a parent on the Inbox sets only the parent's own value, and every subtask that doesn't set its own follows. Giving an Inbox parent a do date or a tag takes only the parent out; its untouched subtasks stay, under it as a dimmed row (OQ-16). (phase 3)
 - **[VIEW-15]** "All tasks" is the last built-in view (⌘7; there is no This week view, ADR 031) and shows every task, completed included, grouped by top-level task, without a count. (phase 3)
-- **[VIEW-16]** "Unpin from sidebar" takes a view you made out of the sidebar without deleting it; "Pin to sidebar" puts it back in its place. Both are commands for the open view and can be undone; the view editor's "Pin to sidebar" switch does the same. Built-in views are always pinned. (phase 3)
+- **[VIEW-16]** "Unpin from sidebar" takes a view out of the sidebar without deleting it; "Pin to sidebar" puts it back in its place. Both are commands for the open view and can be undone; the view editor's "Pin to sidebar" switch does the same. This applies to built-in views too ([VIEW-02]). (phase 3)
 
 ## Drop and add rules
 

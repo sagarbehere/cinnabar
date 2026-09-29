@@ -20,7 +20,7 @@ const views: SettingsViewGroup[] = [
     { id: 'a', name: 'Todo app', summary: 'open · under:"Todo app"', builtin: false, pinned: true },
     { id: 'b', name: 'Garden', summary: 'open · under:"Garden"', builtin: false, pinned: false },
   ] },
-  { name: 'Built-in · always in the sidebar', views: [
+  { name: 'Built-in', builtin: true, views: [
     { id: 'i', name: 'Inbox', summary: 'open · inbox · no do · no tags · !someday', builtin: true, pinned: true },
     { id: 't', name: 'Today', summary: 'open · (do ≤ today | due ≤ today | deadline ≤ today) · by top-level task', builtin: true, pinned: true },
   ] },
@@ -61,7 +61,7 @@ const views: SettingsViewGroup[] = [
       </ThemePair>
     </Variant>
     <Variant title="views">
-      <ThemePair width="900px" height="520px">
+      <ThemePair width="900px" height="580px">
         <SettingsScreen section="views" :week-start="1" theme="system" :views="views" />
       </ThemePair>
     </Variant>

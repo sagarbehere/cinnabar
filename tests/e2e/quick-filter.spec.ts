@@ -11,6 +11,7 @@ test.describe('quick filter', () => {
     await expect(subtitle(page)).toContainText('11 tasks');
     await page.keyboard.press('f');
     await expect(field(page)).toBeFocused();
+    await expect(field(page)).toHaveAttribute('placeholder', /^Any filter \(.*, …\) or words from a title$/); // not just a few kinds
     await page.keyboard.type('#calls');
     await expect(row(page, electrician)).toBeVisible();
     await expect(row(page, 'Send invoice')).toHaveCount(0);
