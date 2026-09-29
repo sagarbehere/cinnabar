@@ -13,7 +13,7 @@ A view is filter + layout + display + drop rules (ADR 008). There is no project 
 - **[VIEW-02]** Built-in views can be edited but not deleted.
 - **[VIEW-03]** "Reset to default" restores a built-in view's filter, display settings and drop rules to the seed definition below.
 - **[VIEW-04]** Every view shows its filter (the filter summary pill); there are no hidden filters. (phase 2)
-- **[VIEW-05]** "Pin as view" on any task creates a view with filter `{ under: task.id }`, named after the task and placed in the chosen sidebar group. (phase 3)
+- **[VIEW-05]** "Pin as view" on any task creates a view with the filter `open & under:<task>` (only the open tasks of that branch, like the built-in views), named after the task and placed in the chosen sidebar group. The filter is an ordinary one: removing `open` shows the done tasks too. (phase 3)
 - **[VIEW-06]** `layout_opts` is validated against the layout: `list` requires nothing; `board` requires `column_prop`; `calendar` requires `date_field`. Invalid combinations are rejected.
 - **[VIEW-11]** A view's sort orders the list: `manual` keeps sibling order (`order_key`); a field sort orders siblings in `context` mode and all matches in `flat` mode by the given fields, empty values last, ties by sibling order. A field sort has the option "Sort subtasks too", on by default: when it's off, the sort orders only top-level tasks in `context` mode, and subtasks keep their manual order. (phase 3)
 - **[VIEW-07]** In v1 only `layout = "list"` can be selected. Board and Calendar are shown disabled as "later" in the editor. (phase 3)

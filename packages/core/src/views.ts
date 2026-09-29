@@ -526,14 +526,14 @@ export async function createSidebarGroupTx(tx: Tx, ctx: CoreContext, name: strin
   return tx.insert('sidebar_group', { name: name.trim(), order_key: generateKeyBetween(groups.at(-1)?.order_key ?? null, null) });
 }
 
-/** [VIEW-05] "Pin as view": a view of the task's subtree, named after it, in the chosen group. */
+/** [VIEW-05] "Pin as view": a view of the open tasks in the task's subtree, named after it, in the chosen group. */
 export async function pinTaskAsViewTx(tx: Tx, ctx: CoreContext, schema: Schema, taskId: string, groupId: string | null): Promise<string> {
   const [task] = await ctx.storage.query<{ title: string }>({ sql: 'SELECT title FROM task WHERE id = ? AND isDeleted IS NOT 1', params: [taskId] });
   if (!task) throw new CoreError('That task doesn’t exist.');
   return createViewTx(tx, ctx, schema, {
     name: task.title,
     icon: 'project',
-    filter: { under: taskId },
+    filter: { all: [seedFilter({ key: 'pinned', filter: 'open' }), { under: taskId }] },
     group_by: null,
     sidebar_group_id: groupId,
   });

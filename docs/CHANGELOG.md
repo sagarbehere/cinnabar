@@ -13,6 +13,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - Date pickers (do date, due date, deadline and date properties) have a month calendar. Click a day, or press Tab to move into the calendar and use the arrow keys, PageUp/PageDown (month) and Home/End (week), then Enter. A date you type shows in the calendar. Weeks start on the day set in Settings.
 
 ### Changed
+- "Pin as view" now makes a view of the task's open subtasks (`open & under:"<task>"`), like the built-in views, instead of all of them including done ones. Remove `open` from its filter to see the done ones too. Views you already pinned keep their filter.
 - The "New to-do" button at the end of the list is now called "New task", like everywhere else in the app.
 - After an import, the toast says what came in: "Imported 42 tasks, 9 views and 3 properties" into an empty account, or "Merged: 3 added, 2 updated, 40 already up to date" for a merge. It no longer counts the new account's own built-in views, replaced by the file's, as "updated".
 - The app is now called **Cinnabar** (it was "CM Todo"): the app, its window and the export file (`cinnabar-export-<date>.json`). The app's identity changed too (bundle id `com.codemastery.cinnabar`, a new database), so it starts empty: export from the old app and import into Cinnabar once. Exports made before the rename still import.

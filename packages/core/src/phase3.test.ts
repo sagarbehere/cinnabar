@@ -19,10 +19,11 @@ const parse = async (t: TestCore, text: string) => {
 };
 
 describe('views', () => {
-  it('[VIEW-05] "Pin as view" makes an under-filter view named after the task, in the chosen group', async () => {
+  it('[VIEW-05] "Pin as view" makes an open-only view of the branch, named after the task, in the chosen group', async () => {
     const t = createTestCore();
     const project = await t.task({ title: 'Todo app' });
     await t.task({ title: 'Evolu spike', parentId: project });
+    await t.task({ title: 'Pick a name', parentId: project, status: 'done' });
     let groupId = '';
     let viewId = '';
     await inTx(t.ctx, async (tx) => {
@@ -33,8 +34,10 @@ describe('views', () => {
       viewId = await pinTaskAsViewTx(tx, t.ctx, s, project, groupId);
     });
     const v = await getView(t.ctx, viewId);
-    expect(v).toMatchObject({ name: 'Todo app', filter: { under: project }, sidebar_group_id: groupId, is_builtin: false, pinned: true });
+    expect(v).toMatchObject({ name: 'Todo app', filter: { all: [await parse(t, 'open'), { under: project }] }, sidebar_group_id: groupId, is_builtin: false, pinned: true });
     expect((await queryTasks(t.ctx, s, { filter: v.filter })).map((r) => r.title)).toEqual(['Evolu spike']);
+    // An ordinary filter: without `open`, the done task shows too.
+    expect((await queryTasks(t.ctx, s, { filter: { under: project } })).map((r) => r.title).sort()).toEqual(['Evolu spike', 'Pick a name']);
   });
 
   it('[VIEW-07] only the list layout can be chosen in v1', async () => {

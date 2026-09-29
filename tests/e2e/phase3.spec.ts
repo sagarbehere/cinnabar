@@ -111,7 +111,7 @@ test.describe('view editor', () => {
     expect((value?.x ?? 0) + (value?.width ?? 0)).toBeLessThanOrEqual(tag?.x ?? 0);
   });
 
-  test('[VIEW-05] pin a task as a view in a new sidebar group', async ({ app: page }) => {
+  test('[VIEW-05] pin a task as a view of its open tasks in a new sidebar group', async ({ app: page }) => {
     // Find the task with the palette (it selects it), then pin it.
     await page.keyboard.press(`${mod}+k`);
     await pickerOpen(page);
@@ -126,6 +126,7 @@ test.describe('view editor', () => {
     await page.keyboard.type('Projects');
     await page.keyboard.press('Enter');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Todo app');
+    await expect(page.getByTitle(/^Filter:/)).toHaveAttribute('title', /^Filter: open · under:"Todo app"/); // only open tasks
     const nav = page.getByRole('complementary', { name: 'Views' });
     await expect(nav.getByText('Projects')).toBeVisible();
   });
