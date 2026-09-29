@@ -87,7 +87,7 @@ export async function createAppStore(o: AppOptions) {
      * [UI-59] The quick filter while it's open: the typed text, the filter it applies (the last one
      * that parsed), and a note on how the text was read. Never stored or synced.
      */
-    quick: null as null | { text: string; applied: Filter | null; note: string | null; focus: number },
+    quick: null as null | { text: string; applied: Filter | null; note: string | null; why: string | null; focus: number },
     rows: new Map<string, TaskRow>(),
     selection: [] as string[],
     anchor: null as string | null,
@@ -407,7 +407,7 @@ export async function createAppStore(o: AppOptions) {
       state.selection = [...new Set(navigable.value.map(taskOfKey))];
     },
     openQuickFilter: () => {
-      state.quick = state.quick ? { ...state.quick, focus: state.quick.focus + 1 } : { text: '', applied: null, note: null, focus: 1 };
+      state.quick = state.quick ? { ...state.quick, focus: state.quick.focus + 1 } : { text: '', applied: null, note: null, why: null, focus: 1 };
     },
     setExpanded: (expanded) => setExpanded(expanded),
     startRename: () => {
@@ -1348,8 +1348,13 @@ export async function createAppStore(o: AppOptions) {
       const applied = r.kind === 'empty' ? null : r.kind === 'incomplete' ? q.applied : r.filter;
       const note = r.kind === 'title' ? `Titles containing “${r.words}”` : r.kind === 'incomplete' ? 'Not a filter yet' : null;
       const changed = JSON.stringify(applied) !== JSON.stringify(q.applied);
-      state.quick = { ...q, text, applied, note };
-      if (changed) await loadOutline();
+      const why = r.kind === 'incomplete' ? r.error : null;
+      state.quick = { ...q, text, applied, note, why };
+      // Queued, so a fast ↓ after typing acts on the narrowed list, not the one before it.
+      if (changed) {
+        queue = queue.then(() => loadOutline());
+        await queue;
+      }
     },
     async close() {
       if (!state.quick) return;

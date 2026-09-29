@@ -24,14 +24,17 @@ test.describe('quick filter', () => {
     await expect(subtitle(page)).not.toContainText(' of ');
   });
 
-  test('[UI-59] plain words search titles; a half-typed filter keeps the last one', async ({ app: page }) => {
-    await page.getByRole('button', { name: 'Quick filter' }).click(); // the header's magnifier
+  test('[UI-59] plain words search titles; a half-typed filter keeps the last one and says why on hover', async ({ app: page }) => {
+    await page.getByRole('button', { name: 'Quick filter' }).click(); // the header's button
     await field(page).fill('INVOICE');
     await expect(bar(page)).toContainText('Titles containing “INVOICE”');
     await expect(row(page, 'Send invoice')).toBeVisible();
     await expect(row(page, electrician)).toHaveCount(0);
     await field(page).fill('invoice &');
     await expect(bar(page)).toContainText('Not a filter yet');
+    await expect(bar(page).getByText('Not a filter yet')).toHaveAttribute('title', /^Expected /); // hovering says why
+    await field(page).fill('colour = red');
+    await expect(bar(page).getByText('Not a filter yet')).toHaveAttribute('title', 'Unknown field "colour".');
     await expect(row(page, 'Send invoice')).toBeVisible(); // still the last filter that parsed
     await expect(row(page, electrician)).toHaveCount(0);
   });
@@ -43,6 +46,7 @@ test.describe('quick filter', () => {
     await page.keyboard.press('ArrowDown');
     await expect(page.getByRole('tree')).toBeFocused();
     await expect(page.locator('[role=treeitem][aria-selected=true]')).toHaveCount(1);
+    await expect(page.locator('[role=treeitem][aria-selected=true]')).toContainText(/Home|Call electrician/); // a row of the narrowed list
     await page.getByRole('complementary', { name: 'Views' }).getByRole('button', { name: /^Upcoming/ }).click();
     await expect(bar(page)).toHaveCount(0);
     await page.getByRole('complementary', { name: 'Views' }).getByRole('button', { name: /^Today/ }).click();

@@ -14,5 +14,8 @@ import ThemePair from './ThemePair.vue';
     <Variant title="empty">
       <ThemePair width="760px"><QuickFilterBar text="" count="11 tasks" :can-save="false" :focus-key="0" /></ThemePair>
     </Variant>
+    <Variant title="not a filter yet">
+      <ThemePair width="760px"><QuickFilterBar text="invoice &amp;" count="2 of 11 tasks" note="Not a filter yet" why="Expected a filter after &amp;" :can-save="true" :focus-key="0" /></ThemePair>
+    </Variant>
   </Story>
 </template>

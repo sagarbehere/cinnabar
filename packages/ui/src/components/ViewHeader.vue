@@ -31,7 +31,7 @@ defineEmits<{ 'quick-filter': []; options: []; 'open-selection': [] }>();
         type="button" class="options" :class="{ on: quickOn }" aria-label="Quick filter" title="Quick filter (F)" :aria-pressed="quickOn ? 'true' : 'false'"
         @click="$emit('quick-filter')"
       >
-        <Icon name="search" :size="17" />
+        <Icon name="list-filter" :size="17" />
       </button>
       <button type="button" class="options" aria-label="View options" title="View options" @click="$emit('options')"><Icon name="options" :size="17" /></button>
     </div>

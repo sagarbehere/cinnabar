@@ -5,7 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
-- Quick filter: press `F` (or the magnifier in the header) and type to narrow the open view. A filter such as `#calls` or `P1` works as in view filters; plain words search task titles ("invoice"). A tinted bar under the header shows "3 of 11 tasks", "Save as view" (a new view with both filters) and ×. `↓` moves into the list; `Esc`, × or leaving the view clears it. It's never saved.
+- Quick filter: press `F` (or the list-filter button in the header) and type to narrow the open view. A filter such as `#calls` or `P1` works as in view filters; plain words search task titles ("invoice"). A tinted bar under the header shows "3 of 11 tasks", "Save as view" (a new view with both filters) and ×. `↓` moves into the list; `Esc`, × or leaving the view clears it. It's never saved. While the text isn't a filter yet, hovering "Not a filter yet" says why.
 - Settings → Views lists every view with its filter: yours first, by sidebar group and including ones not in the sidebar, each with an "In sidebar" switch, Edit and Delete; then the built-in views with Edit and Reset. Edit opens the view and its editor; the rest can be undone.
 - Right-clicking a view in the sidebar opens it and shows a menu: Edit view…, Unpin from sidebar and Delete view for views you made; Edit view… and Reset view to default for built-in views. "Unpin from sidebar" keeps the view (find it with ⌘K); "Pin to sidebar" in the palette puts it back. Both can be undone.
 - Double-clicking a task inside a selection of several opens the detail pane for all of them, keeping the selection (a single click still selects just that task).

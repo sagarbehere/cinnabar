@@ -237,6 +237,7 @@ async function rename(id: string, title: string) {
       :text="store.state.quick.text"
       :count="store.countText.value"
       :note="store.state.quick.note"
+      :why="store.state.quick.why"
       :can-save="store.state.quick.applied !== null"
       :focus-key="store.state.quick.focus"
       @input="(t) => store!.quick.type(t)"

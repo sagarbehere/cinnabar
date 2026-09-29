@@ -9,6 +9,8 @@ const props = defineProps<{
   count: string;
   /** How the text was read ("Titles containing …", "Not a filter yet"), if worth saying. */
   note?: string | null | undefined;
+  /** Why the text isn't a filter yet, shown when hovering the note. */
+  why?: string | null | undefined;
   /** Something to save: the text is (or was) a filter. */
   canSave: boolean;
   /** Changes when the field should take the focus again (`F` while it's open). */
@@ -32,7 +34,7 @@ function onKey(e: KeyboardEvent) {
 
 <template>
   <div class="bar" role="search" aria-label="Quick filter">
-    <Icon name="search" :size="16" class="icon" />
+    <Icon name="list-filter" :size="16" class="icon" />
     <input
       ref="field"
       class="field"
@@ -44,7 +46,7 @@ function onKey(e: KeyboardEvent) {
       @input="emit('input', ($event.target as HTMLInputElement).value)"
       @keydown="onKey"
     />
-    <span v-if="note" class="note">{{ note }}</span>
+    <span v-if="note" class="note" :class="{ why }" :title="why ?? undefined">{{ note }}</span>
     <span class="count">{{ count }}</span>
     <button type="button" class="save" :disabled="!canSave" @click="emit('save')">Save as view</button>
     <button type="button" class="close" aria-label="Close quick filter" title="Close (Esc)" @click="emit('close')"><Icon name="close" :size="15" /></button>
@@ -92,6 +94,12 @@ function onKey(e: KeyboardEvent) {
   font-size: 13px;
   color: var(--mute);
   white-space: nowrap;
+}
+
+.note.why {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: help;
 }
 
 .note {

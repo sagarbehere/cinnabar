@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {
   Archive, Ban, Bot, Calendar, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CircleCheck, CircleDashed, CornerDownLeft,
-  Ellipsis, Flag, Funnel, GripVertical, Inbox, Layers, List, Plus, Search, Settings, SlidersHorizontal, Star, Trash2, X,
+  Ellipsis, Flag, Funnel, GripVertical, Inbox, Layers, List, ListFilter, Plus, Search, Settings, SlidersHorizontal, Star, Trash2, X,
 } from '@lucide/vue';
 
 const ICONS = {
@@ -9,7 +9,7 @@ const ICONS = {
   search: Search, plus: Plus, filter: Funnel, options: SlidersHorizontal, 'chevron-down': ChevronDown,
   'chevron-left': ChevronLeft, 'chevron-right': ChevronRight, flag: Flag, tick: Check, more: Ellipsis, bot: Bot, close: X, enter: CornerDownLeft,
   project: CircleDashed, blocked: Ban, grip: GripVertical, settings: Settings, trash: Trash2, 'chevron-up': ChevronUp,
-  list: List,
+  list: List, 'list-filter': ListFilter,
 } as const;
 export type IconName = keyof typeof ICONS;
 
