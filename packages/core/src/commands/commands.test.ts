@@ -170,6 +170,10 @@ describe('task commands', () => {
     expect(uiCalls).toEqual(['new below']);
   });
 
+  it('[CMD-22] N is called "New task at this level": where the task appears depends on the view’s sort', () => {
+    expect(registry.get('task.newBelow')?.title).toBe('New task at this level');
+  });
+
   it('[CMD-19] a new subtask becomes its parent’s first subtask, unless a position is given', async () => {
     const parent = await t.task({ title: 'Plan trip' });
     await t.task({ title: 'Pack', parentId: parent });

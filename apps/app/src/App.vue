@@ -255,7 +255,7 @@ async function rename(id: string, title: string) {
       @command="(id) => store!.run(id)"
     >
       <template #after>
-        <button type="button" class="new-todo" @click="store.run('task.new')"><Icon name="plus" :size="16" />New to-do</button>
+        <button type="button" class="new-task" @click="store.run('task.new')"><Icon name="plus" :size="16" />New task</button>
       </template>
     </TaskList>
     </template>
@@ -322,7 +322,7 @@ async function rename(id: string, title: string) {
   z-index: 60;
 }
 
-.new-todo {
+.new-task {
   display: flex;
   align-items: center;
   gap: 10px;

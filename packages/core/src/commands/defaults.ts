@@ -94,9 +94,9 @@ export function createDefaultRegistry(): CommandRegistry {
   });
   add<{ title: string } | undefined>({
     id: 'task.newBelow',
-    title: 'New task below',
+    title: 'New task at this level',
     keys: [{ keys: 'N', when: notEditing }],
-    // [CMD-22] Right below the one selected task, under the same parent; otherwise like ⌘N.
+    // [CMD-22] Under the same parent as the one selected task, below it or where the sort puts it; otherwise like ⌘N.
     run: async (ctx, args) => {
       const one = ctx.selection.length === 1 ? (ctx.selection[0] as string) : null;
       if (!args?.title) return ui(ctx).promptNewTask(one ? 'below' : 'task');

@@ -2,7 +2,7 @@
 
 Where development stands, what is waiting on whom, and what to do next. Keep this file current: update it at the end of every session that changes the state below. The rules themselves live in `spec/`, the reasons in `adr/`; this file only says where we are.
 
-_Last updated: 2026-09-29: ADRs 027–029 accepted, data moved into the renamed app, drop-behavior check passed, code on GitHub, and a second development machine (the VPS) being set up._
+_Last updated: 2026-09-29: right-click menu reworked ([UI-50]), `N` renamed, "New task" button; floating button deferred. Earlier the same day: ADRs 027–029 accepted, data moved into the renamed app, drop-behavior check passed, code on GitHub, the VPS set up as a second machine._
 
 ## Phases
 
@@ -33,7 +33,7 @@ Changes from the owner's daily use, all spec-first and accepted. Day 1 (2026-09-
   - look: each selected row has its own highlight, 2px apart, 3px corners where they meet (owner chose option A, [UI-54]); no text selection in the list; the keyboard cursor's outline shows only while the keyboard is used ([UI-31]); dark-mode highlight `#26324a`.
 - **Creating, deleting, keys:**
   - `⌫` deletes with a descriptive Undo toast ([CMD-23]); `⌘A` / `Esc` ([CMD-24]); `N` new task below, `⌘N` new top-level, `⇧N` subtask ([CMD-22], [CMD-19]);
-  - right-click menu with New task below, New subtask, Delete ([UI-50]); nothing else in it (owner's call);
+  - right-click menu ([UI-50]): New subtask, Move to…, Pin as view, Delete; with several selected, Move to… and Delete N tasks (owner's choice, 2026-09-29). "New task below" left the menu: where the task appears follows the view's sort ([CMD-29]), so `N` is now titled "New task at this level" ([CMD-22]). The list's button says "New task", not "New to-do";
   - **inline entry** replaces the new-task dialog ([CMD-27], [UI-52]): Enter adds the task and finishes, ⇧Enter adds it and opens the next row (ADR 026; a hint shows once a title is typed, owner chose D), Tab/⇧Tab for the level (Tab nests under the task just entered), Esc ends; the selection never moves. The entry row sits where its task will appear ([CMD-29]); `⇧N` starts directly below the parent as its first subtask;
   - keys typed into a text field only edit the text; Esc acts on the innermost thing ([CMD-28]).
 - **Views and hierarchy:**
@@ -74,6 +74,7 @@ The owner keeps notes about the app as tasks under "CM-Todo development". Seen i
 - How do new users discover keyboard shortcuts? (The shortcut sheet is `?`; hints appear in the right-click menu and the palette.)
 - "Do we need the SQL tab when specifying filters?"
 - Whether the Inbox should stay newest-first (optional; it's a normal view setting now).
+- **Floating "New task" button: deferred** (2026-09-29). The button is at the end of the list, so a long list hides it. Tried and rejected: a floating circle or pill bottom-right (covers chips), bottom centre (covers rows, collides with the Undo toast), a quiet pill, a circle in the header, a bottom bar. The owner's constraints: nothing may cover tasks or chips, and nothing may move when a toast appears; the owner liked the round button's look best. Don't re-propose these; revisit with the phone work (Phase 5).
 
 ## Things to watch in daily use
 

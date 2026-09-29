@@ -680,8 +680,8 @@ export async function createAppStore(o: AppOptions) {
       return { id, label: label ?? registry.get(id)?.title ?? id, ...(keys ? { keys: formatKeys(keys, o.platform) } : {}), ...(separator ? { separator } : {}) };
     };
     const n = state.selection.length;
-    if (n > 1) return [item('task.delete', `Delete ${n} tasks`)];
-    if (n === 1) return [item('task.newBelow'), item('task.newSubtask'), item('task.delete', undefined, true)];
+    if (n > 1) return [item('task.moveTo'), item('task.delete', `Delete ${n} tasks`, true)];
+    if (n === 1) return [item('task.newSubtask'), item('task.moveTo'), item('task.pinAsView'), item('task.delete', undefined, true)];
     return [];
   });
 

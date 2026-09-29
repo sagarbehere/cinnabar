@@ -11,7 +11,7 @@ Every command is also in the ⌘K palette. Some keys apply only when no text fie
 |---|---|---|---|
 | Command palette / quick find | `⌘K` | `Ctrl+K` | `palette.open` |
 | New task | `⌘N` | `Ctrl+N` | `task.new` |
-| New task below | `N` | `N` | `task.newBelow` |
+| New task at this level | `N` | `N` | `task.newBelow` |
 | New subtask | `⇧N` | `Shift+N` | `task.newSubtask` |
 | Move selection down | `↓` · `J` | `↓` · `J` | `selection.down` |
 | Move selection up | `↑` · `K` | `↑` · `K` | `selection.up` |
