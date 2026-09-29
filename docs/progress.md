@@ -63,6 +63,7 @@ Not obvious from the spec; read these before changing the list:
 
 ## Waiting on the owner
 
+0. **ADR 030 (quick filter), proposed 2026-09-29:** choose A, B (recommended) or C; the renders were shown from the scratchpad (not committed). Part of it is already the owner's decision: the filter pill stops opening the editor. Build nothing until the owner accepts.
 1. **Two weeks of daily use of the macOS app** (a Phase 3 exit criterion), which started 2026-09-27 (so until about 2026-10-11). The owner reports bugs and design issues as they come; fix them before Phase 4.
 
 Done: "drop behavior matches the mocks" (the other manual Phase 3 exit criterion) was confirmed by the owner on 2026-09-29; the owner's data was moved into the renamed app by export and import on 2026-09-29 (the toast's "12 updated" were the new account's own built-in views and settings rows, replaced by the file's per [EXP-02]).
