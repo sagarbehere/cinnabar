@@ -14,6 +14,8 @@ export interface SidebarView {
   count?: number | undefined;
   /** [PROP-12] The view refers to something that no longer exists. */
   needsRepair?: boolean | undefined;
+  /** [UI-61] Its ⌘1–9 key, if it has one. */
+  keys?: string | undefined;
 }
 export interface SidebarGroup {
   id: string;
@@ -66,6 +68,7 @@ function onContextMenu(e: MouseEvent) {
         :count="v.count"
         :active="v.id === activeId"
         :view-id="v.id"
+        :keys="v.keys"
         :drop="dropOf(v.id)"
         @select="emit('select', v.id)"
       />
@@ -81,6 +84,7 @@ function onContextMenu(e: MouseEvent) {
           :needs-repair="v.needsRepair"
           :active="v.id === activeId"
           :view-id="v.id"
+          :keys="v.keys"
           :drop="dropOf(v.id)"
           @select="emit('select', v.id)"
         />

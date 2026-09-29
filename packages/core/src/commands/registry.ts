@@ -39,7 +39,7 @@ export interface UiActions {
   /** Open the view editor on a view (or a new one), optionally on one tab. */
   openViewEditor(viewId: string | null, tab?: 'builder' | 'text' | 'sql'): void | Promise<void>;
   /** Open Settings, optionally on one section. */
-  openSettings(section?: 'general' | 'views' | 'properties' | 'data' | 'shortcuts'): void | Promise<void>;
+  openSettings(section?: 'general' | 'views' | 'properties' | 'data' | 'help'): void | Promise<void>;
   /** Choose the sidebar group for "Pin as view". */
   pickSidebarGroup(): void | Promise<void>;
 }

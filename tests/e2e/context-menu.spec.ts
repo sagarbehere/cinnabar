@@ -7,7 +7,7 @@ const key = (keys: string) => formatKeys(keys, process.platform === 'darwin' ? '
 const menu = (page: Page) => page.getByRole('menu', { name: 'Task actions' });
 
 test.describe('right-click menu', () => {
-  test('[UI-50] right-clicking a row selects it and offers New subtask, Move to…, Pin as view and Delete, with their keys', async ({ app: page }) => {
+  test('[UI-50] right-clicking a row selects it and offers New subtask, Move to…, Pin as view and Delete task, with their keys', async ({ app: page }) => {
     const task = row(page, 'Send invoice');
     await task.click({ button: 'right' });
     // (While the menu is open, the list is hidden from assistive tech, so check the row's class.)
@@ -16,7 +16,7 @@ test.describe('right-click menu', () => {
       new RegExp(`New subtask\\s*${key('Shift+N')}`),
       /Move to…\s*M/,
       /^Pin as view$/,
-      new RegExp(`Delete\\s*${key('Backspace')}`),
+      new RegExp(`Delete task\\s*${key('Backspace')}`),
     ]);
     await menu(page).getByRole('menuitem', { name: /New subtask/ }).click();
     await enterTasks(page, ['Attach receipt']); // [CMD-27] the entry row opens under it

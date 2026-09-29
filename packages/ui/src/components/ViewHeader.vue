@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // [UI-04] View title in the display serif at 38px, a date subtitle, the filter pill, the quick filter ([UI-59]) and view options.
+import { useKeyHint } from '../logic/key-hints';
 import FilterPill from './FilterPill.vue';
 import Icon, { type IconName } from './Icon.vue';
 
@@ -11,6 +12,7 @@ defineProps<{
   quickOn?: boolean | undefined;
 }>();
 defineEmits<{ 'quick-filter': []; options: []; 'open-selection': [] }>();
+const hint = useKeyHint(); // [UI-61]
 </script>
 
 <template>
@@ -21,19 +23,19 @@ defineEmits<{ 'quick-filter': []; options: []; 'open-selection': [] }>();
         <h1 class="title">{{ title }}</h1>
       </div>
       <div class="subtitle">
-        {{ subtitle }}<template v-if="(selected ?? 0) > 1"> · <button type="button" class="selected" @click="$emit('open-selection')">{{ selected }} selected</button></template>
+        {{ subtitle }}<template v-if="(selected ?? 0) > 1"> · <button type="button" class="selected" :title="hint('Open details', 'detail.open')" @click="$emit('open-selection')">{{ selected }} selected</button></template>
       </div>
     </div>
     <!-- When the list is narrow, these wrap onto their own line under the title ([UI-04]). -->
     <div class="actions">
       <FilterPill :summary="filterSummary" />
       <button
-        type="button" class="options" :class="{ on: quickOn }" aria-label="Quick filter" title="Quick filter (F)" :aria-pressed="quickOn ? 'true' : 'false'"
+        type="button" class="options" :class="{ on: quickOn }" aria-label="Quick filter" :title="hint('Quick filter', 'view.quickFilter')" :aria-pressed="quickOn ? 'true' : 'false'"
         @click="$emit('quick-filter')"
       >
         <Icon name="list-filter" :size="17" />
       </button>
-      <button type="button" class="options" aria-label="View options" title="View options" @click="$emit('options')"><Icon name="options" :size="17" /></button>
+      <button type="button" class="options" aria-label="View options" :title="hint('View options', 'view.editFilter')" @click="$emit('options')"><Icon name="options" :size="17" /></button>
     </div>
   </header>
 </template>

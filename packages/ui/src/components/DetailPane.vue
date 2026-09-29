@@ -3,6 +3,7 @@
 // Properties with "Edit fields", and a footer naming the last editor.
 import { ref, watch } from 'vue';
 import { formatDayDate } from '../logic/format';
+import { useKeyHint } from '../logic/key-hints';
 import Checkbox from './Checkbox.vue';
 import FieldRow from './FieldRow.vue';
 import Icon from './Icon.vue';
@@ -55,6 +56,7 @@ watch(() => props.task.notes, (n) => {
   if (typing.value !== 'notes') notes.value = n ?? '';
 });
 const when = (d: string | null) => (d === null ? null : d === props.today ? 'Today' : formatDayDate(d, props.today));
+const hint = useKeyHint(); // [UI-61]
 </script>
 
 <template>
@@ -64,7 +66,7 @@ const when = (d: string | null) => (d === null ? null : d === props.today ? 'Tod
         <Icon v-if="i > 0" name="chevron-right" :size="11" :stroke="2" /><span>{{ c }}</span>
       </template>
       <span class="spacer" />
-      <button type="button" class="close" aria-label="Close details" @click="emit('close')"><Icon name="close" :size="16" /></button>
+      <button type="button" class="close" aria-label="Close details" :title="hint('Close details', 'detail.close')" @click="emit('close')"><Icon name="close" :size="16" /></button>
     </div>
     <div class="head">
       <Checkbox :status="task.status" :label="`Complete ${task.title}`" @toggle="emit('toggle-complete')" />
@@ -90,19 +92,19 @@ const when = (d: string | null) => (d === null ? null : d === props.today ? 'Tod
 
     <div class="fields">
       <FieldRow label="When">
-        <button type="button" class="value" @click="emit('pick', 'do_date')">
+        <button type="button" class="value" :title="hint('Do date', 'task.setDoDate')" @click="emit('pick', 'do_date')">
           <template v-if="when(task.do_date)"><Icon v-if="task.do_date === today" name="star" :size="14" filled class="star" />{{ when(task.do_date) }}</template>
           <span v-else class="placeholder">Add date</span>
         </button>
       </FieldRow>
       <FieldRow label="Due">
-        <button type="button" class="value" @click="emit('pick', 'due_date')">
+        <button type="button" class="value" :title="hint('Due date', 'task.setDueDate')" @click="emit('pick', 'due_date')">
           <template v-if="task.due_date">{{ when(task.due_date) }}</template><span v-else class="placeholder">Add due date</span>
           <span v-if="task.inherited?.due_date" class="from">from {{ task.inherited.due_date }}</span>
         </button>
       </FieldRow>
       <FieldRow label="Deadline">
-        <button type="button" class="value" @click="emit('pick', 'deadline')">
+        <button type="button" class="value" :title="hint('Deadline', 'task.setDeadline')" @click="emit('pick', 'deadline')">
           <span v-if="task.deadline" class="red">{{ when(task.deadline) }}</span><span v-else class="placeholder">Add deadline</span>
           <span v-if="task.inherited?.deadline" class="from">from {{ task.inherited.deadline }}</span>
         </button>
@@ -122,7 +124,7 @@ const when = (d: string | null) => (d === null ? null : d === props.today ? 'Tod
         <span v-if="task.flags?.[f].own === null && task.flags[f].from" class="from">from {{ task.flags[f].from }}</span>
       </FieldRow>
       <FieldRow label="Tags">
-        <button type="button" class="value" @click="emit('pick', 'tags')">
+        <button type="button" class="value" :title="hint('Tags', 'task.setTags')" @click="emit('pick', 'tags')">
           <template v-if="task.tags.length"><span v-for="t in task.tags" :key="t" class="tag">#{{ t }}</span></template>
           <span v-else class="placeholder">Add tags</span>
         </button>

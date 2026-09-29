@@ -4,6 +4,7 @@ export * from './app-info';
 export type { LocalState } from '@cinnabar/storage/adapter';
 export * from './commands/defaults';
 export * from './commands/registry';
+export * from './commands/shortcut-sheet';
 export * from './commands/undo';
 export * from './context';
 export * from './cycles';

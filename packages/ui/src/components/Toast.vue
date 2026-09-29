@@ -1,13 +1,16 @@
 <script setup lang="ts">
 // Feedback after an action, with Undo ([DROP-09], [TREE-14]). ⌘Z also undoes.
+import { useKeyHint } from '../logic/key-hints';
+
 defineProps<{ message: string; actionLabel?: string | undefined }>();
 defineEmits<{ action: []; dismiss: [] }>();
+const hint = useKeyHint(); // [UI-61]
 </script>
 
 <template>
   <div class="toast" role="status" aria-live="polite">
     <span>{{ message }}</span>
-    <button v-if="actionLabel" type="button" class="action" @click="$emit('action')">{{ actionLabel }}</button>
+    <button v-if="actionLabel" type="button" class="action" :title="actionLabel === 'Undo' ? hint('Undo', 'edit.undo') : undefined" @click="$emit('action')">{{ actionLabel }}</button>
   </div>
 </template>
 

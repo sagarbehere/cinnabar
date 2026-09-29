@@ -1,9 +1,12 @@
 <script setup lang="ts">
-// Settings: General ([UI-22]), Views ([UI-58]), Properties ([PROP-03], [PROP-04]), Data (export/import) and Shortcuts.
+// Settings: General ([UI-22]), Views ([UI-58]), Properties ([PROP-03], [PROP-04]), Data (export/import) and Help ([UI-60]).
+import { useKeyHint } from '../logic/key-hints';
 import Icon from './Icon.vue';
 
-export type SettingsSection = 'general' | 'views' | 'properties' | 'data' | 'shortcuts';
-const SECTIONS: [SettingsSection, string][] = [['general', 'General'], ['views', 'Views'], ['properties', 'Properties'], ['data', 'Data'], ['shortcuts', 'Shortcuts']];
+export type SettingsSection = 'general' | 'views' | 'properties' | 'data' | 'help';
+export type HelpPageKey = 'syntax' | 'keys';
+const SECTIONS: [SettingsSection, string][] = [['general', 'General'], ['views', 'Views'], ['properties', 'Properties'], ['data', 'Data'], ['help', 'Help']];
+const HELP_PAGES: [HelpPageKey, string][] = [['syntax', 'Filter syntax'], ['keys', 'Keyboard shortcuts']];
 
 /** [UI-58] One view in the Views section. */
 export interface SettingsView {
@@ -25,7 +28,8 @@ defineProps<{
   section: SettingsSection;
   weekStart: number;
   theme: 'system' | 'light' | 'dark';
-  shortcuts: { title: string; keys: string }[];
+  /** [UI-60] Which Help page is shown. */
+  helpPage?: HelpPageKey | undefined;
   views?: SettingsViewGroup[] | undefined;
 }>();
 const emit = defineEmits<{
@@ -39,6 +43,7 @@ const emit = defineEmits<{
   'view-pin': [id: string, pinned: boolean];
   'view-reset': [id: string];
   'view-delete': [id: string];
+  'help-page': [page: HelpPageKey];
 }>();
 
 function onImport(e: Event, mode: 'merge' | 'empty') {
@@ -47,6 +52,7 @@ function onImport(e: Event, mode: 'merge' | 'empty') {
   if (file) emit('import', file, mode);
   input.value = '';
 }
+const hint = useKeyHint(); // [UI-61]
 </script>
 
 <template>
@@ -69,7 +75,7 @@ function onImport(e: Event, mode: 'merge' | 'empty') {
           {{ label }}
         </button>
       </nav>
-      <button type="button" class="close" aria-label="Close settings" @click="emit('close')"><Icon name="close" :size="18" /></button>
+      <button type="button" class="close" aria-label="Close settings" :title="hint('Close settings', 'keys:Escape')" @click="emit('close')"><Icon name="close" :size="18" /></button>
     </header>
 
     <div class="body">
@@ -134,8 +140,16 @@ function onImport(e: Event, mode: 'merge' | 'empty') {
         </label>
       </div>
 
-      <div v-else class="panel">
-        <div v-for="s in shortcuts" :key="s.title" class="row shortcut"><span>{{ s.title }}</span><kbd>{{ s.keys }}</kbd></div>
+      <div v-else class="help-section">
+        <nav class="subnav" aria-label="Help pages">
+          <button
+            v-for="[k, label] in HELP_PAGES" :key="k" type="button" class="subtab" :class="{ on: k === (helpPage ?? 'syntax') }"
+            :aria-current="k === (helpPage ?? 'syntax') ? 'page' : undefined" @click="emit('help-page', k)"
+          >
+            {{ label }}
+          </button>
+        </nav>
+        <div class="help-body"><slot name="help" /></div>
       </div>
     </div>
   </div>
@@ -338,9 +352,45 @@ function onImport(e: Event, mode: 'merge' | 'empty') {
   left: 21px;
 }
 
-kbd {
-  font-family: var(--font-mono);
-  font-size: 13px;
+.help-section {
+  display: flex;
+  gap: 40px;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 0 40px;
+}
+
+.subnav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 180px;
+  padding-top: 16px;
+}
+
+.subtab {
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
   color: var(--mute);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.subtab.on {
+  background: var(--nav-sel);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.help-body {
+  flex: 1;
+  max-width: 640px;
+  overflow-y: auto;
+  padding-bottom: 32px;
 }
 </style>

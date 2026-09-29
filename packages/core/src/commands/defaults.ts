@@ -317,7 +317,7 @@ export function createDefaultRegistry(): CommandRegistry {
 
   add({
     id: 'task.delete',
-    title: 'Delete',
+    title: 'Delete task',
     keys: [{ keys: 'Backspace', when: notEditing }, { keys: 'Delete', when: notEditing }],
     when: hasSelection,
     // [CMD-23] One undo step; the toast names what went.
@@ -535,7 +535,7 @@ export function createDefaultRegistry(): CommandRegistry {
     run: async (ctx) => void (await ctx.undo.redo(ctx.core.storage)),
   });
 
-  add(uiCommand('help.shortcuts', 'Shortcut sheet', [{ keys: '?', when: notEditing }], (ctx) => ui(ctx).showShortcuts()));
+  add(uiCommand('help.shortcuts', 'Keyboard shortcuts', [{ keys: '?', when: notEditing }], (ctx) => ui(ctx).showShortcuts()));
   add(uiCommand('help.filterSyntax', 'Filter syntax', undefined, (ctx) => ui(ctx).showFilterSyntax(), (ctx) => ctx.view !== undefined)); // [UI-60]
   return r;
 }

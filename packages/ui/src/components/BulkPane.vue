@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // [UI-51] The detail pane for several selected tasks: the fields they can share, "Mixed" where
 // they differ, and actions for all of them. Choosing a value applies it to every one ([CMD-25]).
+import { useKeyHint } from '../logic/key-hints';
 import FieldRow from './FieldRow.vue';
 import Icon from './Icon.vue';
 import PropertyEditor, { type PropertyField } from './PropertyEditor.vue';
@@ -22,18 +23,20 @@ const emit = defineEmits<{
   delete: [];
   close: [];
 }>();
+const hint = useKeyHint(); // [UI-61]
+const FIELD_COMMAND = { do_date: 'task.setDoDate', due_date: 'task.setDueDate', deadline: 'task.setDeadline', tags: 'task.setTags' } as const;
 </script>
 
 <template>
   <aside class="pane" aria-label="Task details">
     <div class="top">
       <h2 class="count">{{ count }} tasks selected</h2>
-      <button type="button" class="close" aria-label="Close details" @click="emit('close')"><Icon name="close" :size="16" /></button>
+      <button type="button" class="close" aria-label="Close details" :title="hint('Close details', 'detail.close')" @click="emit('close')"><Icon name="close" :size="16" /></button>
     </div>
 
     <div class="fields">
       <FieldRow v-for="f in fields" :key="f.kind" :label="f.label">
-        <button type="button" class="value" :class="{ empty: !f.text && !f.mixed }" @click="emit('pick', f.kind)">
+        <button type="button" class="value" :class="{ empty: !f.text && !f.mixed }" :title="hint(f.label, FIELD_COMMAND[f.kind])" @click="emit('pick', f.kind)">
           {{ f.mixed ? 'Mixed' : (f.text ?? `Add ${f.label.toLowerCase()}`) }}
         </button>
       </FieldRow>
@@ -52,9 +55,9 @@ const emit = defineEmits<{
     </div>
 
     <div class="actions">
-      <button type="button" class="action" @click="emit('complete')">{{ allDone ? 'Reopen' : 'Complete' }} {{ count }} tasks</button>
-      <button type="button" class="action" @click="emit('move')">Move to…</button>
-      <button type="button" class="action danger" @click="emit('delete')">Delete {{ count }} tasks</button>
+      <button type="button" class="action" :title="hint(allDone ? 'Reopen' : 'Complete', 'task.toggleComplete')" @click="emit('complete')">{{ allDone ? 'Reopen' : 'Complete' }} {{ count }} tasks</button>
+      <button type="button" class="action" :title="hint('Move to…', 'task.moveTo')" @click="emit('move')">Move to…</button>
+      <button type="button" class="action danger" :title="hint('Delete tasks', 'task.delete')" @click="emit('delete')">Delete {{ count }} tasks</button>
     </div>
   </aside>
 </template>

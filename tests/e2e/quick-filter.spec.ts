@@ -95,44 +95,58 @@ test.describe('quick filter', () => {
   });
 });
 
-test.describe('filter syntax sheet', () => {
-  test('[UI-60] "Syntax" next to "Not a filter yet" opens the examples; choosing one puts it in the quick filter', async ({ app: page }) => {
+test.describe('help', () => {
+  const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
+  const help = (page: Page) => page.getByRole('region', { name: 'Help: Filter syntax' });
+
+  test('[UI-60] "Syntax" opens Filter syntax beside the list; reading it changes nothing; Esc and × close it', async ({ app: page }) => {
     await page.keyboard.press('f');
     await page.keyboard.type('#calls');
     await expect(bar(page).getByRole('button', { name: 'Syntax' })).toHaveCount(0); // only while the text isn't a filter
     await field(page).fill('invoice &');
     await bar(page).getByRole('button', { name: 'Syntax' }).click();
-    await pickerOpen(page, 'Filter syntax');
-    await expect(page.getByRole('option', { name: /^do <= today/ })).toBeVisible();
-    await expect(page.getByRole('option', { name: /^priority = P1/ })).toBeVisible(); // the fixture has Priority
-    await page.keyboard.type('no do');
-    await page.getByRole('option', { name: /^no do/ }).click();
-    await expect(field(page)).toHaveValue('no do');
-    await expect(field(page)).toBeFocused();
-    await expect(bar(page)).not.toContainText('Not a filter yet');
+    await expect(help(page)).toBeVisible();
+    await expect(help(page)).toContainText('priority = P1');
+    await expect(help(page).getByRole('button')).toHaveCount(1); // read-only: the only button is Close
+    await expect(help(page).getByRole('button', { name: 'Close help' })).toBeVisible();
+    await help(page).getByText('open & #calls').click(); // clicking an example does nothing
+    await expect(field(page)).toHaveValue('invoice &');
+    await expect(row(page, electrician)).toBeVisible(); // the list stays beside it (still #calls, the last filter)
+    await field(page).fill('invoice'); // and you can keep typing
+    await expect(row(page, 'Send invoice')).toBeVisible();
+    await expect(row(page, electrician)).toHaveCount(0);
+    await expect(help(page)).toBeVisible();
+    await help(page).getByRole('button', { name: 'Close help' }).click();
+    await expect(help(page)).toHaveCount(0);
+
+    // ⌘K opens it too; Esc in the list closes it; opening a task's details replaces it.
+    await page.getByRole('tree').focus();
+    await page.keyboard.press(`${mod}+k`);
+    await pickerOpen(page);
+    await page.keyboard.type('Filter syntax');
+    await page.keyboard.press('Enter');
+    await expect(help(page)).toBeVisible();
+    await page.getByRole('tree').focus();
+    await page.keyboard.press('Escape');
+    await expect(help(page)).toHaveCount(0);
+    await page.keyboard.press(`${mod}+k`);
+    await pickerOpen(page);
+    await page.keyboard.type('Filter syntax');
+    await page.keyboard.press('Enter');
+    await row(page, 'Send invoice').dblclick();
+    await expect(page.getByRole('region', { name: 'Task details' })).toBeVisible();
+    await expect(help(page)).toHaveCount(0);
   });
 
-  test('[UI-60] the palette opens it too; a pattern is inserted for you to finish', async ({ app: page }) => {
-    const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
-    await page.keyboard.press(`${mod}+k`);
-    await pickerOpen(page);
-    await page.keyboard.type('Filter syntax');
-    await page.keyboard.press('Enter');
-    await pickerOpen(page, 'Filter syntax');
-    await page.getByRole('option', { name: '#calls Tagged #calls' }).click();
-    await expect(field(page)).toHaveValue('#calls');
-    await expect(row(page, electrician)).toBeVisible();
-    await expect(row(page, 'Send invoice')).toHaveCount(0);
-
-    await bar(page).getByRole('button', { name: 'Close quick filter' }).click();
-    await page.keyboard.press(`${mod}+k`);
-    await pickerOpen(page);
-    await page.keyboard.type('Filter syntax');
-    await page.keyboard.press('Enter');
-    await page.getByRole('option', { name: /^under:"…"/ }).click();
-    await expect(field(page)).toHaveValue('under:"');
-    await page.keyboard.type('Home"');
-    await expect(row(page, electrician)).toBeVisible();
-    await expect(row(page, 'Send invoice')).toHaveCount(0);
+  test('[UI-60] ? opens Settings → Help → Keyboard shortcuts; Help also has Filter syntax', async ({ app: page }) => {
+    await page.keyboard.press('?');
+    const settings = page.getByRole('region', { name: 'Settings' });
+    await expect(settings.getByRole('heading', { level: 1 })).toHaveText('Help');
+    const keys = settings.getByLabel('Keyboard shortcuts', { exact: true });
+    await expect(keys).toContainText('Delete task');
+    await expect(keys).toContainText('In the entry row: add it and start another');
+    await expect(keys.locator('h3')).toHaveText(['Anywhere', 'Views', 'Moving around', 'Creating', 'Changing tasks']);
+    await settings.getByRole('button', { name: 'Filter syntax' }).click();
+    await expect(settings.getByLabel('Filter syntax', { exact: true })).toContainText('title contains "invoice"');
   });
 });

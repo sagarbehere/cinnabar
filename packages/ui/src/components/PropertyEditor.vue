@@ -2,6 +2,7 @@
 // Edits one custom property value, by type. Selects open the picker; others edit in place.
 import { ref, watch } from 'vue';
 import { formatDuration } from '../logic/format';
+import { useKeyHint } from '../logic/key-hints';
 
 export interface PropertyField {
   key: string;
@@ -48,10 +49,11 @@ function commit() {
     emit('set', draft.value.trim() === '' ? null : Number(draft.value));
   } else emit('set', draft.value === '' ? null : draft.value);
 }
+const hint = useKeyHint(); // [UI-61] priority has its own key (P)
 </script>
 
 <template>
-  <button v-if="field.type === 'select' || field.type === 'multi_select' || field.type === 'date'" type="button" class="picker" @click="emit('pick')">
+  <button v-if="field.type === 'select' || field.type === 'multi_select' || field.type === 'date'" type="button" class="picker" :title="field.key === 'priority' ? hint(field.name, 'task.setPriority') : undefined" @click="emit('pick')">
     <span v-if="mixed">Mixed</span>
     <span v-else-if="field.display" :class="{ primary: field.key === 'priority' }">{{ field.display }}</span>
     <span v-else class="placeholder">Add {{ field.name.toLowerCase() }}</span>

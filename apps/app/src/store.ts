@@ -3,7 +3,7 @@
 import {
   APP_DISPLAY_NAME,
   blankTaskRow, builtinViewId, CoreError, createContext, createDefaultRegistry, displayOutline, dropRuleProblems, ensureBuiltinViews,
-  convertCancelled, formatKeys, importToastText, isDropTarget, loadSchema, loadSidebarGroups, loadViews, migrateInboxFlag, migrateInboxSubtaskOrder, migrateInheritedFields, migrateNoCancelled, moveToTargets, planViewRules, previewTypeChange, propertyUsage, queryTasks, readQuickFilter, filterExamples, FILTER_EXAMPLES,
+  convertCancelled, formatKeys, importToastText, isDropTarget, loadSchema, loadSidebarGroups, loadViews, migrateInboxFlag, migrateInboxSubtaskOrder, migrateInheritedFields, migrateNoCancelled, moveToTargets, planViewRules, previewTypeChange, propertyUsage, queryTasks, readQuickFilter, shortcutSheet,
   repairCycles, UndoStack, viewNeedsRepair, weekStart, withTasksView,
   type Clock, type CommandContext, type CommandEvent, type LocalState, type OutlineItem, type PropertyDef, type Schema, type UiActions,
   type View, type ViewInput,
@@ -13,12 +13,12 @@ import type { StorageAdapter } from '@cinnabar/storage';
 import {
   buildRows, changeRow, draggedSubtree, LINGER_MS, dropToastText, listDropAt, type ListDrop, filterSummary, formatDayDate, parseDateInput, propertyText, rowChips, taskOfKey,
   type EditableProperty, type IconName, type ListRow, type PickerItem, type PreviewRow, type PropertyUsageInfo, type RowData,
-  type RuleCheck, type RuleRow, type SettingsSection, type SettingsView, type SettingsViewGroup, type ThemePreference, type TypePreview, type ViewDraft,
+  type RuleCheck, type RuleRow, type HelpPageKey, type SettingsSection, type SettingsView, type SettingsViewGroup, type ThemePreference, type TypePreview, type ViewDraft,
 } from '@cinnabar/ui';
 import { computed, reactive, shallowRef, watch } from 'vue';
 
 export type PickerKind =
-  | 'palette' | 'shortcuts' | 'syntax' | 'do_date' | 'due_date' | 'deadline' | 'tags' | 'move' | 'property' | 'property-value'
+  | 'palette' | 'do_date' | 'due_date' | 'deadline' | 'tags' | 'move' | 'property' | 'property-value'
   | 'pin-group';
 
 export type Screen = 'list' | 'settings' | 'editor';
@@ -87,6 +87,8 @@ export async function createAppStore(o: AppOptions) {
      * [UI-59] The quick filter while it's open: the typed text, the filter it applies (the last one
      * that parsed), and a note on how the text was read. Never stored or synced.
      */
+    /** [UI-60] A help page in the right-hand pane (the detail pane's place), or null. */
+    helpPane: null as null | 'syntax',
     quick: null as null | { text: string; applied: Filter | null; note: string | null; why: string | null; focus: number },
     rows: new Map<string, TaskRow>(),
     selection: [] as string[],
@@ -122,7 +124,7 @@ export async function createAppStore(o: AppOptions) {
       check: RuleCheck | null; error: string | null; key: number;
     },
     settings: {
-      section: 'general' as SettingsSection, selectedKey: null as string | null, usage: null as PropertyUsageInfo | null,
+      section: 'general' as SettingsSection, helpPage: 'syntax' as HelpPageKey, selectedKey: null as string | null, usage: null as PropertyUsageInfo | null,
       preview: null as TypePreview | null, keyError: null as string | null, weekStart: 1, theme: (o.theme?.preference ?? 'system') as ThemePreference,
     },
     drag: null as null | {
@@ -312,15 +314,28 @@ export async function createAppStore(o: AppOptions) {
     listRows.value.flatMap((r) => (r.kind === 'task' ? [r.key] : [])), // row keys ([FILT-14])
   );
 
+  /** [UI-61] A command's key for tooltips, from the registry. */
+  const keyOf = (id: string): string | undefined => {
+    const k = registry.get(id)?.keys?.[0];
+    return k ? formatKeys(k.keys, o.platform) : undefined;
+  };
+
+  /** [UI-61] A pinned view's ⌘1–9 key (the same order jumpToPinnedView uses). */
+  const jumpKey = (id: string) => {
+    const n = state.views.filter((x) => x.pinned).findIndex((x) => x.id === id) + 1;
+    return n >= 1 && n <= 9 ? keyOf(`view.jump.${n}`) : undefined;
+  };
+
   const sidebar = computed(() => {
     const builtin = state.views.filter((v) => v.is_builtin).map((v) => {
       const style = BUILTIN_STYLE[builtinKey(v.id) ?? ''];
-      return { id: v.id, name: v.name, icon: style?.icon ?? 'filter', tone: style?.tone, filled: style?.filled, count: style?.counted ? state.counts[v.id] : undefined };
+      return { id: v.id, name: v.name, icon: style?.icon ?? 'filter', tone: style?.tone, filled: style?.filled, count: style?.counted ? state.counts[v.id] : undefined, keys: jumpKey(v.id) };
     });
     const s = schema.value;
     const entry = (v: View) => ({
       id: v.id, name: v.name, icon: (v.icon === 'project' ? 'project' : 'filter') as IconName, count: state.counts[v.id],
       needsRepair: s ? viewNeedsRepair(s, v) : false, // [PROP-12]
+      keys: jumpKey(v.id),
     });
     const user = state.views.filter((v) => !v.is_builtin && v.pinned);
     const groups = state.groups.map((g) => ({ id: g.id, name: g.name, views: user.filter((v) => v.sidebar_group_id === g.id).map(entry) }));
@@ -401,6 +416,7 @@ export async function createAppStore(o: AppOptions) {
       if (state.picker) state.picker = null;
       else if (state.editingId) state.editingId = null;
       else if (state.detailOpen) state.detailOpen = false;
+      else if (state.helpPane) state.helpPane = null;
       else state.selection = [];
     },
     selectAll: () => {
@@ -420,8 +436,11 @@ export async function createAppStore(o: AppOptions) {
       const v = state.views.filter((x) => x.pinned)[n - 1];
       if (v) await selectView(v.id);
     },
-    showShortcuts: () => openPicker('shortcuts'),
-    showFilterSyntax: () => openPicker('syntax'),
+    showShortcuts: () => openSettings('help', 'keys'), // [UI-60]
+    showFilterSyntax: () => {
+      state.detailOpen = false;
+      state.helpPane = 'syntax';
+    },
     promptNewTask: (kind) => startEntry(kind),
     openViewEditor: (viewId, tab) => openViewEditor(viewId, tab),
     openSettings: (section) => openSettings(section),
@@ -816,16 +835,6 @@ export async function createAppStore(o: AppOptions) {
             ...state.pickerTasks.map((t) => ({ value: `task:${t.id}`, label: t.title, group: 'Tasks' })),
           ],
         };
-      case 'syntax': // [UI-60]
-        return {
-          title: 'Filter syntax', placeholder: 'Search examples',
-          items: filterExamples(schema.value?.filter ?? { properties: [] }).map((e) => ({ value: `ex:${FILTER_EXAMPLES.indexOf(e)}`, label: e.text, hint: e.meaning, group: e.group })),
-        };
-      case 'shortcuts':
-        return {
-          title: 'Keyboard shortcuts', placeholder: 'Search shortcuts',
-          items: registry.all().filter((c) => c.keys?.length).map((c) => ({ value: `cmd:${c.id}`, label: c.title, hint: c.keys!.map((k) => formatKeys(k.keys, o.platform)).join(' · ') })),
-        };
       case 'do_date':
       case 'due_date':
       case 'deadline':
@@ -884,20 +893,11 @@ export async function createAppStore(o: AppOptions) {
     const [kind, ...rest] = value.split(':');
     const arg = rest.join(':');
     switch (p.kind) {
-      case 'syntax': { // [UI-60] the example goes into the quick filter
-        state.picker = null;
-        const e = FILTER_EXAMPLES[Number(arg)];
-        if (!e) return;
-        ui.openQuickFilter();
-        await quick.type(e.insert ?? e.text);
-        return;
-      }
       case 'pin-group':
         state.picker = null;
         await run('task.pinAsView', kind === 'new' ? { newGroup: arg } : { groupId: arg || null });
         return;
       case 'palette':
-      case 'shortcuts':
         state.picker = null;
         if (kind === 'cmd') await run(arg);
         else if (kind === 'view') await selectView(arg);
@@ -1078,6 +1078,10 @@ export async function createAppStore(o: AppOptions) {
     }
   }
   watch(() => [[...state.lingering.keys()].join(), state.selection.join(), state.editingId, state.picker, state.textFocused], syncLingerTimers, { flush: 'post' });
+  // [UI-60] Opening a task's details replaces a help page in the pane.
+  watch(() => state.detailOpen, (open) => {
+    if (open) state.helpPane = null;
+  });
   const onFocusChange = () => {
     state.textFocused = isTextFocused();
   };
@@ -1307,7 +1311,8 @@ export async function createAppStore(o: AppOptions) {
     })),
   );
 
-  async function openSettings(section: SettingsSection = 'general') {
+  async function openSettings(section: SettingsSection = 'general', helpPage?: HelpPageKey) {
+    if (helpPage) state.settings.helpPage = helpPage;
     state.picker = null;
     state.detailOpen = false;
     state.editor = null;
@@ -1488,9 +1493,9 @@ export async function createAppStore(o: AppOptions) {
     Object.fromEntries(['inbox', 'someday', 'do_date', 'due_date', 'deadline'].map((f) => [f, schema.value?.inherited.includes(f) ?? false])),
   );
 
-  const shortcutList = computed(() =>
-    registry.all().filter((c) => c.keys?.length).map((c) => ({ title: c.title, keys: c.keys!.map((k) => formatKeys(k.keys, o.platform)).join(' · ') })),
-  );
+  /** [UI-60] Help → Keyboard shortcuts. */
+  const shortcutGroups = computed(() => shortcutSheet(registry, o.platform));
+
 
   // ---------------------------------------------------------------- detail pane
 
@@ -1558,7 +1563,7 @@ export async function createAppStore(o: AppOptions) {
     state, schema, view, listRows, rowData, sidebar, header, detail, registry, undo, context, run, runKey, refresh, loadRows, select,
     selectView, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews, viewActions, quick, countText, bulk, entry, entryRow, onPick, pickField, isEditing, toast, platform: o.platform,
     openViewEditor, editorChange, saveView, closeScreen, openSettings, settingsSection, selectProperty, settingsActions,
-    editableProperties, builtinInherited, shortcutList, lingerMs, startDrag, dragOver, endDrag, cancelDrag, dragView,
+    editableProperties, builtinInherited, shortcutGroups, keyOf, lingerMs, startDrag, dragOver, endDrag, cancelDrag, dragView,
   };
 }
 

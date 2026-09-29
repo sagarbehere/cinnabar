@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // [UI-59] The quick filter (ADR 030): a tinted bar between the header and the list while it's on.
+import { useKeyHint } from '../logic/key-hints';
 import { nextTick, onMounted, ref, watch } from 'vue';
 import Icon from './Icon.vue';
 
@@ -30,6 +31,7 @@ function onKey(e: KeyboardEvent) {
   e.preventDefault();
   e.stopPropagation();
 }
+const hint = useKeyHint(); // [UI-61]
 </script>
 
 <template>
@@ -50,7 +52,7 @@ function onKey(e: KeyboardEvent) {
     <button v-if="why" type="button" class="save" @click="emit('syntax')">Syntax</button>
     <span class="count">{{ count }}</span>
     <button type="button" class="save" :disabled="!canSave" @click="emit('save')">Save as view</button>
-    <button type="button" class="close" aria-label="Close quick filter" title="Close (Esc)" @click="emit('close')"><Icon name="close" :size="15" /></button>
+    <button type="button" class="close" aria-label="Close quick filter" :title="hint('Close', 'keys:Escape')" @click="emit('close')"><Icon name="close" :size="15" /></button>
   </div>
 </template>
 

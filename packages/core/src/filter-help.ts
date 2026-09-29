@@ -1,46 +1,81 @@
-// [UI-60] The "Filter syntax" sheet: example filters, each with what it means.
-import { parseFilter, type SchemaContext } from '@cinnabar/filter';
+// [UI-60] Help → Filter syntax: a read-only page. Every code in it is checked by a test
+// (filter-help.test.ts), so the page can't show a filter that doesn't work.
 
-export interface FilterExample {
-  group: 'Status' | 'Dates' | 'Tags and properties' | 'Tree' | 'Titles' | 'Combining';
-  /** What is typed. A pattern (`under:"…"`) is inserted as far as `insert` for you to finish. */
-  text: string;
+export interface HelpRow {
+  /** What you type; several are shown side by side. */
+  codes: string[];
   meaning: string;
-  /** Set for patterns: what goes into the field. */
-  insert?: string;
-  /** Plain words, which only the quick filter reads (as a title search, [UI-59]). */
-  words?: true;
+  /**
+   * How the test checks each code: as a whole filter (default), inside a template (`{}` is the
+   * code), or as plain words for the quick filter.
+   */
+  check?: string | 'words';
 }
 
-export const FILTER_EXAMPLES: readonly FilterExample[] = [
-  { group: 'Status', text: 'open', meaning: 'Open tasks' },
-  { group: 'Status', text: 'done', meaning: 'Done tasks' },
-  { group: 'Status', text: 'inbox', meaning: 'In the Inbox' },
-  { group: 'Status', text: '!someday', meaning: 'Not marked Someday' },
-  { group: 'Dates', text: 'do <= today', meaning: 'To do today or earlier' },
-  { group: 'Dates', text: 'do = tomorrow', meaning: 'To do tomorrow' },
-  { group: 'Dates', text: 'do in this_week', meaning: 'To do this week' },
-  { group: 'Dates', text: 'no do', meaning: 'No do date' },
-  { group: 'Dates', text: 'due < today', meaning: 'Past its due date' },
-  { group: 'Dates', text: 'deadline within next 7d', meaning: 'Deadline in the next 7 days' },
-  { group: 'Dates', text: 'completed >= today', meaning: 'Completed today' },
-  { group: 'Tags and properties', text: '#calls', meaning: 'Tagged #calls' },
-  { group: 'Tags and properties', text: 'no tags', meaning: 'No tags' },
-  { group: 'Tags and properties', text: 'priority = P1', meaning: 'Priority P1' },
-  { group: 'Tags and properties', text: 'priority >= P2', meaning: 'Priority P2 or higher' },
-  { group: 'Tags and properties', text: 'estimate < 60m', meaning: 'Estimated under an hour' },
-  { group: 'Tags and properties', text: 'energy = high', meaning: 'Energy high' },
-  { group: 'Tree', text: 'under:"…"', insert: 'under:"', meaning: 'Anywhere below a task: type its title' },
-  { group: 'Tree', text: 'no parent', meaning: 'Top-level tasks only' },
-  { group: 'Titles', text: 'invoice', words: true, meaning: 'Plain words: titles containing them (quick filter only)' },
-  { group: 'Titles', text: 'title contains "call mum"', meaning: 'Titles containing “call mum”' },
-  { group: 'Combining', text: 'open & #calls', meaning: 'Both: open and tagged #calls' },
-  { group: 'Combining', text: '#calls | #admin', meaning: 'Either tag' },
-  { group: 'Combining', text: '!#calls', meaning: 'Not tagged #calls' },
-  { group: 'Combining', text: '(#calls | #admin) & priority = P1', meaning: 'Brackets group conditions' },
+export interface HelpSection {
+  heading: string;
+  /** Text with `code` in backticks. */
+  intro?: string;
+  rows: HelpRow[];
+}
+
+export const FILTER_HELP: readonly HelpSection[] = [
+  {
+    heading: 'Combining',
+    rows: [
+      { codes: ['open & #calls'], meaning: 'Both: `&` means “and”' },
+      { codes: ['#calls | #admin'], meaning: 'Either: `|` means “or”' },
+      { codes: ['!#calls'], meaning: 'Not: `!` in front' },
+      { codes: ['(#calls | #admin) & open'], meaning: 'Brackets group conditions' },
+    ],
+  },
+  {
+    heading: 'Status',
+    rows: [
+      { codes: ['open', 'done'], meaning: 'Open or done tasks' },
+      { codes: ['inbox', 'someday'], meaning: 'In the Inbox, marked Someday' },
+    ],
+  },
+  {
+    heading: 'Dates',
+    intro: 'Fields: `do`, `due`, `deadline`, `completed`, `created`. Compare with `=`, `<`, `<=`, `>`, `>=`.',
+    rows: [
+      { codes: ['do <= today'], meaning: 'To do today or earlier' },
+      { codes: ['due < today'], meaning: 'Past its due date' },
+      { codes: ['this_week', 'next_week', 'this_month'], meaning: 'Periods, with `in`: `do in this_week`', check: 'do in {}' },
+      { codes: ['next 7d', 'past 7d'], meaning: 'Spans, with `within`: `deadline within next 7d`', check: 'deadline within {}' },
+      { codes: ['no do', 'has due'], meaning: 'Empty, or set' },
+      { codes: ['today', 'tomorrow', 'yesterday', 'start_of_week', 'end_of_month'], meaning: 'Relative dates', check: 'do = {}' },
+    ],
+  },
+  {
+    heading: 'Tags and properties',
+    rows: [
+      { codes: ['#calls', 'no tags'], meaning: 'A tag, or none' },
+      { codes: ['priority = P1'], meaning: 'A property by name (`P1` alone isn’t a filter)' },
+      { codes: ['estimate < 60m'], meaning: 'Durations in `m` or `h`' },
+    ],
+  },
+  {
+    heading: 'Tree',
+    rows: [
+      { codes: ['under:"Todo app"'], meaning: 'Anywhere below that task' },
+      { codes: ['no parent'], meaning: 'Top-level tasks only' },
+    ],
+  },
+  {
+    heading: 'Titles',
+    rows: [
+      { codes: ['title contains "invoice"'], meaning: 'Ignores case' },
+      { codes: ['invoice'], meaning: 'Plain words do the same, in the quick filter only', check: 'words' },
+    ],
+  },
 ];
 
-/** The examples that work with this schema (its properties), and every pattern. */
-export function filterExamples(ctx: SchemaContext): FilterExample[] {
-  return FILTER_EXAMPLES.filter((e) => e.insert !== undefined || e.words || parseFilter(e.text, ctx).ok);
-}
+/** Pitfalls, with `code` in backticks. */
+export const FILTER_HELP_NOTES: readonly string[] = [
+  '`open`, `done`, `inbox` and `someday` are filters on their own, so in the quick filter they don’t search titles: use `title contains "open"`.',
+  'Put a title with spaces in quotes: `under:"Home office"`.',
+  'Properties are used by name: `priority`, `estimate`, or any property you add in Settings → Properties.',
+  '`<=` and `≤` mean the same; so do `>=` and `≥`.',
+];

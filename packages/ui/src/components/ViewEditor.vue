@@ -2,6 +2,7 @@
 // The view editor (mock: paper-view-editor): Builder, Text and SQL tabs over one filter ([UI-20],
 // [UI-41]); Layout and Display sections, drop/add rules with their check, and a live preview
 // ([UI-21], [DROP-08]). It holds the draft; the app computes the preview and the rule check.
+import { useKeyHint } from '../logic/key-hints';
 import type { GroupBy, ViewSort } from '@cinnabar/core';
 import {
   BUILTIN_FIELDS, compileFilter, findField, formatFilter, isSql, parseFilter, validateFilter,
@@ -264,6 +265,7 @@ onMounted(async () => {
   root.value?.querySelector<HTMLElement>(tab.value === 'text' ? 'textarea' : '.name')?.focus();
 });
 const moreCount = computed(() => (props.preview ? Math.max(0, props.preview.count - props.preview.rows.filter((r) => !r.context).length) : 0));
+const hint = useKeyHint(); // [UI-61]
 </script>
 
 <template>
@@ -482,8 +484,8 @@ const moreCount = computed(() => (props.preview ? Math.max(0, props.preview.coun
 
       <div v-if="error" class="err" role="alert">{{ error }}</div>
       <div class="actions">
-        <button type="button" class="button" @click="emit('cancel')">Cancel</button>
-        <button type="button" class="button primary" :disabled="!canSave" @click="save">Save view</button>
+        <button type="button" class="button" :title="hint('Cancel', 'keys:Escape')" @click="emit('cancel')">Cancel</button>
+        <button type="button" class="button primary" :disabled="!canSave" :title="hint('Save view', 'keys:Mod+Enter')" @click="save">Save view</button>
       </div>
     </aside>
   </div>

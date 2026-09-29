@@ -1,9 +1,11 @@
 <script setup lang="ts">
 // A circle checkbox. It isn't a tab stop: the list completes tasks with X / ⌘. (commands).
+import { useKeyHint } from '../logic/key-hints';
 import Icon from './Icon.vue';
 
 defineProps<{ status: string; label: string }>();
 defineEmits<{ toggle: [] }>();
+const hint = useKeyHint(); // [UI-61]
 </script>
 
 <template>
@@ -15,6 +17,7 @@ defineEmits<{ toggle: [] }>();
     :class="{ done: status === 'done' }"
     :aria-checked="status !== 'open'"
     :aria-label="label"
+    :title="hint(status === 'done' ? 'Reopen' : 'Complete', 'task.toggleComplete')"
     @click.stop="$emit('toggle')"
   >
     <Icon v-if="status === 'done'" name="tick" :size="11" :stroke="3.5" />

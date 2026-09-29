@@ -34,7 +34,7 @@ Every command is also in the ⌘K palette. Some keys apply only when no text fie
 | Tags | `#` | `#` | `task.setTags` |
 | Priority | `P` | `P` | `task.setPriority` |
 | Set any property… | `.` | `.` | `task.setProperty` |
-| Delete | `⌫` · `Delete` | `Backspace` · `Delete` | `task.delete` |
+| Delete task | `⌫` · `Delete` | `Backspace` · `Delete` | `task.delete` |
 | Select all | `⌘A` | `Ctrl+A` | `selection.all` |
 | Edit view filter | `/` | `/` | `view.editFilter` |
 | Quick filter | `F` | `F` | `view.quickFilter` |
@@ -51,6 +51,6 @@ Every command is also in the ⌘K palette. Some keys apply only when no text fie
 | Settings… | `⌘,` | `Ctrl+,` | `settings.open` |
 | Undo | `⌘Z` | `Ctrl+Z` | `edit.undo` |
 | Redo | `⇧⌘Z` | `Shift+Ctrl+Z` | `edit.redo` |
-| Shortcut sheet | `?` | `?` | `help.shortcuts` |
+| Keyboard shortcuts | `?` | `?` | `help.shortcuts` |
 
 Palette only: `task.setNotes` (Edit notes), `task.setFlag` (Set Inbox or Someday), `view.setFilter` (Set view filter), `view.edit` (Edit view…), `view.new` (New view…), `view.save` (Save view), `view.delete` (Delete view), `view.reset` (Reset view to default), `view.unpin` (Unpin from sidebar), `view.pin` (Pin to sidebar), `task.pinAsView` (Pin as view), `group.create` (New sidebar group), `task.dropOnTask` (Move by dragging), `settings.setInherited` (Inherited by subtasks), `settings.setWeekStart` (Set week start), `property.create` (New property), `property.update` (Edit property), `property.rename` (Rename property key), `property.changeType` (Change property type), `property.delete` (Delete property), `data.export` (Export all data (JSON)), `data.import` (Import data (JSON)), `help.filterSyntax` (Filter syntax).

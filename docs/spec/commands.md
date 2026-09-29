@@ -29,7 +29,7 @@ Seed; replaced by the generated `docs/generated/keyboard.md` once the registry e
 | `⌘N` | New top-level task in the current view |
 | `⇧N` | New subtask of the selected task |
 | `⏎` / `⇧⏎` (in the entry row) | Create the task and finish / create it and add another below |
-| `⌫` or `Delete` | Delete the selected tasks (Undo in the toast) |
+| `⌫` or `Delete` | Delete task: the selected tasks (Undo in the toast) |
 | `⌘A` | Select every task in the view |
 | `↑ ↓` or `J K` | Move selection |
 | `⇧↑ ⇧↓` | Extend selection |
@@ -51,7 +51,7 @@ Seed; replaced by the generated `docs/generated/keyboard.md` once the registry e
 | `⌘1…9` | Jump to pinned views |
 | `⌘Z / ⇧⌘Z` | Undo / redo |
 | `E` | Mark processed (leave the Inbox) |
-| `?` | Shortcut sheet |
+| `?` | Keyboard shortcuts (Settings → Help, [UI-60]) |
 
 - **[CMD-07]** The default keymap binds the commands in the table above. On Linux and Windows, `Ctrl` replaces `⌘`.
 - **[CMD-08]** Indent makes the task the last child of its previous sibling; outdent makes it the next sibling of its parent. Both move the whole subtree.

@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import {
-  AppShell, BulkPane, DetailPane, DragOverlay, Icon, PickerDialog, PropertySettings, QuickFilterBar, SettingsScreen, Sidebar, TaskList, Toast, ViewEditor, ViewHeader, browserThemeHost, startTheme,
+  AppShell, BulkPane, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, Icon, KEY_OF, PickerDialog, PropertySettings, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, TaskList, Toast, ViewEditor, ViewHeader,
+  browserThemeHost, startTheme,
 } from '@cinnabar/ui';
-import { nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { FILTER_HELP, FILTER_HELP_NOTES, formatKeys } from '@cinnabar/core';
+import { nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue';
 import { devClock, devLinger, devSeed } from './dev';
 import { isTextField, keyString } from './keyboard';
 import { openStorage } from './storage';
@@ -14,6 +16,8 @@ const error = ref<string | null>(null);
 const volatile = ref(false);
 const list = ref<InstanceType<typeof TaskList>>();
 const platform = /Mac|iPhone|iPad/.test(navigator.platform) ? 'mac' : 'other';
+// [UI-61] Tooltips show each control's key, from the command registry.
+provide(KEY_OF, (id) => (id.startsWith('keys:') ? formatKeys(id.slice(5), platform) : store.value?.keyOf(id)));
 
 const focusList = async () => {
   await nextTick();
@@ -185,8 +189,9 @@ async function rename(id: string, title: string) {
       :section="store.state.settings.section"
       :week-start="store.state.settings.weekStart"
       :theme="store.state.settings.theme"
-      :shortcuts="store.shortcutList.value"
+      :help-page="store.state.settings.helpPage"
       @section="(k) => store!.settingsSection(k)"
+      @help-page="(k) => (store!.state.settings.helpPage = k)"
       @close="closeScreen"
       @week-start="(d) => store!.settingsActions.weekStart(d)"
       @theme="(t) => store!.settingsActions.theme(t)"
@@ -215,6 +220,10 @@ async function rename(id: string, title: string) {
           @delete="(k) => store!.settingsActions.remove(k)"
           @set-inherited="(f, on) => store!.settingsActions.setInherited(f, on)"
         />
+      </template>
+      <template #help>
+        <FilterSyntaxHelp v-if="store.state.settings.helpPage === 'syntax'" :sections="FILTER_HELP" :notes="FILTER_HELP_NOTES" />
+        <ShortcutsHelp v-else :groups="store.shortcutGroups.value" />
       </template>
     </SettingsScreen>
     <template v-else>
@@ -278,7 +287,7 @@ async function rename(id: string, title: string) {
       @command="(id) => store!.run(id)"
     >
       <template #after>
-        <button type="button" class="new-task" @click="store.run('task.new')"><Icon name="plus" :size="16" />New task</button>
+        <button type="button" class="new-task" :title="store.keyOf('task.new') ? `New task (${store.keyOf('task.new')})` : 'New task'" @click="store.run('task.new')"><Icon name="plus" :size="16" />New task</button>
       </template>
     </TaskList>
     </template>
@@ -311,6 +320,13 @@ async function rename(id: string, title: string) {
         @edit-fields="store.openSettings('properties')"
         @close="store.state.detailOpen = false"
       />
+      <HelpPane
+        v-else-if="store.state.helpPane === 'syntax' && store.state.screen === 'list'"
+        title="Filter syntax" lead="For view filters and the quick filter."
+        @close="store.state.helpPane = null"
+      >
+        <FilterSyntaxHelp :sections="FILTER_HELP" :notes="FILTER_HELP_NOTES" />
+      </HelpPane>
     </template>
   </AppShell>
 

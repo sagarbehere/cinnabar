@@ -7,6 +7,8 @@ defineProps<{
   /** [UI-19] While a task is dragged: a drop target, not one, or the one under the pointer. */
   drop?: 'target' | 'blocked' | 'over' | undefined;
   viewId?: string | undefined;
+  /** [UI-61] Its ⌘1–9 key, for the tooltip. */
+  keys?: string | undefined;
 }>();
 defineEmits<{ select: [] }>();
 </script>
@@ -18,6 +20,7 @@ defineEmits<{ select: [] }>();
     :class="[{ active }, drop]"
     :data-view-id="viewId"
     :aria-current="active ? 'page' : undefined"
+    :title="keys ? `${name} (${keys})` : undefined"
     @click="$emit('select')"
   >
     <span class="glyph" :class="tone"><Icon :name="icon" :size="17" :filled="filled" /></span>
