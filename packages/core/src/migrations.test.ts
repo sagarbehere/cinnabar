@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { convertCancelled, migrateInboxSubtaskOrder, migrateNoCancelled, removeThisWeekView } from './migrations';
 import { getSetting } from './settings';
 import { createTestCore } from './testing';
-import { builtinViewId, ensureBuiltinViews, getView, loadViews } from './views';
+import { inTx } from './tasks';
+import { builtinViewId, createViewTx, ensureBuiltinViews, getView, loadViews } from './views';
 
 const OLD_LOGBOOK = { any: [{ field: 'status', op: 'eq', value: 'done' }, { field: 'status', op: 'eq', value: 'cancelled' }] };
 
@@ -25,6 +26,19 @@ describe('no This week view', () => {
     expect(await removeThisWeekView(t.ctx)).toBe(false);
     const [row] = await t.storage.query<{ title: string }>({ sql: 'SELECT title FROM task WHERE id = ? AND isDeleted IS NOT 1', params: [task] });
     expect(row?.title).toBe('Plan the week');
+
+    // A view of your own named This week (a random id, like every view you make) is never touched,
+    // however often the migration runs.
+    const schema = await t.schema();
+    const week = parseFilter('open & do in this_week', schema.filter);
+    if (!week.ok) throw new Error(week.error.message);
+    let mine = '';
+    await inTx(t.ctx, async (tx) => {
+      mine = await createViewTx(tx, t.ctx, schema, { name: 'This week', filter: week.filter, group_by: { by: 'field', field: 'do_date' } });
+    });
+    expect(mine).not.toBe(id);
+    expect(await removeThisWeekView(t.ctx)).toBe(false);
+    expect((await loadViews(t.ctx)).find((v) => v.id === mine)?.name).toBe('This week');
 
     const fresh = createTestCore();
     await ensureBuiltinViews(fresh.ctx);
