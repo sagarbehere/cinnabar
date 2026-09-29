@@ -32,10 +32,12 @@ export interface UiActions {
   promptNewTask(kind: 'task' | 'below' | 'subtask'): void | Promise<void>;
   /** [CMD-24] Select every task the view shows. */
   selectAll(): void | Promise<void>;
+  /** [UI-59] Open the quick filter for the open view. */
+  openQuickFilter(): void | Promise<void>;
   /** Open the view editor on a view (or a new one), optionally on one tab. */
   openViewEditor(viewId: string | null, tab?: 'builder' | 'text' | 'sql'): void | Promise<void>;
   /** Open Settings, optionally on one section. */
-  openSettings(section?: 'general' | 'properties' | 'data' | 'shortcuts'): void | Promise<void>;
+  openSettings(section?: 'general' | 'views' | 'properties' | 'data' | 'shortcuts'): void | Promise<void>;
   /** Choose the sidebar group for "Pin as view". */
   pickSidebarGroup(): void | Promise<void>;
 }

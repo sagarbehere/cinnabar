@@ -47,6 +47,7 @@ Seed; replaced by the generated `docs/generated/keyboard.md` once the registry e
 | `P` | Priority (or any property marked with a hotkey in its def) |
 | `.` | Set any property… |
 | `/` | Edit current view's filter (text mode) |
+| `F` | Quick filter: narrow the view while you type ([UI-59]) |
 | `⌘1…9` | Jump to pinned views |
 | `⌘Z / ⇧⌘Z` | Undo / redo |
 | `E` | Mark processed (leave the Inbox) |

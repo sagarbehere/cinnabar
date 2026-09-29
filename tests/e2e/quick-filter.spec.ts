@@ -1,0 +1,92 @@
+import type { Page } from '@playwright/test';
+import { APP, expect, lingerMs, pickerOpen, row, test } from './support';
+
+const bar = (page: Page) => page.getByRole('search', { name: 'Quick filter' });
+const field = (page: Page) => bar(page).getByRole('textbox', { name: 'Quick filter' });
+const subtitle = (page: Page) => page.locator('header .subtitle');
+const electrician = 'Call electrician about the inverter';
+
+test.describe('quick filter', () => {
+  test('[UI-59] F opens it; a filter narrows the list and the count; Esc clears it', async ({ app: page }) => {
+    await expect(subtitle(page)).toContainText('11 tasks');
+    await page.keyboard.press('f');
+    await expect(field(page)).toBeFocused();
+    await page.keyboard.type('#calls');
+    await expect(row(page, electrician)).toBeVisible();
+    await expect(row(page, 'Send invoice')).toHaveCount(0);
+    await expect(subtitle(page)).toContainText('1 of 11 tasks');
+    await expect(bar(page)).toContainText('1 of 11 tasks');
+    await expect(page.getByRole('complementary', { name: 'Views' }).getByRole('button', { name: /^Today/ })).toContainText('11'); // the sidebar's count stays
+    await page.keyboard.press('Escape');
+    await expect(bar(page)).toHaveCount(0);
+    await expect(row(page, 'Send invoice')).toBeVisible();
+    await expect(subtitle(page)).toContainText('11 tasks');
+    await expect(subtitle(page)).not.toContainText(' of ');
+  });
+
+  test('[UI-59] plain words search titles; a half-typed filter keeps the last one', async ({ app: page }) => {
+    await page.getByRole('button', { name: 'Quick filter' }).click(); // the header's magnifier
+    await field(page).fill('INVOICE');
+    await expect(bar(page)).toContainText('Titles containing “INVOICE”');
+    await expect(row(page, 'Send invoice')).toBeVisible();
+    await expect(row(page, electrician)).toHaveCount(0);
+    await field(page).fill('invoice &');
+    await expect(bar(page)).toContainText('Not a filter yet');
+    await expect(row(page, 'Send invoice')).toBeVisible(); // still the last filter that parsed
+    await expect(row(page, electrician)).toHaveCount(0);
+  });
+
+  test('[UI-59] ↓ moves into the list; leaving the view clears the quick filter', async ({ app: page }) => {
+    await page.keyboard.press('f');
+    await page.keyboard.type('#calls');
+    await expect(row(page, 'Send invoice')).toHaveCount(0);
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByRole('tree')).toBeFocused();
+    await expect(page.locator('[role=treeitem][aria-selected=true]')).toHaveCount(1);
+    await page.getByRole('complementary', { name: 'Views' }).getByRole('button', { name: /^Upcoming/ }).click();
+    await expect(bar(page)).toHaveCount(0);
+    await page.getByRole('complementary', { name: 'Views' }).getByRole('button', { name: /^Today/ }).click();
+    await expect(bar(page)).toHaveCount(0);
+    await expect(row(page, 'Send invoice')).toBeVisible();
+  });
+
+  test('[UI-59] Save as view makes a new view of the view’s filter and the typed one', async ({ app: page }) => {
+    await page.keyboard.press('f');
+    await page.keyboard.type('#calls');
+    await bar(page).getByRole('button', { name: 'Save as view' }).click();
+    const editor = page.getByRole('form', { name: 'New view' });
+    await expect(editor.getByRole('textbox', { name: 'View name' })).toHaveValue('Today · #calls');
+    await editor.getByRole('tab', { name: 'Text' }).click();
+    await expect(editor.getByRole('textbox', { name: 'Filter text' })).toHaveValue(/do ≤ today.*#calls|do <= today.*#calls/);
+    await editor.getByRole('button', { name: 'Save view' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Today · #calls');
+    await expect(bar(page)).toHaveCount(0);
+    await expect(row(page, electrician)).toBeVisible();
+    await expect(row(page, 'Send invoice')).toHaveCount(0);
+  });
+
+  test('[UI-59] a task that stops matching the typed filter lingers, marked as hidden by it', async ({ page }) => {
+    await page.goto(`${APP}&linger=${lingerMs(1500)}`);
+    await expect(page.getByRole('treeitem').first()).toBeVisible();
+    await page.keyboard.press('f');
+    await page.keyboard.type('#calls');
+    await row(page, electrician).click();
+    await page.keyboard.press('#');
+    await pickerOpen(page, 'Tags');
+    await page.keyboard.type('calls');
+    await page.getByRole('option', { name: '#calls' }).click();
+    await page.keyboard.press('Escape');
+    await expect(row(page, electrician)).toContainText('hidden by the quick filter');
+    await expect(row(page, electrician)).toHaveCount(0, { timeout: lingerMs(1500) + 5000 });
+  });
+
+  test('[UI-04] [VIEW-04] the pill only shows the filter; the view options button opens the editor', async ({ app: page }) => {
+    const pill = page.getByTitle(/^Filter:/);
+    await expect(pill).toBeVisible();
+    await expect(page.getByRole('button', { name: /^open/ })).toHaveCount(0); // not a button
+    await pill.click();
+    await expect(page.getByRole('form', { name: 'Edit view' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'View options' }).click();
+    await expect(page.getByRole('form', { name: 'Edit view' })).toBeVisible();
+  });
+});

@@ -4,9 +4,9 @@ import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
 const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
 
 test.describe('view editor', () => {
-  test('[UI-20] [UI-21] the filter pill opens the editor; Builder and Text edit the same filter; saving applies it', async ({ app: page }) => {
+  test('[UI-20] [UI-21] the view options button opens the editor; Builder and Text edit the same filter; saving applies it', async ({ app: page }) => {
     await page.getByRole('button', { name: /^This week/ }).click();
-    await page.getByTitle(/^Filter:/).click();
+    await page.getByRole('button', { name: 'View options' }).click();
     const editor = page.getByRole('form', { name: 'Edit view' });
     await expect(editor).toBeVisible();
     await expect(editor.getByRole('textbox', { name: 'View name' })).toHaveValue('This week');
@@ -47,7 +47,7 @@ test.describe('view editor', () => {
     await editor.getByRole('button', { name: 'Save view' }).click();
     await expect(editor).toBeHidden();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('This week');
-    await expect(page.getByRole('button', { name: /#work/ }).first()).toBeVisible();
+    await expect(page.getByTitle(/^Filter:.*#work/)).toBeVisible();
   });
 
   test('[UI-41] the SQL tab shows the compiled SQL; editing it makes a custom SQL filter', async ({ app: page }) => {
@@ -100,7 +100,7 @@ test.describe('view editor', () => {
     await page.keyboard.type('Pinned');
     await page.keyboard.press('Enter');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Send invoice');
-    await page.getByTitle(/^Filter:/).click();
+    await page.getByRole('button', { name: 'View options' }).click();
     const rules = page.getByRole('form', { name: 'Edit view' }).getByRole('region', { name: 'Drop rules' });
     const pills = rules.locator('.rule').first().locator('.pill');
     await expect(pills).toHaveText(['Parent', 'set to', 'Send invoice']);

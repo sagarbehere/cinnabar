@@ -343,6 +343,7 @@ export function createDefaultRegistry(): CommandRegistry {
   add(uiCommand('selection.all', 'Select all', [{ keys: 'Mod+A', when: notEditing }], (ctx) => ui(ctx).selectAll()));
 
   add(uiCommand('view.editFilter', 'Edit view filter', [{ keys: '/', when: notEditing }], (ctx) => ui(ctx).editFilter(), (ctx) => ctx.view !== undefined));
+  add(uiCommand('view.quickFilter', 'Quick filter', [{ keys: 'F', when: notEditing }], (ctx) => ui(ctx).openQuickFilter(), (ctx) => ctx.view !== undefined)); // [UI-59]
   add({
     id: 'task.markProcessed',
     title: 'Mark processed',

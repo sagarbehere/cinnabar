@@ -11,6 +11,7 @@ export * from './display';
 export * from './export';
 export * from './migrations';
 export * from './query';
+export * from './quick-filter';
 export * from './properties';
 export * from './settings';
 export * from './tasks';

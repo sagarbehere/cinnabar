@@ -17,6 +17,7 @@ export { default as TaskList, type RowData } from './components/TaskList.vue';
 export { default as TaskRow } from './components/TaskRow.vue';
 export { default as Toast } from './components/Toast.vue';
 export { default as ViewHeader } from './components/ViewHeader.vue';
+export { default as QuickFilterBar } from './components/QuickFilterBar.vue';
 export * from './logic/dates';
 export * from './logic/format';
 export * from './logic/rows';

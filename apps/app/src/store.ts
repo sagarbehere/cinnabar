@@ -3,12 +3,12 @@
 import {
   APP_DISPLAY_NAME,
   blankTaskRow, builtinViewId, CoreError, createContext, createDefaultRegistry, displayOutline, dropRuleProblems, ensureBuiltinViews,
-  convertCancelled, formatKeys, importToastText, isDropTarget, loadSchema, loadSidebarGroups, loadViews, migrateInboxFlag, migrateInboxSubtaskOrder, migrateInheritedFields, migrateNoCancelled, moveToTargets, planViewRules, previewTypeChange, propertyUsage, queryTasks,
+  convertCancelled, formatKeys, importToastText, isDropTarget, loadSchema, loadSidebarGroups, loadViews, migrateInboxFlag, migrateInboxSubtaskOrder, migrateInheritedFields, migrateNoCancelled, moveToTargets, planViewRules, previewTypeChange, propertyUsage, queryTasks, readQuickFilter,
   repairCycles, UndoStack, viewNeedsRepair, weekStart, withTasksView,
   type Clock, type CommandContext, type CommandEvent, type LocalState, type OutlineItem, type PropertyDef, type Schema, type UiActions,
   type View, type ViewInput,
 } from '@cinnabar/core';
-import { compileFilter, evaluateFilter, type TaskRow } from '@cinnabar/filter';
+import { compileFilter, evaluateFilter, type Filter, type TaskRow } from '@cinnabar/filter';
 import type { StorageAdapter } from '@cinnabar/storage';
 import {
   buildRows, changeRow, draggedSubtree, LINGER_MS, dropToastText, listDropAt, type ListDrop, filterSummary, formatDayDate, parseDateInput, propertyText, rowChips, taskOfKey,
@@ -83,6 +83,11 @@ export async function createAppStore(o: AppOptions) {
     viewId: '',
     outline: [] as OutlineItem[],
     count: 0,
+    /**
+     * [UI-59] The quick filter while it's open: the typed text, the filter it applies (the last one
+     * that parsed), and a note on how the text was read. Never stored or synced.
+     */
+    quick: null as null | { text: string; applied: Filter | null; note: string | null; focus: number },
     rows: new Map<string, TaskRow>(),
     selection: [] as string[],
     anchor: null as string | null,
@@ -152,6 +157,9 @@ export async function createAppStore(o: AppOptions) {
     return Object.fromEntries(counted.map((c, i) => [c.v.id, Number(row?.[`c${i}`] ?? 0)]));
   }
 
+  /** [UI-59] What the list shows: the view's filter, narrowed by the quick filter while it's on. */
+  const shownFilter = (v: View): Filter => (state.quick?.applied ? { all: [v.filter, state.quick.applied] } : v.filter);
+
   async function loadOutline() {
     const s = schema.value;
     const v = view.value;
@@ -160,7 +168,7 @@ export async function createAppStore(o: AppOptions) {
       ? (v.group_by.field as 'do_date' | 'due_date' | 'deadline')
       : undefined;
     // [PROP-18] A view that needs repair shows nothing rather than stopping every refresh.
-    const outline = await displayOutline(core, s, v.filter, v.hierarchy_mode, { // grouping never changes it ([FILT-15])
+    const outline = await displayOutline(core, s, shownFilter(v), v.hierarchy_mode, { // grouping never changes it ([FILT-15])
       lingering: new Set(state.lingering.keys()),
       lingeringGroups: new Map([...state.lingering].flatMap(([id, l]) => (l.group !== undefined ? [[id, l.group] as const] : []))),
       sort: v.sort, // [VIEW-11]
@@ -320,6 +328,13 @@ export async function createAppStore(o: AppOptions) {
     return { builtin, groups: [...groups.filter((g) => g.views.length), ...(ungrouped.length ? [{ id: 'saved', name: 'Saved views', views: ungrouped }] : [])] };
   });
 
+  /** [UI-04] "12 tasks", or "3 of 12 tasks" while the quick filter narrows the view ([UI-59]). */
+  const countText = computed(() => {
+    const tasks = (n: number) => `${n} ${n === 1 ? 'task' : 'tasks'}`;
+    const total = state.counts[state.viewId];
+    return state.quick?.applied && total !== undefined ? `${state.count} of ${tasks(total)}` : tasks(state.count);
+  });
+
   const header = computed(() => {
     const v = view.value;
     const s = schema.value;
@@ -328,7 +343,7 @@ export async function createAppStore(o: AppOptions) {
     const [y, m, d] = state.today.split('-').map(Number) as [number, number, number];
     const date = new Date(y, m - 1, d);
     // [UI-04] The date, then how many tasks the view matches (as in the sidebar).
-    const subtitle = `${date.toLocaleDateString('en-GB', { weekday: 'long' })}, ${date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })} · ${state.count} ${state.count === 1 ? 'task' : 'tasks'}`;
+    const subtitle = `${date.toLocaleDateString('en-GB', { weekday: 'long' })}, ${date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })} · ${countText.value}`;
     return { title: v.name, icon: style?.icon ?? ('filter' as IconName), tone: style?.tone, filled: style?.filled, subtitle, summary: filterSummary(v.filter, s.filter, v.group_by) };
   });
 
@@ -390,6 +405,9 @@ export async function createAppStore(o: AppOptions) {
     },
     selectAll: () => {
       state.selection = [...new Set(navigable.value.map(taskOfKey))];
+    },
+    openQuickFilter: () => {
+      state.quick = state.quick ? { ...state.quick, focus: state.quick.focus + 1 } : { text: '', applied: null, note: null, focus: 1 };
     },
     setExpanded: (expanded) => setExpanded(expanded),
     startRename: () => {
@@ -717,6 +735,7 @@ export async function createAppStore(o: AppOptions) {
   }
 
   async function selectView(id: string) {
+    state.quick = null; // [UI-59] leaving the view clears the quick filter
     state.viewId = id;
     state.selection = [];
     state.activeId = null;
@@ -934,7 +953,7 @@ export async function createAppStore(o: AppOptions) {
     const v = view.value;
     if (!state.lingering.size || !v) return;
     const ids = [...state.lingering.keys()];
-    const matching = await matchingOf(v.filter, ids).catch(() => null); // [PROP-18]
+    const matching = await matchingOf(shownFilter(v), ids).catch(() => null); // [PROP-18]
     if (!matching) return;
     const present = new Set(state.outline.map((i) => i.id));
     for (const id of ids) if (matching.has(id) || !present.has(id)) stopLinger(id);
@@ -951,6 +970,12 @@ export async function createAppStore(o: AppOptions) {
     const order = [...sidebar.value.builtin.map((b) => b.id), ...sidebar.value.groups.flatMap((g) => g.views.map((x) => x.id))];
     const doDates = new Map((await queryTasks(core, s, { ids: [...ids] })).map((r) => [r.id, r.do_date as string | null | undefined]));
     let left = [...ids];
+    const v = view.value;
+    if (v && state.quick?.applied) { // [UI-59] still in this view, only narrowed away
+      const hidden = await matchingOf(v.filter, left).catch(() => new Set<string>());
+      for (const id of hidden) out.set(id, 'hidden by the quick filter');
+      left = left.filter((id) => !hidden.has(id));
+    }
     for (const viewId of order) {
       const target = state.views.find((x) => x.id === viewId);
       if (!target || viewId === state.viewId || !left.length) continue;
@@ -968,7 +993,7 @@ export async function createAppStore(o: AppOptions) {
   /** [UI-42] A new task that doesn't match this view stays, marked with where it went. */
   async function lingerIfElsewhere(id: string, note: string | undefined) {
     const v = view.value;
-    if (!v || !schema.value || (await matchingOf(v.filter, [id])).has(id)) return;
+    if (!v || !schema.value || (await matchingOf(shownFilter(v), [id])).has(id)) return;
     const destination = (await destinationsOf([id])).get(id) ?? 'no view';
     state.lingering.set(id, { kind: 'moved', destination, startedAt: null, ...(note ? { announced: true } : {}) });
     await loadOutline();
@@ -990,7 +1015,7 @@ export async function createAppStore(o: AppOptions) {
   async function lingerIfLeft(ids: readonly string[]) {
     const v = view.value;
     if (!v || !schema.value) return;
-    const matching = await matchingOf(v.filter, ids).catch(() => null); // [PROP-18]
+    const matching = await matchingOf(shownFilter(v), ids).catch(() => null); // [PROP-18]
     if (!matching) return;
     const left = ids.filter((id) => !matching.has(id));
     if (!left.length) return;
@@ -1311,6 +1336,39 @@ export async function createAppStore(o: AppOptions) {
     if (next) await selectProperty(next);
   }
 
+  // ---------------------------------------------------------------- quick filter ([UI-59], ADR 030)
+
+  const quick = {
+    /** Reads the typed text; a half-typed filter keeps the last one that parsed. */
+    async type(text: string) {
+      const q = state.quick;
+      const s = schema.value;
+      if (!q || !s) return;
+      const r = readQuickFilter(text, s.filter);
+      const applied = r.kind === 'empty' ? null : r.kind === 'incomplete' ? q.applied : r.filter;
+      const note = r.kind === 'title' ? `Titles containing “${r.words}”` : r.kind === 'incomplete' ? 'Not a filter yet' : null;
+      const changed = JSON.stringify(applied) !== JSON.stringify(q.applied);
+      state.quick = { ...q, text, applied, note };
+      if (changed) await loadOutline();
+    },
+    async close() {
+      if (!state.quick) return;
+      const had = state.quick.applied !== null;
+      state.quick = null;
+      if (had) await loadOutline();
+    },
+    /** A new view: this view's filter and the typed one, with this view's display settings. */
+    async save() {
+      const v = view.value;
+      const q = state.quick;
+      if (!v || !q?.applied) return;
+      await openViewEditor(null);
+      if (!state.editor) return;
+      state.editor.initial = { ...draftOf(v), name: `${v.name} · ${q.text.trim()}`, filter: { all: [v.filter, q.applied] }, drop_rules: [], pinned: true };
+      state.editor.key = ++editorKey;
+    },
+  };
+
   /** [UI-58] Every view for Settings → Views: yours by sidebar group, pinned or not, then the built-in ones. */
   const settingsViews = computed<SettingsViewGroup[]>(() => {
     const s = schema.value;
@@ -1479,7 +1537,7 @@ export async function createAppStore(o: AppOptions) {
   await refresh();
   return {
     state, schema, view, listRows, rowData, sidebar, header, detail, registry, undo, context, run, runKey, refresh, loadRows, select,
-    selectView, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews, viewActions, bulk, entry, entryRow, onPick, pickField, isEditing, toast, platform: o.platform,
+    selectView, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews, viewActions, quick, countText, bulk, entry, entryRow, onPick, pickField, isEditing, toast, platform: o.platform,
     openViewEditor, editorChange, saveView, closeScreen, openSettings, settingsSection, selectProperty, settingsActions,
     editableProperties, builtinInherited, shortcutList, lingerMs, startDrag, dragOver, endDrag, cancelDrag, dragView,
   };

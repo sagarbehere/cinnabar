@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// [UI-04] View title in the display serif at 38px, a date subtitle, the filter pill and view options.
+// [UI-04] View title in the display serif at 38px, a date subtitle, the filter pill, the quick filter ([UI-59]) and view options.
 import FilterPill from './FilterPill.vue';
 import Icon, { type IconName } from './Icon.vue';
 
@@ -7,8 +7,10 @@ defineProps<{
   title: string; icon: IconName; tone?: string | undefined; filled?: boolean | undefined; subtitle: string; filterSummary: string;
   /** [UI-49] How many tasks are selected (shown from two up, as a button that opens the pane). */
   selected?: number | undefined;
+  /** [UI-59] The quick filter is open. */
+  quickOn?: boolean | undefined;
 }>();
-defineEmits<{ 'edit-filter': []; options: []; 'open-selection': [] }>();
+defineEmits<{ 'quick-filter': []; options: []; 'open-selection': [] }>();
 </script>
 
 <template>
@@ -24,8 +26,14 @@ defineEmits<{ 'edit-filter': []; options: []; 'open-selection': [] }>();
     </div>
     <!-- When the list is narrow, these wrap onto their own line under the title ([UI-04]). -->
     <div class="actions">
-      <FilterPill :summary="filterSummary" @edit="$emit('edit-filter')" />
-      <button type="button" class="options" aria-label="View options" @click="$emit('options')"><Icon name="options" :size="17" /></button>
+      <FilterPill :summary="filterSummary" />
+      <button
+        type="button" class="options" :class="{ on: quickOn }" aria-label="Quick filter" title="Quick filter (F)" :aria-pressed="quickOn ? 'true' : 'false'"
+        @click="$emit('quick-filter')"
+      >
+        <Icon name="search" :size="17" />
+      </button>
+      <button type="button" class="options" aria-label="View options" title="View options" @click="$emit('options')"><Icon name="options" :size="17" /></button>
     </div>
   </header>
 </template>
@@ -100,6 +108,10 @@ defineEmits<{ 'edit-filter': []; options: []; 'open-selection': [] }>();
   background: none;
   color: var(--mute);
   cursor: pointer;
+}
+
+.options.on {
+  color: var(--acc);
 }
 
 .glyph { display: flex; color: var(--mute); }

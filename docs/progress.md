@@ -43,6 +43,7 @@ Changes from the owner's daily use, all spec-first and accepted. Day 1 (2026-09-
   - a view that needs repair (refers to a deleted property) no longer freezes the list ([PROP-18]).
 - **Pinned views** (2026-09-29): "Pin as view" makes `open & under:<task>` ([VIEW-05], owner's choice; before, done tasks showed too). The view editor's drop-rule check skips the pinned task and its ancestors, and inferred rules show "Parent" with the task's title ([DROP-08]).
 - **Sidebar menu** (2026-09-29): right-clicking a view opens it and shows Edit view… / Unpin from sidebar / Delete view, or Edit view… / Reset view to default for built-ins ([UI-57]); new commands `view.unpin` and `view.pin` ([VIEW-16]). Settings → Views ([UI-58]) lists every view, pinned or not, with an "In sidebar" switch, Edit, Delete / Reset; it runs the same commands on the listed view (`runOnView` in the store).
+- **Quick filter** (ADR 030, accepted 2026-09-29, option B): `F` or the header's magnifier opens a bar under the header; the list shows the view's filter AND the typed one ([UI-59]). `readQuickFilter` in core decides filter / title words / not yet; `state.quick` and `shownFilter()` in the store (used for the outline and for lingering); tasks narrowed away linger as "→ hidden by the quick filter". The filter pill no longer opens the editor ([UI-04]).
 - **Data:** tasks are open or done, no cancelled (ADR 024, [DATA-33] converts any `cancelled`). The import toast counts tasks, views and properties, not rows ([EXP-06], 2026-09-29).
 - **Dates:** the date pickers have a month calendar (ADR 022, [UI-47]); typed dates are all or nothing and understand "day after tomorrow", "last fri" ([CMD-21]).
 - **Layout:** the filter pill wraps under the title in a narrow window ([UI-04]); custom properties appear by name in the editor's field lists ([UI-21]); long titles wrap instead of being cut off, with the checkbox and chips level with the first line (owner chose option B, [UI-56]); in a list narrower than 560px the chips move under the title (owner chose N3; 2026-09-28).
@@ -63,7 +64,6 @@ Not obvious from the spec; read these before changing the list:
 
 ## Waiting on the owner
 
-0. **ADR 030 (quick filter), proposed 2026-09-29:** choose A, B (recommended) or C; the renders were shown from the scratchpad (not committed). Part of it is already the owner's decision: the filter pill stops opening the editor. Build nothing until the owner accepts.
 1. **Two weeks of daily use of the macOS app** (a Phase 3 exit criterion), which started 2026-09-27 (so until about 2026-10-11). The owner reports bugs and design issues as they come; fix them before Phase 4.
 
 Done: "drop behavior matches the mocks" (the other manual Phase 3 exit criterion) was confirmed by the owner on 2026-09-29; the owner's data was moved into the renamed app by export and import on 2026-09-29 (the toast's "12 updated" were the new account's own built-in views and settings rows, replaced by the file's per [EXP-02]).
@@ -152,4 +152,4 @@ Most bugs found during the daily-use fixes fell into these patterns. Check new w
   - `?seed=fixture&today=2026-09-27`: fixture data, fixed date;
   - `?seed=large`;
   - `?linger=1500`: shorter countdowns for tests.
-- **Every ADR (000–029) is accepted.** ADR 019 is partly superseded by 020 and amended by 021 and 025; ADR 023 supersedes OQ-02. **Open questions:** OQ-18 (a small local AI model for typed input) is deferred until after Phase 4; all others are resolved.
+- **Every ADR (000–030) is accepted.** ADR 019 is partly superseded by 020 and amended by 021 and 025; ADR 023 supersedes OQ-02. **Open questions:** OQ-18 (a small local AI model for typed input) is deferred until after Phase 4; all others are resolved.

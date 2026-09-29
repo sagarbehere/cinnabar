@@ -1,0 +1,130 @@
+<script setup lang="ts">
+// [UI-59] The quick filter (ADR 030): a tinted bar between the header and the list while it's on.
+import { nextTick, onMounted, ref, watch } from 'vue';
+import Icon from './Icon.vue';
+
+const props = defineProps<{
+  text: string;
+  /** "3 of 11 tasks". */
+  count: string;
+  /** How the text was read ("Titles containing …", "Not a filter yet"), if worth saying. */
+  note?: string | null | undefined;
+  /** Something to save: the text is (or was) a filter. */
+  canSave: boolean;
+  /** Changes when the field should take the focus again (`F` while it's open). */
+  focusKey: number;
+}>();
+const emit = defineEmits<{ input: [text: string]; save: []; close: []; down: [] }>();
+
+const field = ref<HTMLInputElement | null>(null);
+const focus = () => void nextTick(() => field.value?.focus());
+onMounted(focus);
+watch(() => props.focusKey, focus);
+
+function onKey(e: KeyboardEvent) {
+  if (e.key === 'Escape') emit('close');
+  else if (e.key === 'ArrowDown') emit('down');
+  else return;
+  e.preventDefault();
+  e.stopPropagation();
+}
+</script>
+
+<template>
+  <div class="bar" role="search" aria-label="Quick filter">
+    <Icon name="search" :size="16" class="icon" />
+    <input
+      ref="field"
+      class="field"
+      :value="text"
+      aria-label="Quick filter"
+      placeholder="Filter this view: #work, P1, or words in the title"
+      spellcheck="false"
+      autocomplete="off"
+      @input="emit('input', ($event.target as HTMLInputElement).value)"
+      @keydown="onKey"
+    />
+    <span v-if="note" class="note">{{ note }}</span>
+    <span class="count">{{ count }}</span>
+    <button type="button" class="save" :disabled="!canSave" @click="emit('save')">Save as view</button>
+    <button type="button" class="close" aria-label="Close quick filter" title="Close (Esc)" @click="emit('close')"><Icon name="close" :size="15" /></button>
+  </div>
+</template>
+
+<style scoped>
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 40px;
+  margin: 4px 36px 8px 22px;
+  padding: 0 10px 0 14px;
+  border-radius: var(--radius-row);
+  background: var(--acc-soft);
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.icon {
+  flex: none;
+  color: var(--acc);
+}
+
+.field {
+  flex: 1;
+  min-width: 60px;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.field::placeholder {
+  color: var(--mute);
+}
+
+.note,
+.count {
+  flex: none;
+  font-size: 13px;
+  color: var(--mute);
+  white-space: nowrap;
+}
+
+.note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 1;
+  min-width: 0;
+}
+
+.save {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--acc);
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.save:disabled {
+  color: var(--mute);
+  cursor: default;
+}
+
+.close {
+  flex: none;
+  display: flex;
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: var(--mute);
+  cursor: pointer;
+}
+</style>

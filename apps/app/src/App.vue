@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {
-  AppShell, BulkPane, DetailPane, DragOverlay, Icon, PickerDialog, PropertySettings, SettingsScreen, Sidebar, TaskList, Toast, ViewEditor, ViewHeader, browserThemeHost, startTheme,
+  AppShell, BulkPane, DetailPane, DragOverlay, Icon, PickerDialog, PropertySettings, QuickFilterBar, SettingsScreen, Sidebar, TaskList, Toast, ViewEditor, ViewHeader, browserThemeHost, startTheme,
 } from '@cinnabar/ui';
 import { nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { devClock, devLinger, devSeed } from './dev';
@@ -227,9 +227,22 @@ async function rename(id: string, title: string) {
       :subtitle="store.header.value.subtitle"
       :filter-summary="store.header.value.summary"
       :selected="store.state.selection.length"
-      @edit-filter="store.run('view.edit')"
+      :quick-on="store.state.quick !== null"
+      @quick-filter="store.run('view.quickFilter')"
       @options="store.run('view.edit')"
       @open-selection="store.state.detailOpen = true"
+    />
+    <QuickFilterBar
+      v-if="store.state.quick"
+      :text="store.state.quick.text"
+      :count="store.countText.value"
+      :note="store.state.quick.note"
+      :can-save="store.state.quick.applied !== null"
+      :focus-key="store.state.quick.focus"
+      @input="(t) => store!.quick.type(t)"
+      @save="store.quick.save()"
+      @close="store.quick.close().then(() => list?.focus())"
+      @down="list?.focus(), store.run('selection.down')"
     />
     <TaskList
       ref="list"

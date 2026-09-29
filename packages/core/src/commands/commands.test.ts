@@ -29,6 +29,7 @@ const ui: UiActions = {
   openSettings: (s) => void uiCalls.push(`settings ${s ?? ''}`),
   pickSidebarGroup: () => void uiCalls.push('group'),
   selectAll: () => void uiCalls.push('select all'),
+  openQuickFilter: () => void uiCalls.push('quick filter'),
 };
 
 beforeEach(async () => {
@@ -65,6 +66,7 @@ const KEYMAP: [string, string[]][] = [
   ['tree.collapse', ['ArrowLeft']],
   ['task.toggleComplete', ['X', 'Mod+.']],
   ['task.moveTo', ['M']],
+  ['view.quickFilter', ['F']],
   ['task.setDoDate', ['D']],
   ['task.setDueDate', ['Shift+D']],
   ['task.setDeadline', ['Shift+L']],

@@ -37,6 +37,7 @@ Every command is also in the ⌘K palette. Some keys apply only when no text fie
 | Delete | `⌫` · `Delete` | `Backspace` · `Delete` | `task.delete` |
 | Select all | `⌘A` | `Ctrl+A` | `selection.all` |
 | Edit view filter | `/` | `/` | `view.editFilter` |
+| Quick filter | `F` | `F` | `view.quickFilter` |
 | Mark processed | `E` | `E` | `task.markProcessed` |
 | Jump to pinned view 1 | `⌘1` | `Ctrl+1` | `view.jump.1` |
 | Jump to pinned view 2 | `⌘2` | `Ctrl+2` | `view.jump.2` |

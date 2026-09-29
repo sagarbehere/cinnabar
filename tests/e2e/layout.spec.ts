@@ -31,7 +31,9 @@ test.describe('layout', () => {
     expect(await css(title, 'font-size')).toBe('38px');
     expect(await css(title, 'font-family')).toMatch(/Newsreader/);
     await expect(page.getByText('Sunday, 27 September')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'open · (do ≤ today | due ≤ today | deadline ≤ today) · by top-level task' })).toBeVisible();
+    // The pill only shows the filter (ADR 030): not a button.
+    await expect(page.getByTitle('Filter: open · (do ≤ today | due ≤ today | deadline ≤ today) · by top-level task')).toBeVisible();
+    await expect(page.getByRole('button', { name: /^open ·/ })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'View options' })).toBeVisible();
   });
 
@@ -49,7 +51,7 @@ test.describe('layout', () => {
     for (const [n, [name, summary]] of Object.entries(expected).entries()) {
       await page.keyboard.press(`${mod}+${n + 1}`);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
-      await expect(page.getByRole('button', { name: summary })).toBeVisible();
+      await expect(page.getByTitle(`Filter: ${summary}`, { exact: true })).toBeVisible();
     }
   });
 

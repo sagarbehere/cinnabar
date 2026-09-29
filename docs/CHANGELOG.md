@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- Quick filter: press `F` (or the magnifier in the header) and type to narrow the open view. A filter such as `#calls` or `P1` works as in view filters; plain words search task titles ("invoice"). A tinted bar under the header shows "3 of 11 tasks", "Save as view" (a new view with both filters) and ×. `↓` moves into the list; `Esc`, × or leaving the view clears it. It's never saved.
 - Settings → Views lists every view with its filter: yours first, by sidebar group and including ones not in the sidebar, each with an "In sidebar" switch, Edit and Delete; then the built-in views with Edit and Reset. Edit opens the view and its editor; the rest can be undone.
 - Right-clicking a view in the sidebar opens it and shows a menu: Edit view…, Unpin from sidebar and Delete view for views you made; Edit view… and Reset view to default for built-in views. "Unpin from sidebar" keeps the view (find it with ⌘K); "Pin to sidebar" in the palette puts it back. Both can be undone.
 - Double-clicking a task inside a selection of several opens the detail pane for all of them, keeping the selection (a single click still selects just that task).
@@ -15,6 +16,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - Date pickers (do date, due date, deadline and date properties) have a month calendar. Click a day, or press Tab to move into the calendar and use the arrow keys, PageUp/PageDown (month) and Home/End (week), then Enter. A date you type shows in the calendar. Weeks start on the day set in Settings.
 
 ### Changed
+- Clicking the filter pill in a view's header no longer opens the view editor; the pill just shows the filter. The view options button next to it (or `/`) opens the editor.
 - "Pin as view" now makes a view of the task's open subtasks (`open & under:"<task>"`), like the built-in views, instead of all of them including done ones. Remove `open` from its filter to see the done ones too. Views you already pinned keep their filter.
 - The "New to-do" button at the end of the list is now called "New task", like everywhere else in the app.
 - After an import, the toast says what came in: "Imported 42 tasks, 9 views and 3 properties" into an empty account, or "Merged: 3 added, 2 updated, 40 already up to date" for a merge. It no longer counts the new account's own built-in views, replaced by the file's, as "updated".

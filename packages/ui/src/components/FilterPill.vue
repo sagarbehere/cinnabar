@@ -1,16 +1,15 @@
 <script setup lang="ts">
-// [VIEW-04] Every view shows its filter; clicking the pill opens the view editor.
+// [VIEW-04] Every view shows its filter. The pill only shows it; the view options button edits it (ADR 030).
 import Icon from './Icon.vue';
 
 defineProps<{ summary: string }>();
-defineEmits<{ edit: [] }>();
 </script>
 
 <template>
-  <button type="button" class="pill" :title="`Filter: ${summary}`" @click="$emit('edit')">
+  <div class="pill" :title="`Filter: ${summary}`">
     <Icon name="filter" :size="13" :stroke="2" />
     <span>{{ summary }}</span>
-  </button>
+  </div>
 </template>
 
 <style scoped>
@@ -28,7 +27,8 @@ defineEmits<{ edit: [] }>();
   font: inherit;
   font-size: 12.5px;
   white-space: nowrap;
-  cursor: pointer;
+  box-sizing: border-box;
+  cursor: default;
 }
 
 .pill span {

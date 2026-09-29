@@ -1,6 +1,6 @@
 # 030. A quick filter narrows the open view; the filter pill only shows the filter
 
-- Status: proposed
+- Status: accepted (by owner, 2026-09-29), with option B
 - Date: 2026-09-29
 
 ## Context
@@ -24,7 +24,7 @@ Where the quick filter lives in the header (rendered for the owner in three stat
 
 ## Decision
 
-Proposed: **option B**, with the following behaviour. The owner chooses the option.
+**Option B** (owner's choice), with the following behaviour.
 
 - **The pill only shows the filter** (owner's decision). It no longer opens anything and doesn't look clickable; its tooltip still shows the whole filter. The view options button opens the view editor, and `/` still opens it on the filter text.
 - **Starting.** `F`, or the search icon in the header, opens the quick filter with the cursor in its field. It is a command, so it is in the palette too.
