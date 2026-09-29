@@ -24,6 +24,7 @@ const ui: UiActions = {
   editFilter: () => void uiCalls.push('filter'),
   jumpToPinnedView: (n) => void uiCalls.push(`jump ${n}`),
   showShortcuts: () => void uiCalls.push('shortcuts'),
+  showFilterSyntax: () => void uiCalls.push('filter syntax'),
   promptNewTask: (k) => void uiCalls.push(`new ${k}`),
   openViewEditor: (id, tab) => void uiCalls.push(`editor ${id} ${tab ?? ''}`),
   openSettings: (s) => void uiCalls.push(`settings ${s ?? ''}`),

@@ -536,5 +536,6 @@ export function createDefaultRegistry(): CommandRegistry {
   });
 
   add(uiCommand('help.shortcuts', 'Shortcut sheet', [{ keys: '?', when: notEditing }], (ctx) => ui(ctx).showShortcuts()));
+  add(uiCommand('help.filterSyntax', 'Filter syntax', undefined, (ctx) => ui(ctx).showFilterSyntax(), (ctx) => ctx.view !== undefined)); // [UI-60]
   return r;
 }

@@ -242,6 +242,7 @@ async function rename(id: string, title: string) {
       :focus-key="store.state.quick.focus"
       @input="(t) => store!.quick.type(t)"
       @save="store.quick.save()"
+      @syntax="store.run('help.filterSyntax')"
       @close="store.quick.close().then(() => list?.focus())"
       @down="list?.focus(), store.run('selection.down')"
     />

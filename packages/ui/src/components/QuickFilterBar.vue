@@ -16,7 +16,7 @@ const props = defineProps<{
   /** Changes when the field should take the focus again (`F` while it's open). */
   focusKey: number;
 }>();
-const emit = defineEmits<{ input: [text: string]; save: []; close: []; down: [] }>();
+const emit = defineEmits<{ input: [text: string]; save: []; close: []; down: []; syntax: [] }>();
 
 const field = ref<HTMLInputElement | null>(null);
 const focus = () => void nextTick(() => field.value?.focus());
@@ -40,13 +40,14 @@ function onKey(e: KeyboardEvent) {
       class="field"
       :value="text"
       aria-label="Quick filter"
-      placeholder="Filter this view: #work, P1, or words in the title"
+      placeholder="Filter this view: #calls, priority = P1, or words in the title"
       spellcheck="false"
       autocomplete="off"
       @input="emit('input', ($event.target as HTMLInputElement).value)"
       @keydown="onKey"
     />
     <span v-if="note" class="note" :class="{ why }" :title="why ?? undefined">{{ note }}</span>
+    <button v-if="why" type="button" class="save" @click="emit('syntax')">Syntax</button>
     <span class="count">{{ count }}</span>
     <button type="button" class="save" :disabled="!canSave" @click="emit('save')">Save as view</button>
     <button type="button" class="close" aria-label="Close quick filter" title="Close (Esc)" @click="emit('close')"><Icon name="close" :size="15" /></button>

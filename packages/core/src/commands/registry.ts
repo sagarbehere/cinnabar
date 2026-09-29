@@ -28,6 +28,8 @@ export interface UiActions {
   editFilter(): void | Promise<void>;
   jumpToPinnedView(index: number): void | Promise<void>;
   showShortcuts(): void | Promise<void>;
+  /** [UI-60] The filter syntax sheet. */
+  showFilterSyntax(): void | Promise<void>;
   /** Ask for a new task's title, then run task.new / task.newBelow / task.newSubtask with it. */
   promptNewTask(kind: 'task' | 'below' | 'subtask'): void | Promise<void>;
   /** [CMD-24] Select every task the view shows. */

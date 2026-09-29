@@ -94,3 +94,45 @@ test.describe('quick filter', () => {
     await expect(page.getByRole('form', { name: 'Edit view' })).toBeVisible();
   });
 });
+
+test.describe('filter syntax sheet', () => {
+  test('[UI-60] "Syntax" next to "Not a filter yet" opens the examples; choosing one puts it in the quick filter', async ({ app: page }) => {
+    await page.keyboard.press('f');
+    await page.keyboard.type('#calls');
+    await expect(bar(page).getByRole('button', { name: 'Syntax' })).toHaveCount(0); // only while the text isn't a filter
+    await field(page).fill('invoice &');
+    await bar(page).getByRole('button', { name: 'Syntax' }).click();
+    await pickerOpen(page, 'Filter syntax');
+    await expect(page.getByRole('option', { name: /^do <= today/ })).toBeVisible();
+    await expect(page.getByRole('option', { name: /^priority = P1/ })).toBeVisible(); // the fixture has Priority
+    await page.keyboard.type('no do');
+    await page.getByRole('option', { name: /^no do/ }).click();
+    await expect(field(page)).toHaveValue('no do');
+    await expect(field(page)).toBeFocused();
+    await expect(bar(page)).not.toContainText('Not a filter yet');
+  });
+
+  test('[UI-60] the palette opens it too; a pattern is inserted for you to finish', async ({ app: page }) => {
+    const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
+    await page.keyboard.press(`${mod}+k`);
+    await pickerOpen(page);
+    await page.keyboard.type('Filter syntax');
+    await page.keyboard.press('Enter');
+    await pickerOpen(page, 'Filter syntax');
+    await page.getByRole('option', { name: '#calls Tagged #calls' }).click();
+    await expect(field(page)).toHaveValue('#calls');
+    await expect(row(page, electrician)).toBeVisible();
+    await expect(row(page, 'Send invoice')).toHaveCount(0);
+
+    await bar(page).getByRole('button', { name: 'Close quick filter' }).click();
+    await page.keyboard.press(`${mod}+k`);
+    await pickerOpen(page);
+    await page.keyboard.type('Filter syntax');
+    await page.keyboard.press('Enter');
+    await page.getByRole('option', { name: /^under:"…"/ }).click();
+    await expect(field(page)).toHaveValue('under:"');
+    await page.keyboard.type('Home"');
+    await expect(row(page, electrician)).toBeVisible();
+    await expect(row(page, 'Send invoice')).toHaveCount(0);
+  });
+});

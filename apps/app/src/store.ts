@@ -3,7 +3,7 @@
 import {
   APP_DISPLAY_NAME,
   blankTaskRow, builtinViewId, CoreError, createContext, createDefaultRegistry, displayOutline, dropRuleProblems, ensureBuiltinViews,
-  convertCancelled, formatKeys, importToastText, isDropTarget, loadSchema, loadSidebarGroups, loadViews, migrateInboxFlag, migrateInboxSubtaskOrder, migrateInheritedFields, migrateNoCancelled, moveToTargets, planViewRules, previewTypeChange, propertyUsage, queryTasks, readQuickFilter,
+  convertCancelled, formatKeys, importToastText, isDropTarget, loadSchema, loadSidebarGroups, loadViews, migrateInboxFlag, migrateInboxSubtaskOrder, migrateInheritedFields, migrateNoCancelled, moveToTargets, planViewRules, previewTypeChange, propertyUsage, queryTasks, readQuickFilter, filterExamples, FILTER_EXAMPLES,
   repairCycles, UndoStack, viewNeedsRepair, weekStart, withTasksView,
   type Clock, type CommandContext, type CommandEvent, type LocalState, type OutlineItem, type PropertyDef, type Schema, type UiActions,
   type View, type ViewInput,
@@ -18,7 +18,7 @@ import {
 import { computed, reactive, shallowRef, watch } from 'vue';
 
 export type PickerKind =
-  | 'palette' | 'shortcuts' | 'do_date' | 'due_date' | 'deadline' | 'tags' | 'move' | 'property' | 'property-value'
+  | 'palette' | 'shortcuts' | 'syntax' | 'do_date' | 'due_date' | 'deadline' | 'tags' | 'move' | 'property' | 'property-value'
   | 'pin-group';
 
 export type Screen = 'list' | 'settings' | 'editor';
@@ -421,6 +421,7 @@ export async function createAppStore(o: AppOptions) {
       if (v) await selectView(v.id);
     },
     showShortcuts: () => openPicker('shortcuts'),
+    showFilterSyntax: () => openPicker('syntax'),
     promptNewTask: (kind) => startEntry(kind),
     openViewEditor: (viewId, tab) => openViewEditor(viewId, tab),
     openSettings: (section) => openSettings(section),
@@ -815,6 +816,11 @@ export async function createAppStore(o: AppOptions) {
             ...state.pickerTasks.map((t) => ({ value: `task:${t.id}`, label: t.title, group: 'Tasks' })),
           ],
         };
+      case 'syntax': // [UI-60]
+        return {
+          title: 'Filter syntax', placeholder: 'Search examples',
+          items: filterExamples(schema.value?.filter ?? { properties: [] }).map((e) => ({ value: `ex:${FILTER_EXAMPLES.indexOf(e)}`, label: e.text, hint: e.meaning, group: e.group })),
+        };
       case 'shortcuts':
         return {
           title: 'Keyboard shortcuts', placeholder: 'Search shortcuts',
@@ -878,6 +884,14 @@ export async function createAppStore(o: AppOptions) {
     const [kind, ...rest] = value.split(':');
     const arg = rest.join(':');
     switch (p.kind) {
+      case 'syntax': { // [UI-60] the example goes into the quick filter
+        state.picker = null;
+        const e = FILTER_EXAMPLES[Number(arg)];
+        if (!e) return;
+        ui.openQuickFilter();
+        await quick.type(e.insert ?? e.text);
+        return;
+      }
       case 'pin-group':
         state.picker = null;
         await run('task.pinAsView', kind === 'new' ? { newGroup: arg } : { groupId: arg || null });
