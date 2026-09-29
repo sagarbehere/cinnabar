@@ -115,6 +115,7 @@ Most bugs found during the daily-use fixes fell into these patterns. Check new w
    - run `npm run phase:exit`;
    - set `docs/status.json` to `{"phase": 4}`, commit ("start Phase 4");
    - plan Phase 4 from `phases.md`:
+     - switch CI back on (`.github/workflows/ci.yml` → `on: push` / `pull_request`; it's manual only since 2026-09-29). First fix the E2E tests that assume macOS. They failed identically on all three Linux runs of 2026-09-28: `context-menu.spec.ts` expects the Mac key labels `⇧N` and `⌫` (Linux shows `Shift+N` and `Backspace`, which is correct), and `layout.spec.ts` [UI-31] presses `Meta+k` instead of the file's `mod`. [CMD-27] in `new-task-toast.spec.ts` was flaky once in WebKit; a CI run takes 11–16 minutes on one worker;
      - enable sync: the onboarding flow ([UI-23]), a devices screen, the relay URL;
      - deploy the relay on the owner's VPS behind the Cloudflare tunnel (bypassed hostname, WAF rate limit, a 10-minute idle keepalive check);
      - build `apps/agent`, a headless replica plus the MCP tools in `spec/agent-api.md` (MCP server `cinnabar`, system user `cinnabar-agent`, ADR 027), with an audit log and a systemd unit running as a dedicated user. `create_task` puts top-level tasks in the Inbox ([AGENT-10]);

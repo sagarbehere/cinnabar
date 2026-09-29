@@ -1,8 +1,8 @@
 name: CI
 
+# Manual only until Phase 4 (docs/phases.md → CI). Run it from the repo's Actions tab.
 on:
-  push:
-  pull_request:
+  workflow_dispatch:
 
 jobs:
   verify:
