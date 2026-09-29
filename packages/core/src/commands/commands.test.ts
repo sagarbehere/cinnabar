@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { getTask, loadSchema } from '../query';
 import { SCHEMA } from '@cinnabar/storage';
 import { addMockProperties, createTestCore, optionId, type TestCore } from '../testing';
-import { builtinViewId, ensureBuiltinViews, getView, type View } from '../views';
+import { builtinViewId, ensureBuiltinViews, getView, pinTaskAsViewTx, type View } from '../views';
+import { inTx } from '../tasks';
 import { createDefaultRegistry, moveToTargets } from './defaults';
 import { CommandRegistry, formatKeys, type CommandContext, type UiActions } from './registry';
 import { UndoStack } from './undo';
@@ -264,6 +265,30 @@ describe('task commands', () => {
     await run('task.moveTo', { view: builtinViewId(t.ctx, 'today') }, { selection: [x] });
     expect((await getTask(t.ctx, await t.schema(), x))!.do_date).toBe('2026-09-27');
     await expect(run('task.moveTo', { view: 'deadlines' }, { selection: [x] })).rejects.toThrow(/can’t be moved to “Deadlines ≤ 7 days”/);
+  });
+});
+
+describe('view commands', () => {
+  it('[VIEW-16] Unpin from sidebar and Pin to sidebar toggle a view you made, undoably; built-in views stay pinned', async () => {
+    const task = await t.task({ title: 'Garden' });
+    let id = '';
+    await inTx(t.ctx, async (tx) => {
+      id = await pinTaskAsViewTx(tx, t.ctx, await t.schema(), task, null);
+    });
+    const ids = async (v: View) => registry.available({ ...ctx, view: v }).map((c) => c.id);
+    expect(await ids(await getView(t.ctx, id))).toEqual(expect.arrayContaining(['view.unpin', 'view.delete', 'view.edit']));
+    expect(await ids(await getView(t.ctx, id))).not.toContain('view.pin');
+    await run('view.unpin', undefined, { view: await getView(t.ctx, id) });
+    expect((await getView(t.ctx, id)).pinned).toBe(false);
+    expect(await ids(await getView(t.ctx, id))).toContain('view.pin');
+    await run('edit.undo');
+    expect((await getView(t.ctx, id)).pinned).toBe(true);
+    await run('view.unpin', undefined, { view: await getView(t.ctx, id) });
+    await run('view.pin', undefined, { view: await getView(t.ctx, id) });
+    expect((await getView(t.ctx, id)).pinned).toBe(true);
+    const today = await ids(await view('today'));
+    expect(today).toEqual(expect.arrayContaining(['view.edit', 'view.reset']));
+    expect(today.filter((c) => ['view.unpin', 'view.pin', 'view.delete'].includes(c))).toEqual([]);
   });
 });
 

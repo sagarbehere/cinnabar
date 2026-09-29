@@ -42,6 +42,7 @@ Changes from the owner's daily use, all spec-first and accepted. Day 1 (2026-09-
   - field sorts have "Sort subtasks too" (on by default, off for the Inbox, migrated by [DATA-34]) ([VIEW-11]);
   - a view that needs repair (refers to a deleted property) no longer freezes the list ([PROP-18]).
 - **Pinned views** (2026-09-29): "Pin as view" makes `open & under:<task>` ([VIEW-05], owner's choice; before, done tasks showed too). The view editor's drop-rule check skips the pinned task and its ancestors, and inferred rules show "Parent" with the task's title ([DROP-08]).
+- **Sidebar menu** (2026-09-29): right-clicking a view opens it and shows Edit view… / Unpin from sidebar / Delete view, or Edit view… / Reset view to default for built-ins ([UI-57]); new commands `view.unpin` and `view.pin` ([VIEW-16]). Unpinned views are reachable only through ⌘K.
 - **Data:** tasks are open or done, no cancelled (ADR 024, [DATA-33] converts any `cancelled`). The import toast counts tasks, views and properties, not rows ([EXP-06], 2026-09-29).
 - **Dates:** the date pickers have a month calendar (ADR 022, [UI-47]); typed dates are all or nothing and understand "day after tomorrow", "last fri" ([CMD-21]).
 - **Layout:** the filter pill wraps under the title in a narrow window ([UI-04]); custom properties appear by name in the editor's field lists ([UI-21]); long titles wrap instead of being cut off, with the checkbox and chips level with the first line (owner chose option B, [UI-56]); in a list narrower than 560px the chips move under the title (owner chose N3; 2026-09-28).

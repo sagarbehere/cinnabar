@@ -157,6 +157,9 @@ async function rename(id: string, title: string) {
         @quick-find="store.run('palette.open')"
         @new-view="store.run('view.new')"
         @settings="store.run('settings.open')"
+        :menu="store.viewMenu.value"
+        @context="(id) => store!.onViewContext(id)"
+        @command="(id) => store!.run(id)"
       />
     </template>
 

@@ -404,6 +404,19 @@ export function createDefaultRegistry(): CommandRegistry {
     when: (ctx) => ctx.view?.is_builtin === true,
     run: (ctx) => undoable(ctx, 'Reset view', (tx) => resetViewTx(tx, ctx.core, (ctx.view as View).id)),
   });
+  // [VIEW-16] Take a view you made out of the sidebar, or put it back; built-in views are always there.
+  add({
+    id: 'view.unpin',
+    title: 'Unpin from sidebar',
+    when: (ctx) => ctx.view !== undefined && !ctx.view.is_builtin && ctx.view.pinned,
+    run: (ctx) => undoable(ctx, 'Unpin view', (tx) => tx.update('view', (ctx.view as View).id, { pinned: 0 })),
+  });
+  add({
+    id: 'view.pin',
+    title: 'Pin to sidebar',
+    when: (ctx) => ctx.view !== undefined && !ctx.view.is_builtin && !ctx.view.pinned,
+    run: (ctx) => undoable(ctx, 'Pin view', (tx) => tx.update('view', (ctx.view as View).id, { pinned: 1 })),
+  });
   add<{ groupId: string | null } | { newGroup: string } | undefined>({
     id: 'task.pinAsView',
     title: 'Pin as view',

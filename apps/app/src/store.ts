@@ -685,6 +685,20 @@ export async function createAppStore(o: AppOptions) {
     return [];
   });
 
+  /** [UI-57] A right-click on a sidebar view opens it; the menu then acts on the open view. */
+  function onViewContext(id: string) {
+    if (id !== state.viewId) void selectView(id);
+  }
+
+  /** [UI-57] The sidebar's right-click menu for the open view, from the registry. */
+  const viewMenu = computed(() => {
+    const ctx = context([]);
+    const ids = registry.available(ctx).map((c) => c.id);
+    const item = (id: string, separator = false) => ({ id, label: registry.get(id)?.title ?? id, ...(separator ? { separator } : {}) });
+    const items = ['view.edit', 'view.reset', 'view.unpin'].filter((id) => ids.includes(id)).map((id) => item(id));
+    return ids.includes('view.delete') ? [...items, item('view.delete', true)] : items;
+  });
+
   function moveSelection(delta: number, extend: boolean) {
     const ids = navigable.value;
     if (!ids.length) return;
@@ -1432,7 +1446,7 @@ export async function createAppStore(o: AppOptions) {
   await refresh();
   return {
     state, schema, view, listRows, rowData, sidebar, header, detail, registry, undo, context, run, runKey, refresh, loadRows, select,
-    selectView, pickerProps, contextMenu, onRowContext, bulk, entry, entryRow, onPick, pickField, isEditing, toast, platform: o.platform,
+    selectView, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, bulk, entry, entryRow, onPick, pickField, isEditing, toast, platform: o.platform,
     openViewEditor, editorChange, saveView, closeScreen, openSettings, settingsSection, selectProperty, settingsActions,
     editableProperties, builtinInherited, shortcutList, lingerMs, startDrag, dragOver, endDrag, cancelDrag, dragView,
   };

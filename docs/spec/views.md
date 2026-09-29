@@ -45,6 +45,7 @@ The Inbox holds tasks you haven't dealt with yet; Someday holds parked ones. Bot
 - **[VIEW-13]** A top-level task created outside any view is in the Inbox: the agent's `create_task` unless told otherwise ([AGENT-10]), captures from the phone, and the palette with no view open. A new subtask inherits from its parent. Import restores the fields exactly as the file holds them. (phase 3)
 - **[VIEW-14]** "Mark processed" on a subtask sets that subtask's own `inbox` to no: its parent stays in the Inbox, and the subtask's own subtasks follow it by inheritance. Dropping a parent on the Inbox sets only the parent's own value, and every subtask that doesn't set its own follows. Giving an Inbox parent a do date or a tag takes only the parent out; its untouched subtasks stay, under it as a dimmed row (OQ-16). (phase 3)
 - **[VIEW-15]** "All tasks" is the last built-in view (⌘8) and shows every task, completed included, grouped by top-level task, without a count. (phase 3)
+- **[VIEW-16]** "Unpin from sidebar" takes a view you made out of the sidebar without deleting it; "Pin to sidebar" puts it back in its place. Both are commands for the open view and can be undone; the view editor's "Pin to sidebar" switch does the same. Built-in views are always pinned. (phase 3)
 
 ## Drop and add rules
 

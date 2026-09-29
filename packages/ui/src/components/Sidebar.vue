@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // [UI-03] 248px: Quick find, built-in views, user sidebar groups, then "New view" and sync status.
 import { formatKeys } from '@cinnabar/core';
+import { ContextMenuContent, ContextMenuItem, ContextMenuPortal, ContextMenuRoot, ContextMenuSeparator, ContextMenuTrigger } from 'reka-ui';
 import Icon, { type IconName } from './Icon.vue';
 import SidebarLink from './SidebarLink.vue';
 
@@ -29,20 +30,32 @@ export interface SidebarDrop {
 const props = defineProps<{
   builtin: SidebarView[]; groups: SidebarGroup[]; activeId: string | null; syncLabel: string; platform: 'mac' | 'other';
   drop?: SidebarDrop | null | undefined;
+  /** [UI-57] The right-click menu for the view right-clicked last (a separator before an item if set). */
+  menu?: readonly { id: string; label: string; separator?: boolean }[] | undefined;
 }>();
 const dropOf = (id: string) =>
   !props.drop ? undefined : props.drop.overId === id && props.drop.targets[id] ? 'over' : props.drop.targets[id] ? 'target' : 'blocked';
-defineEmits<{ select: [id: string]; 'quick-find': []; 'new-view': []; settings: [] }>();
+const emit = defineEmits<{ select: [id: string]; 'quick-find': []; 'new-view': []; settings: []; context: [id: string]; command: [id: string] }>();
+
+// [UI-57] Only a right-click on a view opens the menu, and it opens that view first.
+function onContextMenu(e: MouseEvent) {
+  const id = (e.target as HTMLElement).closest<HTMLElement>('[data-view-id]')?.dataset.viewId;
+  if (id) return emit('context', id);
+  e.preventDefault();
+  e.stopPropagation();
+}
 </script>
 
 <template>
   <aside class="sidebar" aria-label="Views">
-    <button type="button" class="quick-find" @click="$emit('quick-find')">
+    <button type="button" class="quick-find" @click="emit('quick-find')">
       <Icon name="search" :size="15" />
       <span class="label">Quick find</span>
       <span class="keys">{{ formatKeys('Mod+K', platform) }}</span>
     </button>
-    <nav class="views">
+    <ContextMenuRoot>
+    <ContextMenuTrigger as-child>
+    <nav class="views" @contextmenu.capture="onContextMenu">
       <SidebarLink
         v-for="v in builtin"
         :key="v.id"
@@ -54,7 +67,7 @@ defineEmits<{ select: [id: string]; 'quick-find': []; 'new-view': []; settings: 
         :active="v.id === activeId"
         :view-id="v.id"
         :drop="dropOf(v.id)"
-        @select="$emit('select', v.id)"
+        @select="emit('select', v.id)"
       />
       <template v-for="g in groups" :key="g.id">
         <div class="section">{{ g.name }}</div>
@@ -69,15 +82,26 @@ defineEmits<{ select: [id: string]; 'quick-find': []; 'new-view': []; settings: 
           :active="v.id === activeId"
           :view-id="v.id"
           :drop="dropOf(v.id)"
-          @select="$emit('select', v.id)"
+          @select="emit('select', v.id)"
         />
       </template>
     </nav>
+    </ContextMenuTrigger>
+    <ContextMenuPortal>
+      <!-- A chosen item may open the editor: don't pull focus back to the sidebar when the menu closes. -->
+      <ContextMenuContent class="cm-menu" aria-label="View actions" @close-auto-focus.prevent>
+        <template v-for="item in menu ?? []" :key="item.id">
+          <ContextMenuSeparator v-if="item.separator" class="cm-separator" />
+          <ContextMenuItem class="cm-item" @select="emit('command', item.id)">{{ item.label }}</ContextMenuItem>
+        </template>
+      </ContextMenuContent>
+    </ContextMenuPortal>
+    </ContextMenuRoot>
     <div class="footer">
-      <button type="button" class="new-view" @click="$emit('new-view')"><Icon name="plus" :size="15" />New view</button>
+      <button type="button" class="new-view" @click="emit('new-view')"><Icon name="plus" :size="15" />New view</button>
       <div class="sync">
         <span class="dot" />{{ syncLabel }}
-        <button type="button" class="gear" aria-label="Settings" :title="`Settings (${formatKeys('Mod+,', platform)})`" @click="$emit('settings')">
+        <button type="button" class="gear" aria-label="Settings" :title="`Settings (${formatKeys('Mod+,', platform)})`" @click="emit('settings')">
           <Icon name="settings" :size="15" />
         </button>
       </div>

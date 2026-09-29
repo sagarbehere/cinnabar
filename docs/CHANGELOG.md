@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- Right-clicking a view in the sidebar opens it and shows a menu: Edit view…, Unpin from sidebar and Delete view for views you made; Edit view… and Reset view to default for built-in views. "Unpin from sidebar" keeps the view (find it with ⌘K); "Pin to sidebar" in the palette puts it back. Both can be undone.
 - Double-clicking a task inside a selection of several opens the detail pane for all of them, keeping the selection (a single click still selects just that task).
 - Views sorted by a field have a "Sort subtasks too" option (in the view editor, next to the sort). When it's off, the sort orders only top-level tasks and subtasks keep their own order. It's off for the Inbox, so captures are newest first but a task's subtasks read in the order you wrote them.
 - With several tasks selected, the detail pane (Space, or "N selected" in the header) edits them together: When, Due, Deadline, Tags and properties show the shared value or "Mixed", and a new value applies to all. It also has Complete, Move to… and Delete for all of them.
