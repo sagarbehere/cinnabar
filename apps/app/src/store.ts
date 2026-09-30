@@ -130,6 +130,8 @@ export async function createAppStore(o: AppOptions) {
     editor: null as null | {
       viewId: string | null; tab: EditorTab; initial: ViewDraft; preview: { count: number; rows: PreviewRow[] } | null;
       check: RuleCheck | null; error: string | null; key: number; returnTo?: 'settings';
+      /** [UI-67] Whether it holds changes that weren't saved, and the sidebar view waiting for "Discard". */
+      dirty?: boolean; leaving?: string | null;
     },
     settings: {
       section: 'general' as SettingsSection, selectedViewId: null as string | null, selectedKey: null as string | null, usage: null as PropertyUsageInfo | null,
@@ -796,6 +798,40 @@ export async function createAppStore(o: AppOptions) {
     else state.collapsed.add(id);
     void o.localState.set('collapsed', [...state.collapsed]);
   }
+
+  /**
+   * [UI-67] A view clicked in the sidebar: its list, in place of any open screen. An editor with
+   * unsaved changes asks first (`editor.leaving`).
+   */
+  async function openFromSidebar(id: string) {
+    if (state.screen === 'editor' && state.editor?.dirty) {
+      state.editor.leaving = id;
+      return;
+    }
+    if (state.screen !== 'list') {
+      state.editor = null;
+      state.screen = 'list';
+      state.trash.selected = null;
+    }
+    await selectView(id);
+  }
+
+  /** [UI-67] The editor's answer to "Discard your changes?". */
+  const editorLeave = {
+    stay: () => {
+      if (state.editor) state.editor.leaving = null;
+    },
+    discard: async () => {
+      const id = state.editor?.leaving;
+      if (!id) return;
+      state.editor = null;
+      state.screen = 'list';
+      await selectView(id);
+    },
+    dirty: (dirty: boolean) => {
+      if (state.editor) state.editor.dirty = dirty;
+    },
+  };
 
   async function selectView(id: string) {
     if (state.screen === 'trash' || state.screen === 'help') closeScreen();
@@ -1730,7 +1766,7 @@ export async function createAppStore(o: AppOptions) {
   return {
     state, schema, view, listRows, rowData, sidebar, header, detail, registry, undo, context, run, runKey, refresh, loadRows, select,
     selectView, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews, viewActions, tagActions, quick, countText, bulk, entry, entryRow, onPick, pickField, isEditing, toast, platform: o.platform,
-    justShifted, openViewEditor, editorChange, saveView, closeScreen, openSettings, openTrash, openHelp, trashRows, trashActions, settingsSection, selectProperty, settingsActions,
+    justShifted, openViewEditor, editorChange, openFromSidebar, editorLeave, saveView, closeScreen, openSettings, openTrash, openHelp, trashRows, trashActions, settingsSection, selectProperty, settingsActions,
     editableProperties, builtinInherited, shortcutGroups, keyOf, lingerMs, startDrag, dragOver, endDrag, cancelDrag, dragView,
   };
 }

@@ -51,5 +51,10 @@ const chipOptions = [{ key: 'priority', name: 'Priority' }, { key: 'estimate', n
         <ViewEditor mode="edit" initial-tab="text" :initial="draft" :ctx="compile" :compile="compile" :preview="{ count: 14, rows }" :check="ok" :chip-options="chipOptions" />
       </ThemePair>
     </Variant>
+    <Variant title="a sidebar view clicked with unsaved changes">
+      <ThemePair width="1400px" height="1000px">
+        <ViewEditor mode="edit" :initial="draft" :ctx="compile" :compile="compile" :preview="{ count: 14, rows }" :check="ok" :chip-options="chipOptions" :leaving="draft.name" />
+      </ThemePair>
+    </Variant>
   </Story>
 </template>

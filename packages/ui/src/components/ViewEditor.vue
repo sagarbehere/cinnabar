@@ -57,12 +57,19 @@ const props = defineProps<{
   initialTab?: 'builder' | 'text' | undefined;
   /** Built-in views are always in the sidebar. */
   builtin?: boolean | undefined;
+  /** [UI-67] A view was clicked in the sidebar while there are unsaved changes: ask (the view's name as it was). */
+  leaving?: string | null | undefined;
 }>();
 const emit = defineEmits<{
   /** The draft, whenever it is valid (for the preview and rule check). */
   change: [draft: ViewDraft];
   save: [draft: ViewDraft];
   cancel: [];
+  /** [UI-67] Whether there are changes that weren't saved. */
+  dirty: [dirty: boolean];
+  /** [UI-67] The answers to "Discard your changes?". */
+  stay: [];
+  discard: [];
 }>();
 
 type Tab = 'builder' | 'text';
@@ -231,6 +238,13 @@ const blocking = computed(() => draft.drop_rules.length > 0 && (props.check?.pro
 const canSave = computed(() => draft.name.trim() !== '' && !filterError.value && !ruleError.value && !blocking.value);
 
 const snapshot = (): ViewDraft => copy(draft);
+/** [UI-67] Changed since it opened, including text or rules that don't parse yet. */
+const initialJson = JSON.stringify(props.initial);
+const dirty = computed(() => JSON.stringify(draft) !== initialJson || textError.value !== null || builderError.value !== null || ruleError.value !== undefined);
+watch(dirty, (d) => emit('dirty', d), { immediate: true });
+// "Keep editing" takes the focus when the question appears.
+const stayButton = ref<HTMLButtonElement>();
+watch(() => props.leaving, (l) => l != null && void nextTick(() => stayButton.value?.focus()));
 watch(draft, () => {
   if (!filterError.value && !ruleError.value) emit('change', snapshot());
 }, { deep: true, immediate: true });
@@ -244,7 +258,8 @@ function onKeydown(e: KeyboardEvent) {
     save();
   } else if (e.key === 'Escape') {
     e.preventDefault();
-    emit('cancel');
+    if (props.leaving != null) emit('stay'); // [UI-67] Esc keeps editing while the question is open
+    else emit('cancel');
   }
 }
 const root = ref<HTMLElement>();
@@ -465,7 +480,15 @@ const hint = useKeyHint(); // [UI-61]
       </section>
 
       <div v-if="error" class="err" role="alert">{{ error }}</div>
-      <div class="actions">
+      <!-- [UI-67] A view was clicked in the sidebar: ask before dropping the changes. -->
+      <div v-if="leaving != null" class="leaving" role="alertdialog" aria-label="Unsaved changes">
+        <p>{{ mode === 'new' ? 'Discard this new view?' : `Discard your changes to “${leaving}”?` }}</p>
+        <div class="actions">
+          <button ref="stayButton" type="button" class="button" @click="emit('stay')">Keep editing</button>
+          <button type="button" class="button danger" @click="emit('discard')">Discard</button>
+        </div>
+      </div>
+      <div v-else class="actions">
         <button type="button" class="button" :title="hint('Cancel', 'keys:Escape')" @click="emit('cancel')">Cancel</button>
         <button type="button" class="button primary" :disabled="!canSave" :title="hint('Save view', 'keys:Mod+Enter')" @click="save">Save view</button>
       </div>
@@ -946,5 +969,28 @@ const hint = useKeyHint(); // [UI-61]
 .button:disabled {
   opacity: 0.5;
   cursor: default;
+}
+
+.button.danger {
+  border-color: var(--red);
+  background: var(--red);
+  color: var(--bg);
+  font-weight: 600;
+}
+
+.leaving {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--red);
+  border-radius: 10px;
+  background: var(--pane);
+}
+
+.leaving p {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
 }
 </style>

@@ -1,0 +1,63 @@
+// [UI-67] Clicking a view in the sidebar shows its list, whatever screen is open; an editor with
+// unsaved changes asks first.
+import type { Page } from '@playwright/test';
+import { expect, row, test } from './support';
+
+const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
+const sidebar = (page: Page) => page.getByRole('complementary', { name: 'Views' });
+const heading = (page: Page) => page.getByRole('heading', { level: 1 });
+const editor = (page: Page) => page.getByRole('form', { name: 'Edit view' });
+const question = (page: Page) => page.getByRole('alertdialog', { name: 'Unsaved changes' });
+
+async function openEditor(page: Page) {
+  await page.keyboard.press('/'); // Today's editor, on the Text tab
+  await expect(editor(page).getByRole('textbox', { name: 'Filter text' })).toBeFocused();
+}
+
+test.describe('leaving a screen from the sidebar', () => {
+  test('[UI-67] a sidebar view closes Settings, Help or the Trash and shows its list', async ({ app: page }) => {
+    for (const open of [() => page.keyboard.press(`${mod}+,`), () => sidebar(page).getByRole('button', { name: 'Help' }).click(), () => sidebar(page).getByRole('button', { name: /^Trash/ }).click()]) {
+      await open();
+      await expect(heading(page)).not.toHaveText('Today');
+      await sidebar(page).getByRole('button', { name: /^Inbox/ }).click();
+      await expect(heading(page)).toHaveText('Inbox');
+      await expect(page.getByRole('tree')).toBeVisible();
+      await sidebar(page).getByRole('button', { name: /^Today/ }).click();
+      await expect(heading(page)).toHaveText('Today');
+    }
+  });
+
+  test('[UI-67] an editor without changes closes at once', async ({ app: page }) => {
+    await openEditor(page);
+    await sidebar(page).getByRole('button', { name: /^Upcoming/ }).click();
+    await expect(editor(page)).toHaveCount(0);
+    await expect(heading(page)).toHaveText('Upcoming');
+  });
+
+  test('[UI-67] an editor with changes asks: Keep editing (or Esc) stays, Discard opens the view', async ({ app: page }) => {
+    await openEditor(page);
+    const text = editor(page).getByRole('textbox', { name: 'Filter text' });
+    await text.fill('open & #calls');
+    await sidebar(page).getByRole('button', { name: /^Upcoming/ }).click();
+    await expect(question(page)).toContainText('Discard your changes to “Today”?');
+    await expect(question(page).getByRole('button', { name: 'Keep editing' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(question(page)).toHaveCount(0);
+    await expect(text).toHaveValue('open & #calls');
+
+    // Also for a filter that doesn't parse yet.
+    await text.fill('open & (');
+    await sidebar(page).getByRole('button', { name: /^Upcoming/ }).click();
+    await question(page).getByRole('button', { name: 'Keep editing' }).click();
+    await expect(editor(page)).toBeVisible();
+    await sidebar(page).getByRole('button', { name: /^Upcoming/ }).click();
+    await question(page).getByRole('button', { name: 'Discard' }).click();
+    await expect(editor(page)).toHaveCount(0);
+    await expect(heading(page)).toHaveText('Upcoming');
+
+    // Today was not changed.
+    await sidebar(page).getByRole('button', { name: /^Today/ }).click();
+    await expect(row(page, 'Call electrician about the inverter')).toBeVisible();
+    await expect(row(page, 'Pay property tax')).toBeVisible();
+  });
+});
