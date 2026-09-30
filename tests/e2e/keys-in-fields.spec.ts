@@ -71,10 +71,10 @@ test.describe('shortcut keys inside text fields', () => {
     await row(page, 'Send invoice').dblclick();
     await page.getByRole('tree').focus();
     await page.keyboard.press('d');
-    await expect(page.getByRole('combobox', { name: 'When' })).toBeFocused();
+    await expect(page.getByRole('combobox', { name: 'Do date' })).toBeFocused();
     await pressAll(page);
     await page.keyboard.press('Escape');
-    await expect(page.getByRole('combobox', { name: 'When' })).toHaveCount(0);
+    await expect(page.getByRole('combobox', { name: 'Do date' })).toHaveCount(0);
     await expect(page.getByLabel('Task details')).toBeVisible();
     await expect(row(page, 'Send invoice')).toHaveAttribute('aria-selected', 'true');
   });

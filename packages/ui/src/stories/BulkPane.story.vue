@@ -4,7 +4,7 @@ import ThemePair from './ThemePair.vue';
 
 // [UI-51] Three tasks: the same do date, different due dates, one shared tag.
 const fields = [
-  { kind: 'do_date', label: 'When', text: 'Today', mixed: false },
+  { kind: 'do_date', label: 'Do date', text: 'Today', mixed: false },
   { kind: 'due_date', label: 'Due', text: null, mixed: true },
   { kind: 'deadline', label: 'Deadline', text: null, mixed: false },
   { kind: 'tags', label: 'Tags', text: '#admin', mixed: false },

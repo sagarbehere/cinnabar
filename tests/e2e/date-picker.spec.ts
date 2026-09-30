@@ -9,7 +9,7 @@ test.describe('date picker calendar', () => {
     await expect.poll(() => activeTitle(page)).toMatch(/^[^…]+$/);
     const title = String(await activeTitle(page));
     await page.keyboard.press('d');
-    await pickerOpen(page, 'When');
+    await pickerOpen(page, 'Do date');
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('application')).toBeVisible();
     await expect(dialog.locator('.dp-weekday').first()).toHaveText('Mon'); // week start defaults to Monday ([DATA-27])
@@ -27,7 +27,7 @@ test.describe('date picker calendar', () => {
     await expect(dialog.locator('.dp-heading')).toHaveText('November 2026');
     await expect(day(page, '2026-11-12')).toBeFocused();
     await page.keyboard.press('Shift+Tab'); // back to the text box
-    await expect(page.getByRole('combobox', { name: 'When' })).toBeFocused();
+    await expect(page.getByRole('combobox', { name: 'Do date' })).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(day(page, '2026-11-12')).toBeFocused();
     await page.keyboard.press('Home'); // the week's first day (Monday)
@@ -54,7 +54,7 @@ test.describe('date picker calendar', () => {
     await page.keyboard.press(`${process.platform === 'darwin' ? 'Meta' : 'Control'}+3`); // Upcoming
     await row(page, 'Service the water purifier').click(); // do date Wed 30 Sep
     await page.keyboard.press('d');
-    await pickerOpen(page, 'When');
+    await pickerOpen(page, 'Do date');
     await expect(day(page, '2026-09-30')).toHaveAttribute('data-selected', 'true');
     await page.getByRole('button', { name: 'Next month' }).click();
     await expect(page.getByRole('dialog').locator('.dp-heading')).toHaveText('October 2026');
@@ -71,7 +71,7 @@ test.describe('date picker calendar', () => {
     await expect(page.getByRole('tree')).toBeVisible();
     await page.getByRole('treeitem').first().click();
     await page.keyboard.press('d');
-    await pickerOpen(page, 'When');
+    await pickerOpen(page, 'Do date');
     await expect(page.getByRole('dialog').locator('.dp-weekday').first()).toHaveText('Sun');
   });
 });

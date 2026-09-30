@@ -43,8 +43,8 @@ test('[PROP-18] with a view that needs repair, the list, counts and leaving a vi
   const task = row(page, 'Clean up photo library');
   await task.dblclick();
   const pane = page.getByLabel('Task details');
-  await pane.locator('.field', { hasText: 'When' }).getByRole('button').click();
-  await pickerOpen(page, 'When');
+  await pane.locator('.field', { hasText: 'Do date' }).getByRole('button').click();
+  await pickerOpen(page, 'Do date');
   await page.getByRole('option', { name: /Tomorrow/ }).click();
   await expect(task).toContainText('→ Upcoming');
   await expect(pane).toBeVisible();

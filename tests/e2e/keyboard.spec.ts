@@ -113,7 +113,7 @@ test.describe('keyboard only', () => {
     await expect.poll(() => activeTitle(page)).toMatch(/^[^…]+$/);
     const title = await activeTitle(page);
     await page.keyboard.press('d');
-    await pickerOpen(page, 'When');
+    await pickerOpen(page, 'Do date');
     await page.keyboard.type('tmrw');
     await expect(page.getByRole('option', { name: /Mon 28 Sep/ })).toBeVisible();
     await page.keyboard.press('Enter');

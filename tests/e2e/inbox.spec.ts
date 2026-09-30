@@ -76,7 +76,7 @@ test.describe('Inbox and leaving a view', () => {
     const task = row(page, 'Buy printer paper');
     await task.click();
     await page.keyboard.press('d');
-    await pickerOpen(page, 'When');
+    await pickerOpen(page, 'Do date');
     await page.keyboard.type('tmrw');
     await expect(page.getByRole('option', { name: /Mon 28 Sep/ })).toBeVisible();
     await page.keyboard.press('Enter');

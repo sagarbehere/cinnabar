@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// [UI-05] 408px, collapsible: breadcrumb, serif title (26px), notes, When/Due/Deadline/Tags,
+// [UI-05] 408px, collapsible: breadcrumb, serif title (26px), notes, Do date/Due/Deadline/Tags,
 // Properties with "Edit fields", and a footer naming the last editor.
 import { ref, watch } from 'vue';
 import { formatDayDate } from '../logic/format';
@@ -91,7 +91,7 @@ const hint = useKeyHint(); // [UI-61]
     />
 
     <div class="fields">
-      <FieldRow label="When">
+      <FieldRow label="Do date">
         <button type="button" class="value" :title="hint('Do date', 'task.setDoDate')" @click="emit('pick', 'do_date')">
           <template v-if="when(task.do_date)"><Icon v-if="task.do_date === today" name="star" :size="14" filled class="star" />{{ when(task.do_date) }}</template>
           <span v-else class="placeholder">Add date</span>

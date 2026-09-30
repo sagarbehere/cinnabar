@@ -69,10 +69,10 @@ test.describe('a refresh while in the middle of something', () => {
   test('[UI-53] a picker with a typed query', async ({ app: page }) => {
     await row(page, 'Send invoice').click();
     await page.keyboard.press('d');
-    await pickerOpen(page, 'When');
+    await pickerOpen(page, 'Do date');
     await page.keyboard.type('next fri');
     await syncedChange(page);
-    await expect(page.getByRole('combobox', { name: 'When' })).toHaveValue('next fri');
+    await expect(page.getByRole('combobox', { name: 'Do date' })).toHaveValue('next fri');
   });
 
   test('[UI-53] the right-click menu', async ({ app: page }) => {

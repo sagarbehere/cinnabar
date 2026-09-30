@@ -21,6 +21,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - Date pickers (do date, due date, deadline and date properties) have a month calendar. Click a day, or press Tab to move into the calendar and use the arrow keys, PageUp/PageDown (month) and Home/End (week), then Enter. A date you type shows in the calendar. Weeks start on the day set in Settings.
 
 ### Changed
+- The do date is labelled "Do date" instead of "When" in the task details, the panel for several tasks and its date picker, like its tooltip, the "Set do date" command and `do` in filters.
 - The ⌘K palette is tidier. With nothing typed it shows only commands, each one something you can run from there ("Jump to pinned view 1–9", the arrow-key commands and internal ones such as "Inherited by subtasks" are gone; their keys and settings still work). As you type, matching views and tasks appear below the commands; pinned views show their ⌘ number. Each section has its own room, so a long list of commands no longer pushes your tasks out of it.
 - The quick filter's placeholder says any filter works: "Any filter (#calls, do <= today, priority >= P2, …) or words from a title".
 - "Delete" is now called "Delete task" in the command palette and the right-click menu, next to "Delete view" and "Delete property".

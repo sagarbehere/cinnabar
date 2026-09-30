@@ -20,8 +20,8 @@ const setTheme = (theme: string) => document.documentElement.setAttribute('data-
 
 <template>
   <Story title="PickerDialog" group="pickers">
-    <Variant title="date · light" :setup-app="() => setTheme('light')"><PickerDialog title="When" placeholder="tmrw, next fri, oct 5…" :items="items" :calendar="calendar" /></Variant>
-    <Variant title="date · dark" :setup-app="() => setTheme('dark')"><PickerDialog title="When" placeholder="tmrw, next fri, oct 5…" :items="items" :calendar="calendar" /></Variant>
+    <Variant title="date · light" :setup-app="() => setTheme('light')"><PickerDialog title="Do date" placeholder="tmrw, next fri, oct 5…" :items="items" :calendar="calendar" /></Variant>
+    <Variant title="date · dark" :setup-app="() => setTheme('dark')"><PickerDialog title="Do date" placeholder="tmrw, next fri, oct 5…" :items="items" :calendar="calendar" /></Variant>
     <Variant title="tags (multi) · light" :setup-app="() => setTheme('light')"><PickerDialog title="Tags" placeholder="Add or remove tags" :items="tags" multi /></Variant>
     <Variant title="tags (multi) · dark" :setup-app="() => setTheme('dark')"><PickerDialog title="Tags" placeholder="Add or remove tags" :items="tags" multi /></Variant>
   </Story>

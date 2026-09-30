@@ -878,7 +878,7 @@ export async function createAppStore(o: AppOptions) {
       case 'due_date':
       case 'deadline':
         return {
-          title: { do_date: 'When', due_date: 'Due date', deadline: 'Deadline' }[p.kind], placeholder: 'tmrw, next fri, oct 5…', items: dateItems(), extra: dateExtra,
+          title: { do_date: 'Do date', due_date: 'Due date', deadline: 'Deadline' }[p.kind], placeholder: 'tmrw, next fri, oct 5…', items: dateItems(), extra: dateExtra,
           calendar: calendar(task?.[p.kind]),
         };
       case 'tags': {
@@ -1607,7 +1607,7 @@ export async function createAppStore(o: AppOptions) {
       count: state.selection.length,
       allDone: rows.length > 0 && rows.every((r) => r.status === 'done'),
       fields: [
-        date('do_date', 'When'), date('due_date', 'Due'), date('deadline', 'Deadline'),
+        date('do_date', 'Do date'), date('due_date', 'Due'), date('deadline', 'Deadline'),
         { kind: 'tags' as const, label: 'Tags', mixed: tags.mixed, text: (tags.value as string[] | null)?.length ? (tags.value as string[]).map((t) => `#${t}`).join(' ') : null },
       ],
       properties: s.properties.map((p) => {

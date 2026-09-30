@@ -8,12 +8,12 @@ const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
 const LINGER = lingerMs(1200);
 const pane = (page: Page) => page.getByLabel('Task details');
 
-/** Opens the task's pane, sets When with the given option, and checks it lingers, then leaves. */
+/** Opens the task's pane, sets the do date with the given option, and checks it lingers, then leaves. */
 async function setWhenAndLinger(page: Page, title: string, option: RegExp) {
   const task = row(page, title);
   await task.dblclick();
-  await pane(page).locator('.field', { hasText: 'When' }).getByRole('button').click();
-  await pickerOpen(page, 'When');
+  await pane(page).locator('.field', { hasText: 'Do date' }).getByRole('button').click();
+  await pickerOpen(page, 'Do date');
   await page.getByRole('option', { name: option }).click();
   await expect(task).toHaveClass(/leaving/); // lingers, marked with where it goes
   await expect(task.locator('.countdown')).toBeVisible();
@@ -58,8 +58,8 @@ test('[UI-17] a task whose date is cleared in Upcoming stays under its day headi
   await expect(row(page, 'Service the water purifier')).toBeVisible();
   const before = await headingAbove('Service the water purifier');
   await row(page, 'Service the water purifier').dblclick();
-  await pane(page).locator('.field', { hasText: 'When' }).getByRole('button').click();
-  await pickerOpen(page, 'When');
+  await pane(page).locator('.field', { hasText: 'Do date' }).getByRole('button').click();
+  await pickerOpen(page, 'Do date');
   await page.getByRole('option', { name: /Clear/ }).click();
   await expect(row(page, 'Service the water purifier')).toHaveClass(/leaving/);
   await expect.poll(() => headingAbove('Service the water purifier')).toBe(before);

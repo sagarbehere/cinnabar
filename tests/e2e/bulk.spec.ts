@@ -17,15 +17,15 @@ test.describe('the pane for several tasks', () => {
     await selectTwo(page);
     await page.getByRole('button', { name: '2 selected' }).click();
     await expect(pane(page)).toContainText('2 tasks selected');
-    await expect(field(page, 'When')).toContainText('Mixed'); // Sun 27 vs Thu 24
+    await expect(field(page, 'Do date')).toContainText('Mixed'); // Sun 27 vs Thu 24
     await expect(field(page, 'Tags')).toContainText('Mixed'); // #admin vs none
 
-    await field(page, 'When').getByRole('button').click();
-    await pickerOpen(page, 'When');
+    await field(page, 'Do date').getByRole('button').click();
+    await pickerOpen(page, 'Do date');
     await page.keyboard.type('oct 9');
     await page.keyboard.press('Enter');
-    await expect(field(page, 'When')).toContainText('9 Oct');
-    await expect(field(page, 'When')).not.toContainText('Mixed');
+    await expect(field(page, 'Do date')).toContainText('9 Oct');
+    await expect(field(page, 'Do date')).not.toContainText('Mixed');
 
     // [CMD-25] Choosing #admin adds it where it's missing; the pane then shows it as shared.
     await field(page, 'Tags').getByRole('button').click();

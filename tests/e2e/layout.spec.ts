@@ -67,7 +67,7 @@ test.describe('layout', () => {
     const title = pane.getByRole('textbox', { name: 'Title' });
     await expect(title).toHaveValue('Raw SQL WHERE through Kysely');
     expect(await css(title, 'font-size')).toBe('26px');
-    for (const label of ['When', 'Due', 'Deadline', 'Tags', 'Priority', 'Energy', 'Estimate', 'Context']) await expect(pane.getByText(label, { exact: true })).toBeVisible();
+    for (const label of ['Do date', 'Due', 'Deadline', 'Tags', 'Priority', 'Energy', 'Estimate', 'Context']) await expect(pane.getByText(label, { exact: true })).toBeVisible();
     await expect(pane.getByRole('button', { name: 'Edit fields' })).toBeVisible();
     await expect(pane.locator('.footer')).toHaveText(/Created .* · updated by mac-studio/);
     await page.keyboard.press('Escape'); // collapsible
