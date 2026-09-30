@@ -37,7 +37,7 @@
 | [033](033-trash-for-deleted-tasks.md) | Deleted tasks go to a Trash; "Delete forever" hides them for good; Help gets its own screen | accepted |
 | [034](034-no-sql-tab.md) | No SQL tab in the view editor; raw SQL lives in the text filter, with relative dates | accepted |
 | [035](035-times-of-day-and-timezones.md) | Dates can carry a time of day (floating for do, fixed for due and deadline); a synced home timezone | accepted |
-| [036](036-completing-is-instant.md) | Completing or reopening a task is instant; the countdown is only for edits | proposed |
+| [036](036-completing-is-instant.md) | Completing or reopening a task is instant; the countdown is only for edits | accepted |
 
 ## Rules
 
