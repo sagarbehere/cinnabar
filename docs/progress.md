@@ -140,7 +140,7 @@ Most bugs found during the daily-use fixes fell into these patterns. Check new w
 
 1. **While the daily-use period runs:** handle the owner's feedback. For each report:
    - reproduce it first, with the owner's exact steps, repeated (pattern J); if it doesn't reproduce, ask for the steps rather than guess;
-   - change the spec first (or write an ADR for design changes, status `proposed` until the owner accepts). Search `docs/adr/` for any behaviour or number you change: if an ADR records it, a new ADR is needed, with `- Amends:` in its header and a back-link in the older ADR's status line and in the index;
+   - change the spec first (or, for design changes, write the ADR *before* the code: `accepted (… in conversation)` if the conversation settled every point, otherwise `proposed`, shown to the owner, and built only once accepted; ask about anything unsettled; rule in `CLAUDE.md`). Search `docs/adr/` for any behaviour or number you change: if an ADR records it, a new ADR is needed, with `- Amends:` in its header and a back-link in the older ADR's status line and in the index;
    - add a test that reproduces it and fails on the old code, fix it, run `npm run verify`, commit with the spec IDs (plus `no-spec-change:` / `visual-change:` lines when they apply), and rebuild the app;
    - for visual choices, render the options and open them on the owner's screen (`open <png>`) before asking;
    - update this file.

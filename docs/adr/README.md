@@ -44,6 +44,7 @@
 
 - A new ADR (or one that supersedes an old one) is required for: any change to a decision above, any new dependency beyond a devDependency, and any deviation from the spec because of library reality.
 - Status is `proposed`, `accepted`, or `superseded by NNN`.
+- **Before the code** (owner's rule, 2026-09-30): an ADR is written before its implementation. When the conversation settled every point, it's written as `accepted (by owner, <date>, in conversation)`; when it holds details the owner hasn't seen, it's `proposed` and the code waits for the owner's acceptance. Unsettled points are asked about, not decided in the ADR.
 - **Links both ways.** An ADR that changes an earlier one names it in its header (`- Amends: ADR NNN …` or `- Supersedes: ADR NNN …`), and the earlier ADR's status line gets a back-link (`; amended by ADR NNN (what)` or `; superseded by ADR NNN`), in the same commit. The index's Status column says the same.
 - **The agent writes ADRs with status `proposed` only.** The owner flips them to `accepted`.
 - Copy [000-template.md](000-template.md). Numbers are never reused.

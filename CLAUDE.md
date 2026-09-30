@@ -14,7 +14,7 @@ Current phase: `docs/status.json`. Phase gates and exit criteria: docs/phases.md
 - UI never calls mutations directly — only commands from packages/core/commands.
 - `core` and `filter` never import Vue, Tauri, DOM, or Evolu (only the StorageAdapter interface, `@cinnabar/storage/adapter`).
 - Every user action has a command and a keyboard path.
-- Decisions: write an ADR with status `proposed`; never mark ADRs accepted.
+- Decisions (owner's rule, 2026-09-30): an ADR comes before the code. If the conversation settled every point, write it as `accepted (by owner, <date>, in conversation)` and build. If it has details the owner hasn't seen, write it as `proposed`, show it, and build only after the owner accepts. If a point isn't settled, ask; don't decide it in the ADR. Never mark an ADR accepted on your own judgement.
 - Unsure? Add to docs/open-questions.md and ask. Do not invent behavior.
 - The display name appears only in packages/core/src/app-info.ts.
 
