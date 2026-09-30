@@ -36,6 +36,7 @@
 | [032](032-built-in-views-can-be-deleted.md) | Built-in views can be unpinned and deleted; retired ones become yours | accepted |
 | [033](033-trash-for-deleted-tasks.md) | Deleted tasks go to a Trash; "Delete forever" hides them for good; Help gets its own screen | accepted |
 | [034](034-no-sql-tab.md) | No SQL tab in the view editor; raw SQL lives in the text filter, with relative dates | accepted |
+| [035](035-times-of-day-and-timezones.md) | Dates can carry a time of day (floating for do, fixed for due and deadline); a synced home timezone | proposed |
 
 ## Rules
 

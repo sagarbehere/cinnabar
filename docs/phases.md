@@ -55,7 +55,7 @@ View editor (Builder / Text / SQL), Pin as view, sidebar groups, drag to re-nest
 
 ## Phase 4 — Linux VPS: relay and Hermes agent
 
-Enable sync in the app: onboarding, devices screen, relay URL. Deploy the relay on the VPS behind the Cloudflare tunnel (bypassed hostname, WAF rate limit, keepalive verified with 10+ minutes idle). Build `apps/agent` with its MCP tools, audit log and systemd unit, running as a dedicated user. Add conflict and reparent-race integration tests.
+Enable sync in the app: onboarding, devices screen, relay URL. Deploy the relay on the VPS behind the Cloudflare tunnel (bypassed hostname, WAF rate limit, keepalive verified with 10+ minutes idle). Build `apps/agent` with its MCP tools, audit log and systemd unit, running as a dedicated user. Add conflict and reparent-race integration tests. Times of day and the synced home timezone (ADR 035, once accepted and its open decisions settled): the agent works out "today" in the home timezone.
 **Exit:** Mac plus agent converge under a scripted chaos test (random offline periods, concurrent edits). Hermes can run `run_view("Today")`, `create_task` and `move_task` end to end.
 
 ## Phase 5 — iPhone
