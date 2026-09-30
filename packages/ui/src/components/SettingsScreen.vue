@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Settings: General ([UI-22]), Views ([UI-58]), Properties ([PROP-03], [PROP-04]) and Data (export/import). Only
 // preferences: Help and the Trash have their own screens (ADR 033).
+import { computed } from 'vue';
 import { useKeyHint } from '../logic/key-hints';
 import Icon from './Icon.vue';
 
@@ -31,12 +32,17 @@ const IMPORTS: ['merge' | 'empty', string, string][] = [
 const fileInputs: Partial<Record<'merge' | 'empty', HTMLInputElement | null>> = {};
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
-defineProps<{
+const props = defineProps<{
   section: SettingsSection;
   weekStart: number;
   theme: 'system' | 'light' | 'dark';
   views?: SettingsViewGroup[] | undefined;
 }>();
+/** [UI-58] "Yours" (each sidebar group under its own subheading), then "Built-in". */
+const viewBlocks = computed(() => [
+  { heading: 'Yours', builtin: false, groups: (props.views ?? []).filter((g) => !g.builtin) },
+  { heading: 'Built-in', builtin: true, groups: (props.views ?? []).filter((g) => g.builtin) },
+]);
 const emit = defineEmits<{
   section: [section: SettingsSection];
   close: [];
@@ -106,11 +112,14 @@ const hint = useKeyHint(); // [UI-61]
       </div>
 
       <div v-else-if="section === 'views'" class="panel wide">
-        <p v-if="(views ?? []).every((g) => g.views.every((v) => v.builtin))" class="note">
-          Views you make appear here: “New view” in the sidebar, or “Pin as view” on a task.
-        </p>
-        <section v-for="g in views ?? []" :key="g.name" class="vgroup" :aria-label="g.name">
-          <h2 class="vhead">{{ g.name }}</h2>
+        <!-- Yours, by sidebar group, then the built-in views: the same order and headings as Properties ([PROP-19]). -->
+        <section v-for="b in viewBlocks" :key="b.heading" class="vgroup" :aria-label="b.heading">
+          <h2 class="vhead">{{ b.heading }}</h2>
+          <p v-if="!b.builtin && !b.groups.length" class="note">
+            Views you make appear here: “New view” in the sidebar, or “Pin as view” on a task.
+          </p>
+          <section v-for="g in b.groups" :key="g.name" class="vsubgroup" :aria-label="g.name">
+          <h3 v-if="!b.builtin" class="vsub">{{ g.name }}</h3>
           <div v-for="v in g.views" :key="v.id" class="vrow" :aria-label="v.name">
             <div class="vtext">
               <div class="vname">{{ v.name }}</div>
@@ -124,8 +133,9 @@ const hint = useKeyHint(); // [UI-61]
             <button v-if="v.builtin" type="button" class="button" :aria-label="`Reset ${v.name}`" @click="emit('view-reset', v.id)">Reset</button>
             <button type="button" class="button danger" :aria-label="`Delete ${v.name}`" @click="emit('view-delete', v.id)">Delete</button>
           </div>
+          </section>
           <!-- [VIEW-02] Built-in views can be deleted; this brings them back. -->
-          <button v-if="g.builtin" type="button" class="button restore" @click="emit('restore-builtins')">Restore built-in views</button>
+          <button v-if="b.builtin" type="button" class="button restore" @click="emit('restore-builtins')">Restore built-in views</button>
         </section>
       </div>
 
@@ -269,6 +279,13 @@ const hint = useKeyHint(); // [UI-61]
 
 .vgroup + .vgroup {
   margin-top: 28px;
+}
+
+.vsub {
+  margin: 14px 0 2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mute);
 }
 
 .vhead {

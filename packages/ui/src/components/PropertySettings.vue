@@ -147,7 +147,7 @@ function onType(e: Event) {
         <span>{{ p.name }}</span><span class="type">{{ typeLabel(p.type).split(',')[0]?.toLowerCase() }}</span>
       </button>
       <button type="button" class="new" @click="emit('create')"><Icon name="plus" :size="16" />New property</button>
-      <div class="section">Built in</div>
+      <div class="section">Built-in</div>
       <div v-for="b in BUILTIN" :key="b.name" class="item locked" title="Built-in fields can’t be renamed, retyped or deleted">
         <span>{{ b.name }}</span>
         <span class="type">{{ b.type }}</span>

@@ -28,7 +28,8 @@ test.describe('Settings → Views', () => {
     await pin(page, 'Pay property tax');
     await openViews(page);
     const groups = settings(page).getByRole('region');
-    await expect(groups.locator('h2')).toHaveText(['Admin', 'Built-in']);
+    await expect(settings(page).locator('h2')).toHaveText(['Yours', 'Built-in']); // like Properties ([PROP-19])
+    await expect(settings(page).locator('h3')).toHaveText(['Admin']); // each sidebar group under Yours
     await expect(groups.first()).toContainText('open · under:"Send invoice"');
     await expect(settings(page)).not.toContainText('Views you make appear here');
     // Built-in views can also be reset ([VIEW-02]).

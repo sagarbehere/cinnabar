@@ -154,11 +154,11 @@ test.describe('settings', () => {
     await settings.getByRole('button', { name: 'Properties' }).click();
     const list = settings.getByRole('navigation', { name: 'Properties' });
     // [PROP-19] Yours first, then the built-in fields, as in Settings → Views.
-    await expect(list.locator('.section')).toHaveText(['Yours', 'Built in']);
+    await expect(list.locator('.section')).toHaveText(['Yours', 'Built-in']);
     expect(await list.evaluate((nav) => {
       const children = [...nav.children];
       const index = (text: string) => children.findIndex((c) => c.textContent?.includes(text));
-      return index('New property') < index('Built in') && index('Priority') < index('New property');
+      return index('New property') < index('Built-in') && index('Priority') < index('New property');
     })).toBe(true);
     await expect(list.locator('.locked', { hasText: 'Status' })).toHaveAttribute('title', /can’t be renamed, retyped or deleted/);
     await expect(list.getByRole('button', { name: /Title/ })).toHaveCount(0);
