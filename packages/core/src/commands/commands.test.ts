@@ -167,6 +167,26 @@ describe('registry', () => {
   });
 });
 
+describe('complete and reopen', () => {
+  it('[CMD-33] the toast names what was completed or reopened', async () => {
+    const events: unknown[] = [];
+    const notify = (e: unknown) => void events.push(e);
+    const trip = await t.task({ title: 'Plan trip' });
+    await t.task({ title: 'Book flights', parentId: trip });
+    await t.task({ title: 'Pack', parentId: trip });
+    const a = await t.task({ title: 'A' });
+    const b = await t.task({ title: 'B' });
+    await run('task.toggleComplete', undefined, { selection: [trip], notify });
+    await run('task.toggleComplete', undefined, { selection: [trip], notify });
+    await run('task.toggleComplete', undefined, { selection: [a, b], notify });
+    await run('task.toggleComplete', undefined, { selection: [a, b], notify });
+    await run('task.toggleComplete', { subtasks: 'only-this' }, { selection: [trip], notify });
+    expect(events.map((e) => (e as { label: string }).label)).toEqual([
+      'Completed “Plan trip” and 2 subtasks', 'Reopened “Plan trip”', 'Completed 2 tasks', 'Reopened 2 tasks', 'Completed “Plan trip”',
+    ]);
+  });
+});
+
 describe('trash commands', () => {
   it('[CMD-32] Restore (R) and Delete forever (⌫) act on the Trash\'s selected row; Empty trash on all', async () => {
     const a = await t.task({ title: 'Plan trip' });

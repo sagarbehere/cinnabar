@@ -20,13 +20,13 @@
 | [016](016-iphone-as-pwa.md) | iPhone ships as a PWA, not a Tauri iOS app (amends 001) | accepted |
 | [017](017-phase-1-storage-and-dependencies.md) | Phase 1 storage: plain-SQL tasks_v, runtime dependencies | accepted |
 | [018](018-phase-2-ui-dependencies.md) | Phase 2 UI stack and dependencies (Vite 7 for Histoire) | accepted |
-| [019](019-inbox-flag-and-view-membership.md) | The Inbox is an explicit flag; Today includes due and deadline; leaving tasks linger with a countdown | accepted; partly superseded by 020, amended by 021 and 025 |
+| [019](019-inbox-flag-and-view-membership.md) | The Inbox is an explicit flag; Today includes due and deadline; leaving tasks linger with a countdown | accepted; partly superseded by 020, amended by 021, 025 and 036 |
 | [020](020-inherited-fields.md) | Inherited fields; Inbox, Anytime and Someday as plain filters; All tasks view | accepted |
-| [021](021-edits-linger.md) | Edited tasks linger too; the countdown pauses only while editing | accepted; amended by 025 |
+| [021](021-edits-linger.md) | Edited tasks linger too; the countdown pauses only while editing | accepted; amended by 025 and 036 |
 | [022](022-date-library-for-the-calendar.md) | `@internationalized/date` for the date picker's calendar | accepted |
 | [023](023-views-show-only-their-matches.md) | Views show only what their filter matches; parents show their open subtasks | accepted |
 | [024](024-no-cancelled-status.md) | Tasks are open or done; no cancelled status | accepted |
-| [025](025-five-second-linger.md) | Tasks leaving a view linger for 5 seconds | accepted |
+| [025](025-five-second-linger.md) | Tasks leaving a view linger for 5 seconds | accepted; amended by 036 |
 | [026](026-enter-finishes-entry.md) | In the entry row, Enter finishes and ⇧Enter adds another | accepted |
 | [027](027-agent-facing-names-use-cinnabar.md) | The MCP server and the agent's system user are named after the app | accepted; last point superseded by 029 |
 | [028](028-task-created-at-column.md) | Tasks keep their own creation time, so an import restores it | accepted |
@@ -37,6 +37,7 @@
 | [033](033-trash-for-deleted-tasks.md) | Deleted tasks go to a Trash; "Delete forever" hides them for good; Help gets its own screen | accepted |
 | [034](034-no-sql-tab.md) | No SQL tab in the view editor; raw SQL lives in the text filter, with relative dates | accepted |
 | [035](035-times-of-day-and-timezones.md) | Dates can carry a time of day (floating for do, fixed for due and deadline); a synced home timezone | accepted |
+| [036](036-completing-is-instant.md) | Completing or reopening a task is instant; the countdown is only for edits | proposed |
 
 ## Rules
 

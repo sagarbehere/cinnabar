@@ -37,10 +37,9 @@ test.describe('keyboard only', () => {
     await page.keyboard.press('Enter');
     await expect(row(page, 'Collect screenshots').locator('.chip', { hasText: 'P2' })).toBeVisible();
 
-    // Complete with X: it stays visible, struck through, while its countdown runs ([UI-17]).
+    // Complete with X: it leaves the view at once ([CMD-33]).
     await page.keyboard.press('x');
-    await expect(row(page, 'Collect screenshots')).toHaveClass(/struck/);
-    await expect(row(page, 'Collect screenshots').getByRole('checkbox')).toHaveAttribute('aria-checked', 'true');
+    await expect(row(page, 'Collect screenshots')).toHaveCount(0);
 
     // Undo brings it back to open.
     await page.keyboard.press(`${mod}+z`);

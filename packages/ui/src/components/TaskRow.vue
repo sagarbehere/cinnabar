@@ -31,7 +31,7 @@ const props = defineProps<{
   /** A short label after the title (e.g. "new parent" while dragging). */
   badge?: string | undefined;
   /** [UI-17], [UI-42] The task no longer matches the view and is about to leave it. */
-  linger?: { kind: 'done' | 'moved'; destination?: string | undefined; startedAt: number | null; durationMs: number } | undefined;
+  linger?: { kind: 'moved'; destination?: string | undefined; startedAt: number | null; durationMs: number } | undefined;
 }>();
 const emit = defineEmits<{
   select: [event: MouseEvent];

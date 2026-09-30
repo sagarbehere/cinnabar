@@ -58,9 +58,10 @@ Day 4 (2026-09-30):
 - **Settings** (2026-09-30): Data's imports have real "Choose file…" buttons; Properties lists yours before the built-in fields, like Views ([PROP-19], a recorded deviation from `paper-properties`); both use the headings "Yours" and "Built-in" ([UI-58]). Settings → Views is a list and a panel like Properties, with the filter only in the panel and Reset/Delete asking once more ([UI-58], owner's choice after a render); its "Edit view…" and "New view" return to it after Save, Cancel or Esc (`editor.returnTo`). The Settings title always says "Settings", with the tabs on their own line under it, so they don't move between sections ([UI-64], the owner's layout).
 - **The open-subtasks chip** (2026-09-30, owner's choice, option 2 of 3): the number is unchanged (ADR 023), but its tooltip adds "· N in this view" when the view shows fewer ([UI-10]; `Outline.shownBelow` from `displayOutline`). Prompted by the Inbox showing 11 tasks next to a parent's 12.
 - **Filters and SQL** (ADR 034, accepted 2026-09-30): the SQL tab is gone. "Show SQL" under the Text tab shows the compiled SQL read-only ([UI-41]); raw SQL is `sql:"…"` in the text, and fragments may use `:today` … `:end_of_month`, bound as parameters at compile time (`bindDateNames` in filter `compile.ts`, validated in `checkReadOnlySql`, [FILT-19]); Help → Filter syntax has an SQL section. Why: an edited SQL tab froze relative dates. Date comparisons compile to half-open ranges, so `do > today` shows as `do_date >= <tomorrow>` (the owner asked; it's not a timezone issue).
+- **Completing is instant** (ADR 036, proposed, 2026-09-30): no countdown for completed or reopened tasks, a named Undo toast ("Completed “X” and N subtasks"), the ring only for created and edited tasks ([CMD-33], [UI-17]). A same-spot checkbox click within `CLICK_GUARD_MS` (500 ms, ui `timing.ts`) after a row leaves is ignored (`toggleFromList` in `App.vue`, `justShifted()` in the store). Why: the owner caught themselves waiting for the ring.
 - **Robustness from the bug review** (see "Bug patterns" below): a refresh never discards what the user is in the middle of ([UI-53]); the picker's Enter always picks the top match; siblings are drawn in stored order-key order.
 
-**Checks now (2026-09-30, end of day 4):** `npm run verify` passes (284 unit tests, 252 E2E tests in Chromium and WebKit, 62 visual snapshots); spec:check: 271 spec IDs, 234 tested, 13 manual, 24 scheduled for later phases. The macOS app is rebuilt.
+**Checks now (2026-09-30, end of day 4):** `npm run verify` passes (285 unit tests, 256 E2E tests in Chromium and WebKit, 61 visual snapshots); spec:check: 272 spec IDs, 235 tested, 13 manual, 24 scheduled for later phases. The macOS app is rebuilt.
 
 ## Where the newer mechanisms live
 
@@ -80,6 +81,8 @@ Not obvious from the spec; read these before changing the list:
 - **Built-in views** ([VIEW-02], ADR 032): nothing may assume a built-in exists (they can be deleted); the fallback view is Today, else the first view left. `ensureBuiltinViews` creates only missing rows (a deleted row counts as present); `restoreBuiltinViewsTx` undeletes; `retireOldBuiltinViews` runs on load and refresh.
 
 ## Waiting on the owner
+
+0. **ADR 036 (completing is instant), proposed 2026-09-30:** built at the owner's request; to accept.
 
 
 1. **Two weeks of daily use of the macOS app** (a Phase 3 exit criterion), which started 2026-09-27 (so until about 2026-10-11). The owner reports bugs and design issues as they come; fix them before Phase 4.
@@ -103,7 +106,7 @@ The owner keeps notes about the app as tasks under "CM-Todo development". Seen i
 
 Known consequences of the current design; documented, not bugs, but likely sources of the next feedback:
 
-- **Lingering after edits ([UI-46]):** every edit that takes a task out of the view keeps it in place for 5 seconds, even while it stays selected (ADR 025's "revisit if").
+- **Lingering after edits ([UI-46]):** every edit that takes a task out of the view keeps it in place for 5 seconds, even while it stays selected (ADR 025's "revisit if"). Completing no longer lingers (ADR 036).
 - **Inherited dates:** subtasks inherit a parent's due date and deadline, so on the parent's due day the whole open branch shows in Today.
 - **Dragging an Inbox task to Anytime doesn't file it** (it already matches Anytime); `E`, a tag, a do date or Someday files it ([VIEW-12]).
 - **Removing a task's only date or tag** sends it back to the Inbox if it was never marked processed.
@@ -176,4 +179,4 @@ Most bugs found during the daily-use fixes fell into these patterns. Check new w
   - `?seed=fixture&today=2026-09-27`: fixture data, fixed date;
   - `?seed=large`;
   - `?linger=1500`: shorter countdowns for tests.
-- **Every ADR (000–035) is accepted.** ADR 035 (times of day) is scheduled for Phase 4. ADR 031's migration is replaced by 032. ADR 019 is partly superseded by 020 and amended by 021 and 025; ADR 023 supersedes OQ-02. **Open questions:** OQ-18 (a small local AI model for typed input) is deferred until after Phase 4; all others are resolved.
+- **Every ADR (000–035) is accepted; 036 is proposed.** ADR 035 (times of day) is scheduled for Phase 4. ADR 031's migration is replaced by 032. ADR 019 is partly superseded by 020 and amended by 021 and 025; ADR 023 supersedes OQ-02. **Open questions:** OQ-18 (a small local AI model for typed input) is deferred until after Phase 4; all others are resolved.

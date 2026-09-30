@@ -1,6 +1,6 @@
 # 025. Tasks leaving a view linger for 5 seconds
 
-- Status: accepted (by owner, 2026-09-28)
+- Status: accepted (by owner, 2026-09-28); amended by ADR 036 (completing no longer lingers)
 - Date: 2026-09-28
 - Amends: the countdown length in ADR 019 decision 7 and ADR 021.
 

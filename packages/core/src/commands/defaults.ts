@@ -9,7 +9,7 @@ import { exportData, importData } from '../export';
 import { changePropertyTypeTx, deletePropertyTx, renamePropertyKeyTx, updatePropertyTx, type PropertyEdit } from '../properties';
 import { setInheritedTx, setWeekStartTx } from '../settings';
 import {
-  completeTaskTx, createPropertyTx, createTaskTx, deleteTaskTx, emptyTrashTx, purgeTaskTx, restoreTaskTx, indentTx, inTx, moveTaskTx, outdentTx, planListDrop, reopenTaskTx, setFlagTx,
+  completeTaskTx, createPropertyTx, createTaskTx, deleteTaskTx, emptyTrashTx, purgeTaskTx, restoreTaskTx, indentTx, inTx, moveTaskTx, openDescendantIds, outdentTx, planListDrop, reopenTaskTx, setFlagTx,
   normalizeTag, setPropertyTx, setTagsTx, tagsOf, updateTaskTx, type DropPlacement, type NewProperty, type Position,
 } from '../tasks';
 import { descendantIds, getTask, queryTasks, type PropertyDef } from '../query';
@@ -209,7 +209,15 @@ export function createDefaultRegistry(): CommandRegistry {
       // [CMD-26] Complete the open ones if there are any; reopen only when all are done.
       const tasks = (await Promise.all(ctx.selection.map((id) => getTask(ctx.core, schema, id)))).filter((t) => t !== undefined);
       const anyOpen = tasks.some((t) => t.status === 'open');
-      await undoable(ctx, anyOpen ? 'Complete' : 'Reopen', async (tx) => {
+      // [CMD-33] The toast names what happened: the task (and the open subtasks completed with it), or how many.
+      const acted = tasks.filter((t) => (anyOpen ? t.status === 'open' : true));
+      const [only] = acted;
+      let label = `${anyOpen ? 'Completed' : 'Reopened'} ${acted.length} tasks`;
+      if (acted.length === 1 && only) {
+        const below = anyOpen && (args?.subtasks ?? 'all') === 'all' ? (await openDescendantIds(ctx.core, only.id)).length : 0;
+        label = `${named(anyOpen ? 'Completed' : 'Reopened', String(only.title))}${below ? ` and ${below} subtask${below === 1 ? '' : 's'}` : ''}`;
+      }
+      await undoable(ctx, label, async (tx) => {
         for (const task of tasks) {
           if (anyOpen && task.status === 'open') await completeTaskTx(tx, ctx.core, task.id, { subtasks: args?.subtasks ?? 'all' });
           else if (!anyOpen) await reopenTaskTx(tx, ctx.core, task.id);

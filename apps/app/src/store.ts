@@ -11,7 +11,7 @@ import {
 import { compileFilter, evaluateFilter, type Filter, type TaskRow } from '@cinnabar/filter';
 import type { StorageAdapter } from '@cinnabar/storage';
 import {
-  buildRows, changeRow, draggedSubtree, LINGER_MS, dropToastText, formatDeletedAt, listDropAt, type ListDrop, filterSummary, formatDayDate, parseDateInput, propertyText, rowChips, taskOfKey,
+  buildRows, changeRow, CLICK_GUARD_MS, draggedSubtree, LINGER_MS, dropToastText, formatDeletedAt, listDropAt, type ListDrop, filterSummary, formatDayDate, parseDateInput, propertyText, rowChips, taskOfKey,
   type EditableProperty, type IconName, type ListRow, type PickerItem, type PreviewRow, type PropertyUsageInfo, type RowData,
   type RuleCheck, type RuleRow, type HelpPageKey, type SettingsSection, type SettingsView, type SettingsViewGroup, type ThemePreference, type TypePreview, type ViewDraft,
 } from '@cinnabar/ui';
@@ -40,7 +40,7 @@ export interface AppOptions {
 
 /** [UI-17] A task that stopped matching the view, kept in place until its countdown ends. */
 export interface Linger {
-  kind: 'done' | 'moved';
+  kind: 'moved';
   /** [UI-42] Where a new task went, e.g. "Upcoming · Tue 29 Sep". */
   destination?: string;
   /** Whether a toast already explained it (then none when the countdown ends). */
@@ -147,6 +147,11 @@ export async function createAppStore(o: AppOptions) {
   });
 
   const view = computed(() => state.views.find((v) => v.id === state.viewId));
+  /** [CMD-33] When a row last left the list: checkbox clicks right after it are ignored. */
+  let rowLeftAt = 0;
+  /** The view the outline was last loaded for (switching views isn't rows leaving). */
+  let outlineOf = '';
+  const justShifted = () => Date.now() - rowLeftAt < CLICK_GUARD_MS;
   const builtinKey = (id: string) => builtinKeyOf.get(id);
 
   // ---------------------------------------------------------------- loading
@@ -189,7 +194,11 @@ export async function createAppStore(o: AppOptions) {
       ...(groupField ? { groupField } : {}),
     }).catch((): Outline => ({ items: [], count: 0 }));
     const before = navigable.value;
+    const was = outlineOf === v.id ? state.outline.map((i) => i.id) : [];
     state.outline = outline.items;
+    outlineOf = v.id;
+    const now = new Set(state.outline.map((i) => i.id));
+    if (was.some((id) => !now.has(id))) rowLeftAt = Date.now(); // [CMD-33] a row left this view's list
     state.count = outline.count;
     state.shownBelow = outline.shownBelow ?? {}; // [UI-10] for the open-subtasks chip's label
     followList(before);
@@ -520,13 +529,11 @@ export async function createAppStore(o: AppOptions) {
   async function runNow(id: string, args?: unknown, rethrow = false, selection?: readonly string[], onView?: View) {
     // A command for the list (from the palette or a key) first goes back to it from the Trash or Help.
     if ((state.screen === 'trash' || state.screen === 'help') && !staysOnScreen(id)) closeScreen();
-    const completing = id === 'task.toggleComplete' ? state.selection.filter((s) => state.rows.get(s)?.status === 'open') : [];
     const matchedBefore = lingersAfterEdit(id, args) ? matchedInView() : [];
     const viewBefore = state.viewId;
     try {
       const before = undo.version; // not nextUndo: two commands in a row can share a label
       await registry.run(id, onView ? context([], onView) : context(selection), args);
-      completing.forEach((c) => state.lingering.set(c, { kind: 'done', startedAt: null })); // [UI-17]
       if (matchedBefore.length && state.viewId === viewBefore && undo.version !== before) await lingerIfLeft(matchedBefore); // [UI-46]
       // Refresh right away after data changes (the live query would catch them too, a moment later).
       const changedData = id === 'edit.undo' || id === 'edit.redo' || undo.version !== before || createdId !== null;
@@ -1669,7 +1676,7 @@ export async function createAppStore(o: AppOptions) {
   return {
     state, schema, view, listRows, rowData, sidebar, header, detail, registry, undo, context, run, runKey, refresh, loadRows, select,
     selectView, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews, viewActions, quick, countText, bulk, entry, entryRow, onPick, pickField, isEditing, toast, platform: o.platform,
-    openViewEditor, editorChange, saveView, closeScreen, openSettings, openTrash, openHelp, trashRows, trashActions, settingsSection, selectProperty, settingsActions,
+    justShifted, openViewEditor, editorChange, saveView, closeScreen, openSettings, openTrash, openHelp, trashRows, trashActions, settingsSection, selectProperty, settingsActions,
     editableProperties, builtinInherited, shortcutGroups, keyOf, lingerMs, startDrag, dragOver, endDrag, cancelDrag, dragView,
   };
 }

@@ -25,7 +25,7 @@ const props = defineProps<{
   activeId: string | null;
   editingId: string | null;
   /** [UI-17] Tasks that stopped matching during this visit, with their countdowns. */
-  lingering: ReadonlyMap<string, { kind: 'done' | 'moved'; destination?: string | undefined; startedAt: number | null }>;
+  lingering: ReadonlyMap<string, { kind: 'moved'; destination?: string | undefined; startedAt: number | null }>;
   /** How long a countdown lasts. */
   lingerMs?: number | undefined;
   /**
@@ -359,7 +359,7 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
           :join-below="selected.has(r.row.id) && selectedAt(r.index + 1)"
           :editing="editingKey === r.row.key"
           :dimmed="r.row.item.dimmed"
-          :struck="lingering.get(r.row.id)?.kind === 'done' || r.row.item.completed === true"
+          :struck="r.row.item.completed === true"
           :linger="lingerOf(r.row.id)"
           :badge="drag?.newParentId === r.row.id ? 'new parent' : undefined"
           @select="(e: MouseEvent) => r.row.kind === 'task' && onSelect(r.row.key, e)"

@@ -1,6 +1,6 @@
 # 019. The Inbox is an explicit flag; Today includes due and deadline; tasks that stop matching linger with a countdown
 
-- Status: accepted (by owner, 2026-09-27); partly superseded by ADR 020 (processing rules, Inbox and Anytime filters, per-task flag); decision 7 amended by ADR 021 (edits linger; the countdown pauses only while editing) and ADR 025 (5-second countdown)
+- Status: accepted (by owner, 2026-09-27); partly superseded by ADR 020 (processing rules, Inbox and Anytime filters, per-task flag); decision 7 amended by ADR 021 (edits linger; the countdown pauses only while editing) and ADR 025 (5-second countdown); completed tasks' lingering amended by ADR 036 (completing is instant)
 - Date: 2026-09-27
 
 ## Context

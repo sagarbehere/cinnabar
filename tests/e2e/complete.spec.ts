@@ -1,24 +1,62 @@
 import { expect, row, test } from './support';
 
+const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
+
 test.describe('completing', () => {
-  test('[UI-17] a completed task stays struck through in the view; reopening it removes the strikethrough at once', async ({ app: page }) => {
+  test('[CMD-33] completing removes the task at once, with a named Undo toast; Undo brings it back', async ({ app: page }) => {
+    const task = row(page, 'Call electrician about the inverter');
+    await task.getByRole('checkbox').click();
+    await expect(task).toHaveCount(0); // no countdown, no strikethrough
+    await expect(page.getByRole('status')).toContainText('Completed “Call electrician about the inverter”');
+    await page.getByRole('status').getByRole('button', { name: 'Undo' }).click();
+    await expect(task).toBeVisible();
+    await expect(task.getByRole('checkbox')).toHaveAttribute('aria-checked', 'false');
+
+    // A parent: its open subtasks are completed with it, and the toast says so.
+    await row(page, 'Evolu spike').getByRole('checkbox').click();
+    await expect(page.getByRole('status')).toContainText(/Completed “Evolu spike” and \d+ subtasks/);
+  });
+
+  test('[CMD-33] a view that still lists done tasks keeps the task, checked; reopening is instant too', async ({ app: page }) => {
+    await page.keyboard.press(`${mod}+7`); // All tasks
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('All tasks');
     const task = row(page, 'Call electrician about the inverter');
     const box = task.getByRole('checkbox');
-
     await box.click();
     await expect(box).toHaveAttribute('aria-checked', 'true');
-    await expect(task).toHaveClass(/struck/);
-
-    // Clicking again reopens it: no checkmark and no strikethrough, without leaving the view.
+    await expect(task).toBeVisible();
+    await page.waitForTimeout(600); // past the click guard
     await box.click();
     await expect(box).toHaveAttribute('aria-checked', 'false');
-    await expect(task).not.toHaveClass(/struck/);
+    await expect(page.getByRole('status')).toContainText('Reopened “Call electrician about the inverter”');
 
-    // The same after Undo.
-    await box.click();
-    await expect(task).toHaveClass(/struck/);
-    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
-    await expect(box).toHaveAttribute('aria-checked', 'false');
-    await expect(task).not.toHaveClass(/struck/);
+    await page.keyboard.press(`${mod}+6`); // Logbook: reopening takes a task out at once
+    const done = page.locator('[role=treeitem]:not(.dimmed)').first(); // a done task, not a parent shown for context
+    await expect(done.getByRole('checkbox')).toHaveAttribute('aria-checked', 'true'); // the Logbook's list has loaded
+    const title = await done.locator('.title').innerText();
+    await done.getByRole('checkbox').click();
+    await expect(row(page, title)).toHaveCount(0);
+  });
+
+  test('[CMD-33] a checkbox click right after a row leaves is ignored, so a quick second click completes nothing', async ({ app: page }) => {
+    const first = row(page, 'Call electrician about the inverter');
+    // The row drawn right below it: the one that slides up under the pointer.
+    const belowId = await first.evaluate((el) => {
+      const rows = [...document.querySelectorAll('[role=treeitem]')];
+      return rows[rows.indexOf(el) + 1]!.id;
+    });
+    const below = page.locator(`[id="${belowId}"]`);
+    const box = (await first.getByRole('checkbox').boundingBox())!;
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    await page.mouse.click(x, y);
+    await expect(first).toHaveCount(0);
+    await page.mouse.click(x, y); // at once: the row below is now under the pointer
+    await page.waitForTimeout(300);
+    await expect(below.getByRole('checkbox')).toHaveAttribute('aria-checked', 'false');
+    await expect(page.getByRole('status')).toContainText('Completed “Call electrician about the inverter”'); // only that one
+    // A deliberate click a moment later works as usual.
+    await page.waitForTimeout(600);
+    await below.getByRole('checkbox').click();
+    await expect(below).toHaveCount(0);
   });
 });

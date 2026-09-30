@@ -41,23 +41,28 @@ test.describe('Inbox and leaving a view', () => {
     await expect(row(page, 'Book flights')).toBeVisible();
   });
 
-  test('[UI-17] a completed task stays struck through with a countdown, then leaves, even while selected', async ({ page }) => {
+  test('[CMD-33] X completes and removes a task at once; the next is selected, so X X X runs down the list', async ({ page }) => {
     await open(page);
-    const task = row(page, 'Call electrician about the inverter');
-    await task.click();
-    await page.keyboard.press('x');
-    await expect(task).toHaveClass(/struck/);
-    await expect(task.locator('.countdown')).toBeVisible();
-    await expect(task).toHaveAttribute('aria-selected', 'true');
-    await expect(task.locator('.remaining')).toHaveClass(/running/); // selection doesn't pause it
-    await expect(task).toHaveCount(0, { timeout: LINGER * 4 });
+    await row(page, 'Call electrician about the inverter').click();
+    const selected = page.getByRole('treeitem', { selected: true });
+    for (let i = 0; i < 3; i++) {
+      const t = await selected.locator('.title').innerText();
+      await page.keyboard.press('x');
+      await expect(row(page, t)).toHaveCount(0); // gone at once: no countdown to wait for
+      await expect(page.locator('.countdown')).toHaveCount(0);
+      await expect(selected).toHaveCount(1); // [UI-48] the next task is selected, ready for the next X
+      await expect(selected.locator('.title')).not.toHaveText(t);
+    }
   });
 
   test('[UI-17] the countdown pauses while the task is being edited and restarts after', async ({ page }) => {
     await open(page);
     const task = row(page, 'Call electrician about the inverter');
     await task.click();
-    await page.keyboard.press('x');
+    await page.keyboard.press('d'); // a do date moves it out of Today, so it lingers
+    await pickerOpen(page, 'Do date');
+    await page.getByRole('option', { name: /Tomorrow/ }).click();
+    await expect(task.locator('.countdown')).toBeVisible();
     await page.keyboard.press('Enter'); // rename (the title is now an input, so find the row by selection)
     const editing = page.getByRole('treeitem', { selected: true });
     await expect(editing.getByRole('textbox', { name: 'Title' })).toBeFocused();

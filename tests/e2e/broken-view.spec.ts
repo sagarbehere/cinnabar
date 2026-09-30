@@ -29,7 +29,7 @@ test('[PROP-18] with a view that needs repair, the list, counts and leaving a vi
 
   await page.keyboard.press(`${mod}+4`);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anytime');
-  // The list still updates: a new task appears, and completing one shows it checked.
+  // The list still updates: a new task appears, and completing one removes it ([CMD-33]).
   await page.keyboard.press(`${mod}+n`);
   await entryOpen(page);
   await page.keyboard.type('Brand new task');
@@ -37,7 +37,7 @@ test('[PROP-18] with a view that needs repair, the list, counts and leaving a vi
   await page.keyboard.press('Escape');
   await expect(row(page, 'Brand new task')).toBeVisible();
   await row(page, 'Brand new task').getByRole('checkbox').click();
-  await expect(row(page, 'Brand new task').getByRole('checkbox')).toHaveAttribute('aria-checked', 'true');
+  await expect(row(page, 'Brand new task')).toHaveCount(0);
 
   // Leaving the view still lingers, with the pane open, and no error.
   const task = row(page, 'Clean up photo library');

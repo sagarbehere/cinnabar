@@ -1,6 +1,6 @@
 # 021. Edited tasks linger too; the countdown pauses only while editing
 
-- Status: accepted (by owner, 2026-09-28); its countdown length amended by ADR 025 (5 seconds)
+- Status: accepted (by owner, 2026-09-28); its countdown length amended by ADR 025 (5 seconds); amended by ADR 036 (the countdown is only for created and edited tasks)
 - Date: 2026-09-28
 - Amends: ADR 019 decision 7.
 

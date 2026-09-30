@@ -4,3 +4,9 @@
  * the dev-only `?linger=` URL hook).
  */
 export const LINGER_MS = 5_000;
+
+/**
+ * [CMD-33] After a row leaves the list, clicks on a checkbox are ignored this long: the row below
+ * has just slid under the pointer, and a quick double-click must not complete it too.
+ */
+export const CLICK_GUARD_MS = 500;

@@ -90,6 +90,20 @@ function download(name: string, text: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+// [CMD-33] A checkbox click at the same spot as the last one, right after a row left the list, is
+// the row below sliding under a pointer that didn't move: ignore it.
+let pointer = { x: -1, y: -1 };
+let lastToggle = { x: -100, y: -100 };
+window.addEventListener('pointerdown', (e) => (pointer = { x: e.clientX, y: e.clientY }), { capture: true });
+function toggleFromList(id: string) {
+  const s = store.value!;
+  const samePlace = Math.hypot(pointer.x - lastToggle.x, pointer.y - lastToggle.y) < 6;
+  if (s.justShifted() && samePlace) return;
+  lastToggle = pointer;
+  s.select(id, 'replace');
+  void s.run('task.toggleComplete');
+}
+
 function closeScreen() {
   store.value?.closeScreen();
   void focusList();
@@ -285,7 +299,7 @@ async function rename(id: string, title: string) {
       :linger-ms="store.lingerMs"
       :drag="store.dragView.value?.list"
       @select="(id, mode) => store!.select(id, mode)"
-      @toggle-complete="(id) => (store!.select(id, 'replace'), store!.run('task.toggleComplete'))"
+      @toggle-complete="toggleFromList"
       @toggle-expand="(id) => (store!.select(id, 'replace'), store!.run(store!.state.collapsed.has(id) ? 'tree.expand' : 'tree.collapse'))"
       @rename="rename"
       @cancel-rename="(store.state.editingId = null), focusList()"
