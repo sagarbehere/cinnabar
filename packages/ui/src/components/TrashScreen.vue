@@ -1,0 +1,211 @@
+<script setup lang="ts">
+// [UI-63] The Trash (ADR 033): deleted branches, newest first, with Restore and Delete forever.
+// Keys ([CMD-32]) come from the command registry through the app, like the list's.
+import { ContextMenuContent, ContextMenuItem, ContextMenuPortal, ContextMenuRoot, ContextMenuTrigger } from 'reka-ui';
+import { inject, nextTick, ref, watch } from 'vue';
+import { KEY_OF, useKeyHint } from '../logic/key-hints';
+import Icon from './Icon.vue';
+
+export interface TrashRow {
+  id: string;
+  title: string;
+  /** Subtasks deleted with it. */
+  subtasks: number;
+  /** "Today 14:05", "Mon 28 Sep", "Deleted earlier". */
+  when: string;
+}
+
+const props = defineProps<{ rows: readonly TrashRow[]; selected: string | null }>();
+const emit = defineEmits<{ select: [id: string]; restore: [id: string]; purge: [id: string]; empty: [] }>();
+const hint = useKeyHint(); // [UI-61]
+const keyOf = inject(KEY_OF, () => undefined);
+
+const list = ref<HTMLElement>();
+/** The list takes the keyboard focus, so the app's keys (↑ ↓ R ⌫ Esc) apply to it. */
+function focus() {
+  list.value?.focus();
+}
+defineExpose({ focus });
+
+// Keep the selected row in sight when the keys move it.
+watch(() => props.selected, (id) => nextTick(() => {
+  if (id) list.value?.querySelector(`[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' });
+}));
+
+const count = (n: number) => `${n} ${n === 1 ? 'item' : 'items'}`;
+const subtasks = (n: number) => (n ? ` and ${n} ${n === 1 ? 'subtask' : 'subtasks'}` : '');
+</script>
+
+<template>
+  <section class="trash" aria-label="Trash">
+    <header class="header">
+      <div class="titles">
+        <div class="title-row">
+          <span class="glyph"><Icon name="trash" :size="26" :stroke="1.5" /></span>
+          <h1 class="title">Trash</h1>
+        </div>
+        <div class="subtitle">{{ count(rows.length) }}</div>
+      </div>
+      <button v-if="rows.length" type="button" class="empty-button" @click="emit('empty')">Empty trash</button>
+    </header>
+
+    <ContextMenuRoot>
+      <ContextMenuTrigger as-child>
+        <div ref="list" class="rows" role="listbox" aria-label="Deleted tasks" tabindex="0">
+          <div
+            v-for="r in rows"
+            :key="r.id"
+            :data-id="r.id"
+            class="row"
+            role="option"
+            :aria-selected="r.id === selected ? 'true' : 'false'"
+            @click="emit('select', r.id), focus()"
+            @contextmenu="emit('select', r.id)"
+          >
+            <span class="name"><span class="task-title">{{ r.title }}</span><span class="more">{{ subtasks(r.subtasks) }}</span></span>
+            <span class="actions">
+              <button type="button" class="act" :title="hint('Restore', 'trash.restore')" @click.stop="emit('restore', r.id)">Restore</button>
+              <button type="button" class="act danger" :title="hint('Delete forever', 'trash.purge')" @click.stop="emit('purge', r.id)">Delete forever</button>
+            </span>
+            <span class="when">{{ r.when }}</span>
+          </div>
+          <div v-if="!rows.length" class="nothing">Nothing in the Trash</div>
+        </div>
+      </ContextMenuTrigger>
+      <ContextMenuPortal>
+        <ContextMenuContent v-if="selected" class="cm-menu" aria-label="Deleted task actions" @close-auto-focus.prevent="focus()">
+          <ContextMenuItem class="cm-item" @select="emit('restore', selected)"><span>Restore</span><span class="cm-keys">{{ keyOf('trash.restore') }}</span></ContextMenuItem>
+          <ContextMenuItem class="cm-item" @select="emit('purge', selected)"><span>Delete forever</span><span class="cm-keys">{{ keyOf('trash.purge') }}</span></ContextMenuItem>
+        </ContextMenuContent>
+      </ContextMenuPortal>
+    </ContextMenuRoot>
+  </section>
+</template>
+
+<style scoped>
+.trash {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.header {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 44px 48px 8px;
+}
+
+.titles {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.glyph {
+  display: flex;
+  color: var(--mute);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 38px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.subtitle {
+  padding-left: 38px;
+  font-size: 14px;
+  color: var(--mute);
+}
+
+.empty-button,
+.act {
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.rows {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 36px 32px;
+  outline: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--row-h);
+  padding: 0 12px;
+  border-radius: var(--radius-row);
+  cursor: default;
+  user-select: none;
+}
+
+.row[aria-selected='true'] {
+  background: var(--row-sel);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+}
+
+.more,
+.when {
+  color: var(--mute);
+}
+
+.when {
+  flex-shrink: 0;
+  font-size: 13px;
+}
+
+.actions {
+  display: none;
+  gap: 6px;
+}
+
+.row:hover .actions,
+.row[aria-selected='true'] .actions {
+  display: flex;
+}
+
+.act {
+  height: 26px;
+  padding: 0 10px;
+  font-size: 12.5px;
+}
+
+.act.danger {
+  color: var(--red);
+}
+
+.nothing {
+  padding: 24px 12px;
+  color: var(--mute);
+}
+</style>

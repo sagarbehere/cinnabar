@@ -90,7 +90,7 @@ tree(id, root_id, depth, path, ancestor_ids${extra(treeCols)}) AS (
 ),
 tasks_v AS (
   SELECT t.id, t.parent_id, t.order_key, t.title, t.notes, t.status, t.completed_at, t.do_time,
-         t.recurrence, t.created_by, t.updated_by,
+         t.recurrence, t.created_by, t.updated_by, t.deleted_at, t.purged_at,
          ${builtinColumns.join(',\n         ')},
          coalesce(t.created_at, t.createdAt) AS created_at, coalesce(t.updatedAt, t.createdAt) AS updated_at,
          (SELECT coalesce(json_group_array(tag), '[]') FROM (SELECT tag FROM task_tag

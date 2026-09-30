@@ -32,6 +32,8 @@ const ui: UiActions = {
   pickSidebarGroup: () => void uiCalls.push('group'),
   selectAll: () => void uiCalls.push('select all'),
   openQuickFilter: () => void uiCalls.push('quick filter'),
+  openTrash: () => void uiCalls.push('trash'),
+  openHelp: (p) => void uiCalls.push(`help ${p ?? ''}`),
 };
 
 beforeEach(async () => {
@@ -81,12 +83,14 @@ const KEYMAP: [string, string[]][] = [
   ['edit.redo', ['Shift+Mod+Z']],
   ['task.markProcessed', ['E']],
   ['help.shortcuts', ['?']],
+  ['trash.restore', ['R']],
+  ['trash.purge', ['Backspace', 'Delete']],
 ];
 
 describe('registry', () => {
   it('[CMD-01] every keymap action is a registered command, and the palette is built from the registry', () => {
     for (const [id] of KEYMAP) expect(registry.get(id), id).toBeDefined();
-    const everything = { ...ctx, selection: ['x'], view: { sort: { kind: 'manual' } } as View };
+    const everything = { ...ctx, selection: ['x'], view: { sort: { kind: 'manual' } } as View, trash: { selected: 'x' } };
     expect(registry.available(everything).map((c) => c.id)).toEqual(expect.arrayContaining(KEYMAP.map(([id]) => id).filter((id) => id !== 'edit.undo' && id !== 'edit.redo')));
     expect(registry.get('task.delete')).toBeDefined(); // actions without a default key are still commands
   });
@@ -160,6 +164,29 @@ describe('registry', () => {
     await run('selection.down');
     await run('task.setDoDate', undefined, { selection: ['a'] });
     expect(uiCalls).toEqual(['palette', 'select 1 false', 'picker do_date']);
+  });
+});
+
+describe('trash commands', () => {
+  it('[CMD-32] Restore (R) and Delete forever (⌫) act on the Trash\'s selected row; Empty trash on all', async () => {
+    const a = await t.task({ title: 'Plan trip' });
+    const b = await t.task({ title: 'Old notes' });
+    await run('task.delete', undefined, { selection: [a] });
+    await run('task.delete', undefined, { selection: [b] });
+    expect(registry.commandForKeys('R', ctx)).toBeUndefined(); // the Trash isn't open
+    const inTrash = (selected: string | null) => ({ ...ctx, trash: { selected } });
+    expect(registry.commandForKeys('R', inTrash(null))).toBeUndefined(); // nothing selected in it
+    expect(registry.commandForKeys('R', inTrash(a))?.id).toBe('trash.restore');
+    expect(registry.commandForKeys('Backspace', inTrash(a))?.id).toBe('trash.purge');
+    const events: unknown[] = [];
+    const notify = (e: unknown) => void events.push(e);
+    await run('trash.restore', undefined, { trash: { selected: a }, notify });
+    await run('trash.purge', undefined, { trash: { selected: b }, notify });
+    expect(events).toEqual([{ type: 'undoable', label: 'Restored “Plan trip”' }, { type: 'undoable', label: 'Deleted “Old notes” forever' }]);
+    expect(await title(a)).toBe('Plan trip');
+    await run('task.delete', undefined, { selection: [a] });
+    await run('trash.empty', undefined, { trash: { selected: null } });
+    expect(await t.storage.query({ sql: 'SELECT count(*) AS n FROM task WHERE purged_at IS NULL AND isDeleted = 1', params: [] })).toEqual([{ n: 0 }]);
   });
 });
 

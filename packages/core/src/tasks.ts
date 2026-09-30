@@ -324,9 +324,90 @@ export async function completeTaskTx(tx: Tx, ctx: CoreContext, id: string, o: { 
 export const reopenTaskTx = (tx: Tx, ctx: CoreContext, id: string) => updateTaskTx(tx, ctx, id, { status: 'open' });
 
 /** [TREE-13] Soft-deletes the task and its whole subtree. */
+/** [TREE-13] Moves a task and its subtree to the Trash, with one `deleted_at` for all of it ([DATA-37]). */
 export async function deleteTaskTx(tx: Tx, ctx: CoreContext, id: string): Promise<void> {
   await liveTask(ctx, id);
-  for (const t of [id, ...(await descendantIds(ctx, id))]) await tx.update('task', t, { isDeleted: 1, updated_by: ctx.device });
+  const deletedAt = ctx.clock.now();
+  for (const t of [id, ...(await descendantIds(ctx, id))]) await tx.update('task', t, { isDeleted: 1, deleted_at: deletedAt, updated_by: ctx.device });
+}
+
+/**
+ * A task in the Trash and the subtasks deleted with it (the same `deleted_at`, [TREE-16]), top
+ * first. Subtasks deleted earlier on their own aren't part of it.
+ */
+export async function trashedBranch(ctx: CoreContext, id: string): Promise<string[]> {
+  const rows = await ctx.storage.query<{ id: string }>({
+    sql: `WITH RECURSIVE branch(id, deleted_at) AS (
+            SELECT id, deleted_at FROM task WHERE id = ? AND isDeleted = 1 AND purged_at IS NULL
+            UNION SELECT c.id, c.deleted_at FROM task c JOIN branch b ON c.parent_id = b.id
+              WHERE c.isDeleted = 1 AND c.purged_at IS NULL AND c.deleted_at IS b.deleted_at)
+          SELECT id FROM branch`,
+    params: [id],
+  });
+  if (!rows.length) throw new CoreError('That task isn’t in the Trash.');
+  return rows.map((r) => r.id);
+}
+
+/**
+ * [TREE-16] Restores a task and the subtasks deleted with it: back under its parent if the parent
+ * is live, otherwise as a top-level task in the Inbox.
+ */
+export async function restoreTaskTx(tx: Tx, ctx: CoreContext, id: string): Promise<void> {
+  const [top, ...rest] = await trashedBranch(ctx, id);
+  const [row] = await ctx.storage.query<{ parent_id: string | null }>({ sql: 'SELECT parent_id FROM task WHERE id = ?', params: [top as string] });
+  const parent = row?.parent_id ?? null;
+  const parentLive = parent !== null && (await ctx.storage.query({ sql: 'SELECT 1 FROM task WHERE id = ? AND isDeleted IS NOT 1', params: [parent] })).length > 0;
+  const back = { isDeleted: 0, deleted_at: null, updated_by: ctx.device };
+  await tx.update('task', top as string, parent === null || parentLive
+    ? back
+    : { ...back, parent_id: null, order_key: await orderKeyFor(ctx, null, 'last'), inbox: 1 });
+  for (const t of rest) await tx.update('task', t, back);
+}
+
+/** [TREE-17] Deletes a task in the Trash forever, with the subtasks deleted with it. */
+export async function purgeTaskTx(tx: Tx, ctx: CoreContext, id: string): Promise<void> {
+  const purgedAt = ctx.clock.now();
+  for (const t of await trashedBranch(ctx, id)) await tx.update('task', t, { purged_at: purgedAt, updated_by: ctx.device });
+}
+
+/** [TREE-17] "Empty trash": every task in the Trash is deleted forever. */
+export async function emptyTrashTx(tx: Tx, ctx: CoreContext): Promise<void> {
+  const purgedAt = ctx.clock.now();
+  const rows = await ctx.storage.query<{ id: string }>({ sql: 'SELECT id FROM task WHERE isDeleted = 1 AND purged_at IS NULL', params: [] });
+  for (const r of rows) await tx.update('task', r.id, { purged_at: purgedAt, updated_by: ctx.device });
+}
+
+/** [UI-63] One row of the Trash: a deleted branch. */
+export interface TrashItem {
+  id: string;
+  title: string;
+  /** Null for tasks deleted before the Trash existed ("Deleted earlier"). */
+  deletedAt: string | null;
+  /** Subtasks deleted with it. */
+  subtasks: number;
+}
+
+/**
+ * [UI-63] What the Trash lists: each deleted branch once, newest first, undated ones last. A task
+ * is a row of its own unless its parent is in the Trash from the same deletion.
+ */
+export async function listTrash(ctx: CoreContext): Promise<TrashItem[]> {
+  const rows = await ctx.storage.query<{ id: string; title: string; deleted_at: string | null; subtasks: number }>({
+    sql: `WITH RECURSIVE
+            top(id) AS (
+              SELECT t.id FROM task t LEFT JOIN task p ON p.id = t.parent_id
+              WHERE t.isDeleted = 1 AND t.purged_at IS NULL
+                AND NOT (p.id IS NOT NULL AND p.isDeleted = 1 AND p.purged_at IS NULL AND p.deleted_at IS t.deleted_at)),
+            branch(top, id, deleted_at) AS (
+              SELECT t.id, t.id, t.deleted_at FROM task t JOIN top ON top.id = t.id
+              UNION SELECT b.top, c.id, c.deleted_at FROM task c JOIN branch b ON c.parent_id = b.id
+                WHERE c.isDeleted = 1 AND c.purged_at IS NULL AND c.deleted_at IS b.deleted_at)
+          SELECT t.id, t.title, t.deleted_at, (SELECT count(*) - 1 FROM branch b WHERE b.top = t.id) AS subtasks
+          FROM task t JOIN top ON top.id = t.id
+          ORDER BY t.deleted_at IS NULL, t.deleted_at DESC, t.title, t.id`,
+    params: [],
+  });
+  return rows.map((r) => ({ id: r.id, title: String(r.title ?? ''), deletedAt: r.deleted_at ?? null, subtasks: Number(r.subtasks) }));
 }
 
 // ---------------------------------------------------------------------------

@@ -25,6 +25,8 @@ export const SCHEMA: Readonly<Record<TableName, Readonly<Record<string, ColumnTy
     inbox: 'boolean', // [DATA-28] appended (ADR 019)
     someday: 'boolean', // [DATA-30] appended (ADR 020)
     created_at: 'text', // [DATA-35] appended (ADR 028): Evolu's createdAt can't be set, so imports couldn't restore it
+    deleted_at: 'text', // [DATA-37] appended (ADR 033): when it went to the Trash
+    purged_at: 'text', // [DATA-37] appended (ADR 033): when it was deleted forever
   },
   task_prop: {
     task_id: 'text',

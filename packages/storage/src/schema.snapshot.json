@@ -15,7 +15,9 @@
     "updated_by": "text",
     "inbox": "boolean",
     "someday": "boolean",
-    "created_at": "text"
+    "created_at": "text",
+    "deleted_at": "text",
+    "purged_at": "text"
   },
   "task_prop": {
     "task_id": "text",

@@ -139,15 +139,26 @@ test.describe('help', () => {
     await expect(help(page)).toHaveCount(0);
   });
 
-  test('[UI-60] ? opens Settings → Help → Keyboard shortcuts; Help also has Filter syntax', async ({ app: page }) => {
+  test('[UI-60] ? opens Help on Keyboard shortcuts; its other tab is Filter syntax; the footer icon and Esc', async ({ app: page }) => {
     await page.keyboard.press('?');
-    const settings = page.getByRole('region', { name: 'Settings' });
-    await expect(settings.getByRole('heading', { level: 1 })).toHaveText('Help');
-    const keys = settings.getByLabel('Keyboard shortcuts', { exact: true });
+    const help = page.getByRole('region', { name: 'Help', exact: true });
+    await expect(help.getByRole('heading', { level: 1 })).toHaveText('Keyboard shortcuts');
+    const keys = help.getByLabel('Keyboard shortcuts', { exact: true });
     await expect(keys).toContainText('Delete task');
     await expect(keys).toContainText('In the entry row: add it and start another');
-    await expect(keys.locator('h3')).toHaveText(['Anywhere', 'Views', 'Moving around', 'Creating', 'Changing tasks']);
-    await settings.getByRole('button', { name: 'Filter syntax' }).click();
-    await expect(settings.getByLabel('Filter syntax', { exact: true })).toContainText('title contains "invoice"');
+    await expect(keys.locator('h3')).toHaveText(['Anywhere', 'Views', 'Moving around', 'Creating', 'Changing tasks', 'In the Trash']);
+    await help.getByRole('button', { name: 'Filter syntax' }).click();
+    await expect(help.getByLabel('Filter syntax', { exact: true })).toContainText('title contains "invoice"');
+    await page.keyboard.press('Escape');
+    await expect(help).toHaveCount(0);
+    await expect(page.getByRole('tree')).toBeVisible();
+
+    // Settings has no Help any more; the footer's Help icon opens it.
+    const sidebar = page.getByRole('complementary', { name: 'Views' });
+    await sidebar.getByRole('button', { name: 'Settings' }).click();
+    await expect(page.getByRole('navigation', { name: 'Settings sections' }).getByRole('button')).toHaveText(['General', 'Views', 'Properties', 'Data']);
+    await sidebar.getByRole('button', { name: 'Help' }).click();
+    await expect(help).toBeVisible();
+    await expect(sidebar.getByRole('button', { name: 'Help' })).toHaveAttribute('title', 'Help (?)');
   });
 });

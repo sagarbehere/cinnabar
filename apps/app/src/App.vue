@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {
-  AppShell, BulkPane, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, Icon, KEY_OF, PickerDialog, PropertySettings, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, TaskList, Toast, ViewEditor, ViewHeader,
+  AppShell, BulkPane, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, KEY_OF, PickerDialog, PropertySettings, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, TaskList, Toast, ViewEditor, ViewHeader,
   browserThemeHost, startTheme,
 } from '@cinnabar/ui';
 import { FILTER_HELP, FILTER_HELP_NOTES, formatKeys } from '@cinnabar/core';
@@ -15,13 +15,15 @@ const error = ref<string | null>(null);
 /** The browser gave no persistent storage (e.g. a private window): data lives only in memory. */
 const volatile = ref(false);
 const list = ref<InstanceType<typeof TaskList>>();
+const trash = ref<InstanceType<typeof TrashScreen>>();
 const platform = /Mac|iPhone|iPad/.test(navigator.platform) ? 'mac' : 'other';
 // [UI-61] Tooltips show each control's key, from the command registry.
 provide(KEY_OF, (id) => (id.startsWith('keys:') ? formatKeys(id.slice(5), platform) : store.value?.keyOf(id)));
 
 const focusList = async () => {
   await nextTick();
-  list.value?.focus();
+  if (store.value?.state.screen === 'trash') trash.value?.focus(); // [CMD-32] its keys go to it
+  else list.value?.focus();
 };
 
 function onKey(e: KeyboardEvent) {
@@ -38,8 +40,8 @@ function onKey(e: KeyboardEvent) {
   // that closes a picker must not also close the pane behind it.
   if ((e.target as Element | null)?.closest?.('[role=menu], [role=dialog]')) return;
   if (s.state.editingId) return; // an inline edit has started, even if its input isn't focused yet
-  if (s.state.screen !== 'list') {
-    // The editor and settings handle their own keys; Escape closes them from anywhere.
+  if (s.state.screen !== 'list' && s.state.screen !== 'trash') {
+    // The editor, Settings and Help handle their own keys; Escape closes them from anywhere.
     if (e.key === 'Escape' && !e.defaultPrevented) closeScreen();
     return;
   }
@@ -153,7 +155,7 @@ async function rename(id: string, title: string) {
       <Sidebar
         :builtin="store.sidebar.value.builtin"
         :groups="store.sidebar.value.groups"
-        :active-id="store.state.viewId"
+        :active-id="store.state.screen === 'trash' || store.state.screen === 'help' ? null : store.state.viewId"
         sync-label="Local only"
         :platform="platform"
         :drop="store.dragView.value?.sidebar"
@@ -161,6 +163,10 @@ async function rename(id: string, title: string) {
         @quick-find="store.run('palette.open')"
         @new-view="store.run('view.new')"
         @settings="store.run('settings.open')"
+        @help="store.run('help.open')"
+        @trash="store.run('trash.open').then(focusList)"
+        :trash-count="store.state.trash.items.length"
+        :screen="['help', 'trash', 'settings'].includes(store.state.screen) ? (store.state.screen as 'help' | 'trash' | 'settings') : null"
         :menu="store.viewMenu.value"
         @context="(id) => store!.onViewContext(id)"
         @command="(id) => store!.run(id)"
@@ -189,9 +195,7 @@ async function rename(id: string, title: string) {
       :section="store.state.settings.section"
       :week-start="store.state.settings.weekStart"
       :theme="store.state.settings.theme"
-      :help-page="store.state.settings.helpPage"
       @section="(k) => store!.settingsSection(k)"
-      @help-page="(k) => (store!.state.settings.helpPage = k)"
       @close="closeScreen"
       @week-start="(d) => store!.settingsActions.weekStart(d)"
       @theme="(t) => store!.settingsActions.theme(t)"
@@ -222,11 +226,21 @@ async function rename(id: string, title: string) {
           @set-inherited="(f, on) => store!.settingsActions.setInherited(f, on)"
         />
       </template>
-      <template #help>
-        <FilterSyntaxHelp v-if="store.state.settings.helpPage === 'syntax'" :sections="FILTER_HELP" :notes="FILTER_HELP_NOTES" />
-        <ShortcutsHelp v-else :groups="store.shortcutGroups.value" />
-      </template>
     </SettingsScreen>
+    <HelpScreen v-else-if="store.state.screen === 'help'" :page="store.state.helpPage" @page="(k) => (store!.state.helpPage = k)" @close="closeScreen">
+      <FilterSyntaxHelp v-if="store.state.helpPage === 'syntax'" :sections="FILTER_HELP" :notes="FILTER_HELP_NOTES" />
+      <ShortcutsHelp v-else :groups="store.shortcutGroups.value" />
+    </HelpScreen>
+    <TrashScreen
+      v-else-if="store.state.screen === 'trash'"
+      ref="trash"
+      :rows="store.trashRows.value"
+      :selected="store.state.trash.selected"
+      @select="(id) => store!.trashActions.select(id)"
+      @restore="(id) => store!.trashActions.restore(id)"
+      @purge="(id) => store!.trashActions.purge(id)"
+      @empty="store.trashActions.empty()"
+    />
     <template v-else>
     <ViewHeader
       v-if="store.header.value"

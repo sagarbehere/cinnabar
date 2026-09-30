@@ -26,7 +26,7 @@ Tools are thin wrappers over `core` commands.
 | `update_task(id, patch)` | Patch a task |
 | `move_task(id, parent_id \| null, position?)` | Reparent / reorder |
 | `complete_task(id)` | Complete a task |
-| `delete_task(id)` | Soft-delete a task (and its subtree) |
+| `delete_task(id)` | Move a task (and its subtree) to the Trash ([TREE-13]) |
 | `create_view`, `update_view`, `delete_view` | Manage views |
 | `list_properties` | List property definitions |
 

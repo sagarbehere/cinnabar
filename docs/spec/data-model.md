@@ -35,7 +35,9 @@ All synced tables live in the storage layer (`packages/storage`). `core` sees th
 | created_by, updated_by | text | device label, e.g. `mac-studio`, `iphone`, `hermes` |
 | inbox | bool \| null | not dealt with yet (ADR 019). Inherited: null = take the parent's value; a top-level null = no |
 | someday | bool \| null | parked (ADR 020). Inherited like `inbox` |
-| is_deleted | bool | soft delete (Evolu convention) |
+| is_deleted | bool | soft delete (Evolu convention): the task is in the Trash |
+| deleted_at | timestamp \| null | when it was deleted; the same for a task and the subtasks deleted with it ([DATA-37]) |
+| purged_at | timestamp \| null | when it was deleted forever ([DATA-37]) |
 
 Custom property values live in the `task_prop` table and tags in the `task_tag` table below, not on `task` (ADR 014, gate G6; OQ-11).
 
@@ -45,6 +47,7 @@ Custom property values live in the `task_prop` table and tags in the `task_tag` 
 - **[DATA-08]** Tags are stored lowercase without a leading `#`. Input such as `#Work` is normalised to `work`.
 - **[DATA-09]** Every mutation sets `updated_at` and `updated_by` (the device label). Creation also sets `created_at` and `created_by`.
 - **[DATA-35]** `created_at` is an appended synced column on `task`, set when the task is created (ADR 028). `tasks_v.created_at` is that column, or Evolu's `createdAt` for tasks created before it existed. (phase 3)
+- **[DATA-37]** `deleted_at` and `purged_at` are appended synced columns on `task` (ADR 033). Deleting a task sets `isDeleted` and `deleted_at`, one timestamp for the task and every subtask deleted with it ([TREE-13]); "Delete forever" sets `purged_at` ([TREE-17]). A task is live when not deleted, in the Trash when deleted and not purged, and gone for good when purged. Nothing is ever erased from the history: Evolu has no per-row erasure. (phase 3)
 - **[DATA-10]** `do_time` is optional and, when set, is `HH:MM`.
 - **[DATA-28]** `inbox` is a synced, inherited boolean column on `task` ([DATA-31]). It is a built-in filter field, written `inbox` and `!inbox` in text, and can be set by inversion ([INV-25]). (phase 3)
 - **[DATA-30]** `someday` is a synced, inherited boolean column on `task` ([DATA-31]), written `someday` and `!someday` in filters. It replaces the `#someday` tag (ADR 020). (phase 3)
@@ -135,10 +138,10 @@ Plain SQL common table expressions built from the current property definitions (
 - **[EXP-02]** Import into an empty account restores all rows, keeping ids and each task's creation time: its `created_at`, or, in a file exported before [DATA-35], its `createdAt`. "Last updated" times become the import time. What the new account made for itself (built-in views, settings) is replaced by the file's rows, so edits to built-in views come back too. (phase 3)
 - **[EXP-03]** Import in merge mode into an existing account keeps ids. (phase 3)
 - **[EXP-04]** Export works fully offline. (phase 3)
-- **[EXP-05]** Export includes soft-deleted rows (it is the escape hatch for deleted data). A merge import inserts rows that don't exist and updates an existing row only when the exported row is newer (by `updatedAt`, falling back to `createdAt`). (phase 3)
+- **[EXP-05]** Export includes tasks in the Trash, but not tasks deleted forever ([DATA-37]) or their tags and property values. A merge import inserts rows that don't exist and updates an existing row only when the exported row is newer (by `updatedAt`, falling back to `createdAt`). (phase 3)
 - **[EXP-06]** After an import, a toast says what it brought in, in the user's terms. Into an empty account: "Imported 42 tasks, 9 views and 3 properties", counting the file's tasks, views (built-in ones included) and properties that aren't deleted; a kind with none is left out, except tasks. The rows the new account made for itself and the file replaced are not reported separately. A merge: "Merged: 3 added, 2 updated, 40 already up to date", counting rows of every table. (phase 3)
 
-Export is the backup story alongside the relay; the Logbook has no trash view in v1, so export is also the escape hatch for deleted data.
+Export is the backup story alongside the relay. Deleted tasks can be restored from the Trash ([TREE-16]).
 
 ## Recurrence (Phase 6)
 

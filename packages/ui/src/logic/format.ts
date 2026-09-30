@@ -143,3 +143,13 @@ export function dropToastText(
   };
   return [...changes.map(describe), 'Undo'].join(' · ');
 }
+
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
+/** [UI-63] When a task went to the Trash, in local time: "Today 14:05", "Mon 28 Sep", or "Deleted earlier". */
+export function formatDeletedAt(iso: string | null, today: string): string {
+  if (!iso) return 'Deleted earlier';
+  const d = new Date(iso);
+  const date = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  return date === today ? `Today ${pad2(d.getHours())}:${pad2(d.getMinutes())}` : formatDayDate(date, today);
+}

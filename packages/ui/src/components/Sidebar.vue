@@ -1,7 +1,9 @@
 <script setup lang="ts">
-// [UI-03] 248px: Quick find, built-in views, user sidebar groups, then "New view" and sync status.
+// [UI-03] 248px: Quick find, built-in views, user sidebar groups, then "New view", sync status and the
+// Help, Trash and Settings icons ([UI-62]). Only the views scroll.
 import { formatKeys } from '@cinnabar/core';
 import { ContextMenuContent, ContextMenuItem, ContextMenuPortal, ContextMenuRoot, ContextMenuSeparator, ContextMenuTrigger } from 'reka-ui';
+import { useKeyHint } from '../logic/key-hints';
 import Icon, { type IconName } from './Icon.vue';
 import SidebarLink from './SidebarLink.vue';
 
@@ -34,10 +36,16 @@ const props = defineProps<{
   drop?: SidebarDrop | null | undefined;
   /** [UI-57] The right-click menu for the view right-clicked last (a separator before an item if set). */
   menu?: readonly { id: string; label: string; separator?: boolean }[] | undefined;
+  /** [UI-62] How many rows the Trash holds (its badge). */
+  trashCount?: number | undefined;
+  /** [UI-62] The screen open from the footer, if any: its icon is highlighted. */
+  screen?: 'help' | 'trash' | 'settings' | null | undefined;
 }>();
+const hint = useKeyHint(); // [UI-61]
+const badge = (n: number) => (n > 99 ? '99+' : String(n));
 const dropOf = (id: string) =>
   !props.drop ? undefined : props.drop.overId === id && props.drop.targets[id] ? 'over' : props.drop.targets[id] ? 'target' : 'blocked';
-const emit = defineEmits<{ select: [id: string]; 'quick-find': []; 'new-view': []; settings: []; context: [id: string]; command: [id: string] }>();
+const emit = defineEmits<{ select: [id: string]; 'quick-find': []; 'new-view': []; settings: []; help: []; trash: []; context: [id: string]; command: [id: string] }>();
 
 // [UI-57] Only a right-click on a view opens the menu, and it opens that view first.
 function onContextMenu(e: MouseEvent) {
@@ -105,9 +113,21 @@ function onContextMenu(e: MouseEvent) {
       <button type="button" class="new-view" @click="emit('new-view')"><Icon name="plus" :size="15" />New view</button>
       <div class="sync">
         <span class="dot" />{{ syncLabel }}
-        <button type="button" class="gear" aria-label="Settings" :title="`Settings (${formatKeys('Mod+,', platform)})`" @click="emit('settings')">
-          <Icon name="settings" :size="15" />
-        </button>
+        <span class="icons">
+          <button type="button" class="icon-button" :class="{ on: screen === 'help' }" aria-label="Help" :title="hint('Help', 'help.shortcuts')" @click="emit('help')">
+            <Icon name="help" :size="15" />
+          </button>
+          <button
+            type="button" class="icon-button" :class="{ on: screen === 'trash' }" :aria-label="trashCount ? `Trash, ${trashCount} ${trashCount === 1 ? 'item' : 'items'}` : 'Trash'"
+            title="Trash" @click="emit('trash')"
+          >
+            <Icon name="trash" :size="15" />
+            <span v-if="trashCount" class="badge" aria-hidden="true">{{ badge(trashCount) }}</span>
+          </button>
+          <button type="button" class="icon-button" :class="{ on: screen === 'settings' }" aria-label="Settings" :title="`Settings (${formatKeys('Mod+,', platform)})`" @click="emit('settings')">
+            <Icon name="settings" :size="15" />
+          </button>
+        </span>
       </div>
     </div>
   </aside>
@@ -197,14 +217,45 @@ function onContextMenu(e: MouseEvent) {
   color: var(--mute);
 }
 
-.gear {
+.icons {
   display: flex;
+  gap: 6px;
   margin-left: auto;
-  padding: 2px;
+}
+
+.icon-button {
+  position: relative;
+  display: flex;
+  padding: 3px;
   border: 0;
+  border-radius: var(--radius-control);
   background: none;
   color: var(--mute);
   cursor: pointer;
+}
+
+.icon-button.on {
+  background: var(--nav-sel);
+  color: var(--ink);
+}
+
+/* [UI-62] The Trash's count: small and grey, not an alert. */
+.badge {
+  position: absolute;
+  top: -5px;
+  right: -7px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  box-sizing: border-box;
+  border-radius: 7px;
+  background: var(--mute);
+  color: var(--side);
+  box-shadow: 0 0 0 2px var(--side);
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 14px;
+  text-align: center;
 }
 
 .dot {

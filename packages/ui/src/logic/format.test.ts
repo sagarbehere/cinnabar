@@ -1,6 +1,6 @@
 import { parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
-import { dropToastText, filterSummary, formatDeadline, formatDue, formatDuration, rowChips } from './format';
+import { dropToastText, filterSummary, formatDeadline, formatDue, formatDuration, rowChips, formatDeletedAt } from './format';
 
 const TODAY = '2026-09-27'; // Sunday
 
@@ -83,5 +83,14 @@ describe('filter pill and toasts', () => {
         { today: TODAY, titleOf: () => 'Todo app' },
       ),
     ).toBe('do → Mon 28 Sep · deadline → Sun 4 Oct · −#someday · moved under Todo app · status → open · Undo');
+  });
+});
+
+describe('formatDeletedAt', () => {
+  it('[UI-63] says when a task went to the Trash, in local time', () => {
+    const at = (d: number, h: number, m: number) => new Date(2026, 8, d, h, m).toISOString();
+    expect(formatDeletedAt(at(30, 14, 5), '2026-09-30')).toBe('Today 14:05');
+    expect(formatDeletedAt(at(28, 9, 0), '2026-09-30')).toBe('Mon 28 Sep');
+    expect(formatDeletedAt(null, '2026-09-30')).toBe('Deleted earlier');
   });
 });

@@ -5,6 +5,8 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- A Trash. Deleted tasks go there instead of disappearing: open it from the trash icon at the bottom of the sidebar (a small number on it says how many things it holds) or ⌘K "Trash". Each deleted task is one row, with its subtasks ("Plan trip and 4 subtasks") and when it was deleted, newest first. Restore (`R`) puts it back where it was (or in the Inbox if its parent is gone too); Delete forever (`⌫`) removes it for good; both are also buttons on the row and in its right-click menu, and "Empty trash" clears it. All of them can be undone. Tasks you deleted before today are in it too, as "Deleted earlier".
+- Help has its own screen, opened from the new ? icon at the bottom of the sidebar (or `?`), with a tab for each page: Filter syntax and Keyboard shortcuts. Settings now holds only settings.
 - Built-in views can be unpinned and deleted like any other view (right-click menu, ⌘K, Settings → Views), with Undo. Deleting one deletes no tasks. "Restore built-in views" in Settings → Views (and ⌘K) brings back any you deleted, as they first were.
 - Settings → Help (replacing Shortcuts) has two read-only pages. Filter syntax explains how filters are written, with examples (`priority = P1`, `deadline within next 7d`, `under:"…"`, …); the quick filter's "Syntax" link and ⌘K "Filter syntax" open it beside the list, so you can read it while you type. Keyboard shortcuts lists every key, grouped, including the entry row's; `?` opens it.
 - Buttons, fields and other controls show their key in their tooltip: "Complete (X)", "Do date (D)", "Delete tasks (⌫)", "Today (⌘2)", "Save view (⌘⏎)", and so on.

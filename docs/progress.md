@@ -2,7 +2,7 @@
 
 Where development stands, what is waiting on whom, and what to do next. Keep this file current: update it at the end of every session that changes the state below. The rules themselves live in `spec/`, the reasons in `adr/`; this file only says where we are.
 
-_Last updated: 2026-09-30, day 4 of daily use: the ⌘K palette lists only runnable commands, with views and tasks once you type ([CMD-31]). Before that, day 3 (2026-09-29): right-click menus for tasks and sidebar views, Settings → Views, the quick filter (ADR 030) with Help (filter syntax, keyboard shortcuts) and key hints in tooltips, pinned views open-only, This week removed (ADR 031) and built-in views deletable and restorable (ADR 032). Earlier on day 3: ADRs 027–029 accepted, data moved into the renamed app, drop-behavior check passed, code on GitHub, the VPS set up as a second machine._
+_Last updated: 2026-09-30, day 4 of daily use: the ⌘K palette lists only runnable commands, with views and tasks once you type ([CMD-31]); a Trash for deleted tasks and a Help screen of its own (ADR 033, proposed). Before that, day 3 (2026-09-29): right-click menus for tasks and sidebar views, Settings → Views, the quick filter (ADR 030) with Help (filter syntax, keyboard shortcuts) and key hints in tooltips, pinned views open-only, This week removed (ADR 031) and built-in views deletable and restorable (ADR 032). Earlier on day 3: ADRs 027–029 accepted, data moved into the renamed app, drop-behavior check passed, code on GitHub, the VPS set up as a second machine._
 
 ## Phases
 
@@ -53,9 +53,10 @@ Day 3 (2026-09-29), by theme (the menu and "New task" changes above are also fro
 Day 4 (2026-09-30):
 
 - **Command palette** ([CMD-31], owner's design): with nothing typed, only commands that run as they are. Commands that need arguments carry `palette: false`, and `add()` in `defaults.ts` refuses to compile one without it; navigation keys and `view.jump.N` are wrapped in `keyOnly()`. `registry.forPalette(ctx)` is the list. Typing adds matching views (with their ⌘ number, `jumpKey()`) and tasks, as `searchOnly` picker items; sections in the order Commands, Views, Tasks; `PickerDialog`'s `limit` (50) is now per section (it was total, so the commands pushed all but one task out).
+- **Trash and Help** (ADR 033, **proposed**, 2026-09-30): deleted tasks go to a Trash (footer icon with a grey count badge, ⌘K "Trash"); Restore (`R`), Delete forever (`⌫`), Empty trash, all undoable ([TREE-16], [TREE-17], [UI-62], [UI-63], [CMD-32]). "Delete forever" sets `purged_at`; nothing is blanked or erased, because Evolu keeps every value in its history and has no per-row erasure (discussed with the owner: blanking was rejected as pointless). Help left Settings for its own screen with vertical tabs ([UI-60]). Owner's choices: footer icons (option C), a numbered badge, no dragging onto the Trash, no self-emptying yet, the sidebar's scrolling unchanged.
 - **Robustness from the bug review** (see "Bug patterns" below): a refresh never discards what the user is in the middle of ([UI-53]); the picker's Enter always picks the top match; siblings are drawn in stored order-key order.
 
-**Checks now (2026-09-30):** `npm run verify` passes (274 unit tests, 244 E2E tests in Chromium and WebKit, 58 visual snapshots); spec:check: 262 spec IDs, 225 tested, 13 manual, 24 scheduled for later phases. The macOS app is rebuilt at `apps/app/src-tauri/target/debug/bundle/macos/Cinnabar.app`. Last commit `64be790`, pushed.
+**Checks now (2026-09-30, after the Trash):** `npm run verify` passes (282 unit tests, 250 E2E tests in Chromium and WebKit, 61 visual snapshots); spec:check: 268 spec IDs, 231 tested, 13 manual, 24 scheduled for later phases. The macOS app is rebuilt.
 
 ## Where the newer mechanisms live
 
@@ -68,12 +69,15 @@ Not obvious from the spec; read these before changing the list:
 - **Drafts vs refreshes** ([UI-53]): components reset local state only when the *id* changes and never overwrite a focused field (`DetailPane`, `PropertyEditor`, `PropertySettings`).
 - **Keys:** `App.vue`'s `onKey` ignores events from inside `[role=menu]` and `[role=dialog]`; components that handle Enter/Esc/Tab stop them.
 - **Quick filter** ([UI-59]): `state.quick = { text, applied, note, why, focus }`; `shownFilter(v)` is the view's filter AND `applied`, and is what the outline and the lingering checks use (never `v.filter` directly for "is it in the list"). `quick.type()` queues its refresh on the command queue, so a fast `↓` after typing acts on the narrowed list (bug pattern D). Leaving the view clears it (`selectView`).
-- **Help** ([UI-60]): the right-hand pane shows `HelpPane` when `state.helpPane === 'syntax'` and no task details are open (opening details clears it; Esc in the list closes it). The page content is data in core: `FILTER_HELP` / `FILTER_HELP_NOTES` (`filter-help.ts`, each code checked by `filter-help.test.ts`) and `shortcutSheet(registry)` (`commands/shortcut-sheet.ts`, which puts any command it doesn't group under "Changing tasks" or "Other", so no key is ever left out). Settings' Help section has `helpPage: 'syntax' | 'keys'`.
+- **Help** ([UI-60]): its own screen, `HelpScreen` (`state.screen === 'help'`, `state.helpPage`); the right-hand pane shows `HelpPane` when `state.helpPane === 'syntax'` and no task details are open (opening details clears it; Esc in the list closes it). The page content is data in core: `FILTER_HELP` / `FILTER_HELP_NOTES` (`filter-help.ts`, each code checked by `filter-help.test.ts`) and `shortcutSheet(registry)` (`commands/shortcut-sheet.ts`, which puts any command it doesn't group under "Changing tasks" or "Other", so no key is ever left out). `?` and the footer's Help icon open the screen (`openHelp`).
 - **Key hints** ([UI-61]): `useKeyHint()` in `packages/ui/src/logic/key-hints.ts` → `hint(label, commandId)` gives "Label (key)". App provides `KEY_OF` from the registry; `keys:Mod+Enter` formats a key that isn't a command. New clickable controls with a key should use it; `tests/e2e/key-hints.spec.ts` checks the main ones. Sidebar views get their ⌘1–9 from `jumpKey()` in the store.
+- **Trash** ([UI-63], ADR 033): core `listTrash` / `trashedBranch` / `restoreTaskTx` / `purgeTaskTx` / `emptyTrashTx` in `tasks.ts`; a "branch" is a deleted task plus the subtasks with the *same* `deleted_at`. The store's `state.screen === 'trash'` shows `TrashScreen`; `state.trash = { items, selected }` (reloaded on every refresh, also for the badge). While it's open, `context()` has `trash: { selected }` and an empty selection, `runKey` lets only `TRASH_KEYS` through, and `runNow` leaves the Trash (or Help) first for any command that doesn't `staysOnScreen`. Exports leave out purged tasks ([EXP-05]).
 - **Views from Settings** ([UI-58]): `runOnView(viewId, commandId)` runs a view command as if that view were open (`runNow`'s `onView` argument), so `when` checks and Undo work unchanged.
 - **Built-in views** ([VIEW-02], ADR 032): nothing may assume a built-in exists (they can be deleted); the fallback view is Today, else the first view left. `ensureBuiltinViews` creates only missing rows (a deleted row counts as present); `restoreBuiltinViewsTx` undeletes; `retireOldBuiltinViews` runs on load and refresh.
 
 ## Waiting on the owner
+
+0. **Accept or reject ADR 033** (Trash, "Delete forever" as `purged_at`, Help's own screen). It's built and in the app; the owner agreed the design in conversation on 2026-09-30.
 
 1. **Two weeks of daily use of the macOS app** (a Phase 3 exit criterion), which started 2026-09-27 (so until about 2026-10-11). The owner reports bugs and design issues as they come; fix them before Phase 4.
 2. **The owner's own This week view:** if the owner didn't open the short-lived build that deleted it (2026-09-29, ~23:00), it now appears under "Saved views" as their own view; they meant to delete it (right-click → Delete view).
@@ -85,7 +89,7 @@ Done: "drop behavior matches the mocks" (the other manual Phase 3 exit criterion
 The owner keeps notes about the app as tasks under "CM-Todo development". Seen in screenshots on 2026-09-28; raise them when the owner wants to go through them:
 
 - ~~Delete in the ⌘K palette doesn't show its shortcut~~ Resolved 2026-09-29: it shows ⌫, but is listed only while a task is selected; renamed "Delete task".
-- "Deleting a task via ⌘K makes it disappear immediately? Do we need a Trash bin?" (Undo exists; a trash/restore view doesn't.) Not discussed yet.
+- ~~"Deleting a task via ⌘K makes it disappear immediately? Do we need a Trash bin?"~~ Resolved 2026-09-30: the Trash (ADR 033).
 - ~~How do new users discover keyboard shortcuts?~~ Resolved 2026-09-29: Settings → Help → Keyboard shortcuts (`?`), key hints in every tooltip, keys in menus and ⌘K ([UI-60], [UI-61]).
 - "Do we need the SQL tab when specifying filters?" Not discussed yet.
 - Whether the Inbox should stay newest-first (optional; it's a normal view setting now). Not discussed yet.
@@ -168,4 +172,4 @@ Most bugs found during the daily-use fixes fell into these patterns. Check new w
   - `?seed=fixture&today=2026-09-27`: fixture data, fixed date;
   - `?seed=large`;
   - `?linger=1500`: shorter countdowns for tests.
-- **Every ADR (000–032) is accepted.** ADR 031's migration is replaced by 032. ADR 019 is partly superseded by 020 and amended by 021 and 025; ADR 023 supersedes OQ-02. **Open questions:** OQ-18 (a small local AI model for typed input) is deferred until after Phase 4; all others are resolved.
+- **Every ADR from 000 to 032 is accepted; 033 is proposed.** ADR 031's migration is replaced by 032. ADR 019 is partly superseded by 020 and amended by 021 and 025; ADR 023 supersedes OQ-02. **Open questions:** OQ-18 (a small local AI model for typed input) is deferred until after Phase 4; all others are resolved.

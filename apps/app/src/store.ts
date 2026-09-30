@@ -2,7 +2,7 @@
 // a command ([CMD-02]).
 import {
   APP_DISPLAY_NAME,
-  blankTaskRow, builtinViewId, CoreError, createContext, createDefaultRegistry, displayOutline, dropRuleProblems, ensureBuiltinViews,
+  blankTaskRow, builtinViewId, listTrash, type TrashItem, CoreError, createContext, createDefaultRegistry, displayOutline, dropRuleProblems, ensureBuiltinViews,
   convertCancelled, formatKeys, importToastText, isDropTarget, loadSchema, loadSidebarGroups, loadViews, migrateInboxFlag, migrateInboxSubtaskOrder, migrateInheritedFields, migrateNoCancelled, moveToTargets, retireOldBuiltinViews, planViewRules, previewTypeChange, propertyUsage, queryTasks, readQuickFilter, shortcutSheet,
   repairCycles, UndoStack, viewNeedsRepair, weekStart, withTasksView,
   type Clock, type CommandContext, type CommandEvent, type LocalState, type OutlineItem, type PropertyDef, type Schema, type UiActions,
@@ -11,7 +11,7 @@ import {
 import { compileFilter, evaluateFilter, type Filter, type TaskRow } from '@cinnabar/filter';
 import type { StorageAdapter } from '@cinnabar/storage';
 import {
-  buildRows, changeRow, draggedSubtree, LINGER_MS, dropToastText, listDropAt, type ListDrop, filterSummary, formatDayDate, parseDateInput, propertyText, rowChips, taskOfKey,
+  buildRows, changeRow, draggedSubtree, LINGER_MS, dropToastText, formatDeletedAt, listDropAt, type ListDrop, filterSummary, formatDayDate, parseDateInput, propertyText, rowChips, taskOfKey,
   type EditableProperty, type IconName, type ListRow, type PickerItem, type PreviewRow, type PropertyUsageInfo, type RowData,
   type RuleCheck, type RuleRow, type HelpPageKey, type SettingsSection, type SettingsView, type SettingsViewGroup, type ThemePreference, type TypePreview, type ViewDraft,
 } from '@cinnabar/ui';
@@ -21,7 +21,7 @@ export type PickerKind =
   | 'palette' | 'do_date' | 'due_date' | 'deadline' | 'tags' | 'move' | 'property' | 'property-value'
   | 'pin-group';
 
-export type Screen = 'list' | 'settings' | 'editor';
+export type Screen = 'list' | 'settings' | 'editor' | 'help' | 'trash';
 export type EditorTab = 'builder' | 'text' | 'sql';
 
 export interface AppOptions {
@@ -60,6 +60,12 @@ const BUILTIN_STYLE: Record<string, { icon: IconName; tone: string; filled?: boo
   logbook: { icon: 'check', tone: 'logbook', counted: false },
   all: { icon: 'list', tone: 'mute', counted: false }, // [VIEW-15]
 };
+
+/** Commands that act on the screen they're run from (the Trash, Help) instead of the list behind it. */
+const STAYS_ON_SCREEN = new Set(['palette.open', 'edit.undo', 'edit.redo', 'selection.up', 'selection.down', 'detail.close']);
+const staysOnScreen = (id: string) => STAYS_ON_SCREEN.has(id) || id.startsWith('trash.') || id.startsWith('help.');
+/** [CMD-32] The keys that work in the Trash: its own, moving, Esc, and the ones that go elsewhere. */
+const TRASH_KEYS = (id: string) => staysOnScreen(id) || id.startsWith('view.jump.') || id === 'settings.open';
 
 export async function createAppStore(o: AppOptions) {
   const core = createContext({ storage: o.storage, device: o.device, clock: o.clock });
@@ -119,12 +125,16 @@ export async function createAppStore(o: AppOptions) {
     textFocused: false,
     today: o.clock.today(),
     screen: 'list' as Screen,
+    /** [UI-60] The Help screen's page. */
+    helpPage: 'syntax' as HelpPageKey,
+    /** [UI-63] What the Trash holds (also the sidebar's badge, [UI-62]) and its selected row. */
+    trash: { items: [] as TrashItem[], selected: null as string | null },
     editor: null as null | {
       viewId: string | null; tab: EditorTab; initial: ViewDraft; preview: { count: number; rows: PreviewRow[] } | null;
       check: RuleCheck | null; error: string | null; key: number;
     },
     settings: {
-      section: 'general' as SettingsSection, helpPage: 'syntax' as HelpPageKey, selectedKey: null as string | null, usage: null as PropertyUsageInfo | null,
+      section: 'general' as SettingsSection, selectedKey: null as string | null, usage: null as PropertyUsageInfo | null,
       preview: null as TypePreview | null, keyError: null as string | null, weekStart: 1, theme: (o.theme?.preference ?? 'system') as ThemePreference,
     },
     drag: null as null | {
@@ -228,6 +238,20 @@ export async function createAppStore(o: AppOptions) {
     }
   }
 
+  /**
+   * [UI-63] Reloads the Trash. A selected row that went (restored or deleted forever) hands the
+   * selection to the row that took its place, so R and ⌫ can go on down the list.
+   */
+  async function loadTrash() {
+    const before = state.trash.items.map((i) => i.id);
+    state.trash.items = await listTrash(core);
+    const ids = state.trash.items.map((i) => i.id);
+    const selected = state.trash.selected;
+    if (selected === null || ids.includes(selected)) return;
+    const next = before.slice(before.indexOf(selected) + 1).find((id) => ids.includes(id));
+    state.trash.selected = state.screen === 'trash' ? (next ?? ids.at(-1) ?? null) : null;
+  }
+
   let refreshing: Promise<void> | null = null;
   let again = false;
   async function refresh(): Promise<void> {
@@ -256,6 +280,7 @@ export async function createAppStore(o: AppOptions) {
         await loadRows([...new Set([...state.rows.keys(), ...headings, ...state.selection])], true);
         state.selection = state.selection.filter((id) => state.rows.has(id));
         await pruneLingering();
+        await loadTrash();
         await convertCancelled(core); // [DATA-33] e.g. from an import or an older device
         await retireOldBuiltinViews(core); // [VIEW-02] likewise
         await repairCycles(core);
@@ -409,13 +434,14 @@ export async function createAppStore(o: AppOptions) {
 
   const ui: UiActions = {
     openPalette: () => openPicker('palette'),
-    moveSelection: (delta, extend) => moveSelection(delta, extend),
+    moveSelection: (delta, extend) => (state.screen === 'trash' ? moveInTrash(delta) : moveSelection(delta, extend)),
     openDetail: () => {
       state.detailOpen = true;
     },
     // [CMD-24] Esc: the picker, the rename, the pane; with nothing open, the selection.
     closeDetail: () => {
-      if (state.picker) state.picker = null;
+      if (state.screen === 'trash') closeScreen(); // [CMD-32]
+      else if (state.picker) state.picker = null;
       else if (state.editingId) state.editingId = null;
       else if (state.detailOpen) state.detailOpen = false;
       else if (state.helpPane) state.helpPane = null;
@@ -438,7 +464,9 @@ export async function createAppStore(o: AppOptions) {
       const v = state.views.filter((x) => x.pinned)[n - 1];
       if (v) await selectView(v.id);
     },
-    showShortcuts: () => openSettings('help', 'keys'), // [UI-60]
+    showShortcuts: () => openHelp('keys'), // [UI-60]
+    openHelp: (page) => openHelp(page),
+    openTrash: () => openTrash(),
     showFilterSyntax: () => {
       state.detailOpen = false;
       state.helpPane = 'syntax';
@@ -452,9 +480,10 @@ export async function createAppStore(o: AppOptions) {
   const context = (selection: readonly string[] = state.selection, onView: View | undefined = view.value): CommandContext => ({
     core,
     undo,
-    selection: [...selection],
+    selection: state.screen === 'trash' ? [] : [...selection], // [CMD-32] the list's selection isn't what the Trash acts on
     ...(onView ? { view: onView } : {}),
     editing: isEditing(),
+    ...(state.screen === 'trash' ? { trash: { selected: state.trash.selected } } : {}), // [CMD-32]
     ui,
     schema: async () => schema.value ?? loadSchema(core),
     notify,
@@ -479,12 +508,15 @@ export async function createAppStore(o: AppOptions) {
       // A key pressed while a picker was opening belongs to the picker, not the list.
       if (state.picker || state.editingId || state.entry) return;
       const command = registry.commandForKeys(keys, context());
+      if (command && state.screen === 'trash' && !TRASH_KEYS(command.id)) return; // [CMD-32] only the Trash's keys there
       return command ? runNow(command.id) : undefined;
     });
     return queue;
   }
 
   async function runNow(id: string, args?: unknown, rethrow = false, selection?: readonly string[], onView?: View) {
+    // A command for the list (from the palette or a key) first goes back to it from the Trash or Help.
+    if ((state.screen === 'trash' || state.screen === 'help') && !staysOnScreen(id)) closeScreen();
     const completing = id === 'task.toggleComplete' ? state.selection.filter((s) => state.rows.get(s)?.status === 'open') : [];
     const matchedBefore = lingersAfterEdit(id, args) ? matchedInView() : [];
     const viewBefore = state.viewId;
@@ -757,6 +789,7 @@ export async function createAppStore(o: AppOptions) {
   }
 
   async function selectView(id: string) {
+    if (state.screen === 'trash' || state.screen === 'help') closeScreen();
     state.quick = null; // [UI-59] leaving the view clears the quick filter
     state.viewId = id;
     state.selection = [];
@@ -1306,7 +1339,58 @@ export async function createAppStore(o: AppOptions) {
   function closeScreen() {
     state.screen = 'list';
     state.editor = null;
+    state.trash.selected = null;
   }
+
+  // ---------------------------------------------------------------- trash and help ([UI-60], [UI-63], ADR 033)
+
+  function leaveList() {
+    state.picker = null;
+    state.detailOpen = false;
+    state.helpPane = null;
+    state.editor = null;
+    state.entry = null;
+    state.editingId = null;
+  }
+
+  async function openTrash() {
+    leaveList();
+    state.trash.selected = null;
+    state.screen = 'trash';
+    await loadTrash();
+  }
+
+  function openHelp(page?: HelpPageKey) {
+    leaveList();
+    if (page) state.helpPage = page;
+    state.screen = 'help';
+  }
+
+  /** [CMD-32] ↑ ↓ in the Trash; the first key selects the first (or last) row. */
+  function moveInTrash(delta: number) {
+    const ids = state.trash.items.map((i) => i.id);
+    if (!ids.length) return;
+    const i = state.trash.selected ? ids.indexOf(state.trash.selected) : -1;
+    state.trash.selected = ids[i === -1 ? (delta > 0 ? 0 : ids.length - 1) : Math.max(0, Math.min(ids.length - 1, i + delta))] ?? null;
+  }
+
+  const trashRows = computed(() => state.trash.items.map((i) => ({ id: i.id, title: i.title, subtasks: i.subtasks, when: formatDeletedAt(i.deletedAt, state.today) })));
+
+  /** The Trash's buttons and menu run the same commands as its keys, on the row they belong to. */
+  const trashActions = {
+    select: (id: string) => {
+      state.trash.selected = id;
+    },
+    restore: (id: string) => {
+      state.trash.selected = id;
+      return run('trash.restore');
+    },
+    purge: (id: string) => {
+      state.trash.selected = id;
+      return run('trash.purge');
+    },
+    empty: () => run('trash.empty'),
+  };
 
   // ---------------------------------------------------------------- settings ([UI-22], [PROP-03], [PROP-04])
 
@@ -1317,8 +1401,7 @@ export async function createAppStore(o: AppOptions) {
     })),
   );
 
-  async function openSettings(section: SettingsSection = 'general', helpPage?: HelpPageKey) {
-    if (helpPage) state.settings.helpPage = helpPage;
+  async function openSettings(section: SettingsSection = 'general') {
     state.picker = null;
     state.detailOpen = false;
     state.editor = null;
@@ -1569,7 +1652,7 @@ export async function createAppStore(o: AppOptions) {
   return {
     state, schema, view, listRows, rowData, sidebar, header, detail, registry, undo, context, run, runKey, refresh, loadRows, select,
     selectView, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews, viewActions, quick, countText, bulk, entry, entryRow, onPick, pickField, isEditing, toast, platform: o.platform,
-    openViewEditor, editorChange, saveView, closeScreen, openSettings, settingsSection, selectProperty, settingsActions,
+    openViewEditor, editorChange, saveView, closeScreen, openSettings, openTrash, openHelp, trashRows, trashActions, settingsSection, selectProperty, settingsActions,
     editableProperties, builtinInherited, shortcutGroups, keyOf, lingerMs, startDrag, dragOver, endDrag, cancelDrag, dragView,
   };
 }

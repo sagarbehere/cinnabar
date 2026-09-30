@@ -1,12 +1,11 @@
 <script setup lang="ts">
-// Settings: General ([UI-22]), Views ([UI-58]), Properties ([PROP-03], [PROP-04]), Data (export/import) and Help ([UI-60]).
+// Settings: General ([UI-22]), Views ([UI-58]), Properties ([PROP-03], [PROP-04]) and Data (export/import). Only
+// preferences: Help and the Trash have their own screens (ADR 033).
 import { useKeyHint } from '../logic/key-hints';
 import Icon from './Icon.vue';
 
-export type SettingsSection = 'general' | 'views' | 'properties' | 'data' | 'help';
-export type HelpPageKey = 'syntax' | 'keys';
-const SECTIONS: [SettingsSection, string][] = [['general', 'General'], ['views', 'Views'], ['properties', 'Properties'], ['data', 'Data'], ['help', 'Help']];
-const HELP_PAGES: [HelpPageKey, string][] = [['syntax', 'Filter syntax'], ['keys', 'Keyboard shortcuts']];
+export type SettingsSection = 'general' | 'views' | 'properties' | 'data';
+const SECTIONS: [SettingsSection, string][] = [['general', 'General'], ['views', 'Views'], ['properties', 'Properties'], ['data', 'Data']];
 
 /** [UI-58] One view in the Views section. */
 export interface SettingsView {
@@ -30,8 +29,6 @@ defineProps<{
   section: SettingsSection;
   weekStart: number;
   theme: 'system' | 'light' | 'dark';
-  /** [UI-60] Which Help page is shown. */
-  helpPage?: HelpPageKey | undefined;
   views?: SettingsViewGroup[] | undefined;
 }>();
 const emit = defineEmits<{
@@ -46,7 +43,6 @@ const emit = defineEmits<{
   'view-reset': [id: string];
   'view-delete': [id: string];
   'restore-builtins': [];
-  'help-page': [page: HelpPageKey];
 }>();
 
 function onImport(e: Event, mode: 'merge' | 'empty') {
@@ -142,18 +138,6 @@ const hint = useKeyHint(); // [UI-61]
           <span>Import into an empty account</span>
           <input type="file" accept="application/json,.json" aria-label="Import into an empty account" @change="onImport($event, 'empty')" />
         </label>
-      </div>
-
-      <div v-else class="help-section">
-        <nav class="subnav" aria-label="Help pages">
-          <button
-            v-for="[k, label] in HELP_PAGES" :key="k" type="button" class="subtab" :class="{ on: k === (helpPage ?? 'syntax') }"
-            :aria-current="k === (helpPage ?? 'syntax') ? 'page' : undefined" @click="emit('help-page', k)"
-          >
-            {{ label }}
-          </button>
-        </nav>
-        <div class="help-body"><slot name="help" /></div>
       </div>
     </div>
   </div>
@@ -358,47 +342,5 @@ const hint = useKeyHint(); // [UI-61]
 
 .switch:checked::after {
   left: 21px;
-}
-
-.help-section {
-  display: flex;
-  gap: 40px;
-  height: 100%;
-  box-sizing: border-box;
-  padding: 0 40px;
-}
-
-.subnav {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 180px;
-  padding-top: 16px;
-}
-
-.subtab {
-  height: 32px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: var(--radius-control);
-  background: none;
-  color: var(--mute);
-  font: inherit;
-  font-size: 14px;
-  text-align: left;
-  cursor: pointer;
-}
-
-.subtab.on {
-  background: var(--nav-sel);
-  color: var(--ink);
-  font-weight: 600;
-}
-
-.help-body {
-  flex: 1;
-  max-width: 640px;
-  overflow-y: auto;
-  padding-bottom: 32px;
 }
 </style>

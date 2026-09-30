@@ -39,9 +39,13 @@ export interface UiActions {
   /** Open the view editor on a view (or a new one), optionally on one tab. */
   openViewEditor(viewId: string | null, tab?: 'builder' | 'text' | 'sql'): void | Promise<void>;
   /** Open Settings, optionally on one section. */
-  openSettings(section?: 'general' | 'views' | 'properties' | 'data' | 'help'): void | Promise<void>;
+  openSettings(section?: 'general' | 'views' | 'properties' | 'data'): void | Promise<void>;
   /** Choose the sidebar group for "Pin as view". */
   pickSidebarGroup(): void | Promise<void>;
+  /** [UI-63] Open the Trash. */
+  openTrash(): void | Promise<void>;
+  /** [UI-60] Open the Help screen, optionally on one page. */
+  openHelp(page?: 'syntax' | 'keys'): void | Promise<void>;
 }
 
 /** What a command tells the app after it ran (for toasts and selection). */
@@ -61,6 +65,8 @@ export interface CommandContext {
   view?: View;
   /** Whether a text field is being edited. */
   editing: boolean;
+  /** [CMD-32] Present while the Trash is open: the task of its selected row, if any. */
+  trash?: { selected: string | null };
   ui?: UiActions;
   /** Loads the current schema (properties, titles); commands call it when they need it. */
   schema(): Promise<Schema>;

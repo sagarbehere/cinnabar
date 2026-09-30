@@ -9,7 +9,7 @@ import { exportData, importData } from '../export';
 import { changePropertyTypeTx, deletePropertyTx, renamePropertyKeyTx, updatePropertyTx, type PropertyEdit } from '../properties';
 import { setInheritedTx, setWeekStartTx } from '../settings';
 import {
-  completeTaskTx, createPropertyTx, createTaskTx, deleteTaskTx, indentTx, inTx, moveTaskTx, outdentTx, planListDrop, reopenTaskTx, setFlagTx,
+  completeTaskTx, createPropertyTx, createTaskTx, deleteTaskTx, emptyTrashTx, purgeTaskTx, restoreTaskTx, indentTx, inTx, moveTaskTx, outdentTx, planListDrop, reopenTaskTx, setFlagTx,
   normalizeTag, setPropertyTx, setTagsTx, tagsOf, updateTaskTx, type DropPlacement, type NewProperty, type Position,
 } from '../tasks';
 import { descendantIds, getTask, queryTasks, type PropertyDef } from '../query';
@@ -560,6 +560,40 @@ export function createDefaultRegistry(): CommandRegistry {
     run: async (ctx) => void (await ctx.undo.redo(ctx.core.storage)),
   });
 
+  // ---------------------------------------------------------------- trash ([CMD-32], ADR 033)
+
+  const trashed = (ctx: CommandContext) => ctx.trash?.selected ?? null;
+  const titleOf = async (ctx: CommandContext, id: string) =>
+    String((await ctx.core.storage.query<{ title: string }>({ sql: 'SELECT title FROM task WHERE id = ?', params: [id] }))[0]?.title ?? '');
+  add(uiCommand('trash.open', 'Trash', undefined, (ctx) => ui(ctx).openTrash()));
+  add({
+    id: 'trash.restore',
+    title: 'Restore',
+    keys: [{ keys: 'R', when: notEditing }],
+    when: (ctx) => trashed(ctx) !== null,
+    run: async (ctx) => {
+      const id = trashed(ctx) as string;
+      await undoable(ctx, named('Restored', await titleOf(ctx, id)), (tx) => restoreTaskTx(tx, ctx.core, id)); // [TREE-16]
+    },
+  });
+  add({
+    id: 'trash.purge',
+    title: 'Delete forever',
+    keys: [{ keys: 'Backspace', when: notEditing }, { keys: 'Delete', when: notEditing }],
+    when: (ctx) => trashed(ctx) !== null,
+    run: async (ctx) => {
+      const id = trashed(ctx) as string;
+      await undoable(ctx, `${named('Deleted', await titleOf(ctx, id))} forever`, (tx) => purgeTaskTx(tx, ctx.core, id)); // [TREE-17]
+    },
+  });
+  add({
+    id: 'trash.empty',
+    title: 'Empty trash',
+    when: (ctx) => ctx.trash !== undefined,
+    run: (ctx) => undoable(ctx, 'Emptied the Trash', (tx) => emptyTrashTx(tx, ctx.core)), // [TREE-17]
+  });
+
+  add(uiCommand('help.open', 'Help', undefined, (ctx) => ui(ctx).openHelp())); // [UI-60]
   add(uiCommand('help.shortcuts', 'Keyboard shortcuts', [{ keys: '?', when: notEditing }], (ctx) => ui(ctx).showShortcuts()));
   add(uiCommand('help.filterSyntax', 'Filter syntax', undefined, (ctx) => ui(ctx).showFilterSyntax(), (ctx) => ctx.view !== undefined)); // [UI-60]
   return r;

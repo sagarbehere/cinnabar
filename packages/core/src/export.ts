@@ -14,14 +14,21 @@ export interface ExportFile {
 
 const LOCAL_COLUMNS = new Set(['ownerId']);
 
+/** [EXP-05] Tasks deleted forever ([DATA-37]) and their tags and values stay out of an export. */
+const EXPORTED: Partial<Record<TableName, string>> = {
+  task: 'WHERE purged_at IS NULL',
+  task_tag: 'WHERE task_id NOT IN (SELECT id FROM task WHERE purged_at IS NOT NULL)',
+  task_prop: 'WHERE task_id NOT IN (SELECT id FROM task WHERE purged_at IS NOT NULL)',
+};
+
 /**
- * [EXP-01] Every synced table as JSON, including soft-deleted rows ([EXP-05]). Reads only the
- * local database, so it works offline ([EXP-04]).
+ * [EXP-01] Every synced table as JSON, including tasks in the Trash but not those deleted forever
+ * ([EXP-05]). Reads only the local database, so it works offline ([EXP-04]).
  */
 export async function exportData(ctx: CoreContext): Promise<ExportFile> {
   const tables: ExportFile['tables'] = {};
   for (const table of SYNCED_TABLES) {
-    const rows = await ctx.storage.query({ sql: `SELECT * FROM ${table} ORDER BY id`, params: [] });
+    const rows = await ctx.storage.query({ sql: `SELECT * FROM ${table} ${EXPORTED[table] ?? ''} ORDER BY id`, params: [] });
     tables[table] = rows.map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => !LOCAL_COLUMNS.has(k))));
   }
   return { format: EXPORT_FORMAT, version: 1, exportedAt: ctx.clock.now(), tables };

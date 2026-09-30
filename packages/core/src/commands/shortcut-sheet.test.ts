@@ -7,7 +7,7 @@ describe('Help → Keyboard shortcuts', () => {
   it('[UI-60] lists every key of every command, grouped, plus the entry row’s keys', () => {
     const registry = createDefaultRegistry();
     const sheet = shortcutSheet(registry, 'mac');
-    expect(sheet.map((g) => g.heading)).toEqual(['Anywhere', 'Views', 'Moving around', 'Creating', 'Changing tasks']);
+    expect(sheet.map((g) => g.heading)).toEqual(['Anywhere', 'Views', 'Moving around', 'Creating', 'Changing tasks', 'In the Trash']);
     const shown = sheet.flatMap((g) => g.rows.flatMap((r) => r.keys));
     for (const c of registry.all()) {
       for (const k of c.keys ?? []) {

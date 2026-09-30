@@ -36,7 +36,7 @@ Concurrent reparenting on two devices can produce a cycle that neither device cr
 
 ## Deleting
 
-- **[TREE-13]** Deleting a task soft-deletes its whole subtree.
+- **[TREE-13]** Deleting a task soft-deletes its whole subtree and moves it to the Trash, recording one `deleted_at` for all of it ([DATA-37], ADR 033).
 - **[TREE-14]** Deleting shows an Undo toast; Undo restores the whole subtree in one step.
-
-The Logbook has no trash view in v1; JSON export is the escape hatch.
+- **[TREE-16]** Restoring a task from the Trash brings back it and the subtasks deleted with it (the same `deleted_at`), in one undoable step. If its parent is live, it returns to its old place under it; otherwise (the parent is in the Trash or gone for good) it comes back as a top-level task in the Inbox. Subtasks deleted earlier on their own stay in the Trash. Apart from that, nothing about the task changes. (phase 3)
+- **[TREE-17]** "Delete forever" on a task in the Trash sets `purged_at` on it and the subtasks deleted with it, in one undoable step; "Empty trash" does so for every task in the Trash. A task deleted forever is never shown again, anywhere, and can't be restored once the Undo is gone. (phase 3)
