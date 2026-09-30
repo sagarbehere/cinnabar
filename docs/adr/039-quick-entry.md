@@ -1,6 +1,6 @@
 # 039. Quick entry: tags, dates and properties typed or dictated with the title
 
-- Status: accepted (by owner, 2026-09-30); amended by ADR 040 (proposed: quick entry when editing too)
+- Status: accepted (by owner, 2026-09-30); amended by ADR 040 (quick entry when editing too)
 - Date: 2026-09-30
 - Amends: [UI-25] (the phone's quick-add syntax, planned for Phase 5, becomes this one, on every device, from Phase 3)
 
