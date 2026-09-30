@@ -81,8 +81,6 @@ Not obvious from the spec; read these before changing the list:
 
 ## Waiting on the owner
 
-0. **ADR 035 (times of day and timezones), proposed 2026-09-30:** the owner agreed the design in conversation (floating times for do, fixed for due and deadline, a synced home timezone, scheduled for Phase 4). To accept, and its four open decisions to settle, before implementation.
-
 
 1. **Two weeks of daily use of the macOS app** (a Phase 3 exit criterion), which started 2026-09-27 (so until about 2026-10-11). The owner reports bugs and design issues as they come; fix them before Phase 4.
 2. **The owner's own This week view:** if the owner didn't open the short-lived build that deleted it (2026-09-29, ~23:00), it now appears under "Saved views" as their own view; they meant to delete it (right-click → Delete view).
@@ -148,7 +146,7 @@ Most bugs found during the daily-use fixes fell into these patterns. Check new w
      - enable sync: the onboarding flow ([UI-23]), a devices screen, the relay URL;
      - deploy the relay on the owner's VPS behind the Cloudflare tunnel (bypassed hostname, WAF rate limit, a 10-minute idle keepalive check);
      - build `apps/agent`, a headless replica plus the MCP tools in `spec/agent-api.md` (MCP server `cinnabar`, system user `cinnabar-agent`, ADR 027), with an audit log and a systemd unit running as a dedicated user. `create_task` puts top-level tasks in the Inbox ([AGENT-10]);
-     - times of day and the home timezone (ADR 035): spec first ([DATA-02], [DATA-10], [CMD-21], [FILT-09]), then storage, filters, pickers, chips, overdue timing, the agent's "today"; tests under several timezones;
+     - times of day and the home timezone (ADR 035, accepted 2026-09-30 with its four decisions settled): spec first ([DATA-02], [DATA-10], [CMD-21], [FILT-09]), then storage, filters, pickers, chips, overdue timing, the agent's "today"; tests under several timezones;
      - add conflict and reparent-race integration tests, and a chaos test for the exit criterion. Re-run the [UI-53] refresh tests against real sync.
 
      Phase 4 needs the owner: VPS access, the Cloudflare setup, and the relay URL. Ask before assuming.
@@ -178,4 +176,4 @@ Most bugs found during the daily-use fixes fell into these patterns. Check new w
   - `?seed=fixture&today=2026-09-27`: fixture data, fixed date;
   - `?seed=large`;
   - `?linger=1500`: shorter countdowns for tests.
-- **Every ADR (000–034) is accepted.** ADR 031's migration is replaced by 032. ADR 019 is partly superseded by 020 and amended by 021 and 025; ADR 023 supersedes OQ-02. **Open questions:** OQ-18 (a small local AI model for typed input) is deferred until after Phase 4; all others are resolved.
+- **Every ADR (000–035) is accepted.** ADR 035 (times of day) is scheduled for Phase 4. ADR 031's migration is replaced by 032. ADR 019 is partly superseded by 020 and amended by 021 and 025; ADR 023 supersedes OQ-02. **Open questions:** OQ-18 (a small local AI model for typed input) is deferred until after Phase 4; all others are resolved.

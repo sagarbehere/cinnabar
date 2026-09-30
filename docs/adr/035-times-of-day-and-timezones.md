@@ -1,6 +1,6 @@
 # 035. Dates can carry a time of day: floating for do, fixed to a timezone for due and deadline; a synced home timezone
 
-- Status: proposed
+- Status: accepted (by owner, 2026-09-30, with the suggested answers to the open decisions)
 - Date: 2026-09-30
 - Scheduled: Phase 4 (owner's choice), alongside sync and the agent.
 - Amends: [DATA-02] (date fields stay floating dates, now with an optional time), [DATA-10] (`do_time`), [CMD-21] (typed times are kept, not dropped), [FILT-09] (relative values include `now` and hours). Prepares Phase 6 (recurrence, notifications).
@@ -23,22 +23,22 @@ And "today" needs a timezone even without times: the agent on the VPS would take
 2. **A time is stored beside its date, as wall-clock `HH:MM`**, plus, for a fixed time, the IANA timezone it was set in (e.g. `Asia/Kolkata`) and the UTC instant it names:
    - **Do: floating.** "13:00" means 13:00 wherever you are; no timezone is stored. Floating times compare as local wall-clock text (`2026-10-02 13:00` against the device's local "now"), so SQL needs no timezone.
    - **Due and deadline: fixed.** The timezone is the device's when the time is set; the instant is stored so SQL compares instants. Shown in the viewing device's local time (so a 17:00 IST deadline reads 12:30 in London), with the original zone in the detail pane when it differs.
-   - **Date properties** (open decision 1): fixed, like deadlines.
+   - **Date properties:** fixed, like deadlines (decision 1).
    - The storage allows either kind on any field; the rule above picks it. A per-task "wherever I am" switch can come later without changing the data.
 3. **A synced "home timezone" setting** (default: the device's zone when the account is created) is the timezone of anything without a device of its own: the agent's "today", "tomorrow", "now" and every time it sets. A device uses its own zone for its own "today"; the agent and the relay-side replica use the home zone. Settings → General shows it.
 4. **The filter language gains `now` and hours:** `deadline < now`, `due within next 3h`. Date comparisons on a field with a time compare the time too (a deadline at 17:00 today is not yet `< now` at 16:00); comparisons against a day (`do <= today`) keep meaning "that day, at any time".
 5. **Overdue is time-aware:** a fixed deadline at 17:00 is overdue from 17:01, so the list refreshes as the clock passes due times, not only at midnight.
 6. **The pickers take a time:** the date picker gets an optional time; typed input keeps it ("tomorrow 5pm", "fri 13:00"). Chips show it ("Fri 2 Oct 13:00"). On the same day, timed tasks sort before untimed ones.
 7. **Inherited dates carry their time** ([DATA-31]).
-8. **Dropping or filing onto a view that sets a date** (open decision 2): keeps an existing time, suggested; the alternative is to clear it.
+8. **A drop rule or command that sets a date on a task that has a time keeps the time** (decision 2).
 9. **Tests run under several timezones** (India, UTC, and one with daylight saving), since these bugs only show away from the author's zone.
 
-## Open decisions (to settle before implementation)
+## Decisions settled by the owner (2026-09-30)
 
-1. Date properties: fixed (suggested) or floating?
-2. A drop rule or command that sets a date on a task that has a time: keep the time (suggested) or clear it?
-3. Whether the detail pane shows a fixed time's original zone always, or only when it differs from the device's (suggested).
-4. The default home timezone when an account is restored on a new device: keep the synced one (suggested).
+1. Date properties are fixed, like deadlines.
+2. Setting a date on a task that has a time (a drop rule, a command) keeps the time.
+3. The detail pane shows a fixed time's original zone only when it differs from the device's.
+4. A restored or new device keeps the synced home timezone.
 
 ## Consequences
 
