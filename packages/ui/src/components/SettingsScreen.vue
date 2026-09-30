@@ -69,10 +69,8 @@ const hint = useKeyHint(); // [UI-61]
 <template>
   <div class="settings" role="region" aria-label="Settings">
     <header class="top">
-      <div>
-        <div class="eyebrow">Settings</div>
-        <h1 class="title">{{ SECTIONS.find(([k]) => k === section)?.[1] }}</h1>
-      </div>
+      <!-- [UI-64] Always "Settings": a title naming the section would move the tabs with its width. -->
+      <h1 class="title">Settings</h1>
       <nav class="tabs" aria-label="Settings sections">
         <button
           v-for="[k, label] in SECTIONS"
@@ -177,14 +175,6 @@ const hint = useKeyHint(); // [UI-61]
   gap: 24px;
   padding: 40px 40px 16px;
   border-bottom: 1px solid var(--line);
-}
-
-.eyebrow {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--mute);
 }
 
 .title {

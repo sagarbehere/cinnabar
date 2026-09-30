@@ -136,7 +136,7 @@ test.describe('settings', () => {
   test('[UI-22] week start and theme', async ({ app: page }) => {
     await page.keyboard.press(`${mod}+,`);
     const settings = page.getByRole('region', { name: 'Settings' });
-    await expect(settings.getByRole('heading', { name: 'General' })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Settings sections' }).getByRole('button', { name: 'General' })).toHaveAttribute('aria-current', 'page');
     const week = settings.getByRole('combobox', { name: 'Week starts on' });
     await expect(week).toHaveValue('1'); // Monday by default
     await week.selectOption('7');
