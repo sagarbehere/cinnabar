@@ -12,8 +12,10 @@ const appName = (): Plugin => ({
 export default defineConfig({
   plugins: [vue(), tailwindcss(), appName()],
   clearScreen: false,
-  // Tauri expects a fixed port in development.
-  server: { port: 1420, strictPort: true },
+  // Tauri expects a fixed port in development. allowedHosts: the VPS serves the dev build to the
+  // owner's iPad over Tailscale (https://<machine>.<tailnet>.ts.net), and Vite otherwise refuses
+  // requests for host names it doesn't know. Development only; the macOS build doesn't use a server.
+  server: { port: 1420, strictPort: true, allowedHosts: ['.ts.net'] },
   preview: { port: 4173, strictPort: true },
   build: { target: 'es2023' },
   // Vite bug workaround from Evolu's examples: keep the SQLite WASM module out of pre-bundling.
