@@ -142,8 +142,9 @@ test.describe('state and scale', () => {
     await page.keyboard.press(`${mod}+5`); // Someday: few; Anytime (⌘4) has many tasks without a do date
     await page.keyboard.press(`${mod}+4`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anytime');
-    const total = await page.evaluate(() => (window as unknown as { __todos: { listRows: { value: unknown[] } } }).__todos.listRows.value.length);
-    expect(total).toBeGreaterThan(200);
+    // The heading changes a moment before the new list loads: wait for the rows.
+    const total = () => page.evaluate(() => (window as unknown as { __todos: { listRows: { value: unknown[] } } }).__todos.listRows.value.length);
+    await expect.poll(total, { timeout: 15_000 }).toBeGreaterThan(200);
     expect(await page.getByRole('treeitem').count()).toBeLessThan(80); // only about a screenful is in the DOM
   });
 

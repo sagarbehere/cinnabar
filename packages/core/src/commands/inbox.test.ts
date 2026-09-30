@@ -2,9 +2,7 @@
 // through their fields, how branches follow their parent, and how new tasks are placed.
 import { compileFilter, parseFilter } from '@cinnabar/filter';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { migrateInboxFlag, migrateInheritedFields } from '../migrations';
 import { getTask, loadSchema, withTasksView } from '../query';
-import { getSetting } from '../settings';
 import { inTx, setPropertyTx } from '../tasks';
 import { addMockProperties, createTestCore, type TestCore } from '../testing';
 import { applyChangesTx, blankTaskRow, builtinViewId, ensureBuiltinViews, getView, planViewRules, type View } from '../views';
@@ -183,45 +181,5 @@ describe('leaving the Inbox through fields', () => {
   it('[DROP-03] Today: the explicit do → today settles the "any", and status → open is still inferred', async () => {
     const plan = planViewRules(await t.schema(), await view('today'), { ...blankTaskRow(t.ctx), status: 'done' }, false);
     expect(plan).toEqual({ ok: true, alreadyMatches: false, changes: [{ field: 'status', action: 'set', value: 'open' }, { field: 'do_date', action: 'set', value: '2026-09-27' }] });
-  });
-});
-
-describe('migrations', () => {
-  it('[DATA-29] flags what the old Inbox showed, updates unedited built-in views, and runs once', async () => {
-    const old = (key: string, filter: string) => t.storage.mutate([{
-      type: 'update', table: 'view', id: builtinViewId(t.ctx, key), values: { filter: JSON.stringify(parseText(filter)), drop_rules: '[]' },
-    }]);
-    await old('inbox', 'open & no parent & no do & no tags & child_count = 0');
-    await old('today', 'open & do <= today');
-    await t.storage.mutate([{ type: 'update', table: 'view', id: builtinViewId(t.ctx, 'anytime'), values: { name: 'My anytime', filter: JSON.stringify(parseText('open')) } }]);
-    const loose = await t.task({ title: 'Loose' });
-    const project = await t.task({ title: 'Project' });
-    await t.task({ title: 'Step', parentId: project });
-    expect(await migrateInboxFlag(t.ctx)).toBe(true);
-    expect([(await get(loose)).inbox__own, (await get(project)).inbox__own]).toEqual([1, null]);
-    expect((await view('inbox')).filter).toEqual(parseText('open & inbox & no do & no tags & !someday'));
-    expect((await view('anytime')).filter).toEqual(parseText('open')); // edited by the user: left alone
-    expect(await migrateInboxFlag(t.ctx)).toBe(false);
-  });
-
-  it('[DATA-32] ADR 020: flags inherit, #someday becomes someday, ADR 019’s views move on, and it runs once', async () => {
-    const v019 = (key: string, filter: string, drop_rules = '[]') => t.storage.mutate([{
-      type: 'update', table: 'view', id: builtinViewId(t.ctx, key), values: { filter: JSON.stringify(parseText(filter)), drop_rules },
-    }]);
-    await v019('inbox', 'open & inbox');
-    await v019('anytime', 'open & no do & !#someday & !inbox');
-    const parent = await t.task({ title: 'Parent', inbox: true });
-    const child = await t.task({ title: 'Child', parentId: parent, inbox: true }); // flagged under ADR 019
-    const processed = await t.task({ title: 'Processed', parentId: parent, inbox: false });
-    const parked = await t.task({ title: 'Parked', tags: ['someday', 'home'] });
-
-    expect(await migrateInheritedFields(t.ctx)).toBe(true);
-    expect(await get(child)).toMatchObject({ inbox__own: null, inbox: 1 });
-    expect(await get(processed)).toMatchObject({ inbox__own: null, inbox: 1 }); // it follows its branch now
-    expect(await get(parked)).toMatchObject({ someday: 1, tags: ['home'] });
-    expect((await view('inbox')).filter).toEqual(parseText('open & inbox & no do & no tags & !someday'));
-    expect((await view('anytime')).filter).toEqual(parseText('open & no do & !someday'));
-    expect(await getSetting(t.ctx, 'migration.inherited_fields')).toBeTruthy();
-    expect(await migrateInheritedFields(t.ctx)).toBe(false);
   });
 });

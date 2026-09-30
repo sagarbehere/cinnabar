@@ -15,7 +15,7 @@ test.describe('Inbox and leaving a view', () => {
     await open(page);
     await page.keyboard.press(`${mod}+1`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Inbox');
-    await expect(row(page, 'Buy printer paper')).toBeVisible(); // [DATA-29] flagged by the fixture/migration
+    await expect(row(page, 'Buy printer paper')).toBeVisible(); // flagged in the fixture ([DATA-28])
     // [CMD-27] One entry: a task, then Tab for a subtask of it, then Tab again for one under that.
     await enterTasks(page, ['Plan the trip', 'Tab Book flights', 'Tab Pack'], 'n');
     await page.waitForTimeout(LINGER * 2); // nothing is leaving

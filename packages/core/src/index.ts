@@ -11,7 +11,6 @@ export * from './cycles';
 export * from './display';
 export * from './export';
 export * from './filter-help';
-export * from './migrations';
 export * from './query';
 export * from './quick-filter';
 export * from './properties';

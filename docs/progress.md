@@ -39,7 +39,7 @@ Changes from the owner's daily use, all spec-first and accepted. Day 1 (2026-09-
 - **Views and hierarchy:**
   - views show only what their filter matches: the "Show N completed" row is gone (ADR 023); parents show the number of open tasks below them at all levels ([UI-10]); the header shows the view's task count ([UI-04]);
   - grouping by date keeps the view's hierarchy mode: a parent repeats, dimmed, in each day group; flat mode shows no parents, only a "↳" hint ([FILT-14], [FILT-15]); dimmed rows are quieter ([UI-43]);
-  - field sorts have "Sort subtasks too" (on by default, off for the Inbox, migrated by [DATA-34]) ([VIEW-11]);
+  - field sorts have "Sort subtasks too" (on by default, off for the Inbox) ([VIEW-11]);
   - a view that needs repair (refers to a deleted property) no longer freezes the list ([PROP-18]).
 Day 3 (2026-09-29), by theme (the menu and "New task" changes above are also from day 3):
 
@@ -47,7 +47,7 @@ Day 3 (2026-09-29), by theme (the menu and "New task" changes above are also fro
 - **Sidebar menu** (2026-09-29): right-clicking a view opens it and shows Edit view… / (Reset view to default, for built-ins) / Unpin from sidebar / Delete view ([UI-57]); new commands `view.unpin` and `view.pin` ([VIEW-16]). Settings → Views ([UI-58]) lists every view, pinned or not, and runs the same commands on the chosen view (`runOnView` in the store); since day 4 it's a list and a panel (below).
 - **Quick filter** (ADR 030, accepted 2026-09-29, option B): `F` or the header's list-filter button opens a bar under the header; the list shows the view's filter AND the typed one ([UI-59]). `readQuickFilter` in core decides filter / title words / not yet; `state.quick` and `shownFilter()` in the store (used for the outline and for lingering); tasks narrowed away linger as "→ hidden by the quick filter". The filter pill no longer opens the editor ([UI-04]). Help ([UI-60]; since day 4 its own screen, not in Settings): Filter syntax (`FILTER_HELP` in core `filter-help.ts`, every code checked by a test) and Keyboard shortcuts (`shortcutSheet()` in core, from the registry); the quick filter's "Syntax" and ⌘K open Filter syntax in the right-hand pane (`state.helpPane`); `?` opens Help → Keyboard shortcuts. Key hints ([UI-61]): tooltips via `useKeyHint()` (ui `logic/key-hints.ts`), keys provided by App from the registry (`keys:…` for non-command keys). Note: `P1` alone is not a filter (it's `priority = P1`).
 - **Built-in views** (ADR 031, 032, 2026-09-29): This week is no longer a built-in. Built-ins can be unpinned and deleted like any view; "Restore built-in views" (`restoreBuiltinViewsTx`) brings them back. A built-in row the app no longer seeds becomes an ordinary view (`retireOldBuiltinViews`, on every load/refresh). ⌘ numbers after Upcoming moved up one (Anytime ⌘4 … All tasks ⌘7). [DATA-36] was withdrawn.
-- **Data:** tasks are open or done, no cancelled (ADR 024, [DATA-33] converts any `cancelled`). The import toast counts tasks, views and properties, not rows ([EXP-06], 2026-09-29).
+- **Data:** tasks are open or done, no cancelled (ADR 024; the conversion of old `cancelled` values was removed by ADR 037). The import toast counts tasks, views and properties, not rows ([EXP-06], 2026-09-29).
 - **Dates:** the date pickers have a month calendar (ADR 022, [UI-47]); typed dates are all or nothing and understand "day after tomorrow", "last fri" ([CMD-21]).
 - **Layout:** the filter pill wraps under the title in a narrow window ([UI-04]); custom properties appear by name in the editor's field lists ([UI-21]); long titles wrap instead of being cut off, with the checkbox and chips level with the first line (owner chose option B, [UI-56]); in a list narrower than 560px the chips move under the title (owner chose N3; 2026-09-28).
 Day 4 (2026-09-30):
@@ -61,7 +61,7 @@ Day 4 (2026-09-30):
 - **Completing is instant** (ADR 036, accepted 2026-09-30): no countdown for completed or reopened tasks, a named Undo toast ("Completed “X” and N subtasks"), the ring only for created and edited tasks ([CMD-33], [UI-17]). A same-spot checkbox click within `CLICK_GUARD_MS` (500 ms, ui `timing.ts`) after a row leaves is ignored (`toggleFromList` in `App.vue`, `justShifted()` in the store). Why: the owner caught themselves waiting for the ring.
 - **Robustness from the bug review** (see "Bug patterns" below): a refresh never discards what the user is in the middle of ([UI-53]); the picker's Enter always picks the top match; siblings are drawn in stored order-key order.
 
-**Checks now (2026-09-30, end of day 4):** `npm run verify` passes (285 unit tests, 256 E2E tests in Chromium and WebKit, 61 visual snapshots); spec:check: 272 spec IDs, 235 tested, 13 manual, 24 scheduled for later phases. The macOS app is rebuilt.
+**Checks now (2026-09-30, end of day 4):** `npm run verify` passes (280 unit tests, 256 E2E tests in Chromium and WebKit, 61 visual snapshots); spec:check: 268 spec IDs, 231 tested, 13 manual, 24 scheduled for later phases. The macOS app is rebuilt.
 
 ## Where the newer mechanisms live
 
@@ -87,9 +87,9 @@ Not obvious from the spec; read these before changing the list:
 ## Waiting on the owner
 
 1. **Two weeks of daily use of the macOS app** (a Phase 3 exit criterion), which started 2026-09-27 (so until about 2026-10-11). The owner reports bugs and design issues as they come; fix them before Phase 4.
-2. **The owner's own This week view:** if the owner didn't open the short-lived build that deleted it (2026-09-29, ~23:00), it now appears under "Saved views" as their own view; they meant to delete it (right-click → Delete view).
+2. **ADR 037 (the old one-time migrations removed), proposed 2026-09-30:** built at the owner's request; to accept.
 
-Done: "drop behavior matches the mocks" (the other manual Phase 3 exit criterion) was confirmed by the owner on 2026-09-29; the owner's data was moved into the renamed app by export and import on 2026-09-29 (the toast's "12 updated" were the new account's own built-in views and settings rows, replaced by the file's per [EXP-02]).
+Done: the owner deleted their old This week view (2026-09-30). "Drop behavior matches the mocks" (the other manual Phase 3 exit criterion) was confirmed by the owner on 2026-09-29; the owner's data was moved into the renamed app by export and import on 2026-09-29 (the toast's "12 updated" were the new account's own built-in views and settings rows, replaced by the file's per [EXP-02]).
 
 ## The owner's own open notes (seen in their task list, not yet discussed)
 
@@ -99,8 +99,8 @@ The owner keeps notes about the app as tasks under "CM-Todo development". Seen i
 - ~~"Deleting a task via ⌘K makes it disappear immediately? Do we need a Trash bin?"~~ Resolved 2026-09-30: the Trash (ADR 033).
 - ~~How do new users discover keyboard shortcuts?~~ Resolved 2026-09-29: Settings → Help → Keyboard shortcuts (`?`), key hints in every tooltip, keys in menus and ⌘K ([UI-60], [UI-61]).
 - ~~"Do we need the SQL tab when specifying filters?"~~ Resolved 2026-09-30: no (ADR 034); raw SQL is written as `sql:"…"` in the text, with `:today` and the other date names ([FILT-19]).
-- Whether the Inbox should stay newest-first (optional; it's a normal view setting now). Not discussed yet.
-- **Offered, not decided (2026-09-29):** remove the older one-time migrations ([DATA-29], [DATA-32], [DATA-33], [DATA-34]) before Phase 4, since they exist only for data from earlier development builds; the cost is that exports from before those changes would no longer import cleanly. Ask before doing it.
+- ~~Whether the Inbox should stay newest-first~~ Resolved 2026-09-30: yes, as seeded (`INBOX_SORT`: created ↓, subtasks in their own order).
+- ~~Remove the older one-time migrations before Phase 4~~ Done 2026-09-30 at the owner's request: ADR 037 (proposed) withdraws DATA-29, DATA-32, DATA-33 and DATA-34; `migrations.ts` is gone. Exports from before 2026-09-29 no longer import cleanly (accepted).
 - **Floating "New task" button: deferred** (2026-09-29). The button is at the end of the list, so a long list hides it. Tried and rejected: a floating circle or pill bottom-right (covers chips), bottom centre (covers rows, collides with the Undo toast), a quiet pill, a circle in the header, a bottom bar. The owner's constraints: nothing may cover tasks or chips, and nothing may move when a toast appears; the owner liked the round button's look best. Don't re-propose these; revisit with the phone work (Phase 5).
 
 ## Things to watch in daily use
@@ -112,7 +112,6 @@ Known consequences of the current design; documented, not bugs, but likely sourc
 - **Dragging an Inbox task to Anytime doesn't file it** (it already matches Anytime); `E`, a tag, a do date or Someday files it ([VIEW-12]).
 - **Removing a task's only date or tag** sends it back to the Inbox if it was never marked processed.
 - **Dropping a tagged or dated task on the Inbox** clears its tags and do date (shown in the toast; Undo reverts it).
-- **Built-in views are migrated only if unedited** ([DATA-29], [DATA-32], [DATA-33], [DATA-34]).
 - **A single click inside a multi-selection** waits 0.3 s before selecting just that task, to allow a double-click ([UI-55]).
 - **Deleting a built-in view** (ADR 032) deletes no tasks; deleting the Inbox view means captures show only in Anytime and All tasks until "Restore built-in views". No special case for the Inbox (owner's call).
 - **The quick filter:** `P1` alone searches titles (the filter is `priority = P1`); `open`, `done`, `inbox`, `someday` alone are filters, not title words. Leaving the view clears it.
@@ -184,4 +183,4 @@ Most bugs found during the daily-use fixes fell into these patterns. Check new w
   - `?seed=fixture&today=2026-09-27`: fixture data, fixed date;
   - `?seed=large`;
   - `?linger=1500`: shorter countdowns for tests.
-- **Every ADR (000–036) is accepted.** ADR 035 (times of day) is scheduled for Phase 4. ADR 031's migration is replaced by 032. ADR 019 is partly superseded by 020 and amended by 021, 025 and 036; 021 and 025 are amended by 036; 001 by 016; 027's last point is superseded by 029; ADR 023 supersedes OQ-02. **ADRs link both ways** (rule in `docs/adr/README.md`, since 2026-09-30): a new ADR names what it amends in its header, and the older one's status line links back, in the same commit. **Open questions:** OQ-18 (a small local AI model for typed input) is deferred until after Phase 4; all others are resolved.
+- **Every ADR (000–036) is accepted; 037 (old migrations removed) is proposed.** ADR 035 (times of day) is scheduled for Phase 4. ADR 031's migration is replaced by 032. ADR 019 is partly superseded by 020 and amended by 021, 025, 036 and 037; 020 and 024 by 037; 021 and 025 by 036; 001 by 016; 027's last point is superseded by 029; ADR 023 supersedes OQ-02. **ADRs link both ways** (rule in `docs/adr/README.md`, since 2026-09-30): a new ADR names what it amends in its header, and the older one's status line links back, in the same commit. **Open questions:** OQ-18 (a small local AI model for typed input) is deferred until after Phase 4; all others are resolved.

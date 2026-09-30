@@ -23,7 +23,7 @@ All synced tables live in the storage layer (`packages/storage`). `core` sees th
 | order_key | text | fractional index among siblings (`fractional-indexing` package) |
 | title | text | required, non-empty |
 | notes | text \| null | plain text / Markdown |
-| status | `open` \| `done` | a stored `cancelled` is converted to `done` ([DATA-33]) |
+| status | `open` \| `done` | |
 | completed_at | timestamp \| null | set when status leaves `open` |
 | do_date | `YYYY-MM-DD` \| null | "when I intend to do it". Floating local date |
 | do_time | `HH:MM` \| null | optional |
@@ -51,11 +51,9 @@ Custom property values live in the `task_prop` table and tags in the `task_tag` 
 - **[DATA-10]** `do_time` is optional and, when set, is `HH:MM`.
 - **[DATA-28]** `inbox` is a synced, inherited boolean column on `task` ([DATA-31]). It is a built-in filter field, written `inbox` and `!inbox` in text, and can be set by inversion ([INV-25]). (phase 3)
 - **[DATA-30]** `someday` is a synced, inherited boolean column on `task` ([DATA-31]), written `someday` and `!someday` in filters. It replaces the `#someday` tag (ADR 020). (phase 3)
+The one-time migrations DATA-29, DATA-32, DATA-33 and DATA-34 (for data from Phase 3 development builds) were withdrawn by ADR 037; their IDs are not reused.
+
 - **[DATA-31]** Inherited fields: every field whose "Inherited by subtasks" setting is on ([PROP-17]); by default `inbox`, `someday`, `due_date` and `deadline`. The setting for built-in fields is the synced setting `inherited_fields` (a map of field → yes/no); for user properties it is `property_def.inherited`. A task's *effective* value is its own value if set, otherwise its nearest ancestor's that is set, otherwise empty (no, for booleans). A yes/no field can be overridden with no; a date can be overridden only with another date. `tasks_v` exposes the effective value under the field's name, which filters and chips use, and the task's own value as `<name>__own`. It is computed at query time down the tree, like `depth`, and never stored ([DATA-01]). (phase 3)
-- **[DATA-32]** Migration for ADR 020, run once per account like [DATA-29] and recorded in `migration.inherited_fields`: every `inbox` = no becomes unset; every `inbox` = yes whose parent is effectively in the Inbox becomes unset (it inherits); every task tagged `#someday` gets `someday` = yes and loses the tag; the Inbox, Anytime and Someday built-in views move to their new filters unless the user edited them; and the All tasks view is created. (phase 3)
-- **[DATA-33]** Migration for ADR 024. Whenever the app loads or refreshes its data, every task whose stored status is `cancelled` (from older data, an import, or a device on an older version) becomes `done`, keeping its `completed_at`. Once per account, recorded in `migration.no_cancelled`, the Logbook moves from `done | cancelled` to `done` unless the user edited it. Other views that mention `cancelled` keep working (that part matches nothing); the view editor flags the value when the view is next edited. (phase 3)
-- **[DATA-34]** Migration, once per account and recorded in `migration.inbox_subtask_order`: if the Inbox's sort is still the seeded "created ↓", "Sort subtasks too" is turned off; an edited sort is left alone. (phase 3)
-- **[DATA-29]** Migration: the first time a version with `inbox` opens an account, it flags every open task matching the previous Inbox filter (`open & no parent & no do & no tags & child_count = 0`) and records this in the synced setting `migration.inbox_flag`, so it runs once per account rather than once per device. (phase 3)
 
 ## `property_def`
 

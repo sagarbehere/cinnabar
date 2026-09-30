@@ -1,6 +1,6 @@
 # 024. Tasks are open or done; no cancelled status
 
-- Status: accepted (by owner, 2026-09-28)
+- Status: accepted (by owner, 2026-09-28); its conversion of `cancelled` removed by ADR 037
 - Date: 2026-09-28
 
 ## Context

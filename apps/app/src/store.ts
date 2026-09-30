@@ -3,7 +3,7 @@
 import {
   APP_DISPLAY_NAME,
   blankTaskRow, builtinViewId, listTrash, type TrashItem, CoreError, createContext, createDefaultRegistry, displayOutline, dropRuleProblems, ensureBuiltinViews,
-  convertCancelled, formatKeys, importToastText, isDropTarget, loadSchema, loadSidebarGroups, loadViews, migrateInboxFlag, migrateInboxSubtaskOrder, migrateInheritedFields, migrateNoCancelled, moveToTargets, retireOldBuiltinViews, planViewRules, previewTypeChange, propertyUsage, queryTasks, readQuickFilter, shortcutSheet,
+  formatKeys, importToastText, isDropTarget, loadSchema, loadSidebarGroups, loadViews, moveToTargets, retireOldBuiltinViews, planViewRules, previewTypeChange, propertyUsage, queryTasks, readQuickFilter, shortcutSheet,
   repairCycles, UndoStack, viewNeedsRepair, weekStart, withTasksView,
   type Clock, type CommandContext, type CommandEvent, type LocalState, type Outline, type OutlineItem, type PropertyDef, type Schema, type UiActions,
   type View, type ViewInput,
@@ -72,11 +72,6 @@ export async function createAppStore(o: AppOptions) {
   const registry = createDefaultRegistry();
   const undo = new UndoStack();
   await ensureBuiltinViews(core);
-  await migrateInboxFlag(core); // [DATA-29] once per account
-  await migrateInheritedFields(core); // [DATA-32]
-  await migrateNoCancelled(core); // [DATA-33]
-  await migrateInboxSubtaskOrder(core); // [DATA-34]
-  await convertCancelled(core);
   await retireOldBuiltinViews(core); // [VIEW-02]
   await repairCycles(core);
   const builtinKeyOf = new Map(Object.keys(BUILTIN_STYLE).map((k) => [builtinViewId(core, k), k]));
@@ -293,7 +288,6 @@ export async function createAppStore(o: AppOptions) {
         state.selection = state.selection.filter((id) => state.rows.has(id));
         await pruneLingering();
         await loadTrash();
-        await convertCancelled(core); // [DATA-33] e.g. from an import or an older device
         await retireOldBuiltinViews(core); // [VIEW-02] likewise
         await repairCycles(core);
       } while (again);
