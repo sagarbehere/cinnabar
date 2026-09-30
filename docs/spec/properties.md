@@ -19,6 +19,8 @@ User-defined properties are stored as `property_def` rows ([data-model.md](data-
 - **[PROP-03]** Settings → Properties supports creating, editing and deleting user properties.
 - **[PROP-04]** Built-in fields (Title, Notes, Status, Do date, Due date, Deadline, Tags, Inbox, Someday) are listed; their key, type and deletion are locked, because the app depends on them. Their "Inherited by subtasks" setting is not ([PROP-17]).
 
+- **[PROP-19]** The list shows your properties first ("Yours", then "New property"), then the built-in fields ("Built in"), the same order as Settings → Views ([UI-58]). (phase 3)
+
 The mock lists Status as "open / done", which matches the data model since ADR 024.
 
 ## Key rename

@@ -133,4 +133,5 @@ There is no push server. On desktop, reminders fire only for tasks the device ha
 
 - `paper-drop-on-view`: the callout shows `do → Mon 28 Sep`; spec says the task already matches This week, so the drop is a no-op ([DROP-05]).
 - Detail pane, bulk pane and the do-date picker: the do date is labelled "Do date", not "When" as in `paper-today-desktop`, to match its tooltip, the "Set do date" command and the `do` filter word (owner's choice, 2026-09-30). The due row stays "Due", so the two look different at a glance.
+- `paper-properties`: the list shows your properties before the built-in fields, not after, to match Settings → Views ([PROP-19], owner's choice, 2026-09-30).
 - Sidebar: the selected view's count is drawn in `--ink`, not `--mute` as in the mocks, because muted text on `--nav-sel` is 4.36:1 in the light theme, below [UI-33]'s 4.5:1.
