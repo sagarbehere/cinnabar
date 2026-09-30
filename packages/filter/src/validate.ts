@@ -1,6 +1,6 @@
 // Validation of a filter AST against the user's properties ([FILT-01], [FILT-11], [FILT-17]).
 import {
-  isAll, isAny, isCondition, isNot, isRelRange, isRelValue, isSql, isUnder,
+  isAll, isAny, isCondition, isNot, isRelRange, isRelValue, isSql, isUnder, NAMED_REL_DATES,
   type Condition, type Filter, type Literal, type Value,
 } from './ast';
 import { isIsoDate } from './dates';
@@ -177,7 +177,19 @@ export function checkReadOnlySql(sql: string, columns?: ReadonlySet<string>): st
     }
     if (ch === ';') return 'The SQL fragment must be a single expression (no ";").';
     if ((ch === '-' && next === '-') || (ch === '/' && next === '*')) return 'Comments are not allowed in the SQL fragment.';
-    if (ch === '?' || ((ch === ':' || ch === '@' || ch === '$') && /[A-Za-z_]/.test(next ?? ''))) {
+    // [FILT-19] The named relative dates (:today …) are the only parameters a fragment may use.
+    if (ch === ':' && /[A-Za-z_]/.test(next ?? '')) {
+      let j = i + 1;
+      while (j < sql.length && /[A-Za-z0-9_]/.test(sql[j] as string)) j++;
+      const name = sql.slice(i + 1, j);
+      if (!(NAMED_REL_DATES as readonly string[]).includes(name)) {
+        return `Unknown date ":${name}". Fragments can use ${NAMED_REL_DATES.map((n) => `:${n}`).join(', ')}.`;
+      }
+      previousWord = '';
+      i = j;
+      continue;
+    }
+    if (ch === '?' || ((ch === '@' || ch === '$') && /[A-Za-z_]/.test(next ?? ''))) {
       return 'Parameters are not allowed in the SQL fragment.';
     }
     if (ch === '(') depth++;

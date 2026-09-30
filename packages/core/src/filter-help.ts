@@ -70,6 +70,16 @@ export const FILTER_HELP: readonly HelpSection[] = [
       { codes: ['invoice'], meaning: 'Plain words do the same, in the quick filter only', check: 'words' },
     ],
   },
+  {
+    heading: 'SQL, for what the rest can’t say',
+    intro: 'Write it inside `sql:"…"`, as one condition beside the others. It can name the columns of tasks_v (fields by their full names: `title`, `notes`, `status`, `do_date`, `due_date`, `deadline`, `completed_at`, `created_at`; property keys; `depth`, `child_count`, `open_child_count`), SQLite’s functions, and the dates below. It only reads: no `;`, no statements, no comments.',
+    rows: [
+      { codes: ['open & sql:"length(title) > 40"'], meaning: 'Only that part is SQL; the rest stays a normal filter' },
+      { codes: ['sql:"do_date <= date(:today, \'+3 days\')"'], meaning: '`:today`, `:tomorrow`, `:yesterday`, `:start_of_week`, `:end_of_week`, `:start_of_month`, `:end_of_month`: worked out each time the view is shown' },
+      { codes: ['sql:"open_child_count >= 3"'], meaning: 'Tasks with at least three open subtasks' },
+      { codes: ['sql:"EXISTS (SELECT 1 FROM json_each(tags) WHERE value LIKE \'call%\')"'], meaning: 'Tags are a JSON list: use `json_each`' },
+    ],
+  },
 ];
 
 /** Pitfalls, with `code` in backticks. */
@@ -78,4 +88,5 @@ export const FILTER_HELP_NOTES: readonly string[] = [
   'Put a title with spaces in quotes: `under:"Home office"`.',
   'Properties are used by name: `priority`, `estimate`, or any property you add in Settings → Properties.',
   '`<=` and `≤` mean the same; so do `>=` and `≥`.',
+  'In the view editor, “Show SQL” under the Text tab shows any filter as SQL, a good start for your own `sql:"…"`.',
 ];

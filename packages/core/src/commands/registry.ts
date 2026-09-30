@@ -37,7 +37,7 @@ export interface UiActions {
   /** [UI-59] Open the quick filter for the open view. */
   openQuickFilter(): void | Promise<void>;
   /** Open the view editor on a view (or a new one), optionally on one tab. */
-  openViewEditor(viewId: string | null, tab?: 'builder' | 'text' | 'sql'): void | Promise<void>;
+  openViewEditor(viewId: string | null, tab?: 'builder' | 'text'): void | Promise<void>;
   /** Open Settings, optionally on one section. */
   openSettings(section?: 'general' | 'views' | 'properties' | 'data'): void | Promise<void>;
   /** Choose the sidebar group for "Pin as view". */

@@ -46,9 +46,9 @@ const chipOptions = [{ key: 'priority', name: 'Priority' }, { key: 'estimate', n
         <ViewEditor mode="new" :initial="{ ...draft, name: 'Deep work' }" :ctx="compile" :compile="compile" :preview="{ count: 4, rows }" :check="bad" :chip-options="chipOptions" />
       </ThemePair>
     </Variant>
-    <Variant title="SQL tab">
+    <Variant title="Text tab">
       <ThemePair width="1400px" height="1000px">
-        <ViewEditor mode="edit" initial-tab="sql" :initial="draft" :ctx="compile" :compile="compile" :preview="{ count: 14, rows }" :check="ok" :chip-options="chipOptions" />
+        <ViewEditor mode="edit" initial-tab="text" :initial="draft" :ctx="compile" :compile="compile" :preview="{ count: 14, rows }" :check="ok" :chip-options="chipOptions" />
       </ThemePair>
     </Variant>
   </Story>

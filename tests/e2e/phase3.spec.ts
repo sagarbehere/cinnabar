@@ -50,21 +50,38 @@ test.describe('view editor', () => {
     await expect(page.getByTitle(/^Filter:.*#work/)).toBeVisible();
   });
 
-  test('[UI-41] the SQL tab shows the compiled SQL; editing it makes a custom SQL filter', async ({ app: page }) => {
+  test('[UI-20] [UI-41] [FILT-19] no SQL tab; Show SQL reveals the compiled SQL; sql:"…" in the text mixes with relative dates', async ({ app: page }) => {
     await page.keyboard.press('/');
     const editor = page.getByRole('form', { name: 'Edit view' });
-    await expect(editor.getByRole('textbox', { name: 'Filter text' })).toBeFocused(); // `/` opens the Text tab
-    await editor.getByRole('tab', { name: 'SQL' }).click();
-    await expect(editor.getByLabel('Compiled SQL')).toContainText('do_date');
-    await editor.getByRole('button', { name: 'Edit as SQL' }).click();
-    const sql = editor.getByRole('textbox', { name: 'SQL fragment' });
-    await sql.fill("status = 'open' AND nonsense_column = 1");
-    await expect(editor.getByRole('alert')).toBeVisible(); // [FILT-18]
+    const text = editor.getByRole('textbox', { name: 'Filter text' });
+    await expect(text).toBeFocused(); // `/` opens the Text tab
+    await expect(editor.getByRole('tab')).toHaveText(['Builder', 'Text']); // [UI-20] (ADR 034)
+
+    // [UI-41] Show SQL: read-only, today's date filled in.
+    await expect(editor.getByLabel('Compiled SQL')).toHaveCount(0);
+    await editor.getByRole('button', { name: 'Show SQL' }).click();
+    await expect(editor.getByLabel('Compiled SQL')).toContainText("\"do_date\" < '2026-09-28'"); // do <= today, today being 27 Sep
+    await expect(editor.getByLabel('Compiled SQL')).not.toHaveAttribute('contenteditable', /./);
+
+    // Raw SQL goes in the text, beside ordinary conditions; a bad fragment is refused ([FILT-18]).
+    await text.fill('open & do <= today & sql:"nonsense_column = 1"');
+    await expect(editor.getByRole('alert')).toBeVisible();
     await expect(editor.getByRole('button', { name: 'Save view' })).toBeDisabled();
-    await sql.fill("status = 'open' AND title LIKE '%app%'");
+    await text.fill('open & do <= today & sql:"length(title) > 20 AND do_date >= date(:today, \'-7 days\')"');
     await expect(editor.getByRole('alert')).toBeHidden();
+    await expect(editor.getByLabel('Compiled SQL')).toContainText("'2026-09-27'"); // :today, filled in for reading
+
+    // The Builder keeps the ordinary conditions editable, with the SQL as one "custom SQL" condition.
     await editor.getByRole('tab', { name: 'Builder' }).click();
-    await expect(editor.getByText(/custom SQL: /)).toBeVisible();
+    const builder = editor.getByRole('region', { name: 'Filter' });
+    await expect(builder.getByText(/custom SQL: sql:"length\(title\) > 20/)).toBeVisible();
+    await expect(builder.locator('select').filter({ hasText: 'Do date' }).first()).toBeVisible();
+
+    await editor.getByRole('button', { name: 'Save view' }).click();
+    await expect(page.getByTitle(/^Filter:/)).toHaveAttribute('title', /do ≤ today · sql:"length\(title\) > 20/);
+    await expect(page.getByRole('treeitem').first()).toBeVisible();
+    // Every match has a long title (dimmed parents are only context, [FILT-14]).
+    for (const t of await page.locator('[role=treeitem]:not(.dimmed) .title').allInnerTexts()) expect(t.length, t).toBeGreaterThan(20);
   });
 
   test('[VIEW-05] [DROP-08] a new view: its rules are checked, and it lands in the sidebar', async ({ app: page }) => {

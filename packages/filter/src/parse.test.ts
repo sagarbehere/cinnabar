@@ -130,6 +130,8 @@ describe('raw SQL fragments', () => {
       "replace(title, 'a', 'b') = 'x'",
       'EXISTS (SELECT 1 FROM json_each(tags) WHERE value = \'work\')',
       '"updated_at" > created_at',
+      "do_date <= date(:today, '+3 days')", // [FILT-19] a named relative date
+      "title = ':not_a_date'", // inside quotes it's just text
     ]) {
       expect(checkReadOnlySql(ok), ok).toBeNull();
     }
@@ -143,7 +145,8 @@ describe('raw SQL fragments', () => {
       ['1 -- comment', /Comments/],
       ['1 /* x */', /Comments/],
       ['estimate < ?', /Parameters/],
-      ['estimate < :max', /Parameters/],
+      ['estimate < :max', /Unknown date ":max". Fragments can use :today, :tomorrow/],
+      ['estimate < @max', /Parameters/],
       ['1) OR (1', /Unbalanced/],
       ["title = 'open", /Unterminated/],
       ['PRAGMA writable_schema', /PRAGMA/],

@@ -1,6 +1,6 @@
 // AST → parameterized WHERE clause over tasks_v ([FILT-08], [FILT-09], [FILT-10], [FILT-16]).
-import { isAll, isAny, isCondition, isNot, isSql, isUnder, type Condition, type Filter, type Literal } from './ast';
-import type { TimeContext } from './dates';
+import { isAll, isAny, isCondition, isNot, isSql, isUnder, type Condition, type Filter, type Literal, type NamedRelDate } from './ast';
+import { resolveRelDate, type TimeContext } from './dates';
 import { findField, isMultiValue, tasksViewColumns, type FieldInfo, type SchemaContext } from './fields';
 import { dateBounds, optionRank } from './resolve';
 import { checkReadOnlySql } from './validate';
@@ -45,7 +45,7 @@ function compileNode(f: Filter, ctx: CompileContext, bind: Bind): string {
     // Never let an unverified fragment reach storage: Evolu can't recover from a failing query ([FILT-18]).
     const problem = checkReadOnlySql(f.sql, tasksViewColumns(ctx));
     if (problem) throw new Error(problem);
-    return `coalesce((${f.sql}), 0)`;
+    return `coalesce((${bindDateNames(f.sql, ctx, bind)}), 0)`;
   }
   if (isCondition(f)) {
     const field = findField(ctx, f.field);
@@ -53,6 +53,34 @@ function compileNode(f: Filter, ctx: CompileContext, bind: Bind): string {
     return `coalesce(${leaf(f, field, ctx, bind)}, 0)`;
   }
   throw new Error(`Unknown filter node ${JSON.stringify(f)}`);
+}
+
+/**
+ * [FILT-19] Replaces each named relative date (:today …) outside quotes with a bound parameter
+ * holding that date, resolved now. The fragment was validated first, so every :name is known.
+ */
+function bindDateNames(sql: string, time: TimeContext, bind: Bind): string {
+  let out = '';
+  let i = 0;
+  while (i < sql.length) {
+    const ch = sql[i] as string;
+    if (ch === "'" || ch === '"' || ch === '`' || ch === '[') {
+      const close = ch === '[' ? ']' : ch;
+      let j = i + 1;
+      while (j < sql.length && !(sql[j] === close && (close === ']' || sql[j + 1] !== close))) j += sql[j] === close ? 2 : 1;
+      out += sql.slice(i, j + 1);
+      i = j + 1;
+    } else if (ch === ':' && /[A-Za-z_]/.test(sql[i + 1] ?? '')) {
+      let j = i + 1;
+      while (j < sql.length && /[A-Za-z0-9_]/.test(sql[j] as string)) j++;
+      out += bind(resolveRelDate(sql.slice(i + 1, j) as NamedRelDate, time));
+      i = j;
+    } else {
+      out += ch;
+      i++;
+    }
+  }
+  return out;
 }
 
 function leaf(c: Condition, field: FieldInfo, ctx: CompileContext, bind: Bind): string {

@@ -22,7 +22,7 @@ export type PickerKind =
   | 'pin-group';
 
 export type Screen = 'list' | 'settings' | 'editor' | 'help' | 'trash';
-export type EditorTab = 'builder' | 'text' | 'sql';
+export type EditorTab = 'builder' | 'text';
 
 export interface AppOptions {
   storage: StorageAdapter;

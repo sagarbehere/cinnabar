@@ -1,11 +1,11 @@
 <script setup lang="ts">
-// The view editor (mock: paper-view-editor): Builder, Text and SQL tabs over one filter ([UI-20],
-// [UI-41]); Layout and Display sections, drop/add rules with their check, and a live preview
+// The view editor (mock: paper-view-editor): Builder and Text tabs over one filter ([UI-20], ADR 034),
+// the compiled SQL on request ([UI-41]); Layout and Display sections, drop/add rules with their check, and a live preview
 // ([UI-21], [DROP-08]). It holds the draft; the app computes the preview and the rule check.
 import { useKeyHint } from '../logic/key-hints';
 import type { GroupBy, ViewSort } from '@cinnabar/core';
 import {
-  BUILTIN_FIELDS, compileFilter, findField, formatFilter, isSql, parseFilter, validateFilter,
+  BUILTIN_FIELDS, compileFilter, findField, formatFilter, isSql, parseFilter,
   type CompileContext, type Filter, type Op, type SchemaContext,
 } from '@cinnabar/filter';
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
@@ -54,7 +54,7 @@ const props = defineProps<{
   chipOptions: { key: string; name: string }[];
   /** A save that was refused. */
   error?: string | null | undefined;
-  initialTab?: 'builder' | 'text' | 'sql' | undefined;
+  initialTab?: 'builder' | 'text' | undefined;
   /** Built-in views are always in the sidebar. */
   builtin?: boolean | undefined;
 }>();
@@ -65,7 +65,7 @@ const emit = defineEmits<{
   cancel: [];
 }>();
 
-type Tab = 'builder' | 'text' | 'sql';
+type Tab = 'builder' | 'text';
 const tab = ref<Tab>(props.initialTab ?? 'builder');
 /** Drafts are plain JSON; copying through JSON also unwraps reactive proxies. */
 const copy = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
@@ -74,12 +74,18 @@ const builder = ref<BuilderModel>(toBuilder(draft.filter, props.ctx));
 const builderError = ref<{ error: string; path: number[] } | null>(null);
 const text = ref(formatFilter(draft.filter, props.ctx));
 const textError = ref<string | null>(null);
-const sqlEditing = ref(isSql(draft.filter));
-const sql = ref(isSql(draft.filter) ? draft.filter.sql : '');
-const sqlError = ref<string | null>(null);
+/** [UI-41] Whether the Text tab shows the compiled SQL. */
+const showSql = ref(false);
 const rules = ref<RuleRow[]>(draft.drop_rules.map((r) => ruleRow(props.ctx, r)));
 
-const compiledSql = computed(() => (isSql(draft.filter) ? draft.filter.sql : sqlText(compileFilter(draft.filter, props.compile))));
+/** [UI-41] The filter as SQL, with today's values written in (read-only). */
+const compiledSql = computed(() => {
+  try {
+    return sqlText(compileFilter(draft.filter, props.compile));
+  } catch (e) {
+    return e instanceof Error ? e.message : String(e);
+  }
+});
 const filterText = computed(() => formatFilter(draft.filter, props.ctx));
 
 // ---------------------------------------------------------------- the filter, from any tab
@@ -101,32 +107,14 @@ function onText(value: string) {
   if (r.ok) setFilter(r.filter);
 }
 
-/** [UI-41] Editing the SQL turns the filter into a raw fragment. */
-function onSql(value: string) {
-  sql.value = value;
-  const f: Filter = { sql: value };
-  const issue = validateFilter(f, props.ctx)[0];
-  sqlError.value = issue?.message ?? null;
-  if (!issue) setFilter(f);
-}
-
-function editSql() {
-  sqlEditing.value = true;
-  onSql(compiledSql.value);
-}
-
 function selectTab(next: Tab) {
   // Other tabs start from the last valid filter.
   if (next === 'builder') {
     builder.value = toBuilder(draft.filter, props.ctx);
     builderError.value = null;
-  } else if (next === 'text') {
+  } else {
     text.value = filterText.value;
     textError.value = null;
-  } else {
-    sqlEditing.value = isSql(draft.filter);
-    sql.value = isSql(draft.filter) ? draft.filter.sql : '';
-    sqlError.value = null;
   }
   tab.value = next;
 }
@@ -236,7 +224,7 @@ function setRuleField(r: RuleRow, field: string) {
 
 // ---------------------------------------------------------------- validity and saving
 
-const filterError = computed(() => (tab.value === 'builder' ? builderError.value?.error : tab.value === 'text' ? textError.value : sqlError.value) ?? null);
+const filterError = computed(() => (tab.value === 'builder' ? builderError.value?.error : textError.value) ?? null);
 const ruleError = computed(() => parsedRules.value.find((p) => !p.ok) as { ok: false; error: string } | undefined);
 /** [DROP-08] Rules you wrote must work; a view without rules that can't place tasks just isn't a drop target. */
 const blocking = computed(() => draft.drop_rules.length > 0 && (props.check?.problems.length ?? 0) > 0);
@@ -286,13 +274,13 @@ const hint = useKeyHint(); // [UI-61]
       <div class="tabbar">
         <div class="tabs" role="tablist" aria-label="Filter editor">
           <button
-            v-for="[k, label] in ([['builder', 'Builder'], ['text', 'Text'], ['sql', 'SQL']] as const)"
+            v-for="[k, label] in ([['builder', 'Builder'], ['text', 'Text']] as const)"
             :key="k" type="button" role="tab" class="tab" :class="{ on: tab === k }" :aria-selected="tab === k" @click="selectTab(k)"
           >
             {{ label }}
           </button>
         </div>
-        <span class="hint">All three edit the same view. SQL is read-only against tasks_v.</span>
+        <span class="hint">Both edit the same filter. For SQL, write <code>sql:"…"</code> in the text.</span>
       </div>
 
       <section class="card" aria-label="Filter">
@@ -357,17 +345,12 @@ const hint = useKeyHint(); // [UI-61]
         <template v-else-if="tab === 'text'">
           <textarea :value="text" class="code" rows="3" aria-label="Filter text" spellcheck="false" @input="onText(($event.target as HTMLTextAreaElement).value)" />
           <div v-if="textError" class="err" role="alert">{{ textError }}</div>
-        </template>
-
-        <template v-else>
-          <textarea v-if="sqlEditing" :value="sql" class="code" rows="5" aria-label="SQL fragment" spellcheck="false" @input="onSql(($event.target as HTMLTextAreaElement).value)" />
-          <pre v-else class="code" aria-label="Compiled SQL">{{ compiledSql }}</pre>
-          <div v-if="sqlError" class="err" role="alert">{{ sqlError }}</div>
-          <p v-if="!sqlEditing" class="note">
-            The filter as SQL over tasks_v.
-            <button type="button" class="add" @click="editSql">Edit as SQL</button>
-          </p>
-          <p v-else class="note">A custom SQL filter: relative dates are fixed at today’s values, and drop rules aren’t inferred from it.</p>
+          <!-- [UI-41] The compiled SQL, to read and copy from; raw SQL is written in the text as sql:"…". -->
+          <button type="button" class="add show-sql" :aria-expanded="showSql ? 'true' : 'false'" @click="showSql = !showSql">{{ showSql ? 'Hide SQL' : 'Show SQL' }}</button>
+          <template v-if="showSql">
+            <pre class="code" aria-label="Compiled SQL">{{ compiledSql }}</pre>
+            <p class="note">The filter as SQL over tasks_v, with dates filled in as of today; “today” is worked out again each time the view is shown.</p>
+          </template>
         </template>
       </section>
 

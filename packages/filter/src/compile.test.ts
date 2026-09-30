@@ -168,6 +168,15 @@ describe('raw SQL fragments against tasks_v', () => {
     ['WITH x AS (SELECT 1) SELECT 1', /WITH/],
   ];
 
+  it('[FILT-19] :today and the other named dates become bound dates, resolved at compile time', () => {
+    const c = compileFilter({ sql: "do_date >= :yesterday AND do_date < date(:tomorrow, '+1 day') AND title <> ':today'" }, ctx);
+    expect(c.params).toEqual(['2026-09-26', '2026-09-28']); // ctx.today is 2026-09-27; the quoted one stays text
+    expect(c.sql).not.toContain(':yesterday');
+    expect(query({ sql: 'do_date = :today' })).toEqual(query({ field: 'do_date', op: 'eq', value: { rel: 'today' } }));
+    expect(query({ sql: 'do_date = :today' }).length).toBeGreaterThan(0);
+    expect(() => compileFilter({ sql: 'do_date = :someday' }, ctx)).toThrow('Unknown date ":someday"');
+  });
+
   it('[FILT-18] every accepted fragment runs, and unknown names are rejected before reaching storage', () => {
     for (const sql of accepted) {
       expect(() => query({ sql }), sql).not.toThrow();
