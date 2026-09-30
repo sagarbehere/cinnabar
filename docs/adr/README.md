@@ -2,7 +2,7 @@
 
 | # | Title | Status |
 |---|---|---|
-| [001](001-tauri-2-shell.md) | Tauri 2 shell, one Vue 3 + TS codebase | accepted |
+| [001](001-tauri-2-shell.md) | Tauri 2 shell, one Vue 3 + TS codebase | accepted; amended by 016 |
 | [002](002-vue-3.md) | Vue 3 (not React) | accepted |
 | [003](003-sqlite-on-every-device.md) | Storage: SQLite on every device | accepted |
 | [004](004-evolu-sync.md) | Sync: Evolu, subject to Phase 0 gates | accepted |
@@ -22,13 +22,13 @@
 | [018](018-phase-2-ui-dependencies.md) | Phase 2 UI stack and dependencies (Vite 7 for Histoire) | accepted |
 | [019](019-inbox-flag-and-view-membership.md) | The Inbox is an explicit flag; Today includes due and deadline; leaving tasks linger with a countdown | accepted; partly superseded by 020, amended by 021 and 025 |
 | [020](020-inherited-fields.md) | Inherited fields; Inbox, Anytime and Someday as plain filters; All tasks view | accepted |
-| [021](021-edits-linger.md) | Edited tasks linger too; the countdown pauses only while editing | accepted |
+| [021](021-edits-linger.md) | Edited tasks linger too; the countdown pauses only while editing | accepted; amended by 025 |
 | [022](022-date-library-for-the-calendar.md) | `@internationalized/date` for the date picker's calendar | accepted |
 | [023](023-views-show-only-their-matches.md) | Views show only what their filter matches; parents show their open subtasks | accepted |
 | [024](024-no-cancelled-status.md) | Tasks are open or done; no cancelled status | accepted |
 | [025](025-five-second-linger.md) | Tasks leaving a view linger for 5 seconds | accepted |
 | [026](026-enter-finishes-entry.md) | In the entry row, Enter finishes and ⇧Enter adds another | accepted |
-| [027](027-agent-facing-names-use-cinnabar.md) | The MCP server and the agent's system user are named after the app | accepted |
+| [027](027-agent-facing-names-use-cinnabar.md) | The MCP server and the agent's system user are named after the app | accepted; last point superseded by 029 |
 | [028](028-task-created-at-column.md) | Tasks keep their own creation time, so an import restores it | accepted |
 | [029](029-identifiers-renamed-to-cinnabar.md) | The permanent identifiers are renamed to Cinnabar, once, before sync | accepted |
 | [030](030-quick-filter.md) | A quick filter narrows the open view; the filter pill only shows the filter | accepted |
@@ -42,5 +42,6 @@
 
 - A new ADR (or one that supersedes an old one) is required for: any change to a decision above, any new dependency beyond a devDependency, and any deviation from the spec because of library reality.
 - Status is `proposed`, `accepted`, or `superseded by NNN`.
+- **Links both ways.** An ADR that changes an earlier one names it in its header (`- Amends: ADR NNN …` or `- Supersedes: ADR NNN …`), and the earlier ADR's status line gets a back-link (`; amended by ADR NNN (what)` or `; superseded by ADR NNN`), in the same commit. The index's Status column says the same.
 - **The agent writes ADRs with status `proposed` only.** The owner flips them to `accepted`.
 - Copy [000-template.md](000-template.md). Numbers are never reused.

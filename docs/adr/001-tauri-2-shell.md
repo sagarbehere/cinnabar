@@ -1,6 +1,6 @@
 # 001. Tauri 2 shell, one Vue 3 + TS codebase
 
-- Status: accepted (by owner, 2026-09-27)
+- Status: accepted (by owner, 2026-09-27); amended by ADR 016 (the iPhone ships as a PWA, not a Tauri iOS app)
 - Date: 2026-09-27
 
 Seeded from IMPLEMENTATION_BRIEF §2; accepted by the owner on 2026-09-27.

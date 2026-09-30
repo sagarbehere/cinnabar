@@ -2,6 +2,7 @@
 
 - Status: accepted (by owner, 2026-09-27)
 - Date: 2026-09-27
+- Amends: ADR 001 (the iPhone app is a PWA, not Tauri iOS).
 
 ## Context
 

@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Date: 2026-09-28
+- Supersedes: the naming rules in `product.md` for these identifiers, and the last point of ADR 027's decision.
 
 ## Context
 

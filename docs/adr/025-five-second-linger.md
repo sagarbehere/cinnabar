@@ -2,6 +2,7 @@
 
 - Status: accepted (by owner, 2026-09-28)
 - Date: 2026-09-28
+- Amends: the countdown length in ADR 019 decision 7 and ADR 021.
 
 ## Context
 

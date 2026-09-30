@@ -1,6 +1,6 @@
 # 027. The MCP server and the agent's system user are named after the app
 
-- Status: accepted
+- Status: accepted; its last point superseded by ADR 029 (the permanent identifiers are renamed)
 - Date: 2026-09-28
 
 ## Context
