@@ -1,6 +1,6 @@
 import { parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
-import { displayFilter } from './display';
+import { displayFilter, displayOutline } from './display';
 import { queryTasks } from './query';
 import { createTestCore } from './testing';
 
@@ -20,6 +20,16 @@ async function setup() {
 }
 
 describe('hierarchy display', () => {
+  it('[UI-10] the outline says how many open tasks below each task the view matches', async () => {
+    const { t, schema, filter } = await setup();
+    const o = await displayOutline(t.ctx, schema, filter, 'context');
+    const id = async (title: string) => (await queryTasks(t.ctx, schema)).find((r) => r.title === title)!.id;
+    // Todo app has 4 open tasks below it (Evolu spike, Raw SQL, Relay, Later); Today-ish shows 2 (Raw SQL, Relay).
+    expect(o.shownBelow?.[await id('Todo app')]).toBe(2);
+    expect(o.shownBelow?.[await id('Evolu spike')]).toBe(1); // Raw SQL; the done Vue wrapper isn't counted
+    expect(o.shownBelow?.[await id('Relay')]).toBeUndefined();
+  });
+
   it('[FILT-14] context mode shows matches under their ancestors; non-matching ancestors are dimmed and not counted', async () => {
     const { t, schema, filter } = await setup();
     const d = await displayFilter(t.ctx, schema, filter, 'context');

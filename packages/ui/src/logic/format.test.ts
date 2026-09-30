@@ -30,6 +30,10 @@ describe('chips', () => {
     expect(rowChips({ open_descendant_count: 1 }, { today: TODAY, chipProps: [] })[0]?.label).toBe('1 open subtask, at all levels');
     expect(rowChips({ open_descendant_count: 0, child_count: 3 }, { today: TODAY, chipProps: [] })).toEqual([]); // all done: no chip
     expect(rowChips({ child_count: 0, open_child_count: 0 }, { today: TODAY, chipProps: [] })).toEqual([]);
+    // The label adds how many the view shows, only when that's fewer.
+    expect(rowChips({ open_descendant_count: 12 }, { today: TODAY, chipProps: [], shownBelow: 10 })[0]?.label).toBe('12 open subtasks, at all levels · 10 in this view');
+    expect(rowChips({ open_descendant_count: 12 }, { today: TODAY, chipProps: [], shownBelow: 12 })[0]?.label).toBe('12 open subtasks, at all levels');
+    expect(rowChips({ open_descendant_count: 12 }, { today: TODAY, chipProps: [], shownBelow: 10 })[0]?.text).toBe('12'); // the number itself never changes
   });
 
   it('[UI-09] tags show as #tag in the accent color', () => {

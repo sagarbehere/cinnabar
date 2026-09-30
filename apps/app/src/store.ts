@@ -5,7 +5,7 @@ import {
   blankTaskRow, builtinViewId, listTrash, type TrashItem, CoreError, createContext, createDefaultRegistry, displayOutline, dropRuleProblems, ensureBuiltinViews,
   convertCancelled, formatKeys, importToastText, isDropTarget, loadSchema, loadSidebarGroups, loadViews, migrateInboxFlag, migrateInboxSubtaskOrder, migrateInheritedFields, migrateNoCancelled, moveToTargets, retireOldBuiltinViews, planViewRules, previewTypeChange, propertyUsage, queryTasks, readQuickFilter, shortcutSheet,
   repairCycles, UndoStack, viewNeedsRepair, weekStart, withTasksView,
-  type Clock, type CommandContext, type CommandEvent, type LocalState, type OutlineItem, type PropertyDef, type Schema, type UiActions,
+  type Clock, type CommandContext, type CommandEvent, type LocalState, type Outline, type OutlineItem, type PropertyDef, type Schema, type UiActions,
   type View, type ViewInput,
 } from '@cinnabar/core';
 import { compileFilter, evaluateFilter, type Filter, type TaskRow } from '@cinnabar/filter';
@@ -88,6 +88,8 @@ export async function createAppStore(o: AppOptions) {
     counts: {} as Record<string, number>,
     viewId: '',
     outline: [] as OutlineItem[],
+    /** [UI-10] For each task, the open tasks below it that the view matches. */
+    shownBelow: {} as Record<string, number>,
     count: 0,
     /**
      * [UI-59] The quick filter while it's open: the typed text, the filter it applies (the last one
@@ -185,10 +187,11 @@ export async function createAppStore(o: AppOptions) {
       lingeringGroups: new Map([...state.lingering].flatMap(([id, l]) => (l.group !== undefined ? [[id, l.group] as const] : []))),
       sort: v.sort, // [VIEW-11]
       ...(groupField ? { groupField } : {}),
-    }).catch(() => ({ items: [], count: 0 }));
+    }).catch((): Outline => ({ items: [], count: 0 }));
     const before = navigable.value;
     state.outline = outline.items;
     state.count = outline.count;
+    state.shownBelow = outline.shownBelow ?? {}; // [UI-10] for the open-subtasks chip's label
     followList(before);
   }
 
@@ -332,7 +335,7 @@ export async function createAppStore(o: AppOptions) {
   const rowData = computed(() => {
     const out = new Map<string, RowData>();
     for (const [id, r] of state.rows) {
-      out.set(id, { title: String(r.title), status: String(r.status), chips: rowChips(r, { today: state.today, chipProps: chipProps.value }) });
+      out.set(id, { title: String(r.title), status: String(r.status), chips: rowChips(r, { today: state.today, chipProps: chipProps.value, shownBelow: state.shownBelow[id] ?? 0 }) });
     }
     return out;
   });

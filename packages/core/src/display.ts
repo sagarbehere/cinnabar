@@ -54,6 +54,15 @@ export interface Outline {
   items: OutlineItem[];
   /** Number of matching tasks, not counting lingering ones (the view's count, [UI-04]). */
   count: number;
+  /** [UI-10] For each task, how many open tasks below it (at any level) the view matches. */
+  shownBelow?: Record<string, number>;
+}
+
+/** [UI-10] Counts, for every ancestor, the open matching tasks below it. */
+function shownBelow(matches: readonly OutlineRow[]): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const m of matches) if (m.status === 'open') for (const a of m.ancestor_ids ?? []) out[a] = (out[a] ?? 0) + 1;
+  return out;
 }
 
 /**
@@ -129,14 +138,15 @@ export async function displayOutline(ctx: CoreContext, schema: Schema, filter: F
   const lingering = options.lingering ?? new Set<string>();
   const rowsById = new Map(all.map((r) => [r.id, r]));
   const matches = all.filter((r) => r.matched || lingering.has(r.id));
-  if (mode === 'context' && options.groupField) return groupedContext(matches, rowsById, options);
+  const below = shownBelow(all.filter((r) => r.matched));
+  if (mode === 'context' && options.groupField) return { ...groupedContext(matches, rowsById, options), shownBelow: below };
   const outline = layoutOutline(matches, rowsById, mode, options);
   if (options.groupField) {
     for (const item of outline.items) {
       item.groupValue = options.lingeringGroups?.has(item.id) ? (options.lingeringGroups.get(item.id) ?? null) : (rowsById.get(item.id)?.group_value ?? null);
     }
   }
-  return outline;
+  return { ...outline, shownBelow: below };
 }
 
 /**

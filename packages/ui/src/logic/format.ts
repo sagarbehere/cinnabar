@@ -67,7 +67,7 @@ export interface ChipProperty {
 }
 
 /** The chips of one row, in spec order ([UI-08]–[UI-12], [VIEW-10]). */
-export function rowChips(task: Record<string, unknown>, o: { today: string; chipProps: readonly ChipProperty[] }): Chip[] {
+export function rowChips(task: Record<string, unknown>, o: { today: string; chipProps: readonly ChipProperty[]; shownBelow?: number | undefined }): Chip[] {
   const chips: Chip[] = [];
   const status = task.status;
   const doDate = task.do_date as string | null | undefined;
@@ -75,7 +75,9 @@ export function rowChips(task: Record<string, unknown>, o: { today: string; chip
 
   // [UI-10] Open tasks below this one, at every level; nothing when none are open.
   const open = Number(task.open_descendant_count ?? 0);
-  if (open > 0) chips.push({ kind: 'open', text: String(open), tone: 'plain', label: `${open} open subtask${open === 1 ? '' : 's'}, at all levels` });
+  // When the view shows fewer of them (the rest don't match its filter), the label says how many it shows.
+  const shown = o.shownBelow !== undefined && o.shownBelow < open ? ` · ${o.shownBelow} in this view` : '';
+  if (open > 0) chips.push({ kind: 'open', text: String(open), tone: 'plain', label: `${open} open subtask${open === 1 ? '' : 's'}, at all levels${shown}` });
 
   for (const tag of (task.tags as string[] | undefined) ?? []) chips.push({ kind: 'tag', text: `#${tag}`, tone: 'accent' }); // [UI-09]
 

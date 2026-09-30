@@ -21,6 +21,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - Date pickers (do date, due date, deadline and date properties) have a month calendar. Click a day, or press Tab to move into the calendar and use the arrow keys, PageUp/PageDown (month) and Home/End (week), then Enter. A date you type shows in the calendar. Weeks start on the day set in Settings.
 
 ### Changed
+- The number on a parent (its open subtasks, at all levels) now explains itself when the view shows fewer of them: hovering it says, for example, "12 open subtasks, at all levels · 10 in this view". The number itself is unchanged.
 - "Edit view…" and "New view" in Settings → Views come back to Settings → Views when you save or cancel, instead of to the task list.
 - Settings → Views is now a list and a panel, like Settings → Properties: the list shows the views by name ("not in sidebar" marks hidden ones), and the panel shows the selected view's filter, its "In sidebar" switch, "Edit view…", and Reset (built-in views) and Delete, which ask once more. ↑ ↓ move through the list.
 - The tabs in Settings no longer jump sideways when you switch sections: the title always says "Settings" (it used to name the section, and its width moved the tabs), and the tabs sit on their own line under it.

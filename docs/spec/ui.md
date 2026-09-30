@@ -41,7 +41,7 @@ Visual direction "Paper" (ADR 012). The mocks in `docs/design/` are reference; t
 
 - **[UI-08]** Chip order on a row: overdue, open subtasks ([UI-10]), tags, `chip_props` (in the view's order), due, deadline. The overdue chip is a red "Overdue" shown for open tasks whose do date is before today ([VIEW-10]).
 - **[UI-09]** Tags show as `#tag` in the accent color.
-- **[UI-10]** The open-subtasks chip is a plain muted number: how many open tasks are below this one, at every level (subtasks, their subtasks, and so on; parents in between count too). It's the same in every view. Its tooltip and screen-reader label are "N open subtasks, at all levels". It doesn't appear when nothing below the task is open. (ADR 023)
+- **[UI-10]** The open-subtasks chip is a plain muted number: how many open tasks are below this one, at every level (subtasks, their subtasks, and so on; parents in between count too). It's the same in every view. Its tooltip and screen-reader label are "N open subtasks, at all levels"; when the view shows fewer of them (the others don't match its filter), they add how many it shows: "12 open subtasks, at all levels · 10 in this view". It doesn't appear when nothing below the task is open. (ADR 023)
 - **[UI-11]** The deadline chip is always absolute, `Ddd D Mon` (e.g. "Sat 3 Oct"), in red with a flag icon. The year is appended when it isn't the current year.
 - **[UI-12]** The due chip reads "Due Today", "Due Tomorrow" or "Due <Ddd>" when the date is within the next 6 days, otherwise "Due D Mon" (year appended when not the current year). An overdue due date is shown in red.
 - **[UI-13]** Duration values format as "15m", "1h", "1h 30m".
