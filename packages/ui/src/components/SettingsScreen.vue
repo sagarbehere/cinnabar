@@ -69,8 +69,11 @@ const hint = useKeyHint(); // [UI-61]
 <template>
   <div class="settings" role="region" aria-label="Settings">
     <header class="top">
-      <!-- [UI-64] Always "Settings": a title naming the section would move the tabs with its width. -->
-      <h1 class="title">Settings</h1>
+      <!-- [UI-64] Always "Settings", with the tabs on their own line: they never move. -->
+      <div class="title-row">
+        <h1 class="title">Settings</h1>
+        <button type="button" class="close" aria-label="Close settings" :title="hint('Close settings', 'keys:Escape')" @click="emit('close')"><Icon name="close" :size="18" /></button>
+      </div>
       <nav class="tabs" aria-label="Settings sections">
         <button
           v-for="[k, label] in SECTIONS"
@@ -84,7 +87,6 @@ const hint = useKeyHint(); // [UI-61]
           {{ label }}
         </button>
       </nav>
-      <button type="button" class="close" aria-label="Close settings" :title="hint('Close settings', 'keys:Escape')" @click="emit('close')"><Icon name="close" :size="18" /></button>
     </header>
 
     <div class="body">
@@ -171,23 +173,29 @@ const hint = useKeyHint(); // [UI-61]
 
 .top {
   display: flex;
-  align-items: flex-end;
-  gap: 24px;
-  padding: 40px 40px 16px;
+  flex-direction: column;
+  gap: 12px;
+  padding: 32px 40px 12px;
   border-bottom: 1px solid var(--line);
 }
 
+.title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
 .title {
-  margin: 4px 0 0;
+  margin: 0;
   font-family: var(--font-display);
   font-size: 38px;
   font-weight: 500;
 }
 
 .tabs {
-  flex: 1;
   display: flex;
   gap: 4px;
+  margin-left: -14px; /* the first tab's label lines up with the title */
 }
 
 .tab {
