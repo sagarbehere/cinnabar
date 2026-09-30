@@ -7,6 +7,8 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import type { Chip as ChipData } from '../logic/format';
 import { domIdOfKey, taskOfKey, type ListRow } from '../logic/rows';
 import { LINGER_MS } from '../logic/timing';
+import type { PropertyDef, QuickEntry, QuickValues } from '@cinnabar/core';
+import EntryField from './EntryField.vue';
 import TaskRow from './TaskRow.vue';
 
 export interface RowData {
@@ -35,6 +37,8 @@ const props = defineProps<{
   hideCursor?: boolean | undefined;
   /** [CMD-27] [UI-52] The entry row: after which row key (null: first), at what indent. */
   entry?: { anchorKey: string | null; depth: number; placeholder: string } | null | undefined;
+  /** [CMD-36] What quick entry needs: the properties, existing tags and today. */
+  quick?: { properties: readonly PropertyDef[]; tags: readonly string[]; today: string } | undefined;
   /** [UI-50] The right-click menu for the selection: commands with their keys (a separator before an item if set). */
   menu?: readonly { id: string; label: string; keys?: string | undefined; separator?: boolean }[] | undefined;
   /** [UI-18] While dragging: the rows being moved, the drop line and the new parent. */
@@ -51,10 +55,10 @@ const emit = defineEmits<{
   open: [key: string];
   range: [ids: string[]];
   /** [CMD-27] The entry row: Enter with a title, Tab, ⇧Tab, and ending (Esc, Enter on empty, a click elsewhere). */
-  'entry-submit': [title: string];
+  'entry-submit': [title: string, values?: QuickValues];
   'entry-indent': [];
   'entry-outdent': [];
-  'entry-end': [title: string];
+  'entry-end': [title: string, values?: QuickValues];
   /** [UI-31] The list was clicked: hide the keyboard cursor until the next key. */
   pointer: [];
   /** [UI-55] A double-click inside a selection of several: open the pane for all of them. */
@@ -228,6 +232,16 @@ const rowIdOf = (r: ListRow | EntryRow) => (r.kind === 'task' ? r.id : r.kind ==
 // ---------------------------------------------------------------- the entry row ([CMD-27], [UI-52])
 
 const entryText = ref('');
+const localToday = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+/** [CMD-36] The entry row's text as quick entry reads it. */
+let entryParsed: QuickEntry | null = null;
+const onParsed = (q: QuickEntry) => (entryParsed = q);
+/** What Enter creates: the title and fields, or null when nothing is left for the title. */
+function entryTask(): { title: string; values: QuickValues } | null {
+  const q = entryParsed;
+  if (!q || !entryText.value.trim()) return null;
+  return q.title ? { title: q.title, values: q.values } : null;
+}
 /** Keep the entry row focused and in view as it moves (after each new task, Tab, ⇧Tab). */
 watch(
   () => (props.entry ? `${props.entry.anchorKey}|${props.entry.depth}|${props.rows.length}` : null),
@@ -251,15 +265,17 @@ function onEntryKey(e: KeyboardEvent) {
   if (['Enter', 'Escape', 'Tab'].includes(e.key)) e.stopPropagation();
   if (e.key === 'Enter') {
     e.preventDefault();
-    const title = entryText.value.trim();
+    const task = entryTask();
+    // [CMD-36] Text with nothing left for a title creates nothing; the summary line says why.
+    if (entryText.value.trim() && !task) return;
     entryText.value = '';
     // ADR 026: Enter creates the task and finishes; ⇧Enter creates it and opens the next row.
-    if (title && e.shiftKey) emit('entry-submit', title);
-    else finishEntry(title);
+    if (task && e.shiftKey) emit('entry-submit', task.title, task.values);
+    else finishEntry(task);
   } else if (e.key === 'Escape') {
     e.preventDefault();
     entryText.value = '';
-    finishEntry('');
+    finishEntry(null);
   } else if (e.key === 'Tab') {
     e.preventDefault();
     if (e.shiftKey) emit('entry-outdent');
@@ -270,16 +286,16 @@ function onEntryKey(e: KeyboardEvent) {
  * Ends the entry (keeping a typed title as a task). The list takes the focus back at once, so a key
  * pressed right after lands on the list, not in the row that is about to go.
  */
-function finishEntry(title: string) {
+function finishEntry(task: { title: string; values: QuickValues } | null) {
   tree.value?.focus();
-  emit('entry-end', title);
+  emit('entry-end', task?.title ?? '', task?.values);
 }
 /** A click outside the entry row ends the entry, keeping a typed title. */
 function onDocumentPointer(e: PointerEvent) {
-  if (!props.entry || (e.target as HTMLElement).closest('.entry')) return;
-  const title = entryText.value;
+  if (!props.entry || (e.target as HTMLElement).closest('.entry, .qe-list')) return;
+  const task = entryTask();
   entryText.value = '';
-  emit('entry-end', title);
+  emit('entry-end', task?.title ?? '', task?.values);
 }
 watch(() => props.entry !== null && props.entry !== undefined, (on) => {
   if (on) document.addEventListener('pointerdown', onDocumentPointer, true);
@@ -333,12 +349,15 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
         <div v-else-if="r.row.kind === 'entry'" class="entry" :style="{ paddingLeft: `calc(12px + ${r.row.depth} * var(--indent))` }">
           <span class="entry-gutter" />
           <span class="entry-circle" aria-hidden="true" />
-          <input
+          <EntryField
             v-model="entryText"
-            class="entry-input"
             :placeholder="entry?.placeholder"
-            :aria-label="`${entry?.placeholder ?? 'New task'} title`"
-            :aria-describedby="entryText.trim() ? 'entry-hint' : undefined"
+            :label="`${entry?.placeholder ?? 'New task'} title`"
+            :described-by="entryText.trim() ? 'entry-hint' : undefined"
+            :properties="quick?.properties ?? []"
+            :tags="quick?.tags ?? []"
+            :today="quick?.today ?? localToday()"
+            @parsed="onParsed"
             @keydown="onEntryKey"
           />
           <!-- [UI-52] Once there's a title to save: which key finishes and which adds another (ADR 026). -->
@@ -420,11 +439,6 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
   user-select: none;
 }
 
-.entry-input {
-  -webkit-user-select: text;
-  user-select: text;
-}
-
 .slot {
   position: absolute;
   top: 0;
@@ -494,13 +508,21 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
 
 .entry {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
   min-height: var(--row-h);
   padding-right: 12px;
 }
 
+/* [UI-68] Level with the text's line, above the summary line. */
+.entry > .entry-gutter,
+.entry > .entry-circle,
+.entry > .entry-hint {
+  margin-top: calc((var(--row-h) - 18px) / 2);
+}
+
 .entry-hint {
+  line-height: 18px;
   flex-shrink: 0;
   font-size: 12.5px;
   color: var(--mute);
@@ -534,18 +556,6 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
   box-sizing: border-box;
   border: 1.5px dashed var(--mute);
   border-radius: 50%;
-}
-
-.entry-input {
-  flex: 1;
-  min-width: 0;
-  padding: 2px 4px;
-  border: 0;
-  outline: none;
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  font-size: 15px;
 }
 
 .empty {

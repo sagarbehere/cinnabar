@@ -1,0 +1,30 @@
+<script setup lang="ts">
+// [UI-68] Quick entry in the entry row: tints, the summary line, a part kept as text.
+import type { PropertyDef } from '@cinnabar/core';
+import EntryField from '../components/EntryField.vue';
+import ThemePair from './ThemePair.vue';
+
+const prop = (key: string, name: string, type: PropertyDef['type'], options: string[] = []): PropertyDef => ({
+  id: key, key, name, type, options: options.map((label) => ({ id: `${key}-${label}`, label })),
+  default_value: null, show_as_chip: true, inherited: false, order_key: key,
+});
+const properties = [prop('a-priority', 'Priority', 'select', ['P1', 'P2', 'P3', 'P4']), prop('b-estimate', 'Estimate', 'duration')];
+const today = '2026-09-30';
+</script>
+
+<template>
+  <Story title="EntryField" group="list">
+    <Variant title="fields recognised">
+      <ThemePair width="760px"><EntryField model-value="Call mum about the insurance #calls tomorrow due fri" label="New task title" :properties="properties" :tags="['calls']" :today="today" /></ThemePair>
+    </Variant>
+    <Variant title="dictated">
+      <ThemePair width="760px"><EntryField model-value="Fix the gutter estimate 1 hour priority P1 tag home deadline October 15." label="New task title" :properties="properties" :tags="[]" :today="today" /></ThemePair>
+    </Variant>
+    <Variant title="needs a title">
+      <ThemePair width="760px"><EntryField model-value="#calls tomorrow" label="New task title" :properties="properties" :tags="['calls']" :today="today" /></ThemePair>
+    </Variant>
+    <Variant title="plain title">
+      <ThemePair width="760px"><EntryField model-value="Buy milk" label="New task title" :properties="properties" :tags="[]" :today="today" /></ThemePair>
+    </Variant>
+  </Story>
+</template>

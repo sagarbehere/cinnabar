@@ -19,6 +19,7 @@ describe('Help → Keyboard shortcuts', () => {
     expect(sheet.find((g) => g.heading === 'Anywhere')?.rows).toContainEqual({ label: 'Jump to pinned view 1–9', keys: ['⌘1 … ⌘9'] });
     const creating = sheet.find((g) => g.heading === 'Creating')?.rows.map((r) => r.label) ?? [];
     expect(creating).toContain('In the entry row: add it and start another');
+    expect(creating).toContain('In the entry row: choose a field · a tag'); // [CMD-43]
   });
 
   it('[UI-60] keys are written for the platform', () => {

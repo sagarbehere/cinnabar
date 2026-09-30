@@ -85,7 +85,7 @@ describe('architecture', () => {
       }
     };
     walk('packages/core/src');
-    const allowed = /^(\.{1,2}\/|@cinnabar\/filter$|@cinnabar\/storage\/adapter$|fractional-indexing$)/;
+    const allowed = /^(\.{1,2}\/|@cinnabar\/filter$|@cinnabar\/storage\/adapter$|fractional-indexing$|chrono-node$)/; // chrono-node: dates for quick entry (ADR 039)
     for (const file of files) {
       for (const [, spec] of readFileSync(file, 'utf8').matchAll(/(?:from|import)\s+'([^']+)'/g)) {
         expect(spec, `${file} imports ${spec}`).toMatch(allowed);

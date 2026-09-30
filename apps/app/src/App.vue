@@ -324,10 +324,11 @@ async function rename(id: string, title: string) {
       @pointer="store.state.showCursor = false"
       @open-selection="store.state.detailOpen = true"
       :entry="store.entryRow.value"
-      @entry-submit="(title) => store!.entry.submit(title)"
+      :quick="store.quickEntry.value"
+      @entry-submit="(title, values) => store!.entry.submit(title, values)"
       @entry-indent="store.entry.indent()"
       @entry-outdent="store.entry.outdent()"
-      @entry-end="(title) => store!.entry.end(title)"
+      @entry-end="(title, values) => store!.entry.end(title, values)"
       @context="(key) => store!.onRowContext(key)"
       @command="(id) => store!.run(id)"
     >

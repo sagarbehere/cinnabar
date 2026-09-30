@@ -26,6 +26,8 @@ const ENTRY_ROWS: [label: string, keys: string[]][] = [
   ['In the entry row: add the task and finish', ['Enter']],
   ['In the entry row: add it and start another', ['Shift+Enter']],
   ['In the entry row: make it a subtask · move it out', ['Tab', 'Shift+Tab']],
+  ['In the entry row: choose a field · a tag', ['/', '#']], // quick entry, [CMD-43]
+  ['In the entry row: keep what was just recognised as text', ['Backspace']], // [CMD-41]
   ['In the entry row: stop', ['Escape']],
 ];
 

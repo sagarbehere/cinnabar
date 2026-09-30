@@ -1,6 +1,6 @@
 import type { OutlineItem } from '@cinnabar/core';
 import { describe, expect, it } from 'vitest';
-import { parseDateInput } from './dates';
+import { parseDateInput } from '@cinnabar/core';
 import { buildRows, domIdOfKey, taskOfKey } from './rows';
 
 const task = (id: string, depth: number, matched = true): OutlineItem => ({ kind: 'task', id, depth, matched, dimmed: !matched });

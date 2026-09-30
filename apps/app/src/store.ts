@@ -5,14 +5,14 @@ import {
   blankTaskRow, builtinViewId, listTrash, type TrashItem, CoreError, createContext, createDefaultRegistry, displayOutline, dropRuleProblems, ensureBuiltinViews,
   formatKeys, importToastText, isDropTarget, loadSchema, loadSidebarGroups, loadViews, moveToTargets, retireOldBuiltinViews, planViewRules, previewTypeChange, propertyUsage, queryTasks, readQuickFilter, shortcutSheet,
   normalizeTag, repairCycles, tagUsage, UndoStack, viewNeedsRepair, viewsMentioningTag, weekStart, withTasksView,
-  type TagUsage,
+  type TagUsage, type QuickValues, parseDateInput,
   type Clock, type CommandContext, type CommandEvent, type LocalState, type Outline, type OutlineItem, type PropertyDef, type Schema, type UiActions,
   type View, type ViewInput,
 } from '@cinnabar/core';
 import { compileFilter, evaluateFilter, formatFilter, type Filter, type TaskRow } from '@cinnabar/filter';
 import type { StorageAdapter } from '@cinnabar/storage';
 import {
-  buildRows, changeRow, CLICK_GUARD_MS, tagPickerItems, draggedSubtree, LINGER_MS, dropToastText, formatDeletedAt, listDropAt, type ListDrop, filterSummary, formatDayDate, parseDateInput, propertyText, rowChips, taskOfKey,
+  buildRows, changeRow, CLICK_GUARD_MS, tagPickerItems, draggedSubtree, LINGER_MS, dropToastText, formatDeletedAt, listDropAt, type ListDrop, filterSummary, formatDayDate, propertyText, rowChips, taskOfKey,
   type EditableProperty, type IconName, type ListRow, type PickerItem, type PreviewRow, type PropertyUsageInfo, type RowData,
   type RuleCheck, type RuleRow, type HelpPageKey, type SettingsSection, type SettingsView, type SettingsViewGroup, type ThemePreference, type TypePreview, type ViewDraft,
 } from '@cinnabar/ui';
@@ -647,6 +647,8 @@ export async function createAppStore(o: AppOptions) {
   const parentOf = (id: string) => (state.rows.get(id)?.parent_id as string | null | undefined) ?? null;
 
   function startEntry(kind: 'task' | 'below' | 'subtask') {
+    // [CMD-43] Existing tags, for completing `#` in the entry row.
+    void tagUsage(core).then((u) => (state.tags = u.map((x) => x.tag)));
     const one = state.selection.length === 1 ? (state.selection[0] as string) : null;
     if (kind === 'subtask' && one) {
       expand(one);
@@ -656,6 +658,9 @@ export async function createAppStore(o: AppOptions) {
       state.entry = { parent, place: placeFor(parent, { after: one }), fallback: null };
     } else state.entry = { parent: null, place: placeFor(null, 'last'), fallback: null };
   }
+
+  /** [CMD-36] What the entry row's quick entry needs. */
+  const quickEntry = computed(() => ({ properties: schema.value?.properties ?? [], tags: state.tags, today: state.today }));
 
   /** Where the entry row is drawn: after which row, and at what indent. */
   const entryRow = computed(() => {
@@ -689,16 +694,17 @@ export async function createAppStore(o: AppOptions) {
      * Queued like Tab, so the row's place is read after the keys before it (Enter, Tab, Enter typed
      * fast makes a subtask).
      */
-    submit(title: string) {
+    submit(title: string, values?: QuickValues) {
       const t = title.trim();
       if (!t) return Promise.resolve();
+      const typed = values ? { values } : {}; // [CMD-36] fields typed with the title
       queue = queue.then(() => {
         const e = state.entry;
         if (!e) return;
         submittedEntry = e;
-        if (typeof e.place === 'object') return runNow('task.newBelow', { title: t }, false, [e.place.after]);
-        if (e.parent !== null) return runNow('task.newSubtask', { title: t, position: e.place }, false, [e.parent]);
-        return runNow('task.new', { title: t, position: e.place }, false, []);
+        if (typeof e.place === 'object') return runNow('task.newBelow', { title: t, ...typed }, false, [e.place.after]);
+        if (e.parent !== null) return runNow('task.newSubtask', { title: t, position: e.place, ...typed }, false, [e.parent]);
+        return runNow('task.new', { title: t, position: e.place, ...typed }, false, []);
       });
       return queue;
     },
@@ -741,8 +747,8 @@ export async function createAppStore(o: AppOptions) {
      * Enter (ADR 026), Esc, Enter on an empty row, or a click elsewhere (keeping a typed title).
      * Queued, so keys pressed right after apply once the entry is over.
      */
-    end(title = '') {
-      if (title.trim()) void entry.submit(title);
+    end(title = '', values?: QuickValues) {
+      if (title.trim()) void entry.submit(title, values);
       queue = queue.then(() => {
         state.entry = null;
       });
@@ -1765,7 +1771,7 @@ export async function createAppStore(o: AppOptions) {
   await refresh();
   return {
     state, schema, view, listRows, rowData, sidebar, header, detail, registry, undo, context, run, runKey, refresh, loadRows, select,
-    selectView, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews, viewActions, tagActions, quick, countText, bulk, entry, entryRow, onPick, pickField, isEditing, toast, platform: o.platform,
+    selectView, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews, viewActions, tagActions, quick, countText, bulk, entry, entryRow, quickEntry, onPick, pickField, isEditing, toast, platform: o.platform,
     justShifted, openViewEditor, editorChange, openFromSidebar, editorLeave, saveView, closeScreen, openSettings, openTrash, openHelp, trashRows, trashActions, settingsSection, selectProperty, settingsActions,
     editableProperties, builtinInherited, shortcutGroups, keyOf, lingerMs, startDrag, dragOver, endDrag, cancelDrag, dragView,
   };

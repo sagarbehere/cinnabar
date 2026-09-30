@@ -4,7 +4,9 @@ import { CoreError } from '../context';
 import { getTask, loadSchema } from '../query';
 import { SCHEMA } from '@cinnabar/storage';
 import { addMockProperties, createTestCore, optionId, type TestCore } from '../testing';
-import { builtinViewId, ensureBuiltinViews, getView, pinTaskAsViewTx, type View } from '../views';
+import { parseFilter } from '@cinnabar/filter';
+import { parseQuickEntry } from '../quick-entry';
+import { builtinViewId, createViewTx, ensureBuiltinViews, getView, pinTaskAsViewTx, type View } from '../views';
 import { inTx } from '../tasks';
 import { createDefaultRegistry, moveToTargets } from './defaults';
 import { CommandRegistry, formatKeys, type CommandContext, type UiActions } from './registry';
@@ -232,6 +234,33 @@ describe('task commands', () => {
     await run('task.new', { title: 'someday maybe' }, { view: await view('someday') });
     const rows = await t.storage.query({ sql: 'SELECT title, do_date, someday FROM task ORDER BY title', params: [] });
     expect(rows).toEqual([{ title: 'call mum', do_date: '2026-09-27', someday: null }, { title: 'someday maybe', do_date: null, someday: 1 }]);
+  });
+
+  it('[CMD-42] typed fields win over the view’s add rules; the view’s other rules still apply', async () => {
+    await addMockProperties(t);
+    const schema = await t.schema();
+    const values = (text: string) => parseQuickEntry(text, { properties: schema.properties, today: '2026-09-27' });
+    const typed = values('Call mum tomorrow #calls');
+    await run('task.new', { title: typed.title, values: typed.values }, { view: await view('today') });
+    let viewId = '';
+    await inTx(t.ctx, async (tx) => {
+      const filter = parseFilter('priority = P2 & #work', schema.filter);
+      if (!filter.ok) throw new Error('bad filter');
+      viewId = await createViewTx(tx, t.ctx, schema, { name: 'P2 work', filter: filter.filter });
+    });
+    const p1 = values('Fix gutter priority P1 #home');
+    await run('task.new', { title: p1.title, values: p1.values }, { view: (await getView(t.ctx, viewId)) as View });
+    const inbox = values('Think #idea');
+    await run('task.new', { title: inbox.title, values: inbox.values }, { view: await view('inbox') });
+    const rows = await t.storage.query<{ id: string; title: string; do_date: string | null; inbox: number | null }>({
+      sql: 'SELECT id, title, do_date, inbox FROM task ORDER BY title', params: [],
+    });
+    expect(rows.map((r) => [r.title, r.do_date, r.inbox])).toEqual([['Call mum', '2026-09-28', null], ['Fix gutter', null, null], ['Think', null, 1]]);
+    const task = async (title: string) => getTask(t.ctx, await t.schema(), (rows.find((r) => r.title === title) as { id: string }).id);
+    expect((await task('Call mum'))?.tags).toEqual(['calls']);
+    expect((await task('Fix gutter'))?.priority).toBe(optionId(schema, 'priority', 'P1'));
+    expect([...((await task('Fix gutter'))?.tags as string[])].sort()).toEqual(['home', 'work']);
+    expect((await task('Think'))?.tags).toEqual(['idea']);
   });
 
   it('[CMD-22] N creates the task right below the selected one, under the same parent, with the view’s other rules', async () => {

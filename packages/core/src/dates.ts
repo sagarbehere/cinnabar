@@ -1,4 +1,5 @@
-// [CMD-14] [CMD-21] Natural-language dates for the date pickers ("tmrw", "next fri", "oct 5").
+// [CMD-14] [CMD-21] Natural-language dates ("tmrw", "next fri", "oct 5"), for the date pickers and
+// quick entry ([CMD-39]).
 import { casual } from 'chrono-node';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -11,7 +12,21 @@ const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.ge
 export function parseDateInput(text: string, today: string): string | null | undefined {
   const t = text.trim().toLowerCase();
   if (t === '' || t === 'none' || t === 'clear' || t === 'no date') return null;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t;
+  return readDate(t, today)?.date;
+}
+
+/**
+ * [CMD-39] A date phrase with no time in it, or undefined: "tomorrow" is a date, "tomorrow 5pm"
+ * isn't (quick entry keeps the time as title text, [CMD-38]).
+ */
+export function parseDatePhrase(text: string, today: string): string | undefined {
+  const r = readDate(text.trim().toLowerCase(), today);
+  return r && !r.time ? r.date : undefined;
+}
+
+function readDate(t: string, today: string): { date: string; time: boolean } | undefined {
+  if (t === '') return undefined;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return { date: t, time: false };
   const [y, m, d] = today.split('-').map(Number) as [number, number, number];
   // [CMD-21] chrono reads "day after tomorrow" as just "tomorrow" unless it starts with "the".
   const input = t.replace(/^day (after tomorrow|before yesterday)\b/, 'the day $1');
@@ -22,7 +37,7 @@ export function parseDateInput(text: string, today: string): string | null | und
   // [CMD-21] All or nothing: every word chrono didn't read must be a filler word.
   const rest = `${input.slice(0, r.index)} ${input.slice(r.index + r.text.length)}`;
   if (rest.split(/[\s,.]+/).some((w) => w && !FILLER.has(w))) return undefined;
-  return iso(r.start.date());
+  return { date: iso(r.start.date()), time: r.start.isCertain('hour') };
 }
 
 const PAST = /\b(last|ago|previous|past)\b/;

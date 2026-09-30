@@ -425,7 +425,13 @@ export async function createTaskInViewTx(
   // [DROP-12] A new task always gets the view's explicit rules, even when it already matches.
   const plan = matches ? { ok: true as const, changes: explicitChanges(schema, view, blank) } : planViewRules(schema, view, blank, false);
   // A subtask, or a task created below another ([CMD-22]), keeps the parent it was created under.
-  const changes = (plan.ok ? plan.changes : []).filter((c) => (parentId === null && !opts.keepParent) || c.field !== 'parent_id');
+  // [CMD-42] Fields the input sets (typed in quick entry) win over the view's rules; its tags stay.
+  const typed = new Set<string>([...Object.keys(input).filter((k) => (input as unknown as Record<string, unknown>)[k] !== undefined), ...Object.keys(input.props ?? {})]);
+  const typedTags = new Set(input.tags ?? []);
+  const changes = (plan.ok ? plan.changes : [])
+    .filter((c) => (parentId === null && !opts.keepParent) || c.field !== 'parent_id')
+    .filter((c) => c.field === 'tags' || c.field === 'parent_id' || !typed.has(c.field))
+    .filter((c) => c.field !== 'tags' || c.action !== 'remove' || !typedTags.has(c.value as string));
   const task: NewTask = { ...input, tags: [...(input.tags ?? [])], props: { ...(input.props ?? {}) } };
   for (const c of changes) {
     if (c.field === 'parent_id') task.parentId = c.action === 'set' ? (c.value as string) : null;
@@ -434,7 +440,7 @@ export async function createTaskInViewTx(
     }
     else if (c.field === 'tags') {
       if (c.action === 'add') (task.tags as string[]).push(c.value);
-      if (c.action === 'remove' || c.action === 'clear') task.tags = (task.tags as string[]).filter((t) => c.action === 'clear' ? false : t !== c.value);
+      if (c.action === 'remove' || c.action === 'clear') task.tags = (task.tags as string[]).filter((t) => (c.action === 'clear' ? typedTags.has(t) : t !== c.value));
     } else if (schema.properties.some((p) => p.key === c.field)) {
       const props = task.props as Record<string, unknown>;
       if (c.action === 'set') props[c.field] = c.value;
