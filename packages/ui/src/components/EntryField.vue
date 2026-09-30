@@ -188,7 +188,8 @@ defineExpose({ focus: () => input.value?.focus(), parsed });
 
 <template>
   <div class="qe">
-    <div class="qe-line"><div class="qe-box">
+    <div class="qe-line">
+<div class="qe-box">
       <div class="qe-mirror" aria-hidden="true">
         <div ref="mirror" class="qe-mirror-text" :style="{ transform: `translateX(${-scroll}px)` }">
           <template v-for="p in pieces" :key="p.start">
@@ -221,7 +222,8 @@ defineExpose({ focus: () => input.value?.focus(), parsed });
         @mousemove="hovering = tintAt($event) !== null"
         @mouseleave="hovering = false"
       />
-    </div></div>
+    </div>
+</div>
     <div v-if="summary" :id="summaryId" class="qe-summary">
       <template v-if="summary.title">{{ 'Creates ' }}<span class="qe-k">“{{ summary.title }}”</span></template>
       <span v-else class="qe-k">Needs a title</span>
