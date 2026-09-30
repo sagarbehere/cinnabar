@@ -65,7 +65,7 @@ test.describe('Settings → Views', () => {
     await expect(item(page, 'Send invoice')).not.toContainText('not in sidebar');
   });
 
-  test('[UI-58] Edit view… opens the view and its editor; Delete asks once more, and Undo brings it back', async ({ app: page }) => {
+  test('[UI-58] Edit view… and New view come back to Settings → Views; Delete asks once more, and Undo brings it back', async ({ app: page }) => {
     await pin(page, 'Send invoice');
     await openViews(page);
     await item(page, 'Send invoice').click();
@@ -73,18 +73,38 @@ test.describe('Settings → Views', () => {
     const editor = page.getByRole('form', { name: 'Edit view' });
     await expect(editor.getByRole('textbox', { name: 'View name' })).toHaveValue('Send invoice');
     await editor.getByRole('button', { name: 'Cancel' }).click();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Send invoice');
+    // Back in Settings → Views, not the list, with the view still selected; the same after Save.
+    await expect(panel(page).getByRole('heading', { level: 2 })).toHaveText('Send invoice');
+    await panel(page).getByRole('button', { name: 'Edit view…' }).click();
+    await editor.getByRole('textbox', { name: 'View name' }).fill('Send invoices');
+    await editor.getByRole('button', { name: 'Save view' }).click();
+    await expect(panel(page).getByRole('heading', { level: 2 })).toHaveText('Send invoices');
+    await expect(item(page, 'Send invoices')).toHaveAttribute('aria-current', 'true');
+    // "New view" comes back too, with the new view selected; Esc cancels back here as well.
+    const fresh = page.getByRole('form', { name: 'New view' });
+    await list(page).getByRole('button', { name: 'New view' }).click();
+    await expect(fresh.getByRole('textbox', { name: 'View name' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(panel(page).getByRole('heading', { level: 2 })).toHaveText('Send invoices');
+    await list(page).getByRole('button', { name: 'New view' }).click();
+    await fresh.getByRole('textbox', { name: 'View name' }).fill('Calls');
+    await fresh.getByRole('tab', { name: 'Text' }).click();
+    await fresh.getByRole('textbox', { name: 'Filter text' }).fill('open & #calls');
+    await fresh.getByRole('button', { name: 'Save view' }).click();
+    await expect(panel(page).getByRole('heading', { level: 2 })).toHaveText('Calls');
+    await page.getByRole('button', { name: 'Close settings' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Calls'); // the list behind shows it
 
     await openViews(page);
-    await item(page, 'Send invoice').click();
+    await item(page, 'Send invoices').click();
     await panel(page).getByRole('button', { name: 'Delete…' }).click();
-    await expect(sidebar(page).getByRole('button', { name: /^Send invoice/ })).toBeVisible(); // not yet
-    await panel(page).getByRole('button', { name: 'Delete Send invoice' }).click();
-    await expect(item(page, 'Send invoice')).toHaveCount(0);
-    await expect(sidebar(page).getByRole('button', { name: /^Send invoice/ })).toHaveCount(0);
-    await expect(panel(page).getByRole('heading', { level: 2 })).toHaveText('Inbox'); // the first view left
+    await expect(sidebar(page).getByRole('button', { name: /^Send invoices/ })).toBeVisible(); // not yet
+    await panel(page).getByRole('button', { name: 'Delete Send invoices' }).click();
+    await expect(item(page, 'Send invoices')).toHaveCount(0);
+    await expect(sidebar(page).getByRole('button', { name: /^Send invoices/ })).toHaveCount(0);
+    await expect(panel(page).getByRole('heading', { level: 2 })).toHaveText('Calls'); // the first view left
     await page.getByRole('status').getByRole('button', { name: 'Undo' }).click();
-    await expect(item(page, 'Send invoice')).toBeVisible();
+    await expect(item(page, 'Send invoices')).toBeVisible();
   });
 
   test('[UI-58] Reset restores a built-in view’s filter, after asking once more', async ({ app: page }) => {

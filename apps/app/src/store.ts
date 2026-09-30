@@ -131,7 +131,7 @@ export async function createAppStore(o: AppOptions) {
     trash: { items: [] as TrashItem[], selected: null as string | null },
     editor: null as null | {
       viewId: string | null; tab: EditorTab; initial: ViewDraft; preview: { count: number; rows: PreviewRow[] } | null;
-      check: RuleCheck | null; error: string | null; key: number;
+      check: RuleCheck | null; error: string | null; key: number; returnTo?: 'settings';
     },
     settings: {
       section: 'general' as SettingsSection, selectedViewId: null as string | null, selectedKey: null as string | null, usage: null as PropertyUsageInfo | null,
@@ -1249,13 +1249,14 @@ export async function createAppStore(o: AppOptions) {
         };
   }
 
-  async function openViewEditor(viewId: string | null, tab: EditorTab = 'builder') {
+  /** `returnTo`: the editor was opened from Settings → Views, so Save and Cancel go back there ([UI-58]). */
+  async function openViewEditor(viewId: string | null, tab: EditorTab = 'builder', returnTo?: 'settings') {
     const v = viewId ? state.views.find((x) => x.id === viewId) : undefined;
     const ids = await o.storage.query<{ id: string }>({ sql: "SELECT id FROM task WHERE isDeleted IS NOT 1 AND status = 'open' ORDER BY id LIMIT 20", params: [] });
     samples = schema.value ? await queryTasks(core, schema.value, { ids: ids.map((r) => r.id) }) : [];
     state.picker = null;
     state.detailOpen = false;
-    state.editor = { viewId: v?.id ?? null, tab, initial: draftOf(v), preview: null, check: null, error: null, key: ++editorKey };
+    state.editor = { viewId: v?.id ?? null, tab, initial: draftOf(v), preview: null, check: null, error: null, key: ++editorKey, ...(returnTo ? { returnTo } : {}) };
     state.screen = 'editor';
   }
 
@@ -1329,6 +1330,7 @@ export async function createAppStore(o: AppOptions) {
     };
     try {
       await runOrThrow('view.save', ed.viewId ? { id: ed.viewId, view } : { view });
+      if (ed.returnTo === 'settings') state.settings.selectedViewId = ed.viewId ?? state.viewId; // a new view is the open one now
       closeScreen();
       if (ed.viewId) await loadOutline();
     } catch (e) {
@@ -1337,6 +1339,12 @@ export async function createAppStore(o: AppOptions) {
   }
 
   function closeScreen() {
+    if (state.screen === 'editor' && state.editor?.returnTo === 'settings') { // [UI-58] back where Edit view… was chosen
+      state.editor = null;
+      state.settings.section = 'views';
+      state.screen = 'settings';
+      return;
+    }
     state.screen = 'list';
     state.editor = null;
     state.trash.selected = null;
@@ -1513,8 +1521,9 @@ export async function createAppStore(o: AppOptions) {
   const viewActions = {
     edit: async (id: string) => {
       await selectView(id);
-      await openViewEditor(id);
+      await openViewEditor(id, 'builder', 'settings');
     },
+    create: () => openViewEditor(null, 'builder', 'settings'), // "New view" in Settings → Views
     pin: (id: string, pinned: boolean) => runOnView(id, pinned ? 'view.pin' : 'view.unpin'),
     reset: (id: string) => runOnView(id, 'view.reset'),
     restore: () => run('view.restoreBuiltins'), // [VIEW-02]

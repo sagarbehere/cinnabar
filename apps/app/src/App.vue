@@ -209,7 +209,7 @@ async function rename(id: string, title: string) {
       @restore-builtins="store.viewActions.restore()"
       :selected-view-id="store.state.settings.selectedViewId"
       @view-select="(id) => (store!.state.settings.selectedViewId = id)"
-      @view-new="store.run('view.new')"
+      @view-new="store.viewActions.create()"
     >
       <template #properties>
         <PropertySettings
