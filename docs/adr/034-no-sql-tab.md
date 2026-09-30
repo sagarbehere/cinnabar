@@ -1,6 +1,6 @@
 # 034. No SQL tab in the view editor; raw SQL lives in the text filter, with relative dates
 
-- Status: proposed
+- Status: accepted (by owner, 2026-09-30)
 - Date: 2026-09-30
 - Supersedes: [UI-20]'s "Builder, Text and SQL tabs" and [UI-41]'s editable SQL tab. Amends [FILT-11]: fragments may use named relative dates.
 
