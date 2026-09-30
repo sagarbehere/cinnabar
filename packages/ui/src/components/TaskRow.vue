@@ -1,11 +1,14 @@
 <script setup lang="ts">
 // One task in the list ([UI-07]): gutter chevron, circle checkbox, title, right-aligned chips.
-// Only the title is edited inline ([UI-06]).
+// [UI-06] [UI-70] The row editor edits the title and the task's own fields (ADR 040).
+import type { PropertyDef, RowEdit } from '@cinnabar/core';
 import { nextTick, ref, watch } from 'vue';
 import type { Chip as ChipData } from '../logic/format';
+import type { OwnTint } from '../logic/quick-entry';
 import Checkbox from './Checkbox.vue';
 import Chip from './Chip.vue';
 import DisclosureChevron from './DisclosureChevron.vue';
+import EntryField from './EntryField.vue';
 import LingerRing from './LingerRing.vue';
 
 const props = defineProps<{
@@ -21,6 +24,10 @@ const props = defineProps<{
   selected: boolean;
   active: boolean;
   editing: boolean;
+  /** [UI-70] While editing: the task's own fields, as tints. */
+  own?: readonly OwnTint[] | undefined;
+  /** [CMD-44] What quick entry needs: the properties, existing tags and today. */
+  quick?: { properties: readonly PropertyDef[]; tags: readonly string[]; today: string } | undefined;
   dimmed: boolean;
   struck: boolean;
   /** [UI-54] The row above / below is selected too: join into one block. */
@@ -37,36 +44,71 @@ const emit = defineEmits<{
   select: [event: MouseEvent];
   'toggle-complete': [];
   'toggle-expand': [];
-  rename: [title: string];
+  /** [CMD-44] Enter or a click elsewhere with something changed. */
+  rename: [edit: RowEdit];
   'cancel-rename': [];
   open: [];
   /** [UI-66] A tag chip was clicked. */
   tag: [tag: string];
 }>();
 
-const input = ref<HTMLInputElement>();
+const field = ref<InstanceType<typeof EntryField>>();
+// Enter or Esc ends the edit; removing the field then fires a blur, which mustn't act again.
+// (Declared before the watch below, which runs at once when a row is drawn already editing.)
+let done = false;
 const draft = ref('');
+/** The title as it was when the editor opened: a refresh doesn't change what's being edited ([UI-53]). */
+const saved = ref('');
 watch(
   () => props.editing,
   async (editing) => {
     if (!editing) return;
-    draft.value = props.title ?? '';
-    cancelled = false;
+    saved.value = props.title ?? '';
+    draft.value = saved.value;
+    done = false;
     await nextTick();
-    input.value?.focus();
-    input.value?.select();
+    field.value?.select(); // [UI-69] the title selected, as in Finder
   },
   { immediate: true },
 );
-// Esc cancels; removing the field then fires a blur, which mustn't save the text after all.
-let cancelled = false;
-const commit = () => {
-  if (!cancelled) emit('rename', draft.value);
-};
-const cancel = () => {
-  cancelled = true;
-  emit('cancel-rename');
-};
+/** [CMD-44] What Enter saves, or null when nothing changed; 'no title' when nothing is left for one. */
+function edit(): RowEdit | null | 'no title' {
+  const f = field.value;
+  if (!f) return null;
+  const q = f.parsed;
+  const title = draft.value === saved.value ? saved.value : q.title;
+  if (!title.trim()) return 'no title';
+  const left = new Set(f.ownLeft.map((t) => t.id));
+  const gone = (props.own ?? []).filter((t) => !left.has(t.id));
+  const typed = q.spans.some((x) => x.counts);
+  if (title === saved.value && !typed && !gone.length) return null;
+  return {
+    title,
+    ...(typed ? { values: q.values } : {}),
+    ...(gone.length ? { clear: { tags: gone.filter((t) => t.field === 'tags').map((t) => String(t.value)), fields: gone.filter((t) => t.field !== 'tags').map((t) => t.field) } } : {}),
+  };
+}
+/** Enter saves (or does nothing without a title); a click elsewhere saves or, without a title, cancels. */
+function finish(how: 'enter' | 'blur') {
+  if (done) return;
+  const e = edit();
+  if (e === 'no title' && how === 'enter') return; // the summary line says "Needs a title"
+  done = true;
+  if (e && e !== 'no title') emit('rename', e);
+  else emit('cancel-rename');
+}
+function onEditKey(e: KeyboardEvent) {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    e.stopPropagation();
+    finish('enter');
+  } else if (e.key === 'Escape') {
+    e.preventDefault();
+    e.stopPropagation();
+    done = true;
+    emit('cancel-rename');
+  }
+}
 </script>
 
 <template>
@@ -90,22 +132,25 @@ const cancel = () => {
     <span class="cell"><Checkbox :status="status" :label="`Complete ${title ?? 'task'}`" @toggle="emit('toggle-complete')" /></span>
     <!-- [UI-56] The title and what follows it; in a narrow list the chips wrap under the title. -->
     <span class="body">
-      <span v-if="editing" class="cell editing">
-        <input
-          ref="input"
+      <!-- Clicks inside the editor edit text; they don't select, open or drag the row. -->
+      <span v-if="editing" class="editing" @click.stop @dblclick.stop @pointerdown.stop @focusout="finish('blur')">
+        <EntryField
+          ref="field"
           v-model="draft"
-          class="title-input"
-          aria-label="Title"
-          @keydown.enter.prevent.stop="commit"
-          @keydown.escape.prevent.stop="cancel"
-          @blur="commit"
+          label="Title"
+          :saved="saved"
+          :own="own ?? []"
+          :properties="quick?.properties ?? []"
+          :tags="quick?.tags ?? []"
+          :today="quick?.today ?? ''"
+          @keydown="onEditKey"
         />
       </span>
       <span v-else class="title" :class="{ parent: hasChildren }">{{ title ?? '…' }}</span>
       <span v-if="badge" class="badge cell">{{ badge }}</span>
       <span v-if="linger?.kind === 'moved'" class="destination cell">→ {{ linger.destination }}</span>
-      <span class="spacer" />
-      <span v-if="chips.length" class="chips cell"><Chip v-for="(c, i) in chips" :key="i" :chip="c" @tag="(t) => emit('tag', t)" /></span>
+      <span v-if="!editing" class="spacer" />
+      <span v-if="chips.length && !editing" class="chips cell"><Chip v-for="(c, i) in chips" :key="i" :chip="c" @tag="(t) => emit('tag', t)" /></span>
     </span>
     <span v-if="linger" class="cell"><LingerRing :running="linger.startedAt !== null" :started-at="linger.startedAt" :duration-ms="linger.durationMs" /></span>
   </div>
@@ -155,11 +200,6 @@ const cancel = () => {
   bottom: 2px;
   border-bottom-left-radius: var(--radius-join);
   border-bottom-right-radius: var(--radius-join);
-}
-
-.title-input {
-  -webkit-user-select: text;
-  user-select: text;
 }
 
 .row.active {
@@ -234,8 +274,15 @@ const cancel = () => {
 }
 
 .editing {
+  display: flex;
   flex: 1;
   min-width: 0;
+}
+
+.editing :deep(.qe-box) {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--pane);
 }
 
 .body {
@@ -248,17 +295,6 @@ const cancel = () => {
 
 .title.parent {
   font-weight: 500;
-}
-
-.title-input {
-  flex: 1;
-  min-width: 0;
-  font: inherit;
-  color: inherit;
-  padding: 2px 4px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  background: var(--pane);
 }
 
 .badge {

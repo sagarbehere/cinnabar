@@ -74,10 +74,10 @@ test.describe('layout', () => {
     await expect(pane).toHaveCount(0);
   });
 
-  test('[UI-06] details open in the right-hand pane; only the title is edited inline', async ({ app: page }) => {
+  test('[UI-06] details open in the right-hand pane; the row edits the title and its own fields', async ({ app: page }) => {
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('tree').getByRole('textbox')).toHaveCount(1); // the title
+    await expect(page.getByRole('tree').getByRole('combobox', { name: 'Title' })).toHaveCount(1); // the row editor
     await page.keyboard.press('Escape');
     await page.keyboard.press('Space');
     const shell = await box(page.locator('main'));

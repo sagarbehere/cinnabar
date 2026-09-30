@@ -3,7 +3,7 @@ import {
   AppShell, BulkPane, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, KEY_OF, PickerDialog, PropertySettings, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, TaskList, Toast, ViewEditor, ViewHeader,
   browserThemeHost, startTheme,
 } from '@cinnabar/ui';
-import { FILTER_HELP, FILTER_HELP_NOTES, formatKeys } from '@cinnabar/core';
+import { FILTER_HELP, FILTER_HELP_NOTES, formatKeys, type RowEdit } from '@cinnabar/core';
 import { nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue';
 import { devClock, devLinger, devSeed } from './dev';
 import { isTextField, keyString } from './keyboard';
@@ -153,10 +153,11 @@ function stopDrag(drop: boolean) {
   else s.cancelDrag();
 }
 
-async function rename(id: string, title: string) {
+/** [CMD-44] The row editor's Enter, or a click elsewhere, with something changed. */
+async function rename(id: string, edit: RowEdit) {
   const s = store.value!;
   s.state.editingId = null;
-  if (title.trim() && title !== s.state.rows.get(id)?.title) await s.run('task.rename', { title });
+  await s.saveRowEdit(id, edit);
   await focusList();
 }
 </script>
@@ -307,6 +308,7 @@ async function rename(id: string, title: string) {
       :selection="store.state.selection"
       :active-id="store.state.activeId"
       :editing-id="store.state.editingId"
+      :edit-own="store.state.editOwn"
       :lingering="store.state.lingering"
       :linger-ms="store.lingerMs"
       :drag="store.dragView.value?.list"
@@ -315,6 +317,7 @@ async function rename(id: string, title: string) {
       @toggle-expand="(id) => (store!.select(id, 'replace'), store!.run(store!.state.collapsed.has(id) ? 'tree.expand' : 'tree.collapse'))"
       @rename="rename"
       @cancel-rename="(store.state.editingId = null), focusList()"
+      @edit="store!.run('task.rename')"
       @open="(id) => (store!.select(id, 'replace'), (store!.state.detailOpen = true))"
       @range="(ids) => store!.loadRows(ids)"
       @drag-start="startDrag"

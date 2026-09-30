@@ -1,13 +1,14 @@
 import type { Page } from '@playwright/test';
 import { expect, row, test } from './support';
 
-const LONG = 'Call the electrician about the inverter and ask whether the warranty covers the fan that started rattling after the storm last week';
+const LONG = 'Call the electrician about the inverter and ask whether the warranty covers the fan that started rattling after the storm on the hill';
+// (Not ending in a date phrase: [CMD-44] reads words typed in the row editor, and "last week" is a do date.)
 const ROW_H = 38;
 
 async function rename(page: Page, from: string, to: string) {
   await row(page, from).click();
   await page.keyboard.press('Enter');
-  const input = page.getByRole('textbox', { name: 'Title' });
+  const input = page.getByRole('tree').getByRole('combobox', { name: 'Title' });
   await expect(input).toBeFocused();
   await input.fill(to);
   await page.keyboard.press('Enter');

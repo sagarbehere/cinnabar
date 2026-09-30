@@ -4,6 +4,13 @@ import { LINGER_MS } from '../logic/timing';
 import ThemePair from './ThemePair.vue';
 import { chips } from './sample';
 
+/** [UI-70] The edited task's own fields, as tints after its title. */
+const own = [
+  { id: 'tag:admin', field: 'tags', label: '#admin', name: 'Tags', value: 'admin' },
+  { id: 'do_date', field: 'do_date', label: 'Sun 27 Sep', name: 'Do date', value: '2026-09-27' },
+  { id: 'due_date', field: 'due_date', label: 'due Wed 30 Sep', name: 'Due date', value: '2026-09-30' },
+];
+const quick = { properties: [], tags: ['admin'], today: '2026-09-27' };
 const base = { chips: [], hasChildren: false, expanded: true, selected: false, active: false, editing: false, dimmed: false, struck: false, depth: 0, status: 'open' };
 </script>
 
@@ -25,7 +32,7 @@ const base = { chips: [], hasChildren: false, expanded: true, selected: false, a
       <ThemePair width="720px"><TaskRow v-bind="base" id="e" title="Send invoice" :chips="chips.invoice" /></ThemePair>
     </Variant>
     <Variant title="editing the title">
-      <ThemePair width="720px"><TaskRow v-bind="base" id="f" title="Pay property tax" :editing="true" /></ThemePair>
+      <ThemePair width="720px"><TaskRow v-bind="base" id="f" title="Pay property tax" :editing="true" :own="own" :quick="quick" /></ThemePair>
     </Variant>
     <Variant title="new task that belongs elsewhere">
       <ThemePair width="720px">

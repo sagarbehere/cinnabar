@@ -5,14 +5,14 @@ import {
   blankTaskRow, builtinViewId, listTrash, type TrashItem, CoreError, createContext, createDefaultRegistry, displayOutline, dropRuleProblems, ensureBuiltinViews,
   formatKeys, importToastText, isDropTarget, loadSchema, loadSidebarGroups, loadViews, moveToTargets, retireOldBuiltinViews, planViewRules, previewTypeChange, propertyUsage, queryTasks, readQuickFilter, shortcutSheet,
   normalizeTag, repairCycles, tagUsage, UndoStack, viewNeedsRepair, viewsMentioningTag, weekStart, withTasksView,
-  type TagUsage, type QuickValues, parseDateInput,
+  type TagUsage, type QuickValues, type RowEdit, parseDateInput,
   type Clock, type CommandContext, type CommandEvent, type LocalState, type Outline, type OutlineItem, type PropertyDef, type Schema, type UiActions,
   type View, type ViewInput,
 } from '@cinnabar/core';
 import { compileFilter, evaluateFilter, formatFilter, type Filter, type TaskRow } from '@cinnabar/filter';
 import type { StorageAdapter } from '@cinnabar/storage';
 import {
-  buildRows, changeRow, CLICK_GUARD_MS, tagPickerItems, draggedSubtree, LINGER_MS, dropToastText, formatDeletedAt, listDropAt, type ListDrop, filterSummary, formatDayDate, propertyText, rowChips, taskOfKey,
+  buildRows, changeRow, CLICK_GUARD_MS, ownTints, type OwnTint, tagPickerItems, draggedSubtree, LINGER_MS, dropToastText, formatDeletedAt, listDropAt, type ListDrop, filterSummary, formatDayDate, propertyText, rowChips, taskOfKey,
   type EditableProperty, type IconName, type ListRow, type PickerItem, type PreviewRow, type PropertyUsageInfo, type RowData,
   type RuleCheck, type RuleRow, type HelpPageKey, type SettingsSection, type SettingsView, type SettingsViewGroup, type ThemePreference, type TypePreview, type ViewDraft,
 } from '@cinnabar/ui';
@@ -99,6 +99,8 @@ export async function createAppStore(o: AppOptions) {
     anchor: null as string | null,
     activeId: null as string | null,
     editingId: null as string | null,
+    /** [UI-70] The edited task's own fields, read when the row editor opens (a refresh doesn't change them). */
+    editOwn: [] as OwnTint[],
     /** [UI-31] Outline the keyboard cursor's row: after a key, not after a mouse click in the list. */
     showCursor: true,
     detailOpen: false,
@@ -466,8 +468,13 @@ export async function createAppStore(o: AppOptions) {
       state.quick = state.quick ? { ...state.quick, focus: state.quick.focus + 1 } : { text: '', applied: null, note: null, why: null, focus: 1 };
     },
     setExpanded: (expanded) => setExpanded(expanded),
+    // [UI-69] The row editor, with the task's own fields as tints ([UI-70]).
     startRename: () => {
-      state.editingId = state.selection[0] ?? null;
+      const id = state.selection[0] ?? null;
+      const row = id ? state.rows.get(id) : undefined;
+      state.editOwn = row ? ownTints(row, schema.value?.properties ?? [], state.today) : [];
+      state.editingId = id;
+      void tagUsage(core).then((u) => (state.tags = u.map((x) => x.tag))); // [CMD-43] for completing `#`
     },
     // P (priority) arrives with a fixed property: go straight to its values.
     openPicker: (kind, key) => (kind === 'property' && key ? openPicker('property-value', key) : openPicker(kind)),
@@ -509,6 +516,12 @@ export async function createAppStore(o: AppOptions) {
   let queue: Promise<void> = Promise.resolve();
   function run(id: string, args?: unknown): Promise<void> {
     queue = queue.then(() => runNow(id, args));
+    return queue;
+  }
+
+  /** [CMD-44] Saves the row editor's changes to that task, whatever is selected by the time it runs. */
+  function saveRowEdit(id: string, edit: RowEdit): Promise<void> {
+    queue = queue.then(() => runNow('task.rename', edit, false, [id]));
     return queue;
   }
 
@@ -1771,7 +1784,7 @@ export async function createAppStore(o: AppOptions) {
   await refresh();
   return {
     state, schema, view, listRows, rowData, sidebar, header, detail, registry, undo, context, run, runKey, refresh, loadRows, select,
-    selectView, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews, viewActions, tagActions, quick, countText, bulk, entry, entryRow, quickEntry, onPick, pickField, isEditing, toast, platform: o.platform,
+    selectView, saveRowEdit, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews, viewActions, tagActions, quick, countText, bulk, entry, entryRow, quickEntry, onPick, pickField, isEditing, toast, platform: o.platform,
     justShifted, openViewEditor, editorChange, openFromSidebar, editorLeave, saveView, closeScreen, openSettings, openTrash, openHelp, trashRows, trashActions, settingsSection, selectProperty, settingsActions,
     editableProperties, builtinInherited, shortcutGroups, keyOf, lingerMs, startDrag, dragOver, endDrag, cancelDrag, dragView,
   };

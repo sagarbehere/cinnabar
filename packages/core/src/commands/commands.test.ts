@@ -263,6 +263,42 @@ describe('task commands', () => {
     expect((await task('Think'))?.tags).toEqual(['idea']);
   });
 
+  it('[CMD-44] editing in the row saves the title and the field changes as one undo step', async () => {
+    await addMockProperties(t);
+    const schema = await t.schema();
+    const [laptop, phone, p1, p2] = [optionId(schema, 'context', 'Laptop'), optionId(schema, 'context', 'Phone'), optionId(schema, 'priority', 'P1'), optionId(schema, 'priority', 'P2')];
+    const parent = await t.task({ title: 'Trip', someday: true });
+    const a = await t.task({
+      title: 'Plan trip next week', parentId: parent, do_date: '2026-10-02', due_date: '2026-10-05', someday: false, tags: ['calls', 'home'],
+      props: { priority: p1, estimate: 60, context: [laptop] },
+    });
+    const before = await getTask(t.ctx, schema, a);
+    const events: unknown[] = [];
+    await run('task.rename', {
+      title: 'Plan the trip',
+      values: { tags: ['travel'], do_date: '2026-10-03', props: { priority: p2, context: [phone] } },
+      clear: { tags: ['calls'], fields: ['due_date', 'someday', 'estimate'] },
+    }, { selection: [a], notify: (e) => void events.push(e) });
+    const after = await getTask(t.ctx, schema, a);
+    expect(after).toMatchObject({ title: 'Plan the trip', do_date: '2026-10-03', due_date: null, someday__own: null, someday: 1, priority: p2, estimate: null });
+    expect(after?.tags).toEqual(['home', 'travel']); // a typed tag is added, a removed one goes
+    expect(after?.context).toEqual([laptop, phone]); // typed options are added to the task's own
+    expect(events).toEqual([{ type: 'undoable', label: 'Edited “Plan the trip”' }]);
+    await run('edit.undo'); // one step undoes all of it
+    const undone = await getTask(t.ctx, schema, a);
+    expect(undone).toMatchObject({ title: before?.title, do_date: before?.do_date, due_date: before?.due_date, someday__own: 0, priority: p1, estimate: 60, tags: ['calls', 'home'], context: [laptop] });
+  });
+
+  it('[CMD-44] a title-only edit is a plain rename', async () => {
+    const a = await t.task({ title: 'a' });
+    const events: unknown[] = [];
+    await run('task.rename', { title: 'b' }, { selection: [a], notify: (e) => void events.push(e) });
+    expect(await title(a)).toBe('b');
+    expect(events).toEqual([{ type: 'undoable', label: 'Rename' }]);
+    await run('task.rename', undefined, { selection: [a] });
+    expect(uiCalls).toEqual(['rename']); // [UI-69] Enter opens the row editor
+  });
+
   it('[CMD-22] N creates the task right below the selected one, under the same parent, with the view’s other rules', async () => {
     const parent = await t.task({ title: 'Plan trip' });
     const a = await t.task({ title: 'Book flights', parentId: parent });

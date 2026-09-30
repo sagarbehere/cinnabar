@@ -13,7 +13,7 @@ import {
   normalizeTag, setPropertyTx, setTagsTx, tagsOf, updateTaskTx, type DropPlacement, type NewProperty, type Position,
 } from '../tasks';
 import { descendantIds, getTask, queryTasks, type PropertyDef } from '../query';
-import { quickTaskFields, type QuickValues } from '../quick-entry';
+import { editTaskInRowTx, quickTaskFields, type QuickValues, type RowEdit } from '../quick-entry';
 import { deleteTagTx, renameTagTx, tagUsage } from '../tags';
 import type { Tx } from '../tx';
 import { CommandRegistry, type Command, type CommandContext } from './registry';
@@ -146,14 +146,18 @@ export function createDefaultRegistry(): CommandRegistry {
   add(keyOnly(uiCommand('selection.extendDown', 'Extend selection down', [{ keys: 'Shift+ArrowDown' }], (ctx) => ui(ctx).moveSelection(1, true))));
   add(keyOnly(uiCommand('selection.extendUp', 'Extend selection up', [{ keys: 'Shift+ArrowUp' }], (ctx) => ui(ctx).moveSelection(-1, true))));
 
-  add<{ title: string } | undefined>({
+  add<RowEdit | undefined>({
     id: 'task.rename',
-    title: 'Rename title',
+    title: 'Edit in the row',
     keys: [{ keys: 'Enter', when: notEditing }],
     when: (ctx) => ctx.selection.length === 1,
+    // [UI-69] Without arguments it opens the row editor; [CMD-44] with them it saves the title and fields.
     run: async (ctx, args) => {
       if (args === undefined) return ui(ctx).startRename();
-      await undoable(ctx, 'Rename', (tx) => updateTaskTx(tx, ctx.core, ctx.selection[0] as string, { title: args.title as string }));
+      const id = ctx.selection[0] as string;
+      if (!args.values && !args.clear) return undoable(ctx, 'Rename', (tx) => updateTaskTx(tx, ctx.core, id, { title: args.title }));
+      const schema = await ctx.schema();
+      await undoable(ctx, named('Edited', args.title), (tx) => editTaskInRowTx(tx, ctx.core, schema, id, args));
     },
   });
 

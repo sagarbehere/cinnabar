@@ -36,7 +36,7 @@ test.describe('shortcut keys inside text fields', () => {
     await row(page, 'Send invoice').dblclick(); // pane open too
     await page.getByRole('tree').focus();
     await page.keyboard.press('Enter');
-    const input = page.getByRole('tree').getByRole('textbox', { name: 'Title' });
+    const input = page.getByRole('tree').getByRole('combobox', { name: 'Title' });
     await input.fill('Nope');
     await pressAll(page);
     await page.keyboard.press('Escape');

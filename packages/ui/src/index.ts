@@ -38,3 +38,4 @@ export { default as DragOverlay } from './components/DragOverlay.vue';
 export * from './logic/drag';
 export * from './logic/timing';
 export * from './logic/tags';
+export * from './logic/quick-entry';

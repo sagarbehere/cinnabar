@@ -2,9 +2,11 @@
 // [UI-68] [CMD-41] [CMD-43] A text field that reads quick entry as you type (ADR 039): recognised
 // parts are tinted, a line under it says what Enter will create, and `/` and `#` open completion
 // lists. The tints are drawn by a mirror of the text behind the input, whose own text is transparent.
+// [UI-70] [CMD-44] Editing a task in its row (ADR 040): the saved title stays text, and the task's own
+// fields are tints after the text, reached with → and removed with ⌫ or Delete.
 import { parseQuickEntry, type PropertyDef, type QuickEntry } from '@cinnabar/core';
-import { computed, nextTick, ref, watch } from 'vue';
-import { completionAt, quickSummary, type Completion, type CompletionItem } from '../logic/quick-entry';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { completionAt, mergedValues, quickSummary, supersedes, type Completion, type CompletionItem, type OwnTint } from '../logic/quick-entry';
 
 const props = defineProps<{
   modelValue: string;
@@ -17,6 +19,10 @@ const props = defineProps<{
   today: string;
   /** More ids for the input's aria-describedby (e.g. a key hint). */
   describedBy?: string | undefined;
+  /** [CMD-44] Editing a task: its saved title, which is never read for fields while its words are unchanged. */
+  saved?: string | undefined;
+  /** [UI-70] Editing a task: its own fields, shown as tints after the text (read once, when the field opens). */
+  own?: readonly OwnTint[] | undefined;
 }>();
 const emit = defineEmits<{
   'update:modelValue': [text: string];
@@ -32,8 +38,14 @@ const uid = `qe-${Math.random().toString(36).slice(2, 8)}`;
 
 // ---------------------------------------------------------------- parts kept as text ([CMD-41])
 
-/** A part kept as text, with its words: it stays kept only while they're unchanged. */
-const literal = ref<{ start: number; end: number; text: string }[]>([]);
+/**
+ * A part kept as text, with its words: it stays kept only while they're unchanged. `saved`: a word
+ * of the saved title ([CMD-44]), not something the user chose to keep.
+ */
+const literal = ref<{ start: number; end: number; text: string; saved?: boolean }[]>([]);
+if (props.saved) {
+  for (const m of props.saved.matchAll(/\S+/g)) literal.value.push({ start: m.index, end: m.index + m[0].length, text: m[0], saved: true });
+}
 /** Moves the kept parts along with an edit; drops those whose words changed. */
 function followEdit(before: string, after: string) {
   let p = 0;
@@ -54,8 +66,64 @@ watch(() => props.modelValue, (now, was) => {
   else followEdit(was ?? '', now);
 }, { flush: 'sync' });
 
-const kept = computed(() => literal.value.map((l) => l.text));
-const summary = computed(() => quickSummary(parsed.value, props.properties, props.today, kept.value));
+const kept = computed(() => literal.value.filter((l) => !l.saved).map((l) => l.text));
+
+// ---------------------------------------------------------------- the task's own fields ([UI-70])
+
+const editing = props.saved !== undefined;
+/** The own fields not removed yet. A refresh doesn't change them ([UI-53]). */
+const ownLeft = ref<OwnTint[]>([...(props.own ?? [])]);
+/** The highlighted tint (→ from the end of the text), or -1: the caret is in the text. */
+const ownAt = ref(-1);
+const removedAny = computed(() => ownLeft.value.length < (props.own?.length ?? 0));
+const superseded = computed(() => new Set(ownLeft.value.filter((t) => supersedes(parsed.value.values, t)).map((t) => t.id)));
+function removeOwn(i: number) {
+  ownLeft.value = ownLeft.value.filter((_, k) => k !== i);
+  if (ownAt.value >= 0) ownAt.value = ownLeft.value.length ? Math.min(i, ownLeft.value.length - 1) : -1;
+}
+function caretToEnd() {
+  const n = props.modelValue.length;
+  input.value?.focus();
+  input.value?.setSelectionRange(n, n);
+  syncCaret();
+}
+/** [UI-70] Clicking a tint: it goes, and `/<field> ` at the end of the text opens that field's list. */
+function editOwn(i: number) {
+  const t = ownLeft.value[i];
+  if (!t) return;
+  removeOwn(i);
+  ownAt.value = -1;
+  const text = props.modelValue;
+  dismissed.value = false;
+  emit('update:modelValue', `${text}${text === '' || text.endsWith(' ') ? '' : ' '}/${t.name} `);
+  void nextTick(caretToEnd);
+}
+/** A click on the line's empty space puts the caret at the end of the text. */
+function onLinePointer(e: PointerEvent) {
+  if (e.target !== e.currentTarget) return;
+  e.preventDefault();
+  ownAt.value = -1;
+  caretToEnd();
+}
+/** The editable text's width, so the tints follow it ([UI-70]). */
+const textWidth = ref<number | null>(null);
+function measure() {
+  if (editing) textWidth.value = mirror.value ? mirror.value.scrollWidth + 2 : null;
+}
+onMounted(measure);
+watch(() => props.modelValue, () => void nextTick(measure));
+
+const summary = computed(() => {
+  if (!editing) return quickSummary(parsed.value, props.properties, props.today, kept.value);
+  const q = parsed.value;
+  const title = props.modelValue === props.saved ? props.saved : q.title;
+  const changed = removedAny.value || q.spans.some((x) => x.counts) || kept.value.length > 0 || title.trim() === '';
+  return quickSummary({ ...q, title, values: mergedValues(ownLeft.value.filter((t) => !superseded.value.has(t.id)), q.values) }, props.properties, props.today, kept.value, changed);
+});
+const ownAnnouncement = computed(() => {
+  const t = ownLeft.value[ownAt.value];
+  return t ? `${t.label}: Backspace removes it` : '';
+});
 
 /** The text cut into plain and tinted pieces, for the mirror. */
 const pieces = computed(() => {
@@ -87,8 +155,8 @@ function keepAsText(span: { start: number; end: number }) {
 const dismissed = ref(false);
 const active = ref(0);
 const completion = computed<Completion | null>(() => {
-  if (dismissed.value) return null;
-  return completionAt(props.modelValue, caret.value, props.properties, props.tags);
+  if (dismissed.value || ownAt.value >= 0) return null;
+  return completionAt(props.modelValue, caret.value, props.properties, props.tags, props.today);
 });
 watch(() => completion.value?.items.map((i) => i.id).join('|'), () => (active.value = 0));
 watch(active, async (i) => {
@@ -138,7 +206,43 @@ function onInput(e: Event) {
   emit('update:modelValue', (e.target as HTMLInputElement).value);
   void nextTick(syncCaret);
 }
+const MODIFIERS = new Set(['Shift', 'Meta', 'Control', 'Alt', 'CapsLock']);
+/** [UI-70] Keys while a tint is highlighted: true if handled here. */
+function onOwnKey(e: KeyboardEvent): boolean {
+  const at = ownAt.value;
+  if (MODIFIERS.has(e.key)) return true;
+  if (e.key === 'ArrowRight') ownAt.value = Math.min(at + 1, ownLeft.value.length - 1);
+  else if (e.key === 'ArrowLeft') {
+    ownAt.value = at - 1;
+    if (ownAt.value < 0) caretToEnd();
+  } else if (e.key === 'Backspace' || e.key === 'Delete') removeOwn(at);
+  else if (e.key === 'Enter' || e.key === 'Escape' || e.key === 'Tab') {
+    // They save, cancel or leave as usual, not a completion list at the end of the text.
+    ownAt.value = -1;
+    dismissed.value = true;
+    return false;
+  } else {
+    // Any other key goes back to the end of the text.
+    ownAt.value = -1;
+    caretToEnd();
+    return false;
+  }
+  e.preventDefault();
+  e.stopPropagation();
+  return true;
+}
 function onKey(e: KeyboardEvent) {
+  if (ownAt.value >= 0 && onOwnKey(e)) return;
+  const el = e.target as HTMLInputElement;
+  const atEnd = el.selectionStart === props.modelValue.length && el.selectionEnd === props.modelValue.length;
+  if (ownLeft.value.length && atEnd && (e.key === 'ArrowRight' || e.key === 'Delete') && !e.shiftKey && !e.metaKey && !e.altKey) {
+    // [UI-70] Past the end of the text: the tints (even with a completion list open).
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.key === 'ArrowRight') ownAt.value = 0;
+    else removeOwn(0);
+    return;
+  }
   const c = completion.value;
   if (c) {
     const owned = { ArrowDown: 1, ArrowUp: -1 } as Record<string, number>;
@@ -154,7 +258,6 @@ function onKey(e: KeyboardEvent) {
     e.stopPropagation();
     return;
   }
-  const el = e.target as HTMLInputElement;
   if (e.key === 'Backspace' && fresh && el.selectionStart === fresh.end && el.selectionEnd === fresh.end) {
     e.preventDefault();
     e.stopPropagation();
@@ -181,15 +284,16 @@ function onClick(e: MouseEvent) {
 }
 
 const summaryId = `${uid}-summary`;
-const describedBy = computed(() => [props.describedBy, summary.value ? summaryId : undefined].filter(Boolean).join(' ') || undefined);
+const ownId = `${uid}-own`;
+const describedBy = computed(() => [props.describedBy, summary.value ? summaryId : undefined, editing && ownLeft.value.length ? ownId : undefined].filter(Boolean).join(' ') || undefined);
 
-defineExpose({ focus: () => input.value?.focus(), parsed });
+defineExpose({ focus: () => input.value?.focus(), select: () => (input.value?.focus(), input.value?.select(), syncCaret()), parsed, ownLeft });
 </script>
 
 <template>
   <div class="qe">
-    <div class="qe-line">
-<div class="qe-box">
+    <div class="qe-line" @pointerdown="onLinePointer">
+<div class="qe-box" :style="editing && textWidth !== null ? { flex: '0 1 auto', width: `${textWidth}px` } : undefined">
       <div class="qe-mirror" aria-hidden="true">
         <div ref="mirror" class="qe-mirror-text" :style="{ transform: `translateX(${-scroll}px)` }">
           <template v-for="p in pieces" :key="p.start">
@@ -221,11 +325,25 @@ defineExpose({ focus: () => input.value?.focus(), parsed });
         @scroll="syncCaret"
         @mousemove="hovering = tintAt($event) !== null"
         @mouseleave="hovering = false"
+        @blur="ownAt = -1"
       />
     </div>
+      <!-- [UI-70] The task's own fields. Pressing on one doesn't take the focus from the text. -->
+      <span v-if="ownLeft.length" class="qe-own" aria-hidden="true" @pointerdown.prevent>
+        <span
+          v-for="(t, i) in ownLeft"
+          :key="t.id"
+          class="qe-tint qe-own-tint"
+          :class="{ on: i === ownAt, gone: superseded.has(t.id) }"
+          title="Click to change"
+          @click="editOwn(i)"
+        >{{ t.label }}</span>
+      </span>
+      <span v-if="editing" :id="ownId" class="qe-live">{{ ownLeft.length ? `Fields: ${ownLeft.map((t) => t.label).join(', ')}. Right arrow at the end reaches them.` : '' }}</span>
+      <span v-if="editing" class="qe-live" aria-live="polite">{{ ownAnnouncement }}</span>
 </div>
     <div v-if="summary" :id="summaryId" class="qe-summary">
-      <template v-if="summary.title">{{ 'Creates ' }}<span class="qe-k">“{{ summary.title }}”</span></template>
+      <template v-if="summary.title">{{ editing ? 'Saves ' : 'Creates ' }}<span class="qe-k">“{{ summary.title }}”</span></template>
       <span v-else class="qe-k">Needs a title</span>
       <template v-for="(p, i) in summary.parts" :key="i">{{ ' · ' }}<span v-if="p.label">{{ `${p.label} ` }}</span><span :class="p.kind === 'tag' ? 'qe-tag' : p.kind === 'kept' ? '' : 'qe-k'">{{ p.value }}</span></template>
     </div>
@@ -269,6 +387,7 @@ defineExpose({ focus: () => input.value?.focus(), parsed });
 
 .qe-line {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   min-height: var(--row-h);
 }
@@ -278,10 +397,13 @@ defineExpose({ focus: () => input.value?.focus(), parsed });
   display: flex;
   flex: 1;
   min-width: 0;
+  max-width: 100%;
 }
 
+/* Above the input, so a selection's highlight (drawn by the input) doesn't hide the text. */
 .qe-mirror {
   position: absolute;
+  z-index: 1;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
@@ -327,6 +449,37 @@ defineExpose({ focus: () => input.value?.focus(), parsed });
   background: var(--acc-soft);
   border-radius: var(--radius-tint);
   padding: 2px 0;
+}
+
+/* Each tint wraps on its own, so they flow after the text and continue on the next line. */
+.qe-own {
+  display: contents;
+}
+
+.qe-own-tint {
+  margin: 2px 0 2px 6px;
+  padding: 2px 4px;
+  font-size: 15px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.qe-own-tint.on {
+  outline: 2px solid var(--acc);
+  outline-offset: 0;
+}
+
+.qe-own-tint.gone {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+.qe-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .qe-anchor {

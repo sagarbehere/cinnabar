@@ -65,7 +65,7 @@ test.describe('Inbox and leaving a view', () => {
     await expect(task.locator('.countdown')).toBeVisible();
     await page.keyboard.press('Enter'); // rename (the title is now an input, so find the row by selection)
     const editing = page.getByRole('treeitem', { selected: true });
-    await expect(editing.getByRole('textbox', { name: 'Title' })).toBeFocused();
+    await expect(editing.getByRole('combobox', { name: 'Title' })).toBeFocused();
     await expect(editing.locator('.remaining')).not.toHaveClass(/running/);
     await page.waitForTimeout(LINGER * 2);
     await expect(editing.locator('.countdown')).toBeVisible();

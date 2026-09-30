@@ -55,7 +55,7 @@ test.describe('keyboard only', () => {
     // Rename inline with Enter; Escape cancels.
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('textbox', { name: 'Title' })).toBeFocused(); // with the title selected
+    await expect(page.getByRole('combobox', { name: 'Title' })).toBeFocused(); // with the title selected
     await page.keyboard.type('Renamed by keyboard');
     await page.keyboard.press('Enter');
     await expect(row(page, 'Renamed by keyboard')).toBeVisible();

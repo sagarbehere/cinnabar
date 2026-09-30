@@ -10,3 +10,9 @@ export const LINGER_MS = 5_000;
  * has just slid under the pointer, and a quick double-click must not complete it too.
  */
 export const CLICK_GUARD_MS = 500;
+
+/**
+ * [UI-55] [UI-69] How long a click on a selected task waits for a second click before it counts as
+ * a single click (a double-click opens the detail pane instead).
+ */
+export const DOUBLE_CLICK_MS = 300;

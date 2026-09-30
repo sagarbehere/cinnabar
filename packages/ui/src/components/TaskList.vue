@@ -6,8 +6,9 @@ import { ContextMenuContent, ContextMenuItem, ContextMenuPortal, ContextMenuRoot
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import type { Chip as ChipData } from '../logic/format';
 import { domIdOfKey, taskOfKey, type ListRow } from '../logic/rows';
-import { LINGER_MS } from '../logic/timing';
-import type { PropertyDef, QuickEntry, QuickValues } from '@cinnabar/core';
+import { DOUBLE_CLICK_MS, LINGER_MS } from '../logic/timing';
+import type { OwnTint } from '../logic/quick-entry';
+import type { PropertyDef, QuickEntry, QuickValues, RowEdit } from '@cinnabar/core';
 import EntryField from './EntryField.vue';
 import TaskRow from './TaskRow.vue';
 
@@ -26,6 +27,8 @@ const props = defineProps<{
   /** The active row's key (a task id, `<id>@<group>` in date groups, or `c:<parent>`). */
   activeId: string | null;
   editingId: string | null;
+  /** [UI-70] The task being edited: its own fields, as tints. */
+  editOwn?: readonly OwnTint[] | undefined;
   /** [UI-17] Tasks that stopped matching during this visit, with their countdowns. */
   lingering: ReadonlyMap<string, { kind: 'moved'; destination?: string | undefined; startedAt: number | null }>;
   /** How long a countdown lasts. */
@@ -49,7 +52,9 @@ const emit = defineEmits<{
   select: [key: string, mode: 'replace' | 'extend' | 'toggle'];
   'toggle-complete': [id: string];
   'toggle-expand': [id: string];
-  rename: [id: string, title: string];
+  rename: [id: string, edit: RowEdit];
+  /** [UI-69] A second click on the one selected task's title: open the row editor. */
+  edit: [key: string];
   'cancel-rename': [];
   /** A row was double-clicked: its key. */
   open: [key: string];
@@ -154,7 +159,27 @@ const flushReduce = () => {
   emit('select', key, 'replace');
 };
 onBeforeUnmount(cancelReduce);
+
+// [UI-69] A click on the title of the one selected task opens the row editor, once it's clear no
+// second click follows. A double-click, another click, a key or a drag in the meantime cancels it.
+let editTimer: ReturnType<typeof setTimeout> | null = null;
+const cancelEdit = () => {
+  if (editTimer) clearTimeout(editTimer);
+  editTimer = null;
+};
+onBeforeUnmount(cancelEdit);
+watch(() => props.selection.join('|'), cancelEdit);
+/** Where the last press went down: a click that ends a drag doesn't open the editor. */
+let pressedAt: { x: number; y: number } | null = null;
+function wantsEdit(key: string, e: MouseEvent): boolean {
+  const plain = !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey;
+  const onTitle = (e.target as HTMLElement).closest('.title') !== null;
+  const still = !pressedAt || Math.hypot(e.clientX - pressedAt.x, e.clientY - pressedAt.y) < 5;
+  return plain && onTitle && still && props.editingId === null && props.selection.length === 1 && props.selection[0] === taskOfKey(key);
+}
+
 function onOpen(key: string) {
+  cancelEdit();
   if (reduceTimer) {
     cancelReduce();
     emit('open-selection');
@@ -169,6 +194,13 @@ const selectedAt = (i: number) => {
 const onSelect = (key: string, e: MouseEvent) => {
   tree.value?.focus();
   if (e.detail > 1) return; // the second click of a double-click: the double-click decides
+  cancelEdit();
+  if (wantsEdit(key, e)) {
+    editTimer = setTimeout(() => {
+      editTimer = null;
+      emit('edit', key);
+    }, DOUBLE_CLICK_MS);
+  }
   flushReduce();
   const plain = !e.shiftKey && !e.metaKey && !e.ctrlKey;
   if (plain && props.selection.length > 1 && selected.value.has(taskOfKey(key))) {
@@ -176,7 +208,7 @@ const onSelect = (key: string, e: MouseEvent) => {
     reduceTimer = setTimeout(() => {
       reduceTimer = null;
       emit('select', key, 'replace');
-    }, 300);
+    }, DOUBLE_CLICK_MS);
     return;
   }
   emit('select', key, e.shiftKey ? 'extend' : e.metaKey || e.ctrlKey ? 'toggle' : 'replace');
@@ -186,6 +218,7 @@ const onSelect = (key: string, e: MouseEvent) => {
 
 let pressed: { id: string; x: number; y: number } | null = null;
 function onPointerDown(e: PointerEvent, id: string) {
+  pressedAt = { x: e.clientX, y: e.clientY };
   if (e.button !== 0 || (e.target as HTMLElement).closest('button, input, [role=checkbox]')) return;
   pressed = { id, x: e.clientX, y: e.clientY };
   window.addEventListener('pointermove', onPointerMove);
@@ -195,6 +228,7 @@ function onPointerMove(e: PointerEvent) {
   if (!pressed || Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y) < 5) return;
   const id = pressed.id;
   release();
+  cancelEdit();
   emit('drag-start', id, e);
 }
 function release() {
@@ -328,6 +362,7 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
       :style="{ height: `${virtualizer.getTotalSize()}px` }"
       @contextmenu.capture="onTreeContextMenu"
       @pointerdown="emit('pointer')"
+      @keydown="cancelEdit"
     >
       <div
         v-for="r in rendered"
@@ -379,6 +414,8 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
           :join-above="selected.has(r.row.id) && selectedAt(r.index - 1)"
           :join-below="selected.has(r.row.id) && selectedAt(r.index + 1)"
           :editing="editingKey === r.row.key"
+          :own="editingKey === r.row.key ? editOwn : undefined"
+          :quick="quick ?? { properties: [], tags: [], today: localToday() }"
           :dimmed="r.row.item.dimmed"
           :struck="r.row.item.completed === true"
           :linger="lingerOf(r.row.id)"
@@ -386,7 +423,7 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
           @select="(e: MouseEvent) => r.row.kind === 'task' && onSelect(r.row.key, e)"
           @toggle-complete="r.row.kind === 'task' && emit('toggle-complete', r.row.id)"
           @toggle-expand="r.row.kind === 'task' && emit('toggle-expand', r.row.id)"
-          @rename="(t: string) => r.row.kind === 'task' && emit('rename', r.row.id, t)"
+          @rename="(e: RowEdit) => r.row.kind === 'task' && emit('rename', r.row.id, e)"
           @cancel-rename="emit('cancel-rename')"
           @open="r.row.kind === 'task' && onOpen(r.row.key)"
           @tag="(t: string) => emit('tag', t)"

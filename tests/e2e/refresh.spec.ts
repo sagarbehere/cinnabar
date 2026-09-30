@@ -50,7 +50,7 @@ test.describe('a refresh while in the middle of something', () => {
   test('[UI-53] inline rename being typed', async ({ app: page }) => {
     await row(page, 'Send invoice').click();
     await page.keyboard.press('Enter');
-    const input = page.getByRole('textbox', { name: 'Title' });
+    const input = page.getByRole('tree').getByRole('combobox', { name: 'Title' });
     await input.fill('Send the invoice');
     await syncedEditOf(page, 'Send invoice');
     await expect(input).toHaveValue('Send the invoice');
