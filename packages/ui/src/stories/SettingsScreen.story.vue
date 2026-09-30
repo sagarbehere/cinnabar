@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import PropertySettings, { type EditableProperty } from '../components/PropertySettings.vue';
-import SettingsScreen, { type SettingsViewGroup } from '../components/SettingsScreen.vue';
+import SettingsScreen from '../components/SettingsScreen.vue';
+import type { SettingsViewGroup } from '../components/ViewSettings.vue';
 import ThemePair from './ThemePair.vue';
 
 const properties: EditableProperty[] = [
@@ -13,12 +14,17 @@ const properties: EditableProperty[] = [
 const usage = { tasks: 7, views: ['This week'], optionCounts: { p1: 4, p2: 2, p3: 0 } };
 const views: SettingsViewGroup[] = [
   { name: 'Projects', views: [
-    { id: 'a', name: 'Todo app', summary: 'open · under:"Todo app"', builtin: false, pinned: true },
-    { id: 'b', name: 'Garden', summary: 'open · under:"Garden"', builtin: false, pinned: false },
+    { id: 'a', name: 'Todo app', summary: 'open · under:"Todo app"', builtin: false, pinned: true, where: 'in the “Projects” group' },
+    { id: 'b', name: 'Garden', summary: 'open · under:"Garden"', builtin: false, pinned: false, where: 'in the “Projects” group' },
+  ] },
+  { name: 'Saved views', views: [
+    { id: 'c', name: 'Deadlines ≤ 7 days', summary: 'open · deadline within next 7d', builtin: false, pinned: true, where: 'in the “Saved views” group' },
   ] },
   { name: 'Built-in', builtin: true, views: [
-    { id: 'i', name: 'Inbox', summary: 'open · inbox · no do · no tags · !someday', builtin: true, pinned: true },
-    { id: 't', name: 'Today', summary: 'open · (do ≤ today | due ≤ today | deadline ≤ today) · by top-level task', builtin: true, pinned: true },
+    { id: 'i', name: 'Inbox', summary: 'open · inbox · no do · no tags · !someday', builtin: true, pinned: true, where: '⌘1' },
+    { id: 't', name: 'Today', summary: 'open · (do ≤ today | due ≤ today | deadline ≤ today) · by top-level task', builtin: true, pinned: true, where: '⌘2' },
+    { id: 'u', name: 'Upcoming', summary: 'open · do > today · by do date', builtin: true, pinned: true, where: '⌘3' },
+    { id: 'l', name: 'Logbook', summary: 'done', builtin: true, pinned: false },
   ] },
 ];
 </script>
@@ -56,9 +62,14 @@ const views: SettingsViewGroup[] = [
         <SettingsScreen section="data" :week-start="1" theme="system" />
       </ThemePair>
     </Variant>
-    <Variant title="views">
-      <ThemePair width="900px" height="580px">
-        <SettingsScreen section="views" :week-start="1" theme="system" :views="views" />
+    <Variant title="views: one of yours selected">
+      <ThemePair width="1100px" height="720px">
+        <SettingsScreen section="views" :week-start="1" theme="system" :views="views" selected-view-id="a" />
+      </ThemePair>
+    </Variant>
+    <Variant title="views: a built-in view selected">
+      <ThemePair width="1100px" height="720px">
+        <SettingsScreen section="views" :week-start="1" theme="system" :views="views" selected-view-id="t" />
       </ThemePair>
     </Variant>
   </Story>

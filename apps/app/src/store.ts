@@ -134,7 +134,7 @@ export async function createAppStore(o: AppOptions) {
       check: RuleCheck | null; error: string | null; key: number;
     },
     settings: {
-      section: 'general' as SettingsSection, selectedKey: null as string | null, usage: null as PropertyUsageInfo | null,
+      section: 'general' as SettingsSection, selectedViewId: null as string | null, selectedKey: null as string | null, usage: null as PropertyUsageInfo | null,
       preview: null as TypePreview | null, keyError: null as string | null, weekStart: 1, theme: (o.theme?.preference ?? 'system') as ThemePreference,
     },
     drag: null as null | {
@@ -1486,7 +1486,12 @@ export async function createAppStore(o: AppOptions) {
   const settingsViews = computed<SettingsViewGroup[]>(() => {
     const s = schema.value;
     if (!s) return [];
-    const row = (v: View): SettingsView => ({ id: v.id, name: v.name, summary: filterSummary(v.filter, s.filter, v.group_by), builtin: v.is_builtin, pinned: v.pinned });
+    const groupName = (v: View) => state.groups.find((g) => g.id === v.sidebar_group_id)?.name ?? 'Saved views';
+    // [UI-58] Where a pinned view sits: its sidebar group, or its ⌘ number for a built-in one.
+    const where = (v: View) => (v.is_builtin ? jumpKey(v.id) : `in the “${groupName(v)}” group`);
+    const row = (v: View): SettingsView => ({
+      id: v.id, name: v.name, summary: filterSummary(v.filter, s.filter, v.group_by), builtin: v.is_builtin, pinned: v.pinned, where: where(v),
+    });
     const user = state.views.filter((v) => !v.is_builtin);
     const grouped = state.groups.map((g) => ({ name: g.name, views: user.filter((v) => v.sidebar_group_id === g.id).map(row) }));
     const ungrouped = user.filter((v) => !v.sidebar_group_id || !state.groups.some((g) => g.id === v.sidebar_group_id)).map(row);

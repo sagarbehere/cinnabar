@@ -19,52 +19,75 @@ async function openViews(page: Page) {
   await settings(page).getByRole('button', { name: 'Views', exact: true }).click();
 }
 
+const list = (page: Page) => settings(page).getByRole('navigation', { name: 'Views' });
+const panel = (page: Page) => settings(page).getByRole('region', { name: 'View', exact: true });
+const item = (page: Page, name: string) => list(page).getByRole('button', { name: new RegExp(`^${name}`) });
+
 test.describe('Settings → Views', () => {
-  test('[UI-58] lists your views by group, unpinned ones too, then the built-in ones', async ({ app: page }) => {
+  test('[UI-58] a list of every view by name, and a panel for the selected one', async ({ app: page }) => {
     await openViews(page);
-    await expect(settings(page)).toContainText('Views you make appear here');
+    await expect(list(page)).toContainText('Views you make appear here');
     await page.getByRole('button', { name: 'Close settings' }).click();
     await pin(page, 'Send invoice');
     await pin(page, 'Pay property tax');
     await openViews(page);
-    const groups = settings(page).getByRole('region');
-    await expect(settings(page).locator('h2')).toHaveText(['Yours', 'Built-in']); // like Properties ([PROP-19])
-    await expect(settings(page).locator('h3')).toHaveText(['Admin']); // each sidebar group under Yours
-    await expect(groups.first()).toContainText('open · under:"Send invoice"');
-    await expect(settings(page)).not.toContainText('Views you make appear here');
-    // Built-in views can also be reset ([VIEW-02]).
-    const today = groups.last().getByLabel('Today', { exact: true });
-    await expect(today.getByRole('button')).toHaveText(['Edit', 'Reset', 'Delete']);
-    await expect(today.getByRole('switch')).toBeChecked();
+    await expect(list(page).locator('.section')).toHaveText(['Yours', 'Built-in']); // like Properties ([PROP-19])
+    await expect(list(page).locator('.sub')).toHaveText(['Admin']); // each sidebar group under Yours
+    await expect(list(page)).not.toContainText('open · under'); // names only: the filter is in the panel
+    await expect(list(page)).not.toContainText('Views you make appear here');
 
-    // Unpinning keeps the view listed; the switch puts it back.
-    const toggle = settings(page).getByRole('switch', { name: 'Send invoice in sidebar' });
+    // The first view is selected; the panel shows it.
+    await expect(item(page, 'Send invoice')).toHaveAttribute('aria-current', 'true');
+    await expect(panel(page).getByRole('heading', { level: 2 })).toHaveText('Send invoice');
+    await expect(panel(page)).toContainText('Your view');
+    await expect(panel(page)).toContainText('open · under:"Send invoice"');
+    await expect(panel(page)).toContainText('in the “Admin” group');
+    await expect(panel(page).getByText('Reset view')).toHaveCount(0); // only built-in views reset
+
+    // ↓ moves the selection; a built-in view shows its ⌘ number and can be reset ([VIEW-02]).
+    await item(page, 'Send invoice').focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(panel(page).getByRole('heading', { level: 2 })).toHaveText('Pay property tax');
+    await item(page, 'Today').click();
+    await expect(panel(page)).toContainText('Built-in view');
+    await expect(panel(page)).toContainText(process.platform === 'darwin' ? '⌘2' : 'Ctrl+2');
+    await expect(panel(page).getByRole('button', { name: 'Reset…' })).toBeVisible();
+
+    // Unpinning keeps the view listed, marked; the switch puts it back.
+    await item(page, 'Send invoice').click();
+    const toggle = panel(page).getByRole('switch', { name: 'Send invoice in sidebar' });
     await expect(toggle).toBeChecked();
     await toggle.click();
     await expect(sidebar(page).getByRole('button', { name: /^Send invoice/ })).toHaveCount(0);
-    await expect(toggle).not.toBeChecked();
+    await expect(item(page, 'Send invoice')).toContainText('not in sidebar');
     await toggle.click();
     await expect(sidebar(page).getByRole('button', { name: /^Send invoice/ })).toBeVisible();
+    await expect(item(page, 'Send invoice')).not.toContainText('not in sidebar');
   });
 
-  test('[UI-58] Edit opens the view and its editor; Delete removes the view, and Undo brings it back', async ({ app: page }) => {
+  test('[UI-58] Edit view… opens the view and its editor; Delete asks once more, and Undo brings it back', async ({ app: page }) => {
     await pin(page, 'Send invoice');
     await openViews(page);
-    await settings(page).getByRole('button', { name: 'Edit Send invoice' }).click();
+    await item(page, 'Send invoice').click();
+    await panel(page).getByRole('button', { name: 'Edit view…' }).click();
     const editor = page.getByRole('form', { name: 'Edit view' });
     await expect(editor.getByRole('textbox', { name: 'View name' })).toHaveValue('Send invoice');
     await editor.getByRole('button', { name: 'Cancel' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Send invoice');
 
     await openViews(page);
-    await settings(page).getByRole('button', { name: 'Delete Send invoice' }).click();
-    await expect(settings(page).getByRole('button', { name: 'Delete Send invoice' })).toHaveCount(0);
+    await item(page, 'Send invoice').click();
+    await panel(page).getByRole('button', { name: 'Delete…' }).click();
+    await expect(sidebar(page).getByRole('button', { name: /^Send invoice/ })).toBeVisible(); // not yet
+    await panel(page).getByRole('button', { name: 'Delete Send invoice' }).click();
+    await expect(item(page, 'Send invoice')).toHaveCount(0);
     await expect(sidebar(page).getByRole('button', { name: /^Send invoice/ })).toHaveCount(0);
+    await expect(panel(page).getByRole('heading', { level: 2 })).toHaveText('Inbox'); // the first view left
     await page.getByRole('status').getByRole('button', { name: 'Undo' }).click();
-    await expect(settings(page).getByRole('button', { name: 'Delete Send invoice' })).toBeVisible();
+    await expect(item(page, 'Send invoice')).toBeVisible();
   });
 
-  test('[UI-58] Reset restores a built-in view’s filter', async ({ app: page }) => {
+  test('[UI-58] Reset restores a built-in view’s filter, after asking once more', async ({ app: page }) => {
     await sidebar(page).getByRole('button', { name: /^Upcoming/ }).click();
     await page.keyboard.press('/');
     const editor = page.getByRole('form', { name: 'Edit view' });
@@ -72,12 +95,14 @@ test.describe('Settings → Views', () => {
     await editor.getByRole('button', { name: 'Save view' }).click();
     await expect(page.getByTitle(/^Filter:/)).toHaveAttribute('title', /#work/);
     await openViews(page);
-    await settings(page).getByRole('button', { name: 'Reset Upcoming' }).click();
-    await expect(settings(page).getByLabel('Upcoming', { exact: true })).not.toContainText('#work');
+    await item(page, 'Upcoming').click();
+    await expect(panel(page)).toContainText('#work');
+    await panel(page).getByRole('button', { name: 'Reset…' }).click();
+    await panel(page).getByRole('button', { name: 'Reset Upcoming' }).click();
+    await expect(panel(page)).not.toContainText('#work');
     await page.getByRole('button', { name: 'Close settings' }).click();
     await expect(page.getByTitle(/^Filter:/)).not.toHaveAttribute('title', /#work/);
   });
-
 
   test('[VIEW-02] a built-in view can be deleted (its tasks stay) and Restore brings it back', async ({ app: page }) => {
     const inboxLink = sidebar(page).getByRole('button', { name: /^Inbox/ });
@@ -90,9 +115,9 @@ test.describe('Settings → Views', () => {
     await expect(row(page, 'Buy printer paper')).toBeVisible();
 
     await openViews(page);
-    await expect(settings(page).getByRole('button', { name: 'Delete Inbox' })).toHaveCount(0);
-    await settings(page).getByRole('button', { name: 'Restore built-in views' }).click();
-    await expect(settings(page).getByRole('button', { name: 'Delete Inbox' })).toBeVisible();
+    await expect(item(page, 'Inbox')).toHaveCount(0);
+    await list(page).getByRole('button', { name: '↺ Restore built-in views' }).click();
+    await expect(item(page, 'Inbox')).toBeVisible();
     await expect(inboxLink).toBeVisible();
   });
 });
