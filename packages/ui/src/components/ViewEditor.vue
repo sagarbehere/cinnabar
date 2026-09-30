@@ -280,7 +280,6 @@ const hint = useKeyHint(); // [UI-61]
             {{ label }}
           </button>
         </div>
-        <span class="hint">Both edit the same filter. For SQL, write <code>sql:"…"</code> in the text.</span>
       </div>
 
       <section class="card" aria-label="Filter">
@@ -632,7 +631,6 @@ const hint = useKeyHint(); // [UI-61]
   cursor: default;
 }
 
-.hint,
 .mute,
 .note {
   font-size: 13px;
