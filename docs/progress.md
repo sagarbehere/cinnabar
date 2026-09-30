@@ -2,7 +2,7 @@
 
 Where development stands, what is waiting on whom, and what to do next. Keep this file current: update it at the end of every session that changes the state below. The rules themselves live in `spec/`, the reasons in `adr/`; this file only says where we are.
 
-_Last updated: 2026-09-29: right-click menu reworked ([UI-50]), `N` renamed, "New task" button; floating button deferred. Earlier the same day: ADRs 027–029 accepted, data moved into the renamed app, drop-behavior check passed, code on GitHub, the VPS set up as a second machine._
+_Last updated: 2026-09-30, after day 3 of daily use (2026-09-29): right-click menus for tasks and sidebar views, Settings → Views, the quick filter (ADR 030) with Help (filter syntax, keyboard shortcuts) and key hints in tooltips, pinned views open-only, This week removed (ADR 031) and built-in views deletable and restorable (ADR 032). Earlier on day 3: ADRs 027–029 accepted, data moved into the renamed app, drop-behavior check passed, code on GitHub, the VPS set up as a second machine._
 
 ## Phases
 
@@ -18,7 +18,7 @@ _Last updated: 2026-09-29: right-click menu reworked ([UI-50]), `N` renamed, "Ne
 
 ## Phase 3: what's done
 
-The base: the view editor (Builder, Text and SQL tabs, display settings, drop/add rules with checks, live preview); Settings (week start, theme, properties, JSON export/import, shortcuts); sidebar views and groups; drag and drop onto the list and the sidebar.
+The base: the view editor (Builder, Text and SQL tabs, display settings, drop/add rules with checks, live preview); Settings (week start, theme, views, properties, JSON export/import, help); sidebar views and groups; drag and drop onto the list and the sidebar.
 
 Changes from the owner's daily use, all spec-first and accepted. Day 1 (2026-09-27): ADR 019 (the Inbox is a flag; Today includes due and deadline; leaving tasks linger) and ADR 020 (inherited fields; plain-filter Inbox, Anytime, Someday; All tasks). Day 2 (2026-09-28), by theme:
 
@@ -32,8 +32,8 @@ Changes from the owner's daily use, all spec-first and accepted. Day 1 (2026-09-
   - several selected tasks: the pane becomes a bulk panel with shared values or "Mixed" ([UI-51], `BulkPane.vue`), opened with Space, "N selected" in the header ([UI-49]) or a double-click inside the selection ([UI-55]); tags and multi-select options toggle across all ([CMD-25]); completing a mixed selection completes the open ones ([CMD-26]);
   - look: each selected row has its own highlight, 2px apart, 3px corners where they meet (owner chose option A, [UI-54]); no text selection in the list; the keyboard cursor's outline shows only while the keyboard is used ([UI-31]); dark-mode highlight `#26324a`.
 - **Creating, deleting, keys:**
-  - `⌫` deletes with a descriptive Undo toast ([CMD-23]); `⌘A` / `Esc` ([CMD-24]); `N` new task below, `⌘N` new top-level, `⇧N` subtask ([CMD-22], [CMD-19]);
-  - right-click menu ([UI-50]): New subtask, Move to…, Pin as view, Delete; with several selected, Move to… and Delete N tasks (owner's choice, 2026-09-29). "New task below" left the menu: where the task appears follows the view's sort ([CMD-29]), so `N` is now titled "New task at this level" ([CMD-22]). The list's button says "New task", not "New to-do";
+  - `⌫` deletes ("Delete task") with a descriptive Undo toast ([CMD-23]); `⌘A` / `Esc` ([CMD-24]); `N` new task below, `⌘N` new top-level, `⇧N` subtask ([CMD-22], [CMD-19]);
+  - right-click menu ([UI-50]): New subtask, Move to…, Pin as view, Delete task; with several selected, Move to… and Delete N tasks (owner's choice, 2026-09-29). "New task below" left the menu: where the task appears follows the view's sort ([CMD-29]), so `N` is now titled "New task at this level" ([CMD-22]). The list's button says "New task", not "New to-do";
   - **inline entry** replaces the new-task dialog ([CMD-27], [UI-52]): Enter adds the task and finishes, ⇧Enter adds it and opens the next row (ADR 026; a hint shows once a title is typed, owner chose D), Tab/⇧Tab for the level (Tab nests under the task just entered), Esc ends; the selection never moves. The entry row sits where its task will appear ([CMD-29]); `⇧N` starts directly below the parent as its first subtask;
   - keys typed into a text field only edit the text; Esc acts on the innermost thing ([CMD-28]).
 - **Views and hierarchy:**
@@ -41,8 +41,10 @@ Changes from the owner's daily use, all spec-first and accepted. Day 1 (2026-09-
   - grouping by date keeps the view's hierarchy mode: a parent repeats, dimmed, in each day group; flat mode shows no parents, only a "↳" hint ([FILT-14], [FILT-15]); dimmed rows are quieter ([UI-43]);
   - field sorts have "Sort subtasks too" (on by default, off for the Inbox, migrated by [DATA-34]) ([VIEW-11]);
   - a view that needs repair (refers to a deleted property) no longer freezes the list ([PROP-18]).
+Day 3 (2026-09-29), by theme (the menu and "New task" changes above are also from day 3):
+
 - **Pinned views** (2026-09-29): "Pin as view" makes `open & under:<task>` ([VIEW-05], owner's choice; before, done tasks showed too). The view editor's drop-rule check skips the pinned task and its ancestors, and inferred rules show "Parent" with the task's title ([DROP-08]).
-- **Sidebar menu** (2026-09-29): right-clicking a view opens it and shows Edit view… / Unpin from sidebar / Delete view, or Edit view… / Reset view to default for built-ins ([UI-57]); new commands `view.unpin` and `view.pin` ([VIEW-16]). Settings → Views ([UI-58]) lists every view, pinned or not, with an "In sidebar" switch, Edit, Delete / Reset; it runs the same commands on the listed view (`runOnView` in the store).
+- **Sidebar menu** (2026-09-29): right-clicking a view opens it and shows Edit view… / (Reset view to default, for built-ins) / Unpin from sidebar / Delete view ([UI-57]); new commands `view.unpin` and `view.pin` ([VIEW-16]). Settings → Views ([UI-58]) lists every view, pinned or not, with an "In sidebar" switch, Edit, Delete / Reset; it runs the same commands on the listed view (`runOnView` in the store).
 - **Quick filter** (ADR 030, accepted 2026-09-29, option B): `F` or the header's list-filter button opens a bar under the header; the list shows the view's filter AND the typed one ([UI-59]). `readQuickFilter` in core decides filter / title words / not yet; `state.quick` and `shownFilter()` in the store (used for the outline and for lingering); tasks narrowed away linger as "→ hidden by the quick filter". The filter pill no longer opens the editor ([UI-04]). Help ([UI-60]): Settings → Help has Filter syntax (`FILTER_HELP` in core `filter-help.ts`, every code checked by a test) and Keyboard shortcuts (`shortcutSheet()` in core, from the registry); the quick filter's "Syntax" and ⌘K open Filter syntax in the right-hand pane (`state.helpPane`); `?` opens Settings → Help → Keyboard shortcuts. Key hints ([UI-61]): tooltips via `useKeyHint()` (ui `logic/key-hints.ts`), keys provided by App from the registry (`keys:…` for non-command keys). Note: `P1` alone is not a filter (it's `priority = P1`).
 - **Built-in views** (ADR 031, 032, 2026-09-29): This week is no longer a built-in. Built-ins can be unpinned and deleted like any view; "Restore built-in views" (`restoreBuiltinViewsTx`) brings them back. A built-in row the app no longer seeds becomes an ordinary view (`retireOldBuiltinViews`, on every load/refresh). ⌘ numbers after Upcoming moved up one (Anytime ⌘4 … All tasks ⌘7). [DATA-36] was withdrawn.
 - **Data:** tasks are open or done, no cancelled (ADR 024, [DATA-33] converts any `cancelled`). The import toast counts tasks, views and properties, not rows ([EXP-06], 2026-09-29).
@@ -50,7 +52,7 @@ Changes from the owner's daily use, all spec-first and accepted. Day 1 (2026-09-
 - **Layout:** the filter pill wraps under the title in a narrow window ([UI-04]); custom properties appear by name in the editor's field lists ([UI-21]); long titles wrap instead of being cut off, with the checkbox and chips level with the first line (owner chose option B, [UI-56]); in a list narrower than 560px the chips move under the title (owner chose N3; 2026-09-28).
 - **Robustness from the bug review** (see "Bug patterns" below): a refresh never discards what the user is in the middle of ([UI-53]); the picker's Enter always picks the top match; siblings are drawn in stored order-key order.
 
-**Checks now (2026-09-29):** `npm run verify` passes (262 unit tests, 194 E2E tests in Chromium and WebKit, 50 visual snapshots); spec:check: 255 spec IDs, 218 tested, 13 manual, 24 scheduled for later phases. The macOS app is rebuilt at `apps/app/src-tauri/target/debug/bundle/macos/Cinnabar.app`.
+**Checks now (2026-09-29, end of day 3):** `npm run verify` passes (273 unit tests, 238 E2E tests in Chromium and WebKit, 58 visual snapshots); spec:check: 261 spec IDs, 224 tested, 13 manual, 24 scheduled for later phases. The macOS app is rebuilt at `apps/app/src-tauri/target/debug/bundle/macos/Cinnabar.app`. Last commit `64be790`, pushed.
 
 ## Where the newer mechanisms live
 
@@ -62,10 +64,16 @@ Not obvious from the spec; read these before changing the list:
 - **Lingering** (`store.ts`, "tasks that stop matching"): `lingerIfLeft` after edits, `lingerIfElsewhere` for new tasks, `destinationsOf` for "→ View · date"; `followList()` handles a selected task leaving the list ([UI-48]).
 - **Drafts vs refreshes** ([UI-53]): components reset local state only when the *id* changes and never overwrite a focused field (`DetailPane`, `PropertyEditor`, `PropertySettings`).
 - **Keys:** `App.vue`'s `onKey` ignores events from inside `[role=menu]` and `[role=dialog]`; components that handle Enter/Esc/Tab stop them.
+- **Quick filter** ([UI-59]): `state.quick = { text, applied, note, why, focus }`; `shownFilter(v)` is the view's filter AND `applied`, and is what the outline and the lingering checks use (never `v.filter` directly for "is it in the list"). `quick.type()` queues its refresh on the command queue, so a fast `↓` after typing acts on the narrowed list (bug pattern D). Leaving the view clears it (`selectView`).
+- **Help** ([UI-60]): the right-hand pane shows `HelpPane` when `state.helpPane === 'syntax'` and no task details are open (opening details clears it; Esc in the list closes it). The page content is data in core: `FILTER_HELP` / `FILTER_HELP_NOTES` (`filter-help.ts`, each code checked by `filter-help.test.ts`) and `shortcutSheet(registry)` (`commands/shortcut-sheet.ts`, which puts any command it doesn't group under "Changing tasks" or "Other", so no key is ever left out). Settings' Help section has `helpPage: 'syntax' | 'keys'`.
+- **Key hints** ([UI-61]): `useKeyHint()` in `packages/ui/src/logic/key-hints.ts` → `hint(label, commandId)` gives "Label (key)". App provides `KEY_OF` from the registry; `keys:Mod+Enter` formats a key that isn't a command. New clickable controls with a key should use it; `tests/e2e/key-hints.spec.ts` checks the main ones. Sidebar views get their ⌘1–9 from `jumpKey()` in the store.
+- **Views from Settings** ([UI-58]): `runOnView(viewId, commandId)` runs a view command as if that view were open (`runNow`'s `onView` argument), so `when` checks and Undo work unchanged.
+- **Built-in views** ([VIEW-02], ADR 032): nothing may assume a built-in exists (they can be deleted); the fallback view is Today, else the first view left. `ensureBuiltinViews` creates only missing rows (a deleted row counts as present); `restoreBuiltinViewsTx` undeletes; `retireOldBuiltinViews` runs on load and refresh.
 
 ## Waiting on the owner
 
 1. **Two weeks of daily use of the macOS app** (a Phase 3 exit criterion), which started 2026-09-27 (so until about 2026-10-11). The owner reports bugs and design issues as they come; fix them before Phase 4.
+2. **The owner's own This week view:** if the owner didn't open the short-lived build that deleted it (2026-09-29, ~23:00), it now appears under "Saved views" as their own view; they meant to delete it (right-click → Delete view).
 
 Done: "drop behavior matches the mocks" (the other manual Phase 3 exit criterion) was confirmed by the owner on 2026-09-29; the owner's data was moved into the renamed app by export and import on 2026-09-29 (the toast's "12 updated" were the new account's own built-in views and settings rows, replaced by the file's per [EXP-02]).
 
@@ -73,11 +81,12 @@ Done: "drop behavior matches the mocks" (the other manual Phase 3 exit criterion
 
 The owner keeps notes about the app as tasks under "CM-Todo development". Seen in screenshots on 2026-09-28; raise them when the owner wants to go through them:
 
-- Delete in the ⌘K palette doesn't show its shortcut (it should now show ⌫; check).
-- "Deleting a task via ⌘K makes it disappear immediately? Do we need a Trash bin?" (Undo exists; a trash/restore view doesn't.)
-- How do new users discover keyboard shortcuts? (The shortcut sheet is `?`; hints appear in the right-click menu and the palette.)
-- "Do we need the SQL tab when specifying filters?"
-- Whether the Inbox should stay newest-first (optional; it's a normal view setting now).
+- ~~Delete in the ⌘K palette doesn't show its shortcut~~ Resolved 2026-09-29: it shows ⌫, but is listed only while a task is selected; renamed "Delete task".
+- "Deleting a task via ⌘K makes it disappear immediately? Do we need a Trash bin?" (Undo exists; a trash/restore view doesn't.) Not discussed yet.
+- ~~How do new users discover keyboard shortcuts?~~ Resolved 2026-09-29: Settings → Help → Keyboard shortcuts (`?`), key hints in every tooltip, keys in menus and ⌘K ([UI-60], [UI-61]).
+- "Do we need the SQL tab when specifying filters?" Not discussed yet.
+- Whether the Inbox should stay newest-first (optional; it's a normal view setting now). Not discussed yet.
+- **Offered, not decided (2026-09-29):** remove the older one-time migrations ([DATA-29], [DATA-32], [DATA-33], [DATA-34]) before Phase 4, since they exist only for data from earlier development builds; the cost is that exports from before those changes would no longer import cleanly. Ask before doing it.
 - **Floating "New task" button: deferred** (2026-09-29). The button is at the end of the list, so a long list hides it. Tried and rejected: a floating circle or pill bottom-right (covers chips), bottom centre (covers rows, collides with the Undo toast), a quiet pill, a circle in the header, a bottom bar. The owner's constraints: nothing may cover tasks or chips, and nothing may move when a toast appears; the owner liked the round button's look best. Don't re-propose these; revisit with the phone work (Phase 5).
 
 ## Things to watch in daily use
@@ -91,6 +100,9 @@ Known consequences of the current design; documented, not bugs, but likely sourc
 - **Dropping a tagged or dated task on the Inbox** clears its tags and do date (shown in the toast; Undo reverts it).
 - **Built-in views are migrated only if unedited** ([DATA-29], [DATA-32], [DATA-33], [DATA-34]).
 - **A single click inside a multi-selection** waits 0.3 s before selecting just that task, to allow a double-click ([UI-55]).
+- **Deleting a built-in view** (ADR 032) deletes no tasks; deleting the Inbox view means captures show only in Anytime and All tasks until "Restore built-in views". No special case for the Inbox (owner's call).
+- **The quick filter:** `P1` alone searches titles (the filter is `priority = P1`); `open`, `done`, `inbox`, `someday` alone are filters, not title words. Leaving the view clears it.
+- **⌘ numbers moved** on 2026-09-29 (This week removed): Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7.
 
 ## Bug patterns to check for (review of 2026-09-28)
 
