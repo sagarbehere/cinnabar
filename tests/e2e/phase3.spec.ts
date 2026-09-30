@@ -219,7 +219,13 @@ test.describe('settings', () => {
     await fresh.keyboard.press(`${mod}+,`);
     const target = fresh.getByRole('region', { name: 'Settings' });
     await target.getByRole('button', { name: 'Data' }).click();
-    await target.getByLabel('Import into an empty account').setInputFiles({ name: 'export.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) });
+    // A real button (it looks and acts like one) opens the file chooser.
+    const choose = target.getByRole('button', { name: 'Import into an empty account: choose a file' });
+    await expect(choose).toHaveText('Choose file…');
+    expect(await choose.evaluate((el) => getComputedStyle(el).cursor)).toBe('pointer');
+    const chooser = fresh.waitForEvent('filechooser');
+    await choose.click();
+    await (await chooser).setFiles({ name: 'export.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) });
     await expect(fresh.getByRole('status')).toContainText(`Imported ${live('task')} tasks, ${live('view')} views and ${live('property_def')} properties`);
     await expect(fresh.getByRole('status')).not.toContainText('updated');
   });

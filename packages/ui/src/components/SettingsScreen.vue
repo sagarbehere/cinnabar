@@ -23,6 +23,12 @@ export interface SettingsViewGroup {
   builtin?: boolean | undefined;
   views: SettingsView[];
 }
+/** The two ways to import, each with a button that opens a file chooser. */
+const IMPORTS: ['merge' | 'empty', string, string][] = [
+  ['merge', 'Import and merge', 'Adds what’s missing and updates only rows that are newer in the file.'],
+  ['empty', 'Import into an empty account', 'Only into an account without tasks. Restores everything as it was, ids and creation times included.'],
+];
+const fileInputs: Partial<Record<'merge' | 'empty', HTMLInputElement | null>> = {};
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 defineProps<{
@@ -128,16 +134,19 @@ const hint = useKeyHint(); // [UI-61]
           <span>Export</span>
           <button type="button" class="button" @click="emit('export')">Export all data as JSON</button>
         </div>
-        <p class="note">Everything, including deleted tasks. Works offline. Keep it as a backup.</p>
-        <label class="row">
-          <span>Import and merge</span>
-          <input type="file" accept="application/json,.json" aria-label="Import and merge" @change="onImport($event, 'merge')" />
-        </label>
-        <p class="note">Adds what’s missing and updates only rows that are newer in the file.</p>
-        <label class="row">
-          <span>Import into an empty account</span>
-          <input type="file" accept="application/json,.json" aria-label="Import into an empty account" @change="onImport($event, 'empty')" />
-        </label>
+        <p class="note">Everything, including what’s in the Trash. Works offline. Keep it as a backup.</p>
+        <!-- The browser's own file inputs don't look or act like buttons: a real button opens the hidden input. -->
+        <div v-for="[mode, label, note] in IMPORTS" :key="mode">
+          <div class="row">
+            <span>{{ label }}</span>
+            <button type="button" class="button" :aria-label="`${label}: choose a file`" @click="fileInputs[mode]?.click()">Choose file…</button>
+            <input
+              :ref="(el) => (fileInputs[mode] = el as HTMLInputElement | null)" type="file" accept="application/json,.json" class="file" :aria-label="label" tabindex="-1"
+              @change="onImport($event, mode)"
+            />
+          </div>
+          <p v-if="note" class="note">{{ note }}</p>
+        </div>
       </div>
     </div>
   </div>
@@ -239,6 +248,10 @@ const hint = useKeyHint(); // [UI-61]
   color: var(--ink);
   font: inherit;
   cursor: pointer;
+}
+
+.file {
+  display: none;
 }
 
 .note {

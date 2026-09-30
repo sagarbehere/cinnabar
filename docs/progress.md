@@ -2,7 +2,7 @@
 
 Where development stands, what is waiting on whom, and what to do next. Keep this file current: update it at the end of every session that changes the state below. The rules themselves live in `spec/`, the reasons in `adr/`; this file only says where we are.
 
-_Last updated: 2026-09-30, day 4 of daily use: the ⌘K palette lists only runnable commands, with views and tasks once you type ([CMD-31]); a Trash for deleted tasks and a Help screen of its own (ADR 033, proposed). Before that, day 3 (2026-09-29): right-click menus for tasks and sidebar views, Settings → Views, the quick filter (ADR 030) with Help (filter syntax, keyboard shortcuts) and key hints in tooltips, pinned views open-only, This week removed (ADR 031) and built-in views deletable and restorable (ADR 032). Earlier on day 3: ADRs 027–029 accepted, data moved into the renamed app, drop-behavior check passed, code on GitHub, the VPS set up as a second machine._
+_Last updated: 2026-09-30, day 4 of daily use: the ⌘K palette lists only runnable commands, with views and tasks once you type ([CMD-31]); a Trash for deleted tasks and a Help screen of its own (ADR 033); "Do date" label; real buttons for import in Settings → Data. Before that, day 3 (2026-09-29): right-click menus for tasks and sidebar views, Settings → Views, the quick filter (ADR 030) with Help (filter syntax, keyboard shortcuts) and key hints in tooltips, pinned views open-only, This week removed (ADR 031) and built-in views deletable and restorable (ADR 032). Earlier on day 3: ADRs 027–029 accepted, data moved into the renamed app, drop-behavior check passed, code on GitHub, the VPS set up as a second machine._
 
 ## Phases
 
@@ -53,7 +53,7 @@ Day 3 (2026-09-29), by theme (the menu and "New task" changes above are also fro
 Day 4 (2026-09-30):
 
 - **Command palette** ([CMD-31], owner's design): with nothing typed, only commands that run as they are. Commands that need arguments carry `palette: false`, and `add()` in `defaults.ts` refuses to compile one without it; navigation keys and `view.jump.N` are wrapped in `keyOnly()`. `registry.forPalette(ctx)` is the list. Typing adds matching views (with their ⌘ number, `jumpKey()`) and tasks, as `searchOnly` picker items; sections in the order Commands, Views, Tasks; `PickerDialog`'s `limit` (50) is now per section (it was total, so the commands pushed all but one task out).
-- **Trash and Help** (ADR 033, **proposed**, 2026-09-30): deleted tasks go to a Trash (footer icon with a grey count badge, ⌘K "Trash"); Restore (`R`), Delete forever (`⌫`), Empty trash, all undoable ([TREE-16], [TREE-17], [UI-62], [UI-63], [CMD-32]). "Delete forever" sets `purged_at`; nothing is blanked or erased, because Evolu keeps every value in its history and has no per-row erasure (discussed with the owner: blanking was rejected as pointless). Help left Settings for its own screen with vertical tabs ([UI-60]). Owner's choices: footer icons (option C), a numbered badge, no dragging onto the Trash, no self-emptying yet, the sidebar's scrolling unchanged.
+- **Trash and Help** (ADR 033, accepted 2026-09-30): deleted tasks go to a Trash (footer icon with a grey count badge, ⌘K "Trash"); Restore (`R`), Delete forever (`⌫`), Empty trash, all undoable ([TREE-16], [TREE-17], [UI-62], [UI-63], [CMD-32]). "Delete forever" sets `purged_at`; nothing is blanked or erased, because Evolu keeps every value in its history and has no per-row erasure (discussed with the owner: blanking was rejected as pointless). Help left Settings for its own screen with vertical tabs ([UI-60]). Owner's choices: footer icons (option C), a numbered badge, no dragging onto the Trash, no self-emptying yet, the sidebar's scrolling unchanged.
 - **"Do date"** (2026-09-30, owner's choice): the do date's label in the detail pane, bulk pane and its picker, instead of "When" (a recorded deviation from `paper-today-desktop`). Also discussed and left as is: the bulk pane doesn't open by itself when several tasks are selected (it would narrow the list mid-selection; an open pane already follows the selection).
 - **Robustness from the bug review** (see "Bug patterns" below): a refresh never discards what the user is in the middle of ([UI-53]); the picker's Enter always picks the top match; siblings are drawn in stored order-key order.
 
@@ -78,7 +78,6 @@ Not obvious from the spec; read these before changing the list:
 
 ## Waiting on the owner
 
-0. **Accept or reject ADR 033** (Trash, "Delete forever" as `purged_at`, Help's own screen). It's built and in the app; the owner agreed the design in conversation on 2026-09-30.
 
 1. **Two weeks of daily use of the macOS app** (a Phase 3 exit criterion), which started 2026-09-27 (so until about 2026-10-11). The owner reports bugs and design issues as they come; fix them before Phase 4.
 2. **The owner's own This week view:** if the owner didn't open the short-lived build that deleted it (2026-09-29, ~23:00), it now appears under "Saved views" as their own view; they meant to delete it (right-click → Delete view).
@@ -173,4 +172,4 @@ Most bugs found during the daily-use fixes fell into these patterns. Check new w
   - `?seed=fixture&today=2026-09-27`: fixture data, fixed date;
   - `?seed=large`;
   - `?linger=1500`: shorter countdowns for tests.
-- **Every ADR from 000 to 032 is accepted; 033 is proposed.** ADR 031's migration is replaced by 032. ADR 019 is partly superseded by 020 and amended by 021 and 025; ADR 023 supersedes OQ-02. **Open questions:** OQ-18 (a small local AI model for typed input) is deferred until after Phase 4; all others are resolved.
+- **Every ADR (000–033) is accepted.** ADR 031's migration is replaced by 032. ADR 019 is partly superseded by 020 and amended by 021 and 025; ADR 023 supersedes OQ-02. **Open questions:** OQ-18 (a small local AI model for typed input) is deferred until after Phase 4; all others are resolved.

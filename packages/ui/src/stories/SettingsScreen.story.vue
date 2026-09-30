@@ -52,7 +52,7 @@ const views: SettingsViewGroup[] = [
       </ThemePair>
     </Variant>
     <Variant title="data">
-      <ThemePair width="900px" height="420px">
+      <ThemePair width="900px" height="480px">
         <SettingsScreen section="data" :week-start="1" theme="system" />
       </ThemePair>
     </Variant>
