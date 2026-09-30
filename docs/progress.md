@@ -2,7 +2,7 @@
 
 Where development stands, what is waiting on whom, and what to do next. Keep this file current: update it at the end of every session that changes the state below. The rules themselves live in `spec/`, the reasons in `adr/`; this file only says where we are.
 
-_Last updated: 2026-09-30, after day 3 of daily use (2026-09-29): right-click menus for tasks and sidebar views, Settings → Views, the quick filter (ADR 030) with Help (filter syntax, keyboard shortcuts) and key hints in tooltips, pinned views open-only, This week removed (ADR 031) and built-in views deletable and restorable (ADR 032). Earlier on day 3: ADRs 027–029 accepted, data moved into the renamed app, drop-behavior check passed, code on GitHub, the VPS set up as a second machine._
+_Last updated: 2026-09-30, day 4 of daily use: the ⌘K palette lists only runnable commands, with views and tasks once you type ([CMD-31]). Before that, day 3 (2026-09-29): right-click menus for tasks and sidebar views, Settings → Views, the quick filter (ADR 030) with Help (filter syntax, keyboard shortcuts) and key hints in tooltips, pinned views open-only, This week removed (ADR 031) and built-in views deletable and restorable (ADR 032). Earlier on day 3: ADRs 027–029 accepted, data moved into the renamed app, drop-behavior check passed, code on GitHub, the VPS set up as a second machine._
 
 ## Phases
 
@@ -50,9 +50,12 @@ Day 3 (2026-09-29), by theme (the menu and "New task" changes above are also fro
 - **Data:** tasks are open or done, no cancelled (ADR 024, [DATA-33] converts any `cancelled`). The import toast counts tasks, views and properties, not rows ([EXP-06], 2026-09-29).
 - **Dates:** the date pickers have a month calendar (ADR 022, [UI-47]); typed dates are all or nothing and understand "day after tomorrow", "last fri" ([CMD-21]).
 - **Layout:** the filter pill wraps under the title in a narrow window ([UI-04]); custom properties appear by name in the editor's field lists ([UI-21]); long titles wrap instead of being cut off, with the checkbox and chips level with the first line (owner chose option B, [UI-56]); in a list narrower than 560px the chips move under the title (owner chose N3; 2026-09-28).
+Day 4 (2026-09-30):
+
+- **Command palette** ([CMD-31], owner's design): with nothing typed, only commands that run as they are. Commands that need arguments carry `palette: false`, and `add()` in `defaults.ts` refuses to compile one without it; navigation keys and `view.jump.N` are wrapped in `keyOnly()`. `registry.forPalette(ctx)` is the list. Typing adds matching views (with their ⌘ number, `jumpKey()`) and tasks, as `searchOnly` picker items; sections in the order Commands, Views, Tasks; `PickerDialog`'s `limit` (50) is now per section (it was total, so the commands pushed all but one task out).
 - **Robustness from the bug review** (see "Bug patterns" below): a refresh never discards what the user is in the middle of ([UI-53]); the picker's Enter always picks the top match; siblings are drawn in stored order-key order.
 
-**Checks now (2026-09-29, end of day 3):** `npm run verify` passes (273 unit tests, 238 E2E tests in Chromium and WebKit, 58 visual snapshots); spec:check: 261 spec IDs, 224 tested, 13 manual, 24 scheduled for later phases. The macOS app is rebuilt at `apps/app/src-tauri/target/debug/bundle/macos/Cinnabar.app`. Last commit `64be790`, pushed.
+**Checks now (2026-09-30):** `npm run verify` passes (274 unit tests, 244 E2E tests in Chromium and WebKit, 58 visual snapshots); spec:check: 262 spec IDs, 225 tested, 13 manual, 24 scheduled for later phases. The macOS app is rebuilt at `apps/app/src-tauri/target/debug/bundle/macos/Cinnabar.app`. Last commit `64be790`, pushed.
 
 ## Where the newer mechanisms live
 

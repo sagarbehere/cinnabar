@@ -67,7 +67,10 @@ export async function moveToTargets(ctx: CommandContext): Promise<{ tasks: { id:
 
 export function createDefaultRegistry(): CommandRegistry {
   const r = new CommandRegistry();
-  const add = <A>(c: Command<A>) => r.register(c);
+  // [CMD-31] A command that can't run without arguments can't be offered in the palette.
+  const add = <A>(c: Command<A> & ([undefined] extends [A] ? unknown : { palette: false })) => r.register(c);
+  /** [CMD-31] Plain navigation keys stay out of the palette. */
+  const keyOnly = (c: Command): Command => ({ ...c, palette: false });
 
   add(uiCommand('palette.open', 'Command palette / quick find', [{ keys: 'Mod+K' }], (ctx) => ui(ctx).openPalette()));
 
@@ -136,25 +139,25 @@ export function createDefaultRegistry(): CommandRegistry {
     },
   });
 
-  add(uiCommand('selection.down', 'Move selection down', [{ keys: 'ArrowDown' }, { keys: 'J', when: notEditing }], (ctx) => ui(ctx).moveSelection(1, false)));
-  add(uiCommand('selection.up', 'Move selection up', [{ keys: 'ArrowUp' }, { keys: 'K', when: notEditing }], (ctx) => ui(ctx).moveSelection(-1, false)));
-  add(uiCommand('selection.extendDown', 'Extend selection down', [{ keys: 'Shift+ArrowDown' }], (ctx) => ui(ctx).moveSelection(1, true)));
-  add(uiCommand('selection.extendUp', 'Extend selection up', [{ keys: 'Shift+ArrowUp' }], (ctx) => ui(ctx).moveSelection(-1, true)));
+  add(keyOnly(uiCommand('selection.down', 'Move selection down', [{ keys: 'ArrowDown' }, { keys: 'J', when: notEditing }], (ctx) => ui(ctx).moveSelection(1, false))));
+  add(keyOnly(uiCommand('selection.up', 'Move selection up', [{ keys: 'ArrowUp' }, { keys: 'K', when: notEditing }], (ctx) => ui(ctx).moveSelection(-1, false))));
+  add(keyOnly(uiCommand('selection.extendDown', 'Extend selection down', [{ keys: 'Shift+ArrowDown' }], (ctx) => ui(ctx).moveSelection(1, true))));
+  add(keyOnly(uiCommand('selection.extendUp', 'Extend selection up', [{ keys: 'Shift+ArrowUp' }], (ctx) => ui(ctx).moveSelection(-1, true))));
 
-  add<{ title?: string }>({
+  add<{ title: string } | undefined>({
     id: 'task.rename',
     title: 'Rename title',
     keys: [{ keys: 'Enter', when: notEditing }],
     when: (ctx) => ctx.selection.length === 1,
     run: async (ctx, args) => {
-      if (args?.title === undefined) return ui(ctx).startRename();
+      if (args === undefined) return ui(ctx).startRename();
       await undoable(ctx, 'Rename', (tx) => updateTaskTx(tx, ctx.core, ctx.selection[0] as string, { title: args.title as string }));
     },
   });
 
   add(uiCommand('detail.open', 'Open detail pane', [{ keys: 'Space', when: notEditing }, { keys: 'Mod+ArrowDown' }], (ctx) => ui(ctx).openDetail(), hasSelection));
   // [CMD-24] Esc closes the innermost open thing; with nothing open it clears the selection.
-  add(uiCommand('detail.close', 'Close, or clear the selection', [{ keys: 'Escape' }], (ctx) => ui(ctx).closeDetail()));
+  add(keyOnly(uiCommand('detail.close', 'Close, or clear the selection', [{ keys: 'Escape' }], (ctx) => ui(ctx).closeDetail())));
 
   add({
     id: 'task.indent',
@@ -193,8 +196,8 @@ export function createDefaultRegistry(): CommandRegistry {
     });
   }
 
-  add(uiCommand('tree.expand', 'Expand', [{ keys: 'ArrowRight', when: notEditing }], (ctx) => ui(ctx).setExpanded(true), hasSelection));
-  add(uiCommand('tree.collapse', 'Collapse', [{ keys: 'ArrowLeft', when: notEditing }], (ctx) => ui(ctx).setExpanded(false), hasSelection));
+  add(keyOnly(uiCommand('tree.expand', 'Expand', [{ keys: 'ArrowRight', when: notEditing }], (ctx) => ui(ctx).setExpanded(true), hasSelection)));
+  add(keyOnly(uiCommand('tree.collapse', 'Collapse', [{ keys: 'ArrowLeft', when: notEditing }], (ctx) => ui(ctx).setExpanded(false), hasSelection)));
 
   add<{ subtasks?: 'all' | 'only-this' } | undefined>({
     id: 'task.toggleComplete',
@@ -311,6 +314,7 @@ export function createDefaultRegistry(): CommandRegistry {
   add<{ notes: string }>({
     id: 'task.setNotes',
     title: 'Edit notes',
+    palette: false,
     when: (ctx) => ctx.selection.length === 1,
     run: (ctx, { notes }) => undoable(ctx, 'Edit notes', (tx) => updateTaskTx(tx, ctx.core, ctx.selection[0] as string, { notes: notes || null })),
   });
@@ -357,6 +361,7 @@ export function createDefaultRegistry(): CommandRegistry {
   add<{ field: 'inbox' | 'someday'; value: boolean | null }>({
     id: 'task.setFlag',
     title: 'Set Inbox or Someday',
+    palette: false,
     when: hasSelection,
     // [DATA-31] The task's own value; null inherits from the parent again ([UI-44]).
     run: (ctx, { field, value }) => undoable(ctx, field === 'inbox' ? 'Inbox' : 'Someday', async (tx) => {
@@ -366,6 +371,7 @@ export function createDefaultRegistry(): CommandRegistry {
   add<{ filter: Filter }>({
     id: 'view.setFilter',
     title: 'Set view filter',
+    palette: false,
     when: (ctx) => ctx.view !== undefined,
     run: async (ctx, { filter }) => {
       const view = ctx.view as View;
@@ -373,7 +379,7 @@ export function createDefaultRegistry(): CommandRegistry {
     },
   });
   for (let n = 1; n <= 9; n++) {
-    add(uiCommand(`view.jump.${n}`, `Jump to pinned view ${n}`, [{ keys: `Mod+${n}` }], (ctx) => ui(ctx).jumpToPinnedView(n)));
+    add(keyOnly(uiCommand(`view.jump.${n}`, `Jump to pinned view ${n}`, [{ keys: `Mod+${n}` }], (ctx) => ui(ctx).jumpToPinnedView(n))));
   }
 
   // ---------------------------------------------------------------- views ([VIEW-05], Phase 3)
@@ -383,6 +389,7 @@ export function createDefaultRegistry(): CommandRegistry {
   add<{ id?: string; view: ViewInput }>({
     id: 'view.save',
     title: 'Save view',
+    palette: false,
     run: async (ctx, { id, view }) => {
       const schema = await ctx.schema();
       let created = '';
@@ -444,11 +451,13 @@ export function createDefaultRegistry(): CommandRegistry {
   add<{ name: string }>({
     id: 'group.create',
     title: 'New sidebar group',
+    palette: false,
     run: (ctx, { name }) => undoable(ctx, 'New group', async (tx) => void (await createSidebarGroupTx(tx, ctx.core, name))),
   });
   add<{ taskIds: string[]; targetId: string; placement: DropPlacement }>({
     id: 'task.dropOnTask',
     title: 'Move by dragging',
+    palette: false,
     run: async (ctx, { taskIds, targetId, placement }) => {
       const manual = ctx.view?.sort.kind !== 'fields'; // [TREE-06]
       await undoable(ctx, 'Move', async (tx) => {
@@ -466,17 +475,20 @@ export function createDefaultRegistry(): CommandRegistry {
   add<{ field: string; inherited: boolean }>({
     id: 'settings.setInherited',
     title: 'Inherited by subtasks',
+    palette: false,
     // [PROP-17] Built-in fields; properties use property.update.
     run: (ctx, { field, inherited }) => undoable(ctx, 'Inherited by subtasks', (tx) => setInheritedTx(tx, ctx.core, field, inherited)),
   });
   add<{ day: number }>({
     id: 'settings.setWeekStart',
     title: 'Set week start',
+    palette: false,
     run: (ctx, { day }) => undoable(ctx, 'Week start', (tx) => setWeekStartTx(tx, ctx.core, day)),
   });
   add<NewProperty>({
     id: 'property.create',
     title: 'New property',
+    palette: false,
     run: async (ctx, p) => {
       const schema = await ctx.schema();
       await undoable(ctx, 'New property', async (tx) => void (await createPropertyTx(tx, ctx.core, schema, p)));
@@ -485,6 +497,7 @@ export function createDefaultRegistry(): CommandRegistry {
   add<{ key: string; edit: PropertyEdit }>({
     id: 'property.update',
     title: 'Edit property',
+    palette: false,
     run: async (ctx, { key, edit }) => {
       const schema = await ctx.schema();
       await undoable(ctx, 'Edit property', (tx) => updatePropertyTx(tx, ctx.core, schema, key, edit));
@@ -493,6 +506,7 @@ export function createDefaultRegistry(): CommandRegistry {
   add<{ key: string; newKey: string }>({
     id: 'property.rename',
     title: 'Rename property key',
+    palette: false,
     run: async (ctx, { key, newKey }) => {
       const schema = await ctx.schema();
       await undoable(ctx, 'Rename key', (tx) => renamePropertyKeyTx(tx, ctx.core, schema, key, newKey));
@@ -501,6 +515,7 @@ export function createDefaultRegistry(): CommandRegistry {
   add<{ key: string; type: PropertyDef['type']; convert?: boolean }>({
     id: 'property.changeType',
     title: 'Change property type',
+    palette: false,
     run: async (ctx, { key, type, convert }) => {
       const schema = await ctx.schema();
       await undoable(ctx, 'Change type', async (tx) => void (await changePropertyTypeTx(tx, ctx.core, schema, key, type, { convert: convert ?? false })));
@@ -509,6 +524,7 @@ export function createDefaultRegistry(): CommandRegistry {
   add<{ key: string }>({
     id: 'property.delete',
     title: 'Delete property',
+    palette: false,
     run: async (ctx, { key }) => {
       const schema = await ctx.schema();
       await undoable(ctx, 'Delete property', (tx) => deletePropertyTx(tx, ctx.core, schema, key));
@@ -525,6 +541,7 @@ export function createDefaultRegistry(): CommandRegistry {
   add<{ file: unknown; mode: 'empty' | 'merge' }>({
     id: 'data.import',
     title: 'Import data (JSON)',
+    palette: false,
     run: async (ctx, { file, mode }) => ctx.notify?.({ type: 'imported', ...(await importData(ctx.core, file, mode)) }),
   });
 

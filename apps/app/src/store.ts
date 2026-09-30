@@ -830,11 +830,15 @@ export async function createAppStore(o: AppOptions) {
         return {
           title: 'Command palette', placeholder: 'Find tasks, views and commands',
           items: [
-            ...registry.available(context()).filter((c) => c.id !== 'palette.open').map((c) => ({
+            // [CMD-31] Commands that run as they are; views and tasks once something typed matches them.
+            ...registry.forPalette(context()).map((c) => ({
               value: `cmd:${c.id}`, label: c.title, group: 'Commands', ...(c.keys?.[0] ? { hint: formatKeys(c.keys[0].keys, o.platform) } : {}),
             })),
-            ...state.views.map((v) => ({ value: `view:${v.id}`, label: v.name, group: 'Views' })),
-            ...state.pickerTasks.map((t) => ({ value: `task:${t.id}`, label: t.title, group: 'Tasks' })),
+            ...state.views.map((v) => {
+              const keys = jumpKey(v.id);
+              return { value: `view:${v.id}`, label: v.name, group: 'Views', searchOnly: true, ...(keys ? { hint: keys } : {}) };
+            }),
+            ...state.pickerTasks.map((t) => ({ value: `task:${t.id}`, label: t.title, group: 'Tasks', searchOnly: true })),
           ],
         };
       case 'do_date':

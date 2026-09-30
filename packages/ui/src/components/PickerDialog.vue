@@ -17,6 +17,8 @@ export interface PickerItem {
   group?: string;
   /** Shown checked (for multi-pick lists such as tags). */
   checked?: boolean;
+  /** [CMD-31] Shown only once something is typed that it matches (the palette's views and tasks). */
+  searchOnly?: boolean;
 }
 
 const props = withDefaults(
@@ -28,7 +30,7 @@ const props = withDefaults(
     extra?: (query: string) => PickerItem[];
     /** Keep the picker open after a pick (multi-select). */
     multi?: boolean;
-    /** Maximum items shown. */
+    /** Maximum items shown in each group ([CMD-31]: one group can't crowd out another). */
     limit?: number;
     /** Text the input starts with (e.g. the current filter). */
     initialQuery?: string;
@@ -48,8 +50,13 @@ watch(open, (o) => {
 const normalize = (s: string) => s.toLowerCase();
 const shown = computed(() => {
   const q = normalize(query.value.trim());
-  const matches = q ? props.items.filter((i) => normalize(i.label).includes(q) || normalize(i.hint ?? '').includes(q)) : props.items;
-  return [...props.extra(query.value), ...matches].slice(0, props.limit);
+  const matches = q ? props.items.filter((i) => normalize(i.label).includes(q) || normalize(i.hint ?? '').includes(q)) : props.items.filter((i) => !i.searchOnly);
+  const perGroup = new Map<string, number>();
+  return [...props.extra(query.value), ...matches].filter((i) => {
+    const n = (perGroup.get(i.group ?? '') ?? 0) + 1;
+    perGroup.set(i.group ?? '', n);
+    return n <= props.limit;
+  });
 });
 // The date typed in the box, if it parses: the calendar shows it.
 const suggested = computed(() => (query.value.trim() ? (props.extra(query.value).find((i) => /^\d{4}-\d{2}-\d{2}$/.test(i.value))?.value ?? null) : null));

@@ -17,6 +17,7 @@ Every user action is a `Command { id, title, keys?, when(ctx), run(ctx, args) }`
 - **[CMD-04]** Command ids are unique; registering a duplicate id fails.
 - **[CMD-05]** `docs/generated/keyboard.md` is generated from the registry, and `npm run docs:check` fails if it is stale.
 - **[CMD-06]** Every action is reachable by keyboard alone. Nothing is mouse-only. (phase 2)
+- **[CMD-31]** The command palette (`⌘K`) shows, with nothing typed, only the commands that can run from it as they are, each with its key. It leaves out commands that need input the palette can't give (a view's filter, a property's settings, the week start, "Inherited by subtasks", importing a file, dragging, naming a new sidebar group: the screens that ask for that input run them), the plain navigation keys (moving or extending the selection, expand, collapse, `Esc`) and the nine "jump to pinned view" commands (views are found by name instead). Typing narrows the commands and adds matching views and tasks below them, in three sections in this order: Commands, Views, Tasks. A section with nothing matching isn't shown. A pinned view shows its `⌘` number. Each section shows at most 50 items, so one can't crowd out another. Choosing a view opens it; choosing a task selects it and opens its details ([UI-48]). (phase 3)
 
 ## Default keymap
 

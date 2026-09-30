@@ -73,6 +73,8 @@ export interface Command<Args = void> {
   keys?: readonly KeyBinding[];
   /** Whether the command is offered and runnable right now. Defaults to always. */
   when?: (ctx: CommandContext) => boolean;
+  /** [CMD-31] `false` keeps it out of the palette (it needs input, or it's a plain navigation key). */
+  palette?: false;
   run(ctx: CommandContext, args: Args): Promise<void>;
 }
 
@@ -104,6 +106,11 @@ export class CommandRegistry {
   /** [CMD-03] What the palette offers right now. */
   available(ctx: CommandContext): AnyCommand[] {
     return this.all().filter((c) => c.when?.(ctx) ?? true);
+  }
+
+  /** [CMD-31] The commands the palette lists right now. */
+  forPalette(ctx: CommandContext): AnyCommand[] {
+    return this.available(ctx).filter((c) => c.palette !== false && c.id !== 'palette.open');
   }
 
   /** [CMD-03] Runs a command, refusing when its `when` is false. */

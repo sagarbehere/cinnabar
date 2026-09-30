@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { CoreError } from '../context';
 import { getTask, loadSchema } from '../query';
 import { SCHEMA } from '@cinnabar/storage';
 import { addMockProperties, createTestCore, optionId, type TestCore } from '../testing';
@@ -124,6 +125,34 @@ describe('registry', () => {
     expect(registry.commandForKeys('Tab', { ...selected, editing: true })).toBeUndefined();
     expect(registry.commandForKeys('Mod+]', { ...selected, editing: true })?.id).toBe('task.indent');
     expect(registry.commandForKeys('Shift+Tab', { ...selected, editing: true })).toBeUndefined();
+  });
+
+  it('[CMD-31] the palette lists only commands that run as they are: no argument-taking ones, navigation keys or view jumps', async () => {
+    const listed = (over: Partial<CommandContext>) => registry.forPalette({ ...ctx, ...over }).map((c) => c.id);
+    const empty = listed({});
+    expect(empty).toEqual(expect.arrayContaining(['task.new', 'settings.open', 'view.new', 'data.export', 'help.shortcuts']));
+    for (const id of ['palette.open', 'view.jump.1', 'view.jump.9', 'selection.down', 'selection.extendUp', 'detail.close',
+      'settings.setInherited', 'settings.setWeekStart', 'view.setFilter', 'view.save', 'task.dropOnTask', 'group.create',
+      'property.create', 'property.delete', 'data.import']) expect(empty, id).not.toContain(id);
+    expect(listed({ selection: ['a'] })).not.toContain('tree.expand');
+
+    // Every listed command runs with no arguments, in every context the palette can be opened in.
+    const a = await t.task({ title: 'a' });
+    const today = await view('today');
+    const contexts: Partial<CommandContext>[] = [{}, { view: today }, { view: today, selection: [a] }];
+    for (const over of contexts) {
+      for (const id of listed(over)) {
+        t = createTestCore();
+        await ensureBuiltinViews(t.ctx);
+        const fresh = { ...ctx, core: t.ctx, undo: new UndoStack(), schema: () => loadSchema(t.ctx) };
+        const task = await t.task({ title: 'a' });
+        const v = await getView(t.ctx, builtinViewId(t.ctx, 'today'));
+        // A refusal the app shows as a toast (CoreError, e.g. "no task above to indent under") is fine; a crash isn't.
+        const error = await registry.run(id, { ...fresh, ...(over.view ? { view: v } : {}), ...(over.selection ? { selection: [task] } : {}) }, undefined)
+          .then(() => undefined, (e: unknown) => e);
+        if (error !== undefined) expect(error, id).toBeInstanceOf(CoreError);
+      }
+    }
   });
 
   it('UI-only commands delegate to the UI', async () => {
