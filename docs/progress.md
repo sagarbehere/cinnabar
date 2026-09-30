@@ -87,7 +87,6 @@ Not obvious from the spec; read these before changing the list:
 ## Waiting on the owner
 
 1. **Two weeks of daily use of the macOS app** (a Phase 3 exit criterion), which started 2026-09-27 (so until about 2026-10-11). The owner reports bugs and design issues as they come; fix them before Phase 4.
-2. **ADR 037 (the old one-time migrations removed), proposed 2026-09-30:** built at the owner's request; to accept.
 
 Done: the owner deleted their old This week view (2026-09-30). "Drop behavior matches the mocks" (the other manual Phase 3 exit criterion) was confirmed by the owner on 2026-09-29; the owner's data was moved into the renamed app by export and import on 2026-09-29 (the toast's "12 updated" were the new account's own built-in views and settings rows, replaced by the file's per [EXP-02]).
 
@@ -100,7 +99,7 @@ The owner keeps notes about the app as tasks under "CM-Todo development". Seen i
 - ~~How do new users discover keyboard shortcuts?~~ Resolved 2026-09-29: Settings → Help → Keyboard shortcuts (`?`), key hints in every tooltip, keys in menus and ⌘K ([UI-60], [UI-61]).
 - ~~"Do we need the SQL tab when specifying filters?"~~ Resolved 2026-09-30: no (ADR 034); raw SQL is written as `sql:"…"` in the text, with `:today` and the other date names ([FILT-19]).
 - ~~Whether the Inbox should stay newest-first~~ Resolved 2026-09-30: yes, as seeded (`INBOX_SORT`: created ↓, subtasks in their own order).
-- ~~Remove the older one-time migrations before Phase 4~~ Done 2026-09-30 at the owner's request: ADR 037 (proposed) withdraws DATA-29, DATA-32, DATA-33 and DATA-34; `migrations.ts` is gone. Exports from before 2026-09-29 no longer import cleanly (accepted).
+- ~~Remove the older one-time migrations before Phase 4~~ Done 2026-09-30 at the owner's request: ADR 037 (accepted) withdraws DATA-29, DATA-32, DATA-33 and DATA-34; `migrations.ts` is gone. Exports from before 2026-09-29 no longer import cleanly (accepted).
 - **Floating "New task" button: deferred** (2026-09-29). The button is at the end of the list, so a long list hides it. Tried and rejected: a floating circle or pill bottom-right (covers chips), bottom centre (covers rows, collides with the Undo toast), a quiet pill, a circle in the header, a bottom bar. The owner's constraints: nothing may cover tasks or chips, and nothing may move when a toast appears; the owner liked the round button's look best. Don't re-propose these; revisit with the phone work (Phase 5).
 
 ## Things to watch in daily use
@@ -183,4 +182,4 @@ Most bugs found during the daily-use fixes fell into these patterns. Check new w
   - `?seed=fixture&today=2026-09-27`: fixture data, fixed date;
   - `?seed=large`;
   - `?linger=1500`: shorter countdowns for tests.
-- **Every ADR (000–036) is accepted; 037 (old migrations removed) is proposed.** ADR 035 (times of day) is scheduled for Phase 4. ADR 031's migration is replaced by 032. ADR 019 is partly superseded by 020 and amended by 021, 025, 036 and 037; 020 and 024 by 037; 021 and 025 by 036; 001 by 016; 027's last point is superseded by 029; ADR 023 supersedes OQ-02. **ADRs link both ways** (rule in `docs/adr/README.md`, since 2026-09-30): a new ADR names what it amends in its header, and the older one's status line links back, in the same commit. **Open questions:** OQ-18 (a small local AI model for typed input) is deferred until after Phase 4; all others are resolved.
+- **Every ADR (000–037) is accepted.** ADR 035 (times of day) is scheduled for Phase 4. ADR 031's migration is replaced by 032. ADR 019 is partly superseded by 020 and amended by 021, 025, 036 and 037; 020 and 024 by 037; 021 and 025 by 036; 001 by 016; 027's last point is superseded by 029; ADR 023 supersedes OQ-02. **ADRs link both ways** (rule in `docs/adr/README.md`, since 2026-09-30): a new ADR names what it amends in its header, and the older one's status line links back, in the same commit. **Open questions:** OQ-18 (a small local AI model for typed input) is deferred until after Phase 4; all others are resolved.

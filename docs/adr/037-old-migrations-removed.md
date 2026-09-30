@@ -1,6 +1,6 @@
 # 037. The one-time migrations from development builds are removed before Phase 4
 
-- Status: proposed
+- Status: accepted (by owner, 2026-09-30)
 - Date: 2026-09-30
 - Amends: ADR 019 decision 8, ADR 020 (its migration), ADR 024 (converting `cancelled`). Retires DATA-29, DATA-32, DATA-33 and DATA-34.
 
