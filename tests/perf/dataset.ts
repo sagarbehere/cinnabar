@@ -30,7 +30,7 @@ export async function loadLargeDataset(
   const ops: MutationOp[] = FIXTURE_PROPERTIES.map((p, i) => ({
     type: 'insert', table: 'property_def',
     values: {
-      id: mapId(p.id), key: p.key, name: p.name, type: p.type, default_value: null, show_as_chip: p.showAsChip ? 1 : 0, order_key: orderKey(i),
+      isDeleted: 0, id: mapId(p.id), key: p.key, name: p.name, type: p.type, default_value: null, show_as_chip: p.showAsChip ? 1 : 0, order_key: orderKey(i),
       options: JSON.stringify((p.options ?? []).map((label) => ({ id: optionId(p.key, label), label }))),
     },
   }));
@@ -58,14 +58,14 @@ export async function loadLargeDataset(
     ops.push({
       type: 'insert', table: 'task',
       values: {
-        id, title: `Task ${i}`, parent_id: parent === null ? null : (ids[parent] as string), order_key: orderKey(i),
+        isDeleted: 0, id, title: `Task ${i}`, parent_id: parent === null ? null : (ids[parent] as string), order_key: orderKey(i),
         status, notes: null, completed_at: status === 'open' ? null : '2026-09-20T10:00:00.000Z', do_date: doDate, do_time: null,
         due_date: null, deadline: random() < 0.1 ? doDate : null, recurrence: null, created_by: 'mac-studio', updated_by: 'mac-studio',
       },
     });
     const tagCount = random() < 0.3 ? 1 + Math.floor(random() * 2) : 0;
     for (const tag of new Set(Array.from({ length: tagCount }, () => pick(TAGS)))) {
-      ops.push({ type: 'insert', table: 'task_tag', values: { id: storage.idFromString(`task_tag:${id}:${tag}`), task_id: id, tag } });
+      ops.push({ type: 'insert', table: 'task_tag', values: { isDeleted: 0, id: storage.idFromString(`task_tag:${id}:${tag}`), task_id: id, tag } });
     }
     const props: [string, unknown][] = [];
     if (random() < 0.4) props.push(['prop-priority', optionId('priority', pick(['P1', 'P2', 'P3', 'P4']))]);
@@ -75,7 +75,7 @@ export async function loadLargeDataset(
     for (const [propertyId, value] of props) {
       ops.push({
         type: 'insert', table: 'task_prop',
-        values: { id: storage.idFromString(`task_prop:${id}:${mapId(propertyId)}`), task_id: id, property_id: mapId(propertyId), value: JSON.stringify(value), orphaned: null },
+        values: { isDeleted: 0, id: storage.idFromString(`task_prop:${id}:${mapId(propertyId)}`), task_id: id, property_id: mapId(propertyId), value: JSON.stringify(value), orphaned: null },
       });
     }
   }

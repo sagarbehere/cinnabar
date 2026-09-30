@@ -7,6 +7,7 @@ import { compileFilter, evaluateFilter, parseFilter } from '../../packages/filte
 import { createContext, type CoreContext } from '../../packages/core/src/context';
 import { loadSchema, queryTasks, type Schema } from '../../packages/core/src/query';
 import { builtinViewId, ensureBuiltinViews, getView } from '../../packages/core/src/views';
+import type { MutationOp } from '../../packages/storage/src/adapter';
 import { createSqliteAdapter } from '../../packages/storage/src/sqlite-adapter';
 import { FIXTURE_TASKS, FIXTURE_TODAY, loadFixture } from '../fixtures/dataset';
 
@@ -116,6 +117,18 @@ describe('test data', () => {
         // Inserting before the first, between each pair and after the last must all work.
         for (let i = 0; i <= keys.length; i++) expect(() => generateKeyBetween(keys[i - 1] ?? null, keys[i] ?? null), `${name}: key at ${i}`).not.toThrow();
       }
+    }
+  });
+
+  it('every row the fixture and the large dataset write says it isn’t deleted, as the app’s own inserts do', async () => {
+    const { loadLargeDataset } = await import('../perf/dataset');
+    for (const [name, load] of [['fixture', loadFixture], ['large', (s: CoreContext['storage']) => loadLargeDataset(s, { tasks: 500 })]] as const) {
+      const c = makeCtx(FIXTURE_TODAY);
+      const written: MutationOp[] = [];
+      const mutate = c.storage.mutate.bind(c.storage);
+      c.storage.mutate = (ops) => (written.push(...ops), mutate(ops));
+      await load(c.storage);
+      for (const op of written) if (op.type === 'insert') expect(op.values, `${name}: ${op.table}`).toHaveProperty('isDeleted');
     }
   });
 });

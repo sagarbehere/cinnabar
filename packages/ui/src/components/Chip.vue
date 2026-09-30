@@ -3,12 +3,19 @@ import type { Chip } from '../logic/format';
 import Icon from './Icon.vue';
 
 defineProps<{ chip: Chip }>();
+const emit = defineEmits<{ tag: [tag: string] }>();
 </script>
 
 <template>
   <!-- [UI-10] Open subtasks at all levels: a plain number; the full meaning is in the tooltip and for screen readers. -->
   <span v-if="chip.kind === 'open'" class="count" :title="chip.label"><span aria-hidden="true">{{ chip.text }}</span><span class="sr-only">{{ chip.label }}</span></span>
-  <span v-else-if="chip.kind === 'tag'" class="tag">{{ chip.text }}</span>
+  <!-- [UI-66] A link to the tag's tasks. The click stops here: it doesn't select the row or open the task. -->
+  <button
+    v-else-if="chip.kind === 'tag'" type="button" tabindex="-1" class="tag" :title="`Show tasks tagged ${chip.text}`"
+    @click.stop="chip.tag !== undefined && emit('tag', chip.tag)" @dblclick.stop
+  >
+    {{ chip.text }}
+  </button>
   <span v-else-if="chip.kind === 'deadline'" class="deadline" :class="{ inherited: chip.inherited }" :title="chip.inherited ? 'Inherited from a parent task' : undefined">
     <Icon name="flag" :size="12" :stroke="2" />{{ chip.text }}
   </span>
@@ -53,9 +60,18 @@ defineProps<{ chip: Chip }>();
 }
 
 .tag {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
   font-size: 12.5px;
   color: var(--acc);
   white-space: nowrap;
+  cursor: pointer;
+}
+
+.tag:hover {
+  text-decoration: underline;
 }
 
 .deadline {

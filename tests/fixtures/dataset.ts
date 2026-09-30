@@ -91,7 +91,7 @@ export async function loadFixture(storage: StorageAdapter, mapId: (id: string) =
     ops.push({
       type: 'insert', table: 'property_def',
       values: {
-        id: mapId(p.id), key: p.key, name: p.name, type: p.type, default_value: null, show_as_chip: p.showAsChip ? 1 : 0, order_key: orderKey(i),
+        isDeleted: 0, id: mapId(p.id), key: p.key, name: p.name, type: p.type, default_value: null, show_as_chip: p.showAsChip ? 1 : 0, order_key: orderKey(i),
         options: JSON.stringify((p.options ?? []).map((label) => ({ id: optionId(p.key, label), label }))),
       },
     });
@@ -104,14 +104,14 @@ export async function loadFixture(storage: StorageAdapter, mapId: (id: string) =
     };
     ops.push({ type: 'insert', table: 'task', values });
     for (const tag of t.tags ?? []) {
-      ops.push({ type: 'insert', table: 'task_tag', values: { id: storage.idFromString(`task_tag:${mapId(t.id)}:${tag}`), task_id: mapId(t.id), tag } });
+      ops.push({ type: 'insert', table: 'task_tag', values: { isDeleted: 0, id: storage.idFromString(`task_tag:${mapId(t.id)}:${tag}`), task_id: mapId(t.id), tag } });
     }
     for (const [key, value] of Object.entries(t.props ?? {})) {
       const p = FIXTURE_PROPERTIES.find((x) => x.key === key)!;
       ops.push({
         type: 'insert', table: 'task_prop',
         values: {
-          id: storage.idFromString(`task_prop:${mapId(t.id)}:${mapId(p.id)}`), task_id: mapId(t.id), property_id: mapId(p.id),
+          isDeleted: 0, id: storage.idFromString(`task_prop:${mapId(t.id)}:${mapId(p.id)}`), task_id: mapId(t.id), property_id: mapId(p.id),
           value: JSON.stringify(value), orphaned: null,
         },
       });

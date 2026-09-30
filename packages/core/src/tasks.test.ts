@@ -82,9 +82,9 @@ describe('task fields', () => {
 describe('tags', () => {
   it('[DATA-08] tags are stored lowercase without a leading #', async () => {
     const t = createTestCore();
-    const id = await t.task({ title: 'x', tags: ['#Work', 'Deep Work'] });
-    expect(await tagsOf(t.ctx, id)).toEqual(['deep work', 'work']);
-    expect((await row(t, id)).tags).toEqual(['deep work', 'work']);
+    const id = await t.task({ title: 'x', tags: ['#Work', 'Deep-Work'] });
+    expect(await tagsOf(t.ctx, id)).toEqual(['deep-work', 'work']);
+    expect((await row(t, id)).tags).toEqual(['deep-work', 'work']);
   });
 
   it('[DATA-24] each tag is its own row, so concurrent edits of different tags merge', async () => {

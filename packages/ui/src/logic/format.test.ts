@@ -38,8 +38,8 @@ describe('chips', () => {
 
   it('[UI-09] tags show as #tag in the accent color', () => {
     expect(rowChips({ tags: ['sync', 'deep work'] }, { today: TODAY, chipProps: [] })).toEqual([
-      { kind: 'tag', text: '#sync', tone: 'accent' },
-      { kind: 'tag', text: '#deep work', tone: 'accent' },
+      { kind: 'tag', text: '#sync', tone: 'accent', tag: 'sync' },
+      { kind: 'tag', text: '#deep work', tone: 'accent', tag: 'deep work' },
     ]);
   });
 

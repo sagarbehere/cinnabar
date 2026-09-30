@@ -148,7 +148,7 @@ test('[UI-64] the Settings tabs stay in place whichever section is open', async 
   const tabs = page.getByRole('navigation', { name: 'Settings sections' });
   const where = async () => (await tabs.getByRole('button', { name: 'General' }).boundingBox())?.x;
   const first = await where();
-  for (const name of ['Views', 'Properties', 'Data', 'General']) {
+  for (const name of ['Views', 'Properties', 'Tags', 'Data', 'General']) {
     await tabs.getByRole('button', { name }).click();
     await expect(tabs.getByRole('button', { name })).toHaveAttribute('aria-current', 'page');
     expect(await where(), name).toBe(first);

@@ -1,12 +1,13 @@
 <script setup lang="ts">
-// Settings: General ([UI-22]), Views ([UI-58]), Properties ([PROP-03], [PROP-04]) and Data (export/import). Only
+// Settings: General ([UI-22]), Views ([UI-58]), Properties ([PROP-03], [PROP-04]), Tags ([UI-65]) and Data (export/import). Only
 // preferences: Help and the Trash have their own screens (ADR 033).
 import { useKeyHint } from '../logic/key-hints';
 import Icon from './Icon.vue';
+import TagSettings, { type SettingsTag } from './TagSettings.vue';
 import ViewSettings, { type SettingsViewGroup } from './ViewSettings.vue';
 
-export type SettingsSection = 'general' | 'views' | 'properties' | 'data';
-const SECTIONS: [SettingsSection, string][] = [['general', 'General'], ['views', 'Views'], ['properties', 'Properties'], ['data', 'Data']];
+export type SettingsSection = 'general' | 'views' | 'properties' | 'tags' | 'data';
+const SECTIONS: [SettingsSection, string][] = [['general', 'General'], ['views', 'Views'], ['properties', 'Properties'], ['tags', 'Tags'], ['data', 'Data']];
 
 /** The two ways to import, each with a button that opens a file chooser. */
 const IMPORTS: ['merge' | 'empty', string, string][] = [
@@ -23,6 +24,11 @@ defineProps<{
   views?: SettingsViewGroup[] | undefined;
   /** [UI-58] The view selected in the Views section. */
   selectedViewId?: string | null | undefined;
+  /** [UI-65] Settings → Tags. */
+  tags?: SettingsTag[] | undefined;
+  selectedTag?: string | null | undefined;
+  tagViews?: string[] | undefined;
+  tagError?: string | null | undefined;
 }>();
 const emit = defineEmits<{
   section: [section: SettingsSection];
@@ -38,6 +44,10 @@ const emit = defineEmits<{
   'restore-builtins': [];
   'view-select': [id: string];
   'view-new': [];
+  'tag-select': [tag: string];
+  'tag-rename': [from: string, to: string];
+  'tag-delete': [tag: string];
+  'tag-show': [tag: string];
 }>();
 
 function onImport(e: Event, mode: 'merge' | 'empty') {
@@ -100,6 +110,12 @@ const hint = useKeyHint(); // [UI-61]
         @select="(id) => emit('view-select', id)" @new="emit('view-new')" @edit="(id) => emit('view-edit', id)"
         @pin="(id, on) => emit('view-pin', id, on)" @reset="(id) => emit('view-reset', id)" @delete="(id) => emit('view-delete', id)"
         @restore="emit('restore-builtins')"
+      />
+
+      <TagSettings
+        v-else-if="section === 'tags'"
+        :tags="tags ?? []" :selected="selectedTag ?? null" :views="tagViews ?? []" :error="tagError ?? null"
+        @select="(t) => emit('tag-select', t)" @rename="(f, t) => emit('tag-rename', f, t)" @delete="(t) => emit('tag-delete', t)" @show="(t) => emit('tag-show', t)"
       />
 
       <div v-else-if="section === 'data'" class="panel">

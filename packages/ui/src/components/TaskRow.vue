@@ -40,6 +40,8 @@ const emit = defineEmits<{
   rename: [title: string];
   'cancel-rename': [];
   open: [];
+  /** [UI-66] A tag chip was clicked. */
+  tag: [tag: string];
 }>();
 
 const input = ref<HTMLInputElement>();
@@ -103,7 +105,7 @@ const cancel = () => {
       <span v-if="badge" class="badge cell">{{ badge }}</span>
       <span v-if="linger?.kind === 'moved'" class="destination cell">→ {{ linger.destination }}</span>
       <span class="spacer" />
-      <span v-if="chips.length" class="chips cell"><Chip v-for="(c, i) in chips" :key="i" :chip="c" /></span>
+      <span v-if="chips.length" class="chips cell"><Chip v-for="(c, i) in chips" :key="i" :chip="c" @tag="(t) => emit('tag', t)" /></span>
     </span>
     <span v-if="linger" class="cell"><LingerRing :running="linger.startedAt !== null" :started-at="linger.startedAt" :duration-ms="linger.durationMs" /></span>
   </div>

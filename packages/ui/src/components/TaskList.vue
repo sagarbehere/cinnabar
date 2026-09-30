@@ -65,6 +65,8 @@ const emit = defineEmits<{
   command: [id: string];
   /** A task row was dragged past the threshold; the app follows the pointer from here. */
   'drag-start': [id: string, event: PointerEvent];
+  /** [UI-66] A tag chip was clicked. */
+  tag: [tag: string];
 }>();
 
 type EntryRow = { kind: 'entry'; key: string; depth: number };
@@ -368,6 +370,7 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
           @rename="(t: string) => r.row.kind === 'task' && emit('rename', r.row.id, t)"
           @cancel-rename="emit('cancel-rename')"
           @open="r.row.kind === 'task' && onOpen(r.row.key)"
+          @tag="(t: string) => emit('tag', t)"
         />
       </div>
       <div

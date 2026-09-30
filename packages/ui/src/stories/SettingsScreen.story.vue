@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import PropertySettings, { type EditableProperty } from '../components/PropertySettings.vue';
 import SettingsScreen from '../components/SettingsScreen.vue';
+import type { SettingsTag } from '../components/TagSettings.vue';
 import type { SettingsViewGroup } from '../components/ViewSettings.vue';
 import ThemePair from './ThemePair.vue';
 
@@ -26,6 +27,13 @@ const views: SettingsViewGroup[] = [
     { id: 'u', name: 'Upcoming', summary: 'open · do > today · by do date', builtin: true, pinned: true, where: '⌘3' },
     { id: 'l', name: 'Logbook', summary: 'done', builtin: true, pinned: false },
   ] },
+];
+const tags: SettingsTag[] = [
+  { tag: 'admin', tasks: 6, done: 2 },
+  { tag: 'calls', tasks: 3, done: 0 },
+  { tag: 'deep work', tasks: 2, done: 0 }, // made before tags were one word ([DATA-38])
+  { tag: 'errands', tasks: 11, done: 7 },
+  { tag: 'vps', tasks: 4, done: 1 },
 ];
 </script>
 
@@ -70,6 +78,24 @@ const views: SettingsViewGroup[] = [
     <Variant title="views: a built-in view selected">
       <ThemePair width="1100px" height="720px">
         <SettingsScreen section="views" :week-start="1" theme="system" :views="views" selected-view-id="t" />
+      </ThemePair>
+    </Variant>
+    <Variant title="tags: one selected, mentioned by views">
+      <ThemePair width="1100px" height="720px">
+        <SettingsScreen section="tags" :week-start="1" theme="system" :tags="tags" selected-tag="errands" :tag-views="['Errands', 'This weekend']" :tag-error="null" />
+      </ThemePair>
+    </Variant>
+    <Variant title="tags: a tag that isn’t one word, rename refused">
+      <ThemePair width="1100px" height="720px">
+        <SettingsScreen
+          section="tags" :week-start="1" theme="system" :tags="tags" selected-tag="deep work" :tag-views="[]"
+          tag-error="A tag can’t contain a space."
+        />
+      </ThemePair>
+    </Variant>
+    <Variant title="tags: none yet">
+      <ThemePair width="900px" height="420px">
+        <SettingsScreen section="tags" :week-start="1" theme="system" :tags="[]" :selected-tag="null" :tag-views="[]" :tag-error="null" />
       </ThemePair>
     </Variant>
   </Story>

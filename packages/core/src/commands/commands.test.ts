@@ -34,6 +34,7 @@ const ui: UiActions = {
   openQuickFilter: () => void uiCalls.push('quick filter'),
   openTrash: () => void uiCalls.push('trash'),
   openHelp: (p) => void uiCalls.push(`help ${p ?? ''}`),
+  showTag: (tag) => void uiCalls.push(`tag ${tag}`),
 };
 
 beforeEach(async () => {

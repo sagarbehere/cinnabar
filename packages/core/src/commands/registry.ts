@@ -24,7 +24,9 @@ export interface UiActions {
   closeDetail(): void | Promise<void>;
   setExpanded(expanded: boolean): void | Promise<void>;
   startRename(): void | Promise<void>;
-  openPicker(kind: 'do_date' | 'due_date' | 'deadline' | 'tags' | 'property' | 'move', propertyKey?: string): void | Promise<void>;
+  openPicker(kind: 'do_date' | 'due_date' | 'deadline' | 'tags' | 'property' | 'move' | 'show-tag', propertyKey?: string): void | Promise<void>;
+  /** [UI-66] A tag's tasks: All tasks (or the open view) quick-filtered to it. */
+  showTag(tag: string): void | Promise<void>;
   editFilter(): void | Promise<void>;
   jumpToPinnedView(index: number): void | Promise<void>;
   showShortcuts(): void | Promise<void>;
@@ -39,7 +41,7 @@ export interface UiActions {
   /** Open the view editor on a view (or a new one), optionally on one tab. */
   openViewEditor(viewId: string | null, tab?: 'builder' | 'text'): void | Promise<void>;
   /** Open Settings, optionally on one section. */
-  openSettings(section?: 'general' | 'views' | 'properties' | 'data'): void | Promise<void>;
+  openSettings(section?: 'general' | 'views' | 'properties' | 'tags' | 'data'): void | Promise<void>;
   /** Choose the sidebar group for "Pin as view". */
   pickSidebarGroup(): void | Promise<void>;
   /** [UI-63] Open the Trash. */

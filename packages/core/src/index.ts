@@ -15,6 +15,7 @@ export * from './query';
 export * from './quick-filter';
 export * from './properties';
 export * from './settings';
+export * from './tags';
 export * from './tasks';
 export * from './tx';
 export * from './views';

@@ -59,7 +59,8 @@ export class Tx {
       const values: Row = {};
       for (const op of this.forward) {
         if (op.table !== o.table || (op.type === 'insert' ? op.values.id : op.id) !== o.id) continue;
-        for (const c of Object.keys(op.values)) values[c] = o.values[c] ?? null;
+        // A row written without isDeleted (e.g. by an import) has none; "not deleted" is 0, and Evolu won't store null there.
+        for (const c of Object.keys(op.values)) values[c] = o.values[c] ?? (c === 'isDeleted' ? 0 : null);
       }
       return { type: 'update', table: o.table, id: o.id, values };
     });

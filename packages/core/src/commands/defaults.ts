@@ -13,6 +13,7 @@ import {
   normalizeTag, setPropertyTx, setTagsTx, tagsOf, updateTaskTx, type DropPlacement, type NewProperty, type Position,
 } from '../tasks';
 import { descendantIds, getTask, queryTasks, type PropertyDef } from '../query';
+import { deleteTagTx, renameTagTx, tagUsage } from '../tags';
 import type { Tx } from '../tx';
 import { CommandRegistry, type Command, type CommandContext } from './registry';
 
@@ -267,7 +268,7 @@ export function createDefaultRegistry(): CommandRegistry {
     });
   }
 
-  add<{ tags: readonly string[] } | { toggle: string } | undefined>({
+  add<{ tags: readonly string[] } | { toggle: string } | { add: readonly string[] } | undefined>({
     id: 'task.setTags',
     title: 'Tags',
     keys: [{ keys: '#', when: notEditing }],
@@ -277,6 +278,11 @@ export function createDefaultRegistry(): CommandRegistry {
       await undoable(ctx, 'Set tags', async (tx) => {
         if ('tags' in args) {
           for (const t of ctx.selection) await setTagsTx(tx, ctx.core, t, args.tags);
+          return;
+        }
+        if ('add' in args) {
+          // [CMD-34] Several typed at once: added to every selected task, never removed.
+          for (const t of ctx.selection) await setTagsTx(tx, ctx.core, t, [...(await tagsOf(ctx.core, t)), ...args.add]);
           return;
         }
         // [CMD-25] Add the tag to all, or remove it from all when every one has it; leave the rest.
@@ -474,6 +480,38 @@ export function createDefaultRegistry(): CommandRegistry {
           await moveTaskTx(tx, ctx.core, id, plan.parentId, plan.position);
         }
       });
+    },
+  });
+
+  // ---------------------------------------------------------------- tags (ADR 038)
+
+  const taskCount = async (ctx: CommandContext, tag: string) => {
+    const n = (await tagUsage(ctx.core)).find((u) => u.tag === tag)?.tasks ?? 0;
+    return `${n} task${n === 1 ? '' : 's'}`;
+  };
+  add<{ tag: string } | undefined>({
+    id: 'tag.show',
+    title: 'Show tag…',
+    // [CMD-35] [UI-66] Its tasks: All tasks, quick-filtered to the tag.
+    run: async (ctx, args) => (args === undefined ? ui(ctx).openPicker('show-tag') : ui(ctx).showTag(args.tag)),
+  });
+  add<{ from: string; to: string }>({
+    id: 'tag.rename',
+    title: 'Rename tag',
+    palette: false,
+    // [UI-65] On every task that has it; into an existing tag, it merges.
+    run: async (ctx, { from, to }) => {
+      const label = `Renamed #${from} to #${normalizeTag(to)} · ${await taskCount(ctx, from)}`;
+      await undoable(ctx, label, (tx) => renameTagTx(tx, ctx.core, from, to));
+    },
+  });
+  add<{ tag: string }>({
+    id: 'tag.delete',
+    title: 'Delete tag',
+    palette: false,
+    run: async (ctx, { tag }) => {
+      const label = `Deleted #${tag} from ${await taskCount(ctx, tag)}`; // [UI-65]
+      await undoable(ctx, label, (tx) => deleteTagTx(tx, ctx.core, tag));
     },
   });
 

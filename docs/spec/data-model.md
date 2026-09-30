@@ -44,7 +44,8 @@ Custom property values live in the `task_prop` table and tags in the `task_tag` 
 - **[DATA-05]** A task's `title` is required and must be non-empty; a mutation that would violate this is rejected.
 - **[DATA-06]** `status` is `open` or `done` (ADR 024).
 - **[DATA-07]** `completed_at` is set when status changes from `open` to `done`, and cleared to null when the task is reopened.
-- **[DATA-08]** Tags are stored lowercase without a leading `#`. Input such as `#Work` is normalised to `work`.
+- **[DATA-08]** Tags are stored lowercase without a leading `#`. Input such as `#Work` is normalised to `work`. What a tag may contain: [DATA-38].
+- **[DATA-38]** A tag is one word (ADR 038): it may not contain whitespace or any of `, ( ) & | ! # [ ] "`, so every tag can be written as `#tag` in a filter. Adding a tag that breaks this is rejected, from anywhere (the app, the agent), with an error naming the character, unless that exact tag is already on some task: a tag made before this rule keeps working until it's renamed ([UI-65]). (phase 3)
 - **[DATA-09]** Every mutation sets `updated_at` and `updated_by` (the device label). Creation also sets `created_at` and `created_by`.
 - **[DATA-35]** `created_at` is an appended synced column on `task`, set when the task is created (ADR 028). `tasks_v.created_at` is that column, or Evolu's `createdAt` for tasks created before it existed. (phase 3)
 - **[DATA-37]** `deleted_at` and `purged_at` are appended synced columns on `task` (ADR 033). Deleting a task sets `isDeleted` and `deleted_at`, one timestamp for the task and every subtask deleted with it ([TREE-13]); "Delete forever" sets `purged_at` ([TREE-17]). A task is live when not deleted, in the Trash when deleted and not purged, and gone for good when purged. Nothing is ever erased from the history: Evolu has no per-row erasure. (phase 3)

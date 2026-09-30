@@ -156,7 +156,7 @@ test.describe('help', () => {
     // Settings has no Help any more; the footer's Help icon opens it.
     const sidebar = page.getByRole('complementary', { name: 'Views' });
     await sidebar.getByRole('button', { name: 'Settings' }).click();
-    await expect(page.getByRole('navigation', { name: 'Settings sections' }).getByRole('button')).toHaveText(['General', 'Views', 'Properties', 'Data']);
+    await expect(page.getByRole('navigation', { name: 'Settings sections' }).getByRole('button')).toHaveText(['General', 'Views', 'Properties', 'Tags', 'Data']);
     await sidebar.getByRole('button', { name: 'Help' }).click();
     await expect(help).toBeVisible();
     await expect(sidebar.getByRole('button', { name: 'Help' })).toHaveAttribute('title', 'Help (?)');

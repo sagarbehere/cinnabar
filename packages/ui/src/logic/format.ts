@@ -58,6 +58,8 @@ export interface Chip {
   inherited?: boolean;
   /** The full meaning, for the tooltip and screen readers (e.g. "19 open subtasks, at all levels"). */
   label?: string;
+  /** [UI-66] A tag chip's tag, without the `#`: clicking the chip shows its tasks. */
+  tag?: string;
 }
 
 export interface ChipProperty {
@@ -79,7 +81,7 @@ export function rowChips(task: Record<string, unknown>, o: { today: string; chip
   const shown = o.shownBelow !== undefined && o.shownBelow < open ? ` · ${o.shownBelow} in this view` : '';
   if (open > 0) chips.push({ kind: 'open', text: String(open), tone: 'plain', label: `${open} open subtask${open === 1 ? '' : 's'}, at all levels${shown}` });
 
-  for (const tag of (task.tags as string[] | undefined) ?? []) chips.push({ kind: 'tag', text: `#${tag}`, tone: 'accent' }); // [UI-09]
+  for (const tag of (task.tags as string[] | undefined) ?? []) chips.push({ kind: 'tag', text: `#${tag}`, tone: 'accent', tag }); // [UI-09]
 
   // [UI-44] A value the task inherits (it has none of its own) is shown muted.
   const inherited = (field: string) => `${field}__own` in task && task[`${field}__own`] == null ? { inherited: true } : {};

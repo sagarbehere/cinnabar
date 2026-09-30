@@ -19,6 +19,8 @@ export interface PickerItem {
   checked?: boolean;
   /** [CMD-31] Shown only once something is typed that it matches (the palette's views and tasks). */
   searchOnly?: boolean;
+  /** Shown but can't be picked (e.g. why the typed text can't be a tag, [CMD-34]). */
+  disabled?: boolean;
 }
 
 const props = withDefaults(
@@ -26,8 +28,10 @@ const props = withDefaults(
     title: string;
     placeholder: string;
     items: readonly PickerItem[];
-    /** Items computed from the query (e.g. "Create #x", a parsed date), shown first. */
+    /** Items computed from the query (e.g. a parsed date), shown first. */
     extra?: (query: string) => PickerItem[];
+    /** The whole list for a query, in order, instead of `items` narrowed by it ([CMD-34]: the tag picker ranks its own). */
+    search?: ((query: string) => PickerItem[]) | undefined;
     /** Keep the picker open after a pick (multi-select). */
     multi?: boolean;
     /** Maximum items shown in each group ([CMD-31]: one group can't crowd out another). */
@@ -37,7 +41,7 @@ const props = withDefaults(
     /** [UI-47] A date picker: show a month calendar under the list. Item values are `YYYY-MM-DD`. */
     calendar?: { value: string | null; today: string; weekStart: number } | undefined;
   }>(),
-  { extra: () => [], multi: false, limit: 50, initialQuery: '', calendar: undefined },
+  { extra: () => [], search: undefined, multi: false, limit: 50, initialQuery: '', calendar: undefined },
 );
 const emit = defineEmits<{ pick: [value: string]; close: [] }>();
 
@@ -49,6 +53,7 @@ watch(open, (o) => {
 
 const normalize = (s: string) => s.toLowerCase();
 const shown = computed(() => {
+  if (props.search) return props.search(query.value).slice(0, props.limit);
   const q = normalize(query.value.trim());
   const matches = q ? props.items.filter((i) => normalize(i.label).includes(q) || normalize(i.hint ?? '').includes(q)) : props.items.filter((i) => !i.searchOnly);
   const perGroup = new Map<string, number>();
@@ -84,7 +89,7 @@ watch(shown, () => nextTick(() => {
 function onEnter(e: KeyboardEvent) {
   const dialog = (e.target as HTMLElement).closest('.pk-dialog');
   const top = shown.value[0];
-  if (!top || dialog?.querySelector('.pk-item[data-highlighted]')) return;
+  if (!top || top.disabled || dialog?.querySelector('.pk-item[data-highlighted]')) return;
   e.preventDefault();
   onPick(top.value);
 }
@@ -127,7 +132,7 @@ const onPick = (value: unknown) => {
               <ComboboxEmpty class="pk-empty">No matches</ComboboxEmpty>
               <ComboboxGroup v-for="g in groups" :key="g.name">
                 <ComboboxLabel v-if="g.name" class="pk-group">{{ g.name }}</ComboboxLabel>
-                <ComboboxItem v-for="item in g.items" :key="item.value" :value="item.value" class="pk-item">
+                <ComboboxItem v-for="item in g.items" :key="item.value" :value="item.value" :disabled="item.disabled === true" class="pk-item" :class="{ disabled: item.disabled }">
                   <span class="pk-check" :class="{ on: item.checked }"><Icon v-if="item.checked" name="tick" :size="12" :stroke="3" /></span>
                   <span class="pk-label">{{ item.label }}</span>
                   <span v-if="item.hint" class="pk-hint">{{ item.hint }}</span>
@@ -223,6 +228,11 @@ const onPick = (value: unknown) => {
 
 .pk-item[data-highlighted] {
   background: var(--row-sel);
+}
+
+.pk-item.disabled {
+  color: var(--red);
+  cursor: default;
 }
 
 .pk-check {

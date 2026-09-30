@@ -223,6 +223,14 @@ async function rename(id: string, title: string) {
       @restore-builtins="store.viewActions.restore()"
       :selected-view-id="store.state.settings.selectedViewId"
       @view-select="(id) => (store!.state.settings.selectedViewId = id)"
+      :tags="store.state.settings.tags"
+      :selected-tag="store.state.settings.selectedTag"
+      :tag-views="store.state.settings.tagViews"
+      :tag-error="store.state.settings.tagError"
+      @tag-select="(t) => store!.tagActions.select(t)"
+      @tag-rename="(f, t) => store!.tagActions.rename(f, t)"
+      @tag-delete="(t) => store!.tagActions.remove(t)"
+      @tag-show="(t) => store!.tagActions.show(t)"
       @view-new="store.viewActions.create()"
     >
       <template #properties>
@@ -306,6 +314,7 @@ async function rename(id: string, title: string) {
       @open="(id) => (store!.select(id, 'replace'), (store!.state.detailOpen = true))"
       @range="(ids) => store!.loadRows(ids)"
       @drag-start="startDrag"
+      @tag="(t) => store!.run('tag.show', { tag: t })"
       :menu="store.contextMenu.value"
       :hide-cursor="!store.state.showCursor"
       @pointer="store.state.showCursor = false"
@@ -350,6 +359,7 @@ async function rename(id: string, title: string) {
         @toggle-complete="store.run('task.toggleComplete')"
         @set-flag="(f, v) => store!.run('task.setFlag', { field: f, value: v })"
         @edit-fields="store.openSettings('properties')"
+        @tag="(t) => store!.run('tag.show', { tag: t })"
         @close="store.state.detailOpen = false"
       />
       <HelpPane

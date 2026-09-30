@@ -39,6 +39,7 @@
 | [035](035-times-of-day-and-timezones.md) | Dates can carry a time of day (floating for do, fixed for due and deadline); a synced home timezone | accepted |
 | [036](036-completing-is-instant.md) | Completing or reopening a task is instant; the countdown is only for edits | accepted |
 | [037](037-old-migrations-removed.md) | The one-time migrations from development builds are removed before Phase 4 | accepted |
+| [038](038-tags-typed-several-at-once-and-managed.md) | Tags: typed several at once, completed from existing ones, managed in Settings | accepted |
 
 ## Rules
 

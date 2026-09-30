@@ -4,14 +4,15 @@ import {
   APP_DISPLAY_NAME,
   blankTaskRow, builtinViewId, listTrash, type TrashItem, CoreError, createContext, createDefaultRegistry, displayOutline, dropRuleProblems, ensureBuiltinViews,
   formatKeys, importToastText, isDropTarget, loadSchema, loadSidebarGroups, loadViews, moveToTargets, retireOldBuiltinViews, planViewRules, previewTypeChange, propertyUsage, queryTasks, readQuickFilter, shortcutSheet,
-  repairCycles, UndoStack, viewNeedsRepair, weekStart, withTasksView,
+  normalizeTag, repairCycles, tagUsage, UndoStack, viewNeedsRepair, viewsMentioningTag, weekStart, withTasksView,
+  type TagUsage,
   type Clock, type CommandContext, type CommandEvent, type LocalState, type Outline, type OutlineItem, type PropertyDef, type Schema, type UiActions,
   type View, type ViewInput,
 } from '@cinnabar/core';
-import { compileFilter, evaluateFilter, type Filter, type TaskRow } from '@cinnabar/filter';
+import { compileFilter, evaluateFilter, formatFilter, type Filter, type TaskRow } from '@cinnabar/filter';
 import type { StorageAdapter } from '@cinnabar/storage';
 import {
-  buildRows, changeRow, CLICK_GUARD_MS, draggedSubtree, LINGER_MS, dropToastText, formatDeletedAt, listDropAt, type ListDrop, filterSummary, formatDayDate, parseDateInput, propertyText, rowChips, taskOfKey,
+  buildRows, changeRow, CLICK_GUARD_MS, tagPickerItems, draggedSubtree, LINGER_MS, dropToastText, formatDeletedAt, listDropAt, type ListDrop, filterSummary, formatDayDate, parseDateInput, propertyText, rowChips, taskOfKey,
   type EditableProperty, type IconName, type ListRow, type PickerItem, type PreviewRow, type PropertyUsageInfo, type RowData,
   type RuleCheck, type RuleRow, type HelpPageKey, type SettingsSection, type SettingsView, type SettingsViewGroup, type ThemePreference, type TypePreview, type ViewDraft,
 } from '@cinnabar/ui';
@@ -19,7 +20,7 @@ import { computed, reactive, shallowRef, watch } from 'vue';
 
 export type PickerKind =
   | 'palette' | 'do_date' | 'due_date' | 'deadline' | 'tags' | 'move' | 'property' | 'property-value'
-  | 'pin-group';
+  | 'pin-group' | 'show-tag';
 
 export type Screen = 'list' | 'settings' | 'editor' | 'help' | 'trash';
 export type EditorTab = 'builder' | 'text';
@@ -133,6 +134,8 @@ export async function createAppStore(o: AppOptions) {
     settings: {
       section: 'general' as SettingsSection, selectedViewId: null as string | null, selectedKey: null as string | null, usage: null as PropertyUsageInfo | null,
       preview: null as TypePreview | null, keyError: null as string | null, weekStart: 1, theme: (o.theme?.preference ?? 'system') as ThemePreference,
+      /** [UI-65] Settings → Tags: every tag, the selected one, the views that mention it, a rename error. */
+      tags: [] as TagUsage[], selectedTag: null as string | null, tagViews: [] as string[], tagError: null as string | null,
     },
     drag: null as null | {
       ids: string[]; rows: Set<string>; originDepth: number; startX: number; x: number; y: number;
@@ -288,6 +291,7 @@ export async function createAppStore(o: AppOptions) {
         state.selection = state.selection.filter((id) => state.rows.has(id));
         await pruneLingering();
         await loadTrash();
+        if (state.screen === 'settings' && state.settings.section === 'tags') await loadTags(); // [UI-65]
         await retireOldBuiltinViews(core); // [VIEW-02] likewise
         await repairCycles(core);
       } while (again);
@@ -481,6 +485,7 @@ export async function createAppStore(o: AppOptions) {
     openViewEditor: (viewId, tab) => openViewEditor(viewId, tab),
     openSettings: (section) => openSettings(section),
     pickSidebarGroup: () => openPicker('pin-group'),
+    showTag: (tag) => showTag(tag),
   };
 
   const context = (selection: readonly string[] = state.selection, onView: View | undefined = view.value): CommandContext => ({
@@ -804,6 +809,22 @@ export async function createAppStore(o: AppOptions) {
     await loadOutline();
   }
 
+  /** [UI-66] A tag's tasks: All tasks quick-filtered to the tag, or the open view when All tasks is gone. */
+  async function showTag(tag: string) {
+    const s = schema.value;
+    if (!s) return;
+    leaveList();
+    state.screen = 'list';
+    state.trash.selected = null;
+    const all = builtinViewId(core, 'all');
+    if (state.views.some((v) => v.id === all) && state.viewId !== all) await selectView(all);
+    // Set directly, not through quick.type: this runs inside a command, and that waits for the queue.
+    const applied: Filter = { field: 'tags', op: 'contains', value: tag };
+    // The keys stay with the list: the field doesn't take the focus (0).
+    state.quick = { text: formatFilter(applied, s.filter), applied, note: null, why: null, focus: state.quick?.focus ?? 0 }; // `#work`
+    await loadOutline();
+  }
+
   // ---------------------------------------------------------------- pickers
 
   async function openPicker(kind: PickerKind, key?: string) {
@@ -814,8 +835,8 @@ export async function createAppStore(o: AppOptions) {
       const targets = await moveToTargets(ctx);
       state.pickerTasks = targets.tasks;
       state.pickerViews = targets.views;
-    } else if (kind === 'tags') {
-      state.tags = (await o.storage.query<{ tag: string }>({ sql: 'SELECT DISTINCT tag FROM task_tag WHERE isDeleted IS NOT 1 ORDER BY tag', params: [] })).map((r) => r.tag);
+    } else if (kind === 'tags' || kind === 'show-tag') {
+      state.tags = (await tagUsage(core)).map((u) => u.tag); // the tags of tasks outside the Trash
     } else if (['do_date', 'due_date', 'deadline', 'property-value'].includes(kind)) {
       state.settings.weekStart = await weekStart(core); // the calendar's first day ([UI-47])
     }
@@ -888,15 +909,12 @@ export async function createAppStore(o: AppOptions) {
       case 'tags': {
         const current = sharedValues((r) => (r.tags as string[] | undefined) ?? []);
         const any = new Set(selectedRows.value.flatMap((r) => (r.tags as string[] | undefined) ?? []));
-        return {
-          title: 'Tags', placeholder: 'Add or remove tags', multi: true,
-          items: [...new Set([...state.tags, ...any])].map((t) => ({ value: `tag:${t}`, label: `#${t}`, checked: current.has(t) })),
-          extra: (q: string) => {
-            const t = q.trim().replace(/^#/, '').toLowerCase();
-            return t && !state.tags.includes(t) && !current.has(t) ? [{ value: `tag:${t}`, label: `Create #${t}` }] : [];
-          },
-        };
+        const tags = [...new Set([...state.tags, ...any])];
+        // [CMD-34] Existing tags first, best match first; several words at once.
+        return { title: 'Tags', placeholder: 'Add or remove tags: work, home…', multi: true, items: [], search: (q: string) => tagPickerItems(q, tags, current) };
       }
+      case 'show-tag': // [CMD-35]
+        return { title: 'Show tag…', placeholder: 'Tag', items: state.tags.map((t) => ({ value: t, label: `#${t}` })) };
       case 'move':
         return {
           title: 'Move to…', placeholder: 'A task to nest under, or a view',
@@ -957,7 +975,12 @@ export async function createAppStore(o: AppOptions) {
         await run({ do_date: 'task.setDoDate', due_date: 'task.setDueDate', deadline: 'task.setDeadline' }[p.kind], { date: value === 'clear' ? null : value });
         return;
       case 'tags':
-        await run('task.setTags', { toggle: arg }); // [CMD-25] for one task or several
+        if (kind === 'tag') await run('task.setTags', { toggle: arg }); // [CMD-25] for one task or several
+        else if (kind === 'add') await run('task.setTags', { add: JSON.parse(arg) as string[] }); // [CMD-34]
+        return;
+      case 'show-tag':
+        state.picker = null;
+        await run('tag.show', { tag: value }); // [CMD-35]
         return;
       case 'move':
         state.picker = null;
@@ -1421,7 +1444,44 @@ export async function createAppStore(o: AppOptions) {
     state.settings.section = section;
     state.screen = 'settings';
     if (section === 'properties' && !state.settings.selectedKey && schema.value?.properties[0]) await selectProperty(schema.value.properties[0].key);
+    if (section === 'tags') {
+      state.settings.tagError = null;
+      await loadTags();
+    }
   }
+
+  /** [UI-65] Reloads Settings → Tags; the selected tag stays selected while it exists, else the first. */
+  async function loadTags() {
+    const tags = await tagUsage(core);
+    const selected = tags.find((t) => t.tag === state.settings.selectedTag)?.tag ?? tags[0]?.tag ?? null;
+    const views = selected ? (await viewsMentioningTag(core, selected)).map((v) => v.name) : [];
+    if (selected !== state.settings.selectedTag) state.settings.tagError = null;
+    Object.assign(state.settings, { tags, selectedTag: selected, tagViews: views });
+  }
+
+  /** [UI-65] Settings → Tags. */
+  const tagActions = {
+    select: async (tag: string) => {
+      state.settings.selectedTag = tag;
+      state.settings.tagError = null;
+      await loadTags();
+    },
+    rename: async (from: string, to: string) => {
+      try {
+        await runOrThrow('tag.rename', { from, to });
+        state.settings.selectedTag = normalizeTag(to);
+        state.settings.tagError = null;
+      } catch (e) {
+        state.settings.tagError = e instanceof Error ? e.message : String(e);
+      }
+      await loadTags();
+    },
+    remove: async (tag: string) => {
+      await run('tag.delete', { tag });
+      await loadTags();
+    },
+    show: (tag: string) => run('tag.show', { tag }),
+  };
 
   async function settingsSection(section: SettingsSection) {
     await openSettings(section);
@@ -1669,7 +1729,7 @@ export async function createAppStore(o: AppOptions) {
   await refresh();
   return {
     state, schema, view, listRows, rowData, sidebar, header, detail, registry, undo, context, run, runKey, refresh, loadRows, select,
-    selectView, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews, viewActions, quick, countText, bulk, entry, entryRow, onPick, pickField, isEditing, toast, platform: o.platform,
+    selectView, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews, viewActions, tagActions, quick, countText, bulk, entry, entryRow, onPick, pickField, isEditing, toast, platform: o.platform,
     justShifted, openViewEditor, editorChange, saveView, closeScreen, openSettings, openTrash, openHelp, trashRows, trashActions, settingsSection, selectProperty, settingsActions,
     editableProperties, builtinInherited, shortcutGroups, keyOf, lingerMs, startDrag, dragOver, endDrag, cancelDrag, dragView,
   };

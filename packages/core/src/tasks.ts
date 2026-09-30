@@ -71,6 +71,26 @@ export function normalizeTag(tag: string): string {
   return t;
 }
 
+/** [DATA-38] The characters a tag may not contain: the filter language's `#tag` stops at them. */
+const NOT_IN_TAG = /[\s,()&|!#[\]"]/;
+
+/**
+ * [DATA-38] What's wrong with a tag, or null: "a space", "“&”". The tag is normalised first
+ * ([DATA-08]), so a leading `#` is fine.
+ */
+export function tagProblem(tag: string): string | null {
+  const t = tag.trim().replace(/^#+/, '');
+  const bad = NOT_IN_TAG.exec(t)?.[0];
+  if (bad === undefined) return null;
+  return /\s/.test(bad) ? 'a space' : `“${bad}”`;
+}
+
+/** Whether some task (in the Trash or not) has this tag. */
+export async function tagExists(ctx: CoreContext, tag: string): Promise<boolean> {
+  const rows = await ctx.storage.query<{ n: number }>({ sql: 'SELECT 1 AS n FROM task_tag WHERE tag = ? AND isDeleted IS NOT 1 LIMIT 1', params: [tag] });
+  return rows.length > 0;
+}
+
 // ---------------------------------------------------------------------------
 // Ids of per-value rows ([DATA-21], [DATA-25])
 
@@ -147,6 +167,9 @@ export async function updateTaskTx(tx: Tx, ctx: CoreContext, id: string, patch: 
 
 export async function addTagTx(tx: Tx, ctx: CoreContext, taskId: string, tag: string, o = { touch: true }): Promise<void> {
   const t = normalizeTag(tag);
+  // [DATA-38] One word; a tag made before the rule still works while some task has it.
+  const problem = tagProblem(t);
+  if (problem && !(await tagExists(ctx, t))) throw new CoreError(`A tag can’t contain ${problem}.`);
   await tx.upsert('task_tag', taskTagId(ctx, taskId, t), { task_id: taskId, tag: t, isDeleted: 0 });
   if (o.touch) await touch(tx, ctx, taskId);
 }

@@ -14,14 +14,14 @@ const props = defineProps<{
   why?: string | null | undefined;
   /** Something to save: the text is (or was) a filter. */
   canSave: boolean;
-  /** Changes when the field should take the focus again (`F` while it's open). */
+  /** Changes when the field should take the focus again (`F` while it's open); 0: opened without taking it ([UI-66]). */
   focusKey: number;
 }>();
 const emit = defineEmits<{ input: [text: string]; save: []; close: []; down: []; syntax: [] }>();
 
 const field = ref<HTMLInputElement | null>(null);
 const focus = () => void nextTick(() => field.value?.focus());
-onMounted(focus);
+onMounted(() => props.focusKey > 0 && focus());
 watch(() => props.focusKey, focus);
 
 function onKey(e: KeyboardEvent) {

@@ -35,6 +35,8 @@ const emit = defineEmits<{
   'set-flag': [field: 'inbox' | 'someday', value: boolean | null];
   'edit-fields': [];
   close: [];
+  /** [UI-66] A tag was clicked: show its tasks. */
+  tag: [tag: string];
 }>();
 
 const title = ref('');
@@ -124,9 +126,15 @@ const hint = useKeyHint(); // [UI-61]
         <span v-if="task.flags?.[f].own === null && task.flags[f].from" class="from">from {{ task.flags[f].from }}</span>
       </FieldRow>
       <FieldRow label="Tags">
-        <button type="button" class="value" :title="hint('Tags', 'task.setTags')" @click="emit('pick', 'tags')">
-          <template v-if="task.tags.length"><span v-for="t in task.tags" :key="t" class="tag">#{{ t }}</span></template>
-          <span v-else class="placeholder">Add tags</span>
+        <!-- [UI-66] Each tag is a link to its tasks; "+" (or "Add tags") opens the tag picker. -->
+        <span v-if="task.tags.length" class="tags">
+          <button v-for="t in task.tags" :key="t" type="button" class="tag" :title="`Show tasks tagged #${t}`" @click="emit('tag', t)">#{{ t }}</button>
+          <button type="button" class="add-tag" aria-label="Add or remove tags" :title="hint('Add or remove tags', 'task.setTags')" @click="emit('pick', 'tags')">
+            <Icon name="plus" :size="14" />
+          </button>
+        </span>
+        <button v-else type="button" class="value" :title="hint('Tags', 'task.setTags')" @click="emit('pick', 'tags')">
+          <span class="placeholder">Add tags</span>
         </button>
       </FieldRow>
     </div>
@@ -261,8 +269,39 @@ const hint = useKeyHint(); // [UI-61]
   color: var(--red);
 }
 
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
 .tag {
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--acc);
+  font: inherit;
+  cursor: pointer;
+}
+
+.tag:hover {
+  text-decoration: underline;
+}
+
+.add-tag {
+  display: flex;
+  padding: 2px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--mute);
+  cursor: pointer;
+}
+
+.add-tag:hover {
+  color: var(--ink);
+  background: var(--chip);
 }
 
 .section {

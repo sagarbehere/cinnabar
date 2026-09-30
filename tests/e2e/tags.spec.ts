@@ -1,0 +1,169 @@
+// Tags (ADR 038): typed several at once and completed from existing ones, clicked to show their
+// tasks, and managed in Settings → Tags.
+import type { Page } from '@playwright/test';
+import { expect, pickerOpen, row, test } from './support';
+
+const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
+const heading = (page: Page) => page.getByRole('heading', { level: 1 });
+const quickField = (page: Page) => page.getByRole('search', { name: 'Quick filter' }).getByRole('textbox', { name: 'Quick filter' });
+const toast = (page: Page) => page.getByRole('status');
+const pane = (page: Page) => page.getByRole('region', { name: 'Task details' });
+const settings = (page: Page) => page.getByRole('region', { name: 'Settings' });
+const tagList = (page: Page) => settings(page).getByRole('navigation', { name: 'Tags' });
+const tagPanel = (page: Page) => settings(page).getByRole('region', { name: 'Tag', exact: true });
+const tagItem = (page: Page, tag: string) => tagList(page).getByRole('button', { name: new RegExp(`^#${tag}\\b`) });
+
+const PHOTOS = 'Clean up photo library';
+/** The rows with this tag (a filtered view also shows their parents, dimmed, for context). */
+const tagged = (page: Page, tag: string) => page.getByRole('treeitem').filter({ has: page.getByRole('button', { name: `#${tag}`, exact: true }) });
+
+async function allTasks(page: Page) {
+  await page.keyboard.press(`${mod}+7`); // the tasks stay in view while their tags change
+  await expect(heading(page)).toHaveText('All tasks');
+  await expect(row(page, PHOTOS)).toBeVisible();
+}
+
+async function openTags(page: Page) {
+  await page.keyboard.press(`${mod}+,`);
+  await settings(page).getByRole('navigation', { name: 'Settings sections' }).getByRole('button', { name: 'Tags' }).click();
+  await expect(tagList(page)).toBeVisible();
+}
+
+/** [UI-66] All tasks, quick-filtered to the tag. */
+async function showsTag(page: Page, tag: string) {
+  await expect(heading(page)).toHaveText('All tasks');
+  await expect(quickField(page)).toHaveValue(`#${tag}`);
+}
+
+test.describe('the tag picker', () => {
+  test('[CMD-34] Enter completes a prefix to the existing tag; "Create" comes last', async ({ app: page }) => {
+    await allTasks(page);
+    await row(page, PHOTOS).click();
+    await page.keyboard.press('#');
+    await pickerOpen(page, 'Tags');
+    await page.keyboard.type('adm');
+    const options = page.getByRole('option');
+    await expect(options.first()).toHaveText(/#admin/);
+    await expect(options.last()).toHaveText('Create #adm');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Escape');
+    await expect(row(page, PHOTOS)).toContainText('#admin');
+    await expect(row(page, PHOTOS).getByRole('button', { name: '#adm', exact: true })).toHaveCount(0);
+  });
+
+  test('[CMD-34] a space or a comma separates tags: Enter adds them all, completed', async ({ app: page }) => {
+    await allTasks(page);
+    await row(page, PHOTOS).click();
+    await page.keyboard.press('#');
+    await pickerOpen(page, 'Tags');
+    await page.keyboard.type('vp, #sync errands');
+    await expect(page.getByRole('option')).toHaveText(['Add #vps #sync #errands']);
+    await page.keyboard.press('Enter');
+    // The picker stays open for more, with an empty field.
+    await expect(page.getByRole('combobox', { name: 'Tags' })).toHaveValue('');
+    await page.keyboard.press('Escape');
+    for (const tag of ['home', 'vps', 'sync', 'errands']) await expect(row(page, PHOTOS).getByRole('button', { name: `#${tag}`, exact: true })).toBeVisible();
+  });
+
+  test('[CMD-34] [DATA-38] a word that can’t be a tag says why, and Enter does nothing', async ({ app: page }) => {
+    await allTasks(page);
+    await row(page, PHOTOS).click();
+    await page.keyboard.press('#');
+    await pickerOpen(page, 'Tags');
+    await page.keyboard.type('r&d');
+    await expect(page.getByRole('option')).toHaveText(['A tag can’t contain “&”']);
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('combobox', { name: 'Tags' })).toHaveValue('r&d');
+    await page.keyboard.press('Escape');
+    await expect(row(page, PHOTOS).getByRole('button', { name: /^#/ })).toHaveText(['#home']);
+  });
+});
+
+test.describe('showing a tag’s tasks', () => {
+  test('[UI-66] clicking a tag chip opens All tasks filtered by it, without selecting the row', async ({ app: page }) => {
+    const electrician = 'Call electrician about the inverter';
+    await expect(heading(page)).toHaveText('Today');
+    await row(page, electrician).getByRole('button', { name: '#calls' }).click();
+    await showsTag(page, 'calls');
+    await expect(tagged(page, 'calls')).toHaveCount(1);
+    await expect(row(page, 'Pay property tax')).toHaveCount(0);
+    await expect(row(page, electrician)).toHaveAttribute('aria-selected', 'false');
+    // Clicking elsewhere on the row still selects it.
+    await row(page, electrician).getByText(electrician).click();
+    await expect(row(page, electrician)).toHaveAttribute('aria-selected', 'true');
+  });
+
+  test('[UI-66] the detail pane’s tags are links too; "+" opens the tag picker', async ({ app: page }) => {
+    await allTasks(page);
+    await row(page, 'Pay property tax').click();
+    await page.keyboard.press('Space');
+    await pane(page).getByRole('button', { name: 'Add or remove tags' }).click();
+    await pickerOpen(page, 'Tags');
+    await page.keyboard.press('Escape');
+    await pane(page).getByRole('button', { name: '#admin' }).click();
+    await showsTag(page, 'admin');
+    await expect(tagged(page, 'admin')).toHaveCount(2);
+    await expect(row(page, PHOTOS)).toHaveCount(0);
+  });
+
+  test('[CMD-35] "Show tag…" in ⌘K picks a tag and shows its tasks', async ({ app: page }) => {
+    await page.keyboard.press(`${mod}+k`);
+    await pickerOpen(page, 'Command palette');
+    await page.keyboard.type('show tag');
+    await page.keyboard.press('Enter');
+    await pickerOpen(page, 'Show tag…');
+    await page.keyboard.type('vp');
+    await page.keyboard.press('Enter');
+    await showsTag(page, 'vps');
+    await expect(tagged(page, 'vps')).toHaveCount(2);
+    await expect(row(page, PHOTOS)).toHaveCount(0);
+  });
+});
+
+test.describe('Settings → Tags', () => {
+  test('[UI-65] lists every tag with its task count; the panel shows the selected one', async ({ app: page }) => {
+    await openTags(page);
+    await expect(tagList(page).getByRole('button')).toHaveText(['#admin2', '#calls1', '#home1', '#spike1', '#sync1', '#vps2']);
+    await expect(tagItem(page, 'admin')).toHaveAttribute('aria-current', 'true');
+    await tagList(page).focus();
+    await tagItem(page, 'admin').focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(tagItem(page, 'calls')).toHaveAttribute('aria-current', 'true');
+    await expect(tagPanel(page).getByRole('heading')).toHaveText('#calls');
+    await expect(tagPanel(page)).toContainText('1 task');
+    await expect(tagPanel(page)).toContainText('No view mentions it.');
+    await tagPanel(page).getByRole('button', { name: 'Show tasks' }).click();
+    await showsTag(page, 'calls');
+  });
+
+  test('[UI-65] rename, merge into an existing tag, and delete; each can be undone', async ({ app: page }) => {
+    await openTags(page);
+    await tagItem(page, 'vps').click();
+    const name = tagPanel(page).getByRole('textbox', { name: 'New name' });
+    await name.fill('Server');
+    await name.press('Enter');
+    await expect(toast(page)).toContainText('Renamed #vps to #server · 2 tasks');
+    await expect(tagItem(page, 'server')).toHaveAttribute('aria-current', 'true');
+    await expect(tagItem(page, 'vps')).toHaveCount(0);
+
+    // Into an existing tag: the button says it merges.
+    await name.fill('sync');
+    await expect(tagPanel(page).getByRole('button', { name: 'Merge into #sync' })).toBeVisible();
+    await tagPanel(page).getByRole('button', { name: 'Merge into #sync' }).click();
+    await expect(tagItem(page, 'sync')).toHaveText('#sync3');
+    await expect(tagItem(page, 'server')).toHaveCount(0);
+
+    // [DATA-38] A name that can't be a tag says why.
+    await name.fill('deep work');
+    await name.press('Enter');
+    await expect(tagPanel(page).getByRole('alert')).toHaveText('A tag can’t contain a space.');
+
+    await tagItem(page, 'home').click();
+    await tagPanel(page).getByRole('button', { name: 'Delete…' }).click();
+    await tagPanel(page).getByRole('button', { name: 'Delete #home from 1 task' }).click();
+    await expect(toast(page)).toContainText('Deleted #home from 1 task');
+    await expect(tagItem(page, 'home')).toHaveCount(0);
+    await toast(page).getByRole('button', { name: 'Undo' }).click();
+    await expect(tagItem(page, 'home')).toBeVisible();
+  });
+});
