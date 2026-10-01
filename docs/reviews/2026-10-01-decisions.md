@@ -15,7 +15,7 @@ Line numbers refer to ff4a46c. The code is the same as at 62594e7, where the rev
 - **Discussed one by one with the owner in conversation, 2026-10-01:** Q25, Q26, Q27 and Q28. The Q25 toast was a separate yes, also given.
 - **Accepted in advance by the owner, 2026-10-01:** the owner decided to go with the recommendation for every remaining question (Q1–Q5, Q8–Q24, Q29–Q35). They asked for this record so that any decision can be read and revisited later.
 - Q6 and Q7 were merged into Q28 and Q11 when the review was written, so they have no section here.
-- **New questions N1–N8** came up while researching the answers. The owner is deciding them one by one; see "New questions".
+- **New questions N1–N8** came up while researching the answers. The owner decided each one in conversation, 2026-10-01; see "New questions".
 
 Each decision still needs its ADR before code, per the owner's rule. The ADRs are grouped under "ADRs to write". An ADR may record a decision here as `accepted (by owner, 2026-10-01, in conversation)` only for points this file settles. Any detail the ADR adds beyond this file is `proposed` until the owner sees it.
 
@@ -81,7 +81,7 @@ The review's own bugs are still open too:
 
 ## New questions (N1–N8)
 
-These came up while researching the answers. The owner is deciding them one at a time; each entry says whether it is decided.
+These came up while researching the answers. The owner decided each one in conversation on 2026-10-01, as recorded in each entry.
 
 - **N1. The devices screen promises "linked devices", but nothing records them.** *Decided by the owner, 2026-10-01, in conversation: option 1.*
   - **Today:** `docs/spec/ui.md:85` and Phase 4 in `docs/phases.md:58` promise a list of linked devices. Evolu keeps no list of installs, and neither does the data model. Labels needn't be unique (Q31).
@@ -108,19 +108,78 @@ These came up while researching the answers. The owner is deciding them one at a
     3. No view creation by the agent.
   - **Decision:** option 2. `create_view(…, pinned?)` defaults to unpinned, and the agent passes `pinned: true` when you ask for a view. `list_views` reports whether each view is pinned, so the agent can say where to find what it made.
   - **What it changes:** `agent-api.md` (the `create_view` and `list_views` rows, and a new [AGENT] rule). It goes in the "Core operations addressed by id" ADR (Q34).
-- **N4. The detail pane's accent pill.** Today it is drawn for the property keyed `priority` (`PropertyEditor.vue:58`).
-  - *Recommendation:* it follows the property bound to `P` (Q18), so a rename doesn't lose it.
-- **N5. Typed "next week" means today + 7 (chrono),** while the "Next week" item means the start of next week (Q3).
-  - *Recommendation:* make typed "next week" mean the start of next week too, so the phrase has one meaning. This amends [CMD-21].
-- **N6. A deleted key that a new property reuses brings old broken views back,** pointed at the new property. This holds for normal conditions as well as raw SQL. Q5 fixes the rename case only.
-  - *Options:*
-    - views refer to properties by id (a large change to the filter model);
-    - a deleted property's key stays reserved until no view uses it.
-  - *Recommendation:* the second. It is small and keeps [PROP-12]'s "flagged, not silently changed".
-- **N7. A type change can silently change what raw SQL means.** For example, select → multi_select turns `priority = '…'` into a comparison against a JSON array. [PROP-08]'s "safe" changes don't look at views.
-  - *Recommendation:* a type change marks the views that use the key in raw SQL as needing a look, listed in the type-change dialog. The same scanner as Q5 finds them.
-- **N8. ⌘ numbers in Settings → Views.** Settings shows a ⌘ number only for built-in views (`store.ts:1659`).
-  - *Recommendation:* show it for every view that has one, now that ⌘N follows the sidebar (Q8).
+- **N4. The detail pane's accent pill.** *Decided by the owner, 2026-10-01, in conversation: option 3.*
+  - **Today:** the detail pane draws the priority value as an accent pill, as in the mock (`docs/design/reference-html/paper-today-desktop.html:114`). It picks the property by the literal key `priority` (`packages/ui/src/components/PropertyEditor.vue:58`), so a rename loses the pill.
+  - **Options:**
+    1. The pill follows the property bound to `P` (Q18). This ties a look to a key binding.
+    2. Keep the literal `priority`. This is the special case R-31 removes.
+    3. Drop the pill: every property value looks the same.
+    4. Show each select value in its option's colour ([DATA-12] stores one; nothing sets or shows it). This is a new feature.
+  - **Decision:** option 3. The detail pane shows every property value the same way, with no accent pill. The `primary` class and its CSS go.
+  - **What it changes:**
+    - a Deviations entry in `docs/spec/ui.md`: the mock's accent pill for Priority isn't used, and all property values look alike (owner's choice, 2026-10-01);
+    - R-31 loses one of its literals;
+    - Q18 no longer needs to say anything about the pill.
+
+    Delete and re-record the detail-pane snapshots that show a priority value, per progress.md pattern K, with a `visual-change:` line.
+- **N5. What typed "next week" means.** *Decided by the owner, 2026-10-01, in conversation: option 1, "last week" included.*
+  - **Today:** typed dates go to chrono, which reads "next week" as today + 7 and "last week" as today − 7. [CMD-21] (`docs/spec/commands.md:98`) says nothing specific about either. Q3 made the "Next week" item mean the first day of next week, by the week-start setting.
+  - **Options:**
+    1. Typed "next week" means the first day of next week, the same as the item and the filter's `next_week`.
+    2. Keep today + 7, so clicking and typing give different dates.
+    3. Make the item mean today + 7 too. This undoes Q3 and disagrees with the filter.
+  - **Decision:** option 1.
+    - Typed "next week" gives the first day of next week by the week-start setting ([DATA-27]).
+    - Typed "last week" gives the first day of last week, for symmetry.
+    - "next month" and other phrases keep chrono's reading. Nobody has asked for a change.
+    - The override lives in the one date reader R-04 creates.
+  - **What it changes:** [CMD-21] gains those two sentences. It goes in the "Next week follows the week start" ADR (Q3).
+  - **Tests:** over all 7 × 7 combinations of today and week start, typed "next week" equals the "Next week" item and `resolveRelRange('next_week')[0]`, and "last week" equals the start of `this_week` minus 7 days. The filter has no `last_week`, and none is added.
+- **N6. A new property that reuses a deleted key brings old views back.** *Decided by the owner, 2026-10-01, in conversation: option 4.*
+  - **Today:** views name properties by key. Deleting a property lists the views that use it ([PROP-11]), and they need repair ([PROP-12]). A new property with the same key silently makes them work again, now reading the new property. They show "needs repair" only if their filter no longer compiles.
+  - **Options:**
+    1. Views refer to properties by id. This is the cleanest in theory, but it is a large change to every stored view, and raw SQL still uses keys.
+    2. A deleted key stays reserved while views use it. This can't be enforced across devices, and it blocks recreating something deleted by mistake. (The first draft of this file recommended this; on closer study it lost.)
+    3. On delete, mark the references as pointing at a deleted property. This rewrites views, against [PROP-12], and a deliberate recreate doesn't fix them.
+    4. Accept revival and say so when it happens.
+  - **Decision:** option 4.
+    - When a new property, or a renamed one, takes a key that existing views reference (raw SQL included, using Q5's scanner), the create or rename step says so before saving: "3 views use `estimate` and will start using this property", with their names.
+    - Views whose filter no longer compiles against the new type still need repair, as today.
+    - Revival under sync (a key created on another device) is not announced. The views simply work or need repair.
+  - **What it changes:** a sentence in [PROP-11] or a new [PROP] rule (numbered when written, after [PROP-23]). It goes in the "Property keys" ADR (Q4, Q5).
+  - **Tests:**
+    - creating a property whose key two broken views use lists both before saving, and afterwards they work;
+    - a type that doesn't fit leaves them needing repair.
+- **N7. A type change can quietly change what a view's raw SQL means.** *Decided by the owner, 2026-10-01, in conversation: option 1.*
+  - **Today:** a type change rechecks normal filter conditions against the new type, but raw SQL is only checked for column names. Example: a select becomes a multi-select ([PROP-08], allowed directly). `sql:"priority = 'opt-p1'"` then matches nothing, because the value is now a list. The view goes empty with no "needs repair".
+  - **Options:**
+    1. Warn at the change: list the views that use the key in raw SQL.
+    2. Flag those views "needs repair" until re-saved. This needs a new stored, synced flag and raises false alarms.
+    3. Refuse the type change while raw SQL uses the key.
+    4. Leave it silent.
+  - **Decision:** option 1.
+    - The type-change step ([PROP-08] direct changes and [PROP-09] conversions) lists the views that use the property's key in raw SQL, found with Q5's scanner: "These views use `priority` in raw SQL and may need checking: …".
+    - Nothing is changed automatically.
+    - No warning is shown when the stored form doesn't change (text ↔ long_text, number ↔ duration).
+    - Under Q28, select ↔ multi_select changes the stored form, so it warns.
+  - **What it changes:** [PROP-08]/[PROP-09] gain the warning, next to [PROP-11]'s delete list. It goes in the "Property keys" ADR (Q4, Q5).
+  - **Tests:**
+    - select → multi_select with a view whose raw SQL names the key lists that view;
+    - number → duration lists nothing;
+    - a view that names the key only in normal conditions isn't listed here (those are rechecked as today).
+- **N8. ⌘ numbers in Settings → Views.** *Decided by the owner, 2026-10-01, in conversation: option 1.*
+  - **Today:** the selected view's panel says where it sits (`apps/app/src/store.ts:1658-1659`). A built-in view shows its ⌘ number. Your own view shows only its group, even when it has a number, which it will more often once ⌘1–9 follow the sidebar (Q8).
+  - **Options:**
+    1. Show both when there are both.
+    2. Keep it as it is.
+    3. Show only the ⌘ number when there is one.
+  - **Decision:** option 1.
+    - Your own view reads "in the 'Home' group · ⌘8" (or "in Saved views · ⌘8").
+    - A view past the ninth shows only its group.
+    - A built-in view keeps "⌘3".
+    - The number comes from Q8's `sidebarOrder()`, the same as the sidebar tooltip and the palette.
+  - **What it changes:** [UI-58]'s description of the panel. It goes in the "UI rules settled after the architecture review" ADR.
+  - **Tests:** [UI-58]: your own view in the first group shows its group and the same ⌘ number as its sidebar tooltip.
 
 ## ADRs to write
 
@@ -133,13 +192,13 @@ Each ADR comes before the code it governs. They are grouped so that related deci
 | What syncs, and how values merge | Q27, Q28, Q33 | ADR 014 (G6) |
 | Undo under sync | Q30, Q17, the "creation undone" marker (R-52) | ADR 013, [CMD-15]–[CMD-17] |
 | Device label | Q31 (and N1) | [DATA-09], [UI-23] |
-| Core operations addressed by id; the agent completes with a choice | Q34, R-20 | ADR 044 |
+| Core operations addressed by id; the agent completes with a choice | Q34, R-20 (and N3) | ADR 044 |
 | Values are written and read the same way everywhere | Q1, Q2 | [PROP-15], [PROP-20], the filter grammar |
 | Next week follows the week start | Q3 (and N5) | [CMD-43], ADR 040 |
 | Property keys: reserved names and renames inside raw SQL | Q4, Q5 (and N6, N7) | [DATA-26], [PROP-06], [PROP-11] |
 | Views group by top-level task or a built-in date | Q11 | ADR 008 |
-| The `P` key is bound to a property by id | Q18 (and N4) | `commands.md` keymap |
-| UI rules settled after the architecture review | Q8, Q9, Q10, Q12, Q15, Q16 (and N8) | [UI-58], [UI-65], [DROP-08] |
+| The `P` key is bound to a property by id | Q18 | `commands.md` keymap |
+| UI rules settled after the architecture review | Q8, Q9, Q10, Q12, Q15, Q16 (and N4, N8) | [UI-58], [UI-65], [DROP-08] |
 | Where errors are shown | Q14 | none |
 | No Tailwind; scoped CSS, one reset, and the test layers | Q19, Q20 | ADR 018 |
 | The spec/ADR diff rule is an error at commit time | Q21 | none |
@@ -1112,7 +1171,7 @@ Example: in Settings → Tags you delete `#work`, the 15th tag. The selection ju
    - `P` does nothing, and nothing jams. This fixes the bug above.
    - The shortcut sheet and the hints leave `P` out.
 4. **Names.** When bound, the command's title and the [UI-61] hints use the property's name ("Priority (P)"). The three `'priority'` literals go. Core exposes which property `P` sets.
-5. **One sub-point for the owner to confirm.** The detail pane draws the priority value as an accent pill (`PropertyEditor.vue:58`, from the mocks). Suggested: the pill follows the `P` property ("the main property"), so it survives a rename too.
+5. **One sub-point for the owner to confirm** (*settled by N4: the pill is dropped, so this point no longer applies*). The detail pane draws the priority value as an accent pill (`PropertyEditor.vue:58`, from the mocks). Suggested: the pill follows the `P` property ("the main property"), so it survives a rename too.
 
 **Why.** The flaw is identifying a property by its key, which the data model deliberately avoids ([DATA-22]). Option 2 writes that flaw into the spec.
 
