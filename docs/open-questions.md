@@ -152,3 +152,13 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
 - Status: open (deferred; revisit after Phase 4)
 - Raised: 2026-09-28, by the owner, while fixing typed-date quirks ([CMD-21]).
 - Notes: the idea is a small on-device model (for example a 0.5–3B open model in WebGPU, or Apple's on-device model through a native plugin) as a *fallback* for input the deterministic parsers reject: dates chrono can't read, and plain-language filters ("work tasks due this week" → filter text, checked by the filter parser). It would not replace chrono: the picker parses on every keystroke, and small models are unreliable at date arithmetic. Against it for now: a download of hundreds of MB to GB per device, a different runtime on the Mac app and the iPhone PWA, and overlap with the Hermes agent (Phase 4), which already brings a large model to the task tools. Decide after Hermes is in use.
+
+## OQ-19 Browser data cleared on the web app or PWA
+
+- Status: open (decide in Phase 4, before onboarding; matters most for Phase 5 and a public web app)
+- Raised: 2026-10-01, by the owner: what happens if someone uses the app at a public URL and clears their cookies?
+- Notes: the local database lives in the site's origin storage (OPFS, through Evolu), so "Clear cookies and site data" (or Safari's "Remove all website data") deletes it; clearing cookies alone doesn't. Safari also deletes script-writable storage of a site used in a tab after 7 days without a visit; a Home Screen PWA is exempt. Facts found in the code on 2026-10-01:
+  - The app doesn't call `navigator.storage.persist()`, so the browser may also evict the data under storage pressure. The "can't store data permanently" banner (`volatile` in `App.vue`) only means OPFS was unavailable and the database runs in memory.
+  - Until onboarding, the owner's mnemonic is kept in `localStorage` (`todos:owner`, `apps/app/src/storage.ts`). Clearing site data removes it together with the database, so even with sync on, recovery needs the mnemonic saved somewhere else.
+  - With sync (Phase 4), the relay keeps every change encrypted; restoring the account from its mnemonic downloads everything again (checked in the Phase 0 spike, G3). Without sync, only an export file helps.
+- To decide: whether onboarding ([UI-23]) makes saving the recovery phrase hard to skip; whether to request persistent storage, and show its result; whether to warn web (non-installed) users about Safari's 7-day rule and suggest installing; whether to remind users without sync to export.
