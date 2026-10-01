@@ -102,7 +102,7 @@ A short section, "How to write code here", replaces nothing that's already there
 5. **Never weaken a guard rail to make a change pass.** No raising the baseline, no rule disabled globally and no `--no-verify` without an ADR the owner accepted. A single case where a rule gives a worse result gets a reasoned local exception (decision 8).
 7. **Learn from every issue.** For each one, ask how the guidance could have prevented it, and act on the answer (decision 8).
 8. **Use judgement.** The rules are defaults with reasons. When one doesn't fit, say so and why (decision 8), rather than contorting the code or suppressing it silently.
-6. **Every commit is reviewed** (decision 4) before it is made.
+6. **Every commit is reviewed** (decision 4) before it is made. *(Amended by ADR 047: each unit of work that changes product code is reviewed before it is pushed.)*
 
 ### 3. Mechanical guard rails, with a ratchet
 

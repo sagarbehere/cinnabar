@@ -12,7 +12,7 @@ Every unit of work that changes product code is reviewed before it is pushed (AD
    On a second pass after fixes, add: "The previous findings are in `<scratch>/review-1.json`. Check whether each is resolved."
 3. For each finding, either fix it (new commits), or defer it with a reason. Deferring is allowed only when the finding is already covered by the `arch:check` baseline or by a review finding (`R-nn`). A deferred finding gets a line in a commit message of the range, `review-deferred: <finding id> — <reason>`; an empty commit (`git commit --allow-empty`) is fine for it. Disagreeing with a finding is also allowed: say so in the same way (`review-deferred: F2 — not a problem because …`). The owner can read it.
 4. After any fix, review again (step 2). The record must match the final diff.
-5. `npm run -s review:record -- <scratch>/review.json` stores the result for the unpushed diff.
+5. `npm run -s review:record -- <scratch>/review.json` stores the result for the unpushed diff of the current branch (`HEAD`); push that branch.
 6. Push. Then `npm run verify:commit` in the background.
 7. If the work fixed an issue (a bug, a finding, an escape), or the reviewer found a class of mistake, add the entry to `docs/guidance-log.md` (ADR 046, decision 8), in a commit before the review.
 

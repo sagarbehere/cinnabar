@@ -228,6 +228,6 @@ A rule may give a worse result in a specific case, for example a "duplicate" tha
 
 - A suppression or exception without a reason is itself a violation.
 - `arch:check` and `npm run test:report` show the exceptions per rule.
-- The commit reviewer must agree with each reason; if it doesn't, that's a finding.
+- The reviewer before the push must agree with each reason; if it doesn't, that's a finding.
 - If the same rule needs three or more exceptions, the rule is probably wrong: propose changing it (ADR 046, decision 8) instead of adding another.
 - The sync rules (§4) and the layer contracts (§2) protect data, so don't make exceptions to them on your own. Raise the case with the owner before writing the code.

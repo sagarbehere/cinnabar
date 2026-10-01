@@ -190,7 +190,7 @@ They now live in [guidance-log.md](guidance-log.md) (ADR 046): read it at the st
 
 ## Resuming a session
 
-- **Two development machines** (since 2026-09-29), both working on `main` and pushing to GitHub, so **`git pull` before starting and push after every commit**:
+- **Two development machines** (since 2026-09-29), both working on `main` and pushing to GitHub, so **`git pull` before starting, and push at the end of each unit of work and of every session** (ADR 047):
   - **the Mac**, `~/experiments/cinnabar`: the only place the macOS app is built and the visual snapshots run;
   - **the VPS** (Contabo, Ubuntu 24.04, 4 CPUs, shared with the owner's Hermes agent), user `dev`, `~/cinnabar`, steered from the owner's iPad through Claude Code Remote Control. Node 24 comes from nvm, loaded in `~/.profile`, which also sets `E2E_WORKERS=2` and `E2E_SLOW_MACHINE=1` (read by `playwright.config.ts`; the second also by `vitest.config.ts`, which gives unit tests 30 s instead of 5 there). **Tests there** (the owner's choice, 2026-09-29; the rule is in `CLAUDE.md`), since a full `npm run verify` takes ~11 min:
     - while iterating: the affected E2E files, Chromium only (`npx playwright test tests/e2e/<file> --project=chromium`);
@@ -200,7 +200,7 @@ They now live in [guidance-log.md](guidance-log.md) (ADR 046): read it at the st
 - **Read** `CLAUDE.md`, then this file, then `phases.md` and the spec files for the task at hand. Assistant memory also holds the owner's standing preferences and tooling gotchas; it is per machine (the VPS got a copy on 2026-09-29) and does not sync, so anything every session needs belongs in this file.
 - **The owner's standing decisions** (also in `product.md` and the ADRs):
   - npm, Node LTS, TypeScript 7;
-  - git remote `origin` = `git@github.com:sagarbehere/cinnabar.git` (private, SSH, since 2026-09-29); push after every commit. There is no pre-push hook (removed 2026-09-29), so run `npm run verify:fast` before committing code (ADR 042);
+  - git remote `origin` = `git@github.com:sagarbehere/cinnabar.git` (private, SSH, since 2026-09-29); push at the end of each unit of work, after its review (ADR 047). The `pre-push` hook checks that review when product code changed; run `npm run verify:fast` before committing code (ADR 042);
   - no Xcode or Docker Desktop; iPhone as a PWA;
   - AGPL for the app, MIT for `packages/filter`;
   - leave `/Users/sagar/experiments/finzytrack` on the Mac alone (a different project on older TS/npm; the VPS has its own clone);

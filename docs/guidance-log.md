@@ -13,7 +13,7 @@ The answer is written here, newest first, as one entry:
 - **Guidance change:** what was changed, and where (`docs/architecture.md`, `docs/reviews/commit-review.md`, a check in `scripts/arch/`, a test). Or a proposal to the owner, for CLAUDE.md rules, thresholds and banned patterns (ADR 046, decision 8). Or "none, because …" when no reasonable rule would have caught it.
 - **Commit:** where the change landed.
 
-Read this file when a session starts. The commit reviewer checks that a change fixing an issue has its entry.
+Read this file when a session starts. The reviewer before each push checks that work fixing an issue has its entry.
 
 ---
 

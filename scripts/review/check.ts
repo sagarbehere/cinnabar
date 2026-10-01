@@ -7,11 +7,16 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gateProblems, pushedRanges } from './lib';
+import { git } from '../lib/git';
 import { loadReview, pushBase, rangeHash, rangeMessages, rangePaths } from './store';
 
 const repo = join(import.meta.dirname, '../..');
 function main(): number {
-  const problems = pushedRanges(readFileSync(0, 'utf8'), () => pushBase(repo)).flatMap((range) => {
+  const problems = pushedRanges(readFileSync(0, 'utf8'), () => pushBase(repo)).flatMap((pushed) => {
+    // The same base review:record uses: where the local work left the remote's commit.
+    const base = git(['merge-base', pushed.base, pushed.head], { cwd: repo, allowFail: true });
+    if (base === null) return [`the remote has commits this machine doesn't (${pushed.base.slice(0, 7)}): git pull first, then review what is left to push.`];
+    const range = { base, head: pushed.head };
     return gateProblems({ paths: rangePaths(repo, range), messages: rangeMessages(repo, range), review: loadReview(repo, rangeHash(repo, range)) });
   });
   for (const p of problems) console.error(`review: ${p}`);

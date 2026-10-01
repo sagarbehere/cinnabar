@@ -22,7 +22,7 @@
 | [generated/](generated/) | `keyboard.md`, `agent-tools.md`, `filter-grammar.md` — **never hand-edit** |
 | [architecture.md](architecture.md) | **Where things live and how they're done:** who owns each concept, what each layer may contain, one way per job, rules for every write, recipes (ADR 046; binding, like the spec) |
 | [guidance-log.md](guidance-log.md) | Lessons: every discovered issue and how the guidance changed to prevent it (ADR 046) |
-| [reviews/](reviews/prompt.md) | The periodic architecture review prompt and its reports; the per-commit review checklist ([commit-review.md](reviews/commit-review.md)); decisions on review questions |
+| [reviews/](reviews/prompt.md) | The periodic architecture review prompt and its reports; the review checklist used before each push ([commit-review.md](reviews/commit-review.md), ADR 047); decisions on review questions |
 | [open-questions.md](open-questions.md) | Unresolved and resolved questions |
 | [CHANGELOG.md](CHANGELOG.md) | User-visible changes |
 | [status.json](status.json) | Current phase: `{"phase": N}` |
