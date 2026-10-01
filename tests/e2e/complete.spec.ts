@@ -48,9 +48,27 @@ test.describe('completing', () => {
     const below = page.locator(`[id="${belowId}"]`);
     const box = (await first.getByRole('checkbox').boundingBox())!;
     const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    // The second click goes from inside the page the moment the row leaves: from the test, waiting
+    // for the row to go and then clicking can take longer than the guard on a slow machine.
+    const clicked = first.evaluate(
+      (el, [px, py]) =>
+        new Promise<string>((resolve) => {
+          const id = el.id;
+          new MutationObserver((_, obs) => {
+            if (document.getElementById(id)) return;
+            obs.disconnect();
+            const target = document.elementFromPoint(px!, py!)!;
+            for (const type of ['pointerdown', 'pointerup'])
+              target.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: px, clientY: py, isPrimary: true, button: 0 }));
+            target.closest<HTMLElement>('[role=checkbox]')?.click(); // the row below is now under the pointer
+            resolve(target.closest('[role=treeitem]')?.id ?? '');
+          }).observe(document.body, { childList: true, subtree: true });
+        }),
+      [x, y],
+    );
     await page.mouse.click(x, y);
+    expect(await clicked).toBe(belowId);
     await expect(first).toHaveCount(0);
-    await page.mouse.click(x, y); // at once: the row below is now under the pointer
     await page.waitForTimeout(300);
     await expect(below.getByRole('checkbox')).toHaveAttribute('aria-checked', 'false');
     await expect(page.getByRole('status')).toContainText('Completed “Call electrician about the inverter”'); // only that one
