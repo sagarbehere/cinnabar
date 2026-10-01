@@ -1,33 +1,39 @@
 import { describe, expect, it } from 'vitest';
-import { deferrals, gateProblems, resultProblems, type Finding, type ReviewResult } from './lib';
+import { deferrals, gateProblems, pushedRanges, resultProblems, type Finding, type ReviewResult } from './lib';
 
 const finding = (id: string, severity: Finding['severity']): Finding => ({ id, kind: 'owner', severity, file: 'a.ts', line: 1, finding: 'x', fix: 'y' });
 const review = (findings: Finding[]): ReviewResult => ({ verdict: findings.some((f) => f.severity !== 'note') ? 'findings' : 'clean', summary: 's', findings });
-const gate = (o: Partial<Parameters<typeof gateProblems>[0]>) => gateProblems({ staged: ['packages/core/src/a.ts'], message: 'feat: x', review: null, merging: false, ...o });
+const gate = (o: Partial<Parameters<typeof gateProblems>[0]>) => gateProblems({ paths: ['packages/core/src/a.ts'], messages: 'feat: x', review: null, ...o });
 
-describe('the commit review gate (ADR 046)', () => {
-  it('needs a review recorded for the staged diff when code changes', () => {
-    expect(gate({})[0]).toMatch(/no review for its exact staged diff/);
+describe('the review gate before a push (ADR 046, ADR 047)', () => {
+  it('needs a review recorded for the pushed diff when product code changes', () => {
+    expect(gate({})[0]).toMatch(/no review of its exact diff/);
     expect(gate({ review: review([]) })).toEqual([]);
+    expect(gate({ paths: ['apps/app/src/store.ts', 'docs/x.md'] })[0]).toMatch(/no review/);
   });
 
-  it('lets docs-only commits, empty commits and merges through without a review', () => {
-    expect(gate({ staged: ['docs/adr/046.md', 'docs/progress.md'] })).toEqual([]);
-    expect(gate({ staged: [] })).toEqual([]);
-    expect(gate({ merging: true })).toEqual([]);
-    expect(gate({ staged: ['docs/x.md', 'scripts/a.ts'] })[0]).toMatch(/no review/);
+  it('lets pushes through without a review when they change no product code: docs, tests, scripts, config', () => {
+    expect(gate({ paths: ['docs/adr/047.md', 'docs/progress.md'] })).toEqual([]);
+    expect(gate({ paths: ['scripts/arch/check.ts', 'tests/e2e/inbox.spec.ts', 'packages/core/src/tasks.test.ts', 'lefthook.yml'] })).toEqual([]);
+    expect(gate({ paths: [] })).toEqual([]);
   });
 
-  it('refuses a blocker; a should-fix must be fixed or deferred with a reason; notes pass', () => {
+  it('refuses a blocker; a should-fix must be fixed or deferred in a commit message of the range; notes pass', () => {
     expect(gate({ review: review([finding('F1', 'blocker')]) })[0]).toMatch(/F1 is a blocker/);
     expect(gate({ review: review([finding('F2', 'should-fix')]) })[0]).toMatch(/F2 .* neither fixed nor deferred/);
-    expect(gate({ review: review([finding('F2', 'should-fix')]), message: 'feat: x\n\nreview-deferred: F2 — covered by R-15' })).toEqual([]);
+    expect(gate({ review: review([finding('F2', 'should-fix')]), messages: 'feat: x\n\nfix: y\n\nreview-deferred: F2 — covered by R-15' })).toEqual([]);
     expect(gate({ review: review([finding('F3', 'note')]) })).toEqual([]);
   });
 
   it('reads deferrals with an em dash, a hyphen or a colon, and needs a reason', () => {
     const d = deferrals('x\n\nreview-deferred: F1 — a reason\nreview-deferred: F2 - another\nreview-deferred: F3: third\nreview-deferred: F4 —');
     expect([...d.keys()]).toEqual(['F1', 'F2', 'F3']);
+  });
+
+  it('reads the ranges a push sends from what git gives the hook', () => {
+    const z = '0'.repeat(40);
+    const stdin = ['refs/heads/main aaa refs/heads/main bbb', `refs/heads/new ccc refs/heads/new ${z}`, `(delete) ${z} refs/heads/old ddd`, ''].join('\n');
+    expect(pushedRanges(stdin, () => 'base')).toEqual([{ base: 'bbb', head: 'aaa' }, { base: 'base', head: 'ccc' }]);
   });
 
   it("checks the reviewer's result file", () => {

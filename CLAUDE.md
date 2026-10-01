@@ -12,14 +12,14 @@ Read `docs/architecture.md` (who owns what, what each layer may contain, one way
 3. **Fix the class, not the case.** For every bug: name its class, find every other instance, fix them all, add a guard. Never special-case a literal value.
 4. **No swallowed errors**, and no defensive checks for things that can't happen.
 5. **Never weaken a guard rail to make a change pass.** No raising `scripts/arch/baseline.json`, no rule disabled globally, no `--no-verify` without an ADR the owner accepted. One case where a rule gives a worse result gets a reasoned local exception (`docs/architecture.md` §7).
-6. **Every commit that changes code is reviewed** by a fresh-context reviewer subagent before it is made (`docs/reviews/commit-review.md`); the `commit-msg` hook enforces it.
+6. **Every unit of work that changes product code is reviewed before it is pushed** (ADR 047), by a fresh-context reviewer subagent (`docs/reviews/commit-review.md`); the `pre-push` hook enforces it. Commit often; push at the end of each unit of work (one finding, feature or fix), and at least at the end of every session.
 7. **Learn from every issue** (a review finding, a bug, an escape, a check that fired on good code): ask how the guidance could have prevented it, and write the answer in `docs/guidance-log.md`. Improve `docs/architecture.md` or the review checklist yourself; propose changes to these rules, thresholds or banned patterns to the owner.
 8. **Use judgement.** The rules are defaults with reasons, not a cage. When one doesn't fit a case, say so and why (a reasoned exception, or a proposal to change the rule) rather than contorting the code or working around the check silently. The sync rules (§4) and the layer contracts (§2) protect data: raise doubts about those with the owner before writing code.
 
 ## Non-negotiables
 - Spec first: behavior changes edit docs/spec/* (with [AREA-NN] IDs) BEFORE code, in the same commit.
 - Tests name the spec IDs they cover: it('[DROP-04] ...').
-- Tests run in two tiers on both machines (ADR 042, the owner's choice, 2026-10-01). Before each commit: `npm run verify:fast` (checks, all unit tests, the E2E tests the change affects in Chromium, chosen from recorded coverage; snapshots when packages/ui changed; it says what it chose and why). After each commit and push: `npm run verify:commit` in the background (the full `npm run verify` in a separate checkout, which also records the coverage map). Report a failure, an ESCAPE or a FLAKY line at once and fix it next; an escape gets a fix in `scripts/test-impact/choose.ts` with a test. A session ends only when a full run has passed on its last commit that changed more than `docs/` (`verify:commit` skips docs-only commits itself, ADR 042).
+- Tests run in two tiers on both machines (ADR 042, the owner's choice, 2026-10-01). Before each commit: `npm run verify:fast` (checks, all unit tests, the E2E tests the change affects in Chromium, chosen from recorded coverage; snapshots when packages/ui changed; it says what it chose and why). After each push: `npm run verify:commit` in the background (the full `npm run verify` in a separate checkout, which also records the coverage map). Report a failure, an ESCAPE or a FLAKY line at once and fix it next; an escape gets a fix in `scripts/test-impact/choose.ts` with a test. A session ends only when a full run has passed on its last commit that changed more than `docs/` (`verify:commit` skips docs-only commits itself, ADR 042).
 - Never hand-edit docs/generated/*. Run `npm run docs:gen`.
 - No colors/fonts/radii/sizes/shadows outside packages/ui/tokens.css.
 - UI never calls mutations directly — only commands from packages/core/commands.
@@ -37,7 +37,7 @@ Read `docs/architecture.md` (who owns what, what each layer may contain, one way
 
 ## Commands
 npm run verify (everything below) | npm run verify:fast (before a commit, ADR 042) | npm run verify:quick (all but E2E and visual) | npm run verify:commit (full verify of a commit in ~/cinnabar-verify, records the coverage map) | npm run test:report (test health, ADR 042) | npm test | npm run e2e | npm run visual (-- --update) | npm run story | npm run dev
-npm run arch:check (structural checks vs the ratchet baseline, ADR 046) | npm run arch:ratchet (lower the baseline after a fix) | npm run review:record -- <result.json> (store a commit review)
+npm run arch:check (structural checks vs the ratchet baseline, ADR 046) | npm run arch:ratchet (lower the baseline after a fix) | npm run review:record -- <result.json> (store the review of the unpushed work, ADR 047)
 npm run spec:check | npm run phase:exit | npm run docs:gen | npm run docs:check | npm run gen | npm run bench | npm run schema:snapshot
 macOS app: `cd apps/app && npx tauri build --debug --bundles app` (or `npx tauri dev`).
 Dev-only URL hooks: `?seed=fixture&today=2026-09-27` (fixture data, fixed date), `?seed=large`, `?linger=1500` (shorter leave-the-view countdowns).

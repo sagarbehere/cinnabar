@@ -290,8 +290,7 @@
     "packages/ui/src/logic/contrast.ts": 1,
     "scripts/docs-gen/generators.ts": 1,
     "scripts/spec-check/lib.ts": 1,
-    "scripts/test-impact/gather.ts": 1,
-    "scripts/test-impact/paths.ts": 1
+    "scripts/test-impact/gather.ts": 1
   },
   "unused/types": {
     "apps/app/src/store.ts": 1

@@ -8,6 +8,6 @@
 #  - docs/CHANGELOG.md updated for user-visible changes
 #  - ADR added (status: proposed) if a decision changed
 #  - snapshots reviewed; if updated, a line: visual-change: <what and why>
-#  - reviewed: a fresh-context review recorded for this exact diff (docs/reviews/commit-review.md);
-#    deferred findings as lines: review-deferred: <id> — <reason>
+#  - before pushing a unit of work: a fresh-context review recorded for the unpushed diff
+#    (docs/reviews/commit-review.md, ADR 047); deferred findings as lines: review-deferred: <id> — <reason>
 #  - an issue fixed or found? an entry in docs/guidance-log.md

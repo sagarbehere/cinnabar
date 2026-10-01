@@ -36,8 +36,8 @@
 3. Write the code where `architecture.md` says it belongs, extending the owner of each concept.
 4. Run `npm run verify:fast` (it includes `npm run arch:check`, the structural checks against the ratchet baseline). It must pass. If you fixed violations, `npm run arch:ratchet` and commit the lower baseline.
 5. Update `CHANGELOG.md` (user-visible changes) and any "Deviation" notes in `spec/ui.md`.
-6. Stage, run the fresh-context reviewer (`reviews/commit-review.md`), fix or defer its findings, review again after fixes, and `npm run review:record -- <result.json>`.
-7. Commit message lists the spec IDs touched: `feat(drop): ... [DROP-04, DROP-07]`. If code (`packages/*`, `apps/*`) changed without a spec or ADR change, add `no-spec-change: <reason>`; deferred review findings get `review-deferred: <id> — <reason>`. The `commit-msg` hook checks both.
+6. Commit message lists the spec IDs touched: `feat(drop): ... [DROP-04, DROP-07]`. If code (`packages/*`, `apps/*`) changed without a spec or ADR change, add `no-spec-change: <reason>`; the `commit-msg` hook checks it. Commit as often as the work suggests.
+7. At the end of a unit of work (one finding, feature or fix): run the fresh-context reviewer on everything not yet pushed (`reviews/commit-review.md`), fix or defer its findings (`review-deferred: <id> — <reason>` in a commit message), review again after fixes, `npm run review:record -- <result.json>`, then push. The `pre-push` hook checks it when product code changed (ADR 047). Then `npm run verify:commit` in the background.
 8. An issue fixed or found: an entry in `guidance-log.md` saying how the guidance changed to prevent it.
 9. Decisions go in a new ADR with status `proposed`. Unsure? Add to `open-questions.md` and ask; never invent behavior.
 

@@ -1,29 +1,29 @@
-# Commit review: the reviewer's checklist
+# Review before a push: the reviewer's checklist
 
-Every commit that changes anything outside `docs/` is reviewed before it is made (ADR 046, decision 4). The `commit-msg` hook refuses the commit unless a review record matches exactly the staged diff.
+Every unit of work that changes product code is reviewed before it is pushed (ADR 046 decision 4, as amended by ADR 047). A unit of work is one finding, one feature, or one fix with its guard. The `pre-push` hook refuses the push unless a review is recorded for exactly the diff being pushed: from where the remote is, to `HEAD`.
 
 ## How the author runs it
 
-1. Stage the change (`git add …`).
-2. Start a **reviewer subagent with fresh context**: not yourself, and not a fork of your conversation. Give it this prompt:
+1. Commit the unit of work: as many commits as it took. Nothing uncommitted is part of the review.
+2. Start a **reviewer subagent with fresh context** (not yourself, and not a fork of your conversation), on the **`sonnet`** model (ADR 047). Give it this prompt:
 
-   > Review the staged change in /Users/sagar/experiments/cinnabar (or the repo you're in) following `docs/reviews/commit-review.md`, section "The reviewer". Write your result to `<scratch>/review.json`.
+   > Review the unpushed work in /Users/sagar/experiments/cinnabar (or the repo you're in), following `docs/reviews/commit-review.md`, section "The reviewer". Write your result to `<scratch>/review.json`.
 
    On a second pass after fixes, add: "The previous findings are in `<scratch>/review-1.json`. Check whether each is resolved."
-3. For each finding, either fix it, or defer it with a reason. Deferring is allowed only when the finding is already covered by the `arch:check` baseline or by a review finding (`R-nn`). A deferred finding gets a line in the commit message: `review-deferred: <finding id> — <reason>`. Disagreeing with a finding is also allowed: say so in the same way (`review-deferred: F2 — not a problem because …`). The owner can read it.
-4. After any fix, stage again and run the review again (step 2). The record must match the final diff.
-5. `npm run -s review:record -- <scratch>/review.json` stores the result for the staged diff.
-6. Commit.
-Merges between the two machines carry commits that were already reviewed, so the gate lets a merge through. **After resolving merge conflicts,** review the resolution (`git diff HEAD` before committing the merge) as you would any change: the gate can't see it.
+3. For each finding, either fix it (new commits), or defer it with a reason. Deferring is allowed only when the finding is already covered by the `arch:check` baseline or by a review finding (`R-nn`). A deferred finding gets a line in a commit message of the range, `review-deferred: <finding id> — <reason>`; an empty commit (`git commit --allow-empty`) is fine for it. Disagreeing with a finding is also allowed: say so in the same way (`review-deferred: F2 — not a problem because …`). The owner can read it.
+4. After any fix, review again (step 2). The record must match the final diff.
+5. `npm run -s review:record -- <scratch>/review.json` stores the result for the unpushed diff.
+6. Push. Then `npm run verify:commit` in the background.
+7. If the work fixed an issue (a bug, a finding, an escape), or the reviewer found a class of mistake, add the entry to `docs/guidance-log.md` (ADR 046, decision 8), in a commit before the review.
 
-7. If the change fixes an issue (a bug, a finding, an escape), or the reviewer found a class of mistake, add the entry to `docs/guidance-log.md` in the same commit (ADR 046, decision 8). That makes the diff change, so review again.
+Merges between the two machines carry work that was already reviewed. **After resolving merge conflicts,** the resolution is part of the next push's diff, so the next review sees it.
 
 ## The reviewer
 
-You review one staged change for **structure and correctness**. Formatting and lint are already checked.
+You review one unit of work (everything not yet pushed) for **structure and correctness**. Formatting and lint are already checked.
 
 **Read first:**
-- the diff: `git diff --cached` (and `git diff --cached --stat`);
+- the diff: `git diff @{u}..HEAD` (or `git diff origin/main..HEAD` when there is no upstream), with `--stat` for an overview, and `git log @{u}..HEAD` for the commits;
 - `docs/architecture.md`;
 - the spec sections and ADRs the change touches (the commit's spec IDs, or search for them);
 - `docs/guidance-log.md` (the known classes of mistake).

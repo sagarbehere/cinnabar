@@ -29,6 +29,9 @@ commit-msg:
     spec-diff:
       # Spec and code change together, or the message says why not (ADR 046, Q21).
       run: npm run -s spec:check -- --message-file {1}
+pre-push:
+  commands:
     review:
-      # Every commit that changes code has a fresh-context review of its exact diff (ADR 046).
-      run: npx tsx scripts/review/check.ts {1}
+      # A unit of work that changes product code has a fresh-context review of its exact diff (ADR 047).
+      use_stdin: true
+      run: npx tsx scripts/review/check.ts

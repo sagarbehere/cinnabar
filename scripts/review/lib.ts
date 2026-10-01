@@ -1,9 +1,9 @@
 /**
- * The commit review gate (ADR 046, decision 4; docs/reviews/commit-review.md). Pure rules: what a
- * reviewer's result must look like, and whether a commit may go ahead. scripts/review/record.ts and
+ * The review gate (ADR 046 decision 4, ADR 047; docs/reviews/commit-review.md). Pure rules: what a
+ * reviewer's result must look like, and whether a push may go ahead. scripts/review/record.ts and
  * scripts/review/check.ts do the I/O.
  */
-import { isDocs } from '../lib/paths';
+import { isCode } from '../lib/paths';
 
 const SEVERITIES = ['blocker', 'should-fix', 'note'] as const;
 const KINDS = ['owner', 'layer', 'one-way', 'write', 'special-case', 'class', 'test', 'spec', 'leftover', 'exception', 'guidance'] as const;
@@ -52,26 +52,42 @@ export function deferrals(message: string): Map<string, string> {
 }
 
 export interface Gate {
-  staged: string[];
-  message: string;
-  /** The review recorded for exactly this staged diff, if any. */
+  /** Paths the pushed range changes. */
+  paths: string[];
+  /** The commit messages in the pushed range (where deferrals are written). */
+  messages: string;
+  /** The review recorded for exactly this range's diff, if any. */
   review: ReviewResult | null;
-  merging: boolean;
 }
 
-/** Why the commit may not go ahead; empty when it may. */
+/** Why the push may not go ahead; empty when it may. Only product code needs a review (ADR 047). */
 export function gateProblems(g: Gate): string[] {
-  if (g.merging || g.staged.length === 0 || g.staged.every(isDocs)) return [];
+  if (!g.paths.some(isCode)) return [];
   if (!g.review) {
-    return ['this change has no review for its exact staged diff. Run the reviewer (docs/reviews/commit-review.md), then `npm run -s review:record -- <result.json>`.'];
+    return ['this push changes product code and has no review of its exact diff. Run the reviewer (docs/reviews/commit-review.md), then `npm run -s review:record -- <result.json>`.'];
   }
-  const deferred = deferrals(g.message);
+  const deferred = deferrals(g.messages);
   const problems: string[] = [];
   for (const f of g.review.findings) {
     if (f.severity === 'blocker') problems.push(`${f.id} is a blocker (${f.file}:${f.line}): fix it, or ask the owner.`);
     else if (f.severity === 'should-fix' && !deferred.has(f.id)) {
-      problems.push(`${f.id} (${f.file}:${f.line}) is neither fixed nor deferred: fix it and review again, or add \`review-deferred: ${f.id} — <reason>\`.`);
+      problems.push(`${f.id} (${f.file}:${f.line}) is neither fixed nor deferred: fix it and review again, or commit a line \`review-deferred: ${f.id} — <reason>\` (an empty commit is fine).`);
     }
   }
   return problems;
+}
+
+const ZERO = /^0+$/;
+
+/**
+ * The ranges a push sends, from the lines git gives the pre-push hook (`<local ref> <local sha>
+ * <remote ref> <remote sha>`): from what the remote has (for a new branch, `newBranchBase`) to the
+ * local commit. A deleted ref sends nothing.
+ */
+export function pushedRanges(stdin: string, newBranchBase: () => string): { base: string; head: string }[] {
+  return stdin
+    .split('\n')
+    .map((line) => line.trim().split(/\s+/))
+    .filter((f) => f.length === 4 && !ZERO.test(f[1] as string))
+    .map(([, local, , remote]) => ({ base: ZERO.test(remote as string) ? newBranchBase() : (remote as string), head: local as string }));
 }

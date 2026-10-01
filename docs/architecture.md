@@ -2,7 +2,7 @@
 
 This guide is binding, like the spec (ADR 046). The spec says *what* the app does. This guide says *where* each thing lives and *how* it is done.
 
-**Read it before writing code.** Keep it current: change it in the same commit as any code that adds, moves or replaces something it describes. The commit reviewer (`docs/reviews/commit-review.md`) checks the code against it.
+**Read it before writing code.** Keep it current: change it in the same commit as any code that adds, moves or replaces something it describes. The reviewer before each push (`docs/reviews/commit-review.md`) checks the code against it.
 
 **These are defaults with reasons, not a cage** (ADR 046, decision 8). When a rule gives a worse result in a particular case, say so:
 - write a local exception with its reason (see "Exceptions" at the end);
@@ -83,7 +83,7 @@ If the owner doesn't fit your case, change the owner in the same commit. If a co
 | E2E helpers | `tests/e2e/support.ts` (to become `tests/e2e/support/`) | `APP`, `lingerMs`, `syncedChange`; later `key()`, `pane()`, `appHandle()` | *(extend: R-41)* |
 | Script helpers: path kinds, test globs, git | `scripts/lib/paths.ts`, `scripts/lib/git.ts` | `isCode`, `isDocs`, `isTestFile`, `TEST_GLOBS`, `git()` (throws unless `allowFail`) | exists; spec-ID parsing and the other copies move here *(R-41)* |
 | Architecture checks | `scripts/arch/` (`signatures.ts` for ownership patterns) | `npm run arch:check`, `npm run arch:ratchet` | exists (ADR 046) |
-| The commit review gate | `scripts/review/` | `npm run review:record`; the `commit-msg` hook | exists (ADR 046) |
+| The review gate before a push | `scripts/review/` | `npm run review:record`; the `pre-push` hook | exists (ADR 046, ADR 047) |
 
 ---
 

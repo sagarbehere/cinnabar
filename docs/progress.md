@@ -163,7 +163,7 @@ They now live in [guidance-log.md](guidance-log.md) (ADR 046): read it at the st
      - `docs/architecture.md` is binding: who owns each concept, what each layer may contain, one way per job, the rules for every write, recipes.
      - `docs/guidance-log.md` records every lesson; each issue found asks how the guidance could have prevented it.
      - `npm run arch:check` (in `verify:quick` and the pre-commit hook) runs the structural checks against the ratchet baseline `scripts/arch/baseline.json` (5473 at the start). New code must meet every rule, and the count only goes down (`npm run arch:ratchet` after fixing).
-     - Every commit that changes code needs a fresh-context review, recorded for its exact diff (`docs/reviews/commit-review.md`, `npm run review:record`). The `commit-msg` hook enforces it, along with the strict spec-and-code rule, which now covers `apps/`.
+     - Every unit of work that changes product code needs a fresh-context review before it is pushed (ADR 047: `docs/reviews/commit-review.md`, `npm run review:record`); the `pre-push` hook enforces it. Commit often, push at the end of each unit of work, and at least at the end of a session. The `commit-msg` hook enforces the strict spec-and-code rule, which now covers `apps/`.
      - A Claude Code hook blocks `--no-verify` and hand edits of the baseline.
 
      **Next (a new session):** fix the review's findings in its order of work (`docs/reviews/2026-10-01-architecture-review.md` §4), as decided in `docs/reviews/2026-10-01-decisions.md`, following ADR 046:

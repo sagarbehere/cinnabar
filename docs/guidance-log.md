@@ -17,6 +17,17 @@ Read this file when a session starts. The commit reviewer checks that a change f
 
 ---
 
+## 2026-10-01: the cost of the review gate (ADR 047)
+
+- **Issue:** the owner pointed out that a review on every commit makes each commit slow, and the wait grows. Agents would then commit less, in bigger and harder-to-review commits.
+  - **Class:** a guard whose cost shapes behaviour against its own purpose.
+  - **Guidance change:**
+    - the gate moved to `pre-push`, once per unit of work, product code only, with a faster reviewer model;
+    - each review is logged, and `npm run test:report` shows its cost and yield.
+
+    When designing a guard, ask what behaviour its cost rewards.
+  - **Commit:** the ADR 047 commit.
+
 ## 2026-10-01: setting up ADR 046's guard rails
 
 - **Issue:** the first per-commit review (of the ADR 046 tooling itself) found 7 should-fix problems:
