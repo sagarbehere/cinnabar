@@ -1,6 +1,8 @@
 import { compileFilter, parseFilter, validateFilter, type CompileContext } from '@cinnabar/filter';
+import { CREATING_HELP_VIEW } from '@cinnabar/core';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ruleFromRow, ruleRow, sqlText } from './editor';
+import { ruleActionLabel, ruleFromRow, ruleRow, sqlText } from './editor';
 
 const ctx: CompileContext = {
   properties: [
@@ -39,5 +41,14 @@ describe('view editor SQL tab and rules', () => {
     expect(ruleFromRow(ctx, { field: 'priority', action: 'set', value: 'P9' })).toMatchObject({ ok: false });
     expect(ruleFromRow(ctx, { field: 'tags', action: 'set', value: 'x' })).toMatchObject({ ok: false });
     expect(ruleFromRow(ctx, { field: 'do_date', action: 'set', value: 'someday' })).toMatchObject({ ok: false });
+  });
+});
+
+describe('Help → Creating tasks, "In a view"', () => {
+  it('[UI-71] the words it quotes are the view editor’s own', () => {
+    const editor = readFileSync(new URL('../components/ViewEditor.vue', import.meta.url), 'utf8');
+    const quoted = CREATING_HELP_VIEW.rows.flatMap((r) => [...r.meaning.matchAll(/“([^”]+)”/g)].map((m) => (m[1] as string).replace(/\u00a0/g, ' ')));
+    expect(quoted).toEqual(['When a task is added or dropped here', '+ Add rule', 'set if empty']);
+    for (const q of quoted) expect(editor.includes(q) || ruleActionLabel('set_if_empty') === q, q).toBe(true);
   });
 });

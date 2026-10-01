@@ -1,11 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CREATING_HELP_EDITING, CREATING_HELP_ENTRY, CREATING_HELP_EXAMPLE, CREATING_HELP_VALUES, helpCodes, type ValueKind,
+  CREATING_HELP_EDITING, CREATING_HELP_ENTRY, CREATING_HELP_VIEW, CREATING_HELP_EXAMPLE, CREATING_HELP_VALUES, helpCodes, type ValueKind,
 } from './creating-help';
 import { parseDatePhrase, parseDuration } from './dates';
 import type { PropertyDef } from './query';
 import { parseQuickEntry } from './quick-entry';
 import { tagProblem } from './tasks';
+import { parseFilter } from '@cinnabar/filter';
+import { createDefaultRegistry } from './commands/defaults';
+import { UndoStack } from './commands/undo';
+import { getTask, loadSchema } from './query';
+import { inTx } from './tasks';
+import { addMockProperties, createTestCore, optionId } from './testing';
+import { createViewTx, getView } from './views';
 
 const prop = (key: string, name: string, type: PropertyDef['type'], options: string[] = [], order = key): PropertyDef => ({
   id: `p-${key}`, key, name, type, options: options.map((label) => ({ id: `o-${key}-${label}`, label })),
@@ -61,5 +68,23 @@ describe('Help → Creating tasks', () => {
   it('[UI-71] the example at the top sets what it shows; the editing section names real keys', () => {
     expect(read(CREATING_HELP_EXAMPLE)).toMatchObject({ title: 'Call mum about the insurance', values: { tags: ['calls'], do_date: '2026-10-02', due_date: '2026-10-09' } });
     for (const row of CREATING_HELP_EDITING.rows) for (const k of row.meaning.match(/\{([^}]+)\}/g) ?? []) expect(['{Enter}', '{Esc}', '{→}', '{⌫}']).toContain(k);
+  });
+
+  it('[UI-71] "In a view": a task created in the example view gets the tag and the priority, as the page says', async () => {
+    const [filterText] = CREATING_HELP_VIEW.rows.flatMap((r) => helpCodes(r.meaning));
+    expect(filterText).toBe('#work & priority = P1');
+    const t = createTestCore();
+    await addMockProperties(t);
+    const schema = await t.schema();
+    const parsed = parseFilter(filterText as string, schema.filter);
+    if (!parsed.ok) throw new Error(parsed.error.message);
+    let viewId = '';
+    await inTx(t.ctx, async (tx) => {
+      viewId = await createViewTx(tx, t.ctx, schema, { name: 'Work P1', filter: parsed.filter });
+    });
+    const ctx = { core: t.ctx, undo: new UndoStack(), selection: [], editing: false, view: await getView(t.ctx, viewId), schema: () => loadSchema(t.ctx) };
+    await createDefaultRegistry().run('task.new', ctx, { title: 'Draft the plan' });
+    const [row] = await t.storage.query<{ id: string }>({ sql: "SELECT id FROM task WHERE title = 'Draft the plan'", params: [] });
+    expect(await getTask(t.ctx, schema, row!.id)).toMatchObject({ tags: ['work'], priority: optionId(schema, 'priority', 'P1') });
   });
 });

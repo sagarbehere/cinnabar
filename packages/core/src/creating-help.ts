@@ -26,6 +26,19 @@ export const CREATING_HELP_ENTRY: HelpSection = {
   ],
 };
 
+/**
+ * In a view ([CMD-10], [DROP-06], [DROP-12]): prose. The filter in backticks is checked by the test;
+ * the editor's words in quotes are checked against the view editor's labels (ui editor.test.ts).
+ */
+export const CREATING_HELP_VIEW: HelpSection = {
+  heading: 'In a view',
+  rows: [
+    { codes: [], meaning: 'A task created in a view gets what the view needs to show it: in Today, today’s do date; in a view whose filter is `#work & priority = P1`, the tag and the priority.' },
+    { codes: [], meaning: 'A view can fill in more for its new tasks: Edit view… → “When a task is added or dropped here” → “+\u00a0Add rule”. Choose “set if empty” to make a rule work like a default.' },
+    { codes: [], meaning: 'The same rules apply when you drag a task onto the view, or send it there with Move to…; what you type wins over them.' },
+  ],
+};
+
 /** What a kind of value is checked as: the reader its examples go through. */
 export type ValueKind = 'date' | 'duration' | 'number' | 'select' | 'text' | 'boolean' | 'tag';
 

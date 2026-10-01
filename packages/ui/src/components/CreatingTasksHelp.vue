@@ -2,7 +2,7 @@
 // [UI-71] Help → Creating tasks (ADR 041): read-only; the content comes from core's CREATING_HELP_*.
 // The example at the top is read live by quick entry, as the entry row would read it.
 import {
-  CREATING_HELP_EDITING, CREATING_HELP_ENTRY, CREATING_HELP_EXAMPLE, CREATING_HELP_INTRO, CREATING_HELP_VALUES, parseQuickEntry, type HelpSection,
+  CREATING_HELP_EDITING, CREATING_HELP_ENTRY, CREATING_HELP_VIEW, CREATING_HELP_EXAMPLE, CREATING_HELP_INTRO, CREATING_HELP_VALUES, parseQuickEntry, type HelpSection,
 } from '@cinnabar/core';
 import { computed } from 'vue';
 import { quickSummary } from '../logic/quick-entry';
@@ -25,7 +25,7 @@ const example = computed(() => {
   const line = sum ? [`Creates “${sum.title}”`, ...sum.parts.map((p) => (p.label ? `${p.label} ${p.value}` : p.value))].join(' · ') : '';
   return { pieces, line };
 });
-const sections: HelpSection[] = [CREATING_HELP_ENTRY];
+const sections: HelpSection[] = [CREATING_HELP_ENTRY, CREATING_HELP_VIEW];
 </script>
 
 <template>

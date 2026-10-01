@@ -12,6 +12,7 @@ Quick entry (ADR 039) and editing in the row (ADR 040) read a lot from typed tex
 
 1. **A third Help page, "Creating tasks"**, first in Help's tabs (before Filter syntax and Keyboard shortcuts), because it's what a new user needs first. Its sections:
    - **Quick entry:** `#tag` and `/field value` anywhere in the text; words at the end (a date is the do date, `due …`, `deadline …`, `<property> <value>`, `tag …`, `someday`, `inbox`); what gets tinted and the line under the row; a click or Backspace keeps a part as text; `/` and `#` open lists.
+   - **In a view** (added by the owner on 2026-10-01, after the page was built): a task created in a view gets what the view needs, and a view's own rules can fill in more, "set if empty" working like a default.
    - **Values:** one row per kind of value (date, duration, number, select and multi-select, text, yes/no, tag), with examples that work and, in muted text, what doesn't ("no times yet", "no days or decimals", …).
    - **Editing in the row:** a second click or Enter; the saved title isn't read; `→` reaches the task's fields, `⌫` removes one, a click changes it; Enter saves, Esc cancels.
 2. **The content is data in core**, like Filter syntax (`FILTER_HELP`): every example is run through the real readers (`parseQuickEntry`, `parseDatePhrase`, `parseDuration`, `tagProblem`) by a test, and every "doesn't work" example must fail, so the page can't drift from what the app accepts.
