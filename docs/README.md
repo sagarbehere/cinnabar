@@ -20,7 +20,9 @@
 | [adr/](adr/README.md) | Architecture decision records |
 | [design/](design/README.md) | Exported mock PNGs and reference HTML |
 | [generated/](generated/) | `keyboard.md`, `agent-tools.md`, `filter-grammar.md` — **never hand-edit** |
-| [reviews/](reviews/prompt.md) | Architecture review prompt for an AI agent, and the reports it writes |
+| [architecture.md](architecture.md) | **Where things live and how they're done:** who owns each concept, what each layer may contain, one way per job, rules for every write, recipes (ADR 046; binding, like the spec) |
+| [guidance-log.md](guidance-log.md) | Lessons: every discovered issue and how the guidance changed to prevent it (ADR 046) |
+| [reviews/](reviews/prompt.md) | The periodic architecture review prompt and its reports; the per-commit review checklist ([commit-review.md](reviews/commit-review.md)); decisions on review questions |
 | [open-questions.md](open-questions.md) | Unresolved and resolved questions |
 | [CHANGELOG.md](CHANGELOG.md) | User-visible changes |
 | [status.json](status.json) | Current phase: `{"phase": N}` |
@@ -29,12 +31,15 @@
 
 ## How to change things (every task)
 
-1. Read `CLAUDE.md`, then the relevant `spec/*` files and ADRs.
-2. If behavior changes: **edit the spec first** (add or modify IDs), then tests, then code — all in the same commit.
-3. Run `npm run verify`. It must pass.
-4. Update `CHANGELOG.md` (user-visible changes) and any "Deviation" notes in `spec/ui.md`.
-5. Commit message lists the spec IDs touched: `feat(drop): ... [DROP-04, DROP-07]`. If code in `packages/*` changed without a spec or ADR change, add `no-spec-change: <reason>`.
-6. Decisions go in a new ADR with status `proposed`. Unsure? Add to `open-questions.md` and ask; never invent behavior.
+1. Read `CLAUDE.md`, `architecture.md` and `guidance-log.md`, then the relevant `spec/*` files and ADRs.
+2. If behavior changes: **edit the spec first** (add or modify IDs), then tests, then code — all in the same commit. If a decision changes: an ADR first, including "Where this lives" and "Sync impact".
+3. Write the code where `architecture.md` says it belongs, extending the owner of each concept.
+4. Run `npm run verify:fast` (it includes `npm run arch:check`, the structural checks against the ratchet baseline). It must pass. If you fixed violations, `npm run arch:ratchet` and commit the lower baseline.
+5. Update `CHANGELOG.md` (user-visible changes) and any "Deviation" notes in `spec/ui.md`.
+6. Stage, run the fresh-context reviewer (`reviews/commit-review.md`), fix or defer its findings, review again after fixes, and `npm run review:record -- <result.json>`.
+7. Commit message lists the spec IDs touched: `feat(drop): ... [DROP-04, DROP-07]`. If code (`packages/*`, `apps/*`) changed without a spec or ADR change, add `no-spec-change: <reason>`; deferred review findings get `review-deferred: <id> — <reason>`. The `commit-msg` hook checks both.
+8. An issue fixed or found: an entry in `guidance-log.md` saying how the guidance changed to prevent it.
+9. Decisions go in a new ADR with status `proposed`. Unsure? Add to `open-questions.md` and ask; never invent behavior.
 
 ## Spec IDs
 
@@ -53,7 +58,7 @@
 - Tests reference IDs in their names: `it('[DROP-04] explicit rules override inferred', ...)`.
 - IDs are never reused or renumbered.
 
-`npm run spec:check` fails when an ID from an *earlier* phase than the current one (from `status.json`) has no test, when a test references an unknown ID, or when an ID is duplicated. IDs of the current phase without tests are listed as a to-do count; later phases are just counted. `npm run phase:exit` is the gate for leaving a phase: it also requires a test for every ID of the current phase. It also warns when spec and code change without each other (required `no-spec-change:` line on CI).
+`npm run spec:check` fails when an ID from an *earlier* phase than the current one (from `status.json`) has no test, when a test references an unknown ID, or when an ID is duplicated. IDs of the current phase without tests are listed as a to-do count; later phases are just counted. `npm run phase:exit` is the gate for leaving a phase: it also requires a test for every ID of the current phase. The `commit-msg` hook requires spec and code to change together, or a `no-spec-change:` line (ADR 046).
 
 **Executable examples:** fenced blocks tagged `filter-example` in `spec/filters.md` list the expected matching task ids from `tests/fixtures`; a test runs them all.
 

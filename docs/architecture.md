@@ -1,0 +1,215 @@
+# Architecture guide
+
+This guide is binding, like the spec (ADR 046). The spec says *what* the app does. This guide says *where* each thing lives and *how* it is done.
+
+**Read it before writing code.** Keep it current: change it in the same commit as any code that adds, moves or replaces something it describes. The commit reviewer (`docs/reviews/commit-review.md`) checks the code against it.
+
+**These are defaults with reasons, not a cage** (ADR 046, decision 8). When a rule gives a worse result in a particular case, say so:
+- write a local exception with its reason (see "Exceptions" at the end);
+- if the rule is wrong in general, propose changing it.
+
+Never contort the code to satisfy a check, and never silently work around one.
+
+**Status of this guide.** The code doesn't yet meet it everywhere. The architecture review of 2026-10-01 (`docs/reviews/2026-10-01-architecture-review.md`, findings R-01…R-55) lists where it doesn't, and `docs/reviews/2026-10-01-decisions.md` records how each gap is to be closed. Rows and patterns marked *(to build)* name modules that don't exist yet. Until a module exists:
+- new code must not add another copy of its concept;
+- if you need the concept, build its owner first (the finding named in the row) and then use it.
+
+---
+
+## 1. Who owns what
+
+Every concept has exactly one owner. Before writing code:
+1. find the concept here;
+2. search the code for an existing implementation;
+3. extend the owner, and never copy it.
+
+If the owner doesn't fit your case, change the owner in the same commit. If a concept has no row, add one in the same commit (or ask, when the right owner isn't clear). `scripts/arch/owners.ts` checks, for the concepts it can recognise, that they appear only in their owner.
+
+### Domain
+
+| Concept | Owner | Use | Status |
+|---|---|---|---|
+| Built-in fields: names, aliases, labels (`label`, `shortLabel`), kinds (date, flag, …), inheritance | `packages/filter/src/fields.ts` | `BUILTIN_FIELDS`; core's `fieldsFor(schema)` merges in custom properties, labelled by name | *(extend: R-01)* |
+| `tasks_v` columns, reserved names, valid property keys | `packages/filter/src/fields.ts` | the column catalogue, `isValidPropertyKey` | *(extend: R-06, Q4)* |
+| A value shown as text, and text read as a value | core values codec | `parseValue(def, text, …)`, `formatValue(def, value, { style })` | *(to build: R-02, Q1)* |
+| Durations | `packages/filter` | `parseDuration`, `formatDuration` (`1h 30m`) | *(to build: R-02, Q2)* |
+| Literal and tag syntax; validating a value | `packages/filter` | `literalProblem`, `tagProblem`, `normalizeTag` (core wraps them to throw `CoreError`) | *(to build: R-03)* |
+| Now, today, timezone, start of a day | core `Clock` (`packages/core/src/context.ts`) | `ctx.clock`; tests use `fixedClock` | *(extend: R-04)* |
+| Date arithmetic, relative ranges, week start | `packages/filter/src/dates.ts` | `addDays`, `weekday`, `startOfWeek`, `startOfNextWeek`, `resolveRelRange`, `isIsoDate`, `DEFAULT_WEEK_START` | *(extend: R-04, Q3)* |
+| Reading typed dates | `packages/core/src/dates.ts` | `parseDateInput` (the "next week" rules of N5 live here) | exists |
+| Showing dates | `packages/ui/src/logic/format.ts` | `formatDayDate` and its siblings (short, long, relative, "Today") | *(extend: R-04)* |
+| Order keys, sibling order | `packages/core/src/ordering.ts` | `keyBetween`, `appendKey`, `compareOrder` by (key, id), `siblingsOf` | *(to build: R-49, Q26)* |
+| Walking a filter tree | `packages/filter` | `foldFilter`, `mapConditions`, `hasRawSql` | *(to build: R-05, R-08)* |
+| Scanning and quoting SQL | `packages/filter` | `scanSql`, `quoteIdent` (storage keeps `evolu/sql-parts.ts`, tested on the same inputs) | *(to build: R-08)* |
+| Walking the task tree | `tasks_v` (`ancestor_ids`, `depth`), plus one core helper | `MAX_DEPTH` from one place | *(to build: R-09)* |
+| Turning a `tasks_v` row into values | core `query.ts` | `decodeTaskRow` (JSON columns, yes/no columns, `__own`) | *(extend: R-10)* |
+| View membership, counts, the drop preview, what a new task gets | core `views.ts` | `matchingIds`, `viewCounts`, `dropPreview`, `newTaskPlan`, `groupFieldOf` | *(to build: R-15, Q10, Q11)* |
+| Sidebar order and ⌘ numbers | core | `sidebarOrder(views, groups)` | *(to build: R-12, Q8)* |
+| Domain operations by id (create, complete, move, delete, …) | core operations | one function per operation; holds every domain rule; UI commands and agent tools both call it | *(to build: R-20, Q34)* |
+| Commands: from the selection to an operation; keys; menus | core `commands/` (`registry.ts`, `defaults.ts`) | `add({ id, title, keys, when, run })`; `undoable()` for data changes | exists; metadata *(to build: R-28)* |
+| Transactions and undo | core `tx.ts`, `commands/undo.ts`, `inTx` (`tasks.ts`) | `inTx(ctx, tx => …)`; inverses become conditional (Q30) | *(extend: R-52)* |
+| Settings that sync | core `settings.ts` | `getSetting`, `setSettingTx` (one row per independent value, Q27) | exists |
+| State kept on one device only | `LocalState` (`packages/storage/src/adapter.ts`) | `localState.get/set` | exists |
+| Wording a spec ID defines (toasts, questions, counts); plurals | core, next to its command; plurals in `packages/core/src/plural.ts` | `plural(n, one, many)` | *(to build: R-13)* |
+| Repairs after sync or import | core `maintenance()` | keys (Q29), then cycles (Q25), then orphans (Q32); signed `repair` (N2) | *(to build)* |
+| Deterministic ids | core `ids.ts` | one function per formula; permanent once synced | *(to build: R-55)* |
+| The display name | `packages/core/src/app-info.ts` | `APP_DISPLAY_NAME` | exists |
+
+### App and UI
+
+| Concept | Owner | Use | Status |
+|---|---|---|---|
+| Running work in order | app `commandRunner` | `enqueue(job)`: one serial queue, re-entrant, with a watchdog | *(to build: R-21)* |
+| Knowing that data changed | `StorageAdapter.onChange` | a counter, never compared values | *(to build: R-46)* |
+| Refreshing | app `refresh` | the one trigger is `onChange`; `refreshed()` waits for the next | *(to build: R-23)* |
+| Reporting errors | app | `report(error, { where })` → toast, field error, banner or the "no database" screen (Q14) | *(to build: R-24)* |
+| Keyboard | core registry + ui `useKeymap(scope, map)` | `keyString`, `formatKeys` for every key shown | registry exists; `useKeymap` *(to build: R-25)* |
+| Context menus | ui `ContextMenu.vue`, items from the registry | | *(to build: R-26)* |
+| Confirmations | ui `ConfirmDialog.vue` (questions), `ConfirmButton.vue` (two-step) | | `ConfirmDialog` exists; `ConfirmButton` *(to build: R-26)* |
+| Comboboxes | one shared implementation (Reka's Combobox) | | *(to build: R-26)* |
+| List selection | `packages/ui/src/logic` `ListCursor` | `move`, `select`, `reconcile` (next, else previous, Q16) | *(to build: R-27)* |
+| Toasts | ui `Toast.vue`; text from `toastFor(event)` | 6 s, held while hovered or focused (Q9) | *(extend: R-28, Q9)* |
+| Timings and pointer thresholds | `packages/ui/src/logic/timing.ts` | named constants only | *(extend: R-14)* |
+| Colours, fonts, radii, sizes, shadows | `packages/ui/tokens.css` | CSS variables | *(extend: R-32)* |
+| Side panes | ui `Pane.vue` (`complementary` landmark) | | *(to build: Q12)* |
+
+### Tests and tooling
+
+| Concept | Owner | Use | Status |
+|---|---|---|---|
+| A core for tests | `packages/core/src/testing.ts` | `createTestCore({ adapter, clock })`, `fixedClock`, helpers that read through core | *(extend: R-39, R-40)* |
+| Fixture and seed data | `@cinnabar/core/seed`; `FIXTURE_PROPERTIES` and `FIXTURE_TODAY` in `packages/filter/src/testing.ts` | built through core's Tx functions | *(to build: R-39, Q22)* |
+| Sync tests | two Evolu replicas and a local relay; one adapter contract suite | | *(to build: R-40)* |
+| E2E helpers | `tests/e2e/support.ts` (to become `tests/e2e/support/`) | `APP`, `lingerMs`, `syncedChange`; later `key()`, `pane()`, `appHandle()` | *(extend: R-41)* |
+| Script helpers: path classes, spec IDs, git | `scripts/lib/` | `isCode`, `isDocsOnly`, `git()` | *(to build: R-41)* |
+| Architecture checks | `scripts/arch/` | `npm run arch:check`, `npm run arch:ratchet` | exists (ADR 046) |
+
+---
+
+## 2. What each layer may contain
+
+Imports are checked by `.dependency-cruiser.cjs`. These contracts go further: they say what a layer's *code* may do.
+
+- **`packages/filter`.** Pure functions over the filter language, values and dates. No I/O, no clock (time arrives as arguments), no other workspace package.
+- **`packages/core`.** Every rule that decides a value, a membership, an order, or what is written. It touches data only through the `StorageAdapter` interface and never names an Evolu system column (`ownerId`, `createdAt`, `updatedAt`, …). No Vue, Tauri, DOM or Evolu.
+- **`packages/storage`.** Adapters and the `tasks_v` projection. No domain rules. Evolu's details stay behind the adapter: the error types, the system columns, how changes are detected.
+- **`packages/ui/src/logic`.** Presentation: layout, tints, text for display, list cursors, key maps. Nothing that decides what gets stored or what a value means. If the agent or the phone would need it, it belongs in core.
+- **Components (`.vue`).** Bind props, emit events, run commands. A component holds UI state that belongs only to itself (a hover, an open menu). Logic beyond a few lines moves to a `.ts` module with unit tests. No component tests: logic is unit-tested in `.ts`, behaviour by E2E, looks by snapshots (Q20).
+- **The app (`apps/*/src`).**
+  - Holds UI state, wiring, and calls into core.
+  - No SQL. No domain decisions. No writes to synced data except through commands and `maintenance()`. No `document` access in state modules (inject what they need, such as `isTextFocused`).
+  - App state is read-only outside the store: components change it through store actions and commands, never by assignment.
+- **Tests.** They assert behaviour through public APIs: core's reads and `testing.ts` helpers, or the UI in E2E. They never query storage tables directly. Every spec rule has a unit test at the layer that owns it. An E2E test proves the wiring, but never stands alone.
+
+---
+
+## 3. One way per job
+
+| Job | The way | Not |
+|---|---|---|
+| Change data | A command in `packages/core/src/commands/defaults.ts` that calls a core operation inside `undoable()` (or `inTx` for non-undoable system work) | Calling a `*Tx` function or `storage.mutate` from the app or the UI |
+| Change UI state | A store action, or a `ui.*` command when the user can trigger it | Assigning to `store.state` in a component or in `App.vue` |
+| Run anything that reads or changes list state | `enqueue()` *(R-21)*. Pin the target (task ids, view) when queuing, never read the live selection later (R-22) | `queue = queue.then(…)` by hand; reading `state.selection` inside a queued job |
+| React to data changes | `StorageAdapter.onChange` → `refresh` *(R-46, R-23)* | An extra `refresh()` after a command; per-screen reloads |
+| Report a problem | `report()` *(R-24)*; `CoreError` for user-facing errors | `catch {}`, `.catch(() => fallback)` to hide an error, `console.warn` only |
+| Handle a key | A registry command with `keys`; component-local keys through `useKeymap` *(R-25)* | A raw `@keydown` with its own `stopPropagation` rules |
+| Show a key | `formatKeys` / the key-hint helper, from the registry | A literal glyph such as "⏎" or "⌘K" |
+| Show a menu, a confirmation, a list to pick from | `ContextMenu`, `ConfirmDialog`/`ConfirmButton`, the shared combobox *(R-26)* | A new hand-rolled menu or listbox |
+| Track a selection in a list | `ListCursor` *(R-27)* | Another `move`/`select` implementation |
+| Show text the spec words | Core builds it next to its command; `plural()` | Building it in the store or a component |
+| Wait or time something | A named constant in `timing.ts` | A number literal in `setTimeout` or a test's `waitForTimeout` |
+| Style something | Tokens from `tokens.css` | A literal colour, font, radius, size or shadow |
+| Decide which tasks a view shows | `compileFilter` / `evaluateFilter`, and core's view functions | A hand-written query or check in the app |
+| Detect raw SQL in a filter | `hasRawSql` *(R-05)* | `JSON.stringify(filter).includes('"sql"')` |
+| Compare positions | (`order_key`, id) with plain `<` (`compareOrder`) | `localeCompare`, or creation order |
+| Tell whether something changed | A counter or an identity | Comparing values that can repeat |
+
+---
+
+## 4. Rules for every write (sync safety)
+
+These rules hold from now on, not only in Phase 4. Every device writes independently, and Evolu merges column by column, the later write winning.
+1. **Write only the columns that changed** (Q27). An update compares with what it loaded.
+2. **Never read, change and write back a value that two devices could edit independently.** That covers a JSON map of settings, or a list of chosen options. Give each independent value its own row: one setting row per inherited field (Q27), one row per chosen option (Q28), one row per tag (DATA-24).
+3. **A rule enforced only by the writer isn't enforced.** Sync and import can store anything. Every invariant needs a reader that tolerates its violation (showing "needs repair", hiding a twin, …) and a deterministic repair in `maintenance()` that every device computes identically: lowest id wins, ordered by id, signed `repair`.
+4. **Nothing writes synced data at start-up or on refresh** (R-45). Seeding happens when an account is created. Repairs run in `maintenance()`, not in the read path.
+5. **Identity is an id or a counter.** Never a value that can repeat, a label (device labels aren't unique, Q31), or a device clock.
+6. **Lifecycle columns move together.** Deleting, restoring and purging write `isDeleted`, `deleted_at` and `purged_at` together. Completing writes `status` and `completed_at` together. Moving writes `parent_id` and `order_key` together (R-48, Q30).
+7. **Positions are (`order_key`, id).** New keys come from `keyBetween`, which adds jitter (Q26).
+8. **Deterministic ids are permanent.** Their formulas live in `ids.ts` and never change once synced (R-55).
+9. **Undo is a write like any other.** It reverts only rows that still hold what the command left, and it is signed by this device (Q30).
+10. **Every new write path gets a two-replica test** once the harness exists (R-40). Until then, its ADR or commit says how it merges.
+
+---
+
+## 5. Recipes
+
+### Add a command (anything the user can do)
+1. Spec first: the rule and its ID in `docs/spec/commands.md` (or the area's file); the key in the keymap table if it has one.
+2. Domain logic: the core operation it needs, by id, with unit tests citing the ID. Reuse the owners above.
+3. The command, in `packages/core/src/commands/defaults.ts`: `add({ id, title, keys, when, run })`.
+   - `run` turns the context (selection, view) into operation calls inside `undoable()`, with a label naming what changed ([CMD-30]).
+   - `when` states when it applies. Remember bug pattern B in `docs/guidance-log.md`: several selected tasks.
+4. UI: a button or menu item runs the command by id, and its hint comes from the same id ([UI-61]).
+5. E2E: one test for the wiring, by keyboard ([CMD-06]).
+
+### Add a setting
+1. Decide where it lives:
+   - a preference that should be the same everywhere goes in a synced setting (`setSettingTx`), one row per independent value;
+   - something about this device or this window (theme, expanded rows, the last view) goes in `LocalState`.
+
+   Say which in the spec ([DATA-27] or [DATA-13]).
+2. The default is worked out when read, never written at start-up.
+3. A command to change it ([CMD-01]), so it has a keyboard path.
+4. Readers get it from one function in core (e.g. `weekStart(ctx)`), never from a second copy kept in the store.
+
+### Add or change a property type, or a value's format
+1. The codec in core (`parseValue`/`formatValue`), the validation in `filter` (`literalProblem`), and the field catalogue. Never a parser in a component or the store.
+2. The filter grammar, if filters can name it, with [FILT-05]/[FILT-06] round-trip tests.
+3. Type changes and their effect on stored values and on views (the raw-SQL warning, N7).
+
+### Add a screen or a pane
+1. The store: a state module for its UI state (no SQL), and its selection through `ListCursor`.
+2. Components: bind and emit only. Use `Pane.vue` for a side pane, and the shared menu and confirmation components.
+3. Keys: the registry or `useKeymap`. Escape behaves as [CMD-28] says.
+4. Tests: logic in `.ts` with unit tests, a story per component ([UI-28]), and E2E for the wiring.
+
+### Fix a bug
+1. Reproduce it with the owner's steps first (bug pattern J in `docs/guidance-log.md`: do things twice).
+2. Name its class: which rule or owner was missing or ignored? Find every other instance and fix them all.
+3. Add a guard: a test, and a lint or ownership check when the class can be recognised mechanically.
+4. Ask how the guidance could have prevented it, and write the answer in `docs/guidance-log.md` (ADR 046, decision 8).
+
+---
+
+## 6. Guard rails
+
+`npm run arch:check` (part of `verify:quick`) runs the structural checks:
+- dependency rules, extra ESLint rules, size limits;
+- duplication (jscpd), unused code (knip), stylelint on `.vue` files;
+- the ownership signatures.
+
+It compares the number of violations per rule and per file with `scripts/arch/baseline.json`:
+- **It fails** if any count rises, or if a new file or a new rule has violations.
+- **After fixing violations,** run `npm run arch:ratchet`, which lowers the baseline (it never raises it), and commit the result.
+- **Raising the baseline** needs an ADR the owner accepted.
+
+**Size limits:**
+- 400 lines per `.ts` file and 500 per `.vue` file (blank lines and comments not counted);
+- 60 lines per function;
+- at most 4 parameters (use an options object);
+- complexity 15, and nesting depth 4.
+
+## 7. Exceptions
+
+A rule may give a worse result in a specific case, for example a "duplicate" that is really two different concepts that happen to look alike. In that case, write a local exception where it applies:
+
+```ts
+// arch-exception(<rule>): <why this case differs>
+```
+
+ESLint's own disable comment must carry the same `-- <reason>`.
+- The commit reviewer must agree with the reason; if it doesn't, that's a finding.
+- `arch:check` counts exceptions per rule, and fails on a disable comment without a reason.
+- If the same rule needs exceptions in three or more places, the rule is probably wrong: propose changing it (ADR 046, decision 8) instead of adding another.
+- The sync rules (§4) and the layer contracts (§2) protect data, so don't make exceptions to them on your own. Raise the case with the owner before writing the code.
