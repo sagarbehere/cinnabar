@@ -19,6 +19,11 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ## 2026-10-01: the cost of the review gate (ADR 047)
 
+- **Issue:** the first unit of work under ADR 047 took two review passes, but the review log showed one, because only the final pass was recorded.
+  - **Class:** a measurement that only sees the successful end of a process.
+  - **Guidance change:** the checklist says to record every pass, findings and all.
+  - **Commit:** this entry's commit.
+
 - **Issue:** the owner pointed out that a review on every commit makes each commit slow, and the wait grows. Agents would then commit less, in bigger and harder-to-review commits.
   - **Class:** a guard whose cost shapes behaviour against its own purpose.
   - **Guidance change:**
