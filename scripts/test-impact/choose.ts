@@ -103,7 +103,9 @@ export function vueBlock(text: string, line: number): 'script' | 'template' | 's
  */
 export function isTextOnly(hunk: Hunk): boolean {
   if (hunk.removed.length !== hunk.added.length || hunk.removed.length === 0) return false;
-  const shape = (l: string) => l.replace(/>[^<>{}]*</g, '><').replace(/^[^<>{}]*</, '<').replace(/>[^<>{}]*$/, '>').replace(/(\s[\w-]+)="[^"{}]*"/g, '$1=""');
+  // Attributes tests locate elements by (class, id, role, type, …) aren't text: a change to them is code.
+  const shape = (l: string) => l.replace(/>[^<>{}]*</g, '><').replace(/^[^<>{}]*</, '<').replace(/>[^<>{}]*$/, '>')
+    .replace(/(\s(?!(?:class|id|role|type|name|for|data-[\w-]+)=)[\w-]+)="[^"{}]*"/g, '$1=""');
   return hunk.removed.every((r, i) => shape(r) === shape(hunk.added[i] as string) && !/[{}]/.test(r + (hunk.added[i] as string)));
 }
 
@@ -174,7 +176,9 @@ export function choose(input: ChooseInput): Choice {
     const mappable = map.mappable[path];
     for (const h of c.hunks) {
       if ([...h.removed, ...h.added].every((l) => TRIVIAL.test(l))) continue; // blank lines and comments
-      for (const t of textsIn(h.removed)) removedTexts.add(t);
+      // Text the change removed: on the old lines and no longer on the new ones.
+      const kept = new Set(textsIn(h.added));
+      for (const t of textsIn(h.removed)) if (!kept.has(t)) removedTexts.add(t);
       const lines = touchedOldLines(h);
       if (path.endsWith('.vue') && c.oldText) {
         const blocks = new Set(lines.map((l) => vueBlock(c.oldText as string, l)));

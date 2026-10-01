@@ -91,6 +91,16 @@ describe('choosing end-to-end tests (ADR 042)', () => {
     // A changed binding or tag isn't text-only.
     expect(isTextOnly(hunk(7, ['  <span :title="x">Hi</span>'], ['  <span :title="y">Hi</span>']))).toBe(false);
     expect(isTextOnly(hunk(6, ['  <button>Save view</button>'], ['  <a>Save view</a>']))).toBe(false);
+    expect(isTextOnly(hunk(6, ['  <b class="x" title="Old">A</b>'], ['  <b class="y" title="Old">A</b>']))).toBe(false); // a class is code
+    expect(isTextOnly(hunk(6, ['  <b class="x" title="Old">A</b>'], ['  <b class="x" title="New">A</b>']))).toBe(true);
+  });
+
+  it('only text the change removed counts, not text still on the new line (found 2026-10-01: type="button")', () => {
+    const vue = 'packages/ui/src/components/TaskRow.vue';
+    const old = VUE.replace('<button>Save view</button>', '<button type="button" class="empty-button">Save view</button>');
+    const h = hunk(6, ['  <button type="button" class="empty-button">Save view</button>'], ['  <button type="button" class="empty-button">Save the view</button>']);
+    const c = choose(input([change(vue, [h], { oldText: old })], { testSources: { 'tests/e2e/a.spec.ts': "'Save view'", 'tests/e2e/b.spec.ts': "type: 'button'" } }));
+    expect(c).toMatchObject({ mode: 'some', files: ['tests/e2e/a.spec.ts'] });
   });
 
   it('text a test might look for: strings and text between tags', () => {
