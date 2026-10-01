@@ -215,6 +215,18 @@ All three go in `docs/guidance-log.md` as one entry: the date, the issue, the cl
 
 This replaces decision 2's rule 5 ("never weaken a guard rail without an ADR") for single cases. Raising the baseline, disabling a rule globally, or `--no-verify` still need an ADR the owner accepted.
 
+### Implementation notes (2026-10-01)
+
+- The ownership checks live in `scripts/arch/signatures.ts`, not a file named `owners.ts`.
+- Size rules count how far over the limit they are, and jscpd counts duplicated lines. `arch:check` reports these separately from the violation count.
+- Exceptions use each tool's own comment (`docs/architecture.md` §7) and are counted per rule.
+- **The baseline is checked against the committed one:** no count, per rule and file, may rise, however the file was changed. During a merge the reference is the larger of the two parents' counts.
+- **Raising, as this ADR requires, needs an accepted ADR that names the rule:** `npm run arch:check -- --raise <rule> --adr <NNN>`, recorded in `scripts/arch/raises.json`. That also covers a new rule taking on today's violations.
+- **Per file, nothing can be added without such a raise.** Code moved into a new file must meet every rule. Splitting `store.ts` is when its problems get fixed.
+- Counts below the baseline must be ratcheted in the same commit (`arch:check` fails otherwise), so no slack is left behind.
+- The Claude Code hook covers Bash and the file-editing tools, and fails closed on any error.
+- The first commit reviews found these refinements (`docs/guidance-log.md`).
+
 ## Consequences
 
 - Each commit takes longer: one review, and sometimes a second one, before it. This is the owner's choice. Its cost should show in `npm run test:report` alongside the other timings.

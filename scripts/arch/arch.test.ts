@@ -1,0 +1,156 @@
+import { describe, expect, it } from 'vitest';
+import { increases, overBy, ratchet, summary, total, type Counts } from './baseline';
+import { scanFile, signaturesFor, suppressions } from './scan';
+import { SIGNATURES, type Signature } from './signatures';
+
+const sig: Signature = { id: 'plural', pattern: /=== 1 \? '' : 's'/, scope: ['packages/*/src/**/*.ts'], allowed: ['packages/core/src/plural.ts'], owner: 'plural()' };
+
+describe('the ratchet (ADR 046)', () => {
+  const baseline: Counts = { 'eslint/max-lines': { 'a.ts': 10, 'b.ts': 3 } };
+
+  it('passes when nothing rose, and fails on a rise, a new file or a new rule', () => {
+    expect(increases(baseline, { 'eslint/max-lines': { 'a.ts': 9 } })).toEqual([]);
+    expect(increases(baseline, { 'eslint/max-lines': { 'a.ts': 11 }, 'eslint/complexity': { 'c.ts': 1 } })).toEqual([
+      { rule: 'eslint/complexity', file: 'c.ts', baseline: 0, current: 1 },
+      { rule: 'eslint/max-lines', file: 'a.ts', baseline: 10, current: 11 },
+    ]);
+  });
+
+  it('only ever lowers the baseline, and drops entries that reach 0', () => {
+    const lowered = ratchet(baseline, { 'eslint/max-lines': { 'a.ts': 4, 'b.ts': 9 }, 'eslint/complexity': { 'c.ts': 2 } });
+    expect(lowered).toEqual({ 'eslint/max-lines': { 'a.ts': 4, 'b.ts': 3 } });
+    expect(ratchet(baseline, {})).toEqual({});
+    expect(total(baseline)).toBe(13);
+  });
+
+  it('keeps its three units apart: violations, how far over the size limits, duplicated lines', () => {
+    expect(summary({ 'owner/clock-now': { 'a.ts': 2 }, 'eslint/max-lines': { 'a.ts': 300 }, 'dup/jscpd': { 'a.ts': 40 } })).toEqual({ violations: 2, overLimits: 300, duplicatedLines: 40 });
+  });
+
+  it('counts a size rule by how far it is over the limit', () => {
+    expect(overBy('File has too many lines (1835). Maximum allowed is 400.')).toBe(1435);
+    expect(overBy("Function 'run' has a complexity of 22. Maximum allowed is 15.")).toBe(7);
+    expect(overBy('Promises must be awaited.')).toBe(1);
+  });
+});
+
+describe('ownership signatures (ADR 046)', () => {
+  it("apply only in scope, and never to the owner's own file", () => {
+    expect(signaturesFor('packages/ui/src/x.ts', [sig])).toEqual([sig]);
+    expect(signaturesFor('packages/core/src/plural.ts', [sig])).toEqual([]);
+    expect(signaturesFor('scripts/x.ts', [sig])).toEqual([]);
+    expect(signaturesFor('packages/ui/src/x.test.ts', [sig])).toEqual([]);
+  });
+
+  it('find a hit, unless a reasoned exception sits on the line or the line above', () => {
+    const text = [
+      "a = n === 1 ? '' : 's';",
+      '// arch-exception(plural): a unit, not English',
+      "b = n === 1 ? '' : 's';",
+      "c = n === 1 ? '' : 's'; // arch-exception(plural):",
+    ].join('\n');
+    const r = scanFile('packages/ui/src/x.ts', text, [sig]);
+    expect(r.hits.map((h) => h.line)).toEqual([1, 4]);
+    expect(r.exceptions.map((h) => h.line)).toEqual([3]);
+  });
+
+  it('look in test files only for the suppression rules', () => {
+    const disable = SIGNATURES.find((s) => s.id === 'suppression-without-reason');
+    expect(signaturesFor('packages/core/src/x.test.ts', SIGNATURES)).toEqual([disable, SIGNATURES.find((s) => s.id === 'exception-without-reason')]);
+  });
+
+  it("count each tool's reasoned exceptions by the rule they set aside", () => {
+    const text = [
+      '// eslint-disable-next-line max-params, complexity -- a callback signature we don\'t own',
+      '/* stylelint-disable-next-line no-descending-specificity -- the hover state must win */',
+      '// jscpd:ignore-start -- two parsers that only look alike',
+      '// eslint-disable-next-line max-params',
+      '// eslint-disable-next-line -- a blanket one, still counted',
+    ].join('\n');
+    expect(suppressions('a.ts', text).map((h) => `${h.line} ${h.rule}`)).toEqual([
+      '1 eslint/max-params', '1 eslint/complexity', '2 stylelint/no-descending-specificity', '3 dup/jscpd', '5 eslint/(every rule)',
+    ]);
+  });
+
+  it('flag a suppression or an exception that gives no reason', () => {
+    const text = [
+      '// eslint-disable-next-line max-params',
+      '// eslint-disable-next-line max-params -- an adapter for a callback signature',
+      '// arch-exception(plural):',
+      '// arch-exception(plural): fine here',
+    ].join('\n');
+    const rules = scanFile('scripts/x.ts', text, SIGNATURES).hits.map((h) => `${h.line} ${h.rule}`);
+    expect(rules).toEqual(['1 owner/suppression-without-reason', '3 owner/exception-without-reason']);
+  });
+
+  it('name an owner for every signature, and the owner path appears in docs/architecture.md or is a test helper', async () => {
+    const { readFileSync } = await import('node:fs');
+    const guide = readFileSync(new URL('../../docs/architecture.md', import.meta.url), 'utf8');
+    for (const s of SIGNATURES) {
+      expect(s.owner.length).toBeGreaterThan(0);
+      for (const path of s.allowed) {
+        const named = guide.includes(path) || guide.includes(path.replace(/^packages\/(\w+)\/src\//, '$1/')) || path.startsWith('scripts/') || path.startsWith('tests/');
+        expect(named, `${s.id}: ${path} isn't named in docs/architecture.md`).toBe(true);
+      }
+    }
+  });
+});
+
+describe('docs/architecture.md, the ownership map (ADR 046)', () => {
+  it('names owner files that exist, except in rows still to build', async () => {
+    const { existsSync, readFileSync } = await import('node:fs');
+    const root = new URL('../../', import.meta.url);
+    const guide = readFileSync(new URL('docs/architecture.md', root), 'utf8');
+    const rows = guide.split('\n').filter((l) => l.startsWith('| ') && !l.includes('(to build'));
+    const paths = rows.flatMap((l) => [...l.matchAll(/`((?:packages|apps|scripts|tests)\/[\w./-]+\.(?:ts|vue|css|mjs|json))`/g)].map((m) => m[1] as string));
+    expect(paths.length).toBeGreaterThan(5);
+    for (const p of paths) expect(existsSync(new URL(p, root)), `${p} is named in the map but doesn't exist`).toBe(true);
+  });
+});
+
+describe('periodic architecture reviews (ADR 046)', async () => {
+  const { daysBetween, lastReviewDate, phaseExitProblem, reviewReminder } = await import('./periodic');
+
+  it('lets a phase end only after a review dated on or after the day it began', () => {
+    expect(phaseExitProblem('2026-10-01', '2026-10-01')).toBeNull();
+    expect(phaseExitProblem('2026-10-01', '2026-09-30')).toMatch(/dated 2026-10-01 or later/);
+    expect(phaseExitProblem('2026-10-01', null)).toMatch(/the last is none/);
+  });
+
+  it('finds the newest report and reminds after 7 days', () => {
+    expect(lastReviewDate(['prompt.md', '2026-09-20-architecture-review.md', '2026-10-01-architecture-review.md', '2026-10-01-decisions.md'])).toBe('2026-10-01');
+    expect(lastReviewDate(['prompt.md'])).toBeNull();
+    expect(daysBetween('2026-10-01', '2026-10-08')).toBe(7);
+    expect(reviewReminder('2026-10-01', '2026-10-07')).toBeNull();
+    expect(reviewReminder('2026-10-01', '2026-10-08')).toMatch(/7 days ago/);
+    expect(reviewReminder(null, '2026-10-08')).toMatch(/no architecture review/);
+  });
+});
+
+describe('what the baseline may hold (ADR 046)', async () => {
+  const { maxCounts, raiseProblems, unjustifiedRaises } = await import('./allowance');
+  const committedBaseline: Counts = { 'eslint/complexity': { 'store.ts': 10 } };
+
+  it('lets no count rise per rule and file, so an allowance can\'t be shifted to another file', () => {
+    expect(unjustifiedRaises({ 'eslint/complexity': { 'store.ts': 9 } }, committedBaseline, [])).toEqual([]);
+    expect(unjustifiedRaises({ 'eslint/complexity': { 'store.ts': 6, 'state/drag.ts': 4 } }, committedBaseline, [])[0]).toMatch(/state\/drag.ts: 4 .* 0 committed/);
+    expect(unjustifiedRaises({ 'eslint/no-empty': { 'a.ts': 1 } }, committedBaseline, [])[0]).toMatch(/eslint\/no-empty in a.ts: 1 .* 0 committed/);
+  });
+
+  it('allows a raise only when a new raise cites an accepted ADR that names the rule', () => {
+    expect(unjustifiedRaises({ 'eslint/no-empty': { 'a.ts': 1 } }, committedBaseline, [{ rule: 'eslint/no-empty', adr: '047', date: 'd' }])).toEqual([]);
+    const raise = { rule: 'eslint/no-empty', adr: '047', date: 'd' };
+    expect(raiseProblems(raise, null)).toEqual(["ADR 047 doesn't exist"]);
+    expect(raiseProblems(raise, '- Status: proposed\nabout eslint/no-empty')).toEqual(["ADR 047 isn't accepted"]);
+    expect(raiseProblems(raise, '- Status: accepted (by owner)\nabout something else')).toEqual(["ADR 047 doesn't name eslint/no-empty"]);
+    expect(raiseProblems(raise, '- Status: accepted (by owner)\nwe adopt eslint/no-empty')).toEqual([]);
+    const lines = { rule: 'eslint/max-lines', adr: '047', date: 'd' };
+    expect(raiseProblems(lines, '- Status: accepted (by owner)\nwe raise `eslint/max-lines-per-function`')).toEqual(["ADR 047 doesn't name eslint/max-lines"]);
+    expect(raiseProblems(lines, '- Status: accepted (by owner)\nwe raise `eslint/max-lines` for store.ts')).toEqual([]);
+  });
+
+  it("during a merge, takes the larger of the two parents' counts", () => {
+    expect(maxCounts({ r: { a: 3 } }, { r: { a: 1, b: 4 } })).toEqual({ r: { a: 3, b: 4 } });
+  });
+
+});

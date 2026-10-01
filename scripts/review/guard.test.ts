@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import { fileRefusal, refusal } from './guard.mjs';
+
+const NO_VERIFY = ['--no', 'verify'].join('-');
+const BASELINE = ['scripts/arch', 'baseline.json'].join('/');
+
+describe('the agent guard (ADR 046)', () => {
+  it('refuses skipping the git hooks, also inside a flag cluster', () => {
+    for (const c of [`git commit ${NO_VERIFY} -m x`, 'git commit -n -m x', 'git commit -nm x', 'git commit -anm x', `git push ${NO_VERIFY}`, `git add . && git commit -n -m x`, 'git -C /repo commit -n -m x', `git -C . commit ${NO_VERIFY}`]) {
+      expect(refusal(c), c).toMatch(/skips the git hooks/);
+    }
+    expect(refusal('LEFTHOOK=0 git commit -m x')).toMatch(/turns the git hooks off/);
+    expect(refusal('git config core.hooksPath /dev/null')).toMatch(/turns the git hooks off/);
+    expect(refusal('LEFTHOOK=false git commit -m x')).toMatch(/turns the git hooks off/);
+  });
+
+  it('refuses editing the baseline by hand, by any shell route', () => {
+    for (const c of [`echo {} > ${BASELINE}`, `sed -i '' s/1/0/ ${BASELINE}`, `rm ${BASELINE}`, `cp /tmp/x ${BASELINE}`, `mv /tmp/x ${BASELINE}`]) {
+      expect(refusal(c), c).toMatch(/baseline by hand/);
+    }
+  });
+
+  it('refuses the editing tools on the baseline', () => {
+    expect(fileRefusal(`/repo/${BASELINE}`)).toMatch(/arch:ratchet/);
+    expect(fileRefusal('/repo/scripts/arch/check.ts')).toBeNull();
+    expect(fileRefusal(undefined)).toBeNull();
+  });
+
+  it('lets through what is allowed: reading, other flags, quoted text', () => {
+    for (const c of [
+      `cat ${BASELINE}`,
+      `grep total ${BASELINE} 2>/dev/null`,
+      `git diff ${BASELINE} > /tmp/d.txt`,
+      'git config core.hooksPath',
+      'git config core.hooksPath && echo ok',
+      `cp ${BASELINE} /tmp/x`,
+      `git checkout --ours ${BASELINE}`,
+      'git merge -n main',
+      'git push -n origin main',
+      'git rebase -n main',
+      'git commit -m "x -n y"',
+      `git commit -m 'mentions ${NO_VERIFY} in prose'`,
+      'git commit -F msg.txt',
+      'git commit --amend -m x',
+      'npm run verify:fast',
+      'ls -n',
+    ]) {
+      expect(refusal(c), c).toBeNull();
+    }
+  });
+});

@@ -114,6 +114,13 @@ describe('checkDiff', () => {
     expect(checkDiff(changed, '', false).warnings[0]).toMatch(/visual-change/);
   });
 
+  it('watches apps/ and the Tauri shell as code too (ADR 046, Q21)', () => {
+    for (const path of ['apps/app/src/store.ts', 'apps/app/src/App.vue', 'apps/app/src-tauri/tauri.conf.json']) {
+      expect(checkDiff([path], 'feat: x', true).errors[0], path).toMatch(/without a docs\/spec or docs\/adr change/);
+    }
+    expect(checkDiff(['apps/app/src/store.test.ts', 'scripts/verify-fast.ts'], 'test: x', true).errors).toEqual([]);
+  });
+
   it('passes when spec, tests and code change together', () => {
     const r = checkDiff(['docs/spec/views.md', 'packages/core/src/drop.ts', 'packages/core/src/drop.test.ts'], '', true);
     expect(r).toEqual({ errors: [], warnings: [], info: [] });

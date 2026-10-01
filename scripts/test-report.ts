@@ -8,6 +8,7 @@
  */
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
+import { architectureReport } from './arch/report';
 import { checkEscapes, flakyTests, slowerTests, slowest } from './test-impact/analysis';
 import { readMap } from './test-impact/gather';
 import { budgetScale, FAST_BUDGET_SECONDS, MAX_MAP_AGE, SLOWER_FACTOR, SLOWER_MIN_MS } from './test-impact/paths';
@@ -103,4 +104,5 @@ else {
   }
   lines.push(`Coverage map: ${map.tests.length} tests, recorded ${map.recordedAt.slice(0, 16).replace('T', ' ')} on ${map.machine} at ${map.commit.slice(0, 7)}, ${age} commits old (limit ${MAX_MAP_AGE})`);
 }
+lines.push('', ...architectureReport(repo, new Date().toISOString().slice(0, 10)));
 console.log(lines.join('\n'));

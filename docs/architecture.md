@@ -23,7 +23,7 @@ Every concept has exactly one owner. Before writing code:
 2. search the code for an existing implementation;
 3. extend the owner, and never copy it.
 
-If the owner doesn't fit your case, change the owner in the same commit. If a concept has no row, add one in the same commit (or ask, when the right owner isn't clear). `scripts/arch/owners.ts` checks, for the concepts it can recognise, that they appear only in their owner.
+If the owner doesn't fit your case, change the owner in the same commit. If a concept has no row, add one in the same commit (or ask, when the right owner isn't clear). `scripts/arch/signatures.ts` lists, for the concepts it can recognise, a code pattern that may appear only in its owner; `arch:check` counts every other occurrence.
 
 ### Domain
 
@@ -81,8 +81,9 @@ If the owner doesn't fit your case, change the owner in the same commit. If a co
 | Fixture and seed data | `@cinnabar/core/seed`; `FIXTURE_PROPERTIES` and `FIXTURE_TODAY` in `packages/filter/src/testing.ts` | built through core's Tx functions | *(to build: R-39, Q22)* |
 | Sync tests | two Evolu replicas and a local relay; one adapter contract suite | | *(to build: R-40)* |
 | E2E helpers | `tests/e2e/support.ts` (to become `tests/e2e/support/`) | `APP`, `lingerMs`, `syncedChange`; later `key()`, `pane()`, `appHandle()` | *(extend: R-41)* |
-| Script helpers: path classes, spec IDs, git | `scripts/lib/` | `isCode`, `isDocsOnly`, `git()` | *(to build: R-41)* |
-| Architecture checks | `scripts/arch/` | `npm run arch:check`, `npm run arch:ratchet` | exists (ADR 046) |
+| Script helpers: path kinds, test globs, git | `scripts/lib/paths.ts`, `scripts/lib/git.ts` | `isCode`, `isDocs`, `isTestFile`, `TEST_GLOBS`, `git()` (throws unless `allowFail`) | exists; spec-ID parsing and the other copies move here *(R-41)* |
+| Architecture checks | `scripts/arch/` (`signatures.ts` for ownership patterns) | `npm run arch:check`, `npm run arch:ratchet` | exists (ADR 046) |
+| The commit review gate | `scripts/review/` | `npm run review:record`; the `commit-msg` hook | exists (ADR 046) |
 
 ---
 
@@ -184,15 +185,28 @@ These rules hold from now on, not only in Phase 4. Every device writes independe
 
 ## 6. Guard rails
 
-`npm run arch:check` (part of `verify:quick`) runs the structural checks:
-- dependency rules, extra ESLint rules, size limits;
-- duplication (jscpd), unused code (knip), stylelint on `.vue` files;
-- the ownership signatures.
+`npm run arch:check` runs the structural checks. It is part of `verify:quick` and of the pre-commit hook.
+- ESLint (`eslint.arch.config.js`): size limits, complexity, `no-floating-promises`, no empty `catch`.
+- stylelint (`stylelint.arch.config.js`): the colour rules on `.vue` files too, and radii, font sizes, font families and shadows from tokens.
+- dependency-cruiser (`.dependency-cruiser.arch.mjs`): `apps/` never imports `tests/`; Evolu only in storage.
+- jscpd (duplicated lines) and knip (unused files, exports and dependencies).
+- The ownership signatures (`scripts/arch/signatures.ts`), and spec IDs whose only tests are end-to-end.
 
-It compares the number of violations per rule and per file with `scripts/arch/baseline.json`:
+It compares the results per rule and per file with `scripts/arch/baseline.json`:
 - **It fails** if any count rises, or if a new file or a new rule has violations.
 - **After fixing violations,** run `npm run arch:ratchet`, which lowers the baseline (it never raises it), and commit the result.
-- **Raising the baseline** needs an ADR the owner accepted.
+- **The baseline itself is checked against the committed one:** no count, per rule and file, may rise, however the file was changed. A Claude Code hook also refuses hand edits.
+- **Code moved into a new file meets every rule.** Nothing can be added to the baseline for a file without a raise. When splitting `store.ts`, fix each extracted module's problems as you go.
+- **Counts below the baseline** must be ratcheted (`npm run arch:ratchet`) in the same commit; `arch:check` fails until they are. That way no slack is left for a file to get worse again.
+- **Raising a rule's total** (a new rule taking on today's violations, or a real raise) needs an ADR the owner accepted that names the rule: `npm run arch:check -- --raise <rule> --adr <NNN>`. It is recorded in `scripts/arch/raises.json`, and `arch:check` refuses a raise whose ADR is missing, not accepted, or doesn't name the rule.
+- **A merge conflict in the baseline:** take either side (`git checkout --ours scripts/arch/baseline.json`), then `npm run arch:ratchet`. During a merge, the reference is the larger of the two parents' counts. If the other side recorded a raise in `scripts/arch/raises.json`, take that side's baseline instead. If both sides raised, take one and re-run the other's `--raise`.
+
+The counts come in three units, reported separately:
+- **violations:** each occurrence counts 1;
+- **how far over the size limits:** lines over a size limit, points over the complexity limit, parameters over the limit;
+- **duplicated lines.**
+
+So a file that's too long can't get longer, and shrinking it shows as progress.
 
 **Size limits:**
 - 400 lines per `.ts` file and 500 per `.vue` file (blank lines and comments not counted);
@@ -202,14 +216,18 @@ It compares the number of violations per rule and per file with `scripts/arch/ba
 
 ## 7. Exceptions
 
-A rule may give a worse result in a specific case, for example a "duplicate" that is really two different concepts that happen to look alike. In that case, write a local exception where it applies:
+A rule may give a worse result in a specific case, for example a "duplicate" that is really two different concepts that happen to look alike. In that case, write a local exception where it applies, with each tool's own comment and always a reason:
 
-```ts
-// arch-exception(<rule>): <why this case differs>
-```
+| Rule from | Exception |
+|---|---|
+| An ownership signature (`owner/…`) | `// arch-exception(<signature id>): <why>` on the line or the line above |
+| ESLint (`eslint/…`) | `// eslint-disable-next-line <rule> -- <why>` |
+| stylelint (`stylelint/…`) | `/* stylelint-disable-next-line <rule> -- <why> */` |
+| jscpd (`dup/jscpd`) | `// jscpd:ignore-start -- <why>` … `// jscpd:ignore-end` |
+| dependency-cruiser, knip | none: change the code or the rule |
 
-ESLint's own disable comment must carry the same `-- <reason>`.
-- The commit reviewer must agree with the reason; if it doesn't, that's a finding.
-- `arch:check` counts exceptions per rule, and fails on a disable comment without a reason.
-- If the same rule needs exceptions in three or more places, the rule is probably wrong: propose changing it (ADR 046, decision 8) instead of adding another.
+- A suppression or exception without a reason is itself a violation.
+- `arch:check` and `npm run test:report` show the exceptions per rule.
+- The commit reviewer must agree with each reason; if it doesn't, that's a finding.
+- If the same rule needs three or more exceptions, the rule is probably wrong: propose changing it (ADR 046, decision 8) instead of adding another.
 - The sync rules (§4) and the layer contracts (§2) protect data, so don't make exceptions to them on your own. Raise the case with the owner before writing the code.

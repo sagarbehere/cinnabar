@@ -17,6 +17,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, hostname } from 'node:os';
 import { join } from 'node:path';
+import { lastReviewDate, reportNames, reviewReminder } from './arch/periodic';
 import { checkEscapes, flakyTests, onlyDocsChanged, passedFullRuns, slowerTests } from './test-impact/analysis';
 import { SLOWER_FACTOR, SLOWER_MIN_MS } from './test-impact/paths';
 import { appendRun, readRuns, resultsFromReport, type RunRecord } from './test-impact/runlog';
@@ -85,4 +86,6 @@ for (const f of flakyTests([...runs, record], new Date())) {
 for (const s of slowerTests(record, runs, SLOWER_FACTOR, SLOWER_MIN_MS)) {
   console.log(`verify:commit: SLOWER: ${s.id} (${s.project}) “${s.title}” took ${(s.duration / 1000).toFixed(1)} s, usually ${(s.usual / 1000).toFixed(1)} s.`);
 }
+const reviewDue = reviewReminder(lastReviewDate(reportNames(here)), new Date().toISOString().slice(0, 10));
+if (reviewDue) console.log(`verify:commit: REVIEW DUE: ${reviewDue}`);
 process.exit(status ?? 1);

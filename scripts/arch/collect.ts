@@ -1,0 +1,131 @@
+/**
+ * Runs the structural checks (ADR 046) and turns their findings into counts per rule and file:
+ * ESLint (eslint.arch.config.js), stylelint (stylelint.arch.config.js), dependency-cruiser
+ * (.dependency-cruiser.arch.mjs), jscpd (duplicated lines), knip (unused code) and the ownership
+ * signatures. A tool that fails to run is an error, never an empty result.
+ */
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, relative } from 'node:path';
+import fg from 'fast-glob';
+import { add, overBy, type Counts } from './baseline';
+import { TEST_GLOBS } from '../lib/paths';
+import { collectTestRefs, parseSpecIds, type SourceFile } from '../spec-check/lib';
+import { scanFile, suppressions, type Hit } from './scan';
+import { SIGNATURES } from './signatures';
+
+export interface Collected {
+  counts: Counts;
+  exceptions: Hit[];
+}
+
+/** Runs a tool and returns its stdout (or stderr, for tools that report there). */
+function tool(repo: string, args: string[], output: 'stdout' | 'stderr' = 'stdout'): string {
+  const r = spawnSync('npx', args, { cwd: repo, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+  const text = output === 'stdout' ? r.stdout : r.stderr;
+  if (r.error || !text?.trim()) throw new Error(`arch:check: \`npx ${args.join(' ')}\` produced no report (exit ${r.status}).\n${r.stderr ?? ''}`);
+  return text;
+}
+
+const rel = (repo: string, path: string) => relative(repo, path).replaceAll('\\', '/');
+const json = <T>(text: string): T => JSON.parse(text.slice(text.search(/[[{]/))) as T;
+
+function eslint(repo: string, counts: Counts): void {
+  const report = json<{ filePath: string; messages: { ruleId: string | null; message: string }[] }[]>(
+    tool(repo, ['eslint', '-c', 'eslint.arch.config.js', '-f', 'json', 'apps', 'packages', 'scripts']),
+  );
+  for (const f of report) {
+    for (const m of f.messages) {
+      if (m.ruleId === null) throw new Error(`arch:check: ESLint couldn't parse ${f.filePath}: ${m.message}`);
+      add(counts, `eslint/${m.ruleId}`, rel(repo, f.filePath), overBy(m.message));
+    }
+  }
+}
+
+function stylelint(repo: string, counts: Counts): void {
+  const report = json<{ source: string; warnings: { rule: string }[] }[]>(
+    tool(repo, ['stylelint', 'packages/**/*.{css,vue}', 'apps/**/*.vue', '--config', 'stylelint.arch.config.js', '-f', 'json'], 'stderr'),
+  );
+  for (const f of report) for (const w of f.warnings) add(counts, `stylelint/${w.rule}`, rel(repo, f.source));
+}
+
+function depcruise(repo: string, counts: Counts): void {
+  const report = json<{ summary: { violations: { rule: { name: string }; from: string }[] } }>(
+    tool(repo, ['depcruise', 'apps', 'packages', 'scripts', '--config', '.dependency-cruiser.arch.mjs', '--output-type', 'json']),
+  );
+  for (const v of report.summary.violations) add(counts, `deps/${v.rule.name}`, v.from);
+}
+
+function jscpd(repo: string, counts: Counts): void {
+  const dir = mkdtempSync(join(tmpdir(), 'arch-jscpd-'));
+  try {
+    tool(repo, [
+      'jscpd', 'packages', 'apps', 'scripts', 'tests', '--min-lines', '8', '--min-tokens', '60', '--silent',
+      '--ignore', '**/node_modules/**,**/dist/**,**/*.test.ts,**/generated/**,**/__snapshots__/**,**/*.json,**/*.md,**/src-tauri/target/**',
+      '--reporters', 'json', '--output', dir,
+    ], 'stdout');
+    const report = JSON.parse(readFileSync(join(dir, 'jscpd-report.json'), 'utf8')) as {
+      duplicates: { firstFile: { name: string; start: number; end: number }; secondFile: { name: string; start: number; end: number } }[];
+    };
+    for (const d of report.duplicates) {
+      for (const side of [d.firstFile, d.secondFile]) add(counts, 'dup/jscpd', side.name, side.end - side.start + 1);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+function knip(repo: string, counts: Counts): void {
+  const report = json<{ issues: Record<string, unknown>[] }>(tool(repo, ['knip', '--reporter', 'json', '--no-exit-code']));
+  for (const issue of report.issues) {
+    const file = String(issue.file);
+    for (const [kind, value] of Object.entries(issue)) {
+      const n = Array.isArray(value) ? value.length : value && typeof value === 'object' ? Object.keys(value).length : 0;
+      if (kind !== 'file' && kind !== 'owners') add(counts, `unused/${kind}`, file, n);
+    }
+  }
+}
+
+const SOURCES = ['packages/*/src/**/*.{ts,vue,css}', 'apps/*/src/**/*.{ts,vue}', 'scripts/**/*.{ts,mjs}', 'tests/**/*.ts'];
+
+/** Ownership signatures (counted) and every reasoned exception, by rule. */
+function signatures(repo: string, counts: Counts): Hit[] {
+  const exceptions: Hit[] = [];
+  for (const file of fg.sync(SOURCES, { cwd: repo, ignore: ['**/node_modules/**'] }).sort()) {
+    const text = readFileSync(join(repo, file), 'utf8');
+    const r = scanFile(file, text, SIGNATURES);
+    for (const h of r.hits) add(counts, h.rule, h.file);
+    exceptions.push(...r.exceptions, ...suppressions(file, text));
+  }
+  return exceptions;
+}
+
+/** Only the exceptions, without running the tools (for npm run test:report). */
+export const exceptionsOnly = (repo: string): Hit[] => signatures(repo, {});
+
+const read = (repo: string, globs: string[]): SourceFile[] =>
+  fg.sync(globs, { cwd: repo, ignore: ['**/node_modules/**'] }).sort().map((path) => ({ path, content: readFileSync(join(repo, path), 'utf8') }));
+
+/** ADR 046, decision 6: spec IDs whose only tests are end-to-end, counted per spec file. */
+function e2eOnly(repo: string, counts: Counts): void {
+  const errors: string[] = [];
+  const ids = parseSpecIds(read(repo, ['docs/spec/*.md']), errors);
+  if (errors.length) throw new Error(`arch:check: the spec doesn't parse (run npm run spec:check): ${errors.join('; ')}`);
+  const refs = collectTestRefs(read(repo, TEST_GLOBS));
+  for (const id of ids) {
+    const where = refs.get(id.id) ?? [];
+    if (where.length && where.every((f) => f.startsWith('tests/e2e/'))) add(counts, 'tests/e2e-only-spec-id', id.file);
+  }
+}
+
+export function collect(repo: string): Collected {
+  const counts: Counts = {};
+  eslint(repo, counts);
+  stylelint(repo, counts);
+  depcruise(repo, counts);
+  jscpd(repo, counts);
+  knip(repo, counts);
+  e2eOnly(repo, counts);
+  return { counts, exceptions: signatures(repo, counts) };
+}

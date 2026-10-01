@@ -3,6 +3,7 @@
  * Pure functions only; file and git access live in scripts/spec-check.ts.
  */
 import { parse as parseYaml } from 'yaml';
+import { isCode, isTestFile } from '../lib/paths';
 
 export const AREAS = ['DATA', 'FILT', 'INV', 'VIEW', 'DROP', 'TREE', 'PROP', 'CMD', 'UI', 'SYNC', 'AGENT', 'EXP'] as const;
 
@@ -177,18 +178,12 @@ export function checkSpec(
 const WAIVER = /^no-spec-change:\s*\S+/m;
 const VISUAL = /^visual-change:\s*\S+/m;
 
-export function isTestFile(path: string): boolean {
-  return /\.(test|spec)\.ts$/.test(path) || path.startsWith('tests/');
-}
-
 export function checkDiff(changed: string[], commitMessages: string, strict: boolean): Report {
   const report: Report = { errors: [], warnings: [], info: [] };
   const specChanged = changed.some((p) => p.startsWith('docs/spec/'));
   const adrChanged = changed.some((p) => p.startsWith('docs/adr/'));
   const testChanged = changed.some(isTestFile);
-  const codeChanged = changed.some(
-    (p) => p.startsWith('packages/') && !isTestFile(p) && /\.(ts|vue|css)$/.test(p),
-  );
+  const codeChanged = changed.some(isCode); // packages, apps and the Tauri shell (ADR 046, Q21)
 
   const problems: string[] = [];
   // [UI-28] Updated visual snapshots need an explicit reason.
@@ -198,7 +193,7 @@ export function checkDiff(changed: string[], commitMessages: string, strict: boo
     else report.warnings.push(message);
   }
   if (specChanged && !testChanged) problems.push('docs/spec changed but no test changed');
-  if (codeChanged && !specChanged && !adrChanged) problems.push('code in packages/ changed without a docs/spec or docs/adr change');
+  if (codeChanged && !specChanged && !adrChanged) problems.push('code (packages/ or apps/) changed without a docs/spec or docs/adr change');
   if (problems.length === 0) return report;
 
   if (WAIVER.test(commitMessages)) {

@@ -1,18 +1,22 @@
 /**
- * npm run spec:check [-- --staged]
+ * npm run spec:check [-- --staged | --no-diff | --message-file <file>]
  * npm run phase:exit   (also requires tests for every ID of the current phase)
+ *
+ * `--message-file` is the commit-msg hook: the staged change against that message, strictly (ADR 046).
+ * `--no-diff` skips the diff rule (the pre-commit hook, where the message doesn't exist yet).
  *
  * 1. Spec IDs ↔ tests (see scripts/spec-check/lib.ts and docs/README.md).
  * 2. Diff rule: spec and code change together. A warning locally; on CI (CI=true) an error
  *    unless a commit in the range has a `no-spec-change: <reason>` line.
  *    CI range: SPEC_CHECK_BASE..HEAD (defaults to HEAD~1).
  */
-import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import fg from 'fast-glob';
+import { lastReviewDate, phaseExitProblem } from './arch/periodic';
+import { git as runGit } from './lib/git';
+import { TEST_GLOBS } from './lib/paths';
 import { checkDiff, checkSpec, type Report, type SourceFile } from './spec-check/lib';
 
-const TEST_GLOBS = ['packages/*/src/**/*.test.ts', 'apps/*/src/**/*.test.ts', 'tests/**/*.{test,spec}.ts'];
 
 function load(globs: string[]): SourceFile[] {
   return fg
@@ -21,33 +25,45 @@ function load(globs: string[]): SourceFile[] {
     .map((path) => ({ path, content: readFileSync(path, 'utf8') }));
 }
 
-function git(...args: string[]): string {
-  try {
-    return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-  } catch {
-    return '';
-  }
-}
+/** git from the repo root; `allowFail` answers '' instead of throwing. */
+const git = (args: string[], allowFail = false): string => (allowFail ? runGit(args, { allowFail }) ?? '' : runGit(args));
 
 function lines(text: string): string[] {
   return text.split('\n').filter(Boolean);
 }
 
+function arg(name: string): string | undefined {
+  const i = process.argv.indexOf(name);
+  return i === -1 ? undefined : process.argv[i + 1];
+}
+
 function diffReport(): Report {
   const empty: Report = { errors: [], warnings: [], info: [] };
-  if (!git('rev-parse', '--verify', 'HEAD')) return empty; // no commits yet
+  if (process.argv.includes('--no-diff') || !git(['rev-parse', '--verify', 'HEAD'], true)) return empty;
+
+  // The commit-msg hook (ADR 046, Q21): the staged change, judged strictly against its own message.
+  const messageFile = arg('--message-file');
+  if (messageFile) return checkDiff(lines(git(['diff', '--cached', '--name-only'])), readFileSync(messageFile, 'utf8'), true);
 
   if (process.env.CI) {
     const base = process.env.SPEC_CHECK_BASE || 'HEAD~1';
-    if (/^0+$/.test(base) || !git('rev-parse', '--verify', `${base}^{commit}`)) return empty;
-    const changed = lines(git('diff', '--name-only', `${base}...HEAD`));
-    return checkDiff(changed, git('log', '--format=%B', `${base}..HEAD`), true);
+    if (/^0+$/.test(base) || !git(['rev-parse', '--verify', `${base}^{commit}`], true)) return empty;
+    const changed = lines(git(['diff', '--name-only', `${base}...HEAD`]));
+    return checkDiff(changed, git(['log', '--format=%B', `${base}..HEAD`]), true);
   }
 
   const changed = process.argv.includes('--staged')
-    ? lines(git('diff', '--cached', '--name-only'))
-    : [...lines(git('diff', '--name-only', 'HEAD')), ...lines(git('ls-files', '--others', '--exclude-standard'))];
+    ? lines(git(['diff', '--cached', '--name-only']))
+    : [...lines(git(['diff', '--name-only', 'HEAD'])), ...lines(git(['ls-files', '--others', '--exclude-standard']))];
   return checkDiff(changed, '', false);
+}
+
+/** ADR 046: leaving a phase needs an architecture review dated on or after the day the phase began. */
+function phaseExitReview(): string[] {
+  if (!process.argv.includes('--phase-exit')) return [];
+  const began = git(['log', '-1', '--format=%cs', '--', 'docs/status.json']);
+  const problem = phaseExitProblem(began, lastReviewDate(readdirSync('docs/reviews')));
+  return problem ? [problem] : [];
 }
 
 const status = JSON.parse(readFileSync('docs/status.json', 'utf8')) as { phase: number };
@@ -55,7 +71,7 @@ const strictCurrent = process.argv.includes('--phase-exit');
 const spec = checkSpec(load(['docs/spec/*.md']), load(TEST_GLOBS), status.phase, { strictCurrent });
 const diff = diffReport();
 
-const errors = [...spec.errors, ...diff.errors];
+const errors = [...spec.errors, ...diff.errors, ...phaseExitReview()];
 for (const w of [...spec.warnings, ...diff.warnings]) console.warn(`warning: ${w}`);
 for (const i of [...spec.info, ...diff.info]) console.log(`spec:check: ${i}`);
 if (errors.length > 0) {

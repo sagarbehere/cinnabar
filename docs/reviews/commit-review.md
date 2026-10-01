@@ -14,6 +14,8 @@ Every commit that changes anything outside `docs/` is reviewed before it is made
 4. After any fix, stage again and run the review again (step 2). The record must match the final diff.
 5. `npm run -s review:record -- <scratch>/review.json` stores the result for the staged diff.
 6. Commit.
+Merges between the two machines carry commits that were already reviewed, so the gate lets a merge through. **After resolving merge conflicts,** review the resolution (`git diff HEAD` before committing the merge) as you would any change: the gate can't see it.
+
 7. If the change fixes an issue (a bug, a finding, an escape), or the reviewer found a class of mistake, add the entry to `docs/guidance-log.md` in the same commit (ADR 046, decision 8). That makes the diff change, so review again.
 
 ## The reviewer
@@ -43,9 +45,9 @@ Read the surrounding code too, not just the diff. Many problems are only visible
    - Does each changed rule have a unit test at the layer that owns it, naming its spec ID? An E2E test alone isn't enough.
    - Do the tests check behaviour through public APIs, not storage tables or private details?
    - Is test data made the way the app makes it?
-8. **Spec and decisions.** Does the code match the spec IDs and ADRs it touches? Does it do something the spec doesn't describe? Is an ADR needed and missing?
+8. **Spec and decisions.** Does the code match the spec IDs and ADRs it touches? Does a change to tooling or code quietly relax or alter an accepted decision (an ADR's text, a threshold, what needs the owner)? Does it do something the spec doesn't describe? Is an ADR needed and missing?
 9. **Leftovers.** Dead code, unused exports, stale comments, names that disagree across layers, magic numbers.
-10. **Guards.** A new or changed check, hook or test helper: does it have tests for what it must let through, as well as for what it must catch?
+10. **Guards.** A new or changed check, hook or test helper: does it have tests for what it must let through, as well as for what it must catch? Which legitimate operations must it allow (moving code, merging the two machines' work, a decision by ADR), and does it?
 11. **Exceptions.** For each `arch-exception(…)` or `eslint-disable` in the diff: does the reason hold? A missing or weak reason is a finding. Is this the third exception to the same rule? Then propose changing the rule instead.
 12. **Guidance.** Did this change reveal a gap in `docs/architecture.md` or in this checklist (a concept with no owner, a pattern not listed, a rule that didn't fit)? Say so, as a finding of kind `guidance`.
 
@@ -73,7 +75,7 @@ Write a JSON file in this shape:
 }
 ```
 
-- **`blocker`:** must be fixed before the commit. Deferring one needs the owner.
+- **`blocker`:** must be fixed before the commit; the gate refuses it otherwise. If you think the reviewer is wrong, stop and ask the owner. If the owner agrees, run the reviewer again and tell it the owner's decision, so its new result records it.
 - **`should-fix`:** fix it, or defer it with a reason (see step 3).
 - **`note`:** information only; it doesn't block.
 

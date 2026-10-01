@@ -1,0 +1,55 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": [
+        "scripts/*.ts",
+        "tests/**/*.{spec,test}.ts", "scripts/**/*.test.ts",
+        "tests/**/global-setup.ts",
+        "playwright*.config.ts",
+        "vitest.config.ts",
+        "eslint.config.js",
+        "stylelint.config.js"
+      ],
+      "project": [
+        "scripts/**/*.ts",
+        "tests/**/*.ts"
+      ]
+    },
+    "packages/ui": {
+      "entry": [
+        "src/index.ts",
+        "src/stories/**/*.story.vue",
+        "histoire.config.ts",
+        "src/**/*.test.ts",
+        "src/stories/setup.ts"
+      ],
+      "project": [
+        "src/**/*.{ts,vue}"
+      ]
+    },
+    "packages/*": {
+      "entry": [
+        "src/index.ts",
+        "src/testing.ts",
+        "src/**/*.test.ts"
+      ],
+      "project": [
+        "src/**/*.ts"
+      ]
+    },
+    "apps/app": {
+      "entry": [
+        "src/main.ts",
+        "vite.config.ts"
+      ],
+      "project": [
+        "src/**/*.{ts,vue}"
+      ]
+    }
+  },
+  // jscpd runs through npx from scripts/arch/collect.ts, which knip can't see.
+  "ignoreDependencies": [
+    "jscpd"
+  ]
+}

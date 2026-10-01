@@ -1,0 +1,304 @@
+{
+  "deps/apps-never-import-tests": {
+    "apps/app/src/dev.ts": 2
+  },
+  "dup/jscpd": {
+    "core/src/query.ts": 18,
+    "e2e/edit-in-row.spec.ts": 12,
+    "e2e/inbox.spec.ts": 28,
+    "e2e/quick-entry.spec.ts": 12,
+    "e2e/selection.spec.ts": 11,
+    "storage/src/evolu/node.ts": 11,
+    "storage/src/evolu/web.ts": 11,
+    "ui/src/components/BulkPane.vue:css": 14,
+    "ui/src/components/DetailPane.vue:css": 14,
+    "ui/src/components/EntryField.vue:css": 9,
+    "ui/src/components/PropertySettings.vue:css": 74,
+    "ui/src/components/SettingsScreen.vue:css": 11,
+    "ui/src/components/SidebarLink.vue:css": 15,
+    "ui/src/components/TagSettings.vue:css": 118,
+    "ui/src/components/TaskList.vue:css": 9,
+    "ui/src/components/ViewEditor.vue:css": 35,
+    "ui/src/components/ViewHeader.vue:css": 11,
+    "ui/src/components/ViewSettings.vue:css": 170
+  },
+  "eslint/@typescript-eslint/no-floating-promises": {
+    "apps/app/src/App.vue": 5,
+    "apps/app/src/store.ts": 11,
+    "packages/storage/src/evolu/adapter.ts": 1,
+    "packages/storage/src/evolu/node.ts": 2,
+    "packages/ui/src/components/DatePicker.vue": 1,
+    "packages/ui/src/components/EntryField.vue": 4,
+    "packages/ui/src/components/PickerDialog.vue": 1,
+    "packages/ui/src/components/QuickFilterBar.vue": 1,
+    "packages/ui/src/components/TagSettings.vue": 1,
+    "packages/ui/src/components/ViewSettings.vue": 1
+  },
+  "eslint/complexity": {
+    "apps/app/src/App.vue": 4,
+    "apps/app/src/store.ts": 52,
+    "packages/core/src/commands/defaults.ts": 2,
+    "packages/core/src/display.ts": 1,
+    "packages/core/src/export.ts": 13,
+    "packages/core/src/properties.ts": 2,
+    "packages/core/src/quick-entry.ts": 48,
+    "packages/core/src/tasks.ts": 13,
+    "packages/core/src/views.ts": 21,
+    "packages/filter/src/compile.ts": 21,
+    "packages/filter/src/evaluate.ts": 35,
+    "packages/filter/src/format.ts": 16,
+    "packages/filter/src/invert.ts": 20,
+    "packages/filter/src/parse.ts": 19,
+    "packages/filter/src/validate.ts": 67,
+    "packages/storage/src/evolu/sql-parts.ts": 4,
+    "packages/ui/src/components/EntryField.vue": 8,
+    "packages/ui/src/logic/drag.ts": 9,
+    "packages/ui/src/logic/editor.ts": 11,
+    "packages/ui/src/logic/format.ts": 7,
+    "packages/ui/src/logic/quick-entry.ts": 8,
+    "scripts/test-impact/choose.ts": 26,
+    "scripts/test-impact/gather.ts": 2
+  },
+  "eslint/max-depth": {
+    "packages/filter/src/validate.ts": 1,
+    "packages/storage/src/evolu/sql-parts.ts": 1
+  },
+  "eslint/max-lines": {
+    "apps/app/src/store.ts": 1128,
+    "packages/core/src/commands/defaults.ts": 195,
+    "packages/core/src/views.ts": 98,
+    "packages/ui/src/components/TaskList.vue": 43,
+    "packages/ui/src/components/ViewEditor.vue": 368
+  },
+  "eslint/max-lines-per-function": {
+    "apps/app/src/store.ts": 1453,
+    "packages/core/src/commands/defaults.ts": 479,
+    "packages/core/src/quick-entry.ts": 148,
+    "packages/filter/src/compile.ts": 6,
+    "packages/filter/src/validate.ts": 15,
+    "packages/storage/src/sqlite-adapter.ts": 69,
+    "packages/storage/src/tasks-view.ts": 16,
+    "scripts/test-impact/choose.ts": 20
+  },
+  "eslint/max-params": {
+    "apps/app/src/store.ts": 1,
+    "packages/core/src/commands/defaults.ts": 1,
+    "packages/core/src/display.ts": 2,
+    "packages/core/src/properties.ts": 4,
+    "packages/core/src/query.ts": 1,
+    "packages/core/src/quick-entry.ts": 1,
+    "packages/core/src/tasks.ts": 7,
+    "packages/core/src/views.ts": 6,
+    "packages/storage/src/sqlite-adapter.ts": 1,
+    "packages/ui/src/logic/quick-entry.ts": 2
+  },
+  "owner/catch-to-fallback": {
+    "apps/app/src/store.ts": 5
+  },
+  "owner/clock-new-date": {
+    "apps/app/src/dev.ts": 1,
+    "apps/app/src/store.ts": 3,
+    "packages/storage/src/sqlite-adapter.ts": 1,
+    "packages/ui/src/components/TaskList.vue": 1,
+    "packages/ui/src/logic/quick-entry.ts": 1
+  },
+  "owner/clock-now": {
+    "apps/app/src/store.ts": 3,
+    "packages/ui/src/components/TaskList.vue": 1
+  },
+  "owner/e2e-app-handle": {
+    "tests/e2e/duration.spec.ts": 1,
+    "tests/e2e/edit-in-row.spec.ts": 1,
+    "tests/e2e/layout.spec.ts": 1,
+    "tests/e2e/quick-entry.spec.ts": 1,
+    "tests/e2e/refresh.spec.ts": 1
+  },
+  "owner/e2e-platform": {
+    "tests/e2e/broken-view.spec.ts": 1,
+    "tests/e2e/bulk.spec.ts": 1,
+    "tests/e2e/complete-subtasks.spec.ts": 1,
+    "tests/e2e/complete.spec.ts": 1,
+    "tests/e2e/context-menu.spec.ts": 1,
+    "tests/e2e/counts.spec.ts": 1,
+    "tests/e2e/date-picker.spec.ts": 1,
+    "tests/e2e/drag.spec.ts": 1,
+    "tests/e2e/edit-in-row.spec.ts": 1,
+    "tests/e2e/entry-placement.spec.ts": 1,
+    "tests/e2e/header-layout.spec.ts": 1,
+    "tests/e2e/help-creating.spec.ts": 1,
+    "tests/e2e/hierarchy.spec.ts": 1,
+    "tests/e2e/inbox.spec.ts": 1,
+    "tests/e2e/inherited.spec.ts": 1,
+    "tests/e2e/key-hints.spec.ts": 2,
+    "tests/e2e/keyboard.spec.ts": 1,
+    "tests/e2e/keys-in-fields.spec.ts": 1,
+    "tests/e2e/keys.spec.ts": 1,
+    "tests/e2e/layout.spec.ts": 1,
+    "tests/e2e/leave-screen.spec.ts": 1,
+    "tests/e2e/linger-repeat.spec.ts": 1,
+    "tests/e2e/new-task-toast.spec.ts": 1,
+    "tests/e2e/palette.spec.ts": 2,
+    "tests/e2e/phase3.spec.ts": 1,
+    "tests/e2e/quick-entry.spec.ts": 1,
+    "tests/e2e/quick-filter.spec.ts": 1,
+    "tests/e2e/refresh.spec.ts": 1,
+    "tests/e2e/selection.spec.ts": 1,
+    "tests/e2e/settings-views.spec.ts": 2,
+    "tests/e2e/sidebar-menu.spec.ts": 1,
+    "tests/e2e/tags.spec.ts": 1,
+    "tests/e2e/trash.spec.ts": 2
+  },
+  "owner/e2e-wait-literal": {
+    "tests/e2e/complete.spec.ts": 3,
+    "tests/e2e/duration.spec.ts": 1,
+    "tests/e2e/entry-placement.spec.ts": 1,
+    "tests/e2e/layout.spec.ts": 1,
+    "tests/e2e/selection-look.spec.ts": 1
+  },
+  "owner/hand-written-plural": {
+    "apps/app/src/App.vue": 1,
+    "packages/core/src/commands/defaults.ts": 3,
+    "packages/core/src/properties.ts": 1,
+    "packages/ui/src/components/PropertySettings.vue": 4,
+    "packages/ui/src/components/TagSettings.vue": 1,
+    "packages/ui/src/logic/format.ts": 1
+  },
+  "owner/iso-date-regex": {
+    "apps/app/src/store.ts": 1,
+    "packages/core/src/dates.ts": 1,
+    "packages/ui/src/components/PickerDialog.vue": 1,
+    "packages/ui/src/logic/editor.ts": 1,
+    "packages/ui/src/logic/format.ts": 1,
+    "packages/ui/src/logic/rows.ts": 1
+  },
+  "owner/literal-device-label": {
+    "apps/app/src/store.ts": 1
+  },
+  "owner/literal-key-glyph": {
+    "packages/ui/src/components/Checkbox.vue": 1,
+    "packages/ui/src/components/ConfirmDialog.vue": 1,
+    "packages/ui/src/components/EntryField.vue": 1,
+    "packages/ui/src/components/Sidebar.vue": 1,
+    "packages/ui/src/components/SidebarLink.vue": 1,
+    "packages/ui/src/components/TaskList.vue": 4,
+    "packages/ui/src/components/Toast.vue": 1,
+    "packages/ui/src/components/TrashScreen.vue": 1,
+    "packages/ui/src/components/ViewSettings.vue": 1
+  },
+  "owner/literal-property-key": {
+    "apps/app/src/store.ts": 1,
+    "packages/core/src/commands/defaults.ts": 1,
+    "packages/ui/src/components/PropertyEditor.vue": 2
+  },
+  "owner/locale-date-format": {
+    "apps/app/src/store.ts": 1
+  },
+  "owner/order-key-generation": {
+    "packages/core/src/tasks.ts": 3,
+    "packages/core/src/views.ts": 3
+  },
+  "owner/raw-sql-string-search": {
+    "apps/app/src/store.ts": 2,
+    "packages/core/src/views.ts": 4
+  },
+  "owner/storage-outside-core": {
+    "apps/app/src/store.ts": 1
+  },
+  "owner/store-state-assignment": {
+    "apps/app/src/App.vue": 12
+  },
+  "owner/suppression-without-reason": {
+    "packages/core/src/commands/registry.ts": 1,
+    "tests/e2e/support.ts": 1
+  },
+  "owner/timer-literal": {
+    "apps/app/src/App.vue": 2,
+    "apps/app/src/store.ts": 2
+  },
+  "owner/weekday-names": {
+    "packages/ui/src/components/SettingsScreen.vue": 1
+  },
+  "stylelint/declaration-block-single-line-max-declarations": {
+    "packages/ui/src/components/ViewHeader.vue": 1
+  },
+  "stylelint/declaration-property-value-allowed-list": {
+    "apps/app/src/App.vue": 3,
+    "packages/ui/src/components/BulkPane.vue": 3,
+    "packages/ui/src/components/Chip.vue": 5,
+    "packages/ui/src/components/ConfirmDialog.vue": 4,
+    "packages/ui/src/components/CreatingTasksHelp.vue": 3,
+    "packages/ui/src/components/DatePicker.vue": 5,
+    "packages/ui/src/components/DetailPane.vue": 8,
+    "packages/ui/src/components/DragOverlay.vue": 8,
+    "packages/ui/src/components/EntryField.vue": 7,
+    "packages/ui/src/components/FieldRow.vue": 1,
+    "packages/ui/src/components/FilterPill.vue": 2,
+    "packages/ui/src/components/HelpPage.vue": 5,
+    "packages/ui/src/components/HelpPane.vue": 3,
+    "packages/ui/src/components/HelpScreen.vue": 3,
+    "packages/ui/src/components/PickerDialog.vue": 7,
+    "packages/ui/src/components/PropertyEditor.vue": 3,
+    "packages/ui/src/components/PropertySettings.vue": 17,
+    "packages/ui/src/components/QuickFilterBar.vue": 3,
+    "packages/ui/src/components/SettingsScreen.vue": 4,
+    "packages/ui/src/components/Sidebar.vue": 9,
+    "packages/ui/src/components/SidebarLink.vue": 2,
+    "packages/ui/src/components/TagSettings.vue": 13,
+    "packages/ui/src/components/TaskList.vue": 6,
+    "packages/ui/src/components/TaskRow.vue": 5,
+    "packages/ui/src/components/Toast.vue": 2,
+    "packages/ui/src/components/TrashScreen.vue": 6,
+    "packages/ui/src/components/ViewEditor.vue": 22,
+    "packages/ui/src/components/ViewHeader.vue": 3,
+    "packages/ui/src/components/ViewNotice.vue": 2,
+    "packages/ui/src/components/ViewSettings.vue": 14,
+    "packages/ui/src/styles/app.css": 1
+  },
+  "stylelint/declaration-property-value-keyword-no-deprecated": {
+    "packages/ui/src/components/ViewEditor.vue": 1
+  },
+  "stylelint/no-descending-specificity": {
+    "packages/ui/src/components/TaskList.vue": 3,
+    "packages/ui/src/components/TaskRow.vue": 2,
+    "packages/ui/src/components/ViewEditor.vue": 4
+  },
+  "stylelint/no-duplicate-selectors": {
+    "packages/ui/src/components/SidebarLink.vue": 1,
+    "packages/ui/src/components/TaskList.vue": 1,
+    "packages/ui/src/components/TaskRow.vue": 1,
+    "packages/ui/src/components/ViewEditor.vue": 1
+  },
+  "stylelint/property-no-vendor-prefix": {
+    "packages/ui/src/components/EntryField.vue": 1,
+    "packages/ui/src/components/HelpPage.vue": 1,
+    "packages/ui/src/components/TaskList.vue": 1
+  },
+  "tests/e2e-only-spec-id": {
+    "docs/spec/commands.md": 6,
+    "docs/spec/properties.md": 3,
+    "docs/spec/ui.md": 33
+  },
+  "unused/dependencies": {
+    "apps/app/package.json": 1
+  },
+  "unused/devDependencies": {
+    "package.json": 2
+  },
+  "unused/exports": {
+    "apps/app/src/platform.ts": 1,
+    "apps/app/src/store.ts": 1,
+    "packages/ui/src/logic/contrast.ts": 1,
+    "scripts/docs-gen/generators.ts": 1,
+    "scripts/spec-check/lib.ts": 1,
+    "scripts/test-impact/gather.ts": 1,
+    "scripts/test-impact/paths.ts": 1
+  },
+  "unused/types": {
+    "apps/app/src/store.ts": 1
+  },
+  "unused/unlisted": {
+    "tests/fixtures/dataset.ts": 1,
+    "tests/integration/fixture.test.ts": 1,
+    "tests/perf/dataset.ts": 1
+  }
+}

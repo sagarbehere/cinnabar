@@ -19,6 +19,49 @@ Read this file when a session starts. The commit reviewer checks that a change f
 
 ## 2026-10-01: setting up ADR 046's guard rails
 
+- **Issue:** the first per-commit review (of the ADR 046 tooling itself) found 7 should-fix problems:
+  - the baseline could be raised by routes the checks didn't see (an editor, `git checkout`, a merge);
+  - the guard blocked correct commands and missed combined flags (`-nm`);
+  - exceptions weren't counted per rule;
+  - the documented exception syntax did nothing for most tools;
+  - the reported total mixed three units;
+  - new private copies of a `git()` helper;
+  - a test that checked the map in the wrong direction.
+  - **Class:** a guard designed from the cases its author thought of, and checked only against those. Specifically: (a) protecting a file by watching some of the routes to it rather than its content; (b) a guard written without the cases it must let through; (c) documentation of a mechanism written before the mechanism, and never checked against it.
+  - **Guidance change:**
+    - (a) a protected value is checked by comparing it with its committed version (`arch:check` against `HEAD`), not by blocking commands;
+    - (b) the commit-review checklist's "Guards" item (tests for what a guard must let through);
+    - (c) `docs/architecture.md` §7 is now a table, one row per tool, matching what `scripts/arch/scan.ts` actually reads, with tests;
+    - the private `git()` copies became `scripts/lib/git.ts`.
+
+    The review itself showed its worth on its first run.
+  - **Commit:** the ADR 046 tooling commit.
+- **Issue:** the second review pass found the baseline protection still incomplete:
+  - `--adopt-rule` could raise any rule;
+  - the per-file ratchet blocked moving code into a new file, which the store split needs;
+  - the guard missed `git -C … commit -n` and `LEFTHOOK=false`, and refused a copy *from* the baseline;
+  - a merge conflict in the baseline couldn't be resolved.
+  - **Class:** a rule written for the case in front of the author (a file only shrinks), not for the operations the rule must allow (moving code, merging two machines' work, adopting a rule by decision).
+  - **Guidance change:**
+    - the baseline is checked per rule total against the committed one (and both parents in a merge);
+    - `--move` lets an allowance follow its code;
+    - `--raise` requires an accepted ADR that names the rule;
+    - the guard has tests for each of these routes.
+
+    The checklist's "Guards" item now also asks: *which legitimate operations must this rule allow?*
+  - **Commit:** the ADR 046 tooling commit.
+- **Issue:** the third review pass found that, to answer the second pass, I had added `--move`, which shifts a file's allowance to another file. That contradicted the owner's accepted ADR 046 ("adding a file to the baseline needs an ADR the owner accepted").
+  - **Class:** an agent relaxing an accepted decision in tooling, as a side effect of fixing something else, without the owner.
+  - **Guidance change:**
+    - `--move` was removed; code moved into a new file meets every rule;
+    - the ADR's implementation notes now match what was built;
+    - the commit-review checklist's "Spec and decisions" item now asks whether a tooling or code change quietly changes an accepted decision.
+  - **Commit:** the ADR 046 tooling commit.
+- **Issue:** the "three or more exceptions" warning fired at once: the suppression rules flagged the checker's own tests and code, which must spell the patterns out.
+  - **Class:** a rule whose scope included the code that defines it.
+  - **Guidance change:** the rule's scope now leaves out `scripts/arch/**` and the guard (`CHECKER` in `scripts/arch/signatures.ts`), instead of three exceptions. Decision 8 working as intended: a recurring exception means the rule is wrong.
+  - **Commit:** the ADR 046 tooling commit.
+
 - **Issue:** the Claude Code hook that blocks skipping git hooks (`scripts/review/guard.mjs`) refused a harmless command whose quoted text contained `-n`.
   - **Class:** a guard that matches text without understanding where flags can be. It fired on correct input.
   - **Guidance change:** the guard ignores quoted text and heredocs, and has unit tests for the cases it must allow (`scripts/review/guard.test.ts`). Every new guard needs tests for what it must *let through*, not only for what it blocks; this is now an item in the commit-review checklist.

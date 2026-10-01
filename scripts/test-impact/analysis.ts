@@ -1,6 +1,7 @@
 // ADR 042: the checks the background run makes after a full run, and the report's numbers.
 // Escapes (A): a test that failed in the full run although `verify:fast` didn't choose it.
 // Flaky tests (C): a test that failed and passed on the same code.
+import { isDocs } from '../lib/paths';
 import type { RunRecord, TestResult } from './runlog';
 
 export interface EscapeCheck {
@@ -111,7 +112,7 @@ export const slowest = (run: RunRecord | undefined, n = 10): TestResult[] =>
  * ADR 042: the background full run has nothing to run when every file changed since a commit whose
  * full run passed is under docs/ (the code is the same; the fast tier ran the docs and spec checks).
  */
-export const onlyDocsChanged = (paths: readonly string[]): boolean => paths.length > 0 && paths.every((p) => p.startsWith('docs/'));
+export const onlyDocsChanged = (paths: readonly string[]): boolean => paths.length > 0 && paths.every(isDocs);
 
 /** The commits whose full run passed, newest first. */
 export const passedFullRuns = (runs: readonly RunRecord[]): string[] =>

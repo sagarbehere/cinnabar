@@ -1,0 +1,67 @@
+/**
+ * Scans source text for ownership signatures (scripts/arch/signatures.ts) and reasoned exceptions.
+ * Pure: the caller reads the files.
+ */
+import picomatch from 'picomatch';
+import { CHECKER, EXCLUDED, TEST_CODE, type Signature } from './signatures';
+
+export interface Hit {
+  rule: string;
+  file: string;
+  line: number;
+}
+
+const EXCEPTION = /arch-exception\(([\w-]+)\)\s*:\s*\S/;
+
+/** The signatures that apply to a file: in scope, not excluded, and the file isn't their owner. */
+export function signaturesFor(file: string, signatures: Signature[]): Signature[] {
+  if (picomatch.isMatch(file, EXCLUDED, { dot: true })) return [];
+  const testCode = picomatch.isMatch(file, TEST_CODE);
+  return signatures.filter((s) => (s.includeTests || !testCode) && picomatch.isMatch(file, s.scope) && !picomatch.isMatch(file, s.allowed));
+}
+
+/** An exception for `id` on this line or the line above. */
+function excepted(lines: string[], i: number, id: string): boolean {
+  return [lines[i], lines[i - 1]].some((l) => {
+    const m = l === undefined ? null : EXCEPTION.exec(l);
+    return m !== null && m[1] === id;
+  });
+}
+
+export interface ScanResult {
+  hits: Hit[];
+  /** Lines where a reasoned exception suppressed a hit. */
+  exceptions: Hit[];
+}
+
+export function scanFile(file: string, text: string, signatures: Signature[]): ScanResult {
+  const applicable = signaturesFor(file, signatures);
+  const result: ScanResult = { hits: [], exceptions: [] };
+  if (applicable.length === 0) return result;
+  const lines = text.split('\n');
+  lines.forEach((line, i) => {
+    for (const s of applicable) {
+      if (!s.pattern.test(line)) continue;
+      const hit = { rule: `owner/${s.id}`, file, line: i + 1 };
+      (excepted(lines, i, s.id) ? result.exceptions : result.hits).push(hit);
+    }
+  });
+  return result;
+}
+
+/**
+ * Reasoned exceptions written with each tool's own comment (docs/architecture.md §7), by the rule they
+ * set aside: `eslint-disable… <rules> -- why`, `stylelint-disable… <rules> -- why`,
+ * `jscpd:ignore-start -- why`. (Exceptions to ownership signatures are found by scanFile.)
+ */
+export function suppressions(file: string, text: string): Hit[] {
+  const out: Hit[] = [];
+  if (picomatch.isMatch(file, CHECKER)) return out; // the checker's own code and tests spell these patterns out
+  text.split('\n').forEach((line, i) => {
+    const lint = /\b(eslint|stylelint)-disable(?:-next-line|-line)?(?:\s+([^*]*?))?\s+--\s+\S/.exec(line);
+    const rules = lint ? (lint[2] ?? '').split(/[\s,]+/).filter(Boolean) : [];
+    if (lint) for (const rule of rules.length ? rules : ['(every rule)']) out.push({ rule: `${lint[1]}/${rule}`, file, line: i + 1 });
+    if (/jscpd:ignore-start\s+--\s+\S/.test(line)) out.push({ rule: 'dup/jscpd', file, line: i + 1 });
+  });
+  return out;
+}
