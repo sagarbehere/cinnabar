@@ -33,7 +33,7 @@ Every command is also in the ⌘K palette. Some keys apply only when no text fie
 | Set deadline | `⇧L` | `Shift+L` | `task.setDeadline` |
 | Tags | `#` | `#` | `task.setTags` |
 | Priority | `P` | `P` | `task.setPriority` |
-| Set any property… | `.` | `.` | `task.setProperty` |
+| Set property… | `.` | `.` | `task.setProperty` |
 | Delete task | `⌫` · `Delete` | `Backspace` · `Delete` | `task.delete` |
 | Select all | `⌘A` | `Ctrl+A` | `selection.all` |
 | Edit view filter | `/` | `/` | `view.editFilter` |

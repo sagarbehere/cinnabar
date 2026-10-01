@@ -2,6 +2,7 @@
 import {
   BUILTIN_FIELDS, NAMED_REL_DATES, type Change, type CompiledSql, type FieldInfo, type Literal, type RelDate, type SchemaContext,
 } from '@cinnabar/filter';
+import { parseDuration } from '@cinnabar/core';
 
 /** Compiled SQL with its parameters written in, for reading (and editing into a raw fragment). */
 export function sqlText(c: CompiledSql): string {
@@ -107,8 +108,8 @@ export function ruleFromRow(ctx: SchemaContext, row: RuleRow): RuleParse {
       return Number.isFinite(n) ? rule(n) : { ok: false, error: 'Enter a number.' };
     }
     case 'duration': {
-      const m = /^(?:(\d+)\s*h)?\s*(?:(\d+)\s*m?)?$/.exec(text);
-      return m && (m[1] || m[2]) ? rule(Number(m[1] ?? 0) * 60 + Number(m[2] ?? 0)) : { ok: false, error: 'Enter a duration: 15m, 1h 30m…' };
+      const minutes = parseDuration(text); // [PROP-20]
+      return minutes !== undefined ? rule(minutes) : { ok: false, error: 'Enter a duration: 15m, 1h 30m…' };
     }
     case 'boolean':
       return text === 'true' || text === 'false' ? rule(text === 'true') : { ok: false, error: 'Enter true or false.' };

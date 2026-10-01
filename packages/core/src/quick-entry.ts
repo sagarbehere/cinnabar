@@ -1,7 +1,7 @@
 // [CMD-36]–[CMD-40] Quick entry (ADR 039): tags, dates and properties typed or dictated with a new
 // task's title. Pure: text in, title + fields + spans out. One parser for every device.
 import type { CoreContext } from './context';
-import { parseDatePhrase } from './dates';
+import { parseDatePhrase, parseDuration } from './dates';
 import { getTask, type PropertyDef, type Schema } from './query';
 import { setFlagTx, setPropertyTx, setTagsTx, tagProblem, tagsOf, updateTaskTx, type NewTask, type TaskPatch } from './tasks';
 import type { Tx } from './tx';
@@ -91,11 +91,6 @@ function tokenize(text: string): Token[] {
   return out;
 }
 
-/** [CMD-39] Minutes: `15m`, `1h30m`, `90`, "1 hour", "30 minutes", "1 hour 30 minutes". */
-export function parseDuration(text: string): number | undefined {
-  const m = /^(?:(\d+)\s*(?:h|hr|hrs|hour|hours))?\s*(?:(\d+)\s*(?:m|min|mins|minute|minutes)?)?$/.exec(text.trim().toLowerCase());
-  return m && (m[1] || m[2]) ? Number(m[1] ?? 0) * 60 + Number(m[2] ?? 0) : undefined;
-}
 
 const TIME = /^(\d{1,2}(:\d{2})?(am|pm|a\.m\.|p\.m\.)|\d{1,2}:\d{2}|noon|midnight)$/;
 const MERIDIEM = /^(am|pm|a\.m\.|p\.m\.)$/;

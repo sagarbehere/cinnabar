@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // Edits one custom property value, by type. Selects open the picker; others edit in place.
+import { parseDuration } from '@cinnabar/core';
 import { ref, watch } from 'vue';
 import { formatDuration } from '../logic/format';
 import { useKeyHint } from '../logic/key-hints';
@@ -32,19 +33,18 @@ watch(
   { immediate: true },
 );
 
-function parseDuration(text: string): number | null | undefined {
-  const t = text.trim();
-  if (!t) return null;
-  const m = /^(?:(\d+)\s*h)?\s*(?:(\d+)\s*m?)?$/.exec(t);
-  if (!m || (!m[1] && !m[2])) return undefined;
-  return Number(m[1] ?? 0) * 60 + Number(m[2] ?? 0);
-}
+/** [PROP-20] Typed text that isn't a duration: kept, with a note, and nothing is saved. */
+const invalid = ref(false);
+const noteId = `prop-note-${Math.random().toString(36).slice(2, 8)}`;
+watch(draft, () => (invalid.value = false));
 
 function commit() {
   const t = props.field.type;
   if (t === 'duration') {
-    const v = parseDuration(draft.value);
-    if (v !== undefined) emit('set', v);
+    const text = draft.value.trim();
+    const v = text === '' ? null : parseDuration(text);
+    if (v === undefined) invalid.value = true;
+    else emit('set', v);
   } else if (t === 'number') {
     emit('set', draft.value.trim() === '' ? null : Number(draft.value));
   } else emit('set', draft.value === '' ? null : draft.value);
@@ -65,12 +65,15 @@ const hint = useKeyHint(); // [UI-61] priority has its own key (P)
     v-else
     v-model="draft"
     class="text"
+    :aria-invalid="invalid ? 'true' : undefined"
+    :aria-describedby="invalid ? noteId : undefined"
     :aria-label="field.name"
     :placeholder="mixed ? 'Mixed' : `Add ${field.name.toLowerCase()}`"
     @keydown.enter.prevent="commit"
     @focus="typing = true"
     @blur="(typing = false), commit()"
   />
+  <span v-if="invalid" :id="noteId" class="invalid" role="status">Not a duration: 15m, 1h 30m…</span>
 </template>
 
 <style scoped>
@@ -103,6 +106,12 @@ const hint = useKeyHint(); // [UI-61] priority has its own key (P)
   color: var(--ink);
   font: inherit;
   padding: 4px 0;
+}
+
+.invalid {
+  display: block;
+  font-size: 12.5px;
+  color: var(--red);
 }
 
 .text::placeholder {

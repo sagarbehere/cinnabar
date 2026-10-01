@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PropertyDef } from './query';
-import { parseDuration, parseQuickEntry, quickFields, type QuickEntryContext } from './quick-entry';
+import { parseDuration } from './dates';
+import { parseQuickEntry, quickFields, type QuickEntryContext } from './quick-entry';
 
 const prop = (key: string, name: string, type: PropertyDef['type'], options: string[] = [], order = key): PropertyDef => ({
   id: `p-${key}`, key, name, type, options: options.map((label) => ({ id: `o-${key}-${label}`, label })),
@@ -136,6 +137,12 @@ describe('quick entry: values', () => {
     expect(parseDuration('2 hours')).toBe(120);
     expect(parseDuration('30 minutes')).toBe(30);
     expect(parseDuration('soon')).toBeUndefined();
+  });
+  it('[PROP-20] one duration reader for every place: the forms the panes and pickers used to take, and words', () => {
+    for (const [text, minutes] of [['15m', 15], ['90', 90], ['1h', 60], ['1h 30m', 90], ['1h30', 90], ['1 hour', 60], ['1 hour 30 minutes', 90], [' 45 MIN ', 45]] as const) {
+      expect(parseDuration(text), text).toBe(minutes);
+    }
+    for (const text of ['', 'soon', '1.5h', '-5m', 'h']) expect(parseDuration(text), text).toBeUndefined();
   });
 });
 

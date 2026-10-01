@@ -302,7 +302,7 @@ export function createDefaultRegistry(): CommandRegistry {
 
   for (const [id, title, keys, fixedKey] of [
     ['task.setPriority', 'Priority', 'P', 'priority'],
-    ['task.setProperty', 'Set any property…', '.', undefined],
+    ['task.setProperty', 'Set property…', '.', undefined],
   ] as const) {
     add<{ key?: string; value: unknown } | { key?: string; toggle: string } | undefined>({
       id, title, keys: [{ keys, when: notEditing }], when: hasSelection,

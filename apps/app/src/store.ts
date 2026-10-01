@@ -5,14 +5,14 @@ import {
   blankTaskRow, builtinViewId, listTrash, type TrashItem, CoreError, createContext, createDefaultRegistry, displayOutline, dropRuleProblems, ensureBuiltinViews,
   formatKeys, importToastText, isDropTarget, loadSchema, loadSidebarGroups, loadViews, moveToTargets, retireOldBuiltinViews, planViewRules, previewTypeChange, propertyUsage, queryTasks, readQuickFilter, shortcutSheet,
   normalizeTag, repairCycles, tagUsage, UndoStack, viewNeedsRepair, viewsMentioningTag, weekStart, withTasksView,
-  type TagUsage, type QuickValues, type RowEdit, parseDateInput,
+  type TagUsage, type QuickValues, type RowEdit, parseDateInput, parseDuration,
   type Clock, type CommandContext, type CommandEvent, type LocalState, type Outline, type OutlineItem, type PropertyDef, type Schema, type UiActions,
   type View, type ViewInput,
 } from '@cinnabar/core';
 import { compileFilter, evaluateFilter, formatFilter, type Filter, type TaskRow } from '@cinnabar/filter';
 import type { StorageAdapter } from '@cinnabar/storage';
 import {
-  buildRows, changeRow, CLICK_GUARD_MS, ownTints, type OwnTint, tagPickerItems, draggedSubtree, LINGER_MS, dropToastText, formatDeletedAt, listDropAt, type ListDrop, filterSummary, formatDayDate, propertyText, rowChips, taskOfKey,
+  buildRows, changeRow, CLICK_GUARD_MS, formatDuration, ownTints, type OwnTint, tagPickerItems, draggedSubtree, LINGER_MS, dropToastText, formatDeletedAt, listDropAt, type ListDrop, filterSummary, formatDayDate, propertyText, rowChips, taskOfKey,
   type EditableProperty, type IconName, type ListRow, type PickerItem, type PreviewRow, type PropertyUsageInfo, type RowData,
   type RuleCheck, type RuleRow, type HelpPageKey, type SettingsSection, type SettingsView, type SettingsViewGroup, type ThemePreference, type TypePreview, type ViewDraft,
 } from '@cinnabar/ui';
@@ -996,7 +996,18 @@ export async function createAppStore(o: AppOptions) {
         if (prop.type === 'date') return { title: prop.name, placeholder: 'tmrw, next fri, oct 5…', items: dateItems(), extra: dateExtra, calendar: calendar(value) };
         return {
           title: prop.name, placeholder: prop.type === 'duration' ? '15m, 1h 30m…' : prop.name, items: [{ value: 'clear', label: 'Clear' }],
-          extra: (q: string) => (q.trim() ? [{ value: `set:${q.trim()}`, label: `Set to “${q.trim()}”` }] : []),
+          extra: (q: string): PickerItem[] => {
+            const text = q.trim();
+            if (!text) return [];
+            // [PROP-20] Text that isn't a duration offers nothing to pick: it must never clear the value.
+            if (prop.type === 'duration') {
+              const minutes = parseDuration(text);
+              return minutes === undefined
+                ? [{ value: 'invalid', label: 'Not a duration', hint: '15m, 1h 30m…', disabled: true }]
+                : [{ value: `set:${text}`, label: `Set to ${formatDuration(minutes)}` }];
+            }
+            return [{ value: `set:${text}`, label: `Set to “${text}”` }];
+          },
         };
       }
     }
@@ -1054,8 +1065,8 @@ export async function createAppStore(o: AppOptions) {
           return;
         } else if (kind === 'opt') next = arg;
         else if (prop.type === 'duration') {
-          const m = /^(?:(\d+)\s*h)?\s*(?:(\d+)\s*m?)?$/.exec(arg.trim());
-          next = m && (m[1] || m[2]) ? Number(m[1] ?? 0) * 60 + Number(m[2] ?? 0) : null;
+          next = parseDuration(arg); // [PROP-20]
+          if (next === undefined) return;
         } else if (prop.type === 'number') next = Number(arg);
         else if (prop.type === 'date') next = value;
         else next = arg;

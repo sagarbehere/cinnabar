@@ -1,5 +1,6 @@
 // Managing custom properties: rename, edit options, change type, delete (docs/spec/properties.md).
 import { isAll, isAny, isCondition, isNot, isIsoDate, isValidPropertyKey, type Filter } from '@cinnabar/filter';
+import { parseDuration } from './dates';
 import { CoreError, type CoreContext } from './context';
 import type { PropertyDef, Schema, SelectOptionDef } from './query';
 import type { Tx } from './tx';
@@ -164,10 +165,8 @@ export function valueFromText(type: PropertyDef['type'], options: readonly Selec
       const n = Number(t);
       return t !== '' && Number.isFinite(n) ? n : undefined;
     }
-    case 'duration': {
-      const m = /^(?:(\d+)\s*h)?\s*(?:(\d+)\s*m?)?$/.exec(t);
-      return m && (m[1] || m[2]) ? Number(m[1] ?? 0) * 60 + Number(m[2] ?? 0) : undefined;
-    }
+    case 'duration':
+      return parseDuration(t); // [PROP-20]
     case 'date':
       return isIsoDate(t) ? t : undefined;
     case 'boolean':
