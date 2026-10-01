@@ -1,0 +1,75 @@
+// ADR 042, mechanism B: one JSON line per run of either tier, read by `npm run test:report` and by
+// the background run's checks for escapes (A) and flaky tests (C).
+import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { runsLog } from './paths';
+
+export interface TestResult {
+  /** `tests/e2e/x.spec.ts:12`. */
+  id: string;
+  title: string;
+  project: string;
+  status: 'passed' | 'failed' | 'skipped';
+  /** Milliseconds. */
+  duration: number;
+}
+
+export interface RunRecord {
+  at: string;
+  machine: string;
+  tier: 'fast' | 'full';
+  /** The git tree tested: a commit with this tree is the same code (escapes match on it). */
+  tree: string;
+  /** The commit (full runs) or the map's commit the choice was made against (fast runs). */
+  commit: string;
+  mode?: 'docs' | 'none' | 'some' | 'all';
+  /** Fast runs: what was chosen. */
+  chosen?: { tests: string[]; files: string[] };
+  chosenCount?: number;
+  total?: number;
+  seconds: number;
+  budget: number;
+  /** End-to-end results (failed ones always; all of them for full runs, for flaky checks). */
+  results: TestResult[];
+  /** Other steps that failed (checks, unit tests, visual). */
+  failedSteps: string[];
+  reasons?: string[];
+}
+
+export function appendRun(r: RunRecord): void {
+  mkdirSync(dirname(runsLog()), { recursive: true });
+  appendFileSync(runsLog(), `${JSON.stringify(r)}\n`);
+}
+
+export function readRuns(): RunRecord[] {
+  if (!existsSync(runsLog())) return [];
+  return readFileSync(runsLog(), 'utf8').split('\n').filter(Boolean).flatMap((l) => {
+    try {
+      return [JSON.parse(l) as RunRecord];
+    } catch {
+      return [];
+    }
+  });
+}
+
+interface PwSpec { title: string; file: string; line: number; tests: { projectName: string; results: { status: string; duration: number }[] }[] }
+interface PwSuite { title: string; specs?: PwSpec[]; suites?: PwSuite[] }
+
+/** The tests in a Playwright JSON report: the last attempt decides the status. */
+export function resultsFromReport(json: string): TestResult[] {
+  const report = JSON.parse(json) as { suites?: PwSuite[] };
+  const out: TestResult[] = [];
+  const walk = (s: PwSuite, path: string[]) => {
+    for (const spec of s.specs ?? []) {
+      for (const t of spec.tests) {
+        const last = t.results[t.results.length - 1];
+        const status = !last ? 'skipped' : last.status === 'passed' ? 'passed' : last.status === 'skipped' ? 'skipped' : 'failed';
+        const file = spec.file.startsWith('tests/') ? spec.file : `tests/e2e/${spec.file}`;
+        out.push({ id: `${file}:${spec.line}`, title: [...path, spec.title].join(' › '), project: t.projectName, status, duration: t.results.reduce((a, r) => a + r.duration, 0) });
+      }
+    }
+    for (const child of s.suites ?? []) walk(child, child.title && !child.title.endsWith('.ts') ? [...path, child.title] : path);
+  };
+  for (const s of report.suites ?? []) walk(s, []);
+  return out;
+}

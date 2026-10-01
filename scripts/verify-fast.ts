@@ -1,0 +1,64 @@
+/**
+ * npm run verify:fast    the check before a commit (ADR 042)
+ *
+ * The checks and all unit tests (`verify:quick`), then the end-to-end tests the change can affect,
+ * in Chromium only, chosen from the coverage map that the background full run records
+ * (`npm run verify:commit`); the visual snapshots when packages/ui changed. Only docs changed: just
+ * the docs and spec checks. It prints what it chose and why, and logs the run (`npm run test:report`).
+ */
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { hostname, tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { choose } from './test-impact/choose';
+import { gather } from './test-impact/gather';
+import { BUDGET_SECONDS, budgetScale } from './test-impact/paths';
+import { appendRun, resultsFromReport, type TestResult } from './test-impact/runlog';
+
+const repo = join(import.meta.dirname, '..');
+const started = Date.now();
+const input = gather(repo);
+const choice = choose(input);
+
+const mapNote = input.map ? `map ${input.map.commit.slice(0, 7)}, ${input.mapAge ?? '?'} commits old` : 'no map';
+console.log(`verify:fast: ${choice.mode === 'some' ? `${choice.chosen} of ${choice.total} end-to-end tests` : choice.mode} (${mapNote})`);
+for (const r of choice.reasons) console.log(`  · ${r}`);
+
+const run = (label: string, cmd: string, args: string[], env: NodeJS.ProcessEnv = {}) => {
+  console.log(`\nverify:fast: ${label}`);
+  return spawnSync(cmd, args, { cwd: repo, stdio: 'inherit', env: { ...process.env, ...env } }).status === 0;
+};
+
+const failedSteps: string[] = [];
+let results: TestResult[] = [];
+if (choice.mode === 'docs') {
+  if (!run('docs and spec checks', 'npm', ['run', '-s', 'docs:check'])) failedSteps.push('docs:check');
+  if (!run('spec check', 'npm', ['run', '-s', 'spec:check'])) failedSteps.push('spec:check');
+} else if (!run('checks and unit tests', 'npm', ['run', '-s', 'verify:quick'])) failedSteps.push('verify:quick');
+
+if (failedSteps.length === 0 && (choice.mode === 'some' || choice.mode === 'all')) {
+  const dir = mkdtempSync(join(tmpdir(), 'verify-fast-'));
+  const json = join(dir, 'e2e.json');
+  const targets = choice.mode === 'all' ? [] : [...choice.files, ...choice.tests.filter((id) => !choice.files.includes(id.replace(/:\d+$/, '')))]
+    .filter((t) => existsSync(join(repo, t.replace(/:\d+$/, ''))));
+  const ok = run(`end-to-end (Chromium): ${choice.mode === 'all' ? 'all' : targets.length + ' targets'}`, 'npx', ['playwright', 'test', '--project=chromium', ...targets], { E2E_JSON: json });
+  if (existsSync(json)) results = resultsFromReport(readFileSync(json, 'utf8'));
+  rmSync(dir, { recursive: true, force: true });
+  if (!ok) failedSteps.push('e2e');
+}
+if (failedSteps.length === 0 && choice.visual && choice.mode !== 'docs') {
+  if (!run('visual snapshots (packages/ui changed)', 'npm', ['run', '-s', 'visual'])) failedSteps.push('visual');
+}
+
+const seconds = Math.round((Date.now() - started) / 1000);
+const budget = BUDGET_SECONDS.fast * budgetScale();
+appendRun({
+  at: new Date().toISOString(), machine: hostname(), tier: 'fast', tree: input.tree, commit: input.base, mode: choice.mode,
+  chosen: { tests: choice.tests, files: choice.files }, chosenCount: choice.chosen, total: choice.total, seconds, budget,
+  results, failedSteps, reasons: choice.reasons,
+});
+const passed = failedSteps.length === 0;
+console.log(`\nverify:fast: ${passed ? 'PASSED' : `FAILED (${failedSteps.join(', ')})`} in ${seconds} s`);
+if (seconds > budget) console.log(`verify:fast: over its time budget (${seconds} s > ${budget} s): see npm run test:report`);
+if (passed) console.log('verify:fast: after committing, run `npm run verify:commit` in the background (the full run).');
+process.exit(passed ? 0 : 1);

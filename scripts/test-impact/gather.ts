@@ -1,0 +1,101 @@
+// ADR 042: what the chooser needs, from git and the cache: the changes since the map's commit (the
+// working tree, staged or not, new files included), the map and its age, and the test sources.
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { ChooseInput, FileChange, Hunk, ImpactMap } from './choose';
+import { mapFile } from './paths';
+
+const git = (args: string[], cwd: string, env?: NodeJS.ProcessEnv) =>
+  execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, env: { ...process.env, ...env } });
+
+export function readMap(): ImpactMap | null {
+  try {
+    return existsSync(mapFile()) ? (JSON.parse(readFileSync(mapFile(), 'utf8')) as ImpactMap) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Parses `git diff -U0 -M` output into file changes. */
+export function parseDiff(diff: string): FileChange[] {
+  const out: FileChange[] = [];
+  let cur: FileChange | null = null;
+  let hunk: Hunk | null = null;
+  for (const line of diff.split('\n')) {
+    const head = /^diff --git a\/(.+) b\/(.+)$/.exec(line);
+    if (head) {
+      cur = { path: head[2] as string, status: 'modified', oldPath: head[1] !== head[2] ? head[1] : undefined, hunks: [] };
+      if (cur.oldPath) cur.status = 'renamed';
+      out.push(cur);
+      hunk = null;
+      continue;
+    }
+    if (!cur) continue;
+    if (line.startsWith('new file mode')) cur.status = 'added';
+    else if (line.startsWith('deleted file mode')) {
+      cur.status = 'deleted';
+      cur.oldPath = cur.path;
+    } else {
+      const h = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(line);
+      if (h) {
+        hunk = { oldStart: Number(h[1]), oldCount: h[2] === undefined ? 1 : Number(h[2]), newStart: Number(h[3]), newCount: h[4] === undefined ? 1 : Number(h[4]), removed: [], added: [] };
+        cur.hunks.push(hunk);
+      } else if (hunk && line.startsWith('-') && !line.startsWith('---')) hunk.removed.push(line.slice(1));
+      else if (hunk && line.startsWith('+') && !line.startsWith('+++')) hunk.added.push(line.slice(1));
+    }
+  }
+  return out;
+}
+
+/**
+ * The working tree as a git tree: what `verify:fast` tested. A commit with the same tree is the
+ * same code, which is how the background run finds the fast run of its commit (escapes, ADR 042).
+ */
+export function workingTree(repo: string): string {
+  const dir = mkdtempSync(join(tmpdir(), 'impact-index-'));
+  const index = join(dir, 'index');
+  try {
+    const env = { GIT_INDEX_FILE: index };
+    git(['read-tree', 'HEAD'], repo, env);
+    git(['add', '-A'], repo, env);
+    return git(['write-tree'], repo, env).trim();
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+export function gather(repo: string): ChooseInput & { base: string; tree: string } {
+  const map = readMap();
+  const head = git(['rev-parse', 'HEAD'], repo).trim();
+  const base = map?.commit ?? head;
+  let mapAge: number | null;
+  try {
+    git(['merge-base', '--is-ancestor', base, head], repo);
+    mapAge = Number(git(['rev-list', '--count', `${base}..${head}`], repo).trim());
+  } catch {
+    mapAge = null;
+  }
+  const tree = workingTree(repo);
+  // The diff from the map's commit to the working tree, new files included (via the tree just written).
+  // (Against HEAD when the map's commit isn't an ancestor: the chooser then runs everything, but
+  // still needs the changes to tell a docs-only change.)
+  const from = mapAge === null ? head : base;
+  const changes = parseDiff(git(['diff', '-U0', '-M', '--no-color', from, tree], repo));
+  for (const c of changes) {
+    const old = c.oldPath ?? c.path;
+    if (c.status !== 'added' && old.endsWith('.vue')) {
+      try {
+        c.oldText = git(['show', `${from}:${old}`], repo);
+      } catch {
+        c.oldText = undefined;
+      }
+    }
+  }
+  const testSources: Record<string, string> = {};
+  for (const f of readdirSync(join(repo, 'tests/e2e'))) {
+    if (f.endsWith('.spec.ts')) testSources[`tests/e2e/${f}`] = readFileSync(join(repo, 'tests/e2e', f), 'utf8');
+  }
+  return { map, mapAge, changes, testSources, base: from, tree };
+}

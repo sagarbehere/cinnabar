@@ -9,7 +9,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "build:e2e": "NODE_ENV=development vite build --mode development --outDir dist-e2e --emptyOutDir",
-    "preview:e2e": "vite preview --outDir dist-e2e --port 1420 --strictPort",
+    "preview:e2e": "vite preview --outDir dist-e2e --strictPort",
     "typecheck": "vue-tsc --noEmit",
     "tauri": "tauri"
   },

@@ -1,5 +1,30 @@
 // Shared helpers for the end-to-end tests.
-import { expect, test as base, type Page } from '@playwright/test';
+import { expect, test as playwright, type Page } from '@playwright/test';
+import type { LineSets } from '../../scripts/test-impact/coverage';
+import { recordTest, recording, recordWorker } from '../../scripts/test-impact/record';
+
+/**
+ * ADR 042: in a recording run (TEST_IMPACT_RECORD=1, the background full run), each Chromium test's
+ * page records which source lines ran, for choosing tests later. Otherwise the page is untouched.
+ */
+const base = playwright.extend<{ page: Page }, { impactLines: LineSets }>({
+  // Playwright needs the empty pattern for a fixture without dependencies.
+  // eslint-disable-next-line no-empty-pattern
+  impactLines: [async ({}, use, workerInfo) => {
+    const mappable: LineSets = new Map();
+    await use(mappable);
+    if (recording() && mappable.size) recordWorker(mappable, workerInfo.workerIndex);
+  }, { scope: 'worker' }],
+  page: async ({ page, browserName, impactLines }, use, testInfo) => {
+    const record = recording() && browserName === 'chromium';
+    if (record) await page.coverage.startJSCoverage({ resetOnNavigation: false });
+    await use(page);
+    if (record) {
+      const entries = await page.coverage.stopJSCoverage();
+      await recordTest(entries, { file: testInfo.file, line: testInfo.line, title: testInfo.titlePath.slice(1).join(' › ') }, impactLines);
+    }
+  },
+});
 
 export const APP = '/?seed=fixture&today=2026-09-27';
 

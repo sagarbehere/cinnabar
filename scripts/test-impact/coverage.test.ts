@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest';
+import { executedChars, inRanges, linesFromCoverage, sourceMapRef, toRanges } from './coverage';
+
+// ADR 042: from Chromium's coverage to source lines.
+describe('coverage → lines', () => {
+  it('the innermost range decides whether a character ran', () => {
+    const ran = executedChars(10, { url: 'x', functions: [{ ranges: [{ startOffset: 0, endOffset: 10, count: 1 }, { startOffset: 3, endOffset: 6, count: 0 }] }] });
+    expect([...ran]).toEqual([1, 1, 1, 0, 0, 0, 1, 1, 1, 1]);
+  });
+
+  it('lines become sorted ranges, and back', () => {
+    const r = toRanges(new Map([['b.ts', new Set([5, 1, 2, 3])], ['a.ts', new Set([7])]]));
+    expect(r).toEqual({ 'a.ts': [[7, 7]], 'b.ts': [[1, 3], [5, 5]] });
+    expect([inRanges(r['b.ts'], 2), inRanges(r['b.ts'], 4)]).toEqual([true, false]);
+  });
+
+  it('maps the code that ran back to the source file’s lines, inside the repo only', async () => {
+    // Generated: two lines, each mapped to its own original line of /repo/src/a.ts (lines 10 and 20);
+    // a third segment points at a dependency.
+    const map = { version: 3, sources: ['a.ts', '/elsewhere/node_modules/dep.js'], names: [], mappings: 'AASA;AAUA,ECAA' };
+    const code = 'ran();\nnot();';
+    const source = `${code}\n//# sourceMappingURL=data:application/json;base64,${Buffer.from(JSON.stringify(map)).toString('base64')}`;
+    expect(sourceMapRef(source)).toMatchObject({ inline: expect.any(String) });
+    const { executed, mappable } = await linesFromCoverage(
+      [{ url: 'http://localhost/src/a.ts', source, functions: [{ ranges: [{ startOffset: 0, endOffset: source.length, count: 1 }, { startOffset: 7, endOffset: 13, count: 0 }] }] }],
+      { repoRoot: '/repo', fileOfUrl: () => '/repo/src/a.ts', loadMap: async () => null },
+    );
+    expect([...(mappable.get('src/a.ts') ?? [])].sort()).toEqual([10, 20]);
+    expect([...(executed.get('src/a.ts') ?? [])]).toEqual([10]);
+    expect([...mappable.keys()]).toEqual(['src/a.ts']);
+  });
+});

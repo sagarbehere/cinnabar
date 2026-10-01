@@ -17,7 +17,9 @@ export default defineConfig({
   // requests for host names it doesn't know. Development only; the macOS build doesn't use a server.
   server: { port: 1420, strictPort: true, allowedHosts: ['.ts.net'] },
   preview: { port: 4173, strictPort: true },
-  build: { target: 'es2023' },
+  // The end-to-end build (build:e2e, NODE_ENV=development) keeps source maps: the coverage map maps
+  // the built code back to source lines with them (ADR 042).
+  build: { target: 'es2023', sourcemap: process.env.NODE_ENV === 'development' },
   // Vite bug workaround from Evolu's examples: keep the SQLite WASM module out of pre-bundling.
   // and keep @evolu/web unbundled so its worker URLs resolve in dev.
   optimizeDeps: { exclude: ['@evolu/sqlite-wasm', '@evolu/web'] },

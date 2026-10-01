@@ -1,0 +1,72 @@
+// ADR 042: the checks the background run makes after a full run, and the report's numbers.
+// Escapes (A): a test that failed in the full run although `verify:fast` didn't choose it.
+// Flaky tests (C): a test that failed and passed on the same code.
+import type { RunRecord, TestResult } from './runlog';
+
+export interface EscapeCheck {
+  /** No fast run tested this commit's code (committed without `verify:fast`, or edited after it). */
+  noFastRun: boolean;
+  /** Failed tests the fast run didn't choose. */
+  escapes: TestResult[];
+  /** Chosen tests that failed only in WebKit, which the fast tier doesn't run. */
+  webkitOnly: TestResult[];
+}
+
+const fileOf = (id: string) => id.replace(/:\d+$/, '');
+
+export function checkEscapes(full: RunRecord, runs: readonly RunRecord[]): EscapeCheck {
+  const fast = [...runs].reverse().find((r) => r.tier === 'fast' && r.tree === full.tree && r.at <= full.at);
+  const failed = full.results.filter((r) => r.status === 'failed');
+  if (!fast) return { noFastRun: true, escapes: [], webkitOnly: [] };
+  const chose = (id: string) =>
+    fast.mode === 'all' || !!fast.chosen?.tests.includes(id) || !!fast.chosen?.files.includes(fileOf(id));
+  const chromiumFailed = new Set(failed.filter((r) => r.project === 'chromium').map((r) => r.id));
+  const escapes = failed.filter((r) => !chose(r.id) && (r.project === 'chromium' || !chromiumFailed.has(r.id)));
+  const webkitOnly = failed.filter((r) => chose(r.id) && r.project !== 'chromium' && !chromiumFailed.has(r.id));
+  // One entry per test, whichever browser it failed in.
+  const unique = (xs: TestResult[]) => [...new Map(xs.map((x) => [x.id, x])).values()];
+  return { noFastRun: false, escapes: unique(escapes), webkitOnly: unique(webkitOnly) };
+}
+
+export interface Flaky {
+  id: string;
+  title: string;
+  project: string;
+  failures: number;
+  lastSeen: string;
+}
+
+/** Tests that failed and passed on the same code, within `days` before `now`. */
+export function flakyTests(runs: readonly RunRecord[], now: Date, days = 30): Flaky[] {
+  const since = new Date(now.getTime() - days * 86_400_000).toISOString();
+  const seen = new Map<string, { passed: boolean; failures: number; lastFail: string; r: TestResult }>();
+  for (const run of runs) {
+    if (run.at < since) continue;
+    for (const r of run.results) {
+      if (r.status === 'skipped') continue;
+      const key = `${run.tree}|${r.project}|${r.id}`;
+      const s = seen.get(key) ?? { passed: false, failures: 0, lastFail: '', r };
+      if (r.status === 'passed') s.passed = true;
+      else {
+        s.failures++;
+        s.lastFail = run.at;
+        s.r = r;
+      }
+      seen.set(key, s);
+    }
+  }
+  const byTest = new Map<string, Flaky>();
+  for (const s of seen.values()) {
+    if (!s.passed || s.failures === 0) continue;
+    const k = `${s.r.project}|${s.r.id}`;
+    const f = byTest.get(k) ?? { id: s.r.id, title: s.r.title, project: s.r.project, failures: 0, lastSeen: '' };
+    f.failures += s.failures;
+    if (s.lastFail > f.lastSeen) f.lastSeen = s.lastFail;
+    byTest.set(k, f);
+  }
+  return [...byTest.values()].sort((a, b) => b.failures - a.failures);
+}
+
+/** The slowest tests of a run. */
+export const slowest = (run: RunRecord | undefined, n = 10): TestResult[] =>
+  run ? [...run.results].filter((r) => r.status !== 'skipped').sort((a, b) => b.duration - a.duration).slice(0, n) : [];

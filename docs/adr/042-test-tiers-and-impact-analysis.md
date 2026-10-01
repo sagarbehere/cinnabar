@@ -1,6 +1,6 @@
 # 042. Tests in two tiers: affected tests before a commit, everything after; tests chosen by recorded coverage
 
-- Status: proposed
+- Status: accepted (by owner, 2026-10-01, in conversation: mechanisms A–E, Chromium only before a commit, a map at most 20 commits old, everything when more than 50% is chosen)
 - Date: 2026-10-01
 - Amends: the owner's rule of 2026-09-29 in CLAUDE.md (when a full `npm run verify` must pass)
 
@@ -16,11 +16,11 @@
 2. **End-to-end tests are chosen by recorded coverage (test impact analysis).**
    - **Recording:** every full run records, for each end-to-end test, which source files in the repo ran while it did, using Chromium's JavaScript coverage. With the dev server each module is its own URL, so URLs map straight to files; the VPS's built app maps back through its source maps. The map is saved per machine in `.cache/test-impact/` (not committed), with the commit it was recorded on.
    - **Choosing:** for a change (the diff from the map's commit to the working tree), run the tests that ran any changed file; the tests in changed test files; the tests whose files mention text the change removed or edited (tests find buttons and fields by their visible names, so a label change selects the tests that use that label); and the tests named after spec IDs whose rules changed in `docs/spec/`.
-   - **Running everything instead,** when in doubt: no map yet, or one more than a set number of commits old; a change to shared ground (`package.json` or the lock file, Playwright or Vite config, `tests/e2e/support.ts`, `tests/fixtures/`, the storage schema, `tokens.css`, `index.html`); or when the choice comes out above a set share of the suite, where choosing saves little.
+   - **Running everything instead,** when in doubt: no map yet, or one more than 20 commits old; a change to shared ground (`package.json` or the lock file, Playwright or Vite config, `tests/e2e/support.ts`, `tests/fixtures/`, the storage schema, `tokens.css`, `index.html`); or when the choice comes out above 50% of the suite, where choosing saves little.
    - `verify:fast` prints what it chose and why, so a run can be checked by eye.
 3. **Skipping what can't be affected.** A change only to `docs/` (outside `docs/spec/` and `docs/generated/`) runs `docs:check` and `spec:check` only. A change only to test files runs those tests, plus the checks.
 4. **CLAUDE.md** changes with this ADR: "`npm run verify` must pass before you say you're done" becomes the two tiers above, for both machines.
-5. **Watching and improving itself:** the owner chooses which mechanisms, from the options below. (Not decided yet.)
+5. **Watching and improving itself:** mechanisms A to E, chosen by the owner; F is for later.
    - **A. Escapes:** every test that fails in the full run but wasn't chosen before the commit is an escape. It goes in a log with the commit and the changed files, and each escape leads to a fix in the choosing (a new rule or fallback) with a test for the chooser itself.
    - **B. A run log:** every run appends one line (date, machine, tier, what was chosen out of how many, how long, failures) to a local log. `npm run test:report` summarises it: time per tier and its trend, share chosen, escapes, slowest tests.
    - **C. Flaky tests:** a test that fails and then passes on the same commit is marked flaky in the log and listed until it's fixed; no automatic retries hide it.

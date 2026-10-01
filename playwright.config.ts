@@ -9,6 +9,11 @@ import { defineConfig, devices } from '@playwright/test';
 // (the dev URL hooks still work) served by `vite preview`, built fresh for every run and never
 // reused, since a stale build would test old code. Elements get 15 s and each test 90 s.
 const slow = !!process.env.E2E_SLOW_MACHINE;
+// E2E_PORT: the background full run (`verify:commit`, ADR 042) uses its own port, so `verify:fast`
+// can run in the working checkout at the same time. E2E_JSON: also write a JSON report there (for
+// the run log, ADR 042).
+const port = Number(process.env.E2E_PORT ?? 1420);
+const url = `http://localhost:${port}`;
 
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -20,22 +25,24 @@ export default defineConfig({
   // E2E_WORKERS overrides it on a smaller machine (2 on the VPS, which also runs Hermes).
   workers: process.env.E2E_WORKERS ? Number(process.env.E2E_WORKERS) : process.env.CI ? undefined : 4,
   retries: process.env.CI ? 1 : 0,
-  reporter: process.env.CI ? 'github' : 'list',
-  use: { baseURL: 'http://localhost:1420', viewport: { width: 1440, height: 900 }, trace: 'retain-on-failure' },
+  reporter: [[process.env.CI ? 'github' : 'list'], ...(process.env.E2E_JSON ? [['json', { outputFile: process.env.E2E_JSON }] as ['json', { outputFile: string }]] : [])],
+  // ADR 042: records the coverage map when TEST_IMPACT_RECORD=1.
+  globalSetup: './scripts/test-impact/global-setup.ts',
+  use: { baseURL: url, viewport: { width: 1440, height: 900 }, trace: 'retain-on-failure' },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
     { name: 'webkit', use: { ...devices['Desktop Safari'], viewport: { width: 1440, height: 900 } } },
   ],
   webServer: slow
     ? {
-        command: 'npm run build:e2e -w @cinnabar/app && npm run preview:e2e -w @cinnabar/app',
-        url: 'http://localhost:1420',
+        command: `npm run build:e2e -w @cinnabar/app && npm run preview:e2e -w @cinnabar/app -- --port ${port}`,
+        url,
         reuseExistingServer: false,
         timeout: 180_000,
       }
     : {
-        command: 'npm run dev -w @cinnabar/app',
-        url: 'http://localhost:1420',
+        command: `npm run dev -w @cinnabar/app -- --port ${port}`,
+        url,
         reuseExistingServer: !process.env.CI,
         timeout: 60_000,
       },

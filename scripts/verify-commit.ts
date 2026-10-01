@@ -1,17 +1,24 @@
 /**
  * npm run verify:commit [-- <commit>]   run the full `npm run verify` on a commit (default HEAD)
  *
- * For the VPS, where a full verify takes ~11 minutes (docs/progress.md): it runs in a separate
- * checkout, so work continues in this one without the run testing half-finished edits. The
- * checkout (VERIFY_DIR, default ~/cinnabar-verify) is cloned once and reused; dependencies are
- * reinstalled only when package-lock.json changed. It uses the E2E port (1420), so don't run E2E
- * tests in this checkout until it finishes. Output goes to <VERIFY_DIR>/verify-<sha>.log.
+ * The full run of ADR 042's second tier, on both machines, in the background after each commit: it
+ * runs in a separate checkout, so work continues in this one without the run testing half-finished
+ * edits. The checkout (VERIFY_DIR, default ~/cinnabar-verify) is cloned once and reused;
+ * dependencies are reinstalled only when package-lock.json changed. It uses its own ports (1520 for
+ * the app, 4667 for the stories), so `verify:fast` can run here meanwhile. Output goes to
+ * <VERIFY_DIR>/verify-<sha>.log.
+ *
+ * It also records the coverage map for choosing tests (TEST_IMPACT_RECORD), logs the run, and
+ * reports escapes (failed tests `verify:fast` didn't choose), flaky tests and time over budget.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, openSync, readFileSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { existsSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir, hostname } from 'node:os';
 import { join } from 'node:path';
+import { checkEscapes, flakyTests } from './test-impact/analysis';
+import { BUDGET_SECONDS, budgetScale } from './test-impact/paths';
+import { appendRun, readRuns, resultsFromReport, type RunRecord } from './test-impact/runlog';
 
 const git = (args: string[], cwd?: string) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
 
@@ -35,7 +42,30 @@ const log = join(dir, `verify-${sha.slice(0, 7)}.log`);
 console.log(`verify:commit: ${sha.slice(0, 7)} in ${dir}, log ${log}`);
 const started = Date.now();
 const out = openSync(log, 'w');
-const { status } = spawnSync('npm', ['run', 'verify'], { cwd: dir, stdio: ['ignore', out, out] });
-const minutes = ((Date.now() - started) / 60_000).toFixed(1);
+const json = join(dir, `e2e-${sha.slice(0, 7)}.json`);
+rmSync(json, { force: true });
+const env = { ...process.env, TEST_IMPACT_RECORD: '1', E2E_PORT: '1520', VISUAL_PORT: '4667', E2E_JSON: json };
+const { status } = spawnSync('npm', ['run', 'verify'], { cwd: dir, stdio: ['ignore', out, out], env });
+const seconds = Math.round((Date.now() - started) / 1000);
+const minutes = (seconds / 60).toFixed(1);
 console.log(`verify:commit: ${sha.slice(0, 7)} ${status === 0 ? 'PASSED' : 'FAILED'} in ${minutes} min`);
+
+// ADR 042: log the run, then look for escapes (A), flaky tests (C) and time over budget (E).
+const results = existsSync(json) ? resultsFromReport(readFileSync(json, 'utf8')) : [];
+const budget = BUDGET_SECONDS.full * budgetScale();
+const record: RunRecord = {
+  at: new Date().toISOString(), machine: hostname(), tier: 'full', tree: git(['rev-parse', `${sha}^{tree}`], dir), commit: sha,
+  seconds, budget, results, failedSteps: status === 0 ? [] : results.some((r) => r.status === 'failed') ? ['e2e'] : ['verify (see the log)'],
+};
+const runs = readRuns();
+appendRun(record);
+const esc = checkEscapes(record, runs);
+if (esc.noFastRun) console.log('verify:commit: no `verify:fast` run tested this commit’s code');
+for (const e of esc.escapes) console.log(`verify:commit: ESCAPE: ${e.id} (${e.project}) “${e.title}” failed but verify:fast didn’t choose it. Fix the chooser (scripts/test-impact/choose.ts) and add a test for it.`);
+for (const e of esc.webkitOnly) console.log(`verify:commit: WebKit only: ${e.id} “${e.title}” failed in WebKit, which verify:fast doesn’t run.`);
+const failedIds = new Set(results.filter((r) => r.status === 'failed').map((r) => `${r.project}|${r.id}`));
+for (const f of flakyTests([...runs, record], new Date())) {
+  if (failedIds.has(`${f.project}|${f.id}`)) console.log(`verify:commit: FLAKY: ${f.id} (${f.project}) “${f.title}” has failed and passed on the same code (${f.failures}× in 30 days).`);
+}
+if (seconds > budget) console.log(`verify:commit: over its time budget (${seconds} s > ${budget} s): see npm run test:report`);
 process.exit(status ?? 1);

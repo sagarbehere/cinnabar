@@ -29,6 +29,8 @@
     "verify": "npm run verify:quick && npm run e2e && npm run visual",
     "verify:quick": "npm run gen:check && npm run typecheck && npm run lint && npm run lint:deps && npm run lint:css && npm test && npm run spec:check && npm run docs:check",
     "verify:commit": "tsx scripts/verify-commit.ts",
+    "verify:fast": "tsx scripts/verify-fast.ts",
+    "test:report": "tsx scripts/test-report.ts",
     "gen": "tsx scripts/gen.ts",
     "gen:check": "tsx scripts/gen.ts --check",
     "schema:snapshot": "tsx -e \"import { SCHEMA } from './packages/storage/src/schema'; import { writeFileSync } from 'node:fs'; writeFileSync('packages/storage/src/schema.snapshot.json', JSON.stringify(SCHEMA, null, 2) + '\\n');\"",
@@ -41,6 +43,7 @@
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@histoire/plugin-vue": "1.0.0-beta.1",
+    "@jridgewell/trace-mapping": "0.3.31",
     "@playwright/test": "1.63.0",
     "@tailwindcss/vite": "4.3.3",
     "@tauri-apps/cli": "2.12.0",

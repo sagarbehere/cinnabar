@@ -8,7 +8,7 @@ Current phase: `docs/status.json`. Phase gates and exit criteria: docs/phases.md
 ## Non-negotiables
 - Spec first: behavior changes edit docs/spec/* (with [AREA-NN] IDs) BEFORE code, in the same commit.
 - Tests name the spec IDs they cover: it('[DROP-04] ...').
-- `npm run verify` must pass before you say you're done. On the VPS, where it takes ~11 min, the owner chose (2026-09-29): before each commit `npm run verify:quick` (~1 min) plus the E2E files for the areas you changed, in both browsers; after pushing, `npm run verify:commit` in the background (full verify of that commit in a separate checkout); report a failure at once and fix it next; a session ends only when a full verify has passed on its last commit.
+- Tests run in two tiers on both machines (ADR 042, the owner's choice, 2026-10-01). Before each commit: `npm run verify:fast` (checks, all unit tests, the E2E tests the change affects in Chromium, chosen from recorded coverage; snapshots when packages/ui changed; it says what it chose and why). After each commit and push: `npm run verify:commit` in the background (the full `npm run verify` in a separate checkout, which also records the coverage map). Report a failure, an ESCAPE or a FLAKY line at once and fix it next; an escape gets a fix in `scripts/test-impact/choose.ts` with a test. A session ends only when a full run has passed on its last commit.
 - Never hand-edit docs/generated/*. Run `npm run docs:gen`.
 - No colors/fonts/radii outside packages/ui/tokens.css.
 - UI never calls mutations directly — only commands from packages/core/commands.
@@ -25,10 +25,10 @@ Current phase: `docs/status.json`. Phase gates and exit criteria: docs/phases.md
 - npm 11 blocks dependency install scripts until approved: `npm install-scripts ls`, then `approve` or `deny`. Approvals live in package.json `allowScripts` and are pinned to exact versions.
 
 ## Commands
-npm run verify (everything below) | npm run verify:quick (all but E2E and visual) | npm run verify:commit (full verify of a commit in ~/cinnabar-verify) | npm test | npm run e2e | npm run visual (-- --update) | npm run story | npm run dev
+npm run verify (everything below) | npm run verify:fast (before a commit, ADR 042) | npm run verify:quick (all but E2E and visual) | npm run verify:commit (full verify of a commit in ~/cinnabar-verify, records the coverage map) | npm run test:report (test health, ADR 042) | npm test | npm run e2e | npm run visual (-- --update) | npm run story | npm run dev
 npm run spec:check | npm run phase:exit | npm run docs:gen | npm run docs:check | npm run gen | npm run bench | npm run schema:snapshot
 macOS app: `cd apps/app && npx tauri build --debug --bundles app` (or `npx tauri dev`).
 Dev-only URL hooks: `?seed=fixture&today=2026-09-27` (fixture data, fixed date), `?seed=large`, `?linger=1500` (shorter leave-the-view countdowns).
 
 ## Done checklist (put in every summary)
-Spec IDs touched · tests added/changed · CHANGELOG entry · ADRs · deviations from docs/design · open questions.
+Spec IDs touched · tests added/changed · CHANGELOG entry · ADRs · deviations from docs/design · open questions · test report (`npm run test:report`: time against budget, escapes, flaky tests, slowest tests; one proposed test improvement when there's a clear one).
