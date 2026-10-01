@@ -14,6 +14,7 @@ export * from './export';
 export * from './filter-help';
 export * from './query';
 export * from './quick-entry';
+export * from './creating-help';
 export * from './quick-filter';
 export * from './properties';
 export * from './settings';

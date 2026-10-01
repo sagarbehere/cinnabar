@@ -3,8 +3,9 @@
 import { useKeyHint } from '../logic/key-hints';
 import Icon from './Icon.vue';
 
-export type HelpPageKey = 'syntax' | 'keys';
-const PAGES: [HelpPageKey, string][] = [['syntax', 'Filter syntax'], ['keys', 'Keyboard shortcuts']];
+export type HelpPageKey = 'creating' | 'syntax' | 'keys';
+// [UI-71] Creating tasks first: it's what a new user needs first (ADR 041).
+const PAGES: [HelpPageKey, string][] = [['creating', 'Creating tasks'], ['syntax', 'Filter syntax'], ['keys', 'Keyboard shortcuts']];
 
 defineProps<{ page: HelpPageKey }>();
 const emit = defineEmits<{ page: [page: HelpPageKey]; close: [] }>();

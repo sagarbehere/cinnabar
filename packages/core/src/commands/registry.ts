@@ -47,7 +47,7 @@ export interface UiActions {
   /** [UI-63] Open the Trash. */
   openTrash(): void | Promise<void>;
   /** [UI-60] Open the Help screen, optionally on one page. */
-  openHelp(page?: 'syntax' | 'keys'): void | Promise<void>;
+  openHelp(page?: 'creating' | 'syntax' | 'keys'): void | Promise<void>;
 }
 
 /** What a command tells the app after it ran (for toasts and selection). */

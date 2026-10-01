@@ -126,7 +126,7 @@ export async function createAppStore(o: AppOptions) {
     today: o.clock.today(),
     screen: 'list' as Screen,
     /** [UI-60] The Help screen's page. */
-    helpPage: 'syntax' as HelpPageKey,
+    helpPage: 'creating' as HelpPageKey, // [UI-60] Help opens on the page last shown, Creating tasks at first
     /** [UI-63] What the Trash holds (also the sidebar's badge, [UI-62]) and its selected row. */
     trash: { items: [] as TrashItem[], selected: null as string | null },
     editor: null as null | {

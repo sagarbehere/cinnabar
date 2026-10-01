@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { createDefaultRegistry, FILTER_HELP, FILTER_HELP_NOTES, shortcutSheet } from '@cinnabar/core';
+import CreatingTasksHelp from '../components/CreatingTasksHelp.vue';
 import FilterSyntaxHelp from '../components/FilterSyntaxHelp.vue';
 import HelpScreen from '../components/HelpScreen.vue';
 import ShortcutsHelp from '../components/ShortcutsHelp.vue';
@@ -18,6 +19,11 @@ const shortcuts = shortcutSheet(createDefaultRegistry(), 'mac');
     <Variant title="keyboard shortcuts">
       <ThemePair width="1100px" height="900px">
         <HelpScreen page="keys"><ShortcutsHelp :groups="shortcuts" /></HelpScreen>
+      </ThemePair>
+    </Variant>
+    <Variant title="creating tasks">
+      <ThemePair width="1100px" height="1500px">
+        <HelpScreen page="creating"><CreatingTasksHelp today="2026-10-01" /></HelpScreen>
       </ThemePair>
     </Variant>
   </Story>

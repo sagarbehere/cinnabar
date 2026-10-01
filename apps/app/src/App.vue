@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {
-  AppShell, BulkPane, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, KEY_OF, PickerDialog, PropertySettings, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, TaskList, Toast, ViewEditor, ViewHeader,
+  AppShell, BulkPane, CreatingTasksHelp, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, KEY_OF, PickerDialog, PropertySettings, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, TaskList, Toast, ViewEditor, ViewHeader,
   browserThemeHost, startTheme,
 } from '@cinnabar/ui';
 import { FILTER_HELP, FILTER_HELP_NOTES, formatKeys, type RowEdit } from '@cinnabar/core';
@@ -258,7 +258,8 @@ async function rename(id: string, edit: RowEdit) {
       </template>
     </SettingsScreen>
     <HelpScreen v-else-if="store.state.screen === 'help'" :page="store.state.helpPage" @page="(k) => (store!.state.helpPage = k)" @close="closeScreen">
-      <FilterSyntaxHelp v-if="store.state.helpPage === 'syntax'" :sections="FILTER_HELP" :notes="FILTER_HELP_NOTES" />
+      <CreatingTasksHelp v-if="store.state.helpPage === 'creating'" :today="store.state.today" />
+      <FilterSyntaxHelp v-else-if="store.state.helpPage === 'syntax'" :sections="FILTER_HELP" :notes="FILTER_HELP_NOTES" />
       <ShortcutsHelp v-else :groups="store.shortcutGroups.value" />
     </HelpScreen>
     <TrashScreen

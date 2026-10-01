@@ -20,6 +20,7 @@ export { default as ViewHeader } from './components/ViewHeader.vue';
 export { default as QuickFilterBar } from './components/QuickFilterBar.vue';
 export { default as HelpPane } from './components/HelpPane.vue';
 export { default as FilterSyntaxHelp } from './components/FilterSyntaxHelp.vue';
+export { default as CreatingTasksHelp } from './components/CreatingTasksHelp.vue';
 export { default as ShortcutsHelp } from './components/ShortcutsHelp.vue';
 export * from './logic/format';
 export * from './logic/rows';
