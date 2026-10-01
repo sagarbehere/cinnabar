@@ -1456,6 +1456,8 @@ The smaller disagreements are listed with the finding they belong to: R-11 (chip
 
 ## 3. Open questions for the owner
 
+All of these were answered on 2026-10-01; see [2026-10-01-decisions.md](2026-10-01-decisions.md).
+
 1. **Yes/no values (R-02).** How should a yes/no value read everywhere? Today:
    - chips show the property key;
    - the summary and tints show "yes"/"no";
