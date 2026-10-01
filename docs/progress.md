@@ -99,6 +99,16 @@ Not obvious from the spec; read these before changing the list:
 
 Done: the owner deleted their old This week view (2026-09-30). "Drop behavior matches the mocks" (the other manual Phase 3 exit criterion) was confirmed by the owner on 2026-09-29; the owner's data was moved into the renamed app by export and import on 2026-09-29 (the toast's "12 updated" were the new account's own built-in views and settings rows, replaced by the file's per [EXP-02]).
 
+## Deferred
+
+Work the owner chose to postpone. When the owner asks what is deferred, this list is the answer; keep it current (add here when something is deferred, remove when it's done or dropped).
+
+- **Export encryption, documented format, save dialog** (ADR 043, proposed 2026-10-01; implementation deferred by the owner). Optional age encryption with a password, `docs/export-format.md` (enough for an LLM to migrate the data), the user choosing where the file goes, web standards first so it works in the iPhone PWA too (a save picker where the browser has one, else the share sheet, else a download; Tauri's dialog only if the Mac webview has neither). Before building: the owner accepts the ADR and settles its three open points (password entry, remembering choices, a note about where to keep exports).
+- **Floating "New task" button** (2026-09-29): a long list hides the button at its end; every placement tried covered tasks or collided with the toast. See "The owner's own open notes" below.
+- **A small local AI model for typed input** (OQ-18): revisit after Phase 4, once Hermes is in use.
+- **Mutation sampling** (ADR 042, mechanism F): occasionally break core logic on purpose to check that tests catch it. Later, after Phase 4.
+- **Faster row-editor test** (proposed in the 2026-10-01 test report): a test-only URL hook for the double-click wait, like `?linger=`, would save ~4 s per browser in `edit-in-row.spec.ts:60`. Do it when that area next changes.
+
 ## The owner's own open notes (seen in their task list, not yet discussed)
 
 The owner keeps notes about the app as tasks under "CM-Todo development". Seen in screenshots on 2026-09-28; raise them when the owner wants to go through them:
@@ -194,4 +204,4 @@ Most bugs found during the daily-use fixes fell into these patterns. Check new w
   - `?seed=fixture&today=2026-09-27`: fixture data, fixed date;
   - `?seed=large`;
   - `?linger=1500`: shorter countdowns for tests.
-- **Every ADR (000–040) is accepted; 039 is built, 040 is next.** ADR 035 (times of day) is scheduled for Phase 4. ADR 031's migration is replaced by 032. ADR 019 is partly superseded by 020 and amended by 021, 025, 036 and 037; 020 and 024 by 037; 021 and 025 by 036; 001 by 016; 027's last point is superseded by 029; ADR 023 supersedes OQ-02. **ADRs link both ways** (rule in `docs/adr/README.md`, since 2026-09-30): a new ADR names what it amends in its header, and the older one's status line links back, in the same commit. **Open questions:** OQ-18 (a small local AI model for typed input) is deferred until after Phase 4; all others are resolved.
+- **Every ADR (000–042) is accepted and built; 043 (exports) is proposed and deferred** (see "Deferred"). ADR 035 (times of day) is scheduled for Phase 4. ADR 031's migration is replaced by 032. ADR 019 is partly superseded by 020 and amended by 021, 025, 036 and 037; 020 and 024 by 037; 021 and 025 by 036; 001 by 016; 027's last point is superseded by 029; ADR 023 supersedes OQ-02. **ADRs link both ways** (rule in `docs/adr/README.md`, since 2026-09-30): a new ADR names what it amends in its header, and the older one's status line links back, in the same commit. **Open questions:** OQ-18 (a small local AI model for typed input) is deferred until after Phase 4; all others are resolved.
