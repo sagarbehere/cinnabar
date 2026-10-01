@@ -9,15 +9,16 @@
  * <VERIFY_DIR>/verify-<sha>.log.
  *
  * It also records the coverage map for choosing tests (TEST_IMPACT_RECORD), logs the run, and
- * reports escapes (failed tests `verify:fast` didn't choose), flaky tests and time over budget.
+ * reports escapes (failed tests `verify:fast` didn't choose), flaky tests and tests that got slower
+ * (ADR 045: the full run has no total time budget).
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, hostname } from 'node:os';
 import { join } from 'node:path';
-import { checkEscapes, flakyTests, onlyDocsChanged, passedFullRuns } from './test-impact/analysis';
-import { BUDGET_SECONDS, budgetScale } from './test-impact/paths';
+import { checkEscapes, flakyTests, onlyDocsChanged, passedFullRuns, slowerTests } from './test-impact/analysis';
+import { SLOWER_FACTOR, SLOWER_MIN_MS } from './test-impact/paths';
 import { appendRun, readRuns, resultsFromReport, type RunRecord } from './test-impact/runlog';
 
 const git = (args: string[], cwd?: string) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
@@ -65,12 +66,11 @@ const seconds = Math.round((Date.now() - started) / 1000);
 const minutes = (seconds / 60).toFixed(1);
 console.log(`verify:commit: ${sha.slice(0, 7)} ${status === 0 ? 'PASSED' : 'FAILED'} in ${minutes} min`);
 
-// ADR 042: log the run, then look for escapes (A), flaky tests (C) and time over budget (E).
+// ADR 042: log the run, then look for escapes (A), flaky tests (C) and, ADR 045, tests that got slower (E).
 const results = existsSync(json) ? resultsFromReport(readFileSync(json, 'utf8')) : [];
-const budget = BUDGET_SECONDS.full * budgetScale();
 const record: RunRecord = {
   at: new Date().toISOString(), machine: hostname(), tier: 'full', tree: git(['rev-parse', `${sha}^{tree}`], dir), commit: sha,
-  seconds, budget, results, failedSteps: status === 0 ? [] : results.some((r) => r.status === 'failed') ? ['e2e'] : ['verify (see the log)'],
+  seconds, budget: 0, results, failedSteps: status === 0 ? [] : results.some((r) => r.status === 'failed') ? ['e2e'] : ['verify (see the log)'],
 };
 const runs = readRuns();
 appendRun(record);
@@ -82,5 +82,7 @@ const failedIds = new Set(results.filter((r) => r.status === 'failed').map((r) =
 for (const f of flakyTests([...runs, record], new Date())) {
   if (failedIds.has(`${f.project}|${f.id}`)) console.log(`verify:commit: FLAKY: ${f.id} (${f.project}) “${f.title}” has failed and passed on the same code (${f.failures}× in 30 days).`);
 }
-if (seconds > budget) console.log(`verify:commit: over its time budget (${seconds} s > ${budget} s): see npm run test:report`);
+for (const s of slowerTests(record, runs, SLOWER_FACTOR, SLOWER_MIN_MS)) {
+  console.log(`verify:commit: SLOWER: ${s.id} (${s.project}) “${s.title}” took ${(s.duration / 1000).toFixed(1)} s, usually ${(s.usual / 1000).toFixed(1)} s.`);
+}
 process.exit(status ?? 1);

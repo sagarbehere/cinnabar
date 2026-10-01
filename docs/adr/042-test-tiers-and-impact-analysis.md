@@ -1,6 +1,6 @@
 # 042. Tests in two tiers: affected tests before a commit, everything after; tests chosen by recorded coverage
 
-- Status: accepted (by owner, 2026-10-01, in conversation: mechanisms A–E, Chromium only before a commit, a map at most 20 commits old, everything when more than 50% is chosen)
+- Status: accepted (by owner, 2026-10-01, in conversation: mechanisms A–E, Chromium only before a commit, a map at most 20 commits old, everything when more than 50% is chosen); amended by ADR 045 (no total time budget for the full run; tests that get slower are reported)
 - Date: 2026-10-01
 - Amends: the owner's rule of 2026-09-29 in CLAUDE.md (when a full `npm run verify` must pass)
 
@@ -25,7 +25,7 @@
    - **B. A run log:** every run appends one line (date, machine, tier, what was chosen out of how many, how long, failures) to a local log. `npm run test:report` summarises it: time per tier and its trend, share chosen, escapes, slowest tests.
    - **C. Flaky tests:** a test that fails and then passes on the same commit is marked flaky in the log and listed until it's fixed; no automatic retries hide it.
    - **D. A test review at the end of each session:** the summary reports suite size and time, the slowest tests and any escapes or flaky tests, and proposes one improvement when there's a clear one (for example moving a check from end-to-end to unit tests, or replacing a fixed wait).
-   - **E. Time budgets,** like the app's performance budget: for example `verify:fast` under 90 s and the full run under 6 min on the Mac. Going over one is reported, and leads to a proposed fix.
+   - **E. Time budgets,** like the app's performance budget: for example `verify:fast` under 90 s and the full run under 6 min on the Mac. Going over one is reported, and leads to a proposed fix. (Amended by ADR 045: the full run has no total budget; tests that get slower are reported, and `verify:fast` is held to its budget only when it chose some tests.)
    - **F. Mutation sampling,** later: now and then, deliberately break a small piece of core logic and check that some test fails, to measure how much the tests actually catch.
 
 ## Consequences

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkEscapes, flakyTests, onlyDocsChanged, passedFullRuns } from './analysis';
+import { checkEscapes, flakyTests, onlyDocsChanged, passedFullRuns, slowerTests } from './analysis';
 import type { RunRecord, TestResult } from './runlog';
 
 const res = (id: string, status: TestResult['status'], project = 'chromium'): TestResult => ({ id, title: id, project, status, duration: 1000 });
@@ -41,5 +41,15 @@ describe('escapes and flaky tests (ADR 042, A and C)', () => {
     expect(onlyDocsChanged([])).toBe(false);
     const runs = [run({ commit: 'a' }), run({ commit: 'b', failedSteps: ['e2e'] }), run({ commit: 'c' }), run({ tier: 'fast', commit: 'd' })];
     expect(passedFullRuns(runs)).toEqual(['c', 'a']);
+  });
+
+  it('[ADR 045] a test is slower when it took over 3× its usual time and over 5 s longer, against its own machine\'s history', () => {
+    const r = (ms: number, id = 'tests/e2e/a.spec.ts:5', project = 'webkit') => ({ ...res(id, 'passed', project), duration: ms });
+    const past = [2000, 2100, 1900, 2050].map((ms) => run({ results: [r(ms), r(1000, 'tests/e2e/b.spec.ts:9')] }));
+    const vps = run({ machine: 'vps', results: [r(60_000)] }); // another machine: not this one's history
+    const now = run({ results: [r(30_000), r(4000, 'tests/e2e/b.spec.ts:9'), r(30_000, 'tests/e2e/new.spec.ts:1')] });
+    // b: 4× but only 3 s longer; new: no history yet.
+    expect(slowerTests(now, [...past, vps], 3, 5000).map((s) => [s.id, s.usual])).toEqual([['tests/e2e/a.spec.ts:5', 2000]]);
+    expect(slowerTests(now, past.slice(0, 2), 3, 5000)).toEqual([]); // fewer than 3 earlier runs
   });
 });

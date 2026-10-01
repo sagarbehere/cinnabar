@@ -1,15 +1,16 @@
 /**
  * npm run test:report    how the tests are doing (ADR 042, mechanisms B to E)
  *
- * From the run log: time per tier against its budget, how much `verify:fast` chose, escapes, commits
- * without a fast run, flaky tests, the slowest tests of the last full run and the coverage map's age.
+ * From the run log: time per tier and its trend (the fast tier against its budget when it chose some
+ * tests, ADR 045), how much `verify:fast` chose, escapes, commits without a fast run, flaky tests,
+ * tests that got slower, the slowest tests of the last full run and the coverage map's age.
  * The end-of-session summary quotes it (mechanism D).
  */
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
-import { checkEscapes, flakyTests, slowest } from './test-impact/analysis';
+import { checkEscapes, flakyTests, slowerTests, slowest } from './test-impact/analysis';
 import { readMap } from './test-impact/gather';
-import { BUDGET_SECONDS, budgetScale, MAX_MAP_AGE } from './test-impact/paths';
+import { budgetScale, FAST_BUDGET_SECONDS, MAX_MAP_AGE, SLOWER_FACTOR, SLOWER_MIN_MS } from './test-impact/paths';
 import { readRuns, type RunRecord } from './test-impact/runlog';
 
 const repo = join(import.meta.dirname, '..');
@@ -26,17 +27,19 @@ const lines: string[] = [`Test report (last ${days} days, ${recent.length} runs 
 
 for (const tier of ['fast', 'full'] as const) {
   const rs = recent.filter((r) => r.tier === tier);
-  const budget = BUDGET_SECONDS[tier] * budgetScale();
   if (!rs.length) {
     lines.push(`${tier}: no runs yet`);
     continue;
   }
   const last5 = rs.slice(-5).map((r) => r.seconds);
   const first5 = rs.slice(0, 5).map((r) => r.seconds);
-  const over = rs.filter((r) => r.seconds > r.budget).length;
   const failed = rs.filter((r) => r.failedSteps.length).length;
-  lines.push(`${tier}: ${rs.length} runs, median ${fmt(median(rs.map((r) => r.seconds)))} (budget ${fmt(budget)}), recent median ${fmt(median(last5))} vs earliest ${fmt(median(first5))}; ${over} over budget; ${failed} failed`);
+  lines.push(`${tier}: ${rs.length} runs, median ${fmt(median(rs.map((r) => r.seconds)))}, recent median ${fmt(median(last5))} vs earliest ${fmt(median(first5))}; ${failed} failed`);
   if (tier === 'fast') {
+    // ADR 045: the budget applies only to runs that chose some tests (older runs logged one for every run).
+    const chose = rs.filter((r) => r.mode === 'some');
+    const over = chose.filter((r) => r.seconds > FAST_BUDGET_SECONDS * budgetScale()).length;
+    lines.push(`  choosing some tests: ${chose.length} runs, median ${fmt(median(chose.map((r) => r.seconds)))} (budget ${fmt(FAST_BUDGET_SECONDS * budgetScale())}); ${over} over budget`);
     const modes = new Map<string, number>();
     for (const r of rs) modes.set(r.mode ?? '?', (modes.get(r.mode ?? '?') ?? 0) + 1);
     const some = rs.filter((r) => r.mode === 'some' && r.total);
@@ -46,7 +49,8 @@ for (const tier of ['fast', 'full'] as const) {
     const last = rs[rs.length - 1] as RunRecord;
     const count = new Set(last.results.map((r) => `${r.project}|${r.id}`)).size;
     const firstCount = new Set((rs[0] as RunRecord).results.map((r) => `${r.project}|${r.id}`)).size;
-    lines.push(`  end-to-end runs: ${count} now, ${firstCount} at the start of the period`);
+    const perTest = (r: RunRecord) => (r.results.length ? r.seconds / r.results.length : 0);
+    lines.push(`  end-to-end runs: ${count} now, ${firstCount} at the start of the period; ${perTest(last).toFixed(2)} s per run now, ${perTest(rs[0] as RunRecord).toFixed(2)} s at the start (no total budget, ADR 045)`);
   }
 }
 
@@ -68,6 +72,18 @@ const flaky = flakyTests(runs, new Date(), days);
 lines.push('', 'Flaky tests (C): failed and passed on the same code');
 if (!flaky.length) lines.push('  none');
 for (const f of flaky) lines.push(`  ${f.id} (${f.project}) “${f.title}”: ${f.failures}×, last ${f.lastSeen.slice(0, 10)}`);
+
+// ADR 045: tests that got slower, in the last full run on each machine.
+lines.push('', `Slower than usual (E): over ${SLOWER_FACTOR}× and ${SLOWER_MIN_MS / 1000} s longer, last full run per machine`);
+let slowerCount = 0;
+for (const machine of new Set(recent.filter((r) => r.tier === 'full').map((r) => r.machine))) {
+  const last = [...runs].reverse().find((r) => r.tier === 'full' && r.machine === machine) as RunRecord;
+  for (const s of slowerTests(last, runs.slice(0, runs.indexOf(last)), SLOWER_FACTOR, SLOWER_MIN_MS)) {
+    slowerCount++;
+    lines.push(`  ${machine} ${last.commit.slice(0, 7)} ${s.id} (${s.project}) “${s.title}”: ${(s.duration / 1000).toFixed(1)} s, usually ${(s.usual / 1000).toFixed(1)} s`);
+  }
+}
+if (!slowerCount) lines.push('  none');
 
 const lastFull = [...runs].reverse().find((r) => r.tier === 'full');
 lines.push('', 'Slowest end-to-end tests in the last full run');

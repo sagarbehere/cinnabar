@@ -31,4 +31,4 @@ macOS app: `cd apps/app && npx tauri build --debug --bundles app` (or `npx tauri
 Dev-only URL hooks: `?seed=fixture&today=2026-09-27` (fixture data, fixed date), `?seed=large`, `?linger=1500` (shorter leave-the-view countdowns).
 
 ## Done checklist (put in every summary)
-Spec IDs touched · tests added/changed · CHANGELOG entry · ADRs · deviations from docs/design · open questions · test report (`npm run test:report`: time against budget, escapes, flaky tests, slowest tests; one proposed test improvement when there's a clear one).
+Spec IDs touched · tests added/changed · CHANGELOG entry · ADRs · deviations from docs/design · open questions · test report (`npm run test:report`: time and its trend, tests that got slower, escapes, flaky tests, slowest tests; one proposed test improvement when there's a clear one).

@@ -67,6 +67,42 @@ export function flakyTests(runs: readonly RunRecord[], now: Date, days = 30): Fl
   return [...byTest.values()].sort((a, b) => b.failures - a.failures);
 }
 
+export interface Slower {
+  id: string;
+  title: string;
+  project: string;
+  /** Milliseconds, in this run and usually. */
+  duration: number;
+  usual: number;
+}
+
+/**
+ * [ADR 045] Tests of a full run that took more than `factor` times their usual time and more than
+ * `minMs` longer. Usual: the median over the test's last 10 runs (same browser) in earlier full runs
+ * on the same machine, once there are 3.
+ */
+export function slowerTests(full: RunRecord, earlier: readonly RunRecord[], factor: number, minMs: number): Slower[] {
+  const history = new Map<string, number[]>();
+  for (const run of earlier) {
+    if (run.tier !== 'full' || run.machine !== full.machine || run === full) continue;
+    for (const r of run.results) {
+      if (r.status === 'skipped') continue;
+      const k = `${r.project}|${r.id}`;
+      history.set(k, [...(history.get(k) ?? []), r.duration].slice(-10));
+    }
+  }
+  const out: Slower[] = [];
+  for (const r of full.results) {
+    if (r.status === 'skipped') continue;
+    const past = history.get(`${r.project}|${r.id}`) ?? [];
+    if (past.length < 3) continue;
+    const sorted = [...past].sort((a, b) => a - b);
+    const usual = sorted[Math.floor((sorted.length - 1) / 2)] as number;
+    if (r.duration > factor * usual && r.duration - usual > minMs) out.push({ id: r.id, title: r.title, project: r.project, duration: r.duration, usual });
+  }
+  return out.sort((a, b) => b.duration - b.usual - (a.duration - a.usual));
+}
+
 /** The slowest tests of a run. */
 export const slowest = (run: RunRecord | undefined, n = 10): TestResult[] =>
   run ? [...run.results].filter((r) => r.status !== 'skipped').sort((a, b) => b.duration - a.duration).slice(0, n) : [];

@@ -12,7 +12,7 @@ import { hostname, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { choose } from './test-impact/choose';
 import { gather } from './test-impact/gather';
-import { BUDGET_SECONDS, budgetScale } from './test-impact/paths';
+import { budgetScale, FAST_BUDGET_SECONDS } from './test-impact/paths';
 import { appendRun, resultsFromReport, type TestResult } from './test-impact/runlog';
 
 const repo = join(import.meta.dirname, '..');
@@ -51,7 +51,8 @@ if (failedSteps.length === 0 && choice.visual && choice.mode !== 'docs') {
 }
 
 const seconds = Math.round((Date.now() - started) / 1000);
-const budget = BUDGET_SECONDS.fast * budgetScale();
+// ADR 045: held to its budget only when it chose some tests (running everything or nothing isn't)
+const budget = choice.mode === 'some' ? FAST_BUDGET_SECONDS * budgetScale() : 0;
 appendRun({
   at: new Date().toISOString(), machine: hostname(), tier: 'fast', tree: input.tree, commit: input.base, mode: choice.mode,
   chosen: { tests: choice.tests, files: choice.files }, chosenCount: choice.chosen, total: choice.total, seconds, budget,
@@ -59,6 +60,6 @@ appendRun({
 });
 const passed = failedSteps.length === 0;
 console.log(`\nverify:fast: ${passed ? 'PASSED' : `FAILED (${failedSteps.join(', ')})`} in ${seconds} s`);
-if (seconds > budget) console.log(`verify:fast: over its time budget (${seconds} s > ${budget} s): see npm run test:report`);
+if (budget && seconds > budget) console.log(`verify:fast: over its time budget (${seconds} s > ${budget} s): see npm run test:report`);
 if (passed) console.log('verify:fast: after committing, run `npm run verify:commit` in the background (the full run).');
 process.exit(passed ? 0 : 1);
