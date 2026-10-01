@@ -16,7 +16,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, hostname } from 'node:os';
 import { join } from 'node:path';
-import { checkEscapes, flakyTests } from './test-impact/analysis';
+import { checkEscapes, flakyTests, onlyDocsChanged, passedFullRuns } from './test-impact/analysis';
 import { BUDGET_SECONDS, budgetScale } from './test-impact/paths';
 import { appendRun, readRuns, resultsFromReport, type RunRecord } from './test-impact/runlog';
 
@@ -25,6 +25,21 @@ const git = (args: string[], cwd?: string) => execFileSync('git', args, { cwd, e
 const here = git(['rev-parse', '--show-toplevel']);
 const sha = git(['rev-parse', `${process.argv[2] ?? 'HEAD'}^{commit}`]);
 const dir = process.env.VERIFY_DIR ?? join(homedir(), 'cinnabar-verify');
+
+// ADR 042: nothing to run when only docs changed since a commit whose full run passed.
+for (const passed of passedFullRuns(readRuns()).slice(0, 20)) {
+  try {
+    execFileSync('git', ['merge-base', '--is-ancestor', passed, sha], { cwd: here });
+  } catch {
+    continue;
+  }
+  const changed = git(['diff', '--name-only', passed, sha], here).split('\n').filter(Boolean);
+  if (passed === sha || onlyDocsChanged(changed)) {
+    console.log(`verify:commit: ${sha.slice(0, 7)}: nothing to run (${passed === sha ? 'already passed' : `only docs changed since ${passed.slice(0, 7)}, whose full run passed`})`);
+    process.exit(0);
+  }
+  break; // the newest passed ancestor decides
+}
 
 if (!existsSync(join(dir, '.git'))) execFileSync('git', ['clone', '-q', here, dir], { stdio: 'inherit' });
 // Fetch from this checkout, so a commit that isn't pushed yet can be verified too.

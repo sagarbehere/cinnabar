@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkEscapes, flakyTests } from './analysis';
+import { checkEscapes, flakyTests, onlyDocsChanged, passedFullRuns } from './analysis';
 import type { RunRecord, TestResult } from './runlog';
 
 const res = (id: string, status: TestResult['status'], project = 'chromium'): TestResult => ({ id, title: id, project, status, duration: 1000 });
@@ -33,5 +33,13 @@ describe('escapes and flaky tests (ADR 042, A and C)', () => {
       run({ at: '2026-08-01T00:00:01Z', tree: 't3', results: [res('tests/e2e/d.spec.ts:1', 'passed')] }), // too old
     ];
     expect(flakyTests(runs, now).map((f) => [f.id, f.failures])).toEqual([['tests/e2e/a.spec.ts:5', 1]]);
+  });
+
+  it('the background run skips a commit that changed only docs since a passed full run (the owner, 2026-10-01)', () => {
+    expect(onlyDocsChanged(['docs/progress.md', 'docs/adr/043-x.md', 'docs/spec/ui.md'])).toBe(true);
+    expect(onlyDocsChanged(['docs/progress.md', 'scripts/x.ts'])).toBe(false);
+    expect(onlyDocsChanged([])).toBe(false);
+    const runs = [run({ commit: 'a' }), run({ commit: 'b', failedSteps: ['e2e'] }), run({ commit: 'c' }), run({ tier: 'fast', commit: 'd' })];
+    expect(passedFullRuns(runs)).toEqual(['c', 'a']);
   });
 });

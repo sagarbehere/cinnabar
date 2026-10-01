@@ -70,3 +70,13 @@ export function flakyTests(runs: readonly RunRecord[], now: Date, days = 30): Fl
 /** The slowest tests of a run. */
 export const slowest = (run: RunRecord | undefined, n = 10): TestResult[] =>
   run ? [...run.results].filter((r) => r.status !== 'skipped').sort((a, b) => b.duration - a.duration).slice(0, n) : [];
+
+/**
+ * ADR 042: the background full run has nothing to run when every file changed since a commit whose
+ * full run passed is under docs/ (the code is the same; the fast tier ran the docs and spec checks).
+ */
+export const onlyDocsChanged = (paths: readonly string[]): boolean => paths.length > 0 && paths.every((p) => p.startsWith('docs/'));
+
+/** The commits whose full run passed, newest first. */
+export const passedFullRuns = (runs: readonly RunRecord[]): string[] =>
+  [...runs].reverse().filter((r) => r.tier === 'full' && r.failedSteps.length === 0).map((r) => r.commit);
