@@ -47,7 +47,7 @@
 | [043](043-export-encryption-and-format.md) | Exports: optional encryption with age, a documented format, and a save dialog | proposed; implementation deferred |
 | [044](044-completing-asks-about-subtasks-and-finished-branch-views.md) | Completing a parent asks about its subtasks; a view of a finished branch says so | accepted |
 | [045](045-no-total-time-budget-for-the-full-run.md) | No total time budget for the full run; tests that get slower are reported instead | accepted |
-| [046](046-architecture-rules-guard-rails-and-review.md) | Architecture rules, mechanical guard rails with a ratchet, and a review of every commit | proposed |
+| [046](046-architecture-rules-guard-rails-and-review.md) | Architecture rules, mechanical guard rails with a ratchet, and a review of every commit | accepted |
 
 ## Rules
 

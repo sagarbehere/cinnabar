@@ -1,6 +1,6 @@
 # 046. Architecture rules, mechanical guard rails, and a review of every commit
 
-- Status: proposed. The owner settled three points in conversation on 2026-10-01: a review of every commit, a ratchet for existing code, and hard size limits. The rest of this ADR is detail they haven't seen yet.
+- Status: accepted (by owner, 2026-10-01, in conversation). The owner chose three points: a review of every commit, a ratchet, and hard limits. They accepted the rest as written. Decision 8 was added the same day at their request: they asked for its two aims, and the agent wrote its mechanism, which the owner is shown at the end of the session.
 - Date: 2026-10-01
 
 ## Context
@@ -99,7 +99,9 @@ A short section, "How to write code here", replaces nothing that's already there
 2. **Choose the layer before the code.** Anything that decides a value lives in core, with unit tests.
 3. **Fix the class, not the case.** For every bug, name its class, find every other instance, fix them all, and add a guard (a test or a lint rule). Never special-case a literal value.
 4. **No swallowed errors** and no defensive checks for things that can't happen. Errors go through `report()` once it exists.
-5. **Never weaken a guard rail** to make a change pass. That means no `eslint-disable`, no raising the baseline and no `--no-verify` without an ADR the owner accepted.
+5. **Never weaken a guard rail to make a change pass.** No raising the baseline, no rule disabled globally and no `--no-verify` without an ADR the owner accepted. A single case where a rule gives a worse result gets a reasoned local exception (decision 8).
+7. **Learn from every issue.** For each one, ask how the guidance could have prevented it, and act on the answer (decision 8).
+8. **Use judgement.** The rules are defaults with reasons. When one doesn't fit, say so and why (decision 8), rather than contorting the code or suppressing it silently.
 6. **Every commit is reviewed** (decision 4) before it is made.
 
 ### 3. Mechanical guard rails, with a ratchet
@@ -179,11 +181,39 @@ Each step is its own commit:
 2. the CLAUDE.md rules;
 3. the ADR template;
 4. `docs/reviews/commit-review.md`;
-5. `review:record` and the `commit-msg` hook. From the next commit on, every commit is reviewed, including the commits that follow;
+5. `docs/guidance-log.md` (seeded with this review's lessons and the old bug patterns); `review:record` and the `commit-msg` hook. From the next commit on, every commit is reviewed, including the commits that follow;
 6. the guard rails, with the first baseline;
 7. the `phase:exit` check and the weekly reminder.
 
 Only then does the review's order of work begin. Each finding fixed lowers the baseline.
+
+### 8. The guidance improves itself, and is applied with judgement
+
+The owner's requirements (2026-10-01): every discovered issue must prompt the question "how can the guidance be improved to prevent this?". And the agent must not follow rules blindly: it should judge each situation, because sometimes a rule doesn't apply, and sometimes a rule needs changing.
+
+**Every issue asks how the guidance could have prevented it.** An issue here means any of these:
+- a review finding (per commit or periodic);
+- a bug the owner reports;
+- a failing or flaky test that exposed a real defect;
+- an escape (ADR 042);
+- a guard rail that fired on correct code.
+
+For each one, the agent asks: *which rule, owner, pattern, recipe, check or checklist item would have prevented this, or caught it sooner?* Then it does one of three things:
+1. **Improves the guidance in the same change.** This applies to `docs/architecture.md` (map rows, patterns, recipes, sync rules) and to the review checklist (`docs/reviews/commit-review.md`). These may be tightened or clarified by the agent, and the reviewer checks the edit.
+2. **Proposes a change** to a working rule in CLAUDE.md, a threshold, a banned pattern, or a rule's scope. These are ADR-level changes to this decision: the agent writes them as `proposed` and the owner decides.
+3. **Records why nothing would have helped,** when the issue was a one-off that no rule could reasonably catch.
+
+All three go in `docs/guidance-log.md` as one entry: the date, the issue, the class it belongs to, the guidance change (or proposal, or "none, because …") and the commit. The commit-review checklist asks whether a change that fixes an issue has its log entry. `progress.md`'s "Bug patterns" section moves into the log and the architecture guide, so there is one place for lessons.
+
+**Rules are applied with judgement, not blindly.** The guidance states defaults with reasons. When the agent finds that a rule gives a worse result in a particular case (splitting a file in an unnatural place, for example, or a "duplicate" that is really two different concepts), it does not contort the code to satisfy the check, and it does not silently suppress it. Instead:
+1. **A local exception** is written where it applies: `// arch-exception(<rule>): <why this case differs>`, or the tool's own suppression comment with the same reason.
+   - The reviewer must agree with the reason; a reason it doesn't accept is a finding.
+   - `arch:check` counts exceptions per rule and shows them in `npm run test:report`.
+   - An exception without a reason fails the check.
+2. **A recurring exception means the rule is wrong.** When the same rule needs exceptions in three or more places, or the agent concludes it is wrong in general, the agent proposes changing the rule (as in point 2 above) instead of adding more exceptions.
+3. **Exceptions never touch the sync rules (1.d) or the layer contracts (1.b) silently.** A case where those seem wrong is raised with the owner before the code is written, because those rules protect data.
+
+This replaces decision 2's rule 5 ("never weaken a guard rail without an ADR") for single cases. Raising the baseline, disabling a rule globally, or `--no-verify` still need an ADR the owner accepted.
 
 ## Consequences
 
