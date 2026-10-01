@@ -20,6 +20,7 @@
 | [adr/](adr/README.md) | Architecture decision records |
 | [design/](design/README.md) | Exported mock PNGs and reference HTML |
 | [generated/](generated/) | `keyboard.md`, `agent-tools.md`, `filter-grammar.md` — **never hand-edit** |
+| [reviews/](reviews/prompt.md) | Architecture review prompt for an AI agent, and the reports it writes |
 | [open-questions.md](open-questions.md) | Unresolved and resolved questions |
 | [CHANGELOG.md](CHANGELOG.md) | User-visible changes |
 | [status.json](status.json) | Current phase: `{"phase": N}` |

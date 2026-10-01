@@ -165,6 +165,7 @@ Most bugs found during the daily-use fixes fell into these patterns. Check new w
    - add a test that reproduces it and fails on the old code, fix it, run `npm run verify`, commit with the spec IDs (plus `no-spec-change:` / `visual-change:` lines when they apply), and rebuild the app;
    - for visual choices, render the options and open them on the owner's screen (`open <png>`) before asking;
    - update this file.
+   - **Architecture review before Phase 4** (the owner's plan, 2026-10-01): an AI agent runs `docs/reviews/prompt.md` (read-only; it writes a dated report in `docs/reviews/`). Not run yet. Structural findings go through ADRs as usual; the owner decides which to fix before Phase 4.
 2. **When the owner confirms the two weeks** (the drop-behavior check passed 2026-09-29; OQ-14 and OQ-17 were approved on 2026-09-28):
    - run `npm run phase:exit`;
    - set `docs/status.json` to `{"phase": 4}`, commit ("start Phase 4");

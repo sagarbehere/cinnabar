@@ -1,0 +1,91 @@
+# Architecture review: Cinnabar
+
+The prompt for an AI agent's architecture review. First used before Phase 4; reuse it before later phases (update the "Readiness" item to the next phase). Each run writes its report next to this file.
+
+---
+
+You are reviewing a local-first todo app (Tauri 2 + Vue 3, SQLite, Evolu sync) that was
+built quickly with AI assistance over several weeks. Features were added one request at a
+time, so the risk is not that individual functions are wrong. The risk is that the same
+concept got implemented several times, in slightly different ways, in different places.
+Your job is to find where the codebase has more than one way of doing something, and to
+say what the single canonical way should be.
+
+The owner wants what is architecturally correct and clean, not the lowest-effort fix. Do
+not soften a recommendation because the change would be large.
+
+## Before you start
+Read CLAUDE.md, docs/README.md, docs/progress.md, docs/spec/*, and the ADRs in docs/adr/.
+The intended architecture is:
+- Layers: `filter` depends on nothing. `core` depends only on `filter` and the
+  StorageAdapter interface. `ui` depends on `core` and `filter`. `apps/*` wire them
+  together. These rules are enforced in .dependency-cruiser.js.
+- The UI changes data only through commands in packages/core/commands.
+- Design tokens live only in packages/ui/tokens.css. The app's display name lives only in
+  packages/core/src/app-info.ts.
+- docs/spec is the source of truth for behaviour, and docs/adr for decisions.
+
+## Review this, in priority order
+1. **Duplicate sources of truth.** Is the same concept (dates and durations, ordering and
+   order keys, selection, parsing typed input, property definitions, view and filter
+   evaluation, labels and strings, defaults, timings) implemented, parsed, formatted or
+   stored in more than one place? Did logic get moved or copied, leaving both copies in
+   use? Does the same state live in the store and in a component? Is anything derived
+   that could drift from what it's derived from?
+2. **Layering and boundaries.** Is domain logic sitting in Vue components or
+   `ui/src/logic` when it belongs in `core`? Does the UI reach around commands to change
+   data? Does a storage or Evolu detail leak through the adapter? Are there circular or
+   backwards dependencies that the cruiser rules don't catch, such as one package
+   re-exporting another's internals?
+3. **One canonical way per job.** Are there several patterns for the same task: async
+   queuing, error handling and toasts, keyboard handling, refreshing after a write,
+   undo, dialogs? Pick the best one and list the code that deviates from it.
+4. **Accretion signs typical of AI-written code:**
+   - special cases and flags patched on to fix one bug;
+   - functions or components that grew too many responsibilities;
+   - dead code, unused exports, and "legacy" or "old" paths with no remaining caller;
+   - catch blocks that swallow errors, and defensive checks for things that cannot
+     happen;
+   - abstractions with only one user;
+   - magic numbers and repeated literals;
+   - names that disagree across layers;
+   - comments that no longer describe the code.
+5. **Spec, ADR and code agreement.** Does the code do anything the spec doesn't describe,
+   or contradict an accepted ADR? Is a rule enforced in one path but bypassed in another?
+6. **Tests as a mirror of the architecture.** Do tests pin implementation details instead
+   of behaviour? Do several test helpers or fixtures build the same data differently?
+   Does important core logic run only through end-to-end tests?
+7. **Readiness for Phase 4 (sync).** List the assumptions that hold only on one device:
+   - local-only state that should sync, or synced state that should stay local;
+   - identity and "has this changed?" checks that use values rather than ids or
+     counters;
+   - writes that read and then write without regard to concurrent changes.
+
+## Scope
+The whole repo, including tests and `scripts/`, with the most attention on
+`packages/core`, `packages/storage` and `apps/app/src/store.ts`.
+
+## Rules
+- This is a review only: do not change any code, specs or docs other than the report.
+- Every finding must cite file:line evidence for each competing implementation. If
+  something is a suspicion you couldn't confirm, label it as one.
+- For each duplication, name which version should be the canonical one, and why.
+- Don't report formatting or style that lint already enforces. Don't propose new
+  features or behaviour; if you're unsure what the intended behaviour is, list it as an
+  open question.
+
+## Output
+Write the report to `docs/reviews/YYYY-MM-DD-architecture-review.md` (today's date):
+1. A summary: the 5–10 most important structural problems, in a few sentences each.
+2. Findings, grouped by the categories above. For each finding:
+   - an id (R-01, R-02, …) and a title;
+   - severity: **structural** (will spread or block the next phase), **debt**, or
+     **minor**;
+   - evidence (file:line);
+   - the canonical approach you recommend;
+   - the steps to migrate to it;
+   - whether it needs a spec change or an ADR;
+   - the tests that would guard it.
+3. Open questions for the owner.
+4. A suggested order of work. Note which findings depend on others, and mark anything
+   that should be done before the next phase starts.
