@@ -171,7 +171,9 @@ Most bugs found during the daily-use fixes fell into these patterns. Check new w
      - nine small bugs found while researching, to fix first;
      - eight new questions (N1–N8) that the owner hasn't decided yet.
 
-     Next: ask the owner about N1–N8, then fix the small bugs, then follow the review's order of work (step 1: test foundations).
+     Next: finish N1–N8 with the owner (N1–N3 decided on 2026-10-01). Then follow the review's order of work (step 1: test foundations).
+
+     **Don't fix the nine small bugs on their own yet** (the owner, 2026-10-01): how each should be fixed may change with the larger work from the review. Fix each as part of the finding it belongs to.
 2. **When the owner confirms the two weeks** (the drop-behavior check passed 2026-09-29; OQ-14 and OQ-17 were approved on 2026-09-28):
    - run `npm run phase:exit`;
    - set `docs/status.json` to `{"phase": 4}`, commit ("start Phase 4");

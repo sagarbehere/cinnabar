@@ -15,7 +15,7 @@ Line numbers refer to ff4a46c. The code is the same as at 62594e7, where the rev
 - **Discussed one by one with the owner in conversation, 2026-10-01:** Q25, Q26, Q27 and Q28. The Q25 toast was a separate yes, also given.
 - **Accepted in advance by the owner, 2026-10-01:** the owner decided to go with the recommendation for every remaining question (Q1–Q5, Q8–Q24, Q29–Q35). They asked for this record so that any decision can be read and revisited later.
 - Q6 and Q7 were merged into Q28 and Q11 when the review was written, so they have no section here.
-- **Not decided yet:** a few new questions came up while researching the answers. They are listed under "New questions", each with a recommendation, for the owner to accept or change.
+- **New questions N1–N8** came up while researching the answers. The owner is deciding them one by one; see "New questions".
 
 Each decision still needs its ADR before code, per the owner's rule. The ADRs are grouped under "ADRs to write". An ADR may record a decision here as `accepted (by owner, 2026-10-01, in conversation)` only for points this file settles. Any detail the ADR adds beyond this file is `proposed` until the owner sees it.
 
@@ -79,19 +79,35 @@ The review's own bugs are still open too:
 - the UTC "Created" date (R-55);
 - `localToday` bypassing the clock (R-04).
 
-## New questions (not yet decided)
+## New questions (N1–N8)
 
-These came up while researching the answers. Each has a recommendation, but the owner hasn't seen them yet.
+These came up while researching the answers. The owner is deciding them one at a time; each entry says whether it is decided.
 
-- **N1. The devices screen promises "linked devices", but nothing records them.** `docs/spec/ui.md:85` and Phase 4 in `docs/phases.md` promise it; Evolu keeps no device list, and neither does the data model.
-  - *Options:*
-    - a synced `device` table (permanent under [DATA-23]);
-    - a screen that shows only this device's name, the recovery phrase and the relay.
-  - *Recommendation:* the second, for Phase 4. A device list can be added later with its own ADR if it's wanted. A table added now would be permanent for a screen nobody has designed.
-- **N2. Who "signs" a repair's writes?** Every device makes the same repair, so `updated_by` ends up naming whichever device's write won (`cycles.ts:36`). The name means nothing.
-  - *Recommendation:* repairs keep the row's existing `updated_by`. A repair isn't an edit by anyone. Decide it once, for Q25, Q29 and Q32 together, in the "Invariants under sync" ADR.
-- **N3. Are views the agent creates pinned by default?** The sidebar is shared (Q33), so an agent's view would appear on every device.
-  - *Recommendation:* not pinned unless the request asks for it.
+- **N1. The devices screen promises "linked devices", but nothing records them.** *Decided by the owner, 2026-10-01, in conversation: option 1.*
+  - **Today:** `docs/spec/ui.md:85` and Phase 4 in `docs/phases.md:58` promise a list of linked devices. Evolu keeps no list of installs, and neither does the data model. Labels needn't be unique (Q31).
+  - **More important than the list:** as far as Evolu's design shows, a device can't be unlinked. Anything that holds the recovery phrase is a full member of the account, so a list could never have a working "Remove".
+  - **Options:**
+    1. No device list. The screen shows this device's name (renamable, Q31), the recovery phrase (hidden until asked), the relay URL and sync status.
+    2. A synced `device` table with name, platform, first and last seen. It is permanent under [DATA-23], "last seen" causes a stream of sync writes, and it invites a "Remove" that can't work.
+    3. Work the list out from the labels that wrote recently. It is approximate: readers never appear, and twin names merge.
+  - **Decision:** option 1. "Linked devices" leaves [UI] Settings. The spec states that locking out a lost device means making a new account and importing an export into it. A device list can come later with its own ADR, if a design for it exists.
+  - **What it changes:** `ui.md:85` and `phases.md:58` wording. It goes in the "Device label" ADR (Q31).
+- **N2. Who "signs" a repair's writes?** *Decided by the owner, 2026-10-01, in conversation: option 2.*
+  - **Today:** each device signs the same repair with its own name (`packages/core/src/cycles.ts:36`), so after sync the credit is random. The footer's time is the repair's time whoever is named.
+  - **Options:**
+    1. Repairs leave `updated_by` alone. The footer then pairs an old name with the repair's new time.
+    2. Repairs sign with a fixed reserved label, `repair`, shown as "fixed automatically".
+    3. Today's behaviour: a random, misleading name.
+  - **Decision:** option 2. `repair` is reserved like `hermes` (Q31): no device may use it, and it is shown as "fixed automatically". Every device writes the same value, so sync has nothing to disagree about. This applies to Q25, Q29 and Q32.
+  - **What it changes:** [DATA-09] (reserved labels), [TREE-09], [DATA-39], [TREE-18]. It goes in the "Invariants under sync" ADR.
+- **N3. Are views the agent creates pinned by default?** *Decided by the owner, 2026-10-01, in conversation: option 2.*
+  - **Today:** the app pins a new view. `create_view` (`docs/spec/agent-api.md:30`) has no detail. The sidebar is shared (Q33), so an agent's pinned view appears on every device.
+  - **Options:**
+    1. Pinned by default, like the app. The agent can then clutter the shared sidebar with views made to answer one question.
+    2. Not pinned unless asked: `create_view` takes `pinned`, defaulting to no. The view is still in Settings → Views and the palette.
+    3. No view creation by the agent.
+  - **Decision:** option 2. `create_view(…, pinned?)` defaults to unpinned, and the agent passes `pinned: true` when you ask for a view. `list_views` reports whether each view is pinned, so the agent can say where to find what it made.
+  - **What it changes:** `agent-api.md` (the `create_view` and `list_views` rows, and a new [AGENT] rule). It goes in the "Core operations addressed by id" ADR (Q34).
 - **N4. The detail pane's accent pill.** Today it is drawn for the property keyed `priority` (`PropertyEditor.vue:58`).
   - *Recommendation:* it follows the property bound to `P` (Q18), so a rename doesn't lose it.
 - **N5. Typed "next week" means today + 7 (chrono),** while the "Next week" item means the start of next week (Q3).
