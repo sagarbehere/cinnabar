@@ -7,7 +7,7 @@ import { generateKeyBetween } from 'fractional-indexing';
 import { compileFilter } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
-import { decodeTaskRow, withTasksView, type Schema } from './query';
+import { decodeTaskRow, withTasksView, type Schema, type TaskState } from './query';
 import {
   addTagTx, createTaskTx, moveTaskTx, removeTagTx, setPropertyTx, setTagsTx, updateTaskTx, type NewTask, type TaskField,
 } from './tasks';
@@ -308,6 +308,7 @@ export function blankTaskRow(ctx: CoreContext, parentId: string | null = null): 
 
 /** [DROP-07] Views whose rules can't place a task are not drop targets and are hidden from "Move to…". */
 export function isDropTarget(ctx: CoreContext, schema: Schema, view: View): boolean {
+  if (viewBranch(schema, view)?.state === 'gone') return false; // [PROP-18] [VIEW-17] it needs repair
   const blank = blankTaskRow(ctx);
   try {
     const matches = !JSON.stringify(view.filter).includes('"sql"') && evaluateFilter(view.filter, blank, schema.invert);
@@ -484,6 +485,7 @@ export function viewProblems(schema: Schema, view: Pick<View, 'filter' | 'sort' 
     ...view.drop_rules.map((r) => r.field),
   ];
   for (const r of refs) if (!known(r)) problems.push(`Unknown field "${r}".`);
+  if (viewBranch(schema, view)?.state === 'gone') problems.push('The task this view showed was deleted forever.'); // [VIEW-17]
   return [...new Set(problems)];
 }
 
@@ -572,6 +574,17 @@ export async function pinTaskAsViewTx(tx: Tx, ctx: CoreContext, schema: Schema, 
     group_by: null,
     sidebar_group_id: groupId,
   });
+}
+
+/**
+ * [VIEW-17] The task a view follows: the one task its filter names with `under:` (none when it
+ * names several), and where that task stands.
+ */
+export function viewBranch(schema: Schema, view: Pick<View, 'filter'>): { id: string; state: TaskState; title: string } | null {
+  const ids = [...new Set(branchesOf(view.filter))];
+  if (ids.length !== 1 || !schema.taskState) return null;
+  const id = ids[0] as string;
+  return { id, ...schema.taskState(id) };
 }
 
 /** The tasks whose branches a filter names with `under:`. */

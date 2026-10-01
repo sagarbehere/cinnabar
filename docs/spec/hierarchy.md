@@ -31,7 +31,7 @@ Concurrent reparenting on two devices can produce a cycle that neither device cr
 
 ## Completing
 
-- **[TREE-11]** Completing a task that has open children asks "Complete all N subtasks?" with the options Yes / Only this one. The default is Yes (complete all).
+- **[TREE-11]** Completing tasks that have open subtasks asks first, in a small dialog (ADR 044). One task: "Complete “Plan trip” and its 4 open subtasks?" with **Complete all** (the default, Enter), **Only this one** (`O`) and **Cancel** (Esc). Several selected tasks, any of them with open subtasks: one question, "Complete 3 tasks and their 7 open subtasks?" with **Complete all**, **Only these** (`O`) and **Cancel**. Each button shows its key. Tasks without open subtasks complete at once, without asking; reopening never asks. It asks the same way wherever a task is completed (the row's checkbox, `X`, `⌘.`, the detail pane, the multi-selection pane, the palette), in every view, and either choice is one undo step ([CMD-33]). (phase 3)
 - **[TREE-12]** Completing the last open child does not auto-complete its parent.
 
 ## Deleting

@@ -46,6 +46,11 @@ export interface UiActions {
   pickSidebarGroup(): void | Promise<void>;
   /** [UI-63] Open the Trash. */
   openTrash(): void | Promise<void>;
+  /**
+   * [TREE-11] Ask whether completing the selection completes its open subtasks too; the answer runs
+   * task.toggleComplete again with `subtasks`. `title` is the task's when one task is completed.
+   */
+  askCompleteSubtasks(question: { title: string | null; tasks: number; subtasks: number }): void | Promise<void>;
   /** [UI-60] Open the Help screen, optionally on one page. */
   openHelp(page?: 'creating' | 'syntax' | 'keys'): void | Promise<void>;
 }
@@ -67,6 +72,8 @@ export interface CommandContext {
   view?: View;
   /** Whether a text field is being edited. */
   editing: boolean;
+  /** [VIEW-17] The task the open view follows, and where it stands. */
+  branch?: { id: string; state: 'open' | 'done' | 'trash' | 'gone'; title: string };
   /** [CMD-32] Present while the Trash is open: the task of its selected row, if any. */
   trash?: { selected: string | null };
   ui?: UiActions;

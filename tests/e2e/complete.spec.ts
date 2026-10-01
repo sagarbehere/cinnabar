@@ -14,6 +14,7 @@ test.describe('completing', () => {
 
     // A parent: its open subtasks are completed with it, and the toast says so.
     await row(page, 'Evolu spike').getByRole('checkbox').click();
+    await page.getByRole('alertdialog').getByRole('button', { name: /Complete all/ }).click(); // [TREE-11] it asks first
     await expect(page.getByRole('status')).toContainText(/Completed “Evolu spike” and \d+ subtasks/);
   });
 

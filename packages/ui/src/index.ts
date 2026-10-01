@@ -2,6 +2,7 @@
 // as commands by the app.
 export { default as AppShell } from './components/AppShell.vue';
 export { default as Checkbox } from './components/Checkbox.vue';
+export { default as ConfirmDialog, type ConfirmChoice } from './components/ConfirmDialog.vue';
 export { default as Chip } from './components/Chip.vue';
 export { default as DetailPane, type DetailTask } from './components/DetailPane.vue';
 export { default as BulkPane, type BulkField } from './components/BulkPane.vue';
@@ -40,3 +41,4 @@ export * from './logic/drag';
 export * from './logic/timing';
 export * from './logic/tags';
 export * from './logic/quick-entry';
+export { default as ViewNotice } from './components/ViewNotice.vue';

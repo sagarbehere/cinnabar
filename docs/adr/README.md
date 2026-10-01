@@ -37,7 +37,7 @@
 | [033](033-trash-for-deleted-tasks.md) | Deleted tasks go to a Trash; "Delete forever" hides them for good; Help gets its own screen | accepted |
 | [034](034-no-sql-tab.md) | No SQL tab in the view editor; raw SQL lives in the text filter, with relative dates | accepted |
 | [035](035-times-of-day-and-timezones.md) | Dates can carry a time of day (floating for do, fixed for due and deadline); a synced home timezone | accepted |
-| [036](036-completing-is-instant.md) | Completing or reopening a task is instant; the countdown is only for edits | accepted |
+| [036](036-completing-is-instant.md) | Completing or reopening a task is instant; the countdown is only for edits | accepted; amended by 044 |
 | [037](037-old-migrations-removed.md) | The one-time migrations from development builds are removed before Phase 4 | accepted |
 | [038](038-tags-typed-several-at-once-and-managed.md) | Tags: typed several at once, completed from existing ones, managed in Settings | accepted |
 | [039](039-quick-entry.md) | Quick entry: tags, dates and properties typed or dictated with the title | accepted; amended by 040 |
@@ -45,6 +45,7 @@
 | [041](041-help-creating-tasks.md) | A "Creating tasks" Help page: quick entry, the values each type accepts, editing in the row | accepted |
 | [042](042-test-tiers-and-impact-analysis.md) | Tests in two tiers: affected tests before a commit, everything after; tests chosen by recorded coverage | accepted |
 | [043](043-export-encryption-and-format.md) | Exports: optional encryption with age, a documented format, and a save dialog | proposed; implementation deferred |
+| [044](044-completing-asks-about-subtasks-and-finished-branch-views.md) | Completing a parent asks about its subtasks; a view of a finished branch says so | accepted |
 
 ## Rules
 

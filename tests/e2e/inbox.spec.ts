@@ -48,6 +48,12 @@ test.describe('Inbox and leaving a view', () => {
     for (let i = 0; i < 3; i++) {
       const t = await selected.locator('.title').innerText();
       await page.keyboard.press('x');
+      const asked = await Promise.race([ // [TREE-11] a task with open subtasks asks first
+        page.getByRole('alertdialog').waitFor().then(() => true),
+        // (By the DOM: while the dialog is open the list is hidden from role queries, so a role query would find the row gone.)
+        page.locator('[role=treeitem]').filter({ hasText: t }).first().waitFor({ state: 'detached' }).then(() => false),
+      ]);
+      if (asked) await page.keyboard.press('Enter');
       await expect(row(page, t)).toHaveCount(0); // gone at once: no countdown to wait for
       await expect(page.locator('.countdown')).toHaveCount(0);
       await expect(selected).toHaveCount(1); // [UI-48] the next task is selected, ready for the next X

@@ -54,7 +54,12 @@ export interface Schema {
   filter: SchemaContext;
   compile: CompileContext;
   invert: InvertContext;
+  /** [VIEW-17] Where a task stands, for views that follow a branch; deleted ones included. */
+  taskState?: (id: string) => { state: TaskState; title: string };
 }
+
+/** [VIEW-17] `gone`: deleted forever, or no such task. */
+export type TaskState = 'open' | 'done' | 'trash' | 'gone';
 
 export async function loadSchema(ctx: CoreContext): Promise<Schema> {
   const properties = await loadProperties(ctx);
@@ -74,7 +79,15 @@ export async function loadSchema(ctx: CoreContext): Promise<Schema> {
   };
   const compile: CompileContext = { ...filter, today: ctx.clock.today(), weekStart: await weekStart(ctx) };
   const ancestors = await ancestorMap(ctx);
-  return { properties, inherited: await inheritedFields(ctx), filter, compile, invert: { ...compile, ancestorIdsOf: (id) => ancestors.get(id) } };
+  const states = new Map(
+    ((await ctx.storage.query({ sql: 'SELECT id, title, status, isDeleted, purged_at FROM task', params: [] })) as {
+      id: string; title: string; status: string; isDeleted: number | null; purged_at: string | null;
+    }[]).map((t) => [t.id, { title: t.title, state: (t.purged_at ? 'gone' : t.isDeleted === 1 ? 'trash' : t.status === 'done' ? 'done' : 'open') as TaskState }]),
+  );
+  return {
+    properties, inherited: await inheritedFields(ctx), filter, compile, invert: { ...compile, ancestorIdsOf: (id) => ancestors.get(id) },
+    taskState: (id) => states.get(id) ?? { state: 'gone', title: '' },
+  };
 }
 
 async function ancestorMap(ctx: CoreContext): Promise<Map<string, string[]>> {

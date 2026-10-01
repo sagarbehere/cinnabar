@@ -1,6 +1,6 @@
 # 036. Completing or reopening a task is instant; the countdown is only for edits
 
-- Status: accepted (by owner, 2026-09-30)
+- Status: accepted (by owner, 2026-09-30); amended by ADR 044 (completing a task with open subtasks asks first)
 - Date: 2026-09-30
 - Amends: ADR 019 decision 7 (completed tasks no longer linger), ADR 021 and ADR 025 (the countdown now applies only to created and edited tasks).
 

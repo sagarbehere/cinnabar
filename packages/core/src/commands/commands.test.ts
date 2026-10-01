@@ -6,7 +6,7 @@ import { SCHEMA } from '@cinnabar/storage';
 import { addMockProperties, createTestCore, optionId, type TestCore } from '../testing';
 import { parseFilter } from '@cinnabar/filter';
 import { parseQuickEntry } from '../quick-entry';
-import { builtinViewId, createViewTx, ensureBuiltinViews, getView, pinTaskAsViewTx, type View } from '../views';
+import { builtinViewId, createViewTx, ensureBuiltinViews, getView, pinTaskAsViewTx, viewBranch, viewNeedsRepair, type View } from '../views';
 import { inTx } from '../tasks';
 import { createDefaultRegistry, moveToTargets } from './defaults';
 import { CommandRegistry, formatKeys, type CommandContext, type UiActions } from './registry';
@@ -37,6 +37,7 @@ const ui: UiActions = {
   openTrash: () => void uiCalls.push('trash'),
   openHelp: (p) => void uiCalls.push(`help ${p ?? ''}`),
   showTag: (tag) => void uiCalls.push(`tag ${tag}`),
+  askCompleteSubtasks: (q) => void uiCalls.push(`ask ${q.title ?? '-'} ${q.tasks} ${q.subtasks}`),
 };
 
 beforeEach(async () => {
@@ -179,7 +180,7 @@ describe('complete and reopen', () => {
     await t.task({ title: 'Pack', parentId: trip });
     const a = await t.task({ title: 'A' });
     const b = await t.task({ title: 'B' });
-    await run('task.toggleComplete', undefined, { selection: [trip], notify });
+    await run('task.toggleComplete', { subtasks: 'all' }, { selection: [trip], notify });
     await run('task.toggleComplete', undefined, { selection: [trip], notify });
     await run('task.toggleComplete', undefined, { selection: [a, b], notify });
     await run('task.toggleComplete', undefined, { selection: [a, b], notify });
@@ -187,6 +188,69 @@ describe('complete and reopen', () => {
     expect(events.map((e) => (e as { label: string }).label)).toEqual([
       'Completed “Plan trip” and 2 subtasks', 'Reopened “Plan trip”', 'Completed 2 tasks', 'Reopened 2 tasks', 'Completed “Plan trip”',
     ]);
+  });
+});
+
+describe('completing a task with open subtasks (ADR 044)', () => {
+  it('[TREE-11] asks first, counting open subtasks once; plain tasks, reopening and no UI don\'t ask', async () => {
+    const trip = await t.task({ title: 'Plan trip' });
+    const flights = await t.task({ title: 'Book flights', parentId: trip });
+    await t.task({ title: 'Seats', parentId: flights });
+    const done = await t.task({ title: 'Visa', parentId: trip });
+    await run('task.toggleComplete', { subtasks: 'all' }, { selection: [done] });
+    const plain = await t.task({ title: 'Plain' });
+    const status = async (id: string) => (await getTask(t.ctx, await t.schema(), id))?.status;
+
+    await run('task.toggleComplete', undefined, { selection: [trip] });
+    await run('task.toggleComplete', undefined, { selection: [trip, flights, plain] }); // Seats once; Book flights is selected
+    expect(uiCalls).toEqual(['ask Plan trip 1 2', 'ask - 3 1']);
+    expect(await status(trip)).toBe('open'); // nothing happened yet
+
+    await run('task.toggleComplete', undefined, { selection: [plain] }); // no subtasks: at once
+    expect(await status(plain)).toBe('done');
+    await run('task.toggleComplete', undefined, { selection: [plain] }); // reopening never asks
+    expect(await status(plain)).toBe('open');
+
+    await run('task.toggleComplete', { subtasks: 'only-this' }, { selection: [trip] });
+    expect([await status(trip), await status(flights)]).toEqual(['done', 'open']);
+    await run('task.toggleComplete', undefined, { selection: [trip] }); // reopen
+    const { ui: _, ...noUi } = ctx;
+    await registry.run('task.toggleComplete', { ...noUi, selection: [trip] }, undefined); // no UI: the whole branch, as before
+    expect([await status(trip), await status(flights)]).toEqual(['done', 'done']);
+    expect(uiCalls).toHaveLength(2);
+  });
+});
+
+describe('a view of a finished branch (ADR 044)', () => {
+  it('[VIEW-17] follows its task: done, in the Trash (Restore task), deleted forever (needs repair)', async () => {
+    const trip = await t.task({ title: 'Plan trip' });
+    await t.task({ title: 'Book flights', parentId: trip });
+    let viewId = '';
+    await inTx(t.ctx, async (tx) => void (viewId = await pinTaskAsViewTx(tx, t.ctx, await t.schema(), trip, null)));
+    const branch = async () => viewBranch(await t.schema(), (await getView(t.ctx, viewId))!);
+    const repair = async () => viewNeedsRepair(await t.schema(), (await getView(t.ctx, viewId))!);
+    expect(await branch()).toEqual({ id: trip, state: 'open', title: 'Plan trip' });
+
+    await run('task.toggleComplete', { subtasks: 'all' }, { selection: [trip] });
+    expect((await branch())?.state).toBe('done');
+    await run('task.toggleComplete', undefined, { selection: [trip] });
+    await run('task.delete', undefined, { selection: [trip] });
+    const b = await branch();
+    expect(b?.state).toBe('trash');
+    expect(await repair()).toBe(false);
+    const withBranch = { branch: b! };
+    expect(registry.forPalette({ ...ctx, ...withBranch }).map((c) => c.id)).toContain('view.restoreTask');
+    expect(registry.forPalette(ctx).map((c) => c.id)).not.toContain('view.restoreTask');
+    await run('view.restoreTask', undefined, withBranch);
+    expect((await branch())?.state).toBe('open');
+
+    await run('task.delete', undefined, { selection: [trip] });
+    await run('trash.purge', undefined, { trash: { selected: trip } });
+    expect((await branch())?.state).toBe('gone');
+    expect(await repair()).toBe(true);
+    // A view naming several tasks follows none of them.
+    const other = await t.task({ title: 'Other' });
+    expect(viewBranch(await t.schema(), { filter: { any: [{ under: trip }, { under: other }] } })).toBeNull();
   });
 });
 

@@ -1,9 +1,14 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import Icon, { type IconName } from './Icon.vue';
 
-defineProps<{
+const props = defineProps<{
   name: string; icon: IconName; tone?: string | undefined; count?: number | undefined; active: boolean; filled?: boolean | undefined;
   needsRepair?: boolean | undefined;
+  /** [PROP-12] Why it needs repair, for the tooltip. */
+  repairNote?: string | undefined;
+  /** [VIEW-17] The task the view follows is done, or in the Trash: the view is shown muted. */
+  finished?: { state: 'done' | 'trash'; title: string } | undefined;
   /** [UI-19] While a task is dragged: a drop target, not one, or the one under the pointer. */
   drop?: 'target' | 'blocked' | 'over' | undefined;
   viewId?: string | undefined;
@@ -11,21 +16,26 @@ defineProps<{
   keys?: string | undefined;
 }>();
 defineEmits<{ select: [] }>();
+
+const finishedText = computed(() =>
+  props.finished ? `“${props.finished.title}” ${props.finished.state === 'done' ? 'is done' : 'is in the Trash'}` : undefined);
+const tooltip = computed(() => [props.keys ? `${props.name} (${props.keys})` : null, finishedText.value].filter(Boolean).join(' · ') || undefined);
 </script>
 
 <template>
   <button
     type="button"
     class="link"
-    :class="[{ active }, drop]"
+    :class="[{ active, finished: finished !== undefined }, drop]"
     :data-view-id="viewId"
     :aria-current="active ? 'page' : undefined"
-    :title="keys ? `${name} (${keys})` : undefined"
+    :title="tooltip"
     @click="$emit('select')"
   >
     <span class="glyph" :class="tone"><Icon :name="icon" :size="17" :filled="filled" /></span>
     <span class="name">{{ name }}</span>
-    <span v-if="needsRepair" class="repair" title="Needs repair: it refers to a property that was deleted" aria-label="needs repair" />
+    <Icon v-if="finished" :name="finished.state === 'done' ? 'tick' : 'trash'" :size="13" class="finished-icon" :aria-label="finishedText" />
+    <span v-if="needsRepair" class="repair" :title="`Needs repair: ${repairNote ?? 'it refers to a property that was deleted'}`" aria-label="needs repair" />
     <Icon v-if="drop === 'blocked'" name="blocked" :size="15" class="blocked-icon" aria-label="can’t drop here" />
     <span v-else-if="count" class="count">{{ count }}</span>
   </button>
@@ -76,6 +86,12 @@ defineEmits<{ select: [] }>();
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* [VIEW-17] A view whose task is done or in the Trash. */
+.link.finished .name,
+.finished-icon {
+  color: var(--mute);
 }
 
 .repair {

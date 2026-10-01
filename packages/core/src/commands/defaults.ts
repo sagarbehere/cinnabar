@@ -218,10 +218,18 @@ export function createDefaultRegistry(): CommandRegistry {
       // [CMD-33] The toast names what happened: the task (and the open subtasks completed with it), or how many.
       const acted = tasks.filter((t) => (anyOpen ? t.status === 'open' : true));
       const [only] = acted;
+      // [TREE-11] Open subtasks of the tasks being completed (not counting selected ones): ask first.
+      const chosen = new Set(acted.map((t) => t.id));
+      const below = anyOpen
+        ? new Set((await Promise.all(acted.map((t) => openDescendantIds(ctx.core, t.id)))).flat().filter((id) => !chosen.has(id))).size
+        : 0;
+      if (below && args?.subtasks === undefined && ctx.ui) {
+        return ctx.ui.askCompleteSubtasks({ title: acted.length === 1 && only ? String(only.title) : null, tasks: acted.length, subtasks: below });
+      }
       let label = `${anyOpen ? 'Completed' : 'Reopened'} ${acted.length} tasks`;
       if (acted.length === 1 && only) {
-        const below = anyOpen && (args?.subtasks ?? 'all') === 'all' ? (await openDescendantIds(ctx.core, only.id)).length : 0;
-        label = `${named(anyOpen ? 'Completed' : 'Reopened', String(only.title))}${below ? ` and ${below} subtask${below === 1 ? '' : 's'}` : ''}`;
+        const n = (args?.subtasks ?? 'all') === 'all' ? below : 0;
+        label = `${named(anyOpen ? 'Completed' : 'Reopened', String(only.title))}${n ? ` and ${n} subtask${n === 1 ? '' : 's'}` : ''}`;
       }
       await undoable(ctx, label, async (tx) => {
         for (const task of tasks) {
@@ -625,6 +633,16 @@ export function createDefaultRegistry(): CommandRegistry {
     run: async (ctx) => {
       const id = trashed(ctx) as string;
       await undoable(ctx, named('Restored', await titleOf(ctx, id)), (tx) => restoreTaskTx(tx, ctx.core, id)); // [TREE-16]
+    },
+  });
+  add({
+    id: 'view.restoreTask',
+    title: 'Restore task',
+    // [VIEW-17] The open view's task is in the Trash: put it back.
+    when: (ctx) => ctx.branch?.state === 'trash',
+    run: async (ctx) => {
+      const { id, title } = ctx.branch as { id: string; title: string };
+      await undoable(ctx, named('Restored', title), (tx) => restoreTaskTx(tx, ctx.core, id)); // [TREE-16]
     },
   });
   add({

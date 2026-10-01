@@ -4,7 +4,7 @@ import {
   APP_DISPLAY_NAME,
   blankTaskRow, builtinViewId, listTrash, type TrashItem, CoreError, createContext, createDefaultRegistry, displayOutline, dropRuleProblems, ensureBuiltinViews,
   formatKeys, importToastText, isDropTarget, loadSchema, loadSidebarGroups, loadViews, moveToTargets, retireOldBuiltinViews, planViewRules, previewTypeChange, propertyUsage, queryTasks, readQuickFilter, shortcutSheet,
-  normalizeTag, repairCycles, tagUsage, UndoStack, viewNeedsRepair, viewsMentioningTag, weekStart, withTasksView,
+  normalizeTag, repairCycles, tagUsage, UndoStack, viewBranch, viewNeedsRepair, viewsMentioningTag, weekStart, withTasksView,
   type TagUsage, type QuickValues, type RowEdit, parseDateInput, parseDuration,
   type Clock, type CommandContext, type CommandEvent, type LocalState, type Outline, type OutlineItem, type PropertyDef, type Schema, type UiActions,
   type View, type ViewInput,
@@ -141,6 +141,8 @@ export async function createAppStore(o: AppOptions) {
       /** [UI-65] Settings → Tags: every tag, the selected one, the views that mention it, a rename error. */
       tags: [] as TagUsage[], selectedTag: null as string | null, tagViews: [] as string[], tagError: null as string | null,
     },
+    /** [TREE-11] The question "Complete … and its N open subtasks?", while it's open. */
+    ask: null as null | { title: string | null; tasks: number; subtasks: number },
     drag: null as null | {
       ids: string[]; rows: Set<string>; originDepth: number; startX: number; x: number; y: number;
       over: null | { kind: 'list'; drop: ListDrop } | { kind: 'view'; viewId: string; x: number; y: number };
@@ -367,17 +369,40 @@ export async function createAppStore(o: AppOptions) {
     return n >= 1 && n <= 9 ? keyOf(`view.jump.${n}`) : undefined;
   };
 
+  /** [TREE-11] The answer to "Complete … and its open subtasks?": run the command again with it, or not. */
+  function answerAsk(subtasks: 'all' | 'only-this' | null): Promise<void> {
+    state.ask = null;
+    return subtasks ? run('task.toggleComplete', { subtasks }) : Promise.resolve();
+  }
+
+  /** [VIEW-17] The notice above the list when the open view's task is done, in the Trash or gone. */
+  const viewNotice = computed(() => {
+    const s = schema.value;
+    const v = view.value;
+    const b = s && v && state.screen === 'list' ? viewBranch(s, v) : null;
+    if (!b || b.state === 'open') return null;
+    const message = b.state === 'done' ? `“${b.title}” is done.` : b.state === 'trash' ? `“${b.title}” is in the Trash.` : 'The task this view showed was deleted forever.';
+    const ids = b.state === 'gone' ? ['view.delete'] : [...(b.state === 'trash' ? ['view.restoreTask'] : []), ...(v!.pinned ? ['view.unpin'] : []), 'view.delete'];
+    const icon: IconName = b.state === 'done' ? 'check' : b.state === 'trash' ? 'trash' : 'blocked';
+    return { message, icon, actions: ids.map((id) => ({ id, label: registry.get(id)?.title ?? id })) };
+  });
+
   const sidebar = computed(() => {
     const builtin = state.views.filter((v) => v.is_builtin && v.pinned).map((v) => { // [VIEW-16] built-ins can be unpinned too
       const style = BUILTIN_STYLE[builtinKey(v.id) ?? ''];
       return { id: v.id, name: v.name, icon: style?.icon ?? 'filter', tone: style?.tone, filled: style?.filled, count: style?.counted ? state.counts[v.id] : undefined, keys: jumpKey(v.id) };
     });
     const s = schema.value;
-    const entry = (v: View) => ({
-      id: v.id, name: v.name, icon: (v.icon === 'project' ? 'project' : 'filter') as IconName, count: state.counts[v.id],
-      needsRepair: s ? viewNeedsRepair(s, v) : false, // [PROP-12]
-      keys: jumpKey(v.id),
-    });
+    const entry = (v: View) => {
+      const b = s ? viewBranch(s, v) : null; // [VIEW-17]
+      return {
+        id: v.id, name: v.name, icon: (v.icon === 'project' ? 'project' : 'filter') as IconName, count: state.counts[v.id],
+        needsRepair: s ? viewNeedsRepair(s, v) : false, // [PROP-12]
+        ...(b?.state === 'gone' ? { repairNote: 'the task it showed was deleted forever' } : {}),
+        ...(b?.state === 'done' || b?.state === 'trash' ? { finished: { state: b.state, title: b.title } } : {}),
+        keys: jumpKey(v.id),
+      };
+    };
     const user = state.views.filter((v) => !v.is_builtin && v.pinned);
     const groups = state.groups.map((g) => ({ id: g.id, name: g.name, views: user.filter((v) => v.sidebar_group_id === g.id).map(entry) }));
     const ungrouped = user.filter((v) => !v.sidebar_group_id || !state.groups.some((g) => g.id === v.sidebar_group_id)).map(entry);
@@ -495,19 +520,24 @@ export async function createAppStore(o: AppOptions) {
     openSettings: (section) => openSettings(section),
     pickSidebarGroup: () => openPicker('pin-group'),
     showTag: (tag) => showTag(tag),
+    askCompleteSubtasks: (question) => void (state.ask = question),
   };
 
-  const context = (selection: readonly string[] = state.selection, onView: View | undefined = view.value): CommandContext => ({
-    core,
-    undo,
-    selection: state.screen === 'trash' ? [] : [...selection], // [CMD-32] the list's selection isn't what the Trash acts on
-    ...(onView ? { view: onView } : {}),
-    editing: isEditing(),
-    ...(state.screen === 'trash' ? { trash: { selected: state.trash.selected } } : {}), // [CMD-32]
-    ui,
-    schema: async () => schema.value ?? loadSchema(core),
-    notify,
-  });
+  const context = (selection: readonly string[] = state.selection, onView: View | undefined = view.value): CommandContext => {
+    const branch = onView && schema.value ? viewBranch(schema.value, onView) : null; // [VIEW-17]
+    return {
+      core,
+      undo,
+      selection: state.screen === 'trash' ? [] : [...selection], // [CMD-32] the list's selection isn't what the Trash acts on
+      ...(onView ? { view: onView } : {}),
+      ...(branch ? { branch } : {}),
+      editing: isEditing(),
+      ...(state.screen === 'trash' ? { trash: { selected: state.trash.selected } } : {}), // [CMD-32]
+      ui,
+      schema: async () => schema.value ?? loadSchema(core),
+      notify,
+    };
+  };
 
   // UI state is persisted without waiting: it never blocks a command (and Evolu doesn't always
   // report completion for local-only tables).
@@ -532,7 +562,7 @@ export async function createAppStore(o: AppOptions) {
   function runKey(keys: string): Promise<void> {
     queue = queue.then(() => {
       // A key pressed while a picker was opening belongs to the picker, not the list.
-      if (state.picker || state.editingId || state.entry) return;
+      if (state.picker || state.editingId || state.entry || state.ask) return;
       const command = registry.commandForKeys(keys, context());
       if (command && state.screen === 'trash' && !TRASH_KEYS(command.id)) return; // [CMD-32] only the Trash's keys there
       return command ? runNow(command.id) : undefined;
@@ -1796,7 +1826,7 @@ export async function createAppStore(o: AppOptions) {
   return {
     state, schema, view, listRows, rowData, sidebar, header, detail, registry, undo, context, run, runKey, refresh, loadRows, select,
     selectView, saveRowEdit, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews, viewActions, tagActions, quick, countText, bulk, entry, entryRow, quickEntry, onPick, pickField, isEditing, toast, platform: o.platform,
-    justShifted, openViewEditor, editorChange, openFromSidebar, editorLeave, saveView, closeScreen, openSettings, openTrash, openHelp, trashRows, trashActions, settingsSection, selectProperty, settingsActions,
+    justShifted, answerAsk, viewNotice, openViewEditor, editorChange, openFromSidebar, editorLeave, saveView, closeScreen, openSettings, openTrash, openHelp, trashRows, trashActions, settingsSection, selectProperty, settingsActions,
     editableProperties, builtinInherited, shortcutGroups, keyOf, lingerMs, startDrag, dragOver, endDrag, cancelDrag, dragView,
   };
 }

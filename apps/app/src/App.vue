@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {
-  AppShell, BulkPane, CreatingTasksHelp, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, KEY_OF, PickerDialog, PropertySettings, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, TaskList, Toast, ViewEditor, ViewHeader,
+  AppShell, BulkPane, ConfirmDialog, CreatingTasksHelp, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, KEY_OF, PickerDialog, PropertySettings, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, TaskList, Toast, ViewEditor, ViewHeader, ViewNotice,
   browserThemeHost, startTheme,
 } from '@cinnabar/ui';
 import { FILTER_HELP, FILTER_HELP_NOTES, formatKeys, type RowEdit } from '@cinnabar/core';
@@ -35,7 +35,7 @@ function onKey(e: KeyboardEvent) {
     }
     return;
   }
-  if (!s || s.state.picker) return; // the open picker handles its own keys
+  if (!s || s.state.picker || s.state.ask) return; // the open picker, or question ([TREE-11]), handles its own keys
   // The right-click menu ([UI-50]) and dialogs (pickers) handle their own keys, Esc included: an Esc
   // that closes a picker must not also close the pane behind it.
   if ((e.target as Element | null)?.closest?.('[role=menu], [role=dialog]')) return;
@@ -102,6 +102,12 @@ function toggleFromList(id: string) {
   lastToggle = pointer;
   s.select(id, 'replace');
   void s.run('task.toggleComplete');
+}
+
+/** [TREE-11] "Complete “Plan trip” and its 4 open subtasks?" / "Complete 3 tasks and their 7 open subtasks?" */
+function askMessage(q: { title: string | null; tasks: number; subtasks: number }): string {
+  const subtasks = `${q.subtasks} open subtask${q.subtasks === 1 ? '' : 's'}`;
+  return q.title !== null ? `Complete “${q.title}” and its ${subtasks}?` : `Complete ${q.tasks} tasks and their ${subtasks}?`;
 }
 
 function closeScreen() {
@@ -287,6 +293,11 @@ async function rename(id: string, edit: RowEdit) {
       @options="store.run('view.edit')"
       @open-selection="store.state.detailOpen = true"
     />
+    <ViewNotice
+      v-if="store.viewNotice.value"
+      v-bind="store.viewNotice.value"
+      @action="(id) => store!.run(id)"
+    />
     <QuickFilterBar
       v-if="store.state.quick"
       :text="store.state.quick.text"
@@ -389,6 +400,17 @@ async function rename(id: string, edit: RowEdit) {
       @close="store.state.picker = null"
     />
   </template>
+  <ConfirmDialog
+    v-if="store?.state.ask"
+    title="Complete subtasks?"
+    :message="askMessage(store.state.ask)"
+    :choices="[
+      { value: 'only-this', label: store.state.ask.tasks === 1 ? 'Only this one' : 'Only these', key: 'O' },
+      { value: 'all', label: 'Complete all', default: true },
+    ]"
+    @choose="(v) => store!.answerAsk(v as 'all' | 'only-this').then(focusList)"
+    @cancel="store!.answerAsk(null).then(focusList)"
+  />
   <DragOverlay v-if="store?.dragView.value" :ghost="store.dragView.value.ghost" :callout="store.dragView.value.callout" :hint="store.dragView.value.hint" />
   <Toast
     v-if="store?.state.toast"
