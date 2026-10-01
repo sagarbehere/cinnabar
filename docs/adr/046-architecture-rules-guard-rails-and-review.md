@@ -1,6 +1,6 @@
 # 046. Architecture rules, mechanical guard rails, and a review of every commit
 
-- Status: accepted (by owner, 2026-10-01, in conversation). The owner chose three points: a review of every commit, a ratchet, and hard limits. They accepted the rest as written. Decision 8 was added the same day at their request: they asked for its two aims, and the agent wrote its mechanism, which the owner is shown at the end of the session.
+- Status: accepted (by owner, 2026-10-01, in conversation); decision 4 amended by ADR 047 (the review gate moves to `pre-push`, per unit of work, product code only). The owner chose three points: a review of every commit, a ratchet, and hard limits. They accepted the rest as written. Decision 8 was added the same day at their request: they asked for its two aims, and the agent wrote its mechanism, which the owner is shown at the end of the session.
 - Date: 2026-10-01
 
 ## Context
