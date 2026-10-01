@@ -27,7 +27,7 @@ const committed = (ref: string, path: string) => git(['show', `${ref}:${path}`],
 
 function parseBaseline(text: string, where: string): Counts {
   if (text.includes('<<<<<<<')) {
-    throw new Error(`arch:check: ${where} has merge-conflict markers. Take either side (\`git checkout --ours ${BASELINE}\`), then run \`npm run arch:ratchet\`: the merged code's own counts decide.`);
+    throw new Error(`arch:check: ${where} has merge-conflict markers. Take the side that recorded a raise in ${RAISES} if either did (otherwise either side: \`git checkout --ours ${BASELINE}\`), then run \`npm run arch:ratchet\`. If both sides raised, re-run the other side's --raise. See docs/architecture.md §6.`);
   }
   return JSON.parse(text) as Counts;
 }
