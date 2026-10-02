@@ -1,5 +1,17 @@
-import { expect, mod, row, test } from './support';
+import type { Page } from '@playwright/test';
+import { expect, mod, openApp, pickerOpen, row, test } from './support';
 
+/** Countdowns long enough that a task gone within the expect timeout left at once, not when its ring ended. */
+const LONG_LINGER = 60_000;
+
+/** Selects the task and sets its do date to tomorrow, so it leaves the view: it lingers ([UI-46]). */
+async function editOut(page: Page, title: string) {
+  await row(page, title).click();
+  await page.keyboard.press('d');
+  await pickerOpen(page, 'Do date');
+  await page.getByRole('option', { name: /Tomorrow/ }).click();
+  await expect(row(page, title)).toHaveClass(/leaving/);
+}
 
 test.describe('completing', () => {
   test('[CMD-33] completing removes the task at once, with a named Undo toast; Undo brings it back', async ({ app: page }) => {
@@ -36,6 +48,30 @@ test.describe('completing', () => {
     const title = await done.locator('.title').innerText();
     await done.getByRole('checkbox').click();
     await expect(row(page, title)).toHaveCount(0);
+  });
+
+  test('[CMD-33] completing a task whose countdown is running ends it: the task leaves at once', async ({ page }) => {
+    await openApp(page, { linger: LONG_LINGER });
+    await expect(page.getByRole('treeitem').first()).toBeVisible();
+    await editOut(page, 'Call electrician about the inverter');
+    await page.keyboard.press('x');
+    await expect(row(page, 'Call electrician about the inverter')).toHaveCount(0);
+    await expect(page.getByRole('status')).toContainText('Completed “Call electrician about the inverter”');
+  });
+
+  test('[UI-46] a done task edited out of a view that lists done tasks lingers like any other, not struck through', async ({ page }) => {
+    await openApp(page, { linger: LONG_LINGER });
+    await page.keyboard.press(`${mod}+7`); // All tasks lists done tasks too
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('All tasks');
+    const task = row(page, 'Call electrician about the inverter');
+    await task.getByRole('checkbox').click();
+    await expect(task.getByRole('checkbox')).toHaveAttribute('aria-checked', 'true');
+    await page.keyboard.press('f');
+    await page.keyboard.type('do <= today'); // narrow All tasks so that a do date can take the task out
+    await expect(task).toBeVisible();
+    await editOut(page, 'Call electrician about the inverter');
+    await expect(task).toContainText('hidden by the quick filter');
+    await expect(task.locator('.title')).not.toHaveCSS('text-decoration-line', 'line-through');
   });
 
   test('[CMD-33] a checkbox click right after a row leaves is ignored, so a quick second click completes nothing', async ({ app: page }) => {

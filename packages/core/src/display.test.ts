@@ -2,6 +2,7 @@ import { parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { displayFilter, displayOutline } from './display';
 import { queryTasks } from './query';
+import { completeTaskTx, inTx } from './tasks';
 import { childTitles, createTestCore } from './testing';
 
 async function setup() {
@@ -77,7 +78,7 @@ describe('hierarchy display', () => {
   });
 
   const lines = (d: Awaited<ReturnType<typeof displayFilter>>) =>
-    d.items.map((i) => `${'  '.repeat(i.depth)}${i.task.title}${i.completed ? ' (struck)' : ''}`);
+    d.items.map((i) => `${'  '.repeat(i.depth)}${i.task.title}`);
 
   it('[UI-10] a view shows only its matches (no completed subtasks); each row knows how many tasks below it are open', async () => {
     const { t, schema, filter } = await setup();
@@ -132,14 +133,16 @@ describe('hierarchy display', () => {
     expect(stored.map((title) => `  ${title}`)).toEqual(drawn.slice(1)); // the same order SQLite gives
   });
 
-  it('[UI-17] a task completed during this visit stays visible, struck through, and stops counting', async () => {
+  it('[UI-17] a lingering task is laid out the same whether it is done or open: present, not counted, nothing extra', async () => {
     const { t, schema, filter } = await setup();
     const relay = (await displayFilter(t.ctx, schema, filter, 'context')).items.find((i) => i.task.title === 'Relay')!.id;
-    await t.storage.mutate([{ type: 'update', table: 'task', id: relay, values: { status: 'done' } }]);
+    await inTx(t.ctx, (tx) => completeTaskTx(tx, t.ctx, relay));
     const gone = await displayFilter(t.ctx, schema, filter, 'context');
     expect(gone.items.map((i) => i.task.title)).not.toContain('Relay');
     const stays = await displayFilter(t.ctx, schema, filter, 'context', { lingering: new Set([relay]) });
-    expect(lines(stays)).toContain('  Relay (struck)');
+    const item = stays.items.find((i) => i.id === relay);
+    expect(item && { matched: item.matched, dimmed: item.dimmed, depth: item.depth }).toEqual({ matched: true, dimmed: false, depth: 1 }); // drawn as a match, not counted
+    expect(Object.keys(item ?? {}).sort()).toEqual(Object.keys(stays.items.find((i) => i.task.title === 'Raw SQL WHERE') ?? {}).sort());
     expect(stays.count).toBe(2);
   });
 });

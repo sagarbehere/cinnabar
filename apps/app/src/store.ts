@@ -12,11 +12,12 @@ import {
 import { compileFilter, evaluateFilter, formatFilter, type Filter, type TaskRow } from '@cinnabar/filter';
 import type { StorageAdapter } from '@cinnabar/storage';
 import {
-  buildRows, changeRow, CLICK_GUARD_MS, formatDuration, ownTints, type OwnTint, tagPickerItems, draggedSubtree, LINGER_MS, dropToastText, formatDeletedAt, listDropAt, type ListDrop, filterSummary, formatDayDate, propertyText, rowChips, taskOfKey,
+  buildRows, changeRow, CLICK_GUARD_MS, formatDuration, ownTints, type OwnTint, tagPickerItems, draggedSubtree, LINGER_MS, dropToastText, formatDeletedAt, listDropAt, type ListDrop, filterSummary, formatDayDate, propertyText, rowChips, taskOfKey, timerNow,
   type EditableProperty, type IconName, type ListRow, type PickerItem, type PreviewRow, type PropertyUsageInfo, type RowData,
   type RuleCheck, type RuleRow, type HelpPageKey, type SettingsSection, type SettingsView, type SettingsViewGroup, type ThemePreference, type TypePreview, type ViewDraft,
 } from '@cinnabar/ui';
 import { computed, reactive, shallowRef, watch } from 'vue';
+import { lingerTimers, statusChanged, type Linger } from './linger';
 
 export type PickerKind =
   | 'palette' | 'do_date' | 'due_date' | 'deadline' | 'tags' | 'move' | 'property' | 'property-value'
@@ -37,19 +38,6 @@ export interface AppOptions {
   download?: (name: string, text: string) => void;
   /** How long a task that stops matching stays in place ([UI-17]); LINGER_MS unless a test shortens it. */
   lingerMs?: number;
-}
-
-/** [UI-17] A task that stopped matching the view, kept in place until its countdown ends. */
-export interface Linger {
-  kind: 'moved';
-  /** [UI-42] Where a new task went, e.g. "Upcoming · Tue 29 Sep". */
-  destination?: string;
-  /** Whether a toast already explained it (then none when the countdown ends). */
-  announced?: boolean;
-  /** When the running countdown started; null while paused (being edited). */
-  startedAt: number | null;
-  /** [UI-17] The date group it was drawn in when it started to leave, so it stays in place. */
-  group?: string | null;
 }
 
 const BUILTIN_STYLE: Record<string, { icon: IconName; tone: string; filled?: boolean; counted: boolean }> = {
@@ -155,7 +143,7 @@ export async function createAppStore(o: AppOptions) {
   let rowLeftAt = 0;
   /** The view the outline was last loaded for (switching views isn't rows leaving). */
   let outlineOf = '';
-  const justShifted = () => Date.now() - rowLeftAt < CLICK_GUARD_MS;
+  const justShifted = () => timerNow() - rowLeftAt < CLICK_GUARD_MS;
   const builtinKey = (id: string) => builtinKeyOf.get(id);
 
   // ---------------------------------------------------------------- loading
@@ -202,7 +190,7 @@ export async function createAppStore(o: AppOptions) {
     state.outline = outline.items;
     outlineOf = v.id;
     const now = new Set(state.outline.map((i) => i.id));
-    if (was.some((id) => !now.has(id))) rowLeftAt = Date.now(); // [CMD-33] a row left this view's list
+    if (was.some((id) => !now.has(id))) rowLeftAt = timerNow(); // [CMD-33] a row left this view's list
     state.count = outline.count;
     state.shownBelow = outline.shownBelow ?? {}; // [UI-10] for the open-subtasks chip's label
     followList(before);
@@ -889,7 +877,7 @@ export async function createAppStore(o: AppOptions) {
     state.selection = [];
     state.activeId = null;
     state.anchor = null;
-    endLingering(); // [UI-17] leaving the view ends every countdown
+    countdowns.stopAll(); // [UI-17] leaving the view ends every countdown
     void o.localState.set('lastView', id);
     await loadOutline();
   }
@@ -1110,7 +1098,8 @@ export async function createAppStore(o: AppOptions) {
   // ---------------------------------------------------------------- tasks that stop matching ([UI-17], [UI-42])
 
   const lingerMs = o.lingerMs ?? LINGER_MS; // [UI-17] one definition, in @cinnabar/ui
-  const lingerTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  const countdowns = lingerTimers(state.lingering, { ms: lingerMs, now: timerNow, expired: expireLinger });
+  const stopLinger = countdowns.stop;
 
   /** Which of these tasks match a filter (in SQL, so lingering rows don't count as matches). */
   async function matchingOf(filter: View['filter'], ids: readonly string[]): Promise<Set<string>> {
@@ -1124,11 +1113,21 @@ export async function createAppStore(o: AppOptions) {
     return new Set(rows.map((r) => r.id));
   }
 
-  /** Drops tasks that match again (reopened, undone, edited) or no longer exist. */
+  /** [CMD-33] The tasks' statuses now (rows load lazily, so `state.rows` may not hold them). */
+  const statusesOf = async (s: Schema, ids: readonly string[]) => new Map((await queryTasks(core, s, { ids: [...ids] })).map((r) => [r.id, String(r.status)]));
+
+  /**
+   * Drops tasks that match again (reopened, undone, edited) or no longer exist, and, [CMD-33], those
+   * completed or reopened since they started to leave: they go at once, so the outline is drawn again.
+   */
   async function pruneLingering() {
     const v = view.value;
-    if (!state.lingering.size || !v) return;
+    const s = schema.value;
+    if (!state.lingering.size || !v || !s) return;
     const ids = [...state.lingering.keys()];
+    const changed = statusChanged(state.lingering, await statusesOf(s, ids));
+    changed.forEach(stopLinger);
+    if (changed.length) await loadOutline();
     const matching = await matchingOf(shownFilter(v), ids).catch(() => null); // [PROP-18]
     if (!matching) return;
     const present = new Set(state.outline.map((i) => i.id));
@@ -1171,7 +1170,7 @@ export async function createAppStore(o: AppOptions) {
     const v = view.value;
     if (!v || !schema.value || (await matchingOf(shownFilter(v), [id])).has(id)) return;
     const destination = (await destinationsOf([id])).get(id) ?? 'no view';
-    state.lingering.set(id, { kind: 'moved', destination, startedAt: null, ...(note ? { announced: true } : {}) });
+    state.lingering.set(id, { destination, status: 'open', startedAt: null, ...(note ? { announced: true } : {}) }); // a new task is open
     await loadOutline();
   }
 
@@ -1184,39 +1183,29 @@ export async function createAppStore(o: AppOptions) {
     return !(id === 'task.moveTo' && typeof args === 'object' && args !== null && 'view' in args);
   }
 
-  /** The open tasks the view shows as matches (not lingering ones). */
+  /** The tasks the view shows as matches, done ones included when it lists them (not lingering ones). */
   const matchedInView = () => state.outline.filter((i) => i.kind === 'task' && i.matched && !state.lingering.has(i.id)).map((i) => i.id);
 
   /** [UI-46] Of the tasks that matched before an edit, those that no longer do stay, marked with where they went. */
   async function lingerIfLeft(ids: readonly string[]) {
     const v = view.value;
-    if (!v || !schema.value) return;
+    const s = schema.value;
+    if (!v || !s) return;
     const matching = await matchingOf(shownFilter(v), ids).catch(() => null); // [PROP-18]
     if (!matching) return;
     const left = ids.filter((id) => !matching.has(id));
     if (!left.length) return;
     const destinations = await destinationsOf(left);
+    const statuses = await statusesOf(s, left); // the edit left them unchanged (completing never lingers)
     const groupOf = new Map(state.outline.map((i) => [i.id, i.groupValue] as const)); // where it's drawn now
     for (const id of left) {
       const group = groupOf.get(id);
-      state.lingering.set(id, { kind: 'moved', destination: destinations.get(id) ?? 'no view', startedAt: null, announced: true, ...(group !== undefined ? { group } : {}) });
+      state.lingering.set(id, { destination: destinations.get(id) ?? 'no view', status: statuses.get(id) ?? 'open', startedAt: null, announced: true, ...(group !== undefined ? { group } : {}) });
     }
   }
 
-  function stopLinger(id: string) {
-    clearTimeout(lingerTimers.get(id));
-    lingerTimers.delete(id);
-    state.lingering.delete(id);
-  }
-
-  function endLingering() {
-    for (const id of [...state.lingering.keys()]) stopLinger(id);
-  }
-
-  function expireLinger(id: string) {
-    const entry = state.lingering.get(id);
-    stopLinger(id);
-    if (entry?.kind === 'moved' && !entry.announced) toast(`Added to ${entry.destination}`);
+  function expireLinger(_id: string, entry: Linger) {
+    if (!entry.announced) toast(`Added to ${entry.destination}`);
     void loadOutline();
   }
 
@@ -1227,17 +1216,7 @@ export async function createAppStore(o: AppOptions) {
   function syncLingerTimers() {
     // Read focus directly too: removing a focused input (a picker closing) doesn't always fire focusout.
     state.textFocused = isTextFocused();
-    for (const [id, entry] of state.lingering) {
-      const paused = state.editingId === id || (state.selection.includes(id) && (state.picker !== null || state.textFocused));
-      if (paused && entry.startedAt !== null) {
-        clearTimeout(lingerTimers.get(id));
-        lingerTimers.delete(id);
-        entry.startedAt = null;
-      } else if (!paused && entry.startedAt === null) {
-        entry.startedAt = Date.now();
-        lingerTimers.set(id, setTimeout(() => expireLinger(id), lingerMs));
-      }
-    }
+    countdowns.sync((id) => state.editingId === id || (state.selection.includes(id) && (state.picker !== null || state.textFocused)));
   }
   watch(() => [[...state.lingering.keys()].join(), state.selection.join(), state.editingId, state.picker, state.textFocused], syncLingerTimers, { flush: 'post' });
   // [UI-60] Opening a task's details replaces a help page in the pane.

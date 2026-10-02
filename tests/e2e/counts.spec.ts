@@ -1,4 +1,4 @@
-import { APP, expect, lingerMs, mod, pickerOpen, row, test } from './support';
+import { APP, expect, mod, pickerOpen, row, test } from './support';
 
 
 test.describe('counts (ADR 023)', () => {
@@ -29,8 +29,8 @@ test.describe('counts (ADR 023)', () => {
     await expect(count.locator('.sr-only')).toHaveText(`${n} open subtasks, at all levels · ${n - 1} in this view`);
   });
 
-  test('[UI-04] [UI-17] the header counts the view\'s tasks; completed subtasks don\'t appear, and a completed task leaves', async ({ page }) => {
-    await page.goto(`${APP}&linger=${lingerMs(700)}`);
+  test('[UI-04] [CMD-33] the header counts the view\'s tasks; completed subtasks don\'t appear, and a completed task leaves at once', async ({ page }) => {
+    await page.goto(APP);
     await expect(page.getByRole('treeitem').first()).toBeVisible();
     const sidebarToday = page.getByRole('complementary', { name: 'Views' }).getByRole('button', { name: /^Today/ });
     const sidebarCount = Number(await sidebarToday.locator('.count').textContent());
@@ -41,7 +41,7 @@ test.describe('counts (ADR 023)', () => {
 
     await row(page, 'Call electrician about the inverter').getByRole('checkbox').click();
     await expect(subtitle).toContainText(`· ${sidebarCount - 1} tasks`); // it stops counting at once
-    await expect(row(page, 'Call electrician about the inverter')).toHaveCount(0, { timeout: 3000 });
+    await expect(row(page, 'Call electrician about the inverter')).toHaveCount(0);
     await expect(page.getByText(/Show \d+ completed/)).toHaveCount(0); // it leaves; nothing collects it
   });
 });

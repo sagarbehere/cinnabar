@@ -29,7 +29,6 @@ const props = defineProps<{
   /** [CMD-44] What quick entry needs: the properties, existing tags and today. */
   quick?: { properties: readonly PropertyDef[]; tags: readonly string[]; today: string } | undefined;
   dimmed: boolean;
-  struck: boolean;
   /** [UI-54] The row above / below is selected too: join into one block. */
   joinAbove?: boolean | undefined;
   joinBelow?: boolean | undefined;
@@ -38,7 +37,7 @@ const props = defineProps<{
   /** A short label after the title (e.g. "new parent" while dragging). */
   badge?: string | undefined;
   /** [UI-17], [UI-42] The task no longer matches the view and is about to leave it. */
-  linger?: { kind: 'moved'; destination?: string | undefined; startedAt: number | null; durationMs: number } | undefined;
+  linger?: { destination: string; startedAt: number | null; durationMs: number } | undefined;
 }>();
 const emit = defineEmits<{
   select: [event: MouseEvent];
@@ -116,7 +115,7 @@ function onEditKey(e: KeyboardEvent) {
     :id="domId ?? `task-${id}`"
     role="treeitem"
     class="row"
-    :class="{ selected, active, dimmed, struck, leaving: linger?.kind === 'moved', 'join-above': joinAbove, 'join-below': joinBelow }"
+    :class="{ selected, active, dimmed, leaving: linger !== undefined, 'join-above': joinAbove, 'join-below': joinBelow }"
     :aria-level="depth + 1"
     :aria-description="parentTitle ? `Subtask of ${parentTitle}` : undefined"
     :aria-selected="selected"
@@ -148,7 +147,7 @@ function onEditKey(e: KeyboardEvent) {
       </span>
       <span v-else class="title" :class="{ parent: hasChildren }">{{ title ?? '…' }}</span>
       <span v-if="badge" class="badge cell">{{ badge }}</span>
-      <span v-if="linger?.kind === 'moved'" class="destination cell">→ {{ linger.destination }}</span>
+      <span v-if="linger" class="destination cell">→ {{ linger.destination }}</span>
       <span v-if="!editing" class="spacer" />
       <span v-if="chips.length && !editing" class="chips cell"><Chip v-for="(c, i) in chips" :key="i" :chip="c" @tag="(t) => emit('tag', t)" /></span>
     </span>
@@ -243,11 +242,6 @@ function onEditKey(e: KeyboardEvent) {
   font-size: 13px;
   color: var(--mute);
   white-space: nowrap;
-}
-
-.row.struck .title {
-  color: var(--mute);
-  text-decoration: line-through;
 }
 
 .gutter {

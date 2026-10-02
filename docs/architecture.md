@@ -68,8 +68,9 @@ If the owner doesn't fit your case, change the owner in the same commit. If a co
 | Confirmations | ui `ConfirmDialog.vue` (questions), `ConfirmButton.vue` (two-step) | | `ConfirmDialog` exists; `ConfirmButton` *(to build: R-26)* |
 | Comboboxes | one shared implementation (Reka's Combobox) | | *(to build: R-26)* |
 | List selection | `packages/ui/src/logic` `ListCursor` | `move`, `select`, `reconcile` (next, else previous, Q16) | *(to build: R-27)* |
+| Tasks leaving a view: countdowns ([UI-17]) | `apps/app/src/linger.ts` | `Linger`, `lingerTimers` (pause while edited, expire), `statusChanged` ([CMD-33]: completing or reopening ends a countdown) | exists (R-42) |
 | Toasts | ui `Toast.vue`; text from `toastFor(event)` | 6 s, held while hovered or focused (Q9) | *(extend: R-28, Q9)* |
-| Timings and pointer thresholds | `packages/ui/src/logic/timing.ts` | named constants only | *(extend: R-14)* |
+| Timings and pointer thresholds | `packages/ui/src/logic/timing.ts` | named constants only; `timerNow()` for timers (never a date) | *(extend: R-14)* |
 | Colours, fonts, radii, sizes, shadows | `packages/ui/tokens.css` | CSS variables | *(extend: R-32)* |
 | Side panes | ui `Pane.vue` (`complementary` landmark) | | *(to build: Q12)* |
 

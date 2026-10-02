@@ -11,7 +11,7 @@ const own = [
   { id: 'due_date', field: 'due_date', label: 'due Wed 30 Sep', name: 'Due date', value: '2026-09-30' },
 ];
 const quick = { properties: [], tags: ['admin'], today: '2026-09-27' };
-const base = { chips: [], hasChildren: false, expanded: true, selected: false, active: false, editing: false, dimmed: false, struck: false, depth: 0, status: 'open' };
+const base = { chips: [], hasChildren: false, expanded: true, selected: false, active: false, editing: false, dimmed: false, depth: 0, status: 'open' };
 </script>
 
 <template>
@@ -22,8 +22,8 @@ const base = { chips: [], hasChildren: false, expanded: true, selected: false, a
     <Variant title="selected and focused, nested">
       <ThemePair width="720px"><TaskRow v-bind="base" id="b" title="Raw SQL WHERE through Kysely" :depth="1" :chips="chips.sql" :selected="true" :active="true" /></ThemePair>
     </Variant>
-    <Variant title="done, struck through">
-      <ThemePair width="720px"><TaskRow v-bind="base" id="c" title="Vue composable wrapper" status="done" :struck="true" :depth="1" /></ThemePair>
+    <Variant title="done">
+      <ThemePair width="720px"><TaskRow v-bind="base" id="c" title="Vue composable wrapper" status="done" :depth="1" /></ThemePair>
     </Variant>
     <Variant title="dimmed context ancestor">
       <ThemePair width="720px"><TaskRow v-bind="base" id="d" title="Todo app" :dimmed="true" :has-children="true" /></ThemePair>
@@ -36,7 +36,7 @@ const base = { chips: [], hasChildren: false, expanded: true, selected: false, a
     </Variant>
     <Variant title="new task that belongs elsewhere">
       <ThemePair width="720px">
-        <TaskRow v-bind="base" id="h" title="Dentist appointment" :linger="{ kind: 'moved', destination: 'Upcoming · Tue 29 Sep', startedAt: null, durationMs: LINGER_MS }" />
+        <TaskRow v-bind="base" id="h" title="Dentist appointment" :linger="{ destination: 'Upcoming · Tue 29 Sep', startedAt: null, durationMs: LINGER_MS }" />
       </ThemePair>
     </Variant>
     <Variant title="flat view: subtask with a parent hint">

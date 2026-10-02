@@ -17,6 +17,17 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-02: R-42, struck-through rows (Q24, bug 4)
+
+- **Issue:** ADR 036 made completing instant, but the strike for a done task lingering stayed in core (`OutlineItem.completed`), the list and the row, with a core test still asserting the pre-036 behaviour under [UI-17]. Completing a task whose countdown was running left it on screen, struck through, against [CMD-33] (bug 4). The decisions file said no story showed a struck row; `TaskRow.story.vue` did ("done, struck through").
+  - **Class:** an ADR that removes behaviour without searching the code and tests for what implemented it; and a state (a countdown) keyed to one cause (an edit) that a later change of another kind (the status) didn't end.
+  - **Guidance change:** the strike, `completed` and `Linger.kind` are gone. A lingering task records its status, and a status change ends its countdown, whatever caused it (`statusChanged` in `apps/app/src/linger.ts`, with unit tests), so reopening, Undo and sync are covered too. The countdowns have an owner in the map. Step: the ADR template asks to search the tests and code for the IDs an ADR amends (R-42, its own unit). For research: a claim like "no story shows X" is checked with `grep`, not from memory.
+  - **Commit:** the R-42 struck-rows commit.
+- **Issue:** the fix added 11 lines to `store.ts`, which is over its size limit, so `arch:check` refused it.
+  - **Class:** a guard working as intended: a file over its limit can't grow.
+  - **Guidance change:** none needed. The countdowns moved into `apps/app/src/linger.ts`, which meets every rule (its `Date.now()` became `timerNow()` in `timing.ts`, also used by the click guard). That paid for the fix and lowered the baseline. For a fix in `store.ts`: look first for a self-contained piece next to it that can move out.
+  - **Commit:** the R-42 struck-rows commit.
+
 ## 2026-10-02: the performance budget in the full run (ADR 051)
 
 - **Issue:** the full run of `d8f7879` failed on `tests/perf/budget.test.ts` alone ([UI-36]: 108 ms against 100 ms, ~82 ms alone), so no full run could pass. The same test had failed twice in `npm test` during R-40 step 3, and the proposal to run it alone (the R-40 step 3 entry) was still waiting.

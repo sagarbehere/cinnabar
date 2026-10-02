@@ -30,7 +30,7 @@ const props = defineProps<{
   /** [UI-70] The task being edited: its own fields, as tints. */
   editOwn?: readonly OwnTint[] | undefined;
   /** [UI-17] Tasks that stopped matching during this visit, with their countdowns. */
-  lingering: ReadonlyMap<string, { kind: 'moved'; destination?: string | undefined; startedAt: number | null }>;
+  lingering: ReadonlyMap<string, { destination: string; startedAt: number | null }>;
   /** How long a countdown lasts. */
   lingerMs?: number | undefined;
   /**
@@ -417,7 +417,6 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
           :own="editingKey === r.row.key ? editOwn : undefined"
           :quick="quick ?? { properties: [], tags: [], today: localToday() }"
           :dimmed="r.row.item.dimmed"
-          :struck="r.row.item.completed === true"
           :linger="lingerOf(r.row.id)"
           :badge="drag?.newParentId === r.row.id ? 'new parent' : undefined"
           @select="(e: MouseEvent) => r.row.kind === 'task' && onSelect(r.row.key, e)"

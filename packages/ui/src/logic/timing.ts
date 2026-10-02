@@ -16,3 +16,9 @@ export const CLICK_GUARD_MS = 500;
  * a single click (a double-click opens the detail pane instead).
  */
 export const DOUBLE_CLICK_MS = 300;
+
+/**
+ * [UI-17] [CMD-33] Milliseconds for timers (countdowns, the click guard). Never a date: dates and
+ * "today" come from the core Clock.
+ */
+export const timerNow = (): number => Date.now();

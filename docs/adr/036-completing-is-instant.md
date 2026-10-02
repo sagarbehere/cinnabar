@@ -21,6 +21,7 @@ Completing several tasks in a row, the owner found themselves waiting for each r
 ## Consequences
 
 - Completed tasks never show struck through while leaving; the struck-through look remains for completed tasks a view still lists.
+  - **Correction (2026-10-02, R-42, Q24 of `docs/reviews/2026-10-01-decisions.md`):** there was no such look; the strike existed only for a done task lingering, and is now gone. Completed tasks never show struck through; a view that lists completed tasks shows them with a checked box. Completing or reopening a task whose countdown is running ends the countdown, so it leaves at once ([CMD-33]).
 - A mis-click is recovered with Undo (in the toast, or `⌘Z`), not by catching the ring.
 
 ## Revisit if

@@ -15,8 +15,6 @@ export interface OutlineItem {
   dimmed: boolean;
   /** Flat mode: ancestor ids, root first ([FILT-15]: the row hints at its parent). */
   breadcrumbIds?: string[];
-  /** A task completed during this visit, still shown while its countdown runs ([UI-17]). */
-  completed?: boolean;
   /** With LayoutOptions.groupField: the group the row is shown in (in context mode, an ancestor's group is its subtask's). */
   groupValue?: string | null;
 }
@@ -107,8 +105,7 @@ export function layoutOutline(
   const visit = (parent: string | null, depth: number) => {
     for (const row of (childrenOf.get(parent) ?? []).sort(depth === 0 || sortsSubtasks ? order : bySiblingOrder)) {
       const isMatch = matched.has(row.id);
-      const done = row.status !== 'open';
-      items.push({ kind: 'task', id: row.id, depth, matched: isMatch, dimmed: !isMatch && !lingering.has(row.id), ...(done && lingering.has(row.id) ? { completed: true } : {}) });
+      items.push({ kind: 'task', id: row.id, depth, matched: isMatch, dimmed: !isMatch && !lingering.has(row.id) });
       visit(row.id, depth + 1);
     }
   };
@@ -124,7 +121,7 @@ export function layoutOutline(
       count: matches.filter((m) => !lingering.has(m.id)).length,
       items: flat.map((i) => {
         const ancestors = rowsById.get(i.id)?.ancestor_ids ?? [];
-        return { kind: 'task' as const, id: i.id, depth: 0, matched: true, dimmed: false, breadcrumbIds: [...ancestors].reverse(), ...(i.completed ? { completed: true } : {}) };
+        return { kind: 'task' as const, id: i.id, depth: 0, matched: true, dimmed: false, breadcrumbIds: [...ancestors].reverse() };
       }),
     };
   }
