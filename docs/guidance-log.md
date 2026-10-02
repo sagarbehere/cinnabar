@@ -25,7 +25,10 @@ Read this file when a session starts. The reviewer before each push checks that 
 - **Issue:** no configuration type-checks the end-to-end specs and helpers: Playwright only strips their types. A one-off check while splitting found `tests/e2e/complete.spec.ts:101` (a `PointerEventInit` with `undefined` coordinates under `exactOptionalPropertyTypes`) and `import.meta.env` unknown in `apps/app/src/dev.ts` when seen from Node.
   - **Class:** a guard rail (the type checker) that doesn't cover a kind of code, so its errors go unseen.
   - **Guidance change:** **proposal to the owner:** add a `tsconfig.e2e.json` for `tests/e2e/` (with Vite's client types) to `npm run typecheck`, fixing the two errors in the same commit. Not done here: it is a new check on every commit.
-- **Commit:** this unit's commit (ADR 058).
+- **Issue:** review F1 (ADR 058): `runtimeImports` skipped a dynamic `import()` of a computed name and any `require`, so such a load would have left a file out of a spec's closure without a word, against the ADR's "can't pass silently".
+  - **Class:** tooling that quietly drops input it can't classify (checklist item 5, already listed).
+  - **Guidance change:** none to the rules: item 5 names it; the author missed it. Both cases now throw with the file and line, with tests. Habit: when a tool claims "nothing is missed", list every syntax that could carry the input (here: static, dynamic, `require`) and test each.
+- **Commit:** this unit's commits (ADR 058).
 
 ## 2026-10-02: R-46, R-23 and R-17's contract, one change signal (ADR 057)
 

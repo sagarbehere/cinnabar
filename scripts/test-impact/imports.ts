@@ -24,16 +24,27 @@ function loadsModule(n: ts.ImportDeclaration | ts.ExportDeclaration): boolean {
   return bindings.elements.length === 0 || bindings.elements.some((e) => !e.isTypeOnly);
 }
 
-/** The module names a file loads when it runs: static imports and re-exports that aren't type-only, and literal dynamic imports. */
+/**
+ * The module names a file loads when it runs: static imports and re-exports that aren't type-only,
+ * and dynamic imports. A load it can't name (a dynamic import of a computed name, a `require`)
+ * throws, so a file can't drop out of a closure silently (review F1).
+ */
 export function runtimeImports(file: { name: string; text: string }): string[] {
   const sf = ts.createSourceFile(file.name, file.text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
   const out: string[] = [];
+  const unknownLoad = (n: ts.Node) => {
+    const { line } = sf.getLineAndCharacterOfPosition(n.getStart(sf));
+    return new Error(`${file.name}:${line + 1}: a load whose module isn't a literal name; the test chooser can't follow it`);
+  };
   const visit = (n: ts.Node): void => {
     if ((ts.isImportDeclaration(n) || ts.isExportDeclaration(n)) && n.moduleSpecifier && ts.isStringLiteral(n.moduleSpecifier)) {
       if (loadsModule(n)) out.push(n.moduleSpecifier.text);
     } else if (ts.isCallExpression(n) && n.expression.kind === ts.SyntaxKind.ImportKeyword) {
       const [arg] = n.arguments;
-      if (arg && ts.isStringLiteralLike(arg)) out.push(arg.text);
+      if (!arg || !ts.isStringLiteralLike(arg)) throw unknownLoad(n);
+      out.push(arg.text);
+    } else if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && n.expression.text === 'require') {
+      throw unknownLoad(n);
     }
     ts.forEachChild(n, visit);
   };

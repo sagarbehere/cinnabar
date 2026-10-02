@@ -19,6 +19,12 @@ describe('the modules a file loads when it runs (ADR 058)', () => {
     ].join('\n');
     expect(runtimeImports({ name: 'x.ts', text })).toEqual(['./e']);
   });
+
+  it("a load it can't name throws rather than drop a file (review F1): a computed dynamic import, a require", () => {
+    expect(() => runtimeImports({ name: 'x.ts', text: 'const a = 1;\nawait import(`./${name}`);' })).toThrow('x.ts:2: a load whose module');
+    expect(() => runtimeImports({ name: 'x.ts', text: "const fs = require('node:fs');" })).toThrow('x.ts:1');
+    expect(runtimeImports({ name: 'x.ts', text: "const s = 'require(x)'; obj.require('y');" })).toEqual([]); // not a load
+  });
 });
 
 describe('resolving a module name to a repo file (ADR 058)', () => {
