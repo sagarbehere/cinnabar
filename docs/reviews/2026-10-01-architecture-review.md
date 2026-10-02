@@ -1198,6 +1198,7 @@ The smaller disagreements are listed with the finding they belong to: R-11 (chip
   - every `TEST_GLOBS` entry is in the vitest include.
 
 #### R-42 Spec-ID tags that contradict the spec, and tests filed by phase
+- **Status:** done, 2026-10-02. Q24: no struck look anywhere (`OutlineItem.completed`, the row's `struck`, `Linger.kind` gone); a status change ends a countdown ([CMD-33], bug 4), with the countdowns in `apps/app/src/linger.ts`; `counts.spec.ts` retagged [CMD-33]; ADR 036 corrected. Tests by module (`phase3.*` split), `parseDateInput`'s tests in core, `--passWithNoTests` dropped. The stories are built once and the fixed wait is gone (the story's load and mount are awaited). The ADR template asks to search the tests and code for the IDs an ADR amends.
 - **Severity:** minor.
 - **Evidence:**
   - **Tags that contradict ADR 036:**

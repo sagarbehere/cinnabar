@@ -16,8 +16,10 @@ export default defineConfig({
   ...(process.env.VISUAL_JSON ? { reporter: [['list'], ['json', { outputFile: process.env.VISUAL_JSON }]] } : {}),
   use: { baseURL: `http://localhost:${port}` },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1 } }],
+  // Serves the build `npm run visual` (scripts/visual.ts) made just before: the stories are listed from
+  // it when the tests are collected, so it must exist first, and it is built once (R-42).
   webServer: {
-    command: `npm run story:build -w @cinnabar/ui && npx vite preview --outDir .histoire/dist --port ${port} --strictPort`,
+    command: `npx vite preview --outDir .histoire/dist --port ${port} --strictPort`,
     url: `http://localhost:${port}/histoire.json`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,

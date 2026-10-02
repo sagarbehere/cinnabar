@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-02: R-42, the visual run
+
+- **Issue:** the stories were built twice per visual run (`scripts/visual.ts` and the config's `webServer`), and each snapshot waited a fixed 150 ms (R-42). Replacing the wait with nothing passed three runs, but would let `--update` record a story before it was drawn: Playwright saves once two screenshots in a row match, and a blank page matches itself. My first replacement (`#app` not empty) failed on stories with no text, because `toBeEmpty` looks at text.
+  - **Class:** a fixed wait standing in for a condition nobody named; and a check whose meaning (text, not elements) wasn't read before use.
+  - **Guidance change:** the spec waits for the story's module to load and for an element to mount, and says why; the server only serves the build the script made. For any wait: name the condition, and check how the tool decides it (here, `toHaveScreenshot`'s two matching shots, `toBeEmpty`'s text).
+  - **Commit:** the R-42 visual-run commit.
+
 ## 2026-10-02: R-42, tests filed by phase and in the wrong package
 
 - **Issue:** `phase3.test.ts` and `phase3.spec.ts` grouped tests by the phase they were written in, and core's `parseDateInput` was tested in ui's `rows.test.ts`, while core's own `dates.test.ts` sat empty (R-42).
