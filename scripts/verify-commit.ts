@@ -69,7 +69,7 @@ const passed = failedSteps.length === 0;
 console.log(`verify:commit: ${sha.slice(0, 7)} ${passed ? 'PASSED' : `FAILED (${failedSteps.join(', ')})`} in ${minutes} min`);
 // ADR 048: a failed end-to-end step's coverage stops at the failure, so the old map stays.
 if (failedSteps.includes('e2e')) discardMap();
-else if (promoteMap()) console.log('verify:commit: coverage map updated');
+else console.log(promoteMap() ? 'verify:commit: coverage map updated' : 'verify:commit: no new coverage map was recorded, so the old one stays (see the log)');
 
 // ADR 042: log the run, then look for escapes (A), flaky tests (C) and, ADR 045, tests that got slower (E).
 const results = existsSync(json) ? resultsFromReport(readFileSync(json, 'utf8')) : [];
