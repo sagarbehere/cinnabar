@@ -39,8 +39,8 @@ export interface AppOptions {
   theme?: { readonly preference: ThemePreference; set(next: ThemePreference): Promise<void> };
   /** Saves a file for the user (the JSON export). */
   download?: (name: string, text: string) => void;
-  /** [UI-73] A storage fault the store found itself: a queued job that never settled (ADR 053). */
-  onFault?: (fault: StorageFault) => void;
+  /** [UI-73] A storage fault the store found itself: a queued job that never settled (ADR 053). Required, so none is dropped. */
+  onFault: (fault: StorageFault) => void;
   /** How long a task that stops matching stays in place ([UI-17]); LINGER_MS unless a test shortens it. */
   lingerMs?: number;
 }
@@ -304,7 +304,7 @@ export async function createAppStore(o: AppOptions) {
   // throws is toasted; one that never settles is a storage fault ([UI-73]) and the queue moves on.
   const { enqueue, post } = createRunner({
     timeoutMs: QUEUE_WATCHDOG_MS,
-    report: (error, job) => (error instanceof StuckJobError ? o.onFault?.({ kind: 'runtime', detail: error }) : toast(problemOf(error, job))),
+    report: (error, job) => (error instanceof StuckJobError ? o.onFault({ kind: 'runtime', detail: error }) : toast(problemOf(error, job))),
   });
 
   const changeSignal = {
@@ -554,7 +554,7 @@ export async function createAppStore(o: AppOptions) {
       const command = registry.commandForKeys(keys, context());
       if (command && state.screen === 'trash' && !TRASH_KEYS(command.id)) return; // [CMD-32] only the Trash's keys there
       return command ? runNow(command.id) : undefined;
-    }, keys);
+    }, `Key ${keys}`);
   }
 
 
@@ -601,11 +601,21 @@ export async function createAppStore(o: AppOptions) {
     }
   }
 
-  /** Runs a command in turn and gives its error to the caller, for a form's field, not a toast too. */
-  async function runOrThrow(id: string, args?: unknown): Promise<void> {
-    const outcome = await enqueue(() => runNow(id, args, true).then(() => ({ error: null }), (error: unknown) => ({ error })), id);
-    if (!outcome) throw new Error(`${id} didn’t finish`); // released by the watchdog: the banner says why
-    if (outcome.error !== null) throw outcome.error;
+  /**
+   * ADR 053: a command and what follows it (`after`, on success) in one job, so no key runs between
+   * them. With `field`, a form shows the command's error under its field (null when it ran), not a toast.
+   */
+  function runThen(id: string, args: unknown, o: { after?: () => unknown; field?: (problem: string | null) => void }): Promise<void> {
+    return enqueue(async () => {
+      try {
+        await runNow(id, args, o.field !== undefined);
+      } catch (e) {
+        o.field?.(problemOf(e, id)); // only a form's run rethrows
+        return;
+      }
+      o.field?.(null);
+      await o.after?.();
+    }, id);
   }
 
   // ---------------------------------------------------------------- selection and view
@@ -1044,11 +1054,11 @@ export async function createAppStore(o: AppOptions) {
         state.picker = null;
         if (kind === 'cmd') await run(arg);
         else if (kind === 'view') await enqueue(() => selectView(arg), 'Open the view');
-        else if (kind === 'task') {
+        else if (kind === 'task') await enqueue(async () => {
           await loadRows([arg]);
           select(arg, 'replace');
           state.detailOpen = true;
-        }
+        }, 'Open the task');
         return;
       case 'do_date':
       case 'due_date':
@@ -1427,14 +1437,14 @@ export async function createAppStore(o: AppOptions) {
       name: d.name, filter: d.filter, sort: d.sort, group_by: d.group_by, hierarchy_mode: d.hierarchy_mode, chip_props: d.chip_props,
       drop_rules: d.drop_rules, layout: 'list', layout_opts: base?.layout_opts ?? {}, pinned: d.pinned,
     };
-    try {
-      await runOrThrow('view.save', ed.viewId ? { id: ed.viewId, view } : { view });
-      if (ed.returnTo === 'settings') state.settings.selectedViewId = ed.viewId ?? state.viewId; // a new view is the open one now
-      closeScreen();
-      if (ed.viewId) await loadOutline();
-    } catch (e) {
-      ed.error = problemOf(e, 'view.save');
-    }
+    await runThen('view.save', ed.viewId ? { id: ed.viewId, view } : { view }, {
+      field: (problem) => (ed.error = problem),
+      after: async () => {
+        if (ed.returnTo === 'settings') state.settings.selectedViewId = ed.viewId ?? state.viewId; // a new view is the open one now
+        closeScreen();
+        if (ed.viewId) await loadOutline();
+      },
+    });
   }
 
   function closeScreen() {
@@ -1539,19 +1549,10 @@ export async function createAppStore(o: AppOptions) {
       await loadTags();
     },
     rename: async (from: string, to: string) => {
-      try {
-        await runOrThrow('tag.rename', { from, to });
-        state.settings.selectedTag = normalizeTag(to);
-        state.settings.tagError = null;
-      } catch (e) {
-        state.settings.tagError = problemOf(e, 'tag.rename');
-      }
-      await loadTags();
+      await runThen('tag.rename', { from, to }, { field: (problem) => (state.settings.tagError = problem), after: () => (state.settings.selectedTag = normalizeTag(to)) });
+      await enqueue(() => loadTags(), 'Show the tags'); // after a failed rename too
     },
-    remove: async (tag: string) => {
-      await run('tag.delete', { tag });
-      await loadTags();
-    },
+    remove: (tag: string) => runThen('tag.delete', { tag }, { after: () => loadTags() }),
     show: (tag: string) => run('tag.show', { tag }),
   };
 
@@ -1669,21 +1670,12 @@ export async function createAppStore(o: AppOptions) {
       const keys = new Set(schema.value?.properties.map((p) => p.key));
       let n = 1;
       while (keys.has(`property_${n}`)) n++;
-      await run('property.create', { key: `property_${n}`, name: `Property ${n}`, type: 'text' });
-      await afterPropertyChange(`property_${n}`);
+      await runThen('property.create', { key: `property_${n}`, name: `Property ${n}`, type: 'text' }, { after: () => afterPropertyChange(`property_${n}`) });
     },
-    update: async (key: string, edit: { name?: string; options?: { id?: string; label: string; color?: string }[]; showAsChip?: boolean }) => {
-      await run('property.update', { key, edit });
-      await afterPropertyChange(key);
-    },
-    rename: async (key: string, newKey: string) => {
-      try {
-        await runOrThrow('property.rename', { key, newKey });
-        await afterPropertyChange(newKey);
-      } catch (e) {
-        state.settings.keyError = problemOf(e, 'property.rename');
-      }
-    },
+    update: (key: string, edit: { name?: string; options?: { id?: string; label: string; color?: string }[]; showAsChip?: boolean }) =>
+      runThen('property.update', { key, edit }, { after: () => afterPropertyChange(key) }),
+    rename: (key: string, newKey: string) =>
+      runThen('property.rename', { key, newKey }, { field: (problem) => (state.settings.keyError = problem), after: () => afterPropertyChange(newKey) }),
     previewType: async (key: string, type: string) => {
       const s = schema.value;
       if (!s) return;
@@ -1694,21 +1686,12 @@ export async function createAppStore(o: AppOptions) {
       }
       state.settings.preview = { type, ...(await previewTypeChange(core, s, key, type as PropertyDef['type'])) };
     },
-    changeType: async (key: string, type: string, convert: boolean) => {
-      await run('property.changeType', { key, type, convert });
-      await afterPropertyChange(key);
-    },
-    remove: async (key: string) => {
-      await run('property.delete', { key });
-      await afterPropertyChange(null);
-    },
+    changeType: (key: string, type: string, convert: boolean) => runThen('property.changeType', { key, type, convert }, { after: () => afterPropertyChange(key) }),
+    remove: (key: string) => runThen('property.delete', { key }, { after: () => afterPropertyChange(null) }),
     setInherited: async (field: string, inherited: boolean) => {
       await run('settings.setInherited', { field, inherited }); // [PROP-17]
     },
-    weekStart: async (day: number) => {
-      await run('settings.setWeekStart', { day });
-      state.settings.weekStart = await weekStart(core);
-    },
+    weekStart: (day: number) => runThen('settings.setWeekStart', { day }, { after: async () => (state.settings.weekStart = await weekStart(core)) }),
     theme: async (theme: ThemePreference) => {
       await o.theme?.set(theme);
       state.settings.theme = theme;
