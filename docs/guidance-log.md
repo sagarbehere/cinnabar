@@ -17,6 +17,21 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-02: R-46, R-23 and R-17's contract, one change signal (ADR 057)
+
+- **Issue:** the app learned of changes by comparing `max(updatedAt)` values. Measured on two Evolu replicas: an edit made offline on one, stamped before the other's newest change, arrived without the signal firing (R-46); `sidebar_group` wasn't watched at all. Every command also refreshed twice, and every refresh ran the repairs, so reading wrote (R-23).
+  - **Class:** "has it changed?" answered by comparing values that can repeat or go backwards (`docs/architecture.md` §3, "Tell whether something changed": a counter or an identity), and the same job (refreshing) done by several paths, one of them with a side effect.
+  - **Guidance change:** `onChange` is a counter on the adapter, with a contract test on both adapters and a two-replica test of the earlier-stamped case; the refresh has one trigger (`changes.ts`, unit tests); repairs are core's `maintenance()`, never called from a refresh. The signature `evolu-system-column` keeps storage's own columns out of core, filter, ui and the app.
+  - **Commit:** the R-46/R-23 commit.
+- **Issue:** R-23 proposed that a command await a `refreshed()` promise. Inside the serial queue that waits for a job queued behind the command: the trap ADR 053 decision 3 describes.
+  - **Class:** a mechanism proposed without checking it against the queue's rule (code inside a job never waits for a later job).
+  - **Guidance change:** the command's job catches up itself, which needs the signal to fire before `mutate` resolves: read in Evolu's source, then made a contract test so an upgrade can't change it silently. For any "wait for X" inside a job: ask whether X runs in a later job.
+  - **Commit:** the R-46/R-23 commit.
+- **Issue:** the first `onChange` on Evolu took the first count it saw as its baseline, but Evolu doesn't load a subscribed query by itself, so the first count seen could be the one after the first write, and that change would be missed.
+  - **Class:** a subscription whose starting state wasn't established: the same "forward every change" class as bug 5 (R-24 entry), at the other end.
+  - **Guidance change:** the adapter loads the count when subscribing (Evolu answers it before any later write), and a load that fails counts as a change. The contract test reads a query before its first write, so it checks the baseline as the app uses it.
+  - **Commit:** the R-46/R-23 commit.
+
 ## 2026-10-02: the large dataset through import (ADR 056)
 
 - **Issue:** the guidance log proposed seeding in batches to speed up [UI-29]'s test (the 2026-10-02 `verify:fast` entry), and the owner agreed. Measured before building: 71% of the seeding time on Evolu is reads core makes while creating each task, 27% writes, so batching would have saved at most a quarter, at the cost of changing every command's write path. The owner chose instead to build the dataset in Node and import it: the test went from 16.8 s to 3.3 s, with 2,000 tasks instead of 600.

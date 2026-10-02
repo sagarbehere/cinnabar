@@ -91,18 +91,6 @@ describe('Evolu adapter', () => {
     expect(rows).toEqual([{ title: 'batch a' }, { title: 'batch b' }]);
   });
 
-  it('[SYNC-03] a live query re-runs when its data changes', async () => {
-    const id = adapter.createId();
-    const seen: number[] = [];
-    const stop = adapter.subscribe<{ n: number }>({ sql: "SELECT count(*) AS n FROM task WHERE title = 'live'", params: [] }, (rows) => seen.push(rows[0]?.n ?? -1));
-    await new Promise((r) => setTimeout(r, 50));
-    await adapter.mutate([{ type: 'upsert', table: 'task', id, values: { title: 'live', status: 'open', order_key: 'a0' } }]);
-    await new Promise((r) => setTimeout(r, 50));
-    stop();
-    expect(seen.at(-1)).toBe(1);
-    expect(seen).toContain(0);
-  });
-
   it('runs core on Evolu: tasks, tags, completion and the Today view', async () => {
     await ensureBuiltinViews(ctx);
     let schema = await loadSchema(ctx);

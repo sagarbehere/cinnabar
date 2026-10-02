@@ -130,7 +130,7 @@ describe('export and import', () => {
 
   it('[EXP-04] export reads only the local database (works offline)', async () => {
     const t = await populated();
-    const offline = { ...t.ctx, storage: { ...t.storage, subscribe: () => { throw new Error('no network'); } } };
+    const offline = { ...t.ctx, storage: { ...t.storage, onChange: () => { throw new Error('no network'); } } };
     const file = await exportData(offline);
     expect(file.tables.task?.length).toBe(3);
   });

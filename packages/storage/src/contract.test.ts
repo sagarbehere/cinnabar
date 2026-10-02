@@ -99,4 +99,28 @@ describe.each(ADAPTERS)('storage contract: %s', (_name, open) => {
     expect(a.createId()).toMatch(/^[A-Za-z0-9_-]{22}$/);
     expect(a.idFromString('task_tag:a:work')).toBe(createSqliteAdapter().idFromString('task_tag:a:work'));
   });
+
+  it('[SYNC-03] every write fires onChange, before mutate resolves; a write of nothing doesn’t; unsubscribing stops it (ADR 057)', async () => {
+    const a = await open();
+    const fired: string[] = [];
+    const stop = a.onChange(() => fired.push('change'));
+    await a.query({ sql: 'SELECT 1', params: [] }); // answered after the adapter read its baseline
+    const id = a.createId();
+    await a.mutate([insert(id)]).then(() => fired.push('resolved'));
+    await a.mutate([{ type: 'update', table: 'task', id, values: { title: 'renamed' } }]).then(() => fired.push('resolved'));
+    await a.mutate([]);
+    expect(fired).toEqual(['change', 'resolved', 'change', 'resolved']);
+    stop();
+    await a.mutate([{ type: 'update', table: 'task', id, values: { title: 'again' } }]);
+    expect(fired).toHaveLength(4);
+  });
+
+  it('declares its own columns: managed ones an import never sets, local ones never exported (ADR 057)', async () => {
+    const a = await open();
+    const id = a.createId();
+    await a.mutate([insert(id)]);
+    const row = (await a.query({ sql: 'SELECT * FROM task WHERE id = ?', params: [id] }))[0] ?? {};
+    for (const c of [a.columns.created, a.columns.changed]) expect(Object.keys(row)).toContain(c);
+    expect(a.columns.managed).toEqual(expect.arrayContaining([a.columns.created, a.columns.changed]));
+  });
 });

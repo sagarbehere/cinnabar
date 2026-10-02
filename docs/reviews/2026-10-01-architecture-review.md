@@ -571,6 +571,7 @@ Severity: **structural** = will spread or block Phase 4; **debt**; **minor**.
   - the Help example and an entry row with the same text produce the same pieces.
 
 #### R-17 The StorageAdapter interface carries members that aren't adapter concerns, and Evolu details leak through it
+- **Status:** partly done, 2026-10-02 (ADR 057): change notification is an adapter method; the adapter declares its columns (`columns`) and core names none of them (signature `evolu-system-column`). Left for the next unit: `tasksViewSql` off the interface, `INHERITABLE_FIELDS` out of `adapter.ts`, the `LocalState` re-export.
 - **Severity:** debt.
 - **Evidence:**
   - **`tasksViewSql` on the interface:** it sits at `packages/storage/src/adapter.ts:66-71`, but both adapters return the same function (`packages/storage/src/sqlite-adapter.ts:155`, `packages/storage/src/evolu/adapter.ts:45`). It is there only because the cruiser rule lets core import `adapter.ts` alone.
@@ -702,6 +703,7 @@ Severity: **structural** = will spread or block Phase 4; **debt**; **minor**.
 - **Tests:** an E2E test: type notes, click another row while a slow command is queued, and check which task got the notes.
 
 #### R-23 Four refresh mechanisms, two full refreshes per command, and the refresh writes data
+- **Status:** done, 2026-10-02 (ADR 057): the change signal is the one trigger (`apps/app/src/changes.ts`, unit tests: one command → one refresh, a burst → one); repairs moved to core `maintenance()`, its own job, at start and after each change; `view.save`'s and `tag.delete`'s reloads gone, the week start reloaded by `reloadScreen()`. `runNow` doesn't await a `refreshed()` promise as proposed: that would wait for a job queued behind it (ADR 053 decision 3); it catches up at its end instead, which works because the signal fires before `mutate` resolves (contract test).
 - **Severity:** structural. **Before Phase 4:** yes.
 - **Evidence:**
   - **The four mechanisms:**
@@ -1242,6 +1244,7 @@ The smaller disagreements are listed with the finding they belong to: R-11 (chip
   - a row with an unknown built-in id survives `retireOldBuiltinViews`.
 
 #### R-46 "Has anything changed?" compares `max(updatedAt)` values, which misses synced changes
+- **Status:** done, 2026-10-02 (ADR 057, [SYNC-03]): `StorageAdapter.onChange`, a counter (`max(rowid)` of Evolu's history; the stand-in counts writes). The suspicion was real, measured on two replicas: an offline edit stamped earlier than the newest change didn't fire the old signal; `tests/sync/change-signal.test.ts` covers it and a new sidebar group. `syncedChange` no longer calls `refresh()`.
 - **Severity:** structural. **Before Phase 4:** yes.
 - **Evidence:**
   - `apps/app/src/store.ts:313-325`: the signal is `max(updatedAt)` per table plus `count(*)` of tasks, compared as a JSON string.

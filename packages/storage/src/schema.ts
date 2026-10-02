@@ -1,11 +1,14 @@
 // The physical schema shared by every adapter (docs/spec/data-model.md). Column names follow the
 // spec, except the system columns, which use Evolu's names: createdAt, updatedAt, isDeleted.
 // The schema is append-only ([DATA-23]): never rename or remove a table or column, never change a type.
-import { UnknownColumnError, type MutationOp, type TableName } from './adapter';
+import { UnknownColumnError, type MutationOp, type StorageColumns, type TableName } from './adapter';
 
 export type ColumnType = 'text' | 'integer' | 'real' | 'json' | 'boolean';
 
 export const SYSTEM_COLUMNS = ['createdAt', 'updatedAt', 'isDeleted'] as const;
+
+/** What both adapters declare as their own columns (Evolu's names, which the stand-in copies; ADR 057). */
+export const STORAGE_COLUMNS: StorageColumns = { localOnly: ['ownerId'], managed: ['createdAt', 'updatedAt', 'ownerId'], created: 'createdAt', changed: 'updatedAt' };
 
 export const SCHEMA: Readonly<Record<TableName, Readonly<Record<string, ColumnType>>>> = {
   task: {

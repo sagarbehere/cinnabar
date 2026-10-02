@@ -66,6 +66,17 @@ export interface StorageFault {
   detail: unknown;
 }
 
+/** Columns the storage keeps for itself (ADR 057). */
+export interface StorageColumns {
+  /** Columns only this device has: never exported. */
+  readonly localOnly: readonly string[];
+  /** Columns the storage writes itself: an import never sets them. */
+  readonly managed: readonly string[];
+  /** The columns saying when a row was first written, and when it last changed. */
+  readonly created: string;
+  readonly changed: string;
+}
+
 export interface MutationResult {
   /** The id of each op's row, in op order. */
   ids: string[];
@@ -79,10 +90,13 @@ export interface StorageAdapter {
   /** Runs a read-only query. */
   query<R extends Row = Row>(q: SqlQuery): Promise<R[]>;
   /**
-   * Runs a query now and again whenever data it may depend on changes, locally or by sync
-   * ([SYNC-03]). Returns an unsubscribe function.
+   * [SYNC-03] Calls `listener` whenever data changes, locally or by sync, whatever time the change
+   * was made (ADR 057): driven by a counter of applied changes, never by compared values. For this
+   * device's own writes it fires before `mutate` resolves. Returns an unsubscribe function.
    */
-  subscribe<R extends Row = Row>(q: SqlQuery, onRows: (rows: R[]) => void): () => void;
+  onChange(listener: () => void): () => void;
+  /** The storage's own columns, so core never names them (ADR 057). */
+  readonly columns: StorageColumns;
   /** Applies all ops in one transaction: all persist or none do ([SYNC-02]). */
   mutate(ops: readonly MutationOp[]): Promise<MutationResult>;
   /**

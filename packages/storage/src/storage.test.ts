@@ -19,21 +19,7 @@ const CONTEXT: PropertyColumn = { id: 'prop-context', key: 'context', type: 'mul
 const view = (props: PropertyColumn[] = [], where = '1') =>
   s.query({ sql: `WITH RECURSIVE ${tasksViewCtes(props)} SELECT * FROM tasks_v WHERE ${where} ORDER BY id`, params: [] });
 
-describe('SQLite adapter', () => {
-  it('[SYNC-03] a live query re-runs and notifies when its data changes', async () => {
-    const seen: string[][] = [];
-    const q = { sql: 'SELECT id FROM task WHERE status = ? ORDER BY id', params: ['open'] };
-    const stop = s.subscribe<{ id: string }>(q, (rows) => seen.push(rows.map((r) => r.id)));
-    await Promise.resolve();
-    await s.mutate([task('a')]);
-    await s.mutate([task('b', { status: 'done' })]); // doesn't change the result: no notification
-    await s.mutate([{ type: 'update', table: 'task', id: 'b', values: { status: 'open' } }]);
-    stop();
-    await s.mutate([task('c')]);
-    expect(seen).toEqual([[], ['a'], ['a', 'b']]);
-  });
-  // Atomicity, upserts and ids: the contract on both adapters (contract.test.ts, ADR 049).
-});
+// [SYNC-03] onChange, atomicity, upserts and ids: the contract on both adapters (contract.test.ts).
 
 describe('schema', () => {
   it('[DATA-01] stores no derived data', () => {

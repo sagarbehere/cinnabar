@@ -5,7 +5,7 @@ import { kyselySql } from '@evolu/common';
 import type { Evolu as EvoluInstance } from '@evolu/common/local-first';
 import type { MutationOp, MutationResult, Row, SqlQuery, StorageAdapter } from '../adapter';
 import type { LocalState } from '../local-state';
-import { checkMutation } from '../schema';
+import { checkMutation, STORAGE_COLUMNS } from '../schema';
 import { tasksViewCtes } from '../tasks-view';
 import { EVOLU_SCHEMA, type EvoluSchema } from './schema';
 import { splitAtPlaceholders } from './sql-parts';
@@ -35,6 +35,9 @@ export interface EvoluStorage {
   localState: LocalState;
 }
 
+/** The count of changes applied, for `onChange` (ADR 057). */
+const changeCounter = toEvoluQuery({ sql: 'SELECT max(rowid) AS n FROM evolu_history', params: [] });
+
 export function createEvoluStorage(evolu: EvoluInstance<EvoluSchema>): EvoluStorage {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- values are validated by core before they get here
   const e = evolu as any;
@@ -45,10 +48,22 @@ export function createEvoluStorage(evolu: EvoluInstance<EvoluSchema>): EvoluStor
     idFromString: (key) => Evolu.createIdFromString(key),
     tasksViewSql: tasksViewCtes,
     query,
-    subscribe: <R extends Row>(q: SqlQuery, onRows: (rows: R[]) => void) => {
-      const evoluQuery = toEvoluQuery(q);
-      const unsubscribe = evolu.subscribeQuery(evoluQuery)(() => onRows([...evolu.getQueryRows(evoluQuery)] as unknown as R[]));
-      void evolu.loadQuery(evoluQuery).then((rows) => onRows([...rows] as unknown as R[]));
+    columns: STORAGE_COLUMNS,
+    onChange: (listener) => {
+      // [SYNC-03] ADR 057: every change Evolu applies, made here or received, adds a row to its
+      // history, which it never deletes from, so the largest rowid only grows, whatever the change's
+      // timestamp. Its subscribers run before a local write's onComplete, so before `mutate` resolves.
+      // The first count read (loaded here, before any later write is answered) is the baseline.
+      let last: unknown;
+      const unsubscribe = evolu.subscribeQuery(changeCounter)(() => {
+        const n = evolu.getQueryRows(changeCounter)[0]?.n;
+        if (n === last) return;
+        const first = last === undefined;
+        last = n;
+        if (!first) listener();
+      });
+      // A count that can't be read is taken as a change: the refresh that follows reports the error.
+      evolu.loadQuery(changeCounter).then((rows) => (last ??= rows[0]?.n), () => listener());
       return unsubscribe;
     },
     // All ops are issued in one microtask, which Evolu applies as one batch ([SYNC-02]).

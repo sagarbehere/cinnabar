@@ -51,7 +51,7 @@ If the owner doesn't fit your case, change the owner in the same commit. If a co
 | Settings that sync | core `settings.ts` | `getSetting`, `setSettingTx` (one row per independent value, Q27) | exists |
 | State kept on one device only | `LocalState` (`packages/storage/src/adapter.ts`) | `localState.get/set` | exists |
 | Wording a spec ID defines (toasts, questions, counts); plurals | core, next to its command; plurals in `packages/core/src/plural.ts` | `plural(n, one, many)` | *(to build: R-13)* |
-| Repairs after sync or import | core `maintenance()` | keys (Q29), then cycles (Q25), then orphans (Q32); signed `repair` (N2) | *(to build)* |
+| Repairs after sync or import | core `maintenance()` (`packages/core/src/maintenance.ts`) | at start and in the job each change posts, never in a refresh; writes only what needs repair. Today: retired built-in views, cycles; to add: keys (Q29), orphans (Q32); signed `repair` (N2) | exists (ADR 057); parts *(to build)* |
 | Deterministic ids | core `ids.ts` | one function per formula; permanent once synced | *(to build: R-55)* |
 | The display name | `packages/core/src/app-info.ts` | `APP_DISPLAY_NAME` | exists |
 
@@ -60,8 +60,8 @@ If the owner doesn't fit your case, change the owner in the same commit. If a co
 | Concept | Owner | Use | Status |
 |---|---|---|---|
 | Running work in order | app `apps/app/src/runner.ts`; what a job acts on: `apps/app/src/target.ts` | `enqueue(job, name)` (awaited) and `post(job, name)` (not awaited): one serial queue with a watchdog; a failure is reported and never stops it. Only the store's entry points enqueue; code inside a job calls internal functions directly (ADR 053). Signature `hand-made-queue`. Every job acts on a `Target` pinned when it is queued (ADR 055): `run(id, args, target = now())`; `on(ids)` for a pane, a row's checkbox or a drag; `runNow` and `context(target)` require one, and the UI actions a command calls come from it (`uiFor`). Only a key (`runKey`, the entry row) takes `now()` at its turn. Selecting clicks are posted (`select`); `selectNow` only inside a job | exists (R-21, R-22) |
-| Knowing that data changed | `StorageAdapter.onChange` | a counter, never compared values | *(to build: R-46)* |
-| Refreshing | app `refresh` | the one trigger is `onChange`; `refreshed()` waits for the next | *(to build: R-23)* |
+| Knowing that data changed | `StorageAdapter.onChange` | a counter, never compared values: on Evolu `max(rowid)` of its history, on the stand-in a count of writes; fires before `mutate` resolves for this device's writes (ADR 057, contract test) | exists (R-46) |
+| Refreshing | app `refresh`; when: `apps/app/src/changes.ts` | the one trigger is `onChange` (`trackChanges`): a command's job catches up at its end (`changes.catchUp()`), a change from elsewhere posts its own job; what a screen shows beyond the list is `reloadScreen()`, a step of the refresh (ADR 057) | exists (R-23) |
 | Reporting errors | `apps/app/src/errors.ts`; storage classifies its faults (`StorageFault`, `packages/storage/src/evolu/faults.ts`); the words in `packages/core/src/problems.ts` | `afterFault(problems, fault)` → the "no database" screen or the banner; `problemText(error, command, log)` → a `CoreError`'s words or "Couldn't finish …", for a toast or a field ([UI-73], ADR 052) | exists (R-24) |
 | Keyboard | core registry + ui `useKeymap(scope, map)` | `keyString`, `formatKeys` for every key shown | registry exists; `useKeymap` *(to build: R-25)* |
 | Context menus | ui `ContextMenu.vue`, items from the registry | | *(to build: R-26)* |
@@ -115,7 +115,7 @@ Imports are checked by `.dependency-cruiser.cjs`. These contracts go further: th
 | Change data | A command in `packages/core/src/commands/defaults.ts` that calls a core operation inside `undoable()` (or `inTx` for non-undoable system work) | Calling a `*Tx` function or `storage.mutate` from the app or the UI |
 | Change UI state | A store action, or a `ui.*` command when the user can trigger it | Assigning to `store.state` in a component or in `App.vue` |
 | Run anything that reads or changes list state | `enqueue()` or `post()` (ADR 053), at the store's entry points only. Pin the target when queuing (`run`'s default, or `on(ids)` for something that belongs to rows); only a key resolves it at its turn (ADR 055) | `queue = queue.then(…)` by hand; `enqueue` from code that runs inside a job (it waits for itself); reading `state.selection`, `state.activeId` or the open view inside a queued job, or calling `now()` there outside `runKey` and the entry row; selecting synchronously from a click |
-| React to data changes | `StorageAdapter.onChange` → `refresh` *(R-46, R-23)* | An extra `refresh()` after a command; per-screen reloads |
+| React to data changes | `StorageAdapter.onChange` → `trackChanges` → `refresh` (ADR 057) | An extra `refresh()` or `loadOutline()` after a command; a reload in a command's `after`; a repair inside `refresh`; naming `ownerId`, `createdAt` or `updatedAt` outside storage (signature `evolu-system-column`) |
 | Report a problem | `problemText()` for a command's error, `afterFault()` for storage (ADR 052); `CoreError` for user-facing errors; "needs repair" is `viewNeedsRepair`, checked before a query | `catch {}`, `.catch(() => fallback)` to hide an error, `console.warn` only, raw error text on screen |
 | Handle a key | A registry command with `keys`; component-local keys through `useKeymap` *(R-25)* | A raw `@keydown` with its own `stopPropagation` rules |
 | Show a key | `formatKeys` / the key-hint helper, from the registry | A literal glyph such as "⏎" or "⌘K" |
@@ -137,7 +137,7 @@ These rules hold from now on, not only in Phase 4. Every device writes independe
 1. **Write only the columns that changed** (Q27). An update compares with what it loaded.
 2. **Never read, change and write back a value that two devices could edit independently.** That covers a JSON map of settings, or a list of chosen options. Give each independent value its own row: one setting row per inherited field (Q27), one row per chosen option (Q28), one row per tag (DATA-24).
 3. **A rule enforced only by the writer isn't enforced.** Sync and import can store anything. Every invariant needs a reader that tolerates its violation (showing "needs repair", hiding a twin, …) and a deterministic repair in `maintenance()` that every device computes identically: lowest id wins, ordered by id, signed `repair`.
-4. **Nothing writes synced data at start-up or on refresh** (R-45). Seeding happens when an account is created. Repairs run in `maintenance()`, not in the read path.
+4. **Nothing writes synced data at start-up or on refresh** (R-45). Seeding happens when an account is created. Repairs run in `maintenance()`, not in the read path: at start and after each change, writing only what needs repair (ADR 057).
 5. **Identity is an id or a counter.** Never a value that can repeat, a label (device labels aren't unique, Q31), or a device clock.
 6. **Lifecycle columns move together.** Deleting, restoring and purging write `isDeleted`, `deleted_at` and `purged_at` together. Completing writes `status` and `completed_at` together. Moving writes `parent_id` and `order_key` together (R-48, Q30).
 7. **Positions are (`order_key`, id).** New keys come from `keyBetween`, which adds jitter (Q26).

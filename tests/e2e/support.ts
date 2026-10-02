@@ -112,16 +112,16 @@ export const row = (page: Page, title: string) => page.getByRole('treeitem').fil
  * [SYNC-03] Simulates a change arriving from another device: a direct write to the database (as
  * the sync layer makes), which refreshes the view while the user may be in the middle of something.
  * By default another device edits the notes of "Book dentist"; `values` and `title` change what and
- * where. Resolves once the app has refreshed. The one place E2E tests write rows (ADR 049).
+ * where. Resolves once the app has refreshed, through the change signal alone (ADR 057). The one place E2E tests write rows (ADR 049).
  */
 export async function syncedChange(page: Page, o: { title?: string; values?: Record<string, unknown> } = {}) {
   await page.evaluate(async ({ title, values }) => {
     type Storage = { query(q: unknown): Promise<{ id: string }[]>; mutate(ops: unknown[]): Promise<void> };
-    const todos = (window as unknown as { __todos: { core: { storage: Storage }; refresh(): Promise<void> } }).__todos;
+    const todos = (window as unknown as { __todos: { core: { storage: Storage }; idle(): Promise<void> } }).__todos;
     const storage = todos.core.storage;
     const [task] = await storage.query({ sql: 'SELECT id FROM task WHERE title = ?', params: [title] });
     await storage.mutate([{ type: 'update', table: 'task', id: task!.id, values: values ?? { notes: `synced ${Date.now()}` } }]);
-    await todos.refresh();
+    await todos.idle(); // the refresh the change signal posted (ADR 057), never one started here
   }, { title: o.title ?? 'Book dentist', values: o.values ?? null });
 }
 

@@ -17,7 +17,6 @@
   "eslint/@typescript-eslint/no-floating-promises": {
     "apps/app/src/App.vue": 5,
     "apps/app/src/store.ts": 8,
-    "packages/storage/src/evolu/adapter.ts": 1,
     "packages/storage/src/evolu/node.ts": 2,
     "packages/ui/src/components/DatePicker.vue": 1,
     "packages/ui/src/components/EntryField.vue": 4,
@@ -28,10 +27,10 @@
   },
   "eslint/complexity": {
     "apps/app/src/App.vue": 4,
-    "apps/app/src/store.ts": 35,
+    "apps/app/src/store.ts": 31,
     "packages/core/src/commands/defaults.ts": 2,
     "packages/core/src/display.ts": 1,
-    "packages/core/src/export.ts": 13,
+    "packages/core/src/export.ts": 8,
     "packages/core/src/properties.ts": 2,
     "packages/core/src/quick-entry.ts": 47,
     "packages/core/src/tasks.ts": 13,
@@ -55,19 +54,19 @@
     "packages/storage/src/evolu/sql-parts.ts": 1
   },
   "eslint/max-lines": {
-    "apps/app/src/store.ts": 1024,
+    "apps/app/src/store.ts": 1015,
     "packages/core/src/commands/defaults.ts": 195,
     "packages/core/src/views.ts": 92,
     "packages/ui/src/components/TaskList.vue": 42,
     "packages/ui/src/components/ViewEditor.vue": 368
   },
   "eslint/max-lines-per-function": {
-    "apps/app/src/store.ts": 1349,
+    "apps/app/src/store.ts": 1339,
     "packages/core/src/commands/defaults.ts": 479,
     "packages/core/src/quick-entry.ts": 148,
     "packages/filter/src/compile.ts": 6,
     "packages/filter/src/validate.ts": 15,
-    "packages/storage/src/sqlite-adapter.ts": 38,
+    "packages/storage/src/sqlite-adapter.ts": 24,
     "packages/storage/src/tasks-view.ts": 16
   },
   "eslint/max-params": {

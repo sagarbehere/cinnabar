@@ -116,6 +116,19 @@ describe('ownership signatures (ADR 046)', () => {
     expect(signaturesFor('apps/app/src/runner.ts', sig)).toEqual([]);
   });
 
+  it('core, filter, ui and the app never name the storage’s own columns (ADR 057); the domain’s created_at is fine', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'evolu-system-column');
+    const text = [
+      'const stamp = (r: Row) => String(r.updatedAt ?? r.createdAt);', // caught
+      "const LOCAL = new Set(['ownerId']);", // caught
+      'values.created_at = r[created];', // the domain column and the declared name: let through
+      'const when = ctx.storage.columns.changed;', // let through
+    ].join('\n');
+    expect(scanFile('packages/core/src/export.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
+    expect(signaturesFor('packages/storage/src/schema.ts', sig)).toEqual([]);
+    expect(signaturesFor('packages/core/src/export.test.ts', sig)).toEqual([]);
+  });
+
   it("count each tool's reasoned exceptions by the rule they set aside", () => {
     const text = [
       '// eslint-disable-next-line max-params, complexity -- a callback signature we don\'t own',

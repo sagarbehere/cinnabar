@@ -6,7 +6,7 @@
 import Database from 'better-sqlite3';
 import { createHash, randomBytes } from 'node:crypto';
 import type { ColumnChange, MutationOp, MutationResult, Row, SqlQuery, SqlValue, StorageAdapter, TableName } from './adapter';
-import { checkMutation, createTablesSql } from './schema';
+import { checkMutation, createTablesSql, STORAGE_COLUMNS } from './schema';
 import { tasksViewCtes } from './tasks-view';
 
 const base64Url = (bytes: Uint8Array) => Buffer.from(bytes).toString('base64url');
@@ -27,12 +27,6 @@ export interface SqliteAdapter extends StorageAdapter {
   readonly db: Database.Database;
   columnHistory(table: TableName, id: string, column: string): Promise<ColumnChange[]>;
   close(): void;
-}
-
-interface Subscription {
-  q: SqlQuery;
-  onRows: (rows: Row[]) => void;
-  last: string;
 }
 
 const CHANGES_SQL = `CREATE TABLE IF NOT EXISTS _changes (
@@ -69,17 +63,8 @@ export function createSqliteAdapter(options: SqliteAdapterOptions = {}): SqliteA
     return lastTs;
   };
 
-  const subscriptions = new Set<Subscription>();
-  const notify = () => {
-    for (const s of subscriptions) {
-      const rows = run(s.q);
-      const key = JSON.stringify(rows);
-      if (key !== s.last) {
-        s.last = key;
-        s.onRows(rows);
-      }
-    }
-  };
+  // [SYNC-03] Every write that changes something tells the listeners, before `mutate` resolves (ADR 057).
+  const listeners = new Set<() => void>();
 
   const logChange = (table: TableName, id: string, column: string, value: SqlValue, ts: string) =>
     prepare('INSERT OR IGNORE INTO _changes (tbl, row_id, col, value, ts) VALUES (?, ?, ?, ?, ?)').run(table, id, column, value, ts);
@@ -128,18 +113,14 @@ export function createSqliteAdapter(options: SqliteAdapterOptions = {}): SqliteA
     idFromString,
     tasksViewSql: tasksViewCtes,
     query: async <R extends Row>(q: SqlQuery) => run(q) as R[],
-    subscribe: <R extends Row>(q: SqlQuery, onRows: (rows: R[]) => void) => {
-      const rows = run(q);
-      const s: Subscription = { q, onRows: onRows as (rows: Row[]) => void, last: JSON.stringify(rows) };
-      subscriptions.add(s);
-      queueMicrotask(() => subscriptions.has(s) && onRows(rows as R[]));
-      return () => {
-        subscriptions.delete(s);
-      };
+    columns: STORAGE_COLUMNS,
+    onChange: (listener) => {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
     },
     mutate: async (ops): Promise<MutationResult> => {
       const ids = apply(ops);
-      notify();
+      if (ops.length) for (const listener of [...listeners]) listener();
       return { ids };
     },
     columnHistory: async (table, id, column) =>

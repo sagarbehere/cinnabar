@@ -1,0 +1,39 @@
+// When the list refreshes (ADR 057): the storage's change signal is the one trigger. A command's own
+// write is signalled before its `mutate` resolves, so the job that made it catches up at its end, and a
+// key queued behind it sees the new list. A change from elsewhere (sync) posts a job of its own, which
+// first runs the repairs (`maintenance`, never inside a refresh), then catches up if nothing has yet.
+
+export interface ChangeTracker {
+  /** For the adapter's `onChange`: counts the change, and posts a catch-up job unless one is waiting. */
+  changed(): void;
+  /** Refreshes if a change came since the last refresh started; called at the end of a job that may have written. */
+  catchUp(): Promise<void>;
+}
+
+export function trackChanges(o: {
+  post: (job: () => Promise<void>, name: string) => void;
+  refresh: () => Promise<void>;
+  maintenance: () => Promise<unknown>;
+}): ChangeTracker {
+  let count = 0;
+  let refreshedAt = 0;
+  let waiting = false;
+  const catchUp = async () => {
+    if (count === refreshedAt) return;
+    refreshedAt = count; // a change during the refresh moves the count again, and is caught up after it
+    await o.refresh();
+  };
+  return {
+    changed() {
+      count++;
+      if (waiting) return;
+      waiting = true;
+      o.post(async () => {
+        waiting = false;
+        await o.maintenance();
+        await catchUp();
+      }, 'Show the changes');
+    },
+    catchUp,
+  };
+}

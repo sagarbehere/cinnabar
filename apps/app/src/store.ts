@@ -3,8 +3,8 @@
 import {
   APP_DISPLAY_NAME,
   blankTaskRow, builtinViewId, listTrash, type TrashItem, CoreError, createContext, createDefaultRegistry, displayOutline, dropRuleProblems, ensureBuiltinViews,
-  formatKeys, importToastText, isDropTarget, loadSchema, loadSidebarGroups, loadViews, moveToTargets, retireOldBuiltinViews, planViewRules, previewTypeChange, propertyUsage, queryTasks, readQuickFilter, shortcutSheet,
-  normalizeTag, repairCycles, tagUsage, UndoStack, viewBranch, viewNeedsRepair, viewsMentioningTag, weekStart, withTasksView,
+  formatKeys, importToastText, isDropTarget, loadSchema, loadSidebarGroups, loadViews, maintenance, moveToTargets, planViewRules, previewTypeChange, propertyUsage, queryTasks, readQuickFilter, shortcutSheet,
+  normalizeTag, tagUsage, UndoStack, viewBranch, viewNeedsRepair, viewsMentioningTag, weekStart, withTasksView,
   type TagUsage, type QuickValues, type RowEdit, parseDateInput, parseDuration,
   type Clock, type CommandContext, type CommandEvent, type LocalState, type Outline, type OutlineItem, type PropertyDef, type Schema, type UiActions,
   type View, type ViewInput,
@@ -18,6 +18,7 @@ import {
   type RuleCheck, type RuleRow, type HelpPageKey, type SettingsSection, type SettingsView, type SettingsViewGroup, type ThemePreference, type TypePreview, type ViewDraft,
 } from '@cinnabar/ui';
 import { computed, reactive, shallowRef, watch } from 'vue';
+import { trackChanges } from './changes';
 import { exposeQueueHold } from './dev';
 import { dragOver, dragView as drawDrag, endDrag, startDrag, type DragDeps, type DragPoint, type DragState } from './drag';
 import { problemReporter } from './errors';
@@ -69,8 +70,7 @@ export async function createAppStore(o: AppOptions) {
   const registry = createDefaultRegistry();
   const undo = new UndoStack();
   await ensureBuiltinViews(core);
-  await retireOldBuiltinViews(core); // [VIEW-02]
-  await repairCycles(core);
+  await maintenance(core); // ADR 057: repairs at start, and after each change (`changes`), never in a refresh
   const builtinKeyOf = new Map(Object.keys(BUILTIN_STYLE).map((k) => [builtinViewId(core, k), k]));
 
   const schema = shallowRef<Schema | null>(null);
@@ -255,6 +255,13 @@ export async function createAppStore(o: AppOptions) {
     state.trash.selected = state.screen === 'trash' ? (next ?? ids.at(-1) ?? null) : null;
   }
 
+  /** ADR 057: what the open screen shows beyond the list, as a step of the one refresh. */
+  async function reloadScreen() {
+    if (state.screen !== 'settings') return;
+    state.settings.weekStart = await weekStart(core);
+    if (state.settings.section === 'tags') await loadTags(); // [UI-65]
+  }
+
   let refreshing: Promise<void> | null = null;
   let again = false;
   async function refresh(): Promise<void> {
@@ -284,9 +291,7 @@ export async function createAppStore(o: AppOptions) {
         state.selection = state.selection.filter((id) => state.rows.has(id));
         await pruneLingering();
         await loadTrash();
-        if (state.screen === 'settings' && state.settings.section === 'tags') await loadTags(); // [UI-65]
-        await retireOldBuiltinViews(core); // [VIEW-02] likewise
-        await repairCycles(core);
+        await reloadScreen();
       } while (again);
     })();
     try {
@@ -308,19 +313,9 @@ export async function createAppStore(o: AppOptions) {
   });
   exposeQueueHold(post);
 
-  const changeSignal = {
-    sql: `SELECT (SELECT max(updatedAt) FROM task) a, (SELECT count(*) FROM task) b, (SELECT max(updatedAt) FROM task_tag) c,
-      (SELECT max(updatedAt) FROM task_prop) d, (SELECT max(updatedAt) FROM view) e, (SELECT max(updatedAt) FROM property_def) f,
-      (SELECT max(coalesce(updatedAt, createdAt)) FROM setting) g`,
-    params: [],
-  };
-  let lastSignal = '';
-  o.storage.subscribe(changeSignal, (rows) => {
-    const sig = JSON.stringify(rows);
-    if (sig === lastSignal) return;
-    lastSignal = sig;
-    post(() => refresh(), 'Show the list'); // ADR 053; R-23 makes this the one refresh path
-  });
+  // [SYNC-03] ADR 057: the storage's change signal is the one trigger for a refresh (`changes.ts`).
+  const changes = trackChanges({ post, refresh, maintenance: () => maintenance(core) });
+  o.storage.onChange(changes.changed);
 
   // ---------------------------------------------------------------- derived for rendering
 
@@ -551,6 +546,9 @@ export async function createAppStore(o: AppOptions) {
   // ADR 055: the target is pinned here, when the job is queued, unless the caller gives its own.
   const run = (id: string, args?: unknown, target: Target = now()): Promise<void> => enqueue(() => runNow(id, { args, target }), id);
 
+  /** Resolves once every job queued so far has run (end-to-end tests wait for the refresh a change posted). */
+  const idle = (): Promise<void> => enqueue(() => undefined, 'Wait').then(() => undefined);
+
   /** [CMD-44] Saves the row editor's changes to that task, whatever is selected by the time it runs. */
   const saveRowEdit = (id: string, edit: RowEdit): Promise<void> => run('task.rename', edit, on([id]));
 
@@ -581,8 +579,6 @@ export async function createAppStore(o: AppOptions) {
       const before = undo.version; // not nextUndo: two commands in a row can share a label
       await registry.run(id, context(target), args);
       if (matchedBefore.length && state.viewId === viewBefore && undo.version !== before) await lingerIfLeft(matchedBefore); // [UI-46]
-      // Refresh right away after data changes (the live query would catch them too, a moment later).
-      const changedData = id === 'edit.undo' || id === 'edit.redo' || undo.version !== before || createdId !== null;
       // [CMD-29] Move the entry row below the new task now, so the refresh draws both at once; until
       // the new row is in the list the entry row keeps exactly its old spot.
       if (createdId && submittedEntry && state.entry && state.entry === submittedEntry) {
@@ -590,7 +586,7 @@ export async function createAppStore(o: AppOptions) {
         const was = entryRow.value;
         state.entry = { parent: p, place: placeFor(p, { after: createdId }), fallback: was ? { key: was.anchorKey, depth: was.depth } : null, previous: createdId };
       }
-      if (changedData) await refresh();
+      await changes.catchUp(); // ADR 057: the command's own write was signalled before it resolved
       if (createdId) {
         const created = createdId;
         createdId = null;
@@ -1396,7 +1392,6 @@ export async function createAppStore(o: AppOptions) {
       after: async () => {
         if (ed.returnTo === 'settings') state.settings.selectedViewId = ed.viewId ?? state.viewId; // a new view is the open one now
         closeScreen();
-        if (ed.viewId) await loadOutline();
       },
     });
   }
@@ -1506,7 +1501,7 @@ export async function createAppStore(o: AppOptions) {
         field: (problem) => (state.settings.tagError = problem), after: () => (state.settings.selectedTag = normalizeTag(to)), always: () => loadTags(),
       });
     },
-    remove: (tag: string) => runThen('tag.delete', { tag }, { after: () => loadTags() }),
+    remove: (tag: string) => runThen('tag.delete', { tag }, {}),
     show: (tag: string) => run('tag.show', { tag }),
   };
 
@@ -1645,7 +1640,7 @@ export async function createAppStore(o: AppOptions) {
     setInherited: async (field: string, inherited: boolean) => {
       await run('settings.setInherited', { field, inherited }); // [PROP-17]
     },
-    weekStart: (day: number) => runThen('settings.setWeekStart', { day }, { after: async () => (state.settings.weekStart = await weekStart(core)) }),
+    weekStart: (day: number) => runThen('settings.setWeekStart', { day }, {}),
     theme: async (theme: ThemePreference) => {
       await o.theme?.set(theme);
       state.settings.theme = theme;
@@ -1735,7 +1730,7 @@ export async function createAppStore(o: AppOptions) {
 
   await refresh();
   return {
-    state, core, schema, view, listRows, rowData, sidebar, header, detail, registry, undo, run, on, runKey, refresh, loadRows, select, openRow,
+    state, core, schema, view, listRows, rowData, sidebar, header, detail, registry, undo, run, on, runKey, idle, loadRows, select, openRow,
     selectView, saveRowEdit, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews, viewActions, tagActions, quick, countText, bulk, entry, entryRow, quickEntry, onPick, pickField, isEditing, toast, platform: o.platform,
     justShifted, answerAsk, viewNotice, openViewEditor, editorChange, openFromSidebar, editorLeave, saveView, closeScreen, openSettings, openTrash, openHelp, trashRows, trashActions, settingsSection, selectProperty, settingsActions,
     editableProperties, builtinInherited, shortcutGroups, keyOf, lingerMs, dragView,

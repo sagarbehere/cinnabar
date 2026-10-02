@@ -8,6 +8,7 @@ export * from './commands/shortcut-sheet';
 export * from './commands/undo';
 export * from './context';
 export * from './cycles';
+export * from './maintenance';
 export * from './dates';
 export * from './display';
 export * from './export';
