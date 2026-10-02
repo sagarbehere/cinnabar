@@ -105,6 +105,11 @@ export const SIGNATURES: Signature[] = [
     scope: ['packages/core/src/**/*.{ts,vue}', 'packages/filter/src/**/*.{ts,vue}', 'packages/ui/src/**/*.{ts,vue}', 'apps/*/src/**/*.{ts,vue}'], allowed: [],
     owner: "the storage's declared columns (StorageAdapter.columns, ADR 057)",
   },
+  {
+    id: 'repair-outside-maintenance', pattern: /\b(retireOldBuiltinViews|repairCycles)\(/, scope: PRODUCT,
+    allowed: ['packages/core/src/maintenance.ts', 'packages/core/src/views.ts', 'packages/core/src/cycles.ts'],
+    owner: 'maintenance() in packages/core/src/maintenance.ts (ADR 057: never inside a refresh)',
+  },
   { id: 'storage-outside-core', pattern: /\bstorage\.(query|mutate)\(/, scope: ['apps/*/src/**/*.{ts,vue}', 'packages/ui/src/**/*.{ts,vue}'], allowed: [], owner: 'a core function (the app and the UI never run SQL)' },
   { id: 'literal-property-key', pattern: /['"]priority['"]/, scope: PRODUCT, allowed: [], owner: 'the property bound to P (Q18), found by id, never by a literal key' },
   { id: 'literal-device-label', pattern: /['"]hermes['"]/, scope: PRODUCT, allowed: ['packages/core/src/app-info.ts'], owner: 'the device names next to packages/core/src/app-info.ts' },

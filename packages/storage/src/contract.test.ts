@@ -115,7 +115,7 @@ describe.each(ADAPTERS)('storage contract: %s', (_name, open) => {
     expect(fired).toHaveLength(4);
   });
 
-  it('declares its own columns: managed ones an import never sets, local ones never exported (ADR 057)', async () => {
+  it('declares its own columns: the creation and change columns exist, and are among those it manages (ADR 057)', async () => {
     const a = await open();
     const id = a.createId();
     await a.mutate([insert(id)]);

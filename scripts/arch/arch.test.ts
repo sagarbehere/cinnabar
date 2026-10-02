@@ -129,6 +129,13 @@ describe('ownership signatures (ADR 046)', () => {
     expect(signaturesFor('packages/core/src/export.test.ts', sig)).toEqual([]);
   });
 
+  it('repairs run only through maintenance() (ADR 057); their own modules define them', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'repair-outside-maintenance');
+    const text = ['await repairCycles(core);', 'await retireOldBuiltinViews(core); // [VIEW-02]', 'await maintenance(core);', 'const repairs = cycles;'].join('\n');
+    expect(scanFile('apps/app/src/store.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
+    for (const owner of ['packages/core/src/maintenance.ts', 'packages/core/src/cycles.ts', 'packages/core/src/views.ts']) expect(signaturesFor(owner, sig)).toEqual([]);
+  });
+
   it("count each tool's reasoned exceptions by the rule they set aside", () => {
     const text = [
       '// eslint-disable-next-line max-params, complexity -- a callback signature we don\'t own',

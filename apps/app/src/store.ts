@@ -301,7 +301,6 @@ export async function createAppStore(o: AppOptions) {
     }
   }
 
-  // Any change to the data, local or synced, refreshes the view ([SYNC-03]).
   // [UI-73] What a failed command or list load says (ADR 052); never silent.
   const { problemOf } = problemReporter({ titleOf: (id) => registry.get(id)?.title ?? id, log: (e) => console.error(e) });
   // ADR 053: everything that reads or changes list state runs in one serial queue, so a fast typist's

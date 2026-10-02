@@ -31,6 +31,10 @@ Read this file when a session starts. The reviewer before each push checks that 
   - **Class:** a subscription whose starting state wasn't established: the same "forward every change" class as bug 5 (R-24 entry), at the other end.
   - **Guidance change:** the adapter loads the count when subscribing (Evolu answers it before any later write), and a load that fails counts as a change. The contract test reads a query before its first write, so it checks the baseline as the app uses it.
   - **Commit:** the R-46/R-23 commit.
+- **Issue:** I started the second review in the same step as the commit of the review fixes; the commit-msg hook refused the commit (no `no-spec-change:` line), so the reviewer began on a tree without the fixes and had to be stopped.
+  - **Class:** a step that depends on another's success, started alongside it instead of after it.
+  - **Guidance change:** start the reviewer only after `git log` shows the commit. No rule change: `docs/reviews/commit-review.md` already orders "commit, then review".
+  - **Commit:** the ADR 057 review-fix commit.
 
 ## 2026-10-02: the large dataset through import (ADR 056)
 

@@ -20,8 +20,14 @@ export function trackChanges(o: {
   let waiting = false;
   const catchUp = async () => {
     if (count === refreshedAt) return;
+    const was = refreshedAt;
     refreshedAt = count; // a change during the refresh moves the count again, and is caught up after it
-    await o.refresh();
+    try {
+      await o.refresh();
+    } catch (e) {
+      refreshedAt = was; // still to show: the next catch-up tries again (the queue reports this failure)
+      throw e;
+    }
   };
   return {
     changed() {

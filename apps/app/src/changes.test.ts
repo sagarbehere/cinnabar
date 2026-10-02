@@ -41,6 +41,25 @@ describe('when the list refreshes (ADR 057)', () => {
     expect(log).toEqual([]);
   });
 
+  it('[SYNC-03] a refresh that fails leaves the change to show: the next catch-up tries again', async () => {
+    let fail = true;
+    const log: string[] = [];
+    const t = trackChanges({
+      post: () => {},
+      refresh: async () => {
+        log.push('refresh');
+        if (fail) throw new Error('database busy');
+      },
+      maintenance: async () => {},
+    });
+    t.changed();
+    await expect(t.catchUp()).rejects.toThrow('database busy');
+    fail = false;
+    await t.catchUp();
+    await t.catchUp(); // caught up now: nothing more
+    expect(log).toEqual(['refresh', 'refresh']);
+  });
+
   it('[SYNC-03] a change after the job started is caught up by the next job', async () => {
     const { t, log, queued, drain } = setup();
     t.changed();
