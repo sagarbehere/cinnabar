@@ -168,8 +168,8 @@ They now live in [guidance-log.md](guidance-log.md) (ADR 046): read it at the st
 
      **Fixing the review's findings** in its order of work (`docs/reviews/2026-10-01-architecture-review.md` §4), as decided in `docs/reviews/2026-10-01-decisions.md`, following ADR 046 and ADR 047. Done findings carry a **Status:** line in the review.
      - **Done (2026-10-02):** R-38 (ADR 048 decisions 1–6: lines without coverage judged by the syntax tree, `pathKind()` with "unknown runs everything", snapshots for ui/core/filter changes, failed steps named, snapshot escapes, the map replaced only after a passing end-to-end step) and R-36 (CI judges each commit by its own message). The owner settled that `package.json`/lock-file changes don't run the snapshots (ADR 048 decision 5 as written).
-     - **Waiting on the owner:** ADR 049 (R-40: adapter contract, Evolu sync harness with an in-process relay, the stand-in made to behave like Evolu), **proposed**. Its decision 1 (tests read through core) is already binding under ADR 046.
-     - **Next:** ADR 048 decisions 7–9 (Q23 docs-only runs, Q35 one classifying retry; accepted), then R-40 once ADR 049 is accepted, then R-39 (seed ADR, Q22 settles it), R-41, R-42.
+     - **ADR 049** (R-40: adapter contract, Evolu sync harness with an in-process relay, the stand-in made to behave like Evolu) accepted by the owner, 2026-10-02.
+     - **Next:** ADR 048 decisions 7–9 (Q23 docs-only runs, Q35 one classifying retry; accepted), then R-40 (ADR 049), then R-39 (seed ADR, Q22 settles it), R-41, R-42.
      1. Step 1, test foundations: R-38 ✓, R-36 ✓, R-40, then R-39.
      2. Write each ADR before its code. The decisions file lists them; record as `accepted … in conversation` only the points it settles.
      3. Each fix lowers the baseline; ratchet it in the same commit.

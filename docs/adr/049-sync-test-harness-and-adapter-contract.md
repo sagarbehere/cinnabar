@@ -1,6 +1,6 @@
 # 049. Testing on Evolu: an adapter contract, two-replica sync tests, and tests that read through core
 
-- Status: proposed
+- Status: accepted (by owner, 2026-10-02, in conversation: decisions 2–5 as proposed, the stand-in behaving like Evolu, both adapters in `npm test` within 10 s, the in-process relay with `ws`, the stand-in's simulated sync removed; decision 1 was already binding under ADR 046)
 - Date: 2026-10-02
 - Amends: ADR 014 (G6, two-replica merge tests run on the SQLite stand-in), [SYNC-06] (how convergence is tested)
 
@@ -30,14 +30,14 @@ Evolu's relay logic is in `@evolu/common`, which we already depend on: `createRe
    - `createId` and `idFromString`;
    - change notification (once R-46 defines it).
 
-   **Proposed:** where the two adapters differ, **the stand-in changes to behave like Evolu.** For example, an update of a missing row creates the partial row, as Evolu does. The reason: a unit test on the stand-in must never pass where the app on Evolu would do something else.
-3. **`createTestCore` takes the adapter** (`createTestCore({ adapter: 'sqlite' | 'evolu', clock })`, default `sqlite`). **Proposed:** `commands.test.ts` and `tasks.test.ts` run on both adapters in `npm test`, if the Evolu run adds under 10 s on the Mac. Otherwise the Evolu run moves to the full run only.
-4. **Sync tests use real Evolu replicas and a relay inside the test process** (**proposed**):
+   Where the two adapters differ, **the stand-in changes to behave like Evolu.** For example, an update of a missing row creates the partial row, as Evolu does. The reason: a unit test on the stand-in must never pass where the app on Evolu would do something else.
+3. **`createTestCore` takes the adapter** (`createTestCore({ adapter: 'sqlite' | 'evolu', clock })`, default `sqlite`). `commands.test.ts` and `tasks.test.ts` run on both adapters in `npm test`, if the Evolu run adds under 10 s on the Mac. Otherwise the Evolu run moves to the full run only.
+4. **Sync tests use real Evolu replicas and a relay inside the test process:**
    - a harness in `tests/sync/harness.ts`: `createReplicas(n)` opens `n` Evolu replicas in Node (`openEvoluNode`, memory mode, one owner), connected to a relay built from `@evolu/common`'s relay functions behind a `ws` WebSocket server on a random localhost port;
    - `ws` becomes a direct devDependency (today it is only in the tree through happy-dom, which Q20 removes);
    - the harness can take a replica offline and back (close its relay connection), and can wait until all replicas have the same rows (`settled()`), so tests don't sleep;
    - the alternative, running the real `@evolu/relay` as a child process, matches production more closely. But it needs `@evolu/nodejs`, which npm can't install here, and a process per test file. The relay functions it would run are the same ones in `@evolu/common`.
-5. **The stand-in stops pretending to sync** (**proposed**). `merge` and `columnHistory` leave `createSqliteAdapter`; Q25 removes `columnHistory` anyway. [TREE-10] and every convergence test move to the harness. The stand-in stays for fast unit tests of one device.
+5. **The stand-in stops pretending to sync.** `merge` and `columnHistory` leave `createSqliteAdapter`; Q25 removes `columnHistory` anyway. [TREE-10] and every convergence test move to the harness. The stand-in stays for fast unit tests of one device.
 6. **[SYNC-06] is reworded:** "Covered by integration tests with two or more Evolu replicas syncing through a relay in the test process (`tests/sync/`), including offline periods and reparent races, and a scripted chaos test."
 
 **The order of work** inside R-40:

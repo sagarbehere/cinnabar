@@ -1,6 +1,6 @@
 # 014. Evolu spike results (Phase 0 gates G1–G6)
 
-- Status: accepted (by owner, 2026-09-27)
+- Status: accepted (by owner, 2026-09-27); amended by ADR 049 (two-replica tests run on Evolu through a relay in the test process, not on the SQLite stand-in)
 - Date: 2026-09-27
 
 ## Context

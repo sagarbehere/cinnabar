@@ -15,7 +15,7 @@
 | [011](011-relay-behind-cloudflare-bypass.md) | Relay on its own hostname with a Cloudflare Access Bypass policy | accepted |
 | [012](012-paper-visual-direction.md) | Visual direction "Paper" | accepted |
 | [013](013-command-registry.md) | Keyboard: a single command registry | accepted |
-| [014](014-evolu-spike-results.md) | Evolu spike results (gates G1–G6) | accepted |
+| [014](014-evolu-spike-results.md) | Evolu spike results (gates G1–G6) | accepted; amended by 049 |
 | [015](015-npm-workspaces-instead-of-pnpm.md) | npm workspaces instead of pnpm | accepted |
 | [016](016-iphone-as-pwa.md) | iPhone ships as a PWA, not a Tauri iOS app (amends 001) | accepted |
 | [017](017-phase-1-storage-and-dependencies.md) | Phase 1 storage: plain-SQL tasks_v, runtime dependencies | accepted |
@@ -50,7 +50,7 @@
 | [046](046-architecture-rules-guard-rails-and-review.md) | Architecture rules, mechanical guard rails with a ratchet, and a review of every commit | accepted; decision 4 amended by 047 |
 | [047](047-review-each-unit-of-work-before-push.md) | Review each unit of work before it is pushed, not each commit | accepted |
 | [048](048-what-the-test-tiers-run.md) | What the test tiers run: the chooser's holes, docs-only runs, and retries | accepted |
-| [049](049-sync-test-harness-and-adapter-contract.md) | Testing on Evolu: an adapter contract, two-replica sync tests, and tests that read through core | proposed |
+| [049](049-sync-test-harness-and-adapter-contract.md) | Testing on Evolu: an adapter contract, two-replica sync tests, and tests that read through core | accepted |
 
 ## Rules
 
