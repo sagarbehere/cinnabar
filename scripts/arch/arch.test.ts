@@ -54,9 +54,9 @@ describe('ownership signatures (ADR 046)', () => {
     expect(r.exceptions.map((h) => h.line)).toEqual([3]);
   });
 
-  it('look in core test files only for the suppression rules and reads of storage', () => {
+  it('look in core test files only for the suppression rules, reads of storage and stacked doc comments', () => {
     const ids = signaturesFor('packages/core/src/x.test.ts', SIGNATURES).map((s) => s.id);
-    expect(ids.sort()).toEqual(['exception-without-reason', 'suppression-without-reason', 'test-reads-storage']);
+    expect(ids.sort()).toEqual(['exception-without-reason', 'stacked-doc-comment', 'suppression-without-reason', 'test-reads-storage']);
   });
 
   it('E2E specs read through storedTask and write only through syncedChange (ADR 049)', () => {
@@ -64,6 +64,12 @@ describe('ownership signatures (ADR 046)', () => {
     const text = "await storage.query({ sql: 'SELECT 1', params: [] });\nawait storage.mutate([]);\nawait storedTask(page, 'x');";
     expect(scanFile('tests/e2e/x.spec.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
     expect(signaturesFor('tests/e2e/support.ts', sig)).toEqual([]);
+  });
+
+  it('a doc comment right after another is flagged: one has lost its declaration (found three times on 2026-10-02)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'stacked-doc-comment');
+    const text = ['/** A. */', '/** B. */', 'const b = 1;', '/**', ' * C.', ' */', 'const c = 1;', '  /** D. */', '  d: 1,', '  /** E. */', '  e: 2,'].join('\n');
+    expect(scanFile('packages/core/src/x.ts', text, sig).hits.map((h) => h.line)).toEqual([2]);
   });
 
   it('core tests read through core, not storage.query (ADR 049)', () => {

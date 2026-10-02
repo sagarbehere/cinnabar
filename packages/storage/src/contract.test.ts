@@ -1,6 +1,6 @@
 import { tmpdir } from 'node:os';
 import { describe, expect, it } from 'vitest';
-import type { MutationOp, Row, StorageAdapter } from './adapter';
+import type { MutationOp, Row, StorageAdapter, TableName } from './adapter';
 import { openEvoluNode } from './evolu/node';
 import { SCHEMA } from './schema';
 import { createSqliteAdapter } from './sqlite-adapter';
@@ -80,10 +80,18 @@ describe.each(ADAPTERS)('storage contract: %s', (_name, open) => {
     expect(await read(a, ok)).toBeUndefined();
   });
 
-  it('every schema column, id and isDeleted can be written', async () => {
+  it('every column of every table, id and isDeleted can be written', async () => {
     const a = await open();
-    const values = Object.fromEntries(Object.keys(SCHEMA.task).map((c) => [c, null]));
-    await expect(a.mutate([{ type: 'insert', table: 'task', values: { ...values, id: a.createId(), isDeleted: 0 } }])).resolves.toBeDefined();
+    for (const [table, columns] of Object.entries(SCHEMA) as [TableName, Record<string, unknown>][]) {
+      const values = Object.fromEntries(Object.keys(columns).map((c) => [c, null]));
+      await expect(a.mutate([{ type: 'insert', table, values: { ...values, id: a.createId(), isDeleted: 0 } }]), table).resolves.toBeDefined();
+    }
+  });
+
+  it('unknown columns are reported before bad values, all of them ([EXP-08] can name them)', async () => {
+    const a = await open();
+    const op: MutationOp = { type: 'insert', table: 'task', values: { id: a.createId(), colour: true as never, size: 1 } };
+    await expect(a.mutate([op])).rejects.toMatchObject({ name: 'UnknownColumnError', columns: ['task.colour', 'task.size'] });
   });
 
   it('ids are in Evolu’s format, and ids from the same string are the same on every adapter ([DATA-21], [DATA-25])', async () => {

@@ -59,10 +59,6 @@ export function importToastText(r: ImportResult): string {
 }
 
 /**
- * Imports an export, keeping ids. `empty` requires an account without tasks ([EXP-02]); `merge`
- * inserts missing rows and overwrites an existing row only with a newer one ([EXP-03], [EXP-05]).
- */
-/**
  * [EXP-08] Writes the import in one mutation; a file with fields this version doesn't know (from a
  * newer version) is refused whole, with a message that says which and what to do.
  */
@@ -74,6 +70,11 @@ async function mutateImport(ctx: CoreContext, ops: MutationOp[]): Promise<void> 
     throw new CoreError(`This file was exported by a newer version of ${APP_DISPLAY_NAME} (it has fields this version doesn’t know: ${e.columns.join(', ')}). Update the app, then import again.`);
   }
 }
+
+/**
+ * Imports an export, keeping ids. `empty` requires an account without tasks ([EXP-02]); `merge`
+ * inserts missing rows and overwrites an existing row only with a newer one ([EXP-03], [EXP-05]).
+ */
 
 export async function importData(ctx: CoreContext, file: unknown, mode: 'empty' | 'merge'): Promise<ImportResult> {
   const data = file as Partial<ExportFile>;

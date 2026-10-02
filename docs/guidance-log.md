@@ -19,6 +19,10 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ## 2026-10-02: R-40 step 2 (the adapter contract)
 
+- **Issue:** twice in one day I inserted a function between another function and its doc comment (`schema.ts`, then `export.ts`), and three older files had the same shape (`tasks.ts`, `adapter.ts` twice, `store.ts`): a doc comment followed straight by another, so one describes the wrong thing.
+  - **Class:** an edit anchored on a declaration line, which splits it from the comment above it. Nothing checked for a comment left without its declaration.
+  - **Guidance change:** the ownership signature `stacked-doc-comment` (a doc comment right after another), with a new `previous` line pattern for signatures, and a test. All five fixed. When inserting code, anchor on the comment above a declaration, not on the declaration.
+  - **Commit:** the second review-fix commit of R-40 step 2.
 - **Issue:** measured side by side, the SQLite stand-in differed from Evolu in five ways core can meet: an update of a missing row (threw; Evolu creates the row), an insert of an existing id (threw; Evolu updates), `updatedAt` on insert (set; Evolu leaves it null), `isDeleted` (defaulted to 0; Evolu null), and a column the schema doesn't have (threw; Evolu quietly quarantines it). The Evolu adapter also issued each op as it went, so an op that threw left the earlier ones queued, against [SYNC-02].
   - **Class:** a test double written from the author's idea of the real thing, never checked against it; and an atomic operation whose validation ran inside the loop that performs it.
   - **Guidance change:** the contract suite (`packages/storage/src/contract.test.ts`) runs the same cases on both adapters. The stand-in now matches Evolu's measured behaviour; both refuse unknown columns (the owner's choice) and check every op before writing any. For any test double: measure the real thing, and run one suite on both.

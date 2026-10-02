@@ -87,12 +87,12 @@ export async function createAppStore(o: AppOptions) {
     /** [UI-10] For each task, the open tasks below it that the view matches. */
     shownBelow: {} as Record<string, number>,
     count: 0,
+    /** [UI-60] A help page in the right-hand pane (the detail pane's place), or null. */
+    helpPane: null as null | 'syntax',
     /**
      * [UI-59] The quick filter while it's open: the typed text, the filter it applies (the last one
      * that parsed), and a note on how the text was read. Never stored or synced.
      */
-    /** [UI-60] A help page in the right-hand pane (the detail pane's place), or null. */
-    helpPane: null as null | 'syntax',
     quick: null as null | { text: string; applied: Filter | null; note: string | null; why: string | null; focus: number },
     rows: new Map<string, TaskRow>(),
     selection: [] as string[],

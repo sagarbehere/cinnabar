@@ -346,7 +346,6 @@ export async function completeTaskTx(tx: Tx, ctx: CoreContext, id: string, o: { 
 
 export const reopenTaskTx = (tx: Tx, ctx: CoreContext, id: string) => updateTaskTx(tx, ctx, id, { status: 'open' });
 
-/** [TREE-13] Soft-deletes the task and its whole subtree. */
 /** [TREE-13] Moves a task and its subtree to the Trash, with one `deleted_at` for all of it ([DATA-37]). */
 export async function deleteTaskTx(tx: Tx, ctx: CoreContext, id: string): Promise<void> {
   await liveTask(ctx, id);

@@ -9,6 +9,8 @@ export interface Signature {
   id: string;
   /** Matched line by line. */
   pattern: RegExp;
+  /** The line before must match this too (for a pattern that spans two lines). */
+  previous?: RegExp;
   /** Where the check applies (globs, from the repo root). */
   scope: string[];
   /** Files allowed to contain the pattern: the owner. */
@@ -65,6 +67,10 @@ export const SIGNATURES: Signature[] = [
     owner: 'core reads, or storedRows() in packages/core/src/testing.ts for rules about rows (ADR 049)', includeTests: true,
   },
   { id: 'git-outside-lib', pattern: /\b(execFileSync|execFile|spawnSync|spawn|execSync|exec)\(\s*['"`]git\b/, scope: ['scripts/**/*.{ts,mjs}', 'tests/**/*.ts'], allowed: ['scripts/lib/git.ts', ...CHECKER], owner: 'git() in scripts/lib/git.ts', includeTests: true },
+  {
+    id: 'stacked-doc-comment', pattern: /^\s*\/\*\*/, previous: /\*\/\s*$/, scope: EVERYTHING, allowed: CHECKER, includeTests: true,
+    owner: 'one doc comment per declaration: merge them, or move the code that came between them',
+  },
   { id: 'suppression-without-reason', pattern: /(eslint|stylelint)-disable(-next-line|-line)?(?![^\n]*\s--\s+\S)|jscpd:ignore-start(?![^\n]*\s--\s+\S)/, scope: EVERYTHING, allowed: CHECKER, owner: 'a reason after " -- " (docs/architecture.md §7)', includeTests: true },
   { id: 'exception-without-reason', pattern: /arch-exception\([^)]*\)\s*:?\s*(\*\/)?\s*$/, scope: EVERYTHING, allowed: CHECKER, owner: 'a reason after the colon (docs/architecture.md §7)', includeTests: true },
 ];

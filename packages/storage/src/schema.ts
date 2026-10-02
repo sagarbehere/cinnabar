@@ -84,16 +84,15 @@ const SQL_TYPE: Record<ColumnType, string> = { text: 'TEXT', integer: 'INTEGER',
  * (Evolu would throw halfway through the batch).
  */
 export function checkMutation(ops: readonly MutationOp[]): void {
-  const unknown = new Set<string>();
+  // Unknown columns first: a file from a newer version should say so ([EXP-08]), whatever its values.
+  const unknown = ops.flatMap((op) => Object.keys(op.values).filter((c) => c !== 'id' && c !== 'isDeleted' && !(c in SCHEMA[op.table])).map((c) => `${op.table}.${c}`));
+  if (unknown.length) throw new UnknownColumnError([...new Set(unknown)]);
   for (const op of ops) {
-    const allowed = SCHEMA[op.table];
     for (const [c, v] of Object.entries(op.values)) {
-      if (c !== 'id' && c !== 'isDeleted' && !(c in allowed)) unknown.add(`${op.table}.${c}`);
       const storable = v === null || typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v));
       if (!storable) throw new Error(`${op.table}.${c}: storage can’t store ${typeof v === 'number' ? String(v) : typeof v}`);
     }
   }
-  if (unknown.size) throw new UnknownColumnError([...unknown]);
 }
 
 /** CREATE TABLE statements for a plain SQLite database (the SQLite adapter). */
