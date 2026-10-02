@@ -19,6 +19,10 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ## 2026-10-02: R-40 step 3 (core tests on Evolu)
 
+- **Issue:** a clean review couldn't be recorded: one note had the kind `guard`, which the checklist's item 10 ("Guards") invites but the result format didn't list, so the push gate refused the push.
+  - **Class:** two descriptions of one list (the checklist's items and the allowed kinds) drifting apart; the same class as the map and the signatures in the ADR 046 entries.
+  - **Guidance change:** `guard` added; a test checks there is one kind per checklist item and that the documented format lists the same kinds.
+  - **Commit:** the commit after R-40 step 3.
 - **Issue:** the first run of the command tests on Evolu failed [CMD-11]: the test inserted a view with the id `'deadlines'`, which the stand-in accepted and Evolu refuses (ids are 22 base64url characters).
   - **Class:** test data not made the way the app makes it (pattern G), hidden by a stand-in more lenient than the real store.
   - **Guidance change:** the view is made through `createViewTx`. Running the same tests on Evolu (`npm run test:evolu`, in the full run) is the guard; the contract suite could also refuse non-Evolu ids in the stand-in, if this recurs.

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { deferrals, gateProblems, pushedRanges, resultProblems, type Finding, type ReviewResult } from './lib';
+import { readFileSync } from 'node:fs';
+import { deferrals, gateProblems, KINDS, pushedRanges, resultProblems, type Finding, type ReviewResult } from './lib';
 
 const finding = (id: string, severity: Finding['severity']): Finding => ({ id, kind: 'owner', severity, file: 'a.ts', line: 1, finding: 'x', fix: 'y' });
 const review = (findings: Finding[]): ReviewResult => ({ verdict: findings.some((f) => f.severity !== 'note') ? 'findings' : 'clean', summary: 's', findings });
@@ -43,8 +44,17 @@ describe('the review gate before a push (ADR 046, ADR 047)', () => {
       'verdict must be "clean" or "findings"',
       'summary is missing',
       'findings[0]: severity must be one of blocker, should-fix, note',
-      'findings[0]: kind must be one of owner, layer, one-way, write, special-case, class, test, spec, leftover, exception, guidance',
+      'findings[0]: kind must be one of owner, layer, one-way, write, special-case, class, test, spec, leftover, guard, exception, guidance',
       'findings[0]: finding is missing',
     ]);
+  });
+});
+
+describe('the kinds of finding (found 2026-10-02: a "Guards" finding had no kind)', () => {
+  it('one per checklist item, and the documented result format lists the same', () => {
+    const doc = readFileSync(new URL('../../docs/reviews/commit-review.md', import.meta.url), 'utf8');
+    const items = doc.split('\n').filter((l) => /^\d+\. \*\*/.test(l) && doc.indexOf(l) > doc.indexOf('## The reviewer'));
+    expect(items).toHaveLength(KINDS.length);
+    expect(/"kind": "([^"]+)"/.exec(doc)?.[1]?.split(' | ')).toEqual([...KINDS]);
   });
 });

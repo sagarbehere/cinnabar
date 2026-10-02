@@ -6,7 +6,8 @@
 import { isCode } from '../lib/paths';
 
 const SEVERITIES = ['blocker', 'should-fix', 'note'] as const;
-const KINDS = ['owner', 'layer', 'one-way', 'write', 'special-case', 'class', 'test', 'spec', 'leftover', 'exception', 'guidance'] as const;
+/** One kind per item of the reviewer's checklist (docs/reviews/commit-review.md), in its order. */
+export const KINDS = ['owner', 'layer', 'one-way', 'write', 'special-case', 'class', 'test', 'spec', 'leftover', 'guard', 'exception', 'guidance'] as const;
 
 export interface Finding {
   id: string;

@@ -64,7 +64,7 @@ Write a JSON file in this shape:
   "findings": [
     {
       "id": "F1",
-      "kind": "owner | layer | one-way | write | special-case | class | test | spec | leftover | exception | guidance",
+      "kind": "owner | layer | one-way | write | special-case | class | test | spec | leftover | guard | exception | guidance",
       "severity": "blocker | should-fix | note",
       "file": "path/from/repo/root.ts",
       "line": 123,
