@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
-import { expect, row, test } from './support';
+import { expect, test } from './support/fixtures';
+import { row } from './support/rows';
 
 const LONG = 'Call the electrician about the inverter and ask whether the warranty covers the fan that started rattling after the storm on the hill';
 // (Not ending in a date phrase: [CMD-44] reads words typed in the row editor, and "last week" is a do date.)

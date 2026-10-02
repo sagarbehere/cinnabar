@@ -1,5 +1,6 @@
 // [UI-71] Help → Creating tasks (ADR 041): the first page of Help.
-import { expect, mod, test } from './support';
+import { expect, test } from './support/fixtures';
+import { mod } from './support/keys';
 
 test('[UI-71] [UI-60] Help opens on Creating tasks at first, then on the page last shown', async ({ app: page }) => {
   const sidebar = page.getByRole('complementary', { name: 'Views' });

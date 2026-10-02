@@ -1,4 +1,7 @@
-import { APP, expect, mod, pickerOpen, row, test } from './support';
+import { APP, expect, test } from './support/fixtures';
+import { pickerOpen } from './support/entry';
+import { mod } from './support/keys';
+import { row } from './support/rows';
 
 
 test.describe('counts (ADR 023)', () => {

@@ -2,7 +2,11 @@
 // not only the first (two "Set do date" in a row once looked like "nothing changed"), and a task
 // leaving a date group stays under its heading while it counts down.
 import type { Page } from '@playwright/test';
-import { APP, expect, lingerMs, mod, pickerOpen, row, taskPane as pane, test } from './support';
+import { APP, expect, test } from './support/fixtures';
+import { pickerOpen } from './support/entry';
+import { mod } from './support/keys';
+import { row, taskPane as pane } from './support/rows';
+import { lingerMs } from './support/timing';
 
 const LINGER = lingerMs(1200);
 

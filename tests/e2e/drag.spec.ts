@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test';
-import { expect, mod, row, test } from './support';
+import { expect, test } from './support/fixtures';
+import { mod } from './support/keys';
+import { row } from './support/rows';
 
 /** Presses on a row's title and moves past the drag threshold. */
 async function pickUp(page: Page, title: string) {

@@ -1,0 +1,34 @@
+// What the database holds and what happens to it from outside: another device's change, a storage fault, a stored task.
+import type { Page } from '@playwright/test';
+import type { StoredTask } from '../../../apps/app/src/dev';
+
+/**
+ * [SYNC-03] Simulates a change arriving from another device: a direct write to the database (as
+ * the sync layer makes), which refreshes the view while the user may be in the middle of something.
+ * By default another device edits the notes of "Book dentist"; `values` and `title` change what and
+ * where. Resolves once the app has refreshed, through the change signal alone (ADR 057). The one place E2E tests write rows (ADR 049).
+ */
+export async function syncedChange(page: Page, o: { title?: string; values?: Record<string, unknown> } = {}) {
+  await page.evaluate(async ({ title, values }) => {
+    type Storage = { query(q: unknown): Promise<{ id: string }[]>; mutate(ops: unknown[]): Promise<void> };
+    const todos = (window as unknown as { __todos: { core: { storage: Storage }; idle(): Promise<void> } }).__todos;
+    const storage = todos.core.storage;
+    const [task] = await storage.query({ sql: 'SELECT id FROM task WHERE title = ?', params: [title] });
+    await storage.mutate([{ type: 'update', table: 'task', id: task!.id, values: values ?? { notes: `synced ${Date.now()}` } }]);
+    await todos.idle(); // the refresh the change signal posted (ADR 057), never one started here
+  }, { title: o.title ?? 'Book dentist', values: o.values ?? null });
+}
+
+/** [UI-73] Raises a storage fault as the database would report it, or clears it (`null`): the dev hook in `dev.ts`. */
+export async function storageFault(page: Page, kind: 'needs-newer-version' | 'other-version-open' | 'runtime' | 'sync' | null) {
+  await page.evaluate((k) => (window as unknown as { __fault: (kind: string | null) => void }).__fault(k), kind);
+}
+
+/**
+ * A task's own stored fields (do, due, deadline, someday, tags, property values by key), read through
+ * core by the app's dev-only `window.__reads` (ADR 049), never through SQL. Null if no live task has
+ * that title.
+ */
+export async function storedTask(page: Page, title: string): Promise<StoredTask | null> {
+  return page.evaluate((t) => (window as unknown as { __reads: { storedTask(t: string): Promise<StoredTask | null> } }).__reads.storedTask(t), title);
+}

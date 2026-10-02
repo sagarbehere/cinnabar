@@ -1,5 +1,7 @@
 // [CMD-47] Keys, clicks and commands take effect in the order they were made (ADR 053).
-import { expect, holdQueue, releaseQueue, row, taskPane, test } from './support';
+import { expect, test } from './support/fixtures';
+import { holdQueue, releaseQueue } from './support/queue';
+import { row, taskPane } from './support/rows';
 
 test('[CMD-47] a key pressed right after switching views from the sidebar acts on the new view', async ({ app: page }) => {
   for (const name of ['Anytime', 'Today', 'Anytime']) { // twice, both ways (pattern J)

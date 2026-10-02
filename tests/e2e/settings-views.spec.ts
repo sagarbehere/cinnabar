@@ -1,5 +1,9 @@
 import type { Page } from '@playwright/test';
-import { expect, mod, pinAsView, row, shownKeys, test } from './support';
+import { expect, test } from './support/fixtures';
+import { pinAsView } from './support/entry';
+import { mod } from './support/keys';
+import { row } from './support/rows';
+import { shownKeys } from './support/shown-keys';
 
 const sidebar = (page: Page) => page.getByRole('complementary', { name: 'Views' });
 const settings = (page: Page) => page.getByRole('region', { name: 'Settings' });

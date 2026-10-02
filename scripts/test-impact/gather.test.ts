@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseDiff } from './gather';
+import { parseDiff, testFiles, workspaceExports } from './gather';
 
 describe('reading git diff -U0 (ADR 042)', () => {
   it('files, statuses and hunks with their old and new lines', () => {
@@ -18,5 +18,19 @@ describe('reading git diff -U0 (ADR 042)', () => {
       { oldStart: 15, oldCount: 1, newStart: 15, newCount: 1, removed: ['  old();'], added: ['  new();'] },
       { oldStart: 30, oldCount: 0, newStart: 31, newCount: 2, removed: [], added: ['  a();', '  b();'] },
     ]);
+  });
+});
+
+describe('what the specs in this repo load in Node (ADR 058)', () => {
+  it('reads the workspace exports and resolves every spec, through its helpers', async () => {
+    const { fileURLToPath } = await import('node:url');
+    const repo = fileURLToPath(new URL('../../', import.meta.url));
+    expect(workspaceExports(repo)['@cinnabar/core/seed']).toBe('packages/core/src/seed/index.ts');
+    const { nodeLoads } = testFiles(repo);
+    expect(Object.keys(nodeLoads).length).toBeGreaterThan(30);
+    for (const loads of Object.values(nodeLoads)) expect(loads).toContain('tests/e2e/support/fixtures.ts');
+    // [UI-29] builds its dataset in Node: the stand-in is part of that spec, and only of specs that build data.
+    expect(nodeLoads['tests/e2e/large-list.spec.ts']).toContain('packages/storage/src/sqlite-adapter.ts');
+    expect(nodeLoads['tests/e2e/layout.spec.ts']).not.toContain('packages/storage/src/sqlite-adapter.ts');
   });
 });

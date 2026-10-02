@@ -1,6 +1,10 @@
 // Quick entry in the entry row (ADR 039): fields typed with the title.
 import type { Page } from '@playwright/test';
-import { entryOpen, expect, mod, row, storedTask, test } from './support';
+import { expect, test } from './support/fixtures';
+import { storedTask } from './support/device';
+import { entryOpen } from './support/entry';
+import { mod } from './support/keys';
+import { row } from './support/rows';
 
 
 

@@ -1,5 +1,8 @@
 import type { Page } from '@playwright/test';
-import { expect, mod, pickerOpen, pinAsView, row, test } from './support';
+import { expect, test } from './support/fixtures';
+import { pickerOpen, pinAsView } from './support/entry';
+import { mod } from './support/keys';
+import { row } from './support/rows';
 
 const menu = (page: Page) => page.getByRole('menu', { name: 'View actions' });
 const sidebar = (page: Page) => page.getByRole('complementary', { name: 'Views' });

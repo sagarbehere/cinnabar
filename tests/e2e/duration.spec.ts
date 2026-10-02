@@ -1,6 +1,9 @@
 // [PROP-20] A duration is typed the same way everywhere, and text that isn't one never clears it.
 import type { Page } from '@playwright/test';
-import { expect, pickerOpen, row, storedTask, taskPane, test } from './support';
+import { expect, test } from './support/fixtures';
+import { storedTask } from './support/device';
+import { pickerOpen } from './support/entry';
+import { row, taskPane } from './support/rows';
 
 /** "Send invoice" has an estimate of 30 minutes in the fixture. */
 const estimate = async (page: Page) => (await storedTask(page, 'Send invoice'))?.props.estimate ?? null;

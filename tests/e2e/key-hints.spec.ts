@@ -1,5 +1,9 @@
 import type { Page } from '@playwright/test';
-import { expect, mod, pickerOpen, row, shownKeys, taskPane, test } from './support';
+import { expect, test } from './support/fixtures';
+import { pickerOpen } from './support/entry';
+import { mod } from './support/keys';
+import { row, taskPane } from './support/rows';
+import { shownKeys } from './support/shown-keys';
 
 // Keys are written the way this platform writes them (⌫ and ⌘ on macOS, Backspace and Ctrl elsewhere).
 const k = shownKeys;

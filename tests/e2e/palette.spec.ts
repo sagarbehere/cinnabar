@@ -1,5 +1,8 @@
 import type { Page } from '@playwright/test';
-import { expect, mod, pickerOpen, shownKeys, test } from './support';
+import { expect, test } from './support/fixtures';
+import { pickerOpen } from './support/entry';
+import { mod } from './support/keys';
+import { shownKeys } from './support/shown-keys';
 
 const k = (keys: string) => shownKeys(keys);
 const sections = (page: Page) => page.locator('.pk-dialog .pk-group');

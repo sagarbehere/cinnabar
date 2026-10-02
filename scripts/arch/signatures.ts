@@ -24,6 +24,8 @@ export interface Signature {
 const PRODUCT = ['packages/*/src/**/*.{ts,vue}', 'apps/*/src/**/*.{ts,vue}'];
 const COMPONENTS = ['packages/ui/src/components/**/*.vue', 'apps/*/src/**/*.vue'];
 const E2E_SPECS = ['tests/e2e/**/*.spec.ts'];
+/** The end-to-end helpers, one module per job (ADR 058). */
+const E2E_HELPERS = 'tests/e2e/support/**';
 const EVERYTHING = [...PRODUCT, 'packages/*/src/**/*.css', 'scripts/**/*.{ts,mjs}', 'tests/**/*.ts'];
 
 /** The checks themselves: their code and tests spell out the patterns they look for. */
@@ -117,12 +119,12 @@ export const SIGNATURES: Signature[] = [
   { id: 'timer-literal', pattern: /set(Timeout|Interval)\(.*,\s*\d+\s*\)|^\s*\}\s*,\s*\d{2,}\s*\)/, scope: PRODUCT, allowed: ['packages/ui/src/logic/timing.ts'], owner: 'a named constant in packages/ui/src/logic/timing.ts' },
   { id: 'catch-to-fallback', pattern: /\.catch\(\s*\(\s*\)\s*=>/, scope: PRODUCT, allowed: [], owner: 'report() for errors; an explicit check (e.g. viewNeedsRepair) for expected cases' },
   { id: 'store-state-assignment', pattern: /\bstore!?\.state\.[\w.?]+\s*=(?!=)/, scope: ['apps/*/src/**/*.vue'], allowed: [], owner: 'a store action or a command' },
-  { id: 'e2e-wait-literal', pattern: /waitForTimeout\(\s*\d/, scope: E2E_SPECS, allowed: ['tests/e2e/support.ts'], owner: 'an intent-named wait in tests/e2e/support.ts, or waiting for a condition' },
-  { id: 'e2e-platform', pattern: /process\.platform/, scope: E2E_SPECS, allowed: ['tests/e2e/support.ts'], owner: 'key() in tests/e2e/support.ts' },
-  { id: 'e2e-app-handle', pattern: /__todos/, scope: E2E_SPECS, allowed: ['tests/e2e/support.ts'], owner: 'a typed helper in tests/e2e/support.ts' },
+  { id: 'e2e-wait-literal', pattern: /waitForTimeout\(\s*\d/, scope: E2E_SPECS, allowed: [E2E_HELPERS], owner: 'an intent-named wait in tests/e2e/support/timing.ts, or waiting for a condition' },
+  { id: 'e2e-platform', pattern: /process\.platform/, scope: E2E_SPECS, allowed: [E2E_HELPERS], owner: 'mod in tests/e2e/support/keys.ts, shownKeys in tests/e2e/support/shown-keys.ts' },
+  { id: 'e2e-app-handle', pattern: /__todos/, scope: E2E_SPECS, allowed: [E2E_HELPERS], owner: 'a typed helper in tests/e2e/support/ (ADR 058)' },
   {
-    id: 'e2e-storage', pattern: /\bstorage\.(query|mutate)\b/, scope: E2E_SPECS, allowed: ['tests/e2e/support.ts'],
-    owner: 'storedTask() (reads through core) or syncedChange() (another device writes) in tests/e2e/support.ts (ADR 049)',
+    id: 'e2e-storage', pattern: /\bstorage\.(query|mutate)\b/, scope: E2E_SPECS, allowed: [E2E_HELPERS],
+    owner: 'storedTask() (reads through core) or syncedChange() (another device writes) in tests/e2e/support/device.ts (ADR 049)',
   },
   {
     id: 'test-reads-storage', pattern: /\bstorage\.query\b/, scope: ['packages/core/src/**/*.test.ts', 'apps/*/src/**/*.test.ts'], allowed: [],

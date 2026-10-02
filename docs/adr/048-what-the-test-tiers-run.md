@@ -1,6 +1,6 @@
 # 048. What the test tiers run: the chooser's holes, docs-only runs, and retries
 
-- Status: accepted (by owner, 2026-10-02, in conversation: decisions 1–6, with decision 4 narrowed to what the dependency rules let a story import; decisions 7–9 are Q23 and Q35 of `docs/reviews/2026-10-01-decisions.md`, accepted 2026-10-01)
+- Status: accepted (by owner, 2026-10-02, in conversation: decisions 1–6, with decision 4 narrowed to what the dependency rules let a story import; decisions 7–9 are Q23 and Q35 of `docs/reviews/2026-10-01-decisions.md`, accepted 2026-10-01); amended by ADR 058 (decision 4: end-to-end helpers are a kind of their own, chosen by import)
 - Date: 2026-10-02
 - Amends: ADR 042 decision 2 (how changed lines choose tests; when snapshots run), decision 3 (what a docs-only change runs in each tier) and mechanism C (retries)
 

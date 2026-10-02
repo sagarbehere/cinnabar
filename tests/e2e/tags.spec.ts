@@ -1,7 +1,10 @@
 // Tags (ADR 038): typed several at once and completed from existing ones, clicked to show their
 // tasks, and managed in Settings → Tags.
 import type { Page } from '@playwright/test';
-import { expect, mod, pickerOpen, row, taskPane as pane, test } from './support';
+import { expect, test } from './support/fixtures';
+import { pickerOpen } from './support/entry';
+import { mod } from './support/keys';
+import { row, taskPane as pane } from './support/rows';
 
 const heading = (page: Page) => page.getByRole('heading', { level: 1 });
 const quickField = (page: Page) => page.getByRole('search', { name: 'Quick filter' }).getByRole('textbox', { name: 'Quick filter' });

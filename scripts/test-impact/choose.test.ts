@@ -32,7 +32,7 @@ const hunk = (oldStart: number, removed: string[], added: string[], newStart = o
   ({ oldStart, oldCount: removed.length, newStart, newCount: added.length, removed, added });
 const change = (path: string, hunks: Hunk[], extra: Partial<FileChange> = {}): FileChange => ({ path, status: 'modified', hunks, ...extra });
 const input = (changes: FileChange[], over: Partial<ChooseInput> = {}): ChooseInput =>
-  ({ map, mapAge: 1, changes, testSources: { 'tests/e2e/a.spec.ts': "getByRole('button', { name: 'Save view' })", 'tests/e2e/b.spec.ts': 'nothing' }, ...over });
+  ({ map, mapAge: 1, changes, testSources: { 'tests/e2e/a.spec.ts': "getByRole('button', { name: 'Save view' })", 'tests/e2e/b.spec.ts': 'nothing' }, nodeLoads: {}, ...over });
 
 const VUE = ['<script setup lang="ts">', 'const a = 1;', '</script>', '', '<template>', '  <button>Save view</button>', '  <span :title="x">Hi</span>', '</template>', '', '<style scoped>', '.a { color: red; }', '</style>'].join('\n');
 
@@ -143,7 +143,7 @@ describe('choosing end-to-end tests (ADR 042)', () => {
   it('shared ground, no map, an old map or a map off this branch run everything', () => {
     expect(choose(input([change('package.json', [])])).mode).toBe('all');
     expect(choose(input([change('packages/ui/tokens.css', [])])).mode).toBe('all');
-    expect(choose(input([change('tests/e2e/support.ts', [])])).mode).toBe('all');
+    expect(choose(input([change('tests/e2e/support.ts', [])])).mode).toBe('all'); // not a helper module: shared
     const code = [change('apps/app/src/store.ts', [hunk(15, ['x'], ['y'])])];
     expect(choose(input(code, { map: null })).mode).toBe('all');
     expect(choose(input(code, { mapAge: 21 })).mode).toBe('all');
@@ -201,5 +201,56 @@ describe('choosing end-to-end tests (ADR 042)', () => {
   it('unit tests, scripts and stories run no end-to-end tests; a story change runs the snapshots', () => {
     const c = choose(input([change('packages/ui/src/stories/TaskRow.story.vue', [hunk(3, ['a'], ['b'])]), change('scripts/x.ts', [hunk(1, ['a'], ['b'])])]));
     expect(c).toMatchObject({ mode: 'none', visual: true });
+  });
+});
+
+describe('what a spec loads in Node (ADR 058)', () => {
+  const FIX = 'tests/e2e/support/fixtures.ts';
+  const ROWS = 'tests/e2e/support/rows.ts';
+  const ENTRY = 'tests/e2e/support/entry.ts'; // loads rows.ts
+  const ADAPTER = 'packages/storage/src/sqlite-adapter.ts';
+  const nodeLoads = {
+    'tests/e2e/a.spec.ts': [FIX, ROWS], 'tests/e2e/b.spec.ts': [FIX, ENTRY, ROWS], 'tests/e2e/c.spec.ts': [FIX, 'tests/e2e/support/dataset.ts', ADAPTER],
+    'tests/e2e/d.spec.ts': [FIX], 'tests/e2e/e.spec.ts': [FIX], 'tests/e2e/f.spec.ts': [FIX],
+  };
+  const helperText = { ...input([]).testSources, [ENTRY]: "getByRole('menuitem', { name: 'Pin as view' })" };
+  const on = (changes: FileChange[]) => choose(input(changes, { nodeLoads, testSources: helperText }));
+
+  it('a changed helper runs every spec that loads it, directly or through another helper, and no other (the escape check)', () => {
+    const c = on([change(ROWS, [hunk(3, ['a();'], ['b();'])])]);
+    expect(c).toMatchObject({ mode: 'some', files: ['tests/e2e/a.spec.ts', 'tests/e2e/b.spec.ts'], tests: [] });
+    expect(c.reasons).toContain(`tests/e2e/b.spec.ts loads ${ROWS} in Node`);
+    expect(on([change(ENTRY, [hunk(3, ['a();'], ['b();'])])]).files).toEqual(['tests/e2e/b.spec.ts']);
+  });
+
+  it('a helper every spec loads runs everything, through the 50% rule', () => {
+    expect(on([change(FIX, [hunk(3, ['a();'], ['b();'])])])).toMatchObject({ mode: 'all' });
+  });
+
+  it('a deleted or renamed helper runs everything: which specs loaded it is unknown', () => {
+    const gone = on([change(ROWS, [], { status: 'deleted', oldPath: ROWS })]);
+    expect(gone.mode).toBe('all');
+    expect(gone.reasons.at(-1)).toContain(`${ROWS} was deleted`);
+    expect(on([change('tests/e2e/support/cells.ts', [], { status: 'renamed', oldPath: ROWS })]).mode).toBe('all');
+  });
+
+  it('code a helper runs in Node chooses the specs that load it, though the map never saw it run', () => {
+    const c = on([change(ADAPTER, [hunk(3, ['a();'], ['b();'])])]);
+    expect(c).toMatchObject({ mode: 'some', files: ['tests/e2e/c.spec.ts'] });
+    // App code the browser ran too: both routes.
+    const both = on([change(VIEW, [hunk(2, ["import { sql } from './sql';"], ["import { sql } from './sql2';"])], { oldText: VIEW_TEXT })]);
+    expect(both.tests).toEqual(['tests/e2e/c.spec.ts:3']);
+    const loaded = choose(input([change(VIEW, [hunk(2, ["import { sql } from './sql';"], ["import { sql } from './sql2';"])], { oldText: VIEW_TEXT })], { nodeLoads: { 'tests/e2e/a.spec.ts': [VIEW] } }));
+    expect(loaded).toMatchObject({ tests: ['tests/e2e/c.spec.ts:3'], files: ['tests/e2e/a.spec.ts'] });
+  });
+
+  it('text a helper looks for counts for the specs that load it', () => {
+    const c = on([change('packages/ui/src/components/TaskRow.vue', [hunk(6, ['  <button>Pin as view</button>'], ['  <button>Pin to sidebar</button>'])], { oldText: VUE })]);
+    expect(c.files).toEqual(['tests/e2e/b.spec.ts']);
+    expect(c.reasons.join()).toContain(`tests/e2e/b.spec.ts loads ${ENTRY}, which mentions changed text “Pin as view”`);
+  });
+
+  it('what no spec loads, and no test ran, still runs nothing', () => {
+    expect(on([change('scripts/x.ts', [hunk(1, ['a'], ['b'])])]).mode).toBe('none');
   });
 });

@@ -1,5 +1,8 @@
 import type { Page } from '@playwright/test';
-import { APP, enterTasks, entryOpen, expect, mod, row, test } from './support';
+import { APP, expect, test } from './support/fixtures';
+import { enterTasks, entryOpen } from './support/entry';
+import { mod } from './support/keys';
+import { row } from './support/rows';
 
 const subtitle = (page: Page) => page.locator('header.header .subtitle');
 const titles = (page: Page) => page.locator('[role=treeitem] .title').allTextContents();

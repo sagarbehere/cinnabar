@@ -1,0 +1,63 @@
+// The end-to-end test fixture and how a test opens the app (ADR 058: every spec loads this module).
+import { expect, test as playwright, type Page } from '@playwright/test';
+import { FIXTURE_TODAY } from '../../../packages/filter/src/testing';
+import { newWorkerCoverage, recordTest, recording, recordWorker, type WorkerCoverage } from '../../../scripts/test-impact/record';
+
+/**
+ * ADR 042: in a recording run (TEST_IMPACT_RECORD=1, the background full run), each Chromium test's
+ * page records which source lines ran, for choosing tests later. Otherwise the page is untouched.
+ */
+const base = playwright.extend<{ page: Page }, { impactLines: WorkerCoverage }>({
+  // eslint-disable-next-line no-empty-pattern -- Playwright needs the empty pattern for a fixture without dependencies
+  impactLines: [async ({}, use, workerInfo) => {
+    const worker = newWorkerCoverage();
+    await use(worker);
+    if (recording()) recordWorker(worker, workerInfo.workerIndex);
+  }, { scope: 'worker' }],
+  page: async ({ page, browserName, impactLines }, use, testInfo) => {
+    const record = recording() && browserName === 'chromium';
+    if (record) await page.coverage.startJSCoverage({ resetOnNavigation: false });
+    await use(page);
+    if (record) {
+      const entries = await page.coverage.stopJSCoverage();
+      await recordTest(entries, { file: testInfo.file, line: testInfo.line, title: testInfo.titlePath.slice(1).join(' › ') }, impactLines);
+    }
+  },
+});
+
+export const APP = `/?seed=fixture&today=${FIXTURE_TODAY}`;
+/** A new install: no seed, so only what the app makes for itself (the fixture's date still). */
+export const EMPTY_APP = `/?today=${FIXTURE_TODAY}`;
+
+/** The app with the fixture and, with `linger`, shorter countdowns (`?linger=`) for tests that wait for them. */
+export async function openApp(page: Page, o: { linger?: number } = {}): Promise<void> {
+  await page.goto(o.linger ? `${APP}&linger=${o.linger}` : APP);
+  await expect(page.getByRole('treeitem').first()).toBeVisible();
+}
+
+/**
+ * [CMD-06] A page that must be driven by keyboard alone: any trusted mouse or pointer event fails
+ * the test.
+ */
+export const test = base.extend<{ app: Page; keyboardOnly: Page }>({
+  app: async ({ page }, use) => {
+    await page.goto(APP);
+    await expect(page.getByRole('tree')).toBeVisible();
+    await expect(page.getByRole('treeitem').first()).toBeVisible();
+    await use(page);
+  },
+  keyboardOnly: async ({ page }, use) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { __mouse: string[] };
+      w.__mouse = [];
+      for (const type of ['mousedown', 'mouseup', 'click', 'dblclick', 'pointerdown', 'contextmenu', 'wheel']) {
+        window.addEventListener(type, (e) => e.isTrusted && w.__mouse.push(type), { capture: true });
+      }
+    });
+    await page.goto(APP);
+    await expect(page.getByRole('treeitem').first()).toBeVisible();
+    await use(page);
+    expect(await page.evaluate(() => (window as unknown as { __mouse: string[] }).__mouse), 'the mouse was used').toEqual([]);
+  },
+});
+export { expect };

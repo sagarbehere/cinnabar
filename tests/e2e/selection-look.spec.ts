@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, row, taskPane as pane, test } from './support';
+import { expect, test } from './support/fixtures';
+import { row, taskPane as pane } from './support/rows';
 
 /** A computed style of the row's selection highlight (its ::before layer). */
 const before = (l: Locator, prop: string) => l.evaluate((el, p) => getComputedStyle(el, '::before').getPropertyValue(p), prop);

@@ -1,7 +1,10 @@
 // [CMD-28] Keys typed into a text field only edit the text, never reach the list's shortcuts;
 // Esc closes the innermost thing only.
 import type { Page } from '@playwright/test';
-import { entryOpen, expect, mod, row, taskPane, test } from './support';
+import { expect, test } from './support/fixtures';
+import { entryOpen } from './support/entry';
+import { mod } from './support/keys';
+import { row, taskPane } from './support/rows';
 
 const count = (page: Page) => page.getByRole('treeitem').count();
 const SHORTCUTS = ['n', 'x', 'e', 'Backspace', 'Delete', `${mod}+a`];

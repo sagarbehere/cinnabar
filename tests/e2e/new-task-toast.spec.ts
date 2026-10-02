@@ -1,4 +1,6 @@
-import { entryOpen, expect, mod, test } from './support';
+import { expect, test } from './support/fixtures';
+import { entryOpen } from './support/entry';
+import { mod } from './support/keys';
 
 
 test('[CMD-30] the toast for a new task names it, and its Undo removes that task', async ({ app: page }) => {

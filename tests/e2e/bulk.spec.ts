@@ -1,5 +1,8 @@
 import type { Page } from '@playwright/test';
-import { expect, mod, pickerOpen, row, taskPane as pane, test } from './support';
+import { expect, test } from './support/fixtures';
+import { pickerOpen } from './support/entry';
+import { mod } from './support/keys';
+import { row, taskPane as pane } from './support/rows';
 
 const field = (page: Page, label: string) => pane(page).locator('.field', { has: page.locator('.label', { hasText: new RegExp(`^${label}$`) }) });
 

@@ -22,7 +22,7 @@ describe('what end-to-end tests a path can affect (ADR 048, decisions 4 and 5)',
   it('sorts paths into kinds', () => {
     const cases: [string, PathKind][] = [
       ['docs/progress.md', 'docs'], ['docs/spec/ui.md', 'spec'], ['docs/generated/fields.md', 'docs'],
-      ['tests/e2e/inbox.spec.ts', 'e2e-test'], ['tests/e2e/support.ts', 'shared'], ['tests/e2e/helpers/keys.ts', 'shared'],
+      ['tests/e2e/inbox.spec.ts', 'e2e-test'], ['tests/e2e/support/keys.ts', 'e2e-helper'], ['tests/e2e/support.ts', 'shared'], ['tests/e2e/helpers/keys.ts', 'shared'],
       ['tests/visual/stories.spec.ts', 'visual-test'], ['packages/core/src/seed/fixture.ts', 'shared'], ['packages/filter/src/testing.ts', 'shared'],
       ['tests/integration/fixture.test.ts', 'unit-test'], ['packages/core/src/tasks.test.ts', 'unit-test'], ['tests/perf/measure.ts', 'unit-test'], ['tests/sync/harness.ts', 'unit-test'],
       ['packages/ui/src/stories/Toast.story.vue', 'story'], ['packages/ui/src/components/X.story.vue', 'story'], ['packages/ui/histoire.config.ts', 'story'],

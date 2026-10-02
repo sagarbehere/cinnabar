@@ -1,6 +1,9 @@
 // [PROP-18] A saved view that refers to a deleted property ("needs repair", [PROP-12]) must not
 // affect anything else: before this, the list stopped updating altogether.
-import { APP, entryOpen, expect, mod, pickerOpen, row, taskPane, test } from './support';
+import { APP, expect, test } from './support/fixtures';
+import { entryOpen, pickerOpen } from './support/entry';
+import { mod } from './support/keys';
+import { row, taskPane } from './support/rows';
 
 
 test('[PROP-18] with a view that needs repair, the list, counts and leaving a view keep working', async ({ page }) => {

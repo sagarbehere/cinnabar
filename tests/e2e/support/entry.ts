@@ -1,0 +1,45 @@
+// Typing into the app: the entry row for new tasks, pickers, and "Pin as view".
+import { expect, type Page } from '@playwright/test';
+import { row } from './rows';
+
+/** [CMD-27] The entry row for new tasks, once it's open and focused. */
+export async function entryOpen(page: Page) {
+  const input = page.locator('.entry-input');
+  await expect(input).toBeFocused();
+  return input;
+}
+
+/**
+ * [CMD-27] Opens the entry row with `key` (if given), types each title with ⇧Enter after it, to
+ * keep adding (ADR 026; a string starting with Tab or Shift+Tab presses that key first), then ends
+ * the entry with Esc on the empty row.
+ */
+export async function enterTasks(page: Page, titles: readonly string[], key?: string) {
+  if (key) await page.keyboard.press(key);
+  await entryOpen(page);
+  for (const t of titles) {
+    const [, indent, title] = /^(?:(Tab|Shift\+Tab) )?(.*)$/.exec(t) as unknown as [string, string | undefined, string];
+    if (indent) await page.keyboard.press(indent);
+    await page.keyboard.type(title);
+    await page.keyboard.press('Shift+Enter');
+    await expect(row(page, title)).toBeVisible();
+    await entryOpen(page);
+  }
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.entry-input')).toHaveCount(0);
+}
+
+/** Waits until a picker is open with its input focused (as a person would see it before typing). */
+export async function pickerOpen(page: Page, name?: string) {
+  await expect(page.getByRole('combobox', name ? { name } : {})).toBeFocused();
+}
+
+/** "Pin as view" on a task from its right-click menu, into the sidebar group `group`; ends on the new view. */
+export async function pinAsView(page: Page, title: string, group: string): Promise<void> {
+  await row(page, title).click({ button: 'right' });
+  await page.getByRole('menu', { name: 'Task actions' }).getByRole('menuitem', { name: 'Pin as view' }).click();
+  await pickerOpen(page, 'Pin as view');
+  await page.keyboard.type(group);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+}

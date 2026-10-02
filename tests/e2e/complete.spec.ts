@@ -1,5 +1,8 @@
 import type { Page } from '@playwright/test';
-import { expect, mod, openApp, pickerOpen, row, test } from './support';
+import { expect, openApp, test } from './support/fixtures';
+import { pickerOpen } from './support/entry';
+import { mod } from './support/keys';
+import { row } from './support/rows';
 
 /** Countdowns long enough that a task gone within the expect timeout left at once, not when its ring ended. */
 const LONG_LINGER = 60_000;

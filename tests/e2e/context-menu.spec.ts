@@ -1,5 +1,8 @@
 import type { Page } from '@playwright/test';
-import { enterTasks, expect, pickerOpen, row, shownKeys, test } from './support';
+import { expect, test } from './support/fixtures';
+import { enterTasks, pickerOpen } from './support/entry';
+import { row } from './support/rows';
+import { shownKeys } from './support/shown-keys';
 
 // The menu shows each key the way this platform writes it (⇧N and ⌫ on macOS, Shift+N and Backspace elsewhere).
 const key = (keys: string) => shownKeys(keys).replace(/\+/g, '\\+');

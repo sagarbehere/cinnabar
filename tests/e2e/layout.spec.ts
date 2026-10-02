@@ -1,5 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
-import { APP, EMPTY_APP, expect, importFile, largeExport, listRowCount, mod, row, taskPane, test } from './support';
+import { APP, expect, test } from './support/fixtures';
+import { mod } from './support/keys';
+import { row, taskPane } from './support/rows';
 
 const box = async (locator: Locator) => (await locator.boundingBox())!;
 const css = (locator: Locator, prop: string) => locator.evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), prop);
@@ -134,22 +136,7 @@ test.describe('accessibility', () => {
   });
 });
 
-test.describe('state and scale', () => {
-  test('[UI-29] the list is virtualized', async ({ page }) => {
-    const file = await largeExport(2000); // built through core in Node, loaded through import (ADR 056)
-    await page.goto(EMPTY_APP);
-    await expect(page.getByRole('button', { name: 'Inbox' })).toBeVisible();
-    await importFile(page, file);
-    await page.keyboard.press('Escape'); // back from Settings to the list
-    await page.keyboard.press(`${mod}+5`); // Someday: few; Anytime (⌘4) has many tasks without a do date
-    await page.keyboard.press(`${mod}+4`);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anytime');
-    // The heading changes a moment before the new list loads: wait for the rows.
-    const total = () => listRowCount(page);
-    await expect.poll(total, { timeout: 15_000 }).toBeGreaterThan(900); // 979 rows in Anytime from the 2,000-task seed
-    expect(await page.getByRole('treeitem').count()).toBeLessThan(80); // only about a screenful is in the DOM
-  });
-
+test.describe('state', () => {
   test('[SYNC-04] with sync disabled the app makes no network connections', async ({ page }) => {
     await page.addInitScript(() => {
       const w = window as unknown as { __sockets: number; WebSocket: typeof WebSocket };

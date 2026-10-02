@@ -1,5 +1,8 @@
 import type { Page } from '@playwright/test';
-import { expect, mod, pinAsView, row, test } from './support';
+import { expect, test } from './support/fixtures';
+import { pinAsView } from './support/entry';
+import { mod } from './support/keys';
+import { row } from './support/rows';
 
 const dialog = (page: Page) => page.getByRole('alertdialog');
 const toast = (page: Page) => page.getByRole('status');

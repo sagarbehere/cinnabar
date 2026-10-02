@@ -1,10 +1,12 @@
 // ADR 042: what the chooser needs, from git and the cache: the changes since the map's commit (the
-// working tree, staged or not, new files included), the map and its age, and the test sources.
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+// working tree, staged or not, new files included), the map and its age, the test sources, and what
+// each spec loads in Node (ADR 058).
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, posix } from 'node:path';
 import { git } from '../lib/git';
 import type { ChooseInput, FileChange, Hunk, ImpactMap } from './choose';
+import { nodeClosure, type PackageExports } from './imports';
 import { mapFile } from './paths';
 
 export function readMap(): ImpactMap | null {
@@ -84,9 +86,37 @@ export function gather(repo: string): ChooseInput & { base: string; tree: string
     if (c.status !== 'added' && /\.(vue|ts|js)$/.test(old)) c.oldText = git(['show', `${from}:${old}`], { cwd: repo, raw: true });
     if (c.status !== 'deleted' && /\.(ts|js)$/.test(c.path)) c.newText = readFileSync(join(repo, c.path), 'utf8');
   }
+  const { testSources, nodeLoads } = testFiles(repo);
+  return { map, mapAge, changes, testSources, nodeLoads, base: from, tree };
+}
+
+/** `@cinnabar/<pkg>[/sub]` → its file, from each workspace package's `exports` (what Node resolves). */
+export function workspaceExports(repo: string): PackageExports {
+  const out: PackageExports = {};
+  for (const dir of readdirSync(join(repo, 'packages'))) {
+    const file = join(repo, 'packages', dir, 'package.json');
+    if (!existsSync(file)) continue;
+    const pkg = JSON.parse(readFileSync(file, 'utf8')) as { name: string; exports?: Record<string, string> };
+    for (const [sub, target] of Object.entries(pkg.exports ?? {})) out[pkg.name + sub.slice(1)] = posix.join('packages', dir, target);
+  }
+  return out;
+}
+
+/** The specs' and helpers' text, and each spec's Node closure (ADR 058). */
+export function testFiles(repo: string): Pick<ChooseInput, 'testSources' | 'nodeLoads'> {
   const testSources: Record<string, string> = {};
   for (const f of readdirSync(join(repo, 'tests/e2e'))) {
     if (f.endsWith('.spec.ts')) testSources[`tests/e2e/${f}`] = readFileSync(join(repo, 'tests/e2e', f), 'utf8');
   }
-  return { map, mapAge, changes, testSources, base: from, tree };
+  for (const f of readdirSync(join(repo, 'tests/e2e/support'))) {
+    if (f.endsWith('.ts')) testSources[`tests/e2e/support/${f}`] = readFileSync(join(repo, 'tests/e2e/support', f), 'utf8');
+  }
+  const io = {
+    exports: workspaceExports(repo),
+    exists: (path: string) => existsSync(join(repo, path)) && statSync(join(repo, path)).isFile(),
+    read: (path: string) => testSources[path] ?? readFileSync(join(repo, path), 'utf8'),
+  };
+  const nodeLoads: Record<string, string[]> = {};
+  for (const spec of Object.keys(testSources).filter((f) => f.endsWith('.spec.ts'))) nodeLoads[spec] = nodeClosure(spec, io);
+  return { testSources, nodeLoads };
 }

@@ -2,7 +2,9 @@
 // when there is no database to use, which clears itself when another version closes. Each message is
 // found by its text: in WebKit the "can't store data permanently" banner shows too.
 import type { Page } from '@playwright/test';
-import { expect, row, storageFault, test } from './support';
+import { expect, test } from './support/fixtures';
+import { storageFault } from './support/device';
+import { row } from './support/rows';
 import { APP_DISPLAY_NAME as APP_NAME } from '../../packages/core/src/app-info';
 
 const RUNTIME = `Something went wrong saving your data. Recent changes may not be saved. Quit and reopen ${APP_NAME}.`;

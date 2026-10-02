@@ -1,7 +1,10 @@
 // Editing a task in its row (ADR 040): a second click or Enter, quick entry, and the task's own
 // fields as tints after the title.
 import type { Page } from '@playwright/test';
-import { expect, mod, row, storedTask, syncedChange, taskPane, test } from './support';
+import { expect, test } from './support/fixtures';
+import { storedTask, syncedChange } from './support/device';
+import { mod } from './support/keys';
+import { row, taskPane } from './support/rows';
 
 /** Longer than the wait for a second click ([UI-55], [UI-69]). */
 const PAST_WAIT = 700;

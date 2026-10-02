@@ -1,5 +1,9 @@
 import type { Page } from '@playwright/test';
-import { enterTasks, expect, lingerMs, mod, openApp, pickerOpen, row, test } from './support';
+import { expect, openApp, test } from './support/fixtures';
+import { enterTasks, pickerOpen } from './support/entry';
+import { mod } from './support/keys';
+import { row } from './support/rows';
+import { lingerMs } from './support/timing';
 
 const LINGER = lingerMs(700);
 

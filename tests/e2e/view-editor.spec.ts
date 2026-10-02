@@ -1,4 +1,6 @@
-import { expect, mod, pickerOpen, test } from './support';
+import { expect, test } from './support/fixtures';
+import { pickerOpen } from './support/entry';
+import { mod } from './support/keys';
 
 test.describe('view editor', () => {
   test('[UI-20] [UI-21] the view options button opens the editor; Builder and Text edit the same filter; saving applies it', async ({ app: page }) => {

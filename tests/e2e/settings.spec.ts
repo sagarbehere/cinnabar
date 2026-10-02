@@ -1,4 +1,7 @@
-import { EMPTY_APP, expect, importFile, mod, syncedChange, test } from './support';
+import { EMPTY_APP, expect, test } from './support/fixtures';
+import { syncedChange } from './support/device';
+import { importFile } from './support/import';
+import { mod } from './support/keys';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
 
 test.describe('settings', () => {

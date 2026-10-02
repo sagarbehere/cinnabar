@@ -34,20 +34,22 @@ export const PERF_TEST_GLOBS = ['tests/perf/**/*.test.ts'];
  * What a path is, for deciding which end-to-end tests it can affect (ADR 048, decision 4):
  * - `docs`, `spec`: documentation (`docs/spec/` holds the rules);
  * - `e2e-test`: an end-to-end spec file; `visual-test`: the snapshot tests and their images;
- * - `shared`: ground every end-to-end test stands on (dependencies, configs, support files, fixtures,
- *   the storage schema, any CSS): everything runs;
+ * - `e2e-helper`: an end-to-end helper module (`tests/e2e/support/`): the specs that load it run (ADR 058);
+ * - `shared`: ground every end-to-end test stands on (dependencies, configs, other files under
+ *   `tests/e2e/`, fixtures, the storage schema, any CSS): everything runs;
  * - `app`: code the web app runs; `story`: a story, seen only by the snapshots;
  * - `unit-test`: unit, integration and perf tests; `tooling`: scripts, hooks, CI, repo docs;
  * - `not-in-e2e`: product code the web app's end-to-end tests never load (the Tauri shell, other apps);
  * - `unknown`: nothing above, so everything runs.
  */
-export type PathKind = 'docs' | 'spec' | 'e2e-test' | 'visual-test' | 'shared' | 'app' | 'story' | 'unit-test' | 'tooling' | 'not-in-e2e' | 'unknown';
+export type PathKind = 'docs' | 'spec' | 'e2e-test' | 'e2e-helper' | 'visual-test' | 'shared' | 'app' | 'story' | 'unit-test' | 'tooling' | 'not-in-e2e' | 'unknown';
 
 /** First match wins. */
 const KINDS: readonly [RegExp, PathKind][] = [
   [/^docs\/spec\//, 'spec'],
   [/^docs\//, 'docs'],
   [/^tests\/e2e\/.+\.spec\.ts$/, 'e2e-test'],
+  [/^tests\/e2e\/support\/.+\.ts$/, 'e2e-helper'],
   [/^tests\/e2e\//, 'shared'],
   // The seed datasets and the shared fixture data: every end-to-end test runs on them (ADR 050).
   [/^packages\/core\/src\/seed\/|^packages\/filter\/src\/testing\.ts$/, 'shared'],

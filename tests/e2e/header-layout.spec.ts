@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test';
-import { expect, mod, row, test } from './support';
+import { expect, test } from './support/fixtures';
+import { mod } from './support/keys';
+import { row } from './support/rows';
 
 
 /** The header's title block and its pill/options never overlap, and nothing leaves the header. */

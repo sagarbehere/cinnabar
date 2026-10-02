@@ -63,7 +63,7 @@ describe('ownership signatures (ADR 046)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'e2e-storage');
     const text = "await storage.query({ sql: 'SELECT 1', params: [] });\nawait storage.mutate([]);\nawait storedTask(page, 'x');";
     expect(scanFile('tests/e2e/x.spec.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
-    expect(signaturesFor('tests/e2e/support.ts', sig)).toEqual([]);
+    expect(signaturesFor('tests/e2e/support/device.ts', sig)).toEqual([]);
   });
 
   it('a doc comment right after another is flagged: one has lost its declaration (found three times on 2026-10-02)', () => {

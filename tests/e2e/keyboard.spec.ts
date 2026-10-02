@@ -1,5 +1,8 @@
 import type { Page } from '@playwright/test';
-import { activeTitle, entryOpen, expect, mod, pickerOpen, row, test } from './support';
+import { expect, test } from './support/fixtures';
+import { entryOpen, pickerOpen } from './support/entry';
+import { mod } from './support/keys';
+import { activeTitle, row } from './support/rows';
 
 
 /** Moves the keyboard cursor down until it's on a task. */

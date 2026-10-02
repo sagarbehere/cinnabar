@@ -1,7 +1,11 @@
 // [UI-53] A refresh (here, a simulated synced change, [SYNC-03]) arriving while the user is in the
 // middle of something: each test checks that what the user was doing survives.
 import type { Page } from '@playwright/test';
-import { entryOpen, expect, mod, pickerOpen, row, syncedChange, taskPane as pane, test } from './support';
+import { expect, test } from './support/fixtures';
+import { syncedChange } from './support/device';
+import { entryOpen, pickerOpen } from './support/entry';
+import { mod } from './support/keys';
+import { row, taskPane as pane } from './support/rows';
 
 
 /** A synced change to the very task being edited (another device sets its time of day). */

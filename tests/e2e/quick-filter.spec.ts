@@ -1,5 +1,9 @@
 import type { Page } from '@playwright/test';
-import { APP, expect, lingerMs, mod, pickerOpen, row, test } from './support';
+import { APP, expect, test } from './support/fixtures';
+import { pickerOpen } from './support/entry';
+import { mod } from './support/keys';
+import { row } from './support/rows';
+import { lingerMs } from './support/timing';
 
 const bar = (page: Page) => page.getByRole('search', { name: 'Quick filter' });
 const field = (page: Page) => bar(page).getByRole('textbox', { name: 'Quick filter' });

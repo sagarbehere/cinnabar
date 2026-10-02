@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
-import { expect, mod, test } from './support';
+import { expect, test } from './support/fixtures';
+import { mod } from './support/keys';
 
 // Today grouped by do date (today Sun 27 Sep): "Send invoice" on Thu 24 and "Pay property tax" on
 // Sun 27 are both subtasks of Finances, so Finances appears in two day groups.

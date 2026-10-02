@@ -17,6 +17,16 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-02: the E2E helpers split by job, and the chooser follows what a spec loads in Node (ADR 058)
+
+- **Issue:** `verify:fast` ran every end-to-end test in 50 of its 67 logged runs (median 156 s, against 38 s for a chosen subset); 25 of those only because `tests/e2e/support.ts` changed, which ADR 042 had listed as shared ground when it was small. Measured while writing ADR 058: a change to `packages/storage/src/sqlite-adapter.ts` chose no end-to-end test, though [UI-29]'s test runs it in Node to build its dataset.
+  - **Class:** a "runs everything" rule kept after the file it named grew to hold many jobs (R-41 gathered every helper into it); and an impact map that sees only one of the two places test code runs (the browser, not Node).
+  - **Guidance change:** ADR 058: one helper module per job in `tests/e2e/support/`, a path kind `e2e-helper`, and each spec's Node closure (`nodeClosure()` in `scripts/test-impact/imports.ts`) chooses it, with the escape case tested first and checked to fail without the new route. For any shared-ground rule: read the run log's reasons (`runs.jsonl`) now and then; a path that keeps forcing full runs is a candidate to split, not a cost to accept. For any coverage-based choice: ask where else the tests run code that the recording doesn't see.
+- **Issue:** no configuration type-checks the end-to-end specs and helpers: Playwright only strips their types. A one-off check while splitting found `tests/e2e/complete.spec.ts:101` (a `PointerEventInit` with `undefined` coordinates under `exactOptionalPropertyTypes`) and `import.meta.env` unknown in `apps/app/src/dev.ts` when seen from Node.
+  - **Class:** a guard rail (the type checker) that doesn't cover a kind of code, so its errors go unseen.
+  - **Guidance change:** **proposal to the owner:** add a `tsconfig.e2e.json` for `tests/e2e/` (with Vite's client types) to `npm run typecheck`, fixing the two errors in the same commit. Not done here: it is a new check on every commit.
+- **Commit:** this unit's commit (ADR 058).
+
 ## 2026-10-02: R-46, R-23 and R-17's contract, one change signal (ADR 057)
 
 - **Issue:** the app learned of changes by comparing `max(updatedAt)` values. Measured on two Evolu replicas: an edit made offline on one, stamped before the other's newest change, arrived without the signal firing (R-46); `sidebar_group` wasn't watched at all. Every command also refreshed twice, and every refresh ran the repairs, so reading wrote (R-23).

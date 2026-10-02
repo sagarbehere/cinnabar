@@ -55,8 +55,10 @@ export interface ChooseInput {
   /** Commits from the map's commit to HEAD; null if the map's commit isn't an ancestor of HEAD. */
   mapAge: number | null;
   changes: FileChange[];
-  /** The current end-to-end test files' text, by repo-relative path. */
+  /** The current end-to-end spec and helper files' text, by repo-relative path. */
   testSources: Record<string, string>;
+  /** [ADR 058] Each spec's Node closure: every repo file it loads in Node (helpers, the code they run), by spec path. */
+  nodeLoads: Record<string, readonly string[]>;
 }
 
 export interface Choice {
@@ -151,6 +153,7 @@ function runsEverything(c: FileChange, map: ImpactMap | null): string | null {
     if (map?.unreadable?.includes(p)) return `${p} ran without a usable source map when the map was recorded, so which tests ran it isn't known`;
     const kind = pathKind(p);
     if (kind === 'shared') return `${p} is shared by every test`;
+    if (kind === 'e2e-helper' && (c.status === 'deleted' || c.status === 'renamed')) return `${p} was ${c.status}: which specs loaded it isn't known`;
     if (kind === 'unknown' && !map?.mappable[p]) return `${p}: no rule says which tests it can affect`;
   }
   return null;
@@ -221,13 +224,31 @@ function specChange(p: Picked, c: FileChange): void {
   for (const id of ids) tested(p, `spec rule [${id}] changed`, p.map.tests.filter((t) => t.title.includes(`[${id}]`)));
 }
 
-/** Test files that mention text the change removed (tests find elements by their visible names). */
-function byRemovedText(p: Picked, testSources: Record<string, string>): void {
+const specsLoading = (nodeLoads: ChooseInput['nodeLoads'], file: string) => Object.keys(nodeLoads).filter((spec) => nodeLoads[spec]?.includes(file));
+
+/** [ADR 058] Specs that load a changed file in Node (a helper, or code a helper runs), which the map can't see. */
+function byNodeLoads(p: Picked, c: FileChange, nodeLoads: ChooseInput['nodeLoads']): void {
+  for (const path of paths(c)) {
+    for (const spec of specsLoading(nodeLoads, path)) {
+      if (p.files.has(spec)) continue;
+      p.files.add(spec);
+      p.reasons.push(`${spec} loads ${path} in Node`);
+    }
+  }
+}
+
+/**
+ * Test files that mention text the change removed (tests find elements by their visible names); a
+ * helper that mentions it counts for the specs that load it (ADR 058).
+ */
+function byRemovedText(p: Picked, input: ChooseInput): void {
   for (const text of p.removedTexts) {
-    for (const [file, source] of Object.entries(testSources)) {
-      if (source.includes(text) && !p.files.has(file)) {
-        p.files.add(file);
-        p.reasons.push(`${file} mentions changed text “${text}”`);
+    for (const [file, source] of Object.entries(input.testSources)) {
+      if (!source.includes(text)) continue;
+      const specs = pathKind(file) === 'e2e-helper' ? specsLoading(input.nodeLoads, file) : [file];
+      for (const spec of specs.filter((x) => !p.files.has(x))) {
+        p.files.add(spec);
+        p.reasons.push(spec === file ? `${file} mentions changed text “${text}”` : `${spec} loads ${file}, which mentions changed text “${text}”`);
       }
     }
   }
@@ -269,6 +290,7 @@ export function choose(input: ChooseInput): Choice {
   // ADR 048, decision 8: spec IDs choose tests only alongside app code, as a second route to it.
   const withCode = changes.some(isApp);
   for (const c of changes) {
+    byNodeLoads(p, c, input.nodeLoads);
     const kind = pathKind(c.path);
     if (kind === 'e2e-test') {
       if (c.status !== 'deleted') {
@@ -278,9 +300,10 @@ export function choose(input: ChooseInput): Choice {
     } else if (kind === 'spec') {
       if (withCode) specChange(p, c);
     } else if (isApp(c)) appChange(p, c);
-    // Anything else (docs, stories, unit tests, tooling, the Tauri shell) runs no end-to-end test.
+    // Anything else (docs, stories, unit tests, tooling, the Tauri shell) runs no end-to-end test,
+    // unless a spec loads it in Node (byNodeLoads): a helper, or the recording code.
   }
-  byRemovedText(p, input.testSources);
+  byRemovedText(p, input);
 
   const fileTests = map.tests.filter((t) => p.files.has(t.file) && !p.tests.has(t.id)).length;
   for (const t of map.tests) if (p.files.has(t.file)) p.tests.delete(t.id);
