@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-02: the large dataset through import (ADR 056)
+
+- **Issue:** the guidance log proposed seeding in batches to speed up [UI-29]'s test (the 2026-10-02 `verify:fast` entry), and the owner agreed. Measured before building: 71% of the seeding time on Evolu is reads core makes while creating each task, 27% writes, so batching would have saved at most a quarter, at the cost of changing every command's write path. The owner chose instead to build the dataset in Node and import it: the test went from 16.8 s to 3.3 s, with 2,000 tasks instead of 600.
+  - **Class:** a speed-up proposed from a guess about where the time goes.
+  - **Guidance change:** for any performance proposal, measure where the time goes (count and time the calls) before proposing the fix, and put the numbers in the proposal. Here the measurement is in ADR 056.
+  - **Commit:** the ADR 056 commit.
+
 ## 2026-10-02: R-22, pinned targets (ADR 055)
 
 - **Issue:** a queued command built its context when its turn came, from the live selection (`context()` defaulted to `state.selection`), while a click changed the selection at once, outside the queue. Notes typed in the detail pane, a row's checkbox, a key pressed before a click: each acted on the row clicked after it whenever the queue was busy. The three E2E tests in `queue.spec.ts` fail on the old code. The review listed five call sites; there were more: the UI actions a command calls (`startRename`, `setExpanded`, `promptNewTask`, `openPicker`), what is picked in a picker, and the answer to the [TREE-11] question all read the live selection inside the job.

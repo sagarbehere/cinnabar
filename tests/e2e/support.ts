@@ -2,7 +2,11 @@
 import { expect, test as playwright, type Page } from '@playwright/test';
 import type { StoredTask } from '../../apps/app/src/dev';
 import { formatKeys } from '../../packages/core/src/commands/registry';
+import { createContext, systemClock } from '../../packages/core/src/context';
+import { exportData, type ExportFile } from '../../packages/core/src/export';
+import { seedLarge } from '../../packages/core/src/seed';
 import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
+import { createSqliteAdapter } from '../../packages/storage/src/sqlite-adapter';
 import { newWorkerCoverage, recordTest, recording, recordWorker, type WorkerCoverage } from '../../scripts/test-impact/record';
 
 /**
@@ -124,6 +128,27 @@ export async function syncedChange(page: Page, o: { title?: string; values?: Rec
 /** [UI-73] Raises a storage fault as the database would report it, or clears it (`null`): the dev hook in `dev.ts`. */
 export async function storageFault(page: Page, kind: 'needs-newer-version' | 'other-version-open' | 'runtime' | 'sync' | null) {
   await page.evaluate((k) => (window as unknown as { __fault: (kind: string | null) => void }).__fault(k), kind);
+}
+
+/**
+ * [UI-29] The large dataset (ADR 050), built through core in Node on the SQLite stand-in and exported
+ * (ADR 056): `importFile` loads it in seconds, where seeding in the browser takes ~20 ms a task.
+ */
+export async function largeExport(tasks: number): Promise<ExportFile> {
+  const storage = createSqliteAdapter();
+  await seedLarge(storage, { tasks });
+  return exportData(createContext({ storage, device: 'mac-studio', clock: systemClock }));
+}
+
+/** Imports a file into an empty account through Settings → Data, as a user would ([EXP-02]); resolves once the toast says so. */
+export async function importFile(page: Page, file: ExportFile): Promise<void> {
+  await page.keyboard.press(`${mod}+,`);
+  const settings = page.getByRole('region', { name: 'Settings' });
+  await settings.getByRole('button', { name: 'Data' }).click();
+  const chooser = page.waitForEvent('filechooser');
+  await settings.getByRole('button', { name: 'Import into an empty account: choose a file' }).click();
+  await (await chooser).setFiles({ name: 'export.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) });
+  await expect(page.getByRole('status')).toContainText('Imported', { timeout: 30_000 });
 }
 
 /**

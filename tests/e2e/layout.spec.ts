@@ -1,6 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { APP, expect, listRowCount, mod, row, taskPane, test } from './support';
-import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
+import { APP, EMPTY_APP, expect, importFile, largeExport, listRowCount, mod, row, taskPane, test } from './support';
 
 const box = async (locator: Locator) => (await locator.boundingBox())!;
 const css = (locator: Locator, prop: string) => locator.evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), prop);
@@ -137,15 +136,17 @@ test.describe('accessibility', () => {
 
 test.describe('state and scale', () => {
   test('[UI-29] the list is virtualized', async ({ page }) => {
-    test.setTimeout(90_000); // covers its own waits below (60 s to seed, 15 s for the list), not the default 30 s
-    await page.goto(`/?seed=large&today=${FIXTURE_TODAY}`);
-    await expect(page.getByRole('treeitem').first()).toBeVisible({ timeout: 60_000 }); // seeding 600 tasks through core: ~13 s on the Mac
+    const file = await largeExport(2000); // built through core in Node, loaded through import (ADR 056)
+    await page.goto(EMPTY_APP);
+    await expect(page.getByRole('button', { name: 'Inbox' })).toBeVisible();
+    await importFile(page, file);
+    await page.keyboard.press('Escape'); // back from Settings to the list
     await page.keyboard.press(`${mod}+5`); // Someday: few; Anytime (⌘4) has many tasks without a do date
     await page.keyboard.press(`${mod}+4`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anytime');
     // The heading changes a moment before the new list loads: wait for the rows.
     const total = () => listRowCount(page);
-    await expect.poll(total, { timeout: 15_000 }).toBeGreaterThan(120); // 157 tasks match Anytime in the 600-task seed
+    await expect.poll(total, { timeout: 15_000 }).toBeGreaterThan(900); // 979 rows in Anytime from the 2,000-task seed
     expect(await page.getByRole('treeitem').count()).toBeLessThan(80); // only about a screenful is in the DOM
   });
 

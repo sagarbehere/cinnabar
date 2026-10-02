@@ -1,6 +1,6 @@
 # 050. Seed datasets live in core and are built through its Tx functions
 
-- Status: accepted (by owner, 2026-10-01: Q22 of `docs/reviews/2026-10-01-decisions.md`, whose recommendation the owner accepted in advance; this ADR records it)
+- Status: accepted (by owner, 2026-10-01: Q22 of `docs/reviews/2026-10-01-decisions.md`, whose recommendation the owner accepted in advance; this ADR records it); decision 5 amended by [056](056-large-dataset-through-import.md)
 - Date: 2026-10-02
 
 ## Context

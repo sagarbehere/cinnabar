@@ -51,12 +51,13 @@
 | [047](047-review-each-unit-of-work-before-push.md) | Review each unit of work before it is pushed, not each commit | accepted |
 | [048](048-what-the-test-tiers-run.md) | What the test tiers run: the chooser's holes, docs-only runs, and retries | accepted |
 | [049](049-sync-test-harness-and-adapter-contract.md) | Testing on Evolu: an adapter contract, two-replica sync tests, and tests that read through core | accepted |
-| [050](050-seed-datasets-live-in-core.md) | Seed datasets live in core and are built through its Tx functions | accepted |
+| [050](050-seed-datasets-live-in-core.md) | Seed datasets live in core and are built through its Tx functions | accepted; amended by 056 |
 | [051](051-performance-budget-runs-alone.md) | The performance budget runs alone in the full run, and opening a view gets 150 ms | accepted |
 | [052](052-where-errors-are-shown.md) | Where errors are shown: a screen only without a database, a banner for storage faults, `report()` for the rest | accepted |
 | [053](053-one-serial-queue.md) | Input and commands run through one serial queue | accepted; amended by 055 |
 | [054](054-the-commit-hook-checks-verify-fast.md) | The commit hook checks that `verify:fast` passed on what is committed | accepted |
 | [055](055-pinned-targets.md) | A command acts on the target pinned when it was queued | accepted |
+| [056](056-large-dataset-through-import.md) | The browser gets the large dataset through import | accepted |
 
 ## Rules
 
