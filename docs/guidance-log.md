@@ -17,6 +17,17 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-02: a commit after a failed `verify:fast`, and a wait longer than its test
+
+- **Issue:** I committed the ADR 052/053 docs after `verify:fast` failed. The command was `npm run verify:fast | grep … && git commit`: the `&&` read grep's exit code, not verify's. It is the same mistake as the R-40 step 4 entry, by a different route (a pipe instead of `;`).
+  - **Class:** a gate whose exit code is hidden by what follows it in the shell.
+  - **Guidance change:** the R-40 entry said "`&&`, never `;`"; that wasn't enough. The rule is: **the gate's own exit code decides**, so redirect its output to a file (`npm run verify:fast > log && git commit`) and never pipe it. **Proposal to the owner:** have the `pre-commit` hook check that the run log holds a passed `verify:fast` for the tree being committed (the run log records the tree), so no shell construction can skip the gate. The commit was docs only and the failure (next issue) wasn't caused by it.
+  - **Commit:** the commit after 275f826.
+- **Issue:** that failure was [UI-29] (`layout.spec.ts:139`): since R-39 it waits up to 60 s for the 600-task seed, inside the default 30 s test timeout, so the inner limit could never apply. It took 25.7 s alone and failed under load.
+  - **Class:** a wait longer than the test that contains it (found by R-39's change, not by any check); and a slower test reported as SLOWER three runs in a row without anyone acting on it.
+  - **Guidance change:** the test sets its own timeout to cover its waits. No other E2E test has an inner wait over 30 s (searched). A SLOWER line that repeats is acted on at once, not left for the summary. Proposal for the test report: the seeder could batch its writes (one transaction per many tasks), which needs `Tx` to see its own writes for order keys; that would bring [UI-29] back to ~5 s.
+  - **Commit:** the commit after 275f826.
+
 ## 2026-10-02: R-42, the visual run
 
 - **Issue:** the stories were built twice per visual run (`scripts/visual.ts` and the config's `webServer`), and each snapshot waited a fixed 150 ms (R-42). Replacing the wait with nothing passed three runs, but would let `--update` record a story before it was drawn: Playwright saves once two screenshots in a row match, and a blank page matches itself. My first replacement (`#app` not empty) failed on stories with no text, because `toBeEmpty` looks at text.

@@ -137,6 +137,7 @@ test.describe('accessibility', () => {
 
 test.describe('state and scale', () => {
   test('[UI-29] the list is virtualized', async ({ page }) => {
+    test.setTimeout(90_000); // covers its own waits below (60 s to seed, 15 s for the list), not the default 30 s
     await page.goto(`/?seed=large&today=${FIXTURE_TODAY}`);
     await expect(page.getByRole('treeitem').first()).toBeVisible({ timeout: 60_000 }); // seeding 600 tasks through core: ~13 s on the Mac
     await page.keyboard.press(`${mod}+5`); // Someday: few; Anytime (⌘4) has many tasks without a do date
