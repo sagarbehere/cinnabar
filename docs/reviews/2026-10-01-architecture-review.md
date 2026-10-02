@@ -1152,7 +1152,7 @@ The smaller disagreements are listed with the finding they belong to: R-11 (chip
 - **Tests:** the contract suite itself.
 
 #### R-41 E2E helpers are copied between spec files and have drifted; scripts parse the same things differently
-- **Status:** done, 2026-10-02. E2E: one helper each in `tests/e2e/support.ts` (`mod`, `shownKeys`, `openApp`, `taskPane`, `pinAsView`, `listRowCount`, `storedTask`, `syncedChange`), and no spec asks `process.platform` or `__todos` (their signatures now at zero). Scripts: `scripts/lib/` holds paths (and the unit-test globs Vitest uses), git, spec IDs, test ids (`runlog.ts`), medians and the report window. Kept as one file, `support.ts`, rather than a `support/` folder: it is under the size limit and one file is one place.
+- **Status:** done, 2026-10-02. E2E: one helper each in `tests/e2e/support.ts` (`mod`, `shownKeys`, `openApp`, `taskPane`, `pinAsView`, `listRowCount`, `storedTask`, `syncedChange`), and no spec asks `process.platform` or `__todos` (their signatures now at zero). Scripts: `scripts/lib/` holds paths (and the unit-test globs Vitest uses), git, spec IDs, medians and the report window; test ids have one builder, `testId` in `scripts/test-impact/runlog.ts`. Left: the app URL written out in `phase3.spec.ts:240` (with R-42's split of that file); `taskPane()` finds the detail and the bulk pane alike until Q12 gives them one landmark. Kept as one file, `support.ts`, rather than a `support/` folder: it is under the size limit and one file is one place.
 - **Severity:** debt.
 - **Evidence: E2E helpers**
   - The synced-write helper is copied: `tests/e2e/refresh.spec.ts:10-19` and `support.ts:80-89`.

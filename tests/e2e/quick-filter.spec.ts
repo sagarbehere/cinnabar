@@ -97,7 +97,7 @@ test.describe('quick filter', () => {
 });
 
 test.describe('help', () => {
-    const help = (page: Page) => page.getByRole('region', { name: 'Help: Filter syntax' });
+  const help = (page: Page) => page.getByRole('region', { name: 'Help: Filter syntax' });
 
   test('[UI-60] "Syntax" opens Filter syntax beside the list; reading it changes nothing; Esc and × close it', async ({ app: page }) => {
     await page.keyboard.press('f');

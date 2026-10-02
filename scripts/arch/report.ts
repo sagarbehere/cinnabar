@@ -3,6 +3,7 @@
  * has moved, the reasoned exceptions by rule, and whether a periodic architecture review is due.
  */
 import { readFileSync } from 'node:fs';
+import { daysBefore, median, REPORT_DAYS } from '../lib/stats';
 import { join } from 'node:path';
 import { git, gitLines } from '../lib/git';
 import { describe, total, type Counts } from './baseline';
@@ -19,15 +20,14 @@ function history(repo: string): { date: string; total: number }[] {
   });
 }
 
-/** ADR 047: what the reviews before a push cost and find, over the last 30 days. */
+/** ADR 047: what the reviews before a push cost and find, over the report window. */
 function reviewLines(today: string): string[] {
-  const since = new Date(Date.parse(today) - 30 * 86_400_000).toISOString();
+  const since = daysBefore(new Date(Date.parse(today)));
   const recent = readReviewLog().filter((r) => r.at >= since);
   if (!recent.length) return ['  reviews before push: none recorded yet'];
   const pushes = new Set(recent.map((r) => r.base)).size;
-  const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] ?? 0;
   return [
-    `  reviews before push (30 days): ${recent.length} passes for ${pushes} units of work; median ${median(recent.map((r) => r.lines))} lines reviewed, ${median(recent.map((r) => r.blocking))} findings to fix per pass`,
+    `  reviews before push (${REPORT_DAYS} days): ${recent.length} passes for ${pushes} units of work; median ${median(recent.map((r) => r.lines))} lines reviewed, ${median(recent.map((r) => r.blocking))} findings to fix per pass`,
   ];
 }
 

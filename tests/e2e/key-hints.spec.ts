@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, mod, pickerOpen, row, shownKeys, taskPane, test } from './support';
 
 // Keys are written the way this platform writes them (⌫ and ⌘ on macOS, Backspace and Ctrl elsewhere).
-const k = (keys: string) => shownKeys(keys);
+const k = shownKeys;
 const titled = (page: Page, title: string) => page.locator(`[title="${title.replace(/"/g, '\\"')}"]`);
 
 test.describe('key hints', () => {
