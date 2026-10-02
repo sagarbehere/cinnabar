@@ -43,7 +43,7 @@ export async function createReplicas(names: readonly string[]): Promise<Replicas
     const opened = await openEvoluNode({
       appName: `sync-${name}`, relays: [relay.url], dir: tmpdir(), memoryOnly: true, isolated: true,
       ...(mnemonic ? { mnemonic } : {}),
-      onError: (e) => void errors.push(`${name}: ${JSON.stringify(e)}`),
+      onFault: (f) => void (f && errors.push(`${name}: ${JSON.stringify(f.detail)}`)),
     });
     mnemonic ??= opened.mnemonic;
     devices[name] = coreOn(opened.adapter, { device: name }, clock);

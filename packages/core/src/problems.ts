@@ -1,0 +1,20 @@
+// [UI-73] What the app says when storage or a command fails (ADR 052): the wording the spec defines.
+import { APP_DISPLAY_NAME } from './app-info';
+
+/** Why there is no database to use: the window shows only this. */
+export type FatalProblem = 'cannot-open' | 'needs-newer-version' | 'other-version-open';
+
+export const FATAL_TEXT: Record<FatalProblem, string> = {
+  'cannot-open': `${APP_DISPLAY_NAME} couldn’t open your data.`,
+  'needs-newer-version': `Your data needs a newer version of ${APP_DISPLAY_NAME}.`,
+  'other-version-open': `Another version of ${APP_DISPLAY_NAME} has this data open. Close it to continue.`,
+};
+
+/** The banners: a storage error while running, and a browser that gives no lasting storage. */
+export const BANNER_TEXT = {
+  runtime: `Something went wrong saving your data. Recent changes may not be saved. Quit and reopen ${APP_DISPLAY_NAME}.`,
+  volatile: 'This window can’t store data permanently: changes are lost when it closes.',
+} as const;
+
+/** A command that failed with an error the app doesn't word for the user. */
+export const couldNotFinish = (command: string) => `Couldn’t finish “${command}”.`;

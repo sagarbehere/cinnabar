@@ -17,6 +17,17 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-02: R-24, where errors are shown (ADR 052)
+
+- **Issue:** errors were handled five ways, and "needs repair" ([PROP-18]) was a swallowed exception, so a real query error looked like a view needing repair. Both Evolu openers (`web.ts` and `node.ts`) forwarded only non-null errors, so a wait for another version never ended (bug 5).
+  - **Class:** an error caught to mean something specific (a catch standing in for a check); and a state change forwarded on one edge only (set, never cleared), in two copies.
+  - **Guidance change:** `viewNeedsRepair` is checked before a query, with the catches gone; one `forwardFaults` for both openers, tested on set and clear. For any subscription that forwards a state: forward every change, the clearing included.
+  - **Commit:** the R-24 commit.
+- **Issue:** replacing `isDropTarget`'s catch with `viewNeedsRepair` failed a test: its `customView` built a `View` from a built-in seed with `as unknown as View`, with no `chip_props`, which every stored view has. The catch had hidden it.
+  - **Class:** test data not made the way the app makes it (pattern G), made possible by a double cast.
+  - **Guidance change:** the helper gives `chip_props`. A cast through `unknown` in test data is a smell worth a check: none added yet (one case); if another shows up, a signature for `as unknown as` in tests.
+  - **Commit:** the R-24 commit.
+
 ## 2026-10-02: a commit after a failed `verify:fast`, and a wait longer than its test
 
 - **Issue:** I committed the ADR 052/053 docs after `verify:fast` failed. The command was `npm run verify:fast | grep … && git commit`: the `&&` read grep's exit code, not verify's. It is the same mistake as the R-40 step 4 entry, by a different route (a pipe instead of `;`).

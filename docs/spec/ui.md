@@ -109,6 +109,10 @@ A view shows exactly what its filter matches. UI-14, UI-15 and UI-16 (the "Show 
 - **[UI-40]** The web build requests persistent storage (`navigator.storage.persist()`) on first launch and shows in Settings whether it was granted. (phase 5)
 - **[UI-27]** On phone the deadline chip shows the weekday only (e.g. "Sat") when within the next 6 days, else `D Mon`. (phase 5)
 
+## When storage fails
+
+- **[UI-73]** When storage fails (ADR 052); <app name> is the app's display name (`APP_DISPLAY_NAME`). The window is replaced by a message only when there is no database to use: it couldn't be opened ("<app name> couldn’t open your data." and the reason); the data needs a newer version ("Your data needs a newer version of <app name>."); or another version has it open ("Another version of <app name> has this data open. Close it to continue."), which goes away by itself, showing the list, once the other version closes. Any other storage error while the app runs shows a banner at the top of the window, until the app restarts: "Something went wrong saving your data. Recent changes may not be saved. Quit and reopen <app name>."; the list stays visible and usable, and the raw error goes only to the console. The same banner place shows "This window can’t store data permanently: changes are lost when it closes." when the browser gives no lasting storage. An error from a command shows its message in a toast, or under the field of the form that ran it, when it is one the app words for the user; any other error shows "Couldn’t finish “<command>”." with the command's name, and the raw error goes to the console. (phase 3)
+
 ## Components
 
 AppShell, Sidebar, SidebarLink (drop target), ViewHeader, FilterPill, TaskList (virtualized with TanStack Virtual), TaskRow, Checkbox, Chip, DisclosureChevron, DragGhost, DropLine, DetailPane, FieldRow, PropertyEditor (one per type), DatePicker, TagInput, Combobox, CommandPalette, Toast (with Undo), ViewEditor (+ ConditionRow, ConditionGroup, RuleRow), PropertySettings, QuickAddSheet.

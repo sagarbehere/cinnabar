@@ -1,0 +1,14 @@
+import { describe, expect, it } from 'vitest';
+import { APP_DISPLAY_NAME } from './app-info';
+import { BANNER_TEXT, couldNotFinish, FATAL_TEXT } from './problems';
+
+describe('problems (ADR 052)', () => {
+  it('[UI-73] the screens, the banners and the plain toast say what the spec says', () => {
+    expect(FATAL_TEXT['needs-newer-version']).toBe(`Your data needs a newer version of ${APP_DISPLAY_NAME}.`);
+    expect(FATAL_TEXT['other-version-open']).toBe(`Another version of ${APP_DISPLAY_NAME} has this data open. Close it to continue.`);
+    expect(FATAL_TEXT['cannot-open']).toBe(`${APP_DISPLAY_NAME} couldn’t open your data.`);
+    expect(BANNER_TEXT.runtime).toBe(`Something went wrong saving your data. Recent changes may not be saved. Quit and reopen ${APP_DISPLAY_NAME}.`);
+    expect(BANNER_TEXT.volatile).toBe('This window can’t store data permanently: changes are lost when it closes.');
+    expect(couldNotFinish('Set do date')).toBe('Couldn’t finish “Set do date”.');
+  });
+});

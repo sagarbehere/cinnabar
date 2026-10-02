@@ -16,6 +16,7 @@ export * from './query';
 export * from './quick-entry';
 export * from './creating-help';
 export * from './quick-filter';
+export * from './problems';
 export * from './properties';
 export * from './settings';
 export * from './tags';

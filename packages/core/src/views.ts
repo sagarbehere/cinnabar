@@ -307,15 +307,12 @@ export function blankTaskRow(ctx: CoreContext, parentId: string | null = null): 
 
 /** [DROP-07] Views whose rules can't place a task are not drop targets and are hidden from "Move to…". */
 export function isDropTarget(ctx: CoreContext, schema: Schema, view: View): boolean {
-  if (viewBranch(schema, view)?.state === 'gone') return false; // [PROP-18] [VIEW-17] it needs repair
+  // [PROP-18] [VIEW-17] A view that needs repair (a deleted property, its task gone) is not a drop target:
+  // checked, not caught (ADR 052), so a real error isn't mistaken for one.
+  if (viewBranch(schema, view)?.state === 'gone' || viewNeedsRepair(schema, view)) return false;
   const blank = blankTaskRow(ctx);
-  try {
-    const matches = !JSON.stringify(view.filter).includes('"sql"') && evaluateFilter(view.filter, blank, schema.invert);
-    if (matches) return true;
-    return planViewRules(schema, view, blank, false).ok;
-  } catch {
-    return false; // [PROP-18] a view that needs repair (e.g. a deleted property) is not a drop target
-  }
+  const matches = !JSON.stringify(view.filter).includes('"sql"') && evaluateFilter(view.filter, blank, schema.invert);
+  return matches || planViewRules(schema, view, blank, false).ok;
 }
 
 async function matchingIds(ctx: CoreContext, schema: Schema, view: View, ids: readonly string[]): Promise<Set<string>> {

@@ -725,6 +725,7 @@ Severity: **structural** = will spread or block Phase 4; **debt**; **minor**.
   - a refresh with nothing to repair calls no `mutate`.
 
 #### R-24 Five error-handling patterns, and several errors swallowed
+- **Status:** mostly done, 2026-10-02 (ADR 052, [UI-73]): storage faults classified in storage and forwarded with their clearing (bug 5); the "no database" screen and the runtime banner; command errors through `problemText` (toast or field); [PROP-18]'s catches replaced by `viewNeedsRepair` (store and `isDropTarget`). Left: the refresh that the storage subscription starts can still reject unhandled, which R-23 (one refresh path) replaces; the view editor's preview logs with `console.warn`; `no-floating-promises` without `void` wasn't decided. Scripts: done with R-38/R-41.
 - **Severity:** debt.
 - **Evidence:**
   1. **Every error becomes a toast** (`store.ts:610-613`). `CoreError` isn't told apart from programmer or SQL errors, which reach the user raw.

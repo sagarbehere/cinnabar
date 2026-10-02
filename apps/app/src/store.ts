@@ -17,6 +17,7 @@ import {
   type RuleCheck, type RuleRow, type HelpPageKey, type SettingsSection, type SettingsView, type SettingsViewGroup, type ThemePreference, type TypePreview, type ViewDraft,
 } from '@cinnabar/ui';
 import { computed, reactive, shallowRef, watch } from 'vue';
+import { problemText } from './errors';
 import { lingerTimers, statusChanged, type Linger } from './linger';
 
 export type PickerKind =
@@ -149,16 +150,10 @@ export async function createAppStore(o: AppOptions) {
   // ---------------------------------------------------------------- loading
 
   async function loadCounts(views: View[], s: Schema) {
-    // [PROP-18] A view whose filter no longer compiles (it needs repair) just has no count.
+    // [PROP-18] A view that needs repair just has no count (checked, not caught: ADR 052).
     const counted = views
-      .filter((v) => !v.is_builtin || BUILTIN_STYLE[builtinKey(v.id) ?? '']?.counted)
-      .flatMap((v) => {
-        try {
-          return [{ v, part: compileFilter(v.filter, s.compile) }];
-        } catch {
-          return [];
-        }
-      });
+      .filter((v) => (!v.is_builtin || BUILTIN_STYLE[builtinKey(v.id) ?? '']?.counted) && !viewNeedsRepair(s, v))
+      .map((v) => ({ v, part: compileFilter(v.filter, s.compile) }));
     if (!counted.length) return {};
     const parts = counted.map((c) => c.part);
     const [row] = await o.storage.query({
@@ -179,12 +174,12 @@ export async function createAppStore(o: AppOptions) {
       ? (v.group_by.field as 'do_date' | 'due_date' | 'deadline')
       : undefined;
     // [PROP-18] A view that needs repair shows nothing rather than stopping every refresh.
-    const outline = await displayOutline(core, s, shownFilter(v), v.hierarchy_mode, { // grouping never changes it ([FILT-15])
+    const outline: Outline = viewNeedsRepair(s, v) ? { items: [], count: 0 } : await displayOutline(core, s, shownFilter(v), v.hierarchy_mode, { // grouping never changes it ([FILT-15])
       lingering: new Set(state.lingering.keys()),
       lingeringGroups: new Map([...state.lingering].flatMap(([id, l]) => (l.group !== undefined ? [[id, l.group] as const] : []))),
       sort: v.sort, // [VIEW-11]
       ...(groupField ? { groupField } : {}),
-    }).catch((): Outline => ({ items: [], count: 0 }));
+    });
     const before = navigable.value;
     const was = outlineOf === v.id ? state.outline.map((i) => i.id) : [];
     state.outline = outline.items;
@@ -558,6 +553,9 @@ export async function createAppStore(o: AppOptions) {
     return queue;
   }
 
+  /** [UI-73] What a failed command says, in a toast or under a form's field (ADR 052). */
+  const problemOf = (error: unknown, id: string) => problemText(error, registry.get(id)?.title ?? id, (e) => console.error(e));
+
   async function runNow(id: string, args?: unknown, rethrow = false, selection?: readonly string[], onView?: View) {
     // A command for the list (from the palette or a key) first goes back to it from the Trash or Help.
     if ((state.screen === 'trash' || state.screen === 'help') && !staysOnScreen(id)) closeScreen();
@@ -597,7 +595,7 @@ export async function createAppStore(o: AppOptions) {
       }
     } catch (e) {
       if (rethrow) throw e;
-      toast(e instanceof Error ? e.message : String(e));
+      toast(problemOf(e, id)); // [UI-73]
     }
   }
 
@@ -1128,8 +1126,8 @@ export async function createAppStore(o: AppOptions) {
     const changed = statusChanged(state.lingering, await statusesOf(s, ids));
     changed.forEach(stopLinger);
     if (changed.length) await loadOutline();
-    const matching = await matchingOf(shownFilter(v), ids).catch(() => null); // [PROP-18]
-    if (!matching) return;
+    if (viewNeedsRepair(s, v)) return; // [PROP-18]
+    const matching = await matchingOf(shownFilter(v), ids);
     const present = new Set(state.outline.map((i) => i.id));
     for (const id of ids) if (matching.has(id) || !present.has(id)) stopLinger(id);
   }
@@ -1147,14 +1145,14 @@ export async function createAppStore(o: AppOptions) {
     let left = [...ids];
     const v = view.value;
     if (v && state.quick?.applied) { // [UI-59] still in this view, only narrowed away
-      const hidden = await matchingOf(v.filter, left).catch(() => new Set<string>());
+      const hidden = viewNeedsRepair(s, v) ? new Set<string>() : await matchingOf(v.filter, left); // [PROP-18]
       for (const id of hidden) out.set(id, 'hidden by the quick filter');
       left = left.filter((id) => !hidden.has(id));
     }
     for (const viewId of order) {
       const target = state.views.find((x) => x.id === viewId);
-      if (!target || viewId === state.viewId || !left.length) continue;
-      const matching = await matchingOf(target.filter, left).catch(() => new Set<string>()); // [PROP-18] skip a view that needs repair
+      if (!target || viewId === state.viewId || !left.length || viewNeedsRepair(s, target)) continue; // [PROP-18] skip a view that needs repair
+      const matching = await matchingOf(target.filter, left);
       for (const id of matching) {
         const doDate = doDates.get(id);
         out.set(id, doDate ? `${target.name} · ${formatDayDate(doDate, state.today)}` : target.name);
@@ -1190,9 +1188,8 @@ export async function createAppStore(o: AppOptions) {
   async function lingerIfLeft(ids: readonly string[]) {
     const v = view.value;
     const s = schema.value;
-    if (!v || !s) return;
-    const matching = await matchingOf(shownFilter(v), ids).catch(() => null); // [PROP-18]
-    if (!matching) return;
+    if (!v || !s || viewNeedsRepair(s, v)) return; // [PROP-18]
+    const matching = await matchingOf(shownFilter(v), ids);
     const left = ids.filter((id) => !matching.has(id));
     if (!left.length) return;
     const destinations = await destinationsOf(left);
@@ -1436,7 +1433,7 @@ export async function createAppStore(o: AppOptions) {
       closeScreen();
       if (ed.viewId) await loadOutline();
     } catch (e) {
-      ed.error = e instanceof Error ? e.message : String(e);
+      ed.error = problemOf(e, 'view.save');
     }
   }
 
@@ -1547,7 +1544,7 @@ export async function createAppStore(o: AppOptions) {
         state.settings.selectedTag = normalizeTag(to);
         state.settings.tagError = null;
       } catch (e) {
-        state.settings.tagError = e instanceof Error ? e.message : String(e);
+        state.settings.tagError = problemOf(e, 'tag.rename');
       }
       await loadTags();
     },
@@ -1686,7 +1683,7 @@ export async function createAppStore(o: AppOptions) {
         await runOrThrow('property.rename', { key, newKey });
         await afterPropertyChange(newKey);
       } catch (e) {
-        state.settings.keyError = e instanceof Error ? e.message : String(e);
+        state.settings.keyError = problemOf(e, 'property.rename');
       }
     },
     previewType: async (key: string, type: string) => {

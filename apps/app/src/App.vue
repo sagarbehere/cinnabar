@@ -3,15 +3,22 @@ import {
   AppShell, BulkPane, ConfirmDialog, CreatingTasksHelp, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, KEY_OF, PickerDialog, PropertySettings, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, TaskList, Toast, ViewEditor, ViewHeader, ViewNotice,
   browserThemeHost, startTheme,
 } from '@cinnabar/ui';
-import { FILTER_HELP, FILTER_HELP_NOTES, formatKeys, type RowEdit } from '@cinnabar/core';
+import { BANNER_TEXT, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, formatKeys, type RowEdit } from '@cinnabar/core';
+import type { StorageFault } from '@cinnabar/storage/adapter';
 import { nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue';
-import { devClock, devLinger, devSeed, exposeTestReads } from './dev';
+import { devClock, devLinger, devSeed, exposeFaultHook, exposeTestReads } from './dev';
+import { afterFault, NO_PROBLEMS, type Problems } from './errors';
 import { isTextField, keyString } from './keyboard';
 import { openStorage } from './storage';
 import { createAppStore, type AppStore } from './store';
 
 const store = shallowRef<AppStore | null>(null);
-const error = ref<string | null>(null);
+/** [UI-73] No database to use, or a storage error while running (ADR 052). */
+const problems = ref<Problems>(NO_PROBLEMS);
+function onFault(fault: StorageFault | null) {
+  if (fault) console.error('storage fault', fault.kind, fault.detail); // the raw error, for the console only
+  problems.value = afterFault(problems.value, fault);
+}
 /** The browser gave no persistent storage (e.g. a private window): data lives only in memory. */
 const volatile = ref(false);
 const list = ref<InstanceType<typeof TaskList>>();
@@ -55,10 +62,8 @@ function onKey(e: KeyboardEvent) {
 
 onMounted(async () => {
   try {
-    const opened = await openStorage(
-      (e) => (error.value = `Storage error: ${JSON.stringify(e)}`),
-      () => (volatile.value = true),
-    );
+    exposeFaultHook(onFault);
+    const opened = await openStorage(onFault, () => (volatile.value = true));
     await devSeed(opened.adapter);
     const theme = await startTheme(browserThemeHost(document, window), opened.localState);
     const device = import.meta.env.DEV ? (new URLSearchParams(location.search).get('device') ?? 'mac-studio') : 'mac-studio';
@@ -68,7 +73,8 @@ onMounted(async () => {
     window.addEventListener('keydown', onKey);
     await focusList();
   } catch (e) {
-    error.value = e instanceof Error ? e.message : String(e);
+    console.error('opening failed', e);
+    problems.value = { ...problems.value, fatal: { kind: 'cannot-open', reason: e instanceof Error ? e.message : String(e) } };
   }
 });
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
@@ -170,8 +176,14 @@ async function rename(id: string, edit: RowEdit) {
 </script>
 
 <template>
-  <div v-if="volatile" class="volatile" role="alert">This window can’t store data permanently: changes are lost when it closes.</div>
-  <div v-if="error" class="error">{{ error }}</div>
+  <div v-if="volatile || problems.banner" class="banners">
+    <div v-if="problems.banner" class="banner" role="alert">{{ BANNER_TEXT.runtime }}</div>
+    <div v-if="volatile" class="banner" role="alert">{{ BANNER_TEXT.volatile }}</div>
+  </div>
+  <div v-if="problems.fatal" class="fatal" role="alert">
+    <p>{{ FATAL_TEXT[problems.fatal.kind] }}</p>
+    <p v-if="problems.fatal.reason" class="reason">{{ problems.fatal.reason }}</p>
+  </div>
   <AppShell v-else-if="store">
     <template #sidebar>
       <Sidebar
@@ -422,17 +434,23 @@ async function rename(id: string, edit: RowEdit) {
 </template>
 
 <style scoped>
-.volatile {
+.banners {
   position: fixed;
   top: 0;
   left: 50%;
   transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 60;
+}
+
+.banner {
   padding: 6px 14px;
   border-radius: 0 0 8px 8px;
   background: var(--red);
   color: var(--bg);
   font-size: 13px;
-  z-index: 60;
 }
 
 .new-task {
@@ -450,8 +468,12 @@ async function rename(id: string, edit: RowEdit) {
   cursor: pointer;
 }
 
-.error {
+.fatal {
   padding: 32px;
   color: var(--red);
+}
+
+.fatal .reason {
+  color: var(--mute);
 }
 </style>

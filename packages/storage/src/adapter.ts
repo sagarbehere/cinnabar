@@ -55,6 +55,17 @@ export class UnknownColumnError extends Error {
   }
 }
 
+/**
+ * [UI-73] A storage fault, classified by the adapter so the app never reads the database's own error
+ * types (ADR 052): no database to use (`needs-newer-version`, `other-version-open`), an error while
+ * running (`runtime`), or a sync error (`sync`, shown by the sync status from Phase 4).
+ */
+export interface StorageFault {
+  kind: 'needs-newer-version' | 'other-version-open' | 'runtime' | 'sync';
+  /** The raw error, for the console only. */
+  detail: unknown;
+}
+
 export interface MutationResult {
   /** The id of each op's row, in op order. */
   ids: string[];

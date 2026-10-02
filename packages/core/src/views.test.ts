@@ -29,7 +29,7 @@ const task = (id: string) => readTask(t, id);
 const customView = (filter: string, drop_rules: View['drop_rules'] = []): View => {
   const r = parseFilter(filter, { properties: [] });
   if (!r.ok) throw new Error(r.error.message);
-  return { ...(BUILTIN_VIEWS[0] as unknown as View), id: 'custom', name: 'Custom', filter: r.filter, drop_rules, is_builtin: false } as View;
+  return { ...(BUILTIN_VIEWS[0] as unknown as View), id: 'custom', name: 'Custom', filter: r.filter, drop_rules, chip_props: [], is_builtin: false } as View; // a stored view always has chip_props
 };
 const parse = async (core: TestCore, text: string) => {
   const r = parseFilter(text, (await core.schema()).filter);

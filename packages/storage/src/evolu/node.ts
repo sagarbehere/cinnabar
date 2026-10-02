@@ -3,6 +3,8 @@
 // that package because its optional peer dependencies can't be resolved by npm. The platform deps
 // follow @evolu/react-native's in-process createEvoluDeps (ADR 014).
 import * as Evolu from '@evolu/common';
+import type { StorageFault } from '../adapter';
+import { forwardFaults } from './faults';
 import {
   assertNonNullable, constVoid, createBroadcastChannel, createConsole, createConsoleStoreOutput, createMessageChannel,
   createMessagePort, createPreparedStatementsCache, createRun, createSharedWorker, createWebSocket, createWorker, ok,
@@ -113,8 +115,8 @@ export interface OpenEvoluNodeOptions {
   dir: string;
   /** Keep the database in memory (tests). */
   memoryOnly?: boolean;
-  /** Evolu reports failures (bad SQL, storage problems) here instead of rejecting. */
-  onError?: (error: unknown) => void;
+  /** [UI-73] Storage faults, classified (ADR 052); `null` when Evolu clears its error. */
+  onFault?: (fault: StorageFault | null) => void;
   /** Its own shared worker: another device, not another tab of this process (sync tests). */
   isolated?: boolean;
 }
@@ -126,11 +128,7 @@ export async function openEvoluNode(o: OpenEvoluNodeOptions) {
     : Evolu.createOwnerSecret({ randomBytes: Evolu.createRandomBytes() });
   const appOwner = Evolu.createAppOwner(secret);
   const run = createRun(createNodeEvoluDeps(o.dir, { isolated: o.isolated ?? false }));
-  const errors = run.deps.evoluError;
-  errors.subscribe(() => {
-    const error = errors.get();
-    if (error) o.onError?.(error);
-  });
+  if (o.onFault) forwardFaults(run.deps.evoluError, o.onFault);
   const evolu = await run.ok(
     createEvolu(EVOLU_SCHEMA, {
       appName: Evolu.AppName.orThrow(o.appName),

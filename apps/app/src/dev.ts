@@ -3,6 +3,7 @@
 // `window.__reads` lets end-to-end tests read what was stored through core (ADR 049).
 import { loadSchema, queryTasks, systemClock, type Clock, type CoreContext } from '@cinnabar/core';
 import type { StorageAdapter } from '@cinnabar/storage';
+import type { StorageFault } from '@cinnabar/storage/adapter';
 
 export function devClock(): Clock {
   const today = import.meta.env.DEV ? new URLSearchParams(location.search).get('today') : null;
@@ -27,6 +28,13 @@ export async function devSeed(storage: StorageAdapter): Promise<void> {
   // ~21 ms a task on Evolu in the browser (one transaction each, ADR 050): 600 tasks seed in ~13 s on the Mac.
   if (seed === 'large') await seedLarge(storage, { tasks: 600 });
   else await seedFixture(storage);
+}
+
+/** `window.__fault(kind | null)`: raises (or clears) a storage fault, as the database would ([UI-73]). */
+export function exposeFaultHook(onFault: (fault: StorageFault | null) => void): void {
+  if (!import.meta.env.DEV) return;
+  (window as unknown as { __fault: (kind: StorageFault['kind'] | null) => void }).__fault = (kind) =>
+    onFault(kind ? { kind, detail: 'raised by the dev hook' } : null);
 }
 
 /** A task's own stored fields, as an end-to-end test checks them after an edit. */

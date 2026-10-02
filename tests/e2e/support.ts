@@ -121,6 +121,11 @@ export async function syncedChange(page: Page, o: { title?: string; values?: Rec
   }, { title: o.title ?? 'Book dentist', values: o.values ?? null });
 }
 
+/** [UI-73] Raises a storage fault as the database would report it, or clears it (`null`): the dev hook in `dev.ts`. */
+export async function storageFault(page: Page, kind: 'needs-newer-version' | 'other-version-open' | 'runtime' | 'sync' | null) {
+  await page.evaluate((k) => (window as unknown as { __fault: (kind: string | null) => void }).__fault(k), kind);
+}
+
 /**
  * A task's own stored fields (do, due, deadline, someday, tags, property values by key), read through
  * core by the app's dev-only `window.__reads` (ADR 049), never through SQL. Null if no live task has

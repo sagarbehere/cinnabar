@@ -1,0 +1,32 @@
+import { CoreError } from '@cinnabar/core';
+import { describe, expect, it, vi } from 'vitest';
+import { afterFault, NO_PROBLEMS, problemText } from './errors';
+
+const fault = (kind: 'needs-newer-version' | 'other-version-open' | 'runtime' | 'sync') => ({ kind, detail: { type: kind } });
+
+describe('where errors are shown (ADR 052)', () => {
+  it('[UI-73] no database to use replaces the window; a runtime error shows the banner and keeps the list', () => {
+    expect(afterFault(NO_PROBLEMS, fault('needs-newer-version'))).toEqual({ fatal: { kind: 'needs-newer-version' }, banner: false });
+    expect(afterFault(NO_PROBLEMS, fault('other-version-open')).fatal?.kind).toBe('other-version-open');
+    expect(afterFault(NO_PROBLEMS, fault('runtime'))).toEqual({ fatal: null, banner: true });
+    expect(afterFault(NO_PROBLEMS, fault('sync'))).toEqual(NO_PROBLEMS); // Phase 4's sync status
+  });
+
+  it('[UI-73] the wait for another version ends when the error clears; the banner stays until restart', () => {
+    const waiting = afterFault(NO_PROBLEMS, fault('other-version-open'));
+    expect(afterFault(waiting, null)).toEqual(NO_PROBLEMS);
+    const both = afterFault(afterFault(NO_PROBLEMS, fault('runtime')), null);
+    expect(both.banner).toBe(true);
+    const newer = afterFault(NO_PROBLEMS, fault('needs-newer-version'));
+    expect(afterFault(newer, null)).toEqual(newer); // only the wait clears itself
+  });
+
+  it('[UI-73] a command error: the app’s own words, or "Couldn’t finish" with the raw error logged', () => {
+    const log = vi.fn();
+    expect(problemText(new CoreError('A view needs a name.'), 'Save view', log)).toBe('A view needs a name.');
+    expect(log).not.toHaveBeenCalled();
+    const raw = new Error('SQLITE_ERROR: no such column: x');
+    expect(problemText(raw, 'Save view', log)).toBe('Couldn’t finish “Save view”.');
+    expect(log).toHaveBeenCalledWith(raw);
+  });
+});

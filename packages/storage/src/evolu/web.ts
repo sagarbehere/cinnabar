@@ -2,7 +2,9 @@
 import * as Evolu from '@evolu/common';
 import { createEvolu } from '@evolu/common/local-first';
 import { createEvoluDeps, createRun } from '@evolu/web';
+import type { StorageFault } from '../adapter';
 import { createEvoluStorage, evoluTransports, type EvoluStorage } from './adapter';
+import { forwardFaults } from './faults';
 import { EVOLU_SCHEMA } from './schema';
 
 export interface OpenEvoluOptions {
@@ -13,8 +15,8 @@ export interface OpenEvoluOptions {
   /** Relay URLs. Empty means local-only: no network connections ([SYNC-04], [SYNC-15]). */
   relays: readonly string[];
   onStorageUnavailable?: () => void;
-  /** Evolu reports failures (bad SQL, storage problems) here instead of rejecting. */
-  onError?: (error: unknown) => void;
+  /** [UI-73] Storage faults, classified (ADR 052); `null` when Evolu clears its error. */
+  onFault?: (fault: StorageFault | null) => void;
 }
 
 export interface OpenedEvolu extends EvoluStorage {
@@ -28,11 +30,7 @@ export async function openEvoluWeb(o: OpenEvoluOptions): Promise<OpenedEvolu> {
     : Evolu.createOwnerSecret({ randomBytes: Evolu.createRandomBytes() });
   const appOwner = Evolu.createAppOwner(secret);
   const run = createRun(createEvoluDeps(o.onStorageUnavailable ? { onStorageUnavailable: o.onStorageUnavailable } : {}));
-  const errors = run.deps.evoluError;
-  errors.subscribe(() => {
-    const error = errors.get();
-    if (error) o.onError?.(error);
-  });
+  if (o.onFault) forwardFaults(run.deps.evoluError, o.onFault);
   const evolu = await run.ok(
     createEvolu(EVOLU_SCHEMA, {
       appName: Evolu.AppName.orThrow(o.appName),
