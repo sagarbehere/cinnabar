@@ -28,7 +28,7 @@ Settled by Q14 (accepted):
 
 Proposed (details the decisions file doesn't settle):
 
-5. **The plain toast's words:** "Couldn't finish “<command title>”. Nothing was changed." when the command's transaction didn't commit, which is every case today (a failed `mutate` writes nothing, ADR 049). The command title is the registry's, so it reads like the menus.
+5. **The plain toast's words:** "Couldn't finish “<command title>”." The command title is the registry's, so it reads like the menus. It doesn't claim that nothing changed: the adapters check every op before writing any (the contract suite, `packages/storage/src/contract.test.ts`), but an error after the write started (a later step of the command, or Evolu failing midway) can't be ruled out, and Undo shows what did change.
 6. **Which storage errors are which:** the storage adapter classifies them (`fatal: 'needs-newer-version' | 'other-version-open' | 'cannot-open'`, or `runtime`), so the app never reads Evolu's error types (R-17). A cleared error is forwarded as `null` for the kind it cleared.
 7. **"Needs repair" is a check, not a catch** ([PROP-18]): a view's filter is checked before it is queried (core's `viewNeedsRepair`, which the sidebar already uses for [PROP-12]), and a query that still throws goes to `report()`. A swallowed query error no longer passes for "needs repair".
 

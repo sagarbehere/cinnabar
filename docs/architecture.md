@@ -59,7 +59,7 @@ If the owner doesn't fit your case, change the owner in the same commit. If a co
 
 | Concept | Owner | Use | Status |
 |---|---|---|---|
-| Running work in order | app `commandRunner` | `enqueue(job)`: one serial queue, re-entrant, with a watchdog | *(to build: R-21)* |
+| Running work in order | app `apps/app/src/runner.ts` | `enqueue(job)`: one serial queue with a watchdog; nested work through the job's `inline`, not a nested `enqueue` (ADR 053, proposed) | *(to build: R-21, pending ADR 053)* |
 | Knowing that data changed | `StorageAdapter.onChange` | a counter, never compared values | *(to build: R-46)* |
 | Refreshing | app `refresh` | the one trigger is `onChange`; `refreshed()` waits for the next | *(to build: R-23)* |
 | Reporting errors | app | `report(error, { where })` → toast, field error, banner or the "no database" screen (Q14) | *(to build: R-24)* |
