@@ -23,7 +23,7 @@ Sync uses Evolu (ADR 004). All Phase 0 spike gates passed (ADR 014), so the fall
 ## Merging
 
 - **[SYNC-05]** Concurrent edits to two different custom properties of the same task on two replicas both survive after sync ([DATA-20], [DATA-21]).
-- **[SYNC-06]** Two replicas with concurrent edits, offline periods and reparent races converge to the same state. Covered by integration tests with two in-memory replicas and a scripted chaos test.
+- **[SYNC-06]** Two replicas with concurrent edits, offline periods and reparent races converge to the same state. Covered by tests on two or more Evolu replicas syncing through a relay in the test process (`tests/sync/`, ADR 049), where the relay can hold every message so edits are concurrent, and a scripted chaos test.
 - **[SYNC-07]** A property key rename on one replica, concurrent with value edits on another, converges without losing values.
 
 ## Encryption and keys

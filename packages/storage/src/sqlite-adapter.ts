@@ -1,7 +1,8 @@
 // A StorageAdapter on plain SQLite (better-sqlite3), for tests, fixtures and benchmarks. Node only:
-// import it from `@cinnabar/storage/sqlite`. Ids match Evolu's format. Every column write is logged
-// with a hybrid-logical-clock timestamp, which gives column history and lets two adapters act as
-// syncing replicas in tests (per-column last-writer-wins, like Evolu).
+// import it from `@cinnabar/storage/sqlite`. Ids match Evolu's format, and writes behave as Evolu's
+// were measured to (the contract suite, ADR 049). Every column write is logged with a
+// hybrid-logical-clock timestamp, for column history ([TREE-09], until R-47). It doesn't sync: sync
+// tests use Evolu replicas (tests/sync).
 import Database from 'better-sqlite3';
 import { createHash, randomBytes } from 'node:crypto';
 import type { ColumnChange, MutationOp, MutationResult, Row, SqlQuery, SqlValue, StorageAdapter, TableName } from './adapter';
@@ -20,17 +21,11 @@ export interface SqliteAdapterOptions {
   db?: Database.Database;
   /** Clock for createdAt/updatedAt and change timestamps. Defaults to the real time. */
   now?: () => string;
-  /** Replica id used to break timestamp ties. Defaults to a random id. */
-  nodeId?: string;
 }
 
 export interface SqliteAdapter extends StorageAdapter {
   readonly db: Database.Database;
   columnHistory(table: TableName, id: string, column: string): Promise<ColumnChange[]>;
-  /** Every logged column change, oldest first (a replica's full history). */
-  exportChanges(): ColumnChange[];
-  /** Merges another replica's changes: per column, the latest timestamp wins. */
-  importChanges(changes: readonly ColumnChange[]): Promise<void>;
   close(): void;
 }
 
@@ -48,7 +43,7 @@ const CHANGES_SQL = `CREATE TABLE IF NOT EXISTS _changes (
 export function createSqliteAdapter(options: SqliteAdapterOptions = {}): SqliteAdapter {
   const db = options.db ?? new Database(':memory:');
   const now = options.now ?? (() => new Date().toISOString());
-  const nodeId = options.nodeId ?? createRandomId().slice(0, 8);
+  const nodeId = createRandomId().slice(0, 8); // breaks timestamp ties in the history
   db.pragma('journal_mode = WAL');
   db.exec(createTablesSql());
   db.exec(CHANGES_SQL);
@@ -72,9 +67,6 @@ export function createSqliteAdapter(options: SqliteAdapterOptions = {}): SqliteA
     const count = wall > lastWall ? 0 : Number(lastCount) + 1;
     lastTs = `${wall > lastWall ? wall : lastWall}|${String(count).padStart(6, '0')}|${nodeId}`;
     return lastTs;
-  };
-  const observe = (ts: string) => {
-    if (ts > lastTs) lastTs = ts.split('|').slice(0, 2).join('|') + `|${nodeId}`;
   };
 
   const subscriptions = new Set<Subscription>();
@@ -130,20 +122,6 @@ export function createSqliteAdapter(options: SqliteAdapterOptions = {}): SqliteA
     });
   });
 
-  const merge = db.transaction((changes: readonly ColumnChange[]) => {
-    for (const c of changes) {
-      observe(c.ts);
-      const latest = prepare('SELECT max(ts) AS ts FROM _changes WHERE tbl = ? AND row_id = ? AND col = ?').get(c.table, c.id, c.column) as {
-        ts: string | null;
-      };
-      logChange(c.table, c.id, c.column, c.value, c.ts);
-      if (latest.ts !== null && latest.ts >= c.ts) continue;
-      const stamp = c.ts.split('|')[0] as string;
-      if (rowExists(c.table, c.id)) updateRow(c.table, c.id, { [c.column]: c.value }, stamp);
-      else insertRow(c.table, c.id, { [c.column]: c.value }, { createdAt: null, updatedAt: stamp });
-    }
-  });
-
   return {
     db,
     createId: createRandomId,
@@ -170,12 +148,6 @@ export function createSqliteAdapter(options: SqliteAdapterOptions = {}): SqliteA
         id,
         column,
       ) as ColumnChange[]),
-    exportChanges: () =>
-      prepare('SELECT tbl AS "table", row_id AS id, col AS "column", value, ts FROM _changes ORDER BY ts').all() as ColumnChange[],
-    importChanges: async (changes) => {
-      merge(changes);
-      notify();
-    },
     close: () => db.close(),
   };
 }

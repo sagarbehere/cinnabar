@@ -30,7 +30,8 @@ interface CoreOptions {
   clock?: Clock;
 }
 
-function coreOn<S extends StorageAdapter>(storage: S, o: CoreOptions, clock: Clock): TestCore<S> {
+/** A test core on a storage the caller opened (the sync harness's replicas, tests/sync). */
+export function coreOn<S extends StorageAdapter>(storage: S, o: CoreOptions, clock: Clock = testClock()): TestCore<S> {
   const warnings: string[] = [];
   const ctx = createContext({ storage, device: o.device ?? 'mac-studio', clock, logger: { warn: (m) => warnings.push(m) } });
   const schema = () => loadSchema(ctx);
@@ -51,9 +52,9 @@ function coreOn<S extends StorageAdapter>(storage: S, o: CoreOptions, clock: Clo
 }
 
 /** A core on the SQLite stand-in, synchronously: the default for unit tests. */
-export function createTestCore(o: CoreOptions & { nodeId?: string } = {}): TestCore<SqliteAdapter> {
+export function createTestCore(o: CoreOptions = {}): TestCore<SqliteAdapter> {
   const clock = o.clock ?? testClock();
-  return coreOn(createSqliteAdapter({ now: clock.now, ...(o.nodeId ? { nodeId: o.nodeId } : {}) }), o, clock);
+  return coreOn(createSqliteAdapter({ now: clock.now }), o, clock);
 }
 
 /** The adapters a test can run on (ADR 049, decision 3). */

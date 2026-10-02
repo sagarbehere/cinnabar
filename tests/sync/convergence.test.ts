@@ -1,0 +1,72 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { findCycles, repairCycles } from '../../packages/core/src/cycles';
+import { queryTasks } from '../../packages/core/src/query';
+import { inTx, moveTaskTx, updateTaskTx } from '../../packages/core/src/tasks';
+import { readTask, storedRows, type TestCore } from '../../packages/core/src/testing';
+import { createReplicas, type Replicas } from './harness';
+
+// [SYNC-06] Two devices on real Evolu replicas, through a relay (ADR 049).
+
+let sync: Replicas;
+afterEach(() => sync?.close());
+
+const two = async () => {
+  sync = await createReplicas(['mac-studio', 'iphone']);
+  return [sync.devices['mac-studio'] as TestCore, sync.devices.iphone as TestCore] as const;
+};
+/** Every task's stored parent, deleted ones included: what the replicas must agree on (§4). */
+const parentsOf = async (t: TestCore) => Object.fromEntries((await storedRows(t, 'task')).map((r) => [r.id, r.parent_id]));
+
+describe('two replicas (the sync harness)', () => {
+  it('[SYNC-06] a task made on one device appears on the other', async () => {
+    const [mac, phone] = await two();
+    const id = await mac.task({ title: 'Buy milk' });
+    await sync.settled();
+    expect((await readTask(phone, id)).title).toBe('Buy milk');
+  });
+
+  it('[SYNC-06] concurrent edits of different fields both survive; of the same field, both devices agree', async () => {
+    const [mac, phone] = await two();
+    const id = await mac.task({ title: 'Plan trip' });
+    await sync.settled();
+    await sync.concurrently(async () => {
+      await inTx(mac.ctx, (tx) => updateTaskTx(tx, mac.ctx, id, { title: 'Plan the trip', notes: 'from the Mac' }));
+      await inTx(phone.ctx, (tx) => updateTaskTx(tx, phone.ctx, id, { do_date: '2026-10-05', notes: 'from the phone' }));
+    });
+    const onMac = await readTask(mac, id);
+    expect(onMac).toMatchObject({ title: 'Plan the trip', do_date: '2026-10-05' });
+    expect(['from the Mac', 'from the phone']).toContain(onMac.notes);
+    expect(await readTask(phone, id)).toEqual(onMac);
+  });
+
+  it('[TREE-10] two replicas that concurrently reparent into a cycle converge to the same acyclic tree', async () => {
+    const [mac, phone] = await two();
+    const x = await mac.task({ title: 'X' });
+    const y = await mac.task({ title: 'Y' });
+    const z = await mac.task({ title: 'Z', parentId: x });
+    await sync.settled();
+
+    // Offline, each device makes a legal move; together they form X → Y → X.
+    await sync.concurrently(async () => {
+      await inTx(mac.ctx, (tx) => moveTaskTx(tx, mac.ctx, x, y));
+      await inTx(phone.ctx, (tx) => moveTaskTx(tx, phone.ctx, y, x));
+    });
+    expect((await queryTasks(mac.ctx, await mac.schema(), { ids: [x] }))[0]!.depth).toBeNull();
+
+    // Each repairs independently (neither sees the other's repair first), then they sync again.
+    let macRepair: Awaited<ReturnType<typeof repairCycles>> = [];
+    let phoneRepair: typeof macRepair = [];
+    await sync.concurrently(async () => {
+      macRepair = await repairCycles(mac.ctx);
+      phoneRepair = await repairCycles(phone.ctx);
+    });
+    expect(macRepair).toHaveLength(1);
+    expect(macRepair.map((r) => [r.task, r.to])).toEqual(phoneRepair.map((r) => [r.task, r.to]));
+
+    const tree = await parentsOf(mac);
+    expect(await parentsOf(phone)).toEqual(tree);
+    expect(findCycles(new Map(Object.entries(tree) as [string, string | null][]))).toEqual([]);
+    expect(tree[z]).toBe(x); // untouched subtree stays put
+    expect((await queryTasks(mac.ctx, await mac.schema())).every((r) => r.depth !== null)).toBe(true);
+  });
+});

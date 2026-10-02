@@ -116,25 +116,14 @@ describe('tasks_v', () => {
   });
 });
 
-describe('replica simulation', () => {
-  it('merges per column, latest timestamp wins, and both replicas converge', async () => {
+describe('column history (until R-47 replaces cycle repair, Q25)', () => {
+  it('[TREE-09] keeps every value a column had, newest first', async () => {
     let t = 0;
-    const clock = () => new Date(Date.UTC(2026, 8, 27, 10, 0, t++)).toISOString();
-    const a = createSqliteAdapter({ now: clock, nodeId: 'a' });
-    const b = createSqliteAdapter({ now: clock, nodeId: 'b' });
+    const a = createSqliteAdapter({ now: () => new Date(Date.UTC(2026, 8, 27, 10, 0, t++)).toISOString() });
     await a.mutate([task('x', { title: 'X' })]);
-    await b.importChanges(a.exportChanges());
-    // Concurrent edits to different columns of the same row both survive; same column: later wins.
-    await a.mutate([{ type: 'update', table: 'task', id: 'x', values: { do_date: '2026-09-28', title: 'from a' } }]);
-    await b.mutate([{ type: 'update', table: 'task', id: 'x', values: { deadline: '2026-10-01', title: 'from b' } }]);
-    await b.importChanges(a.exportChanges());
-    await a.importChanges(b.exportChanges());
-    const cols = 'SELECT title, do_date, deadline FROM task WHERE id = ?';
-    const expected = { title: 'from b', do_date: '2026-09-28', deadline: '2026-10-01' };
-    expect(await a.query({ sql: cols, params: ['x'] })).toEqual([expected]);
-    expect(await b.query({ sql: cols, params: ['x'] })).toEqual([expected]);
+    await a.mutate([{ type: 'update', table: 'task', id: 'x', values: { title: 'from a' } }]);
+    await a.mutate([{ type: 'update', table: 'task', id: 'x', values: { title: 'from b' } }]);
     expect((await a.columnHistory('task', 'x', 'title')).map((c) => c.value)).toEqual(['from b', 'from a', 'X']);
     a.close();
-    b.close();
   });
 });

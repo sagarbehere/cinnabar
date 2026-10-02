@@ -1,0 +1,91 @@
+// An Evolu relay inside the test process (ADR 049, decision 4): the same protocol and storage
+// functions the real relay runs, from @evolu/common, behind a `ws` WebSocket server on a random
+// localhost port. Adapted from @evolu/nodejs's createRelay (MIT, github.com/evoluhq/evolu), without
+// authorization, quotas and pings, and with `hold()`: replies and broadcasts wait until `release()`,
+// so writes made meanwhile on several replicas are concurrent.
+import { createRandom, createRelation, createRun, createSqlite, Name, Uint8Array as EvoluBytes } from '@evolu/common';
+import {
+  applyProtocolMessageAsRelay, createBaseSqliteStorageTables, createRelaySqliteStorage, createRelayStorageTables, type ProtocolMessage,
+} from '@evolu/common/local-first';
+import { timingSafeEqual } from 'node:crypto';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { WebSocket, WebSocketServer } from 'ws';
+import { createNodeSqliteDriver } from '../../packages/storage/src/evolu/node';
+
+export interface TestRelay {
+  /** `ws://localhost:<port>`, for the replicas' `relays`. */
+  url: string;
+  /** Holds every reply and broadcast until `release()`. */
+  hold(): void;
+  /** Sends what was held, in order. */
+  release(): void;
+  close(): Promise<void>;
+}
+
+export async function startTestRelay(): Promise<TestRelay> {
+  const dir = mkdtempSync(join(tmpdir(), 'relay-'));
+  const run = createRun({
+    createSqliteDriver: createNodeSqliteDriver(dir),
+    random: createRandom(),
+    timingSafeEqual: (a: Uint8Array, b: Uint8Array) => a.length === b.length && timingSafeEqual(a, b),
+  });
+  const sqlite = await run.orThrow(createSqlite(Name.orThrow('relay'), { mode: 'memory' }));
+  const deps = { ...run.deps, sqlite };
+  createBaseSqliteStorageTables(deps);
+  createRelayStorageTables(deps);
+  const storage = createRelaySqliteStorage(deps)({ isOwnerWithinQuota: () => true });
+  const relayRun = run.create({ storage });
+
+  let held: (() => void)[] | null = null;
+  const send = (ws: WebSocket, message: ProtocolMessage | Uint8Array) => {
+    const go = () => ws.readyState === WebSocket.OPEN && ws.send(message, { binary: true });
+    if (held) held.push(go);
+    else go();
+  };
+
+  const server: Server = createServer();
+  const wss = new WebSocketServer({ server });
+  const owners = createRelation<string, WebSocket>();
+  wss.on('connection', (ws) => {
+    const options = {
+      subscribe: (ownerId: string) => owners.add(ownerId, ws),
+      unsubscribe: (ownerId: string) => owners.remove(ownerId, ws),
+      broadcast: (ownerId: string, message: ProtocolMessage) => {
+        for (const other of owners.iterateB(ownerId)) if (other !== ws) send(other, message);
+      },
+    };
+    ws.on('message', (message) => {
+      if (!EvoluBytes.is(message)) return;
+      void (async () => {
+        const response = await relayRun(applyProtocolMessageAsRelay(message, options));
+        if (!response.ok) throw new Error(`relay: ${JSON.stringify(response.error)}`);
+        send(ws, response.value.message);
+      })();
+    });
+    ws.on('close', () => owners.removeByB(ws));
+  });
+  server.listen(0);
+  await new Promise((resolve) => server.once('listening', resolve));
+  const { port } = server.address() as AddressInfo;
+
+  return {
+    url: `ws://localhost:${port}`,
+    hold: () => {
+      held ??= [];
+    },
+    release: () => {
+      const queued = held ?? [];
+      held = null;
+      for (const go of queued) go();
+    },
+    close: async () => {
+      for (const client of wss.clients) client.terminate();
+      await new Promise<void>((resolve) => wss.close(() => server.close(() => resolve())));
+      rmSync(dir, { recursive: true, force: true });
+    },
+  };
+}

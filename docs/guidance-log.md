@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-02: R-40 step 4 (the sync harness)
+
+- **Issue:** ADR 049 assumed that several Evolu replicas in one test process are separate devices. Measured: they shared Evolu's shared worker, locks and broadcast channels, as browser tabs do, so a held relay didn't stop a write reaching the other replica. A harness built on the assumption would have "passed" concurrency tests in which nothing was concurrent.
+  - **Class:** a test double whose isolation was assumed, not shown; the same class as the stand-in (step 2).
+  - **Guidance change:** `openEvoluNode({ isolated: true })` (its own shared worker, and its own namespace for locks and channels), and the harness's first test shows the isolation: while the relay holds, each replica has only its own edit. For any harness: first write the test that fails if the isolation it relies on is missing.
+  - **Commit:** the R-40 step 4 commit.
+
 ## 2026-10-02: R-40 step 3 (core tests on Evolu)
 
 - **Issue:** a clean review couldn't be recorded: one note had the kind `guard`, which the checklist's item 10 ("Guards") invites but the result format didn't list, so the push gate refused the push.

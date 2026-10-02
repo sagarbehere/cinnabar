@@ -1,0 +1,73 @@
+// The sync test harness (ADR 049, decision 4): Evolu replicas of one account, each its own device
+// (`isolated`), syncing through a relay inside the test process. Tests make changes through core on
+// each replica, and wait for `settled()` instead of sleeping.
+import { tmpdir } from 'node:os';
+import { coreOn, storedRows, testClock, type TestCore } from '../../packages/core/src/testing';
+import type { TableName } from '../../packages/storage/src/adapter';
+import { openEvoluNode } from '../../packages/storage/src/evolu/node';
+import { SCHEMA } from '../../packages/storage/src/schema';
+import { startTestRelay, type TestRelay } from './relay';
+
+export interface Replicas {
+  /** One core per device, by the name given (also its device label). */
+  devices: Record<string, TestCore>;
+  relay: TestRelay;
+  /** Resolves once every replica holds the same rows in every table; fails after `timeoutMs`, or on any Evolu error. */
+  settled(timeoutMs?: number): Promise<void>;
+  /** Runs `edits` with the relay holding every message, so the changes made are concurrent; then settles. */
+  concurrently(edits: () => Promise<void>): Promise<void>;
+  close(): Promise<void>;
+}
+
+const TABLES = Object.keys(SCHEMA) as TableName[];
+const POLL_MS = 20;
+
+/** Every stored row of every table, as two devices that have synced must hold them. */
+async function snapshot(t: TestCore): Promise<string> {
+  const tables = await Promise.all(TABLES.map(async (table) => [table, await storedRows(t, table)] as const));
+  return JSON.stringify(tables.map(([table, rows]) => [table, rows.map(({ ownerId: _owner, ...row }) => row)]));
+}
+
+export async function createReplicas(names: readonly string[]): Promise<Replicas> {
+  const relay = await startTestRelay();
+  const clock = testClock();
+  const devices: Record<string, TestCore> = {};
+  const errors: string[] = [];
+  let mnemonic: string | undefined;
+  for (const name of names) {
+    const opened = await openEvoluNode({
+      appName: `sync-${name}`, relays: [relay.url], dir: tmpdir(), memoryOnly: true, isolated: true,
+      ...(mnemonic ? { mnemonic } : {}),
+      onError: (e) => void errors.push(`${name}: ${JSON.stringify(e)}`),
+    });
+    mnemonic ??= opened.mnemonic;
+    devices[name] = coreOn(opened.adapter, { device: name }, clock);
+  }
+
+  const settled = async (timeoutMs = 5000) => {
+    const deadline = Date.now() + timeoutMs;
+    for (;;) {
+      if (errors.length) throw new Error(`Evolu reported: ${errors.join('; ')}`);
+      const all = await Promise.all(Object.values(devices).map(snapshot));
+      if (all.every((s) => s === all[0])) return;
+      if (Date.now() > deadline) throw new Error(`replicas didn't converge within ${timeoutMs} ms`);
+      await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+    }
+  };
+
+  return {
+    devices,
+    relay,
+    settled,
+    concurrently: async (edits) => {
+      relay.hold();
+      try {
+        await edits();
+      } finally {
+        relay.release();
+      }
+      await settled();
+    },
+    close: () => relay.close(),
+  };
+}

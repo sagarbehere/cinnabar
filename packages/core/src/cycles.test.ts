@@ -2,11 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createContext } from './context';
 import { findCycles, repairCycles } from './cycles';
 import { queryTasks } from './query';
-import { inTx, moveTaskTx } from './tasks';
-import { createTestCore, storedRows, testClock, type TestCore } from './testing';
-
-/** Every task's stored parent, deleted ones included: what two replicas must agree on (§4). */
-const parentsOf = async (t: TestCore) => Object.fromEntries((await storedRows(t, 'task')).map((r) => [r.id, r.parent_id]));
+import { createTestCore } from './testing';
 
 describe('cycle repair', () => {
   it('finds each cycle once', () => {
@@ -36,38 +32,7 @@ describe('cycle repair', () => {
     expect(await repairCycles(t.ctx)).toEqual([]);
   });
 
-  it('[TREE-10] two replicas that concurrently reparent into a cycle converge to the same acyclic tree', async () => {
-    const clock = testClock();
-    const mac = createTestCore({ device: 'mac-studio', nodeId: 'mac', clock });
-    const phone = createTestCore({ device: 'iphone', nodeId: 'phone', clock });
-    const x = await mac.task({ title: 'X' });
-    const y = await mac.task({ title: 'Y' });
-    const z = await mac.task({ title: 'Z', parentId: x });
-    await phone.storage.importChanges(mac.storage.exportChanges());
-
-    // Offline, each device makes a legal move; together they form X → Y → X.
-    await inTx(mac.ctx, (tx) => moveTaskTx(tx, mac.ctx, x, y));
-    await inTx(phone.ctx, (tx) => moveTaskTx(tx, phone.ctx, y, x));
-
-    // Sync both ways; both replicas now hold the same cyclic state.
-    await phone.storage.importChanges(mac.storage.exportChanges());
-    await mac.storage.importChanges(phone.storage.exportChanges());
-    expect(await parentsOf(mac)).toEqual(await parentsOf(phone));
-    expect((await queryTasks(mac.ctx, await mac.schema(), { ids: [x] }))[0]!.depth).toBeNull();
-
-    // Each repairs independently, then they sync again.
-    const macRepair = await repairCycles(mac.ctx);
-    const phoneRepair = await repairCycles(phone.ctx);
-    expect(macRepair.map((r) => [r.task, r.to])).toEqual(phoneRepair.map((r) => [r.task, r.to]));
-    await phone.storage.importChanges(mac.storage.exportChanges());
-    await mac.storage.importChanges(phone.storage.exportChanges());
-
-    const tree = await parentsOf(mac);
-    expect(await parentsOf(phone)).toEqual(tree);
-    expect(findCycles(new Map(Object.entries(tree) as [string, string | null][]))).toEqual([]);
-    expect(tree[z]).toBe(x); // untouched subtree stays put
-    expect((await queryTasks(mac.ctx, await mac.schema())).every((r) => r.depth !== null)).toBe(true);
-  });
+  // [TREE-10] runs on two Evolu replicas: tests/sync/convergence.test.ts (ADR 049).
 
   it('works without column history (adapters that keep none) by moving to top level', async () => {
     const t = createTestCore();

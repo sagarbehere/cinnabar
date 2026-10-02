@@ -56,15 +56,25 @@ export const createNodeSqliteDriver =
 
 let sharedWorkerSelf: SharedWorkerSelf<SharedWorkerInput, SharedWorkerOutput> | null = null;
 
-/** In-process Evolu platform for Node 24 (navigator.locks, WebSocket, BroadcastChannel built in). */
-export function createNodeEvoluDeps(dir: string): EvoluDeps {
-  const lockManager = navigator.locks;
+/**
+ * In-process Evolu platform for Node 24 (navigator.locks, WebSocket, BroadcastChannel built in).
+ * Every instance in the process shares one shared worker, as browser tabs do, unless `isolated`: then
+ * it gets its own, so it behaves as another device (the sync tests' replicas, ADR 049).
+ */
+export function createNodeEvoluDeps(dir: string, o: { isolated?: boolean } = {}): EvoluDeps {
+  // An isolated instance names its locks and broadcast channels apart, or the instances in this
+  // process would find each other (Evolu: OtherBuildRunningError).
+  const space = o.isolated ? `isolated-${Evolu.createId({ randomBytes: Evolu.createRandomBytes() })}:` : '';
+  const lockManager: typeof navigator.locks = space
+    ? { request: ((name: string, ...rest: unknown[]) => (navigator.locks.request as (...a: unknown[]) => unknown)(space + name, ...rest)) as typeof navigator.locks.request, query: () => navigator.locks.query() }
+    : navigator.locks;
+  const broadcastChannel: typeof createBroadcastChannel = space ? (name) => createBroadcastChannel(space + name) : createBroadcastChannel;
   const createWorkerRun = () => {
     const output = createConsoleStoreOutput();
     return createRun({
       console: createConsole({ output }),
       consoleStoreOutputEntry: output.entry,
-      createBroadcastChannel,
+      createBroadcastChannel: broadcastChannel,
       createMessageChannel,
       createMessagePort,
       createWebSocket,
@@ -78,21 +88,21 @@ export function createNodeEvoluDeps(dir: string): EvoluDeps {
       void createWorkerRun()(startDbWorker(self));
     });
   let sharedWorker: SharedWorker;
-  if (sharedWorkerSelf) {
+  if (sharedWorkerSelf && !o.isolated) {
     const channel = createMessageChannel<SharedWorkerInput, SharedWorkerOutput>();
     assertNonNullable(sharedWorkerSelf.onConnect);
     sharedWorkerSelf.onConnect(channel.port2);
     sharedWorker = { port: channel.port1, [Symbol.dispose]: () => channel[Symbol.dispose]() };
   } else {
     sharedWorker = createSharedWorker<SharedWorkerInput, SharedWorkerOutput>((self) => {
-      sharedWorkerSelf = self;
+      if (!o.isolated) sharedWorkerSelf = self;
       void createWorkerRun()(async (run) => {
         await using _ = await run.ok(initSharedWorker(self));
         return await run(waitForAbort);
       });
     });
   }
-  return createCommonEvoluDeps({ createDbWorker, createBroadcastChannel, createMessageChannel, lockManager, reloadApp: () => {}, sharedWorker });
+  return createCommonEvoluDeps({ createDbWorker, createBroadcastChannel: broadcastChannel, createMessageChannel, lockManager, reloadApp: () => {}, sharedWorker });
 }
 
 export interface OpenEvoluNodeOptions {
@@ -105,6 +115,8 @@ export interface OpenEvoluNodeOptions {
   memoryOnly?: boolean;
   /** Evolu reports failures (bad SQL, storage problems) here instead of rejecting. */
   onError?: (error: unknown) => void;
+  /** Its own shared worker: another device, not another tab of this process (sync tests). */
+  isolated?: boolean;
 }
 
 export async function openEvoluNode(o: OpenEvoluNodeOptions) {
@@ -113,7 +125,7 @@ export async function openEvoluNode(o: OpenEvoluNodeOptions) {
     ? Evolu.mnemonicToOwnerSecret(Evolu.Mnemonic.orThrow(o.mnemonic))
     : Evolu.createOwnerSecret({ randomBytes: Evolu.createRandomBytes() });
   const appOwner = Evolu.createAppOwner(secret);
-  const run = createRun(createNodeEvoluDeps(o.dir));
+  const run = createRun(createNodeEvoluDeps(o.dir, { isolated: o.isolated ?? false }));
   const errors = run.deps.evoluError;
   errors.subscribe(() => {
     const error = errors.get();

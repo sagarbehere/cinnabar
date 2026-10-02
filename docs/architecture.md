@@ -77,9 +77,9 @@ If the owner doesn't fit your case, change the owner in the same commit. If a co
 
 | Concept | Owner | Use | Status |
 |---|---|---|---|
-| A core for tests | `packages/core/src/testing.ts` | `createTestCore({ adapter, clock })`, `fixedClock`; reads through core: `readTask`, `liveTasks`, `childTitles`, `taskByTitle`; `storedRows` only for rules about rows themselves (ADR 049) | reads and `openTestCore({ adapter })`/`testCore()` exist (ADR 049); `fixedClock` *(extend: R-39)* |
+| A core for tests | `packages/core/src/testing.ts` | `createTestCore({ adapter, clock })`, `fixedClock`; reads through core: `readTask`, `liveTasks`, `childTitles`, `taskByTitle`; `storedRows` only for rules about rows themselves (ADR 049) | reads, `openTestCore({ adapter })`, `testCore()` and `coreOn(storage)` exist (ADR 049); `fixedClock` *(extend: R-39)* |
 | Fixture and seed data | `@cinnabar/core/seed`; `FIXTURE_PROPERTIES` and `FIXTURE_TODAY` in `packages/filter/src/testing.ts` | built through core's Tx functions | *(to build: R-39, Q22)* |
-| Sync tests | two Evolu replicas and a local relay; one adapter contract suite | | *(to build: R-40)* |
+| Sync tests | `tests/sync/harness.ts` (Evolu replicas, `isolated`, through `tests/sync/relay.ts`); `packages/storage/src/contract.test.ts` (both adapters) | `createReplicas([...])`, `settled()`, `concurrently(edits)`; every new write path gets a two-replica test (§4 rule 10) | exists (ADR 049) |
 | E2E helpers | `tests/e2e/support.ts` (to become `tests/e2e/support/`) | `APP`, `lingerMs`, `storedTask` (reads through core via the dev-only `window.__reads`, `apps/app/src/dev.ts`), `syncedChange` (the one raw write: another device); later `key()`, `pane()`, `appHandle()` | *(extend: R-41)* |
 | Script helpers: path kinds, test globs, git | `scripts/lib/paths.ts`, `scripts/lib/git.ts` | `isCode`, `isDocs`, `isTestFile`, `pathKind`, `storiesCanSee`, `TEST_GLOBS`, `git()` (throws unless `allowFail`) | exists; spec-ID parsing and the other copies move here *(R-41)* |
 | Which tests a change can affect (the test tiers) | `scripts/test-impact/` (`choose.ts`; `syntax.ts` for lines without coverage) | `choose()`; every path has a `pathKind()` (`scripts/lib/paths.ts`), and an unknown one runs everything; `storiesCanSee()` decides the snapshots | exists (ADR 042, ADR 048) |
@@ -141,7 +141,7 @@ These rules hold from now on, not only in Phase 4. Every device writes independe
 7. **Positions are (`order_key`, id).** New keys come from `keyBetween`, which adds jitter (Q26).
 8. **Deterministic ids are permanent.** Their formulas live in `ids.ts` and never change once synced (R-55).
 9. **Undo is a write like any other.** It reverts only rows that still hold what the command left, and it is signed by this device (Q30).
-10. **Every new write path gets a two-replica test** once the harness exists (R-40). Until then, its ADR or commit says how it merges.
+10. **Every new write path gets a two-replica test** on the sync harness (`tests/sync/`, ADR 049): `createReplicas`, then the writes inside `concurrently()`, then assert both devices agree.
 
 ---
 
