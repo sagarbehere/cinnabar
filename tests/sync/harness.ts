@@ -50,12 +50,15 @@ export async function createReplicas(names: readonly string[]): Promise<Replicas
   }
 
   const settled = async (timeoutMs = 5000) => {
-    const deadline = Date.now() + timeoutMs;
+    const started = Date.now();
+    const deadline = started + timeoutMs;
     for (;;) {
       if (errors.length) throw new Error(`Evolu reported: ${errors.join('; ')}`);
       const all = await Promise.all(Object.values(devices).map(snapshot));
       // Equal rows aren't enough: a message still on its way could change them (review F2).
-      if (all.every((s) => s === all[0]) && relay.quiet(QUIET_MS)) return;
+      // And never before a full quiet window since the call: a write a replica made but hasn't sent yet
+      // is invisible to the relay (review F8); Evolu sends within milliseconds of a write.
+      if (all.every((s) => s === all[0]) && relay.quiet(QUIET_MS) && Date.now() - started >= QUIET_MS) return;
       if (Date.now() > deadline) throw new Error(`replicas didn't converge within ${timeoutMs} ms`);
       await new Promise((resolve) => setTimeout(resolve, POLL_MS));
     }

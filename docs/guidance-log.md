@@ -19,6 +19,10 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ## 2026-10-02: R-40 step 4 (the sync harness)
 
+- **Issue:** I committed after a failing `verify:fast`: the command joined the steps with `;`, not `&&`. The failure was the path-kind guard (R-38) meeting the new `tests/sync/` files, which it sees only once they are tracked, so the step 4 commit already had it.
+  - **Class:** (a) a gate run but not obeyed: a command chain that doesn't stop on failure; (b) a guard over tracked files that can't see a file until after its commit.
+  - **Guidance change:** `tests/sync/` is a unit-test kind. For (a): `verify:fast && git commit`, always; the pre-commit hook doesn't run `verify:fast` itself (it is slow), so the chain is the gate. **Proposal to the owner:** the guard could also read untracked files (`git ls-files --others --exclude-standard`), so `verify:fast` sees new files before they are committed.
+  - **Commit:** the commit after the R-40 step 4 review fixes.
 - **Issue:** ADR 049 assumed that several Evolu replicas in one test process are separate devices. Measured: they shared Evolu's shared worker, locks and broadcast channels, as browser tabs do, so a held relay didn't stop a write reaching the other replica. A harness built on the assumption would have "passed" concurrency tests in which nothing was concurrent.
   - **Class:** a test double whose isolation was assumed, not shown; the same class as the stand-in (step 2).
   - **Guidance change:** `openEvoluNode({ isolated: true })` (its own shared worker, and its own namespace for locks and channels), and the harness's first test shows the isolation: while the relay holds, each replica has only its own edit. For any harness: first write the test that fails if the isolation it relies on is missing.

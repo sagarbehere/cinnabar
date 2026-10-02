@@ -44,7 +44,7 @@ const KINDS: readonly [RegExp, PathKind][] = [
   [/^tests\/e2e\/.+\.spec\.ts$/, 'e2e-test'],
   [/^tests\/(e2e|fixtures)\//, 'shared'],
   [/^tests\/visual\//, 'visual-test'],
-  [/^tests\/(integration|perf)\/|\.test\.ts$/, 'unit-test'],
+  [/^tests\/(integration|perf|sync)\/|\.test\.ts$/, 'unit-test'],
   [/\.story\.vue$|^packages\/ui\/src\/stories\/|^packages\/ui\/histoire\.config\.ts$/, 'story'],
   // Sources of generated files, and snapshots a unit test compares: judged by what they generate or by their test.
   [/^packages\/filter\/src\/grammar\.peggy$|^packages\/storage\/src\/schema\.snapshot\.json$/, 'tooling'],
