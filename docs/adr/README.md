@@ -51,6 +51,7 @@
 | [047](047-review-each-unit-of-work-before-push.md) | Review each unit of work before it is pushed, not each commit | accepted |
 | [048](048-what-the-test-tiers-run.md) | What the test tiers run: the chooser's holes, docs-only runs, and retries | accepted |
 | [049](049-sync-test-harness-and-adapter-contract.md) | Testing on Evolu: an adapter contract, two-replica sync tests, and tests that read through core | accepted |
+| [050](050-seed-datasets-live-in-core.md) | Seed datasets live in core and are built through its Tx functions | accepted |
 
 ## Rules
 
