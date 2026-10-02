@@ -191,6 +191,7 @@ These rules hold from now on, not only in Phase 4. Every device writes independe
 ## 6. Guard rails
 
 `npm run arch:check` runs the structural checks. It is part of `verify:quick` and of the pre-commit hook. The pre-commit hook also refuses a tree that `verify:fast` hasn't passed on (`scripts/commit-gate.ts`, ADR 054).
+- The type checker (`npm run typecheck`, in `verify:quick` and the pre-commit hook) covers every package and app, the scripts (`tsconfig.scripts.json`) and the end-to-end specs and helpers (`tsconfig.e2e.json`, which Playwright only strips of types).
 - ESLint (`eslint.arch.config.js`): size limits, complexity, `no-floating-promises` without `void` (the owner, 2026-10-02: a `void` can hide a promise that rejects; existing ones are baseline debt, removed as their code is touched; a queued job uses `post()`), no empty `catch`.
 - stylelint (`stylelint.arch.config.js`): the colour rules on `.vue` files too, and radii, font sizes, font families and shadows from tokens.
 - dependency-cruiser (`.dependency-cruiser.arch.mjs`): `apps/` never imports `tests/`; Evolu only in storage.

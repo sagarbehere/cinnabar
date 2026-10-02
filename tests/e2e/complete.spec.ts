@@ -90,20 +90,20 @@ test.describe('completing', () => {
     // The second click goes from inside the page the moment the row leaves: from the test, waiting
     // for the row to go and then clicking can take longer than the guard on a slow machine.
     const clicked = first.evaluate(
-      (el, [px, py]) =>
+      (el, [px, py]: readonly [number, number]) =>
         new Promise<string>((resolve) => {
           const id = el.id;
           new MutationObserver((_, obs) => {
             if (document.getElementById(id)) return;
             obs.disconnect();
-            const target = document.elementFromPoint(px!, py!)!;
+            const target = document.elementFromPoint(px, py)!;
             for (const type of ['pointerdown', 'pointerup'])
               target.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: px, clientY: py, isPrimary: true, button: 0 }));
             target.closest<HTMLElement>('[role=checkbox]')?.click(); // the row below is now under the pointer
             resolve(target.closest('[role=treeitem]')?.id ?? '');
           }).observe(document.body, { childList: true, subtree: true });
         }),
-      [x, y],
+      [x, y] as const,
     );
     await page.mouse.click(x, y);
     expect(await clicked).toBe(belowId);
