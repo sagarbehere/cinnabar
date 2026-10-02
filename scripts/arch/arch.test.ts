@@ -54,9 +54,23 @@ describe('ownership signatures (ADR 046)', () => {
     expect(r.exceptions.map((h) => h.line)).toEqual([3]);
   });
 
-  it('look in test files only for the suppression rules', () => {
-    const disable = SIGNATURES.find((s) => s.id === 'suppression-without-reason');
-    expect(signaturesFor('packages/core/src/x.test.ts', SIGNATURES)).toEqual([disable, SIGNATURES.find((s) => s.id === 'exception-without-reason')]);
+  it('look in core test files only for the suppression rules and reads of storage', () => {
+    const ids = signaturesFor('packages/core/src/x.test.ts', SIGNATURES).map((s) => s.id);
+    expect(ids.sort()).toEqual(['exception-without-reason', 'suppression-without-reason', 'test-reads-storage']);
+  });
+
+  it('E2E specs read through storedTask and write only through syncedChange (ADR 049)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'e2e-storage');
+    const text = "await storage.query({ sql: 'SELECT 1', params: [] });\nawait storage.mutate([]);\nawait storedTask(page, 'x');";
+    expect(scanFile('tests/e2e/x.spec.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
+    expect(signaturesFor('tests/e2e/support.ts', sig)).toEqual([]);
+  });
+
+  it('core tests read through core, not storage.query (ADR 049)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'test-reads-storage');
+    const text = "const rows = await t.storage.query({ sql: 'SELECT 1', params: [] });\nconst row = await readTask(t, id);";
+    expect(scanFile('packages/core/src/x.test.ts', text, sig).hits.map((h) => h.line)).toEqual([1]);
+    expect(signaturesFor('packages/core/src/testing.ts', sig)).toEqual([]);
   });
 
   it('git runs only through scripts/lib/git.ts, in scripts and their tests too (found 2026-10-02: four private copies left)', () => {

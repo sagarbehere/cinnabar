@@ -7,7 +7,7 @@ import { generateKeyBetween } from 'fractional-indexing';
 import { compileFilter } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
-import { decodeTaskRow, withTasksView, type Schema, type TaskState } from './query';
+import { decodeJson, decodeTaskRow, withTasksView, type Schema, type TaskState } from './query';
 import {
   addTagTx, createTaskTx, moveTaskTx, removeTagTx, setPropertyTx, setTagsTx, updateTaskTx, type NewTask, type TaskField,
 } from './tasks';
@@ -133,7 +133,6 @@ export async function ensureBuiltinViews(ctx: CoreContext): Promise<void> {
   if (ops.length) await ctx.storage.mutate(ops);
 }
 
-const json = <T>(v: unknown, fallback: T): T => (typeof v === 'string' && v !== '' ? (JSON.parse(v) as T) : fallback);
 
 export function decodeView(r: Row): View {
   return {
@@ -141,14 +140,14 @@ export function decodeView(r: Row): View {
     name: r.name as string,
     icon: (r.icon as string | null) ?? null,
     color: (r.color as string | null) ?? null,
-    filter: json<Filter>(r.filter, MATCH_ALL),
+    filter: decodeJson<Filter>(r.filter, MATCH_ALL),
     layout: (r.layout as Layout | null) ?? 'list',
-    layout_opts: json<Record<string, unknown>>(r.layout_opts, {}),
-    sort: json<ViewSort>(r.sort, { kind: 'manual' }),
-    group_by: json<GroupBy>(r.group_by, null),
+    layout_opts: decodeJson<Record<string, unknown>>(r.layout_opts, {}),
+    sort: decodeJson<ViewSort>(r.sort, { kind: 'manual' }),
+    group_by: decodeJson<GroupBy>(r.group_by, null),
     hierarchy_mode: r.hierarchy_mode === 'flat' ? 'flat' : 'context',
-    chip_props: json<string[]>(r.chip_props, []),
-    drop_rules: json<DropRule[]>(r.drop_rules, []),
+    chip_props: decodeJson<string[]>(r.chip_props, []),
+    drop_rules: decodeJson<DropRule[]>(r.drop_rules, []),
     pinned: r.pinned === 1,
     sidebar_group_id: (r.sidebar_group_id as string | null) ?? null,
     order_key: r.order_key as string,
@@ -355,7 +354,7 @@ export async function applyChangesTx(tx: Tx, ctx: CoreContext, schema: Schema, t
           sql: `${withTasksView(ctx, schema)} SELECT "${property.key}" AS v FROM tasks_v WHERE id = ?`,
           params: [taskId],
         });
-        const current = json<string[]>(row?.v, []);
+        const current = decodeJson<string[]>(row?.v, []);
         const next = c.action === 'add' ? [...new Set([...current, c.value])] : current.filter((v) => v !== c.value);
         await setPropertyTx(tx, ctx, schema, taskId, property.key, next);
       } else {

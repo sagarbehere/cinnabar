@@ -377,7 +377,7 @@ export async function editTaskInRowTx(tx: Tx, ctx: CoreContext, schema: Schema, 
       let value = v.props[p.key];
       if (p.type === 'multi_select' && !cleared.has(p.key)) {
         const own = task?.[`${p.key}__own`];
-        const had = typeof own === 'string' && own ? (JSON.parse(own) as string[]) : [];
+        const had = (own as string[] | null | undefined) ?? []; // decoded by decodeTaskRow (R-10)
         value = [...new Set([...had, ...(value as string[])])];
       }
       await setPropertyTx(tx, ctx, schema, id, p.key, value);

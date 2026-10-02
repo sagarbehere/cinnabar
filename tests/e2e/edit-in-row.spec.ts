@@ -1,26 +1,12 @@
 // Editing a task in its row (ADR 040): a second click or Enter, quick entry, and the task's own
 // fields as tints after the title.
 import type { Page } from '@playwright/test';
-import { expect, row, syncedChange, test } from './support';
+import { expect, row, storedTask, syncedChange, test } from './support';
 
 const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
 /** Longer than the wait for a second click ([UI-55], [UI-69]). */
 const PAST_WAIT = 700;
 
-/** A task's stored fields, by title. */
-async function stored(page: Page, title: string) {
-  return page.evaluate(async (t) => {
-    type Storage = { query(q: unknown): Promise<Record<string, unknown>[]> };
-    const storage = (window as unknown as { __todos: { context(): { core: { storage: Storage } } } }).__todos.context().core.storage;
-    const [task] = await storage.query({ sql: 'SELECT id, title, do_date, due_date, deadline, someday FROM task WHERE title = ? AND isDeleted IS NOT 1', params: [t] });
-    if (!task) return null;
-    const tags = await storage.query({ sql: 'SELECT tag FROM task_tag WHERE task_id = ? AND isDeleted IS NOT 1 ORDER BY tag', params: [task.id] });
-    const props = await storage.query({
-      sql: 'SELECT p.key AS key, tp.value AS value FROM task_prop tp JOIN property_def p ON p.id = tp.property_id WHERE tp.task_id = ? AND tp.isDeleted IS NOT 1 AND tp.value IS NOT NULL ORDER BY p.key', params: [task.id],
-    });
-    return { do: task.do_date, due: task.due_date, deadline: task.deadline, tags: tags.map((r) => r.tag), props: Object.fromEntries(props.map((r) => [r.key, JSON.parse(String(r.value))])) };
-  }, title);
-}
 
 const editor = (page: Page) => page.getByRole('tree').getByRole('combobox', { name: 'Title' });
 const own = (page: Page) => page.locator('.qe-own-tint');
@@ -136,9 +122,9 @@ test.describe('the task’s own fields as tints', () => {
     await expect(summary(page)).toHaveText('Saves “Pay property tax” · Do Sun 27 Sep');
     await page.keyboard.press('Enter');
     await expect(editor(page)).toHaveCount(0);
-    await expect.poll(() => stored(page, 'Pay property tax')).toMatchObject({ do: '2026-09-27', due: null, tags: [] });
+    await expect.poll(() => storedTask(page, 'Pay property tax')).toMatchObject({ do: '2026-09-27', due: null, tags: [] });
     await page.keyboard.press(`${mod}+z`);
-    await expect.poll(() => stored(page, 'Pay property tax')).toMatchObject({ do: '2026-09-27', due: '2026-09-30', tags: ['admin'] });
+    await expect.poll(() => storedTask(page, 'Pay property tax')).toMatchObject({ do: '2026-09-27', due: '2026-09-30', tags: ['admin'] });
   });
 
   test('[UI-70] typing a key while a tint is highlighted goes back to the end of the text', async ({ app: page }) => {
@@ -168,7 +154,7 @@ test.describe('the task’s own fields as tints', () => {
     await expect(editor(page)).toHaveValue('Pay property tax /Due date fri ');
     await expect(summary(page)).toHaveText('Saves “Pay property tax” · Do Sun 27 Sep · Due Fri 2 Oct · #admin');
     await page.keyboard.press('Enter');
-    await expect.poll(() => stored(page, 'Pay property tax')).toMatchObject({ do: '2026-09-27', due: '2026-10-02', tags: ['admin'] });
+    await expect.poll(() => storedTask(page, 'Pay property tax')).toMatchObject({ do: '2026-09-27', due: '2026-10-02', tags: ['admin'] });
   });
 });
 
@@ -181,10 +167,10 @@ test.describe('saving and cancelling', () => {
     await expect(own(page).filter({ hasText: 'Sun 27 Sep' })).toHaveClass(/gone/);
     await expect(summary(page)).toHaveText('Saves “Pay property tax” · Do Mon 28 Sep · Due Wed 30 Sep · #admin · #money');
     await page.keyboard.press('Enter');
-    await expect.poll(() => stored(page, 'Pay property tax')).toMatchObject({ do: '2026-09-28', due: '2026-09-30', tags: ['admin', 'money'] });
+    await expect.poll(() => storedTask(page, 'Pay property tax')).toMatchObject({ do: '2026-09-28', due: '2026-09-30', tags: ['admin', 'money'] });
     await expect(row(page, 'Pay property tax')).toContainText('→'); // it no longer belongs in Today: it lingers ([UI-46])
     await page.keyboard.press(`${mod}+z`);
-    await expect.poll(() => stored(page, 'Pay property tax')).toMatchObject({ do: '2026-09-27', tags: ['admin'] });
+    await expect.poll(() => storedTask(page, 'Pay property tax')).toMatchObject({ do: '2026-09-27', tags: ['admin'] });
   });
 
   test('[CMD-44] the saved title is never read for fields; words changed in it are', async ({ app: page }) => {
@@ -200,7 +186,7 @@ test.describe('saving and cancelling', () => {
     await page.keyboard.type(' #travel '); // the space ends the word, closing the tag list ([CMD-43])
     await expect(page.locator('.qe-tint:not(.qe-own-tint)')).toHaveText(['#travel']);
     await page.keyboard.press('Enter');
-    await expect.poll(() => stored(page, 'Plan trip next week')).toMatchObject({ do: '2026-09-24', tags: ['travel'] });
+    await expect.poll(() => storedTask(page, 'Plan trip next week')).toMatchObject({ do: '2026-09-24', tags: ['travel'] });
   });
 
   test('[CMD-44] Esc cancels the title, typed fields and removed tints alike', async ({ app: page }) => {
@@ -212,7 +198,7 @@ test.describe('saving and cancelling', () => {
     await page.keyboard.press('Escape');
     await expect(editor(page)).toHaveCount(0);
     await expect(row(page, 'Pay property tax')).toHaveAttribute('aria-selected', 'true'); // Esc only closed the editor
-    expect(await stored(page, 'Pay property tax')).toMatchObject({ do: '2026-09-27', due: '2026-09-30', tags: ['admin'] });
+    expect(await storedTask(page, 'Pay property tax')).toMatchObject({ do: '2026-09-27', due: '2026-09-30', tags: ['admin'] });
     await expect(row(page, 'Pay property tax').locator('.chips')).toBeVisible();
   });
 
@@ -222,7 +208,7 @@ test.describe('saving and cancelling', () => {
     await page.keyboard.type(' #money');
     await page.getByRole('heading', { level: 1 }).click();
     await expect(editor(page)).toHaveCount(0);
-    await expect.poll(async () => (await stored(page, 'Pay property tax'))?.tags).toEqual(['admin', 'money']);
+    await expect.poll(async () => (await storedTask(page, 'Pay property tax'))?.tags).toEqual(['admin', 'money']);
 
     await editWithEnter(page, 'Pay property tax');
     await page.keyboard.press('Backspace'); // the selected title

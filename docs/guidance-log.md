@@ -17,6 +17,17 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-02: R-40 step 1 (tests read through core)
+
+- **Issue:** about 25 core test reads and three E2E helpers queried storage tables, with three different "deleted" predicates (R-40). Moving them onto core's reads also showed that `decodeTaskRow` left multi-select `__own` values as JSON text, parsed by hand in two places (R-10). The ui test of `ownTints` fed it that raw text, which the app no longer passes.
+  - **Class:** tests written against the layer below the one they test, so they pin its layout and copy its rules; and test data not made the way the app makes it (pattern G).
+  - **Guidance change:** read helpers in `testing.ts` and `storedTask` in E2E, with the owner's one exception (`storedRows`, for rules about rows), recorded in `docs/architecture.md` §2. The signatures `test-reads-storage` and `e2e-storage` keep storage reads out of core tests and E2E specs. `decodeTaskRow` decodes `__own` too.
+  - **Commit:** the R-40 step 1 commit.
+- **Issue:** `packages/core/src/dates.test.ts` has been an empty file since 2026-10-01 (`47f129e`). `npm test` passes it because it runs with `--passWithNoTests`, so nobody noticed.
+  - **Class:** a guard flag that hides the case it was never meant for: the flag lets a package without tests pass, and it also lets an emptied test file pass.
+  - **Guidance change:** **proposal to the owner:** drop `--passWithNoTests` (every package has tests now), so an empty test file fails. The file itself goes with R-33 (dead code).
+  - **Commit:** none yet (a proposal).
+
 ## 2026-10-02: ADR 048 decisions 7–9 (docs-only runs, retries)
 
 - **Issue:** the review found the flaky-step naming written twice with different conditions (`verify-fast.ts`, `verify-commit.ts`), the docs-only test written twice (`choose.ts`, `analysis.ts`), and the full run's docs plan inline in `verify-commit.ts`, untested. The test ids were also built in two places (`record.ts`, `runlog.ts`).

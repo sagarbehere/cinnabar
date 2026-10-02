@@ -1,10 +1,10 @@
 // The Inbox, Someday and inherited fields (ADR 019, ADR 020): how tasks enter and leave views
 // through their fields, how branches follow their parent, and how new tasks are placed.
-import { compileFilter, parseFilter } from '@cinnabar/filter';
+import { parseFilter } from '@cinnabar/filter';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { getTask, loadSchema, withTasksView } from '../query';
+import { loadSchema, queryTasks } from '../query';
 import { inTx, setPropertyTx } from '../tasks';
-import { addMockProperties, createTestCore, type TestCore } from '../testing';
+import { addMockProperties, createTestCore, readTask, type TestCore } from '../testing';
 import { applyChangesTx, blankTaskRow, builtinViewId, ensureBuiltinViews, getView, planViewRules, type View } from '../views';
 import { createDefaultRegistry } from './defaults';
 import type { CommandContext, CommandEvent, UiActions } from './registry';
@@ -30,7 +30,7 @@ function parseText(text: string) {
 }
 const run = (id: string, args?: unknown, over: Partial<CommandContext> = {}) => registry.run(id, { ...ctx, ...over }, args);
 const view = (key: string) => getView(t.ctx, builtinViewId(t.ctx, key));
-const get = async (id: string) => (await getTask(t.ctx, await t.schema(), id))!;
+const get = (id: string) => readTask(t, id);
 const lastCreated = () => events.filter((e) => e.type === 'created').at(-1) as Extract<CommandEvent, { type: 'created' }>;
 const newIn = async (key: string | null, title: string) => {
   await run('task.new', { title }, key ? { view: await view(key) } : {});
@@ -42,9 +42,7 @@ const subtask = async (key: string, parent: string, title: string) => {
 };
 /** The tasks a built-in view shows (matches only). */
 const members = async (key: string) => {
-  const schema = await loadSchema(t.ctx);
-  const c = compileFilter((await view(key)).filter, schema.compile);
-  const rows = await t.storage.query<{ id: string }>({ sql: `${withTasksView(t.ctx, schema)} SELECT id FROM tasks_v WHERE ${c.sql}`, params: c.params });
+  const rows = await queryTasks(t.ctx, await loadSchema(t.ctx), { filter: (await view(key)).filter });
   return new Set(rows.map((r) => r.id));
 };
 const inInbox = async (id: string) => (await members('inbox')).has(id);

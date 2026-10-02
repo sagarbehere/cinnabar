@@ -1,8 +1,8 @@
 import { formatFilter, parseFilter } from '@cinnabar/filter';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { getTask, loadSchema } from './query';
+import { loadSchema } from './query';
 import { inTx, updateTaskTx } from './tasks';
-import { addMockProperties, createTestCore, type TestCore } from './testing';
+import { addMockProperties, createTestCore, readTask, type TestCore } from './testing';
 import {
   applyViewToTasksTx, BUILTIN_VIEWS, builtinViewId, createTaskInViewTx, createViewTx, deleteViewTx, ensureBuiltinViews, getView,
   isDropTarget, layoutProblem, loadViews, planViewRules, resetViewTx, retireOldBuiltinViews, blankTaskRow, type View,
@@ -23,7 +23,7 @@ const drop = async (view: View, ids: string[]) => {
   });
   return { results, set };
 };
-const task = async (id: string) => (await getTask(t.ctx, await t.schema(), id))!;
+const task = (id: string) => readTask(t, id);
 const customView = (filter: string, drop_rules: View['drop_rules'] = []): View => {
   const r = parseFilter(filter, { properties: [] });
   if (!r.ok) throw new Error(r.error.message);

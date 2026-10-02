@@ -106,9 +106,3 @@ tasks_v AS (
 )`;
 }
 
-/** Columns of tasks_v that hold JSON arrays. */
-export const tasksViewJsonColumns = (properties: readonly PropertyColumn[]) => [
-  'tags',
-  'ancestor_ids',
-  ...properties.filter((p) => p.type === 'multi_select').flatMap((p) => [p.key, `${p.key}__own`]),
-];

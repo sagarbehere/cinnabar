@@ -3,14 +3,16 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { CoreError } from '../context';
 import { getTask, loadSchema } from '../query';
 import { SCHEMA } from '@cinnabar/storage';
-import { addMockProperties, createTestCore, optionId, type TestCore } from '../testing';
+import { addMockProperties, childTitles, createTestCore, liveTasks, optionId, taskByTitle, type TestCore } from '../testing';
 import { parseFilter } from '@cinnabar/filter';
 import { parseQuickEntry } from '../quick-entry';
-import { builtinViewId, createViewTx, ensureBuiltinViews, getView, pinTaskAsViewTx, viewBranch, viewNeedsRepair, type View } from '../views';
-import { inTx } from '../tasks';
+import { builtinViewId, createViewTx, ensureBuiltinViews, getView, loadViews, pinTaskAsViewTx, viewBranch, viewNeedsRepair, type View } from '../views';
+import { inTx, listTrash } from '../tasks';
 import { createDefaultRegistry, moveToTargets } from './defaults';
 import { CommandRegistry, formatKeys, type CommandContext, type UiActions } from './registry';
 import { UndoStack } from './undo';
+
+const byTitle = (a: Record<string, unknown>, b: Record<string, unknown>) => String(a.title).localeCompare(String(b.title));
 
 let t: TestCore;
 let ctx: CommandContext;
@@ -273,7 +275,7 @@ describe('trash commands', () => {
     expect(await title(a)).toBe('Plan trip');
     await run('task.delete', undefined, { selection: [a] });
     await run('trash.empty', undefined, { trash: { selected: null } });
-    expect(await t.storage.query({ sql: 'SELECT count(*) AS n FROM task WHERE purged_at IS NULL AND isDeleted = 1', params: [] })).toEqual([{ n: 0 }]);
+    expect(await listTrash(t.ctx)).toEqual([]);
   });
 });
 
@@ -289,15 +291,14 @@ describe('task commands', () => {
     expect(registry.available({ ...manual, selection: [] }).map((c) => c.id)).not.toContain('task.moveUp');
     expect(registry.available({ ...manual, selection: [a, b] }).map((c) => c.id)).not.toContain('task.moveUp');
     await registry.run('task.moveUp', manual, undefined);
-    const order = await t.storage.query({ sql: 'SELECT id FROM task ORDER BY order_key', params: [] });
-    expect(order.map((r) => r.id)).toEqual([b, a]);
+    expect((await liveTasks(t)).map((r) => r.id)).toEqual([b, a]);
   });
 
   it('[CMD-10] new task in a view applies the view’s add rules', async () => {
     await run('task.new', { title: 'call mum' }, { view: await view('today') });
     await run('task.new', { title: 'someday maybe' }, { view: await view('someday') });
-    const rows = await t.storage.query({ sql: 'SELECT title, do_date, someday FROM task ORDER BY title', params: [] });
-    expect(rows).toEqual([{ title: 'call mum', do_date: '2026-09-27', someday: null }, { title: 'someday maybe', do_date: null, someday: 1 }]);
+    const rows = (await liveTasks(t)).sort(byTitle).map((r) => [r.title, r.do_date__own, r.someday__own]);
+    expect(rows).toEqual([['call mum', '2026-09-27', null], ['someday maybe', null, 1]]);
   });
 
   it('[CMD-42] typed fields win over the view’s add rules; the view’s other rules still apply', async () => {
@@ -316,10 +317,8 @@ describe('task commands', () => {
     await run('task.new', { title: p1.title, values: p1.values }, { view: (await getView(t.ctx, viewId)) as View });
     const inbox = values('Think #idea');
     await run('task.new', { title: inbox.title, values: inbox.values }, { view: await view('inbox') });
-    const rows = await t.storage.query<{ id: string; title: string; do_date: string | null; inbox: number | null }>({
-      sql: 'SELECT id, title, do_date, inbox FROM task ORDER BY title', params: [],
-    });
-    expect(rows.map((r) => [r.title, r.do_date, r.inbox])).toEqual([['Call mum', '2026-09-28', null], ['Fix gutter', null, null], ['Think', null, 1]]);
+    const rows = (await liveTasks(t)).sort(byTitle);
+    expect(rows.map((r) => [r.title, r.do_date__own, r.inbox__own])).toEqual([['Call mum', '2026-09-28', null], ['Fix gutter', null, null], ['Think', null, 1]]);
     const task = async (title: string) => getTask(t.ctx, await t.schema(), (rows.find((r) => r.title === title) as { id: string }).id);
     expect((await task('Call mum'))?.tags).toEqual(['calls']);
     expect((await task('Fix gutter'))?.priority).toBe(optionId(schema, 'priority', 'P1'));
@@ -368,14 +367,11 @@ describe('task commands', () => {
     const a = await t.task({ title: 'Book flights', parentId: parent });
     await t.task({ title: 'Pack', parentId: parent });
     await run('task.newBelow', { title: 'Book hotel' }, { selection: [a], view: await view('today') });
-    const kids = await t.storage.query<{ title: string; do_date: string | null }>({
-      sql: 'SELECT title, do_date FROM task WHERE parent_id = ? AND isDeleted IS NOT 1 ORDER BY order_key', params: [parent],
-    });
-    expect(kids).toEqual([{ title: 'Book flights', do_date: null }, { title: 'Book hotel', do_date: '2026-09-27' }, { title: 'Pack', do_date: null }]);
+    const kids = (await liveTasks(t)).filter((r) => r.parent_id === parent).map((r) => [r.title, r.do_date__own]);
+    expect(kids).toEqual([['Book flights', null], ['Book hotel', '2026-09-27'], ['Pack', null]]);
     // Without one selected task it is ⌘N: a top-level task in the view.
     await run('task.newBelow', { title: 'Loose end' }, { selection: [], view: await view('today') });
-    const [loose] = await t.storage.query<{ parent_id: string | null }>({ sql: "SELECT parent_id FROM task WHERE title = 'Loose end'", params: [] });
-    expect(loose?.parent_id).toBeNull();
+    expect((await taskByTitle(t, 'Loose end')).parent_id).toBeNull();
     await run('task.newBelow', undefined, { selection: [a] });
     expect(uiCalls).toEqual(['new below']);
   });
@@ -389,17 +385,16 @@ describe('task commands', () => {
     await t.task({ title: 'Pack', parentId: parent });
     await run('task.newSubtask', { title: 'Book flights' }, { selection: [parent] });
     await run('task.newSubtask', { title: 'Tip the driver', position: 'last' }, { selection: [parent] });
-    const kids = await t.storage.query<{ title: string }>({ sql: 'SELECT title FROM task WHERE parent_id = ? ORDER BY order_key', params: [parent] });
-    expect(kids.map((k) => k.title)).toEqual(['Book flights', 'Pack', 'Tip the driver']);
+    expect(await childTitles(t, parent)).toEqual(['Book flights', 'Pack', 'Tip the driver']);
   });
 
   it('[CMD-30] creating a task names it in the undo toast', async () => {
     const events: unknown[] = [];
     const notify = (e: unknown) => void events.push(e);
     await run('task.new', { title: 'Buy milk' }, { notify });
-    const [milk] = await t.storage.query<{ id: string }>({ sql: "SELECT id FROM task WHERE title = 'Buy milk'", params: [] });
-    await run('task.newBelow', { title: 'Buy bread' }, { selection: [milk!.id], notify });
-    await run('task.newSubtask', { title: 'Oat milk' }, { selection: [milk!.id], notify });
+    const milk = await taskByTitle(t, 'Buy milk');
+    await run('task.newBelow', { title: 'Buy bread' }, { selection: [milk.id], notify });
+    await run('task.newSubtask', { title: 'Oat milk' }, { selection: [milk.id], notify });
     expect(events.filter((e) => (e as { type: string }).type === 'undoable')).toEqual([
       { type: 'undoable', label: 'New task “Buy milk”' },
       { type: 'undoable', label: 'New task “Buy bread”' },
@@ -419,8 +414,7 @@ describe('task commands', () => {
     await run('edit.undo');
     await run('task.delete', undefined, { selection: [parent, other], notify });
     expect(events.at(-1)).toEqual({ type: 'undoable', label: 'Deleted 2 tasks and 2 subtasks' });
-    const [n] = await t.storage.query<{ n: number }>({ sql: 'SELECT count(*) n FROM task WHERE isDeleted IS NOT 1', params: [] });
-    expect(n?.n).toBe(0);
+    expect(await liveTasks(t)).toEqual([]);
   });
 
   it('[CMD-24] ⌘A selects all and Esc closes or clears, through the UI', async () => {
@@ -510,7 +504,7 @@ describe('view commands', () => {
     const inboxId = builtinViewId(t.ctx, 'inbox');
     await t.storage.mutate([{ type: 'update', table: 'view', id: inboxId, values: { name: 'My inbox', pinned: 0 } }]);
     await run('view.delete', undefined, { view: await view('inbox') });
-    const names = async () => (await t.storage.query<{ name: string }>({ sql: 'SELECT name FROM view WHERE isDeleted IS NOT 1 ORDER BY order_key', params: [] })).map((r) => r.name);
+    const names = async () => (await loadViews(t.ctx)).map((v) => v.name);
     expect(await names()).not.toContain('My inbox');
     expect(await title(capture)).toBe('Buy stamps');
     await run('edit.undo');
@@ -545,11 +539,11 @@ describe('undo and redo', () => {
     await run('task.setTags', { tags: ['work', 'calls'] }, { selection: ids });
     await run('task.toggleComplete', undefined, { selection: ids });
     await run('edit.undo'); // un-complete all three
-    const rows = await t.storage.query({ sql: 'SELECT status FROM task', params: [] });
-    expect(rows.map((r) => r.status)).toEqual(['open', 'open', 'open']);
-    expect(await t.storage.query({ sql: 'SELECT count(*) AS n FROM task_tag WHERE isDeleted = 0', params: [] })).toEqual([{ n: 6 }]);
+    expect((await liveTasks(t)).map((r) => r.status)).toEqual(['open', 'open', 'open']);
+    const tagCount = async () => (await liveTasks(t)).flatMap((r) => r.tags as string[]).length;
+    expect(await tagCount()).toBe(6);
     await run('edit.undo'); // remove all six tags
-    expect(await t.storage.query({ sql: 'SELECT count(*) AS n FROM task_tag WHERE isDeleted = 0', params: [] })).toEqual([{ n: 0 }]);
+    expect(await tagCount()).toBe(0);
   });
 
   it('[CMD-15] the undo stack counts every change, even two commands with the same label', async () => {

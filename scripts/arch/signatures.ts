@@ -56,6 +56,14 @@ export const SIGNATURES: Signature[] = [
   { id: 'e2e-wait-literal', pattern: /waitForTimeout\(\s*\d/, scope: E2E_SPECS, allowed: ['tests/e2e/support.ts'], owner: 'an intent-named wait in tests/e2e/support.ts, or waiting for a condition' },
   { id: 'e2e-platform', pattern: /process\.platform/, scope: E2E_SPECS, allowed: ['tests/e2e/support.ts'], owner: 'key() in tests/e2e/support.ts' },
   { id: 'e2e-app-handle', pattern: /__todos/, scope: E2E_SPECS, allowed: ['tests/e2e/support.ts'], owner: 'a typed helper in tests/e2e/support.ts' },
+  {
+    id: 'e2e-storage', pattern: /\bstorage\.(query|mutate)\b/, scope: E2E_SPECS, allowed: ['tests/e2e/support.ts'],
+    owner: 'storedTask() (reads through core) or syncedChange() (another device writes) in tests/e2e/support.ts (ADR 049)',
+  },
+  {
+    id: 'test-reads-storage', pattern: /\bstorage\.query\b/, scope: ['packages/core/src/**/*.test.ts', 'apps/*/src/**/*.test.ts'], allowed: [],
+    owner: 'core reads, or storedRows() in packages/core/src/testing.ts for rules about rows (ADR 049)', includeTests: true,
+  },
   { id: 'git-outside-lib', pattern: /\b(execFileSync|execFile|spawnSync|spawn|execSync|exec)\(\s*['"`]git\b/, scope: ['scripts/**/*.{ts,mjs}', 'tests/**/*.ts'], allowed: ['scripts/lib/git.ts', ...CHECKER], owner: 'git() in scripts/lib/git.ts', includeTests: true },
   { id: 'suppression-without-reason', pattern: /(eslint|stylelint)-disable(-next-line|-line)?(?![^\n]*\s--\s+\S)|jscpd:ignore-start(?![^\n]*\s--\s+\S)/, scope: EVERYTHING, allowed: CHECKER, owner: 'a reason after " -- " (docs/architecture.md §7)', includeTests: true },
   { id: 'exception-without-reason', pattern: /arch-exception\([^)]*\)\s*:?\s*(\*\/)?\s*$/, scope: EVERYTHING, allowed: CHECKER, owner: 'a reason after the colon (docs/architecture.md §7)', includeTests: true },

@@ -18,7 +18,7 @@ describe('the row editor’s tints', () => {
   const task = {
     tags: ['calls', 'home'], do_date: '2026-10-02', do_date__own: '2026-10-02', due_date: '2026-10-05', due_date__own: null, deadline__own: '2026-10-06',
     someday: 1, someday__own: 1, inbox: 1, inbox__own: 1,
-    priority: 'o-priority-P1', priority__own: 'o-priority-P1', estimate: 60, estimate__own: null, context__own: '["o-context-Laptop"]', urgent__own: 0,
+    priority: 'o-priority-P1', priority__own: 'o-priority-P1', estimate: 60, estimate__own: null, context__own: ['o-context-Laptop'], urgent__own: 0,
   };
 
   it('[UI-70] the task’s own fields in order, as quick entry writes them; not Inbox, not inherited values', () => {

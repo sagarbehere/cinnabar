@@ -26,7 +26,8 @@ export interface PropertyDef {
   order_key: string;
 }
 
-const json = <T>(v: unknown, fallback: T): T => (typeof v === 'string' && v !== '' ? (JSON.parse(v) as T) : fallback);
+/** A JSON column's value (R-10: the one decoder for tasks_v and view columns). */
+export const decodeJson = <T>(v: unknown, fallback: T): T => (typeof v === 'string' && v !== '' ? (JSON.parse(v) as T) : fallback);
 
 export async function loadProperties(ctx: CoreContext): Promise<PropertyDef[]> {
   const rows = await ctx.storage.query({
@@ -38,8 +39,8 @@ export async function loadProperties(ctx: CoreContext): Promise<PropertyDef[]> {
     key: r.key as string,
     name: r.name as string,
     type: r.type as PropertyDef['type'],
-    options: json<SelectOptionDef[]>(r.options, []),
-    default_value: json<unknown>(r.default_value, null),
+    options: decodeJson<SelectOptionDef[]>(r.options, []),
+    default_value: decodeJson<unknown>(r.default_value, null),
     show_as_chip: r.show_as_chip === 1,
     inherited: r.inherited === 1,
     order_key: r.order_key as string,
@@ -117,9 +118,13 @@ export const withTasksView = (ctx: CoreContext, schema: Schema) =>
 
 export function decodeTaskRow(row: Row, schema: Schema): TaskRow {
   const out: Record<string, unknown> = { ...row };
-  out.tags = json<string[]>(row.tags, []);
-  out.ancestor_ids = row.ancestor_ids === null ? undefined : json<string[]>(row.ancestor_ids, []);
-  for (const p of schema.properties) if (p.type === 'multi_select') out[p.key] = json<string[] | null>(row[p.key], null);
+  out.tags = decodeJson<string[]>(row.tags, []);
+  out.ancestor_ids = row.ancestor_ids === null ? undefined : decodeJson<string[]>(row.ancestor_ids, []);
+  for (const p of schema.properties) {
+    if (p.type !== 'multi_select') continue;
+    out[p.key] = decodeJson<string[] | null>(row[p.key], null);
+    out[`${p.key}__own`] = decodeJson<string[] | null>(row[`${p.key}__own`], null);
+  }
   return out as TaskRow;
 }
 
@@ -185,7 +190,7 @@ export async function queryOutline(ctx: CoreContext, schema: Schema, q: TaskQuer
     order_key: r.order_key as string,
     status: r.status as string,
     depth: (r.depth as number | null) ?? null,
-    ...(r.ancestor_ids === null ? {} : { ancestor_ids: json<string[]>(r.ancestor_ids, []) }),
+    ...(r.ancestor_ids === null ? {} : { ancestor_ids: decodeJson<string[]>(r.ancestor_ids, []) }),
   }));
 }
 
@@ -215,7 +220,7 @@ export async function queryOutlineMarked(
     order_key: r.order_key as string,
     status: r.status as string,
     depth: (r.depth as number | null) ?? null,
-    ...(r.ancestor_ids === null ? {} : { ancestor_ids: json<string[]>(r.ancestor_ids, []) }),
+    ...(r.ancestor_ids === null ? {} : { ancestor_ids: decodeJson<string[]>(r.ancestor_ids, []) }),
     matched: r.matched === 1,
     ...(groupField ? { group_value: (r.group_value as string | null) ?? null } : {}),
     sort_values: sortFields.map((_, i) => r[`s${i}`] ?? null),

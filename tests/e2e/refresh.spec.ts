@@ -6,17 +6,8 @@ import { entryOpen, expect, pickerOpen, row, syncedChange, test } from './suppor
 const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
 const pane = (page: Page) => page.getByLabel('Task details');
 
-/** A synced change to the very task being edited (another device edits its notes). */
-async function syncedEditOf(page: Page, title: string) {
-  await page.evaluate(async (t) => {
-    type Storage = { query(q: unknown): Promise<{ id: string }[]>; mutate(ops: unknown[]): Promise<void> };
-    const todos = (window as unknown as { __todos: { context(): { core: { storage: Storage } }; refresh(): Promise<void> } }).__todos;
-    const storage = todos.context().core.storage;
-    const [task] = await storage.query({ sql: 'SELECT id FROM task WHERE title = ?', params: [t] });
-    await storage.mutate([{ type: 'update', table: 'task', id: task!.id, values: { do_time: '09:00' } }]);
-    await todos.refresh();
-  }, title);
-}
+/** A synced change to the very task being edited (another device sets its time of day). */
+const syncedEditOf = (page: Page, title: string) => syncedChange(page, { title, values: { do_time: '09:00' } });
 
 test.describe('a refresh while in the middle of something', () => {
   test('[UI-53] detail pane title being typed', async ({ app: page }) => {

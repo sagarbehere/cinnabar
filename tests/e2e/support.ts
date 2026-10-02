@@ -1,5 +1,6 @@
 // Shared helpers for the end-to-end tests.
 import { expect, test as playwright, type Page } from '@playwright/test';
+import type { StoredTask } from '../../apps/app/src/dev';
 import { newWorkerCoverage, recordTest, recording, recordWorker, type WorkerCoverage } from '../../scripts/test-impact/record';
 
 /**
@@ -73,17 +74,27 @@ export const row = (page: Page, title: string) => page.getByRole('treeitem').fil
 /**
  * [SYNC-03] Simulates a change arriving from another device: a direct write to the database (as
  * the sync layer makes), which refreshes the view while the user may be in the middle of something.
- * Resolves once the app has refreshed.
+ * By default another device edits the notes of "Book dentist"; `values` and `title` change what and
+ * where. Resolves once the app has refreshed. The one place E2E tests write rows (ADR 049).
  */
-export async function syncedChange(page: Page) {
-  await page.evaluate(async () => {
+export async function syncedChange(page: Page, o: { title?: string; values?: Record<string, unknown> } = {}) {
+  await page.evaluate(async ({ title, values }) => {
     type Storage = { query(q: unknown): Promise<{ id: string }[]>; mutate(ops: unknown[]): Promise<void> };
     const todos = (window as unknown as { __todos: { context(): { core: { storage: Storage } }; refresh(): Promise<void> } }).__todos;
     const storage = todos.context().core.storage;
-    const [task] = await storage.query({ sql: "SELECT id FROM task WHERE title = 'Book dentist'", params: [] });
-    await storage.mutate([{ type: 'update', table: 'task', id: task!.id, values: { notes: `synced ${Date.now()}` } }]);
+    const [task] = await storage.query({ sql: 'SELECT id FROM task WHERE title = ?', params: [title] });
+    await storage.mutate([{ type: 'update', table: 'task', id: task!.id, values: values ?? { notes: `synced ${Date.now()}` } }]);
     await todos.refresh();
-  });
+  }, { title: o.title ?? 'Book dentist', values: o.values ?? null });
+}
+
+/**
+ * A task's own stored fields (do, due, deadline, someday, tags, property values by key), read through
+ * core by the app's dev-only `window.__reads` (ADR 049), never through SQL. Null if no live task has
+ * that title.
+ */
+export async function storedTask(page: Page, title: string): Promise<StoredTask | null> {
+  return page.evaluate((t) => (window as unknown as { __reads: { storedTask(t: string): Promise<StoredTask | null> } }).__reads.storedTask(t), title);
 }
 
 /** [CMD-27] The entry row for new tasks, once it's open and focused. */

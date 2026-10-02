@@ -362,6 +362,7 @@ Severity: **structural** = will spread or block Phase 4; **debt**; **minor**.
 - **Tests:** [TREE-08]: compiled and evaluated `under:` agree on a fixture that contains a cycle.
 
 #### R-10 `tasks_v` JSON and boolean columns are decoded by hand in several places
+- **Status:** JSON part done, 2026-10-02 (one `decodeJson`; `decodeTaskRow` decodes multi-select `__own`; the hand parsers and `tasksViewJsonColumns` are gone). The yes/no part waits for Q1's ADR (values written and read the same way).
 - **Severity:** minor.
 - **Evidence:**
   - Two copies of `json`: `packages/core/src/query.ts:29` and `packages/core/src/views.ts:136`.
@@ -1119,6 +1120,7 @@ The smaller disagreements are listed with the finding they belong to: R-11 (chip
 - **Tests:** every seeded row passes the checks command-written data passes (e.g. deleted ⇒ `deleted_at`).
 
 #### R-40 Core tests pin the storage layout and run on a stand-in whose merge rules differ from Evolu's
+- **Status:** in progress (ADR 049). Step 1 done, 2026-10-02: core tests and E2E read through core (`testing.ts` helpers, `storedTask`), rows only through `storedRows` for rules about rows, one `syncedChange`, guarded by two signatures. Next: the contract suite and the stand-in, `createTestCore` by adapter, the harness.
 - **Severity:** structural. **Before Phase 4:** yes; it is the foundation for Phase 4's tests.
 - **Evidence:**
   - **Raw SQL reads of internal tables (about 25):**

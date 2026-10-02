@@ -3,10 +3,10 @@ import { createContext } from './context';
 import { findCycles, repairCycles } from './cycles';
 import { queryTasks } from './query';
 import { inTx, moveTaskTx } from './tasks';
-import { createTestCore, testClock } from './testing';
+import { createTestCore, storedRows, testClock, type TestCore } from './testing';
 
-const parentsOf = async (storage: { query: (q: { sql: string; params: unknown[] }) => Promise<Record<string, unknown>[]> }) =>
-  Object.fromEntries((await storage.query({ sql: 'SELECT id, parent_id FROM task ORDER BY id', params: [] })).map((r) => [r.id, r.parent_id]));
+/** Every task's stored parent, deleted ones included: what two replicas must agree on (§4). */
+const parentsOf = async (t: TestCore) => Object.fromEntries((await storedRows(t, 'task')).map((r) => [r.id, r.parent_id]));
 
 describe('cycle repair', () => {
   it('finds each cycle once', () => {
@@ -52,7 +52,7 @@ describe('cycle repair', () => {
     // Sync both ways; both replicas now hold the same cyclic state.
     await phone.storage.importChanges(mac.storage.exportChanges());
     await mac.storage.importChanges(phone.storage.exportChanges());
-    expect(await parentsOf(mac.storage)).toEqual(await parentsOf(phone.storage));
+    expect(await parentsOf(mac)).toEqual(await parentsOf(phone));
     expect((await queryTasks(mac.ctx, await mac.schema(), { ids: [x] }))[0]!.depth).toBeNull();
 
     // Each repairs independently, then they sync again.
@@ -62,8 +62,8 @@ describe('cycle repair', () => {
     await phone.storage.importChanges(mac.storage.exportChanges());
     await mac.storage.importChanges(phone.storage.exportChanges());
 
-    const tree = await parentsOf(mac.storage);
-    expect(await parentsOf(phone.storage)).toEqual(tree);
+    const tree = await parentsOf(mac);
+    expect(await parentsOf(phone)).toEqual(tree);
     expect(findCycles(new Map(Object.entries(tree) as [string, string | null][]))).toEqual([]);
     expect(tree[z]).toBe(x); // untouched subtree stays put
     expect((await queryTasks(mac.ctx, await mac.schema())).every((r) => r.depth !== null)).toBe(true);

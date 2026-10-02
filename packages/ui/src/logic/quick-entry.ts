@@ -154,7 +154,6 @@ export function ownTints(task: Record<string, unknown>, properties: readonly Pro
     if (!p) continue;
     let value = task[`${p.key}__own`];
     if (value === null || value === undefined || value === '') continue;
-    if (p.type === 'multi_select' && typeof value === 'string') value = JSON.parse(value) as unknown;
     if (p.type === 'boolean') value = value === 1 || value === true;
     const text = p.type === 'boolean' ? (value ? 'yes' : 'no') : propertyText(p, value);
     if (text) out.push({ id: p.key, field: p.key, label: `${p.name.toLowerCase()} ${text}`, name: p.name, value });

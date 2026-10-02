@@ -1,6 +1,6 @@
 // Development and end-to-end test hooks (dev builds only): ?today=YYYY-MM-DD fixes the date and
 // ?seed=fixture loads the canonical fixture dataset into an empty database.
-import { systemClock, type Clock } from '@cinnabar/core';
+import { loadSchema, queryTasks, systemClock, type Clock, type CoreContext } from '@cinnabar/core';
 import type { StorageAdapter } from '@cinnabar/storage';
 
 export function devClock(): Clock {
@@ -29,4 +29,34 @@ export async function devSeed(storage: StorageAdapter): Promise<void> {
     const { loadFixture } = await import('../../../tests/fixtures/dataset');
     await loadFixture(storage, mapId);
   }
+}
+
+/** A task's own stored fields, as an end-to-end test checks them after an edit. */
+export interface StoredTask {
+  do: unknown;
+  due: unknown;
+  deadline: unknown;
+  someday: unknown;
+  tags: unknown;
+  /** Property values set on the task itself, by key. */
+  props: Record<string, unknown>;
+}
+
+/**
+ * [ADR 049] End-to-end tests read what was stored through core's reads, as the app reads it, not
+ * through SQL (dev builds only): `window.__reads.storedTask(title)`.
+ */
+export function exposeTestReads(core: CoreContext): void {
+  if (!import.meta.env.DEV) return;
+  const storedTask = async (title: string): Promise<StoredTask | null> => {
+    const schema = await loadSchema(core);
+    const rows = (await queryTasks(core, schema)).filter((r) => r.title === title);
+    if (rows.length > 1) throw new Error(`${rows.length} live tasks titled “${title}”`);
+    const r = rows[0];
+    if (!r) return null;
+    const own = (key: string) => r[`${key}__own`] ?? null;
+    const props = Object.fromEntries(schema.properties.map((p) => [p.key, own(p.key)]).filter(([, v]) => v !== null));
+    return { do: own('do_date'), due: own('due_date'), deadline: own('deadline'), someday: own('someday'), tags: r.tags, props };
+  };
+  (window as unknown as { __reads: { storedTask: typeof storedTask } }).__reads = { storedTask };
 }

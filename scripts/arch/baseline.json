@@ -4,9 +4,7 @@
   },
   "dup/jscpd": {
     "core/src/query.ts": 18,
-    "e2e/edit-in-row.spec.ts": 12,
     "e2e/inbox.spec.ts": 28,
-    "e2e/quick-entry.spec.ts": 12,
     "e2e/selection.spec.ts": 11,
     "storage/src/evolu/node.ts": 11,
     "storage/src/evolu/web.ts": 11,
@@ -41,7 +39,7 @@
     "packages/core/src/display.ts": 1,
     "packages/core/src/export.ts": 13,
     "packages/core/src/properties.ts": 2,
-    "packages/core/src/quick-entry.ts": 48,
+    "packages/core/src/quick-entry.ts": 47,
     "packages/core/src/tasks.ts": 13,
     "packages/core/src/views.ts": 21,
     "packages/filter/src/compile.ts": 21,
@@ -55,7 +53,7 @@
     "packages/ui/src/logic/drag.ts": 9,
     "packages/ui/src/logic/editor.ts": 11,
     "packages/ui/src/logic/format.ts": 7,
-    "packages/ui/src/logic/quick-entry.ts": 8,
+    "packages/ui/src/logic/quick-entry.ts": 6,
     "scripts/test-impact/gather.ts": 2
   },
   "eslint/max-depth": {
@@ -65,7 +63,7 @@
   "eslint/max-lines": {
     "apps/app/src/store.ts": 1128,
     "packages/core/src/commands/defaults.ts": 195,
-    "packages/core/src/views.ts": 98,
+    "packages/core/src/views.ts": 97,
     "packages/ui/src/components/TaskList.vue": 43,
     "packages/ui/src/components/ViewEditor.vue": 368
   },
@@ -105,11 +103,7 @@
     "packages/ui/src/components/TaskList.vue": 1
   },
   "owner/e2e-app-handle": {
-    "tests/e2e/duration.spec.ts": 1,
-    "tests/e2e/edit-in-row.spec.ts": 1,
-    "tests/e2e/layout.spec.ts": 1,
-    "tests/e2e/quick-entry.spec.ts": 1,
-    "tests/e2e/refresh.spec.ts": 1
+    "tests/e2e/layout.spec.ts": 1
   },
   "owner/e2e-platform": {
     "tests/e2e/broken-view.spec.ts": 1,

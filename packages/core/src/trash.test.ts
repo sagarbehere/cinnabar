@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { exportData } from './export';
 import { queryTasks } from './query';
 import { addTagTx, deleteTaskTx, emptyTrashTx, inTx, listTrash, purgeTaskTx, restoreTaskTx } from './tasks';
-import { createTestCore, type TestCore } from './testing';
+import { createTestCore, storedRows, type TestCore } from './testing';
 
 const live = async (t: TestCore) => (await queryTasks(t.ctx, await t.schema())).map((r) => r.title).sort();
-const column = async (t: TestCore, id: string, c: string) =>
-  (await t.storage.query({ sql: `SELECT ${c} AS v FROM task WHERE id = ?`, params: [id] }))[0]?.v;
+/** A task's stored lifecycle column (docs/architecture.md §4 rule 6), which reads don't all show. */
+const column = async (t: TestCore, id: string, c: string) => (await storedRows(t, 'task', { id }))[0]?.[c];
 const del = (t: TestCore, id: string) => inTx(t.ctx, (tx) => deleteTaskTx(tx, t.ctx, id));
 const trashRows = async (t: TestCore) => (await listTrash(t.ctx)).map((r) => `${r.title}+${r.subtasks}`);
 

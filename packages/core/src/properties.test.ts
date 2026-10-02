@@ -5,7 +5,7 @@ import {
 } from './properties';
 import { getTask, queryTasks } from './query';
 import { createPropertyTx, inTx } from './tasks';
-import { addMockProperties, createTestCore, optionId, type TestCore } from './testing';
+import { addMockProperties, createTestCore, optionId, storedRows, type TestCore } from './testing';
 import { createViewTx, getView, loadViews, viewNeedsRepair } from './views';
 
 async function setup() {
@@ -160,8 +160,8 @@ describe('type changes', () => {
     const { t, a, p1 } = await setup();
     const s = await t.schema();
     await inTx(t.ctx, async (tx) => void (await changePropertyTypeTx(tx, t.ctx, s, 'priority', 'number', { convert: true })));
-    const rows = await t.storage.query({ sql: 'SELECT value, orphaned FROM task_prop WHERE task_id = ? AND property_id = ?', params: [a, s.properties.find((p) => p.key === 'priority')!.id] });
-    expect(rows).toEqual([{ value: null, orphaned: JSON.stringify(p1) }]);
+    const rows = await storedRows(t, 'task_prop', { task_id: a, property_id: s.properties.find((p) => p.key === 'priority')!.id });
+    expect(rows.map((r) => [r.value, r.orphaned])).toEqual([[null, JSON.stringify(p1)]]);
   });
 });
 
@@ -180,7 +180,8 @@ describe('deleting', () => {
     const s = await t.schema();
     const set = await inTx(t.ctx, (tx) => deletePropertyTx(tx, t.ctx, s, 'priority'));
     expect((await t.schema()).properties.map((p) => p.key)).not.toContain('priority');
-    expect(await t.storage.query({ sql: "SELECT count(*) AS n FROM task_prop WHERE isDeleted IS NOT 1 AND property_id = ?", params: [s.properties.find((p) => p.key === 'priority')!.id] })).toEqual([{ n: 0 }]);
+    const values = await storedRows(t, 'task_prop', { property_id: s.properties.find((p) => p.key === 'priority')!.id });
+    expect(values.filter((r) => r.isDeleted !== 1)).toEqual([]);
     await t.storage.mutate(set.inverse);
     const back = await t.schema();
     expect((await getTask(t.ctx, back, a))!.priority).toBe(optionId(back, 'priority', 'P1'));

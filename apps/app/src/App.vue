@@ -5,7 +5,7 @@ import {
 } from '@cinnabar/ui';
 import { FILTER_HELP, FILTER_HELP_NOTES, formatKeys, type RowEdit } from '@cinnabar/core';
 import { nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue';
-import { devClock, devLinger, devSeed } from './dev';
+import { devClock, devLinger, devSeed, exposeTestReads } from './dev';
 import { isTextField, keyString } from './keyboard';
 import { openStorage } from './storage';
 import { createAppStore, type AppStore } from './store';
@@ -64,6 +64,7 @@ onMounted(async () => {
     const device = import.meta.env.DEV ? (new URLSearchParams(location.search).get('device') ?? 'mac-studio') : 'mac-studio';
     store.value = await createAppStore({ storage: opened.adapter, localState: opened.localState, clock: devClock(), device, platform, theme, download, ...devLinger() });
     if (import.meta.env.DEV) (window as unknown as { __todos: AppStore }).__todos = store.value;
+    exposeTestReads(store.value.context().core);
     window.addEventListener('keydown', onKey);
     await focusList();
   } catch (e) {

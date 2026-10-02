@@ -6,7 +6,7 @@ import { exportData, importData, importToastText } from './export';
 import { getTask, loadSchema, queryTasks } from './query';
 import { getSetting, setWeekStartTx, weekStart } from './settings';
 import { inTx, moveTaskTx, planListDrop } from './tasks';
-import { addMockProperties, createTestCore, optionId, testClock, type TestCore } from './testing';
+import { addMockProperties, createTestCore, liveTasks, optionId, storedRows, testClock, type TestCore } from './testing';
 import {
   blankTaskRow, builtinViewId, createSidebarGroupTx, createViewTx, dropRuleProblems, ensureBuiltinViews, getView, loadViews,
   pinTaskAsViewTx, updateViewTx, type View,
@@ -123,7 +123,7 @@ describe('dragging in the list', () => {
     expect(await planListDrop(t.ctx, c, b, 'inside', true)).toEqual({ parentId: b, position: 'last' });
     const plan = await planListDrop(t.ctx, c, a, 'before', true);
     await inTx(t.ctx, (tx) => moveTaskTx(tx, t.ctx, c, plan.parentId, plan.position));
-    expect((await t.storage.query({ sql: 'SELECT title FROM task ORDER BY order_key', params: [] })).map((r) => r.title)).toEqual(['c', 'a', 'b']);
+    expect((await liveTasks(t)).map((r) => r.title)).toEqual(['c', 'a', 'b']);
   });
 });
 
@@ -273,8 +273,7 @@ describe('settings', () => {
     expect((await queryTasks(t.ctx, await t.schema(), { filter: thisWeek })).map((r) => r.title)).toEqual(['sunday']); // Mon 21 – Sun 27
     await inTx(t.ctx, (tx) => setWeekStartTx(tx, t.ctx, 7));
     expect(await getSetting(t.ctx, 'week_start')).toBe(7);
-    const [row] = await t.storage.query({ sql: 'SELECT id FROM setting', params: [] });
-    expect(row!.id).toBe(t.storage.idFromString('setting:week_start'));
+    expect((await storedRows(t, 'setting')).map((r) => r.id)).toEqual([t.storage.idFromString('setting:week_start')]);
     // Weeks now start on Sunday 27, so Sunday is still in this week; Saturday 26 no longer is.
     await t.task({ title: 'saturday', do_date: '2026-09-26' });
     expect((await queryTasks(t.ctx, await t.schema(), { filter: thisWeek })).map((r) => r.title)).toEqual(['sunday']);

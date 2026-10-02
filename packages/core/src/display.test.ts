@@ -2,7 +2,7 @@ import { parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { displayFilter, displayOutline } from './display';
 import { queryTasks } from './query';
-import { createTestCore } from './testing';
+import { childTitles, createTestCore } from './testing';
 
 async function setup() {
   const t = createTestCore();
@@ -127,9 +127,9 @@ describe('hierarchy display', () => {
     const open = parseFilter('open', schema.filter);
     if (!open.ok) throw new Error();
     const drawn = lines(await displayFilter(t.ctx, schema, open.filter, 'context'));
-    const stored = await t.storage.query<{ title: string }>({ sql: 'SELECT title FROM task WHERE parent_id = ? ORDER BY order_key', params: [parent] });
+    const stored = await childTitles(t, parent);
     expect(drawn).toEqual(['Buy printer paper', '  Zero', '  One', '  Two']);
-    expect(stored.map((r) => `  ${r.title}`)).toEqual(drawn.slice(1)); // the same order SQLite gives
+    expect(stored.map((title) => `  ${title}`)).toEqual(drawn.slice(1)); // the same order SQLite gives
   });
 
   it('[UI-17] a task completed during this visit stays visible, struck through, and stops counting', async () => {

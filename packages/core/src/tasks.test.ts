@@ -1,19 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { getTask, queryTasks } from './query';
+import { renamePropertyKeyTx } from './properties';
+import { queryTasks } from './query';
 import {
   addTagTx, completeTaskTx, createPropertyTx, deleteTaskTx, indentTx, inTx, moveTaskTx, openDescendantIds, outdentTx,
-  removeTagTx, setPropertyTx, setTagsTx, tagsOf, taskPropId, taskTagId, updateTaskTx,
+  removeTagTx, setPropertyTx, setTagsTx, tagsOf, taskPropId, taskTagId, trashedBranch, updateTaskTx,
 } from './tasks';
-import { addMockProperties, createTestCore, optionId, type TestCore } from './testing';
+import { addMockProperties, childTitles, createTestCore, liveTasks, optionId, readTask, storedRows } from './testing';
 
-const children = async (t: TestCore, parentId: string | null) => {
-  const rows = await t.storage.query({
-    sql: `SELECT title FROM task WHERE isDeleted IS NOT 1 AND ${parentId ? 'parent_id = ?' : 'parent_id IS NULL'} ORDER BY order_key, id`,
-    params: parentId ? [parentId] : [],
-  });
-  return rows.map((r) => r.title);
-};
-const row = async (t: TestCore, id: string) => (await getTask(t.ctx, await t.schema(), id))!;
+const children = childTitles;
+const row = readTask;
 
 describe('task fields', () => {
   it('[DATA-05] requires a non-empty title', async () => {
@@ -94,8 +89,8 @@ describe('tags', () => {
       await addTagTx(tx, t.ctx, id, 'work');
       await addTagTx(tx, t.ctx, id, 'calls');
     });
-    const rows = await t.storage.query({ sql: 'SELECT tag FROM task_tag WHERE task_id = ? ORDER BY tag', params: [id] });
-    expect(rows).toEqual([{ tag: 'calls' }, { tag: 'work' }]);
+    const rows = await storedRows(t, 'task_tag', { task_id: id });
+    expect(rows.map((r) => r.tag).sort()).toEqual(['calls', 'work']);
   });
 
   it('[DATA-25] a tag row id is derived from (task, tag); remove and re-add reuse it', async () => {
@@ -105,10 +100,23 @@ describe('tags', () => {
     expect(tagRow).toBe(t.storage.idFromString(`task_tag:${id}:work`));
     await inTx(t.ctx, (tx) => removeTagTx(tx, t.ctx, id, 'work'));
     await inTx(t.ctx, (tx) => addTagTx(tx, t.ctx, id, 'WORK'));
-    const rows = await t.storage.query({ sql: 'SELECT id, isDeleted FROM task_tag WHERE task_id = ?', params: [id] });
-    expect(rows).toEqual([{ id: tagRow, isDeleted: 0 }]);
+    const rows = await storedRows(t, 'task_tag', { task_id: id });
+    expect(rows.map((r) => [r.id, r.isDeleted])).toEqual([[tagRow, 0]]);
     await inTx(t.ctx, (tx) => setTagsTx(tx, t.ctx, id, ['calls']));
     expect(await tagsOf(t.ctx, id)).toEqual(['calls']);
+  });
+});
+
+describe('reading tasks (R-10)', () => {
+  it('[DATA-24] [DATA-20] a read task has arrays for tags, multi-select values and their own (`__own`) values', async () => {
+    const t = createTestCore();
+    await addMockProperties(t);
+    const s = await t.schema();
+    const laptop = optionId(s, 'context', 'Laptop');
+    const parent = await t.task({ title: 'p', tags: ['work'], props: { context: [laptop] } });
+    const child = await t.task({ title: 'c', parentId: parent });
+    expect(await row(t, parent)).toMatchObject({ tags: ['work'], context: [laptop], context__own: [laptop] });
+    expect(await row(t, child)).toMatchObject({ tags: [], context__own: null });
   });
 });
 
@@ -150,8 +158,7 @@ describe('custom properties', () => {
     await addMockProperties(t);
     const s = await t.schema();
     const id = await t.task({ title: 'x', props: { estimate: 60, energy: optionId(s, 'energy', 'high') } });
-    const rows = await t.storage.query({ sql: 'SELECT property_id FROM task_prop WHERE task_id = ?', params: [id] });
-    expect(rows).toHaveLength(2);
+    expect(await storedRows(t, 'task_prop', { task_id: id })).toHaveLength(2);
     expect(await row(t, id)).toMatchObject({ estimate: 60, energy: optionId(s, 'energy', 'high') });
   });
 
@@ -162,8 +169,8 @@ describe('custom properties', () => {
     const id = await t.task({ title: 'x', props: { estimate: 15 } });
     await inTx(t.ctx, (tx) => setPropertyTx(tx, t.ctx, s, id, 'estimate', 45));
     const estimate = s.properties.find((p) => p.key === 'estimate')!;
-    const rows = await t.storage.query({ sql: 'SELECT id, value FROM task_prop WHERE task_id = ?', params: [id] });
-    expect(rows).toEqual([{ id: taskPropId(t.ctx, id, estimate.id), value: '45' }]);
+    const rows = await storedRows(t, 'task_prop', { task_id: id });
+    expect(rows.map((r) => [r.id, r.value])).toEqual([[taskPropId(t.ctx, id, estimate.id), '45']]);
   });
 
   it('[DATA-22] value rows reference the property id, not its key', async () => {
@@ -172,9 +179,11 @@ describe('custom properties', () => {
     const s = await t.schema();
     const id = await t.task({ title: 'x', props: { estimate: 30 } });
     const estimate = s.properties.find((p) => p.key === 'estimate')!;
-    expect(await t.storage.query({ sql: 'SELECT property_id FROM task_prop WHERE task_id = ?', params: [id] })).toEqual([{ property_id: estimate.id }]);
-    // Renaming the key touches only property_def; the value follows automatically.
-    await t.storage.mutate([{ type: 'update', table: 'property_def', id: estimate.id, values: { key: 'effort' } }]);
+    const before = await storedRows(t, 'task_prop', { task_id: id });
+    expect(before.map((r) => r.property_id)).toEqual([estimate.id]);
+    // Renaming the key leaves the value rows as they were; the value follows automatically.
+    await inTx(t.ctx, (tx) => renamePropertyKeyTx(tx, t.ctx, s, 'estimate', 'effort'));
+    expect(await storedRows(t, 'task_prop', { task_id: id })).toEqual(before);
     expect((await row(t, id)).effort).toBe(30);
   });
 
@@ -227,7 +236,7 @@ describe('hierarchy', () => {
     const t = createTestCore();
     const ids = [];
     for (const title of ['one', 'two', 'three']) ids.push(await t.task({ title }));
-    const keys = async () => Object.fromEntries((await t.storage.query({ sql: 'SELECT id, order_key FROM task', params: [] })).map((r) => [r.id, r.order_key]));
+    const keys = async () => Object.fromEntries((await liveTasks(t)).map((r) => [r.id, r.order_key]));
     const before = await keys();
     await t.task({ title: 'between', position: { after: ids[0]! } });
     await t.task({ title: 'first', position: 'first' });
@@ -296,7 +305,7 @@ describe('hierarchy', () => {
     const other = await t.task({ title: 'other' });
     await inTx(t.ctx, (tx) => deleteTaskTx(tx, t.ctx, p));
     expect((await queryTasks(t.ctx, await t.schema())).map((r) => r.id)).toEqual([other]);
-    expect(await t.storage.query({ sql: 'SELECT count(*) AS n FROM task WHERE isDeleted = 1', params: [] })).toEqual([{ n: 3 }]);
+    expect(await trashedBranch(t.ctx, p)).toHaveLength(3);
   });
 
   it('[TREE-14] undoing a delete restores the whole subtree in one step', async () => {

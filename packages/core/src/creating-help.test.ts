@@ -9,9 +9,9 @@ import { tagProblem } from './tasks';
 import { parseFilter } from '@cinnabar/filter';
 import { createDefaultRegistry } from './commands/defaults';
 import { UndoStack } from './commands/undo';
-import { getTask, loadSchema } from './query';
+import { loadSchema } from './query';
 import { inTx } from './tasks';
-import { addMockProperties, createTestCore, optionId } from './testing';
+import { addMockProperties, createTestCore, optionId, taskByTitle } from './testing';
 import { createViewTx, getView } from './views';
 
 const prop = (key: string, name: string, type: PropertyDef['type'], options: string[] = [], order = key): PropertyDef => ({
@@ -84,7 +84,6 @@ describe('Help → Creating tasks', () => {
     });
     const ctx = { core: t.ctx, undo: new UndoStack(), selection: [], editing: false, view: await getView(t.ctx, viewId), schema: () => loadSchema(t.ctx) };
     await createDefaultRegistry().run('task.new', ctx, { title: 'Draft the plan' });
-    const [row] = await t.storage.query<{ id: string }>({ sql: "SELECT id FROM task WHERE title = 'Draft the plan'", params: [] });
-    expect(await getTask(t.ctx, schema, row!.id)).toMatchObject({ tags: ['work'], priority: optionId(schema, 'priority', 'P1') });
+    expect(await taskByTitle(t, 'Draft the plan')).toMatchObject({ tags: ['work'], priority: optionId(schema, 'priority', 'P1') });
   });
 });

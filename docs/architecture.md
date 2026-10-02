@@ -42,7 +42,7 @@ If the owner doesn't fit your case, change the owner in the same commit. If a co
 | Walking a filter tree | `packages/filter` | `foldFilter`, `mapConditions`, `hasRawSql` | *(to build: R-05, R-08)* |
 | Scanning and quoting SQL | `packages/filter` | `scanSql`, `quoteIdent` (storage keeps `evolu/sql-parts.ts`, tested on the same inputs) | *(to build: R-08)* |
 | Walking the task tree | `tasks_v` (`ancestor_ids`, `depth`), plus one core helper | `MAX_DEPTH` from one place | *(to build: R-09)* |
-| Turning a `tasks_v` row into values | core `query.ts` | `decodeTaskRow` (JSON columns, yes/no columns, `__own`) | *(extend: R-10)* |
+| Turning a `tasks_v` row into values | core `query.ts` | `decodeTaskRow`, `decodeJson` (JSON columns and multi-select `__own` decoded; yes/no columns still 0/1) | JSON done; yes/no *(extend: R-10, with Q1)* |
 | View membership, counts, the drop preview, what a new task gets | core `views.ts` | `matchingIds`, `viewCounts`, `dropPreview`, `newTaskPlan`, `groupFieldOf` | *(to build: R-15, Q10, Q11)* |
 | Sidebar order and ⌘ numbers | core | `sidebarOrder(views, groups)` | *(to build: R-12, Q8)* |
 | Domain operations by id (create, complete, move, delete, …) | core operations | one function per operation; holds every domain rule; UI commands and agent tools both call it | *(to build: R-20, Q34)* |
@@ -77,10 +77,10 @@ If the owner doesn't fit your case, change the owner in the same commit. If a co
 
 | Concept | Owner | Use | Status |
 |---|---|---|---|
-| A core for tests | `packages/core/src/testing.ts` | `createTestCore({ adapter, clock })`, `fixedClock`, helpers that read through core | *(extend: R-39, R-40)* |
+| A core for tests | `packages/core/src/testing.ts` | `createTestCore({ adapter, clock })`, `fixedClock`; reads through core: `readTask`, `liveTasks`, `childTitles`, `taskByTitle`; `storedRows` only for rules about rows themselves (ADR 049) | reads exist; `adapter`, `fixedClock` *(extend: R-39, R-40)* |
 | Fixture and seed data | `@cinnabar/core/seed`; `FIXTURE_PROPERTIES` and `FIXTURE_TODAY` in `packages/filter/src/testing.ts` | built through core's Tx functions | *(to build: R-39, Q22)* |
 | Sync tests | two Evolu replicas and a local relay; one adapter contract suite | | *(to build: R-40)* |
-| E2E helpers | `tests/e2e/support.ts` (to become `tests/e2e/support/`) | `APP`, `lingerMs`, `syncedChange`; later `key()`, `pane()`, `appHandle()` | *(extend: R-41)* |
+| E2E helpers | `tests/e2e/support.ts` (to become `tests/e2e/support/`) | `APP`, `lingerMs`, `storedTask` (reads through core via the dev-only `window.__reads`, `apps/app/src/dev.ts`), `syncedChange` (the one raw write: another device); later `key()`, `pane()`, `appHandle()` | *(extend: R-41)* |
 | Script helpers: path kinds, test globs, git | `scripts/lib/paths.ts`, `scripts/lib/git.ts` | `isCode`, `isDocs`, `isTestFile`, `pathKind`, `storiesCanSee`, `TEST_GLOBS`, `git()` (throws unless `allowFail`) | exists; spec-ID parsing and the other copies move here *(R-41)* |
 | Which tests a change can affect (the test tiers) | `scripts/test-impact/` (`choose.ts`; `syntax.ts` for lines without coverage) | `choose()`; every path has a `pathKind()` (`scripts/lib/paths.ts`), and an unknown one runs everything; `storiesCanSee()` decides the snapshots | exists (ADR 042, ADR 048) |
 | Architecture checks | `scripts/arch/` (`signatures.ts` for ownership patterns) | `npm run arch:check`, `npm run arch:ratchet` | exists (ADR 046) |
@@ -102,7 +102,7 @@ Imports are checked by `.dependency-cruiser.cjs`. These contracts go further: th
   - No SQL. No domain decisions. No writes to synced data except through commands and `maintenance()`. No `document` access in state modules (inject what they need, such as `isTextFocused`).
   - App state is read-only outside the store: components change it through store actions and commands, never by assignment.
 - **Scripts (`scripts/`).** An entry point (`scripts/*.ts`, run by npm) only wires: it reads files, runs commands and prints. Every rule it applies (what to run, how to name a result, what counts as passed) lives in a module beside it with unit tests, so the two tiers and the hooks share one copy.
-- **Tests.** They assert behaviour through public APIs: core's reads and `testing.ts` helpers, or the UI in E2E. They never query storage tables directly. Every spec rule has a unit test at the layer that owns it. An E2E test proves the wiring, but never stands alone.
+- **Tests.** They assert behaviour through public APIs: core's reads and `testing.ts` helpers, or the UI in E2E. They never query storage tables directly, with one exception the owner chose (2026-10-02, ADR 049): rules about rows themselves ([DATA-20]–[DATA-25], the §4 write rules, stored columns no read exposes) read rows through `storedRows()` in `testing.ts`. E2E tests read through `storedTask()` and simulate another device only through `syncedChange()`. The signatures `test-reads-storage` and `e2e-storage` check it. Every spec rule has a unit test at the layer that owns it. An E2E test proves the wiring, but never stands alone.
 
 ---
 

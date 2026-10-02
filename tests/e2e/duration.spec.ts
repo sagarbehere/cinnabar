@@ -1,19 +1,9 @@
 // [PROP-20] A duration is typed the same way everywhere, and text that isn't one never clears it.
 import type { Page } from '@playwright/test';
-import { expect, pickerOpen, row, test } from './support';
+import { expect, pickerOpen, row, storedTask, test } from './support';
 
 /** "Send invoice" has an estimate of 30 minutes in the fixture. */
-async function estimate(page: Page) {
-  return page.evaluate(async () => {
-    type Storage = { query(q: unknown): Promise<Record<string, unknown>[]> };
-    const storage = (window as unknown as { __todos: { context(): { core: { storage: Storage } } } }).__todos.context().core.storage;
-    const [r] = await storage.query({
-      sql: "SELECT tp.value AS value FROM task_prop tp JOIN task t ON t.id = tp.task_id JOIN property_def p ON p.id = tp.property_id WHERE t.title = 'Send invoice' AND p.key = 'estimate' AND tp.isDeleted IS NOT 1",
-      params: [],
-    });
-    return r?.value === null || r?.value === undefined ? null : JSON.parse(String(r.value));
-  });
-}
+const estimate = async (page: Page) => (await storedTask(page, 'Send invoice'))?.props.estimate ?? null;
 
 async function openEstimatePicker(page: Page) {
   await row(page, 'Send invoice').click();
