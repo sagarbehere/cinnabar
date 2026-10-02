@@ -27,6 +27,7 @@ Phase 4's import and sync tests need data that obeys core's rules. Pattern G ("t
 4. **The app.** `dev.ts` returns at once unless `import.meta.env.DEV`, before the dynamic `import('@cinnabar/core/seed')`, so the production build leaves the seed out. `lint:deps` covers `apps`, with a rule "apps never import tests/".
 5. **Speed.** One commit per task costs time: a few seconds for 10,000 tasks on SQLite in Node (perf). For `?seed=large` on Evolu in the browser (2,000 tasks), measure; if it is too slow for the 30 s wait in `layout.spec.ts`, lower the count for the browser. Don't go back to raw rows.
    **Measured 2026-10-02:** 1.4 s for 10,000 tasks on SQLite in Node; 42 s for 2,000 on Evolu in Chromium (~21 ms a task). So `?seed=large` seeds 600 tasks (~13 s; 157 match Anytime, still far more than the list keeps in the DOM), and `layout.spec.ts` waits up to 60 s for it.
+   **Amended 2026-10-02 by ADR 056:** the end-to-end test no longer seeds in the browser. It builds 2,000 tasks with `seedLarge` in Node and loads them through import; `?seed=large` (600) stays for manual use.
 6. `choose.ts`'s shared ground gets `packages/core/src/seed/` and `packages/filter/src/testing.ts` in place of `tests/fixtures/`.
 
 ## Where this lives

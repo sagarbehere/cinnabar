@@ -1,4 +1,4 @@
-import { EMPTY_APP, expect, mod, syncedChange, test } from './support';
+import { EMPTY_APP, expect, importFile, mod, syncedChange, test } from './support';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
 
 test.describe('settings', () => {
@@ -99,9 +99,7 @@ test.describe('settings', () => {
     const choose = target.getByRole('button', { name: 'Import into an empty account: choose a file' });
     await expect(choose).toHaveText('Choose file…');
     expect(await choose.evaluate((el) => getComputedStyle(el).cursor)).toBe('pointer');
-    const chooser = fresh.waitForEvent('filechooser');
-    await choose.click();
-    await (await chooser).setFiles({ name: 'export.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) });
+    await importFile(fresh, file);
     await expect(fresh.getByRole('status')).toContainText(`Imported ${live('task')} tasks, ${live('view')} views and ${live('property_def')} properties`);
     await expect(fresh.getByRole('status')).not.toContainText('updated');
   });
