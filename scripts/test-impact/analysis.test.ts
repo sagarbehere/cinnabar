@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { checkEscapes, flakyTests, fullRunPlan, fullRunSteps, passedFullRuns, slowerTests, stepName } from './analysis';
+import { checkEscapes, flakyTests, fullRunPlan, fullRunSteps, passedFullRuns, passedOn, slowerTests, stepName } from './analysis';
 import type { RunRecord, TestResult } from './runlog';
 
 const res = (id: string, status: TestResult['status'], project = 'chromium'): TestResult => ({ id, title: id, project, status, duration: 1000 });
@@ -49,6 +49,16 @@ describe('escapes and flaky tests (ADR 042, A and C)', () => {
   it('the full run: everything with coverage recorded, the performance budget in a step of its own (ADR 051), or for docs/spec only the unit tests and checks, recorded as docs (ADR 048, Q23)', () => {
     expect(fullRunSteps('full')).toEqual({ steps: ['verify:quick', 'test:perf', 'test:evolu', 'e2e', 'visual'], recordCoverage: true });
     expect(fullRunSteps('unit')).toEqual({ steps: ['test', 'spec:check', 'docs:check'], recordCoverage: false, mode: 'docs' });
+  });
+
+  it('the commit gate: a passed run, fast or full, on exactly this tree (ADR 054)', () => {
+    expect(passedOn([run({ tier: 'fast', tree: 't1' })], 't1')).toBe(true);
+    expect(passedOn([run({ tier: 'full', tree: 't1' })], 't1')).toBe(true);
+    expect(passedOn([run({ tier: 'fast', tree: 't1', failedSteps: ['e2e'] })], 't1')).toBe(false); // failed
+    expect(passedOn([run({ tier: 'fast', tree: 't1', failedSteps: ['e2e (flaky)'] })], 't1')).toBe(false); // a flaky run isn't a pass
+    expect(passedOn([run({ tier: 'fast', tree: 't2' })], 't1')).toBe(false); // other code
+    expect(passedOn([run({ tier: 'fast', tree: 't1', failedSteps: ['e2e'] }), run({ tier: 'fast', tree: 't1' })], 't1')).toBe(true); // fixed and run again
+    expect(passedOn([], 't1')).toBe(false); // no run log yet
   });
 
   it('`npm run verify` runs the same steps as the full run, in the same order (ADR 051)', () => {

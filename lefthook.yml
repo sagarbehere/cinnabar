@@ -24,6 +24,9 @@ pre-commit:
       run: npm run -s spec:check -- --no-diff
     docs-check:
       run: npm run -s docs:check
+    verify-fast-passed:
+      # `npm run verify:fast` passed on exactly the tree being committed (ADR 054).
+      run: npx tsx scripts/commit-gate.ts
 commit-msg:
   commands:
     spec-diff:

@@ -140,6 +140,10 @@ export function stepName(step: string, results: readonly TestResult[]): string {
   return !results.some((r) => r.status === 'failed') && results.some((r) => r.status === 'flaky') ? `${step} (flaky)` : step;
 }
 
+/** [ADR 054] Whether a run (fast or full) passed on exactly this tree: the commit gate. */
+export const passedOn = (runs: readonly RunRecord[], tree: string): boolean =>
+  runs.some((r) => r.tree === tree && r.failedSteps.length === 0);
+
 /** The commits whose full run passed, newest first. */
 export const passedFullRuns = (runs: readonly RunRecord[]): string[] =>
   [...runs].reverse().filter((r) => r.tier === 'full' && r.failedSteps.length === 0).map((r) => r.commit);

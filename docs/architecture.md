@@ -59,7 +59,7 @@ If the owner doesn't fit your case, change the owner in the same commit. If a co
 
 | Concept | Owner | Use | Status |
 |---|---|---|---|
-| Running work in order | app `apps/app/src/runner.ts` | `enqueue(job)`: one serial queue with a watchdog; nested work through the job's `inline`, not a nested `enqueue` (ADR 053, proposed) | *(to build: R-21, pending ADR 053)* |
+| Running work in order | app `apps/app/src/runner.ts` | `enqueue(job)`: one serial queue with a watchdog; nested work through the job's `inline`, not a nested `enqueue` (ADR 053) | *(to build: R-21)* |
 | Knowing that data changed | `StorageAdapter.onChange` | a counter, never compared values | *(to build: R-46)* |
 | Refreshing | app `refresh` | the one trigger is `onChange`; `refreshed()` waits for the next | *(to build: R-23)* |
 | Reporting errors | app | `report(error, { where })` → toast, field error, banner or the "no database" screen (Q14) | *(to build: R-24)* |
@@ -83,7 +83,7 @@ If the owner doesn't fit your case, change the owner in the same commit. If a co
 | Sync tests | `tests/sync/harness.ts` (Evolu replicas, `isolated`, through `tests/sync/relay.ts`); `packages/storage/src/contract.test.ts` (both adapters) | `createReplicas([...])`, `settled()`, `concurrently(edits)`; every new write path gets a two-replica test (§4 rule 10) | exists (ADR 049) |
 | E2E helpers | `tests/e2e/support.ts` | `APP`, `EMPTY_APP` (a new install, no seed), `openApp(page, { linger })`, `mod`, `shownKeys()`, `taskPane()`, `pinAsView()`, `listRowCount()`, `storedTask()` (reads through core), `syncedChange()` (the one raw write), `lingerMs`; specs never ask `process.platform` or `__todos` (signatures `e2e-platform`, `e2e-app-handle`) | exists (R-41) |
 | Script helpers: path kinds, test globs, git, spec IDs, numbers | `scripts/lib/paths.ts`, `scripts/lib/git.ts`, `scripts/lib/spec-ids.ts`, `scripts/lib/stats.ts` | `isCode`, `isTestFile`, `pathKind`, `docsOnly`, `storiesCanSee`, `TEST_GLOBS`, `UNIT_TEST_GLOBS` and `PERF_TEST_GLOBS` (also `vitest.config.ts`), `git()` (throws unless `allowFail`), `SPEC_ID`/`specIdsIn`, `median`, `REPORT_DAYS`/`daysBefore` | exists (R-41) |
-| Which tests a change can affect (the test tiers) | `scripts/test-impact/` (`choose.ts`; `syntax.ts` for lines without coverage) | `choose()`; every path has a `pathKind()` (`scripts/lib/paths.ts`), and an unknown one runs everything; `storiesCanSee()` decides the snapshots | exists (ADR 042, ADR 048) |
+| Which tests a change can affect (the test tiers) | `scripts/test-impact/` (`choose.ts`; `syntax.ts` for lines without coverage) | `choose()`; `passedOn()`, the commit gate (ADR 054); every path has a `pathKind()` (`scripts/lib/paths.ts`), and an unknown one runs everything; `storiesCanSee()` decides the snapshots | exists (ADR 042, ADR 048) |
 | Architecture checks | `scripts/arch/` (`signatures.ts` for ownership patterns) | `npm run arch:check`, `npm run arch:ratchet` | exists (ADR 046) |
 | The review gate before a push | `scripts/review/` | `npm run review:record`; the `pre-push` hook | exists (ADR 046, ADR 047) |
 

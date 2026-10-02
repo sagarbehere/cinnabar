@@ -1,6 +1,6 @@
 # 053. Input and commands run through one serial queue
 
-- Status: proposed (2026-10-02)
+- Status: accepted (by owner, 2026-10-02, in conversation)
 - Date: 2026-10-02
 
 ## Context
