@@ -34,20 +34,54 @@ export const EXCLUDED = ['**/node_modules/**', '**/dist/**', '**/generated/**'];
 /** Tests, stories and test helpers: only signatures with `includeTests` look at them. */
 export const TEST_CODE = ['**/*.test.ts', '**/*.story.vue', '**/stories/**', 'packages/*/src/testing.ts', 'packages/*/src/arbitraries.ts'];
 
+/** A doc-comment opener: two stars, then neither a third star (a banner) nor a slash (an empty comment). */
+const DOC_OPENER = /^\/\*\*(?![*/])/;
+
+interface CommentState {
+  /** The comment being read, if any: whether it's a doc comment opened at the start of its line. */
+  open: { doc: boolean } | null;
+  /** The last comment closed: on which line, and whether it was such a doc comment with nothing after it. */
+  closed: { line: number; doc: boolean } | null;
+  quote: string | null;
+}
+
+/** Reads one character of `line` at `k`; returns how many characters it consumed. */
+function step(st: CommentState, line: string, j: number, k: number): number {
+  const rest = line.slice(k);
+  if (st.open) {
+    if (!rest.startsWith('*/')) return 1;
+    st.closed = { line: j, doc: st.open.doc && line.slice(k + 2).trim() === '' };
+    st.open = null;
+    return 2;
+  }
+  if (st.quote) {
+    if (line[k] === '\\') return 2;
+    if (line[k] === st.quote) st.quote = null;
+    return 1;
+  }
+  if (rest.startsWith('//')) return line.length - k;
+  if (rest.startsWith('/*')) {
+    st.open = { doc: DOC_OPENER.test(rest) && line.slice(0, k).trim() === '' };
+    return 2;
+  }
+  if (`'"\``.includes(line[k] as string)) st.quote = line[k] as string;
+  return 1;
+}
+
 /**
- * Whether line `i` comes straight after a doc comment: the line before closes a comment whose opener
- * is a doc-comment opener at the start of its line. A license header, an eslint-disable comment or a
- * short comment after code on the same line doesn't count.
+ * Whether line `i` comes straight after a doc comment: reading the file forward (skipping strings and
+ * line comments), the comment that closes on the line before was opened by a doc-comment opener at
+ * the start of its line, and nothing follows the close. License headers, eslint-disable comments,
+ * banners and comments after code don't count.
  */
 function afterDocComment(lines: readonly string[], i: number): boolean {
-  const prev = lines[i - 1] ?? '';
-  if (!/\*\/\s*$/.test(prev)) return false;
-  for (let j = i - 1; j >= 0; j--) {
+  const st: CommentState = { open: null, closed: null, quote: null };
+  for (let j = 0; j < i; j++) {
     const line = lines[j] as string;
-    const at = j === i - 1 ? line.lastIndexOf('/*', line.lastIndexOf('*/')) : line.lastIndexOf('/*');
-    if (at !== -1) return line.slice(0, at).trim() === '' && line.startsWith('/**', at);
+    st.quote = null;
+    for (let k = 0; k < line.length; ) k += step(st, line, j, k);
   }
-  return false;
+  return st.closed !== null && st.closed.line === i - 1 && st.closed.doc && st.open === null;
 }
 
 export const SIGNATURES: Signature[] = [
@@ -84,7 +118,7 @@ export const SIGNATURES: Signature[] = [
   },
   { id: 'git-outside-lib', pattern: /\b(execFileSync|execFile|spawnSync|spawn|execSync|exec)\(\s*['"`]git\b/, scope: ['scripts/**/*.{ts,mjs}', 'tests/**/*.ts'], allowed: ['scripts/lib/git.ts', ...CHECKER], owner: 'git() in scripts/lib/git.ts', includeTests: true },
   {
-    id: 'stacked-doc-comment', pattern: /^\s*\/\*\*/, context: afterDocComment, scope: EVERYTHING, allowed: CHECKER, includeTests: true,
+    id: 'stacked-doc-comment', pattern: /^\s*\/\*\*(?![*/])/, context: afterDocComment, scope: EVERYTHING, allowed: CHECKER, includeTests: true,
     owner: 'one doc comment per declaration: merge them, or move the code that came between them',
   },
   { id: 'suppression-without-reason', pattern: /(eslint|stylelint)-disable(-next-line|-line)?(?![^\n]*\s--\s+\S)|jscpd:ignore-start(?![^\n]*\s--\s+\S)/, scope: EVERYTHING, allowed: CHECKER, owner: 'a reason after " -- " (docs/architecture.md §7)', includeTests: true },

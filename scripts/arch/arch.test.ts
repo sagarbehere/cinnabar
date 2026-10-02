@@ -77,7 +77,14 @@ describe('ownership signatures (ADR 046)', () => {
       ['<script setup lang="ts">', '/* eslint-disable no-console -- a demo */', '/** Doc. */', 'const a = 1;'],
       ['const a = 1; /* x */', '/** Doc. */', 'const b = 2;'],
       ['/** One-liner. */', 'const a = 1;', '/** Next. */', 'const b = 2;'],
+      ['/**/', '/** Doc. */', 'const a = 1;'],
+      ['/************', ' * Banner', ' ************/', '/** Doc. */', 'const a = 1;'],
+      ["const s = '*/';", '/** Doc. */', 'const a = 1;'],
+      ['// see /** this */', '/** Doc. */', 'const a = 1;'],
     ];
+    // A doc comment that mentions a glob (generated/*) is still a doc comment (review F10).
+    const glob = ['/**', ' * Reads generated/* and docs/spec/*.md.', ' */', '/** Next. */', 'const a = 1;'].join('\n');
+    expect(scanFile('packages/core/src/x.ts', glob, sig).hits.map((h) => h.line)).toEqual([4]);
     for (const lines of allowed) expect(scanFile('packages/ui/src/x.vue', lines.join('\n'), sig).hits, lines.join(' | ')).toEqual([]);
   });
 
