@@ -1,8 +1,7 @@
 {
   "dup/jscpd": {
     "core/src/query.ts": 18,
-    "e2e/inbox.spec.ts": 28,
-    "e2e/selection.spec.ts": 11,
+    "e2e/inbox.spec.ts": 18,
     "storage/src/evolu/node.ts": 11,
     "storage/src/evolu/web.ts": 11,
     "ui/src/components/BulkPane.vue:css": 14,
@@ -98,44 +97,6 @@
   "owner/clock-now": {
     "apps/app/src/store.ts": 3,
     "packages/ui/src/components/TaskList.vue": 1
-  },
-  "owner/e2e-app-handle": {
-    "tests/e2e/layout.spec.ts": 1
-  },
-  "owner/e2e-platform": {
-    "tests/e2e/broken-view.spec.ts": 1,
-    "tests/e2e/bulk.spec.ts": 1,
-    "tests/e2e/complete-subtasks.spec.ts": 1,
-    "tests/e2e/complete.spec.ts": 1,
-    "tests/e2e/context-menu.spec.ts": 1,
-    "tests/e2e/counts.spec.ts": 1,
-    "tests/e2e/date-picker.spec.ts": 1,
-    "tests/e2e/drag.spec.ts": 1,
-    "tests/e2e/edit-in-row.spec.ts": 1,
-    "tests/e2e/entry-placement.spec.ts": 1,
-    "tests/e2e/header-layout.spec.ts": 1,
-    "tests/e2e/help-creating.spec.ts": 1,
-    "tests/e2e/hierarchy.spec.ts": 1,
-    "tests/e2e/inbox.spec.ts": 1,
-    "tests/e2e/inherited.spec.ts": 1,
-    "tests/e2e/key-hints.spec.ts": 2,
-    "tests/e2e/keyboard.spec.ts": 1,
-    "tests/e2e/keys-in-fields.spec.ts": 1,
-    "tests/e2e/keys.spec.ts": 1,
-    "tests/e2e/layout.spec.ts": 1,
-    "tests/e2e/leave-screen.spec.ts": 1,
-    "tests/e2e/linger-repeat.spec.ts": 1,
-    "tests/e2e/new-task-toast.spec.ts": 1,
-    "tests/e2e/palette.spec.ts": 2,
-    "tests/e2e/phase3.spec.ts": 1,
-    "tests/e2e/quick-entry.spec.ts": 1,
-    "tests/e2e/quick-filter.spec.ts": 1,
-    "tests/e2e/refresh.spec.ts": 1,
-    "tests/e2e/selection.spec.ts": 1,
-    "tests/e2e/settings-views.spec.ts": 2,
-    "tests/e2e/sidebar-menu.spec.ts": 1,
-    "tests/e2e/tags.spec.ts": 1,
-    "tests/e2e/trash.spec.ts": 2
   },
   "owner/e2e-wait-literal": {
     "tests/e2e/complete.spec.ts": 3,
@@ -277,7 +238,6 @@
     "apps/app/src/store.ts": 1,
     "packages/ui/src/logic/contrast.ts": 1,
     "scripts/docs-gen/generators.ts": 1,
-    "scripts/spec-check/lib.ts": 1,
     "scripts/test-impact/gather.ts": 1
   },
   "unused/types": {

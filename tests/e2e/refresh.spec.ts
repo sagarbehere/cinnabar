@@ -1,10 +1,8 @@
 // [UI-53] A refresh (here, a simulated synced change, [SYNC-03]) arriving while the user is in the
 // middle of something: each test checks that what the user was doing survives.
 import type { Page } from '@playwright/test';
-import { entryOpen, expect, pickerOpen, row, syncedChange, test } from './support';
+import { entryOpen, expect, mod, pickerOpen, row, syncedChange, taskPane as pane, test } from './support';
 
-const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
-const pane = (page: Page) => page.getByLabel('Task details');
 
 /** A synced change to the very task being edited (another device sets its time of day). */
 const syncedEditOf = (page: Page, title: string) => syncedChange(page, { title, values: { do_time: '09:00' } });

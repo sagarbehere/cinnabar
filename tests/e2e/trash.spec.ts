@@ -1,8 +1,7 @@
 import type { Page } from '@playwright/test';
-import { formatKeys } from '../../packages/core/src/commands/registry';
-import { expect, row, test } from './support';
+import { expect, mod, row, shownKeys, test } from './support';
 
-const k = (keys: string) => formatKeys(keys, process.platform === 'darwin' ? 'mac' : 'other');
+const k = (keys: string) => shownKeys(keys);
 const sidebar = (page: Page) => page.getByRole('complementary', { name: 'Views' });
 const trashIcon = (page: Page) => sidebar(page).getByRole('button', { name: /^Trash/ });
 const trash = (page: Page) => page.getByRole('region', { name: 'Trash' });
@@ -53,7 +52,7 @@ test.describe('trash', () => {
     await expect(toast(page)).toContainText('Deleted “Evolu spike” forever');
     await expect(trash(page).getByRole('option').locator('.task-title')).toHaveText(['Old idea']);
     await expect(sidebar(page).locator('.badge')).toHaveText('1');
-    await page.keyboard.press(`${process.platform === 'darwin' ? 'Meta' : 'Control'}+z`); // Undo
+    await page.keyboard.press(`${mod}+z`); // Undo
     await expect(trashRow(page, 'Evolu spike')).toHaveCount(1);
 
     await page.keyboard.press('Escape');

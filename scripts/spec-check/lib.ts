@@ -4,13 +4,12 @@
  */
 import { parse as parseYaml } from 'yaml';
 import { isCode, isTestFile, pathKind } from '../lib/paths';
+import { SPEC_ID } from '../lib/spec-ids';
 
-export const AREAS = ['DATA', 'FILT', 'INV', 'VIEW', 'DROP', 'TREE', 'PROP', 'CMD', 'UI', 'SYNC', 'AGENT', 'EXP'] as const;
 
-const AREA_ALT = AREAS.join('|');
-const BULLET_DEF = new RegExp(`^\\s*[-*]\\s+\\*\\*\\[((?:${AREA_ALT})-\\d{2})\\]\\*\\*`);
-const TABLE_DEF = new RegExp(`^\\s*\\|\\s*\\*\\*\\[((?:${AREA_ALT})-\\d{2})\\]\\*\\*\\s*\\|`);
-const ANY_REF = new RegExp(`\\[((?:${AREA_ALT})-\\d{2})\\]`, 'g');
+const BULLET_DEF = new RegExp(`^\\s*[-*]\\s+\\*\\*${SPEC_ID}\\*\\*`);
+const TABLE_DEF = new RegExp(`^\\s*\\|\\s*\\*\\*${SPEC_ID}\\*\\*\\s*\\|`);
+const ANY_REF = new RegExp(SPEC_ID, 'g');
 // A test or suite title: it('…'), test.each(...)('…'), describe.skip("…") and so on.
 const TEST_TITLE = /\b(?:it|test|describe)(?:\.\w+)*(?:\([^)]*\))?\(\s*(['"`])((?:\\.|(?!\1)[^\\])*)\1/g;
 const ANY_DEF_SHAPE = /\*\*\[([A-Z]+-\d+)\]\*\*/;

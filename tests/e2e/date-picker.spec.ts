@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { activeTitle, expect, pickerOpen, row, test } from './support';
+import { activeTitle, expect, mod, pickerOpen, row, test } from './support';
 
 const day = (page: Page, iso: string) => page.getByRole('dialog').locator(`[data-value="${iso}"]`);
 
@@ -51,7 +51,7 @@ test.describe('date picker calendar', () => {
   });
 
   test('[UI-47] the calendar starts on the current date, and clicking a day picks it', async ({ app: page }) => {
-    await page.keyboard.press(`${process.platform === 'darwin' ? 'Meta' : 'Control'}+3`); // Upcoming
+    await page.keyboard.press(`${mod}+3`); // Upcoming
     await row(page, 'Service the water purifier').click(); // do date Wed 30 Sep
     await page.keyboard.press('d');
     await pickerOpen(page, 'Do date');

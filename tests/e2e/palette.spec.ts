@@ -1,9 +1,7 @@
 import type { Page } from '@playwright/test';
-import { formatKeys } from '../../packages/core/src/commands/registry';
-import { expect, pickerOpen, test } from './support';
+import { expect, mod, pickerOpen, shownKeys, test } from './support';
 
-const k = (keys: string) => formatKeys(keys, process.platform === 'darwin' ? 'mac' : 'other');
-const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
+const k = (keys: string) => shownKeys(keys);
 const sections = (page: Page) => page.locator('.pk-dialog .pk-group');
 const option = (page: Page, name: RegExp) => page.getByRole('option', { name });
 

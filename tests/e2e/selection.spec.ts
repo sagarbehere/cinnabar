@@ -1,20 +1,15 @@
 import type { Page } from '@playwright/test';
-import { APP, expect, lingerMs, pickerOpen, row, test } from './support';
+import { expect, lingerMs, mod, openApp, pickerOpen, row, taskPane as pane, test } from './support';
 
-const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
 const LINGER = lingerMs(700);
 
-async function open(page: Page) {
-  await page.goto(`${APP}&linger=${LINGER}`);
-  await expect(page.getByRole('treeitem').first()).toBeVisible();
-}
+const open = (page: Page) => openApp(page, { linger: LINGER });
 /** The ids of the rows after the given one, in list order. */
 const idsAfter = (page: Page, title: string) =>
   row(page, title).evaluate((el) => {
     const ids = [...document.querySelectorAll('[role=treeitem]')].map((r) => r.id);
     return ids.slice(ids.indexOf(el.id) + 1);
   });
-const pane = (page: Page) => page.getByLabel('Task details');
 const paneTitle = (page: Page) => pane(page).getByRole('textbox', { name: 'Title' });
 
 test.describe('selection follows the list', () => {

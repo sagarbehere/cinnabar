@@ -1,6 +1,5 @@
-import { APP, expect, lingerMs, pickerOpen, row, test } from './support';
+import { APP, expect, lingerMs, mod, pickerOpen, row, test } from './support';
 
-const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
 
 test.describe('counts (ADR 023)', () => {
   test('[UI-10] a parent shows how many tasks below it are open, at all levels, the same in every view', async ({ app: page }) => {

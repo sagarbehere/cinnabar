@@ -1,9 +1,8 @@
 // Editing a task in its row (ADR 040): a second click or Enter, quick entry, and the task's own
 // fields as tints after the title.
 import type { Page } from '@playwright/test';
-import { expect, row, storedTask, syncedChange, test } from './support';
+import { expect, mod, row, storedTask, syncedChange, taskPane, test } from './support';
 
-const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
 /** Longer than the wait for a second click ([UI-55], [UI-69]). */
 const PAST_WAIT = 700;
 
@@ -176,7 +175,7 @@ test.describe('saving and cancelling', () => {
   test('[CMD-44] the saved title is never read for fields; words changed in it are', async ({ app: page }) => {
     // Give a task a title ending in a date phrase, through the detail pane (which never reads fields).
     await title(page, 'Send invoice').dblclick();
-    const paneTitle = page.getByLabel('Task details').getByRole('textbox', { name: 'Title' });
+    const paneTitle = taskPane(page).getByRole('textbox', { name: 'Title' });
     await paneTitle.fill('Plan trip next week');
     await paneTitle.press('Enter');
     await expect(row(page, 'Plan trip next week')).toBeVisible();

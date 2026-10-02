@@ -1,7 +1,6 @@
 import type { Page } from '@playwright/test';
-import { expect, row, test } from './support';
+import { expect, mod, row, test } from './support';
 
-const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
 
 async function dragTo(page: Page, title: string, target: ReturnType<Page['getByRole']>) {
   const box = (await row(page, title).locator('.title').boundingBox())!;

@@ -1,9 +1,8 @@
 // [UI-67] Clicking a view in the sidebar shows its list, whatever screen is open; an editor with
 // unsaved changes asks first.
 import type { Page } from '@playwright/test';
-import { expect, row, test } from './support';
+import { expect, mod, row, test } from './support';
 
-const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
 const sidebar = (page: Page) => page.getByRole('complementary', { name: 'Views' });
 const heading = (page: Page) => page.getByRole('heading', { level: 1 });
 const editor = (page: Page) => page.getByRole('form', { name: 'Edit view' });

@@ -2,11 +2,9 @@
 // not only the first (two "Set do date" in a row once looked like "nothing changed"), and a task
 // leaving a date group stays under its heading while it counts down.
 import type { Page } from '@playwright/test';
-import { APP, expect, lingerMs, pickerOpen, row, test } from './support';
+import { APP, expect, lingerMs, mod, pickerOpen, row, taskPane as pane, test } from './support';
 
-const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
 const LINGER = lingerMs(1200);
-const pane = (page: Page) => page.getByLabel('Task details');
 
 /** Opens the task's pane, sets the do date with the given option, and checks it lingers, then leaves. */
 async function setWhenAndLinger(page: Page, title: string, option: RegExp) {

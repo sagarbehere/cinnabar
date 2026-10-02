@@ -1,8 +1,6 @@
 import type { Page } from '@playwright/test';
-import { expect, pickerOpen, row, test } from './support';
+import { expect, mod, pickerOpen, row, taskPane as pane, test } from './support';
 
-const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
-const pane = (page: Page) => page.getByRole('complementary', { name: 'Task details' });
 const field = (page: Page, label: string) => pane(page).locator('.field', { has: page.locator('.label', { hasText: new RegExp(`^${label}$`) }) });
 
 async function selectTwo(page: Page) {

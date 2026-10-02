@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-02: R-41 (one helper per job in tests and scripts)
+
+- **Issue:** the same E2E helpers lived in 33 spec files (the platform modifier) or two or three (pin as view, open with linger, the task pane, found three different ways); scripts had three medians that disagreed on even counts, three 30-day windows, and spec-ID patterns of different strictness (R-41). `TEST_GLOBS` counted `apps/*/src` unit tests that Vitest would never have run.
+  - **Class:** no owner for test support, so each new spec copied the nearest helper.
+  - **Guidance change:** the helpers live in `tests/e2e/support.ts` and `scripts/lib/`, listed in the map; the `e2e-platform` and `e2e-app-handle` signatures are at zero and keep specs off the platform and the app handle; a test keeps Vitest's globs and `TEST_GLOBS` in step.
+  - **Commit:** the R-41 commit.
+
 ## 2026-10-02: R-39 (seed datasets in core)
 
 - **Issue:** two review results couldn't be recorded because the reviewer filed answers to my questions as findings of kind "note" (a severity). I then started to move those answers into the summary myself, and the permission system refused it: an author editing the review of their own work is approving it.

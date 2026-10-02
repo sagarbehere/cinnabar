@@ -1,8 +1,7 @@
 // Quick entry in the entry row (ADR 039): fields typed with the title.
 import type { Page } from '@playwright/test';
-import { entryOpen, expect, row, storedTask, test } from './support';
+import { entryOpen, expect, mod, row, storedTask, test } from './support';
 
-const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
 
 
 const summary = (page: Page) => page.locator('.qe-summary');

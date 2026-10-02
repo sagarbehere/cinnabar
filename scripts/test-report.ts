@@ -9,6 +9,7 @@
 import { join } from 'node:path';
 import { architectureReport } from './arch/report';
 import { git } from './lib/git';
+import { daysBefore, median, REPORT_DAYS } from './lib/stats';
 import { checkEscapes, flakyTests, slowerTests, slowest } from './test-impact/analysis';
 import { readMap } from './test-impact/gather';
 import { budgetScale, FAST_BUDGET_SECONDS, MAX_MAP_AGE, SLOWER_FACTOR, SLOWER_MIN_MS } from './test-impact/paths';
@@ -16,13 +17,9 @@ import { readRuns, type RunRecord } from './test-impact/runlog';
 
 const repo = join(import.meta.dirname, '..');
 const runs = readRuns();
-const days = 30;
-const since = new Date(Date.now() - days * 86_400_000).toISOString();
+const days = REPORT_DAYS;
+const since = daysBefore(new Date());
 const recent = runs.filter((r) => r.at >= since);
-const median = (xs: number[]) => {
-  const s = [...xs].sort((a, b) => a - b);
-  return s.length ? (s[Math.floor((s.length - 1) / 2)] as number) : 0;
-};
 const fmt = (s: number) => (s >= 90 ? `${(s / 60).toFixed(1)} min` : `${s} s`);
 const lines: string[] = [`Test report (last ${days} days, ${recent.length} runs on record)`, ''];
 

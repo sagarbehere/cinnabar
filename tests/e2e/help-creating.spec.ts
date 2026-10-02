@@ -1,5 +1,5 @@
 // [UI-71] Help → Creating tasks (ADR 041): the first page of Help.
-import { expect, test } from './support';
+import { expect, mod, test } from './support';
 
 test('[UI-71] [UI-60] Help opens on Creating tasks at first, then on the page last shown', async ({ app: page }) => {
   const sidebar = page.getByRole('complementary', { name: 'Views' });
@@ -25,7 +25,7 @@ test('[UI-71] [UI-60] Help opens on Creating tasks at first, then on the page la
 });
 
 test('[UI-71] ⌘K "Help" opens it too', async ({ app: page }) => {
-  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+k' : 'Control+k');
+  await page.keyboard.press(`${mod}+k`);
   await page.keyboard.type('Help');
   await page.getByRole('option', { name: /^Help/ }).first().click();
   await expect(page.getByRole('region', { name: 'Help', exact: true }).getByRole('heading', { level: 1 })).toHaveText('Creating tasks');

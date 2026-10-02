@@ -1,6 +1,5 @@
-import { expect, row, test } from './support';
+import { expect, mod, row, test } from './support';
 
-const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
 
 test.describe('completing', () => {
   test('[CMD-33] completing removes the task at once, with a named Undo toast; Undo brings it back', async ({ app: page }) => {

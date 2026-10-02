@@ -2,6 +2,7 @@
 // gathers the diff, the map and the test sources (see gather.ts). Every choice carries its reasons,
 // so `verify:fast` can show why it ran what it ran.
 import { docsOnly, pathKind, storiesCanSee } from '../lib/paths';
+import { specIdsIn } from '../lib/spec-ids';
 import { inRanges, type LineRanges } from './coverage';
 import { MAX_MAP_AGE, MAX_SHARE } from './paths';
 import { codeAround, codeLines, type Around, type ChangeAt } from './syntax';
@@ -216,7 +217,7 @@ function appChange(p: Picked, c: FileChange): void {
 }
 
 function specChange(p: Picked, c: FileChange): void {
-  const ids = new Set(c.hunks.flatMap((h) => [...h.removed, ...h.added]).flatMap((l) => [...l.matchAll(/\[([A-Z]+-\d+)\]/g)].map((m) => m[1] as string)));
+  const ids = new Set(c.hunks.flatMap((h) => [...h.removed, ...h.added]).flatMap(specIdsIn));
   for (const id of ids) tested(p, `spec rule [${id}] changed`, p.map.tests.filter((t) => t.title.includes(`[${id}]`)));
 }
 

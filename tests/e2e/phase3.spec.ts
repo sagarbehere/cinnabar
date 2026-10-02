@@ -1,7 +1,6 @@
-import { expect, pickerOpen, syncedChange, test } from './support';
+import { expect, mod, pickerOpen, syncedChange, test } from './support';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
 
-const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
 
 test.describe('view editor', () => {
   test('[UI-20] [UI-21] the view options button opens the editor; Builder and Text edit the same filter; saving applies it', async ({ app: page }) => {

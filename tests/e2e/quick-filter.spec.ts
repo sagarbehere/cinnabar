@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { APP, expect, lingerMs, pickerOpen, row, test } from './support';
+import { APP, expect, lingerMs, mod, pickerOpen, row, test } from './support';
 
 const bar = (page: Page) => page.getByRole('search', { name: 'Quick filter' });
 const field = (page: Page) => bar(page).getByRole('textbox', { name: 'Quick filter' });
@@ -97,8 +97,7 @@ test.describe('quick filter', () => {
 });
 
 test.describe('help', () => {
-  const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
-  const help = (page: Page) => page.getByRole('region', { name: 'Help: Filter syntax' });
+    const help = (page: Page) => page.getByRole('region', { name: 'Help: Filter syntax' });
 
   test('[UI-60] "Syntax" opens Filter syntax beside the list; reading it changes nothing; Esc and × close it', async ({ app: page }) => {
     await page.keyboard.press('f');

@@ -1,16 +1,11 @@
 import type { Page } from '@playwright/test';
-import { expect, pickerOpen, row, test } from './support';
+import { expect, mod, pinAsView, row, shownKeys, test } from './support';
 
 const sidebar = (page: Page) => page.getByRole('complementary', { name: 'Views' });
 const settings = (page: Page) => page.getByRole('region', { name: 'Settings' });
 
 async function pin(page: Page, title: string) {
-  await row(page, title).click({ button: 'right' });
-  await page.getByRole('menu', { name: 'Task actions' }).getByRole('menuitem', { name: 'Pin as view' }).click();
-  await pickerOpen(page, 'Pin as view');
-  await page.keyboard.type('Admin');
-  await page.keyboard.press('Enter');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+  await pinAsView(page, title, 'Admin');
   await sidebar(page).getByRole('button', { name: /^Today/ }).click();
 }
 
@@ -50,7 +45,7 @@ test.describe('Settings → Views', () => {
     await expect(panel(page).getByRole('heading', { level: 2 })).toHaveText('Pay property tax');
     await item(page, 'Today').click();
     await expect(panel(page)).toContainText('Built-in view');
-    await expect(panel(page)).toContainText(process.platform === 'darwin' ? '⌘2' : 'Ctrl+2');
+    await expect(panel(page)).toContainText(shownKeys('Mod+2'));
     await expect(panel(page).getByRole('button', { name: 'Reset…' })).toBeVisible();
 
     // Unpinning keeps the view listed, marked; the switch puts it back.
@@ -143,7 +138,7 @@ test.describe('Settings → Views', () => {
 });
 
 test('[UI-64] the Settings tabs stay in place whichever section is open', async ({ app: page }) => {
-  await page.keyboard.press(`${process.platform === 'darwin' ? 'Meta' : 'Control'}+,`);
+  await page.keyboard.press(`${mod}+,`);
   await expect(settings(page).getByRole('heading', { level: 1 })).toHaveText('Settings');
   const tabs = page.getByRole('navigation', { name: 'Settings sections' });
   const where = async () => (await tabs.getByRole('button', { name: 'General' }).boundingBox())?.x;

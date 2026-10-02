@@ -1,6 +1,6 @@
 // [PROP-20] A duration is typed the same way everywhere, and text that isn't one never clears it.
 import type { Page } from '@playwright/test';
-import { expect, pickerOpen, row, storedTask, test } from './support';
+import { expect, pickerOpen, row, storedTask, taskPane, test } from './support';
 
 /** "Send invoice" has an estimate of 30 minutes in the fixture. */
 const estimate = async (page: Page) => (await storedTask(page, 'Send invoice'))?.props.estimate ?? null;
@@ -35,7 +35,7 @@ test('[PROP-20] the property picker reads "1 hour 30 minutes" like quick entry d
 
 test('[PROP-20] the detail pane keeps text that isn’t a duration, says so, and reads words', async ({ app: page }) => {
   await row(page, 'Send invoice').dblclick();
-  const field = page.getByLabel('Task details').getByRole('textbox', { name: 'Estimate' });
+  const field = taskPane(page).getByRole('textbox', { name: 'Estimate' });
   await expect(field).toHaveValue('30m');
   await field.fill('soon');
   await field.press('Enter');

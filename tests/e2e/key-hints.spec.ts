@@ -1,10 +1,8 @@
 import type { Page } from '@playwright/test';
-import { formatKeys } from '../../packages/core/src/commands/registry';
-import { expect, pickerOpen, row, test } from './support';
+import { expect, mod, pickerOpen, row, shownKeys, taskPane, test } from './support';
 
 // Keys are written the way this platform writes them (⌫ and ⌘ on macOS, Backspace and Ctrl elsewhere).
-const k = (keys: string) => formatKeys(keys, process.platform === 'darwin' ? 'mac' : 'other');
-const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
+const k = (keys: string) => shownKeys(keys);
 const titled = (page: Page, title: string) => page.locator(`[title="${title.replace(/"/g, '\\"')}"]`);
 
 test.describe('key hints', () => {
@@ -21,7 +19,7 @@ test.describe('key hints', () => {
 
   test('[UI-61] the detail pane, the bulk panel and the toast show keys too', async ({ app: page }) => {
     await row(page, 'Send invoice').dblclick();
-    const pane = page.getByRole('region', { name: 'Task details' });
+    const pane = taskPane(page);
     for (const hint of [`Do date (${k('D')})`, `Due date (${k('Shift+D')})`, `Deadline (${k('Shift+L')})`, `Tags (${k('#')})`, `Priority (${k('P')})`, `Close details (${k('Escape')})`]) {
       await expect(pane.locator(`[title="${hint}"]`), hint).toHaveCount(1);
     }

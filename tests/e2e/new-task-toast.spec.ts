@@ -1,6 +1,5 @@
-import { entryOpen, expect, test } from './support';
+import { entryOpen, expect, mod, test } from './support';
 
-const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
 
 test('[CMD-30] the toast for a new task names it, and its Undo removes that task', async ({ app: page }) => {
   const toast = page.getByRole('status');

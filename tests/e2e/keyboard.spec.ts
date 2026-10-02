@@ -1,7 +1,6 @@
 import type { Page } from '@playwright/test';
-import { activeTitle, entryOpen, expect, pickerOpen, row, test } from './support';
+import { activeTitle, entryOpen, expect, mod, pickerOpen, row, test } from './support';
 
-const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
 
 /** Moves the keyboard cursor down until it's on a task. */
 async function arrowTo(page: Page, title: string) {

@@ -2,6 +2,7 @@
 // Escapes (A): a test that failed in the full run although `verify:fast` didn't choose it.
 // Flaky tests (C): a test that failed and passed on the same code.
 import { docsOnly } from '../lib/paths';
+import { daysBefore, median, REPORT_DAYS } from '../lib/stats';
 import type { RunRecord, TestResult } from './runlog';
 
 export interface EscapeCheck {
@@ -41,8 +42,8 @@ export interface Flaky {
 }
 
 /** Tests that failed and passed on the same code, within `days` before `now`. */
-export function flakyTests(runs: readonly RunRecord[], now: Date, days = 30): Flaky[] {
-  const since = new Date(now.getTime() - days * 86_400_000).toISOString();
+export function flakyTests(runs: readonly RunRecord[], now: Date, days = REPORT_DAYS): Flaky[] {
+  const since = daysBefore(now, days);
   const seen = new Map<string, { passed: boolean; failures: number; lastFail: string; r: TestResult }>();
   for (const run of runs) {
     if (run.at < since) continue;
@@ -104,8 +105,7 @@ export function slowerTests(full: RunRecord, earlier: readonly RunRecord[], fact
     if (!timed(r)) continue;
     const past = history.get(`${r.project}|${r.id}`) ?? [];
     if (past.length < 3) continue;
-    const sorted = [...past].sort((a, b) => a - b);
-    const usual = sorted[Math.floor((sorted.length - 1) / 2)] as number;
+    const usual = median(past);
     if (r.duration > factor * usual && r.duration - usual > minMs) out.push({ id: r.id, title: r.title, project: r.project, duration: r.duration, usual });
   }
   return out.sort((a, b) => b.duration - b.usual - (a.duration - a.usual));

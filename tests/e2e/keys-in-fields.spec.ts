@@ -1,9 +1,8 @@
 // [CMD-28] Keys typed into a text field only edit the text, never reach the list's shortcuts;
 // Esc closes the innermost thing only.
 import type { Page } from '@playwright/test';
-import { entryOpen, expect, row, test } from './support';
+import { entryOpen, expect, mod, row, taskPane, test } from './support';
 
-const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
 const count = (page: Page) => page.getByRole('treeitem').count();
 const SHORTCUTS = ['n', 'x', 'e', 'Backspace', 'Delete', `${mod}+a`];
 
@@ -15,7 +14,7 @@ test.describe('shortcut keys inside text fields', () => {
   test('[CMD-28] detail pane notes', async ({ app: page }) => {
     const before = await count(page);
     await row(page, 'Send invoice').dblclick();
-    const notes = page.getByLabel('Task details').getByRole('textbox', { name: 'Notes' });
+    const notes = taskPane(page).getByRole('textbox', { name: 'Notes' });
     await notes.click();
     await pressAll(page);
     await expect(page.getByRole('treeitem')).toHaveCount(before); // nothing created or deleted
@@ -26,7 +25,7 @@ test.describe('shortcut keys inside text fields', () => {
   test('[CMD-28] detail pane title', async ({ app: page }) => {
     const before = await count(page);
     await row(page, 'Send invoice').dblclick();
-    const title = page.getByLabel('Task details').getByRole('textbox', { name: 'Title' });
+    const title = taskPane(page).getByRole('textbox', { name: 'Title' });
     await title.click();
     await pressAll(page);
     await expect(page.getByRole('treeitem')).toHaveCount(before);

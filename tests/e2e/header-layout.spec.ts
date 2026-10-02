@@ -1,7 +1,6 @@
 import type { Page } from '@playwright/test';
-import { expect, row, test } from './support';
+import { expect, mod, row, test } from './support';
 
-const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
 
 /** The header's title block and its pill/options never overlap, and nothing leaves the header. */
 async function expectTidyHeader(page: Page, name: string) {

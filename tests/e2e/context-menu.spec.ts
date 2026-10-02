@@ -1,9 +1,8 @@
 import type { Page } from '@playwright/test';
-import { formatKeys } from '../../packages/core/src/commands/registry';
-import { enterTasks, expect, pickerOpen, row, test } from './support';
+import { enterTasks, expect, pickerOpen, row, shownKeys, test } from './support';
 
 // The menu shows each key the way this platform writes it (⇧N and ⌫ on macOS, Shift+N and Backspace elsewhere).
-const key = (keys: string) => formatKeys(keys, process.platform === 'darwin' ? 'mac' : 'other').replace(/\+/g, '\\+');
+const key = (keys: string) => shownKeys(keys).replace(/\+/g, '\\+');
 const menu = (page: Page) => page.getByRole('menu', { name: 'Task actions' });
 
 test.describe('right-click menu', () => {

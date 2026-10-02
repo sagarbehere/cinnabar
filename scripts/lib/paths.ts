@@ -24,6 +24,9 @@ export function isCode(path: string): boolean {
 /** Where tests live: what counts as a test for spec IDs (spec-check, arch:check). */
 export const TEST_GLOBS = ['packages/*/src/**/*.test.ts', 'apps/*/src/**/*.test.ts', 'tests/**/*.{test,spec}.ts'];
 
+/** The unit tests Vitest runs (`vitest.config.ts`): every `.test.ts` of TEST_GLOBS, and the scripts' own. */
+export const UNIT_TEST_GLOBS = ['packages/*/src/**/*.test.ts', 'apps/*/src/**/*.test.ts', 'scripts/**/*.test.ts', 'tests/**/*.test.ts'];
+
 /**
  * What a path is, for deciding which end-to-end tests it can affect (ADR 048, decision 4):
  * - `docs`, `spec`: documentation (`docs/spec/` holds the rules);

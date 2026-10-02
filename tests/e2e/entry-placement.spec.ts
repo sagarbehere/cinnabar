@@ -1,9 +1,8 @@
 // [CMD-29] The entry row sits where its task will appear: after Enter, the new task is exactly where
 // the row was, and nothing else moves.
 import type { Page } from '@playwright/test';
-import { enterTasks, entryOpen, expect, row, test } from './support';
+import { enterTasks, entryOpen, expect, mod, row, test } from './support';
 
-const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
 const ENTRY = '[entry]';
 
 /** The list as drawn, top to bottom: task titles, and ENTRY for the entry row. */

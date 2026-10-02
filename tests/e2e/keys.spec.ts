@@ -1,7 +1,6 @@
 import type { Page } from '@playwright/test';
-import { APP, enterTasks, entryOpen, expect, row, test } from './support';
+import { APP, enterTasks, entryOpen, expect, mod, row, test } from './support';
 
-const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
 const subtitle = (page: Page) => page.locator('header.header .subtitle');
 const titles = (page: Page) => page.locator('[role=treeitem] .title').allTextContents();
 

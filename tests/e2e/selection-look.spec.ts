@@ -1,10 +1,9 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, row, test } from './support';
+import { expect, row, taskPane as pane, test } from './support';
 
 /** A computed style of the row's selection highlight (its ::before layer). */
 const before = (l: Locator, prop: string) => l.evaluate((el, p) => getComputedStyle(el, '::before').getPropertyValue(p), prop);
 const selectedText = (page: Page) => page.evaluate(() => window.getSelection()?.toString() ?? '');
-const pane = (page: Page) => page.getByRole('complementary', { name: 'Task details' });
 
 test.describe('how a selection looks and behaves with the mouse', () => {
   test('[UI-54] a shift-click range reads as one group of separate tasks, and no text gets selected', async ({ app: page }) => {

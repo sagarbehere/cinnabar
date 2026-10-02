@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { git } from './git';
-import { docsOnly, isCode, isTestFile, pathKind, STORY_PACKAGES, storiesCanSee, type PathKind } from './paths';
+import { docsOnly, isCode, isTestFile, pathKind, STORY_PACKAGES, storiesCanSee, TEST_GLOBS, UNIT_TEST_GLOBS, type PathKind } from './paths';
 
 describe('path kinds (ADR 046)', () => {
   it('product code: packages, apps, tokens, the app page and the Tauri shell', () => {
@@ -61,5 +61,12 @@ describe('what end-to-end tests a path can affect (ADR 048, decisions 4 and 5)',
     expect(docsOnly(['docs/progress.md', 'docs/spec/ui.md'])).toBe('spec');
     expect(docsOnly(['docs/progress.md', 'scripts/x.ts'])).toBe(null);
     expect(docsOnly([])).toBe(null);
+  });
+});
+
+describe('test globs (R-41)', () => {
+  it('Vitest runs every unit test that spec IDs count, so none is linked but never run', () => {
+    const unitPatterns = TEST_GLOBS.flatMap((g) => (g.endsWith('.{test,spec}.ts') ? [g.replace('.{test,spec}.ts', '.test.ts')] : g.endsWith('.test.ts') ? [g] : []));
+    for (const g of unitPatterns) expect(UNIT_TEST_GLOBS, g).toContain(g);
   });
 });

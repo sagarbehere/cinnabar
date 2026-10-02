@@ -1,6 +1,7 @@
 // Shared helpers for the end-to-end tests.
 import { expect, test as playwright, type Page } from '@playwright/test';
 import type { StoredTask } from '../../apps/app/src/dev';
+import { formatKeys } from '../../packages/core/src/commands/registry';
 import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
 import { newWorkerCoverage, recordTest, recording, recordWorker, type WorkerCoverage } from '../../scripts/test-impact/record';
 
@@ -27,6 +28,35 @@ const base = playwright.extend<{ page: Page }, { impactLines: WorkerCoverage }>(
 });
 
 export const APP = `/?seed=fixture&today=${FIXTURE_TODAY}`;
+
+/** The platform's command modifier for key presses: `${mod}+k` (R-41: the one place that asks the platform). */
+export const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
+
+/** A key combination as the app shows it on this platform (`Mod+2` → ⌘2 or Ctrl+2), from the same formatter. */
+export const shownKeys = (keys: string): string => formatKeys(keys, process.platform === 'darwin' ? 'mac' : 'other');
+
+/** The app with the fixture and, with `linger`, shorter countdowns (`?linger=`) for tests that wait for them. */
+export async function openApp(page: Page, o: { linger?: number } = {}): Promise<void> {
+  await page.goto(o.linger ? `${APP}&linger=${o.linger}` : APP);
+  await expect(page.getByRole('treeitem').first()).toBeVisible();
+}
+
+/** The task details pane, whichever landmark role it has (Q12 makes it one). */
+export const taskPane = (page: Page) => page.getByLabel('Task details');
+
+/** "Pin as view" on a task from its right-click menu, into the sidebar group `group`; ends on the new view. */
+export async function pinAsView(page: Page, title: string, group: string): Promise<void> {
+  await row(page, title).click({ button: 'right' });
+  await page.getByRole('menu', { name: 'Task actions' }).getByRole('menuitem', { name: 'Pin as view' }).click();
+  await pickerOpen(page, 'Pin as view');
+  await page.keyboard.type(group);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+}
+
+/** How many rows the list holds (drawn or not): the app's own count, through its dev-only handle. */
+export const listRowCount = (page: Page): Promise<number> =>
+  page.evaluate(() => (window as unknown as { __todos: { listRows: { value: unknown[] } } }).__todos.listRows.value.length);
 
 /**
  * Test-only countdown lengths (`?linger=`), scaled on a slow machine (E2E_SLOW_MACHINE, see

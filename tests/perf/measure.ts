@@ -5,6 +5,7 @@ import { loadSchema, queryOutline } from '../../packages/core/src/query';
 import { builtinViewId, ensureBuiltinViews, getView } from '../../packages/core/src/views';
 import { createSqliteAdapter } from '../../packages/storage/src/sqlite-adapter';
 import { seedLarge } from '../../packages/core/src/seed';
+import { median } from '../../scripts/lib/stats';
 import { coreOn, fixedClock } from '../../packages/core/src/testing';
 
 export interface PerfResult {
@@ -19,7 +20,6 @@ export interface PerfResult {
   todayCount: number;
 }
 
-const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] as number;
 
 async function time(runs: number, fn: () => Promise<unknown>): Promise<number> {
   await fn(); // warm up

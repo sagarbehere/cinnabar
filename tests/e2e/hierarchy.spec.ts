@@ -1,7 +1,6 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './support';
+import { expect, mod, test } from './support';
 
-const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
 // Today grouped by do date (today Sun 27 Sep): "Send invoice" on Thu 24 and "Pay property tax" on
 // Sun 27 are both subtasks of Finances, so Finances appears in two day groups.
 const rowsNamed = (page: Page, title: string) => page.getByRole('treeitem').filter({ has: page.locator('.title', { hasText: new RegExp(`^${title}$`) }) });

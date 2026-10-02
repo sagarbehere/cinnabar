@@ -1,13 +1,11 @@
 // Tags (ADR 038): typed several at once and completed from existing ones, clicked to show their
 // tasks, and managed in Settings → Tags.
 import type { Page } from '@playwright/test';
-import { expect, pickerOpen, row, test } from './support';
+import { expect, mod, pickerOpen, row, taskPane as pane, test } from './support';
 
-const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
 const heading = (page: Page) => page.getByRole('heading', { level: 1 });
 const quickField = (page: Page) => page.getByRole('search', { name: 'Quick filter' }).getByRole('textbox', { name: 'Quick filter' });
 const toast = (page: Page) => page.getByRole('status');
-const pane = (page: Page) => page.getByRole('region', { name: 'Task details' });
 const settings = (page: Page) => page.getByRole('region', { name: 'Settings' });
 const tagList = (page: Page) => settings(page).getByRole('navigation', { name: 'Tags' });
 const tagPanel = (page: Page) => settings(page).getByRole('region', { name: 'Tag', exact: true });

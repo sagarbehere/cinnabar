@@ -1,20 +1,12 @@
 import type { Page } from '@playwright/test';
-import { expect, pickerOpen, row, test } from './support';
+import { expect, mod, pinAsView, row, test } from './support';
 
-const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
 const dialog = (page: Page) => page.getByRole('alertdialog');
 const toast = (page: Page) => page.getByRole('status');
 const sidebar = (page: Page) => page.getByRole('complementary', { name: 'Views' });
 const notice = (page: Page) => page.getByRole('region', { name: 'About this view' });
 
-async function pin(page: Page, title: string) {
-  await row(page, title).click({ button: 'right' });
-  await page.getByRole('menu', { name: 'Task actions' }).getByRole('menuitem', { name: 'Pin as view' }).click();
-  await pickerOpen(page, 'Pin as view');
-  await page.keyboard.type('Projects');
-  await page.keyboard.press('Enter');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
-}
+const pin = (page: Page, title: string) => pinAsView(page, title, 'Projects');
 
 test.describe('completing a task with open subtasks (ADR 044)', () => {
   test('[TREE-11] asks first: Esc cancels, O completes only the task, Enter completes them all', async ({ app: page }) => {

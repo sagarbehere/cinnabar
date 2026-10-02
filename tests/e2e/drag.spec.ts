@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, row, test } from './support';
+import { expect, mod, row, test } from './support';
 
 /** Presses on a row's title and moves past the drag threshold. */
 async function pickUp(page: Page, title: string) {
@@ -30,7 +30,7 @@ test.describe('drag and drop', () => {
     await expect(row(page, 'Headless Node client on VPS')).toHaveAttribute('aria-level', level!);
     await expect(page.getByText('Move', { exact: false }).last()).toBeVisible(); // the toast, with Undo
 
-    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
+    await page.keyboard.press(`${mod}+z`);
     await expect(row(page, 'Headless Node client on VPS')).not.toHaveAttribute('aria-level', level!);
   });
 

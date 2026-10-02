@@ -21,6 +21,7 @@ import { homedir, hostname } from 'node:os';
 import { join } from 'node:path';
 import { lastReviewDate, reportNames, reviewReminder } from './arch/periodic';
 import { git } from './lib/git';
+import { REPORT_DAYS } from './lib/stats';
 import { checkEscapes, flakyTests, fullRunPlan, fullRunSteps, passedFullRuns, slowerTests, stepName } from './test-impact/analysis';
 import { SLOWER_FACTOR, SLOWER_MIN_MS } from './test-impact/paths';
 import { discardMap, promoteMap } from './test-impact/record';
@@ -95,7 +96,7 @@ for (const e of esc.webkitOnly) console.log(`verify:commit: WebKit only: ${e.id}
 for (const r of [...results, ...visualResults].filter((x) => x.status === 'flaky')) console.log(`verify:commit: FLAKY: ${r.id} (${r.project}) “${r.title}” failed, then passed on its retry.`);
 const failedIds = new Set(results.filter((r) => r.status === 'failed').map((r) => `${r.project}|${r.id}`));
 for (const f of flakyTests([...runs, record], new Date())) {
-  if (failedIds.has(`${f.project}|${f.id}`)) console.log(`verify:commit: FLAKY: ${f.id} (${f.project}) “${f.title}” has failed and passed on the same code (${f.failures}× in 30 days).`);
+  if (failedIds.has(`${f.project}|${f.id}`)) console.log(`verify:commit: FLAKY: ${f.id} (${f.project}) “${f.title}” has failed and passed on the same code (${f.failures}× in ${REPORT_DAYS} days).`);
 }
 for (const s of slowerTests(record, runs, SLOWER_FACTOR, SLOWER_MIN_MS)) {
   console.log(`verify:commit: SLOWER: ${s.id} (${s.project}) “${s.title}” took ${(s.duration / 1000).toFixed(1)} s, usually ${(s.usual / 1000).toFixed(1)} s.`);

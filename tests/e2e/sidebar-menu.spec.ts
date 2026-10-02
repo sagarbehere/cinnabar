@@ -1,7 +1,6 @@
 import type { Page } from '@playwright/test';
-import { expect, pickerOpen, row, test } from './support';
+import { expect, mod, pickerOpen, pinAsView, row, test } from './support';
 
-const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
 const menu = (page: Page) => page.getByRole('menu', { name: 'View actions' });
 const sidebar = (page: Page) => page.getByRole('complementary', { name: 'Views' });
 // (While a menu is open, the rest of the page is hidden from assistive tech, so find the title by its tag.)
@@ -9,12 +8,7 @@ const heading = (page: Page) => page.locator('h1');
 
 /** Pins "Send invoice" as a view in the group "Pinned", then goes back to Upcoming. */
 async function pinSendInvoice(page: Page) {
-  await row(page, 'Send invoice').click({ button: 'right' });
-  await page.getByRole('menu', { name: 'Task actions' }).getByRole('menuitem', { name: 'Pin as view' }).click();
-  await pickerOpen(page, 'Pin as view');
-  await page.keyboard.type('Pinned');
-  await page.keyboard.press('Enter');
-  await expect(heading(page)).toHaveText('Send invoice');
+  await pinAsView(page, 'Send invoice', 'Pinned');
   await sidebar(page).getByRole('button', { name: /^Upcoming/ }).click();
   await expect(heading(page)).toHaveText('Upcoming');
 }

@@ -1,8 +1,7 @@
 // [PROP-18] A saved view that refers to a deleted property ("needs repair", [PROP-12]) must not
 // affect anything else: before this, the list stopped updating altogether.
-import { APP, entryOpen, expect, pickerOpen, row, test } from './support';
+import { APP, entryOpen, expect, mod, pickerOpen, row, taskPane, test } from './support';
 
-const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
 
 test('[PROP-18] with a view that needs repair, the list, counts and leaving a view keep working', async ({ page }) => {
   await page.goto(`${APP}&linger=3000`);
@@ -42,7 +41,7 @@ test('[PROP-18] with a view that needs repair, the list, counts and leaving a vi
   // Leaving the view still lingers, with the pane open, and no error.
   const task = row(page, 'Clean up photo library');
   await task.dblclick();
-  const pane = page.getByLabel('Task details');
+  const pane = taskPane(page);
   await pane.locator('.field', { hasText: 'Do date' }).getByRole('button').click();
   await pickerOpen(page, 'Do date');
   await page.getByRole('option', { name: /Tomorrow/ }).click();

@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitest/config';
+import { UNIT_TEST_GLOBS } from './scripts/lib/paths';
 
 // ADR 049, decision 3: these files run a second time with the core on Evolu (TEST_ADAPTER=evolu), as
 // `npm run test:evolu` in the full run only: on the Mac it takes ~13 s, over the 10 s `npm test` may grow.
@@ -7,7 +8,7 @@ export const ON_BOTH_ADAPTERS = ['packages/core/src/tasks.test.ts', 'packages/co
 export default defineConfig({
   test: {
     projects: [
-      { extends: true, test: { name: 'unit', include: ['packages/*/src/**/*.test.ts', 'scripts/**/*.test.ts', 'tests/**/*.test.ts'] } },
+      { extends: true, test: { name: 'unit', include: UNIT_TEST_GLOBS } },
       // Opening an Evolu replica costs ~0.1 s, and [CMD-31] opens one per palette command (~100):
       // over 5 s, though nothing hangs.
       { extends: true, test: { name: 'evolu', include: ON_BOTH_ADAPTERS, env: { TEST_ADAPTER: 'evolu' }, testTimeout: 30_000 } },

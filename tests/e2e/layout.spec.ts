@@ -1,8 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
-import { APP, expect, row, test } from './support';
+import { APP, expect, listRowCount, mod, row, taskPane, test } from './support';
 import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
 
-const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
 const box = async (locator: Locator) => (await locator.boundingBox())!;
 const css = (locator: Locator, prop: string) => locator.evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), prop);
 const token = (page: Page, name: string) =>
@@ -61,7 +60,7 @@ test.describe('layout', () => {
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Space');
-    const pane = page.getByRole('region', { name: 'Task details' });
+    const pane = taskPane(page);
     await expect(pane).toBeVisible();
     expect((await box(pane)).width).toBe(408);
     await expect(pane.locator('.crumbs')).toHaveText(/Todo app\s*Evolu spike/);
@@ -144,7 +143,7 @@ test.describe('state and scale', () => {
     await page.keyboard.press(`${mod}+4`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anytime');
     // The heading changes a moment before the new list loads: wait for the rows.
-    const total = () => page.evaluate(() => (window as unknown as { __todos: { listRows: { value: unknown[] } } }).__todos.listRows.value.length);
+    const total = () => listRowCount(page);
     await expect.poll(total, { timeout: 15_000 }).toBeGreaterThan(120); // 157 tasks match Anytime in the 600-task seed
     expect(await page.getByRole('treeitem').count()).toBeLessThan(80); // only about a screenful is in the DOM
   });

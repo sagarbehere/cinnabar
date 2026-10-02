@@ -1,13 +1,9 @@
 import type { Page } from '@playwright/test';
-import { APP, enterTasks, expect, lingerMs, pickerOpen, row, test } from './support';
+import { enterTasks, expect, lingerMs, mod, openApp, pickerOpen, row, test } from './support';
 
-const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
 const LINGER = lingerMs(700);
 
-async function open(page: Page) {
-  await page.goto(`${APP}&linger=${LINGER}`);
-  await expect(page.getByRole('treeitem').first()).toBeVisible();
-}
+const open = (page: Page) => openApp(page, { linger: LINGER });
 const newTask = (page: Page, title: string) => enterTasks(page, [title], 'n');
 
 test.describe('Inbox and leaving a view', () => {
