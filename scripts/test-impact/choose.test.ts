@@ -77,6 +77,16 @@ describe('choosing end-to-end tests (ADR 042)', () => {
     expect(reword.mode).toBe('none');
   });
 
+  it('a type made into a value, or a type import into a value import, is judged by the new code (review F7)', () => {
+    const toValue = VIEW_TEXT.replace("import type { Row } from './row';", "import { Row } from './row';");
+    const c = choose(input([change(VIEW, [hunk(1, ["import type { Row } from './row';"], ["import { Row } from './row';"])], { oldText: VIEW_TEXT, newText: toValue })]));
+    expect(c.tests).toEqual(['tests/e2e/b.spec.ts:8', 'tests/e2e/c.spec.ts:3']);
+    const old = VIEW_TEXT.replace('export interface Options {\n  limit: number;\n}', 'export type Mode = string;\n\n');
+    const now = old.replace('export type Mode = string;', 'export const Mode = pick();');
+    const v = choose(input([change(VIEW, [hunk(4, ['export type Mode = string;'], ['export const Mode = pick();'])], { oldText: old, newText: now })]));
+    expect(v.tests).toEqual(['tests/e2e/b.spec.ts:8', 'tests/e2e/c.spec.ts:3']);
+  });
+
   it('shared ground runs everything even when the map saw it run (review F4)', () => {
     const schema = 'packages/storage/src/schema.ts';
     const c = choose(input([change(schema, [hunk(3, ['a'], ['b'])])], { map: { ...map, mappable: { ...map.mappable, [schema]: [[1, 9]] } } }));

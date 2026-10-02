@@ -22,8 +22,15 @@ const isTypeOnly = (n: ts.Node): boolean =>
   (ts.isImportDeclaration(n) && !!n.importClause?.isTypeOnly) || (ts.isExportDeclaration(n) && n.isTypeOnly) ||
   ((ts.isImportSpecifier(n) || ts.isExportSpecifier(n)) && n.isTypeOnly);
 
-const parse = (file: { name: string; text: string }) =>
-  ts.createSourceFile(file.name, file.text, ts.ScriptTarget.Latest, true, file.name.endsWith('.js') ? ts.ScriptKind.JS : ts.ScriptKind.TS);
+/** The last file parsed: a hunk asks about several lines of the same file (review F8). */
+let last: { name: string; text: string; sf: ts.SourceFile } | null = null;
+function parse(file: { name: string; text: string }): ts.SourceFile {
+  if (last?.name !== file.name || last.text !== file.text) {
+    const kind = file.name.endsWith('.js') ? ts.ScriptKind.JS : ts.ScriptKind.TS;
+    last = { ...file, sf: ts.createSourceFile(file.name, file.text, ts.ScriptTarget.Latest, true, kind) };
+  }
+  return last.sf;
+}
 
 /**
  * The lines that hold code: any line a token touches, so every line of a multi-line string counts,

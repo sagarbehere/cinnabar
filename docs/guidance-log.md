@@ -29,6 +29,10 @@ Read this file when a session starts. The reviewer before each push checks that 
 
     For a rule that decides what can be skipped, test it on real recorded data, not only on the cases its author imagined.
   - **Commit:** the R-38 commit.
+- **Issue:** the second review pass found that a change from a type to a value (`export type Mode = …` to `export const Mode = a();`, `import type` to `import`) chose no test: the old lines were all types, and the added ones were never looked at (F7).
+  - **Class:** judging a change by one side only. F1 (code replacing a comment) was the same class, fixed for comments but not for types.
+  - **Guidance change:** the chooser judges the added side whenever the removed side alone runs nothing, with tests for both shapes. For any rule that classifies a change: ask what the removed side says and what the added side says, and test a case where they disagree.
+  - **Commit:** the second review-fix commit of R-38.
 - **Issue:** the review of the R-38 work found:
   - the chooser still judged "is this line a comment?" with a regex, which took a `* 2` line of a string for a comment and ignored code that was uncommented or written over a blank line (F1, F2);
   - a stale pending map from an older run could be promoted by a newer one (F3);

@@ -4,7 +4,7 @@
 import { pathKind, storiesCanSee } from '../lib/paths';
 import { inRanges, type LineRanges } from './coverage';
 import { MAX_MAP_AGE, MAX_SHARE } from './paths';
-import { codeAround, codeLines, type ChangeAt } from './syntax';
+import { codeAround, codeLines, type Around, type ChangeAt } from './syntax';
 
 export interface MapTest {
   /** `tests/e2e/x.spec.ts:12`: what Playwright accepts to run just this test. */
@@ -167,15 +167,19 @@ function vueHunk(p: Picked, c: FileChange, path: string, h: Hunk): void {
 }
 
 /** [ADR 048] A line (or an insertion) without coverage: the tests that ran the code around it. */
-function aroundHunk(p: Picked, c: FileChange, at: ChangeAt): void {
+function aroundHunk(p: Picked, c: FileChange, at: ChangeAt): Around['kind'] {
   const path = c.oldPath ?? c.path;
   const where = 'line' in at ? `${path}:${at.line}` : `${path}: insertion after line ${at.after}`;
-  if (!c.oldText) return tested(p, `${where} (old text unknown: whole file)`, ranFile(p.map, path));
+  if (!c.oldText) {
+    tested(p, `${where} (old text unknown: whole file)`, ranFile(p.map, path));
+    return 'file';
+  }
   const around = codeAround({ name: path, text: c.oldText }, at, (l) => inRanges(p.map.mappable[path], l));
   if (around.kind === 'lines') {
     const lines = Array.from({ length: around.to - around.from + 1 }, (_, i) => around.from + i);
     tested(p, `${where} has no coverage; the code around it (lines ${around.from}–${around.to}) ran by`, ranLines(p.map, path, lines));
   } else if (around.kind === 'file') tested(p, `${where} has no coverage and no code around it: the whole file`, ranFile(p.map, path));
+  return around.kind;
 }
 
 /** A hunk of a .ts or .js file: covered lines by coverage, the others by the code around them. */
@@ -186,14 +190,12 @@ function codeHunk(p: Picked, c: FileChange, path: string, h: Hunk): void {
   // Without a file's text, every line but a blank one or a plain comment counts as code.
   const oldLines = span(h.oldStart, h.oldCount).filter((l, i) => (oldCode ? oldCode.has(l) : !TRIVIAL.test(h.removed[i] ?? '')));
   const newHasCode = span(h.newStart, h.newCount).some((l, i) => (newCode ? newCode.has(l) : !TRIVIAL.test(h.added[i] ?? '')));
-  if (oldLines.length === 0) {
-    // Blank lines or comments before: if code appears, judge it as inserted there.
-    if (newHasCode) aroundHunk(p, c, { after: h.oldCount === 0 ? h.oldStart : h.oldStart - 1, added: h.added });
-    return;
-  }
   const known = oldLines.filter((l) => inRanges(p.map.mappable[path], l));
   if (known.length) tested(p, `${path}:${h.oldStart} ran by`, ranLines(p.map, path, known));
-  for (const l of oldLines) if (!known.includes(l)) aroundHunk(p, c, { line: l });
+  const kinds = oldLines.filter((l) => !known.includes(l)).map((l) => aroundHunk(p, c, { line: l }));
+  // Only blank lines, comments or types before (review F1, F7): code the change adds is judged as inserted there.
+  const onlyTypes = known.length === 0 && kinds.every((k) => k === 'type');
+  if (onlyTypes && newHasCode) aroundHunk(p, c, { after: h.oldCount === 0 ? h.oldStart : h.oldStart - 1, added: h.added });
 }
 
 /** A changed file of code the app runs. */
