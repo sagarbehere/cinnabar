@@ -66,7 +66,7 @@ export function createNodeEvoluDeps(dir: string, o: { isolated?: boolean } = {})
   // process would find each other (Evolu: OtherBuildRunningError).
   const space = o.isolated ? `isolated-${Evolu.createId({ randomBytes: Evolu.createRandomBytes() })}:` : '';
   const lockManager: typeof navigator.locks = space
-    ? { request: ((name: string, ...rest: unknown[]) => (navigator.locks.request as (...a: unknown[]) => unknown)(space + name, ...rest)) as typeof navigator.locks.request, query: () => navigator.locks.query() }
+    ? { request: ((name: string, ...rest: unknown[]) => (navigator.locks.request.bind(navigator.locks) as (...a: unknown[]) => unknown)(space + name, ...rest)) as typeof navigator.locks.request, query: () => navigator.locks.query() }
     : navigator.locks;
   const broadcastChannel: typeof createBroadcastChannel = space ? (name) => createBroadcastChannel(space + name) : createBroadcastChannel;
   const createWorkerRun = () => {

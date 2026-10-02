@@ -7,6 +7,9 @@ import { createReplicas, type Replicas } from './harness';
 
 // [SYNC-06] Two devices on real Evolu replicas, through a relay (ADR 049).
 
+/** Ten times what an unheld change takes to reach the other replica here: if it isn't held, it has arrived. */
+const UNHELD_MS = 200;
+
 let sync: Replicas;
 afterEach(() => sync?.close());
 
@@ -23,6 +26,21 @@ describe('two replicas (the sync harness)', () => {
     const id = await mac.task({ title: 'Buy milk' });
     await sync.settled();
     expect((await readTask(phone, id)).title).toBe('Buy milk');
+  });
+
+  it('[SYNC-06] while the relay holds, each device has only its own edit: the replicas are separate devices', async () => {
+    const [mac, phone] = await two();
+    const id = await mac.task({ title: 'Plan trip' });
+    await sync.settled();
+    sync.relay.hold();
+    await inTx(mac.ctx, (tx) => updateTaskTx(tx, mac.ctx, id, { title: 'Plan the trip' }));
+    await inTx(phone.ctx, (tx) => updateTaskTx(tx, phone.ctx, id, { notes: 'from the phone' }));
+    await new Promise((resolve) => setTimeout(resolve, UNHELD_MS));
+    expect(await readTask(mac, id)).toMatchObject({ title: 'Plan the trip', notes: null });
+    expect(await readTask(phone, id)).toMatchObject({ title: 'Plan trip', notes: 'from the phone' });
+    sync.relay.release();
+    await sync.settled();
+    expect(await readTask(phone, id)).toMatchObject({ title: 'Plan the trip', notes: 'from the phone' });
   });
 
   it('[SYNC-06] concurrent edits of different fields both survive; of the same field, both devices agree', async () => {

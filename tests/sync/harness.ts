@@ -12,7 +12,10 @@ export interface Replicas {
   /** One core per device, by the name given (also its device label). */
   devices: Record<string, TestCore>;
   relay: TestRelay;
-  /** Resolves once every replica holds the same rows in every table; fails after `timeoutMs`, or on any Evolu error. */
+  /**
+   * Resolves once every replica holds the same rows in every table and the relay has been quiet for a
+   * while, so no message is still on its way; fails after `timeoutMs`, or on any Evolu error.
+   */
   settled(timeoutMs?: number): Promise<void>;
   /** Runs `edits` with the relay holding every message, so the changes made are concurrent; then settles. */
   concurrently(edits: () => Promise<void>): Promise<void>;
@@ -21,6 +24,8 @@ export interface Replicas {
 
 const TABLES = Object.keys(SCHEMA) as TableName[];
 const POLL_MS = 20;
+/** How long the relay must have been silent before replicas count as settled (review F2). */
+const QUIET_MS = 100;
 
 /** Every stored row of every table, as two devices that have synced must hold them. */
 async function snapshot(t: TestCore): Promise<string> {
@@ -49,7 +54,8 @@ export async function createReplicas(names: readonly string[]): Promise<Replicas
     for (;;) {
       if (errors.length) throw new Error(`Evolu reported: ${errors.join('; ')}`);
       const all = await Promise.all(Object.values(devices).map(snapshot));
-      if (all.every((s) => s === all[0])) return;
+      // Equal rows aren't enough: a message still on its way could change them (review F2).
+      if (all.every((s) => s === all[0]) && relay.quiet(QUIET_MS)) return;
       if (Date.now() > deadline) throw new Error(`replicas didn't converge within ${timeoutMs} ms`);
       await new Promise((resolve) => setTimeout(resolve, POLL_MS));
     }

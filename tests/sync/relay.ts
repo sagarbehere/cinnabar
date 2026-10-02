@@ -23,6 +23,8 @@ export interface TestRelay {
   hold(): void;
   /** Sends what was held, in order. */
   release(): void;
+  /** Nothing held, nothing being processed, and no message received or sent for `ms`. */
+  quiet(ms: number): boolean;
   close(): Promise<void>;
 }
 
@@ -41,8 +43,13 @@ export async function startTestRelay(): Promise<TestRelay> {
   const relayRun = run.create({ storage });
 
   let held: (() => void)[] | null = null;
+  let inFlight = 0;
+  let lastActivity = Date.now();
   const send = (ws: WebSocket, message: ProtocolMessage | Uint8Array) => {
-    const go = () => ws.readyState === WebSocket.OPEN && ws.send(message, { binary: true });
+    const go = () => {
+      lastActivity = Date.now();
+      if (ws.readyState === WebSocket.OPEN) ws.send(message, { binary: true });
+    };
     if (held) held.push(go);
     else go();
   };
@@ -59,11 +66,17 @@ export async function startTestRelay(): Promise<TestRelay> {
       },
     };
     ws.on('message', (message) => {
-      if (!EvoluBytes.is(message)) return;
+      lastActivity = Date.now();
+      if (!EvoluBytes.is(message)) throw new Error('relay: a frame that isn’t binary'); // Evolu sends only binary
+      inFlight++;
       void (async () => {
-        const response = await relayRun(applyProtocolMessageAsRelay(message, options));
-        if (!response.ok) throw new Error(`relay: ${JSON.stringify(response.error)}`);
-        send(ws, response.value.message);
+        try {
+          const response = await relayRun(applyProtocolMessageAsRelay(message, options));
+          if (!response.ok) throw new Error(`relay: ${JSON.stringify(response.error)}`);
+          send(ws, response.value.message);
+        } finally {
+          inFlight--;
+        }
       })();
     });
     ws.on('close', () => owners.removeByB(ws));
@@ -82,6 +95,7 @@ export async function startTestRelay(): Promise<TestRelay> {
       held = null;
       for (const go of queued) go();
     },
+    quiet: (ms) => held === null && inFlight === 0 && Date.now() - lastActivity >= ms,
     close: async () => {
       for (const client of wss.clients) client.terminate();
       await new Promise<void>((resolve) => wss.close(() => server.close(() => resolve())));

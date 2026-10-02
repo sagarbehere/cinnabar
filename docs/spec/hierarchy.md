@@ -27,7 +27,7 @@ Concurrent reparenting on two devices can produce a cycle that neither device cr
 
 - **[TREE-08]** On read, the recursive CTE detects cycles (depth cap plus visited set) and never loops or errors.
 - **[TREE-09]** A detected cycle is repaired deterministically: the task with the lowest id in the cycle is re-parented to its last known non-cyclic parent, or to top level if there is none. A warning is logged.
-- **[TREE-10]** Two simulated replicas that concurrently reparent into a cycle converge, after sync and repair, to the same acyclic tree.
+- **[TREE-10]** Two replicas that concurrently reparent into a cycle converge, after sync and repair, to the same acyclic tree.
 
 ## Completing
 
