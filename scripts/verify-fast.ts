@@ -3,7 +3,7 @@
  *
  * The checks and all unit tests (`verify:quick`), then the end-to-end tests the change can affect,
  * in Chromium only, chosen from the coverage map that the background full run records
- * (`npm run verify:commit`); the visual snapshots when packages/ui changed. Only docs changed: just
+ * (`npm run verify:commit`); the visual snapshots when the change is one a story can see (ADR 048). Only docs changed: just
  * the docs and spec checks. It prints what it chose and why, and logs the run (`npm run test:report`).
  */
 import { spawnSync } from 'node:child_process';
@@ -46,9 +46,8 @@ if (failedSteps.length === 0 && (choice.mode === 'some' || choice.mode === 'all'
   rmSync(dir, { recursive: true, force: true });
   if (!ok) failedSteps.push('e2e');
 }
-if (failedSteps.length === 0 && choice.visual && choice.mode !== 'docs') {
-  if (!run('visual snapshots (packages/ui changed)', 'npm', ['run', '-s', 'visual'])) failedSteps.push('visual');
-}
+const ranVisual = failedSteps.length === 0 && choice.visual && choice.mode !== 'docs';
+if (ranVisual && !run('visual snapshots (a change the stories can see)', 'npm', ['run', '-s', 'visual'])) failedSteps.push('visual');
 
 const seconds = Math.round((Date.now() - started) / 1000);
 // ADR 045: held to its budget only when it chose some tests (running everything or nothing isn't)
@@ -56,7 +55,7 @@ const budget = choice.mode === 'some' ? FAST_BUDGET_SECONDS * budgetScale() : 0;
 appendRun({
   at: new Date().toISOString(), machine: hostname(), tier: 'fast', tree: input.tree, commit: input.base, mode: choice.mode,
   chosen: { tests: choice.tests, files: choice.files }, chosenCount: choice.chosen, total: choice.total, seconds, budget,
-  results, failedSteps, reasons: choice.reasons,
+  results, failedSteps, ranVisual, reasons: choice.reasons,
 });
 const passed = failedSteps.length === 0;
 console.log(`\nverify:fast: ${passed ? 'PASSED' : `FAILED (${failedSteps.join(', ')})`} in ${seconds} s`);

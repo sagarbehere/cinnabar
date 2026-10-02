@@ -6,9 +6,9 @@
  * tests that got slower, the slowest tests of the last full run and the coverage map's age.
  * The end-of-session summary quotes it (mechanism D).
  */
-import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { architectureReport } from './arch/report';
+import { git } from './lib/git';
 import { checkEscapes, flakyTests, slowerTests, slowest } from './test-impact/analysis';
 import { readMap } from './test-impact/gather';
 import { budgetScale, FAST_BUDGET_SECONDS, MAX_MAP_AGE, SLOWER_FACTOR, SLOWER_MIN_MS } from './test-impact/paths';
@@ -96,12 +96,8 @@ const map = readMap();
 lines.push('');
 if (!map) lines.push('Coverage map: none yet (run npm run verify:commit)');
 else {
-  let age: string;
-  try {
-    age = execFileSync('git', ['rev-list', '--count', `${map.commit}..HEAD`], { cwd: repo, encoding: 'utf8' }).trim();
-  } catch {
-    age = 'not an ancestor of HEAD';
-  }
+  const ancestor = git(['merge-base', '--is-ancestor', map.commit, 'HEAD'], { cwd: repo, allowFail: true }) !== null;
+  const age = ancestor ? git(['rev-list', '--count', `${map.commit}..HEAD`], { cwd: repo }) : 'not an ancestor of HEAD';
   lines.push(`Coverage map: ${map.tests.length} tests, recorded ${map.recordedAt.slice(0, 16).replace('T', ' ')} on ${map.machine} at ${map.commit.slice(0, 7)}, ${age} commits old (limit ${MAX_MAP_AGE})`);
 }
 lines.push('', ...architectureReport(repo, new Date().toISOString().slice(0, 10)));

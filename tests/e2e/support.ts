@@ -1,19 +1,17 @@
 // Shared helpers for the end-to-end tests.
 import { expect, test as playwright, type Page } from '@playwright/test';
-import type { LineSets } from '../../scripts/test-impact/coverage';
-import { recordTest, recording, recordWorker } from '../../scripts/test-impact/record';
+import { newWorkerCoverage, recordTest, recording, recordWorker, type WorkerCoverage } from '../../scripts/test-impact/record';
 
 /**
  * ADR 042: in a recording run (TEST_IMPACT_RECORD=1, the background full run), each Chromium test's
  * page records which source lines ran, for choosing tests later. Otherwise the page is untouched.
  */
-const base = playwright.extend<{ page: Page }, { impactLines: LineSets }>({
-  // Playwright needs the empty pattern for a fixture without dependencies.
-  // eslint-disable-next-line no-empty-pattern
+const base = playwright.extend<{ page: Page }, { impactLines: WorkerCoverage }>({
+  // eslint-disable-next-line no-empty-pattern -- Playwright needs the empty pattern for a fixture without dependencies
   impactLines: [async ({}, use, workerInfo) => {
-    const mappable: LineSets = new Map();
-    await use(mappable);
-    if (recording() && mappable.size) recordWorker(mappable, workerInfo.workerIndex);
+    const worker = newWorkerCoverage();
+    await use(worker);
+    if (recording()) recordWorker(worker, workerInfo.workerIndex);
   }, { scope: 'worker' }],
   page: async ({ page, browserName, impactLines }, use, testInfo) => {
     const record = recording() && browserName === 'chromium';

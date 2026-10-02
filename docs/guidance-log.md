@@ -17,6 +17,35 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-02: R-38, the test chooser's holes (ADR 048)
+
+- **Issue:** the chooser picked no end-to-end test for a change to most lines of a multi-line SQL string, for an insertion after a `}`, for code the app runs outside `src/`, and for any path its rules didn't list. A snapshot failure was never recorded as an escape (R-38).
+  - **Class:** a rule built on an assumption nobody checked against real data. "A `.ts` line without generated code can't change what runs" was never compared with a recorded map, and a list of known paths had no explicit "unknown" case, so anything new fell through.
+  - **Guidance change:**
+    - the syntax tree decides what code is around a line without coverage (`scripts/test-impact/syntax.ts`);
+    - one classifier (`pathKind`) with an `unknown` kind that runs everything, and a test that every tracked file has a known kind, so new kinds of file show up at once;
+    - a test that the snapshots' scope matches the dependency rule `ui-allowed-deps`;
+    - the chooser checked against the recorded map on R-38's own example (`tasks-view.ts:95` now runs every test, [UI-10] included).
+
+    For a rule that decides what can be skipped, test it on real recorded data, not only on the cases its author imagined.
+  - **Commit:** the R-38 commit.
+- **Issue:** the test tooling dropped input it couldn't read, without a word: source maps that didn't load, unclassified paths, a corrupt coverage map reported as "none yet", and `test-report`'s catch-all "not an ancestor".
+  - **Class:** swallowed errors in tooling. CLAUDE.md rule 4 was read as if it applied to product code only.
+  - **Guidance change:** each of these now takes the safe path and says so (an unreadable file runs everything and is listed; a broken map is named). The review checklist's item 5 now asks about a `continue`, a filter or a `catch` in tooling that drops input quietly.
+  - **Commit:** the R-38 commit.
+- **Issue:** four private `git` calls (`gather.ts`, `verify-commit.ts`, `record.ts`, `test-report.ts`, and one in a test) survived the ADR 046 fix that created `scripts/lib/git.ts`.
+  - **Class:** fixing the instances in view without a guard, so the class stays open.
+  - **Guidance change:** the ownership signature `git-outside-lib` (`scripts/arch/signatures.ts`), which covers scripts and their tests, with a test.
+  - **Commit:** the R-38 commit.
+- **Issue:** my recommendation P4 (run the snapshots for any change under `packages/*/src` or `apps/*/src`) was wider than the dependency rules allow a story to see. The owner had accepted it before I noticed, and narrowed it when asked.
+  - **Class:** a recommendation made without reading the checks that already bound it.
+  - **Guidance change:** none to the rules. A habit for recommendations: read the existing checks (`.dependency-cruiser.cjs`, the signatures) for what they already decide before proposing a scope.
+  - **Commit:** the ADR 048 commit.
+- **Issue:** while building, an insertion at the very top of a file counted as inside its first statement (a type import), so it would have run nothing. The tests, written before the code, caught it.
+  - **Class:** an edge position taken as "inside".
+  - **Guidance change:** none, because writing the tests first already caught it.
+  - **Commit:** the R-38 commit.
+
 ## 2026-10-01: the cost of the review gate (ADR 047)
 
 - **Issue:** the first unit of work under ADR 047 took two review passes, but the review log showed one, because only the final pass was recorded.

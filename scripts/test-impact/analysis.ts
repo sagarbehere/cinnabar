@@ -11,6 +11,8 @@ export interface EscapeCheck {
   escapes: TestResult[];
   /** Chosen tests that failed only in WebKit, which the fast tier doesn't run. */
   webkitOnly: TestResult[];
+  /** [ADR 048] The snapshots failed, and the fast run didn't run them: a snapshot escape. */
+  visual: boolean;
 }
 
 const fileOf = (id: string) => id.replace(/:\d+$/, '');
@@ -18,7 +20,7 @@ const fileOf = (id: string) => id.replace(/:\d+$/, '');
 export function checkEscapes(full: RunRecord, runs: readonly RunRecord[]): EscapeCheck {
   const fast = [...runs].reverse().find((r) => r.tier === 'fast' && r.tree === full.tree && r.at <= full.at);
   const failed = full.results.filter((r) => r.status === 'failed');
-  if (!fast) return { noFastRun: true, escapes: [], webkitOnly: [] };
+  if (!fast) return { noFastRun: true, escapes: [], webkitOnly: [], visual: false };
   const chose = (id: string) =>
     fast.mode === 'all' || !!fast.chosen?.tests.includes(id) || !!fast.chosen?.files.includes(fileOf(id));
   const chromiumFailed = new Set(failed.filter((r) => r.project === 'chromium').map((r) => r.id));
@@ -26,7 +28,8 @@ export function checkEscapes(full: RunRecord, runs: readonly RunRecord[]): Escap
   const webkitOnly = failed.filter((r) => chose(r.id) && r.project !== 'chromium' && !chromiumFailed.has(r.id));
   // One entry per test, whichever browser it failed in.
   const unique = (xs: TestResult[]) => [...new Map(xs.map((x) => [x.id, x])).values()];
-  return { noFastRun: false, escapes: unique(escapes), webkitOnly: unique(webkitOnly) };
+  const visual = full.failedSteps.includes('visual') && fast.ranVisual === false;
+  return { noFastRun: false, escapes: unique(escapes), webkitOnly: unique(webkitOnly), visual };
 }
 
 export interface Flaky {

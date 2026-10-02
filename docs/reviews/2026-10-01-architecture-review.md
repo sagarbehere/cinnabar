@@ -1054,6 +1054,7 @@ The smaller disagreements are listed with the finding they belong to: R-11 (chip
 ### Category 6: tests as a mirror of the architecture
 
 #### R-38 The test chooser misses whole classes of change
+- **Status:** done, 2026-10-02 (ADR 048, decisions 1–6). Every item under "Canonical" is built; the docs-only and retry parts of ADR 048 (Q23, Q35) are separate work.
 - **Severity:** structural (every pre-commit run depends on it).
 - **Evidence:**
   - **Template literals (confirmed against the recorded map):** a hunk with no mappable old lines picks nothing for `.ts` (`scripts/test-impact/choose.ts:191-197`: "A .ts line without generated code … can't change what runs"). The recorded map for `packages/storage/src/tasks-view.ts` maps only `…[79,81],[87,87],[89,89],[94,94],[101,101],[104,104]…`, i.e. only lines with `${…}`. A change to line 95 (`created_at`) or 100 (`open_child_count`) runs no E2E test, not even [UI-10] in `tests/e2e/counts.spec.ts:6`. The same holds for every multi-line SQL string in core. `choose.test.ts:41-44` covers only types and comments.

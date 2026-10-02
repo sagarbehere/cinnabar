@@ -29,4 +29,13 @@ describe('coverage → lines', () => {
     expect([...(executed.get('src/a.ts') ?? [])]).toEqual([10]);
     expect([...mappable.keys()]).toEqual(['src/a.ts']);
   });
+
+  it('a repo file whose source map is missing or can’t be loaded is listed, not dropped (ADR 048)', async () => {
+    const plain = { url: 'http://localhost/@fs/repo/src/parser.js', source: 'parse();', functions: [] };
+    const lost = { url: 'http://localhost/assets/b.js', source: 'b();\n//# sourceMappingURL=b.js.map', functions: [] };
+    const outside = { url: 'http://localhost/@fs/elsewhere/c.js', source: 'c();', functions: [] };
+    const files: Record<string, string> = { [plain.url]: '/repo/src/parser.js', [lost.url]: '/repo/dist/b.js', [outside.url]: '/elsewhere/c.js' };
+    const { unreadable } = await linesFromCoverage([plain, lost, outside], { repoRoot: '/repo', fileOfUrl: (u) => files[u] ?? null, loadMap: async () => null });
+    expect([...unreadable].sort()).toEqual(['dist/b.js', 'src/parser.js']);
+  });
 });

@@ -59,6 +59,13 @@ describe('ownership signatures (ADR 046)', () => {
     expect(signaturesFor('packages/core/src/x.test.ts', SIGNATURES)).toEqual([disable, SIGNATURES.find((s) => s.id === 'exception-without-reason')]);
   });
 
+  it('git runs only through scripts/lib/git.ts, in scripts and their tests too (found 2026-10-02: four private copies left)', () => {
+    const gitSig = SIGNATURES.filter((s) => s.id === 'git-outside-lib');
+    const text = "execFileSync('git', ['rev-parse', 'HEAD']);\nspawnSync(\"git\", args);\nexecFileSync('npm', ['ci']);";
+    expect(scanFile('scripts/x.test.ts', text, gitSig).hits.map((h) => h.line)).toEqual([1, 2]);
+    expect(signaturesFor('scripts/lib/git.ts', gitSig)).toEqual([]);
+  });
+
   it("count each tool's reasoned exceptions by the rule they set aside", () => {
     const text = [
       '// eslint-disable-next-line max-params, complexity -- a callback signature we don\'t own',

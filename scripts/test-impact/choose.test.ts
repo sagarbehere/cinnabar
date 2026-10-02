@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { choose, isTextOnly, textsIn, touchedOldLines, vueBlock, type ChooseInput, type FileChange, type Hunk, type ImpactMap, type MapTest } from './choose';
+import { choose, isTextOnly, textsIn, vueBlock, type ChooseInput, type FileChange, type Hunk, type ImpactMap, type MapTest } from './choose';
 
 // ADR 042: the chooser's rules. Spec IDs don't apply (it's tooling); the ADR is the reference.
 
@@ -9,14 +9,25 @@ const map: ImpactMap = {
   tests: [
     t('tests/e2e/a.spec.ts:5', { 'apps/app/src/store.ts': [[10, 20]], 'packages/ui/src/components/TaskRow.vue': [[40, 60]] }, 'rows › [UI-07] rows'),
     t('tests/e2e/a.spec.ts:30', { 'apps/app/src/store.ts': [[10, 12]] }, 'rows › [UI-69] edit'),
-    t('tests/e2e/b.spec.ts:8', { 'apps/app/src/store.ts': [[100, 110]] }),
-    t('tests/e2e/c.spec.ts:3', {}),
-    t('tests/e2e/d.spec.ts:3', {}),
+    t('tests/e2e/b.spec.ts:8', { 'apps/app/src/store.ts': [[100, 110]], 'packages/storage/src/tasks-view.ts': [[8, 9], [12, 12], [14, 14]] }),
+    t('tests/e2e/c.spec.ts:3', { 'packages/storage/src/tasks-view.ts': [[2, 2]] }),
+    t('tests/e2e/d.spec.ts:3', { 'tests/perf/dataset.ts': [[1, 5]] }),
     t('tests/e2e/e.spec.ts:3', {}),
     t('tests/e2e/f.spec.ts:3', {}),
   ],
-  mappable: { 'apps/app/src/store.ts': [[10, 20], [100, 110]], 'packages/ui/src/components/TaskRow.vue': [[5, 60]] },
+  mappable: {
+    'apps/app/src/store.ts': [[10, 20], [100, 110]], 'packages/ui/src/components/TaskRow.vue': [[5, 60]],
+    'packages/storage/src/tasks-view.ts': [[2, 2], [8, 9], [12, 12], [14, 14], [17, 18]], 'tests/perf/dataset.ts': [[1, 5]],
+  },
+  unreadable: ['packages/filter/src/generated/parser.js'],
 };
+// A file whose multi-line SQL string has coverage only on its `${…}` line (12), as recorded for tasks_v.
+const VIEW = 'packages/storage/src/tasks-view.ts';
+const VIEW_TEXT = [
+  "import type { Row } from './row';", "import { sql } from './sql';", '', 'export interface Options {', '  limit: number;', '}', '',
+  'export function view(o: Options): string {', '  const q = sql`', '    SELECT id,', '      created_at,', '      ${o.limit} AS n', '    FROM task`;', '  return q;', '}', '',
+  'export function other(): number {', '  return 1;', '}', '',
+].join('\n');
 const hunk = (oldStart: number, removed: string[], added: string[], newStart = oldStart): Hunk =>
   ({ oldStart, oldCount: removed.length, newStart, newCount: added.length, removed, added });
 const change = (path: string, hunks: Hunk[], extra: Partial<FileChange> = {}): FileChange => ({ path, status: 'modified', hunks, ...extra });
@@ -33,14 +44,47 @@ describe('choosing end-to-end tests (ADR 042)', () => {
     expect(c.reasons.join()).toContain('apps/app/src/store.ts:15');
   });
 
-  it('a pure insertion counts the lines around it', () => {
-    expect(touchedOldLines(hunk(11, [], ['  z();']))).toEqual([11, 12]);
-    expect(choose(input([change('apps/app/src/store.ts', [hunk(11, [], ['  z();'])])])).tests).toEqual(['tests/e2e/a.spec.ts:30', 'tests/e2e/a.spec.ts:5']);
+  it('blank lines, comments and lines inside a type run nothing', () => {
+    expect(choose(input([change('apps/app/src/store.ts', [hunk(15, ['  // old'], ['  // new'])])])).mode).toBe('none');
+    expect(choose(input([change(VIEW, [hunk(5, ['  limit: number;'], ['  limit: string;'])], { oldText: VIEW_TEXT })])).mode).toBe('none');
   });
 
-  it('blank lines, comments and .ts lines without code run nothing', () => {
-    expect(choose(input([change('apps/app/src/store.ts', [hunk(15, ['  // old'], ['  // new'])])])).mode).toBe('none');
-    expect(choose(input([change('apps/app/src/store.ts', [hunk(50, ['  a: string;'], ['  a: number;'])])])).mode).toBe('none');
+  it('a changed line without coverage (a multi-line string) runs the tests that ran the code around it (ADR 048)', () => {
+    const c = choose(input([change(VIEW, [hunk(11, ['      created_at,'], ['      updated_at,'])], { oldText: VIEW_TEXT })]));
+    expect(c.tests).toEqual(['tests/e2e/b.spec.ts:8']);
+    expect(c.reasons.join()).toContain(`${VIEW}:11`);
+  });
+
+  it('an insertion runs the tests that ran the block it lands in, even after a closing brace (ADR 048)', () => {
+    expect(choose(input([change(VIEW, [hunk(13, [], ['  log(q);'], 14)], { oldText: VIEW_TEXT })])).tests).toEqual(['tests/e2e/b.spec.ts:8']);
+    const decl = choose(input([change(VIEW, [hunk(16, [], ['export function more(): number {', '  return 2;', '}'], 17)], { oldText: VIEW_TEXT })]));
+    expect(decl.mode).toBe('none');
+    const code = choose(input([change(VIEW, [hunk(16, [], ['register(view);'], 17)], { oldText: VIEW_TEXT })]));
+    expect(code.tests).toEqual(['tests/e2e/b.spec.ts:8', 'tests/e2e/c.spec.ts:3']);
+  });
+
+  it('a file the map saw run is app code, wherever it lives (ADR 048)', () => {
+    const c = choose(input([change('tests/perf/dataset.ts', [hunk(3, ['x();'], ['y();'])])]));
+    expect(c.tests).toEqual(['tests/e2e/d.spec.ts:3']);
+  });
+
+  it('a path no rule knows, or a file whose source map was unreadable, runs everything and says why (ADR 048)', () => {
+    const unknown = choose(input([change('apps/app/public/icon.bin', [])]));
+    expect(unknown.mode).toBe('all');
+    expect(unknown.reasons.at(-1)).toContain('apps/app/public/icon.bin');
+    expect(choose(input([change('somewhere/new.thing', [])])).reasons.at(-1)).toContain('somewhere/new.thing');
+    const parser = choose(input([change('packages/filter/src/generated/parser.js', [hunk(3, ['a'], ['b'])])]));
+    expect(parser.mode).toBe('all');
+    expect(parser.reasons.at(-1)).toContain('source map');
+  });
+
+  it('the snapshots run for a change in ui, core or filter, not in the app or storage (ADR 048)', () => {
+    const visual = (path: string) => choose(input([change(path, [hunk(15, ['  // a'], ['  // b'])])])).visual;
+    expect(visual('packages/core/src/commands/defaults.ts')).toBe(true);
+    expect(visual('packages/filter/src/fields.ts')).toBe(true);
+    expect(visual('apps/app/src/store.ts')).toBe(false);
+    expect(visual('packages/storage/src/tasks-view.ts')).toBe(false);
+    expect(visual('packages/core/src/tasks.test.ts')).toBe(false);
   });
 
   it('only docs: no tests; docs/spec runs the tests named after changed rules', () => {

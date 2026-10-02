@@ -10,7 +10,7 @@ import { loadReview, logReview, pushBase, rangeHash, rangeMessages, rangePaths, 
 const root = mkdtempSync(join(tmpdir(), 'review-store-'));
 const origin = join(root, 'origin.git');
 const work = join(root, 'work');
-const run = (cwd: string, ...args: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'core.hooksPath=/dev/null', ...args], { cwd, encoding: 'utf8' });
+const run = (cwd: string, ...args: string[]) => git(['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'core.hooksPath=/dev/null', ...args], { cwd, raw: true });
 const commit = (path: string, text: string, message: string) => {
   writeFileSync(join(work, path), text);
   run(work, 'add', '-A');

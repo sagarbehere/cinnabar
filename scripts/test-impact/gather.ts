@@ -1,19 +1,19 @@
 // ADR 042: what the chooser needs, from git and the cache: the changes since the map's commit (the
 // working tree, staged or not, new files included), the map and its age, and the test sources.
-import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { git } from '../lib/git';
 import type { ChooseInput, FileChange, Hunk, ImpactMap } from './choose';
 import { mapFile } from './paths';
 
-const git = (args: string[], cwd: string, env?: NodeJS.ProcessEnv) =>
-  execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, env: { ...process.env, ...env } });
-
 export function readMap(): ImpactMap | null {
+  if (!existsSync(mapFile())) return null;
   try {
-    return existsSync(mapFile()) ? (JSON.parse(readFileSync(mapFile(), 'utf8')) as ImpactMap) : null;
-  } catch {
+    return JSON.parse(readFileSync(mapFile(), 'utf8')) as ImpactMap;
+  } catch (e) {
+    // A broken map is a missing one (everything runs), but say so rather than claim there is none.
+    console.warn(`test impact: ${mapFile()} doesn't parse (${(e as Error).message}); treated as no map`);
     return null;
   }
 }
@@ -58,9 +58,9 @@ export function workingTree(repo: string): string {
   const index = join(dir, 'index');
   try {
     const env = { GIT_INDEX_FILE: index };
-    git(['read-tree', 'HEAD'], repo, env);
-    git(['add', '-A'], repo, env);
-    return git(['write-tree'], repo, env).trim();
+    git(['read-tree', 'HEAD'], { cwd: repo, env });
+    git(['add', '-A'], { cwd: repo, env });
+    return git(['write-tree'], { cwd: repo, env });
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -68,30 +68,20 @@ export function workingTree(repo: string): string {
 
 export function gather(repo: string): ChooseInput & { base: string; tree: string } {
   const map = readMap();
-  const head = git(['rev-parse', 'HEAD'], repo).trim();
+  const head = git(['rev-parse', 'HEAD'], { cwd: repo });
   const base = map?.commit ?? head;
-  let mapAge: number | null;
-  try {
-    git(['merge-base', '--is-ancestor', base, head], repo);
-    mapAge = Number(git(['rev-list', '--count', `${base}..${head}`], repo).trim());
-  } catch {
-    mapAge = null;
-  }
+  const ancestor = git(['merge-base', '--is-ancestor', base, head], { cwd: repo, allowFail: true }) !== null;
+  const mapAge = ancestor ? Number(git(['rev-list', '--count', `${base}..${head}`], { cwd: repo })) : null;
   const tree = workingTree(repo);
   // The diff from the map's commit to the working tree, new files included (via the tree just written).
   // (Against HEAD when the map's commit isn't an ancestor: the chooser then runs everything, but
   // still needs the changes to tell a docs-only change.)
   const from = mapAge === null ? head : base;
-  const changes = parseDiff(git(['diff', '-U0', '-M', '--no-color', from, tree], repo));
+  const changes = parseDiff(git(['diff', '-U0', '-M', '--no-color', from, tree], { cwd: repo, raw: true }));
+  // The old text of code files: a .vue file's blocks, and the syntax tree around a change (ADR 048).
   for (const c of changes) {
     const old = c.oldPath ?? c.path;
-    if (c.status !== 'added' && old.endsWith('.vue')) {
-      try {
-        c.oldText = git(['show', `${from}:${old}`], repo);
-      } catch {
-        c.oldText = undefined;
-      }
-    }
+    if (c.status !== 'added' && /\.(vue|ts|js)$/.test(old)) c.oldText = git(['show', `${from}:${old}`], { cwd: repo, raw: true });
   }
   const testSources: Record<string, string> = {};
   for (const f of readdirSync(join(repo, 'tests/e2e'))) {

@@ -6,6 +6,8 @@ import { join } from 'node:path';
 export const impactDir = (): string => process.env.TEST_IMPACT_DIR ?? join(homedir(), '.cache', 'cinnabar', 'test-impact');
 /** The coverage map: which source lines each end-to-end test ran. */
 export const mapFile = (): string => join(impactDir(), 'map.json');
+/** A full run's new map, until its end-to-end step has passed (ADR 048). */
+export const pendingMapFile = (): string => join(impactDir(), 'map.pending.json');
 /** Per-test coverage written by the Playwright workers during a recording run, merged at its end. */
 export const rawDir = (): string => join(impactDir(), 'raw');
 /** One JSON line per run of either tier (mechanism B). */

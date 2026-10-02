@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { isCode, isDocs, isTestFile } from './paths';
+import { git } from './git';
+import { isCode, isDocs, isTestFile, pathKind, STORY_PACKAGES, storiesCanSee, type PathKind } from './paths';
 
 describe('path kinds (ADR 046)', () => {
   it('product code: packages, apps, tokens, the app page and the Tauri shell', () => {
@@ -14,5 +16,44 @@ describe('path kinds (ADR 046)', () => {
     }
     expect(isTestFile('tests/fixtures/dataset.ts')).toBe(true);
     expect(isDocs('docs/adr/046-x.md')).toBe(true);
+  });
+});
+
+describe('what end-to-end tests a path can affect (ADR 048, decisions 4 and 5)', () => {
+  it('sorts paths into kinds', () => {
+    const cases: [string, PathKind][] = [
+      ['docs/progress.md', 'docs'], ['docs/spec/ui.md', 'spec'], ['docs/generated/fields.md', 'docs'],
+      ['tests/e2e/inbox.spec.ts', 'e2e-test'], ['tests/e2e/support.ts', 'shared'], ['tests/e2e/helpers/keys.ts', 'shared'],
+      ['tests/visual/stories.spec.ts', 'visual-test'], ['tests/fixtures/dataset.ts', 'shared'],
+      ['tests/integration/fixture.test.ts', 'unit-test'], ['packages/core/src/tasks.test.ts', 'unit-test'], ['tests/perf/measure.ts', 'unit-test'],
+      ['packages/ui/src/stories/Toast.story.vue', 'story'], ['packages/ui/src/components/X.story.vue', 'story'], ['packages/ui/histoire.config.ts', 'story'],
+      ['package.json', 'shared'], ['package-lock.json', 'shared'], ['packages/core/package.json', 'shared'], ['playwright.config.ts', 'shared'],
+      ['apps/app/vite.config.ts', 'shared'], ['apps/app/index.html', 'shared'], ['apps/app/public/icon.svg', 'shared'], ['tsconfig.base.json', 'shared'],
+      ['packages/ui/tokens.css', 'shared'], ['packages/ui/src/styles/app.css', 'shared'], ['packages/storage/src/schema.ts', 'shared'], ['.nvmrc', 'shared'],
+      ['apps/app/src/store.ts', 'app'], ['packages/ui/src/components/Toast.vue', 'app'], ['packages/filter/src/generated/parser.js', 'app'],
+      ['apps/app/src-tauri/tauri.conf.json', 'not-in-e2e'], ['apps/agent/src/main.ts', 'not-in-e2e'], ['infra/relay/x', 'not-in-e2e'],
+      ['scripts/verify-fast.ts', 'tooling'], ['.github/workflows/ci.yml', 'tooling'], ['lefthook.yml', 'tooling'], ['CLAUDE.md', 'tooling'],
+      ['packages/filter/src/grammar.peggy', 'tooling'], ['packages/storage/src/schema.snapshot.json', 'tooling'],
+      ['somewhere/new.thing', 'unknown'], ['apps/app/src/data.bin', 'unknown'],
+    ];
+    for (const [p, kind] of cases) expect(pathKind(p), p).toBe(kind);
+  });
+
+  it('every file in the repo has a known kind, so only new kinds of file run everything', () => {
+    const unknown = git(['ls-files']).split('\n').filter(Boolean).filter((p) => pathKind(p) === 'unknown');
+    expect(unknown).toEqual([]);
+  });
+
+  it('the stories can see ui, core and filter: the same list as the dependency rule ui-allowed-deps', () => {
+    expect(storiesCanSee('packages/core/src/commands/defaults.ts')).toBe(true);
+    expect(storiesCanSee('packages/filter/src/fields.ts')).toBe(true);
+    expect(storiesCanSee('packages/ui/tokens.css')).toBe(true);
+    expect(storiesCanSee('tests/visual/stories.spec.ts')).toBe(true);
+    expect(storiesCanSee('apps/app/src/store.ts')).toBe(false);
+    expect(storiesCanSee('packages/storage/src/tasks-view.ts')).toBe(false);
+    expect(storiesCanSee('packages/core/src/tasks.test.ts')).toBe(false);
+    const cruiser = readFileSync(new URL('../../.dependency-cruiser.cjs', import.meta.url), 'utf8');
+    const rule = /name: 'ui-allowed-deps'[\s\S]*?to: \{ path: '\^packages\/\(\?!([^)]*)\)'/.exec(cruiser);
+    expect(rule?.[1]?.split('|').map((p) => p.replace(/\/$/, '')).sort()).toEqual([...STORY_PACKAGES].sort());
   });
 });

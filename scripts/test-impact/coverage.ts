@@ -60,9 +60,15 @@ function repoPath(source: string | null, repoRoot: string): string | null {
  * The lines one test ran (`executed`) and every line that has generated code at all (`mappable`):
  * a changed line that isn't mappable can't be judged by coverage.
  */
-export async function linesFromCoverage(entries: readonly CoverageEntry[], ctx: MapContext): Promise<{ executed: LineSets; mappable: LineSets }> {
+export async function linesFromCoverage(entries: readonly CoverageEntry[], ctx: MapContext): Promise<{ executed: LineSets; mappable: LineSets; unreadable: Set<string> }> {
   const executed: LineSets = new Map();
   const mappable: LineSets = new Map();
+  // ADR 048: repo scripts that ran without a usable source map: their lines can't be known.
+  const unreadable = new Set<string>();
+  const lost = (file: string) => {
+    const rel = repoPath(file, ctx.repoRoot);
+    if (rel && /\.(ts|vue|js|mjs)$/.test(rel)) unreadable.add(rel);
+  };
   const add = (sets: LineSets, file: string, line: number) => {
     let s = sets.get(file);
     if (!s) sets.set(file, (s = new Set()));
@@ -73,13 +79,15 @@ export async function linesFromCoverage(entries: readonly CoverageEntry[], ctx: 
     const file = ctx.fileOfUrl(entry.url);
     if (!source || !file) continue;
     const ref = sourceMapRef(source);
-    if (!ref) continue;
-    const json = 'inline' in ref ? ref.inline : await ctx.loadMap(new URL(ref.url, entry.url).href);
-    if (!json) continue;
-    let map: TraceMap;
+    const json = !ref ? null : 'inline' in ref ? ref.inline : await ctx.loadMap(new URL(ref.url, entry.url).href);
+    let map: TraceMap | null = null;
     try {
-      map = new TraceMap(json as SourceMapInput, pathToFileURL(file).href);
+      if (json) map = new TraceMap(json as SourceMapInput, pathToFileURL(file).href);
     } catch {
+      map = null; // a map that doesn't parse is as lost as a missing one: listed below
+    }
+    if (!map) {
+      lost(file);
       continue;
     }
     const ran = executedChars(source.length, entry);
@@ -94,7 +102,7 @@ export async function linesFromCoverage(entries: readonly CoverageEntry[], ctx: 
       if (ran[offset] === 1) add(executed, original, m.originalLine);
     });
   }
-  return { executed, mappable };
+  return { executed, mappable, unreadable };
 }
 
 /** Lines → sorted inclusive ranges, for storing. */

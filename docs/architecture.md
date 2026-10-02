@@ -81,7 +81,8 @@ If the owner doesn't fit your case, change the owner in the same commit. If a co
 | Fixture and seed data | `@cinnabar/core/seed`; `FIXTURE_PROPERTIES` and `FIXTURE_TODAY` in `packages/filter/src/testing.ts` | built through core's Tx functions | *(to build: R-39, Q22)* |
 | Sync tests | two Evolu replicas and a local relay; one adapter contract suite | | *(to build: R-40)* |
 | E2E helpers | `tests/e2e/support.ts` (to become `tests/e2e/support/`) | `APP`, `lingerMs`, `syncedChange`; later `key()`, `pane()`, `appHandle()` | *(extend: R-41)* |
-| Script helpers: path kinds, test globs, git | `scripts/lib/paths.ts`, `scripts/lib/git.ts` | `isCode`, `isDocs`, `isTestFile`, `TEST_GLOBS`, `git()` (throws unless `allowFail`) | exists; spec-ID parsing and the other copies move here *(R-41)* |
+| Script helpers: path kinds, test globs, git | `scripts/lib/paths.ts`, `scripts/lib/git.ts` | `isCode`, `isDocs`, `isTestFile`, `pathKind`, `storiesCanSee`, `TEST_GLOBS`, `git()` (throws unless `allowFail`) | exists; spec-ID parsing and the other copies move here *(R-41)* |
+| Which tests a change can affect (the test tiers) | `scripts/test-impact/` (`choose.ts`; `syntax.ts` for lines without coverage) | `choose()`; every path has a `pathKind()` (`scripts/lib/paths.ts`), and an unknown one runs everything; `storiesCanSee()` decides the snapshots | exists (ADR 042, ADR 048) |
 | Architecture checks | `scripts/arch/` (`signatures.ts` for ownership patterns) | `npm run arch:check`, `npm run arch:ratchet` | exists (ADR 046) |
 | The review gate before a push | `scripts/review/` | `npm run review:record`; the `pre-push` hook | exists (ADR 046, ADR 047) |
 

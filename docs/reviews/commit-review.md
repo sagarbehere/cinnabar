@@ -39,7 +39,7 @@ Read the surrounding code too, not just the diff. Many problems are only visible
    - components assigning to store state.
 3. **One way per job.** Does it add a second way of doing a job that has a canonical way (§3): queueing, refresh, errors, keys, menus, confirmations, selection, timings, styles, strings? Or does it follow a pattern that §3 lists under "Not"?
 4. **Writes.** Does every write follow the rules for every write (§4)? That means: only the columns that changed; no read-modify-write of independently edited values; invariants with a tolerant reader and a repair; nothing written at start-up; identity by id or counter; lifecycle columns together; positions as (key, id); undo as a normal write.
-5. **Special cases.** Is behaviour keyed to a literal value (a key, a name, a label, an id)? Are there flags or branches added to make one case work? Is an error swallowed (`catch {}`, `.catch(() => fallback)`)? Are there checks for things that can't happen?
+5. **Special cases.** Is behaviour keyed to a literal value (a key, a name, a label, an id)? Are there flags or branches added to make one case work? Is an error swallowed (`catch {}`, `.catch(() => fallback)`)? In tooling too: does a `continue`, a filter or a `catch` quietly drop input it can't read or classify, where it should take the safe path and say so? Are there checks for things that can't happen?
 6. **The class, not the case.** If the change fixes a bug, does it fix every instance of the class, add a guard, and add an entry to `docs/guidance-log.md`?
 7. **Tests.**
    - Does each changed rule have a unit test at the layer that owns it, naming its spec ID? An E2E test alone isn't enough.

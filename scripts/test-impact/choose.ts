@@ -1,8 +1,10 @@
 // ADR 042: which end-to-end tests a change can affect, from the coverage map. Pure: the caller
 // gathers the diff, the map and the test sources (see gather.ts). Every choice carries its reasons,
 // so `verify:fast` can show why it ran what it ran.
+import { pathKind, storiesCanSee } from '../lib/paths';
 import { inRanges, type LineRanges } from './coverage';
 import { MAX_MAP_AGE, MAX_SHARE } from './paths';
+import { codeAround, type ChangeAt } from './syntax';
 
 export interface MapTest {
   /** `tests/e2e/x.spec.ts:12`: what Playwright accepts to run just this test. */
@@ -20,6 +22,8 @@ export interface ImpactMap {
   tests: MapTest[];
   /** Every line that has generated code, per file. */
   mappable: LineRanges;
+  /** Repo files that ran without a usable source map: a change to one runs everything (ADR 048). */
+  unreadable?: string[];
 }
 
 /** A hunk of `git diff -U0`: old lines are the map commit's. */
@@ -67,18 +71,6 @@ export interface Choice {
   reasons: string[];
 }
 
-/** Changes that can affect any test: everything runs. */
-const SHARED = [
-  /^package(-lock)?\.json$/, /^playwright(\.visual)?\.config\.ts$/, /^apps\/app\/(vite\.config\.ts|index\.html|package\.json)$/,
-  /^tests\/e2e\/support\.ts$/, /^tests\/fixtures\//, /^packages\/storage\/src\/(schema|evolu\/schema)\.ts$/, /\.css$/,
-  /^packages\/[^/]+\/package\.json$/, /^tsconfig/,
-];
-const isDocsOnly = (p: string) => p.startsWith('docs/') && !p.startsWith('docs/spec/') && !p.startsWith('docs/generated/');
-const isTestFile = (p: string) => /^tests\/e2e\/.+\.spec\.ts$/.test(p);
-/** Code the app runs: anything else (unit tests, scripts, stories) can't change an end-to-end result. */
-const isAppCode = (p: string) =>
-  /^(apps\/app\/src|packages\/[^/]+\/src)\//.test(p) && /\.(ts|vue|js)$/.test(p) && !/\.(test|story)\.(ts|vue)$/.test(p) && !p.includes('/stories/');
-
 /** Lines that can't change behaviour: blank, comments. */
 const TRIVIAL = /^\s*(\/\/.*|\/\*.*|\*.*|\*\/|<!--.*-->)?\s*$/;
 
@@ -121,95 +113,143 @@ export function textsIn(lines: readonly string[]): string[] {
   return [...out];
 }
 
-/** The old lines a hunk touches; for a pure insertion, the lines around it. */
-export function touchedOldLines(h: Hunk): number[] {
+/** The old lines a .vue hunk touches; for a pure insertion, the lines around it. */
+function touchedOldLines(h: Hunk): number[] {
   if (h.oldCount > 0) return Array.from({ length: h.oldCount }, (_, i) => h.oldStart + i);
   return [h.oldStart, h.oldStart + 1].filter((l) => l >= 1);
+}
+
+/** The tests chosen so far, and why. */
+interface Picked {
+  map: ImpactMap;
+  tests: Set<string>;
+  files: Set<string>;
+  reasons: string[];
+  removedTexts: Set<string>;
+}
+
+const tested = (p: Picked, what: string, found: readonly MapTest[]) => {
+  for (const t of found) p.tests.add(t.id);
+  if (found.length > 0) p.reasons.push(`${what}: ${found.length} test${found.length === 1 ? '' : 's'}`);
+};
+const ranFile = (map: ImpactMap, file: string) => map.tests.filter((t) => (t.lines[file]?.length ?? 0) > 0);
+const ranLines = (map: ImpactMap, file: string, lines: readonly number[]) => map.tests.filter((t) => lines.some((l) => inRanges(t.lines[file], l)));
+const paths = (c: FileChange) => [c.path, c.oldPath].filter((x): x is string => !!x);
+
+/** [ADR 048] Why a change runs everything regardless of the map, or null. */
+function runsEverything(c: FileChange, map: ImpactMap | null): string | null {
+  for (const p of paths(c)) {
+    if (map?.unreadable?.includes(p)) return `${p} ran without a usable source map when the map was recorded, so which tests ran it isn't known`;
+    if (map?.mappable[p]) continue; // the map saw it run: app code, wherever it lives
+    const kind = pathKind(p);
+    if (kind === 'shared') return `${p} is shared by every test`;
+    if (kind === 'unknown') return `${p}: no rule says which tests it can affect`;
+  }
+  return null;
+}
+
+/** A hunk of a .vue file: by coverage, a style change the whole component, text-only by its text. */
+function vueHunk(p: Picked, c: FileChange, path: string, h: Hunk): void {
+  const lines = touchedOldLines(h);
+  if (c.oldText) {
+    const blocks = new Set(lines.map((l) => vueBlock(c.oldText as string, l)));
+    if (blocks.has('style')) return tested(p, `${path}:${h.oldStart} style changed (whole component)`, ranFile(p.map, path));
+    if (blocks.size === 1 && blocks.has('template') && isTextOnly(h)) return; // chosen by its text
+  }
+  const known = lines.filter((l) => inRanges(p.map.mappable[path], l));
+  if (known.length) tested(p, `${path}:${h.oldStart} ran by`, ranLines(p.map, path, known));
+  else tested(p, `${path}:${h.oldStart} has no coverage lines (whole component)`, ranFile(p.map, path));
+}
+
+/** [ADR 048] A line (or an insertion) without coverage: the tests that ran the code around it. */
+function aroundHunk(p: Picked, c: FileChange, at: ChangeAt): void {
+  const path = c.oldPath ?? c.path;
+  const where = 'line' in at ? `${path}:${at.line}` : `${path}: insertion after line ${at.after}`;
+  if (!c.oldText) return tested(p, `${where} (old text unknown: whole file)`, ranFile(p.map, path));
+  const around = codeAround({ name: path, text: c.oldText }, at, (l) => inRanges(p.map.mappable[path], l));
+  if (around.kind === 'lines') {
+    const lines = Array.from({ length: around.to - around.from + 1 }, (_, i) => around.from + i);
+    tested(p, `${where} has no coverage; the code around it (lines ${around.from}–${around.to}) ran by`, ranLines(p.map, path, lines));
+  } else if (around.kind === 'file') tested(p, `${where} has no coverage and no code around it: the whole file`, ranFile(p.map, path));
+}
+
+/** A hunk of a .ts or .js file: covered lines by coverage, the others by the code around them. */
+function codeHunk(p: Picked, c: FileChange, path: string, h: Hunk): void {
+  if (h.oldCount === 0) return aroundHunk(p, c, { after: h.oldStart, added: h.added });
+  const lines = Array.from({ length: h.oldCount }, (_, i) => h.oldStart + i);
+  const known = lines.filter((l) => inRanges(p.map.mappable[path], l));
+  if (known.length) tested(p, `${path}:${h.oldStart} ran by`, ranLines(p.map, path, known));
+  lines.forEach((l, i) => {
+    if (!known.includes(l) && !TRIVIAL.test(h.removed[i] ?? '')) aroundHunk(p, c, { line: l });
+  });
+}
+
+/** A changed file of code the app runs. */
+function appChange(p: Picked, c: FileChange): void {
+  const path = c.oldPath ?? c.path;
+  if (c.status === 'added') return; // reached only through files that import it, which changed too
+  if (c.status === 'deleted' || c.status === 'renamed') return tested(p, `${path} was ${c.status}`, ranFile(p.map, path));
+  for (const h of c.hunks) {
+    if ([...h.removed, ...h.added].every((l) => TRIVIAL.test(l))) continue; // blank lines and comments
+    // Text the change removed: on the old lines and no longer on the new ones.
+    const kept = new Set(textsIn(h.added));
+    for (const t of textsIn(h.removed)) if (!kept.has(t)) p.removedTexts.add(t);
+    if (path.endsWith('.vue')) vueHunk(p, c, path, h);
+    else codeHunk(p, c, path, h);
+  }
+}
+
+function specChange(p: Picked, c: FileChange): void {
+  const ids = new Set(c.hunks.flatMap((h) => [...h.removed, ...h.added]).flatMap((l) => [...l.matchAll(/\[([A-Z]+-\d+)\]/g)].map((m) => m[1] as string)));
+  for (const id of ids) tested(p, `spec rule [${id}] changed`, p.map.tests.filter((t) => t.title.includes(`[${id}]`)));
+}
+
+/** Test files that mention text the change removed (tests find elements by their visible names). */
+function byRemovedText(p: Picked, testSources: Record<string, string>): void {
+  for (const text of p.removedTexts) {
+    for (const [file, source] of Object.entries(testSources)) {
+      if (source.includes(text) && !p.files.has(file)) {
+        p.files.add(file);
+        p.reasons.push(`${file} mentions changed text “${text}”`);
+      }
+    }
+  }
 }
 
 export function choose(input: ChooseInput): Choice {
   const { map, changes } = input;
   const total = map?.tests.length ?? 0;
-  const reasons: string[] = [];
-  const visual = changes.some((c) => c.path.startsWith('packages/ui/') || (c.oldPath ?? '').startsWith('packages/ui/'));
-  const all = (why: string): Choice => ({ mode: 'all', tests: [], files: [], chosen: total, total, visual, reasons: [...reasons, why] });
+  const visual = changes.some((c) => paths(c).some(storiesCanSee));
+  const all = (why: string, reasons: string[] = []): Choice => ({ mode: 'all', tests: [], files: [], chosen: total, total, visual, reasons: [...reasons, why] });
 
   if (changes.length === 0) return { mode: 'none', tests: [], files: [], chosen: 0, total, visual: false, reasons: ['nothing changed'] };
-  if (changes.every((c) => isDocsOnly(c.path))) return { mode: 'docs', tests: [], files: [], chosen: 0, total, visual: false, reasons: ['only docs changed'] };
-  const shared = changes.find((c) => SHARED.some((r) => r.test(c.path) || r.test(c.oldPath ?? '')));
-  if (shared) return all(`${shared.path} is shared by every test`);
+  if (changes.every((c) => paths(c).every((x) => pathKind(x) === 'docs'))) return { mode: 'docs', tests: [], files: [], chosen: 0, total, visual: false, reasons: ['only docs changed'] };
+  for (const c of changes) {
+    const why = runsEverything(c, map);
+    if (why) return all(why);
+  }
   if (!map) return all('no coverage map yet (it is recorded by a full run: npm run verify:commit)');
   if (input.mapAge === null) return all(`the map's commit ${map.commit.slice(0, 7)} isn't an ancestor of HEAD`);
   if (input.mapAge > MAX_MAP_AGE) return all(`the map is ${input.mapAge} commits old (more than ${MAX_MAP_AGE})`);
 
-  const tests = new Set<string>();
-  const files = new Set<string>();
-  const why = (what: string, n: number) => n > 0 && reasons.push(`${what}: ${n} test${n === 1 ? '' : 's'}`);
-  const touching = (file: string, line?: number) =>
-    map.tests.filter((t) => (line === undefined ? (t.lines[file]?.length ?? 0) > 0 : inRanges(t.lines[file], line)));
-  const pick = (found: MapTest[]) => {
-    for (const t of found) tests.add(t.id);
-    return found.length;
-  };
-
-  const removedTexts = new Set<string>();
+  const p: Picked = { map, tests: new Set(), files: new Set(), reasons: [], removedTexts: new Set() };
   for (const c of changes) {
-    if (isTestFile(c.path)) {
+    const kind = pathKind(c.path);
+    if (kind === 'e2e-test') {
       if (c.status !== 'deleted') {
-        files.add(c.path);
-        reasons.push(`${c.path} changed: all of it`);
+        p.files.add(c.path);
+        p.reasons.push(`${c.path} changed: all of it`);
       }
-      continue;
-    }
-    if (c.path.startsWith('docs/spec/')) {
-      const ids = new Set([...c.hunks.flatMap((h) => [...h.removed, ...h.added])].flatMap((l) => [...l.matchAll(/\[([A-Z]+-\d+)\]/g)].map((m) => m[1] as string)));
-      for (const id of ids) why(`spec rule [${id}] changed`, pick(map.tests.filter((t) => t.title.includes(`[${id}]`))));
-      continue;
-    }
-    const path = c.oldPath ?? c.path;
-    if (!isAppCode(path) && !isAppCode(c.path)) continue;
-    if (c.status === 'added') continue; // reached only through files that import it, which changed too
-    if (c.status === 'deleted' || c.status === 'renamed') {
-      why(`${path} was ${c.status}`, pick(touching(path)));
-      continue;
-    }
-    const mappable = map.mappable[path];
-    for (const h of c.hunks) {
-      if ([...h.removed, ...h.added].every((l) => TRIVIAL.test(l))) continue; // blank lines and comments
-      // Text the change removed: on the old lines and no longer on the new ones.
-      const kept = new Set(textsIn(h.added));
-      for (const t of textsIn(h.removed)) if (!kept.has(t)) removedTexts.add(t);
-      const lines = touchedOldLines(h);
-      if (path.endsWith('.vue') && c.oldText) {
-        const blocks = new Set(lines.map((l) => vueBlock(c.oldText as string, l)));
-        if (blocks.has('style')) {
-          why(`${path}:${h.oldStart} style changed (whole component)`, pick(touching(path)));
-          continue;
-        }
-        if (blocks.size === 1 && blocks.has('template') && isTextOnly(h)) continue; // chosen by its text, below
-      }
-      const known = lines.filter((l) => inRanges(mappable, l));
-      if (known.length) {
-        why(`${path}:${h.oldStart} ran by`, pick(map.tests.filter((t) => known.some((l) => inRanges(t.lines[path], l)))));
-      } else if (path.endsWith('.vue')) {
-        why(`${path}:${h.oldStart} has no coverage lines (whole component)`, pick(touching(path)));
-      }
-      // A .ts line without generated code (a type, a closing brace) can't change what runs.
-    }
+    } else if (kind === 'spec') specChange(p, c);
+    else if (kind === 'app' || paths(c).some((x) => map.mappable[x])) appChange(p, c);
+    // Anything else (docs, stories, unit tests, tooling, the Tauri shell) runs no end-to-end test.
   }
-  for (const text of removedTexts) {
-    for (const [file, source] of Object.entries(input.testSources)) {
-      if (source.includes(text) && !files.has(file)) {
-        files.add(file);
-        reasons.push(`${file} mentions changed text “${text}”`);
-      }
-    }
-  }
+  byRemovedText(p, input.testSources);
 
-  const fileTests = map.tests.filter((t) => files.has(t.file) && !tests.has(t.id)).length;
-  for (const t of map.tests) if (files.has(t.file)) tests.delete(t.id);
-  const chosen = tests.size + fileTests;
-  if (chosen > total * MAX_SHARE) return all(`${chosen} of ${total} tests chosen (more than ${Math.round(MAX_SHARE * 100)}%)`);
-  if (tests.size === 0 && files.size === 0) return { mode: 'none', tests: [], files: [], chosen: 0, total, visual, reasons: [...reasons, 'no end-to-end test runs the changed code'] };
-  return { mode: 'some', tests: [...tests].sort(), files: [...files].sort(), chosen, total, visual, reasons };
+  const fileTests = map.tests.filter((t) => p.files.has(t.file) && !p.tests.has(t.id)).length;
+  for (const t of map.tests) if (p.files.has(t.file)) p.tests.delete(t.id);
+  const chosen = p.tests.size + fileTests;
+  if (chosen > total * MAX_SHARE) return all(`${chosen} of ${total} tests chosen (more than ${Math.round(MAX_SHARE * 100)}%)`, p.reasons);
+  if (p.tests.size === 0 && p.files.size === 0) return { mode: 'none', tests: [], files: [], chosen: 0, total, visual, reasons: [...p.reasons, 'no end-to-end test runs the changed code'] };
+  return { mode: 'some', tests: [...p.tests].sort(), files: [...p.files].sort(), chosen, total, visual, reasons: p.reasons };
 }

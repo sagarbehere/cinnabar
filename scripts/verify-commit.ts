@@ -8,8 +8,10 @@
  * the app, 4667 for the stories), so `verify:fast` can run here meanwhile. Output goes to
  * <VERIFY_DIR>/verify-<sha>.log.
  *
- * It also records the coverage map for choosing tests (TEST_IMPACT_RECORD), logs the run, and
- * reports escapes (failed tests `verify:fast` didn't choose), flaky tests and tests that got slower
+ * It runs the steps of `npm run verify` one by one (checks and unit tests, end-to-end, snapshots) and
+ * names each that failed (ADR 048). It also records the coverage map for choosing tests
+ * (TEST_IMPACT_RECORD), kept only when the end-to-end step passed, logs the run, and reports escapes
+ * (failed tests or snapshots `verify:fast` didn't run), flaky tests and tests that got slower
  * (ADR 045: the full run has no total time budget).
  */
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -18,11 +20,11 @@ import { existsSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:
 import { homedir, hostname } from 'node:os';
 import { join } from 'node:path';
 import { lastReviewDate, reportNames, reviewReminder } from './arch/periodic';
+import { git } from './lib/git';
 import { checkEscapes, flakyTests, onlyDocsChanged, passedFullRuns, slowerTests } from './test-impact/analysis';
 import { SLOWER_FACTOR, SLOWER_MIN_MS } from './test-impact/paths';
+import { discardMap, promoteMap } from './test-impact/record';
 import { appendRun, readRuns, resultsFromReport, type RunRecord } from './test-impact/runlog';
-
-const git = (args: string[], cwd?: string) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
 
 const here = git(['rev-parse', '--show-toplevel']);
 const sha = git(['rev-parse', `${process.argv[2] ?? 'HEAD'}^{commit}`]);
@@ -30,12 +32,8 @@ const dir = process.env.VERIFY_DIR ?? join(homedir(), 'cinnabar-verify');
 
 // ADR 042: nothing to run when only docs changed since a commit whose full run passed.
 for (const passed of passedFullRuns(readRuns()).slice(0, 20)) {
-  try {
-    execFileSync('git', ['merge-base', '--is-ancestor', passed, sha], { cwd: here });
-  } catch {
-    continue;
-  }
-  const changed = git(['diff', '--name-only', passed, sha], here).split('\n').filter(Boolean);
+  if (git(['merge-base', '--is-ancestor', passed, sha], { cwd: here, allowFail: true }) === null) continue;
+  const changed = git(['diff', '--name-only', passed, sha], { cwd: here }).split('\n').filter(Boolean);
   if (passed === sha || onlyDocsChanged(changed)) {
     console.log(`verify:commit: ${sha.slice(0, 7)}: nothing to run (${passed === sha ? 'already passed' : `only docs changed since ${passed.slice(0, 7)}, whose full run passed`})`);
     process.exit(0);
@@ -43,10 +41,10 @@ for (const passed of passedFullRuns(readRuns()).slice(0, 20)) {
   break; // the newest passed ancestor decides
 }
 
-if (!existsSync(join(dir, '.git'))) execFileSync('git', ['clone', '-q', here, dir], { stdio: 'inherit' });
+if (!existsSync(join(dir, '.git'))) git(['clone', '-q', here, dir]);
 // Fetch from this checkout, so a commit that isn't pushed yet can be verified too.
-git(['fetch', '-q', here, '+refs/heads/*:refs/remotes/source/*', 'HEAD'], dir);
-git(['checkout', '-q', '--detach', sha], dir);
+git(['fetch', '-q', here, '+refs/heads/*:refs/remotes/source/*', 'HEAD'], { cwd: dir });
+git(['checkout', '-q', '--detach', sha], { cwd: dir });
 
 const lockHash = createHash('sha256').update(readFileSync(join(dir, 'package-lock.json'))).digest('hex');
 const stamp = join(dir, 'node_modules', '.verify-commit-lock-hash');
@@ -62,22 +60,29 @@ const out = openSync(log, 'w');
 const json = join(dir, `e2e-${sha.slice(0, 7)}.json`);
 rmSync(json, { force: true });
 const env = { ...process.env, TEST_IMPACT_RECORD: '1', E2E_PORT: '1520', VISUAL_PORT: '4667', E2E_JSON: json };
-const { status } = spawnSync('npm', ['run', 'verify'], { cwd: dir, stdio: ['ignore', out, out], env });
+// The steps of `npm run verify`, each run even when an earlier one failed, so every result is known.
+const STEPS = ['verify:quick', 'e2e', 'visual'] as const;
+const failedSteps = STEPS.filter((step) => spawnSync('npm', ['run', step], { cwd: dir, stdio: ['ignore', out, out], env }).status !== 0);
 const seconds = Math.round((Date.now() - started) / 1000);
 const minutes = (seconds / 60).toFixed(1);
-console.log(`verify:commit: ${sha.slice(0, 7)} ${status === 0 ? 'PASSED' : 'FAILED'} in ${minutes} min`);
+const passed = failedSteps.length === 0;
+console.log(`verify:commit: ${sha.slice(0, 7)} ${passed ? 'PASSED' : `FAILED (${failedSteps.join(', ')})`} in ${minutes} min`);
+// ADR 048: a failed end-to-end step's coverage stops at the failure, so the old map stays.
+if (failedSteps.includes('e2e')) discardMap();
+else if (promoteMap()) console.log('verify:commit: coverage map updated');
 
 // ADR 042: log the run, then look for escapes (A), flaky tests (C) and, ADR 045, tests that got slower (E).
 const results = existsSync(json) ? resultsFromReport(readFileSync(json, 'utf8')) : [];
 const record: RunRecord = {
-  at: new Date().toISOString(), machine: hostname(), tier: 'full', tree: git(['rev-parse', `${sha}^{tree}`], dir), commit: sha,
-  seconds, budget: 0, results, failedSteps: status === 0 ? [] : results.some((r) => r.status === 'failed') ? ['e2e'] : ['verify (see the log)'],
+  at: new Date().toISOString(), machine: hostname(), tier: 'full', tree: git(['rev-parse', `${sha}^{tree}`], { cwd: dir }), commit: sha,
+  seconds, budget: 0, results, failedSteps: [...failedSteps],
 };
 const runs = readRuns();
 appendRun(record);
 const esc = checkEscapes(record, runs);
 if (esc.noFastRun) console.log('verify:commit: no `verify:fast` run tested this commit’s code');
 for (const e of esc.escapes) console.log(`verify:commit: ESCAPE: ${e.id} (${e.project}) “${e.title}” failed but verify:fast didn’t choose it. Fix the chooser (scripts/test-impact/choose.ts) and add a test for it.`);
+if (esc.visual) console.log('verify:commit: ESCAPE: the snapshots failed, but verify:fast didn’t run them. Fix storiesCanSee (scripts/lib/paths.ts) or the chooser, and add a test for it.');
 for (const e of esc.webkitOnly) console.log(`verify:commit: WebKit only: ${e.id} “${e.title}” failed in WebKit, which verify:fast doesn’t run.`);
 const failedIds = new Set(results.filter((r) => r.status === 'failed').map((r) => `${r.project}|${r.id}`));
 for (const f of flakyTests([...runs, record], new Date())) {
@@ -88,4 +93,4 @@ for (const s of slowerTests(record, runs, SLOWER_FACTOR, SLOWER_MIN_MS)) {
 }
 const reviewDue = reviewReminder(lastReviewDate(reportNames(here)), new Date().toISOString().slice(0, 10));
 if (reviewDue) console.log(`verify:commit: REVIEW DUE: ${reviewDue}`);
-process.exit(status ?? 1);
+process.exit(passed ? 0 : 1);

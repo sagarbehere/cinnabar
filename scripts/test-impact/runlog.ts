@@ -31,8 +31,10 @@ export interface RunRecord {
   budget: number;
   /** End-to-end results (failed ones always; all of them for full runs, for flaky checks). */
   results: TestResult[];
-  /** Other steps that failed (checks, unit tests, visual). */
+  /** Steps that failed, by name (`verify:quick`, `e2e`, `visual`). */
   failedSteps: string[];
+  /** Fast runs: whether the snapshots ran (ADR 048: a snapshot failure they skipped is an escape). */
+  ranVisual?: boolean;
   reasons?: string[];
 }
 

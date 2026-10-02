@@ -17,6 +17,13 @@ describe('escapes and flaky tests (ADR 042, A and C)', () => {
     expect(e.webkitOnly.map((x) => x.id)).toEqual(['tests/e2e/a.spec.ts:5']);
   });
 
+  it('a snapshot failure on code whose fast run skipped the snapshots is a snapshot escape (ADR 048)', () => {
+    const full = run({ failedSteps: ['visual'] });
+    expect(checkEscapes(full, [{ ...fast, ranVisual: false }]).visual).toBe(true);
+    expect(checkEscapes(full, [{ ...fast, ranVisual: true }]).visual).toBe(false);
+    expect(checkEscapes(run({ failedSteps: ['e2e'] }), [{ ...fast, ranVisual: false }]).visual).toBe(false);
+  });
+
   it('a fast run that ran everything has no escapes; a commit nobody fast-ran is noted', () => {
     const full = run({ results: [res('tests/e2e/c.spec.ts:3', 'failed')] });
     expect(checkEscapes(full, [{ ...fast, mode: 'all' }]).escapes).toEqual([]);

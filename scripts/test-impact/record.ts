@@ -1,14 +1,15 @@
 // ADR 042: recording the coverage map during a full run (TEST_IMPACT_RECORD=1, set by
 // `verify:commit`). Each Chromium test writes the lines it ran to raw/; each worker writes the lines
-// that have code at all; the global teardown merges them into map.json with the commit.
-import { execFileSync } from 'node:child_process';
+// that have code at all; the global teardown merges them into a pending map with the commit, which
+// `verify:commit` promotes to map.json only when the end-to-end step passed (ADR 048).
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { join, relative, resolve } from 'node:path';
+import { git } from '../lib/git';
 import { addRanges, linesFromCoverage, toRanges, type CoverageEntry, type LineRanges, type LineSets, type MapContext } from './coverage';
 import type { ImpactMap, MapTest } from './choose';
-import { mapFile, rawDir } from './paths';
+import { mapFile, pendingMapFile, rawDir } from './paths';
 
 export const recording = (): boolean => process.env.TEST_IMPACT_RECORD === '1';
 
@@ -30,8 +31,18 @@ function fileOfUrl(url: string): string | null {
   return join(appRoot, path);
 }
 
-/** Coverage of one test → the lines it ran; the worker's `mappable` collects every line with code. */
-export async function recordTest(entries: CoverageEntry[], test: { file: string; line: number; title: string }, mappable: LineSets): Promise<void> {
+/** What one Playwright worker collects across its tests. */
+export interface WorkerCoverage {
+  /** Every line with generated code, per file. */
+  mappable: LineSets;
+  /** Repo files that ran without a usable source map (ADR 048). */
+  unreadable: Set<string>;
+}
+
+export const newWorkerCoverage = (): WorkerCoverage => ({ mappable: new Map(), unreadable: new Set() });
+
+/** Coverage of one test → the lines it ran; the worker collects every line with code. */
+export async function recordTest(entries: CoverageEntry[], test: { file: string; line: number; title: string }, worker: WorkerCoverage): Promise<void> {
   const ctx: MapContext = {
     repoRoot,
     fileOfUrl,
@@ -40,25 +51,26 @@ export async function recordTest(entries: CoverageEntry[], test: { file: string;
         const r = await fetch(url);
         return r.ok ? await r.text() : null;
       } catch {
-        return null;
+        return null; // listed as unreadable by linesFromCoverage
       }
     },
   };
-  const { executed, mappable: here } = await linesFromCoverage(entries, ctx);
-  for (const [file, lines] of here) {
-    let s = mappable.get(file);
-    if (!s) mappable.set(file, (s = new Set()));
-    for (const l of lines) s.add(l);
-  }
+  const { executed, mappable: here, unreadable } = await linesFromCoverage(entries, ctx);
+  addRanges(worker.mappable, toRanges(here));
+  for (const f of unreadable) worker.unreadable.add(f);
   const file = relative(repoRoot, test.file);
   const record: MapTest = { id: `${file}:${test.line}`, file, title: test.title, lines: toRanges(executed) };
   mkdirSync(rawDir(), { recursive: true });
-  writeFileSync(join(rawDir(), `test-${createHash('sha1').update(record.id).digest('hex')}.json`), JSON.stringify(record));
+  // Named by id and title: tests made in one loop share a line (ADR 048).
+  const name = createHash('sha1').update(`${record.id}\n${record.title}`).digest('hex');
+  writeFileSync(join(rawDir(), `test-${name}.json`), JSON.stringify(record));
 }
 
-export function recordWorker(mappable: LineSets, workerIndex: number): void {
+export function recordWorker(worker: WorkerCoverage, workerIndex: number): void {
+  if (worker.mappable.size === 0 && worker.unreadable.size === 0) return;
   mkdirSync(rawDir(), { recursive: true });
-  writeFileSync(join(rawDir(), `mappable-${workerIndex}-${process.pid}.json`), JSON.stringify(toRanges(mappable)));
+  const data = { mappable: toRanges(worker.mappable), unreadable: [...worker.unreadable] };
+  writeFileSync(join(rawDir(), `worker-${workerIndex}-${process.pid}.json`), JSON.stringify(data));
 }
 
 export function startRecording(): void {
@@ -67,22 +79,44 @@ export function startRecording(): void {
   mkdirSync(rawDir(), { recursive: true });
 }
 
-/** Merges raw/ into map.json (written atomically), with the commit the run tested. */
+/** Merges raw/ into the pending map (written atomically), with the commit the run tested. */
 export function finishRecording(): void {
   if (!recording() || !existsSync(rawDir())) return;
   const tests: MapTest[] = [];
   const mappable: LineSets = new Map();
+  const unreadable = new Set<string>();
   for (const f of readdirSync(rawDir())) {
-    const data = JSON.parse(readFileSync(join(rawDir(), f), 'utf8')) as MapTest | LineRanges;
-    if (f.startsWith('test-')) tests.push(data as MapTest);
-    else addRanges(mappable, data as LineRanges);
+    const text = readFileSync(join(rawDir(), f), 'utf8');
+    if (f.startsWith('test-')) tests.push(JSON.parse(text) as MapTest);
+    else {
+      const worker = JSON.parse(text) as { mappable: LineRanges; unreadable: string[] };
+      addRanges(mappable, worker.mappable);
+      for (const u of worker.unreadable) unreadable.add(u);
+    }
   }
   if (tests.length === 0) return;
-  const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repoRoot, encoding: 'utf8' }).trim();
-  const map: ImpactMap = { commit, recordedAt: new Date().toISOString(), machine: hostname(), tests: tests.sort((a, b) => (a.id < b.id ? -1 : 1)), mappable: toRanges(mappable) };
-  const tmp = `${mapFile()}.tmp`;
+  const commit = git(['rev-parse', 'HEAD'], { cwd: repoRoot });
+  const byIdThenTitle = (a: MapTest, b: MapTest) => (a.id === b.id ? (a.title < b.title ? -1 : 1) : a.id < b.id ? -1 : 1);
+  const map: ImpactMap = {
+    commit, recordedAt: new Date().toISOString(), machine: hostname(), tests: tests.sort(byIdThenTitle), mappable: toRanges(mappable),
+    unreadable: [...unreadable].sort(),
+  };
+  const tmp = `${pendingMapFile()}.tmp`;
   writeFileSync(tmp, JSON.stringify(map));
-  renameSync(tmp, mapFile());
+  renameSync(tmp, pendingMapFile());
   rmSync(rawDir(), { recursive: true, force: true });
-  console.log(`test impact: recorded ${tests.length} tests on ${commit.slice(0, 7)} → ${mapFile()}`);
+  console.log(`test impact: recorded ${tests.length} tests on ${commit.slice(0, 7)} (pending until the end-to-end step passes)`);
+  for (const u of map.unreadable ?? []) console.log(`test impact: no usable source map for ${u}: a change to it runs every test`);
+}
+
+/** [ADR 048] The end-to-end step passed: the pending map becomes the map. False if there was none. */
+export function promoteMap(): boolean {
+  if (!existsSync(pendingMapFile())) return false;
+  renameSync(pendingMapFile(), mapFile());
+  return true;
+}
+
+/** [ADR 048] The end-to-end step failed: its coverage stops at the failure, so the old map stays. */
+export function discardMap(): void {
+  rmSync(pendingMapFile(), { force: true });
 }
