@@ -34,8 +34,9 @@ describe('coverage → lines', () => {
     const plain = { url: 'http://localhost/@fs/repo/src/parser.js', source: 'parse();', functions: [] };
     const lost = { url: 'http://localhost/assets/b.js', source: 'b();\n//# sourceMappingURL=b.js.map', functions: [] };
     const outside = { url: 'http://localhost/@fs/elsewhere/c.js', source: 'c();', functions: [] };
-    const files: Record<string, string> = { [plain.url]: '/repo/src/parser.js', [lost.url]: '/repo/dist/b.js', [outside.url]: '/elsewhere/c.js' };
-    const { unreadable } = await linesFromCoverage([plain, lost, outside], { repoRoot: '/repo', fileOfUrl: (u) => files[u] ?? null, loadMap: async () => null });
-    expect([...unreadable].sort()).toEqual(['dist/b.js', 'src/parser.js']);
+    const noSource = { url: 'http://localhost/src/d.ts', functions: [] };
+    const files: Record<string, string> = { [plain.url]: '/repo/src/parser.js', [lost.url]: '/repo/dist/b.js', [outside.url]: '/elsewhere/c.js', [noSource.url]: '/repo/src/d.ts' };
+    const { unreadable } = await linesFromCoverage([plain, lost, outside, noSource], { repoRoot: '/repo', fileOfUrl: (u) => files[u] ?? null, loadMap: async () => null });
+    expect([...unreadable].sort()).toEqual(['dist/b.js', 'src/d.ts', 'src/parser.js']);
   });
 });

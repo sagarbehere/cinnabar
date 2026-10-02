@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { codeAround } from './syntax';
+import { codeAround, codeLines } from './syntax';
 
 // ADR 048, decisions 1 and 2: a changed line without coverage counts for the code around it.
 
@@ -64,5 +64,10 @@ describe('the code around a line without coverage (ADR 048)', () => {
 
   it('plain JavaScript and code with no coverage anywhere around it', () => {
     expect(codeAround({ name: 'p.js', text: 'const a = 1;\nfunction f() {\n  return a;\n}\n' }, { line: 3 }, () => false)).toEqual({ kind: 'file' });
+  });
+
+  it('which lines hold code: not blank lines or comments, but every line of a multi-line string (review F1, F2)', () => {
+    const text = ['/**', ' * Docs.', ' */', 'const q = `', '  *', '  * 2`;', '// foo();', '', 'foo();'].join('\n');
+    expect([...codeLines({ name: 'x.ts', text })].sort((a, b) => a - b)).toEqual([4, 5, 6, 9]);
   });
 });

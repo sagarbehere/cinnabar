@@ -63,6 +63,26 @@ describe('choosing end-to-end tests (ADR 042)', () => {
     expect(code.tests).toEqual(['tests/e2e/b.spec.ts:8', 'tests/e2e/c.spec.ts:3']);
   });
 
+  it('a changed line of a string that starts with *, and a blank line made code, are code (review F1, F2)', () => {
+    const starred = VIEW_TEXT.replace('      created_at,', '      * 2,');
+    const star = choose(input([change(VIEW, [hunk(11, ['      * 2,'], ['      * 3,'])], { oldText: starred, newText: starred.replace('* 2', '* 3') })]));
+    expect(star.tests).toEqual(['tests/e2e/b.spec.ts:8']);
+    const blankToCode = VIEW_TEXT.replace(/\n\nexport function other/, '\nregister(view);\nexport function other');
+    const code = choose(input([change(VIEW, [hunk(16, [''], ['register(view);'])], { oldText: VIEW_TEXT, newText: blankToCode })]));
+    expect(code.tests).toEqual(['tests/e2e/b.spec.ts:8', 'tests/e2e/c.spec.ts:3']);
+    const commented = VIEW_TEXT.replace(/\n\nexport function other/, '\n// register(view);\nexport function other');
+    const uncomment = choose(input([change(VIEW, [hunk(16, ['// register(view);'], ['register(view);'])], { oldText: commented, newText: blankToCode })]));
+    expect(uncomment.tests).toEqual(['tests/e2e/b.spec.ts:8', 'tests/e2e/c.spec.ts:3']);
+    const reword = choose(input([change(VIEW, [hunk(16, ['// register(view);'], ['// register(it);'])], { oldText: commented, newText: commented.replace('(view)', '(it)') })]));
+    expect(reword.mode).toBe('none');
+  });
+
+  it('shared ground runs everything even when the map saw it run (review F4)', () => {
+    const schema = 'packages/storage/src/schema.ts';
+    const c = choose(input([change(schema, [hunk(3, ['a'], ['b'])])], { map: { ...map, mappable: { ...map.mappable, [schema]: [[1, 9]] } } }));
+    expect(c.mode).toBe('all');
+  });
+
   it('a file the map saw run is app code, wherever it lives (ADR 048)', () => {
     const c = choose(input([change('tests/perf/dataset.ts', [hunk(3, ['x();'], ['y();'])])]));
     expect(c.tests).toEqual(['tests/e2e/d.spec.ts:3']);

@@ -22,6 +22,30 @@ const isTypeOnly = (n: ts.Node): boolean =>
   (ts.isImportDeclaration(n) && !!n.importClause?.isTypeOnly) || (ts.isExportDeclaration(n) && n.isTypeOnly) ||
   ((ts.isImportSpecifier(n) || ts.isExportSpecifier(n)) && n.isTypeOnly);
 
+const parse = (file: { name: string; text: string }) =>
+  ts.createSourceFile(file.name, file.text, ts.ScriptTarget.Latest, true, file.name.endsWith('.js') ? ts.ScriptKind.JS : ts.ScriptKind.TS);
+
+/**
+ * The lines that hold code: any line a token touches, so every line of a multi-line string counts,
+ * and blank lines and comments don't (review of 2026-10-02: a regex took `* 2` in a string for a comment).
+ */
+export function codeLines(file: { name: string; text: string }): Set<number> {
+  const sf = parse(file);
+  const lines = new Set<number>();
+  const isDoc = (n: ts.Node) => n.kind >= ts.SyntaxKind.FirstJSDocNode && n.kind <= ts.SyntaxKind.LastJSDocNode;
+  const visit = (n: ts.Node): void => {
+    if (isDoc(n)) return; // a doc comment is a comment
+    const children = n.getChildren(sf);
+    if (children.length > 0) return children.forEach(visit);
+    if (n.kind === ts.SyntaxKind.EndOfFileToken || n.getEnd() <= n.getStart(sf)) return;
+    const from = sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1;
+    const to = sf.getLineAndCharacterOfPosition(n.getEnd() - 1).line + 1;
+    for (let l = from; l <= to; l++) lines.add(l);
+  };
+  visit(sf);
+  return lines;
+}
+
 /**
  * The nodes from the file down to the smallest one containing start…end. An insertion (`between`)
  * must fall strictly inside: one at a node's edge isn't in it.
@@ -57,7 +81,7 @@ const isDeclarationOnly = (s: ts.Statement): boolean =>
 export function codeAround(file: { name: string; text: string }, at: ChangeAt, hasCode: (line: number) => boolean): Around {
   const { text } = file;
   const kind = file.name.endsWith('.js') ? ts.ScriptKind.JS : ts.ScriptKind.TS;
-  const sf = ts.createSourceFile(file.name, text, ts.ScriptTarget.Latest, true, kind);
+  const sf = parse(file);
   const starts = sf.getLineStarts();
   const lineStart = (l: number) => starts[Math.min(Math.max(l, 1), starts.length) - 1] as number;
   const lineEnd = (l: number) => (l < starts.length ? (starts[l] as number) - 1 : text.length);

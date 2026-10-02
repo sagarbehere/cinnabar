@@ -82,6 +82,7 @@ export function gather(repo: string): ChooseInput & { base: string; tree: string
   for (const c of changes) {
     const old = c.oldPath ?? c.path;
     if (c.status !== 'added' && /\.(vue|ts|js)$/.test(old)) c.oldText = git(['show', `${from}:${old}`], { cwd: repo, raw: true });
+    if (c.status !== 'deleted' && /\.(ts|js)$/.test(c.path)) c.newText = readFileSync(join(repo, c.path), 'utf8');
   }
   const testSources: Record<string, string> = {};
   for (const f of readdirSync(join(repo, 'tests/e2e'))) {

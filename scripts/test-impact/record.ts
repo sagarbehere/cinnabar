@@ -76,6 +76,7 @@ export function recordWorker(worker: WorkerCoverage, workerIndex: number): void 
 export function startRecording(): void {
   if (!recording()) return;
   rmSync(rawDir(), { recursive: true, force: true });
+  rmSync(pendingMapFile(), { force: true }); // an older run's map must never be promoted by this one
   mkdirSync(rawDir(), { recursive: true });
 }
 
@@ -94,7 +95,10 @@ export function finishRecording(): void {
       for (const u of worker.unreadable) unreadable.add(u);
     }
   }
-  if (tests.length === 0) return;
+  if (tests.length === 0) {
+    console.log('test impact: no test recorded any coverage, so no new map');
+    return;
+  }
   const commit = git(['rev-parse', 'HEAD'], { cwd: repoRoot });
   const byIdThenTitle = (a: MapTest, b: MapTest) => (a.id === b.id ? (a.title < b.title ? -1 : 1) : a.id < b.id ? -1 : 1);
   const map: ImpactMap = {

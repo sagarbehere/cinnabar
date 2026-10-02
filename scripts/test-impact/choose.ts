@@ -4,7 +4,7 @@
 import { pathKind, storiesCanSee } from '../lib/paths';
 import { inRanges, type LineRanges } from './coverage';
 import { MAX_MAP_AGE, MAX_SHARE } from './paths';
-import { codeAround, type ChangeAt } from './syntax';
+import { codeAround, codeLines, type ChangeAt } from './syntax';
 
 export interface MapTest {
   /** `tests/e2e/x.spec.ts:12`: what Playwright accepts to run just this test. */
@@ -43,8 +43,10 @@ export interface FileChange {
   /** The path at the map's commit, for a rename or a deletion. */
   oldPath?: string | undefined;
   hunks: Hunk[];
-  /** The file's text at the map's commit (for finding a .vue file's blocks), if it existed. */
+  /** The file's text at the map's commit (a .vue file's blocks, the syntax around a change), if it existed. */
   oldText?: string | undefined;
+  /** The file's text now, for code files that weren't deleted (which new lines hold code). */
+  newText?: string | undefined;
 }
 
 export interface ChooseInput {
@@ -71,8 +73,12 @@ export interface Choice {
   reasons: string[];
 }
 
-/** Lines that can't change behaviour: blank, comments. */
-const TRIVIAL = /^\s*(\/\/.*|\/\*.*|\*.*|\*\/|<!--.*-->)?\s*$/;
+/**
+ * Lines that can't change behaviour: blank, comments. Used for .vue files, and for a .ts or .js file
+ * only when its text is missing (it asks its syntax tree: `codeLines`). A bare `*` isn't taken as a
+ * comment: it can be code.
+ */
+const TRIVIAL = /^\s*(\/\/.*|\/\*.*|\*\/|<!--.*-->)?\s*$/;
 
 /** The block of a .vue file a line is in, from the file's text at the map's commit. */
 export function vueBlock(text: string, line: number): 'script' | 'template' | 'style' | 'other' {
@@ -140,10 +146,9 @@ const paths = (c: FileChange) => [c.path, c.oldPath].filter((x): x is string => 
 function runsEverything(c: FileChange, map: ImpactMap | null): string | null {
   for (const p of paths(c)) {
     if (map?.unreadable?.includes(p)) return `${p} ran without a usable source map when the map was recorded, so which tests ran it isn't known`;
-    if (map?.mappable[p]) continue; // the map saw it run: app code, wherever it lives
     const kind = pathKind(p);
     if (kind === 'shared') return `${p} is shared by every test`;
-    if (kind === 'unknown') return `${p}: no rule says which tests it can affect`;
+    if (kind === 'unknown' && !map?.mappable[p]) return `${p}: no rule says which tests it can affect`;
   }
   return null;
 }
@@ -175,13 +180,20 @@ function aroundHunk(p: Picked, c: FileChange, at: ChangeAt): void {
 
 /** A hunk of a .ts or .js file: covered lines by coverage, the others by the code around them. */
 function codeHunk(p: Picked, c: FileChange, path: string, h: Hunk): void {
-  if (h.oldCount === 0) return aroundHunk(p, c, { after: h.oldStart, added: h.added });
-  const lines = Array.from({ length: h.oldCount }, (_, i) => h.oldStart + i);
-  const known = lines.filter((l) => inRanges(p.map.mappable[path], l));
+  const oldCode = c.oldText ? codeLines({ name: path, text: c.oldText }) : null;
+  const newCode = c.newText ? codeLines({ name: c.path, text: c.newText }) : null;
+  const span = (start: number, count: number) => Array.from({ length: count }, (_, i) => start + i);
+  // Without a file's text, every line but a blank one or a plain comment counts as code.
+  const oldLines = span(h.oldStart, h.oldCount).filter((l, i) => (oldCode ? oldCode.has(l) : !TRIVIAL.test(h.removed[i] ?? '')));
+  const newHasCode = span(h.newStart, h.newCount).some((l, i) => (newCode ? newCode.has(l) : !TRIVIAL.test(h.added[i] ?? '')));
+  if (oldLines.length === 0) {
+    // Blank lines or comments before: if code appears, judge it as inserted there.
+    if (newHasCode) aroundHunk(p, c, { after: h.oldCount === 0 ? h.oldStart : h.oldStart - 1, added: h.added });
+    return;
+  }
+  const known = oldLines.filter((l) => inRanges(p.map.mappable[path], l));
   if (known.length) tested(p, `${path}:${h.oldStart} ran by`, ranLines(p.map, path, known));
-  lines.forEach((l, i) => {
-    if (!known.includes(l) && !TRIVIAL.test(h.removed[i] ?? '')) aroundHunk(p, c, { line: l });
-  });
+  for (const l of oldLines) if (!known.includes(l)) aroundHunk(p, c, { line: l });
 }
 
 /** A changed file of code the app runs. */
@@ -190,7 +202,7 @@ function appChange(p: Picked, c: FileChange): void {
   if (c.status === 'added') return; // reached only through files that import it, which changed too
   if (c.status === 'deleted' || c.status === 'renamed') return tested(p, `${path} was ${c.status}`, ranFile(p.map, path));
   for (const h of c.hunks) {
-    if ([...h.removed, ...h.added].every((l) => TRIVIAL.test(l))) continue; // blank lines and comments
+    if (path.endsWith('.vue') && [...h.removed, ...h.added].every((l) => TRIVIAL.test(l))) continue; // blank lines and comments
     // Text the change removed: on the old lines and no longer on the new ones.
     const kept = new Set(textsIn(h.added));
     for (const t of textsIn(h.removed)) if (!kept.has(t)) p.removedTexts.add(t);

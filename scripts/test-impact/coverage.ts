@@ -75,9 +75,13 @@ export async function linesFromCoverage(entries: readonly CoverageEntry[], ctx: 
     s.add(line);
   };
   for (const entry of entries) {
-    const source = entry.source;
     const file = ctx.fileOfUrl(entry.url);
-    if (!source || !file) continue;
+    if (!file) continue; // a dependency or Vite's own client, not repo code
+    const source = entry.source;
+    if (!source) {
+      lost(file);
+      continue;
+    }
     const ref = sourceMapRef(source);
     const json = !ref ? null : 'inline' in ref ? ref.inline : await ctx.loadMap(new URL(ref.url, entry.url).href);
     let map: TraceMap | null = null;

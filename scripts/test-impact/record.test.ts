@@ -56,4 +56,13 @@ describe('recording the coverage map (ADR 048)', () => {
     expect(existsSync(pendingMapFile())).toBe(false);
     expect(promoteMap()).toBe(false);
   });
+
+  it('a new run never promotes the pending map of an older run (review F3)', async () => {
+    writeFileSync(mapFile(), JSON.stringify(OLD));
+    writeFileSync(pendingMapFile(), JSON.stringify({ ...OLD, commit: 'stale' }));
+    startRecording();
+    finishRecording(); // recorded nothing
+    expect(promoteMap()).toBe(false);
+    expect(read(mapFile()).commit).toBe('old');
+  });
 });

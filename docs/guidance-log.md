@@ -29,6 +29,14 @@ Read this file when a session starts. The reviewer before each push checks that 
 
     For a rule that decides what can be skipped, test it on real recorded data, not only on the cases its author imagined.
   - **Commit:** the R-38 commit.
+- **Issue:** the review of the R-38 work found:
+  - the chooser still judged "is this line a comment?" with a regex, which took a `* 2` line of a string for a comment and ignored code that was uncommented or written over a blank line (F1, F2);
+  - a stale pending map from an older run could be promoted by a newer one (F3);
+  - "the map saw it run" was checked before "shared ground", so a schema change ran only some tests (F4);
+  - a script with no source text was still dropped silently (F5).
+  - **Class:** (a) a textual approximation kept next to the syntax tree that replaced it, half-migrated; (b) a file left by one run trusted by the next; (c) two rules whose order wasn't decided, so the less safe one won.
+  - **Guidance change:** whether a line holds code now comes from the syntax tree of both the old and the new file (`codeLines`), with tests for each case the reviewer ran. A run clears the previous run's pending map. Shared ground is checked first, with a test. When replacing a heuristic with an exact method, search for every other use of the heuristic in the same change.
+  - **Commit:** the review-fix commit of R-38.
 - **Issue:** the test tooling dropped input it couldn't read, without a word: source maps that didn't load, unclassified paths, a corrupt coverage map reported as "none yet", and `test-report`'s catch-all "not an ancestor".
   - **Class:** swallowed errors in tooling. CLAUDE.md rule 4 was read as if it applied to product code only.
   - **Guidance change:** each of these now takes the safe path and says so (an unreadable file runs everything and is listed; a broken map is named). The review checklist's item 5 now asks about a `continue`, a filter or a `catch` in tooling that drops input quietly.
