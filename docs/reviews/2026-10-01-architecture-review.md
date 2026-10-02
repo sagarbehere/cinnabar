@@ -682,6 +682,7 @@ Severity: **structural** = will spread or block Phase 4; **debt**; **minor**.
   - a `mutate` that never settles is released after the timeout.
 
 #### R-22 Two ways to say which task a command acts on, so a pane edit can land on the wrong task
+- **Status:** done, 2026-10-02 (ADR 055, [CMD-44]): every job acts on a `Target` pinned when it is queued (`apps/app/src/target.ts`); `runNow` and `context` require one and the command's UI actions are built from it; keys and the entry row resolve theirs at their turn; selecting clicks join the queue; the detail pane saves text to the task it was typed for. The suspected bug was real: the E2E tests in `queue.spec.ts` fail on the old code (notes, a key before a click, a checkbox). Pickers and the [TREE-11] question keep their target too, which the review didn't list.
 - **Severity:** debt. **Suspicion of a live bug.**
 - **Evidence:**
   - **Pinned target (the [CMD-44] way):** `saveRowEdit` (`store.ts:553-556`), `entry.submit` (`:748-750`) and `runOnView` (`:1677`) pin their target when the job is queued.

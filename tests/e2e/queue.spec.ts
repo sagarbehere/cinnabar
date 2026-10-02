@@ -1,5 +1,5 @@
 // [CMD-47] Keys, clicks and commands take effect in the order they were made (ADR 053).
-import { expect, test } from './support';
+import { expect, holdQueue, releaseQueue, row, taskPane, test } from './support';
 
 test('[CMD-47] a key pressed right after switching views from the sidebar acts on the new view', async ({ app: page }) => {
   for (const name of ['Anytime', 'Today', 'Anytime']) { // twice, both ways (pattern J)
@@ -17,4 +17,46 @@ test('[CMD-47] a key pressed right after switching views from the sidebar acts o
     const first = await page.locator('[role=treeitem] .title').first().textContent();
     await expect(selected.locator('.title')).toHaveText(first ?? '');
   }
+});
+
+// [CMD-44] ADR 055: an edit or a click's command applies to the task it was made on, and a key to the
+// selection the input before it left, even when a click changes the selection before it runs.
+test.describe('pinned targets, with the queue held as a slow write would hold it', () => {
+  test('[CMD-44] notes typed in the pane are saved to their task when another row is clicked meanwhile', async ({ app: page }) => {
+    const notes = taskPane(page).getByRole('textbox', { name: 'Notes' });
+    const title = taskPane(page).getByRole('textbox', { name: 'Title' });
+    for (const [task, other, text] of [['Send invoice', 'Call electrician about the inverter', 'Attach the timesheet'], ['Call electrician about the inverter', 'Send invoice', 'Ask about the warranty']] as const) { // twice (pattern J)
+      await row(page, task).dblclick();
+      await expect(title).toHaveValue(task);
+      await notes.click();
+      await notes.fill(text);
+      await holdQueue(page);
+      await row(page, other).click(); // the notes' save and this click both wait behind the held job
+      await releaseQueue(page);
+      await expect(title).toHaveValue(other);
+      await expect(notes).not.toHaveValue(text);
+      await row(page, task).click();
+      await expect(title).toHaveValue(task);
+      await expect(notes).toHaveValue(text);
+    }
+  });
+
+  test('[CMD-44] [CMD-47] a key pressed before a click acts on what was selected when it was pressed', async ({ app: page }) => {
+    await row(page, 'Send invoice').click();
+    await holdQueue(page);
+    await page.keyboard.press('x');
+    await row(page, 'Call electrician about the inverter').click();
+    await releaseQueue(page);
+    await expect(page.getByRole('status')).toContainText('Completed “Send invoice”');
+    await expect(row(page, 'Call electrician about the inverter')).toBeVisible();
+  });
+
+  test('[CMD-44] a row’s checkbox completes that row when another row is clicked before it runs', async ({ app: page }) => {
+    await holdQueue(page);
+    await row(page, 'Call electrician about the inverter').getByRole('checkbox').click();
+    await row(page, 'Send invoice').click();
+    await releaseQueue(page);
+    await expect(page.getByRole('status')).toContainText('Completed “Call electrician about the inverter”');
+    await expect(row(page, 'Send invoice')).toBeVisible();
+  });
 });

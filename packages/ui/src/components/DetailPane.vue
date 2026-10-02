@@ -27,7 +27,8 @@ export interface DetailTask {
 
 const props = defineProps<{ task: DetailTask; breadcrumb: string[]; properties: PropertyField[]; today: string }>();
 const emit = defineEmits<{
-  update: [field: 'title' | 'notes', value: string];
+  /** ADR 055: with the id of the task it was typed for, so it is saved there whatever is selected by then. */
+  update: [id: string, field: 'title' | 'notes', value: string];
   pick: [kind: 'do_date' | 'due_date' | 'deadline' | 'tags' | 'property', key?: string];
   'set-property': [key: string, value: unknown];
   'toggle-complete': [];
@@ -41,21 +42,35 @@ const emit = defineEmits<{
 
 const title = ref('');
 const notes = ref('');
-/** [UI-53] The field being typed in: a refresh or a synced edit mustn't overwrite it. */
-const typing = ref<'title' | 'notes' | null>(null);
+/**
+ * [UI-53] The field being typed in: a refresh or a synced edit mustn't overwrite it. ADR 055: and the
+ * task it is typed for, with its text when typing began, so the text is saved to that task.
+ */
+const typing = ref<{ field: 'title' | 'notes'; id: string; was: string } | null>(null);
+const typed = (field: 'title' | 'notes') => (field === 'title' ? title.value : notes.value);
+const startTyping = (field: 'title' | 'notes') => (typing.value = { field, id: props.task.id, was: typed(field) });
+/** Saves what was typed, if it changed, to the task it was typed for. */
+function save() {
+  const t = typing.value;
+  if (!t || typed(t.field) === t.was) return;
+  emit('update', t.id, t.field, typed(t.field));
+  t.was = typed(t.field);
+}
 watch(
   () => props.task.id,
   () => {
+    save(); // the pane moved to another task while a field was typed in: the text stays with its own task
     title.value = props.task.title;
     notes.value = props.task.notes ?? '';
+    if (typing.value) startTyping(typing.value.field);
   },
   { immediate: true },
 );
 watch(() => props.task.title, (t) => {
-  if (typing.value !== 'title') title.value = t;
+  if (typing.value?.field !== 'title') title.value = t;
 });
 watch(() => props.task.notes, (n) => {
-  if (typing.value !== 'notes') notes.value = n ?? '';
+  if (typing.value?.field !== 'notes') notes.value = n ?? '';
 });
 const when = (d: string | null) => (d === null ? null : d === props.today ? 'Today' : formatDayDate(d, props.today));
 const hint = useKeyHint(); // [UI-61]
@@ -77,9 +92,9 @@ const hint = useKeyHint(); // [UI-61]
         class="title"
         rows="1"
         aria-label="Title"
-        @keydown.enter.prevent="emit('update', 'title', title)"
-        @focus="typing = 'title'"
-        @blur="(typing = null), title !== task.title && emit('update', 'title', title)"
+        @keydown.enter.prevent="save()"
+        @focus="startTyping('title')"
+        @blur="save(), (typing = null)"
       />
     </div>
     <textarea
@@ -88,8 +103,8 @@ const hint = useKeyHint(); // [UI-61]
       rows="3"
       placeholder="Notes"
       aria-label="Notes"
-      @focus="typing = 'notes'"
-      @blur="(typing = null), notes !== (task.notes ?? '') && emit('update', 'notes', notes)"
+      @focus="startTyping('notes')"
+      @blur="save(), (typing = null)"
     />
 
     <div class="fields">

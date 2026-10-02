@@ -69,7 +69,7 @@ onMounted(async () => {
     const device = import.meta.env.DEV ? (new URLSearchParams(location.search).get('device') ?? 'mac-studio') : 'mac-studio';
     store.value = await createAppStore({ storage: opened.adapter, localState: opened.localState, clock: devClock(), device, platform, theme, download, onFault, ...devLinger() });
     if (import.meta.env.DEV) (window as unknown as { __todos: AppStore }).__todos = store.value;
-    exposeTestReads(store.value.context().core);
+    exposeTestReads(store.value.core);
     window.addEventListener('keydown', onKey);
     await focusList();
   } catch (e) {
@@ -108,7 +108,7 @@ function toggleFromList(id: string) {
   if (s.justShifted() && samePlace) return;
   lastToggle = pointer;
   s.select(id, 'replace');
-  void s.run('task.toggleComplete');
+  void s.run('task.toggleComplete', undefined, s.on([id])); // ADR 055: the row clicked, not what is selected when it runs
 }
 
 /** [TREE-11] "Complete “Plan trip” and its 4 open subtasks?" / "Complete 3 tasks and their 7 open subtasks?" */
@@ -339,11 +339,11 @@ async function rename(id: string, edit: RowEdit) {
       :drag="store.dragView.value?.list"
       @select="(id, mode) => store!.select(id, mode)"
       @toggle-complete="toggleFromList"
-      @toggle-expand="(id) => (store!.select(id, 'replace'), store!.run(store!.state.collapsed.has(id) ? 'tree.expand' : 'tree.collapse'))"
+      @toggle-expand="(id) => (store!.select(id, 'replace'), store!.run(store!.state.collapsed.has(id) ? 'tree.expand' : 'tree.collapse', undefined, store!.on([id])))"
       @rename="rename"
       @cancel-rename="(store.state.editingId = null), focusList()"
-      @edit="store!.run('task.rename')"
-      @open="(id) => (store!.select(id, 'replace'), (store!.state.detailOpen = true))"
+      @edit="(key) => store!.run('task.rename', undefined, store!.on([key]))"
+      @open="(id) => store!.openRow(id)"
       @range="(ids) => store!.loadRows(ids)"
       @drag-start="startDrag"
       @tag="(t) => store!.run('tag.show', { tag: t })"
@@ -386,7 +386,7 @@ async function rename(id: string, edit: RowEdit) {
         :breadcrumb="store.detail.value.breadcrumb"
         :properties="store.detail.value.properties"
         :today="store.state.today"
-        @update="(field, value) => store!.run(field === 'title' ? 'task.rename' : 'task.setNotes', field === 'title' ? { title: value } : { notes: value })"
+        @update="(id, field, value) => store!.run(field === 'title' ? 'task.rename' : 'task.setNotes', field === 'title' ? { title: value } : { notes: value }, store!.on([id]))"
         @pick="(kind, key) => store!.pickField(kind, key)"
         @set-property="(key, value) => store!.run('task.setProperty', { key, value })"
         @toggle-complete="store.run('task.toggleComplete')"

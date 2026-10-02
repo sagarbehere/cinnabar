@@ -13,14 +13,17 @@ import { compileFilter, evaluateFilter, formatFilter, type Filter, type TaskRow 
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { StorageFault } from '@cinnabar/storage/adapter';
 import {
-  buildRows, changeRow, CLICK_GUARD_MS, formatDuration, ownTints, type OwnTint, tagPickerItems, draggedSubtree, LINGER_MS, dropToastText, formatDeletedAt, listDropAt, type ListDrop, filterSummary, formatDayDate, propertyText, rowChips, taskOfKey, timerNow, QUEUE_WATCHDOG_MS,
+  buildRows, changeRow, CLICK_GUARD_MS, formatDuration, ownTints, type OwnTint, tagPickerItems, LINGER_MS, dropToastText, formatDeletedAt, filterSummary, formatDayDate, propertyText, rowChips, taskOfKey, timerNow, QUEUE_WATCHDOG_MS,
   type EditableProperty, type IconName, type ListRow, type PickerItem, type PreviewRow, type PropertyUsageInfo, type RowData,
   type RuleCheck, type RuleRow, type HelpPageKey, type SettingsSection, type SettingsView, type SettingsViewGroup, type ThemePreference, type TypePreview, type ViewDraft,
 } from '@cinnabar/ui';
 import { computed, reactive, shallowRef, watch } from 'vue';
+import { exposeQueueHold } from './dev';
+import { dragOver, dragView as drawDrag, endDrag, startDrag, type DragDeps, type DragPoint, type DragState } from './drag';
 import { problemReporter } from './errors';
 import { lingerTimers, statusChanged, type Linger } from './linger';
 import { commandJob, createRunner, StuckJobError, type CommandJob } from './runner';
+import { onRows, onTrashRow, onView, pinTarget, type Target } from './target';
 
 export type PickerKind =
   | 'palette' | 'do_date' | 'due_date' | 'deadline' | 'tags' | 'move' | 'property' | 'property-value'
@@ -97,7 +100,8 @@ export async function createAppStore(o: AppOptions) {
     /** [UI-31] Outline the keyboard cursor's row: after a key, not after a mouse click in the list. */
     showCursor: true,
     detailOpen: false,
-    picker: null as { kind: PickerKind; key?: string } | null,
+    /** An open picker, and the target it was opened for: what is picked in it acts on that (ADR 055). */
+    picker: null as { kind: PickerKind; key?: string; target: Target } | null,
     pickerTasks: [] as { id: string; title: string }[],
     pickerViews: [] as View[],
     tags: [] as string[],
@@ -135,12 +139,8 @@ export async function createAppStore(o: AppOptions) {
       tags: [] as TagUsage[], selectedTag: null as string | null, tagViews: [] as string[], tagError: null as string | null,
     },
     /** [TREE-11] The question "Complete … and its N open subtasks?", while it's open. */
-    ask: null as null | { title: string | null; tasks: number; subtasks: number },
-    drag: null as null | {
-      ids: string[]; rows: Set<string>; originDepth: number; startX: number; x: number; y: number;
-      over: null | { kind: 'list'; drop: ListDrop } | { kind: 'view'; viewId: string; x: number; y: number };
-      targets: Record<string, { ok: boolean; text: string }>;
-    },
+    ask: null as null | { title: string | null; tasks: number; subtasks: number; target: Target },
+    drag: null as null | DragState,
   });
 
   const view = computed(() => state.views.find((v) => v.id === state.viewId));
@@ -224,7 +224,7 @@ export async function createAppStore(o: AppOptions) {
       state.activeId = null;
       state.anchor = null;
     } else if (state.selection.length) state.activeId = next;
-    else select(next, 'replace');
+    else selectNow(next, 'replace');
   }
 
   const loading = new Set<string>();
@@ -306,6 +306,7 @@ export async function createAppStore(o: AppOptions) {
     timeoutMs: QUEUE_WATCHDOG_MS,
     report: (error, job) => (error instanceof StuckJobError ? o.onFault({ kind: 'runtime', detail: error }) : toast(problemOf(error, job))),
   });
+  exposeQueueHold(post);
 
   const changeSignal = {
     sql: `SELECT (SELECT max(updatedAt) FROM task) a, (SELECT count(*) FROM task) b, (SELECT max(updatedAt) FROM task_tag) c,
@@ -368,8 +369,10 @@ export async function createAppStore(o: AppOptions) {
 
   /** [TREE-11] The answer to "Complete … and its open subtasks?": run the command again with it, or not. */
   function answerAsk(subtasks: 'all' | 'only-this' | null): Promise<void> {
+    const asked = state.ask;
     state.ask = null;
-    return subtasks ? run('task.toggleComplete', { subtasks }) : Promise.resolve();
+    // ADR 055: on the tasks the question was about, whatever is selected by now
+    return subtasks && asked ? run('task.toggleComplete', { subtasks }, asked.target) : Promise.resolve();
   }
 
   /** [VIEW-17] The notice above the list when the open view's task is done, in the Trash or gone. */
@@ -468,8 +471,9 @@ export async function createAppStore(o: AppOptions) {
     return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement;
   };
 
-  const ui: UiActions = {
-    openPalette: () => openPicker('palette'),
+  /** The UI actions a command calls, for its pinned target (ADR 055): none of them reads the live selection. */
+  const uiFor = (t: Target): UiActions => ({
+    openPalette: () => openPicker('palette', t),
     moveSelection: (delta, extend) => (state.screen === 'trash' ? moveInTrash(delta) : moveSelection(delta, extend)),
     openDetail: () => {
       state.detailOpen = true;
@@ -489,17 +493,17 @@ export async function createAppStore(o: AppOptions) {
     openQuickFilter: () => {
       state.quick = state.quick ? { ...state.quick, focus: state.quick.focus + 1 } : { text: '', applied: null, note: null, why: null, focus: 1 };
     },
-    setExpanded: (expanded) => setExpanded(expanded),
+    setExpanded: (expanded) => setExpanded(t.active, expanded),
     // [UI-69] The row editor, with the task's own fields as tints ([UI-70]).
     startRename: () => {
-      const id = state.selection[0] ?? null;
+      const id = t.selection[0] ?? null;
       const row = id ? state.rows.get(id) : undefined;
       state.editOwn = row ? ownTints(row, schema.value?.properties ?? [], state.today) : [];
       state.editingId = id;
       void tagUsage(core).then((u) => (state.tags = u.map((x) => x.tag))); // [CMD-43] for completing `#`
     },
     // P (priority) arrives with a fixed property: go straight to its values.
-    openPicker: (kind, key) => (kind === 'property' && key ? openPicker('property-value', key) : openPicker(kind)),
+    openPicker: (kind, key) => (kind === 'property' && key ? openPicker('property-value', t, key) : openPicker(kind, t)),
     editFilter: () => openViewEditor(state.viewId, 'text'), // `/`: the filter as text
     jumpToPinnedView: async (n) => {
       const v = state.views.filter((x) => x.pinned)[n - 1];
@@ -512,25 +516,31 @@ export async function createAppStore(o: AppOptions) {
       state.detailOpen = false;
       state.helpPane = 'syntax';
     },
-    promptNewTask: (kind) => startEntry(kind),
+    promptNewTask: (kind) => startEntry(kind, t.selection),
     openViewEditor: (viewId, tab) => openViewEditor(viewId, tab),
     openSettings: (section) => openSettings(section),
-    pickSidebarGroup: () => openPicker('pin-group'),
+    pickSidebarGroup: () => openPicker('pin-group', t),
     showTag: (tag) => showTag(tag),
-    askCompleteSubtasks: (question) => void (state.ask = question),
-  };
+    askCompleteSubtasks: (question) => void (state.ask = { ...question, target: t }),
+  });
 
-  const context = (selection: readonly string[] = state.selection, onView: View | undefined = view.value): CommandContext => {
-    const branch = onView && schema.value ? viewBranch(schema.value, onView) : null; // [VIEW-17]
+  /** What a command would act on now (ADR 055): called when a job is queued, or by a key at its turn. */
+  const now = (): Target => pinTarget(state, view.value);
+  /** The target of something that belongs to these rows (row keys or task ids). */
+  const on = (keys: readonly string[]): Target => onRows(now(), keys, taskOfKey);
+
+  /** A command's context, from its pinned target only (ADR 055). */
+  const context = (t: Target): CommandContext => {
+    const branch = t.view && schema.value ? viewBranch(schema.value, t.view) : null; // [VIEW-17]
     return {
       core,
       undo,
-      selection: state.screen === 'trash' ? [] : [...selection], // [CMD-32] the list's selection isn't what the Trash acts on
-      ...(onView ? { view: onView } : {}),
+      selection: t.selection, // [CMD-32] none while the Trash is open: the list's selection isn't what it acts on
+      ...(t.view ? { view: t.view } : {}),
       ...(branch ? { branch } : {}),
       editing: isEditing(),
-      ...(state.screen === 'trash' ? { trash: { selected: state.trash.selected } } : {}), // [CMD-32]
-      ui,
+      ...(t.trash ? { trash: t.trash } : {}), // [CMD-32]
+      ui: uiFor(t),
       schema: async () => schema.value ?? loadSchema(core),
       notify,
     };
@@ -538,10 +548,11 @@ export async function createAppStore(o: AppOptions) {
 
   // UI state is persisted without waiting: it never blocks a command (and Evolu doesn't always
   // report completion for local-only tables).
-  const run = (id: string, args?: unknown): Promise<void> => enqueue(() => runNow(id, args), id);
+  // ADR 055: the target is pinned here, when the job is queued, unless the caller gives its own.
+  const run = (id: string, args?: unknown, target: Target = now()): Promise<void> => enqueue(() => runNow(id, { args, target }), id);
 
   /** [CMD-44] Saves the row editor's changes to that task, whatever is selected by the time it runs. */
-  const saveRowEdit = (id: string, edit: RowEdit): Promise<void> => enqueue(() => runNow('task.rename', edit, false, [id]), 'task.rename');
+  const saveRowEdit = (id: string, edit: RowEdit): Promise<void> => run('task.rename', edit, on([id]));
 
   /**
    * Queues a key press. It is resolved to a command when its turn comes, against the state the
@@ -551,21 +562,24 @@ export async function createAppStore(o: AppOptions) {
     return enqueue(() => {
       // A key pressed while a picker was opening belongs to the picker, not the list.
       if (state.picker || state.editingId || state.entry || state.ask) return;
-      const command = registry.commandForKeys(keys, context());
+      const target = now(); // ADR 055: a key acts on what the keys and clicks before it left
+      const command = registry.commandForKeys(keys, context(target));
       if (command && state.screen === 'trash' && !TRASH_KEYS(command.id)) return; // [CMD-32] only the Trash's keys there
-      return command ? runNow(command.id) : undefined;
+      return command ? runNow(command.id, { target }) : undefined;
     }, `Key ${keys}`);
   }
 
 
-  async function runNow(id: string, args?: unknown, rethrow = false, selection?: readonly string[], onView?: View) {
+  /** Runs a command inside a job, on its pinned target (ADR 055); with `rethrow`, a form gets the error instead of a toast. */
+  async function runNow(id: string, how: { args?: unknown; target: Target; rethrow?: boolean }) {
+    const { args, target } = how;
     // A command for the list (from the palette or a key) first goes back to it from the Trash or Help.
     if ((state.screen === 'trash' || state.screen === 'help') && !staysOnScreen(id)) closeScreen();
     const matchedBefore = lingersAfterEdit(id, args) ? matchedInView() : [];
     const viewBefore = state.viewId;
     try {
       const before = undo.version; // not nextUndo: two commands in a row can share a label
-      await registry.run(id, onView ? context([], onView) : context(selection), args);
+      await registry.run(id, context(target), args);
       if (matchedBefore.length && state.viewId === viewBefore && undo.version !== before) await lingerIfLeft(matchedBefore); // [UI-46]
       // Refresh right away after data changes (the live query would catch them too, a moment later).
       const changedData = id === 'edit.undo' || id === 'edit.redo' || undo.version !== before || createdId !== null;
@@ -591,12 +605,12 @@ export async function createAppStore(o: AppOptions) {
           // meanwhile (a fast Tab or ⇧Tab); the selection stays put.
           if (submittedEntry) {
             submittedEntry = null; // created from the entry row: never select it, even if the entry ended meanwhile
-          } else select(created, 'replace');
+          } else selectNow(created, 'replace');
         }
         createdNote = undefined;
       }
     } catch (e) {
-      if (rethrow) throw e;
+      if (how.rethrow) throw e;
       toast(problemOf(e, id)); // [UI-73]
     }
   }
@@ -605,8 +619,8 @@ export async function createAppStore(o: AppOptions) {
    * ADR 053: a command and what follows it (`after`, on success) in one job, so no key runs between
    * them. With `field`, a form shows the command's error under its field (null when it ran), not a toast.
    */
-  const runThen = (id: string, args: unknown, o: Omit<CommandJob, 'run' | 'problem'>): Promise<void> =>
-    enqueue(commandJob({ ...o, run: () => runNow(id, args, o.field !== undefined), problem: (e) => problemOf(e, id) }), id);
+  const runThen = (id: string, args: unknown, o: Omit<CommandJob, 'run' | 'problem'>, target = now()): Promise<void> =>
+    enqueue(commandJob({ ...o, run: () => runNow(id, { args, target, rethrow: o.field !== undefined }), problem: (e) => problemOf(e, id) }), id);
 
   // ---------------------------------------------------------------- selection and view
 
@@ -621,8 +635,19 @@ export async function createAppStore(o: AppOptions) {
     return keys.find((k) => taskOfKey(k) === idOrKey) ?? idOrKey;
   }
 
-  /** Selects a row by key (or a task by id); the selection itself holds task ids. */
-  function select(idOrKey: string, mode: 'replace' | 'extend' | 'toggle') {
+  /**
+   * ADR 055: a click that selects joins the queue, so keys and clicks apply in the order they were
+   * made, and a job queued before it keeps acting on what was selected then.
+   */
+  const select = (idOrKey: string, mode: 'replace' | 'extend' | 'toggle') => post(() => selectNow(idOrKey, mode), 'Select');
+  /** A row's double-click: select it and open the detail pane. */
+  const openRow = (idOrKey: string) => post(() => {
+    selectNow(idOrKey, 'replace');
+    state.detailOpen = true;
+  }, 'Open the task');
+
+  /** Selects a row by key (or a task by id), inside a job; the selection itself holds task ids. */
+  function selectNow(idOrKey: string, mode: 'replace' | 'extend' | 'toggle') {
     const key = keyFor(idOrKey);
     state.activeId = key;
     const id = taskOfKey(key);
@@ -677,10 +702,10 @@ export async function createAppStore(o: AppOptions) {
   }
   const parentOf = (id: string) => (state.rows.get(id)?.parent_id as string | null | undefined) ?? null;
 
-  function startEntry(kind: 'task' | 'below' | 'subtask') {
+  function startEntry(kind: 'task' | 'below' | 'subtask', selection: readonly string[]) {
     // [CMD-43] Existing tags, for completing `#` in the entry row.
     void tagUsage(core).then((u) => (state.tags = u.map((x) => x.tag)));
-    const one = state.selection.length === 1 ? (state.selection[0] as string) : null;
+    const one = selection.length === 1 ? (selection[0] as string) : null;
     if (kind === 'subtask' && one) {
       expand(one);
       state.entry = { parent: one, place: placeFor(one, 'first'), fallback: null }; // [CMD-19] directly below the parent
@@ -733,9 +758,11 @@ export async function createAppStore(o: AppOptions) {
         const e = state.entry;
         if (!e) return;
         submittedEntry = e;
-        if (typeof e.place === 'object') return runNow('task.newBelow', { title: t, ...typed }, false, [e.place.after]);
-        if (e.parent !== null) return runNow('task.newSubtask', { title: t, position: e.place, ...typed }, false, [e.parent]);
-        return runNow('task.new', { title: t, position: e.place, ...typed }, false, []);
+        // ADR 055: like a key, the entry row acts on where the keys before it left the row
+        const pin = (ids: string[], args: unknown) => ({ args, target: on(ids) });
+        if (typeof e.place === 'object') return runNow('task.newBelow', pin([e.place.after], { title: t, ...typed }));
+        if (e.parent !== null) return runNow('task.newSubtask', pin([e.parent], { title: t, position: e.place, ...typed }));
+        return runNow('task.new', pin([], { title: t, position: e.place, ...typed }));
       }, 'task.new');
     },
     /**
@@ -785,11 +812,11 @@ export async function createAppStore(o: AppOptions) {
     },
   };
 
-  /** [UI-50] A right-click selects the row, unless it's already part of the selection. */
-  function onRowContext(key: string) {
-    if (!state.selection.includes(taskOfKey(key))) select(key, 'replace');
+  /** [UI-50] A right-click selects the row, unless it's already part of the selection; queued like a click (ADR 055). */
+  const onRowContext = (key: string) => post(() => {
+    if (!state.selection.includes(taskOfKey(key))) selectNow(key, 'replace');
     else state.activeId = key;
-  }
+  }, 'Select');
 
   /** [UI-50] The right-click menu: commands from the registry, with their keys. */
   const contextMenu = computed(() => {
@@ -810,8 +837,7 @@ export async function createAppStore(o: AppOptions) {
 
   /** [UI-57] The sidebar's right-click menu for the open view, from the registry. */
   const viewMenu = computed(() => {
-    const ctx = context([]);
-    const ids = registry.available(ctx).map((c) => c.id);
+    const ids = registry.available(context({ ...now(), selection: [] })).map((c) => c.id);
     const item = (id: string, separator = false) => ({ id, label: registry.get(id)?.title ?? id, ...(separator ? { separator } : {}) });
     const items = ['view.edit', 'view.reset', 'view.unpin'].filter((id) => ids.includes(id)).map((id) => item(id));
     return ids.includes('view.delete') ? [...items, item('view.delete', true)] : items;
@@ -822,11 +848,10 @@ export async function createAppStore(o: AppOptions) {
     if (!ids.length) return;
     const i = state.activeId ? ids.indexOf(state.activeId) : -1;
     const next = ids[Math.max(0, Math.min(ids.length - 1, i === -1 ? (delta > 0 ? 0 : ids.length - 1) : i + delta))] as string;
-    select(next, extend ? 'extend' : 'replace');
+    selectNow(next, extend ? 'extend' : 'replace');
   }
 
-  async function setExpanded(expanded: boolean) {
-    const key = state.activeId;
+  async function setExpanded(key: string | null, expanded: boolean) {
     if (!key) return;
     const id = taskOfKey(key);
     if (expanded) state.collapsed.delete(id);
@@ -898,8 +923,9 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- pickers
 
-  async function openPicker(kind: PickerKind, key?: string) {
-    const ctx = context();
+  /** Opens a picker for a target: what is picked acts on it (ADR 055). */
+  async function openPicker(kind: PickerKind, target: Target, key?: string) {
+    const ctx = context(target);
     if (kind === 'palette') {
       state.pickerTasks = (await o.storage.query<{ id: string; title: string }>({ sql: 'SELECT id, title FROM task WHERE isDeleted IS NOT 1 ORDER BY title LIMIT 5000', params: [] }));
     } else if (kind === 'move') {
@@ -911,21 +937,24 @@ export async function createAppStore(o: AppOptions) {
     } else if (['do_date', 'due_date', 'deadline', 'property-value'].includes(kind)) {
       state.settings.weekStart = await weekStart(core); // the calendar's first day ([UI-47])
     }
-    state.picker = key ? { kind, key } : { kind };
+    state.picker = key ? { kind, key, target } : { kind, target };
   }
 
-  /** Opens the picker for a detail-pane field (opening a picker changes nothing by itself). */
+  /** Opens the picker for a pane's field, on the pane's tasks (opening a picker changes nothing by itself). */
   async function pickField(kind: 'do_date' | 'due_date' | 'deadline' | 'tags' | 'property', key?: string) {
-    if (kind === 'property' && key) await openPicker('property-value', key);
-    else if (kind !== 'property') await openPicker(kind);
+    if (kind === 'property' && key) await openPicker('property-value', now(), key);
+    else if (kind !== 'property') await openPicker(kind, now());
   }
 
-  const detailTask = computed(() => (state.selection.length === 1 ? state.rows.get(state.selection[0] as string) : undefined));
-  /** The loaded rows of the selection (one or several). */
-  const selectedRows = computed(() => state.selection.flatMap((id) => { const r = state.rows.get(id); return r ? [r] : []; }));
-  /** [CMD-25] Items every selected task has (tags, multi-select options): shown checked. */
-  const sharedValues = (valuesOf: (r: TaskRow) => readonly string[]) => {
-    const [first, ...rest] = selectedRows.value;
+  /** The one task the selection holds (the detail pane's), if it is one. */
+  const oneTask = (ids: readonly string[]) => (ids.length === 1 ? state.rows.get(ids[0] as string) : undefined);
+  const detailTask = computed(() => oneTask(state.selection));
+  /** The loaded rows of these tasks (one or several). */
+  const rowsOf = (ids: readonly string[]) => ids.flatMap((id) => { const r = state.rows.get(id); return r ? [r] : []; });
+  const selectedRows = computed(() => rowsOf(state.selection));
+  /** [CMD-25] Items every one of these tasks has (tags, multi-select options): shown checked. */
+  const sharedValues = (rows: TaskRow[], valuesOf: (r: TaskRow) => readonly string[]) => {
+    const [first, ...rest] = rows;
     return new Set(first ? valuesOf(first).filter((v) => rest.every((r) => valuesOf(r).includes(v))) : []);
   };
 
@@ -933,7 +962,8 @@ export async function createAppStore(o: AppOptions) {
     const p = state.picker;
     const s = schema.value;
     if (!p || !s) return null;
-    const task = detailTask.value;
+    const task = oneTask(p.target.selection); // ADR 055: the tasks the picker was opened for
+    const picked = rowsOf(p.target.selection);
     const dateItems = (): PickerItem[] => [
       { value: state.today, label: 'Today', hint: formatDayDate(state.today, state.today) },
       { value: parseDateInput('tomorrow', state.today) as string, label: 'Tomorrow' },
@@ -960,7 +990,7 @@ export async function createAppStore(o: AppOptions) {
           title: 'Command palette', placeholder: 'Find tasks, views and commands',
           items: [
             // [CMD-31] Commands that run as they are; views and tasks once something typed matches them.
-            ...registry.forPalette(context()).map((c) => ({
+            ...registry.forPalette(context(p.target)).map((c) => ({
               value: `cmd:${c.id}`, label: c.title, group: 'Commands', ...(c.keys?.[0] ? { hint: formatKeys(c.keys[0].keys, o.platform) } : {}),
             })),
             ...state.views.map((v) => {
@@ -978,8 +1008,8 @@ export async function createAppStore(o: AppOptions) {
           calendar: calendar(task?.[p.kind]),
         };
       case 'tags': {
-        const current = sharedValues((r) => (r.tags as string[] | undefined) ?? []);
-        const any = new Set(selectedRows.value.flatMap((r) => (r.tags as string[] | undefined) ?? []));
+        const current = sharedValues(picked, (r) => (r.tags as string[] | undefined) ?? []);
+        const any = new Set(picked.flatMap((r) => (r.tags as string[] | undefined) ?? []));
         const tags = [...new Set([...state.tags, ...any])];
         // [CMD-34] Existing tags first, best match first; several words at once.
         return { title: 'Tags', placeholder: 'Add or remove tags: work, home…', multi: true, items: [], search: (q: string) => tagPickerItems(q, tags, current) };
@@ -1003,7 +1033,7 @@ export async function createAppStore(o: AppOptions) {
         const value = task?.[prop.key];
         if (prop.type === 'select' || prop.type === 'multi_select') {
           // [CMD-25] Checked only when every selected task has it.
-          const selected = sharedValues((r) => { const v = r[prop.key]; return Array.isArray(v) ? (v as string[]) : v ? [String(v)] : []; });
+          const selected = sharedValues(picked, (r) => { const v = r[prop.key]; return Array.isArray(v) ? (v as string[]) : v ? [String(v)] : []; });
           return {
             title: prop.name, placeholder: prop.name, multi: prop.type === 'multi_select',
             items: [...prop.options.map((x) => ({ value: `opt:${x.id}`, label: x.label, checked: selected.has(x.id) })), { value: 'clear', label: 'Clear' }],
@@ -1038,15 +1068,15 @@ export async function createAppStore(o: AppOptions) {
     switch (p.kind) {
       case 'pin-group':
         state.picker = null;
-        await run('task.pinAsView', kind === 'new' ? { newGroup: arg } : { groupId: arg || null });
+        await run('task.pinAsView', kind === 'new' ? { newGroup: arg } : { groupId: arg || null }, p.target);
         return;
       case 'palette':
         state.picker = null;
-        if (kind === 'cmd') await run(arg);
+        if (kind === 'cmd') await run(arg, undefined, p.target); // ADR 055: on what the palette was opened for
         else if (kind === 'view') await enqueue(() => selectView(arg), 'Open the view');
         else if (kind === 'task') await enqueue(async () => {
           await loadRows([arg]);
-          select(arg, 'replace');
+          selectNow(arg, 'replace');
           state.detailOpen = true;
         }, 'Open the task');
         return;
@@ -1054,22 +1084,22 @@ export async function createAppStore(o: AppOptions) {
       case 'due_date':
       case 'deadline':
         state.picker = null;
-        await run({ do_date: 'task.setDoDate', due_date: 'task.setDueDate', deadline: 'task.setDeadline' }[p.kind], { date: value === 'clear' ? null : value });
+        await run({ do_date: 'task.setDoDate', due_date: 'task.setDueDate', deadline: 'task.setDeadline' }[p.kind], { date: value === 'clear' ? null : value }, p.target);
         return;
       case 'tags':
-        if (kind === 'tag') await run('task.setTags', { toggle: arg }); // [CMD-25] for one task or several
-        else if (kind === 'add') await run('task.setTags', { add: JSON.parse(arg) as string[] }); // [CMD-34]
+        if (kind === 'tag') await run('task.setTags', { toggle: arg }, p.target); // [CMD-25] for one task or several
+        else if (kind === 'add') await run('task.setTags', { add: JSON.parse(arg) as string[] }, p.target); // [CMD-34]
         return;
       case 'show-tag':
         state.picker = null;
-        await run('tag.show', { tag: value }); // [CMD-35]
+        await run('tag.show', { tag: value }, p.target); // [CMD-35]
         return;
       case 'move':
         state.picker = null;
-        await run('task.moveTo', kind === 'view' ? { view: arg } : kind === 'top' ? { task: null } : { task: arg });
+        await run('task.moveTo', kind === 'view' ? { view: arg } : kind === 'top' ? { task: null } : { task: arg }, p.target);
         return;
       case 'property':
-        state.picker = { kind: 'property-value', key: value };
+        state.picker = { kind: 'property-value', key: value, target: p.target };
         return;
       case 'property-value': {
         const prop = s.properties.find((x) => x.key === p.key);
@@ -1077,7 +1107,7 @@ export async function createAppStore(o: AppOptions) {
         let next: unknown;
         if (value === 'clear') next = null;
         else if (kind === 'opt' && prop.type === 'multi_select') {
-          await run('task.setProperty', { key: prop.key, toggle: arg }); // [CMD-25]
+          await run('task.setProperty', { key: prop.key, toggle: arg }, p.target); // [CMD-25]
           return;
         } else if (kind === 'opt') next = arg;
         else if (prop.type === 'duration') {
@@ -1087,7 +1117,7 @@ export async function createAppStore(o: AppOptions) {
         else if (prop.type === 'date') next = value;
         else next = arg;
         if (prop.type !== 'multi_select') state.picker = null;
-        await run(prop.key === 'priority' ? 'task.setPriority' : 'task.setProperty', { key: prop.key, value: next });
+        await run(prop.key === 'priority' ? 'task.setPriority' : 'task.setProperty', { key: prop.key, value: next }, p.target);
         return;
       }
     }
@@ -1226,7 +1256,7 @@ export async function createAppStore(o: AppOptions) {
   document.addEventListener('focusin', onFocusChange);
   document.addEventListener('focusout', () => setTimeout(onFocusChange));
 
-  // ---------------------------------------------------------------- dragging ([UI-18], [UI-19])
+  // ---------------------------------------------------------------- dragging ([UI-18], [UI-19]): drag.ts
 
   const changesText = (changes: Parameters<typeof dropToastText>[0]) =>
     dropToastText(changes, {
@@ -1255,79 +1285,13 @@ export async function createAppStore(o: AppOptions) {
     return out;
   }
 
-  function startDrag(id: string, x: number, y: number) {
-    state.entry = null; // [CMD-27] a drag ends the entry
-    if (!state.selection.includes(id)) select(id, 'replace');
-    const ids = [...new Set(navigable.value.map(taskOfKey))].filter((x): x is string => x !== null && state.selection.includes(x));
-    const origin = listRows.value.find((r) => r.kind === 'task' && r.id === id);
-    state.drag = {
-      ids, rows: draggedSubtree(listRows.value, ids), originDepth: origin?.kind === 'task' ? origin.depth : 0, startX: x, x, y,
-      over: null, targets: dropTargets(ids),
-    };
-  }
-
-  /** The pointer moved: over a sidebar view (its link's box), over the list (gap and row), or elsewhere. */
-  function dragOver(x: number, y: number, target: { viewId: string; x: number; y: number } | { gap: number; hovered: number; indent: number } | null) {
-    const d = state.drag;
-    if (!d) return;
-    d.x = x;
-    d.y = y;
-    if (!target) d.over = null;
-    else if ('viewId' in target) d.over = d.targets[target.viewId]?.ok ? { kind: 'view', ...target } : null;
-    else {
-      const drop = listDropAt(listRows.value, {
-        gap: target.gap, hovered: target.hovered, depth: d.originDepth + Math.round((x - d.startX) / target.indent),
-        manual: view.value?.sort.kind !== 'fields', dragged: d.rows, // [TREE-06]
-      });
-      d.over = drop ? { kind: 'list', drop } : null;
-    }
-  }
-
-  async function endDrag() {
-    const d = state.drag;
-    state.drag = null;
-    if (!d?.over) return;
-    if (d.over.kind === 'list') {
-      const { targetId, placement } = d.over.drop;
-      await run('task.dropOnTask', { taskIds: d.ids, targetId, placement });
-    } else {
-      state.selection = d.ids;
-      await run('task.moveTo', { view: d.over.viewId }); // [DROP-01] the same path as "Move to…"
-    }
-  }
-
-  function cancelDrag() {
-    state.drag = null;
-  }
-
-  const dragView = computed(() => {
-    const d = state.drag;
-    if (!d) return null;
-    const first = d.ids[0] ?? '';
-    const data = rowData.value.get(first);
-    const over = d.over;
-    const parentTitle = over?.kind === 'list' && over.drop.parentId ? (schema.value?.filter.tasks?.titleOf(over.drop.parentId) ?? '') : null;
-    const key = (id: string) => {
-      const k = registry.all().find((c) => c.id === id)?.keys?.[0];
-      return k ? formatKeys(k.keys, o.platform) : '';
-    };
-    const hint = over?.kind === 'list'
-      ? [
-          { text: over.drop.parentId ? 'Nest under' : 'Move to the top level' },
-          ...(parentTitle ? [{ text: parentTitle, strong: true, joined: true }] : []),
-          { text: view.value?.sort.kind === 'fields' ? 'this view is sorted, so only the parent changes' : 'move left or right to change depth' },
-          { text: `keyboard: ${['task.indent', 'task.outdent', 'task.moveUp', 'task.moveDown'].map(key).join(' ')}` },
-          { text: 'Esc cancels' },
-        ]
-      : [{ text: 'Drop on a view to make the task match it' }, { text: 'faded views can’t infer a value' }, { text: 'Esc cancels' }];
-    return {
-      ghost: { title: data?.title ?? '…', chips: data?.chips ?? [], count: d.ids.length, x: d.x + 12, y: d.y - 20 },
-      callout: over?.kind === 'view' ? { text: d.targets[over.viewId]?.text ?? '', x: over.x, y: over.y } : null,
-      hint,
-      list: { rows: d.rows, line: over?.kind === 'list' ? over.drop.line : null, newParentId: over?.kind === 'list' ? over.drop.parentId : null },
-      sidebar: { targets: Object.fromEntries(Object.entries(d.targets).map(([k, v]) => [k, v.ok])), overId: over?.kind === 'view' ? over.viewId : null },
-    };
-  });
+  const drag: DragDeps = {
+    state, registry, platform: o.platform, schema: () => schema.value, view: () => view.value, listRows: () => listRows.value,
+    navigable: () => navigable.value, rowData: () => rowData.value, select, dropTargets,
+    run: (id, args, ids) => run(id, args, on(ids)), // ADR 055: on the dragged tasks
+    selectTasks: (ids) => post(() => (state.selection = ids), 'Select'),
+  };
+  const dragView = computed(() => drawDrag(drag));
 
   // ---------------------------------------------------------------- view editor ([UI-20], [UI-21])
 
@@ -1485,16 +1449,15 @@ export async function createAppStore(o: AppOptions) {
 
   /** The Trash's buttons and menu run the same commands as its keys, on the row they belong to. */
   const trashActions = {
-    select: (id: string) => {
-      state.trash.selected = id;
-    },
+    // A click that selects joins the queue (ADR 055); a button acts on its own row.
+    select: (id: string) => post(() => (state.trash.selected = id), 'Select'),
     restore: (id: string) => {
-      state.trash.selected = id;
-      return run('trash.restore');
+      trashActions.select(id);
+      return run('trash.restore', undefined, onTrashRow(now(), id));
     },
     purge: (id: string) => {
-      state.trash.selected = id;
-      return run('trash.purge');
+      trashActions.select(id);
+      return run('trash.purge', undefined, onTrashRow(now(), id));
     },
     empty: () => run('trash.empty'),
   };
@@ -1641,7 +1604,7 @@ export async function createAppStore(o: AppOptions) {
   function runOnView(viewId: string, id: string): Promise<void> {
     const v = state.views.find((x) => x.id === viewId);
     if (!v) return Promise.resolve();
-    return enqueue(() => runNow(id, undefined, false, [], v), id);
+    return run(id, undefined, onView(v));
   }
 
   const viewActions = {
@@ -1772,10 +1735,14 @@ export async function createAppStore(o: AppOptions) {
 
   await refresh();
   return {
-    state, schema, view, listRows, rowData, sidebar, header, detail, registry, undo, context, run, runKey, refresh, loadRows, select,
+    state, core, schema, view, listRows, rowData, sidebar, header, detail, registry, undo, run, on, runKey, refresh, loadRows, select, openRow,
     selectView, saveRowEdit, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews, viewActions, tagActions, quick, countText, bulk, entry, entryRow, quickEntry, onPick, pickField, isEditing, toast, platform: o.platform,
     justShifted, answerAsk, viewNotice, openViewEditor, editorChange, openFromSidebar, editorLeave, saveView, closeScreen, openSettings, openTrash, openHelp, trashRows, trashActions, settingsSection, selectProperty, settingsActions,
-    editableProperties, builtinInherited, shortcutGroups, keyOf, lingerMs, startDrag, dragOver, endDrag, cancelDrag, dragView,
+    editableProperties, builtinInherited, shortcutGroups, keyOf, lingerMs, dragView,
+    startDrag: (id: string, x: number, y: number) => startDrag(drag, id, x, y),
+    dragOver: (x: number, y: number, target: DragPoint) => dragOver(drag, x, y, target),
+    endDrag: () => endDrag(drag),
+    cancelDrag: () => void (state.drag = null),
   };
 }
 

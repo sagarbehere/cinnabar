@@ -17,6 +17,29 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-02: R-22, pinned targets (ADR 055)
+
+- **Issue:** a queued command built its context when its turn came, from the live selection (`context()` defaulted to `state.selection`), while a click changed the selection at once, outside the queue. Notes typed in the detail pane, a row's checkbox, a key pressed before a click: each acted on the row clicked after it whenever the queue was busy. The three E2E tests in `queue.spec.ts` fail on the old code. The review listed five call sites; there were more: the UI actions a command calls (`startRename`, `setExpanded`, `promptNewTask`, `openPicker`), what is picked in a picker, and the answer to the [TREE-11] question all read the live selection inside the job.
+  - **Class:** a default argument that reads live state, evaluated later than the caller thinks (here, at the job's turn, not at the call); and state that one path changes in order (keys, through the queue) and another out of order (clicks).
+  - **Guidance change:** `runNow` and `context` take a required `Target`, so the type checker refuses a job without one, and the UI actions come from the same target (`uiFor`). `run`'s default is evaluated at the call, when the job is queued. Selecting clicks are posted. `docs/architecture.md` §1 and §3 name the two jobs that may resolve their target at their turn. For any deferred work: a default parameter that reads state is evaluated when the function runs, so pass what it needs when it is queued.
+  - **Commit:** the R-22 commit.
+- **Issue:** ADR 053 (accepted) said every job pins its target when it is queued, but a key can't be pinned at its press: a queued ↓ changes what the Enter after it acts on, and `runKey` resolved keys at their turn on purpose.
+  - **Class:** a rule written for "every job" without listing the jobs, and so without seeing the one that needs the opposite. It is the same class as the ADR 053 entry ("how would the code know?").
+  - **Guidance change:** ADR 055 amends decision 5 with the owner's answers: keys and the entry row resolve at their turn, and clicks join the queue so that is correct. For an ADR rule that says "every X": list the Xs in the code (`grep` the call sites) before accepting it.
+  - **Commit:** the R-22 commit.
+- **Issue:** the detail pane reset its text fields when its task changed. Text being typed when a queued ↓ moved the selection was compared with the new task on blur and saved there, or lost.
+  - **Class:** the same as the first issue, inside a component: edit state keyed to "the current prop" rather than to what it was made for.
+  - **Guidance change:** the pane keeps the id of the task being typed into and saves to it first when it changes. For any component that edits something: keep the id of what is being edited with the edit.
+  - **Commit:** the R-22 commit.
+- **Issue:** moving the drag code out of `store.ts` (it was over its size limit, so the change couldn't grow it) would have carried `dropTargets`' `JSON.stringify(…).includes('"sql"')` into a new file, which `arch:check` refuses (owner `hasRawSql`, R-05, not built yet). The moved `dragView` was also over the complexity limit.
+  - **Class:** guards working as intended: code moved into a new file meets every rule.
+  - **Guidance change:** none. `dropTargets` stays in the store until R-05 gives the check its owner, and `dragView` was split.
+  - **Commit:** the R-22 commit.
+- **Issue:** `verify:fast` failed: `target.ts` imported `taskOfKey` from `@cinnabar/ui`, whose index loads `.vue` files, so its unit test couldn't load. `linger.ts` had already met this and injects `now` instead, but nothing said so.
+  - **Class:** a constraint solved once in code and never written down.
+  - **Guidance change:** `docs/architecture.md` §2 (the app): a module with unit tests injects what it needs from ui. `onRows` takes `taskOf`.
+  - **Commit:** the R-22 commit.
+
 ## 2026-10-02: R-21, one serial queue (ADR 053)
 
 - **Issue:** ADR 053 (accepted) said a nested `enqueue` is "refused with an error", in the same paragraph that explains why a nested call can't be told from a key pressed during an `await`. Building it showed the refusal can't be detected, and that `inline` added nothing. Its decision 2 (callers get the error from `enqueue`'s promise) would have left unhandled rejections at every click and key.

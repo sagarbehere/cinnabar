@@ -113,8 +113,8 @@ export const row = (page: Page, title: string) => page.getByRole('treeitem').fil
 export async function syncedChange(page: Page, o: { title?: string; values?: Record<string, unknown> } = {}) {
   await page.evaluate(async ({ title, values }) => {
     type Storage = { query(q: unknown): Promise<{ id: string }[]>; mutate(ops: unknown[]): Promise<void> };
-    const todos = (window as unknown as { __todos: { context(): { core: { storage: Storage } }; refresh(): Promise<void> } }).__todos;
-    const storage = todos.context().core.storage;
+    const todos = (window as unknown as { __todos: { core: { storage: Storage }; refresh(): Promise<void> } }).__todos;
+    const storage = todos.core.storage;
     const [task] = await storage.query({ sql: 'SELECT id FROM task WHERE title = ?', params: [title] });
     await storage.mutate([{ type: 'update', table: 'task', id: task!.id, values: values ?? { notes: `synced ${Date.now()}` } }]);
     await todos.refresh();
@@ -124,6 +124,17 @@ export async function syncedChange(page: Page, o: { title?: string; values?: Rec
 /** [UI-73] Raises a storage fault as the database would report it, or clears it (`null`): the dev hook in `dev.ts`. */
 export async function storageFault(page: Page, kind: 'needs-newer-version' | 'other-version-open' | 'runtime' | 'sync' | null) {
   await page.evaluate((k) => (window as unknown as { __fault: (kind: string | null) => void }).__fault(k), kind);
+}
+
+/**
+ * Holds the app's serial queue, as a slow write would, until `releaseQueue` (the dev hook in `dev.ts`,
+ * ADR 055): input made meanwhile waits behind it. Release within 10 s, or the watchdog does (ADR 053).
+ */
+export async function holdQueue(page: Page) {
+  await page.evaluate(() => (window as unknown as { __holdQueue: () => void }).__holdQueue());
+}
+export async function releaseQueue(page: Page) {
+  await page.evaluate(() => (window as unknown as { __releaseQueue: () => void }).__releaseQueue());
 }
 
 /**

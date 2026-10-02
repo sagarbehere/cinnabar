@@ -54,8 +54,9 @@
 | [050](050-seed-datasets-live-in-core.md) | Seed datasets live in core and are built through its Tx functions | accepted |
 | [051](051-performance-budget-runs-alone.md) | The performance budget runs alone in the full run, and opening a view gets 150 ms | accepted |
 | [052](052-where-errors-are-shown.md) | Where errors are shown: a screen only without a database, a banner for storage faults, `report()` for the rest | accepted |
-| [053](053-one-serial-queue.md) | Input and commands run through one serial queue | accepted |
+| [053](053-one-serial-queue.md) | Input and commands run through one serial queue | accepted; amended by 055 |
 | [054](054-the-commit-hook-checks-verify-fast.md) | The commit hook checks that `verify:fast` passed on what is committed | accepted |
+| [055](055-pinned-targets.md) | A command acts on the target pinned when it was queued | accepted |
 
 ## Rules
 
