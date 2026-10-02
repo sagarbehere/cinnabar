@@ -53,6 +53,8 @@
 | [049](049-sync-test-harness-and-adapter-contract.md) | Testing on Evolu: an adapter contract, two-replica sync tests, and tests that read through core | accepted |
 | [050](050-seed-datasets-live-in-core.md) | Seed datasets live in core and are built through its Tx functions | accepted |
 | [051](051-performance-budget-runs-alone.md) | The performance budget runs alone in the full run, and opening a view gets 150 ms | accepted |
+| [052](052-where-errors-are-shown.md) | Where errors are shown: a screen only without a database, a banner for storage faults, `report()` for the rest | decisions 1–4 accepted; 5–7 proposed |
+| [053](053-one-serial-queue.md) | Input and commands run through one serial queue | proposed |
 
 ## Rules
 

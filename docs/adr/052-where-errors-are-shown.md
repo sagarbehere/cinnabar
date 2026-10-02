@@ -1,0 +1,55 @@
+# 052. Where errors are shown: a screen only without a database, a banner for storage faults, `report()` for the rest
+
+- Status: decisions 1–4 accepted (by owner, 2026-10-01, in conversation: Q14 of `docs/reviews/2026-10-01-decisions.md`, the recommendation the owner went with); decisions 5–7 proposed (2026-10-02)
+- Date: 2026-10-02
+
+## Context
+
+The app handles errors five ways (R-24 of `docs/reviews/2026-10-01-architecture-review.md`):
+- every command error becomes a toast with its raw message (`store.ts`), so an SQL or programmer error reaches the user verbatim;
+- three hand-written catches rethrow to a form;
+- silent fallbacks (`.catch(() => new Set())`), one of which is how [PROP-18] "needs repair" works, so a real query error looks like a view needing repair;
+- `console.warn` only;
+- any storage error replaces the whole window with "Storage error: {raw JSON}" (`App.vue`).
+
+The last one also hides a bug: Evolu clears `OtherBuildRunningError` when the other version closes, but `openEvoluWeb` forwards only non-null errors (`packages/storage/src/evolu/web.ts`), so a short wait locks the app until restart (bug 5 of the decisions file).
+
+## Decision
+
+Settled by Q14 (accepted):
+
+1. **The app is replaced only when there is no database to use:**
+   - opening failed;
+   - the data needs a newer version (`UnsupportedDbVersionError`): "Your data needs a newer version of Cinnabar.";
+   - another version has it open (`OtherBuildRunningError`): "Another version of Cinnabar has this data open. Close it to continue." This screen goes away by itself when the error clears, so the storage layer forwards the clearing too.
+2. **Any other storage error at runtime shows a banner** at the top of the window, until the app restarts: "Something went wrong saving your data. Recent changes may not be saved. Quit and reopen Cinnabar." The list stays visible and usable. The raw error goes to the console only. The banner is the one already used for "This window can't store data permanently", and both get a spec ID: **[UI-73]**.
+3. **Errors from commands go through one `report(error, { where })`** in the app. A `CoreError` becomes a toast, or a field error where a form asked for it. Anything else becomes a plain toast saying the action didn't finish; the raw error goes to the console.
+4. **Sync errors** (decrypt, protocol, relay quota) belong to the sidebar's sync status ([UI-03]) and are designed with Phase 4.
+
+Proposed (details the decisions file doesn't settle):
+
+5. **The plain toast's words:** "Couldn't finish “<command title>”. Nothing was changed." when the command's transaction didn't commit, which is every case today (a failed `mutate` writes nothing, ADR 049). The command title is the registry's, so it reads like the menus.
+6. **Which storage errors are which:** the storage adapter classifies them (`fatal: 'needs-newer-version' | 'other-version-open' | 'cannot-open'`, or `runtime`), so the app never reads Evolu's error types (R-17). A cleared error is forwarded as `null` for the kind it cleared.
+7. **"Needs repair" is a check, not a catch** ([PROP-18]): a view's filter is checked before it is queried (core's `viewNeedsRepair`, which the sidebar already uses for [PROP-12]), and a query that still throws goes to `report()`. A swallowed query error no longer passes for "needs repair".
+
+## Where this lives
+
+- `report()`: the app (`apps/app/src/report.ts`, a new module with unit tests), the "Reporting errors" row of `docs/architecture.md` §1.
+- The error classification: `packages/storage` (the adapter), so Evolu's details stay behind it (§2).
+- The fatal screen and the banner: `App.vue`, from state the store sets (no `document` in store state).
+- The texts that [UI-73] defines: core, next to the other spec'd wording (§1, "Wording a spec ID defines").
+
+## Sync impact
+
+None. It writes nothing.
+
+## Consequences
+
+- A storage fault no longer hides the user's tasks; a wait for another version recovers by itself.
+- A programmer error shows as "Couldn't finish …" instead of raw text; the details are in the console.
+- R-21's queue (ADR 053) reports through `report()`, so a write that fails or never completes is reported, never silent.
+- Tests: the adapter forwards an error and then `null`; each error kind maps to a screen, the banner or a toast; E2E [UI-73] with a dev hook that raises a storage error (the list stays, the banner shows), and one that raises and clears "another version" (the screen shows, then goes).
+
+## Revisit if
+
+Users keep working after the banner and lose data anyway; then a read-only mode (Q14's option 4) is worth designing.
