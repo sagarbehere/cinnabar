@@ -12,6 +12,8 @@ export default defineConfig({
   // ADR 048 (Q35): one retry that classifies a failure, never one that turns a run green.
   retries: 1,
   failOnFlakyTests: true,
+  // VISUAL_JSON: also write a JSON report there, so the run log can tell a flaky snapshot (ADR 048).
+  ...(process.env.VISUAL_JSON ? { reporter: [['list'], ['json', { outputFile: process.env.VISUAL_JSON }]] } : {}),
   use: { baseURL: `http://localhost:${port}` },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1 } }],
   webServer: {

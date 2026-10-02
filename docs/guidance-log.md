@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-02: ADR 048 decisions 7–9 (docs-only runs, retries)
+
+- **Issue:** the review found the flaky-step naming written twice with different conditions (`verify-fast.ts`, `verify-commit.ts`), the docs-only test written twice (`choose.ts`, `analysis.ts`), and the full run's docs plan inline in `verify-commit.ts`, untested. The test ids were also built in two places (`record.ts`, `runlog.ts`).
+  - **Class:** rules written inline in a script's entry point, where no test reaches them, and then copied into the other entry point.
+  - **Guidance change:** `stepName`, `fullRunSteps`, `docsOnly` and `testId` are each one tested function, used by both tiers. A new layer rule for scripts in `docs/architecture.md` §2: an entry point only wires, and its rules live in a tested module.
+  - **Commit:** the review-fix commit of ADR 048 decisions 7–9.
+
 ## 2026-10-02: R-36, the spec rule on CI
 
 - **Issue:** CI checked a whole push against all its commit messages joined, so one `no-spec-change:` line waived every commit in the push (bug 8 of the decisions file). `docs/phases.md` still described the hooks from before ADR 046 ("no pre-push hook").

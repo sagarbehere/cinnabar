@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { git } from './git';
-import { isCode, isDocs, isTestFile, pathKind, STORY_PACKAGES, storiesCanSee, type PathKind } from './paths';
+import { docsOnly, isCode, isTestFile, pathKind, STORY_PACKAGES, storiesCanSee, type PathKind } from './paths';
 
 describe('path kinds (ADR 046)', () => {
   it('product code: packages, apps, tokens, the app page and the Tauri shell', () => {
@@ -15,7 +15,6 @@ describe('path kinds (ADR 046)', () => {
       expect(isCode(p), p).toBe(false);
     }
     expect(isTestFile('tests/fixtures/dataset.ts')).toBe(true);
-    expect(isDocs('docs/adr/046-x.md')).toBe(true);
   });
 });
 
@@ -55,5 +54,12 @@ describe('what end-to-end tests a path can affect (ADR 048, decisions 4 and 5)',
     const cruiser = readFileSync(new URL('../../.dependency-cruiser.cjs', import.meta.url), 'utf8');
     const rule = /name: 'ui-allowed-deps'[\s\S]*?to: \{ path: '\^packages\/\(\?!([^)]*)\)'/.exec(cruiser);
     expect(rule?.[1]?.split('|').map((p) => p.replace(/\/$/, '')).sort()).toEqual([...STORY_PACKAGES].sort());
+  });
+
+  it('a change of only docs, and whether docs/spec is in it (ADR 048, Q23: one answer for both tiers)', () => {
+    expect(docsOnly(['docs/progress.md', 'docs/adr/048-x.md'])).toBe('docs');
+    expect(docsOnly(['docs/progress.md', 'docs/spec/ui.md'])).toBe('spec');
+    expect(docsOnly(['docs/progress.md', 'scripts/x.ts'])).toBe(null);
+    expect(docsOnly([])).toBe(null);
   });
 });

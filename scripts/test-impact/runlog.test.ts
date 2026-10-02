@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { resultsFromReport } from './runlog';
+import { join } from 'node:path';
+import { resultsFromReport, testId } from './runlog';
 
 // ADR 048, Q35: a test that failed and then passed on its retry is recorded as flaky, not passed.
 describe('the run log reads Playwright\'s report', () => {
@@ -22,5 +23,12 @@ describe('the run log reads Playwright\'s report', () => {
       ['tests/e2e/a.spec.ts:15', 'flaky', 200],
       ['tests/e2e/a.spec.ts:21', 'skipped', 100],
     ]);
+  });
+
+  it('one id for a test, from the recorder (an absolute path) and from the report (relative to its test folder)', () => {
+    const repo = join(import.meta.dirname, '../..');
+    expect(testId(join(repo, 'tests/e2e/a.spec.ts'), 5)).toBe('tests/e2e/a.spec.ts:5');
+    expect(testId('a.spec.ts', 5)).toBe('tests/e2e/a.spec.ts:5');
+    expect(testId('stories.spec.ts', 7, 'tests/visual')).toBe('tests/visual/stories.spec.ts:7');
   });
 });

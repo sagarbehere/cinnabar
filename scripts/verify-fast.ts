@@ -11,6 +11,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { hostname, tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { stepName } from './test-impact/analysis';
 import { choose } from './test-impact/choose';
 import { gather } from './test-impact/gather';
 import { budgetScale, FAST_BUDGET_SECONDS } from './test-impact/paths';
@@ -48,12 +49,18 @@ if (failedSteps.length === 0 && (choice.mode === 'some' || choice.mode === 'all'
   if (existsSync(json)) results = resultsFromReport(readFileSync(json, 'utf8'));
   rmSync(dir, { recursive: true, force: true });
   // ADR 048, Q35: a test that needed its retry fails the run, and is named as flaky.
-  const flaky = results.filter((r) => r.status === 'flaky');
-  for (const r of flaky) console.log(`verify:fast: FLAKY: ${r.id} “${r.title}” failed, then passed on its retry`);
-  if (!ok) failedSteps.push(flaky.length > 0 && !results.some((r) => r.status === 'failed') ? 'e2e (flaky)' : 'e2e');
+  for (const r of results.filter((x) => x.status === 'flaky')) console.log(`verify:fast: FLAKY: ${r.id} “${r.title}” failed, then passed on its retry`);
+  if (!ok) failedSteps.push(stepName('e2e', results));
 }
 const ranVisual = failedSteps.length === 0 && choice.visual && choice.mode !== 'docs';
-if (ranVisual && !run('visual snapshots (a change the stories can see)', 'npm', ['run', '-s', 'visual'])) failedSteps.push('visual');
+if (ranVisual) {
+  const dir = mkdtempSync(join(tmpdir(), 'verify-fast-visual-'));
+  const json = join(dir, 'visual.json');
+  const ok = run('visual snapshots (a change the stories can see)', 'npm', ['run', '-s', 'visual'], { VISUAL_JSON: json });
+  const visual = existsSync(json) ? resultsFromReport(readFileSync(json, 'utf8'), 'tests/visual') : [];
+  rmSync(dir, { recursive: true, force: true });
+  if (!ok) failedSteps.push(stepName('visual', visual));
+}
 
 const seconds = Math.round((Date.now() - started) / 1000);
 // ADR 045: held to its budget only when it chose some tests (running everything or nothing isn't)

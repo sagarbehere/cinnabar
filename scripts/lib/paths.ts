@@ -24,11 +24,6 @@ export function isCode(path: string): boolean {
 /** Where tests live: what counts as a test for spec IDs (spec-check, arch:check). */
 export const TEST_GLOBS = ['packages/*/src/**/*.test.ts', 'apps/*/src/**/*.test.ts', 'tests/**/*.{test,spec}.ts'];
 
-/** Only documentation: nothing under it is code or a test. */
-export function isDocs(path: string): boolean {
-  return path.startsWith('docs/');
-}
-
 /**
  * What a path is, for deciding which end-to-end tests it can affect (ADR 048, decision 4):
  * - `docs`, `spec`: documentation (`docs/spec/` holds the rules);
@@ -76,4 +71,14 @@ export function storiesCanSee(path: string): boolean {
   const kind = pathKind(path);
   if (kind === 'story' || kind === 'visual-test') return true;
   return STORY_REACH.test(path) && kind !== 'unit-test' && kind !== 'tooling';
+}
+
+/**
+ * [ADR 048, Q23] Whether a change is only documentation, and whether `docs/spec` is in it (a unit
+ * test reads it): `'spec'`, `'docs'`, or null when anything else changed (or nothing did).
+ */
+export function docsOnly(paths: readonly string[]): 'docs' | 'spec' | null {
+  const kinds = paths.map(pathKind);
+  if (kinds.length === 0 || !kinds.every((k) => k === 'docs' || k === 'spec')) return null;
+  return kinds.includes('spec') ? 'spec' : 'docs';
 }

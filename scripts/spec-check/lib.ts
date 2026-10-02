@@ -3,7 +3,7 @@
  * Pure functions only; file and git access live in scripts/spec-check.ts.
  */
 import { parse as parseYaml } from 'yaml';
-import { isCode, isTestFile } from '../lib/paths';
+import { isCode, isTestFile, pathKind } from '../lib/paths';
 
 export const AREAS = ['DATA', 'FILT', 'INV', 'VIEW', 'DROP', 'TREE', 'PROP', 'CMD', 'UI', 'SYNC', 'AGENT', 'EXP'] as const;
 
@@ -180,7 +180,7 @@ const VISUAL = /^visual-change:\s*\S+/m;
 
 export function checkDiff(changed: string[], message: string, strict: boolean): Report {
   const report: Report = { errors: [], warnings: [], info: [] };
-  const specChanged = changed.some((p) => p.startsWith('docs/spec/'));
+  const specChanged = changed.some((p) => pathKind(p) === 'spec');
   const adrChanged = changed.some((p) => p.startsWith('docs/adr/'));
   const testChanged = changed.some(isTestFile);
   const codeChanged = changed.some(isCode); // packages, apps and the Tauri shell (ADR 046, Q21)

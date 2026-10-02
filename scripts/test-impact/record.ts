@@ -10,6 +10,7 @@ import { git } from '../lib/git';
 import { addRanges, linesFromCoverage, toRanges, type CoverageEntry, type LineRanges, type LineSets, type MapContext } from './coverage';
 import type { ImpactMap, MapTest } from './choose';
 import { mapFile, pendingMapFile, rawDir } from './paths';
+import { testId } from './runlog';
 
 export const recording = (): boolean => process.env.TEST_IMPACT_RECORD === '1';
 
@@ -58,8 +59,7 @@ export async function recordTest(entries: CoverageEntry[], test: { file: string;
   const { executed, mappable: here, unreadable } = await linesFromCoverage(entries, ctx);
   addRanges(worker.mappable, toRanges(here));
   for (const f of unreadable) worker.unreadable.add(f);
-  const file = relative(repoRoot, test.file);
-  const record: MapTest = { id: `${file}:${test.line}`, file, title: test.title, lines: toRanges(executed) };
+  const record: MapTest = { id: testId(test.file, test.line), file: relative(repoRoot, test.file), title: test.title, lines: toRanges(executed) };
   mkdirSync(rawDir(), { recursive: true });
   // Named by id and title: tests made in one loop share a line (ADR 048).
   const name = createHash('sha1').update(`${record.id}\n${record.title}`).digest('hex');

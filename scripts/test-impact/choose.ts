@@ -1,7 +1,7 @@
 // ADR 042: which end-to-end tests a change can affect, from the coverage map. Pure: the caller
 // gathers the diff, the map and the test sources (see gather.ts). Every choice carries its reasons,
 // so `verify:fast` can show why it ran what it ran.
-import { pathKind, storiesCanSee } from '../lib/paths';
+import { docsOnly, pathKind, storiesCanSee } from '../lib/paths';
 import { inRanges, type LineRanges } from './coverage';
 import { MAX_MAP_AGE, MAX_SHARE } from './paths';
 import { codeAround, codeLines, type Around, type ChangeAt } from './syntax';
@@ -239,9 +239,9 @@ function wholeChoice(input: ChooseInput, visual: boolean): Choice | null {
   const all = (why: string): Choice => ({ mode: 'all', tests: [], files: [], chosen: total, total, visual, reasons: [why] });
   if (changes.length === 0) return { mode: 'none', tests: [], files: [], chosen: 0, total, visual: false, reasons: ['nothing changed'] };
   // ADR 048, Q23: only docs never runs end-to-end tests or snapshots; docs/spec adds the unit tests.
-  const kinds = changes.flatMap((c) => paths(c).map(pathKind));
-  if (kinds.every((k) => k === 'docs' || k === 'spec')) {
-    const unitTests = kinds.includes('spec');
+  const docs = docsOnly(changes.flatMap(paths));
+  if (docs) {
+    const unitTests = docs === 'spec';
     return { mode: 'docs', tests: [], files: [], chosen: 0, total, visual: false, unitTests, reasons: [unitTests ? 'only docs changed, docs/spec among them: the unit tests too' : 'only docs changed'] };
   }
   for (const c of changes) {

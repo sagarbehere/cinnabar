@@ -1,7 +1,7 @@
 // ADR 042, mechanism B: one JSON line per run of either tier, read by `npm run test:report` and by
 // the background run's checks for escapes (A) and flaky tests (C).
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { dirname, isAbsolute, relative, resolve } from 'node:path';
 import { runsLog } from './paths';
 
 export interface TestResult {
@@ -58,8 +58,19 @@ export function readRuns(): RunRecord[] {
 interface PwSpec { title: string; file: string; line: number; tests: { projectName: string; status?: string; results: { status: string; duration: number }[] }[] }
 interface PwSuite { title: string; specs?: PwSpec[]; suites?: PwSuite[] }
 
+const repoRoot = resolve(import.meta.dirname, '../..');
+
+/**
+ * A test's id, `tests/e2e/x.spec.ts:12`: what Playwright accepts to run just that test. The same
+ * from the recorder (an absolute path) and from a report (a path relative to its test folder).
+ */
+export function testId(file: string, line: number, testDir = 'tests/e2e'): string {
+  const path = isAbsolute(file) ? relative(repoRoot, file) : file.startsWith('tests/') ? file : `${testDir}/${file}`;
+  return `${path}:${line}`;
+}
+
 /** The tests in a Playwright JSON report: the last attempt decides the status, except that a retried pass is `flaky`. */
-export function resultsFromReport(json: string): TestResult[] {
+export function resultsFromReport(json: string, testDir = 'tests/e2e'): TestResult[] {
   const report = JSON.parse(json) as { suites?: PwSuite[] };
   const out: TestResult[] = [];
   const walk = (s: PwSuite, path: string[]) => {
@@ -67,8 +78,7 @@ export function resultsFromReport(json: string): TestResult[] {
       for (const t of spec.tests) {
         const last = t.results[t.results.length - 1];
         const status = t.status === 'flaky' ? 'flaky' : !last ? 'skipped' : last.status === 'passed' ? 'passed' : last.status === 'skipped' ? 'skipped' : 'failed';
-        const file = spec.file.startsWith('tests/') ? spec.file : `tests/e2e/${spec.file}`;
-        out.push({ id: `${file}:${spec.line}`, title: [...path, spec.title].join(' › '), project: t.projectName, status, duration: t.results.reduce((a, r) => a + r.duration, 0) });
+        out.push({ id: testId(spec.file, spec.line, testDir), title: [...path, spec.title].join(' › '), project: t.projectName, status, duration: t.results.reduce((a, r) => a + r.duration, 0) });
       }
     }
     for (const child of s.suites ?? []) walk(child, child.title && !child.title.endsWith('.ts') ? [...path, child.title] : path);

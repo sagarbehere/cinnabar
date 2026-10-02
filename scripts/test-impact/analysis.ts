@@ -1,7 +1,7 @@
 // ADR 042: the checks the background run makes after a full run, and the report's numbers.
 // Escapes (A): a test that failed in the full run although `verify:fast` didn't choose it.
 // Flaky tests (C): a test that failed and passed on the same code.
-import { pathKind } from '../lib/paths';
+import { docsOnly } from '../lib/paths';
 import type { RunRecord, TestResult } from './runlog';
 
 export interface EscapeCheck {
@@ -81,6 +81,9 @@ export interface Slower {
   usual: number;
 }
 
+/** A result whose duration is one attempt's: not skipped, not flaky (a flaky time is two attempts). */
+const timed = (r: TestResult) => r.status === 'passed' || r.status === 'failed';
+
 /**
  * [ADR 045] Tests of a full run that took more than `factor` times their usual time and more than
  * `minMs` longer. Usual: the median over the test's last 10 runs (same browser) in earlier full runs
@@ -91,14 +94,14 @@ export function slowerTests(full: RunRecord, earlier: readonly RunRecord[], fact
   for (const run of earlier) {
     if (run.tier !== 'full' || run.machine !== full.machine || run === full) continue;
     for (const r of run.results) {
-      if (r.status === 'skipped') continue;
+      if (!timed(r)) continue;
       const k = `${r.project}|${r.id}`;
       history.set(k, [...(history.get(k) ?? []), r.duration].slice(-10));
     }
   }
   const out: Slower[] = [];
   for (const r of full.results) {
-    if (r.status === 'skipped') continue;
+    if (!timed(r)) continue;
     const past = history.get(`${r.project}|${r.id}`) ?? [];
     if (past.length < 3) continue;
     const sorted = [...past].sort((a, b) => a - b);
@@ -118,9 +121,23 @@ export const slowest = (run: RunRecord | undefined, n = 10): TestResult[] =>
  * tests and the spec and docs checks, since a unit test reads docs/spec). Otherwise `full`.
  */
 export function fullRunPlan(paths: readonly string[]): 'skip' | 'unit' | 'full' {
-  const kinds = paths.map(pathKind);
-  if (kinds.length === 0 || !kinds.every((k) => k === 'docs' || k === 'spec')) return 'full';
-  return kinds.includes('spec') ? 'unit' : 'skip';
+  const docs = docsOnly(paths);
+  return docs === 'spec' ? 'unit' : docs === 'docs' ? 'skip' : 'full';
+}
+
+/** [ADR 048] The full run's steps for a plan, whether it records coverage, and how its record is marked. */
+export function fullRunSteps(plan: 'unit' | 'full'): { steps: string[]; recordCoverage: boolean; mode?: 'docs' } {
+  return plan === 'unit'
+    ? { steps: ['test', 'spec:check', 'docs:check'], recordCoverage: false, mode: 'docs' }
+    : { steps: ['verify:quick', 'e2e', 'visual'], recordCoverage: true };
+}
+
+/**
+ * [ADR 048, Q35] A failed step's name: `e2e (flaky)` (or `visual (flaky)`) when its tests failed only
+ * because some needed their retry, so a flake is never mistaken for a failure or an escape.
+ */
+export function stepName(step: string, results: readonly TestResult[]): string {
+  return !results.some((r) => r.status === 'failed') && results.some((r) => r.status === 'flaky') ? `${step} (flaky)` : step;
 }
 
 /** The commits whose full run passed, newest first. */

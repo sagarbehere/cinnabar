@@ -101,6 +101,7 @@ Imports are checked by `.dependency-cruiser.cjs`. These contracts go further: th
   - Holds UI state, wiring, and calls into core.
   - No SQL. No domain decisions. No writes to synced data except through commands and `maintenance()`. No `document` access in state modules (inject what they need, such as `isTextFocused`).
   - App state is read-only outside the store: components change it through store actions and commands, never by assignment.
+- **Scripts (`scripts/`).** An entry point (`scripts/*.ts`, run by npm) only wires: it reads files, runs commands and prints. Every rule it applies (what to run, how to name a result, what counts as passed) lives in a module beside it with unit tests, so the two tiers and the hooks share one copy.
 - **Tests.** They assert behaviour through public APIs: core's reads and `testing.ts` helpers, or the UI in E2E. They never query storage tables directly. Every spec rule has a unit test at the layer that owns it. An E2E test proves the wiring, but never stands alone.
 
 ---

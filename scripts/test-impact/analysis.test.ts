@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkEscapes, flakyTests, fullRunPlan, passedFullRuns, slowerTests } from './analysis';
+import { checkEscapes, flakyTests, fullRunPlan, fullRunSteps, passedFullRuns, slowerTests, stepName } from './analysis';
 import type { RunRecord, TestResult } from './runlog';
 
 const res = (id: string, status: TestResult['status'], project = 'chromium'): TestResult => ({ id, title: id, project, status, duration: 1000 });
@@ -36,6 +36,20 @@ describe('escapes and flaky tests (ADR 042, A and C)', () => {
     expect(flakyTests([full], new Date('2026-10-02T00:00:00Z')).map((f) => [f.id, f.failures])).toEqual([['tests/e2e/c.spec.ts:3', 1]]);
   });
 
+  it('a step that failed only because tests needed their retry is named flaky; a real failure is not (ADR 048, Q35)', () => {
+    expect(stepName('e2e', [res('a', 'passed'), res('b', 'flaky')])).toBe('e2e (flaky)');
+    expect(stepName('e2e', [res('a', 'failed'), res('b', 'flaky')])).toBe('e2e');
+    expect(stepName('visual', [res('s', 'flaky')])).toBe('visual (flaky)');
+    expect(stepName('verify:quick', [])).toBe('verify:quick');
+    // A flaky snapshot run is no snapshot escape: that needs the plain `visual` step.
+    expect(checkEscapes(run({ failedSteps: ['visual (flaky)'] }), [{ ...fast, ranVisual: false }]).visual).toBe(false);
+  });
+
+  it('the full run: everything with coverage recorded, or for docs/spec only the unit tests and checks, recorded as docs (ADR 048, Q23)', () => {
+    expect(fullRunSteps('full')).toEqual({ steps: ['verify:quick', 'e2e', 'visual'], recordCoverage: true });
+    expect(fullRunSteps('unit')).toEqual({ steps: ['test', 'spec:check', 'docs:check'], recordCoverage: false, mode: 'docs' });
+  });
+
   it('flaky: failed and passed on the same code (same tree), within the period', () => {
     const now = new Date('2026-10-02T00:00:00Z');
     const runs = [
@@ -65,5 +79,8 @@ describe('escapes and flaky tests (ADR 042, A and C)', () => {
     // b: 4× but only 3 s longer; new: no history yet.
     expect(slowerTests(now, [...past, vps], 3, 5000).map((s) => [s.id, s.usual])).toEqual([['tests/e2e/a.spec.ts:5', 2000]]);
     expect(slowerTests(now, past.slice(0, 2), 3, 5000)).toEqual([]); // fewer than 3 earlier runs
+    // A flaky result's time is two attempts: never compared, never history.
+    const flakyNow = run({ results: [{ ...r(30_000), status: 'flaky' as const }] });
+    expect(slowerTests(flakyNow, past, 3, 5000)).toEqual([]);
   });
 });

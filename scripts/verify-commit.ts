@@ -21,7 +21,7 @@ import { homedir, hostname } from 'node:os';
 import { join } from 'node:path';
 import { lastReviewDate, reportNames, reviewReminder } from './arch/periodic';
 import { git } from './lib/git';
-import { checkEscapes, flakyTests, fullRunPlan, passedFullRuns, slowerTests } from './test-impact/analysis';
+import { checkEscapes, flakyTests, fullRunPlan, fullRunSteps, passedFullRuns, slowerTests, stepName } from './test-impact/analysis';
 import { SLOWER_FACTOR, SLOWER_MIN_MS } from './test-impact/paths';
 import { discardMap, promoteMap } from './test-impact/record';
 import { appendRun, readRuns, resultsFromReport, type RunRecord } from './test-impact/runlog';
@@ -62,27 +62,28 @@ const started = Date.now();
 const out = openSync(log, 'w');
 const json = join(dir, `e2e-${sha.slice(0, 7)}.json`);
 rmSync(json, { force: true });
-const env = { ...process.env, ...(plan === 'full' ? { TEST_IMPACT_RECORD: '1' } : {}), E2E_PORT: '1520', VISUAL_PORT: '4667', E2E_JSON: json };
-// The steps of `npm run verify` (or, for docs/spec only, ADR 048), each run even when an earlier one
-// failed, so every result is known.
-const STEPS = plan === 'unit' ? ['test', 'spec:check', 'docs:check'] : ['verify:quick', 'e2e', 'visual'];
-const failedSteps = STEPS.filter((step) => spawnSync('npm', ['run', step], { cwd: dir, stdio: ['ignore', out, out], env }).status !== 0);
+const visualJson = join(dir, `visual-${sha.slice(0, 7)}.json`);
+rmSync(visualJson, { force: true });
+const run = fullRunSteps(plan === 'unit' ? 'unit' : 'full');
+const env = { ...process.env, ...(run.recordCoverage ? { TEST_IMPACT_RECORD: '1' } : {}), E2E_PORT: '1520', VISUAL_PORT: '4667', E2E_JSON: json, VISUAL_JSON: visualJson };
+// Each step runs even when an earlier one failed, so every result is known.
+const failedSteps = run.steps.filter((step) => spawnSync('npm', ['run', step], { cwd: dir, stdio: ['ignore', out, out], env }).status !== 0);
 const results = existsSync(json) ? resultsFromReport(readFileSync(json, 'utf8')) : [];
-// ADR 048, Q35: an end-to-end step that failed only because tests needed their retry is named so.
-const onlyFlaky = !results.some((r) => r.status === 'failed') && results.some((r) => r.status === 'flaky');
-const stepNames = failedSteps.map((step) => (step === 'e2e' && onlyFlaky ? 'e2e (flaky)' : step));
+const visualResults = existsSync(visualJson) ? resultsFromReport(readFileSync(visualJson, 'utf8'), 'tests/visual') : [];
+// ADR 048, Q35: a step that failed only because tests needed their retry is named so.
+const stepNames = failedSteps.map((step) => stepName(step, step === 'e2e' ? results : step === 'visual' ? visualResults : []));
 const seconds = Math.round((Date.now() - started) / 1000);
 const minutes = (seconds / 60).toFixed(1);
 const passed = failedSteps.length === 0;
 console.log(`verify:commit: ${sha.slice(0, 7)} ${passed ? 'PASSED' : `FAILED (${stepNames.join(', ')})`} in ${minutes} min`);
 // ADR 048: a failed end-to-end step's coverage stops at the failure (or is a flaky run's), so the old map stays.
 if (failedSteps.includes('e2e')) discardMap();
-else if (plan === 'full') console.log(promoteMap() ? 'verify:commit: coverage map updated' : 'verify:commit: no new coverage map was recorded, so the old one stays (see the log)');
+else if (run.recordCoverage) console.log(promoteMap() ? 'verify:commit: coverage map updated' : 'verify:commit: no new coverage map was recorded, so the old one stays (see the log)');
 
 // ADR 042: log the run, then look for escapes (A), flaky tests (C) and, ADR 045, tests that got slower (E).
 const record: RunRecord = {
   at: new Date().toISOString(), machine: hostname(), tier: 'full', tree: git(['rev-parse', `${sha}^{tree}`], { cwd: dir }), commit: sha,
-  ...(plan === 'unit' ? { mode: 'docs' as const } : {}), seconds, budget: 0, results, failedSteps: stepNames,
+  ...(run.mode ? { mode: run.mode } : {}), seconds, budget: 0, results, failedSteps: stepNames,
 };
 const runs = readRuns();
 appendRun(record);
@@ -91,7 +92,7 @@ if (esc.noFastRun) console.log('verify:commit: no `verify:fast` run tested this 
 for (const e of esc.escapes) console.log(`verify:commit: ESCAPE: ${e.id} (${e.project}) “${e.title}” failed but verify:fast didn’t choose it. Fix the chooser (scripts/test-impact/choose.ts) and add a test for it.`);
 if (esc.visual) console.log('verify:commit: ESCAPE: the snapshots failed, but verify:fast didn’t run them. Fix storiesCanSee (scripts/lib/paths.ts) or the chooser, and add a test for it.');
 for (const e of esc.webkitOnly) console.log(`verify:commit: WebKit only: ${e.id} “${e.title}” failed in WebKit, which verify:fast doesn’t run.`);
-for (const r of results.filter((x) => x.status === 'flaky')) console.log(`verify:commit: FLAKY: ${r.id} (${r.project}) “${r.title}” failed, then passed on its retry.`);
+for (const r of [...results, ...visualResults].filter((x) => x.status === 'flaky')) console.log(`verify:commit: FLAKY: ${r.id} (${r.project}) “${r.title}” failed, then passed on its retry.`);
 const failedIds = new Set(results.filter((r) => r.status === 'failed').map((r) => `${r.project}|${r.id}`));
 for (const f of flakyTests([...runs, record], new Date())) {
   if (failedIds.has(`${f.project}|${f.id}`)) console.log(`verify:commit: FLAKY: ${f.id} (${f.project}) “${f.title}” has failed and passed on the same code (${f.failures}× in 30 days).`);
