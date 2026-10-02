@@ -68,8 +68,17 @@ describe('ownership signatures (ADR 046)', () => {
 
   it('a doc comment right after another is flagged: one has lost its declaration (found three times on 2026-10-02)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'stacked-doc-comment');
-    const text = ['/** A. */', '/** B. */', 'const b = 1;', '/**', ' * C.', ' */', 'const c = 1;', '  /** D. */', '  d: 1,', '  /** E. */', '  e: 2,'].join('\n');
-    expect(scanFile('packages/core/src/x.ts', text, sig).hits.map((h) => h.line)).toEqual([2]);
+    const text = ['/** A. */', '/** B. */', 'const b = 1;', '/**', ' * C.', ' */', '/** C2. */', 'const c = 1;', '  /** D. */', '  d: 1,', '  /** E. */', '  e: 2,'].join('\n');
+    expect(scanFile('packages/core/src/x.ts', text, sig).hits.map((h) => h.line)).toEqual([2, 7]);
+    // What it must let through (review F8): other block comments before a doc comment.
+    const allowed = [
+      ['/* License: MIT */', '/** Doc. */', 'export const a = 1;'],
+      ['/*', ' * License header', ' */', '/** Doc. */', 'export const a = 1;'],
+      ['<script setup lang="ts">', '/* eslint-disable no-console -- a demo */', '/** Doc. */', 'const a = 1;'],
+      ['const a = 1; /* x */', '/** Doc. */', 'const b = 2;'],
+      ['/** One-liner. */', 'const a = 1;', '/** Next. */', 'const b = 2;'],
+    ];
+    for (const lines of allowed) expect(scanFile('packages/ui/src/x.vue', lines.join('\n'), sig).hits, lines.join(' | ')).toEqual([]);
   });
 
   it('core tests read through core, not storage.query (ADR 049)', () => {

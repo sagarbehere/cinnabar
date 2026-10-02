@@ -41,7 +41,7 @@ export function scanFile(file: string, text: string, signatures: Signature[]): S
   const lines = text.split('\n');
   lines.forEach((line, i) => {
     for (const s of applicable) {
-      if (!s.pattern.test(line) || (s.previous && !s.previous.test(lines[i - 1] ?? ''))) continue;
+      if (!s.pattern.test(line) || (s.context && !s.context(lines, i))) continue;
       const hit = { rule: `owner/${s.id}`, file, line: i + 1 };
       (excepted(lines, i, s.id) ? result.exceptions : result.hits).push(hit);
     }

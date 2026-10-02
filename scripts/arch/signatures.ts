@@ -9,8 +9,8 @@ export interface Signature {
   id: string;
   /** Matched line by line. */
   pattern: RegExp;
-  /** The line before must match this too (for a pattern that spans two lines). */
-  previous?: RegExp;
+  /** A further condition on the lines around a match (for a pattern that spans lines). */
+  context?: (lines: readonly string[], i: number) => boolean;
   /** Where the check applies (globs, from the repo root). */
   scope: string[];
   /** Files allowed to contain the pattern: the owner. */
@@ -33,6 +33,22 @@ export const CHECKER = ['scripts/arch/**', 'scripts/review/guard*'];
 export const EXCLUDED = ['**/node_modules/**', '**/dist/**', '**/generated/**'];
 /** Tests, stories and test helpers: only signatures with `includeTests` look at them. */
 export const TEST_CODE = ['**/*.test.ts', '**/*.story.vue', '**/stories/**', 'packages/*/src/testing.ts', 'packages/*/src/arbitraries.ts'];
+
+/**
+ * Whether line `i` comes straight after a doc comment: the line before closes a comment whose opener
+ * is a doc-comment opener at the start of its line. A license header, an eslint-disable comment or a
+ * short comment after code on the same line doesn't count.
+ */
+function afterDocComment(lines: readonly string[], i: number): boolean {
+  const prev = lines[i - 1] ?? '';
+  if (!/\*\/\s*$/.test(prev)) return false;
+  for (let j = i - 1; j >= 0; j--) {
+    const line = lines[j] as string;
+    const at = j === i - 1 ? line.lastIndexOf('/*', line.lastIndexOf('*/')) : line.lastIndexOf('/*');
+    if (at !== -1) return line.slice(0, at).trim() === '' && line.startsWith('/**', at);
+  }
+  return false;
+}
 
 export const SIGNATURES: Signature[] = [
   { id: 'locale-date-format', pattern: /\.toLocale(Date|Time)?String\(/, scope: PRODUCT, allowed: [], owner: 'the date formatters in packages/ui/src/logic/format.ts' },
@@ -68,7 +84,7 @@ export const SIGNATURES: Signature[] = [
   },
   { id: 'git-outside-lib', pattern: /\b(execFileSync|execFile|spawnSync|spawn|execSync|exec)\(\s*['"`]git\b/, scope: ['scripts/**/*.{ts,mjs}', 'tests/**/*.ts'], allowed: ['scripts/lib/git.ts', ...CHECKER], owner: 'git() in scripts/lib/git.ts', includeTests: true },
   {
-    id: 'stacked-doc-comment', pattern: /^\s*\/\*\*/, previous: /\*\/\s*$/, scope: EVERYTHING, allowed: CHECKER, includeTests: true,
+    id: 'stacked-doc-comment', pattern: /^\s*\/\*\*/, context: afterDocComment, scope: EVERYTHING, allowed: CHECKER, includeTests: true,
     owner: 'one doc comment per declaration: merge them, or move the code that came between them',
   },
   { id: 'suppression-without-reason', pattern: /(eslint|stylelint)-disable(-next-line|-line)?(?![^\n]*\s--\s+\S)|jscpd:ignore-start(?![^\n]*\s--\s+\S)/, scope: EVERYTHING, allowed: CHECKER, owner: 'a reason after " -- " (docs/architecture.md §7)', includeTests: true },
