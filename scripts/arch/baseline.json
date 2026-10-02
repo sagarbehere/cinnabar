@@ -16,7 +16,7 @@
   },
   "eslint/@typescript-eslint/no-floating-promises": {
     "apps/app/src/App.vue": 5,
-    "apps/app/src/store.ts": 11,
+    "apps/app/src/store.ts": 8,
     "packages/storage/src/evolu/adapter.ts": 1,
     "packages/storage/src/evolu/node.ts": 2,
     "packages/ui/src/components/DatePicker.vue": 1,

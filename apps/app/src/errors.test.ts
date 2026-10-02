@@ -1,6 +1,6 @@
 import { CoreError } from '@cinnabar/core';
 import { describe, expect, it, vi } from 'vitest';
-import { afterFault, NO_PROBLEMS, problemText } from './errors';
+import { afterFault, NO_PROBLEMS, problemReporter, problemText } from './errors';
 
 const fault = (kind: 'needs-newer-version' | 'other-version-open' | 'runtime' | 'sync') => ({ kind, detail: { type: kind } });
 
@@ -28,5 +28,15 @@ describe('where errors are shown (ADR 052)', () => {
     const raw = new Error('SQLITE_ERROR: no such column: x');
     expect(problemText(raw, 'Save view', log)).toBe('Couldn’t finish “Save view”.');
     expect(log).toHaveBeenCalledWith(raw);
+  });
+
+  it('[UI-73] the store’s reporter: a command’s title from its id; a list load that failed is toasted, never silent', () => {
+    const toast = vi.fn();
+    const log = vi.fn();
+    const r = problemReporter({ titleOf: (id) => ({ 'view.save': 'Save view' })[id] ?? id, toast, log });
+    expect(r.problemOf(new Error('x'), 'view.save')).toBe('Couldn’t finish “Save view”.');
+    r.listProblem(new Error('no such column'));
+    expect(toast).toHaveBeenCalledWith('Couldn’t finish “Show the list”.');
+    expect(log).toHaveBeenCalledTimes(2);
   });
 });

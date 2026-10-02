@@ -17,7 +17,7 @@ import {
   type RuleCheck, type RuleRow, type HelpPageKey, type SettingsSection, type SettingsView, type SettingsViewGroup, type ThemePreference, type TypePreview, type ViewDraft,
 } from '@cinnabar/ui';
 import { computed, reactive, shallowRef, watch } from 'vue';
-import { problemText } from './errors';
+import { problemReporter } from './errors';
 import { lingerTimers, statusChanged, type Linger } from './linger';
 
 export type PickerKind =
@@ -293,6 +293,9 @@ export async function createAppStore(o: AppOptions) {
   }
 
   // Any change to the data, local or synced, refreshes the view ([SYNC-03]).
+  // [UI-73] What a failed command or list load says (ADR 052); never silent.
+  const { problemOf, listProblem } = problemReporter({ titleOf: (id) => registry.get(id)?.title ?? id, toast: (m) => toast(m), log: (e) => console.error(e) });
+
   const changeSignal = {
     sql: `SELECT (SELECT max(updatedAt) FROM task) a, (SELECT count(*) FROM task) b, (SELECT max(updatedAt) FROM task_tag) c,
       (SELECT max(updatedAt) FROM task_prop) d, (SELECT max(updatedAt) FROM view) e, (SELECT max(updatedAt) FROM property_def) f,
@@ -304,7 +307,7 @@ export async function createAppStore(o: AppOptions) {
     const sig = JSON.stringify(rows);
     if (sig === lastSignal) return;
     lastSignal = sig;
-    void refresh();
+    refresh().catch(listProblem);
   });
 
   // ---------------------------------------------------------------- derived for rendering
@@ -553,8 +556,6 @@ export async function createAppStore(o: AppOptions) {
     return queue;
   }
 
-  /** [UI-73] What a failed command says, in a toast or under a form's field (ADR 052). */
-  const problemOf = (error: unknown, id: string) => problemText(error, registry.get(id)?.title ?? id, (e) => console.error(e));
 
   async function runNow(id: string, args?: unknown, rethrow = false, selection?: readonly string[], onView?: View) {
     // A command for the list (from the palette or a key) first goes back to it from the Trash or Help.
@@ -805,7 +806,7 @@ export async function createAppStore(o: AppOptions) {
 
   /** [UI-57] A right-click on a sidebar view opens it; the menu then acts on the open view. */
   function onViewContext(id: string) {
-    if (id !== state.viewId) void selectView(id);
+    if (id !== state.viewId) selectView(id).catch(listProblem);
   }
 
   /** [UI-57] The sidebar's right-click menu for the open view, from the registry. */
@@ -1203,7 +1204,7 @@ export async function createAppStore(o: AppOptions) {
 
   function expireLinger(entry: Linger) {
     if (!entry.announced) toast(`Added to ${entry.destination}`);
-    void loadOutline();
+    loadOutline().catch(listProblem);
   }
 
   /**

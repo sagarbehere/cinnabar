@@ -35,3 +35,12 @@ export function problemText(error: unknown, command: string, log: (error: unknow
   log(error);
   return couldNotFinish(command);
 }
+
+/**
+ * The store's two ways of saying a command or the list failed: `problemOf` gives the text (for a
+ * toast or a form's field), `listProblem` toasts it for work outside a command (a refresh).
+ */
+export function problemReporter(o: { titleOf: (id: string) => string; toast: (message: string) => void; log: (error: unknown) => void }) {
+  const problemOf = (error: unknown, id: string) => problemText(error, o.titleOf(id), o.log);
+  return { problemOf, listProblem: (error: unknown) => o.toast(problemOf(error, 'Show the list')) };
+}

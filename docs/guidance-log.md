@@ -27,6 +27,10 @@ Read this file when a session starts. The reviewer before each push checks that 
   - **Class:** test data not made the way the app makes it (pattern G), made possible by a double cast.
   - **Guidance change:** the helper gives `chip_props`. A cast through `unknown` in test data is a smell worth a check: none added yet (one case); if another shows up, a signature for `as unknown as` in tests.
   - **Commit:** the R-24 commit.
+- **Issue:** the review found that removing the catches let a failing query reject `refresh()`, which the storage subscription started with `void`: an unhandled rejection, seen by nobody (F1). Two other `void` calls (`selectView`, `loadOutline`) had the same shape.
+  - **Class:** removing an error swallow without following every caller: a `void` in front of a call that could never fail before now hides a failure.
+  - **Guidance change:** the three calls go to `listProblem` (a toast, ADR 052). When a function stops swallowing, search its callers for `void`. The `no-floating-promises` rule allows `void`; R-24 suggested disallowing it, which is a rule change for the owner (proposed in this session's summary).
+  - **Commit:** the R-24 review-fix commit.
 
 ## 2026-10-02: a commit after a failed `verify:fast`, and a wait longer than its test
 
