@@ -41,6 +41,26 @@ test.describe('pinned targets, with the queue held as a slow write would hold it
     }
   });
 
+  test('[CMD-44] text being typed stays with its task when a queued key moves the pane to another task', async ({ app: page }) => {
+    const notes = taskPane(page).getByRole('textbox', { name: 'Notes' });
+    const title = taskPane(page).getByRole('textbox', { name: 'Title' });
+    for (const [task, text] of [['Send invoice', 'Attach the timesheet'], ['Call electrician about the inverter', 'Ask about the warranty']] as const) { // twice (pattern J)
+      await row(page, task).dblclick();
+      await expect(title).toHaveValue(task);
+      await page.getByRole('tree').focus(); // the key goes to the list, not a field
+      await holdQueue(page);
+      await page.keyboard.press('ArrowUp'); // queued: it moves the selection only after the notes are typed
+      await notes.click();
+      await notes.fill(text);
+      await releaseQueue(page);
+      await expect(title).not.toHaveValue(task); // the pane moved on while the field had focus
+      await expect(notes).not.toHaveValue(text);
+      await row(page, task).click();
+      await expect(title).toHaveValue(task);
+      await expect(notes).toHaveValue(text);
+    }
+  });
+
   test('[CMD-44] [CMD-47] a key pressed before a click acts on what was selected when it was pressed', async ({ app: page }) => {
     await row(page, 'Send invoice').click();
     await holdQueue(page);
