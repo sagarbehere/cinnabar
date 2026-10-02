@@ -1,6 +1,6 @@
 # 042. Tests in two tiers: affected tests before a commit, everything after; tests chosen by recorded coverage
 
-- Status: accepted (by owner, 2026-10-01, in conversation: mechanisms A–E, Chromium only before a commit, a map at most 20 commits old, everything when more than 50% is chosen); amended by ADR 045 (no total time budget for the full run; tests that get slower are reported); amended by ADR 048 (the chooser's holes, docs-only runs, retries)
+- Status: accepted (by owner, 2026-10-01, in conversation: mechanisms A–E, Chromium only before a commit, a map at most 20 commits old, everything when more than 50% is chosen); amended by ADR 045 (no total time budget for the full run; tests that get slower are reported); amended by ADR 048 (the chooser's holes, docs-only runs, retries); amended by ADR 051 (the performance budget runs alone, in the full run only)
 - Date: 2026-10-01
 - Amends: the owner's rule of 2026-09-29 in CLAUDE.md (when a full `npm run verify` must pass)
 

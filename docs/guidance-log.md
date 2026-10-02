@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-02: the performance budget in the full run (ADR 051)
+
+- **Issue:** the full run of `d8f7879` failed on `tests/perf/budget.test.ts` alone ([UI-36]: 108 ms against 100 ms, ~82 ms alone), so no full run could pass. The same test had failed twice in `npm test` during R-40 step 3, and the proposal to run it alone (the R-40 step 3 entry) was still waiting.
+  - **Class:** a time budget checked in a tier that runs it beside other work, so it measures the load; and a known proposal left open until it blocked the session-end rule.
+  - **Guidance change:** ADR 051 (the owner's decision): the budget runs in `npm run test:perf`, a full-run step of its own, and [UI-36] is 150 ms. A test checks that `npm run verify` and `fullRunSteps` list the same steps. For a proposal about a guard that has already misfired, raise it with the owner at the start of the next session, not at the end.
+  - **Commit:** the ADR 051 commit.
+
 ## 2026-10-02: R-41 (one helper per job in tests and scripts)
 
 - **Issue:** the same E2E helpers lived in 33 spec files (the platform modifier) or two or three (pin as view, open with linger, the task pane, found three different ways); scripts had three medians that disagreed on even counts, three 30-day windows, and spec-ID patterns of different strictness (R-41). `TEST_GLOBS` counted `apps/*/src` unit tests that Vitest would never have run.
@@ -62,8 +69,8 @@ Read this file when a session starts. The reviewer before each push checks that 
   - **Commit:** the R-40 step 3 commit.
 - **Issue:** `tests/perf/budget.test.ts` failed twice inside `npm test` (128 ms against a 100 ms budget) while the background full run was going, and passed alone; the bench showed the same 70 ms before and after the change.
   - **Class:** a time budget checked in a tier that, by design (ADR 042), runs while the other tier loads the machine.
-  - **Guidance change:** **proposal to the owner:** run the performance budget only in the full run's own step, where nothing else runs at the same time (or have it retry once and fail only if both runs exceed the budget). Until then, a budget failure in `verify:fast` while a full run is going is rerun alone before it counts.
-  - **Commit:** none yet (a proposal).
+  - **Guidance change:** **proposal to the owner:** run the performance budget only in the full run's own step, where nothing else runs at the same time (or have it retry once and fail only if both runs exceed the budget). Until then, a budget failure in `verify:fast` while a full run is going is rerun alone before it counts. **Decided 2026-10-02:** ADR 051 (alone in the full run, 150 ms).
+  - **Commit:** the ADR 051 commit.
 
 ## 2026-10-02: R-40 step 2 (the adapter contract)
 

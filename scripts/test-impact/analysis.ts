@@ -125,11 +125,11 @@ export function fullRunPlan(paths: readonly string[]): 'skip' | 'unit' | 'full' 
   return docs === 'spec' ? 'unit' : docs === 'docs' ? 'skip' : 'full';
 }
 
-/** [ADR 048] The full run's steps for a plan, whether it records coverage, and how its record is marked. */
+/** [ADR 048, ADR 051] The full run's steps for a plan (the performance budget in a step of its own, so nothing runs beside it), whether it records coverage, and how its record is marked. */
 export function fullRunSteps(plan: 'unit' | 'full'): { steps: string[]; recordCoverage: boolean; mode?: 'docs' } {
   return plan === 'unit'
     ? { steps: ['test', 'spec:check', 'docs:check'], recordCoverage: false, mode: 'docs' }
-    : { steps: ['verify:quick', 'test:evolu', 'e2e', 'visual'], recordCoverage: true };
+    : { steps: ['verify:quick', 'test:perf', 'test:evolu', 'e2e', 'visual'], recordCoverage: true };
 }
 
 /**

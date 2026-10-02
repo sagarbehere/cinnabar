@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { checkEscapes, flakyTests, fullRunPlan, fullRunSteps, passedFullRuns, slowerTests, stepName } from './analysis';
 import type { RunRecord, TestResult } from './runlog';
@@ -45,9 +46,14 @@ describe('escapes and flaky tests (ADR 042, A and C)', () => {
     expect(checkEscapes(run({ failedSteps: ['visual (flaky)'] }), [{ ...fast, ranVisual: false }]).visual).toBe(false);
   });
 
-  it('the full run: everything with coverage recorded, or for docs/spec only the unit tests and checks, recorded as docs (ADR 048, Q23)', () => {
-    expect(fullRunSteps('full')).toEqual({ steps: ['verify:quick', 'test:evolu', 'e2e', 'visual'], recordCoverage: true });
+  it('the full run: everything with coverage recorded, the performance budget in a step of its own (ADR 051), or for docs/spec only the unit tests and checks, recorded as docs (ADR 048, Q23)', () => {
+    expect(fullRunSteps('full')).toEqual({ steps: ['verify:quick', 'test:perf', 'test:evolu', 'e2e', 'visual'], recordCoverage: true });
     expect(fullRunSteps('unit')).toEqual({ steps: ['test', 'spec:check', 'docs:check'], recordCoverage: false, mode: 'docs' });
+  });
+
+  it('`npm run verify` runs the same steps as the full run, in the same order (ADR 051)', () => {
+    const verify: string = JSON.parse(readFileSync('package.json', 'utf8')).scripts.verify;
+    expect(verify.split(' && ').map((s) => s.replace(/^npm run /, ''))).toEqual(fullRunSteps('full').steps);
   });
 
   it('flaky: failed and passed on the same code (same tree), within the period', () => {

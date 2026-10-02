@@ -27,6 +27,9 @@ export const TEST_GLOBS = ['packages/*/src/**/*.test.ts', 'apps/*/src/**/*.test.
 /** The unit tests Vitest runs (`vitest.config.ts`): every `.test.ts` of TEST_GLOBS, and the scripts' own. */
 export const UNIT_TEST_GLOBS = ['packages/*/src/**/*.test.ts', 'apps/*/src/**/*.test.ts', 'scripts/**/*.test.ts', 'tests/**/*.test.ts'];
 
+/** The performance budget ([UI-36], [UI-37]): left out of the unit tests, run alone by `npm run test:perf` in the full run (ADR 051). */
+export const PERF_TEST_GLOBS = ['tests/perf/**/*.test.ts'];
+
 /**
  * What a path is, for deciding which end-to-end tests it can affect (ADR 048, decision 4):
  * - `docs`, `spec`: documentation (`docs/spec/` holds the rules);
