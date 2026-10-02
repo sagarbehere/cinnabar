@@ -36,7 +36,7 @@ Read `docs/architecture.md` (who owns what, what each layer may contain, one way
 - npm 11 blocks dependency install scripts until approved: `npm install-scripts ls`, then `approve` or `deny`. Approvals live in package.json `allowScripts` and are pinned to exact versions.
 
 ## Commands
-npm run verify (everything below) | npm run verify:fast (before a commit, ADR 042) | npm run verify:quick (all but E2E and visual) | npm run verify:commit (full verify of a commit in ~/cinnabar-verify, records the coverage map) | npm run test:report (test health, ADR 042) | npm test | npm run e2e | npm run visual (-- --update) | npm run story | npm run dev
+npm run verify (everything below) | npm run verify:fast (before a commit, ADR 042) | npm run verify:quick (all but the Evolu run, E2E and visual) | npm run test:evolu (core tests again on Evolu, ADR 049) | npm run verify:commit (full verify of a commit in ~/cinnabar-verify, records the coverage map) | npm run test:report (test health, ADR 042) | npm test | npm run e2e | npm run visual (-- --update) | npm run story | npm run dev
 npm run arch:check (structural checks vs the ratchet baseline, ADR 046) | npm run arch:ratchet (lower the baseline after a fix) | npm run review:record -- <result.json> (store the review of the unpushed work, ADR 047)
 npm run spec:check | npm run phase:exit | npm run docs:gen | npm run docs:check | npm run gen | npm run bench | npm run schema:snapshot
 macOS app: `cd apps/app && npx tauri build --debug --bundles app` (or `npx tauri dev`).

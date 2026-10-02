@@ -17,6 +17,17 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-02: R-40 step 3 (core tests on Evolu)
+
+- **Issue:** the first run of the command tests on Evolu failed [CMD-11]: the test inserted a view with the id `'deadlines'`, which the stand-in accepted and Evolu refuses (ids are 22 base64url characters).
+  - **Class:** test data not made the way the app makes it (pattern G), hidden by a stand-in more lenient than the real store.
+  - **Guidance change:** the view is made through `createViewTx`. Running the same tests on Evolu (`npm run test:evolu`, in the full run) is the guard; the contract suite could also refuse non-Evolu ids in the stand-in, if this recurs.
+  - **Commit:** the R-40 step 3 commit.
+- **Issue:** `tests/perf/budget.test.ts` failed twice inside `npm test` (128 ms against a 100 ms budget) while the background full run was going, and passed alone; the bench showed the same 70 ms before and after the change.
+  - **Class:** a time budget checked in a tier that, by design (ADR 042), runs while the other tier loads the machine.
+  - **Guidance change:** **proposal to the owner:** run the performance budget only in the full run's own step, where nothing else runs at the same time (or have it retry once and fail only if both runs exceed the budget). Until then, a budget failure in `verify:fast` while a full run is going is rerun alone before it counts.
+  - **Commit:** none yet (a proposal).
+
 ## 2026-10-02: R-40 step 2 (the adapter contract)
 
 - **Issue:** twice in one day I inserted a function between another function and its doc comment (`schema.ts`, then `export.ts`), and three older files had the same shape (`tasks.ts`, `adapter.ts` twice, `store.ts`): a doc comment followed straight by another, so one describes the wrong thing.

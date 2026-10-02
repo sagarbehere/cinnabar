@@ -129,7 +129,7 @@ export function fullRunPlan(paths: readonly string[]): 'skip' | 'unit' | 'full' 
 export function fullRunSteps(plan: 'unit' | 'full'): { steps: string[]; recordCoverage: boolean; mode?: 'docs' } {
   return plan === 'unit'
     ? { steps: ['test', 'spec:check', 'docs:check'], recordCoverage: false, mode: 'docs' }
-    : { steps: ['verify:quick', 'e2e', 'visual'], recordCoverage: true };
+    : { steps: ['verify:quick', 'test:evolu', 'e2e', 'visual'], recordCoverage: true };
 }
 
 /**

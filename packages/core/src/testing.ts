@@ -1,7 +1,9 @@
 // Test support for core (not exported from index.ts): an in-memory SQLite adapter with a fixed clock.
 import type { TaskRow } from '@cinnabar/filter';
-import type { Row, TableName } from '@cinnabar/storage/adapter';
+import type { Row, StorageAdapter, TableName } from '@cinnabar/storage/adapter';
+import { openEvoluNode } from '@cinnabar/storage/evolu/node';
 import { createSqliteAdapter, type SqliteAdapter } from '@cinnabar/storage/sqlite';
+import { tmpdir } from 'node:os';
 import { createContext, type Clock, type CoreContext } from './context';
 import { getTask, loadSchema, queryTasks, type Schema } from './query';
 import { createPropertyTx, createTaskTx, inTx, type NewTask } from './tasks';
@@ -14,18 +16,21 @@ export function testClock(start = Date.UTC(2026, 8, 27, 9, 0, 0)): Clock {
   return { now: () => new Date((t += 1000)).toISOString(), today: () => TODAY };
 }
 
-export interface TestCore {
+export interface TestCore<S extends StorageAdapter = StorageAdapter> {
   ctx: CoreContext;
-  storage: SqliteAdapter;
+  storage: S;
   warnings: string[];
   schema(): Promise<Schema>;
   /** Creates a task and returns its id. */
   task(input: NewTask): Promise<string>;
 }
 
-export function createTestCore(o: { device?: string; nodeId?: string; clock?: Clock } = {}): TestCore {
-  const clock = o.clock ?? testClock();
-  const storage = createSqliteAdapter({ now: clock.now, ...(o.nodeId ? { nodeId: o.nodeId } : {}) });
+interface CoreOptions {
+  device?: string;
+  clock?: Clock;
+}
+
+function coreOn<S extends StorageAdapter>(storage: S, o: CoreOptions, clock: Clock): TestCore<S> {
   const warnings: string[] = [];
   const ctx = createContext({ storage, device: o.device ?? 'mac-studio', clock, logger: { warn: (m) => warnings.push(m) } });
   const schema = () => loadSchema(ctx);
@@ -44,6 +49,30 @@ export function createTestCore(o: { device?: string; nodeId?: string; clock?: Cl
     },
   };
 }
+
+/** A core on the SQLite stand-in, synchronously: the default for unit tests. */
+export function createTestCore(o: CoreOptions & { nodeId?: string } = {}): TestCore<SqliteAdapter> {
+  const clock = o.clock ?? testClock();
+  return coreOn(createSqliteAdapter({ now: clock.now, ...(o.nodeId ? { nodeId: o.nodeId } : {}) }), o, clock);
+}
+
+/** The adapters a test can run on (ADR 049, decision 3). */
+export type TestAdapter = 'sqlite' | 'evolu';
+
+/** A core on the given adapter; Evolu runs in Node, in memory, with no relay. */
+export async function openTestCore(o: CoreOptions & { adapter?: TestAdapter } = {}): Promise<TestCore> {
+  const clock = o.clock ?? testClock();
+  if (o.adapter !== 'evolu') return createTestCore(o);
+  const { adapter } = await openEvoluNode({ appName: 'core-test', relays: [], dir: tmpdir(), memoryOnly: true });
+  return coreOn(adapter, o, clock);
+}
+
+/**
+ * [ADR 049] The core for tests that run on both adapters: the Vitest project `evolu` sets
+ * TEST_ADAPTER=evolu and runs them again on Evolu (vitest.config.ts).
+ */
+export const testCore = (o: CoreOptions = {}): Promise<TestCore> =>
+  openTestCore({ ...o, adapter: process.env.TEST_ADAPTER === 'evolu' ? 'evolu' : 'sqlite' });
 
 /** Adds the properties from the Paper mocks: priority, energy, estimate, context. */
 export async function addMockProperties(t: TestCore): Promise<void> {

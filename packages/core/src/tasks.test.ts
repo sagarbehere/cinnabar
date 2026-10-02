@@ -5,14 +5,14 @@ import {
   addTagTx, completeTaskTx, createPropertyTx, deleteTaskTx, indentTx, inTx, moveTaskTx, openDescendantIds, outdentTx,
   removeTagTx, setPropertyTx, setTagsTx, tagsOf, taskPropId, taskTagId, trashedBranch, updateTaskTx,
 } from './tasks';
-import { addMockProperties, childTitles, createTestCore, liveTasks, optionId, readTask, storedRows } from './testing';
+import { addMockProperties, childTitles, testCore, liveTasks, optionId, readTask, storedRows } from './testing';
 
 const children = childTitles;
 const row = readTask;
 
 describe('task fields', () => {
   it('[DATA-05] requires a non-empty title', async () => {
-    const t = createTestCore();
+    const t = await testCore();
     await expect(t.task({ title: '   ' })).rejects.toThrow('A task needs a title.');
     const id = await t.task({ title: '  Buy milk ' });
     expect((await row(t, id)).title).toBe('Buy milk');
@@ -20,7 +20,7 @@ describe('task fields', () => {
   });
 
   it('[DATA-06] status is open or done', async () => {
-    const t = createTestCore();
+    const t = await testCore();
     const id = await t.task({ title: 'x' });
     expect((await row(t, id)).status).toBe('open');
     await expect(inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, id, { status: 'paused' }))).rejects.toThrow(/open or done/);
@@ -30,7 +30,7 @@ describe('task fields', () => {
   });
 
   it('[DATA-07] completed_at is set when leaving open and cleared on reopen', async () => {
-    const t = createTestCore();
+    const t = await testCore();
     const id = await t.task({ title: 'x' });
     expect((await row(t, id)).completed_at).toBeNull();
     await inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, id, { status: 'done' }));
@@ -43,7 +43,7 @@ describe('task fields', () => {
   });
 
   it('[DATA-02] date fields are floating YYYY-MM-DD dates, stored as given', async () => {
-    const t = createTestCore();
+    const t = await testCore();
     const id = await t.task({ title: 'x', do_date: '2026-09-27', due_date: '2026-10-01', deadline: '2026-12-31' });
     expect(await row(t, id)).toMatchObject({ do_date: '2026-09-27', due_date: '2026-10-01', deadline: '2026-12-31' });
     await expect(t.task({ title: 'y', do_date: '2026-09-27T10:00:00Z' })).rejects.toThrow(/YYYY-MM-DD/);
@@ -51,7 +51,7 @@ describe('task fields', () => {
   });
 
   it('[DATA-10] do_time is optional and HH:MM', async () => {
-    const t = createTestCore();
+    const t = await testCore();
     const id = await t.task({ title: 'x', do_time: '17:30' });
     expect((await row(t, id)).do_time).toBe('17:30');
     expect((await row(t, await t.task({ title: 'y' }))).do_time).toBeNull();
@@ -60,7 +60,7 @@ describe('task fields', () => {
   });
 
   it('[DATA-09] every mutation records updated_by; creation records created_by', async () => {
-    const mac = createTestCore({ device: 'mac-studio' });
+    const mac = await testCore({ device: 'mac-studio' });
     const id = await mac.task({ title: 'x' });
     expect(await row(mac, id)).toMatchObject({ created_by: 'mac-studio', updated_by: 'mac-studio' });
     const hermes = { ...mac.ctx, device: 'hermes' };
@@ -76,14 +76,14 @@ describe('task fields', () => {
 
 describe('tags', () => {
   it('[DATA-08] tags are stored lowercase without a leading #', async () => {
-    const t = createTestCore();
+    const t = await testCore();
     const id = await t.task({ title: 'x', tags: ['#Work', 'Deep-Work'] });
     expect(await tagsOf(t.ctx, id)).toEqual(['deep-work', 'work']);
     expect((await row(t, id)).tags).toEqual(['deep-work', 'work']);
   });
 
   it('[DATA-24] each tag is its own row, so concurrent edits of different tags merge', async () => {
-    const t = createTestCore();
+    const t = await testCore();
     const id = await t.task({ title: 'x' });
     await inTx(t.ctx, async (tx) => {
       await addTagTx(tx, t.ctx, id, 'work');
@@ -94,7 +94,7 @@ describe('tags', () => {
   });
 
   it('[DATA-25] a tag row id is derived from (task, tag); remove and re-add reuse it', async () => {
-    const t = createTestCore();
+    const t = await testCore();
     const id = await t.task({ title: 'x', tags: ['work'] });
     const tagRow = taskTagId(t.ctx, id, 'work');
     expect(tagRow).toBe(t.storage.idFromString(`task_tag:${id}:work`));
@@ -109,7 +109,7 @@ describe('tags', () => {
 
 describe('reading tasks (R-10)', () => {
   it('[DATA-24] [DATA-20] a read task has arrays for tags, multi-select values and their own (`__own`) values', async () => {
-    const t = createTestCore();
+    const t = await testCore();
     await addMockProperties(t);
     const s = await t.schema();
     const laptop = optionId(s, 'context', 'Laptop');
@@ -122,7 +122,7 @@ describe('reading tasks (R-10)', () => {
 
 describe('custom properties', () => {
   it('[DATA-11] keys match [a-z][a-z0-9_]* and are unique', async () => {
-    const t = createTestCore();
+    const t = await testCore();
     const add = async (key: string) => {
       const s = await t.schema();
       return inTx(t.ctx, async (tx) => {
@@ -135,7 +135,7 @@ describe('custom properties', () => {
   });
 
   it('[DATA-26] keys can’t shadow built-in names or keywords', async () => {
-    const t = createTestCore();
+    const t = await testCore();
     const s = await t.schema();
     for (const bad of ['title', 'status', 'do', 'parent', 'tags', 'open', 'under', 'priority__rank']) {
       await expect(inTx(t.ctx, async (tx) => void (await createPropertyTx(tx, t.ctx, s, { key: bad, name: bad, type: 'text' })))).rejects.toThrow(/can’t be a property key/);
@@ -143,7 +143,7 @@ describe('custom properties', () => {
   });
 
   it('[DATA-12] select options are ordered with ids, and values store ids', async () => {
-    const t = createTestCore();
+    const t = await testCore();
     await addMockProperties(t);
     const s = await t.schema();
     expect(s.properties.find((p) => p.key === 'priority')!.options.map((o) => o.label)).toEqual(['P1', 'P2', 'P3', 'P4']);
@@ -154,7 +154,7 @@ describe('custom properties', () => {
   });
 
   it('[DATA-20] each value is its own row, so different properties merge independently', async () => {
-    const t = createTestCore();
+    const t = await testCore();
     await addMockProperties(t);
     const s = await t.schema();
     const id = await t.task({ title: 'x', props: { estimate: 60, energy: optionId(s, 'energy', 'high') } });
@@ -163,7 +163,7 @@ describe('custom properties', () => {
   });
 
   it('[DATA-21] a value row id is derived from (task, property); setting it again reuses the row', async () => {
-    const t = createTestCore();
+    const t = await testCore();
     await addMockProperties(t);
     const s = await t.schema();
     const id = await t.task({ title: 'x', props: { estimate: 15 } });
@@ -174,7 +174,7 @@ describe('custom properties', () => {
   });
 
   it('[DATA-22] value rows reference the property id, not its key', async () => {
-    const t = createTestCore();
+    const t = await testCore();
     await addMockProperties(t);
     const s = await t.schema();
     const id = await t.task({ title: 'x', props: { estimate: 30 } });
@@ -188,7 +188,7 @@ describe('custom properties', () => {
   });
 
   it('validates values by property type', async () => {
-    const t = createTestCore();
+    const t = await testCore();
     await addMockProperties(t);
     await expect(t.task({ title: 'x', props: { estimate: 1.5 } })).rejects.toThrow(/whole number of minutes/);
     await expect(t.task({ title: 'x', props: { nope: 1 } })).rejects.toThrow(/no property "nope"/);
@@ -197,14 +197,14 @@ describe('custom properties', () => {
 
 describe('hierarchy', () => {
   it('[TREE-01] nesting depth is unlimited', async () => {
-    const t = createTestCore();
+    const t = await testCore();
     let parent: string | null = null;
     for (let i = 0; i < 40; i++) parent = await t.task({ title: `level ${i}`, parentId: parent });
     expect((await row(t, parent!)).depth).toBe(39);
   });
 
   it('[TREE-02] moving a task moves its whole subtree', async () => {
-    const t = createTestCore();
+    const t = await testCore();
     const a = await t.task({ title: 'A' });
     const b = await t.task({ title: 'B' });
     const child = await t.task({ title: 'child', parentId: a });
@@ -214,7 +214,7 @@ describe('hierarchy', () => {
   });
 
   it('[TREE-03] moving a task into its own subtree is rejected', async () => {
-    const t = createTestCore();
+    const t = await testCore();
     const a = await t.task({ title: 'A' });
     const child = await t.task({ title: 'child', parentId: a });
     const grandchild = await t.task({ title: 'grandchild', parentId: child });
@@ -224,7 +224,7 @@ describe('hierarchy', () => {
   });
 
   it('[TREE-04] changing the parent is always allowed otherwise', async () => {
-    const t = createTestCore();
+    const t = await testCore();
     const a = await t.task({ title: 'A' });
     const b = await t.task({ title: 'B', parentId: a });
     await inTx(t.ctx, (tx) => moveTaskTx(tx, t.ctx, b, null));
@@ -233,7 +233,7 @@ describe('hierarchy', () => {
   });
 
   it('[TREE-05] inserting between siblings never rewrites other keys', async () => {
-    const t = createTestCore();
+    const t = await testCore();
     const ids = [];
     for (const title of ['one', 'two', 'three']) ids.push(await t.task({ title }));
     const keys = async () => Object.fromEntries((await liveTasks(t)).map((r) => [r.id, r.order_key]));
@@ -246,7 +246,7 @@ describe('hierarchy', () => {
   });
 
   it('[TREE-07] a task reparented without a position becomes the last child', async () => {
-    const t = createTestCore();
+    const t = await testCore();
     const p = await t.task({ title: 'P' });
     await t.task({ title: 'c1', parentId: p });
     await t.task({ title: 'c2', parentId: p });
@@ -256,7 +256,7 @@ describe('hierarchy', () => {
   });
 
   it('[CMD-08] indent makes the task the last child of its previous sibling; outdent the next sibling of its parent', async () => {
-    const t = createTestCore();
+    const t = await testCore();
     const a = await t.task({ title: 'A' });
     await t.task({ title: 'A1', parentId: a });
     const b = await t.task({ title: 'B' });
@@ -272,7 +272,7 @@ describe('hierarchy', () => {
   });
 
   it('[TREE-11] completing a task with open subtasks completes them by default, or only it', async () => {
-    const t = createTestCore();
+    const t = await testCore();
     const p = await t.task({ title: 'P' });
     const c1 = await t.task({ title: 'c1', parentId: p });
     const c2 = await t.task({ title: 'c2', parentId: p, status: 'done' });
@@ -290,7 +290,7 @@ describe('hierarchy', () => {
   });
 
   it('[TREE-12] completing the last open child does not complete the parent', async () => {
-    const t = createTestCore();
+    const t = await testCore();
     const p = await t.task({ title: 'P' });
     const c = await t.task({ title: 'c', parentId: p });
     await inTx(t.ctx, (tx) => completeTaskTx(tx, t.ctx, c));
@@ -298,7 +298,7 @@ describe('hierarchy', () => {
   });
 
   it('[TREE-13] deleting a task soft-deletes its whole subtree', async () => {
-    const t = createTestCore();
+    const t = await testCore();
     const p = await t.task({ title: 'P' });
     const c = await t.task({ title: 'c', parentId: p });
     await t.task({ title: 'g', parentId: c });
@@ -309,7 +309,7 @@ describe('hierarchy', () => {
   });
 
   it('[TREE-14] undoing a delete restores the whole subtree in one step', async () => {
-    const t = createTestCore();
+    const t = await testCore();
     const p = await t.task({ title: 'P' });
     const c = await t.task({ title: 'c', parentId: p });
     await t.task({ title: 'g', parentId: c });

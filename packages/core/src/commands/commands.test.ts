@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { CoreError } from '../context';
 import { getTask, loadSchema } from '../query';
 import { SCHEMA } from '@cinnabar/storage';
-import { addMockProperties, childTitles, createTestCore, liveTasks, optionId, taskByTitle, type TestCore } from '../testing';
-import { parseFilter } from '@cinnabar/filter';
+import { addMockProperties, childTitles, testCore, liveTasks, optionId, taskByTitle, type TestCore } from '../testing';
+import { parseFilter, type Filter } from '@cinnabar/filter';
 import { parseQuickEntry } from '../quick-entry';
 import { builtinViewId, createViewTx, ensureBuiltinViews, getView, loadViews, pinTaskAsViewTx, viewBranch, viewNeedsRepair, type View } from '../views';
 import { inTx, listTrash } from '../tasks';
@@ -43,7 +43,7 @@ const ui: UiActions = {
 };
 
 beforeEach(async () => {
-  t = createTestCore();
+  t = await testCore();
   await ensureBuiltinViews(t.ctx);
   uiCalls.length = 0;
   ctx = { core: t.ctx, undo: new UndoStack(), selection: [], editing: false, ui, schema: () => loadSchema(t.ctx) };
@@ -152,7 +152,7 @@ describe('registry', () => {
     const contexts: Partial<CommandContext>[] = [{}, { view: today }, { view: today, selection: [a] }];
     for (const over of contexts) {
       for (const id of listed(over)) {
-        t = createTestCore();
+        t = await testCore();
         await ensureBuiltinViews(t.ctx);
         const fresh = { ...ctx, core: t.ctx, undo: new UndoStack(), schema: () => loadSchema(t.ctx) };
         const task = await t.task({ title: 'a' });
@@ -455,10 +455,11 @@ describe('task commands', () => {
   it('[CMD-11] Move to… lists tasks and drop-target views; a task reparents, a view applies its rules', async () => {
     const project = await t.task({ title: 'Project' });
     const x = await t.task({ title: 'x' });
-    await t.storage.mutate([{
-      type: 'insert', table: 'view',
-      values: { id: 'deadlines', name: 'Deadlines ≤ 7 days', filter: JSON.stringify({ field: 'deadline', op: 'within', value: { rel: { nextDays: 7 } } }), drop_rules: '[]', order_key: 'z' },
-    }]);
+    // Made as the app makes a view (pattern G): an id the stand-in accepted wasn't one Evolu would.
+    let deadlines = '';
+    await inTx(t.ctx, async (tx) => {
+      deadlines = await createViewTx(tx, t.ctx, await t.schema(), { name: 'Deadlines ≤ 7 days', filter: { field: 'deadline', op: 'within', value: { rel: { nextDays: 7 } } } as Filter });
+    });
     const targets = await moveToTargets({ ...ctx, selection: [x] });
     expect(targets.tasks.map((r) => r.title)).toEqual(['Project']);
     expect(targets.views.map((v) => v.name)).not.toContain('Deadlines ≤ 7 days');
@@ -467,7 +468,7 @@ describe('task commands', () => {
     expect((await getTask(t.ctx, await t.schema(), x))!.parent_id).toBe(project);
     await run('task.moveTo', { view: builtinViewId(t.ctx, 'today') }, { selection: [x] });
     expect((await getTask(t.ctx, await t.schema(), x))!.do_date).toBe('2026-09-27');
-    await expect(run('task.moveTo', { view: 'deadlines' }, { selection: [x] })).rejects.toThrow(/can’t be moved to “Deadlines ≤ 7 days”/);
+    await expect(run('task.moveTo', { view: deadlines }, { selection: [x] })).rejects.toThrow(/can’t be moved to “Deadlines ≤ 7 days”/);
   });
 });
 

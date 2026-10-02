@@ -77,7 +77,7 @@ If the owner doesn't fit your case, change the owner in the same commit. If a co
 
 | Concept | Owner | Use | Status |
 |---|---|---|---|
-| A core for tests | `packages/core/src/testing.ts` | `createTestCore({ adapter, clock })`, `fixedClock`; reads through core: `readTask`, `liveTasks`, `childTitles`, `taskByTitle`; `storedRows` only for rules about rows themselves (ADR 049) | reads exist; `adapter`, `fixedClock` *(extend: R-39, R-40)* |
+| A core for tests | `packages/core/src/testing.ts` | `createTestCore({ adapter, clock })`, `fixedClock`; reads through core: `readTask`, `liveTasks`, `childTitles`, `taskByTitle`; `storedRows` only for rules about rows themselves (ADR 049) | reads and `openTestCore({ adapter })`/`testCore()` exist (ADR 049); `fixedClock` *(extend: R-39)* |
 | Fixture and seed data | `@cinnabar/core/seed`; `FIXTURE_PROPERTIES` and `FIXTURE_TODAY` in `packages/filter/src/testing.ts` | built through core's Tx functions | *(to build: R-39, Q22)* |
 | Sync tests | two Evolu replicas and a local relay; one adapter contract suite | | *(to build: R-40)* |
 | E2E helpers | `tests/e2e/support.ts` (to become `tests/e2e/support/`) | `APP`, `lingerMs`, `storedTask` (reads through core via the dev-only `window.__reads`, `apps/app/src/dev.ts`), `syncedChange` (the one raw write: another device); later `key()`, `pane()`, `appHandle()` | *(extend: R-41)* |
