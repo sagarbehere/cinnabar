@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { renamePropertyKeyTx } from './properties';
 import { queryTasks } from './query';
 import {
-  addTagTx, completeTaskTx, createPropertyTx, deleteTaskTx, indentTx, inTx, moveTaskTx, openDescendantIds, outdentTx,
+  addTagTx, completeTaskTx, createPropertyTx, deleteTaskTx, indentTx, inTx, moveTaskTx, openDescendantIds, outdentTx, planListDrop,
   removeTagTx, setPropertyTx, setTagsTx, tagsOf, taskPropId, taskTagId, trashedBranch, updateTaskTx,
 } from './tasks';
 import { addMockProperties, childTitles, testCore, liveTasks, optionId, readTask, storedRows } from './testing';
@@ -316,5 +316,20 @@ describe('hierarchy', () => {
     const set = await inTx(t.ctx, (tx) => deleteTaskTx(tx, t.ctx, p));
     await t.storage.mutate(set.inverse);
     expect((await queryTasks(t.ctx, await t.schema())).map((r) => r.title).sort()).toEqual(['P', 'c', 'g']);
+  });
+});
+
+describe('dragging in the list', () => {
+  it('[TREE-06] reordering among siblings only with a manual sort; otherwise a drop only changes the parent', async () => {
+    const t = await testCore();
+    const a = await t.task({ title: 'a' });
+    const b = await t.task({ title: 'b' });
+    const c = await t.task({ title: 'c' });
+    expect(await planListDrop(t.ctx, c, a, 'before', true)).toEqual({ parentId: null, position: { before: a } });
+    expect(await planListDrop(t.ctx, c, a, 'before', false)).toEqual({ parentId: a, position: 'last' });
+    expect(await planListDrop(t.ctx, c, b, 'inside', true)).toEqual({ parentId: b, position: 'last' });
+    const plan = await planListDrop(t.ctx, c, a, 'before', true);
+    await inTx(t.ctx, (tx) => moveTaskTx(tx, t.ctx, c, plan.parentId, plan.position));
+    expect((await liveTasks(t)).map((r) => r.title)).toEqual(['c', 'a', 'b']);
   });
 });

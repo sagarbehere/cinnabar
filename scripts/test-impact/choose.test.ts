@@ -129,6 +129,12 @@ describe('choosing end-to-end tests (ADR 042)', () => {
     expect(choose(input([rule, change('scripts/x.ts', [hunk(1, ['a'], ['b'])])])).mode).toBe('none');
   });
 
+  it('a spec line whose IDs are malformed or of an unknown area chooses nothing by them (R-41 review, F4)', () => {
+    const code = change('apps/app/src/store.ts', [hunk(15, ['  x();'], ['  y();'])]);
+    const odd = change('docs/spec/ui.md', [hunk(3, ['- **[UI-6]** [FOO-69] old'], ['- **[UI-6]** [FOO-69] [UI-690] new'])]);
+    expect(choose(input([odd, code])).tests).toEqual(['tests/e2e/a.spec.ts:5']); // by the code alone: not [UI-69]'s test
+  });
+
   it('a changed test file runs all of it', () => {
     const c = choose(input([change('tests/e2e/b.spec.ts', [hunk(1, ['a'], ['b'])])]));
     expect(c).toMatchObject({ mode: 'some', files: ['tests/e2e/b.spec.ts'], tests: [], chosen: 1 });

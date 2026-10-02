@@ -1,131 +1,11 @@
-import { parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { EXPORT_FORMAT } from './app-info';
-import { displayFilter } from './display';
 import { exportData, importData, importToastText } from './export';
-import { getTask, loadSchema, queryTasks } from './query';
-import { getSetting, setWeekStartTx, weekStart } from './settings';
-import { inTx, moveTaskTx, planListDrop } from './tasks';
-import { addMockProperties, createTestCore, liveTasks, optionId, storedRows, testClock, type TestCore } from './testing';
-import {
-  blankTaskRow, builtinViewId, createSidebarGroupTx, createViewTx, dropRuleProblems, ensureBuiltinViews, getView, loadViews,
-  pinTaskAsViewTx, updateViewTx, type View,
-} from './views';
-
-const parse = async (t: TestCore, text: string) => {
-  const r = parseFilter(text, (await t.schema()).filter);
-  if (!r.ok) throw new Error(r.error.message);
-  return r.filter;
-};
-
-describe('views', () => {
-  it('[VIEW-05] "Pin as view" makes an open-only view of the branch, named after the task, in the chosen group', async () => {
-    const t = createTestCore();
-    const project = await t.task({ title: 'Todo app' });
-    await t.task({ title: 'Evolu spike', parentId: project });
-    await t.task({ title: 'Pick a name', parentId: project, status: 'done' });
-    let groupId = '';
-    let viewId = '';
-    await inTx(t.ctx, async (tx) => {
-      groupId = await createSidebarGroupTx(tx, t.ctx, 'Projects');
-    });
-    const s = await t.schema();
-    await inTx(t.ctx, async (tx) => {
-      viewId = await pinTaskAsViewTx(tx, t.ctx, s, project, groupId);
-    });
-    const v = await getView(t.ctx, viewId);
-    expect(v).toMatchObject({ name: 'Todo app', filter: { all: [await parse(t, 'open'), { under: project }] }, sidebar_group_id: groupId, is_builtin: false, pinned: true });
-    expect((await queryTasks(t.ctx, s, { filter: v.filter })).map((r) => r.title)).toEqual(['Evolu spike']);
-    // An ordinary filter: without `open`, the done task shows too.
-    expect((await queryTasks(t.ctx, s, { filter: { under: project } })).map((r) => r.title).sort()).toEqual(['Evolu spike', 'Pick a name']);
-  });
-
-  it('[VIEW-07] only the list layout can be chosen in v1', async () => {
-    const t = createTestCore();
-    const s = await t.schema();
-    await expect(inTx(t.ctx, async (tx) => void (await createViewTx(tx, t.ctx, s, { name: 'Board', filter: { all: [] }, layout: 'board', layout_opts: { column_prop: 'status' } })))).rejects.toThrow(/Only the list layout/);
-    await ensureBuiltinViews(t.ctx);
-    const today = await getView(t.ctx, builtinViewId(t.ctx, 'today'));
-    await expect(inTx(t.ctx, (tx) => updateViewTx(tx, t.ctx, s, today.id, { ...today, layout: 'calendar', layout_opts: { date_field: 'do_date' } }))).rejects.toThrow(/Only the list layout/);
-  });
-
-  it('[VIEW-11] a view’s sort orders siblings (context) or all matches (flat); empty values last', async () => {
-    const t = createTestCore();
-    await addMockProperties(t);
-    const s = await t.schema();
-    const p = (l: string) => optionId(s, 'priority', l);
-    const parent = await t.task({ title: 'Parent' });
-    await t.task({ title: 'b-P3', parentId: parent, props: { priority: p('P3') } });
-    await t.task({ title: 'a-none', parentId: parent });
-    await t.task({ title: 'c-P1', parentId: parent, props: { priority: p('P1') } });
-    await t.task({ title: 'loose-P2', props: { priority: p('P2') } });
-    const byPriority = { kind: 'fields' as const, fields: [{ field: 'priority', dir: 'asc' as const }] };
-    const schema = await t.schema();
-    const titles = (d: Awaited<ReturnType<typeof displayFilter>>) => d.items.map((i) => i.task.title);
-    const context = await displayFilter(t.ctx, schema, { all: [] }, 'context', { sort: byPriority });
-    // Roots: loose-P2 (P2) before Parent (no priority); Parent's children: P1, P3, then none.
-    expect(titles(context)).toEqual(['loose-P2', 'Parent', 'c-P1', 'b-P3', 'a-none']);
-    const flat = await displayFilter(t.ctx, schema, { all: [] }, 'flat', { sort: byPriority });
-    expect(titles(flat)).toEqual(['c-P1', 'loose-P2', 'b-P3', 'Parent', 'a-none']);
-    const manual = await displayFilter(t.ctx, schema, { all: [] }, 'context');
-    expect(titles(manual)).toEqual(['Parent', 'b-P3', 'a-none', 'c-P1', 'loose-P2']);
-    const desc = await displayFilter(t.ctx, schema, { all: [] }, 'flat', { sort: { kind: 'fields', fields: [{ field: 'priority', dir: 'desc' }] } });
-    expect(titles(desc).slice(0, 3)).toEqual(['b-P3', 'loose-P2', 'c-P1']);
-  });
-});
-
-describe('drop rule validation', () => {
-  it('[DROP-08] the effective rules must make a blank task and the sample tasks match the filter', async () => {
-    const t = createTestCore();
-    await ensureBuiltinViews(t.ctx);
-    const s = await loadSchema(t.ctx);
-    const done = { ...blankTaskRow(t.ctx), id: 'd', title: 'Finished thing', status: 'done' };
-    const tagged = { ...blankTaskRow(t.ctx), id: 't', title: 'Tagged', tags: ['x'] };
-    // Built-in views pass.
-    for (const v of await loadViews(t.ctx)) expect(dropRuleProblems(t.ctx, s, v, [done, tagged]), v.name).toEqual([]);
-    // A filter the rules can't satisfy is reported.
-    const base = await getView(t.ctx, builtinViewId(t.ctx, 'inbox'));
-    const broken: View = { ...base, filter: await parse(t, 'open & (#a | #b)'), drop_rules: [] };
-    expect(dropRuleProblems(t.ctx, s, broken, [done])).toEqual([expect.stringMatching(/A new task: Several ways to match/)]);
-    const fixed: View = { ...broken, drop_rules: [{ field: 'tags', action: 'add', value: 'a' }] };
-    expect(dropRuleProblems(t.ctx, s, fixed, [done, tagged])).toEqual([]);
-    const wrong: View = { ...broken, drop_rules: [{ field: 'tags', action: 'add', value: 'c' }] };
-    expect(dropRuleProblems(t.ctx, s, wrong, [done])[0]).toMatch(/don’t make the task match/);
-  });
-
-  it('[DROP-08] a pinned task and the tasks above it are left out of the check: the tree keeps them out, not the rules', async () => {
-    const t = createTestCore();
-    await ensureBuiltinViews(t.ctx);
-    const top = await t.task({ title: 'Home' });
-    const pinned = await t.task({ title: 'Garden', parentId: top });
-    const kid = await t.task({ title: 'Plant roses', parentId: pinned });
-    const other = await t.task({ title: 'Elsewhere' });
-    const s = await loadSchema(t.ctx);
-    let id = '';
-    await inTx(t.ctx, async (tx) => {
-      id = await pinTaskAsViewTx(tx, t.ctx, s, pinned, null);
-    });
-    const v = await getView(t.ctx, id);
-    const samples = await queryTasks(t.ctx, s, { ids: [top, pinned, kid, other] });
-    expect(dropRuleProblems(t.ctx, s, v, samples)).toEqual([]);
-    expect(dropRuleProblems(t.ctx, s, { ...v, filter: { all: [await parse(t, 'open'), { under: pinned }] } }, samples)).toEqual([]);
-  });
-});
-
-describe('dragging in the list', () => {
-  it('[TREE-06] reordering among siblings only with a manual sort; otherwise a drop only changes the parent', async () => {
-    const t = createTestCore();
-    const a = await t.task({ title: 'a' });
-    const b = await t.task({ title: 'b' });
-    const c = await t.task({ title: 'c' });
-    expect(await planListDrop(t.ctx, c, a, 'before', true)).toEqual({ parentId: null, position: { before: a } });
-    expect(await planListDrop(t.ctx, c, a, 'before', false)).toEqual({ parentId: a, position: 'last' });
-    expect(await planListDrop(t.ctx, c, b, 'inside', true)).toEqual({ parentId: b, position: 'last' });
-    const plan = await planListDrop(t.ctx, c, a, 'before', true);
-    await inTx(t.ctx, (tx) => moveTaskTx(tx, t.ctx, c, plan.parentId, plan.position));
-    expect((await liveTasks(t)).map((r) => r.title)).toEqual(['c', 'a', 'b']);
-  });
-});
+import { getTask, queryTasks } from './query';
+import { setWeekStartTx } from './settings';
+import { inTx } from './tasks';
+import { addMockProperties, createTestCore, liveTasks, optionId, testClock } from './testing';
+import { builtinViewId, ensureBuiltinViews, getView, updateViewTx } from './views';
 
 describe('export and import', () => {
   async function populated() {
@@ -271,22 +151,5 @@ describe('export and import', () => {
     const newer = { ...file, tables: { ...file.tables, task: file.tables.task!.map((r) => (r.id === project.id ? { ...r, title: 'From export', updatedAt: '2099-01-01T00:00:00.000Z' } : r)) } };
     expect((await importData(target.ctx, newer, 'merge')).updated).toBe(1);
     expect((await getTask(target.ctx, await target.schema(), String(project.id)))!.title).toBe('From export');
-  });
-});
-
-describe('settings', () => {
-  it('[DATA-27] week start is a synced setting that filters use; its row id comes from the key', async () => {
-    const t = createTestCore();
-    expect(await weekStart(t.ctx)).toBe(1);
-    await t.task({ title: 'sunday', do_date: '2026-09-27' });
-    const thisWeek = await parse(t, 'do in this_week');
-    expect((await queryTasks(t.ctx, await t.schema(), { filter: thisWeek })).map((r) => r.title)).toEqual(['sunday']); // Mon 21 – Sun 27
-    await inTx(t.ctx, (tx) => setWeekStartTx(tx, t.ctx, 7));
-    expect(await getSetting(t.ctx, 'week_start')).toBe(7);
-    expect((await storedRows(t, 'setting')).map((r) => r.id)).toEqual([t.storage.idFromString('setting:week_start')]);
-    // Weeks now start on Sunday 27, so Sunday is still in this week; Saturday 26 no longer is.
-    await t.task({ title: 'saturday', do_date: '2026-09-26' });
-    expect((await queryTasks(t.ctx, await t.schema(), { filter: thisWeek })).map((r) => r.title)).toEqual(['sunday']);
-    await expect(inTx(t.ctx, (tx) => setWeekStartTx(tx, t.ctx, 9))).rejects.toThrow(/1 \(Monday\) to 7 \(Sunday\)/);
   });
 });

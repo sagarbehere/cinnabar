@@ -3,9 +3,9 @@
  * has moved, the reasoned exceptions by rule, and whether a periodic architecture review is due.
  */
 import { readFileSync } from 'node:fs';
-import { daysBefore, median, REPORT_DAYS } from '../lib/stats';
 import { join } from 'node:path';
 import { git, gitLines } from '../lib/git';
+import { daysBefore, median, REPORT_DAYS } from '../lib/stats';
 import { describe, total, type Counts } from './baseline';
 import { exceptionsOnly } from './collect';
 import { readReviewLog } from '../review/store';

@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-02: R-42, tests filed by phase and in the wrong package
+
+- **Issue:** `phase3.test.ts` and `phase3.spec.ts` grouped tests by the phase they were written in, and core's `parseDateInput` was tested in ui's `rows.test.ts`, while core's own `dates.test.ts` sat empty (R-42).
+  - **Class:** tests placed by when they were written or where the caller was, not next to the module they test; nothing says where a test goes.
+  - **Guidance change:** split by module (`views`, `tasks`, `export`, `settings`; `view-editor.spec.ts`, `settings.spec.ts`), and an empty test file now fails `npm test`. No mechanical check for "a test sits next to its module" yet: the architecture review's R-42 named the case, and a signature would need a reliable test-to-module mapping that doesn't exist. If a third case shows up, propose one.
+  - **Commit:** the R-42 test-housekeeping commit.
+
 ## 2026-10-02: R-42, struck-through rows (Q24, bug 4)
 
 - **Issue:** ADR 036 made completing instant, but the strike for a done task lingering stayed in core (`OutlineItem.completed`), the list and the row, with a core test still asserting the pre-036 behaviour under [UI-17]. Completing a task whose countdown was running left it on screen, struck through, against [CMD-33] (bug 4). The decisions file said no story showed a struck row; `TaskRow.story.vue` did ("done, struck through").
@@ -107,8 +114,8 @@ Read this file when a session starts. The reviewer before each push checks that 
   - **Commit:** the R-40 step 1 commit.
 - **Issue:** `packages/core/src/dates.test.ts` has been an empty file since 2026-10-01 (`47f129e`). `npm test` passes it because it runs with `--passWithNoTests`, so nobody noticed.
   - **Class:** a guard flag that hides the case it was never meant for: the flag lets a package without tests pass, and it also lets an emptied test file pass.
-  - **Guidance change:** **proposal to the owner:** drop `--passWithNoTests` (every package has tests now), so an empty test file fails. The file itself goes with R-33 (dead code).
-  - **Commit:** none yet (a proposal).
+  - **Guidance change:** **proposal to the owner:** drop `--passWithNoTests` (every package has tests now), so an empty test file fails. The file itself goes with R-33 (dead code). **Accepted 2026-10-02 and done** with R-42, which filled `dates.test.ts` with `parseDateInput`'s tests (they had been in ui's `rows.test.ts`).
+  - **Commit:** the R-42 test-housekeeping commit.
 
 ## 2026-10-02: ADR 048 decisions 7–9 (docs-only runs, retries)
 

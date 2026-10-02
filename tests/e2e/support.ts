@@ -28,6 +28,8 @@ const base = playwright.extend<{ page: Page }, { impactLines: WorkerCoverage }>(
 });
 
 export const APP = `/?seed=fixture&today=${FIXTURE_TODAY}`;
+/** A new install: no seed, so only what the app makes for itself (the fixture's date still). */
+export const EMPTY_APP = `/?today=${FIXTURE_TODAY}`;
 
 /** The platform's command modifier for key presses: `${mod}+k` (R-41: the one place that asks the platform). */
 export const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
