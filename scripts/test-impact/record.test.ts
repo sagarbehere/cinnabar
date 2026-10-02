@@ -65,4 +65,18 @@ describe('recording the coverage map (ADR 048)', () => {
     expect(promoteMap()).toBe(false);
     expect(read(mapFile()).commit).toBe('old');
   });
+
+  it('a file another test or worker did map is not unreadable in the merged map', async () => {
+    startRecording();
+    const a = newWorkerCoverage();
+    a.unreadable.add('packages/ui/src/components/Chip.vue');
+    a.unreadable.add('packages/filter/src/generated/parser.js');
+    const b = newWorkerCoverage();
+    b.mappable.set('packages/ui/src/components/Chip.vue', new Set([3]));
+    await recordTest([], { file: join(import.meta.dirname, '../../tests/e2e/a.spec.ts'), line: 5, title: 'a' }, a);
+    recordWorker(a, 0);
+    recordWorker(b, 1);
+    finishRecording();
+    expect(read(pendingMapFile()).unreadable).toEqual(['packages/filter/src/generated/parser.js']);
+  });
 });

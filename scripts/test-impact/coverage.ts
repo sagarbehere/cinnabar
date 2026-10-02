@@ -106,6 +106,9 @@ export async function linesFromCoverage(entries: readonly CoverageEntry[], ctx: 
       if (ran[offset] === 1) add(executed, original, m.originalLine);
     });
   }
+  // A file is unreadable only if none of its modules mapped: Vite serves a .vue file's style part
+  // as a module of its own, without a map, next to the script that has one.
+  for (const f of mappable.keys()) unreadable.delete(f);
   return { executed, mappable, unreadable };
 }
 

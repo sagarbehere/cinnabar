@@ -39,4 +39,16 @@ describe('coverage → lines', () => {
     const { unreadable } = await linesFromCoverage([plain, lost, outside, noSource], { repoRoot: '/repo', fileOfUrl: (u) => files[u] ?? null, loadMap: async () => null });
     expect([...unreadable].sort()).toEqual(['dist/b.js', 'src/d.ts', 'src/parser.js']);
   });
+
+  it('a .vue file whose style part has no map but whose script does is readable (found in the first real map, 2026-10-02)', async () => {
+    const map = { version: 3, sources: ['C.vue'], names: [], mappings: 'AAAA' };
+    const script = `run();\n//# sourceMappingURL=data:application/json;base64,${Buffer.from(JSON.stringify(map)).toString('base64')}`;
+    const entries = [
+      { url: 'http://localhost/src/C.vue', source: script, functions: [] },
+      { url: 'http://localhost/src/C.vue?vue&type=style&index=0&lang.css', source: 'updateStyle();', functions: [] },
+    ];
+    const { unreadable, mappable } = await linesFromCoverage(entries, { repoRoot: '/repo', fileOfUrl: () => '/repo/src/C.vue', loadMap: async () => null });
+    expect([...mappable.keys()]).toEqual(['src/C.vue']);
+    expect([...unreadable]).toEqual([]);
+  });
 });

@@ -36,6 +36,10 @@ Read this file when a session starts. The reviewer before each push checks that 
 
     For a rule that decides what can be skipped, test it on real recorded data, not only on the cases its author imagined.
   - **Commit:** the R-38 commit.
+- **Issue:** the first coverage map recorded with the R-38 changes listed 35 of the 36 recorded `.vue` components as unreadable. Vite serves each component's style as a module of its own, without a source map, beside the script that has one. So any component change would have run every test.
+  - **Class:** the same as R-38: a rule (here "a module without a map is unreadable") checked only against the cases its author pictured. Four review passes read the code and missed it, and the first real map showed it at once.
+  - **Guidance change:** a file counts as unreadable only when none of its modules mapped, per test and across the merged map, with tests for both. After changing how something is recorded, read the first real recording before relying on it.
+  - **Commit:** the fix commit after R-36.
 - **Issue:** the second review pass found that a change from a type to a value (`export type Mode = …` to `export const Mode = a();`, `import type` to `import`) chose no test: the old lines were all types, and the added ones were never looked at (F7).
   - **Class:** judging a change by one side only. F1 (code replacing a comment) was the same class, fixed for comments but not for types.
   - **Guidance change:** the chooser judges the added side whenever the removed side alone runs nothing, with tests for both shapes. For any rule that classifies a change: ask what the removed side says and what the added side says, and test a case where they disagree.

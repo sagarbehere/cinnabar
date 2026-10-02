@@ -95,6 +95,7 @@ export function finishRecording(): void {
       for (const u of worker.unreadable) unreadable.add(u);
     }
   }
+  for (const f of mappable.keys()) unreadable.delete(f); // another test or worker mapped it
   if (tests.length === 0) {
     console.log('test impact: no test recorded any coverage, so no new map');
     return;
