@@ -18,7 +18,7 @@
 | [014](014-evolu-spike-results.md) | Evolu spike results (gates G1–G6) | accepted; amended by 049 |
 | [015](015-npm-workspaces-instead-of-pnpm.md) | npm workspaces instead of pnpm | accepted |
 | [016](016-iphone-as-pwa.md) | iPhone ships as a PWA, not a Tauri iOS app (amends 001) | accepted |
-| [017](017-phase-1-storage-and-dependencies.md) | Phase 1 storage: plain-SQL tasks_v, runtime dependencies | accepted |
+| [017](017-phase-1-storage-and-dependencies.md) | Phase 1 storage: plain-SQL tasks_v, runtime dependencies | accepted; amended by 059 |
 | [018](018-phase-2-ui-dependencies.md) | Phase 2 UI stack and dependencies (Vite 7 for Histoire) | accepted |
 | [019](019-inbox-flag-and-view-membership.md) | The Inbox is an explicit flag; Today includes due and deadline; leaving tasks linger with a countdown | accepted; partly superseded by 020, amended by 021, 025, 036 and 037 |
 | [020](020-inherited-fields.md) | Inherited fields; Inbox, Anytime and Someday as plain filters; All tasks view | accepted; amended by 037 |
@@ -60,6 +60,7 @@
 | [056](056-large-dataset-through-import.md) | The browser gets the large dataset through import | accepted |
 | [057](057-one-change-signal-one-refresh.md) | One change signal from the adapter, one refresh, repairs in their own job | accepted |
 | [058](058-e2e-helpers-by-job-chooser-follows-imports.md) | End-to-end helpers by job; the chooser follows what a spec loads in Node | accepted |
+| [059](059-tasks-view-in-core-adapter-interface-trimmed.md) | The `tasks_v` projection lives in core; the adapter interface holds only adapter concerns | accepted |
 
 ## Rules
 

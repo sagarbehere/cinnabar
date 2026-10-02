@@ -6,7 +6,6 @@ import type { Evolu as EvoluInstance } from '@evolu/common/local-first';
 import type { MutationOp, MutationResult, Row, SqlQuery, StorageAdapter } from '../adapter';
 import type { LocalState } from '../local-state';
 import { checkMutation, STORAGE_COLUMNS } from '../schema';
-import { tasksViewCtes } from '../tasks-view';
 import { EVOLU_SCHEMA, type EvoluSchema } from './schema';
 import { splitAtPlaceholders } from './sql-parts';
 
@@ -46,7 +45,6 @@ export function createEvoluStorage(evolu: EvoluInstance<EvoluSchema>): EvoluStor
   const adapter: StorageAdapter = {
     createId: () => Evolu.createId({ randomBytes }),
     idFromString: (key) => Evolu.createIdFromString(key),
-    tasksViewSql: tasksViewCtes,
     query,
     columns: STORAGE_COLUMNS,
     onChange: (listener) => {

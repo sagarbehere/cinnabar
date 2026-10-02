@@ -66,8 +66,7 @@
     "packages/core/src/quick-entry.ts": 148,
     "packages/filter/src/compile.ts": 6,
     "packages/filter/src/validate.ts": 15,
-    "packages/storage/src/sqlite-adapter.ts": 24,
-    "packages/storage/src/tasks-view.ts": 16
+    "packages/storage/src/sqlite-adapter.ts": 23
   },
   "eslint/max-params": {
     "packages/core/src/commands/defaults.ts": 1,

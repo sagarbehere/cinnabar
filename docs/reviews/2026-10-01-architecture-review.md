@@ -571,7 +571,7 @@ Severity: **structural** = will spread or block Phase 4; **debt**; **minor**.
   - the Help example and an entry row with the same text produce the same pieces.
 
 #### R-17 The StorageAdapter interface carries members that aren't adapter concerns, and Evolu details leak through it
-- **Status:** partly done, 2026-10-02 (ADR 057): change notification is an adapter method; the adapter declares its columns (`columns`) and core names none of them (signature `evolu-system-column`). Left for the next unit: `tasksViewSql` off the interface, `INHERITABLE_FIELDS` out of `adapter.ts`, the `LocalState` re-export.
+- **Status:** done, 2026-10-02. ADR 057: change notification is an adapter method; the adapter declares its columns (`columns`) and core names none of them (signature `evolu-system-column`). ADR 059: the `tasks_v` projection moved into core (`packages/core/src/tasks-view.ts`, with `INHERITABLE_FIELDS`) and off the interface; the `LocalState` re-export is gone (ui's `theme.ts` declares `ThemeStore`).
 - **Severity:** debt.
 - **Evidence:**
   - **`tasksViewSql` on the interface:** it sits at `packages/storage/src/adapter.ts:66-71`, but both adapters return the same function (`packages/storage/src/sqlite-adapter.ts:155`, `packages/storage/src/evolu/adapter.ts:45`). It is there only because the cruiser rule lets core import `adapter.ts` alone.

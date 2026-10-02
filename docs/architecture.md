@@ -42,6 +42,7 @@ If the owner doesn't fit your case, change the owner in the same commit. If a co
 | Walking a filter tree | `packages/filter` | `foldFilter`, `mapConditions`, `hasRawSql` | *(to build: R-05, R-08)* |
 | Scanning and quoting SQL | `packages/filter` | `scanSql`, `quoteIdent` (storage keeps `evolu/sql-parts.ts`, tested on the same inputs) | *(to build: R-08)* |
 | Walking the task tree | `tasks_v` (`ancestor_ids`, `depth`), plus one core helper | `MAX_DEPTH` from one place | *(to build: R-09)* |
+| The `tasks_v` projection (inheritance, depth, ancestors, cycles) | core `packages/core/src/tasks-view.ts` | `tasksViewCtes(properties, { inherited, columns })`, through `withTasksView` (`query.ts`); the storage's own columns from `storage.columns` | exists (ADR 059) |
 | Turning a `tasks_v` row into values | core `query.ts` | `decodeTaskRow`, `decodeJson` (JSON columns and multi-select `__own` decoded; yes/no columns still 0/1) | JSON done; yes/no *(extend: R-10, with Q1)* |
 | View membership, counts, the drop preview, what a new task gets | core `views.ts` | `matchingIds`, `viewCounts`, `dropPreview`, `newTaskPlan`, `groupFieldOf` | *(to build: R-15, Q10, Q11)* |
 | Sidebar order and ⌘ numbers | core | `sidebarOrder(views, groups)` | *(to build: R-12, Q8)* |
@@ -49,7 +50,7 @@ If the owner doesn't fit your case, change the owner in the same commit. If a co
 | Commands: from the selection to an operation; keys; menus | core `commands/` (`registry.ts`, `defaults.ts`) | `add({ id, title, keys, when, run })`; `undoable()` for data changes | exists; metadata *(to build: R-28)* |
 | Transactions and undo | core `tx.ts`, `commands/undo.ts`, `inTx` (`tasks.ts`) | `inTx(ctx, tx => …)`; inverses become conditional (Q30) | *(extend: R-52)* |
 | Settings that sync | core `settings.ts` | `getSetting`, `setSettingTx` (one row per independent value, Q27) | exists |
-| State kept on one device only | `LocalState` (`packages/storage/src/adapter.ts`) | `localState.get/set` | exists |
+| State kept on one device only | `LocalState` (`packages/storage/src/adapter.ts`) | `localState.get/set`; the app imports it from storage; ui declares only what it uses (`ThemeStore`), since ui never imports storage (ADR 059) | exists |
 | Wording a spec ID defines (toasts, questions, counts); plurals | core, next to its command; plurals in `packages/core/src/plural.ts` | `plural(n, one, many)` | *(to build: R-13)* |
 | Repairs after sync or import | core `maintenance()` (`packages/core/src/maintenance.ts`) | at start and in the job each change posts, never in a refresh; writes only what needs repair; the only caller of its parts (signature `repair-outside-maintenance`). Today: retired built-in views (`retireOldBuiltinViews`, `packages/core/src/views.ts`), cycles (`repairCycles`, `packages/core/src/cycles.ts`); to add: keys (Q29), orphans (Q32); signed `repair` (N2) | exists (ADR 057); parts *(to build)* |
 | Deterministic ids | core `ids.ts` | one function per formula; permanent once synced | *(to build: R-55)* |
@@ -95,7 +96,7 @@ Imports are checked by `.dependency-cruiser.cjs`. These contracts go further: th
 
 - **`packages/filter`.** Pure functions over the filter language, values and dates. No I/O, no clock (time arrives as arguments), no other workspace package.
 - **`packages/core`.** Every rule that decides a value, a membership, an order, or what is written. It touches data only through the `StorageAdapter` interface and never names an Evolu system column (`ownerId`, `createdAt`, `updatedAt`, …). No Vue, Tauri, DOM or Evolu.
-- **`packages/storage`.** Adapters and the `tasks_v` projection. No domain rules. Evolu's details stay behind the adapter: the error types, the system columns, how changes are detected.
+- **`packages/storage`.** Adapters and the physical schema. No domain rules (the `tasks_v` projection is core's, ADR 059). Evolu's details stay behind the adapter: the error types, the system columns, how changes are detected.
 - **`packages/ui/src/logic`.** Presentation: layout, tints, text for display, list cursors, key maps. Nothing that decides what gets stored or what a value means. If the agent or the phone would need it, it belongs in core.
 - **Components (`.vue`).** Bind props, emit events, run commands. A component holds UI state that belongs only to itself (a hover, an open menu). Logic beyond a few lines moves to a `.ts` module with unit tests. No component tests: logic is unit-tested in `.ts`, behaviour by E2E, looks by snapshots (Q20).
 - **The app (`apps/*/src`).**

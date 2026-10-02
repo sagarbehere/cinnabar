@@ -1,6 +1,6 @@
 # 017. Phase 1 storage layer: plain-SQL tasks_v and new runtime dependencies
 
-- Status: accepted (by owner, 2026-09-27)
+- Status: accepted (by owner, 2026-09-27); amended by ADR 059 (the `tasks_v` projection lives in core)
 - Date: 2026-09-27
 
 ## Context

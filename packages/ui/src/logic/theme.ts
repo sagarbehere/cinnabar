@@ -1,5 +1,10 @@
 // [UI-02] The theme follows the system setting, with a manual override kept in local-only state.
-import type { LocalState } from '@cinnabar/core';
+
+/** What the theme needs of the local-only state (storage's `LocalState` has it; ui doesn't import storage, ADR 059). */
+export interface ThemeStore {
+  get<T>(key: string): Promise<T | undefined>;
+  set(key: string, value: unknown): Promise<void>;
+}
 
 export type ThemePreference = 'system' | 'light' | 'dark';
 export const THEME_KEY = 'theme';
@@ -16,7 +21,7 @@ export interface ThemeHost {
 }
 
 /** Applies the stored preference now and whenever the system setting changes. Returns a setter. */
-export async function startTheme(host: ThemeHost, local: LocalState) {
+export async function startTheme(host: ThemeHost, local: ThemeStore) {
   let preference: ThemePreference = (await local.get<ThemePreference>(THEME_KEY)) ?? 'system';
   const apply = () => host.setTheme(resolveTheme(preference, host.systemDark()));
   apply();

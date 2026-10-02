@@ -6,12 +6,12 @@ import {
   formatKeys, importToastText, isDropTarget, loadSchema, loadSidebarGroups, loadViews, maintenance, moveToTargets, planViewRules, previewTypeChange, propertyUsage, queryTasks, readQuickFilter, shortcutSheet,
   normalizeTag, tagUsage, UndoStack, viewBranch, viewNeedsRepair, viewsMentioningTag, weekStart, withTasksView,
   type TagUsage, type QuickValues, type RowEdit, parseDateInput, parseDuration,
-  type Clock, type CommandContext, type CommandEvent, type LocalState, type Outline, type OutlineItem, type PropertyDef, type Schema, type UiActions,
+  type Clock, type CommandContext, type CommandEvent, type Outline, type OutlineItem, type PropertyDef, type Schema, type UiActions,
   type View, type ViewInput,
 } from '@cinnabar/core';
 import { compileFilter, evaluateFilter, formatFilter, type Filter, type TaskRow } from '@cinnabar/filter';
 import type { StorageAdapter } from '@cinnabar/storage';
-import type { StorageFault } from '@cinnabar/storage/adapter';
+import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
 import {
   buildRows, changeRow, CLICK_GUARD_MS, formatDuration, ownTints, type OwnTint, tagPickerItems, LINGER_MS, dropToastText, formatDeletedAt, filterSummary, formatDayDate, propertyText, rowChips, taskOfKey, timerNow, QUEUE_WATCHDOG_MS,
   type EditableProperty, type IconName, type ListRow, type PickerItem, type PreviewRow, type PropertyUsageInfo, type RowData,

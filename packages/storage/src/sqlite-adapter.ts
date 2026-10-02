@@ -7,7 +7,6 @@ import Database from 'better-sqlite3';
 import { createHash, randomBytes } from 'node:crypto';
 import type { ColumnChange, MutationOp, MutationResult, Row, SqlQuery, SqlValue, StorageAdapter, TableName } from './adapter';
 import { checkMutation, createTablesSql, STORAGE_COLUMNS } from './schema';
-import { tasksViewCtes } from './tasks-view';
 
 const base64Url = (bytes: Uint8Array) => Buffer.from(bytes).toString('base64url');
 
@@ -111,7 +110,6 @@ export function createSqliteAdapter(options: SqliteAdapterOptions = {}): SqliteA
     db,
     createId: createRandomId,
     idFromString,
-    tasksViewSql: tasksViewCtes,
     query: async <R extends Row>(q: SqlQuery) => run(q) as R[],
     columns: STORAGE_COLUMNS,
     onChange: (listener) => {

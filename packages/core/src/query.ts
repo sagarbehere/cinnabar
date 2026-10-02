@@ -6,6 +6,7 @@ import {
 import type { Row } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
 import { inheritedFields, weekStart } from './settings';
+import { tasksViewCtes } from './tasks-view';
 
 export interface SelectOptionDef {
   id: string;
@@ -114,7 +115,7 @@ async function ancestorMap(ctx: CoreContext): Promise<Map<string, string[]>> {
 
 /** The SQL prefix that brings tasks_v into scope. */
 export const withTasksView = (ctx: CoreContext, schema: Schema) =>
-  `WITH RECURSIVE ${ctx.storage.tasksViewSql(schema.properties.map((p) => ({ id: p.id, key: p.key, type: p.type, options: p.options, inherited: p.inherited })), schema.inherited)}`;
+  `WITH RECURSIVE ${tasksViewCtes(schema.properties.map((p) => ({ id: p.id, key: p.key, type: p.type, options: p.options, inherited: p.inherited })), { inherited: schema.inherited, columns: ctx.storage.columns })}`;
 
 export function decodeTaskRow(row: Row, schema: Schema): TaskRow {
   const out: Record<string, unknown> = { ...row };

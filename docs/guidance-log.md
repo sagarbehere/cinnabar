@@ -17,6 +17,16 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-02: R-17's rest, the projection in core (ADR 059)
+
+- **Issue:** `tasksViewSql` sat on `StorageAdapter` though both adapters returned the same function, only because core may import nothing else from storage; the projection decides values (inheritance, depth, cycles), which §2 keeps out of storage. Core also re-exported storage's `LocalState` so ui could name it.
+  - **Class:** an interface widened to route around a dependency rule, instead of asking which layer owns the code (here the rule was right and the code was in the wrong layer).
+  - **Guidance change:** the projection is core's (a row in `docs/architecture.md` §1; §2's storage contract no longer lists it); ui declares the two methods it uses. For any member added to an interface "so X can reach it": check whether every implementation returns the same thing; if so, it isn't the interface's concern.
+- **Issue:** moving the projection showed `tasksViewCtes`'s doc comment sitting above `BOOLEAN_FIELDS`, a constant someone had inserted between the comment and its function; the `stacked-doc-comment` signature only catches a doc comment right after another.
+  - **Class:** a doc comment detached from its declaration (the same class as the five fixed with R-40, a different shape).
+  - **Guidance change:** none yet: one case, fixed in the move. If another shows up, extend the signature to a doc comment above a declaration whose name it doesn't mention (needs the syntax tree).
+- **Commit:** this unit's commit (ADR 059).
+
 ## 2026-10-02: the E2E helpers split by job, and the chooser follows what a spec loads in Node (ADR 058)
 
 - **Issue:** `verify:fast` ran every end-to-end test in 50 of its 67 logged runs (median 156 s, against 38 s for a chosen subset); 25 of those only because `tests/e2e/support.ts` changed, which ADR 042 had listed as shared ground when it was small. Measured while writing ADR 058: a change to `packages/storage/src/sqlite-adapter.ts` chose no end-to-end test, though [UI-29]'s test runs it in Node to build its dataset.
@@ -24,7 +34,7 @@ Read this file when a session starts. The reviewer before each push checks that 
   - **Guidance change:** ADR 058: one helper module per job in `tests/e2e/support/`, a path kind `e2e-helper`, and each spec's Node closure (`nodeClosure()` in `scripts/test-impact/imports.ts`) chooses it, with the escape case tested first and checked to fail without the new route. For any shared-ground rule: read the run log's reasons (`runs.jsonl`) now and then; a path that keeps forcing full runs is a candidate to split, not a cost to accept. For any coverage-based choice: ask where else the tests run code that the recording doesn't see.
 - **Issue:** no configuration type-checks the end-to-end specs and helpers: Playwright only strips their types. A one-off check while splitting found `tests/e2e/complete.spec.ts:101` (a `PointerEventInit` with `undefined` coordinates under `exactOptionalPropertyTypes`) and `import.meta.env` unknown in `apps/app/src/dev.ts` when seen from Node.
   - **Class:** a guard rail (the type checker) that doesn't cover a kind of code, so its errors go unseen.
-  - **Guidance change:** **proposal to the owner:** add a `tsconfig.e2e.json` for `tests/e2e/` (with Vite's client types) to `npm run typecheck`, fixing the two errors in the same commit. Not done here: it is a new check on every commit.
+  - **Guidance change:** **proposal to the owner:** add a `tsconfig.e2e.json` for `tests/e2e/` (with Vite's client types) to `npm run typecheck`, fixing the two errors in the same commit. Not done here: it is a new check on every commit. **Accepted 2026-10-02**; next unit.
 - **Issue:** review F1 (ADR 058): `runtimeImports` skipped a dynamic `import()` of a computed name and any `require`, so such a load would have left a file out of a spec's closure without a word, against the ADR's "can't pass silently".
   - **Class:** tooling that quietly drops input it can't classify (checklist item 5, already listed).
   - **Guidance change:** none to the rules: item 5 names it; the author missed it. Both cases now throw with the file and line, with tests. Habit: when a tool claims "nothing is missed", list every syntax that could carry the input (here: static, dynamic, `require`) and test each.

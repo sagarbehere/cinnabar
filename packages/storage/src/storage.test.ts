@@ -1,25 +1,15 @@
 import { readFileSync } from 'node:fs';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { MutationOp, Row } from './adapter';
 import { SCHEMA } from './schema';
-import { createSqliteAdapter, type SqliteAdapter } from './sqlite-adapter';
-import { tasksViewCtes, type PropertyColumn } from './tasks-view';
-
-let s: SqliteAdapter;
-beforeEach(() => {
-  s = createSqliteAdapter({ now: () => '2026-09-27T10:00:00.000Z' });
-});
-afterEach(() => s.close());
+import { createSqliteAdapter } from './sqlite-adapter';
 
 const task = (id: string, values: Row = {}): MutationOp => ({
   type: 'insert', table: 'task', values: { id, title: id, status: 'open', order_key: 'a0', parent_id: null, ...values },
 });
-const PRIORITY: PropertyColumn = { id: 'prop-priority', key: 'priority', type: 'select', options: [{ id: 'p1' }, { id: 'p2' }] };
-const CONTEXT: PropertyColumn = { id: 'prop-context', key: 'context', type: 'multi_select', options: [{ id: 'laptop' }] };
-const view = (props: PropertyColumn[] = [], where = '1') =>
-  s.query({ sql: `WITH RECURSIVE ${tasksViewCtes(props)} SELECT * FROM tasks_v WHERE ${where} ORDER BY id`, params: [] });
 
 // [SYNC-03] onChange, atomicity, upserts and ids: the contract on both adapters (contract.test.ts).
+// The tasks_v projection is core's, with its tests (ADR 059).
 
 describe('schema', () => {
   it('[DATA-01] stores no derived data', () => {
@@ -43,62 +33,6 @@ describe('schema', () => {
       Object.keys(columns).filter((c) => snapshot[table]?.[c] === undefined).map((c) => `${table}.${c}`),
     );
     expect(added, 'new columns: run `npm run schema:snapshot` and commit the snapshot').toEqual([]);
-  });
-});
-
-describe('tasks_v', () => {
-  it('[DATA-04] excludes soft-deleted rows everywhere', async () => {
-    await s.mutate([task('a'), task('b', { parent_id: 'a' }), task('gone', { parent_id: 'a' })]);
-    await s.mutate([{ type: 'update', table: 'task', id: 'gone', values: { isDeleted: 1 } }]);
-    await s.mutate([{ type: 'insert', table: 'task_tag', values: { task_id: 'a', tag: 'old', isDeleted: 1 } }]);
-    const rows = await view();
-    expect(rows.map((r) => r.id)).toEqual(['a', 'b']);
-    expect(rows.find((r) => r.id === 'a')).toMatchObject({ child_count: 1, tags: '[]' });
-  });
-
-  it('[DATA-14] exposes every task column with spec names, plus tags as a sorted JSON array', async () => {
-    await s.mutate([task('a', { do_date: '2026-09-27', created_by: 'mac-studio' })]);
-    await s.mutate(['work', 'calls'].map((tag) => ({ type: 'insert', table: 'task_tag', values: { task_id: 'a', tag } }) as MutationOp));
-    const [row] = await view();
-    for (const column of Object.keys(SCHEMA.task)) expect(row).toHaveProperty(column);
-    expect(row).toMatchObject({ id: 'a', do_date: '2026-09-27', created_by: 'mac-studio', created_at: '2026-09-27T10:00:00.000Z', tags: '["calls","work"]' });
-  });
-
-  it('[DATA-15] exposes one typed column per property, with a rank for selects', async () => {
-    await s.mutate([task('a'), task('b')]);
-    await s.mutate([
-      { type: 'insert', table: 'task_prop', values: { task_id: 'a', property_id: 'prop-priority', value: '"p2"' } },
-      { type: 'insert', table: 'task_prop', values: { task_id: 'a', property_id: 'prop-context', value: '["laptop"]' } },
-      { type: 'insert', table: 'task_prop', values: { task_id: 'b', property_id: 'prop-priority', value: '"p1"', isDeleted: 1 } },
-    ]);
-    const rows = await view([PRIORITY, CONTEXT]);
-    expect(rows).toMatchObject([
-      { id: 'a', priority: 'p2', priority__rank: 1, context: '["laptop"]' },
-      { id: 'b', priority: null, priority__rank: null, context: null },
-    ]);
-  });
-
-  it('[DATA-16] computes depth, root, ancestors and child counts', async () => {
-    await s.mutate([task('r'), task('c1', { parent_id: 'r' }), task('c2', { parent_id: 'r', status: 'done' }), task('g', { parent_id: 'c1' })]);
-    const rows = Object.fromEntries((await view()).map((r) => [r.id, r]));
-    expect(rows.r).toMatchObject({ depth: 0, root_id: 'r', ancestor_ids: '[]', child_count: 2, open_child_count: 1, is_leaf: 0 });
-    expect(rows.c1).toMatchObject({ depth: 1, root_id: 'r', ancestor_ids: '["r"]', child_count: 1 });
-    expect(rows.g).toMatchObject({ depth: 2, root_id: 'r', ancestor_ids: '["c1","r"]', child_count: 0, is_leaf: 1 });
-  });
-
-  it('[TREE-08] a parent cycle neither loops nor errors; its members have no depth', async () => {
-    await s.mutate([task('x', { parent_id: 'y' }), task('y', { parent_id: 'x' }), task('z', { parent_id: 'x' }), task('ok')]);
-    const rows = Object.fromEntries((await view()).map((r) => [r.id, r]));
-    expect(Object.keys(rows).sort()).toEqual(['ok', 'x', 'y', 'z']);
-    expect(rows.x).toMatchObject({ depth: null, root_id: null, ancestor_ids: null });
-    expect(rows.z).toMatchObject({ depth: null }); // below a cycle, so unreachable from a root too
-    expect(rows.ok).toMatchObject({ depth: 0 });
-  });
-
-  it('treats a task whose parent was deleted as top level', async () => {
-    await s.mutate([task('p'), task('c', { parent_id: 'p' })]);
-    await s.mutate([{ type: 'update', table: 'task', id: 'p', values: { isDeleted: 1 } }]);
-    expect(await view()).toMatchObject([{ id: 'c', depth: 0, root_id: 'c' }]);
   });
 });
 

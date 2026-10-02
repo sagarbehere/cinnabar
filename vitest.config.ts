@@ -3,7 +3,7 @@ import { PERF_TEST_GLOBS, UNIT_TEST_GLOBS } from './scripts/lib/paths';
 
 // ADR 049, decision 3: these files run a second time with the core on Evolu (TEST_ADAPTER=evolu), as
 // `npm run test:evolu` in the full run only: on the Mac it takes ~13 s, over the 10 s `npm test` may grow.
-export const ON_BOTH_ADAPTERS = ['packages/core/src/tasks.test.ts', 'packages/core/src/commands/commands.test.ts'];
+export const ON_BOTH_ADAPTERS = ['packages/core/src/tasks.test.ts', 'packages/core/src/commands/commands.test.ts', 'packages/core/src/tasks-view.test.ts'];
 
 export default defineConfig({
   test: {
