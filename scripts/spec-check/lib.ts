@@ -178,7 +178,7 @@ export function checkSpec(
 const WAIVER = /^no-spec-change:\s*\S+/m;
 const VISUAL = /^visual-change:\s*\S+/m;
 
-export function checkDiff(changed: string[], commitMessages: string, strict: boolean): Report {
+export function checkDiff(changed: string[], message: string, strict: boolean): Report {
   const report: Report = { errors: [], warnings: [], info: [] };
   const specChanged = changed.some((p) => p.startsWith('docs/spec/'));
   const adrChanged = changed.some((p) => p.startsWith('docs/adr/'));
@@ -187,7 +187,7 @@ export function checkDiff(changed: string[], commitMessages: string, strict: boo
 
   const problems: string[] = [];
   // [UI-28] Updated visual snapshots need an explicit reason.
-  if (changed.some((p) => p.startsWith('tests/visual/__snapshots__/')) && !VISUAL.test(commitMessages)) {
+  if (changed.some((p) => p.startsWith('tests/visual/__snapshots__/')) && !VISUAL.test(message)) {
     const message = 'visual snapshots changed without a `visual-change: <what and why>` line in the commit message';
     if (strict) report.errors.push(message);
     else report.warnings.push(message);
@@ -196,7 +196,7 @@ export function checkDiff(changed: string[], commitMessages: string, strict: boo
   if (codeChanged && !specChanged && !adrChanged) problems.push('code (packages/ or apps/) changed without a docs/spec or docs/adr change');
   if (problems.length === 0) return report;
 
-  if (WAIVER.test(commitMessages)) {
+  if (WAIVER.test(message)) {
     report.info.push(`diff rule waived by no-spec-change: (${problems.join('; ')})`);
   } else if (strict) {
     report.errors.push(...problems.map((p) => `${p}. Add a \`no-spec-change: <reason>\` line to the commit message if intended.`));
