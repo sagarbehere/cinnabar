@@ -78,14 +78,25 @@ export const SCHEMA: Readonly<Record<TableName, Readonly<Record<string, ColumnTy
 const SQL_TYPE: Record<ColumnType, string> = { text: 'TEXT', integer: 'INTEGER', real: 'REAL', json: 'TEXT', boolean: 'INTEGER' };
 
 /** CREATE TABLE statements for a plain SQLite database (the SQLite adapter). */
+/**
+ * Refuses a write to a column the schema doesn't have, on every adapter (ADR 049; the owner's choice,
+ * 2026-10-02): Evolu would quarantine the value without a word, so a typo would lose it.
+ */
+export function checkColumns(table: TableName, values: Readonly<Record<string, unknown>>): void {
+  const allowed = SCHEMA[table];
+  for (const c of Object.keys(values)) {
+    if (c !== 'id' && c !== 'isDeleted' && !(c in allowed)) throw new Error(`Unknown column ${table}.${c}`);
+  }
+}
+
 export function createTablesSql(): string {
   const tables = Object.entries(SCHEMA).map(([table, columns]) => {
     const cols = [
       'id TEXT PRIMARY KEY',
       ...Object.entries(columns).map(([name, type]) => `${name} ${SQL_TYPE[type]}`),
-      'createdAt TEXT NOT NULL',
-      'updatedAt TEXT NOT NULL',
-      'isDeleted INTEGER NOT NULL DEFAULT 0',
+      'createdAt TEXT', // null for a row first written by an update or by sync, as in Evolu (ADR 049)
+      'updatedAt TEXT', // null until the first update, as in Evolu
+      'isDeleted INTEGER', // null unless written, as in Evolu: readers test `isDeleted IS NOT 1`
     ];
     return `CREATE TABLE IF NOT EXISTS ${table} (${cols.join(', ')});`;
   });

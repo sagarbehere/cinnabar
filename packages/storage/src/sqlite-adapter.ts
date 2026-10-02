@@ -5,7 +5,7 @@
 import Database from 'better-sqlite3';
 import { createHash, randomBytes } from 'node:crypto';
 import type { ColumnChange, MutationOp, MutationResult, Row, SqlQuery, SqlValue, StorageAdapter, TableName } from './adapter';
-import { createTablesSql, SCHEMA } from './schema';
+import { checkColumns, createTablesSql } from './schema';
 import { tasksViewCtes } from './tasks-view';
 
 const base64Url = (bytes: Uint8Array) => Buffer.from(bytes).toString('base64url');
@@ -89,21 +89,19 @@ export function createSqliteAdapter(options: SqliteAdapterOptions = {}): SqliteA
     }
   };
 
-  const checkColumns = (table: TableName, values: Row) => {
-    const allowed = SCHEMA[table];
-    for (const c of Object.keys(values)) {
-      if (c !== 'id' && c !== 'isDeleted' && !(c in allowed)) throw new Error(`Unknown column ${table}.${c}`);
-    }
-  };
   const logChange = (table: TableName, id: string, column: string, value: SqlValue, ts: string) =>
     prepare('INSERT OR IGNORE INTO _changes (tbl, row_id, col, value, ts) VALUES (?, ?, ?, ?, ?)').run(table, id, column, value, ts);
   const rowExists = (table: TableName, id: string) => prepare(`SELECT 1 FROM ${table} WHERE id = ?`).get(id) !== undefined;
 
-  function insertRow(table: TableName, id: string, values: Row, stamp: string) {
+  /**
+   * A new row. Like Evolu (ADR 049): an insert sets createdAt and leaves updatedAt null; a write to a
+   * row that isn't there (an update, or a synced change) creates it with no createdAt.
+   */
+  function insertRow(table: TableName, id: string, values: Row, stamps: { createdAt: string | null; updatedAt: string | null }) {
     const cols = Object.keys(values).filter((c) => c !== 'id');
     prepare(
       `INSERT INTO ${table} (${['id', ...cols, 'createdAt', 'updatedAt'].join(', ')}) VALUES (${['id', ...cols, 'c', 'u'].map(() => '?').join(', ')})`,
-    ).run(id, ...cols.map((c) => values[c]), stamp, stamp);
+    ).run(id, ...cols.map((c) => values[c]), stamps.createdAt, stamps.updatedAt);
   }
   function updateRow(table: TableName, id: string, values: Row, stamp: string) {
     const cols = Object.keys(values).filter((c) => c !== 'id');
@@ -123,12 +121,10 @@ export function createSqliteAdapter(options: SqliteAdapterOptions = {}): SqliteA
       const id = op.type === 'insert' ? ((op.values.id as string | undefined) ?? createRandomId()) : op.id;
       const values: Row = { ...op.values };
       delete values.id;
-      if (op.type === 'insert' || !rowExists(op.table, id)) {
-        if (op.type === 'update') throw new Error(`No ${op.table} row with id ${id}`);
-        insertRow(op.table, id, values, stamp);
-      } else {
-        updateRow(op.table, id, values, stamp);
-      }
+      // Like Evolu (ADR 049): every op is an upsert; only an insert or upsert stamps createdAt.
+      if (rowExists(op.table, id)) updateRow(op.table, id, values, stamp);
+      else if (op.type === 'update') insertRow(op.table, id, values, { createdAt: null, updatedAt: stamp });
+      else insertRow(op.table, id, values, { createdAt: stamp, updatedAt: null });
       for (const [col, value] of Object.entries(values)) logChange(op.table, id, col, value, ts);
       return id;
     });
@@ -144,7 +140,7 @@ export function createSqliteAdapter(options: SqliteAdapterOptions = {}): SqliteA
       if (latest.ts !== null && latest.ts >= c.ts) continue;
       const stamp = c.ts.split('|')[0] as string;
       if (rowExists(c.table, c.id)) updateRow(c.table, c.id, { [c.column]: c.value }, stamp);
-      else insertRow(c.table, c.id, { [c.column]: c.value }, stamp);
+      else insertRow(c.table, c.id, { [c.column]: c.value }, { createdAt: null, updatedAt: stamp });
     }
   });
 

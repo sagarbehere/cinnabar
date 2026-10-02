@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-02: R-40 step 2 (the adapter contract)
+
+- **Issue:** measured side by side, the SQLite stand-in differed from Evolu in five ways core can meet: an update of a missing row (threw; Evolu creates the row), an insert of an existing id (threw; Evolu updates), `updatedAt` on insert (set; Evolu leaves it null), `isDeleted` (defaulted to 0; Evolu null), and a column the schema doesn't have (threw; Evolu quietly quarantines it). The Evolu adapter also issued each op as it went, so an op that threw left the earlier ones queued, against [SYNC-02].
+  - **Class:** a test double written from the author's idea of the real thing, never checked against it; and an atomic operation whose validation ran inside the loop that performs it.
+  - **Guidance change:** the contract suite (`packages/storage/src/contract.test.ts`) runs the same cases on both adapters. The stand-in now matches Evolu's measured behaviour; both refuse unknown columns (the owner's choice) and check every op before writing any. For any test double: measure the real thing, and run one suite on both.
+  - **Commit:** the R-40 step 2 commit.
+
 ## 2026-10-02: R-40 step 1 (tests read through core)
 
 - **Issue:** about 25 core test reads and three E2E helpers queried storage tables, with three different "deleted" predicates (R-40). Moving them onto core's reads also showed that `decodeTaskRow` left multi-select `__own` values as JSON text, parsed by hand in two places (R-10). The ui test of `ownTints` fed it that raw text, which the app no longer passes.

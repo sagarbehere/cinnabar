@@ -1,0 +1,78 @@
+import { tmpdir } from 'node:os';
+import { describe, expect, it } from 'vitest';
+import type { MutationOp, Row, StorageAdapter } from './adapter';
+import { openEvoluNode } from './evolu/node';
+import { createSqliteAdapter } from './sqlite-adapter';
+
+// ADR 049, decision 2: what core relies on from storage, on both adapters. Where they differed, the
+// stand-in was changed to behave like Evolu (measured 2026-10-02), except that both refuse a column
+// the schema doesn't have (the owner's choice, 2026-10-02).
+
+const ADAPTERS: [string, () => Promise<StorageAdapter>][] = [
+  ['SQLite stand-in', async () => createSqliteAdapter()],
+  ['Evolu', async () => (await openEvoluNode({ appName: 'contract', relays: [], dir: tmpdir(), memoryOnly: true })).adapter],
+];
+
+const tick = () => new Promise((r) => setTimeout(r, 5)); // so updatedAt can differ from createdAt
+const read = async (a: StorageAdapter, id: string): Promise<Row | undefined> =>
+  (await a.query({ sql: 'SELECT title, status, notes, isDeleted, createdAt, updatedAt FROM task WHERE id = ?', params: [id] }))[0];
+const insert = (id: string, values: Row = {}): MutationOp => ({ type: 'insert', table: 'task', values: { id, title: id, status: 'open', ...values } });
+
+describe.each(ADAPTERS)('storage contract: %s', (_name, open) => {
+  it('an insert stores the given columns; createdAt is set, updatedAt and isDeleted are not', async () => {
+    const a = await open();
+    const id = a.createId();
+    expect((await a.mutate([insert(id)])).ids).toEqual([id]);
+    expect(await read(a, id)).toMatchObject({ title: id, status: 'open', notes: null, isDeleted: null, updatedAt: null, createdAt: expect.any(String) });
+  });
+
+  it('an update writes only the given columns, keeps createdAt and sets updatedAt', async () => {
+    const a = await open();
+    const id = a.createId();
+    await a.mutate([insert(id, { notes: 'n' })]);
+    const before = await read(a, id);
+    await tick();
+    await a.mutate([{ type: 'update', table: 'task', id, values: { title: 'renamed' } }]);
+    const after = await read(a, id);
+    expect(after).toMatchObject({ title: 'renamed', status: 'open', notes: 'n', createdAt: before?.createdAt });
+    expect(String(after?.updatedAt) > String(before?.createdAt)).toBe(true);
+  });
+
+  it('an update of a row that isn’t there creates it with just those columns, and no createdAt (as sync can)', async () => {
+    const a = await open();
+    const id = a.createId();
+    await a.mutate([{ type: 'update', table: 'task', id, values: { title: 'ghost' } }]);
+    expect(await read(a, id)).toMatchObject({ title: 'ghost', status: null, createdAt: null, updatedAt: expect.any(String) });
+  });
+
+  it('an insert or upsert of an id that exists updates the given columns only', async () => {
+    const a = await open();
+    const id = a.createId();
+    await a.mutate([insert(id, { notes: 'n' })]);
+    await a.mutate([{ type: 'insert', table: 'task', values: { id, status: 'done' } }]);
+    await a.mutate([{ type: 'upsert', table: 'task', id, values: { isDeleted: 1 } }]);
+    expect(await read(a, id)).toMatchObject({ title: id, status: 'done', notes: 'n', isDeleted: 1 });
+  });
+
+  it('writing null clears a column', async () => {
+    const a = await open();
+    const id = a.createId();
+    await a.mutate([insert(id, { notes: 'n' })]);
+    await a.mutate([{ type: 'update', table: 'task', id, values: { notes: null } }]);
+    expect((await read(a, id))?.notes).toBeNull();
+  });
+
+  it('[SYNC-02] a column the schema doesn’t have is refused, and nothing of that mutation is written', async () => {
+    const a = await open();
+    const ok = a.createId();
+    const bad = a.createId();
+    await expect(a.mutate([insert(ok), { type: 'update', table: 'task', id: bad, values: { titel: 'typo' } }])).rejects.toThrow(/Unknown column task\.titel/);
+    expect(await read(a, ok)).toBeUndefined();
+  });
+
+  it('ids are in Evolu’s format, and ids from the same string are the same on every adapter ([DATA-21], [DATA-25])', async () => {
+    const a = await open();
+    expect(a.createId()).toMatch(/^[A-Za-z0-9_-]{22}$/);
+    expect(a.idFromString('task_tag:a:work')).toBe(createSqliteAdapter().idFromString('task_tag:a:work'));
+  });
+});

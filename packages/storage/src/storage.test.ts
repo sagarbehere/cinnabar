@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { MutationOp, Row } from './adapter';
 import { SCHEMA } from './schema';
-import { createSqliteAdapter, idFromString, type SqliteAdapter } from './sqlite-adapter';
+import { createSqliteAdapter, type SqliteAdapter } from './sqlite-adapter';
 import { tasksViewCtes, type PropertyColumn } from './tasks-view';
 
 let s: SqliteAdapter;
@@ -20,14 +20,6 @@ const view = (props: PropertyColumn[] = [], where = '1') =>
   s.query({ sql: `WITH RECURSIVE ${tasksViewCtes(props)} SELECT * FROM tasks_v WHERE ${where} ORDER BY id`, params: [] });
 
 describe('SQLite adapter', () => {
-  it('[SYNC-02] applies all ops of a mutation in one transaction', async () => {
-    await s.mutate([task('a')]);
-    await expect(s.mutate([task('b'), { type: 'update', table: 'task', id: 'missing', values: { title: 'x' } }])).rejects.toThrow(/No task row/);
-    expect((await view()).map((r) => r.id)).toEqual(['a']);
-    await expect(s.mutate([task('c'), task('a')])).rejects.toThrow(/UNIQUE/);
-    expect((await view()).map((r) => r.id)).toEqual(['a']);
-  });
-
   it('[SYNC-03] a live query re-runs and notifies when its data changes', async () => {
     const seen: string[][] = [];
     const q = { sql: 'SELECT id FROM task WHERE status = ? ORDER BY id', params: ['open'] };
@@ -40,18 +32,7 @@ describe('SQLite adapter', () => {
     await s.mutate([task('c')]);
     expect(seen).toEqual([[], ['a'], ['a', 'b']]);
   });
-
-  it('upsert inserts a missing row and updates an existing one', async () => {
-    await s.mutate([{ type: 'upsert', table: 'task_tag', id: 'x', values: { task_id: 'a', tag: 'work' } }]);
-    await s.mutate([{ type: 'upsert', table: 'task_tag', id: 'x', values: { isDeleted: 1 } }]);
-    expect(await s.query({ sql: 'SELECT id, tag, isDeleted FROM task_tag', params: [] })).toEqual([{ id: 'x', tag: 'work', isDeleted: 1 }]);
-  });
-
-  it('generates ids in Evolu’s format', () => {
-    expect(s.createId()).toMatch(/^[A-Za-z0-9_-]{22}$/);
-    expect(idFromString('task_tag:a:work')).toBe(idFromString('task_tag:a:work'));
-    expect(idFromString('external-user-123')).toMatch(/^[A-Za-z0-9_-]{22}$/);
-  });
+  // Atomicity, upserts and ids: the contract on both adapters (contract.test.ts, ADR 049).
 });
 
 describe('schema', () => {
