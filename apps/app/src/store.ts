@@ -20,7 +20,7 @@ import {
 import { computed, reactive, shallowRef, watch } from 'vue';
 import { problemReporter } from './errors';
 import { lingerTimers, statusChanged, type Linger } from './linger';
-import { createRunner, StuckJobError } from './runner';
+import { commandJob, createRunner, StuckJobError, type CommandJob } from './runner';
 
 export type PickerKind =
   | 'palette' | 'do_date' | 'due_date' | 'deadline' | 'tags' | 'move' | 'property' | 'property-value'
@@ -605,18 +605,8 @@ export async function createAppStore(o: AppOptions) {
    * ADR 053: a command and what follows it (`after`, on success) in one job, so no key runs between
    * them. With `field`, a form shows the command's error under its field (null when it ran), not a toast.
    */
-  function runThen(id: string, args: unknown, o: { after?: () => unknown; field?: (problem: string | null) => void }): Promise<void> {
-    return enqueue(async () => {
-      try {
-        await runNow(id, args, o.field !== undefined);
-      } catch (e) {
-        o.field?.(problemOf(e, id)); // only a form's run rethrows
-        return;
-      }
-      o.field?.(null);
-      await o.after?.();
-    }, id);
-  }
+  const runThen = (id: string, args: unknown, o: Omit<CommandJob, 'run' | 'problem'>): Promise<void> =>
+    enqueue(commandJob({ ...o, run: () => runNow(id, args, o.field !== undefined), problem: (e) => problemOf(e, id) }), id);
 
   // ---------------------------------------------------------------- selection and view
 
@@ -1549,8 +1539,9 @@ export async function createAppStore(o: AppOptions) {
       await loadTags();
     },
     rename: async (from: string, to: string) => {
-      await runThen('tag.rename', { from, to }, { field: (problem) => (state.settings.tagError = problem), after: () => (state.settings.selectedTag = normalizeTag(to)) });
-      await enqueue(() => loadTags(), 'Show the tags'); // after a failed rename too
+      await runThen('tag.rename', { from, to }, {
+        field: (problem) => (state.settings.tagError = problem), after: () => (state.settings.selectedTag = normalizeTag(to)), always: () => loadTags(),
+      });
     },
     remove: (tag: string) => runThen('tag.delete', { tag }, { after: () => loadTags() }),
     show: (tag: string) => run('tag.show', { tag }),

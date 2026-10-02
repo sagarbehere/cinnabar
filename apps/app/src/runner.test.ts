@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createRunner } from './runner';
+import { commandJob, createRunner } from './runner';
 
 const later = (ms: number, value: string, log: string[]) =>
   new Promise<string>((resolve) => setTimeout(() => {
@@ -77,5 +77,27 @@ describe('the serial queue (ADR 053)', () => {
     expect(await after).toBe('after');
     expect(log).toEqual(['posted', 'after']);
     expect(report).toHaveBeenCalledWith(expect.any(Error), 'Show the list');
+  });
+});
+
+describe('a command and its follow-up as one job (ADR 053)', () => {
+  const words = (e: unknown) => `failed: ${(e as Error).message}`;
+
+  it('[CMD-47] on success: the field is cleared, then after and always run, in that order', async () => {
+    const log: string[] = [];
+    await commandJob({ run: async () => void log.push('run'), problem: words, field: (p) => log.push(`field ${p}`), after: () => log.push('after'), always: () => log.push('always') })();
+    expect(log).toEqual(['run', 'field null', 'after', 'always']);
+  });
+
+  it('[CMD-47] [UI-73] on failure with a field: the field gets the words, after is skipped, always still runs', async () => {
+    const log: string[] = [];
+    await commandJob({ run: () => Promise.reject(new Error('taken')), problem: words, field: (p) => log.push(`field ${p}`), after: () => log.push('after'), always: () => log.push('always') })();
+    expect(log).toEqual(['field failed: taken', 'always']);
+  });
+
+  it('[CMD-47] [UI-73] a failure with no field to show it is rethrown, for the queue to report', async () => {
+    const always = vi.fn();
+    await expect(commandJob({ run: async () => {}, problem: words, after: () => { throw new Error('reload'); }, always })()).rejects.toThrow('reload');
+    expect(always).toHaveBeenCalled();
   });
 });

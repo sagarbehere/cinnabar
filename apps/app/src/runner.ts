@@ -49,3 +49,31 @@ export function createRunner(o: { report: (error: unknown, job: string) => void;
   };
   return runner;
 }
+
+/** A command and what follows it, as one job (ADR 053); see `commandJob`. */
+export interface CommandJob {
+  /** Runs the command; with `field`, it rethrows its error instead of toasting it. */
+  run: () => Promise<void>;
+  /** The words for a failed command ([UI-73]). */
+  problem: (error: unknown) => string;
+  /** On success, still inside the job, so no key runs between the command and this. */
+  after?: () => unknown;
+  /** A form's field: `null` when the command ran, else its problem (no toast then). */
+  field?: (problem: string | null) => void;
+  /** Whether or not it ran (reloading a list the form shows). */
+  always?: () => unknown;
+}
+
+/** The job for `CommandJob`: an error with no field to show it in goes to the queue, which reports it. */
+export const commandJob = (o: CommandJob) => async (): Promise<void> => {
+  try {
+    await o.run();
+    o.field?.(null);
+    await o.after?.();
+  } catch (e) {
+    if (!o.field) throw e;
+    o.field(o.problem(e));
+  } finally {
+    await o.always?.();
+  }
+};
