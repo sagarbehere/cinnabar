@@ -22,3 +22,9 @@ export const DOUBLE_CLICK_MS = 300;
  * "today" come from the core Clock.
  */
 export const timerNow = (): number => Date.now();
+
+/**
+ * [UI-73] ADR 053: a queued job that hasn't settled after this long is released and reported as a
+ * storage fault (only storage can leave one hanging; importing 2,000 tasks takes 0.6 s).
+ */
+export const QUEUE_WATCHDOG_MS = 10_000;

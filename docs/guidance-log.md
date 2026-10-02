@@ -17,6 +17,21 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-02: R-21, one serial queue (ADR 053)
+
+- **Issue:** ADR 053 (accepted) said a nested `enqueue` is "refused with an error", in the same paragraph that explains why a nested call can't be told from a key pressed during an `await`. Building it showed the refusal can't be detected, and that `inline` added nothing. Its decision 2 (callers get the error from `enqueue`'s promise) would have left unhandled rejections at every click and key.
+  - **Class:** a design written down before its code without asking "how would the code know?" of each rule, and an error path decided without asking who waits for the promise.
+  - **Guidance change:** a dated, proposed correction in ADR 053 for the owner. For an ADR that describes a mechanism: for each rule, say what in the code makes it true (a check, a type, a structure); if nothing can, it isn't a rule yet.
+  - **Commit:** the R-21 commit.
+- **Issue:** the full run of `29e1f6b` (R-24) failed: the three [UI-73] tests failed in WebKit only, where the page has no lasting storage, so the "can't store data permanently" banner showed beside the one under test and `getByRole('alert')` matched two. `verify:fast` runs Chromium only, so it passed.
+  - **Class:** a locator that assumes it is the only one of its role, on a page whose other content differs by browser.
+  - **Guidance change:** the tests find each message by its text. The full run caught it as designed (ADR 042 keeps WebKit out of `verify:fast`). For a test of something announced (`alert`, `status`): filter by its text.
+  - **Commit:** the R-21 commit.
+- **Issue:** the E2E test for [CMD-47] (a key right after a view switch acts on the new view) passes on the old code too, even with the click and the key dispatched in one task: the race R-21 described doesn't show end to end here.
+  - **Class:** a fix whose E2E test can't fail on the old code.
+  - **Guidance change:** none to the rules; said here so nobody takes the test for a reproduction. The runner's unit tests (a throwing job, a stuck job, order) are the ones that fail without it.
+  - **Commit:** the R-21 commit.
+
 ## 2026-10-02: R-24, where errors are shown (ADR 052)
 
 - **Issue:** errors were handled five ways, and "needs repair" ([PROP-18]) was a swallowed exception, so a real query error looked like a view needing repair. Both Evolu openers (`web.ts` and `node.ts`) forwarded only non-null errors, so a wait for another version never ended (bug 5).

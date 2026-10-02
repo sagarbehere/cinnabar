@@ -1,0 +1,51 @@
+// Everything that reads or changes list state runs through one serial queue (ADR 053), so a fast
+// typist's keys apply in order (bug pattern D). Only the store's entry points enqueue; code inside a
+// job calls the store's internal functions directly.
+
+/** A job the watchdog released after `timeoutMs`: only storage can leave one hanging that long. */
+export class StuckJobError extends Error {
+  readonly stuck = true;
+  constructor(readonly job: string, timeoutMs: number) {
+    super(`“${job}” didn’t finish within ${timeoutMs / 1000} s`);
+  }
+}
+
+export interface Runner {
+  /**
+   * Runs `job` after every job queued before it; `name` is what a report says (a command's id or a
+   * phrase). A job that fails is reported and its promise resolves to `undefined`, so no caller leaves
+   * an unhandled rejection; a caller that needs the error (a form) catches it inside its job.
+   */
+  enqueue<T>(job: () => T | Promise<T>, name?: string): Promise<T | undefined>;
+  /** Queues `job` for a caller that doesn't wait for it (a click, a timer); a failure is reported as above. */
+  post(job: () => unknown, name?: string): void;
+}
+
+export function createRunner(o: { report: (error: unknown, job: string) => void; timeoutMs: number }): Runner {
+  let tail: Promise<unknown> = Promise.resolve();
+  const runner: Runner = {
+    post(job, name) {
+      tail = runner.enqueue(job, name); // the chain holds it: nothing floats, and it never rejects
+    },
+    enqueue<T>(job: () => T | Promise<T>, name = 'a change') {
+      const run = async (): Promise<T | undefined> => {
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const watchdog = new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new StuckJobError(name, o.timeoutMs)), o.timeoutMs);
+        });
+        try {
+          return await Promise.race([Promise.resolve().then(job), watchdog]);
+        } catch (error) {
+          o.report(error, name);
+          return undefined;
+        } finally {
+          clearTimeout(timer);
+        }
+      };
+      const result = tail.then(run); // run never rejects, so a failed job never stops the queue
+      tail = result;
+      return result;
+    },
+  };
+  return runner;
+}

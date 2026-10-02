@@ -656,6 +656,7 @@ Severity: **structural** = will spread or block Phase 4; **debt**; **minor**.
 ### Category 3: one canonical way per job
 
 #### R-21 Six ways to queue work on one shared promise; one rejection stops the queue
+- **Status:** done, 2026-10-02 (ADR 053, [CMD-47]): `apps/app/src/runner.ts` (`enqueue`, `post`, a 10 s watchdog that raises the [UI-73] banner); every entry point on it, view switches and the quick filter included; the signature `hand-made-queue` at zero. Nested work isn't refused (it can't be detected) but called directly; see ADR 053's correction.
 - **Severity:** structural. **Before Phase 4:** yes.
 - **Evidence:**
   - **Six ways to enqueue:** `run` (`apps/app/src/store.ts:546-550`), `saveRowEdit` (`:553-556`), `runKey` (`:562-571`), `runOrThrow` (`:617-621`), the entry functions (`:744-752`, `:758-777`, `:781-787`, `:793-799`), `quick.type` (`:1631-1632`) and `runOnView` (`:1677`).

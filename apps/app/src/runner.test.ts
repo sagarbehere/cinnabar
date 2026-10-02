@@ -1,0 +1,81 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createRunner } from './runner';
+
+const later = (ms: number, value: string, log: string[]) =>
+  new Promise<string>((resolve) => setTimeout(() => {
+    log.push(value);
+    resolve(value);
+  }, ms));
+
+describe('the serial queue (ADR 053)', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('[CMD-47] runs jobs one after another, in the order they were queued, and returns each result', async () => {
+    const log: string[] = [];
+    const { enqueue } = createRunner({ report: vi.fn(), timeoutMs: 10_000 });
+    const a = enqueue(() => later(30, 'a', log));
+    const b = enqueue(() => later(10, 'b', log)); // shorter, but queued second
+    await vi.advanceTimersByTimeAsync(50);
+    expect(await a).toBe('a');
+    expect(await b).toBe('b');
+    expect(log).toEqual(['a', 'b']);
+  });
+
+  it('[CMD-47] a job that throws is reported, once, and its promise resolves to undefined; the next job still runs', async () => {
+    const report = vi.fn();
+    const { enqueue } = createRunner({ report, timeoutMs: 10_000 });
+    const boom = new Error('boom');
+    const failed = enqueue(() => { throw boom; }, 'Set do date');
+    const next = enqueue(() => 'ran');
+    expect(await failed).toBeUndefined(); // no unhandled rejection for callers that don't wait
+    expect(await next).toBe('ran');
+    expect(report).toHaveBeenCalledWith(boom, 'Set do date');
+  });
+
+  it('[CMD-47] a job that never settles is released after the timeout and reported as stuck; later jobs run', async () => {
+    const report = vi.fn();
+    const { enqueue } = createRunner({ report, timeoutMs: 10_000 });
+    const stuck = enqueue(() => new Promise<void>(() => {}), 'Save view');
+    const next = enqueue(() => 'ran');
+    await vi.advanceTimersByTimeAsync(9_999);
+    expect(report).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await next).toBe('ran');
+    expect(await stuck).toBeUndefined();
+    expect(report).toHaveBeenCalledWith(expect.objectContaining({ stuck: true }), 'Save view');
+  });
+
+  it('a job that awaits a nested enqueue waits for itself until the watchdog releases it (ADR 053, decision 3)', async () => {
+    const report = vi.fn();
+    const { enqueue } = createRunner({ report, timeoutMs: 10_000 });
+    void enqueue(async () => enqueue(() => 'inner'), 'outer');
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(report).toHaveBeenCalledWith(expect.objectContaining({ stuck: true }), 'outer');
+  });
+
+  it('a released job that settles later changes nothing: its result is dropped', async () => {
+    const report = vi.fn();
+    const { enqueue } = createRunner({ report, timeoutMs: 10_000 });
+    let finish: (v: string) => void = () => {};
+    const slow = enqueue(() => new Promise<string>((r) => { finish = r; }));
+    await vi.advanceTimersByTimeAsync(10_000);
+    finish('late');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(await slow).toBeUndefined();
+    expect(report).toHaveBeenCalledTimes(1);
+  });
+
+  it('[CMD-47] post queues a job nobody waits for, in order, and reports its failure the same way', async () => {
+    const log: string[] = [];
+    const report = vi.fn();
+    const { enqueue, post } = createRunner({ report, timeoutMs: 10_000 });
+    post(() => later(20, 'posted', log), 'Show the list');
+    post(() => { throw new Error('boom'); }, 'Show the list');
+    const after = enqueue(() => later(1, 'after', log));
+    await vi.advanceTimersByTimeAsync(30);
+    expect(await after).toBe('after');
+    expect(log).toEqual(['posted', 'after']);
+    expect(report).toHaveBeenCalledWith(expect.any(Error), 'Show the list');
+  });
+});

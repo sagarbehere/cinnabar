@@ -67,7 +67,7 @@ onMounted(async () => {
     await devSeed(opened.adapter);
     const theme = await startTheme(browserThemeHost(document, window), opened.localState);
     const device = import.meta.env.DEV ? (new URLSearchParams(location.search).get('device') ?? 'mac-studio') : 'mac-studio';
-    store.value = await createAppStore({ storage: opened.adapter, localState: opened.localState, clock: devClock(), device, platform, theme, download, ...devLinger() });
+    store.value = await createAppStore({ storage: opened.adapter, localState: opened.localState, clock: devClock(), device, platform, theme, download, onFault, ...devLinger() });
     if (import.meta.env.DEV) (window as unknown as { __todos: AppStore }).__todos = store.value;
     exposeTestReads(store.value.context().core);
     window.addEventListener('keydown', onKey);

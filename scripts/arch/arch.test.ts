@@ -102,6 +102,20 @@ describe('ownership signatures (ADR 046)', () => {
     expect(signaturesFor('scripts/lib/git.ts', gitSig)).toEqual([]);
   });
 
+  it('work is queued only through runner.ts (ADR 053): a chain reassigned to itself is caught, other .then calls are not', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'hand-made-queue');
+    const text = [
+      'queue = queue.then(() => runNow(id));', // caught
+      '  tail = tail.then(run);', // caught
+      'const next = queue.then(() => x);', // a new name: let through
+      'queue = other.then(() => x);', // a different chain: let through
+      'p.then((v) => (state.tags = v));', // an ordinary .then
+      'requeue = queue.then(f);', // a longer name that only ends the same: let through
+    ].join('\n');
+    expect(scanFile('apps/app/src/store.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
+    expect(signaturesFor('apps/app/src/runner.ts', sig)).toEqual([]);
+  });
+
   it("count each tool's reasoned exceptions by the rule they set aside", () => {
     const text = [
       '// eslint-disable-next-line max-params, complexity -- a callback signature we don\'t own',

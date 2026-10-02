@@ -11,14 +11,16 @@ import {
 } from '@cinnabar/core';
 import { compileFilter, evaluateFilter, formatFilter, type Filter, type TaskRow } from '@cinnabar/filter';
 import type { StorageAdapter } from '@cinnabar/storage';
+import type { StorageFault } from '@cinnabar/storage/adapter';
 import {
-  buildRows, changeRow, CLICK_GUARD_MS, formatDuration, ownTints, type OwnTint, tagPickerItems, draggedSubtree, LINGER_MS, dropToastText, formatDeletedAt, listDropAt, type ListDrop, filterSummary, formatDayDate, propertyText, rowChips, taskOfKey, timerNow,
+  buildRows, changeRow, CLICK_GUARD_MS, formatDuration, ownTints, type OwnTint, tagPickerItems, draggedSubtree, LINGER_MS, dropToastText, formatDeletedAt, listDropAt, type ListDrop, filterSummary, formatDayDate, propertyText, rowChips, taskOfKey, timerNow, QUEUE_WATCHDOG_MS,
   type EditableProperty, type IconName, type ListRow, type PickerItem, type PreviewRow, type PropertyUsageInfo, type RowData,
   type RuleCheck, type RuleRow, type HelpPageKey, type SettingsSection, type SettingsView, type SettingsViewGroup, type ThemePreference, type TypePreview, type ViewDraft,
 } from '@cinnabar/ui';
 import { computed, reactive, shallowRef, watch } from 'vue';
 import { problemReporter } from './errors';
 import { lingerTimers, statusChanged, type Linger } from './linger';
+import { createRunner, StuckJobError } from './runner';
 
 export type PickerKind =
   | 'palette' | 'do_date' | 'due_date' | 'deadline' | 'tags' | 'move' | 'property' | 'property-value'
@@ -37,6 +39,8 @@ export interface AppOptions {
   theme?: { readonly preference: ThemePreference; set(next: ThemePreference): Promise<void> };
   /** Saves a file for the user (the JSON export). */
   download?: (name: string, text: string) => void;
+  /** [UI-73] A storage fault the store found itself: a queued job that never settled (ADR 053). */
+  onFault?: (fault: StorageFault) => void;
   /** How long a task that stops matching stays in place ([UI-17]); LINGER_MS unless a test shortens it. */
   lingerMs?: number;
 }
@@ -294,7 +298,14 @@ export async function createAppStore(o: AppOptions) {
 
   // Any change to the data, local or synced, refreshes the view ([SYNC-03]).
   // [UI-73] What a failed command or list load says (ADR 052); never silent.
-  const { problemOf, listProblem } = problemReporter({ titleOf: (id) => registry.get(id)?.title ?? id, toast: (m) => toast(m), log: (e) => console.error(e) });
+  const { problemOf } = problemReporter({ titleOf: (id) => registry.get(id)?.title ?? id, log: (e) => console.error(e) });
+  // ADR 053: everything that reads or changes list state runs in one serial queue, so a fast typist's
+  // keys apply in order (e.g. switching view, then moving the selection in the new view). A job that
+  // throws is toasted; one that never settles is a storage fault ([UI-73]) and the queue moves on.
+  const { enqueue, post } = createRunner({
+    timeoutMs: QUEUE_WATCHDOG_MS,
+    report: (error, job) => (error instanceof StuckJobError ? o.onFault?.({ kind: 'runtime', detail: error }) : toast(problemOf(error, job))),
+  });
 
   const changeSignal = {
     sql: `SELECT (SELECT max(updatedAt) FROM task) a, (SELECT count(*) FROM task) b, (SELECT max(updatedAt) FROM task_tag) c,
@@ -307,7 +318,7 @@ export async function createAppStore(o: AppOptions) {
     const sig = JSON.stringify(rows);
     if (sig === lastSignal) return;
     lastSignal = sig;
-    refresh().catch(listProblem);
+    post(() => refresh(), 'Show the list'); // ADR 053; R-23 makes this the one refresh path
   });
 
   // ---------------------------------------------------------------- derived for rendering
@@ -527,33 +538,23 @@ export async function createAppStore(o: AppOptions) {
 
   // UI state is persisted without waiting: it never blocks a command (and Evolu doesn't always
   // report completion for local-only tables).
-  // Commands run one after another, so a fast typist's keys apply in order (e.g. switching view,
-  // then moving the selection in the new view).
-  let queue: Promise<void> = Promise.resolve();
-  function run(id: string, args?: unknown): Promise<void> {
-    queue = queue.then(() => runNow(id, args));
-    return queue;
-  }
+  const run = (id: string, args?: unknown): Promise<void> => enqueue(() => runNow(id, args), id);
 
   /** [CMD-44] Saves the row editor's changes to that task, whatever is selected by the time it runs. */
-  function saveRowEdit(id: string, edit: RowEdit): Promise<void> {
-    queue = queue.then(() => runNow('task.rename', edit, false, [id]));
-    return queue;
-  }
+  const saveRowEdit = (id: string, edit: RowEdit): Promise<void> => enqueue(() => runNow('task.rename', edit, false, [id]), 'task.rename');
 
   /**
    * Queues a key press. It is resolved to a command when its turn comes, against the state the
    * earlier keys left behind (a queued ↓ changes what Enter means).
    */
   function runKey(keys: string): Promise<void> {
-    queue = queue.then(() => {
+    return enqueue(() => {
       // A key pressed while a picker was opening belongs to the picker, not the list.
       if (state.picker || state.editingId || state.entry || state.ask) return;
       const command = registry.commandForKeys(keys, context());
       if (command && state.screen === 'trash' && !TRASH_KEYS(command.id)) return; // [CMD-32] only the Trash's keys there
       return command ? runNow(command.id) : undefined;
-    });
-    return queue;
+    }, keys);
   }
 
 
@@ -600,11 +601,11 @@ export async function createAppStore(o: AppOptions) {
     }
   }
 
-  /** Runs a command in turn and reports its error to the caller (for forms that show it). */
-  function runOrThrow(id: string, args?: unknown): Promise<void> {
-    const next = queue.then(() => runNow(id, args, true));
-    queue = next.catch(() => undefined);
-    return next;
+  /** Runs a command in turn and gives its error to the caller, for a form's field, not a toast too. */
+  async function runOrThrow(id: string, args?: unknown): Promise<void> {
+    const outcome = await enqueue(() => runNow(id, args, true).then(() => ({ error: null }), (error: unknown) => ({ error })), id);
+    if (!outcome) throw new Error(`${id} didn’t finish`); // released by the watchdog: the banner says why
+    if (outcome.error !== null) throw outcome.error;
   }
 
   // ---------------------------------------------------------------- selection and view
@@ -728,22 +729,21 @@ export async function createAppStore(o: AppOptions) {
       const t = title.trim();
       if (!t) return Promise.resolve();
       const typed = values ? { values } : {}; // [CMD-36] fields typed with the title
-      queue = queue.then(() => {
+      return enqueue(() => {
         const e = state.entry;
         if (!e) return;
         submittedEntry = e;
         if (typeof e.place === 'object') return runNow('task.newBelow', { title: t, ...typed }, false, [e.place.after]);
         if (e.parent !== null) return runNow('task.newSubtask', { title: t, position: e.place, ...typed }, false, [e.parent]);
         return runNow('task.new', { title: t, position: e.place, ...typed }, false, []);
-      });
-      return queue;
+      }, 'task.new');
     },
     /**
      * Tab: become a subtask of the task just above the entry row at the same level. Queued behind
      * any task still being created, so a fast Tab applies to the row's new place.
      */
     indent() {
-      queue = queue.then(() => {
+      return enqueue(() => {
         const at = entryRow.value;
         if (!state.entry || !at) return;
         const rows = listRows.value;
@@ -761,28 +761,27 @@ export async function createAppStore(o: AppOptions) {
         if (!above) return;
         expand(above);
         state.entry = { parent: above, place: placeFor(above, 'last'), fallback: null };
-      });
+      }, 'Indent the new task');
     },
     /** ⇧Tab: move out one level, below the current parent. */
     outdent() {
-      queue = queue.then(() => {
+      return enqueue(() => {
         const e = state.entry;
         const parent = e ? (typeof e.place === 'object' ? parentOf(e.place.after) : e.parent) : null;
         if (!e || parent === null) return;
         const grand = parentOf(parent);
         state.entry = { parent: grand, place: placeFor(grand, { after: parent }), fallback: null, previous: parent };
-      });
+      }, 'Outdent the new task');
     },
     /**
      * Enter (ADR 026), Esc, Enter on an empty row, or a click elsewhere (keeping a typed title).
      * Queued, so keys pressed right after apply once the entry is over.
      */
     end(title = '', values?: QuickValues) {
-      if (title.trim()) void entry.submit(title, values);
-      queue = queue.then(() => {
+      if (title.trim()) void entry.submit(title, values); // queued; a failure is reported by the queue
+      return enqueue(() => {
         state.entry = null;
-      });
-      return queue;
+      }, 'End the new task');
     },
   };
 
@@ -806,7 +805,7 @@ export async function createAppStore(o: AppOptions) {
 
   /** [UI-57] A right-click on a sidebar view opens it; the menu then acts on the open view. */
   function onViewContext(id: string) {
-    if (id !== state.viewId) selectView(id).catch(listProblem);
+    if (id !== state.viewId) post(() => selectView(id), 'Open the view'); // ADR 053
   }
 
   /** [UI-57] The sidebar's right-click menu for the open view, from the registry. */
@@ -839,7 +838,7 @@ export async function createAppStore(o: AppOptions) {
    * [UI-67] A view clicked in the sidebar: its list, in place of any open screen. An editor with
    * unsaved changes asks first (`editor.leaving`).
    */
-  async function openFromSidebar(id: string) {
+  const openFromSidebar = (id: string) => enqueue(async () => { // ADR 053: a key pressed after it acts on the new view
     if (state.screen === 'editor' && state.editor?.dirty) {
       state.editor.leaving = id;
       return;
@@ -850,20 +849,20 @@ export async function createAppStore(o: AppOptions) {
       state.trash.selected = null;
     }
     await selectView(id);
-  }
+  }, 'Open the view');
 
   /** [UI-67] The editor's answer to "Discard your changes?". */
   const editorLeave = {
     stay: () => {
       if (state.editor) state.editor.leaving = null;
     },
-    discard: async () => {
+    discard: () => enqueue(async () => {
       const id = state.editor?.leaving;
       if (!id) return;
       state.editor = null;
       state.screen = 'list';
       await selectView(id);
-    },
+    }, 'Open the view'),
     dirty: (dirty: boolean) => {
       if (state.editor) state.editor.dirty = dirty;
     },
@@ -890,7 +889,7 @@ export async function createAppStore(o: AppOptions) {
     state.trash.selected = null;
     const all = builtinViewId(core, 'all');
     if (state.views.some((v) => v.id === all) && state.viewId !== all) await selectView(all);
-    // Set directly, not through quick.type: this runs inside a command, and that waits for the queue.
+    // Set directly, not through quick.type: this runs inside a command's job, and code inside a job never enqueues (ADR 053).
     const applied: Filter = { field: 'tags', op: 'contains', value: tag };
     // The keys stay with the list: the field doesn't take the focus (0).
     state.quick = { text: formatFilter(applied, s.filter), applied, note: null, why: null, focus: state.quick?.focus ?? 0 }; // `#work`
@@ -1044,7 +1043,7 @@ export async function createAppStore(o: AppOptions) {
       case 'palette':
         state.picker = null;
         if (kind === 'cmd') await run(arg);
-        else if (kind === 'view') await selectView(arg);
+        else if (kind === 'view') await enqueue(() => selectView(arg), 'Open the view');
         else if (kind === 'task') {
           await loadRows([arg]);
           select(arg, 'replace');
@@ -1204,7 +1203,7 @@ export async function createAppStore(o: AppOptions) {
 
   function expireLinger(entry: Linger) {
     if (!entry.announced) toast(`Added to ${entry.destination}`);
-    loadOutline().catch(listProblem);
+    post(() => loadOutline(), 'Show the list'); // ADR 053
   }
 
   /**
@@ -1605,16 +1604,15 @@ export async function createAppStore(o: AppOptions) {
       state.quick = { ...q, text, applied, note, why };
       // Queued, so a fast ↓ after typing acts on the narrowed list, not the one before it.
       if (changed) {
-        queue = queue.then(() => loadOutline());
-        await queue;
+        await enqueue(() => loadOutline(), 'Show the list');
       }
     },
-    async close() {
+    close: () => enqueue(async () => { // ADR 053: after the keys before it, before the keys after it
       if (!state.quick) return;
       const had = state.quick.applied !== null;
       state.quick = null;
       if (had) await loadOutline();
-    },
+    }, 'Show the list'),
     /** A new view: this view's filter and the typed one, with this view's display settings. */
     async save() {
       const v = view.value;
@@ -1650,16 +1648,15 @@ export async function createAppStore(o: AppOptions) {
   /** [UI-58] Runs a view command for a view in Settings, as if that view were open. */
   function runOnView(viewId: string, id: string): Promise<void> {
     const v = state.views.find((x) => x.id === viewId);
-    if (!v) return queue;
-    queue = queue.then(() => runNow(id, undefined, false, [], v));
-    return queue;
+    if (!v) return Promise.resolve();
+    return enqueue(() => runNow(id, undefined, false, [], v), id);
   }
 
   const viewActions = {
-    edit: async (id: string) => {
+    edit: (id: string) => enqueue(async () => {
       await selectView(id);
       await openViewEditor(id, 'builder', 'settings');
-    },
+    }, 'view.edit'),
     create: () => openViewEditor(null, 'builder', 'settings'), // "New view" in Settings → Views
     pin: (id: string, pinned: boolean) => runOnView(id, pinned ? 'view.pin' : 'view.unpin'),
     reset: (id: string) => runOnView(id, 'view.reset'),

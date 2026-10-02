@@ -59,7 +59,7 @@ If the owner doesn't fit your case, change the owner in the same commit. If a co
 
 | Concept | Owner | Use | Status |
 |---|---|---|---|
-| Running work in order | app `apps/app/src/runner.ts` | `enqueue(job)`: one serial queue with a watchdog; nested work through the job's `inline`, not a nested `enqueue` (ADR 053) | *(to build: R-21)* |
+| Running work in order | app `apps/app/src/runner.ts` | `enqueue(job, name)` (awaited) and `post(job, name)` (not awaited): one serial queue with a watchdog; a failure is reported and never stops it. Only the store's entry points enqueue; code inside a job calls internal functions directly (ADR 053). Signature `hand-made-queue` | exists (R-21) |
 | Knowing that data changed | `StorageAdapter.onChange` | a counter, never compared values | *(to build: R-46)* |
 | Refreshing | app `refresh` | the one trigger is `onChange`; `refreshed()` waits for the next | *(to build: R-23)* |
 | Reporting errors | `apps/app/src/errors.ts`; storage classifies its faults (`StorageFault`, `packages/storage/src/evolu/faults.ts`); the words in `packages/core/src/problems.ts` | `afterFault(problems, fault)` → the "no database" screen or the banner; `problemText(error, command, log)` → a `CoreError`'s words or "Couldn't finish …", for a toast or a field ([UI-73], ADR 052) | exists (R-24) |
@@ -113,7 +113,7 @@ Imports are checked by `.dependency-cruiser.cjs`. These contracts go further: th
 |---|---|---|
 | Change data | A command in `packages/core/src/commands/defaults.ts` that calls a core operation inside `undoable()` (or `inTx` for non-undoable system work) | Calling a `*Tx` function or `storage.mutate` from the app or the UI |
 | Change UI state | A store action, or a `ui.*` command when the user can trigger it | Assigning to `store.state` in a component or in `App.vue` |
-| Run anything that reads or changes list state | `enqueue()` *(R-21)*. Pin the target (task ids, view) when queuing, never read the live selection later (R-22) | `queue = queue.then(…)` by hand; reading `state.selection` inside a queued job |
+| Run anything that reads or changes list state | `enqueue()` or `post()` (ADR 053), at the store's entry points only. Pin the target (task ids, view) when queuing, never read the live selection later (R-22) | `queue = queue.then(…)` by hand; `enqueue` from code that runs inside a job (it waits for itself); reading `state.selection` inside a queued job |
 | React to data changes | `StorageAdapter.onChange` → `refresh` *(R-46, R-23)* | An extra `refresh()` after a command; per-screen reloads |
 | Report a problem | `problemText()` for a command's error, `afterFault()` for storage (ADR 052); `CoreError` for user-facing errors; "needs repair" is `viewNeedsRepair`, checked before a query | `catch {}`, `.catch(() => fallback)` to hide an error, `console.warn` only, raw error text on screen |
 | Handle a key | A registry command with `keys`; component-local keys through `useKeymap` *(R-25)* | A raw `@keydown` with its own `stopPropagation` rules |

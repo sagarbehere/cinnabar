@@ -30,13 +30,11 @@ describe('where errors are shown (ADR 052)', () => {
     expect(log).toHaveBeenCalledWith(raw);
   });
 
-  it('[UI-73] the store’s reporter: a command’s title from its id; a list load that failed is toasted, never silent', () => {
-    const toast = vi.fn();
+  it('[UI-73] the store’s reporter: a command’s title from its id, or the phrase a job is named by', () => {
     const log = vi.fn();
-    const r = problemReporter({ titleOf: (id) => ({ 'view.save': 'Save view' })[id] ?? id, toast, log });
+    const r = problemReporter({ titleOf: (id) => ({ 'view.save': 'Save view' })[id] ?? id, log });
     expect(r.problemOf(new Error('x'), 'view.save')).toBe('Couldn’t finish “Save view”.');
-    r.listProblem(new Error('no such column'));
-    expect(toast).toHaveBeenCalledWith('Couldn’t finish “Show the list”.');
+    expect(r.problemOf(new Error('no such column'), 'Show the list')).toBe('Couldn’t finish “Show the list”.');
     expect(log).toHaveBeenCalledTimes(2);
   });
 });
