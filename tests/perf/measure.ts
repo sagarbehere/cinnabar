@@ -1,11 +1,11 @@
 // Measures the two budgeted paths on the large dataset ([UI-36], [UI-37]).
 import { parseFilter } from '../../packages/filter/src/index';
-import { createContext } from '../../packages/core/src/context';
 import { displayOutline, loadDisplayRows } from '../../packages/core/src/display';
 import { loadSchema, queryOutline } from '../../packages/core/src/query';
 import { builtinViewId, ensureBuiltinViews, getView } from '../../packages/core/src/views';
 import { createSqliteAdapter } from '../../packages/storage/src/sqlite-adapter';
-import { loadLargeDataset } from './dataset';
+import { seedLarge } from '../../packages/core/src/seed';
+import { coreOn, fixedClock } from '../../packages/core/src/testing';
 
 export interface PerfResult {
   tasks: number;
@@ -34,8 +34,8 @@ async function time(runs: number, fn: () => Promise<unknown>): Promise<number> {
 
 export async function measure({ tasks = 10_000, runs = 15 } = {}): Promise<PerfResult> {
   const storage = createSqliteAdapter();
-  const ctx = createContext({ storage, device: 'bench', clock: { now: () => '2026-09-27T09:00:00.000Z', today: () => '2026-09-27' }, logger: { warn: () => {} } });
-  const { deepest } = await loadLargeDataset(storage, { tasks });
+  const { ctx } = coreOn(storage, { device: 'bench' }, fixedClock());
+  const { deepest } = await seedLarge(storage, { tasks });
   await ensureBuiltinViews(ctx);
   const schema = await loadSchema(ctx);
   const today = await getView(ctx, builtinViewId(ctx, 'today'));

@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { parseFilter } from '../../packages/filter/src/index';
-import { createContext, type CoreContext } from '../../packages/core/src/context';
+import type { CoreContext } from '../../packages/core/src/context';
 import { loadSchema, queryTasks, type Schema } from '../../packages/core/src/query';
 import { createSqliteAdapter } from '../../packages/storage/src/sqlite-adapter';
-import { FIXTURE_TODAY, loadFixture } from '../fixtures/dataset';
+import { seedFixture, type Seeded } from '../../packages/core/src/seed';
+import { coreOn, fixedClock } from '../../packages/core/src/testing';
 
 // Executable examples: ```filter-example blocks in docs/spec/filters.md.
 const examples = [...readFileSync('docs/spec/filters.md', 'utf8').matchAll(/```filter-example\n([\s\S]*?)```/g)].map((m) => {
@@ -18,10 +19,11 @@ const examples = [...readFileSync('docs/spec/filters.md', 'utf8').matchAll(/```f
 
 let ctx: CoreContext;
 let schema: Schema;
+let seeded: Seeded;
 beforeAll(async () => {
   const storage = createSqliteAdapter();
-  ctx = createContext({ storage, device: 'mac-studio', clock: { now: () => '2026-09-27T09:00:00.000Z', today: () => FIXTURE_TODAY }, logger: { warn: () => {} } });
-  await loadFixture(storage);
+  ctx = coreOn(storage, {}, fixedClock()).ctx;
+  seeded = await seedFixture(storage);
   schema = await loadSchema(ctx);
 });
 
@@ -31,7 +33,7 @@ describe('executable examples in docs/spec/filters.md', () => {
   it.each(examples.map((e) => [e.text, e.expected] as const))('[FILT-04] %s', async (text, expected) => {
     const r = parseFilter(text, schema.filter);
     if (!r.ok) throw new Error(`${text}: ${r.error.message}`);
-    const ids = (await queryTasks(ctx, schema, { filter: r.filter })).map((t) => t.id).sort();
-    expect(ids).toEqual([...expected].sort());
+    const names = (await queryTasks(ctx, schema, { filter: r.filter })).map((t) => seeded.nameOf(t.id)).sort();
+    expect(names).toEqual([...expected].sort());
   });
 });

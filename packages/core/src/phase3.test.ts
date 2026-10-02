@@ -209,14 +209,14 @@ describe('export and import', () => {
   });
 
   it('[EXP-06] the import toast counts tasks, views and properties, not the rows the new account made for itself', async () => {
-    const source = await populated(); // 2 tasks and 1 deleted, the built-in views, 4 properties
+    const source = await populated(); // 2 tasks and 1 deleted, the built-in views, the fixture's 5 properties
     const file = await exportData(source.ctx);
     const views = file.tables.view!.length;
     const target = createTestCore({ clock: testClock(Date.UTC(2026, 8, 28, 9, 0, 0)) }); // imports after the export
     await ensureBuiltinViews(target.ctx); // a new install's own views, replaced by the file's
     const result = await importData(target.ctx, file, 'empty');
     expect(result.updated).toBe(views);
-    expect(importToastText(result)).toBe(`Imported 2 tasks, ${views} views and 4 properties`);
+    expect(importToastText(result)).toBe(`Imported 2 tasks, ${views} views and 5 properties`);
     // A merge of the same file changes nothing.
     const merge = await importData(target.ctx, file, 'merge');
     expect(importToastText(merge)).toBe(`Merged: 0 added, 0 updated, ${merge.skipped} already up to date`);

@@ -4,34 +4,39 @@ import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { makeFilterArb } from '../../packages/filter/src/arbitraries';
 import { compileFilter, evaluateFilter, parseFilter } from '../../packages/filter/src/index';
-import { createContext, type CoreContext } from '../../packages/core/src/context';
+import type { CoreContext } from '../../packages/core/src/context';
 import { loadSchema, queryTasks, type Schema } from '../../packages/core/src/query';
 import { builtinViewId, ensureBuiltinViews, getView } from '../../packages/core/src/views';
-import type { MutationOp } from '../../packages/storage/src/adapter';
+import { coreOn, fixedClock, storedRows } from '../../packages/core/src/testing';
 import { createSqliteAdapter } from '../../packages/storage/src/sqlite-adapter';
-import { FIXTURE_TASKS, FIXTURE_TODAY, loadFixture } from '../fixtures/dataset';
+import { FIXTURE_TASKS, seedFixture, seedLarge, type Seeded } from '../../packages/core/src/seed';
+import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
 
 let ctx: CoreContext;
 let schema: Schema;
+let seeded: Seeded;
 const makeCtx = (today: string) => {
   const storage = createSqliteAdapter({ now: () => '2026-09-27T09:00:00.000Z' });
-  return createContext({ storage, device: 'mac-studio', clock: { now: () => '2026-09-27T09:00:00.000Z', today: () => today }, logger: { warn: () => {} } });
+  return coreOn(storage, {}, fixedClock(today)).ctx;
 };
 
 beforeAll(async () => {
   ctx = makeCtx(FIXTURE_TODAY);
-  await loadFixture(ctx.storage);
+  seeded = await seedFixture(ctx.storage);
   await ensureBuiltinViews(ctx);
   schema = await loadSchema(ctx);
 });
 
-const ids = async (filter: Parameters<typeof queryTasks>[2]['filter']) => (await queryTasks(ctx, schema, { filter })).map((r) => r.id).sort();
+type Filter = NonNullable<Parameters<typeof queryTasks>[2]>['filter'];
+const ids = async (filter: Filter) => (await queryTasks(ctx, schema, { filter })).map((r) => r.id).sort();
+/** The fixture's readable names of the tasks a filter matches. */
+const names = async (filter: Filter) => (await queryTasks(ctx, schema, { filter })).map((r) => seeded.nameOf(r.id)).sort();
 
 describe('built-in views on the fixture', () => {
   it('[VIEW-09] each built-in filter returns exactly the tasks its definition describes', async () => {
     const result: Record<string, string[]> = {};
     for (const key of ['inbox', 'today', 'upcoming', 'anytime', 'someday', 'logbook', 'all']) {
-      result[key] = await ids((await getView(ctx, builtinViewId(ctx, key))).filter);
+      result[key] = await names((await getView(ctx, builtinViewId(ctx, key))).filter);
     }
     const today = ['car-insurance', 'electrician', 'evolu-spike', 'force-quit', 'headless', 'invoice', 'ios-test', 'property-tax', 'raw-sql', 'relay', 'storage-pressure'];
     expect(result).toEqual({
@@ -42,7 +47,7 @@ describe('built-in views on the fixture', () => {
       anytime: ['finances', 'home', 'photo-library', 'printer-paper', 'receipts', 'standing-desk', 'todo-app'], // Inbox tasks too (ADR 020)
       someday: ['learn-rust'],
       logbook: ['dentist', 'gym', 'vue-wrapper'],
-      all: FIXTURE_TASKS.filter((x) => !x.deleted).map((x) => x.id).sort(), // [VIEW-15] every task
+      all: FIXTURE_TASKS.filter((x) => !x.deleted).map((x) => x.name).sort(), // [VIEW-15] every task
     });
   });
 });
@@ -50,7 +55,7 @@ describe('built-in views on the fixture', () => {
 describe('filters on the fixture', () => {
   it('[FILT-13] compiled SQL returns the same tasks as the reference evaluator', async () => {
     const rows = await queryTasks(ctx, schema);
-    const arb = makeFilterArb(schema.filter.properties, FIXTURE_TASKS.map((t) => t.id), { sql: false });
+    const arb = makeFilterArb(schema.filter.properties, FIXTURE_TASKS.map((t) => seeded.idOf(t.name)), { sql: false });
     fc.assert(
       fc.asyncProperty(arb, async (filter) => {
         const expected = rows.filter((r) => evaluateFilter(filter, r, schema.compile)).map((r) => r.id).sort();
@@ -68,9 +73,9 @@ describe('filters on the fixture', () => {
     expect(compiled.params).toContain('2026-09-28');
     // Same data, a device whose local date is three days earlier: fewer tasks are due.
     const earlier = makeCtx('2026-09-24');
-    await loadFixture(earlier.storage);
+    const earlierSeed = await seedFixture(earlier.storage);
     const earlierSchema = await loadSchema(earlier);
-    expect((await queryTasks(earlier, earlierSchema, { filter: r.filter })).map((x) => x.id)).toEqual(['invoice']);
+    expect((await queryTasks(earlier, earlierSchema, { filter: r.filter })).map((x) => earlierSeed.nameOf(x.id))).toEqual(['invoice']);
   });
 });
 
@@ -81,7 +86,7 @@ describe('architecture', () => {
       for (const name of readdirSync(dir)) {
         const p = join(dir, name);
         if (statSync(p).isDirectory()) walk(p);
-        else if (p.endsWith('.ts') && !p.endsWith('.test.ts') && !p.endsWith('/testing.ts')) files.push(p);
+        else if (p.endsWith('.ts') && !p.endsWith('.test.ts') && !p.endsWith('/testing.ts') && !p.includes('/seed/')) files.push(p); // test support (ADR 050)
       }
     };
     walk('packages/core/src');
@@ -97,22 +102,25 @@ describe('architecture', () => {
 });
 
 describe('test data', () => {
-  // Pattern G from the 2026-09-28 bug review: data written by hand, not by the app, broke the first
-  // feature that inserted between two tasks. The fixture and the large dataset must be data the
-  // app could have written itself.
-  it('the fixture and the large dataset have valid order keys and statuses', async () => {
+  // Pattern G and ADR 050: the seed datasets are built through core's own Tx functions, so they must
+  // pass every check the app's own data passes.
+  const datasets = [['fixture', (st: CoreContext['storage']) => seedFixture(st)], ['large', (st: CoreContext['storage']) => seedLarge(st, { tasks: 500 })]] as const;
+
+  it('every seeded row is what core writes: valid order keys and statuses, created_at, a deleted task has deleted_at', async () => {
     const { generateKeyBetween } = await import('fractional-indexing');
     const { STATUS_VALUES } = await import('../../packages/filter/src/fields');
-    const { loadLargeDataset } = await import('../perf/dataset');
-    for (const [name, load] of [['fixture', loadFixture], ['large', (s: CoreContext['storage']) => loadLargeDataset(s, { tasks: 500 })]] as const) {
+    for (const [name, seed] of datasets) {
       const c = makeCtx(FIXTURE_TODAY);
-      await load(c.storage);
-      const rows = await c.storage.query<{ id: string; parent_id: string | null; order_key: string; status: string }>({
-        sql: 'SELECT id, parent_id, order_key, status FROM task WHERE isDeleted IS NOT 1 ORDER BY parent_id, order_key', params: [],
-      });
-      for (const r of rows) expect(STATUS_VALUES, `${name}: status of ${r.id}`).toContain(r.status);
+      await seed(c.storage);
+      // Stored columns no read exposes ([DATA-37] deleted_at with isDeleted): the storedRows exception (ADR 049).
+      const rows = (await storedRows(coreOn(c.storage, {}), 'task')).sort((a, b) => (String(a.order_key) < String(b.order_key) ? -1 : 1));
+      for (const r of rows) {
+        expect(STATUS_VALUES, `${name}: status of ${r.id}`).toContain(r.status);
+        expect(r.created_at, `${name}: created_at of ${r.id}`).toEqual(expect.any(String));
+        if (r.isDeleted === 1) expect(r.deleted_at, `${name}: deleted_at of ${r.id}`).toEqual(expect.any(String));
+      }
       const byParent = new Map<string | null, string[]>();
-      for (const r of rows) byParent.set(r.parent_id, [...(byParent.get(r.parent_id) ?? []), r.order_key]);
+      for (const r of rows.filter((x) => x.isDeleted !== 1)) byParent.set(r.parent_id, [...(byParent.get(r.parent_id) ?? []), r.order_key]);
       for (const keys of byParent.values()) {
         // Inserting before the first, between each pair and after the last must all work.
         for (let i = 0; i <= keys.length; i++) expect(() => generateKeyBetween(keys[i - 1] ?? null, keys[i] ?? null), `${name}: key at ${i}`).not.toThrow();
@@ -120,15 +128,14 @@ describe('test data', () => {
     }
   });
 
-  it('every row the fixture and the large dataset write says it isn’t deleted, as the app’s own inserts do', async () => {
-    const { loadLargeDataset } = await import('../perf/dataset');
-    for (const [name, load] of [['fixture', loadFixture], ['large', (s: CoreContext['storage']) => loadLargeDataset(s, { tasks: 500 })]] as const) {
-      const c = makeCtx(FIXTURE_TODAY);
-      const written: MutationOp[] = [];
-      const mutate = c.storage.mutate.bind(c.storage);
-      c.storage.mutate = (ops) => (written.push(...ops), mutate(ops));
-      await load(c.storage);
-      for (const op of written) if (op.type === 'insert') expect(op.values, `${name}: ${op.table}`).toHaveProperty('isDeleted');
+  it('seeding is deterministic: two runs give identical rows', async () => {
+    for (const [name, seed] of datasets) {
+      const dump = async () => {
+        const c = makeCtx(FIXTURE_TODAY);
+        await seed(c.storage);
+        return storedRows(coreOn(c.storage, {}), 'task');
+      };
+      expect(await dump(), name).toEqual(await dump());
     }
   });
 });

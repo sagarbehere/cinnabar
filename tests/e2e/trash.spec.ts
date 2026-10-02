@@ -17,7 +17,7 @@ async function deleteTask(page: Page, title: string) {
 
 test.describe('trash', () => {
   test('[UI-62] [UI-63] [TREE-13] a deleted branch shows in the Trash once, with its subtasks and when; the badge counts it', async ({ app: page }) => {
-    // The fixture's "Old idea" was deleted before the Trash existed.
+    // The fixture's "Old idea" is already in the Trash (deleted through core, so with a date: ADR 050).
     await expect(trashIcon(page)).toHaveAccessibleName('Trash, 1 item');
     await expect(sidebar(page).locator('.badge')).toHaveText('1');
     await deleteTask(page, 'Evolu spike'); // with its 7 subtasks, at every level, done ones too
@@ -31,7 +31,7 @@ test.describe('trash', () => {
     await expect(trash(page).getByRole('option').locator('.task-title')).toHaveText(['Send invoice', 'Evolu spike', 'Old idea']); // newest first
     await expect(trashRow(page, 'Evolu spike')).toContainText('Evolu spike and 7 subtasks');
     await expect(trashRow(page, 'Evolu spike').locator('.when')).toHaveText(/\d/);
-    await expect(trashRow(page, 'Old idea').locator('.when')).toHaveText('Deleted earlier');
+    await expect(trashRow(page, 'Old idea').locator('.when')).toHaveText(/\d/); // "Deleted earlier" for pre-Trash rows: core's trash.test.ts
     await expect(trashIcon(page)).toHaveClass(/\bon\b/);
   });
 

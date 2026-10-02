@@ -3,17 +3,39 @@ import type { CompileContext } from './compile';
 import type { FilterProperty, SchemaContext } from './fields';
 import type { InvertContext } from './invert';
 
+/** The reference date of the spec and of every test and seed: Sunday 27 September 2026, weeks from Monday. */
+export const FIXTURE_TODAY = '2026-09-27';
+
+/** A property of the sample data, as data only: core's seed gives it ids (ADR 050). */
+export interface FixtureProperty {
+  key: string;
+  name: string;
+  type: FilterProperty['type'];
+  options?: readonly string[];
+  showAsChip?: boolean;
+}
+
+/**
+ * The properties of the Paper mocks (docs/design/): the one list for filter's tests, core's seed and
+ * test helpers, and the docs generator (ADR 050).
+ */
+export const FIXTURE_PROPERTIES: readonly FixtureProperty[] = [
+  { key: 'priority', name: 'Priority', type: 'select', options: ['P1', 'P2', 'P3', 'P4'], showAsChip: true },
+  { key: 'energy', name: 'Energy', type: 'select', options: ['high', 'medium', 'low'] },
+  { key: 'estimate', name: 'Estimate', type: 'duration', showAsChip: true },
+  { key: 'context', name: 'Context', type: 'multi_select', options: ['Laptop', 'Phone', 'Errand'] },
+  { key: 'waiting_on', name: 'Waiting on', type: 'text' },
+];
+
+/** Readable ids for filter's tests: `p-<key>`, and `o-<label>` for options (`o-p1`, `o-high`). */
+const withIds = (p: FixtureProperty): FilterProperty => ({
+  id: `p-${p.key}`, key: p.key, type: p.type,
+  ...(p.options ? { options: p.options.map((label) => ({ id: `o-${label.toLowerCase()}`, label })) } : {}),
+});
+
+/** The fixture's properties, plus types and awkward labels only filter's own tests need. */
 export const PROPERTIES: FilterProperty[] = [
-  {
-    id: 'p-priority', key: 'priority', type: 'select',
-    options: [{ id: 'o-p1', label: 'P1' }, { id: 'o-p2', label: 'P2' }, { id: 'o-p3', label: 'P3' }, { id: 'o-p4', label: 'P4' }],
-  },
-  {
-    id: 'p-energy', key: 'energy', type: 'select',
-    options: [{ id: 'o-high', label: 'high' }, { id: 'o-med', label: 'medium' }, { id: 'o-low', label: 'low' }],
-  },
-  { id: 'p-estimate', key: 'estimate', type: 'duration' },
-  { id: 'p-waiting', key: 'waiting_on', type: 'text' },
+  ...FIXTURE_PROPERTIES.map(withIds),
   { id: 'p-points', key: 'points', type: 'number' },
   { id: 'p-billable', key: 'billable', type: 'boolean' },
   { id: 'p-link', key: 'link', type: 'url' },
@@ -25,10 +47,6 @@ export const PROPERTIES: FilterProperty[] = [
       { id: 'o-s-done', label: 'done' }, { id: 'o-s-60m', label: '60m' }, { id: 'o-s-prog', label: 'In progress' },
       { id: 'o-s-id', label: 'id:x' }, { id: 'o-s-a', label: 'Alpha' }, { id: 'o-s-b', label: 'alpha' },
     ],
-  },
-  {
-    id: 'p-context', key: 'context', type: 'multi_select',
-    options: [{ id: 'o-laptop', label: 'Laptop' }, { id: 'o-phone', label: 'Phone' }, { id: 'o-errand', label: 'Errand run' }],
   },
 ];
 
@@ -49,7 +67,7 @@ export const schema: SchemaContext = {
 };
 
 /** Sunday 27 September 2026, week starts Monday (the spec's reference date). */
-export const ctx: CompileContext = { ...schema, today: '2026-09-27', weekStart: 1 };
+export const ctx: CompileContext = { ...schema, today: FIXTURE_TODAY, weekStart: 1 };
 
 /** t5 "Evolu spike" is a child of t1 "Todo app"; t6 is a child of t5. */
 const ANCESTORS: Record<string, string[]> = { t1: [], t2: [], t5: ['t1'], t6: ['t5', 't1'] };

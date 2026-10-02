@@ -29,6 +29,8 @@ export interface CoreContext {
   /** 1 = Monday … 7 = Sunday ([FILT-02]). */
   weekStart: number;
   logger: Logger;
+  /** New row and option ids: the storage's own, or a fixed sequence for the seed datasets (ADR 050). */
+  ids: () => string;
 }
 
 // core has no DOM or Node types; reach the host's console without them.
@@ -41,6 +43,7 @@ export interface CoreOptions {
   clock?: Clock;
   weekStart?: number;
   logger?: Logger;
+  ids?: () => string;
 }
 
 export const createContext = (o: CoreOptions): CoreContext => ({
@@ -49,6 +52,7 @@ export const createContext = (o: CoreOptions): CoreContext => ({
   clock: o.clock ?? systemClock,
   weekStart: o.weekStart ?? 1,
   logger: o.logger ?? defaultLogger,
+  ids: o.ids ?? (() => o.storage.createId()),
 });
 
 /** A domain rule was violated; the message is meant for the user. */

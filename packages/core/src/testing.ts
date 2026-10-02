@@ -1,14 +1,19 @@
 // Test support for core (not exported from index.ts): an in-memory SQLite adapter with a fixed clock.
 import type { TaskRow } from '@cinnabar/filter';
+import { FIXTURE_PROPERTIES, FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import type { Row, StorageAdapter, TableName } from '@cinnabar/storage/adapter';
 import { openEvoluNode } from '@cinnabar/storage/evolu/node';
 import { createSqliteAdapter, type SqliteAdapter } from '@cinnabar/storage/sqlite';
 import { tmpdir } from 'node:os';
 import { createContext, type Clock, type CoreContext } from './context';
-import { getTask, loadSchema, queryTasks, type Schema } from './query';
+import { getTask, loadSchema, queryTasks, type PropertyDef, type Schema } from './query';
 import { createPropertyTx, createTaskTx, inTx, type NewTask } from './tasks';
 
-export const TODAY = '2026-09-27';
+/** The reference date (ADR 050): Sunday 27 September 2026. */
+export const TODAY = FIXTURE_TODAY;
+
+/** A clock frozen at 9:00 UTC on `today`: the one frozen clock for tests (R-39, R-04). */
+export const fixedClock = (today: string = FIXTURE_TODAY): Clock => ({ now: () => `${today}T09:00:00.000Z`, today: () => today });
 
 /** Today is Sun 27 Sep 2026; each `now()` call advances one second. */
 export function testClock(start = Date.UTC(2026, 8, 27, 9, 0, 0)): Clock {
@@ -75,20 +80,26 @@ export async function openTestCore(o: CoreOptions & { adapter?: TestAdapter } = 
 export const testCore = (o: CoreOptions = {}): Promise<TestCore> =>
   openTestCore({ ...o, adapter: process.env.TEST_ADAPTER === 'evolu' ? 'evolu' : 'sqlite' });
 
-/** Adds the properties from the Paper mocks: priority, energy, estimate, context. */
+/** Adds the fixture's properties (the Paper mocks: Priority, Energy, Estimate, Context, Waiting on). */
 export async function addMockProperties(t: TestCore): Promise<void> {
-  const defs = [
-    { key: 'priority', name: 'Priority', type: 'select' as const, options: ['P1', 'P2', 'P3', 'P4'].map((label) => ({ label })), showAsChip: true },
-    { key: 'energy', name: 'Energy', type: 'select' as const, options: ['high', 'medium', 'low'].map((label) => ({ label })) },
-    { key: 'estimate', name: 'Estimate', type: 'duration' as const, showAsChip: true },
-    { key: 'context', name: 'Context', type: 'multi_select' as const, options: ['Laptop', 'Phone', 'Errand'].map((label) => ({ label })) },
-  ];
-  for (const d of defs) {
+  for (const p of FIXTURE_PROPERTIES) {
     const s = await t.schema();
     await inTx(t.ctx, async (tx) => {
-      await createPropertyTx(tx, t.ctx, s, d);
+      await createPropertyTx(tx, t.ctx, s, { ...p, options: (p.options ?? []).map((label) => ({ label })) });
     });
   }
+}
+
+/** A property definition with readable ids (`p-<key>`, `o-<key>-<label>`), for tests that need no storage. */
+export const propertyDef = (key: string, name: string, type: PropertyDef['type'], options: readonly string[] = [], order = key): PropertyDef => ({
+  id: `p-${key}`, key, name, type, options: options.map((label) => ({ id: `o-${key}-${label}`, label })),
+  default_value: null, show_as_chip: false, inherited: false, order_key: order,
+});
+
+/** The fixture's properties as definitions (ADR 050), then `extras`: one with a fixture key replaces it. */
+export function fixtureDefs(...extras: PropertyDef[]): PropertyDef[] {
+  const base = FIXTURE_PROPERTIES.map((p, i) => ({ ...propertyDef(p.key, p.name, p.type, p.options, `a${i}`), show_as_chip: !!p.showAsChip }));
+  return [...base.filter((p) => !extras.some((e) => e.key === p.key)), ...extras].sort((a, b) => (a.order_key < b.order_key ? -1 : 1));
 }
 
 export const optionId = (schema: Schema, key: string, label: string): string => {

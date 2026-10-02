@@ -42,7 +42,9 @@ const KINDS: readonly [RegExp, PathKind][] = [
   [/^docs\/spec\//, 'spec'],
   [/^docs\//, 'docs'],
   [/^tests\/e2e\/.+\.spec\.ts$/, 'e2e-test'],
-  [/^tests\/(e2e|fixtures)\//, 'shared'],
+  [/^tests\/e2e\//, 'shared'],
+  // The seed datasets and the shared fixture data: every end-to-end test runs on them (ADR 050).
+  [/^packages\/core\/src\/seed\/|^packages\/filter\/src\/testing\.ts$/, 'shared'],
   [/^tests\/visual\//, 'visual-test'],
   [/^tests\/(integration|perf|sync)\/|\.test\.ts$/, 'unit-test'],
   [/\.story\.vue$|^packages\/ui\/src\/stories\/|^packages\/ui\/histoire\.config\.ts$/, 'story'],

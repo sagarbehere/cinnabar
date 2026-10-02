@@ -26,6 +26,7 @@ Phase 4's import and sync tests need data that obeys core's rules. Pattern G ("t
 3. **The legacy row.** "Old idea" is created and deleted through `deleteTaskTx`, so it gets a `deleted_at`. [UI-63]'s "deleted before the Trash existed come last as 'Deleted earlier'" is covered by a core test of `listTrash` with an explicit legacy row (written raw, labelled as pre-[DATA-37] data) and by `format.test.ts`. `trash.spec.ts` expects a date for "Old idea".
 4. **The app.** `dev.ts` returns at once unless `import.meta.env.DEV`, before the dynamic `import('@cinnabar/core/seed')`, so the production build leaves the seed out. `lint:deps` covers `apps`, with a rule "apps never import tests/".
 5. **Speed.** One commit per task costs time: a few seconds for 10,000 tasks on SQLite in Node (perf). For `?seed=large` on Evolu in the browser (2,000 tasks), measure; if it is too slow for the 30 s wait in `layout.spec.ts`, lower the count for the browser. Don't go back to raw rows.
+   **Measured 2026-10-02:** 1.4 s for 10,000 tasks on SQLite in Node; 42 s for 2,000 on Evolu in Chromium (~21 ms a task). So `?seed=large` seeds 600 tasks (~13 s; 157 match Anytime, still far more than the list keeps in the DOM), and `layout.spec.ts` waits up to 60 s for it.
 6. `choose.ts`'s shared ground gets `packages/core/src/seed/` and `packages/filter/src/testing.ts` in place of `tests/fixtures/`.
 
 ## Where this lives

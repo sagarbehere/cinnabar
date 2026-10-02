@@ -1,7 +1,4 @@
 {
-  "deps/apps-never-import-tests": {
-    "apps/app/src/dev.ts": 2
-  },
   "dup/jscpd": {
     "core/src/query.ts": 18,
     "e2e/inbox.spec.ts": 28,
@@ -287,8 +284,6 @@
     "apps/app/src/store.ts": 1
   },
   "unused/unlisted": {
-    "tests/fixtures/dataset.ts": 1,
-    "tests/integration/fixture.test.ts": 1,
-    "tests/perf/dataset.ts": 1
+    "tests/integration/fixture.test.ts": 1
   }
 }

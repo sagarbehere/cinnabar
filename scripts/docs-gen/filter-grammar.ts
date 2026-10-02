@@ -1,14 +1,12 @@
 // docs/generated/filter-grammar.md: the Peggy grammar plus the spec examples in canonical form.
 import { readFileSync } from 'node:fs';
 import { formatFilter, parseFilter, type SchemaContext } from '../../packages/filter/src/index';
+import { FIXTURE_PROPERTIES } from '../../packages/filter/src/testing';
 
-// A demo schema so the examples resolve (the real one comes from the user's properties).
+// A demo schema so the examples resolve (the real one comes from the user's properties): the
+// fixture's properties (ADR 050).
 const demo: SchemaContext = {
-  properties: [
-    { id: 'priority', key: 'priority', type: 'select', options: ['P1', 'P2', 'P3', 'P4'].map((l) => ({ id: l, label: l })) },
-    { id: 'energy', key: 'energy', type: 'select', options: ['high', 'medium', 'low'].map((l) => ({ id: l, label: l })) },
-    { id: 'estimate', key: 'estimate', type: 'duration' },
-  ],
+  properties: FIXTURE_PROPERTIES.map((p) => ({ id: p.key, key: p.key, type: p.type, ...(p.options ? { options: p.options.map((l) => ({ id: l, label: l })) } : {}) })),
   tasks: { idsByTitle: (t) => (t === 'Todo app' ? ['todo-app'] : []), titleOf: (id) => (id === 'todo-app' ? 'Todo app' : undefined) },
 };
 

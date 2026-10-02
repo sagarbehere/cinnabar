@@ -1,5 +1,6 @@
-// Development and end-to-end test hooks (dev builds only): ?today=YYYY-MM-DD fixes the date and
-// ?seed=fixture loads the canonical fixture dataset into an empty database.
+// Development and end-to-end test hooks (dev builds only): ?today=YYYY-MM-DD fixes the date,
+// ?seed=fixture|large fills an empty database through core (ADR 050), ?linger shortens countdowns, and
+// `window.__reads` lets end-to-end tests read what was stored through core (ADR 049).
 import { loadSchema, queryTasks, systemClock, type Clock, type CoreContext } from '@cinnabar/core';
 import type { StorageAdapter } from '@cinnabar/storage';
 
@@ -15,20 +16,17 @@ export function devLinger(): { lingerMs?: number } {
   return ms > 0 ? { lingerMs: ms } : {};
 }
 
+/** `?seed=fixture` or `?seed=large` fills an empty database, through core (ADR 050). Development builds only. */
 export async function devSeed(storage: StorageAdapter): Promise<void> {
-  const seed = import.meta.env.DEV ? new URLSearchParams(location.search).get('seed') : null;
+  if (!import.meta.env.DEV) return; // before the import, so a production build leaves the seed out
+  const seed = new URLSearchParams(location.search).get('seed');
   if (seed !== 'fixture' && seed !== 'large') return;
   const [row] = await storage.query<{ n: number }>({ sql: 'SELECT count(*) AS n FROM task', params: [] });
   if (row && row.n > 0) return;
-  // Evolu row ids must be real ids, so map the fixtures' readable ones.
-  const mapId = (id: string) => storage.idFromString(`fixture:${id}`);
-  if (seed === 'large') {
-    const { loadLargeDataset } = await import('../../../tests/perf/dataset');
-    await loadLargeDataset(storage, { tasks: 2000, mapId });
-  } else {
-    const { loadFixture } = await import('../../../tests/fixtures/dataset');
-    await loadFixture(storage, mapId);
-  }
+  const { seedFixture, seedLarge } = await import('@cinnabar/core/seed');
+  // ~21 ms a task on Evolu in the browser (one transaction each, ADR 050): 600 tasks seed in ~13 s on the Mac.
+  if (seed === 'large') await seedLarge(storage, { tasks: 600 });
+  else await seedFixture(storage);
 }
 
 /** A task's own stored fields, as an end-to-end test checks them after an edit. */

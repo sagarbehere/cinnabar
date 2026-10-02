@@ -172,8 +172,9 @@ They now live in [guidance-log.md](guidance-log.md) (ADR 046): read it at the st
      - **ADR 048 decisions 7–9** (Q23 docs-only runs, Q35 one classifying retry) built 2026-10-02.
      - **R-40 done** (2026-10-02, ADR 049): tests read through core (`storedRows` only for rules about rows, the owner's choice); the adapter contract on both adapters, the stand-in made to behave like Evolu, unknown columns refused ([EXP-08] for imports, the owner's choice); the task and command tests also on Evolu (`npm run test:evolu`, full run only: ~13 s); the sync harness `tests/sync/` (`createReplicas`, `concurrently`, `settled`). R-10's JSON part done on the way.
      - **Owner proposals waiting:** drop `--passWithNoTests`; run the performance budget only in the full run (both in `docs/guidance-log.md`).
-     - **Next:** R-39 (the seed ADR: Q22 settles it, so it can be recorded as accepted), then R-41 and R-42; then step 2 of the order of work.
-     1. Step 1, test foundations: R-38 ✓, R-36 ✓, R-40 ✓, then R-39.
+     - **R-39 done** (2026-10-02, ADR 050): `@cinnabar/core/seed` built through Tx; `?seed=large` is 600 tasks in the browser (~21 ms a task on Evolu).
+     - **Next:** R-41 and R-42 (the rest of step 1), then step 2 of the order of work (R-21 with R-24, R-22, R-46 then R-23 with R-17, R-28).
+     1. Step 1, test foundations: R-38 ✓, R-36 ✓, R-40 ✓, R-39 ✓; then R-41, R-42.
      2. Write each ADR before its code. The decisions file lists them; record as `accepted … in conversation` only the points it settles.
      3. Each fix lowers the baseline; ratchet it in the same commit.
 

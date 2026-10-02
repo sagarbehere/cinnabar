@@ -17,6 +17,17 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-02: R-39 (seed datasets in core)
+
+- **Issue:** the fixture was written as raw rows by code in `tests/`: a deleted task without `deleted_at`, no `created_at`, copied id formulas, and the "Paper mock" properties defined six ways (R-39). Moving the copies onto one list showed two tests that claimed "the fixture's properties" while lacking Energy and Context.
+  - **Class:** test data not made the way the app makes it (pattern G), and a concept (the sample properties) with no owner.
+  - **Guidance change:** the seed is built through core's Tx functions, with a check that every seeded row is what core writes (created_at, deleted_at with isDeleted, keys, statuses) and that seeding is deterministic. One `FIXTURE_PROPERTIES`, `fixtureDefs()` for tests that need definitions, one `fixedClock()`. The map's "Fixture and seed data" row is built.
+  - **Commit:** the R-39 commit.
+- **Issue:** seeding through core costs ~21 ms a task on Evolu in the browser, so `?seed=large` (2,000 tasks) took 42 s and the virtualization test timed out.
+  - **Class:** a cost the ADR foresaw; measured before choosing.
+  - **Guidance change:** none beyond ADR 050's note: 600 tasks in the browser, measured.
+  - **Commit:** the R-39 commit.
+
 ## 2026-10-02: R-40 step 4 (the sync harness)
 
 - **Issue:** I committed after a failing `verify:fast`: the command joined the steps with `;`, not `&&`. The failure was the path-kind guard (R-38) meeting the new `tests/sync/` files, which it sees only once they are tracked, so the step 4 commit already had it.

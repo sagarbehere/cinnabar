@@ -1,6 +1,7 @@
 // Shared helpers for the end-to-end tests.
 import { expect, test as playwright, type Page } from '@playwright/test';
 import type { StoredTask } from '../../apps/app/src/dev';
+import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
 import { newWorkerCoverage, recordTest, recording, recordWorker, type WorkerCoverage } from '../../scripts/test-impact/record';
 
 /**
@@ -25,7 +26,7 @@ const base = playwright.extend<{ page: Page }, { impactLines: WorkerCoverage }>(
   },
 });
 
-export const APP = '/?seed=fixture&today=2026-09-27';
+export const APP = `/?seed=fixture&today=${FIXTURE_TODAY}`;
 
 /**
  * Test-only countdown lengths (`?linger=`), scaled on a slow machine (E2E_SLOW_MACHINE, see

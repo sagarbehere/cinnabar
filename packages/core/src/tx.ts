@@ -21,7 +21,7 @@ export class Tx {
   }
 
   /** Inserts a row with a new (or given) id and returns the id. */
-  insert(table: TableName, values: Row, id = this.ctx.storage.createId()): string {
+  insert(table: TableName, values: Row, id = this.ctx.ids()): string {
     const key = `${table}:${id}`;
     if (!this.originals.has(key)) this.originals.set(key, { table, id, existed: false, values: {} });
     this.forward.push({ type: 'upsert', table, id, values: { ...values, isDeleted: 0 } });

@@ -13,3 +13,6 @@ export const LEGACY_EXPORT_FORMATS: readonly string[] = ['codemastery-todos-expo
 // Named after the app by the owner's choice (ADR 027); permanent once the agent ships (Phase 4).
 export const MCP_SERVER_NAME = 'cinnabar';
 export const AGENT_SYSTEM_USER = 'cinnabar-agent';
+
+/** The device label of the Hermes agent (Phase 4), reserved for it (Q31; R-53 adds the rest). */
+export const AGENT_DEVICE = 'hermes';

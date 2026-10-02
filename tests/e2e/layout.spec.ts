@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { APP, expect, row, test } from './support';
+import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
 
 const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
 const box = async (locator: Locator) => (await locator.boundingBox())!;
@@ -137,14 +138,14 @@ test.describe('accessibility', () => {
 
 test.describe('state and scale', () => {
   test('[UI-29] the list is virtualized', async ({ page }) => {
-    await page.goto('/?seed=large&today=2026-09-27');
-    await expect(page.getByRole('treeitem').first()).toBeVisible({ timeout: 30_000 });
+    await page.goto(`/?seed=large&today=${FIXTURE_TODAY}`);
+    await expect(page.getByRole('treeitem').first()).toBeVisible({ timeout: 60_000 }); // seeding 600 tasks through core: ~13 s on the Mac
     await page.keyboard.press(`${mod}+5`); // Someday: few; Anytime (⌘4) has many tasks without a do date
     await page.keyboard.press(`${mod}+4`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anytime');
     // The heading changes a moment before the new list loads: wait for the rows.
     const total = () => page.evaluate(() => (window as unknown as { __todos: { listRows: { value: unknown[] } } }).__todos.listRows.value.length);
-    await expect.poll(total, { timeout: 15_000 }).toBeGreaterThan(200);
+    await expect.poll(total, { timeout: 15_000 }).toBeGreaterThan(120); // 157 tasks match Anytime in the 600-task seed
     expect(await page.getByRole('treeitem').count()).toBeLessThan(80); // only about a screenful is in the DOM
   });
 

@@ -103,7 +103,7 @@ export async function updatePropertyTx(tx: Tx, ctx: CoreContext, schema: Schema,
     values.name = edit.name.trim();
   }
   if (edit.options) {
-    const options: SelectOptionDef[] = edit.options.map((o) => ({ id: o.id ?? ctx.storage.createId(), label: o.label.trim(), ...(o.color ? { color: o.color } : {}) }));
+    const options: SelectOptionDef[] = edit.options.map((o) => ({ id: o.id ?? ctx.ids(), label: o.label.trim(), ...(o.color ? { color: o.color } : {}) }));
     if (options.some((o) => !o.label)) throw new CoreError('Every option needs a label.');
     const kept = new Set(options.map((o) => o.id));
     for (const removed of p.options.filter((o) => !kept.has(o.id))) {

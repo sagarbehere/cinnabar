@@ -1,21 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import type { PropertyDef } from './query';
 import { parseDuration } from './dates';
 import { parseQuickEntry, quickFields, type QuickEntryContext } from './quick-entry';
+import { fixtureDefs, propertyDef } from './testing';
 
-const prop = (key: string, name: string, type: PropertyDef['type'], options: string[] = [], order = key): PropertyDef => ({
-  id: `p-${key}`, key, name, type, options: options.map((label) => ({ id: `o-${key}-${label}`, label })),
-  default_value: null, show_as_chip: false, inherited: false, order_key: order,
-});
-const properties = [
-  prop('priority', 'Priority', 'select', ['P1', 'P2', 'P3', 'P4'], 'a'),
-  prop('estimate', 'Estimate', 'duration', [], 'b'),
-  prop('context', 'Context', 'multi_select', ['Laptop', 'Phone', 'Next door'], 'c'),
-  prop('waiting_on', 'Waiting on', 'text', [], 'd'),
-  prop('urgent', 'Urgent', 'boolean', [], 'e'),
-  prop('points', 'Points', 'number', [], 'f'),
-  prop('review', 'Review', 'date', [], 'g'),
-];
+// The fixture's properties, with a two-word option for Context, and one field of each other type.
+const properties = fixtureDefs(
+  propertyDef('context', 'Context', 'multi_select', ['Laptop', 'Phone', 'Next door'], 'a3'),
+  propertyDef('urgent', 'Urgent', 'boolean', [], 'b1'),
+  propertyDef('points', 'Points', 'number', [], 'b2'),
+  propertyDef('review', 'Review', 'date', [], 'b3'),
+);
 const today = '2026-09-30'; // a Wednesday
 const ctx: QuickEntryContext = { properties, today };
 const parse = (text: string, literal?: QuickEntryContext['literal']) => parseQuickEntry(text, { ...ctx, ...(literal ? { literal } : {}) });
@@ -170,6 +164,6 @@ describe('quick entry: fields', () => {
   it('[CMD-43] built-ins first, then properties in Settings order', () => {
     const names = quickFields([...properties].reverse()).map((f) => f.name);
     expect(names.slice(0, 6)).toEqual(['Do date', 'Due date', 'Deadline', 'Tags', 'Inbox', 'Someday']);
-    expect(names.slice(6)).toEqual(['Priority', 'Estimate', 'Context', 'Waiting on', 'Urgent', 'Points', 'Review']);
+    expect(names.slice(6)).toEqual(['Priority', 'Energy', 'Estimate', 'Context', 'Waiting on', 'Urgent', 'Points', 'Review']);
   });
 });

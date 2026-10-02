@@ -17,9 +17,9 @@ module.exports = {
     },
     {
       name: 'core-allowed-deps',
-      comment: 'core may depend only on filter and the storage adapter interface (tests may use a concrete adapter).',
+      comment: 'core may depend only on filter and the storage adapter interface (tests, testing.ts and the seed may use a concrete adapter; ADR 050).',
       severity: 'error',
-      from: { path: pkg('core'), pathNot: '(\\.test\\.ts|/testing\\.ts)$' },
+      from: { path: pkg('core'), pathNot: '(\\.test\\.ts|/testing\\.ts|/seed/[^/]+\\.ts)$' },
       to: { path: '^packages/(?!core/|filter/|storage/src/adapter\\.ts$)' },
     },
     {

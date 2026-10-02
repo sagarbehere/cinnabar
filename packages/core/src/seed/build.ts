@@ -1,0 +1,101 @@
+// The machinery the seed datasets share (ADR 050): a context whose ids come from a fixed sequence and
+// whose clock the seed sets, and one transaction per write, through core's own Tx functions, so the
+// data is what the app itself would have written.
+import { FIXTURE_PROPERTIES, FIXTURE_TODAY } from '@cinnabar/filter/testing';
+import type { StorageAdapter } from '@cinnabar/storage/adapter';
+import { createContext, type CoreContext } from '../context';
+import { loadSchema, type Schema } from '../query';
+import { completeTaskTx, createPropertyTx, createTaskTx, deleteTaskTx, inTx, type NewTask } from '../tasks';
+
+/** A task of a seed dataset: readable names, and property values by option label. */
+export interface SeedTask {
+  name: string;
+  title: string;
+  parent?: string;
+  /** Completed at this instant. */
+  completedAt?: string;
+  do?: string;
+  due?: string;
+  deadline?: string;
+  tags?: readonly string[];
+  /** Values by property key; select and multi-select values by option label. */
+  props?: Readonly<Record<string, unknown>>;
+  /** The device that made it (default `mac-studio`). */
+  by?: string;
+  /** Moved to the Trash after it was made. */
+  deleted?: boolean;
+  inbox?: boolean;
+  someday?: boolean;
+}
+
+/** What a seeding returns: the readable names and the ids they were given. */
+export interface Seeded {
+  idOf(name: string): string;
+  nameOf(id: string): string | undefined;
+}
+
+export interface Seeder extends Seeded {
+  /** Creates the fixture's properties (Priority, Energy, Estimate, Context, Waiting on). */
+  properties(): Promise<void>;
+  /** Creates one task, then completes or deletes it if it says so. */
+  task(t: SeedTask): Promise<string>;
+}
+
+const SEED_START = Date.UTC(2026, 8, 20, 9, 0, 0);
+
+export function createSeeder(storage: StorageAdapter, dataset: string): Seeder {
+  let n = 0;
+  let at = SEED_START;
+  // arch-exception(clock-new-date): this is a Clock, the seed's settable one: it must make instants
+  const clock = { now: () => new Date(at).toISOString(), today: () => FIXTURE_TODAY };
+  const base = createContext({ storage, device: 'mac-studio', clock, ids: () => storage.idFromString(`seed:${dataset}:${n++}`), logger: { warn: () => {} } });
+  const byName = new Map<string, string>();
+  const byId = new Map<string, string>();
+  let schema: Schema | null = null;
+
+  const idOf = (name: string) => {
+    const id = byName.get(name);
+    if (id === undefined) throw new Error(`seed ${dataset}: no task “${name}” yet`);
+    return id;
+  };
+  const value = (s: Schema, key: string, v: unknown): unknown => {
+    const p = s.properties.find((x) => x.key === key);
+    if (!p) throw new Error(`seed ${dataset}: no property “${key}”`);
+    const option = (label: unknown) => p.options.find((o) => o.label === label)?.id ?? label;
+    return p.type === 'select' ? option(v) : p.type === 'multi_select' ? (v as unknown[]).map(option) : v;
+  };
+
+  return {
+    idOf,
+    nameOf: (id) => byId.get(id),
+    properties: async () => {
+      for (const p of FIXTURE_PROPERTIES) {
+        const s = await loadSchema(base);
+        await inTx(base, async (tx) => void (await createPropertyTx(tx, base, s, { ...p, options: (p.options ?? []).map((label) => ({ label })) })));
+      }
+      schema = await loadSchema(base);
+    },
+    task: async (t) => {
+      at += 1000; // each task a distinct creation time, so newest-first orders are stable
+      const ctx: CoreContext = { ...base, device: t.by ?? 'mac-studio' };
+      const s = schema ?? (schema = await loadSchema(base));
+      const input: NewTask = {
+        title: t.title, parentId: t.parent ? idOf(t.parent) : null, do_date: t.do ?? null, due_date: t.due ?? null, deadline: t.deadline ?? null,
+        tags: t.tags ?? [], props: Object.fromEntries(Object.entries(t.props ?? {}).map(([k, v]) => [k, value(s, k, v)])),
+        ...(t.inbox ? { inbox: true } : {}), ...(t.someday ? { someday: true } : {}),
+      };
+      let id = '';
+      await inTx(ctx, async (tx) => void (id = await createTaskTx(tx, ctx, s, input)));
+      byName.set(t.name, id);
+      byId.set(id, t.name);
+      if (t.completedAt) {
+        const made = at;
+        at = Date.parse(t.completedAt);
+        await inTx(ctx, (tx) => completeTaskTx(tx, ctx, id, { subtasks: 'only-this' }));
+        at = made;
+      }
+      if (t.deleted) await inTx(ctx, (tx) => deleteTaskTx(tx, ctx, id));
+      return id;
+    },
+  };
+}

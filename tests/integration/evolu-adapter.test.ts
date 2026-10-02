@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { createContext, type CoreContext } from '../../packages/core/src/context';
+import type { CoreContext } from '../../packages/core/src/context';
+import { coreOn, fixedClock } from '../../packages/core/src/testing';
 import { displayFilter } from '../../packages/core/src/display';
 import { getTask, loadSchema } from '../../packages/core/src/query';
 import { completeTaskTx, createTaskTx, inTx } from '../../packages/core/src/tasks';
@@ -33,7 +34,7 @@ beforeAll(async () => {
     // A query failing at run time would wedge Evolu; FILT-18 keeps such queries out, so any error here is a bug.
     appName: 'todos-test', relays: [], dir: tmpdir(), memoryOnly: true, onError: (e) => errors.push(e),
   }));
-  ctx = createContext({ storage: adapter, device: 'mac-studio', clock: { now: () => new Date().toISOString(), today: () => '2026-09-27' }, logger: { warn: () => {} } });
+  ctx = coreOn(adapter, {}, { ...fixedClock(), now: () => new Date().toISOString() }).ctx; // Evolu stamps real time anyway
 });
 
 describe('Evolu adapter', () => {

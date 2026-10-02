@@ -3,7 +3,6 @@ import {
   CREATING_HELP_EDITING, CREATING_HELP_ENTRY, CREATING_HELP_VIEW, CREATING_HELP_EXAMPLE, CREATING_HELP_VALUES, helpCodes, type ValueKind,
 } from './creating-help';
 import { parseDatePhrase, parseDuration } from './dates';
-import type { PropertyDef } from './query';
 import { parseQuickEntry } from './quick-entry';
 import { tagProblem } from './tasks';
 import { parseFilter } from '@cinnabar/filter';
@@ -11,21 +10,11 @@ import { createDefaultRegistry } from './commands/defaults';
 import { UndoStack } from './commands/undo';
 import { loadSchema } from './query';
 import { inTx } from './tasks';
-import { addMockProperties, createTestCore, optionId, taskByTitle } from './testing';
+import { addMockProperties, createTestCore, fixtureDefs, optionId, propertyDef, taskByTitle } from './testing';
 import { createViewTx, getView } from './views';
 
-const prop = (key: string, name: string, type: PropertyDef['type'], options: string[] = [], order = key): PropertyDef => ({
-  id: `p-${key}`, key, name, type, options: options.map((label) => ({ id: `o-${key}-${label}`, label })),
-  default_value: null, show_as_chip: false, inherited: false, order_key: order,
-});
-// The fixture's properties, as the page's examples assume them.
-const properties = [
-  prop('priority', 'Priority', 'select', ['P1', 'P2', 'P3', 'P4'], 'a'),
-  prop('estimate', 'Estimate', 'duration', [], 'b'),
-  prop('waiting_on', 'Waiting on', 'text', [], 'c'),
-  prop('urgent', 'Urgent', 'boolean', [], 'd'),
-  prop('points', 'Points', 'number', [], 'e'),
-];
+// The fixture's properties, as the page's examples assume them, plus a yes/no and a number field.
+const properties = fixtureDefs(propertyDef('urgent', 'Urgent', 'boolean', [], 'b1'), propertyDef('points', 'Points', 'number', [], 'b2'));
 const today = '2026-10-01';
 const read = (text: string) => parseQuickEntry(text, { properties, today });
 
