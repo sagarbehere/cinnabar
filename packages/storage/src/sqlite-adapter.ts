@@ -5,7 +5,7 @@
 import Database from 'better-sqlite3';
 import { createHash, randomBytes } from 'node:crypto';
 import type { ColumnChange, MutationOp, MutationResult, Row, SqlQuery, SqlValue, StorageAdapter, TableName } from './adapter';
-import { checkColumns, createTablesSql } from './schema';
+import { checkMutation, createTablesSql } from './schema';
 import { tasksViewCtes } from './tasks-view';
 
 const base64Url = (bytes: Uint8Array) => Buffer.from(bytes).toString('base64url');
@@ -114,8 +114,8 @@ export function createSqliteAdapter(options: SqliteAdapterOptions = {}): SqliteA
   }
 
   const apply = db.transaction((ops: readonly MutationOp[]): string[] => {
+    checkMutation(ops);
     return ops.map((op) => {
-      checkColumns(op.table, op.values);
       const ts = nextTs();
       const stamp = ts.split('|')[0] as string;
       const id = op.type === 'insert' ? ((op.values.id as string | undefined) ?? createRandomId()) : op.id;

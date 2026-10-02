@@ -5,7 +5,7 @@ import { kyselySql } from '@evolu/common';
 import type { Evolu as EvoluInstance } from '@evolu/common/local-first';
 import type { MutationOp, MutationResult, Row, SqlQuery, StorageAdapter } from '../adapter';
 import type { LocalState } from '../local-state';
-import { checkColumns } from '../schema';
+import { checkMutation } from '../schema';
 import { tasksViewCtes } from '../tasks-view';
 import { EVOLU_SCHEMA, type EvoluSchema } from './schema';
 import { splitAtPlaceholders } from './sql-parts';
@@ -58,7 +58,7 @@ export function createEvoluStorage(evolu: EvoluInstance<EvoluSchema>): EvoluStor
         const ids: string[] = [];
         try {
           // Every op is checked before any is issued, so a refused op leaves nothing half-written ([SYNC-02]).
-          for (const op of ops) checkColumns(op.table, op.values);
+          checkMutation(ops);
           ops.forEach((op, i) => {
             const options = i === ops.length - 1 ? { onComplete: () => resolve({ ids }) } : undefined;
             if (op.type === 'update') {

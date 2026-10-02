@@ -226,6 +226,16 @@ describe('export and import', () => {
     expect(importToastText({ ...r, counts: { tasks: 0, views: 1, properties: 1 } })).toBe('Imported 0 tasks, 1 view and 1 property');
   });
 
+  it('[EXP-08] a file with a field this version doesn’t know is refused, and nothing is imported', async () => {
+    const source = await populated();
+    const file = await exportData(source.ctx);
+    const task = file.tables.task![0]!;
+    const newer = { ...file, tables: { ...file.tables, task: [{ ...task, colour: 'red' }, ...file.tables.task!.slice(1)] } };
+    const target = createTestCore();
+    await expect(importData(target.ctx, newer, 'empty')).rejects.toThrow('This file was exported by a newer version of Cinnabar (it has fields this version doesn’t know: task.colour). Update the app, then import again.');
+    expect(await liveTasks(target)).toEqual([]);
+  });
+
   it('[EXP-03] a merge import keeps ids and adds what is missing', async () => {
     const source = await populated();
     const file = await exportData(source.ctx);

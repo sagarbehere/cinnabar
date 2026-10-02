@@ -2,6 +2,7 @@ import { tmpdir } from 'node:os';
 import { describe, expect, it } from 'vitest';
 import type { MutationOp, Row, StorageAdapter } from './adapter';
 import { openEvoluNode } from './evolu/node';
+import { SCHEMA } from './schema';
 import { createSqliteAdapter } from './sqlite-adapter';
 
 // ADR 049, decision 2: what core relies on from storage, on both adapters. Where they differed, the
@@ -68,6 +69,21 @@ describe.each(ADAPTERS)('storage contract: %s', (_name, open) => {
     const bad = a.createId();
     await expect(a.mutate([insert(ok), { type: 'update', table: 'task', id: bad, values: { titel: 'typo' } }])).rejects.toThrow(/Unknown column task\.titel/);
     expect(await read(a, ok)).toBeUndefined();
+  });
+
+  it('[SYNC-02] a value storage can’t hold is refused before anything is written', async () => {
+    const a = await open();
+    const ok = a.createId();
+    for (const value of [true, Number.NaN, { x: 1 }, undefined]) {
+      await expect(a.mutate([insert(ok), { type: 'update', table: 'task', id: ok, values: { notes: value as never } }])).rejects.toThrow(/can’t store/);
+    }
+    expect(await read(a, ok)).toBeUndefined();
+  });
+
+  it('every schema column, id and isDeleted can be written', async () => {
+    const a = await open();
+    const values = Object.fromEntries(Object.keys(SCHEMA.task).map((c) => [c, null]));
+    await expect(a.mutate([{ type: 'insert', table: 'task', values: { ...values, id: a.createId(), isDeleted: 0 } }])).resolves.toBeDefined();
   });
 
   it('ids are in Evolu’s format, and ids from the same string are the same on every adapter ([DATA-21], [DATA-25])', async () => {

@@ -23,6 +23,10 @@ Read this file when a session starts. The reviewer before each push checks that 
   - **Class:** a test double written from the author's idea of the real thing, never checked against it; and an atomic operation whose validation ran inside the loop that performs it.
   - **Guidance change:** the contract suite (`packages/storage/src/contract.test.ts`) runs the same cases on both adapters. The stand-in now matches Evolu's measured behaviour; both refuse unknown columns (the owner's choice) and check every op before writing any. For any test double: measure the real thing, and run one suite on both.
   - **Commit:** the R-40 step 2 commit.
+- **Issue:** the review found that the first fix checked only column names, while Evolu also throws halfway through a batch on a value it can't store (F1). It also found that refusing unknown columns turned an import from a newer version into a raw storage error (F5).
+  - **Class:** (a) a guarantee (atomicity) argued from one cause of failure instead of every way the call can throw; (b) a storage-level change whose user-visible effect wasn't followed up to the screens that meet it.
+  - **Guidance change:** `checkMutation` checks values too, with a contract case per bad value. Import turns `UnknownColumnError` into a clear message ([EXP-08], asked of the owner before the code). For a change in a lower layer, list the user flows that reach it (here: import) before calling it done.
+  - **Commit:** the review-fix commit of R-40 step 2.
 
 ## 2026-10-02: R-40 step 1 (tests read through core)
 

@@ -1,6 +1,6 @@
 // JSON export and import of all synced data (docs/spec/data-model.md → Export and import).
-import type { MutationOp, Row, TableName } from '@cinnabar/storage/adapter';
-import { EXPORT_FORMAT, LEGACY_EXPORT_FORMATS } from './app-info';
+import { UnknownColumnError, type MutationOp, type Row, type TableName } from '@cinnabar/storage/adapter';
+import { APP_DISPLAY_NAME, EXPORT_FORMAT, LEGACY_EXPORT_FORMATS } from './app-info';
 import { CoreError, type CoreContext } from './context';
 
 export const SYNCED_TABLES: readonly TableName[] = ['property_def', 'sidebar_group', 'view', 'setting', 'task', 'task_tag', 'task_prop'];
@@ -62,6 +62,19 @@ export function importToastText(r: ImportResult): string {
  * Imports an export, keeping ids. `empty` requires an account without tasks ([EXP-02]); `merge`
  * inserts missing rows and overwrites an existing row only with a newer one ([EXP-03], [EXP-05]).
  */
+/**
+ * [EXP-08] Writes the import in one mutation; a file with fields this version doesn't know (from a
+ * newer version) is refused whole, with a message that says which and what to do.
+ */
+async function mutateImport(ctx: CoreContext, ops: MutationOp[]): Promise<void> {
+  try {
+    await ctx.storage.mutate(ops);
+  } catch (e) {
+    if (!(e instanceof UnknownColumnError)) throw e;
+    throw new CoreError(`This file was exported by a newer version of ${APP_DISPLAY_NAME} (it has fields this version doesn’t know: ${e.columns.join(', ')}). Update the app, then import again.`);
+  }
+}
+
 export async function importData(ctx: CoreContext, file: unknown, mode: 'empty' | 'merge'): Promise<ImportResult> {
   const data = file as Partial<ExportFile>;
   const format = String(data?.format);
@@ -106,7 +119,7 @@ export async function importData(ctx: CoreContext, file: unknown, mode: 'empty' 
       else inserted++;
     }
   }
-  if (ops.length) await ctx.storage.mutate(ops);
+  if (ops.length) await mutateImport(ctx, ops);
   const counts = { tasks: live(data.tables.task), views: live(data.tables.view), properties: live(data.tables.property_def) };
   return { mode, inserted, updated, skipped, counts };
 }

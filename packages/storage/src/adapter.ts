@@ -44,6 +44,17 @@ export type MutationOp =
   /** Inserts the row if it doesn't exist, otherwise updates the given columns. */
   | { type: 'upsert'; table: TableName; id: string; values: Row };
 
+/**
+ * A mutation names columns the schema doesn't have, such as a newer version's (ADR 049). Nothing of
+ * the mutation was written. `columns` are `table.column`.
+ */
+export class UnknownColumnError extends Error {
+  constructor(readonly columns: readonly string[]) {
+    super(`Unknown column ${columns.join(', ')}`);
+    this.name = 'UnknownColumnError';
+  }
+}
+
 export interface MutationResult {
   /** The id of each op's row, in op order. */
   ids: string[];

@@ -1,7 +1,7 @@
 // The physical schema shared by every adapter (docs/spec/data-model.md). Column names follow the
 // spec, except the system columns, which use Evolu's names: createdAt, updatedAt, isDeleted.
 // The schema is append-only ([DATA-23]): never rename or remove a table or column, never change a type.
-import type { TableName } from './adapter';
+import { UnknownColumnError, type MutationOp, type TableName } from './adapter';
 
 export type ColumnType = 'text' | 'integer' | 'real' | 'json' | 'boolean';
 
@@ -77,18 +77,26 @@ export const SCHEMA: Readonly<Record<TableName, Readonly<Record<string, ColumnTy
 
 const SQL_TYPE: Record<ColumnType, string> = { text: 'TEXT', integer: 'INTEGER', real: 'REAL', json: 'TEXT', boolean: 'INTEGER' };
 
-/** CREATE TABLE statements for a plain SQLite database (the SQLite adapter). */
 /**
- * Refuses a write to a column the schema doesn't have, on every adapter (ADR 049; the owner's choice,
- * 2026-10-02): Evolu would quarantine the value without a word, so a typo would lose it.
+ * Checks a whole mutation before any of it is written, on every adapter (ADR 049, [SYNC-02]):
+ * columns the schema doesn't have are refused with `UnknownColumnError` (the owner's choice,
+ * 2026-10-02: Evolu would quarantine the value without a word), and so is a value storage can't hold
+ * (Evolu would throw halfway through the batch).
  */
-export function checkColumns(table: TableName, values: Readonly<Record<string, unknown>>): void {
-  const allowed = SCHEMA[table];
-  for (const c of Object.keys(values)) {
-    if (c !== 'id' && c !== 'isDeleted' && !(c in allowed)) throw new Error(`Unknown column ${table}.${c}`);
+export function checkMutation(ops: readonly MutationOp[]): void {
+  const unknown = new Set<string>();
+  for (const op of ops) {
+    const allowed = SCHEMA[op.table];
+    for (const [c, v] of Object.entries(op.values)) {
+      if (c !== 'id' && c !== 'isDeleted' && !(c in allowed)) unknown.add(`${op.table}.${c}`);
+      const storable = v === null || typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v));
+      if (!storable) throw new Error(`${op.table}.${c}: storage can’t store ${typeof v === 'number' ? String(v) : typeof v}`);
+    }
   }
+  if (unknown.size) throw new UnknownColumnError([...unknown]);
 }
 
+/** CREATE TABLE statements for a plain SQLite database (the SQLite adapter). */
 export function createTablesSql(): string {
   const tables = Object.entries(SCHEMA).map(([table, columns]) => {
     const cols = [
