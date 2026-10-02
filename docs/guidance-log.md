@@ -19,6 +19,10 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ## 2026-10-02: R-39 (seed datasets in core)
 
+- **Issue:** two review results couldn't be recorded because the reviewer filed answers to my questions as findings of kind "note" (a severity). I then started to move those answers into the summary myself, and the permission system refused it: an author editing the review of their own work is approving it.
+  - **Class:** (a) a format with no place for something the author asks for; (b) the author touching the output of the check on their own work.
+  - **Guidance change:** the result format says answers go in `summary` and every finding has a checklist kind; and the author never edits a review result: the reviewer rewrites its own file (`docs/reviews/commit-review.md`, "The result"). This time the reviewer rewrote it.
+  - **Commit:** the review-fix commit of R-39.
 - **Issue:** the fixture was written as raw rows by code in `tests/`: a deleted task without `deleted_at`, no `created_at`, copied id formulas, and the "Paper mock" properties defined six ways (R-39). Moving the copies onto one list showed two tests that claimed "the fixture's properties" while lacking Energy and Context.
   - **Class:** test data not made the way the app makes it (pattern G), and a concept (the sample properties) with no owner.
   - **Guidance change:** the seed is built through core's Tx functions, with a check that every seeded row is what core writes (created_at, deleted_at with isDeleted, keys, statuses) and that seeding is deterministic. One `FIXTURE_PROPERTIES`, `fixtureDefs()` for tests that need definitions, one `fixedClock()`. The map's "Fixture and seed data" row is built.

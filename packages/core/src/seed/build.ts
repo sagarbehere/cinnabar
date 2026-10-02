@@ -41,12 +41,13 @@ export interface Seeder extends Seeded {
   task(t: SeedTask): Promise<string>;
 }
 
-const SEED_START = Date.UTC(2026, 8, 20, 9, 0, 0);
+/** Tasks are made a second apart from here: before every completion and deletion in the datasets. */
+const SEED_START = Date.UTC(2026, 8, 1, 9, 0, 0);
 
 export function createSeeder(storage: StorageAdapter, dataset: string): Seeder {
   let n = 0;
   let at = SEED_START;
-  // arch-exception(clock-new-date): this is a Clock, the seed's settable one: it must make instants
+  // arch-exception(clock-new-date): this is a Clock (the seed's settable one), so it is where instants are made; `at` is a fixed counter, never the wall time
   const clock = { now: () => new Date(at).toISOString(), today: () => FIXTURE_TODAY };
   const base = createContext({ storage, device: 'mac-studio', clock, ids: () => storage.idFromString(`seed:${dataset}:${n++}`), logger: { warn: () => {} } });
   const byName = new Map<string, string>();
@@ -61,7 +62,11 @@ export function createSeeder(storage: StorageAdapter, dataset: string): Seeder {
   const value = (s: Schema, key: string, v: unknown): unknown => {
     const p = s.properties.find((x) => x.key === key);
     if (!p) throw new Error(`seed ${dataset}: no property “${key}”`);
-    const option = (label: unknown) => p.options.find((o) => o.label === label)?.id ?? label;
+    const option = (label: unknown) => {
+      const found = p.options.find((o) => o.label === label);
+      if (!found) throw new Error(`seed ${dataset}: no option “${String(label)}” for ${key}`);
+      return found.id;
+    };
     return p.type === 'select' ? option(v) : p.type === 'multi_select' ? (v as unknown[]).map(option) : v;
   };
 

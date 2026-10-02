@@ -1083,7 +1083,7 @@ The smaller disagreements are listed with the finding they belong to: R-11 (chip
   - a "failed run keeps the old map" test.
 
 #### R-39 The same dataset and the same clock are built five-plus ways, and the fixture writes rows core never would
-- **Status:** done, 2026-10-02 (ADR 050). The seed lives in `@cinnabar/core/seed`, built through Tx; one property list and one `FIXTURE_TODAY` in filter; `fixedClock()`; the hand-built contexts and the literal dates are gone; the app no longer imports `tests/`. Left: the store's literal `'hermes'` (R-53, which also builds the device names).
+- **Status:** done, 2026-10-02 (ADR 050). The seed lives in `@cinnabar/core/seed`, built through Tx; one property list and one `FIXTURE_TODAY` in filter; `fixedClock()`; the hand-built contexts and the reference date written as a literal in the places R-39 lists are gone (dates that are test data, like a task's do date, stay as they are); the app no longer imports `tests/`. Left: the store's literal `'hermes'` (R-53, which also builds the device names).
 - **Severity:** structural (Phase 4 import and sync tests need data that obeys core's invariants).
 - **Evidence:**
   - **Raw row writers that bypass core:**

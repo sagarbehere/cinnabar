@@ -79,4 +79,8 @@ Write a JSON file in this shape:
 - **`should-fix`:** fix it, or defer it with a reason (see step 3).
 - **`note`:** information only; it doesn't block.
 
+Every finding is a problem, with the kind of the checklist item it falls under. Answers to the author's questions go in `summary`, not in `findings`.
+
+**The author never edits a review result.** If `review:record` refuses one (an invalid kind, a missing field), the author asks the reviewer to rewrite its own file and records that.
+
 `verdict` is `clean` only when there are no `blocker` or `should-fix` findings.

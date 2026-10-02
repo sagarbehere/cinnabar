@@ -118,6 +118,9 @@ describe('test data', () => {
         expect(STATUS_VALUES, `${name}: status of ${r.id}`).toContain(r.status);
         expect(r.created_at, `${name}: created_at of ${r.id}`).toEqual(expect.any(String));
         if (r.isDeleted === 1) expect(r.deleted_at, `${name}: deleted_at of ${r.id}`).toEqual(expect.any(String));
+        // Made before it was completed or deleted (review F1: the seed's clock once made them after).
+        if (r.completed_at) expect(String(r.completed_at) >= String(r.created_at), `${name}: ${r.id} completed before it was made`).toBe(true);
+        if (r.deleted_at) expect(String(r.deleted_at) >= String(r.created_at), `${name}: ${r.id} deleted before it was made`).toBe(true);
       }
       const byParent = new Map<string | null, string[]>();
       for (const r of rows.filter((x) => x.isDeleted !== 1)) byParent.set(r.parent_id, [...(byParent.get(r.parent_id) ?? []), r.order_key]);
@@ -126,6 +129,13 @@ describe('test data', () => {
         for (let i = 0; i <= keys.length; i++) expect(() => generateKeyBetween(keys[i - 1] ?? null, keys[i] ?? null), `${name}: key at ${i}`).not.toThrow();
       }
     }
+  });
+
+  it('a seed task with an option the property doesn’t have is an error, not a stored label (review F2)', async () => {
+    const { createSeeder } = await import('../../packages/core/src/seed/build');
+    const seeder = createSeeder(makeCtx(FIXTURE_TODAY).storage, 'typo');
+    await seeder.properties();
+    await expect(seeder.task({ name: 'x', title: 'x', props: { priority: 'P9' } })).rejects.toThrow('no option “P9” for priority');
   });
 
   it('seeding is deterministic: two runs give identical rows', async () => {
