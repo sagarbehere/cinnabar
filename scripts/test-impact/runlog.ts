@@ -9,7 +9,8 @@ export interface TestResult {
   id: string;
   title: string;
   project: string;
-  status: 'passed' | 'failed' | 'skipped';
+  /** `flaky`: failed, then passed on its retry; the run still fails (ADR 048, Q35). */
+  status: 'passed' | 'failed' | 'flaky' | 'skipped';
   /** Milliseconds. */
   duration: number;
 }
@@ -54,10 +55,10 @@ export function readRuns(): RunRecord[] {
   });
 }
 
-interface PwSpec { title: string; file: string; line: number; tests: { projectName: string; results: { status: string; duration: number }[] }[] }
+interface PwSpec { title: string; file: string; line: number; tests: { projectName: string; status?: string; results: { status: string; duration: number }[] }[] }
 interface PwSuite { title: string; specs?: PwSpec[]; suites?: PwSuite[] }
 
-/** The tests in a Playwright JSON report: the last attempt decides the status. */
+/** The tests in a Playwright JSON report: the last attempt decides the status, except that a retried pass is `flaky`. */
 export function resultsFromReport(json: string): TestResult[] {
   const report = JSON.parse(json) as { suites?: PwSuite[] };
   const out: TestResult[] = [];
@@ -65,7 +66,7 @@ export function resultsFromReport(json: string): TestResult[] {
     for (const spec of s.specs ?? []) {
       for (const t of spec.tests) {
         const last = t.results[t.results.length - 1];
-        const status = !last ? 'skipped' : last.status === 'passed' ? 'passed' : last.status === 'skipped' ? 'skipped' : 'failed';
+        const status = t.status === 'flaky' ? 'flaky' : !last ? 'skipped' : last.status === 'passed' ? 'passed' : last.status === 'skipped' ? 'skipped' : 'failed';
         const file = spec.file.startsWith('tests/') ? spec.file : `tests/e2e/${spec.file}`;
         out.push({ id: `${file}:${spec.line}`, title: [...path, spec.title].join(' › '), project: t.projectName, status, duration: t.results.reduce((a, r) => a + r.duration, 0) });
       }

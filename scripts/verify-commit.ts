@@ -21,7 +21,7 @@ import { homedir, hostname } from 'node:os';
 import { join } from 'node:path';
 import { lastReviewDate, reportNames, reviewReminder } from './arch/periodic';
 import { git } from './lib/git';
-import { checkEscapes, flakyTests, onlyDocsChanged, passedFullRuns, slowerTests } from './test-impact/analysis';
+import { checkEscapes, flakyTests, fullRunPlan, passedFullRuns, slowerTests } from './test-impact/analysis';
 import { SLOWER_FACTOR, SLOWER_MIN_MS } from './test-impact/paths';
 import { discardMap, promoteMap } from './test-impact/record';
 import { appendRun, readRuns, resultsFromReport, type RunRecord } from './test-impact/runlog';
@@ -30,14 +30,17 @@ const here = git(['rev-parse', '--show-toplevel']);
 const sha = git(['rev-parse', `${process.argv[2] ?? 'HEAD'}^{commit}`]);
 const dir = process.env.VERIFY_DIR ?? join(homedir(), 'cinnabar-verify');
 
-// ADR 042: nothing to run when only docs changed since a commit whose full run passed.
+// ADR 042, ADR 048 (Q23): after a commit whose full run passed, a range of only docs runs nothing,
+// and one with docs/spec in it runs the unit tests and the spec and docs checks.
+let plan: 'skip' | 'unit' | 'full' = 'full';
 for (const passed of passedFullRuns(readRuns()).slice(0, 20)) {
   if (git(['merge-base', '--is-ancestor', passed, sha], { cwd: here, allowFail: true }) === null) continue;
-  const changed = git(['diff', '--name-only', passed, sha], { cwd: here }).split('\n').filter(Boolean);
-  if (passed === sha || onlyDocsChanged(changed)) {
+  plan = passed === sha ? 'skip' : fullRunPlan(git(['diff', '--name-only', passed, sha], { cwd: here }).split('\n').filter(Boolean));
+  if (plan === 'skip') {
     console.log(`verify:commit: ${sha.slice(0, 7)}: nothing to run (${passed === sha ? 'already passed' : `only docs changed since ${passed.slice(0, 7)}, whose full run passed`})`);
     process.exit(0);
   }
+  if (plan === 'unit') console.log(`verify:commit: only docs changed since ${passed.slice(0, 7)}, docs/spec among them: the unit tests and the spec and docs checks`);
   break; // the newest passed ancestor decides
 }
 
@@ -59,23 +62,27 @@ const started = Date.now();
 const out = openSync(log, 'w');
 const json = join(dir, `e2e-${sha.slice(0, 7)}.json`);
 rmSync(json, { force: true });
-const env = { ...process.env, TEST_IMPACT_RECORD: '1', E2E_PORT: '1520', VISUAL_PORT: '4667', E2E_JSON: json };
-// The steps of `npm run verify`, each run even when an earlier one failed, so every result is known.
-const STEPS = ['verify:quick', 'e2e', 'visual'] as const;
+const env = { ...process.env, ...(plan === 'full' ? { TEST_IMPACT_RECORD: '1' } : {}), E2E_PORT: '1520', VISUAL_PORT: '4667', E2E_JSON: json };
+// The steps of `npm run verify` (or, for docs/spec only, ADR 048), each run even when an earlier one
+// failed, so every result is known.
+const STEPS = plan === 'unit' ? ['test', 'spec:check', 'docs:check'] : ['verify:quick', 'e2e', 'visual'];
 const failedSteps = STEPS.filter((step) => spawnSync('npm', ['run', step], { cwd: dir, stdio: ['ignore', out, out], env }).status !== 0);
+const results = existsSync(json) ? resultsFromReport(readFileSync(json, 'utf8')) : [];
+// ADR 048, Q35: an end-to-end step that failed only because tests needed their retry is named so.
+const onlyFlaky = !results.some((r) => r.status === 'failed') && results.some((r) => r.status === 'flaky');
+const stepNames = failedSteps.map((step) => (step === 'e2e' && onlyFlaky ? 'e2e (flaky)' : step));
 const seconds = Math.round((Date.now() - started) / 1000);
 const minutes = (seconds / 60).toFixed(1);
 const passed = failedSteps.length === 0;
-console.log(`verify:commit: ${sha.slice(0, 7)} ${passed ? 'PASSED' : `FAILED (${failedSteps.join(', ')})`} in ${minutes} min`);
-// ADR 048: a failed end-to-end step's coverage stops at the failure, so the old map stays.
+console.log(`verify:commit: ${sha.slice(0, 7)} ${passed ? 'PASSED' : `FAILED (${stepNames.join(', ')})`} in ${minutes} min`);
+// ADR 048: a failed end-to-end step's coverage stops at the failure (or is a flaky run's), so the old map stays.
 if (failedSteps.includes('e2e')) discardMap();
-else console.log(promoteMap() ? 'verify:commit: coverage map updated' : 'verify:commit: no new coverage map was recorded, so the old one stays (see the log)');
+else if (plan === 'full') console.log(promoteMap() ? 'verify:commit: coverage map updated' : 'verify:commit: no new coverage map was recorded, so the old one stays (see the log)');
 
 // ADR 042: log the run, then look for escapes (A), flaky tests (C) and, ADR 045, tests that got slower (E).
-const results = existsSync(json) ? resultsFromReport(readFileSync(json, 'utf8')) : [];
 const record: RunRecord = {
   at: new Date().toISOString(), machine: hostname(), tier: 'full', tree: git(['rev-parse', `${sha}^{tree}`], { cwd: dir }), commit: sha,
-  seconds, budget: 0, results, failedSteps: [...failedSteps],
+  ...(plan === 'unit' ? { mode: 'docs' as const } : {}), seconds, budget: 0, results, failedSteps: stepNames,
 };
 const runs = readRuns();
 appendRun(record);
@@ -84,6 +91,7 @@ if (esc.noFastRun) console.log('verify:commit: no `verify:fast` run tested this 
 for (const e of esc.escapes) console.log(`verify:commit: ESCAPE: ${e.id} (${e.project}) “${e.title}” failed but verify:fast didn’t choose it. Fix the chooser (scripts/test-impact/choose.ts) and add a test for it.`);
 if (esc.visual) console.log('verify:commit: ESCAPE: the snapshots failed, but verify:fast didn’t run them. Fix storiesCanSee (scripts/lib/paths.ts) or the chooser, and add a test for it.');
 for (const e of esc.webkitOnly) console.log(`verify:commit: WebKit only: ${e.id} “${e.title}” failed in WebKit, which verify:fast doesn’t run.`);
+for (const r of results.filter((x) => x.status === 'flaky')) console.log(`verify:commit: FLAKY: ${r.id} (${r.project}) “${r.title}” failed, then passed on its retry.`);
 const failedIds = new Set(results.filter((r) => r.status === 'failed').map((r) => `${r.project}|${r.id}`));
 for (const f of flakyTests([...runs, record], new Date())) {
   if (failedIds.has(`${f.project}|${f.id}`)) console.log(`verify:commit: FLAKY: ${f.id} (${f.project}) “${f.title}” has failed and passed on the same code (${f.failures}× in 30 days).`);

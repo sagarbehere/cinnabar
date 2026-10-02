@@ -1,7 +1,7 @@
 // ADR 042: the checks the background run makes after a full run, and the report's numbers.
 // Escapes (A): a test that failed in the full run although `verify:fast` didn't choose it.
 // Flaky tests (C): a test that failed and passed on the same code.
-import { isDocs } from '../lib/paths';
+import { pathKind } from '../lib/paths';
 import type { RunRecord, TestResult } from './runlog';
 
 export interface EscapeCheck {
@@ -52,6 +52,7 @@ export function flakyTests(runs: readonly RunRecord[], now: Date, days = 30): Fl
       const s = seen.get(key) ?? { passed: false, failures: 0, lastFail: '', r };
       if (r.status === 'passed') s.passed = true;
       else {
+        if (r.status === 'flaky') s.passed = true; // failed and passed within one run (ADR 048, Q35)
         s.failures++;
         s.lastFail = run.at;
         s.r = r;
@@ -112,10 +113,15 @@ export const slowest = (run: RunRecord | undefined, n = 10): TestResult[] =>
   run ? [...run.results].filter((r) => r.status !== 'skipped').sort((a, b) => b.duration - a.duration).slice(0, n) : [];
 
 /**
- * ADR 042: the background full run has nothing to run when every file changed since a commit whose
- * full run passed is under docs/ (the code is the same; the fast tier ran the docs and spec checks).
+ * What the background full run does when everything changed since a commit whose full run passed is
+ * documentation (ADR 042, amended by ADR 048, Q23): `skip`; with docs/spec among it, `unit` (the unit
+ * tests and the spec and docs checks, since a unit test reads docs/spec). Otherwise `full`.
  */
-export const onlyDocsChanged = (paths: readonly string[]): boolean => paths.length > 0 && paths.every(isDocs);
+export function fullRunPlan(paths: readonly string[]): 'skip' | 'unit' | 'full' {
+  const kinds = paths.map(pathKind);
+  if (kinds.length === 0 || !kinds.every((k) => k === 'docs' || k === 'spec')) return 'full';
+  return kinds.includes('spec') ? 'unit' : 'skip';
+}
 
 /** The commits whose full run passed, newest first. */
 export const passedFullRuns = (runs: readonly RunRecord[]): string[] =>

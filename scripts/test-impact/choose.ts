@@ -70,6 +70,8 @@ export interface Choice {
   total: number;
   /** Whether a story or a style the snapshots show changed. */
   visual: boolean;
+  /** Mode 'docs': whether the unit tests run too (docs/spec changed; a unit test reads it, ADR 048). */
+  unitTests?: boolean;
   reasons: string[];
 }
 
@@ -230,14 +232,18 @@ function byRemovedText(p: Picked, testSources: Record<string, string>): void {
   }
 }
 
-export function choose(input: ChooseInput): Choice {
+/** The choices made before looking at lines: nothing, docs only, or everything (and why). */
+function wholeChoice(input: ChooseInput, visual: boolean): Choice | null {
   const { map, changes } = input;
   const total = map?.tests.length ?? 0;
-  const visual = changes.some((c) => paths(c).some(storiesCanSee));
-  const all = (why: string, reasons: string[] = []): Choice => ({ mode: 'all', tests: [], files: [], chosen: total, total, visual, reasons: [...reasons, why] });
-
+  const all = (why: string): Choice => ({ mode: 'all', tests: [], files: [], chosen: total, total, visual, reasons: [why] });
   if (changes.length === 0) return { mode: 'none', tests: [], files: [], chosen: 0, total, visual: false, reasons: ['nothing changed'] };
-  if (changes.every((c) => paths(c).every((x) => pathKind(x) === 'docs'))) return { mode: 'docs', tests: [], files: [], chosen: 0, total, visual: false, reasons: ['only docs changed'] };
+  // ADR 048, Q23: only docs never runs end-to-end tests or snapshots; docs/spec adds the unit tests.
+  const kinds = changes.flatMap((c) => paths(c).map(pathKind));
+  if (kinds.every((k) => k === 'docs' || k === 'spec')) {
+    const unitTests = kinds.includes('spec');
+    return { mode: 'docs', tests: [], files: [], chosen: 0, total, visual: false, unitTests, reasons: [unitTests ? 'only docs changed, docs/spec among them: the unit tests too' : 'only docs changed'] };
+  }
   for (const c of changes) {
     const why = runsEverything(c, map);
     if (why) return all(why);
@@ -245,8 +251,22 @@ export function choose(input: ChooseInput): Choice {
   if (!map) return all('no coverage map yet (it is recorded by a full run: npm run verify:commit)');
   if (input.mapAge === null) return all(`the map's commit ${map.commit.slice(0, 7)} isn't an ancestor of HEAD`);
   if (input.mapAge > MAX_MAP_AGE) return all(`the map is ${input.mapAge} commits old (more than ${MAX_MAP_AGE})`);
+  return null;
+}
+
+export function choose(input: ChooseInput): Choice {
+  const { changes } = input;
+  const visual = changes.some((c) => paths(c).some(storiesCanSee));
+  const whole = wholeChoice(input, visual);
+  if (whole) return whole;
+  const map = input.map as ImpactMap; // without one, wholeChoice ran everything
+  const total = map.tests.length;
+  const all = (why: string, reasons: string[]): Choice => ({ mode: 'all', tests: [], files: [], chosen: total, total, visual, reasons: [...reasons, why] });
 
   const p: Picked = { map, tests: new Set(), files: new Set(), reasons: [], removedTexts: new Set() };
+  const isApp = (c: FileChange) => pathKind(c.path) === 'app' || paths(c).some((x) => map.mappable[x]);
+  // ADR 048, decision 8: spec IDs choose tests only alongside app code, as a second route to it.
+  const withCode = changes.some(isApp);
   for (const c of changes) {
     const kind = pathKind(c.path);
     if (kind === 'e2e-test') {
@@ -254,8 +274,9 @@ export function choose(input: ChooseInput): Choice {
         p.files.add(c.path);
         p.reasons.push(`${c.path} changed: all of it`);
       }
-    } else if (kind === 'spec') specChange(p, c);
-    else if (kind === 'app' || paths(c).some((x) => map.mappable[x])) appChange(p, c);
+    } else if (kind === 'spec') {
+      if (withCode) specChange(p, c);
+    } else if (isApp(c)) appChange(p, c);
     // Anything else (docs, stories, unit tests, tooling, the Tauri shell) runs no end-to-end test.
   }
   byRemovedText(p, input.testSources);

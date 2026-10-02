@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkEscapes, flakyTests, onlyDocsChanged, passedFullRuns, slowerTests } from './analysis';
+import { checkEscapes, flakyTests, fullRunPlan, passedFullRuns, slowerTests } from './analysis';
 import type { RunRecord, TestResult } from './runlog';
 
 const res = (id: string, status: TestResult['status'], project = 'chromium'): TestResult => ({ id, title: id, project, status, duration: 1000 });
@@ -30,6 +30,12 @@ describe('escapes and flaky tests (ADR 042, A and C)', () => {
     expect(checkEscapes(full, [{ ...fast, tree: 'other' }]).noFastRun).toBe(true);
   });
 
+  it('a flaky result (failed, then passed on its retry) is never an escape, and counts as flaky at once (ADR 048, Q35)', () => {
+    const full = run({ results: [res('tests/e2e/c.spec.ts:3', 'flaky')] });
+    expect(checkEscapes(full, [fast]).escapes).toEqual([]);
+    expect(flakyTests([full], new Date('2026-10-02T00:00:00Z')).map((f) => [f.id, f.failures])).toEqual([['tests/e2e/c.spec.ts:3', 1]]);
+  });
+
   it('flaky: failed and passed on the same code (same tree), within the period', () => {
     const now = new Date('2026-10-02T00:00:00Z');
     const runs = [
@@ -42,10 +48,11 @@ describe('escapes and flaky tests (ADR 042, A and C)', () => {
     expect(flakyTests(runs, now).map((f) => [f.id, f.failures])).toEqual([['tests/e2e/a.spec.ts:5', 1]]);
   });
 
-  it('the background run skips a commit that changed only docs since a passed full run (the owner, 2026-10-01)', () => {
-    expect(onlyDocsChanged(['docs/progress.md', 'docs/adr/043-x.md', 'docs/spec/ui.md'])).toBe(true);
-    expect(onlyDocsChanged(['docs/progress.md', 'scripts/x.ts'])).toBe(false);
-    expect(onlyDocsChanged([])).toBe(false);
+  it('after a passed full run, only docs since: skip; docs/spec among them: the unit tests (ADR 048, Q23)', () => {
+    expect(fullRunPlan(['docs/progress.md', 'docs/adr/043-x.md'])).toBe('skip');
+    expect(fullRunPlan(['docs/progress.md', 'docs/spec/ui.md'])).toBe('unit');
+    expect(fullRunPlan(['docs/progress.md', 'scripts/x.ts'])).toBe('full');
+    expect(fullRunPlan([])).toBe('full');
     const runs = [run({ commit: 'a' }), run({ commit: 'b', failedSteps: ['e2e'] }), run({ commit: 'c' }), run({ tier: 'fast', commit: 'd' })];
     expect(passedFullRuns(runs)).toEqual(['c', 'a']);
   });

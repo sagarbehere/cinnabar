@@ -117,10 +117,16 @@ describe('choosing end-to-end tests (ADR 042)', () => {
     expect(visual('packages/core/src/tasks.test.ts')).toBe(false);
   });
 
-  it('only docs: no tests; docs/spec runs the tests named after changed rules', () => {
-    expect(choose(input([change('docs/progress.md', [hunk(1, ['a'], ['b'])])])).mode).toBe('docs');
-    const c = choose(input([change('docs/spec/ui.md', [hunk(3, ['- **[UI-69]** old'], ['- **[UI-69]** new'])])]));
-    expect(c.tests).toEqual(['tests/e2e/a.spec.ts:30']);
+  it('only docs: no end-to-end tests; docs/spec adds the unit tests (ADR 048, Q23)', () => {
+    expect(choose(input([change('docs/progress.md', [hunk(1, ['a'], ['b'])])]))).toMatchObject({ mode: 'docs', unitTests: false });
+    const spec = choose(input([change('docs/spec/ui.md', [hunk(3, ['- **[UI-69]** old'], ['- **[UI-69]** new'])])]));
+    expect(spec).toMatchObject({ mode: 'docs', unitTests: true, tests: [] });
+  });
+
+  it('spec rules choose the tests named after them only alongside app code (ADR 048, decision 8)', () => {
+    const rule = change('docs/spec/ui.md', [hunk(3, ['- **[UI-69]** old'], ['- **[UI-69]** new'])]);
+    expect(choose(input([rule, change('apps/app/src/store.ts', [hunk(15, ['  x();'], ['  y();'])])])).tests).toEqual(['tests/e2e/a.spec.ts:30', 'tests/e2e/a.spec.ts:5']);
+    expect(choose(input([rule, change('scripts/x.ts', [hunk(1, ['a'], ['b'])])])).mode).toBe('none');
   });
 
   it('a changed test file runs all of it', () => {

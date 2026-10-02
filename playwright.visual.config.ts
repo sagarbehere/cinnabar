@@ -9,6 +9,9 @@ export default defineConfig({
   testDir: 'tests/visual',
   snapshotPathTemplate: '{testDir}/__snapshots__/{arg}-{platform}{ext}',
   expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.002, animations: 'disabled' } },
+  // ADR 048 (Q35): one retry that classifies a failure, never one that turns a run green.
+  retries: 1,
+  failOnFlakyTests: true,
   use: { baseURL: `http://localhost:${port}` },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1 } }],
   webServer: {

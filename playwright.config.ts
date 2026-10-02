@@ -21,10 +21,13 @@ export default defineConfig({
   ...(slow ? { timeout: 90_000, expect: { timeout: 15_000 } } : {}),
   // At the default (half the cores, 7 here) Chromium and WebKit together can starve WebKit of
   // animation frames when the machine is busy, and clicks then time out waiting for "stable".
-  // Four is ~12 s slower and hasn't stalled. No local retries: they would hide real races.
+  // Four is ~12 s slower and hasn't stalled.
   // E2E_WORKERS overrides it on a smaller machine (2 on the VPS, which also runs Hermes).
   workers: process.env.E2E_WORKERS ? Number(process.env.E2E_WORKERS) : process.env.CI ? undefined : 4,
-  retries: process.env.CI ? 1 : 0,
+  // ADR 048 (Q35), everywhere: one retry sorts a failure into "fails" or "flaky", and a test that
+  // needed it still fails the run, so a retry never hides a race.
+  retries: 1,
+  failOnFlakyTests: true,
   reporter: [[process.env.CI ? 'github' : 'list'], ...(process.env.E2E_JSON ? [['json', { outputFile: process.env.E2E_JSON }] as ['json', { outputFile: string }]] : [])],
   // ADR 042: records the coverage map when TEST_IMPACT_RECORD=1.
   globalSetup: './scripts/test-impact/global-setup.ts',

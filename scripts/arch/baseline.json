@@ -56,7 +56,6 @@
     "packages/ui/src/logic/editor.ts": 11,
     "packages/ui/src/logic/format.ts": 7,
     "packages/ui/src/logic/quick-entry.ts": 8,
-    "scripts/test-impact/choose.ts": 6,
     "scripts/test-impact/gather.ts": 2
   },
   "eslint/max-depth": {

@@ -4,7 +4,8 @@
  * The checks and all unit tests (`verify:quick`), then the end-to-end tests the change can affect,
  * in Chromium only, chosen from the coverage map that the background full run records
  * (`npm run verify:commit`); the visual snapshots when the change is one a story can see (ADR 048). Only docs changed: just
- * the docs and spec checks. It prints what it chose and why, and logs the run (`npm run test:report`).
+ * the docs and spec checks, plus the unit tests when docs/spec changed (ADR 048). It prints what it
+ * chose and why, and logs the run (`npm run test:report`).
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -32,8 +33,10 @@ const run = (label: string, cmd: string, args: string[], env: NodeJS.ProcessEnv 
 const failedSteps: string[] = [];
 let results: TestResult[] = [];
 if (choice.mode === 'docs') {
-  if (!run('docs and spec checks', 'npm', ['run', '-s', 'docs:check'])) failedSteps.push('docs:check');
+  if (!run('docs check', 'npm', ['run', '-s', 'docs:check'])) failedSteps.push('docs:check');
   if (!run('spec check', 'npm', ['run', '-s', 'spec:check'])) failedSteps.push('spec:check');
+  // ADR 048, Q23: a unit test reads docs/spec (the executable filter examples).
+  if (choice.unitTests && !run('unit tests (docs/spec changed)', 'npm', ['run', '-s', 'test'])) failedSteps.push('test');
 } else if (!run('checks and unit tests', 'npm', ['run', '-s', 'verify:quick'])) failedSteps.push('verify:quick');
 
 if (failedSteps.length === 0 && (choice.mode === 'some' || choice.mode === 'all')) {
@@ -44,7 +47,10 @@ if (failedSteps.length === 0 && (choice.mode === 'some' || choice.mode === 'all'
   const ok = run(`end-to-end (Chromium): ${choice.mode === 'all' ? 'all' : targets.length + ' targets'}`, 'npx', ['playwright', 'test', '--project=chromium', ...targets], { E2E_JSON: json });
   if (existsSync(json)) results = resultsFromReport(readFileSync(json, 'utf8'));
   rmSync(dir, { recursive: true, force: true });
-  if (!ok) failedSteps.push('e2e');
+  // ADR 048, Q35: a test that needed its retry fails the run, and is named as flaky.
+  const flaky = results.filter((r) => r.status === 'flaky');
+  for (const r of flaky) console.log(`verify:fast: FLAKY: ${r.id} “${r.title}” failed, then passed on its retry`);
+  if (!ok) failedSteps.push(flaky.length > 0 && !results.some((r) => r.status === 'failed') ? 'e2e (flaky)' : 'e2e');
 }
 const ranVisual = failedSteps.length === 0 && choice.visual && choice.mode !== 'docs';
 if (ranVisual && !run('visual snapshots (a change the stories can see)', 'npm', ['run', '-s', 'visual'])) failedSteps.push('visual');
