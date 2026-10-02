@@ -1036,6 +1036,7 @@ The smaller disagreements are listed with the finding they belong to: R-11 (chip
 - **Tests:** a pair of stories (single and bulk) showing the same values.
 
 #### R-36 "Spec before code" isn't enforced for `apps/`, and the strict diff rule never runs
+- **Status:** done, 2026-10-02. ADR 046 built the `commit-msg` hook and `isCode` (apps and the Tauri shell); CI now checks each commit against its own message (the decisions file's bug 8), and `docs/phases.md` describes the hooks as they are.
 - **Severity:** structural (a CLAUDE.md non-negotiable is unenforced where most behaviour now lives).
 - **Evidence:**
   - `scripts/spec-check/lib.ts:189-191`: `codeChanged` counts only `packages/**`, so a `store.ts` or `App.vue` change never needs a spec or ADR change.

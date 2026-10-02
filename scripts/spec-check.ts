@@ -6,16 +6,16 @@
  * `--no-diff` skips the diff rule (the pre-commit hook, where the message doesn't exist yet).
  *
  * 1. Spec IDs ↔ tests (see scripts/spec-check/lib.ts and docs/README.md).
- * 2. Diff rule: spec and code change together. A warning locally; on CI (CI=true) an error
- *    unless a commit in the range has a `no-spec-change: <reason>` line.
- *    CI range: SPEC_CHECK_BASE..HEAD (defaults to HEAD~1).
+ * 2. Diff rule: spec and code change together. An error in the commit-msg hook (`--message-file`)
+ *    and on CI (CI=true), where each commit of SPEC_CHECK_BASE..HEAD (default HEAD~1) is judged
+ *    against its own message (Q21); a warning otherwise, where there is no message yet.
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import fg from 'fast-glob';
 import { lastReviewDate, phaseExitProblem } from './arch/periodic';
 import { git as runGit } from './lib/git';
 import { TEST_GLOBS } from './lib/paths';
-import { checkDiff, checkSpec, type Report, type SourceFile } from './spec-check/lib';
+import { checkCommits, checkDiff, checkSpec, type Report, type SourceFile } from './spec-check/lib';
 
 
 function load(globs: string[]): SourceFile[] {
@@ -48,8 +48,13 @@ function diffReport(): Report {
   if (process.env.CI) {
     const base = process.env.SPEC_CHECK_BASE || 'HEAD~1';
     if (/^0+$/.test(base) || !git(['rev-parse', '--verify', `${base}^{commit}`], true)) return empty;
-    const changed = lines(git(['diff', '--name-only', `${base}...HEAD`]));
-    return checkDiff(changed, git(['log', '--format=%B', `${base}..HEAD`]), true);
+    // Each commit against its own message (Q21); merges carry commits that were checked themselves.
+    const commits = lines(git(['rev-list', '--reverse', '--no-merges', `${base}..HEAD`])).map((sha) => ({
+      sha,
+      changed: lines(git(['diff-tree', '--root', '--no-commit-id', '--name-only', '-r', sha])),
+      message: git(['log', '-1', '--format=%B', sha]),
+    }));
+    return checkCommits(commits);
   }
 
   const changed = process.argv.includes('--staged')

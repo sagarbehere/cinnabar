@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-02: R-36, the spec rule on CI
+
+- **Issue:** CI checked a whole push against all its commit messages joined, so one `no-spec-change:` line waived every commit in the push (bug 8 of the decisions file). `docs/phases.md` still described the hooks from before ADR 046 ("no pre-push hook").
+  - **Class:** (a) a rule checked at a different grain (the push) from the one it is written for (the commit); (b) a description of a mechanism left behind when the mechanism changed.
+  - **Guidance change:** `checkCommits` judges each commit against its own message, the same `checkDiff` the `commit-msg` hook uses, with a test of a waiver in one commit of two. For (b): ADR 046's own commits updated `docs/README.md` but not `phases.md`. When a mechanism changes, search every doc for its old description (`grep` the old command or hook name), not just the one at hand.
+  - **Commit:** the R-36 commit.
+
 ## 2026-10-02: R-38, the test chooser's holes (ADR 048)
 
 - **Issue:** the chooser picked no end-to-end test for a change to most lines of a multi-line SQL string, for an insertion after a `}`, for code the app runs outside `src/`, and for any path its rules didn't list. A snapshot failure was never recorded as an escape (R-38).

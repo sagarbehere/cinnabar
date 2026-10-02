@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkDiff, checkSpec, type SourceFile } from './lib';
+import { checkCommits, checkDiff, checkSpec, type SourceFile } from './lib';
 
 // IDs are assembled at runtime so this file never looks like a test covering real spec IDs.
 const id = (area: string, n: number) => `[${area}-${String(n).padStart(2, '0')}]`;
@@ -124,5 +124,21 @@ describe('checkDiff', () => {
   it('passes when spec, tests and code change together', () => {
     const r = checkDiff(['docs/spec/views.md', 'packages/core/src/drop.ts', 'packages/core/src/drop.test.ts'], '', true);
     expect(r).toEqual({ errors: [], warnings: [], info: [] });
+  });
+});
+
+describe('checkCommits (CI, Q21: each commit by its own message)', () => {
+  it('a waiver in one commit of a push waives only that commit', () => {
+    const r = checkCommits([
+      { sha: 'aaaaaaa111', changed: ['apps/app/src/store.ts'], message: 'refactor: x\n\nno-spec-change: pure rename' },
+      { sha: 'bbbbbbb222', changed: ['apps/app/src/App.vue'], message: 'feat: y' },
+    ]);
+    expect(r.errors).toHaveLength(1);
+    expect(r.errors[0]).toMatch(/^bbbbbbb: code \(packages\/ or apps\/\) changed without/);
+    expect(r.info[0]).toMatch(/^aaaaaaa: diff rule waived/);
+  });
+
+  it('a push whose commits each keep the rule passes', () => {
+    expect(checkCommits([{ sha: 'c1', changed: ['docs/spec/views.md', 'packages/core/src/x.ts', 'packages/core/src/x.test.ts'], message: 'feat' }]).errors).toEqual([]);
   });
 });

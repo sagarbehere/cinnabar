@@ -205,3 +205,19 @@ export function checkDiff(changed: string[], commitMessages: string, strict: boo
   }
   return report;
 }
+
+/**
+ * [ADR 046, Q21] The diff rule on CI: each commit of a push against its own message, so a waiver in
+ * one commit never covers another. Messages are prefixed with the commit's short hash.
+ */
+export function checkCommits(commits: readonly { sha: string; changed: string[]; message: string }[]): Report {
+  const report: Report = { errors: [], warnings: [], info: [] };
+  for (const c of commits) {
+    const r = checkDiff(c.changed, c.message, true);
+    const tag = (m: string) => `${c.sha.slice(0, 7)}: ${m}`;
+    report.errors.push(...r.errors.map(tag));
+    report.warnings.push(...r.warnings.map(tag));
+    report.info.push(...r.info.map(tag));
+  }
+  return report;
+}
