@@ -1200,11 +1200,11 @@ export async function createAppStore(o: AppOptions) {
     const groupOf = new Map(state.outline.map((i) => [i.id, i.groupValue] as const)); // where it's drawn now
     for (const id of left) {
       const group = groupOf.get(id);
-      state.lingering.set(id, { destination: destinations.get(id) ?? 'no view', status: statuses.get(id) ?? 'open', startedAt: null, announced: true, ...(group !== undefined ? { group } : {}) });
+      state.lingering.set(id, { destination: destinations.get(id) ?? 'no view', status: statuses.get(id) ?? 'open' /* gone meanwhile (another device): pruned as gone */, startedAt: null, announced: true, ...(group !== undefined ? { group } : {}) });
     }
   }
 
-  function expireLinger(_id: string, entry: Linger) {
+  function expireLinger(entry: Linger) {
     if (!entry.announced) toast(`Added to ${entry.destination}`);
     void loadOutline();
   }

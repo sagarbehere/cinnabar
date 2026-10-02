@@ -23,7 +23,7 @@ export const statusChanged = (lingering: ReadonlyMap<string, Linger>, statuses: 
   [...lingering].filter(([id, l]) => statuses.has(id) && statuses.get(id) !== l.status).map(([id]) => id);
 
 /** The countdowns' timers, for the lingering tasks in `lingering`. */
-export function lingerTimers(lingering: Map<string, Linger>, o: { ms: number; now: () => number; expired: (id: string, entry: Linger) => void }) {
+export function lingerTimers(lingering: Map<string, Linger>, o: { ms: number; now: () => number; expired: (entry: Linger) => void }) {
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
   const pause = (id: string) => {
     clearTimeout(timers.get(id));
@@ -46,7 +46,7 @@ export function lingerTimers(lingering: Map<string, Linger>, o: { ms: number; no
           entry.startedAt = o.now();
           timers.set(id, setTimeout(() => {
             stop(id);
-            o.expired(id, entry);
+            o.expired(entry);
           }, o.ms));
         }
       }

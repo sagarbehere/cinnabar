@@ -23,7 +23,7 @@ describe('lingering tasks', () => {
     expect(expired).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
     expect(expired).toHaveBeenCalledTimes(1);
-    expect(expired).toHaveBeenCalledWith('a', expect.objectContaining({ destination: 'Upcoming' }));
+    expect(expired).toHaveBeenCalledWith(expect.objectContaining({ destination: 'Upcoming' }));
     expect(lingering.size).toBe(0);
   });
 
