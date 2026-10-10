@@ -25,7 +25,7 @@ const ui: UiActions = {
   closeDetail: () => void uiCalls.push('close'),
   setExpanded: (x) => void uiCalls.push(`expand ${x}`),
   startRename: () => void uiCalls.push('rename'),
-  openPicker: (k) => void uiCalls.push(`picker ${k}`),
+  openPicker: (k, key) => void uiCalls.push(key ? `picker ${k} ${key}` : `picker ${k}`),
   editFilter: () => void uiCalls.push('filter'),
   jumpToPinnedView: (n) => void uiCalls.push(`jump ${n}`),
   showShortcuts: () => void uiCalls.push('shortcuts'),
@@ -402,6 +402,17 @@ describe('task commands', () => {
     const on = (screen: string | undefined) => registry.all().filter((c) => c.screen === screen).map((c) => c.id).sort();
     expect(on('stays')).toEqual(['detail.close', 'edit.redo', 'edit.undo', 'help.filterSyntax', 'help.open', 'help.shortcuts', 'palette.open', 'selection.down', 'selection.up', 'trash.empty', 'trash.open', 'trash.purge', 'trash.restore']);
     expect(on('goes')).toEqual(['settings.open', ...Array.from({ length: 9 }, (_, i) => `view.jump.${i + 1}`)]);
+  });
+
+  it('[UI-61] a property field runs its command with the key alone, which opens that property\'s values (ADR 064)', async () => {
+    const a = await t.task({ title: 'a' });
+    const events = [
+      ...(await run('task.setProperty', { key: 'estimate' }, { selection: [a] })),
+      ...(await run('task.setProperty', undefined, { selection: [a] })),
+      ...(await run('task.setPriority', undefined, { selection: [a] })),
+    ];
+    expect(uiCalls.slice(-3)).toEqual(['picker property estimate', 'picker property', 'picker property priority']);
+    expect(events).toEqual([]); // nothing was written
   });
 
   it('a command resolves to the events it emitted, in order (ADR 061)', async () => {

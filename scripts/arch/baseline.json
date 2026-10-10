@@ -213,7 +213,7 @@
   "tests/e2e-only-spec-id": {
     "docs/spec/commands.md": 6,
     "docs/spec/properties.md": 3,
-    "docs/spec/ui.md": 32
+    "docs/spec/ui.md": 31
   },
   "unused/dependencies": {
     "apps/app/package.json": 1

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { increases, overBy, ratchet, summary, total, type Counts } from './baseline';
 import { scanFile, signaturesFor, suppressions } from './scan';
-import { SIGNATURES, type Signature } from './signatures';
+import { COMMAND_AREAS, SIGNATURES, type Signature } from './signatures';
 
 const sig: Signature = { id: 'plural', pattern: /=== 1 \? '' : 's'/, scope: ['packages/*/src/**/*.ts'], allowed: ['packages/core/src/plural.ts'], owner: 'plural()' };
 
@@ -76,6 +76,12 @@ describe('ownership signatures (ADR 046)', () => {
       "return [item('task.moveTo'), item('task.delete')];",
     ].join('\n');
     expect(scanFile('apps/app/src/store.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
+  });
+
+  it('command-id-list knows every area of command id the registry has (ADR 064 review F3)', async () => {
+    const { createDefaultRegistry } = await import('../../packages/core/src/commands/defaults');
+    const areas = new Set(createDefaultRegistry().all().map((c) => c.id.split('.')[0]));
+    expect([...areas].filter((a) => !COMMAND_AREAS.includes(a as string))).toEqual([]);
   });
 
   it('a doc comment right after another is flagged: one has lost its declaration (found three times on 2026-10-02)', () => {

@@ -24,6 +24,8 @@ export interface Signature {
 const PRODUCT = ['packages/*/src/**/*.{ts,vue}', 'apps/*/src/**/*.{ts,vue}'];
 const COMPONENTS = ['packages/ui/src/components/**/*.vue', 'apps/*/src/**/*.vue'];
 const E2E_SPECS = ['tests/e2e/**/*.spec.ts'];
+/** The first part of every command id (a test checks it against the registry, so a new area is covered). */
+export const COMMAND_AREAS = ['task', 'view', 'trash', 'help', 'edit', 'selection', 'settings', 'palette', 'detail', 'tag', 'tree', 'data', 'property', 'group'];
 /** The end-to-end helpers, one module per job (ADR 058). */
 const E2E_HELPERS = 'tests/e2e/support/**';
 const EVERYTHING = [...PRODUCT, 'packages/*/src/**/*.css', 'scripts/**/*.{ts,mjs}', 'tests/**/*.ts'];
@@ -119,7 +121,7 @@ export const SIGNATURES: Signature[] = [
   { id: 'timer-literal', pattern: /set(Timeout|Interval)\(.*,\s*\d+\s*\)|^\s*\}\s*,\s*\d{2,}\s*\)/, scope: PRODUCT, allowed: ['packages/ui/src/logic/timing.ts'], owner: 'a named constant in packages/ui/src/logic/timing.ts' },
   { id: 'catch-to-fallback', pattern: /\.catch\(\s*\(\s*\)\s*=>/, scope: PRODUCT, allowed: [], owner: 'report() for errors; an explicit check (e.g. viewNeedsRepair) for expected cases' },
   {
-    id: 'command-id-list', pattern: /(?:new Set\(\[|\.includes\(|\[)\s*'(?:task|view|trash|help|edit|selection|settings|palette|detail|tag|tree|data|property|group)\.[\w.]+'\s*,\s*'(?:task|view|trash|help|edit|selection|settings|palette|detail|tag|tree|data|property|group)\./,
+    id: 'command-id-list', pattern: new RegExp(`(?:new Set\\(\\[|\\.includes\\(|\\[)\\s*'(?:${COMMAND_AREAS.join('|')})\\.[\\w.]+'\\s*,\\s*'(?:${COMMAND_AREAS.join('|')})\\.`),
     scope: ['apps/*/src/**/*.{ts,vue}', 'packages/ui/src/**/*.{ts,vue}'], allowed: [],
     owner: "the command's own metadata (screen, lingers) in packages/core/src/commands/defaults.ts (ADR 064)",
   },
