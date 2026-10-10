@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // [UI-05] 408px, collapsible: breadcrumb, serif title (26px), notes, Do date/Due/Deadline/Tags,
 // Properties with "Edit fields", and a footer naming the last editor.
-import type { DateField, FlagField } from '@cinnabar/filter';
+import { FLAG_FIELDS, type DateField, type FlagField } from '@cinnabar/filter';
 import { ref, watch } from 'vue';
 import { formatDayDate } from '../logic/format';
 import { useKeyHint } from '../logic/key-hints';
@@ -128,7 +128,7 @@ const hint = useKeyHint(); // [UI-61]
           <span v-if="task.inherited?.deadline" class="from">from {{ task.inherited.deadline }}</span>
         </button>
       </FieldRow>
-      <FieldRow v-for="f in (task.flags ? (['inbox', 'someday'] as const) : [])" :key="f" :label="f === 'inbox' ? 'Inbox' : 'Someday'">
+      <FieldRow v-for="f in (task.flags ? FLAG_FIELDS : [])" :key="f" :label="f === 'inbox' ? 'Inbox' : 'Someday'">
         <select
           v-if="task.flags"
           class="flag"

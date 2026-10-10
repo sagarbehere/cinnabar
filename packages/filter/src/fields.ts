@@ -72,7 +72,6 @@ export const INHERITABLE_FIELDS: readonly InheritableField[] = named((f) => 'inh
 
 export const isDateField = (name: string): name is DateField => (DATE_FIELDS as readonly string[]).includes(name);
 export const isFlagField = (name: string): name is FlagField => (FLAG_FIELDS as readonly string[]).includes(name);
-export const isInheritableField = (name: string): name is InheritableField => (INHERITABLE_FIELDS as readonly string[]).includes(name);
 
 export const STATUS_VALUES = ['open', 'done'] as const; // ADR 024: no cancelled
 
