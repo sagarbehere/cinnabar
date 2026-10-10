@@ -24,7 +24,10 @@ Read this file when a session starts. The reviewer before each push checks that 
   - **Guidance change:** the full run names WebKit's faults beside SLOWER lines. Two habits from the investigation: (1) sample CPU with something that measures a rate (`ps -o pcpu`, or `top -l 2` and its second sample): `top -l 1` prints 0.0 for every process; (2) say "correlates with" until a change of the suspected cause changes the effect: the faults never reproduced on demand, so they are a lead, not a proven cause.
 - **Issue:** installing Playwright 1.64.0's WebKit in a scratch checkout deleted 1.63.0's from the shared browser cache (`~/Library/Caches/ms-playwright`), which the main and the full-run checkouts need. Restored with `npx playwright install webkit`.
   - **Class:** an experiment sharing state with the real setup.
-  - **Guidance change:** for an experiment with another Playwright version, set `PLAYWRIGHT_BROWSERS_PATH` to a scratch folder so the shared cache isn't touched; after one, check `ls ~/Library/Caches/ms-playwright`.
+  - **Guidance change:** for an experiment with another Playwright version, set `PLAYWRIGHT_BROWSERS_PATH` to a scratch folder so the shared cache isn't touched; after one, run `npx playwright install chromium webkit` in the main checkout and launch one test per browser (a folder listing isn't enough).
+- **Issue:** that wasn't all: it had deleted 1.63.0's Chromium too (`chromium_headless_shell-1243`); I restored only WebKit, checked by listing folders (a `chromium-1179` folder looked fine), and the next full run (`7ebef9a`) failed every Chromium test at launch, printing them as ESCAPEs and the snapshots as an escape.
+  - **Class:** a restore checked by appearance, not by use; and a report (ESCAPE) that names a cause the evidence doesn't support.
+  - **Guidance change:** the restore now launches a test in each browser (above). **Proposal to the owner:** before its end-to-end step, `verify:commit` (and `verify:fast`) check that the browsers Playwright needs exist (`npx playwright install --dry-run` or a launch), and if not, say so and skip the escape analysis, which otherwise reports a setup fault as the chooser's.
 - **Commit:** this commit.
 
 ## 2026-10-10: the tiers' lock took three review passes (ADR 065)
