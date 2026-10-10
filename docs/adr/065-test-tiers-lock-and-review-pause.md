@@ -17,7 +17,7 @@
 
 ### What makes each rule true
 
-- Rules 1–2: `scripts/test-impact/tier-lock.ts` (`acquireFullRunLock`, `waitForFullRun`, `holder`), called at the start of `scripts/verify-fast.ts` and before `verify:commit` checks out its commit. Taking the lock is atomic (the file is created only if absent), and a lock whose process is gone or that is over an hour old (a full run takes under 15 minutes) is taken over, so a crash, even one whose pid is reused, can't hold anything. Unit tests for a running holder, a crashed one, an old one, a broken file, not waiting for itself, and taking, waiting for and taking over the lock.
+- Rules 1–2: `scripts/test-impact/tier-lock.ts` (`acquireFullRunLock`, `waitForFullRun`, `holder`), called at the start of `scripts/verify-fast.ts` and before `verify:commit` checks out its commit. Taking the lock is atomic (the file is created only if absent), and a lock whose process is gone or that is over an hour old (a full run takes under 15 minutes) is taken over, so a crash, even one whose pid is reused, can't hold anything. A lock still being written is waited on, never taken over, and a stale one is removed only if the file is unchanged since it was judged; the window left (between that check and the removal) is microseconds, during a crash takeover on one person's machine. Unit tests for a running holder, a crashed one, an old one, a broken file, not waiting for itself, and taking, waiting for and taking over the lock.
 - Rule 3: `openFindings()` and `reviewReminder(last, today, open)` in `scripts/arch/periodic.ts`, with tests; `verify:commit` passes the newest report's open count.
 
 ## Where this lives

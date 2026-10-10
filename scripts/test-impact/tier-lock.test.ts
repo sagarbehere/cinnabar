@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { acquireFullRunLock, holder, waitForFullRun } from './tier-lock';
+import { acquireFullRunLock, holder, lockState, releaseIfMine, waitForFullRun } from './tier-lock';
 
 // ADR 065: the two test tiers don't run at the same time on one machine.
 
@@ -72,5 +72,27 @@ describe('taking the lock (ADR 065)', () => {
     await acquireFullRunLock('abc1234def', { sleep, alive: () => true });
     expect(waited).toBe(1);
     expect(existsSync(file()) && mine()).toBe(process.pid);
+  });
+
+  it('waits on a lock still being written, instead of taking it over (review F1)', async () => {
+    writeFileSync(file(), '{"pid": 4');
+    expect(lockState('{"pid": 4', () => true).state).toBe('unreadable');
+    let polls = 0;
+    const sleep = async () => {
+      polls++;
+      rmSync(file());
+    };
+    await acquireFullRunLock('abc1234def', { sleep, alive: () => true });
+    expect(polls).toBe(1);
+    expect(mine()).toBe(process.pid);
+  });
+
+  it('on exit drops its own lock and leaves another run\'s (review F2)', () => {
+    writeFileSync(file(), lock(42));
+    releaseIfMine(process.pid);
+    expect(existsSync(file())).toBe(true);
+    writeFileSync(file(), lock(process.pid));
+    releaseIfMine(process.pid);
+    expect(existsSync(file())).toBe(false);
   });
 });
