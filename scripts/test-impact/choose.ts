@@ -112,16 +112,28 @@ export function isTextOnly(hunk: Hunk): boolean {
   return hunk.removed.every((r, i) => shape(r) === shape(hunk.added[i] as string) && !/[{}]/.test(r + (hunk.added[i] as string)));
 }
 
-/** Text a test might look for: quoted strings and text between tags, at least 3 characters with a letter. */
-export function textsIn(lines: readonly string[]): string[] {
+/** [ADR 062] Whether a string from code looks like words shown to a person: a space, a capital letter, or 5+ characters. */
+const looksShown = (t: string) => /\s/.test(t) || /\p{Lu}/u.test(t) || t.length >= 5;
+
+/**
+ * Text a test might look for: quoted strings and text between tags, at least 3 characters with a
+ * letter. With `code` (a `.ts` or `.js` file), only strings that look like words shown to a person (ADR 062).
+ */
+export function textsIn(lines: readonly string[], o: { code?: boolean } = {}): string[] {
   const out = new Set<string>();
   for (const l of lines) {
     for (const m of l.matchAll(/'([^'\\]{3,})'|"([^"\\]{3,})"|`([^`$\\]{3,})`|>([^<>{}]{3,})</g)) {
       const t = (m[1] ?? m[2] ?? m[3] ?? m[4] ?? '').trim();
-      if (t.length >= 3 && /\p{L}/u.test(t) && !/^[\w.-]+\/[\w./-]+$/.test(t)) out.add(t);
+      if (t.length >= 3 && /\p{L}/u.test(t) && !/^[\w.-]+\/[\w./-]+$/.test(t) && (!o.code || looksShown(t))) out.add(t);
     }
   }
   return [...out];
+}
+
+/** [ADR 062] Whether a test file mentions the text as a whole word: no letter or digit right before or after it. */
+export function mentions(source: string, text: string): boolean {
+  const escaped = text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, 'u').test(source);
 }
 
 /** The old lines a .vue hunk touches; for a pure insertion, the lines around it. */
@@ -212,8 +224,9 @@ function appChange(p: Picked, c: FileChange): void {
   for (const h of c.hunks) {
     if (path.endsWith('.vue') && [...h.removed, ...h.added].every((l) => TRIVIAL.test(l))) continue; // blank lines and comments
     // Text the change removed: on the old lines and no longer on the new ones.
-    const kept = new Set(textsIn(h.added));
-    for (const t of textsIn(h.removed)) if (!kept.has(t)) p.removedTexts.add(t);
+    const code = !path.endsWith('.vue');
+    const kept = new Set(textsIn(h.added, { code }));
+    for (const t of textsIn(h.removed, { code })) if (!kept.has(t)) p.removedTexts.add(t);
     if (path.endsWith('.vue')) vueHunk(p, c, path, h);
     else codeHunk(p, c, path, h);
   }
@@ -244,7 +257,7 @@ function byNodeLoads(p: Picked, c: FileChange, nodeLoads: ChooseInput['nodeLoads
 function byRemovedText(p: Picked, input: ChooseInput): void {
   for (const text of p.removedTexts) {
     for (const [file, source] of Object.entries(input.testSources)) {
-      if (!source.includes(text)) continue;
+      if (!mentions(source, text)) continue;
       const specs = pathKind(file) === 'e2e-helper' ? specsLoading(input.nodeLoads, file) : [file];
       for (const spec of specs.filter((x) => !p.files.has(x))) {
         p.files.add(spec);

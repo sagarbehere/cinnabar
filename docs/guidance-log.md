@@ -24,7 +24,7 @@ Read this file when a session starts. The reviewer before each push checks that 
   - **Guidance change:** `chosen` counts each map test once (in a chosen file, or chosen itself), with a test of a test chosen both ways. For any count over overlapping sources: count the union directly.
 - **Issue (seen, not changed):** the same run chose every spec because the removed code held the string `'set'`, and `fixtures.ts` contains "set" inside `resetOnNavigation`; every spec loads it. The removed-text rule (`textsIn`, `byRemovedText`) takes any quoted string of three letters from a `.ts` change and matches it as a substring.
   - **Class:** a heuristic whose matching is far looser than what it stands for (text a test finds an element by).
-  - **Guidance change:** **proposal to the owner:** take removed texts from `.ts` files only when they look like words shown to a person (a space or a capital letter, or 5+ characters), and match them as whole words. It is safe either way; today it only runs more.
+  - **Guidance change:** **proposal to the owner:** take removed texts from `.ts` files only when they look like words shown to a person (a space or a capital letter, or 5+ characters), and match them as whole words. It is safe either way; today it only runs more. **Accepted 2026-10-10 and done** (ADR 062: `looksShown`, `mentions` in `choose.ts`, with tests; the `'set'` case fails on the old code).
 - **Commit:** this commit.
 
 ## 2026-10-10: R-28 unit 2, commands return their events (ADR 061)

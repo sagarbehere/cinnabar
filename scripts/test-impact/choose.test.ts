@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { choose, isTextOnly, textsIn, vueBlock, type ChooseInput, type FileChange, type Hunk, type ImpactMap, type MapTest } from './choose';
+import { choose, isTextOnly, mentions, textsIn, vueBlock, type ChooseInput, type FileChange, type Hunk, type ImpactMap, type MapTest } from './choose';
 
 // ADR 042: the chooser's rules. Spec IDs don't apply (it's tooling); the ADR is the reference.
 
@@ -192,6 +192,20 @@ describe('choosing end-to-end tests (ADR 042)', () => {
     const h = hunk(6, ['  <button type="button" class="empty-button">Save view</button>'], ['  <button type="button" class="empty-button">Save the view</button>']);
     const c = choose(input([change(vue, [h], { oldText: old })], { testSources: { 'tests/e2e/a.spec.ts': "'Save view'", 'tests/e2e/b.spec.ts': "type: 'button'" } }));
     expect(c).toMatchObject({ mode: 'some', files: ['tests/e2e/a.spec.ts'] });
+  });
+
+  it('from code, only strings that look like words shown to a person count (ADR 062)', () => {
+    expect(textsIn(["if (c.action === 'set') return", "label: 'Due'", "name: 'Save view'", "kind: 'drop-preview'"], { code: true })).toEqual(['Due', 'Save view', 'drop-preview']);
+    expect(textsIn(["if (c.action === 'set') return"])).toEqual(['set']); // a template's text always counts
+    const removed = change('apps/app/src/store.ts', [hunk(15, ["  if (c.action === 'set') x();"], ['  y();'])]);
+    expect(choose(input([removed], { testSources: { 'tests/e2e/b.spec.ts': "await page.coverage.startJSCoverage({ resetOnNavigation: false }); // 'set'" } })).files).toEqual([]);
+  });
+
+  it('removed text is matched as a whole word, not inside an identifier (ADR 062)', () => {
+    expect(mentions('startJSCoverage({ resetOnNavigation: false })', 'set')).toBe(false);
+    expect(mentions("getByRole('button', { name: 'Save view' })", 'Save view')).toBe(true);
+    expect(mentions('toContainText("Due date")', 'Due')).toBe(true);
+    expect(mentions('a.b(c)', 'b(c')).toBe(true); // regex characters are literal
   });
 
   it('text a test might look for: strings and text between tags', () => {
