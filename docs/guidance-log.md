@@ -17,6 +17,19 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-10: R-28 unit 1, the toast's Undo follows the undo history (ADR 060)
+
+- **Issue:** the toast's Undo always ran `edit.undo`, whatever had happened since: ⌘Z, then the old toast's Undo, undid the step before the one it named (R-28, confirmed). The lifetime was a literal `6000` in the store, with no hold, and the status region was mounted with each toast (bug 7).
+  - **Class:** an action offered for "the last thing" without recording which thing (identity is a counter or an id, `docs/architecture.md` §4 rule 5, applied to local state); and a timing outside `timing.ts` (R-14).
+  - **Guidance change:** the toast records `undo.version` and goes when it changes; its button posts a job that checks the version at its turn (`packages/ui/src/logic/toast.ts`, unit-tested; [UI-72]). For any button that acts on "the latest" of something: record which one it was shown for, and check it again when the action runs, after the queue.
+- **Issue:** the first E2E test of a click queued behind a ⌘Z passed with the version check removed: its last assertion ("the other task is still done") held at once, before the queued jobs had run.
+  - **Class:** an assertion that something *didn't* happen, checked before the work that could make it happen has run.
+  - **Guidance change:** `queueIdle()` in `tests/e2e/support/queue.ts` waits for the queue; the test uses it and now fails without the check (checked). Habit, for any negative assertion after queued work: wait for the queue first, then break the code on purpose and see the test fail. A proposal for the review checklist (item 7, tests): "a test that asserts an absence waits for what could cause it, and was seen to fail without the fix."
+- **Issue:** `tests/e2e/complete-subtasks.spec.ts` asserted "no toast" by counting `role=status` elements; with the region always present, it counted one.
+  - **Class:** a test bound to how an element is mounted rather than to what the user perceives.
+  - **Guidance change:** it checks the region is empty. Searched the other specs for `getByRole('status')).toHaveCount` or `toBeHidden`: none.
+- **Commit:** this unit's commit (ADR 060).
+
 ## 2026-10-02: R-17's rest, the projection in core (ADR 059)
 
 - **Issue:** `tasksViewSql` sat on `StorageAdapter` though both adapters returned the same function, only because core may import nothing else from storage; the projection decides values (inheritance, depth, cycles), which §2 keeps out of storage. Core also re-exported storage's `LocalState` so ui could name it.

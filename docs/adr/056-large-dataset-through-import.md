@@ -1,6 +1,6 @@
 # 056. The browser gets the large dataset through import
 
-- Status: accepted (by owner, 2026-10-02, in conversation)
+- Status: accepted (by owner, 2026-10-02, in conversation); amended by ADR 060 (a note on decision 4)
 - Date: 2026-10-02
 - Amends: ADR 050 (decision 5: how the end-to-end tests get the large dataset, and how many tasks)
 
@@ -20,6 +20,7 @@ Settled with the owner in conversation, 2026-10-02:
 2. **2,000 tasks**, as ADR 050 first intended for the browser.
 3. **`?seed=large` stays** for trying the app by hand, at 600 tasks, seeded in the browser as before.
 4. **No batching** of the seed's writes, and no change to `Tx`.
+   - *Note, 2026-10-10 (ADR 060):* this rules out batching the seed's writes. Import's bulk capture of originals (Q17, R-28 unit 3) is a different change to `Tx` and isn't ruled out.
 
 ### What makes each rule true
 

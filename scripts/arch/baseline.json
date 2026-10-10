@@ -146,14 +146,14 @@
     "apps/app/src/store.ts": 1
   },
   "owner/store-state-assignment": {
-    "apps/app/src/App.vue": 11
+    "apps/app/src/App.vue": 10
   },
   "owner/suppression-without-reason": {
     "packages/core/src/commands/registry.ts": 1
   },
   "owner/timer-literal": {
     "apps/app/src/App.vue": 2,
-    "apps/app/src/store.ts": 2
+    "apps/app/src/store.ts": 1
   },
   "owner/weekday-names": {
     "packages/ui/src/components/SettingsScreen.vue": 1

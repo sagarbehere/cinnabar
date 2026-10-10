@@ -1,0 +1,63 @@
+import type { Page } from '@playwright/test';
+import { APP, expect, test } from './support/fixtures';
+import { mod } from './support/keys';
+import { holdQueue, queueIdle, releaseQueue } from './support/queue';
+import { row } from './support/rows';
+
+// [UI-72] Toasts (ADR 060). Timed parts run on Playwright's clock, so nothing really waits 6 s.
+
+const toast = (page: Page) => page.getByRole('status');
+
+test.describe('toasts', () => {
+  test('[UI-72] after ⌘Z the toast goes, so its Undo can’t undo the action before', async ({ app: page }) => {
+    await row(page, 'Send invoice').getByRole('checkbox').click();
+    await expect(toast(page)).toContainText('Completed “Send invoice”');
+    await row(page, 'Call electrician about the inverter').getByRole('checkbox').click();
+    await expect(toast(page)).toContainText('Completed “Call electrician about the inverter”');
+    await page.keyboard.press(`${mod}+z`); // undoes the second
+    await expect(row(page, 'Call electrician about the inverter')).toBeVisible();
+    await expect(toast(page)).toBeEmpty(); // no Undo left that would reopen "Send invoice"
+    await expect(row(page, 'Send invoice')).toHaveCount(0);
+  });
+
+  test('[UI-72] a click on Undo after a ⌘Z still waiting in the queue undoes nothing more', async ({ app: page }) => {
+    await row(page, 'Send invoice').getByRole('checkbox').click();
+    await row(page, 'Call electrician about the inverter').getByRole('checkbox').click();
+    await expect(toast(page)).toContainText('Completed “Call electrician about the inverter”');
+    await holdQueue(page);
+    await page.keyboard.press(`${mod}+z`); // waits behind the hold
+    await toast(page).getByRole('button', { name: 'Undo' }).click(); // the toast still shows: its job queues after ⌘Z
+    await releaseQueue(page);
+    await queueIdle(page); // both jobs have run
+    await expect(row(page, 'Call electrician about the inverter')).toBeVisible();
+    await expect(row(page, 'Send invoice')).toHaveCount(0); // the toast's job saw the history had moved on
+  });
+
+  test('[UI-72] the status region is there before any toast, so the first one is announced', async ({ app: page }) => {
+    await expect(toast(page)).toHaveCount(1);
+    await expect(toast(page)).toBeEmpty();
+  });
+
+  test('[UI-72] it stays 6 s, and while the pointer is on it; 6 s after the pointer leaves, it goes', async ({ page }) => {
+    await page.clock.install();
+    await page.goto(APP);
+    await expect(page.getByRole('treeitem').first()).toBeVisible();
+    await row(page, 'Send invoice').getByRole('checkbox').click();
+    const pill = toast(page).getByText('Completed “Send invoice”');
+    await expect(pill).toBeVisible();
+    await page.clock.runFor(5_000);
+    await expect(pill).toBeVisible();
+    await page.clock.runFor(1_000);
+    await expect(toast(page)).toBeEmpty();
+
+    await row(page, 'Call electrician about the inverter').getByRole('checkbox').click();
+    await toast(page).getByRole('button', { name: 'Undo' }).hover();
+    await page.clock.runFor(60_000);
+    await expect(toast(page)).toContainText('Completed “Call electrician about the inverter”');
+    await page.mouse.move(0, 0);
+    await page.clock.runFor(5_900);
+    await expect(toast(page)).not.toBeEmpty(); // a fresh 6 s from leaving
+    await page.clock.runFor(100);
+    await expect(toast(page)).toBeEmpty();
+  });
+});

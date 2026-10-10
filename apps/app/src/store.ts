@@ -13,7 +13,7 @@ import { compileFilter, evaluateFilter, formatFilter, type Filter, type TaskRow 
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
 import {
-  buildRows, changeRow, CLICK_GUARD_MS, formatDuration, ownTints, type OwnTint, tagPickerItems, LINGER_MS, dropToastText, formatDeletedAt, filterSummary, formatDayDate, propertyText, rowChips, taskOfKey, timerNow, QUEUE_WATCHDOG_MS,
+  buildRows, changeRow, CLICK_GUARD_MS, formatDuration, ownTints, type OwnTint, tagPickerItems, LINGER_MS, dropToastText, formatDeletedAt, filterSummary, formatDayDate, propertyText, rowChips, taskOfKey, timerNow, QUEUE_WATCHDOG_MS, createToasts, windowTimers, type ToastState,
   type EditableProperty, type IconName, type ListRow, type PickerItem, type PreviewRow, type PropertyUsageInfo, type RowData,
   type RuleCheck, type RuleRow, type HelpPageKey, type SettingsSection, type SettingsView, type SettingsViewGroup, type ThemePreference, type TypePreview, type ViewDraft,
 } from '@cinnabar/ui';
@@ -105,7 +105,7 @@ export async function createAppStore(o: AppOptions) {
     pickerTasks: [] as { id: string; title: string }[],
     pickerViews: [] as View[],
     tags: [] as string[],
-    toast: null as { message: string; action?: string } | null,
+    toast: null as ToastState | null,
     collapsed: new Set<string>((await o.localState.get<string[]>('collapsed')) ?? []),
     lingering: new Map<string, Linger>(),
     /**
@@ -301,6 +301,8 @@ export async function createAppStore(o: AppOptions) {
     }
   }
 
+  // [UI-72] ADR 060: an Undo toast records the undo history's version; it goes once the history moves on.
+  const toasts = createToasts({ timers: windowTimers, version: () => undo.version, changed: (t) => (state.toast = t) });
   // [UI-73] What a failed command or list load says (ADR 052); never silent.
   const { problemOf } = problemReporter({ titleOf: (id) => registry.get(id)?.title ?? id, log: (e) => console.error(e) });
   // ADR 053: everything that reads or changes list state runs in one serial queue, so a fast typist's
@@ -308,7 +310,7 @@ export async function createAppStore(o: AppOptions) {
   // throws is toasted; one that never settles is a storage fault ([UI-73]) and the queue moves on.
   const { enqueue, post } = createRunner({
     timeoutMs: QUEUE_WATCHDOG_MS,
-    report: (error, job) => (error instanceof StuckJobError ? o.onFault({ kind: 'runtime', detail: error }) : toast(problemOf(error, job))),
+    report: (error, job) => (error instanceof StuckJobError ? o.onFault({ kind: 'runtime', detail: error }) : toasts.show(problemOf(error, job))),
   });
   exposeQueueHold(post);
 
@@ -424,12 +426,11 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- commands
 
-  function toast(message: string, action?: string) {
-    state.toast = action ? { message, action } : { message };
-    const current = state.toast;
-    setTimeout(() => {
-      if (state.toast === current) state.toast = null;
-    }, 6000);
+  /** The toast's Undo: hidden at once; it undoes only if the history hasn't moved on by its turn (target pinned at the click). */
+  function undoFromToast() {
+    const [version, target] = [state.toast?.undoVersion, now()];
+    toasts.dismiss();
+    post(() => (undo.version === version ? runNow('edit.undo', { target }) : undefined), 'Undo from the toast');
   }
 
   let createdId: string | null = null;
@@ -438,7 +439,7 @@ export async function createAppStore(o: AppOptions) {
     if (e.type === 'created') {
       createdId = e.id;
       createdNote = e.note;
-      if (e.note) toast(e.note, 'Undo'); // [CMD-20]
+      if (e.note) toasts.show(e.note, 'Undo'); // [CMD-20]
     }
     else if (e.type === 'drop') {
       const changed = e.results.filter((r) => r.outcome === 'changed');
@@ -449,14 +450,14 @@ export async function createAppStore(o: AppOptions) {
           titleOf: (id) => schema.value?.filter.tasks?.titleOf(id),
           labelOf: (field, value) => schema.value?.properties.find((p) => p.key === field)?.options.find((x) => x.id === value)?.label,
         });
-        toast(text.replace(/ · Undo$/, ''), 'Undo');
-      } else if (changed.length > 1) toast(`${changed.length} tasks moved to ${e.viewName}`, 'Undo');
-      else toast(failed?.message ?? `Already in ${e.viewName}`);
-    } else if (e.type === 'undoable') toast(e.label, 'Undo');
+        toasts.show(text.replace(/ · Undo$/, ''), 'Undo');
+      } else if (changed.length > 1) toasts.show(`${changed.length} tasks moved to ${e.viewName}`, 'Undo');
+      else toasts.show(failed?.message ?? `Already in ${e.viewName}`);
+    } else if (e.type === 'undoable') toasts.show(e.label, 'Undo');
     else if (e.type === 'export') {
       o.download?.(`${APP_DISPLAY_NAME.toLowerCase().replace(/\s+/g, '-')}-export-${state.today}.json`, JSON.stringify(e.file, null, 2)); // [EXP-01]
-      toast('Exported all data');
-    } else if (e.type === 'imported') toast(importToastText(e)); // [EXP-06]
+      toasts.show('Exported all data');
+    } else if (e.type === 'imported') toasts.show(importToastText(e)); // [EXP-06]
   }
 
   const isEditing = () => state.editingId !== null || isTextFocused();
@@ -577,6 +578,7 @@ export async function createAppStore(o: AppOptions) {
     try {
       const before = undo.version; // not nextUndo: two commands in a row can share a label
       await registry.run(id, context(target), args);
+      toasts.historyMoved(); // [UI-72] a toast whose Undo no longer applies goes
       if (matchedBefore.length && state.viewId === viewBefore && undo.version !== before) await lingerIfLeft(matchedBefore); // [UI-46]
       // [CMD-29] Move the entry row below the new task now, so the refresh draws both at once; until
       // the new row is in the list the entry row keeps exactly its old spot.
@@ -606,7 +608,7 @@ export async function createAppStore(o: AppOptions) {
       }
     } catch (e) {
       if (how.rethrow) throw e;
-      toast(problemOf(e, id)); // [UI-73]
+      toasts.show(problemOf(e, id)); // [UI-73]
     }
   }
 
@@ -1227,7 +1229,7 @@ export async function createAppStore(o: AppOptions) {
   }
 
   function expireLinger(entry: Linger) {
-    if (!entry.announced) toast(`Added to ${entry.destination}`);
+    if (!entry.announced) toasts.show(`Added to ${entry.destination}`);
     post(() => loadOutline(), 'Show the list'); // ADR 053
   }
 
@@ -1650,7 +1652,7 @@ export async function createAppStore(o: AppOptions) {
       try {
         data = JSON.parse(await file.text());
       } catch {
-        toast('That file isn’t JSON.');
+        toasts.show('That file isn’t JSON.');
         return;
       }
       await run('data.import', { file: data, mode });
@@ -1730,7 +1732,7 @@ export async function createAppStore(o: AppOptions) {
   await refresh();
   return {
     state, core, schema, view, listRows, rowData, sidebar, header, detail, registry, undo, run, on, runKey, idle, loadRows, select, openRow,
-    selectView, saveRowEdit, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews, viewActions, tagActions, quick, countText, bulk, entry, entryRow, quickEntry, onPick, pickField, isEditing, toast, platform: o.platform,
+    selectView, saveRowEdit, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews, viewActions, tagActions, quick, countText, bulk, entry, entryRow, quickEntry, onPick, pickField, isEditing, toast: toasts.show, undoFromToast, toastHold: toasts.hold, platform: o.platform,
     justShifted, answerAsk, viewNotice, openViewEditor, editorChange, openFromSidebar, editorLeave, saveView, closeScreen, openSettings, openTrash, openHelp, trashRows, trashActions, settingsSection, selectProperty, settingsActions,
     editableProperties, builtinInherited, shortcutGroups, keyOf, lingerMs, dragView,
     startDrag: (id: string, x: number, y: number) => startDrag(drag, id, x, y),

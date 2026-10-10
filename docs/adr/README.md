@@ -57,10 +57,11 @@
 | [053](053-one-serial-queue.md) | Input and commands run through one serial queue | accepted; amended by 055, 057 |
 | [054](054-the-commit-hook-checks-verify-fast.md) | The commit hook checks that `verify:fast` passed on what is committed | accepted |
 | [055](055-pinned-targets.md) | A command acts on the target pinned when it was queued | accepted |
-| [056](056-large-dataset-through-import.md) | The browser gets the large dataset through import | accepted |
+| [056](056-large-dataset-through-import.md) | The browser gets the large dataset through import | accepted; amended by 060 |
 | [057](057-one-change-signal-one-refresh.md) | One change signal from the adapter, one refresh, repairs in their own job | accepted |
 | [058](058-e2e-helpers-by-job-chooser-follows-imports.md) | End-to-end helpers by job; the chooser follows what a spec loads in Node | accepted |
 | [059](059-tasks-view-in-core-adapter-interface-trimmed.md) | The `tasks_v` projection lives in core; the adapter interface holds only adapter concerns | accepted |
+| [060](060-undo-bookkeeping-and-toasts.md) | Undo bookkeeping (R-28): the plan, and the toast's Undo follows the undo history | accepted |
 
 ## Rules
 

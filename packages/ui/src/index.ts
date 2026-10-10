@@ -39,6 +39,7 @@ export * from './logic/editor';
 export { default as DragOverlay } from './components/DragOverlay.vue';
 export * from './logic/drag';
 export * from './logic/timing';
+export * from './logic/toast';
 export * from './logic/tags';
 export * from './logic/quick-entry';
 export { default as ViewNotice } from './components/ViewNotice.vue';

@@ -426,10 +426,11 @@ async function rename(id: string, edit: RowEdit) {
   />
   <DragOverlay v-if="store?.dragView.value" :ghost="store.dragView.value.ghost" :callout="store.dragView.value.callout" :hint="store.dragView.value.hint" />
   <Toast
-    v-if="store?.state.toast"
-    :message="store.state.toast.message"
-    :action-label="store.state.toast.action"
-    @action="(store.state.toast = null), store.run('edit.undo')"
+    v-if="store"
+    :message="store.state.toast?.message"
+    :action-label="store.state.toast?.action"
+    @action="store.undoFromToast()"
+    @hold="store.toastHold"
   />
 </template>
 

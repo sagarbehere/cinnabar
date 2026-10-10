@@ -10,3 +10,8 @@ export async function holdQueue(page: Page) {
 export async function releaseQueue(page: Page) {
   await page.evaluate(() => (window as unknown as { __releaseQueue: () => void }).__releaseQueue());
 }
+
+/** Resolves once the app's serial queue has run everything queued so far (the store's `idle()`, ADR 057). */
+export async function queueIdle(page: Page) {
+  await page.evaluate(() => (window as unknown as { __todos: { idle(): Promise<void> } }).__todos.idle());
+}

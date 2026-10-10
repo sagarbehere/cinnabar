@@ -1,16 +1,27 @@
 <script setup lang="ts">
-// Feedback after an action, with Undo ([DROP-09], [TREE-14]). ⌘Z also undoes.
+// Feedback after an action, with Undo ([DROP-09], [TREE-14], [UI-72]). ⌘Z also undoes. The status
+// region is always present, so its text is announced; how long a toast stays is `logic/toast.ts`.
 import { useKeyHint } from '../logic/key-hints';
+import type { ToastHold } from '../logic/toast';
 
-defineProps<{ message: string; actionLabel?: string | undefined }>();
-defineEmits<{ action: []; dismiss: [] }>();
+defineProps<{ message?: string | undefined; actionLabel?: string | undefined }>();
+defineEmits<{ action: []; hold: [kind: ToastHold, on: boolean] }>();
 const hint = useKeyHint(); // [UI-61]
 </script>
 
 <template>
-  <div class="toast" role="status" aria-live="polite">
-    <span>{{ message }}</span>
-    <button v-if="actionLabel" type="button" class="action" :title="actionLabel === 'Undo' ? hint('Undo', 'edit.undo') : undefined" @click="$emit('action')">{{ actionLabel }}</button>
+  <div role="status" aria-live="polite">
+    <div
+      v-if="message"
+      class="toast"
+      @pointerenter="$emit('hold', 'pointer', true)"
+      @pointerleave="$emit('hold', 'pointer', false)"
+      @focusin="$emit('hold', 'focus', true)"
+      @focusout="$emit('hold', 'focus', false)"
+    >
+      <span>{{ message }}</span>
+      <button v-if="actionLabel" type="button" class="action" :title="actionLabel === 'Undo' ? hint('Undo', 'edit.undo') : undefined" @click="$emit('action')">{{ actionLabel }}</button>
+    </div>
   </div>
 </template>
 

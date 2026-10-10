@@ -21,7 +21,7 @@ test.describe('completing a task with open subtasks (ADR 044)', () => {
     await page.keyboard.press('Escape');
     await expect(dialog(page)).toHaveCount(0);
     await expect(spike.getByRole('checkbox')).toHaveAttribute('aria-checked', 'false');
-    await expect(toast(page)).toHaveCount(0);
+    await expect(toast(page)).toBeEmpty(); // the status region is always there (ADR 060): no toast in it
 
     await page.keyboard.press('x'); // the row stays selected
     await expect(dialog(page)).toBeVisible();

@@ -28,3 +28,6 @@ export const timerNow = (): number => Date.now();
  * storage fault (only storage can leave one hanging; importing 2,000 tasks takes 0.6 s).
  */
 export const QUEUE_WATCHDOG_MS = 10_000;
+
+/** [UI-72] How long a toast stays, and how long it stays again once the pointer and focus have left it (Q9, ADR 060). */
+export const TOAST_MS = 6_000;
