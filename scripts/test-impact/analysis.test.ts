@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { checkEscapes, flakyTests, fullRunPlan, fullRunSteps, passedFullRuns, passedOn, slowerTests, stepName, withoutBrowserSteps } from './analysis';
+import { checkEscapes, flakyTests, fullRunPlan, fullRunSteps, passedFullRuns, passedOn, fullRunFailures, slowerTests, stepName, withoutBrowserSteps } from './analysis';
 import type { RunRecord, TestResult } from './runlog';
 
 const res = (id: string, status: TestResult['status'], project = 'chromium'): TestResult => ({ id, title: id, project, status, duration: 1000 });
@@ -54,6 +54,14 @@ describe('escapes and flaky tests (ADR 042, A and C)', () => {
   it('without browsers, the full run keeps every step that needs none (ADR 067)', () => {
     expect(withoutBrowserSteps(fullRunSteps('full').steps)).toEqual(['verify:quick', 'test:perf', 'test:evolu']);
     expect(withoutBrowserSteps(fullRunSteps('unit').steps)).toEqual(fullRunSteps('unit').steps);
+  });
+
+  it('the full run’s failures: `browsers` first when they didn’t launch, then each step, flaky ones named so (ADR 067, ADR 048)', () => {
+    const none = { results: [], visualResults: [] };
+    expect(fullRunFailures({ browsersFailed: false, failedSteps: [], ...none })).toEqual([]);
+    expect(fullRunFailures({ browsersFailed: true, failedSteps: [], ...none })).toEqual(['browsers']);
+    expect(fullRunFailures({ browsersFailed: true, failedSteps: ['test:evolu'], ...none })).toEqual(['browsers', 'test:evolu']);
+    expect(fullRunFailures({ browsersFailed: false, failedSteps: ['e2e', 'visual'], results: [res('a', 'flaky')], visualResults: [res('v', 'failed')] })).toEqual(['e2e (flaky)', 'visual']);
   });
 
   it('the commit gate: a passed run, fast or full, on exactly this tree (ADR 054)', () => {

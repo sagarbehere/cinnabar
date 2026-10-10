@@ -133,6 +133,15 @@ export function fullRunSteps(plan: 'unit' | 'full'): { steps: string[]; recordCo
     : { steps: ['verify:quick', 'test:perf', 'test:evolu', 'e2e', 'visual'], recordCoverage: true };
 }
 
+/**
+ * The full run's failed steps as logged and printed: `browsers` first when they didn't launch (ADR 067),
+ * then each failed step, marked flaky when only retries failed it (ADR 048, Q35).
+ */
+export function fullRunFailures(r: { browsersFailed: boolean; failedSteps: readonly string[]; results: readonly TestResult[]; visualResults: readonly TestResult[] }): string[] {
+  const resultsOf = (step: string) => (step === 'e2e' ? r.results : step === 'visual' ? r.visualResults : []);
+  return [...(r.browsersFailed ? ['browsers'] : []), ...r.failedSteps.map((step) => stepName(step, resultsOf(step)))];
+}
+
 /** [ADR 067] The full run's steps when a browser didn't launch: those that need none, and a failed `browsers` step. */
 export const withoutBrowserSteps = (steps: readonly string[]): string[] => steps.filter((s) => !BROWSER_STEPS.includes(s));
 

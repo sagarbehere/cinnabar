@@ -22,7 +22,7 @@ import { join } from 'node:path';
 import { lastReport, lastReviewDate, openFindings, reportNames, reviewReminder } from './arch/periodic';
 import { git } from './lib/git';
 import { REPORT_DAYS } from './lib/stats';
-import { checkEscapes, flakyTests, fullRunPlan, fullRunSteps, passedFullRuns, slowerTests, stepName, withoutBrowserSteps } from './test-impact/analysis';
+import { checkEscapes, flakyTests, fullRunPlan, fullRunSteps, passedFullRuns, fullRunFailures, slowerTests, withoutBrowserSteps } from './test-impact/analysis';
 import { BROWSER_STEPS, browserNote, browsersFor, checkBrowsers } from './test-impact/browsers';
 import { SLOWER_FACTOR, SLOWER_MIN_MS } from './test-impact/paths';
 import { discardMap, promoteMap } from './test-impact/record';
@@ -83,7 +83,7 @@ const failedSteps = steps.filter((step) => spawnSync('npm', ['run', step], { cwd
 const results = existsSync(json) ? resultsFromReport(readFileSync(json, 'utf8')) : [];
 const visualResults = existsSync(visualJson) ? resultsFromReport(readFileSync(visualJson, 'utf8'), 'tests/visual') : [];
 // ADR 048, Q35: a step that failed only because tests needed their retry is named so.
-const stepNames = [...(browserProblem ? ['browsers'] : []), ...failedSteps.map((step) => stepName(step, step === 'e2e' ? results : step === 'visual' ? visualResults : []))];
+const stepNames = fullRunFailures({ browsersFailed: browserProblem !== null, failedSteps, results, visualResults });
 const seconds = Math.round((Date.now() - started) / 1000);
 const minutes = (seconds / 60).toFixed(1);
 const passed = stepNames.length === 0;
