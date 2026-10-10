@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-10: the tiers' lock took three review passes (ADR 065)
+
+- **Issue:** the lock's first version checked and then wrote (two full runs could both start); the second took over a half-written lock; the third waited forever on a lock left empty by a run killed while writing it, and could crash on a lock removed between its existence check and its read.
+  - **Class:** a shared-state primitive designed one case at a time, instead of from the list of states the shared thing can be in.
+  - **Guidance change:** none to the rules. Habit, for any lock, queue file or other state shared between processes: first list every state (absent, held, stale by age, held by a dead process, half-written, removed while being read) and every step a crash can land between, then write one test per state. `lockState` now names them.
+- **Commit:** this commit.
+
 ## 2026-10-10: R-28 unit 4, commands say how they behave (ADR 064)
 
 - **Issue:** the store treated commands by id in four places (`STAYS_ON_SCREEN`, `TRASH_KEYS`, `lingersAfterEdit`, the picker-kind map in `onPick`), so a new command had to be added to the right lists by hand; a new `task.*` command lingered unless someone listed it. The picker map also hid a literal property key (`prop.key === 'priority'`, Q18's class).

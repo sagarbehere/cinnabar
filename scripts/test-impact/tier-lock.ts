@@ -1,7 +1,7 @@
 // ADR 065: the full run (`verify:commit`) holds a lock while it runs, and `verify:fast` (or another
 // full run) waits for it, so one tier's load can't slow the other's timing-sensitive tests. Per
 // machine, in the test-impact folder every checkout shares.
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { impactDir } from './paths';
 
@@ -15,6 +15,14 @@ const lockFile = (): string => join(impactDir(), 'full-run.lock');
 
 /** A full run takes under 15 minutes: a lock older than this was left by a crash, whatever process has its pid now. */
 const STALE_MS = 60 * 60_000;
+/** Writing a lock takes milliseconds: one still unreadable after this was left by a run killed while writing it. */
+const UNREADABLE_MS = 10_000;
+
+/** The lock as read: its text and when the file was last written, or null when there is none. */
+export interface LockFile {
+  text: string;
+  writtenAt: number;
+}
 
 /** A lock file read whole, or not. */
 function parse(text: string): FullRunLock | null {
@@ -31,16 +39,16 @@ function parse(text: string): FullRunLock | null {
  * What the lock file says: `free` (none), `held` by a running full run, `stale` (its process gone, or
  * over an hour old: a crash, even one whose pid was reused), or `unreadable` (being written: wait).
  */
-export function lockState(text: string | null, alive: (pid: number) => boolean, now = Date.now()): { state: 'free' | 'unreadable' | 'stale' } | { state: 'held'; lock: FullRunLock } {
-  if (text === null) return { state: 'free' };
-  const lock = parse(text);
-  if (!lock) return { state: 'unreadable' };
+export function lockState(file: LockFile | null, alive: (pid: number) => boolean, now = Date.now()): { state: 'free' | 'unreadable' | 'stale' } | { state: 'held'; lock: FullRunLock } {
+  if (file === null) return { state: 'free' };
+  const lock = parse(file.text);
+  if (!lock) return { state: now - file.writtenAt < UNREADABLE_MS ? 'unreadable' : 'stale' };
   return alive(lock.pid) && now - Date.parse(lock.startedAt) < STALE_MS ? { state: 'held', lock } : { state: 'stale' };
 }
 
 /** The running full run the lock names, or null. */
-export function holder(text: string | null, alive: (pid: number) => boolean, now = Date.now()): FullRunLock | null {
-  const s = lockState(text, alive, now);
+export function holder(file: LockFile | null, alive: (pid: number) => boolean, now = Date.now()): FullRunLock | null {
+  const s = lockState(file, alive, now);
   return s.state === 'held' ? s.lock : null;
 }
 
@@ -54,10 +62,19 @@ function processAlive(pid: number): boolean {
   }
 }
 
-const readLock = (): string | null => (existsSync(lockFile()) ? readFileSync(lockFile(), 'utf8') : null);
+/** The lock file now, or null; one removed while we read it counts as none. */
+function readLock(): LockFile | null {
+  try {
+    const writtenAt = statSync(lockFile()).mtimeMs;
+    return { text: readFileSync(lockFile(), 'utf8'), writtenAt };
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return null;
+    throw e;
+  }
+}
 
 /** Waits while another full run holds the lock, saying once what it waits for. */
-export async function waitForFullRun(who: string, o: { sleep?: (ms: number) => Promise<void>; read?: () => string | null; alive?: (pid: number) => boolean } = {}): Promise<void> {
+export async function waitForFullRun(who: string, o: { sleep?: (ms: number) => Promise<void>; read?: () => LockFile | null; alive?: (pid: number) => boolean } = {}): Promise<void> {
   const sleep = o.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const read = o.read ?? readLock;
   const alive = o.alive ?? processAlive;
@@ -88,13 +105,15 @@ export async function acquireFullRunLock(commit: string, o: { sleep?: (ms: numbe
     }
     const seen = readLock();
     if (lockState(seen, alive).state !== 'stale') await waitForFullRun('verify:commit', { ...o, alive });
-    else if (readLock() === seen) rmSync(lockFile(), { force: true }); // left by a crash, and unchanged since we judged it: take it over
+    else if (sameLock(readLock(), seen)) rmSync(lockFile(), { force: true }); // left by a crash, and unchanged since we judged it: take it over
   }
   process.on('exit', () => releaseIfMine(process.pid));
 }
 
+const sameLock = (a: LockFile | null, b: LockFile | null) => a?.text === b?.text && a?.writtenAt === b?.writtenAt;
+
 /** Drops the lock if this process holds it; another run's lock stays (ADR 065). */
 export function releaseIfMine(pid: number): void {
-  const text = readLock();
-  if (text !== null && parse(text)?.pid === pid) rmSync(lockFile(), { force: true });
+  const file = readLock();
+  if (file && parse(file.text)?.pid === pid) rmSync(lockFile(), { force: true });
 }

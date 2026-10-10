@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -7,21 +7,23 @@ import { acquireFullRunLock, holder, lockState, releaseIfMine, waitForFullRun } 
 // ADR 065: the two test tiers don't run at the same time on one machine.
 
 const lock = (pid: number, startedAt = new Date().toISOString()) => JSON.stringify({ pid, commit: 'abc1234def', startedAt });
+/** A lock file as read, written just now. */
+const read = (text: string, writtenAt = Date.now()) => ({ text, writtenAt });
 
 describe('the lock between the test tiers (ADR 065)', () => {
   it('names a running full run; none, a broken file, or a process that is gone (a crashed run) hold nothing', () => {
     const at = '2026-10-10T19:05:00.000Z';
     const soon = Date.parse(at) + 60_000;
-    expect(holder(lock(42, at), () => true, soon)).toEqual({ pid: 42, commit: 'abc1234def', startedAt: at });
-    expect(holder(lock(42, at), () => true, soon + 60 * 60_000)).toBeNull(); // over an hour: a crash whose pid was reused
-    expect(holder(lock(42), () => false)).toBeNull();
+    expect(holder(read(lock(42, at)), () => true, soon)).toEqual({ pid: 42, commit: 'abc1234def', startedAt: at });
+    expect(holder(read(lock(42, at)), () => true, soon + 60 * 60_000)).toBeNull(); // over an hour: a crash whose pid was reused
+    expect(holder(read(lock(42)), () => false)).toBeNull();
     expect(holder(null, () => true)).toBeNull();
-    expect(holder('{"pid": 4', () => true)).toBeNull();
-    expect(holder('{"pid": "42"}', () => true)).toBeNull();
+    expect(holder(read('{"pid": 4'), () => true)).toBeNull();
+    expect(holder(read('{"pid": "42"}'), () => true)).toBeNull();
   });
 
   it('waits while the full run holds the lock, says so once, and goes on when it ends', async () => {
-    const reads = [lock(42), lock(42), null];
+    const reads = [read(lock(42)), read(lock(42)), null];
     let slept = 0;
     await waitForFullRun('verify:fast', { read: () => reads.shift() ?? null, alive: () => true, sleep: async () => void slept++ });
     expect(slept).toBe(2);
@@ -30,8 +32,8 @@ describe('the lock between the test tiers (ADR 065)', () => {
   it('does not wait for itself, or for a lock left by a run that crashed', async () => {
     let slept = 0;
     const sleep = async () => void slept++;
-    await waitForFullRun('verify:commit', { read: () => lock(process.pid), alive: () => true, sleep });
-    await waitForFullRun('verify:fast', { read: () => lock(42), alive: () => false, sleep });
+    await waitForFullRun('verify:commit', { read: () => read(lock(process.pid)), alive: () => true, sleep });
+    await waitForFullRun('verify:fast', { read: () => read(lock(42)), alive: () => false, sleep });
     expect(slept).toBe(0);
   });
 });
@@ -76,7 +78,8 @@ describe('taking the lock (ADR 065)', () => {
 
   it('waits on a lock still being written, instead of taking it over (review F1)', async () => {
     writeFileSync(file(), '{"pid": 4');
-    expect(lockState('{"pid": 4', () => true).state).toBe('unreadable');
+    expect(lockState(read('{"pid": 4'), () => true).state).toBe('unreadable');
+    expect(lockState(read('', Date.now() - 11_000), () => true).state).toBe('stale'); // review 3 F1: a run killed while writing it
     let polls = 0;
     const sleep = async () => {
       polls++;
@@ -94,5 +97,13 @@ describe('taking the lock (ADR 065)', () => {
     writeFileSync(file(), lock(process.pid));
     releaseIfMine(process.pid);
     expect(existsSync(file())).toBe(false);
+  });
+
+  it('takes over a lock left empty by a run killed while writing it (review 3 F1)', async () => {
+    writeFileSync(file(), '');
+    const old = new Date(Date.now() - 60_000);
+    utimesSync(file(), old, old);
+    await acquireFullRunLock('abc1234def', { alive: () => true, sleep: async () => undefined });
+    expect(mine()).toBe(process.pid);
   });
 });
