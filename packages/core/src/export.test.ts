@@ -214,4 +214,17 @@ describe('export and import', () => {
     await importData(target.ctx, file, 'empty', undo); // its rows are deleted now: the account counts as empty
     expect(await tasksIn(target.ctx)).toEqual(['Child', 'Project']);
   });
+
+  it('[EXP-06] [EXP-07] a merge that changes nothing still says so, and records no undo step', async () => {
+    const source = await populated();
+    const file = await exportData(source.ctx);
+    const target = createTestCore({ clock: testClock(Date.UTC(2026, 8, 27, 12, 0, 0)) }); // imports after the export
+    const undo = new UndoStack();
+    await importData(target.ctx, file, 'empty', undo);
+    const steps = undo.version;
+    const again = await importData(target.ctx, file, 'merge', undo);
+    expect(again).toMatchObject({ inserted: 0, updated: 0 });
+    expect(importToastText(again)).toMatch(/^Merged: 0 added, 0 updated, \d+ already up to date$/);
+    expect(undo.version).toBe(steps);
+  });
 });
