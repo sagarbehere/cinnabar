@@ -3,6 +3,7 @@
 // Flaky tests (C): a test that failed and passed on the same code.
 import { docsOnly } from '../lib/paths';
 import { daysBefore, median, REPORT_DAYS } from '../lib/stats';
+import { BROWSER_STEPS } from './browsers';
 import type { RunRecord, TestResult } from './runlog';
 
 export interface EscapeCheck {
@@ -131,6 +132,9 @@ export function fullRunSteps(plan: 'unit' | 'full'): { steps: string[]; recordCo
     ? { steps: ['test', 'spec:check', 'docs:check'], recordCoverage: false, mode: 'docs' }
     : { steps: ['verify:quick', 'test:perf', 'test:evolu', 'e2e', 'visual'], recordCoverage: true };
 }
+
+/** [ADR 067] The full run's steps when a browser didn't launch: those that need none, and a failed `browsers` step. */
+export const withoutBrowserSteps = (steps: readonly string[]): string[] => steps.filter((s) => !BROWSER_STEPS.includes(s));
 
 /**
  * [ADR 048, Q35] A failed step's name: `e2e (flaky)` (or `visual (flaky)`) when its tests failed only

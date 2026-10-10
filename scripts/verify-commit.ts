@@ -22,7 +22,8 @@ import { join } from 'node:path';
 import { lastReport, lastReviewDate, openFindings, reportNames, reviewReminder } from './arch/periodic';
 import { git } from './lib/git';
 import { REPORT_DAYS } from './lib/stats';
-import { checkEscapes, flakyTests, fullRunPlan, fullRunSteps, passedFullRuns, slowerTests, stepName } from './test-impact/analysis';
+import { checkEscapes, flakyTests, fullRunPlan, fullRunSteps, passedFullRuns, slowerTests, stepName, withoutBrowserSteps } from './test-impact/analysis';
+import { BROWSER_STEPS, browserNote, browsersFor, checkBrowsers } from './test-impact/browsers';
 import { SLOWER_FACTOR, SLOWER_MIN_MS } from './test-impact/paths';
 import { discardMap, promoteMap } from './test-impact/record';
 import { appendRun, readRuns, resultsFromReport, type RunRecord } from './test-impact/runlog';
@@ -71,19 +72,24 @@ rmSync(json, { force: true });
 const visualJson = join(dir, `visual-${sha.slice(0, 7)}.json`);
 rmSync(visualJson, { force: true });
 const run = fullRunSteps(plan === 'unit' ? 'unit' : 'full');
+// ADR 067: the checkout's own Playwright launches the browsers first; without them, only the steps that need none run.
+const needs = (step: string) => run.steps.includes(step) && BROWSER_STEPS.includes(step);
+const browserProblem = browserNote(checkBrowsers(here, dir, browsersFor('full', { e2e: needs('e2e'), visual: needs('visual') })), dir);
+if (browserProblem) console.log(`verify:commit: ${browserProblem}`);
+const steps = browserProblem ? withoutBrowserSteps(run.steps) : run.steps;
 const env = { ...process.env, ...(run.recordCoverage ? { TEST_IMPACT_RECORD: '1' } : {}), E2E_PORT: '1520', VISUAL_PORT: '4667', E2E_JSON: json, VISUAL_JSON: visualJson };
 // Each step runs even when an earlier one failed, so every result is known.
-const failedSteps = run.steps.filter((step) => spawnSync('npm', ['run', step], { cwd: dir, stdio: ['ignore', out, out], env }).status !== 0);
+const failedSteps = steps.filter((step) => spawnSync('npm', ['run', step], { cwd: dir, stdio: ['ignore', out, out], env }).status !== 0);
 const results = existsSync(json) ? resultsFromReport(readFileSync(json, 'utf8')) : [];
 const visualResults = existsSync(visualJson) ? resultsFromReport(readFileSync(visualJson, 'utf8'), 'tests/visual') : [];
 // ADR 048, Q35: a step that failed only because tests needed their retry is named so.
-const stepNames = failedSteps.map((step) => stepName(step, step === 'e2e' ? results : step === 'visual' ? visualResults : []));
+const stepNames = [...(browserProblem ? ['browsers'] : []), ...failedSteps.map((step) => stepName(step, step === 'e2e' ? results : step === 'visual' ? visualResults : []))];
 const seconds = Math.round((Date.now() - started) / 1000);
 const minutes = (seconds / 60).toFixed(1);
-const passed = failedSteps.length === 0;
+const passed = stepNames.length === 0;
 console.log(`verify:commit: ${sha.slice(0, 7)} ${passed ? 'PASSED' : `FAILED (${stepNames.join(', ')})`} in ${minutes} min`);
 // ADR 048: a failed end-to-end step's coverage stops at the failure (or is a flaky run's), so the old map stays.
-if (failedSteps.includes('e2e')) discardMap();
+if (failedSteps.includes('e2e') || browserProblem) discardMap();
 else if (run.recordCoverage) console.log(promoteMap() ? 'verify:commit: coverage map updated' : 'verify:commit: no new coverage map was recorded, so the old one stays (see the log)');
 
 // ADR 042: log the run, then look for escapes (A), flaky tests (C) and, ADR 045, tests that got slower (E).
@@ -93,23 +99,26 @@ const record: RunRecord = {
 };
 const runs = readRuns();
 appendRun(record);
-const esc = checkEscapes(record, runs);
-if (esc.noFastRun) console.log('verify:commit: no `verify:fast` run tested this commit’s code');
-for (const e of esc.escapes) console.log(`verify:commit: ESCAPE: ${e.id} (${e.project}) “${e.title}” failed but verify:fast didn’t choose it. Fix the chooser (scripts/test-impact/choose.ts) and add a test for it.`);
-if (esc.visual) console.log('verify:commit: ESCAPE: the snapshots failed, but verify:fast didn’t run them. Fix storiesCanSee (scripts/lib/paths.ts) or the chooser, and add a test for it.');
-for (const e of esc.webkitOnly) console.log(`verify:commit: WebKit only: ${e.id} “${e.title}” failed in WebKit, which verify:fast doesn’t run.`);
-for (const r of [...results, ...visualResults].filter((x) => x.status === 'flaky')) console.log(`verify:commit: FLAKY: ${r.id} (${r.project}) “${r.title}” failed, then passed on its retry.`);
-const failedIds = new Set(results.filter((r) => r.status === 'failed').map((r) => `${r.project}|${r.id}`));
-for (const f of flakyTests([...runs, record], new Date())) {
-  if (failedIds.has(`${f.project}|${f.id}`)) console.log(`verify:commit: FLAKY: ${f.id} (${f.project}) “${f.title}” has failed and passed on the same code (${f.failures}× in ${REPORT_DAYS} days).`);
+// ADR 067: without browsers no end-to-end test ran, so there is nothing to analyse (the note above says so).
+if (!browserProblem) {
+  const esc = checkEscapes(record, runs);
+  if (esc.noFastRun) console.log('verify:commit: no `verify:fast` run tested this commit’s code');
+  for (const e of esc.escapes) console.log(`verify:commit: ESCAPE: ${e.id} (${e.project}) “${e.title}” failed but verify:fast didn’t choose it. Fix the chooser (scripts/test-impact/choose.ts) and add a test for it.`);
+  if (esc.visual) console.log('verify:commit: ESCAPE: the snapshots failed, but verify:fast didn’t run them. Fix storiesCanSee (scripts/lib/paths.ts) or the chooser, and add a test for it.');
+  for (const e of esc.webkitOnly) console.log(`verify:commit: WebKit only: ${e.id} “${e.title}” failed in WebKit, which verify:fast doesn’t run.`);
+  for (const r of [...results, ...visualResults].filter((x) => x.status === 'flaky')) console.log(`verify:commit: FLAKY: ${r.id} (${r.project}) “${r.title}” failed, then passed on its retry.`);
+  const failedIds = new Set(results.filter((r) => r.status === 'failed').map((r) => `${r.project}|${r.id}`));
+  for (const f of flakyTests([...runs, record], new Date())) {
+    if (failedIds.has(`${f.project}|${f.id}`)) console.log(`verify:commit: FLAKY: ${f.id} (${f.project}) “${f.title}” has failed and passed on the same code (${f.failures}× in ${REPORT_DAYS} days).`);
+  }
+  const slower = slowerTests(record, runs, SLOWER_FACTOR, SLOWER_MIN_MS);
+  for (const s of slower) {
+    console.log(`verify:commit: SLOWER: ${s.id} (${s.project}) “${s.title}” took ${(s.duration / 1000).toFixed(1)} s, usually ${(s.usual / 1000).toFixed(1)} s.`);
+  }
+  // ADR 066: WebKit's own faults during the run slow whatever runs next; say so, so a SLOWER line isn't taken for a regression.
+  const faults = faultNote(webkitFaultsBetween(faultReports(), started, Date.now()), slower.some((s) => s.project === 'webkit'));
+  if (faults) console.log(`verify:commit: ${faults}`);
 }
-const slower = slowerTests(record, runs, SLOWER_FACTOR, SLOWER_MIN_MS);
-for (const s of slower) {
-  console.log(`verify:commit: SLOWER: ${s.id} (${s.project}) “${s.title}” took ${(s.duration / 1000).toFixed(1)} s, usually ${(s.usual / 1000).toFixed(1)} s.`);
-}
-// ADR 066: WebKit's own faults during the run slow whatever runs next; say so, so a SLOWER line isn't taken for a regression.
-const faults = faultNote(webkitFaultsBetween(faultReports(), started, Date.now()), slower.some((s) => s.project === 'webkit'));
-if (faults) console.log(`verify:commit: ${faults}`);
 const report = lastReport(here);
 const reviewDue = reviewReminder(lastReviewDate(reportNames(here)), new Date().toISOString().slice(0, 10), report ? openFindings(report) : 0);
 if (reviewDue) console.log(`verify:commit: REVIEW DUE: ${reviewDue}`);

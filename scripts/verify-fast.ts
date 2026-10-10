@@ -12,6 +12,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { hostname, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { stepName } from './test-impact/analysis';
+import { browserNote, browsersFor, checkBrowsers } from './test-impact/browsers';
 import { choose } from './test-impact/choose';
 import { gather } from './test-impact/gather';
 import { budgetScale, FAST_BUDGET_SECONDS } from './test-impact/paths';
@@ -41,6 +42,14 @@ if (choice.mode === 'docs') {
   // ADR 048, Q23: a unit test reads docs/spec (the executable filter examples).
   if (choice.unitTests && !run('unit tests (docs/spec changed)', 'npm', ['run', '-s', 'test'])) failedSteps.push('test');
 } else if (!run('checks and unit tests', 'npm', ['run', '-s', 'verify:quick'])) failedSteps.push('verify:quick');
+
+// ADR 067: the browsers it is about to use launch first, or nothing below runs and the run says why.
+const browsers = failedSteps.length === 0 ? browsersFor('fast', { e2e: choice.mode === 'some' || choice.mode === 'all', visual: choice.visual && choice.mode !== 'docs' }) : [];
+const browserProblem = browserNote(checkBrowsers(repo, repo, browsers), repo);
+if (browserProblem) {
+  console.log(`\nverify:fast: ${browserProblem}`);
+  failedSteps.push('browsers');
+}
 
 if (failedSteps.length === 0 && (choice.mode === 'some' || choice.mode === 'all')) {
   const dir = mkdtempSync(join(tmpdir(), 'verify-fast-'));

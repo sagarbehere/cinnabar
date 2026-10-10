@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { checkEscapes, flakyTests, fullRunPlan, fullRunSteps, passedFullRuns, passedOn, slowerTests, stepName } from './analysis';
+import { checkEscapes, flakyTests, fullRunPlan, fullRunSteps, passedFullRuns, passedOn, slowerTests, stepName, withoutBrowserSteps } from './analysis';
 import type { RunRecord, TestResult } from './runlog';
 
 const res = (id: string, status: TestResult['status'], project = 'chromium'): TestResult => ({ id, title: id, project, status, duration: 1000 });
@@ -49,6 +49,11 @@ describe('escapes and flaky tests (ADR 042, A and C)', () => {
   it('the full run: everything with coverage recorded, the performance budget in a step of its own (ADR 051), or for docs/spec only the unit tests and checks, recorded as docs (ADR 048, Q23)', () => {
     expect(fullRunSteps('full')).toEqual({ steps: ['verify:quick', 'test:perf', 'test:evolu', 'e2e', 'visual'], recordCoverage: true });
     expect(fullRunSteps('unit')).toEqual({ steps: ['test', 'spec:check', 'docs:check'], recordCoverage: false, mode: 'docs' });
+  });
+
+  it('without browsers, the full run keeps every step that needs none (ADR 067)', () => {
+    expect(withoutBrowserSteps(fullRunSteps('full').steps)).toEqual(['verify:quick', 'test:perf', 'test:evolu']);
+    expect(withoutBrowserSteps(fullRunSteps('unit').steps)).toEqual(fullRunSteps('unit').steps);
   });
 
   it('the commit gate: a passed run, fast or full, on exactly this tree (ADR 054)', () => {
