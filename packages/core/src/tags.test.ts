@@ -18,10 +18,11 @@ function commands(t: TestCore) {
   const events: CommandEvent[] = [];
   const undo = new UndoStack();
   const ctx = (selection: string[] = []): CommandContext => ({
-    core: t.ctx, undo, selection, editing: false, schema: () => loadSchema(t.ctx), notify: (e) => void events.push(e),
+    core: t.ctx, undo, selection, editing: false, schema: () => loadSchema(t.ctx),
   });
   const labels = () => events.flatMap((e) => (e.type === 'undoable' ? [e.label] : []));
-  return { run: (id: string, args: unknown, selection?: string[]) => registry.run(id, ctx(selection), args), undo, labels };
+  const run = async (id: string, args: unknown, selection?: string[]) => events.push(...(await registry.run(id, ctx(selection), args)));
+  return { run, undo, labels };
 }
 
 describe('what a tag may contain', () => {

@@ -1,5 +1,5 @@
 // Presentation formats for rows and toasts (docs/spec/ui.md → Rows and chips). Pure functions.
-import { addDays, formatFilter, type Change, type Filter, type SchemaContext } from '@cinnabar/filter';
+import { addDays, formatFilter, type Filter, type SchemaContext } from '@cinnabar/filter';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -123,29 +123,6 @@ export function filterSummary(filter: Filter, schema: SchemaContext, groupBy: { 
   const pretty = text.replace(/ & /g, ' · ').replace(/ <= /g, ' ≤ ').replace(/ >= /g, ' ≥ ').replace(/ != /g, ' ≠ ');
   const group = groupBy === null ? '' : groupBy.by === 'root' ? ' · by top-level task' : ` · by ${groupBy.field === 'do_date' ? 'do date' : groupBy.field}`;
   return pretty + group;
-}
-
-const FIELD_LABEL: Record<string, string> = { do_date: 'do', due_date: 'due', deadline: 'deadline', do_time: 'time', status: 'status', parent_id: 'parent' };
-
-/**
- * [DROP-09] The toast after a drop, e.g. "do → Sun 27 Sep · deadline → Sun 4 Oct · Undo".
- * `titleOf` names tasks for parent changes; `labelOf` names select options.
- */
-export function dropToastText(
-  changes: readonly Change[],
-  o: { today: string; titleOf?: (id: string) => string | undefined; labelOf?: (field: string, value: unknown) => string | undefined },
-): string {
-  const describe = (c: Change): string => {
-    const field = FIELD_LABEL[c.field] ?? c.field;
-    if (c.field === 'inbox') return c.action === 'set' && c.value === true ? 'into the Inbox' : 'out of the Inbox';
-    if (c.action === 'clear') return c.field === 'parent_id' ? 'moved to top level' : `${field} cleared`;
-    if (c.field === 'tags') return `${c.action === 'add' ? '+' : '−'}#${c.value}`;
-    if (c.action === 'add' || c.action === 'remove') return `${field} ${c.action === 'add' ? '+' : '−'}${o.labelOf?.(c.field, c.value) ?? c.value}`;
-    if (c.field === 'parent_id') return `moved under ${o.titleOf?.(String(c.value)) ?? 'a task'}`;
-    const value = typeof c.value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(c.value) ? formatDayDate(c.value, o.today) : (o.labelOf?.(c.field, c.value) ?? String(c.value));
-    return `${field} → ${value}`;
-  };
-  return [...changes.map(describe), 'Undo'].join(' · ');
 }
 
 const pad2 = (n: number) => String(n).padStart(2, '0');

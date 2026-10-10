@@ -3,7 +3,7 @@
 import {
   APP_DISPLAY_NAME,
   blankTaskRow, builtinViewId, listTrash, type TrashItem, CoreError, createContext, createDefaultRegistry, displayOutline, dropRuleProblems, ensureBuiltinViews,
-  formatKeys, importToastText, isDropTarget, loadSchema, loadSidebarGroups, loadViews, maintenance, moveToTargets, planViewRules, previewTypeChange, propertyUsage, queryTasks, readQuickFilter, shortcutSheet,
+  dropChangesText, formatKeys, isDropTarget, toastFor, type ToastWords, loadSchema, loadSidebarGroups, loadViews, maintenance, moveToTargets, planViewRules, previewTypeChange, propertyUsage, queryTasks, readQuickFilter, shortcutSheet,
   normalizeTag, tagUsage, UndoStack, viewBranch, viewNeedsRepair, viewsMentioningTag, weekStart, withTasksView,
   type TagUsage, type QuickValues, type RowEdit, parseDateInput, parseDuration,
   type Clock, type CommandContext, type CommandEvent, type Outline, type OutlineItem, type PropertyDef, type Schema, type UiActions,
@@ -13,7 +13,7 @@ import { compileFilter, evaluateFilter, formatFilter, type Filter, type TaskRow 
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
 import {
-  buildRows, changeRow, CLICK_GUARD_MS, formatDuration, ownTints, type OwnTint, tagPickerItems, LINGER_MS, dropToastText, formatDeletedAt, filterSummary, formatDayDate, propertyText, rowChips, taskOfKey, timerNow, QUEUE_WATCHDOG_MS, createToasts, windowTimers, type ToastState,
+  buildRows, changeRow, CLICK_GUARD_MS, formatDuration, ownTints, type OwnTint, tagPickerItems, LINGER_MS, formatDeletedAt, filterSummary, formatDayDate, propertyText, rowChips, taskOfKey, timerNow, QUEUE_WATCHDOG_MS, createToasts, windowTimers, type ToastState,
   type EditableProperty, type IconName, type ListRow, type PickerItem, type PreviewRow, type PropertyUsageInfo, type RowData,
   type RuleCheck, type RuleRow, type HelpPageKey, type SettingsSection, type SettingsView, type SettingsViewGroup, type ThemePreference, type TypePreview, type ViewDraft,
 } from '@cinnabar/ui';
@@ -433,31 +433,18 @@ export async function createAppStore(o: AppOptions) {
     post(() => (undo.version === version ? runNow('edit.undo', { target }) : undefined), 'Undo from the toast');
   }
 
-  let createdId: string | null = null;
-  let createdNote: string | undefined;
-  function notify(e: CommandEvent) {
-    if (e.type === 'created') {
-      createdId = e.id;
-      createdNote = e.note;
-      if (e.note) toasts.show(e.note, 'Undo'); // [CMD-20]
-    }
-    else if (e.type === 'drop') {
-      const changed = e.results.filter((r) => r.outcome === 'changed');
-      const failed = e.results.find((r) => r.outcome === 'failed');
-      if (changed.length === 1) {
-        const text = dropToastText(changed[0]!.changes, {
-          today: state.today,
-          titleOf: (id) => schema.value?.filter.tasks?.titleOf(id),
-          labelOf: (field, value) => schema.value?.properties.find((p) => p.key === field)?.options.find((x) => x.id === value)?.label,
-        });
-        toasts.show(text.replace(/ · Undo$/, ''), 'Undo');
-      } else if (changed.length > 1) toasts.show(`${changed.length} tasks moved to ${e.viewName}`, 'Undo');
-      else toasts.show(failed?.message ?? `Already in ${e.viewName}`);
-    } else if (e.type === 'undoable') toasts.show(e.label, 'Undo');
-    else if (e.type === 'export') {
-      o.download?.(`${APP_DISPLAY_NAME.toLowerCase().replace(/\s+/g, '-')}-export-${state.today}.json`, JSON.stringify(e.file, null, 2)); // [EXP-01]
-      toasts.show('Exported all data');
-    } else if (e.type === 'imported') toasts.show(importToastText(e)); // [EXP-06]
+  /** How the toast's words show dates, task titles and option labels ([DROP-09], ADR 061). */
+  const toastWords = (): ToastWords => ({
+    formatDate: (d) => formatDayDate(d, state.today),
+    titleOf: (id) => schema.value?.filter.tasks?.titleOf(id),
+    labelOf: (field, value) => schema.value?.properties.find((p) => p.key === field)?.options.find((x) => x.id === value)?.label,
+  });
+  /** What a command's events show: its toast, and the file for an export ([EXP-01]). */
+  function showEvents(events: readonly CommandEvent[]) {
+    const t = toastFor(events, toastWords());
+    if (t) toasts.show(t.message, t.undo ? 'Undo' : undefined);
+    const exported = events.find((e) => e.type === 'export');
+    if (exported?.type === 'export') o.download?.(`${APP_DISPLAY_NAME.toLowerCase().replace(/\s+/g, '-')}-export-${state.today}.json`, JSON.stringify(exported.file, null, 2));
   }
 
   const isEditing = () => state.editingId !== null || isTextFocused();
@@ -537,7 +524,6 @@ export async function createAppStore(o: AppOptions) {
       ...(t.trash ? { trash: t.trash } : {}), // [CMD-32]
       ui: uiFor(t),
       schema: async () => schema.value ?? loadSchema(core),
-      notify,
     };
   };
 
@@ -568,8 +554,12 @@ export async function createAppStore(o: AppOptions) {
   }
 
 
-  /** Runs a command inside a job, on its pinned target (ADR 055); with `rethrow`, a form gets the error instead of a toast. */
-  async function runNow(id: string, how: { args?: unknown; target: Target; rethrow?: boolean }) {
+  type EntryRow = NonNullable<typeof state.entry>;
+  /**
+   * Runs a command inside a job, on its pinned target (ADR 055); with `rethrow`, a form gets the error
+   * instead of a toast. `entry`: the entry row as it was when the title was submitted ([CMD-27]).
+   */
+  async function runNow(id: string, how: { args?: unknown; target: Target; rethrow?: boolean; entry?: EntryRow }) {
     const { args, target } = how;
     // A command for the list (from the palette or a key) first goes back to it from the Trash or Help.
     if ((state.screen === 'trash' || state.screen === 'help') && !staysOnScreen(id)) closeScreen();
@@ -577,39 +567,35 @@ export async function createAppStore(o: AppOptions) {
     const viewBefore = state.viewId;
     try {
       const before = undo.version; // not nextUndo: two commands in a row can share a label
-      await registry.run(id, context(target), args);
+      const events = await registry.run(id, context(target), args);
+      showEvents(events);
       toasts.historyMoved(); // [UI-72] a toast whose Undo no longer applies goes
       if (matchedBefore.length && state.viewId === viewBefore && undo.version !== before) await lingerIfLeft(matchedBefore); // [UI-46]
+      const created = events.find((e) => e.type === 'created');
       // [CMD-29] Move the entry row below the new task now, so the refresh draws both at once; until
       // the new row is in the list the entry row keeps exactly its old spot.
-      if (createdId && submittedEntry && state.entry && state.entry === submittedEntry) {
+      if (created?.type === 'created' && how.entry && state.entry === how.entry) {
         const p = state.entry.parent;
         const was = entryRow.value;
-        state.entry = { parent: p, place: placeFor(p, { after: createdId }), fallback: was ? { key: was.anchorKey, depth: was.depth } : null, previous: createdId };
+        state.entry = { parent: p, place: placeFor(p, { after: created.id }), fallback: was ? { key: was.anchorKey, depth: was.depth } : null, previous: created.id };
       }
       await changes.catchUp(); // ADR 057: the command's own write was signalled before it resolved
-      if (createdId) {
-        const created = createdId;
-        createdId = null;
-        if (state.views.some((v) => v.id === created)) await selectView(created); // a new or pinned view
-        else {
-          await lingerIfElsewhere(created, createdNote);
-          await loadRows([created]);
-          // [CMD-19] A collapsed parent opens to show its new subtask.
-          const parent = state.rows.get(created)?.parent_id as string | null | undefined;
-          if (parent && state.collapsed.delete(parent)) void o.localState.set('collapsed', [...state.collapsed]);
-          // [CMD-27] During entry the next row opens below the new task, unless the row was moved
-          // meanwhile (a fast Tab or ⇧Tab); the selection stays put.
-          if (submittedEntry) {
-            submittedEntry = null; // created from the entry row: never select it, even if the entry ended meanwhile
-          } else selectNow(created, 'replace');
-        }
-        createdNote = undefined;
-      }
+      if (created?.type === 'created') await showCreated(created, !!how.entry);
     } catch (e) {
       if (how.rethrow) throw e;
       toasts.show(problemOf(e, id)); // [UI-73]
     }
+  }
+
+  /** After a task or view was created: open the view, or show and select the task (not one typed in the entry row, [CMD-27]). */
+  async function showCreated(created: { id: string; note?: string }, fromEntry: boolean) {
+    if (state.views.some((v) => v.id === created.id)) return selectView(created.id); // a new or pinned view
+    await lingerIfElsewhere(created.id, created.note);
+    await loadRows([created.id]);
+    // [CMD-19] A collapsed parent opens to show its new subtask.
+    const parent = state.rows.get(created.id)?.parent_id as string | null | undefined;
+    if (parent && state.collapsed.delete(parent)) void o.localState.set('collapsed', [...state.collapsed]);
+    if (!fromEntry) selectNow(created.id, 'replace');
   }
 
   /**
@@ -739,8 +725,6 @@ export async function createAppStore(o: AppOptions) {
     return at(e.place === 'first' ? row.key : rows[subtreeEnd(i)]?.key ?? null, row.depth + 1);
   });
 
-  /** The entry row as it was when its last title was submitted ([CMD-27]). */
-  let submittedEntry: typeof state.entry = null;
   const entry = {
     /**
      * Enter with a title: create it where the row is; the next row opens where the next one will go.
@@ -754,9 +738,8 @@ export async function createAppStore(o: AppOptions) {
       return enqueue(() => {
         const e = state.entry;
         if (!e) return;
-        submittedEntry = e;
         // ADR 055: like a key, the entry row acts on where the keys before it left the row
-        const pin = (ids: string[], args: unknown) => ({ args, target: on(ids) });
+        const pin = (ids: string[], args: unknown) => ({ args, target: on(ids), entry: e });
         if (typeof e.place === 'object') return runNow('task.newBelow', pin([e.place.after], { title: t, ...typed }));
         if (e.parent !== null) return runNow('task.newSubtask', pin([e.parent], { title: t, position: e.place, ...typed }));
         return runNow('task.new', pin([], { title: t, position: e.place, ...typed }));
@@ -1255,12 +1238,7 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- dragging ([UI-18], [UI-19]): drag.ts
 
-  const changesText = (changes: Parameters<typeof dropToastText>[0]) =>
-    dropToastText(changes, {
-      today: state.today,
-      titleOf: (id) => schema.value?.filter.tasks?.titleOf(id),
-      labelOf: (field, value) => schema.value?.properties.find((p) => p.key === field)?.options.find((x) => x.id === value)?.label,
-    }).replace(/ · Undo$/, '');
+  const changesText = (changes: Parameters<typeof dropChangesText>[0]) => dropChangesText(changes, toastWords());
 
   /** What dropping the first dragged task on each sidebar view would do (the same rules as a drop). */
   function dropTargets(ids: string[]): Record<string, { ok: boolean; text: string }> {

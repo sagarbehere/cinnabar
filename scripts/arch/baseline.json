@@ -27,7 +27,7 @@
   },
   "eslint/complexity": {
     "apps/app/src/App.vue": 4,
-    "apps/app/src/store.ts": 31,
+    "apps/app/src/store.ts": 27,
     "packages/core/src/commands/defaults.ts": 2,
     "packages/core/src/display.ts": 1,
     "packages/core/src/export.ts": 8,
@@ -45,7 +45,7 @@
     "packages/ui/src/components/EntryField.vue": 8,
     "packages/ui/src/logic/drag.ts": 9,
     "packages/ui/src/logic/editor.ts": 11,
-    "packages/ui/src/logic/format.ts": 7,
+    "packages/ui/src/logic/format.ts": 1,
     "packages/ui/src/logic/quick-entry.ts": 6,
     "scripts/test-impact/gather.ts": 2
   },
@@ -54,14 +54,14 @@
     "packages/storage/src/evolu/sql-parts.ts": 1
   },
   "eslint/max-lines": {
-    "apps/app/src/store.ts": 1015,
+    "apps/app/src/store.ts": 989,
     "packages/core/src/commands/defaults.ts": 195,
     "packages/core/src/views.ts": 92,
     "packages/ui/src/components/TaskList.vue": 42,
     "packages/ui/src/components/ViewEditor.vue": 368
   },
   "eslint/max-lines-per-function": {
-    "apps/app/src/store.ts": 1339,
+    "apps/app/src/store.ts": 1313,
     "packages/core/src/commands/defaults.ts": 479,
     "packages/core/src/quick-entry.ts": 148,
     "packages/filter/src/compile.ts": 6,
@@ -109,7 +109,6 @@
     "packages/core/src/dates.ts": 1,
     "packages/ui/src/components/PickerDialog.vue": 1,
     "packages/ui/src/logic/editor.ts": 1,
-    "packages/ui/src/logic/format.ts": 1,
     "packages/ui/src/logic/rows.ts": 1
   },
   "owner/literal-device-label": {

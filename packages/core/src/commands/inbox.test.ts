@@ -20,7 +20,7 @@ beforeEach(async () => {
   t = createTestCore();
   await ensureBuiltinViews(t.ctx);
   events = [];
-  ctx = { core: t.ctx, undo: new UndoStack(), selection: [], editing: false, ui, schema: () => loadSchema(t.ctx), notify: (e) => void events.push(e) };
+  ctx = { core: t.ctx, undo: new UndoStack(), selection: [], editing: false, ui, schema: () => loadSchema(t.ctx) };
 });
 
 function parseText(text: string) {
@@ -28,7 +28,11 @@ function parseText(text: string) {
   if (!r.ok) throw new Error(r.error.message);
   return r.filter;
 }
-const run = (id: string, args?: unknown, over: Partial<CommandContext> = {}) => registry.run(id, { ...ctx, ...over }, args);
+const run = async (id: string, args?: unknown, over: Partial<CommandContext> = {}) => {
+  const emitted = await registry.run(id, { ...ctx, ...over }, args);
+  events.push(...emitted);
+  return emitted;
+};
 const view = (key: string) => getView(t.ctx, builtinViewId(t.ctx, key));
 const get = (id: string) => readTask(t, id);
 const lastCreated = () => events.filter((e) => e.type === 'created').at(-1) as Extract<CommandEvent, { type: 'created' }>;

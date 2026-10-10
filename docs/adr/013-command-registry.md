@@ -1,6 +1,6 @@
 # 013. Keyboard: a single command registry
 
-- Status: accepted (by owner, 2026-09-27)
+- Status: accepted (by owner, 2026-09-27); amended by ADR 061 (`registry.run` returns the command's events)
 - Date: 2026-09-27
 
 Seeded from IMPLEMENTATION_BRIEF §2; accepted by the owner on 2026-09-27.

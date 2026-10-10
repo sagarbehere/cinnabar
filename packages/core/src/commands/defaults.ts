@@ -16,7 +16,7 @@ import { descendantIds, getTask, queryTasks, type PropertyDef } from '../query';
 import { editTaskInRowTx, quickTaskFields, type QuickValues, type RowEdit } from '../quick-entry';
 import { deleteTagTx, renameTagTx, tagUsage } from '../tags';
 import type { Tx } from '../tx';
-import { CommandRegistry, type Command, type CommandContext } from './registry';
+import { CommandRegistry, type Command, type CommandContext, type RunContext } from './registry';
 
 const notEditing = (ctx: CommandContext) => !ctx.editing;
 const hasSelection = (ctx: CommandContext) => ctx.selection.length > 0;
@@ -24,10 +24,10 @@ const hasSelection = (ctx: CommandContext) => ctx.selection.length > 0;
 const manualSort = (ctx: CommandContext) => hasSelection(ctx) && ctx.view?.sort.kind === 'manual';
 
 /** Runs a transaction over the selection and records it as one undo step ([CMD-16]). */
-async function undoable(ctx: CommandContext, label: string, fn: (tx: Tx) => Promise<void>): Promise<void> {
+async function undoable(ctx: RunContext, label: string, fn: (tx: Tx) => Promise<void>): Promise<void> {
   const set = await inTx(ctx.core, fn);
   ctx.undo.push({ label, set });
-  if (set.forward.length) ctx.notify?.({ type: 'undoable', label });
+  if (set.forward.length) ctx.notify({ type: 'undoable', label });
 }
 
 /** [CMD-30] An undo label (and so its toast) that names the task: New task “Buy milk”. */
@@ -78,7 +78,7 @@ export function createDefaultRegistry(): CommandRegistry {
 
   // [CMD-10] In a view, the view's add rules fill in the new task.
   /** `position`: first or last among the top-level tasks ([CMD-29]); last when not given. */
-  async function newTopLevel(ctx: CommandContext, title: string, position?: 'first' | 'last', values?: QuickValues) {
+  async function newTopLevel(ctx: RunContext, title: string, position?: 'first' | 'last', values?: QuickValues) {
     const schema = await ctx.schema();
     let id = '';
     const view = ctx.view;
@@ -89,7 +89,7 @@ export function createDefaultRegistry(): CommandRegistry {
         ? (await createTaskInViewTx(tx, ctx.core, schema, target, { title, ...quickTaskFields(values), ...(position ? { position } : {}) })).id
         : await createTaskTx(tx, ctx.core, schema, { title, inbox: true, ...quickTaskFields(values), ...(position ? { position } : {}) });
     });
-    ctx.notify?.(view && !target ? { type: 'created', id, note: `Added to Inbox: ${view.name} can’t hold new tasks` } : { type: 'created', id });
+    ctx.notify(view && !target ? { type: 'created', id, note: `Added to Inbox: ${view.name} can’t hold new tasks` } : { type: 'created', id });
   }
   add<{ title: string; position?: 'first' | 'last'; values?: QuickValues } | undefined>({
     id: 'task.new',
@@ -116,7 +116,7 @@ export function createDefaultRegistry(): CommandRegistry {
           ? (await createTaskInViewTx(tx, ctx.core, schema, view, input, { keepParent: true })).id
           : await createTaskTx(tx, ctx.core, schema, input);
       });
-      ctx.notify?.({ type: 'created', id });
+      ctx.notify({ type: 'created', id });
     },
   });
   add<{ title: string; position?: 'first' | 'last'; values?: QuickValues } | undefined>({
@@ -137,7 +137,7 @@ export function createDefaultRegistry(): CommandRegistry {
           ? (await createTaskInViewTx(tx, ctx.core, schema, view, input)).id
           : await createTaskTx(tx, ctx.core, schema, input);
       });
-      ctx.notify?.({ type: 'created', id });
+      ctx.notify({ type: 'created', id });
     },
   });
 
@@ -260,7 +260,7 @@ export function createDefaultRegistry(): CommandRegistry {
         await undoable(ctx, `Move to ${view.name}`, async (tx) => {
           results = await applyViewToTasksTx(tx, ctx.core, schema, view, ctx.selection);
         });
-        ctx.notify?.({ type: 'drop', viewName: view.name, results }); // [DROP-09]
+        ctx.notify({ type: 'drop', viewName: view.name, results }); // [DROP-09]
       }
     },
   });
@@ -424,7 +424,7 @@ export function createDefaultRegistry(): CommandRegistry {
         if (id) await updateViewTx(tx, ctx.core, schema, id, view);
         else created = await createViewTx(tx, ctx.core, schema, view);
       });
-      if (created) ctx.notify?.({ type: 'created', id: created });
+      if (created) ctx.notify({ type: 'created', id: created });
     },
   });
   add({
@@ -472,7 +472,7 @@ export function createDefaultRegistry(): CommandRegistry {
         const groupId = 'newGroup' in args ? await createSidebarGroupTx(tx, ctx.core, args.newGroup) : args.groupId;
         id = await pinTaskAsViewTx(tx, ctx.core, schema, ctx.selection[0] as string, groupId);
       });
-      ctx.notify?.({ type: 'created', id });
+      ctx.notify({ type: 'created', id });
     },
   });
   add<{ name: string }>({
@@ -595,13 +595,13 @@ export function createDefaultRegistry(): CommandRegistry {
   add({
     id: 'data.export',
     title: 'Export all data (JSON)',
-    run: async (ctx) => ctx.notify?.({ type: 'export', file: await exportData(ctx.core) }),
+    run: async (ctx) => ctx.notify({ type: 'export', file: await exportData(ctx.core) }),
   });
   add<{ file: unknown; mode: 'empty' | 'merge' }>({
     id: 'data.import',
     title: 'Import data (JSON)',
     palette: false,
-    run: async (ctx, { file, mode }) => ctx.notify?.({ type: 'imported', ...(await importData(ctx.core, file, mode)) }),
+    run: async (ctx, { file, mode }) => ctx.notify({ type: 'imported', ...(await importData(ctx.core, file, mode)) }),
   });
 
   add({

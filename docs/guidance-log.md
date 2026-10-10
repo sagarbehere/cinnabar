@@ -17,6 +17,19 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-10: R-28 unit 2, commands return their events (ADR 061)
+
+- **Issue:** a command's results reached the code after it through a callback that set module variables (`createdId`, `createdNote`, `submittedEntry`), and each event set the toast as it arrived, so the order of events decided the text. A variable left set by a failed run was read by the next (a failed entry-row submit would stop the next new task from being selected). The drop wording sat in ui, though spec wording is core's.
+  - **Class:** results passed between two pieces of code through shared mutable state instead of a return value; and a decision ("which toast") made implicitly by arrival order.
+  - **Guidance change:** `registry.run` returns the events and commands get a `RunContext` (the type checker refuses a caller passing `notify`); `toastFor` decides by kind, with tests for events in either order; the entry row travels as an option of its run. For any value one step of a job hands to a later step: return it or pass it, never park it in a variable the next job can see. Where the map gives two parts of one text to two layers (wording to core, dates to ui), the lower layer takes the higher one's part as a function (`ToastWords`), as `dropToastText` already did for titles.
+- **Issue:** the drop wording, moved to core unchanged, failed `arch:check` (complexity 17), as the rule for moved code says it should.
+  - **Class:** none new: §6 already says moved code meets every rule.
+  - **Guidance change:** none; it was split into `describeChange` and `describeSet`.
+- **Issue:** ADR 061 first promised a test that a failed submit leaves nothing behind; E2E can't make an entry-row command fail without a new hook, and the store can't run in Vitest (R-30).
+  - **Class:** an ADR promising a test before checking it can be written (the "what makes it true" step, done after the code instead of before).
+  - **Guidance change:** the ADR now says the guard is structural (the variable is gone). Habit: when writing "a test checks …" in an ADR, name the file and the hook it needs at that moment.
+- **Commit:** this unit's commit (ADR 061).
+
 ## 2026-10-10: R-28 unit 1, the toast's Undo follows the undo history (ADR 060)
 
 - **Issue:** the toast's Undo always ran `edit.undo`, whatever had happened since: ⌘Z, then the old toast's Undo, undid the step before the one it named (R-28, confirmed). The lifetime was a literal `6000` in the store, with no hold, and the status region was mounted with each toast (bug 7).

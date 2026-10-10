@@ -14,7 +14,7 @@
 | [010](010-hermes-full-replica.md) | Hermes runs as a full replica on the VPS | accepted |
 | [011](011-relay-behind-cloudflare-bypass.md) | Relay on its own hostname with a Cloudflare Access Bypass policy | accepted |
 | [012](012-paper-visual-direction.md) | Visual direction "Paper" | accepted |
-| [013](013-command-registry.md) | Keyboard: a single command registry | accepted |
+| [013](013-command-registry.md) | Keyboard: a single command registry | accepted; amended by 061 |
 | [014](014-evolu-spike-results.md) | Evolu spike results (gates G1–G6) | accepted; amended by 049 |
 | [015](015-npm-workspaces-instead-of-pnpm.md) | npm workspaces instead of pnpm | accepted |
 | [016](016-iphone-as-pwa.md) | iPhone ships as a PWA, not a Tauri iOS app (amends 001) | accepted |
@@ -62,6 +62,7 @@
 | [058](058-e2e-helpers-by-job-chooser-follows-imports.md) | End-to-end helpers by job; the chooser follows what a spec loads in Node | accepted |
 | [059](059-tasks-view-in-core-adapter-interface-trimmed.md) | The `tasks_v` projection lives in core; the adapter interface holds only adapter concerns | accepted |
 | [060](060-undo-bookkeeping-and-toasts.md) | Undo bookkeeping (R-28): the plan, and the toast's Undo follows the undo history | accepted |
+| [061](061-commands-return-their-events.md) | Commands return their events; one function in core words the toast (R-28 unit 2) | accepted |
 
 ## Rules
 

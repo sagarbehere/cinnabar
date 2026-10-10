@@ -79,7 +79,11 @@ export interface CommandContext {
   ui?: UiActions;
   /** Loads the current schema (properties, titles); commands call it when they need it. */
   schema(): Promise<Schema>;
-  notify?(event: CommandEvent): void;
+}
+
+/** What a command runs with: the caller's context, and `notify` for its events, which `registry.run` returns (ADR 061). */
+export interface RunContext extends CommandContext {
+  notify(event: CommandEvent): void;
 }
 
 export interface Command<Args = void> {
@@ -90,7 +94,7 @@ export interface Command<Args = void> {
   when?: (ctx: CommandContext) => boolean;
   /** [CMD-31] `false` keeps it out of the palette (it needs input, or it's a plain navigation key). */
   palette?: false;
-  run(ctx: CommandContext, args: Args): Promise<void>;
+  run(ctx: RunContext, args: Args): Promise<void>;
 }
 
 // Commands with different argument types live in one registry.
@@ -128,12 +132,14 @@ export class CommandRegistry {
     return this.available(ctx).filter((c) => c.palette !== false && c.id !== 'palette.open');
   }
 
-  /** [CMD-03] Runs a command, refusing when its `when` is false. */
-  async run<Args>(id: string, ctx: CommandContext, args: Args): Promise<void> {
+  /** [CMD-03] Runs a command, refusing when its `when` is false; resolves to the events it emitted, in order (ADR 061). */
+  async run<Args>(id: string, ctx: CommandContext, args: Args): Promise<CommandEvent[]> {
     const command = this.commands.get(id);
     if (!command) throw new CommandError(`Unknown command "${id}".`);
     if (!(command.when?.(ctx) ?? true)) throw new CommandError(`“${command.title}” isn’t available right now.`);
-    await command.run(ctx, args);
+    const events: CommandEvent[] = [];
+    await command.run({ ...ctx, notify: (e) => void events.push(e) }, args);
+    return events;
   }
 
   /** Whether any command binds these keys (whatever its conditions). */

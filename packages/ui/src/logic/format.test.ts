@@ -1,6 +1,6 @@
 import { parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
-import { dropToastText, filterSummary, formatDeadline, formatDue, formatDuration, rowChips, formatDeletedAt } from './format';
+import { filterSummary, formatDeadline, formatDue, formatDuration, rowChips, formatDeletedAt } from './format';
 
 const TODAY = '2026-09-27'; // Sunday
 
@@ -65,28 +65,12 @@ describe('chips', () => {
   });
 });
 
-describe('filter pill and toasts', () => {
+describe('filter pill', () => {
   it('[VIEW-04] [UI-45] the filter pill spells out the whole filter and grouping, "by top-level task"', () => {
     const r = parseFilter('open & do <= today', { properties: [] });
     if (!r.ok) throw new Error(r.error.message);
     expect(filterSummary(r.filter, { properties: [] }, { by: 'root' })).toBe('open · do ≤ today · by top-level task');
     expect(filterSummary({ all: [] }, { properties: [] }, null)).toBe('all tasks');
-  });
-
-  it('[DROP-09] a drop toast lists the changes, then Undo', () => {
-    expect(dropToastText([{ field: 'do_date', action: 'set', value: '2026-09-27' }], { today: TODAY })).toBe('do → Sun 27 Sep · Undo');
-    expect(
-      dropToastText(
-        [
-          { field: 'do_date', action: 'set', value: '2026-09-28' },
-          { field: 'deadline', action: 'set', value: '2026-10-04' },
-          { field: 'tags', action: 'remove', value: 'someday' },
-          { field: 'parent_id', action: 'set', value: 'p' },
-          { field: 'status', action: 'set', value: 'open' },
-        ],
-        { today: TODAY, titleOf: () => 'Todo app' },
-      ),
-    ).toBe('do → Mon 28 Sep · deadline → Sun 4 Oct · −#someday · moved under Todo app · status → open · Undo');
   });
 });
 

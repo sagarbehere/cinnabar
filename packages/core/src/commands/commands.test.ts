@@ -176,17 +176,16 @@ describe('registry', () => {
 describe('complete and reopen', () => {
   it('[CMD-33] the toast names what was completed or reopened', async () => {
     const events: unknown[] = [];
-    const notify = (e: unknown) => void events.push(e);
     const trip = await t.task({ title: 'Plan trip' });
     await t.task({ title: 'Book flights', parentId: trip });
     await t.task({ title: 'Pack', parentId: trip });
     const a = await t.task({ title: 'A' });
     const b = await t.task({ title: 'B' });
-    await run('task.toggleComplete', { subtasks: 'all' }, { selection: [trip], notify });
-    await run('task.toggleComplete', undefined, { selection: [trip], notify });
-    await run('task.toggleComplete', undefined, { selection: [a, b], notify });
-    await run('task.toggleComplete', undefined, { selection: [a, b], notify });
-    await run('task.toggleComplete', { subtasks: 'only-this' }, { selection: [trip], notify });
+    events.push(...(await run('task.toggleComplete', { subtasks: 'all' }, { selection: [trip] })));
+    events.push(...(await run('task.toggleComplete', undefined, { selection: [trip] })));
+    events.push(...(await run('task.toggleComplete', undefined, { selection: [a, b] })));
+    events.push(...(await run('task.toggleComplete', undefined, { selection: [a, b] })));
+    events.push(...(await run('task.toggleComplete', { subtasks: 'only-this' }, { selection: [trip] })));
     expect(events.map((e) => (e as { label: string }).label)).toEqual([
       'Completed “Plan trip” and 2 subtasks', 'Reopened “Plan trip”', 'Completed 2 tasks', 'Reopened 2 tasks', 'Completed “Plan trip”',
     ]);
@@ -268,9 +267,8 @@ describe('trash commands', () => {
     expect(registry.commandForKeys('R', inTrash(a))?.id).toBe('trash.restore');
     expect(registry.commandForKeys('Backspace', inTrash(a))?.id).toBe('trash.purge');
     const events: unknown[] = [];
-    const notify = (e: unknown) => void events.push(e);
-    await run('trash.restore', undefined, { trash: { selected: a }, notify });
-    await run('trash.purge', undefined, { trash: { selected: b }, notify });
+    events.push(...(await run('trash.restore', undefined, { trash: { selected: a } })));
+    events.push(...(await run('trash.purge', undefined, { trash: { selected: b } })));
     expect(events).toEqual([{ type: 'undoable', label: 'Restored “Plan trip”' }, { type: 'undoable', label: 'Deleted “Old notes” forever' }]);
     expect(await title(a)).toBe('Plan trip');
     await run('task.delete', undefined, { selection: [a] });
@@ -337,11 +335,11 @@ describe('task commands', () => {
     });
     const before = await getTask(t.ctx, schema, a);
     const events: unknown[] = [];
-    await run('task.rename', {
+    events.push(...(await run('task.rename', {
       title: 'Plan the trip',
       values: { tags: ['travel'], do_date: '2026-10-03', props: { priority: p2, context: [phone] } },
       clear: { tags: ['calls'], fields: ['due_date', 'someday', 'estimate'] },
-    }, { selection: [a], notify: (e) => void events.push(e) });
+    }, { selection: [a] })));
     const after = await getTask(t.ctx, schema, a);
     expect(after).toMatchObject({ title: 'Plan the trip', do_date: '2026-10-03', due_date: null, someday__own: null, someday: 1, priority: p2, estimate: null });
     expect(after?.tags).toEqual(['home', 'travel']); // a typed tag is added, a removed one goes
@@ -355,7 +353,7 @@ describe('task commands', () => {
   it('[CMD-44] a title-only edit is a plain rename', async () => {
     const a = await t.task({ title: 'a' });
     const events: unknown[] = [];
-    await run('task.rename', { title: 'b' }, { selection: [a], notify: (e) => void events.push(e) });
+    events.push(...(await run('task.rename', { title: 'b' }, { selection: [a] })));
     expect(await title(a)).toBe('b');
     expect(events).toEqual([{ type: 'undoable', label: 'Rename' }]);
     await run('task.rename', undefined, { selection: [a] });
@@ -388,13 +386,19 @@ describe('task commands', () => {
     expect(await childTitles(t, parent)).toEqual(['Book flights', 'Pack', 'Tip the driver']);
   });
 
+  it('a command resolves to the events it emitted, in order (ADR 061)', async () => {
+    const events = await run('task.new', { title: 'Buy milk' });
+    const milk = await taskByTitle(t, 'Buy milk');
+    expect(events).toEqual([{ type: 'undoable', label: 'New task “Buy milk”' }, { type: 'created', id: milk.id }]);
+    expect(await run('selection.down')).toEqual([]);
+  });
+
   it('[CMD-30] creating a task names it in the undo toast', async () => {
     const events: unknown[] = [];
-    const notify = (e: unknown) => void events.push(e);
-    await run('task.new', { title: 'Buy milk' }, { notify });
+    events.push(...(await run('task.new', { title: 'Buy milk' }, {})));
     const milk = await taskByTitle(t, 'Buy milk');
-    await run('task.newBelow', { title: 'Buy bread' }, { selection: [milk.id], notify });
-    await run('task.newSubtask', { title: 'Oat milk' }, { selection: [milk.id], notify });
+    events.push(...(await run('task.newBelow', { title: 'Buy bread' }, { selection: [milk.id] })));
+    events.push(...(await run('task.newSubtask', { title: 'Oat milk' }, { selection: [milk.id] })));
     expect(events.filter((e) => (e as { type: string }).type === 'undoable')).toEqual([
       { type: 'undoable', label: 'New task “Buy milk”' },
       { type: 'undoable', label: 'New task “Buy bread”' },
@@ -408,11 +412,10 @@ describe('task commands', () => {
     await t.task({ title: 'Seats', parentId: child });
     const other = await t.task({ title: 'Call plumber' });
     const events: unknown[] = [];
-    const notify = (e: unknown) => void events.push(e);
-    await run('task.delete', undefined, { selection: [parent, child], notify });
+    events.push(...(await run('task.delete', undefined, { selection: [parent, child] })));
     expect(events).toEqual([{ type: 'undoable', label: 'Deleted “Plan trip” and 2 subtasks' }]);
     await run('edit.undo');
-    await run('task.delete', undefined, { selection: [parent, other], notify });
+    events.push(...(await run('task.delete', undefined, { selection: [parent, other] })));
     expect(events.at(-1)).toEqual({ type: 'undoable', label: 'Deleted 2 tasks and 2 subtasks' });
     expect(await liveTasks(t)).toEqual([]);
   });
