@@ -26,7 +26,7 @@ import { checkEscapes, flakyTests, fullRunPlan, fullRunSteps, passedFullRuns, sl
 import { SLOWER_FACTOR, SLOWER_MIN_MS } from './test-impact/paths';
 import { discardMap, promoteMap } from './test-impact/record';
 import { appendRun, readRuns, resultsFromReport, type RunRecord } from './test-impact/runlog';
-import { reportNames as faultReports, webkitFaultsBetween } from './test-impact/environment';
+import { faultNote, reportNames as faultReports, webkitFaultsBetween } from './test-impact/environment';
 import { acquireFullRunLock } from './test-impact/tier-lock';
 
 const here = git(['rev-parse', '--show-toplevel']);
@@ -108,11 +108,8 @@ for (const s of slower) {
   console.log(`verify:commit: SLOWER: ${s.id} (${s.project}) “${s.title}” took ${(s.duration / 1000).toFixed(1)} s, usually ${(s.usual / 1000).toFixed(1)} s.`);
 }
 // ADR 066: WebKit's own faults during the run slow whatever runs next; say so, so a SLOWER line isn't taken for a regression.
-const faults = webkitFaultsBetween(faultReports(), started, Date.now());
-if (faults.length) {
-  const at = faults.map((t) => new Date(t).toTimeString().slice(0, 8)).join(', ');
-  console.log(`verify:commit: WebKit logged ${faults.length} internal fault${faults.length === 1 ? '' : 's'} during this run (${at})${slower.some((s) => s.project === 'webkit') ? ': the SLOWER WebKit tests above may be their cost, not a regression' : ''} (ADR 066).`);
-}
+const faults = faultNote(webkitFaultsBetween(faultReports(), started, Date.now()), slower.some((s) => s.project === 'webkit'));
+if (faults) console.log(`verify:commit: ${faults}`);
 const report = lastReport(here);
 const reviewDue = reviewReminder(lastReviewDate(reportNames(here)), new Date().toISOString().slice(0, 10), report ? openFindings(report) : 0);
 if (reviewDue) console.log(`verify:commit: REVIEW DUE: ${reviewDue}`);

@@ -27,3 +27,11 @@ export function reportNames(dir = join(homedir(), 'Library/Logs/DiagnosticReport
     throw e;
   }
 }
+
+/** What the full run says about WebKit's faults during it, or null when there were none. */
+export function faultNote(faults: readonly number[], slowerWebkit: boolean): string | null {
+  if (faults.length === 0) return null;
+  const at = faults.map((t) => new Date(t).toTimeString().slice(0, 8)).join(', ');
+  const cost = slowerWebkit ? ': the SLOWER WebKit tests above may be their cost, not a regression' : '';
+  return `WebKit logged ${faults.length} internal fault${faults.length === 1 ? '' : 's'} during this run (${at})${cost} (ADR 066).`;
+}
