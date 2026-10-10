@@ -1732,7 +1732,7 @@ export async function createAppStore(o: AppOptions) {
   await refresh();
   return {
     state, core, schema, view, listRows, rowData, sidebar, header, detail, registry, undo, run, on, runKey, idle, loadRows, select, openRow,
-    selectView, saveRowEdit, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews, viewActions, tagActions, quick, countText, bulk, entry, entryRow, quickEntry, onPick, pickField, isEditing, toast: toasts.show, undoFromToast, toastHold: toasts.hold, platform: o.platform,
+    selectView, saveRowEdit, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews, viewActions, tagActions, quick, countText, bulk, entry, entryRow, quickEntry, onPick, pickField, isEditing, undoFromToast, toastHold: toasts.hold, platform: o.platform,
     justShifted, answerAsk, viewNotice, openViewEditor, editorChange, openFromSidebar, editorLeave, saveView, closeScreen, openSettings, openTrash, openHelp, trashRows, trashActions, settingsSection, selectProperty, settingsActions,
     editableProperties, builtinInherited, shortcutGroups, keyOf, lingerMs, dragView,
     startDrag: (id: string, x: number, y: number) => startDrag(drag, id, x, y),

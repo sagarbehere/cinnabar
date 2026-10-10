@@ -67,5 +67,3 @@ export function createToasts(o: { timers: ToastTimers; version: () => number; ch
     },
   };
 }
-
-export type Toasts = ReturnType<typeof createToasts>;

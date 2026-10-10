@@ -38,7 +38,7 @@ test.describe('toasts', () => {
     await expect(toast(page)).toBeEmpty();
   });
 
-  test('[UI-72] it stays 6 s, and while the pointer is on it; 6 s after the pointer leaves, it goes', async ({ page }) => {
+  test('[UI-72] it stays 6 s, and while the pointer is on it or focus is inside it; 6 s after they leave, it goes', async ({ page }) => {
     await page.clock.install();
     await page.goto(APP);
     await expect(page.getByRole('treeitem').first()).toBeVisible();
@@ -58,6 +58,15 @@ test.describe('toasts', () => {
     await page.clock.runFor(5_900);
     await expect(toast(page)).not.toBeEmpty(); // a fresh 6 s from leaving
     await page.clock.runFor(100);
+    await expect(toast(page)).toBeEmpty();
+
+    // Keyboard focus inside it holds it too.
+    await row(page, 'Renew car insurance').getByRole('checkbox').click();
+    await toast(page).getByRole('button', { name: 'Undo' }).focus();
+    await page.clock.runFor(60_000);
+    await expect(toast(page)).toContainText('Completed “Renew car insurance”');
+    await page.getByRole('tree').focus();
+    await page.clock.runFor(6_000);
     await expect(toast(page)).toBeEmpty();
   });
 });
