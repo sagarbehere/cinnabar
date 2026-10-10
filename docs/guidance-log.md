@@ -17,6 +17,16 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-10: R-05, raw SQL found by a text search
+
+- **Issue:** six places decided "this filter has raw SQL" with `JSON.stringify(filter).includes('"sql"')`, so `#sql` or `title contains "sql"` counted as raw SQL: such a view was no drop target, filled in nothing, and skipped its rule checks. A correct tree walk (`containsSql`) sat unexported in `invert.ts`.
+  - **Class:** a structural question (is there a node of this kind?) answered by searching the serialised text, which also matches the same word as data; and a correct owner kept private, so each new caller wrote its own shortcut.
+  - **Guidance change:** `hasRawSql` exported from `filter`, every site moved to it, and the signature `raw-sql-string-search` (already in `scripts/arch/signatures.ts`) now at zero, so a new string search fails `arch:check`. For any question about a tree's shape: walk the tree; when the walk exists but is private, export it rather than approximate it. No new signature for "`JSON.stringify` then search" in general: the existing one already covers `.includes(` after `JSON.stringify(`, the only shape found.
+- **Issue:** the helper "matches unless raw SQL" (four copies) couldn't be added to `core/src/views.ts`: it is 92 lines over its size limit, and moving the drop-rules section out would have carried its complexity and parameter debt (`createTaskInViewTx`, `applyChangesTx`) into a new file, which must meet every rule.
+  - **Class:** none new: the ratchet did its job, and the duplication is R-15's to remove.
+  - **Guidance change:** none to the rules. Recorded in R-05's status for R-15. Habit: when a fix wants a helper in a file over its limit, check what the natural piece to move out would carry before choosing between moving it now and leaving the helper to the finding that owns that file's split.
+- **Commit:** this unit's commit (R-05).
+
 ## 2026-10-10: the WebKit slowdowns (ADR 066)
 
 - **Issue:** one WebKit test in about one full run in five took 4–6× its usual time. Traced to WebKit's networking process logging simulated faults, in clusters inside the slow stretches; 1.64.0 logs them too. Recorded beside SLOWER lines instead of chased further (ADR 066).

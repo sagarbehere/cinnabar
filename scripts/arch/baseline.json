@@ -135,10 +135,6 @@
     "packages/core/src/tasks.ts": 3,
     "packages/core/src/views.ts": 3
   },
-  "owner/raw-sql-string-search": {
-    "apps/app/src/store.ts": 2,
-    "packages/core/src/views.ts": 4
-  },
   "owner/storage-outside-core": {
     "apps/app/src/store.ts": 1
   },

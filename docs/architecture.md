@@ -39,7 +39,7 @@ If the owner doesn't fit your case, change the owner in the same commit. If a co
 | Reading typed dates | `packages/core/src/dates.ts` | `parseDateInput` (the "next week" rules of N5 live here) | exists |
 | Showing dates | `packages/ui/src/logic/format.ts` | `formatDayDate` and its siblings (short, long, relative, "Today") | *(extend: R-04)* |
 | Order keys, sibling order | `packages/core/src/ordering.ts` | `keyBetween`, `appendKey`, `compareOrder` by (key, id), `siblingsOf` | *(to build: R-49, Q26)* |
-| Walking a filter tree | `packages/filter` | `foldFilter`, `mapConditions`, `hasRawSql` | *(to build: R-05, R-08)* |
+| Walking a filter tree | `packages/filter` (`hasRawSql` in `packages/filter/src/ast.ts`) | `foldFilter`, `mapConditions`, `hasRawSql` | `hasRawSql` exists (R-05); the rest *(to build: R-08)* |
 | Scanning and quoting SQL | `packages/filter` | `scanSql`, `quoteIdent` (storage keeps `evolu/sql-parts.ts`, tested on the same inputs) | *(to build: R-08)* |
 | Walking the task tree | `tasks_v` (`ancestor_ids`, `depth`), plus one core helper | `MAX_DEPTH` from one place | *(to build: R-09)* |
 | The `tasks_v` projection (inheritance, depth, ancestors, cycles) | core `packages/core/src/tasks-view.ts` | `tasksViewCtes(properties, { inherited, columns })`, through `withTasksView` (`query.ts`); the storage's own columns from `storage.columns` | exists (ADR 059) |
@@ -126,7 +126,7 @@ Imports are checked by `.dependency-cruiser.cjs`. These contracts go further: th
 | Wait or time something | A named constant in `timing.ts` | A number literal in `setTimeout` or a test's `waitForTimeout` |
 | Style something | Tokens from `tokens.css` | A literal colour, font, radius, size or shadow |
 | Decide which tasks a view shows | `compileFilter` / `evaluateFilter`, and core's view functions | A hand-written query or check in the app |
-| Detect raw SQL in a filter | `hasRawSql` *(R-05)* | `JSON.stringify(filter).includes('"sql"')` |
+| Detect raw SQL in a filter | `hasRawSql` (`@cinnabar/filter`) | `JSON.stringify(filter).includes('"sql"')` |
 | Compare positions | (`order_key`, id) with plain `<` (`compareOrder`) | `localeCompare`, or creation order |
 | Tell whether something changed | A counter or an identity | Comparing values that can repeat |
 

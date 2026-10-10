@@ -9,7 +9,7 @@ import {
   type Clock, type CommandContext, type CommandEvent, type Outline, type OutlineItem, type PropertyDef, type Schema, type UiActions,
   type View, type ViewInput,
 } from '@cinnabar/core';
-import { compileFilter, evaluateFilter, formatFilter, type Filter, type TaskRow } from '@cinnabar/filter';
+import { compileFilter, evaluateFilter, formatFilter, hasRawSql, type Filter, type TaskRow } from '@cinnabar/filter';
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
 import {
@@ -1245,7 +1245,7 @@ export async function createAppStore(o: AppOptions) {
         out[v.id] = { ok: false, text: '' };
         continue;
       }
-      const raw = JSON.stringify(v.filter).includes('"sql"');
+      const raw = hasRawSql(v.filter);
       const plan = planViewRules(s, v, row, !raw && evaluateFilter(v.filter, row, s.invert));
       out[v.id] = !plan.ok
         ? { ok: false, text: '' }
@@ -1308,7 +1308,7 @@ export async function createAppStore(o: AppOptions) {
   /** [DROP-08] What a new task gets when added here, and whether the rules work for the sample tasks. */
   function ruleCheck(s: Schema, view: View): RuleCheck {
     const blank = blankTaskRow(core);
-    const raw = JSON.stringify(view.filter).includes('"sql"');
+    const raw = hasRawSql(view.filter);
     const alreadyMatches = !raw && evaluateFilter(view.filter, blank, s.invert);
     const explicit = new Set(view.drop_rules.map((r) => r.field));
     let plan = planViewRules(s, view, blank, false);

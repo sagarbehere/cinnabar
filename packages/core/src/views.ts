@@ -1,6 +1,6 @@
 // Views, built-in seeds, and drop/add rules (docs/spec/views.md).
 import {
-  applyChanges, evaluateFilter, findField, invertFilter, isAll, isAny, isNot, isRelValue, isMultiValue, isUnder, MATCH_ALL,
+  applyChanges, evaluateFilter, findField, hasRawSql, invertFilter, isAll, isAny, isNot, isRelValue, isMultiValue, isUnder, MATCH_ALL,
   parseFilter, resolveRelDate, validateFilter, type Change, type Filter, type Literal, type RelDate, type TaskRow,
 } from '@cinnabar/filter';
 import { generateKeyBetween } from 'fractional-indexing';
@@ -275,7 +275,7 @@ export function planViewRules(schema: Schema, view: View, row: TaskRow, matches:
 
   // Then the inverter fills in whatever the filter still needs ([DROP-03]). Inferring after the
   // explicit rules lets them settle a choice the inverter can't make, such as an `any` ([INV-14]).
-  const raw = JSON.stringify(view.filter).includes('"sql"');
+  const raw = hasRawSql(view.filter);
   const partial = applyChanges(row, explicit, ctx);
   const inferred = raw ? ({ ok: false, reason: 'A raw SQL filter can’t infer a change.' } as const) : invertFilter(view.filter, partial, ctx);
   if (!inferred.ok && view.drop_rules.length === 0) return { ok: false, reason: inferred.reason }; // [DROP-07]
@@ -311,7 +311,7 @@ export function isDropTarget(ctx: CoreContext, schema: Schema, view: View): bool
   // checked, not caught (ADR 052), so a real error isn't mistaken for one.
   if (viewBranch(schema, view)?.state === 'gone' || viewNeedsRepair(schema, view)) return false;
   const blank = blankTaskRow(ctx);
-  const matches = !JSON.stringify(view.filter).includes('"sql"') && evaluateFilter(view.filter, blank, schema.invert);
+  const matches = !hasRawSql(view.filter) && evaluateFilter(view.filter, blank, schema.invert);
   return matches || planViewRules(schema, view, blank, false).ok;
 }
 
@@ -418,7 +418,7 @@ export async function createTaskInViewTx(
     ancestor_ids: parentId ? [parentId, ...(schema.invert.ancestorIdsOf(parentId) ?? [])] : [],
     ...(parentId ? await inheritedFrom(ctx, schema, parentId) : {}),
   };
-  const matches = !JSON.stringify(view.filter).includes('"sql"') && evaluateFilter(view.filter, blank, schema.invert);
+  const matches = !hasRawSql(view.filter) && evaluateFilter(view.filter, blank, schema.invert);
   // [DROP-12] A new task always gets the view's explicit rules, even when it already matches.
   const plan = matches ? { ok: true as const, changes: explicitChanges(schema, view, blank) } : planViewRules(schema, view, blank, false);
   // A subtask, or a task created below another ([CMD-22]), keeps the parent it was created under.
@@ -597,7 +597,7 @@ function branchesOf(f: Filter): string[] {
  * match the filter. Returns one problem per failing task (empty when the rules work).
  */
 export function dropRuleProblems(ctx: CoreContext, schema: Schema, view: View, samples: readonly TaskRow[]): string[] {
-  if (JSON.stringify(view.filter).includes('"sql"')) return [];
+  if (hasRawSql(view.filter)) return [];
   // A branch's own task, and the tasks above it, can't move into the branch: the tree keeps them
   // out, whatever the rules say.
   const outside = new Set(branchesOf(view.filter).flatMap((id) => [id, ...(schema.invert.ancestorIdsOf(id) ?? [])]));

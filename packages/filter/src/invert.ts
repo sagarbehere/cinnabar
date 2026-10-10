@@ -1,6 +1,6 @@
 // invert(filter, task) → the minimal change that makes the task match ([INV-01]–[INV-24]).
 import {
-  isAll, isAny, isCondition, isNot, isRelRange, isRelValue, isSql, isUnder,
+  hasRawSql, isAll, isAny, isCondition, isNot, isRelRange, isRelValue, isUnder,
   type Condition, type Filter, type Literal, type Op,
 } from './ast';
 import type { CompileContext } from './compile';
@@ -28,7 +28,7 @@ const fail = (reason: string): never => {
 };
 
 export function invertFilter(filter: Filter, row: TaskRow, ctx: InvertContext): InvertResult {
-  if (containsSql(filter)) return { ok: false, reason: 'Filters with raw SQL can’t infer changes.' }; // [INV-17]
+  if (hasRawSql(filter)) return { ok: false, reason: 'Filters with raw SQL can’t infer changes.' }; // [INV-17]
   if (evaluateFilter(filter, row, ctx)) return { ok: true, changes: [] }; // [INV-01]
   try {
     const changes = merge(inv(filter, row, ctx));
@@ -42,9 +42,6 @@ export function invertFilter(filter: Filter, row: TaskRow, ctx: InvertContext): 
     throw e;
   }
 }
-
-const containsSql = (f: Filter): boolean =>
-  isSql(f) || (isAll(f) && f.all.some(containsSql)) || (isAny(f) && f.any.some(containsSql)) || (isNot(f) && containsSql(f.not));
 
 function inv(f: Filter, row: TaskRow, ctx: InvertContext): Change[] {
   if (evaluateFilter(f, row, ctx)) return []; // [INV-18]

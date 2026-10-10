@@ -45,6 +45,10 @@ export const isUnder = (f: Filter): f is { under: TaskId; includeSelf?: boolean 
 export const isSql = (f: Filter): f is { sql: string } => 'sql' in f;
 export const isCondition = (f: Filter): f is Condition => 'field' in f;
 
+/** Whether a raw SQL node appears anywhere in the filter ([INV-17]): a walk of the tree, never a text search (R-05). */
+export const hasRawSql = (f: Filter): boolean =>
+  isSql(f) || (isAll(f) && f.all.some(hasRawSql)) || (isAny(f) && f.any.some(hasRawSql)) || (isNot(f) && hasRawSql(f.not));
+
 export const isRelValue = (v: Value | undefined): v is { rel: RelDate | RelRange } =>
   typeof v === 'object' && v !== null && !Array.isArray(v) && 'rel' in v;
 

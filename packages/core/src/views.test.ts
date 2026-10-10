@@ -229,6 +229,25 @@ describe('drop and add rules', () => {
     expect(isDropTarget(t.ctx, schema, customView('#work | #vps', [{ field: 'tags', action: 'add', value: 'work' }]))).toBe(true);
   });
 
+  it('[DROP-07] the word "sql" in a filter is not raw SQL: such a view is a drop target and infers its rules (R-05)', async () => {
+    const schema = await t.schema();
+    expect(isDropTarget(t.ctx, schema, customView('#sql'))).toBe(true);
+    expect(isDropTarget(t.ctx, schema, customView('sql:"1"'))).toBe(false);
+    const id = await t.task({ title: 'x' });
+    const { results } = await drop(customView('#sql'), [id]);
+    expect(results[0]).toMatchObject({ outcome: 'changed' });
+    expect((await task(id)).tags).toEqual(['sql']);
+    let added = { id: '', changes: [] as unknown[] };
+    await inTx(t.ctx, async (tx) => {
+      added = await createTaskInViewTx(tx, t.ctx, schema, customView('#sql'), { title: 'new' });
+    });
+    expect((await task(added.id)).tags).toEqual(['sql']);
+    // A title rule can't be inferred, so explicit rules are checked against it, not skipped as raw SQL.
+    const titled = customView('title contains "sql"', [{ field: 'tags', action: 'add', value: 'x' }]);
+    expect(planViewRules(schema, titled, blankTaskRow(t.ctx), false)).toMatchObject({ ok: false });
+    expect(dropRuleProblems(t.ctx, schema, titled, [])).not.toEqual([]);
+  });
+
   it('[DROP-10] undoing a drop reverts all its changes in one transaction', async () => {
     await addMockProperties(t);
     const id = await t.task({ title: 'x', someday: true, status: 'done', do_date: '2026-10-01' });

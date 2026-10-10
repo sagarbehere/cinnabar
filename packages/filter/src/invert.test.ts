@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Filter } from './ast';
+import { hasRawSql, type Filter } from './ast';
 import type { TaskRow } from './evaluate';
 import { applyChanges, invertFilter } from './invert';
 import { parseFilter } from './parse';
@@ -106,6 +106,16 @@ describe('invert', () => {
   it('[INV-17] raw SQL is uninvertible', () => {
     expect(inv({ sql: 'estimate < 60' })).toEqual(uninvertible(/raw SQL/));
     expect(inv({ all: [{ field: 'status', op: 'eq', value: 'open' }, { sql: '1' }] })).toEqual(uninvertible(/raw SQL/));
+  });
+
+  it('[INV-17] raw SQL is found by walking the tree, anywhere in it, and only as a raw SQL node', () => {
+    expect(hasRawSql({ sql: '1' })).toBe(true);
+    expect(hasRawSql(text('open & !(#a | sql:"estimate < 60")'))).toBe(true);
+    // The word "sql" as a value, a tag or a property key is not raw SQL (R-05).
+    expect(hasRawSql(text('title contains "sql"'))).toBe(false);
+    expect(hasRawSql(text('#sql'))).toBe(false);
+    expect(hasRawSql({ field: 'sql', op: 'eq', value: 'sql' })).toBe(false);
+    expect(inv(text('#sql'))).toEqual({ ok: true, changes: [{ field: 'tags', action: 'add', value: 'sql' }] });
   });
 
   it('[INV-18] satisfied children of all contribute no change', () => {

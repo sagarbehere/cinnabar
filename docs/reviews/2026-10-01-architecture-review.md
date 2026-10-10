@@ -264,6 +264,7 @@ Severity: **structural** = will spread or block Phase 4; **debt**; **minor**.
   3. The two in the store go away entirely with R-15.
 - **Spec/ADR:** none.
 - **Tests:** [DROP-07]: a view `#sql` is a drop target, and `title contains "sql"` infers its add rules.
+- **Status:** done, 2026-10-10: `hasRawSql` in `packages/filter/src/ast.ts` (the promoted `containsSql`, used by the inverter too); all six call sites use it, the two in the store included (fixing the class now rather than waiting for R-15; each a one-for-one line). Signature `raw-sql-string-search` at zero. Tests: [INV-17] in `invert.test.ts`, [DROP-07] in `views.test.ts` (a `#sql` view is a drop target, takes drops and fills in new tasks; a real `sql:"1"` view isn't). The review's "`title contains "sql"` infers its add rules" doesn't hold: a title condition can't be inferred, so the test checks instead that such a view's explicit rules are now checked rather than skipped. Left for R-15: "matches unless the filter has raw SQL" is still written four times (`isDropTarget`, `createTaskInViewTx`, the store's `dropTargets` and `ruleCheck`); R-15's view-membership owner takes it (`views.ts` is over its size limit, so a helper there had to wait).
 
 #### R-06 The `tasks_v` column list exists three times, and a property key can silently shadow a column
 - **Severity:** structural (keys are permanent, and ADR 035 adds columns).
