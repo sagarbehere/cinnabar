@@ -16,8 +16,10 @@ import { choose } from './test-impact/choose';
 import { gather } from './test-impact/gather';
 import { budgetScale, FAST_BUDGET_SECONDS } from './test-impact/paths';
 import { appendRun, resultsFromReport, type TestResult } from './test-impact/runlog';
+import { waitForFullRun } from './test-impact/tier-lock';
 
 const repo = join(import.meta.dirname, '..');
+await waitForFullRun('verify:fast'); // ADR 065: never beside a full run on this machine
 const started = Date.now();
 const input = gather(repo);
 const choice = choose(input);

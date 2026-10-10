@@ -19,13 +19,14 @@ import { createHash } from 'node:crypto';
 import { existsSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, hostname } from 'node:os';
 import { join } from 'node:path';
-import { lastReviewDate, reportNames, reviewReminder } from './arch/periodic';
+import { lastReport, lastReviewDate, openFindings, reportNames, reviewReminder } from './arch/periodic';
 import { git } from './lib/git';
 import { REPORT_DAYS } from './lib/stats';
 import { checkEscapes, flakyTests, fullRunPlan, fullRunSteps, passedFullRuns, slowerTests, stepName } from './test-impact/analysis';
 import { SLOWER_FACTOR, SLOWER_MIN_MS } from './test-impact/paths';
 import { discardMap, promoteMap } from './test-impact/record';
 import { appendRun, readRuns, resultsFromReport, type RunRecord } from './test-impact/runlog';
+import { holdFullRunLock, waitForFullRun } from './test-impact/tier-lock';
 
 const here = git(['rev-parse', '--show-toplevel']);
 const sha = git(['rev-parse', `${process.argv[2] ?? 'HEAD'}^{commit}`]);
@@ -44,6 +45,10 @@ for (const passed of passedFullRuns(readRuns()).slice(0, 20)) {
   if (plan === 'unit') console.log(`verify:commit: only docs changed since ${passed.slice(0, 7)}, docs/spec among them: the unit tests and the spec and docs checks`);
   break; // the newest passed ancestor decides
 }
+
+// ADR 065: one full run at a time, and `verify:fast` waits while one runs.
+await waitForFullRun('verify:commit');
+holdFullRunLock(sha);
 
 if (!existsSync(join(dir, '.git'))) git(['clone', '-q', here, dir]);
 // Fetch from this checkout, so a commit that isn't pushed yet can be verified too.
@@ -101,6 +106,7 @@ for (const f of flakyTests([...runs, record], new Date())) {
 for (const s of slowerTests(record, runs, SLOWER_FACTOR, SLOWER_MIN_MS)) {
   console.log(`verify:commit: SLOWER: ${s.id} (${s.project}) “${s.title}” took ${(s.duration / 1000).toFixed(1)} s, usually ${(s.usual / 1000).toFixed(1)} s.`);
 }
-const reviewDue = reviewReminder(lastReviewDate(reportNames(here)), new Date().toISOString().slice(0, 10));
+const report = lastReport(here);
+const reviewDue = reviewReminder(lastReviewDate(reportNames(here)), new Date().toISOString().slice(0, 10), report ? openFindings(report) : 0);
 if (reviewDue) console.log(`verify:commit: REVIEW DUE: ${reviewDue}`);
 process.exit(passed ? 0 : 1);

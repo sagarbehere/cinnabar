@@ -2,7 +2,7 @@
  * The periodic architecture review (ADR 046, decision 5): at every phase exit, and every 7 days of
  * active work. Reports are `docs/reviews/YYYY-MM-DD-architecture-review.md`.
  */
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const REVIEW_EVERY_DAYS = 7;
@@ -19,9 +19,22 @@ export function daysBetween(from: string, to: string): number {
   return Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
 }
 
-/** A reminder when the last review is older than the interval (or there is none); null otherwise. */
-export function reviewReminder(last: string | null, today: string): string | null {
+/**
+ * [ADR 065] How many findings a review report still has open: its `#### R-nn` headings whose
+ * **Status:** line doesn't start with "done" (or that have none).
+ */
+export function openFindings(report: string): number {
+  const sections = report.split(/^#### R-\d+/m).slice(1);
+  return sections.filter((s) => !/^- \*\*Status:\*\* done\b/m.test(s)).length;
+}
+
+/**
+ * A reminder when the last review is older than the interval (or there is none); null otherwise, and
+ * null while the last review still has open findings (`open`): the next one waits until they are done (ADR 065).
+ */
+export function reviewReminder(last: string | null, today: string, open = 0): string | null {
   if (last === null) return 'no architecture review on record: run docs/reviews/prompt.md (ADR 046).';
+  if (open > 0) return null;
   const age = daysBetween(last, today);
   if (age < REVIEW_EVERY_DAYS) return null;
   return `the last architecture review was ${age} days ago (${last}): run docs/reviews/prompt.md (ADR 046, every ${REVIEW_EVERY_DAYS} days).`;
@@ -31,6 +44,12 @@ export function reviewReminder(last: string | null, today: string): string | nul
 export function phaseExitProblem(phaseBegan: string, lastReview: string | null): string | null {
   if (lastReview !== null && lastReview >= phaseBegan) return null;
   return `phase exit needs an architecture review dated ${phaseBegan} or later (docs/reviews/prompt.md); the last is ${lastReview ?? 'none'}`;
+}
+
+/** The text of the newest review report, if there is one. */
+export function lastReport(repo: string): string | null {
+  const last = lastReviewDate(reportNames(repo));
+  return last ? readFileSync(join(repo, 'docs/reviews', `${last}-architecture-review.md`), 'utf8') : null;
 }
 
 export function reportNames(repo: string): string[] {

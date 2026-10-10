@@ -27,7 +27,7 @@ Read this file when a session starts. The reviewer before each push checks that 
   - **Guidance change:** none to the rules. The shared helpers moved to `commands/kit.ts` and the Trash and Help commands to `commands/trash.ts`; `uiCommand`'s fifth parameter became `onlyWhen()` (the size rule for moved code). Net: `defaults.ts` 191 → 162 lines over.
 - **Issue:** the full run of `1751a30` failed on a flaky WebKit test (the app didn't load within 5 s), with four tests 3–4× slower: I had started a `verify:fast` (all E2E) for a docs commit while the full run was going. Re-run alone, it passed.
   - **Class:** the known lesson ("don't run `verify:fast` while a full run is going") broken, because nothing enforces it and a docs commit looked harmless (it ran everything: the diff from an old map holds code).
-  - **Guidance change:** **proposal to the owner:** `verify:commit` writes a lock file while it runs, and `verify:fast` waits for it (or says so and stops), so the load can't come from the other tier. Meanwhile: check for a running full run before any `verify:fast`, docs commits included.
+  - **Guidance change:** **proposal to the owner:** `verify:commit` writes a lock file while it runs, and `verify:fast` waits for it (or says so and stops), so the load can't come from the other tier. Meanwhile: check for a running full run before any `verify:fast`, docs commits included. **Accepted 2026-10-10 and done** (ADR 065: `verify:fast` waits; `scripts/test-impact/tier-lock.ts`).
 - **Commit:** this unit's commit (ADR 064).
 
 ## 2026-10-10: R-28 unit 3, an import is one undoable step (ADR 063)

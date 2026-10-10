@@ -204,7 +204,7 @@ describe('docs/architecture.md, the ownership map (ADR 046)', () => {
 });
 
 describe('periodic architecture reviews (ADR 046)', async () => {
-  const { daysBetween, lastReviewDate, phaseExitProblem, reviewReminder } = await import('./periodic');
+  const { daysBetween, lastReviewDate, openFindings, phaseExitProblem, reviewReminder } = await import('./periodic');
 
   it('lets a phase end only after a review dated on or after the day it began', () => {
     expect(phaseExitProblem('2026-10-01', '2026-10-01')).toBeNull();
@@ -219,6 +219,18 @@ describe('periodic architecture reviews (ADR 046)', async () => {
     expect(reviewReminder('2026-10-01', '2026-10-07')).toBeNull();
     expect(reviewReminder('2026-10-01', '2026-10-08')).toMatch(/7 days ago/);
     expect(reviewReminder(null, '2026-10-08')).toMatch(/no architecture review/);
+  });
+
+  it('stays quiet while the last review still has open findings, and counts them from their Status lines (ADR 065)', () => {
+    const report = [
+      '#### R-01 One', '- **Status:** done, 2026-10-02.', '- **Severity:** debt.',
+      '#### R-02 Two', '- **Status:** in progress (ADR 060).',
+      '#### R-03 Three', '- **Severity:** debt.',
+      '#### R-04 Four', '- **Status:** mostly done, 2026-10-02.',
+    ].join('\n');
+    expect(openFindings(report)).toBe(3); // in progress, no status, "mostly done"
+    expect(reviewReminder('2026-10-01', '2026-10-20', 3)).toBeNull();
+    expect(reviewReminder('2026-10-01', '2026-10-20', 0)).toMatch(/19 days ago/);
   });
 });
 

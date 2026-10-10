@@ -1,6 +1,6 @@
 # 046. Architecture rules, mechanical guard rails, and a review of every commit
 
-- Status: accepted (by owner, 2026-10-01, in conversation); decision 4 amended by ADR 047 (the review gate moves to `pre-push`, per unit of work, product code only). The owner chose three points: a review of every commit, a ratchet, and hard limits. They accepted the rest as written. Decision 8 was added the same day at their request: they asked for its two aims, and the agent wrote its mechanism, which the owner is shown at the end of the session.
+- Status: accepted (by owner, 2026-10-01, in conversation); decision 4 amended by ADR 047 (the review gate moves to `pre-push`, per unit of work, product code only); decision 5 (the 7-day periodic review) amended by ADR 065 (paused while the last review has open findings). The owner chose three points: a review of every commit, a ratchet, and hard limits. They accepted the rest as written. Decision 8 was added the same day at their request: they asked for its two aims, and the agent wrote its mechanism, which the owner is shown at the end of the session.
 - Date: 2026-10-01
 
 ## Context
@@ -165,7 +165,7 @@ Every commit that changes anything outside `docs/` is reviewed before it is made
 ### 5. Periodic architecture reviews
 
 - `docs/reviews/prompt.md` runs at every phase exit; `npm run phase:exit` checks that a report dated after the phase began exists.
-- It also runs every 7 days of active work. `progress.md` records the date of the last one, and `verify:commit` prints a reminder when it is overdue.
+- It also runs every 7 days of active work. `progress.md` records the date of the last one, and `verify:commit` prints a reminder when it is overdue. *(Amended by ADR 065: not while the last review still has open findings.)*
 - Its findings feed the ownership map, new guard rails and the baseline.
 
 ### 6. Tests as design pressure
