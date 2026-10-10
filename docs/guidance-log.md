@@ -17,6 +17,16 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-10: the WebKit slowdowns (ADR 066)
+
+- **Issue:** one WebKit test in about one full run in five took 4–6× its usual time. Traced to WebKit's networking process logging simulated faults, in clusters inside the slow stretches; 1.64.0 logs them too. Recorded beside SLOWER lines instead of chased further (ADR 066).
+  - **Class:** an environmental cost that looks like a regression in the test report.
+  - **Guidance change:** the full run names WebKit's faults beside SLOWER lines. Two habits from the investigation: (1) sample CPU with something that measures a rate (`ps -o pcpu`, or `top -l 2` and its second sample): `top -l 1` prints 0.0 for every process; (2) say "correlates with" until a change of the suspected cause changes the effect: the faults never reproduced on demand, so they are a lead, not a proven cause.
+- **Issue:** installing Playwright 1.64.0's WebKit in a scratch checkout deleted 1.63.0's from the shared browser cache (`~/Library/Caches/ms-playwright`), which the main and the full-run checkouts need. Restored with `npx playwright install webkit`.
+  - **Class:** an experiment sharing state with the real setup.
+  - **Guidance change:** for an experiment with another Playwright version, set `PLAYWRIGHT_BROWSERS_PATH` to a scratch folder so the shared cache isn't touched; after one, check `ls ~/Library/Caches/ms-playwright`.
+- **Commit:** this commit.
+
 ## 2026-10-10: the tiers' lock took three review passes (ADR 065)
 
 - **Issue:** the lock's first version checked and then wrote (two full runs could both start); the second took over a half-written lock; the third waited forever on a lock left empty by a run killed while writing it, and could crash on a lock removed between its existence check and its read.
