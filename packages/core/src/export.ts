@@ -1,7 +1,8 @@
 // JSON export and import of all synced data (docs/spec/data-model.md → Export and import).
-import { UnknownColumnError, type MutationOp, type Row, type TableName } from '@cinnabar/storage/adapter';
+import { UnknownColumnError, type Row, type TableName } from '@cinnabar/storage/adapter';
 import { APP_DISPLAY_NAME, EXPORT_FORMAT, LEGACY_EXPORT_FORMATS } from './app-info';
 import { CoreError, type CoreContext } from './context';
+import type { Tx } from './tx';
 
 export const SYNCED_TABLES: readonly TableName[] = ['property_def', 'sidebar_group', 'view', 'setting', 'task', 'task_tag', 'task_prop'];
 
@@ -59,16 +60,12 @@ export function importToastText(r: ImportResult): string {
 }
 
 /**
- * [EXP-08] Writes the import in one mutation; a file with fields this version doesn't know (from a
- * newer version) is refused whole, with a message that says which and what to do.
+ * [EXP-08] What an import's failure says: a file with fields this version doesn't know (from a newer
+ * version) is refused whole (the storage writes none of it), with a message that says which and what to do.
  */
-async function mutateImport(ctx: CoreContext, ops: MutationOp[]): Promise<void> {
-  try {
-    await ctx.storage.mutate(ops);
-  } catch (e) {
-    if (!(e instanceof UnknownColumnError)) throw e;
-    throw new CoreError(`This file was exported by a newer version of ${APP_DISPLAY_NAME} (it has fields this version doesn’t know: ${e.columns.join(', ')}). Update the app, then import again.`);
-  }
+export function importProblem(e: unknown): unknown {
+  if (!(e instanceof UnknownColumnError)) return e;
+  return new CoreError(`This file was exported by a newer version of ${APP_DISPLAY_NAME} (it has fields this version doesn’t know: ${e.columns.join(', ')}). Update the app, then import again.`);
 }
 
 /** A file's row as the values to write: without the id and the columns the storage writes itself (ADR 057). */
@@ -82,20 +79,20 @@ function importedValues(ctx: CoreContext, table: TableName, r: Row): Row {
 }
 
 /**
- * Imports an export, keeping ids. `empty` requires an account without tasks ([EXP-02]); `merge`
- * inserts missing rows and overwrites an existing row only with a newer one ([EXP-03], [EXP-05]).
+ * Imports an export into `tx`, keeping ids: one undo step ([EXP-07], ADR 063). `empty` requires an
+ * account without live tasks ([EXP-02]); `merge` inserts missing rows and overwrites an existing row
+ * only with a newer one ([EXP-03], [EXP-05]).
  */
-export async function importData(ctx: CoreContext, file: unknown, mode: 'empty' | 'merge'): Promise<ImportResult> {
+export async function importDataTx(tx: Tx, ctx: CoreContext, file: unknown, mode: 'empty' | 'merge'): Promise<ImportResult> {
   const data = file as Partial<ExportFile>;
   const format = String(data?.format);
   if ((format !== EXPORT_FORMAT && !LEGACY_EXPORT_FORMATS.includes(format)) || data.version !== 1 || typeof data.tables !== 'object' || data.tables === null) {
     throw new CoreError('This isn’t an export from this app (or it’s from a newer version).');
   }
   if (mode === 'empty') {
-    const [row] = await ctx.storage.query<{ n: number }>({ sql: 'SELECT count(*) AS n FROM task', params: [] });
+    const [row] = await ctx.storage.query<{ n: number }>({ sql: 'SELECT count(*) AS n FROM task WHERE isDeleted IS NOT 1', params: [] });
     if ((row?.n ?? 0) > 0) throw new CoreError('This account already has tasks; use merge instead.');
   }
-  const ops: MutationOp[] = [];
   let inserted = 0;
   let updated = 0;
   let skipped = 0;
@@ -120,12 +117,11 @@ export async function importData(ctx: CoreContext, file: unknown, mode: 'empty' 
         skipped++;
         continue;
       }
-      ops.push({ type: 'upsert', table, id, values: importedValues(ctx, table, r) });
+      tx.upsertKnown(table, id, importedValues(ctx, table, r), current);
       if (current) updated++;
       else inserted++;
     }
   }
-  if (ops.length) await mutateImport(ctx, ops);
   const counts = { tasks: live(data.tables.task), views: live(data.tables.view), properties: live(data.tables.property_def) };
   return { mode, inserted, updated, skipped, counts };
 }

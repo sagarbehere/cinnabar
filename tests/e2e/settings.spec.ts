@@ -80,7 +80,7 @@ test.describe('settings', () => {
     expect(file.suggestedFilename()).toBe(`${APP_DISPLAY_NAME.toLowerCase().replace(/\s+/g, '-')}-export-2026-09-27.json`);
   });
 
-  test('[EXP-06] importing into an empty account says how many tasks, views and properties came in', async ({ app: page, browser }) => {
+  test('[EXP-06] [EXP-07] importing into an empty account says how many tasks, views and properties came in; Undo takes them out', async ({ app: page, browser }) => {
     await page.keyboard.press(`${mod}+,`);
     const settings = page.getByRole('region', { name: 'Settings' });
     await settings.getByRole('button', { name: 'Data' }).click();
@@ -105,5 +105,12 @@ test.describe('settings', () => {
     await importFile(fresh, file);
     await expect(fresh.getByRole('status')).toContainText(`Imported ${live('task')} tasks, ${live('view')} views and ${live('property_def')} properties`);
     await expect(fresh.getByRole('status')).not.toContainText('updated');
+
+    // [EXP-07] Its Undo removes what it brought in, and the list shows it at once.
+    await fresh.keyboard.press('Escape'); // back to the list
+    await fresh.keyboard.press(`${mod}+4`); // Anytime: the fixture has tasks there
+    await expect(fresh.getByRole('treeitem').first()).toBeVisible();
+    await fresh.getByRole('status').getByRole('button', { name: 'Undo' }).click();
+    await expect(fresh.getByRole('treeitem')).toHaveCount(0);
   });
 });

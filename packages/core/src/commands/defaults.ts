@@ -5,30 +5,24 @@ import {
   applyViewToTasksTx, createSidebarGroupTx, createTaskInViewTx, createViewTx, deleteViewTx, getView, isDropTarget, loadViews,
   pinTaskAsViewTx, resetViewTx, restoreBuiltinViewsTx, updateViewTx, type View, type ViewInput,
 } from '../views';
-import { exportData, importData } from '../export';
+import { exportData } from '../export';
 import { changePropertyTypeTx, deletePropertyTx, renamePropertyKeyTx, updatePropertyTx, type PropertyEdit } from '../properties';
 import { setInheritedTx, setWeekStartTx } from '../settings';
 import {
-  completeTaskTx, createPropertyTx, createTaskTx, deleteTaskTx, emptyTrashTx, purgeTaskTx, restoreTaskTx, indentTx, inTx, moveTaskTx, openDescendantIds, outdentTx, planListDrop, reopenTaskTx, setFlagTx,
+  completeTaskTx, createPropertyTx, createTaskTx, deleteTaskTx, emptyTrashTx, purgeTaskTx, restoreTaskTx, indentTx, moveTaskTx, openDescendantIds, outdentTx, planListDrop, reopenTaskTx, setFlagTx,
   normalizeTag, setPropertyTx, setTagsTx, tagsOf, updateTaskTx, type DropPlacement, type NewProperty, type Position,
 } from '../tasks';
 import { descendantIds, getTask, queryTasks, type PropertyDef } from '../query';
 import { editTaskInRowTx, quickTaskFields, type QuickValues, type RowEdit } from '../quick-entry';
 import { deleteTagTx, renameTagTx, tagUsage } from '../tags';
-import type { Tx } from '../tx';
+import { runImport } from './import';
 import { CommandRegistry, type Command, type CommandContext, type RunContext } from './registry';
+import { undoable } from './undoable';
 
 const notEditing = (ctx: CommandContext) => !ctx.editing;
 const hasSelection = (ctx: CommandContext) => ctx.selection.length > 0;
 /** [CMD-09] Sibling reordering only in manually sorted views. */
 const manualSort = (ctx: CommandContext) => hasSelection(ctx) && ctx.view?.sort.kind === 'manual';
-
-/** Runs a transaction over the selection and records it as one undo step ([CMD-16]). */
-async function undoable(ctx: RunContext, label: string, fn: (tx: Tx) => Promise<void>): Promise<void> {
-  const set = await inTx(ctx.core, fn);
-  ctx.undo.push({ label, set });
-  if (set.forward.length) ctx.notify({ type: 'undoable', label });
-}
 
 /** [CMD-30] An undo label (and so its toast) that names the task: New task “Buy milk”. */
 const named = (what: string, title: string) => `${what} “${title}”`;
@@ -601,7 +595,7 @@ export function createDefaultRegistry(): CommandRegistry {
     id: 'data.import',
     title: 'Import data (JSON)',
     palette: false,
-    run: async (ctx, { file, mode }) => ctx.notify({ type: 'imported', ...(await importData(ctx.core, file, mode)) }),
+    run: runImport, // [EXP-07] one undo step (ADR 063)
   });
 
   add({

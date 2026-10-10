@@ -64,6 +64,7 @@
 | [060](060-undo-bookkeeping-and-toasts.md) | Undo bookkeeping (R-28): the plan, and the toast's Undo follows the undo history | accepted |
 | [061](061-commands-return-their-events.md) | Commands return their events; one function in core words the toast (R-28 unit 2) | accepted |
 | [062](062-removed-text-looks-like-shown-words.md) | The chooser's removed-text rule takes only words a person could see, matched as words | accepted |
+| [063](063-import-is-one-undoable-step.md) | An import is one undoable step (R-28 unit 3) | accepted |
 
 ## Rules
 

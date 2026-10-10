@@ -1,11 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import { EXPORT_FORMAT } from './app-info';
-import { exportData, importData, importToastText } from './export';
-import { getTask, queryTasks } from './query';
+import { createDefaultRegistry } from './commands/defaults';
+import { UndoStack } from './commands/undo';
+import type { CoreContext } from './context';
+import { exportData, importToastText, type ImportResult } from './export';
+import { getTask, loadSchema, queryTasks } from './query';
 import { setWeekStartTx } from './settings';
 import { inTx } from './tasks';
 import { addMockProperties, createTestCore, liveTasks, optionId, testClock } from './testing';
 import { builtinViewId, ensureBuiltinViews, getView, updateViewTx } from './views';
+
+const registry = createDefaultRegistry();
+/** Imports through the `data.import` command, the one write path (ADR 063); resolves to what it reports. */
+async function importData(ctx: CoreContext, file: unknown, mode: 'empty' | 'merge', undo = new UndoStack()): Promise<ImportResult> {
+  const events = await registry.run('data.import', { core: ctx, undo, selection: [], editing: false, schema: () => loadSchema(ctx) }, { file, mode });
+  const imported = events.find((e) => e.type === 'imported');
+  if (imported?.type !== 'imported') throw new Error('the import reported nothing');
+  return imported;
+}
+const undoOn = (ctx: CoreContext, undo: UndoStack, id: 'edit.undo' | 'edit.redo') =>
+  registry.run(id, { core: ctx, undo, selection: [], editing: false, schema: () => loadSchema(ctx) }, undefined);
+const tasksIn = async (ctx: CoreContext) => (await queryTasks(ctx, await loadSchema(ctx))).map((r) => r.title).sort();
 
 describe('export and import', () => {
   async function populated() {
@@ -151,5 +166,52 @@ describe('export and import', () => {
     const newer = { ...file, tables: { ...file.tables, task: file.tables.task!.map((r) => (r.id === project.id ? { ...r, title: 'From export', updatedAt: '2099-01-01T00:00:00.000Z' } : r)) } };
     expect((await importData(target.ctx, newer, 'merge')).updated).toBe(1);
     expect((await getTask(target.ctx, await target.schema(), String(project.id)))!.title).toBe('From export');
+  });
+
+  it('[EXP-07] an import is one undo step: Undo removes what it added and puts back what it replaced; Redo imports it again', async () => {
+    const source = await populated();
+    const file = await exportData(source.ctx);
+    const target = createTestCore();
+    await ensureBuiltinViews(target.ctx);
+    const before = await exportData(target.ctx);
+    const undo = new UndoStack();
+    await importData(target.ctx, file, 'empty', undo);
+    expect(undo.nextUndo).toBe('Imported 2 tasks, 7 views and 5 properties'); // [EXP-06]'s text is the undo label
+    expect(await tasksIn(target.ctx)).toEqual(['Child', 'Project']);
+    await undoOn(target.ctx, undo, 'edit.undo');
+    expect(await tasksIn(target.ctx)).toEqual([]);
+    const live = (f: typeof file) => Object.fromEntries(Object.entries(f.tables).map(([k, rows]) => [k, (rows ?? []).filter((r) => r.isDeleted !== 1).map((r) => r.id).sort()]));
+    expect(live(await exportData(target.ctx))).toEqual(live(before)); // the built-in views it replaced are back
+    await undoOn(target.ctx, undo, 'edit.redo');
+    expect(await tasksIn(target.ctx)).toEqual(['Child', 'Project']);
+  });
+
+  it('[EXP-07] [CMD-16] an edit, then a merge over the same task, then Undo twice: first the task as before the import, then as before the edit', async () => {
+    const source = await populated();
+    const file = await exportData(source.ctx);
+    const target = createTestCore({ clock: testClock(Date.UTC(2026, 8, 27, 12, 0, 0)) });
+    const undo = new UndoStack();
+    await importData(target.ctx, file, 'empty', undo);
+    const project = String(file.tables.task!.find((r) => r.title === 'Project')!.id);
+    await registry.run('task.rename', { core: target.ctx, undo, selection: [project], editing: false, schema: () => loadSchema(target.ctx) }, { title: 'Renamed here' });
+    const newer = { ...file, tables: { ...file.tables, task: file.tables.task!.map((r) => (r.id === project ? { ...r, title: 'From the file', updatedAt: '2099-01-01T00:00:00.000Z' } : r)) } };
+    await importData(target.ctx, newer, 'merge', undo);
+    const title = async () => (await getTask(target.ctx, await target.schema(), project))!.title;
+    expect(await title()).toBe('From the file');
+    await undoOn(target.ctx, undo, 'edit.undo');
+    expect(await title()).toBe('Renamed here');
+    await undoOn(target.ctx, undo, 'edit.undo');
+    expect(await title()).toBe('Project');
+  });
+
+  it('[EXP-02] [EXP-07] after undoing an import into an empty account, the same import into it works again', async () => {
+    const source = await populated();
+    const file = await exportData(source.ctx);
+    const target = createTestCore();
+    const undo = new UndoStack();
+    await importData(target.ctx, file, 'empty', undo);
+    await undoOn(target.ctx, undo, 'edit.undo');
+    await importData(target.ctx, file, 'empty', undo); // its rows are deleted now: the account counts as empty
+    expect(await tasksIn(target.ctx)).toEqual(['Child', 'Project']);
   });
 });

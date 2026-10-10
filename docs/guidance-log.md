@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-10: R-28 unit 3, an import is one undoable step (ADR 063)
+
+- **Issue:** `data.import` wrote with its own `storage.mutate`, outside any `Tx`, so it wasn't on the undo stack: a later ⌘Z could write an earlier command's old values over imported rows (Q17), against [CMD-16]. The empty-account check counted deleted tasks too.
+  - **Class:** a second write path beside the one every command uses (`docs/architecture.md` §3, "Change data"), justified by speed (one mutation for thousands of rows).
+  - **Guidance change:** import goes through `undoable()`; the speed concern is met inside the one path (`Tx.upsertKnown` takes originals the import already read, with a test that it makes no query) instead of beside it. Core tests import through the command (the helper in `export.test.ts`), so no test calls a write path the app doesn't. For a performance need that tempts a side path: make the one path fast enough for it.
+- **Commit:** this unit's commit (ADR 063).
+
 ## 2026-10-10: the chooser counted a test chosen twice as zero
 
 - **Issue:** `verify:fast` for R-28 unit 2 printed "0 of 184 end-to-end tests" and ran 184. `choose()` counted a whole file's tests minus those also chosen by line, then removed those from the line-chosen set, so a test chosen both ways counted zero. Nothing escaped (the files ran), but the 50% rule never fired and the log was wrong. It was there before ADR 058; ADR 058's helper fan-out chose whole files often enough to show it.

@@ -40,11 +40,26 @@ export class Tx {
     this.forward.push({ type: 'upsert', table, id, values });
   }
 
+  /**
+   * Like `upsert`, for a row the caller has already read (`current`, or undefined when it doesn't
+   * exist): its originals come from that, with no query (an import reads rows in chunks, ADR 063).
+   */
+  upsertKnown(table: TableName, id: string, values: Row, current: Row | undefined): void {
+    this.remember(table, id, current, [...Object.keys(values), 'isDeleted']);
+    this.forward.push({ type: 'upsert', table, id, values });
+  }
+
   private async capture(table: TableName, id: string, columns: string[]) {
+    if (this.originals.has(`${table}:${id}`)) return this.remember(table, id, undefined, columns);
+    const [row] = await this.ctx.storage.query({ sql: `SELECT * FROM ${table} WHERE id = ?`, params: [id] });
+    this.remember(table, id, row, columns);
+  }
+
+  /** Records a row's originals the first time it is touched (from `row` as read); later touches add columns. */
+  private remember(table: TableName, id: string, row: Row | undefined, columns: string[]) {
     const key = `${table}:${id}`;
     let original = this.originals.get(key);
     if (!original) {
-      const [row] = await this.ctx.storage.query({ sql: `SELECT * FROM ${table} WHERE id = ?`, params: [id] });
       original = { table, id, existed: row !== undefined, values: {} };
       this.originals.set(key, original);
       if (row) for (const [c, v] of Object.entries(row)) original.values[c] = v as SqlValue;

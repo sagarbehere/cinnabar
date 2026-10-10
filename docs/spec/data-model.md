@@ -134,11 +134,12 @@ Plain SQL common table expressions built from the current property definitions (
 ## Export and import
 
 - **[EXP-01]** Export writes all synced tables as JSON, versioned `{ "format": "cinnabar-export", "version": 1, ... }`. Import also accepts the earlier format name `codemastery-todos-export` (ADR 029). (phase 3)
-- **[EXP-02]** Import into an empty account restores all rows, keeping ids and each task's creation time: its `created_at`, or, in a file exported before [DATA-35], its `createdAt`. "Last updated" times become the import time. What the new account made for itself (built-in views, settings) is replaced by the file's rows, so edits to built-in views come back too. (phase 3)
+- **[EXP-02]** Import into an empty account restores all rows, keeping ids and each task's creation time: its `created_at`, or, in a file exported before [DATA-35], its `createdAt`. "Last updated" times become the import time. What the new account made for itself (built-in views, settings) is replaced by the file's rows, so edits to built-in views come back too. An account counts as empty when it has no tasks except deleted ones (in the Trash, or removed by undoing an import) (ADR 063). (phase 3)
 - **[EXP-03]** Import in merge mode into an existing account keeps ids. (phase 3)
 - **[EXP-04]** Export works fully offline. (phase 3)
 - **[EXP-05]** Export includes tasks in the Trash, but not tasks deleted forever ([DATA-37]) or their tags and property values. A merge import inserts rows that don't exist and updates an existing row only when the exported row is newer (by `updatedAt`, falling back to `createdAt`). (phase 3)
 - **[EXP-06]** After an import, a toast says what it brought in, in the user's terms. Into an empty account: "Imported 42 tasks, 9 views and 3 properties", counting the file's tasks, views (built-in ones included) and properties that aren't deleted; a kind with none is left out, except tasks. The rows the new account made for itself and the file replaced are not reported separately. A merge: "Merged: 3 added, 2 updated, 40 already up to date", counting rows of every table. (phase 3)
+- **[EXP-07]** An import is one undoable step ([CMD-16], ADR 063). Its toast ([EXP-06]) offers Undo. Undo puts back what the import changed and removes what it added; Redo imports it again. (phase 3)
 - **[EXP-08]** Import refuses a file whose rows have a column this version doesn't know (such as an export from a newer version): nothing is imported, and the message names the fields and says to update the app and import again. Nothing is dropped silently (the owner's choice, 2026-10-02). (phase 3)
 
 Export is the backup story alongside the relay. Deleted tasks can be restored from the Trash ([TREE-16]).
