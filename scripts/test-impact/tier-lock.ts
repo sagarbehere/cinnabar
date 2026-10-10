@@ -13,8 +13,14 @@ export interface FullRunLock {
 
 const lockFile = (): string => join(impactDir(), 'full-run.lock');
 
-/** The running full run the lock names, or null: none, unreadable, or its process is gone (a crashed run). */
-export function holder(text: string | null, alive: (pid: number) => boolean): FullRunLock | null {
+/** A full run takes under 15 minutes: a lock older than this was left by a crash, whatever process has its pid now. */
+const STALE_MS = 60 * 60_000;
+
+/**
+ * The running full run the lock names, or null: none, unreadable, its process gone (a crashed run),
+ * or older than an hour (a crash whose pid was reused).
+ */
+export function holder(text: string | null, alive: (pid: number) => boolean, now = Date.now()): FullRunLock | null {
   if (text === null) return null;
   let lock: Partial<FullRunLock>;
   try {
@@ -23,7 +29,7 @@ export function holder(text: string | null, alive: (pid: number) => boolean): Fu
     return null; // half-written while we read: the next poll sees it whole
   }
   if (typeof lock.pid !== 'number' || typeof lock.commit !== 'string' || typeof lock.startedAt !== 'string') return null;
-  return alive(lock.pid) ? (lock as FullRunLock) : null;
+  return alive(lock.pid) && now - Date.parse(lock.startedAt) < STALE_MS ? (lock as FullRunLock) : null;
 }
 
 /** Whether a process exists (signal 0 tests without sending anything). */
@@ -51,9 +57,24 @@ export async function waitForFullRun(who: string, o: { sleep?: (ms: number) => P
   }
 }
 
-/** Takes the lock for this process, and drops it when the process exits. */
-export function holdFullRunLock(commit: string): void {
-  writeFileSync(lockFile(), JSON.stringify({ pid: process.pid, commit, startedAt: new Date().toISOString() } satisfies FullRunLock));
+/**
+ * Takes the lock for this process, waiting while another full run holds it, and drops it when the
+ * process exits. Taking it is atomic (the file is created only if absent), so two full runs started
+ * together run one after the other.
+ */
+export async function acquireFullRunLock(commit: string, o: { sleep?: (ms: number) => Promise<void>; alive?: (pid: number) => boolean } = {}): Promise<void> {
+  const alive = o.alive ?? processAlive;
+  const mine = JSON.stringify({ pid: process.pid, commit, startedAt: new Date().toISOString() } satisfies FullRunLock);
+  for (;;) {
+    try {
+      writeFileSync(lockFile(), mine, { flag: 'wx' });
+      break;
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e;
+    }
+    if (holder(readLock(), alive)) await waitForFullRun('verify:commit', { ...o, alive });
+    else rmSync(lockFile(), { force: true }); // left by a crash: take it over
+  }
   process.on('exit', () => {
     if (holder(readLock(), () => true)?.pid === process.pid) rmSync(lockFile(), { force: true });
   });

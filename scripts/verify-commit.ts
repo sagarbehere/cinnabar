@@ -26,7 +26,7 @@ import { checkEscapes, flakyTests, fullRunPlan, fullRunSteps, passedFullRuns, sl
 import { SLOWER_FACTOR, SLOWER_MIN_MS } from './test-impact/paths';
 import { discardMap, promoteMap } from './test-impact/record';
 import { appendRun, readRuns, resultsFromReport, type RunRecord } from './test-impact/runlog';
-import { holdFullRunLock, waitForFullRun } from './test-impact/tier-lock';
+import { acquireFullRunLock } from './test-impact/tier-lock';
 
 const here = git(['rev-parse', '--show-toplevel']);
 const sha = git(['rev-parse', `${process.argv[2] ?? 'HEAD'}^{commit}`]);
@@ -47,8 +47,7 @@ for (const passed of passedFullRuns(readRuns()).slice(0, 20)) {
 }
 
 // ADR 065: one full run at a time, and `verify:fast` waits while one runs.
-await waitForFullRun('verify:commit');
-holdFullRunLock(sha);
+await acquireFullRunLock(sha);
 
 if (!existsSync(join(dir, '.git'))) git(['clone', '-q', here, dir]);
 // Fetch from this checkout, so a commit that isn't pushed yet can be verified too.
