@@ -118,6 +118,11 @@ export const SIGNATURES: Signature[] = [
   { id: 'literal-key-glyph', pattern: /[⌘⇧⌥⏎⌫⎋]/, scope: COMPONENTS, allowed: [], owner: 'formatKeys / the key-hint helper, from the command registry' },
   { id: 'timer-literal', pattern: /set(Timeout|Interval)\(.*,\s*\d+\s*\)|^\s*\}\s*,\s*\d{2,}\s*\)/, scope: PRODUCT, allowed: ['packages/ui/src/logic/timing.ts'], owner: 'a named constant in packages/ui/src/logic/timing.ts' },
   { id: 'catch-to-fallback', pattern: /\.catch\(\s*\(\s*\)\s*=>/, scope: PRODUCT, allowed: [], owner: 'report() for errors; an explicit check (e.g. viewNeedsRepair) for expected cases' },
+  {
+    id: 'command-id-list', pattern: /(?:new Set\(\[|\.includes\(|\[)\s*'(?:task|view|trash|help|edit|selection|settings|palette|detail|tag|tree|data|property|group)\.[\w.]+'\s*,\s*'(?:task|view|trash|help|edit|selection|settings|palette|detail|tag|tree|data|property|group)\./,
+    scope: ['apps/*/src/**/*.{ts,vue}', 'packages/ui/src/**/*.{ts,vue}'], allowed: [],
+    owner: "the command's own metadata (screen, lingers) in packages/core/src/commands/defaults.ts (ADR 064)",
+  },
   { id: 'store-state-assignment', pattern: /\bstore!?\.state\.[\w.?]+\s*=(?!=)/, scope: ['apps/*/src/**/*.vue'], allowed: [], owner: 'a store action or a command' },
   { id: 'e2e-wait-literal', pattern: /waitForTimeout\(\s*\d/, scope: E2E_SPECS, allowed: [E2E_HELPERS], owner: 'an intent-named wait in tests/e2e/support/timing.ts, or waiting for a condition' },
   { id: 'e2e-platform', pattern: /process\.platform/, scope: E2E_SPECS, allowed: [E2E_HELPERS], owner: 'mod in tests/e2e/support/keys.ts, shownKeys in tests/e2e/support/shown-keys.ts' },

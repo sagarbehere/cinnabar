@@ -1,0 +1,31 @@
+// What every command definition uses (ADR 064): the conditions, the label wording, the UI it calls,
+// and where it acts.
+import { CoreError } from '../context';
+import type { Command, CommandContext } from './registry';
+
+/** Registers a command; [CMD-31] one that can't run without arguments must stay out of the palette. */
+export type Add = <A>(c: Command<A> & ([undefined] extends [A] ? unknown : { palette: false })) => void;
+
+export const notEditing = (ctx: CommandContext) => !ctx.editing;
+export const hasSelection = (ctx: CommandContext) => ctx.selection.length > 0;
+
+/** [CMD-30] An undo label (and so its toast) that names the task: New task “Buy milk”. */
+export const named = (what: string, title: string) => `${what} “${title}”`;
+
+export const ui = (ctx: CommandContext) => {
+  if (!ctx.ui) throw new CoreError('This command needs the app’s user interface.');
+  return ctx.ui;
+};
+
+/** ADR 064: acts on the screen it is run from (the Trash, Help), not the list behind it. */
+export const stays = <C extends Command<never>>(c: C): C => ({ ...c, screen: 'stays' });
+/** ADR 064: goes somewhere else; its key works on every screen ([CMD-32]). */
+export const goes = <C extends Command<never>>(c: C): C => ({ ...c, screen: 'goes' });
+
+/** A command that only calls the app's UI. */
+export function uiCommand(id: string, title: string, keys: Command['keys'], run: (ctx: CommandContext) => void | Promise<void>): Command {
+  return { id, title, ...(keys ? { keys } : {}), run: async (ctx) => { await run(ctx); } };
+}
+
+/** The command, offered and runnable only when `when` holds. */
+export const onlyWhen = <C extends Command<never>>(when: (ctx: CommandContext) => boolean, c: C): C => ({ ...c, when });

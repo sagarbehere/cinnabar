@@ -386,6 +386,24 @@ describe('task commands', () => {
     expect(await childTitles(t, parent)).toEqual(['Book flights', 'Pack', 'Tip the driver']);
   });
 
+  it('[UI-46] every task command says whether a task it edits lingers (ADR 064)', () => {
+    const missing = registry.all().filter((c) => c.id.startsWith('task.') && c.lingers === undefined).map((c) => c.id);
+    expect(missing).toEqual([]);
+    const lingers = (id: string, args?: unknown) => {
+      const l = registry.get(id)?.lingers;
+      return typeof l === 'function' ? l(args) : l;
+    };
+    expect(['task.setDoDate', 'task.rename', 'task.setTags', 'task.indent'].map((id) => lingers(id))).toEqual([true, true, true, true]);
+    expect(['task.new', 'task.toggleComplete', 'task.delete', 'task.pinAsView'].map((id) => lingers(id))).toEqual([false, false, false, false]);
+    expect([lingers('task.moveTo', { task: 'p' }), lingers('task.moveTo', { view: 'v' })]).toEqual([true, false]);
+  });
+
+  it('[CMD-32] commands say where they act: on their own screen, elsewhere, or on the list (ADR 064)', () => {
+    const on = (screen: string | undefined) => registry.all().filter((c) => c.screen === screen).map((c) => c.id).sort();
+    expect(on('stays')).toEqual(['detail.close', 'edit.redo', 'edit.undo', 'help.filterSyntax', 'help.open', 'help.shortcuts', 'palette.open', 'selection.down', 'selection.up', 'trash.empty', 'trash.open', 'trash.purge', 'trash.restore']);
+    expect(on('goes')).toEqual(['settings.open', ...Array.from({ length: 9 }, (_, i) => `view.jump.${i + 1}`)]);
+  });
+
   it('a command resolves to the events it emitted, in order (ADR 061)', async () => {
     const events = await run('task.new', { title: 'Buy milk' });
     const milk = await taskByTitle(t, 'Buy milk');

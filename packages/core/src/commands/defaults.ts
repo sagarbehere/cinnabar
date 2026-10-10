@@ -9,7 +9,7 @@ import { exportData } from '../export';
 import { changePropertyTypeTx, deletePropertyTx, renamePropertyKeyTx, updatePropertyTx, type PropertyEdit } from '../properties';
 import { setInheritedTx, setWeekStartTx } from '../settings';
 import {
-  completeTaskTx, createPropertyTx, createTaskTx, deleteTaskTx, emptyTrashTx, purgeTaskTx, restoreTaskTx, indentTx, moveTaskTx, openDescendantIds, outdentTx, planListDrop, reopenTaskTx, setFlagTx,
+  completeTaskTx, createPropertyTx, createTaskTx, deleteTaskTx, indentTx, moveTaskTx, openDescendantIds, outdentTx, planListDrop, reopenTaskTx, setFlagTx,
   normalizeTag, setPropertyTx, setTagsTx, tagsOf, updateTaskTx, type DropPlacement, type NewProperty, type Position,
 } from '../tasks';
 import { descendantIds, getTask, queryTasks, type PropertyDef } from '../query';
@@ -17,24 +17,12 @@ import { editTaskInRowTx, quickTaskFields, type QuickValues, type RowEdit } from
 import { deleteTagTx, renameTagTx, tagUsage } from '../tags';
 import { runImport } from './import';
 import { CommandRegistry, type Command, type CommandContext, type RunContext } from './registry';
+import { goes, hasSelection, named, notEditing, onlyWhen, stays, ui, uiCommand, type Add } from './kit';
+import { addTrashAndHelp } from './trash';
 import { undoable } from './undoable';
 
-const notEditing = (ctx: CommandContext) => !ctx.editing;
-const hasSelection = (ctx: CommandContext) => ctx.selection.length > 0;
 /** [CMD-09] Sibling reordering only in manually sorted views. */
 const manualSort = (ctx: CommandContext) => hasSelection(ctx) && ctx.view?.sort.kind === 'manual';
-
-/** [CMD-30] An undo label (and so its toast) that names the task: New task “Buy milk”. */
-const named = (what: string, title: string) => `${what} “${title}”`;
-
-const ui = (ctx: CommandContext) => {
-  if (!ctx.ui) throw new CoreError('This command needs the app’s user interface.');
-  return ctx.ui;
-};
-
-function uiCommand(id: string, title: string, keys: Command['keys'], run: (ctx: CommandContext) => void | Promise<void>, when?: Command['when']): Command {
-  return { id, title, ...(keys ? { keys } : {}), ...(when ? { when } : {}), run: async (ctx) => { await run(ctx); } };
-}
 
 async function siblingNeighbour(ctx: CommandContext, id: string, direction: -1 | 1): Promise<Position | null> {
   const schema = await ctx.schema();
@@ -64,11 +52,11 @@ export async function moveToTargets(ctx: CommandContext): Promise<{ tasks: { id:
 export function createDefaultRegistry(): CommandRegistry {
   const r = new CommandRegistry();
   // [CMD-31] A command that can't run without arguments can't be offered in the palette.
-  const add = <A>(c: Command<A> & ([undefined] extends [A] ? unknown : { palette: false })) => r.register(c);
+  const add: Add = (c) => r.register(c);
   /** [CMD-31] Plain navigation keys stay out of the palette. */
   const keyOnly = (c: Command): Command => ({ ...c, palette: false });
 
-  add(uiCommand('palette.open', 'Command palette / quick find', [{ keys: 'Mod+K' }], (ctx) => ui(ctx).openPalette()));
+  add(stays(uiCommand('palette.open', 'Command palette / quick find', [{ keys: 'Mod+K' }], (ctx) => ui(ctx).openPalette())));
 
   // [CMD-10] In a view, the view's add rules fill in the new task.
   /** `position`: first or last among the top-level tasks ([CMD-29]); last when not given. */
@@ -87,12 +75,14 @@ export function createDefaultRegistry(): CommandRegistry {
   }
   add<{ title: string; position?: 'first' | 'last'; values?: QuickValues } | undefined>({
     id: 'task.new',
+    lingers: false,
     title: 'New task',
     keys: [{ keys: 'Mod+N' }],
     run: async (ctx, args) => (args?.title ? newTopLevel(ctx, args.title, args.position, args.values) : ui(ctx).promptNewTask('task')),
   });
   add<{ title: string; values?: QuickValues } | undefined>({
     id: 'task.newBelow',
+    lingers: false,
     title: 'New task at this level',
     keys: [{ keys: 'N', when: notEditing }],
     // [CMD-22] Under the same parent as the one selected task, below it or where the sort puts it; otherwise like ⌘N.
@@ -115,6 +105,7 @@ export function createDefaultRegistry(): CommandRegistry {
   });
   add<{ title: string; position?: 'first' | 'last'; values?: QuickValues } | undefined>({
     id: 'task.newSubtask',
+    lingers: false,
     title: 'New subtask',
     keys: [{ keys: 'Shift+N', when: notEditing }],
     when: (ctx) => ctx.selection.length === 1,
@@ -135,13 +126,14 @@ export function createDefaultRegistry(): CommandRegistry {
     },
   });
 
-  add(keyOnly(uiCommand('selection.down', 'Move selection down', [{ keys: 'ArrowDown' }, { keys: 'J', when: notEditing }], (ctx) => ui(ctx).moveSelection(1, false))));
-  add(keyOnly(uiCommand('selection.up', 'Move selection up', [{ keys: 'ArrowUp' }, { keys: 'K', when: notEditing }], (ctx) => ui(ctx).moveSelection(-1, false))));
+  add(stays(keyOnly(uiCommand('selection.down', 'Move selection down', [{ keys: 'ArrowDown' }, { keys: 'J', when: notEditing }], (ctx) => ui(ctx).moveSelection(1, false)))));
+  add(stays(keyOnly(uiCommand('selection.up', 'Move selection up', [{ keys: 'ArrowUp' }, { keys: 'K', when: notEditing }], (ctx) => ui(ctx).moveSelection(-1, false)))));
   add(keyOnly(uiCommand('selection.extendDown', 'Extend selection down', [{ keys: 'Shift+ArrowDown' }], (ctx) => ui(ctx).moveSelection(1, true))));
   add(keyOnly(uiCommand('selection.extendUp', 'Extend selection up', [{ keys: 'Shift+ArrowUp' }], (ctx) => ui(ctx).moveSelection(-1, true))));
 
   add<RowEdit | undefined>({
     id: 'task.rename',
+    lingers: true,
     title: 'Edit in the row',
     keys: [{ keys: 'Enter', when: notEditing }],
     when: (ctx) => ctx.selection.length === 1,
@@ -155,12 +147,13 @@ export function createDefaultRegistry(): CommandRegistry {
     },
   });
 
-  add(uiCommand('detail.open', 'Open detail pane', [{ keys: 'Space', when: notEditing }, { keys: 'Mod+ArrowDown' }], (ctx) => ui(ctx).openDetail(), hasSelection));
+  add(onlyWhen(hasSelection, uiCommand('detail.open', 'Open detail pane', [{ keys: 'Space', when: notEditing }, { keys: 'Mod+ArrowDown' }], (ctx) => ui(ctx).openDetail())));
   // [CMD-24] Esc closes the innermost open thing; with nothing open it clears the selection.
-  add(keyOnly(uiCommand('detail.close', 'Close, or clear the selection', [{ keys: 'Escape' }], (ctx) => ui(ctx).closeDetail())));
+  add(stays(keyOnly(uiCommand('detail.close', 'Close, or clear the selection', [{ keys: 'Escape' }], (ctx) => ui(ctx).closeDetail()))));
 
   add({
     id: 'task.indent',
+    lingers: true,
     title: 'Indent',
     // [CMD-12] Tab only when no text field is being edited.
     keys: [{ keys: 'Mod+]' }, { keys: 'Tab', when: notEditing }],
@@ -171,6 +164,7 @@ export function createDefaultRegistry(): CommandRegistry {
   });
   add({
     id: 'task.outdent',
+    lingers: true,
     title: 'Outdent',
     keys: [{ keys: 'Mod+[' }, { keys: 'Shift+Tab', when: notEditing }],
     when: hasSelection,
@@ -186,6 +180,7 @@ export function createDefaultRegistry(): CommandRegistry {
     add({
       // [CMD-09] Manual sort, one task (with none it used to fail; with several it moved only the first).
       id, title, keys: [{ keys }], when: (ctx) => manualSort(ctx) && ctx.selection.length === 1,
+      lingers: true,
       run: async (ctx) => {
         const target = ctx.selection[0] as string;
         const position = await siblingNeighbour(ctx, target, direction);
@@ -196,11 +191,12 @@ export function createDefaultRegistry(): CommandRegistry {
     });
   }
 
-  add(keyOnly(uiCommand('tree.expand', 'Expand', [{ keys: 'ArrowRight', when: notEditing }], (ctx) => ui(ctx).setExpanded(true), hasSelection)));
-  add(keyOnly(uiCommand('tree.collapse', 'Collapse', [{ keys: 'ArrowLeft', when: notEditing }], (ctx) => ui(ctx).setExpanded(false), hasSelection)));
+  add(keyOnly(onlyWhen(hasSelection, uiCommand('tree.expand', 'Expand', [{ keys: 'ArrowRight', when: notEditing }], (ctx) => ui(ctx).setExpanded(true)))));
+  add(keyOnly(onlyWhen(hasSelection, uiCommand('tree.collapse', 'Collapse', [{ keys: 'ArrowLeft', when: notEditing }], (ctx) => ui(ctx).setExpanded(false)))));
 
   add<{ subtasks?: 'all' | 'only-this' } | undefined>({
     id: 'task.toggleComplete',
+    lingers: false,
     title: 'Complete / reopen',
     keys: [{ keys: 'X', when: notEditing }, { keys: 'Mod+.' }],
     when: hasSelection,
@@ -236,6 +232,7 @@ export function createDefaultRegistry(): CommandRegistry {
 
   add<{ task: string | null } | { view: string } | undefined>({
     id: 'task.moveTo',
+    lingers: (args) => !(typeof args === 'object' && args !== null && 'view' in args), // a move to a view leaves it, and the drop's toast says so
     title: 'Move to…',
     keys: [{ keys: 'M', when: notEditing }],
     when: hasSelection,
@@ -266,6 +263,7 @@ export function createDefaultRegistry(): CommandRegistry {
   ] as const) {
     add<{ date: string | null } | undefined>({
       id, title, keys: [{ keys, when: notEditing }], when: hasSelection,
+      lingers: true,
       run: async (ctx, args) => {
         if (args === undefined) return ui(ctx).openPicker(field);
         await undoable(ctx, title, async (tx) => {
@@ -277,6 +275,7 @@ export function createDefaultRegistry(): CommandRegistry {
 
   add<{ tags: readonly string[] } | { toggle: string } | { add: readonly string[] } | undefined>({
     id: 'task.setTags',
+    lingers: true,
     title: 'Tags',
     keys: [{ keys: '#', when: notEditing }],
     when: hasSelection,
@@ -308,9 +307,11 @@ export function createDefaultRegistry(): CommandRegistry {
   ] as const) {
     add<{ key?: string; value: unknown } | { key?: string; toggle: string } | undefined>({
       id, title, keys: [{ keys, when: notEditing }], when: hasSelection,
+      lingers: true,
       run: async (ctx, args) => {
         const key = fixedKey ?? args?.key;
-        if (args === undefined || key === undefined) return ui(ctx).openPicker('property', fixedKey);
+        // Without a value, the picker: of the property's values when the key is known (a pane's field), else of properties.
+        if (args === undefined || key === undefined || !('value' in args || 'toggle' in args)) return ui(ctx).openPicker('property', key);
         const schema = await ctx.schema();
         if ('toggle' in args) {
           // [CMD-25] A multi-select option: add it to all, or remove it from all when every one has it.
@@ -334,6 +335,7 @@ export function createDefaultRegistry(): CommandRegistry {
 
   add<{ notes: string }>({
     id: 'task.setNotes',
+    lingers: true,
     title: 'Edit notes',
     palette: false,
     when: (ctx) => ctx.selection.length === 1,
@@ -342,6 +344,7 @@ export function createDefaultRegistry(): CommandRegistry {
 
   add({
     id: 'task.delete',
+    lingers: false,
     title: 'Delete task',
     keys: [{ keys: 'Backspace', when: notEditing }, { keys: 'Delete', when: notEditing }],
     when: hasSelection,
@@ -367,10 +370,11 @@ export function createDefaultRegistry(): CommandRegistry {
   });
   add(uiCommand('selection.all', 'Select all', [{ keys: 'Mod+A', when: notEditing }], (ctx) => ui(ctx).selectAll()));
 
-  add(uiCommand('view.editFilter', 'Edit view filter', [{ keys: '/', when: notEditing }], (ctx) => ui(ctx).editFilter(), (ctx) => ctx.view !== undefined));
-  add(uiCommand('view.quickFilter', 'Quick filter', [{ keys: 'F', when: notEditing }], (ctx) => ui(ctx).openQuickFilter(), (ctx) => ctx.view !== undefined)); // [UI-59]
+  add(onlyWhen((ctx) => ctx.view !== undefined, uiCommand('view.editFilter', 'Edit view filter', [{ keys: '/', when: notEditing }], (ctx) => ui(ctx).editFilter())));
+  add(onlyWhen((ctx) => ctx.view !== undefined, uiCommand('view.quickFilter', 'Quick filter', [{ keys: 'F', when: notEditing }], (ctx) => ui(ctx).openQuickFilter()))); // [UI-59]
   add({
     id: 'task.markProcessed',
+    lingers: true,
     title: 'Mark processed',
     keys: [{ keys: 'E', when: notEditing }],
     when: hasSelection,
@@ -381,6 +385,7 @@ export function createDefaultRegistry(): CommandRegistry {
   });
   add<{ field: 'inbox' | 'someday'; value: boolean | null }>({
     id: 'task.setFlag',
+    lingers: true,
     title: 'Set Inbox or Someday',
     palette: false,
     when: hasSelection,
@@ -400,12 +405,12 @@ export function createDefaultRegistry(): CommandRegistry {
     },
   });
   for (let n = 1; n <= 9; n++) {
-    add(keyOnly(uiCommand(`view.jump.${n}`, `Jump to pinned view ${n}`, [{ keys: `Mod+${n}` }], (ctx) => ui(ctx).jumpToPinnedView(n))));
+    add(goes(keyOnly(uiCommand(`view.jump.${n}`, `Jump to pinned view ${n}`, [{ keys: `Mod+${n}` }], (ctx) => ui(ctx).jumpToPinnedView(n)))));
   }
 
   // ---------------------------------------------------------------- views ([VIEW-05], Phase 3)
 
-  add(uiCommand('view.edit', 'Edit view…', undefined, (ctx) => ui(ctx).openViewEditor(ctx.view?.id ?? null), (ctx) => ctx.view !== undefined));
+  add(onlyWhen((ctx) => ctx.view !== undefined, uiCommand('view.edit', 'Edit view…', undefined, (ctx) => ui(ctx).openViewEditor(ctx.view?.id ?? null))));
   add(uiCommand('view.new', 'New view…', undefined, (ctx) => ui(ctx).openViewEditor(null)));
   add<{ id?: string; view: ViewInput }>({
     id: 'view.save',
@@ -456,6 +461,7 @@ export function createDefaultRegistry(): CommandRegistry {
   });
   add<{ groupId: string | null } | { newGroup: string } | undefined>({
     id: 'task.pinAsView',
+    lingers: false,
     title: 'Pin as view',
     when: (ctx) => ctx.selection.length === 1,
     run: async (ctx, args) => {
@@ -477,6 +483,7 @@ export function createDefaultRegistry(): CommandRegistry {
   });
   add<{ taskIds: string[]; targetId: string; placement: DropPlacement }>({
     id: 'task.dropOnTask',
+    lingers: true,
     title: 'Move by dragging',
     palette: false,
     run: async (ctx, { taskIds, targetId, placement }) => {
@@ -524,7 +531,7 @@ export function createDefaultRegistry(): CommandRegistry {
 
   // ---------------------------------------------------------------- settings and properties
 
-  add(uiCommand('settings.open', 'Settings…', [{ keys: 'Mod+,' }], (ctx) => ui(ctx).openSettings()));
+  add(goes(uiCommand('settings.open', 'Settings…', [{ keys: 'Mod+,' }], (ctx) => ui(ctx).openSettings())));
   add<{ field: string; inherited: boolean }>({
     id: 'settings.setInherited',
     title: 'Inherited by subtasks',
@@ -600,6 +607,7 @@ export function createDefaultRegistry(): CommandRegistry {
 
   add({
     id: 'edit.undo',
+    screen: 'stays',
     title: 'Undo',
     keys: [{ keys: 'Mod+Z' }],
     when: (ctx) => ctx.undo.canUndo,
@@ -607,57 +615,13 @@ export function createDefaultRegistry(): CommandRegistry {
   });
   add({
     id: 'edit.redo',
+    screen: 'stays',
     title: 'Redo',
     keys: [{ keys: 'Shift+Mod+Z' }],
     when: (ctx) => ctx.undo.canRedo,
     run: async (ctx) => void (await ctx.undo.redo(ctx.core.storage)),
   });
 
-  // ---------------------------------------------------------------- trash ([CMD-32], ADR 033)
-
-  const trashed = (ctx: CommandContext) => ctx.trash?.selected ?? null;
-  const titleOf = async (ctx: CommandContext, id: string) =>
-    String((await ctx.core.storage.query<{ title: string }>({ sql: 'SELECT title FROM task WHERE id = ?', params: [id] }))[0]?.title ?? '');
-  add(uiCommand('trash.open', 'Trash', undefined, (ctx) => ui(ctx).openTrash()));
-  add({
-    id: 'trash.restore',
-    title: 'Restore',
-    keys: [{ keys: 'R', when: notEditing }],
-    when: (ctx) => trashed(ctx) !== null,
-    run: async (ctx) => {
-      const id = trashed(ctx) as string;
-      await undoable(ctx, named('Restored', await titleOf(ctx, id)), (tx) => restoreTaskTx(tx, ctx.core, id)); // [TREE-16]
-    },
-  });
-  add({
-    id: 'view.restoreTask',
-    title: 'Restore task',
-    // [VIEW-17] The open view's task is in the Trash: put it back.
-    when: (ctx) => ctx.branch?.state === 'trash',
-    run: async (ctx) => {
-      const { id, title } = ctx.branch as { id: string; title: string };
-      await undoable(ctx, named('Restored', title), (tx) => restoreTaskTx(tx, ctx.core, id)); // [TREE-16]
-    },
-  });
-  add({
-    id: 'trash.purge',
-    title: 'Delete forever',
-    keys: [{ keys: 'Backspace', when: notEditing }, { keys: 'Delete', when: notEditing }],
-    when: (ctx) => trashed(ctx) !== null,
-    run: async (ctx) => {
-      const id = trashed(ctx) as string;
-      await undoable(ctx, `${named('Deleted', await titleOf(ctx, id))} forever`, (tx) => purgeTaskTx(tx, ctx.core, id)); // [TREE-17]
-    },
-  });
-  add({
-    id: 'trash.empty',
-    title: 'Empty trash',
-    when: (ctx) => ctx.trash !== undefined,
-    run: (ctx) => undoable(ctx, 'Emptied the Trash', (tx) => emptyTrashTx(tx, ctx.core)), // [TREE-17]
-  });
-
-  add(uiCommand('help.open', 'Help', undefined, (ctx) => ui(ctx).openHelp())); // [UI-60]
-  add(uiCommand('help.shortcuts', 'Keyboard shortcuts', [{ keys: '?', when: notEditing }], (ctx) => ui(ctx).showShortcuts()));
-  add(uiCommand('help.filterSyntax', 'Filter syntax', undefined, (ctx) => ui(ctx).showFilterSyntax(), (ctx) => ctx.view !== undefined)); // [UI-60]
+  addTrashAndHelp(add);
   return r;
 }

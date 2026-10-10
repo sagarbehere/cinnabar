@@ -1,0 +1,55 @@
+// The Trash's and Help's commands ([CMD-32], ADR 033, [UI-60]), and restoring a view's task from the Trash ([VIEW-17]).
+import { emptyTrashTx, purgeTaskTx, restoreTaskTx } from '../tasks';
+import { named, notEditing, onlyWhen, stays, ui, uiCommand, type Add } from './kit';
+import type { CommandContext } from './registry';
+import { undoable } from './undoable';
+
+export function addTrashAndHelp(add: Add): void {
+  const trashed = (ctx: CommandContext) => ctx.trash?.selected ?? null;
+  const titleOf = async (ctx: CommandContext, id: string) =>
+    String((await ctx.core.storage.query<{ title: string }>({ sql: 'SELECT title FROM task WHERE id = ?', params: [id] }))[0]?.title ?? '');
+  add(stays(uiCommand('trash.open', 'Trash', undefined, (ctx) => ui(ctx).openTrash())));
+  add({
+    id: 'trash.restore',
+    screen: 'stays',
+    title: 'Restore',
+    keys: [{ keys: 'R', when: notEditing }],
+    when: (ctx) => trashed(ctx) !== null,
+    run: async (ctx) => {
+      const id = trashed(ctx) as string;
+      await undoable(ctx, named('Restored', await titleOf(ctx, id)), (tx) => restoreTaskTx(tx, ctx.core, id)); // [TREE-16]
+    },
+  });
+  add({
+    id: 'view.restoreTask',
+    title: 'Restore task',
+    // [VIEW-17] The open view's task is in the Trash: put it back.
+    when: (ctx) => ctx.branch?.state === 'trash',
+    run: async (ctx) => {
+      const { id, title } = ctx.branch as { id: string; title: string };
+      await undoable(ctx, named('Restored', title), (tx) => restoreTaskTx(tx, ctx.core, id)); // [TREE-16]
+    },
+  });
+  add({
+    id: 'trash.purge',
+    screen: 'stays',
+    title: 'Delete forever',
+    keys: [{ keys: 'Backspace', when: notEditing }, { keys: 'Delete', when: notEditing }],
+    when: (ctx) => trashed(ctx) !== null,
+    run: async (ctx) => {
+      const id = trashed(ctx) as string;
+      await undoable(ctx, `${named('Deleted', await titleOf(ctx, id))} forever`, (tx) => purgeTaskTx(tx, ctx.core, id)); // [TREE-17]
+    },
+  });
+  add({
+    id: 'trash.empty',
+    screen: 'stays',
+    title: 'Empty trash',
+    when: (ctx) => ctx.trash !== undefined,
+    run: (ctx) => undoable(ctx, 'Emptied the Trash', (tx) => emptyTrashTx(tx, ctx.core)), // [TREE-17]
+  });
+
+  add(stays(uiCommand('help.open', 'Help', undefined, (ctx) => ui(ctx).openHelp()))); // [UI-60]
+  add(stays(uiCommand('help.shortcuts', 'Keyboard shortcuts', [{ keys: '?', when: notEditing }], (ctx) => ui(ctx).showShortcuts())));
+  add(stays(onlyWhen((ctx) => ctx.view !== undefined, uiCommand('help.filterSyntax', 'Filter syntax', undefined, (ctx) => ui(ctx).showFilterSyntax())))); // [UI-60]
+}

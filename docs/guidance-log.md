@@ -17,6 +17,19 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-10: R-28 unit 4, commands say how they behave (ADR 064)
+
+- **Issue:** the store treated commands by id in four places (`STAYS_ON_SCREEN`, `TRASH_KEYS`, `lingersAfterEdit`, the picker-kind map in `onPick`), so a new command had to be added to the right lists by hand; a new `task.*` command lingered unless someone listed it. The picker map also hid a literal property key (`prop.key === 'priority'`, Q18's class).
+  - **Class:** behaviour keyed to lists of ids kept away from the thing they describe.
+  - **Guidance change:** each command declares `screen` and `lingers`, with core tests (every `task.*` declares `lingers`; the screen sets); a picker remembers the command that opened it, and a pane's field runs its command by id, as recipe step 4 says; the signature `command-id-list` counts new lists of command ids in the app and ui (two reasoned exceptions: a menu's items, a hint's keys — lists to show, not behaviour; R-26 gives menus their owner).
+- **Issue:** the metadata made `defaults.ts` 25 lines longer, which the ratchet refused.
+  - **Class:** none new: the rule did its job.
+  - **Guidance change:** none to the rules. The shared helpers moved to `commands/kit.ts` and the Trash and Help commands to `commands/trash.ts`; `uiCommand`'s fifth parameter became `onlyWhen()` (the size rule for moved code). Net: `defaults.ts` 191 → 162 lines over.
+- **Issue:** the full run of `1751a30` failed on a flaky WebKit test (the app didn't load within 5 s), with four tests 3–4× slower: I had started a `verify:fast` (all E2E) for a docs commit while the full run was going. Re-run alone, it passed.
+  - **Class:** the known lesson ("don't run `verify:fast` while a full run is going") broken, because nothing enforces it and a docs commit looked harmless (it ran everything: the diff from an old map holds code).
+  - **Guidance change:** **proposal to the owner:** `verify:commit` writes a lock file while it runs, and `verify:fast` waits for it (or says so and stops), so the load can't come from the other tier. Meanwhile: check for a running full run before any `verify:fast`, docs commits included.
+- **Commit:** this unit's commit (ADR 064).
+
 ## 2026-10-10: R-28 unit 3, an import is one undoable step (ADR 063)
 
 - **Issue:** `data.import` wrote with its own `storage.mutate`, outside any `Tx`, so it wasn't on the undo stack: a later ⌘Z could write an earlier command's old values over imported rows (Q17), against [CMD-16]. The empty-account check counted deleted tasks too.

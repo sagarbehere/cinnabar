@@ -90,6 +90,7 @@ function dragHint(d: DragDeps, over: DragState['over']) {
     { text: over.drop.parentId ? 'Nest under' : 'Move to the top level' },
     ...(parentTitle ? [{ text: parentTitle, strong: true, joined: true }] : []),
     { text: d.view()?.sort.kind === 'fields' ? 'this view is sorted, so only the parent changes' : 'move left or right to change depth' },
+    // arch-exception(command-id-list): the commands whose keys the hint shows ([UI-19]), not behaviour keyed by id
     { text: `keyboard: ${['task.indent', 'task.outdent', 'task.moveUp', 'task.moveDown'].map(key).join(' ')}` },
     { text: 'Esc cancels' },
   ];

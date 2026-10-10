@@ -59,11 +59,6 @@ const BUILTIN_STYLE: Record<string, { icon: IconName; tone: string; filled?: boo
   all: { icon: 'list', tone: 'mute', counted: false }, // [VIEW-15]
 };
 
-/** Commands that act on the screen they're run from (the Trash, Help) instead of the list behind it. */
-const STAYS_ON_SCREEN = new Set(['palette.open', 'edit.undo', 'edit.redo', 'selection.up', 'selection.down', 'detail.close']);
-const staysOnScreen = (id: string) => STAYS_ON_SCREEN.has(id) || id.startsWith('trash.') || id.startsWith('help.');
-/** [CMD-32] The keys that work in the Trash: its own, moving, Esc, and the ones that go elsewhere. */
-const TRASH_KEYS = (id: string) => staysOnScreen(id) || id.startsWith('view.jump.') || id === 'settings.open';
 
 export async function createAppStore(o: AppOptions) {
   const core = createContext({ storage: o.storage, device: o.device, clock: o.clock });
@@ -100,8 +95,11 @@ export async function createAppStore(o: AppOptions) {
     /** [UI-31] Outline the keyboard cursor's row: after a key, not after a mouse click in the list. */
     showCursor: true,
     detailOpen: false,
-    /** An open picker, and the target it was opened for: what is picked in it acts on that (ADR 055). */
-    picker: null as { kind: PickerKind; key?: string; target: Target } | null,
+    /**
+     * An open picker, the target it was opened for (what is picked acts on that, ADR 055), and the
+     * command that opened it, which a pick runs (ADR 064); the palette runs the command picked.
+     */
+    picker: null as { kind: PickerKind; key?: string; target: Target; command?: string } | null,
     pickerTasks: [] as { id: string; title: string }[],
     pickerViews: [] as View[],
     tags: [] as string[],
@@ -454,7 +452,7 @@ export async function createAppStore(o: AppOptions) {
   };
 
   /** The UI actions a command calls, for its pinned target (ADR 055): none of them reads the live selection. */
-  const uiFor = (t: Target): UiActions => ({
+  const uiFor = (t: Target, command?: string): UiActions => ({
     openPalette: () => openPicker('palette', t),
     moveSelection: (delta, extend) => (state.screen === 'trash' ? moveInTrash(delta) : moveSelection(delta, extend)),
     openDetail: () => {
@@ -485,7 +483,7 @@ export async function createAppStore(o: AppOptions) {
       void tagUsage(core).then((u) => (state.tags = u.map((x) => x.tag))); // [CMD-43] for completing `#`
     },
     // P (priority) arrives with a fixed property: go straight to its values.
-    openPicker: (kind, key) => (kind === 'property' && key ? openPicker('property-value', t, key) : openPicker(kind, t)),
+    openPicker: (kind, key) => (kind === 'property' && key ? openPicker('property-value', t, { key, command }) : openPicker(kind, t, { command })),
     editFilter: () => openViewEditor(state.viewId, 'text'), // `/`: the filter as text
     jumpToPinnedView: async (n) => {
       const v = state.views.filter((x) => x.pinned)[n - 1];
@@ -501,7 +499,7 @@ export async function createAppStore(o: AppOptions) {
     promptNewTask: (kind) => startEntry(kind, t.selection),
     openViewEditor: (viewId, tab) => openViewEditor(viewId, tab),
     openSettings: (section) => openSettings(section),
-    pickSidebarGroup: () => openPicker('pin-group', t),
+    pickSidebarGroup: () => openPicker('pin-group', t, { command }),
     showTag: (tag) => showTag(tag),
     askCompleteSubtasks: (question) => void (state.ask = { ...question, target: t }),
   });
@@ -511,8 +509,8 @@ export async function createAppStore(o: AppOptions) {
   /** The target of something that belongs to these rows (row keys or task ids). */
   const on = (keys: readonly string[]): Target => onRows(now(), keys, taskOfKey);
 
-  /** A command's context, from its pinned target only (ADR 055). */
-  const context = (t: Target): CommandContext => {
+  /** A command's context, from its pinned target only (ADR 055); `command`: the one running, for the pickers it opens (ADR 064). */
+  const context = (t: Target, command?: string): CommandContext => {
     const branch = t.view && schema.value ? viewBranch(schema.value, t.view) : null; // [VIEW-17]
     return {
       core,
@@ -522,7 +520,7 @@ export async function createAppStore(o: AppOptions) {
       ...(branch ? { branch } : {}),
       editing: isEditing(),
       ...(t.trash ? { trash: t.trash } : {}), // [CMD-32]
-      ui: uiFor(t),
+      ui: uiFor(t, command),
       schema: async () => schema.value ?? loadSchema(core),
     };
   };
@@ -548,7 +546,7 @@ export async function createAppStore(o: AppOptions) {
       if (state.picker || state.editingId || state.entry || state.ask) return;
       const target = now(); // ADR 055: a key acts on what the keys and clicks before it left
       const command = registry.commandForKeys(keys, context(target));
-      if (command && state.screen === 'trash' && !TRASH_KEYS(command.id)) return; // [CMD-32] only the Trash's keys there
+      if (command && state.screen === 'trash' && !command.screen) return; // [CMD-32] only keys that act there or go elsewhere (ADR 064)
       return command ? runNow(command.id, { target }) : undefined;
     }, `Key ${keys}`);
   }
@@ -562,12 +560,12 @@ export async function createAppStore(o: AppOptions) {
   async function runNow(id: string, how: { args?: unknown; target: Target; rethrow?: boolean; entry?: EntryRow }) {
     const { args, target } = how;
     // A command for the list (from the palette or a key) first goes back to it from the Trash or Help.
-    if ((state.screen === 'trash' || state.screen === 'help') && !staysOnScreen(id)) closeScreen();
-    const matchedBefore = lingersAfterEdit(id, args) ? matchedInView() : [];
+    if ((state.screen === 'trash' || state.screen === 'help') && registry.get(id)?.screen !== 'stays') closeScreen();
+    const matchedBefore = lingers(id, args) ? matchedInView() : [];
     const viewBefore = state.viewId;
     try {
       const before = undo.version; // not nextUndo: two commands in a row can share a label
-      const events = await registry.run(id, context(target), args);
+      const events = await registry.run(id, context(target, id), args);
       showEvents(events);
       toasts.historyMoved(); // [UI-72] a toast whose Undo no longer applies goes
       if (matchedBefore.length && state.viewId === viewBefore && undo.version !== before) await lingerIfLeft(matchedBefore); // [UI-46]
@@ -819,6 +817,7 @@ export async function createAppStore(o: AppOptions) {
   const viewMenu = computed(() => {
     const ids = registry.available(context({ ...now(), selection: [] })).map((c) => c.id);
     const item = (id: string, separator = false) => ({ id, label: registry.get(id)?.title ?? id, ...(separator ? { separator } : {}) });
+    // arch-exception(command-id-list): the menu's items, in order ([UI-57]): which commands to show, not behaviour keyed by id; menus get their owner with R-26
     const items = ['view.edit', 'view.reset', 'view.unpin'].filter((id) => ids.includes(id)).map((id) => item(id));
     return ids.includes('view.delete') ? [...items, item('view.delete', true)] : items;
   });
@@ -904,7 +903,7 @@ export async function createAppStore(o: AppOptions) {
   // ---------------------------------------------------------------- pickers
 
   /** Opens a picker for a target: what is picked acts on it (ADR 055). */
-  async function openPicker(kind: PickerKind, target: Target, key?: string) {
+  async function openPicker(kind: PickerKind, target: Target, how: { key?: string; command?: string | undefined } = {}) {
     const ctx = context(target);
     if (kind === 'palette') {
       state.pickerTasks = (await o.storage.query<{ id: string; title: string }>({ sql: 'SELECT id, title FROM task WHERE isDeleted IS NOT 1 ORDER BY title LIMIT 5000', params: [] }));
@@ -917,14 +916,11 @@ export async function createAppStore(o: AppOptions) {
     } else if (['do_date', 'due_date', 'deadline', 'property-value'].includes(kind)) {
       state.settings.weekStart = await weekStart(core); // the calendar's first day ([UI-47])
     }
-    state.picker = key ? { kind, key, target } : { kind, target };
+    state.picker = { kind, target, ...(how.key ? { key: how.key } : {}), ...(how.command ? { command: how.command } : {}) };
   }
 
-  /** Opens the picker for a pane's field, on the pane's tasks (opening a picker changes nothing by itself). */
-  async function pickField(kind: 'do_date' | 'due_date' | 'deadline' | 'tags' | 'property', key?: string) {
-    if (kind === 'property' && key) await openPicker('property-value', now(), key);
-    else if (kind !== 'property') await openPicker(kind, now());
-  }
+  /** A pane's field runs its command on the pane's tasks, which opens the command's picker ([UI-61], ADR 064). */
+  const pickField = (command: string, key?: string) => run(command, key ? { key } : undefined);
 
   /** The one task the selection holds (the detail pane's), if it is one. */
   const oneTask = (ids: readonly string[]) => (ids.length === 1 ? state.rows.get(ids[0] as string) : undefined);
@@ -1045,10 +1041,11 @@ export async function createAppStore(o: AppOptions) {
     if (!p || !s) return;
     const [kind, ...rest] = value.split(':');
     const arg = rest.join(':');
+    const command = p.command as string; // every picker but the palette was opened by a command, which the pick runs (ADR 064)
     switch (p.kind) {
       case 'pin-group':
         state.picker = null;
-        await run('task.pinAsView', kind === 'new' ? { newGroup: arg } : { groupId: arg || null }, p.target);
+        await run(command, kind === 'new' ? { newGroup: arg } : { groupId: arg || null }, p.target);
         return;
       case 'palette':
         state.picker = null;
@@ -1064,22 +1061,22 @@ export async function createAppStore(o: AppOptions) {
       case 'due_date':
       case 'deadline':
         state.picker = null;
-        await run({ do_date: 'task.setDoDate', due_date: 'task.setDueDate', deadline: 'task.setDeadline' }[p.kind], { date: value === 'clear' ? null : value }, p.target);
+        await run(command, { date: value === 'clear' ? null : value }, p.target);
         return;
       case 'tags':
-        if (kind === 'tag') await run('task.setTags', { toggle: arg }, p.target); // [CMD-25] for one task or several
-        else if (kind === 'add') await run('task.setTags', { add: JSON.parse(arg) as string[] }, p.target); // [CMD-34]
+        if (kind === 'tag') await run(command, { toggle: arg }, p.target); // [CMD-25] for one task or several
+        else if (kind === 'add') await run(command, { add: JSON.parse(arg) as string[] }, p.target); // [CMD-34]
         return;
       case 'show-tag':
         state.picker = null;
-        await run('tag.show', { tag: value }, p.target); // [CMD-35]
+        await run(command, { tag: value }, p.target); // [CMD-35]
         return;
       case 'move':
         state.picker = null;
-        await run('task.moveTo', kind === 'view' ? { view: arg } : kind === 'top' ? { task: null } : { task: arg }, p.target);
+        await run(command, kind === 'view' ? { view: arg } : kind === 'top' ? { task: null } : { task: arg }, p.target);
         return;
       case 'property':
-        state.picker = { kind: 'property-value', key: value, target: p.target };
+        state.picker = { kind: 'property-value', key: value, target: p.target, command };
         return;
       case 'property-value': {
         const prop = s.properties.find((x) => x.key === p.key);
@@ -1087,7 +1084,7 @@ export async function createAppStore(o: AppOptions) {
         let next: unknown;
         if (value === 'clear') next = null;
         else if (kind === 'opt' && prop.type === 'multi_select') {
-          await run('task.setProperty', { key: prop.key, toggle: arg }, p.target); // [CMD-25]
+          await run(command, { key: prop.key, toggle: arg }, p.target); // [CMD-25]
           return;
         } else if (kind === 'opt') next = arg;
         else if (prop.type === 'duration') {
@@ -1097,7 +1094,7 @@ export async function createAppStore(o: AppOptions) {
         else if (prop.type === 'date') next = value;
         else next = arg;
         if (prop.type !== 'multi_select') state.picker = null;
-        await run(prop.key === 'priority' ? 'task.setPriority' : 'task.setProperty', { key: prop.key, value: next }, p.target);
+        await run(command, { key: prop.key, value: next }, p.target);
         return;
       }
     }
@@ -1182,13 +1179,10 @@ export async function createAppStore(o: AppOptions) {
     await loadOutline();
   }
 
-  /**
-   * [UI-46] Edits made in the view linger; moving a task to another view, deleting it, creating
-   * or completing one (handled on their own), undo and view or settings changes don't.
-   */
-  function lingersAfterEdit(id: string, args: unknown): boolean {
-    if (!id.startsWith('task.') || ['task.new', 'task.newBelow', 'task.newSubtask', 'task.toggleComplete', 'task.delete', 'task.pinAsView'].includes(id)) return false;
-    return !(id === 'task.moveTo' && typeof args === 'object' && args !== null && 'view' in args);
+  /** [UI-46] Whether a task this command edits lingers when it stops matching: the command says (ADR 064). */
+  function lingers(id: string, args: unknown): boolean {
+    const declared = registry.get(id)?.lingers;
+    return typeof declared === 'function' ? declared(args) : declared === true;
   }
 
   /** The tasks the view shows as matches, done ones included when it lists them (not lingering ones). */

@@ -14,7 +14,7 @@
 | [010](010-hermes-full-replica.md) | Hermes runs as a full replica on the VPS | accepted |
 | [011](011-relay-behind-cloudflare-bypass.md) | Relay on its own hostname with a Cloudflare Access Bypass policy | accepted |
 | [012](012-paper-visual-direction.md) | Visual direction "Paper" | accepted |
-| [013](013-command-registry.md) | Keyboard: a single command registry | accepted; amended by 061 |
+| [013](013-command-registry.md) | Keyboard: a single command registry | accepted; amended by 061, 064 |
 | [014](014-evolu-spike-results.md) | Evolu spike results (gates G1–G6) | accepted; amended by 049 |
 | [015](015-npm-workspaces-instead-of-pnpm.md) | npm workspaces instead of pnpm | accepted |
 | [016](016-iphone-as-pwa.md) | iPhone ships as a PWA, not a Tauri iOS app (amends 001) | accepted |
@@ -65,6 +65,7 @@
 | [061](061-commands-return-their-events.md) | Commands return their events; one function in core words the toast (R-28 unit 2) | accepted |
 | [062](062-removed-text-looks-like-shown-words.md) | The chooser's removed-text rule takes only words a person could see, matched as words | accepted |
 | [063](063-import-is-one-undoable-step.md) | An import is one undoable step (R-28 unit 3) | accepted |
+| [064](064-commands-say-how-they-behave.md) | Commands say how they behave on screen; the store reads that, not lists of ids (R-28 unit 4) | accepted |
 
 ## Rules
 

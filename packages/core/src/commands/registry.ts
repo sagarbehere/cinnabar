@@ -94,6 +94,14 @@ export interface Command<Args = void> {
   when?: (ctx: CommandContext) => boolean;
   /** [CMD-31] `false` keeps it out of the palette (it needs input, or it's a plain navigation key). */
   palette?: false;
+  /**
+   * Where it acts (ADR 064): `'stays'` on the screen it is run from (the Trash, Help); `'goes'`
+   * somewhere else, and its key works on every screen ([CMD-32]); absent, on the list, which a
+   * command from the Trash or Help first goes back to.
+   */
+  screen?: 'stays' | 'goes';
+  /** [UI-46] Whether a task it edits lingers when it stops matching the view (ADR 064); every `task.*` command declares it. */
+  lingers?: boolean | ((args: Args) => boolean);
   run(ctx: RunContext, args: Args): Promise<void>;
 }
 

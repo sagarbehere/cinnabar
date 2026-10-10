@@ -66,6 +66,18 @@ describe('ownership signatures (ADR 046)', () => {
     expect(signaturesFor('tests/e2e/support/device.ts', sig)).toEqual([]);
   });
 
+  it('a list of command ids in the app or ui is flagged; one id, or an id map for key hints, is not (ADR 064)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'command-id-list');
+    const text = [
+      "const STAYS = new Set(['palette.open', 'edit.undo']);",
+      "if (['task.new', 'task.delete'].includes(id)) return;",
+      "run('task.rename', edit);",
+      "const FIELD_COMMAND = { do_date: 'task.setDoDate', due_date: 'task.setDueDate' };",
+      "return [item('task.moveTo'), item('task.delete')];",
+    ].join('\n');
+    expect(scanFile('apps/app/src/store.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
+  });
+
   it('a doc comment right after another is flagged: one has lost its declaration (found three times on 2026-10-02)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'stacked-doc-comment');
     const text = ['/** A. */', '/** B. */', 'const b = 1;', '/**', ' * C.', ' */', '/** C2. */', 'const c = 1;', '  /** D. */', '  d: 1,', '  /** E. */', '  e: 2,'].join('\n');

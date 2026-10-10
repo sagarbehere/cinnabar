@@ -54,22 +54,21 @@
     "packages/storage/src/evolu/sql-parts.ts": 1
   },
   "eslint/max-lines": {
-    "apps/app/src/store.ts": 989,
-    "packages/core/src/commands/defaults.ts": 191,
+    "apps/app/src/store.ts": 984,
+    "packages/core/src/commands/defaults.ts": 162,
     "packages/core/src/views.ts": 92,
     "packages/ui/src/components/TaskList.vue": 42,
     "packages/ui/src/components/ViewEditor.vue": 368
   },
   "eslint/max-lines-per-function": {
-    "apps/app/src/store.ts": 1313,
-    "packages/core/src/commands/defaults.ts": 479,
+    "apps/app/src/store.ts": 1312,
+    "packages/core/src/commands/defaults.ts": 458,
     "packages/core/src/quick-entry.ts": 148,
     "packages/filter/src/compile.ts": 6,
     "packages/filter/src/validate.ts": 15,
     "packages/storage/src/sqlite-adapter.ts": 23
   },
   "eslint/max-params": {
-    "packages/core/src/commands/defaults.ts": 1,
     "packages/core/src/display.ts": 2,
     "packages/core/src/properties.ts": 4,
     "packages/core/src/query.ts": 1,
@@ -126,7 +125,6 @@
     "packages/ui/src/components/ViewSettings.vue": 1
   },
   "owner/literal-property-key": {
-    "apps/app/src/store.ts": 1,
     "packages/core/src/commands/defaults.ts": 1,
     "packages/ui/src/components/PropertyEditor.vue": 2
   },
@@ -215,7 +213,7 @@
   "tests/e2e-only-spec-id": {
     "docs/spec/commands.md": 6,
     "docs/spec/properties.md": 3,
-    "docs/spec/ui.md": 33
+    "docs/spec/ui.md": 32
   },
   "unused/dependencies": {
     "apps/app/package.json": 1

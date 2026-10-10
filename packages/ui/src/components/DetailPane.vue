@@ -29,7 +29,8 @@ const props = defineProps<{ task: DetailTask; breadcrumb: string[]; properties: 
 const emit = defineEmits<{
   /** ADR 055: with the id of the task it was typed for, so it is saved there whatever is selected by then. */
   update: [id: string, field: 'title' | 'notes', value: string];
-  pick: [kind: 'do_date' | 'due_date' | 'deadline' | 'tags' | 'property', key?: string];
+  /** A field runs its command (the one its hint names), which opens its picker (ADR 064). */
+  pick: [command: string, key?: string];
   'set-property': [key: string, value: unknown];
   'toggle-complete': [];
   /** Sets the task's own yes/no value; null inherits again. */
@@ -109,19 +110,19 @@ const hint = useKeyHint(); // [UI-61]
 
     <div class="fields">
       <FieldRow label="Do date">
-        <button type="button" class="value" :title="hint('Do date', 'task.setDoDate')" @click="emit('pick', 'do_date')">
+        <button type="button" class="value" :title="hint('Do date', 'task.setDoDate')" @click="emit('pick', 'task.setDoDate')">
           <template v-if="when(task.do_date)"><Icon v-if="task.do_date === today" name="star" :size="14" filled class="star" />{{ when(task.do_date) }}</template>
           <span v-else class="placeholder">Add date</span>
         </button>
       </FieldRow>
       <FieldRow label="Due">
-        <button type="button" class="value" :title="hint('Due date', 'task.setDueDate')" @click="emit('pick', 'due_date')">
+        <button type="button" class="value" :title="hint('Due date', 'task.setDueDate')" @click="emit('pick', 'task.setDueDate')">
           <template v-if="task.due_date">{{ when(task.due_date) }}</template><span v-else class="placeholder">Add due date</span>
           <span v-if="task.inherited?.due_date" class="from">from {{ task.inherited.due_date }}</span>
         </button>
       </FieldRow>
       <FieldRow label="Deadline">
-        <button type="button" class="value" :title="hint('Deadline', 'task.setDeadline')" @click="emit('pick', 'deadline')">
+        <button type="button" class="value" :title="hint('Deadline', 'task.setDeadline')" @click="emit('pick', 'task.setDeadline')">
           <span v-if="task.deadline" class="red">{{ when(task.deadline) }}</span><span v-else class="placeholder">Add deadline</span>
           <span v-if="task.inherited?.deadline" class="from">from {{ task.inherited.deadline }}</span>
         </button>
@@ -144,11 +145,11 @@ const hint = useKeyHint(); // [UI-61]
         <!-- [UI-66] Each tag is a link to its tasks; "+" (or "Add tags") opens the tag picker. -->
         <span v-if="task.tags.length" class="tags">
           <button v-for="t in task.tags" :key="t" type="button" class="tag" :title="`Show tasks tagged #${t}`" @click="emit('tag', t)">#{{ t }}</button>
-          <button type="button" class="add-tag" aria-label="Add or remove tags" :title="hint('Add or remove tags', 'task.setTags')" @click="emit('pick', 'tags')">
+          <button type="button" class="add-tag" aria-label="Add or remove tags" :title="hint('Add or remove tags', 'task.setTags')" @click="emit('pick', 'task.setTags')">
             <Icon name="plus" :size="14" />
           </button>
         </span>
-        <button v-else type="button" class="value" :title="hint('Tags', 'task.setTags')" @click="emit('pick', 'tags')">
+        <button v-else type="button" class="value" :title="hint('Tags', 'task.setTags')" @click="emit('pick', 'task.setTags')">
           <span class="placeholder">Add tags</span>
         </button>
       </FieldRow>
@@ -160,7 +161,7 @@ const hint = useKeyHint(); // [UI-61]
     </div>
     <div class="fields">
       <FieldRow v-for="p in properties" :key="p.key" :label="p.name">
-        <PropertyEditor :field="p" @set="(v) => emit('set-property', p.key, v)" @pick="emit('pick', 'property', p.key)" />
+        <PropertyEditor :field="p" @set="(v) => emit('set-property', p.key, v)" @pick="emit('pick', 'task.setProperty', p.key)" />
       </FieldRow>
     </div>
 

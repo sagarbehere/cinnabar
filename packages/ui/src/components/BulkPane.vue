@@ -16,7 +16,8 @@ export interface BulkField {
 
 defineProps<{ count: number; fields: readonly BulkField[]; properties: readonly (PropertyField & { mixed: boolean })[]; allDone: boolean }>();
 const emit = defineEmits<{
-  pick: [kind: BulkField['kind'] | 'property', key?: string];
+  /** A field runs its command (the one its hint names), which opens its picker (ADR 064). */
+  pick: [command: string, key?: string];
   'set-property': [key: string, value: unknown];
   complete: [];
   move: [];
@@ -36,7 +37,7 @@ const FIELD_COMMAND = { do_date: 'task.setDoDate', due_date: 'task.setDueDate', 
 
     <div class="fields">
       <FieldRow v-for="f in fields" :key="f.kind" :label="f.label">
-        <button type="button" class="value" :class="{ empty: !f.text && !f.mixed }" :title="hint(f.label, FIELD_COMMAND[f.kind])" @click="emit('pick', f.kind)">
+        <button type="button" class="value" :class="{ empty: !f.text && !f.mixed }" :title="hint(f.label, FIELD_COMMAND[f.kind])" @click="emit('pick', FIELD_COMMAND[f.kind])">
           {{ f.mixed ? 'Mixed' : (f.text ?? `Add ${f.label.toLowerCase()}`) }}
         </button>
       </FieldRow>
@@ -49,7 +50,7 @@ const FIELD_COMMAND = { do_date: 'task.setDoDate', due_date: 'task.setDueDate', 
           :field="p.mixed ? { ...p, value: null, display: null } : p"
           :mixed="p.mixed"
           @set="(v) => emit('set-property', p.key, v)"
-          @pick="emit('pick', 'property', p.key)"
+          @pick="emit('pick', 'task.setProperty', p.key)"
         />
       </FieldRow>
     </div>
