@@ -151,6 +151,11 @@ describe('choosing end-to-end tests (ADR 042)', () => {
     expect(choose(input(code, { mapAge: null })).mode).toBe('all');
   });
 
+  it('a test chosen both by its line and with its whole file counts once, not zero (found 2026-10-10: "0 of 184")', () => {
+    const c = choose(input([change('apps/app/src/store.ts', [hunk(15, ['x'], ['y'])]), change('tests/e2e/a.spec.ts', [hunk(1, ['a'], ['b'])])]));
+    expect(c).toMatchObject({ mode: 'some', files: ['tests/e2e/a.spec.ts'], tests: [], chosen: 2 });
+  });
+
   it('more than half the suite runs everything', () => {
     const c = choose(input([change('apps/app/src/store.ts', [hunk(10, ['x'], ['y']), hunk(105, ['x'], ['y'])]), change('tests/e2e/c.spec.ts', [hunk(1, ['a'], ['b'])])]));
     expect(c.mode).toBe('all'); // 4 of 7

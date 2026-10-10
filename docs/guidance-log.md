@@ -17,6 +17,16 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-10: the chooser counted a test chosen twice as zero
+
+- **Issue:** `verify:fast` for R-28 unit 2 printed "0 of 184 end-to-end tests" and ran 184. `choose()` counted a whole file's tests minus those also chosen by line, then removed those from the line-chosen set, so a test chosen both ways counted zero. Nothing escaped (the files ran), but the 50% rule never fired and the log was wrong. It was there before ADR 058; ADR 058's helper fan-out chose whole files often enough to show it.
+  - **Class:** a count built from two overlapping sets by subtracting one from the other, then mutating it.
+  - **Guidance change:** `chosen` counts each map test once (in a chosen file, or chosen itself), with a test of a test chosen both ways. For any count over overlapping sources: count the union directly.
+- **Issue (seen, not changed):** the same run chose every spec because the removed code held the string `'set'`, and `fixtures.ts` contains "set" inside `resetOnNavigation`; every spec loads it. The removed-text rule (`textsIn`, `byRemovedText`) takes any quoted string of three letters from a `.ts` change and matches it as a substring.
+  - **Class:** a heuristic whose matching is far looser than what it stands for (text a test finds an element by).
+  - **Guidance change:** **proposal to the owner:** take removed texts from `.ts` files only when they look like words shown to a person (a space or a capital letter, or 5+ characters), and match them as whole words. It is safe either way; today it only runs more.
+- **Commit:** this commit.
+
 ## 2026-10-10: R-28 unit 2, commands return their events (ADR 061)
 
 - **Issue:** a command's results reached the code after it through a callback that set module variables (`createdId`, `createdNote`, `submittedEntry`), and each event set the toast as it arrived, so the order of events decided the text. A variable left set by a failed run was read by the next (a failed entry-row submit would stop the next new task from being selected). The drop wording sat in ui, though spec wording is core's.

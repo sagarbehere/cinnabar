@@ -305,9 +305,9 @@ export function choose(input: ChooseInput): Choice {
   }
   byRemovedText(p, input);
 
-  const fileTests = map.tests.filter((t) => p.files.has(t.file) && !p.tests.has(t.id)).length;
+  // Every map test that runs, once: in a whole file, or chosen by itself (a test can be both).
+  const chosen = map.tests.filter((t) => p.files.has(t.file) || p.tests.has(t.id)).length;
   for (const t of map.tests) if (p.files.has(t.file)) p.tests.delete(t.id);
-  const chosen = p.tests.size + fileTests;
   if (chosen > total * MAX_SHARE) return all(`${chosen} of ${total} tests chosen (more than ${Math.round(MAX_SHARE * 100)}%)`, p.reasons);
   if (p.tests.size === 0 && p.files.size === 0) return { mode: 'none', tests: [], files: [], chosen: 0, total, visual, reasons: [...p.reasons, 'no end-to-end test runs the changed code'] };
   return { mode: 'some', tests: [...p.tests].sort(), files: [...p.files].sort(), chosen, total, visual, reasons: p.reasons };
