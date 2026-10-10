@@ -1,3 +1,4 @@
+import { INHERITABLE_FIELDS } from '@cinnabar/filter';
 import { SCHEMA, type MutationOp, type Row } from '@cinnabar/storage';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createPropertyTx, inTx } from './tasks';
@@ -35,6 +36,15 @@ describe('tasks_v', () => {
     for (const column of Object.keys(SCHEMA.task)) expect(row).toHaveProperty(column);
     const [stored] = await storedRows(t, 'task', { id: id('a') }); // the storage's own creation column, under its spec name
     expect(row).toMatchObject({ title: 'a', do_date: '2026-09-27', created_by: 'mac-studio', created_at: stored?.[t.storage.columns.created], tags: ['calls', 'work'] });
+  });
+
+  it('[DATA-31] every inheritable field in the catalogue has its own value and its source as columns', async () => {
+    await t.storage.mutate([task('a')]);
+    const [row] = await liveTasks(t);
+    for (const f of INHERITABLE_FIELDS) {
+      expect(row).toHaveProperty(`${f}__own`);
+      expect(row).toHaveProperty(`${f}__from`);
+    }
   });
 
   it('[DATA-15] exposes one typed column per property, with a rank for selects', async () => {

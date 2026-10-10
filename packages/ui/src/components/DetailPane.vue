@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // [UI-05] 408px, collapsible: breadcrumb, serif title (26px), notes, Do date/Due/Deadline/Tags,
 // Properties with "Edit fields", and a footer naming the last editor.
+import type { DateField, FlagField } from '@cinnabar/filter';
 import { ref, watch } from 'vue';
 import { formatDayDate } from '../logic/format';
 import { useKeyHint } from '../logic/key-hints';
@@ -20,9 +21,9 @@ export interface DetailTask {
   tags: string[];
   footer: string;
   /** [UI-44] Values the task inherits, with the title of the task they come from. */
-  inherited?: Partial<Record<'do_date' | 'due_date' | 'deadline', string>> | undefined;
+  inherited?: Partial<Record<DateField, string>> | undefined;
   /** [DATA-28], [DATA-30] Own and effective yes/no values, and where an inherited one comes from. */
-  flags?: Record<'inbox' | 'someday', { own: boolean | null; effective: boolean; from?: string | undefined }> | undefined;
+  flags?: Record<FlagField, { own: boolean | null; effective: boolean; from?: string | undefined }> | undefined;
 }
 
 const props = defineProps<{ task: DetailTask; breadcrumb: string[]; properties: PropertyField[]; today: string }>();
@@ -34,7 +35,7 @@ const emit = defineEmits<{
   'set-property': [key: string, value: unknown];
   'toggle-complete': [];
   /** Sets the task's own yes/no value; null inherits again. */
-  'set-flag': [field: 'inbox' | 'someday', value: boolean | null];
+  'set-flag': [field: FlagField, value: boolean | null];
   'edit-fields': [];
   close: [];
   /** [UI-66] A tag was clicked: show its tasks. */

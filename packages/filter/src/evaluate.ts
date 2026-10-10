@@ -2,7 +2,7 @@
 // Used to check the compiler ([FILT-13]) and by the inverter ([INV-01], [INV-24]).
 import { isAll, isAny, isCondition, isNot, isSql, isUnder, type Condition, type Filter, type Literal } from './ast';
 import type { CompileContext } from './compile';
-import { findField, isMultiValue, type FieldInfo } from './fields';
+import { findField, isFlagField, isMultiValue, type FieldInfo } from './fields';
 import { asciiLower, dateBounds, optionRank } from './resolve';
 
 /**
@@ -32,7 +32,7 @@ const isEmptyValue = (v: unknown) => v === null || v === undefined;
 
 function leaf(c: Condition, field: FieldInfo, row: TaskRow, ctx: CompileContext): boolean {
   // tasks_v exposes inbox and someday as coalesce(…, 0): unset means no ([DATA-28], [DATA-30]).
-  const raw = field.name === 'inbox' || field.name === 'someday' ? norm(row[field.name] ?? false) : row[field.name];
+  const raw = isFlagField(field.name) ? norm(row[field.name] ?? false) : row[field.name];
 
   if (isMultiValue(field.type)) {
     const items = Array.isArray(raw) ? (raw as unknown[]) : [];

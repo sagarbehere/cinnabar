@@ -1,6 +1,6 @@
 // [UI-68] [CMD-43] Quick entry in the entry row: the summary line and the completion lists.
 import { parseDateInput, quickFields, type PropertyDef, type QuickEntry, type QuickField, type QuickValues } from '@cinnabar/core';
-import { addDays } from '@cinnabar/filter';
+import { addDays, DATE_FIELDS, FLAG_FIELDS, isDateField, isFlagField } from '@cinnabar/filter';
 import { formatDayDate, propertyText } from './format';
 import { tagPickerItems } from './tags';
 
@@ -176,14 +176,13 @@ export function mergedValues(own: readonly OwnTint[], typed: QuickValues): Quick
   const v: QuickValues = { tags: [], props: {} };
   for (const t of own) {
     if (t.field === 'tags') v.tags.push(t.value as string);
-    else if (t.field === 'do_date' || t.field === 'due_date' || t.field === 'deadline') v[t.field] = t.value as string;
-    else if (t.field === 'someday') v.someday = true;
+    else if (isDateField(t.field)) v[t.field] = t.value as string;
+    else if (isFlagField(t.field)) v[t.field] = true;
     else v.props[t.field] = t.value;
   }
   for (const tag of typed.tags) if (!v.tags.includes(tag)) v.tags.push(tag);
-  for (const f of ['do_date', 'due_date', 'deadline'] as const) if (typed[f]) v[f] = typed[f];
-  if (typed.inbox) v.inbox = true;
-  if (typed.someday) v.someday = true;
+  for (const f of DATE_FIELDS) if (typed[f]) v[f] = typed[f];
+  for (const f of FLAG_FIELDS) if (typed[f]) v[f] = true;
   for (const [key, value] of Object.entries(typed.props)) {
     const had = v.props[key];
     v.props[key] = Array.isArray(had) && Array.isArray(value) ? [...new Set([...had, ...value])] : value;

@@ -1,5 +1,5 @@
 // How a view's matches are laid out ([FILT-14], [FILT-15]).
-import type { Filter, TaskRow } from '@cinnabar/filter';
+import type { DateField, Filter, TaskRow } from '@cinnabar/filter';
 import type { CoreContext } from './context';
 import { queryOutlineMarked, queryTasks, type OutlineRow, type Schema } from './query';
 
@@ -25,7 +25,7 @@ export interface LayoutOptions {
   /** [UI-17] The date group each leaving task was drawn in, so it stays in place (its own date may have changed). */
   lingeringGroups?: ReadonlyMap<string, string | null>;
   /** Include each task's value of this field (for grouping by it). */
-  groupField?: 'do_date' | 'due_date' | 'deadline';
+  groupField?: DateField;
   /** [VIEW-11] The view's sort; `manual` (default) keeps sibling order. */
   sort?: { kind: 'manual' } | { kind: 'fields'; fields: readonly { field: string; dir: 'asc' | 'desc' }[]; subtasks?: boolean };
 }

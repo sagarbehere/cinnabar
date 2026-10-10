@@ -9,7 +9,9 @@ import {
   type Clock, type CommandContext, type CommandEvent, type Outline, type OutlineItem, type PropertyDef, type Schema, type UiActions,
   type View, type ViewInput,
 } from '@cinnabar/core';
-import { compileFilter, evaluateFilter, formatFilter, hasRawSql, type Filter, type TaskRow } from '@cinnabar/filter';
+import {
+  compileFilter, DATE_FIELDS, evaluateFilter, FLAG_FIELDS, formatFilter, hasRawSql, INHERITABLE_FIELDS, isDateField, type DateField, type Filter, type FlagField, type TaskRow,
+} from '@cinnabar/filter';
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
 import {
@@ -27,7 +29,7 @@ import { commandJob, createRunner, StuckJobError, type CommandJob } from './runn
 import { onRows, onTrashRow, onView, pinTarget, type Target } from './target';
 
 export type PickerKind =
-  | 'palette' | 'do_date' | 'due_date' | 'deadline' | 'tags' | 'move' | 'property' | 'property-value'
+  | 'palette' | DateField | 'tags' | 'move' | 'property' | 'property-value'
   | 'pin-group' | 'show-tag';
 
 export type Screen = 'list' | 'settings' | 'editor' | 'help' | 'trash';
@@ -172,9 +174,7 @@ export async function createAppStore(o: AppOptions) {
     const s = schema.value;
     const v = view.value;
     if (!s || !v) return;
-    const groupField = v.group_by?.by === 'field' && ['do_date', 'due_date', 'deadline'].includes(v.group_by.field)
-      ? (v.group_by.field as 'do_date' | 'due_date' | 'deadline')
-      : undefined;
+    const groupField = v.group_by?.by === 'field' && isDateField(v.group_by.field) ? v.group_by.field : undefined;
     // [PROP-18] A view that needs repair shows nothing rather than stopping every refresh.
     const outline: Outline = viewNeedsRepair(s, v) ? { items: [], count: 0 } : await displayOutline(core, s, shownFilter(v), v.hierarchy_mode, { // grouping never changes it ([FILT-15])
       lingering: new Set(state.lingering.keys()),
@@ -913,7 +913,7 @@ export async function createAppStore(o: AppOptions) {
       state.pickerViews = targets.views;
     } else if (kind === 'tags' || kind === 'show-tag') {
       state.tags = (await tagUsage(core)).map((u) => u.tag); // the tags of tasks outside the Trash
-    } else if (['do_date', 'due_date', 'deadline', 'property-value'].includes(kind)) {
+    } else if (isDateField(kind) || kind === 'property-value') {
       state.settings.weekStart = await weekStart(core); // the calendar's first day ([UI-47])
     }
     state.picker = { kind, target, ...(how.key ? { key: how.key } : {}), ...(how.command ? { command: how.command } : {}) };
@@ -1633,7 +1633,7 @@ export async function createAppStore(o: AppOptions) {
 
   /** [PROP-17] Which built-in fields are inherited, for Settings → Properties. */
   const builtinInherited = computed(() =>
-    Object.fromEntries(['inbox', 'someday', 'do_date', 'due_date', 'deadline'].map((f) => [f, schema.value?.inherited.includes(f) ?? false])),
+    Object.fromEntries(INHERITABLE_FIELDS.map((f) => [f, schema.value?.inherited.includes(f) ?? false])),
   );
 
   /** [UI-60] Help → Keyboard shortcuts. */
@@ -1651,7 +1651,7 @@ export async function createAppStore(o: AppOptions) {
       const values = rows.map((r) => JSON.stringify(valueOf(r) ?? null));
       return { mixed: new Set(values).size > 1, value: rows[0] ? valueOf(rows[0]) : null };
     };
-    const date = (kind: 'do_date' | 'due_date' | 'deadline', label: string) => {
+    const date = (kind: DateField, label: string) => {
       const { mixed, value } = same((r) => r[kind]);
       return { kind, label, mixed, text: typeof value === 'string' ? formatDayDate(value, state.today) : null };
     };
@@ -1686,15 +1686,15 @@ export async function createAppStore(o: AppOptions) {
         due_date: (t.due_date as string | null) ?? null, deadline: (t.deadline as string | null) ?? null, tags: (t.tags as string[]) ?? [],
         footer: `Created ${created} · updated by ${who === 'hermes' ? 'Hermes' : who} ${ago}`,
         // [UI-44] where inherited values come from
-        inherited: Object.fromEntries((['do_date', 'due_date', 'deadline'] as const).flatMap((f) => {
+        inherited: Object.fromEntries(DATE_FIELDS.flatMap((f) => {
           const from = t[`${f}__from`] as string | null | undefined;
           return from && from !== t.id ? [[f, s.filter.tasks?.titleOf(from) ?? 'a parent task']] : [];
         })),
-        flags: Object.fromEntries((['inbox', 'someday'] as const).map((f) => {
+        flags: Object.fromEntries(FLAG_FIELDS.map((f) => {
           const own = t[`${f}__own`] as number | null | undefined;
           const from = t[`${f}__from`] as string | null | undefined;
           return [f, { own: own == null ? null : own === 1, effective: t[f] === 1, from: from && from !== t.id ? (s.filter.tasks?.titleOf(from) ?? 'a parent task') : undefined }];
-        })) as Record<'inbox' | 'someday', { own: boolean | null; effective: boolean; from?: string }>,
+        })) as Record<FlagField, { own: boolean | null; effective: boolean; from?: string }>,
       },
       breadcrumb: [...(t.ancestor_ids ?? [])].reverse().map((id) => s.filter.tasks?.titleOf(id) ?? ''),
       properties: s.properties.map((p) => ({ key: p.key, name: p.name, type: p.type, value: t[p.key], display: propertyText(p, t[p.key]) })),

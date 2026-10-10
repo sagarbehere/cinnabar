@@ -1,4 +1,5 @@
 // Synced settings ([DATA-27]): preferences that change what filters mean on every device.
+import { BUILTIN_FIELDS } from '@cinnabar/filter';
 import { CoreError, type CoreContext } from './context';
 import type { Tx } from './tx';
 
@@ -27,7 +28,9 @@ export async function setWeekStartTx(tx: Tx, ctx: CoreContext, day: number): Pro
 }
 
 /** [PROP-17] Built-in fields that can be inherited, and whether they are by default (ADR 020). */
-export const DEFAULT_INHERITED: Readonly<Record<string, boolean>> = { inbox: true, someday: true, do_date: false, due_date: true, deadline: true };
+export const DEFAULT_INHERITED: Readonly<Record<string, boolean>> = Object.fromEntries(
+  BUILTIN_FIELDS.flatMap((f) => (f.inherit ? [[f.name, f.inherit.byDefault]] : [])),
+);
 
 /** [DATA-31] The built-in fields inherited down a branch: the synced setting over the defaults. */
 export async function inheritedFields(ctx: CoreContext): Promise<string[]> {

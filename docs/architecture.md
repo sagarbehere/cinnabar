@@ -29,7 +29,7 @@ If the owner doesn't fit your case, change the owner in the same commit. If a co
 
 | Concept | Owner | Use | Status |
 |---|---|---|---|
-| Built-in fields: names, aliases, labels (`label`, `shortLabel`), kinds (date, flag, …), inheritance | `packages/filter/src/fields.ts` | `BUILTIN_FIELDS`; core's `fieldsFor(schema)` merges in custom properties, labelled by name | *(extend: R-01)* |
+| Built-in fields: names, aliases, labels (`label`, `shortLabel`), kinds (date, flag, …), inheritance | `packages/filter/src/fields.ts` | `BUILTIN_FIELDS` (with `inherit: { byDefault }`); derived from it: `DATE_FIELDS`/`DateField`, `FLAG_FIELDS`/`FlagField`, `INHERITABLE_FIELDS`, `isDateField`, `isFlagField`; core's `DEFAULT_INHERITED` (`settings.ts`). Never a literal list of these names. Labels and core's `fieldsFor(schema)` *(to build: R-01b)* | kinds and inheritance exist (R-01a); labels *(to build: R-01b)* |
 | `tasks_v` columns, reserved names, valid property keys | `packages/filter/src/fields.ts` | the column catalogue, `isValidPropertyKey` | *(extend: R-06, Q4)* |
 | A value shown as text, and text read as a value | core values codec | `parseValue(def, text, …)`, `formatValue(def, value, { style })` | *(to build: R-02, Q1)* |
 | Durations | `packages/filter` | `parseDuration`, `formatDuration` (`1h 30m`) | *(to build: R-02, Q2)* |

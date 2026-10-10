@@ -1,7 +1,7 @@
-import { parseFilter } from '@cinnabar/filter';
+import { INHERITABLE_FIELDS, parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { queryTasks } from './query';
-import { getSetting, setWeekStartTx, weekStart } from './settings';
+import { DEFAULT_INHERITED, getSetting, inheritedFields, setWeekStartTx, weekStart } from './settings';
 import { inTx } from './tasks';
 import { createTestCore, storedRows, type TestCore } from './testing';
 
@@ -12,6 +12,12 @@ const parse = async (t: TestCore, text: string) => {
 };
 
 describe('settings', () => {
+  it('[PROP-17] the inheritable built-in fields and their defaults come from the field catalogue (ADR 020)', async () => {
+    expect(Object.keys(DEFAULT_INHERITED)).toEqual([...INHERITABLE_FIELDS]);
+    expect(DEFAULT_INHERITED).toEqual({ do_date: false, due_date: true, deadline: true, inbox: true, someday: true });
+    expect(await inheritedFields(createTestCore().ctx)).toEqual(['due_date', 'deadline', 'inbox', 'someday']);
+  });
+
   it('[DATA-27] week start is a synced setting that filters use; its row id comes from the key', async () => {
     const t = createTestCore();
     expect(await weekStart(t.ctx)).toBe(1);

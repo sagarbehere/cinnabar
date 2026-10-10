@@ -1,13 +1,14 @@
 <script setup lang="ts">
 // [UI-51] The detail pane for several selected tasks: the fields they can share, "Mixed" where
 // they differ, and actions for all of them. Choosing a value applies it to every one ([CMD-25]).
+import type { DateField } from '@cinnabar/filter';
 import { useKeyHint } from '../logic/key-hints';
 import FieldRow from './FieldRow.vue';
 import Icon from './Icon.vue';
 import PropertyEditor, { type PropertyField } from './PropertyEditor.vue';
 
 export interface BulkField {
-  kind: 'do_date' | 'due_date' | 'deadline' | 'tags';
+  kind: DateField | 'tags';
   label: string;
   /** The shared value as shown, or null when none of them has one. */
   text: string | null;

@@ -1,6 +1,6 @@
 // Views, built-in seeds, and drop/add rules (docs/spec/views.md).
 import {
-  applyChanges, evaluateFilter, findField, hasRawSql, invertFilter, isAll, isAny, isNot, isRelValue, isMultiValue, isUnder, MATCH_ALL,
+  applyChanges, evaluateFilter, findField, hasRawSql, isFlagField, invertFilter, isAll, isAny, isNot, isRelValue, isMultiValue, isUnder, MATCH_ALL,
   parseFilter, resolveRelDate, validateFilter, type Change, type Filter, type Literal, type RelDate, type TaskRow,
 } from '@cinnabar/filter';
 import { generateKeyBetween } from 'fractional-indexing';
@@ -332,7 +332,7 @@ export async function applyChangesTx(tx: Tx, ctx: CoreContext, schema: Schema, t
       await moveTaskTx(tx, ctx, taskId, c.action === 'set' ? (c.value as string) : null); // appended last ([INV-11])
       continue;
     }
-    if (c.field === 'inbox' || c.field === 'someday') {
+    if (isFlagField(c.field)) {
       // [INV-25], [INV-26] the task's own value; clear inherits again.
       await tx.update('task', taskId, { [c.field]: c.action === 'clear' ? null : c.action === 'set' && c.value === true ? 1 : 0, updated_by: ctx.device });
       continue;
@@ -432,7 +432,7 @@ export async function createTaskInViewTx(
   const task: NewTask = { ...input, tags: [...(input.tags ?? [])], props: { ...(input.props ?? {}) } };
   for (const c of changes) {
     if (c.field === 'parent_id') task.parentId = c.action === 'set' ? (c.value as string) : null;
-    else if (c.field === 'inbox' || c.field === 'someday') {
+    else if (isFlagField(c.field)) {
       if (c.action === 'set') task[c.field] = c.value === true; // [INV-25]
     }
     else if (c.field === 'tags') {

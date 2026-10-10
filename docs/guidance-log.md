@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-11: R-01a, the built-in field lists derived from one catalogue
+
+- **Issue:** which built-in fields are dates, yes/no flags or inheritable was written out as literals in about twenty places across filter, core, the store and ui (R-01), each a chance to miss a field when ADR 035 adds time and zone columns.
+  - **Class:** a fact about a concept (its kind, its inheritance) kept beside each use instead of on the concept's owner, because the owner (`BUILTIN_FIELDS`) had no place for it.
+  - **Guidance change:** the catalogue carries `inherit`, and every list and union type is derived from it (types by `Extract` over the `as const` catalogue, so a new date field joins `DateField` with no edit elsewhere); the map's row says "never a literal list of these names". The mechanical guard (a signature for literal field lists) comes with R-01b, when the label lists are gone too, so it starts at zero rather than needing a raise. Habit: when a concept's owner lacks an attribute, add the attribute to the owner before writing the first list.
+- **Commit:** this unit's commit (R-01a).
+
 ## 2026-10-10: R-05, raw SQL found by a text search
 
 - **Issue:** six places decided "this filter has raw SQL" with `JSON.stringify(filter).includes('"sql"')`, so `#sql` or `title contains "sql"` counted as raw SQL: such a view was no drop target, filled in nothing, and skipped its rule checks. A correct tree walk (`containsSql`) sat unexported in `invert.ts`.

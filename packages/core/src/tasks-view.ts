@@ -2,10 +2,8 @@
 // It's plain SQL (common table expressions), so every adapter can run it. Core owns it (ADR 059):
 // it decides values (inheritance, depth, cycles); the storage's own columns come from `columns`.
 
+import { INHERITABLE_FIELDS, isFlagField } from '@cinnabar/filter';
 import type { StorageColumns } from '@cinnabar/storage/adapter';
-
-/** Built-in fields that can be inherited down a branch ([DATA-31], [PROP-17]). */
-const INHERITABLE_FIELDS = ['inbox', 'someday', 'do_date', 'due_date', 'deadline'] as const;
 
 /** What the projection needs to know about a custom property. */
 export interface PropertyColumn {
@@ -19,8 +17,6 @@ export interface PropertyColumn {
 
 /** Longest parent chain the tree walk follows; deeper chains are treated like cycles. */
 const MAX_DEPTH = 256;
-
-const BOOLEAN_FIELDS: ReadonlySet<string> = new Set(['inbox', 'someday']);
 
 const ident = (name: string) => `"${name.replace(/"/g, '""')}"`;
 const literal = (s: string) => `'${s.replace(/'/g, "''")}'`;
@@ -78,7 +74,7 @@ function builtinColumns(carriedIndex: ReadonlyMap<string, number>): string[] {
     const effective = i === undefined ? `t.${f}` : `coalesce(tr.${col(i)}, t.${f})`;
     const from = i === undefined ? `CASE WHEN t.${f} IS NOT NULL THEN t.id END` : `CASE WHEN t.${f} IS NOT NULL THEN t.id ELSE tr.${src(i)} END`;
     return [
-      `${BOOLEAN_FIELDS.has(f) ? `coalesce(${effective}, 0)` : effective} AS ${f}`,
+      `${isFlagField(f) ? `coalesce(${effective}, 0)` : effective} AS ${f}`,
       `t.${f} AS ${f}__own`,
       `${from} AS ${f}__from`,
     ];

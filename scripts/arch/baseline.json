@@ -32,12 +32,12 @@
     "packages/core/src/display.ts": 1,
     "packages/core/src/export.ts": 7,
     "packages/core/src/properties.ts": 2,
-    "packages/core/src/quick-entry.ts": 47,
+    "packages/core/src/quick-entry.ts": 43,
     "packages/core/src/tasks.ts": 13,
-    "packages/core/src/views.ts": 21,
+    "packages/core/src/views.ts": 19,
     "packages/filter/src/compile.ts": 21,
-    "packages/filter/src/evaluate.ts": 35,
-    "packages/filter/src/format.ts": 16,
+    "packages/filter/src/evaluate.ts": 34,
+    "packages/filter/src/format.ts": 15,
     "packages/filter/src/invert.ts": 20,
     "packages/filter/src/parse.ts": 19,
     "packages/filter/src/validate.ts": 67,
@@ -46,7 +46,7 @@
     "packages/ui/src/logic/drag.ts": 9,
     "packages/ui/src/logic/editor.ts": 11,
     "packages/ui/src/logic/format.ts": 1,
-    "packages/ui/src/logic/quick-entry.ts": 6,
+    "packages/ui/src/logic/quick-entry.ts": 5,
     "scripts/test-impact/gather.ts": 2
   },
   "eslint/max-depth": {
@@ -61,7 +61,7 @@
     "packages/ui/src/components/ViewEditor.vue": 368
   },
   "eslint/max-lines-per-function": {
-    "apps/app/src/store.ts": 1312,
+    "apps/app/src/store.ts": 1310,
     "packages/core/src/commands/defaults.ts": 458,
     "packages/core/src/quick-entry.ts": 148,
     "packages/filter/src/compile.ts": 6,

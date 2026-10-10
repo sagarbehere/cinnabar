@@ -1,5 +1,5 @@
 // The default commands and keymap (docs/spec/commands.md → Default keymap, [CMD-07]).
-import type { Filter } from '@cinnabar/filter';
+import type { Filter, FlagField } from '@cinnabar/filter';
 import { CoreError } from '../context';
 import {
   applyViewToTasksTx, createSidebarGroupTx, createTaskInViewTx, createViewTx, deleteViewTx, getView, isDropTarget, loadViews,
@@ -383,7 +383,7 @@ export function createDefaultRegistry(): CommandRegistry {
       for (const id of ctx.selection) await setFlagTx(tx, ctx.core, id, 'inbox', false);
     }),
   });
-  add<{ field: 'inbox' | 'someday'; value: boolean | null }>({
+  add<{ field: FlagField; value: boolean | null }>({
     id: 'task.setFlag',
     lingers: true,
     title: 'Set Inbox or Someday',

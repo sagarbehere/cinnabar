@@ -28,21 +28,24 @@ export interface FieldInfo {
   type: FieldType;
   /** Whether inversion may change this field ([INV-22]). */
   settable: boolean;
+  /** [DATA-31] Carried down a branch when switched on; `byDefault` is ADR 020's default ([PROP-17]). */
+  inherit?: { byDefault: boolean };
   property?: FilterProperty;
 }
 
-export const BUILTIN_FIELDS: readonly FieldInfo[] = [
+/** The built-in fields, the one list every other is derived from (R-01). */
+const CATALOGUE = [
   { name: 'title', alias: 'title', type: 'text', settable: false },
   { name: 'notes', alias: 'notes', type: 'long_text', settable: false },
   { name: 'status', alias: 'status', type: 'status', settable: true },
   { name: 'completed_at', alias: 'completed', type: 'timestamp', settable: false },
-  { name: 'do_date', alias: 'do', type: 'date', settable: true },
+  { name: 'do_date', alias: 'do', type: 'date', settable: true, inherit: { byDefault: false } },
   { name: 'do_time', alias: 'do_time', type: 'time', settable: true },
-  { name: 'due_date', alias: 'due', type: 'date', settable: true },
-  { name: 'deadline', alias: 'deadline', type: 'date', settable: true },
+  { name: 'due_date', alias: 'due', type: 'date', settable: true, inherit: { byDefault: true } },
+  { name: 'deadline', alias: 'deadline', type: 'date', settable: true, inherit: { byDefault: true } },
   { name: 'tags', alias: 'tags', type: 'tags', settable: true },
-  { name: 'inbox', alias: 'inbox', type: 'boolean', settable: true }, // [DATA-28]
-  { name: 'someday', alias: 'someday', type: 'boolean', settable: true }, // [DATA-30]
+  { name: 'inbox', alias: 'inbox', type: 'boolean', settable: true, inherit: { byDefault: true } }, // [DATA-28]
+  { name: 'someday', alias: 'someday', type: 'boolean', settable: true, inherit: { byDefault: true } }, // [DATA-30]
   { name: 'parent_id', alias: 'parent', type: 'parent', settable: true },
   { name: 'created_at', alias: 'created', type: 'timestamp', settable: false },
   { name: 'updated_at', alias: 'updated', type: 'timestamp', settable: false },
@@ -51,7 +54,25 @@ export const BUILTIN_FIELDS: readonly FieldInfo[] = [
   { name: 'depth', alias: 'depth', type: 'number', settable: false },
   { name: 'child_count', alias: 'child_count', type: 'number', settable: false },
   { name: 'open_child_count', alias: 'open_child_count', type: 'number', settable: false },
-];
+] as const satisfies readonly FieldInfo[];
+type Builtin = (typeof CATALOGUE)[number];
+
+export const BUILTIN_FIELDS: readonly FieldInfo[] = CATALOGUE;
+/** The built-in dates: do, due and deadline. */
+export type DateField = Extract<Builtin, { type: 'date' }>['name'];
+/** The built-in yes/no fields, read in filters by their name alone ([DATA-28], [DATA-30]). */
+export type FlagField = Extract<Builtin, { type: 'boolean' }>['name'];
+export type InheritableField = Extract<Builtin, { inherit: object }>['name'];
+
+const named = <T extends string>(match: (f: Builtin) => boolean) => CATALOGUE.filter(match).map((f) => f.name as T);
+export const DATE_FIELDS: readonly DateField[] = named((f) => f.type === 'date');
+export const FLAG_FIELDS: readonly FlagField[] = named((f) => f.type === 'boolean');
+/** [DATA-31] The built-in fields that can be inherited down a branch. */
+export const INHERITABLE_FIELDS: readonly InheritableField[] = named((f) => 'inherit' in f);
+
+export const isDateField = (name: string): name is DateField => (DATE_FIELDS as readonly string[]).includes(name);
+export const isFlagField = (name: string): name is FlagField => (FLAG_FIELDS as readonly string[]).includes(name);
+export const isInheritableField = (name: string): name is InheritableField => (INHERITABLE_FIELDS as readonly string[]).includes(name);
 
 export const STATUS_VALUES = ['open', 'done'] as const; // ADR 024: no cancelled
 
@@ -117,7 +138,7 @@ export function tasksViewColumns(ctx: SchemaContext): ReadonlySet<string> {
     'id', 'order_key', 'recurrence', 'root_id', 'ancestor_ids', 'is_leaf',
     ...BUILTIN_FIELDS.map((f) => f.name),
     // [DATA-31] own values and their sources, for inheritable fields and every property.
-    ...['inbox', 'someday', 'do_date', 'due_date', 'deadline'].flatMap((f) => [`${f}__own`, `${f}__from`]),
+    ...INHERITABLE_FIELDS.flatMap((f) => [`${f}__own`, `${f}__from`]),
     ...ctx.properties.flatMap((p) => [p.key, `${p.key}__own`, `${p.key}__from`, ...(p.type === 'select' ? [`${p.key}__rank`] : [])]),
   ]);
 }

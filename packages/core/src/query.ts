@@ -1,7 +1,7 @@
 // Reading: property definitions, filter contexts and tasks_v queries.
 import {
   compileFilter, findField, MATCH_ALL,
-  type CompileContext, type Filter, type FilterProperty, type InvertContext, type SchemaContext, type TaskRow,
+  type CompileContext, type DateField, type Filter, type FilterProperty, type InvertContext, type SchemaContext, type TaskRow,
 } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
@@ -200,7 +200,7 @@ export async function queryOutline(ctx: CoreContext, schema: Schema, q: TaskQuer
  * a view's matches, their ancestors and their completed children can all be laid out.
  */
 export async function queryOutlineMarked(
-  ctx: CoreContext, schema: Schema, filter: Filter, groupField?: 'do_date' | 'due_date' | 'deadline', sortFields: readonly string[] = [],
+  ctx: CoreContext, schema: Schema, filter: Filter, groupField?: DateField, sortFields: readonly string[] = [],
 ): Promise<(OutlineRow & { matched: boolean; group_value?: string | null; sort_values: unknown[] })[]> {
   const compiled = compileFilter(filter, schema.compile);
   const group = groupField ? `, ${groupField} AS group_value` : '';

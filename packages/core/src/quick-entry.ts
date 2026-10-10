@@ -1,5 +1,6 @@
 // [CMD-36]–[CMD-40] Quick entry (ADR 039): tags, dates and properties typed or dictated with a new
 // task's title. Pure: text in, title + fields + spans out. One parser for every device.
+import { DATE_FIELDS, FLAG_FIELDS, isDateField, isFlagField } from '@cinnabar/filter';
 import type { CoreContext } from './context';
 import { parseDatePhrase, parseDuration } from './dates';
 import { getTask, type PropertyDef, type Schema } from './query';
@@ -229,7 +230,7 @@ export function parseQuickEntry(text: string, ctx: QuickEntryContext): QuickEntr
     for (let i = stop - 1; i >= 0 && stop - i <= MAX_DATE_WORDS + 4; i--) {
       const w = (tokens[i] as Token).word;
       if (!datesOnly) {
-        if (i === stop - 1 && (w === 'inbox' || w === 'someday')) offer({ i, j: stop, field: w, value: true, counts: true });
+        if (i === stop - 1 && isFlagField(w)) offer({ i, j: stop, field: w, value: true, counts: true });
         if (w === 'tag' && i === stop - 2) {
           const r = readValue(BUILTINS[3] as QuickField, i + 1, stop, true);
           if (r) offer({ i, j: stop, field: 'tags', value: r.value, counts: true });
@@ -312,8 +313,8 @@ export function parseQuickEntry(text: string, ctx: QuickEntryContext): QuickEntr
     const f = fields.find((x) => x.key === p.field);
     if (p.field === 'tags') {
       if (!values.tags.includes(p.value as string)) values.tags.push(p.value as string);
-    } else if (p.field === 'do_date' || p.field === 'due_date' || p.field === 'deadline') values[p.field] = p.value as string;
-    else if (p.field === 'inbox' || p.field === 'someday') values[p.field] = true;
+    } else if (isDateField(p.field)) values[p.field] = p.value as string;
+    else if (isFlagField(p.field)) values[p.field] = true;
     else if (f?.kind === 'multi_select') {
       const had = (values.props[p.field] as string[] | undefined) ?? [];
       if (!had.includes(p.value as string)) values.props[p.field] = [...had, p.value as string];
@@ -358,12 +359,12 @@ export async function editTaskInRowTx(tx: Tx, ctx: CoreContext, schema: Schema, 
   const v = edit.values ?? { tags: [], props: {} };
   const cleared = new Set(edit.clear?.fields ?? []);
   const patch: TaskPatch = { title: edit.title };
-  for (const f of ['do_date', 'due_date', 'deadline'] as const) {
+  for (const f of DATE_FIELDS) {
     if (v[f]) patch[f] = v[f];
     else if (cleared.has(f)) patch[f] = null;
   }
   await updateTaskTx(tx, ctx, id, patch);
-  for (const f of ['inbox', 'someday'] as const) {
+  for (const f of FLAG_FIELDS) {
     if (v[f]) await setFlagTx(tx, ctx, id, f, true);
     else if (cleared.has(f)) await setFlagTx(tx, ctx, id, f, null);
   }

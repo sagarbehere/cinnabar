@@ -1,5 +1,5 @@
 // Task mutations. Each writes into a Tx so a command can combine several into one undo step.
-import { isIsoDate, isValidPropertyKey, STATUS_VALUES } from '@cinnabar/filter';
+import { isFlagField, isIsoDate, isValidPropertyKey, STATUS_VALUES, type FlagField } from '@cinnabar/filter';
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
 import { generateKeyBetween } from 'fractional-indexing';
 import { CoreError, type CoreContext } from './context';
@@ -261,7 +261,7 @@ export async function moveTaskTx(tx: Tx, ctx: CoreContext, id: string, parentId:
 
 /** The inherited yes/no fields: built-in ones switched on, and yes/no properties marked inherited. */
 async function inheritedFlags(ctx: CoreContext): Promise<{ builtin: string[]; props: string[] }> {
-  const builtin = (await inheritedFields(ctx)).filter((f) => f === 'inbox' || f === 'someday');
+  const builtin = (await inheritedFields(ctx)).filter(isFlagField);
   const props = await ctx.storage.query<{ id: string }>({
     sql: "SELECT id FROM property_def WHERE isDeleted IS NOT 1 AND type = 'boolean' AND inherited = 1",
     params: [],
@@ -299,7 +299,7 @@ async function rebasedFlags(ctx: CoreContext, id: string, parentId: string | nul
 }
 
 /** Sets a task's own value for a built-in yes/no field (`inbox`, `someday`); null inherits again. */
-export async function setFlagTx(tx: Tx, ctx: CoreContext, id: string, field: 'inbox' | 'someday', value: boolean | null): Promise<void> {
+export async function setFlagTx(tx: Tx, ctx: CoreContext, id: string, field: FlagField, value: boolean | null): Promise<void> {
   await liveTask(ctx, id);
   await tx.update('task', id, { [field]: value === null ? null : value ? 1 : 0, updated_by: ctx.device });
 }

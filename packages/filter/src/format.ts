@@ -3,7 +3,7 @@ import {
   isAll, isAny, isCondition, isNot, isRelValue, isSql, isUnder, normalize,
   type Condition, type Filter, type Literal, type RelDate, type RelRange, type Value,
 } from './ast';
-import { findField, KEYWORDS, type FieldInfo, type SchemaContext } from './fields';
+import { findField, isFlagField, KEYWORDS, type FieldInfo, type SchemaContext } from './fields';
 
 export function formatFilter(filter: Filter, ctx: SchemaContext): string {
   const f = normalize(filter);
@@ -47,7 +47,7 @@ function condition(c: Condition, ctx: SchemaContext): string {
   if (!field) throw new Error(`Unknown field "${c.field}"`);
   const name = field.alias;
   if (field.type === 'status' && c.op === 'eq' && typeof c.value === 'string') return c.value;
-  if ((field.name === 'inbox' || field.name === 'someday') && c.op === 'eq' && c.value === true) return field.name;
+  if (isFlagField(field.name) && c.op === 'eq' && c.value === true) return field.name;
   if (field.type === 'tags' && c.op === 'contains' && typeof c.value === 'string' && TAG_RE.test(c.value)) return `#${c.value}`;
   switch (c.op) {
     case 'is_empty':
