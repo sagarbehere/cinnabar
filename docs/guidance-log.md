@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-11: R-15 unit 3, the store's last queries move to core
+
+- **Issue:** the store compiled view filters into its own counting query and read the palette's tasks with raw SQL (R-15), so the agent (Phase 4) would need copies of both.
+  - **Class:** domain reads written where they are first needed (the store), instead of in core beside the rules they depend on (`viewNeedsRepair`).
+  - **Guidance change:** `viewCounts` and `paletteTasks` in core with unit tests; the store now has no `storage.query` at all, which unit 5's rule ("`apps/*` reaches `storage.query` only through core") will keep true. `propertyUsage` was already core's, so unit 3's third item was done.
+- **Commit:** this unit's commit (R-15 unit 3).
+
 ## 2026-10-11: ADR 068 decision 3, one plan for a new task (Q10, R-15 unit 2)
 
 - **Issue:** the view editor worked out what a new task gets in the store, with a fallback (plan again without the view's own rules) that creating a task didn't have, so the editor could list changes no task ever got; the drag preview re-ran the plan in the store too, and the store kept a copy of core's private `matchingIds` and the sample query (R-15, Q10).

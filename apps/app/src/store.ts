@@ -2,15 +2,15 @@
 // a command ([CMD-02]).
 import {
   allProperties, APP_DISPLAY_NAME, formatValue, newPropertyNames, parseValue,
-  blankTaskRow, builtinViewId, listTrash, type TrashItem, CoreError, createContext, createDefaultRegistry, displayOutline, dropPreview, dropRuleProblems, dropRuleSamples, ensureBuiltinViews, matchingIds, newTaskRules,
+  blankTaskRow, builtinViewId, listTrash, type TrashItem, CoreError, createContext, createDefaultRegistry, displayOutline, dropPreview, dropRuleProblems, dropRuleSamples, ensureBuiltinViews, matchingIds, newTaskRules, paletteTasks, viewCounts,
   dropChangesText, formatKeys, isDropTarget, toastFor, type ToastWords, loadSchema, loadSidebarGroups, loadViews, maintenance, moveToTargets, previewTypeChange, propertyUsage, queryTasks, readQuickFilter, shortcutSheet,
-  tagUsage, UndoStack, viewBranch, viewNeedsRepair, viewsMentioningTag, weekStart, withTasksView,
+  tagUsage, UndoStack, viewBranch, viewNeedsRepair, viewsMentioningTag, weekStart,
   type TagUsage, type QuickValues, type RowEdit, localIsoDate, parseDateInput,
   type Clock, type CommandContext, type CommandEvent, type Outline, type OutlineItem, type PropertyDef, type Schema, type UiActions,
   type View, type ViewInput, groupFieldOf, groupingOf,
 } from '@cinnabar/core';
 import {
-  builtinName, compileFilter, DATE_FIELDS, normalizeTag, FLAG_FIELDS, formatFilter, INHERITABLE_FIELDS, isDateField, isIsoDate, DEFAULT_WEEK_START, startOfNextWeek, type DateField, type Filter, type FlagField, type TaskRow,
+  builtinName, DATE_FIELDS, normalizeTag, FLAG_FIELDS, formatFilter, INHERITABLE_FIELDS, isDateField, isIsoDate, DEFAULT_WEEK_START, startOfNextWeek, type DateField, type Filter, type FlagField, type TaskRow,
 } from '@cinnabar/filter';
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
@@ -154,19 +154,8 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- loading
 
-  async function loadCounts(views: View[], s: Schema) {
-    // [PROP-18] A view that needs repair just has no count (checked, not caught: ADR 052).
-    const counted = views
-      .filter((v) => (!v.is_builtin || BUILTIN_STYLE[builtinKey(v.id) ?? '']?.counted) && !viewNeedsRepair(s, v))
-      .map((v) => ({ v, part: compileFilter(v.filter, s.compile) }));
-    if (!counted.length) return {};
-    const parts = counted.map((c) => c.part);
-    const [row] = await o.storage.query({
-      sql: `${withTasksView(core, s)} SELECT ${parts.map((p, i) => `coalesce(sum(${p.sql}), 0) AS c${i}`).join(', ')} FROM tasks_v`,
-      params: parts.flatMap((p) => p.params),
-    });
-    return Object.fromEntries(counted.map((c, i) => [c.v.id, Number(row?.[`c${i}`] ?? 0)]));
-  }
+  /** The sidebar's counts: built-in views only where they show one ([VIEW-15]). */
+  const loadCounts = (views: View[], s: Schema) => viewCounts(core, s, views.filter((v) => !v.is_builtin || BUILTIN_STYLE[builtinKey(v.id) ?? '']?.counted));
 
   /** [UI-59] What the list shows: the view's filter, narrowed by the quick filter while it's on. */
   const shownFilter = (v: View): Filter => (state.quick?.applied ? { all: [v.filter, state.quick.applied] } : v.filter);
@@ -906,7 +895,7 @@ export async function createAppStore(o: AppOptions) {
   async function openPicker(kind: PickerKind, target: Target, how: { key?: string; command?: string | undefined } = {}) {
     const ctx = context(target);
     if (kind === 'palette') {
-      state.pickerTasks = (await o.storage.query<{ id: string; title: string }>({ sql: 'SELECT id, title FROM task WHERE isDeleted IS NOT 1 ORDER BY title LIMIT 5000', params: [] }));
+      state.pickerTasks = await paletteTasks(core);
     } else if (kind === 'move') {
       const targets = await moveToTargets(ctx);
       state.pickerTasks = targets.tasks;

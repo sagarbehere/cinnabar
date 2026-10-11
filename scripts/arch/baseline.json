@@ -52,14 +52,14 @@
     "packages/storage/src/evolu/sql-parts.ts": 1
   },
   "eslint/max-lines": {
-    "apps/app/src/store.ts": 945,
+    "apps/app/src/store.ts": 934,
     "packages/core/src/commands/defaults.ts": 117,
     "packages/core/src/views.ts": 29,
     "packages/ui/src/components/TaskList.vue": 39,
     "packages/ui/src/components/ViewEditor.vue": 352
   },
   "eslint/max-lines-per-function": {
-    "apps/app/src/store.ts": 1260,
+    "apps/app/src/store.ts": 1249,
     "packages/core/src/commands/defaults.ts": 412,
     "packages/core/src/quick-entry.ts": 142,
     "packages/filter/src/compile.ts": 6,
@@ -106,9 +106,6 @@
   "owner/order-key-generation": {
     "packages/core/src/tasks.ts": 3,
     "packages/core/src/views.ts": 3
-  },
-  "owner/storage-outside-core": {
-    "apps/app/src/store.ts": 1
   },
   "owner/store-state-assignment": {
     "apps/app/src/App.vue": 9
@@ -177,7 +174,7 @@
   },
   "tests/e2e-only-spec-id": {
     "docs/spec/commands.md": 6,
-    "docs/spec/properties.md": 3,
+    "docs/spec/properties.md": 2,
     "docs/spec/ui.md": 27
   },
   "unused/dependencies": {

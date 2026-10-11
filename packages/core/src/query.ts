@@ -178,6 +178,10 @@ export async function queryTasks(ctx: CoreContext, schema: Schema, q: TaskQuery 
   return rows.map((r) => ({ ...decodeTaskRow(r, schema), open_descendant_count: open.get(r.id as string) ?? 0 }));
 }
 
+/** The palette's quick find: every task outside the Trash, by title, at most 5,000. */
+export const paletteTasks = (ctx: CoreContext): Promise<{ id: string; title: string }[]> =>
+  ctx.storage.query<{ id: string; title: string }>({ sql: 'SELECT id, title FROM task WHERE isDeleted IS NOT 1 ORDER BY title LIMIT 5000', params: [] });
+
 /** The structure of one task: enough to lay out a view without loading full rows. */
 export interface OutlineRow {
   id: string;
