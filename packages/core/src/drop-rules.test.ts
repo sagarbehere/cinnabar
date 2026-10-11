@@ -1,9 +1,11 @@
 import { parseFilter } from '@cinnabar/filter';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { blankTaskRow, dropPreview, dropRuleSamples, newTaskPlan, newTaskRules, type DropRule } from './drop-rules';
+import { blankTaskRow, dropPreview, dropRuleSamples, newTaskPlan, newTaskRules, ruleActions, ruleProblem, type DropRule } from './drop-rules';
 import { inTx } from './tasks';
-import { createTestCore, type TestCore } from './testing';
-import { builtinViewId, createTaskInViewTx, ensureBuiltinViews, getView, isDropTarget, loadViews, type View } from './views';
+import { addMockProperties, createTestCore, optionId, type TestCore } from './testing';
+import {
+  builtinViewId, createTaskInViewTx, createViewTx, ensureBuiltinViews, getView, isDropTarget, loadViews, updateViewTx, viewNeedsRepair, viewProblems, type View,
+} from './views';
 
 let t: TestCore;
 beforeEach(async () => {
@@ -66,5 +68,57 @@ describe('[DROP-08] the editor’s sample tasks', () => {
     const samples = await dropRuleSamples(t.ctx, await t.schema());
     expect(samples).toHaveLength(20);
     expect(samples.every((r) => r.status === 'open')).toBe(true);
+  });
+});
+
+describe('[DROP-06] what a view’s rule may be (ADR 076)', () => {
+  beforeEach(() => addMockProperties(t)); // priority (select), estimate (duration), …
+  const BAD: [DropRule, string][] = [
+    [{ field: 'tags', action: 'set', value: 'x' }, '“set to” doesn’t apply to Tags.'],
+    [{ field: 'do_date', action: 'set', value: '2026-02-31' }, 'Do date needs a date (YYYY-MM-DD).'],
+    [{ field: 'do_date', action: 'set', value: { rel: { offsetDays: 1.5 } } }, 'Do date needs a date (YYYY-MM-DD) or a relative date.'],
+    [{ field: 'priority', action: 'set', value: 'o-priority-nope' }, 'Priority needs one of its options.'],
+    [{ field: 'status', action: 'set_if_empty', value: 'open' }, '“set if empty” doesn’t apply to Status.'],
+    [{ field: 'estimate', action: 'set', value: { rel: 'today' } }, 'Estimate needs a duration such as 45m or 1h 30m.'],
+    [{ field: 'deadline', action: 'set' }, 'Deadline needs a value.'],
+    [{ field: 'title', action: 'set', value: 'x' }, 'A rule can’t change Title.'],
+  ];
+
+  it('[DROP-06] each action fits its field’s type; a yes/no takes no “set if empty” (ADR 071)', () => {
+    expect(ruleActions('tags')).toEqual(['add', 'remove', 'clear']);
+    expect(ruleActions('multi_select')).toEqual(['add', 'remove', 'clear']);
+    expect(ruleActions('status')).toEqual(['set']);
+    expect(ruleActions('boolean')).toEqual(['set', 'clear']);
+    expect(ruleActions('date')).toEqual(['set', 'set_if_empty', 'clear']);
+  });
+
+  it('[DROP-06] a rule that doesn’t fit its field says why', async () => {
+    const s = await t.schema();
+    for (const [rule, problem] of BAD) expect(ruleProblem(s.filter, rule), JSON.stringify(rule)).toBe(problem);
+  });
+
+  it('[DROP-06] creating or saving a view with such a rule fails; every built-in view’s rules pass', async () => {
+    const s = await t.schema();
+    for (const [rule, problem] of BAD) {
+      const input = { name: 'Odd', filter: { all: [] }, drop_rules: [rule] };
+      await expect(inTx(t.ctx, async (tx) => void (await createViewTx(tx, t.ctx, s, input)))).rejects.toThrow(problem);
+      const today = await getView(t.ctx, builtinViewId(t.ctx, 'today'));
+      await expect(inTx(t.ctx, (tx) => updateViewTx(tx, t.ctx, s, today.id, { name: today.name, filter: today.filter, drop_rules: [rule] }))).rejects.toThrow(problem);
+    }
+    for (const v of await loadViews(t.ctx)) expect(viewProblems(s, v), v.name).toEqual([]);
+    const fine: DropRule[] = [
+      { field: 'priority', action: 'set', value: optionId(s, 'priority', 'P1') }, { field: 'do_date', action: 'set', value: { rel: { offsetDays: -2 } } },
+      { field: 'deadline', action: 'set_if_empty', value: '2026-10-15' }, { field: 'tags', action: 'add', value: 'work' }, { field: 'someday', action: 'clear' },
+    ];
+    await inTx(t.ctx, async (tx) => void (await createViewTx(tx, t.ctx, s, { name: 'Fine', filter: { all: [] }, drop_rules: fine })));
+  });
+
+  it('[DROP-06] [PROP-12] a stored view with such a rule needs repair, with the rule’s problem', async () => {
+    const today = await getView(t.ctx, builtinViewId(t.ctx, 'today'));
+    await t.storage.mutate([{ type: 'update', table: 'view', id: today.id, values: { drop_rules: JSON.stringify([BAD[1]?.[0]]) } }]);
+    const s = await t.schema();
+    const stored = await getView(t.ctx, today.id);
+    expect(viewProblems(s, stored)).toEqual(['Do date needs a date (YYYY-MM-DD).']);
+    expect(viewNeedsRepair(s, stored)).toBe(true);
   });
 });

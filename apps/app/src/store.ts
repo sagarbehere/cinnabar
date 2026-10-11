@@ -4,7 +4,7 @@ import {
   allProperties, APP_DISPLAY_NAME, formatValue, newPropertyNames, parseValue,
   blankTaskRow, builtinViewId, listTrash, type TrashItem, CoreError, createContext, createDefaultRegistry, displayOutline, dropPreview, dropRuleProblems, dropRuleSamples, ensureBuiltinViews, matchingIds, newTaskRules, paletteTasks, viewCounts, entryPlacement, type EntryPlace, destinationsOf as taskDestinations, type Destination,
   dropChangesText, formatKeys, isDropTarget, toastFor, type ToastWords, loadSchema, loadSidebarGroups, loadViews, maintenance, moveToTargets, previewTypeChange, propertyUsage, queryTasks, readQuickFilter, shortcutSheet,
-  tagUsage, UndoStack, viewBranch, viewNeedsRepair, viewsMentioningTag, weekStart,
+  tagUsage, UndoStack, viewBranch, viewNeedsRepair, viewProblems, viewsMentioningTag, weekStart,
   type TagUsage, type QuickValues, type RowEdit, localIsoDate, parseDateInput, ownValues,
   type Clock, type CommandContext, type CommandEvent, type Outline, type OutlineItem, type PropertyDef, type Schema, type UiActions,
   type View, type ViewInput, groupFieldOf, groupingOf,
@@ -355,17 +355,17 @@ export async function createAppStore(o: AppOptions) {
   });
 
   const sidebar = computed(() => {
+    const s = schema.value;
+    const repairNote = (v: View) => (s ? viewProblems(s, v)[0] : undefined); // [PROP-12] why it needs repair, if it does
     const builtin = state.views.filter((v) => v.is_builtin && v.pinned).map((v) => { // [VIEW-16] built-ins can be unpinned too
       const style = BUILTIN_STYLE[builtinKey(v.id) ?? ''];
-      return { id: v.id, name: v.name, icon: style?.icon ?? 'filter', tone: style?.tone, filled: style?.filled, count: style?.counted ? state.counts[v.id] : undefined, keys: jumpKey(v.id) };
+      return { id: v.id, name: v.name, icon: style?.icon ?? 'filter', tone: style?.tone, filled: style?.filled, count: style?.counted ? state.counts[v.id] : undefined, keys: jumpKey(v.id), repairNote: repairNote(v) };
     });
-    const s = schema.value;
     const entry = (v: View) => {
       const b = s ? viewBranch(s, v) : null; // [VIEW-17]
       return {
         id: v.id, name: v.name, icon: (v.icon === 'project' ? 'project' : 'filter') as IconName, count: state.counts[v.id],
-        needsRepair: s ? viewNeedsRepair(s, v) : false, // [PROP-12]
-        ...(b?.state === 'gone' ? { repairNote: 'the task it showed was deleted forever' } : {}),
+        repairNote: repairNote(v),
         ...(b?.state === 'done' || b?.state === 'trash' ? { finished: { state: b.state, title: b.title } } : {}),
         keys: jumpKey(v.id),
       };

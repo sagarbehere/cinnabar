@@ -96,7 +96,7 @@ test.describe('a view of a finished branch (ADR 044)', () => {
     await page.getByRole('region', { name: 'Trash' }).getByRole('option').filter({ hasText: 'Evolu spike' }).click();
     await page.keyboard.press('Backspace'); // delete forever
     await expect(page.getByRole('region', { name: 'Trash' }).getByRole('option').filter({ hasText: 'Evolu spike' })).toHaveCount(0);
-    await expect(link.locator('.repair')).toHaveAttribute('title', 'Needs repair: the task it showed was deleted forever');
+    await expect(link.locator('.repair')).toHaveAttribute('title', 'Needs repair: The task this view showed was deleted forever.');
 
     await link.click();
     await expect(notice(page)).toContainText('The task this view showed was deleted forever.');

@@ -1,5 +1,5 @@
 // The default commands and keymap (docs/spec/commands.md → Default keymap, [CMD-07]).
-import { builtinName, type Filter, type FlagField } from '@cinnabar/filter';
+import { builtinName, type FlagField } from '@cinnabar/filter';
 import { CoreError } from '../context';
 import { plural } from '../plural';
 import {
@@ -392,16 +392,6 @@ export function createDefaultRegistry(): CommandRegistry {
     run: (ctx, { field, value }) => undoable(ctx, builtinName(field), async (tx) => {
       for (const id of ctx.selection) await setFlagTx(tx, ctx.core, id, field, value);
     }),
-  });
-  add<{ filter: Filter }>({
-    id: 'view.setFilter',
-    title: 'Set view filter',
-    palette: false,
-    when: (ctx) => ctx.view !== undefined,
-    run: async (ctx, { filter }) => {
-      const view = ctx.view as View;
-      await undoable(ctx, 'Change filter', (tx) => tx.update('view', view.id, { filter: JSON.stringify(filter) }));
-    },
   });
   for (let n = 1; n <= 9; n++) {
     add(goes(keyOnly(uiCommand(`view.jump.${n}`, `Jump to pinned view ${n}`, [{ keys: `Mod+${n}` }], (ctx) => ui(ctx).jumpToPinnedView(n)))));

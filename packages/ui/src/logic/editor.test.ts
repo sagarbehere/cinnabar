@@ -1,8 +1,8 @@
 import { compileFilter, parseFilter, validateFilter, type CompileContext } from '@cinnabar/filter';
-import { CREATING_HELP_VIEW, dayStartIn, parseQuickEntry, parseValue } from '@cinnabar/core';
+import { CREATING_HELP_VIEW, dayStartIn, parseQuickEntry, parseValue, ruleActionLabel, ruleFields } from '@cinnabar/core';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { fieldLabel, filterFields, groupOption, groupingOfOption, groupOptions, ruleActionLabel, ruleActionsFor, ruleFields, ruleFromRow, ruleRow, sortableFields, sqlText } from './editor';
+import { fieldLabel, filterFields, groupOption, groupingOfOption, groupOptions, ruleFromRow, ruleRow, sortableFields, sqlText } from './editor';
 import { typedValueItems } from './fields';
 
 const ctx: CompileContext = {
@@ -60,12 +60,11 @@ describe('view editor SQL tab and rules', () => {
     expect(sql).toBe("[a?] = 1 AND `b?` = 'it''s' AND \"c?\" = 'd?'");
   });
 
-  it('[PROP-21] [DROP-06] a yes/no rule reads yes/no/true/false and shows yes/no; it offers set and clear, not set-if-empty (ADR 071)', () => {
+  it('[PROP-21] a yes/no rule reads yes/no/true/false and shows yes/no (ADR 071)', () => {
     const bctx = { ...ctx, properties: [...ctx.properties, { id: 'u', key: 'urgent', type: 'boolean' as const }] };
     expect(ruleFromRow(bctx, { field: 'urgent', action: 'set', value: 'Yes' })).toEqual({ ok: true, rule: { field: 'urgent', action: 'set', value: true } });
     expect(ruleFromRow(bctx, { field: 'urgent', action: 'set', value: 'false' })).toEqual({ ok: true, rule: { field: 'urgent', action: 'set', value: false } });
     expect(ruleRow(bctx, { field: 'urgent', action: 'set', value: false }).value).toBe('no');
-    expect(ruleActionsFor('boolean')).toEqual(['set', 'clear']);
     // A multi-select rule holds one option (review F1: showing it threw).
     const mctx = { ...ctx, properties: [...ctx.properties, { id: 'c', key: 'context', type: 'multi_select' as const, options: [{ id: 'o-phone', label: 'Phone' }] }] };
     expect(ruleRow(mctx, { field: 'context', action: 'add', value: 'o-phone' }).value).toBe('Phone');

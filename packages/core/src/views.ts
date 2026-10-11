@@ -6,7 +6,7 @@ import {
 import { generateKeyBetween } from 'fractional-indexing';
 import type { Row } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
-import { blankTaskRow, dropPreview, newTaskPlan, planViewRules, type DropRule } from './drop-rules';
+import { blankTaskRow, dropPreview, newTaskPlan, planViewRules, ruleProblems, type DropRule } from './drop-rules';
 import { decodeJson, decodeTaskRow, withTasksView, type Schema, type TaskState } from './query';
 import {
   addTagTx, createTaskTx, moveTaskTx, removeTagTx, setPropertyTx, setTagsTx, updateTaskTx, type NewTask, type TaskField,
@@ -400,7 +400,7 @@ export function viewProblems(schema: Schema, view: Pick<View, 'filter' | 'sort' 
   for (const r of settingsFields(view)) if (!known(r)) problems.push(`Unknown field "${r}".`);
   // [PROP-22] A key the app now reserves: say which, so the fix (a rename) is clear.
   for (const f of new Set(viewFields(view))) if (schema.flagged.some((p) => p.key === f)) problems.push(`Uses “${f}”, a key the app now reserves: rename it in Settings → Properties.`);
-  problems.push(...groupingProblems(view)); // [VIEW-18]
+  problems.push(...groupingProblems(view), ...ruleProblems(schema.filter, view.drop_rules)); // [VIEW-18] [DROP-06]
   if (viewBranch(schema, view)?.state === 'gone') problems.push('The task this view showed was deleted forever.'); // [VIEW-17]
   return [...new Set(problems)];
 }

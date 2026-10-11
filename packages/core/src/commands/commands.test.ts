@@ -143,7 +143,7 @@ describe('registry', () => {
     const empty = listed({});
     expect(empty).toEqual(expect.arrayContaining(['task.new', 'settings.open', 'view.new', 'data.export', 'help.shortcuts']));
     for (const id of ['palette.open', 'view.jump.1', 'view.jump.9', 'selection.down', 'selection.extendUp', 'detail.close',
-      'settings.setInherited', 'settings.setWeekStart', 'view.setFilter', 'view.save', 'task.dropOnTask', 'group.create',
+      'settings.setInherited', 'settings.setWeekStart', 'view.save', 'task.dropOnTask', 'group.create',
       'property.create', 'property.delete', 'data.import']) expect(empty, id).not.toContain(id);
     expect(listed({ selection: ['a'] })).not.toContain('tree.expand');
 

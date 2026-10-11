@@ -17,6 +17,16 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-11: R-18, core checks a view's rules (ADR 076)
+
+- **Issue:** what a rule may be ([DROP-06]: which action fits a field's type, and which value it may hold) was checked only by the view editor. Core stored anything, so an agent, an import or sync could save a rule that failed on every drop. `view.setFilter` wrote a view's filter around every view check (R-18).
+  - **Class:** a validation written in the screen that collects the input, not where the input is stored. Every other writer skips it.
+  - **Guidance change:** `ruleProblem` in core, applied by `viewProblems`. The editor reads text and then asks core. Habit: for every check in a form, ask what else writes the same row (the agent, an import, sync), and put the check where all of them pass.
+- **Issue:** the sidebar's "needs repair" tooltip was a fixed guess ("it refers to a property that was deleted") for every reason but a deleted branch, so it was wrong for ADR 074's groupings, and built-in views got no dot at all. Found while checking that ADR 076 decision 4 could be shown.
+  - **Class:** a reason written where it is shown, as a default, instead of read from the rule that decided it. It also had a second path for one kind of row (built-ins) that left the flag out.
+  - **Guidance change:** the tooltip is the view's first `viewProblems` reason for every view. Habit: when adding a new reason to an existing state, follow where that state is shown and check that the new reason reaches it.
+- **Commit:** this unit's commit (R-18).
+
 ## 2026-10-11: R-16 move 6, Help's example drawn by the entry row's components (ADR 075)
 
 - **Issue:** Help's example ([UI-71], "tinted and summarised exactly as the entry row would") rebuilt the entry row's tinting and summary itself. Its summary was joined into plain text, so it lost the row's emphasis, and its tints had other padding. No test noticed, because the words were the same.

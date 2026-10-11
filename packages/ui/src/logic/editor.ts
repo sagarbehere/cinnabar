@@ -2,7 +2,7 @@
 import {
   BUILTIN_FIELDS, builtinField, findOption, isIsoDate, normalizeTag, scanSql, STATUS_VALUES, DATE_FIELDS, findField, isMultiValue, NAMED_REL_DATES, propertyField, type Change, type CompiledSql, type FieldInfo, type Literal, type RelDate, type SchemaContext,
 } from '@cinnabar/filter';
-import { formatValue, parseValue, type DropAction, type DropRule, type GroupBy } from '@cinnabar/core';
+import { formatValue, parseValue, ruleActions, ruleProblem, type DropAction, type DropRule, type GroupBy } from '@cinnabar/core';
 
 /** Compiled SQL with its parameters written in, for reading (and editing into a raw fragment). */
 export function sqlText(c: CompiledSql): string {
@@ -17,9 +17,6 @@ export interface RuleRow {
   /** As typed: "today", "end_of_week", "2026-10-01", "P2", "work". */
   value: string;
 }
-
-const ACTION_LABELS: Record<DropAction, string> = { set: 'set to', set_if_empty: 'set if empty', add: 'add', remove: 'remove', clear: 'clear' };
-export const ruleActionLabel = (a: DropAction) => ACTION_LABELS[a];
 
 /** A field as people read it: a built-in's label, a property's name (ADR 068, [UI-21]). */
 export const fieldLabel = (ctx: SchemaContext, name: string) => findField(ctx, name)?.label ?? name;
@@ -48,18 +45,6 @@ export function groupingOfOption(value: string): GroupBy {
   return field ? { by: 'field', field } : null;
 }
 
-/** Fields a rule can change: the settable built-ins (not the parent) and every property. */
-export function ruleFields(ctx: SchemaContext): { name: string; label: string; type: string }[] {
-  const builtin = BUILTIN_FIELDS.filter((f) => f.settable && f.name !== 'parent_id' && f.name !== 'do_time');
-  return [...builtin, ...ctx.properties.map(propertyField)].map((f) => ({ name: f.name, label: f.label, type: f.type }));
-}
-
-export function ruleActionsFor(type: string): DropAction[] {
-  if (type === 'tags' || type === 'multi_select') return ['add', 'remove', 'clear'];
-  // [DROP-06] a yes/no is never empty, so "set if empty" would never fire (ADR 071).
-  return type === 'status' ? ['set'] : type === 'boolean' ? ['set', 'clear'] : ['set', 'set_if_empty', 'clear'];
-}
-
 const REL_TEXT = /^today([+-])(\d+)d$/;
 
 /** A stored rule value as the editor shows it. */
@@ -75,15 +60,20 @@ export type RuleParse = { ok: true; rule: DropRule } | { ok: false; error: strin
 
 const RULE_ERRORS: Record<string, string> = { number: 'Enter a number.', duration: 'Enter a duration: 15m, 1h 30m…', boolean: 'Enter yes or no.' };
 
-/** An editor row as a stored rule, or why it can't be one. */
+/** The typed rule, or why core won't store it ([DROP-06], ADR 076: core decides what a rule may be). */
+function checked(ctx: SchemaContext, rule: DropRule): RuleParse {
+  const problem = ruleProblem(ctx, rule);
+  return problem ? { ok: false, error: problem } : { ok: true, rule };
+}
+
+/** An editor row as a stored rule, or why it can't be one. The editor reads the text; core checks the rule. */
 export function ruleFromRow(ctx: SchemaContext, row: RuleRow): RuleParse {
   const f = findField(ctx, row.field);
-  if (!f) return { ok: false, error: `Unknown field "${row.field}".` };
-  if (!ruleActionsFor(f.type).includes(row.action)) return { ok: false, error: `“${ruleActionLabel(row.action)}” doesn’t apply to ${row.field}.` };
-  if (row.action === 'clear') return { ok: true, rule: { field: f.name, action: 'clear' } };
+  if (!f) return checked(ctx, { field: row.field, action: row.action });
+  if (row.action === 'clear' || !ruleActions(f.type).includes(row.action)) return checked(ctx, { field: f.name, action: row.action });
   const text = row.value.trim().replace(isMultiValue(f.type) ? /^#/ : /(?!)/, '');
   if (!text) return { ok: false, error: 'Enter a value.' };
-  const rule = (value: Literal | { rel: RelDate }): RuleParse => ({ ok: true, rule: { field: f.name, action: row.action, value } });
+  const rule = (value: Literal | { rel: RelDate }): RuleParse => checked(ctx, { field: f.name, action: row.action, value });
   switch (f.type) {
     case 'date': {
       if ((NAMED_REL_DATES as readonly string[]).includes(text)) return rule({ rel: text as RelDate });

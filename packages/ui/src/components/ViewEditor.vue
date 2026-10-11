@@ -3,7 +3,7 @@
 // the compiled SQL on request ([UI-41]); Layout and Display sections, drop/add rules with their check, and a live preview
 // ([UI-21], [DROP-08]). It holds the draft; the app computes the preview and the rule check.
 import { useKeyHint } from '../logic/key-hints';
-import type { DropAction, DropRule, GroupBy, ViewSort } from '@cinnabar/core';
+import { ruleActionLabel, ruleActions, ruleFields, type DropAction, type DropRule, type GroupBy, type ViewSort } from '@cinnabar/core';
 import {
   compileFilter, findField, formatFilter, isSql, parseFilter,
   type CompileContext, type Filter, type Op, type SchemaContext,
@@ -13,7 +13,7 @@ import {
   fromBuilder, newCondition, opLabel, opsFor, toBuilder, type BuilderCondition, type BuilderCustom, type BuilderGroup, type BuilderModel,
 } from '../logic/builder';
 import {
-  fieldLabel, filterFields, groupOption, groupingOfOption, groupOptions, ruleActionLabel, ruleActionsFor, ruleFields, ruleFromRow, ruleRow, sortableFields, sqlText, type RuleRow,
+  fieldLabel, filterFields, groupOption, groupingOfOption, groupOptions, ruleFromRow, ruleRow, sortableFields, sqlText, type RuleRow,
 } from '../logic/editor';
 import Icon from './Icon.vue';
 
@@ -205,11 +205,11 @@ watch(parsedRules, (parsed) => {
 function addRule() {
   const used = new Set(rules.value.map((r) => r.field));
   const field = RULE_FIELDS.value.find((f) => !used.has(f.name))?.name ?? 'do_date';
-  rules.value.push({ field, action: ruleActionsFor(ruleType(field))[0] as DropAction, value: '' });
+  rules.value.push({ field, action: ruleActions(ruleType(field))[0] as DropAction, value: '' });
 }
 function setRuleField(r: RuleRow, field: string) {
   r.field = field;
-  r.action = ruleActionsFor(ruleType(field))[0] as DropAction;
+  r.action = ruleActions(ruleType(field))[0] as DropAction;
   r.value = '';
 }
 
@@ -442,7 +442,7 @@ const hint = useKeyHint(); // [UI-61]
             <option v-for="f in RULE_FIELDS" :key="f.name" :value="f.name">{{ f.label }}</option>
           </select>
           <select v-model="r.action" class="pill" aria-label="Rule action">
-            <option v-for="a in ruleActionsFor(ruleType(r.field))" :key="a" :value="a">{{ ruleActionLabel(a) }}</option>
+            <option v-for="a in ruleActions(ruleType(r.field))" :key="a" :value="a">{{ ruleActionLabel(a) }}</option>
           </select>
           <input v-if="r.action !== 'clear'" v-model="r.value" class="pill value" aria-label="Rule value" placeholder="today, end_of_week…" />
           <span class="tag yours">yours</span>

@@ -14,9 +14,7 @@ export interface SidebarView {
   tone?: string | undefined;
   filled?: boolean | undefined;
   count?: number | undefined;
-  /** [PROP-12] The view refers to something that no longer exists. */
-  needsRepair?: boolean | undefined;
-  /** [PROP-12] Why it needs repair. */
+  /** [PROP-12] Why the view needs repair; only when it does. */
   repairNote?: string | undefined;
   /** [VIEW-17] The task the view follows is done, or in the Trash. */
   finished?: { state: 'done' | 'trash'; title: string } | undefined;
@@ -78,6 +76,7 @@ function onContextMenu(e: MouseEvent) {
         :tone="v.tone"
         :filled="v.filled"
         :count="v.count"
+        :repair-note="v.repairNote"
         :active="v.id === activeId"
         :view-id="v.id"
         :keys="v.keys"
@@ -93,7 +92,6 @@ function onContextMenu(e: MouseEvent) {
           :icon="v.icon"
           :tone="v.tone"
           :count="v.count"
-          :needs-repair="v.needsRepair"
           :repair-note="v.repairNote"
           :finished="v.finished"
           :active="v.id === activeId"

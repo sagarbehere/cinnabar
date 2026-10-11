@@ -4,8 +4,7 @@ import Icon, { type IconName } from './Icon.vue';
 
 const props = defineProps<{
   name: string; icon: IconName; tone?: string | undefined; count?: number | undefined; active: boolean; filled?: boolean | undefined;
-  needsRepair?: boolean | undefined;
-  /** [PROP-12] Why it needs repair, for the tooltip. */
+  /** [PROP-12] Why the view needs repair, for the tooltip; only when it does. */
   repairNote?: string | undefined;
   /** [VIEW-17] The task the view follows is done, or in the Trash: the view is shown muted. */
   finished?: { state: 'done' | 'trash'; title: string } | undefined;
@@ -35,7 +34,7 @@ const tooltip = computed(() => [props.keys ? `${props.name} (${props.keys})` : n
     <span class="glyph" :class="tone"><Icon :name="icon" :size="17" :filled="filled" /></span>
     <span class="name">{{ name }}</span>
     <Icon v-if="finished" :name="finished.state === 'done' ? 'tick' : 'trash'" :size="13" class="finished-icon" :aria-label="finishedText" />
-    <span v-if="needsRepair" class="repair" :title="`Needs repair: ${repairNote ?? 'it refers to a property that was deleted'}`" aria-label="needs repair" />
+    <span v-if="repairNote" class="repair" :title="`Needs repair: ${repairNote}`" aria-label="needs repair" />
     <Icon v-if="drop === 'blocked'" name="blocked" :size="15" class="blocked-icon" aria-label="can’t drop here" />
     <span v-else-if="count" class="count">{{ count }}</span>
   </button>
