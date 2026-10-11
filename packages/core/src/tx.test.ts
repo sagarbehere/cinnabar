@@ -25,3 +25,51 @@ describe('Tx.upsertKnown (ADR 063)', () => {
     expect((await storedRows(t, 'setting', { id: added }))[0]).toMatchObject({ isDeleted: 1 });
   });
 });
+
+describe('a write writes only what it changes (ADR 084)', () => {
+  const setup = async () => {
+    const t = createTestCore();
+    const id = t.storage.idFromString('tx changed');
+    await t.storage.mutate([{ type: 'upsert', table: 'task', id, values: { title: 'A', notes: 'n', status: 'done', completed_at: '2026-09-27T08:00:00.000Z', parent_id: null, order_key: 'a0', isDeleted: 0, updated_by: 'iphone' } }]);
+    return { t, id };
+  };
+
+  it('[DATA-09] an update leaves out the columns that already hold its value', async () => {
+    const { t, id } = await setup();
+    const tx = new Tx(t.ctx);
+    await tx.update('task', id, { title: 'A', notes: 'changed', updated_by: 'mac-studio' });
+    expect((await tx.commit()).forward.map((op) => op.values)).toEqual([{ notes: 'changed', updated_by: 'mac-studio' }]);
+  });
+
+  it('[DATA-09] an update that changes nothing writes nothing, not even who wrote it, and is no part of the step', async () => {
+    const { t, id } = await setup();
+    const tx = new Tx(t.ctx);
+    await tx.update('task', id, { title: 'A', notes: 'n', updated_by: 'mac-studio' });
+    const set = await tx.commit();
+    expect([set.forward, set.rows]).toEqual([[], []]);
+  });
+
+  it('[DATA-09] a column of a group that moves together is written with the rest of the group as given', async () => {
+    const { t, id } = await setup();
+    const tx = new Tx(t.ctx);
+    await tx.update('task', id, { status: 'done', completed_at: '2026-09-27T10:00:00.000Z' });
+    expect((await tx.commit()).forward.map((op) => op.values)).toEqual([{ status: 'done', completed_at: '2026-09-27T10:00:00.000Z' }]);
+  });
+
+  it('[DATA-09] a value changed and changed back within one step is written back', async () => {
+    const { t, id } = await setup();
+    const tx = new Tx(t.ctx);
+    await tx.update('task', id, { title: 'B' });
+    await tx.update('task', id, { title: 'A' });
+    await tx.commit();
+    expect((await storedRows(t, 'task', { id }))[0]?.title).toBe('A');
+  });
+
+  it('[DATA-09] a write that only signs the task (its tags changed) is written when the signer differs', async () => {
+    const { t, id } = await setup();
+    const tx = new Tx(t.ctx);
+    await tx.update('task', id, { updated_by: 'mac-studio' });
+    expect((await tx.commit()).forward.map((op) => op.values)).toEqual([{ updated_by: 'mac-studio' }]);
+  });
+});
+

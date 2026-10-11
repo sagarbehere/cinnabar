@@ -4,7 +4,7 @@
 import { DATE_FIELDS, FLAG_FIELDS, isDateField, isFlagField, type Change, type FlagField } from '@cinnabar/filter';
 import { CoreError, type CoreContext } from '../context';
 import { descendantIds, getTask, queryTasks, type Schema } from '../query';
-import { ownValues } from '../own-values';
+import { inheritedLists, ownValues } from '../own-values';
 import { previewRowEdit, type RowEdit } from '../row-edit';
 import {
   completeTaskTx, createTaskTx, deleteTaskTx, liveTask, moveTaskTx, normalizeTagOrThrow, openDescendantIds, planListDrop, reopenTaskTx, setFlagTx,
@@ -226,7 +226,7 @@ export async function editTaskInRow(tx: Tx, ctx: CoreContext, schema: Schema, in
   const task = await getTask(ctx, schema, id);
   if (!task) throw new CoreError('That task doesn’t exist.');
   const own = ownValues(task, schema);
-  const next = previewRowEdit(own, input).values;
+  const next = previewRowEdit({ own, inherited: inheritedLists(task, schema) }, input).values;
   const patch: TaskPatch = { title: input.title };
   for (const f of DATE_FIELDS) if (!same(own[f], next[f])) patch[f] = next[f] ?? null;
   await updateTaskTx(tx, ctx, id, patch);

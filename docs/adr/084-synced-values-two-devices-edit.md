@@ -1,0 +1,46 @@
+# 084. Synced values that two devices edit: changed columns only, a row per independent value (R-50, Q27, Q28)
+
+- Status: decisions 1–4 accepted (by owner, 2026-10-01, in conversation: Q27 and Q28 of `docs/reviews/2026-10-01-decisions.md`), their mechanism (decision 1's column groups, decision 4's paths) accepted in advance by owner, 2026-10-11, on Claude's recommendation, to be reviewed; decisions 5 and 6 (the new rows) **written, not built**: their ids and the new table are permanent once synced, so they wait for the owner to read them (the owner's default for the overnight work, 2026-10-11)
+- Date: 2026-10-12
+- Amends: ADR 014 (G6: which concurrent edits may lose); [CMD-44] (a typed option adds to what the task shows), [DATA-31]
+
+## Context
+
+R-50, Q27, Q28. Evolu merges column by column, the later write winning. Read in the code on 2026-10-12:
+
+- **Whole-row writes.** `updateView` (`packages/core/src/operations/views.ts`) writes every view column on each save, so a save on one device writes back the old name or pin another device changed. The same shape is possible in any `tx.update` that passes values it didn't change; ADR 069 fixed the key rename by hand, and ADR 077 unit (d) the tag toggle, each at its call site.
+- **The inherited-fields setting** is one JSON map: `setInherited` reads it, changes one key and writes the whole map back (`packages/core/src/settings.ts`), so two devices switching different fields keep one switch.
+- **Multi-select values** are one JSON list per task in `task_prop.value`; adding on one device and removing on another loses one (tags got a row each for this reason, [DATA-24]).
+- **Adding an option to an inherited value** disagrees by path: a drop or add rule and the picker add to the value the task shows (inherited ones included), the row edit adds to the task's own value only (so the inherited options vanish, as [CMD-44] says today), and a new task's add rule adds to the typed value only.
+
+## Decision
+
+1. **Every update writes only the columns it changes** (Q27 B, `docs/architecture.md` §4 rule 1). `Tx.update` and `Tx.upsert` compare each value with what the row holds (as read, with the step's earlier writes over it) and leave out the ones that are the same; an update that changes nothing writes nothing. Columns that move together (§4 rule 6: lifecycle, completion, position) are written whole when any of them changes, so a purge still writes `deleted_at` (ADR 082). This is in `Tx`, so every operation gets it, instead of each call site comparing for itself. `updated_by` is written only along with a change.
+2. **View settings, option lists and filters: the later edit wins** (Q27 C). Each is edited as one thing in one editor; decision 1 already keeps a rename and a re-filter made on two devices apart.
+3. **An option removed on one device while set on another** shows as an unknown option (needs repair) rather than breaking: R-51's, with Q29.
+4. **Adding an option writes what the task shows plus the new one** (Q28 (i)), on every path: the picker (`changeOption`), a drop or add rule (`applyChangesTx`), a new task's add rule (`createTaskInViewTx`), the row edit (`previewRowEdit`) and the agent (through those operations). [CMD-44] and [DATA-31] say so. The task then holds its own value and stops following its parent's for that property, as setting any value does.
+5. **Written, not built: one setting row per inherited field** (Q27 A). Id `settingId('inherited:<field>')`, value `true`/`false`; the reader falls back to the old map for a field with no row yet, and the map is never written again. Permanent once synced: built after the owner reads this.
+6. **Written, not built: one row per chosen option of a multi-select** (Q28 A), a table `task_option` (`task_id`, `property_id`, `option_id`, `isDeleted`), id `task_option:<task>:<property>:<option>` like `task_tag`; `tasks_v` builds the list from the live rows; an empty own set means "not set, so inherit"; existing JSON values move to rows once, by a repair (needs the `repair` signature, N2); select ↔ multi-select ([PROP-08]) converts between the forms. Permanent once synced: built after the owner reads this, with the "Invariants under sync" ADR.
+
+### What makes each rule true
+
+- Decision 1: `Tx.write` filters the values against `Tx`'s view of the row (`capture` reads it once; the pending writes lie over it) and widens to `COLUMN_GROUPS` (in `tx.ts`, which `undo-rows.ts` imports, so undo compares the same groups). Tests: `packages/core/src/tx.test.ts` (an unchanged column isn't written; nothing changed writes nothing; a group is written whole; a value changed and changed back within one step is written); `tests/sync/views.test.ts` (one device renames a view while the other changes its filter: both survive).
+- Decision 4: each path computes the new list from the shown value. Tests: `packages/core/src/row-edit.test.ts`, `packages/core/src/views.test.ts` (a new subtask's add rule), `packages/core/src/operations/tasks.test.ts` (the picker), each with an inherited value.
+
+## Where this lives
+
+- `packages/core/src/tx.ts` (`COLUMN_GROUPS`, the filter in `write`), `packages/core/src/undo-rows.ts` (imports the groups), `packages/core/src/row-edit.ts`, `packages/core/src/views.ts` (`createTaskInViewTx`). Core (§2).
+- Spec: [CMD-44] (`docs/spec/commands.md`), [DATA-31] (`docs/spec/data-model.md`). Searched for [CMD-44] and [DATA-31] in tests: the row-edit tests that added to the own value with an inherited one present change to the new rule.
+
+## Sync impact
+
+Saves write fewer columns, so concurrent edits to different columns of one row both survive. Adding an option to an inherited value writes the shown list as the task's own (as the picker and drops already did).
+
+## Consequences
+
+- A save that changes nothing writes nothing (and makes no undo step).
+- Decisions 5 and 6 remain to build; until then, two devices switching different inherited fields, or editing one task's multi-select at once, can lose one edit.
+
+## Revisit if
+
+The owner reads decisions 5 and 6 (then build them); or a write needs to restate an unchanged value on purpose (then it belongs in a column group).

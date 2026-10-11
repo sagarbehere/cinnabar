@@ -2,7 +2,10 @@ import fc from 'fast-check';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { QuickValues } from './quick-entry';
 import { ownValues } from './own-values';
-import { editTaskInRow } from './operations/tasks';
+import { updateProperty } from './operations/properties';
+import { changeOption, editTaskInRow } from './operations/tasks';
+import { createView } from './operations/views';
+import { createTaskInViewTx, getView } from './views';
 import { previewRowEdit, type RowEdit } from './row-edit';
 import { inTx } from './tasks';
 import { addMockProperties, optionId, readTask, testCore, type TestCore } from './testing';
@@ -14,7 +17,7 @@ describe('previewRowEdit', () => {
   };
 
   it('[CMD-44] a typed value replaces its field; tags and multi-select options add up', () => {
-    const preview = previewRowEdit(own, { values: { tags: ['work'], do_date: '2026-10-01', props: { context: ['o-Phone'] } } });
+    const preview = previewRowEdit({ own, inherited: {} }, { values: { tags: ['work'], do_date: '2026-10-01', props: { context: ['o-Phone'] } } });
     expect(preview.values).toEqual({
       tags: ['calls', 'home', 'work'], do_date: '2026-10-01', deadline: '2026-10-06', someday: true,
       props: { priority: 'o-P1', context: ['o-Laptop', 'o-Phone'], urgent: false },
@@ -23,7 +26,7 @@ describe('previewRowEdit', () => {
   });
 
   it('[UI-70] a removed tint’s field goes, and a value typed for it then stands alone', () => {
-    const preview = previewRowEdit(own, {
+    const preview = previewRowEdit({ own, inherited: {} }, {
       values: { tags: [], props: { context: ['o-Phone'], priority: 'o-P2' } },
       clear: { tags: ['calls'], fields: ['deadline', 'someday', 'context'] },
     });
@@ -32,7 +35,7 @@ describe('previewRowEdit', () => {
   });
 
   it('[CMD-44] a typed field the task doesn’t have replaces nothing', () => {
-    expect([...previewRowEdit({ tags: [], props: {} }, { values: { tags: [], due_date: '2026-10-09', someday: true, props: { priority: 'o-P1' } } }).replaced]).toEqual([]);
+    expect([...previewRowEdit({ own: { tags: [], props: {} }, inherited: {} }, { values: { tags: [], due_date: '2026-10-09', someday: true, props: { priority: 'o-P1' } } }).replaced]).toEqual([]);
   });
 });
 
@@ -97,9 +100,43 @@ describe('editTaskInRow', () => {
         values: { ...defined({ ...e.typed.builtins, inbox: e.typed.builtins.inbox || undefined, someday: e.typed.builtins.someday || undefined }), tags: e.typed.tags, props: stored(e.typed) },
         clear: { tags: e.clearTags.filter((x) => own.tags.includes(x)), fields: e.clearFields.filter(has) },
       };
-      const shown = previewRowEdit(own, rowEdit).values;
+      const shown = previewRowEdit({ own, inherited: {} }, rowEdit).values;
       await inTx(t.ctx, (tx) => editTaskInRow(tx, t.ctx, schema, { ...rowEdit, id }));
       expect(sorted(ownValues(await readTask(t, id), schema))).toEqual(sorted(shown));
     }), { numRuns: 100 });
   });
 });
+
+describe('adding an option to an inherited multi-select ([CMD-44], [DATA-31], ADR 084)', () => {
+  it('[CMD-44] a typed option adds to the inherited ones the task shows, never replacing them', () => {
+    const preview = previewRowEdit({ own: { tags: [], props: {} }, inherited: { context: ['o-Laptop'] } }, { values: { tags: [], props: { context: ['o-Phone'] } } });
+    expect(preview.values.props.context).toEqual(['o-Laptop', 'o-Phone']);
+  });
+
+  it('[DATA-31] the row edit, a new subtask’s add rule and the picker all give inherited + new', async () => {
+    const t = await testCore();
+    await addMockProperties(t);
+    let s = await t.schema();
+    const context = s.properties.find((p) => p.key === 'context')!;
+    await inTx(t.ctx, (tx) => updateProperty(tx, t.ctx, s, { id: context.id, edit: { inherited: true } }));
+    s = await t.schema();
+    const [laptop, phone, errand] = ['Laptop', 'Phone', 'Errand'].map((l) => optionId(s, 'context', l)) as [string, string, string];
+    const parent = await t.task({ title: 'Trip', props: { context: [laptop] } });
+    const shown = async (id: string) => (await readTask(t, id)).context;
+
+    const edited = await t.task({ title: 'Pack', parentId: parent });
+    await inTx(t.ctx, (tx) => editTaskInRow(tx, t.ctx, s, { id: edited, title: 'Pack', values: { tags: [], props: { context: [phone] } } }));
+    expect(await shown(edited)).toEqual([laptop, phone]);
+
+    let view = '';
+    await inTx(t.ctx, async (tx) => void (view = await createView(tx, t.ctx, s, { pinned: true, name: 'Calls', filter: { all: [] }, drop_rules: [{ field: 'context', action: 'add', value: errand }] })));
+    let made = '';
+    await inTx(t.ctx, async (tx) => void (made = (await createTaskInViewTx(tx, t.ctx, s, await getView(t.ctx, view), { title: 'Call the hotel', parentId: parent })).id));
+    expect(await shown(made)).toEqual([laptop, errand]);
+
+    const picked = await t.task({ title: 'Book', parentId: parent });
+    await inTx(t.ctx, (tx) => changeOption(tx, t.ctx, s, { ids: [picked], key: 'context', add: [phone] }));
+    expect(await shown(picked)).toEqual([laptop, phone]);
+  });
+});
+

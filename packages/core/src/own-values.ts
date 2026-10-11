@@ -34,3 +34,17 @@ export function ownValues(task: TaskRow, schema: Pick<Schema, 'properties'>): Ow
 export function holdsOwn(own: OwnValues, field: string): boolean {
   return isDateField(field) || isFlagField(field) ? own[field] !== undefined : field in own.props;
 }
+
+/**
+ * [DATA-31] The multi-select values a task shows but doesn't hold itself (inherited), by key: what an
+ * added option is added to ([CMD-44], ADR 084), so inherited options never vanish.
+ */
+export function inheritedLists(task: TaskRow, schema: Pick<Schema, 'properties'>): Record<string, unknown[]> {
+  const out: Record<string, unknown[]> = {};
+  for (const p of schema.properties) {
+    const shown = task[p.key];
+    if (p.type === 'multi_select' && !isSet(task[`${p.key}__own`]) && Array.isArray(shown) && shown.length) out[p.key] = shown;
+  }
+  return out;
+}
+

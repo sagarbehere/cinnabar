@@ -81,7 +81,7 @@ const ownLeft = ref<OwnTint[]>([...(props.own?.tints ?? [])]);
 const ownAt = ref(-1);
 const removedAny = computed(() => ownLeft.value.length < (props.own?.tints.length ?? 0));
 /** [CMD-44] What Enter will save, by core's rule, and which tints a typed value replaces. */
-const preview = computed(() => previewRowEdit(props.own?.values ?? { tags: [], props: {} }, { values: parsed.value.values, clear: clearOf(props.own?.tints ?? [], ownLeft.value) }));
+const preview = computed(() => previewRowEdit({ own: props.own?.values ?? { tags: [], props: {} }, inherited: props.own?.inherited ?? {} }, { values: parsed.value.values, clear: clearOf(props.own?.tints ?? [], ownLeft.value) }));
 const superseded = computed(() => new Set(ownLeft.value.filter((t) => preview.value.replaced.has(t.field)).map((t) => t.id)));
 function removeOwn(i: number) {
   ownLeft.value = ownLeft.value.filter((_, k) => k !== i);

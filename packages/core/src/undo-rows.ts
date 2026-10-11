@@ -2,15 +2,11 @@
 // A row is put back only while it still holds what the step being undone (or redone) left; one that
 // changed since, on another device, by a repair or by anything else this device has received, is
 // kept as it is. Columns that move together are compared together (`docs/architecture.md` §4 rule 6).
-import type { MutationOp, Row, SqlValue, TableName } from '@cinnabar/storage/adapter';
+import type { MutationOp, Row, TableName } from '@cinnabar/storage/adapter';
 import type { CoreContext } from './context';
 import { removedForGood, revived, taskIs } from './lifecycle';
-import type { ChangeSet, RowChange } from './tx';
+import { BOOKKEEPING, COLUMN_GROUPS, sameValue, type ChangeSet, type RowChange } from './tx';
 
-/** Columns that move together: a change to one counts as a change to the group ([CMD-15]). */
-const GROUPS: readonly (readonly string[])[] = [['isDeleted', 'deleted_at', 'purged_at'], ['status', 'completed_at'], ['parent_id', 'order_key']];
-/** Who wrote last: never compared, and written by every undo and redo as this device ([DATA-09]). */
-const BOOKKEEPING = 'updated_by';
 /** Tables whose rows carry `updated_by` ([DATA-09]). */
 const SIGNED: ReadonlySet<TableName> = new Set(['task']);
 
@@ -38,12 +34,10 @@ const keyOf = (r: { table: TableName; id: string }) => `${r.table}:${r.id}`;
 /** The columns compared for a row that should hold `values`: those named, minus bookkeeping, with their groups. */
 function comparedColumns(values: Row): string[] {
   const out = new Set(Object.keys(values).filter((c) => c !== BOOKKEEPING));
-  for (const g of GROUPS) if (g.some((c) => out.has(c))) for (const c of g) out.add(c);
+  for (const g of COLUMN_GROUPS) if (g.some((c) => out.has(c))) for (const c of g) out.add(c);
   return [...out];
 }
 
-/** Two stored values that are the same, a missing value being null ([CMD-15]: compared as stored). */
-const same = (a: SqlValue | undefined, b: SqlValue | undefined): boolean => (a ?? null) === (b ?? null);
 
 /** Ids per query, as an import reads them (ADR 063). */
 const CHUNK = 500;
@@ -66,7 +60,7 @@ async function storedNow(ctx: CoreContext, rows: readonly RowChange[]): Promise<
 /** Whether `stored` still holds, in every compared column, what `expected` says (columns it doesn't name: as in `original`). */
 function unchanged(stored: Row | undefined, expected: Row, original: Row): boolean {
   if (!stored) return false;
-  return comparedColumns(expected).every((c) => same(stored[c], c in expected ? expected[c] : (original[c] ?? null)));
+  return comparedColumns(expected).every((c) => sameValue(stored[c], c in expected ? expected[c] : (original[c] ?? null)));
 }
 
 /**

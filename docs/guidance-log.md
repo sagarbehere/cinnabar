@@ -17,6 +17,16 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-12: ADR 084, writes only what changes; adding to what a task shows (R-50)
+
+- **Issue:** `updateView` wrote every view column on every save, so a save on one device would write back another's rename or pin; earlier units had fixed the same shape by hand at single call sites (ADR 069's key rename, ADR 077 unit d's tag toggle). Moving the comparison into `Tx` first broke [DATA-09]'s test: `touch` signs a task whose tags or values changed with `updated_by` alone, which the first filter dropped.
+  - **Class:** §4 rule 1 kept by each caller instead of by the one place every write passes; then a filter written for "values" without listing the writes that are only bookkeeping.
+  - **Guidance change:** `Tx.changed` is the rule for every update (with `COLUMN_GROUPS`, shared with undo); a write that is only `updated_by` is kept when it differs. Habit: when a rule moves into a shared layer, list every caller's kind of write (here: field writes, group writes, touches) and test one of each.
+- **Issue:** adding an option to an inherited multi-select gave three answers: the picker and drop rules added to what the task shows, the row edit and a new task's add rule to the own value only, so the inherited options vanished there (Q28 (ii) by accident).
+  - **Class:** one rule implemented per path, each reading a different source (shown or own).
+  - **Guidance change:** `inheritedLists` in core says what a task shows but inherits; the row edit and the creation path add to it; one test runs the three paths on one inherited value. Habit: when a value can come from the task or from its parent, every writer of it says which it reads, and the test covers an inherited case.
+- **Commit:** this unit's commit (ADR 084).
+
 ## 2026-10-12: ADR 083, built-in views seeded only when an account is created (R-45)
 
 - **Issue:** the app wrote every missing built-in view on every start, so a device opening the account before it had synced would write over the account's own edits and deletions of them; and `maintenance()` retired any built-in this version didn't know, so an older device demoted a newer one's. Searched at once for other start-up writes of synced data: the app's start writes nothing else synced (the theme and the last view are `LocalState`); settings are worked out when read (Q27).

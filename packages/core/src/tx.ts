@@ -15,6 +15,18 @@ export interface RowChange {
   original: Row;
 }
 
+/**
+ * Columns that move together (`docs/architecture.md` §4 rule 6): a task's lifecycle, its completion,
+ * its place. A write that changes one writes the group as given; undo compares the group (ADR 084).
+ */
+export const COLUMN_GROUPS: readonly (readonly string[])[] = [['isDeleted', 'deleted_at', 'purged_at'], ['status', 'completed_at'], ['parent_id', 'order_key']];
+
+/** Bookkeeping: who wrote last. Written only along with a change ([DATA-09]), never compared. */
+export const BOOKKEEPING = 'updated_by';
+
+/** Two stored values that are the same, a missing value being null (compared as stored). */
+export const sameValue = (a: SqlValue | undefined, b: SqlValue | undefined): boolean => (a ?? null) === (b ?? null);
+
 /** What one user action did. Replaying `forward` is idempotent (inserts are upserts). */
 export interface ChangeSet {
   forward: MutationOp[];
@@ -41,7 +53,9 @@ export class Tx {
     return out;
   }
 
+  /** Records a write; one that changes nothing is no write at all. */
   private write(op: MutationOp & { id: string }) {
+    if (Object.keys(op.values).length === 0) return;
     this.forward.push(op);
     let rows = this.pending.get(op.table);
     if (!rows) this.pending.set(op.table, (rows = new Map()));
@@ -63,13 +77,13 @@ export class Tx {
   /** Updates columns of an existing row. */
   async update(table: TableName, id: string, values: Row): Promise<void> {
     await this.capture(table, id, Object.keys(values));
-    this.write({ type: 'update', table, id, values });
+    this.write({ type: 'update', table, id, values: this.changed(table, id, values) });
   }
 
   /** Inserts or updates a row whose id is deterministic ([DATA-21], [DATA-25]). */
   async upsert(table: TableName, id: string, values: Row): Promise<void> {
     await this.capture(table, id, [...Object.keys(values), 'isDeleted']);
-    this.write({ type: 'upsert', table, id, values });
+    this.write({ type: 'upsert', table, id, values: this.changed(table, id, values) });
   }
 
   /**
@@ -78,7 +92,25 @@ export class Tx {
    */
   upsertKnown(table: TableName, id: string, values: Row, current: Row | undefined): void {
     this.remember(table, id, current, [...Object.keys(values), 'isDeleted']);
-    this.write({ type: 'upsert', table, id, values });
+    this.write({ type: 'upsert', table, id, values: this.changed(table, id, values) });
+  }
+
+  /**
+   * [DATA-09] The values of a write to an existing row that change it: each compared with what the row
+   * holds (as read, with this step's earlier writes over it); a group of columns that move together is
+   * kept whole when any of them changes; `updated_by` along with a change, or alone when that is all the
+   * write gives (a task signed because its tags or values changed, [DATA-09]) (ADR 084, §4 rule 1).
+   */
+  private changed(table: TableName, id: string, values: Row): Row {
+    const original = this.originals.get(`${table}:${id}`);
+    if (!original?.existed) return values;
+    const now: Row = { ...original.values, ...this.pending.get(table)?.get(id) };
+    const out: Row = {};
+    for (const [c, v] of Object.entries(values)) if (c !== BOOKKEEPING && !sameValue(now[c], v)) out[c] = v;
+    for (const g of COLUMN_GROUPS) if (g.some((c) => c in out)) for (const c of g) if (c in values) out[c] = values[c] as SqlValue;
+    const signOnly = Object.keys(values).every((c) => c === BOOKKEEPING);
+    if (BOOKKEEPING in values && (Object.keys(out).length || (signOnly && !sameValue(now[BOOKKEEPING], values[BOOKKEEPING])))) out[BOOKKEEPING] = values[BOOKKEEPING] as SqlValue;
+    return out;
   }
 
   private async capture(table: TableName, id: string, columns: string[]) {
@@ -101,7 +133,8 @@ export class Tx {
   }
 
   private rows(): RowChange[] {
-    return [...this.originals.values()].map((o) => ({
+    // A row read but left as it was (every value it was given was already there) is no part of the step.
+    return [...this.originals.values()].filter((o) => this.pending.get(o.table)?.has(o.id)).map((o) => ({
       table: o.table, id: o.id, created: !o.existed, after: { ...this.pending.get(o.table)?.get(o.id) }, original: o.values,
     }));
   }

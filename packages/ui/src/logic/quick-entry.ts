@@ -1,5 +1,5 @@
 // [UI-68] [CMD-43] Quick entry in the entry row: the summary line and the completion lists.
-import { completionItems, formatValue, ownValues, quickFields, type CompletionItem as CoreCompletionItem, type OwnValues, type Schema, type PropertyDef, type QuickEntry, type QuickField, type QuickSpan, type QuickValues, type RowEdit } from '@cinnabar/core';
+import { completionItems, formatValue, inheritedLists, ownValues, quickFields, type CompletionItem as CoreCompletionItem, type OwnValues, type Schema, type PropertyDef, type QuickEntry, type QuickField, type QuickSpan, type QuickValues, type RowEdit } from '@cinnabar/core';
 import { builtinName, DATE_FIELDS, FLAG_FIELDS, type TaskRow } from '@cinnabar/filter';
 import { formatDayDate } from './format';
 
@@ -172,16 +172,17 @@ export function ownTints(own: OwnValues, properties: readonly PropertyDef[], tod
   return out;
 }
 
-/** [UI-70] The task being edited in its row: its own values (for core's `previewRowEdit`) and their tints. */
+/** [UI-70] The task being edited in its row: its own values and the multi-select values it inherits (for core's `previewRowEdit`), and their tints. */
 export interface RowOwn {
   values: OwnValues;
+  inherited: Readonly<Record<string, readonly unknown[]>>;
   tints: readonly OwnTint[];
 }
 
 /** [UI-70] The task opened in the row editor: its own values (core's `ownValues`) and their tints. */
 export function rowOwn(task: TaskRow, schema: Pick<Schema, 'properties'>, today: string): RowOwn {
   const values = ownValues(task, schema);
-  return { values, tints: ownTints(values, schema.properties, today) };
+  return { values, inherited: inheritedLists(task, schema), tints: ownTints(values, schema.properties, today) };
 }
 
 /** [CMD-44] The removed tints, as the edit's `clear`; none when every tint is left. */

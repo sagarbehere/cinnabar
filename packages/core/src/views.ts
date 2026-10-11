@@ -9,7 +9,7 @@ import { notDeleted } from './lifecycle';
 import { blankTaskRow, dropPreview, newTaskPlan, planViewRules, ruleProblems, type DropRule } from './drop-rules';
 import { decodeJson, decodeTaskRow, withTasksView, type Schema, type TaskState } from './query';
 import {
-  addTagTx, createTaskTx, moveTaskTx, removeTagTx, setPropertyTx, setTagsTx, updateTaskTx, type NewTask, type TaskField,
+  addTagTx, createTaskTx, moveTaskTx, removeTagTx, setFlagTx, setPropertyTx, setTagsTx, updateTaskTx, type NewTask, type TaskField,
 } from './tasks';
 import { groupingProblems, type GroupBy, type StoredGroupBy } from './grouping';
 import { appendKey, seedKeys } from './ordering';
@@ -229,8 +229,8 @@ export async function applyChangesTx(tx: Tx, ctx: CoreContext, schema: Schema, t
       continue;
     }
     if (isFlagField(c.field)) {
-      // [INV-25], [INV-26] the task's own value; clear inherits again.
-      await tx.update('task', taskId, { [c.field]: c.action === 'clear' ? null : c.action === 'set' && c.value === true ? 1 : 0, updated_by: ctx.device });
+      // [INV-25], [INV-26] the task's own value; clear inherits again. One writer of a flag (R-50).
+      await setFlagTx(tx, ctx, taskId, c.field, c.action === 'clear' ? null : c.action === 'set' && c.value === true);
       continue;
     }
     if (c.field === 'tags') {
@@ -337,7 +337,9 @@ export async function createTaskInViewTx(
       if (c.action === 'set') props[c.field] = c.value;
       else if (c.action === 'clear') props[c.field] = null;
       else {
-        const current = Array.isArray(props[c.field]) ? (props[c.field] as string[]) : [];
+        // [DATA-31] An added option adds to what the new task would show: its typed value, else what it inherits (ADR 084).
+        const shown = props[c.field] ?? blank[c.field];
+        const current = Array.isArray(shown) ? (shown as string[]) : [];
         props[c.field] = c.action === 'add' ? [...new Set([...current, c.value])] : current.filter((v) => v !== c.value);
       }
     } else (task as unknown as Record<string, unknown>)[c.field] = c.action === 'set' ? String(c.value) : null;
