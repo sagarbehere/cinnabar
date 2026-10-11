@@ -123,11 +123,11 @@
     "packages/ui/src/components/BulkPane.vue": 3,
     "packages/ui/src/components/Chip.vue": 5,
     "packages/ui/src/components/ConfirmDialog.vue": 4,
-    "packages/ui/src/components/CreatingTasksHelp.vue": 3,
+    "packages/ui/src/components/CreatingTasksHelp.vue": 2,
     "packages/ui/src/components/DatePicker.vue": 5,
     "packages/ui/src/components/DetailPane.vue": 8,
     "packages/ui/src/components/DragOverlay.vue": 8,
-    "packages/ui/src/components/EntryField.vue": 7,
+    "packages/ui/src/components/EntryField.vue": 6,
     "packages/ui/src/components/FieldRow.vue": 1,
     "packages/ui/src/components/FilterPill.vue": 2,
     "packages/ui/src/components/HelpPage.vue": 5,
@@ -173,7 +173,7 @@
   "tests/e2e-only-spec-id": {
     "docs/spec/commands.md": 5,
     "docs/spec/properties.md": 2,
-    "docs/spec/ui.md": 24
+    "docs/spec/ui.md": 23
   },
   "unused/dependencies": {
     "apps/app/package.json": 1

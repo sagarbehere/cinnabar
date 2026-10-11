@@ -7,6 +7,8 @@
 import { parseQuickEntry, previewRowEdit, type PropertyDef, type QuickEntry } from '@cinnabar/core';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { clearOf, completionAt, quickSummary, type Completion, type CompletionItem, type OwnTint, type RowOwn } from '../logic/quick-entry';
+import QuickEntrySummary from './QuickEntrySummary.vue';
+import QuickEntryText from './QuickEntryText.vue';
 
 const props = defineProps<{
   modelValue: string;
@@ -127,20 +129,6 @@ const summary = computed(() => {
 const ownAnnouncement = computed(() => {
   const t = ownLeft.value[ownAt.value];
   return t ? `${t.label}: Backspace removes it` : '';
-});
-
-/** The text cut into plain and tinted pieces, for the mirror. */
-const pieces = computed(() => {
-  const text = props.modelValue;
-  const out: { text: string; tint: boolean; start: number }[] = [];
-  let at = 0;
-  for (const s of parsed.value.spans) {
-    if (s.start > at) out.push({ text: text.slice(at, s.start), tint: false, start: at });
-    out.push({ text: text.slice(s.start, s.end), tint: true, start: s.start });
-    at = s.end;
-  }
-  if (at < text.length) out.push({ text: text.slice(at), tint: false, start: at });
-  return out;
 });
 
 /** [CMD-41] A part recognised by the last edit, while the caret is still at its end. */
@@ -300,11 +288,7 @@ defineExpose({ focus: () => input.value?.focus(), select: () => (input.value?.fo
 <div class="qe-box" :style="editing && textWidth !== null ? { flex: '0 1 auto', width: `${textWidth}px` } : undefined">
       <div class="qe-mirror" aria-hidden="true">
         <div ref="mirror" class="qe-mirror-text" :style="{ transform: `translateX(${-scroll}px)` }">
-          <template v-for="p in pieces" :key="p.start">
-            <span v-if="completion && completion.start >= p.start && completion.start < p.start + p.text.length && !p.tint" class="qe-plain">{{ p.text.slice(0, completion.start - p.start) }}<span class="qe-anchor" />{{ p.text.slice(completion.start - p.start) }}</span>
-            <span v-else :class="p.tint ? 'qe-tint' : 'qe-plain'" :data-start="p.start">{{ p.text }}</span>
-          </template>
-          <span v-if="completion && completion.start >= modelValue.length" class="qe-anchor" />
+          <QuickEntryText :text="modelValue" :spans="parsed.spans" :anchor="completion?.start ?? null" />
         </div>
       </div>
       <input
@@ -346,11 +330,7 @@ defineExpose({ focus: () => input.value?.focus(), select: () => (input.value?.fo
       <span v-if="editing" :id="ownId" class="qe-live">{{ ownLeft.length ? `Fields: ${ownLeft.map((t) => t.label).join(', ')}. Right arrow at the end reaches them.` : '' }}</span>
       <span v-if="editing" class="qe-live" aria-live="polite">{{ ownAnnouncement }}</span>
 </div>
-    <div v-if="summary" :id="summaryId" class="qe-summary">
-      <template v-if="summary.title">{{ editing ? 'Saves ' : 'Creates ' }}<span class="qe-k">“{{ summary.title }}”</span></template>
-      <span v-else class="qe-k">Needs a title</span>
-      <template v-for="(p, i) in summary.parts" :key="i">{{ ' · ' }}<span v-if="p.label">{{ `${p.label} ` }}</span><span :class="p.kind === 'tag' ? 'qe-tag' : p.kind === 'kept' ? '' : 'qe-k'">{{ p.value }}</span></template>
-    </div>
+    <QuickEntrySummary v-if="summary" :id="summaryId" :summary="summary" :editing="editing" />
     <Teleport to="body">
       <div
         v-if="completion"
@@ -448,14 +428,7 @@ defineExpose({ focus: () => input.value?.focus(), select: () => (input.value?.fo
   background: var(--row-sel);
 }
 
-.qe-tint {
-  color: var(--acc);
-  background: var(--acc-soft);
-  border-radius: var(--radius-tint);
-  padding: 2px 0;
-}
-
-/* Each tint wraps on its own, so they flow after the text and continue on the next line. */
+/* The own fields are tints (`.qe-tint`, from QuickEntryText). Each wraps on its own, so they flow after the text and continue on the next line. */
 .qe-own {
   display: contents;
 }
@@ -484,26 +457,6 @@ defineExpose({ focus: () => input.value?.focus(), select: () => (input.value?.fo
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
-}
-
-.qe-anchor {
-  display: inline-block;
-  width: 0;
-}
-
-.qe-summary {
-  padding: 0 4px 6px;
-  font-size: 13px;
-  color: var(--mute);
-  white-space: normal;
-}
-
-.qe-k {
-  color: var(--ink);
-}
-
-.qe-tag {
-  color: var(--acc);
 }
 
 </style>

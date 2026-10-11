@@ -1,5 +1,5 @@
 // [UI-68] [CMD-43] Quick entry in the entry row: the summary line and the completion lists.
-import { completionItems, formatValue, ownValues, quickFields, type CompletionItem as CoreCompletionItem, type OwnValues, type Schema, type PropertyDef, type QuickEntry, type QuickField, type QuickValues, type RowEdit } from '@cinnabar/core';
+import { completionItems, formatValue, ownValues, quickFields, type CompletionItem as CoreCompletionItem, type OwnValues, type Schema, type PropertyDef, type QuickEntry, type QuickField, type QuickSpan, type QuickValues, type RowEdit } from '@cinnabar/core';
 import { builtinName, DATE_FIELDS, FLAG_FIELDS, type TaskRow } from '@cinnabar/filter';
 import { formatDayDate } from './format';
 
@@ -22,13 +22,19 @@ function builtinParts(v: QuickValues, today: string): SummaryPart[] {
   return [...dates, ...v.tags.map((t): SummaryPart => ({ value: `#${t}`, kind: 'tag' })), ...flags];
 }
 
+/** [UI-68] What Enter will create or save: the title and the fields' parts. */
+export interface QuickSummary {
+  title: string;
+  parts: SummaryPart[];
+}
+
 /**
  * [UI-68] What Enter will create: null when nothing is recognised or kept as text; `title` ''
  * means "Needs a title". Order: dates, tags, Inbox and Someday, then properties in Settings order.
  */
 export function quickSummary(
   q: QuickEntry, properties: readonly PropertyDef[], today: string, kept: readonly string[], changed = false,
-): { title: string; parts: SummaryPart[] } | null {
+): QuickSummary | null {
   if (!changed && !q.spans.some((s) => s.counts) && kept.length === 0) return null;
   const v = q.values;
   const parts: SummaryPart[] = [];
@@ -41,6 +47,36 @@ export function quickSummary(
   }
   for (const k of kept) parts.push({ value: `“${k}” kept as text`, kind: 'kept' });
   return { title: q.title, parts };
+}
+
+/** A piece of typed text, tinted when quick entry reads it. `anchor`: where a completion list hangs inside it. */
+export interface TintPiece {
+  text: string;
+  tint: boolean;
+  start: number;
+  anchor?: number;
+}
+
+/**
+ * [UI-68] [UI-71] The text cut into plain and tinted pieces, as the entry row and Help's example draw it.
+ * `anchor` (a position in the text, or null) marks where a completion list hangs: inside a plain piece,
+ * or after the text in an empty last piece.
+ */
+export function tintPieces(text: string, spans: readonly Pick<QuickSpan, 'start' | 'end'>[], anchor: number | null = null): TintPiece[] {
+  const out: TintPiece[] = [];
+  const plain = (start: number, end: number) => {
+    const inside = anchor !== null && anchor >= start && anchor < end;
+    out.push({ text: text.slice(start, end), tint: false, start, ...(inside ? { anchor: anchor - start } : {}) });
+  };
+  let at = 0;
+  for (const s of spans) {
+    if (s.start > at) plain(at, s.start);
+    out.push({ text: text.slice(s.start, s.end), tint: true, start: s.start });
+    at = s.end;
+  }
+  if (at < text.length) plain(at, text.length);
+  if (anchor !== null && anchor >= text.length) out.push({ text: '', tint: false, start: text.length, anchor: 0 });
+  return out;
 }
 
 /** An item of a completion list. `insert` replaces the word being completed. */

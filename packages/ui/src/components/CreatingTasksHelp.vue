@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // [UI-71] Help → Creating tasks (ADR 041): read-only; the content comes from core's CREATING_HELP_*.
-// The example at the top is read live by quick entry, as the entry row would read it.
+// The example at the top is read live by quick entry and drawn by the entry row's own components.
 import {
   CREATING_HELP_EDITING, CREATING_HELP_ENTRY, CREATING_HELP_VIEW, CREATING_HELP_EXAMPLE, CREATING_HELP_INTRO, CREATING_HELP_VALUES, parseQuickEntry, type HelpSection,
 } from '@cinnabar/core';
@@ -8,31 +8,22 @@ import { computed } from 'vue';
 import { quickSummary } from '../logic/quick-entry';
 import HelpPage from './HelpPage.vue';
 import HelpText from './HelpText.vue';
+import QuickEntrySummary from './QuickEntrySummary.vue';
+import QuickEntryText from './QuickEntryText.vue';
 
 const props = defineProps<{ /** YYYY-MM-DD, for the example's dates. */ today: string; /** [DATA-27] 1 = Monday … 7 = Sunday. */ weekStart: number }>();
 
-const example = computed(() => {
-  const q = parseQuickEntry(CREATING_HELP_EXAMPLE, { properties: [], today: props.today, weekStart: props.weekStart });
-  const pieces: { text: string; tint: boolean }[] = [];
-  let at = 0;
-  for (const s of q.spans) {
-    if (s.start > at) pieces.push({ text: CREATING_HELP_EXAMPLE.slice(at, s.start), tint: false });
-    pieces.push({ text: CREATING_HELP_EXAMPLE.slice(s.start, s.end), tint: true });
-    at = s.end;
-  }
-  if (at < CREATING_HELP_EXAMPLE.length) pieces.push({ text: CREATING_HELP_EXAMPLE.slice(at), tint: false });
-  const sum = quickSummary(q, [], props.today, []);
-  const line = sum ? [`Creates “${sum.title}”`, ...sum.parts.map((p) => (p.label ? `${p.label} ${p.value}` : p.value))].join(' · ') : '';
-  return { pieces, line };
-});
+// [UI-71] As a new entry row reads it: nothing kept as text yet.
+const example = computed(() => parseQuickEntry(CREATING_HELP_EXAMPLE, { properties: [], today: props.today, weekStart: props.weekStart }));
+const summary = computed(() => quickSummary(example.value, [], props.today, []));
 const sections: HelpSection[] = [CREATING_HELP_ENTRY, CREATING_HELP_VIEW];
 </script>
 
 <template>
   <HelpPage label="Creating tasks">
     <p class="intro">{{ CREATING_HELP_INTRO }}</p>
-    <div class="demo" aria-label="Example entry"><template v-for="(p, i) in example.pieces" :key="i"><span v-if="p.tint" class="tint">{{ p.text }}</span><template v-else>{{ p.text }}</template></template></div>
-    <p class="demo-summary">{{ example.line }}</p>
+    <div class="demo" aria-label="Example entry"><QuickEntryText :text="CREATING_HELP_EXAMPLE" :spans="example.spans" /></div>
+    <QuickEntrySummary v-if="summary" :summary="summary" />
 
     <section v-for="s in sections" :key="s.heading">
       <h3>{{ s.heading }}</h3>
@@ -67,19 +58,6 @@ const sections: HelpSection[] = [CREATING_HELP_ENTRY, CREATING_HELP_VIEW];
   border-radius: var(--radius-control);
   background: var(--pane);
   font-size: 15px;
-}
-
-.tint {
-  color: var(--acc);
-  background: var(--acc-soft);
-  border-radius: var(--radius-tint);
-  padding: 1px 0;
-}
-
-.demo-summary {
-  margin: 0 0 4px 2px;
-  font-size: 13px;
-  color: var(--mute);
 }
 
 .row.prose {

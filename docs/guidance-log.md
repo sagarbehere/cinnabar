@@ -17,6 +17,19 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-11: R-16 move 6, Help's example drawn by the entry row's components (ADR 075)
+
+- **Issue:** Help's example ([UI-71], "tinted and summarised exactly as the entry row would") rebuilt the entry row's tinting and summary itself. Its summary was joined into plain text, so it lost the row's emphasis, and its tints had other padding. No test noticed, because the words were the same.
+  - **Class:** a promise of sameness ("exactly as X") kept by copying X's markup. The copy agrees on the text the tests read and drifts on everything else.
+  - **Guidance change:** `QuickEntryText.vue` and `QuickEntrySummary.vue` are drawn by both, and there is a row in `docs/architecture.md` §1. The E2E test types Help's sample into the entry row and compares the two. Habit: when the spec says one thing looks or behaves "as" another, share the component, and test the agreement rather than each side's text.
+- **Issue:** `arch:check` (`stacked-doc-comment`) caught `QuickSummary` inserted between `quickSummary`'s doc comment and the function. That is the same slip as move 3's, although its habit was written down the same day.
+  - **Class:** as in move 3.
+  - **Guidance change:** none needed. The check is the guard, and the habit alone wasn't enough.
+- **Issue:** moving the summary's style into its own file put its literal `font-size: 13px` under the token rule, which `EntryField.vue` had only through the baseline. `tokens.css` has no type scale yet.
+  - **Class:** code moved into a new file meets every rule (§6), as intended.
+  - **Guidance change:** a reasoned exception on that line (§7). The type scale is R-32's to choose, so inventing one token for this case would decide R-32 early.
+- **Commit:** this unit's commit (R-16 move 6).
+
 ## 2026-10-11: R-16 move 5, overdue in core (ADR 075)
 
 - **Issue:** whether a task or a due date is overdue ([UI-08], [UI-12]) was decided by ui's chip and date formatters (`formatDue` returned `overdue` alongside its text), so the agent's `list_tasks` would have needed its own copy.

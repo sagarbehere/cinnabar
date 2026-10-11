@@ -1,6 +1,6 @@
 import type { PropertyDef } from '@cinnabar/core';
 import { describe, expect, it } from 'vitest';
-import { clearOf, completionAt, ownTints } from './quick-entry';
+import { clearOf, completionAt, ownTints, tintPieces } from './quick-entry';
 
 const prop = (key: string, name: string, type: PropertyDef['type'], options: string[] = [], order = key): PropertyDef => ({
   id: `p-${key}`, key, name, type, options: options.map((label) => ({ id: `o-${key}-${label}`, label })),
@@ -42,5 +42,23 @@ describe('completion', () => {
     expect(at('Plan /Do date ')?.slice(0, 3).map((i) => `${i.label}|${i.hint}`)).toEqual(['Today|Wed 30 Sep', 'Tomorrow|Thu 1 Oct', 'Fri|Fri 2 Oct']);
     expect(at('Plan #', Array.from({ length: 20 }, (_, i) => `t${String(i).padStart(2, '0')}`))).toHaveLength(12);
     expect(at('Plan #t', ['t'])?.map((i) => i.hint)).toEqual([undefined]);
+  });
+});
+
+describe('the tinted text', () => {
+  const text = 'Call mum #calls tomorrow';
+  const spans = [{ start: 9, end: 15 }, { start: 16, end: 24 }];
+
+  it('[UI-68] [UI-71] cuts the text into plain and tinted pieces that join back into it', () => {
+    const pieces = tintPieces(text, spans);
+    expect(pieces.map((p) => [p.text, p.tint])).toEqual([['Call mum ', false], ['#calls', true], [' ', false], ['tomorrow', true]]);
+    expect(pieces.map((p) => p.text).join('')).toBe(text);
+    expect(pieces.every((p) => p.anchor === undefined)).toBe(true);
+  });
+
+  it('[CMD-43] a completion list hangs inside a plain piece, or after the text', () => {
+    expect(tintPieces('Call mum ', [], 5)).toEqual([{ text: 'Call mum ', tint: false, start: 0, anchor: 5 }]);
+    expect(tintPieces(text, spans, 24).at(-1)).toEqual({ text: '', tint: false, start: 24, anchor: 0 });
+    expect(tintPieces(text, spans, 10).some((p) => p.anchor !== undefined)).toBe(false);
   });
 });
