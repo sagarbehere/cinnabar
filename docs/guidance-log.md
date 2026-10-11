@@ -22,7 +22,10 @@ Read this file when a session starts. The reviewer before each push checks that 
 - **Issue:** the app wrote every missing built-in view on every start, so a device opening the account before it had synced would write over the account's own edits and deletions of them; and `maintenance()` retired any built-in this version didn't know, so an older device demoted a newer one's. Searched at once for other start-up writes of synced data: the app's start writes nothing else synced (the theme and the last view are `LocalState`); settings are worked out when read (Q27).
   - **Class:** `docs/architecture.md` §4 rule 4 (nothing writes synced data at start-up), broken by code written before the rule; and "unknown means old", where under sync unknown can mean newer.
   - **Guidance change:** what a device does when it opens an account is core's `startAccount(ctx, { created })`, so the decision is tested in core (the store can't run in Vitest, R-30); retiring reads an explicit list. Habit: when code reacts to a value it doesn't recognise from synced data, ask whether a newer version could have written it, and leave it alone if so.
-- **Commit:** this unit's commit (ADR 083).
+- **Issue:** the review (F1) found that the recovery phrase was stored before the new account was seeded, so a first launch interrupted in between would leave an account with no built-in views for good; the old seed-on-every-start had healed that by accident.
+  - **Class:** a one-time event whose "done" marker is written before the work it marks.
+  - **Guidance change:** `openStorage` keeps a new account's phrase only through `keep()`, which the app calls after `startAccount`. Habit: for anything that happens once, write the marker after the work, so an interruption repeats the work rather than skips it.
+- **Commit:** this unit's commits (ADR 083; F1 in the follow-up).
 
 ## 2026-10-12: ADR 080 unit (b), undo keeps what changed since (R-52)
 

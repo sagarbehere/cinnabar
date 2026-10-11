@@ -68,6 +68,7 @@ onMounted(async () => {
     const theme = await startTheme(browserThemeHost(document, window), opened.localState);
     const device = import.meta.env.DEV ? (new URLSearchParams(location.search).get('device') ?? 'mac-studio') : 'mac-studio';
     store.value = await createAppStore({ storage: opened.adapter, localState: opened.localState, newAccount: opened.created, clock: devClock(), device, platform, theme, download, onFault, ...devLinger() });
+    opened.keep(); // ADR 083: the account is set up (seeded if new), so this device keeps it
     if (import.meta.env.DEV) (window as unknown as { __todos: AppStore }).__todos = store.value;
     exposeTestReads(store.value.core);
     window.addEventListener('keydown', onKey);
