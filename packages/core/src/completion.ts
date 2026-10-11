@@ -1,10 +1,10 @@
 // [CMD-43] Completion while typing a task (ADR 075, move 3): which fields, tags, options and dates are
 // offered for the word at the caret, and in what order; Enter takes the first. ui draws the list, keeps
 // the first 12, and words the hints.
-import { addDays, shortWeekday, startOfNextWeek, tagProblem } from '@cinnabar/filter';
+import { addDays, shortWeekday, startOfNextWeek } from '@cinnabar/filter';
 import type { PropertyDef } from './query';
 import { quickFields, type QuickField } from './quick-entry';
-import { rankTags, splitTags } from './tags';
+import { tagChoices } from './tags';
 
 export type CompletionItem = {
   /** Unique in the list: `field:<key>`, `tag:<tag>`, `option:<id>`, `date:<words>`. */
@@ -37,17 +37,12 @@ export interface CompletionContext {
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** [CMD-34] Tags for a word: existing ones best match first, then "Create #…" unless one is spelt so or it can't be a tag. */
+/** [CMD-34] Tags for a word, as the tag picker offers them: existing ones best match first, then "Create #…". */
 function tagItems(query: string, tags: readonly string[], prefix: string): CompletionItem[] {
-  const words = splitTags(query);
+  const choices = tagChoices(query, tags);
+  if (choices.kind !== 'tags') return []; // several words or a word that can't be a tag: the picker says so; completion offers nothing
   const item = (t: string, label = `#${t}`): CompletionItem => ({ kind: 'tag', id: `tag:${t}`, label, insert: `${prefix}${t} ` });
-  const [word] = words;
-  if (words.length > 1) return [];
-  if (word === undefined) return [...tags].sort().map((t) => item(t));
-  const ranked = rankTags(word, tags);
-  if (ranked[0] === word) return ranked.map((t) => item(t));
-  if (tagProblem(word)) return []; // the picker says why; completion offers nothing
-  return [...ranked.map((t) => item(t)), item(word, `Create #${word}`)];
+  return [...choices.tags.map((t) => item(t)), ...(choices.create ? [item(choices.create, `Create #${choices.create}`)] : [])];
 }
 
 /** The fields after `/`, by name or alias; the first property starts the group "Your properties". */

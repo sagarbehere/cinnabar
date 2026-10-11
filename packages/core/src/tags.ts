@@ -1,6 +1,6 @@
 // Tags as a set: what a tag may contain, and renaming, merging and deleting a tag on every task
 // that has it (ADR 038). Adding and removing a tag on one task is in tasks.ts.
-import { isAll, isAny, isCondition, isNot, type Filter, normalizeTag } from '@cinnabar/filter';
+import { isAll, isAny, isCondition, isNot, type Filter, normalizeTag, tagProblem } from '@cinnabar/filter';
 import type { CoreContext } from './context';
 import { addTagTx, normalizeTagOrThrow, taskTagId } from './tasks';
 import type { Tx } from './tx';
@@ -15,6 +15,43 @@ export function splitTags(text: string): string[] {
 export function rankTags(word: string, tags: readonly string[]): string[] {
   const rank = (t: string) => (t === word ? 0 : t.startsWith(word) ? 1 : 2);
   return tags.filter((t) => t.includes(word)).sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0));
+}
+
+/** [CMD-34] What several typed words add: each one's best existing tag, else the word itself; the first word that can't be a tag stops it. */
+export function tagsToAdd(words: readonly string[], tags: readonly string[]): { tags: string[] } | { problem: string } {
+  const adding: string[] = [];
+  for (const w of words) {
+    const t = rankTags(w, tags)[0];
+    const problem = tagProblem(w);
+    if (t === undefined && problem) return { problem };
+    const chosen = t ?? w;
+    if (!adding.includes(chosen)) adding.push(chosen);
+  }
+  return { tags: adding };
+}
+
+/** [CMD-34] What a typed tag query offers (ADR 038); the first of `tags` is what Enter takes. */
+export type TagChoices =
+  /** Existing tags in order, and the word to create when no tag is spelt so. */
+  | { kind: 'tags'; tags: string[]; create?: string }
+  /** Several words: each completed to an existing tag, added together. */
+  | { kind: 'add'; tags: string[] }
+  /** A word that can't be a tag ([DATA-38]). */
+  | { kind: 'invalid'; problem: string };
+
+/** [CMD-34] The tag picker's and completion's choices for what's typed: words split by spaces and commas, a leading `#` dropped. */
+export function tagChoices(query: string, tags: readonly string[]): TagChoices {
+  const words = splitTags(query);
+  const [word] = words;
+  if (word === undefined) return { kind: 'tags', tags: [...tags].sort() };
+  if (words.length > 1) {
+    const add = tagsToAdd(words, tags);
+    return 'problem' in add ? { kind: 'invalid', problem: add.problem } : { kind: 'add', tags: add.tags };
+  }
+  const ranked = rankTags(word, tags);
+  if (ranked[0] === word) return { kind: 'tags', tags: ranked };
+  const problem = tagProblem(word);
+  return problem ? { kind: 'invalid', problem } : { kind: 'tags', tags: ranked, create: word };
 }
 
 /** [UI-65] One tag in Settings → Tags: the tasks outside the Trash that have it, and how many are done. */

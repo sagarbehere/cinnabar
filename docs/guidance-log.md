@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-11: R-16 move 4, tag ranking in core (ADR 075)
+
+- **Issue:** which tag Enter picks in the tag picker ([CMD-34]) was decided in `ui/logic` (`ranked`, the several-words rule), and move 3 had to repeat its single-word rule in core for completion (review note F1 on move 3).
+  - **Class:** two lists offering the same choices, each with its own copy of the rule behind them.
+  - **Guidance change:** `tagChoices` in core is the rule for both, on `rankTags` and `tagsToAdd`; each list maps it to its own items. Habit: when two lists offer the same choices, give core the choices and let each list only shape them.
+- **Commit:** this unit's commit (R-16 move 4).
+
 ## 2026-10-11: R-16 move 3, the completion list in core (ADR 075)
 
 - **Issue:** which fields, tags, options and dates the entry row offers, and in what order (Enter takes the first), was decided in `ui/logic` ([CMD-43]), so the phone's quick-add sheet ([UI-25]) and the agent would have needed copies. The date items' inserted words came from ui's weekday names, while core's parser decided what those words mean.

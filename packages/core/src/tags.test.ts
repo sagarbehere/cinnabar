@@ -4,7 +4,7 @@ import { createDefaultRegistry } from './commands/defaults';
 import type { CommandContext, CommandEvent } from './commands/registry';
 import { UndoStack } from './commands/undo';
 import { loadSchema } from './query';
-import { deleteTagTx, renameTagTx, splitTags, tagUsage, viewsMentioningTag } from './tags';
+import { deleteTagTx, rankTags, renameTagTx, splitTags, tagChoices, tagsToAdd, tagUsage, viewsMentioningTag } from './tags';
 import { addTagTx, deleteTaskTx, inTx, tagsOf, taskTagId } from './tasks';
 import { createTestCore, type TestCore } from './testing';
 import { createViewTx, ensureBuiltinViews } from './views';
@@ -52,6 +52,29 @@ describe('the tag picker', () => {
     expect(splitTags('work home')).toEqual(['work', 'home']);
     expect(splitTags('#Work, #home,,calls ')).toEqual(['work', 'home', 'calls']);
     expect(splitTags('  ')).toEqual([]);
+  });
+
+  const TAGS = ['calls', 'deep work', 'homework', 'network', 'work', 'workshop'];
+
+  it('[CMD-34] existing tags with the word: spelt so first, then starting with it, then the rest', () => {
+    expect(rankTags('wor', TAGS)).toEqual(['work', 'workshop', 'deep work', 'homework', 'network']);
+    expect(rankTags('work', TAGS)[0]).toBe('work');
+    expect(rankTags('zzz', TAGS)).toEqual([]);
+  });
+
+  it('[CMD-34] one word offers its tags and "Create" unless one is spelt so; Enter takes the first, so a prefix completes', () => {
+    expect(tagChoices('wor', TAGS)).toEqual({ kind: 'tags', tags: ['work', 'workshop', 'deep work', 'homework', 'network'], create: 'wor' });
+    expect(tagChoices('#Work', TAGS)).toEqual({ kind: 'tags', tags: ['work', 'workshop', 'deep work', 'homework', 'network'] });
+    expect(tagChoices('zzz', TAGS)).toEqual({ kind: 'tags', tags: [], create: 'zzz' });
+    expect(tagChoices('', [...TAGS].reverse())).toEqual({ kind: 'tags', tags: TAGS });
+    expect(tagChoices('a&b', TAGS)).toEqual({ kind: 'invalid', problem: '“&”' });
+  });
+
+  it('[CMD-34] several words add each one’s best existing tag, else the word; one that can’t be a tag stops it', () => {
+    expect(tagsToAdd(['wor', 'call', 'new'], TAGS)).toEqual({ tags: ['work', 'calls', 'new'] });
+    expect(tagChoices('wor, call #new', TAGS)).toEqual({ kind: 'add', tags: ['work', 'calls', 'new'] });
+    expect(tagChoices('work work', TAGS)).toEqual({ kind: 'add', tags: ['work'] });
+    expect(tagChoices('work a(b', TAGS)).toEqual({ kind: 'invalid', problem: '“(”' });
   });
 
   it('[CMD-34] several tags typed at once are added to every selected task, never removed', async () => {
