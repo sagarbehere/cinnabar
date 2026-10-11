@@ -1,11 +1,15 @@
-// Creating a task as an operation, with no command and no UI (ADR 077 unit a): what the agent's
-// create_task (Phase 4) and the app's New task commands both call.
+// Domain operations on tasks, with no command and no UI (ADR 077): what the agent's tools (Phase 4)
+// and the app's commands both call.
 import { parseFilter } from '@cinnabar/filter';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { inTx } from '../tasks';
-import { childTitles, createTestCore, readTask, type TestCore } from '../testing';
+import { addMockProperties, childTitles, createTestCore, optionId, readTask, type TestCore } from '../testing';
+import type { ChangeSet } from '../tx';
 import { builtinViewId, createViewTx, ensureBuiltinViews } from '../views';
-import { completeTasks, createTask, deleteTasks, moveTasks, moveToView, reopenTasks, type Completed, type CreateTask, type CreatedTask, type SubtaskChoice } from './tasks';
+import {
+  changeOption, changeTags, completeTasks, createTask, deleteTasks, moveTasks, moveToView, reopenTasks, updateTask,
+  type Completed, type CreateTask, type CreatedTask, type SubtaskChoice, type TaskUpdate,
+} from './tasks';
 
 let t: TestCore;
 beforeEach(async () => {
@@ -163,5 +167,69 @@ describe('moveTasks, moveToView and deleteTasks (ADR 077 unit c)', () => {
     await inTx(t.ctx, async (tx) => void (gone = await deleteTasks(tx, t.ctx, s, { ids: [flights, trip, other] })));
     expect(gone).toEqual({ deleted: [trip, other], subtasks: 2 });
     expect(await childTitles(t, null)).toEqual([]);
+  });
+});
+
+describe('changeTags, changeOption and updateTask (ADR 077 unit d)', () => {
+  const tagsOf = async (id: string) => [...((await readTask(t, id)).tags as string[])].sort();
+  /** The tasks a change set writes to: task rows, and the tag and property rows of a task. */
+  const written = (set: ChangeSet) => new Set(set.forward.map((op) => (op.table === 'task' && 'id' in op ? op.id : String(op.values.task_id))));
+
+  it('[CMD-25] a toggle adds the tag where it is missing, or removes it from all when all have it; a task it leaves alone isn’t written', async () => {
+    const a = await t.task({ title: 'a', tags: ['home'] });
+    const b = await t.task({ title: 'b', tags: ['work'] });
+    const first = await inTx(t.ctx, (tx) => changeTags(tx, t.ctx, { ids: [a, b], toggle: '#home' }));
+    expect([await tagsOf(a), await tagsOf(b)]).toEqual([['home'], ['home', 'work']]);
+    expect([...written(first)]).toEqual([b]); // docs/architecture.md §4 rule 1
+    await inTx(t.ctx, (tx) => changeTags(tx, t.ctx, { ids: [a, b], toggle: 'home' }));
+    expect([await tagsOf(a), await tagsOf(b)]).toEqual([[], ['work']]);
+  });
+
+  it('[CMD-34] add merges and never removes; remove takes out; set replaces', async () => {
+    const a = await t.task({ title: 'a', tags: ['work'] });
+    const b = await t.task({ title: 'b' });
+    await inTx(t.ctx, (tx) => changeTags(tx, t.ctx, { ids: [a, b], add: ['work', 'home'] }));
+    expect([await tagsOf(a), await tagsOf(b)]).toEqual([['home', 'work'], ['home', 'work']]);
+    await inTx(t.ctx, (tx) => changeTags(tx, t.ctx, { ids: [a], remove: ['work', 'calls'] }));
+    expect(await tagsOf(a)).toEqual(['home']);
+    await inTx(t.ctx, (tx) => changeTags(tx, t.ctx, { ids: [a, b], set: ['calls'] }));
+    expect([await tagsOf(a), await tagsOf(b)]).toEqual([['calls'], ['calls']]);
+  });
+
+  it('[CMD-25] a multi-select option: toggle, add and remove across several; any other property is refused', async () => {
+    await addMockProperties(t);
+    const s = await t.schema();
+    const [laptop, phone] = [optionId(s, 'context', 'Laptop'), optionId(s, 'context', 'Phone')];
+    const a = await t.task({ title: 'a', props: { context: [phone] } });
+    const b = await t.task({ title: 'b' });
+    const ctxOf = async (id: string) => [...(((await readTask(t, id)).context as string[] | null) ?? [])].sort();
+    await inTx(t.ctx, (tx) => changeOption(tx, t.ctx, s, { ids: [a, b], key: 'context', toggle: laptop }));
+    expect([await ctxOf(a), await ctxOf(b)]).toEqual([[laptop, phone].sort(), [laptop]]);
+    await inTx(t.ctx, (tx) => changeOption(tx, t.ctx, s, { ids: [a, b], key: 'context', toggle: laptop }));
+    expect([await ctxOf(a), await ctxOf(b)]).toEqual([[phone], []]);
+    await inTx(t.ctx, (tx) => changeOption(tx, t.ctx, s, { ids: [b], key: 'context', add: [phone, laptop] }));
+    await inTx(t.ctx, (tx) => changeOption(tx, t.ctx, s, { ids: [a, b], key: 'context', remove: [phone] }));
+    expect([await ctxOf(a), await ctxOf(b)]).toEqual([[], [laptop]]);
+    await expect(inTx(t.ctx, (tx) => changeOption(tx, t.ctx, s, { ids: [a], key: 'energy', add: ['x'] }))).rejects.toThrow('Energy isn’t a multi-select property.');
+  });
+
+  it('[AGENT-12] updateTask changes the title, notes, dates, own flags and properties; empty notes are stored as none', async () => {
+    await addMockProperties(t);
+    const s = await t.schema();
+    const id = await t.task({ title: 'a', notes: 'old' });
+    const patch: TaskUpdate = { title: 'Call mum', notes: '', do_date: '2026-09-30', inbox: false, someday: true, props: { waiting_on: 'Sam' } };
+    await inTx(t.ctx, (tx) => updateTask(tx, t.ctx, s, { id, patch }));
+    expect(await readTask(t, id)).toMatchObject({ title: 'Call mum', notes: null, do_date: '2026-09-30', inbox__own: false, someday__own: true, waiting_on: 'Sam' });
+    await inTx(t.ctx, (tx) => updateTask(tx, t.ctx, s, { id, patch: { someday: null } })); // [DATA-31] inherits again
+    expect((await readTask(t, id)).someday__own).toBeNull();
+  });
+
+  it('[AGENT-12] updateTask refuses status, and a field it doesn’t know, before writing anything', async () => {
+    const id = await t.task({ title: 'a' });
+    const s = await t.schema();
+    const bad = (patch: Record<string, unknown>) => inTx(t.ctx, (tx) => updateTask(tx, t.ctx, s, { id, patch: patch as TaskUpdate }));
+    await expect(bad({ title: 'b', status: 'done' })).rejects.toThrow('completing or reopening');
+    await expect(bad({ title: 'b', priority: 'P1' })).rejects.toThrow('“priority” isn’t a field');
+    expect(await readTask(t, id)).toMatchObject({ title: 'a', status: 'open' });
   });
 });

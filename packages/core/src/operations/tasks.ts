@@ -1,10 +1,13 @@
 // Domain operations on tasks, addressed by id (ADR 077). Every rule about what a write does lives
 // here, so the app's commands and the agent's tools (Phase 4) get the same answer. Each runs
 // inside the caller's transaction, so a command stays one undo step.
-import type { Change } from '@cinnabar/filter';
+import { isDateField, isFlagField, type Change, type FlagField } from '@cinnabar/filter';
 import { CoreError, type CoreContext } from '../context';
-import { descendantIds, getTask, type Schema } from '../query';
-import { completeTaskTx, createTaskTx, deleteTaskTx, moveTaskTx, openDescendantIds, reopenTaskTx, type NewTask, type Position } from '../tasks';
+import { descendantIds, getTask, queryTasks, type Schema } from '../query';
+import {
+  completeTaskTx, createTaskTx, deleteTaskTx, moveTaskTx, normalizeTagOrThrow, openDescendantIds, reopenTaskTx, setFlagTx,
+  setPropertyTx, setTagsTx, tagsOf, updateTaskTx, type NewTask, type Position, type TaskPatch,
+} from '../tasks';
 import type { Tx } from '../tx';
 import { applyViewToTasksTx, createTaskInViewTx, getView, isDropTarget, type ViewApplyResult } from '../views';
 
@@ -100,4 +103,88 @@ export async function deleteTasks(tx: Tx, ctx: CoreContext, schema: Schema, inpu
   for (const id of tops) for (const d of [id, ...(await descendantIds(ctx, id))]) gone.add(d);
   for (const id of tops) await deleteTaskTx(tx, ctx, id);
   return { deleted: tops, subtasks: gone.size - tops.length };
+}
+
+/** A change to a list of tags or of a multi-select's options ([CMD-25], [CMD-34]). */
+export type ListChange = { add: readonly string[] } | { remove: readonly string[] } | { toggle: string };
+
+/**
+ * [CMD-25] [CMD-34] One task's list after a change: `add` merges, `remove` takes out, `toggle` adds
+ * the item, or takes it out when every task being changed has it (`allHave`).
+ */
+function listAfter(list: readonly string[], change: ListChange, allHave: boolean): string[] {
+  if ('add' in change) return [...new Set([...list, ...change.add])];
+  if ('remove' in change) return list.filter((x) => !change.remove.includes(x));
+  return allHave ? list.filter((x) => x !== change.toggle) : [...new Set([...list, change.toggle])];
+}
+
+const sameItems = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x) => b.includes(x));
+
+/** Writes each task's new list, skipping the tasks it leaves as they were (`docs/architecture.md` §4 rule 1). */
+async function changeLists(lists: readonly (readonly [string, string[]])[], change: ListChange, write: (id: string, list: string[]) => Promise<void>): Promise<void> {
+  const allHave = 'toggle' in change && lists.length > 0 && lists.every(([, list]) => list.includes(change.toggle));
+  for (const [id, list] of lists) {
+    const next = listAfter(list, change, allHave);
+    if (!sameItems(list, next)) await write(id, next);
+  }
+}
+
+/** A change to tags: a list change, or `set` to replace each task's tags with these. */
+export type TagChange = ListChange | { set: readonly string[] };
+
+const normalizedTags = (change: TagChange): TagChange => {
+  if ('toggle' in change) return { toggle: normalizeTagOrThrow(change.toggle) };
+  if ('add' in change) return { add: change.add.map(normalizeTagOrThrow) };
+  if ('remove' in change) return { remove: change.remove.map(normalizeTagOrThrow) };
+  return { set: change.set.map(normalizeTagOrThrow) };
+};
+
+/** Changes the tags of the tasks ([CMD-25], [CMD-34], R6 of ADR 077). Tags are rows, one per tag ([DATA-24]). */
+export async function changeTags(tx: Tx, ctx: CoreContext, input: { ids: readonly string[] } & TagChange): Promise<void> {
+  const { ids, ...raw } = input;
+  const change = normalizedTags(raw as TagChange);
+  const lists = await Promise.all(ids.map(async (id) => [id, await tagsOf(ctx, id)] as const));
+  const write = (id: string, tags: string[]) => setTagsTx(tx, ctx, id, tags);
+  if (!('set' in change)) return changeLists(lists, change, write);
+  for (const [id, tags] of lists) if (!sameItems(tags, change.set)) await write(id, [...change.set]);
+}
+
+/** Changes a multi-select property's options on the tasks ([CMD-25], R6 of ADR 077). */
+export async function changeOption(tx: Tx, ctx: CoreContext, schema: Schema, input: { ids: readonly string[]; key: string } & ListChange): Promise<void> {
+  const { ids, key, ...change } = input;
+  const p = schema.properties.find((x) => x.key === key);
+  if (!p) throw new CoreError(`There’s no property "${key}".`);
+  if (p.type !== 'multi_select') throw new CoreError(`${p.name} isn’t a multi-select property.`);
+  const rows = await queryTasks(ctx, schema, { ids });
+  const lists = rows.map((r) => [r.id, Array.isArray(r[key]) ? (r[key] as string[]) : []] as const);
+  await changeLists(lists, change as ListChange, (id, values) => setPropertyTx(tx, ctx, schema, id, key, values));
+}
+
+/**
+ * What `updateTask` may change: the title, notes, dates and do time, the own Inbox and Someday
+ * values (null inherits again, [DATA-31]) and custom properties by key. Never `status` ([AGENT-12]).
+ */
+export type TaskUpdate = Omit<TaskPatch, 'status'> & Partial<Record<FlagField, boolean | null>> & { props?: Readonly<Record<string, unknown>> };
+
+const isPatchField = (f: string): f is Exclude<keyof TaskPatch, 'status'> => f === 'title' || f === 'notes' || f === 'do_time' || isDateField(f);
+
+/**
+ * Changes one task's fields ([AGENT-12]). Completing goes through `completeTasks` and reopening
+ * through `reopenTasks`, so `status` is refused, as is any field it doesn't know. Empty notes are
+ * stored as none.
+ */
+export async function updateTask(tx: Tx, ctx: CoreContext, schema: Schema, input: { id: string; patch: TaskUpdate }): Promise<void> {
+  const { props, ...fields } = input.patch;
+  const patch: TaskPatch = {};
+  const flags: [FlagField, boolean | null][] = [];
+  for (const [f, v] of Object.entries(fields) as [string, string | boolean | null | undefined][]) {
+    if (v === undefined) continue;
+    if (f === 'status') throw new CoreError('A task’s status changes by completing or reopening it.');
+    if (isFlagField(f)) flags.push([f, v as boolean | null]);
+    else if (isPatchField(f)) patch[f] = f === 'notes' && v === '' ? null : (v as string | null);
+    else throw new CoreError(`“${f}” isn’t a field a task update can change.`);
+  }
+  if (Object.keys(patch).length) await updateTaskTx(tx, ctx, input.id, patch);
+  for (const [f, v] of flags) await setFlagTx(tx, ctx, input.id, f, v);
+  for (const [key, value] of Object.entries(props ?? {})) await setPropertyTx(tx, ctx, schema, input.id, key, value);
 }

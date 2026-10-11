@@ -6,12 +6,12 @@ import {
   pinTaskAsViewTx, resetViewTx, restoreBuiltinViewsTx, updateViewTx, type View, type ViewInput,
 } from '../views';
 import { exportData } from '../export';
-import { completeTasks, createTask, deleteTasks, moveTasks, moveToView, reopenTasks, type Completed, type CreateTask, type CreatedTask } from '../operations/tasks';
-import { setInheritedTx, setWeekStartTx } from '../settings';
 import {
-  indentTx, outdentTx, planListDrop, setFlagTx,
-  normalizeTagOrThrow, setPropertyTx, setTagsTx, tagsOf, updateTaskTx, type DropPlacement, type Position,
-} from '../tasks';
+  changeOption, changeTags, completeTasks, createTask, deleteTasks, moveTasks, moveToView, reopenTasks, updateTask,
+  type Completed, type CreateTask, type CreatedTask, type TaskUpdate,
+} from '../operations/tasks';
+import { setInheritedTx, setWeekStartTx } from '../settings';
+import { indentTx, normalizeTagOrThrow, outdentTx, planListDrop, type DropPlacement, type Position } from '../tasks';
 import { getTask, queryTasks } from '../query';
 import { quickTaskFields, type QuickValues } from '../quick-entry';
 import { editTaskInRowTx, type RowEdit } from '../row-edit';
@@ -22,6 +22,12 @@ import { goes, hasSelection, named, notEditing, onlyWhen, stays, ui, uiCommand, 
 import { addPropertyCommands } from './properties';
 import { addTrashAndHelp } from './trash';
 import { undoable } from './undoable';
+
+/** The same change to every selected task, as one undo step (`updateTask`, ADR 077). */
+const update = (ctx: RunContext, label: string, patch: TaskUpdate) => undoable(ctx, label, async (tx) => {
+  const schema = await ctx.schema();
+  for (const id of ctx.selection) await updateTask(tx, ctx.core, schema, { id, patch });
+});
 
 /** [CMD-09] Sibling reordering only in manually sorted views. */
 const manualSort = (ctx: CommandContext) => hasSelection(ctx) && ctx.view?.sort.kind === 'manual';
@@ -123,7 +129,7 @@ export function createDefaultRegistry(): CommandRegistry {
     run: async (ctx, args) => {
       if (args === undefined) return ui(ctx).startRename();
       const id = ctx.selection[0] as string;
-      if (!args.values && !args.clear) return undoable(ctx, 'Rename', (tx) => updateTaskTx(tx, ctx.core, id, { title: args.title }));
+      if (!args.values && !args.clear) return update(ctx, 'Rename', { title: args.title });
       await undoable(ctx, named('Edited', args.title), async (tx) => editTaskInRowTx(tx, ctx.core, await ctx.schema(), { ...args, id }));
     },
   });
@@ -235,9 +241,7 @@ export function createDefaultRegistry(): CommandRegistry {
       lingers: true,
       run: async (ctx, args) => {
         if (args === undefined) return ui(ctx).openPicker(field);
-        await undoable(ctx, title, async (tx) => {
-          for (const t of ctx.selection) await updateTaskTx(tx, ctx.core, t, { [field]: args.date });
-        });
+        await update(ctx, title, { [field]: args.date });
       },
     });
   }
@@ -250,23 +254,9 @@ export function createDefaultRegistry(): CommandRegistry {
     when: hasSelection,
     run: async (ctx, args) => {
       if (args === undefined) return ui(ctx).openPicker('tags');
-      await undoable(ctx, 'Set tags', async (tx) => {
-        if ('tags' in args) {
-          for (const t of ctx.selection) await setTagsTx(tx, ctx.core, t, args.tags);
-          return;
-        }
-        if ('add' in args) {
-          // [CMD-34] Several typed at once: added to every selected task, never removed.
-          for (const t of ctx.selection) await setTagsTx(tx, ctx.core, t, [...(await tagsOf(ctx.core, t)), ...args.add]);
-          return;
-        }
-        // [CMD-25] Add the tag to all, or remove it from all when every one has it; leave the rest.
-        const tag = normalizeTagOrThrow(args.toggle);
-        const current = new Map<string, string[]>();
-        for (const t of ctx.selection) current.set(t, await tagsOf(ctx.core, t));
-        const allHave = [...current.values()].every((tags) => tags.includes(tag));
-        for (const [t, tags] of current) await setTagsTx(tx, ctx.core, t, allHave ? tags.filter((x) => x !== tag) : [...tags, tag]);
-      });
+      // [CMD-34] several typed at once are added, never removed; [CMD-25] a toggle across several (`changeTags`).
+      const change = 'tags' in args ? { set: args.tags } : args;
+      await undoable(ctx, 'Set tags', (tx) => changeTags(tx, ctx.core, { ids: ctx.selection, ...change }));
     },
   });
 
@@ -282,22 +272,9 @@ export function createDefaultRegistry(): CommandRegistry {
         // Without a value, the picker: of the property's values when the key is known (a pane's field), else of properties.
         if (args === undefined || key === undefined || !('value' in args || 'toggle' in args)) return ui(ctx).openPicker('property', key);
         const schema = await ctx.schema();
-        if ('toggle' in args) {
-          // [CMD-25] A multi-select option: add it to all, or remove it from all when every one has it.
-          const rows = await queryTasks(ctx.core, schema, { ids: ctx.selection });
-          const valuesOf = (r: Record<string, unknown>) => (Array.isArray(r[key]) ? (r[key] as string[]) : []);
-          const allHave = rows.length > 0 && rows.every((r) => valuesOf(r).includes(args.toggle));
-          await undoable(ctx, `Set ${key}`, async (tx) => {
-            for (const r of rows) {
-              const values = valuesOf(r);
-              await setPropertyTx(tx, ctx.core, schema, r.id, key, allHave ? values.filter((v) => v !== args.toggle) : [...new Set([...values, args.toggle])]);
-            }
-          });
-          return;
-        }
-        await undoable(ctx, `Set ${key}`, async (tx) => {
-          for (const t of ctx.selection) await setPropertyTx(tx, ctx.core, schema, t, key, args.value);
-        });
+        // [CMD-25] A multi-select option: added to all, or removed from all when every one has it.
+        if ('toggle' in args) return undoable(ctx, `Set ${key}`, (tx) => changeOption(tx, ctx.core, schema, { ids: ctx.selection, key, toggle: args.toggle }));
+        await update(ctx, `Set ${key}`, { props: { [key]: args.value } });
       },
     });
   }
@@ -308,7 +285,7 @@ export function createDefaultRegistry(): CommandRegistry {
     title: 'Edit notes',
     palette: false,
     when: (ctx) => ctx.selection.length === 1,
-    run: (ctx, { notes }) => undoable(ctx, 'Edit notes', (tx) => updateTaskTx(tx, ctx.core, ctx.selection[0] as string, { notes: notes || null })),
+    run: (ctx, { notes }) => update(ctx, 'Edit notes', { notes }),
   });
 
   add({
@@ -340,9 +317,7 @@ export function createDefaultRegistry(): CommandRegistry {
     keys: [{ keys: 'E', when: notEditing }],
     when: hasSelection,
     // [CMD-18] Its own inbox → no; subtasks that don't set their own follow ([DATA-31]).
-    run: (ctx) => undoable(ctx, 'Mark processed', async (tx) => {
-      for (const id of ctx.selection) await setFlagTx(tx, ctx.core, id, 'inbox', false);
-    }),
+    run: (ctx) => update(ctx, 'Mark processed', { inbox: false }),
   });
   add<{ field: FlagField; value: boolean | null }>({
     id: 'task.setFlag',
@@ -351,9 +326,7 @@ export function createDefaultRegistry(): CommandRegistry {
     palette: false,
     when: hasSelection,
     // [DATA-31] The task's own value; null inherits from the parent again ([UI-44]).
-    run: (ctx, { field, value }) => undoable(ctx, builtinName(field), async (tx) => {
-      for (const id of ctx.selection) await setFlagTx(tx, ctx.core, id, field, value);
-    }),
+    run: (ctx, { field, value }) => update(ctx, builtinName(field), { [field]: value }),
   });
   for (let n = 1; n <= 9; n++) {
     add(goes(keyOnly(uiCommand(`view.jump.${n}`, `Jump to pinned view ${n}`, [{ keys: `Mod+${n}` }], (ctx) => ui(ctx).jumpToPinnedView(n)))));
