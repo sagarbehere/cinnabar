@@ -35,12 +35,12 @@
     "packages/core/src/quick-entry.ts": 43,
     "packages/core/src/tasks.ts": 13,
     "packages/core/src/views.ts": 19,
-    "packages/filter/src/compile.ts": 21,
+    "packages/filter/src/compile.ts": 19,
     "packages/filter/src/evaluate.ts": 34,
     "packages/filter/src/format.ts": 15,
     "packages/filter/src/invert.ts": 20,
     "packages/filter/src/parse.ts": 19,
-    "packages/filter/src/validate.ts": 67,
+    "packages/filter/src/validate.ts": 30,
     "packages/storage/src/evolu/sql-parts.ts": 4,
     "packages/ui/src/components/EntryField.vue": 8,
     "packages/ui/src/logic/drag.ts": 9,
@@ -50,7 +50,6 @@
     "scripts/test-impact/gather.ts": 2
   },
   "eslint/max-depth": {
-    "packages/filter/src/validate.ts": 1,
     "packages/storage/src/evolu/sql-parts.ts": 1
   },
   "eslint/max-lines": {
@@ -65,7 +64,6 @@
     "packages/core/src/commands/defaults.ts": 457,
     "packages/core/src/quick-entry.ts": 148,
     "packages/filter/src/compile.ts": 6,
-    "packages/filter/src/validate.ts": 15,
     "packages/storage/src/sqlite-adapter.ts": 23
   },
   "eslint/max-params": {

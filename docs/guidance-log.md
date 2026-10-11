@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-11: R-08 part 1, one SQL scanner
+
+- **Issue:** four hand-written SQL tokenisers (the validator, the date binder, storage's splitter, "Show SQL") disagreed: "Show SQL" knew only `'` and `"`, so a `?` inside `[…]` or backticks was filled with a parameter (the review's suspicion, now a failing test on the old code).
+  - **Class:** the same small parser written again wherever it was needed, each copy covering the cases its author met.
+  - **Guidance change:** `scanSql` is the one scanner; the copies walk its tokens; a corpus test holds storage's splitter (which can't import filter) to the same answers; the signature `sql-tokeniser` flags a new hand-written quote scanner. When a package rule forbids sharing code, share the test instead.
+- **Commit:** this unit's commit (R-08 part 1).
+
 ## 2026-10-11: R-06, reserved names from one catalogue (ADR 069)
 
 - **Issue:** the names a property key may not take were a hand-made list that missed real columns (`deleted_at`, `purged_at`, `open_descendant_count`) and named one that isn't (`is_deleted`); raw SQL's allowed columns were a second list, and the suffixes a third rule. A key that collided was silently wrong.

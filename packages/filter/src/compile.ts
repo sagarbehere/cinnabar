@@ -3,6 +3,7 @@ import { isAll, isAny, isCondition, isNot, isSql, isUnder, type Condition, type 
 import { resolveRelDate, type TimeContext } from './dates';
 import { findField, isMultiValue, tasksViewColumns, type FieldInfo, type SchemaContext } from './fields';
 import { dateBounds, optionRank } from './resolve';
+import { scanSql } from './sql';
 import { checkReadOnlySql } from './validate';
 
 /** SQL text with `?` placeholders, and the values to bind to them in order. */
@@ -60,27 +61,9 @@ function compileNode(f: Filter, ctx: CompileContext, bind: Bind): string {
  * holding that date, resolved now. The fragment was validated first, so every :name is known.
  */
 function bindDateNames(sql: string, time: TimeContext, bind: Bind): string {
-  let out = '';
-  let i = 0;
-  while (i < sql.length) {
-    const ch = sql[i] as string;
-    if (ch === "'" || ch === '"' || ch === '`' || ch === '[') {
-      const close = ch === '[' ? ']' : ch;
-      let j = i + 1;
-      while (j < sql.length && !(sql[j] === close && (close === ']' || sql[j + 1] !== close))) j += sql[j] === close ? 2 : 1;
-      out += sql.slice(i, j + 1);
-      i = j + 1;
-    } else if (ch === ':' && /[A-Za-z_]/.test(sql[i + 1] ?? '')) {
-      let j = i + 1;
-      while (j < sql.length && /[A-Za-z0-9_]/.test(sql[j] as string)) j++;
-      out += bind(resolveRelDate(sql.slice(i + 1, j) as NamedRelDate, time));
-      i = j;
-    } else {
-      out += ch;
-      i++;
-    }
-  }
-  return out;
+  return scanSql(sql)
+    .map((t) => (t.kind === 'param' && t.text.startsWith(':') ? bind(resolveRelDate(t.text.slice(1) as NamedRelDate, time)) : t.text))
+    .join('');
 }
 
 function leaf(c: Condition, field: FieldInfo, ctx: CompileContext, bind: Bind): string {

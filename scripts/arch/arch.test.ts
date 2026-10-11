@@ -94,6 +94,13 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('packages/filter/src/fields.ts', text, sig).hits).toEqual([]); // the owner
   });
 
+  it('a hand-written SQL quote scanner is flagged outside the scanner and storage’s splitter (R-08)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'sql-tokeniser');
+    const text = ["if (ch === \"'\" || ch === '\"') {", "} else if (ch === \"'\" || ch === '\"') {", "const quote = \"'\";", "if (ch === '?') out += v;"].join('\n');
+    expect(scanFile('packages/ui/src/logic/editor.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
+    expect(scanFile('packages/filter/src/sql.ts', text, sig).hits).toEqual([]);
+  });
+
   it('command-id-list knows every area of command id the registry has (ADR 064 review F3)', async () => {
     const { createDefaultRegistry } = await import('../../packages/core/src/commands/defaults');
     const areas = new Set(createDefaultRegistry().all().map((c) => c.id.split('.')[0]));

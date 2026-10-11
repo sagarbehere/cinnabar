@@ -344,6 +344,7 @@ Severity: **structural** = will spread or block Phase 4; **debt**; **minor**.
 - **Tests:**
   - a [FILT-11]/[FILT-19] corpus (`'a?b'`, `"x""y"`, `[a?]`, `` `q` ``) gives the same tokens in every scanner;
   - [PROP-11]: a view with `sql:"estimate > 30"` is reported.
+- **Status:** in part, 2026-10-11: one scanner, `scanSql` (`packages/filter/src/sql.ts`); the validator, `bindDateNames` and ui's `sqlText` walk its tokens; storage's splitter shares a corpus test (`tests/integration/sql-scanners.test.ts`); signature `sql-tokeniser`. The suspicion about `sqlText` was right: a `?` inside `[…]` or backticks was filled in (test in `editor.test.ts` fails on the old code). One `viewFields` (`packages/core/src/view-fields.ts`, with R-06). Still to do: raw SQL in `viewFields`/renames/usage (ADR 069 decisions 4–7), `quoteIdent`, `foldFilter`/`mapConditions` for the tree walkers.
 
 #### R-09 The task tree is walked eight ways, with different depth limits and cycle behaviour
 - **Severity:** debt.

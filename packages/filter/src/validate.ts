@@ -5,6 +5,7 @@ import {
 } from './ast';
 import { isIsoDate } from './dates';
 import { findField, isMultiValue, OPS_BY_TYPE, STATUS_VALUES, tasksViewColumns, type FieldInfo, type SchemaContext } from './fields';
+import { scanSql, type SqlToken } from './sql';
 
 export interface FilterIssue {
   message: string;
@@ -141,82 +142,81 @@ const SQL_FUNCTIONS = new Set([
 ]);
 const JSON_EACH_COLUMNS = new Set(['key', 'value', 'type', 'atom', 'parent', 'fullkey', 'path', 'json_each', 'json_tree', 'tasks_v']);
 
+/** A name a fragment uses: a column, or a function when called. */
+interface UsedName {
+  name: string;
+  isCall: boolean;
+}
+
+/** What a token says about the fragment as a whole: a problem, or nothing. */
+function tokenProblem(t: SqlToken): string | null {
+  if (t.kind === 'unterminated') return 'Unterminated quote in the SQL fragment.';
+  if (t.kind === 'comment') return 'Comments are not allowed in the SQL fragment.';
+  if (t.text === ';') return 'The SQL fragment must be a single expression (no ";").';
+  if (t.kind !== 'param') return null;
+  // [FILT-19] The named relative dates (:today …) are the only parameters a fragment may use.
+  if (!t.text.startsWith(':')) return 'Parameters are not allowed in the SQL fragment.';
+  const name = t.text.slice(1);
+  return (NAMED_REL_DATES as readonly string[]).includes(name)
+    ? null
+    : `Unknown date ":${name}". Fragments can use ${NAMED_REL_DATES.map((n) => `:${n}`).join(', ')}.`;
+}
+
+/** A bare word's problem: a write, or WITH. */
+function wordProblem(word: string): string | null {
+  if (FORBIDDEN_KEYWORDS.has(word)) return `"${word.toUpperCase()}" is not allowed in a read-only filter.`;
+  return word === 'with' || word === 'recursive' ? '"WITH" is not allowed in a filter fragment.' : null;
+}
+
+/** Whether the next token that isn't a space opens a call. */
+function calls(tokens: readonly SqlToken[], i: number): boolean {
+  let j = i + 1;
+  while (tokens[j]?.kind === 'other' && /\s/.test(tokens[j]?.text ?? '')) j++;
+  return tokens[j]?.text === '(';
+}
+
+/** The fragment's names and aliases, or its first problem. */
+function namesIn(tokens: readonly SqlToken[]): { names: UsedName[]; aliases: Set<string> } | string {
+  const aliases = new Set<string>();
+  const names: UsedName[] = [];
+  let previousWord = '';
+  let depth = 0;
+  for (const [i, t] of tokens.entries()) {
+    const problem = tokenProblem(t);
+    if (problem) return problem;
+    if (t.kind === 'name' && t.quoted) {
+      if (previousWord === 'as') aliases.add(t.name.toLowerCase());
+      else names.push({ name: t.name, isCall: false });
+      previousWord = '';
+    } else if (t.kind === 'name') {
+      const word = t.name.toLowerCase();
+      const bad = wordProblem(word);
+      if (bad) return bad;
+      if (previousWord === 'as' && !SQL_KEYWORDS.has(word)) aliases.add(word);
+      else if (!SQL_KEYWORDS.has(word)) names.push({ name: word, isCall: calls(tokens, i) });
+      previousWord = word;
+    } else if (t.kind === 'other') {
+      if (t.text === '(') depth++;
+      if (t.text === ')' && --depth < 0) return 'Unbalanced parentheses in the SQL fragment.';
+      if (!/\s/.test(t.text)) previousWord = '';
+    } else if (t.kind === 'param') previousWord = '';
+  }
+  return depth === 0 ? { names, aliases } : 'Unbalanced parentheses in the SQL fragment.';
+}
+
 /**
  * Returns a problem description, or null if the fragment is an acceptable read-only expression
  * ([FILT-11]). With `columns`, every identifier and function must also be known ([FILT-18]).
  */
 export function checkReadOnlySql(sql: string, columns?: ReadonlySet<string>): string | null {
   if (!sql.trim()) return 'The SQL fragment is empty.';
-  const aliases = new Set<string>();
-  const names: { name: string; isCall: boolean }[] = [];
-  let previousWord = '';
-  let depth = 0;
-  let i = 0;
-  while (i < sql.length) {
-    const ch = sql[i] as string;
-    const next = sql[i + 1];
-    if (ch === "'" || ch === '"' || ch === '`' || ch === '[') {
-      const close = ch === '[' ? ']' : ch;
-      let j = i + 1;
-      for (;;) {
-        if (j >= sql.length) return 'Unterminated quote in the SQL fragment.';
-        if (sql[j] === close) {
-          if (close !== ']' && sql[j + 1] === close) j += 2; // doubled quote escapes itself
-          else break;
-        } else j++;
-      }
-      if (ch !== "'") {
-        // A quoted identifier.
-        const name = sql.slice(i + 1, j).replace(ch === '[' ? /(?!)/ : new RegExp(`${close}${close}`, 'g'), close);
-        if (previousWord === 'as') aliases.add(name.toLowerCase());
-        else names.push({ name, isCall: false });
-        previousWord = '';
-      }
-      i = j + 1;
-      continue;
-    }
-    if (ch === ';') return 'The SQL fragment must be a single expression (no ";").';
-    if ((ch === '-' && next === '-') || (ch === '/' && next === '*')) return 'Comments are not allowed in the SQL fragment.';
-    // [FILT-19] The named relative dates (:today …) are the only parameters a fragment may use.
-    if (ch === ':' && /[A-Za-z_]/.test(next ?? '')) {
-      let j = i + 1;
-      while (j < sql.length && /[A-Za-z0-9_]/.test(sql[j] as string)) j++;
-      const name = sql.slice(i + 1, j);
-      if (!(NAMED_REL_DATES as readonly string[]).includes(name)) {
-        return `Unknown date ":${name}". Fragments can use ${NAMED_REL_DATES.map((n) => `:${n}`).join(', ')}.`;
-      }
-      previousWord = '';
-      i = j;
-      continue;
-    }
-    if (ch === '?' || ((ch === '@' || ch === '$') && /[A-Za-z_]/.test(next ?? ''))) {
-      return 'Parameters are not allowed in the SQL fragment.';
-    }
-    if (ch === '(') depth++;
-    if (ch === ')' && --depth < 0) return 'Unbalanced parentheses in the SQL fragment.';
-    if (/[A-Za-z_]/.test(ch)) {
-      let j = i;
-      while (j < sql.length && /[A-Za-z0-9_]/.test(sql[j] as string)) j++;
-      const word = sql.slice(i, j).toLowerCase();
-      if (FORBIDDEN_KEYWORDS.has(word)) return `"${word.toUpperCase()}" is not allowed in a read-only filter.`;
-      if (word === 'with' || word === 'recursive') return '"WITH" is not allowed in a filter fragment.';
-      let k = j;
-      while (k < sql.length && /\s/.test(sql[k] as string)) k++;
-      if (previousWord === 'as' && !SQL_KEYWORDS.has(word)) aliases.add(word);
-      else if (!SQL_KEYWORDS.has(word)) names.push({ name: word, isCall: sql[k] === '(' });
-      previousWord = word;
-      i = j;
-      continue;
-    }
-    if (!/\s/.test(ch)) previousWord = '';
-    i++;
-  }
-  if (depth !== 0) return 'Unbalanced parentheses in the SQL fragment.';
+  const found = namesIn(scanSql(sql));
+  if (typeof found === 'string') return found;
   if (columns) {
     const known = new Set([...columns].map((c) => c.toLowerCase()));
-    for (const { name, isCall } of names) {
+    for (const { name, isCall } of found.names) {
       const n = name.toLowerCase();
-      if (isCall ? SQL_FUNCTIONS.has(n) : known.has(n) || aliases.has(n) || JSON_EACH_COLUMNS.has(n)) continue;
+      if (isCall ? SQL_FUNCTIONS.has(n) : known.has(n) || found.aliases.has(n) || JSON_EACH_COLUMNS.has(n)) continue;
       return isCall ? `Unknown SQL function "${name}".` : `Unknown column "${name}"; fragments can use the columns of tasks_v.`;
     }
   }

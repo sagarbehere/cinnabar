@@ -108,6 +108,11 @@ export const SIGNATURES: Signature[] = [
     scope: PRODUCT, allowed: ['packages/filter/src/fields.ts'],
     owner: 'the field catalogue in packages/filter/src/fields.ts (DATE_FIELDS, FLAG_FIELDS, INHERITABLE_FIELDS, builtinField(…).label)',
   },
+  {
+    // R-08: SQL is scanned in one place; storage keeps its splitter, checked against the same corpus.
+    id: 'sql-tokeniser', pattern: /=== "'" \|\|/, scope: PRODUCT,
+    allowed: ['packages/filter/src/sql.ts', 'packages/storage/src/evolu/sql-parts.ts'], owner: 'scanSql in packages/filter/src/sql.ts',
+  },
   { id: 'raw-sql-string-search', pattern: /JSON\.stringify\([^)]*\)\.includes\(/, scope: PRODUCT, allowed: [], owner: 'hasRawSql / foldFilter in packages/filter' },
   { id: 'order-key-generation', pattern: /\bgenerate(N)?Keys?Between\b/, scope: PRODUCT, allowed: ['packages/core/src/ordering.ts'], owner: 'keyBetween / appendKey in packages/core/src/ordering.ts' },
   { id: 'hand-written-plural', pattern: /[!=]==?\s*1\s*\?\s*(''|'s'|"")\s*:\s*('s'|''|"s")/, scope: PRODUCT, allowed: ['packages/core/src/plural.ts'], owner: 'plural() in packages/core/src/plural.ts' },

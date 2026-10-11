@@ -47,6 +47,11 @@ describe('view editor SQL tab and rules', () => {
     }
   });
 
+  it('[UI-41] "Show SQL" fills in only real parameters: a ? inside a string or a quoted name stays (R-08)', () => {
+    const sql = sqlText({ sql: "[a?] = ? AND `b?` = ? AND \"c?\" = 'd?'", params: [1, "it's"] });
+    expect(sql).toBe("[a?] = 1 AND `b?` = 'it''s' AND \"c?\" = 'd?'");
+  });
+
   it('[DROP-08] rule rows parse to stored rules, and back', () => {
     const cases = [
       [{ field: 'do_date', action: 'set', value: 'today' }, { field: 'do_date', action: 'set', value: { rel: 'today' } }],
