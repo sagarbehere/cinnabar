@@ -106,30 +106,25 @@ export function seedSettings(seed: Seed): Row {
   };
 }
 
-/**
- * Creates any missing built-in views. Ids are derived from the view key, so every device creates
- * the same rows and sync never duplicates them. Existing rows (and user edits) are left alone.
- */
-export async function ensureBuiltinViews(ctx: CoreContext): Promise<void> {
-  const ids = BUILTIN_VIEWS.map((s) => builtinViewId(ctx, s.key));
-  const existing = new Set(
-    ((await ctx.storage.query({ sql: `SELECT id FROM view WHERE id IN (${ids.map(() => '?').join(', ')})`, params: ids })) as { id: string }[]).map((r) => r.id),
-  );
-  const keys = seedKeys(BUILTIN_VIEWS.length);
-  const ops = BUILTIN_VIEWS.flatMap((seed, i) =>
-    existing.has(ids[i] as string)
-      ? []
-      : [{
-          type: 'upsert' as const, table: 'view' as const, id: ids[i] as string,
-          values: {
-            name: seed.name, icon: seed.icon, color: null, ...seedSettings(seed), pinned: 1, sidebar_group_id: null,
-            order_key: keys[i] as string, is_builtin: 1, isDeleted: 0,
-          },
-        }],
-  );
-  if (ops.length) await ctx.storage.mutate(ops);
+/** [VIEW-02] A built-in view's row as the app first makes it (`keys` from `seedKeys`, the same on every device). */
+export function builtinViewRow(seed: Seed, i: number, keys: readonly string[]): Row {
+  return {
+    name: seed.name, icon: seed.icon, color: null, ...seedSettings(seed), pinned: 1, sidebar_group_id: null,
+    order_key: keys[i] as string, is_builtin: 1, isDeleted: 0,
+  };
 }
 
+/**
+ * [VIEW-02] Writes the built-in views into a new account, once: when this device creates the account
+ * (ADR 083), never when one is opened or restored, so a device that hasn't synced yet can't write
+ * over the account's own edits and deletions. Ids come from the view key, so they are permanent.
+ */
+export async function seedNewAccount(ctx: CoreContext): Promise<void> {
+  const keys = seedKeys(BUILTIN_VIEWS.length);
+  await ctx.storage.mutate(BUILTIN_VIEWS.map((seed, i) => ({
+    type: 'upsert' as const, table: 'view' as const, id: builtinViewId(ctx, seed.key), values: builtinViewRow(seed, i, keys),
+  })));
+}
 
 export function decodeView(r: Row): View {
   return {
@@ -163,15 +158,18 @@ export async function getView(ctx: CoreContext, id: string): Promise<View> {
   return decodeView(row);
 }
 
+/** [VIEW-02] The keys of built-in views the app shipped once and no longer does (This week, ADR 031). Never remove one. */
+export const RETIRED_BUILTINS: readonly string[] = ['this_week'];
+
 /**
- * [VIEW-02] A view marked built-in whose seed the app no longer ships (e.g. This week, ADR 031)
- * becomes an ordinary view of yours: nothing is deleted behind your back. Cheap, so it runs whenever
- * the app loads or refreshes (also after an import, or a sync from an older device). Returns how many.
+ * [VIEW-02] A built-in view the app lists as retired becomes an ordinary view of yours: nothing is
+ * deleted behind your back. A built-in this version doesn't know is left alone: a newer version made
+ * it (ADR 083). Runs in `maintenance()` (also after an import or a sync). Returns how many.
  */
 export async function retireOldBuiltinViews(ctx: CoreContext): Promise<number> {
-  const ids = BUILTIN_VIEWS.map((s) => builtinViewId(ctx, s.key));
+  const ids = RETIRED_BUILTINS.map((key) => builtinViewId(ctx, key));
   const rows = await ctx.storage.query<{ id: string }>({
-    sql: `SELECT id FROM view WHERE is_builtin = 1 AND ${notDeleted()} AND id NOT IN (${ids.map(() => '?').join(', ')})`,
+    sql: `SELECT id FROM view WHERE is_builtin = 1 AND ${notDeleted()} AND id IN (${ids.map(() => '?').join(', ')})`,
     params: ids,
   });
   if (rows.length) await ctx.storage.mutate(rows.map(({ id }) => ({ type: 'update' as const, table: 'view' as const, id, values: { is_builtin: 0 } })));

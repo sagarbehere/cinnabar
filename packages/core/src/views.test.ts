@@ -9,15 +9,15 @@ import { addMockProperties, createTestCore, optionId, readTask, type TestCore } 
 import { revert } from './undo-rows';
 import {
   applyViewToTasksTx, BUILTIN_VIEWS, builtinViewId, createTaskInViewTx, dropRuleProblems,
-  ensureBuiltinViews, getView, isDropTarget, layoutProblem, loadViews, retireOldBuiltinViews,
+  seedNewAccount, getView, isDropTarget, layoutProblem, loadViews, retireOldBuiltinViews,
   viewNeedsRepair, viewProblems, type View, type ViewInput,
 } from './views';
-import { createSidebarGroup, createView, deleteView, pinTaskAsView, resetView, updateView } from './operations/views';
+import { createSidebarGroup, createView, deleteView, pinTaskAsView, resetView, restoreBuiltinViews, updateView } from './operations/views';
 
 let t: TestCore;
 beforeEach(async () => {
   t = createTestCore();
-  await ensureBuiltinViews(t.ctx);
+  await seedNewAccount(t.ctx);
 });
 
 const builtin = (key: string) => getView(t.ctx, builtinViewId(t.ctx, key));
@@ -59,9 +59,8 @@ describe('built-in views', () => {
 
   it('[VIEW-01] use deterministic ids, so every device seeds the same rows', async () => {
     const other = createTestCore();
-    await ensureBuiltinViews(other.ctx);
+    await seedNewAccount(other.ctx);
     expect((await loadViews(other.ctx)).map((v) => v.id)).toEqual((await loadViews(t.ctx)).map((v) => v.id));
-    await ensureBuiltinViews(t.ctx); // idempotent
     expect(await loadViews(t.ctx)).toHaveLength(7);
   });
 
@@ -88,6 +87,14 @@ describe('built-in views', () => {
       },
       'All tasks': { filter: '', sort: { kind: 'manual' }, group: { by: 'root' }, rules: [{ field: 'inbox', action: 'set', value: true }] },
     });
+  });
+
+  it('[VIEW-02] "Restore built-in views" also adds a built-in this account never had (a later version’s, ADR 083)', async () => {
+    const bare = createTestCore(); // an account whose built-ins were never written here
+    let restored = 0;
+    await inTx(bare.ctx, async (tx) => void (restored = await restoreBuiltinViews(tx, bare.ctx)));
+    expect(restored).toBe(7);
+    expect((await loadViews(bare.ctx)).filter((v) => v.is_builtin).map((v) => v.name)).toEqual(BUILTIN_VIEWS.map((s) => s.name));
   });
 
   it('[VIEW-02] can be edited and deleted like any view', async () => {
@@ -316,7 +323,7 @@ describe('views', () => {
     const t = createTestCore();
     const s = await t.schema();
     await expect(inTx(t.ctx, async (tx) => void (await createView(tx, t.ctx, s, { pinned: true, name: 'Board', filter: { all: [] }, layout: 'board', layout_opts: { column_prop: 'status' } })))).rejects.toThrow(/Only the list layout/);
-    await ensureBuiltinViews(t.ctx);
+    await seedNewAccount(t.ctx);
     const today = await getView(t.ctx, builtinViewId(t.ctx, 'today'));
     await expect(inTx(t.ctx, (tx) => updateView(tx, t.ctx, s, { id: today.id, view: { ...today, group_by: groupingOf(today), layout: 'calendar', layout_opts: { date_field: 'do_date' } } }))).rejects.toThrow(/Only the list layout/);
   });
@@ -349,7 +356,7 @@ describe('views', () => {
 describe('drop rule validation', () => {
   it('[DROP-08] the effective rules must make a blank task and the sample tasks match the filter', async () => {
     const t = createTestCore();
-    await ensureBuiltinViews(t.ctx);
+    await seedNewAccount(t.ctx);
     const s = await loadSchema(t.ctx);
     const done = { ...blankTaskRow(t.ctx), id: 'd', title: 'Finished thing', status: 'done' };
     const tagged = { ...blankTaskRow(t.ctx), id: 't', title: 'Tagged', tags: ['x'] };
@@ -367,7 +374,7 @@ describe('drop rule validation', () => {
 
   it('[DROP-08] a pinned task and the tasks above it are left out of the check: the tree keeps them out, not the rules', async () => {
     const t = createTestCore();
-    await ensureBuiltinViews(t.ctx);
+    await seedNewAccount(t.ctx);
     const top = await t.task({ title: 'Home' });
     const pinned = await t.task({ title: 'Garden', parentId: top });
     const kid = await t.task({ title: 'Plant roses', parentId: pinned });

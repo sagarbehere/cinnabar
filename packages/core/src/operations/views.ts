@@ -7,7 +7,7 @@ import { seedKeys } from '../ordering';
 import type { Schema } from '../query';
 import type { Tx } from '../tx';
 import {
-  BUILTIN_VIEWS, builtinViewId, getView, layoutProblem, nextSidebarGroupOrder, nextViewOrder, seedFilter, seedSettings, viewProblems, type ViewInput,
+  BUILTIN_VIEWS, builtinViewId, builtinViewRow, getView, layoutProblem, nextSidebarGroupOrder, nextViewOrder, seedFilter, seedSettings, viewProblems, type ViewInput,
 } from '../views';
 
 function checkView(schema: Schema, v: ViewInput): void {
@@ -85,18 +85,22 @@ export async function resetView(tx: Tx, ctx: CoreContext, input: { id: string })
   await tx.update('view', input.id, seedSettings(seed));
 }
 
-/** [VIEW-02] Brings back every deleted built-in view as the app first made it, pinned. Returns how many. */
+/**
+ * [VIEW-02] Brings back every built-in view this account doesn't have live, as the app first made it,
+ * pinned: a deleted one, and one a later version added that this account never had (ADR 083).
+ * Returns how many.
+ */
 export async function restoreBuiltinViews(tx: Tx, ctx: CoreContext): Promise<number> {
   const ids = BUILTIN_VIEWS.map((s) => builtinViewId(ctx, s.key));
-  const deleted = new Set(
-    (await ctx.storage.query<{ id: string }>({ sql: `SELECT id FROM view WHERE NOT (${notDeleted()}) AND id IN (${ids.map(() => '?').join(', ')})`, params: ids })).map((r) => r.id),
+  const live = new Set(
+    (await ctx.storage.query<{ id: string }>({ sql: `SELECT id FROM view WHERE ${notDeleted()} AND id IN (${ids.map(() => '?').join(', ')})`, params: ids })).map((r) => r.id),
   );
   const keys = seedKeys(BUILTIN_VIEWS.length);
   let n = 0;
   for (const [i, seed] of BUILTIN_VIEWS.entries()) {
     const id = ids[i] as string;
-    if (!deleted.has(id)) continue;
-    await tx.update('view', id, { name: seed.name, icon: seed.icon, ...seedSettings(seed), pinned: 1, sidebar_group_id: null, order_key: keys[i] as string, is_builtin: 1, isDeleted: 0 });
+    if (live.has(id)) continue;
+    await tx.upsert('view', id, builtinViewRow(seed, i, keys));
     n++;
   }
   return n;

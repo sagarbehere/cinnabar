@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-12: ADR 083, built-in views seeded only when an account is created (R-45)
+
+- **Issue:** the app wrote every missing built-in view on every start, so a device opening the account before it had synced would write over the account's own edits and deletions of them; and `maintenance()` retired any built-in this version didn't know, so an older device demoted a newer one's. Searched at once for other start-up writes of synced data: the app's start writes nothing else synced (the theme and the last view are `LocalState`); settings are worked out when read (Q27).
+  - **Class:** `docs/architecture.md` §4 rule 4 (nothing writes synced data at start-up), broken by code written before the rule; and "unknown means old", where under sync unknown can mean newer.
+  - **Guidance change:** what a device does when it opens an account is core's `startAccount(ctx, { created })`, so the decision is tested in core (the store can't run in Vitest, R-30); retiring reads an explicit list. Habit: when code reacts to a value it doesn't recognise from synced data, ask whether a newer version could have written it, and leave it alone if so.
+- **Commit:** this unit's commit (ADR 083).
+
 ## 2026-10-12: ADR 080 unit (b), undo keeps what changed since (R-52)
 
 - **Issue:** my first conditional undo decided, row by row from the newest, whether a created task had a subtask left, assuming subtasks were written after their parents. An import writes a subtask before its parent when the file lists it first, so undoing an import kept the parent. The two import-undo tests caught it.

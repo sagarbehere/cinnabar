@@ -3,12 +3,12 @@ import { paletteTasks } from './query';
 import { createTestCore, type TestCore } from './testing';
 import { inTx, deleteTaskTx } from './tasks';
 import { viewCounts } from './view-counts';
-import { builtinViewId, ensureBuiltinViews, getView, loadViews } from './views';
+import { builtinViewId, seedNewAccount, getView, loadViews } from './views';
 
 let t: TestCore;
 beforeEach(async () => {
   t = createTestCore();
-  await ensureBuiltinViews(t.ctx);
+  await seedNewAccount(t.ctx);
 });
 
 describe('view counts', () => {

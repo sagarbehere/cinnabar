@@ -1256,6 +1256,7 @@ The smaller disagreements are listed with the finding they belong to: R-11 (chip
 - **Tests:**
   - two replicas: A edits and deletes built-ins; B is restored empty and starts before syncing; A's changes survive;
   - a row with an unknown built-in id survives `retireOldBuiltinViews`.
+- **Status:** done, 2026-10-12 (ADR 083): `startAccount(ctx, { created })` in core seeds the built-in views only into an account this device creates (`openStorage`'s `created`); `retireOldBuiltinViews` retires only `RETIRED_BUILTINS`; "Restore built-in views" also adds a built-in the account never had. Migration step 3 (any future seeded synced row, ADR 035's home time zone) is written into ADR 083 decision 4.
 
 #### R-46 "Has anything changed?" compares `max(updatedAt)` values, which misses synced changes
 - **Status:** done, 2026-10-02 (ADR 057, [SYNC-03]): `StorageAdapter.onChange`, a counter (`max(rowid)` of Evolu's history; the stand-in counts writes). The suspicion was real, measured on two replicas: an offline edit stamped earlier than the newest change didn't fire the old signal; `tests/sync/change-signal.test.ts` covers it and a new sidebar group. `syncedChange` no longer calls `refresh()`.

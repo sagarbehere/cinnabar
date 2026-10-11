@@ -6,8 +6,9 @@ import { SCHEMA } from '@cinnabar/storage';
 import { addMockProperties, childTitles, testCore, liveTasks, optionId, taskByTitle, type TestCore } from '../testing';
 import { parseFilter, type Filter } from '@cinnabar/filter';
 import { parseQuickEntry } from '../quick-entry';
-import { builtinViewId, ensureBuiltinViews, getView, loadViews, viewBranch, viewNeedsRepair, type View } from '../views';
+import { builtinViewId, seedNewAccount, getView, loadViews, viewBranch, viewNeedsRepair, type View } from '../views';
 import { exportData } from '../export';
+import { startAccount } from '../maintenance';
 import { inTx, listTrash } from '../tasks';
 import { createDefaultRegistry, moveToTargets } from './defaults';
 import { CommandRegistry, formatKeys, type CommandContext, type UiActions } from './registry';
@@ -47,7 +48,7 @@ const ui: UiActions = {
 
 beforeEach(async () => {
   t = await testCore();
-  await ensureBuiltinViews(t.ctx);
+  await seedNewAccount(t.ctx);
   uiCalls.length = 0;
   ctx = { core: t.ctx, undo: new UndoStack(), selection: [], editing: false, ui, schema: () => loadSchema(t.ctx) };
 });
@@ -156,7 +157,7 @@ describe('registry', () => {
     for (const over of contexts) {
       for (const id of listed(over)) {
         t = await testCore();
-        await ensureBuiltinViews(t.ctx);
+        await seedNewAccount(t.ctx);
         const fresh = { ...ctx, core: t.ctx, undo: new UndoStack(), schema: () => loadSchema(t.ctx) };
         const task = await t.task({ title: 'a' });
         const v = await getView(t.ctx, builtinViewId(t.ctx, 'today'));
@@ -557,7 +558,7 @@ describe('view commands', () => {
     await run('edit.undo');
     expect(await names()).toContain('My inbox');
     await run('view.delete', undefined, { view: await view('inbox') });
-    await ensureBuiltinViews(t.ctx); // a deleted built-in isn't recreated on the next start
+    await startAccount(t.ctx, { created: false }); // opening the account again doesn't bring back a deleted built-in (ADR 083)
     expect(await names()).not.toContain('My inbox');
     expect(await names()).not.toContain('Inbox');
 

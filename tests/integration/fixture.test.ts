@@ -6,7 +6,7 @@ import { makeFilterArb } from '../../packages/filter/src/arbitraries';
 import { compileFilter, evaluateFilter, parseFilter } from '../../packages/filter/src/index';
 import type { CoreContext } from '../../packages/core/src/context';
 import { loadSchema, queryTasks, type Schema } from '../../packages/core/src/query';
-import { builtinViewId, ensureBuiltinViews, getView } from '../../packages/core/src/views';
+import { builtinViewId, seedNewAccount, getView } from '../../packages/core/src/views';
 import { coreOn, fixedClock, storedRows } from '../../packages/core/src/testing';
 import { createSqliteAdapter } from '../../packages/storage/src/sqlite-adapter';
 import { FIXTURE_TASKS, hasTasks, seedFixture, seedLarge, type Seeded } from '../../packages/core/src/seed';
@@ -23,7 +23,7 @@ const makeCtx = (today: string) => {
 beforeAll(async () => {
   ctx = makeCtx(FIXTURE_TODAY);
   seeded = await seedFixture(ctx.storage);
-  await ensureBuiltinViews(ctx);
+  await seedNewAccount(ctx);
   schema = await loadSchema(ctx);
 });
 

@@ -6,7 +6,7 @@ import { coreOn, fixedClock } from '../../packages/core/src/testing';
 import { displayFilter } from '../../packages/core/src/display';
 import { getTask, loadSchema } from '../../packages/core/src/query';
 import { completeTaskTx, createTaskTx, inTx } from '../../packages/core/src/tasks';
-import { builtinViewId, ensureBuiltinViews, getView } from '../../packages/core/src/views';
+import { builtinViewId, seedNewAccount, getView } from '../../packages/core/src/views';
 import type { StorageAdapter } from '../../packages/storage/src/adapter';
 import { evoluTransports, toEvoluQuery } from '../../packages/storage/src/evolu/adapter';
 import { openEvoluNode } from '../../packages/storage/src/evolu/node';
@@ -92,7 +92,7 @@ describe('Evolu adapter', () => {
   });
 
   it('runs core on Evolu: tasks, tags, completion and the Today view', async () => {
-    await ensureBuiltinViews(ctx);
+    await seedNewAccount(ctx);
     let schema = await loadSchema(ctx);
     let parent = '';
     await inTx(ctx, async (tx) => {

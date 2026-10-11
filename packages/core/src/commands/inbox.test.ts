@@ -6,7 +6,7 @@ import { loadSchema, queryTasks } from '../query';
 import { inTx, setPropertyTx } from '../tasks';
 import { addMockProperties, createTestCore, readTask, type TestCore } from '../testing';
 import { blankTaskRow, planViewRules } from '../drop-rules';
-import { applyChangesTx, builtinViewId, ensureBuiltinViews, getView } from '../views';
+import { applyChangesTx, builtinViewId, seedNewAccount, getView } from '../views';
 import { createDefaultRegistry } from './defaults';
 import type { CommandContext, CommandEvent, UiActions } from './registry';
 import { UndoStack } from './undo';
@@ -20,7 +20,7 @@ const ui = new Proxy({}, { get: () => () => undefined }) as UiActions;
 
 beforeEach(async () => {
   t = createTestCore();
-  await ensureBuiltinViews(t.ctx);
+  await seedNewAccount(t.ctx);
   events = [];
   ctx = { core: t.ctx, undo: new UndoStack(), selection: [], editing: false, ui, schema: () => loadSchema(t.ctx) };
 });

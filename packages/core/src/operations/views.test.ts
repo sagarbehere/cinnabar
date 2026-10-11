@@ -3,13 +3,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { inTx } from '../tasks';
 import { createTestCore, type TestCore } from '../testing';
-import { builtinViewId, ensureBuiltinViews, getView } from '../views';
+import { builtinViewId, seedNewAccount, getView } from '../views';
 import { createSidebarGroup, setViewPinned } from './views';
 
 let t: TestCore;
 beforeEach(async () => {
   t = createTestCore();
-  await ensureBuiltinViews(t.ctx);
+  await seedNewAccount(t.ctx);
 });
 
 describe('setViewPinned and createSidebarGroup (ADR 077 unit e2)', () => {

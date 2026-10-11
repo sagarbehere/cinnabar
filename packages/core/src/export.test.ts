@@ -10,7 +10,7 @@ import { getTask, loadSchema, queryTasks } from './query';
 import { setWeekStart } from './operations/settings';
 import { inTx } from './tasks';
 import { addMockProperties, createTestCore, liveTasks, optionId, testClock } from './testing';
-import { builtinViewId, ensureBuiltinViews, getView, } from './views';
+import { builtinViewId, seedNewAccount, getView, } from './views';
 import { updateView } from './operations/views';
 
 const registry = createDefaultRegistry();
@@ -28,7 +28,7 @@ const tasksIn = async (ctx: CoreContext) => (await queryTasks(ctx, await loadSch
 describe('export and import', () => {
   async function populated() {
     const t = createTestCore();
-    await ensureBuiltinViews(t.ctx);
+    await seedNewAccount(t.ctx);
     await addMockProperties(t);
     const s = await t.schema();
     const p = await t.task({ title: 'Project', tags: ['work'] });
@@ -91,7 +91,7 @@ describe('export and import', () => {
 
   it('[EXP-02] importing into a new install restores edited built-in views over its fresh ones', async () => {
     const source = createTestCore({ clock: testClock(Date.UTC(2026, 8, 20, 9, 0, 0)) });
-    await ensureBuiltinViews(source.ctx);
+    await seedNewAccount(source.ctx);
     const inbox = builtinViewId(source.ctx, 'inbox');
     const s = await source.schema();
     const view = (await getView(source.ctx, inbox))!;
@@ -101,7 +101,7 @@ describe('export and import', () => {
 
     // A week later, a new install (its own fresh built-in views), then the import.
     const target = createTestCore({ clock: testClock(Date.UTC(2026, 8, 27, 9, 0, 0)) });
-    await ensureBuiltinViews(target.ctx);
+    await seedNewAccount(target.ctx);
     await importData(target.ctx, file, 'empty');
     expect((await getView(target.ctx, inbox))?.name).toBe('Capture');
   });
@@ -111,7 +111,7 @@ describe('export and import', () => {
     const file = await exportData(source.ctx);
     const views = file.tables.view!.length;
     const target = createTestCore({ clock: testClock(Date.UTC(2026, 8, 28, 9, 0, 0)) }); // imports after the export
-    await ensureBuiltinViews(target.ctx); // a new install's own views, replaced by the file's
+    await seedNewAccount(target.ctx); // a new install's own views, replaced by the file's
     const result = await importData(target.ctx, file, 'empty');
     expect(result.updated).toBe(views);
     expect(importToastText(result)).toBe(`Imported 2 tasks, ${views} views and ${FIXTURE_PROPERTIES.length} properties`);
@@ -175,7 +175,7 @@ describe('export and import', () => {
     const source = await populated();
     const file = await exportData(source.ctx);
     const target = createTestCore();
-    await ensureBuiltinViews(target.ctx);
+    await seedNewAccount(target.ctx);
     const before = await exportData(target.ctx);
     const undo = new UndoStack();
     await importData(target.ctx, file, 'empty', undo);

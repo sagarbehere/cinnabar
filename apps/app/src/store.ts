@@ -2,7 +2,7 @@
 // a command ([CMD-02]).
 import {
   allProperties, APP_DISPLAY_NAME, formatValue, newPropertyNames, parseValue,
-  blankTaskRow, builtinViewId, listTrash, type TrashItem, CoreError, createContext, createDefaultRegistry, displayOutline, dropPreview, dropRuleProblems, dropRuleSamples, ensureBuiltinViews, matchingIds, newTaskRules, paletteTasks, viewCounts, entryPlacement, type EntryPlace, destinationsOf as taskDestinations, type Destination,
+  blankTaskRow, builtinViewId, listTrash, type TrashItem, CoreError, createContext, createDefaultRegistry, displayOutline, dropPreview, dropRuleProblems, dropRuleSamples, startAccount, matchingIds, newTaskRules, paletteTasks, viewCounts, entryPlacement, type EntryPlace, destinationsOf as taskDestinations, type Destination,
   dropChangesText, formatKeys, isDropTarget, toastFor, type ToastWords, loadSchema, loadSidebarGroups, loadViews, maintenance, moveToTargets, previewTypeChange, propertyUsage, queryTasks, readQuickFilter, shortcutSheet,
   tagUsage, UndoStack, viewBranch, viewNeedsRepair, viewProblems, viewsMentioningTag, weekStart,
   type TagUsage, type QuickValues, type RowEdit, localIsoDate, parseDateInput, ownValues,
@@ -46,6 +46,8 @@ export interface AppOptions {
   theme?: { readonly preference: ThemePreference; set(next: ThemePreference): Promise<void> };
   /** Saves a file for the user (the JSON export). */
   download?: (name: string, text: string) => void;
+  /** [VIEW-02] This device has just created the account: its built-in views are written now, once (ADR 083). */
+  newAccount: boolean;
   /** [UI-73] A storage fault the store found itself: a queued job that never settled (ADR 053). Required, so none is dropped. */
   onFault: (fault: StorageFault) => void;
   /** How long a task that stops matching stays in place ([UI-17]); LINGER_MS unless a test shortens it. */
@@ -67,8 +69,7 @@ export async function createAppStore(o: AppOptions) {
   const core = createContext({ storage: o.storage, device: o.device, clock: o.clock });
   const registry = createDefaultRegistry();
   const undo = new UndoStack();
-  await ensureBuiltinViews(core);
-  await maintenance(core); // ADR 057: repairs at start, and after each change (`changes`), never in a refresh
+  await startAccount(core, { created: o.newAccount }); // ADR 083, ADR 057: seeds only a new account; repairs at start and after each change (`changes`), never in a refresh
   const builtinKeyOf = new Map(Object.keys(BUILTIN_STYLE).map((k) => [builtinViewId(core, k), k]));
 
   const schema = shallowRef<Schema | null>(null);

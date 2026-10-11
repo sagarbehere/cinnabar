@@ -1,14 +1,14 @@
-import { describe, expect, it } from 'vitest';
-import { maintenance } from './maintenance';
+import { describe, expect, it, vi } from 'vitest';
+import { maintenance, startAccount } from './maintenance';
 import { createTestCore } from './testing';
 import { inTx } from './tasks';
-import { ensureBuiltinViews } from './views';
+import { getView, loadViews, seedNewAccount } from './views';
 import { createView } from './operations/views';
 
 describe('maintenance (ADR 057)', () => {
   it('[TREE-09] [VIEW-02] on clean data the repairs write nothing', async () => {
     const t = createTestCore();
-    await ensureBuiltinViews(t.ctx);
+    await seedNewAccount(t.ctx);
     const parent = await t.task({ title: 'Home' });
     await t.task({ title: 'Fix the gutter', parentId: parent });
     let writes = 0;
@@ -17,14 +17,25 @@ describe('maintenance (ADR 057)', () => {
     expect(writes).toBe(0);
   });
 
-  it('[VIEW-02] retires a built-in view this version no longer has (one an older version made), once', async () => {
+  it('[VIEW-02] leaves alone a built-in view this version doesn’t know: a newer version made it (ADR 083)', async () => {
     const t = createTestCore();
-    await ensureBuiltinViews(t.ctx);
-    let old = '';
-    await inTx(t.ctx, async (tx) => void (old = await createView(tx, t.ctx, await t.schema(), { pinned: true, name: 'Old built-in', filter: { all: [] } })));
-    await t.storage.mutate([{ type: 'update', table: 'view', id: old, values: { is_builtin: 1 } }]); // as an older version wrote it
-    expect((await maintenance(t.ctx)).retiredViews).toBe(1);
+    await seedNewAccount(t.ctx);
+    let newer = '';
+    await inTx(t.ctx, async (tx) => void (newer = await createView(tx, t.ctx, await t.schema(), { pinned: true, name: 'Next week', filter: { all: [] } })));
+    await t.storage.mutate([{ type: 'update', table: 'view', id: newer, values: { is_builtin: 1 } }]); // as a newer version, synced here, wrote it
     expect((await maintenance(t.ctx)).retiredViews).toBe(0);
+    expect((await getView(t.ctx, newer)).is_builtin).toBe(true);
+  });
+
+  it('[VIEW-02] a device opening an account writes nothing; one creating it writes the built-in views once (ADR 083)', async () => {
+    const opened = createTestCore();
+    const writes = vi.spyOn(opened.storage, 'mutate');
+    await startAccount(opened.ctx, { created: false });
+    expect(writes).not.toHaveBeenCalled();
+    expect(await loadViews(opened.ctx)).toEqual([]);
+    const created = createTestCore();
+    await startAccount(created.ctx, { created: true });
+    expect((await loadViews(created.ctx)).filter((v) => v.is_builtin)).toHaveLength(7);
   });
 
   it('[TREE-09] repairs a cycle that arrived by sync, then finds nothing more to do', async () => {

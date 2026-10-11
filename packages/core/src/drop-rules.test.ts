@@ -4,14 +4,14 @@ import { blankTaskRow, dropPreview, dropRuleSamples, newTaskPlan, newTaskRules, 
 import { inTx } from './tasks';
 import { addMockProperties, createTestCore, optionId, type TestCore } from './testing';
 import {
-  builtinViewId, createTaskInViewTx, ensureBuiltinViews, getView, isDropTarget, loadViews, viewNeedsRepair, viewProblems, type View,
+  builtinViewId, createTaskInViewTx, seedNewAccount, getView, isDropTarget, loadViews, viewNeedsRepair, viewProblems, type View,
 } from './views';
 import { createView, updateView } from './operations/views';
 
 let t: TestCore;
 beforeEach(async () => {
   t = createTestCore();
-  await ensureBuiltinViews(t.ctx);
+  await seedNewAccount(t.ctx);
 });
 
 const viewOf = async (filter: string, drop_rules: DropRule[] = []): Promise<View> => {

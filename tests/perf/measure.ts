@@ -2,7 +2,7 @@
 import { parseFilter } from '../../packages/filter/src/index';
 import { displayOutline, loadDisplayRows } from '../../packages/core/src/display';
 import { loadSchema, queryOutline } from '../../packages/core/src/query';
-import { builtinViewId, ensureBuiltinViews, getView } from '../../packages/core/src/views';
+import { builtinViewId, seedNewAccount, getView } from '../../packages/core/src/views';
 import { createSqliteAdapter } from '../../packages/storage/src/sqlite-adapter';
 import { seedLarge } from '../../packages/core/src/seed';
 import { median } from '../../scripts/lib/stats';
@@ -36,7 +36,7 @@ export async function measure({ tasks = 10_000, runs = 15 } = {}): Promise<PerfR
   const storage = createSqliteAdapter();
   const { ctx } = coreOn(storage, { device: 'bench' }, fixedClock());
   const { deepest } = await seedLarge(storage, { tasks });
-  await ensureBuiltinViews(ctx);
+  await seedNewAccount(ctx);
   const schema = await loadSchema(ctx);
   const today = await getView(ctx, builtinViewId(ctx, 'today'));
 

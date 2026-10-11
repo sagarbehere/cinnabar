@@ -7,7 +7,7 @@ import { loadSchema } from './query';
 import { rankTags, splitTags, tagChoices, tagsToAdd, tagUsage, viewsMentioningTag } from './tags';
 import { addTagTx, deleteTaskTx, inTx, tagsOf, taskTagId } from './tasks';
 import { createTestCore, type TestCore } from './testing';
-import { ensureBuiltinViews } from './views';
+import { seedNewAccount } from './views';
 import { createView } from './operations/views';
 import { deleteTag, renameTag } from './operations/tags';
 
@@ -165,7 +165,7 @@ describe('Settings → Tags', () => {
 
   it('[UI-65] lists the views whose filter or drop rules mention a tag; renaming leaves them alone', async () => {
     const t = createTestCore();
-    await ensureBuiltinViews(t.ctx);
+    await seedNewAccount(t.ctx);
     const s = await t.schema();
     const base = { sort: { kind: 'manual' as const }, group_by: null, chip_props: [], pinned: true, sidebar_group_id: null };
     const f = (text: string): Filter => {

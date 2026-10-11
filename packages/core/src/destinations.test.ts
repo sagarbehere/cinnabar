@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { destinationsOf } from './destinations';
 import { createTestCore, type TestCore } from './testing';
-import { builtinViewId, ensureBuiltinViews, getView, loadViews, type View } from './views';
+import { builtinViewId, seedNewAccount, getView, loadViews, type View } from './views';
 
 let t: TestCore;
 let views: View[];
 beforeEach(async () => {
   t = createTestCore();
-  await ensureBuiltinViews(t.ctx);
+  await seedNewAccount(t.ctx);
   views = await loadViews(t.ctx);
 });
 const named = (key: string) => getView(t.ctx, builtinViewId(t.ctx, key));

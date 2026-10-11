@@ -7,9 +7,13 @@ import { openEvoluWeb } from '@cinnabar/storage/evolu/web';
 // same local database opens on every launch.
 const OWNER_KEY = 'todos:owner';
 
+/**
+ * Opens this device's account, or creates one when none is stored yet: `created` says which, so the
+ * built-in views are written only into a new account ([VIEW-02], ADR 083).
+ */
 export async function openStorage(onFault: (fault: StorageFault | null) => void, onStorageUnavailable: () => void) {
   const mnemonic = localStorage.getItem(OWNER_KEY) ?? undefined;
   const opened = await openEvoluWeb({ appName: STORAGE_NAME, relays: [], onFault, onStorageUnavailable, ...(mnemonic ? { mnemonic } : {}) });
   if (!mnemonic) localStorage.setItem(OWNER_KEY, opened.mnemonic);
-  return opened;
+  return { ...opened, created: !mnemonic };
 }

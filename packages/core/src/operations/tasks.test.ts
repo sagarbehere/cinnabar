@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { inTx } from '../tasks';
 import { addMockProperties, childTitles, createTestCore, optionId, readTask, type TestCore } from '../testing';
 import type { ChangeSet } from '../tx';
-import { builtinViewId, ensureBuiltinViews } from '../views';
+import { builtinViewId, seedNewAccount } from '../views';
 import {
   changeOption, changeTags, completeTasks, createTask, deleteTasks, moveTasks, moveToView, reopenTasks, updateTask,
   type Completed, type CreateTask, type CreatedTask, type SubtaskChoice, type TaskUpdate,
@@ -15,7 +15,7 @@ import { createView } from './views';
 let t: TestCore;
 beforeEach(async () => {
   t = createTestCore();
-  await ensureBuiltinViews(t.ctx);
+  await seedNewAccount(t.ctx);
 });
 
 const create = async (input: CreateTask) => {
