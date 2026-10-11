@@ -1,12 +1,12 @@
 // Views, built-in seeds, and drop/add rules (docs/spec/views.md).
 import {
-  compileFilter, evaluateFilter, findField, hasRawSql, isFlagField, isAll, isAny, isNot, isMultiValue, isUnder, MATCH_ALL,
+  compileFilter, findField, hasRawSql, isFlagField, isAll, isAny, isNot, isMultiValue, isUnder, MATCH_ALL,
   parseFilter, validateFilter, type Change, type Filter, type TaskRow,
 } from '@cinnabar/filter';
 import { generateKeyBetween } from 'fractional-indexing';
 import type { Row } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
-import { blankTaskRow, newTaskPlan, planViewRules, type DropRule } from './drop-rules';
+import { blankTaskRow, dropPreview, newTaskPlan, planViewRules, type DropRule } from './drop-rules';
 import { decodeJson, decodeTaskRow, withTasksView, type Schema, type TaskState } from './query';
 import {
   addTagTx, createTaskTx, moveTaskTx, removeTagTx, setPropertyTx, setTagsTx, updateTaskTx, type NewTask, type TaskField,
@@ -523,8 +523,7 @@ export function dropRuleProblems(ctx: CoreContext, schema: Schema, view: View, s
   const outside = new Set(branchesOf(view.filter).flatMap((id) => [id, ...(schema.invert.ancestorIdsOf(id) ?? [])]));
   const problems: string[] = [];
   for (const row of [blankTaskRow(ctx), ...samples.filter((r) => !outside.has(r.id))]) {
-    const matches = evaluateFilter(view.filter, row, schema.invert);
-    const plan = planViewRules(schema, view, row, matches);
+    const plan = dropPreview(schema, view, row);
     if (!plan.ok) {
       problems.push(`${row.title ? `“${String(row.title)}”` : 'A new task'}: ${plan.reason}`);
       if (row.title === '') break; // no rules at all: one message is enough

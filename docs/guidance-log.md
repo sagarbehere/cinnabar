@@ -22,7 +22,10 @@ Read this file when a session starts. The reviewer before each push checks that 
 - **Issue:** the view editor worked out what a new task gets in the store, with a fallback (plan again without the view's own rules) that creating a task didn't have, so the editor could list changes no task ever got; the drag preview re-ran the plan in the store too, and the store kept a copy of core's private `matchingIds` and the sample query (R-15, Q10).
   - **Class:** a preview computed beside the action it previews, by a second copy of the rule, so the two drift (here, one branch apart).
   - **Guidance change:** the plans live in `packages/core/src/drop-rules.ts`: `newTaskPlan` for creating, `isDropTarget` and (through `newTaskRules`) the editor; `dropPreview` for a drag; a test asserts, for every built-in view, that the editor's list equals what creating a task gets. The §1 row says "never a second plan in the app". Habit: a preview calls the function the action calls, and a test compares the two.
-- **Commit:** this unit's commit (ADR 068 decision 3).
+- **Issue:** the review (F1) found `dropRuleProblems` still evaluating the filter and calling `planViewRules` by hand, the same steps as the new `dropPreview`.
+  - **Class:** the same as above, a third copy I missed because I searched for the store's copies and not core's own.
+  - **Guidance change:** it calls `dropPreview`. Habit: after adding a function that names a sequence of calls, search the whole repository for that sequence (here `planViewRules(` beside `evaluateFilter(`), core included.
+- **Commit:** this unit's commits (ADR 068 decision 3; F1 in the follow-up).
 
 ## 2026-10-11: ADR 074, what a view may be grouped by (Q11, R-15 unit 1)
 
