@@ -96,3 +96,72 @@ export function scanSql(sql: string): SqlToken[] {
   }
   return out;
 }
+
+/** SQL's own words: a bare one is never a column ([FILT-18]); quote a column named like one. */
+const SQL_KEYWORDS: ReadonlySet<string> = new Set([
+  'and', 'or', 'not', 'null', 'is', 'in', 'like', 'glob', 'between', 'case', 'when', 'then', 'else', 'end', 'exists',
+  'select', 'from', 'where', 'as', 'distinct', 'escape', 'collate', 'cast', 'true', 'false', 'group', 'by', 'having',
+  'order', 'asc', 'desc', 'limit', 'offset', 'join', 'on', 'left', 'inner', 'cross', 'using', 'union', 'all', 'intersect',
+  'except', 'nocase', 'binary', 'rtrim', 'integer', 'int', 'text', 'real', 'blob', 'numeric', 'current_date',
+  'current_time', 'current_timestamp', 'isnull', 'notnull', 'nulls', 'first', 'last',
+]);
+
+/** A name a fragment uses: a column, or a function when called; `at` is its token's index. */
+export interface SqlName {
+  name: string;
+  quoted: boolean;
+  isCall: boolean;
+  at: number;
+}
+
+/** Whether the next token that isn't a space opens a call. */
+function calls(tokens: readonly SqlToken[], i: number): boolean {
+  let j = i + 1;
+  while (tokens[j]?.kind === 'other' && /\s/.test(tokens[j]?.text ?? '')) j++;
+  return tokens[j]?.text === '(';
+}
+
+/** [FILT-18] The names a fragment uses (not bare keywords, not the aliases it declares with AS), and those aliases, lower-cased. */
+export function sqlNames(tokens: readonly SqlToken[]): { names: SqlName[]; aliases: Set<string> } {
+  const aliases = new Set<string>();
+  const names: SqlName[] = [];
+  let previousWord = '';
+  for (const [at, t] of tokens.entries()) {
+    if (t.kind === 'name') {
+      const word = t.quoted ? '' : t.name.toLowerCase();
+      if (previousWord === 'as' && !SQL_KEYWORDS.has(word)) aliases.add(t.name.toLowerCase());
+      else if (t.quoted || !SQL_KEYWORDS.has(word)) names.push({ name: t.quoted ? t.name : word, quoted: t.quoted, isCall: !t.quoted && calls(tokens, at), at });
+      previousWord = word;
+    } else if (t.kind === 'param' || (t.kind === 'other' && !/\s/.test(t.text))) previousWord = '';
+  }
+  return { names, aliases };
+}
+
+/** The suffixes of the columns derived from a property's key ([DATA-26]). */
+const DERIVED = ['', '__own', '__from', '__rank'];
+
+/** The suffix by which a column name refers to `key` ('' for the key itself), or undefined. */
+const suffixFor = (name: string, key: string) => DERIVED.find((s) => name.toLowerCase() === `${key}${s}`.toLowerCase());
+
+/** [PROP-11] Whether a fragment names `key`, or a column derived from it, as a column. */
+export const sqlNamesKey = (sql: string, key: string): boolean =>
+  sqlNames(scanSql(sql)).names.some((n) => !n.isCall && suffixFor(n.name, key) !== undefined);
+
+/** A name written as `text` was: bare (quoted after all when it is an SQL keyword), or in the same quotes. */
+function requote(text: string, name: string): string {
+  const bare = /[A-Za-z_]/.test(text[0] as string);
+  const q = bare ? '"' : (text[0] as string);
+  if (bare && !SQL_KEYWORDS.has(name.toLowerCase())) return name;
+  return q === '[' ? `[${name}]` : `${q}${name.split(q).join(q + q)}${q}`;
+}
+
+/** [PROP-06] The fragment with every column name that refers to `oldKey` (or a derived column) renamed to `newKey`, quoting and suffix kept. */
+export function renameSqlKey(sql: string, oldKey: string, newKey: string): string {
+  const tokens = scanSql(sql);
+  const renamed = new Map<number, string>();
+  for (const n of sqlNames(tokens).names) {
+    const suffix = n.isCall ? undefined : suffixFor(n.name, oldKey);
+    if (suffix !== undefined) renamed.set(n.at, requote(tokens[n.at]?.text ?? '', `${newKey}${suffix}`));
+  }
+  return tokens.map((t, i) => renamed.get(i) ?? t.text).join('');
+}

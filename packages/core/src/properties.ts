@@ -1,8 +1,8 @@
 // Managing custom properties: rename, edit options, change type, delete (docs/spec/properties.md).
-import { isIsoDate, keyProblem } from '@cinnabar/filter';
+import { checkReadOnlySql, isIsoDate, keyProblem, renameSqlKey, tasksViewColumns } from '@cinnabar/filter';
 import { parseDuration } from './dates';
 import { CoreError, type CoreContext } from './context';
-import { mapFilterFields, viewFields } from './view-fields';
+import { mapFilterFields, viewUsesKey } from './view-fields';
 import { allProperties, type PropertyDef, type Schema, type SelectOptionDef } from './query';
 import type { Tx } from './tx';
 import { loadViews, type View } from './views';
@@ -17,7 +17,7 @@ const find = (schema: Schema, key: string) => {
 // Which views use a property
 
 export async function viewsUsing(ctx: CoreContext, key: string): Promise<View[]> {
-  return (await loadViews(ctx)).filter((v) => viewFields(v).includes(key));
+  return (await loadViews(ctx)).filter((v) => viewUsesKey(v, key));
 }
 
 /** [PROP-11] What deleting a property would affect. */
@@ -46,15 +46,37 @@ export async function renamePropertyKeyTx(tx: Tx, ctx: CoreContext, schema: Sche
   if (allProperties(schema).some((x) => x.key === newKey)) throw new CoreError(`A property with key "${newKey}" already exists.`);
   await tx.update('property_def', p.id, { key: newKey });
   const rename = (field: string) => (field === oldKey ? newKey : field);
+  const sql = sqlRenamer(schema, oldKey, newKey);
   for (const v of await viewsUsing(ctx, oldKey)) {
-    await tx.update('view', v.id, {
-      filter: JSON.stringify(mapFilterFields(v.filter, rename)),
+    const next: Record<string, string> = {
+      filter: JSON.stringify(mapFilterFields(v.filter, rename, (s) => sql(s, v.name))),
       sort: JSON.stringify(v.sort.kind === 'fields' ? { kind: 'fields', fields: v.sort.fields.map((s) => ({ ...s, field: rename(s.field) })) } : v.sort),
       group_by: JSON.stringify(v.group_by?.by === 'field' ? { by: 'field', field: rename(v.group_by.field) } : v.group_by),
       chip_props: JSON.stringify(v.chip_props.map(rename)),
       drop_rules: JSON.stringify(v.drop_rules.map((r) => ({ ...r, field: rename(r.field) }))),
-    });
+    };
+    // §4 rule 1: only the columns the rename changes.
+    const before: Record<string, string> = {
+      filter: JSON.stringify(v.filter), sort: JSON.stringify(v.sort), group_by: JSON.stringify(v.group_by),
+      chip_props: JSON.stringify(v.chip_props), drop_rules: JSON.stringify(v.drop_rules),
+    };
+    await tx.update('view', v.id, Object.fromEntries(Object.entries(next).filter(([k, val]) => val !== before[k])));
   }
+}
+
+/**
+ * [PROP-06] [PROP-07] Rewrites a fragment for the rename, and refuses (so nothing changes) when the rewrite
+ * breaks a fragment that passed before; one that already needed repair is rewritten as it is (ADR 069).
+ */
+function sqlRenamer(schema: Schema, oldKey: string, newKey: string): (fragment: string, view: string) => string {
+  const before = tasksViewColumns(schema.filter);
+  const after = tasksViewColumns({ properties: schema.filter.properties.map((p) => (p.key === oldKey ? { ...p, key: newKey } : p)) });
+  return (fragment, view) => {
+    const next = renameSqlKey(fragment, oldKey, newKey);
+    const problem = checkReadOnlySql(next, after);
+    if (problem && !checkReadOnlySql(fragment, before)) throw new CoreError(`Renaming would break the raw SQL of “${view}”: ${problem}`);
+    return next;
+  };
 }
 
 // ---------------------------------------------------------------------------

@@ -17,6 +17,16 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-11: ADR 069 decisions 4–5, renames inside raw SQL
+
+- **Issue:** writing the rename's tests showed three cases the decisions file didn't cover: a key that is an SQL keyword (`like`, a valid key) would have matched the operator `LIKE` and been rewritten into it; a rename to such a key would have written a bare keyword SQLite can't parse; and the re-check would have let one view already needing repair block every rename of its key.
+  - **Class:** a text rewrite designed from the examples in the decision, not from the grammar of what it rewrites (which words are names, which are the language's own).
+  - **Guidance change:** the names come from one walker (`sqlNames`) that the validator also uses, so "is this a column?" has one answer; bare keywords are never columns and are written quoted; the refusal is narrowed (ADR 069 refinements, accepted by the owner). For any rewrite of a language's text: list the language's reserved words and test a key spelled like one.
+- **Issue:** the rename wrote every column of each view it touched, against `docs/architecture.md` §4 rule 1.
+  - **Class:** a write rule older code predates, found because the code was touched.
+  - **Guidance change:** it writes only the columns that changed. No check catches this mechanically yet (it needs to know what was read); the reviewer's item 4 covers it.
+- **Commit:** this unit's commit (ADR 069 decisions 4–5).
+
 ## 2026-10-11: ADR 070, a review's head and tests that never started
 
 - **Issue:** chaining `verify:fast` and the commit, I wrote a bash-style test (`[ $(…) -gt 0 ]`) that zsh rejected, so the commit didn't run (no harm: `verify:fast` had passed, and the commit hook checks it anyway, ADR 054).

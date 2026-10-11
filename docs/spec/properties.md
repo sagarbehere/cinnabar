@@ -27,8 +27,8 @@ The mock lists Status as "open / done", which matches the data model since ADR 0
 ## Key rename
 
 - **[PROP-05]** A property's key is set at creation. It can only be changed through a rename migration.
-- **[PROP-06]** The rename migration rewrites `property_def.key` and every view AST (filter, sort, group, chip_props, drop_rules) that references the old key. Stored values are untouched, because `task_prop` rows reference the property's id ([DATA-22]).
-- **[PROP-07]** The rename migration is atomic: on any failure, nothing changes.
+- **[PROP-06]** The rename migration rewrites `property_def.key` and every view AST (filter, sort, group, chip_props, drop_rules) that references the old key, including every column name in a raw `sql` fragment that refers to the property: the key and its derived columns (`__own`, `__from`, `__rank`), bare or quoted, in any case, keeping the quoting and the suffix. Text in single quotes (`'…'`), function calls and names declared with `AS` are left alone (ADR 069). Stored values are untouched, because `task_prop` rows reference the property's id ([DATA-22]).
+- **[PROP-07]** The rename migration is atomic: on any failure, nothing changes. That includes a rewritten raw `sql` fragment that no longer passes [FILT-18].
 
 ## Type change
 
@@ -39,7 +39,7 @@ The mock lists Status as "open / done", which matches the data model since ADR 0
 
 ## Delete
 
-- **[PROP-11]** Before deleting, the UI shows how many tasks have a value for the property and which views reference it.
+- **[PROP-11]** Before deleting, the UI shows how many tasks have a value for the property and which views reference it, including views that name it only inside a raw `sql` fragment (ADR 069). After the delete, those views need repair ([PROP-12]).
 - **[PROP-16]** Deleting a property soft-deletes its definition and clears its values from every task, in one undoable step.
 
 ## Inheritance (ADR 020)

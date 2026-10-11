@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { scanSql } from './sql';
+import { renameSqlKey, scanSql, sqlNamesKey } from './sql';
 
 // R-08: one SQL scanner for the validator, the date binder, "Show SQL" and renames inside raw SQL.
 
@@ -27,5 +27,23 @@ describe('scanSql', () => {
 
   it('[FILT-18] each token knows where it is in the fragment', () => {
     expect(scanSql("a = 'x'").map((t) => [t.text, t.start, t.end])).toEqual([['a', 0, 1], [' ', 1, 2], ['=', 2, 3], [' ', 3, 4], ["'x'", 4, 7]]);
+  });
+
+  it('[PROP-06] a rename rewrites the key and its derived columns as column names, quoting and suffix kept; strings, calls and aliases stay', () => {
+    expect(renameSqlKey('estimate > 30 AND "Estimate" < 90 AND priority__rank <= 1', 'estimate', 'effort')).toBe('effort > 30 AND "effort" < 90 AND priority__rank <= 1');
+    expect(renameSqlKey('priority__rank <= 1 AND [priority] IS NOT NULL AND `Priority__own` = p', 'priority', 'urgency'))
+      .toBe('urgency__rank <= 1 AND [urgency] IS NOT NULL AND `urgency__own` = p');
+    expect(renameSqlKey("title LIKE '%estimate%' AND json_extract(x, '$.estimate')", 'estimate', 'effort')).toBe("title LIKE '%estimate%' AND json_extract(x, '$.estimate')");
+    expect(renameSqlKey('max(estimate) > 0 AND x AS max', 'max', 'most')).toBe('max(estimate) > 0 AND x AS max'); // a call, an alias
+    expect(renameSqlKey(`"like" = 1 AND title LIKE 'a%'`, 'like', 'fond')).toBe(`"fond" = 1 AND title LIKE 'a%'`); // a bare keyword is never the column
+    expect(renameSqlKey('estimate > 30', 'estimate', 'like')).toBe('"like" > 30'); // a new key that is a keyword gets quoted
+  });
+
+  it('[PROP-11] whether a fragment names a key as a column', () => {
+    expect(sqlNamesKey('estimate > 30', 'estimate')).toBe(true);
+    expect(sqlNamesKey('"Estimate__rank" < 2', 'estimate')).toBe(true);
+    expect(sqlNamesKey("title LIKE '%estimate%'", 'estimate')).toBe(false);
+    expect(sqlNamesKey('estimates > 1', 'estimate')).toBe(false);
+    expect(sqlNamesKey('max(1, 2) > 0', 'max')).toBe(false);
   });
 });

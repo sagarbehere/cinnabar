@@ -5,7 +5,7 @@ import {
 } from './ast';
 import { isIsoDate } from './dates';
 import { findField, isMultiValue, OPS_BY_TYPE, STATUS_VALUES, tasksViewColumns, type FieldInfo, type SchemaContext } from './fields';
-import { scanSql, type SqlToken } from './sql';
+import { scanSql, sqlNames, type SqlToken } from './sql';
 
 export interface FilterIssue {
   message: string;
@@ -121,14 +121,7 @@ const FORBIDDEN_KEYWORDS = new Set([
   'load_extension', 'returning', 'into',
 ]);
 
-// [FILT-18] What a fragment may name besides tasks_v columns.
-const SQL_KEYWORDS = new Set([
-  'and', 'or', 'not', 'null', 'is', 'in', 'like', 'glob', 'between', 'case', 'when', 'then', 'else', 'end', 'exists',
-  'select', 'from', 'where', 'as', 'distinct', 'escape', 'collate', 'cast', 'true', 'false', 'group', 'by', 'having',
-  'order', 'asc', 'desc', 'limit', 'offset', 'join', 'on', 'left', 'inner', 'cross', 'using', 'union', 'all', 'intersect',
-  'except', 'nocase', 'binary', 'rtrim', 'integer', 'int', 'text', 'real', 'blob', 'numeric', 'current_date',
-  'current_time', 'current_timestamp', 'isnull', 'notnull', 'nulls', 'first', 'last',
-]);
+// [FILT-18] What a fragment may name besides tasks_v columns: SQL's keywords (`SQL_KEYWORDS`, sql.ts) and these.
 const SQL_FUNCTIONS = new Set([
   'abs', 'char', 'coalesce', 'concat', 'concat_ws', 'format', 'glob', 'hex', 'ifnull', 'iif', 'instr', 'length', 'like',
   'likelihood', 'likely', 'lower', 'ltrim', 'max', 'min', 'nullif', 'octet_length', 'printf', 'quote', 'random', 'replace',
@@ -142,17 +135,12 @@ const SQL_FUNCTIONS = new Set([
 ]);
 const JSON_EACH_COLUMNS = new Set(['key', 'value', 'type', 'atom', 'parent', 'fullkey', 'path', 'json_each', 'json_tree', 'tasks_v']);
 
-/** A name a fragment uses: a column, or a function when called. */
-interface UsedName {
-  name: string;
-  isCall: boolean;
-}
-
 /** What a token says about the fragment as a whole: a problem, or nothing. */
 function tokenProblem(t: SqlToken): string | null {
   if (t.kind === 'unterminated') return 'Unterminated quote in the SQL fragment.';
   if (t.kind === 'comment') return 'Comments are not allowed in the SQL fragment.';
   if (t.text === ';') return 'The SQL fragment must be a single expression (no ";").';
+  if (t.kind === 'name' && !t.quoted) return wordProblem(t.name.toLowerCase());
   if (t.kind !== 'param') return null;
   // [FILT-19] The named relative dates (:today …) are the only parameters a fragment may use.
   if (!t.text.startsWith(':')) return 'Parameters are not allowed in the SQL fragment.';
@@ -168,40 +156,16 @@ function wordProblem(word: string): string | null {
   return word === 'with' || word === 'recursive' ? '"WITH" is not allowed in a filter fragment.' : null;
 }
 
-/** Whether the next token that isn't a space opens a call. */
-function calls(tokens: readonly SqlToken[], i: number): boolean {
-  let j = i + 1;
-  while (tokens[j]?.kind === 'other' && /\s/.test(tokens[j]?.text ?? '')) j++;
-  return tokens[j]?.text === '(';
-}
-
-/** The fragment's names and aliases, or its first problem. */
-function namesIn(tokens: readonly SqlToken[]): { names: UsedName[]; aliases: Set<string> } | string {
-  const aliases = new Set<string>();
-  const names: UsedName[] = [];
-  let previousWord = '';
+/** The fragment's first problem with its tokens or brackets, or null. */
+function shapeProblem(tokens: readonly SqlToken[]): string | null {
   let depth = 0;
-  for (const [i, t] of tokens.entries()) {
+  for (const t of tokens) {
     const problem = tokenProblem(t);
     if (problem) return problem;
-    if (t.kind === 'name' && t.quoted) {
-      if (previousWord === 'as') aliases.add(t.name.toLowerCase());
-      else names.push({ name: t.name, isCall: false });
-      previousWord = '';
-    } else if (t.kind === 'name') {
-      const word = t.name.toLowerCase();
-      const bad = wordProblem(word);
-      if (bad) return bad;
-      if (previousWord === 'as' && !SQL_KEYWORDS.has(word)) aliases.add(word);
-      else if (!SQL_KEYWORDS.has(word)) names.push({ name: word, isCall: calls(tokens, i) });
-      previousWord = word;
-    } else if (t.kind === 'other') {
-      if (t.text === '(') depth++;
-      if (t.text === ')' && --depth < 0) return 'Unbalanced parentheses in the SQL fragment.';
-      if (!/\s/.test(t.text)) previousWord = '';
-    } else if (t.kind === 'param') previousWord = '';
+    if (t.text === '(' && t.kind === 'other') depth++;
+    if (t.text === ')' && t.kind === 'other' && --depth < 0) return 'Unbalanced parentheses in the SQL fragment.';
   }
-  return depth === 0 ? { names, aliases } : 'Unbalanced parentheses in the SQL fragment.';
+  return depth === 0 ? null : 'Unbalanced parentheses in the SQL fragment.';
 }
 
 /**
@@ -210,9 +174,11 @@ function namesIn(tokens: readonly SqlToken[]): { names: UsedName[]; aliases: Set
  */
 export function checkReadOnlySql(sql: string, columns?: ReadonlySet<string>): string | null {
   if (!sql.trim()) return 'The SQL fragment is empty.';
-  const found = namesIn(scanSql(sql));
-  if (typeof found === 'string') return found;
+  const tokens = scanSql(sql);
+  const problem = shapeProblem(tokens);
+  if (problem) return problem;
   if (columns) {
+    const found = sqlNames(tokens);
     const known = new Set([...columns].map((c) => c.toLowerCase()));
     for (const { name, isCall } of found.names) {
       const n = name.toLowerCase();

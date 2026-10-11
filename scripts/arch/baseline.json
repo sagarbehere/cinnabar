@@ -40,7 +40,7 @@
     "packages/filter/src/format.ts": 15,
     "packages/filter/src/invert.ts": 20,
     "packages/filter/src/parse.ts": 19,
-    "packages/filter/src/validate.ts": 30,
+    "packages/filter/src/validate.ts": 27,
     "packages/storage/src/evolu/sql-parts.ts": 4,
     "packages/ui/src/components/EntryField.vue": 8,
     "packages/ui/src/logic/drag.ts": 9,

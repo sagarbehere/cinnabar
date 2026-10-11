@@ -1,6 +1,6 @@
 // The fields a view refers to, by walking its filter and reading its settings: one walk for every
 // question about a view's fields (which views use a property, what needs repair, a rename).
-import { isAll, isAny, isCondition, isNot, type Filter } from '@cinnabar/filter';
+import { isAll, isAny, isCondition, isNot, isSql, sqlNamesKey, type Filter } from '@cinnabar/filter';
 
 /** What these walks read of a view (`View` in views.ts has it all; named here so views.ts can use them). */
 interface ViewRefs {
@@ -11,13 +11,22 @@ interface ViewRefs {
   drop_rules: readonly { field: string }[];
 }
 
-/** Rewrites every field reference in a filter. */
-export function mapFilterFields(f: Filter, map: (field: string) => string): Filter {
-  if (isAll(f)) return { all: f.all.map((x) => mapFilterFields(x, map)) };
-  if (isAny(f)) return { any: f.any.map((x) => mapFilterFields(x, map)) };
-  if (isNot(f)) return { not: mapFilterFields(f.not, map) };
+/** Rewrites every field reference in a filter, and with `sql`, every raw fragment. */
+export function mapFilterFields(f: Filter, map: (field: string) => string, sql?: (fragment: string) => string): Filter {
+  if (isAll(f)) return { all: f.all.map((x) => mapFilterFields(x, map, sql)) };
+  if (isAny(f)) return { any: f.any.map((x) => mapFilterFields(x, map, sql)) };
+  if (isNot(f)) return { not: mapFilterFields(f.not, map, sql) };
   if (isCondition(f)) return { ...f, field: map(f.field) };
+  if (isSql(f) && sql) return { sql: sql(f.sql) };
   return f;
+}
+
+/** The filter's raw `sql` fragments. */
+function sqlFragments(f: Filter): string[] {
+  if (isAll(f)) return f.all.flatMap(sqlFragments);
+  if (isAny(f)) return f.any.flatMap(sqlFragments);
+  if (isNot(f)) return sqlFragments(f.not);
+  return isSql(f) ? [f.sql] : [];
 }
 
 function filterFields(f: Filter): string[] {
@@ -39,3 +48,7 @@ export function settingsFields(v: Omit<ViewRefs, 'filter'>): string[] {
 
 /** Every field a view refers to: filter, sort, grouping, chips, drop rules. */
 export const viewFields = (v: ViewRefs): string[] => [...filterFields(v.filter), ...settingsFields(v)];
+
+/** [PROP-06] [PROP-11] Whether a view refers to `key`: as a field, or as a column of its raw SQL (ADR 069). */
+export const viewUsesKey = (v: ViewRefs, key: string): boolean =>
+  viewFields(v).includes(key) || sqlFragments(v.filter).some((s) => sqlNamesKey(s, key));

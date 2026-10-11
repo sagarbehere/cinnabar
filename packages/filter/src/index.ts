@@ -8,5 +8,5 @@ export * from './fields';
 export * from './format';
 export * from './invert';
 export * from './parse';
-export { scanSql, type SqlToken } from './sql';
+export { renameSqlKey, scanSql, sqlNamesKey, type SqlToken } from './sql';
 export { checkReadOnlySql, validateFilter, type FilterIssue } from './validate';

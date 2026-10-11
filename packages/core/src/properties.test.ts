@@ -122,6 +122,23 @@ describe('a key the app now reserves ([PROP-22], ADR 069)', () => {
 });
 
 describe('rename migration', () => {
+  it('[PROP-06] rewrites the key inside raw SQL too: column names only, quoting and suffix kept (ADR 069)', async () => {
+    const { t } = await setup();
+    const s = await t.schema();
+    let id = '';
+    const sql = `estimate > 30 AND "Estimate" < 90 AND priority__rank <= 1 AND title NOT LIKE '%estimate%'`;
+    await inTx(t.ctx, async (tx) => {
+      id = await createViewTx(tx, t.ctx, s, { name: 'Raw', filter: { sql } });
+    });
+    const before = await queryTasks(t.ctx, s, { filter: { sql } });
+    await inTx(t.ctx, (tx) => renamePropertyKeyTx(tx, t.ctx, s, 'estimate', 'effort'));
+    const v = await getView(t.ctx, id);
+    expect(v.filter).toEqual({ sql: `effort > 30 AND "effort" < 90 AND priority__rank <= 1 AND title NOT LIKE '%estimate%'` });
+    const after = await t.schema();
+    expect(viewNeedsRepair(after, v)).toBe(false);
+    expect((await queryTasks(t.ctx, after, { filter: v.filter })).map((r) => r.id)).toEqual(before.map((r) => r.id)); // the same tasks
+  });
+
   it('[PROP-06] rewrites the key in every view that refers to it; values stay', async () => {
     const { t, a } = await setup();
     const s = await t.schema();
@@ -215,6 +232,19 @@ describe('deleting', () => {
     const usage = await propertyUsage(t.ctx, s, 'priority');
     expect(usage.tasks).toBe(3);
     expect(usage.views.map((v) => v.name)).toEqual(['Urgent']);
+  });
+
+  it('[PROP-11] [PROP-12] a view that names the key only in raw SQL is listed; after the delete it needs repair (ADR 069)', async () => {
+    const { t } = await setup();
+    const s = await t.schema();
+    let id = '';
+    await inTx(t.ctx, async (tx) => {
+      id = await createViewTx(tx, t.ctx, s, { name: 'Long ones', filter: { sql: 'estimate > 30' }, chip_props: [] });
+      await createViewTx(tx, t.ctx, s, { name: 'Says estimate', filter: { sql: "title LIKE '%estimate%'" }, chip_props: [] }); // the word in a string isn't a use
+    });
+    expect((await propertyUsage(t.ctx, s, 'estimate')).views.map((v) => v.name)).toEqual(['Long ones']);
+    await inTx(t.ctx, (tx) => deletePropertyTx(tx, t.ctx, s, 'estimate'));
+    expect(viewNeedsRepair(await t.schema(), await getView(t.ctx, id))).toBe(true);
   });
 
   it('[PROP-16] deleting clears the values too, in one undoable step', async () => {
