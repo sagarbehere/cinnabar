@@ -313,7 +313,7 @@ export async function createAppStore(o: AppOptions) {
   const rowData = computed(() => {
     const out = new Map<string, RowData>();
     for (const [id, r] of state.rows) {
-      out.set(id, { title: String(r.title), status: String(r.status), chips: rowChips(r, { today: state.today, chipProps: chipProps.value, own: ownValues(r, schema.value ?? { properties: [] }), shownBelow: state.shownBelow[id] ?? 0 }) });
+      out.set(id, { title: String(r.title), status: String(r.status), chips: rowChips(r, { today: state.today, chipProps: chipProps.value, own: schema.value ? ownValues(r, schema.value) : undefined, shownBelow: state.shownBelow[id] ?? 0 }) });
     }
     return out;
   });

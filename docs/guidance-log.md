@@ -22,7 +22,10 @@ Read this file when a session starts. The reviewer before each push checks that 
 - **Issue:** five places in ui and two in the app read `__own` columns by name to decide "own or inherited" ([UI-44], [UI-70], the detail pane's flags, the dev read). Move 1 had added a sixth, core's own reader for the writer, which dropped an own "off" flag and so needed a special case (move 1's review F1).
   - **Class:** a meaning ("the task holds this itself") read from a column-naming convention wherever it was needed. Each reader decided for itself what "own" means for '' and [] and for an own "off".
   - **Guidance change:** `ownValues`/`holdsOwn` in core are the one reader. They keep the tri-state of a flag, so the writer compares every field the same way and the special case is gone. The signature `own-column-in-ui` covers the app as well as ui. Habit: when a new reader's shape forces a special case in its first user, the shape is lossy; widen the reader (here, keep `false`) rather than patch the user.
-- **Commit:** this unit's commit (R-16 move 2).
+- **Issue:** the review (F2) found the row chips falling back to `ownValues(r, { properties: [] })` while the schema loads: an empty input that means "nothing is the task's own", so every property chip would show as inherited. F1: the detail pane reads `ownValues` once per flag, which I kept to stay within the store's size baseline (two flags, negligible).
+  - **Class:** a fallback that isn't neutral. An empty input given to a function that interprets it yields a confident wrong answer, where the absence the caller already handles ("no own values: mute nothing") was right.
+  - **Guidance change:** the chips get no `own` until the schema is there. Habit: before writing `?? <empty>` for an argument, ask what the callee concludes from the empty value; pass nothing when the callee has a meaning for "unknown".
+- **Commit:** this unit's commits (R-16 move 2; F2 in the follow-up).
 
 ## 2026-10-11: R-16 move 1, one rule for a row edit (ADR 075)
 
