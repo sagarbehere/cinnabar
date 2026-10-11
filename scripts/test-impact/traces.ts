@@ -2,30 +2,18 @@
 // came out SLOWER (ADR 045), so a slowdown that doesn't reproduce alone can still be read.
 import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { testId } from './runlog';
+import { testId, walkReport } from './runlog';
 
-/** Set by the full run: `playwright.config.ts` then records a trace of every WebKit test. */
-export const WEBKIT_TRACE_ENV = 'E2E_WEBKIT_TRACE';
 /** How many commits' kept traces stay; older folders go. */
 const KEPT_TRACE_RUNS = 10;
-
-interface PwAttachment { name: string; path?: string }
-interface PwSpec { file: string; line: number; tests: { projectName: string; results: { attachments?: PwAttachment[] }[] }[] }
-interface PwSuite { specs?: PwSpec[]; suites?: PwSuite[] }
 
 /** Each test's trace file in a Playwright JSON report, by `project|id`: the last attempt's. */
 export function tracesFromReport(json: string, testDir = 'tests/e2e'): Map<string, string> {
   const out = new Map<string, string>();
-  const walk = (s: PwSuite) => {
-    for (const spec of s.specs ?? []) {
-      for (const t of spec.tests) {
-        const trace = t.results.at(-1)?.attachments?.find((a) => a.name === 'trace' && a.path)?.path;
-        if (trace) out.set(`${t.projectName}|${testId(spec.file, spec.line, testDir)}`, trace);
-      }
-    }
-    for (const child of s.suites ?? []) walk(child);
-  };
-  for (const s of (JSON.parse(json) as { suites?: PwSuite[] }).suites ?? []) walk(s);
+  walkReport(json, (spec, t) => {
+    const trace = t.results.at(-1)?.attachments?.find((a) => a.name === 'trace' && a.path)?.path;
+    if (trace) out.set(`${t.projectName}|${testId(spec.file, spec.line, testDir)}`, trace);
+  });
   return out;
 }
 

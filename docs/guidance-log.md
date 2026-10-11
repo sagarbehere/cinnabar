@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-11: ADR 078, traces of SLOWER WebKit tests
+
+- **Issue:** the review (F1) found my `tracesFromReport` a second walker of the Playwright JSON report beside `resultsFromReport`, and (F3) `playwright.config.ts` importing a module that pulls in more of the scripts.
+  - **Class:** a second copy of a traversal written because the first was private to its module; and a config importing logic, so changes to that logic look like config changes.
+  - **Guidance change:** one `walkReport` in `runlog.ts`, used by both; the environment name in `trace-env.ts`, with no imports. Habit: before walking a data format, search for a walker of it; a config imports only constants.
+- **Commit:** this change's follow-up (ADR 078).
+
 ## 2026-10-11: ADR 077 unit (b), completing needs a choice (Q34, R-20)
 
 - **Issue:** `completeTaskTx` completed a whole branch unless told otherwise, and the question about open subtasks ([TREE-11]) was only in the command, so any caller without a UI (the agent, Q34) completed subtasks it may not have known about.

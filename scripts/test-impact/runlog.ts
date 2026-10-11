@@ -55,8 +55,18 @@ export function readRuns(): RunRecord[] {
   });
 }
 
-interface PwSpec { title: string; file: string; line: number; tests: { projectName: string; status?: string; results: { status: string; duration: number }[] }[] }
+interface PwTest { projectName: string; status?: string; results: { status: string; duration: number; attachments?: { name: string; path?: string }[] }[] }
+interface PwSpec { title: string; file: string; line: number; tests: PwTest[] }
 interface PwSuite { title: string; specs?: PwSpec[]; suites?: PwSuite[] }
+
+/** Visits every test of a Playwright JSON report with its spec and its describe titles: the one walker of a report. */
+export function walkReport(json: string, visit: (spec: PwSpec, test: PwTest, describes: string[]) => void): void {
+  const walk = (s: PwSuite, path: string[]) => {
+    for (const spec of s.specs ?? []) for (const t of spec.tests) visit(spec, t, path);
+    for (const child of s.suites ?? []) walk(child, child.title && !child.title.endsWith('.ts') ? [...path, child.title] : path);
+  };
+  for (const s of (JSON.parse(json) as { suites?: PwSuite[] }).suites ?? []) walk(s, []);
+}
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
@@ -71,18 +81,11 @@ export function testId(file: string, line: number, testDir = 'tests/e2e'): strin
 
 /** The tests in a Playwright JSON report: the last attempt decides the status, except that a retried pass is `flaky`. */
 export function resultsFromReport(json: string, testDir = 'tests/e2e'): TestResult[] {
-  const report = JSON.parse(json) as { suites?: PwSuite[] };
   const out: TestResult[] = [];
-  const walk = (s: PwSuite, path: string[]) => {
-    for (const spec of s.specs ?? []) {
-      for (const t of spec.tests) {
-        const last = t.results[t.results.length - 1];
-        const status = t.status === 'flaky' ? 'flaky' : !last ? 'skipped' : last.status === 'passed' ? 'passed' : last.status === 'skipped' ? 'skipped' : 'failed';
-        out.push({ id: testId(spec.file, spec.line, testDir), title: [...path, spec.title].join(' › '), project: t.projectName, status, duration: t.results.reduce((a, r) => a + r.duration, 0) });
-      }
-    }
-    for (const child of s.suites ?? []) walk(child, child.title && !child.title.endsWith('.ts') ? [...path, child.title] : path);
-  };
-  for (const s of report.suites ?? []) walk(s, []);
+  walkReport(json, (spec, t, path) => {
+    const last = t.results[t.results.length - 1];
+    const status = t.status === 'flaky' ? 'flaky' : !last ? 'skipped' : last.status === 'passed' ? 'passed' : last.status === 'skipped' ? 'skipped' : 'failed';
+    out.push({ id: testId(spec.file, spec.line, testDir), title: [...path, spec.title].join(' › '), project: t.projectName, status, duration: t.results.reduce((a, r) => a + r.duration, 0) });
+  });
   return out;
 }

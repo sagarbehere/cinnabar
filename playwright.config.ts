@@ -1,5 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
-import { WEBKIT_TRACE_ENV } from './scripts/test-impact/traces';
+import { WEBKIT_TRACE_ENV } from './scripts/test-impact/trace-env';
 
 // End-to-end tests run against the web build's dev server, in Chromium and in WebKit (the engine
 // of Tauri's macOS webview and of iOS Safari).

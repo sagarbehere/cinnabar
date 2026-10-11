@@ -29,7 +29,8 @@ import { discardMap, promoteMap } from './test-impact/record';
 import { appendRun, readRuns, resultsFromReport, type RunRecord } from './test-impact/runlog';
 import { faultNote, reportNames as faultReports, webkitFaultsBetween } from './test-impact/environment';
 import { acquireFullRunLock } from './test-impact/tier-lock';
-import { keepTraces, pruneTraces, traceCost, tracesFromReport, WEBKIT_TRACE_ENV } from './test-impact/traces';
+import { WEBKIT_TRACE_ENV } from './test-impact/trace-env';
+import { keepTraces, pruneTraces, traceCost, tracesFromReport } from './test-impact/traces';
 
 const here = git(['rev-parse', '--show-toplevel']);
 const sha = git(['rev-parse', `${process.argv[2] ?? 'HEAD'}^{commit}`]);
