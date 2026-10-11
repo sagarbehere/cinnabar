@@ -1,6 +1,6 @@
 // docs/generated/filter-grammar.md: the Peggy grammar plus the spec examples in canonical form.
 import { readFileSync } from 'node:fs';
-import { formatFilter, parseFilter, type SchemaContext } from '../../packages/filter/src/index';
+import { BUILTIN_FIELDS, formatFilter, parseFilter, type SchemaContext } from '../../packages/filter/src/index';
 import { FIXTURE_PROPERTIES } from '../../packages/filter/src/testing';
 
 // A demo schema so the examples resolve (the real one comes from the user's properties): the
@@ -42,8 +42,8 @@ export function generateFilterGrammar(grammarPath: string): string {
     '',
     '## Field aliases',
     '',
-    'Text uses short aliases for some built-in fields: `do` = `do_date`, `due` = `due_date`, `parent` = `parent_id`,',
-    '`created` = `created_at`, `updated` = `updated_at`, `completed` = `completed_at`. Canonical names are also accepted.',
+    `Text uses short aliases for some built-in fields: ${BUILTIN_FIELDS.filter((f) => f.alias !== f.name).map((f) => `\`${f.alias}\` = \`${f.name}\``).join(', ')}.`,
+    'Canonical names are also accepted.',
     '',
     '## Grammar',
     '',

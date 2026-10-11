@@ -23,6 +23,7 @@ export { default as HelpPane } from './components/HelpPane.vue';
 export { default as FilterSyntaxHelp } from './components/FilterSyntaxHelp.vue';
 export { default as CreatingTasksHelp } from './components/CreatingTasksHelp.vue';
 export { default as ShortcutsHelp } from './components/ShortcutsHelp.vue';
+export * from './logic/fields';
 export * from './logic/format';
 export * from './logic/rows';
 export * from './logic/theme';

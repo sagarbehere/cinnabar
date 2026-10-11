@@ -78,6 +78,22 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('apps/app/src/store.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
   });
 
+  it('a literal list, union or label map of built-in fields is flagged; one field, a command map or the catalogue’s helpers are not (R-01, ADR 068)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'builtin-field-list');
+    const text = [
+      "for (const f of ['do_date', 'due_date', 'deadline'] as const) {",
+      "kind: 'inbox' | 'someday';",
+      "if (field.name === 'inbox' || field.name === 'someday') return;",
+      "const labels = { do_date: 'Do date', due_date: 'Due' };",
+      "if (f === 'do_date') return;",
+      "const FIELD_COMMAND = { do_date: 'task.setDoDate', due_date: 'task.setDueDate' };",
+      "for (const f of DATE_FIELDS) out.push(builtinName(f));",
+      "// a do_date, due_date or deadline in prose",
+    ].join('\n');
+    expect(scanFile('packages/core/src/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
+    expect(scanFile('packages/filter/src/fields.ts', text, sig).hits).toEqual([]); // the owner
+  });
+
   it('command-id-list knows every area of command id the registry has (ADR 064 review F3)', async () => {
     const { createDefaultRegistry } = await import('../../packages/core/src/commands/defaults');
     const areas = new Set(createDefaultRegistry().all().map((c) => c.id.split('.')[0]));

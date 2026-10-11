@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Settings → Properties (mock: paper-properties). Built-in fields are listed but locked ([PROP-04]).
 import { computed, ref, watch } from 'vue';
+import { builtinPropertyRows } from '../logic/fields';
 import Icon from './Icon.vue';
 
 export interface EditableProperty {
@@ -26,12 +27,7 @@ export interface TypePreview {
 }
 
 // [PROP-04] Key, type and deletion are locked; [PROP-17] inheritance is the user's choice where it means something.
-const BUILTIN: { name: string; type: string; field?: string }[] = [
-  { name: 'Title', type: 'text' }, { name: 'Notes', type: 'long text' }, { name: 'Status', type: 'open / done' },
-  { name: 'Do date', type: 'date', field: 'do_date' }, { name: 'Due date', type: 'date', field: 'due_date' },
-  { name: 'Deadline', type: 'date', field: 'deadline' }, { name: 'Tags', type: 'tags' },
-  { name: 'Inbox', type: 'yes / no', field: 'inbox' }, { name: 'Someday', type: 'yes / no', field: 'someday' },
-];
+const BUILTIN = builtinPropertyRows();
 const TYPES: [string, string][] = [
   ['text', 'Text'], ['long_text', 'Long text'], ['number', 'Number'], ['duration', 'Duration'], ['date', 'Date'],
   ['boolean', 'Checkbox'], ['select', 'Select, ordered'], ['multi_select', 'Multi-select'], ['url', 'Link'],

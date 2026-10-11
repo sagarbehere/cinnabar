@@ -1,0 +1,73 @@
+# 068. UI rules settled after the architecture review: field names, panes, ⌘ numbers, the new-task preview, list selection
+
+- Status: accepted (by owner: decisions 1–7 on 2026-10-01, in conversation, as Q8, Q10, Q12, Q15, Q16, N4 and N8 of `docs/reviews/2026-10-01-decisions.md`; decision 8, the three names of every built-in field and where each is shown, on 2026-10-11, in conversation, as proposed)
+- Date: 2026-10-11
+- Amends: [UI-58] (the panel's ⌘ number, N8), [UI-65] (selection after removal, Q16), [DROP-08] (the preview lists only what a new task gets, Q10)
+
+Q9 (toasts) is already built (ADR 060), so it isn't repeated here.
+
+## Context
+
+The architecture review found field names written about ten ways ("Do date", "do date", "Do"; "Due date", "Due"), a sidebar order and a ⌘ number order that disagree, the view editor's preview listing rules a new task wouldn't get, and each list choosing its own next selection. The owner decided each point on 2026-10-01 (decisions file). This ADR records them before the findings that build them: R-01b (names), R-12 (sidebar order), R-15 (the new-task plan), R-27 (`ListCursor`), R-34 (panes).
+
+## Decision
+
+1. **⌘1–9 follow the sidebar's visual order** ([CMD-45], Q8): pinned built-in views, then each sidebar group in order with its views in order, then "Saved views". Views not in the sidebar have no number; only the first nine get one. One core function, `sidebarOrder(views, groups)`, feeds the sidebar, ⌘N, tooltips, the palette, [UI-42] destinations and Settings → Views.
+2. **Settings → Views shows both a group and a ⌘ number when a view has both** ([UI-58], N8): "in the 'Home' group · ⌘8", "in Saved views · ⌘8"; past the ninth, only the group; a built-in keeps "⌘3".
+3. **The view editor lists only what a new task really gets** ([DROP-08], Q10); when the rules can't make a new task match, no inferred rules. One core `newTaskPlan(schema, view, row)` for `createTaskInViewTx`, `isDropTarget` and the editor.
+4. **Pane labels** (Q12): a pane row shows the field's `shortLabel` ("Due"); its tooltip is "`label` (key)" ("Due date (⇧D)"); an empty value reads "Add " + `label` in lower case ("Add do date", "Add due date", "Add deadline", "Add tags"). Both panes render dates the same way ("Today" with the star), through one shared date row (R-34).
+5. **One `Pane.vue`** (Q12): an `<aside aria-label=…>` (`complementary`) owning the 408 px width ([UI-05]), used by the detail, bulk and help panes; the task panes are both named "Task details".
+6. **↑↓ in Settings → Properties** (Q15) move through your own properties (built-ins skipped), through `ListCursor` and the `selection.up`/`selection.down` commands, as in the list and the Trash; Views and Tags move onto the same mechanism.
+7. **Selection after removal** ([UI-74], Q16): the next item, or the previous if it was last; nothing if empty. Opening a list selects its first item; a rename that keeps the item keeps it selected ([UI-65]). One `ListCursor` in `packages/ui/src/logic`. **N4:** the detail pane shows every property value alike; the accent pill for Priority goes (a Deviations entry in `docs/spec/ui.md`).
+8. **Proposed: every built-in field has three names in the catalogue** (`packages/filter/src/fields.ts`), and each place shows one of them:
+
+   | Field | `label` | `shortLabel` | `word` |
+   |---|---|---|---|
+   | `title` | Title | Title | title |
+   | `notes` | Notes | Notes | notes |
+   | `status` | Status | Status | status |
+   | `completed_at` | Completed | Completed | completed |
+   | `do_date` | Do date | Do date | do |
+   | `do_time` | Do time | Time | time |
+   | `due_date` | Due date | Due | due |
+   | `deadline` | Deadline | Deadline | deadline |
+   | `tags` | Tags | Tags | tags |
+   | `inbox` | Inbox | Inbox | inbox |
+   | `someday` | Someday | Someday | someday |
+   | `parent_id` | Parent | Parent | parent |
+   | `created_at` | Created | Created | created |
+   | `updated_at` | Updated | Updated | updated |
+   | `created_by` | Created by | Created by | created by |
+   | `updated_by` | Updated by | Updated by | updated by |
+   | `depth` | Depth | Depth | depth |
+   | `child_count` | Subtasks | Subtasks | subtasks |
+   | `open_child_count` | Open subtasks | Open subtasks | open subtasks |
+
+   - `label`: the view editor's field lists (filter, sort, group, rules), Settings → Properties, picker titles, tooltips, "Add …" (lower case), the filter pill's grouping ("by due date": today it shows the column name, "by due_date").
+   - `shortLabel`: pane rows only (decision 4).
+   - `word`: running text that the spec already words this way: the drop toast ("do → Mon 28 Sep", [DROP-09]) and the quick-entry summary, capitalised ("Do Mon 28 Sep · Due Fri 2 Oct", [UI-68]). No spec'd text changes.
+   - Custom properties use their name for all three ([UI-21]; today the rule editor shows the key). One exception for now: the drop toast keeps a property's key ("priority → P1"), as today, because the toast's wording has no schema to look names up in; giving it one is R-13's (wording in core).
+
+   **What changes on screen:** the detail pane's empty do date reads "Add do date" (was "Add date"); the bulk pane's due tooltip "Due date (⇧D)" (was "Due (⇧D)") and its empty due "Add due date" (was "Add due"); the filter pill's grouping by due date or deadline reads "by due date" / "by deadline" (was the column name); the view editor's lists show "Inbox", "Someday" (was "inbox", "someday") and a property's name (was its key, in the rule editor). Nothing else.
+
+### What makes each rule true
+
+- Decision 8 (R-01b): the catalogue's three names (`packages/filter/src/fields.ts`), with a test that every built-in field has them and that a property reads by its name (`fields.test.ts`); a property becomes a field only through `propertyField` (`findField`, the editor, the generators); every place listed reads them: `builtinName`, `paneText`/`builtinPropertyRows` (`packages/ui/src/logic/fields.test.ts`), the editor's lists (`editor.test.ts`, [UI-21]), the pill (`format.test.ts`); the panes' wiring in `tests/e2e/bulk.spec.ts`. The signature `builtin-field-list` (`scripts/arch/signatures.ts`, tested in `arch.test.ts`) refuses literal lists, unions and label maps of the dates and flags outside the catalogue, at zero when added (two reasoned exceptions: Help's example codes). No E2E test quoted a changed text, and the re-recorded pane snapshots came out identical (no story shows an empty do date or the bulk due tooltip). (`fieldsFor(schema)`, which the decisions file names, isn't needed: `findField` with `propertyField` already gives a property's names.)
+- Decisions 1–7 are built by their findings (R-12, R-15, R-27, R-34, R-31), each naming its tests then.
+
+## Where this lives
+
+The "Built-in fields" row of `docs/architecture.md` §1 (names in the catalogue); "Sidebar order and ⌘ numbers" (`sidebarOrder`); "View membership … what a new task gets" (`newTaskPlan`); "List selection" (`ListCursor`); "Side panes" (`Pane.vue`). Spec: [CMD-45], [UI-58], [UI-74], [DROP-08], [UI-05], [UI-51] wording, a Deviations entry (N4).
+
+## Sync impact
+
+None: names and screen state, nothing written.
+
+## Consequences
+
+- One place to name a field; ADR 035's new time and zone columns get their names there.
+- The few wording changes above are visible; the pane snapshots change.
+
+## Revisit if
+
+The owner wants pane rows to use the full names, or the toast and summary words to match the labels.

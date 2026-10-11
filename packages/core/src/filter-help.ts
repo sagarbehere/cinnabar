@@ -33,6 +33,7 @@ export const FILTER_HELP: readonly HelpSection[] = [
     heading: 'Status',
     rows: [
       { codes: ['open', 'done'], meaning: 'Open or done tasks' },
+      // arch-exception(builtin-field-list): Help's example text, typed by people, not a list of fields
       { codes: ['inbox', 'someday'], meaning: 'In the Inbox, marked Someday' },
     ],
   },

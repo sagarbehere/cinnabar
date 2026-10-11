@@ -17,6 +17,16 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-11: R-01b, field names from the catalogue (ADR 068)
+
+- **Issue:** the built-in fields were named in about ten label maps that disagreed ("Do date", "do date", "Do"; "Due date", "Due"); the filter pill showed the column name for a due or deadline grouping ("by due_date"); the rule editor showed a property's key against [UI-21]; and a property became a field three ways (`findField`, ui's `fieldInfo`, the generators).
+  - **Class:** the same as R-01a (a fact kept beside each use, its owner having no place for it), plus a copy of an owner's function (`fieldInfo` re-implementing `findField`) that fell behind when the owner changed: the type checker found it only because the new names were required fields.
+  - **Guidance change:** three names on the catalogue, every use derived, and the signature `builtin-field-list` (lists, unions and label maps of the dates and flags) at zero. Habit: when adding a required member to a type, let the type checker list every place that builds one; each is either the owner or a copy to delete.
+- **Issue:** the first build of the summary and tints raised `quickSummary` over the complexity limit: each `builtinField(x)?.label ?? x` counts two branches.
+  - **Class:** a lookup with a fallback written at every call site.
+  - **Guidance change:** one `builtinName(name, form)`; the call sites have no branches.
+- **Commit:** this unit's commit (R-01b).
+
 ## 2026-10-11: R-01a, the built-in field lists derived from one catalogue
 
 - **Issue:** which built-in fields are dates, yes/no flags or inheritable was written out as literals in about twenty places across filter, core, the store and ui (R-01), each a chance to miss a field when ADR 035 adds time and zone columns.

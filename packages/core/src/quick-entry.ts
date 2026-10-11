@@ -1,6 +1,6 @@
 // [CMD-36]–[CMD-40] Quick entry (ADR 039): tags, dates and properties typed or dictated with a new
 // task's title. Pure: text in, title + fields + spans out. One parser for every device.
-import { DATE_FIELDS, FLAG_FIELDS, isDateField, isFlagField } from '@cinnabar/filter';
+import { builtinName, DATE_FIELDS, FLAG_FIELDS, isDateField, isFlagField } from '@cinnabar/filter';
 import type { CoreContext } from './context';
 import { parseDatePhrase, parseDuration } from './dates';
 import { getTask, type PropertyDef, type Schema } from './query';
@@ -19,14 +19,12 @@ export interface QuickField {
   property?: PropertyDef;
 }
 
-const BUILTINS: readonly QuickField[] = [
-  { key: 'do_date', name: 'Do date', aliases: ['do'], kind: 'date' },
-  { key: 'due_date', name: 'Due date', aliases: ['due'], kind: 'date' },
-  { key: 'deadline', name: 'Deadline', aliases: [], kind: 'date' },
-  { key: 'tags', name: 'Tags', aliases: ['tag'], kind: 'tags' },
-  { key: 'inbox', name: 'Inbox', aliases: [], kind: 'yes' },
-  { key: 'someday', name: 'Someday', aliases: [], kind: 'yes' },
-];
+/** The built-ins quick entry sets, with its own words for them ([CMD-37]); their names are the catalogue's labels (ADR 068). */
+const BUILTINS: readonly QuickField[] = ([
+  ['do_date', ['do'], 'date'], ['due_date', ['due'], 'date'], ['deadline', [], 'date'],
+  ['tags', ['tag'], 'tags'], ['inbox', [], 'yes'], ['someday', [], 'yes'],
+] as const).map(([key, aliases, kind]) => ({ key, name: builtinName(key), aliases, kind }));
+const builtin = (key: string) => BUILTINS.find((f) => f.key === key) as QuickField;
 
 /** [CMD-43] The fields in the `/` menu's order: built-ins, then properties in Settings order. */
 export function quickFields(properties: readonly PropertyDef[]): QuickField[] {
@@ -232,12 +230,12 @@ export function parseQuickEntry(text: string, ctx: QuickEntryContext): QuickEntr
       if (!datesOnly) {
         if (i === stop - 1 && isFlagField(w)) offer({ i, j: stop, field: w, value: true, counts: true });
         if (w === 'tag' && i === stop - 2) {
-          const r = readValue(BUILTINS[3] as QuickField, i + 1, stop, true);
+          const r = readValue(builtin('tags'), i + 1, stop, true);
           if (r) offer({ i, j: stop, field: 'tags', value: r.value, counts: true });
         }
       }
       if ((w === 'due' || w === 'deadline') && i + 1 < stop) {
-        const r = readValue(BUILTINS[w === 'due' ? 1 : 2] as QuickField, i + 1, stop, true);
+        const r = readValue(builtin(w === 'due' ? 'due_date' : 'deadline'), i + 1, stop, true);
         if (r) offer({ i, j: stop, field: w === 'due' ? 'due_date' : 'deadline', value: r.value, counts: true });
       }
       for (const f of props) {

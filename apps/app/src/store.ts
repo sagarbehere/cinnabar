@@ -10,7 +10,7 @@ import {
   type View, type ViewInput,
 } from '@cinnabar/core';
 import {
-  compileFilter, DATE_FIELDS, evaluateFilter, FLAG_FIELDS, formatFilter, hasRawSql, INHERITABLE_FIELDS, isDateField, type DateField, type Filter, type FlagField, type TaskRow,
+  builtinName, compileFilter, DATE_FIELDS, evaluateFilter, FLAG_FIELDS, formatFilter, hasRawSql, INHERITABLE_FIELDS, isDateField, type DateField, type Filter, type FlagField, type TaskRow,
 } from '@cinnabar/filter';
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
@@ -980,7 +980,7 @@ export async function createAppStore(o: AppOptions) {
       case 'due_date':
       case 'deadline':
         return {
-          title: { do_date: 'Do date', due_date: 'Due date', deadline: 'Deadline' }[p.kind], placeholder: 'tmrw, next fri, oct 5…', items: dateItems(), extra: dateExtra,
+          title: builtinName(p.kind), placeholder: 'tmrw, next fri, oct 5…', items: dateItems(), extra: dateExtra,
           calendar: calendar(task?.[p.kind]),
         };
       case 'tags': {
@@ -1651,17 +1651,17 @@ export async function createAppStore(o: AppOptions) {
       const values = rows.map((r) => JSON.stringify(valueOf(r) ?? null));
       return { mixed: new Set(values).size > 1, value: rows[0] ? valueOf(rows[0]) : null };
     };
-    const date = (kind: DateField, label: string) => {
+    const date = (kind: DateField) => {
       const { mixed, value } = same((r) => r[kind]);
-      return { kind, label, mixed, text: typeof value === 'string' ? formatDayDate(value, state.today) : null };
+      return { kind, mixed, text: typeof value === 'string' ? formatDayDate(value, state.today) : null };
     };
     const tags = same((r) => [...((r.tags as string[] | undefined) ?? [])].sort());
     return {
       count: state.selection.length,
       allDone: rows.length > 0 && rows.every((r) => r.status === 'done'),
       fields: [
-        date('do_date', 'Do date'), date('due_date', 'Due'), date('deadline', 'Deadline'),
-        { kind: 'tags' as const, label: 'Tags', mixed: tags.mixed, text: (tags.value as string[] | null)?.length ? (tags.value as string[]).map((t) => `#${t}`).join(' ') : null },
+        ...DATE_FIELDS.map(date),
+        { kind: 'tags' as const, mixed: tags.mixed, text: (tags.value as string[] | null)?.length ? (tags.value as string[]).map((t) => `#${t}`).join(' ') : null },
       ],
       properties: s.properties.map((p) => {
         const { mixed, value } = same((r) => r[p.key]);

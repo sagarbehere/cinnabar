@@ -1,6 +1,6 @@
 // View editor helpers: the SQL tab's text ([UI-41]) and drop/add rules as editable rows ([UI-21]).
 import {
-  BUILTIN_FIELDS, NAMED_REL_DATES, type Change, type CompiledSql, type FieldInfo, type Literal, type RelDate, type SchemaContext,
+  BUILTIN_FIELDS, builtinField, DATE_FIELDS, findField, isMultiValue, NAMED_REL_DATES, propertyField, type Change, type CompiledSql, type FieldInfo, type Literal, type RelDate, type SchemaContext,
 } from '@cinnabar/filter';
 import { parseDuration } from '@cinnabar/core';
 
@@ -40,27 +40,34 @@ export interface StoredRule {
 const ACTION_LABELS: Record<RuleAction, string> = { set: 'set to', set_if_empty: 'set if empty', add: 'add', remove: 'remove', clear: 'clear' };
 export const ruleActionLabel = (a: RuleAction) => ACTION_LABELS[a];
 
-const isMulti = (f: FieldInfo) => f.type === 'tags' || f.type === 'multi_select';
+/** A field as people read it: a built-in's label, a property's name (ADR 068, [UI-21]). */
+export const fieldLabel = (ctx: SchemaContext, name: string) => findField(ctx, name)?.label ?? name;
+
+const NOT_FILTERED: readonly string[] = ['do_time', 'parent_id', 'depth', 'created_by', 'updated_by', 'open_child_count'];
+const SORTED: readonly string[] = [...DATE_FIELDS, 'title', 'status', 'created_at', 'updated_at', 'completed_at'];
+const named = (fields: readonly FieldInfo[]) => fields.map((f) => ({ name: f.name, label: f.label }));
+
+/** [UI-21] The builder's fields: the built-ins a filter is written with, then every property by name. */
+export const filterFields = (ctx: SchemaContext) =>
+  named([...BUILTIN_FIELDS.filter((f) => !NOT_FILTERED.includes(f.name)), ...ctx.properties.map(propertyField)]);
+
+/** [UI-21] The fields a view sorts by: the dates, then a few others, then every property by name. */
+export const sortableFields = (ctx: SchemaContext) =>
+  named([...SORTED.flatMap((n) => builtinField(n) ?? []), ...ctx.properties.map(propertyField)]);
+
+/** [UI-21] What a view groups by: nothing, top-level tasks, or a built-in date (Q11). */
+export const groupOptions = (): { value: string; label: string }[] => [
+  { value: '', label: 'None' }, { value: 'root', label: 'Top-level task' }, ...named(DATE_FIELDS.flatMap((n) => builtinField(n) ?? [])).map((f) => ({ value: f.name, label: f.label })),
+];
 
 /** Fields a rule can change: the settable built-ins (not the parent) and every property. */
 export function ruleFields(ctx: SchemaContext): { name: string; label: string; type: string }[] {
   const builtin = BUILTIN_FIELDS.filter((f) => f.settable && f.name !== 'parent_id' && f.name !== 'do_time');
-  const label = (n: string) => ({ status: 'Status', do_date: 'Do date', due_date: 'Due date', deadline: 'Deadline', tags: 'Tags' })[n] ?? n;
-  return [
-    ...builtin.map((f) => ({ name: f.name, label: label(f.name), type: f.type })),
-    ...ctx.properties.map((p) => ({ name: p.key, label: p.key, type: p.type })),
-  ];
+  return [...builtin, ...ctx.properties.map(propertyField)].map((f) => ({ name: f.name, label: f.label, type: f.type }));
 }
 
 export function ruleActionsFor(type: string): RuleAction[] {
   return type === 'tags' || type === 'multi_select' ? ['add', 'remove', 'clear'] : type === 'status' ? ['set'] : ['set', 'set_if_empty', 'clear'];
-}
-
-function fieldInfo(ctx: SchemaContext, name: string): FieldInfo | undefined {
-  const b = BUILTIN_FIELDS.find((f) => f.name === name);
-  if (b) return b;
-  const p = ctx.properties.find((x) => x.key === name);
-  return p ? { name: p.key, alias: p.key, type: p.type, settable: true, property: p } : undefined;
 }
 
 const REL_TEXT = /^today([+-])(\d+)d$/;
@@ -70,7 +77,7 @@ export function ruleValueText(ctx: SchemaContext, r: StoredRule): string {
   const v = r.value;
   if (v === undefined) return '';
   if (typeof v === 'object') return typeof v.rel === 'string' ? v.rel : `today${v.rel.offsetDays < 0 ? '-' : '+'}${Math.abs(v.rel.offsetDays)}d`;
-  const f = fieldInfo(ctx, r.field);
+  const f = findField(ctx, r.field);
   const opt = f?.property?.options?.find((o) => o.id === v);
   if (opt) return opt.label;
   if (f?.type === 'duration' && typeof v === 'number') return `${v}m`;
@@ -81,11 +88,11 @@ export type RuleParse = { ok: true; rule: StoredRule } | { ok: false; error: str
 
 /** An editor row as a stored rule, or why it can't be one. */
 export function ruleFromRow(ctx: SchemaContext, row: RuleRow): RuleParse {
-  const f = fieldInfo(ctx, row.field);
+  const f = findField(ctx, row.field);
   if (!f) return { ok: false, error: `Unknown field "${row.field}".` };
   if (!ruleActionsFor(f.type).includes(row.action)) return { ok: false, error: `“${ruleActionLabel(row.action)}” doesn’t apply to ${row.field}.` };
   if (row.action === 'clear') return { ok: true, rule: { field: f.name, action: 'clear' } };
-  const text = row.value.trim().replace(isMulti(f) ? /^#/ : /(?!)/, '');
+  const text = row.value.trim().replace(isMultiValue(f.type) ? /^#/ : /(?!)/, '');
   if (!text) return { ok: false, error: 'Enter a value.' };
   const rule = (value: Literal | { rel: RelDate }): RuleParse => ({ ok: true, rule: { field: f.name, action: row.action, value } });
   switch (f.type) {

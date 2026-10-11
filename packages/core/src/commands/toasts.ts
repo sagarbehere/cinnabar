@@ -1,7 +1,7 @@
 // The toast a command's events call for, worded here (ADR 061): one decision, by kind, whatever
 // order the events arrived in. Dates are shown by the caller (ui's `formatDayDate`), as are task
 // titles and option labels: core words, ui shows dates.
-import { isIsoDate, type Change } from '@cinnabar/filter';
+import { builtinName, isIsoDate, type Change } from '@cinnabar/filter';
 import { importToastText } from '../export';
 import type { CommandEvent } from './registry';
 
@@ -18,8 +18,6 @@ export interface CommandToast {
   undo: boolean;
 }
 
-const FIELD_LABEL: Record<string, string> = { do_date: 'do', due_date: 'due', deadline: 'deadline', do_time: 'time', status: 'status', parent_id: 'parent' };
-
 /** A change that sets a value: "do → Sun 27 Sep", "priority → P1", "moved under Todo app". */
 function describeSet(c: Extract<Change, { action: 'set' }>, field: string, words: ToastWords): string {
   if (c.field === 'parent_id') return `moved under ${words.titleOf(String(c.value)) ?? 'a task'}`;
@@ -28,7 +26,7 @@ function describeSet(c: Extract<Change, { action: 'set' }>, field: string, words
 }
 
 function describeChange(c: Change, words: ToastWords): string {
-  const field = FIELD_LABEL[c.field] ?? c.field;
+  const field = builtinName(c.field, 'word'); // a property by its key: toasts have no schema
   if (c.field === 'inbox') return c.action === 'set' && c.value === true ? 'into the Inbox' : 'out of the Inbox';
   if (c.action === 'clear') return c.field === 'parent_id' ? 'moved to top level' : `${field} cleared`;
   const sign = c.action === 'add' ? '+' : '−';

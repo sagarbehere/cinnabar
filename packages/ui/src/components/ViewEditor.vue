@@ -5,7 +5,7 @@
 import { useKeyHint } from '../logic/key-hints';
 import type { GroupBy, ViewSort } from '@cinnabar/core';
 import {
-  BUILTIN_FIELDS, compileFilter, findField, formatFilter, isSql, parseFilter,
+  compileFilter, findField, formatFilter, isSql, parseFilter,
   type CompileContext, type Filter, type Op, type SchemaContext,
 } from '@cinnabar/filter';
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
@@ -13,7 +13,7 @@ import {
   fromBuilder, newCondition, opLabel, opsFor, toBuilder, type BuilderCondition, type BuilderCustom, type BuilderGroup, type BuilderModel,
 } from '../logic/builder';
 import {
-  ruleActionLabel, ruleActionsFor, ruleFields, ruleFromRow, ruleRow, sqlText, type RuleAction, type RuleRow, type StoredRule,
+  fieldLabel, filterFields, groupOptions, ruleActionLabel, ruleActionsFor, ruleFields, ruleFromRow, ruleRow, sortableFields, sqlText, type RuleAction, type RuleRow, type StoredRule,
 } from '../logic/editor';
 import Icon from './Icon.vue';
 
@@ -128,17 +128,7 @@ function selectTab(next: Tab) {
 
 // ---------------------------------------------------------------- builder rows
 
-const FILTER_FIELDS = computed(() => [
-  ...BUILTIN_FIELDS.filter((f) => !['do_time', 'parent_id', 'depth', 'created_by', 'updated_by', 'open_child_count'].includes(f.name)).map((f) => ({ name: f.name, label: fieldLabel(f.name) })),
-  ...props.ctx.properties.map((p) => ({ name: p.key, label: p.name ?? p.key })), // custom properties by name; the key is stored
-]);
-function fieldLabel(name: string) {
-  const labels: Record<string, string> = {
-    title: 'Title', notes: 'Notes', status: 'Status', completed_at: 'Completed', do_date: 'Do date', due_date: 'Due date', deadline: 'Deadline',
-    tags: 'Tags', created_at: 'Created', updated_at: 'Updated', child_count: 'Subtasks', parent_id: 'Parent',
-  };
-  return labels[name] ?? name;
-}
+const FILTER_FIELDS = computed(() => filterFields(props.ctx));
 const typeOf = (field: string) => findField(props.ctx, field)?.type ?? 'text';
 const isCustomSql = (item: BuilderCustom) => isSql(item.node);
 const errorAt = (path: number[]) => builderError.value && builderError.value.path.join('.') === path.join('.') ? builderError.value.error : null;
@@ -174,18 +164,12 @@ const valuePlaceholder = (c: BuilderCondition) =>
 
 // ---------------------------------------------------------------- display
 
-const GROUPS: { value: string; label: string }[] = [
-  { value: '', label: 'None' }, { value: 'root', label: 'Top-level task' }, { value: 'do_date', label: 'Do date' },
-  { value: 'due_date', label: 'Due date' }, { value: 'deadline', label: 'Deadline' },
-];
+const GROUPS = groupOptions();
 const groupValue = computed(() => (draft.group_by === null ? '' : draft.group_by.by === 'root' ? 'root' : draft.group_by.field));
 function setGroup(v: string) {
   draft.group_by = v === '' ? null : v === 'root' ? { by: 'root' } : { by: 'field', field: v };
 }
-const SORT_FIELDS = computed(() => [
-  ...['do_date', 'due_date', 'deadline', 'title', 'status', 'created_at', 'updated_at', 'completed_at'].map((n) => ({ name: n, label: fieldLabel(n) })),
-  ...props.ctx.properties.map((p) => ({ name: p.key, label: p.name ?? p.key })), // custom properties by name; the key is stored
-]);
+const SORT_FIELDS = computed(() => sortableFields(props.ctx));
 const sortFields = computed(() => (draft.sort.kind === 'fields' ? draft.sort.fields : []));
 /** [VIEW-11] "Sort subtasks too" (on unless turned off), kept across edits to the sort fields. */
 const sortsSubtasks = computed(() => draft.sort.kind !== 'fields' || draft.sort.subtasks !== false);
@@ -213,7 +197,7 @@ function toggleChip(key: string, on: boolean) {
 
 const RULE_FIELDS = computed(() => ruleFields(props.ctx));
 const ruleType = (field: string) => RULE_FIELDS.value.find((f) => f.name === field)?.type ?? 'text';
-const ruleLabel = (field: string) => RULE_FIELDS.value.find((f) => f.name === field)?.label ?? fieldLabel(field);
+const ruleLabel = (field: string) => RULE_FIELDS.value.find((f) => f.name === field)?.label ?? fieldLabel(props.ctx, field);
 const parsedRules = computed(() => rules.value.map((r) => ruleFromRow(props.ctx, r)));
 watch(parsedRules, (parsed) => {
   if (parsed.every((p) => p.ok)) draft.drop_rules = parsed.map((p) => (p as { ok: true; rule: StoredRule }).rule);

@@ -42,6 +42,18 @@ test.describe('the pane for several tasks', () => {
     await expect(pane(page).getByRole('button', { name: 'Reopen 2 tasks' })).toBeVisible();
   });
 
+  test('[UI-05] [UI-51] both panes word a field alike: the row its short label, the tooltip its label, an empty value "Add …" (ADR 068)', async ({ app: page }) => {
+    await selectTwo(page);
+    await page.getByRole('button', { name: '2 selected' }).click();
+    await expect(field(page, 'Due').getByRole('button')).toHaveAttribute('title', /^Due date \(/);
+    await expect(field(page, 'Deadline')).toContainText('Add deadline');
+
+    await row(page, 'File receipts').dblclick(); // no dates of its own
+    await expect(pane(page)).toContainText('Finances'); // its breadcrumb (the title is a text field)
+    await expect(field(page, 'Do date')).toContainText('Add do date');
+    await expect(field(page, 'Due').getByRole('button')).toHaveAttribute('title', /^Due date \(/);
+  });
+
   test('[UI-51] Space opens it from the keyboard, and Delete removes them all', async ({ app: page }) => {
     await selectTwo(page);
     await page.getByRole('tree').focus();

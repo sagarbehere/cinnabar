@@ -2,7 +2,7 @@ import { compileFilter, parseFilter, validateFilter, type CompileContext } from 
 import { CREATING_HELP_VIEW } from '@cinnabar/core';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ruleActionLabel, ruleFromRow, ruleRow, sqlText } from './editor';
+import { fieldLabel, filterFields, groupOptions, ruleActionLabel, ruleFields, ruleFromRow, ruleRow, sortableFields, sqlText } from './editor';
 
 const ctx: CompileContext = {
   properties: [
@@ -12,6 +12,29 @@ const ctx: CompileContext = {
   today: '2026-09-27',
   weekStart: 1,
 };
+
+describe('the view editor’s field lists (ADR 068)', () => {
+  const named = { properties: [{ id: 'w', key: 'waiting_on', name: 'Waiting on', type: 'text' as const }] };
+
+  it('[UI-21] filters, sorts and rules list the built-ins by label and properties by name, storing the key', () => {
+    const label = (list: { name: string; label: string }[], name: string) => list.find((f) => f.name === name)?.label;
+    for (const list of [filterFields(named), sortableFields(named), ruleFields(named)]) {
+      expect(label(list, 'due_date')).toBe('Due date');
+      expect(label(list, 'waiting_on')).toBe('Waiting on');
+    }
+    expect(label(filterFields(named), 'inbox')).toBe('Inbox');
+    expect(label(ruleFields(named), 'someday')).toBe('Someday');
+    expect(fieldLabel(named, 'child_count')).toBe('Subtasks');
+    expect(fieldLabel(named, 'nonexistent')).toBe('nonexistent');
+  });
+
+  it('[UI-21] a view groups by nothing, top-level tasks or a built-in date', () => {
+    expect(groupOptions()).toEqual([
+      { value: '', label: 'None' }, { value: 'root', label: 'Top-level task' },
+      { value: 'do_date', label: 'Do date' }, { value: 'due_date', label: 'Due date' }, { value: 'deadline', label: 'Deadline' },
+    ]);
+  });
+});
 
 describe('view editor SQL tab and rules', () => {
   it('[UI-41] the SQL tab shows the compiled filter, and editing it gives a valid raw fragment', () => {

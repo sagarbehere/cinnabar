@@ -1,5 +1,5 @@
 // Presentation formats for rows and toasts (docs/spec/ui.md → Rows and chips). Pure functions.
-import { addDays, formatFilter, type Filter, type SchemaContext } from '@cinnabar/filter';
+import { addDays, builtinName, formatFilter, type Filter, type SchemaContext } from '@cinnabar/filter';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -121,7 +121,7 @@ export function propertyText(p: ChipProperty, value: unknown): string | null {
 export function filterSummary(filter: Filter, schema: SchemaContext, groupBy: { by: 'root' } | { by: 'field'; field: string } | null): string {
   const text = formatFilter(filter, schema) || 'all tasks';
   const pretty = text.replace(/ & /g, ' · ').replace(/ <= /g, ' ≤ ').replace(/ >= /g, ' ≥ ').replace(/ != /g, ' ≠ ');
-  const group = groupBy === null ? '' : groupBy.by === 'root' ? ' · by top-level task' : ` · by ${groupBy.field === 'do_date' ? 'do date' : groupBy.field}`;
+  const group = groupBy === null ? '' : groupBy.by === 'root' ? ' · by top-level task' : ` · by ${builtinName(groupBy.field).toLowerCase()}`;
   return pretty + group;
 }
 

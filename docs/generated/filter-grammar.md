@@ -24,8 +24,8 @@ canonical form ([FILT-05], [FILT-06]).
 
 ## Field aliases
 
-Text uses short aliases for some built-in fields: `do` = `do_date`, `due` = `due_date`, `parent` = `parent_id`,
-`created` = `created_at`, `updated` = `updated_at`, `completed` = `completed_at`. Canonical names are also accepted.
+Text uses short aliases for some built-in fields: `completed` = `completed_at`, `do` = `do_date`, `due` = `due_date`, `parent` = `parent_id`, `created` = `created_at`, `updated` = `updated_at`.
+Canonical names are also accepted.
 
 ## Grammar
 

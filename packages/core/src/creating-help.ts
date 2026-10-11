@@ -20,6 +20,7 @@ export const CREATING_HELP_ENTRY: HelpSection = {
     { codes: ['tomorrow', 'next fri'], meaning: 'At the end: a date is the do date.' },
     { codes: ['due oct 5', 'deadline in 3 days'], meaning: 'At the end: the due date and the deadline.' },
     { codes: ['priority P2', 'estimate 1 hour', 'waiting on Ravi'], meaning: 'At the end: a property, by its full name.' },
+    // arch-exception(builtin-field-list): Help's example text, typed by people, not a list of fields
     { codes: ['tag home', 'someday', 'inbox'], meaning: 'At the end: a tag, Someday, the Inbox. Words at the end suit dictation; a full stop is ignored.' },
     { codes: [], meaning: 'Click a blue part to keep it as plain text (“Pay rent for May”). Backspace right after it does the same.' },
     { codes: ['Call mum tomorrow 5pm'], meaning: 'A time stays in the title for now; the date still counts.', check: 'time' },

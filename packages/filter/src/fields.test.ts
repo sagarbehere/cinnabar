@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUILTIN_FIELDS, DATE_FIELDS, FLAG_FIELDS, INHERITABLE_FIELDS, isDateField, isFlagField } from './fields';
+import { BUILTIN_FIELDS, DATE_FIELDS, findField, FLAG_FIELDS, INHERITABLE_FIELDS, isDateField, isFlagField } from './fields';
 
 // R-01: the lists of built-in fields by kind are derived from the one catalogue.
 
@@ -17,5 +17,17 @@ describe('the built-in field catalogue', () => {
     }
     expect(isDateField('do')).toBe(false); // an alias is not a field name
     expect(isFlagField('urgent')).toBe(false);
+  });
+
+  it('every built-in field has a label, a short label and a word; a property is read by its name (ADR 068, [UI-21])', () => {
+    for (const f of BUILTIN_FIELDS) {
+      expect(f.label, f.name).toMatch(/^[A-Z]/);
+      expect(f.shortLabel, f.name).toMatch(/^[A-Z]/);
+      expect(f.word, f.name).toMatch(/^[a-z]/);
+    }
+    expect(findField({ properties: [] }, 'due_date')).toMatchObject({ label: 'Due date', shortLabel: 'Due', word: 'due' });
+    const ctx = { properties: [{ id: 'w', key: 'waiting_on', name: 'Waiting on', type: 'text' as const }] };
+    expect(findField(ctx, 'waiting_on')).toMatchObject({ name: 'waiting_on', label: 'Waiting on', shortLabel: 'Waiting on', word: 'Waiting on' });
+    expect(findField({ properties: [{ id: 'k', key: 'kind', type: 'text' }] }, 'kind')?.label).toBe('kind'); // no name: the key
   });
 });

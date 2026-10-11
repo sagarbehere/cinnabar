@@ -46,7 +46,7 @@
     "packages/ui/src/logic/drag.ts": 9,
     "packages/ui/src/logic/editor.ts": 11,
     "packages/ui/src/logic/format.ts": 1,
-    "packages/ui/src/logic/quick-entry.ts": 5,
+    "packages/ui/src/logic/quick-entry.ts": 3,
     "scripts/test-impact/gather.ts": 2
   },
   "eslint/max-depth": {
@@ -55,14 +55,14 @@
   },
   "eslint/max-lines": {
     "apps/app/src/store.ts": 984,
-    "packages/core/src/commands/defaults.ts": 162,
+    "packages/core/src/commands/defaults.ts": 161,
     "packages/core/src/views.ts": 92,
     "packages/ui/src/components/TaskList.vue": 42,
-    "packages/ui/src/components/ViewEditor.vue": 368
+    "packages/ui/src/components/ViewEditor.vue": 352
   },
   "eslint/max-lines-per-function": {
     "apps/app/src/store.ts": 1310,
-    "packages/core/src/commands/defaults.ts": 458,
+    "packages/core/src/commands/defaults.ts": 457,
     "packages/core/src/quick-entry.ts": 148,
     "packages/filter/src/compile.ts": 6,
     "packages/filter/src/validate.ts": 15,
@@ -209,7 +209,7 @@
   "tests/e2e-only-spec-id": {
     "docs/spec/commands.md": 6,
     "docs/spec/properties.md": 3,
-    "docs/spec/ui.md": 31
+    "docs/spec/ui.md": 29
   },
   "unused/dependencies": {
     "apps/app/package.json": 1

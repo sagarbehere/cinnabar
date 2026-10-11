@@ -1,7 +1,7 @@
 // fast-check generators of valid, normalized filter ASTs (test support; not exported from index.ts).
 import fc from 'fast-check';
 import { NAMED_REL_DATES, NAMED_REL_RANGES, normalize, type Condition, type Filter, type Literal, type Op } from './ast';
-import { BUILTIN_FIELDS, OPS_BY_TYPE, STATUS_VALUES, type FieldInfo, type FilterProperty } from './fields';
+import { BUILTIN_FIELDS, OPS_BY_TYPE, propertyField, STATUS_VALUES, type FieldInfo, type FilterProperty } from './fields';
 import { PROPERTIES, TASK_TITLES } from './testing';
 
 const date = fc
@@ -78,7 +78,7 @@ function condition(field: FieldInfo): fc.Arbitrary<Condition> {
 export function makeFilterArb(properties: readonly FilterProperty[], taskIds: readonly string[], { sql = true } = {}): fc.Arbitrary<Filter> {
   const fields: FieldInfo[] = [
     ...BUILTIN_FIELDS,
-    ...properties.map((p) => ({ name: p.key, alias: p.key, type: p.type, settable: true, property: p })),
+    ...properties.map(propertyField),
   ];
   const leaf: fc.Arbitrary<Filter> = fc.oneof(
     { weight: 8, arbitrary: fc.constantFrom(...fields).chain(condition) },

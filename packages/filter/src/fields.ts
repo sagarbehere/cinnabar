@@ -25,6 +25,12 @@ export interface FieldInfo {
   name: string;
   /** Name in the text syntax. */
   alias: string;
+  /** ADR 068: what people read. `label` in lists, titles and tooltips ("Due date"); `shortLabel` in a
+   * pane's row ("Due"); `word` in running text the spec words that way ("do → Mon 28 Sep", [DROP-09]).
+   * A custom property's name is all three. */
+  label: string;
+  shortLabel: string;
+  word: string;
   type: FieldType;
   /** Whether inversion may change this field ([INV-22]). */
   settable: boolean;
@@ -35,25 +41,25 @@ export interface FieldInfo {
 
 /** The built-in fields, the one list every other is derived from (R-01). */
 const CATALOGUE = [
-  { name: 'title', alias: 'title', type: 'text', settable: false },
-  { name: 'notes', alias: 'notes', type: 'long_text', settable: false },
-  { name: 'status', alias: 'status', type: 'status', settable: true },
-  { name: 'completed_at', alias: 'completed', type: 'timestamp', settable: false },
-  { name: 'do_date', alias: 'do', type: 'date', settable: true, inherit: { byDefault: false } },
-  { name: 'do_time', alias: 'do_time', type: 'time', settable: true },
-  { name: 'due_date', alias: 'due', type: 'date', settable: true, inherit: { byDefault: true } },
-  { name: 'deadline', alias: 'deadline', type: 'date', settable: true, inherit: { byDefault: true } },
-  { name: 'tags', alias: 'tags', type: 'tags', settable: true },
-  { name: 'inbox', alias: 'inbox', type: 'boolean', settable: true, inherit: { byDefault: true } }, // [DATA-28]
-  { name: 'someday', alias: 'someday', type: 'boolean', settable: true, inherit: { byDefault: true } }, // [DATA-30]
-  { name: 'parent_id', alias: 'parent', type: 'parent', settable: true },
-  { name: 'created_at', alias: 'created', type: 'timestamp', settable: false },
-  { name: 'updated_at', alias: 'updated', type: 'timestamp', settable: false },
-  { name: 'created_by', alias: 'created_by', type: 'text', settable: false },
-  { name: 'updated_by', alias: 'updated_by', type: 'text', settable: false },
-  { name: 'depth', alias: 'depth', type: 'number', settable: false },
-  { name: 'child_count', alias: 'child_count', type: 'number', settable: false },
-  { name: 'open_child_count', alias: 'open_child_count', type: 'number', settable: false },
+  { name: 'title', alias: 'title', label: 'Title', shortLabel: 'Title', word: 'title', type: 'text', settable: false },
+  { name: 'notes', alias: 'notes', label: 'Notes', shortLabel: 'Notes', word: 'notes', type: 'long_text', settable: false },
+  { name: 'status', alias: 'status', label: 'Status', shortLabel: 'Status', word: 'status', type: 'status', settable: true },
+  { name: 'completed_at', alias: 'completed', label: 'Completed', shortLabel: 'Completed', word: 'completed', type: 'timestamp', settable: false },
+  { name: 'do_date', alias: 'do', label: 'Do date', shortLabel: 'Do date', word: 'do', type: 'date', settable: true, inherit: { byDefault: false } },
+  { name: 'do_time', alias: 'do_time', label: 'Do time', shortLabel: 'Time', word: 'time', type: 'time', settable: true },
+  { name: 'due_date', alias: 'due', label: 'Due date', shortLabel: 'Due', word: 'due', type: 'date', settable: true, inherit: { byDefault: true } },
+  { name: 'deadline', alias: 'deadline', label: 'Deadline', shortLabel: 'Deadline', word: 'deadline', type: 'date', settable: true, inherit: { byDefault: true } },
+  { name: 'tags', alias: 'tags', label: 'Tags', shortLabel: 'Tags', word: 'tags', type: 'tags', settable: true },
+  { name: 'inbox', alias: 'inbox', label: 'Inbox', shortLabel: 'Inbox', word: 'inbox', type: 'boolean', settable: true, inherit: { byDefault: true } }, // [DATA-28]
+  { name: 'someday', alias: 'someday', label: 'Someday', shortLabel: 'Someday', word: 'someday', type: 'boolean', settable: true, inherit: { byDefault: true } }, // [DATA-30]
+  { name: 'parent_id', alias: 'parent', label: 'Parent', shortLabel: 'Parent', word: 'parent', type: 'parent', settable: true },
+  { name: 'created_at', alias: 'created', label: 'Created', shortLabel: 'Created', word: 'created', type: 'timestamp', settable: false },
+  { name: 'updated_at', alias: 'updated', label: 'Updated', shortLabel: 'Updated', word: 'updated', type: 'timestamp', settable: false },
+  { name: 'created_by', alias: 'created_by', label: 'Created by', shortLabel: 'Created by', word: 'created by', type: 'text', settable: false },
+  { name: 'updated_by', alias: 'updated_by', label: 'Updated by', shortLabel: 'Updated by', word: 'updated by', type: 'text', settable: false },
+  { name: 'depth', alias: 'depth', label: 'Depth', shortLabel: 'Depth', word: 'depth', type: 'number', settable: false },
+  { name: 'child_count', alias: 'child_count', label: 'Subtasks', shortLabel: 'Subtasks', word: 'subtasks', type: 'number', settable: false },
+  { name: 'open_child_count', alias: 'open_child_count', label: 'Open subtasks', shortLabel: 'Open subtasks', word: 'open subtasks', type: 'number', settable: false },
 ] as const satisfies readonly FieldInfo[];
 type Builtin = (typeof CATALOGUE)[number];
 
@@ -103,11 +109,23 @@ export interface SchemaContext {
   };
 }
 
+/** A built-in field by its name (not its alias). */
+export const builtinField = (name: string): FieldInfo | undefined => BUILTIN_FIELDS.find((f) => f.name === name);
+
+/** A built-in field's name as people read it (ADR 068); an unknown name is shown as it is. */
+export const builtinName = (name: string, form: 'label' | 'shortLabel' | 'word' = 'label'): string => builtinField(name)?.[form] ?? name;
+
+/** A custom property as a field: filters use its key; people read its name ([UI-21], ADR 068). */
+export function propertyField(p: FilterProperty): FieldInfo {
+  const name = p.name ?? p.key;
+  return { name: p.key, alias: p.key, label: name, shortLabel: name, word: name, type: p.type, settable: true, property: p };
+}
+
 export function findField(ctx: SchemaContext, ref: string): FieldInfo | undefined {
   const builtin = BUILTIN_FIELDS.find((f) => f.name === ref || f.alias === ref);
   if (builtin) return builtin;
   const property = ctx.properties.find((p) => p.key === ref);
-  return property && { name: property.key, alias: property.key, type: property.type, settable: true, property };
+  return property && propertyField(property);
 }
 
 const COMMON: readonly Op[] = ['is_empty', 'not_empty'];

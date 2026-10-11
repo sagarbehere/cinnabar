@@ -1,5 +1,5 @@
 // Task mutations. Each writes into a Tx so a command can combine several into one undo step.
-import { isFlagField, isIsoDate, isValidPropertyKey, STATUS_VALUES, type FlagField } from '@cinnabar/filter';
+import { isFlagField, isIsoDate, isValidPropertyKey, STATUS_VALUES, type DateField, type FlagField } from '@cinnabar/filter';
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
 import { generateKeyBetween } from 'fractional-indexing';
 import { CoreError, type CoreContext } from './context';
@@ -10,8 +10,8 @@ import { Tx, type ChangeSet } from './tx';
 export type Status = (typeof STATUS_VALUES)[number];
 export type Position = 'first' | 'last' | { before: string } | { after: string };
 
-export const TASK_FIELDS = ['title', 'notes', 'status', 'do_date', 'do_time', 'due_date', 'deadline'] as const;
-export type TaskField = (typeof TASK_FIELDS)[number];
+/** The task columns `updateTaskTx` writes. */
+export type TaskField = 'title' | 'notes' | 'status' | DateField | 'do_time';
 export type TaskPatch = Partial<Record<TaskField, string | null>>;
 
 export interface NewTask extends TaskPatch {

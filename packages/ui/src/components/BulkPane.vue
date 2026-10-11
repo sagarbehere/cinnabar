@@ -2,6 +2,7 @@
 // [UI-51] The detail pane for several selected tasks: the fields they can share, "Mixed" where
 // they differ, and actions for all of them. Choosing a value applies it to every one ([CMD-25]).
 import type { DateField } from '@cinnabar/filter';
+import { paneText } from '../logic/fields';
 import { useKeyHint } from '../logic/key-hints';
 import FieldRow from './FieldRow.vue';
 import Icon from './Icon.vue';
@@ -9,7 +10,6 @@ import PropertyEditor, { type PropertyField } from './PropertyEditor.vue';
 
 export interface BulkField {
   kind: DateField | 'tags';
-  label: string;
   /** The shared value as shown, or null when none of them has one. */
   text: string | null;
   mixed: boolean;
@@ -37,9 +37,9 @@ const FIELD_COMMAND = { do_date: 'task.setDoDate', due_date: 'task.setDueDate', 
     </div>
 
     <div class="fields">
-      <FieldRow v-for="f in fields" :key="f.kind" :label="f.label">
-        <button type="button" class="value" :class="{ empty: !f.text && !f.mixed }" :title="hint(f.label, FIELD_COMMAND[f.kind])" @click="emit('pick', FIELD_COMMAND[f.kind])">
-          {{ f.mixed ? 'Mixed' : (f.text ?? `Add ${f.label.toLowerCase()}`) }}
+      <FieldRow v-for="f in fields" :key="f.kind" :label="paneText(f.kind).row">
+        <button type="button" class="value" :class="{ empty: !f.text && !f.mixed }" :title="hint(paneText(f.kind).title, FIELD_COMMAND[f.kind])" @click="emit('pick', FIELD_COMMAND[f.kind])">
+          {{ f.mixed ? 'Mixed' : (f.text ?? paneText(f.kind).empty) }}
         </button>
       </FieldRow>
     </div>

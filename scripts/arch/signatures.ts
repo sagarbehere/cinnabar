@@ -30,6 +30,9 @@ export const COMMAND_AREAS = ['task', 'view', 'trash', 'help', 'edit', 'selectio
 const E2E_HELPERS = 'tests/e2e/support/**';
 const EVERYTHING = [...PRODUCT, 'packages/*/src/**/*.css', 'scripts/**/*.{ts,mjs}', 'tests/**/*.ts'];
 
+/** The built-in fields whose kind or name used to be written out beside their uses (R-01). */
+const FIELD = '(do_date|due_date|deadline|inbox|someday)';
+
 /** The checks themselves: their code and tests spell out the patterns they look for. */
 export const CHECKER = ['scripts/arch/**', 'scripts/review/guard*'];
 
@@ -97,6 +100,13 @@ export const SIGNATURES: Signature[] = [
     id: 'clock-new-date', pattern: /\bnew Date\(/, scope: PRODUCT,
     allowed: ['packages/core/src/context.ts', 'packages/core/src/dates.ts', 'packages/filter/src/dates.ts', 'packages/ui/src/logic/format.ts', 'packages/ui/src/logic/timing.ts'],
     owner: 'the Clock for now/today, filter/src/dates.ts for arithmetic, ui/logic/format.ts for display',
+  },
+  {
+    // R-01, ADR 068: which built-in fields are dates, flags or inheritable, and what they're called, come from the catalogue.
+    id: 'builtin-field-list',
+    pattern: new RegExp(`'${FIELD}'\\s*(,|\\|\\|?)\\s*'${FIELD}'|=== '${FIELD}'\\s*\\|\\|\\s*[\\w.]+ === '${FIELD}'|\\b${FIELD}:\\s*'[A-Z]`),
+    scope: PRODUCT, allowed: ['packages/filter/src/fields.ts'],
+    owner: 'the field catalogue in packages/filter/src/fields.ts (DATE_FIELDS, FLAG_FIELDS, INHERITABLE_FIELDS, builtinField(…).label)',
   },
   { id: 'raw-sql-string-search', pattern: /JSON\.stringify\([^)]*\)\.includes\(/, scope: PRODUCT, allowed: [], owner: 'hasRawSql / foldFilter in packages/filter' },
   { id: 'order-key-generation', pattern: /\bgenerate(N)?Keys?Between\b/, scope: PRODUCT, allowed: ['packages/core/src/ordering.ts'], owner: 'keyBetween / appendKey in packages/core/src/ordering.ts' },

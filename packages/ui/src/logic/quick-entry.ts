@@ -1,6 +1,8 @@
 // [UI-68] [CMD-43] Quick entry in the entry row: the summary line and the completion lists.
 import { parseDateInput, quickFields, type PropertyDef, type QuickEntry, type QuickField, type QuickValues } from '@cinnabar/core';
-import { addDays, DATE_FIELDS, FLAG_FIELDS, isDateField, isFlagField } from '@cinnabar/filter';
+import { addDays, builtinName, DATE_FIELDS, FLAG_FIELDS, isDateField, isFlagField } from '@cinnabar/filter';
+
+const capitalised = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 import { formatDayDate, propertyText } from './format';
 import { tagPickerItems } from './tags';
 
@@ -9,6 +11,16 @@ export interface SummaryPart {
   label?: string;
   value: string;
   kind: 'field' | 'tag' | 'kept';
+}
+
+/** [UI-68] The built-ins' parts: "Do Mon 28 Sep · Due Fri 2 Oct" (each date by its word, ADR 068), tags, Inbox, Someday. */
+function builtinParts(v: QuickValues, today: string): SummaryPart[] {
+  const dates = DATE_FIELDS.flatMap((f): SummaryPart[] => {
+    const d = v[f];
+    return d ? [{ label: capitalised(builtinName(f, 'word')), value: formatDayDate(d, today), kind: 'field' }] : [];
+  });
+  const flags = FLAG_FIELDS.filter((f) => v[f]).map((f): SummaryPart => ({ value: builtinName(f), kind: 'field' }));
+  return [...dates, ...v.tags.map((t): SummaryPart => ({ value: `#${t}`, kind: 'tag' })), ...flags];
 }
 
 /**
@@ -21,13 +33,7 @@ export function quickSummary(
   if (!changed && !q.spans.some((s) => s.counts) && kept.length === 0) return null;
   const v = q.values;
   const parts: SummaryPart[] = [];
-  const date = (label: string, d: string | undefined) => d && parts.push({ label, value: formatDayDate(d, today), kind: 'field' });
-  date('Do', v.do_date);
-  date('Due', v.due_date);
-  date('Deadline', v.deadline);
-  for (const t of v.tags) parts.push({ value: `#${t}`, kind: 'tag' });
-  if (v.inbox) parts.push({ value: 'Inbox', kind: 'field' });
-  if (v.someday) parts.push({ value: 'Someday', kind: 'field' });
+  parts.push(...builtinParts(v, today));
   for (const f of quickFields(properties)) {
     if (!f.property || !(f.key in v.props)) continue;
     const value = v.props[f.key];
@@ -136,6 +142,15 @@ export interface OwnTint {
   value: unknown;
 }
 
+/** [UI-70] The own dates, written as quick entry reads them: a do date alone, the others after their word ("due Mon 5 Oct"). */
+function ownDateTints(task: Record<string, unknown>, today: string): OwnTint[] {
+  return DATE_FIELDS.flatMap((key): OwnTint[] => {
+    const d = task[`${key}__own`];
+    const word = key === 'do_date' ? '' : `${builtinName(key, 'word')} `;
+    return typeof d === 'string' && d ? [{ id: key, field: key, label: `${word}${formatDayDate(d, today)}`, name: builtinName(key), value: d }] : [];
+  });
+}
+
 /**
  * [UI-70] The task's own fields (not inherited, not Inbox), in order: tags, do date, due date,
  * deadline, Someday, then properties in Settings order. `task` is a tasks_v row, with `__own` columns.
@@ -143,12 +158,8 @@ export interface OwnTint {
 export function ownTints(task: Record<string, unknown>, properties: readonly PropertyDef[], today: string): OwnTint[] {
   const out: OwnTint[] = [];
   for (const tag of (task.tags as string[] | undefined) ?? []) out.push({ id: `tag:${tag}`, field: 'tags', label: `#${tag}`, name: 'Tags', value: tag });
-  const dates = [['do_date', 'Do date', ''], ['due_date', 'Due date', 'due '], ['deadline', 'Deadline', 'deadline ']] as const;
-  for (const [key, name, word] of dates) {
-    const d = task[`${key}__own`];
-    if (typeof d === 'string' && d) out.push({ id: key, field: key, label: `${word}${formatDayDate(d, today)}`, name, value: d });
-  }
-  if (task.someday__own === 1) out.push({ id: 'someday', field: 'someday', label: 'someday', name: 'Someday', value: true });
+  out.push(...ownDateTints(task, today));
+  if (task.someday__own === 1) out.push({ id: 'someday', field: 'someday', label: 'someday', name: builtinName('someday'), value: true });
   for (const f of quickFields(properties)) {
     const p = f.property;
     if (!p) continue;

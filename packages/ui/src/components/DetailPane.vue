@@ -3,6 +3,7 @@
 // Properties with "Edit fields", and a footer naming the last editor.
 import { FLAG_FIELDS, type DateField, type FlagField } from '@cinnabar/filter';
 import { ref, watch } from 'vue';
+import { paneText } from '../logic/fields';
 import { formatDayDate } from '../logic/format';
 import { useKeyHint } from '../logic/key-hints';
 import Checkbox from './Checkbox.vue';
@@ -27,6 +28,8 @@ export interface DetailTask {
 }
 
 const props = defineProps<{ task: DetailTask; breadcrumb: string[]; properties: PropertyField[]; today: string }>();
+/** ADR 068: each date row's words, from the field catalogue. */
+const text = { do_date: paneText('do_date'), due_date: paneText('due_date'), deadline: paneText('deadline') };
 const emit = defineEmits<{
   /** ADR 055: with the id of the task it was typed for, so it is saved there whatever is selected by then. */
   update: [id: string, field: 'title' | 'notes', value: string];
@@ -110,25 +113,25 @@ const hint = useKeyHint(); // [UI-61]
     />
 
     <div class="fields">
-      <FieldRow label="Do date">
-        <button type="button" class="value" :title="hint('Do date', 'task.setDoDate')" @click="emit('pick', 'task.setDoDate')">
+      <FieldRow :label="text.do_date.row">
+        <button type="button" class="value" :title="hint(text.do_date.title, 'task.setDoDate')" @click="emit('pick', 'task.setDoDate')">
           <template v-if="when(task.do_date)"><Icon v-if="task.do_date === today" name="star" :size="14" filled class="star" />{{ when(task.do_date) }}</template>
-          <span v-else class="placeholder">Add date</span>
+          <span v-else class="placeholder">{{ text.do_date.empty }}</span>
         </button>
       </FieldRow>
-      <FieldRow label="Due">
-        <button type="button" class="value" :title="hint('Due date', 'task.setDueDate')" @click="emit('pick', 'task.setDueDate')">
-          <template v-if="task.due_date">{{ when(task.due_date) }}</template><span v-else class="placeholder">Add due date</span>
+      <FieldRow :label="text.due_date.row">
+        <button type="button" class="value" :title="hint(text.due_date.title, 'task.setDueDate')" @click="emit('pick', 'task.setDueDate')">
+          <template v-if="task.due_date">{{ when(task.due_date) }}</template><span v-else class="placeholder">{{ text.due_date.empty }}</span>
           <span v-if="task.inherited?.due_date" class="from">from {{ task.inherited.due_date }}</span>
         </button>
       </FieldRow>
-      <FieldRow label="Deadline">
-        <button type="button" class="value" :title="hint('Deadline', 'task.setDeadline')" @click="emit('pick', 'task.setDeadline')">
-          <span v-if="task.deadline" class="red">{{ when(task.deadline) }}</span><span v-else class="placeholder">Add deadline</span>
+      <FieldRow :label="text.deadline.row">
+        <button type="button" class="value" :title="hint(text.deadline.title, 'task.setDeadline')" @click="emit('pick', 'task.setDeadline')">
+          <span v-if="task.deadline" class="red">{{ when(task.deadline) }}</span><span v-else class="placeholder">{{ text.deadline.empty }}</span>
           <span v-if="task.inherited?.deadline" class="from">from {{ task.inherited.deadline }}</span>
         </button>
       </FieldRow>
-      <FieldRow v-for="f in (task.flags ? FLAG_FIELDS : [])" :key="f" :label="f === 'inbox' ? 'Inbox' : 'Someday'">
+      <FieldRow v-for="f in (task.flags ? FLAG_FIELDS : [])" :key="f" :label="paneText(f).row">
         <select
           v-if="task.flags"
           class="flag"

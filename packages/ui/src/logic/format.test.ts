@@ -72,6 +72,12 @@ describe('filter pill', () => {
     expect(filterSummary(r.filter, { properties: [] }, { by: 'root' })).toBe('open · do ≤ today · by top-level task');
     expect(filterSummary({ all: [] }, { properties: [] }, null)).toBe('all tasks');
   });
+
+  it('[VIEW-04] a date grouping reads by its label, never the column name (ADR 068)', () => {
+    expect(filterSummary({ all: [] }, { properties: [] }, { by: 'field', field: 'do_date' })).toBe('all tasks · by do date');
+    expect(filterSummary({ all: [] }, { properties: [] }, { by: 'field', field: 'due_date' })).toBe('all tasks · by due date');
+    expect(filterSummary({ all: [] }, { properties: [] }, { by: 'field', field: 'deadline' })).toBe('all tasks · by deadline');
+  });
 });
 
 describe('formatDeletedAt', () => {

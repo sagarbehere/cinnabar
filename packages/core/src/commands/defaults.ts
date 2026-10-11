@@ -1,5 +1,5 @@
 // The default commands and keymap (docs/spec/commands.md → Default keymap, [CMD-07]).
-import type { Filter, FlagField } from '@cinnabar/filter';
+import { builtinName, type Filter, type FlagField } from '@cinnabar/filter';
 import { CoreError } from '../context';
 import {
   applyViewToTasksTx, createSidebarGroupTx, createTaskInViewTx, createViewTx, deleteViewTx, getView, isDropTarget, loadViews,
@@ -256,11 +256,10 @@ export function createDefaultRegistry(): CommandRegistry {
     },
   });
 
-  for (const [id, title, keys, field] of [
-    ['task.setDoDate', 'Set do date', 'D', 'do_date'],
-    ['task.setDueDate', 'Set due date', 'Shift+D', 'due_date'],
-    ['task.setDeadline', 'Set deadline', 'Shift+L', 'deadline'],
+  for (const [id, keys, field] of [
+    ['task.setDoDate', 'D', 'do_date'], ['task.setDueDate', 'Shift+D', 'due_date'], ['task.setDeadline', 'Shift+L', 'deadline'],
   ] as const) {
+    const title = `Set ${builtinName(field).toLowerCase()}`;
     add<{ date: string | null } | undefined>({
       id, title, keys: [{ keys, when: notEditing }], when: hasSelection,
       lingers: true,
@@ -390,7 +389,7 @@ export function createDefaultRegistry(): CommandRegistry {
     palette: false,
     when: hasSelection,
     // [DATA-31] The task's own value; null inherits from the parent again ([UI-44]).
-    run: (ctx, { field, value }) => undoable(ctx, field === 'inbox' ? 'Inbox' : 'Someday', async (tx) => {
+    run: (ctx, { field, value }) => undoable(ctx, builtinName(field), async (tx) => {
       for (const id of ctx.selection) await setFlagTx(tx, ctx.core, id, field, value);
     }),
   });
