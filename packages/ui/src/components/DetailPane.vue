@@ -135,7 +135,7 @@ const hint = useKeyHint(); // [UI-61]
         <select
           v-if="task.flags"
           class="flag"
-          :aria-label="f === 'inbox' ? 'In the Inbox' : 'In Someday'"
+          :aria-label="paneText(f).title"
           :value="task.flags[f].own === null ? 'inherit' : task.flags[f].own ? 'yes' : 'no'"
           @change="emit('set-flag', f, ({ inherit: null, yes: true, no: false } as const)[($event.target as HTMLSelectElement).value as 'inherit' | 'yes' | 'no'])"
         >

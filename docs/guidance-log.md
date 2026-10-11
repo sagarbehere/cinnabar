@@ -25,6 +25,9 @@ Read this file when a session starts. The reviewer before each push checks that 
 - **Issue:** the first build of the summary and tints raised `quickSummary` over the complexity limit: each `builtinField(x)?.label ?? x` counts two branches.
   - **Class:** a lookup with a fallback written at every call site.
   - **Guidance change:** one `builtinName(name, form)`; the call sites have no branches.
+- **Issue:** a test cited [VIEW-18], which the decisions file numbered for Q11 but which isn't in the spec until Q11's ADR; `spec:check` refused it.
+  - **Class:** citing a planned rule as if it were in force.
+  - **Guidance change:** none to the rules: `spec:check` caught it. Habit: an ID from the decisions file's "New spec IDs" is cited only after the commit that adds it to `docs/spec`.
 - **Commit:** this unit's commit (R-01b).
 
 ## 2026-10-11: R-01a, the built-in field lists derived from one catalogue

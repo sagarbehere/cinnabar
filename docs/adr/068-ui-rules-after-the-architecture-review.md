@@ -57,7 +57,7 @@ The architecture review found field names written about ten ways ("Do date", "do
 
 ## Where this lives
 
-The "Built-in fields" row of `docs/architecture.md` §1 (names in the catalogue); "Sidebar order and ⌘ numbers" (`sidebarOrder`); "View membership … what a new task gets" (`newTaskPlan`); "List selection" (`ListCursor`); "Side panes" (`Pane.vue`). Spec: [CMD-45], [UI-58], [UI-74], [DROP-08], [UI-05], [UI-51] wording, a Deviations entry (N4).
+The "Built-in fields" row of `docs/architecture.md` §1 (names in the catalogue); "Sidebar order and ⌘ numbers" (`sidebarOrder`); "View membership … what a new task gets" (`newTaskPlan`); "List selection" (`ListCursor`); "Side panes" (`Pane.vue`). Spec: [CMD-45], [UI-58], [UI-74], [DROP-08], [UI-05], a Deviations entry (N4). Decision 8 changes no spec text: [UI-05] and [UI-51] already name the rows "Do date", "Due", "Deadline".
 
 ## Sync impact
 

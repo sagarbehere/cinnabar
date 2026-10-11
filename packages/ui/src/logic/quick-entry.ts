@@ -1,10 +1,10 @@
 // [UI-68] [CMD-43] Quick entry in the entry row: the summary line and the completion lists.
 import { parseDateInput, quickFields, type PropertyDef, type QuickEntry, type QuickField, type QuickValues } from '@cinnabar/core';
 import { addDays, builtinName, DATE_FIELDS, FLAG_FIELDS, isDateField, isFlagField } from '@cinnabar/filter';
-
-const capitalised = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 import { formatDayDate, propertyText } from './format';
 import { tagPickerItems } from './tags';
+
+const capitalised = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** One part of the summary line: "Do Thu 1 Oct", "#calls", "“May” kept as text". */
 export interface SummaryPart {
