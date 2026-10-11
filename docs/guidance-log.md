@@ -25,7 +25,10 @@ Read this file when a session starts. The reviewer before each push checks that 
 - **Issue:** moving the writer into its own module showed that it had 5 parameters (allowed in the old file only by the baseline), and the new import line pushed `defaults.ts` one line over its baseline.
   - **Class:** code moved to a new file meets every rule (§6), as intended.
   - **Guidance change:** none needed. The id goes inside the edit, and the command reads the schema in its transaction callback.
-- **Commit:** this unit's commit (R-16 move 1).
+- **Issue:** the review (F1) found that the writer wrote null for a removed field even when its value was already unset, which breaks §4 rule 1. That is true for dates and properties. For flags the clause was needed, because `ownValues` doesn't list an own "off" that a removed Someday or Inbox must clear.
+  - **Class:** a diff taken against a lossy view of the stored row (the preview's values), patched with a broad clause instead of comparing with what is stored where the two differ.
+  - **Guidance change:** dates and properties compare the values only. Flags compare with the stored `__own` value, and a core example test reads the stored values directly (an own "off" Someday, cleared). Habit: when a writer diffs against a reader's view, list what that view drops (here a flag's "off"), and compare those fields with the stored row.
+- **Commit:** this unit's commits; F1 in the follow-up (R-16 move 1).
 
 ## 2026-10-11: R-15 unit 5, the app reaches storage only through core
 

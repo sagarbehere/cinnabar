@@ -50,6 +50,18 @@ describe('editTaskInRowTx', () => {
     props: Object.fromEntries(Object.entries(v.props).map(([k, x]) => [k, Array.isArray(x) ? [...(x as string[])].sort() : x])),
   });
 
+  it('[CMD-44] a removed Someday or Inbox inherits again, also when the task’s own value was off', async () => {
+    const schema = await t.schema();
+    const id = await t.task({ title: 'Pack', someday: false, inbox: true, due_date: '2026-10-05', tags: ['home'], props: { context: [opt('context', 'Laptop')] } });
+    await inTx(t.ctx, (tx) => editTaskInRowTx(tx, t.ctx, schema, {
+      id, title: 'Pack bags', values: { tags: ['travel'], props: { context: [opt('context', 'Phone')] } }, clear: { fields: ['someday', 'inbox', 'due_date'] },
+    }));
+    expect(await readTask(t, id)).toMatchObject({
+      title: 'Pack bags', someday__own: null, inbox__own: null, due_date__own: null,
+      tags: ['home', 'travel'], context: [opt('context', 'Laptop'), opt('context', 'Phone')],
+    });
+  });
+
   it('[CMD-44] [UI-70] what the row shows Enter will save is what Enter saves', async () => {
     const date = fc.option(fc.constantFrom('2026-10-01', '2026-10-02', '2026-10-09'), { nil: undefined });
     const flag = fc.option(fc.constant(true as const), { nil: undefined });

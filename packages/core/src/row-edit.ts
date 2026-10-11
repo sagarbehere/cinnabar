@@ -93,9 +93,15 @@ export function previewRowEdit(own: QuickValues, edit: Edit): RowEditPreview {
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
+/** A flag's write: on when the edit has it, null when its tint was removed and the task holds an own value (on or off), else none. */
+function flagWrite(stored: unknown, on: boolean, removed: boolean): true | null | undefined {
+  if (on) return stored === true ? undefined : true;
+  return removed && stored !== null ? null : undefined;
+}
+
 /**
  * [CMD-44] Saves an edit made in the row: what `previewRowEdit` gives, writing only the fields that
- * change. A removed tint clears its field (Inbox and Someday inherit again).
+ * change. A removed flag inherits again: an own "off", which `ownValues` doesn't list, is cleared too.
  */
 export async function editTaskInRowTx(tx: Tx, ctx: CoreContext, schema: Schema, edit: RowEdit & { id: string }): Promise<void> {
   const { id } = edit;
@@ -104,13 +110,15 @@ export async function editTaskInRowTx(tx: Tx, ctx: CoreContext, schema: Schema, 
   const own = ownValues(task, schema);
   const next = previewRowEdit(own, edit).values;
   const cleared = new Set(edit.clear?.fields ?? []);
-  const changes = (key: string, was: unknown, now: unknown) => !same(was, now) || (cleared.has(key) && now === undefined);
   const patch: TaskPatch = { title: edit.title };
-  for (const f of DATE_FIELDS) if (changes(f, own[f], next[f])) patch[f] = next[f] ?? null;
+  for (const f of DATE_FIELDS) if (!same(own[f], next[f])) patch[f] = next[f] ?? null;
   await updateTaskTx(tx, ctx, id, patch);
-  for (const f of FLAG_FIELDS) if (changes(f, own[f], next[f])) await setFlagTx(tx, ctx, id, f, next[f] ? true : null);
+  for (const f of FLAG_FIELDS) {
+    const write = flagWrite(task[`${f}__own`], !!next[f], cleared.has(f));
+    if (write !== undefined) await setFlagTx(tx, ctx, id, f, write);
+  }
   if (!same([...own.tags].sort(), [...next.tags].sort())) await setTagsTx(tx, ctx, id, next.tags);
   for (const p of schema.properties) {
-    if (changes(p.key, own.props[p.key], next.props[p.key])) await setPropertyTx(tx, ctx, schema, id, p.key, next.props[p.key] ?? null);
+    if (!same(own.props[p.key], next.props[p.key])) await setPropertyTx(tx, ctx, schema, id, p.key, next.props[p.key] ?? null);
   }
 }
