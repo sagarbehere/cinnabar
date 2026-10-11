@@ -28,7 +28,10 @@ Read this file when a session starts. The reviewer before each push checks that 
 - **Issue:** `verify:fast` failed on [CMD-05]: `docs/generated/keyboard.md` still listed the deleted `view.setFilter`.
   - **Class:** a generated document left behind by a change to what it is generated from.
   - **Guidance change:** none needed: the test is the guard, and it fired. Habit: after adding, removing or renaming a command, run `npm run docs:gen` before `verify:fast`.
-- **Commit:** this unit's commits (R-18).
+- **Issue:** the review found my relative-date check in core a near-copy of filter's `relDateOk` (F1), and the ADR naming the wrong test file and a tag check the code doesn't make (F2).
+  - **Class:** a small predicate rewritten instead of searched for. The other class is an ADR written before its code and not re-read after it.
+  - **Guidance change:** one `isRelDate` in filter, used by both, with its test. Habit: before writing a predicate over a filter type, search filter for a function over the same type; after the code lands, re-read the ADR's decisions against it, not only its "What makes each rule true".
+- **Commit:** this unit's commits (R-18; F1 and F2 in the follow-up).
 
 ## 2026-10-11: R-16 move 6, Help's example drawn by the entry row's components (ADR 075)
 

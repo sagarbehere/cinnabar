@@ -1,7 +1,7 @@
 // What a view's drop and add rules do to a task ([DROP-01]–[DROP-08], [DROP-12]): one plan for a
 // drop, one for a new task, used by every caller (ADR 068 decision 3, Q10).
 import {
-  applyChanges, BUILTIN_FIELDS, evaluateFilter, findField, hasRawSql, invertFilter, isRelValue, literalProblem, NAMED_REL_DATES, propertyField, resolveRelDate,
+  applyChanges, BUILTIN_FIELDS, evaluateFilter, findField, hasRawSql, invertFilter, isRelDate, isRelValue, literalProblem, propertyField, resolveRelDate,
   type Change, type FieldInfo, type FieldType, type Filter, type Literal, type RelDate, type SchemaContext, type TaskRow,
 } from '@cinnabar/filter';
 import type { CoreContext } from './context';
@@ -30,10 +30,6 @@ export const ruleFields = (ctx: SchemaContext): FieldInfo[] => [
   ...BUILTIN_FIELDS.filter((f) => f.settable && f.name !== 'parent_id' && f.name !== 'do_time'), ...ctx.properties.map(propertyField),
 ];
 
-/** A relative date a rule may hold: a named one, or a whole number of days from today ([DROP-02]). */
-const isRuleRelDate = (rel: unknown) =>
-  (NAMED_REL_DATES as readonly unknown[]).includes(rel) || (typeof rel === 'object' && rel !== null && Number.isInteger((rel as { offsetDays?: unknown }).offsetDays));
-
 /** [DROP-06] Why a rule can't be stored, or null: its field, its action for that field's type, its value (ADR 076). */
 export function ruleProblem(ctx: SchemaContext, rule: DropRule): string | null {
   const f = ruleFields(ctx).find((x) => x.name === rule.field);
@@ -42,7 +38,7 @@ export function ruleProblem(ctx: SchemaContext, rule: DropRule): string | null {
   if (rule.action === 'clear') return null;
   const v = rule.value;
   if (v === undefined) return `${f.label} needs a value.`;
-  if (isRelValue(v)) return f.type === 'date' && isRuleRelDate(v.rel) ? null : `${f.label} needs ${f.type === 'date' ? 'a date (YYYY-MM-DD) or a relative date' : literalProblem(f.type, v)}.`;
+  if (isRelValue(v)) return f.type === 'date' && isRelDate(v.rel) ? null : `${f.label} needs ${f.type === 'date' ? 'a date (YYYY-MM-DD) or a relative date' : literalProblem(f.type, v)}.`;
   const needs = literalProblem(f.type, v, f.property?.options ?? []);
   return needs ? `${f.label} needs ${needs}.` : null;
 }

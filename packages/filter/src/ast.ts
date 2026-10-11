@@ -33,6 +33,9 @@ export const NAMED_REL_DATES = [
 ] as const;
 export type NamedRelDate = (typeof NAMED_REL_DATES)[number];
 export type RelDate = NamedRelDate | { offsetDays: number };
+/** A relative date a stored value may hold: a named one, or a whole number of days from today. */
+export const isRelDate = (rel: unknown): rel is RelDate =>
+  (NAMED_REL_DATES as readonly unknown[]).includes(rel) || (typeof rel === 'object' && rel !== null && Number.isInteger((rel as { offsetDays?: unknown }).offsetDays));
 
 export const NAMED_REL_RANGES = ['this_week', 'next_week', 'this_month'] as const;
 export type NamedRelRange = (typeof NAMED_REL_RANGES)[number];

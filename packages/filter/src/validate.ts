@@ -1,6 +1,6 @@
 // Validation of a filter AST against the user's properties ([FILT-01], [FILT-11], [FILT-17]).
 import {
-  isAll, isAny, isCondition, isNot, isRelRange, isRelValue, isSql, isUnder, NAMED_REL_DATES,
+  isAll, isAny, isCondition, isNot, isRelDate, isRelRange, isRelValue, isSql, isUnder, NAMED_REL_DATES,
   type Condition, type Filter, type Literal, type Value,
 } from './ast';
 import { findField, isMultiValue, OPS_BY_TYPE, tasksViewColumns, type FieldInfo, type SchemaContext } from './fields';
@@ -65,7 +65,7 @@ function valueProblem(field: FieldInfo, op: Condition['op'], value: Value | unde
   if (Array.isArray(value)) return `"${op}" takes a single value.`;
   if (isRelValue(value)) {
     if (field.type !== 'date' && field.type !== 'timestamp') return `${field.alias} doesn't take relative dates.`;
-    return !isRelRange(value.rel) && relDateOk(value.rel) ? null : `Use "within" for ranges.`;
+    return !isRelRange(value.rel) && isRelDate(value.rel) ? null : `Use "within" for ranges.`;
   }
   if (op === 'contains' && !isMultiValue(field.type)) {
     return typeof value === 'string' ? null : `"contains" needs text.`;
@@ -73,8 +73,6 @@ function valueProblem(field: FieldInfo, op: Condition['op'], value: Value | unde
   return elementProblem(field, value);
 }
 
-const relDateOk = (rel: Exclude<Value, Literal | Literal[]>['rel']) =>
-  typeof rel === 'string' || ('offsetDays' in rel && Number.isInteger(rel.offsetDays));
 const rangeOk = (rel: Exclude<Value, Literal | Literal[]>['rel']) =>
   typeof rel === 'string' ||
   ('nextDays' in rel && Number.isInteger(rel.nextDays) && rel.nextDays >= 0) ||
