@@ -25,7 +25,10 @@ Read this file when a session starts. The reviewer before each push checks that 
 - **Issue:** the sidebar's "needs repair" tooltip was a fixed guess ("it refers to a property that was deleted") for every reason but a deleted branch, so it was wrong for ADR 074's groupings, and built-in views got no dot at all. Found while checking that ADR 076 decision 4 could be shown.
   - **Class:** a reason written where it is shown, as a default, instead of read from the rule that decided it. It also had a second path for one kind of row (built-ins) that left the flag out.
   - **Guidance change:** the tooltip is the view's first `viewProblems` reason for every view. Habit: when adding a new reason to an existing state, follow where that state is shown and check that the new reason reaches it.
-- **Commit:** this unit's commit (R-18).
+- **Issue:** `verify:fast` failed on [CMD-05]: `docs/generated/keyboard.md` still listed the deleted `view.setFilter`.
+  - **Class:** a generated document left behind by a change to what it is generated from.
+  - **Guidance change:** none needed: the test is the guard, and it fired. Habit: after adding, removing or renaming a command, run `npm run docs:gen` before `verify:fast`.
+- **Commit:** this unit's commits (R-18).
 
 ## 2026-10-11: R-16 move 6, Help's example drawn by the entry row's components (ADR 075)
 
