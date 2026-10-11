@@ -71,5 +71,27 @@ describe('a write writes only what it changes (ADR 084)', () => {
     await tx.update('task', id, { updated_by: 'mac-studio' });
     expect((await tx.commit()).forward.map((op) => op.values)).toEqual([{ updated_by: 'mac-studio' }]);
   });
+
+  it('[DATA-09] an upsert of a row that holds its values writes nothing; one that revives a deleted row writes the lifecycle whole', async () => {
+    const t = createTestCore();
+    const tag = t.storage.idFromString('tx tag');
+    await t.storage.mutate([{ type: 'upsert', table: 'task', id: tag, values: { title: 'A', status: 'open', order_key: 'a0', isDeleted: 1, deleted_at: '2026-09-27T08:00:00.000Z', purged_at: null } }]);
+    const same = new Tx(t.ctx);
+    await same.upsert('task', tag, { title: 'A', isDeleted: 1 });
+    expect((await same.commit()).forward).toEqual([]);
+    const revive = new Tx(t.ctx);
+    await revive.upsert('task', tag, { title: 'A', isDeleted: 0, deleted_at: null, purged_at: null });
+    expect((await revive.commit()).forward.map((op) => op.values)).toEqual([{ isDeleted: 0, deleted_at: null, purged_at: null }]);
+  });
+
+  it('[DATA-09] upsertKnown compares with the row the caller read, as an import does', async () => {
+    const t = createTestCore();
+    const id = t.storage.idFromString('tx known');
+    await t.storage.mutate([{ type: 'upsert', table: 'setting', id, values: { key: 'week_start', value: '1', isDeleted: 0 } }]);
+    const [current] = await storedRows(t, 'setting', { id });
+    const tx = new Tx(t.ctx);
+    tx.upsertKnown('setting', id, { key: 'week_start', value: '7', isDeleted: 0 }, current);
+    expect((await tx.commit()).forward.map((op) => op.values)).toEqual([{ value: '7' }]);
+  });
 });
 

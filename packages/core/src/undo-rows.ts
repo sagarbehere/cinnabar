@@ -38,7 +38,6 @@ function comparedColumns(values: Row): string[] {
   return [...out];
 }
 
-
 /** Ids per query, as an import reads them (ADR 063). */
 const CHUNK = 500;
 

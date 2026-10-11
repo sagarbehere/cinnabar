@@ -139,4 +139,3 @@ describe('adding an option to an inherited multi-select ([CMD-44], [DATA-31], AD
     expect(await shown(picked)).toEqual([laptop, phone]);
   });
 });
-

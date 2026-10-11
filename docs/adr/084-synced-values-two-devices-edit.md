@@ -24,12 +24,12 @@ R-50, Q27, Q28. Evolu merges column by column, the later write winning. Read in 
 
 ### What makes each rule true
 
-- Decision 1: `Tx.write` filters the values against `Tx`'s view of the row (`capture` reads it once; the pending writes lie over it) and widens to `COLUMN_GROUPS` (in `tx.ts`, which `undo-rows.ts` imports, so undo compares the same groups). Tests: `packages/core/src/tx.test.ts` (an unchanged column isn't written; nothing changed writes nothing; a group is written whole; a value changed and changed back within one step is written); `tests/sync/views.test.ts` (one device renames a view while the other changes its filter: both survive).
-- Decision 4: each path computes the new list from the shown value. Tests: `packages/core/src/row-edit.test.ts`, `packages/core/src/views.test.ts` (a new subtask's add rule), `packages/core/src/operations/tasks.test.ts` (the picker), each with an inherited value.
+- Decision 1: `Tx.changed` (under `update`, `upsert` and `upsertKnown`) filters the values against `Tx`'s view of the row (`capture` reads it once; the pending writes lie over it) and widens to `COLUMN_GROUPS` (in `tx.ts`, which `undo-rows.ts` imports, so undo compares the same groups). Tests: `packages/core/src/tx.test.ts` (an unchanged column isn't written; nothing changed writes nothing; a group is written whole; a value changed and changed back within one step is written; a touch; an unchanged upsert; an upsert that revives a deleted row; `upsertKnown`); `tests/sync/views.test.ts` (one device renames a view while the other changes its filter: both survive).
+- Decision 4: each path computes the new list from the shown value (`inheritedLists` in `packages/core/src/own-values.ts` for the row edit). Tests: `packages/core/src/row-edit.test.ts` (the preview with an inherited value, and one test that runs the row edit, a new subtask's add rule and the picker on one inherited value).
 
 ## Where this lives
 
-- `packages/core/src/tx.ts` (`COLUMN_GROUPS`, the filter in `write`), `packages/core/src/undo-rows.ts` (imports the groups), `packages/core/src/row-edit.ts`, `packages/core/src/views.ts` (`createTaskInViewTx`). Core (§2).
+- `packages/core/src/tx.ts` (`COLUMN_GROUPS`, `changed`), `packages/core/src/undo-rows.ts` (imports the groups), `packages/core/src/own-values.ts` (`inheritedLists`), `packages/core/src/row-edit.ts`, `packages/core/src/views.ts` (`createTaskInViewTx`; a rule's flag write through `setFlagTx`), `packages/ui/src/logic/quick-entry.ts` (`RowOwn.inherited`). Core (§2), and ui passing core's value through.
 - Spec: [CMD-44] (`docs/spec/commands.md`), [DATA-31] (`docs/spec/data-model.md`). Searched for [CMD-44] and [DATA-31] in tests: the row-edit tests that added to the own value with an inherited one present change to the new rule.
 
 ## Sync impact

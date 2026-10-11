@@ -153,7 +153,7 @@ Imports are checked by `.dependency-cruiser.cjs`. These contracts go further: th
 ## 4. Rules for every write (sync safety)
 
 These rules hold from now on, not only in Phase 4. Every device writes independently, and Evolu merges column by column, the later write winning.
-1. **Write only the columns that changed** (Q27). An update compares with what it loaded.
+1. **Write only the columns that changed** (Q27). `Tx.changed` enforces it for every update and upsert (ADR 084), so a call site passes the values it means and never compares for itself.
 2. **Never read, change and write back a value that two devices could edit independently.** That covers a JSON map of settings, or a list of chosen options. Give each independent value its own row: one setting row per inherited field (Q27), one row per chosen option (Q28), one row per tag (DATA-24).
 3. **A rule enforced only by the writer isn't enforced.** Sync and import can store anything. Every invariant needs a reader that tolerates its violation (showing "needs repair", hiding a twin, …) and a deterministic repair in `maintenance()` that every device computes identically: lowest id wins, ordered by id, signed `repair`.
 4. **Nothing writes synced data at start-up or on refresh** (R-45). Seeding happens when an account is created. Repairs run in `maintenance()`, not in the read path: at start and after each change, writing only what needs repair (ADR 057).

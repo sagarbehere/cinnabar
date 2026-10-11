@@ -47,4 +47,3 @@ export function inheritedLists(task: TaskRow, schema: Pick<Schema, 'properties'>
   }
   return out;
 }
-

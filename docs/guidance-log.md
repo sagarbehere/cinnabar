@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-12: a full run failed because I loaded the machine during it
+
+- **Issue:** the full run of `531c828` (R-45) failed: 29 WebKit tests and 16 snapshot retries, dozens of SLOWER lines (20–70× usual), 17.2 min against ~5.4. The kept trace of `trash.spec.ts:41` shows no error: the page took 1.6 s to open, its modules 3 s to load and the storage 2.5 s to start, so the list wasn't there within the 5 s wait. While the run went, I ran the full unit suites (Evolu included), two type checks and an `arch:check` that took over 120 s, all in the main checkout. The machine was also swapping (1.2 million pageouts by then). A re-run of the same commit with nothing beside it was stopped by Claude Code because the system ran critically low on memory, so the cause is a strong lead (load, and memory), not proven.
+  - **Class:** the known one (the 2026-10-10 entry and progress.md's "keep heavy commands off the machine while a full run goes"), broken because the lock (ADR 065) stops only `verify:fast`, and the unit suites and checks I ran by hand look light but aren't.
+  - **Guidance change:** **proposal to the owner:** the full run's lock could also hold back `npm test`, `npm run typecheck` and `npm run arch:check` started by hand (they wait, saying so), so the load can't come from the main checkout. Meanwhile, my habit: while a full run is going, only edit files and read; run nothing but quick single-file tests.
+- **Commit:** the next docs commit.
+
 ## 2026-10-12: ADR 084, writes only what changes; adding to what a task shows (R-50)
 
 - **Issue:** `updateView` wrote every view column on every save, so a save on one device would write back another's rename or pin; earlier units had fixed the same shape by hand at single call sites (ADR 069's key rename, ADR 077 unit d's tag toggle). Moving the comparison into `Tx` first broke [DATA-09]'s test: `touch` signs a task whose tags or values changed with `updated_by` alone, which the first filter dropped.
