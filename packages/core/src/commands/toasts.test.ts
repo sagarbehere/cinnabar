@@ -58,4 +58,3 @@ describe('undo that kept what changed since ([CMD-46], ADR 080)', () => {
     expect(toastFor([kept({ step: 'redo', applied: false })], words)?.message).toBe('Set due date: can’t be redone, it changed since.');
   });
 });
-

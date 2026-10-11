@@ -14,11 +14,22 @@ const BOOKKEEPING = 'updated_by';
 /** Tables whose rows carry `updated_by` ([DATA-09]). */
 const SIGNED: ReadonlySet<TableName> = new Set(['task']);
 
-/** What an undo or a redo did: the rows it put back (as a change set the other direction can take) and those it kept. */
-export interface StepOutcome {
+/** A row an undo put back, with the values it wrote there: what a redo must find before it re-applies the row. */
+export interface UndoneRow {
+  change: RowChange;
+  wrote: Row;
+}
+
+/** What an undo did: the rows it put back (as a change set, and with what it wrote, for a redo) and those it kept. */
+export interface UndoOutcome {
   applied: ChangeSet;
-  /** For each applied row (`table:id`), the values it wrote: what the step back must find there. */
-  written: ReadonlyMap<string, Row>;
+  undone: readonly UndoneRow[];
+  kept: readonly RowChange[];
+}
+
+/** What a redo did: the rows it re-applied (a change set the next undo takes) and those it kept. */
+export interface RedoOutcome {
+  applied: ChangeSet;
   kept: readonly RowChange[];
 }
 
@@ -105,14 +116,14 @@ function only(set: ChangeSet, rows: readonly RowChange[]): ChangeSet {
  * [CMD-15] Undoes a change set, as one transaction: each row that still holds what the step left is
  * put back (a created row removed for good, at the time of the undo); each that changed since is kept.
  */
-export async function revert(ctx: CoreContext, set: ChangeSet): Promise<StepOutcome> {
+export async function revert(ctx: CoreContext, set: ChangeSet): Promise<UndoOutcome> {
   const now = await storedNow(ctx, set.rows);
   const fits = (r: RowChange) => unchanged(now.get(keyOf(r)), r.after, r.original);
   const removing = await createdTasksToRemove(ctx, set.rows.filter((r) => r.created && r.table === 'task' && fits(r)).map((r) => r.id));
   const at = ctx.clock.now();
   const applied: RowChange[] = [];
   const kept: RowChange[] = [];
-  const written = new Map<string, Row>();
+  const undone: UndoneRow[] = [];
   const ops: MutationOp[] = [];
   for (const r of [...set.rows].reverse()) {
     if (!fits(r) || (r.created && r.table === 'task' && !removing.has(r.id))) {
@@ -121,37 +132,34 @@ export async function revert(ctx: CoreContext, set: ChangeSet): Promise<StepOutc
     }
     const values = undoValues(ctx, r, at);
     ops.push({ type: 'update', table: r.table, id: r.id, values });
-    written.set(keyOf(r), values);
+    undone.unshift({ change: r, wrote: values });
     applied.unshift(r);
   }
   if (ops.length) await ctx.storage.mutate(ops);
-  return { applied: only(set, applied), written, kept };
+  return { applied: only(set, applied), undone, kept };
 }
 
 /**
  * [CMD-17] Redoes what an undo put back: each row that still holds what the undo wrote gets the
  * step's values again (a created row live again under them), signed by this device; the rest are kept.
  */
-export async function reapply(ctx: CoreContext, set: ChangeSet, undone: ReadonlyMap<string, Row>): Promise<StepOutcome> {
-  const now = await storedNow(ctx, set.rows);
+export async function reapply(ctx: CoreContext, undone: readonly UndoneRow[]): Promise<RedoOutcome> {
+  const now = await storedNow(ctx, undone.map((u) => u.change));
   const applied: RowChange[] = [];
   const kept: RowChange[] = [];
-  const written = new Map<string, Row>();
   const ops: MutationOp[] = [];
-  for (const r of set.rows) {
-    const expected = undone.get(keyOf(r)) ?? {};
-    if (!unchanged(now.get(keyOf(r)), expected, r.original)) {
+  for (const { change: r, wrote } of undone) {
+    if (!unchanged(now.get(keyOf(r)), wrote, r.original)) {
       kept.push(r);
       continue;
     }
     const values: Row = { ...(r.created ? revived(r.table) : {}), ...r.after };
     if (SIGNED.has(r.table)) values[BOOKKEEPING] = ctx.device;
     ops.push({ type: r.created ? 'upsert' : 'update', table: r.table, id: r.id, values });
-    written.set(keyOf(r), values);
     applied.push(r);
   }
   if (ops.length) await ctx.storage.mutate(ops);
-  return { applied: only(set, applied), written, kept };
+  return { applied: { forward: ops, rows: applied }, kept };
 }
 
 /** [CMD-46] How many tasks the kept rows belong to (a tag or a value counts for its task), and whether other rows were kept too. */

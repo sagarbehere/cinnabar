@@ -145,4 +145,3 @@ describe('the lifecycle set (ADR 082)', () => {
     expect((await propertyUsage(t.ctx, await t.schema(), 'estimate')).tasks).toBe(0);
   });
 });
-

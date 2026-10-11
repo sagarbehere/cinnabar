@@ -1,17 +1,17 @@
 // Command-level undo/redo: a local stack of change sets, never synced ([CMD-15]–[CMD-17]).
-import type { Row } from '@cinnabar/storage/adapter';
 import type { CoreContext } from '../context';
 import type { ChangeSet } from '../tx';
-import { keptSummary, reapply, revert, type StepOutcome } from '../undo-rows';
+import { keptSummary, reapply, revert, type RedoOutcome, type UndoneRow, type UndoOutcome } from '../undo-rows';
 
 export interface UndoEntry {
   label: string;
   set: ChangeSet;
 }
 
-/** An undone step: the rows the undo put back, and what it wrote to each, which redo must find there ([CMD-17]). */
-interface RedoEntry extends UndoEntry {
-  undone: ReadonlyMap<string, Row>;
+/** An undone step: the rows the undo put back, each with what it wrote there, which redo must find ([CMD-17]). */
+interface RedoEntry {
+  label: string;
+  rows: readonly UndoneRow[];
 }
 
 /** [CMD-46] What an undo or redo did: whether it put back anything, and what it kept because it changed since. */
@@ -21,7 +21,7 @@ export interface StepResult {
   kept: { tasks: number; other: boolean } | null;
 }
 
-const resultOf = (label: string, out: StepOutcome): StepResult =>
+const resultOf = (label: string, out: UndoOutcome | RedoOutcome): StepResult =>
   ({ label, applied: out.applied.rows.length > 0, kept: out.kept.length ? keptSummary(out.kept) : null });
 
 export class UndoStack {
@@ -71,7 +71,7 @@ export class UndoStack {
     if (!entry) return undefined;
     const out = await revert(core, entry.set);
     this.changes++;
-    if (out.applied.rows.length) this.undone.push({ label: entry.label, set: out.applied, undone: out.written });
+    if (out.undone.length) this.undone.push({ label: entry.label, rows: out.undone });
     return resultOf(entry.label, out);
   }
 
@@ -79,7 +79,7 @@ export class UndoStack {
   async redo(core: CoreContext): Promise<StepResult | undefined> {
     const entry = this.undone.pop();
     if (!entry) return undefined;
-    const out = await reapply(core, entry.set, entry.undone);
+    const out = await reapply(core, entry.rows);
     this.changes++;
     if (out.applied.rows.length) this.done.push({ label: entry.label, set: out.applied });
     return resultOf(entry.label, out);

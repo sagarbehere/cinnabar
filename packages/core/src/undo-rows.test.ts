@@ -26,7 +26,7 @@ describe('revert and reapply (ADR 080)', () => {
     const id = tx.insert('task', { title: 'Buy milk', status: 'open', order_key: 'a0', created_at: t.ctx.clock.now() });
     const set = await tx.commit();
     const out = await revert(t.ctx, set);
-    await reapply(t.ctx, out.applied, out.written);
+    await reapply(t.ctx, out.undone);
     expect((await storedRows(t, 'task', { id }))[0]).toMatchObject({ title: 'Buy milk', isDeleted: 0, deleted_at: null, purged_at: null });
   });
 
@@ -37,7 +37,7 @@ describe('revert and reapply (ADR 080)', () => {
     tx.upsertKnown('task', id, { title: 'Old', status: 'open', order_key: 'a0', isDeleted: 1, deleted_at: '2026-09-01T10:00:00.000Z', purged_at: null }, undefined);
     const set = await tx.commit();
     const out = await revert(t.ctx, set);
-    await reapply(t.ctx, out.applied, out.written);
+    await reapply(t.ctx, out.undone);
     expect((await storedRows(t, 'task', { id }))[0]).toMatchObject({ isDeleted: 1, deleted_at: '2026-09-01T10:00:00.000Z', purged_at: null });
   });
 
@@ -48,7 +48,7 @@ describe('revert and reapply (ADR 080)', () => {
     const set = await tx.commit();
     const out = await revert(t.ctx, set);
     expect((await storedRows(t, 'sidebar_group', { id }))[0]).toMatchObject({ isDeleted: 1 });
-    await reapply(t.ctx, out.applied, out.written);
+    await reapply(t.ctx, out.undone);
     expect((await storedRows(t, 'sidebar_group', { id }))[0]).toMatchObject({ name: 'Work', isDeleted: 0 });
   });
 });
@@ -115,7 +115,7 @@ describe('undo keeps what changed since (ADR 080 unit b)', () => {
     const set = await inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, a, { title: 'B' }));
     const out = await revert(t.ctx, set);
     expect((await storedRows(t, 'task', { id: a }))[0]?.updated_by).toBe('iphone'); // not the mac-studio it held before
-    await reapply(t.ctx, out.applied, out.written);
+    await reapply(t.ctx, out.undone);
     expect((await storedRows(t, 'task', { id: a }))[0]).toMatchObject({ title: 'B', updated_by: 'iphone' });
   });
 
@@ -131,7 +131,7 @@ describe('undo keeps what changed since (ADR 080 unit b)', () => {
     const undone = await revert(t.ctx, set);
     expect(undone.applied.rows.map((r) => r.id)).toEqual([a]);
     await elsewhere(t, a, { title: 'A from the phone' });
-    const redone = await reapply(t.ctx, undone.applied, undone.written);
+    const redone = await reapply(t.ctx, undone.undone);
     expect(redone.kept.map((r) => r.id)).toEqual([a]);
     expect([(await readTask(t, a)).title, (await readTask(t, b)).title]).toEqual(['A from the phone', 'B from the phone']);
   });
