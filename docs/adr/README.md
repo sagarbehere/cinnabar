@@ -80,6 +80,7 @@
 | [076](076-core-checks-a-views-rules.md) | Core checks a view's rules; one way to change a view | accepted |
 | [077](077-domain-operations-by-id.md) | Domain operations by id | accepted |
 | [078](078-the-full-run-keeps-traces-of-slower-webkit-tests.md) | The full run keeps the traces of WebKit tests that came out SLOWER | accepted |
+| [079](079-the-snapshot-run-is-parallel.md) | The snapshot run is parallel | accepted |
 
 ## Rules
 

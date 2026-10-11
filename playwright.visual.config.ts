@@ -7,6 +7,8 @@ const port = Number(process.env.VISUAL_PORT ?? 4567);
 
 export default defineConfig({
   testDir: 'tests/visual',
+  // ADR 079: the stories share nothing, so they run in parallel (75 s on one worker, 15 s on seven, measured).
+  fullyParallel: true,
   // Its own output folder: Playwright clears it on start, and the full run reads the end-to-end step's
   // WebKit traces from `test-results/` after this step has run (ADR 078).
   outputDir: 'test-results/visual',
