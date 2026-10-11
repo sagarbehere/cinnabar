@@ -39,7 +39,7 @@
 | [035](035-times-of-day-and-timezones.md) | Dates can carry a time of day (floating for do, fixed for due and deadline); a synced home timezone | accepted; amended by 069 |
 | [036](036-completing-is-instant.md) | Completing or reopening a task is instant; the countdown is only for edits | accepted; amended by 044 |
 | [037](037-old-migrations-removed.md) | The one-time migrations from development builds are removed before Phase 4 | accepted |
-| [038](038-tags-typed-several-at-once-and-managed.md) | Tags: typed several at once, completed from existing ones, managed in Settings | accepted |
+| [038](038-tags-typed-several-at-once-and-managed.md) | Tags: typed several at once, completed from existing ones, managed in Settings | accepted; amended by 077 |
 | [039](039-quick-entry.md) | Quick entry: tags, dates and properties typed or dictated with the title | accepted; amended by 040 |
 | [040](040-edit-in-the-row.md) | Editing a task in its row: a second click, with quick entry and its fields as tints | accepted; amended by 072 |
 | [041](041-help-creating-tasks.md) | A "Creating tasks" Help page: quick entry, the values each type accepts, editing in the row | accepted |

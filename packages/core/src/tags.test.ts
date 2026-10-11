@@ -4,11 +4,12 @@ import { createDefaultRegistry } from './commands/defaults';
 import type { CommandContext, CommandEvent } from './commands/registry';
 import { UndoStack } from './commands/undo';
 import { loadSchema } from './query';
-import { deleteTagTx, rankTags, renameTagTx, splitTags, tagChoices, tagsToAdd, tagUsage, viewsMentioningTag } from './tags';
+import { rankTags, splitTags, tagChoices, tagsToAdd, tagUsage, viewsMentioningTag } from './tags';
 import { addTagTx, deleteTaskTx, inTx, tagsOf, taskTagId } from './tasks';
 import { createTestCore, type TestCore } from './testing';
 import { ensureBuiltinViews } from './views';
 import { createView } from './operations/views';
+import { deleteTag, renameTag } from './operations/tags';
 
 /** A tag made before [DATA-38], written the way the app used to write it. */
 const legacyTag = (t: TestCore, taskId: string, tag: string) =>
@@ -122,23 +123,27 @@ describe('Settings → Tags', () => {
     expect(await tagsOf(t.ctx, trashed)).toEqual(['wrk']);
   });
 
-  it('[UI-65] renaming into an existing tag merges them: each task has it once', async () => {
+  it('[UI-65] the rename command merges only when asked; a tag that appeared meanwhile writes nothing and says so', async () => {
     const t = createTestCore();
-    const a = await t.task({ title: 'a', tags: ['wrk', 'work'] });
-    const b = await t.task({ title: 'b', tags: ['wrk'] });
-    await inTx(t.ctx, (tx) => renameTagTx(tx, t.ctx, 'wrk', 'work'));
+    const a = await t.task({ title: 'a', tags: ['wrk'] });
+    await t.task({ title: 'b', tags: ['work'] });
+    const c = commands(t);
+    // ADR 077 R10: the panel offered a plain rename, but #work exists by the time it runs (from sync).
+    await expect(c.run('tag.rename', { from: 'wrk', to: 'work', merge: false })).rejects.toThrow('#work exists now. Press Merge to merge into it.');
+    expect(await tagsOf(t.ctx, a)).toEqual(['wrk']);
+    expect(c.undo.canUndo).toBe(false);
+    await c.run('tag.rename', { from: 'wrk', to: 'work', merge: true });
     expect(await tagsOf(t.ctx, a)).toEqual(['work']);
-    expect(await tagsOf(t.ctx, b)).toEqual(['work']);
-    expect(await tagUsage(t.ctx)).toEqual([{ tag: 'work', tasks: 2, done: 0 }]);
+    expect(c.labels()).toEqual(['Renamed #wrk to #work · 1 task']);
   });
 
   it('[UI-65] a new name is checked ([DATA-38]); a tag made before the rule can be renamed to one that follows it', async () => {
     const t = createTestCore();
     const a = await t.task({ title: 'a', tags: ['work'] });
     await legacyTag(t, a, 'deep work');
-    await expect(inTx(t.ctx, (tx) => renameTagTx(tx, t.ctx, 'work', 'my work'))).rejects.toThrow('A tag can’t contain a space.');
+    await expect(inTx(t.ctx, async (tx) => void (await renameTag(tx, t.ctx, { from: 'work', to: 'my work' })))).rejects.toThrow('A tag can’t contain a space.');
     expect(await tagsOf(t.ctx, a)).toEqual(['deep work', 'work']);
-    await inTx(t.ctx, (tx) => renameTagTx(tx, t.ctx, 'deep work', 'deep-work'));
+    await inTx(t.ctx, async (tx) => void (await renameTag(tx, t.ctx, { from: 'deep work', to: 'deep-work' })));
     expect(await tagsOf(t.ctx, a)).toEqual(['deep-work', 'work']);
   });
 
@@ -154,7 +159,7 @@ describe('Settings → Tags', () => {
     expect(c.labels()).toEqual(['Deleted #work from 1 task']);
     await c.undo.undo(t.storage);
     expect(await tagsOf(t.ctx, a)).toEqual(['calls', 'work']);
-    await inTx(t.ctx, (tx) => deleteTagTx(tx, t.ctx, 'calls'));
+    await inTx(t.ctx, (tx) => deleteTag(tx, t.ctx, { tag: 'calls' }));
     expect(await tagUsage(t.ctx)).toEqual([{ tag: 'work', tasks: 1, done: 0 }]);
   });
 
@@ -176,7 +181,7 @@ describe('Settings → Tags', () => {
     });
     expect((await viewsMentioningTag(t.ctx, 'work')).map((v) => v.name).sort()).toEqual(['Either', 'Filing', 'Work']);
     await t.task({ title: 'a', tags: ['work'] });
-    await inTx(t.ctx, (tx) => renameTagTx(tx, t.ctx, 'work', 'job'));
+    await inTx(t.ctx, async (tx) => void (await renameTag(tx, t.ctx, { from: 'work', to: 'job' })));
     expect((await viewsMentioningTag(t.ctx, 'work')).map((v) => v.name).sort()).toEqual(['Either', 'Filing', 'Work']);
   });
 });

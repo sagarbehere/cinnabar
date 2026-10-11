@@ -1,9 +1,8 @@
-// Tags as a set: what a tag may contain, and renaming, merging and deleting a tag on every task
-// that has it (ADR 038). Adding and removing a tag on one task is in tasks.ts.
+// Tags as a set: what a tag may contain, ranking, usage and the views that mention one (ADR 038).
+// Renaming, merging and deleting a tag on every task are operations (`operations/tags.ts`, ADR 077);
+// adding and removing a tag on one task is in tasks.ts.
 import { isAll, isAny, isCondition, isNot, type Filter, normalizeTag, tagProblem } from '@cinnabar/filter';
 import type { CoreContext } from './context';
-import { addTagTx, normalizeTagOrThrow, taskTagId } from './tasks';
-import type { Tx } from './tx';
 import { loadViews, type View } from './views';
 
 /** [CMD-34] The tags typed in the picker: a space or a comma separates them; a leading `#` is dropped. */
@@ -89,32 +88,11 @@ export async function viewsMentioningTag(ctx: CoreContext, tag: string): Promise
 }
 
 /** The tasks (in the Trash too, but not deleted forever) that have a tag. */
-async function tasksWithTag(ctx: CoreContext, tag: string): Promise<string[]> {
+export async function tasksWithTag(ctx: CoreContext, tag: string): Promise<string[]> {
   const rows = await ctx.storage.query<{ task_id: string }>({
     sql: `SELECT tt.task_id AS task_id FROM task_tag tt JOIN task t ON t.id = tt.task_id
           WHERE tt.tag = ? AND tt.isDeleted IS NOT 1 AND t.purged_at IS NULL`,
     params: [tag],
   });
   return rows.map((r) => r.task_id);
-}
-
-/**
- * [UI-65] Renames a tag on every task that has it, those in the Trash included. Renaming into an
- * existing tag merges them: each task ends up with that tag once. Views are left alone.
- */
-export async function renameTagTx(tx: Tx, ctx: CoreContext, from: string, to: string): Promise<void> {
-  const next = normalizeTagOrThrow(to);
-  if (next === from) return;
-  for (const id of await tasksWithTag(ctx, from)) {
-    await addTagTx(tx, ctx, id, next); // [DATA-38] checked there
-    await tx.upsert('task_tag', taskTagId(ctx, id, from), { task_id: id, tag: from, isDeleted: 1 });
-  }
-}
-
-/** [UI-65] Removes a tag from every task that has it, those in the Trash included. */
-export async function deleteTagTx(tx: Tx, ctx: CoreContext, tag: string): Promise<void> {
-  for (const id of await tasksWithTag(ctx, tag)) {
-    await tx.upsert('task_tag', taskTagId(ctx, id, tag), { task_id: id, tag, isDeleted: 1 });
-    await tx.update('task', id, { updated_by: ctx.device });
-  }
 }

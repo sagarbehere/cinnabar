@@ -17,6 +17,19 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-11: ADR 077 unit (e3), properties, tags and settings move to operations (R-20)
+
+- **Issue:** planning the move, I found `renameTagTx` merging two tags without asking. The only thing that made the merge a choice was the button's label in `TagSettings.vue`. An agent calling the write, or the app acting on a list that sync had changed, would have merged two tags nobody chose to merge. ADR 077's inventory (R1–R9) had missed it, because it looked for rules that commands add around a write, not for decisions made inside one.
+  - **Class:** a choice that belongs to the person, made by a component's wording and not by core. It is unit (e)'s class (a decision nobody made), found inside a write this time.
+  - **Guidance change:** R10 (ADR 077, accepted by the owner): `renameTag` returns `needsConfirmation`, and the panel passes `merge`. Habit, for each write that moves into an operation: ask "does this decide anything that the screen asks or shows before it happens?" If it does, the operation returns that choice as a result.
+- **Issue:** folding `renamePropertyKeyTx` into `renamePropertyKey` showed that the operation looked for views using the new key before checking that the key was valid. An impossible key (`now`, `Bad Key`) could be offered for confirmation and only refused after a "Rename anyway".
+  - **Class:** checks run in the wrong order across two functions: the outer one asked a question that the inner one would have refused anyway.
+  - **Guidance change:** fixed (one entry point, which validates first). Folding a wrapper into the function it wraps is how this kind of gap shows; ADR 077's "move, not wrap" covers the remaining units.
+- **Issue:** the merge check added four lines to `commands/defaults.ts`, which is over its size limits, and `arch:check` refused it.
+  - **Class:** none new: the ratchet did its job.
+  - **Guidance change:** none. The tag commands moved to `commands/tags.ts`, by area like `properties.ts` and `trash.ts`, and are registered in the same place so the palette's order is unchanged.
+- **Commit:** this unit's commit (ADR 077 unit e3).
+
 ## 2026-10-11: ADR 077 unit (e2), the view writes move to operations (R-20)
 
 - **Issue:** `view.pin` and `view.unpin` wrote the view row directly (`tx.update('view', id, { pinned })`) with no check that the view exists. The `tx-call-in-command` signature counted only `…Tx(` calls, so these two never showed in the count the unit was meant to bring to zero.

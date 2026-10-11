@@ -1,5 +1,5 @@
 // Task mutations. Each writes into a Tx so a command can combine several into one undo step.
-import { isFlagField, isIsoDate, keyProblem, literalProblem, normalizeTag, STATUS_VALUES, tagProblem, type DateField, type FlagField } from '@cinnabar/filter';
+import { isFlagField, isIsoDate, literalProblem, normalizeTag, STATUS_VALUES, tagProblem, type DateField, type FlagField } from '@cinnabar/filter';
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
 import { generateKeyBetween } from 'fractional-indexing';
 import { CoreError, type CoreContext } from './context';
@@ -393,27 +393,10 @@ export async function listTrash(ctx: CoreContext): Promise<TrashItem[]> {
 }
 
 // ---------------------------------------------------------------------------
-// Property definitions ([DATA-11], [DATA-12], [DATA-26]); editing flows come in Phase 3.
+// Property definitions ([DATA-11], [DATA-12]); their writes are operations (`operations/properties.ts`).
 
-export interface NewProperty {
-  key: string;
-  name: string;
-  type: PropertyDef['type'];
-  options?: readonly { label: string; color?: string }[];
-  showAsChip?: boolean;
-}
-
-export async function createPropertyTx(tx: Tx, ctx: CoreContext, schema: Schema, p: NewProperty): Promise<string> {
-  const problem = keyProblem(p.key);
-  if (problem) throw new CoreError(`“${p.key}” can’t be a property key. ${problem}`);
-  if (allProperties(schema).some((x) => x.key === p.key)) throw new CoreError(`A property with key "${p.key}" already exists.`);
-  const options = (p.options ?? []).map((o) => ({ id: ctx.ids(), label: o.label, ...(o.color ? { color: o.color } : {}) }));
-  const last = allProperties(schema).at(-1)?.order_key ?? null;
-  return tx.insert('property_def', {
-    key: p.key, name: p.name, type: p.type, options: JSON.stringify(options), default_value: null,
-    show_as_chip: p.showAsChip ? 1 : 0, order_key: generateKeyBetween(last, null),
-  });
-}
+/** The order key of a new property: after every other. Here, beside the other order keys, until R-49 gives them an owner. */
+export const nextPropertyOrder = (schema: Schema): string => generateKeyBetween(allProperties(schema).at(-1)?.order_key ?? null, null);
 
 /** Runs `fn` in a transaction and commits it as one change set. */
 export async function inTx(ctx: CoreContext, fn: (tx: Tx) => Promise<void>): Promise<ChangeSet> {

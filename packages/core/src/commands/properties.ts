@@ -1,8 +1,9 @@
 // Settings → Properties' commands ([PROP-01]–[PROP-24]): create, edit, rename (ADR 069 asks first when views still use the new key), change type, delete.
-import { renamePropertyKey, type RenamedKey } from '../operations/properties';
-import { changePropertyTypeTx, deletePropertyTx, keyTakeoverText, propertyByKey, updatePropertyTx, type PropertyEdit } from '../properties';
+import {
+  changePropertyType, createProperty, deleteProperty, renamePropertyKey, updateProperty, type NewProperty, type PropertyEdit, type RenamedKey,
+} from '../operations/properties';
+import { keyTakeoverText, propertyByKey } from '../properties';
 import type { PropertyDef } from '../query';
-import { createPropertyTx, type NewProperty } from '../tasks';
 import { ui, type Add } from './kit';
 import { undoable } from './undoable';
 
@@ -13,7 +14,7 @@ export function addPropertyCommands(add: Add): void {
     palette: false,
     run: async (ctx, p) => {
       const schema = await ctx.schema();
-      await undoable(ctx, 'New property', async (tx) => void (await createPropertyTx(tx, ctx.core, schema, p)));
+      await undoable(ctx, 'New property', async (tx) => void (await createProperty(tx, ctx.core, schema, p)));
     },
   });
   add<{ key: string; edit: PropertyEdit }>({
@@ -22,7 +23,8 @@ export function addPropertyCommands(add: Add): void {
     palette: false,
     run: async (ctx, { key, edit }) => {
       const schema = await ctx.schema();
-      await undoable(ctx, 'Edit property', (tx) => updatePropertyTx(tx, ctx.core, schema, key, edit));
+      const { id } = propertyByKey(schema, key);
+      await undoable(ctx, 'Edit property', (tx) => updateProperty(tx, ctx.core, schema, { id, edit }));
     },
   });
   add<{ key: string; newKey: string; confirmed?: boolean }>({
@@ -44,7 +46,8 @@ export function addPropertyCommands(add: Add): void {
     palette: false,
     run: async (ctx, { key, type, convert }) => {
       const schema = await ctx.schema();
-      await undoable(ctx, 'Change type', async (tx) => void (await changePropertyTypeTx(tx, ctx.core, schema, key, type, { convert: convert ?? false })));
+      const { id } = propertyByKey(schema, key);
+      await undoable(ctx, 'Change type', async (tx) => void (await changePropertyType(tx, ctx.core, schema, { id, type, convert })));
     },
   });
   add<{ key: string }>({
@@ -53,7 +56,8 @@ export function addPropertyCommands(add: Add): void {
     palette: false,
     run: async (ctx, { key }) => {
       const schema = await ctx.schema();
-      await undoable(ctx, 'Delete property', (tx) => deletePropertyTx(tx, ctx.core, schema, key));
+      const { id } = propertyByKey(schema, key);
+      await undoable(ctx, 'Delete property', (tx) => deleteProperty(tx, ctx.core, schema, { id }));
     },
   });
 }

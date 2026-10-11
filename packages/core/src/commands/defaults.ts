@@ -8,16 +8,16 @@ import {
   changeOption, changeTags, completeTasks, createTask, deleteTasks, moveTasks, moveToView, reopenTasks, updateTask,
   type Completed, type CreateTask, type CreatedTask, type TaskUpdate,
 } from '../operations/tasks';
-import { setInheritedTx, setWeekStartTx } from '../settings';
-import { indentTx, normalizeTagOrThrow, outdentTx, planListDrop, type DropPlacement, type Position } from '../tasks';
+import { indentTx, outdentTx, planListDrop, type DropPlacement, type Position } from '../tasks';
 import { getTask, queryTasks } from '../query';
 import { quickTaskFields, type QuickValues } from '../quick-entry';
 import { editTaskInRowTx, type RowEdit } from '../row-edit';
-import { deleteTagTx, renameTagTx, tagUsage } from '../tags';
+import { setInherited, setWeekStart } from '../operations/settings';
 import { runImport } from './import';
 import { CommandRegistry, type Command, type CommandContext, type RunContext } from './registry';
 import { goes, hasSelection, named, notEditing, onlyWhen, stays, ui, uiCommand, type Add } from './kit';
 import { addPropertyCommands } from './properties';
+import { addTagCommands } from './tags';
 import { addTrashAndHelp } from './trash';
 import { undoable } from './undoable';
 
@@ -417,37 +417,7 @@ export function createDefaultRegistry(): CommandRegistry {
     },
   });
 
-  // ---------------------------------------------------------------- tags (ADR 038)
-
-  const taskCount = async (ctx: CommandContext, tag: string) => {
-    const n = (await tagUsage(ctx.core)).find((u) => u.tag === tag)?.tasks ?? 0;
-    return plural(n, 'task', 'tasks');
-  };
-  add<{ tag: string } | undefined>({
-    id: 'tag.show',
-    title: 'Show tag…',
-    // [CMD-35] [UI-66] Its tasks: All tasks, quick-filtered to the tag.
-    run: async (ctx, args) => (args === undefined ? ui(ctx).openPicker('show-tag') : ui(ctx).showTag(args.tag)),
-  });
-  add<{ from: string; to: string }>({
-    id: 'tag.rename',
-    title: 'Rename tag',
-    palette: false,
-    // [UI-65] On every task that has it; into an existing tag, it merges.
-    run: async (ctx, { from, to }) => {
-      const label = `Renamed #${from} to #${normalizeTagOrThrow(to)} · ${await taskCount(ctx, from)}`;
-      await undoable(ctx, label, (tx) => renameTagTx(tx, ctx.core, from, to));
-    },
-  });
-  add<{ tag: string }>({
-    id: 'tag.delete',
-    title: 'Delete tag',
-    palette: false,
-    run: async (ctx, { tag }) => {
-      const label = `Deleted #${tag} from ${await taskCount(ctx, tag)}`; // [UI-65]
-      await undoable(ctx, label, (tx) => deleteTagTx(tx, ctx.core, tag));
-    },
-  });
+  addTagCommands(add); // in this place, so the palette's order stays
 
   // ---------------------------------------------------------------- settings and properties
 
@@ -457,13 +427,13 @@ export function createDefaultRegistry(): CommandRegistry {
     title: 'Inherited by subtasks',
     palette: false,
     // [PROP-17] Built-in fields; properties use property.update.
-    run: (ctx, { field, inherited }) => undoable(ctx, 'Inherited by subtasks', (tx) => setInheritedTx(tx, ctx.core, field, inherited)),
+    run: (ctx, { field, inherited }) => undoable(ctx, 'Inherited by subtasks', (tx) => setInherited(tx, ctx.core, { field, inherited })),
   });
   add<{ day: number }>({
     id: 'settings.setWeekStart',
     title: 'Set week start',
     palette: false,
-    run: (ctx, { day }) => undoable(ctx, 'Week start', (tx) => setWeekStartTx(tx, ctx.core, day)),
+    run: (ctx, { day }) => undoable(ctx, 'Week start', (tx) => setWeekStart(tx, ctx.core, { day })),
   });
   // ---------------------------------------------------------------- data
 

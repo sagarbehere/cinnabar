@@ -1385,8 +1385,8 @@ export async function createAppStore(o: AppOptions) {
       state.settings.tagError = null;
       await loadTags();
     }, 'Select a tag'),
-    rename: async (from: string, to: string) => {
-      await runThen('tag.rename', { from, to }, {
+    rename: async (from: string, to: string, merge: boolean) => {
+      await runThen('tag.rename', { from, to, merge }, {
         field: (problem) => (state.settings.tagError = problem), after: () => (state.settings.selectedTag = normalizeTag(to)), always: () => loadTags(),
       });
     },

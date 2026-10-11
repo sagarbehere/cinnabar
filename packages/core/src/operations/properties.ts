@@ -1,9 +1,38 @@
 // Domain operations on properties, addressed by id (ADR 077). Each runs inside the caller's
-// transaction, so a command stays one undo step.
+// transaction, so a command stays one undo step. The seed and the test core create properties
+// through `createProperty` too.
+import { keyProblem, renameSqlKey } from '@cinnabar/filter';
 import { CoreError, type CoreContext } from '../context';
-import { renamePropertyKeyTx, viewsTakingKey } from '../properties';
-import { allProperties, type Schema } from '../query';
+import { plural } from '../plural';
+import { convertValue, isSafeTypeChange, optionUsers, propertyById, propertyValues, viewsTakingKey, viewsUsing } from '../properties';
+import { allProperties, type PropertyDef, type Schema, type SelectOptionDef } from '../query';
+import { nextPropertyOrder } from '../tasks';
 import type { Tx } from '../tx';
+import { mapFilterFields } from '../view-fields';
+
+export interface NewProperty {
+  key: string;
+  name: string;
+  type: PropertyDef['type'];
+  options?: readonly { label: string; color?: string }[];
+  showAsChip?: boolean;
+}
+
+function checkNewKey(schema: Schema, key: string): void {
+  const problem = keyProblem(key); // [DATA-26]
+  if (problem) throw new CoreError(`“${key}” can’t be a property key. ${problem}`);
+  if (allProperties(schema).some((x) => x.key === key)) throw new CoreError(`A property with key "${key}" already exists.`);
+}
+
+/** [DATA-11] [DATA-12] Creates a property after every other; returns its id. */
+export async function createProperty(tx: Tx, ctx: CoreContext, schema: Schema, input: NewProperty): Promise<string> {
+  checkNewKey(schema, input.key);
+  const options = (input.options ?? []).map((o) => ({ id: ctx.ids(), label: o.label, ...(o.color ? { color: o.color } : {}) }));
+  return tx.insert('property_def', {
+    key: input.key, name: input.name, type: input.type, options: JSON.stringify(options), default_value: null,
+    show_as_chip: input.showAsChip ? 1 : 0, order_key: nextPropertyOrder(schema),
+  });
+}
 
 export type RenamedKey =
   | { renamed: true }
@@ -11,15 +40,106 @@ export type RenamedKey =
   | { needsConfirmation: { views: string[] } };
 
 /**
- * Renames a property's key, rewriting the views that use it ([PROP-05]–[PROP-07]). When views
- * already use the new key, they would start reading this property: unless `confirmed`, nothing is
- * written and the result names them, so the app asks and the agent can say so ([PROP-24], ADR 069).
+ * Renames a property's key and rewrites every view that refers to it ([PROP-05]–[PROP-07]). Stored
+ * values are untouched: they reference the property's id ([DATA-22]). When views already use the
+ * new key, they would start reading this property: unless `confirmed`, nothing is written and the
+ * result names them, so the app asks and the agent can say so ([PROP-24], ADR 069).
  */
 export async function renamePropertyKey(tx: Tx, ctx: CoreContext, schema: Schema, input: { id: string; key: string; confirmed?: boolean | undefined }): Promise<RenamedKey> {
-  const p = allProperties(schema).find((x) => x.id === input.id); // [PROP-22] a flagged key is renamed to fix it
-  if (!p) throw new CoreError('That property doesn’t exist.');
-  const views = input.confirmed === true || input.key === p.key ? [] : await viewsTakingKey(ctx, input.key);
+  const p = propertyById(schema, input.id); // [PROP-22] a flagged key is renamed to fix it
+  if (input.key === p.key) return { renamed: true };
+  checkNewKey(schema, input.key);
+  const views = input.confirmed === true ? [] : await viewsTakingKey(ctx, input.key);
   if (views.length) return { needsConfirmation: { views } };
-  await renamePropertyKeyTx(tx, ctx, schema, p.key, input.key);
+  await tx.update('property_def', p.id, { key: input.key });
+  await renameKeyInViews(tx, ctx, p.key, input.key);
   return { renamed: true };
+}
+
+/** Rewrites the views that use `oldKey`, writing only the columns the rename changes (§4 rule 1). */
+async function renameKeyInViews(tx: Tx, ctx: CoreContext, oldKey: string, newKey: string): Promise<void> {
+  const rename = (field: string) => (field === oldKey ? newKey : field);
+  for (const v of await viewsUsing(ctx, oldKey)) {
+    const next: Record<string, string> = {
+      filter: JSON.stringify(mapFilterFields(v.filter, rename, (s) => renameSqlKey(s, oldKey, newKey))),
+      sort: JSON.stringify(v.sort.kind === 'fields' ? { kind: 'fields', fields: v.sort.fields.map((s) => ({ ...s, field: rename(s.field) })) } : v.sort),
+      group_by: JSON.stringify(v.group_by?.by === 'field' ? { by: 'field', field: rename(v.group_by.field) } : v.group_by),
+      chip_props: JSON.stringify(v.chip_props.map(rename)),
+      drop_rules: JSON.stringify(v.drop_rules.map((r) => ({ ...r, field: rename(r.field) }))),
+    };
+    const before: Record<string, string> = {
+      filter: JSON.stringify(v.filter), sort: JSON.stringify(v.sort), group_by: JSON.stringify(v.group_by),
+      chip_props: JSON.stringify(v.chip_props), drop_rules: JSON.stringify(v.drop_rules),
+    };
+    const changed = Object.fromEntries(Object.entries(next).filter(([k, val]) => val !== before[k]));
+    if (Object.keys(changed).length) await tx.update('view', v.id, changed);
+  }
+}
+
+export interface PropertyEdit {
+  name?: string;
+  /** The full, ordered option list. Existing options keep their ids; new ones have none. */
+  options?: readonly { id?: string; label: string; color?: string }[];
+  showAsChip?: boolean;
+  /** [PROP-17] Inherited by subtasks. */
+  inherited?: boolean;
+}
+
+/** [PROP-02] Relabelling or reordering options keeps their ids, so no task value changes. An option still set on a task can't be removed. */
+export async function updateProperty(tx: Tx, ctx: CoreContext, schema: Schema, input: { id: string; edit: PropertyEdit }): Promise<void> {
+  const p = propertyById(schema, input.id);
+  const { edit } = input;
+  const values: Record<string, string | number> = {};
+  if (edit.name !== undefined) {
+    if (!edit.name.trim()) throw new CoreError('A property needs a name.');
+    values.name = edit.name.trim();
+  }
+  if (edit.options) {
+    const options: SelectOptionDef[] = edit.options.map((o) => ({ id: o.id ?? ctx.ids(), label: o.label.trim(), ...(o.color ? { color: o.color } : {}) }));
+    if (options.some((o) => !o.label)) throw new CoreError('Every option needs a label.');
+    const kept = new Set(options.map((o) => o.id));
+    for (const removed of p.options.filter((o) => !kept.has(o.id))) {
+      const users = await optionUsers(ctx, p, removed.id);
+      if (users > 0) throw new CoreError(`“${removed.label}” is set on ${plural(users, 'task', 'tasks')}; change those first.`);
+    }
+    values.options = JSON.stringify(options);
+  }
+  if (edit.showAsChip !== undefined) values.show_as_chip = edit.showAsChip ? 1 : 0;
+  if (edit.inherited !== undefined) values.inherited = edit.inherited ? 1 : 0;
+  await tx.update('property_def', p.id, values);
+}
+
+/**
+ * Changes a property's type. Safe pairs need no confirmation ([PROP-08]); anything else needs
+ * `convert: true` ([PROP-09]). Values that fail move to `orphaned` ([PROP-10]).
+ */
+export async function changePropertyType(
+  tx: Tx, ctx: CoreContext, schema: Schema, input: { id: string; type: PropertyDef['type']; convert?: boolean | undefined },
+): Promise<{ converted: number; orphaned: number }> {
+  const p = propertyById(schema, input.id);
+  const to = input.type;
+  if (p.type === to) return { converted: 0, orphaned: 0 };
+  if (!isSafeTypeChange(p.type, to) && input.convert !== true) throw new CoreError(`Changing ${p.name} from ${p.type} to ${to} needs “convert values”.`);
+  let converted = 0;
+  let orphaned = 0;
+  for (const r of await propertyValues(ctx, p)) {
+    const next = convertValue(p, to, JSON.parse(r.value as string));
+    if (next === undefined) {
+      orphaned++;
+      await tx.update('task_prop', r.id, { value: null, orphaned: r.value });
+    } else {
+      converted++;
+      await tx.update('task_prop', r.id, { value: next === null ? null : JSON.stringify(next) });
+    }
+  }
+  await tx.update('property_def', p.id, { type: to });
+  return { converted, orphaned };
+}
+
+/** [PROP-12] [PROP-16] Soft-deletes the property and clears its values. Views that use it are left for repair. */
+export async function deleteProperty(tx: Tx, ctx: CoreContext, schema: Schema, input: { id: string }): Promise<void> {
+  const p = propertyById(schema, input.id);
+  const rows = await ctx.storage.query<{ id: string }>({ sql: 'SELECT id FROM task_prop WHERE property_id = ? AND isDeleted IS NOT 1', params: [p.id] });
+  for (const r of rows) await tx.update('task_prop', r.id, { isDeleted: 1 });
+  await tx.update('property_def', p.id, { isDeleted: 1 });
 }

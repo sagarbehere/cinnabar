@@ -2,9 +2,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { inTx } from '../tasks';
 import { addMockProperties, createTestCore, type TestCore } from '../testing';
-import { deletePropertyTx } from '../properties';
+import { propertyByKey } from '../properties';
 import { getView, viewNeedsRepair } from '../views';
-import { renamePropertyKey, type RenamedKey } from './properties';
+import { deleteProperty, renamePropertyKey, type RenamedKey } from './properties';
 import { createView } from './views';
 
 let t: TestCore;
@@ -31,7 +31,8 @@ describe('renamePropertyKey (ADR 077 unit e)', () => {
   it('[PROP-24] onto a key views use: nothing is written and the views are named; confirmed, it renames and they read this property', async () => {
     let viewId = '';
     await inTx(t.ctx, async (tx) => void (viewId = await createView(tx, t.ctx, await t.schema(), { name: 'Long ones', filter: { sql: 'estimate > 30' }, chip_props: [], pinned: true })));
-    await inTx(t.ctx, async (tx) => deletePropertyTx(tx, t.ctx, await t.schema(), 'estimate'));
+    const s = await t.schema();
+    await inTx(t.ctx, (tx) => deleteProperty(tx, t.ctx, s, { id: propertyByKey(s, 'estimate').id }));
     expect(await rename('energy', 'estimate')).toEqual({ needsConfirmation: { views: ['Long ones'] } });
     expect(await keys()).toContain('energy');
     expect(await rename('energy', 'estimate', true)).toEqual({ renamed: true });

@@ -1,7 +1,8 @@
 import { INHERITABLE_FIELDS, ROW_FIELDS, TASKS_V_COLUMNS } from '@cinnabar/filter';
 import { SCHEMA, type MutationOp, type Row } from '@cinnabar/storage';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createPropertyTx, inTx } from './tasks';
+import { createProperty } from './operations/properties';
+import { inTx } from './tasks';
 import { queryTasks } from './query';
 import { liveTasks, optionId, storedRows, testCore, type TestCore } from './testing';
 
@@ -50,8 +51,8 @@ describe('tasks_v', () => {
 
   it('[DATA-26] the projection’s columns are exactly the catalogue’s plus each property’s, so a column added unlisted fails here (ADR 069)', async () => {
     await inTx(t.ctx, async (tx) => {
-      await createPropertyTx(tx, t.ctx, await t.schema(), { key: 'estimate', name: 'Estimate', type: 'duration' });
-      await createPropertyTx(tx, t.ctx, await t.schema(), { key: 'priority', name: 'Priority', type: 'select', options: [{ label: 'P1' }] });
+      await createProperty(tx, t.ctx, await t.schema(), { key: 'estimate', name: 'Estimate', type: 'duration' });
+      await createProperty(tx, t.ctx, await t.schema(), { key: 'priority', name: 'Priority', type: 'select', options: [{ label: 'P1' }] });
     });
     await t.storage.mutate([task('a')]);
     const [row] = await queryTasks(t.ctx, await t.schema());
@@ -60,7 +61,7 @@ describe('tasks_v', () => {
   });
 
   it('[DATA-31] [FILT-16] a custom yes/no never set reads as no, in tasks_v and in filters; its own value stays unset (ADR 071)', async () => {
-    await inTx(t.ctx, async (tx) => void (await createPropertyTx(tx, t.ctx, await t.schema(), { key: 'urgent', name: 'Urgent', type: 'boolean' })));
+    await inTx(t.ctx, async (tx) => void (await createProperty(tx, t.ctx, await t.schema(), { key: 'urgent', name: 'Urgent', type: 'boolean' })));
     await t.storage.mutate([task('a')]);
     const s = await t.schema();
     const [row] = await queryTasks(t.ctx, s);
@@ -71,10 +72,10 @@ describe('tasks_v', () => {
 
   it('[DATA-15] exposes one typed column per property, with a rank for selects', async () => {
     await inTx(t.ctx, async (tx) => {
-      await createPropertyTx(tx, t.ctx, await t.schema(), { key: 'priority', name: 'Priority', type: 'select', options: [{ label: 'P1' }, { label: 'P2' }] });
+      await createProperty(tx, t.ctx, await t.schema(), { key: 'priority', name: 'Priority', type: 'select', options: [{ label: 'P1' }, { label: 'P2' }] });
     });
     await inTx(t.ctx, async (tx) => {
-      await createPropertyTx(tx, t.ctx, await t.schema(), { key: 'context', name: 'Context', type: 'multi_select', options: [{ label: 'laptop' }] });
+      await createProperty(tx, t.ctx, await t.schema(), { key: 'context', name: 'Context', type: 'multi_select', options: [{ label: 'laptop' }] });
     });
     const schema = await t.schema();
     const prop = (key: string) => {

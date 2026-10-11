@@ -252,7 +252,7 @@ async function rename(id: string, edit: RowEdit) {
       :tag-views="store.state.settings.tagViews"
       :tag-error="store.state.settings.tagError"
       @tag-select="(t) => store!.tagActions.select(t)"
-      @tag-rename="(f, t) => store!.tagActions.rename(f, t)"
+      @tag-rename="(f, t, m) => store!.tagActions.rename(f, t, m)"
       @tag-delete="(t) => store!.tagActions.remove(t)"
       @tag-show="(t) => store!.tagActions.show(t)"
       @view-new="store.viewActions.create()"

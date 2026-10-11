@@ -6,7 +6,8 @@ import type { StorageAdapter } from '@cinnabar/storage/adapter';
 import { zonedClock } from '../clock';
 import { createContext, type CoreContext } from '../context';
 import { loadSchema, type Schema } from '../query';
-import { completeTaskTx, createPropertyTx, createTaskTx, deleteTaskTx, inTx, type NewTask } from '../tasks';
+import { createProperty } from '../operations/properties';
+import { completeTaskTx, createTaskTx, deleteTaskTx, inTx, type NewTask } from '../tasks';
 
 /** A task of a seed dataset: readable names, and property values by option label. */
 export interface SeedTask {
@@ -83,7 +84,7 @@ export function createSeeder(storage: StorageAdapter, dataset: string): Seeder {
     properties: async () => {
       for (const p of FIXTURE_PROPERTIES) {
         const s = await loadSchema(base);
-        await inTx(base, async (tx) => void (await createPropertyTx(tx, base, s, { ...p, options: (p.options ?? []).map((label) => ({ label })) })));
+        await inTx(base, async (tx) => void (await createProperty(tx, base, s, { ...p, options: (p.options ?? []).map((label) => ({ label })) })));
       }
       schema = await loadSchema(base);
     },

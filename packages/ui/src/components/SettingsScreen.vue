@@ -45,7 +45,7 @@ const emit = defineEmits<{
   'view-select': [id: string];
   'view-new': [];
   'tag-select': [tag: string];
-  'tag-rename': [from: string, to: string];
+  'tag-rename': [from: string, to: string, merge: boolean];
   'tag-delete': [tag: string];
   'tag-show': [tag: string];
 }>();
@@ -115,7 +115,7 @@ const hint = useKeyHint(); // [UI-61]
       <TagSettings
         v-else-if="section === 'tags'"
         :tags="tags ?? []" :selected="selectedTag ?? null" :views="tagViews ?? []" :error="tagError ?? null"
-        @select="(t) => emit('tag-select', t)" @rename="(f, t) => emit('tag-rename', f, t)" @delete="(t) => emit('tag-delete', t)" @show="(t) => emit('tag-show', t)"
+        @select="(t) => emit('tag-select', t)" @rename="(f, t, m) => emit('tag-rename', f, t, m)" @delete="(t) => emit('tag-delete', t)" @show="(t) => emit('tag-show', t)"
       />
 
       <div v-else-if="section === 'data'" class="panel">

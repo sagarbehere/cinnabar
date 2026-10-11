@@ -23,7 +23,8 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   select: [tag: string];
-  rename: [from: string, to: string];
+  /** `merge`: the button said "Merge into", so merging is what was chosen (ADR 077, R10). */
+  rename: [from: string, to: string, merge: boolean];
   delete: [tag: string];
   show: [tag: string];
 }>();
@@ -42,7 +43,7 @@ const target = computed(() => normalizeTag(draft.value));
 const mergesInto = computed(() => (target.value !== current.value?.tag && props.tags.some((t) => t.tag === target.value) ? target.value : null));
 const canRename = computed(() => target.value !== '' && target.value !== current.value?.tag);
 function rename() {
-  if (current.value && canRename.value) emit('rename', current.value.tag, draft.value);
+  if (current.value && canRename.value) emit('rename', current.value.tag, draft.value, mergesInto.value !== null);
 }
 
 const list = ref<HTMLElement>();

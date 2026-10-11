@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { renamePropertyKeyTx } from './properties';
+import { propertyByKey } from './properties';
+import { createProperty, renamePropertyKey } from './operations/properties';
 import { queryTasks } from './query';
 import {
-  addTagTx, completeTaskTx, createPropertyTx, deleteTaskTx, indentTx, inTx, moveTaskTx, openDescendantIds, outdentTx, planListDrop,
+  addTagTx, completeTaskTx, deleteTaskTx, indentTx, inTx, moveTaskTx, openDescendantIds, outdentTx, planListDrop,
   removeTagTx, setPropertyTx, setTagsTx, tagsOf, taskPropId, taskTagId, trashedBranch, updateTaskTx,
 } from './tasks';
 import { addMockProperties, childTitles, testCore, liveTasks, optionId, readTask, storedRows } from './testing';
@@ -126,7 +127,7 @@ describe('custom properties', () => {
     const add = async (key: string) => {
       const s = await t.schema();
       return inTx(t.ctx, async (tx) => {
-        await createPropertyTx(tx, t.ctx, s, { key, name: key, type: 'text' });
+        await createProperty(tx, t.ctx, s, { key, name: key, type: 'text' });
       });
     };
     await add('waiting_on');
@@ -138,7 +139,7 @@ describe('custom properties', () => {
     const t = await testCore();
     const s = await t.schema();
     for (const bad of ['title', 'status', 'do', 'parent', 'tags', 'open', 'under', 'priority__rank']) {
-      await expect(inTx(t.ctx, async (tx) => void (await createPropertyTx(tx, t.ctx, s, { key: bad, name: bad, type: 'text' })))).rejects.toThrow(/can’t be a property key/);
+      await expect(inTx(t.ctx, async (tx) => void (await createProperty(tx, t.ctx, s, { key: bad, name: bad, type: 'text' })))).rejects.toThrow(/can’t be a property key/);
     }
   });
 
@@ -182,7 +183,7 @@ describe('custom properties', () => {
     const before = await storedRows(t, 'task_prop', { task_id: id });
     expect(before.map((r) => r.property_id)).toEqual([estimate.id]);
     // Renaming the key leaves the value rows as they were; the value follows automatically.
-    await inTx(t.ctx, (tx) => renamePropertyKeyTx(tx, t.ctx, s, 'estimate', 'effort'));
+    await inTx(t.ctx, async (tx) => void (await renamePropertyKey(tx, t.ctx, s, { id: propertyByKey(s, 'estimate').id, key: 'effort', confirmed: true })));
     expect(await storedRows(t, 'task_prop', { task_id: id })).toEqual(before);
     expect((await row(t, id)).effort).toBe(30);
   });

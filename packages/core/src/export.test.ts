@@ -7,7 +7,7 @@ import type { CoreContext } from './context';
 import { exportData, importToastText, type ImportResult } from './export';
 import { groupingOf } from './grouping';
 import { getTask, loadSchema, queryTasks } from './query';
-import { setWeekStartTx } from './settings';
+import { setWeekStart } from './operations/settings';
 import { inTx } from './tasks';
 import { addMockProperties, createTestCore, liveTasks, optionId, testClock } from './testing';
 import { builtinViewId, ensureBuiltinViews, getView, } from './views';
@@ -35,7 +35,7 @@ describe('export and import', () => {
     await t.task({ title: 'Child', parentId: p, props: { priority: optionId(s, 'priority', 'P1'), estimate: 45 } });
     const gone = await t.task({ title: 'Deleted one' });
     await t.storage.mutate([{ type: 'update', table: 'task', id: gone, values: { isDeleted: 1 } }]);
-    await inTx(t.ctx, (tx) => setWeekStartTx(tx, t.ctx, 7));
+    await inTx(t.ctx, (tx) => setWeekStart(tx, t.ctx, { day: 7 }));
     return t;
   }
 

@@ -8,7 +8,8 @@ import { tmpdir } from 'node:os';
 import { dayStartIn, type Clock } from './clock';
 import { createContext, type CoreContext } from './context';
 import { getTask, loadSchema, queryTasks, type PropertyDef, type Schema } from './query';
-import { createPropertyTx, createTaskTx, inTx, type NewTask } from './tasks';
+import { createProperty } from './operations/properties';
+import { createTaskTx, inTx, type NewTask } from './tasks';
 
 /** The reference date (ADR 050): Sunday 27 September 2026. */
 export const TODAY = FIXTURE_TODAY;
@@ -87,7 +88,7 @@ export async function addMockProperties(t: TestCore): Promise<void> {
   for (const p of FIXTURE_PROPERTIES) {
     const s = await t.schema();
     await inTx(t.ctx, async (tx) => {
-      await createPropertyTx(tx, t.ctx, s, { ...p, options: (p.options ?? []).map((label) => ({ label })) });
+      await createProperty(tx, t.ctx, s, { ...p, options: (p.options ?? []).map((label) => ({ label })) });
     });
   }
 }
