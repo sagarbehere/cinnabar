@@ -140,7 +140,7 @@ export const SIGNATURES: Signature[] = [
     allowed: ['packages/core/src/maintenance.ts', 'packages/core/src/views.ts', 'packages/core/src/cycles.ts'],
     owner: 'maintenance() in packages/core/src/maintenance.ts (ADR 057: never inside a refresh)',
   },
-  { id: 'storage-outside-core', pattern: /\bstorage\.(query|mutate)\b/, scope: ['apps/*/src/**/*.{ts,vue}', 'packages/ui/src/**/*.{ts,vue}'], allowed: [], owner: 'a core function (the app and the UI never run SQL)' },
+  { id: 'storage-outside-core', pattern: /\bstorage\??\.(query|mutate)\b/, scope: ['apps/*/src/**/*.{ts,vue}', 'packages/ui/src/**/*.{ts,vue}'], allowed: [], owner: 'a core function (the app and the UI never run SQL)' },
   { id: 'literal-property-key', pattern: /['"]priority['"]/, scope: PRODUCT, allowed: [], owner: 'the property bound to P (Q18), found by id, never by a literal key' },
   { id: 'literal-device-label', pattern: /['"]hermes['"]/, scope: PRODUCT, allowed: ['packages/core/src/app-info.ts'], owner: 'the device names next to packages/core/src/app-info.ts' },
   { id: 'literal-key-glyph', pattern: /[⌘⇧⌥⏎⌫⎋]/, scope: COMPONENTS, allowed: [], owner: 'formatKeys / the key-hint helper, from the command registry' },
@@ -156,11 +156,11 @@ export const SIGNATURES: Signature[] = [
   { id: 'e2e-platform', pattern: /process\.platform/, scope: E2E_SPECS, allowed: [E2E_HELPERS], owner: 'mod in tests/e2e/support/keys.ts, shownKeys in tests/e2e/support/shown-keys.ts' },
   { id: 'e2e-app-handle', pattern: /__todos/, scope: E2E_SPECS, allowed: [E2E_HELPERS], owner: 'a typed helper in tests/e2e/support/ (ADR 058)' },
   {
-    id: 'e2e-storage', pattern: /\bstorage\.(query|mutate)\b/, scope: E2E_SPECS, allowed: [E2E_HELPERS],
+    id: 'e2e-storage', pattern: /\bstorage\??\.(query|mutate)\b/, scope: E2E_SPECS, allowed: [E2E_HELPERS],
     owner: 'storedTask() (reads through core) or syncedChange() (another device writes) in tests/e2e/support/device.ts (ADR 049)',
   },
   {
-    id: 'test-reads-storage', pattern: /\bstorage\.query\b/, scope: ['packages/core/src/**/*.test.ts', 'apps/*/src/**/*.test.ts'], allowed: [],
+    id: 'test-reads-storage', pattern: /\bstorage\??\.query\b/, scope: ['packages/core/src/**/*.test.ts', 'apps/*/src/**/*.test.ts'], allowed: [],
     owner: 'core reads, or storedRows() in packages/core/src/testing.ts for rules about rows (ADR 049)', includeTests: true,
   },
   { id: 'git-outside-lib', pattern: /\b(execFileSync|execFile|spawnSync|spawn|execSync|exec)\(\s*['"`]git\b/, scope: ['scripts/**/*.{ts,mjs}', 'tests/**/*.ts'], allowed: ['scripts/lib/git.ts', ...CHECKER], owner: 'git() in scripts/lib/git.ts', includeTests: true },

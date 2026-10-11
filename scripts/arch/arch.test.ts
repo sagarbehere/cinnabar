@@ -65,17 +65,18 @@ describe('ownership signatures (ADR 046)', () => {
       "await o.storage.query({ sql: 'SELECT 1', params: [] });",
       "await storage.query<{ n: number }>({ sql: 'SELECT 1', params: [] });",
       'await storage.mutate([]);',
+      "await o.storage?.query({ sql: 'SELECT 1', params: [] });",
       'o.storage.onChange(changed);',
       "await localState.get('x');",
     ].join('\n');
-    expect(scanFile('apps/app/src/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3]);
+    expect(scanFile('apps/app/src/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
     expect(scanFile('packages/core/src/x.ts', text, sig).hits).toEqual([]);
   });
 
   it('E2E specs read through storedTask and write only through syncedChange (ADR 049)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'e2e-storage');
-    const text = "await storage.query({ sql: 'SELECT 1', params: [] });\nawait storage.mutate([]);\nawait storedTask(page, 'x');";
-    expect(scanFile('tests/e2e/x.spec.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
+    const text = "await storage.query({ sql: 'SELECT 1', params: [] });\nawait storage.mutate([]);\nawait storedTask(page, 'x');\nawait storage?.query({ sql: 'SELECT 1', params: [] });";
+    expect(scanFile('tests/e2e/x.spec.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 4]);
     expect(signaturesFor('tests/e2e/support/device.ts', sig)).toEqual([]);
   });
 
