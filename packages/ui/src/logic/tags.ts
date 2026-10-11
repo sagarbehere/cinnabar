@@ -2,7 +2,6 @@
 // first, "Create" last; several words become one "Add" item.
 import { splitTags } from '@cinnabar/core';
 import { tagProblem } from '@cinnabar/filter';
-
 import type { PickerItem } from './picker';
 
 /** The existing tags that contain a word: spelt exactly so, then starting with it, then the rest. */

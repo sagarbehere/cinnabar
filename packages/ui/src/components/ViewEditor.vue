@@ -3,7 +3,7 @@
 // the compiled SQL on request ([UI-41]); Layout and Display sections, drop/add rules with their check, and a live preview
 // ([UI-21], [DROP-08]). It holds the draft; the app computes the preview and the rule check.
 import { useKeyHint } from '../logic/key-hints';
-import type { GroupBy, ViewSort } from '@cinnabar/core';
+import type { DropAction, DropRule, GroupBy, ViewSort } from '@cinnabar/core';
 import {
   compileFilter, findField, formatFilter, isSql, parseFilter,
   type CompileContext, type Filter, type Op, type SchemaContext,
@@ -13,7 +13,7 @@ import {
   fromBuilder, newCondition, opLabel, opsFor, toBuilder, type BuilderCondition, type BuilderCustom, type BuilderGroup, type BuilderModel,
 } from '../logic/builder';
 import {
-  fieldLabel, filterFields, groupOptions, ruleActionLabel, ruleActionsFor, ruleFields, ruleFromRow, ruleRow, sortableFields, sqlText, type RuleAction, type RuleRow, type StoredRule,
+  fieldLabel, filterFields, groupOptions, ruleActionLabel, ruleActionsFor, ruleFields, ruleFromRow, ruleRow, sortableFields, sqlText, type RuleRow,
 } from '../logic/editor';
 import Icon from './Icon.vue';
 
@@ -24,7 +24,7 @@ export interface ViewDraft {
   group_by: GroupBy;
   hierarchy_mode: 'context' | 'flat';
   chip_props: string[];
-  drop_rules: StoredRule[];
+  drop_rules: DropRule[];
   pinned: boolean;
 }
 export interface PreviewRow {
@@ -200,16 +200,16 @@ const ruleType = (field: string) => RULE_FIELDS.value.find((f) => f.name === fie
 const ruleLabel = (field: string) => RULE_FIELDS.value.find((f) => f.name === field)?.label ?? fieldLabel(props.ctx, field);
 const parsedRules = computed(() => rules.value.map((r) => ruleFromRow(props.ctx, r)));
 watch(parsedRules, (parsed) => {
-  if (parsed.every((p) => p.ok)) draft.drop_rules = parsed.map((p) => (p as { ok: true; rule: StoredRule }).rule);
+  if (parsed.every((p) => p.ok)) draft.drop_rules = parsed.map((p) => (p as { ok: true; rule: DropRule }).rule);
 });
 function addRule() {
   const used = new Set(rules.value.map((r) => r.field));
   const field = RULE_FIELDS.value.find((f) => !used.has(f.name))?.name ?? 'do_date';
-  rules.value.push({ field, action: ruleActionsFor(ruleType(field))[0] as RuleAction, value: '' });
+  rules.value.push({ field, action: ruleActionsFor(ruleType(field))[0] as DropAction, value: '' });
 }
 function setRuleField(r: RuleRow, field: string) {
   r.field = field;
-  r.action = ruleActionsFor(ruleType(field))[0] as RuleAction;
+  r.action = ruleActionsFor(ruleType(field))[0] as DropAction;
   r.value = '';
 }
 

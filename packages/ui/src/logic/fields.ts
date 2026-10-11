@@ -1,8 +1,8 @@
 // How the panes and Settings name the built-in fields (ADR 068, Q12): every name comes from the
 // field catalogue (`BUILTIN_FIELDS` in packages/filter), never from a list kept here.
 import { parseValue, type PropertyDef } from '@cinnabar/core';
-import type { PickerItem } from './picker';
 import { builtinField, builtinName, DATE_FIELDS, FLAG_FIELDS, formatDuration, type FieldType } from '@cinnabar/filter';
+import type { PickerItem } from './picker';
 
 /** A pane row's words: the row shows the short label ("Due"), the tooltip the label ("Due date"), an empty value "Add due date". */
 export function paneText(field: string): { row: string; title: string; empty: string } {

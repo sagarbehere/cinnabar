@@ -1,15 +1,14 @@
 <script setup lang="ts">
-import type { PickerItem } from '../logic/picker';
 // A keyboard-first picker ([CMD-13]): a modal combobox. Type to filter, ↑/↓ to move, Enter to
 // pick, Esc to close. The date, tag, move and property pickers and the command palette use it.
 import {
   ComboboxContent, ComboboxEmpty, ComboboxGroup, ComboboxInput, ComboboxItem, ComboboxLabel, ComboboxRoot, ComboboxViewport,
   DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle, VisuallyHidden,
 } from 'reka-ui';
+import type { PickerItem } from '../logic/picker';
 import { computed, nextTick, ref, watch } from 'vue';
 import DatePicker from './DatePicker.vue';
 import Icon from './Icon.vue';
-
 
 const props = withDefaults(
   defineProps<{

@@ -11,18 +11,15 @@ export function sqlText(c: CompiledSql): string {
   return scanSql(c.sql).map((t) => (t.kind === 'param' && t.text === '?' ? literal(c.params[i++]) : t.text)).join('');
 }
 
-/** A rule's action and a stored rule are core's (`DropAction`, `DropRule`, R-07). */
-export type RuleAction = DropAction;
-export type StoredRule = DropRule;
 export interface RuleRow {
   field: string;
-  action: RuleAction;
+  action: DropAction;
   /** As typed: "today", "end_of_week", "2026-10-01", "P2", "work". */
   value: string;
 }
 
-const ACTION_LABELS: Record<RuleAction, string> = { set: 'set to', set_if_empty: 'set if empty', add: 'add', remove: 'remove', clear: 'clear' };
-export const ruleActionLabel = (a: RuleAction) => ACTION_LABELS[a];
+const ACTION_LABELS: Record<DropAction, string> = { set: 'set to', set_if_empty: 'set if empty', add: 'add', remove: 'remove', clear: 'clear' };
+export const ruleActionLabel = (a: DropAction) => ACTION_LABELS[a];
 
 /** A field as people read it: a built-in's label, a property's name (ADR 068, [UI-21]). */
 export const fieldLabel = (ctx: SchemaContext, name: string) => findField(ctx, name)?.label ?? name;
@@ -50,7 +47,7 @@ export function ruleFields(ctx: SchemaContext): { name: string; label: string; t
   return [...builtin, ...ctx.properties.map(propertyField)].map((f) => ({ name: f.name, label: f.label, type: f.type }));
 }
 
-export function ruleActionsFor(type: string): RuleAction[] {
+export function ruleActionsFor(type: string): DropAction[] {
   if (type === 'tags' || type === 'multi_select') return ['add', 'remove', 'clear'];
   // [DROP-06] a yes/no is never empty, so "set if empty" would never fire (ADR 071).
   return type === 'status' ? ['set'] : type === 'boolean' ? ['set', 'clear'] : ['set', 'set_if_empty', 'clear'];
@@ -59,7 +56,7 @@ export function ruleActionsFor(type: string): RuleAction[] {
 const REL_TEXT = /^today([+-])(\d+)d$/;
 
 /** A stored rule value as the editor shows it. */
-export function ruleValueText(ctx: SchemaContext, r: StoredRule): string {
+export function ruleValueText(ctx: SchemaContext, r: DropRule): string {
   const v = r.value;
   if (v === undefined) return '';
   if (typeof v === 'object') return typeof v.rel === 'string' ? v.rel : `today${v.rel.offsetDays < 0 ? '-' : '+'}${Math.abs(v.rel.offsetDays)}d`;
@@ -67,7 +64,7 @@ export function ruleValueText(ctx: SchemaContext, r: StoredRule): string {
   return f ? (formatValue({ type: f.type, options: f.property?.options }, v) ?? '') : String(v); // [UI-13] [PROP-21] the one writer
 }
 
-export type RuleParse = { ok: true; rule: StoredRule } | { ok: false; error: string };
+export type RuleParse = { ok: true; rule: DropRule } | { ok: false; error: string };
 
 const RULE_ERRORS: Record<string, string> = { number: 'Enter a number.', duration: 'Enter a duration: 15m, 1h 30m…', boolean: 'Enter yes or no.' };
 
@@ -106,7 +103,7 @@ export function ruleFromRow(ctx: SchemaContext, row: RuleRow): RuleParse {
   }
 }
 
-export const ruleRow = (ctx: SchemaContext, r: StoredRule): RuleRow => ({ field: r.field, action: r.action, value: ruleValueText(ctx, r) });
+export const ruleRow = (ctx: SchemaContext, r: DropRule): RuleRow => ({ field: r.field, action: r.action, value: ruleValueText(ctx, r) });
 
 /** An inferred change in the editor's words (Do date · set to · 2026-09-27). */
 export function changeRow(ctx: SchemaContext, c: Change): RuleRow {
