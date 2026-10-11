@@ -20,6 +20,7 @@ export * from './quick-entry';
 export * from './completion';
 export * from './row-edit';
 export * from './own-values';
+export * from './overdue';
 export * from './creating-help';
 export * from './quick-filter';
 export * from './problems';

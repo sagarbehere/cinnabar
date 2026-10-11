@@ -1,6 +1,6 @@
 // Presentation formats for rows and toasts (docs/spec/ui.md → Rows and chips). Pure functions.
 import { addDays, builtinName, formatFilter, weekday, WEEKDAY_NAMES, type Filter, type SchemaContext, type SelectOption } from '@cinnabar/filter';
-import { formatValue, holdsOwn, localIsoDate, localTimeOfDay, plural, type GroupBy, type OwnValues, type PropertyDef } from '@cinnabar/core';
+import { dueState, formatValue, holdsOwn, isOverdue, localIsoDate, localTimeOfDay, plural, type GroupBy, type OwnValues, type PropertyDef } from '@cinnabar/core';
 
 const DAYS = WEEKDAY_NAMES.map((d) => d.slice(0, 3));
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -52,12 +52,12 @@ export function formatDeadline(date: string, today: string, device: 'desktop' | 
   return formatDayDate(date, today);
 }
 
-/** [UI-12] Due: relative within six days, otherwise a short date; overdue is flagged. */
-export function formatDue(date: string, today: string): { text: string; overdue: boolean } {
-  if (date === today) return { text: 'Due Today', overdue: false };
-  if (date === addDays(today, 1)) return { text: 'Due Tomorrow', overdue: false };
-  if (withinNextSixDays(date, today)) return { text: `Due ${DAYS[parts(date).weekday]}`, overdue: false };
-  return { text: `Due ${formatShortDate(date, today)}`, overdue: date < today };
+/** [UI-12] Due: relative within six days, otherwise a short date. Whether it's overdue is core's `dueState`. */
+export function formatDue(date: string, today: string): string {
+  if (date === today) return 'Due Today';
+  if (date === addDays(today, 1)) return 'Due Tomorrow';
+  if (withinNextSixDays(date, today)) return `Due ${DAYS[parts(date).weekday]}`;
+  return `Due ${formatShortDate(date, today)}`;
 }
 
 export type ChipKind = 'overdue' | 'open' | 'tag' | 'prop' | 'due' | 'deadline';
@@ -88,9 +88,7 @@ export interface RowChipOptions {
 /** The chips of one row, in spec order ([UI-08]–[UI-12], [VIEW-10]). */
 export function rowChips(task: Record<string, unknown>, o: RowChipOptions): Chip[] {
   const chips: Chip[] = [];
-  const status = task.status;
-  const doDate = task.do_date as string | null | undefined;
-  if (status === 'open' && doDate && doDate < o.today) chips.push({ kind: 'overdue', text: 'Overdue', tone: 'red' });
+  if (isOverdue(task, o.today)) chips.push({ kind: 'overdue', text: 'Overdue', tone: 'red' });
 
   // [UI-10] Open tasks below this one, at every level; nothing when none are open.
   const open = Number(task.open_descendant_count ?? 0);
@@ -108,8 +106,7 @@ export function rowChips(task: Record<string, unknown>, o: RowChipOptions): Chip
   }
   const due = task.due_date as string | null | undefined;
   if (due) {
-    const d = formatDue(due, o.today);
-    chips.push({ kind: 'due', text: d.text, tone: d.overdue ? 'red' : 'plain', ...inherited('due_date') });
+    chips.push({ kind: 'due', text: formatDue(due, o.today), tone: dueState(due, o.today) === 'overdue' ? 'red' : 'plain', ...inherited('due_date') });
   }
   const deadline = task.deadline as string | null | undefined;
   if (deadline) chips.push({ kind: 'deadline', text: formatDeadline(deadline, o.today), tone: 'red', ...inherited('deadline') });

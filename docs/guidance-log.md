@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-11: R-16 move 5, overdue in core (ADR 075)
+
+- **Issue:** whether a task or a due date is overdue ([UI-08], [UI-12]) was decided by ui's chip and date formatters (`formatDue` returned `overdue` alongside its text), so the agent's `list_tasks` would have needed its own copy.
+  - **Class:** a meaning returned as a by-product of formatting it.
+  - **Guidance change:** `isOverdue`/`dueState` in core; formatters return words only. Habit: a formatter that returns anything besides text is deciding something; move that part to the owner of the meaning.
+- **Commit:** this unit's commit (R-16 move 5).
+
 ## 2026-10-11: R-16 move 4, tag ranking in core (ADR 075)
 
 - **Issue:** which tag Enter picks in the tag picker ([CMD-34]) was decided in `ui/logic` (`ranked`, the several-words rule), and move 3 had to repeat its single-word rule in core for completion (review note F1 on move 3).

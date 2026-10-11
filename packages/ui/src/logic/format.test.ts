@@ -12,13 +12,13 @@ describe('chips', () => {
   });
 
   it('[UI-12] due dates are relative within six days, otherwise short; overdue is red', () => {
-    expect(formatDue('2026-09-27', TODAY)).toEqual({ text: 'Due Today', overdue: false });
-    expect(formatDue('2026-09-28', TODAY)).toEqual({ text: 'Due Tomorrow', overdue: false });
-    expect(formatDue('2026-09-30', TODAY)).toEqual({ text: 'Due Wed', overdue: false });
-    expect(formatDue('2026-10-03', TODAY)).toEqual({ text: 'Due Sat', overdue: false });
-    expect(formatDue('2026-10-12', TODAY)).toEqual({ text: 'Due 12 Oct', overdue: false });
-    expect(formatDue('2026-09-20', TODAY)).toEqual({ text: 'Due 20 Sep', overdue: true });
-    expect(formatDue('2027-03-01', TODAY)).toEqual({ text: 'Due 1 Mar 2027', overdue: false });
+    expect(formatDue('2026-09-27', TODAY)).toBe('Due Today');
+    expect(formatDue('2026-09-28', TODAY)).toBe('Due Tomorrow');
+    expect(formatDue('2026-09-30', TODAY)).toBe('Due Wed');
+    expect(formatDue('2026-10-03', TODAY)).toBe('Due Sat');
+    expect(formatDue('2026-10-12', TODAY)).toBe('Due 12 Oct');
+    expect(formatDue('2026-09-20', TODAY)).toBe('Due 20 Sep');
+    expect(formatDue('2027-03-01', TODAY)).toBe('Due 1 Mar 2027');
   });
 
   it('[UI-10] the chip is the number of open tasks below, at all levels, and absent when none are open', () => {
@@ -61,6 +61,12 @@ describe('chips', () => {
     expect(rowChips(task, { today: TODAY, chipProps }).map((c) => [c.kind, c.text])).toEqual([
       ['overdue', 'Overdue'], ['open', '2'], ['tag', '#vps'], ['prop', 'P1'], ['prop', '1h'], ['due', 'Due Wed'], ['deadline', 'Sat 3 Oct'],
     ]);
+  });
+
+  it('[UI-08] [UI-12] the overdue chip and an overdue due date are red, by core’s judgement', () => {
+    const tones = (task: Record<string, unknown>) => rowChips(task, { today: TODAY, chipProps: [] }).map((c) => `${c.kind} ${c.tone}`);
+    expect(tones({ status: 'open', do_date: '2026-09-20', due_date: '2026-09-20' })).toEqual(['overdue red', 'due red']);
+    expect(tones({ status: 'done', do_date: '2026-09-20', due_date: TODAY })).toEqual(['due plain']);
   });
 
   it('[UI-75] a yes/no chip shows the property’s name when yes, and nothing when no (ADR 071)', () => {
