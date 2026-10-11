@@ -248,6 +248,7 @@ Severity: **structural** = will spread or block Phase 4; **debt**; **minor**.
   - `today` rolls over with a fake clock;
   - an E2E test with `?today=` that checks the entry-row summary date;
   - a lint rule against `Date.now`/`new Date()` in `packages/ui/src` and in core outside `context.ts`.
+- **Status:** done, 2026-10-11 (ADR 072, ADR 073 units a–d): one `Clock` with a time zone and day start (`packages/core/src/clock.ts`), `?today=` moves now too, the date tests under three zones, one weekday, week-start default and `isIsoDate`, one module showing dates (`packages/ui/src/logic/format.ts`), today advancing on its own (`createTodayTick`). Status line added 2026-10-11 (it was missing).
 
 #### R-05 Raw-SQL detection is a string search over the filter's JSON, and it is wrong
 - **Severity:** debt. **This is a confirmed bug.**
@@ -549,6 +550,7 @@ Severity: **structural** = will spread or block Phase 4; **debt**; **minor**.
 - **Tests:**
   - core unit tests citing [UI-42], [UI-48], [PROP-18] and [CMD-27];
   - `newTaskPlan` equals what `createTaskInViewTx` stores.
+- **Status:** done, 2026-10-11, in five units: (1) ADR 074, grouping only by top-level task or a built-in date (`packages/core/src/grouping.ts`, [VIEW-18]); (2) ADR 068 decision 3 / Q10, one `newTaskPlan` for creating a task, `isDropTarget` and the editor (`packages/core/src/drop-rules.ts`, [DROP-08]), `matchingIds` exported, `dropRuleSamples`; (3) `viewCounts` (`packages/core/src/view-counts.ts`) and `paletteTasks`, `propertyUsage` already core's; (4) `entryPlacement` (`packages/core/src/placement.ts`), `destinationsOf` (`packages/core/src/destinations.ts`), `followRows` in `packages/ui/src/logic/rows.ts` (the selection after removal is presentation, Q16; R-27's `ListCursor` absorbs it); (5) the `storage-outside-core` signature catches typed and optional-chained calls, the dev seed asks `hasTasks`. The store calls no `storage.query`. Not done here: the linger state machine (already in `apps/app/src/linger.ts`, R-42) and `apps/*/src/**/*.test.ts` in vitest (R-30).
 
 #### R-16 ui/logic holds domain rules, against `packages/ui/src/index.ts:1-2` ("No business rules")
 - **Severity:** structural.

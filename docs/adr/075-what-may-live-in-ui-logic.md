@@ -1,0 +1,56 @@
+# 075. What may live in ui/logic
+
+- Status: accepted (by owner, 2026-10-11, in conversation: the test, the two signatures and the six moves in their order; overdue is core's, the completion list's limit of 12 stays in ui)
+- Date: 2026-10-11
+
+## Context
+
+`packages/ui/src/index.ts` says ui holds "no business rules", and `docs/architecture.md` §2 says `ui/logic` is presentation: "nothing that decides what gets stored or what a value means. If the agent or the phone would need it, it belongs in core." The review found that rule broken in several places (R-16), and the rule itself gives no test for the cases in between, so the same mistake keeps coming back: a function starts as "how the entry row shows something" and grows into "what Enter will save".
+
+What `ui/logic` holds today that decides something (checked against the code on 2026-10-11, after R-10 and ADR 071):
+
+- **The row edit's merge ([CMD-44], [UI-70]).** `supersedes` and `mergedValues` (`packages/ui/src/logic/quick-entry.ts:185-210`) decide what the summary says Enter will save. `editTaskInRowTx` (`packages/core/src/quick-entry.ts:354-391`) decides what is saved, with its own union of multi-select values. Two copies of one rule; they agree today by care, not by construction.
+- **Which values are the task's own.** `ownTints` (`quick-entry.ts:168`) and `rowChips`' `inherited` (`format.ts:104`) read `__own` columns by name. Since R-10 they are decoded by core, but the meaning ("own" vs "inherited") is read in ui.
+- **The completion list ([CMD-43]).** `completionAt` and `dateItems` (`quick-entry.ts:87-140`) decide which fields take values after `/field `, which dates are offered, which options match, and the limit of 12. The Phase 5 quick-add sheet ([UI-25]) needs the same list.
+- **Tag ranking ([CMD-34], ADR 038).** `ranked` and what several words add (`packages/ui/src/logic/tags.ts:8-50`) decide which tag Enter picks, so they decide a stored value.
+- **Overdue ([UI-08]).** `rowChips` (`format.ts:86`) decides "overdue" (`do_date < today` on an open task) and `formatDue` decides when a due date is overdue. The agent's `list_tasks` will need the same judgement.
+- **Help's example ([UI-71]).** `CreatingTasksHelp.vue` rebuilds the entry row's tinting and summary instead of reusing them, although [UI-71] promises "exactly as the entry row would".
+
+## Decision
+
+1. **The test.** Code belongs in core when it decides any of these:
+   - a value that is stored, or which one (what Enter, a pick or a drop will write);
+   - what a stored value means (own or inherited, overdue, which option a word names);
+   - which choices are offered for a value, and in what order, when the first one is what Enter takes.
+
+   `ui/logic` keeps how things are shown: text formats and wording of display-only text, tints and tones, chip shapes, positions and layout, key maps, list cursors and selection (Q16), timers for the UI, DOM and focus. Whenever a function in `ui/logic` would give the agent (`apps/agent`) or the phone a different answer from the desktop if they reimplemented it, it is in the wrong layer.
+2. **Moves, each its own unit with core unit tests:**
+   1. One merge: core `previewRowEdit(own, typed)` gives the fields the task will have; the entry row's summary and `editTaskInRowTx` both use it. Test: for generated own values and typed text, what `previewRowEdit` says equals what `editTaskInRowTx` stores (property test, [CMD-44]).
+   2. Own values: core `ownValues(task, schema)` returns the task's own values (built-ins and properties, decoded); `ownTints` and the chips' "inherited" read it and never name `__own`.
+   3. Completion: core `completionItems(text, caret, ctx)` gives the items (ids, labels, inserts, groups, order); ui keeps where the list is drawn and how a pick replaces the word. The limit of 12 is a display limit and stays in ui.
+   4. Tag ranking: core `rankTags(word, tags)` and `tagsToAdd(words, tags)`; ui's `tagPickerItems` turns them into picker items (labels, hints, "Create #…").
+   5. Overdue: core `isOverdue(task, today)` and `dueState(date, today)`; `rowChips` uses them for its tones.
+   6. Help: one `QuickEntryPreview.vue`, used by the entry row and Help (a component extraction; no layer change).
+3. **Guards.**
+   - `docs/architecture.md` §2 gets the test of decision 1 in place of its one line, and `packages/ui/src/index.ts`'s header points to it.
+   - A signature `own-column-in-ui`: `__own` named in `packages/ui/src` (after move 2 there are none).
+   - A signature `core-write-in-ui`: a call of a core write (`\w+Tx(` or `inTx(`) in `packages/ui/src` (none today; it stops the next merge copy from calling core's writer directly).
+   - The review checklist's item 2 ("Layer") names the test.
+
+## Where this lives
+
+`docs/architecture.md` §2 (the `ui/logic` contract) and new §1 rows: "A row edit's result" (`previewRowEdit`), "A task's own values" (`ownValues`), "Completion lists" (`completionItems`), "Tag ranking" (`rankTags`), "Overdue" (`isOverdue`). Spec IDs whose code moves, with their tests moving to core: [CMD-34], [CMD-43], [CMD-44], [UI-08], [UI-44], [UI-70], [UI-71]. No spec text changes: every move keeps behaviour.
+
+## Sync impact
+
+None: nothing written changes.
+
+## Consequences
+
+- The agent and the quick-add sheet reuse the same rules instead of copies.
+- `ui/logic` shrinks; core's quick-entry module grows past its size limit unless the moves land in their own modules (`packages/core/src/completion.ts`, `packages/core/src/row-edit.ts`).
+- Until the moves are done, the `own-column-in-ui` signature's count sits in the baseline and goes down with each one.
+
+## Revisit if
+
+A rule turns out to need DOM or layout to decide (then it stays in ui, and this ADR says so for that case).

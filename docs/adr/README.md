@@ -76,6 +76,7 @@
 | [072](072-next-week-follows-the-week-start.md) | "Next week" follows the week start: the pickers, the completion list, typed text and the filter | accepted |
 | [073](073-one-clock-for-today.md) | One clock for now, today and the start of a day; today advances on its own | accepted |
 | [074](074-views-group-by-top-level-task-or-a-built-in-date.md) | Views group by top-level task or a built-in date; core enforces it | accepted |
+| [075](075-what-may-live-in-ui-logic.md) | What may live in ui/logic: a test for core vs presentation, and the moves R-16 needs | accepted |
 
 ## Rules
 
