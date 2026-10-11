@@ -8,7 +8,8 @@ import { allProperties, type PropertyDef, type Schema, type SelectOptionDef } fr
 import type { Tx } from './tx';
 import { loadViews, type View } from './views';
 
-const find = (schema: Schema, key: string) => {
+/** The property with this key, flagged ones included ([PROP-22]); throws when there is none. */
+export const propertyByKey = (schema: Schema, key: string) => {
   const p = allProperties(schema).find((x) => x.key === key);
   if (!p) throw new CoreError(`There’s no property "${key}".`);
   return p;
@@ -25,7 +26,7 @@ export async function viewsUsing(ctx: CoreContext, key: string): Promise<View[]>
 export async function propertyUsage(
   ctx: CoreContext, schema: Schema, key: string,
 ): Promise<{ tasks: number; views: View[]; optionCounts: Record<string, number> }> {
-  const p = find(schema, key);
+  const p = propertyByKey(schema, key);
   const values = await ctx.storage.query<{ value: string }>({
     sql: `SELECT tp.value FROM task_prop tp JOIN task t ON t.id = tp.task_id
           WHERE tp.property_id = ? AND tp.isDeleted IS NOT 1 AND tp.value IS NOT NULL AND t.isDeleted IS NOT 1`,
@@ -63,7 +64,7 @@ export const keyTakeoverText = (newKey: string, views: readonly string[]): strin
  * Stored values are untouched: they reference the property's id ([DATA-22]).
  */
 export async function renamePropertyKeyTx(tx: Tx, ctx: CoreContext, schema: Schema, oldKey: string, newKey: string): Promise<void> {
-  const p = find(schema, oldKey);
+  const p = propertyByKey(schema, oldKey);
   if (newKey === oldKey) return;
   const problem = keyProblem(newKey);
   if (problem) throw new CoreError(`“${newKey}” can’t be a property key. ${problem}`);
@@ -102,7 +103,7 @@ export interface PropertyEdit {
 
 /** [PROP-02] Relabelling or reordering options keeps their ids, so no task value changes. */
 export async function updatePropertyTx(tx: Tx, ctx: CoreContext, schema: Schema, key: string, edit: PropertyEdit): Promise<void> {
-  const p = find(schema, key);
+  const p = propertyByKey(schema, key);
   const values: Record<string, string | number> = {};
   if (edit.name !== undefined) {
     if (!edit.name.trim()) throw new CoreError('A property needs a name.');
@@ -167,7 +168,7 @@ function convert(p: PropertyDef, to: PropertyDef['type'], v: unknown): unknown {
  * whose raw SQL may change meaning. Null when the type doesn't change (nothing to preview).
  */
 export async function previewTypeChange(ctx: CoreContext, schema: Schema, key: string, to: PropertyDef['type']) {
-  const p = find(schema, key);
+  const p = propertyByKey(schema, key);
   if (p.type === to) return null;
   const rows = await propertyValues(ctx, p);
   const failures = rows.filter((r) => convert(p, to, JSON.parse(r.value as string)) === undefined).length;
@@ -184,7 +185,7 @@ export async function previewTypeChange(ctx: CoreContext, schema: Schema, key: s
 export async function changePropertyTypeTx(
   tx: Tx, ctx: CoreContext, schema: Schema, key: string, to: PropertyDef['type'], o: { convert?: boolean } = {},
 ): Promise<{ converted: number; orphaned: number }> {
-  const p = find(schema, key);
+  const p = propertyByKey(schema, key);
   if (p.type === to) return { converted: 0, orphaned: 0 };
   if (!isSafeTypeChange(p.type, to) && !o.convert) throw new CoreError(`Changing ${p.name} from ${p.type} to ${to} needs “convert values”.`);
   let converted = 0;
@@ -208,7 +209,7 @@ export async function changePropertyTypeTx(
 
 /** Soft-deletes the property and clears its values. Views that use it are left for repair. */
 export async function deletePropertyTx(tx: Tx, ctx: CoreContext, schema: Schema, key: string): Promise<void> {
-  const p = find(schema, key);
+  const p = propertyByKey(schema, key);
   const rows = await ctx.storage.query<{ id: string }>({ sql: 'SELECT id FROM task_prop WHERE property_id = ? AND isDeleted IS NOT 1', params: [p.id] });
   for (const r of rows) await tx.update('task_prop', r.id, { isDeleted: 1 });
   await tx.update('property_def', p.id, { isDeleted: 1 });

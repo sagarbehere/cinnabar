@@ -29,7 +29,7 @@ const byTitle = async () => {
   if (!r.ok) throw new Error(r.error.message);
   const s = await t.schema();
   let id = '';
-  await inTx(t.ctx, async (tx) => void (id = await createViewTx(tx, t.ctx, s, { name: 'Mentions the bank', filter: r.filter })));
+  await inTx(t.ctx, async (tx) => void (id = await createViewTx(tx, t.ctx, s, { pinned: true, name: 'Mentions the bank', filter: r.filter })));
   return id;
 };
 const ownInbox = async (id: string) => (await readTask(t, id)).inbox__own;

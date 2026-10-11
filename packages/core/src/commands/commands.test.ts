@@ -198,7 +198,7 @@ describe('renaming onto a key views still use (ADR 069)', () => {
     await addMockProperties(t);
     let viewId = '';
     await inTx(t.ctx, async (tx) => {
-      viewId = await createViewTx(tx, t.ctx, await t.schema(), { name: 'Long ones', filter: { sql: 'estimate > 30' }, chip_props: [] });
+      viewId = await createViewTx(tx, t.ctx, await t.schema(), { pinned: true, name: 'Long ones', filter: { sql: 'estimate > 30' }, chip_props: [] });
     });
     await run('property.delete', { key: 'estimate' });
     expect(viewNeedsRepair(await t.schema(), await getView(t.ctx, viewId))).toBe(true);
@@ -329,7 +329,7 @@ describe('task commands', () => {
     await inTx(t.ctx, async (tx) => {
       const filter = parseFilter('priority = P2 & #work', schema.filter);
       if (!filter.ok) throw new Error('bad filter');
-      viewId = await createViewTx(tx, t.ctx, schema, { name: 'P2 work', filter: filter.filter });
+      viewId = await createViewTx(tx, t.ctx, schema, { pinned: true, name: 'P2 work', filter: filter.filter });
     });
     const p1 = values('Fix gutter priority P1 #home');
     await run('task.new', { title: p1.title, values: p1.values }, { view: (await getView(t.ctx, viewId)) as View });
@@ -492,7 +492,7 @@ describe('task commands', () => {
     // Made as the app makes a view (pattern G): an id the stand-in accepted wasn't one Evolu would.
     let deadlines = '';
     await inTx(t.ctx, async (tx) => {
-      deadlines = await createViewTx(tx, t.ctx, await t.schema(), { name: 'Deadlines ≤ 7 days', filter: { field: 'deadline', op: 'within', value: { rel: { nextDays: 7 } } } as Filter });
+      deadlines = await createViewTx(tx, t.ctx, await t.schema(), { pinned: true, name: 'Deadlines ≤ 7 days', filter: { field: 'deadline', op: 'within', value: { rel: { nextDays: 7 } } } as Filter });
     });
     const targets = await moveToTargets({ ...ctx, selection: [x] });
     expect(targets.tasks.map((r) => r.title)).toEqual(['Project']);
@@ -507,6 +507,16 @@ describe('task commands', () => {
 });
 
 describe('view commands', () => {
+  it('[VIEW-16] a view made in the app starts in the sidebar: New view and Pin as view', async () => {
+    const events = await run('view.save', { view: { name: 'Errands', filter: { all: [] } } });
+    const created = events.find((e) => e.type === 'created') as { id: string };
+    expect((await getView(t.ctx, created.id)).pinned).toBe(true);
+    const task = await t.task({ title: 'Garden' });
+    let pinned = '';
+    await inTx(t.ctx, async (tx) => void (pinned = await pinTaskAsViewTx(tx, t.ctx, await t.schema(), task, null)));
+    expect((await getView(t.ctx, pinned)).pinned).toBe(true);
+  });
+
   it('[VIEW-16] Unpin from sidebar and Pin to sidebar toggle a view, undoably', async () => {
     const task = await t.task({ title: 'Garden' });
     let id = '';

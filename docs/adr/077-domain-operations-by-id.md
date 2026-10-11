@@ -46,6 +46,32 @@ Filled in as each unit lands.
 - **Unit (c), `moveTasks`, `moveToView`, `deleteTasks` (2026-10-11).** In `packages/core/src/operations/tasks.ts`. `moveToView` refuses a view that can't take tasks before writing anything (R5, [DROP-07], [PROP-18]), then applies its rules (`applyViewToTasksTx`). `deleteTasks` deletes only the tasks without a selected ancestor and counts the subtasks that went with them (R7, [CMD-23]). `moveTasks` moves each task to the same parent and position: it can't chain several tasks one after another, because a `Tx` doesn't see its own writes (R-49 rewrites order keys). `task.moveTo`, `task.delete`, ↑/↓ (`task.moveUp`/`task.moveDown`) and `task.dropOnTask` call them; the last two keep their placement rule (R8, decision 4) and write through `moveTasks`. Tests: `packages/core/src/operations/tasks.test.ts` ([TREE-02], [TREE-04], [TREE-07], [CMD-11], [DROP-07], [CMD-23], [TREE-13]).
 - **Unit (d), `changeTags`, `changeOption`, `updateTask` (2026-10-11).** In `packages/core/src/operations/tasks.ts`. Each call takes one kind of change (`add`, `remove`, `toggle`, or for tags `set`), so a caller can't send two that disagree. One `listAfter` holds R6 for tags and options alike: `add` merges, `remove` takes out, `toggle` adds the item, or removes it from every task when all of them have it ([CMD-25], [CMD-34]). `changeLists` skips a task whose list wouldn't change (§4 rule 1; before, a toggle touched every selected task). `changeOption` refuses a property that isn't a multi-select. `updateTask` changes one task's title, notes, dates, do time, own Inbox and Someday (null inherits again) and properties. It refuses `status` and any field it doesn't know, before anything is written ([AGENT-12]; the agent's input isn't typed), and stores empty notes as none. The `update` helper in `packages/core/src/commands/defaults.ts` runs it for each selected task as one undo step: `task.rename` without fields, the date commands, `task.setNotes`, `task.markProcessed`, `task.setFlag` and a property's value. `task.setTags` calls `changeTags` and a multi-select toggle calls `changeOption`. `tx-call-in-command` went from 35 to 25. Still counted: the row edit (`editTaskInRowTx`), indent and outdent, and the view, Trash, tag-settings, property and settings commands (unit e proposes how they leave the count). Tests: `packages/core/src/operations/tasks.test.ts` ([CMD-25], [CMD-34], [AGENT-12]); the command test for [CMD-25] moved there.
 
+- **Unit (e), `renamePropertyKey` and `pinned` (2026-10-11).** `renamePropertyKey(tx, ctx, schema, { id, key, confirmed? })` in `packages/core/src/operations/properties.ts` holds R9. When views already use the new key and `confirmed` isn't given, it writes nothing and returns `{ needsConfirmation: { views } }` ([PROP-24]). It finds the property among `allProperties`, so a property flagged for a reserved key can still be renamed ([PROP-22]). `property.rename` turns the result into ADR 069's question. Undo ignores the empty step (`UndoStack.push`). N3: `createViewTx` takes `ViewInput & { pinned: boolean }`, so `pinned` is required and so no caller gets a default. `view.save` and `pinTaskAsViewTx` pass `true`, and the agent's `create_view` will pass what it was asked ([AGENT-13], added to `docs/spec/agent-api.md` with this unit; [VIEW-16] says the app's views start in the sidebar). `propertyByKey` (`packages/core/src/properties.ts`) is the one lookup by key, which the command also uses. Tests: `packages/core/src/operations/properties.test.ts` ([PROP-05], [PROP-24], [VIEW-16], [AGENT-13]); the app's side in `packages/core/src/commands/commands.test.ts` ([VIEW-16]).
+
+## Proposed (2026-10-11, unit e): how the remaining writes leave the count
+
+- Status: **proposed**, waiting for the owner. Nothing below is built.
+
+After unit (e), `tx-call-in-command` is 24. These are the writes, by command file:
+
+| Area | `…Tx` a command still calls |
+|---|---|
+| Views and the sidebar (`defaults.ts`) | `createViewTx`, `updateViewTx`, `deleteViewTx`, `resetViewTx`, `restoreBuiltinViewsTx`, `pinTaskAsViewTx`, `createSidebarGroupTx` (2 calls) |
+| Tasks (`defaults.ts`) | `indentTx`, `outdentTx`, `editTaskInRowTx` (the row edit, [CMD-44]) |
+| Tags and settings (`defaults.ts`) | `renameTagTx`, `deleteTagTx`, `setInheritedTx`, `setWeekStartTx` |
+| Properties (`commands/properties.ts`) | `createPropertyTx`, `updatePropertyTx`, `changePropertyTypeTx`, `deletePropertyTx` |
+| The Trash (`commands/trash.ts`) | `restoreTaskTx` (2 calls), `purgeTaskTx`, `emptyTrashTx` |
+| Import (`commands/import.ts`) | `importDataTx` |
+
+None of these commands adds a rule of its own around the write: each `…Tx` already holds its checks (a view's, ADR 076; a property's, ADR 069; a tag's, ADR 038). So what is left is a choice of shape, not rules to move.
+
+**Proposal: every write a command makes is an operation, and the count goes to zero.**
+1. Each of these functions moves into `packages/core/src/operations/` (`views.ts`, `properties.ts`, `tags.ts`, `settings.ts`, `trash.ts`, and `tasks.ts` for indent, outdent and the row edit), named as an operation (`createView`, `restoreTasks`, …) with ids in an `input` object. It moves rather than gets wrapped, so there is one entry point per write and no second name. Their other callers (the seed, other core code, tests) follow, and the type checker lists them. Code that moves meets every rule (§6), so some of it gets split on the way: `views.ts` is over its size limit today, and moving the view writes out pays part of that down.
+2. Once the count is zero, the signature becomes a plain rule with no baseline: a command never calls a `…Tx` function. The agent's tools (Phase 4) call operations only, which is what [AGENT-04] will say in unit (f).
+3. Three units, one per area, each with its own review: (e2) views and the sidebar; (e3) properties, tags and settings; (e4) the Trash, import, indent/outdent and the row edit.
+
+**The alternative, which I don't recommend:** thin operations that call the `…Tx` functions. The count reaches zero sooner and nothing moves. But every write would then have two public names, and nothing would stop a tool from calling the `…Tx` one, which is the gap R-20 closes.
+
 ## Sync impact
 
 None on stored data. The operations write what the commands write today. R4 changes only who decides: core requires the choice.

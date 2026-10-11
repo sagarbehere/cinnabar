@@ -17,6 +17,16 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-11: ADR 077 unit (e), renaming a key and pinning a new view (R-20)
+
+- **Issue:** "a view made in the app starts in the sidebar" was nowhere in the spec. It lived only in `createViewTx`'s default (`pinned === false ? 0 : 1`), so a caller that left `pinned` out, as the agent would, pinned a view on every device's shared sidebar (N3). Making the field required showed 31 callers, all tests but two, that had relied on the default without saying so.
+  - **Class:** a behaviour carried by a parameter's default and by no spec rule. It is the same class as unit (b)'s `completeTaskTx` default, for a different field.
+  - **Guidance change:** `pinned` is required on creation; [VIEW-16] says the app's views start in the sidebar, and [AGENT-13] says the agent's don't unless asked. Habit, adding to unit (b)'s: when a write has a default, look for the spec rule that says so. If there is none, the default is a decision nobody made: make the field required and write the rule.
+- **Issue:** the type change added two lines to `packages/core/src/views.ts`, which is over its size limit, and `arch:check` refused it.
+  - **Class:** none new: the ratchet did its job.
+  - **Guidance change:** none. The type is inline and one line was joined. Moving the view writes out of `views.ts` (the unit (e) proposal) would pay the file's debt down.
+- **Commit:** this unit's commit (ADR 077 unit e).
+
 ## 2026-10-11: ADR 077 unit (d), tags, options and field updates as operations (R-20)
 
 - **Issue:** the `[CMD-25]` toggle wrote every selected task, the ones that already had the tag included: it rewrote the same tag list and touched `updated_by`, against `docs/architecture.md` §4 rule 1. Seen while moving the rule into `changeTags`. The two copies of the rule (tags in `task.setTags`, options in `task.setProperty`) were written side by side, each with its own `allHave`.

@@ -20,7 +20,7 @@ describe('maintenance (ADR 057)', () => {
     const t = createTestCore();
     await ensureBuiltinViews(t.ctx);
     let old = '';
-    await inTx(t.ctx, async (tx) => void (old = await createViewTx(tx, t.ctx, await t.schema(), { name: 'Old built-in', filter: { all: [] } })));
+    await inTx(t.ctx, async (tx) => void (old = await createViewTx(tx, t.ctx, await t.schema(), { pinned: true, name: 'Old built-in', filter: { all: [] } })));
     await t.storage.mutate([{ type: 'update', table: 'view', id: old, values: { is_builtin: 1 } }]); // as an older version wrote it
     expect((await maintenance(t.ctx)).retiredViews).toBe(1);
     expect((await maintenance(t.ctx)).retiredViews).toBe(0);

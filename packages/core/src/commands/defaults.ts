@@ -345,7 +345,7 @@ export function createDefaultRegistry(): CommandRegistry {
       let created = '';
       await undoable(ctx, id ? 'Edit view' : 'New view', async (tx) => {
         if (id) await updateViewTx(tx, ctx.core, schema, id, view);
-        else created = await createViewTx(tx, ctx.core, schema, view);
+        else created = await createViewTx(tx, ctx.core, schema, { ...view, pinned: true }); // the app pins what it creates (N3)
       });
       if (created) ctx.notify({ type: 'created', id: created });
     },

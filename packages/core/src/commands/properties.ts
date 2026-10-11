@@ -1,7 +1,6 @@
 // Settings → Properties' commands ([PROP-01]–[PROP-24]): create, edit, rename (ADR 069 asks first when views still use the new key), change type, delete.
-import {
-  changePropertyTypeTx, deletePropertyTx, keyTakeoverText, renamePropertyKeyTx, updatePropertyTx, viewsTakingKey, type PropertyEdit,
-} from '../properties';
+import { renamePropertyKey, type RenamedKey } from '../operations/properties';
+import { changePropertyTypeTx, deletePropertyTx, keyTakeoverText, propertyByKey, updatePropertyTx, type PropertyEdit } from '../properties';
 import type { PropertyDef } from '../query';
 import { createPropertyTx, type NewProperty } from '../tasks';
 import { ui, type Add } from './kit';
@@ -31,11 +30,12 @@ export function addPropertyCommands(add: Add): void {
     title: 'Rename property key',
     palette: false,
     run: async (ctx, { key, newKey, confirmed }) => {
-      // [PROP-24] Views left using the new key would start reading this property: say so first (ADR 069).
-      const views = confirmed || newKey === key ? [] : await viewsTakingKey(ctx.core, newKey);
-      if (views.length) return ui(ctx).confirmKeyTakeover({ key, newKey, text: keyTakeoverText(newKey, views) });
       const schema = await ctx.schema();
-      await undoable(ctx, 'Rename key', (tx) => renamePropertyKeyTx(tx, ctx.core, schema, key, newKey));
+      const { id } = propertyByKey(schema, key);
+      let result = { renamed: true } as RenamedKey;
+      await undoable(ctx, 'Rename key', async (tx) => void (result = await renamePropertyKey(tx, ctx.core, schema, { id, key: newKey, confirmed })));
+      // [PROP-24] Core needs a yes before views start reading this property: the app asks, and the answer runs this again.
+      if ('needsConfirmation' in result) return ui(ctx).confirmKeyTakeover({ key, newKey, text: keyTakeoverText(newKey, result.needsConfirmation.views) });
     },
   });
   add<{ key: string; type: PropertyDef['type']; convert?: boolean }>({

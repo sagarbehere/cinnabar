@@ -106,7 +106,7 @@ describe('built-in views', () => {
     const mine = customView('open & do in this_week');
     let myId = '';
     await inTx(t.ctx, async (tx) => {
-      myId = await createViewTx(tx, t.ctx, await t.schema(), { name: 'This week', filter: mine.filter });
+      myId = await createViewTx(tx, t.ctx, await t.schema(), { pinned: true, name: 'This week', filter: mine.filter });
     });
     const before = await loadViews(t.ctx);
     expect(await retireOldBuiltinViews(t.ctx)).toBe(1);
@@ -313,7 +313,7 @@ describe('views', () => {
   it('[VIEW-07] only the list layout can be chosen in v1', async () => {
     const t = createTestCore();
     const s = await t.schema();
-    await expect(inTx(t.ctx, async (tx) => void (await createViewTx(tx, t.ctx, s, { name: 'Board', filter: { all: [] }, layout: 'board', layout_opts: { column_prop: 'status' } })))).rejects.toThrow(/Only the list layout/);
+    await expect(inTx(t.ctx, async (tx) => void (await createViewTx(tx, t.ctx, s, { pinned: true, name: 'Board', filter: { all: [] }, layout: 'board', layout_opts: { column_prop: 'status' } })))).rejects.toThrow(/Only the list layout/);
     await ensureBuiltinViews(t.ctx);
     const today = await getView(t.ctx, builtinViewId(t.ctx, 'today'));
     await expect(inTx(t.ctx, (tx) => updateViewTx(tx, t.ctx, s, today.id, { ...today, group_by: groupingOf(today), layout: 'calendar', layout_opts: { date_field: 'do_date' } }))).rejects.toThrow(/Only the list layout/);
@@ -392,7 +392,7 @@ describe('[VIEW-18] what a view may be grouped by', () => {
     const s = await t.schema();
     for (const field of ['priority', 'title']) {
       const input: ViewInput = { name: 'Odd', filter: { all: [] }, group_by: grouped(field) };
-      await expect(inTx(t.ctx, async (tx) => void (await createViewTx(tx, t.ctx, s, input)))).rejects.toThrow(NOT_ALLOWED);
+      await expect(inTx(t.ctx, async (tx) => void (await createViewTx(tx, t.ctx, s, { ...input, pinned: true })))).rejects.toThrow(NOT_ALLOWED);
       const today = await builtin('today');
       await expect(inTx(t.ctx, (tx) => updateViewTx(tx, t.ctx, s, today.id, { ...input, name: today.name }))).rejects.toThrow(NOT_ALLOWED);
     }
@@ -415,7 +415,7 @@ describe('[VIEW-18] what a view may be grouped by', () => {
     expect(groupFieldOf(await builtin('upcoming'))).toBe('do_date');
     for (const field of ['do_date', 'due_date', 'deadline'] as const) {
       let id = '';
-      await inTx(t.ctx, async (tx) => void (id = await createViewTx(tx, t.ctx, s, { name: field, filter: { all: [] }, group_by: { by: 'field', field } })));
+      await inTx(t.ctx, async (tx) => void (id = await createViewTx(tx, t.ctx, s, { pinned: true, name: field, filter: { all: [] }, group_by: { by: 'field', field } })));
       expect(groupFieldOf(await getView(t.ctx, id))).toBe(field);
     }
   });

@@ -70,7 +70,7 @@ describe('Help → Creating tasks', () => {
     if (!parsed.ok) throw new Error(parsed.error.message);
     let viewId = '';
     await inTx(t.ctx, async (tx) => {
-      viewId = await createViewTx(tx, t.ctx, schema, { name: 'Work P1', filter: parsed.filter });
+      viewId = await createViewTx(tx, t.ctx, schema, { pinned: true, name: 'Work P1', filter: parsed.filter });
     });
     const ctx = { core: t.ctx, undo: new UndoStack(), selection: [], editing: false, view: await getView(t.ctx, viewId), schema: () => loadSchema(t.ctx) };
     await createDefaultRegistry().run('task.new', ctx, { title: 'Draft the plan' });

@@ -117,7 +117,7 @@
   "owner/tx-call-in-command": {
     "packages/core/src/commands/defaults.ts": 15,
     "packages/core/src/commands/import.ts": 1,
-    "packages/core/src/commands/properties.ts": 5,
+    "packages/core/src/commands/properties.ts": 4,
     "packages/core/src/commands/trash.ts": 4
   },
   "stylelint/declaration-block-single-line-max-declarations": {

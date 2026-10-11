@@ -167,7 +167,7 @@ describe('leaving the Inbox through fields', () => {
 
   it('[CMD-20] a new task in a view that can’t hold tasks goes to the Inbox, and says so', async () => {
     let id = '';
-    await inTx(t.ctx, async (tx) => void (id = await createViewTx(tx, t.ctx, await t.schema(), { name: 'Mentions the bank', filter: parseText('open & title contains "bank"') })));
+    await inTx(t.ctx, async (tx) => void (id = await createViewTx(tx, t.ctx, await t.schema(), { pinned: true, name: 'Mentions the bank', filter: parseText('open & title contains "bank"') })));
     const byTitle = await getView(t.ctx, id);
     await run('task.new', { title: 'Call the plumber' }, { view: byTitle });
     expect(await inInbox(lastCreated().id)).toBe(true);
@@ -177,7 +177,7 @@ describe('leaving the Inbox through fields', () => {
 
   it('[CMD-20] [CMD-22] so does N on a top-level task there (it used to skip the Inbox)', async () => {
     let id = '';
-    await inTx(t.ctx, async (tx) => void (id = await createViewTx(tx, t.ctx, await t.schema(), { name: 'Mentions the bank', filter: parseText('open & title contains "bank"') })));
+    await inTx(t.ctx, async (tx) => void (id = await createViewTx(tx, t.ctx, await t.schema(), { pinned: true, name: 'Mentions the bank', filter: parseText('open & title contains "bank"') })));
     const first = await t.task({ title: 'Pay the bank' });
     await run('task.newBelow', { title: 'Call the bank' }, { view: await getView(t.ctx, id), selection: [first] });
     expect(await inInbox(lastCreated().id)).toBe(true);

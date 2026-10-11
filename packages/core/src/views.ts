@@ -425,8 +425,11 @@ async function nextViewOrder(ctx: CoreContext): Promise<string> {
   return generateKeyBetween(row?.k ?? null, null);
 }
 
-/** Creates a view. New views show the properties marked "show as chip" ([PROP-13]). */
-export async function createViewTx(tx: Tx, ctx: CoreContext, schema: Schema, v: ViewInput): Promise<string> {
+/**
+ * Creates a view. New views show the properties marked "show as chip" ([PROP-13]). `pinned` is
+ * required: the app pins what it creates, the agent only when asked (N3, [AGENT-13], ADR 077).
+ */
+export async function createViewTx(tx: Tx, ctx: CoreContext, schema: Schema, v: ViewInput & { pinned: boolean }): Promise<string> {
   checkView(schema, v);
   return tx.insert('view', {
     name: v.name.trim(),
@@ -440,7 +443,7 @@ export async function createViewTx(tx: Tx, ctx: CoreContext, schema: Schema, v: 
     hierarchy_mode: v.hierarchy_mode ?? 'context',
     chip_props: JSON.stringify(v.chip_props ?? schema.properties.filter((p) => p.show_as_chip).map((p) => p.key)),
     drop_rules: JSON.stringify(v.drop_rules ?? []),
-    pinned: v.pinned === false ? 0 : 1,
+    pinned: v.pinned ? 1 : 0,
     sidebar_group_id: v.sidebar_group_id ?? null,
     order_key: await nextViewOrder(ctx),
     is_builtin: 0,
@@ -488,7 +491,7 @@ export async function pinTaskAsViewTx(tx: Tx, ctx: CoreContext, schema: Schema, 
     icon: 'project',
     filter: { all: [seedFilter({ key: 'pinned', filter: 'open' }), { under: taskId }] },
     group_by: null,
-    sidebar_group_id: groupId,
+    sidebar_group_id: groupId, pinned: true,
   });
 }
 
