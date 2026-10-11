@@ -1,6 +1,6 @@
 // [UI-72] Toasts (ADR 060): what is showing, how long it stays, and when its Undo no longer applies.
 // Pure: the timers are injected, and `Toast.vue` only reports the pointer and focus.
-import { TOAST_MS } from './timing';
+import { TOAST_MS, type Timers } from './timing';
 
 export interface ToastState {
   message: string;
@@ -9,19 +9,12 @@ export interface ToastState {
   undoVersion?: number;
 }
 
-export interface ToastTimers {
-  set(fn: () => void, ms: number): unknown;
-  clear(handle: unknown): void;
-}
-
-/** The browser's timers, for the app; tests pass fake ones. */
-export const windowTimers: ToastTimers = { set: (fn, ms) => setTimeout(fn, ms), clear: (h) => clearTimeout(h as ReturnType<typeof setTimeout>) };
 
 /** What holds a toast in place: the pointer over it, keyboard focus inside it. */
 export type ToastHold = 'pointer' | 'focus';
 
 /** `version`: the undo history's version now (`UndoStack.version`), stamped on an Undo toast when shown. */
-export function createToasts(o: { timers: ToastTimers; version: () => number; changed: (toast: ToastState | null) => void }) {
+export function createToasts(o: { timers: Timers; version: () => number; changed: (toast: ToastState | null) => void }) {
   let current: ToastState | null = null;
   let timer: unknown = null;
   const holds = new Set<ToastHold>();

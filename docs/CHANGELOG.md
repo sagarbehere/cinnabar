@@ -28,6 +28,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - Date pickers (do date, due date, deadline and date properties) have a month calendar. Click a day, or press Tab to move into the calendar and use the arrow keys, PageUp/PageDown (month) and Home/End (week), then Enter. A date you type shows in the calendar. Weeks start on the day set in Settings.
 
 ### Changed
+- The app moves to the new day on its own: left open past midnight, it shows the new date, the new Today list and its counts within a minute, or as soon as you bring its window back. Before, it stayed on yesterday until something changed.
 - "Next week" now means the first day of next week by your week-start setting, everywhere (ADR 072): the date pickers' Next week, the Next week item in the entry row's date list (which now types `next week`), and typed "next week", as the filter's `next_week` already did. With weeks starting on Sunday, Next week on a Saturday is the next day, not the Monday after. Typed "last week" gives the first day of last week. Other phrases ("tomorrow", "next fri", "next month") read as before.
 - Completing a task that has open subtasks asks first (ADR 044): "Complete “Plan trip” and its 4 open subtasks?" with Complete all (Enter), Only this one (O) and Cancel (Esc). With several tasks selected it asks once for all of them. Tasks without open subtasks still complete at once, and reopening never asks.
 - The command "Set any property…" (`.`) is now called "Set property…".

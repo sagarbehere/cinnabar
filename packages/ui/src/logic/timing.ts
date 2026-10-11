@@ -31,3 +31,39 @@ export const QUEUE_WATCHDOG_MS = 10_000;
 
 /** [UI-72] How long a toast stays, and how long it stays again once the pointer and focus have left it (Q9, ADR 060). */
 export const TOAST_MS = 6_000;
+
+/** Timers that can be injected: the browser's in the app, fake ones in tests. */
+export interface Timers {
+  set(fn: () => void, ms: number): unknown;
+  clear(handle: unknown): void;
+}
+
+/** The browser's timers, for the app; tests pass fake ones. */
+export const windowTimers: Timers = { set: (fn, ms) => setTimeout(fn, ms), clear: (h) => clearTimeout(h as ReturnType<typeof setTimeout>) };
+
+/** [DATA-03] How often the app asks the clock whether today has changed (ADR 073). */
+export const TODAY_CHECK_MS = 60_000;
+
+/**
+ * [DATA-03] ADR 073: today advances on its own. `check()` asks the clock for today, every
+ * `TODAY_CHECK_MS` and whenever the app calls it (the window shown again); `changed` runs only when
+ * the date differs from the last one seen, so a refresh happens once a day, not once a minute.
+ */
+export function createTodayTick(o: { timers: Timers; today: () => string; changed: (today: string) => void }) {
+  let last = o.today();
+  let handle: unknown;
+  const check = () => {
+    const today = o.today();
+    if (today === last) return;
+    last = today;
+    o.changed(today);
+  };
+  const schedule = () => {
+    handle = o.timers.set(() => {
+      check();
+      schedule();
+    }, TODAY_CHECK_MS);
+  };
+  schedule();
+  return { check, stop: () => o.timers.clear(handle) };
+}

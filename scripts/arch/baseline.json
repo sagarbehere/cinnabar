@@ -59,7 +59,7 @@
     "packages/ui/src/components/ViewEditor.vue": 352
   },
   "eslint/max-lines-per-function": {
-    "apps/app/src/store.ts": 1276,
+    "apps/app/src/store.ts": 1275,
     "packages/core/src/commands/defaults.ts": 412,
     "packages/core/src/quick-entry.ts": 142,
     "packages/filter/src/compile.ts": 6,

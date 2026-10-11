@@ -21,6 +21,7 @@ import {
 } from '@cinnabar/ui';
 import { computed, reactive, shallowRef, watch } from 'vue';
 import { trackChanges } from './changes';
+import { watchToday } from './today';
 import { exposeQueueHold } from './dev';
 import { dragOver, dragView as drawDrag, endDrag, startDrag, type DragDeps, type DragPoint, type DragState } from './drag';
 import { problemReporter } from './errors';
@@ -315,6 +316,7 @@ export async function createAppStore(o: AppOptions) {
   // [SYNC-03] ADR 057: the storage's change signal is the one trigger for a refresh (`changes.ts`).
   const changes = trackChanges({ post, refresh, maintenance: () => maintenance(core) });
   o.storage.onChange(changes.changed);
+  watchToday(o.clock, () => post(refresh, 'Show the new day')); // [DATA-03] ADR 073: a new day refreshes everything that depends on it
 
   // ---------------------------------------------------------------- derived for rendering
 
@@ -1652,14 +1654,13 @@ export async function createAppStore(o: AppOptions) {
     const t = detailTask.value;
     const s = schema.value;
     if (!t || !s) return null;
-    const ago = formatAgo(String(t.updated_at), o.clock.now());
     const who = String(t.updated_by ?? '');
-    const created = formatShortDate(localIsoDate(String(t.created_at), o.clock.timeZone), state.today); // [UI-05] in the clock's zone
     return {
       task: {
         id: t.id, title: String(t.title), notes: (t.notes as string | null) ?? null, status: String(t.status), do_date: (t.do_date as string | null) ?? null,
         due_date: (t.due_date as string | null) ?? null, deadline: (t.deadline as string | null) ?? null, tags: (t.tags as string[]) ?? [],
-        footer: `Created ${created} · updated by ${who === 'hermes' ? 'Hermes' : who} ${ago}`,
+        // [UI-05] the created date in the clock's zone
+        footer: `Created ${formatShortDate(localIsoDate(String(t.created_at), o.clock.timeZone), state.today)} · updated by ${who === 'hermes' ? 'Hermes' : who} ${formatAgo(String(t.updated_at), o.clock.now())}`,
         // [UI-44] where inherited values come from
         inherited: Object.fromEntries(DATE_FIELDS.flatMap((f) => {
           const from = t[`${f}__from`] as string | null | undefined;

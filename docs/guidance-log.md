@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-11: ADR 073 unit d, today advances on its own
+
+- **Issue:** "today" was read only when the list refreshed, and the list refreshed only on a change to the data, so an app left open overnight stayed on yesterday (R-04; ADR 035 decision 5 needs it for Phase 4).
+  - **Class:** a value derived from time treated like a value derived from data, refreshed only by the data's trigger.
+  - **Guidance change:** a second refresh trigger, the new day (`createTodayTick`), posted to the same queue as every other refresh and named beside the change signal in `docs/architecture.md` ("React to data changes"); the injected timers moved from `toast.ts` to `timing.ts`, with one `fakeTimers` for tests. Habit: for anything shown that depends on the clock, ask what makes it change when only time passes.
+- **Commit:** this unit's commit (ADR 073 unit d).
+
 ## 2026-10-11: ADR 073 unit c, one module for showing dates
 
 - **Issue:** the header formatted its date with `toLocaleDateString('en-GB')`, the detail pane faked a short date by cutting the weekday off a long one, "N ago" was written inline in the store, the bulk pane showed "Sun 27 Sep" where the detail pane said "Today", and the settings had their own weekday names (R-04). Two of these were also wrong: the detail pane's "Created" date was the first ten characters of a UTC instant (a task created at 01:00 in Kolkata showed the day before), and the Trash's "Today 14:05" read the host's zone.
