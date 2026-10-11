@@ -1,8 +1,7 @@
 <script setup lang="ts">
 // Edits one custom property value, by type. Selects open the picker; others edit in place.
-import { parseDuration } from '@cinnabar/core';
+import { formatDuration, parseDuration } from '@cinnabar/filter';
 import { ref, watch } from 'vue';
-import { formatDuration } from '../logic/format';
 import { useKeyHint } from '../logic/key-hints';
 
 export interface PropertyField {

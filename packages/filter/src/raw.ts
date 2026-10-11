@@ -8,7 +8,7 @@ export type RawValue =
   | { kind: 'word'; v: string }
   | { kind: 'id'; v: string }
   | { kind: 'number'; v: number }
-  | { kind: 'duration'; minutes: number }
+  | { kind: 'duration'; text: string }
   | { kind: 'date'; v: string }
   | { kind: 'time'; v: string }
   | { kind: 'bool'; v: boolean }

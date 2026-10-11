@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   CREATING_HELP_EDITING, CREATING_HELP_ENTRY, CREATING_HELP_VIEW, CREATING_HELP_EXAMPLE, CREATING_HELP_VALUES, helpCodes, type ValueKind,
 } from './creating-help';
-import { parseDatePhrase, parseDuration } from './dates';
+import { parseDuration } from '@cinnabar/filter';
+import { parseDatePhrase } from './dates';
 import { parseQuickEntry } from './quick-entry';
 import { tagProblem } from './tasks';
 import { parseFilter } from '@cinnabar/filter';

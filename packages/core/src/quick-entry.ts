@@ -1,8 +1,8 @@
 // [CMD-36]–[CMD-40] Quick entry (ADR 039): tags, dates and properties typed or dictated with a new
 // task's title. Pure: text in, title + fields + spans out. One parser for every device.
-import { builtinName, DATE_FIELDS, FLAG_FIELDS, isDateField, isFlagField } from '@cinnabar/filter';
+import { builtinName, DATE_FIELDS, FLAG_FIELDS, isDateField, isFlagField, parseDuration } from '@cinnabar/filter';
 import type { CoreContext } from './context';
-import { parseDatePhrase, parseDuration } from './dates';
+import { parseDatePhrase } from './dates';
 import { getTask, type PropertyDef, type Schema } from './query';
 import { setFlagTx, setPropertyTx, setTagsTx, tagProblem, tagsOf, updateTaskTx, type NewTask, type TaskPatch } from './tasks';
 import type { Tx } from './tx';

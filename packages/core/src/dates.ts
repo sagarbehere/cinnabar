@@ -2,15 +2,6 @@
 // quick entry ([CMD-39]).
 import { casual } from 'chrono-node';
 
-/**
- * [CMD-39] [PROP-20] A duration in minutes: `15m`, `1h30m`, `90`, "1 hour", "30 minutes", "1 hour 30 minutes".
- * The one reader for every place a duration is typed.
- */
-export function parseDuration(text: string): number | undefined {
-  const m = /^(?:(\d+)\s*(?:h|hr|hrs|hour|hours))?\s*(?:(\d+)\s*(?:m|min|mins|minute|minutes)?)?$/.exec(text.trim().toLowerCase());
-  return m && (m[1] || m[2]) ? Number(m[1] ?? 0) * 60 + Number(m[2] ?? 0) : undefined;
-}
-
 const pad = (n: number) => String(n).padStart(2, '0');
 const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 

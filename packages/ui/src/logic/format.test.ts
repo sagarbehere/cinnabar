@@ -1,14 +1,10 @@
 import { parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
-import { filterSummary, formatDeadline, formatDue, formatDuration, rowChips, formatDeletedAt } from './format';
+import { filterSummary, formatDeadline, formatDue, rowChips, formatDeletedAt } from './format';
 
 const TODAY = '2026-09-27'; // Sunday
 
 describe('chips', () => {
-  it('[UI-13] durations format as 15m, 1h, 1h 30m', () => {
-    expect([15, 60, 90, 45, 120, 0, 125].map(formatDuration)).toEqual(['15m', '1h', '1h 30m', '45m', '2h', '0m', '2h 5m']);
-  });
-
   it('[UI-11] deadlines are always absolute "Ddd D Mon", with the year when not current', () => {
     expect(formatDeadline('2026-10-03', TODAY)).toBe('Sat 3 Oct');
     expect(formatDeadline('2026-09-29', TODAY)).toBe('Tue 29 Sep');

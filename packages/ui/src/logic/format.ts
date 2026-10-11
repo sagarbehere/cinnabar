@@ -1,5 +1,5 @@
 // Presentation formats for rows and toasts (docs/spec/ui.md → Rows and chips). Pure functions.
-import { addDays, builtinName, formatFilter, type Filter, type SchemaContext } from '@cinnabar/filter';
+import { addDays, builtinName, formatDuration, formatFilter, type Filter, type SchemaContext } from '@cinnabar/filter';
 import { plural } from '@cinnabar/core';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -27,13 +27,6 @@ function formatShortDate(date: string, today: string): string {
 
 const withinNextSixDays = (date: string, today: string) => date >= today && date <= addDays(today, 6);
 
-/** [UI-13] "15m", "1h", "1h 30m". */
-export function formatDuration(minutes: number): string {
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  if (h === 0) return `${m}m`;
-  return m ? `${h}h ${m}m` : `${h}h`;
-}
 
 /** [UI-11] Deadline: always absolute on desktop; on phone the weekday only within six days ([UI-27]). */
 export function formatDeadline(date: string, today: string, device: 'desktop' | 'phone' = 'desktop'): string {

@@ -54,7 +54,7 @@ export const FILTER_HELP: readonly HelpSection[] = [
     rows: [
       { codes: ['#calls', 'no tags'], meaning: 'A tag, or none' },
       { codes: ['priority = P1'], meaning: 'A property by name (`P1` alone isn’t a filter)' },
-      { codes: ['estimate < 60m'], meaning: 'Durations in `m` or `h`' },
+      { codes: ['estimate < 1h 30m', 'estimate >= 45m'], meaning: 'Durations: `45m`, `2h`, `1h 30m`; not words' },
     ],
   },
   {

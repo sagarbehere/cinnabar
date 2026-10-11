@@ -72,6 +72,7 @@
 | [068](068-ui-rules-after-the-architecture-review.md) | UI rules settled after the architecture review: field names, panes, ⌘ numbers, the new-task preview, list selection | accepted |
 | [069](069-property-keys-reserved-names-and-raw-sql.md) | Property keys: reserved names, a key the app now uses, and renames inside raw SQL | accepted |
 | [070](070-review-head-and-tests-that-never-started.md) | A review is recorded only for the commit it read; a test that never started isn't counted | accepted |
+| [071](071-values-written-and-read-the-same-way.md) | Values are written and read the same way everywhere: yes/no, durations, one codec | accepted |
 
 ## Rules
 

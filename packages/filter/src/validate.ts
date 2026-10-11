@@ -87,7 +87,7 @@ function elementProblem(field: FieldInfo, v: Literal): string | null {
     case 'number':
       return typeof v === 'number' && Number.isFinite(v) ? null : `${field.alias} needs a number.`;
     case 'duration':
-      return typeof v === 'number' && Number.isInteger(v) && v >= 0 ? null : `${field.alias} needs a duration such as 45m or 1h30m.`;
+      return typeof v === 'number' && Number.isInteger(v) && v >= 0 ? null : `${field.alias} needs a duration such as 45m or 1h 30m.`;
     case 'date':
     case 'timestamp':
       return isIsoDate(v) ? null : `${field.alias} needs a date (YYYY-MM-DD) or a relative date.`;

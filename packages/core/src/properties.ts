@@ -1,6 +1,5 @@
 // Managing custom properties: rename, edit options, change type, delete (docs/spec/properties.md).
-import { isIsoDate, keyProblem, renameSqlKey } from '@cinnabar/filter';
-import { parseDuration } from './dates';
+import { formatDuration, isIsoDate, keyProblem, parseDuration, renameSqlKey } from '@cinnabar/filter';
 import { CoreError, type CoreContext } from './context';
 import { plural, pluralForm } from './plural';
 import { mapFilterFields, sqlUsesKey, viewUsesKey } from './view-fields';
@@ -149,15 +148,13 @@ export const isSafeTypeChange = (from: string, to: string) => from === to || dir
 /** [PROP-08] Whether values are stored exactly as before: raw SQL reading them means the same. */
 const storedAlike = (from: string, to: string) => from === to || directChange(from, to)?.storedAlike === true;
 
-const formatMinutes = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ''}` : `${m}m`);
-
 /** A value as text (what the user sees). */
 export function valueToText(p: PropertyDef, v: unknown): string {
   const label = (id: unknown) => p.options.find((o) => o.id === id)?.label ?? String(id);
   switch (p.type) {
     case 'select': return label(v);
     case 'multi_select': return (v as unknown[]).map(label).join(', ');
-    case 'duration': return formatMinutes(Number(v));
+    case 'duration': return formatDuration(Number(v));
     case 'boolean': return v ? 'true' : 'false';
     default: return String(v);
   }

@@ -3,6 +3,7 @@ import {
   isAll, isAny, isCondition, isNot, isRelValue, isSql, isUnder, normalize,
   type Condition, type Filter, type Literal, type RelDate, type RelRange, type Value,
 } from './ast';
+import { formatDuration } from './durations';
 import { findField, isFlagField, KEYWORDS, type FieldInfo, type SchemaContext } from './fields';
 
 export function formatFilter(filter: Filter, ctx: SchemaContext): string {
@@ -93,7 +94,7 @@ function value(v: Value | undefined, field: FieldInfo): string {
 
 function literal(v: Literal, field: FieldInfo): string {
   if (typeof v === 'boolean') return String(v);
-  if (typeof v === 'number') return field.type === 'duration' ? duration(v) : String(v);
+  if (typeof v === 'number') return field.type === 'duration' ? formatDuration(v) : String(v);
   if (field.type === 'select' || field.type === 'multi_select') {
     const options = field.property?.options ?? [];
     const option = options.find((o) => o.id === v);
@@ -103,12 +104,6 @@ function literal(v: Literal, field: FieldInfo): string {
   if (field.type === 'date' || field.type === 'timestamp' || field.type === 'time') return v;
   return word(v);
 }
-
-const duration = (minutes: number) => {
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  return h > 0 ? `${h}h${m ? `${m}m` : ''}` : `${m}m`;
-};
 
 const relDate = (rel: RelDate) =>
   typeof rel === 'string' ? rel : `today${rel.offsetDays < 0 ? '-' : '+'}${Math.abs(rel.offsetDays)}d`;

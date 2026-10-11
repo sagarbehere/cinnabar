@@ -1,8 +1,7 @@
 // View editor helpers: the SQL tab's text ([UI-41]) and drop/add rules as editable rows ([UI-21]).
 import {
-  BUILTIN_FIELDS, builtinField, scanSql, DATE_FIELDS, findField, isMultiValue, NAMED_REL_DATES, propertyField, type Change, type CompiledSql, type FieldInfo, type Literal, type RelDate, type SchemaContext,
+  BUILTIN_FIELDS, builtinField, formatDuration, parseDuration, scanSql, DATE_FIELDS, findField, isMultiValue, NAMED_REL_DATES, propertyField, type Change, type CompiledSql, type FieldInfo, type Literal, type RelDate, type SchemaContext,
 } from '@cinnabar/filter';
-import { parseDuration } from '@cinnabar/core';
 
 /** Compiled SQL with its parameters written in, for reading (and editing into a raw fragment). */
 export function sqlText(c: CompiledSql): string {
@@ -67,7 +66,7 @@ export function ruleValueText(ctx: SchemaContext, r: StoredRule): string {
   const f = findField(ctx, r.field);
   const opt = f?.property?.options?.find((o) => o.id === v);
   if (opt) return opt.label;
-  if (f?.type === 'duration' && typeof v === 'number') return `${v}m`;
+  if (f?.type === 'duration' && typeof v === 'number') return formatDuration(v); // [UI-13]
   return String(v);
 }
 

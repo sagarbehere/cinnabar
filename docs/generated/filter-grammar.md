@@ -99,16 +99,17 @@ Value
   / "id:" s:String { return { kind: 'id', v: s }; }
   / d:$([0-9][0-9][0-9][0-9] "-" [0-9][0-9] "-" [0-9][0-9]) !WordChar { return { kind: 'date', v: d }; }
   / t:$([0-9][0-9] ":" [0-9][0-9]) !WordChar { return { kind: 'time', v: t }; }
-  / d:Duration { return { kind: 'duration', minutes: d }; }
+  / d:Duration { return { kind: 'duration', text: d }; }
   / n:Number { return { kind: 'number', v: n }; }
   / r:RelDate { return { kind: 'rel', rel: r }; }
   / ("true" !WordChar) { return { kind: 'bool', v: true }; }
   / ("false" !WordChar) { return { kind: 'bool', v: false }; }
   / w:$WordChar+ { return { kind: 'word', v: w }; }
 
+// [FILT-20] The shapes only: 2h, 1h30m, 1h 30m, 1h30, 45m. parse.ts gets the minutes from parseDuration.
 Duration
-  = h:Int "h" m:(@Int "m")? !WordChar { return h * 60 + (m ?? 0); }
-  / m:Int "m" !WordChar { return m; }
+  = $(Int "h" (" "+ Int "m" / Int "m"?)? !WordChar)
+  / $(Int "m" !WordChar)
 
 RelDate
   = "today" sign:[+-] n:Int "d" !WordChar { return { offsetDays: sign === '-' ? -n : n }; }

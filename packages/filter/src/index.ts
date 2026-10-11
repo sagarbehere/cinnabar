@@ -3,6 +3,7 @@
 export * from './ast';
 export * from './compile';
 export * from './dates';
+export * from './durations';
 export * from './evaluate';
 export * from './fields';
 export * from './format';

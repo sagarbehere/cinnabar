@@ -52,6 +52,12 @@ describe('view editor SQL tab and rules', () => {
     expect(sql).toBe("[a?] = 1 AND `b?` = 'it''s' AND \"c?\" = 'd?'");
   });
 
+  it('[UI-13] a duration rule shows as 1h 30m, and reads back (ADR 071)', () => {
+    const row = ruleRow(ctx, { field: 'estimate', action: 'set', value: 90 });
+    expect(row.value).toBe('1h 30m');
+    expect(ruleFromRow(ctx, row)).toEqual({ ok: true, rule: { field: 'estimate', action: 'set', value: 90 } });
+  });
+
   it('[DROP-08] rule rows parse to stored rules, and back', () => {
     const cases = [
       [{ field: 'do_date', action: 'set', value: 'today' }, { field: 'do_date', action: 'set', value: { rel: 'today' } }],

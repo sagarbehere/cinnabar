@@ -17,6 +17,20 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-11: ADR 071 unit 1, one duration reader and writer
+
+- **Issue:** the filter couldn't read the duration the app shows (`estimate < 1h 30m` failed), because the grammar had its own duration rule and the filter text writer its own format (`1h30m`), beside core's `formatMinutes`, ui's `formatDuration` and the rule editor's `90m` (R-02, Q2).
+  - **Class:** the R-01 class for values: a format written beside each use; and a grammar holding a rule its language shares with the rest of the app.
+  - **Guidance change:** one `parseDuration`/`formatDuration` in filter; the grammar recognises only the shapes and asks it for the minutes, so the two can't drift; a test reads back every written duration from 0 to 10,000 minutes, in a filter too. For any value the grammar reads: the grammar recognises its shape, a shared function gives its value.
+- **Commit:** this unit's commit (ADR 071 unit 1).
+
+## 2026-10-11: ADR 066's fault note may go blind after 25 reports
+
+- **Issue:** `view-editor.spec.ts:86` was SLOWER in WebKit three times (8.9, 8.6 s; 10.4 s the day before), each with "no WebKit faults reported". The third run had nothing running beside it, which ruled out my first explanation (load from the main checkout). The report folder holds exactly 25 WebKit fault reports, all from today and none after 08:22, while full runs carried on.
+  - **Class:** a detector that reads a store with a limit nobody checked (how many reports macOS keeps), so "none found" can mean "none recorded", not "none happened"; and an explanation stated before the run that would test it.
+  - **Guidance change:** **proposal to the owner:** the full run treats a full report folder (25 WebKit fault reports dated today, the last before the run started) as "can't tell": it says WebKit's own faults can't be seen after that time, instead of saying nothing. Habit: for a detector built on a system store, find out what the store keeps and drops before trusting an empty answer.
+- **Commit:** the next docs commit.
+
 ## 2026-10-11: ADR 069 decisions 6–7, the warnings; one plural
 
 - **Issue:** the first wiring of the [PROP-24] question lost it twice: the step after an asking rename re-selected the property, which clears the question; and "Rename anyway" didn't clear the question, so the step after the real rename still thought it had only asked. The E2E test found both; the core tests couldn't (the store can't run in Vitest, R-30).

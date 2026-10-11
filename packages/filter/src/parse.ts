@@ -4,6 +4,11 @@ import { normalize, type Filter, type Literal, type Op, type Value } from './ast
 import { parse as peggyParse, type PeggyLocation } from './generated/parser';
 import { findField, STATUS_VALUES, type FieldInfo, type SchemaContext } from './fields';
 import type { RawNode, RawValue } from './raw';
+import { parseDuration } from './durations';
+
+/** [FILT-20] A duration value's minutes: a duration's shape, or a bare number of minutes. */
+const minutesOf = (raw: RawValue): number | undefined =>
+  raw.kind === 'duration' ? parseDuration(raw.text, { words: false }) : raw.kind === 'number' ? raw.v : undefined;
 import { validateFilter } from './validate';
 
 export interface FilterError {
@@ -122,8 +127,7 @@ function resolveLiteral(raw: RawValue, field: FieldInfo, loc: PeggyLocation): Li
     case 'number':
       return raw.kind === 'number' ? raw.v : fail('a number');
     case 'duration':
-      if (raw.kind === 'duration') return raw.minutes;
-      return raw.kind === 'number' ? raw.v : fail('a duration such as 45m or 1h30m');
+      return minutesOf(raw) ?? fail('a duration such as 45m or 1h 30m');
     case 'date':
     case 'timestamp':
       return raw.kind === 'date' ? raw.v : fail('a date (YYYY-MM-DD) or a relative date');
