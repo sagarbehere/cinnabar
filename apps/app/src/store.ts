@@ -5,7 +5,7 @@ import {
   blankTaskRow, builtinViewId, listTrash, type TrashItem, CoreError, createContext, createDefaultRegistry, displayOutline, dropRuleProblems, ensureBuiltinViews,
   dropChangesText, formatKeys, isDropTarget, toastFor, type ToastWords, loadSchema, loadSidebarGroups, loadViews, maintenance, moveToTargets, planViewRules, previewTypeChange, propertyUsage, queryTasks, readQuickFilter, shortcutSheet,
   tagUsage, UndoStack, viewBranch, viewNeedsRepair, viewsMentioningTag, weekStart, withTasksView,
-  type TagUsage, type QuickValues, type RowEdit, parseDateInput,
+  type TagUsage, type QuickValues, type RowEdit, localIsoDate, parseDateInput,
   type Clock, type CommandContext, type CommandEvent, type Outline, type OutlineItem, type PropertyDef, type Schema, type UiActions,
   type View, type ViewInput,
 } from '@cinnabar/core';
@@ -15,7 +15,7 @@ import {
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
 import {
-  buildRows, changeRow, CLICK_GUARD_MS, ownTints, typedValueItems, type OwnTint, tagPickerItems, LINGER_MS, formatDeletedAt, filterSummary, formatDayDate, rowChips, taskOfKey, timerNow, QUEUE_WATCHDOG_MS, createToasts, windowTimers, type ToastState,
+  buildRows, changeRow, CLICK_GUARD_MS, ownTints, typedValueItems, type OwnTint, tagPickerItems, LINGER_MS, formatAgo, formatDeletedAt, formatHeaderDate, formatPaneDate, formatShortDate, filterSummary, formatDayDate, rowChips, taskOfKey, timerNow, QUEUE_WATCHDOG_MS, createToasts, windowTimers, type ToastState,
   type EditableProperty, type IconName, type ListRow, type PickerItem, type PreviewRow, type PropertyUsageInfo, type RowData,
   type RuleCheck, type RuleRow, type HelpPageKey, type SettingsSection, type SettingsView, type SettingsViewGroup, type ThemePreference, type TypePreview, type ViewDraft,
 } from '@cinnabar/ui';
@@ -415,10 +415,8 @@ export async function createAppStore(o: AppOptions) {
     const s = schema.value;
     if (!v || !s) return null;
     const style = v.is_builtin ? BUILTIN_STYLE[builtinKey(v.id) ?? ''] : undefined;
-    const [y, m, d] = state.today.split('-').map(Number) as [number, number, number];
-    const date = new Date(y, m - 1, d);
     // [UI-04] The date, then how many tasks the view matches (as in the sidebar).
-    const subtitle = `${date.toLocaleDateString('en-GB', { weekday: 'long' })}, ${date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })} · ${countText.value}`;
+    const subtitle = `${formatHeaderDate(state.today)} · ${countText.value}`;
     return { title: v.name, icon: style?.icon ?? ('filter' as IconName), tone: style?.tone, filled: style?.filled, subtitle, summary: filterSummary(v.filter, s.filter, v.group_by) };
   });
 
@@ -1293,7 +1291,7 @@ export async function createAppStore(o: AppOptions) {
   /** Inferred rules read as the list does: dates as Today or Sun 27 Sep, a parent by its title ([DROP-08]). */
   const friendly = (r: RuleRow): RuleRow => {
     if (r.field === 'parent_id' && r.value) return { ...r, value: schema.value?.filter.tasks?.titleOf(r.value) ?? r.value };
-    return isIsoDate(r.value) ? { ...r, value: r.value === state.today ? 'Today' : formatDayDate(r.value, state.today) } : r;
+    return isIsoDate(r.value) ? { ...r, value: formatPaneDate(r.value, state.today) } : r;
   };
 
   /** [DROP-08] What a new task gets when added here, and whether the rules work for the sample tasks. */
@@ -1404,7 +1402,7 @@ export async function createAppStore(o: AppOptions) {
     state.trash.selected = ids[i === -1 ? (delta > 0 ? 0 : ids.length - 1) : Math.max(0, Math.min(ids.length - 1, i + delta))] ?? null;
   }
 
-  const trashRows = computed(() => state.trash.items.map((i) => ({ id: i.id, title: i.title, subtasks: i.subtasks, when: formatDeletedAt(i.deletedAt, state.today) })));
+  const trashRows = computed(() => state.trash.items.map((i) => ({ id: i.id, title: i.title, subtasks: i.subtasks, when: formatDeletedAt(i.deletedAt, state.today, o.clock.timeZone) })));
 
   /** The Trash's buttons and menu run the same commands as its keys, on the row they belong to. */
   const trashActions = {
@@ -1633,7 +1631,7 @@ export async function createAppStore(o: AppOptions) {
     };
     const date = (kind: DateField) => {
       const { mixed, value } = same((r) => r[kind]);
-      return { kind, mixed, text: typeof value === 'string' ? formatDayDate(value, state.today) : null };
+      return { kind, mixed, text: typeof value === 'string' ? formatPaneDate(value, state.today) : null };
     };
     const tags = same((r) => [...((r.tags as string[] | undefined) ?? [])].sort());
     return {
@@ -1654,12 +1652,9 @@ export async function createAppStore(o: AppOptions) {
     const t = detailTask.value;
     const s = schema.value;
     if (!t || !s) return null;
-    const now = new Date(o.clock.now()).getTime();
-    const updated = new Date(String(t.updated_at)).getTime();
-    const mins = Math.max(0, Math.round((now - updated) / 60000));
-    const ago = mins < 1 ? 'just now' : mins < 60 ? `${mins}m ago` : mins < 1440 ? `${Math.round(mins / 60)}h ago` : `${Math.round(mins / 1440)}d ago`;
+    const ago = formatAgo(String(t.updated_at), o.clock.now());
     const who = String(t.updated_by ?? '');
-    const created = formatDayDate(String(t.created_at).slice(0, 10), state.today).replace(/^\w+ /, '');
+    const created = formatShortDate(localIsoDate(String(t.created_at), o.clock.timeZone), state.today); // [UI-05] in the clock's zone
     return {
       task: {
         id: t.id, title: String(t.title), notes: (t.notes as string | null) ?? null, status: String(t.status), do_date: (t.do_date as string | null) ?? null,

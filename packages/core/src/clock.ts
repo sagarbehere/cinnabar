@@ -36,6 +36,10 @@ const offset = (ms: number, timeZone: string) => wallClock(ms, timeZone) - Math.
 export const localIsoDate = (instant: string, timeZone: string): IsoDate =>
   new Date(wallClock(Date.parse(instant), timeZone)).toISOString().slice(0, 10);
 
+/** The time of day (`HH:MM`) an instant (ISO 8601) shows in a time zone. */
+export const localTimeOfDay = (instant: string, timeZone: string): string =>
+  new Date(wallClock(Date.parse(instant), timeZone)).toISOString().slice(11, 16);
+
 /** The instant (ISO 8601 UTC) at which a date starts in a time zone. */
 export function dayStartIn(date: IsoDate, timeZone: string): string {
   const midnight = Date.parse(`${date}T00:00:00.000Z`); // the wall-clock time wanted, read as UTC

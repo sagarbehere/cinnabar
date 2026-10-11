@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Settings: General ([UI-22]), Views ([UI-58]), Properties ([PROP-03], [PROP-04]), Tags ([UI-65]) and Data (export/import). Only
 // preferences: Help and the Trash have their own screens (ADR 033).
+import { WEEKDAY_NAMES } from '../logic/format';
 import { useKeyHint } from '../logic/key-hints';
 import Icon from './Icon.vue';
 import TagSettings, { type SettingsTag } from './TagSettings.vue';
@@ -15,7 +16,6 @@ const IMPORTS: ['merge' | 'empty', string, string][] = [
   ['empty', 'Import into an empty account', 'Only into an account without tasks. Restores everything as it was, ids and creation times included.'],
 ];
 const fileInputs: Partial<Record<'merge' | 'empty', HTMLInputElement | null>> = {};
-const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 defineProps<{
   section: SettingsSection;
@@ -89,7 +89,7 @@ const hint = useKeyHint(); // [UI-61]
         <label class="row">
           <span>Week starts on</span>
           <select :value="weekStart" aria-label="Week starts on" @change="emit('week-start', Number(($event.target as HTMLSelectElement).value))">
-            <option v-for="(d, i) in DAYS" :key="d" :value="i + 1">{{ d }}</option>
+            <option v-for="(d, i) in WEEKDAY_NAMES" :key="d" :value="i + 1">{{ d }}</option>
           </select>
         </label>
         <p class="note">Used by “this week”, “next week” and friends, on every device.</p>

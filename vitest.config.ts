@@ -8,7 +8,7 @@ export const ON_BOTH_ADAPTERS = ['packages/core/src/tasks.test.ts', 'packages/co
 
 // ADR 073, decision 8 (ADR 035, decision 9): the date-sensitive tests run again under three host time
 // zones, so a reader of the host's zone shows up. About 0.3 s per zone, in every tier (`npm test`).
-export const ON_THREE_ZONES = ['packages/filter/src/compile.test.ts', 'packages/core/src/clock.test.ts', 'packages/core/src/dates.test.ts'];
+export const ON_THREE_ZONES = ['packages/filter/src/compile.test.ts', 'packages/core/src/clock.test.ts', 'packages/core/src/dates.test.ts', 'packages/ui/src/logic/format.test.ts'];
 const ZONES = { kolkata: 'Asia/Kolkata', utc: 'UTC', 'los-angeles': 'America/Los_Angeles' };
 
 // A listed file that doesn't exist matches nothing and quietly runs nothing: refuse it.

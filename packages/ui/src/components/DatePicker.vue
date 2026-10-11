@@ -10,6 +10,7 @@ import {
   CalendarHeader, CalendarHeading, CalendarNext, CalendarPrev, CalendarRoot,
 } from 'reka-ui';
 import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue';
+import { DATE_LOCALE } from '../logic/format';
 import Icon from './Icon.vue';
 
 const props = defineProps<{
@@ -69,7 +70,7 @@ function onKeydown(e: KeyboardEvent) {
     class="dp"
     :model-value="model"
     :week-starts-on="weekStartsOn"
-    locale="en-GB"
+    :locale="DATE_LOCALE"
     weekday-format="short"
     fixed-weeks
     prevent-deselect

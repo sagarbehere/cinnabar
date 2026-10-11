@@ -4,7 +4,7 @@
 import { FLAG_FIELDS, type DateField, type FlagField } from '@cinnabar/filter';
 import { ref, watch } from 'vue';
 import { paneText } from '../logic/fields';
-import { formatDayDate } from '../logic/format';
+import { formatPaneDate } from '../logic/format';
 import { useKeyHint } from '../logic/key-hints';
 import Checkbox from './Checkbox.vue';
 import FieldRow from './FieldRow.vue';
@@ -77,7 +77,7 @@ watch(() => props.task.title, (t) => {
 watch(() => props.task.notes, (n) => {
   if (typing.value?.field !== 'notes') notes.value = n ?? '';
 });
-const when = (d: string | null) => (d === null ? null : d === props.today ? 'Today' : formatDayDate(d, props.today));
+const when = (d: string | null) => (d === null ? null : formatPaneDate(d, props.today));
 const hint = useKeyHint(); // [UI-61]
 </script>
 

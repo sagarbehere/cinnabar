@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-11: ADR 073 unit c, one module for showing dates
+
+- **Issue:** the header formatted its date with `toLocaleDateString('en-GB')`, the detail pane faked a short date by cutting the weekday off a long one, "N ago" was written inline in the store, the bulk pane showed "Sun 27 Sep" where the detail pane said "Today", and the settings had their own weekday names (R-04). Two of these were also wrong: the detail pane's "Created" date was the first ten characters of a UTC instant (a task created at 01:00 in Kolkata showed the day before), and the Trash's "Today 14:05" read the host's zone.
+  - **Class:** an instant turned into a date by string slicing or the host's `Date` getters, instead of through the clock's zone; and display formats written where they are shown.
+  - **Guidance change:** every format lives in `packages/ui/src/logic/format.ts`, and an instant becomes a date or a time only through core's `localIsoDate`/`localTimeOfDay` with the clock's zone; the format tests run under the three zones. Habit: `.slice(0, 10)` on a timestamp is a time-zone bug; search for it when touching dates.
+- **Commit:** this unit's commit (ADR 073 unit c).
+
 ## 2026-10-11: ADR 073 unit b, one weekday, one week-start default, isIsoDate everywhere
 
 - **Issue:** the week start defaulted to Monday in seven places (`weekStart = 1` parameters in filter, core's `CoreOptions.weekStart`, never passed, and the store's first state); the weekday was computed three more times in ui; four ISO-date regexes, one of which let a typed `2026-02-31` through as a date; and `TaskList.vue` read the wall clock for today when it had no context (R-04). The `iso-date-regex` and `weekday-names` signatures already counted most of these in the baseline; I nearly added a second `iso-date-regex` before seeing it.

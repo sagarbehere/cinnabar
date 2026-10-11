@@ -52,14 +52,14 @@
     "packages/storage/src/evolu/sql-parts.ts": 1
   },
   "eslint/max-lines": {
-    "apps/app/src/store.ts": 965,
+    "apps/app/src/store.ts": 960,
     "packages/core/src/commands/defaults.ts": 117,
     "packages/core/src/views.ts": 88,
     "packages/ui/src/components/TaskList.vue": 39,
     "packages/ui/src/components/ViewEditor.vue": 352
   },
   "eslint/max-lines-per-function": {
-    "apps/app/src/store.ts": 1281,
+    "apps/app/src/store.ts": 1276,
     "packages/core/src/commands/defaults.ts": 412,
     "packages/core/src/quick-entry.ts": 142,
     "packages/filter/src/compile.ts": 6,
@@ -76,7 +76,6 @@
     "packages/ui/src/logic/quick-entry.ts": 2
   },
   "owner/clock-new-date": {
-    "apps/app/src/store.ts": 3,
     "packages/storage/src/sqlite-adapter.ts": 1
   },
   "owner/e2e-wait-literal": {
@@ -104,9 +103,6 @@
     "packages/core/src/commands/defaults.ts": 1,
     "packages/ui/src/components/PropertyEditor.vue": 2
   },
-  "owner/locale-date-format": {
-    "apps/app/src/store.ts": 1
-  },
   "owner/order-key-generation": {
     "packages/core/src/tasks.ts": 3,
     "packages/core/src/views.ts": 3
@@ -123,9 +119,6 @@
   "owner/timer-literal": {
     "apps/app/src/App.vue": 2,
     "apps/app/src/store.ts": 1
-  },
-  "owner/weekday-names": {
-    "packages/ui/src/components/SettingsScreen.vue": 1
   },
   "stylelint/declaration-block-single-line-max-declarations": {
     "packages/ui/src/components/ViewHeader.vue": 1
@@ -185,7 +178,7 @@
   "tests/e2e-only-spec-id": {
     "docs/spec/commands.md": 6,
     "docs/spec/properties.md": 3,
-    "docs/spec/ui.md": 29
+    "docs/spec/ui.md": 27
   },
   "unused/dependencies": {
     "apps/app/package.json": 1

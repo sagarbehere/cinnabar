@@ -1,9 +1,14 @@
 // Presentation formats for rows and toasts (docs/spec/ui.md → Rows and chips). Pure functions.
 import { addDays, builtinName, formatFilter, weekday, type Filter, type SchemaContext, type SelectOption } from '@cinnabar/filter';
-import { formatValue, plural, type GroupBy, type PropertyDef } from '@cinnabar/core';
+import { formatValue, localIsoDate, localTimeOfDay, plural, type GroupBy, type PropertyDef } from '@cinnabar/core';
 
-const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** [DATA-27] The days of the week, Monday first (1 = Monday, as the week-start setting counts). */
+export const WEEKDAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const DAYS = WEEKDAY_NAMES.map((d) => d.slice(0, 3));
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const MONTHS = MONTH_NAMES.map((m) => m.slice(0, 3));
+/** The locale the date picker's calendar names months and weekdays in, as these formats do. */
+export const DATE_LOCALE = 'en-GB';
 
 const parts = (d: string) => {
   const [y, m, day] = d.split('-').map(Number) as [number, number, number];
@@ -21,10 +26,27 @@ export function formatDayDate(date: string, today: string): string {
 }
 
 /** "3 Oct", with the year when it isn't the current one. */
-function formatShortDate(date: string, today: string): string {
+export function formatShortDate(date: string, today: string): string {
   const d = parts(date);
   const base = `${d.day} ${MONTHS[d.m - 1]}`;
   return d.y === parts(today).y ? base : `${base} ${d.y}`;
+}
+
+/** [UI-05] [UI-51] A date in a pane: "Today", else "Sat 3 Oct". */
+export const formatPaneDate = (date: string, today: string): string => (date === today ? 'Today' : formatDayDate(date, today));
+
+/** [UI-04] The list header's date: "Sunday, 27 September". */
+export function formatHeaderDate(today: string): string {
+  const d = parts(today);
+  return `${WEEKDAY_NAMES[d.weekday]}, ${d.day} ${MONTH_NAMES[d.m - 1]}`;
+}
+
+/** [UI-05] How long ago an instant was, from now: "just now", "5m ago", "2h ago", "3d ago". */
+export function formatAgo(instant: string, now: string): string {
+  const mins = Math.max(0, Math.round((Date.parse(now) - Date.parse(instant)) / 60000));
+  if (mins < 1) return 'just now';
+  if (mins < 60) return `${mins}m ago`;
+  return mins < 1440 ? `${Math.round(mins / 60)}h ago` : `${Math.round(mins / 1440)}d ago`;
 }
 
 const withinNextSixDays = (date: string, today: string) => date >= today && date <= addDays(today, 6);
@@ -99,12 +121,9 @@ export function filterSummary(filter: Filter, schema: SchemaContext, groupBy: Gr
   return pretty + group;
 }
 
-const pad2 = (n: number) => String(n).padStart(2, '0');
-
-/** [UI-63] When a task went to the Trash, in local time: "Today 14:05", "Mon 28 Sep", or "Deleted earlier". */
-export function formatDeletedAt(iso: string | null, today: string): string {
+/** [UI-63] When a task went to the Trash, in the clock's zone: "Today 14:05", "Mon 28 Sep", or "Deleted earlier". */
+export function formatDeletedAt(iso: string | null, today: string, timeZone: string): string {
   if (!iso) return 'Deleted earlier';
-  const d = new Date(iso);
-  const date = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
-  return date === today ? `Today ${pad2(d.getHours())}:${pad2(d.getMinutes())}` : formatDayDate(date, today);
+  const date = localIsoDate(iso, timeZone);
+  return date === today ? `Today ${localTimeOfDay(iso, timeZone)}` : formatDayDate(date, today);
 }

@@ -1,6 +1,6 @@
 import { parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
-import { filterSummary, formatDeadline, formatDue, rowChips, formatDeletedAt, type ChipProperty } from './format';
+import { filterSummary, formatAgo, formatDeadline, formatDue, formatHeaderDate, formatPaneDate, formatShortDate, rowChips, formatDeletedAt, type ChipProperty } from './format';
 
 const TODAY = '2026-09-27'; // Sunday
 
@@ -84,10 +84,34 @@ describe('filter pill', () => {
 });
 
 describe('formatDeletedAt', () => {
-  it('[UI-63] says when a task went to the Trash, in local time', () => {
-    const at = (d: number, h: number, m: number) => new Date(2026, 8, d, h, m).toISOString();
-    expect(formatDeletedAt(at(30, 14, 5), '2026-09-30')).toBe('Today 14:05');
-    expect(formatDeletedAt(at(28, 9, 0), '2026-09-30')).toBe('Mon 28 Sep');
-    expect(formatDeletedAt(null, '2026-09-30')).toBe('Deleted earlier');
+  it('[UI-63] says when a task went to the Trash, in the clock’s zone (ADR 073)', () => {
+    expect(formatDeletedAt('2026-09-30T08:35:00.000Z', '2026-09-30', 'Asia/Kolkata')).toBe('Today 14:05');
+    expect(formatDeletedAt('2026-09-28T03:30:00.000Z', '2026-09-30', 'Asia/Kolkata')).toBe('Mon 28 Sep');
+    // 20:00 UTC on the 29th is already the 30th in Kolkata, still the 29th in Los Angeles.
+    expect(formatDeletedAt('2026-09-29T20:00:00.000Z', '2026-09-30', 'Asia/Kolkata')).toBe('Today 01:30');
+    expect(formatDeletedAt('2026-09-29T20:00:00.000Z', '2026-09-30', 'America/Los_Angeles')).toBe('Tue 29 Sep');
+    expect(formatDeletedAt(null, '2026-09-30', 'UTC')).toBe('Deleted earlier');
+  });
+});
+
+describe('dates in the panes and the header (ADR 073)', () => {
+  it('[UI-05] [UI-51] a pane says Today for today, else the day and date', () => {
+    expect(formatPaneDate('2026-09-27', '2026-09-27')).toBe('Today');
+    expect(formatPaneDate('2026-09-28', '2026-09-27')).toBe('Mon 28 Sep');
+  });
+  it('[UI-04] the header’s date is written out', () => {
+    expect(formatHeaderDate('2026-09-27')).toBe('Sunday, 27 September');
+    expect(formatHeaderDate('2026-10-05')).toBe('Monday, 5 October');
+  });
+  it('[UI-05] how long ago the last change was', () => {
+    const now = '2026-09-27T12:00:00.000Z';
+    expect(formatAgo('2026-09-27T11:59:45.000Z', now)).toBe('just now');
+    expect(formatAgo('2026-09-27T11:55:00.000Z', now)).toBe('5m ago');
+    expect(formatAgo('2026-09-27T10:00:00.000Z', now)).toBe('2h ago');
+    expect(formatAgo('2026-09-24T12:00:00.000Z', now)).toBe('3d ago');
+  });
+  it('[UI-05] the created date is short, with the year only when it isn’t this one', () => {
+    expect(formatShortDate('2026-09-27', '2026-10-11')).toBe('27 Sep');
+    expect(formatShortDate('2025-12-31', '2026-10-11')).toBe('31 Dec 2025');
   });
 });
