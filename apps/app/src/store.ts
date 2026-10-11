@@ -1,7 +1,7 @@
 // App state: wires core, storage and the UI. Components render it; every change goes through
 // a command ([CMD-02]).
 import {
-  APP_DISPLAY_NAME,
+  allProperties, APP_DISPLAY_NAME,
   blankTaskRow, builtinViewId, listTrash, type TrashItem, CoreError, createContext, createDefaultRegistry, displayOutline, dropRuleProblems, ensureBuiltinViews,
   dropChangesText, formatKeys, isDropTarget, toastFor, type ToastWords, loadSchema, loadSidebarGroups, loadViews, maintenance, moveToTargets, planViewRules, previewTypeChange, propertyUsage, queryTasks, readQuickFilter, shortcutSheet,
   normalizeTag, tagUsage, UndoStack, viewBranch, viewNeedsRepair, viewsMentioningTag, weekStart, withTasksView,
@@ -1433,8 +1433,8 @@ export async function createAppStore(o: AppOptions) {
   // ---------------------------------------------------------------- settings ([UI-22], [PROP-03], [PROP-04])
 
   const editableProperties = computed<EditableProperty[]>(() =>
-    (schema.value?.properties ?? []).map((p) => ({
-      id: p.id, key: p.key, name: p.name, type: p.type, show_as_chip: p.show_as_chip, inherited: p.inherited,
+    (schema.value ? allProperties(schema.value) : []).map((p): EditableProperty => ({
+      id: p.id, key: p.key, name: p.name, type: p.type, show_as_chip: p.show_as_chip, inherited: p.inherited, ...(p.problem ? { problem: p.problem } : {}),
       options: p.options.map((x) => ({ id: x.id, label: x.label, ...(x.color ? { color: x.color } : {}) })),
     })),
   );
@@ -1446,7 +1446,7 @@ export async function createAppStore(o: AppOptions) {
     state.settings.weekStart = await weekStart(core);
     state.settings.section = section;
     state.screen = 'settings';
-    if (section === 'properties' && !state.settings.selectedKey && schema.value?.properties[0]) await selectProperty(schema.value.properties[0].key);
+    if (section === 'properties' && !state.settings.selectedKey) await afterPropertyChange(null); // the first
     if (section === 'tags') {
       state.settings.tagError = null;
       await loadTags();
@@ -1484,7 +1484,7 @@ export async function createAppStore(o: AppOptions) {
 
   async function selectProperty(key: string) {
     const s = schema.value;
-    const p = s?.properties.find((x) => x.key === key);
+    const p = s && allProperties(s).find((x) => x.key === key);
     if (!s || !p) return;
     state.settings.selectedKey = key;
     state.settings.preview = null;
@@ -1505,8 +1505,8 @@ export async function createAppStore(o: AppOptions) {
 
   /** Re-reads the selected property after a change (its key may have changed). */
   async function afterPropertyChange(key: string | null) {
-    const s = schema.value;
-    const next = key && s?.properties.some((p) => p.key === key) ? key : (s?.properties[0]?.key ?? null);
+    const all = schema.value ? allProperties(schema.value) : [];
+    const next = key && all.some((p) => p.key === key) ? key : (all[0]?.key ?? null);
     state.settings.selectedKey = null;
     if (next) await selectProperty(next);
   }
@@ -1589,7 +1589,7 @@ export async function createAppStore(o: AppOptions) {
 
   const settingsActions = {
     create: async () => {
-      const keys = new Set(schema.value?.properties.map((p) => p.key));
+      const keys = new Set(schema.value ? allProperties(schema.value).map((p) => p.key) : []);
       let n = 1;
       while (keys.has(`property_${n}`)) n++;
       await runThen('property.create', { key: `property_${n}`, name: `Property ${n}`, type: 'text' }, { after: () => afterPropertyChange(`property_${n}`) });
@@ -1601,7 +1601,7 @@ export async function createAppStore(o: AppOptions) {
     previewType: async (key: string, type: string) => {
       const s = schema.value;
       if (!s) return;
-      const current = s.properties.find((p) => p.key === key);
+      const current = allProperties(s).find((p) => p.key === key);
       if (!current || current.type === type) {
         state.settings.preview = null;
         return;

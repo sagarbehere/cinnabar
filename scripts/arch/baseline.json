@@ -56,7 +56,7 @@
   "eslint/max-lines": {
     "apps/app/src/store.ts": 984,
     "packages/core/src/commands/defaults.ts": 161,
-    "packages/core/src/views.ts": 92,
+    "packages/core/src/views.ts": 88,
     "packages/ui/src/components/TaskList.vue": 42,
     "packages/ui/src/components/ViewEditor.vue": 352
   },

@@ -1,46 +1,20 @@
 // Managing custom properties: rename, edit options, change type, delete (docs/spec/properties.md).
-import { isAll, isAny, isCondition, isNot, isIsoDate, isValidPropertyKey, type Filter } from '@cinnabar/filter';
+import { isIsoDate, keyProblem } from '@cinnabar/filter';
 import { parseDuration } from './dates';
 import { CoreError, type CoreContext } from './context';
-import type { PropertyDef, Schema, SelectOptionDef } from './query';
+import { mapFilterFields, viewFields } from './view-fields';
+import { allProperties, type PropertyDef, type Schema, type SelectOptionDef } from './query';
 import type { Tx } from './tx';
 import { loadViews, type View } from './views';
 
 const find = (schema: Schema, key: string) => {
-  const p = schema.properties.find((x) => x.key === key);
+  const p = allProperties(schema).find((x) => x.key === key);
   if (!p) throw new CoreError(`There’s no property "${key}".`);
   return p;
 };
 
 // ---------------------------------------------------------------------------
 // Which views use a property
-
-/** Rewrites every field reference in a filter. */
-export function mapFilterFields(f: Filter, map: (field: string) => string): Filter {
-  if (isAll(f)) return { all: f.all.map((x) => mapFilterFields(x, map)) };
-  if (isAny(f)) return { any: f.any.map((x) => mapFilterFields(x, map)) };
-  if (isNot(f)) return { not: mapFilterFields(f.not, map) };
-  if (isCondition(f)) return { ...f, field: map(f.field) };
-  return f;
-}
-
-export function filterFields(f: Filter): string[] {
-  if (isAll(f)) return f.all.flatMap(filterFields);
-  if (isAny(f)) return f.any.flatMap(filterFields);
-  if (isNot(f)) return filterFields(f.not);
-  return isCondition(f) ? [f.field] : [];
-}
-
-/** Every field a view refers to: filter, sort, grouping, chips, drop rules. */
-export function viewFields(v: View): string[] {
-  return [
-    ...filterFields(v.filter),
-    ...(v.sort.kind === 'fields' ? v.sort.fields.map((s) => s.field) : []),
-    ...(v.group_by?.by === 'field' ? [v.group_by.field] : []),
-    ...v.chip_props,
-    ...v.drop_rules.map((r) => r.field),
-  ];
-}
 
 export async function viewsUsing(ctx: CoreContext, key: string): Promise<View[]> {
   return (await loadViews(ctx)).filter((v) => viewFields(v).includes(key));
@@ -67,8 +41,9 @@ export async function propertyUsage(ctx: CoreContext, schema: Schema, key: strin
 export async function renamePropertyKeyTx(tx: Tx, ctx: CoreContext, schema: Schema, oldKey: string, newKey: string): Promise<void> {
   const p = find(schema, oldKey);
   if (newKey === oldKey) return;
-  if (!isValidPropertyKey(newKey)) throw new CoreError(`"${newKey}" can’t be a property key.`);
-  if (schema.properties.some((x) => x.key === newKey)) throw new CoreError(`A property with key "${newKey}" already exists.`);
+  const problem = keyProblem(newKey);
+  if (problem) throw new CoreError(`“${newKey}” can’t be a property key. ${problem}`);
+  if (allProperties(schema).some((x) => x.key === newKey)) throw new CoreError(`A property with key "${newKey}" already exists.`);
   await tx.update('property_def', p.id, { key: newKey });
   const rename = (field: string) => (field === oldKey ? newKey : field);
   for (const v of await viewsUsing(ctx, oldKey)) {

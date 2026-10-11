@@ -1,7 +1,8 @@
-import { INHERITABLE_FIELDS } from '@cinnabar/filter';
+import { INHERITABLE_FIELDS, ROW_FIELDS, TASKS_V_COLUMNS } from '@cinnabar/filter';
 import { SCHEMA, type MutationOp, type Row } from '@cinnabar/storage';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createPropertyTx, inTx } from './tasks';
+import { queryTasks } from './query';
 import { liveTasks, optionId, storedRows, testCore, type TestCore } from './testing';
 
 // The tasks_v projection (ADR 059), on rows as a sync could leave them (written directly, as other
@@ -45,6 +46,17 @@ describe('tasks_v', () => {
       expect(row).toHaveProperty(`${f}__own`);
       expect(row).toHaveProperty(`${f}__from`);
     }
+  });
+
+  it('[DATA-26] the projection’s columns are exactly the catalogue’s plus each property’s, so a column added unlisted fails here (ADR 069)', async () => {
+    await inTx(t.ctx, async (tx) => {
+      await createPropertyTx(tx, t.ctx, await t.schema(), { key: 'estimate', name: 'Estimate', type: 'duration' });
+      await createPropertyTx(tx, t.ctx, await t.schema(), { key: 'priority', name: 'Priority', type: 'select', options: [{ label: 'P1' }] });
+    });
+    await t.storage.mutate([task('a')]);
+    const [row] = await queryTasks(t.ctx, await t.schema());
+    const property = ['estimate', 'estimate__own', 'estimate__from', 'priority', 'priority__own', 'priority__from', 'priority__rank'];
+    expect(Object.keys(row ?? {}).filter((c) => !ROW_FIELDS.includes(c)).sort()).toEqual([...TASKS_V_COLUMNS, ...property].sort());
   });
 
   it('[DATA-15] exposes one typed column per property, with a rank for selects', async () => {

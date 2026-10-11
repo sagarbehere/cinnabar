@@ -12,6 +12,8 @@ export interface EditableProperty {
   options: { id: string; label: string; color?: string }[];
   show_as_chip: boolean;
   inherited: boolean;
+  /** [PROP-22] Set when the key breaks [DATA-26]: why, and that a rename fixes it. */
+  problem?: string;
 }
 export interface PropertyUsageInfo {
   tasks: number;
@@ -140,7 +142,7 @@ function onType(e: Event) {
         :aria-current="p.key === selectedKey ? 'true' : undefined"
         @click="emit('select', p.key)"
       >
-        <span>{{ p.name }}</span><span class="type">{{ typeLabel(p.type).split(',')[0]?.toLowerCase() }}</span>
+        <span>{{ p.name }}</span><span v-if="p.problem" class="error" title="The app now uses this key; give it a new one">●</span><span class="type">{{ typeLabel(p.type).split(',')[0]?.toLowerCase() }}</span>
       </button>
       <button type="button" class="new" @click="emit('create')"><Icon name="plus" :size="16" />New property</button>
       <div class="section">Built-in</div>
@@ -169,6 +171,7 @@ function onType(e: Event) {
           <span>Key in filters</span>
           <input v-model="key" class="mono" @focus="typing = 'key'" @blur="(typing = null), commitKey()" @keydown.enter="commitKey" />
           <small v-if="keyError" class="error">{{ keyError }}</small>
+          <small v-else-if="selected.problem" class="error">The app now uses this key; give it a new one. {{ selected.problem }}</small>
         </label>
         <label class="field">
           <span>Type</span>

@@ -12,6 +12,7 @@ import {
   addTagTx, createTaskTx, moveTaskTx, removeTagTx, setPropertyTx, setTagsTx, updateTaskTx, type NewTask, type TaskField,
 } from './tasks';
 import type { Tx } from './tx';
+import { settingsFields, viewFields } from './view-fields';
 
 export type DropAction = 'set' | 'set_if_empty' | 'add' | 'remove' | 'clear';
 export interface DropRule {
@@ -474,13 +475,9 @@ export interface ViewInput {
 export function viewProblems(schema: Schema, view: Pick<View, 'filter' | 'sort' | 'group_by' | 'chip_props' | 'drop_rules'>): string[] {
   const known = (field: string) => findField(schema.filter, field) !== undefined;
   const problems = validateFilter(view.filter, schema.filter).map((i) => i.message);
-  const refs = [
-    ...(view.sort.kind === 'fields' ? view.sort.fields.map((s) => s.field) : []),
-    ...(view.group_by?.by === 'field' ? [view.group_by.field] : []),
-    ...view.chip_props,
-    ...view.drop_rules.map((r) => r.field),
-  ];
-  for (const r of refs) if (!known(r)) problems.push(`Unknown field "${r}".`);
+  for (const r of settingsFields(view)) if (!known(r)) problems.push(`Unknown field "${r}".`);
+  // [PROP-22] A key the app now reserves: say which, so the fix (a rename) is clear.
+  for (const f of new Set(viewFields(view))) if (schema.flagged.some((p) => p.key === f)) problems.push(`Uses “${f}”, a key the app now reserves: rename it in Settings → Properties.`);
   if (viewBranch(schema, view)?.state === 'gone') problems.push('The task this view showed was deleted forever.'); // [VIEW-17]
   return [...new Set(problems)];
 }

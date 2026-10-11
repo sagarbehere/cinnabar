@@ -79,6 +79,48 @@ describe('settings screen operations', () => {
   });
 });
 
+describe('a key the app now reserves ([PROP-22], ADR 069)', () => {
+  it('[PROP-22] [PROP-12] a def keyed like a column is left out of tasks_v and flagged, its views need repair, and a rename clears both', async () => {
+    const t = createTestCore();
+    let viewId = '';
+    let p = '';
+    await inTx(t.ctx, async (tx) => {
+      p = await createPropertyTx(tx, t.ctx, await t.schema(), { key: 'removed_on', name: 'Removed on', type: 'text' });
+    });
+    const a = await t.task({ title: 'a', props: { removed_on: 'Tuesday' } });
+    await inTx(t.ctx, async (tx) => {
+      viewId = await createViewTx(tx, t.ctx, await t.schema(), {
+        name: 'Removed', filter: await parse(t, 'removed_on = Tuesday'), sort: { kind: 'manual' }, group_by: null, chip_props: ['removed_on'], drop_rules: [],
+      });
+    });
+    // As an older device's rename would arrive by sync: the key and the view, written directly.
+    const view = await getView(t.ctx, viewId);
+    await t.storage.mutate([
+      { type: 'update', table: 'property_def', id: p, values: { key: 'deleted_at' } },
+      { type: 'update', table: 'view', id: viewId, values: { filter: JSON.stringify({ field: 'deleted_at', op: 'eq', value: 'Tuesday' }), chip_props: JSON.stringify(['deleted_at']) } },
+    ]);
+    let s = await t.schema();
+    expect(s.properties.map((x) => x.key)).not.toContain('deleted_at');
+    expect(s.flagged).toEqual([expect.objectContaining({ key: 'deleted_at', problem: '“deleted_at” is a name the app uses.' })]);
+    expect((await getTask(t.ctx, s, a))?.deleted_at).toBeNull(); // the built-in column, not the property's value
+    expect(viewNeedsRepair(s, await getView(t.ctx, viewId))).toBe(true);
+
+    await inTx(t.ctx, (tx) => renamePropertyKeyTx(tx, t.ctx, s, 'deleted_at', 'removed_on'));
+    s = await t.schema();
+    expect(s.flagged).toEqual([]);
+    expect((await getTask(t.ctx, s, a))?.removed_on).toBe('Tuesday'); // the value was kept all along
+    expect(viewNeedsRepair(s, await getView(t.ctx, viewId))).toBe(false);
+    expect(await getView(t.ctx, viewId)).toMatchObject({ chip_props: view.chip_props });
+  });
+
+  it('[DATA-26] creating or renaming onto a reserved key is refused with why', async () => {
+    const { t } = await setup();
+    await expect(inTx(t.ctx, async (tx) => { await createPropertyTx(tx, t.ctx, await t.schema(), { key: 'due_time', name: 'Due time', type: 'text' }); }))
+      .rejects.toThrow('Keys starting with “due_” are kept for the app’s own date columns.');
+    await expect(inTx(t.ctx, async (tx) => renamePropertyKeyTx(tx, t.ctx, await t.schema(), 'estimate', 'now'))).rejects.toThrow('“now” is a name the app uses.');
+  });
+});
+
 describe('rename migration', () => {
   it('[PROP-06] rewrites the key in every view that refers to it; values stay', async () => {
     const { t, a } = await setup();

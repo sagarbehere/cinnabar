@@ -1,6 +1,6 @@
 // Reading: property definitions, filter contexts and tasks_v queries.
 import {
-  compileFilter, findField, MATCH_ALL,
+  compileFilter, findField, isValidPropertyKey, keyProblem, MATCH_ALL,
   type CompileContext, type DateField, type Filter, type FilterProperty, type InvertContext, type SchemaContext, type TaskRow,
 } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
@@ -50,7 +50,10 @@ export async function loadProperties(ctx: CoreContext): Promise<PropertyDef[]> {
 
 /** Everything needed to parse, format, compile and invert filters against current data. */
 export interface Schema {
+  /** The properties whose key is valid: the ones `tasks_v`, filters and the panes see. */
   properties: PropertyDef[];
+  /** [PROP-22] Properties whose key breaks [DATA-26] (from before the rule, sync or import): kept out of `tasks_v`, shown in Settings to be renamed. */
+  flagged: (PropertyDef & { problem: string })[];
   /** [DATA-31] Built-in fields inherited down a branch (properties carry their own flag). */
   inherited: readonly string[];
   filter: SchemaContext;
@@ -64,7 +67,13 @@ export interface Schema {
 export type TaskState = 'open' | 'done' | 'trash' | 'gone';
 
 export async function loadSchema(ctx: CoreContext): Promise<Schema> {
-  const properties = await loadProperties(ctx);
+  const all = await loadProperties(ctx);
+  // [PROP-22] Checked, not trusted: sync and import can store any key (ADR 069).
+  const properties = all.filter((p) => isValidPropertyKey(p.key));
+  const flagged = all.flatMap((p) => {
+    const problem = keyProblem(p.key);
+    return problem ? [{ ...p, problem }] : [];
+  });
   const titles = (await ctx.storage.query({ sql: 'SELECT id, title FROM task WHERE isDeleted IS NOT 1', params: [] })) as {
     id: string;
     title: string;
@@ -87,7 +96,7 @@ export async function loadSchema(ctx: CoreContext): Promise<Schema> {
     }[]).map((t) => [t.id, { title: t.title, state: (t.purged_at ? 'gone' : t.isDeleted === 1 ? 'trash' : t.status === 'done' ? 'done' : 'open') as TaskState }]),
   );
   return {
-    properties, inherited: await inheritedFields(ctx), filter, compile, invert: { ...compile, ancestorIdsOf: (id) => ancestors.get(id) },
+    properties, flagged, inherited: await inheritedFields(ctx), filter, compile, invert: { ...compile, ancestorIdsOf: (id) => ancestors.get(id) },
     taskState: (id) => states.get(id) ?? { state: 'gone', title: '' },
   };
 }
@@ -112,6 +121,10 @@ async function ancestorMap(ctx: CoreContext): Promise<Map<string, string[]>> {
   }
   return result;
 }
+
+/** Every live property in Settings order, flagged ones included ([PROP-22]): for what must be unique ([DATA-11]), a rename, and Settings. */
+export const allProperties = (schema: Schema): (PropertyDef & { problem?: string })[] =>
+  [...schema.properties, ...schema.flagged].sort((a, b) => (a.order_key < b.order_key ? -1 : a.order_key > b.order_key ? 1 : a.id < b.id ? -1 : 1));
 
 /** The SQL prefix that brings tasks_v into scope. */
 export const withTasksView = (ctx: CoreContext, schema: Schema) =>

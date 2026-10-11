@@ -53,6 +53,20 @@ test.describe('settings', () => {
     await expect(list.getByRole('button', { name: /Energy level/ })).toHaveCount(0);
   });
 
+  test('[PROP-22] a property whose key the app now reserves is marked in Settings → Properties, and a rename clears it (ADR 069)', async ({ app: page }) => {
+    await page.keyboard.press(`${mod}+,`);
+    const settings = page.getByRole('region', { name: 'Settings' });
+    await settings.getByRole('button', { name: 'Properties' }).click();
+    await syncedChange(page, { property: 'energy', values: { key: 'deleted_at' } }); // as an older device could have stored it
+    const energy = settings.getByRole('navigation', { name: 'Properties' }).getByRole('button', { name: /Energy/ });
+    await energy.click();
+    await expect(settings).toContainText('The app now uses this key; give it a new one.');
+    const key = settings.getByRole('textbox', { name: 'Key in filters' });
+    await key.fill('energy');
+    await key.press('Enter');
+    await expect(settings).not.toContainText('The app now uses this key');
+  });
+
   test('[UI-53] a refresh keeps a pending delete confirmation and a property name being typed', async ({ app: page }) => {
     await page.getByRole('button', { name: 'Settings' }).click();
     const settings = page.getByRole('region', { name: 'Settings' });

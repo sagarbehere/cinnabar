@@ -285,6 +285,7 @@ Severity: **structural** = will spread or block Phase 4; **debt**; **minor**.
   4. Decide what happens to an existing property with such a key (Q4).
 - **Spec/ADR:** [DATA-26] should say "any `tasks_v` column" and list `__from`.
 - **Tests:** [DATA-26]: a property test that no valid key equals a projection column, plus the integration test.
+- **Status:** done, 2026-10-11 (ADR 069, decisions 1–3): `TASKS_V_COLUMNS`, `ROW_FIELDS`, `RESERVED_NAMES` and `keyProblem` in `packages/filter/src/fields.ts` (no `__` anywhere, `now`, the `do_`/`due_`/`deadline_` prefixes); `tasksViewColumns` derived; a def that breaks the rule anyway is `Schema.flagged`, out of `tasks_v`, marked in Settings → Properties ([PROP-22]), its views needing repair with a message naming the key; `allProperties` for uniqueness, rename and Settings. Tests: [DATA-26] in `fields.test.ts`, the projection-vs-catalogue test in `tasks-view.test.ts` (both adapters), [PROP-22] in `properties.test.ts` and `settings.spec.ts`. `viewFields` moved to `packages/core/src/view-fields.ts`, also used by `viewProblems` (no more second list). The owner's data has no key that would be flagged (asked 2026-10-11). Known limit: a flagged key equal to a built-in field's name (`title`) can't be told apart from that field in a stored filter; the view reads the built-in.
 
 #### R-07 A property definition has five shapes, joined by hand-written mappings; ui repeats core types
 - **Severity:** debt.

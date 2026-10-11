@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUILTIN_FIELDS, DATE_FIELDS, findField, FLAG_FIELDS, INHERITABLE_FIELDS, isDateField, isFlagField } from './fields';
+import { BUILTIN_FIELDS, DATE_FIELDS, findField, FLAG_FIELDS, INHERITABLE_FIELDS, isDateField, isFlagField, KEYWORDS, keyProblem, ROW_FIELDS, TASKS_V_COLUMNS } from './fields';
 
 // R-01: the lists of built-in fields by kind are derived from the one catalogue.
 
@@ -29,5 +29,16 @@ describe('the built-in field catalogue', () => {
     const ctx = { properties: [{ id: 'w', key: 'waiting_on', name: 'Waiting on', type: 'text' as const }] };
     expect(findField(ctx, 'waiting_on')).toMatchObject({ name: 'waiting_on', label: 'Waiting on', shortLabel: 'Waiting on', word: 'Waiting on' });
     expect(findField({ properties: [{ id: 'k', key: 'kind', type: 'text' }] }, 'kind')?.label).toBe('kind'); // no name: the key
+  });
+
+  it('[DATA-26] a key may not be a column, a field core adds, a text name or keyword, contain "__", or take a reserved date prefix (ADR 069)', () => {
+    for (const name of [...TASKS_V_COLUMNS, ...ROW_FIELDS, ...KEYWORDS, ...BUILTIN_FIELDS.map((f) => f.alias), 'now']) {
+      expect(keyProblem(name), name).not.toBeNull();
+    }
+    for (const key of ['deleted_at', 'purged_at', 'open_descendant_count', 'now', 'a__b', 'estimate__rank', 'due_time', 'deadline_at', 'do_where', 'Estimate', '1st', 'two words']) {
+      expect(keyProblem(key), key).not.toBeNull();
+    }
+    for (const key of ['estimate', 'waiting_on', 'priority', 'energy', 'doing', 'dues', 'is_deleted', 'a_b']) expect(keyProblem(key), key).toBeNull();
+    expect(keyProblem('due_time')).toBe('Keys starting with “due_” are kept for the app’s own date columns.');
   });
 });

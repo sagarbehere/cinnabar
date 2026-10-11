@@ -88,16 +88,38 @@ export const KEYWORDS = [
   'end_of_month', 'this_week', 'next_week', 'this_month', 'next', 'past', 'under', 'under_or_self', 'sql', 'id', 'inbox', 'someday',
 ] as const;
 
-export const RESERVED_NAMES: ReadonlySet<string> = new Set([
-  ...BUILTIN_FIELDS.flatMap((f) => [f.name, f.alias]),
-  ...KEYWORDS,
-  'id', 'order_key', 'is_deleted', 'recurrence', 'root_id', 'ancestor_ids', 'is_leaf',
+/** `tasks_v`'s columns that no filter names as a field ([DATA-14], [DATA-16]). */
+const OTHER_COLUMNS = ['id', 'order_key', 'recurrence', 'deleted_at', 'purged_at', 'root_id', 'ancestor_ids', 'is_leaf'];
+
+/**
+ * Every built-in column of `tasks_v` (ADR 069): the fields, the others, and the inheritable fields'
+ * own values and sources ([DATA-31]). Core's projection test checks it against the real projection.
+ */
+export const TASKS_V_COLUMNS: ReadonlySet<string> = new Set([
+  ...OTHER_COLUMNS, ...BUILTIN_FIELDS.map((f) => f.name), ...INHERITABLE_FIELDS.flatMap((f) => [`${f}__own`, `${f}__from`]),
 ]);
 
-/** [DATA-11], [DATA-26] */
-export function isValidPropertyKey(key: string): boolean {
-  return /^[a-z][a-z0-9_]*$/.test(key) && !RESERVED_NAMES.has(key) && !/__(rank|own|from)$/.test(key);
+/** Fields core adds to task rows after the query ([UI-10]). */
+export const ROW_FIELDS: readonly string[] = ['open_descendant_count'];
+
+/** [DATA-26] Names a key may not take: the columns, the fields core adds, the text names, the keywords, and `now` (ADR 035). */
+export const RESERVED_NAMES: ReadonlySet<string> = new Set([
+  ...TASKS_V_COLUMNS, ...ROW_FIELDS, ...BUILTIN_FIELDS.map((f) => f.alias), ...KEYWORDS, 'now',
+]);
+
+/** [DATA-26] The prefixes kept for ADR 035's date columns. */
+const RESERVED_PREFIXES = ['do_', 'due_', 'deadline_'];
+
+/** [DATA-11], [DATA-26] Why a key can't be a property's key, or null when it can (ADR 069). */
+export function keyProblem(key: string): string | null {
+  if (!/^[a-z][a-z0-9_]*$/.test(key)) return 'A key uses lowercase letters, digits and _, starting with a letter.';
+  if (key.includes('__')) return 'A key can’t contain “__”: the app names its own columns that way.';
+  if (RESERVED_NAMES.has(key)) return `“${key}” is a name the app uses.`;
+  const prefix = RESERVED_PREFIXES.find((p) => key.startsWith(p));
+  return prefix ? `Keys starting with “${prefix}” are kept for the app’s own date columns.` : null;
 }
+
+export const isValidPropertyKey = (key: string): boolean => keyProblem(key) === null;
 
 /** Everything that depends on the user's data: custom properties and task titles. */
 export interface SchemaContext {
@@ -152,10 +174,8 @@ export const OPS_BY_TYPE: Readonly<Record<FieldType, readonly Op[]>> = {
 /** Every column of tasks_v for this schema: what raw SQL fragments may reference ([FILT-18]). */
 export function tasksViewColumns(ctx: SchemaContext): ReadonlySet<string> {
   return new Set([
-    'id', 'order_key', 'recurrence', 'root_id', 'ancestor_ids', 'is_leaf',
-    ...BUILTIN_FIELDS.map((f) => f.name),
-    // [DATA-31] own values and their sources, for inheritable fields and every property.
-    ...INHERITABLE_FIELDS.flatMap((f) => [`${f}__own`, `${f}__from`]),
+    ...TASKS_V_COLUMNS,
+    // [DATA-31] every property's own value and its source.
     ...ctx.properties.flatMap((p) => [p.key, `${p.key}__own`, `${p.key}__from`, ...(p.type === 'select' ? [`${p.key}__rank`] : [])]),
   ]);
 }

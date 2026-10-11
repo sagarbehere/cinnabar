@@ -1,9 +1,9 @@
 // Task mutations. Each writes into a Tx so a command can combine several into one undo step.
-import { isFlagField, isIsoDate, isValidPropertyKey, STATUS_VALUES, type DateField, type FlagField } from '@cinnabar/filter';
+import { isFlagField, isIsoDate, keyProblem, STATUS_VALUES, type DateField, type FlagField } from '@cinnabar/filter';
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
 import { generateKeyBetween } from 'fractional-indexing';
 import { CoreError, type CoreContext } from './context';
-import { descendantIds, type PropertyDef, type Schema } from './query';
+import { allProperties, descendantIds, type PropertyDef, type Schema } from './query';
 import { inheritedFields } from './settings';
 import { Tx, type ChangeSet } from './tx';
 
@@ -444,10 +444,9 @@ export interface NewProperty {
 }
 
 export async function createPropertyTx(tx: Tx, ctx: CoreContext, schema: Schema, p: NewProperty): Promise<string> {
-  if (!isValidPropertyKey(p.key)) {
-    throw new CoreError(`"${p.key}" can’t be a property key: use lowercase letters, digits and _, starting with a letter, and not a built-in name.`);
-  }
-  if (schema.properties.some((x) => x.key === p.key)) throw new CoreError(`A property with key "${p.key}" already exists.`);
+  const problem = keyProblem(p.key);
+  if (problem) throw new CoreError(`“${p.key}” can’t be a property key. ${problem}`);
+  if (allProperties(schema).some((x) => x.key === p.key)) throw new CoreError(`A property with key "${p.key}" already exists.`);
   const options = (p.options ?? []).map((o) => ({ id: ctx.ids(), label: o.label, ...(o.color ? { color: o.color } : {}) }));
   const last = schema.properties.at(-1)?.order_key ?? null;
   return tx.insert('property_def', {

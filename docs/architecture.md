@@ -30,7 +30,7 @@ If the owner doesn't fit your case, change the owner in the same commit. If a co
 | Concept | Owner | Use | Status |
 |---|---|---|---|
 | Built-in fields: names, aliases, labels (`label`, `shortLabel`), kinds (date, flag, …), inheritance | `packages/filter/src/fields.ts` | `BUILTIN_FIELDS` (with `inherit: { byDefault }` and three names, ADR 068: `label`, `shortLabel`, `word`); derived from it: `DATE_FIELDS`/`DateField`, `FLAG_FIELDS`/`FlagField`, `INHERITABLE_FIELDS`, `isDateField`, `isFlagField`, `builtinField`, `builtinName(name, form)`; a property as a field: `propertyField(p)` (its name for all three); core's `DEFAULT_INHERITED` (`settings.ts`); the panes' and Settings' words: `paneText`, `builtinPropertyRows` (`packages/ui/src/logic/fields.ts`); the editor's lists: `filterFields`, `sortableFields`, `groupOptions`, `fieldLabel` (`packages/ui/src/logic/editor.ts`). Never a literal list or label map of these names (signature `builtin-field-list`) | exists (R-01, ADR 068) |
-| `tasks_v` columns, reserved names, valid property keys | `packages/filter/src/fields.ts` | the column catalogue, `isValidPropertyKey` | *(extend: R-06, Q4)* |
+| `tasks_v` columns, reserved names, valid property keys | `packages/filter/src/fields.ts` | `TASKS_V_COLUMNS` (core's projection test checks it against the real one), `ROW_FIELDS`, `RESERVED_NAMES`, `keyProblem`/`isValidPropertyKey` ([DATA-26]); a def whose key breaks the rule is `Schema.flagged`, kept out of `tasks_v`; every live def, flagged ones included, is `allProperties(schema)` (`packages/core/src/query.ts`) | exists (R-06, ADR 069) |
 | A value shown as text, and text read as a value | core values codec | `parseValue(def, text, …)`, `formatValue(def, value, { style })` | *(to build: R-02, Q1)* |
 | Durations | `packages/filter` | `parseDuration`, `formatDuration` (`1h 30m`) | *(to build: R-02, Q2)* |
 | Literal and tag syntax; validating a value | `packages/filter` | `literalProblem`, `tagProblem`, `normalizeTag` (core wraps them to throw `CoreError`) | *(to build: R-03)* |
@@ -39,6 +39,7 @@ If the owner doesn't fit your case, change the owner in the same commit. If a co
 | Reading typed dates | `packages/core/src/dates.ts` | `parseDateInput` (the "next week" rules of N5 live here) | exists |
 | Showing dates | `packages/ui/src/logic/format.ts` | `formatDayDate` and its siblings (short, long, relative, "Today") | *(extend: R-04)* |
 | Order keys, sibling order | `packages/core/src/ordering.ts` | `keyBetween`, `appendKey`, `compareOrder` by (key, id), `siblingsOf` | *(to build: R-49, Q26)* |
+| The fields a view refers to | `packages/core/src/view-fields.ts` | `viewFields`, `settingsFields`, `mapFilterFields` | exists (R-06; one `viewFields`, R-08) |
 | Walking a filter tree | `packages/filter` (`hasRawSql` in `packages/filter/src/ast.ts`) | `foldFilter`, `mapConditions`, `hasRawSql` | `hasRawSql` exists (R-05); the rest *(to build: R-08)* |
 | Scanning and quoting SQL | `packages/filter` | `scanSql`, `quoteIdent` (storage keeps `evolu/sql-parts.ts`, tested on the same inputs) | *(to build: R-08)* |
 | Walking the task tree | `tasks_v` (`ancestor_ids`, `depth`), plus one core helper | `MAX_DEPTH` from one place | *(to build: R-09)* |

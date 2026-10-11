@@ -17,6 +17,19 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-11: R-06, reserved names from one catalogue (ADR 069)
+
+- **Issue:** the names a property key may not take were a hand-made list that missed real columns (`deleted_at`, `purged_at`, `open_descendant_count`) and named one that isn't (`is_deleted`); raw SQL's allowed columns were a second list, and the suffixes a third rule. A key that collided was silently wrong.
+  - **Class:** a list that copies another (the projection's columns) by hand, with no check that the two agree; the same class as R-01's.
+  - **Guidance change:** one `TASKS_V_COLUMNS`, everything derived, and a test that compares it with the real projection on both adapters, so a column added to `tasks-view.ts` without listing it fails at once. For any list that describes something real (columns, commands, files): a test that reads the real thing and compares.
+- **Issue:** first wiring of the flagged property: Settings listed it but clicking it did nothing, and the store's next-selection and free-key code still read only the valid properties. The E2E test caught the click; reading the store's other `s.properties` uses found the rest.
+  - **Class:** a set split in two (valid, flagged) where some readers need the union, and each reader left to choose.
+  - **Guidance change:** `allProperties(schema)` names the union, documented in the map; when splitting a collection, list every reader (`grep` the field) and decide for each which half it needs.
+- **Issue:** `view-fields.ts` first imported `View` from `views.ts`, which imports it: a cycle `arch:check` refused.
+  - **Class:** none new: the check did its job.
+  - **Guidance change:** none; the module names the shape it reads.
+- **Commit:** this unit's commit (R-06).
+
 ## 2026-10-11: R-01b, field names from the catalogue (ADR 068)
 
 - **Issue:** the built-in fields were named in about ten label maps that disagreed ("Do date", "do date", "Do"; "Due date", "Due"); the filter pill showed the column name for a due or deadline grouping ("by due_date"); the rule editor showed a property's key against [UI-21]; and a property became a field three ways (`findField`, ui's `fieldInfo`, the generators).

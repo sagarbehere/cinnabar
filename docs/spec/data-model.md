@@ -63,7 +63,7 @@ The one-time migrations DATA-29, DATA-32, DATA-33 and DATA-34 (for data from Pha
 Types: `text`, `long_text`, `number`, `duration` (minutes), `date`, `boolean`, `select` (ordered options), `multi_select`, `url`. Behaviour (key rename, type change, delete) is specified in [properties.md](properties.md).
 
 - **[DATA-11]** A property `key` matches `[a-z][a-z0-9_]*` and is unique among non-deleted property defs.
-- **[DATA-26]** A property `key` may not equal a built-in field name or filter keyword (for example `title`, `status`, `do`, `parent`, `tags`, `open`, `under`), and may not end in `__rank` or `__own`, so `tasks_v` columns never collide.
+- **[DATA-26]** A property `key` may not equal any `tasks_v` column (for example `title`, `status`, `deleted_at`, `depth`), a field the app adds to task rows (`open_descendant_count`), a built-in field's text name or a filter keyword (for example `do`, `parent`, `open`, `under`, `now`); it may not contain `__` (reserved for the columns derived from a key: `__own`, `__from`, `__rank`), and may not start with `do_`, `due_` or `deadline_` (reserved for the date columns of ADR 035). So `tasks_v` columns never collide (ADR 069). A key that breaks this anyway is handled as [PROP-22] says.
 - **[DATA-12]** Options for `select` and `multi_select` are an ordered list `[{id, label, color}]`. Values store option **ids**, never labels.
 
 ## `view`
