@@ -17,6 +17,7 @@ export * from './filter-help';
 export * from './plural';
 export * from './query';
 export * from './quick-entry';
+export * from './completion';
 export * from './row-edit';
 export * from './own-values';
 export * from './creating-help';

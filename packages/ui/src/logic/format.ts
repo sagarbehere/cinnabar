@@ -1,9 +1,7 @@
 // Presentation formats for rows and toasts (docs/spec/ui.md → Rows and chips). Pure functions.
-import { addDays, builtinName, formatFilter, weekday, type Filter, type SchemaContext, type SelectOption } from '@cinnabar/filter';
+import { addDays, builtinName, formatFilter, weekday, WEEKDAY_NAMES, type Filter, type SchemaContext, type SelectOption } from '@cinnabar/filter';
 import { formatValue, holdsOwn, localIsoDate, localTimeOfDay, plural, type GroupBy, type OwnValues, type PropertyDef } from '@cinnabar/core';
 
-/** [DATA-27] The days of the week, Monday first (1 = Monday, as the week-start setting counts). */
-export const WEEKDAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const DAYS = WEEKDAY_NAMES.map((d) => d.slice(0, 3));
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const MONTHS = MONTH_NAMES.map((m) => m.slice(0, 3));
@@ -14,9 +12,6 @@ const parts = (d: string) => {
   const [y, m, day] = d.split('-').map(Number) as [number, number, number];
   return { y, m, day, weekday: weekday(d) - 1 }; // 0 = Monday, for DAYS
 };
-
-/** "Sat": a date's weekday, short. */
-export const shortWeekday = (date: string): string => DAYS[weekday(date) - 1] as string;
 
 /** "Sat 3 Oct", with the year when it isn't the current one. */
 export function formatDayDate(date: string, today: string): string {

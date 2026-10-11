@@ -11,6 +11,12 @@ export function splitTags(text: string): string[] {
   return text.split(/[\s,]+/).map(normalizeTag).filter((w) => w !== '');
 }
 
+/** [CMD-34] The existing tags that contain a word: spelt exactly so, then starting with it, then the rest (ADR 038). */
+export function rankTags(word: string, tags: readonly string[]): string[] {
+  const rank = (t: string) => (t === word ? 0 : t.startsWith(word) ? 1 : 2);
+  return tags.filter((t) => t.includes(word)).sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0));
+}
+
 /** [UI-65] One tag in Settings → Tags: the tasks outside the Trash that have it, and how many are done. */
 export interface TagUsage {
   tag: string;

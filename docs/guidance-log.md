@@ -17,6 +17,16 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-11: R-16 move 3, the completion list in core (ADR 075)
+
+- **Issue:** which fields, tags, options and dates the entry row offers, and in what order (Enter takes the first), was decided in `ui/logic` ([CMD-43]), so the phone's quick-add sheet ([UI-25]) and the agent would have needed copies. The date items' inserted words came from ui's weekday names, while core's parser decided what those words mean.
+  - **Class:** a choice list whose first item becomes a stored value, kept in the layer that draws it; and one vocabulary (weekday names) owned by the display layer though the input side depends on it too.
+  - **Guidance change:** `completionItems` in core gives items with meaning (a field's kind, a date); ui words the hints and applies the display limit. Weekday names live in filter beside `weekday`. A core test reads every offered date back through the parser, so the label, the words and the date can't drift. Habit: when a list offers values, test that what each item inserts reads back as what it claims.
+- **Issue:** `arch:check` (`stacked-doc-comment`) caught `rankTags` inserted between `TagUsage` and its doc comment, which would have documented the wrong declaration.
+  - **Class:** an insertion anchored on a declaration line, not on the comment block above it.
+  - **Guidance change:** none needed; the check exists and fired. Habit: when inserting code before a declaration, anchor on the line above its doc comment.
+- **Commit:** this unit's commit (R-16 move 3).
+
 ## 2026-10-11: R-16 move 2, one reader of a task's own values (ADR 075)
 
 - **Issue:** five places in ui and two in the app read `__own` columns by name to decide "own or inherited" ([UI-44], [UI-70], the detail pane's flags, the dev read). Move 1 had added a sixth, core's own reader for the writer, which dropped an own "off" flag and so needed a special case (move 1's review F1).

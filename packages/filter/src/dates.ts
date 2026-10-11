@@ -39,8 +39,14 @@ export const addDays = (d: IsoDate, n: number): IsoDate => {
   return fromUtc(x);
 };
 
+/** [DATA-27] The days of the week, Monday first (1 = Monday, as the week-start setting counts). */
+export const WEEKDAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
 /** ISO weekday, 1 = Monday … 7 = Sunday. */
 export const weekday = (d: IsoDate): number => ((toUtc(d).getUTCDay() + 6) % 7) + 1;
+
+/** "Sat": a date's weekday, short (shown, and typed: quick entry reads it). */
+export const shortWeekday = (d: IsoDate): string => (WEEKDAY_NAMES[weekday(d) - 1] as string).slice(0, 3);
 
 export const startOfWeek = (d: IsoDate, weekStart: number): IsoDate => addDays(d, -((weekday(d) - weekStart + 7) % 7));
 export const endOfWeek = (d: IsoDate, weekStart: number): IsoDate => addDays(startOfWeek(d, weekStart), 6);

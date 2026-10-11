@@ -45,7 +45,6 @@
     "packages/ui/src/components/EntryField.vue": 8,
     "packages/ui/src/logic/drag.ts": 9,
     "packages/ui/src/logic/editor.ts": 9,
-    "packages/ui/src/logic/quick-entry.ts": 3,
     "scripts/test-impact/gather.ts": 2
   },
   "eslint/max-depth": {

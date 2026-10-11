@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Settings: General ([UI-22]), Views ([UI-58]), Properties ([PROP-03], [PROP-04]), Tags ([UI-65]) and Data (export/import). Only
 // preferences: Help and the Trash have their own screens (ADR 033).
-import { WEEKDAY_NAMES } from '../logic/format';
+import { WEEKDAY_NAMES } from '@cinnabar/filter';
 import { useKeyHint } from '../logic/key-hints';
 import Icon from './Icon.vue';
 import TagSettings, { type SettingsTag } from './TagSettings.vue';
