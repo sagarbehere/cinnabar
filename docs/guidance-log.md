@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-11: ADR 077 unit (d), tags, options and field updates as operations (R-20)
+
+- **Issue:** the `[CMD-25]` toggle wrote every selected task, the ones that already had the tag included: it rewrote the same tag list and touched `updated_by`, against `docs/architecture.md` §4 rule 1. Seen while moving the rule into `changeTags`. The two copies of the rule (tags in `task.setTags`, options in `task.setProperty`) were written side by side, each with its own `allHave`.
+  - **Class:** a write per selected item where only some items change, because the rule worked out the new value and never compared it with the old one; and one rule written twice for two kinds of list.
+  - **Guidance change:** one `listAfter` for tags and options, and `changeLists` writes only the tasks whose list changes, with a test that reads the change set. Habit: when a command applies one change to a selection, compare each item's result with what it holds before writing it.
+- **Commit:** this unit's commit (ADR 077 unit d).
+
 ## 2026-10-11: ADR 077 unit (c), moving and deleting as operations (R-20)
 
 - **Issue:** my first `moveTasks` put each task after the previous one, and its test failed: "That position refers to a task that isn't a sibling". A `Tx` doesn't see its own writes, so the previous task wasn't under the new parent yet when the next position was worked out. That is already known (progress.md, R-49), and I designed against it anyway.
