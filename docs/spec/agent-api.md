@@ -14,24 +14,25 @@ phase: 4
 
 ## Tools
 
-Tools are thin wrappers over `core` commands.
+Every write tool calls a core operation (`packages/core/src/operations/`, ADR 077), the same one the app's commands call, so the agent and the app follow the same rules. The read tools use core's reads.
 
-| Tool | Purpose |
-|---|---|
-| `list_views` | List views |
-| `run_view(view, limit?)` | Run a view and return its tasks |
-| `query(filter_text \| filter_ast \| read_only_sql, limit?)` | Ad-hoc query |
-| `get_task(id)` | Read one task |
-| `create_task({...})` | Create a task |
-| `update_task(id, patch)` | Patch a task |
-| `move_task(id, parent_id \| null, position?)` | Reparent / reorder |
-| `complete_task(id, subtasks?)` | Complete a task; `subtasks`: `"all"` or `"only_this"` ([AGENT-11]) |
-| `delete_task(id)` | Move a task (and its subtree) to the Trash ([TREE-13]) |
-| `create_view`, `update_view`, `delete_view` | Manage views |
-| `list_properties` | List property definitions |
+| Tool | Purpose | Core operation |
+|---|---|---|
+| `list_views` | List views, each with whether it is pinned ([AGENT-13]) | (read) |
+| `run_view(view, limit?)` | Run a view and return its tasks | (read) |
+| `query(filter_text \| filter_ast \| read_only_sql, limit?)` | Ad-hoc query | (read) |
+| `get_task(id)` | Read one task | (read) |
+| `create_task({...})` | Create a task ([AGENT-10]) | `createTask` |
+| `update_task(id, patch)` | Patch a task; never its status to done ([AGENT-12]) | `updateTask`, `reopenTasks` |
+| `move_task(id, parent_id \| null, position?)` | Reparent / reorder | `moveTasks` |
+| `complete_task(id, subtasks?)` | Complete a task; `subtasks`: `"all"` or `"only_this"` ([AGENT-11]) | `completeTasks` |
+| `delete_task(id)` | Move a task (and its subtree) to the Trash ([TREE-13]) | `deleteTasks` |
+| `create_view(..., pinned?)`, `update_view`, `delete_view` | Manage views ([AGENT-13]) | `createView`, `updateView`, `deleteView` |
+| `rename_tag(from, to, merge?)` | Rename a tag on every task; into an existing tag only with `merge` ([AGENT-14]) | `renameTag` |
+| `list_properties` | List property definitions | (read) |
 
 - **[AGENT-03]** The server provides exactly the tools in the table above.
-- **[AGENT-04]** Every write tool goes through `core` commands/mutations. There is no write SQL.
+- **[AGENT-04]** Every write tool calls a core operation (ADR 077), never a command or a `…Tx` function, and there is no write SQL. When an operation needs a choice the person would make in the app (open subtasks, a tag merge), it writes nothing and returns what is needed; the tool returns that as an error saying how to call again ([AGENT-11], [AGENT-14]).
 - **[AGENT-05]** `query` with `read_only_sql` goes through the same read-only validation as raw `sql` filter nodes ([FILT-11]).
 - **[AGENT-06]** Every mutation made by the agent sets `updated_by = "hermes"` (and `created_by = "hermes"` on creation).
 - **[AGENT-07]** Every tool call is appended to a JSON-lines audit log with its arguments and resulting ids.
@@ -40,4 +41,5 @@ Tools are thin wrappers over `core` commands.
 - **[AGENT-11]** `complete_task` on a task with open subtasks needs `subtasks`: without it the tool writes nothing and returns an error naming them, e.g. "“Plan trip” has 4 open subtasks. Call complete_task again with subtasks: "all" to complete them too, or "only_this" to complete only this task.", with their ids. Without open subtasks the argument is ignored. On success it returns the ids it completed. "All" means the open subtasks the agent's replica has at that moment (Q34, ADR 077). (phase 4)
 - **[AGENT-12]** `update_task` refuses `status: "done"` and points to `complete_task`; `status: "open"` reopens, which never asks ([TREE-11]). (phase 4)
 - **[AGENT-13]** `create_view` takes `pinned`, default no: a view the agent makes is in Settings → Views and the palette, and in the sidebar only when the call asks for it (the sidebar is shared by every device). `list_views` says whether each view is pinned, so the agent can say where to find what it made (N3, ADR 077). (phase 4)
+- **[AGENT-14]** `rename_tag` renames a tag on every task that has it, those in the Trash included, and leaves views alone ([UI-65]). Into a tag that some task outside the Trash already has, it merges only with `merge: true`. Without it, the tool writes nothing and returns an error naming the tag and how many tasks have it, e.g. "#work is already on 7 tasks. Call rename_tag again with merge: true to merge #wrk into it." (ADR 077, R10). (phase 4)
 - **[AGENT-09]** End to end, Hermes can run `run_view("Today")`, `create_task` and `move_task` against the VPS replica and see the results on the Mac. (manual: Phase 4 exit check)

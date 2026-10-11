@@ -648,6 +648,7 @@ Severity: **structural** = will spread or block Phase 4; **debt**; **minor**.
 
 #### R-20 Domain rules sit in commands keyed to the UI selection, so the Phase 4 agent would bypass them
 - **Severity:** structural. **Before Phase 4:** yes, before `apps/agent` is started.
+- **Status:** done, 2026-10-11 (ADR 077, units a–f): every write a command makes is a core operation in `packages/core/src/operations/`, addressed by id; a choice the person makes comes back as a result (`needsChoice`, `needsConfirmation`: R4, R9, R10); `tx-call-in-command` is a plain rule; `docs/spec/agent-api.md` says tools call operations ([AGENT-04], [AGENT-14]). Found on the way: OQ-20 (several tasks indented, outdented or dragged at once), fixed with R-49.
 - **Evidence:**
   - Commands act on `ctx.selection` (`packages/core/src/commands/registry.ts:70`).
   - [VIEW-13]/[AGENT-10] ("a top-level task outside a view goes to the Inbox") is enforced only in the command helper `newTopLevel` (`defaults.ts:90`), not in `createTaskTx` (`packages/core/src/tasks.ts:136-155`).
