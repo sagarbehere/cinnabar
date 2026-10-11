@@ -162,3 +162,15 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
   - Until onboarding, the owner's mnemonic is kept in `localStorage` (`todos:owner`, `apps/app/src/storage.ts`). Clearing site data removes it together with the database, so even with sync on, recovery needs the mnemonic saved somewhere else.
   - With sync (Phase 4), the relay keeps every change encrypted; restoring the account from its mnemonic downloads everything again (checked in the Phase 0 spike, G3). Without sync, only an export file helps.
 - To decide: whether onboarding ([UI-23]) makes saving the recovery phrase hard to skip; whether to request persistent storage, and show its result; whether to warn web (non-installed) users about Safari's 7-day rule and suggest installing; whether to remind users without sync to export.
+
+## OQ-20 Indenting, outdenting or dragging several tasks at once
+
+- Status: open (asked 2026-10-11; the fix belongs with R-49, order keys)
+- Raised: 2026-10-11, while moving indent and outdent into core operations (ADR 077 unit e4).
+- Notes: measured in core, with several tasks selected. Each task is placed from what is stored, and the writes before it in the same step aren't visible yet:
+  - Indent (`Tab`) of B and C, with top-level X, A, B, C: B goes under A, and C under B (a staircase).
+  - Outdent (`⇧Tab`) of A, B and C from under X: the top level becomes X, B, C, A.
+  - Dragging A, B and C before T in a hand-ordered list gives C, A, B; after T, likewise out of order.
+
+  [CMD-08] describes one task. A fix needs order keys chained inside one step, which R-49 (`ordering.ts`) builds.
+- To decide: what several tasks do. The proposal: indent puts every selected task under the nearest task above the selection that isn't selected, in their order; outdent puts them after their parent, in their order; a drag keeps their order. And whether to fix it with R-49 or before.
