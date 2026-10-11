@@ -1,4 +1,5 @@
-import { createContext, systemClock } from '../../../packages/core/src/context';
+import { systemClock } from '../../../packages/core/src/clock';
+import { createContext } from '../../../packages/core/src/context';
 import { exportData, type ExportFile } from '../../../packages/core/src/export';
 import { seedLarge } from '../../../packages/core/src/seed';
 import { createSqliteAdapter } from '../../../packages/storage/src/sqlite-adapter';

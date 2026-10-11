@@ -1,21 +1,6 @@
 // What every core operation runs against: storage, this device's label, a clock and settings.
-import type { IsoDate } from '@cinnabar/filter';
 import type { StorageAdapter } from '@cinnabar/storage/adapter';
-
-export interface Clock {
-  /** Current instant, ISO 8601 UTC. */
-  now(): string;
-  /** Today in the device's local timezone ([DATA-03]). */
-  today(): IsoDate;
-}
-
-const pad = (n: number) => String(n).padStart(2, '0');
-export const localIsoDate = (d: Date): IsoDate => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-
-export const systemClock: Clock = {
-  now: () => new Date().toISOString(),
-  today: () => localIsoDate(new Date()),
-};
+import { systemClock, type Clock } from './clock';
 
 export interface Logger {
   warn(message: string, data?: unknown): void;

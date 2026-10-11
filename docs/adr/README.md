@@ -74,6 +74,7 @@
 | [070](070-review-head-and-tests-that-never-started.md) | A review is recorded only for the commit it read; a test that never started isn't counted | accepted |
 | [071](071-values-written-and-read-the-same-way.md) | Values are written and read the same way everywhere: yes/no, durations, one codec | accepted |
 | [072](072-next-week-follows-the-week-start.md) | "Next week" follows the week start: the pickers, the completion list, typed text and the filter | accepted |
+| [073](073-one-clock-for-today.md) | One clock for now, today and the start of a day; today advances on its own | accepted |
 
 ## Rules
 

@@ -1,6 +1,6 @@
 // Value resolution shared by the SQL compiler and the reference evaluator, so both agree exactly.
 import { isRelRange, isRelValue, type Condition, type Literal } from './ast';
-import { addDays, localDayStartInstant, resolveRelDate, resolveRelRange, type TimeContext } from './dates';
+import { addDays, resolveRelDate, resolveRelRange, type TimeContext } from './dates';
 import type { FieldInfo } from './fields';
 
 /** A comparison bound: `>= lo` (inclusive) and/or `< hi` (exclusive). Strings compare lexically. */
@@ -11,8 +11,8 @@ export interface Bounds {
 
 /** Resolves a date-valued condition to half-open bounds on the stored column. */
 export function dateBounds(c: Condition, field: FieldInfo, time: TimeContext): Bounds {
-  // Dates compare as YYYY-MM-DD strings; timestamps as UTC instants of local day starts.
-  const at = (d: string) => (field.type === 'timestamp' ? localDayStartInstant(d) : d);
+  // Dates compare as YYYY-MM-DD strings; timestamps as UTC instants of day starts in the clock's zone.
+  const at = (d: string) => (field.type === 'timestamp' ? time.dayStart(d) : d);
   const day = (): string => {
     const v = c.value;
     if (isRelValue(v) && !isRelRange(v.rel)) return resolveRelDate(v.rel, time);

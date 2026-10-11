@@ -76,7 +76,6 @@
     "packages/ui/src/logic/quick-entry.ts": 2
   },
   "owner/clock-new-date": {
-    "apps/app/src/dev.ts": 1,
     "apps/app/src/store.ts": 3,
     "packages/storage/src/sqlite-adapter.ts": 1,
     "packages/ui/src/components/TaskList.vue": 1,

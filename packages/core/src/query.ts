@@ -84,7 +84,7 @@ export async function loadSchema(ctx: CoreContext): Promise<Schema> {
     properties, // PropertyDef is a FilterProperty (R-07)
     tasks: { idsByTitle: (t) => byTitle.get(t) ?? [], titleOf: (id) => titleOf.get(id) },
   };
-  const compile: CompileContext = { ...filter, today: ctx.clock.today(), weekStart: await weekStart(ctx) };
+  const compile: CompileContext = { ...filter, today: ctx.clock.today(), weekStart: await weekStart(ctx), dayStart: ctx.clock.dayStart };
   const ancestors = await ancestorMap(ctx);
   const states = new Map(
     ((await ctx.storage.query({ sql: 'SELECT id, title, status, isDeleted, purged_at FROM task', params: [] })) as {

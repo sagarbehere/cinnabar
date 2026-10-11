@@ -1,4 +1,5 @@
 // Shared test context for the filter package's tests (not exported from index.ts).
+import { addDays, type IsoDate } from './dates';
 import type { CompileContext } from './compile';
 import type { FilterProperty, SchemaContext } from './fields';
 import type { InvertContext } from './invert';
@@ -67,8 +68,11 @@ export const schema: SchemaContext = {
   },
 };
 
-/** Sunday 27 September 2026, week starts Monday (the spec's reference date). */
-export const ctx: CompileContext = { ...schema, today: FIXTURE_TODAY, weekStart: 1 };
+/** A day's start in Tokyo (UTC+9, no daylight saving): a clock zone unlike any host the tests run under (ADR 073). */
+export const tokyoDayStart = (d: IsoDate): string => `${addDays(d, -1)}T15:00:00.000Z`;
+
+/** Sunday 27 September 2026, week starts Monday (the spec's reference date), days starting in Tokyo. */
+export const ctx: CompileContext = { ...schema, today: FIXTURE_TODAY, weekStart: 1, dayStart: tokyoDayStart };
 
 /** t5 "Evolu spike" is a child of t1 "Todo app"; t6 is a child of t5. */
 const ANCESTORS: Record<string, string[]> = { t1: [], t2: [], t5: ['t1'], t6: ['t5', 't1'] };

@@ -5,6 +5,11 @@ import { PERF_TEST_GLOBS, UNIT_TEST_GLOBS } from './scripts/lib/paths';
 // `npm run test:evolu` in the full run only: on the Mac it takes ~13 s, over the 10 s `npm test` may grow.
 export const ON_BOTH_ADAPTERS = ['packages/core/src/tasks.test.ts', 'packages/core/src/commands/commands.test.ts', 'packages/core/src/tasks-view.test.ts'];
 
+// ADR 073, decision 8 (ADR 035, decision 9): the date-sensitive tests run again under three host time
+// zones, so a reader of the host's zone shows up. About 1 s per zone, in every tier (`npm test`).
+export const ON_THREE_ZONES = ['packages/filter/src/compile.test.ts', 'packages/filter/src/evaluate.test.ts', 'packages/core/src/clock.test.ts', 'packages/core/src/dates.test.ts'];
+const ZONES = { kolkata: 'Asia/Kolkata', utc: 'UTC', 'los-angeles': 'America/Los_Angeles' };
+
 export default defineConfig({
   test: {
     projects: [
@@ -14,6 +19,7 @@ export default defineConfig({
       // Opening an Evolu replica costs ~0.1 s, and [CMD-31] opens one per palette command (~100):
       // over 5 s, though nothing hangs.
       { extends: true, test: { name: 'evolu', include: ON_BOTH_ADAPTERS, env: { TEST_ADAPTER: 'evolu' }, testTimeout: 30_000 } },
+      ...Object.entries(ZONES).map(([name, TZ]) => ({ extends: true, test: { name: `tz-${name}`, include: ON_THREE_ZONES, env: { TZ } } })),
     ],
     // On a slow machine (E2E_SLOW_MACHINE, set on the VPS; see playwright.config.ts) all test files
     // running in parallel on 4 shared CPUs pushed a test that takes under 1 s alone past the 5 s

@@ -1,14 +1,14 @@
 // Development and end-to-end test hooks (dev builds only): ?today=YYYY-MM-DD fixes the date,
 // ?seed=fixture|large fills an empty database through core (ADR 050), ?linger shortens countdowns, and
 // `window.__reads` lets end-to-end tests read what was stored through core (ADR 049).
-import { loadSchema, queryTasks, systemClock, type Clock, type CoreContext } from '@cinnabar/core';
+import { clockOnDay, loadSchema, queryTasks, systemClock, type Clock, type CoreContext } from '@cinnabar/core';
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { StorageFault } from '@cinnabar/storage/adapter';
 
 export function devClock(): Clock {
   const today = import.meta.env.DEV ? new URLSearchParams(location.search).get('today') : null;
   if (!today) return systemClock;
-  return { now: () => new Date().toISOString(), today: () => today };
+  return clockOnDay(today); // now is that day at the current time of day (ADR 073)
 }
 
 /** `?linger=1500`: shorter countdowns for tasks that leave a view ([UI-17]), for tests. */

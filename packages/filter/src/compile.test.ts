@@ -68,7 +68,7 @@ describe('SQL compilation', () => {
   it('[FILT-02] week-relative values follow the week-start setting (default Monday)', () => {
     const thisWeek: Filter = { field: 'do_date', op: 'within', value: { rel: 'this_week' } };
     expect(compileFilter(thisWeek, ctx).params).toEqual(['2026-09-21', '2026-09-28']); // Mon 21 – Sun 27
-    expect(compileFilter(thisWeek, { properties: ctx.properties, today: ctx.today }).params).toEqual(['2026-09-21', '2026-09-28']);
+    expect(compileFilter(thisWeek, { properties: ctx.properties, today: ctx.today, dayStart: ctx.dayStart }).params).toEqual(['2026-09-21', '2026-09-28']);
     expect(compileFilter(thisWeek, { ...ctx, weekStart: 7 }).params).toEqual(['2026-09-27', '2026-10-04']); // Sun 27 – Sat 3
     expect(query(thisWeek)).toEqual(['t1', 't5']);
     expect(compileFilter({ field: 'do_date', op: 'eq', value: { rel: 'end_of_week' } }, ctx).params).toEqual(['2026-09-27', '2026-09-28']);
@@ -100,6 +100,12 @@ describe('SQL compilation', () => {
     expect(query({ field: 'deadline', op: 'neq', value: '2026-10-03' })).toEqual(['t1', 't6', 't7', 't8']);
   });
 
+  it('[FILT-09] a timestamp’s day starts in the clock’s zone, never the host’s (ADR 073)', () => {
+    const created = { field: 'created', op: 'eq', value: { rel: 'today' } } as const;
+    expect(compileFilter(created, ctx).params).toEqual(['2026-09-26T15:00:00.000Z', '2026-09-27T15:00:00.000Z']);
+    expect(compileFilter(created, { ...ctx, dayStart: (d) => `${d}T00:00:00.000Z` }).params).toEqual(['2026-09-27T00:00:00.000Z', '2026-09-28T00:00:00.000Z']);
+  });
+
   it('[FILT-16] SQL and the reference evaluator agree on every generated filter', () => {
     const rowArb = fc.record(
       {
@@ -109,7 +115,8 @@ describe('SQL compilation', () => {
         status: fc.constantFrom('open', 'done'),
         do_date: fc.constantFrom(null, '2026-09-20', '2026-09-27', '2026-09-28', '2026-10-31'),
         deadline: fc.constantFrom(null, '2026-09-30'),
-        created_at: fc.constantFrom('2026-09-27T09:30:00.000Z', '2026-09-26T23:59:59.999Z'),
+        // Either side of the day's start in the context's zone (Tokyo, 26 Sep 15:00 UTC) and of UTC's midnight.
+        created_at: fc.constantFrom('2026-09-27T09:30:00.000Z', '2026-09-26T23:59:59.999Z', '2026-09-26T14:59:59.999Z', '2026-09-26T15:00:00.000Z'),
         tags: fc.constantFrom(null, [], ['work'], ['calls', 'work'], ['äö()']),
         priority: fc.constantFrom(null, 'o-p1', 'o-p3'),
         estimate: fc.constantFrom(null, 0, 45, 60),

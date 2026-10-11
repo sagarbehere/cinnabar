@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-11: ADR 073 unit a, one clock with a time zone and a day start
+
+- **Issue:** filter's `localDayStartInstant` read the host's time zone while today came from the caller's clock, so on a host in another zone (the agent's server, Phase 4) "created today" and "today" would disagree; and the dev clock's `?today=` moved today but not now, so a task created in an E2E test wasn't created "today" (R-04). While adding the time-zone test runs, my sanity check that the run really was under `TZ=Asia/Kolkata` failed on correct code: ICU names that zone `Asia/Calcutta`.
+  - **Class:** an ambient input (the host's zone, the wall clock) read beside an injected one, so the two agree only on the author's machine; and a check that compared names where the meaning (the offsets) was what mattered.
+  - **Guidance change:** the `Clock` carries `timeZone` and `dayStart`, filter takes `dayStart` in its context (no default, so a caller can't forget it), and the date tests run under three host zones with the filter's test zone (Tokyo) unlike any of them, so a reader of the host's zone fails somewhere. The sanity check compares day starts. Habit: when a test asserts an environment setting, compare what the setting does, not what it's called.
+- **Commit:** this unit's commit (ADR 073 unit a).
+
 ## 2026-10-11: ADR 072, "next week" follows the week start (Q3, N5)
 
 - **Issue:** "next week" had three meanings: the pickers' and the completion list's item read the words `next monday`, the filter's `next_week` followed the week-start setting, and typed "next week" was chrono's today + 7. Wrong in 21 of 49 combinations of today and week start for the item, and in all of them for typed text.

@@ -1,0 +1,43 @@
+# 073. One clock for now, today and the start of a day; today advances on its own
+
+- Status: accepted (by owner: decisions 1–5 on 2026-10-01, in conversation, as R-04's canonical owners and migration with the review's recommendations; decisions 6–9 on 2026-10-11, in conversation)
+- Date: 2026-10-11
+- Implements: ADR 035 decisions 3 (in part: the clock carries a time zone; the synced home time zone itself stays in Phase 4), 5 (in part: today advances without a data change) and 9 (tests under several time zones)
+- Amends: [DATA-03], [DATA-27]
+
+## Context
+
+R-04: the local date is computed four ways, the weekday four ways, an ISO-date check six times by regex (one accepts `2026-02-31`), and the week start defaults to Monday in eight places. `TaskList.vue` reads `Date.now()` for today, so `?today=` doesn't apply there. Filter's `localDayStartInstant` uses the host's time zone, while today comes from the caller's clock: on a UTC server with a home zone (the agent, Phase 4), "created today" and "today" disagree. `devClock` takes today from the URL but now from the wall clock. And today never advances while the app is open: `state.today` and the compiled filters' today are both taken at refresh, and nothing refreshes at midnight (no timer in the store or ui; checked 2026-10-11).
+
+## Decision
+
+1. **The `Clock` (core) is the only source** of now, today, the time zone and the instant a day starts: `Clock { now(); today(); timeZone; dayStart(date) }`. `systemClock` uses the device's zone (`Intl`); a clock for another zone (the agent's home zone, Phase 4) is built the same way.
+2. **Filter never reads the host zone.** `TimeContext` gains `dayStart(date)`, supplied from the clock; `dateBounds` uses it for timestamp fields, and `localDayStartInstant` goes.
+3. **One of each:** `localIsoDate(instant, timeZone)` (core, used by the clock), `weekday` and `DEFAULT_WEEK_START` (filter), `isIsoDate` for every ISO-date check. The week start comes from the setting, else `DEFAULT_WEEK_START`; `CoreOptions.weekStart` (never passed) and filter's `weekStart = 1` parameter defaults go.
+4. **The UI shows dates with one module**, `packages/ui/src/logic/format.ts`, built on filter's helpers: the header's date, the date picker's month and weekday names, the short date, "N ago", and "Today" in the bulk pane as in the detail pane. No `toLocaleDateString` and no hard-coded locale elsewhere.
+5. **One frozen clock** for tests and the seed (`fixedClock`), and the store always passes today to `TaskList` (`localToday` goes).
+6. **Today advances on its own.** The store asks the clock for today once a minute and when the window becomes visible again; when it has changed, it sets `state.today` and refreshes, so lists, chips and the compiled filters move to the new day together. A minute's poll costs one `Intl` call; a refresh happens only when the date changes. ADR 035's per-minute overdue checks for timed deadlines (Phase 4) build on the same tick.
+7. **The dev clock agrees with itself.** With `?today=`, `now()` is that date at the current time of day, still advancing, so a task created in an E2E test has `created_at` on "today" and in order.
+8. **Tests under three time zones.** The filter's compile/evaluate agreement tests and the clock's tests run under `TZ=Asia/Kolkata`, `UTC` and `America/Los_Angeles`, with a clock zone different from the host's, as one extra Vitest run of those files per zone in each tier (`npm test`), not the whole suite three times. Measured 2026-10-11: `compile.test.ts` and `evaluate.test.ts` take about 1 s per zone, so about 3 s in all.
+9. **Order of work**, one unit each: (a) the clock and the filter's day start (decisions 1, 2, 7, 8); (b) one of each and the week start (decisions 3, 5); (c) the date formats (decision 4); (d) the today tick (decision 6). The existing signatures `clock-new-date` and `clock-now` keep `new Date(` and `Date.now()` out of product code except the clock, filter's dates, ui's format and timing; their allowed lists name `clock.ts` instead of `context.ts`.
+
+### What makes each rule true
+
+- Decisions 1–2: `Clock` in `packages/core/src/context.ts`; `TimeContext.dayStart` in `packages/filter/src/dates.ts`, used by `dateBounds` (`resolve.ts`). Tests: `packages/core/src/clock.test.ts` (`dayStart` and `today` in four zones, including daylight-saving changes and a zone that skips midnight); in `packages/filter/src/compile.test.ts`, a timestamp's bounds from the context's day start, and the agreement property test with rows either side of it; the context's zone is Tokyo (`tokyoDayStart`), unlike any host zone. These files and core's `dates.test.ts` run under each `TZ` (`ON_THREE_ZONES`, `vitest.config.ts`).
+- Decision 3: signatures in `scripts/arch/signatures.ts` (`clock-new-date`, `clock-now`; a new one for an ISO-date regex outside `dates.ts`); `knip` drops the copies.
+- Decision 4: `packages/ui/src/logic/format.test.ts`.
+- Decision 6: a `todayTick` in `packages/ui/src/logic/timing.ts`, unit-tested with a fake clock in `timing.test.ts`; `tests/e2e/today.spec.ts` with Playwright's `page.clock`: past midnight, the header and the Today list move to the next day.
+- Decision 7: `clockOnDay` in `packages/core/src/clock.ts`, used by `devClock` (`apps/app/src/dev.ts`); `clock.test.ts`; `tests/e2e/today.spec.ts`: with `?today=`, a new task matches `created = today` (it fails on the old dev clock). Unit (b) adds the entry row's summary date with `?today=`.
+
+## Sync impact
+
+None: stored values don't change. "Today" was always each device's own; this only makes every reader use the same one.
+
+## Consequences
+
+- An app left open overnight shows the new day within a minute of midnight, or as soon as the window is shown again.
+- Phase 4's home time zone needs only a clock built for that zone.
+
+## Revisit if
+
+A minute is too coarse (timed deadlines in Phase 4 may want a timer to the next due time), or the extra time-zone runs grow slow.

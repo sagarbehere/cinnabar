@@ -3,6 +3,7 @@
 // data is what the app itself would have written.
 import { FIXTURE_PROPERTIES, FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import type { StorageAdapter } from '@cinnabar/storage/adapter';
+import { zonedClock } from '../clock';
 import { createContext, type CoreContext } from '../context';
 import { loadSchema, type Schema } from '../query';
 import { completeTaskTx, createPropertyTx, createTaskTx, deleteTaskTx, inTx, type NewTask } from '../tasks';
@@ -48,7 +49,7 @@ export function createSeeder(storage: StorageAdapter, dataset: string): Seeder {
   let n = 0;
   let at = SEED_START;
   // arch-exception(clock-new-date): this is a Clock (the seed's settable one), so it is where instants are made; `at` is a fixed counter, never the wall time
-  const clock = { now: () => new Date(at).toISOString(), today: () => FIXTURE_TODAY };
+  const clock = { ...zonedClock('UTC', () => new Date(at).toISOString()), today: () => FIXTURE_TODAY };
   const base = createContext({ storage, device: 'mac-studio', clock, ids: () => storage.idFromString(`seed:${dataset}:${n++}`), logger: { warn: () => {} } });
   const byName = new Map<string, string>();
   const byId = new Map<string, string>();

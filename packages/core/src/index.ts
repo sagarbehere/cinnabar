@@ -6,6 +6,7 @@ export * from './commands/registry';
 export * from './commands/shortcut-sheet';
 export * from './commands/toasts';
 export * from './commands/undo';
+export * from './clock';
 export * from './context';
 export * from './cycles';
 export * from './maintenance';

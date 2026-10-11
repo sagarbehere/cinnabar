@@ -21,7 +21,7 @@
     "lint": "eslint .",
     "lint:deps": "depcruise apps packages scripts --config .dependency-cruiser.cjs",
     "lint:css": "stylelint \"packages/**/*.css\" --allow-empty-input",
-    "test": "vitest run --project unit",
+    "test": "vitest run --project unit --project 'tz-*'",
     "test:evolu": "vitest run --project evolu",
     "test:perf": "vitest run --project perf",
     "spec:check": "tsx scripts/spec-check.ts",

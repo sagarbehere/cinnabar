@@ -5,20 +5,22 @@ import type { Row, StorageAdapter, TableName } from '@cinnabar/storage/adapter';
 import { openEvoluNode } from '@cinnabar/storage/evolu/node';
 import { createSqliteAdapter, type SqliteAdapter } from '@cinnabar/storage/sqlite';
 import { tmpdir } from 'node:os';
-import { createContext, type Clock, type CoreContext } from './context';
+import { dayStartIn, type Clock } from './clock';
+import { createContext, type CoreContext } from './context';
 import { getTask, loadSchema, queryTasks, type PropertyDef, type Schema } from './query';
 import { createPropertyTx, createTaskTx, inTx, type NewTask } from './tasks';
 
 /** The reference date (ADR 050): Sunday 27 September 2026. */
 export const TODAY = FIXTURE_TODAY;
 
-/** A clock frozen at 9:00 UTC on `today`: the one frozen clock for tests (R-39, R-04). */
-export const fixedClock = (today: string = FIXTURE_TODAY): Clock => ({ now: () => `${today}T09:00:00.000Z`, today: () => today });
+/** A clock frozen at 9:00 UTC on `today`, in `timeZone` (UTC unless given): the one frozen clock for tests (R-39, R-04). */
+export const fixedClock = (today: string = FIXTURE_TODAY, timeZone = 'UTC'): Clock =>
+  ({ now: () => `${today}T09:00:00.000Z`, today: () => today, timeZone, dayStart: (d) => dayStartIn(d, timeZone) });
 
-/** Today is Sun 27 Sep 2026; each `now()` call advances one second. */
+/** Today is Sun 27 Sep 2026, in UTC; each `now()` call advances one second. */
 export function testClock(start = Date.UTC(2026, 8, 27, 9, 0, 0)): Clock {
   let t = start;
-  return { now: () => new Date((t += 1000)).toISOString(), today: () => TODAY };
+  return { ...fixedClock(TODAY), now: () => new Date((t += 1000)).toISOString() };
 }
 
 export interface TestCore<S extends StorageAdapter = StorageAdapter> {

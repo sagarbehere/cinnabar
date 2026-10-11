@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { dayStartIn } from '@cinnabar/core';
 import type { CompileContext } from '@cinnabar/filter';
 import ViewEditor, { type PreviewRow, type RuleCheck, type ViewDraft } from '../components/ViewEditor.vue';
 import ThemePair from './ThemePair.vue';
@@ -10,6 +11,7 @@ const compile: CompileContext = {
   ],
   today: '2026-09-27',
   weekStart: 1,
+  dayStart: (d) => dayStartIn(d, 'UTC'),
 };
 const draft: ViewDraft = {
   name: 'This week',

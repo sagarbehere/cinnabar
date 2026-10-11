@@ -106,10 +106,10 @@ export const SIGNATURES: Signature[] = [
   { id: 'locale-date-format', pattern: /\.toLocale(Date|Time)?String\(/, scope: PRODUCT, allowed: [], owner: 'the date formatters in packages/ui/src/logic/format.ts' },
   // ADR 053: one serial queue. A promise chain reassigned to itself (`queue = queue.then(…)`) is a second one.
   { id: 'hand-made-queue', pattern: /\b([A-Za-z_$][\w$]*)\s*=\s*\1\.then\(/, scope: PRODUCT, allowed: ['apps/app/src/runner.ts'], owner: 'enqueue() in apps/app/src/runner.ts (ADR 053)' },
-  { id: 'clock-now', pattern: /\bDate\.now\(\)/, scope: PRODUCT, allowed: ['packages/core/src/context.ts', 'packages/ui/src/logic/timing.ts'], owner: 'ctx.clock (core Clock) or a timing.ts helper' },
+  { id: 'clock-now', pattern: /\bDate\.now\(\)/, scope: PRODUCT, allowed: ['packages/core/src/clock.ts', 'packages/ui/src/logic/timing.ts'], owner: 'ctx.clock (core Clock) or a timing.ts helper' },
   {
     id: 'clock-new-date', pattern: /\bnew Date\(/, scope: PRODUCT,
-    allowed: ['packages/core/src/context.ts', 'packages/core/src/dates.ts', 'packages/filter/src/dates.ts', 'packages/ui/src/logic/format.ts', 'packages/ui/src/logic/timing.ts'],
+    allowed: ['packages/core/src/clock.ts', 'packages/core/src/dates.ts', 'packages/filter/src/dates.ts', 'packages/ui/src/logic/format.ts', 'packages/ui/src/logic/timing.ts'],
     owner: 'the Clock for now/today, filter/src/dates.ts for arithmetic, ui/logic/format.ts for display',
   },
   {

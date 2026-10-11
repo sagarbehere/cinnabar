@@ -8,6 +8,8 @@ export interface TimeContext {
   today: IsoDate;
   /** 1 = Monday … 7 = Sunday. Default Monday. */
   weekStart?: number;
+  /** The instant (ISO 8601 UTC) at which a date starts, from the caller's clock (ADR 073): filter never reads the host's zone. */
+  dayStart: (date: IsoDate) => string;
 }
 
 /** [DATA-27] The week start when the setting was never set: Monday. */
@@ -52,7 +54,7 @@ export const endOfMonth = (d: IsoDate): IsoDate => {
   return fromUtc(x);
 };
 
-export function resolveRelDate(rel: RelDate, ctx: TimeContext): IsoDate {
+export function resolveRelDate(rel: RelDate, ctx: Pick<TimeContext, 'today' | 'weekStart'>): IsoDate {
   const { today, weekStart = 1 } = ctx;
   if (typeof rel === 'object') return addDays(today, rel.offsetDays);
   switch (rel) {
@@ -67,7 +69,7 @@ export function resolveRelDate(rel: RelDate, ctx: TimeContext): IsoDate {
 }
 
 /** Inclusive `[start, end]` range of local dates. */
-export function resolveRelRange(rel: RelRange, ctx: TimeContext): [IsoDate, IsoDate] {
+export function resolveRelRange(rel: RelRange, ctx: Pick<TimeContext, 'today' | 'weekStart'>): [IsoDate, IsoDate] {
   const { today, weekStart = 1 } = ctx;
   if (typeof rel === 'object') {
     return 'nextDays' in rel ? [today, addDays(today, rel.nextDays)] : [addDays(today, -rel.pastDays), today];
@@ -80,14 +82,4 @@ export function resolveRelRange(rel: RelRange, ctx: TimeContext): [IsoDate, IsoD
     }
     case 'this_month': return [startOfMonth(today), endOfMonth(today)];
   }
-}
-
-/**
- * The instant (UTC ISO string) at which a local date starts, for comparing timestamp fields.
- * Uses the runtime's local timezone, which is the device's.
- */
-export function localDayStartInstant(d: IsoDate): string {
-  const m = DATE_RE.exec(d);
-  if (!m) throw new Error(`invalid date ${d}`);
-  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).toISOString();
 }

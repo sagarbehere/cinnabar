@@ -1,5 +1,5 @@
 import { compileFilter, parseFilter, validateFilter, type CompileContext } from '@cinnabar/filter';
-import { CREATING_HELP_VIEW, parseQuickEntry, parseValue } from '@cinnabar/core';
+import { CREATING_HELP_VIEW, dayStartIn, parseQuickEntry, parseValue } from '@cinnabar/core';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { fieldLabel, filterFields, groupOptions, ruleActionLabel, ruleActionsFor, ruleFields, ruleFromRow, ruleRow, sortableFields, sqlText } from './editor';
@@ -12,6 +12,7 @@ const ctx: CompileContext = {
   ],
   today: '2026-09-27',
   weekStart: 1,
+  dayStart: (d) => dayStartIn(d, 'UTC'),
 };
 
 describe('the view editor’s field lists (ADR 068)', () => {

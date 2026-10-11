@@ -11,7 +11,7 @@ All synced tables live in the storage layer (`packages/storage`). `core` sees th
 
 - **[DATA-01]** Derived data is never synced: `depth`, `ancestors`/`ancestor_ids`, `root_id` and child counts are computed at query time.
 - **[DATA-02]** Date-only fields (`do_date`, `due_date`, `deadline`) are floating local dates stored as `YYYY-MM-DD` and are never converted to UTC.
-- **[DATA-03]** "Today" is computed in the device's local timezone and passed to queries as a bound parameter, never computed inside SQL.
+- **[DATA-03]** "Today" is computed in the device's local timezone and passed to queries as a bound parameter, never computed inside SQL. One clock gives now, today, the time zone and the instant a day starts; "created today" and similar use that day start, never the host's zone, so a clock for another zone (the agent's) changes them together (ADR 073).
 - **[DATA-04]** Deletion is soft: rows are marked `is_deleted = true` and excluded from every query and view.
 
 ## `task`
