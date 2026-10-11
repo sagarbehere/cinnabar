@@ -22,7 +22,10 @@ Read this file when a session starts. The reviewer before each push checks that 
 - **Issue:** core's `GroupBy` allowed any field, so the rule "only top-level task or a built-in date" lived only in the store (`isDateField` beside the outline query), and the row builder had a path for other fields that headed every group "No value" (Q11). A view grouped by a property, from an import or the Phase 4 agent, showed wrongly without saying so.
   - **Class:** a type wider than the rule, so each reader re-applied the rule itself (or didn't); and one type used both for what may be written and for what a stored row holds.
   - **Guidance change:** two types in `packages/core/src/grouping.ts`: `GroupBy` (what may be written; `ViewInput` takes it) and `StoredGroupBy` (what a stored `View` holds), with `groupingOf`/`groupFieldOf` the only way from one to the other, and `viewProblems` reporting the rest; the row in `docs/architecture.md` §1 says readers never use `view.group_by`. Habit: for a synced value with a rule, type the stored form as wide as sync can make it and give it one reader that narrows it, so the compiler sends every reader through that reader.
-- **Commit:** this unit's commit (ADR 074).
+- **Issue:** the review (F1) found `view-fields.ts` still declaring its own copy of the stored grouping shape, which I had left when adding `StoredGroupBy`.
+  - **Class:** a new owner for a type, with an older structural copy of the same shape left behind; the compiler can't see it, because the shapes agree.
+  - **Guidance change:** `view-fields.ts` imports `StoredGroupBy`. Habit: when adding an owner for a type, search for its shape (`by: 'field'`), not only its name.
+- **Commit:** this unit's commits (ADR 074; F1 in the follow-up).
 
 ## 2026-10-11: ADR 073 unit d, today advances on its own
 

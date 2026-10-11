@@ -1,12 +1,13 @@
 // The fields a view refers to, by walking its filter and reading its settings: one walk for every
 // question about a view's fields (which views use a property, what needs repair, a rename).
 import { isAll, isAny, isCondition, isNot, isSql, sqlNamesKey, type Filter } from '@cinnabar/filter';
+import type { StoredGroupBy } from './grouping';
 
 /** What these walks read of a view (`View` in views.ts has it all; named here so views.ts can use them). */
 interface ViewRefs {
   filter: Filter;
   sort: { kind: 'manual' } | { kind: 'fields'; fields: readonly { field: string }[] };
-  group_by: { by: 'root' } | { by: 'field'; field: string } | null;
+  group_by: StoredGroupBy;
   chip_props: readonly string[];
   drop_rules: readonly { field: string }[];
 }
