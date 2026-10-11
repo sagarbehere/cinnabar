@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { architectureReport } from './arch/report';
 import { git } from './lib/git';
 import { daysBefore, median, REPORT_DAYS } from './lib/stats';
-import { checkEscapes, flakyTests, notStartedNote, slowerTests, slowest } from './test-impact/analysis';
+import { checkEscapes, endToEndRuns, flakyTests, notStartedNote, slowerTests, slowest } from './test-impact/analysis';
 import { readMap } from './test-impact/gather';
 import { budgetScale, FAST_BUDGET_SECONDS, MAX_MAP_AGE, SLOWER_FACTOR, SLOWER_MIN_MS } from './test-impact/paths';
 import { readRuns, type RunRecord } from './test-impact/runlog';
@@ -24,7 +24,8 @@ const fmt = (s: number) => (s >= 90 ? `${(s / 60).toFixed(1)} min` : `${s} s`);
 const lines: string[] = [`Test report (last ${days} days, ${recent.length} runs on record)`, ''];
 
 for (const tier of ['fast', 'full'] as const) {
-  const rs = recent.filter((r) => r.tier === tier);
+  // A docs-only full run is a unit-test run (ADR 048): it would read as an end-to-end run of 0 tests.
+  const rs = tier === 'full' ? endToEndRuns(recent) : recent.filter((r) => r.tier === tier);
   if (!rs.length) {
     lines.push(`${tier}: no runs yet`);
     continue;
@@ -48,6 +49,7 @@ for (const tier of ['fast', 'full'] as const) {
     const count = new Set(last.results.map((r) => `${r.project}|${r.id}`)).size;
     const firstCount = new Set((rs[0] as RunRecord).results.map((r) => `${r.project}|${r.id}`)).size;
     const perTest = (r: RunRecord) => (r.results.length ? r.seconds / r.results.length : 0);
+    lines.push(`  docs-only full runs (unit tests only): ${recent.filter((r) => r.tier === 'full').length - rs.length}`);
     lines.push(`  end-to-end runs: ${count} now, ${firstCount} at the start of the period; ${perTest(last).toFixed(2)} s per run now, ${perTest(rs[0] as RunRecord).toFixed(2)} s at the start (no total budget, ADR 045)`);
   }
 }
@@ -76,8 +78,8 @@ if (notStarted) lines.push(`Note: ${notStarted}`);
 // ADR 045: tests that got slower, in the last full run on each machine.
 lines.push('', `Slower than usual (E): over ${SLOWER_FACTOR}× and ${SLOWER_MIN_MS / 1000} s longer, last full run per machine`);
 let slowerCount = 0;
-for (const machine of new Set(recent.filter((r) => r.tier === 'full').map((r) => r.machine))) {
-  const last = [...runs].reverse().find((r) => r.tier === 'full' && r.machine === machine) as RunRecord;
+for (const machine of new Set(endToEndRuns(recent).map((r) => r.machine))) {
+  const last = endToEndRuns(runs).reverse().find((r) => r.machine === machine) as RunRecord;
   for (const s of slowerTests(last, runs.slice(0, runs.indexOf(last)), SLOWER_FACTOR, SLOWER_MIN_MS)) {
     slowerCount++;
     lines.push(`  ${machine} ${last.commit.slice(0, 7)} ${s.id} (${s.project}) “${s.title}”: ${(s.duration / 1000).toFixed(1)} s, usually ${(s.usual / 1000).toFixed(1)} s`);
@@ -85,7 +87,7 @@ for (const machine of new Set(recent.filter((r) => r.tier === 'full').map((r) =>
 }
 if (!slowerCount) lines.push('  none');
 
-const lastFull = [...runs].reverse().find((r) => r.tier === 'full');
+const lastFull = endToEndRuns(runs).at(-1);
 lines.push('', 'Slowest end-to-end tests in the last full run');
 const slow = slowest(lastFull);
 if (!slow.length) lines.push('  no full run yet');

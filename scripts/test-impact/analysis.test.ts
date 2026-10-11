@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { checkEscapes, flakyTests, fullRunPlan, fullRunSteps, notStartedNote, passedFullRuns, passedOn, fullRunFailures, slowerTests, stepName, withoutBrowserSteps } from './analysis';
+import { checkEscapes, endToEndRuns, flakyTests, fullRunPlan, fullRunSteps, notStartedNote, passedFullRuns, passedOn, fullRunFailures, slowerTests, stepName, withoutBrowserSteps } from './analysis';
 import type { RunRecord, TestResult } from './runlog';
 
 const res = (id: string, status: TestResult['status'], project = 'chromium'): TestResult => ({ id, title: id, project, status, duration: 1000 });
@@ -128,3 +128,13 @@ describe('escapes and flaky tests (ADR 042, A and C)', () => {
     expect(slowerTests(flakyNow, past, 3, 5000)).toEqual([]);
   });
 });
+
+describe('the last full run (the test report)', () => {
+  it('is the last that ran the end-to-end tests: a docs-only full run (unit tests only, ADR 048) is not one', () => {
+    const e2e = run({ commit: 'c1', results: [res('tests/e2e/a.spec.ts:5', 'passed')] });
+    const docs = run({ commit: 'c2', mode: 'docs', at: '2026-10-01T11:00:00Z' });
+    const fast = run({ commit: 'c3', tier: 'fast', at: '2026-10-01T12:00:00Z' });
+    expect(endToEndRuns([e2e, docs, fast]).map((r) => r.commit)).toEqual(['c1']);
+  });
+});
+

@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-12: the test report took a docs-only full run for "the last full run"
+
+- **Issue:** at the start of the eighth session `npm run test:report` said "end-to-end runs: 0 now" and "Slowest end-to-end tests in the last full run: no full run yet", although the full run of `05201c6` had passed with 390 results. The last full run on record was `fe6e285`'s, a docs-only commit, which runs only the unit tests (ADR 048) and records no end-to-end results. Three places in `scripts/test-report.ts` picked "the last run with `tier: 'full'`".
+  - **Class:** "the last X" chosen by a field (the tier) that a later change (ADR 048's docs-only runs) split into two kinds, without revisiting the readers; and a rule written inline in an entry point, where no test reaches it (`docs/architecture.md` §2, scripts).
+  - **Guidance change:** `endToEndRuns(runs)` in `scripts/test-impact/analysis.ts`, with a test, is the one meaning of "a full run" for the report, which also says how many docs-only full runs there were. Habit: when a record type gains a kind (`mode: 'docs'`), grep its readers (`tier === 'full'`) and decide for each which kinds it means.
+- **Commit:** this fix's commit.
+
 ## 2026-10-12: ADR 082, a task's lifecycle columns move together (R-48)
 
 - **Issue:** each Trash transition wrote part of the lifecycle set (named in ADR 080 unit a's entry), and the readers disagreed about a mixed row: `tasks_v` and about twenty task queries asked `isDeleted IS NOT 1` and showed it, while the task states and export called it gone.

@@ -125,6 +125,12 @@ export function slowerTests(full: RunRecord, earlier: readonly RunRecord[], fact
   return out.sort((a, b) => b.duration - b.usual - (a.duration - a.usual));
 }
 
+/**
+ * The full runs that ran the end-to-end tests: not those of a docs-only commit (`mode: 'docs'`, ADR 048),
+ * which run only the unit tests and record no end-to-end results. "The last full run" means the last of these.
+ */
+export const endToEndRuns = (runs: readonly RunRecord[]): RunRecord[] => runs.filter((r) => r.tier === 'full' && r.mode !== 'docs');
+
 /** The slowest tests of a run. */
 export const slowest = (run: RunRecord | undefined, n = 10): TestResult[] =>
   run ? [...run.results].filter((r) => r.status !== 'skipped').sort((a, b) => b.duration - a.duration).slice(0, n) : [];
