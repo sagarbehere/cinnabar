@@ -40,6 +40,7 @@ const ui: UiActions = {
   openHelp: (p) => void uiCalls.push(`help ${p ?? ''}`),
   showTag: (tag) => void uiCalls.push(`tag ${tag}`),
   askCompleteSubtasks: (q) => void uiCalls.push(`ask ${q.title ?? '-'} ${q.tasks} ${q.subtasks}`),
+  confirmKeyTakeover: (q) => void uiCalls.push(`takeover ${q.key} ${q.newKey}: ${q.text}`),
 };
 
 beforeEach(async () => {
@@ -189,6 +190,24 @@ describe('complete and reopen', () => {
     expect(events.map((e) => (e as { label: string }).label)).toEqual([
       'Completed “Plan trip” and 2 subtasks', 'Reopened “Plan trip”', 'Completed 2 tasks', 'Reopened 2 tasks', 'Completed “Plan trip”',
     ]);
+  });
+});
+
+describe('renaming onto a key views still use (ADR 069)', () => {
+  it('[PROP-24] the rename asks first, naming the views; confirmed, it renames and the views read this property', async () => {
+    await addMockProperties(t);
+    let viewId = '';
+    await inTx(t.ctx, async (tx) => {
+      viewId = await createViewTx(tx, t.ctx, await t.schema(), { name: 'Long ones', filter: { sql: 'estimate > 30' }, chip_props: [] });
+    });
+    await run('property.delete', { key: 'estimate' });
+    expect(viewNeedsRepair(await t.schema(), await getView(t.ctx, viewId))).toBe(true);
+    await run('property.rename', { key: 'energy', newKey: 'estimate' });
+    expect(uiCalls).toEqual(['takeover energy estimate: 1 view uses `estimate` and will start using this property: Long ones.']);
+    expect((await t.schema()).properties.map((p) => p.key)).toContain('energy'); // nothing renamed yet
+    await run('property.rename', { key: 'energy', newKey: 'estimate', confirmed: true });
+    expect((await t.schema()).properties.map((p) => p.key)).toContain('estimate');
+    expect(viewNeedsRepair(await t.schema(), await getView(t.ctx, viewId))).toBe(false);
   });
 });
 

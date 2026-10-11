@@ -49,6 +49,8 @@ export function settingsFields(v: Omit<ViewRefs, 'filter'>): string[] {
 /** Every field a view refers to: filter, sort, grouping, chips, drop rules. */
 export const viewFields = (v: ViewRefs): string[] => [...filterFields(v.filter), ...settingsFields(v)];
 
+/** [PROP-08] Whether a view's raw SQL names `key` as a column. */
+export const sqlUsesKey = (v: Pick<ViewRefs, 'filter'>, key: string): boolean => sqlFragments(v.filter).some((s) => sqlNamesKey(s, key));
+
 /** [PROP-06] [PROP-11] Whether a view refers to `key`: as a field, or as a column of its raw SQL (ADR 069). */
-export const viewUsesKey = (v: ViewRefs, key: string): boolean =>
-  viewFields(v).includes(key) || sqlFragments(v.filter).some((s) => sqlNamesKey(s, key));
+export const viewUsesKey = (v: ViewRefs, key: string): boolean => viewFields(v).includes(key) || sqlUsesKey(v, key);

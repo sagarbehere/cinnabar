@@ -1,7 +1,9 @@
 <script setup lang="ts">
 // Settings → Properties (mock: paper-properties). Built-in fields are listed but locked ([PROP-04]).
 import { computed, ref, watch } from 'vue';
+import { plural } from '@cinnabar/core';
 import { builtinPropertyRows } from '../logic/fields';
+import { movedOption, recoloredOption, relabelledOption, withNewOption, withoutOption, type OptionDraft } from '../logic/property-options';
 import Icon from './Icon.vue';
 
 export interface EditableProperty {
@@ -26,6 +28,8 @@ export interface TypePreview {
   values: number;
   failures: number;
   safe: boolean;
+  /** [PROP-08] Views whose raw SQL reads the key, when the stored form changes. */
+  rawSql: string | null;
 }
 
 // [PROP-04] Key, type and deletion are locked; [PROP-17] inheritance is the user's choice where it means something.
@@ -36,7 +40,6 @@ const TYPES: [string, string][] = [
   ['text', 'Text'], ['long_text', 'Long text'], ['number', 'Number'], ['duration', 'Duration'], ['date', 'Date'],
   ['boolean', 'Checkbox'], ['select', 'Select, ordered'], ['multi_select', 'Multi-select'], ['url', 'Link'],
 ];
-const COLORS = ['red', 'star', 'acc', 'ok', 'mute'];
 
 const props = defineProps<{
   properties: EditableProperty[];
@@ -45,6 +48,8 @@ const props = defineProps<{
   preview: TypePreview | null;
   /** A message to show next to the key field (e.g. a rename that was refused). */
   keyError?: string | null;
+  /** [PROP-24] The rename asks first: views still use the new key. */
+  keyConfirm?: { key: string; newKey: string; text: string } | null;
   /** [PROP-17] Which built-in fields are inherited by subtasks. */
   builtinInherited?: Readonly<Record<string, boolean>> | undefined;
 }>();
@@ -57,6 +62,8 @@ const emit = defineEmits<{
   'set-inherited': [field: string, inherited: boolean];
   rename: [key: string, newKey: string];
   'preview-type': [key: string, type: string];
+  'rename-confirm': [key: string, newKey: string];
+  'rename-cancel': [];
   'change-type': [key: string, type: string, convert: boolean];
   delete: [key: string];
 }>();
@@ -96,33 +103,13 @@ function commitKey() {
   const p = selected.value;
   if (p && key.value !== p.key) emit('rename', p.key, key.value);
 }
-function setOptions(options: { id?: string; label: string; color?: string }[]) {
-  if (selected.value) emit('update', selected.value.key, { options });
-}
-function moveOption(i: number, delta: number) {
-  const opts = [...(selected.value?.options ?? [])];
-  const j = i + delta;
-  if (j < 0 || j >= opts.length) return;
-  [opts[i], opts[j]] = [opts[j]!, opts[i]!];
-  setOptions(opts);
+/** [PROP-02] Sends an edited option list, unless the edit changed nothing (`property-options.ts`). */
+function setOptions(edit: (opts: readonly OptionDraft[]) => OptionDraft[] | null) {
+  const next = selected.value && edit(selected.value.options);
+  if (selected.value && next) emit('update', selected.value.key, { options: next });
 }
 /** [UI-53] Option labels being typed, by option id: a re-render mustn't reset them. */
 const labelDrafts = ref<Record<string, string>>({});
-function relabel(i: number, label: string) {
-  const opts = (selected.value?.options ?? []).map((o, k) => (k === i ? { ...o, label } : o));
-  if (label.trim()) setOptions(opts);
-}
-function recolor(i: number) {
-  const opts = (selected.value?.options ?? []).map((o, k) => (k === i ? { ...o, color: COLORS[(COLORS.indexOf(o.color ?? 'mute') + 1) % COLORS.length] as string } : o));
-  setOptions(opts);
-}
-function addOption() {
-  const opts = selected.value?.options ?? [];
-  setOptions([...opts, { label: `Option ${opts.length + 1}` }]);
-}
-function removeOption(i: number) {
-  setOptions((selected.value?.options ?? []).filter((_, k) => k !== i));
-}
 function onType(e: Event) {
   const p = selected.value;
   const type = (e.target as HTMLSelectElement).value;
@@ -164,7 +151,7 @@ function onType(e: Event) {
       <div class="eyebrow">Edit property</div>
       <div class="head">
         <h2 class="title">{{ selected.name }}</h2>
-        <span v-if="usage" class="usage">Set on {{ usage.tasks }} task{{ usage.tasks === 1 ? '' : 's' }} · used in {{ usage.views.length }} view{{ usage.views.length === 1 ? '' : 's' }}</span>
+        <span v-if="usage" class="usage">Set on {{ plural(usage.tasks, 'task', 'tasks') }} · used in {{ plural(usage.views.length, 'view', 'views') }}</span>
       </div>
 
       <div class="fields">
@@ -173,6 +160,11 @@ function onType(e: Event) {
           <span>Key in filters</span>
           <input v-model="key" class="mono" @focus="typing = 'key'" @blur="(typing = null), commitKey()" @keydown.enter="commitKey" />
           <small v-if="keyError" class="error">{{ keyError }}</small>
+          <span v-if="keyConfirm" class="confirm" role="alert">
+            {{ keyConfirm.text }}
+            <button type="button" class="primary" @click="emit('rename-confirm', keyConfirm.key, keyConfirm.newKey)">Rename anyway</button>
+            <button type="button" @click="(key = selected.key), emit('rename-cancel')">Cancel</button>
+          </span>
           <small v-else-if="selected.problem" class="error">{{ RESERVED_KEY }}. {{ selected.problem }}</small>
         </label>
         <label class="field">
@@ -186,9 +178,10 @@ function onType(e: Event) {
       <div v-if="preview" class="convert" role="alert">
         <template v-if="preview.safe">Change to {{ typeLabel(preview.type) }}? Values stay as they are.</template>
         <template v-else>
-          Converting {{ preview.values }} value{{ preview.values === 1 ? '' : 's' }} to {{ typeLabel(preview.type) }}:
+          Converting {{ plural(preview.values, 'value', 'values') }} to {{ typeLabel(preview.type) }}:
           <strong>{{ preview.failures }}</strong> can’t be converted and will be kept aside, not lost.
         </template>
+        <p v-if="preview.rawSql">{{ preview.rawSql }}</p>
         <div class="convert-actions">
           <button type="button" class="primary" @click="emit('change-type', selected.key, preview.type, !preview.safe)">{{ preview.safe ? 'Change type' : 'Convert values' }}</button>
           <button type="button" @click="emit('preview-type', selected.key, selected.type)">Cancel</button>
@@ -200,23 +193,23 @@ function onType(e: Event) {
         <ol class="options">
           <li v-for="(o, i) in selected.options" :key="o.id" class="option">
             <span class="order">
-              <button type="button" :aria-label="`Move ${o.label} up`" :disabled="i === 0" @click="moveOption(i, -1)"><Icon name="chevron-up" :size="13" /></button>
-              <button type="button" :aria-label="`Move ${o.label} down`" :disabled="i === selected.options.length - 1" @click="moveOption(i, 1)"><Icon name="chevron-down" :size="13" /></button>
+              <button type="button" :aria-label="`Move ${o.label} up`" :disabled="i === 0" @click="setOptions((list) => movedOption(list, i, -1))"><Icon name="chevron-up" :size="13" /></button>
+              <button type="button" :aria-label="`Move ${o.label} down`" :disabled="i === selected.options.length - 1" @click="setOptions((list) => movedOption(list, i, 1))"><Icon name="chevron-down" :size="13" /></button>
             </span>
-            <button type="button" class="dot" :class="o.color ?? 'mute'" :aria-label="`Colour of ${o.label}`" @click="recolor(i)" />
+            <button type="button" class="dot" :class="o.color ?? 'mute'" :aria-label="`Colour of ${o.label}`" @click="setOptions((list) => recoloredOption(list, i))" />
             <input
               class="label"
               :value="labelDrafts[o.id] ?? o.label"
               :aria-label="`Option ${i + 1}`"
               @input="labelDrafts[o.id] = ($event.target as HTMLInputElement).value"
-              @change="relabel(i, ($event.target as HTMLInputElement).value)"
+              @change="setOptions((list) => relabelledOption(list, i, ($event.target as HTMLInputElement).value))"
               @blur="delete labelDrafts[o.id]"
             />
-            <span class="count">{{ usage?.optionCounts[o.id] ?? 0 }} task{{ (usage?.optionCounts[o.id] ?? 0) === 1 ? '' : 's' }}</span>
-            <button type="button" class="remove" :aria-label="`Remove ${o.label}`" :disabled="(usage?.optionCounts[o.id] ?? 0) > 0" @click="removeOption(i)"><Icon name="close" :size="14" /></button>
+            <span class="count">{{ plural(usage?.optionCounts[o.id] ?? 0, 'task', 'tasks') }}</span>
+            <button type="button" class="remove" :aria-label="`Remove ${o.label}`" :disabled="(usage?.optionCounts[o.id] ?? 0) > 0" @click="setOptions((list) => withoutOption(list, i))"><Icon name="close" :size="14" /></button>
           </li>
         </ol>
-        <button type="button" class="link" @click="addOption">+ Add option</button>
+        <button type="button" class="link" @click="setOptions(withNewOption)">+ Add option</button>
       </template>
 
       <label class="toggle">
@@ -231,7 +224,7 @@ function onType(e: Event) {
       <div class="danger">
         <div>
           <strong>Delete property</strong>
-          <p v-if="usage">Clears it from {{ usage.tasks }} task{{ usage.tasks === 1 ? '' : 's' }}.<template v-if="usage.views.length"> The {{ usage.views.length }} view{{ usage.views.length === 1 ? '' : 's' }} that use it ({{ usage.views.join(', ') }}) will be flagged for repair.</template></p>
+          <p v-if="usage">Clears it from {{ plural(usage.tasks, 'task', 'tasks') }}.<template v-if="usage.views.length"> The {{ plural(usage.views.length, 'view that uses', 'views that use') }} it ({{ usage.views.join(', ') }}) will be flagged for repair.</template></p>
         </div>
         <button v-if="!confirmDelete" type="button" class="delete" @click="confirmDelete = true">Delete…</button>
         <button v-else type="button" class="delete confirm" @click="emit('delete', selected.key)">Delete {{ selected.name }}</button>

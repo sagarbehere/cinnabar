@@ -344,7 +344,7 @@ Severity: **structural** = will spread or block Phase 4; **debt**; **minor**.
 - **Tests:**
   - a [FILT-11]/[FILT-19] corpus (`'a?b'`, `"x""y"`, `[a?]`, `` `q` ``) gives the same tokens in every scanner;
   - [PROP-11]: a view with `sql:"estimate > 30"` is reported.
-- **Status:** in part, 2026-10-11: one scanner, `scanSql` (`packages/filter/src/sql.ts`); the validator, `bindDateNames` and ui's `sqlText` walk its tokens; storage's splitter shares a corpus test (`tests/integration/sql-scanners.test.ts`); signature `sql-tokeniser`. The suspicion about `sqlText` was right: a `?` inside `[…]` or backticks was filled in (test in `editor.test.ts` fails on the old code). One `viewFields` (`packages/core/src/view-fields.ts`, with R-06). Then (ADR 069 decisions 4–5): `sqlNames` shared by the validator and renames, `viewUsesKey`, a rename rewrites raw SQL and the delete dialog lists raw-SQL uses. Still to do: decisions 6–7 (warnings), `quoteIdent`, `foldFilter`/`mapConditions` for the tree walkers.
+- **Status:** in part, 2026-10-11: one scanner, `scanSql` (`packages/filter/src/sql.ts`); the validator, `bindDateNames` and ui's `sqlText` walk its tokens; storage's splitter shares a corpus test (`tests/integration/sql-scanners.test.ts`); signature `sql-tokeniser`. The suspicion about `sqlText` was right: a `?` inside `[…]` or backticks was filled in (test in `editor.test.ts` fails on the old code). One `viewFields` (`packages/core/src/view-fields.ts`, with R-06). Then (ADR 069 decisions 4–5): `sqlNames` shared by the validator and renames, `viewUsesKey`, a rename rewrites raw SQL and the delete dialog lists raw-SQL uses. Then decisions 6–7: the [PROP-24] question before a rename takes a key views use (`confirmKeyTakeover`), new properties take a key no view uses (`newPropertyNames`), and the type-change preview lists raw-SQL views ([PROP-08]); the re-check's refusal removed (the owner). Still to do: `quoteIdent`, `foldFilter`/`mapConditions` for the tree walkers.
 
 #### R-09 The task tree is walked eight ways, with different depth limits and cycle behaviour
 - **Severity:** debt.
@@ -460,6 +460,7 @@ Severity: **structural** = will spread or block Phase 4; **debt**; **minor**.
   4. Drop the " · Undo" suffix.
 - **Spec/ADR:** none.
 - **Tests:** a grep test for `=== 1 ? '' : 's'` outside the helper.
+- **Status:** in part, 2026-10-11 (with ADR 069 decisions 6–7): `plural` in `packages/core/src/plural.ts`, used by every count that had a private copy or a hand-written ternary (core's export and commands, `properties.ts`, ui's `format.ts`, `PropertySettings`, `TagSettings`, `App.vue`); the signature `hand-written-plural` is at zero. Still to do: wording that lives in components (the [TREE-11] question in `App.vue`, the panes' texts).
 
 #### R-14 Timings, thresholds and layout numbers are scattered, and some copy token values
 - **Severity:** debt.

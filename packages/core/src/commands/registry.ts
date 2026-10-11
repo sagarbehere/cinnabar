@@ -52,6 +52,8 @@ export interface UiActions {
    * task.toggleComplete again with `subtasks`. `title` is the task's when one task is completed.
    */
   askCompleteSubtasks(question: { title: string | null; tasks: number; subtasks: number }): void | Promise<void>;
+  /** [PROP-24] Ask before renaming a property onto a key views still use (`text` says which); the answer runs property.rename again with `confirmed`. */
+  confirmKeyTakeover(question: { key: string; newKey: string; text: string }): void | Promise<void>;
   /** [UI-60] Open the Help screen, optionally on one page. */
   openHelp(page?: 'creating' | 'syntax' | 'keys'): void | Promise<void>;
 }

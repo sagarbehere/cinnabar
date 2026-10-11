@@ -1,7 +1,7 @@
 // App state: wires core, storage and the UI. Components render it; every change goes through
 // a command ([CMD-02]).
 import {
-  allProperties, APP_DISPLAY_NAME,
+  allProperties, APP_DISPLAY_NAME, newPropertyNames,
   blankTaskRow, builtinViewId, listTrash, type TrashItem, CoreError, createContext, createDefaultRegistry, displayOutline, dropRuleProblems, ensureBuiltinViews,
   dropChangesText, formatKeys, isDropTarget, toastFor, type ToastWords, loadSchema, loadSidebarGroups, loadViews, maintenance, moveToTargets, planViewRules, previewTypeChange, propertyUsage, queryTasks, readQuickFilter, shortcutSheet,
   normalizeTag, tagUsage, UndoStack, viewBranch, viewNeedsRepair, viewsMentioningTag, weekStart, withTasksView,
@@ -134,7 +134,7 @@ export async function createAppStore(o: AppOptions) {
     },
     settings: {
       section: 'general' as SettingsSection, selectedViewId: null as string | null, selectedKey: null as string | null, usage: null as PropertyUsageInfo | null,
-      preview: null as TypePreview | null, keyError: null as string | null, weekStart: 1, theme: (o.theme?.preference ?? 'system') as ThemePreference,
+      preview: null as TypePreview | null, keyError: null as string | null, keyConfirm: null as { key: string; newKey: string; text: string } | null, weekStart: 1, theme: (o.theme?.preference ?? 'system') as ThemePreference,
       /** [UI-65] Settings → Tags: every tag, the selected one, the views that mention it, a rename error. */
       tags: [] as TagUsage[], selectedTag: null as string | null, tagViews: [] as string[], tagError: null as string | null,
     },
@@ -502,6 +502,7 @@ export async function createAppStore(o: AppOptions) {
     pickSidebarGroup: () => openPicker('pin-group', t, { command }),
     showTag: (tag) => showTag(tag),
     askCompleteSubtasks: (question) => void (state.ask = { ...question, target: t }),
+    confirmKeyTakeover: (question) => void (state.settings.keyConfirm = question),
   });
 
   /** What a command would act on now (ADR 055): called when a job is queued, or by a key at its turn. */
@@ -1489,18 +1490,9 @@ export async function createAppStore(o: AppOptions) {
     state.settings.selectedKey = key;
     state.settings.preview = null;
     state.settings.keyError = null;
+    state.settings.keyConfirm = null;
     const usage = await propertyUsage(core, s, key);
-    const values = await o.storage.query<{ value: string }>({
-      sql: `SELECT tp.value FROM task_prop tp JOIN task t ON t.id = tp.task_id
-            WHERE tp.property_id = ? AND tp.isDeleted IS NOT 1 AND tp.value IS NOT NULL AND t.isDeleted IS NOT 1`,
-      params: [p.id],
-    });
-    const optionCounts: Record<string, number> = {};
-    for (const r of values) {
-      const v = JSON.parse(r.value) as unknown;
-      for (const id of Array.isArray(v) ? v : [v]) if (typeof id === 'string') optionCounts[id] = (optionCounts[id] ?? 0) + 1;
-    }
-    state.settings.usage = { tasks: usage.tasks, views: usage.views.map((v) => v.name), optionCounts };
+    state.settings.usage = { tasks: usage.tasks, views: usage.views.map((v) => v.name), optionCounts: usage.optionCounts };
   }
 
   /** Re-reads the selected property after a change (its key may have changed). */
@@ -1589,15 +1581,19 @@ export async function createAppStore(o: AppOptions) {
 
   const settingsActions = {
     create: async () => {
-      const keys = new Set(schema.value ? allProperties(schema.value).map((p) => p.key) : []);
-      let n = 1;
-      while (keys.has(`property_${n}`)) n++;
-      await runThen('property.create', { key: `property_${n}`, name: `Property ${n}`, type: 'text' }, { after: () => afterPropertyChange(`property_${n}`) });
+      if (!schema.value) return;
+      const { key, name } = await newPropertyNames(core, schema.value); // [PROP-24] a key no view uses
+      await runThen('property.create', { key, name, type: 'text' }, { after: () => afterPropertyChange(key) });
     },
     update: (key: string, edit: { name?: string; options?: { id?: string; label: string; color?: string }[]; showAsChip?: boolean }) =>
       runThen('property.update', { key, edit }, { after: () => afterPropertyChange(key) }),
-    rename: (key: string, newKey: string) =>
-      runThen('property.rename', { key, newKey }, { field: (problem) => (state.settings.keyError = problem), after: () => afterPropertyChange(newKey) }),
+    rename: (key: string, newKey: string, confirmed = false) => {
+      state.settings.keyConfirm = null;
+      return runThen('property.rename', { key, newKey, confirmed }, {
+      field: (problem) => (state.settings.keyError = problem), after: () => (state.settings.keyConfirm ? undefined : afterPropertyChange(newKey)), // [PROP-24] asked first: nothing changed yet
+      });
+    },
+    cancelKeyTakeover: () => void (state.settings.keyConfirm = null),
     previewType: async (key: string, type: string) => {
       const s = schema.value;
       if (!s) return;

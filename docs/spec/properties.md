@@ -28,12 +28,13 @@ The mock lists Status as "open / done", which matches the data model since ADR 0
 
 - **[PROP-05]** A property's key is set at creation. It can only be changed through a rename migration.
 - **[PROP-06]** The rename migration rewrites `property_def.key` and every view AST (filter, sort, group, chip_props, drop_rules) that references the old key, including every column name in a raw `sql` fragment that refers to the property: the key and its derived columns (`__own`, `__from`, `__rank`), bare or quoted, in any case, keeping the quoting and the suffix. Text in single quotes (`'…'`), function calls and names declared with `AS` are left alone (ADR 069). Stored values are untouched, because `task_prop` rows reference the property's id ([DATA-22]).
-- **[PROP-07]** The rename migration is atomic: on any failure, nothing changes. That includes a rewritten raw `sql` fragment that no longer passes [FILT-18].
+- **[PROP-07]** The rename migration is atomic: on any failure, nothing changes.
+- **[PROP-24]** Renaming a property onto a key that views already use (as fields or in raw SQL), left over from a deleted property, says so before saving: "3 views use `estimate` and will start using this property: …", with "Rename anyway" and Cancel. A new property's key is chosen so that no view uses it. A key that arrives by sync is not announced; the views simply work or need repair (ADR 069). (phase 3)
 
 ## Type change
 
-- **[PROP-08]** These type changes are allowed directly, without converting values: text ↔ long_text, select ↔ multi_select, number ↔ duration.
-- **[PROP-09]** Any other type change requires "convert values", which first previews how many values will fail to convert.
+- **[PROP-08]** These type changes are allowed directly, without converting values: text ↔ long_text, select ↔ multi_select, number ↔ duration. Before a change that alters how values are stored (select ↔ multi_select, and every change [PROP-09] covers), the step lists the views that use the property's key in raw SQL: "These views use `priority` in raw SQL and may need checking: …". Nothing is changed in them (ADR 069).
+- **[PROP-09]** Any other type change requires "convert values", which first previews how many values will fail to convert, and lists the views that use the key in raw SQL ([PROP-08]).
 - **[PROP-15]** "Convert values" goes through each value's text form: to text, a value becomes its displayed text (option labels, `1h 30m`, `YYYY-MM-DD`, `true`/`false`); from text, it is parsed as the target type (numbers, durations such as `1h 30m` or `90`, `YYYY-MM-DD` dates, `true`/`false`/`yes`/`no`, and option labels matched case-insensitively). Anything that doesn't parse fails.
 - **[PROP-10]** A value that fails to convert is moved to its `task_prop` row's `orphaned` column (and `value` becomes null); it is never silently dropped.
 

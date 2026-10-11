@@ -13,6 +13,7 @@ export * from './dates';
 export * from './display';
 export * from './export';
 export * from './filter-help';
+export * from './plural';
 export * from './query';
 export * from './quick-entry';
 export * from './creating-help';

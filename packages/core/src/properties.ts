@@ -1,8 +1,9 @@
 // Managing custom properties: rename, edit options, change type, delete (docs/spec/properties.md).
-import { checkReadOnlySql, isIsoDate, keyProblem, renameSqlKey, tasksViewColumns } from '@cinnabar/filter';
+import { isIsoDate, keyProblem, renameSqlKey } from '@cinnabar/filter';
 import { parseDuration } from './dates';
 import { CoreError, type CoreContext } from './context';
-import { mapFilterFields, viewUsesKey } from './view-fields';
+import { plural } from './plural';
+import { mapFilterFields, sqlUsesKey, viewUsesKey } from './view-fields';
 import { allProperties, type PropertyDef, type Schema, type SelectOptionDef } from './query';
 import type { Tx } from './tx';
 import { loadViews, type View } from './views';
@@ -20,16 +21,39 @@ export async function viewsUsing(ctx: CoreContext, key: string): Promise<View[]>
   return (await loadViews(ctx)).filter((v) => viewUsesKey(v, key));
 }
 
-/** [PROP-11] What deleting a property would affect. */
-export async function propertyUsage(ctx: CoreContext, schema: Schema, key: string): Promise<{ tasks: number; views: View[] }> {
+/** [PROP-11] What deleting a property would affect: the live tasks with a value (and per option), and the views that use it. */
+export async function propertyUsage(
+  ctx: CoreContext, schema: Schema, key: string,
+): Promise<{ tasks: number; views: View[]; optionCounts: Record<string, number> }> {
   const p = find(schema, key);
-  const [row] = await ctx.storage.query<{ n: number }>({
-    sql: `SELECT count(*) AS n FROM task_prop tp JOIN task t ON t.id = tp.task_id
+  const values = await ctx.storage.query<{ value: string }>({
+    sql: `SELECT tp.value FROM task_prop tp JOIN task t ON t.id = tp.task_id
           WHERE tp.property_id = ? AND tp.isDeleted IS NOT 1 AND tp.value IS NOT NULL AND t.isDeleted IS NOT 1`,
     params: [p.id],
   });
-  return { tasks: row?.n ?? 0, views: await viewsUsing(ctx, key) };
+  const optionCounts: Record<string, number> = {};
+  for (const r of values) {
+    const v = JSON.parse(r.value) as unknown;
+    for (const id of Array.isArray(v) ? v : [v]) if (typeof id === 'string') optionCounts[id] = (optionCounts[id] ?? 0) + 1;
+  }
+  return { tasks: values.length, views: await viewsUsing(ctx, key), optionCounts };
 }
+
+/** [PROP-24] A new property's key and name, `property_N` / "Property N": no property has the key and no view uses it, so creating revives nothing. */
+export async function newPropertyNames(ctx: CoreContext, schema: Schema): Promise<{ key: string; name: string }> {
+  const taken = new Set(allProperties(schema).map((p) => p.key));
+  const views = await loadViews(ctx);
+  let n = 1;
+  while (taken.has(`property_${n}`) || views.some((v) => viewUsesKey(v, `property_${n}`))) n++;
+  return { key: `property_${n}`, name: `Property ${n}` };
+}
+
+/** [PROP-24] The names of the views that use `key` (raw SQL included): what a property taking that key would revive (ADR 069). */
+export const viewsTakingKey = async (ctx: CoreContext, key: string): Promise<string[]> => (await viewsUsing(ctx, key)).map((v) => v.name);
+
+/** [PROP-24] What the rename step says before taking a key views use: "3 views use `estimate` and will start using this property: …". */
+export const keyTakeoverText = (newKey: string, views: readonly string[]): string =>
+  `${plural(views.length, 'view uses', 'views use')} \`${newKey}\` and will start using this property: ${views.join(', ')}.`;
 
 // ---------------------------------------------------------------------------
 // Rename ([PROP-05]–[PROP-07])
@@ -46,10 +70,9 @@ export async function renamePropertyKeyTx(tx: Tx, ctx: CoreContext, schema: Sche
   if (allProperties(schema).some((x) => x.key === newKey)) throw new CoreError(`A property with key "${newKey}" already exists.`);
   await tx.update('property_def', p.id, { key: newKey });
   const rename = (field: string) => (field === oldKey ? newKey : field);
-  const sql = sqlRenamer(schema, oldKey, newKey);
   for (const v of await viewsUsing(ctx, oldKey)) {
     const next: Record<string, string> = {
-      filter: JSON.stringify(mapFilterFields(v.filter, rename, (s) => sql(s, v.name))),
+      filter: JSON.stringify(mapFilterFields(v.filter, rename, (s) => renameSqlKey(s, oldKey, newKey))),
       sort: JSON.stringify(v.sort.kind === 'fields' ? { kind: 'fields', fields: v.sort.fields.map((s) => ({ ...s, field: rename(s.field) })) } : v.sort),
       group_by: JSON.stringify(v.group_by?.by === 'field' ? { by: 'field', field: rename(v.group_by.field) } : v.group_by),
       chip_props: JSON.stringify(v.chip_props.map(rename)),
@@ -65,22 +88,6 @@ export async function renamePropertyKeyTx(tx: Tx, ctx: CoreContext, schema: Sche
   }
 }
 
-/**
- * [PROP-06] [PROP-07] Rewrites a fragment for the rename, and refuses (so nothing changes) when the rewrite
- * breaks a fragment that passed before; one that already needed repair is rewritten as it is (ADR 069).
- * With today's scanner every rewritten name is a column of the renamed schema, so the refusal is the
- * owner's guard (Q5) against the rewrite and the validator ever disagreeing, not a path any input takes.
- */
-function sqlRenamer(schema: Schema, oldKey: string, newKey: string): (fragment: string, view: string) => string {
-  const before = tasksViewColumns(schema.filter);
-  const after = tasksViewColumns({ properties: schema.filter.properties.map((p) => (p.key === oldKey ? { ...p, key: newKey } : p)) });
-  return (fragment, view) => {
-    const next = renameSqlKey(fragment, oldKey, newKey);
-    const problem = checkReadOnlySql(next, after);
-    if (problem && !checkReadOnlySql(fragment, before)) throw new CoreError(`Renaming would break the raw SQL of “${view}”: ${problem}`);
-    return next;
-  };
-}
 
 // ---------------------------------------------------------------------------
 // Name, options, chip flag
@@ -108,7 +115,7 @@ export async function updatePropertyTx(tx: Tx, ctx: CoreContext, schema: Schema,
     const kept = new Set(options.map((o) => o.id));
     for (const removed of p.options.filter((o) => !kept.has(o.id))) {
       const users = await optionUsers(ctx, p, removed.id);
-      if (users > 0) throw new CoreError(`“${removed.label}” is set on ${users} task${users === 1 ? '' : 's'}; change those first.`);
+      if (users > 0) throw new CoreError(`“${removed.label}” is set on ${plural(users, 'task', 'tasks')}; change those first.`);
     }
     values.options = JSON.stringify(options);
   }
@@ -193,12 +200,20 @@ function convert(p: PropertyDef, to: PropertyDef['type'], v: unknown): unknown {
   return valueFromText(to, p.options, valueToText(p, v)); // [PROP-15]
 }
 
-/** [PROP-09] Before converting: how many values there are and how many would fail. */
+/** Type changes after which values are stored exactly as before: raw SQL reading them means the same ([PROP-08]). */
+const SAME_STORED_FORM: readonly (readonly [string, string])[] = [['text', 'long_text'], ['number', 'duration']];
+
+/** [PROP-09] Before converting: how many values there are and how many would fail; [PROP-08] the views whose raw SQL may change meaning. */
+
 export async function previewTypeChange(ctx: CoreContext, schema: Schema, key: string, to: PropertyDef['type']) {
   const p = find(schema, key);
   const rows = await propertyValues(ctx, p);
   const failures = rows.filter((r) => convert(p, to, JSON.parse(r.value as string)) === undefined).length;
-  return { values: rows.length, failures, safe: isSafeTypeChange(p.type, to) };
+  // [PROP-08] [PROP-09] When the stored form changes, views whose raw SQL reads the key may change meaning (N7).
+  const sameForm = p.type === to || SAME_STORED_FORM.some(([a, b]) => (p.type === a && to === b) || (p.type === b && to === a));
+  const rawSqlViews = sameForm ? [] : (await loadViews(ctx)).filter((v) => sqlUsesKey(v, key)).map((v) => v.name);
+  const rawSql = rawSqlViews.length ? `${rawSqlViews.length === 1 ? 'This view uses' : 'These views use'} \`${key}\` in raw SQL and may need checking: ${rawSqlViews.join(', ')}.` : null;
+  return { values: rows.length, failures, safe: isSafeTypeChange(p.type, to), rawSql };
 }
 
 /**

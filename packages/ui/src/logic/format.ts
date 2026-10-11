@@ -1,5 +1,6 @@
 // Presentation formats for rows and toasts (docs/spec/ui.md → Rows and chips). Pure functions.
 import { addDays, builtinName, formatFilter, type Filter, type SchemaContext } from '@cinnabar/filter';
+import { plural } from '@cinnabar/core';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -79,7 +80,7 @@ export function rowChips(task: Record<string, unknown>, o: { today: string; chip
   const open = Number(task.open_descendant_count ?? 0);
   // When the view shows fewer of them (the rest don't match its filter), the label says how many it shows.
   const shown = o.shownBelow !== undefined && o.shownBelow < open ? ` · ${o.shownBelow} in this view` : '';
-  if (open > 0) chips.push({ kind: 'open', text: String(open), tone: 'plain', label: `${open} open subtask${open === 1 ? '' : 's'}, at all levels${shown}` });
+  if (open > 0) chips.push({ kind: 'open', text: String(open), tone: 'plain', label: `${plural(open, 'open subtask', 'open subtasks')}, at all levels${shown}` });
 
   for (const tag of (task.tags as string[] | undefined) ?? []) chips.push({ kind: 'tag', text: `#${tag}`, tone: 'accent', tag }); // [UI-09]
 

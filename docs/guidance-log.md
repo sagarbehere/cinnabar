@@ -17,6 +17,19 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-11: ADR 069 decisions 6–7, the warnings; one plural
+
+- **Issue:** the first wiring of the [PROP-24] question lost it twice: the step after an asking rename re-selected the property, which clears the question; and "Rename anyway" didn't clear the question, so the step after the real rename still thought it had only asked. The E2E test found both; the core tests couldn't (the store can't run in Vitest, R-30).
+  - **Class:** a piece of state (the pending question) that two follow-up steps read and none owned the clearing of.
+  - **Guidance change:** the rename clears the question when it starts and the follow-up skips re-selecting while one is pending; an E2E test covers ask, confirm and the result. For any "ask, then rerun with confirmed" flow: write down who clears the question, and test the confirm path end to end, not only the ask.
+- **Issue:** the question's wording needed a plural; `plural.ts` (R-13) didn't exist, and seven places wrote plurals by hand or with private helpers (one said "The 1 view that use it").
+  - **Class:** an owner listed "to build" while copies kept growing (the guide says: build the owner first, then use it).
+  - **Guidance change:** `plural` built and every copy moved onto it; the signature `hand-written-plural` is at zero now, so new hand plurals fail `arch:check`.
+- **Issue:** the review of decisions 4–5 flagged the rename's re-check refusal as unreachable; the owner removed it.
+  - **Class:** a decision recorded before the mechanism (one name walker) made its guard pointless.
+  - **Guidance change:** none to the rules: CLAUDE.md rule 4 applied, and the owner decided. ADR 069 notes it.
+- **Commit:** this unit's commit (ADR 069 decisions 6–7).
+
 ## 2026-10-11: ADR 069 decisions 4–5, renames inside raw SQL
 
 - **Issue:** writing the rename's tests showed three cases the decisions file didn't cover: a key that is an SQL keyword (`like`, a valid key) would have matched the operator `LIKE` and been rewritten into it; a rename to such a key would have written a bare keyword SQLite can't parse; and the re-check would have let one view already needing repair block every rename of its key.

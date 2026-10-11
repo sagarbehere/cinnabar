@@ -67,6 +67,34 @@ test.describe('settings', () => {
     await expect(settings).not.toContainText('The app now uses this key');
   });
 
+  test('[PROP-24] renaming onto a key a view still uses names the view first; Rename anyway takes it (ADR 069)', async ({ app: page }) => {
+    await page.getByRole('button', { name: 'New view' }).click();
+    const editor = page.getByRole('form', { name: 'New view' });
+    await expect(editor.getByRole('textbox', { name: 'View name' })).toBeFocused();
+    await page.keyboard.type('Long ones');
+    await editor.getByRole('tab', { name: 'Text' }).click();
+    await editor.getByRole('textbox', { name: 'Filter text' }).fill('sql:"estimate > 30"');
+    await page.keyboard.press(`${mod}+Enter`);
+    await expect(editor).toBeHidden();
+
+    await page.keyboard.press(`${mod}+,`);
+    const settings = page.getByRole('region', { name: 'Settings' });
+    await settings.getByRole('button', { name: 'Properties' }).click();
+    const list = settings.getByRole('navigation', { name: 'Properties' });
+    const edit = settings.getByRole('region', { name: 'Edit property' });
+    await list.getByRole('button', { name: /Estimate/ }).click();
+    await edit.getByRole('button', { name: 'Delete…' }).click();
+    await edit.getByRole('button', { name: 'Delete Estimate' }).click();
+    await list.getByRole('button', { name: /Energy/ }).click();
+    const key = edit.getByRole('textbox', { name: 'Key in filters' });
+    await key.fill('estimate');
+    await key.press('Enter');
+    await expect(edit).toContainText('1 view uses `estimate` and will start using this property: Long ones.');
+    await edit.getByRole('button', { name: 'Rename anyway' }).click();
+    await expect(edit).not.toContainText('will start using this property');
+    await expect(key).toHaveValue('estimate');
+  });
+
   test('[UI-53] a refresh keeps a pending delete confirmation and a property name being typed', async ({ app: page }) => {
     await page.getByRole('button', { name: 'Settings' }).click();
     const settings = page.getByRole('region', { name: 'Settings' });

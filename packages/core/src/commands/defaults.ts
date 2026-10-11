@@ -1,23 +1,24 @@
 // The default commands and keymap (docs/spec/commands.md → Default keymap, [CMD-07]).
 import { builtinName, type Filter, type FlagField } from '@cinnabar/filter';
 import { CoreError } from '../context';
+import { plural } from '../plural';
 import {
   applyViewToTasksTx, createSidebarGroupTx, createTaskInViewTx, createViewTx, deleteViewTx, getView, isDropTarget, loadViews,
   pinTaskAsViewTx, resetViewTx, restoreBuiltinViewsTx, updateViewTx, type View, type ViewInput,
 } from '../views';
 import { exportData } from '../export';
-import { changePropertyTypeTx, deletePropertyTx, renamePropertyKeyTx, updatePropertyTx, type PropertyEdit } from '../properties';
 import { setInheritedTx, setWeekStartTx } from '../settings';
 import {
-  completeTaskTx, createPropertyTx, createTaskTx, deleteTaskTx, indentTx, moveTaskTx, openDescendantIds, outdentTx, planListDrop, reopenTaskTx, setFlagTx,
-  normalizeTag, setPropertyTx, setTagsTx, tagsOf, updateTaskTx, type DropPlacement, type NewProperty, type Position,
+  completeTaskTx, createTaskTx, deleteTaskTx, indentTx, moveTaskTx, openDescendantIds, outdentTx, planListDrop, reopenTaskTx, setFlagTx,
+  normalizeTag, setPropertyTx, setTagsTx, tagsOf, updateTaskTx, type DropPlacement, type Position,
 } from '../tasks';
-import { descendantIds, getTask, queryTasks, type PropertyDef } from '../query';
+import { descendantIds, getTask, queryTasks } from '../query';
 import { editTaskInRowTx, quickTaskFields, type QuickValues, type RowEdit } from '../quick-entry';
 import { deleteTagTx, renameTagTx, tagUsage } from '../tags';
 import { runImport } from './import';
 import { CommandRegistry, type Command, type CommandContext, type RunContext } from './registry';
 import { goes, hasSelection, named, notEditing, onlyWhen, stays, ui, uiCommand, type Add } from './kit';
+import { addPropertyCommands } from './properties';
 import { addTrashAndHelp } from './trash';
 import { undoable } from './undoable';
 
@@ -219,7 +220,7 @@ export function createDefaultRegistry(): CommandRegistry {
       let label = `${anyOpen ? 'Completed' : 'Reopened'} ${acted.length} tasks`;
       if (acted.length === 1 && only) {
         const n = (args?.subtasks ?? 'all') === 'all' ? below : 0;
-        label = `${named(anyOpen ? 'Completed' : 'Reopened', String(only.title))}${n ? ` and ${n} subtask${n === 1 ? '' : 's'}` : ''}`;
+        label = `${named(anyOpen ? 'Completed' : 'Reopened', String(only.title))}${n ? ` and ${plural(n, 'subtask', 'subtasks')}` : ''}`;
       }
       await undoable(ctx, label, async (tx) => {
         for (const task of tasks) {
@@ -359,9 +360,8 @@ export function createDefaultRegistry(): CommandRegistry {
       }
       for (const id of tops) for (const d of [id, ...(await descendantIds(ctx.core, id))]) gone.add(d);
       const subtasks = gone.size - tops.length;
-      const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
-      const what = tops.length === 1 ? `“${schema.filter.tasks?.titleOf(tops[0] as string) ?? 'task'}”` : plural(tops.length, 'task');
-      const label = `Deleted ${what}${subtasks ? ` and ${plural(subtasks, 'subtask')}` : ''}`;
+      const what = tops.length === 1 ? `“${schema.filter.tasks?.titleOf(tops[0] as string) ?? 'task'}”` : plural(tops.length, 'task', 'tasks');
+      const label = `Deleted ${what}${subtasks ? ` and ${plural(subtasks, 'subtask', 'subtasks')}` : ''}`;
       await undoable(ctx, label, async (tx) => {
         for (const id of tops) await deleteTaskTx(tx, ctx.core, id);
       });
@@ -500,7 +500,7 @@ export function createDefaultRegistry(): CommandRegistry {
 
   const taskCount = async (ctx: CommandContext, tag: string) => {
     const n = (await tagUsage(ctx.core)).find((u) => u.tag === tag)?.tasks ?? 0;
-    return `${n} task${n === 1 ? '' : 's'}`;
+    return plural(n, 'task', 'tasks');
   };
   add<{ tag: string } | undefined>({
     id: 'tag.show',
@@ -544,52 +544,6 @@ export function createDefaultRegistry(): CommandRegistry {
     palette: false,
     run: (ctx, { day }) => undoable(ctx, 'Week start', (tx) => setWeekStartTx(tx, ctx.core, day)),
   });
-  add<NewProperty>({
-    id: 'property.create',
-    title: 'New property',
-    palette: false,
-    run: async (ctx, p) => {
-      const schema = await ctx.schema();
-      await undoable(ctx, 'New property', async (tx) => void (await createPropertyTx(tx, ctx.core, schema, p)));
-    },
-  });
-  add<{ key: string; edit: PropertyEdit }>({
-    id: 'property.update',
-    title: 'Edit property',
-    palette: false,
-    run: async (ctx, { key, edit }) => {
-      const schema = await ctx.schema();
-      await undoable(ctx, 'Edit property', (tx) => updatePropertyTx(tx, ctx.core, schema, key, edit));
-    },
-  });
-  add<{ key: string; newKey: string }>({
-    id: 'property.rename',
-    title: 'Rename property key',
-    palette: false,
-    run: async (ctx, { key, newKey }) => {
-      const schema = await ctx.schema();
-      await undoable(ctx, 'Rename key', (tx) => renamePropertyKeyTx(tx, ctx.core, schema, key, newKey));
-    },
-  });
-  add<{ key: string; type: PropertyDef['type']; convert?: boolean }>({
-    id: 'property.changeType',
-    title: 'Change property type',
-    palette: false,
-    run: async (ctx, { key, type, convert }) => {
-      const schema = await ctx.schema();
-      await undoable(ctx, 'Change type', async (tx) => void (await changePropertyTypeTx(tx, ctx.core, schema, key, type, { convert: convert ?? false })));
-    },
-  });
-  add<{ key: string }>({
-    id: 'property.delete',
-    title: 'Delete property',
-    palette: false,
-    run: async (ctx, { key }) => {
-      const schema = await ctx.schema();
-      await undoable(ctx, 'Delete property', (tx) => deletePropertyTx(tx, ctx.core, schema, key));
-    },
-  });
-
   // ---------------------------------------------------------------- data
 
   add({
@@ -622,5 +576,6 @@ export function createDefaultRegistry(): CommandRegistry {
   });
 
   addTrashAndHelp(add);
+  addPropertyCommands(add);
   return r;
 }

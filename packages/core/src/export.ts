@@ -2,6 +2,7 @@
 import { UnknownColumnError, type Row, type TableName } from '@cinnabar/storage/adapter';
 import { APP_DISPLAY_NAME, EXPORT_FORMAT, LEGACY_EXPORT_FORMATS } from './app-info';
 import { CoreError, type CoreContext } from './context';
+import { plural } from './plural';
 import type { Tx } from './tx';
 
 export const SYNCED_TABLES: readonly TableName[] = ['property_def', 'sidebar_group', 'view', 'setting', 'task', 'task_tag', 'task_prop'];
@@ -47,7 +48,6 @@ export interface ImportResult {
 }
 
 const live = (rows: unknown) => (Array.isArray(rows) ? rows.filter((r: Row) => r.isDeleted !== 1).length : 0);
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** [EXP-06] The toast after an import, in the user's terms. */
 export function importToastText(r: ImportResult): string {

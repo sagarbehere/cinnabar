@@ -1,7 +1,7 @@
 import { parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import {
-  changePropertyTypeTx, deletePropertyTx, previewTypeChange, propertyUsage, renamePropertyKeyTx, updatePropertyTx, valueFromText,
+  changePropertyTypeTx, deletePropertyTx, newPropertyNames, previewTypeChange, propertyUsage, renamePropertyKeyTx, updatePropertyTx, valueFromText,
 } from './properties';
 import { getTask, queryTasks } from './query';
 import { createPropertyTx, inTx } from './tasks';
@@ -121,6 +121,33 @@ describe('a key the app now reserves ([PROP-22], ADR 069)', () => {
   });
 });
 
+describe('warnings about views (ADR 069, N6, N7)', () => {
+  it('[PROP-24] a new property gets a key no property has and no view uses', async () => {
+    const t = createTestCore();
+    await inTx(t.ctx, async (tx) => {
+      await createPropertyTx(tx, t.ctx, await t.schema(), { key: 'property_1', name: 'Property 1', type: 'text' });
+      await createPropertyTx(tx, t.ctx, await t.schema(), { key: 'property_2', name: 'Property 2', type: 'text' });
+    });
+    await inTx(t.ctx, async (tx) => void (await createViewTx(tx, t.ctx, await t.schema(), { name: 'Old', filter: { sql: 'property_2 IS NOT NULL' }, chip_props: [] })));
+    const before = await t.schema();
+    await inTx(t.ctx, (tx) => deletePropertyTx(tx, t.ctx, before, 'property_2'));
+    expect(await newPropertyNames(t.ctx, await t.schema())).toEqual({ key: 'property_3', name: 'Property 3' });
+  });
+
+  it('[PROP-08] [PROP-09] a type change that alters the stored form lists the views using the key in raw SQL; others list none', async () => {
+    const { t } = await setup();
+    const s = await t.schema();
+    await inTx(t.ctx, async (tx) => {
+      await createViewTx(tx, t.ctx, s, { name: 'Raw P1', filter: { sql: 'priority__rank = 0' }, chip_props: [] });
+      await createViewTx(tx, t.ctx, s, { name: 'Plain', filter: await parse(t, 'priority >= P2'), chip_props: [] }); // rechecked as usual, not listed
+      await createViewTx(tx, t.ctx, s, { name: 'Raw long', filter: { sql: 'estimate > 30' }, chip_props: [] });
+    });
+    expect((await previewTypeChange(t.ctx, s, 'priority', 'multi_select')).rawSql).toBe('This view uses `priority` in raw SQL and may need checking: Raw P1.');
+    expect((await previewTypeChange(t.ctx, s, 'estimate', 'number')).rawSql).toBeNull(); // duration → number: stored alike
+    expect((await previewTypeChange(t.ctx, s, 'estimate', 'text')).rawSql).toBe('This view uses `estimate` in raw SQL and may need checking: Raw long.');
+  });
+});
+
 describe('rename migration', () => {
   it('[PROP-06] rewrites the key inside raw SQL too: column names only, quoting and suffix kept (ADR 069)', async () => {
     const { t } = await setup();
@@ -213,8 +240,8 @@ describe('type changes', () => {
     const { t } = await setup();
     const s = await t.schema();
     await expect(inTx(t.ctx, async (tx) => void (await changePropertyTypeTx(tx, t.ctx, s, 'priority', 'number')))).rejects.toThrow(/needs “convert values”/);
-    expect(await previewTypeChange(t.ctx, s, 'priority', 'number')).toEqual({ values: 3, failures: 3, safe: false });
-    expect(await previewTypeChange(t.ctx, s, 'priority', 'text')).toEqual({ values: 3, failures: 0, safe: false });
+    expect(await previewTypeChange(t.ctx, s, 'priority', 'number')).toEqual({ values: 3, failures: 3, safe: false, rawSql: null });
+    expect(await previewTypeChange(t.ctx, s, 'priority', 'text')).toEqual({ values: 3, failures: 0, safe: false, rawSql: null });
     expect(await previewTypeChange(t.ctx, s, 'priority', 'multi_select')).toMatchObject({ safe: true, failures: 0 });
   });
 

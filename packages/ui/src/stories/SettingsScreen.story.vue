@@ -59,7 +59,7 @@ const tags: SettingsTag[] = [
           <template #properties>
             <PropertySettings
               :properties="properties" selected-key="waiting_on" :usage="{ tasks: 3, views: [], optionCounts: {} }"
-              :preview="{ type: 'number', values: 3, failures: 2, safe: false }"
+              :preview="{ type: 'number', values: 3, failures: 2, safe: false, rawSql: null }"
             />
           </template>
         </SettingsScreen>

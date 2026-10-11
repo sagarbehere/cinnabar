@@ -3,7 +3,7 @@ import {
   AppShell, BulkPane, ConfirmDialog, CreatingTasksHelp, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, KEY_OF, PickerDialog, PropertySettings, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, TaskList, Toast, ViewEditor, ViewHeader, ViewNotice,
   browserThemeHost, startTheme,
 } from '@cinnabar/ui';
-import { BANNER_TEXT, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, formatKeys, type RowEdit } from '@cinnabar/core';
+import { BANNER_TEXT, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, formatKeys, plural, type RowEdit } from '@cinnabar/core';
 import type { StorageFault } from '@cinnabar/storage/adapter';
 import { nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue';
 import { devClock, devLinger, devSeed, exposeFaultHook, exposeTestReads } from './dev';
@@ -113,7 +113,7 @@ function toggleFromList(id: string) {
 
 /** [TREE-11] "Complete “Plan trip” and its 4 open subtasks?" / "Complete 3 tasks and their 7 open subtasks?" */
 function askMessage(q: { title: string | null; tasks: number; subtasks: number }): string {
-  const subtasks = `${q.subtasks} open subtask${q.subtasks === 1 ? '' : 's'}`;
+  const subtasks = plural(q.subtasks, 'open subtask', 'open subtasks');
   return q.title !== null ? `Complete “${q.title}” and its ${subtasks}?` : `Complete ${q.tasks} tasks and their ${subtasks}?`;
 }
 
@@ -264,11 +264,14 @@ async function rename(id: string, edit: RowEdit) {
           :usage="store.state.settings.usage"
           :preview="store.state.settings.preview"
           :key-error="store.state.settings.keyError"
+          :key-confirm="store.state.settings.keyConfirm"
           :builtin-inherited="store.builtinInherited.value"
           @select="(k) => store!.selectProperty(k)"
           @create="store.settingsActions.create()"
           @update="(k, e) => store!.settingsActions.update(k, e)"
           @rename="(k, n) => store!.settingsActions.rename(k, n)"
+          @rename-confirm="(k, n) => store!.settingsActions.rename(k, n, true)"
+          @rename-cancel="store!.settingsActions.cancelKeyTakeover()"
           @preview-type="(k, t) => store!.settingsActions.previewType(k, t)"
           @change-type="(k, t, c) => store!.settingsActions.changeType(k, t, c)"
           @delete="(k) => store!.settingsActions.remove(k)"
