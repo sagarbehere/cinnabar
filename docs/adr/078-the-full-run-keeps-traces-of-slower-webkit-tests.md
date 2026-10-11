@@ -19,6 +19,8 @@ About one Mac full run in five has a WebKit test take 3–4× its usual time (AD
 - Decision 1: `WEBKIT_TRACE_ENV` in `scripts/test-impact/trace-env.ts` (a module with no imports, so the config loads nothing else of the scripts; review F3), read by `playwright.config.ts` and set by `scripts/verify-commit.ts` whenever the end-to-end step runs.
 - Decision 2: `tracesFromReport` (each test's trace from the JSON report, the last attempt's, through `walkReport` in `runlog.ts`, the one walker of a report; review F1), `keepTraces` (copies them, and says when a test has none rather than leaving it out), `pruneTraces` (`KEPT_TRACE_RUNS`), all in `scripts/test-impact/traces.ts`; `verify-commit.ts` only wires them.
 - Decision 3: `traceCost`, printed by `verify-commit.ts`.
+- The snapshot run has its own output folder (`outputDir: 'test-results/visual'` in `playwright.visual.config.ts`): Playwright clears its output folder when it starts, and the snapshot step runs after the end-to-end one, so in the first traced run (`8192dc5`) every trace was gone before the analysis read it. The same had always deleted a failed end-to-end test's own trace (`retain-on-failure`) in both tiers.
+- Measured on `8192dc5`: the run took 6.3 min, as the untraced runs before it (6.2–7.1 min); one WebKit trace is about 1.3 MB, so a run's are about 250 MB, held until the next run.
 - Tests: `scripts/test-impact/traces.test.ts`.
 
 ## Sync impact

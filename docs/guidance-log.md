@@ -17,6 +17,16 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-11: the full run's traces were deleted before it read them (ADR 078)
+
+- **Issue:** the first traced full run (`8192dc5`) reported no traces: the snapshot step runs after the end-to-end step, and Playwright clears its output folder (`test-results/`, shared by both configs) when it starts. The same had always deleted the trace of a failed end-to-end test in both tiers, so the progress note's "keep its trace (`test-results/`)" could never have worked. The unit tests used a fixture and a temporary folder, so they couldn't see it; the review's F2 had asked for a check against a real run.
+  - **Class:** two tools sharing an output folder that each clears on start, run one after the other, with the reader after both.
+  - **Guidance change:** the snapshot config has its own `outputDir`; checked by running a WebKit test with traces and then a snapshot, and seeing the trace remain. Habit: for anything a later step reads from disk, check the whole run's sequence once for steps that clear or rewrite that place, and confirm on a real run before trusting it.
+- **Issue:** `verify:fast` on that fix ran every end-to-end test but no snapshot, though the change was to the snapshot run's config: `playwright.visual.config.ts` was a `shared` path, which chooses all end-to-end tests and nothing else.
+  - **Class:** a path classified by what it is (a config) rather than by what it can change (the snapshot run).
+  - **Guidance change:** it is a `visual-test` path now, with a test, and the end-to-end config stays `shared`. Habit: when a change touches a test tier's own config, check the tier's chooser picks that tier.
+- **Commit:** this fix's commit (ADR 078).
+
 ## 2026-10-11: ADR 078, traces of SLOWER WebKit tests
 
 - **Issue:** the review (F1) found my `tracesFromReport` a second walker of the Playwright JSON report beside `resultsFromReport`, and (F3) `playwright.config.ts` importing a module that pulls in more of the scripts.

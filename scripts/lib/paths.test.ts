@@ -49,6 +49,8 @@ describe('what end-to-end tests a path can affect (ADR 048, decisions 4 and 5)',
     expect(storiesCanSee('packages/filter/src/fields.ts')).toBe(true);
     expect(storiesCanSee('packages/ui/tokens.css')).toBe(true);
     expect(storiesCanSee('tests/visual/stories.spec.ts')).toBe(true);
+    expect(storiesCanSee('playwright.visual.config.ts')).toBe(true); // the snapshot run's own config
+    expect(pathKind('playwright.config.ts')).toBe('shared'); // the end-to-end config still runs everything
     expect(storiesCanSee('apps/app/src/store.ts')).toBe(false);
     expect(storiesCanSee('packages/storage/src/tasks-view.ts')).toBe(false);
     expect(storiesCanSee('packages/core/src/tasks.test.ts')).toBe(false);

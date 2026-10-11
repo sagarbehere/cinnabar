@@ -53,12 +53,13 @@ const KINDS: readonly [RegExp, PathKind][] = [
   [/^tests\/e2e\//, 'shared'],
   // The seed datasets and the shared fixture data: every end-to-end test runs on them (ADR 050).
   [/^packages\/core\/src\/seed\/|^packages\/filter\/src\/testing\.ts$/, 'shared'],
-  [/^tests\/visual\//, 'visual-test'],
+  // The snapshot tests, their images and their config: a change runs the snapshots (ADR 078: its output folder).
+  [/^tests\/visual\/|^playwright\.visual\.config\.ts$/, 'visual-test'],
   [/^tests\/(integration|perf|sync)\/|\.test\.ts$/, 'unit-test'],
   [/\.story\.vue$|^packages\/ui\/src\/stories\/|^packages\/ui\/histoire\.config\.ts$/, 'story'],
   // Sources of generated files, and snapshots a unit test compares: judged by what they generate or by their test.
   [/^packages\/filter\/src\/grammar\.peggy$|^packages\/storage\/src\/schema\.snapshot\.json$/, 'tooling'],
-  [/(^|\/)package(-lock)?\.json$|(^|\/)tsconfig[^/]*\.json$|^playwright(\.visual)?\.config\.ts$|^\.(nvmrc|node-version|npmrc)$/, 'shared'],
+  [/(^|\/)package(-lock)?\.json$|(^|\/)tsconfig[^/]*\.json$|^playwright\.config\.ts$|^\.(nvmrc|node-version|npmrc)$/, 'shared'],
   [/^apps\/app\/(vite\.config\.ts|index\.html|public\/.+)$|^packages\/storage\/src\/(schema|evolu\/schema)\.ts$|\.css$/, 'shared'],
   [/^(apps\/app|packages\/[^/]+)\/src\/.+\.(ts|vue|js)$/, 'app'],
   [/^apps\/app\/src-tauri\/|^apps\/(?!app\/)|^infra\//, 'not-in-e2e'],

@@ -7,6 +7,9 @@ const port = Number(process.env.VISUAL_PORT ?? 4567);
 
 export default defineConfig({
   testDir: 'tests/visual',
+  // Its own output folder: Playwright clears it on start, and the full run reads the end-to-end step's
+  // WebKit traces from `test-results/` after this step has run (ADR 078).
+  outputDir: 'test-results/visual',
   snapshotPathTemplate: '{testDir}/__snapshots__/{arg}-{platform}{ext}',
   expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.002, animations: 'disabled' } },
   // ADR 048 (Q35): one retry that classifies a failure, never one that turns a run green.
