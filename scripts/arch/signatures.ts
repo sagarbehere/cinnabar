@@ -110,7 +110,7 @@ export const SIGNATURES: Signature[] = [
   },
   {
     // R-08: SQL is scanned in one place; storage keeps its splitter, checked against the same corpus.
-    id: 'sql-tokeniser', pattern: /=== "'" \|\|/, scope: PRODUCT,
+    id: 'sql-tokeniser', pattern: /(===|!==|case)\s*("'"|'\\''|'"'|"\\"")/, scope: PRODUCT,
     allowed: ['packages/filter/src/sql.ts', 'packages/storage/src/evolu/sql-parts.ts'], owner: 'scanSql in packages/filter/src/sql.ts',
   },
   { id: 'raw-sql-string-search', pattern: /JSON\.stringify\([^)]*\)\.includes\(/, scope: PRODUCT, allowed: [], owner: 'hasRawSql / foldFilter in packages/filter' },

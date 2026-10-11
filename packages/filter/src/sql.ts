@@ -2,7 +2,7 @@
 // validator, the date-name binder, the editor's "Show SQL", the rename of a key inside raw SQL) walks
 // these tokens, so they can't disagree about what is a string, a name, a parameter or a comment.
 // Storage keeps its own placeholder splitter (it can't import filter) and checks it against the same
-// corpus (`tests/sql-corpus.json`).
+// corpus (`tests/integration/sql-scanners.test.ts`).
 
 /** One piece of a fragment; `text` is exactly `sql.slice(start, end)`, so the tokens rebuild the fragment. */
 export type SqlToken =

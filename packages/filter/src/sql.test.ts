@@ -22,5 +22,10 @@ describe('scanSql', () => {
     expect(kinds('a -- note\n/* more */ b')).toEqual(['name:a', 'comment:-- note', 'comment:/* more */', 'name:b']);
     expect(kinds("x = 'never closed")).toEqual(['name:x', "unterminated:'never closed"]);
     expect(kinds("it''s")).toEqual(['name:it', "string:''", 'name:s']); // a string can follow a name directly
+    expect(kinds('`a``b` = [c d]')).toEqual(['name:a`b"', 'name:c d"']); // a doubled backtick escapes itself; brackets don't
+  });
+
+  it('[FILT-18] each token knows where it is in the fragment', () => {
+    expect(scanSql("a = 'x'").map((t) => [t.text, t.start, t.end])).toEqual([['a', 0, 1], [' ', 1, 2], ['=', 2, 3], [' ', 3, 4], ["'x'", 4, 7]]);
   });
 });

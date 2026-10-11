@@ -96,8 +96,11 @@ describe('ownership signatures (ADR 046)', () => {
 
   it('a hand-written SQL quote scanner is flagged outside the scanner and storage’s splitter (R-08)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'sql-tokeniser');
-    const text = ["if (ch === \"'\" || ch === '\"') {", "} else if (ch === \"'\" || ch === '\"') {", "const quote = \"'\";", "if (ch === '?') out += v;"].join('\n');
-    expect(scanFile('packages/ui/src/logic/editor.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
+    const text = [
+      "if (ch === \"'\" || ch === '\"') {", "} else if (c !== '\"') {", "  case \"'\":", "if (s[i] === '\\'') i++;", // caught: any comparison with a quote
+      "const quote = \"'\";", "if (ch === '?') out += v;", "x === 'a' || y === 'b'", // let through: a quote as a value, other characters
+    ].join('\n');
+    expect(scanFile('packages/ui/src/logic/editor.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
     expect(scanFile('packages/filter/src/sql.ts', text, sig).hits).toEqual([]);
   });
 
