@@ -9,7 +9,7 @@ import { loadSchema, queryTasks, type Schema } from '../../packages/core/src/que
 import { builtinViewId, ensureBuiltinViews, getView } from '../../packages/core/src/views';
 import { coreOn, fixedClock, storedRows } from '../../packages/core/src/testing';
 import { createSqliteAdapter } from '../../packages/storage/src/sqlite-adapter';
-import { FIXTURE_TASKS, seedFixture, seedLarge, type Seeded } from '../../packages/core/src/seed';
+import { FIXTURE_TASKS, hasTasks, seedFixture, seedLarge, type Seeded } from '../../packages/core/src/seed';
 import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
 
 let ctx: CoreContext;
@@ -147,5 +147,13 @@ describe('test data', () => {
       };
       expect(await dump(), name).toEqual(await dump());
     }
+  });
+});
+
+describe('dev seeding (ADR 050)', () => {
+  it('fills only an empty database: hasTasks tells the two apart', async () => {
+    const fresh = makeCtx(FIXTURE_TODAY);
+    expect(await hasTasks(fresh.storage)).toBe(false);
+    expect(await hasTasks(ctx.storage)).toBe(true);
   });
 });

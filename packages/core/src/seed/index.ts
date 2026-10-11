@@ -2,4 +2,4 @@
 // tests only, never part of core's main export.
 export { FIXTURE_TASKS, seedFixture } from './fixture';
 export { seedLarge, type LargeOptions } from './large';
-export type { Seeded, SeedTask } from './build';
+export { hasTasks, type Seeded, type SeedTask } from './build';

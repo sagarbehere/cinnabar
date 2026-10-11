@@ -59,6 +59,19 @@ describe('ownership signatures (ADR 046)', () => {
     expect(ids.sort()).toEqual(['exception-without-reason', 'stacked-doc-comment', 'suppression-without-reason', 'test-reads-storage']);
   });
 
+  it('the app and ui never call storage.query or storage.mutate, with or without type arguments (R-15)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'storage-outside-core');
+    const text = [
+      "await o.storage.query({ sql: 'SELECT 1', params: [] });",
+      "await storage.query<{ n: number }>({ sql: 'SELECT 1', params: [] });",
+      'await storage.mutate([]);',
+      'o.storage.onChange(changed);',
+      "await localState.get('x');",
+    ].join('\n');
+    expect(scanFile('apps/app/src/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3]);
+    expect(scanFile('packages/core/src/x.ts', text, sig).hits).toEqual([]);
+  });
+
   it('E2E specs read through storedTask and write only through syncedChange (ADR 049)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'e2e-storage');
     const text = "await storage.query({ sql: 'SELECT 1', params: [] });\nawait storage.mutate([]);\nawait storedTask(page, 'x');";

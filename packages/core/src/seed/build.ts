@@ -42,6 +42,12 @@ export interface Seeder extends Seeded {
   task(t: SeedTask): Promise<string>;
 }
 
+/** Whether the database holds any task: a dev seed fills only an empty one (ADR 050). */
+export async function hasTasks(storage: StorageAdapter): Promise<boolean> {
+  const [row] = await storage.query<{ n: number }>({ sql: 'SELECT count(*) AS n FROM task', params: [] });
+  return Number(row?.n ?? 0) > 0;
+}
+
 /** Tasks are made a second apart from here: before every completion and deletion in the datasets. */
 const SEED_START = Date.UTC(2026, 8, 1, 9, 0, 0);
 

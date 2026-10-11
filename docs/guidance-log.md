@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-11: R-15 unit 5, the app reaches storage only through core
+
+- **Issue:** the `storage-outside-core` signature matched `storage.query(` but not `storage.query<T>(`, so two raw queries with type arguments (the palette's tasks, moved in unit 3, and the dev seed's "is it empty" count in `apps/app/src/dev.ts`) were never counted (R-15).
+  - **Class:** a guard pattern written for the call as usually typed, with no test of the forms it must catch; the two sibling signatures (`e2e-storage`, `test-reads-storage`) used `\b` and didn't have the hole.
+  - **Guidance change:** the pattern ends in `\b`, like its siblings; `scripts/arch/arch.test.ts` checks it catches both forms and `mutate`, and lets `onChange` and other code through; the seed's check is `hasTasks` in `@cinnabar/core/seed`. Habit: a signature's test lists the syntactic variants of what it catches (type arguments, optional chaining, a method reference), and siblings guarding the same call share one pattern.
+- **Commit:** this unit's commit (R-15 unit 5).
+
 ## 2026-10-11: R-15 unit 4, placement, destinations and the selection out of the store
 
 - **Issue:** where the entry row goes ([CMD-29]), where a task that left a view went ([UI-42]) and how the selection follows rows that leave ([UI-48]) were written in the store, tested only end to end (R-15).

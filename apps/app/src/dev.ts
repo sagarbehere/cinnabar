@@ -22,9 +22,8 @@ export async function devSeed(storage: StorageAdapter): Promise<void> {
   if (!import.meta.env.DEV) return; // before the import, so a production build leaves the seed out
   const seed = new URLSearchParams(location.search).get('seed');
   if (seed !== 'fixture' && seed !== 'large') return;
-  const [row] = await storage.query<{ n: number }>({ sql: 'SELECT count(*) AS n FROM task', params: [] });
-  if (row && row.n > 0) return;
-  const { seedFixture, seedLarge } = await import('@cinnabar/core/seed');
+  const { hasTasks, seedFixture, seedLarge } = await import('@cinnabar/core/seed');
+  if (await hasTasks(storage)) return;
   // ~21 ms a task on Evolu in the browser (one transaction each, ADR 050): 600 tasks seed in ~13 s on the Mac.
   if (seed === 'large') await seedLarge(storage, { tasks: 600 });
   else await seedFixture(storage);
