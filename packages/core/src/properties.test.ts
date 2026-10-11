@@ -142,9 +142,9 @@ describe('warnings about views (ADR 069, N6, N7)', () => {
       await createViewTx(tx, t.ctx, s, { name: 'Plain', filter: await parse(t, 'priority >= P2'), chip_props: [] }); // rechecked as usual, not listed
       await createViewTx(tx, t.ctx, s, { name: 'Raw long', filter: { sql: 'estimate > 30' }, chip_props: [] });
     });
-    expect((await previewTypeChange(t.ctx, s, 'priority', 'multi_select')).rawSql).toBe('This view uses `priority` in raw SQL and may need checking: Raw P1.');
-    expect((await previewTypeChange(t.ctx, s, 'estimate', 'number')).rawSql).toBeNull(); // duration → number: stored alike
-    expect((await previewTypeChange(t.ctx, s, 'estimate', 'text')).rawSql).toBe('This view uses `estimate` in raw SQL and may need checking: Raw long.');
+    expect((await previewTypeChange(t.ctx, s, 'priority', 'multi_select'))?.rawSql).toBe('This view uses `priority` in raw SQL and may need checking: Raw P1.');
+    expect((await previewTypeChange(t.ctx, s, 'estimate', 'number'))?.rawSql).toBeNull(); // duration → number: stored alike
+    expect((await previewTypeChange(t.ctx, s, 'estimate', 'text'))?.rawSql).toBe('This view uses `estimate` in raw SQL and may need checking: Raw long.');
   });
 });
 
@@ -240,8 +240,9 @@ describe('type changes', () => {
     const { t } = await setup();
     const s = await t.schema();
     await expect(inTx(t.ctx, async (tx) => void (await changePropertyTypeTx(tx, t.ctx, s, 'priority', 'number')))).rejects.toThrow(/needs “convert values”/);
-    expect(await previewTypeChange(t.ctx, s, 'priority', 'number')).toEqual({ values: 3, failures: 3, safe: false, rawSql: null });
-    expect(await previewTypeChange(t.ctx, s, 'priority', 'text')).toEqual({ values: 3, failures: 0, safe: false, rawSql: null });
+    expect(await previewTypeChange(t.ctx, s, 'priority', 'number')).toEqual({ type: 'number', values: 3, failures: 3, safe: false, rawSql: null });
+    expect(await previewTypeChange(t.ctx, s, 'priority', 'text')).toEqual({ type: 'text', values: 3, failures: 0, safe: false, rawSql: null });
+    expect(await previewTypeChange(t.ctx, s, 'priority', 'select')).toBeNull(); // the same type: nothing to preview
     expect(await previewTypeChange(t.ctx, s, 'priority', 'multi_select')).toMatchObject({ safe: true, failures: 0 });
   });
 

@@ -1465,11 +1465,12 @@ export async function createAppStore(o: AppOptions) {
 
   /** [UI-65] Settings → Tags. */
   const tagActions = {
-    select: async (tag: string) => {
+    // A click: queued (ADR 055), so a pending rename's or delete's follow-up can't override it.
+    select: (tag: string) => post(async () => {
       state.settings.selectedTag = tag;
       state.settings.tagError = null;
       await loadTags();
-    },
+    }, 'Select a tag'),
     rename: async (from: string, to: string) => {
       await runThen('tag.rename', { from, to }, {
         field: (problem) => (state.settings.tagError = problem), after: () => (state.settings.selectedTag = normalizeTag(to)), always: () => loadTags(),
@@ -1595,14 +1596,7 @@ export async function createAppStore(o: AppOptions) {
     },
     cancelKeyTakeover: () => void (state.settings.keyConfirm = null),
     previewType: async (key: string, type: string) => {
-      const s = schema.value;
-      if (!s) return;
-      const current = allProperties(s).find((p) => p.key === key);
-      if (!current || current.type === type) {
-        state.settings.preview = null;
-        return;
-      }
-      state.settings.preview = { type, ...(await previewTypeChange(core, s, key, type as PropertyDef['type'])) };
+      state.settings.preview = schema.value ? await previewTypeChange(core, schema.value, key, type as PropertyDef['type']) : null;
     },
     changeType: (key: string, type: string, convert: boolean) => runThen('property.changeType', { key, type, convert }, { after: () => afterPropertyChange(key) }),
     remove: (key: string) => runThen('property.delete', { key }, { after: () => afterPropertyChange(null) }),
@@ -1701,7 +1695,10 @@ export async function createAppStore(o: AppOptions) {
   return {
     state, core, schema, view, listRows, rowData, sidebar, header, detail, registry, undo, run, on, runKey, idle, loadRows, select, openRow,
     selectView, saveRowEdit, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews, viewActions, tagActions, quick, countText, bulk, entry, entryRow, quickEntry, onPick, pickField, isEditing, undoFromToast, toastHold: toasts.hold, platform: o.platform,
-    justShifted, answerAsk, viewNotice, openViewEditor, editorChange, openFromSidebar, editorLeave, saveView, closeScreen, openSettings, openTrash, openHelp, trashRows, trashActions, settingsSection, selectProperty, settingsActions,
+    justShifted, answerAsk, viewNotice, openViewEditor, editorChange, openFromSidebar, editorLeave, saveView, closeScreen, openSettings, openTrash, openHelp, trashRows, trashActions, settingsSection, settingsActions,
+    // Clicks in Settings' lists are queued (ADR 055): a pending rename's or delete's follow-up can't override them.
+    selectProperty: (key: string) => post(() => selectProperty(key), 'Select a property'),
+    selectSettingsView: (id: string) => post(() => void (state.settings.selectedViewId = id), 'Select a view'),
     editableProperties, builtinInherited, shortcutGroups, keyOf, lingerMs, dragView,
     startDrag: (id: string, x: number, y: number) => startDrag(drag, id, x, y),
     dragOver: (x: number, y: number, target: DragPoint) => dragOver(drag, x, y, target),

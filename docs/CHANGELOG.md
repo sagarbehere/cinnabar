@@ -75,6 +75,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). An existing This week becomes an ordinary view of yours, which you can keep or delete; no task changes. The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
+- In Settings → Properties, Views and Tags, clicking an item right after deleting or renaming another could end with a different item selected. A click now always selects what was clicked.
 - Renaming a property onto a key that views still use (left from a deleted property) now says which views will start using it, with "Rename anyway" and Cancel. A new property never takes such a key. Changing a property's type in a way that changes how its values are stored lists the views whose raw SQL reads it, so you can check them.
 - Settings → Properties counts read correctly ("1 view that uses it", not "1 view that use it").
 - Renaming a property's key now also renames it inside a view's raw SQL (`sql:"estimate > 30"` becomes `sql:"effort > 30"`), so such views keep working instead of needing repair. Deleting a property lists the views that use it only in raw SQL too.

@@ -101,7 +101,8 @@ function commitName() {
 }
 function commitKey() {
   const p = selected.value;
-  if (p && key.value !== p.key) emit('rename', p.key, key.value);
+  if (props.keyConfirm && key.value !== props.keyConfirm.newKey) emit('rename-cancel'); // [PROP-24] a new key withdraws the question
+  if (p && key.value !== p.key && key.value !== props.keyConfirm?.newKey) emit('rename', p.key, key.value);
 }
 /** [PROP-02] Sends an edited option list, unless the edit changed nothing (`property-options.ts`). */
 function setOptions(edit: (opts: readonly OptionDraft[]) => OptionDraft[] | null) {

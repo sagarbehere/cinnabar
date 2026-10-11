@@ -1,8 +1,23 @@
+import type { Page } from '@playwright/test';
 import { EMPTY_APP, expect, test } from './support/fixtures';
 import { syncedChange } from './support/device';
+import { queueIdle } from './support/queue';
 import { importFile } from './support/import';
 import { mod } from './support/keys';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
+
+/** Settings → Properties, after deleting Estimate (whose key then stays in any view that used it). */
+async function propertiesWithoutEstimate(page: Page) {
+  await page.keyboard.press(`${mod}+,`);
+  const settings = page.getByRole('region', { name: 'Settings' });
+  await settings.getByRole('button', { name: 'Properties' }).click();
+  const list = settings.getByRole('navigation', { name: 'Properties' });
+  const edit = settings.getByRole('region', { name: 'Edit property' });
+  await list.getByRole('button', { name: /Estimate/ }).click();
+  await edit.getByRole('button', { name: 'Delete…' }).click();
+  await edit.getByRole('button', { name: 'Delete Estimate' }).click();
+  return { list, edit };
+}
 
 test.describe('settings', () => {
   test('[UI-22] week start and theme', async ({ app: page }) => {
@@ -77,22 +92,28 @@ test.describe('settings', () => {
     await page.keyboard.press(`${mod}+Enter`);
     await expect(editor).toBeHidden();
 
-    await page.keyboard.press(`${mod}+,`);
-    const settings = page.getByRole('region', { name: 'Settings' });
-    await settings.getByRole('button', { name: 'Properties' }).click();
-    const list = settings.getByRole('navigation', { name: 'Properties' });
-    const edit = settings.getByRole('region', { name: 'Edit property' });
-    await list.getByRole('button', { name: /Estimate/ }).click();
-    await edit.getByRole('button', { name: 'Delete…' }).click();
-    await edit.getByRole('button', { name: 'Delete Estimate' }).click();
+    const { list, edit } = await propertiesWithoutEstimate(page);
     await list.getByRole('button', { name: /Energy/ }).click();
+    await expect(edit.getByRole('heading', { level: 2 })).toHaveText('Energy'); // the click is queued behind the delete's follow-up (ADR 055)
     const key = edit.getByRole('textbox', { name: 'Key in filters' });
     await key.fill('estimate');
     await key.press('Enter');
     await expect(edit).toContainText('1 view uses `estimate` and will start using this property: Long ones.');
+    await edit.getByRole('button', { name: 'Cancel' }).click(); // Cancel: nothing renamed, the key field back as it was
+    await expect(edit).not.toContainText('will start using this property');
+    await expect(key).toHaveValue('energy');
+    await key.fill('estimate');
+    await key.press('Enter');
     await edit.getByRole('button', { name: 'Rename anyway' }).click();
     await expect(edit).not.toContainText('will start using this property');
     await expect(key).toHaveValue('estimate');
+  });
+
+  test('[CMD-47] a click in Settings → Properties right after a delete selects what was clicked, not what the delete would select', async ({ app: page }) => {
+    const { list, edit } = await propertiesWithoutEstimate(page);
+    await list.getByRole('button', { name: /Energy/ }).click(); // at once: the delete's own follow-up selects the first property
+    await queueIdle(page);
+    await expect(edit.getByRole('heading', { level: 2 })).toHaveText('Energy');
   });
 
   test('[UI-53] a refresh keeps a pending delete confirmation and a property name being typed', async ({ app: page }) => {

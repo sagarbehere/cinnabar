@@ -2,7 +2,7 @@
 import { isIsoDate, keyProblem, renameSqlKey } from '@cinnabar/filter';
 import { parseDuration } from './dates';
 import { CoreError, type CoreContext } from './context';
-import { plural } from './plural';
+import { plural, pluralForm } from './plural';
 import { mapFilterFields, sqlUsesKey, viewUsesKey } from './view-fields';
 import { allProperties, type PropertyDef, type Schema, type SelectOptionDef } from './query';
 import type { Tx } from './tx';
@@ -88,7 +88,6 @@ export async function renamePropertyKeyTx(tx: Tx, ctx: CoreContext, schema: Sche
   }
 }
 
-
 // ---------------------------------------------------------------------------
 // Name, options, chip flag
 
@@ -141,9 +140,14 @@ async function optionUsers(ctx: CoreContext, p: PropertyDef, optionId: string): 
 // ---------------------------------------------------------------------------
 // Type change ([PROP-08]–[PROP-10], [PROP-15])
 
-const SAFE_PAIRS = [['text', 'long_text'], ['select', 'multi_select'], ['number', 'duration']];
-export const isSafeTypeChange = (from: string, to: string) =>
-  from === to || SAFE_PAIRS.some(([a, b]) => (from === a && to === b) || (from === b && to === a));
+/** [PROP-08] The type changes allowed directly, each way, and whether values are stored alike after it (Q28: a multi-select stores a list). */
+const DIRECT_CHANGES: readonly { types: readonly [string, string]; storedAlike: boolean }[] = [
+  { types: ['text', 'long_text'], storedAlike: true }, { types: ['select', 'multi_select'], storedAlike: false }, { types: ['number', 'duration'], storedAlike: true },
+];
+const directChange = (from: string, to: string) => DIRECT_CHANGES.find(({ types: [a, b] }) => (from === a && to === b) || (from === b && to === a));
+export const isSafeTypeChange = (from: string, to: string) => from === to || directChange(from, to) !== undefined;
+/** [PROP-08] Whether values are stored exactly as before: raw SQL reading them means the same. */
+const storedAlike = (from: string, to: string) => from === to || directChange(from, to)?.storedAlike === true;
 
 const formatMinutes = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ''}` : `${m}m`);
 
@@ -200,20 +204,19 @@ function convert(p: PropertyDef, to: PropertyDef['type'], v: unknown): unknown {
   return valueFromText(to, p.options, valueToText(p, v)); // [PROP-15]
 }
 
-/** Type changes after which values are stored exactly as before: raw SQL reading them means the same ([PROP-08]). */
-const SAME_STORED_FORM: readonly (readonly [string, string])[] = [['text', 'long_text'], ['number', 'duration']];
-
-/** [PROP-09] Before converting: how many values there are and how many would fail; [PROP-08] the views whose raw SQL may change meaning. */
-
+/**
+ * [PROP-09] Before converting: how many values there are and how many would fail; [PROP-08] the views
+ * whose raw SQL may change meaning. Null when the type doesn't change (nothing to preview).
+ */
 export async function previewTypeChange(ctx: CoreContext, schema: Schema, key: string, to: PropertyDef['type']) {
   const p = find(schema, key);
+  if (p.type === to) return null;
   const rows = await propertyValues(ctx, p);
   const failures = rows.filter((r) => convert(p, to, JSON.parse(r.value as string)) === undefined).length;
   // [PROP-08] [PROP-09] When the stored form changes, views whose raw SQL reads the key may change meaning (N7).
-  const sameForm = p.type === to || SAME_STORED_FORM.some(([a, b]) => (p.type === a && to === b) || (p.type === b && to === a));
-  const rawSqlViews = sameForm ? [] : (await loadViews(ctx)).filter((v) => sqlUsesKey(v, key)).map((v) => v.name);
-  const rawSql = rawSqlViews.length ? `${rawSqlViews.length === 1 ? 'This view uses' : 'These views use'} \`${key}\` in raw SQL and may need checking: ${rawSqlViews.join(', ')}.` : null;
-  return { values: rows.length, failures, safe: isSafeTypeChange(p.type, to), rawSql };
+  const rawSqlViews = storedAlike(p.type, to) ? [] : (await loadViews(ctx)).filter((v) => sqlUsesKey(v, key)).map((v) => v.name);
+  const rawSql = rawSqlViews.length ? `${pluralForm(rawSqlViews.length, 'This view uses', 'These views use')} \`${key}\` in raw SQL and may need checking: ${rawSqlViews.join(', ')}.` : null;
+  return { type: to, values: rows.length, failures, safe: isSafeTypeChange(p.type, to), rawSql };
 }
 
 /**
