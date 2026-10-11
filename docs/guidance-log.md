@@ -25,7 +25,10 @@ Read this file when a session starts. The reviewer before each push checks that 
 - **Issue:** moving `nextViewOrder` and the sidebar group's key into the new module tripped `order-key-generation`, which the old file had only through its baseline.
   - **Class:** none new: code moved into a new file meets every rule (§6).
   - **Guidance change:** none. The two helpers stay in `views.ts`, exported, until R-49 builds `ordering.ts`; building that now would settle Q26's jitter early.
-- **Commit:** this unit's commit (ADR 077 unit e2).
+- **Issue:** the review (F1) found `docs/architecture.md` still naming `createViewTx`, which I had removed in the same commit. I had renamed the code with a script, but not searched the docs for the old names.
+  - **Class:** a rename applied to code by the type checker's list and missed in prose, which nothing checks.
+  - **Guidance change:** fixed. Habit: after renaming or moving a function, `grep` the old name across `docs/` too, and update each mention that describes the present. An ADR's dated history can keep the old name.
+- **Commit:** this unit's commit (ADR 077 unit e2); F1 in the follow-up.
 
 ## 2026-10-11: ADR 077 unit (e), renaming a key and pinning a new view (R-20)
 
