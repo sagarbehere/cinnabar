@@ -4,6 +4,7 @@ import { type Row, type TableName } from '@cinnabar/storage/adapter';
 import { EXPORT_FORMAT, LEGACY_EXPORT_FORMATS } from '../app-info';
 import { CoreError, type CoreContext } from '../context';
 import { SYNCED_TABLES, type ExportFile, type ImportResult } from '../export';
+import { taskIs } from '../lifecycle';
 import type { Tx } from '../tx';
 
 /** When a row last changed, by the storage's own columns (ADR 057). */
@@ -76,7 +77,7 @@ export async function importData(tx: Tx, ctx: CoreContext, input: { file: unknow
   const { mode } = input;
   const data = exportFile(input.file);
   if (mode === 'empty') {
-    const [row] = await ctx.storage.query<{ n: number }>({ sql: 'SELECT count(*) AS n FROM task WHERE isDeleted IS NOT 1', params: [] });
+    const [row] = await ctx.storage.query<{ n: number }>({ sql: `SELECT count(*) AS n FROM task WHERE ${taskIs('live')}`, params: [] });
     if ((row?.n ?? 0) > 0) throw new CoreError('This account already has tasks; use merge instead.');
   }
   const tally: Tally = { inserted: 0, updated: 0, skipped: 0 };

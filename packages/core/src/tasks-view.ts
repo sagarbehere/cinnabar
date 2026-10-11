@@ -4,6 +4,7 @@
 
 import { INHERITABLE_FIELDS, isFlagField } from '@cinnabar/filter';
 import type { StorageColumns } from '@cinnabar/storage/adapter';
+import { taskIs } from './lifecycle';
 
 /** What the projection needs to know about a custom property. */
 export interface PropertyColumn {
@@ -57,13 +58,13 @@ function treeCte(carried: readonly Carried[]): string {
 tree(id, root_id, depth, path, ancestor_ids${extra(treeCols)}) AS (
   SELECT r.id, r.id, 0, '/' || r.id || '/', '[]'${extra(rootVals)}
     FROM task r
-    WHERE r.isDeleted IS NOT 1
-      AND (r.parent_id IS NULL OR NOT EXISTS (SELECT 1 FROM task q WHERE q.id = r.parent_id AND q.isDeleted IS NOT 1))
+    WHERE ${taskIs('live', 'r')}
+      AND (r.parent_id IS NULL OR NOT EXISTS (SELECT 1 FROM task q WHERE q.id = r.parent_id AND ${taskIs('live', 'q')}))
   UNION ALL
   SELECT c.id, p.root_id, p.depth + 1, p.path || c.id || '/',
          CASE WHEN p.ancestor_ids = '[]' THEN json_array(p.id) ELSE '[' || json_quote(p.id) || ',' || substr(p.ancestor_ids, 2) END${extra(childVals)}
     FROM tree p JOIN task c ON c.parent_id = p.id
-    WHERE c.isDeleted IS NOT 1 AND instr(p.path, '/' || c.id || '/') = 0 AND p.depth < ${MAX_DEPTH}
+    WHERE ${taskIs('live', 'c')} AND instr(p.path, '/' || c.id || '/') = 0 AND p.depth < ${MAX_DEPTH}
 )`;
 }
 
@@ -127,12 +128,12 @@ tasks_v AS (
          (SELECT coalesce(json_group_array(tag), '[]') FROM (SELECT tag FROM task_tag
             WHERE task_id = t.id AND isDeleted IS NOT 1 ORDER BY tag)) AS tags,
          tr.depth, tr.root_id, tr.ancestor_ids,
-         (SELECT count(*) FROM task c WHERE c.parent_id = t.id AND c.isDeleted IS NOT 1) AS child_count,
-         (SELECT count(*) FROM task c WHERE c.parent_id = t.id AND c.isDeleted IS NOT 1 AND c.status = 'open') AS open_child_count,
-         NOT EXISTS (SELECT 1 FROM task c WHERE c.parent_id = t.id AND c.isDeleted IS NOT 1) AS is_leaf${props.length ? `,\n         ${props.join(',\n         ')}` : ''}
+         (SELECT count(*) FROM task c WHERE c.parent_id = t.id AND ${taskIs('live', 'c')}) AS child_count,
+         (SELECT count(*) FROM task c WHERE c.parent_id = t.id AND ${taskIs('live', 'c')} AND c.status = 'open') AS open_child_count,
+         NOT EXISTS (SELECT 1 FROM task c WHERE c.parent_id = t.id AND ${taskIs('live', 'c')}) AS is_leaf${props.length ? `,\n         ${props.join(',\n         ')}` : ''}
     FROM task t
     LEFT JOIN tree tr ON tr.id = t.id
     ${propJoins.join('\n    ')}
-    WHERE t.isDeleted IS NOT 1
+    WHERE ${taskIs('live', 't')}
 )`;
 }

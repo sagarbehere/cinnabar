@@ -126,6 +126,15 @@ export const SIGNATURES: Signature[] = [
   },
   { id: 'raw-sql-string-search', pattern: /JSON\.stringify\([^)]*\)\.includes\(/, scope: PRODUCT, allowed: [], owner: 'hasRawSql / foldFilter in packages/filter' },
   { id: 'order-key-generation', pattern: /\bgenerate(N)?Keys?Between\b/, scope: PRODUCT, allowed: ['packages/core/src/ordering.ts'], owner: 'keyBetween / appendKey in packages/core/src/ordering.ts' },
+  {
+    // ADR 082: a task's lifecycle columns are written as one set, and read with one precedence, both in lifecycle.ts.
+    id: 'lifecycle-write', pattern: /\b(deleted_at|purged_at)\s*:(?!\s*string\b)/, scope: ['packages/core/src/**/*.ts', 'apps/*/src/**/*.{ts,vue}'],
+    allowed: ['packages/core/src/lifecycle.ts'], owner: 'trashed / purged / revived / removedForGood in packages/core/src/lifecycle.ts',
+  },
+  {
+    id: 'lifecycle-read', pattern: /\bpurged_at\s+IS\b|\.purged_at\s*(\?|!=|==)/, scope: ['packages/core/src/**/*.ts', 'apps/*/src/**/*.{ts,vue}'],
+    allowed: ['packages/core/src/lifecycle.ts'], owner: 'taskIs / lifecycleOf in packages/core/src/lifecycle.ts',
+  },
   { id: 'hand-written-plural', pattern: /[!=]==?\s*1\s*\?\s*(''|'s'|"")\s*:\s*('s'|''|"s")/, scope: PRODUCT, allowed: ['packages/core/src/plural.ts'], owner: 'plural() in packages/core/src/plural.ts' },
   { id: 'iso-date-regex', pattern: /\\d\{4\}-\\d\{2\}-\\d\{2\}/, scope: PRODUCT, allowed: ['packages/filter/src/dates.ts'], owner: 'isIsoDate in packages/filter/src/dates.ts' },
   { id: 'weekday-names', pattern: /['"](Mon|Sun)(day)?['"]\s*,\s*['"](Tue|Mon)(sday|day)?['"]/, scope: PRODUCT, allowed: ['packages/filter/src/dates.ts'], owner: 'WEEKDAY_NAMES in packages/filter/src/dates.ts' },

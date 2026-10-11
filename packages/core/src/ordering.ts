@@ -4,6 +4,7 @@
 // anything is inserted between them.
 import { generateKeyBetween, generateNKeysBetween } from 'fractional-indexing';
 import { CoreError, type CoreContext } from './context';
+import { lifecycleOf, taskIs } from './lifecycle';
 import type { Tx } from './tx';
 
 /** Where a task goes among its siblings. */
@@ -64,20 +65,20 @@ export const seedKeys = (n: number): string[] => generateNKeysBetween(null, null
  */
 export async function siblingsOf(tx: Tx, ctx: CoreContext, parentId: string | null): Promise<Ordered[]> {
   const written = tx.written('task');
-  const stored = await ctx.storage.query<{ id: string; parent_id: string | null; order_key: string }>({
-    sql: `SELECT id, parent_id, order_key FROM task WHERE isDeleted IS NOT 1 AND ${parentId === null ? 'parent_id IS NULL' : 'parent_id = ?'}`,
+  const stored = await ctx.storage.query({
+    sql: `SELECT id, parent_id, order_key, isDeleted, purged_at FROM task WHERE ${taskIs('live')} AND ${parentId === null ? 'parent_id IS NULL' : 'parent_id = ?'}`,
     params: parentId === null ? [] : [parentId],
   });
-  const rows = new Map(stored.map((r) => [r.id, { ...r, isDeleted: 0 } as Record<string, unknown>]));
+  const rows = new Map<string, Record<string, unknown>>(stored.map((r) => [String(r.id), r]));
   // Rows this step changed that weren't siblings when stored may have become siblings now.
   const elsewhere = [...written.entries()].filter(([id, w]) => !w.created && !rows.has(id)).map(([id]) => id);
   if (elsewhere.length) {
-    const more = await ctx.storage.query({ sql: `SELECT id, parent_id, order_key, isDeleted FROM task WHERE id IN (${elsewhere.map(() => '?').join(', ')})`, params: elsewhere });
+    const more = await ctx.storage.query({ sql: `SELECT id, parent_id, order_key, isDeleted, purged_at FROM task WHERE id IN (${elsewhere.map(() => '?').join(', ')})`, params: elsewhere });
     for (const r of more) rows.set(String(r.id), r);
   }
   for (const [id, w] of written) rows.set(id, { ...rows.get(id), ...w.values, id });
   return [...rows.values()]
-    .filter((r) => (r.parent_id ?? null) === parentId && r.isDeleted !== 1 && r.order_key != null)
+    .filter((r) => (r.parent_id ?? null) === parentId && lifecycleOf(r) === 'live' && r.order_key != null)
     .map((r) => ({ id: String(r.id), order_key: String(r.order_key) }))
     .sort(compareOrder);
 }

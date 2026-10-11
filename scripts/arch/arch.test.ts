@@ -166,6 +166,18 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('packages/filter/src/sql.ts', text, sig).hits).toEqual([]);
   });
 
+  it('a task’s lifecycle columns are written and read only in lifecycle.ts; their types and the storage schema are not flagged (ADR 082)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'lifecycle-write' || s.id === 'lifecycle-read');
+    const text = [
+      "await tx.update('task', t, { purged_at: at });", "const back = { isDeleted: 0, deleted_at: null };", // caught: a partial write
+      "sql: 'SELECT id FROM task WHERE purged_at IS NULL'", "state: t.purged_at ? 'gone' : 'live',", // caught: a hand-made read
+      'const rows = query<{ id: string; deleted_at: string | null }>(q);', "sql: 'SELECT id, deleted_at FROM task'", "x.deleted_at === y.deleted_at", // let through
+    ].join('\n');
+    expect(scanFile('packages/core/src/operations/trash.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
+    expect(scanFile('packages/core/src/lifecycle.ts', text, sig).hits).toEqual([]);
+    expect(scanFile('packages/storage/src/schema.ts', "    deleted_at: 'text',", sig).hits).toEqual([]);
+  });
+
   it('command-id-list knows every area of command id the registry has (ADR 064 review F3)', async () => {
     const { createDefaultRegistry } = await import('../../packages/core/src/commands/defaults');
     const areas = new Set(createDefaultRegistry().all().map((c) => c.id.split('.')[0]));

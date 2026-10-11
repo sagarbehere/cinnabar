@@ -2,6 +2,7 @@
 // caller's transaction, so a command stays one undo step. What a view may be is checked here for
 // every writer: the app's editor, the agent and an import all pass through `checkView`.
 import { CoreError, type CoreContext } from '../context';
+import { taskIs } from '../lifecycle';
 import { seedKeys } from '../ordering';
 import type { Schema } from '../query';
 import type { Tx } from '../tx';
@@ -111,7 +112,7 @@ export async function createSidebarGroup(tx: Tx, ctx: CoreContext, input: { name
 /** [VIEW-05] "Pin as view": a view of the open tasks in the task's subtree, named after it, in the chosen group, pinned. */
 export async function pinTaskAsView(tx: Tx, ctx: CoreContext, schema: Schema, input: { taskId: string; groupId: string | null }): Promise<string> {
   const { taskId, groupId } = input;
-  const [task] = await ctx.storage.query<{ title: string }>({ sql: 'SELECT title FROM task WHERE id = ? AND isDeleted IS NOT 1', params: [taskId] });
+  const [task] = await ctx.storage.query<{ title: string }>({ sql: `SELECT title FROM task WHERE id = ? AND ${taskIs('live')}`, params: [taskId] });
   if (!task) throw new CoreError('That task doesn’t exist.');
   return createView(tx, ctx, schema, {
     name: task.title,

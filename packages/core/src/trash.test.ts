@@ -1,11 +1,12 @@
 // The Trash (ADR 033): deleting, listing, restoring and deleting forever.
 import { describe, expect, it } from 'vitest';
 import { exportData } from './export';
-import { queryTasks } from './query';
+import { loadSchema, queryTasks } from './query';
+import { siblingsOf } from './ordering';
 import { addTagTx, deleteTaskTx, inTx, listTrash } from './tasks';
 import { emptyTrash, purgeTask, restoreTask } from './operations/trash';
 import { createTestCore, storedRows, type TestCore } from './testing';
-import { revert } from './tx';
+import { revert, Tx } from './tx';
 
 const live = async (t: TestCore) => (await queryTasks(t.ctx, await t.schema())).map((r) => r.title).sort();
 /** A task's stored lifecycle column (docs/architecture.md §4 rule 6), which reads don't all show. */
@@ -100,3 +101,41 @@ describe('trash', () => {
     expect(file.tables.task_tag).toEqual([]);
   });
 });
+
+describe('the lifecycle set (ADR 082)', () => {
+  /** A task's three lifecycle columns, as stored. */
+  const set = async (t: TestCore, id: string) => {
+    const [r] = await storedRows(t, 'task', { id });
+    return { isDeleted: r?.isDeleted, deleted_at: r?.deleted_at, purged_at: r?.purged_at };
+  };
+
+  it('[DATA-37] every transition writes all three columns: to the Trash, back, and deleted forever (keeping its deleted_at)', async () => {
+    const t = createTestCore();
+    const { plan, flights } = await tree(t);
+    await del(t, plan);
+    const deletedAt = await column(t, plan, 'deleted_at');
+    expect(await set(t, flights)).toEqual({ isDeleted: 1, deleted_at: deletedAt, purged_at: null });
+    await inTx(t.ctx, (tx) => restoreTask(tx, t.ctx, { id: plan }));
+    expect(await set(t, flights)).toEqual({ isDeleted: 0, deleted_at: null, purged_at: null });
+    await del(t, plan);
+    const again = await column(t, plan, 'deleted_at');
+    await inTx(t.ctx, (tx) => purgeTask(tx, t.ctx, { id: plan }));
+    expect(await set(t, flights)).toEqual({ isDeleted: 1, deleted_at: again, purged_at: expect.any(String) });
+    await del(t, (await tree(t)).plan); // a second branch, for Empty trash
+    const emptied = await inTx(t.ctx, (tx) => emptyTrash(tx, t.ctx));
+    expect(emptied.forward.length).toBe(4);
+    for (const op of emptied.forward) expect(op.values).toMatchObject({ isDeleted: 1, deleted_at: expect.any(String), purged_at: expect.any(String) });
+  });
+
+  it('[DATA-37] a task stored visible and purged at once reads as gone everywhere: no list, no Trash, no export, no sibling', async () => {
+    const t = createTestCore();
+    const { plan, other } = await tree(t);
+    await inTx(t.ctx, (tx) => tx.update('task', other, { isDeleted: 0, deleted_at: null, purged_at: '2026-09-27T09:00:00.000Z' })); // as two devices left it before ADR 082
+    expect(await live(t)).not.toContain('Other');
+    expect(await trashRows(t)).toEqual([]);
+    expect(((await exportData(t.ctx)).tables.task ?? []).map((r) => r.id)).not.toContain(other);
+    expect((await siblingsOf(new Tx(t.ctx), t.ctx, null)).map((s) => s.id)).toEqual([plan]);
+    expect((await loadSchema(t.ctx)).taskState?.(other).state).toBe('gone');
+  });
+});
+

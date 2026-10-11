@@ -3,6 +3,7 @@
 import { UnknownColumnError, type Row, type TableName } from '@cinnabar/storage/adapter';
 import { APP_DISPLAY_NAME, EXPORT_FORMAT } from './app-info';
 import { CoreError, type CoreContext } from './context';
+import { taskIs } from './lifecycle';
 import { plural } from './plural';
 
 export const SYNCED_TABLES: readonly TableName[] = ['property_def', 'sidebar_group', 'view', 'setting', 'task', 'task_tag', 'task_prop'];
@@ -16,9 +17,9 @@ export interface ExportFile {
 
 /** [EXP-05] Tasks deleted forever ([DATA-37]) and their tags and values stay out of an export. */
 const EXPORTED: Partial<Record<TableName, string>> = {
-  task: 'WHERE purged_at IS NULL',
-  task_tag: 'WHERE task_id NOT IN (SELECT id FROM task WHERE purged_at IS NOT NULL)',
-  task_prop: 'WHERE task_id NOT IN (SELECT id FROM task WHERE purged_at IS NOT NULL)',
+  task: `WHERE NOT (${taskIs('gone')})`,
+  task_tag: `WHERE task_id NOT IN (SELECT id FROM task WHERE ${taskIs('gone')})`,
+  task_prop: `WHERE task_id NOT IN (SELECT id FROM task WHERE ${taskIs('gone')})`,
 };
 
 /**

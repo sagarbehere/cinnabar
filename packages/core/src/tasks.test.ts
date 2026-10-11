@@ -308,7 +308,7 @@ describe('hierarchy', () => {
     const other = await t.task({ title: 'other' });
     await inTx(t.ctx, (tx) => deleteTaskTx(tx, t.ctx, p));
     expect((await queryTasks(t.ctx, await t.schema())).map((r) => r.id)).toEqual([other]);
-    expect(await trashedBranch(t.ctx, p)).toHaveLength(3);
+    expect((await trashedBranch(t.ctx, p)).ids).toHaveLength(3);
   });
 
   it('[TREE-14] undoing a delete restores the whole subtree in one step', async () => {

@@ -17,6 +17,16 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-12: ADR 082, a task's lifecycle columns move together (R-48)
+
+- **Issue:** each Trash transition wrote part of the lifecycle set (named in ADR 080 unit a's entry), and the readers disagreed about a mixed row: `tasks_v` and about twenty task queries asked `isDeleted IS NOT 1` and showed it, while the task states and export called it gone.
+  - **Class:** one meaning (where a task is in its lifecycle) written and read as raw columns at each site, so each site chose its own subset; the §4 rule 6 class on the write side, and a copied predicate on the read side.
+  - **Guidance change:** `lifecycle.ts` owns both sides: the write sets and one precedence (`taskIs` in SQL, `lifecycleOf` in code), with the signatures `lifecycle-write` and `lifecycle-read` at zero and a test that a mixed row is gone for every reader. Habit: a predicate on a lifecycle column in SQL is a reader of the lifecycle; take it from `taskIs`.
+- **Issue:** my first `lifecycle-write` pattern (`\s*:\s*(?!string\b)`) flagged the type `deleted_at: string | null`: the lookahead let `\s*` give back the space and then passed. The signature's own let-through test caught it.
+  - **Class:** a negative lookahead after a quantifier that can backtrack.
+  - **Guidance change:** none new (the let-through test is the guard, ADR 046). Habit: put a negative lookahead right after a fixed character (`:(?!\s*string)`), never after `\s*`.
+- **Commit:** this unit's commit (ADR 082).
+
 ## 2026-10-11: ADR 081, order keys under sync (R-49, OQ-20)
 
 - **Issue:** OQ-20 (several tasks indented, outdented or dragged lose their order) was the unit (c) class: a write planned from a read that an earlier write in the same `Tx` should have changed. Searching for it at once, as unit (e4)'s entry asked, found one more: "Move to…" a task with several selected gave them all the same key, so the app made twins on one device, with no sync at all.

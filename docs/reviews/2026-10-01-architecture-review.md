@@ -1320,6 +1320,7 @@ The smaller disagreements are listed with the finding they belong to: R-11 (chip
 - **Tests:**
   - two replicas purge and restore concurrently and converge to one valid state;
   - export agrees with what is visible.
+- **Status:** done, 2026-10-12 (ADR 082): every lifecycle transition writes all three columns from `packages/core/src/lifecycle.ts` (`trashed`, `purged`, `revived`, `removedForGood`); every reader asks `taskIs`/`lifecycleOf` (gone for good, then the Trash, then live), `tasks_v` and about twenty task queries included; signatures `lifecycle-write` and `lifecycle-read`. The repair of a stored mix waits for the "Invariants under sync" ADR (it needs the `repair` signature, N2).
 
 #### R-49 Order keys collide when two devices append offline, and "insert between" then lands in the wrong place
 - **Severity:** structural. **Before Phase 4:** yes.

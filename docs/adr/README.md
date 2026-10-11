@@ -83,6 +83,7 @@
 | [079](079-the-snapshot-run-is-parallel.md) | The snapshot run is parallel | accepted |
 | [080](080-undo-under-sync.md) | Undo under sync: undoing a creation removes it for good; undo skips what changed since (R-52) | accepted (decision 7 proposed) |
 | [081](081-order-keys-under-sync.md) | Order keys under sync: no twins, twins re-keyed, several tasks move as one block in order (R-49, OQ-20) | accepted |
+| [082](082-lifecycle-columns-move-together.md) | A task's lifecycle columns move together; one precedence for readers (R-48) | accepted (in advance, to be reviewed) |
 
 ## Rules
 

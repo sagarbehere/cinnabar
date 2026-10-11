@@ -2,6 +2,7 @@
 import { isFlagField, isIsoDate, literalProblem, normalizeTag, STATUS_VALUES, tagProblem, type DateField, type FlagField } from '@cinnabar/filter';
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
+import { taskIs, trashed } from './lifecycle';
 import { appendKey, taskPositionKey, type Position } from './ordering';
 import { allProperties, descendantIds, type PropertyDef, type Schema } from './query';
 import { inheritedFields } from './settings';
@@ -85,7 +86,7 @@ export const taskTagId = (ctx: CoreContext, taskId: string, tag: string) => ctx.
 
 /** A task that isn't deleted, as stored; throws when there is none. */
 export async function liveTask(ctx: CoreContext, id: string): Promise<Row> {
-  const [row] = await ctx.storage.query({ sql: 'SELECT * FROM task WHERE id = ? AND isDeleted IS NOT 1', params: [id] });
+  const [row] = await ctx.storage.query({ sql: `SELECT * FROM task WHERE id = ? AND ${taskIs('live')}`, params: [id] });
   if (!row) throw new CoreError('That task doesn’t exist.');
   return row;
 }
@@ -246,7 +247,7 @@ export async function openDescendantIds(ctx: CoreContext, id: string): Promise<s
   const ids = await descendantIds(ctx, id);
   if (ids.length === 0) return [];
   const rows = (await ctx.storage.query({
-    sql: `SELECT id FROM task WHERE status = 'open' AND isDeleted IS NOT 1 AND id IN (${ids.map(() => '?').join(', ')})`,
+    sql: `SELECT id FROM task WHERE status = 'open' AND ${taskIs('live')} AND id IN (${ids.map(() => '?').join(', ')})`,
     params: ids,
   })) as { id: string }[];
   return rows.map((r) => r.id);
@@ -269,24 +270,24 @@ export const reopenTaskTx = (tx: Tx, ctx: CoreContext, id: string) => updateTask
 export async function deleteTaskTx(tx: Tx, ctx: CoreContext, id: string): Promise<void> {
   await liveTask(ctx, id);
   const deletedAt = ctx.clock.now();
-  for (const t of [id, ...(await descendantIds(ctx, id))]) await tx.update('task', t, { isDeleted: 1, deleted_at: deletedAt, updated_by: ctx.device });
+  for (const t of [id, ...(await descendantIds(ctx, id))]) await tx.update('task', t, { ...trashed(deletedAt), updated_by: ctx.device });
 }
 
 /**
  * A task in the Trash and the subtasks deleted with it (the same `deleted_at`, [TREE-16]), top
- * first. Subtasks deleted earlier on their own aren't part of it.
+ * first, with that `deleted_at`. Subtasks deleted earlier on their own aren't part of it.
  */
-export async function trashedBranch(ctx: CoreContext, id: string): Promise<string[]> {
-  const rows = await ctx.storage.query<{ id: string }>({
+export async function trashedBranch(ctx: CoreContext, id: string): Promise<{ ids: string[]; deletedAt: string | null }> {
+  const rows = await ctx.storage.query<{ id: string; deleted_at: string | null }>({
     sql: `WITH RECURSIVE branch(id, deleted_at) AS (
-            SELECT id, deleted_at FROM task WHERE id = ? AND isDeleted = 1 AND purged_at IS NULL
+            SELECT id, deleted_at FROM task WHERE id = ? AND ${taskIs('trash')}
             UNION SELECT c.id, c.deleted_at FROM task c JOIN branch b ON c.parent_id = b.id
-              WHERE c.isDeleted = 1 AND c.purged_at IS NULL AND c.deleted_at IS b.deleted_at)
-          SELECT id FROM branch`,
+              WHERE ${taskIs('trash', 'c')} AND c.deleted_at IS b.deleted_at)
+          SELECT id, deleted_at FROM branch`,
     params: [id],
   });
   if (!rows.length) throw new CoreError('That task isn’t in the Trash.');
-  return rows.map((r) => r.id);
+  return { ids: rows.map((r) => r.id), deletedAt: rows[0]?.deleted_at ?? null };
 }
 
 /** [UI-63] One row of the Trash: a deleted branch. */
@@ -308,12 +309,12 @@ export async function listTrash(ctx: CoreContext): Promise<TrashItem[]> {
     sql: `WITH RECURSIVE
             top(id) AS (
               SELECT t.id FROM task t LEFT JOIN task p ON p.id = t.parent_id
-              WHERE t.isDeleted = 1 AND t.purged_at IS NULL
-                AND NOT (p.id IS NOT NULL AND p.isDeleted = 1 AND p.purged_at IS NULL AND p.deleted_at IS t.deleted_at)),
+              WHERE ${taskIs('trash', 't')}
+                AND NOT (p.id IS NOT NULL AND ${taskIs('trash', 'p')} AND p.deleted_at IS t.deleted_at)),
             branch(top, id, deleted_at) AS (
               SELECT t.id, t.id, t.deleted_at FROM task t JOIN top ON top.id = t.id
               UNION SELECT b.top, c.id, c.deleted_at FROM task c JOIN branch b ON c.parent_id = b.id
-                WHERE c.isDeleted = 1 AND c.purged_at IS NULL AND c.deleted_at IS b.deleted_at)
+                WHERE ${taskIs('trash', 'c')} AND c.deleted_at IS b.deleted_at)
           SELECT t.id, t.title, t.deleted_at, (SELECT count(*) - 1 FROM branch b WHERE b.top = t.id) AS subtasks
           FROM task t JOIN top ON top.id = t.id
           ORDER BY t.deleted_at IS NULL, t.deleted_at DESC, t.title, t.id`,

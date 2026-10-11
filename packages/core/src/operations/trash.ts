@@ -1,35 +1,37 @@
 // Domain operations on the Trash ([TREE-16], [TREE-17], ADR 033, ADR 077). Each runs inside the
 // caller's transaction, so a command stays one undo step.
 import type { CoreContext } from '../context';
+import { purged, revived, taskIs } from '../lifecycle';
 import { taskPositionKey } from '../ordering';
 import { trashedBranch } from '../tasks';
 import type { Tx } from '../tx';
 
 /**
  * [TREE-16] Restores a task and the subtasks deleted with it: back under its parent if the parent
- * is live, otherwise as a top-level task in the Inbox.
+ * is live, otherwise as a top-level task in the Inbox. The whole lifecycle set is written (ADR 082).
  */
 export async function restoreTask(tx: Tx, ctx: CoreContext, input: { id: string }): Promise<void> {
-  const [top, ...rest] = await trashedBranch(ctx, input.id);
-  const [row] = await ctx.storage.query<{ parent_id: string | null }>({ sql: 'SELECT parent_id FROM task WHERE id = ?', params: [top as string] });
+  const [top, ...rest] = (await trashedBranch(ctx, input.id)).ids as [string, ...string[]];
+  const [row] = await ctx.storage.query<{ parent_id: string | null }>({ sql: 'SELECT parent_id FROM task WHERE id = ?', params: [top] });
   const parent = row?.parent_id ?? null;
-  const parentLive = parent !== null && (await ctx.storage.query({ sql: 'SELECT 1 FROM task WHERE id = ? AND isDeleted IS NOT 1', params: [parent] })).length > 0;
-  const back = { isDeleted: 0, deleted_at: null, updated_by: ctx.device };
-  await tx.update('task', top as string, parent === null || parentLive
+  const parentLive = parent !== null && (await ctx.storage.query({ sql: `SELECT 1 FROM task WHERE id = ? AND ${taskIs('live')}`, params: [parent] })).length > 0;
+  const back = { ...revived('task'), updated_by: ctx.device };
+  await tx.update('task', top, parent === null || parentLive
     ? back
-    : { ...back, parent_id: null, order_key: await taskPositionKey(tx, ctx, { parent: null, position: 'last', id: top as string }), inbox: 1 });
+    : { ...back, parent_id: null, order_key: await taskPositionKey(tx, ctx, { parent: null, position: 'last', id: top }), inbox: 1 });
   for (const t of rest) await tx.update('task', t, back);
 }
 
-/** [TREE-17] Deletes a task in the Trash forever, with the subtasks deleted with it. */
+/** [TREE-17] Deletes a task in the Trash forever, with the subtasks deleted with it (the whole lifecycle set, ADR 082). */
 export async function purgeTask(tx: Tx, ctx: CoreContext, input: { id: string }): Promise<void> {
   const purgedAt = ctx.clock.now();
-  for (const t of await trashedBranch(ctx, input.id)) await tx.update('task', t, { purged_at: purgedAt, updated_by: ctx.device });
+  const branch = await trashedBranch(ctx, input.id);
+  for (const t of branch.ids) await tx.update('task', t, { ...purged(branch.deletedAt, purgedAt), updated_by: ctx.device });
 }
 
-/** [TREE-17] "Empty trash": every task in the Trash is deleted forever. */
+/** [TREE-17] "Empty trash": every task in the Trash is deleted forever, each keeping its `deleted_at` (ADR 082). */
 export async function emptyTrash(tx: Tx, ctx: CoreContext): Promise<void> {
   const purgedAt = ctx.clock.now();
-  const rows = await ctx.storage.query<{ id: string }>({ sql: 'SELECT id FROM task WHERE isDeleted = 1 AND purged_at IS NULL', params: [] });
-  for (const r of rows) await tx.update('task', r.id, { purged_at: purgedAt, updated_by: ctx.device });
+  const rows = await ctx.storage.query<{ id: string; deleted_at: string | null }>({ sql: `SELECT id, deleted_at FROM task WHERE ${taskIs('trash')}`, params: [] });
+  for (const r of rows) await tx.update('task', r.id, { ...purged(r.deleted_at, purgedAt), updated_by: ctx.device });
 }

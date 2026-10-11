@@ -5,6 +5,7 @@ import {
 } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
+import { lifecycleOf, taskIs } from './lifecycle';
 import { compareOrder } from './ordering';
 import { inheritedFields, weekStart } from './settings';
 import { tasksViewCtes } from './tasks-view';
@@ -71,7 +72,7 @@ export async function loadSchema(ctx: CoreContext): Promise<Schema> {
   const checked = all.map((p) => ({ p, problem: keyProblem(p.key) }));
   const properties = checked.flatMap(({ p, problem }) => (problem ? [] : [p]));
   const flagged = checked.flatMap(({ p, problem }) => (problem ? [{ ...p, problem }] : []));
-  const titles = (await ctx.storage.query({ sql: 'SELECT id, title FROM task WHERE isDeleted IS NOT 1', params: [] })) as {
+  const titles = (await ctx.storage.query({ sql: `SELECT id, title FROM task WHERE ${taskIs('live')}`, params: [] })) as {
     id: string;
     title: string;
   }[];
@@ -90,7 +91,10 @@ export async function loadSchema(ctx: CoreContext): Promise<Schema> {
   const states = new Map(
     ((await ctx.storage.query({ sql: 'SELECT id, title, status, isDeleted, purged_at FROM task', params: [] })) as {
       id: string; title: string; status: string; isDeleted: number | null; purged_at: string | null;
-    }[]).map((t) => [t.id, { title: t.title, state: (t.purged_at ? 'gone' : t.isDeleted === 1 ? 'trash' : t.status === 'done' ? 'done' : 'open') as TaskState }]),
+    }[]).map((t) => {
+      const lifecycle = lifecycleOf(t);
+      return [t.id, { title: t.title, state: (lifecycle !== 'live' ? lifecycle : t.status === 'done' ? 'done' : 'open') as TaskState }];
+    }),
   );
   return {
     properties, flagged, inherited: await inheritedFields(ctx), filter, compile, invert: { ...compile, ancestorIdsOf: (id) => ancestors.get(id) },
@@ -99,7 +103,7 @@ export async function loadSchema(ctx: CoreContext): Promise<Schema> {
 }
 
 async function ancestorMap(ctx: CoreContext): Promise<Map<string, string[]>> {
-  const parents = (await ctx.storage.query({ sql: 'SELECT id, parent_id FROM task WHERE isDeleted IS NOT 1', params: [] })) as {
+  const parents = (await ctx.storage.query({ sql: `SELECT id, parent_id FROM task WHERE ${taskIs('live')}`, params: [] })) as {
     id: string;
     parent_id: string | null;
   }[];
@@ -168,8 +172,8 @@ export async function queryTasks(ctx: CoreContext, schema: Schema, q: TaskQuery 
   // parent cycle before it's repaired.
   const counts = await ctx.storage.query<{ id: string; n: number }>({
     sql: `WITH RECURSIVE below(root, id) AS (
-        SELECT id, id FROM task WHERE isDeleted IS NOT 1${idList ? ` AND id IN (${idList})` : ''}
-        UNION SELECT below.root, c.id FROM task c JOIN below ON c.parent_id = below.id WHERE c.isDeleted IS NOT 1
+        SELECT id, id FROM task WHERE ${taskIs('live')}${idList ? ` AND id IN (${idList})` : ''}
+        UNION SELECT below.root, c.id FROM task c JOIN below ON c.parent_id = below.id WHERE ${taskIs('live', 'c')}
       )
       SELECT below.root AS id, count(*) AS n FROM below JOIN task t ON t.id = below.id
       WHERE below.id <> below.root AND t.status = 'open' GROUP BY below.root`,
@@ -181,7 +185,7 @@ export async function queryTasks(ctx: CoreContext, schema: Schema, q: TaskQuery 
 
 /** The palette's quick find: every task outside the Trash, by title, at most 5,000. */
 export const paletteTasks = (ctx: CoreContext): Promise<{ id: string; title: string }[]> =>
-  ctx.storage.query<{ id: string; title: string }>({ sql: 'SELECT id, title FROM task WHERE isDeleted IS NOT 1 ORDER BY title LIMIT 5000', params: [] });
+  ctx.storage.query<{ id: string; title: string }>({ sql: `SELECT id, title FROM task WHERE ${taskIs('live')} ORDER BY title LIMIT 5000`, params: [] });
 
 /** The structure of one task: enough to lay out a view without loading full rows. */
 export interface OutlineRow {
@@ -256,8 +260,8 @@ export async function getTask(ctx: CoreContext, schema: Schema, id: string): Pro
 /** Ids of a task's live descendants (not including the task), cycle-safe. */
 export async function descendantIds(ctx: CoreContext, id: string): Promise<string[]> {
   const rows = (await ctx.storage.query({
-    sql: `WITH RECURSIVE sub(id) AS (SELECT id FROM task WHERE parent_id = ? AND isDeleted IS NOT 1
-            UNION SELECT t.id FROM task t JOIN sub ON t.parent_id = sub.id WHERE t.isDeleted IS NOT 1)
+    sql: `WITH RECURSIVE sub(id) AS (SELECT id FROM task WHERE parent_id = ? AND ${taskIs('live')}
+            UNION SELECT t.id FROM task t JOIN sub ON t.parent_id = sub.id WHERE ${taskIs('live', 't')})
           SELECT id FROM sub`,
     params: [id],
   })) as { id: string }[];

@@ -3,6 +3,7 @@
 // adding and removing a tag on one task is in tasks.ts.
 import { isAll, isAny, isCondition, isNot, type Filter, normalizeTag, tagProblem } from '@cinnabar/filter';
 import type { CoreContext } from './context';
+import { taskIs } from './lifecycle';
 import { loadViews, type View } from './views';
 
 /** [CMD-34] The tags typed in the picker: a space or a comma separates them; a leading `#` is dropped. */
@@ -91,7 +92,7 @@ export async function viewsMentioningTag(ctx: CoreContext, tag: string): Promise
 export async function tasksWithTag(ctx: CoreContext, tag: string): Promise<string[]> {
   const rows = await ctx.storage.query<{ task_id: string }>({
     sql: `SELECT tt.task_id AS task_id FROM task_tag tt JOIN task t ON t.id = tt.task_id
-          WHERE tt.tag = ? AND tt.isDeleted IS NOT 1 AND t.purged_at IS NULL`,
+          WHERE tt.tag = ? AND tt.isDeleted IS NOT 1 AND NOT (${taskIs('gone', 't')})`,
     params: [tag],
   });
   return rows.map((r) => r.task_id);

@@ -1,5 +1,6 @@
 // Parent cycles created by concurrent moves on two devices ([TREE-08]–[TREE-10]).
 import type { CoreContext } from './context';
+import { taskIs } from './lifecycle';
 
 export interface CycleRepair {
   cycle: string[];
@@ -15,7 +16,7 @@ export interface CycleRepair {
  * converge ([TREE-10]). Returns the repairs made.
  */
 export async function repairCycles(ctx: CoreContext): Promise<CycleRepair[]> {
-  const rows = (await ctx.storage.query({ sql: 'SELECT id, parent_id FROM task WHERE isDeleted IS NOT 1', params: [] })) as {
+  const rows = (await ctx.storage.query({ sql: `SELECT id, parent_id FROM task WHERE ${taskIs('live')}`, params: [] })) as {
     id: string;
     parent_id: string | null;
   }[];
