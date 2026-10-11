@@ -3,9 +3,9 @@
 import { parseFilter } from '@cinnabar/filter';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { inTx } from '../tasks';
-import { createTestCore, readTask, type TestCore } from '../testing';
+import { childTitles, createTestCore, readTask, type TestCore } from '../testing';
 import { builtinViewId, createViewTx, ensureBuiltinViews } from '../views';
-import { completeTasks, createTask, reopenTasks, type Completed, type CreateTask, type CreatedTask, type SubtaskChoice } from './tasks';
+import { completeTasks, createTask, deleteTasks, moveTasks, moveToView, reopenTasks, type Completed, type CreateTask, type CreatedTask, type SubtaskChoice } from './tasks';
 
 let t: TestCore;
 beforeEach(async () => {
@@ -121,5 +121,47 @@ describe('completeTasks and reopenTasks (ADR 077, Q34)', () => {
     await complete([parent], 'all');
     await inTx(t.ctx, (tx) => reopenTasks(tx, t.ctx, { ids: [parent] }));
     expect(await status(parent)).toBe('open');
+  });
+});
+
+describe('moveTasks, moveToView and deleteTasks (ADR 077 unit c)', () => {
+  const titled = async (title: string, parentId?: string) => t.task({ title, ...(parentId ? { parentId } : {}) });
+
+  it('[TREE-02] [TREE-04] a task moves under its new parent, at the position given (last when not)', async () => {
+    const home = await titled('Home');
+    await titled('Existing', home);
+    const [a, b] = [await titled('A'), await titled('B')];
+    await inTx(t.ctx, (tx) => moveTasks(tx, t.ctx, { ids: [a], parent: home, position: 'first' }));
+    await inTx(t.ctx, (tx) => moveTasks(tx, t.ctx, { ids: [b], parent: home }));
+    expect(await childTitles(t, home)).toEqual(['A', 'Existing', 'B']);
+  });
+
+  it('[TREE-07] a task can’t move into its own subtree', async () => {
+    const parent = await titled('Parent');
+    const child = await titled('Child', parent);
+    await expect(inTx(t.ctx, (tx) => moveTasks(tx, t.ctx, { ids: [parent], parent: child }))).rejects.toThrow('own subtree');
+  });
+
+  it('[CMD-11] [DROP-07] moving to a view applies its rules; a view that can’t take tasks is refused before anything is written', async () => {
+    const task = await titled('Water plants');
+    const s = await t.schema();
+    let moved: Awaited<ReturnType<typeof moveToView>> | undefined;
+    await inTx(t.ctx, async (tx) => void (moved = await moveToView(tx, t.ctx, s, { ids: [task], viewId: builtinViewId(t.ctx, 'today') })));
+    expect(moved?.viewName).toBe('Today');
+    expect(await readTask(t, task)).toMatchObject({ do_date: '2026-09-27' });
+    const view = await byTitle();
+    await expect(inTx(t.ctx, async (tx) => void (await moveToView(tx, t.ctx, await t.schema(), { ids: [task], viewId: view })))).rejects.toThrow('Tasks can’t be moved to “Mentions the bank”.');
+  });
+
+  it('[CMD-23] [TREE-13] deleting a task with its selected subtask deletes the branch once, and counts the subtasks that went with it', async () => {
+    const trip = await titled('Plan trip');
+    const flights = await titled('Book flights', trip);
+    await titled('Seats', flights);
+    const other = await titled('Other');
+    const s = await t.schema();
+    let gone: Awaited<ReturnType<typeof deleteTasks>> | undefined;
+    await inTx(t.ctx, async (tx) => void (gone = await deleteTasks(tx, t.ctx, s, { ids: [flights, trip, other] })));
+    expect(gone).toEqual({ deleted: [trip, other], subtasks: 2 });
+    expect(await childTitles(t, null)).toEqual([]);
   });
 });

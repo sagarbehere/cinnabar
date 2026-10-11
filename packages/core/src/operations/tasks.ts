@@ -2,11 +2,11 @@
 // here, so the app's commands and the agent's tools (Phase 4) get the same answer. Each runs
 // inside the caller's transaction, so a command stays one undo step.
 import type { Change } from '@cinnabar/filter';
-import type { CoreContext } from '../context';
-import { getTask, type Schema } from '../query';
-import { completeTaskTx, createTaskTx, openDescendantIds, reopenTaskTx, type NewTask } from '../tasks';
+import { CoreError, type CoreContext } from '../context';
+import { descendantIds, getTask, type Schema } from '../query';
+import { completeTaskTx, createTaskTx, deleteTaskTx, moveTaskTx, openDescendantIds, reopenTaskTx, type NewTask, type Position } from '../tasks';
 import type { Tx } from '../tx';
-import { createTaskInViewTx, getView, isDropTarget } from '../views';
+import { applyViewToTasksTx, createTaskInViewTx, getView, isDropTarget, type ViewApplyResult } from '../views';
 
 export interface CreateTask extends NewTask {
   /** The view the task is created in: its add rules fill the task in when it can take tasks ([CMD-10], [DROP-07]). */
@@ -66,4 +66,38 @@ export async function completeTasks(tx: Tx, ctx: CoreContext, schema: Schema, in
 /** Reopens the tasks; reopening never asks about subtasks ([TREE-11]). */
 export async function reopenTasks(tx: Tx, ctx: CoreContext, input: { ids: readonly string[] }): Promise<void> {
   for (const id of input.ids) await reopenTaskTx(tx, ctx, id);
+}
+
+/**
+ * Moves the tasks under `parent` (null: the top level), each to `position` (last when not given)
+ * ([TREE-02]–[TREE-04]); `moveTaskTx` refuses a move into the task's own subtree ([TREE-07]). Several
+ * tasks can't be chained one after another yet: a `Tx` doesn't see its own writes, so each position
+ * is worked out from the stored rows (R-49 rewrites order keys).
+ */
+export async function moveTasks(tx: Tx, ctx: CoreContext, input: { ids: readonly string[]; parent: string | null; position?: Position | undefined }): Promise<void> {
+  for (const id of input.ids) await moveTaskTx(tx, ctx, id, input.parent, input.position ?? 'last');
+}
+
+/**
+ * Applies a view's rules to the tasks, as a drop on it does ([CMD-11], [DROP-01]). A view that can't
+ * take tasks is refused before anything is written ([DROP-07], [PROP-18]).
+ */
+export async function moveToView(tx: Tx, ctx: CoreContext, schema: Schema, input: { ids: readonly string[]; viewId: string }): Promise<{ viewName: string; results: ViewApplyResult[] }> {
+  const view = await getView(ctx, input.viewId);
+  if (!isDropTarget(ctx, schema, view)) throw new CoreError(`Tasks can’t be moved to “${view.name}”.`);
+  return { viewName: view.name, results: await applyViewToTasksTx(tx, ctx, schema, view, input.ids) };
+}
+
+/**
+ * Moves the tasks and their subtasks to the Trash ([TREE-13], [CMD-23]). A task whose ancestor is
+ * among `ids` goes with that ancestor, not on its own. Returns the tasks deleted at the top and how
+ * many subtasks went with them.
+ */
+export async function deleteTasks(tx: Tx, ctx: CoreContext, schema: Schema, input: { ids: readonly string[] }): Promise<{ deleted: string[]; subtasks: number }> {
+  const selected = new Set(input.ids);
+  const tops = input.ids.filter((id) => !(schema.invert.ancestorIdsOf(id) ?? []).some((a) => selected.has(a)));
+  const gone = new Set<string>();
+  for (const id of tops) for (const d of [id, ...(await descendantIds(ctx, id))]) gone.add(d);
+  for (const id of tops) await deleteTaskTx(tx, ctx, id);
+  return { deleted: tops, subtasks: gone.size - tops.length };
 }

@@ -1,19 +1,18 @@
 // The default commands and keymap (docs/spec/commands.md → Default keymap, [CMD-07]).
 import { builtinName, type FlagField } from '@cinnabar/filter';
-import { CoreError } from '../context';
 import { plural } from '../plural';
 import {
-  applyViewToTasksTx, createSidebarGroupTx, createViewTx, deleteViewTx, getView, isDropTarget, loadViews,
+  createSidebarGroupTx, createViewTx, deleteViewTx, getView, isDropTarget, loadViews,
   pinTaskAsViewTx, resetViewTx, restoreBuiltinViewsTx, updateViewTx, type View, type ViewInput,
 } from '../views';
 import { exportData } from '../export';
-import { completeTasks, createTask, reopenTasks, type Completed, type CreateTask, type CreatedTask } from '../operations/tasks';
+import { completeTasks, createTask, deleteTasks, moveTasks, moveToView, reopenTasks, type Completed, type CreateTask, type CreatedTask } from '../operations/tasks';
 import { setInheritedTx, setWeekStartTx } from '../settings';
 import {
-  deleteTaskTx, indentTx, moveTaskTx, outdentTx, planListDrop, setFlagTx,
+  indentTx, outdentTx, planListDrop, setFlagTx,
   normalizeTagOrThrow, setPropertyTx, setTagsTx, tagsOf, updateTaskTx, type DropPlacement, type Position,
 } from '../tasks';
-import { descendantIds, getTask, queryTasks } from '../query';
+import { getTask, queryTasks } from '../query';
 import { quickTaskFields, type QuickValues } from '../quick-entry';
 import { editTaskInRowTx, type RowEdit } from '../row-edit';
 import { deleteTagTx, renameTagTx, tagUsage } from '../tags';
@@ -168,7 +167,7 @@ export function createDefaultRegistry(): CommandRegistry {
         const position = await siblingNeighbour(ctx, target, direction);
         if (!position) return;
         const task = await getTask(ctx.core, await ctx.schema(), target);
-        await undoable(ctx, title, (tx) => moveTaskTx(tx, ctx.core, target, (task?.parent_id as string | null) ?? null, position));
+        await undoable(ctx, title, (tx) => moveTasks(tx, ctx.core, { ids: [target], parent: (task?.parent_id as string | null) ?? null, position }));
       },
     });
   }
@@ -218,20 +217,12 @@ export function createDefaultRegistry(): CommandRegistry {
     // [CMD-11] A task target reparents; a view target applies its drop rules.
     run: async (ctx, target) => {
       if (!target) return ui(ctx).openPicker('move');
+      if ('task' in target) return undoable(ctx, 'Move', (tx) => moveTasks(tx, ctx.core, { ids: ctx.selection, parent: target.task }));
       const schema = await ctx.schema();
-      if ('task' in target) {
-        await undoable(ctx, 'Move', async (tx) => {
-          for (const id of ctx.selection) await moveTaskTx(tx, ctx.core, id, target.task);
-        });
-      } else {
-        const view = await getView(ctx.core, target.view);
-        if (!isDropTarget(ctx.core, schema, view)) throw new CoreError(`Tasks can’t be moved to “${view.name}”.`);
-        let results: Awaited<ReturnType<typeof applyViewToTasksTx>> = [];
-        await undoable(ctx, `Move to ${view.name}`, async (tx) => {
-          results = await applyViewToTasksTx(tx, ctx.core, schema, view, ctx.selection);
-        });
-        ctx.notify({ type: 'drop', viewName: view.name, results }); // [DROP-09]
-      }
+      const view = await getView(ctx.core, target.view);
+      let moved: Awaited<ReturnType<typeof moveToView>> = { viewName: view.name, results: [] };
+      await undoable(ctx, `Move to ${view.name}`, async (tx) => void (moved = await moveToView(tx, ctx.core, schema, { ids: ctx.selection, viewId: view.id })));
+      ctx.notify({ type: 'drop', ...moved }); // [DROP-09]
     },
   });
 
@@ -329,20 +320,13 @@ export function createDefaultRegistry(): CommandRegistry {
     // [CMD-23] One undo step; the toast names what went.
     run: async (ctx) => {
       const schema = await ctx.schema();
-      const selected = new Set(ctx.selection);
-      const tops: string[] = [];
-      const gone = new Set<string>();
-      for (const id of ctx.selection) {
-        const ancestors = schema.invert.ancestorIdsOf(id) ?? [];
-        if (!ancestors.some((a) => selected.has(a))) tops.push(id);
-      }
-      for (const id of tops) for (const d of [id, ...(await descendantIds(ctx.core, id))]) gone.add(d);
-      const subtasks = gone.size - tops.length;
-      const what = tops.length === 1 ? `“${schema.filter.tasks?.titleOf(tops[0] as string) ?? 'task'}”` : plural(tops.length, 'task', 'tasks');
-      const label = `Deleted ${what}${subtasks ? ` and ${plural(subtasks, 'subtask', 'subtasks')}` : ''}`;
-      await undoable(ctx, label, async (tx) => {
-        for (const id of tops) await deleteTaskTx(tx, ctx.core, id);
-      });
+      let gone = { deleted: [] as string[], subtasks: 0 };
+      const label = () => {
+        const [top] = gone.deleted;
+        const what = gone.deleted.length === 1 && top ? `“${schema.filter.tasks?.titleOf(top) ?? 'task'}”` : plural(gone.deleted.length, 'task', 'tasks');
+        return `Deleted ${what}${gone.subtasks ? ` and ${plural(gone.subtasks, 'subtask', 'subtasks')}` : ''}`;
+      };
+      await undoable(ctx, label, async (tx) => void (gone = await deleteTasks(tx, ctx.core, schema, { ids: ctx.selection })));
     },
   });
   add(uiCommand('selection.all', 'Select all', [{ keys: 'Mod+A', when: notEditing }], (ctx) => ui(ctx).selectAll()));
@@ -458,7 +442,7 @@ export function createDefaultRegistry(): CommandRegistry {
       await undoable(ctx, 'Move', async (tx) => {
         for (const id of placement === 'after' ? [...taskIds].reverse() : taskIds) {
           const plan = await planListDrop(ctx.core, id, targetId, placement, manual);
-          await moveTaskTx(tx, ctx.core, id, plan.parentId, plan.position);
+          await moveTasks(tx, ctx.core, { ids: [id], parent: plan.parentId, position: plan.position });
         }
       });
     },

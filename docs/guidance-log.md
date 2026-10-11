@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-11: ADR 077 unit (c), moving and deleting as operations (R-20)
+
+- **Issue:** my first `moveTasks` put each task after the previous one, and its test failed: "That position refers to a task that isn't a sibling". A `Tx` doesn't see its own writes, so the previous task wasn't under the new parent yet when the next position was worked out. That is already known (progress.md, R-49), and I designed against it anyway.
+  - **Class:** a write that reads state an earlier write in the same transaction changed.
+  - **Guidance change:** `moveTasks` gives every task the same position, as the command always did, and its comment says why. Habit: inside one `Tx`, never plan a write from a read that an earlier write in it should have changed.
+- **Commit:** this unit's commit (ADR 077 unit c).
+
 ## 2026-10-11: the full run's traces were deleted before it read them (ADR 078)
 
 - **Issue:** the first traced full run (`8192dc5`) reported no traces: the snapshot step runs after the end-to-end step, and Playwright clears its output folder (`test-results/`, shared by both configs) when it starts. The same had always deleted the trace of a failed end-to-end test in both tiers, so the progress note's "keep its trace (`test-results/`)" could never have worked. The unit tests used a fixture and a temporary folder, so they couldn't see it; the review's F2 had asked for a check against a real run.
