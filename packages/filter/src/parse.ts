@@ -5,11 +5,11 @@ import { parse as peggyParse, type PeggyLocation } from './generated/parser';
 import { findField, STATUS_VALUES, type FieldInfo, type SchemaContext } from './fields';
 import type { RawNode, RawValue } from './raw';
 import { parseDuration } from './durations';
+import { validateFilter } from './validate';
 
 /** [FILT-20] A duration value's minutes: a duration's shape, or a bare number of minutes. */
 const minutesOf = (raw: RawValue): number | undefined =>
   raw.kind === 'duration' ? parseDuration(raw.text, { words: false }) : raw.kind === 'number' ? raw.v : undefined;
-import { validateFilter } from './validate';
 
 export interface FilterError {
   message: string;

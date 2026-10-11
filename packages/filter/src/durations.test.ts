@@ -22,6 +22,11 @@ describe('durations', () => {
     };
     for (const [text, n] of [['45m', 45], ['2h', 120], ['1h30m', 90], ['1h 30m', 90], ['1h30', 90], ['90', 90]] as const) expect(minutes(text), text).toBe(n);
     for (const text of ['1hour', '45min', '2hr', '1.5h', '2d']) expect(minutes(text), text).toMatch(/needs a duration such as 45m or 1h 30m/);
+    // The edges where the grammar's shapes and the reader could drift (ADR 071 review F3).
+    expect(minutes('1h  30m')).toBe(90); // more than one space
+    expect(parseFilter('estimate < 1h 30', ctx).ok).toBe(false); // a space then minutes needs its m
+    const r = parseFilter('estimate < 1h 30m & open', ctx);
+    expect(r.ok && r.filter).toEqual({ all: [{ field: 'estimate', op: 'lt', value: 90 }, { field: 'status', op: 'eq', value: 'open' }] });
   });
 
   it('[UI-13] [FILT-05] written 45m, 2h, 1h 30m, and read back to the same minutes, in a filter too', () => {

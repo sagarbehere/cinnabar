@@ -27,7 +27,6 @@ function formatShortDate(date: string, today: string): string {
 
 const withinNextSixDays = (date: string, today: string) => date >= today && date <= addDays(today, 6);
 
-
 /** [UI-11] Deadline: always absolute on desktop; on phone the weekday only within six days ([UI-27]). */
 export function formatDeadline(date: string, today: string, device: 'desktop' | 'phone' = 'desktop'): string {
   if (device === 'phone') return withinNextSixDays(date, today) ? (DAYS[parts(date).weekday] as string) : formatShortDate(date, today);
