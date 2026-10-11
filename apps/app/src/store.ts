@@ -10,7 +10,7 @@ import {
   type View, type ViewInput,
 } from '@cinnabar/core';
 import {
-  builtinName, compileFilter, DATE_FIELDS, normalizeTag, evaluateFilter, FLAG_FIELDS, formatFilter, hasRawSql, INHERITABLE_FIELDS, isDateField, startOfNextWeek, type DateField, type Filter, type FlagField, type TaskRow,
+  builtinName, compileFilter, DATE_FIELDS, normalizeTag, evaluateFilter, FLAG_FIELDS, formatFilter, hasRawSql, INHERITABLE_FIELDS, isDateField, isIsoDate, DEFAULT_WEEK_START, startOfNextWeek, type DateField, type Filter, type FlagField, type TaskRow,
 } from '@cinnabar/filter';
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
@@ -134,7 +134,7 @@ export async function createAppStore(o: AppOptions) {
     },
     settings: {
       section: 'general' as SettingsSection, selectedViewId: null as string | null, selectedKey: null as string | null, usage: null as PropertyUsageInfo | null,
-      preview: null as TypePreview | null, keyError: null as string | null, keyConfirm: null as { key: string; newKey: string; text: string } | null, weekStart: 1, theme: (o.theme?.preference ?? 'system') as ThemePreference,
+      preview: null as TypePreview | null, keyError: null as string | null, keyConfirm: null as { key: string; newKey: string; text: string } | null, weekStart: DEFAULT_WEEK_START, theme: (o.theme?.preference ?? 'system') as ThemePreference,
       /** [UI-65] Settings → Tags: every tag, the selected one, the views that mention it, a rename error. */
       tags: [] as TagUsage[], selectedTag: null as string | null, tagViews: [] as string[], tagError: null as string | null,
     },
@@ -1293,7 +1293,7 @@ export async function createAppStore(o: AppOptions) {
   /** Inferred rules read as the list does: dates as Today or Sun 27 Sep, a parent by its title ([DROP-08]). */
   const friendly = (r: RuleRow): RuleRow => {
     if (r.field === 'parent_id' && r.value) return { ...r, value: schema.value?.filter.tasks?.titleOf(r.value) ?? r.value };
-    return /^\d{4}-\d{2}-\d{2}$/.test(r.value) ? { ...r, value: r.value === state.today ? 'Today' : formatDayDate(r.value, state.today) } : r;
+    return isIsoDate(r.value) ? { ...r, value: r.value === state.today ? 'Today' : formatDayDate(r.value, state.today) } : r;
   };
 
   /** [DROP-08] What a new task gets when added here, and whether the rules work for the sample tasks. */

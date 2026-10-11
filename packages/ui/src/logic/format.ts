@@ -1,5 +1,5 @@
 // Presentation formats for rows and toasts (docs/spec/ui.md → Rows and chips). Pure functions.
-import { addDays, builtinName, formatFilter, type Filter, type SchemaContext, type SelectOption } from '@cinnabar/filter';
+import { addDays, builtinName, formatFilter, weekday, type Filter, type SchemaContext, type SelectOption } from '@cinnabar/filter';
 import { formatValue, plural, type GroupBy, type PropertyDef } from '@cinnabar/core';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -7,9 +7,11 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 
 const parts = (d: string) => {
   const [y, m, day] = d.split('-').map(Number) as [number, number, number];
-  const weekday = (new Date(Date.UTC(y, m - 1, day)).getUTCDay() + 6) % 7;
-  return { y, m, day, weekday };
+  return { y, m, day, weekday: weekday(d) - 1 }; // 0 = Monday, for DAYS
 };
+
+/** "Sat": a date's weekday, short. */
+export const shortWeekday = (date: string): string => DAYS[weekday(date) - 1] as string;
 
 /** "Sat 3 Oct", with the year when it isn't the current one. */
 export function formatDayDate(date: string, today: string): string {

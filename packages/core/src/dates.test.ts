@@ -13,6 +13,7 @@ describe('date input', () => {
     expect(parseDateInput('oct 5', today, MONDAY)).toBe('2026-10-05');
     expect(parseDateInput('today', today, MONDAY)).toBe('2026-09-27');
     expect(parseDateInput('2026-12-24', today, MONDAY)).toBe('2026-12-24');
+    expect(parseDateInput('2026-02-31', today, MONDAY)).toBeUndefined(); // a date that doesn't exist (ADR 073: isIsoDate, not a regex)
     expect(parseDateInput('clear', today, MONDAY)).toBeNull();
     expect(parseDateInput('purple', today, MONDAY)).toBeUndefined();
   });

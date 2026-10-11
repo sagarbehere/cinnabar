@@ -17,6 +17,16 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-11: ADR 073 unit b, one weekday, one week-start default, isIsoDate everywhere
+
+- **Issue:** the week start defaulted to Monday in seven places (`weekStart = 1` parameters in filter, core's `CoreOptions.weekStart`, never passed, and the store's first state); the weekday was computed three more times in ui; four ISO-date regexes, one of which let a typed `2026-02-31` through as a date; and `TaskList.vue` read the wall clock for today when it had no context (R-04). The `iso-date-regex` and `weekday-names` signatures already counted most of these in the baseline; I nearly added a second `iso-date-regex` before seeing it.
+  - **Class:** a default written where a value is used instead of where it is decided, so each copy can drift from the setting; and a regex standing in for a validator.
+  - **Guidance change:** filter's week functions and `TimeContext.weekStart` take the week start with no default; core's `weekStart(ctx)` is the one place that falls back to `DEFAULT_WEEK_START`; TaskList's context is a required prop. Habit: before adding a signature, search `signatures.ts` for the id and the pattern.
+- **Issue:** `[SYNC-03] a sidebar group made on another device tells this one` failed once in `npm test` while a full run loaded the machine (`expected 0 to be greater than 0`), and passed alone.
+  - **Class:** asserting on an asynchronous notification as soon as the data it reports has arrived: the adapter's change count is a subscription that re-reads after the rows land, so it can lag what `settled()` compares.
+  - **Guidance change:** both change-signal tests wait for the signal with `vi.waitFor`, which still fails if it never comes. Habit: for a signal that follows data, wait for the signal itself, never for the data and then read the signal.
+- **Commit:** this unit's commit (ADR 073 unit b).
+
 ## 2026-10-11: ADR 073 unit a, one clock with a time zone and a day start
 
 - **Issue:** filter's `localDayStartInstant` read the host's time zone while today came from the caller's clock, so on a host in another zone (the agent's server, Phase 4) "created today" and "today" would disagree; and the dev clock's `?today=` moved today but not now, so a task created in an E2E test wasn't created "today" (R-04). While adding the time-zone test runs, my sanity check that the run really was under `TZ=Asia/Kolkata` failed on correct code: ICU names that zone `Asia/Calcutta`.

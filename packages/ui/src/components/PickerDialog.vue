@@ -5,6 +5,7 @@ import {
   ComboboxContent, ComboboxEmpty, ComboboxGroup, ComboboxInput, ComboboxItem, ComboboxLabel, ComboboxRoot, ComboboxViewport,
   DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle, VisuallyHidden,
 } from 'reka-ui';
+import { isIsoDate } from '@cinnabar/filter';
 import type { PickerItem } from '../logic/picker';
 import { computed, nextTick, ref, watch } from 'vue';
 import DatePicker from './DatePicker.vue';
@@ -51,7 +52,7 @@ const shown = computed(() => {
   });
 });
 // The date typed in the box, if it parses: the calendar shows it.
-const suggested = computed(() => (query.value.trim() ? (props.extra(query.value).find((i) => /^\d{4}-\d{2}-\d{2}$/.test(i.value))?.value ?? null) : null));
+const suggested = computed(() => (query.value.trim() ? (props.extra(query.value).find((i) => isIsoDate(i.value))?.value ?? null) : null));
 const groups = computed(() => {
   const out: { name: string; items: PickerItem[] }[] = [];
   for (const item of shown.value) {

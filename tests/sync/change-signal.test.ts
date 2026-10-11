@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { inTx, updateTaskTx } from '../../packages/core/src/tasks';
 import { readTask, type TestCore } from '../../packages/core/src/testing';
 import { createSidebarGroupTx } from '../../packages/core/src/views';
@@ -34,7 +34,9 @@ describe('the change signal under sync', () => {
     sync.relay.release();
     await sync.settled();
     expect((await readTask(mac, a)).notes).toBe('made earlier, offline');
-    expect(seen.count()).toBeGreaterThan(local); // the old max(updatedAt) signal missed exactly this
+    // The signal comes from a subscription that re-reads its count after the rows arrive, so it may lag
+    // the rows `settled()` compares; waiting (with a timeout) still fails if it never comes.
+    await vi.waitFor(() => expect(seen.count()).toBeGreaterThan(local)); // the old max(updatedAt) signal missed exactly this
   });
 
   it('[SYNC-03] a sidebar group made on another device tells this one', async () => {
@@ -45,6 +47,6 @@ describe('the change signal under sync', () => {
     await mac.storage.query({ sql: 'SELECT 1', params: [] });
     await inTx(phone.ctx, (tx) => createSidebarGroupTx(tx, phone.ctx, 'Work'));
     await sync.settled();
-    expect(seen.count()).toBeGreaterThan(0);
+    await vi.waitFor(() => expect(seen.count()).toBeGreaterThan(0)); // the signal may lag the rows, as above
   });
 });

@@ -107,7 +107,7 @@ One row per (task, tag).
 
 `id, key, value (JSON), is_deleted`. Synced preferences that change what filters mean on every device (including the agent).
 
-- **[DATA-27]** Week start is a synced setting (`week_start`, 1 = Monday … 7 = Sunday, default 1), stored in a `setting` row whose id is derived from its key, so every device reads the same value. The theme override stays local-only ([UI-02]). (phase 3)
+- **[DATA-27]** Week start is a synced setting (`week_start`, 1 = Monday … 7 = Sunday, default 1), stored in a `setting` row whose id is derived from its key, so every device reads the same value. Everything that depends on the week (filters, "next week", the calendar) reads this setting, or the one default when it was never set; nothing assumes Monday on its own (ADR 073). The theme override stays local-only ([UI-02]). (phase 3)
 
 ## Schema evolution
 

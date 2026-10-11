@@ -6,8 +6,8 @@ export type IsoDate = string; // YYYY-MM-DD, a floating local date
 export interface TimeContext {
   /** Today in the device's local timezone. */
   today: IsoDate;
-  /** 1 = Monday … 7 = Sunday. Default Monday. */
-  weekStart?: number;
+  /** [DATA-27] 1 = Monday … 7 = Sunday: the setting, else `DEFAULT_WEEK_START`, chosen by the caller (ADR 073). */
+  weekStart: number;
   /** The instant (ISO 8601 UTC) at which a date starts, from the caller's clock (ADR 073): filter never reads the host's zone. */
   dayStart: (date: IsoDate) => string;
 }
@@ -42,8 +42,8 @@ export const addDays = (d: IsoDate, n: number): IsoDate => {
 /** ISO weekday, 1 = Monday … 7 = Sunday. */
 export const weekday = (d: IsoDate): number => ((toUtc(d).getUTCDay() + 6) % 7) + 1;
 
-export const startOfWeek = (d: IsoDate, weekStart = 1): IsoDate => addDays(d, -((weekday(d) - weekStart + 7) % 7));
-export const endOfWeek = (d: IsoDate, weekStart = 1): IsoDate => addDays(startOfWeek(d, weekStart), 6);
+export const startOfWeek = (d: IsoDate, weekStart: number): IsoDate => addDays(d, -((weekday(d) - weekStart + 7) % 7));
+export const endOfWeek = (d: IsoDate, weekStart: number): IsoDate => addDays(startOfWeek(d, weekStart), 6);
 /** [CMD-21] [CMD-43] What "next week" means everywhere: the first day of next week by the week start (ADR 072). */
 export const startOfNextWeek = (d: IsoDate, weekStart: number): IsoDate => addDays(startOfWeek(d, weekStart), 7);
 export const startOfMonth = (d: IsoDate): IsoDate => `${d.slice(0, 8)}01`;
@@ -55,7 +55,7 @@ export const endOfMonth = (d: IsoDate): IsoDate => {
 };
 
 export function resolveRelDate(rel: RelDate, ctx: Pick<TimeContext, 'today' | 'weekStart'>): IsoDate {
-  const { today, weekStart = 1 } = ctx;
+  const { today, weekStart } = ctx;
   if (typeof rel === 'object') return addDays(today, rel.offsetDays);
   switch (rel) {
     case 'today': return today;
@@ -70,7 +70,7 @@ export function resolveRelDate(rel: RelDate, ctx: Pick<TimeContext, 'today' | 'w
 
 /** Inclusive `[start, end]` range of local dates. */
 export function resolveRelRange(rel: RelRange, ctx: Pick<TimeContext, 'today' | 'weekStart'>): [IsoDate, IsoDate] {
-  const { today, weekStart = 1 } = ctx;
+  const { today, weekStart } = ctx;
   if (typeof rel === 'object') {
     return 'nextDays' in rel ? [today, addDays(today, rel.nextDays)] : [addDays(today, -rel.pastDays), today];
   }

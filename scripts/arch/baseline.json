@@ -55,7 +55,7 @@
     "apps/app/src/store.ts": 965,
     "packages/core/src/commands/defaults.ts": 117,
     "packages/core/src/views.ts": 88,
-    "packages/ui/src/components/TaskList.vue": 42,
+    "packages/ui/src/components/TaskList.vue": 39,
     "packages/ui/src/components/ViewEditor.vue": 352
   },
   "eslint/max-lines-per-function": {
@@ -77,12 +77,7 @@
   },
   "owner/clock-new-date": {
     "apps/app/src/store.ts": 3,
-    "packages/storage/src/sqlite-adapter.ts": 1,
-    "packages/ui/src/components/TaskList.vue": 1,
-    "packages/ui/src/logic/quick-entry.ts": 1
-  },
-  "owner/clock-now": {
-    "packages/ui/src/components/TaskList.vue": 1
+    "packages/storage/src/sqlite-adapter.ts": 1
   },
   "owner/e2e-wait-literal": {
     "tests/e2e/complete.spec.ts": 3,
@@ -90,12 +85,6 @@
     "tests/e2e/entry-placement.spec.ts": 1,
     "tests/e2e/layout.spec.ts": 1,
     "tests/e2e/selection-look.spec.ts": 1
-  },
-  "owner/iso-date-regex": {
-    "apps/app/src/store.ts": 1,
-    "packages/core/src/dates.ts": 1,
-    "packages/ui/src/components/PickerDialog.vue": 1,
-    "packages/ui/src/logic/rows.ts": 1
   },
   "owner/literal-device-label": {
     "apps/app/src/store.ts": 1

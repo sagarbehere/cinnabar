@@ -5,6 +5,8 @@ import type { ListRow } from '../logic/rows';
 import ThemePair from './ThemePair.vue';
 import { chips } from './sample';
 
+const quick = { properties: [], tags: [], today: '2026-09-27', weekStart: 1 };
+
 const item = (id: string, depth: number, extra: Partial<OutlineItem> = {}): OutlineItem => ({ kind: 'task', id, depth, matched: true, dimmed: false, ...extra });
 const rows: ListRow[] = [
   { kind: 'task', key: 'app', id: 'app', depth: 0, item: item('app', 0, { matched: false, dimmed: true }), hasChildren: true, expanded: true },
@@ -27,7 +29,7 @@ const data = new Map([
     <Variant title="grouped by top-level task">
       <ThemePair width="720px" height="380px">
         <div style="display: flex; flex-direction: column; height: 100%">
-          <TaskList label="Today" :rows="rows" :data="data" :selection="['sql']" active-id="sql" :editing-id="null" :lingering="new Map()" />
+          <TaskList :quick="quick" label="Today" :rows="rows" :data="data" :selection="['sql']" active-id="sql" :editing-id="null" :lingering="new Map()" />
         </div>
       </ThemePair>
     </Variant>
@@ -35,6 +37,7 @@ const data = new Map([
       <ThemePair width="720px" height="380px">
         <div style="display: flex; flex-direction: column; height: 100%">
           <TaskList
+            :quick="quick"
             label="Today" :rows="rows" :data="data" :selection="['invoice']" :active-id="null" :editing-id="null" :lingering="new Map()"
             :drag="{ rows: new Set(['invoice']), line: { index: 3, depth: 3 }, newParentId: 'sql' }"
           />
@@ -42,13 +45,14 @@ const data = new Map([
       </ThemePair>
     </Variant>
     <Variant title="empty">
-      <ThemePair width="720px" height="140px"><TaskList label="Inbox" :rows="[]" :data="new Map()" :selection="[]" :active-id="null" :editing-id="null" :lingering="new Map()" /></ThemePair>
+      <ThemePair width="720px" height="140px"><TaskList :quick="quick" label="Inbox" :rows="[]" :data="new Map()" :selection="[]" :active-id="null" :editing-id="null" :lingering="new Map()" /></ThemePair>
     </Variant>
     <!-- [UI-52] Creating a subtask of "Raw SQL WHERE…": the entry row under it, one level in. -->
     <Variant title="entry row for a new subtask">
       <ThemePair width="720px" height="380px">
         <div style="display: flex; flex-direction: column; height: 100%">
           <TaskList
+            :quick="quick"
             label="Today" :rows="rows" :data="data" :selection="['sql']" :active-id="null" :editing-id="null" :lingering="new Map()"
             :entry="{ anchorKey: 'sql', depth: 3, placeholder: 'New subtask' }"
           />

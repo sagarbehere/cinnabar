@@ -3,6 +3,7 @@
 // `YYYY-MM-DD` text outside this component. Tab from the picker's text box lands on the typed
 // date, the current date or today. Reka handles the arrows and Enter/Space; PageUp/PageDown (a
 // month) and Home/End (the week's first and last day) are added here.
+import { endOfWeek, startOfWeek } from '@cinnabar/filter';
 import { type DateValue, parseDate } from '@internationalized/date';
 import {
   CalendarCell, CalendarCellTrigger, CalendarGrid, CalendarGridBody, CalendarGridHead, CalendarGridRow, CalendarHeadCell,
@@ -46,12 +47,11 @@ const root = useTemplateRef<{ $el: HTMLElement }>('root');
 function onKeydown(e: KeyboardEvent) {
   const from = toDate((e.target as HTMLElement).closest('[data-value]')?.getAttribute('data-value'));
   if (!from) return;
-  const offset = (from.toDate('UTC').getUTCDay() - weekStartsOn.value + 7) % 7; // days since the week started
   const moves: Record<string, () => DateValue> = {
     PageUp: () => from.subtract({ months: 1 }),
     PageDown: () => from.add({ months: 1 }),
-    Home: () => from.subtract({ days: offset }),
-    End: () => from.add({ days: 6 - offset }),
+    Home: () => parseDate(startOfWeek(from.toString(), props.weekStart)),
+    End: () => parseDate(endOfWeek(from.toString(), props.weekStart)),
   };
   const to = moves[e.key]?.();
   if (!to) return;

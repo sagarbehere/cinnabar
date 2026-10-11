@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { evaluableFilterArb } from './arbitraries';
 import type { Filter } from './ast';
 import { compileFilter, quoteIdent } from './compile';
+import { DEFAULT_WEEK_START } from './dates';
 import { evaluateFilter, type TaskRow } from './evaluate';
 import { BUILTIN_FIELDS, findField } from './fields';
 import { ctx, PROPERTIES } from './testing';
@@ -65,10 +66,10 @@ describe('SQL compilation', () => {
     expect(later.params).toEqual(['2026-10-02']);
   });
 
-  it('[FILT-02] week-relative values follow the week-start setting (default Monday)', () => {
+  it('[FILT-02] [DATA-27] week-relative values follow the week-start setting (the default is Monday)', () => {
     const thisWeek: Filter = { field: 'do_date', op: 'within', value: { rel: 'this_week' } };
     expect(compileFilter(thisWeek, ctx).params).toEqual(['2026-09-21', '2026-09-28']); // Mon 21 – Sun 27
-    expect(compileFilter(thisWeek, { properties: ctx.properties, today: ctx.today, dayStart: ctx.dayStart }).params).toEqual(['2026-09-21', '2026-09-28']);
+    expect(compileFilter(thisWeek, { ...ctx, weekStart: DEFAULT_WEEK_START }).params).toEqual(['2026-09-21', '2026-09-28']);
     expect(compileFilter(thisWeek, { ...ctx, weekStart: 7 }).params).toEqual(['2026-09-27', '2026-10-04']); // Sun 27 – Sat 3
     expect(query(thisWeek)).toEqual(['t1', 't5']);
     expect(compileFilter({ field: 'do_date', op: 'eq', value: { rel: 'end_of_week' } }, ctx).params).toEqual(['2026-09-27', '2026-09-28']);

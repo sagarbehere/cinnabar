@@ -1,7 +1,7 @@
 // [UI-68] [CMD-43] Quick entry in the entry row: the summary line and the completion lists.
 import { formatValue, quickFields, type PropertyDef, type QuickEntry, type QuickField, type QuickValues } from '@cinnabar/core';
 import { addDays, builtinName, startOfNextWeek, DATE_FIELDS, FLAG_FIELDS, isDateField, isFlagField } from '@cinnabar/filter';
-import { formatDayDate } from './format';
+import { formatDayDate, shortWeekday } from './format';
 import { tagPickerItems } from './tags';
 
 const capitalised = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -122,19 +122,15 @@ export function completionAt(
   return { start, end: caret, items: items.slice(0, LIMIT) };
 }
 
-const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
-
 /**
  * [CMD-43] The date list: Today, Tomorrow, the five days after tomorrow by weekday, Next week (the
  * first day of next week, ADR 072). Each inserts words quick entry reads as that date; narrowed by what's typed.
  */
 function dateItems(query: string, { today, weekStart }: Dates): CompletionItem[] {
-  const weekday = (d: string) => new Date(`${d}T12:00:00Z`).getUTCDay();
   const days: [string, string, string][] = [['Today', 'today', today], ['Tomorrow', 'tomorrow', addDays(today, 1)]];
   for (let n = 2; n <= 6; n++) {
     const d = addDays(today, n);
-    const name = WEEKDAYS[weekday(d)] as string;
-    days.push([`${name[0]?.toUpperCase()}${name.slice(1)}`, name, d]);
+    days.push([shortWeekday(d), shortWeekday(d).toLowerCase(), d]);
   }
   days.push(['Next week', 'next week', startOfNextWeek(today, weekStart)]); // as the date pickers' Next week
   return days

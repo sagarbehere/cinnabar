@@ -11,8 +11,6 @@ export interface CoreContext {
   /** Device label written to created_by / updated_by, e.g. `mac-studio`, `hermes` ([DATA-09]). */
   device: string;
   clock: Clock;
-  /** 1 = Monday … 7 = Sunday ([FILT-02]). */
-  weekStart: number;
   logger: Logger;
   /** New row and option ids: the storage's own, or a fixed sequence for the seed datasets (ADR 050). */
   ids: () => string;
@@ -26,7 +24,6 @@ export interface CoreOptions {
   storage: StorageAdapter;
   device: string;
   clock?: Clock;
-  weekStart?: number;
   logger?: Logger;
   ids?: () => string;
 }
@@ -35,7 +32,6 @@ export const createContext = (o: CoreOptions): CoreContext => ({
   storage: o.storage,
   device: o.device,
   clock: o.clock ?? systemClock,
-  weekStart: o.weekStart ?? 1,
   logger: o.logger ?? defaultLogger,
   ids: o.ids ?? (() => o.storage.createId()),
 });

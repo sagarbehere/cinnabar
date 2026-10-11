@@ -1,5 +1,5 @@
 // Synced settings ([DATA-27]): preferences that change what filters mean on every device.
-import { BUILTIN_FIELDS } from '@cinnabar/filter';
+import { BUILTIN_FIELDS, DEFAULT_WEEK_START } from '@cinnabar/filter';
 import { CoreError, type CoreContext } from './context';
 import type { Tx } from './tx';
 
@@ -17,9 +17,9 @@ export async function setSettingTx(tx: Tx, ctx: CoreContext, key: string, value:
   await tx.upsert('setting', settingId(ctx, key), { key, value: JSON.stringify(value), isDeleted: 0 });
 }
 
-/** 1 = Monday … 7 = Sunday; the synced value, else the context's default (Monday). */
+/** [DATA-27] 1 = Monday … 7 = Sunday; the synced value, else `DEFAULT_WEEK_START` (Monday). */
 export async function weekStart(ctx: CoreContext): Promise<number> {
-  return (await getSetting<number>(ctx, 'week_start')) ?? ctx.weekStart;
+  return (await getSetting<number>(ctx, 'week_start')) ?? DEFAULT_WEEK_START;
 }
 
 export async function setWeekStartTx(tx: Tx, ctx: CoreContext, day: number): Promise<void> {
