@@ -1,4 +1,5 @@
 // [UI-71] Help → Creating tasks (ADR 041): the first page of Help.
+import type { Locator } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { entryOpen } from './support/entry';
 import { mod } from './support/keys';
@@ -33,6 +34,10 @@ test('[UI-71] ⌘K "Help" opens it too', async ({ app: page }) => {
   await expect(page.getByRole('region', { name: 'Help', exact: true }).getByRole('heading', { level: 1 })).toHaveText('Creating tasks');
 });
 
+/** The summary's emphasised parts, in order: `ink:…` (title and values) or `tag:…`. */
+const emphasisIn = (scope: Locator) => scope.locator('.qe-summary :is(.qe-k, .qe-tag)')
+  .evaluateAll((els: Element[]) => els.map((e) => `${e.classList.contains('qe-tag') ? 'tag' : 'ink'}:${e.textContent ?? ''}`));
+
 test('[UI-71] the example is tinted and summarised exactly as the entry row shows the same text', async ({ app: page }) => {
   const help = page.getByRole('region', { name: 'Help', exact: true });
   await page.getByRole('complementary', { name: 'Views' }).getByRole('button', { name: 'Help' }).click();
@@ -40,6 +45,8 @@ test('[UI-71] the example is tinted and summarised exactly as the entry row show
   const sample = (await example.textContent()) ?? '';
   const tints = await example.locator('.qe-tint').allTextContents();
   const summary = (await help.locator('.qe-summary').textContent()) ?? '';
+  // The emphasis too (title and values in ink, tags in the accent), which a copy of the markup lost.
+  const emphasis = await emphasisIn(help);
   expect(tints.length).toBeGreaterThan(0);
   await page.keyboard.press('Escape');
   await expect(help).toHaveCount(0);
@@ -49,4 +56,5 @@ test('[UI-71] the example is tinted and summarised exactly as the entry row show
   await page.keyboard.type(sample);
   await expect(page.locator('.qe-tint')).toHaveText(tints);
   await expect(page.locator('.qe-summary')).toHaveText(summary);
+  expect(await emphasisIn(page.locator('body'))).toEqual(emphasis);
 });

@@ -28,7 +28,10 @@ Read this file when a session starts. The reviewer before each push checks that 
 - **Issue:** moving the summary's style into its own file put its literal `font-size: 13px` under the token rule, which `EntryField.vue` had only through the baseline. `tokens.css` has no type scale yet.
   - **Class:** code moved into a new file meets every rule (§6), as intended.
   - **Guidance change:** a reasoned exception on that line (§7). The type scale is R-32's to choose, so inventing one token for this case would decide R-32 early.
-- **Commit:** this unit's commit (R-16 move 6).
+- **Issue:** the review (F2) found that my sameness test compared the texts only, which the copied markup had already matched. It missed the emphasis, the very drift the entry above names.
+  - **Class:** a test of agreement written against the old failure's symptom (the words) instead of its substance (how they look).
+  - **Guidance change:** the test also compares which parts are emphasised, and how. Habit: before writing a test for a fixed drift, check that it fails on the code before the fix.
+- **Commit:** this unit's commits (R-16 move 6; F2 in the follow-up).
 
 ## 2026-10-11: R-16 move 5, overdue in core (ADR 075)
 
