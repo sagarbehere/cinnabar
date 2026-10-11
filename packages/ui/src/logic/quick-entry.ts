@@ -1,6 +1,6 @@
 // [UI-68] [CMD-43] Quick entry in the entry row: the summary line and the completion lists.
-import { formatValue, quickFields, type PropertyDef, type QuickEntry, type QuickField, type QuickValues } from '@cinnabar/core';
-import { addDays, builtinName, startOfNextWeek, DATE_FIELDS, FLAG_FIELDS, isDateField, isFlagField } from '@cinnabar/filter';
+import { formatValue, ownValues, quickFields, type OwnValues, type Schema, type PropertyDef, type QuickEntry, type QuickField, type QuickValues, type RowEdit } from '@cinnabar/core';
+import { addDays, builtinName, startOfNextWeek, DATE_FIELDS, FLAG_FIELDS, type TaskRow } from '@cinnabar/filter';
 import { formatDayDate, shortWeekday } from './format';
 import { tagPickerItems } from './tags';
 
@@ -153,44 +153,50 @@ export interface OwnTint {
 }
 
 /** [UI-70] The own dates, written as quick entry reads them: a do date alone, the others after their word ("due Mon 5 Oct"). */
-function ownDateTints(task: Record<string, unknown>, today: string): OwnTint[] {
+function ownDateTints(own: OwnValues, today: string): OwnTint[] {
   return DATE_FIELDS.flatMap((key): OwnTint[] => {
-    const d = task[`${key}__own`];
+    const d = own[key];
     const word = key === 'do_date' ? '' : `${builtinName(key, 'word')} `;
-    return typeof d === 'string' && d ? [{ id: key, field: key, label: `${word}${formatDayDate(d, today)}`, name: builtinName(key), value: d }] : [];
+    return d ? [{ id: key, field: key, label: `${word}${formatDayDate(d, today)}`, name: builtinName(key), value: d }] : [];
   });
 }
 
 /**
- * [UI-70] The task's own fields (not inherited, not Inbox), in order: tags, do date, due date,
- * deadline, Someday, then properties in Settings order. `task` is a tasks_v row, with `__own` columns.
+ * [UI-70] The task's own fields (core's `ownValues`; not inherited, not Inbox, not an own "off"), in
+ * order: tags, do date, due date, deadline, Someday, then properties in Settings order.
  */
-export function ownTints(task: Record<string, unknown>, properties: readonly PropertyDef[], today: string): OwnTint[] {
-  const out: OwnTint[] = [];
-  for (const tag of (task.tags as string[] | undefined) ?? []) out.push({ id: `tag:${tag}`, field: 'tags', label: `#${tag}`, name: 'Tags', value: tag });
-  out.push(...ownDateTints(task, today));
-  if (task.someday__own === true) out.push({ id: 'someday', field: 'someday', label: 'someday', name: builtinName('someday'), value: true });
+export function ownTints(own: OwnValues, properties: readonly PropertyDef[], today: string): OwnTint[] {
+  const out: OwnTint[] = own.tags.map((tag) => ({ id: `tag:${tag}`, field: 'tags', label: `#${tag}`, name: 'Tags', value: tag }));
+  out.push(...ownDateTints(own, today));
+  if (own.someday === true) out.push({ id: 'someday', field: 'someday', label: 'someday', name: builtinName('someday'), value: true });
   for (const f of quickFields(properties)) {
     const p = f.property;
-    if (!p) continue;
-    const value = task[`${p.key}__own`];
-    if (value === null || value === undefined || value === '') continue;
+    const value = p && own.props[p.key];
+    if (!p || value === undefined) continue;
     const text = formatValue(p, value); // [PROP-21]
     if (text) out.push({ id: p.key, field: p.key, label: `${p.name.toLowerCase()} ${text}`, name: p.name, value });
   }
   return out;
 }
 
-/** [UI-70] The tints' fields as values, for core's `previewRowEdit` ([CMD-44]). */
-export function tintValues(own: readonly OwnTint[]): QuickValues {
-  const v: QuickValues = { tags: [], props: {} };
-  for (const t of own) {
-    if (t.field === 'tags') v.tags.push(t.value as string);
-    else if (isDateField(t.field)) v[t.field] = t.value as string;
-    else if (isFlagField(t.field)) v[t.field] = true;
-    else v.props[t.field] = t.value;
-  }
-  return v;
+/** [UI-70] The task being edited in its row: its own values (for core's `previewRowEdit`) and their tints. */
+export interface RowOwn {
+  values: OwnValues;
+  tints: readonly OwnTint[];
+}
+
+/** [UI-70] The task opened in the row editor: its own values (core's `ownValues`) and their tints. */
+export function rowOwn(task: TaskRow, schema: Pick<Schema, 'properties'>, today: string): RowOwn {
+  const values = ownValues(task, schema);
+  return { values, tints: ownTints(values, schema.properties, today) };
+}
+
+/** [CMD-44] The removed tints, as the edit's `clear`; none when every tint is left. */
+export function clearOf(own: readonly OwnTint[], left: readonly OwnTint[]): RowEdit['clear'] {
+  const kept = new Set(left.map((t) => t.id));
+  const gone = own.filter((t) => !kept.has(t.id));
+  if (!gone.length) return undefined;
+  return { tags: gone.filter((t) => t.field === 'tags').map((t) => String(t.value)), fields: gone.filter((t) => t.field !== 'tags').map((t) => t.field) };
 }
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

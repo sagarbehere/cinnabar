@@ -73,6 +73,20 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('packages/core/src/x.ts', text, sig).hits).toEqual([]);
   });
 
+  it('the app and ui never read an own column: by name, built, or quoted (ADR 075)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'own-column-in-ui');
+    const text = [
+      'if (task.someday__own === true) on();',
+      'const d = task[`${key}__own`];',
+      "const v = row['priority__own'];",
+      'const own = ownValues(task, schema);',
+      'if (holdsOwn(own, field)) keep(); const owner = 1; const __ownerId = 2;',
+    ].join('\n');
+    expect(scanFile('packages/ui/src/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3]);
+    expect(scanFile('apps/app/src/x.vue', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3]);
+    expect(scanFile('packages/core/src/x.ts', text, sig).hits).toEqual([]);
+  });
+
   it('the app and ui never name a core write: called, with type arguments, optionally, imported or passed (ADR 075)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'core-write-in-ui');
     const text = [

@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-11: R-16 move 2, one reader of a task's own values (ADR 075)
+
+- **Issue:** five places in ui and two in the app read `__own` columns by name to decide "own or inherited" ([UI-44], [UI-70], the detail pane's flags, the dev read). Move 1 had added a sixth, core's own reader for the writer, which dropped an own "off" flag and so needed a special case (move 1's review F1).
+  - **Class:** a meaning ("the task holds this itself") read from a column-naming convention wherever it was needed. Each reader decided for itself what "own" means for '' and [] and for an own "off".
+  - **Guidance change:** `ownValues`/`holdsOwn` in core are the one reader. They keep the tri-state of a flag, so the writer compares every field the same way and the special case is gone. The signature `own-column-in-ui` covers the app as well as ui. Habit: when a new reader's shape forces a special case in its first user, the shape is lossy; widen the reader (here, keep `false`) rather than patch the user.
+- **Commit:** this unit's commit (R-16 move 2).
+
 ## 2026-10-11: R-16 move 1, one rule for a row edit (ADR 075)
 
 - **Issue:** the entry row's summary (`supersedes`/`mergedValues` in `packages/ui/src/logic/quick-entry.ts`) and the writer (`editTaskInRowTx`) each held their own copy of what a row edit saves ([CMD-44], [UI-70]). They agreed only because both had been written carefully, and the agent would have needed a third copy (R-16).

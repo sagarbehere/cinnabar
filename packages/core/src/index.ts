@@ -18,6 +18,7 @@ export * from './plural';
 export * from './query';
 export * from './quick-entry';
 export * from './row-edit';
+export * from './own-values';
 export * from './creating-help';
 export * from './quick-filter';
 export * from './problems';

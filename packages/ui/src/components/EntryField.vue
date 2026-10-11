@@ -6,7 +6,7 @@
 // fields are tints after the text, reached with → and removed with ⌫ or Delete.
 import { parseQuickEntry, previewRowEdit, type PropertyDef, type QuickEntry } from '@cinnabar/core';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
-import { completionAt, quickSummary, tintValues, type Completion, type CompletionItem, type OwnTint } from '../logic/quick-entry';
+import { clearOf, completionAt, quickSummary, type Completion, type CompletionItem, type OwnTint, type RowOwn } from '../logic/quick-entry';
 
 const props = defineProps<{
   modelValue: string;
@@ -23,8 +23,8 @@ const props = defineProps<{
   describedBy?: string | undefined;
   /** [CMD-44] Editing a task: its saved title, which is never read for fields while its words are unchanged. */
   saved?: string | undefined;
-  /** [UI-70] Editing a task: its own fields, shown as tints after the text (read once, when the field opens). */
-  own?: readonly OwnTint[] | undefined;
+  /** [UI-70] Editing a task: its own values, and their tints shown after the text (read once, when the field opens). */
+  own?: RowOwn | undefined;
 }>();
 const emit = defineEmits<{
   'update:modelValue': [text: string];
@@ -74,12 +74,12 @@ const kept = computed(() => literal.value.filter((l) => !l.saved).map((l) => l.t
 
 const editing = props.saved !== undefined;
 /** The own fields not removed yet. A refresh doesn't change them ([UI-53]). */
-const ownLeft = ref<OwnTint[]>([...(props.own ?? [])]);
+const ownLeft = ref<OwnTint[]>([...(props.own?.tints ?? [])]);
 /** The highlighted tint (→ from the end of the text), or -1: the caret is in the text. */
 const ownAt = ref(-1);
-const removedAny = computed(() => ownLeft.value.length < (props.own?.length ?? 0));
+const removedAny = computed(() => ownLeft.value.length < (props.own?.tints.length ?? 0));
 /** [CMD-44] What Enter will save, by core's rule, and which tints a typed value replaces. */
-const preview = computed(() => previewRowEdit(tintValues(ownLeft.value), { values: parsed.value.values }));
+const preview = computed(() => previewRowEdit(props.own?.values ?? { tags: [], props: {} }, { values: parsed.value.values, clear: clearOf(props.own?.tints ?? [], ownLeft.value) }));
 const superseded = computed(() => new Set(ownLeft.value.filter((t) => preview.value.replaced.has(t.field)).map((t) => t.id)));
 function removeOwn(i: number) {
   ownLeft.value = ownLeft.value.filter((_, k) => k !== i);

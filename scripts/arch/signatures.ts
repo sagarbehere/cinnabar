@@ -142,6 +142,10 @@ export const SIGNATURES: Signature[] = [
   },
   { id: 'storage-outside-core', pattern: /\bstorage\??\.(query|mutate)\b/, scope: ['apps/*/src/**/*.{ts,vue}', 'packages/ui/src/**/*.{ts,vue}'], allowed: [], owner: 'a core function (the app and the UI never run SQL)' },
   {
+    id: 'own-column-in-ui', pattern: /__own\b/, scope: ['apps/*/src/**/*.{ts,vue}', 'packages/ui/src/**/*.{ts,vue}'], allowed: [],
+    owner: 'ownValues/holdsOwn in packages/core/src/own-values.ts (ADR 075: what a task holds itself is core’s meaning)',
+  },
+  {
     id: 'core-write-in-ui', pattern: /\b[a-z]\w*Tx\b/, scope: ['apps/*/src/**/*.{ts,vue}', 'packages/ui/src/**/*.{ts,vue}'], allowed: [],
     owner: 'a command in packages/core/src/commands/defaults.ts; a preview asks core (e.g. previewRowEdit in packages/core/src/row-edit.ts, ADR 075)',
   },

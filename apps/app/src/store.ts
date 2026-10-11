@@ -5,7 +5,7 @@ import {
   blankTaskRow, builtinViewId, listTrash, type TrashItem, CoreError, createContext, createDefaultRegistry, displayOutline, dropPreview, dropRuleProblems, dropRuleSamples, ensureBuiltinViews, matchingIds, newTaskRules, paletteTasks, viewCounts, entryPlacement, type EntryPlace, destinationsOf as taskDestinations, type Destination,
   dropChangesText, formatKeys, isDropTarget, toastFor, type ToastWords, loadSchema, loadSidebarGroups, loadViews, maintenance, moveToTargets, previewTypeChange, propertyUsage, queryTasks, readQuickFilter, shortcutSheet,
   tagUsage, UndoStack, viewBranch, viewNeedsRepair, viewsMentioningTag, weekStart,
-  type TagUsage, type QuickValues, type RowEdit, localIsoDate, parseDateInput,
+  type TagUsage, type QuickValues, type RowEdit, localIsoDate, parseDateInput, ownValues,
   type Clock, type CommandContext, type CommandEvent, type Outline, type OutlineItem, type PropertyDef, type Schema, type UiActions,
   type View, type ViewInput, groupFieldOf, groupingOf,
 } from '@cinnabar/core';
@@ -15,7 +15,7 @@ import {
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
 import {
-  buildRows, changeRow, CLICK_GUARD_MS, ownTints, typedValueItems, type OwnTint, tagPickerItems, LINGER_MS, formatAgo, formatDeletedAt, formatHeaderDate, formatPaneDate, formatShortDate, filterSummary, formatDayDate, rowChips, taskOfKey, followRows, timerNow, QUEUE_WATCHDOG_MS, createToasts, windowTimers, type ToastState,
+  buildRows, changeRow, CLICK_GUARD_MS, rowOwn, typedValueItems, type RowOwn, tagPickerItems, LINGER_MS, formatAgo, formatDeletedAt, formatHeaderDate, formatPaneDate, formatShortDate, filterSummary, formatDayDate, rowChips, taskOfKey, followRows, timerNow, QUEUE_WATCHDOG_MS, createToasts, windowTimers, type ToastState,
   type EditableProperty, type IconName, type ListRow, type PickerItem, type PreviewRow, type PropertyUsageInfo, type RowData,
   type RuleCheck, type RuleRow, type HelpPageKey, type SettingsSection, type SettingsView, type SettingsViewGroup, type ThemePreference, type TypePreview, type ViewDraft,
 } from '@cinnabar/ui';
@@ -94,7 +94,7 @@ export async function createAppStore(o: AppOptions) {
     activeId: null as string | null,
     editingId: null as string | null,
     /** [UI-70] The edited task's own fields, read when the row editor opens (a refresh doesn't change them). */
-    editOwn: [] as OwnTint[],
+    editOwn: undefined as RowOwn | undefined,
     /** [UI-31] Outline the keyboard cursor's row: after a key, not after a mouse click in the list. */
     showCursor: true,
     detailOpen: false,
@@ -313,7 +313,7 @@ export async function createAppStore(o: AppOptions) {
   const rowData = computed(() => {
     const out = new Map<string, RowData>();
     for (const [id, r] of state.rows) {
-      out.set(id, { title: String(r.title), status: String(r.status), chips: rowChips(r, { today: state.today, chipProps: chipProps.value, shownBelow: state.shownBelow[id] ?? 0 }) });
+      out.set(id, { title: String(r.title), status: String(r.status), chips: rowChips(r, { today: state.today, chipProps: chipProps.value, own: ownValues(r, schema.value ?? { properties: [] }), shownBelow: state.shownBelow[id] ?? 0 }) });
     }
     return out;
   });
@@ -449,7 +449,7 @@ export async function createAppStore(o: AppOptions) {
     startRename: () => {
       const id = t.selection[0] ?? null;
       const row = id ? state.rows.get(id) : undefined;
-      state.editOwn = row ? ownTints(row, schema.value?.properties ?? [], state.today) : [];
+      state.editOwn = row && schema.value ? rowOwn(row, schema.value, state.today) : undefined;
       state.editingId = id;
       void tagUsage(core).then((u) => (state.tags = u.map((x) => x.tag))); // [CMD-43] for completing `#`
     },
@@ -1591,7 +1591,7 @@ export async function createAppStore(o: AppOptions) {
           return from && from !== t.id ? [[f, s.filter.tasks?.titleOf(from) ?? 'a parent task']] : [];
         })),
         flags: Object.fromEntries(FLAG_FIELDS.map((f) => {
-          const own = t[`${f}__own`] as boolean | null | undefined; // decoded by core (ADR 071)
+          const own = ownValues(t, s)[f];
           const from = t[`${f}__from`] as string | null | undefined;
           return [f, { own: own ?? null, effective: t[f] === true, from: from && from !== t.id ? (s.filter.tasks?.titleOf(from) ?? 'a parent task') : undefined }];
         })) as Record<FlagField, { own: boolean | null; effective: boolean; from?: string }>,

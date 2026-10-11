@@ -1,7 +1,8 @@
 // [CMD-44] [UI-70] Editing a task in its row (ADR 075, move 1): one rule for what Enter saves. The
 // row's summary shows `previewRowEdit`, and `editTaskInRowTx` writes what it gives, so the two can't differ.
-import { DATE_FIELDS, FLAG_FIELDS, type TaskRow } from '@cinnabar/filter';
+import { DATE_FIELDS, FLAG_FIELDS } from '@cinnabar/filter';
 import { CoreError, type CoreContext } from './context';
+import { ownValues, type OwnValues } from './own-values';
 import { getTask, type Schema } from './query';
 import type { QuickValues } from './quick-entry';
 import { setFlagTx, setPropertyTx, setTagsTx, updateTaskTx, type TaskPatch } from './tasks';
@@ -26,27 +27,10 @@ export interface RowEditPreview {
   replaced: ReadonlySet<string>;
 }
 
-const isSet = (v: unknown) => v !== null && v !== undefined && v !== '' && !(Array.isArray(v) && v.length === 0);
-
-/** The task's own values (not inherited) as quick entry writes them; a flag only when it is on. */
-export function ownValues(task: TaskRow, schema: Schema): QuickValues {
-  const own: QuickValues = { tags: [...((task.tags as string[] | undefined) ?? [])], props: {} };
-  for (const f of DATE_FIELDS) {
-    const d = task[`${f}__own`];
-    if (typeof d === 'string' && d) own[f] = d;
-  }
-  for (const f of FLAG_FIELDS) if (task[`${f}__own`] === true) own[f] = true;
-  for (const p of schema.properties) {
-    const v = task[`${p.key}__own`]; // decoded by decodeTaskRow (R-10)
-    if (isSet(v)) own.props[p.key] = v;
-  }
-  return own;
-}
-
 type Edit = Pick<RowEdit, 'values' | 'clear'>;
 
-/** Dates and flags: a typed value replaces the own one; a flag is typed or owned only as on. */
-function previewBuiltins(own: QuickValues, typed: QuickValues, cleared: ReadonlySet<string>, out: RowEditPreview & { replaced: Set<string> }) {
+/** Dates and flags: a typed value replaces the own one; a flag is typed only as on, and can be own off. */
+function previewBuiltins(own: OwnValues, typed: QuickValues, cleared: ReadonlySet<string>, out: RowEditPreview & { replaced: Set<string> }) {
   for (const f of DATE_FIELDS) {
     const had = cleared.has(f) ? undefined : own[f];
     const next = typed[f] || had;
@@ -55,13 +39,14 @@ function previewBuiltins(own: QuickValues, typed: QuickValues, cleared: Readonly
   }
   for (const f of FLAG_FIELDS) {
     const had = cleared.has(f) ? undefined : own[f];
-    if (typed[f] || had) out.values[f] = true;
-    if (typed[f] && had) out.replaced.add(f);
+    const next = typed[f] ? true : had;
+    if (next !== undefined) out.values[f] = next;
+    if (typed[f] && had !== undefined) out.replaced.add(f);
   }
 }
 
 /** Properties: a typed value replaces the own one, typed multi-select options are added to it. */
-function previewProps(own: QuickValues, typed: QuickValues, cleared: ReadonlySet<string>, out: RowEditPreview & { replaced: Set<string> }) {
+function previewProps(own: OwnValues, typed: QuickValues, cleared: ReadonlySet<string>, out: RowEditPreview & { replaced: Set<string> }) {
   for (const key of new Set([...Object.keys(own.props), ...Object.keys(typed.props)])) {
     const had = cleared.has(key) ? undefined : own.props[key];
     const next = typed.props[key];
@@ -80,7 +65,7 @@ function previewProps(own: QuickValues, typed: QuickValues, cleared: ReadonlySet
  * [CMD-44] [UI-70] The task's own fields after a row edit: removed ones go, a typed value replaces its
  * field, typed tags and multi-select options are added to the task's own.
  */
-export function previewRowEdit(own: QuickValues, edit: Edit): RowEditPreview {
+export function previewRowEdit(own: OwnValues, edit: Edit): RowEditPreview {
   const typed = edit.values ?? { tags: [], props: {} };
   const cleared = new Set(edit.clear?.fields ?? []);
   const dropped = new Set(edit.clear?.tags ?? []);
@@ -93,15 +78,9 @@ export function previewRowEdit(own: QuickValues, edit: Edit): RowEditPreview {
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-/** A flag's write: on when the edit has it, null when its tint was removed and the task holds an own value (on or off), else none. */
-function flagWrite(stored: unknown, on: boolean, removed: boolean): true | null | undefined {
-  if (on) return stored === true ? undefined : true;
-  return removed && stored !== null ? null : undefined;
-}
-
 /**
  * [CMD-44] Saves an edit made in the row: what `previewRowEdit` gives, writing only the fields that
- * change. A removed flag inherits again: an own "off", which `ownValues` doesn't list, is cleared too.
+ * change. A removed tint clears its field (Inbox and Someday inherit again, from an own on or off).
  */
 export async function editTaskInRowTx(tx: Tx, ctx: CoreContext, schema: Schema, edit: RowEdit & { id: string }): Promise<void> {
   const { id } = edit;
@@ -109,14 +88,10 @@ export async function editTaskInRowTx(tx: Tx, ctx: CoreContext, schema: Schema, 
   if (!task) throw new CoreError('That task doesn’t exist.');
   const own = ownValues(task, schema);
   const next = previewRowEdit(own, edit).values;
-  const cleared = new Set(edit.clear?.fields ?? []);
   const patch: TaskPatch = { title: edit.title };
   for (const f of DATE_FIELDS) if (!same(own[f], next[f])) patch[f] = next[f] ?? null;
   await updateTaskTx(tx, ctx, id, patch);
-  for (const f of FLAG_FIELDS) {
-    const write = flagWrite(task[`${f}__own`], !!next[f], cleared.has(f));
-    if (write !== undefined) await setFlagTx(tx, ctx, id, f, write);
-  }
+  for (const f of FLAG_FIELDS) if (own[f] !== next[f]) await setFlagTx(tx, ctx, id, f, next[f] ?? null);
   if (!same([...own.tags].sort(), [...next.tags].sort())) await setTagsTx(tx, ctx, id, next.tags);
   for (const p of schema.properties) {
     if (!same(own.props[p.key], next.props[p.key])) await setPropertyTx(tx, ctx, schema, id, p.key, next.props[p.key] ?? null);

@@ -4,7 +4,7 @@
 import type { RowEdit } from '@cinnabar/core';
 import { nextTick, ref, watch } from 'vue';
 import type { Chip as ChipData } from '../logic/format';
-import type { OwnTint, QuickContext } from '../logic/quick-entry';
+import { clearOf, type QuickContext, type RowOwn } from '../logic/quick-entry';
 import Checkbox from './Checkbox.vue';
 import Chip from './Chip.vue';
 import DisclosureChevron from './DisclosureChevron.vue';
@@ -24,8 +24,8 @@ const props = defineProps<{
   selected: boolean;
   active: boolean;
   editing: boolean;
-  /** [UI-70] While editing: the task's own fields, as tints. */
-  own?: readonly OwnTint[] | undefined;
+  /** [UI-70] While editing: the task's own values and their tints. */
+  own?: RowOwn | undefined;
   /** [CMD-44] What quick entry needs: the properties, existing tags, today and the week start; the row edits only with it. */
   quick?: QuickContext | undefined;
   dimmed: boolean;
@@ -77,14 +77,13 @@ function edit(): RowEdit | null | 'no title' {
   const q = f.parsed;
   const title = draft.value === saved.value ? saved.value : q.title;
   if (!title.trim()) return 'no title';
-  const left = new Set(f.ownLeft.map((t) => t.id));
-  const gone = (props.own ?? []).filter((t) => !left.has(t.id));
+  const clear = clearOf(props.own?.tints ?? [], f.ownLeft);
   const typed = q.spans.some((x) => x.counts);
-  if (title === saved.value && !typed && !gone.length) return null;
+  if (title === saved.value && !typed && !clear) return null;
   return {
     title,
     ...(typed ? { values: q.values } : {}),
-    ...(gone.length ? { clear: { tags: gone.filter((t) => t.field === 'tags').map((t) => String(t.value)), fields: gone.filter((t) => t.field !== 'tags').map((t) => t.field) } } : {}),
+    ...(clear ? { clear } : {}),
   };
 }
 /** Enter saves (or does nothing without a title); a click elsewhere saves or, without a title, cancels. */
@@ -138,7 +137,7 @@ function onEditKey(e: KeyboardEvent) {
           v-model="draft"
           label="Title"
           :saved="saved"
-          :own="own ?? []"
+          :own="own"
           v-bind="quick"
           @keydown="onEditKey"
         />

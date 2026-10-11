@@ -39,6 +39,16 @@ describe('chips', () => {
     ]);
   });
 
+  it('[UI-44] a value the task doesn’t hold itself is muted; without its own values, nothing is', () => {
+    const task = { priority: 'p1', due_date: '2026-09-30', deadline: '2026-10-03' };
+    const chipProps: ChipProperty[] = [{ key: 'priority', name: 'Priority', type: 'select', options: [{ id: 'p1', label: 'P1' }] }];
+    const muted = (own?: Parameters<typeof rowChips>[1]['own']) =>
+      rowChips(task, { today: TODAY, chipProps, own }).map((c) => `${c.kind}${c.inherited ? ' inherited' : ''}`);
+    expect(muted({ tags: [], due_date: '2026-09-30', props: {} })).toEqual(['prop inherited', 'due', 'deadline inherited']);
+    expect(muted({ tags: [], deadline: '2026-10-03', props: { priority: 'p1' } })).toEqual(['prop', 'due inherited', 'deadline']);
+    expect(muted()).toEqual(['prop', 'due', 'deadline']);
+  });
+
   it('[UI-08] chips come in order: overdue, open subtasks, tags, chip props, due, deadline', () => {
     const task = {
       status: 'open', do_date: '2026-09-24', open_descendant_count: 2, tags: ['vps'],

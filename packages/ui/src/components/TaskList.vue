@@ -7,7 +7,7 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import type { Chip as ChipData } from '../logic/format';
 import { domIdOfKey, taskOfKey, type ListRow } from '../logic/rows';
 import { DOUBLE_CLICK_MS, LINGER_MS } from '../logic/timing';
-import type { OwnTint, QuickContext } from '../logic/quick-entry';
+import type { QuickContext, RowOwn } from '../logic/quick-entry';
 import type { QuickEntry, QuickValues, RowEdit } from '@cinnabar/core';
 import EntryField from './EntryField.vue';
 import TaskRow from './TaskRow.vue';
@@ -27,8 +27,8 @@ const props = defineProps<{
   /** The active row's key (a task id, `<id>@<group>` in date groups, or `c:<parent>`). */
   activeId: string | null;
   editingId: string | null;
-  /** [UI-70] The task being edited: its own fields, as tints. */
-  editOwn?: readonly OwnTint[] | undefined;
+  /** [UI-70] The task being edited: its own values and their tints. */
+  editOwn?: RowOwn | undefined;
   /** [UI-17] Tasks that stopped matching during this visit, with their countdowns. */
   lingering: ReadonlyMap<string, { destination: string; startedAt: number | null }>;
   /** How long a countdown lasts. */

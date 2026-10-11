@@ -1,7 +1,7 @@
 // Development and end-to-end test hooks (dev builds only): ?today=YYYY-MM-DD fixes the date,
 // ?seed=fixture|large fills an empty database through core (ADR 050), ?linger shortens countdowns, and
 // `window.__reads` lets end-to-end tests read what was stored through core (ADR 049).
-import { clockOnDay, loadSchema, queryTasks, systemClock, type Clock, type CoreContext } from '@cinnabar/core';
+import { clockOnDay, loadSchema, ownValues, queryTasks, systemClock, type Clock, type CoreContext } from '@cinnabar/core';
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { StorageFault } from '@cinnabar/storage/adapter';
 
@@ -69,9 +69,8 @@ export function exposeTestReads(core: CoreContext): void {
     if (rows.length > 1) throw new Error(`${rows.length} live tasks titled “${title}”`);
     const r = rows[0];
     if (!r) return null;
-    const own = (key: string) => r[`${key}__own`] ?? null;
-    const props = Object.fromEntries(schema.properties.map((p) => [p.key, own(p.key)]).filter(([, v]) => v !== null));
-    return { do: own('do_date'), due: own('due_date'), deadline: own('deadline'), someday: own('someday'), tags: r.tags, props };
+    const own = ownValues(r, schema);
+    return { do: own.do_date ?? null, due: own.due_date ?? null, deadline: own.deadline ?? null, someday: own.someday ?? null, tags: own.tags, props: own.props };
   };
   (window as unknown as { __reads: { storedTask: typeof storedTask } }).__reads = { storedTask };
 }

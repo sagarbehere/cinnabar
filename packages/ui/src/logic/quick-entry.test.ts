@@ -2,7 +2,7 @@ import { parseQuickEntry, type PropertyDef } from '@cinnabar/core';
 import { addDays, startOfNextWeek } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { formatDayDate } from './format';
-import { completionAt, ownTints, tintValues } from './quick-entry';
+import { clearOf, completionAt, ownTints } from './quick-entry';
 
 const prop = (key: string, name: string, type: PropertyDef['type'], options: string[] = [], order = key): PropertyDef => ({
   id: `p-${key}`, key, name, type, options: options.map((label) => ({ id: `o-${key}-${label}`, label })),
@@ -17,23 +17,23 @@ const properties = [
 const today = '2026-09-30'; // a Wednesday
 
 describe('the row editor’s tints', () => {
-  const task = {
-    tags: ['calls', 'home'], do_date: '2026-10-02', do_date__own: '2026-10-02', due_date: '2026-10-05', due_date__own: null, deadline__own: '2026-10-06',
-    someday: true, someday__own: true, inbox: true, inbox__own: true,
-    priority: 'o-priority-P1', priority__own: 'o-priority-P1', estimate: 60, estimate__own: null, context__own: ['o-context-Laptop'], urgent__own: false,
+  // As core's ownValues reads a task: an own "off" Someday never makes a tint.
+  const own = {
+    tags: ['calls', 'home'], do_date: '2026-10-02', deadline: '2026-10-06', someday: true, inbox: true,
+    props: { priority: 'o-priority-P1', context: ['o-context-Laptop'], urgent: false },
   };
 
   it('[UI-70] the task’s own fields in order, as quick entry writes them; not Inbox, not inherited values', () => {
-    expect(ownTints(task, properties, today).map((t) => t.label)).toEqual(
+    expect(ownTints(own, properties, today).map((t) => t.label)).toEqual(
       ['#calls', '#home', 'Fri 2 Oct', 'deadline Tue 6 Oct', 'someday', 'priority P1', 'context Laptop', 'urgent no'],
     );
+    expect(ownTints({ ...own, someday: false }, properties, today).map((t) => t.label)).not.toContain('someday');
   });
 
-  it('[UI-70] the tints read back as the task’s own values, for core’s preview of the edit', () => {
-    expect(tintValues(ownTints(task, properties, today))).toEqual({
-      tags: ['calls', 'home'], do_date: '2026-10-02', deadline: '2026-10-06', someday: true,
-      props: { priority: 'o-priority-P1', context: ['o-context-Laptop'], urgent: false },
-    });
+  it('[CMD-44] removed tints are the edit’s clear list: tags by value, other fields by key', () => {
+    const tints = ownTints(own, properties, today);
+    expect(clearOf(tints, tints)).toBeUndefined();
+    expect(clearOf(tints, tints.filter((t) => !['tag:calls', 'deadline', 'context'].includes(t.id)))).toEqual({ tags: ['calls'], fields: ['deadline', 'context'] });
   });
 });
 

@@ -1,6 +1,6 @@
 // Presentation formats for rows and toasts (docs/spec/ui.md → Rows and chips). Pure functions.
 import { addDays, builtinName, formatFilter, weekday, type Filter, type SchemaContext, type SelectOption } from '@cinnabar/filter';
-import { formatValue, localIsoDate, localTimeOfDay, plural, type GroupBy, type PropertyDef } from '@cinnabar/core';
+import { formatValue, holdsOwn, localIsoDate, localTimeOfDay, plural, type GroupBy, type OwnValues, type PropertyDef } from '@cinnabar/core';
 
 /** [DATA-27] The days of the week, Monday first (1 = Monday, as the week-start setting counts). */
 export const WEEKDAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -82,8 +82,16 @@ export interface Chip {
 /** What a chip needs of a property: core's definition, in part (R-07). */
 export type ChipProperty = Pick<PropertyDef, 'key' | 'name' | 'type'> & { options?: readonly SelectOption[] };
 
+export interface RowChipOptions {
+  today: string;
+  chipProps: readonly ChipProperty[];
+  /** [UI-44] The task's own values (core's `ownValues`): a value it doesn't hold is shown muted. Absent: none is. */
+  own?: OwnValues | undefined;
+  shownBelow?: number | undefined;
+}
+
 /** The chips of one row, in spec order ([UI-08]–[UI-12], [VIEW-10]). */
-export function rowChips(task: Record<string, unknown>, o: { today: string; chipProps: readonly ChipProperty[]; shownBelow?: number | undefined }): Chip[] {
+export function rowChips(task: Record<string, unknown>, o: RowChipOptions): Chip[] {
   const chips: Chip[] = [];
   const status = task.status;
   const doDate = task.do_date as string | null | undefined;
@@ -98,7 +106,7 @@ export function rowChips(task: Record<string, unknown>, o: { today: string; chip
   for (const tag of (task.tags as string[] | undefined) ?? []) chips.push({ kind: 'tag', text: `#${tag}`, tone: 'accent', tag }); // [UI-09]
 
   // [UI-44] A value the task inherits (it has none of its own) is shown muted.
-  const inherited = (field: string) => `${field}__own` in task && task[`${field}__own`] == null ? { inherited: true } : {};
+  const inherited = (field: string) => (o.own && !holdsOwn(o.own, field) ? { inherited: true } : {});
   for (const p of o.chipProps) {
     const text = formatValue(p, task[p.key], 'chip'); // [UI-75]
     if (text) chips.push({ kind: 'prop', text, tone: 'plain', ...inherited(p.key) });

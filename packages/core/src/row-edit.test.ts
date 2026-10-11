@@ -1,7 +1,8 @@
 import fc from 'fast-check';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { QuickValues } from './quick-entry';
-import { editTaskInRowTx, ownValues, previewRowEdit, type RowEdit } from './row-edit';
+import { ownValues } from './own-values';
+import { editTaskInRowTx, previewRowEdit, type RowEdit } from './row-edit';
 import { inTx } from './tasks';
 import { addMockProperties, optionId, readTask, testCore, type TestCore } from './testing';
 
@@ -64,7 +65,7 @@ describe('editTaskInRowTx', () => {
 
   it('[CMD-44] [UI-70] what the row shows Enter will save is what Enter saves', async () => {
     const date = fc.option(fc.constantFrom('2026-10-01', '2026-10-02', '2026-10-09'), { nil: undefined });
-    const flag = fc.option(fc.constant(true as const), { nil: undefined });
+    const flag = fc.option(fc.boolean(), { nil: undefined }); // own on or off; typed only as on
     const values = fc.record({
       builtins: fc.record({ do_date: date, due_date: date, deadline: date, inbox: flag, someday: flag }),
       tags: fc.subarray(['calls', 'home', 'work']),
@@ -92,7 +93,7 @@ describe('editTaskInRowTx', () => {
       const has = (f: string) => f in own.props || own[f as keyof QuickValues] !== undefined;
       const rowEdit: RowEdit = {
         title: 'Plan the trip',
-        values: { ...defined(e.typed.builtins), tags: e.typed.tags, props: stored(e.typed) },
+        values: { ...defined({ ...e.typed.builtins, inbox: e.typed.builtins.inbox || undefined, someday: e.typed.builtins.someday || undefined }), tags: e.typed.tags, props: stored(e.typed) },
         clear: { tags: e.clearTags.filter((x) => own.tags.includes(x)), fields: e.clearFields.filter(has) },
       };
       const shown = previewRowEdit(own, rowEdit).values;
