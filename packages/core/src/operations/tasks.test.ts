@@ -5,11 +5,12 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { inTx } from '../tasks';
 import { addMockProperties, childTitles, createTestCore, optionId, readTask, type TestCore } from '../testing';
 import type { ChangeSet } from '../tx';
-import { builtinViewId, createViewTx, ensureBuiltinViews } from '../views';
+import { builtinViewId, ensureBuiltinViews } from '../views';
 import {
   changeOption, changeTags, completeTasks, createTask, deleteTasks, moveTasks, moveToView, reopenTasks, updateTask,
   type Completed, type CreateTask, type CreatedTask, type SubtaskChoice, type TaskUpdate,
 } from './tasks';
+import { createView } from './views';
 
 let t: TestCore;
 beforeEach(async () => {
@@ -29,7 +30,7 @@ const byTitle = async () => {
   if (!r.ok) throw new Error(r.error.message);
   const s = await t.schema();
   let id = '';
-  await inTx(t.ctx, async (tx) => void (id = await createViewTx(tx, t.ctx, s, { pinned: true, name: 'Mentions the bank', filter: r.filter })));
+  await inTx(t.ctx, async (tx) => void (id = await createView(tx, t.ctx, s, { pinned: true, name: 'Mentions the bank', filter: r.filter })));
   return id;
 };
 const ownInbox = async (id: string) => (await readTask(t, id)).inbox__own;

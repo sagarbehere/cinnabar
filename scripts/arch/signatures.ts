@@ -151,7 +151,7 @@ export const SIGNATURES: Signature[] = [
   },
   {
     // ADR 077: a command reaches a write through a core operation, which holds the domain rules.
-    id: 'tx-call-in-command', pattern: /\b(?!inTx\b)[a-z]\w*Tx\s*\(/, scope: ['packages/core/src/commands/**/*.ts'], allowed: [],
+    id: 'tx-call-in-command', pattern: /\b(?!inTx\b)[a-z]\w*Tx\s*\(|\btx\.(?:insert|update|upsert|upsertKnown)\s*\(/, scope: ['packages/core/src/commands/**/*.ts'], allowed: [],
     owner: 'an operation in packages/core/src/operations/ (ADR 077)',
   },
   { id: 'literal-property-key', pattern: /['"]priority['"]/, scope: PRODUCT, allowed: [], owner: 'the property bound to P (Q18), found by id, never by a literal key' },

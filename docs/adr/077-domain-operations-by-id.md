@@ -48,9 +48,9 @@ Filled in as each unit lands.
 
 - **Unit (e), `renamePropertyKey` and `pinned` (2026-10-11).** `renamePropertyKey(tx, ctx, schema, { id, key, confirmed? })` in `packages/core/src/operations/properties.ts` holds R9. When views already use the new key and `confirmed` isn't given, it writes nothing and returns `{ needsConfirmation: { views } }` ([PROP-24]). It finds the property among `allProperties`, so a property flagged for a reserved key can still be renamed ([PROP-22]). `property.rename` turns the result into ADR 069's question. Undo ignores the empty step (`UndoStack.push`). N3: `createViewTx` takes `ViewInput & { pinned: boolean }`, so `pinned` is required and so no caller gets a default. `view.save` and `pinTaskAsViewTx` pass `true`, and the agent's `create_view` will pass what it was asked ([AGENT-13], added to `docs/spec/agent-api.md` with this unit; [VIEW-16] says the app's views start in the sidebar). `propertyByKey` (`packages/core/src/properties.ts`) is the one lookup by key, which the command also uses. Tests: `packages/core/src/operations/properties.test.ts` ([PROP-05], [PROP-24], [VIEW-16], [AGENT-13]); the app's side in `packages/core/src/commands/commands.test.ts` ([VIEW-16]).
 
-## Proposed (2026-10-11, unit e): how the remaining writes leave the count
+## How the remaining writes leave the count (2026-10-11, unit e)
 
-- Status: **proposed**, waiting for the owner. Nothing below is built.
+- Status: accepted (by owner, 2026-10-11, in conversation: "proceed as you proposed"), as written below.
 
 After unit (e), `tx-call-in-command` is 24. These are the writes, by command file:
 
@@ -71,6 +71,10 @@ None of these commands adds a rule of its own around the write: each `…Tx` alr
 3. Three units, one per area, each with its own review: (e2) views and the sidebar; (e3) properties, tags and settings; (e4) the Trash, import, indent/outdent and the row edit.
 
 **The alternative, which I don't recommend:** thin operations that call the `…Tx` functions. The count reaches zero sooner and nothing moves. But every write would then have two public names, and nothing would stop a tool from calling the `…Tx` one, which is the gap R-20 closes.
+
+### What makes the remaining writes leave the count
+
+- **Unit (e2), views and sidebar groups (2026-10-11).** `packages/core/src/operations/views.ts`: `createView`, `updateView`, `deleteView`, `setViewPinned`, `resetView`, `restoreBuiltinViews`, `createSidebarGroup` and `pinTaskAsView` were moved from `views.ts`, not wrapped, so there is one name per write. `checkView` moved with them, so every writer of a view passes the same check. The two order-key helpers (`nextViewOrder`, `nextSidebarGroupOrder`) stay in `views.ts`, where the `order-key-generation` debt is recorded, until R-49 gives order keys an owner. While moving, `view.pin`/`view.unpin` turned out to write the row directly (`tx.update('view', …)`), which the signature didn't count. They call `setViewPinned` now, and the signature also counts `tx.insert/update/upsert/upsertKnown(` in commands, with tests (`scripts/arch/arch.test.ts`). `tx-call-in-command` went from 24 to 16. Tests: `packages/core/src/operations/views.test.ts` ([VIEW-16], [VIEW-05]); the moved writes keep theirs in `packages/core/src/views.test.ts`, which now calls the operations.
 
 ## Sync impact
 

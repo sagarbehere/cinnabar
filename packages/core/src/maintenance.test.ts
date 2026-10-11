@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { maintenance } from './maintenance';
 import { createTestCore } from './testing';
 import { inTx } from './tasks';
-import { createViewTx, ensureBuiltinViews } from './views';
+import { ensureBuiltinViews } from './views';
+import { createView } from './operations/views';
 
 describe('maintenance (ADR 057)', () => {
   it('[TREE-09] [VIEW-02] on clean data the repairs write nothing', async () => {
@@ -20,7 +21,7 @@ describe('maintenance (ADR 057)', () => {
     const t = createTestCore();
     await ensureBuiltinViews(t.ctx);
     let old = '';
-    await inTx(t.ctx, async (tx) => void (old = await createViewTx(tx, t.ctx, await t.schema(), { pinned: true, name: 'Old built-in', filter: { all: [] } })));
+    await inTx(t.ctx, async (tx) => void (old = await createView(tx, t.ctx, await t.schema(), { pinned: true, name: 'Old built-in', filter: { all: [] } })));
     await t.storage.mutate([{ type: 'update', table: 'view', id: old, values: { is_builtin: 1 } }]); // as an older version wrote it
     expect((await maintenance(t.ctx)).retiredViews).toBe(1);
     expect((await maintenance(t.ctx)).retiredViews).toBe(0);

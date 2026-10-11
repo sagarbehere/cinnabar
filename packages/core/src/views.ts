@@ -92,7 +92,7 @@ export function seedFilter(seed: Pick<Seed, 'key' | 'filter'>): Filter {
 }
 
 /** The seed values for filter, display settings and drop rules ([VIEW-03]). */
-function seedSettings(seed: Seed): Row {
+export function seedSettings(seed: Seed): Row {
   return {
     filter: JSON.stringify(seedFilter(seed)),
     layout: 'list',
@@ -161,28 +161,6 @@ export async function getView(ctx: CoreContext, id: string): Promise<View> {
   return decodeView(row);
 }
 
-/** [VIEW-02] Any view can be deleted, built-in ones too (ADR 032); "Restore built-in views" brings those back. */
-export async function deleteViewTx(tx: Tx, ctx: CoreContext, id: string): Promise<void> {
-  await getView(ctx, id); // throws if it doesn't exist
-  await tx.update('view', id, { isDeleted: 1 });
-}
-
-/** [VIEW-02] Brings back every deleted built-in view as the app first made it, pinned. Returns how many. */
-export async function restoreBuiltinViewsTx(tx: Tx, ctx: CoreContext): Promise<number> {
-  const ids = BUILTIN_VIEWS.map((s) => builtinViewId(ctx, s.key));
-  const deleted = new Set(
-    (await ctx.storage.query<{ id: string }>({ sql: `SELECT id FROM view WHERE isDeleted = 1 AND id IN (${ids.map(() => '?').join(', ')})`, params: ids })).map((r) => r.id),
-  );
-  let n = 0;
-  for (const [i, seed] of BUILTIN_VIEWS.entries()) {
-    const id = ids[i] as string;
-    if (!deleted.has(id)) continue;
-    await tx.update('view', id, { name: seed.name, icon: seed.icon, ...seedSettings(seed), pinned: 1, sidebar_group_id: null, order_key: `a${i}`, is_builtin: 1, isDeleted: 0 });
-    n++;
-  }
-  return n;
-}
-
 /**
  * [VIEW-02] A view marked built-in whose seed the app no longer ships (e.g. This week, ADR 031)
  * becomes an ordinary view of yours: nothing is deleted behind your back. Cheap, so it runs whenever
@@ -196,13 +174,6 @@ export async function retireOldBuiltinViews(ctx: CoreContext): Promise<number> {
   });
   if (rows.length) await ctx.storage.mutate(rows.map(({ id }) => ({ type: 'update' as const, table: 'view' as const, id, values: { is_builtin: 0 } })));
   return rows.length;
-}
-
-/** [VIEW-03] Restores a built-in view's filter, display settings and drop rules. */
-export async function resetViewTx(tx: Tx, ctx: CoreContext, id: string): Promise<void> {
-  const seed = BUILTIN_VIEWS.find((s) => builtinViewId(ctx, s.key) === id);
-  if (!seed) throw new CoreError('Only built-in views can be reset to their defaults.');
-  await tx.update('view', id, seedSettings(seed));
 }
 
 /** [VIEW-06] Checks layout options against the layout. Returns a problem, or null. */
@@ -408,91 +379,23 @@ export function viewProblems(schema: Schema, view: Pick<View, 'filter' | 'sort' 
 /** [PROP-12] Views that refer to something that no longer exists are flagged, not changed. */
 export const viewNeedsRepair = (schema: Schema, view: View) => viewProblems(schema, view).length > 0;
 
-function checkView(schema: Schema, v: ViewInput): void {
-  if (!v.name.trim()) throw new CoreError('A view needs a name.');
-  const layout = v.layout ?? 'list';
-  if (layout !== 'list') throw new CoreError('Only the list layout is available for now; board and calendar come later.'); // [VIEW-07]
-  const problem = layoutProblem(layout, v.layout_opts ?? {}); // [VIEW-06]
-  if (problem) throw new CoreError(problem);
-  const problems = viewProblems(schema, {
-    filter: v.filter, sort: v.sort ?? { kind: 'manual' }, group_by: v.group_by ?? null, chip_props: v.chip_props ?? [], drop_rules: v.drop_rules ?? [],
-  });
-  if (problems.length) throw new CoreError(problems[0] as string);
-}
+// Order keys for a new view or sidebar group, last. They stay here until R-49 gives order keys one owner
+// (`packages/core/src/ordering.ts`), so the operations that create them don't copy the key code.
 
-async function nextViewOrder(ctx: CoreContext): Promise<string> {
+/** The order key of a new view: after every other. */
+export async function nextViewOrder(ctx: CoreContext): Promise<string> {
   const [row] = await ctx.storage.query<{ k: string | null }>({ sql: 'SELECT max(order_key) AS k FROM view WHERE isDeleted IS NOT 1', params: [] });
   return generateKeyBetween(row?.k ?? null, null);
 }
 
-/**
- * Creates a view. New views show the properties marked "show as chip" ([PROP-13]). `pinned` is
- * required: the app pins what it creates, the agent only when asked (N3, [AGENT-13], ADR 077).
- */
-export async function createViewTx(tx: Tx, ctx: CoreContext, schema: Schema, v: ViewInput & { pinned: boolean }): Promise<string> {
-  checkView(schema, v);
-  return tx.insert('view', {
-    name: v.name.trim(),
-    icon: v.icon ?? null,
-    color: null,
-    filter: JSON.stringify(v.filter),
-    layout: 'list',
-    layout_opts: JSON.stringify(v.layout_opts ?? {}),
-    sort: JSON.stringify(v.sort ?? { kind: 'manual' }),
-    group_by: JSON.stringify(v.group_by ?? null),
-    hierarchy_mode: v.hierarchy_mode ?? 'context',
-    chip_props: JSON.stringify(v.chip_props ?? schema.properties.filter((p) => p.show_as_chip).map((p) => p.key)),
-    drop_rules: JSON.stringify(v.drop_rules ?? []),
-    pinned: v.pinned ? 1 : 0,
-    sidebar_group_id: v.sidebar_group_id ?? null,
-    order_key: await nextViewOrder(ctx),
-    is_builtin: 0,
-  });
-}
-
-/** Saves an edited view (built-in views too: they can be edited, not deleted). */
-export async function updateViewTx(tx: Tx, ctx: CoreContext, schema: Schema, id: string, v: ViewInput): Promise<void> {
-  await getView(ctx, id);
-  checkView(schema, v);
-  await tx.update('view', id, {
-    name: v.name.trim(),
-    ...(v.icon !== undefined ? { icon: v.icon } : {}),
-    filter: JSON.stringify(v.filter),
-    layout: 'list',
-    layout_opts: JSON.stringify(v.layout_opts ?? {}),
-    sort: JSON.stringify(v.sort ?? { kind: 'manual' }),
-    group_by: JSON.stringify(v.group_by ?? null),
-    hierarchy_mode: v.hierarchy_mode ?? 'context',
-    chip_props: JSON.stringify(v.chip_props ?? []),
-    drop_rules: JSON.stringify(v.drop_rules ?? []),
-    ...(v.sidebar_group_id !== undefined ? { sidebar_group_id: v.sidebar_group_id } : {}),
-    ...(v.pinned !== undefined ? { pinned: v.pinned ? 1 : 0 } : {}),
-  });
-}
+/** The order key of a new sidebar group: after every other. */
+export const nextSidebarGroupOrder = async (ctx: CoreContext): Promise<string> =>
+  generateKeyBetween((await loadSidebarGroups(ctx)).at(-1)?.order_key ?? null, null);
 
 export type SidebarGroupRow = { id: string; name: string; order_key: string } & Record<string, string>;
 
 export async function loadSidebarGroups(ctx: CoreContext): Promise<SidebarGroupRow[]> {
   return ctx.storage.query<SidebarGroupRow>({ sql: 'SELECT id, name, order_key FROM sidebar_group WHERE isDeleted IS NOT 1 ORDER BY order_key, id', params: [] });
-}
-
-export async function createSidebarGroupTx(tx: Tx, ctx: CoreContext, name: string): Promise<string> {
-  if (!name.trim()) throw new CoreError('A group needs a name.');
-  const groups = await loadSidebarGroups(ctx);
-  return tx.insert('sidebar_group', { name: name.trim(), order_key: generateKeyBetween(groups.at(-1)?.order_key ?? null, null) });
-}
-
-/** [VIEW-05] "Pin as view": a view of the open tasks in the task's subtree, named after it, in the chosen group. */
-export async function pinTaskAsViewTx(tx: Tx, ctx: CoreContext, schema: Schema, taskId: string, groupId: string | null): Promise<string> {
-  const [task] = await ctx.storage.query<{ title: string }>({ sql: 'SELECT title FROM task WHERE id = ? AND isDeleted IS NOT 1', params: [taskId] });
-  if (!task) throw new CoreError('That task doesn’t exist.');
-  return createViewTx(tx, ctx, schema, {
-    name: task.title,
-    icon: 'project',
-    filter: { all: [seedFilter({ key: 'pinned', filter: 'open' }), { under: taskId }] },
-    group_by: null,
-    sidebar_group_id: groupId, pinned: true,
-  });
 }
 
 /**

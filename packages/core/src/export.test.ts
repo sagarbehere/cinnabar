@@ -10,7 +10,8 @@ import { getTask, loadSchema, queryTasks } from './query';
 import { setWeekStartTx } from './settings';
 import { inTx } from './tasks';
 import { addMockProperties, createTestCore, liveTasks, optionId, testClock } from './testing';
-import { builtinViewId, ensureBuiltinViews, getView, updateViewTx } from './views';
+import { builtinViewId, ensureBuiltinViews, getView, } from './views';
+import { updateView } from './operations/views';
 
 const registry = createDefaultRegistry();
 /** Imports through the `data.import` command, the one write path (ADR 063); resolves to what it reports. */
@@ -94,7 +95,7 @@ describe('export and import', () => {
     const inbox = builtinViewId(source.ctx, 'inbox');
     const s = await source.schema();
     const view = (await getView(source.ctx, inbox))!;
-    await inTx(source.ctx, (tx) => updateViewTx(tx, source.ctx, s, inbox, { ...view, group_by: groupingOf(view), name: 'Capture' }));
+    await inTx(source.ctx, (tx) => updateView(tx, source.ctx, s, { id: inbox, view: { ...view, group_by: groupingOf(view), name: 'Capture' } }));
     await source.task({ title: 'Old task' });
     const file = await exportData(source.ctx);
 

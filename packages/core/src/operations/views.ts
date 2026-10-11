@@ -1,0 +1,120 @@
+// Domain operations on views and sidebar groups, addressed by id (ADR 077). Each runs inside the
+// caller's transaction, so a command stays one undo step. What a view may be is checked here for
+// every writer: the app's editor, the agent and an import all pass through `checkView`.
+import { CoreError, type CoreContext } from '../context';
+import type { Schema } from '../query';
+import type { Tx } from '../tx';
+import {
+  BUILTIN_VIEWS, builtinViewId, getView, layoutProblem, nextSidebarGroupOrder, nextViewOrder, seedFilter, seedSettings, viewProblems, type ViewInput,
+} from '../views';
+
+function checkView(schema: Schema, v: ViewInput): void {
+  if (!v.name.trim()) throw new CoreError('A view needs a name.');
+  const layout = v.layout ?? 'list';
+  if (layout !== 'list') throw new CoreError('Only the list layout is available for now; board and calendar come later.'); // [VIEW-07]
+  const problem = layoutProblem(layout, v.layout_opts ?? {}); // [VIEW-06]
+  if (problem) throw new CoreError(problem);
+  const problems = viewProblems(schema, {
+    filter: v.filter, sort: v.sort ?? { kind: 'manual' }, group_by: v.group_by ?? null, chip_props: v.chip_props ?? [], drop_rules: v.drop_rules ?? [],
+  });
+  if (problems.length) throw new CoreError(problems[0] as string);
+}
+
+/** The display columns a view's input sets, as stored ([VIEW-05]–[VIEW-07]). */
+const viewColumns = (v: ViewInput, chips: readonly string[]) => ({
+  name: v.name.trim(),
+  filter: JSON.stringify(v.filter),
+  layout: 'list',
+  layout_opts: JSON.stringify(v.layout_opts ?? {}),
+  sort: JSON.stringify(v.sort ?? { kind: 'manual' }),
+  group_by: JSON.stringify(v.group_by ?? null),
+  hierarchy_mode: v.hierarchy_mode ?? 'context',
+  chip_props: JSON.stringify(v.chip_props ?? chips),
+  drop_rules: JSON.stringify(v.drop_rules ?? []),
+});
+
+/**
+ * Creates a view. New views show the properties marked "show as chip" ([PROP-13]). `pinned` is
+ * required: the app pins what it creates, the agent only when asked (N3, [AGENT-13]).
+ */
+export async function createView(tx: Tx, ctx: CoreContext, schema: Schema, input: ViewInput & { pinned: boolean }): Promise<string> {
+  checkView(schema, input);
+  return tx.insert('view', {
+    ...viewColumns(input, schema.properties.filter((p) => p.show_as_chip).map((p) => p.key)),
+    icon: input.icon ?? null,
+    color: null,
+    pinned: input.pinned ? 1 : 0,
+    sidebar_group_id: input.sidebar_group_id ?? null,
+    order_key: await nextViewOrder(ctx),
+    is_builtin: 0,
+  });
+}
+
+/** Saves an edited view (built-in views too: they can be edited, not deleted). */
+export async function updateView(tx: Tx, ctx: CoreContext, schema: Schema, input: { id: string; view: ViewInput }): Promise<void> {
+  const { id, view: v } = input;
+  await getView(ctx, id);
+  checkView(schema, v);
+  await tx.update('view', id, {
+    ...viewColumns(v, []),
+    ...(v.icon !== undefined ? { icon: v.icon } : {}),
+    ...(v.sidebar_group_id !== undefined ? { sidebar_group_id: v.sidebar_group_id } : {}),
+    ...(v.pinned !== undefined ? { pinned: v.pinned ? 1 : 0 } : {}),
+  });
+}
+
+/** [VIEW-02] Any view can be deleted, built-in ones too (ADR 032); "Restore built-in views" brings those back. */
+export async function deleteView(tx: Tx, ctx: CoreContext, input: { id: string }): Promise<void> {
+  await getView(ctx, input.id); // throws if it doesn't exist
+  await tx.update('view', input.id, { isDeleted: 1 });
+}
+
+/** [VIEW-16] Puts a view in the sidebar, or takes it out; built-in views too. */
+export async function setViewPinned(tx: Tx, ctx: CoreContext, input: { id: string; pinned: boolean }): Promise<void> {
+  await getView(ctx, input.id);
+  await tx.update('view', input.id, { pinned: input.pinned ? 1 : 0 });
+}
+
+/** [VIEW-03] Restores a built-in view's filter, display settings and drop rules. */
+export async function resetView(tx: Tx, ctx: CoreContext, input: { id: string }): Promise<void> {
+  const seed = BUILTIN_VIEWS.find((s) => builtinViewId(ctx, s.key) === input.id);
+  if (!seed) throw new CoreError('Only built-in views can be reset to their defaults.');
+  await tx.update('view', input.id, seedSettings(seed));
+}
+
+/** [VIEW-02] Brings back every deleted built-in view as the app first made it, pinned. Returns how many. */
+export async function restoreBuiltinViews(tx: Tx, ctx: CoreContext): Promise<number> {
+  const ids = BUILTIN_VIEWS.map((s) => builtinViewId(ctx, s.key));
+  const deleted = new Set(
+    (await ctx.storage.query<{ id: string }>({ sql: `SELECT id FROM view WHERE isDeleted = 1 AND id IN (${ids.map(() => '?').join(', ')})`, params: ids })).map((r) => r.id),
+  );
+  let n = 0;
+  for (const [i, seed] of BUILTIN_VIEWS.entries()) {
+    const id = ids[i] as string;
+    if (!deleted.has(id)) continue;
+    await tx.update('view', id, { name: seed.name, icon: seed.icon, ...seedSettings(seed), pinned: 1, sidebar_group_id: null, order_key: `a${i}`, is_builtin: 1, isDeleted: 0 });
+    n++;
+  }
+  return n;
+}
+
+/** A sidebar group, last in the sidebar. */
+export async function createSidebarGroup(tx: Tx, ctx: CoreContext, input: { name: string }): Promise<string> {
+  if (!input.name.trim()) throw new CoreError('A group needs a name.');
+  return tx.insert('sidebar_group', { name: input.name.trim(), order_key: await nextSidebarGroupOrder(ctx) });
+}
+
+/** [VIEW-05] "Pin as view": a view of the open tasks in the task's subtree, named after it, in the chosen group, pinned. */
+export async function pinTaskAsView(tx: Tx, ctx: CoreContext, schema: Schema, input: { taskId: string; groupId: string | null }): Promise<string> {
+  const { taskId, groupId } = input;
+  const [task] = await ctx.storage.query<{ title: string }>({ sql: 'SELECT title FROM task WHERE id = ? AND isDeleted IS NOT 1', params: [taskId] });
+  if (!task) throw new CoreError('That task doesn’t exist.');
+  return createView(tx, ctx, schema, {
+    name: task.title,
+    icon: 'project',
+    filter: { all: [seedFilter({ key: 'pinned', filter: 'open' }), { under: taskId }] },
+    group_by: null,
+    sidebar_group_id: groupId,
+    pinned: true,
+  });
+}

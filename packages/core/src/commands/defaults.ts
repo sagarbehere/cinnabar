@@ -1,10 +1,8 @@
 // The default commands and keymap (docs/spec/commands.md → Default keymap, [CMD-07]).
 import { builtinName, type FlagField } from '@cinnabar/filter';
 import { plural } from '../plural';
-import {
-  createSidebarGroupTx, createViewTx, deleteViewTx, getView, isDropTarget, loadViews,
-  pinTaskAsViewTx, resetViewTx, restoreBuiltinViewsTx, updateViewTx, type View, type ViewInput,
-} from '../views';
+import { getView, isDropTarget, loadViews, type View, type ViewInput } from '../views';
+import { createSidebarGroup, createView, deleteView, pinTaskAsView, resetView, restoreBuiltinViews, setViewPinned, updateView } from '../operations/views';
 import { exportData } from '../export';
 import {
   changeOption, changeTags, completeTasks, createTask, deleteTasks, moveTasks, moveToView, reopenTasks, updateTask,
@@ -344,8 +342,8 @@ export function createDefaultRegistry(): CommandRegistry {
       const schema = await ctx.schema();
       let created = '';
       await undoable(ctx, id ? 'Edit view' : 'New view', async (tx) => {
-        if (id) await updateViewTx(tx, ctx.core, schema, id, view);
-        else created = await createViewTx(tx, ctx.core, schema, { ...view, pinned: true }); // the app pins what it creates (N3)
+        if (id) await updateView(tx, ctx.core, schema, { id, view });
+        else created = await createView(tx, ctx.core, schema, { ...view, pinned: true }); // the app pins what it creates (N3)
       });
       if (created) ctx.notify({ type: 'created', id: created });
     },
@@ -354,34 +352,32 @@ export function createDefaultRegistry(): CommandRegistry {
     id: 'view.delete',
     title: 'Delete view',
     when: (ctx) => ctx.view !== undefined, // [VIEW-02] built-in ones too
-    run: (ctx) => undoable(ctx, 'Delete view', (tx) => deleteViewTx(tx, ctx.core, (ctx.view as View).id)),
+    run: (ctx) => undoable(ctx, 'Delete view', (tx) => deleteView(tx, ctx.core, { id: (ctx.view as View).id })),
   });
   add({
     id: 'view.reset',
     title: 'Reset view to default',
     when: (ctx) => ctx.view?.is_builtin === true,
-    run: (ctx) => undoable(ctx, 'Reset view', (tx) => resetViewTx(tx, ctx.core, (ctx.view as View).id)),
+    run: (ctx) => undoable(ctx, 'Reset view', (tx) => resetView(tx, ctx.core, { id: (ctx.view as View).id })),
   });
   add({
     id: 'view.restoreBuiltins',
     title: 'Restore built-in views',
     // [VIEW-02] Brings back deleted built-in views as the app first made them.
-    run: (ctx) => undoable(ctx, 'Restore built-in views', async (tx) => {
-      await restoreBuiltinViewsTx(tx, ctx.core);
-    }),
+    run: (ctx) => undoable(ctx, 'Restore built-in views', async (tx) => void (await restoreBuiltinViews(tx, ctx.core))),
   });
   // [VIEW-16] Take a view out of the sidebar, or put it back.
   add({
     id: 'view.unpin',
     title: 'Unpin from sidebar',
     when: (ctx) => ctx.view !== undefined && ctx.view.pinned,
-    run: (ctx) => undoable(ctx, 'Unpin view', (tx) => tx.update('view', (ctx.view as View).id, { pinned: 0 })),
+    run: (ctx) => undoable(ctx, 'Unpin view', (tx) => setViewPinned(tx, ctx.core, { id: (ctx.view as View).id, pinned: false })),
   });
   add({
     id: 'view.pin',
     title: 'Pin to sidebar',
     when: (ctx) => ctx.view !== undefined && !ctx.view.pinned,
-    run: (ctx) => undoable(ctx, 'Pin view', (tx) => tx.update('view', (ctx.view as View).id, { pinned: 1 })),
+    run: (ctx) => undoable(ctx, 'Pin view', (tx) => setViewPinned(tx, ctx.core, { id: (ctx.view as View).id, pinned: true })),
   });
   add<{ groupId: string | null } | { newGroup: string } | undefined>({
     id: 'task.pinAsView',
@@ -393,8 +389,8 @@ export function createDefaultRegistry(): CommandRegistry {
       const schema = await ctx.schema();
       let id = '';
       await undoable(ctx, 'Pin as view', async (tx) => {
-        const groupId = 'newGroup' in args ? await createSidebarGroupTx(tx, ctx.core, args.newGroup) : args.groupId;
-        id = await pinTaskAsViewTx(tx, ctx.core, schema, ctx.selection[0] as string, groupId);
+        const groupId = 'newGroup' in args ? await createSidebarGroup(tx, ctx.core, { name: args.newGroup }) : args.groupId;
+        id = await pinTaskAsView(tx, ctx.core, schema, { taskId: ctx.selection[0] as string, groupId });
       });
       ctx.notify({ type: 'created', id });
     },
@@ -403,7 +399,7 @@ export function createDefaultRegistry(): CommandRegistry {
     id: 'group.create',
     title: 'New sidebar group',
     palette: false,
-    run: (ctx, { name }) => undoable(ctx, 'New group', async (tx) => void (await createSidebarGroupTx(tx, ctx.core, name))),
+    run: (ctx, { name }) => undoable(ctx, 'New group', async (tx) => void (await createSidebarGroup(tx, ctx.core, { name }))),
   });
   add<{ taskIds: string[]; targetId: string; placement: DropPlacement }>({
     id: 'task.dropOnTask',

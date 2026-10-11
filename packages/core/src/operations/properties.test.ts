@@ -3,8 +3,9 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { inTx } from '../tasks';
 import { addMockProperties, createTestCore, type TestCore } from '../testing';
 import { deletePropertyTx } from '../properties';
-import { createViewTx, getView, viewNeedsRepair } from '../views';
+import { getView, viewNeedsRepair } from '../views';
 import { renamePropertyKey, type RenamedKey } from './properties';
+import { createView } from './views';
 
 let t: TestCore;
 beforeEach(async () => {
@@ -29,7 +30,7 @@ describe('renamePropertyKey (ADR 077 unit e)', () => {
 
   it('[PROP-24] onto a key views use: nothing is written and the views are named; confirmed, it renames and they read this property', async () => {
     let viewId = '';
-    await inTx(t.ctx, async (tx) => void (viewId = await createViewTx(tx, t.ctx, await t.schema(), { name: 'Long ones', filter: { sql: 'estimate > 30' }, chip_props: [], pinned: true })));
+    await inTx(t.ctx, async (tx) => void (viewId = await createView(tx, t.ctx, await t.schema(), { name: 'Long ones', filter: { sql: 'estimate > 30' }, chip_props: [], pinned: true })));
     await inTx(t.ctx, async (tx) => deletePropertyTx(tx, t.ctx, await t.schema(), 'estimate'));
     expect(await rename('energy', 'estimate')).toEqual({ needsConfirmation: { views: ['Long ones'] } });
     expect(await keys()).toContain('energy');
@@ -43,7 +44,7 @@ describe('creating a view (N3, ADR 077 unit e)', () => {
   it('[VIEW-16] [AGENT-13] a new view is pinned only when the caller says so', async () => {
     const make = async (name: string, pinned: boolean) => {
       let id = '';
-      await inTx(t.ctx, async (tx) => void (id = await createViewTx(tx, t.ctx, await t.schema(), { name, filter: { all: [] }, pinned })));
+      await inTx(t.ctx, async (tx) => void (id = await createView(tx, t.ctx, await t.schema(), { name, filter: { all: [] }, pinned })));
       return (await getView(t.ctx, id)).pinned;
     };
     expect([await make('Pinned', true), await make('Not pinned', false)]).toEqual([true, false]);

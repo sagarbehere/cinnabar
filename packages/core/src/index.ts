@@ -32,6 +32,8 @@ export * from './tasks';
 export * from './tx';
 export * from './views';
 export * from './operations/tasks';
+export * from './operations/views';
+export * from './operations/properties';
 export * from './drop-rules';
 export * from './view-counts';
 export * from './placement';

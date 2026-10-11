@@ -112,9 +112,11 @@ describe('ownership signatures (ADR 046)', () => {
       "import { createTaskTx, setFlagTx } from '../tasks';",
       'await inTx(ctx.core, (tx) => work(tx));',
       'made = await createTask(tx, ctx.core, schema, input);',
-      'const TxCount = 1; tx.update(x);',
+      'const TxCount = 1; undo.update(x); ctx.tx;',
+      "(tx) => tx.update('view', id, { pinned: 0 })", // a row written directly, around every operation (ADR 077 unit e2)
+      'tx.upsertKnown(table, id, values, row);',
     ].join('\n');
-    expect(scanFile('packages/core/src/commands/defaults.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
+    expect(scanFile('packages/core/src/commands/defaults.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 7, 8]);
     expect(scanFile('packages/core/src/operations/tasks.ts', text, sig).hits).toEqual([]);
     expect(signaturesFor('packages/core/src/commands/defaults.test.ts', sig)).toEqual([]);
   });

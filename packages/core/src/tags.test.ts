@@ -7,7 +7,8 @@ import { loadSchema } from './query';
 import { deleteTagTx, rankTags, renameTagTx, splitTags, tagChoices, tagsToAdd, tagUsage, viewsMentioningTag } from './tags';
 import { addTagTx, deleteTaskTx, inTx, tagsOf, taskTagId } from './tasks';
 import { createTestCore, type TestCore } from './testing';
-import { createViewTx, ensureBuiltinViews } from './views';
+import { ensureBuiltinViews } from './views';
+import { createView } from './operations/views';
 
 /** A tag made before [DATA-38], written the way the app used to write it. */
 const legacyTag = (t: TestCore, taskId: string, tag: string) =>
@@ -168,10 +169,10 @@ describe('Settings → Tags', () => {
       return r.filter;
     };
     await inTx(t.ctx, async (tx) => {
-      await createViewTx(tx, t.ctx, s, { ...base, name: 'Work', filter: f('#work & open'), drop_rules: [] });
-      await createViewTx(tx, t.ctx, s, { ...base, name: 'Either', filter: f('tags has_any [calls, work]'), drop_rules: [] });
-      await createViewTx(tx, t.ctx, s, { ...base, name: 'Filing', filter: f('open'), drop_rules: [{ field: 'tags', action: 'add', value: 'work' }] });
-      await createViewTx(tx, t.ctx, s, { ...base, name: 'Titles', filter: f('title contains "work"'), drop_rules: [] });
+      await createView(tx, t.ctx, s, { ...base, name: 'Work', filter: f('#work & open'), drop_rules: [] });
+      await createView(tx, t.ctx, s, { ...base, name: 'Either', filter: f('tags has_any [calls, work]'), drop_rules: [] });
+      await createView(tx, t.ctx, s, { ...base, name: 'Filing', filter: f('open'), drop_rules: [{ field: 'tags', action: 'add', value: 'work' }] });
+      await createView(tx, t.ctx, s, { ...base, name: 'Titles', filter: f('title contains "work"'), drop_rules: [] });
     });
     expect((await viewsMentioningTag(t.ctx, 'work')).map((v) => v.name).sort()).toEqual(['Either', 'Filing', 'Work']);
     await t.task({ title: 'a', tags: ['work'] });

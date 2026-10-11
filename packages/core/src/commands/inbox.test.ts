@@ -6,10 +6,11 @@ import { loadSchema, queryTasks } from '../query';
 import { inTx, setPropertyTx } from '../tasks';
 import { addMockProperties, createTestCore, readTask, type TestCore } from '../testing';
 import { blankTaskRow, planViewRules } from '../drop-rules';
-import { applyChangesTx, builtinViewId, createViewTx, ensureBuiltinViews, getView } from '../views';
+import { applyChangesTx, builtinViewId, ensureBuiltinViews, getView } from '../views';
 import { createDefaultRegistry } from './defaults';
 import type { CommandContext, CommandEvent, UiActions } from './registry';
 import { UndoStack } from './undo';
+import { createView } from '../operations/views';
 
 let t: TestCore;
 let ctx: CommandContext;
@@ -167,7 +168,7 @@ describe('leaving the Inbox through fields', () => {
 
   it('[CMD-20] a new task in a view that can’t hold tasks goes to the Inbox, and says so', async () => {
     let id = '';
-    await inTx(t.ctx, async (tx) => void (id = await createViewTx(tx, t.ctx, await t.schema(), { pinned: true, name: 'Mentions the bank', filter: parseText('open & title contains "bank"') })));
+    await inTx(t.ctx, async (tx) => void (id = await createView(tx, t.ctx, await t.schema(), { pinned: true, name: 'Mentions the bank', filter: parseText('open & title contains "bank"') })));
     const byTitle = await getView(t.ctx, id);
     await run('task.new', { title: 'Call the plumber' }, { view: byTitle });
     expect(await inInbox(lastCreated().id)).toBe(true);
@@ -177,7 +178,7 @@ describe('leaving the Inbox through fields', () => {
 
   it('[CMD-20] [CMD-22] so does N on a top-level task there (it used to skip the Inbox)', async () => {
     let id = '';
-    await inTx(t.ctx, async (tx) => void (id = await createViewTx(tx, t.ctx, await t.schema(), { pinned: true, name: 'Mentions the bank', filter: parseText('open & title contains "bank"') })));
+    await inTx(t.ctx, async (tx) => void (id = await createView(tx, t.ctx, await t.schema(), { pinned: true, name: 'Mentions the bank', filter: parseText('open & title contains "bank"') })));
     const first = await t.task({ title: 'Pay the bank' });
     await run('task.newBelow', { title: 'Call the bank' }, { view: await getView(t.ctx, id), selection: [first] });
     expect(await inInbox(lastCreated().id)).toBe(true);

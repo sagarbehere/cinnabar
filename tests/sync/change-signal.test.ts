@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { inTx, updateTaskTx } from '../../packages/core/src/tasks';
+import { createSidebarGroup } from '../../packages/core/src/operations/views';
 import { readTask, type TestCore } from '../../packages/core/src/testing';
-import { createSidebarGroupTx } from '../../packages/core/src/views';
 import { createReplicas, type Replicas } from './harness';
 
 // [SYNC-03] ADR 057: the storage tells the app about every change that arrives by sync, whatever
@@ -45,7 +45,7 @@ describe('the change signal under sync', () => {
     const phone = sync.devices.iphone as TestCore;
     const seen = changesOn(mac);
     await mac.storage.query({ sql: 'SELECT 1', params: [] });
-    await inTx(phone.ctx, (tx) => createSidebarGroupTx(tx, phone.ctx, 'Work'));
+    await inTx(phone.ctx, (tx) => createSidebarGroup(tx, phone.ctx, { name: 'Work' }));
     await sync.settled();
     await vi.waitFor(() => expect(seen.count()).toBeGreaterThan(0)); // the signal may lag the rows, as above
   });

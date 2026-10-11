@@ -17,6 +17,16 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-11: ADR 077 unit (e2), the view writes move to operations (R-20)
+
+- **Issue:** `view.pin` and `view.unpin` wrote the view row directly (`tx.update('view', id, { pinned })`) with no check that the view exists. The `tx-call-in-command` signature counted only `…Tx(` calls, so these two never showed in the count the unit was meant to bring to zero.
+  - **Class:** a guard pattern narrower than the class it stands for: it matched the usual spelling of a write (a `…Tx` function) and not the write itself.
+  - **Guidance change:** `setViewPinned` in `operations/views.ts`, and the signature also counts `tx.insert/update/upsert/upsertKnown(` in commands, with a test line for each. Habit, as in the R-15 unit 5 entry: a signature's test lists every way of doing the thing it guards, not only the way the code at hand did it.
+- **Issue:** moving `nextViewOrder` and the sidebar group's key into the new module tripped `order-key-generation`, which the old file had only through its baseline.
+  - **Class:** none new: code moved into a new file meets every rule (§6).
+  - **Guidance change:** none. The two helpers stay in `views.ts`, exported, until R-49 builds `ordering.ts`; building that now would settle Q26's jitter early.
+- **Commit:** this unit's commit (ADR 077 unit e2).
+
 ## 2026-10-11: ADR 077 unit (e), renaming a key and pinning a new view (R-20)
 
 - **Issue:** "a view made in the app starts in the sidebar" was nowhere in the spec. It lived only in `createViewTx`'s default (`pinned === false ? 0 : 1`), so a caller that left `pinned` out, as the agent would, pinned a view on every device's shared sidebar (N3). Making the field required showed 31 callers, all tests but two, that had relied on the default without saying so.

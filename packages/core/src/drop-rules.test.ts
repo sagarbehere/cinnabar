@@ -4,8 +4,9 @@ import { blankTaskRow, dropPreview, dropRuleSamples, newTaskPlan, newTaskRules, 
 import { inTx } from './tasks';
 import { addMockProperties, createTestCore, optionId, type TestCore } from './testing';
 import {
-  builtinViewId, createTaskInViewTx, createViewTx, ensureBuiltinViews, getView, isDropTarget, loadViews, updateViewTx, viewNeedsRepair, viewProblems, type View,
+  builtinViewId, createTaskInViewTx, ensureBuiltinViews, getView, isDropTarget, loadViews, viewNeedsRepair, viewProblems, type View,
 } from './views';
+import { createView, updateView } from './operations/views';
 
 let t: TestCore;
 beforeEach(async () => {
@@ -101,16 +102,16 @@ describe('[DROP-06] what a view’s rule may be (ADR 076)', () => {
     const s = await t.schema();
     for (const [rule, problem] of BAD) {
       const input = { name: 'Odd', filter: { all: [] }, drop_rules: [rule] };
-      await expect(inTx(t.ctx, async (tx) => void (await createViewTx(tx, t.ctx, s, { ...input, pinned: true })))).rejects.toThrow(problem);
+      await expect(inTx(t.ctx, async (tx) => void (await createView(tx, t.ctx, s, { ...input, pinned: true })))).rejects.toThrow(problem);
       const today = await getView(t.ctx, builtinViewId(t.ctx, 'today'));
-      await expect(inTx(t.ctx, (tx) => updateViewTx(tx, t.ctx, s, today.id, { name: today.name, filter: today.filter, drop_rules: [rule] }))).rejects.toThrow(problem);
+      await expect(inTx(t.ctx, (tx) => updateView(tx, t.ctx, s, { id: today.id, view: { name: today.name, filter: today.filter, drop_rules: [rule] } }))).rejects.toThrow(problem);
     }
     for (const v of await loadViews(t.ctx)) expect(viewProblems(s, v), v.name).toEqual([]);
     const fine: DropRule[] = [
       { field: 'priority', action: 'set', value: optionId(s, 'priority', 'P1') }, { field: 'do_date', action: 'set', value: { rel: { offsetDays: -2 } } },
       { field: 'deadline', action: 'set_if_empty', value: '2026-10-15' }, { field: 'tags', action: 'add', value: 'work' }, { field: 'someday', action: 'clear' },
     ];
-    await inTx(t.ctx, async (tx) => void (await createViewTx(tx, t.ctx, s, { pinned: true, name: 'Fine', filter: { all: [] }, drop_rules: fine })));
+    await inTx(t.ctx, async (tx) => void (await createView(tx, t.ctx, s, { pinned: true, name: 'Fine', filter: { all: [] }, drop_rules: fine })));
   });
 
   it('[DROP-06] [PROP-12] a stored view with such a rule needs repair, with the rule’s problem', async () => {

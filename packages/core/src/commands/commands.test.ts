@@ -6,11 +6,12 @@ import { SCHEMA } from '@cinnabar/storage';
 import { addMockProperties, childTitles, testCore, liveTasks, optionId, taskByTitle, type TestCore } from '../testing';
 import { parseFilter, type Filter } from '@cinnabar/filter';
 import { parseQuickEntry } from '../quick-entry';
-import { builtinViewId, createViewTx, ensureBuiltinViews, getView, loadViews, pinTaskAsViewTx, viewBranch, viewNeedsRepair, type View } from '../views';
+import { builtinViewId, ensureBuiltinViews, getView, loadViews, viewBranch, viewNeedsRepair, type View } from '../views';
 import { inTx, listTrash } from '../tasks';
 import { createDefaultRegistry, moveToTargets } from './defaults';
 import { CommandRegistry, formatKeys, type CommandContext, type UiActions } from './registry';
 import { UndoStack } from './undo';
+import { createView, pinTaskAsView } from '../operations/views';
 
 const byTitle = (a: Record<string, unknown>, b: Record<string, unknown>) => String(a.title).localeCompare(String(b.title));
 
@@ -198,7 +199,7 @@ describe('renaming onto a key views still use (ADR 069)', () => {
     await addMockProperties(t);
     let viewId = '';
     await inTx(t.ctx, async (tx) => {
-      viewId = await createViewTx(tx, t.ctx, await t.schema(), { pinned: true, name: 'Long ones', filter: { sql: 'estimate > 30' }, chip_props: [] });
+      viewId = await createView(tx, t.ctx, await t.schema(), { pinned: true, name: 'Long ones', filter: { sql: 'estimate > 30' }, chip_props: [] });
     });
     await run('property.delete', { key: 'estimate' });
     expect(viewNeedsRepair(await t.schema(), await getView(t.ctx, viewId))).toBe(true);
@@ -247,7 +248,7 @@ describe('a view of a finished branch (ADR 044)', () => {
     const trip = await t.task({ title: 'Plan trip' });
     await t.task({ title: 'Book flights', parentId: trip });
     let viewId = '';
-    await inTx(t.ctx, async (tx) => void (viewId = await pinTaskAsViewTx(tx, t.ctx, await t.schema(), trip, null)));
+    await inTx(t.ctx, async (tx) => void (viewId = await pinTaskAsView(tx, t.ctx, await t.schema(), { taskId: trip, groupId: null })));
     const branch = async () => viewBranch(await t.schema(), (await getView(t.ctx, viewId))!);
     const repair = async () => viewNeedsRepair(await t.schema(), (await getView(t.ctx, viewId))!);
     expect(await branch()).toEqual({ id: trip, state: 'open', title: 'Plan trip' });
@@ -329,7 +330,7 @@ describe('task commands', () => {
     await inTx(t.ctx, async (tx) => {
       const filter = parseFilter('priority = P2 & #work', schema.filter);
       if (!filter.ok) throw new Error('bad filter');
-      viewId = await createViewTx(tx, t.ctx, schema, { pinned: true, name: 'P2 work', filter: filter.filter });
+      viewId = await createView(tx, t.ctx, schema, { pinned: true, name: 'P2 work', filter: filter.filter });
     });
     const p1 = values('Fix gutter priority P1 #home');
     await run('task.new', { title: p1.title, values: p1.values }, { view: (await getView(t.ctx, viewId)) as View });
@@ -492,7 +493,7 @@ describe('task commands', () => {
     // Made as the app makes a view (pattern G): an id the stand-in accepted wasn't one Evolu would.
     let deadlines = '';
     await inTx(t.ctx, async (tx) => {
-      deadlines = await createViewTx(tx, t.ctx, await t.schema(), { pinned: true, name: 'Deadlines ≤ 7 days', filter: { field: 'deadline', op: 'within', value: { rel: { nextDays: 7 } } } as Filter });
+      deadlines = await createView(tx, t.ctx, await t.schema(), { pinned: true, name: 'Deadlines ≤ 7 days', filter: { field: 'deadline', op: 'within', value: { rel: { nextDays: 7 } } } as Filter });
     });
     const targets = await moveToTargets({ ...ctx, selection: [x] });
     expect(targets.tasks.map((r) => r.title)).toEqual(['Project']);
@@ -513,7 +514,7 @@ describe('view commands', () => {
     expect((await getView(t.ctx, created.id)).pinned).toBe(true);
     const task = await t.task({ title: 'Garden' });
     let pinned = '';
-    await inTx(t.ctx, async (tx) => void (pinned = await pinTaskAsViewTx(tx, t.ctx, await t.schema(), task, null)));
+    await inTx(t.ctx, async (tx) => void (pinned = await pinTaskAsView(tx, t.ctx, await t.schema(), { taskId: task, groupId: null })));
     expect((await getView(t.ctx, pinned)).pinned).toBe(true);
   });
 
@@ -521,7 +522,7 @@ describe('view commands', () => {
     const task = await t.task({ title: 'Garden' });
     let id = '';
     await inTx(t.ctx, async (tx) => {
-      id = await pinTaskAsViewTx(tx, t.ctx, await t.schema(), task, null);
+      id = await pinTaskAsView(tx, t.ctx, await t.schema(), { taskId: task, groupId: null });
     });
     const ids = async (v: View) => registry.available({ ...ctx, view: v }).map((c) => c.id);
     expect(await ids(await getView(t.ctx, id))).toEqual(expect.arrayContaining(['view.unpin', 'view.delete', 'view.edit']));

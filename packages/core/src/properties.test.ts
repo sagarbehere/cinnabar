@@ -7,7 +7,8 @@ import { getTask, queryTasks } from './query';
 import { formatValue, parseValue } from './values';
 import { createPropertyTx, inTx } from './tasks';
 import { addMockProperties, createTestCore, optionId, storedRows, type TestCore } from './testing';
-import { createViewTx, getView, loadViews, viewNeedsRepair, viewProblems } from './views';
+import { getView, loadViews, viewNeedsRepair, viewProblems } from './views';
+import { createView } from './operations/views';
 
 async function setup() {
   const t = createTestCore();
@@ -90,7 +91,7 @@ describe('a key the app now reserves ([PROP-22], ADR 069)', () => {
     });
     const a = await t.task({ title: 'a', props: { removed_on: 'Tuesday' } });
     await inTx(t.ctx, async (tx) => {
-      viewId = await createViewTx(tx, t.ctx, await t.schema(), { pinned: true, 
+      viewId = await createView(tx, t.ctx, await t.schema(), { pinned: true, 
         name: 'Removed', filter: await parse(t, 'removed_on = Tuesday'), sort: { kind: 'manual' }, group_by: null, chip_props: ['removed_on'], drop_rules: [],
       });
     });
@@ -138,7 +139,7 @@ describe('warnings about views (ADR 069, N6, N7)', () => {
       await createPropertyTx(tx, t.ctx, await t.schema(), { key: 'property_1', name: 'Property 1', type: 'text' });
       await createPropertyTx(tx, t.ctx, await t.schema(), { key: 'property_2', name: 'Property 2', type: 'text' });
     });
-    await inTx(t.ctx, async (tx) => void (await createViewTx(tx, t.ctx, await t.schema(), { pinned: true, name: 'Old', filter: { sql: 'property_2 IS NOT NULL' }, chip_props: [] })));
+    await inTx(t.ctx, async (tx) => void (await createView(tx, t.ctx, await t.schema(), { pinned: true, name: 'Old', filter: { sql: 'property_2 IS NOT NULL' }, chip_props: [] })));
     const before = await t.schema();
     await inTx(t.ctx, (tx) => deletePropertyTx(tx, t.ctx, before, 'property_2'));
     expect(await newPropertyNames(t.ctx, await t.schema())).toEqual({ key: 'property_3', name: 'Property 3' });
@@ -148,9 +149,9 @@ describe('warnings about views (ADR 069, N6, N7)', () => {
     const { t } = await setup();
     const s = await t.schema();
     await inTx(t.ctx, async (tx) => {
-      await createViewTx(tx, t.ctx, s, { pinned: true, name: 'Raw P1', filter: { sql: 'priority__rank = 0' }, chip_props: [] });
-      await createViewTx(tx, t.ctx, s, { pinned: true, name: 'Plain', filter: await parse(t, 'priority >= P2'), chip_props: [] }); // rechecked as usual, not listed
-      await createViewTx(tx, t.ctx, s, { pinned: true, name: 'Raw long', filter: { sql: 'estimate > 30' }, chip_props: [] });
+      await createView(tx, t.ctx, s, { pinned: true, name: 'Raw P1', filter: { sql: 'priority__rank = 0' }, chip_props: [] });
+      await createView(tx, t.ctx, s, { pinned: true, name: 'Plain', filter: await parse(t, 'priority >= P2'), chip_props: [] }); // rechecked as usual, not listed
+      await createView(tx, t.ctx, s, { pinned: true, name: 'Raw long', filter: { sql: 'estimate > 30' }, chip_props: [] });
     });
     expect((await previewTypeChange(t.ctx, s, 'priority', 'multi_select'))?.rawSql).toBe('This view uses `priority` in raw SQL and may need checking: Raw P1.');
     expect((await previewTypeChange(t.ctx, s, 'estimate', 'number'))?.rawSql).toBeNull(); // duration → number: stored alike
@@ -165,7 +166,7 @@ describe('rename migration', () => {
     let id = '';
     const sql = `estimate > 30 AND "Estimate" < 90 AND priority__rank <= 1 AND title NOT LIKE '%estimate%'`;
     await inTx(t.ctx, async (tx) => {
-      id = await createViewTx(tx, t.ctx, s, { pinned: true, name: 'Raw', filter: { sql } });
+      id = await createView(tx, t.ctx, s, { pinned: true, name: 'Raw', filter: { sql } });
     });
     const before = await queryTasks(t.ctx, s, { filter: { sql } });
     await inTx(t.ctx, (tx) => renamePropertyKeyTx(tx, t.ctx, s, 'estimate', 'effort'));
@@ -182,8 +183,8 @@ describe('rename migration', () => {
     let broken = '';
     let chips = '';
     await inTx(t.ctx, async (tx) => {
-      broken = await createViewTx(tx, t.ctx, s, { pinned: true, name: 'Broken', filter: { all: [] }, chip_props: [] });
-      chips = await createViewTx(tx, t.ctx, s, { pinned: true, name: 'Chips', filter: { all: [] }, chip_props: ['estimate'] });
+      broken = await createView(tx, t.ctx, s, { pinned: true, name: 'Broken', filter: { all: [] }, chip_props: [] });
+      chips = await createView(tx, t.ctx, s, { pinned: true, name: 'Chips', filter: { all: [] }, chip_props: ['estimate'] });
     });
     // As an older device could have stored it: a fragment naming a column that doesn't exist.
     await t.storage.mutate([{ type: 'update', table: 'view', id: broken, values: { filter: JSON.stringify({ sql: 'estimate > 30 AND nope = 1' }) } }]);
@@ -198,7 +199,7 @@ describe('rename migration', () => {
     const s = await t.schema();
     let viewId = '';
     await inTx(t.ctx, async (tx) => {
-      viewId = await createViewTx(tx, t.ctx, s, { pinned: true, 
+      viewId = await createView(tx, t.ctx, s, { pinned: true, 
         name: 'Quick wins',
         filter: await parse(t, 'open & estimate < 1h & priority >= P2'),
         sort: { kind: 'fields', fields: [{ field: 'estimate', dir: 'asc' }] },
@@ -223,7 +224,7 @@ describe('rename migration', () => {
   it('[PROP-07] is atomic: if any write fails, nothing changes', async () => {
     const { t } = await setup();
     const s = await t.schema();
-    await inTx(t.ctx, async (tx) => void (await createViewTx(tx, t.ctx, s, { pinned: true, name: 'Est', filter: await parse(t, 'estimate > 10m') })));
+    await inTx(t.ctx, async (tx) => void (await createView(tx, t.ctx, s, { pinned: true, name: 'Est', filter: await parse(t, 'estimate > 10m') })));
     const failing = { ...t.ctx, storage: { ...t.storage, mutate: async () => { throw new Error('disk full'); } } };
     await expect(inTx(failing, (tx) => renamePropertyKeyTx(tx, failing, s, 'estimate', 'effort'))).rejects.toThrow('disk full');
     const after = await t.schema();
@@ -283,7 +284,7 @@ describe('deleting', () => {
   it('[PROP-11] shows how many tasks have a value and which views use it', async () => {
     const { t } = await setup();
     const s = await t.schema();
-    await inTx(t.ctx, async (tx) => void (await createViewTx(tx, t.ctx, s, { pinned: true, name: 'Urgent', filter: await parse(t, 'priority >= P2') })));
+    await inTx(t.ctx, async (tx) => void (await createView(tx, t.ctx, s, { pinned: true, name: 'Urgent', filter: await parse(t, 'priority >= P2') })));
     const usage = await propertyUsage(t.ctx, s, 'priority');
     expect(usage.tasks).toBe(3);
     expect(usage.views.map((v) => v.name)).toEqual(['Urgent']);
@@ -294,8 +295,8 @@ describe('deleting', () => {
     const s = await t.schema();
     let id = '';
     await inTx(t.ctx, async (tx) => {
-      id = await createViewTx(tx, t.ctx, s, { pinned: true, name: 'Long ones', filter: { sql: 'estimate > 30' }, chip_props: [] });
-      await createViewTx(tx, t.ctx, s, { pinned: true, name: 'Says estimate', filter: { sql: "title LIKE '%estimate%'" }, chip_props: [] }); // the word in a string isn't a use
+      id = await createView(tx, t.ctx, s, { pinned: true, name: 'Long ones', filter: { sql: 'estimate > 30' }, chip_props: [] });
+      await createView(tx, t.ctx, s, { pinned: true, name: 'Says estimate', filter: { sql: "title LIKE '%estimate%'" }, chip_props: [] }); // the word in a string isn't a use
     });
     expect((await propertyUsage(t.ctx, s, 'estimate')).views.map((v) => v.name)).toEqual(['Long ones']);
     await inTx(t.ctx, (tx) => deletePropertyTx(tx, t.ctx, s, 'estimate'));
@@ -319,7 +320,7 @@ describe('deleting', () => {
     const s = await t.schema();
     let id = '';
     await inTx(t.ctx, async (tx) => {
-      id = await createViewTx(tx, t.ctx, s, { pinned: true, name: 'Urgent', filter: await parse(t, 'priority >= P2') });
+      id = await createView(tx, t.ctx, s, { pinned: true, name: 'Urgent', filter: await parse(t, 'priority >= P2') });
     });
     const before = await getView(t.ctx, id);
     await inTx(t.ctx, (tx) => deletePropertyTx(tx, t.ctx, s, 'priority'));
@@ -336,7 +337,7 @@ describe('chips', () => {
     const s = await t.schema();
     let id = '';
     await inTx(t.ctx, async (tx) => {
-      id = await createViewTx(tx, t.ctx, s, { pinned: true, name: 'All', filter: { all: [] } });
+      id = await createView(tx, t.ctx, s, { pinned: true, name: 'All', filter: { all: [] } });
     });
     expect((await getView(t.ctx, id)).chip_props).toEqual(['priority', 'estimate']);
   });
@@ -347,8 +348,8 @@ describe('chips', () => {
     let a = '';
     let b = '';
     await inTx(t.ctx, async (tx) => {
-      a = await createViewTx(tx, t.ctx, s, { pinned: true, name: 'A', filter: { all: [] }, chip_props: ['energy'] });
-      b = await createViewTx(tx, t.ctx, s, { pinned: true, name: 'B', filter: { all: [] }, chip_props: [] });
+      a = await createView(tx, t.ctx, s, { pinned: true, name: 'A', filter: { all: [] }, chip_props: ['energy'] });
+      b = await createView(tx, t.ctx, s, { pinned: true, name: 'B', filter: { all: [] }, chip_props: [] });
     });
     expect((await getView(t.ctx, a)).chip_props).toEqual(['energy']);
     expect((await getView(t.ctx, b)).chip_props).toEqual([]);
