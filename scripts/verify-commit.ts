@@ -22,7 +22,7 @@ import { join } from 'node:path';
 import { lastReport, lastReviewDate, openFindings, reportNames, reviewReminder } from './arch/periodic';
 import { git } from './lib/git';
 import { REPORT_DAYS } from './lib/stats';
-import { checkEscapes, flakyTests, fullRunPlan, fullRunSteps, passedFullRuns, fullRunFailures, slowerTests, withoutBrowserSteps } from './test-impact/analysis';
+import { checkEscapes, flakyTests, fullRunPlan, fullRunSteps, notStartedNote, passedFullRuns, fullRunFailures, slowerTests, withoutBrowserSteps } from './test-impact/analysis';
 import { BROWSER_STEPS, browserNote, browsersFor, checkBrowsers } from './test-impact/browsers';
 import { SLOWER_FACTOR, SLOWER_MIN_MS } from './test-impact/paths';
 import { discardMap, promoteMap } from './test-impact/record';
@@ -101,6 +101,8 @@ const runs = readRuns();
 appendRun(record);
 // ADR 067: without browsers no end-to-end test ran, so there is nothing to analyse (the note above says so).
 if (!browserProblem) {
+  const notStarted = notStartedNote(results);
+  if (notStarted) console.log(`verify:commit: ${notStarted}`);
   const esc = checkEscapes(record, runs);
   if (esc.noFastRun) console.log('verify:commit: no `verify:fast` run tested this commit’s code');
   for (const e of esc.escapes) console.log(`verify:commit: ESCAPE: ${e.id} (${e.project}) “${e.title}” failed but verify:fast didn’t choose it. Fix the chooser (scripts/test-impact/choose.ts) and add a test for it.`);

@@ -48,6 +48,14 @@ export function resultProblems(value: unknown): string[] {
   return problems;
 }
 
+/** Why a result can't be recorded for `head`, or nothing: a malformed result, or one that read another commit (ADR 070). */
+export function recordProblems(result: unknown, head: string): string[] {
+  const problems = resultProblems(result);
+  if (problems.length) return problems;
+  const wrong = headProblem((result as ReviewResult).head, head);
+  return wrong ? [wrong] : [];
+}
+
 /** [ADR 070] Why a result can't be recorded for `head`: it reviewed another commit. */
 export const headProblem = (reviewed: string, head: string): string | null =>
   reviewed === head ? null : `the reviewer read ${reviewed.slice(0, 7)}, but HEAD is ${head.slice(0, 7)}: commit first, check \`git log\`, then review again.`;

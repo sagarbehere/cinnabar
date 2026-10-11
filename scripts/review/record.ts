@@ -8,7 +8,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { git, gitLines } from '../lib/git';
-import { headProblem, resultProblems, type ReviewResult } from './lib';
+import { recordProblems, type ReviewResult } from './lib';
 import { logReview, pushBase, rangeHash, rangePaths, rangeSize, saveReview } from './store';
 
 const repo = join(import.meta.dirname, '../..');
@@ -28,15 +28,10 @@ function main(): number {
     console.warn('review:record: there are uncommitted changes; they are not part of this review.');
   }
   const result = JSON.parse(readFileSync(file, 'utf8')) as unknown;
-  const problems = resultProblems(result);
+  const problems = recordProblems(result, range.head);
   for (const p of problems) console.error(`review:record: ${p}`);
   if (problems.length) return 1;
   const r = result as ReviewResult;
-  const wrongHead = headProblem(r.head, range.head);
-  if (wrongHead) {
-    console.error(`review:record: ${wrongHead}`);
-    return 1;
-  }
   const saved = saveReview(repo, rangeHash(repo, range), r);
   const blocking = r.findings.filter((f) => f.severity !== 'note').length;
   logReview({ at: new Date().toISOString(), ...range, lines: rangeSize(repo, range), verdict: r.verdict, findings: r.findings.length, blocking });

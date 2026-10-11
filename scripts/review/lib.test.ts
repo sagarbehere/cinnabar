@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { deferrals, gateProblems, KINDS, pushedRanges, resultProblems, type Finding, type ReviewResult, headProblem } from './lib';
+import { deferrals, gateProblems, KINDS, pushedRanges, resultProblems, type Finding, type ReviewResult, headProblem, recordProblems } from './lib';
 
 const finding = (id: string, severity: Finding['severity']): Finding => ({ id, kind: 'owner', severity, file: 'a.ts', line: 1, finding: 'x', fix: 'y' });
 const HEAD = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
@@ -64,5 +64,9 @@ describe('the kinds of finding (found 2026-10-02: a "Guards" finding had no kind
     expect(headProblem(HEAD, HEAD)).toBeNull();
     expect(headProblem(HEAD, 'b'.repeat(40))).toBe('the reviewer read aaaaaaa, but HEAD is bbbbbbb: commit first, check `git log`, then review again.');
     expect(resultProblems({ ...review([]), head: 'aaaaaaa' })).toEqual(['head must be the full commit id the reviewer read (`git rev-parse HEAD`)']); // a short id isn't enough
+    // What review:record decides: a valid result for this head is recorded; another head, or a malformed result, isn't.
+    expect(recordProblems(review([]), HEAD)).toEqual([]);
+    expect(recordProblems(review([]), 'b'.repeat(40))).toEqual([headProblem(HEAD, 'b'.repeat(40))]);
+    expect(recordProblems({ verdict: 'clean' }, HEAD)).toContain('head must be the full commit id the reviewer read (`git rev-parse HEAD`)');
   });
 });

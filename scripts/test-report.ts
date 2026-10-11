@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { architectureReport } from './arch/report';
 import { git } from './lib/git';
 import { daysBefore, median, REPORT_DAYS } from './lib/stats';
-import { checkEscapes, flakyTests, neverStarted, slowerTests, slowest } from './test-impact/analysis';
+import { checkEscapes, flakyTests, notStartedNote, slowerTests, slowest } from './test-impact/analysis';
 import { readMap } from './test-impact/gather';
 import { budgetScale, FAST_BUDGET_SECONDS, MAX_MAP_AGE, SLOWER_FACTOR, SLOWER_MIN_MS } from './test-impact/paths';
 import { readRuns, type RunRecord } from './test-impact/runlog';
@@ -70,8 +70,8 @@ const flaky = flakyTests(runs, new Date(), days);
 lines.push('', 'Flaky tests (C): failed and passed on the same code');
 if (!flaky.length) lines.push('  none');
 for (const f of flaky) lines.push(`  ${f.id} (${f.project}) “${f.title}”: ${f.failures}×, last ${f.lastSeen.slice(0, 10)}`);
-const notStarted = recent.flatMap((r) => r.results).filter(neverStarted).length;
-if (notStarted) lines.push(`Not counted: ${notStarted} test results that failed before starting (a setup fault, ADR 070)`);
+const notStarted = notStartedNote(recent.flatMap((r) => r.results));
+if (notStarted) lines.push(`Note: ${notStarted}`);
 
 // ADR 045: tests that got slower, in the last full run on each machine.
 lines.push('', `Slower than usual (E): over ${SLOWER_FACTOR}× and ${SLOWER_MIN_MS / 1000} s longer, last full run per machine`);

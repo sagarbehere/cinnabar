@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { checkEscapes, flakyTests, fullRunPlan, fullRunSteps, passedFullRuns, passedOn, fullRunFailures, slowerTests, stepName, withoutBrowserSteps } from './analysis';
+import { checkEscapes, flakyTests, fullRunPlan, fullRunSteps, notStartedNote, passedFullRuns, passedOn, fullRunFailures, slowerTests, stepName, withoutBrowserSteps } from './analysis';
 import type { RunRecord, TestResult } from './runlog';
 
 const res = (id: string, status: TestResult['status'], project = 'chromium'): TestResult => ({ id, title: id, project, status, duration: 1000 });
@@ -24,6 +24,13 @@ describe('escapes and flaky tests (ADR 042, A and C)', () => {
     const later = run({ at: '2026-10-01T11:00:00Z', results: [res('tests/e2e/c.spec.ts:3', 'passed')] });
     expect(flakyTests([run({ results: [notRun] }), later], new Date('2026-10-02T00:00:00Z'))).toEqual([]);
     expect(flakyTests([run({ results: [res('tests/e2e/c.spec.ts:3', 'failed')] }), later], new Date('2026-10-02T00:00:00Z'))).toHaveLength(1); // a real failure still counts
+    // Nor does it lower a test's usual time (ADR 070 review F1).
+    const usual = [1, 2, 3].map((i) => run({ at: `2026-10-0${i}T10:00:00Z`, results: [{ ...res('t', 'passed'), duration: 1000 }] }));
+    const zeros = [4, 5, 6].map((i) => run({ at: `2026-10-0${i}T10:00:00Z`, results: [{ ...res('t', 'failed'), duration: 0 }] }));
+    expect(slowerTests(run({ at: '2026-10-07T10:00:00Z', results: [{ ...res('t', 'passed'), duration: 2500 }] }), [...usual, ...zeros], 3, 1000)).toEqual([]);
+    // Each report says what it left out.
+    expect(notStartedNote([res('x', 'passed')])).toBeNull();
+    expect(notStartedNote([notRun, notRun])).toMatch(/^not counted: 2 test results that failed before starting/);
   });
 
   it('a snapshot failure on code whose fast run skipped the snapshots is a snapshot escape (ADR 048)', () => {

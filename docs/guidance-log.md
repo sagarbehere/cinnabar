@@ -22,7 +22,10 @@ Read this file when a session starts. The reviewer before each push checks that 
 - **Issue:** chaining `verify:fast` and the commit, I wrote a bash-style test (`[ $(…) -gt 0 ]`) that zsh rejected, so the commit didn't run (no harm: `verify:fast` had passed, and the commit hook checks it anyway, ADR 054).
   - **Class:** shell syntax of another shell, in a step nobody runs separately.
   - **Guidance change:** none to the rules: the hook makes the chain unnecessary. Habit: run the gate, read its result, then commit, as separate steps.
-- **Commit:** the ADR 070 commit.
+- **Issue:** the review of ADR 070 (done after the push: a tooling-only change needs no review by ADR 047, but it changed the review gate) found the zero-duration rule applied to escapes and flaky tests but not to the "usual" times SLOWER compares with, the full run dropping those results without a word, and the record's decision tested only through a helper.
+  - **Class:** a new exclusion rule applied to some readers of the data and not others (the same class as R-06's split set: list every reader).
+  - **Guidance change:** `timed` excludes them too; one `notStartedNote` printed by both reports; `recordProblems` holds the whole decision, tested. For a change to the review gate or the tiers themselves: review it even when ADR 047 doesn't require it.
+- **Commit:** the ADR 070 commits.
 
 ## 2026-10-11: R-08 part 1, one SQL scanner
 

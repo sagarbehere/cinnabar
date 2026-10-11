@@ -23,7 +23,14 @@ const fileOf = (id: string) => id.replace(/:\d+$/, '');
  * [ADR 070] A test that "failed" in 0 ms never started (its browser didn't launch, 7ebef9a): a setup
  * fault, not a test's. Measured on the run log: every such failure is from that run, and no real one is.
  */
-export const neverStarted = (r: TestResult): boolean => r.status === 'failed' && r.duration === 0;
+const neverStarted = (r: TestResult): boolean => r.status === 'failed' && r.duration === 0;
+
+/** [ADR 070] What a report says about results left out as never started, or null when there were none. */
+export function notStartedNote(results: readonly TestResult[]): string | null {
+  const n = results.filter(neverStarted).length;
+  if (!n) return null;
+  return `not counted: ${n} test result${n === 1 ? '' : 's'} that failed before starting (a setup fault, ADR 070). If the browsers launched in that run, Playwright may be recording 0 ms for tests that ran: check before trusting the report.`;
+}
 
 export function checkEscapes(full: RunRecord, runs: readonly RunRecord[]): EscapeCheck {
   const fast = [...runs].reverse().find((r) => r.tier === 'fast' && r.tree === full.tree && r.at <= full.at);
@@ -90,7 +97,7 @@ export interface Slower {
 }
 
 /** A result whose duration is one attempt's: not skipped, not flaky (a flaky time is two attempts). */
-const timed = (r: TestResult) => r.status === 'passed' || r.status === 'failed';
+const timed = (r: TestResult) => (r.status === 'passed' || r.status === 'failed') && !neverStarted(r); // ADR 070
 
 /**
  * [ADR 045] Tests of a full run that took more than `factor` times their usual time and more than
