@@ -8,12 +8,12 @@ import { STATUS_VALUES } from './fields';
 /** [DATA-38] The characters a tag may not contain; the grammar's `TagChar` is the same set (a test checks). */
 const NOT_IN_TAG = /[\s,()&|!#[\]"]/;
 
-/** [DATA-08] "#Work" → "work": trimmed, without leading `#`, lower case. Empty when nothing is left. */
-export const normalizeTag = (tag: string): string => tag.trim().replace(/^#+/, '').toLowerCase();
+/** [DATA-08] "#Work" → "work": without the leading `#`s and spaces, trimmed, lower case; the same again when normalised twice. Empty when nothing is left. */
+export const normalizeTag = (tag: string): string => tag.replace(/^[#\s]+/, '').trim().toLowerCase();
 
-/** [DATA-38] What's wrong with a tag, or null: "a space", "“&”". A leading `#` is fine (it is normalised away). */
+/** [DATA-38] What's wrong with a tag, or null: "a space", "“&”". The tag is normalised first ([DATA-08]), so a leading `#` is fine. */
 export function tagProblem(tag: string): string | null {
-  const bad = NOT_IN_TAG.exec(tag.trim().replace(/^#+/, ''))?.[0];
+  const bad = NOT_IN_TAG.exec(normalizeTag(tag))?.[0];
   if (bad === undefined) return null;
   return /\s/.test(bad) ? 'a space' : `“${bad}”`;
 }

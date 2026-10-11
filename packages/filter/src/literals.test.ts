@@ -20,6 +20,9 @@ describe('tags', () => {
   it('[DATA-08] normalised: trimmed, without leading #, lower case', () => {
     expect(normalizeTag('  ##Work ')).toBe('work');
     expect(normalizeTag('#')).toBe('');
+    expect(normalizeTag('# #')).toBe(''); // found by the property test below (full run of 3dda3c9): "# #" gave " #"
+    expect(normalizeTag('#  Deep-Work')).toBe('deep-work');
+    for (const t of ['  ##Work ', '# #', '#  a b']) expect(normalizeTag(normalizeTag(t))).toBe(normalizeTag(t)); // idempotent
   });
 
   it('[DATA-38] a tag is valid exactly when #tag parses to it and formats back the same (the grammar agrees)', () => {

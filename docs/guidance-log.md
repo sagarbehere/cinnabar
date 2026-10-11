@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-11: the full run of 3dda3c9 failed: normalizeTag wasn't idempotent
+
+- **Issue:** the [DATA-38] property test written in unit 2 found `"# #"` in the full run: `normalizeTag` trimmed before stripping `#`, so it returned `" #"`, and `tagProblem` stripped `#` again and accepted it. `verify:fast` had passed because the property test draws random inputs and that run didn't draw it; the unit was pushed with the bug (new code, so no user saw it).
+  - **Class:** a normaliser that isn't idempotent (normalising a normalised value changes it), with a second step in a sibling function that re-did half of it.
+  - **Guidance change:** `normalizeTag` strips leading `#`s and spaces together, so it is idempotent, with a test of that and of the counterexample; `tagProblem` checks `normalizeTag(tag)` instead of re-stripping. Habit: every normaliser gets an idempotence test; a property-test counterexample becomes a fixed test case in the same commit. No rule change: random property tests are meant to find this, and the full run did.
+- **Commit:** this fix's commit.
+
 ## 2026-10-11: ADR 071 unit 2, literal and tag syntax in one place
 
 - **Issue:** what a value of each type may be was checked twice (core's `encodePropertyValue`, filter's `elementProblem`) with different words, a time regex twice, and tags normalised five ways, two of them exported `normalizeTag`s that disagreed on `##` (R-03).
