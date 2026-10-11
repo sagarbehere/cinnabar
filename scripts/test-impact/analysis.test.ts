@@ -18,6 +18,14 @@ describe('escapes and flaky tests (ADR 042, A and C)', () => {
     expect(e.webkitOnly.map((x) => x.id)).toEqual(['tests/e2e/a.spec.ts:5']);
   });
 
+  it('a test that failed in 0 ms never started: not an escape, and not flaky (ADR 070)', () => {
+    const notRun = { ...res('tests/e2e/c.spec.ts:3', 'failed'), duration: 0 };
+    expect(checkEscapes(run({ results: [notRun] }), [fast]).escapes).toEqual([]);
+    const later = run({ at: '2026-10-01T11:00:00Z', results: [res('tests/e2e/c.spec.ts:3', 'passed')] });
+    expect(flakyTests([run({ results: [notRun] }), later], new Date('2026-10-02T00:00:00Z'))).toEqual([]);
+    expect(flakyTests([run({ results: [res('tests/e2e/c.spec.ts:3', 'failed')] }), later], new Date('2026-10-02T00:00:00Z'))).toHaveLength(1); // a real failure still counts
+  });
+
   it('a snapshot failure on code whose fast run skipped the snapshots is a snapshot escape (ADR 048)', () => {
     const full = run({ failedSteps: ['visual'] });
     expect(checkEscapes(full, [{ ...fast, ranVisual: false }]).visual).toBe(true);

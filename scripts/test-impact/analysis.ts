@@ -19,9 +19,15 @@ export interface EscapeCheck {
 
 const fileOf = (id: string) => id.replace(/:\d+$/, '');
 
+/**
+ * [ADR 070] A test that "failed" in 0 ms never started (its browser didn't launch, 7ebef9a): a setup
+ * fault, not a test's. Measured on the run log: every such failure is from that run, and no real one is.
+ */
+export const neverStarted = (r: TestResult): boolean => r.status === 'failed' && r.duration === 0;
+
 export function checkEscapes(full: RunRecord, runs: readonly RunRecord[]): EscapeCheck {
   const fast = [...runs].reverse().find((r) => r.tier === 'fast' && r.tree === full.tree && r.at <= full.at);
-  const failed = full.results.filter((r) => r.status === 'failed');
+  const failed = full.results.filter((r) => r.status === 'failed' && !neverStarted(r));
   if (!fast) return { noFastRun: true, escapes: [], webkitOnly: [], visual: false };
   const chose = (id: string) =>
     fast.mode === 'all' || !!fast.chosen?.tests.includes(id) || !!fast.chosen?.files.includes(fileOf(id));
@@ -49,7 +55,7 @@ export function flakyTests(runs: readonly RunRecord[], now: Date, days = REPORT_
   for (const run of runs) {
     if (run.at < since) continue;
     for (const r of run.results) {
-      if (r.status === 'skipped') continue;
+      if (r.status === 'skipped' || neverStarted(r)) continue;
       const key = `${run.tree}|${r.project}|${r.id}`;
       const s = seen.get(key) ?? { passed: false, failures: 0, lastFail: '', r };
       if (r.status === 'passed') s.passed = true;

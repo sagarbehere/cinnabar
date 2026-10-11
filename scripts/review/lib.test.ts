@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { deferrals, gateProblems, KINDS, pushedRanges, resultProblems, type Finding, type ReviewResult } from './lib';
+import { deferrals, gateProblems, KINDS, pushedRanges, resultProblems, type Finding, type ReviewResult, headProblem } from './lib';
 
 const finding = (id: string, severity: Finding['severity']): Finding => ({ id, kind: 'owner', severity, file: 'a.ts', line: 1, finding: 'x', fix: 'y' });
-const review = (findings: Finding[]): ReviewResult => ({ verdict: findings.some((f) => f.severity !== 'note') ? 'findings' : 'clean', summary: 's', findings });
+const HEAD = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+const review = (findings: Finding[]): ReviewResult => ({ head: HEAD, verdict: findings.some((f) => f.severity !== 'note') ? 'findings' : 'clean', summary: 's', findings });
 const gate = (o: Partial<Parameters<typeof gateProblems>[0]>) => gateProblems({ paths: ['packages/core/src/a.ts'], messages: 'feat: x', review: null, ...o });
 
 describe('the review gate before a push (ADR 046, ADR 047)', () => {
@@ -39,8 +40,9 @@ describe('the review gate before a push (ADR 046, ADR 047)', () => {
 
   it("checks the reviewer's result file", () => {
     expect(resultProblems(review([finding('F1', 'should-fix')]))).toEqual([]);
-    expect(resultProblems({ verdict: 'clean', summary: 's', findings: [finding('F1', 'blocker')] })).toEqual(['verdict is "clean" but there are blocker or should-fix findings']);
+    expect(resultProblems({ head: HEAD, verdict: 'clean', summary: 's', findings: [finding('F1', 'blocker')] })).toEqual(['verdict is "clean" but there are blocker or should-fix findings']);
     expect(resultProblems({ verdict: 'ok', findings: [{ id: 'F1', severity: 'major' }] })).toEqual([
+      'head must be the full commit id the reviewer read (`git rev-parse HEAD`)',
       'verdict must be "clean" or "findings"',
       'summary is missing',
       'findings[0]: severity must be one of blocker, should-fix, note',
@@ -56,5 +58,11 @@ describe('the kinds of finding (found 2026-10-02: a "Guards" finding had no kind
     const items = doc.split('\n').filter((l) => /^\d+\. \*\*/.test(l) && doc.indexOf(l) > doc.indexOf('## The reviewer'));
     expect(items).toHaveLength(KINDS.length);
     expect(/"kind": "([^"]+)"/.exec(doc)?.[1]?.split(' | ')).toEqual([...KINDS]);
+  });
+
+  it('a result is recorded only for the commit the reviewer read (ADR 070)', () => {
+    expect(headProblem(HEAD, HEAD)).toBeNull();
+    expect(headProblem(HEAD, 'b'.repeat(40))).toBe('the reviewer read aaaaaaa, but HEAD is bbbbbbb: commit first, check `git log`, then review again.');
+    expect(resultProblems({ ...review([]), head: 'aaaaaaa' })).toEqual(['head must be the full commit id the reviewer read (`git rev-parse HEAD`)']); // a short id isn't enough
   });
 });

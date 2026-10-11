@@ -56,7 +56,7 @@ describe('what review:record and the pre-push hook look at (ADR 047)', () => {
   });
 
   it('keeps a review per diff in the git directory, and logs it for test:report', () => {
-    const review = { verdict: 'clean' as const, summary: 's', findings: [] };
+    const review = { head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', verdict: 'clean' as const, summary: 's', findings: [] };
     saveReview(work, 'abc', review);
     expect(loadReview(work, 'abc')).toMatchObject(review);
     expect(loadReview(work, 'def')).toBeNull();

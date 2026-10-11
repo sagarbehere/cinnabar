@@ -9,6 +9,8 @@ Every unit of work that changes product code is reviewed before it is pushed (AD
 
    > Review the unpushed work in /Users/sagar/experiments/cinnabar (or the repo you're in), following `docs/reviews/commit-review.md`, section "The reviewer". Write your result to `<scratch>/review.json`.
 
+   Start it only after `git log` shows the commit: the result names the commit the reviewer read (`head`), and `review:record` refuses it for any other (ADR 070).
+
    On a second pass after fixes, add: "The previous findings are in `<scratch>/review-1.json`. Check whether each is resolved."
 3. For each finding, either fix it (new commits), or defer it with a reason. Deferring is allowed only when the finding is already covered by the `arch:check` baseline or by a review finding (`R-nn`). A deferred finding gets a line in a commit message of the range, `review-deferred: <finding id> — <reason>`; an empty commit (`git commit --allow-empty`) is fine for it. Disagreeing with a finding is also allowed: say so in the same way (`review-deferred: F2 — not a problem because …`). The owner can read it.
 4. Record every pass, findings and all (`npm run -s review:record -- <scratch>/review-N.json`), so `npm run test:report` counts what reviews really cost (ADR 047). After any fix, review again (step 2). The last record must match the final diff.
@@ -59,6 +61,7 @@ Write a JSON file in this shape:
 
 ```json
 {
+  "head": "the full id of the commit you reviewed: `git rev-parse HEAD`, run before reading the diff",
   "verdict": "clean | findings",
   "summary": "one or two sentences on what the change does and how it fits",
   "findings": [

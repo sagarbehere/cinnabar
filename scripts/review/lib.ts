@@ -20,6 +20,8 @@ export interface Finding {
 }
 
 export interface ReviewResult {
+  /** The commit the reviewer read (`git rev-parse HEAD` when it started, ADR 070). */
+  head: string;
   verdict: 'clean' | 'findings';
   summary: string;
   findings: Finding[];
@@ -30,6 +32,7 @@ export function resultProblems(value: unknown): string[] {
   const r = value as Partial<ReviewResult> | null;
   if (!r || typeof r !== 'object') return ['the result is not a JSON object'];
   const problems: string[] = [];
+  if (typeof r.head !== 'string' || !/^[0-9a-f]{40}$/.test(r.head)) problems.push('head must be the full commit id the reviewer read (`git rev-parse HEAD`)');
   if (r.verdict !== 'clean' && r.verdict !== 'findings') problems.push('verdict must be "clean" or "findings"');
   if (typeof r.summary !== 'string' || !r.summary.trim()) problems.push('summary is missing');
   if (!Array.isArray(r.findings)) return [...problems, 'findings must be a list'];
@@ -44,6 +47,10 @@ export function resultProblems(value: unknown): string[] {
   if (r.verdict === 'clean' && blocking) problems.push('verdict is "clean" but there are blocker or should-fix findings');
   return problems;
 }
+
+/** [ADR 070] Why a result can't be recorded for `head`: it reviewed another commit. */
+export const headProblem = (reviewed: string, head: string): string | null =>
+  reviewed === head ? null : `the reviewer read ${reviewed.slice(0, 7)}, but HEAD is ${head.slice(0, 7)}: commit first, check \`git log\`, then review again.`;
 
 /** `review-deferred: F2 — reason` lines of a commit message: finding id → reason. */
 export function deferrals(message: string): Map<string, string> {

@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-11: ADR 070, a review's head and tests that never started
+
+- **Issue:** chaining `verify:fast` and the commit, I wrote a bash-style test (`[ $(…) -gt 0 ]`) that zsh rejected, so the commit didn't run (no harm: `verify:fast` had passed, and the commit hook checks it anyway, ADR 054).
+  - **Class:** shell syntax of another shell, in a step nobody runs separately.
+  - **Guidance change:** none to the rules: the hook makes the chain unnecessary. Habit: run the gate, read its result, then commit, as separate steps.
+- **Commit:** the ADR 070 commit.
+
 ## 2026-10-11: R-08 part 1, one SQL scanner
 
 - **Issue:** four hand-written SQL tokenisers (the validator, the date binder, storage's splitter, "Show SQL") disagreed: "Show SQL" knew only `'` and `"`, so a `?` inside `[…]` or backticks was filled with a parameter (the review's suspicion, now a failing test on the old code).
@@ -35,7 +42,7 @@ Read this file when a session starts. The reviewer before each push checks that 
   - **Then:** review F1 found one more reader I'd missed (`createPropertyTx`'s last order key), though I had grepped: I grepped `s.properties` in the store, not `schema.properties` in core. The habit above, done for every package, not only the file at hand.
 - **Issue:** twice this session I started the reviewer in the same step as the commit (R-01b's docs commit, which then failed; R-06's, which landed first by luck).
   - **Class:** the known one (the R-46/R-23 entry: start the reviewer only after `git log` shows the commit), broken because both calls fit in one step.
-  - **Guidance change:** **proposal to the owner:** `review:record` could refuse a result whose reviewed head (the reviewer writes `git rev-parse HEAD` into its result) isn't the head being recorded, so a review of the wrong tree can't be recorded. Meanwhile: commit, check `git log`, then start the reviewer, in separate steps.
+  - **Guidance change:** **proposal to the owner:** `review:record` could refuse a result whose reviewed head (the reviewer writes `git rev-parse HEAD` into its result) isn't the head being recorded, so a review of the wrong tree can't be recorded. Meanwhile: commit, check `git log`, then start the reviewer, in separate steps. **Accepted 2026-10-11 and done** (ADR 070: `head` in the result, `headProblem`).
 - **Issue:** `view-fields.ts` first imported `View` from `views.ts`, which imports it: a cycle `arch:check` refused.
   - **Class:** none new: the check did its job.
   - **Guidance change:** none; the module names the shape it reads.
