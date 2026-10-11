@@ -9,7 +9,7 @@
 | [005](005-no-app-backend.md) | No app backend | accepted |
 | [006](006-filters-json-ast-compiled-to-sql.md) | Filters are a JSON AST compiled to SQL | accepted |
 | [007](007-no-project-entity.md) | No Project entity | accepted |
-| [008](008-view-model.md) | View = filter + layout + display + drop rules | accepted |
+| [008](008-view-model.md) | View = filter + layout + display + drop rules | accepted; amended by 074 |
 | [009](009-detail-pane.md) | Details in a right-hand pane; inline edit only for the title | accepted |
 | [010](010-hermes-full-replica.md) | Hermes runs as a full replica on the VPS | accepted |
 | [011](011-relay-behind-cloudflare-bypass.md) | Relay on its own hostname with a Cloudflare Access Bypass policy | accepted |
@@ -75,6 +75,7 @@
 | [071](071-values-written-and-read-the-same-way.md) | Values are written and read the same way everywhere: yes/no, durations, one codec | accepted |
 | [072](072-next-week-follows-the-week-start.md) | "Next week" follows the week start: the pickers, the completion list, typed text and the filter | accepted |
 | [073](073-one-clock-for-today.md) | One clock for now, today and the start of a day; today advances on its own | accepted |
+| [074](074-views-group-by-top-level-task-or-a-built-in-date.md) | Views group by top-level task or a built-in date; core enforces it | accepted |
 
 ## Rules
 
