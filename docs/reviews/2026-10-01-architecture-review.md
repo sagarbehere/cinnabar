@@ -165,7 +165,7 @@ Severity: **structural** = will spread or block Phase 4; **debt**; **minor**.
   - for each type, `parse(format(v)) === v`;
   - a table test that each entry point gives the same result for the same text;
   - [UI-13]: the rule editor shows `1h 30m`.
-- **Status:** in part, 2026-10-11 (ADR 071 unit 1, durations): `parseDuration`/`formatDuration` in `packages/filter/src/durations.ts`; the grammar recognises the short shapes and takes the minutes from it ([FILT-20]); filters accept `1h 30m` and write it; core's `formatMinutes`, ui's `formatDuration`, filter's own writer and the rule editor's `90m` are gone. Then (unit 3, Q1): yes/no read and written one way (`parseYesNo`/`formatYesNo`), shown yes/no, the chip by name, the picker Yes/No/Clear, `valueFromText` for the picker's free text. Then (unit 4): `parseValue`/`formatValue` in `packages/core/src/values.ts`, replacing `valueFromText`/`valueToText` and ui's `propertyText`; `findOption` in filter for the parser, core and quick entry; the pane's editor (no unchecked `Number()`), the rule editor (`isIsoDate`, so 2026-02-31 is refused; `STATUS_VALUES`) and quick entry read through it. Tests: `values.test.ts` (every type round-trips), `literals.test.ts` (`findOption`), and an entry-point table in `editor.test.ts`. **Done.**
+- **Status:** done, 2026-10-11 (ADR 071 units 1, 3 and 4). Unit 1, durations: `parseDuration`/`formatDuration` in `packages/filter/src/durations.ts`; the grammar recognises the short shapes and takes the minutes from it ([FILT-20]); filters accept `1h 30m` and write it; core's `formatMinutes`, ui's `formatDuration`, filter's own writer and the rule editor's `90m` are gone. Then (unit 3, Q1): yes/no read and written one way (`parseYesNo`/`formatYesNo`), shown yes/no, the chip by name, the picker Yes/No/Clear, `valueFromText` for the picker's free text. Then (unit 4): `parseValue`/`formatValue` in `packages/core/src/values.ts`, replacing `valueFromText`/`valueToText` and ui's `propertyText`; `findOption` in filter for the parser, core and quick entry; the pane's editor (no unchecked `Number()`), the rule editor (`isIsoDate`, so 2026-02-31 is refused; `STATUS_VALUES`) and quick entry read through it. Tests: `values.test.ts` (every type round-trips), `literals.test.ts` (`findOption`), and an entry-point table in `editor.test.ts`. **Done.**
 
 #### R-03 Value validation and tag syntax are each implemented in both filter and core
 - **Severity:** debt.
@@ -370,7 +370,7 @@ Severity: **structural** = will spread or block Phase 4; **debt**; **minor**.
 - **Tests:** [TREE-08]: compiled and evaluated `under:` agree on a fixture that contains a cycle.
 
 #### R-10 `tasks_v` JSON and boolean columns are decoded by hand in several places
-- **Status:** JSON part done, 2026-10-02 (one `decodeJson`; `decodeTaskRow` decodes multi-select `__own`; the hand parsers and `tasksViewJsonColumns` are gone). The yes/no part waits for Q1's ADR (values written and read the same way).
+- **Status:** done. The JSON part on 2026-10-02 (one `decodeJson`; `decodeTaskRow` decodes multi-select `__own`; the hand parsers and `tasksViewJsonColumns` are gone); the yes/no part on 2026-10-11 with ADR 071 (every yes/no decoded to true or false in `decodeTaskRow`, its own value true, false or not set; `packages/core/src/query.ts`).
 - **Severity:** minor.
 - **Evidence:**
   - Two copies of `json`: `packages/core/src/query.ts:29` and `packages/core/src/views.ts:136`.
@@ -554,6 +554,7 @@ Severity: **structural** = will spread or block Phase 4; **debt**; **minor**.
 
 #### R-16 ui/logic holds domain rules, against `packages/ui/src/index.ts:1-2` ("No business rules")
 - **Severity:** structural.
+- **Status:** done, 2026-10-11 (ADR 075, six moves): `previewRowEdit` (`packages/core/src/row-edit.ts`), `ownValues`/`holdsOwn` (`own-values.ts`), `completionItems` (`completion.ts`), `rankTags`/`tagsToAdd`/`tagChoices` (`tags.ts`), `isOverdue`/`dueState` (`overdue.ts`), and one `QuickEntryText.vue`/`QuickEntrySummary.vue` for the entry row and Help; §2's test for what may live in `ui/logic`; signatures `core-write-in-ui` and `own-column-in-ui`.
 - **Evidence:**
   - **The [CMD-44] edit merge is written twice:**
     - `packages/ui/src/logic/quick-entry.ts:166` `supersedes` and `:176` `mergedValues` decide what Enter will save;
@@ -603,6 +604,7 @@ Severity: **structural** = will spread or block Phase 4; **debt**; **minor**.
 
 #### R-18 Drop-rule validation lives only in the UI; core accepts any rule, and `view.setFilter` skips the view checks
 - **Severity:** debt.
+- **Status:** done, 2026-10-11 (ADR 076): `ruleActions`/`ruleFields`/`ruleProblem` in `packages/core/src/drop-rules.ts`, applied by `viewProblems`, so saving and "needs repair" both apply them; `view.setFilter` deleted; a stored view whose rule doesn't fit needs repair (decision 4, the owner's choice), and the sidebar's tooltip gives its first problem.
 - **Evidence:**
   - `packages/ui/src/logic/editor.ts:54-56` `ruleActionsFor` is the only place an action is checked against the field's type.
   - `packages/core/src/views.ts:478-490` `checkView` checks only the rule's field name. A rule `do_date set 2026-02-31` (let through by `editor.ts:97`) is saved, then fails on every drop with a `CoreError` (`packages/core/src/tasks.ts:52`).
@@ -740,7 +742,7 @@ Severity: **structural** = will spread or block Phase 4; **debt**; **minor**.
   - a refresh with nothing to repair calls no `mutate`.
 
 #### R-24 Five error-handling patterns, and several errors swallowed
-- **Status:** mostly done, 2026-10-02 (ADR 052, [UI-73]): storage faults classified in storage and forwarded with their clearing (bug 5); the "no database" screen and the runtime banner; command errors through `problemText` (toast or field); [PROP-18]'s catches replaced by `viewNeedsRepair` (store and `isDropTarget`). Left: the refresh that the storage subscription starts can still reject unhandled, which R-23 (one refresh path) replaces; the view editor's preview logs with `console.warn`; `no-floating-promises` without `void` wasn't decided. Scripts: done with R-38/R-41.
+- **Status:** mostly done, 2026-10-02 (ADR 052, [UI-73]): storage faults classified in storage and forwarded with their clearing (bug 5); the "no database" screen and the runtime banner; command errors through `problemText` (toast or field); [PROP-18]'s catches replaced by `viewNeedsRepair` (store and `isDropTarget`). Left: the view editor's preview logs with `console.warn` (`apps/app/src/store.ts`, `preview failed`). Since done: the refresh's unhandled rejection went with R-23 (ADR 057), and the owner decided that `no-floating-promises` counts `void` (2026-10-02). Scripts: done with R-38/R-41.
 - **Severity:** debt.
 - **Evidence:**
   1. **Every error becomes a toast** (`store.ts:610-613`). `CoreError` isn't told apart from programmer or SQL errors, which reach the user raw.
