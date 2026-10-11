@@ -1,7 +1,7 @@
 // App state: wires core, storage and the UI. Components render it; every change goes through
 // a command ([CMD-02]).
 import {
-  allProperties, APP_DISPLAY_NAME, newPropertyNames, valueFromText,
+  allProperties, APP_DISPLAY_NAME, formatValue, newPropertyNames, parseValue,
   blankTaskRow, builtinViewId, listTrash, type TrashItem, CoreError, createContext, createDefaultRegistry, displayOutline, dropRuleProblems, ensureBuiltinViews,
   dropChangesText, formatKeys, isDropTarget, toastFor, type ToastWords, loadSchema, loadSidebarGroups, loadViews, maintenance, moveToTargets, planViewRules, previewTypeChange, propertyUsage, queryTasks, readQuickFilter, shortcutSheet,
   tagUsage, UndoStack, viewBranch, viewNeedsRepair, viewsMentioningTag, weekStart, withTasksView,
@@ -15,7 +15,7 @@ import {
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
 import {
-  buildRows, changeRow, CLICK_GUARD_MS, ownTints, typedValueItems, type OwnTint, tagPickerItems, LINGER_MS, formatDeletedAt, filterSummary, formatDayDate, propertyText, rowChips, taskOfKey, timerNow, QUEUE_WATCHDOG_MS, createToasts, windowTimers, type ToastState,
+  buildRows, changeRow, CLICK_GUARD_MS, ownTints, typedValueItems, type OwnTint, tagPickerItems, LINGER_MS, formatDeletedAt, filterSummary, formatDayDate, rowChips, taskOfKey, timerNow, QUEUE_WATCHDOG_MS, createToasts, windowTimers, type ToastState,
   type EditableProperty, type IconName, type ListRow, type PickerItem, type PreviewRow, type PropertyUsageInfo, type RowData,
   type RuleCheck, type RuleRow, type HelpPageKey, type SettingsSection, type SettingsView, type SettingsViewGroup, type ThemePreference, type TypePreview, type ViewDraft,
 } from '@cinnabar/ui';
@@ -1081,7 +1081,7 @@ export async function createAppStore(o: AppOptions) {
         } else if (kind === 'opt') next = arg;
         else if (prop.type === 'date') next = value;
         else {
-          next = valueFromText(prop.type, prop.options, arg); // [PROP-20] [PROP-21] one reader per type
+          next = parseValue(prop, arg); // [PROP-20] [PROP-21] one reader per type
           if (next === undefined) return;
         }
         if (prop.type !== 'multi_select') state.picker = null;
@@ -1645,7 +1645,7 @@ export async function createAppStore(o: AppOptions) {
       ],
       properties: s.properties.map((p) => {
         const { mixed, value } = same((r) => r[p.key]);
-        return { key: p.key, name: p.name, type: p.type, value, display: propertyText(p, value), mixed };
+        return { key: p.key, name: p.name, type: p.type, value, display: formatValue(p, value, 'chip'), mixed };
       }),
     };
   });
@@ -1677,7 +1677,7 @@ export async function createAppStore(o: AppOptions) {
         })) as Record<FlagField, { own: boolean | null; effective: boolean; from?: string }>,
       },
       breadcrumb: [...(t.ancestor_ids ?? [])].reverse().map((id) => s.filter.tasks?.titleOf(id) ?? ''),
-      properties: s.properties.map((p) => ({ key: p.key, name: p.name, type: p.type, value: t[p.key], display: propertyText(p, t[p.key]) })),
+      properties: s.properties.map((p) => ({ key: p.key, name: p.name, type: p.type, value: t[p.key], display: formatValue(p, t[p.key], 'chip') })),
     };
   });
 

@@ -1,6 +1,6 @@
 // Presentation formats for rows and toasts (docs/spec/ui.md → Rows and chips). Pure functions.
-import { addDays, builtinName, formatDuration, formatFilter, type Filter, type SchemaContext } from '@cinnabar/filter';
-import { plural } from '@cinnabar/core';
+import { addDays, builtinName, formatFilter, type Filter, type SchemaContext } from '@cinnabar/filter';
+import { formatValue, plural } from '@cinnabar/core';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -81,7 +81,7 @@ export function rowChips(task: Record<string, unknown>, o: { today: string; chip
   // [UI-44] A value the task inherits (it has none of its own) is shown muted.
   const inherited = (field: string) => `${field}__own` in task && task[`${field}__own`] == null ? { inherited: true } : {};
   for (const p of o.chipProps) {
-    const text = propertyText(p, task[p.key]);
+    const text = formatValue(p, task[p.key], 'chip'); // [UI-75]
     if (text) chips.push({ kind: 'prop', text, tone: 'plain', ...inherited(p.key) });
   }
   const due = task.due_date as string | null | undefined;
@@ -95,22 +95,6 @@ export function rowChips(task: Record<string, unknown>, o: { today: string; chip
 }
 
 /** A property value as chip text, or null when empty. */
-export function propertyText(p: ChipProperty, value: unknown): string | null {
-  if (value === null || value === undefined || value === '') return null;
-  const label = (id: unknown) => p.options?.find((o) => o.id === id)?.label ?? String(id);
-  switch (p.type) {
-    case 'duration':
-      return formatDuration(Number(value));
-    case 'select':
-      return label(value);
-    case 'multi_select':
-      return (value as unknown[]).length ? (value as unknown[]).map(label).join(', ') : null;
-    case 'boolean':
-      return value === true ? p.name : null; // [UI-75] the property's name when yes
-    default:
-      return String(value);
-  }
-}
 
 /** [VIEW-04] The filter summary pill: the filter's text with " · " separators and the grouping. */
 export function filterSummary(filter: Filter, schema: SchemaContext, groupBy: { by: 'root' } | { by: 'field'; field: string } | null): string {

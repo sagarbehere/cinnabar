@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { formatFilter } from './format';
-import { literalProblem, normalizeTag, tagProblem } from './literals';
+import { findOption, literalProblem, normalizeTag, tagProblem } from './literals';
 import { parseFilter } from './parse';
 
 // R-03, ADR 071: literal and tag syntax have one owner, here.
@@ -48,5 +48,13 @@ describe('literals', () => {
       ['tags', 'work', null], ['tags', '#Work', 'a tag, lowercase, without a leading "#"'], ['select', 'o1', null], ['select', 'P1', 'one of its options'],
     ];
     for (const [type, v, needs] of cases) expect(literalProblem(type, v, options), `${type} ${String(v)}`).toBe(needs);
+  });
+
+  it('[PROP-20] an option by its label: exact, else ignoring case and spacing when only one matches', () => {
+    const opts = [{ id: 'a', label: 'High' }, { id: 'b', label: 'high' }, { id: 'c', label: 'Very low' }];
+    expect(findOption(opts, 'high')?.id).toBe('b'); // exact first
+    expect(findOption(opts, 'HIGH')).toBeUndefined(); // two loose matches: ambiguous
+    expect(findOption(opts, ' very  LOW ')?.id).toBe('c');
+    expect(findOption(opts, 'medium')).toBeUndefined();
   });
 });

@@ -1,7 +1,8 @@
 // View editor helpers: the SQL tab's text ([UI-41]) and drop/add rules as editable rows ([UI-21]).
 import {
-  BUILTIN_FIELDS, builtinField, formatDuration, formatYesNo, normalizeTag, parseDuration, parseYesNo, scanSql, DATE_FIELDS, findField, isMultiValue, NAMED_REL_DATES, propertyField, type Change, type CompiledSql, type FieldInfo, type Literal, type RelDate, type SchemaContext,
+  BUILTIN_FIELDS, builtinField, findOption, isIsoDate, normalizeTag, scanSql, STATUS_VALUES, DATE_FIELDS, findField, isMultiValue, NAMED_REL_DATES, propertyField, type Change, type CompiledSql, type FieldInfo, type Literal, type RelDate, type SchemaContext,
 } from '@cinnabar/filter';
+import { formatValue, parseValue } from '@cinnabar/core';
 
 /** Compiled SQL with its parameters written in, for reading (and editing into a raw fragment). */
 export function sqlText(c: CompiledSql): string {
@@ -66,14 +67,12 @@ export function ruleValueText(ctx: SchemaContext, r: StoredRule): string {
   if (v === undefined) return '';
   if (typeof v === 'object') return typeof v.rel === 'string' ? v.rel : `today${v.rel.offsetDays < 0 ? '-' : '+'}${Math.abs(v.rel.offsetDays)}d`;
   const f = findField(ctx, r.field);
-  const opt = f?.property?.options?.find((o) => o.id === v);
-  if (opt) return opt.label;
-  if (f?.type === 'duration' && typeof v === 'number') return formatDuration(v); // [UI-13]
-  if (typeof v === 'boolean') return formatYesNo(v); // [PROP-21]
-  return String(v);
+  return f ? (formatValue({ type: f.type, options: f.property?.options }, v) ?? '') : String(v); // [UI-13] [PROP-21] the one writer
 }
 
 export type RuleParse = { ok: true; rule: StoredRule } | { ok: false; error: string };
+
+const RULE_ERRORS: Record<string, string> = { number: 'Enter a number.', duration: 'Enter a duration: 15m, 1h 30m…', boolean: 'Enter yes or no.' };
 
 /** An editor row as a stored rule, or why it can't be one. */
 export function ruleFromRow(ctx: SchemaContext, row: RuleRow): RuleParse {
@@ -89,26 +88,20 @@ export function ruleFromRow(ctx: SchemaContext, row: RuleRow): RuleParse {
       if ((NAMED_REL_DATES as readonly string[]).includes(text)) return rule({ rel: text as RelDate });
       const m = REL_TEXT.exec(text);
       if (m) return rule({ rel: { offsetDays: (m[1] === '-' ? -1 : 1) * Number(m[2]) } });
-      if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return rule(text);
+      if (isIsoDate(text)) return rule(text); // a real date: 2026-02-31 isn't one (R-02)
       return { ok: false, error: 'Use a date (2026-10-01), today, tomorrow, end_of_week… or today+3d.' };
     }
     case 'status':
-      return ['open', 'done'].includes(text) ? rule(text) : { ok: false, error: 'Status is open or done.' };
+      return (STATUS_VALUES as readonly string[]).includes(text) ? rule(text) : { ok: false, error: 'Status is open or done.' };
     case 'select':
     case 'multi_select': {
-      const opt = f.property?.options?.find((o) => o.label.toLowerCase() === text.toLowerCase());
+      const opt = findOption(f.property?.options ?? [], text); // one option per rule, found as everywhere ([PROP-20])
       return opt ? rule(opt.id) : { ok: false, error: `"${text}" is not an option of ${f.name}.` };
     }
-    case 'number': {
-      const n = Number(text);
-      return Number.isFinite(n) ? rule(n) : { ok: false, error: 'Enter a number.' };
+    case 'number': case 'duration': case 'boolean': {
+      const v = parseValue(f, text) as Literal | undefined; // [PROP-20] [PROP-21] the one reader
+      return v === undefined ? { ok: false, error: RULE_ERRORS[f.type] ?? 'Enter a value.' } : rule(v);
     }
-    case 'duration': {
-      const minutes = parseDuration(text); // [PROP-20]
-      return minutes !== undefined ? rule(minutes) : { ok: false, error: 'Enter a duration: 15m, 1h 30m…' };
-    }
-    case 'boolean':
-      return parseYesNo(text) === undefined ? { ok: false, error: 'Enter yes or no.' } : rule(parseYesNo(text) as boolean); // [PROP-21]
     case 'tags':
       return rule(normalizeTag(text)); // [DATA-08]
     default:

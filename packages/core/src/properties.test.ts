@@ -1,9 +1,10 @@
 import { parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import {
-  changePropertyTypeTx, deletePropertyTx, newPropertyNames, previewTypeChange, propertyUsage, renamePropertyKeyTx, updatePropertyTx, valueFromText, valueToText,
+  changePropertyTypeTx, deletePropertyTx, newPropertyNames, previewTypeChange, propertyUsage, renamePropertyKeyTx, updatePropertyTx, 
 } from './properties';
 import { getTask, queryTasks } from './query';
+import { formatValue, parseValue } from './values';
 import { createPropertyTx, inTx } from './tasks';
 import { addMockProperties, createTestCore, optionId, storedRows, type TestCore } from './testing';
 import { createViewTx, getView, loadViews, viewNeedsRepair, viewProblems } from './views';
@@ -124,9 +125,9 @@ describe('a key the app now reserves ([PROP-22], ADR 069)', () => {
 describe('yes/no as text (ADR 071)', () => {
   it('[PROP-15] [PROP-21] a yes/no becomes "yes"/"no" as text, and yes/no/true/false in any case read back', () => {
     const p = { id: 'u', key: 'urgent', name: 'Urgent', type: 'boolean' as const, options: [], default_value: null, show_as_chip: false, inherited: false, order_key: 'a0' };
-    expect([valueToText(p, true), valueToText(p, false)]).toEqual(['yes', 'no']);
-    for (const [text, v] of [['yes', true], ['No', false], ['TRUE', true], ['false', false]] as const) expect(valueFromText('boolean', [], text), text).toBe(v);
-    expect(valueFromText('boolean', [], 'maybe')).toBeUndefined();
+    expect([formatValue(p, true), formatValue(p, false)]).toEqual(['yes', 'no']);
+    for (const [text, v] of [['yes', true], ['No', false], ['TRUE', true], ['false', false]] as const) expect(parseValue({ type: 'boolean', options: [] }, text), text).toBe(v);
+    expect(parseValue({ type: 'boolean', options: [] }, 'maybe')).toBeUndefined();
   });
 });
 
@@ -263,10 +264,10 @@ describe('type changes', () => {
     expect((await getTask(t.ctx, s, b))!.estimate).toBe('1h 30m');
     await inTx(t.ctx, async (tx) => void (await changePropertyTypeTx(tx, t.ctx, s, 'estimate', 'duration', { convert: true })));
     expect((await getTask(t.ctx, await t.schema(), a))!.estimate).toBe(30);
-    expect(valueFromText('boolean', [], 'Yes')).toBe(true);
-    expect(valueFromText('date', [], '2026-10-01')).toBe('2026-10-01');
-    expect(valueFromText('select', [{ id: 'x', label: 'High' }], ' high ')).toBe('x');
-    expect(valueFromText('number', [], 'twelve')).toBeUndefined();
+    expect(parseValue({ type: 'boolean', options: [] }, 'Yes')).toBe(true);
+    expect(parseValue({ type: 'date', options: [] }, '2026-10-01')).toBe('2026-10-01');
+    expect(parseValue({ type: 'select', options: [{ id: 'x', label: 'High' }] }, ' high ')).toBe('x');
+    expect(parseValue({ type: 'number', options: [] }, 'twelve')).toBeUndefined();
   });
 
   it('[PROP-10] values that fail to convert are kept in `orphaned`, never dropped', async () => {

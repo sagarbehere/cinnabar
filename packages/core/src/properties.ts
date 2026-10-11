@@ -1,7 +1,8 @@
 // Managing custom properties: rename, edit options, change type, delete (docs/spec/properties.md).
-import { formatDuration, formatYesNo, isIsoDate, keyProblem, parseDuration, parseYesNo, renameSqlKey } from '@cinnabar/filter';
+import { keyProblem, renameSqlKey } from '@cinnabar/filter';
 import { CoreError, type CoreContext } from './context';
 import { plural, pluralForm } from './plural';
+import { formatValue, parseValue } from './values';
 import { mapFilterFields, sqlUsesKey, viewUsesKey } from './view-fields';
 import { allProperties, type PropertyDef, type Schema, type SelectOptionDef } from './query';
 import type { Tx } from './tx';
@@ -148,46 +149,6 @@ export const isSafeTypeChange = (from: string, to: string) => from === to || dir
 /** [PROP-08] Whether values are stored exactly as before: raw SQL reading them means the same. */
 const storedAlike = (from: string, to: string) => from === to || directChange(from, to)?.storedAlike === true;
 
-/** A value as text (what the user sees). */
-export function valueToText(p: PropertyDef, v: unknown): string {
-  const label = (id: unknown) => p.options.find((o) => o.id === id)?.label ?? String(id);
-  switch (p.type) {
-    case 'select': return label(v);
-    case 'multi_select': return (v as unknown[]).map(label).join(', ');
-    case 'duration': return formatDuration(Number(v));
-    case 'boolean': return formatYesNo(v === true); // [PROP-15] [PROP-21]
-    default: return String(v);
-  }
-}
-
-/** Parses text as a value of `type`; undefined when it doesn't parse. */
-export function valueFromText(type: PropertyDef['type'], options: readonly SelectOptionDef[], text: string): unknown {
-  const t = text.trim();
-  const option = (s: string) => options.find((o) => o.label.toLowerCase() === s.trim().toLowerCase())?.id;
-  switch (type) {
-    case 'text':
-    case 'long_text':
-    case 'url':
-      return t;
-    case 'number': {
-      const n = Number(t);
-      return t !== '' && Number.isFinite(n) ? n : undefined;
-    }
-    case 'duration':
-      return parseDuration(t); // [PROP-20]
-    case 'date':
-      return isIsoDate(t) ? t : undefined;
-    case 'boolean':
-      return parseYesNo(t);
-    case 'select':
-      return option(t);
-    case 'multi_select': {
-      const ids = t.split(',').filter((s) => s.trim()).map(option);
-      return ids.every(Boolean) ? ids : undefined;
-    }
-  }
-}
-
 /** How one stored value becomes a value of the new type (undefined = fails). */
 function convert(p: PropertyDef, to: PropertyDef['type'], v: unknown): unknown {
   if (p.type === to || (['text', 'long_text'].includes(p.type) && ['text', 'long_text'].includes(to))) return v;
@@ -198,7 +159,7 @@ function convert(p: PropertyDef, to: PropertyDef['type'], v: unknown): unknown {
   }
   if (p.type === 'number' && to === 'duration') return Number.isInteger(v) && (v as number) >= 0 ? v : undefined;
   if (p.type === 'duration' && to === 'number') return v;
-  return valueFromText(to, p.options, valueToText(p, v)); // [PROP-15]
+  return parseValue({ type: to, options: p.options }, formatValue(p, v, 'edit') as string); // [PROP-15] 'edit' is never null
 }
 
 /**

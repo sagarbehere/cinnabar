@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-11: ADR 071 unit 4, one value codec in core
+
+- **Issue:** each entry point read and wrote values its own way (R-02): the pane's editor saved `Number(draft)` unchecked (NaN for "abc"), the rule editor accepted `2026-02-31` with a regex and matched options case-insensitively only, quick entry collapsed spaces in option labels, the filter parser tried exact then case-insensitive, and the chip, the pane and conversion each had a formatter.
+  - **Class:** R-02's: a conversion written at every use instead of once, so each copy has its own gaps.
+  - **Guidance change:** `parseValue`/`formatValue` in core, `findOption` in filter, every entry point through them, and a table test that the codec, quick entry, the rule editor and the picker read the same text to the same value. For any new place that reads or shows a value: call the codec; if it can't do what you need, extend it there.
+- **Commit:** this unit's commit (ADR 071 unit 4).
+
 ## 2026-10-11: ADR 071 unit 3, yes/no one way (bugs 1 and 2)
 
 - **Issue:** a yes/no read "urgent" on its chip, "urgent yes" in the row editor, "true" in the rule editor and `urgent = true` in filters; typing "yes" failed in filters and the rule editor; the pane showed a yes unticked (bug 1: `tasks_v` gives 1, the pane checked `=== true`); the picker sent its typed text, which core refused (bug 2). The pane's checkbox also had no accessible name, found when the E2E test looked it up by name.

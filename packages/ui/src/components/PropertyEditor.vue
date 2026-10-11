@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Edits one custom property value, by type. Selects open the picker; others edit in place.
-import { formatDuration, parseDuration } from '@cinnabar/filter';
+import { formatValue, parseValue } from '@cinnabar/core';
 import { ref, watch } from 'vue';
 import { useKeyHint } from '../logic/key-hints';
 
@@ -27,7 +27,7 @@ watch(
   () => props.field.value,
   (v) => {
     if (typing.value) return;
-    draft.value = v === null || v === undefined ? '' : props.field.type === 'duration' ? formatDuration(Number(v)) : String(v);
+    draft.value = formatValue(props.field, v, 'edit') ?? '';
   },
   { immediate: true },
 );
@@ -37,16 +37,12 @@ const invalid = ref(false);
 const noteId = `prop-note-${Math.random().toString(36).slice(2, 8)}`;
 watch(draft, () => (invalid.value = false));
 
+/** [PROP-20] The one reader for every type: empty clears; text that isn't a value of the type is kept, with a note. */
 function commit() {
-  const t = props.field.type;
-  if (t === 'duration') {
-    const text = draft.value.trim();
-    const v = text === '' ? null : parseDuration(text);
-    if (v === undefined) invalid.value = true;
-    else emit('set', v);
-  } else if (t === 'number') {
-    emit('set', draft.value.trim() === '' ? null : Number(draft.value));
-  } else emit('set', draft.value === '' ? null : draft.value);
+  const text = draft.value.trim();
+  const v = text === '' ? null : parseValue(props.field, draft.value);
+  if (v === undefined) invalid.value = true;
+  else emit('set', v);
 }
 const hint = useKeyHint(); // [UI-61] priority has its own key (P)
 </script>
@@ -72,7 +68,7 @@ const hint = useKeyHint(); // [UI-61] priority has its own key (P)
     @focus="typing = true"
     @blur="(typing = false), commit()"
   />
-  <span v-if="invalid" :id="noteId" class="invalid" role="status">Not a duration: 15m, 1h 30m…</span>
+  <span v-if="invalid" :id="noteId" class="invalid" role="status">{{ field.type === 'duration' ? 'Not a duration: 15m, 1h 30m…' : 'Not a number' }}</span>
 </template>
 
 <style scoped>

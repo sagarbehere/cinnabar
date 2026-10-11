@@ -5,7 +5,7 @@ import { parse as peggyParse, type PeggyLocation } from './generated/parser';
 import { findField, STATUS_VALUES, type FieldInfo, type SchemaContext } from './fields';
 import type { RawNode, RawValue } from './raw';
 import { parseDuration } from './durations';
-import { normalizeTag } from './literals';
+import { findOption, normalizeTag } from './literals';
 import { validateFilter } from './validate';
 
 /** [FILT-20] A duration value's minutes: a duration's shape, or a bare number of minutes. */
@@ -155,8 +155,7 @@ function resolveLiteral(raw: RawValue, field: FieldInfo, loc: PeggyLocation): Li
       if (raw.kind === 'id') return raw.v;
       if (raw.kind !== 'word' && raw.kind !== 'string') return fail('an option');
       const options = field.property?.options ?? [];
-      const option =
-        options.find((o) => o.label === raw.v) ?? options.find((o) => o.label.toLowerCase() === raw.v.toLowerCase());
+      const option = findOption(options, raw.v);
       if (!option) {
         const known = options.map((o) => o.label).join(', ');
         throw new ResolveError(`"${raw.v}" is not an option of ${field.alias}${known ? ` (${known})` : ''}.`, loc);

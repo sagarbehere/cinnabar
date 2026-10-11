@@ -1,6 +1,6 @@
 // How the panes and Settings name the built-in fields (ADR 068, Q12): every name comes from the
 // field catalogue (`BUILTIN_FIELDS` in packages/filter), never from a list kept here.
-import { valueFromText, type PropertyDef } from '@cinnabar/core';
+import { parseValue, type PropertyDef } from '@cinnabar/core';
 import { builtinField, builtinName, DATE_FIELDS, FLAG_FIELDS, formatDuration, type FieldType } from '@cinnabar/filter';
 
 /** A pane row's words: the row shows the short label ("Due"), the tooltip the label ("Due date"), an empty value "Add due date". */
@@ -20,7 +20,7 @@ export const builtinPropertyRows = (): { name: string; type: string; field?: str
 export function typedValueItems(p: Pick<PropertyDef, 'type' | 'options'>, text: string): { value: string; label: string; hint?: string; disabled?: true }[] {
   const t = text.trim();
   if (!t) return [];
-  const v = valueFromText(p.type, p.options, t);
+  const v = parseValue(p, t);
   if (v === undefined) {
     const kind = p.type === 'duration' ? 'duration' : p.type === 'number' ? 'number' : 'value it can hold';
     return [{ value: 'invalid', label: `Not a ${kind}`, ...(p.type === 'duration' ? { hint: '15m, 1h 30m…' } : {}), disabled: true }];

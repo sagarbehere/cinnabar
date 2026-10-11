@@ -1,0 +1,52 @@
+// [PROP-15] [PROP-20] [PROP-21] [UI-13] [UI-75] The one value codec (R-02, ADR 071): text read as a value
+// of a property's type, and a value shown as text. Every place a value is typed or shown uses it: the panes,
+// the property picker, quick entry, the rule editor, converting values, the chips.
+import { findOption, formatDuration, formatYesNo, isIsoDate, parseDuration, parseYesNo, type SelectOption } from '@cinnabar/filter';
+import type { PropertyDef } from './query';
+
+/** What the codec needs of a property: its type and, for selects, its options. */
+type Typed = { type: PropertyDef['type'] | string; options?: readonly SelectOption[] | undefined };
+
+type Reader = (t: string, options: readonly SelectOption[]) => unknown;
+const asText: Reader = (t) => t;
+const option = (options: readonly SelectOption[], s: string) => findOption(options, s)?.id;
+
+/** One reader per type ([PROP-20]): undefined when the text isn't a value of the type. */
+const READ: Record<string, Reader> = {
+  text: asText, long_text: asText, url: asText,
+  number: (t) => (t !== '' && Number.isFinite(Number(t)) ? Number(t) : undefined),
+  duration: (t) => parseDuration(t),
+  date: (t) => (isIsoDate(t) ? t : undefined),
+  boolean: (t) => parseYesNo(t),
+  select: (t, options) => option(options, t),
+  multi_select: (t, options) => {
+    const ids = t.split(',').filter((s) => s.trim()).map((s) => option(options, s));
+    return ids.every(Boolean) ? ids : undefined;
+  },
+};
+
+/** Text read as a value of `p`'s type: undefined when it isn't one. Empty text is the caller's (it clears). */
+export const parseValue = (p: Typed, text: string): unknown => READ[p.type]?.(text.trim(), p.options ?? []);
+
+type Writer = (v: unknown, p: Typed & { name?: string | undefined }, chip: boolean) => string | null;
+const label = (p: Typed, id: unknown) => p.options?.find((o) => o.id === id)?.label ?? String(id);
+
+/** One writer per type ([UI-13], [PROP-21], [UI-75]); anything else is shown as it is. */
+const WRITE: Record<string, Writer> = {
+  select: (v, p) => label(p, v),
+  multi_select: (v, p) => (v as unknown[]).map((id) => label(p, id)).join(', '),
+  duration: (v) => formatDuration(Number(v)),
+  boolean: (v, p, chip) => (chip ? (v === true ? (p.name ?? null) : null) : formatYesNo(v === true)),
+};
+
+/**
+ * A value of `p` as text: `text` everywhere text is written (converting values, rules, summaries: `1h 30m`,
+ * option labels, yes/no); `chip` for a row's chip (nothing when empty, a yes/no's name when yes); `edit`
+ * for a field being typed into ('' when empty).
+ */
+export function formatValue(p: Typed & { name?: string | undefined }, v: unknown, style: 'text' | 'chip' | 'edit' = 'text'): string | null {
+  const empty = v === null || v === undefined || v === '' || (Array.isArray(v) && v.length === 0);
+  if (empty) return style === 'chip' ? null : '';
+  const write = WRITE[p.type];
+  return write ? write(v, p, style === 'chip') : String(v); // a writer may answer null (a chip for no)
+}

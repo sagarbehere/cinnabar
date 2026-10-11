@@ -1,11 +1,12 @@
 // [CMD-36]–[CMD-40] Quick entry (ADR 039): tags, dates and properties typed or dictated with a new
 // task's title. Pure: text in, title + fields + spans out. One parser for every device.
-import { builtinName, DATE_FIELDS, FLAG_FIELDS, isDateField, isFlagField, normalizeTag, parseDuration, parseYesNo, tagProblem } from '@cinnabar/filter';
+import { builtinName, DATE_FIELDS, FLAG_FIELDS, isDateField, findOption, isFlagField, normalizeTag, parseYesNo, tagProblem } from '@cinnabar/filter';
 import type { CoreContext } from './context';
 import { parseDatePhrase } from './dates';
 import { getTask, type PropertyDef, type Schema } from './query';
 import { setFlagTx, setPropertyTx, setTagsTx, tagsOf, updateTaskTx, type NewTask, type TaskPatch } from './tasks';
 import type { Tx } from './tx';
+import { parseValue } from './values';
 
 /** A field quick entry can set: the built-ins and every custom property ([CMD-37]). */
 export interface QuickField {
@@ -141,18 +142,12 @@ export function parseQuickEntry(text: string, ctx: QuickEntryContext): QuickEntr
       case 'multi_select': {
         const options = f.property?.options ?? [];
         const longest = Math.max(0, ...options.map((o) => o.label.trim().split(/\s+/).length));
-        return tryLengths(longest, (n) => {
-          const said = words(i, i + n);
-          return options.find((o) => o.label.trim().toLowerCase().split(/\s+/).join(' ') === said)?.id;
-        });
+        return tryLengths(longest, (n) => findOption(options, words(i, i + n))?.id); // [PROP-20]
       }
       case 'number':
-        return tryLengths(1, () => {
-          const n = Number((tokens[i] as Token).word);
-          return (tokens[i] as Token).word !== '' && Number.isFinite(n) ? n : undefined;
-        });
+        return tryLengths(1, () => parseValue({ type: 'number' }, (tokens[i] as Token).word)); // [PROP-20] the one reader
       case 'duration':
-        return tryLengths(4, (n) => parseDuration(words(i, i + n)));
+        return tryLengths(4, (n) => parseValue({ type: 'duration' }, words(i, i + n)));
       case 'text':
       case 'long_text':
       case 'url':

@@ -1,8 +1,9 @@
 import { compileFilter, parseFilter, validateFilter, type CompileContext } from '@cinnabar/filter';
-import { CREATING_HELP_VIEW } from '@cinnabar/core';
+import { CREATING_HELP_VIEW, parseQuickEntry, parseValue } from '@cinnabar/core';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { fieldLabel, filterFields, groupOptions, ruleActionLabel, ruleActionsFor, ruleFields, ruleFromRow, ruleRow, sortableFields, sqlText } from './editor';
+import { typedValueItems } from './fields';
 
 const ctx: CompileContext = {
   properties: [
@@ -58,6 +59,23 @@ describe('view editor SQL tab and rules', () => {
     expect(ruleFromRow(bctx, { field: 'urgent', action: 'set', value: 'false' })).toEqual({ ok: true, rule: { field: 'urgent', action: 'set', value: false } });
     expect(ruleRow(bctx, { field: 'urgent', action: 'set', value: false }).value).toBe('no');
     expect(ruleActionsFor('boolean')).toEqual(['set', 'clear']);
+  });
+
+  it('[PROP-20] every entry point reads the same text to the same value: the codec, quick entry, the rule editor, the picker (R-02)', () => {
+    const props = [
+      { id: 'n', key: 'points', name: 'Points', type: 'number' as const, options: [] },
+      { id: 'd', key: 'estimate', name: 'Estimate', type: 'duration' as const, options: [] },
+      { id: 'b', key: 'urgent', name: 'Urgent', type: 'boolean' as const, options: [] },
+      { id: 's', key: 'energy', name: 'Energy', type: 'select' as const, options: [{ id: 'o-high', label: 'High' }] },
+    ].map((p, i) => ({ ...p, default_value: null, show_as_chip: false, inherited: false, order_key: `a${i}` }));
+    const rctx = { properties: props.map((p) => ({ id: p.id, key: p.key, name: p.name, type: p.type, options: p.options })) };
+    for (const [key, text, value] of [['points', '3', 3], ['estimate', '1h 30m', 90], ['urgent', 'Yes', true], ['energy', 'high', 'o-high']] as const) {
+      const p = props.find((x) => x.key === key)!;
+      expect(parseValue(p, text), `codec ${key}`).toEqual(value);
+      expect(parseQuickEntry(`Task /${p.name} ${text}`, { properties: props, today: '2026-10-11' }).values.props[key], `quick entry ${key}`).toEqual(value);
+      expect(ruleFromRow(rctx, { field: key, action: 'set', value: text }), `rule ${key}`).toEqual({ ok: true, rule: { field: key, action: 'set', value } });
+      expect(typedValueItems(p, text)[0]?.value, `picker ${key}`).toBe(p.type === 'boolean' ? 'set:Yes' : `set:${text}`);
+    }
   });
 
   it('[UI-13] a duration rule shows as 1h 30m, and reads back (ADR 071)', () => {

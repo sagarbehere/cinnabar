@@ -27,6 +27,15 @@ export function parseYesNo(text: string): boolean | undefined {
 /** [PROP-21] A yes/no as people read it. */
 export const formatYesNo = (v: boolean): string => (v ? 'yes' : 'no');
 
+/** [PROP-20] An option by its label: exactly, else ignoring case and spacing when only one matches (R-02). */
+export function findOption<T extends { label: string }>(options: readonly T[], label: string): T | undefined {
+  const exact = options.find((o) => o.label === label);
+  if (exact) return exact;
+  const loose = (s: string) => s.trim().toLowerCase().split(/\s+/).join(' ');
+  const matches = options.filter((o) => loose(o.label) === loose(label));
+  return matches.length === 1 ? matches[0] : undefined;
+}
+
 /** A time of day, `HH:MM` ([DATA-02]). */
 export const isTimeOfDay = (v: unknown): v is string => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
 
