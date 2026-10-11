@@ -88,7 +88,18 @@ function afterDocComment(lines: readonly string[], i: number): boolean {
     st.quote = null;
     for (let k = 0; k < line.length; ) k += step(st, line, j, k);
   }
-  return st.closed !== null && st.closed.line === i - 1 && st.closed.doc && st.open === null;
+  if (st.closed === null || !st.closed.doc || st.open !== null) return false;
+  if (st.closed.line === i - 1) return true;
+  // With only blank lines between: an orphan left by a deletion (found 2026-10-11), unless the earlier one is
+  // the file's header (the first thing in the file, describing the module).
+  const blanksBetween = lines.slice(st.closed.line + 1, i).every((l) => l.trim() === '');
+  return blanksBetween && !isFileHeader(lines, st.closed.line);
+}
+
+/** Whether the comment ending on line `end` opens the file: nothing but it before line `end`, starting at the first non-blank line. */
+function isFileHeader(lines: readonly string[], end: number): boolean {
+  const first = lines.findIndex((l) => l.trim() !== '');
+  return first >= 0 && (lines[first] as string).trim().startsWith('/**') && lines.slice(first, end).every((l) => !l.includes('*/'));
 }
 
 export const SIGNATURES: Signature[] = [

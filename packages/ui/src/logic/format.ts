@@ -94,8 +94,6 @@ export function rowChips(task: Record<string, unknown>, o: { today: string; chip
   return chips;
 }
 
-/** A property value as chip text, or null when empty. */
-
 /** [VIEW-04] The filter summary pill: the filter's text with " · " separators and the grouping. */
 export function filterSummary(filter: Filter, schema: SchemaContext, groupBy: { by: 'root' } | { by: 'field'; field: string } | null): string {
   const text = formatFilter(filter, schema) || 'all tasks';

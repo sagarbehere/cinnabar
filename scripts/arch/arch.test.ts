@@ -130,6 +130,12 @@ describe('ownership signatures (ADR 046)', () => {
     const glob = ['/**', ' * Reads generated/* and docs/spec/*.md.', ' */', '/** Next. */', 'const a = 1;'].join('\n');
     expect(scanFile('packages/core/src/x.ts', glob, sig).hits.map((h) => h.line)).toEqual([4]);
     for (const lines of allowed) expect(scanFile('packages/ui/src/x.vue', lines.join('\n'), sig).hits, lines.join(' | ')).toEqual([]);
+    // An orphan with a blank line before the next doc comment is caught too (found 2026-10-11: a deleted function's comment left behind) …
+    expect(scanFile('packages/ui/src/x.ts', ['const a = 1;', '/** Orphan. */', '', '/** Next. */', 'const b = 2;'].join('\n'), sig).hits.map((h) => h.line)).toEqual([4]);
+    // … but a file's header, then a blank line, then the first declaration's doc comment is fine.
+    for (const header of [['/** The module. */', '', '/** First. */', 'const a = 1;'], ['', '/**', ' * The module.', ' */', '', '/** First. */', 'const a = 1;']]) {
+      expect(scanFile('scripts/lib/x.ts', header.join('\n'), sig).hits, header.join(' | ')).toEqual([]);
+    }
   });
 
   it('core tests read through core, not storage.query (ADR 049)', () => {

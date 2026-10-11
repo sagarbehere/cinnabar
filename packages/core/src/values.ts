@@ -25,8 +25,10 @@ const READ: Record<string, Reader> = {
   },
 };
 
-/** Text read as a value of `p`'s type: undefined when it isn't one. Empty text is the caller's (it clears). */
-export const parseValue = (p: Typed, text: string): unknown => READ[p.type]?.(text.trim(), p.options ?? []);
+const TEXT_TYPES: readonly string[] = ['text', 'long_text', 'url'];
+
+/** Text read as a value of `p`'s type: undefined when it isn't one. Text types keep what was typed; others are trimmed. Empty text is the caller's (it clears). */
+export const parseValue = (p: Typed, text: string): unknown => READ[p.type]?.(TEXT_TYPES.includes(p.type) ? text : text.trim(), p.options ?? []);
 
 type Writer = (v: unknown, p: Typed & { name?: string | undefined }, chip: boolean) => string | null;
 const label = (p: Typed, id: unknown) => p.options?.find((o) => o.id === id)?.label ?? String(id);
@@ -34,7 +36,8 @@ const label = (p: Typed, id: unknown) => p.options?.find((o) => o.id === id)?.la
 /** One writer per type ([UI-13], [PROP-21], [UI-75]); anything else is shown as it is. */
 const WRITE: Record<string, Writer> = {
   select: (v, p) => label(p, v),
-  multi_select: (v, p) => (v as unknown[]).map((id) => label(p, id)).join(', '),
+  // A list of option ids; one id alone (a rule adds or removes one option) reads as a list of one.
+  multi_select: (v, p) => (Array.isArray(v) ? v : [v]).map((id) => label(p, id)).join(', '),
   duration: (v) => formatDuration(Number(v)),
   boolean: (v, p, chip) => (chip ? (v === true ? (p.name ?? null) : null) : formatYesNo(v === true)),
 };

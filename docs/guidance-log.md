@@ -22,7 +22,10 @@ Read this file when a session starts. The reviewer before each push checks that 
 - **Issue:** each entry point read and wrote values its own way (R-02): the pane's editor saved `Number(draft)` unchecked (NaN for "abc"), the rule editor accepted `2026-02-31` with a regex and matched options case-insensitively only, quick entry collapsed spaces in option labels, the filter parser tried exact then case-insensitive, and the chip, the pane and conversion each had a formatter.
   - **Class:** R-02's: a conversion written at every use instead of once, so each copy has its own gaps.
   - **Guidance change:** `parseValue`/`formatValue` in core, `findOption` in filter, every entry point through them, and a table test that the codec, quick entry, the rule editor and the picker read the same text to the same value. For any new place that reads or shows a value: call the codec; if it can't do what you need, extend it there.
-- **Commit:** this unit's commit (ADR 071 unit 4).
+- **Issue:** review F1 (a blocker): the rule editor showed a multi-select rule's value (one option id) through the codec's multi-select writer, which expected a list, so drawing the rules threw. The entry-point table had no multi-select row. Review F3: the codec trimmed text values, so a text property lost its spaces. Review F2: the deleted `propertyText`'s doc comment was left above another, with a blank line between, which `stacked-doc-comment` didn't catch.
+  - **Class:** a shared function replacing several callers whose inputs differed in shape (a list, or one element of it), checked only with the shapes the author pictured; and a guard (a doc comment right after another) narrower than the mistake it stands for (an orphan doc comment).
+  - **Guidance change:** the writer takes one id as a list of one, text types keep what was typed, each with a test that fails on the old code; `stacked-doc-comment` also flags an orphan separated by blank lines, letting a file's header through (tests for both, and the three file headers it first flagged). Habit: when one function takes over from several callers, list each caller's input shape and test one of each.
+- **Commit:** this unit's commits (ADR 071 unit 4).
 
 ## 2026-10-11: ADR 071 unit 3, yes/no one way (bugs 1 and 2)
 

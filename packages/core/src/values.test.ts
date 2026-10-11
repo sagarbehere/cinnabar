@@ -22,6 +22,8 @@ describe('the value codec', () => {
     expect(parseValue(def('date'), '2026-02-31')).toBeUndefined();
     expect(parseValue(def('select'), '  very   LOW ')).toBe('o2');
     expect(parseValue(def('multi_select'), 'High, nope')).toBeUndefined();
+    expect(parseValue(def('text'), '  as typed ')).toBe('  as typed '); // review F3: text keeps its spaces
+    expect(formatValue(def('multi_select'), 'o1')).toBe('High'); // review F1: one id, as a rule holds it
   });
 
   it('[UI-75] [UI-13] the chip style: nothing when empty, a yes/no by its name; the edit style: empty is ""', () => {

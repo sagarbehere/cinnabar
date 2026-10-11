@@ -59,6 +59,9 @@ describe('view editor SQL tab and rules', () => {
     expect(ruleFromRow(bctx, { field: 'urgent', action: 'set', value: 'false' })).toEqual({ ok: true, rule: { field: 'urgent', action: 'set', value: false } });
     expect(ruleRow(bctx, { field: 'urgent', action: 'set', value: false }).value).toBe('no');
     expect(ruleActionsFor('boolean')).toEqual(['set', 'clear']);
+    // A multi-select rule holds one option (review F1: showing it threw).
+    const mctx = { ...ctx, properties: [...ctx.properties, { id: 'c', key: 'context', type: 'multi_select' as const, options: [{ id: 'o-phone', label: 'Phone' }] }] };
+    expect(ruleRow(mctx, { field: 'context', action: 'add', value: 'o-phone' }).value).toBe('Phone');
   });
 
   it('[PROP-20] every entry point reads the same text to the same value: the codec, quick entry, the rule editor, the picker (R-02)', () => {
