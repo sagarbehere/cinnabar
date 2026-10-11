@@ -2,7 +2,7 @@
 import {
   BUILTIN_FIELDS, builtinField, findOption, isIsoDate, normalizeTag, scanSql, STATUS_VALUES, DATE_FIELDS, findField, isMultiValue, NAMED_REL_DATES, propertyField, type Change, type CompiledSql, type FieldInfo, type Literal, type RelDate, type SchemaContext,
 } from '@cinnabar/filter';
-import { formatValue, parseValue } from '@cinnabar/core';
+import { formatValue, parseValue, type DropAction, type DropRule } from '@cinnabar/core';
 
 /** Compiled SQL with its parameters written in, for reading (and editing into a raw fragment). */
 export function sqlText(c: CompiledSql): string {
@@ -11,17 +11,14 @@ export function sqlText(c: CompiledSql): string {
   return scanSql(c.sql).map((t) => (t.kind === 'param' && t.text === '?' ? literal(c.params[i++]) : t.text)).join('');
 }
 
-export type RuleAction = 'set' | 'set_if_empty' | 'add' | 'remove' | 'clear';
+/** A rule's action and a stored rule are core's (`DropAction`, `DropRule`, R-07). */
+export type RuleAction = DropAction;
+export type StoredRule = DropRule;
 export interface RuleRow {
   field: string;
   action: RuleAction;
   /** As typed: "today", "end_of_week", "2026-10-01", "P2", "work". */
   value: string;
-}
-export interface StoredRule {
-  field: string;
-  action: RuleAction;
-  value?: Literal | { rel: RelDate };
 }
 
 const ACTION_LABELS: Record<RuleAction, string> = { set: 'set to', set_if_empty: 'set if empty', add: 'add', remove: 'remove', clear: 'clear' };

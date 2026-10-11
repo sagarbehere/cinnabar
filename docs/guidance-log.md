@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-11: R-07, one property definition shape
+
+- **Issue:** a property definition had five shapes joined by hand-written mappings (two in `query.ts`), and ui repeated core's types (`StoredRule`, `RuleAction`, `GroupBy` inline, a second `PickerItem`) (R-07).
+  - **Class:** a type copied into the layer that uses it instead of imported from the layer that owns it, then kept in step by hand.
+  - **Guidance change:** `PropertyDef extends FilterProperty` and is passed as it is; ui takes `Pick`s of core's types and imports the rest. The type checker is the guard: a copy that drifts fails to compile only if it is a `Pick` or an import, never if it is a rewritten interface. Habit: in a lower layer's consumer, write `Pick<Owner, …>` rather than a new interface.
+- **Commit:** this unit's commit (R-07).
+
 ## 2026-10-11: ADR 071 unit 4, one value codec in core
 
 - **Issue:** each entry point read and wrote values its own way (R-02): the pane's editor saved `Number(draft)` unchecked (NaN for "abc"), the rule editor accepted `2026-02-31` with a regex and matched options case-insensitively only, quick entry collapsed spaces in option labels, the filter parser tried exact then case-insensitive, and the chip, the pane and conversion each had a formatter.

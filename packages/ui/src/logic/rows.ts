@@ -1,5 +1,6 @@
 // Turns a view's outline into the rows the list renders: date-group headings and tasks,
 // honouring collapsed subtrees.
+import type { GroupBy } from '@cinnabar/core';
 import type { OutlineItem } from '@cinnabar/core';
 import { formatDayDate } from './format';
 
@@ -12,7 +13,7 @@ export type ListRow =
   };
 
 export interface RowOptions {
-  groupBy: { by: 'root' } | { by: 'field'; field: string } | null;
+  groupBy: GroupBy;
   /** Tasks whose subtree is collapsed (local-only UI state). */
   collapsed: ReadonlySet<string>;
   titleOf(id: string): string;

@@ -1,6 +1,6 @@
 // Presentation formats for rows and toasts (docs/spec/ui.md → Rows and chips). Pure functions.
-import { addDays, builtinName, formatFilter, type Filter, type SchemaContext } from '@cinnabar/filter';
-import { formatValue, plural } from '@cinnabar/core';
+import { addDays, builtinName, formatFilter, type Filter, type SchemaContext, type SelectOption } from '@cinnabar/filter';
+import { formatValue, plural, type GroupBy, type PropertyDef } from '@cinnabar/core';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -55,13 +55,8 @@ export interface Chip {
   tag?: string;
 }
 
-export interface ChipProperty {
-  key: string;
-  /** What people read ([UI-75] a yes/no chip shows it). */
-  name: string;
-  type: string;
-  options?: readonly { id: string; label: string }[];
-}
+/** What a chip needs of a property: core's definition, in part (R-07). */
+export type ChipProperty = Pick<PropertyDef, 'key' | 'name' | 'type'> & { options?: readonly SelectOption[] };
 
 /** The chips of one row, in spec order ([UI-08]–[UI-12], [VIEW-10]). */
 export function rowChips(task: Record<string, unknown>, o: { today: string; chipProps: readonly ChipProperty[]; shownBelow?: number | undefined }): Chip[] {
@@ -95,7 +90,7 @@ export function rowChips(task: Record<string, unknown>, o: { today: string; chip
 }
 
 /** [VIEW-04] The filter summary pill: the filter's text with " · " separators and the grouping. */
-export function filterSummary(filter: Filter, schema: SchemaContext, groupBy: { by: 'root' } | { by: 'field'; field: string } | null): string {
+export function filterSummary(filter: Filter, schema: SchemaContext, groupBy: GroupBy): string {
   const text = formatFilter(filter, schema) || 'all tasks';
   const pretty = text.replace(/ & /g, ' · ').replace(/ <= /g, ' ≤ ').replace(/ >= /g, ' ≥ ').replace(/ != /g, ' ≠ ');
   const group = groupBy === null ? '' : groupBy.by === 'root' ? ' · by top-level task' : ` · by ${builtinName(groupBy.field).toLowerCase()}`;

@@ -10,7 +10,8 @@ export { default as DisclosureChevron } from './components/DisclosureChevron.vue
 export { default as FieldRow } from './components/FieldRow.vue';
 export { default as FilterPill } from './components/FilterPill.vue';
 export { default as Icon, type IconName } from './components/Icon.vue';
-export { default as PickerDialog, type PickerItem } from './components/PickerDialog.vue';
+export { default as PickerDialog } from './components/PickerDialog.vue';
+export type { PickerItem } from './logic/picker';
 export { default as PropertyEditor, type PropertyField } from './components/PropertyEditor.vue';
 export { default as Sidebar, type SidebarDrop, type SidebarGroup, type SidebarView } from './components/Sidebar.vue';
 export { default as SidebarLink } from './components/SidebarLink.vue';

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { PickerItem } from '../logic/picker';
 // A keyboard-first picker ([CMD-13]): a modal combobox. Type to filter, ↑/↓ to move, Enter to
 // pick, Esc to close. The date, tag, move and property pickers and the command palette use it.
 import {
@@ -9,19 +10,6 @@ import { computed, nextTick, ref, watch } from 'vue';
 import DatePicker from './DatePicker.vue';
 import Icon from './Icon.vue';
 
-export interface PickerItem {
-  value: string;
-  label: string;
-  /** Right-aligned hint, e.g. a shortcut or a date. */
-  hint?: string;
-  group?: string;
-  /** Shown checked (for multi-pick lists such as tags). */
-  checked?: boolean;
-  /** [CMD-31] Shown only once something is typed that it matches (the palette's views and tasks). */
-  searchOnly?: boolean;
-  /** Shown but can't be picked (e.g. why the typed text can't be a tag, [CMD-34]). */
-  disabled?: boolean;
-}
 
 const props = withDefaults(
   defineProps<{

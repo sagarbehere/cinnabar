@@ -1,6 +1,6 @@
 import { parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
-import { filterSummary, formatDeadline, formatDue, rowChips, formatDeletedAt } from './format';
+import { filterSummary, formatDeadline, formatDue, rowChips, formatDeletedAt, type ChipProperty } from './format';
 
 const TODAY = '2026-09-27'; // Sunday
 
@@ -44,7 +44,7 @@ describe('chips', () => {
       status: 'open', do_date: '2026-09-24', open_descendant_count: 2, tags: ['vps'],
       priority: 'p1', estimate: 60, due_date: '2026-09-30', deadline: '2026-10-03',
     };
-    const chipProps = [
+    const chipProps: ChipProperty[] = [
       { key: 'priority', name: 'Priority', type: 'select', options: [{ id: 'p1', label: 'P1' }] },
       { key: 'estimate', name: 'Estimate', type: 'duration' },
     ];
@@ -54,7 +54,7 @@ describe('chips', () => {
   });
 
   it('[UI-75] a yes/no chip shows the property’s name when yes, and nothing when no (ADR 071)', () => {
-    const chipProps = [{ key: 'urgent', name: 'Urgent', type: 'boolean' }];
+    const chipProps: ChipProperty[] = [{ key: 'urgent', name: 'Urgent', type: 'boolean' }];
     const props = (urgent: unknown) => rowChips({ status: 'open', urgent }, { today: TODAY, chipProps }).filter((c) => c.kind === 'prop').map((c) => c.text);
     expect(props(true)).toEqual(['Urgent']);
     expect(props(false)).toEqual([]);

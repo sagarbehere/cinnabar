@@ -1,6 +1,7 @@
 // How the panes and Settings name the built-in fields (ADR 068, Q12): every name comes from the
 // field catalogue (`BUILTIN_FIELDS` in packages/filter), never from a list kept here.
 import { parseValue, type PropertyDef } from '@cinnabar/core';
+import type { PickerItem } from './picker';
 import { builtinField, builtinName, DATE_FIELDS, FLAG_FIELDS, formatDuration, type FieldType } from '@cinnabar/filter';
 
 /** A pane row's words: the row shows the short label ("Due"), the tooltip the label ("Due date"), an empty value "Add due date". */
@@ -17,7 +18,7 @@ export const builtinPropertyRows = (): { name: string; type: string; field?: str
   LISTED.flatMap((n) => builtinField(n) ?? []).map((f) => ({ name: f.label, type: TYPE_TEXT[f.type] ?? f.type, ...(f.inherit ? { field: f.name } : {}) }));
 
 /** What text typed in the property picker offers ([PROP-20], [PROP-21]): "Set to …" when it reads as a value of the type, else a disabled "Not a …" (it must never clear the value). */
-export function typedValueItems(p: Pick<PropertyDef, 'type' | 'options'>, text: string): { value: string; label: string; hint?: string; disabled?: true }[] {
+export function typedValueItems(p: Pick<PropertyDef, 'type' | 'options'>, text: string): PickerItem[] {
   const t = text.trim();
   if (!t) return [];
   const v = parseValue(p, t);

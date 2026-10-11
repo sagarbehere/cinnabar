@@ -14,11 +14,9 @@ export interface SelectOptionDef {
   color?: string;
 }
 
-export interface PropertyDef {
-  id: string;
-  key: string;
+/** A property definition: one shape, which filters (`FilterProperty`) and the projection (`PropertyColumn`) take as it is (R-07). */
+export interface PropertyDef extends FilterProperty {
   name: string;
-  type: FilterProperty['type'];
   options: SelectOptionDef[];
   default_value: unknown;
   show_as_chip: boolean;
@@ -83,7 +81,7 @@ export async function loadSchema(ctx: CoreContext): Promise<Schema> {
     byTitle.set(t.title, [...(byTitle.get(t.title) ?? []), t.id]);
   }
   const filter: SchemaContext = {
-    properties: properties.map((p) => ({ id: p.id, key: p.key, name: p.name, type: p.type, options: p.options })),
+    properties, // PropertyDef is a FilterProperty (R-07)
     tasks: { idsByTitle: (t) => byTitle.get(t) ?? [], titleOf: (id) => titleOf.get(id) },
   };
   const compile: CompileContext = { ...filter, today: ctx.clock.today(), weekStart: await weekStart(ctx) };
@@ -126,7 +124,7 @@ export const allProperties = (schema: Schema): (PropertyDef & { problem?: string
 
 /** The SQL prefix that brings tasks_v into scope. */
 export const withTasksView = (ctx: CoreContext, schema: Schema) =>
-  `WITH RECURSIVE ${tasksViewCtes(schema.properties.map((p) => ({ id: p.id, key: p.key, type: p.type, options: p.options, inherited: p.inherited })), { inherited: schema.inherited, columns: ctx.storage.columns })}`;
+  `WITH RECURSIVE ${tasksViewCtes(schema.properties, { inherited: schema.inherited, columns: ctx.storage.columns })}`;
 
 export function decodeTaskRow(row: Row, schema: Schema): TaskRow {
   const out: Record<string, unknown> = { ...row };

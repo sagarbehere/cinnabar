@@ -311,6 +311,7 @@ Severity: **structural** = will spread or block Phase 4; **debt**; **minor**.
   3. Move `PickerItem` into `ui/logic`.
 - **Spec/ADR:** none.
 - **Tests:** type checking.
+- **Status:** done, 2026-10-11 (ADR 071 unit 5), except the `status: string` part: `PropertyDef extends FilterProperty` and goes straight to filters and the projection (both mappings gone); ui's `ChipProperty` is a `Pick` of `PropertyDef`; the rule editor's `RuleAction`/`StoredRule` are core's `DropAction`/`DropRule`; `GroupBy` is core's in `rows.ts` and `format.ts`; `PickerItem` lives in `packages/ui/src/logic/picker.ts` (`fieldInfo` went with R-01b). Left: typing the components' `status` as `open | done` ripples into the store's rows and every story, because a task row (`TaskRow` in filter) types `status` as a string; it belongs with typing rows (R-30 or R-20), not here.
 
 #### R-08 The filter tree is walked by five hand-written walkers, and SQL is scanned by four tokenisers and quoted by five helpers
 - **Severity:** debt.

@@ -3,14 +3,7 @@
 import { splitTags } from '@cinnabar/core';
 import { tagProblem } from '@cinnabar/filter';
 
-/** An item of the picker (the shape of PickerDialog's `PickerItem`). */
-interface PickerItem {
-  value: string;
-  label: string;
-  hint?: string;
-  checked?: boolean;
-  disabled?: boolean;
-}
+import type { PickerItem } from './picker';
 
 /** The existing tags that contain a word: spelt exactly so, then starting with it, then the rest. */
 function ranked(word: string, tags: readonly string[]): string[] {
