@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { propertyByKey } from './properties';
 import { createProperty, renamePropertyKey } from './operations/properties';
-import { dropTasks, indentTasks, moveTasks, outdentTasks } from './operations/tasks';
+import { dropTasks, indentTasks, moveAmongSiblings, moveTasks, outdentTasks } from './operations/tasks';
 import { queryTasks } from './query';
 import {
   addTagTx, completeTaskTx, deleteTaskTx, inTx, moveTaskTx, openDescendantIds, planListDrop,
@@ -382,6 +382,45 @@ describe('several tasks at once (OQ-20, ADR 081)', () => {
     expect(await childTitles(t, id.P as string)).toEqual(['p1', 'A', 'B', 'C']);
     const keys = (await storedRows(t, 'task')).filter((r) => r.parent_id === id.P).map((r) => r.order_key);
     expect(new Set(keys).size).toBe(4); // before ADR 081 the three shared one key
+  });
+});
+
+describe('moving among siblings ([CMD-09], ADR 081)', () => {
+  const move = (t: Awaited<ReturnType<typeof testCore>>, id: string, direction: -1 | 1) => inTx(t.ctx, (tx) => moveAmongSiblings(tx, t.ctx, { id, direction }));
+
+  it('[CMD-09] moves a task one place up or down; at either end it stays and nothing is written', async () => {
+    const t = await testCore();
+    const id = await tops(t, ['A', 'B', 'C']);
+    await move(t, id.B as string, -1);
+    expect(await childTitles(t, null)).toEqual(['B', 'A', 'C']);
+    await move(t, id.B as string, 1);
+    await move(t, id.B as string, 1);
+    expect(await childTitles(t, null)).toEqual(['A', 'C', 'B']);
+    expect((await move(t, id.B as string, 1)).forward).toEqual([]);
+    expect((await move(t, id.A as string, -1)).forward).toEqual([]);
+  });
+
+  it('[CMD-09] a subtask moves among its own siblings only', async () => {
+    const t = await testCore();
+    const id = await tops(t, ['P', 'Q']);
+    const p1 = await t.task({ title: 'p1', parentId: id.P as string });
+    await t.task({ title: 'p2', parentId: id.P as string });
+    await move(t, p1, 1);
+    expect(await childTitles(t, id.P as string)).toEqual(['p2', 'p1']);
+    await move(t, p1, 1); // last under P: it doesn't leave its parent
+    expect([await childTitles(t, id.P as string), await childTitles(t, null)]).toEqual([['p2', 'p1'], ['P', 'Q']]);
+  });
+
+  it('[CMD-09] [TREE-05] moving down past one of two twins lands between them', async () => {
+    const t = await testCore();
+    const id = await tops(t, ['A', 'B', 'C']);
+    await inTx(t.ctx, async (tx) => {
+      await tx.update('task', id.B as string, { order_key: 'a5' });
+      await tx.update('task', id.C as string, { order_key: 'a5' });
+    });
+    const drawn = await childTitles(t, null); // A, then the twins by id
+    await move(t, id.A as string, 1);
+    expect(await childTitles(t, null)).toEqual([drawn[1], 'A', drawn[2]]);
   });
 });
 
