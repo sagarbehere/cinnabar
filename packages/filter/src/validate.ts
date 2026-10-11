@@ -38,6 +38,8 @@ function validateCondition(c: Condition, ctx: SchemaContext): FilterIssue[] {
     return [{ message: field ? `Use "${field.name}", not "${c.field}".` : `Unknown field "${c.field}".` }];
   }
   if (!OPS_BY_TYPE[field.type].includes(c.op)) {
+    // [FILT-17] [FILT-16] A yes/no is never empty: not set reads as no (ADR 071).
+    if (field.type === 'boolean') return [{ message: `A yes/no is never empty: use \`!${field.alias}\`.` }];
     return [{ message: `"${c.op}" can't be used with ${field.alias} (${field.type}).` }];
   }
   const problem = valueProblem(field, c.op, c.value);

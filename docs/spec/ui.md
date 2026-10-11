@@ -47,6 +47,7 @@ Visual direction "Paper" (ADR 012). The mocks in `docs/design/` are reference; t
 - **[UI-11]** The deadline chip is always absolute, `Ddd D Mon` (e.g. "Sat 3 Oct"), in red with a flag icon. The year is appended when it isn't the current year.
 - **[UI-12]** The due chip reads "Due Today", "Due Tomorrow" or "Due <Ddd>" when the date is within the next 6 days, otherwise "Due D Mon" (year appended when not the current year). An overdue due date is shown in red.
 - **[UI-13]** Duration values format as "15m", "1h", "1h 30m".
+- **[UI-75]** A yes/no property's chip shows the property's name ("Urgent") when yes, and nothing when no (ADR 071). (phase 3)
 
 ## Tasks that stop matching
 

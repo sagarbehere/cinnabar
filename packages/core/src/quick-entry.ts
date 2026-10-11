@@ -1,6 +1,6 @@
 // [CMD-36]–[CMD-40] Quick entry (ADR 039): tags, dates and properties typed or dictated with a new
 // task's title. Pure: text in, title + fields + spans out. One parser for every device.
-import { builtinName, DATE_FIELDS, FLAG_FIELDS, isDateField, isFlagField, normalizeTag, parseDuration, tagProblem } from '@cinnabar/filter';
+import { builtinName, DATE_FIELDS, FLAG_FIELDS, isDateField, isFlagField, normalizeTag, parseDuration, parseYesNo, tagProblem } from '@cinnabar/filter';
 import type { CoreContext } from './context';
 import { parseDatePhrase } from './dates';
 import { getTask, type PropertyDef, type Schema } from './query';
@@ -93,7 +93,6 @@ function tokenize(text: string): Token[] {
 
 const TIME = /^(\d{1,2}(:\d{2})?(am|pm|a\.m\.|p\.m\.)|\d{1,2}:\d{2}|noon|midnight)$/;
 const MERIDIEM = /^(am|pm|a\.m\.|p\.m\.)$/;
-const YES: Record<string, boolean> = { yes: true, true: true, no: false, false: false };
 const MAX_DATE_WORDS = 6;
 
 /** A value read from tokens [i, j): the value and where it ends. */
@@ -137,7 +136,7 @@ export function parseQuickEntry(text: string, ctx: QuickEntryContext): QuickEntr
       case 'yes':
         return undefined;
       case 'boolean':
-        return tryLengths(1, () => YES[(tokens[i] as Token).word]);
+        return tryLengths(1, () => parseYesNo((tokens[i] as Token).word));
       case 'select':
       case 'multi_select': {
         const options = f.property?.options ?? [];

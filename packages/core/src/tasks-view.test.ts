@@ -59,6 +59,16 @@ describe('tasks_v', () => {
     expect(Object.keys(row ?? {}).filter((c) => !ROW_FIELDS.includes(c)).sort()).toEqual([...TASKS_V_COLUMNS, ...property].sort());
   });
 
+  it('[DATA-31] [FILT-16] a custom yes/no never set reads as no, in tasks_v and in filters; its own value stays unset (ADR 071)', async () => {
+    await inTx(t.ctx, async (tx) => void (await createPropertyTx(tx, t.ctx, await t.schema(), { key: 'urgent', name: 'Urgent', type: 'boolean' })));
+    await t.storage.mutate([task('a')]);
+    const s = await t.schema();
+    const [row] = await queryTasks(t.ctx, s);
+    expect(row).toMatchObject({ urgent: false, urgent__own: null });
+    expect((await queryTasks(t.ctx, s, { filter: { not: { field: 'urgent', op: 'eq', value: true } } })).map((r) => r.title)).toEqual(['a']);
+    expect(await queryTasks(t.ctx, s, { filter: { field: 'urgent', op: 'eq', value: false } })).toHaveLength(1);
+  });
+
   it('[DATA-15] exposes one typed column per property, with a rank for selects', async () => {
     await inTx(t.ctx, async (tx) => {
       await createPropertyTx(tx, t.ctx, await t.schema(), { key: 'priority', name: 'Priority', type: 'select', options: [{ label: 'P1' }, { label: 'P2' }] });

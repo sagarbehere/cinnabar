@@ -1,7 +1,7 @@
 // App state: wires core, storage and the UI. Components render it; every change goes through
 // a command ([CMD-02]).
 import {
-  allProperties, APP_DISPLAY_NAME, newPropertyNames,
+  allProperties, APP_DISPLAY_NAME, newPropertyNames, valueFromText,
   blankTaskRow, builtinViewId, listTrash, type TrashItem, CoreError, createContext, createDefaultRegistry, displayOutline, dropRuleProblems, ensureBuiltinViews,
   dropChangesText, formatKeys, isDropTarget, toastFor, type ToastWords, loadSchema, loadSidebarGroups, loadViews, maintenance, moveToTargets, planViewRules, previewTypeChange, propertyUsage, queryTasks, readQuickFilter, shortcutSheet,
   tagUsage, UndoStack, viewBranch, viewNeedsRepair, viewsMentioningTag, weekStart, withTasksView,
@@ -10,7 +10,7 @@ import {
   type View, type ViewInput,
 } from '@cinnabar/core';
 import {
-  builtinName, compileFilter, DATE_FIELDS, formatDuration, normalizeTag, parseDuration, evaluateFilter, FLAG_FIELDS, formatFilter, hasRawSql, INHERITABLE_FIELDS, isDateField, type DateField, type Filter, type FlagField, type TaskRow,
+  builtinName, compileFilter, DATE_FIELDS, formatDuration, normalizeTag, evaluateFilter, FLAG_FIELDS, formatFilter, hasRawSql, INHERITABLE_FIELDS, isDateField, type DateField, type Filter, type FlagField, type TaskRow,
 } from '@cinnabar/filter';
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
@@ -1017,19 +1017,17 @@ export async function createAppStore(o: AppOptions) {
           };
         }
         if (prop.type === 'date') return { title: prop.name, placeholder: 'tmrw, next fri, oct 5…', items: dateItems(), extra: dateExtra, calendar: calendar(value) };
+        // [PROP-21] Yes, No, Clear; no free text (ADR 071).
+        if (prop.type === 'boolean') return { title: prop.name, placeholder: prop.name, items: ['Yes', 'No', 'Clear'].map((l) => ({ value: l === 'Clear' ? 'clear' : `set:${l}`, label: l })) };
         return {
           title: prop.name, placeholder: prop.type === 'duration' ? '15m, 1h 30m…' : prop.name, items: [{ value: 'clear', label: 'Clear' }],
           extra: (q: string): PickerItem[] => {
             const text = q.trim();
             if (!text) return [];
-            // [PROP-20] Text that isn't a duration offers nothing to pick: it must never clear the value.
-            if (prop.type === 'duration') {
-              const minutes = parseDuration(text);
-              return minutes === undefined
-                ? [{ value: 'invalid', label: 'Not a duration', hint: '15m, 1h 30m…', disabled: true }]
-                : [{ value: `set:${text}`, label: `Set to ${formatDuration(minutes)}` }];
-            }
-            return [{ value: `set:${text}`, label: `Set to “${text}”` }];
+            // [PROP-20] Text that isn't a value of the type offers nothing to pick: it must never clear the value.
+            const v = valueFromText(prop.type, prop.options, text);
+            if (v === undefined) return [{ value: 'invalid', label: `Not a ${prop.type === 'duration' ? 'duration' : 'number'}`, ...(prop.type === 'duration' ? { hint: '15m, 1h 30m…' } : {}), disabled: true }];
+            return [{ value: `set:${text}`, label: prop.type === 'duration' ? `Set to ${formatDuration(v as number)}` : `Set to “${text}”` }];
           },
         };
       }
@@ -1088,12 +1086,11 @@ export async function createAppStore(o: AppOptions) {
           await run(command, { key: prop.key, toggle: arg }, p.target); // [CMD-25]
           return;
         } else if (kind === 'opt') next = arg;
-        else if (prop.type === 'duration') {
-          next = parseDuration(arg); // [PROP-20]
-          if (next === undefined) return;
-        } else if (prop.type === 'number') next = Number(arg);
         else if (prop.type === 'date') next = value;
-        else next = arg;
+        else {
+          next = valueFromText(prop.type, prop.options, arg); // [PROP-20] [PROP-21] one reader per type
+          if (next === undefined) return;
+        }
         if (prop.type !== 'multi_select') state.picker = null;
         await run(command, { key: prop.key, value: next }, p.target);
         return;
@@ -1681,9 +1678,9 @@ export async function createAppStore(o: AppOptions) {
           return from && from !== t.id ? [[f, s.filter.tasks?.titleOf(from) ?? 'a parent task']] : [];
         })),
         flags: Object.fromEntries(FLAG_FIELDS.map((f) => {
-          const own = t[`${f}__own`] as number | null | undefined;
+          const own = t[`${f}__own`] as boolean | null | undefined; // decoded by core (ADR 071)
           const from = t[`${f}__from`] as string | null | undefined;
-          return [f, { own: own == null ? null : own === 1, effective: t[f] === 1, from: from && from !== t.id ? (s.filter.tasks?.titleOf(from) ?? 'a parent task') : undefined }];
+          return [f, { own: own ?? null, effective: t[f] === true, from: from && from !== t.id ? (s.filter.tasks?.titleOf(from) ?? 'a parent task') : undefined }];
         })) as Record<FlagField, { own: boolean | null; effective: boolean; from?: string }>,
       },
       breadcrumb: [...(t.ancestor_ids ?? [])].reverse().map((id) => s.filter.tasks?.titleOf(id) ?? ''),

@@ -315,7 +315,7 @@ describe('task commands', () => {
     await run('task.new', { title: 'call mum' }, { view: await view('today') });
     await run('task.new', { title: 'someday maybe' }, { view: await view('someday') });
     const rows = (await liveTasks(t)).sort(byTitle).map((r) => [r.title, r.do_date__own, r.someday__own]);
-    expect(rows).toEqual([['call mum', '2026-09-27', null], ['someday maybe', null, 1]]);
+    expect(rows).toEqual([['call mum', '2026-09-27', null], ['someday maybe', null, true]]);
   });
 
   it('[CMD-42] typed fields win over the view’s add rules; the view’s other rules still apply', async () => {
@@ -335,7 +335,7 @@ describe('task commands', () => {
     const inbox = values('Think #idea');
     await run('task.new', { title: inbox.title, values: inbox.values }, { view: await view('inbox') });
     const rows = (await liveTasks(t)).sort(byTitle);
-    expect(rows.map((r) => [r.title, r.do_date__own, r.inbox__own])).toEqual([['Call mum', '2026-09-28', null], ['Fix gutter', null, null], ['Think', null, 1]]);
+    expect(rows.map((r) => [r.title, r.do_date__own, r.inbox__own])).toEqual([['Call mum', '2026-09-28', null], ['Fix gutter', null, null], ['Think', null, true]]);
     const task = async (title: string) => getTask(t.ctx, await t.schema(), (rows.find((r) => r.title === title) as { id: string }).id);
     expect((await task('Call mum'))?.tags).toEqual(['calls']);
     expect((await task('Fix gutter'))?.priority).toBe(optionId(schema, 'priority', 'P1'));
@@ -360,13 +360,13 @@ describe('task commands', () => {
       clear: { tags: ['calls'], fields: ['due_date', 'someday', 'estimate'] },
     }, { selection: [a] })));
     const after = await getTask(t.ctx, schema, a);
-    expect(after).toMatchObject({ title: 'Plan the trip', do_date: '2026-10-03', due_date: null, someday__own: null, someday: 1, priority: p2, estimate: null });
+    expect(after).toMatchObject({ title: 'Plan the trip', do_date: '2026-10-03', due_date: null, someday__own: null, someday: true, priority: p2, estimate: null });
     expect(after?.tags).toEqual(['home', 'travel']); // a typed tag is added, a removed one goes
     expect(after?.context).toEqual([laptop, phone]); // typed options are added to the task's own
     expect(events).toEqual([{ type: 'undoable', label: 'Edited “Plan the trip”' }]);
     await run('edit.undo'); // one step undoes all of it
     const undone = await getTask(t.ctx, schema, a);
-    expect(undone).toMatchObject({ title: before?.title, do_date: before?.do_date, due_date: before?.due_date, someday__own: 0, priority: p1, estimate: 60, tags: ['calls', 'home'], context: [laptop] });
+    expect(undone).toMatchObject({ title: before?.title, do_date: before?.do_date, due_date: before?.due_date, someday__own: false, priority: p1, estimate: 60, tags: ['calls', 'home'], context: [laptop] });
   });
 
   it('[CMD-44] a title-only edit is a plain rename', async () => {

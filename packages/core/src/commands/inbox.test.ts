@@ -55,8 +55,8 @@ describe('inherited fields', () => {
   it('[DATA-28] [CMD-19] a subtask created in the Inbox inherits the parent’s inbox instead of setting its own', async () => {
     const parent = await newIn('inbox', 'Plan the trip');
     const child = await subtask('inbox', parent, 'Book flights');
-    expect(await get(parent)).toMatchObject({ inbox: 1, inbox__own: 1 });
-    expect(await get(child)).toMatchObject({ parent_id: parent, inbox: 1, inbox__own: null, inbox__from: parent });
+    expect(await get(parent)).toMatchObject({ inbox: true, inbox__own: true });
+    expect(await get(child)).toMatchObject({ parent_id: parent, inbox: true, inbox__own: null, inbox__from: parent });
   });
 
   it('[VIEW-14] dropping a parent on the Inbox brings its whole branch; Mark processed on a subtask takes only it out', async () => {
@@ -75,7 +75,7 @@ describe('inherited fields', () => {
     const parent = await t.task({ title: 'Parent', someday: true, due_date: '2026-10-10', deadline: '2026-10-20', do_date: '2026-10-01' });
     const child = await t.task({ title: 'Child', parentId: parent });
     const own = await t.task({ title: 'Own deadline', parentId: parent, deadline: '2026-11-01' });
-    expect(await get(child)).toMatchObject({ someday: 1, due_date: '2026-10-10', deadline: '2026-10-20', do_date: null, deadline__own: null, deadline__from: parent });
+    expect(await get(child)).toMatchObject({ someday: true, due_date: '2026-10-10', deadline: '2026-10-20', do_date: null, deadline__own: null, deadline__from: parent });
     expect(await get(own)).toMatchObject({ deadline: '2026-11-01', deadline__from: own }); // nearest wins, even if later
     expect((await members('someday')).has(child)).toBe(true);
     expect((await members('anytime')).has(child)).toBe(false);
@@ -98,10 +98,10 @@ describe('inherited fields', () => {
   it('[INV-26] clearing an inherited field in a drop makes it inherit again', async () => {
     const parent = await t.task({ title: 'Parent', someday: true });
     const child = await t.task({ title: 'Child', parentId: parent, someday: false });
-    expect(await get(child)).toMatchObject({ someday: 0, someday__own: 0 });
+    expect(await get(child)).toMatchObject({ someday: false, someday__own: false });
     const schema = await t.schema();
     await inTx(t.ctx, (tx) => applyChangesTx(tx, t.ctx, schema, child, [{ field: 'someday', action: 'clear' }]));
-    expect(await get(child)).toMatchObject({ someday: 1, someday__own: null, someday__from: parent });
+    expect(await get(child)).toMatchObject({ someday: true, someday__own: null, someday__from: parent });
   });
 });
 
@@ -143,7 +143,7 @@ describe('leaving the Inbox through fields', () => {
     const parent = await newIn('inbox', 'Trip');
     const child = await subtask('inbox', parent, 'Visa');
     await run('task.moveTo', { task: null }, { selection: [child] });
-    expect(await get(child)).toMatchObject({ parent_id: null, inbox__own: 1 }); // inherited yes became its own
+    expect(await get(child)).toMatchObject({ parent_id: null, inbox__own: true }); // inherited yes became its own
     expect(await inInbox(child)).toBe(true);
   });
 
@@ -151,7 +151,7 @@ describe('leaving the Inbox through fields', () => {
     const top = await newIn(null, 'A thought');
     expect(await inInbox(top)).toBe(true);
     await run('task.newSubtask', { title: 'Detail' }, { selection: [top] });
-    expect(await get(lastCreated().id)).toMatchObject({ inbox: 1, inbox__own: null });
+    expect(await get(lastCreated().id)).toMatchObject({ inbox: true, inbox__own: null });
   });
 
   it('[CMD-18] Mark processed is E', () => {

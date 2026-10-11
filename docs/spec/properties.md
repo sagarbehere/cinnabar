@@ -12,6 +12,7 @@ User-defined properties are stored as `property_def` rows ([data-model.md](data-
 `text`, `long_text`, `number`, `duration` (minutes), `date`, `boolean`, `select` (ordered options), `multi_select`, `url`.
 
 - **[PROP-20]** A duration is typed the same way everywhere: in the detail and bulk panes, in the property picker (`.`), in quick entry ([CMD-39]), in a view's add rules and when converting values ([PROP-15]). It is minutes or hours: `15m`, `90`, `1h`, `1h 30m`, `1h30`, "1 hour", "30 minutes", "1 hour 30 minutes"; it is stored as whole minutes and shown as `1h 30m`. Text that isn't a duration never changes or clears the value: the picker offers nothing to choose and says "Not a duration", and the panes keep the typed text and say "Not a duration: 15m, 1h 30m…" under the field. An empty field in a pane clears the value, like "Clear" in the picker. (phase 3) Filters accept the short forms only ([FILT-20]).
+- **[PROP-21]** A yes/no value is shown as "yes" or "no" wherever it appears as text (the entry summary, row-editor tints, the rule editor, "convert values", filter text), and "yes", "no", "true" and "false", in any case, are accepted wherever one is typed (quick entry, the rule editor, "convert values", filters). The panes show a checkbox, ticked for yes. The property picker (`.`) offers Yes, No and Clear (ADR 071). (phase 3)
 - **[PROP-01]** Select option order defines comparison: options are listed highest first, and `priority >= P2` matches P1 and P2.
 - **[PROP-02]** Renaming a select option's label doesn't change any task's value, because values store option ids.
 
@@ -35,7 +36,7 @@ The mock lists Status as "open / done", which matches the data model since ADR 0
 
 - **[PROP-08]** These type changes are allowed directly, without converting values: text ↔ long_text, select ↔ multi_select, number ↔ duration. Before a change that alters how values are stored (select ↔ multi_select, and every change [PROP-09] covers), the step lists the views that use the property's key in raw SQL: "These views use `priority` in raw SQL and may need checking: …". Nothing is changed in them (ADR 069).
 - **[PROP-09]** Any other type change requires "convert values", which first previews how many values will fail to convert, and lists the views that use the key in raw SQL ([PROP-08]).
-- **[PROP-15]** "Convert values" goes through each value's text form: to text, a value becomes its displayed text (option labels, `1h 30m`, `YYYY-MM-DD`, `true`/`false`); from text, it is parsed as the target type (numbers, durations such as `1h 30m` or `90`, `YYYY-MM-DD` dates, `true`/`false`/`yes`/`no`, and option labels matched case-insensitively). Anything that doesn't parse fails.
+- **[PROP-15]** "Convert values" goes through each value's text form: to text, a value becomes its displayed text (option labels, `1h 30m`, `YYYY-MM-DD`, `yes`/`no`); from text, it is parsed as the target type (numbers, durations such as `1h 30m` or `90`, `YYYY-MM-DD` dates, `true`/`false`/`yes`/`no`, and option labels matched case-insensitively). Anything that doesn't parse fails.
 - **[PROP-10]** A value that fails to convert is moved to its `task_prop` row's `orphaned` column (and `value` becomes null); it is never silently dropped.
 
 ## Delete

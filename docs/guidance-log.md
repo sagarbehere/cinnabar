@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-11: ADR 071 unit 3, yes/no one way (bugs 1 and 2)
+
+- **Issue:** a yes/no read "urgent" on its chip, "urgent yes" in the row editor, "true" in the rule editor and `urgent = true` in filters; typing "yes" failed in filters and the rule editor; the pane showed a yes unticked (bug 1: `tasks_v` gives 1, the pane checked `=== true`); the picker sent its typed text, which core refused (bug 2). The pane's checkbox also had no accessible name, found when the E2E test looked it up by name.
+  - **Class:** a value's representation (stored 1/0, JSON true/false, text) converted at each reader instead of once where it is read; and the R-02 class (each entry point its own reader).
+  - **Guidance change:** `decodeTaskRow` makes every yes/no `true`/`false` once, so readers compare with `true`; one `parseYesNo`/`formatYesNo` in filter for every place that reads or writes the words; the picker reads its free text with core's `valueFromText` (numbers no longer go through an unchecked `Number()`). The round-trip property test found that case-insensitive `yes`/`no` turned a text field's word "No" into false; the grammar now keeps what was typed and the parser reads it as a word for any field that isn't yes/no, with the counterexample as a fixed test. For any new keyword in a grammar: run the round-trip test several times and check text values spelled like it.
+- **Commit:** this unit's commit (ADR 071 unit 3).
+
 ## 2026-10-11: the full run of 3dda3c9 failed: normalizeTag wasn't idempotent
 
 - **Issue:** the [DATA-38] property test written in unit 2 found `"# #"` in the full run: `normalizeTag` trimmed before stripping `#`, so it returned `" #"`, and `tagProblem` stripped `#` again and accepted it. `verify:fast` had passed because the property test draws random inputs and that run didn't draw it; the unit was pushed with the bug (new code, so no user saw it).
@@ -42,7 +49,7 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 - **Issue:** `view-editor.spec.ts:86` was SLOWER in WebKit three times (8.9, 8.6 s; 10.4 s the day before), each with "no WebKit faults reported". The third run had nothing running beside it, which ruled out my first explanation (load from the main checkout). The report folder holds exactly 25 WebKit fault reports, all from today and none after 08:22, while full runs carried on.
   - **Class:** a detector that reads a store with a limit nobody checked (how many reports macOS keeps), so "none found" can mean "none recorded", not "none happened"; and an explanation stated before the run that would test it.
-  - **Guidance change:** **proposal to the owner:** the full run treats a full report folder (25 WebKit fault reports dated today, the last before the run started) as "can't tell": it says WebKit's own faults can't be seen after that time, instead of saying nothing. Habit: for a detector built on a system store, find out what the store keeps and drops before trusting an empty answer.
+  - **Guidance change:** a proposal (treat a full folder as "can't tell") was written, then **withdrawn the same day** before the owner decided: a new report appeared at 10:29 while the folder still held 25, its oldest now 07:41, so macOS keeps the newest 25 and the detector doesn't go blind. The quiet stretch 08:22–10:29 means no faults then, so those SLOWER lines had another cause, still open. Habit kept: for a detector built on a system store, find out what the store keeps and drops before trusting an empty answer, and check the store again before proposing a fix.
 - **Commit:** the next docs commit.
 
 ## 2026-10-11: ADR 069 decisions 6–7, the warnings; one plural

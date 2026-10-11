@@ -10,6 +10,31 @@ const parse = (text: string) => {
   return r.filter;
 };
 
+describe('yes/no fields (ADR 071)', () => {
+  it('[FILT-21] a yes/no reads like inbox: bare means yes, !field not yes; yes/no/true/false in any case', () => {
+    expect(parse('billable')).toEqual({ field: 'billable', op: 'eq', value: true });
+    expect(parse('!billable')).toEqual({ not: { field: 'billable', op: 'eq', value: true } });
+    for (const [text, value] of [['billable = yes', true], ['billable = YES', true], ['billable = no', false], ['billable = False', false], ['billable = true', true]] as const) {
+      expect(parse(text), text).toEqual({ field: 'billable', op: 'eq', value });
+    }
+    expect(formatFilter(parse('billable = true'), schema)).toBe('billable');
+    expect(formatFilter(parse('billable = false'), schema)).toBe('billable = no');
+    expect(formatFilter(parse('inbox = false'), schema)).toBe('inbox = no');
+  });
+
+  it('[FILT-17] [FILT-16] a yes/no is never empty, and a bare field that isn\'t yes/no needs a comparison', () => {
+    const r = parseFilter('no billable', schema);
+    expect(r.ok ? 'parsed' : r.error.message).toBe('A yes/no is never empty: use `!billable`.');
+    const e = parseFilter('estimate', schema);
+    expect(e.ok ? 'parsed' : e.error.message).toMatch(/estimate needs a comparison/);
+  });
+
+  it('[PROP-21] yes and no are words for any field that isn\'t yes/no (a counterexample from the round-trip test)', () => {
+    expect(parse('created_by not in [No]')).toEqual({ field: 'created_by', op: 'nin', value: ['No'] });
+    expect(parse('created_by = Yes')).toEqual({ field: 'created_by', op: 'eq', value: 'Yes' });
+  });
+});
+
 describe('text syntax', () => {
   it('[FILT-04] parses every example in the spec', () => {
     expect(parse('do <= today & open')).toEqual({

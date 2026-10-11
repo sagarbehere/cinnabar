@@ -5,7 +5,7 @@ import { evaluableFilterArb } from './arbitraries';
 import type { Filter } from './ast';
 import { compileFilter, quoteIdent } from './compile';
 import { evaluateFilter, type TaskRow } from './evaluate';
-import { BUILTIN_FIELDS } from './fields';
+import { BUILTIN_FIELDS, findField } from './fields';
 import { ctx, PROPERTIES } from './testing';
 
 // A stand-in `tasks_v` table with every column the test context knows about. The real projection
@@ -21,7 +21,8 @@ const insert = (row: TaskRow) => {
   const values = COLUMNS.map((c) => {
     const v = row[c];
     if (JSON_COLUMNS.has(c)) return v === undefined || v === null ? null : JSON.stringify(v);
-    return typeof v === 'boolean' ? Number(v) : (v ?? null);
+    if (findField(ctx, c)?.type === 'boolean') return Number(v ?? false); // like tasks_v: a yes/no is never empty ([DATA-31])
+    return v ?? null;
   });
   db.prepare(`INSERT INTO tasks_v (${COLUMNS.map(quoteIdent).join(', ')}) VALUES (${COLUMNS.map(() => '?').join(', ')})`).run(...values);
 };

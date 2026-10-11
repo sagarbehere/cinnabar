@@ -1,7 +1,7 @@
 import { parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import {
-  changePropertyTypeTx, deletePropertyTx, newPropertyNames, previewTypeChange, propertyUsage, renamePropertyKeyTx, updatePropertyTx, valueFromText,
+  changePropertyTypeTx, deletePropertyTx, newPropertyNames, previewTypeChange, propertyUsage, renamePropertyKeyTx, updatePropertyTx, valueFromText, valueToText,
 } from './properties';
 import { getTask, queryTasks } from './query';
 import { createPropertyTx, inTx } from './tasks';
@@ -118,6 +118,15 @@ describe('a key the app now reserves ([PROP-22], ADR 069)', () => {
     await expect(inTx(t.ctx, async (tx) => { await createPropertyTx(tx, t.ctx, await t.schema(), { key: 'due_time', name: 'Due time', type: 'text' }); }))
       .rejects.toThrow('Keys starting with “due_” are kept for the app’s own date columns.');
     await expect(inTx(t.ctx, async (tx) => renamePropertyKeyTx(tx, t.ctx, await t.schema(), 'estimate', 'now'))).rejects.toThrow('“now” is a name the app uses.');
+  });
+});
+
+describe('yes/no as text (ADR 071)', () => {
+  it('[PROP-15] [PROP-21] a yes/no becomes "yes"/"no" as text, and yes/no/true/false in any case read back', () => {
+    const p = { id: 'u', key: 'urgent', name: 'Urgent', type: 'boolean' as const, options: [], default_value: null, show_as_chip: false, inherited: false, order_key: 'a0' };
+    expect([valueToText(p, true), valueToText(p, false)]).toEqual(['yes', 'no']);
+    for (const [text, v] of [['yes', true], ['No', false], ['TRUE', true], ['false', false]] as const) expect(valueFromText('boolean', [], text), text).toBe(v);
+    expect(valueFromText('boolean', [], 'maybe')).toBeUndefined();
   });
 });
 

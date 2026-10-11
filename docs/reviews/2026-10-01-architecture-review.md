@@ -165,7 +165,7 @@ Severity: **structural** = will spread or block Phase 4; **debt**; **minor**.
   - for each type, `parse(format(v)) === v`;
   - a table test that each entry point gives the same result for the same text;
   - [UI-13]: the rule editor shows `1h 30m`.
-- **Status:** in part, 2026-10-11 (ADR 071 unit 1, durations): `parseDuration`/`formatDuration` in `packages/filter/src/durations.ts`; the grammar recognises the short shapes and takes the minutes from it ([FILT-20]); filters accept `1h 30m` and write it; core's `formatMinutes`, ui's `formatDuration`, filter's own writer and the rule editor's `90m` are gone. Next: literal and tag syntax (R-03), yes/no, the codec.
+- **Status:** in part, 2026-10-11 (ADR 071 unit 1, durations): `parseDuration`/`formatDuration` in `packages/filter/src/durations.ts`; the grammar recognises the short shapes and takes the minutes from it ([FILT-20]); filters accept `1h 30m` and write it; core's `formatMinutes`, ui's `formatDuration`, filter's own writer and the rule editor's `90m` are gone. Then (unit 3, Q1): yes/no read and written one way (`parseYesNo`/`formatYesNo`), shown yes/no, the chip by name, the picker Yes/No/Clear, `valueFromText` for the picker's free text. Next: the codec (`parseValue`/`formatValue`) at every entry point.
 
 #### R-03 Value validation and tag syntax are each implemented in both filter and core
 - **Severity:** debt.

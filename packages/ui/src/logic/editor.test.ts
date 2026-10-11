@@ -2,7 +2,7 @@ import { compileFilter, parseFilter, validateFilter, type CompileContext } from 
 import { CREATING_HELP_VIEW } from '@cinnabar/core';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { fieldLabel, filterFields, groupOptions, ruleActionLabel, ruleFields, ruleFromRow, ruleRow, sortableFields, sqlText } from './editor';
+import { fieldLabel, filterFields, groupOptions, ruleActionLabel, ruleActionsFor, ruleFields, ruleFromRow, ruleRow, sortableFields, sqlText } from './editor';
 
 const ctx: CompileContext = {
   properties: [
@@ -50,6 +50,14 @@ describe('view editor SQL tab and rules', () => {
   it('[UI-41] "Show SQL" fills in only real parameters: a ? inside a string or a quoted name stays (R-08)', () => {
     const sql = sqlText({ sql: "[a?] = ? AND `b?` = ? AND \"c?\" = 'd?'", params: [1, "it's"] });
     expect(sql).toBe("[a?] = 1 AND `b?` = 'it''s' AND \"c?\" = 'd?'");
+  });
+
+  it('[PROP-21] [DROP-06] a yes/no rule reads yes/no/true/false and shows yes/no; it offers set and clear, not set-if-empty (ADR 071)', () => {
+    const bctx = { ...ctx, properties: [...ctx.properties, { id: 'u', key: 'urgent', type: 'boolean' as const }] };
+    expect(ruleFromRow(bctx, { field: 'urgent', action: 'set', value: 'Yes' })).toEqual({ ok: true, rule: { field: 'urgent', action: 'set', value: true } });
+    expect(ruleFromRow(bctx, { field: 'urgent', action: 'set', value: 'false' })).toEqual({ ok: true, rule: { field: 'urgent', action: 'set', value: false } });
+    expect(ruleRow(bctx, { field: 'urgent', action: 'set', value: false }).value).toBe('no');
+    expect(ruleActionsFor('boolean')).toEqual(['set', 'clear']);
   });
 
   it('[UI-13] a duration rule shows as 1h 30m, and reads back (ADR 071)', () => {

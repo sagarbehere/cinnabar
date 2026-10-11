@@ -61,7 +61,7 @@ function resolve(node: RawNode, ctx: SchemaContext): Filter {
     case 'status':
       return { field: 'status', op: 'eq', value: node.value };
     case 'flag':
-      return { field: node.field, op: 'eq', value: true }; // [DATA-28], [DATA-30]
+      return resolveFlag(node.field, ctx, node.loc);
     case 'tag':
       return { field: 'tags', op: 'contains', value: normalizeTag(node.tag) };
     case 'sql':
@@ -80,6 +80,16 @@ function resolve(node: RawNode, ctx: SchemaContext): Filter {
     }
   }
 }
+
+/** [FILT-21] A bare yes/no field means "is yes", like inbox and someday ([DATA-28], [DATA-30]). */
+function resolveFlag(name: string, ctx: SchemaContext, loc: PeggyLocation): Filter {
+  const field = fieldOrThrow(name, ctx, loc);
+  if (field.type !== 'boolean') throw new ResolveError(`${field.alias} needs a comparison, such as ${field.alias} = …`, loc);
+  return { field: field.name, op: 'eq', value: true };
+}
+
+/** [PROP-21] yes/no words are values only for a yes/no field; for any other field they are the words typed. */
+const asTyped = (raw: RawValue, field: FieldInfo): RawValue => (raw.kind === 'bool' && field.type !== 'boolean' ? { kind: 'word', v: raw.text } : raw);
 
 function fieldOrThrow(name: string, ctx: SchemaContext, loc: PeggyLocation): FieldInfo {
   const field = findField(ctx, name);
@@ -113,7 +123,8 @@ function textOf(raw: RawValue, field: FieldInfo, loc: PeggyLocation): string {
   throw new ResolveError(`${field.alias} needs text.`, loc);
 }
 
-function resolveLiteral(raw: RawValue, field: FieldInfo, loc: PeggyLocation): Literal {
+function resolveLiteral(typed: RawValue, field: FieldInfo, loc: PeggyLocation): Literal {
+  const raw = asTyped(typed, field);
   const fail = (what: string): never => {
     throw new ResolveError(`${field.alias} needs ${what}.`, loc);
   };
@@ -132,7 +143,7 @@ function resolveLiteral(raw: RawValue, field: FieldInfo, loc: PeggyLocation): Li
     case 'time':
       return raw.kind === 'time' ? raw.v : fail('a time (HH:MM)');
     case 'boolean':
-      return raw.kind === 'bool' ? raw.v : fail('true or false');
+      return raw.kind === 'bool' ? raw.v : fail('yes or no');
     case 'status': {
       const v = raw.kind === 'word' || raw.kind === 'string' ? raw.v : '';
       return (STATUS_VALUES as readonly string[]).includes(v) ? v : fail('open or done');

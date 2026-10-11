@@ -1,6 +1,6 @@
 // [UI-68] [CMD-43] Quick entry in the entry row: the summary line and the completion lists.
 import { parseDateInput, quickFields, type PropertyDef, type QuickEntry, type QuickField, type QuickValues } from '@cinnabar/core';
-import { addDays, builtinName, DATE_FIELDS, FLAG_FIELDS, isDateField, isFlagField } from '@cinnabar/filter';
+import { addDays, builtinName, DATE_FIELDS, formatYesNo, FLAG_FIELDS, isDateField, isFlagField } from '@cinnabar/filter';
 import { formatDayDate, propertyText } from './format';
 import { tagPickerItems } from './tags';
 
@@ -37,7 +37,7 @@ export function quickSummary(
   for (const f of quickFields(properties)) {
     if (!f.property || !(f.key in v.props)) continue;
     const value = v.props[f.key];
-    const text = f.kind === 'boolean' ? (value ? 'yes' : 'no') : propertyText(f.property, value);
+    const text = f.kind === 'boolean' ? formatYesNo(value === true) : propertyText(f.property, value); // [PROP-21]
     if (text) parts.push({ label: f.name, value: text, kind: 'field' });
   }
   for (const k of kept) parts.push({ value: `“${k}” kept as text`, kind: 'kept' });
@@ -159,14 +159,13 @@ export function ownTints(task: Record<string, unknown>, properties: readonly Pro
   const out: OwnTint[] = [];
   for (const tag of (task.tags as string[] | undefined) ?? []) out.push({ id: `tag:${tag}`, field: 'tags', label: `#${tag}`, name: 'Tags', value: tag });
   out.push(...ownDateTints(task, today));
-  if (task.someday__own === 1) out.push({ id: 'someday', field: 'someday', label: 'someday', name: builtinName('someday'), value: true });
+  if (task.someday__own === true) out.push({ id: 'someday', field: 'someday', label: 'someday', name: builtinName('someday'), value: true });
   for (const f of quickFields(properties)) {
     const p = f.property;
     if (!p) continue;
-    let value = task[`${p.key}__own`];
+    const value = task[`${p.key}__own`];
     if (value === null || value === undefined || value === '') continue;
-    if (p.type === 'boolean') value = value === 1 || value === true;
-    const text = p.type === 'boolean' ? (value ? 'yes' : 'no') : propertyText(p, value);
+    const text = p.type === 'boolean' ? formatYesNo(value === true) : propertyText(p, value); // [PROP-21]
     if (text) out.push({ id: p.key, field: p.key, label: `${p.name.toLowerCase()} ${text}`, name: p.name, value });
   }
   return out;

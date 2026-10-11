@@ -41,6 +41,11 @@ describe('invert', () => {
     expect(inv(text('open & no do & !someday'), task({ someday: 1 }))).toEqual({ ok: true, changes: [{ field: 'someday', action: 'set', value: false }] });
   });
 
+  it('[INV-25] a custom yes/no inverts like inbox: urgent sets yes, !urgent sets no (ADR 071)', () => {
+    expect(inv(text('billable'))).toEqual({ ok: true, changes: [{ field: 'billable', action: 'set', value: true }] });
+    expect(inv(text('!billable'), task({ billable: 1 }))).toEqual({ ok: true, changes: [{ field: 'billable', action: 'set', value: false }] });
+  });
+
   it('[INV-25] inbox sets the flag; !inbox clears it', () => {
     expect(inv(text('open & inbox'))).toEqual({ ok: true, changes: [{ field: 'inbox', action: 'set', value: true }] });
     expect(inv(text('open & no do & !inbox'), task({ inbox: 1 }))).toEqual({ ok: true, changes: [{ field: 'inbox', action: 'set', value: false }] });

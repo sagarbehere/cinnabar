@@ -76,7 +76,7 @@ test('[CMD-43] "/" opens the field menu, then the value list; the list takes Ent
   await page.keyboard.type('Fix the gutter /');
   await expect(list(page).getByRole('option')).toHaveText([
     'Do datedate', 'Due datedate', 'Deadlinedate', 'Tagstags', 'Inboxyes', 'Somedayyes',
-    'Priorityselect', 'Energyselect', 'Estimateduration', 'Contextmulti-select', 'Waiting ontext',
+    'Priorityselect', 'Energyselect', 'Estimateduration', 'Contextmulti-select', 'Waiting ontext', 'Urgentyes/no',
   ]);
   await expect(list(page)).toContainText('Your properties');
   await page.keyboard.type('pr');
@@ -128,5 +128,5 @@ test('[CMD-36] typed fast, Enter straight after the text creates the task with i
   await page.keyboard.type('Feed the cat someday');
   await page.keyboard.press('Enter');
   await expect.poll(async () => (await storedTask(page, 'Water the plants'))?.do).toBe('2026-09-28');
-  await expect.poll(async () => (await storedTask(page, 'Feed the cat'))?.someday).toBe(1);
+  await expect.poll(async () => (await storedTask(page, 'Feed the cat'))?.someday).toBe(true); // decoded (ADR 071)
 });

@@ -164,7 +164,7 @@ export const OPS_BY_TYPE: Readonly<Record<FieldType, readonly Op[]>> = {
   time: ['eq', 'neq', 'lt', 'lte', 'gt', 'gte', ...COMMON],
   date: ['eq', 'neq', 'lt', 'lte', 'gt', 'gte', 'within', ...COMMON],
   timestamp: ['eq', 'neq', 'lt', 'lte', 'gt', 'gte', 'within', ...COMMON],
-  boolean: ['eq', 'neq', ...COMMON],
+  boolean: ['eq', 'neq'], // never empty: not set reads as no ([FILT-16], ADR 071)
   multi_select: ['contains', 'has_any', 'has_all', 'has_none', ...COMMON],
   tags: ['contains', 'has_any', 'has_all', 'has_none', ...COMMON],
   status: ['eq', 'neq', 'in', 'nin'],

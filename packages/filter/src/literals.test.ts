@@ -44,7 +44,7 @@ describe('literals', () => {
       ['text', 'x', null], ['text', 3, 'text'], ['number', 2.5, null], ['number', Number.NaN, 'a number'],
       ['duration', 90, null], ['duration', -5, 'a duration such as 45m or 1h 30m'], ['duration', 1.5, 'a duration such as 45m or 1h 30m'],
       ['date', '2026-10-11', null], ['date', '2026-02-30', 'a date (YYYY-MM-DD)'], ['time', '09:30', null], ['time', '25:00', 'a time (HH:MM)'],
-      ['boolean', true, null], ['boolean', 'yes', 'true or false'], ['status', 'open', null], ['status', 'cancelled', 'open or done'],
+      ['boolean', true, null], ['boolean', 'yes', 'yes or no'], ['status', 'open', null], ['status', 'cancelled', 'open or done'],
       ['tags', 'work', null], ['tags', '#Work', 'a tag, lowercase, without a leading "#"'], ['select', 'o1', null], ['select', 'P1', 'one of its options'],
     ];
     for (const [type, v, needs] of cases) expect(literalProblem(type, v, options), `${type} ${String(v)}`).toBe(needs);

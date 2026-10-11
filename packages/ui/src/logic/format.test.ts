@@ -45,12 +45,19 @@ describe('chips', () => {
       priority: 'p1', estimate: 60, due_date: '2026-09-30', deadline: '2026-10-03',
     };
     const chipProps = [
-      { key: 'priority', type: 'select', options: [{ id: 'p1', label: 'P1' }] },
-      { key: 'estimate', type: 'duration' },
+      { key: 'priority', name: 'Priority', type: 'select', options: [{ id: 'p1', label: 'P1' }] },
+      { key: 'estimate', name: 'Estimate', type: 'duration' },
     ];
     expect(rowChips(task, { today: TODAY, chipProps }).map((c) => [c.kind, c.text])).toEqual([
       ['overdue', 'Overdue'], ['open', '2'], ['tag', '#vps'], ['prop', 'P1'], ['prop', '1h'], ['due', 'Due Wed'], ['deadline', 'Sat 3 Oct'],
     ]);
+  });
+
+  it('[UI-75] a yes/no chip shows the property’s name when yes, and nothing when no (ADR 071)', () => {
+    const chipProps = [{ key: 'urgent', name: 'Urgent', type: 'boolean' }];
+    const props = (urgent: unknown) => rowChips({ status: 'open', urgent }, { today: TODAY, chipProps }).filter((c) => c.kind === 'prop').map((c) => c.text);
+    expect(props(true)).toEqual(['Urgent']);
+    expect(props(false)).toEqual([]);
   });
 
   it('[VIEW-10] open tasks with a do date before today are marked overdue', () => {

@@ -27,11 +27,11 @@
   },
   "eslint/complexity": {
     "apps/app/src/App.vue": 4,
-    "apps/app/src/store.ts": 27,
+    "apps/app/src/store.ts": 26,
     "packages/core/src/commands/defaults.ts": 1,
     "packages/core/src/display.ts": 1,
     "packages/core/src/export.ts": 7,
-    "packages/core/src/properties.ts": 2,
+    "packages/core/src/properties.ts": 1,
     "packages/core/src/quick-entry.ts": 43,
     "packages/core/src/tasks.ts": 4,
     "packages/core/src/views.ts": 19,
@@ -44,7 +44,7 @@
     "packages/storage/src/evolu/sql-parts.ts": 4,
     "packages/ui/src/components/EntryField.vue": 8,
     "packages/ui/src/logic/drag.ts": 9,
-    "packages/ui/src/logic/editor.ts": 11,
+    "packages/ui/src/logic/editor.ts": 10,
     "packages/ui/src/logic/quick-entry.ts": 3,
     "scripts/test-impact/gather.ts": 2
   },
@@ -52,14 +52,14 @@
     "packages/storage/src/evolu/sql-parts.ts": 1
   },
   "eslint/max-lines": {
-    "apps/app/src/store.ts": 975,
+    "apps/app/src/store.ts": 971,
     "packages/core/src/commands/defaults.ts": 117,
     "packages/core/src/views.ts": 88,
     "packages/ui/src/components/TaskList.vue": 42,
     "packages/ui/src/components/ViewEditor.vue": 352
   },
   "eslint/max-lines-per-function": {
-    "apps/app/src/store.ts": 1301,
+    "apps/app/src/store.ts": 1293,
     "packages/core/src/commands/defaults.ts": 412,
     "packages/core/src/quick-entry.ts": 148,
     "packages/filter/src/compile.ts": 6,

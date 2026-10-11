@@ -58,7 +58,7 @@ const hint = useKeyHint(); // [UI-61] priority has its own key (P)
     <span v-else class="placeholder">Add {{ field.name.toLowerCase() }}</span>
   </button>
   <label v-else-if="field.type === 'boolean'" class="bool">
-    <input type="checkbox" :checked="field.value === true" :indeterminate="mixed" @change="emit('set', ($event.target as HTMLInputElement).checked)" />
+    <input type="checkbox" :aria-label="field.name" :checked="field.value === true" :indeterminate="mixed" @change="emit('set', ($event.target as HTMLInputElement).checked)" />
   </label>
   <input
     v-else

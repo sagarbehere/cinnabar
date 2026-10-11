@@ -88,7 +88,7 @@ function propertyColumns(properties: readonly PropertyColumn[], carriedIndex: Re
     const raw = k === undefined ? `p${i}.value` : `coalesce(p${i}.value, tr.${col(k)})`;
     const read = (v: string) => (p.type === 'multi_select' ? v : `json_extract(${v}, '$')`);
     const cols = [
-      `${read(raw)} AS ${ident(p.key)}`,
+      `${p.type === 'boolean' ? `coalesce(${read(raw)}, 0)` : read(raw)} AS ${ident(p.key)}`, // [DATA-31] a yes/no is never empty
       `${read(`p${i}.value`)} AS ${ident(`${p.key}__own`)}`,
       `${k === undefined ? `CASE WHEN p${i}.value IS NOT NULL THEN t.id END` : `CASE WHEN p${i}.value IS NOT NULL THEN t.id ELSE tr.${src(k)} END`} AS ${ident(`${p.key}__from`)}`,
     ];

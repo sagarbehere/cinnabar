@@ -2,7 +2,7 @@
 
 - Status: accepted (by owner: decisions 1–4 on 2026-10-01, in conversation, as Q1 and Q2 of `docs/reviews/2026-10-01-decisions.md` and R-02/R-03's canonical owners; decision 5, the order of work and the fixture's Urgent property, on 2026-10-11, in conversation)
 - Date: 2026-10-11
-- Amends: [PROP-15], [PROP-20], [DATA-31], [FILT-16], [FILT-17], [INV-25], [DROP-06], the filter grammar; adds [PROP-21], [FILT-20], [UI-75]
+- Amends: [PROP-15], [PROP-20], [DATA-31], [FILT-16], [FILT-17], [INV-25], [DROP-06], the filter grammar; adds [PROP-21], [FILT-20], [FILT-21], [UI-75]
 
 ## Context
 
@@ -20,7 +20,7 @@ A property value is turned into text, and text into a value, in six or more plac
 
 - Decision 2: `parseDuration`, `formatDuration` in `packages/filter/src/durations.ts`, the grammar's duration rule calling it; tested in `packages/filter/src/durations.test.ts` ([FILT-20] table; for n in 0–10 000, `parseDuration(formatDuration(n)) === n`) and `roundtrip.test.ts` ([FILT-05]); [UI-13] in `packages/ui/src/logic/editor.test.ts`.
 - Decision 3: `packages/filter/src/literals.ts`; [DATA-38] property test in `packages/filter/src/literals.test.ts` (`tagProblem(t) === null` ⇔ `#t` parses ⇔ it formats back).
-- Decision 1: the grammar's bare-word rule for any yes/no field (`grammar.peggy`, `parse.ts`), `format.ts`, `tasks-view.ts` (`coalesce(…, 0)` for every yes/no), `decodeTaskRow`; tests named in that unit ([FILT-13] in SQL and the evaluator, [INV-25] for a custom yes/no, a table test per entry point, an E2E test of the pane and the picker).
+- Decision 1: the grammar's bare-word rule for any field, the parser keeping it for yes/no fields only (`grammar.peggy`, `parse.ts`; yes/no words stay text for other fields), `format.ts`, `tasks-view.ts` (`coalesce(…, 0)` for every yes/no), `decodeTaskRow`, `parseYesNo`/`formatYesNo` (`literals.ts`); tests: [FILT-21] and the counterexample in `packages/filter/src/parse.test.ts`, the SQL/evaluator property test in `compile.test.ts` (its stand-in coalesces like `tasks_v`), [INV-25] in `invert.test.ts`, [DATA-31] in `packages/core/src/tasks-view.test.ts`, [PROP-15] in `properties.test.ts`, [UI-75] in `packages/ui/src/logic/format.test.ts`, the rule editor in `editor.test.ts`, and `tests/e2e/yes-no.spec.ts` (the pane and the picker, bugs 1 and 2).
 - Decision 4: `parseValue`/`formatValue` in `packages/core/src/values.ts`, tested per type (`parse(format(v)) === v`) and per entry point.
 
 ## Where this lives

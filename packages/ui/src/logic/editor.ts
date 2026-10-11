@@ -1,6 +1,6 @@
 // View editor helpers: the SQL tab's text ([UI-41]) and drop/add rules as editable rows ([UI-21]).
 import {
-  BUILTIN_FIELDS, builtinField, formatDuration, normalizeTag, parseDuration, scanSql, DATE_FIELDS, findField, isMultiValue, NAMED_REL_DATES, propertyField, type Change, type CompiledSql, type FieldInfo, type Literal, type RelDate, type SchemaContext,
+  BUILTIN_FIELDS, builtinField, formatDuration, formatYesNo, normalizeTag, parseDuration, parseYesNo, scanSql, DATE_FIELDS, findField, isMultiValue, NAMED_REL_DATES, propertyField, type Change, type CompiledSql, type FieldInfo, type Literal, type RelDate, type SchemaContext,
 } from '@cinnabar/filter';
 
 /** Compiled SQL with its parameters written in, for reading (and editing into a raw fragment). */
@@ -53,7 +53,9 @@ export function ruleFields(ctx: SchemaContext): { name: string; label: string; t
 }
 
 export function ruleActionsFor(type: string): RuleAction[] {
-  return type === 'tags' || type === 'multi_select' ? ['add', 'remove', 'clear'] : type === 'status' ? ['set'] : ['set', 'set_if_empty', 'clear'];
+  if (type === 'tags' || type === 'multi_select') return ['add', 'remove', 'clear'];
+  // [DROP-06] a yes/no is never empty, so "set if empty" would never fire (ADR 071).
+  return type === 'status' ? ['set'] : type === 'boolean' ? ['set', 'clear'] : ['set', 'set_if_empty', 'clear'];
 }
 
 const REL_TEXT = /^today([+-])(\d+)d$/;
@@ -67,6 +69,7 @@ export function ruleValueText(ctx: SchemaContext, r: StoredRule): string {
   const opt = f?.property?.options?.find((o) => o.id === v);
   if (opt) return opt.label;
   if (f?.type === 'duration' && typeof v === 'number') return formatDuration(v); // [UI-13]
+  if (typeof v === 'boolean') return formatYesNo(v); // [PROP-21]
   return String(v);
 }
 
@@ -105,7 +108,7 @@ export function ruleFromRow(ctx: SchemaContext, row: RuleRow): RuleParse {
       return minutes !== undefined ? rule(minutes) : { ok: false, error: 'Enter a duration: 15m, 1h 30m…' };
     }
     case 'boolean':
-      return text === 'true' || text === 'false' ? rule(text === 'true') : { ok: false, error: 'Enter true or false.' };
+      return parseYesNo(text) === undefined ? { ok: false, error: 'Enter yes or no.' } : rule(parseYesNo(text) as boolean); // [PROP-21]
     case 'tags':
       return rule(normalizeTag(text)); // [DATA-08]
     default:

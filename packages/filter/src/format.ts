@@ -4,8 +4,8 @@ import {
   type Condition, type Filter, type Literal, type RelDate, type RelRange, type Value,
 } from './ast';
 import { formatDuration } from './durations';
-import { isTagWord } from './literals';
-import { findField, isFlagField, KEYWORDS, type FieldInfo, type SchemaContext } from './fields';
+import { formatYesNo, isTagWord } from './literals';
+import { findField, KEYWORDS, type FieldInfo, type SchemaContext } from './fields';
 
 export function formatFilter(filter: Filter, ctx: SchemaContext): string {
   const f = normalize(filter);
@@ -47,7 +47,7 @@ function condition(c: Condition, ctx: SchemaContext): string {
   if (!field) throw new Error(`Unknown field "${c.field}"`);
   const name = field.alias;
   if (field.type === 'status' && c.op === 'eq' && typeof c.value === 'string') return c.value;
-  if (isFlagField(field.name) && c.op === 'eq' && c.value === true) return field.name;
+  if (field.type === 'boolean' && c.op === 'eq' && c.value === true) return field.alias; // [FILT-21]
   if (field.type === 'tags' && c.op === 'contains' && typeof c.value === 'string' && isTagWord(c.value)) return `#${c.value}`;
   switch (c.op) {
     case 'is_empty':
@@ -92,7 +92,7 @@ function value(v: Value | undefined, field: FieldInfo): string {
 }
 
 function literal(v: Literal, field: FieldInfo): string {
-  if (typeof v === 'boolean') return String(v);
+  if (typeof v === 'boolean') return formatYesNo(v); // [PROP-21]
   if (typeof v === 'number') return field.type === 'duration' ? formatDuration(v) : String(v);
   if (field.type === 'select' || field.type === 'multi_select') {
     const options = field.property?.options ?? [];

@@ -18,13 +18,22 @@ export function tagProblem(tag: string): string | null {
   return /\s/.test(bad) ? 'a space' : `“${bad}”`;
 }
 
+/** [PROP-21] Typed yes/no: "yes", "no", "true", "false", in any case; undefined for anything else. */
+export function parseYesNo(text: string): boolean | undefined {
+  const t = text.trim().toLowerCase();
+  return t === 'yes' || t === 'true' ? true : t === 'no' || t === 'false' ? false : undefined;
+}
+
+/** [PROP-21] A yes/no as people read it. */
+export const formatYesNo = (v: boolean): string => (v ? 'yes' : 'no');
+
 /** A time of day, `HH:MM` ([DATA-02]). */
 export const isTimeOfDay = (v: unknown): v is string => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
 
 /** What a value of each type needs, as the end of "<field> needs …". */
 const NEEDS: Partial<Record<FieldType, string>> = {
   text: 'text', long_text: 'text', url: 'text', number: 'a number', duration: 'a duration such as 45m or 1h 30m',
-  date: 'a date (YYYY-MM-DD)', timestamp: 'a date (YYYY-MM-DD)', time: 'a time (HH:MM)', boolean: 'true or false',
+  date: 'a date (YYYY-MM-DD)', timestamp: 'a date (YYYY-MM-DD)', time: 'a time (HH:MM)', boolean: 'yes or no',
   select: 'one of its options', multi_select: 'one of its options', status: 'open or done', tags: 'a tag, lowercase, without a leading "#"',
 };
 

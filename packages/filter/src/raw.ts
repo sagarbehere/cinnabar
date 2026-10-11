@@ -1,7 +1,6 @@
 // The unresolved tree produced by the generated parser (see grammar.peggy).
 import type { PeggyLocation } from './generated/parser';
 import type { Op, RelDate, RelRange } from './ast';
-import type { FlagField } from './fields';
 
 export type RawValue =
   | { kind: 'string'; v: string }
@@ -11,7 +10,7 @@ export type RawValue =
   | { kind: 'duration'; text: string }
   | { kind: 'date'; v: string }
   | { kind: 'time'; v: string }
-  | { kind: 'bool'; v: boolean }
+  | { kind: 'bool'; v: boolean; text: string } // `text` as typed: a word for any field that isn't yes/no
   | { kind: 'rel'; rel: RelDate }
   | { kind: 'range'; rel: RelRange }
   | { kind: 'list'; items: RawValue[] };
@@ -21,7 +20,7 @@ export type RawNode =
   | { type: 'or'; items: RawNode[] }
   | { type: 'not'; item: RawNode }
   | { type: 'status'; value: string; loc: PeggyLocation }
-  | { type: 'flag'; field: FlagField; loc: PeggyLocation }
+  | { type: 'flag'; field: string; loc: PeggyLocation }
   | { type: 'tag'; tag: string; loc: PeggyLocation }
   | { type: 'empty'; field: string; negate: boolean; loc: PeggyLocation }
   | { type: 'under'; ref: { title: string } | { id: string }; includeSelf: boolean; loc: PeggyLocation }

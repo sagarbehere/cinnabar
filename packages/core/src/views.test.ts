@@ -253,7 +253,7 @@ describe('drop and add rules', () => {
     const id = await t.task({ title: 'x', someday: true, status: 'done', do_date: '2026-10-01' });
     const before = await task(id);
     const { set } = await drop(await builtin('anytime'), [id]);
-    expect(await task(id)).toMatchObject({ status: 'open', someday: 0, do_date: null });
+    expect(await task(id)).toMatchObject({ status: 'open', someday: false, do_date: null });
     await t.storage.mutate(set.inverse);
     const after = await task(id);
     expect(after).toMatchObject({ status: before.status, tags: before.tags, completed_at: before.completed_at });

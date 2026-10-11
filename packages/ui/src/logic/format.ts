@@ -57,6 +57,8 @@ export interface Chip {
 
 export interface ChipProperty {
   key: string;
+  /** What people read ([UI-75] a yes/no chip shows it). */
+  name: string;
   type: string;
   options?: readonly { id: string; label: string }[];
 }
@@ -104,7 +106,7 @@ export function propertyText(p: ChipProperty, value: unknown): string | null {
     case 'multi_select':
       return (value as unknown[]).length ? (value as unknown[]).map(label).join(', ') : null;
     case 'boolean':
-      return value ? p.key : null;
+      return value === true ? p.name : null; // [UI-75] the property's name when yes
     default:
       return String(value);
   }

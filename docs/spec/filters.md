@@ -25,8 +25,8 @@ type RelRange = 'this_week'|'next_week'|'this_month'|{ nextDays: number }|{ past
 - **[FILT-01]** A `FieldRef` resolves to a built-in task field or to a non-deleted property key. An unknown field is a validation error.
 - **[FILT-02]** Week-relative values (`start_of_week`, `end_of_week`, `this_week`, `next_week`) use the week-start setting, default Monday.
 - **[FILT-03]** Select-property comparisons (`lt`, `lte`, `gt`, `gte`) use option order, so `priority >= P2` matches P1 and P2 when options are ordered highest first.
-- **[FILT-16]** Empty values: `eq`, `lt`, `lte`, `gt`, `gte`, `in`, `within`, `contains`, `has_any` and `has_all` never match a task whose field is empty; `neq`, `nin` and `has_none` do match it; `is_empty` / `not_empty` test emptiness directly. A multi-value field (tags, `multi_select`) is empty when it has no values.
-- **[FILT-17]** Each operator is only valid for compatible field types (for example `within` for dates, `has_any` for tags and `multi_select`, ordering operators for numbers, durations, dates and selects). An incompatible combination is a validation error.
+- **[FILT-16]** Empty values: `eq`, `lt`, `lte`, `gt`, `gte`, `in`, `within`, `contains`, `has_any` and `has_all` never match a task whose field is empty; `neq`, `nin` and `has_none` do match it; `is_empty` / `not_empty` test emptiness directly. A multi-value field (tags, `multi_select`) is empty when it has no values. A yes/no field is never empty: not set reads as no ([DATA-31], ADR 071).
+- **[FILT-17]** Each operator is only valid for compatible field types (for example `within` for dates, `has_any` for tags and `multi_select`, ordering operators for numbers, durations, dates and selects; `is_empty`/`not_empty` (`no …`, `has …`) are not valid on a yes/no field: "A yes/no is never empty: use `!urgent`"). An incompatible combination is a validation error.
 
 ## Text syntax
 
@@ -95,6 +95,7 @@ context has_any [Laptop] & !done
 - **[FILT-18]** A raw `sql` fragment may only name `tasks_v` columns (the built-in columns, from the one catalogue the property-key rule [DATA-26] also uses; property keys and their `__own`, `__from` and `__rank` columns), SQLite's built-in functions, the columns of `json_each`/`json_tree`, aliases it declares with `AS`, and SQL expression keywords. Anything else (an unknown column or function, `WITH`) is rejected in the editor, because Evolu can't recover from a query that fails at run time (ADR 014).
 - **[FILT-19]** A raw `sql` fragment may use the named relative dates `:today`, `:tomorrow`, `:yesterday`, `:start_of_week`, `:end_of_week`, `:start_of_month` and `:end_of_month` (outside quotes). Each becomes a bound parameter holding that `YYYY-MM-DD` date, resolved when the filter runs, like [FILT-09]; any other parameter is rejected ([FILT-11]). (ADR 034) (phase 3)
 - **[FILT-20]** A duration in a filter is written `45m`, `2h`, `1h30m`, `1h 30m`, `1h30`, or a bare number of minutes; words (`1 hour`), `min`/`hr`, decimals and days are not accepted ("estimate needs a duration such as 45m or 1h 30m"). The app writes durations as `45m`, `2h`, `1h 30m`, the same as everywhere else ([UI-13], ADR 071). (phase 3)
+- **[FILT-21]** A yes/no field reads like `inbox`: a bare `urgent` means "urgent is yes" and `!urgent` "not yes"; `urgent = yes`, `= no`, `= true` and `= false` (any case) parse too. The app writes `urgent` for yes and `urgent = no` for no (ADR 071). (phase 3)
 - **[FILT-12]** Raw `sql` fragments run on a read-only connection where the platform allows it. (manual: on each platform, confirm the adapter opens a read-only connection or document why it can't)
 - **[FILT-13]** Compiling a filter and executing it against the fixture DB returns the same tasks as a reference evaluator over the same data. Covered by a property test.
 
@@ -117,7 +118,7 @@ context has_any [Laptop] & !done
 - **[INV-22]** Only these fields can be changed by inversion: `status`, `do_date`, `do_time`, `due_date`, `deadline`, `inbox`, `someday`, the parent (through `under` or `parent` `is_empty`), tags and custom properties. Conditions on `title`, `notes`, timestamps and `created_by`/`updated_by` are uninvertible unless already satisfied.
 - **[INV-23]** `under X` is uninvertible when X is the task itself or one of its descendants.
 - **[INV-24]** The merged changes of an `all` are checked with the reference evaluator; if the changed task still doesn't match, the filter is uninvertible.
-- **[INV-25]** `inbox` / `someday` invert to setting the task's own value to yes, and `!inbox` / `!someday` to setting it to no, which overrides an inherited yes. (phase 3)
+- **[INV-25]** A yes/no field (`inbox`, `someday`, or a custom one such as `urgent`) inverts to setting the task's own value to yes, and its `!` form to setting it to no, which overrides an inherited yes (ADR 071). (phase 3)
 - **[INV-26]** On any inherited field, a change sets or clears the task's *own* value; `clear` makes it inherit again. The check after merging ([INV-24]) treats a cleared field as empty, since the evaluator can't see what the task would inherit: a rule that relies on inheriting a value is reported as not working (conservative). (phase 3)
 
 Every row below is a spec rule. "Today" is Sun 2026-09-27 and the week starts Monday unless stated.

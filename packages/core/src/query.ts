@@ -1,6 +1,6 @@
 // Reading: property definitions, filter contexts and tasks_v queries.
 import {
-  compileFilter, findField, keyProblem, MATCH_ALL,
+  compileFilter, findField, FLAG_FIELDS, keyProblem, MATCH_ALL,
   type CompileContext, type DateField, type Filter, type FilterProperty, type InvertContext, type SchemaContext, type TaskRow,
 } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
@@ -136,6 +136,12 @@ export function decodeTaskRow(row: Row, schema: Schema): TaskRow {
     if (p.type !== 'multi_select') continue;
     out[p.key] = decodeJson<string[] | null>(row[p.key], null);
     out[`${p.key}__own`] = decodeJson<string[] | null>(row[`${p.key}__own`], null);
+  }
+  // [PROP-21] [DATA-31] Every yes/no is true or false (never empty); its own value true, false or not set (ADR 071, R-10).
+  for (const f of [...FLAG_FIELDS, ...schema.properties.filter((p) => p.type === 'boolean').map((p) => p.key)]) {
+    if (f in row) out[f] = row[f] === 1;
+    const own = row[`${f}__own`];
+    if (`${f}__own` in row) out[`${f}__own`] = own === null || own === undefined ? null : own === 1;
   }
   return out as TaskRow;
 }

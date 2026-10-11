@@ -1,5 +1,5 @@
 // Managing custom properties: rename, edit options, change type, delete (docs/spec/properties.md).
-import { formatDuration, isIsoDate, keyProblem, parseDuration, renameSqlKey } from '@cinnabar/filter';
+import { formatDuration, formatYesNo, isIsoDate, keyProblem, parseDuration, parseYesNo, renameSqlKey } from '@cinnabar/filter';
 import { CoreError, type CoreContext } from './context';
 import { plural, pluralForm } from './plural';
 import { mapFilterFields, sqlUsesKey, viewUsesKey } from './view-fields';
@@ -155,7 +155,7 @@ export function valueToText(p: PropertyDef, v: unknown): string {
     case 'select': return label(v);
     case 'multi_select': return (v as unknown[]).map(label).join(', ');
     case 'duration': return formatDuration(Number(v));
-    case 'boolean': return v ? 'true' : 'false';
+    case 'boolean': return formatYesNo(v === true); // [PROP-15] [PROP-21]
     default: return String(v);
   }
 }
@@ -178,7 +178,7 @@ export function valueFromText(type: PropertyDef['type'], options: readonly Selec
     case 'date':
       return isIsoDate(t) ? t : undefined;
     case 'boolean':
-      return ['true', 'yes'].includes(t.toLowerCase()) ? true : ['false', 'no'].includes(t.toLowerCase()) ? false : undefined;
+      return parseYesNo(t);
     case 'select':
       return option(t);
     case 'multi_select': {

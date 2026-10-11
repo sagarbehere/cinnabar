@@ -67,8 +67,7 @@ Condition
   / "has" __ field:FieldName { return { type: 'empty', field, negate: true, loc: location() }; }
   / Comparison
   / value:StatusWord { return { type: 'status', value, loc: location() }; }
-  / ("inbox" !WordChar) { return { type: 'flag', field: 'inbox', loc: location() }; }
-  / ("someday" !WordChar) { return { type: 'flag', field: 'someday', loc: location() }; }
+  / field:FieldName { return { type: 'flag', field, loc: location() }; } // [FILT-21] a bare yes/no field: parse.ts checks the type
 
 Comparison
   = field:FieldName _ rest:OpAndValue { return { type: 'cond', field, ...rest, loc: location() }; }
@@ -102,8 +101,8 @@ Value
   / d:Duration { return { kind: 'duration', text: d }; }
   / n:Number { return { kind: 'number', v: n }; }
   / r:RelDate { return { kind: 'rel', rel: r }; }
-  / ("true" !WordChar) { return { kind: 'bool', v: true }; }
-  / ("false" !WordChar) { return { kind: 'bool', v: false }; }
+  / t:$(("true"i / "yes"i) !WordChar) { return { kind: 'bool', v: true, text: t }; } // [PROP-21] [FILT-21]
+  / t:$(("false"i / "no"i) !WordChar) { return { kind: 'bool', v: false, text: t }; }
   / w:$WordChar+ { return { kind: 'word', v: w }; }
 
 // [FILT-20] The shapes only: 2h, 1h30m, 1h 30m, 1h30, 45m. parse.ts gets the minutes from parseDuration.

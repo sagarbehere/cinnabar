@@ -25,6 +25,7 @@ export const FIXTURE_PROPERTIES: readonly FixtureProperty[] = [
   { key: 'estimate', name: 'Estimate', type: 'duration', showAsChip: true },
   { key: 'context', name: 'Context', type: 'multi_select', options: ['Laptop', 'Phone', 'Errand'] },
   { key: 'waiting_on', name: 'Waiting on', type: 'text' },
+  { key: 'urgent', name: 'Urgent', type: 'boolean' }, // ADR 071: a yes/no for tests and stories
 ];
 
 /** Readable ids for filter's tests: `p-<key>`, and `o-<label>` for options (`o-p1`, `o-high`). */
