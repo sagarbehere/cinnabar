@@ -31,7 +31,10 @@ Read this file when a session starts. The reviewer before each push checks that 
 - **Issue:** the review found my relative-date check in core a near-copy of filter's `relDateOk` (F1), and the ADR naming the wrong test file and a tag check the code doesn't make (F2).
   - **Class:** a small predicate rewritten instead of searched for. The other class is an ADR written before its code and not re-read after it.
   - **Guidance change:** one `isRelDate` in filter, used by both, with its test. Habit: before writing a predicate over a filter type, search filter for a function over the same type; after the code lands, re-read the ADR's decisions against it, not only its "What makes each rule true".
-- **Commit:** this unit's commits (R-18; F1 and F2 in the follow-up).
+- **Issue:** the second pass (F3) found that the shared, stricter check made the filter validator answer an unknown relative date with 'Use "within" for ranges.'
+  - **Class:** a check made stricter while its caller's error message still assumed the old, looser check: the message named the only failure possible before.
+  - **Guidance change:** the validator words the two failures apart, with a test of each. Habit: when tightening a predicate, read every message its callers give when it returns false.
+- **Commit:** this unit's commits (R-18; F1 and F2, then F3, in the follow-ups).
 
 ## 2026-10-11: R-16 move 6, Help's example drawn by the entry row's components (ADR 075)
 

@@ -65,7 +65,8 @@ function valueProblem(field: FieldInfo, op: Condition['op'], value: Value | unde
   if (Array.isArray(value)) return `"${op}" takes a single value.`;
   if (isRelValue(value)) {
     if (field.type !== 'date' && field.type !== 'timestamp') return `${field.alias} doesn't take relative dates.`;
-    return !isRelRange(value.rel) && isRelDate(value.rel) ? null : `Use "within" for ranges.`;
+    if (isRelRange(value.rel)) return `Use "within" for ranges.`;
+    return isRelDate(value.rel) ? null : `${field.alias} needs a date (YYYY-MM-DD) or a relative date such as today or today+3d.`;
   }
   if (op === 'contains' && !isMultiValue(field.type)) {
     return typeof value === 'string' ? null : `"contains" needs text.`;
