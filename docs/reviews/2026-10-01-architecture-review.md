@@ -1353,6 +1353,7 @@ The smaller disagreements are listed with the finding they belong to: R-11 (chip
 - **Tests:**
   - a property test: two replicas append and insert-between concurrently, and order and placement are as intended;
   - eleven built-ins get valid keys.
+- **Status:** done, 2026-10-11 (ADR 081): `packages/core/src/ordering.ts` makes every key (a suffix from the row's id, so no twins; `seedKeys` for built-ins) and every sort compares (key, id); twins are re-keyed before an insert between them; positions inside one `Tx` see its own writes (`siblingsOf`, `Tx.written`), which fixed OQ-20: several tasks indent, outdent, move and drag as one block in tree order. `siblingNeighbour`'s query is gone (`moveAmongSiblings`). The faster large seed didn't fall out (ADR 081 decision 7).
 
 #### R-50 Synced JSON values are read, changed and written back whole, so one of two concurrent edits is lost
 - **Severity:** structural (the G6 problem from ADR 014, again). **Before Phase 4:** decide.

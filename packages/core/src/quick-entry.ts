@@ -2,6 +2,7 @@
 // task's title. Pure: text in, title + fields + spans out. One parser for every device.
 import { builtinName, isDateField, findOption, isFlagField, normalizeTag, parseYesNo, tagProblem } from '@cinnabar/filter';
 import { parseDatePhrase } from './dates';
+import { compareOrder } from './ordering';
 import type { PropertyDef } from './query';
 import type { NewTask } from './tasks';
 import { parseValue } from './values';
@@ -27,7 +28,7 @@ const builtin = (key: string) => BUILTINS.find((f) => f.key === key) as QuickFie
 
 /** [CMD-43] The fields in the `/` menu's order: built-ins, then properties in Settings order. */
 export function quickFields(properties: readonly PropertyDef[]): QuickField[] {
-  const own = [...properties].sort((a, b) => (a.order_key < b.order_key ? -1 : a.order_key > b.order_key ? 1 : 0));
+  const own = [...properties].sort(compareOrder);
   return [...BUILTINS, ...own.map((p): QuickField => ({ key: p.key, name: p.name, aliases: [p.key], kind: p.type, property: p }))];
 }
 

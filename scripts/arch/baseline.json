@@ -50,13 +50,12 @@
   },
   "eslint/max-lines": {
     "apps/app/src/store.ts": 896,
-    "packages/core/src/commands/defaults.ts": 9,
     "packages/ui/src/components/TaskList.vue": 39,
     "packages/ui/src/components/ViewEditor.vue": 352
   },
   "eslint/max-lines-per-function": {
     "apps/app/src/store.ts": 1211,
-    "packages/core/src/commands/defaults.ts": 301,
+    "packages/core/src/commands/defaults.ts": 288,
     "packages/core/src/quick-entry.ts": 142,
     "packages/filter/src/compile.ts": 6,
     "packages/storage/src/sqlite-adapter.ts": 23
@@ -64,7 +63,7 @@
   "eslint/max-params": {
     "packages/core/src/display.ts": 2,
     "packages/core/src/query.ts": 1,
-    "packages/core/src/tasks.ts": 7,
+    "packages/core/src/tasks.ts": 6,
     "packages/core/src/views.ts": 4,
     "packages/storage/src/sqlite-adapter.ts": 1,
     "packages/ui/src/logic/quick-entry.ts": 2
@@ -96,10 +95,6 @@
   "owner/literal-property-key": {
     "packages/core/src/commands/defaults.ts": 1,
     "packages/ui/src/components/PropertyEditor.vue": 2
-  },
-  "owner/order-key-generation": {
-    "packages/core/src/tasks.ts": 3,
-    "packages/core/src/views.ts": 3
   },
   "owner/store-state-assignment": {
     "apps/app/src/App.vue": 9

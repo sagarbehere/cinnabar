@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
-import { entryOpen, pickerOpen } from './support/entry';
+import { entryOpen, enterTasks, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { activeTitle, row } from './support/rows';
 
@@ -61,6 +61,20 @@ test.describe('keyboard only', () => {
     await page.keyboard.type('Renamed by keyboard');
     await page.keyboard.press('Enter');
     await expect(row(page, 'Renamed by keyboard')).toBeVisible();
+  });
+
+  test('[CMD-08] Tab with several tasks selected puts them all under the task above, in the order they are drawn', async ({ app: page }) => {
+    await page.keyboard.press(`${mod}+7`); // All tasks: sorted by hand
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('All tasks');
+    await enterTasks(page, ['Plan the move'], `${mod}+n`);
+    await row(page, 'Plan the move').click();
+    await enterTasks(page, ['Pack boxes', 'Book the van', 'Change address'], 'Shift+n');
+    await row(page, 'Change address').click();
+    await row(page, 'Book the van').click({ modifiers: [mod] }); // selected last, drawn first
+    await page.keyboard.press('Tab');
+    for (const title of ['Book the van', 'Change address']) await expect(row(page, title)).toHaveAttribute('aria-level', '3');
+    const titles = page.getByRole('treeitem').filter({ hasText: /Pack boxes|Book the van|Change address/ }).locator('.title');
+    await expect(titles).toHaveText(['Pack boxes', 'Book the van', 'Change address']); // not a staircase
   });
 
   test('[CMD-13] the date, tag, move and property pickers work by keyboard', async ({ keyboardOnly: page }) => {

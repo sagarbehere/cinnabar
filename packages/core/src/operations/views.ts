@@ -2,6 +2,7 @@
 // caller's transaction, so a command stays one undo step. What a view may be is checked here for
 // every writer: the app's editor, the agent and an import all pass through `checkView`.
 import { CoreError, type CoreContext } from '../context';
+import { seedKeys } from '../ordering';
 import type { Schema } from '../query';
 import type { Tx } from '../tx';
 import {
@@ -39,15 +40,16 @@ const viewColumns = (v: ViewInput, chips: readonly string[]) => ({
  */
 export async function createView(tx: Tx, ctx: CoreContext, schema: Schema, input: ViewInput & { pinned: boolean }): Promise<string> {
   checkView(schema, input);
+  const id = ctx.ids();
   return tx.insert('view', {
     ...viewColumns(input, schema.properties.filter((p) => p.show_as_chip).map((p) => p.key)),
     icon: input.icon ?? null,
     color: null,
     pinned: input.pinned ? 1 : 0,
     sidebar_group_id: input.sidebar_group_id ?? null,
-    order_key: await nextViewOrder(ctx),
+    order_key: await nextViewOrder(ctx, id),
     is_builtin: 0,
-  });
+  }, id);
 }
 
 /** Saves an edited view (built-in views too: they can be edited, not deleted). */
@@ -88,11 +90,12 @@ export async function restoreBuiltinViews(tx: Tx, ctx: CoreContext): Promise<num
   const deleted = new Set(
     (await ctx.storage.query<{ id: string }>({ sql: `SELECT id FROM view WHERE isDeleted = 1 AND id IN (${ids.map(() => '?').join(', ')})`, params: ids })).map((r) => r.id),
   );
+  const keys = seedKeys(BUILTIN_VIEWS.length);
   let n = 0;
   for (const [i, seed] of BUILTIN_VIEWS.entries()) {
     const id = ids[i] as string;
     if (!deleted.has(id)) continue;
-    await tx.update('view', id, { name: seed.name, icon: seed.icon, ...seedSettings(seed), pinned: 1, sidebar_group_id: null, order_key: `a${i}`, is_builtin: 1, isDeleted: 0 });
+    await tx.update('view', id, { name: seed.name, icon: seed.icon, ...seedSettings(seed), pinned: 1, sidebar_group_id: null, order_key: keys[i] as string, is_builtin: 1, isDeleted: 0 });
     n++;
   }
   return n;
@@ -101,7 +104,8 @@ export async function restoreBuiltinViews(tx: Tx, ctx: CoreContext): Promise<num
 /** A sidebar group, last in the sidebar. */
 export async function createSidebarGroup(tx: Tx, ctx: CoreContext, input: { name: string }): Promise<string> {
   if (!input.name.trim()) throw new CoreError('A group needs a name.');
-  return tx.insert('sidebar_group', { name: input.name.trim(), order_key: await nextSidebarGroupOrder(ctx) });
+  const id = ctx.ids();
+  return tx.insert('sidebar_group', { name: input.name.trim(), order_key: await nextSidebarGroupOrder(ctx, id) }, id);
 }
 
 /** [VIEW-05] "Pin as view": a view of the open tasks in the task's subtree, named after it, in the chosen group, pinned. */

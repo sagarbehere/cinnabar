@@ -1,0 +1,170 @@
+// Order keys and sibling order, for every ordered table ([TREE-05], ADR 081, Q26): the one place
+// keys are made and compared. A position is (key, id); new keys carry a suffix from their row's id,
+// so two devices adding at the same spot don't make twins, and twins that exist are re-keyed before
+// anything is inserted between them.
+import { generateKeyBetween, generateNKeysBetween } from 'fractional-indexing';
+import { CoreError, type CoreContext } from './context';
+import type { Tx } from './tx';
+
+/** Where a task goes among its siblings. */
+export type Position = 'first' | 'last' | { before: string } | { after: string };
+
+/** Anything ordered: a row with its key and id. */
+export interface Ordered {
+  id: string;
+  order_key: string;
+}
+
+/** Plain character order, as SQLite compares text ("Zz" before "a0"; localeCompare gets that wrong). */
+const ordinal = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+/** [TREE-05] Drawn order: by key, then by id for twins. */
+export const compareOrder = (a: Ordered, b: Ordered): number => ordinal(a.order_key, b.order_key) || ordinal(a.id, b.id);
+
+/** The library's digits (base 62, in character order). */
+const DIGITS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+
+/** Four digits derived from a row's id (FNV-1a): the same for that row, different between rows. The last is never 0, so a key ending in it stays valid. */
+function suffixOf(id: string): string {
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619) >>> 0;
+  let out = '';
+  for (let i = 0; i < 3; i++) {
+    out += DIGITS[h % 62];
+    h = Math.floor(h / 62);
+  }
+  return out + DIGITS[1 + (h % 61)];
+}
+
+/**
+ * A key strictly between `prev` and `next` (either null for an end) for the row `id`: the library's
+ * key plus the row's suffix. When that key is a prefix of `next`, the suffix could reach past it, so
+ * the search steps closer to `next` until it fits.
+ */
+export function keyBetween(prev: string | null, next: string | null, id: string): string {
+  const suffix = suffixOf(id);
+  let key = generateKeyBetween(prev, next);
+  for (;;) {
+    const candidate = key + suffix;
+    if (next === null || candidate < next) return candidate;
+    key = generateKeyBetween(key, next);
+  }
+}
+
+/** A key after `last` (null when there is nothing yet), for the row `id`. */
+export const appendKey = (last: string | null, id: string): string => keyBetween(last, null, id);
+
+/** [VIEW-02] Keys for `n` rows seeded the same on every device, in order: no suffix, since every device must write the same. */
+export const seedKeys = (n: number): string[] => generateNKeysBetween(null, null, n);
+
+/**
+ * [TREE-05] A parent's live children in drawn order, as they will be once `tx` is applied: the
+ * stored siblings with the transaction's own task writes laid over them, so a task moved or created
+ * earlier in the same step is seen where it went (ADR 081).
+ */
+export async function siblingsOf(tx: Tx, ctx: CoreContext, parentId: string | null): Promise<Ordered[]> {
+  const written = tx.written('task');
+  const stored = await ctx.storage.query<{ id: string; parent_id: string | null; order_key: string }>({
+    sql: `SELECT id, parent_id, order_key FROM task WHERE isDeleted IS NOT 1 AND ${parentId === null ? 'parent_id IS NULL' : 'parent_id = ?'}`,
+    params: parentId === null ? [] : [parentId],
+  });
+  const rows = new Map(stored.map((r) => [r.id, { ...r, isDeleted: 0 } as Record<string, unknown>]));
+  // Rows this step changed that weren't siblings when stored may have become siblings now.
+  const elsewhere = [...written.entries()].filter(([id, w]) => !w.created && !rows.has(id)).map(([id]) => id);
+  if (elsewhere.length) {
+    const more = await ctx.storage.query({ sql: `SELECT id, parent_id, order_key, isDeleted FROM task WHERE id IN (${elsewhere.map(() => '?').join(', ')})`, params: elsewhere });
+    for (const r of more) rows.set(String(r.id), r);
+  }
+  for (const [id, w] of written) rows.set(id, { ...rows.get(id), ...w.values, id });
+  return [...rows.values()]
+    .filter((r) => (r.parent_id ?? null) === parentId && r.isDeleted !== 1 && r.order_key != null)
+    .map((r) => ({ id: String(r.id), order_key: String(r.order_key) }))
+    .sort(compareOrder);
+}
+
+/** Where a task is to go: under `parent`, at `position` (the task itself, `id`, is left out of its siblings). */
+export interface TaskPlace {
+  parent: string | null;
+  position: Position;
+  id: string;
+}
+
+/**
+ * [TREE-05] [TREE-07] The key for a task at its place. An insert between two siblings with the same
+ * key first gives the later twins new keys, in order, so the task lands between them (Q26).
+ */
+export async function taskPositionKey(tx: Tx, ctx: CoreContext, place: TaskPlace): Promise<string> {
+  const sibs = (await siblingsOf(tx, ctx, place.parent)).filter((s) => s.id !== place.id);
+  const at = insertionIndex(sibs, place.position);
+  const prev = sibs[at - 1]?.order_key ?? null;
+  const next = sibs[at]?.order_key ?? null;
+  if (prev !== null && prev === next) return keyBetween(prev, await rekeyTwins(tx, ctx, sibs, at), place.id);
+  return keyBetween(prev, next, place.id);
+}
+
+/**
+ * Gives the twins from `sibs[at]` on (the siblings sharing its key) new keys between that key and the
+ * next larger one, in their drawn order, and returns the first. A re-key writes `order_key` (and
+ * `updated_by`), not `parent_id`: it isn't a move, and writing the parent again would undo a move another device made meanwhile.
+ */
+async function rekeyTwins(tx: Tx, ctx: CoreContext, sibs: readonly Ordered[], at: number): Promise<string> {
+  const twin = (sibs[at] as Ordered).order_key;
+  let end = at;
+  while (sibs[end]?.order_key === twin) end++;
+  const upper = sibs[end]?.order_key ?? null;
+  const keys: string[] = [];
+  for (const t of sibs.slice(at, end)) {
+    keys.push(keyBetween(keys.at(-1) ?? twin, upper, t.id));
+    await tx.update('task', t.id, { order_key: keys.at(-1) as string, updated_by: ctx.device });
+  }
+  return keys[0] as string;
+}
+
+/** Where `position` falls among `sibs`: the index the new task takes. */
+function insertionIndex(sibs: readonly Ordered[], position: Position): number {
+  if (position === 'last') return sibs.length;
+  if (position === 'first') return 0;
+  const anchor = 'before' in position ? position.before : position.after;
+  const i = sibs.findIndex((s) => s.id === anchor);
+  if (i === -1) throw new CoreError('That position refers to a task that isn’t a sibling.');
+  return 'before' in position ? i : i + 1;
+}
+
+/**
+ * Tasks moved together (ADR 081): those of `ids` with no ancestor among them, in tree order (as the
+ * list draws them), whatever order they were selected in. A selected subtask of a selected task
+ * moves with it ([TREE-02]).
+ */
+export async function movingBlock(ctx: CoreContext, ids: readonly string[]): Promise<string[]> {
+  if (ids.length === 0) return [];
+  const rows = await ctx.storage.query<{ id: string; parent_id: string | null; order_key: string }>({
+    sql: `WITH RECURSIVE up(id) AS (SELECT id FROM task WHERE id IN (${ids.map(() => '?').join(', ')})
+            UNION SELECT t.parent_id FROM task t JOIN up ON t.id = up.id WHERE t.parent_id IS NOT NULL)
+          SELECT id, parent_id, order_key FROM task WHERE id IN (SELECT id FROM up)`,
+    params: [...ids],
+  });
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  const chainOf = (id: string): Ordered[] => {
+    const chain: Ordered[] = [];
+    for (let r = byId.get(id); r; r = r.parent_id === null ? undefined : byId.get(r.parent_id)) {
+      if (chain.length > byId.size) break; // a cycle, until maintenance repairs it ([TREE-09])
+      chain.unshift(r);
+    }
+    return chain;
+  };
+  const selected = new Set(ids);
+  const chains = [...selected].filter((id) => byId.has(id)).map(chainOf);
+  return chains
+    .filter((c) => !c.slice(0, -1).some((a) => selected.has(a.id)))
+    .sort(compareChains)
+    .map((c) => (c.at(-1) as Ordered).id);
+}
+
+/** Tree order of two root-to-task chains: by their first differing step; an ancestor before its subtasks. */
+function compareChains(a: readonly Ordered[], b: readonly Ordered[]): number {
+  for (let i = 0; i < Math.min(a.length, b.length); i++) {
+    const c = compareOrder(a[i] as Ordered, b[i] as Ordered);
+    if (c !== 0) return c;
+  }
+  return a.length - b.length;
+}

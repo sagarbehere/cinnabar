@@ -28,6 +28,7 @@ export * from './properties';
 export * from './values';
 export * from './settings';
 export * from './tags';
+export * from './ordering';
 export * from './tasks';
 export * from './tx';
 export * from './views';

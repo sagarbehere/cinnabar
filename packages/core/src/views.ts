@@ -3,7 +3,6 @@ import {
   compileFilter, findField, hasRawSql, isFlagField, isAll, isAny, isNot, isMultiValue, isUnder, MATCH_ALL,
   parseFilter, validateFilter, type Change, type Filter, type TaskRow,
 } from '@cinnabar/filter';
-import { generateKeyBetween } from 'fractional-indexing';
 import type { Row } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
 import { blankTaskRow, dropPreview, newTaskPlan, planViewRules, ruleProblems, type DropRule } from './drop-rules';
@@ -12,6 +11,7 @@ import {
   addTagTx, createTaskTx, moveTaskTx, removeTagTx, setPropertyTx, setTagsTx, updateTaskTx, type NewTask, type TaskField,
 } from './tasks';
 import { groupingProblems, type GroupBy, type StoredGroupBy } from './grouping';
+import { appendKey, seedKeys } from './ordering';
 import type { Tx } from './tx';
 import { settingsFields, viewFields } from './view-fields';
 
@@ -114,6 +114,7 @@ export async function ensureBuiltinViews(ctx: CoreContext): Promise<void> {
   const existing = new Set(
     ((await ctx.storage.query({ sql: `SELECT id FROM view WHERE id IN (${ids.map(() => '?').join(', ')})`, params: ids })) as { id: string }[]).map((r) => r.id),
   );
+  const keys = seedKeys(BUILTIN_VIEWS.length);
   const ops = BUILTIN_VIEWS.flatMap((seed, i) =>
     existing.has(ids[i] as string)
       ? []
@@ -121,7 +122,7 @@ export async function ensureBuiltinViews(ctx: CoreContext): Promise<void> {
           type: 'upsert' as const, table: 'view' as const, id: ids[i] as string,
           values: {
             name: seed.name, icon: seed.icon, color: null, ...seedSettings(seed), pinned: 1, sidebar_group_id: null,
-            order_key: `a${i}`, is_builtin: 1, isDeleted: 0,
+            order_key: keys[i] as string, is_builtin: 1, isDeleted: 0,
           },
         }],
   );
@@ -379,18 +380,15 @@ export function viewProblems(schema: Schema, view: Pick<View, 'filter' | 'sort' 
 /** [PROP-12] Views that refer to something that no longer exists are flagged, not changed. */
 export const viewNeedsRepair = (schema: Schema, view: View) => viewProblems(schema, view).length > 0;
 
-// Order keys for a new view or sidebar group, last. They stay here until R-49 gives order keys one owner
-// (`packages/core/src/ordering.ts`), so the operations that create them don't copy the key code.
-
-/** The order key of a new view: after every other. */
-export async function nextViewOrder(ctx: CoreContext): Promise<string> {
+/** The order key of a new view `id`: after every other (ADR 081). */
+export async function nextViewOrder(ctx: CoreContext, id: string): Promise<string> {
   const [row] = await ctx.storage.query<{ k: string | null }>({ sql: 'SELECT max(order_key) AS k FROM view WHERE isDeleted IS NOT 1', params: [] });
-  return generateKeyBetween(row?.k ?? null, null);
+  return appendKey(row?.k ?? null, id);
 }
 
-/** The order key of a new sidebar group: after every other. */
-export const nextSidebarGroupOrder = async (ctx: CoreContext): Promise<string> =>
-  generateKeyBetween((await loadSidebarGroups(ctx)).at(-1)?.order_key ?? null, null);
+/** The order key of a new sidebar group `id`: after every other (ADR 081). */
+export const nextSidebarGroupOrder = async (ctx: CoreContext, id: string): Promise<string> =>
+  appendKey((await loadSidebarGroups(ctx)).at(-1)?.order_key ?? null, id);
 
 export type SidebarGroupRow = { id: string; name: string; order_key: string } & Record<string, string>;
 

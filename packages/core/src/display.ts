@@ -1,6 +1,7 @@
 // How a view's matches are laid out ([FILT-14], [FILT-15]).
 import type { DateField, Filter, TaskRow } from '@cinnabar/filter';
 import type { CoreContext } from './context';
+import { compareOrder } from './ordering';
 import { queryOutlineMarked, queryTasks, type OutlineRow, type Schema } from './query';
 
 export interface OutlineItem {
@@ -63,12 +64,9 @@ function shownBelow(matches: readonly OutlineRow[]): Record<string, number> {
   return out;
 }
 
-/**
- * Plain character order, as SQLite compares text. Order keys are fractional-indexing keys, where
- * "Zz" (inserted before "a0") must sort first; localeCompare ignores case and got that wrong.
- */
-const ordinal = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
-const bySiblingOrder = (a: OutlineRow, b: OutlineRow) => ordinal(a.order_key, b.order_key) || ordinal(a.id, b.id);
+
+/** Group values (ISO dates, ids) in plain character order, as SQLite compares text. */
+const textOrder = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 /**
  * `context`: matches appear under their ancestors; ancestors that don't match are dimmed and not
@@ -99,11 +97,11 @@ export function layoutOutline(
   }
   const items: OutlineItem[] = [];
   const fieldOrder = byFields(options.sort);
-  const order = (a: Sortable, b: Sortable) => fieldOrder(a, b) || bySiblingOrder(a, b);
+  const order = (a: Sortable, b: Sortable) => fieldOrder(a, b) || compareOrder(a, b);
   // [VIEW-11] With "Sort subtasks too" off, only the top level is sorted by the fields.
   const sortsSubtasks = options.sort?.kind !== 'fields' || options.sort.subtasks !== false;
   const visit = (parent: string | null, depth: number) => {
-    for (const row of (childrenOf.get(parent) ?? []).sort(depth === 0 || sortsSubtasks ? order : bySiblingOrder)) {
+    for (const row of (childrenOf.get(parent) ?? []).sort(depth === 0 || sortsSubtasks ? order : compareOrder)) {
       const isMatch = matched.has(row.id);
       items.push({ kind: 'task', id: row.id, depth, matched: isMatch, dimmed: !isMatch && !lingering.has(row.id) });
       visit(row.id, depth + 1);
@@ -159,7 +157,7 @@ function groupedContext(matches: readonly (OutlineRow & { group_value?: string |
     groups.set(g, [...(groups.get(g) ?? []), m]);
   }
   const items: OutlineItem[] = [];
-  for (const [g, members] of [...groups].sort(([a], [b]) => ordinal(a, b))) {
+  for (const [g, members] of [...groups].sort(([a], [b]) => textOrder(a, b))) {
     const layout = layoutOutline(members, rowsById, 'context', options);
     for (const item of layout.items) items.push({ ...item, groupValue: g || null });
   }

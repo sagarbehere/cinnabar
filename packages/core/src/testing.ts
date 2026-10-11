@@ -9,6 +9,7 @@ import { dayStartIn, type Clock } from './clock';
 import { createContext, type CoreContext } from './context';
 import { getTask, loadSchema, queryTasks, type PropertyDef, type Schema } from './query';
 import { createProperty } from './operations/properties';
+import { compareOrder, seedKeys } from './ordering';
 import { createTaskTx, inTx, type NewTask } from './tasks';
 
 /** The reference date (ADR 050): Sunday 27 September 2026. */
@@ -101,8 +102,9 @@ export const propertyDef = (key: string, name: string, type: PropertyDef['type']
 
 /** The fixture's properties as definitions (ADR 050), then `extras`: one with a fixture key replaces it. */
 export function fixtureDefs(...extras: PropertyDef[]): PropertyDef[] {
-  const base = FIXTURE_PROPERTIES.map((p, i) => ({ ...propertyDef(p.key, p.name, p.type, p.options, `a${i}`), show_as_chip: !!p.showAsChip }));
-  return [...base.filter((p) => !extras.some((e) => e.key === p.key)), ...extras].sort((a, b) => (a.order_key < b.order_key ? -1 : 1));
+  const keys = seedKeys(FIXTURE_PROPERTIES.length);
+  const base = FIXTURE_PROPERTIES.map((p, i) => ({ ...propertyDef(p.key, p.name, p.type, p.options, keys[i]), show_as_chip: !!p.showAsChip }));
+  return [...base.filter((p) => !extras.some((e) => e.key === p.key)), ...extras].sort(compareOrder);
 }
 
 export const optionId = (schema: Schema, key: string, label: string): string => {

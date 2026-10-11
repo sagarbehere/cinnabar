@@ -1,14 +1,13 @@
 // Task mutations. Each writes into a Tx so a command can combine several into one undo step.
 import { isFlagField, isIsoDate, literalProblem, normalizeTag, STATUS_VALUES, tagProblem, type DateField, type FlagField } from '@cinnabar/filter';
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
-import { generateKeyBetween } from 'fractional-indexing';
 import { CoreError, type CoreContext } from './context';
+import { appendKey, taskPositionKey, type Position } from './ordering';
 import { allProperties, descendantIds, type PropertyDef, type Schema } from './query';
 import { inheritedFields } from './settings';
 import { Tx, type ChangeSet } from './tx';
 
 export type Status = (typeof STATUS_VALUES)[number];
-export type Position = 'first' | 'last' | { before: string } | { after: string };
 
 /** The task columns `updateTaskTx` writes. */
 export type TaskField = 'title' | 'notes' | 'status' | DateField | 'do_time';
@@ -82,32 +81,6 @@ export const taskPropId = (ctx: CoreContext, taskId: string, propertyId: string)
 export const taskTagId = (ctx: CoreContext, taskId: string, tag: string) => ctx.storage.idFromString(`task_tag:${taskId}:${tag}`);
 
 // ---------------------------------------------------------------------------
-// Sibling order ([TREE-05], [TREE-07])
-
-/** A parent's live children in drawn order. */
-export async function siblings(ctx: CoreContext, parentId: string | null, exclude?: string) {
-  const rows = (await ctx.storage.query({
-    sql: `SELECT id, order_key FROM task WHERE isDeleted IS NOT 1 AND ${parentId === null ? 'parent_id IS NULL' : 'parent_id = ?'} ORDER BY order_key, id`,
-    params: parentId === null ? [] : [parentId],
-  })) as { id: string; order_key: string }[];
-  return rows.filter((r) => r.id !== exclude);
-}
-
-const between = (a: string | null, b: string | null) => (a !== null && b !== null && a >= b ? generateKeyBetween(a, null) : generateKeyBetween(a, b));
-
-/** The order key for a position among a parent's children; here until R-49 gives order keys an owner. */
-export async function orderKeyFor(ctx: CoreContext, parentId: string | null, position: Position, exclude?: string): Promise<string> {
-  const sibs = await siblings(ctx, parentId, exclude);
-  const keyAt = (i: number) => sibs[i]?.order_key ?? null;
-  if (position === 'last') return between(keyAt(sibs.length - 1), null);
-  if (position === 'first') return between(null, keyAt(0));
-  const anchor = 'before' in position ? position.before : position.after;
-  const i = sibs.findIndex((s) => s.id === anchor);
-  if (i === -1) throw new CoreError('That position refers to a task that isn’t a sibling.');
-  return 'before' in position ? between(keyAt(i - 1), keyAt(i)) : between(keyAt(i), keyAt(i + 1));
-}
-
-// ---------------------------------------------------------------------------
 // Mutations
 
 /** A task that isn't deleted, as stored; throws when there is none. */
@@ -125,9 +98,10 @@ export async function createTaskTx(tx: Tx, ctx: CoreContext, schema: Schema, inp
   if (parentId !== null) await liveTask(ctx, parentId);
   const fields = validatePatch({ status: 'open', ...input });
   if (fields.status !== 'open') fields.completed_at = ctx.clock.now();
-  const id = tx.insert('task', {
+  const id = ctx.ids();
+  tx.insert('task', {
     parent_id: parentId,
-    order_key: await orderKeyFor(ctx, parentId, input.position ?? 'last'),
+    order_key: await taskPositionKey(tx, ctx, { parent: parentId, position: input.position ?? 'last', id }),
     notes: null, do_date: null, do_time: null, due_date: null, deadline: null, completed_at: null, recurrence: null,
     inbox: input.inbox === undefined ? null : input.inbox ? 1 : 0,
     someday: input.someday === undefined ? null : input.someday ? 1 : 0,
@@ -135,7 +109,7 @@ export async function createTaskTx(tx: Tx, ctx: CoreContext, schema: Schema, inp
     created_at: ctx.clock.now(), // [DATA-35]
     created_by: ctx.device,
     updated_by: ctx.device,
-  });
+  }, id);
   for (const tag of input.tags ?? []) await addTagTx(tx, ctx, id, tag, { touch: false });
   for (const [key, value] of Object.entries(input.props ?? {})) await setPropertyTx(tx, ctx, schema, id, key, value, { touch: false });
   return id;
@@ -216,7 +190,7 @@ export async function moveTaskTx(tx: Tx, ctx: CoreContext, id: string, parentId:
   }
   const moved = ((current.parent_id as string | null) ?? null) !== parentId;
   const flags = moved ? await rebasedFlags(ctx, id, parentId) : null;
-  await tx.update('task', id, { parent_id: parentId, order_key: await orderKeyFor(ctx, parentId, position, id), updated_by: ctx.device, ...flags?.task });
+  await tx.update('task', id, { parent_id: parentId, order_key: await taskPositionKey(tx, ctx, { parent: parentId, position, id }), updated_by: ctx.device, ...flags?.task });
   for (const [propertyId, value] of flags?.props ?? []) {
     await tx.upsert('task_prop', taskPropId(ctx, id, propertyId), { task_id: id, property_id: propertyId, value, isDeleted: 0 });
   }
@@ -351,8 +325,8 @@ export async function listTrash(ctx: CoreContext): Promise<TrashItem[]> {
 // ---------------------------------------------------------------------------
 // Property definitions ([DATA-11], [DATA-12]); their writes are operations (`operations/properties.ts`).
 
-/** The order key of a new property: after every other. Here, beside the other order keys, until R-49 gives them an owner. */
-export const nextPropertyOrder = (schema: Schema): string => generateKeyBetween(allProperties(schema).at(-1)?.order_key ?? null, null);
+/** The order key of a new property `id`: after every other (ADR 081). */
+export const nextPropertyOrder = (schema: Schema, id: string): string => appendKey(allProperties(schema).at(-1)?.order_key ?? null, id);
 
 /** Runs `fn` in a transaction and commits it as one change set. */
 export async function inTx(ctx: CoreContext, fn: (tx: Tx) => Promise<void>): Promise<ChangeSet> {
@@ -370,11 +344,10 @@ export type DropPlacement = 'before' | 'after' | 'inside';
  * [TREE-03] Dropping into its own subtree is rejected by the move itself.
  */
 export async function planListDrop(
-  ctx: CoreContext, draggedId: string, targetId: string, placement: DropPlacement, manualSort: boolean,
+  ctx: CoreContext, targetId: string, placement: DropPlacement, manualSort: boolean,
 ): Promise<{ parentId: string | null; position: Position }> {
   if (!manualSort || placement === 'inside') return { parentId: targetId, position: 'last' };
   const target = await liveTask(ctx, targetId);
   const parentId = (target.parent_id as string | null) ?? null;
-  if (draggedId === targetId) throw new CoreError('A task can’t be dropped onto itself.');
   return { parentId, position: placement === 'before' ? { before: targetId } : { after: targetId } };
 }

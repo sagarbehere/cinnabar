@@ -5,10 +5,11 @@ import { getView, isDropTarget, loadViews, type View, type ViewInput } from '../
 import { createSidebarGroup, createView, deleteView, pinTaskAsView, resetView, restoreBuiltinViews, setViewPinned, updateView } from '../operations/views';
 import { exportData } from '../export';
 import {
-  changeOption, changeTags, completeTasks, createTask, deleteTasks, editTaskInRow, indentTasks, moveTasks, moveToView, outdentTasks, reopenTasks, updateTask,
+  changeOption, changeTags, completeTasks, createTask, deleteTasks, dropTasks, editTaskInRow, indentTasks, moveAmongSiblings, moveTasks, moveToView, outdentTasks,
+  reopenTasks, updateTask,
   type Completed, type CreateTask, type CreatedTask, type TaskUpdate,
 } from '../operations/tasks';
-import { planListDrop, type DropPlacement, type Position } from '../tasks';
+import type { DropPlacement } from '../tasks';
 import { getTask, queryTasks } from '../query';
 import { quickTaskFields, type QuickValues } from '../quick-entry';
 import type { RowEdit } from '../row-edit';
@@ -29,20 +30,6 @@ const update = (ctx: RunContext, label: string, patch: TaskUpdate) => undoable(c
 
 /** [CMD-09] Sibling reordering only in manually sorted views. */
 const manualSort = (ctx: CommandContext) => hasSelection(ctx) && ctx.view?.sort.kind === 'manual';
-
-async function siblingNeighbour(ctx: CommandContext, id: string, direction: -1 | 1): Promise<Position | null> {
-  const schema = await ctx.schema();
-  const task = await getTask(ctx.core, schema, id);
-  if (!task) return null;
-  const parent = (task.parent_id as string | null) ?? null;
-  const sibs = (await queryTasks(ctx.core, schema, parent ? { filter: { under: parent } } : {})).filter(
-    (r) => ((r.parent_id as string | null) ?? null) === parent,
-  );
-  const i = sibs.findIndex((s) => s.id === id);
-  const neighbour = sibs[i + direction];
-  if (!neighbour) return null;
-  return direction === -1 ? { before: neighbour.id } : { after: neighbour.id };
-}
 
 /** "Move to…" targets: any task (reparent) or a view that can take drops ([CMD-11], [DROP-07]). */
 export async function moveToTargets(ctx: CommandContext): Promise<{ tasks: { id: string; title: string }[]; views: View[] }> {
@@ -162,13 +149,7 @@ export function createDefaultRegistry(): CommandRegistry {
       // [CMD-09] Manual sort, one task (with none it used to fail; with several it moved only the first).
       id, title, keys: [{ keys }], when: (ctx) => manualSort(ctx) && ctx.selection.length === 1,
       lingers: true,
-      run: async (ctx) => {
-        const target = ctx.selection[0] as string;
-        const position = await siblingNeighbour(ctx, target, direction);
-        if (!position) return;
-        const task = await getTask(ctx.core, await ctx.schema(), target);
-        await undoable(ctx, title, (tx) => moveTasks(tx, ctx.core, { ids: [target], parent: (task?.parent_id as string | null) ?? null, position }));
-      },
+      run: (ctx) => undoable(ctx, title, (tx) => moveAmongSiblings(tx, ctx.core, { id: ctx.selection[0] as string, direction })),
     });
   }
 
@@ -402,15 +383,8 @@ export function createDefaultRegistry(): CommandRegistry {
     lingers: true,
     title: 'Move by dragging',
     palette: false,
-    run: async (ctx, { taskIds, targetId, placement }) => {
-      const manual = ctx.view?.sort.kind !== 'fields'; // [TREE-06]
-      await undoable(ctx, 'Move', async (tx) => {
-        for (const id of placement === 'after' ? [...taskIds].reverse() : taskIds) {
-          const plan = await planListDrop(ctx.core, id, targetId, placement, manual);
-          await moveTasks(tx, ctx.core, { ids: [id], parent: plan.parentId, position: plan.position });
-        }
-      });
-    },
+    run: (ctx, { taskIds, targetId, placement }) =>
+      undoable(ctx, 'Move', (tx) => dropTasks(tx, ctx.core, { ids: taskIds, target: targetId, placement, manualSort: ctx.view?.sort.kind !== 'fields' })), // [TREE-06]
   });
 
   addTagCommands(add); // in this place, so the palette's order stays

@@ -26,8 +26,27 @@ export class Tx {
   private readonly forward: MutationOp[] = [];
   /** Original values of each touched row's columns, captured before the first write. */
   private readonly originals = new Map<string, { table: TableName; id: string; existed: boolean; values: Row }>();
+  /** Each written row's values so far, by table and id: what the rows will hold once this applies. */
+  private readonly pending = new Map<TableName, Map<string, Row>>();
 
   constructor(private readonly ctx: CoreContext) {}
+
+  /**
+   * The rows of `table` this transaction has written so far, with the values written and whether it
+   * created them: what a read planning the next write must lay over the stored rows (ADR 081).
+   */
+  written(table: TableName): ReadonlyMap<string, { values: Row; created: boolean }> {
+    const out = new Map<string, { values: Row; created: boolean }>();
+    for (const [id, values] of this.pending.get(table) ?? []) out.set(id, { values, created: this.originals.get(`${table}:${id}`)?.existed === false });
+    return out;
+  }
+
+  private write(op: MutationOp & { id: string }) {
+    this.forward.push(op);
+    let rows = this.pending.get(op.table);
+    if (!rows) this.pending.set(op.table, (rows = new Map()));
+    rows.set(op.id, { ...rows.get(op.id), ...op.values });
+  }
 
   get isEmpty() {
     return this.forward.length === 0;
@@ -37,20 +56,20 @@ export class Tx {
   insert(table: TableName, values: Row, id = this.ctx.ids()): string {
     const key = `${table}:${id}`;
     if (!this.originals.has(key)) this.originals.set(key, { table, id, existed: false, values: {} });
-    this.forward.push({ type: 'upsert', table, id, values: { ...values, isDeleted: 0 } });
+    this.write({ type: 'upsert', table, id, values: { ...values, isDeleted: 0 } });
     return id;
   }
 
   /** Updates columns of an existing row. */
   async update(table: TableName, id: string, values: Row): Promise<void> {
     await this.capture(table, id, Object.keys(values));
-    this.forward.push({ type: 'update', table, id, values });
+    this.write({ type: 'update', table, id, values });
   }
 
   /** Inserts or updates a row whose id is deterministic ([DATA-21], [DATA-25]). */
   async upsert(table: TableName, id: string, values: Row): Promise<void> {
     await this.capture(table, id, [...Object.keys(values), 'isDeleted']);
-    this.forward.push({ type: 'upsert', table, id, values });
+    this.write({ type: 'upsert', table, id, values });
   }
 
   /**
@@ -59,7 +78,7 @@ export class Tx {
    */
   upsertKnown(table: TableName, id: string, values: Row, current: Row | undefined): void {
     this.remember(table, id, current, [...Object.keys(values), 'isDeleted']);
-    this.forward.push({ type: 'upsert', table, id, values });
+    this.write({ type: 'upsert', table, id, values });
   }
 
   private async capture(table: TableName, id: string, columns: string[]) {

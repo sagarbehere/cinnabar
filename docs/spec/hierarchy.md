@@ -17,8 +17,8 @@ Tasks nest to arbitrary depth through `parent_id`. A task and everything under i
 
 ## Sibling order
 
-- **[TREE-05]** Sibling order is given by `order_key`, a fractional index (`fractional-indexing` package). Inserting between two siblings never rewrites other siblings' keys.
-- **[TREE-06]** Reordering among siblings is only allowed when the view's sort is `manual`. In any other sort, a drag only changes the parent (the drop line snaps to "child of"). (phase 3)
+- **[TREE-05]** Sibling order is given by `order_key`, a fractional index (`fractional-indexing` package), with ties broken by id. Keys are unique with high probability: each new key carries a suffix derived from its task's id, so two devices adding tasks at the same spot get different keys (ADR 081). Inserting between two siblings never rewrites other siblings' keys, except that an insert between two siblings with the same key first gives the later ones new keys, keeping their order.
+- **[TREE-06]** Reordering among siblings is only allowed when the view's sort is `manual`. In any other sort, a drag only changes the parent (the drop line snaps to "child of"). Several tasks dragged together keep their order, the order the list draws them in; a selected subtask of a selected task moves with it (ADR 081). (phase 3)
 - **[TREE-07]** A task reparented without an explicit position is appended as the last child.
 
 ## Cycle safety under sync

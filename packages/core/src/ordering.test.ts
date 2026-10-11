@@ -1,0 +1,136 @@
+import fc from 'fast-check';
+import { generateKeyBetween } from 'fractional-indexing';
+import { describe, expect, it } from 'vitest';
+import { appendKey, compareOrder, keyBetween, movingBlock, seedKeys, siblingsOf, taskPositionKey } from './ordering';
+import { inTx, moveTaskTx } from './tasks';
+import { childTitles, storedRows, testCore, type TestCore } from './testing';
+import { Tx } from './tx';
+
+// Order keys and sibling order ([TREE-05], ADR 081, Q26).
+
+/** A valid key: one the library accepts as a neighbour. */
+const isValidKey = (key: string) => {
+  try {
+    generateKeyBetween(key, null);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/** Two distinct valid keys in order, made the way the app makes them. */
+const keyPair = fc.tuple(fc.array(fc.boolean(), { minLength: 1, maxLength: 12 }), fc.string({ minLength: 1, maxLength: 22 })).map(([steps, id]) => {
+  let lo: string | null = null;
+  let hi: string | null = null;
+  for (const [i, up] of steps.entries()) {
+    const k = keyBetween(lo, hi, `${id}${i}`);
+    if (up) lo = k;
+    else hi = k;
+  }
+  return [lo, hi] as const;
+});
+
+describe('keyBetween (ADR 081)', () => {
+  it('[TREE-05] gives a valid key strictly between its neighbours, for any neighbours and id', () => {
+    fc.assert(fc.property(keyPair, fc.string({ minLength: 1, maxLength: 22 }), ([lo, hi], id) => {
+      const k = keyBetween(lo, hi, id);
+      expect(isValidKey(k)).toBe(true);
+      if (lo !== null) expect(k > lo).toBe(true);
+      if (hi !== null) expect(k < hi).toBe(true);
+    }), { numRuns: 500 });
+  });
+
+  it('[TREE-05] two rows added at the same spot get different keys (no twins), and one row always the same', () => {
+    fc.assert(fc.property(keyPair, fc.string({ minLength: 22, maxLength: 22 }), fc.string({ minLength: 22, maxLength: 22 }), ([lo, hi], a, b) => {
+      fc.pre(a !== b);
+      expect(keyBetween(lo, hi, a)).toBe(keyBetween(lo, hi, a));
+      expect(keyBetween(lo, hi, a)).not.toBe(keyBetween(lo, hi, b));
+    }), { numRuns: 300 });
+  });
+
+  it('[TREE-05] fits below a neighbour that starts with the plain key', () => {
+    // generateKeyBetween('a0', 'a01') is a prefix-like 'a00V'; with any suffix the result stays below 'a01'.
+    for (const id of ['x', 'y', 'zzzz', 'task-1']) {
+      const k = keyBetween('a0', 'a01', id);
+      expect(k > 'a0' && k < 'a01' && isValidKey(k)).toBe(true);
+    }
+    expect(appendKey(null, 'x') > 'a0').toBe(true);
+  });
+
+  it('[VIEW-02] eleven or more seeded rows get valid, increasing keys, the same on every device', () => {
+    const keys = seedKeys(12);
+    expect(keys.every(isValidKey)).toBe(true);
+    expect([...keys].sort()).toEqual(keys);
+    expect(new Set(keys).size).toBe(12);
+    expect(seedKeys(12)).toEqual(keys);
+  });
+
+  it('[TREE-05] drawn order is by key, then by id, in plain character order', () => {
+    const rows = [{ id: 'b', order_key: 'a1' }, { id: 'a', order_key: 'a1' }, { id: 'c', order_key: 'Zz' }];
+    expect([...rows].sort(compareOrder).map((r) => r.id)).toEqual(['c', 'a', 'b']);
+  });
+});
+
+/** Siblings with these titles and exactly these keys, written the way another device's sync would leave them. */
+async function withKeys(t: TestCore, keys: readonly [title: string, key: string][]): Promise<string[]> {
+  const ids: string[] = [];
+  for (const [title] of keys) ids.push(await t.task({ title }));
+  await inTx(t.ctx, async (tx) => {
+    for (const [i, [, key]] of keys.entries()) await tx.update('task', ids[i] as string, { order_key: key });
+  });
+  return ids;
+}
+
+describe('twins (Q26)', () => {
+  it('[TREE-05] an insert between two siblings with the same key lands between them', async () => {
+    const t = await testCore();
+    await withKeys(t, [['one', 'a1'], ['two', 'a1']]);
+    const before = await childTitles(t, null); // the twins, drawn by id
+    const later = (await siblingsOf(new Tx(t.ctx), t.ctx, null))[1] as { id: string };
+    await t.task({ title: 'new', position: { before: later.id } });
+    expect(await childTitles(t, null)).toEqual([before[0], 'new', before[1]]);
+  });
+
+  it('[TREE-05] three twins keep their drawn order when one is inserted between the first two', async () => {
+    const t = await testCore();
+    await withKeys(t, [['p', 'a1'], ['q', 'a1'], ['r', 'a1'], ['s', 'a2']]);
+    const drawn = await childTitles(t, null);
+    const sibs = await siblingsOf(new Tx(t.ctx), t.ctx, null);
+    await t.task({ title: 'new', position: { after: sibs[0]?.id as string } });
+    expect(await childTitles(t, null)).toEqual([drawn[0], 'new', ...drawn.slice(1)]);
+    const keys = (await storedRows(t, 'task')).map((r) => String(r.order_key));
+    expect(new Set(keys).size).toBe(keys.length); // the twins after the insert got keys of their own
+  });
+});
+
+describe('siblingsOf: positions see the step’s own writes (ADR 081)', () => {
+  it('[TREE-05] a task created and one moved earlier in the same transaction are seen; one moved away is not', async () => {
+    const t = await testCore();
+    const a = await t.task({ title: 'A' });
+    const b = await t.task({ title: 'B' });
+    const x = await t.task({ title: 'X' });
+    const tx = new Tx(t.ctx);
+    const id = t.ctx.ids();
+    tx.insert('task', { title: 'new', status: 'open', parent_id: a, order_key: await taskPositionKey(tx, t.ctx, { parent: a, position: 'last', id }) }, id);
+    await moveTaskTx(tx, t.ctx, b, a, 'last'); // after "new", which isn't stored yet
+    await moveTaskTx(tx, t.ctx, x, a, 'first');
+    expect((await siblingsOf(tx, t.ctx, a)).map((s) => s.id)).toEqual([x, id, b]);
+    expect((await siblingsOf(tx, t.ctx, null)).map((s) => s.id)).toEqual([a]);
+    await tx.commit();
+    expect(await childTitles(t, a)).toEqual(['X', 'new', 'B']);
+  });
+});
+
+describe('movingBlock (ADR 081)', () => {
+  it('[CMD-08] gives the tasks in tree order, whatever order they were selected in, without a selected task’s subtasks', async () => {
+    const t = await testCore();
+    const a = await t.task({ title: 'A' });
+    const a1 = await t.task({ title: 'A1', parentId: a });
+    const b = await t.task({ title: 'B' });
+    const b1 = await t.task({ title: 'B1', parentId: b });
+    const c = await t.task({ title: 'C' });
+    expect(await movingBlock(t.ctx, [c, b1, a1])).toEqual([a1, b1, c]);
+    expect(await movingBlock(t.ctx, [b1, b, c])).toEqual([b, c]);
+    expect(await movingBlock(t.ctx, [])).toEqual([]);
+  });
+});

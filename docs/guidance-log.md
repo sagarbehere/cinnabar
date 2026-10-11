@@ -17,6 +17,19 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-11: ADR 081, order keys under sync (R-49, OQ-20)
+
+- **Issue:** OQ-20 (several tasks indented, outdented or dragged lose their order) was the unit (c) class: a write planned from a read that an earlier write in the same `Tx` should have changed. Searching for it at once, as unit (e4)'s entry asked, found one more: "Move to…" a task with several selected gave them all the same key, so the app made twins on one device, with no sync at all.
+  - **Class:** as unit (c)'s; and a guard against a sync risk (twins) that the code broke without sync.
+  - **Guidance change:** the fix is for the class, not each loop: positions read siblings through `siblingsOf(tx, …)`, which lays the transaction's own writes over the stored rows (`Tx.written`), and several tasks move as one block (`movingBlock`). Other reads inside a `Tx` (`liveTask`, `descendantIds`) still see only what is stored; none of today's operations plans a write from them after an earlier write that changes them (checked for the block moves: no block member is another's ancestor). Habit: a read inside a `Tx` that plans a position goes through `siblingsOf`; for any other read, ask whether an earlier write in the same step changed what it reads.
+- **Issue:** progress.md had the faster large seed "falling out" of R-49, because batching "needs `Tx` to see its own writes when choosing order keys". Building it showed the seed's other reads (a subtask's parent check, completing, deleting) need that too, so it didn't fall out.
+  - **Class:** a deferral's condition written from the one obstacle in view, without listing everything the deferred change would read.
+  - **Guidance change:** recorded in ADR 081 decision 7 and in "Deferred". Habit: when deferring work until something else exists, list every read and write the deferred code makes, and check each against that something.
+- **Issue:** two slips in my own tests, both caught before the commit: a placeholder assertion that compared a value with itself (it could never fail), and straight apostrophes inside single-quoted test names, which the type checker refused.
+  - **Class:** a test line written to be replaced and left in; and quoting.
+  - **Guidance change:** none new: reading a test back before running it, and breaking the code to see each new test fail (done here: without the overlay, 9 unit tests and the end-to-end test fail), are the guards. Test names use the typographic ’, as the repo does.
+- **Commit:** this unit's commit (ADR 081).
+
 ## 2026-10-11: ADR 080 unit (a), undoing a creation removes it for good (R-52)
 
 - **Issue:** undoing the creation of a task wrote `isDeleted: 1` alone, so the task landed in the Trash as "Deleted earlier" and stayed in exports (R-52's present bug). The inverse was fixed when the command committed, so it couldn't carry the time of the undo either.

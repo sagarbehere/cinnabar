@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { propertyByKey } from './properties';
 import { createProperty, renamePropertyKey } from './operations/properties';
-import { indentTasks, outdentTasks } from './operations/tasks';
+import { dropTasks, indentTasks, moveTasks, outdentTasks } from './operations/tasks';
 import { queryTasks } from './query';
 import {
   addTagTx, completeTaskTx, deleteTaskTx, inTx, moveTaskTx, openDescendantIds, planListDrop,
@@ -322,16 +322,79 @@ describe('hierarchy', () => {
   });
 });
 
+/** Top-level tasks with these titles, in this order; their ids by title. */
+async function tops(t: Awaited<ReturnType<typeof testCore>>, titles: readonly string[]): Promise<Record<string, string>> {
+  const ids: Record<string, string> = {};
+  for (const title of titles) ids[title] = await t.task({ title });
+  return ids;
+}
+
+describe('several tasks at once (OQ-20, ADR 081)', () => {
+  it('[CMD-08] indenting B and C puts both under A, in order, whatever order they were selected in', async () => {
+    const t = await testCore();
+    const id = await tops(t, ['X', 'A', 'B', 'C']);
+    await inTx(t.ctx, (tx) => indentTasks(tx, t.ctx, { ids: [id.C as string, id.B as string] }));
+    expect(await childTitles(t, null)).toEqual(['X', 'A']);
+    expect(await childTitles(t, id.A as string)).toEqual(['B', 'C']); // not a staircase
+  });
+
+  it('[CMD-08] indent takes the nearest task above each that isn’t selected: A and C of X, A, B, C', async () => {
+    const t = await testCore();
+    const id = await tops(t, ['X', 'A', 'B', 'C']);
+    await inTx(t.ctx, (tx) => indentTasks(tx, t.ctx, { ids: [id.A as string, id.C as string] }));
+    expect(await childTitles(t, null)).toEqual(['X', 'B']);
+    expect([await childTitles(t, id.X as string), await childTitles(t, id.B as string)]).toEqual([['A'], ['C']]);
+  });
+
+  it('[CMD-08] a selected subtask of a selected task moves with it', async () => {
+    const t = await testCore();
+    const id = await tops(t, ['X', 'P']);
+    const c = await t.task({ title: 'c', parentId: id.P as string });
+    await inTx(t.ctx, (tx) => indentTasks(tx, t.ctx, { ids: [c, id.P as string] }));
+    expect(await childTitles(t, id.X as string)).toEqual(['P']);
+    expect(await childTitles(t, id.P as string)).toEqual(['c']);
+  });
+
+  it('[CMD-08] outdenting A, B and C from under X puts them after X, in order', async () => {
+    const t = await testCore();
+    const id = await tops(t, ['X', 'Y']);
+    for (const title of ['A', 'B', 'C']) id[title] = await t.task({ title, parentId: id.X as string });
+    await inTx(t.ctx, (tx) => outdentTasks(tx, t.ctx, { ids: [id.B as string, id.A as string, id.C as string] }));
+    expect(await childTitles(t, null)).toEqual(['X', 'A', 'B', 'C', 'Y']);
+  });
+
+  it('[TREE-06] dragging A, B and C before or after T keeps their order', async () => {
+    const t = await testCore();
+    const id = await tops(t, ['A', 'B', 'C', 'S', 'T']);
+    const abc = [id.C as string, id.A as string, id.B as string];
+    await inTx(t.ctx, (tx) => dropTasks(tx, t.ctx, { ids: abc, target: id.T as string, placement: 'after', manualSort: true }));
+    expect(await childTitles(t, null)).toEqual(['S', 'T', 'A', 'B', 'C']);
+    await inTx(t.ctx, (tx) => dropTasks(tx, t.ctx, { ids: abc, target: id.S as string, placement: 'before', manualSort: true }));
+    expect(await childTitles(t, null)).toEqual(['A', 'B', 'C', 'S', 'T']);
+    await expect(inTx(t.ctx, (tx) => dropTasks(tx, t.ctx, { ids: abc, target: id.A as string, placement: 'before', manualSort: true }))).rejects.toThrow(/onto itself/);
+  });
+
+  it('[CMD-11] several tasks moved to a task become its last subtasks in order, each with a key of its own', async () => {
+    const t = await testCore();
+    const id = await tops(t, ['P', 'A', 'B', 'C']);
+    await t.task({ title: 'p1', parentId: id.P as string });
+    await inTx(t.ctx, (tx) => moveTasks(tx, t.ctx, { ids: [id.B as string, id.C as string, id.A as string], parent: id.P as string }));
+    expect(await childTitles(t, id.P as string)).toEqual(['p1', 'A', 'B', 'C']);
+    const keys = (await storedRows(t, 'task')).filter((r) => r.parent_id === id.P).map((r) => r.order_key);
+    expect(new Set(keys).size).toBe(4); // before ADR 081 the three shared one key
+  });
+});
+
 describe('dragging in the list', () => {
   it('[TREE-06] reordering among siblings only with a manual sort; otherwise a drop only changes the parent', async () => {
     const t = await testCore();
     const a = await t.task({ title: 'a' });
     const b = await t.task({ title: 'b' });
     const c = await t.task({ title: 'c' });
-    expect(await planListDrop(t.ctx, c, a, 'before', true)).toEqual({ parentId: null, position: { before: a } });
-    expect(await planListDrop(t.ctx, c, a, 'before', false)).toEqual({ parentId: a, position: 'last' });
-    expect(await planListDrop(t.ctx, c, b, 'inside', true)).toEqual({ parentId: b, position: 'last' });
-    const plan = await planListDrop(t.ctx, c, a, 'before', true);
+    expect(await planListDrop(t.ctx, a, 'before', true)).toEqual({ parentId: null, position: { before: a } });
+    expect(await planListDrop(t.ctx, a, 'before', false)).toEqual({ parentId: a, position: 'last' });
+    expect(await planListDrop(t.ctx, b, 'inside', true)).toEqual({ parentId: b, position: 'last' });
+    const plan = await planListDrop(t.ctx, a, 'before', true);
     await inTx(t.ctx, (tx) => moveTaskTx(tx, t.ctx, c, plan.parentId, plan.position));
     expect((await liveTasks(t)).map((r) => r.title)).toEqual(['c', 'a', 'b']);
   });

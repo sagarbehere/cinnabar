@@ -28,10 +28,11 @@ function checkNewKey(schema: Schema, key: string): void {
 export async function createProperty(tx: Tx, ctx: CoreContext, schema: Schema, input: NewProperty): Promise<string> {
   checkNewKey(schema, input.key);
   const options = (input.options ?? []).map((o) => ({ id: ctx.ids(), label: o.label, ...(o.color ? { color: o.color } : {}) }));
+  const id = ctx.ids();
   return tx.insert('property_def', {
     key: input.key, name: input.name, type: input.type, options: JSON.stringify(options), default_value: null,
-    show_as_chip: input.showAsChip ? 1 : 0, order_key: nextPropertyOrder(schema),
-  });
+    show_as_chip: input.showAsChip ? 1 : 0, order_key: nextPropertyOrder(schema, id),
+  }, id);
 }
 
 export type RenamedKey =

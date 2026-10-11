@@ -165,7 +165,7 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
 
 ## OQ-20 Indenting, outdenting or dragging several tasks at once
 
-- Status: resolved (by owner, 2026-10-11: the proposal below, fixed with R-49)
+- Status: resolved (by owner, 2026-10-11: the proposal below, fixed with R-49); built 2026-10-11 (ADR 081)
 - Raised: 2026-10-11, while moving indent and outdent into core operations (ADR 077 unit e4).
 - Notes: measured in core, with several tasks selected. Each task is placed from what is stored, and the writes before it in the same step aren't visible yet:
   - Indent (`Tab`) of B and C, with top-level X, A, B, C: B goes under A, and C under B (a staircase).

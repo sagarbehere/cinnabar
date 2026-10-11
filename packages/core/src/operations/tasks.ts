@@ -7,9 +7,10 @@ import { descendantIds, getTask, queryTasks, type Schema } from '../query';
 import { ownValues } from '../own-values';
 import { previewRowEdit, type RowEdit } from '../row-edit';
 import {
-  completeTaskTx, createTaskTx, deleteTaskTx, liveTask, moveTaskTx, normalizeTagOrThrow, openDescendantIds, reopenTaskTx, setFlagTx,
-  setPropertyTx, setTagsTx, siblings, tagsOf, updateTaskTx, type NewTask, type Position, type TaskPatch,
+  completeTaskTx, createTaskTx, deleteTaskTx, liveTask, moveTaskTx, normalizeTagOrThrow, openDescendantIds, planListDrop, reopenTaskTx, setFlagTx,
+  setPropertyTx, setTagsTx, tagsOf, updateTaskTx, type DropPlacement, type NewTask, type TaskPatch,
 } from '../tasks';
+import { movingBlock, siblingsOf, type Position } from '../ordering';
 import type { Tx } from '../tx';
 import { applyViewToTasksTx, createTaskInViewTx, getView, isDropTarget, type ViewApplyResult } from '../views';
 
@@ -80,7 +81,30 @@ export async function reopenTasks(tx: Tx, ctx: CoreContext, input: { ids: readon
  * is worked out from the stored rows (R-49 rewrites order keys).
  */
 export async function moveTasks(tx: Tx, ctx: CoreContext, input: { ids: readonly string[]; parent: string | null; position?: Position | undefined }): Promise<void> {
-  for (const id of input.ids) await moveTaskTx(tx, ctx, id, input.parent, input.position ?? 'last');
+  let at: Position = input.position ?? 'last';
+  for (const id of await movingBlock(ctx, input.ids)) {
+    await moveTaskTx(tx, ctx, id, input.parent, at);
+    at = { after: id }; // the block keeps its order (ADR 081)
+  }
+}
+
+/**
+ * [TREE-06] [CMD-08] Drops the tasks before, after or inside the target, as one block in tree order;
+ * where the view's sort isn't manual, only inside (ADR 081).
+ */
+export async function dropTasks(tx: Tx, ctx: CoreContext, input: { ids: readonly string[]; target: string; placement: DropPlacement; manualSort: boolean }): Promise<void> {
+  if (input.ids.includes(input.target)) throw new CoreError('A task can’t be dropped onto itself.');
+  const plan = await planListDrop(ctx, input.target, input.placement, input.manualSort);
+  await moveTasks(tx, ctx, { ids: input.ids, parent: plan.parentId, position: plan.position });
+}
+
+/** [CMD-09] Moves a task one place up (-1) or down (1) among its siblings; at the end it stays. */
+export async function moveAmongSiblings(tx: Tx, ctx: CoreContext, input: { id: string; direction: -1 | 1 }): Promise<void> {
+  const parent = ((await liveTask(ctx, input.id)).parent_id as string | null) ?? null;
+  const sibs = await siblingsOf(tx, ctx, parent);
+  const neighbour = sibs[sibs.findIndex((s) => s.id === input.id) + input.direction];
+  if (!neighbour) return;
+  await moveTaskTx(tx, ctx, input.id, parent, input.direction === -1 ? { before: neighbour.id } : { after: neighbour.id });
 }
 
 /**
@@ -214,25 +238,28 @@ export async function editTaskInRow(tx: Tx, ctx: CoreContext, schema: Schema, in
 }
 
 /**
- * [CMD-08] Each task becomes the last child of its previous sibling, with its subtree, in the
- * order given. Each is planned from what is stored, so with several siblings each one goes under
- * the one before it, as before this moved here (a `Tx` doesn't see its own writes; R-49).
+ * [CMD-08] Indents the tasks as one block in tree order (ADR 081): each becomes the last child of the
+ * nearest task above it at its level that isn't moving. Each is placed with the moves before it in
+ * view, so B and C indented under A stay in order.
  */
 export async function indentTasks(tx: Tx, ctx: CoreContext, input: { ids: readonly string[] }): Promise<void> {
-  for (const id of input.ids) {
-    const task = await liveTask(ctx, id);
-    const sibs = await siblings(ctx, (task.parent_id as string | null) ?? null);
+  for (const id of await movingBlock(ctx, input.ids)) {
+    const parent = ((await liveTask(ctx, id)).parent_id as string | null) ?? null;
+    const sibs = await siblingsOf(tx, ctx, parent);
     const previous = sibs[sibs.findIndex((s) => s.id === id) - 1];
     if (!previous) throw new CoreError('There’s no task above to indent under.');
     await moveTaskTx(tx, ctx, id, previous.id, 'last');
   }
 }
 
-/** [CMD-08] Each task becomes the next sibling of its parent, with its subtree; the last given goes first. */
+/**
+ * [CMD-08] Outdents the tasks as one block (ADR 081): each becomes a sibling of its parent, right
+ * after it, in tree order. The last is placed first, so each lands right after the parent and the
+ * ones placed later sit above it.
+ */
 export async function outdentTasks(tx: Tx, ctx: CoreContext, input: { ids: readonly string[] }): Promise<void> {
-  for (const id of [...input.ids].reverse()) {
-    const task = await liveTask(ctx, id);
-    const parentId = task.parent_id as string | null;
+  for (const id of (await movingBlock(ctx, input.ids)).reverse()) {
+    const parentId = (await liveTask(ctx, id)).parent_id as string | null;
     if (parentId === null) throw new CoreError('The task is already at the top level.');
     const parent = await liveTask(ctx, parentId);
     await moveTaskTx(tx, ctx, id, (parent.parent_id as string | null) ?? null, { after: parentId });

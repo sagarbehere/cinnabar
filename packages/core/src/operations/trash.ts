@@ -1,7 +1,8 @@
 // Domain operations on the Trash ([TREE-16], [TREE-17], ADR 033, ADR 077). Each runs inside the
 // caller's transaction, so a command stays one undo step.
 import type { CoreContext } from '../context';
-import { orderKeyFor, trashedBranch } from '../tasks';
+import { taskPositionKey } from '../ordering';
+import { trashedBranch } from '../tasks';
 import type { Tx } from '../tx';
 
 /**
@@ -16,7 +17,7 @@ export async function restoreTask(tx: Tx, ctx: CoreContext, input: { id: string 
   const back = { isDeleted: 0, deleted_at: null, updated_by: ctx.device };
   await tx.update('task', top as string, parent === null || parentLive
     ? back
-    : { ...back, parent_id: null, order_key: await orderKeyFor(ctx, null, 'last'), inbox: 1 });
+    : { ...back, parent_id: null, order_key: await taskPositionKey(tx, ctx, { parent: null, position: 'last', id: top as string }), inbox: 1 });
   for (const t of rest) await tx.update('task', t, back);
 }
 

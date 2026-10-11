@@ -5,6 +5,7 @@ import {
 } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
+import { compareOrder } from './ordering';
 import { inheritedFields, weekStart } from './settings';
 import { tasksViewCtes } from './tasks-view';
 
@@ -120,7 +121,7 @@ async function ancestorMap(ctx: CoreContext): Promise<Map<string, string[]>> {
 
 /** Every live property in Settings order, flagged ones included ([PROP-22]): for what must be unique ([DATA-11]), a rename, and Settings. */
 export const allProperties = (schema: Schema): (PropertyDef & { problem?: string })[] =>
-  [...schema.properties, ...schema.flagged].sort((a, b) => (a.order_key < b.order_key ? -1 : a.order_key > b.order_key ? 1 : a.id < b.id ? -1 : 1));
+  [...schema.properties, ...schema.flagged].sort(compareOrder);
 
 /** The SQL prefix that brings tasks_v into scope. */
 export const withTasksView = (ctx: CoreContext, schema: Schema) =>
