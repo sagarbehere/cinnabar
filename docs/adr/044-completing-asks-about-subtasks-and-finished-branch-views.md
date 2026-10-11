@@ -26,7 +26,7 @@ The same conversation asked what happens to a view made by "Pin as view" ([VIEW-
 
 ## Consequences
 
-- `task.toggleComplete` asks through the UI (a new `UiActions` call) and runs again with the choice; without a UI (core tests, a future agent) it completes the whole branch, as before.
+- `task.toggleComplete` asks through the UI (a new `UiActions` call) and runs again with the choice; without a UI (core tests, a future agent) it completes the whole branch, as before. *(Amended by ADR 077: core needs the choice; without one, completing writes nothing and names the open subtasks.)*
 - A new dialog component in `packages/ui`, and a notice above the list for a view whose branch task is finished.
 - "Restore" from that notice is a command of its own (`view.restoreTask`), since the Trash's Restore acts on the Trash's selection.
 - Views naming several tasks with `under:` don't follow any of them (what a "finished" view means there isn't obvious; no view the app makes has more than one).

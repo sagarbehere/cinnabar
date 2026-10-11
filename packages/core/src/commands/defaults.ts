@@ -7,10 +7,10 @@ import {
   pinTaskAsViewTx, resetViewTx, restoreBuiltinViewsTx, updateViewTx, type View, type ViewInput,
 } from '../views';
 import { exportData } from '../export';
-import { createTask, type CreateTask, type CreatedTask } from '../operations/tasks';
+import { completeTasks, createTask, reopenTasks, type Completed, type CreateTask, type CreatedTask } from '../operations/tasks';
 import { setInheritedTx, setWeekStartTx } from '../settings';
 import {
-  completeTaskTx, deleteTaskTx, indentTx, moveTaskTx, openDescendantIds, outdentTx, planListDrop, reopenTaskTx, setFlagTx,
+  deleteTaskTx, indentTx, moveTaskTx, outdentTx, planListDrop, setFlagTx,
   normalizeTagOrThrow, setPropertyTx, setTagsTx, tagsOf, updateTaskTx, type DropPlacement, type Position,
 } from '../tasks';
 import { descendantIds, getTask, queryTasks } from '../query';
@@ -184,31 +184,28 @@ export function createDefaultRegistry(): CommandRegistry {
     when: hasSelection,
     run: async (ctx, args) => {
       const schema = await ctx.schema();
-      // [CMD-26] Complete the open ones if there are any; reopen only when all are done.
       const tasks = (await Promise.all(ctx.selection.map((id) => getTask(ctx.core, schema, id)))).filter((t) => t !== undefined);
-      const anyOpen = tasks.some((t) => t.status === 'open');
+      const titleOf = (id: string) => String(tasks.find((t) => t.id === id)?.title);
+      // [CMD-26] Complete the open ones if there are any (core leaves the done ones alone); reopen only when all are done.
+      if (!tasks.some((t) => t.status === 'open')) {
+        const [only] = tasks;
+        const label = tasks.length === 1 && only ? named('Reopened', String(only.title)) : `Reopened ${tasks.length} tasks`;
+        return undoable(ctx, label, (tx) => reopenTasks(tx, ctx.core, { ids: tasks.map((t) => t.id) }));
+      }
+      let done = { completed: [], subtasks: 0 } as Completed; // set inside the transaction
       // [CMD-33] The toast names what happened: the task (and the open subtasks completed with it), or how many.
-      const acted = tasks.filter((t) => (anyOpen ? t.status === 'open' : true));
-      const [only] = acted;
-      // [TREE-11] Open subtasks of the tasks being completed (not counting selected ones): ask first.
-      const chosen = new Set(acted.map((t) => t.id));
-      const below = anyOpen
-        ? new Set((await Promise.all(acted.map((t) => openDescendantIds(ctx.core, t.id)))).flat().filter((id) => !chosen.has(id))).size
-        : 0;
-      if (below && args?.subtasks === undefined && ctx.ui) {
-        return ctx.ui.askCompleteSubtasks({ title: acted.length === 1 && only ? String(only.title) : null, tasks: acted.length, subtasks: below });
+      const label = () => {
+        if (!('completed' in done)) return '';
+        const [only] = done.completed;
+        if (done.completed.length !== 1 || only === undefined) return `Completed ${done.completed.length} tasks`;
+        return `${named('Completed', titleOf(only))}${done.subtasks ? ` and ${plural(done.subtasks, 'subtask', 'subtasks')}` : ''}`;
+      };
+      await undoable(ctx, label, async (tx) => void (done = await completeTasks(tx, ctx.core, schema, { ids: ctx.selection, subtasks: args?.subtasks })));
+      if ('needsChoice' in done) {
+        // [TREE-11] Core needs the choice for open subtasks: the app asks (ADR 044), and the answer runs this again.
+        const { tasks: acted, openSubtasks } = done.needsChoice;
+        return ui(ctx).askCompleteSubtasks({ title: acted.length === 1 ? (acted[0]?.title ?? null) : null, tasks: acted.length, subtasks: openSubtasks.length });
       }
-      let label = `${anyOpen ? 'Completed' : 'Reopened'} ${acted.length} tasks`;
-      if (acted.length === 1 && only) {
-        const n = (args?.subtasks ?? 'all') === 'all' ? below : 0;
-        label = `${named(anyOpen ? 'Completed' : 'Reopened', String(only.title))}${n ? ` and ${plural(n, 'subtask', 'subtasks')}` : ''}`;
-      }
-      await undoable(ctx, label, async (tx) => {
-        for (const task of tasks) {
-          if (anyOpen && task.status === 'open') await completeTaskTx(tx, ctx.core, task.id, { subtasks: args?.subtasks ?? 'all' });
-          else if (!anyOpen) await reopenTaskTx(tx, ctx.core, task.id);
-        }
-      });
     },
   });
 

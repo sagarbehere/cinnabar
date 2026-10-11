@@ -294,12 +294,12 @@ export async function openDescendantIds(ctx: CoreContext, id: string): Promise<s
 }
 
 /**
- * [TREE-11] Completing a task with open subtasks completes them too unless `subtasks` is
- * "only-this". [TREE-12] Completing the last open child never completes its parent.
+ * [TREE-11] Completing a task: its open subtasks too when `subtasks` is "all" (the caller must
+ * choose; ADR 077's `completeTasks` asks). [TREE-12] Completing the last open child never completes its parent.
  */
-export async function completeTaskTx(tx: Tx, ctx: CoreContext, id: string, o: { subtasks?: 'all' | 'only-this' } = {}): Promise<void> {
+export async function completeTaskTx(tx: Tx, ctx: CoreContext, id: string, o: { subtasks: 'all' | 'only-this' }): Promise<void> {
   await updateTaskTx(tx, ctx, id, { status: 'done' });
-  if ((o.subtasks ?? 'all') === 'all') {
+  if (o.subtasks === 'all') {
     for (const child of await openDescendantIds(ctx, id)) await updateTaskTx(tx, ctx, child, { status: 'done' });
   }
 }

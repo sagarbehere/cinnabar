@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { inTx } from '../tasks';
 import { createTestCore, readTask, type TestCore } from '../testing';
 import { builtinViewId, createViewTx, ensureBuiltinViews } from '../views';
-import { createTask, type CreateTask, type CreatedTask } from './tasks';
+import { completeTasks, createTask, reopenTasks, type Completed, type CreateTask, type CreatedTask, type SubtaskChoice } from './tasks';
 
 let t: TestCore;
 beforeEach(async () => {
@@ -70,5 +70,56 @@ describe('createTask (ADR 077)', () => {
     const parent = await create({ title: 'Parent' });
     const child = await create({ title: 'Child', parentId: parent.id, position: 'first', viewId: builtinViewId(t.ctx, 'today') });
     expect(await readTask(t, child.id)).toMatchObject({ parent_id: parent.id, do_date: '2026-09-27' });
+  });
+});
+
+describe('completeTasks and reopenTasks (ADR 077, Q34)', () => {
+  const complete = async (ids: string[], subtasks?: SubtaskChoice) => {
+    const s = await t.schema();
+    let done: Completed | undefined;
+    await inTx(t.ctx, async (tx) => void (done = await completeTasks(tx, t.ctx, s, { ids, subtasks })));
+    return done as Completed;
+  };
+  const status = async (id: string) => (await readTask(t, id)).status;
+  const trip = async () => {
+    const parent = await t.task({ title: 'Plan trip' });
+    const kids = [await t.task({ title: 'Book flights', parentId: parent }), await t.task({ title: 'Pack', parentId: parent })];
+    return { parent, kids };
+  };
+
+  it('[TREE-11] [AGENT-11] with open subtasks and no choice, nothing is written and the subtasks are named', async () => {
+    const { parent, kids } = await trip();
+    expect(await complete([parent])).toEqual({ needsChoice: { tasks: [{ id: parent, title: 'Plan trip' }], openSubtasks: expect.arrayContaining(kids) } });
+    expect([await status(parent), ...(await Promise.all(kids.map(status)))]).toEqual(['open', 'open', 'open']);
+  });
+
+  it('[TREE-11] [AGENT-11] "all" completes the open subtasks too; "only-this" only the task', async () => {
+    const a = await trip();
+    expect(await complete([a.parent], 'all')).toEqual({ completed: [a.parent], subtasks: 2 });
+    expect(await Promise.all(a.kids.map(status))).toEqual(['done', 'done']);
+    const b = await trip();
+    expect(await complete([b.parent], 'only-this')).toEqual({ completed: [b.parent], subtasks: 0 });
+    expect([await status(b.parent), ...(await Promise.all(b.kids.map(status)))]).toEqual(['done', 'open', 'open']);
+  });
+
+  it('[AGENT-11] [TREE-12] a task without open subtasks completes with no choice, and never its parent', async () => {
+    const { parent, kids } = await trip();
+    expect(await complete(kids)).toEqual({ completed: kids, subtasks: 0 }); // both selected: nothing below them is left open
+    expect(await status(parent)).toBe('open');
+  });
+
+  it('[CMD-26] done tasks among the ids are left alone', async () => {
+    const done = await t.task({ title: 'Already', status: 'done' });
+    const before = (await readTask(t, done)).completed_at;
+    const open = await t.task({ title: 'Open' });
+    expect(await complete([done, open])).toEqual({ completed: [open], subtasks: 0 });
+    expect((await readTask(t, done)).completed_at).toBe(before);
+  });
+
+  it('[TREE-11] reopening never asks', async () => {
+    const { parent } = await trip();
+    await complete([parent], 'all');
+    await inTx(t.ctx, (tx) => reopenTasks(tx, t.ctx, { ids: [parent] }));
+    expect(await status(parent)).toBe('open');
   });
 });

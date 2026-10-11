@@ -136,7 +136,7 @@ describe('hierarchy display', () => {
   it('[UI-17] a lingering task is laid out the same whether it is done or open: present, not counted, nothing extra', async () => {
     const { t, schema, filter } = await setup();
     const relay = (await displayFilter(t.ctx, schema, filter, 'context')).items.find((i) => i.task.title === 'Relay')!.id;
-    await inTx(t.ctx, (tx) => completeTaskTx(tx, t.ctx, relay));
+    await inTx(t.ctx, (tx) => completeTaskTx(tx, t.ctx, relay, { subtasks: 'all' }));
     const gone = await displayFilter(t.ctx, schema, filter, 'context');
     expect(gone.items.map((i) => i.task.title)).not.toContain('Relay');
     const stays = await displayFilter(t.ctx, schema, filter, 'context', { lingering: new Set([relay]) });

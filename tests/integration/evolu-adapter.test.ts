@@ -108,7 +108,7 @@ describe('Evolu adapter', () => {
     const today = await getView(ctx, builtinViewId(ctx, 'today'));
     const display = await displayFilter(ctx, await loadSchema(ctx), today.filter, 'context');
     expect(display.items.map((i) => [i.task.title, i.dimmed])).toEqual(expect.arrayContaining([['Evolu project', true], ['Evolu child', false]]));
-    await inTx(ctx, (tx) => completeTaskTx(tx, ctx, parent));
+    await inTx(ctx, (tx) => completeTaskTx(tx, ctx, parent, { subtasks: 'all' }));
     expect((await getTask(ctx, await loadSchema(ctx), child))!.status).toBe('done');
   });
 });

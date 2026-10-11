@@ -278,7 +278,7 @@ describe('hierarchy', () => {
     const c2 = await t.task({ title: 'c2', parentId: p, status: 'done' });
     const g = await t.task({ title: 'g', parentId: c1 });
     expect((await openDescendantIds(t.ctx, p)).sort()).toEqual([c1, g].sort()); // "Complete all 2 subtasks?"
-    await inTx(t.ctx, (tx) => completeTaskTx(tx, t.ctx, p));
+    await inTx(t.ctx, (tx) => completeTaskTx(tx, t.ctx, p, { subtasks: 'all' }));
     for (const id of [p, c1, g]) expect((await row(t, id)).status).toBe('done');
     expect((await row(t, c2)).status).toBe('done'); // already closed: untouched
 
@@ -293,7 +293,7 @@ describe('hierarchy', () => {
     const t = await testCore();
     const p = await t.task({ title: 'P' });
     const c = await t.task({ title: 'c', parentId: p });
-    await inTx(t.ctx, (tx) => completeTaskTx(tx, t.ctx, c));
+    await inTx(t.ctx, (tx) => completeTaskTx(tx, t.ctx, c, { subtasks: 'all' }));
     expect((await row(t, p)).status).toBe('open');
   });
 

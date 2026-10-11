@@ -25,7 +25,7 @@ Tools are thin wrappers over `core` commands.
 | `create_task({...})` | Create a task |
 | `update_task(id, patch)` | Patch a task |
 | `move_task(id, parent_id \| null, position?)` | Reparent / reorder |
-| `complete_task(id)` | Complete a task |
+| `complete_task(id, subtasks?)` | Complete a task; `subtasks`: `"all"` or `"only_this"` ([AGENT-11]) |
 | `delete_task(id)` | Move a task (and its subtree) to the Trash ([TREE-13]) |
 | `create_view`, `update_view`, `delete_view` | Manage views |
 | `list_properties` | List property definitions |
@@ -37,4 +37,6 @@ Tools are thin wrappers over `core` commands.
 - **[AGENT-07]** Every tool call is appended to a JSON-lines audit log with its arguments and resulting ids.
 - **[AGENT-08]** `npm run docs:check` fails if `docs/generated/agent-tools.md` doesn't match the tool definitions.
 - **[AGENT-10]** `create_task` puts a top-level task in the Inbox (own `inbox` = yes) unless the call passes `inbox: false`; a task created with a parent inherits from it ([VIEW-13]). (phase 4)
+- **[AGENT-11]** `complete_task` on a task with open subtasks needs `subtasks`: without it the tool writes nothing and returns an error naming them, e.g. "“Plan trip” has 4 open subtasks. Call complete_task again with subtasks: "all" to complete them too, or "only_this" to complete only this task.", with their ids. Without open subtasks the argument is ignored. On success it returns the ids it completed. "All" means the open subtasks the agent's replica has at that moment (Q34, ADR 077). (phase 4)
+- **[AGENT-12]** `update_task` refuses `status: "done"` and points to `complete_task`; `status: "open"` reopens, which never asks ([TREE-11]). (phase 4)
 - **[AGENT-09]** End to end, Hermes can run `run_view("Today")`, `create_task` and `move_task` against the VPS replica and see the results on the Mac. (manual: Phase 4 exit check)

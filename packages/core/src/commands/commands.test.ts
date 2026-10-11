@@ -212,7 +212,7 @@ describe('renaming onto a key views still use (ADR 069)', () => {
 });
 
 describe('completing a task with open subtasks (ADR 044)', () => {
-  it('[TREE-11] asks first, counting open subtasks once; plain tasks, reopening and no UI don\'t ask', async () => {
+  it('[TREE-11] asks first, counting open subtasks once; plain tasks and reopening don\'t ask; with no UI, nothing completes without a choice', async () => {
     const trip = await t.task({ title: 'Plan trip' });
     const flights = await t.task({ title: 'Book flights', parentId: trip });
     await t.task({ title: 'Seats', parentId: flights });
@@ -235,8 +235,9 @@ describe('completing a task with open subtasks (ADR 044)', () => {
     expect([await status(trip), await status(flights)]).toEqual(['done', 'open']);
     await run('task.toggleComplete', undefined, { selection: [trip] }); // reopen
     const { ui: _, ...noUi } = ctx;
-    await registry.run('task.toggleComplete', { ...noUi, selection: [trip] }, undefined); // no UI: the whole branch, as before
-    expect([await status(trip), await status(flights)]).toEqual(['done', 'done']);
+    // No UI and no choice: core needs the choice (ADR 077), so nothing is completed.
+    await expect(registry.run('task.toggleComplete', { ...noUi, selection: [trip] }, undefined)).rejects.toThrow('needs the app’s user interface');
+    expect([await status(trip), await status(flights)]).toEqual(['open', 'open']);
     expect(uiCalls).toHaveLength(2);
   });
 });

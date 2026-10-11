@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-11: ADR 077 unit (b), completing needs a choice (Q34, R-20)
+
+- **Issue:** `completeTaskTx` completed a whole branch unless told otherwise, and the question about open subtasks ([TREE-11]) was only in the command, so any caller without a UI (the agent, Q34) completed subtasks it may not have known about.
+  - **Class:** a default in a write that stands in for a decision the person makes, so every caller that doesn't ask gets the default silently.
+  - **Guidance change:** `completeTasks` returns `needsChoice` and writes nothing, `completeTaskTx` requires the choice, and the command only turns the result into its question. Habit: when a UI asks before a write, the write's owner should need the answer, not default it.
+- **Commit:** this unit's commit (ADR 077 unit b).
+
 ## 2026-10-11: ADR 077 unit (a), creating a task as an operation (R-20)
 
 - **Issue:** "a new top-level task goes to the Inbox when the view can't hold it" ([VIEW-13], [CMD-20]) lived in the `⌘N` command's helper only, so `N` on a top-level task in such a view created a task outside the Inbox, with no toast, and the agent's `create_task` would have skipped the rule too (R-20).
