@@ -87,7 +87,7 @@ describe('the tag picker', () => {
     await c.run('task.setTags', { add: ['work', 'home'] }, [a, b]);
     expect(await tagsOf(t.ctx, a)).toEqual(['home', 'work']);
     expect(await tagsOf(t.ctx, b)).toEqual(['home', 'work']);
-    await c.undo.undo(t.storage);
+    await c.undo.undo(t.ctx);
     expect(await tagsOf(t.ctx, a)).toEqual(['work']);
     expect(await tagsOf(t.ctx, b)).toEqual([]);
   });
@@ -118,7 +118,7 @@ describe('Settings → Tags', () => {
     expect(await tagsOf(t.ctx, b)).toEqual(['work']);
     expect(await tagsOf(t.ctx, trashed)).toEqual(['work']);
     expect(c.labels()).toEqual(['Renamed #wrk to #work · 2 tasks']);
-    await c.undo.undo(t.storage);
+    await c.undo.undo(t.ctx);
     expect(await tagsOf(t.ctx, a)).toEqual(['calls', 'wrk']);
     expect(await tagsOf(t.ctx, trashed)).toEqual(['wrk']);
   });
@@ -157,7 +157,7 @@ describe('Settings → Tags', () => {
     expect(await tagsOf(t.ctx, a)).toEqual(['calls']);
     expect(await tagsOf(t.ctx, trashed)).toEqual([]);
     expect(c.labels()).toEqual(['Deleted #work from 1 task']);
-    await c.undo.undo(t.storage);
+    await c.undo.undo(t.ctx);
     expect(await tagsOf(t.ctx, a)).toEqual(['calls', 'work']);
     await inTx(t.ctx, (tx) => deleteTag(tx, t.ctx, { tag: 'calls' }));
     expect(await tagUsage(t.ctx)).toEqual([{ tag: 'work', tasks: 1, done: 0 }]);

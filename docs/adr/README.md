@@ -81,6 +81,7 @@
 | [077](077-domain-operations-by-id.md) | Domain operations by id | accepted |
 | [078](078-the-full-run-keeps-traces-of-slower-webkit-tests.md) | The full run keeps the traces of WebKit tests that came out SLOWER | accepted |
 | [079](079-the-snapshot-run-is-parallel.md) | The snapshot run is parallel | accepted |
+| [080](080-undo-under-sync.md) | Undo under sync: undoing a creation removes it for good; undo skips what changed since (R-52) | accepted (decision 7 proposed) |
 
 ## Rules
 

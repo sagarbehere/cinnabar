@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
+import { enterTasks } from './support/entry';
 import { mod } from './support/keys';
 import { row } from './support/rows';
 import { shownKeys } from './support/shown-keys';
@@ -35,6 +36,15 @@ test.describe('trash', () => {
     await expect(trashRow(page, 'Evolu spike').locator('.when')).toHaveText(/\d/);
     await expect(trashRow(page, 'Old idea').locator('.when')).toHaveText(/\d/); // "Deleted earlier" for pre-Trash rows: core's trash.test.ts
     await expect(trashIcon(page)).toHaveClass(/\bon\b/);
+  });
+
+  test('[UI-63] [CMD-15] a new task whose creation is undone never shows in the Trash', async ({ app: page }) => {
+    await enterTasks(page, ['Buy milk'], `${mod}+n`);
+    await page.keyboard.press(`${mod}+z`); // Undo the new task
+    await expect(row(page, 'Buy milk')).toHaveCount(0);
+    await expect(sidebar(page).locator('.badge')).toHaveText('1'); // only the fixture's "Old idea"
+    await trashIcon(page).click();
+    await expect(trash(page).getByRole('option').locator('.task-title')).toHaveText(['Old idea']);
   });
 
   test('[CMD-32] [TREE-16] [TREE-17] ↓, R restores and ⌫ deletes forever, with Undo; Esc goes back', async ({ app: page }) => {

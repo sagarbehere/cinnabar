@@ -17,6 +17,19 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-11: ADR 080 unit (a), undoing a creation removes it for good (R-52)
+
+- **Issue:** undoing the creation of a task wrote `isDeleted: 1` alone, so the task landed in the Trash as "Deleted earlier" and stayed in exports (R-52's present bug). The inverse was fixed when the command committed, so it couldn't carry the time of the undo either.
+  - **Class:** a lifecycle transition that writes part of its column set (`docs/architecture.md` §4 rule 6), here in undo. Searched at once for the rest: the Trash's own transitions have it too. Deleting (`deleteTaskTx`, `tasks.ts`) writes no `purged_at`, restoring (`restoreTask`) writes none either, and purging (`purgeTask`, `emptyTrash`) writes only `purged_at`. Those three are R-48's, which builds the Trash's transitions on the same owner.
+  - **Guidance change:** the lifecycle write sets have one owner, `packages/core/src/lifecycle.ts` (a row in the map), and undo builds its writes when it runs (`revert`/`reapply`, ADR 080), with tests that fail on the old code at every layer. Habit: a write to `isDeleted` on a task is a lifecycle transition; take its set from `lifecycle.ts`, never write the columns one by one.
+- **Issue:** five core tests undid a change by writing `set.inverse` to storage themselves, a second way to undo beside the stack, which would have kept testing the old inverse after the fix.
+  - **Class:** a test reaching past the owner of a job to the data it produces.
+  - **Guidance change:** the stored inverse is gone, so nothing can write it; the tests call `revert`, the one function undo uses.
+- **Issue:** my first unit test of the stamp passed on the old code too: `String(row?.purged_at) > undoneAt` is true when `purged_at` is null, since `"null"` sorts after a date.
+  - **Class:** an assertion that turns a missing value into text before comparing it, so the missing case passes.
+  - **Guidance change:** none new: the habit "check that a test fails on the code before the fix" caught it. The test now asserts the value is a string first. Habit: never compare `String(x)` in an assertion when `x` may be null; assert its type first.
+- **Commit:** this unit's commit (ADR 080 unit a).
+
 ## 2026-10-11: ADR 077 unit (e4), the last writes move to operations; the signature is a plain rule (R-20)
 
 - **Issue:** moving the indent and outdent loops out of the commands, I measured them with several tasks selected. Indenting B and C (top-level X, A, B, C) gives A ⊃ B ⊃ C, a staircase, where A ⊃ B, C is what an outliner does. Outdenting A, B and C from under X gives X, B, C, A, so their order is lost. Dragging A, B and C before T (in a hand-ordered list) gives C, A, B: the same fault, measured too. Each task is planned from what is stored, and a `Tx` doesn't see the writes before it.

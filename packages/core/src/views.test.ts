@@ -6,6 +6,7 @@ import { groupFieldOf, groupingOf, type GroupBy } from './grouping';
 import { loadSchema, queryTasks } from './query';
 import { inTx, updateTaskTx } from './tasks';
 import { addMockProperties, createTestCore, optionId, readTask, type TestCore } from './testing';
+import { revert } from './tx';
 import {
   applyViewToTasksTx, BUILTIN_VIEWS, builtinViewId, createTaskInViewTx, dropRuleProblems,
   ensureBuiltinViews, getView, isDropTarget, layoutProblem, loadViews, retireOldBuiltinViews,
@@ -257,7 +258,7 @@ describe('drop and add rules', () => {
     const before = await task(id);
     const { set } = await drop(await builtin('anytime'), [id]);
     expect(await task(id)).toMatchObject({ status: 'open', someday: false, do_date: null });
-    await t.storage.mutate(set.inverse);
+    await revert(t.ctx, set);
     const after = await task(id);
     expect(after).toMatchObject({ status: before.status, tags: before.tags, completed_at: before.completed_at });
   });
@@ -272,7 +273,7 @@ describe('drop and add rules', () => {
       ['changed', [{ field: 'status', action: 'set', value: 'open' }, { field: 'do_date', action: 'set', value: '2026-09-27' }]],
       ['already', []],
     ]);
-    await t.storage.mutate(set.inverse);
+    await revert(t.ctx, set);
     expect((await task(a)).do_date).toBe('2026-10-20');
     expect((await task(b))).toMatchObject({ status: 'done', do_date: null });
   });

@@ -1,6 +1,6 @@
 // Command-level undo/redo: a local stack of change sets, never synced ([CMD-15]–[CMD-17]).
-import type { StorageAdapter } from '@cinnabar/storage/adapter';
-import type { ChangeSet } from '../tx';
+import type { CoreContext } from '../context';
+import { reapply, revert, type ChangeSet } from '../tx';
 
 export interface UndoEntry {
   label: string;
@@ -45,19 +45,20 @@ export class UndoStack {
   }
 
   /** Reverts the last command as one transaction ([CMD-16]). */
-  async undo(storage: StorageAdapter): Promise<UndoEntry | undefined> {
+  async undo(core: CoreContext): Promise<UndoEntry | undefined> {
     const entry = this.done.pop();
     if (!entry) return undefined;
-    await storage.mutate(entry.set.inverse);
+    await revert(core, entry.set);
     this.changes++;
     this.undone.push(entry);
     return entry;
   }
 
-  async redo(storage: StorageAdapter): Promise<UndoEntry | undefined> {
+  /** Re-applies the last undone command ([CMD-17]). */
+  async redo(core: CoreContext): Promise<UndoEntry | undefined> {
     const entry = this.undone.pop();
     if (!entry) return undefined;
-    await storage.mutate(entry.set.forward);
+    await reapply(core, entry.set);
     this.changes++;
     this.done.push(entry);
     return entry;

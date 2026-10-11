@@ -81,6 +81,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). An existing This week becomes an ordinary view of yours, which you can keep or delete; no task changes. The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
+- Undoing a task you just created no longer leaves it in the Trash: it is gone for good, and not in exports either; Redo brings it back. Tasks undone this way before now are still in the Trash as "Deleted earlier", where Empty trash removes them.
 - `N` on a top-level task in a view that can't hold new tasks (one that filters on title text, say) now puts the new task in the Inbox and says so, as `⌘N` already did.
 - The detail pane's "Created" date and the Trash's "Today 14:05" now use your own time zone throughout: a task created just after midnight no longer shows the day before. With several tasks selected, a date that is today now reads "Today", as it does for one task.
 - A number property no longer saves nonsense: typing text that isn't a number in the task's details keeps it with "Not a number" instead of saving an empty value. The view editor's rules refuse a date that doesn't exist (2026-02-31), and options are found by their label the same way everywhere, ignoring case and extra spaces.

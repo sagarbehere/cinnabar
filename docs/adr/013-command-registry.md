@@ -1,6 +1,6 @@
 # 013. Keyboard: a single command registry
 
-- Status: accepted (by owner, 2026-09-27); amended by ADR 061 (`registry.run` returns the command's events); amended by ADR 064 (commands declare `screen` and `lingers`)
+- Status: accepted (by owner, 2026-09-27); amended by ADR 061 (`registry.run` returns the command's events); amended by ADR 064 (commands declare `screen` and `lingers`); amended by ADR 080 (undo builds its writes when it runs)
 - Date: 2026-09-27
 
 Seeded from IMPLEMENTATION_BRIEF §2; accepted by the owner on 2026-09-27.

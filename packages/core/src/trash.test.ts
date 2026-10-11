@@ -5,6 +5,7 @@ import { queryTasks } from './query';
 import { addTagTx, deleteTaskTx, inTx, listTrash } from './tasks';
 import { emptyTrash, purgeTask, restoreTask } from './operations/trash';
 import { createTestCore, storedRows, type TestCore } from './testing';
+import { revert } from './tx';
 
 const live = async (t: TestCore) => (await queryTasks(t.ctx, await t.schema())).map((r) => r.title).sort();
 /** A task's stored lifecycle column (docs/architecture.md §4 rule 6), which reads don't all show. */
@@ -80,7 +81,7 @@ describe('trash', () => {
     expect(await column(t, flights, 'purged_at')).toMatch(/^2026-09-27T/);
     expect(await trashRows(t)).toEqual(['Other+0']);
     await expect(inTx(t.ctx, (tx) => restoreTask(tx, t.ctx, { id: plan }))).rejects.toThrow('That task isn’t in the Trash.');
-    await t.storage.mutate(set.inverse); // Undo
+    await revert(t.ctx, set); // Undo
     expect(await trashRows(t)).toEqual(['Other+0', 'Plan trip+3']);
     await inTx(t.ctx, (tx) => emptyTrash(tx, t.ctx));
     expect(await listTrash(t.ctx)).toEqual([]);

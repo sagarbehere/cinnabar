@@ -100,6 +100,6 @@ Seed; replaced by the generated `docs/generated/keyboard.md` once the registry e
 
 ## Undo and redo
 
-- **[CMD-15]** Undo/redo is a command-level stack of inverse operations, kept locally and never synced.
+- **[CMD-15]** Undo/redo is a command-level stack of inverse operations, kept locally and never synced. Undoing the creation of a task removes it for good: it never appears in the Trash or an export ([UI-63], [DATA-37]) (ADR 080).
 - **[CMD-16]** One command is one undo step, however many rows it changes.
-- **[CMD-17]** Redo re-applies the last undone command; running a new command clears the redo stack.
+- **[CMD-17]** Redo re-applies the last undone command; running a new command clears the redo stack. Redoing a creation brings the task back as it was made (ADR 080).

@@ -451,7 +451,7 @@ export function createDefaultRegistry(): CommandRegistry {
     title: 'Undo',
     keys: [{ keys: 'Mod+Z' }],
     when: (ctx) => ctx.undo.canUndo,
-    run: async (ctx) => void (await ctx.undo.undo(ctx.core.storage)),
+    run: async (ctx) => void (await ctx.undo.undo(ctx.core)),
   });
   add({
     id: 'edit.redo',
@@ -459,7 +459,7 @@ export function createDefaultRegistry(): CommandRegistry {
     title: 'Redo',
     keys: [{ keys: 'Shift+Mod+Z' }],
     when: (ctx) => ctx.undo.canRedo,
-    run: async (ctx) => void (await ctx.undo.redo(ctx.core.storage)),
+    run: async (ctx) => void (await ctx.undo.redo(ctx.core)),
   });
 
   addTrashAndHelp(add);

@@ -8,6 +8,7 @@ import {
   removeTagTx, setPropertyTx, setTagsTx, tagsOf, taskPropId, taskTagId, trashedBranch, updateTaskTx,
 } from './tasks';
 import { addMockProperties, childTitles, testCore, liveTasks, optionId, readTask, storedRows } from './testing';
+import { revert } from './tx';
 
 const children = childTitles;
 const row = readTask;
@@ -316,7 +317,7 @@ describe('hierarchy', () => {
     const c = await t.task({ title: 'c', parentId: p });
     await t.task({ title: 'g', parentId: c });
     const set = await inTx(t.ctx, (tx) => deleteTaskTx(tx, t.ctx, p));
-    await t.storage.mutate(set.inverse);
+    await revert(t.ctx, set);
     expect((await queryTasks(t.ctx, await t.schema())).map((r) => r.title).sort()).toEqual(['P', 'c', 'g']);
   });
 });

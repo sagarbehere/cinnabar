@@ -6,6 +6,7 @@ import { getTask, queryTasks } from './query';
 import { formatValue, parseValue } from './values';
 import { inTx } from './tasks';
 import { addMockProperties, createTestCore, optionId, storedRows, type TestCore } from './testing';
+import { revert } from './tx';
 import { getView, loadViews, viewNeedsRepair, viewProblems } from './views';
 import { createView } from './operations/views';
 
@@ -310,7 +311,7 @@ describe('deleting', () => {
     expect((await t.schema()).properties.map((p) => p.key)).not.toContain('priority');
     const values = await storedRows(t, 'task_prop', { property_id: s.properties.find((p) => p.key === 'priority')!.id });
     expect(values.filter((r) => r.isDeleted !== 1)).toEqual([]);
-    await t.storage.mutate(set.inverse);
+    await revert(t.ctx, set);
     const back = await t.schema();
     expect((await getTask(t.ctx, back, a))!.priority).toBe(optionId(back, 'priority', 'P1'));
   });

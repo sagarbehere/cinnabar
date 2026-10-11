@@ -7,6 +7,7 @@ import { addMockProperties, childTitles, testCore, liveTasks, optionId, taskByTi
 import { parseFilter, type Filter } from '@cinnabar/filter';
 import { parseQuickEntry } from '../quick-entry';
 import { builtinViewId, ensureBuiltinViews, getView, loadViews, viewBranch, viewNeedsRepair, type View } from '../views';
+import { exportData } from '../export';
 import { inTx, listTrash } from '../tasks';
 import { createDefaultRegistry, moveToTargets } from './defaults';
 import { CommandRegistry, formatKeys, type CommandContext, type UiActions } from './registry';
@@ -602,6 +603,20 @@ describe('undo and redo', () => {
     const v2 = ctx.undo.version;
     await run('edit.undo');
     expect([v1 > v0, v2 > v1, ctx.undo.version > v2]).toEqual([true, true, true]);
+  });
+
+  it('[CMD-15] [UI-63] undoing a new task removes it for good: not in the list, the Trash or an export; redo brings it back', async () => {
+    await run('task.new', { title: 'Buy milk' });
+    const milk = await taskByTitle(t, 'Buy milk');
+    const exported = async () => ((await exportData(t.ctx)).tables.task ?? []).map((r) => r.id);
+    await run('edit.undo');
+    expect((await liveTasks(t)).map((r) => r.title)).not.toContain('Buy milk');
+    expect(await listTrash(t.ctx)).toEqual([]);
+    expect(await exported()).not.toContain(milk.id);
+    await run('edit.redo');
+    expect(await taskByTitle(t, 'Buy milk')).toMatchObject({ id: milk.id, status: 'open' });
+    expect(await listTrash(t.ctx)).toEqual([]);
+    expect(await exported()).toContain(milk.id);
   });
 
   it('[CMD-17] redo re-applies the last undone command; a new command clears redo', async () => {

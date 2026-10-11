@@ -1,0 +1,50 @@
+# 080. Undo under sync (R-52, Q30)
+
+- Status: decisions 1–6 accepted (by owner, 2026-10-01, in advance: Q30 and Q17 of `docs/reviews/2026-10-01-decisions.md`; the units and the mechanism by owner, 2026-10-11, in conversation: "proceed as per your recommendations"); decision 5's wording is chosen when unit (b) is built, accepted in advance on Claude's recommendation, to be reviewed; decision 7 **proposed**
+- Date: 2026-10-11
+- Amends: ADR 013 (undo applied a stored inverse; it now builds its writes when it runs); ADR 063 (its rule 4 stands until decision 7 is decided)
+
+## Context
+
+R-52 and Q30. Undo keeps, per command, the inverse writes worked out when the command committed (`Tx.inverse()` in `packages/core/src/tx.ts`), and writes them back as they are (`UndoStack.undo` in `packages/core/src/commands/undo.ts`). Read in the code on 2026-10-11:
+
+- **A present bug.** The inverse of a row the command created is `{ isDeleted: 1 }` only. `listTrash` lists every task with `isDeleted = 1 AND purged_at IS NULL` (`packages/core/src/tasks.ts`), so every undone new task, including one undone during its [UI-42] countdown, shows in the Trash as "Deleted earlier", against [UI-63]. An undone import's tasks do too, and they stay in exports ([EXP-05] drops only purged tasks).
+- **Under sync.** The inverse writes the old values back whatever the row holds now, so ⌘Z overwrites another device's later edit to the same columns, and it writes back the old `updated_by`, against [DATA-09]. It can also write a lifecycle state no command would (deleted here, purged on the phone, undone here: visible and purged at once, R-48's state).
+- The inverse is fixed at commit time, so nothing it writes can depend on the moment of the undo (when a task left, what the row holds then).
+- Five core tests undo by writing `set.inverse` to storage themselves, a second way to undo beside the stack.
+
+## Decision
+
+1. **Undo and redo build their writes when they run.** A command's `ChangeSet` records what it did: its forward writes, and for each row it touched, the table, the id, whether the command created it, and the values its columns held before. `revert(ctx, set)` and `reapply(ctx, set)` in `tx.ts` work out and apply the writes at the moment of the undo or redo; `UndoStack.undo`/`redo` take the core context and call them. Nothing else undoes: tests go through `revert` too.
+2. **Undoing a creation removes the row for good** (Q30 point 3). A task the command created gets the whole lifecycle set at once, with the undo's time: `isDeleted: 1`, `deleted_at` and `purged_at` (`docs/architecture.md` §4 rule 6, R-48). So it never shows in the Trash, the Trash's count or an export, and any view following it ([VIEW-17]) treats it as deleted forever. A row of another table has no Trash and gets `isDeleted: 1`, as before. Redo brings the row back with the whole set cleared (`isDeleted: 0`, `deleted_at` and `purged_at` null). The lifecycle sets are written in one place, `packages/core/src/lifecycle.ts`, which R-48 extends with the Trash's own transitions and the one precedence its readers share.
+3. **Undo skips what changed since** (unit b, after R-48; Q30 points 1, 2, 6 and 7). Per row, the columns the command wrote, minus bookkeeping (`updated_by`), are compared with what the command left, by column group: lifecycle (`isDeleted`, `deleted_at`, `purged_at`), completion (`status`, `completed_at`), position (`parent_id`, `order_key`). A row that still matches is reverted; one that doesn't is kept. A creation is kept if any column it wrote changed since or a subtask was added under it. "Since" is what this device has received when ⌘Z is pressed. A repair's writes count as changes, so undo never undoes a repair. Redo follows the same rule the other way (Q30 point 4).
+4. **Undo is signed by this device** (unit b; [DATA-09]): every reverted task row gets this device's `updated_by`, never the label it held before.
+5. **What the person is told** (unit b, [CMD-46], Q30 point 5): all reverted, the usual toast; some kept, the toast says how many were kept and why; nothing reverted, the toast says undo couldn't apply, and the entry is dropped so the next ⌘Z undoes the step before. After a partial undo, the redo entry holds only the rows that were reverted. The wording is written in the spec when unit (b) is built.
+6. **Existing rows are left as they are.** Tasks whose creation was undone before this change carry `isDeleted: 1` and no `deleted_at`, exactly like tasks deleted before the Trash existed, so nothing can tell them apart; they stay in the Trash as "Deleted earlier", where "Empty trash" removes them.
+7. **Proposed: a marker for "creation undone"** (Q17's merge rule). Q17 (accepted) says a later merge import treats a row whose creation was undone as missing, and inserts it, so merging a file again after undoing its import works. Decision 2's `purged_at` can't be that marker: a merge would then also bring back tasks deleted forever on purpose, and a view, property, group or tag row has no `purged_at` at all. A true marker is a new synced column on every synced table (for example `creation_undone`, written by `revert` with `isDeleted` and cleared by `reapply`), read only by the merge. A column is permanent once synced, so it isn't built until the owner has read this. Recommendation: build it; the alternative is to drop Q17's merge rule and keep Redo as the way back (ADR 063 rule 4, which stands until this is decided).
+
+### What makes each rule true
+
+- Decision 1: `ChangeSet` no longer holds an inverse to write, so there is nothing to write back blindly; `revert`/`reapply` are the only functions that turn a recorded change into writes, and `UndoStack` calls them. Tests: `packages/core/src/tx.test.ts`; the core tests that wrote `set.inverse` themselves call `revert`.
+- Decision 2: `revert` writes `removedForGood(table, now)` from `lifecycle.ts` for a created row, with `now` from `ctx.clock` at the undo, and `reapply` merges `revived(table)` into the creating write. Tests: `packages/core/src/tx.test.ts` (the written set, its time, redo clearing it, a non-task row); `packages/core/src/commands/commands.test.ts` ([CMD-15] undo a creation: the Trash and the export stay empty; redo: the task is back in both); `tests/sync/undo.test.ts` (undone on one device, the other's Trash stays empty, and redo brings it back there); `tests/e2e/trash.spec.ts` ([UI-63] a new task undone doesn't show in the Trash).
+- Decisions 3–5: unit (b), with its own tests (Q30's two-replica tests: A sets due Friday, B Monday, A undoes, due stays Monday and A is told; A deletes, B purges, A undoes, the task stays purged).
+- Decision 6: nothing to make true; said so the owner knows why old rows stay.
+
+## Where this lives
+
+- `packages/core/src/tx.ts` (`ChangeSet`, `revert`, `reapply`), `packages/core/src/commands/undo.ts` (`UndoStack.undo(ctx)`, `redo(ctx)`), `packages/core/src/lifecycle.ts` (new: the lifecycle write sets; a row in `docs/architecture.md` §1). The "Transactions and undo" row of the map names `revert`/`reapply`. All in core (§2): what undo writes is a domain decision.
+- Spec: [CMD-15] and [CMD-17] (`docs/spec/commands.md`), [UI-63] (`docs/spec/ui.md`), [DATA-37] (`docs/spec/data-model.md`) for unit (a); [CMD-15], [CMD-17], new [CMD-46] and [DATA-09] for unit (b). Searched for [CMD-15], [CMD-17], [UI-63] and [DATA-37] in tests and code: the existing tests keep their checks (undo of an edit, the Trash's listing, `deleted_at`); none asserted the old `{ isDeleted: 1 }` alone.
+
+## Sync impact
+
+An undone creation writes three lifecycle columns together on the task, instead of one, so another device sees it gone for good, never in its Trash. Redo writes them together too. Unit (b) makes undo an ordinary write of a subset of rows, stamped by this device.
+
+## Consequences
+
+- An undone creation can't be restored from the Trash (it was never meant to be there); Redo brings it back while it is on the stack.
+- Undo now needs the core context, not only the storage.
+- Unit (b) needs R-48's lifecycle precedence first, so the column groups compare one meaning.
+
+## Revisit if
+
+Decision 7 is decided; or Evolu gains per-row erasure, so an undone creation could be erased instead of marked.
