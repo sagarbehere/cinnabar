@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clockOnDay, dayStartIn, localIsoDate, zonedClock } from './clock';
+import { clockOnDay, dayStartIn, localIsoDate, localTimeOfDay, zonedClock } from './clock';
 
 describe('the clock (ADR 073)', () => {
   it('[DATA-03] runs under the time zone this test project asked for', () => {
@@ -34,6 +34,16 @@ describe('the clock (ADR 073)', () => {
         expect(localIsoDate(new Date(Date.parse(dayStartIn(date, zone)) - 1000).toISOString(), zone), `${date} ${zone}`).not.toBe(date);
       }
     }
+  });
+
+  it('[DATA-03] an instant shows its time of day in the clock’s zone', () => {
+    const at = '2026-09-26T20:00:00.000Z';
+    expect(localTimeOfDay(at, 'UTC')).toBe('20:00');
+    expect(localTimeOfDay(at, 'Asia/Kolkata')).toBe('01:30'); // half an hour off, and already the next day
+    expect(localIsoDate(at, 'Asia/Kolkata')).toBe('2026-09-27');
+    expect(localTimeOfDay(at, 'America/Los_Angeles')).toBe('13:00');
+    expect(localTimeOfDay('2026-03-08T10:30:00.000Z', 'America/Los_Angeles')).toBe('03:30'); // just after the clocks go forward
+    expect(localTimeOfDay('2026-09-26T18:30:00.000Z', 'Asia/Kolkata')).toBe('00:00'); // midnight is 00:00, not 24:00
   });
 
   it('[DATA-03] today follows now, in the clock’s zone', () => {
