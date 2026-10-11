@@ -141,6 +141,10 @@ export const SIGNATURES: Signature[] = [
     owner: 'maintenance() in packages/core/src/maintenance.ts (ADR 057: never inside a refresh)',
   },
   { id: 'storage-outside-core', pattern: /\bstorage\??\.(query|mutate)\b/, scope: ['apps/*/src/**/*.{ts,vue}', 'packages/ui/src/**/*.{ts,vue}'], allowed: [], owner: 'a core function (the app and the UI never run SQL)' },
+  {
+    id: 'core-write-in-ui', pattern: /\b[a-z]\w*Tx\b/, scope: ['apps/*/src/**/*.{ts,vue}', 'packages/ui/src/**/*.{ts,vue}'], allowed: [],
+    owner: 'a command in packages/core/src/commands/defaults.ts; a preview asks core (e.g. previewRowEdit in packages/core/src/row-edit.ts, ADR 075)',
+  },
   { id: 'literal-property-key', pattern: /['"]priority['"]/, scope: PRODUCT, allowed: [], owner: 'the property bound to P (Q18), found by id, never by a literal key' },
   { id: 'literal-device-label', pattern: /['"]hermes['"]/, scope: PRODUCT, allowed: ['packages/core/src/app-info.ts'], owner: 'the device names next to packages/core/src/app-info.ts' },
   { id: 'literal-key-glyph', pattern: /[⌘⇧⌥⏎⌫⎋]/, scope: COMPONENTS, allowed: [], owner: 'formatKeys / the key-hint helper, from the command registry' },

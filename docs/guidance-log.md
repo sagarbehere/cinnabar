@@ -17,6 +17,16 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-11: R-16 move 1, one rule for a row edit (ADR 075)
+
+- **Issue:** the entry row's summary (`supersedes`/`mergedValues` in `packages/ui/src/logic/quick-entry.ts`) and the writer (`editTaskInRowTx`) each held their own copy of what a row edit saves ([CMD-44], [UI-70]). They agreed only because both had been written carefully, and the agent would have needed a third copy (R-16).
+  - **Class:** a preview written in the layer that shows it, beside the write it previews. This is the same class as ADR 068 decision 3's drop preview, here across layers.
+  - **Guidance change:** `previewRowEdit` in core is the rule, and the writer writes what it gives. A property test compares what is shown with what is stored. §2's `ui/logic` contract now carries ADR 075's test. The signature `core-write-in-ui` stops ui or the app from reaching for a core writer to build a preview. Habit: to test that a moved rule kept its behaviour, run the new property against the *old* implementation once, and mutate the new one to watch the property fail. A property that compares a function with a writer built on it is close to a tautology unless both of those checks are done.
+- **Issue:** moving the writer into its own module showed that it had 5 parameters (allowed in the old file only by the baseline), and the new import line pushed `defaults.ts` one line over its baseline.
+  - **Class:** code moved to a new file meets every rule (§6), as intended.
+  - **Guidance change:** none needed. The id goes inside the edit, and the command reads the schema in its transaction callback.
+- **Commit:** this unit's commit (R-16 move 1).
+
 ## 2026-10-11: R-15 unit 5, the app reaches storage only through core
 
 - **Issue:** the `storage-outside-core` signature matched `storage.query(` but not `storage.query<T>(`, so two raw queries with type arguments (the palette's tasks, moved in unit 3, and the dev seed's "is it empty" count in `apps/app/src/dev.ts`) were never counted (R-15).

@@ -73,6 +73,23 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('packages/core/src/x.ts', text, sig).hits).toEqual([]);
   });
 
+  it('the app and ui never name a core write: called, with type arguments, optionally, imported or passed (ADR 075)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'core-write-in-ui');
+    const text = [
+      'await editTaskInRowTx(tx, ctx, schema, id, edit);',
+      'await inTx(ctx, (tx) => work(tx));',
+      'await core.setTagsTx<string>(tx, ctx, id, []);',
+      "import { setFlagTx } from '@cinnabar/core';",
+      'const write = maybe?.createTaskTx;',
+      "import type { Tx } from '@cinnabar/core';",
+      'const preview = previewRowEdit(own, { values });',
+      'const ctx = context(target); const TxCount = 1; tx.update(x);',
+    ].join('\n');
+    expect(scanFile('packages/ui/src/x.vue', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5]);
+    expect(scanFile('apps/app/src/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5]);
+    expect(scanFile('packages/core/src/x.ts', text, sig).hits).toEqual([]);
+  });
+
   it('E2E specs read through storedTask and write only through syncedChange (ADR 049)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'e2e-storage');
     const text = "await storage.query({ sql: 'SELECT 1', params: [] });\nawait storage.mutate([]);\nawait storedTask(page, 'x');\nawait storage?.query({ sql: 'SELECT 1', params: [] });";

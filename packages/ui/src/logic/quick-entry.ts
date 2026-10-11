@@ -181,31 +181,14 @@ export function ownTints(task: Record<string, unknown>, properties: readonly Pro
   return out;
 }
 
-/** [CMD-44] Whether a typed value replaces this tint's field (tags and multi-select options add up instead). */
-export function supersedes(v: QuickValues, t: OwnTint): boolean {
-  if (t.field === 'tags') return false;
-  if (t.field in v) return v[t.field as keyof QuickValues] !== undefined;
-  return t.field in v.props && !Array.isArray(v.props[t.field]);
-}
-
-/**
- * [UI-70] The fields the task will have after Enter: its remaining own fields, with typed values
- * replacing them (tags and multi-select options added).
- */
-export function mergedValues(own: readonly OwnTint[], typed: QuickValues): QuickValues {
+/** [UI-70] The tints' fields as values, for core's `previewRowEdit` ([CMD-44]). */
+export function tintValues(own: readonly OwnTint[]): QuickValues {
   const v: QuickValues = { tags: [], props: {} };
   for (const t of own) {
     if (t.field === 'tags') v.tags.push(t.value as string);
     else if (isDateField(t.field)) v[t.field] = t.value as string;
     else if (isFlagField(t.field)) v[t.field] = true;
     else v.props[t.field] = t.value;
-  }
-  for (const tag of typed.tags) if (!v.tags.includes(tag)) v.tags.push(tag);
-  for (const f of DATE_FIELDS) if (typed[f]) v[f] = typed[f];
-  for (const f of FLAG_FIELDS) if (typed[f]) v[f] = true;
-  for (const [key, value] of Object.entries(typed.props)) {
-    const had = v.props[key];
-    v.props[key] = Array.isArray(had) && Array.isArray(value) ? [...new Set([...had, ...value])] : value;
   }
   return v;
 }

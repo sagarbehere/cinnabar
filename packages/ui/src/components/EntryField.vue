@@ -4,9 +4,9 @@
 // lists. The tints are drawn by a mirror of the text behind the input, whose own text is transparent.
 // [UI-70] [CMD-44] Editing a task in its row (ADR 040): the saved title stays text, and the task's own
 // fields are tints after the text, reached with → and removed with ⌫ or Delete.
-import { parseQuickEntry, type PropertyDef, type QuickEntry } from '@cinnabar/core';
+import { parseQuickEntry, previewRowEdit, type PropertyDef, type QuickEntry } from '@cinnabar/core';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
-import { completionAt, mergedValues, quickSummary, supersedes, type Completion, type CompletionItem, type OwnTint } from '../logic/quick-entry';
+import { completionAt, quickSummary, tintValues, type Completion, type CompletionItem, type OwnTint } from '../logic/quick-entry';
 
 const props = defineProps<{
   modelValue: string;
@@ -78,7 +78,9 @@ const ownLeft = ref<OwnTint[]>([...(props.own ?? [])]);
 /** The highlighted tint (→ from the end of the text), or -1: the caret is in the text. */
 const ownAt = ref(-1);
 const removedAny = computed(() => ownLeft.value.length < (props.own?.length ?? 0));
-const superseded = computed(() => new Set(ownLeft.value.filter((t) => supersedes(parsed.value.values, t)).map((t) => t.id)));
+/** [CMD-44] What Enter will save, by core's rule, and which tints a typed value replaces. */
+const preview = computed(() => previewRowEdit(tintValues(ownLeft.value), { values: parsed.value.values }));
+const superseded = computed(() => new Set(ownLeft.value.filter((t) => preview.value.replaced.has(t.field)).map((t) => t.id)));
 function removeOwn(i: number) {
   ownLeft.value = ownLeft.value.filter((_, k) => k !== i);
   if (ownAt.value >= 0) ownAt.value = ownLeft.value.length ? Math.min(i, ownLeft.value.length - 1) : -1;
@@ -120,7 +122,7 @@ const summary = computed(() => {
   const q = parsed.value;
   const title = props.modelValue === props.saved ? props.saved : q.title;
   const changed = removedAny.value || q.spans.some((x) => x.counts) || kept.value.length > 0 || title.trim() === '';
-  return quickSummary({ ...q, title, values: mergedValues(ownLeft.value.filter((t) => !superseded.value.has(t.id)), q.values) }, props.properties, props.today, kept.value, changed);
+  return quickSummary({ ...q, title, values: preview.value.values }, props.properties, props.today, kept.value, changed);
 });
 const ownAnnouncement = computed(() => {
   const t = ownLeft.value[ownAt.value];

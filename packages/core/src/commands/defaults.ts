@@ -13,7 +13,8 @@ import {
   normalizeTagOrThrow, setPropertyTx, setTagsTx, tagsOf, updateTaskTx, type DropPlacement, type Position,
 } from '../tasks';
 import { descendantIds, getTask, queryTasks } from '../query';
-import { editTaskInRowTx, quickTaskFields, type QuickValues, type RowEdit } from '../quick-entry';
+import { quickTaskFields, type QuickValues } from '../quick-entry';
+import { editTaskInRowTx, type RowEdit } from '../row-edit';
 import { deleteTagTx, renameTagTx, tagUsage } from '../tags';
 import { runImport } from './import';
 import { CommandRegistry, type Command, type CommandContext, type RunContext } from './registry';
@@ -143,8 +144,7 @@ export function createDefaultRegistry(): CommandRegistry {
       if (args === undefined) return ui(ctx).startRename();
       const id = ctx.selection[0] as string;
       if (!args.values && !args.clear) return undoable(ctx, 'Rename', (tx) => updateTaskTx(tx, ctx.core, id, { title: args.title }));
-      const schema = await ctx.schema();
-      await undoable(ctx, named('Edited', args.title), (tx) => editTaskInRowTx(tx, ctx.core, schema, id, args));
+      await undoable(ctx, named('Edited', args.title), async (tx) => editTaskInRowTx(tx, ctx.core, await ctx.schema(), { ...args, id }));
     },
   });
 

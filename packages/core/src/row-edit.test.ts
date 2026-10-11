@@ -1,0 +1,91 @@
+import fc from 'fast-check';
+import { beforeAll, describe, expect, it } from 'vitest';
+import type { QuickValues } from './quick-entry';
+import { editTaskInRowTx, ownValues, previewRowEdit, type RowEdit } from './row-edit';
+import { inTx } from './tasks';
+import { addMockProperties, optionId, readTask, testCore, type TestCore } from './testing';
+
+describe('previewRowEdit', () => {
+  const own: QuickValues = {
+    tags: ['calls', 'home'], do_date: '2026-10-02', deadline: '2026-10-06', someday: true,
+    props: { priority: 'o-P1', context: ['o-Laptop'], urgent: false },
+  };
+
+  it('[CMD-44] a typed value replaces its field; tags and multi-select options add up', () => {
+    const preview = previewRowEdit(own, { values: { tags: ['work'], do_date: '2026-10-01', props: { context: ['o-Phone'] } } });
+    expect(preview.values).toEqual({
+      tags: ['calls', 'home', 'work'], do_date: '2026-10-01', deadline: '2026-10-06', someday: true,
+      props: { priority: 'o-P1', context: ['o-Laptop', 'o-Phone'], urgent: false },
+    });
+    expect([...preview.replaced]).toEqual(['do_date']);
+  });
+
+  it('[UI-70] a removed tint’s field goes, and a value typed for it then stands alone', () => {
+    const preview = previewRowEdit(own, {
+      values: { tags: [], props: { context: ['o-Phone'], priority: 'o-P2' } },
+      clear: { tags: ['calls'], fields: ['deadline', 'someday', 'context'] },
+    });
+    expect(preview.values).toEqual({ tags: ['home'], do_date: '2026-10-02', props: { priority: 'o-P2', context: ['o-Phone'], urgent: false } });
+    expect([...preview.replaced]).toEqual(['priority']); // a field that was removed isn't replaced
+  });
+
+  it('[CMD-44] a typed field the task doesn’t have replaces nothing', () => {
+    expect([...previewRowEdit({ tags: [], props: {} }, { values: { tags: [], due_date: '2026-10-09', someday: true, props: { priority: 'o-P1' } } }).replaced]).toEqual([]);
+  });
+});
+
+describe('editTaskInRowTx', () => {
+  let t: TestCore;
+  let opt: (key: string, label: string) => string;
+  beforeAll(async () => {
+    t = await testCore();
+    await addMockProperties(t);
+    const schema = await t.schema();
+    opt = (key, label) => optionId(schema, key, label);
+  });
+
+  // Sets compare as sets: the order of tags and options isn't part of the rule.
+  const sorted = (v: QuickValues) => ({
+    ...v, tags: [...v.tags].sort(),
+    props: Object.fromEntries(Object.entries(v.props).map(([k, x]) => [k, Array.isArray(x) ? [...(x as string[])].sort() : x])),
+  });
+
+  it('[CMD-44] [UI-70] what the row shows Enter will save is what Enter saves', async () => {
+    const date = fc.option(fc.constantFrom('2026-10-01', '2026-10-02', '2026-10-09'), { nil: undefined });
+    const flag = fc.option(fc.constant(true as const), { nil: undefined });
+    const values = fc.record({
+      builtins: fc.record({ do_date: date, due_date: date, deadline: date, inbox: flag, someday: flag }),
+      tags: fc.subarray(['calls', 'home', 'work']),
+      props: fc.record({
+        priority: fc.option(fc.constantFrom('P1', 'P2'), { nil: undefined }),
+        estimate: fc.option(fc.constantFrom(15, 60), { nil: undefined }),
+        context: fc.option(fc.subarray(['Laptop', 'Phone', 'Errand'], { minLength: 1 }), { nil: undefined }),
+        waiting_on: fc.option(fc.constantFrom('Ana', 'Bo'), { nil: undefined }),
+        urgent: fc.option(fc.boolean(), { nil: undefined }),
+      }),
+    });
+    type Values = typeof values extends fc.Arbitrary<infer V> ? V : never;
+    const defined = <T extends object>(o: T) => Object.fromEntries(Object.entries(o).filter(([, x]) => x !== undefined));
+    const stored = ({ props: p }: Values) => defined({
+      ...p, priority: p.priority && opt('priority', p.priority), context: p.context?.map((c) => opt('context', c)),
+    });
+    const fields = ['do_date', 'due_date', 'deadline', 'inbox', 'someday', 'priority', 'estimate', 'context', 'waiting_on', 'urgent'];
+    const edit = fc.record({ typed: values, clearTags: fc.subarray(['calls', 'home', 'work']), clearFields: fc.subarray(fields) });
+
+    await fc.assert(fc.asyncProperty(values, edit, async (start, e) => {
+      const schema = await t.schema();
+      const id = await t.task({ title: 'Plan trip', ...defined(start.builtins), tags: start.tags, props: stored(start) });
+      const own = ownValues(await readTask(t, id), schema);
+      // The row shows tints only for what the task has, so only those can be removed.
+      const has = (f: string) => f in own.props || own[f as keyof QuickValues] !== undefined;
+      const rowEdit: RowEdit = {
+        title: 'Plan the trip',
+        values: { ...defined(e.typed.builtins), tags: e.typed.tags, props: stored(e.typed) },
+        clear: { tags: e.clearTags.filter((x) => own.tags.includes(x)), fields: e.clearFields.filter(has) },
+      };
+      const shown = previewRowEdit(own, rowEdit).values;
+      await inTx(t.ctx, (tx) => editTaskInRowTx(tx, t.ctx, schema, { ...rowEdit, id }));
+      expect(sorted(ownValues(await readTask(t, id), schema))).toEqual(sorted(shown));
+    }), { numRuns: 100 });
+  });
+});

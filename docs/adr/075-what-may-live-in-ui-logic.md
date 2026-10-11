@@ -37,6 +37,13 @@ What `ui/logic` holds today that decides something (checked against the code on 
    - A signature `core-write-in-ui`: a call of a core write (`\w+Tx(` or `inTx(`) in `packages/ui/src` (none today; it stops the next merge copy from calling core's writer directly).
    - The review checklist's item 2 ("Layer") names the test.
 
+### What makes each rule true
+
+Filled in as each move lands.
+
+- **Move 1 (2026-10-11).** `previewRowEdit(own, edit)` in `packages/core/src/row-edit.ts` gives the own fields after the edit and the own fields a typed value replaces (`replaced`, which the entry row strikes through). It takes the whole edit, the removed tints (`clear`) as well as the typed values, so that one function covers the whole rule. `editTaskInRowTx` (moved to the same module) reads the task's own values (`ownValues`, a reader there until move 2 makes it the one), asks `previewRowEdit`, and writes only the fields whose value changes (§4 rule 1), plus null for a removed field. It takes the task id inside the edit (the size limit of 4 parameters). `EntryField.vue` gets its summary and struck tints from `previewRowEdit`; until move 2, ui turns its tints into values with `tintValues` (`packages/ui/src/logic/quick-entry.ts`). `supersedes` and `mergedValues` are gone. Tests: `packages/core/src/row-edit.test.ts` covers [CMD-44] and [UI-70] with unit tests and a fast-check property (100 runs): for generated own values, typed values and removed tints, what `previewRowEdit` shows equals what `editTaskInRowTx` stores. Checked once against the old writer too (it agreed), and it fails with a minimal counterexample when the preview's multi-select union is removed.
+- **Guards (with move 1).** The test of decision 1 is in `docs/architecture.md` §2, and `packages/ui/src/index.ts`'s header points to it. The review checklist's item 2 names it. The signature `core-write-in-ui` (`scripts/arch/signatures.ts`) matches any identifier that starts in lower case and ends in `Tx`, so it catches calls, type arguments, optional calls, imports and references; its tests are in `scripts/arch/arch.test.ts`. Its scope is `apps/*/src` as well as `packages/ui/src`, because §3 already forbids a `*Tx` call from the app. Both have no occurrences today. `own-column-in-ui` comes with move 2.
+
 ## Where this lives
 
 `docs/architecture.md` §2 (the `ui/logic` contract) and new §1 rows: "A row edit's result" (`previewRowEdit`), "A task's own values" (`ownValues`), "Completion lists" (`completionItems`), "Tag ranking" (`rankTags`), "Overdue" (`isOverdue`). Spec IDs whose code moves, with their tests moving to core: [CMD-34], [CMD-43], [CMD-44], [UI-08], [UI-44], [UI-70], [UI-71]. No spec text changes: every move keeps behaviour.

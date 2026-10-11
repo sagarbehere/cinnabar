@@ -1,5 +1,6 @@
 // Vue components, presentation logic and composables. No business rules: actions are dispatched
-// as commands by the app.
+// as commands by the app. What may live here, and what belongs in core, is the test in
+// docs/architecture.md §2 (ADR 075).
 export { default as AppShell } from './components/AppShell.vue';
 export { default as Checkbox } from './components/Checkbox.vue';
 export { default as ConfirmDialog, type ConfirmChoice } from './components/ConfirmDialog.vue';

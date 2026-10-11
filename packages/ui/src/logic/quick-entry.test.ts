@@ -2,7 +2,7 @@ import { parseQuickEntry, type PropertyDef } from '@cinnabar/core';
 import { addDays, startOfNextWeek } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { formatDayDate } from './format';
-import { completionAt, mergedValues, ownTints, supersedes } from './quick-entry';
+import { completionAt, ownTints, tintValues } from './quick-entry';
 
 const prop = (key: string, name: string, type: PropertyDef['type'], options: string[] = [], order = key): PropertyDef => ({
   id: `p-${key}`, key, name, type, options: options.map((label) => ({ id: `o-${key}-${label}`, label })),
@@ -29,13 +29,10 @@ describe('the row editor’s tints', () => {
     );
   });
 
-  it('[CMD-44] a typed value replaces its field; tags and multi-select options add up', () => {
-    const tints = ownTints(task, properties, today);
-    const typed = { tags: ['work'], do_date: '2026-10-01', props: { context: ['o-context-Phone'] } };
-    expect(tints.filter((t) => supersedes(typed, t)).map((t) => t.label)).toEqual(['Fri 2 Oct']);
-    expect(mergedValues(tints, typed)).toEqual({
-      tags: ['calls', 'home', 'work'], do_date: '2026-10-01', deadline: '2026-10-06', someday: true,
-      props: { priority: 'o-priority-P1', context: ['o-context-Laptop', 'o-context-Phone'], urgent: false },
+  it('[UI-70] the tints read back as the task’s own values, for core’s preview of the edit', () => {
+    expect(tintValues(ownTints(task, properties, today))).toEqual({
+      tags: ['calls', 'home'], do_date: '2026-10-02', deadline: '2026-10-06', someday: true,
+      props: { priority: 'o-priority-P1', context: ['o-context-Laptop'], urgent: false },
     });
   });
 });

@@ -1,11 +1,9 @@
 // [CMD-36]–[CMD-40] Quick entry (ADR 039): tags, dates and properties typed or dictated with a new
 // task's title. Pure: text in, title + fields + spans out. One parser for every device.
-import { builtinName, DATE_FIELDS, FLAG_FIELDS, isDateField, findOption, isFlagField, normalizeTag, parseYesNo, tagProblem } from '@cinnabar/filter';
-import type { CoreContext } from './context';
+import { builtinName, isDateField, findOption, isFlagField, normalizeTag, parseYesNo, tagProblem } from '@cinnabar/filter';
 import { parseDatePhrase } from './dates';
-import { getTask, type PropertyDef, type Schema } from './query';
-import { setFlagTx, setPropertyTx, setTagsTx, tagsOf, updateTaskTx, type NewTask, type TaskPatch } from './tasks';
-import type { Tx } from './tx';
+import type { PropertyDef } from './query';
+import type { NewTask } from './tasks';
 import { parseValue } from './values';
 
 /** A field quick entry can set: the built-ins and every custom property ([CMD-37]). */
@@ -331,51 +329,4 @@ export function quickTaskFields(v: QuickValues | undefined): Omit<NewTask, 'titl
     ...(v.tags.length ? { tags: v.tags } : {}),
     ...(Object.keys(v.props).length ? { props: v.props } : {}),
   };
-}
-
-/** [CMD-44] What the row editor saves: the title, the typed fields, and the fields whose tints were removed. */
-export interface RowEdit {
-  title: string;
-  values?: QuickValues | undefined;
-  clear?: {
-    /** Tags removed. */
-    tags?: readonly string[] | undefined;
-    /** `do_date`, `due_date`, `deadline`, `inbox`, `someday`, or a property's key. */
-    fields?: readonly string[] | undefined;
-  } | undefined;
-}
-
-/**
- * [CMD-44] Saves an edit made in the row: a typed value replaces the field's own value (tags and
- * multi-select options are added), a removed tint clears its field (Inbox and Someday inherit again).
- */
-export async function editTaskInRowTx(tx: Tx, ctx: CoreContext, schema: Schema, id: string, edit: RowEdit): Promise<void> {
-  const v = edit.values ?? { tags: [], props: {} };
-  const cleared = new Set(edit.clear?.fields ?? []);
-  const patch: TaskPatch = { title: edit.title };
-  for (const f of DATE_FIELDS) {
-    if (v[f]) patch[f] = v[f];
-    else if (cleared.has(f)) patch[f] = null;
-  }
-  await updateTaskTx(tx, ctx, id, patch);
-  for (const f of FLAG_FIELDS) {
-    if (v[f]) await setFlagTx(tx, ctx, id, f, true);
-    else if (cleared.has(f)) await setFlagTx(tx, ctx, id, f, null);
-  }
-  const dropped = new Set(edit.clear?.tags ?? []);
-  if (v.tags.length || dropped.size) {
-    await setTagsTx(tx, ctx, id, [...(await tagsOf(ctx, id)).filter((t) => !dropped.has(t)), ...v.tags]);
-  }
-  const task = schema.properties.some((p) => p.type === 'multi_select' && p.key in v.props) ? await getTask(ctx, schema, id) : undefined;
-  for (const p of schema.properties) {
-    if (p.key in v.props) {
-      let value = v.props[p.key];
-      if (p.type === 'multi_select' && !cleared.has(p.key)) {
-        const own = task?.[`${p.key}__own`];
-        const had = (own as string[] | null | undefined) ?? []; // decoded by decodeTaskRow (R-10)
-        value = [...new Set([...had, ...(value as string[])])];
-      }
-      await setPropertyTx(tx, ctx, schema, id, p.key, value);
-    } else if (cleared.has(p.key)) await setPropertyTx(tx, ctx, schema, id, p.key, null);
-  }
 }

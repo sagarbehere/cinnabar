@@ -35,7 +35,7 @@ Read the surrounding code too, not just the diff. Many problems are only visible
 **Check each item. Report only real problems, each with file:line evidence.**
 1. **Owner.** Does each concept the change touches have an owner in `docs/architecture.md` §1, and does the change use it? Search for an existing implementation of anything new: same name, same regex, same SQL, same idea. A second copy is a finding. So is a new concept with no row in the map.
 2. **Layer.** Is each piece of code in the layer whose contract allows it (§2)? Watch for:
-   - domain decisions in the store, a component or `ui/logic`;
+   - domain decisions in the store, a component or `ui/logic`, by §2's test (ADR 075): does it decide a stored value, what a value means, or which choice Enter takes? Would the agent or the phone, reimplementing it, risk a different answer? A preview of a write must call the function the write uses;
    - SQL or storage details outside core and storage;
    - `document` in store state;
    - components assigning to store state.
