@@ -105,9 +105,10 @@ function resolveTitle(title: string, ctx: SchemaContext, loc: PeggyLocation): st
   return ids[0] as string;
 }
 
-function resolveValue(raw: RawValue, field: FieldInfo, op: Op, loc: PeggyLocation): Value {
+function resolveValue(typed: RawValue, field: FieldInfo, op: Op, loc: PeggyLocation): Value {
+  const raw = asTyped(typed, field); // every branch, `contains` included, sees yes/no words as text for other fields
   if (raw.kind === 'range') return { rel: raw.rel };
-  if (raw.kind === 'list') return raw.items.map((item) => resolveLiteral(item, field, loc)) as Literal[];
+  if (raw.kind === 'list') return raw.items.map((item) => resolveLiteral(asTyped(item, field), field, loc)) as Literal[];
   if (raw.kind === 'rel') {
     if (field.type !== 'date' && field.type !== 'timestamp') throw new ResolveError(`${field.alias} doesn't take relative dates.`, loc);
     return { rel: raw.rel };
@@ -123,8 +124,7 @@ function textOf(raw: RawValue, field: FieldInfo, loc: PeggyLocation): string {
   throw new ResolveError(`${field.alias} needs text.`, loc);
 }
 
-function resolveLiteral(typed: RawValue, field: FieldInfo, loc: PeggyLocation): Literal {
-  const raw = asTyped(typed, field);
+function resolveLiteral(raw: RawValue, field: FieldInfo, loc: PeggyLocation): Literal {
   const fail = (what: string): never => {
     throw new ResolveError(`${field.alias} needs ${what}.`, loc);
   };

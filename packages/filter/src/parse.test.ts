@@ -32,6 +32,8 @@ describe('yes/no fields (ADR 071)', () => {
   it('[PROP-21] yes and no are words for any field that isn\'t yes/no (a counterexample from the round-trip test)', () => {
     expect(parse('created_by not in [No]')).toEqual({ field: 'created_by', op: 'nin', value: ['No'] });
     expect(parse('created_by = Yes')).toEqual({ field: 'created_by', op: 'eq', value: 'Yes' });
+    expect(parse('title contains no')).toEqual({ field: 'title', op: 'contains', value: 'no' }); // review F1: contains too
+    expect(parse('waiting_on contains True')).toEqual({ field: 'waiting_on', op: 'contains', value: 'True' });
   });
 });
 

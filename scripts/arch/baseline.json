@@ -52,14 +52,14 @@
     "packages/storage/src/evolu/sql-parts.ts": 1
   },
   "eslint/max-lines": {
-    "apps/app/src/store.ts": 971,
+    "apps/app/src/store.ts": 965,
     "packages/core/src/commands/defaults.ts": 117,
     "packages/core/src/views.ts": 88,
     "packages/ui/src/components/TaskList.vue": 42,
     "packages/ui/src/components/ViewEditor.vue": 352
   },
   "eslint/max-lines-per-function": {
-    "apps/app/src/store.ts": 1293,
+    "apps/app/src/store.ts": 1281,
     "packages/core/src/commands/defaults.ts": 412,
     "packages/core/src/quick-entry.ts": 148,
     "packages/filter/src/compile.ts": 6,

@@ -10,12 +10,12 @@ import {
   type View, type ViewInput,
 } from '@cinnabar/core';
 import {
-  builtinName, compileFilter, DATE_FIELDS, formatDuration, normalizeTag, evaluateFilter, FLAG_FIELDS, formatFilter, hasRawSql, INHERITABLE_FIELDS, isDateField, type DateField, type Filter, type FlagField, type TaskRow,
+  builtinName, compileFilter, DATE_FIELDS, normalizeTag, evaluateFilter, FLAG_FIELDS, formatFilter, hasRawSql, INHERITABLE_FIELDS, isDateField, type DateField, type Filter, type FlagField, type TaskRow,
 } from '@cinnabar/filter';
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
 import {
-  buildRows, changeRow, CLICK_GUARD_MS, ownTints, type OwnTint, tagPickerItems, LINGER_MS, formatDeletedAt, filterSummary, formatDayDate, propertyText, rowChips, taskOfKey, timerNow, QUEUE_WATCHDOG_MS, createToasts, windowTimers, type ToastState,
+  buildRows, changeRow, CLICK_GUARD_MS, ownTints, typedValueItems, type OwnTint, tagPickerItems, LINGER_MS, formatDeletedAt, filterSummary, formatDayDate, propertyText, rowChips, taskOfKey, timerNow, QUEUE_WATCHDOG_MS, createToasts, windowTimers, type ToastState,
   type EditableProperty, type IconName, type ListRow, type PickerItem, type PreviewRow, type PropertyUsageInfo, type RowData,
   type RuleCheck, type RuleRow, type HelpPageKey, type SettingsSection, type SettingsView, type SettingsViewGroup, type ThemePreference, type TypePreview, type ViewDraft,
 } from '@cinnabar/ui';
@@ -1021,14 +1021,7 @@ export async function createAppStore(o: AppOptions) {
         if (prop.type === 'boolean') return { title: prop.name, placeholder: prop.name, items: ['Yes', 'No', 'Clear'].map((l) => ({ value: l === 'Clear' ? 'clear' : `set:${l}`, label: l })) };
         return {
           title: prop.name, placeholder: prop.type === 'duration' ? '15m, 1h 30m…' : prop.name, items: [{ value: 'clear', label: 'Clear' }],
-          extra: (q: string): PickerItem[] => {
-            const text = q.trim();
-            if (!text) return [];
-            // [PROP-20] Text that isn't a value of the type offers nothing to pick: it must never clear the value.
-            const v = valueFromText(prop.type, prop.options, text);
-            if (v === undefined) return [{ value: 'invalid', label: `Not a ${prop.type === 'duration' ? 'duration' : 'number'}`, ...(prop.type === 'duration' ? { hint: '15m, 1h 30m…' } : {}), disabled: true }];
-            return [{ value: `set:${text}`, label: prop.type === 'duration' ? `Set to ${formatDuration(v as number)}` : `Set to “${text}”` }];
-          },
+          extra: (q: string): PickerItem[] => typedValueItems(prop, q), // [PROP-20] [PROP-21]
         };
       }
     }

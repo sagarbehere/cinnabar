@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { builtinPropertyRows, paneText } from './fields';
+import { builtinPropertyRows, paneText, typedValueItems } from './fields';
 
 // ADR 068 (Q12): the panes and Settings name built-in fields from the catalogue.
 
@@ -18,5 +18,13 @@ describe('pane and Settings names (ADR 068)', () => {
       { name: 'Deadline', type: 'date', field: 'deadline' }, { name: 'Tags', type: 'tags' },
       { name: 'Inbox', type: 'yes / no', field: 'inbox' }, { name: 'Someday', type: 'yes / no', field: 'someday' },
     ]);
+  });
+
+  it('[PROP-20] [PROP-21] the picker offers "Set to …" only for text that reads as a value of the type', () => {
+    expect(typedValueItems({ type: 'duration', options: [] }, '1 hour 30 minutes')).toEqual([{ value: 'set:1 hour 30 minutes', label: 'Set to 1h 30m' }]);
+    expect(typedValueItems({ type: 'duration', options: [] }, 'soon')).toEqual([{ value: 'invalid', label: 'Not a duration', hint: '15m, 1h 30m…', disabled: true }]);
+    expect(typedValueItems({ type: 'number', options: [] }, 'abc')).toEqual([{ value: 'invalid', label: 'Not a number', disabled: true }]);
+    expect(typedValueItems({ type: 'number', options: [] }, '3.5')).toEqual([{ value: 'set:3.5', label: 'Set to “3.5”' }]);
+    expect(typedValueItems({ type: 'text', options: [] }, '  ')).toEqual([]);
   });
 });
