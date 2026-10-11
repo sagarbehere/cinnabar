@@ -149,6 +149,11 @@ export const SIGNATURES: Signature[] = [
     id: 'core-write-in-ui', pattern: /\b[a-z]\w*Tx\b/, scope: ['apps/*/src/**/*.{ts,vue}', 'packages/ui/src/**/*.{ts,vue}'], allowed: [],
     owner: 'a command in packages/core/src/commands/defaults.ts; a preview asks core (e.g. previewRowEdit in packages/core/src/row-edit.ts, ADR 075)',
   },
+  {
+    // ADR 077: a command reaches a write through a core operation, which holds the domain rules.
+    id: 'tx-call-in-command', pattern: /\b(?!inTx\b)[a-z]\w*Tx\s*\(/, scope: ['packages/core/src/commands/**/*.ts'], allowed: [],
+    owner: 'an operation in packages/core/src/operations/ (ADR 077)',
+  },
   { id: 'literal-property-key', pattern: /['"]priority['"]/, scope: PRODUCT, allowed: [], owner: 'the property bound to P (Q18), found by id, never by a literal key' },
   { id: 'literal-device-label', pattern: /['"]hermes['"]/, scope: PRODUCT, allowed: ['packages/core/src/app-info.ts'], owner: 'the device names next to packages/core/src/app-info.ts' },
   { id: 'literal-key-glyph', pattern: /[⌘⇧⌥⏎⌫⎋]/, scope: COMPONENTS, allowed: [], owner: 'formatKeys / the key-hint helper, from the command registry' },

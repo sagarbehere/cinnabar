@@ -45,7 +45,7 @@
 | [041](041-help-creating-tasks.md) | A "Creating tasks" Help page: quick entry, the values each type accepts, editing in the row | accepted |
 | [042](042-test-tiers-and-impact-analysis.md) | Tests in two tiers: affected tests before a commit, everything after; tests chosen by recorded coverage | accepted; amended by 045, 048, 051, 054, 058, 062, 065, 067, 070 |
 | [043](043-export-encryption-and-format.md) | Exports: optional encryption with age, a documented format, and a save dialog | proposed; implementation deferred |
-| [044](044-completing-asks-about-subtasks-and-finished-branch-views.md) | Completing a parent asks about its subtasks; a view of a finished branch says so | accepted |
+| [044](044-completing-asks-about-subtasks-and-finished-branch-views.md) | Completing a parent asks about its subtasks; a view of a finished branch says so | accepted; amended by 077 |
 | [045](045-no-total-time-budget-for-the-full-run.md) | No total time budget for the full run; tests that get slower are reported instead | accepted; amended by 066 |
 | [046](046-architecture-rules-guard-rails-and-review.md) | Architecture rules, mechanical guard rails with a ratchet, and a review of every commit | accepted; decision 4 amended by 047, decision 5 by 065 |
 | [047](047-review-each-unit-of-work-before-push.md) | Review each unit of work before it is pushed, not each commit | accepted; amended by 070 |
@@ -78,7 +78,7 @@
 | [074](074-views-group-by-top-level-task-or-a-built-in-date.md) | Views group by top-level task or a built-in date; core enforces it | accepted |
 | [075](075-what-may-live-in-ui-logic.md) | What may live in ui/logic: a test for core vs presentation, and the moves R-16 needs | accepted |
 | [076](076-core-checks-a-views-rules.md) | Core checks a view's rules; one way to change a view | accepted |
-| [077](077-domain-operations-by-id.md) | Domain operations by id | proposed |
+| [077](077-domain-operations-by-id.md) | Domain operations by id | accepted |
 
 ## Rules
 

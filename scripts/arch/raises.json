@@ -1,0 +1,7 @@
+[
+  {
+    "rule": "owner/tx-call-in-command",
+    "adr": "077",
+    "date": "2026-10-11"
+  }
+]

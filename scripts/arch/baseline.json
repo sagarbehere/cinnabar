@@ -52,14 +52,14 @@
   },
   "eslint/max-lines": {
     "apps/app/src/store.ts": 896,
-    "packages/core/src/commands/defaults.ts": 107,
+    "packages/core/src/commands/defaults.ts": 90,
     "packages/core/src/views.ts": 29,
     "packages/ui/src/components/TaskList.vue": 39,
     "packages/ui/src/components/ViewEditor.vue": 352
   },
   "eslint/max-lines-per-function": {
     "apps/app/src/store.ts": 1211,
-    "packages/core/src/commands/defaults.ts": 401,
+    "packages/core/src/commands/defaults.ts": 383,
     "packages/core/src/quick-entry.ts": 142,
     "packages/filter/src/compile.ts": 6,
     "packages/storage/src/sqlite-adapter.ts": 23
@@ -114,6 +114,12 @@
   "owner/timer-literal": {
     "apps/app/src/App.vue": 2,
     "apps/app/src/store.ts": 1
+  },
+  "owner/tx-call-in-command": {
+    "packages/core/src/commands/defaults.ts": 32,
+    "packages/core/src/commands/import.ts": 1,
+    "packages/core/src/commands/properties.ts": 5,
+    "packages/core/src/commands/trash.ts": 4
   },
   "stylelint/declaration-block-single-line-max-declarations": {
     "packages/ui/src/components/ViewHeader.vue": 1

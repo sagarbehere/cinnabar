@@ -17,6 +17,16 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-11: ADR 077 unit (a), creating a task as an operation (R-20)
+
+- **Issue:** "a new top-level task goes to the Inbox when the view can't hold it" ([VIEW-13], [CMD-20]) lived in the `⌘N` command's helper only, so `N` on a top-level task in such a view created a task outside the Inbox, with no toast, and the agent's `create_task` would have skipped the rule too (R-20).
+  - **Class:** a domain rule written in one of several commands that make the same write, so each sibling command decides for itself whether to apply it.
+  - **Guidance change:** `createTask` in `packages/core/src/operations/` holds the rule; all three commands call it, and the signature `tx-call-in-command` counts the commands' remaining direct writes (42), to be brought down unit by unit. Habit: when two commands make the same kind of write, read them side by side for a rule one applies and the other doesn't.
+- **Issue:** `arch:check --raise` refused at first: ADR 077 named the signature (`tx-call-in-command`) but not the rule's full name (`owner/tx-call-in-command`).
+  - **Class:** a guard that matches names literally, met by a text that named the thing differently.
+  - **Guidance change:** none needed; the refusal said what it wanted. Habit: an ADR that introduces a rule names it as `arch:check` prints it.
+- **Commit:** this unit's commit (ADR 077 unit a).
+
 ## 2026-10-11: R-18, core checks a view's rules (ADR 076)
 
 - **Issue:** what a rule may be ([DROP-06]: which action fits a field's type, and which value it may hold) was checked only by the view editor. Core stored anything, so an agent, an import or sync could save a rule that failed on every drop. `view.setFilter` wrote a view's filter around every view check (R-18).

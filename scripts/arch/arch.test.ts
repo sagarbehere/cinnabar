@@ -104,6 +104,21 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('packages/core/src/x.ts', text, sig).hits).toEqual([]);
   });
 
+  it('commands call core operations, not …Tx writes (ADR 077)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'tx-call-in-command');
+    const text = [
+      'await deleteTaskTx(tx, ctx.core, id);',
+      '(tx) => setTagsTx (tx, ctx.core, id, tags)',
+      "import { createTaskTx, setFlagTx } from '../tasks';",
+      'await inTx(ctx.core, (tx) => work(tx));',
+      'made = await createTask(tx, ctx.core, schema, input);',
+      'const TxCount = 1; tx.update(x);',
+    ].join('\n');
+    expect(scanFile('packages/core/src/commands/defaults.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
+    expect(scanFile('packages/core/src/operations/tasks.ts', text, sig).hits).toEqual([]);
+    expect(signaturesFor('packages/core/src/commands/defaults.test.ts', sig)).toEqual([]);
+  });
+
   it('E2E specs read through storedTask and write only through syncedChange (ADR 049)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'e2e-storage');
     const text = "await storage.query({ sql: 'SELECT 1', params: [] });\nawait storage.mutate([]);\nawait storedTask(page, 'x');\nawait storage?.query({ sql: 'SELECT 1', params: [] });";

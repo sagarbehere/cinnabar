@@ -3,13 +3,14 @@ import { builtinName, type FlagField } from '@cinnabar/filter';
 import { CoreError } from '../context';
 import { plural } from '../plural';
 import {
-  applyViewToTasksTx, createSidebarGroupTx, createTaskInViewTx, createViewTx, deleteViewTx, getView, isDropTarget, loadViews,
+  applyViewToTasksTx, createSidebarGroupTx, createViewTx, deleteViewTx, getView, isDropTarget, loadViews,
   pinTaskAsViewTx, resetViewTx, restoreBuiltinViewsTx, updateViewTx, type View, type ViewInput,
 } from '../views';
 import { exportData } from '../export';
+import { createTask, type CreateTask, type CreatedTask } from '../operations/tasks';
 import { setInheritedTx, setWeekStartTx } from '../settings';
 import {
-  completeTaskTx, createTaskTx, deleteTaskTx, indentTx, moveTaskTx, openDescendantIds, outdentTx, planListDrop, reopenTaskTx, setFlagTx,
+  completeTaskTx, deleteTaskTx, indentTx, moveTaskTx, openDescendantIds, outdentTx, planListDrop, reopenTaskTx, setFlagTx,
   normalizeTagOrThrow, setPropertyTx, setTagsTx, tagsOf, updateTaskTx, type DropPlacement, type Position,
 } from '../tasks';
 import { descendantIds, getTask, queryTasks } from '../query';
@@ -60,21 +61,19 @@ export function createDefaultRegistry(): CommandRegistry {
 
   add(stays(uiCommand('palette.open', 'Command palette / quick find', [{ keys: 'Mod+K' }], (ctx) => ui(ctx).openPalette())));
 
-  // [CMD-10] In a view, the view's add rules fill in the new task.
-  /** `position`: first or last among the top-level tasks ([CMD-29]); last when not given. */
-  async function newTopLevel(ctx: RunContext, title: string, position?: 'first' | 'last', values?: QuickValues) {
+  /** Creates a task in the open view through core's operation (ADR 077), which holds every rule about it. */
+  async function newTask(ctx: RunContext, label: string, input: CreateTask) {
     const schema = await ctx.schema();
-    let id = '';
-    const view = ctx.view;
-    // [VIEW-13] Outside a view, and [CMD-20] in a view that can't hold tasks, new tasks go to the Inbox.
-    const target = view && isDropTarget(ctx.core, schema, view) ? view : undefined;
-    await undoable(ctx, named('New task', title), async (tx) => {
-      id = target
-        ? (await createTaskInViewTx(tx, ctx.core, schema, target, { title, ...quickTaskFields(values), ...(position ? { position } : {}) })).id
-        : await createTaskTx(tx, ctx.core, schema, { title, inbox: true, ...quickTaskFields(values), ...(position ? { position } : {}) });
+    let made: CreatedTask | undefined;
+    await undoable(ctx, named(label, input.title), async (tx) => {
+      made = await createTask(tx, ctx.core, schema, { ...input, viewId: ctx.view?.id });
     });
-    ctx.notify(view && !target ? { type: 'created', id, note: `Added to Inbox: ${view.name} can’t hold new tasks` } : { type: 'created', id });
+    const { id, inboxInstead } = made as CreatedTask;
+    ctx.notify(inboxInstead ? { type: 'created', id, note: `Added to Inbox: ${ctx.view?.name} can’t hold new tasks` } : { type: 'created', id }); // [CMD-20]
   }
+  /** `position`: first or last among the top-level tasks ([CMD-29]); last when not given. */
+  const newTopLevel = (ctx: RunContext, title: string, position?: 'first' | 'last', values?: QuickValues) =>
+    newTask(ctx, 'New task', { title, ...quickTaskFields(values), ...(position ? { position } : {}) });
   add<{ title: string; position?: 'first' | 'last'; values?: QuickValues } | undefined>({
     id: 'task.new',
     lingers: false,
@@ -92,17 +91,9 @@ export function createDefaultRegistry(): CommandRegistry {
       const one = ctx.selection.length === 1 ? (ctx.selection[0] as string) : null;
       if (!args?.title) return ui(ctx).promptNewTask(one ? 'below' : 'task');
       if (!one) return newTopLevel(ctx, args.title, undefined, args.values);
-      const schema = await ctx.schema();
-      const sibling = await getTask(ctx.core, schema, one);
-      const input = { title: args.title, ...quickTaskFields(args.values), parentId: (sibling?.parent_id as string | null | undefined) ?? null, position: { after: one } };
-      const view = ctx.view;
-      let id = '';
-      await undoable(ctx, named('New task', args.title), async (tx) => {
-        id = view && isDropTarget(ctx.core, schema, view)
-          ? (await createTaskInViewTx(tx, ctx.core, schema, view, input, { keepParent: true })).id
-          : await createTaskTx(tx, ctx.core, schema, input);
-      });
-      ctx.notify({ type: 'created', id });
+      const sibling = await getTask(ctx.core, await ctx.schema(), one);
+      const parentId = (sibling?.parent_id as string | null | undefined) ?? null;
+      return newTask(ctx, 'New task', { title: args.title, ...quickTaskFields(args.values), parentId, position: { after: one }, keepParent: true });
     },
   });
   add<{ title: string; position?: 'first' | 'last'; values?: QuickValues } | undefined>({
@@ -113,18 +104,8 @@ export function createDefaultRegistry(): CommandRegistry {
     when: (ctx) => ctx.selection.length === 1,
     run: async (ctx, args) => {
       if (!args?.title) return ui(ctx).promptNewTask('subtask');
-      const schema = await ctx.schema();
-      let id = '';
-      const view = ctx.view;
       // [CMD-19] The parent's first subtask unless told otherwise ([CMD-29]).
-      const input = { title: args.title, ...quickTaskFields(args.values), parentId: ctx.selection[0] as string, position: args.position ?? ('first' as const) };
-      await undoable(ctx, named('New subtask', args.title), async (tx) => {
-        // [CMD-19] The view's add rules apply to subtasks too, except for the parent.
-        id = view && isDropTarget(ctx.core, schema, view)
-          ? (await createTaskInViewTx(tx, ctx.core, schema, view, input)).id
-          : await createTaskTx(tx, ctx.core, schema, input);
-      });
-      ctx.notify({ type: 'created', id });
+      return newTask(ctx, 'New subtask', { title: args.title, ...quickTaskFields(args.values), parentId: ctx.selection[0] as string, position: args.position ?? 'first' });
     },
   });
 

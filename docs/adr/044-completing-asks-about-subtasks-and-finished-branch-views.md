@@ -1,6 +1,6 @@
 # 044. Completing a parent asks about its subtasks; a view of a finished branch says so
 
-- Status: accepted (by owner, 2026-10-01, in conversation)
+- Status: accepted (by owner, 2026-10-01, in conversation); Consequences amended by 077 (core needs the choice)
 - Date: 2026-10-01
 - Amends: ADR 036 decision 1 (completing a task with open subtasks asks first, so `X X X` pauses there), [TREE-11] (how it asks), [VIEW-05] and [PROP-12] (what a pinned task's view shows once the task is done or deleted).
 
