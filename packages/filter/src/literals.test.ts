@@ -1,0 +1,49 @@
+import fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+import { formatFilter } from './format';
+import { literalProblem, normalizeTag, tagProblem } from './literals';
+import { parseFilter } from './parse';
+
+// R-03, ADR 071: literal and tag syntax have one owner, here.
+
+const noProps = { properties: [] };
+
+describe('tags', () => {
+  it('[DATA-38] a tag is one word: no space, comma, bracket, & | ! # or quote', () => {
+    expect(tagProblem('work')).toBeNull();
+    expect(tagProblem('#Deep-Work')).toBeNull();
+    expect(tagProblem('a.b/c:d_é')).toBeNull();
+    expect(tagProblem('deep work')).toBe('a space');
+    for (const c of [',', '(', ')', '&', '|', '!', '#', '[', ']', '"']) expect(tagProblem(`a${c}b`)).toBe(`“${c}”`);
+  });
+
+  it('[DATA-08] normalised: trimmed, without leading #, lower case', () => {
+    expect(normalizeTag('  ##Work ')).toBe('work');
+    expect(normalizeTag('#')).toBe('');
+  });
+
+  it('[DATA-38] a tag is valid exactly when #tag parses to it and formats back the same (the grammar agrees)', () => {
+    fc.assert(fc.property(fc.string({ minLength: 1, maxLength: 8 }), (raw) => {
+      const t = normalizeTag(raw);
+      fc.pre(t !== '');
+      const ok = tagProblem(t) === null;
+      const r = parseFilter(`#${t}`, noProps);
+      const back = r.ok ? formatFilter(r.filter, noProps) : null;
+      expect(ok, JSON.stringify(t)).toBe(r.ok && back === `#${t}`);
+    }), { numRuns: 500 });
+  });
+});
+
+describe('literals', () => {
+  it('[FILT-17] one rule per type: what each needs, or null', () => {
+    const options = [{ id: 'o1', label: 'P1' }];
+    const cases: [Parameters<typeof literalProblem>[0], unknown, string | null][] = [
+      ['text', 'x', null], ['text', 3, 'text'], ['number', 2.5, null], ['number', Number.NaN, 'a number'],
+      ['duration', 90, null], ['duration', -5, 'a duration such as 45m or 1h 30m'], ['duration', 1.5, 'a duration such as 45m or 1h 30m'],
+      ['date', '2026-10-11', null], ['date', '2026-02-30', 'a date (YYYY-MM-DD)'], ['time', '09:30', null], ['time', '25:00', 'a time (HH:MM)'],
+      ['boolean', true, null], ['boolean', 'yes', 'true or false'], ['status', 'open', null], ['status', 'cancelled', 'open or done'],
+      ['tags', 'work', null], ['tags', '#Work', 'a tag, lowercase, without a leading "#"'], ['select', 'o1', null], ['select', 'P1', 'one of its options'],
+    ];
+    for (const [type, v, needs] of cases) expect(literalProblem(type, v, options), `${type} ${String(v)}`).toBe(needs);
+  });
+});

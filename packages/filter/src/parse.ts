@@ -5,6 +5,7 @@ import { parse as peggyParse, type PeggyLocation } from './generated/parser';
 import { findField, STATUS_VALUES, type FieldInfo, type SchemaContext } from './fields';
 import type { RawNode, RawValue } from './raw';
 import { parseDuration } from './durations';
+import { normalizeTag } from './literals';
 import { validateFilter } from './validate';
 
 /** [FILT-20] A duration value's minutes: a duration's shape, or a bare number of minutes. */
@@ -95,7 +96,6 @@ function resolveTitle(title: string, ctx: SchemaContext, loc: PeggyLocation): st
 }
 
 /** [DATA-08] `#Work` → `work`. */
-export const normalizeTag = (tag: string) => tag.trim().replace(/^#/, '').toLowerCase();
 
 function resolveValue(raw: RawValue, field: FieldInfo, op: Op, loc: PeggyLocation): Value {
   if (raw.kind === 'range') return { rel: raw.rel };

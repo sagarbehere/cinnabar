@@ -1,5 +1,5 @@
 // Task mutations. Each writes into a Tx so a command can combine several into one undo step.
-import { isFlagField, isIsoDate, keyProblem, STATUS_VALUES, type DateField, type FlagField } from '@cinnabar/filter';
+import { isFlagField, isIsoDate, isTimeOfDay, keyProblem, literalProblem, normalizeTag, STATUS_VALUES, tagProblem, type DateField, type FlagField } from '@cinnabar/filter';
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
 import { generateKeyBetween } from 'fractional-indexing';
 import { CoreError, type CoreContext } from './context';
@@ -30,7 +30,6 @@ export interface NewTask extends TaskPatch {
 // ---------------------------------------------------------------------------
 // Validation ([DATA-02], [DATA-05], [DATA-06], [DATA-08], [DATA-10])
 
-const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 function validatePatch(patch: TaskPatch): Row {
   const out: Row = {};
@@ -53,7 +52,7 @@ function validatePatch(patch: TaskPatch): Row {
         out[field] = v;
         break;
       case 'do_time':
-        if (v !== null && !TIME_RE.test(v)) throw new CoreError('The time must be HH:MM.');
+        if (v !== null && !isTimeOfDay(v)) throw new CoreError('The time must be HH:MM.');
         out.do_time = v;
         break;
       case 'notes':
@@ -64,25 +63,11 @@ function validatePatch(patch: TaskPatch): Row {
   return out;
 }
 
-/** [DATA-08] "#Work" → "work". */
-export function normalizeTag(tag: string): string {
-  const t = tag.trim().replace(/^#+/, '').toLowerCase();
+/** [DATA-08] "#Work" → "work" (filter's `normalizeTag`), refusing a tag with nothing left. */
+export function normalizeTagOrThrow(tag: string): string {
+  const t = normalizeTag(tag);
   if (!t) throw new CoreError('A tag can’t be empty.');
   return t;
-}
-
-/** [DATA-38] The characters a tag may not contain: the filter language's `#tag` stops at them. */
-const NOT_IN_TAG = /[\s,()&|!#[\]"]/;
-
-/**
- * [DATA-38] What's wrong with a tag, or null: "a space", "“&”". The tag is normalised first
- * ([DATA-08]), so a leading `#` is fine.
- */
-export function tagProblem(tag: string): string | null {
-  const t = tag.trim().replace(/^#+/, '');
-  const bad = NOT_IN_TAG.exec(t)?.[0];
-  if (bad === undefined) return null;
-  return /\s/.test(bad) ? 'a space' : `“${bad}”`;
 }
 
 /** Whether some task (in the Trash or not) has this tag. */
@@ -166,7 +151,7 @@ export async function updateTaskTx(tx: Tx, ctx: CoreContext, id: string, patch: 
 }
 
 export async function addTagTx(tx: Tx, ctx: CoreContext, taskId: string, tag: string, o = { touch: true }): Promise<void> {
-  const t = normalizeTag(tag);
+  const t = normalizeTagOrThrow(tag);
   // [DATA-38] One word; a tag made before the rule still works while some task has it.
   const problem = tagProblem(t);
   if (problem && !(await tagExists(ctx, t))) throw new CoreError(`A tag can’t contain ${problem}.`);
@@ -175,7 +160,7 @@ export async function addTagTx(tx: Tx, ctx: CoreContext, taskId: string, tag: st
 }
 
 export async function removeTagTx(tx: Tx, ctx: CoreContext, taskId: string, tag: string): Promise<void> {
-  const t = normalizeTag(tag);
+  const t = normalizeTagOrThrow(tag);
   await tx.upsert('task_tag', taskTagId(ctx, taskId, t), { task_id: taskId, tag: t, isDeleted: 1 });
   await touch(tx, ctx, taskId);
 }
@@ -189,7 +174,7 @@ export async function tagsOf(ctx: CoreContext, taskId: string): Promise<string[]
 }
 
 export async function setTagsTx(tx: Tx, ctx: CoreContext, taskId: string, tags: readonly string[]): Promise<void> {
-  const next = new Set(tags.map(normalizeTag));
+  const next = new Set(tags.map(normalizeTagOrThrow));
   const current = new Set(await tagsOf(ctx, taskId));
   for (const t of next) if (!current.has(t)) await addTagTx(tx, ctx, taskId, t, { touch: false });
   for (const t of current) if (!next.has(t)) await tx.upsert('task_tag', taskTagId(ctx, taskId, t), { task_id: taskId, tag: t, isDeleted: 1 });
@@ -198,35 +183,11 @@ export async function setTagsTx(tx: Tx, ctx: CoreContext, taskId: string, tags: 
 
 function encodePropertyValue(p: PropertyDef, value: unknown): SqlValue {
   if (value === null || value === undefined) return null;
-  const bad = (what: string): never => {
-    throw new CoreError(`${p.name} needs ${what}.`);
-  };
-  switch (p.type) {
-    case 'text':
-    case 'long_text':
-    case 'url':
-      if (typeof value !== 'string') bad('text');
-      break;
-    case 'number':
-      if (typeof value !== 'number' || !Number.isFinite(value)) bad('a number');
-      break;
-    case 'duration':
-      if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) bad('a whole number of minutes');
-      break;
-    case 'date':
-      if (!isIsoDate(value)) bad('a date in YYYY-MM-DD form');
-      break;
-    case 'boolean':
-      if (typeof value !== 'boolean') bad('true or false');
-      break;
-    case 'select':
-      // [DATA-12] values store option ids, never labels.
-      if (typeof value !== 'string' || !p.options.some((o) => o.id === value)) bad('one of its options');
-      break;
-    case 'multi_select':
-      if (!Array.isArray(value) || !value.every((v) => p.options.some((o) => o.id === v))) bad('a list of its options');
-      break;
-  }
+  // [FILT-17] [DATA-12] one rule per type, shared with filters (`literalProblem`); a multi-select is a list of them.
+  const multi = p.type === 'multi_select';
+  if (multi && !Array.isArray(value)) throw new CoreError(`${p.name} needs a list of its options.`);
+  const problem = (multi ? (value as unknown[]) : [value]).map((v) => literalProblem(p.type, v, p.options)).find((x) => x !== null);
+  if (problem) throw new CoreError(`${p.name} needs ${problem}.`);
   return JSON.stringify(value);
 }
 

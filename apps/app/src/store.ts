@@ -4,13 +4,13 @@ import {
   allProperties, APP_DISPLAY_NAME, newPropertyNames,
   blankTaskRow, builtinViewId, listTrash, type TrashItem, CoreError, createContext, createDefaultRegistry, displayOutline, dropRuleProblems, ensureBuiltinViews,
   dropChangesText, formatKeys, isDropTarget, toastFor, type ToastWords, loadSchema, loadSidebarGroups, loadViews, maintenance, moveToTargets, planViewRules, previewTypeChange, propertyUsage, queryTasks, readQuickFilter, shortcutSheet,
-  normalizeTag, tagUsage, UndoStack, viewBranch, viewNeedsRepair, viewsMentioningTag, weekStart, withTasksView,
+  tagUsage, UndoStack, viewBranch, viewNeedsRepair, viewsMentioningTag, weekStart, withTasksView,
   type TagUsage, type QuickValues, type RowEdit, parseDateInput,
   type Clock, type CommandContext, type CommandEvent, type Outline, type OutlineItem, type PropertyDef, type Schema, type UiActions,
   type View, type ViewInput,
 } from '@cinnabar/core';
 import {
-  builtinName, compileFilter, DATE_FIELDS, formatDuration, parseDuration, evaluateFilter, FLAG_FIELDS, formatFilter, hasRawSql, INHERITABLE_FIELDS, isDateField, type DateField, type Filter, type FlagField, type TaskRow,
+  builtinName, compileFilter, DATE_FIELDS, formatDuration, normalizeTag, parseDuration, evaluateFilter, FLAG_FIELDS, formatFilter, hasRawSql, INHERITABLE_FIELDS, isDateField, type DateField, type Filter, type FlagField, type TaskRow,
 } from '@cinnabar/filter';
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';

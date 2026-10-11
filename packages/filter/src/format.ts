@@ -4,6 +4,7 @@ import {
   type Condition, type Filter, type Literal, type RelDate, type RelRange, type Value,
 } from './ast';
 import { formatDuration } from './durations';
+import { isTagWord } from './literals';
 import { findField, isFlagField, KEYWORDS, type FieldInfo, type SchemaContext } from './fields';
 
 export function formatFilter(filter: Filter, ctx: SchemaContext): string {
@@ -41,15 +42,13 @@ function taskRef(id: string, ctx: SchemaContext): string {
   return title !== undefined && ids.length === 1 && ids[0] === id ? quote(title) : `id:${quote(id)}`;
 }
 
-const TAG_RE = /^[^ \t\r\n()&|!#,[\]"]+$/;
-
 function condition(c: Condition, ctx: SchemaContext): string {
   const field = findField(ctx, c.field);
   if (!field) throw new Error(`Unknown field "${c.field}"`);
   const name = field.alias;
   if (field.type === 'status' && c.op === 'eq' && typeof c.value === 'string') return c.value;
   if (isFlagField(field.name) && c.op === 'eq' && c.value === true) return field.name;
-  if (field.type === 'tags' && c.op === 'contains' && typeof c.value === 'string' && TAG_RE.test(c.value)) return `#${c.value}`;
+  if (field.type === 'tags' && c.op === 'contains' && typeof c.value === 'string' && isTagWord(c.value)) return `#${c.value}`;
   switch (c.op) {
     case 'is_empty':
       return `no ${name}`;

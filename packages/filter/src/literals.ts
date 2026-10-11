@@ -1,0 +1,58 @@
+// [DATA-08] [DATA-38] [FILT-17] Literal and tag syntax (R-03, ADR 071): what a stored value of each
+// type may be, and what a tag may be. Filter owns it because [DATA-38] defines tags by the filter
+// language (`#tag` stops at these characters); core wraps these to throw its own errors.
+import { isIsoDate } from './dates';
+import type { FieldType, SelectOption } from './fields';
+import { STATUS_VALUES } from './fields';
+
+/** [DATA-38] The characters a tag may not contain; the grammar's `TagChar` is the same set (a test checks). */
+const NOT_IN_TAG = /[\s,()&|!#[\]"]/;
+
+/** [DATA-08] "#Work" → "work": trimmed, without leading `#`, lower case. Empty when nothing is left. */
+export const normalizeTag = (tag: string): string => tag.trim().replace(/^#+/, '').toLowerCase();
+
+/** [DATA-38] What's wrong with a tag, or null: "a space", "“&”". A leading `#` is fine (it is normalised away). */
+export function tagProblem(tag: string): string | null {
+  const bad = NOT_IN_TAG.exec(tag.trim().replace(/^#+/, ''))?.[0];
+  if (bad === undefined) return null;
+  return /\s/.test(bad) ? 'a space' : `“${bad}”`;
+}
+
+/** A time of day, `HH:MM` ([DATA-02]). */
+export const isTimeOfDay = (v: unknown): v is string => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+
+/** What a value of each type needs, as the end of "<field> needs …". */
+const NEEDS: Partial<Record<FieldType, string>> = {
+  text: 'text', long_text: 'text', url: 'text', number: 'a number', duration: 'a duration such as 45m or 1h 30m',
+  date: 'a date (YYYY-MM-DD)', timestamp: 'a date (YYYY-MM-DD)', time: 'a time (HH:MM)', boolean: 'true or false',
+  select: 'one of its options', multi_select: 'one of its options', status: 'open or done', tags: 'a tag, lowercase, without a leading "#"',
+};
+
+type Check = (v: unknown, options: readonly SelectOption[]) => boolean;
+const isText: Check = (v) => typeof v === 'string';
+const isOption: Check = (v, options) => typeof v === 'string' && options.some((o) => o.id === v);
+const isDate: Check = (v) => isIsoDate(v);
+
+/** Whether one stored element of a value of each type is valid ([FILT-17]; [DATA-12] options are stored by id). */
+const VALID: Record<FieldType, Check> = {
+  text: isText, long_text: isText, url: isText,
+  number: (v) => typeof v === 'number' && Number.isFinite(v),
+  duration: (v) => typeof v === 'number' && Number.isInteger(v) && v >= 0,
+  date: isDate, timestamp: isDate, time: isTimeOfDay,
+  boolean: (v) => typeof v === 'boolean',
+  status: (v) => (STATUS_VALUES as readonly unknown[]).includes(v),
+  // A stored tag is normalised; older tags with a space ([DATA-38] came later) are still tags.
+  tags: (v) => typeof v === 'string' && v !== '' && normalizeTag(v) === v,
+  select: isOption, multi_select: isOption,
+  parent: () => false,
+};
+
+/** [DATA-38] Whether a stored tag can be written `#tag` in filter text: one word, already normalised. */
+export const isTagWord = (v: string): boolean => v !== '' && normalizeTag(v) === v && tagProblem(v) === null;
+
+/**
+ * What one stored element of a value of `type` needs, or null when it is valid: `literalProblem('number', 'x')`
+ * is "a number". Callers name the field: "Estimate needs a number." (core) or "estimate needs …" (filters).
+ */
+export const literalProblem = (type: FieldType, v: unknown, options: readonly SelectOption[] = []): string | null =>
+  VALID[type](v, options) ? null : (NEEDS[type] ?? 'a value it can hold');

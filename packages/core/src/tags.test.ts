@@ -5,7 +5,7 @@ import type { CommandContext, CommandEvent } from './commands/registry';
 import { UndoStack } from './commands/undo';
 import { loadSchema } from './query';
 import { deleteTagTx, renameTagTx, splitTags, tagUsage, viewsMentioningTag } from './tags';
-import { addTagTx, deleteTaskTx, inTx, tagProblem, tagsOf, taskTagId } from './tasks';
+import { addTagTx, deleteTaskTx, inTx, tagsOf, taskTagId } from './tasks';
 import { createTestCore, type TestCore } from './testing';
 import { createViewTx, ensureBuiltinViews } from './views';
 
@@ -27,12 +27,7 @@ function commands(t: TestCore) {
 
 describe('what a tag may contain', () => {
   it('[DATA-38] a tag is one word: no space, comma, bracket, & | ! # or quote', async () => {
-    expect(tagProblem('work')).toBeNull();
-    expect(tagProblem('#Deep-Work')).toBeNull();
-    expect(tagProblem('a.b/c:d_é')).toBeNull();
-    expect(tagProblem('deep work')).toBe('a space');
-    for (const c of [',', '(', ')', '&', '|', '!', '#', '[', ']', '"']) expect(tagProblem(`a${c}b`)).toBe(`“${c}”`);
-
+    // What a tag may contain is filter's (`literals.test.ts`); here, that core refuses it.
     const t = createTestCore();
     const id = await t.task({ title: 'x' });
     await expect(inTx(t.ctx, (tx) => addTagTx(tx, t.ctx, id, 'deep work'))).rejects.toThrow('A tag can’t contain a space.');

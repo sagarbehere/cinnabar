@@ -3,8 +3,8 @@ import {
   isAll, isAny, isCondition, isNot, isRelRange, isRelValue, isSql, isUnder, NAMED_REL_DATES,
   type Condition, type Filter, type Literal, type Value,
 } from './ast';
-import { isIsoDate } from './dates';
-import { findField, isMultiValue, OPS_BY_TYPE, STATUS_VALUES, tasksViewColumns, type FieldInfo, type SchemaContext } from './fields';
+import { findField, isMultiValue, OPS_BY_TYPE, tasksViewColumns, type FieldInfo, type SchemaContext } from './fields';
+import { literalProblem } from './literals';
 import { scanSql, sqlNames, type SqlToken } from './sql';
 
 export interface FilterIssue {
@@ -79,37 +79,11 @@ const rangeOk = (rel: Exclude<Value, Literal | Literal[]>['rel']) =>
   ('pastDays' in rel && Number.isInteger(rel.pastDays) && rel.pastDays >= 0);
 
 function elementProblem(field: FieldInfo, v: Literal): string | null {
-  switch (field.type) {
-    case 'text':
-    case 'long_text':
-    case 'url':
-      return typeof v === 'string' ? null : `${field.alias} needs text.`;
-    case 'number':
-      return typeof v === 'number' && Number.isFinite(v) ? null : `${field.alias} needs a number.`;
-    case 'duration':
-      return typeof v === 'number' && Number.isInteger(v) && v >= 0 ? null : `${field.alias} needs a duration such as 45m or 1h 30m.`;
-    case 'date':
-    case 'timestamp':
-      return isIsoDate(v) ? null : `${field.alias} needs a date (YYYY-MM-DD) or a relative date.`;
-    case 'time':
-      return typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? null : `${field.alias} needs a time (HH:MM).`;
-    case 'boolean':
-      return typeof v === 'boolean' ? null : `${field.alias} needs true or false.`;
-    case 'status':
-      return (STATUS_VALUES as readonly Literal[]).includes(v) ? null : `Status is open or done.`;
-    case 'tags':
-      // [DATA-08] lowercase, no leading "#", no surrounding whitespace.
-      return typeof v === 'string' && v !== '' && v === v.trim() && !v.startsWith('#') && v === v.toLowerCase()
-        ? null
-        : `Tags are lowercase, without a leading "#".`;
-    case 'select':
-    case 'multi_select': {
-      const options = field.property?.options ?? [];
-      return typeof v === 'string' && options.some((o) => o.id === v) ? null : `Unknown option for ${field.alias}.`;
-    }
-    case 'parent':
-      return `${field.alias} only supports "no" and "has".`;
-  }
+  if (field.type === 'parent') return `${field.alias} only supports "no" and "has".`;
+  const needs = literalProblem(field.type, v, field.property?.options ?? []);
+  if (!needs) return null;
+  // A filter may also compare a date with a relative one (today, next 7d), checked before it gets here.
+  return `${field.alias} needs ${needs}${field.type === 'date' || field.type === 'timestamp' ? ' or a relative date' : ''}.`;
 }
 
 // ---------------------------------------------------------------------------

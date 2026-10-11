@@ -10,7 +10,7 @@ import { exportData } from '../export';
 import { setInheritedTx, setWeekStartTx } from '../settings';
 import {
   completeTaskTx, createTaskTx, deleteTaskTx, indentTx, moveTaskTx, openDescendantIds, outdentTx, planListDrop, reopenTaskTx, setFlagTx,
-  normalizeTag, setPropertyTx, setTagsTx, tagsOf, updateTaskTx, type DropPlacement, type Position,
+  normalizeTagOrThrow, setPropertyTx, setTagsTx, tagsOf, updateTaskTx, type DropPlacement, type Position,
 } from '../tasks';
 import { descendantIds, getTask, queryTasks } from '../query';
 import { editTaskInRowTx, quickTaskFields, type QuickValues, type RowEdit } from '../quick-entry';
@@ -292,7 +292,7 @@ export function createDefaultRegistry(): CommandRegistry {
           return;
         }
         // [CMD-25] Add the tag to all, or remove it from all when every one has it; leave the rest.
-        const tag = normalizeTag(args.toggle);
+        const tag = normalizeTagOrThrow(args.toggle);
         const current = new Map<string, string[]>();
         for (const t of ctx.selection) current.set(t, await tagsOf(ctx.core, t));
         const allHave = [...current.values()].every((tags) => tags.includes(tag));
@@ -514,7 +514,7 @@ export function createDefaultRegistry(): CommandRegistry {
     palette: false,
     // [UI-65] On every task that has it; into an existing tag, it merges.
     run: async (ctx, { from, to }) => {
-      const label = `Renamed #${from} to #${normalizeTag(to)} · ${await taskCount(ctx, from)}`;
+      const label = `Renamed #${from} to #${normalizeTagOrThrow(to)} · ${await taskCount(ctx, from)}`;
       await undoable(ctx, label, (tx) => renameTagTx(tx, ctx.core, from, to));
     },
   });

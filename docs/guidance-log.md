@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-11: ADR 071 unit 2, literal and tag syntax in one place
+
+- **Issue:** what a value of each type may be was checked twice (core's `encodePropertyValue`, filter's `elementProblem`) with different words, a time regex twice, and tags normalised five ways, two of them exported `normalizeTag`s that disagreed on `##` (R-03).
+  - **Class:** the same rule implemented in two layers because each needed it and neither owned it.
+  - **Guidance change:** filter owns it (`literals.ts`), core wraps it to throw; the grammar's own tag-character class is held to `tagProblem` by a property test, since a grammar can't import a function. While moving it, my text replace also rewrote the wrapper's own body into a call to itself (an infinite recursion the unit tests caught at once). Habit: when renaming a function whose body calls the old name, edit the body by hand, not by a replace-all.
+- **Commit:** this unit's commit (ADR 071 unit 2).
+
 ## 2026-10-11: ADR 071 unit 1, one duration reader and writer
 
 - **Issue:** the filter couldn't read the duration the app shows (`estimate < 1h 30m` failed), because the grammar had its own duration rule and the filter text writer its own format (`1h30m`), beside core's `formatMinutes`, ui's `formatDuration` and the rule editor's `90m` (R-02, Q2).

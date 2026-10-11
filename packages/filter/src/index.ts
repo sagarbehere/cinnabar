@@ -6,6 +6,7 @@ export * from './dates';
 export * from './durations';
 export * from './evaluate';
 export * from './fields';
+export * from './literals';
 export * from './format';
 export * from './invert';
 export * from './parse';

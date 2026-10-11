@@ -190,7 +190,7 @@ describe('custom properties', () => {
   it('validates values by property type', async () => {
     const t = await testCore();
     await addMockProperties(t);
-    await expect(t.task({ title: 'x', props: { estimate: 1.5 } })).rejects.toThrow(/whole number of minutes/);
+    await expect(t.task({ title: 'x', props: { estimate: 1.5 } })).rejects.toThrow(/Estimate needs a duration such as 45m or 1h 30m/);
     await expect(t.task({ title: 'x', props: { nope: 1 } })).rejects.toThrow(/no property "nope"/);
   });
 });

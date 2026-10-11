@@ -1,10 +1,10 @@
 // [CMD-36]–[CMD-40] Quick entry (ADR 039): tags, dates and properties typed or dictated with a new
 // task's title. Pure: text in, title + fields + spans out. One parser for every device.
-import { builtinName, DATE_FIELDS, FLAG_FIELDS, isDateField, isFlagField, parseDuration } from '@cinnabar/filter';
+import { builtinName, DATE_FIELDS, FLAG_FIELDS, isDateField, isFlagField, normalizeTag, parseDuration, tagProblem } from '@cinnabar/filter';
 import type { CoreContext } from './context';
 import { parseDatePhrase } from './dates';
 import { getTask, type PropertyDef, type Schema } from './query';
-import { setFlagTx, setPropertyTx, setTagsTx, tagProblem, tagsOf, updateTaskTx, type NewTask, type TaskPatch } from './tasks';
+import { setFlagTx, setPropertyTx, setTagsTx, tagsOf, updateTaskTx, type NewTask, type TaskPatch } from './tasks';
 import type { Tx } from './tx';
 
 /** A field quick entry can set: the built-ins and every custom property ([CMD-37]). */
@@ -131,7 +131,7 @@ export function parseQuickEntry(text: string, ctx: QuickEntryContext): QuickEntr
         });
       case 'tags':
         return tryLengths(1, () => {
-          const w = (tokens[i] as Token).word.replace(/^#/, '');
+          const w = normalizeTag((tokens[i] as Token).word);
           return w && !tagProblem(w) ? w : undefined;
         });
       case 'yes':
@@ -188,7 +188,7 @@ export function parseQuickEntry(text: string, ctx: QuickEntryContext): QuickEntr
   for (let i = 0; i < tokens.length; ) {
     const t = tokens[i] as Token;
     if (t.word.startsWith('#') && !isLiteral(i, i + 1)) {
-      const tag = t.word.slice(1);
+      const tag = normalizeTag(t.word);
       if (tag && !tagProblem(tag)) {
         markers.push({ i, j: i + 1, field: 'tags', value: tag, counts: true });
         i++;

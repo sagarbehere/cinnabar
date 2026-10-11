@@ -1,6 +1,7 @@
 // [CMD-34] The tag picker's list for what's typed (ADR 038): existing tags first, best match
 // first, "Create" last; several words become one "Add" item.
-import { splitTags, tagProblem } from '@cinnabar/core';
+import { splitTags } from '@cinnabar/core';
+import { tagProblem } from '@cinnabar/filter';
 
 /** An item of the picker (the shape of PickerDialog's `PickerItem`). */
 interface PickerItem {

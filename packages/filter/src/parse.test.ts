@@ -117,7 +117,7 @@ describe('validation', () => {
     expect(validateFilter({ field: 'tags', op: 'contains', value: 'Work' }, schema)[0]?.message).toMatch(/lowercase/);
     expect(validateFilter({ field: 'tags', op: 'contains', value: 'deep work' }, schema)).toEqual([]);
     expect(validateFilter({ field: 'tags', op: 'contains', value: '#work' }, schema)[0]?.message).toMatch(/leading/);
-    expect(validateFilter({ field: 'priority', op: 'eq', value: 'o-nope' }, schema)[0]?.message).toMatch(/Unknown option/);
+    expect(validateFilter({ field: 'priority', op: 'eq', value: 'o-nope' }, schema)[0]?.message).toBe('priority needs one of its options.');
     expect(validateFilter({ any: [] }, schema)[0]?.message).toMatch(/at least one/);
   });
 });

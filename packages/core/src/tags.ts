@@ -1,14 +1,14 @@
 // Tags as a set: what a tag may contain, and renaming, merging and deleting a tag on every task
 // that has it (ADR 038). Adding and removing a tag on one task is in tasks.ts.
-import { isAll, isAny, isCondition, isNot, type Filter } from '@cinnabar/filter';
+import { isAll, isAny, isCondition, isNot, type Filter, normalizeTag } from '@cinnabar/filter';
 import type { CoreContext } from './context';
-import { addTagTx, normalizeTag, taskTagId } from './tasks';
+import { addTagTx, normalizeTagOrThrow, taskTagId } from './tasks';
 import type { Tx } from './tx';
 import { loadViews, type View } from './views';
 
 /** [CMD-34] The tags typed in the picker: a space or a comma separates them; a leading `#` is dropped. */
 export function splitTags(text: string): string[] {
-  return text.split(/[\s,]+/).map((w) => w.replace(/^#+/, '').toLowerCase()).filter((w) => w !== '');
+  return text.split(/[\s,]+/).map(normalizeTag).filter((w) => w !== '');
 }
 
 /** [UI-65] One tag in Settings → Tags: the tasks outside the Trash that have it, and how many are done. */
@@ -60,7 +60,7 @@ async function tasksWithTag(ctx: CoreContext, tag: string): Promise<string[]> {
  * existing tag merges them: each task ends up with that tag once. Views are left alone.
  */
 export async function renameTagTx(tx: Tx, ctx: CoreContext, from: string, to: string): Promise<void> {
-  const next = normalizeTag(to);
+  const next = normalizeTagOrThrow(to);
   if (next === from) return;
   for (const id of await tasksWithTag(ctx, from)) {
     await addTagTx(tx, ctx, id, next); // [DATA-38] checked there

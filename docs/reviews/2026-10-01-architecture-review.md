@@ -194,6 +194,7 @@ Severity: **structural** = will spread or block Phase 4; **debt**; **minor**.
   3. Keep the grammar's `TagChar`, with a test that it agrees.
 - **Spec/ADR:** none.
 - **Tests:** [DATA-38] property test: `tagProblem(t) === null` ⇔ `parseFilter('#'+t)` parses ⇔ formatting gives `#t`. A shared table of accepted and rejected values per type.
+- **Status:** done, 2026-10-11 (ADR 071 unit 2): `packages/filter/src/literals.ts` holds `literalProblem` (one table of checks and of what each type needs), `tagProblem`, `normalizeTag` (strips every leading `#`), `isTagWord`, `isTimeOfDay`; core's `encodePropertyValue`, `normalizeTag` (now `normalizeTagOrThrow`), `tagProblem`, `TIME_RE` and filter's `elementProblem` and own `normalizeTag`/`TAG_RE` use them; the hand normalisations in `tags.ts`, quick entry and the rule editor too. Tests: `literals.test.ts` ([DATA-38] property test against the grammar, a [FILT-17] table). One wording for each type now ("Estimate needs a duration such as 45m or 1h 30m", "priority needs one of its options").
 
 #### R-04 "Today", local dates, weekdays and date formats are computed in many places, and one bypasses the clock
 - **Severity:** structural (ADR 035's home timezone; the agent runs on a UTC server).
