@@ -5,7 +5,6 @@ import type { RowEdit } from '@cinnabar/core';
 import { nextTick, ref, watch } from 'vue';
 import type { Chip as ChipData } from '../logic/format';
 import type { OwnTint, QuickContext } from '../logic/quick-entry';
-import { DEFAULT_WEEK_START } from '@cinnabar/filter';
 import Checkbox from './Checkbox.vue';
 import Chip from './Chip.vue';
 import DisclosureChevron from './DisclosureChevron.vue';
@@ -27,7 +26,7 @@ const props = defineProps<{
   editing: boolean;
   /** [UI-70] While editing: the task's own fields, as tints. */
   own?: readonly OwnTint[] | undefined;
-  /** [CMD-44] What quick entry needs: the properties, existing tags, today and the week start. */
+  /** [CMD-44] What quick entry needs: the properties, existing tags, today and the week start; the row edits only with it. */
   quick?: QuickContext | undefined;
   dimmed: boolean;
   /** [UI-54] The row above / below is selected too: join into one block. */
@@ -133,17 +132,14 @@ function onEditKey(e: KeyboardEvent) {
     <!-- [UI-56] The title and what follows it; in a narrow list the chips wrap under the title. -->
     <span class="body">
       <!-- Clicks inside the editor edit text; they don't select, open or drag the row. -->
-      <span v-if="editing" class="editing" @click.stop @dblclick.stop @pointerdown.stop @focusout="finish('blur')">
+      <span v-if="editing && quick" class="editing" @click.stop @dblclick.stop @pointerdown.stop @focusout="finish('blur')">
         <EntryField
           ref="field"
           v-model="draft"
           label="Title"
           :saved="saved"
           :own="own ?? []"
-          :properties="quick?.properties ?? []"
-          :tags="quick?.tags ?? []"
-          :today="quick?.today ?? ''"
-          :week-start="quick?.weekStart ?? DEFAULT_WEEK_START"
+          v-bind="quick"
           @keydown="onEditKey"
         />
       </span>
