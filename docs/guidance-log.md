@@ -25,6 +25,10 @@ Read this file when a session starts. The reviewer before each push checks that 
 - **Issue:** first wiring of the flagged property: Settings listed it but clicking it did nothing, and the store's next-selection and free-key code still read only the valid properties. The E2E test caught the click; reading the store's other `s.properties` uses found the rest.
   - **Class:** a set split in two (valid, flagged) where some readers need the union, and each reader left to choose.
   - **Guidance change:** `allProperties(schema)` names the union, documented in the map; when splitting a collection, list every reader (`grep` the field) and decide for each which half it needs.
+  - **Then:** review F1 found one more reader I'd missed (`createPropertyTx`'s last order key), though I had grepped: I grepped `s.properties` in the store, not `schema.properties` in core. The habit above, done for every package, not only the file at hand.
+- **Issue:** twice this session I started the reviewer in the same step as the commit (R-01b's docs commit, which then failed; R-06's, which landed first by luck).
+  - **Class:** the known one (the R-46/R-23 entry: start the reviewer only after `git log` shows the commit), broken because both calls fit in one step.
+  - **Guidance change:** **proposal to the owner:** `review:record` could refuse a result whose reviewed head (the reviewer writes `git rev-parse HEAD` into its result) isn't the head being recorded, so a review of the wrong tree can't be recorded. Meanwhile: commit, check `git log`, then start the reviewer, in separate steps.
 - **Issue:** `view-fields.ts` first imported `View` from `views.ts`, which imports it: a cycle `arch:check` refused.
   - **Class:** none new: the check did its job.
   - **Guidance change:** none; the module names the shape it reads.

@@ -448,7 +448,7 @@ export async function createPropertyTx(tx: Tx, ctx: CoreContext, schema: Schema,
   if (problem) throw new CoreError(`“${p.key}” can’t be a property key. ${problem}`);
   if (allProperties(schema).some((x) => x.key === p.key)) throw new CoreError(`A property with key "${p.key}" already exists.`);
   const options = (p.options ?? []).map((o) => ({ id: ctx.ids(), label: o.label, ...(o.color ? { color: o.color } : {}) }));
-  const last = schema.properties.at(-1)?.order_key ?? null;
+  const last = allProperties(schema).at(-1)?.order_key ?? null;
   return tx.insert('property_def', {
     key: p.key, name: p.name, type: p.type, options: JSON.stringify(options), default_value: null,
     show_as_chip: p.showAsChip ? 1 : 0, order_key: generateKeyBetween(last, null),

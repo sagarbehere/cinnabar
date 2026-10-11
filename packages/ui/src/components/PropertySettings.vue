@@ -30,6 +30,8 @@ export interface TypePreview {
 
 // [PROP-04] Key, type and deletion are locked; [PROP-17] inheritance is the user's choice where it means something.
 const BUILTIN = builtinPropertyRows();
+/** [PROP-22] */
+const RESERVED_KEY = 'The app now uses this key; give it a new one';
 const TYPES: [string, string][] = [
   ['text', 'Text'], ['long_text', 'Long text'], ['number', 'Number'], ['duration', 'Duration'], ['date', 'Date'],
   ['boolean', 'Checkbox'], ['select', 'Select, ordered'], ['multi_select', 'Multi-select'], ['url', 'Link'],
@@ -142,7 +144,7 @@ function onType(e: Event) {
         :aria-current="p.key === selectedKey ? 'true' : undefined"
         @click="emit('select', p.key)"
       >
-        <span>{{ p.name }}</span><span v-if="p.problem" class="error" title="The app now uses this key; give it a new one">●</span><span class="type">{{ typeLabel(p.type).split(',')[0]?.toLowerCase() }}</span>
+        <span>{{ p.name }}</span><span v-if="p.problem" class="error" role="img" :aria-label="RESERVED_KEY" :title="RESERVED_KEY">●</span><span class="type">{{ typeLabel(p.type).split(',')[0]?.toLowerCase() }}</span>
       </button>
       <button type="button" class="new" @click="emit('create')"><Icon name="plus" :size="16" />New property</button>
       <div class="section">Built-in</div>
@@ -171,7 +173,7 @@ function onType(e: Event) {
           <span>Key in filters</span>
           <input v-model="key" class="mono" @focus="typing = 'key'" @blur="(typing = null), commitKey()" @keydown.enter="commitKey" />
           <small v-if="keyError" class="error">{{ keyError }}</small>
-          <small v-else-if="selected.problem" class="error">The app now uses this key; give it a new one. {{ selected.problem }}</small>
+          <small v-else-if="selected.problem" class="error">{{ RESERVED_KEY }}. {{ selected.problem }}</small>
         </label>
         <label class="field">
           <span>Type</span>

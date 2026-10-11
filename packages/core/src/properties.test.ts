@@ -6,7 +6,7 @@ import {
 import { getTask, queryTasks } from './query';
 import { createPropertyTx, inTx } from './tasks';
 import { addMockProperties, createTestCore, optionId, storedRows, type TestCore } from './testing';
-import { createViewTx, getView, loadViews, viewNeedsRepair } from './views';
+import { createViewTx, getView, loadViews, viewNeedsRepair, viewProblems } from './views';
 
 async function setup() {
   const t = createTestCore();
@@ -103,7 +103,7 @@ describe('a key the app now reserves ([PROP-22], ADR 069)', () => {
     expect(s.properties.map((x) => x.key)).not.toContain('deleted_at');
     expect(s.flagged).toEqual([expect.objectContaining({ key: 'deleted_at', problem: '“deleted_at” is a name the app uses.' })]);
     expect((await getTask(t.ctx, s, a))?.deleted_at).toBeNull(); // the built-in column, not the property's value
-    expect(viewNeedsRepair(s, await getView(t.ctx, viewId))).toBe(true);
+    expect(viewProblems(s, await getView(t.ctx, viewId))).toContain('Uses “deleted_at”, a key the app now reserves: rename it in Settings → Properties.');
 
     await inTx(t.ctx, (tx) => renamePropertyKeyTx(tx, t.ctx, s, 'deleted_at', 'removed_on'));
     s = await t.schema();

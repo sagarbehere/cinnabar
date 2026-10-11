@@ -1,6 +1,6 @@
 // Reading: property definitions, filter contexts and tasks_v queries.
 import {
-  compileFilter, findField, isValidPropertyKey, keyProblem, MATCH_ALL,
+  compileFilter, findField, keyProblem, MATCH_ALL,
   type CompileContext, type DateField, type Filter, type FilterProperty, type InvertContext, type SchemaContext, type TaskRow,
 } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
@@ -69,11 +69,9 @@ export type TaskState = 'open' | 'done' | 'trash' | 'gone';
 export async function loadSchema(ctx: CoreContext): Promise<Schema> {
   const all = await loadProperties(ctx);
   // [PROP-22] Checked, not trusted: sync and import can store any key (ADR 069).
-  const properties = all.filter((p) => isValidPropertyKey(p.key));
-  const flagged = all.flatMap((p) => {
-    const problem = keyProblem(p.key);
-    return problem ? [{ ...p, problem }] : [];
-  });
+  const checked = all.map((p) => ({ p, problem: keyProblem(p.key) }));
+  const properties = checked.flatMap(({ p, problem }) => (problem ? [] : [p]));
+  const flagged = checked.flatMap(({ p, problem }) => (problem ? [{ ...p, problem }] : []));
   const titles = (await ctx.storage.query({ sql: 'SELECT id, title FROM task WHERE isDeleted IS NOT 1', params: [] })) as {
     id: string;
     title: string;
