@@ -1,5 +1,5 @@
 // Task mutations. Each writes into a Tx so a command can combine several into one undo step.
-import { isFlagField, isIsoDate, isTimeOfDay, keyProblem, literalProblem, normalizeTag, STATUS_VALUES, tagProblem, type DateField, type FlagField } from '@cinnabar/filter';
+import { isFlagField, isIsoDate, keyProblem, literalProblem, normalizeTag, STATUS_VALUES, tagProblem, type DateField, type FlagField } from '@cinnabar/filter';
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
 import { generateKeyBetween } from 'fractional-indexing';
 import { CoreError, type CoreContext } from './context';
@@ -30,7 +30,6 @@ export interface NewTask extends TaskPatch {
 // ---------------------------------------------------------------------------
 // Validation ([DATA-02], [DATA-05], [DATA-06], [DATA-08], [DATA-10])
 
-
 function validatePatch(patch: TaskPatch): Row {
   const out: Row = {};
   for (const [field, raw] of Object.entries(patch) as [TaskField, string | null | undefined][]) {
@@ -52,7 +51,7 @@ function validatePatch(patch: TaskPatch): Row {
         out[field] = v;
         break;
       case 'do_time':
-        if (v !== null && !isTimeOfDay(v)) throw new CoreError('The time must be HH:MM.');
+        if (v !== null && literalProblem('time', v)) throw new CoreError(`The do time needs ${literalProblem('time', v)}.`);
         out.do_time = v;
         break;
       case 'notes':

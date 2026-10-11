@@ -95,8 +95,6 @@ function resolveTitle(title: string, ctx: SchemaContext, loc: PeggyLocation): st
   return ids[0] as string;
 }
 
-/** [DATA-08] `#Work` → `work`. */
-
 function resolveValue(raw: RawValue, field: FieldInfo, op: Op, loc: PeggyLocation): Value {
   if (raw.kind === 'range') return { rel: raw.rel };
   if (raw.kind === 'list') return raw.items.map((item) => resolveLiteral(item, field, loc)) as Literal[];

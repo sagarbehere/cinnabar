@@ -2,7 +2,7 @@
 // [UI-65] Settings → Tags: every tag and a panel for the selected one, like Settings → Views
 // ([UI-58]). Rename (into an existing tag: merge), delete, and show its tasks (ADR 038).
 import { plural } from '@cinnabar/core';
-import { tagProblem } from '@cinnabar/filter';
+import { normalizeTag, tagProblem } from '@cinnabar/filter';
 import { computed, nextTick, ref, watch } from 'vue';
 import Icon from './Icon.vue';
 
@@ -37,7 +37,7 @@ watch(() => current.value?.tag, (t) => {
   draft.value = t ?? '';
   confirming.value = false;
 }, { immediate: true });
-const target = computed(() => draft.value.trim().replace(/^#+/, '').toLowerCase());
+const target = computed(() => normalizeTag(draft.value));
 /** Renaming into another existing tag merges them. */
 const mergesInto = computed(() => (target.value !== current.value?.tag && props.tags.some((t) => t.tag === target.value) ? target.value : null));
 const canRename = computed(() => target.value !== '' && target.value !== current.value?.tag);
