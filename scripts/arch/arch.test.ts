@@ -171,9 +171,11 @@ describe('ownership signatures (ADR 046)', () => {
     const text = [
       "await tx.update('task', t, { purged_at: at });", "const back = { isDeleted: 0, deleted_at: null };", // caught: a partial write
       "sql: 'SELECT id FROM task WHERE purged_at IS NULL'", "state: t.purged_at ? 'gone' : 'live',", // caught: a hand-made read
+      "sql: 'SELECT id FROM task t WHERE t.isDeleted IS NOT 1'", "rows.filter((r) => r.isDeleted !== 1)", "WHERE isDeleted = 1", // caught: a hand-made liveness test, on any table (review F2)
       'const rows = query<{ id: string; deleted_at: string | null }>(q);', "sql: 'SELECT id, deleted_at FROM task'", "x.deleted_at === y.deleted_at", // let through
+      "tx.insert('view', { name, isDeleted: 0 });", "if (c === 'isDeleted') v = 0;", // let through: a write of isDeleted, a column name
     ].join('\n');
-    expect(scanFile('packages/core/src/operations/trash.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
+    expect(scanFile('packages/core/src/operations/trash.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5, 6, 7]);
     expect(scanFile('packages/core/src/lifecycle.ts', text, sig).hits).toEqual([]);
     expect(scanFile('packages/storage/src/schema.ts', "    deleted_at: 'text',", sig).hits).toEqual([]);
   });

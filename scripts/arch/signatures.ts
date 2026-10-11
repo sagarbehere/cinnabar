@@ -132,8 +132,8 @@ export const SIGNATURES: Signature[] = [
     allowed: ['packages/core/src/lifecycle.ts'], owner: 'trashed / purged / revived / removedForGood in packages/core/src/lifecycle.ts',
   },
   {
-    id: 'lifecycle-read', pattern: /\bpurged_at\s+IS\b|\.purged_at\s*(\?|!=|==)/, scope: ['packages/core/src/**/*.ts', 'apps/*/src/**/*.{ts,vue}'],
-    allowed: ['packages/core/src/lifecycle.ts'], owner: 'taskIs / lifecycleOf in packages/core/src/lifecycle.ts',
+    id: 'lifecycle-read', pattern: /\bpurged_at\s+IS\b|\.purged_at\s*(\?|!=|==)|\bisDeleted\s*(IS(\s+NOT)?\b|!==?|===?|=)\s*\d/, scope: ['packages/core/src/**/*.ts', 'apps/*/src/**/*.{ts,vue}'],
+    allowed: ['packages/core/src/lifecycle.ts'], owner: 'taskIs / lifecycleOf / notDeleted / isLiveRow in packages/core/src/lifecycle.ts',
   },
   { id: 'hand-written-plural', pattern: /[!=]==?\s*1\s*\?\s*(''|'s'|"")\s*:\s*('s'|''|"s")/, scope: PRODUCT, allowed: ['packages/core/src/plural.ts'], owner: 'plural() in packages/core/src/plural.ts' },
   { id: 'iso-date-regex', pattern: /\\d\{4\}-\\d\{2\}-\\d\{2\}/, scope: PRODUCT, allowed: ['packages/filter/src/dates.ts'], owner: 'isIsoDate in packages/filter/src/dates.ts' },

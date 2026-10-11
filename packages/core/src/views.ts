@@ -5,6 +5,7 @@ import {
 } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
+import { notDeleted } from './lifecycle';
 import { blankTaskRow, dropPreview, newTaskPlan, planViewRules, ruleProblems, type DropRule } from './drop-rules';
 import { decodeJson, decodeTaskRow, withTasksView, type Schema, type TaskState } from './query';
 import {
@@ -152,12 +153,12 @@ export function decodeView(r: Row): View {
 }
 
 export async function loadViews(ctx: CoreContext): Promise<View[]> {
-  const rows = await ctx.storage.query({ sql: 'SELECT * FROM view WHERE isDeleted IS NOT 1 ORDER BY order_key, id', params: [] });
+  const rows = await ctx.storage.query({ sql: `SELECT * FROM view WHERE ${notDeleted()} ORDER BY order_key, id`, params: [] });
   return rows.map(decodeView);
 }
 
 export async function getView(ctx: CoreContext, id: string): Promise<View> {
-  const [row] = await ctx.storage.query({ sql: 'SELECT * FROM view WHERE id = ? AND isDeleted IS NOT 1', params: [id] });
+  const [row] = await ctx.storage.query({ sql: `SELECT * FROM view WHERE id = ? AND ${notDeleted()}`, params: [id] });
   if (!row) throw new CoreError('That view doesn’t exist.');
   return decodeView(row);
 }
@@ -170,7 +171,7 @@ export async function getView(ctx: CoreContext, id: string): Promise<View> {
 export async function retireOldBuiltinViews(ctx: CoreContext): Promise<number> {
   const ids = BUILTIN_VIEWS.map((s) => builtinViewId(ctx, s.key));
   const rows = await ctx.storage.query<{ id: string }>({
-    sql: `SELECT id FROM view WHERE is_builtin = 1 AND isDeleted IS NOT 1 AND id NOT IN (${ids.map(() => '?').join(', ')})`,
+    sql: `SELECT id FROM view WHERE is_builtin = 1 AND ${notDeleted()} AND id NOT IN (${ids.map(() => '?').join(', ')})`,
     params: ids,
   });
   if (rows.length) await ctx.storage.mutate(rows.map(({ id }) => ({ type: 'update' as const, table: 'view' as const, id, values: { is_builtin: 0 } })));
@@ -382,7 +383,7 @@ export const viewNeedsRepair = (schema: Schema, view: View) => viewProblems(sche
 
 /** The order key of a new view `id`: after every other (ADR 081). */
 export async function nextViewOrder(ctx: CoreContext, id: string): Promise<string> {
-  const [row] = await ctx.storage.query<{ k: string | null }>({ sql: 'SELECT max(order_key) AS k FROM view WHERE isDeleted IS NOT 1', params: [] });
+  const [row] = await ctx.storage.query<{ k: string | null }>({ sql: `SELECT max(order_key) AS k FROM view WHERE ${notDeleted()}`, params: [] });
   return appendKey(row?.k ?? null, id);
 }
 
@@ -393,7 +394,7 @@ export const nextSidebarGroupOrder = async (ctx: CoreContext, id: string): Promi
 export type SidebarGroupRow = { id: string; name: string; order_key: string } & Record<string, string>;
 
 export async function loadSidebarGroups(ctx: CoreContext): Promise<SidebarGroupRow[]> {
-  return ctx.storage.query<SidebarGroupRow>({ sql: 'SELECT id, name, order_key FROM sidebar_group WHERE isDeleted IS NOT 1 ORDER BY order_key, id', params: [] });
+  return ctx.storage.query<SidebarGroupRow>({ sql: `SELECT id, name, order_key FROM sidebar_group WHERE ${notDeleted()} ORDER BY order_key, id`, params: [] });
 }
 
 /**

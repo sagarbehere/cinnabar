@@ -41,3 +41,13 @@ export function taskIs(state: Lifecycle, alias?: string): string {
   if (state === 'gone') return `${a}purged_at IS NOT NULL`;
   return state === 'trash' ? `${a}isDeleted = 1 AND ${a}purged_at IS NULL` : `${a}isDeleted IS NOT 1 AND ${a}purged_at IS NULL`;
 }
+
+/**
+ * The SQL condition for a row that isn't deleted, in a table without a Trash (views, properties, a
+ * task's tags and values, settings, sidebar groups); `alias` as for `taskIs`. Never for `task`: a
+ * task row that isn't deleted may still be gone for good, so ask `taskIs('live')`.
+ */
+export const notDeleted = (alias?: string): string => `${alias ? `${alias}.` : ''}isDeleted IS NOT 1`;
+
+/** Whether a row of `table` (as stored or exported) is live: a task by `lifecycleOf`, any other row by `isDeleted`. */
+export const isLiveRow = (table: TableName, row: Row): boolean => (WITH_TRASH.has(table) ? lifecycleOf(row) === 'live' : row.isDeleted !== 1);

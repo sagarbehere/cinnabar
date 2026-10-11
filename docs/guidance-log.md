@@ -25,7 +25,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 - **Issue:** my first `lifecycle-write` pattern (`\s*:\s*(?!string\b)`) flagged the type `deleted_at: string | null`: the lookahead let `\s*` give back the space and then passed. The signature's own let-through test caught it.
   - **Class:** a negative lookahead after a quantifier that can backtrack.
   - **Guidance change:** none new (the let-through test is the guard, ADR 046). Habit: put a negative lookahead right after a fixed character (`:(?!\s*string)`), never after `\s*`.
-- **Commit:** this unit's commit (ADR 082).
+- **Issue:** the review (F1) found three task readers I had missed (`tagUsage`, `propertyUsage`, `inheritedValue`), all spelt `t.isDeleted IS NOT 1` in a join. I had searched for the class by the lines that name `FROM task`, so aliased predicates fell through; and the `lifecycle-read` signature I added saw only `purged_at`, so it couldn't catch them either (F2). F3: the import's counts tested `isDeleted` on the file's rows.
+  - **Class:** a search for a class by its usual spelling instead of by what it does (the R-15 unit 5 entry's habit, for a search this time); and a guard narrower than the class.
+  - **Guidance change:** every "not deleted" in core, on any table, comes from `lifecycle.ts` (`taskIs`, `notDeleted`, `isLiveRow`), so the signature can flag any raw `isDeleted` or `purged_at` test, with let-through cases; the mixed-row test covers the two counts. Habit: when a class is a predicate on a column, search for the column (`isDeleted`), never for the table around it. The new pattern also missed `IS NOT 1` at first (`IS\b` then `\s*\d`); its test caught that.
+- **Issue:** fixing the test, I wrote a self-comparing assertion again (a ternary that compared a value with itself), an hour after logging the same slip. Caught on reading it back.
+  - **Class:** as in ADR 081's entry: an assertion built by a text rewrite rather than written.
+  - **Guidance change:** none new, but the habit is now stated plainly: never build an assertion by a scripted rewrite; write each `expect` by hand and read it back.
+- **Commit:** this unit's commits (ADR 082; F1–F3 in the follow-up).
 
 ## 2026-10-11: ADR 081, order keys under sync (R-49, OQ-20)
 

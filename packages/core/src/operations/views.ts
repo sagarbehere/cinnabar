@@ -2,7 +2,7 @@
 // caller's transaction, so a command stays one undo step. What a view may be is checked here for
 // every writer: the app's editor, the agent and an import all pass through `checkView`.
 import { CoreError, type CoreContext } from '../context';
-import { taskIs } from '../lifecycle';
+import { notDeleted, taskIs } from '../lifecycle';
 import { seedKeys } from '../ordering';
 import type { Schema } from '../query';
 import type { Tx } from '../tx';
@@ -89,7 +89,7 @@ export async function resetView(tx: Tx, ctx: CoreContext, input: { id: string })
 export async function restoreBuiltinViews(tx: Tx, ctx: CoreContext): Promise<number> {
   const ids = BUILTIN_VIEWS.map((s) => builtinViewId(ctx, s.key));
   const deleted = new Set(
-    (await ctx.storage.query<{ id: string }>({ sql: `SELECT id FROM view WHERE isDeleted = 1 AND id IN (${ids.map(() => '?').join(', ')})`, params: ids })).map((r) => r.id),
+    (await ctx.storage.query<{ id: string }>({ sql: `SELECT id FROM view WHERE NOT (${notDeleted()}) AND id IN (${ids.map(() => '?').join(', ')})`, params: ids })).map((r) => r.id),
   );
   const keys = seedKeys(BUILTIN_VIEWS.length);
   let n = 0;

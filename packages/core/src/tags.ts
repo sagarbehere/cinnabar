@@ -3,7 +3,7 @@
 // adding and removing a tag on one task is in tasks.ts.
 import { isAll, isAny, isCondition, isNot, type Filter, normalizeTag, tagProblem } from '@cinnabar/filter';
 import type { CoreContext } from './context';
-import { taskIs } from './lifecycle';
+import { notDeleted, taskIs } from './lifecycle';
 import { loadViews, type View } from './views';
 
 /** [CMD-34] The tags typed in the picker: a space or a comma separates them; a leading `#` is dropped. */
@@ -66,7 +66,7 @@ export async function tagUsage(ctx: CoreContext): Promise<TagUsage[]> {
   const rows = await ctx.storage.query<{ tag: string; tasks: number; done: number }>({
     sql: `SELECT tt.tag AS tag, count(*) AS tasks, sum(CASE WHEN t.status = 'done' THEN 1 ELSE 0 END) AS done
           FROM task_tag tt JOIN task t ON t.id = tt.task_id
-          WHERE tt.isDeleted IS NOT 1 AND t.isDeleted IS NOT 1
+          WHERE ${notDeleted('tt')} AND ${taskIs('live', 't')}
           GROUP BY tt.tag ORDER BY tt.tag`,
     params: [],
   });
@@ -92,7 +92,7 @@ export async function viewsMentioningTag(ctx: CoreContext, tag: string): Promise
 export async function tasksWithTag(ctx: CoreContext, tag: string): Promise<string[]> {
   const rows = await ctx.storage.query<{ task_id: string }>({
     sql: `SELECT tt.task_id AS task_id FROM task_tag tt JOIN task t ON t.id = tt.task_id
-          WHERE tt.tag = ? AND tt.isDeleted IS NOT 1 AND NOT (${taskIs('gone', 't')})`,
+          WHERE tt.tag = ? AND ${notDeleted('tt')} AND NOT (${taskIs('gone', 't')})`,
     params: [tag],
   });
   return rows.map((r) => r.task_id);

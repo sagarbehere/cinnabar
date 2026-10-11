@@ -4,14 +4,14 @@ import { type Row, type TableName } from '@cinnabar/storage/adapter';
 import { EXPORT_FORMAT, LEGACY_EXPORT_FORMATS } from '../app-info';
 import { CoreError, type CoreContext } from '../context';
 import { SYNCED_TABLES, type ExportFile, type ImportResult } from '../export';
-import { taskIs } from '../lifecycle';
+import { isLiveRow, taskIs } from '../lifecycle';
 import type { Tx } from '../tx';
 
 /** When a row last changed, by the storage's own columns (ADR 057). */
 const stamp = (ctx: CoreContext, r: Row) => String(r[ctx.storage.columns.changed] ?? r[ctx.storage.columns.created] ?? '');
 
-/** [EXP-06] How many rows of a table aren't deleted. */
-const live = (rows: unknown) => (Array.isArray(rows) ? rows.filter((r: Row) => r.isDeleted !== 1).length : 0);
+/** [EXP-06] How many rows of a table in the file are live (ADR 082). */
+const live = (table: TableName, rows: unknown) => (Array.isArray(rows) ? rows.filter((r: Row) => isLiveRow(table, r)).length : 0);
 
 /** A file's row as the values to write: without the id and the columns the storage writes itself (ADR 057). */
 function importedValues(ctx: CoreContext, table: TableName, r: Row): Row {
@@ -82,6 +82,6 @@ export async function importData(tx: Tx, ctx: CoreContext, input: { file: unknow
   }
   const tally: Tally = { inserted: 0, updated: 0, skipped: 0 };
   for (const table of SYNCED_TABLES) await importTable(tx, ctx, { table, rows: data.tables[table] ?? [], mode, tally });
-  const counts = { tasks: live(data.tables.task), views: live(data.tables.view), properties: live(data.tables.property_def) };
+  const counts = { tasks: live('task', data.tables.task), views: live('view', data.tables.view), properties: live('property_def', data.tables.property_def) };
   return { mode, ...tally, counts };
 }

@@ -1,6 +1,7 @@
 // Reading custom properties: usage, new names, values and type-change previews (docs/spec/properties.md).
 // Their writes are operations (`operations/properties.ts`, ADR 077).
 import { CoreError, type CoreContext } from './context';
+import { notDeleted, taskIs } from './lifecycle';
 import { plural, pluralForm } from './plural';
 import { formatValue, parseValue } from './values';
 import { sqlUsesKey, viewUsesKey } from './view-fields';
@@ -35,7 +36,7 @@ export async function propertyUsage(
   const p = propertyByKey(schema, key);
   const values = await ctx.storage.query<{ value: string }>({
     sql: `SELECT tp.value FROM task_prop tp JOIN task t ON t.id = tp.task_id
-          WHERE tp.property_id = ? AND tp.isDeleted IS NOT 1 AND tp.value IS NOT NULL AND t.isDeleted IS NOT 1`,
+          WHERE tp.property_id = ? AND ${notDeleted('tp')} AND tp.value IS NOT NULL AND ${taskIs('live', 't')}`,
     params: [p.id],
   });
   const optionCounts: Record<string, number> = {};
@@ -67,7 +68,7 @@ export const keyTakeoverText = (newKey: string, views: readonly string[]): strin
 
 export async function propertyValues(ctx: CoreContext, p: PropertyDef) {
   return ctx.storage.query<{ id: string; value: string | null }>({
-    sql: 'SELECT id, value FROM task_prop WHERE property_id = ? AND isDeleted IS NOT 1 AND value IS NOT NULL',
+    sql: `SELECT id, value FROM task_prop WHERE property_id = ? AND ${notDeleted()} AND value IS NOT NULL`,
     params: [p.id],
   });
 }

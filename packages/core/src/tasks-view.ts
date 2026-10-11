@@ -4,7 +4,7 @@
 
 import { INHERITABLE_FIELDS, isFlagField } from '@cinnabar/filter';
 import type { StorageColumns } from '@cinnabar/storage/adapter';
-import { taskIs } from './lifecycle';
+import { notDeleted, taskIs } from './lifecycle';
 
 /** What the projection needs to know about a custom property. */
 export interface PropertyColumn {
@@ -41,7 +41,7 @@ function carriedFields(properties: readonly PropertyColumn[], inherited: readonl
     ...INHERITABLE_FIELDS.filter((f) => inheritedSet.has(f)).map((f) => ({ name: f, own: (a: string) => `${a}.${f}` })),
     ...properties.flatMap((p) => (p.inherited ? [{
       name: p.key,
-      own: (a: string) => `(SELECT v.value FROM task_prop v WHERE v.task_id = ${a}.id AND v.property_id = ${literal(p.id)} AND v.isDeleted IS NOT 1)`,
+      own: (a: string) => `(SELECT v.value FROM task_prop v WHERE v.task_id = ${a}.id AND v.property_id = ${literal(p.id)} AND ${notDeleted('v')})`,
     }] : [])),
   ];
 }
@@ -115,7 +115,7 @@ export function tasksViewCtes(properties: readonly PropertyColumn[], o: { inheri
   const carried = carriedFields(properties, o.inherited);
   const carriedIndex = new Map(carried.map((c, i) => [c.name, i]));
   const propJoins = properties.map(
-    (p, i) => `LEFT JOIN task_prop p${i} ON p${i}.task_id = t.id AND p${i}.property_id = ${literal(p.id)} AND p${i}.isDeleted IS NOT 1`,
+    (p, i) => `LEFT JOIN task_prop p${i} ON p${i}.task_id = t.id AND p${i}.property_id = ${literal(p.id)} AND ${notDeleted(`p${i}`)}`,
   );
   const props = propertyColumns(properties, carriedIndex);
   const { created, changed } = o.columns;
@@ -126,7 +126,7 @@ tasks_v AS (
          ${builtinColumns(carriedIndex).join(',\n         ')},
          coalesce(t.created_at, t.${created}) AS created_at, coalesce(t.${changed}, t.${created}) AS updated_at,
          (SELECT coalesce(json_group_array(tag), '[]') FROM (SELECT tag FROM task_tag
-            WHERE task_id = t.id AND isDeleted IS NOT 1 ORDER BY tag)) AS tags,
+            WHERE task_id = t.id AND ${notDeleted()} ORDER BY tag)) AS tags,
          tr.depth, tr.root_id, tr.ancestor_ids,
          (SELECT count(*) FROM task c WHERE c.parent_id = t.id AND ${taskIs('live', 'c')}) AS child_count,
          (SELECT count(*) FROM task c WHERE c.parent_id = t.id AND ${taskIs('live', 'c')} AND c.status = 'open') AS open_child_count,

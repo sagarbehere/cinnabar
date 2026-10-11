@@ -2,13 +2,14 @@
 // one is an operation (`operations/settings.ts`, ADR 077).
 import { BUILTIN_FIELDS, DEFAULT_WEEK_START } from '@cinnabar/filter';
 import type { CoreContext } from './context';
+import { notDeleted } from './lifecycle';
 import type { Tx } from './tx';
 
 export const settingId = (ctx: CoreContext, key: string) => ctx.storage.idFromString(`setting:${key}`);
 
 export async function getSetting<T>(ctx: CoreContext, key: string): Promise<T | undefined> {
   const [row] = await ctx.storage.query<{ value: string | null }>({
-    sql: 'SELECT value FROM setting WHERE id = ? AND isDeleted IS NOT 1',
+    sql: `SELECT value FROM setting WHERE id = ? AND ${notDeleted()}`,
     params: [settingId(ctx, key)],
   });
   return row?.value == null ? undefined : (JSON.parse(row.value) as T);

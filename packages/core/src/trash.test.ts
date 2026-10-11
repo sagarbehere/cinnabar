@@ -5,7 +5,9 @@ import { loadSchema, queryTasks } from './query';
 import { siblingsOf } from './ordering';
 import { addTagTx, deleteTaskTx, inTx, listTrash } from './tasks';
 import { emptyTrash, purgeTask, restoreTask } from './operations/trash';
-import { createTestCore, storedRows, type TestCore } from './testing';
+import { addMockProperties, createTestCore, storedRows, type TestCore } from './testing';
+import { propertyUsage } from './properties';
+import { tagUsage } from './tags';
 import { revert, Tx } from './tx';
 
 const live = async (t: TestCore) => (await queryTasks(t.ctx, await t.schema())).map((r) => r.title).sort();
@@ -127,15 +129,19 @@ describe('the lifecycle set (ADR 082)', () => {
     for (const op of emptied.forward) expect(op.values).toMatchObject({ isDeleted: 1, deleted_at: expect.any(String), purged_at: expect.any(String) });
   });
 
-  it('[DATA-37] a task stored visible and purged at once reads as gone everywhere: no list, no Trash, no export, no sibling', async () => {
+  it('[DATA-37] a task stored visible and purged at once reads as gone everywhere: no list, no Trash, no export, no sibling, no count', async () => {
     const t = createTestCore();
+    await addMockProperties(t);
     const { plan, other } = await tree(t);
-    await inTx(t.ctx, (tx) => tx.update('task', other, { isDeleted: 0, deleted_at: null, purged_at: '2026-09-27T09:00:00.000Z' })); // as two devices left it before ADR 082
-    expect(await live(t)).not.toContain('Other');
+    const mixed = await t.task({ title: 'Mixed', tags: ['errand'], props: { estimate: 30 } });
+    await inTx(t.ctx, (tx) => tx.update('task', mixed, { isDeleted: 0, deleted_at: null, purged_at: '2026-09-27T09:00:00.000Z' })); // as two devices left it before ADR 082
+    expect(await live(t)).not.toContain('Mixed');
     expect(await trashRows(t)).toEqual([]);
-    expect(((await exportData(t.ctx)).tables.task ?? []).map((r) => r.id)).not.toContain(other);
-    expect((await siblingsOf(new Tx(t.ctx), t.ctx, null)).map((s) => s.id)).toEqual([plan]);
-    expect((await loadSchema(t.ctx)).taskState?.(other).state).toBe('gone');
+    expect(((await exportData(t.ctx)).tables.task ?? []).map((r) => r.id)).not.toContain(mixed);
+    expect((await siblingsOf(new Tx(t.ctx), t.ctx, null)).map((s) => s.id).sort()).toEqual([plan, other].sort());
+    expect((await loadSchema(t.ctx)).taskState?.(mixed).state).toBe('gone');
+    expect((await tagUsage(t.ctx)).map((u) => u.tag)).not.toContain('errand'); // Settings → Tags (review F1)
+    expect((await propertyUsage(t.ctx, await t.schema(), 'estimate')).tasks).toBe(0);
   });
 });
 

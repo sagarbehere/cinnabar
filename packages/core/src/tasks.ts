@@ -2,7 +2,7 @@
 import { isFlagField, isIsoDate, literalProblem, normalizeTag, STATUS_VALUES, tagProblem, type DateField, type FlagField } from '@cinnabar/filter';
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
-import { taskIs, trashed } from './lifecycle';
+import { notDeleted, taskIs, trashed } from './lifecycle';
 import { appendKey, taskPositionKey, type Position } from './ordering';
 import { allProperties, descendantIds, type PropertyDef, type Schema } from './query';
 import { inheritedFields } from './settings';
@@ -71,7 +71,7 @@ export function normalizeTagOrThrow(tag: string): string {
 
 /** Whether some task (in the Trash or not) has this tag. */
 export async function tagExists(ctx: CoreContext, tag: string): Promise<boolean> {
-  const rows = await ctx.storage.query<{ n: number }>({ sql: 'SELECT 1 AS n FROM task_tag WHERE tag = ? AND isDeleted IS NOT 1 LIMIT 1', params: [tag] });
+  const rows = await ctx.storage.query<{ n: number }>({ sql: `SELECT 1 AS n FROM task_tag WHERE tag = ? AND ${notDeleted()} LIMIT 1`, params: [tag] });
   return rows.length > 0;
 }
 
@@ -144,7 +144,7 @@ export async function removeTagTx(tx: Tx, ctx: CoreContext, taskId: string, tag:
 
 export async function tagsOf(ctx: CoreContext, taskId: string): Promise<string[]> {
   const rows = (await ctx.storage.query({
-    sql: 'SELECT tag FROM task_tag WHERE task_id = ? AND isDeleted IS NOT 1 ORDER BY tag',
+    sql: `SELECT tag FROM task_tag WHERE task_id = ? AND ${notDeleted()} ORDER BY tag`,
     params: [taskId],
   })) as { tag: string }[];
   return rows.map((r) => r.tag);
@@ -201,7 +201,7 @@ export async function moveTaskTx(tx: Tx, ctx: CoreContext, id: string, parentId:
 async function inheritedFlags(ctx: CoreContext): Promise<{ builtin: string[]; props: string[] }> {
   const builtin = (await inheritedFields(ctx)).filter(isFlagField);
   const props = await ctx.storage.query<{ id: string }>({
-    sql: "SELECT id FROM property_def WHERE isDeleted IS NOT 1 AND type = 'boolean' AND inherited = 1",
+    sql: `SELECT id FROM property_def WHERE ${notDeleted()} AND type = 'boolean' AND inherited = 1`,
     params: [],
   });
   return { builtin, props: props.map((p) => p.id) };
@@ -214,7 +214,7 @@ async function inheritedValue(ctx: CoreContext, id: string, own: string): Promis
             SELECT t.id, t.parent_id, ${own}, 0 FROM task t WHERE t.id = ?
             UNION ALL
             SELECT t.id, t.parent_id, ${own}, up.n + 1 FROM up JOIN task t ON t.id = up.parent_id
-              WHERE up.v IS NULL AND up.n < 256 AND t.isDeleted IS NOT 1
+              WHERE up.v IS NULL AND up.n < 256 AND ${taskIs('live', 't')}
           ) SELECT v FROM up WHERE v IS NOT NULL ORDER BY n LIMIT 1`,
     params: [id],
   });
@@ -230,7 +230,7 @@ async function rebasedFlags(ctx: CoreContext, id: string, parentId: string | nul
   const { builtin, props } = await inheritedFlags(ctx);
   const task: Row = {};
   const propValues: [string, SqlValue][] = [];
-  const propOwn = (propertyId: string) => `(SELECT v.value FROM task_prop v WHERE v.task_id = t.id AND v.property_id = '${propertyId.replace(/'/g, "''")}' AND v.isDeleted IS NOT 1)`;
+  const propOwn = (propertyId: string) => `(SELECT v.value FROM task_prop v WHERE v.task_id = t.id AND v.property_id = '${propertyId.replace(/'/g, "''")}' AND ${notDeleted('v')})`;
   for (const f of builtin) task[f] = parentId === null ? await inheritedValue(ctx, id, `t.${f}`) : null;
   for (const p of props) propValues.push([p, parentId === null ? await inheritedValue(ctx, id, propOwn(p)) : null]);
   return { task, props: propValues };

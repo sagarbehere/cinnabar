@@ -5,7 +5,7 @@ import {
 } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
-import { lifecycleOf, taskIs } from './lifecycle';
+import { lifecycleOf, notDeleted, taskIs } from './lifecycle';
 import { compareOrder } from './ordering';
 import { inheritedFields, weekStart } from './settings';
 import { tasksViewCtes } from './tasks-view';
@@ -32,7 +32,7 @@ export const decodeJson = <T>(v: unknown, fallback: T): T => (typeof v === 'stri
 
 export async function loadProperties(ctx: CoreContext): Promise<PropertyDef[]> {
   const rows = await ctx.storage.query({
-    sql: 'SELECT * FROM property_def WHERE isDeleted IS NOT 1 ORDER BY order_key, id',
+    sql: `SELECT * FROM property_def WHERE ${notDeleted()} ORDER BY order_key, id`,
     params: [],
   });
   return rows.map((r) => ({

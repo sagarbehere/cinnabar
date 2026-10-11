@@ -3,6 +3,7 @@
 // through `createProperty` too.
 import { keyProblem, renameSqlKey } from '@cinnabar/filter';
 import { CoreError, type CoreContext } from '../context';
+import { notDeleted } from '../lifecycle';
 import { plural } from '../plural';
 import { convertValue, isSafeTypeChange, optionUsers, propertyById, propertyValues, viewsTakingKey, viewsUsing } from '../properties';
 import { allProperties, type PropertyDef, type Schema, type SelectOptionDef } from '../query';
@@ -140,7 +141,7 @@ export async function changePropertyType(
 /** [PROP-12] [PROP-16] Soft-deletes the property and clears its values. Views that use it are left for repair. */
 export async function deleteProperty(tx: Tx, ctx: CoreContext, schema: Schema, input: { id: string }): Promise<void> {
   const p = propertyById(schema, input.id);
-  const rows = await ctx.storage.query<{ id: string }>({ sql: 'SELECT id FROM task_prop WHERE property_id = ? AND isDeleted IS NOT 1', params: [p.id] });
+  const rows = await ctx.storage.query<{ id: string }>({ sql: `SELECT id FROM task_prop WHERE property_id = ? AND ${notDeleted()}`, params: [p.id] });
   for (const r of rows) await tx.update('task_prop', r.id, { isDeleted: 1 });
   await tx.update('property_def', p.id, { isDeleted: 1 });
 }
