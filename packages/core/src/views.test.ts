@@ -1,14 +1,15 @@
 import { formatFilter, parseFilter } from '@cinnabar/filter';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { displayFilter } from './display';
+import { blankTaskRow, planViewRules } from './drop-rules';
 import { groupFieldOf, groupingOf, type GroupBy } from './grouping';
 import { loadSchema, queryTasks } from './query';
 import { inTx, updateTaskTx } from './tasks';
 import { addMockProperties, createTestCore, optionId, readTask, type TestCore } from './testing';
 import {
   applyViewToTasksTx, BUILTIN_VIEWS, builtinViewId, createSidebarGroupTx, createTaskInViewTx, createViewTx, deleteViewTx, dropRuleProblems,
-  ensureBuiltinViews, getView, isDropTarget, layoutProblem, loadViews, pinTaskAsViewTx, planViewRules, resetViewTx, retireOldBuiltinViews,
-  blankTaskRow, updateViewTx, viewNeedsRepair, viewProblems, type View, type ViewInput,
+  ensureBuiltinViews, getView, isDropTarget, layoutProblem, loadViews, pinTaskAsViewTx, resetViewTx, retireOldBuiltinViews,
+  updateViewTx, viewNeedsRepair, viewProblems, type View, type ViewInput,
 } from './views';
 
 let t: TestCore;

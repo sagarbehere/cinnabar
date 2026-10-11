@@ -27,4 +27,5 @@ export * from './tags';
 export * from './tasks';
 export * from './tx';
 export * from './views';
+export * from './drop-rules';
 export { groupFieldOf, groupingOf, type GroupBy, type StoredGroupBy } from './grouping';

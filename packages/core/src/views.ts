@@ -1,11 +1,12 @@
 // Views, built-in seeds, and drop/add rules (docs/spec/views.md).
 import {
-  applyChanges, compileFilter, evaluateFilter, findField, hasRawSql, isFlagField, invertFilter, isAll, isAny, isNot, isRelValue, isMultiValue, isUnder, MATCH_ALL,
-  parseFilter, resolveRelDate, validateFilter, type Change, type Filter, type Literal, type RelDate, type TaskRow,
+  compileFilter, evaluateFilter, findField, hasRawSql, isFlagField, isAll, isAny, isNot, isMultiValue, isUnder, MATCH_ALL,
+  parseFilter, validateFilter, type Change, type Filter, type TaskRow,
 } from '@cinnabar/filter';
 import { generateKeyBetween } from 'fractional-indexing';
 import type { Row } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
+import { blankTaskRow, newTaskPlan, planViewRules, type DropRule } from './drop-rules';
 import { decodeJson, decodeTaskRow, withTasksView, type Schema, type TaskState } from './query';
 import {
   addTagTx, createTaskTx, moveTaskTx, removeTagTx, setPropertyTx, setTagsTx, updateTaskTx, type NewTask, type TaskField,
@@ -14,12 +15,6 @@ import { groupingProblems, type GroupBy, type StoredGroupBy } from './grouping';
 import type { Tx } from './tx';
 import { settingsFields, viewFields } from './view-fields';
 
-export type DropAction = 'set' | 'set_if_empty' | 'add' | 'remove' | 'clear';
-export interface DropRule {
-  field: string;
-  action: DropAction;
-  value?: Literal | { rel: RelDate };
-}
 /** [VIEW-11] `subtasks: false` ("Sort subtasks too" off): the fields order only top-level tasks. */
 export type ViewSort = { kind: 'manual' } | { kind: 'fields'; fields: { field: string; dir: 'asc' | 'desc' }[]; subtasks?: boolean };
 export type Layout = 'list' | 'board' | 'calendar';
@@ -227,66 +222,6 @@ export function layoutProblem(layout: string, opts: Record<string, unknown>): st
 // ---------------------------------------------------------------------------
 // Drop and add rules ([DROP-01]–[DROP-07], [DROP-10], [DROP-11])
 
-export type RulePlan =
-  | { ok: true; alreadyMatches: true; changes: [] }
-  | { ok: true; alreadyMatches: false; changes: Change[] }
-  | { ok: false; reason: string };
-
-const isEmpty = (v: unknown) => v === null || v === undefined || v === '' || (Array.isArray(v) && v.length === 0);
-
-/** The view's explicit rules as changes to `row`; [DROP-02] relative values resolve now, locally. */
-export function explicitChanges(schema: Schema, view: View, row: TaskRow): Change[] {
-  const ctx = schema.invert;
-  const explicit: Change[] = [];
-  for (const rule of view.drop_rules) {
-    const value = isRelValue(rule.value) ? resolveRelDate(rule.value.rel as RelDate, ctx) : rule.value;
-    switch (rule.action) {
-      case 'set':
-        if (value !== undefined) explicit.push({ field: rule.field, action: 'set', value });
-        break;
-      case 'set_if_empty':
-        if (value !== undefined && isEmpty(row[rule.field])) explicit.push({ field: rule.field, action: 'set', value });
-        break;
-      case 'add':
-      case 'remove':
-        if (typeof value === 'string') explicit.push({ field: rule.field, action: rule.action, value });
-        break;
-      case 'clear':
-        explicit.push({ field: rule.field, action: 'clear' });
-        break;
-    }
-  }
-
-  return explicit;
-}
-
-/**
- * The effective rules for putting `row` into `view`: the inverter's output with the view's
- * explicit rules layered on top ([DROP-03], [DROP-04]). `matches` says whether the task already
- * matches the view's filter ([DROP-05]).
- */
-export function planViewRules(schema: Schema, view: View, row: TaskRow, matches: boolean): RulePlan {
-  if (matches) return { ok: true, alreadyMatches: true, changes: [] };
-  const ctx = schema.invert;
-  const explicitFields = new Set(view.drop_rules.map((r) => r.field));
-
-  // The view's explicit rules first ([DROP-04]).
-  const explicit = explicitChanges(schema, view, row);
-
-  // Then the inverter fills in whatever the filter still needs ([DROP-03]). Inferring after the
-  // explicit rules lets them settle a choice the inverter can't make, such as an `any` ([INV-14]).
-  const raw = hasRawSql(view.filter);
-  const partial = applyChanges(row, explicit, ctx);
-  const inferred = raw ? ({ ok: false, reason: 'A raw SQL filter can’t infer a change.' } as const) : invertFilter(view.filter, partial, ctx);
-  if (!inferred.ok && view.drop_rules.length === 0) return { ok: false, reason: inferred.reason }; // [DROP-07]
-  const changes: Change[] = [...(inferred.ok ? inferred.changes : []).filter((c) => !explicitFields.has(c.field)), ...explicit];
-
-  if (!raw && !evaluateFilter(view.filter, applyChanges(row, changes, ctx), ctx)) {
-    return { ok: false, reason: `These rules don’t make the task match “${view.name}”.` };
-  }
-  return { ok: true, alreadyMatches: false, changes };
-}
-
 /** A new subtask's inherited values: its parent's effective values of inherited fields ([DATA-31]). */
 async function inheritedFrom(ctx: CoreContext, schema: Schema, parentId: string): Promise<Record<string, unknown>> {
   const [row] = await ctx.storage.query({ sql: `${withTasksView(ctx, schema)} SELECT * FROM tasks_v WHERE id = ?`, params: [parentId] });
@@ -296,28 +231,18 @@ async function inheritedFrom(ctx: CoreContext, schema: Schema, parentId: string)
   return Object.fromEntries(fields.map((f) => [f, parent[f] ?? null]));
 }
 
-/** A task with nothing set, as a view's add rules see it. */
-export function blankTaskRow(ctx: CoreContext, parentId: string | null = null): TaskRow {
-  return {
-    id: '(new task)', title: '', notes: null, status: 'open', parent_id: parentId, ancestor_ids: [], depth: 0, tags: [],
-    do_date: null, do_time: null, due_date: null, deadline: null, completed_at: null, created_by: ctx.device, updated_by: ctx.device,
-    child_count: 0, open_child_count: 0,
-  };
-}
-
 /** [DROP-07] Views whose rules can't place a task are not drop targets and are hidden from "Move to…". */
 export function isDropTarget(ctx: CoreContext, schema: Schema, view: View): boolean {
   // [PROP-18] [VIEW-17] A view that needs repair (a deleted property, its task gone) is not a drop target:
   // checked, not caught (ADR 052), so a real error isn't mistaken for one.
   if (viewBranch(schema, view)?.state === 'gone' || viewNeedsRepair(schema, view)) return false;
-  const blank = blankTaskRow(ctx);
-  const matches = !hasRawSql(view.filter) && evaluateFilter(view.filter, blank, schema.invert);
-  return matches || planViewRules(schema, view, blank, false).ok;
+  return newTaskPlan(schema, view, blankTaskRow(ctx)).ok;
 }
 
-async function matchingIds(ctx: CoreContext, schema: Schema, view: View, ids: readonly string[]): Promise<Set<string>> {
+/** Which of these tasks match a filter, in SQL: what is stored, not a row as loaded. */
+export async function matchingIds(ctx: CoreContext, schema: Schema, filter: Filter, ids: readonly string[]): Promise<Set<string>> {
   if (ids.length === 0) return new Set();
-  const compiled = compileFilter(view.filter, schema.compile);
+  const compiled = compileFilter(filter, schema.compile);
   const rows = (await ctx.storage.query({
     sql: `${withTasksView(ctx, schema)} SELECT id FROM tasks_v WHERE ${compiled.sql} AND id IN (${ids.map(() => '?').join(', ')})`,
     params: [...compiled.params, ...ids],
@@ -377,7 +302,7 @@ export interface ViewApplyResult {
  * whole drop is one undo step ([DROP-10]).
  */
 export async function applyViewToTasksTx(tx: Tx, ctx: CoreContext, schema: Schema, view: View, taskIds: readonly string[]): Promise<ViewApplyResult[]> {
-  const matching = await matchingIds(ctx, schema, view, taskIds);
+  const matching = await matchingIds(ctx, schema, view.filter, taskIds);
   const compiled = compileFilter(MATCH_ALL, schema.compile);
   const rows = await ctx.storage.query({
     sql: `${withTasksView(ctx, schema)} SELECT * FROM tasks_v WHERE ${compiled.sql} AND id IN (${taskIds.map(() => '?').join(', ') || 'NULL'})`,
@@ -418,9 +343,7 @@ export async function createTaskInViewTx(
     ancestor_ids: parentId ? [parentId, ...(schema.invert.ancestorIdsOf(parentId) ?? [])] : [],
     ...(parentId ? await inheritedFrom(ctx, schema, parentId) : {}),
   };
-  const matches = !hasRawSql(view.filter) && evaluateFilter(view.filter, blank, schema.invert);
-  // [DROP-12] A new task always gets the view's explicit rules, even when it already matches.
-  const plan = matches ? { ok: true as const, changes: explicitChanges(schema, view, blank) } : planViewRules(schema, view, blank, false);
+  const plan = newTaskPlan(schema, view, blank); // [DROP-12] explicit rules even when it already matches
   // A subtask, or a task created below another ([CMD-22]), keeps the parent it was created under.
   // [CMD-42] Fields the input sets (typed in quick entry) win over the view's rules; its tags stay.
   const typed = new Set<string>([...Object.keys(input).filter((k) => (input as unknown as Record<string, unknown>)[k] !== undefined), ...Object.keys(input.props ?? {})]);

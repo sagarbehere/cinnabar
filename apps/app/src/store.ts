@@ -2,15 +2,15 @@
 // a command ([CMD-02]).
 import {
   allProperties, APP_DISPLAY_NAME, formatValue, newPropertyNames, parseValue,
-  blankTaskRow, builtinViewId, listTrash, type TrashItem, CoreError, createContext, createDefaultRegistry, displayOutline, dropRuleProblems, ensureBuiltinViews,
-  dropChangesText, formatKeys, isDropTarget, toastFor, type ToastWords, loadSchema, loadSidebarGroups, loadViews, maintenance, moveToTargets, planViewRules, previewTypeChange, propertyUsage, queryTasks, readQuickFilter, shortcutSheet,
+  blankTaskRow, builtinViewId, listTrash, type TrashItem, CoreError, createContext, createDefaultRegistry, displayOutline, dropPreview, dropRuleProblems, dropRuleSamples, ensureBuiltinViews, matchingIds, newTaskRules,
+  dropChangesText, formatKeys, isDropTarget, toastFor, type ToastWords, loadSchema, loadSidebarGroups, loadViews, maintenance, moveToTargets, previewTypeChange, propertyUsage, queryTasks, readQuickFilter, shortcutSheet,
   tagUsage, UndoStack, viewBranch, viewNeedsRepair, viewsMentioningTag, weekStart, withTasksView,
   type TagUsage, type QuickValues, type RowEdit, localIsoDate, parseDateInput,
   type Clock, type CommandContext, type CommandEvent, type Outline, type OutlineItem, type PropertyDef, type Schema, type UiActions,
   type View, type ViewInput, groupFieldOf, groupingOf,
 } from '@cinnabar/core';
 import {
-  builtinName, compileFilter, DATE_FIELDS, normalizeTag, evaluateFilter, FLAG_FIELDS, formatFilter, hasRawSql, INHERITABLE_FIELDS, isDateField, isIsoDate, DEFAULT_WEEK_START, startOfNextWeek, type DateField, type Filter, type FlagField, type TaskRow,
+  builtinName, compileFilter, DATE_FIELDS, normalizeTag, FLAG_FIELDS, formatFilter, INHERITABLE_FIELDS, isDateField, isIsoDate, DEFAULT_WEEK_START, startOfNextWeek, type DateField, type Filter, type FlagField, type TaskRow,
 } from '@cinnabar/filter';
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
@@ -1097,16 +1097,7 @@ export async function createAppStore(o: AppOptions) {
   const stopLinger = countdowns.stop;
 
   /** Which of these tasks match a filter (in SQL, so lingering rows don't count as matches). */
-  async function matchingOf(filter: View['filter'], ids: readonly string[]): Promise<Set<string>> {
-    const s = schema.value;
-    if (!s || !ids.length) return new Set();
-    const c = compileFilter(filter, s.compile);
-    const rows = await o.storage.query<{ id: string }>({
-      sql: `${withTasksView(core, s)} SELECT id FROM tasks_v WHERE ${c.sql} AND id IN (${ids.map(() => '?').join(', ')})`,
-      params: [...c.params, ...ids],
-    });
-    return new Set(rows.map((r) => r.id));
-  }
+  const matchingOf = async (filter: View['filter'], ids: readonly string[]): Promise<Set<string>> => (schema.value ? matchingIds(core, schema.value, filter, ids) : new Set());
 
   /** [CMD-33] The tasks' statuses now (rows load lazily, so `state.rows` may not hold them). */
   const statusesOf = async (s: Schema, ids: readonly string[]) => new Map((await queryTasks(core, s, { ids: [...ids] })).map((r) => [r.id, String(r.status)]));
@@ -1235,8 +1226,7 @@ export async function createAppStore(o: AppOptions) {
         out[v.id] = { ok: false, text: '' };
         continue;
       }
-      const raw = hasRawSql(v.filter);
-      const plan = planViewRules(s, v, row, !raw && evaluateFilter(v.filter, row, s.invert));
+      const plan = dropPreview(s, v, row);
       out[v.id] = !plan.ok
         ? { ok: false, text: '' }
         : { ok: true, text: plan.alreadyMatches ? `Already in ${v.name}: nothing changes.` : `${changesText(plan.changes)}${ids.length > 1 ? ` (for each of ${ids.length} tasks)` : ''}` };
@@ -1274,8 +1264,7 @@ export async function createAppStore(o: AppOptions) {
   /** `returnTo`: the editor was opened from Settings → Views, so Save and Cancel go back there ([UI-58]). */
   async function openViewEditor(viewId: string | null, tab: EditorTab = 'builder', returnTo?: 'settings') {
     const v = viewId ? state.views.find((x) => x.id === viewId) : undefined;
-    const ids = await o.storage.query<{ id: string }>({ sql: "SELECT id FROM task WHERE isDeleted IS NOT 1 AND status = 'open' ORDER BY id LIMIT 20", params: [] });
-    samples = schema.value ? await queryTasks(core, schema.value, { ids: ids.map((r) => r.id) }) : [];
+    samples = schema.value ? await dropRuleSamples(core, schema.value) : [];
     state.picker = null;
     state.detailOpen = false;
     state.editor = { viewId: v?.id ?? null, tab, initial: draftOf(v), preview: null, check: null, error: null, key: ++editorKey, ...(returnTo ? { returnTo } : {}) };
@@ -1297,14 +1286,11 @@ export async function createAppStore(o: AppOptions) {
 
   /** [DROP-08] What a new task gets when added here, and whether the rules work for the sample tasks. */
   function ruleCheck(s: Schema, view: View): RuleCheck {
-    const blank = blankTaskRow(core);
-    const raw = hasRawSql(view.filter);
-    const alreadyMatches = !raw && evaluateFilter(view.filter, blank, s.invert);
-    const explicit = new Set(view.drop_rules.map((r) => r.field));
-    let plan = planViewRules(s, view, blank, false);
-    if (!plan.ok) plan = planViewRules(s, { ...view, drop_rules: [] }, blank, false);
-    const inferred = raw ? null : alreadyMatches ? [] : plan.ok ? plan.changes.filter((c) => !explicit.has(c.field)).map((c) => friendly(changeRow(s.filter, c))) : null;
-    return { inferred, alreadyMatches, problems: alreadyMatches && !view.drop_rules.length ? [] : dropRuleProblems(core, s, view, samples) };
+    const { inferred, alreadyMatches } = newTaskRules(s, view, blankTaskRow(core));
+    return {
+      inferred: inferred?.map((c) => friendly(changeRow(s.filter, c))) ?? null, alreadyMatches,
+      problems: alreadyMatches && !view.drop_rules.length ? [] : dropRuleProblems(core, s, view, samples),
+    };
   }
 
   let previewTimer: ReturnType<typeof setTimeout> | undefined;

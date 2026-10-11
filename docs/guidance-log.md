@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-11: ADR 068 decision 3, one plan for a new task (Q10, R-15 unit 2)
+
+- **Issue:** the view editor worked out what a new task gets in the store, with a fallback (plan again without the view's own rules) that creating a task didn't have, so the editor could list changes no task ever got; the drag preview re-ran the plan in the store too, and the store kept a copy of core's private `matchingIds` and the sample query (R-15, Q10).
+  - **Class:** a preview computed beside the action it previews, by a second copy of the rule, so the two drift (here, one branch apart).
+  - **Guidance change:** the plans live in `packages/core/src/drop-rules.ts`: `newTaskPlan` for creating, `isDropTarget` and (through `newTaskRules`) the editor; `dropPreview` for a drag; a test asserts, for every built-in view, that the editor's list equals what creating a task gets. The §1 row says "never a second plan in the app". Habit: a preview calls the function the action calls, and a test compares the two.
+- **Commit:** this unit's commit (ADR 068 decision 3).
+
 ## 2026-10-11: ADR 074, what a view may be grouped by (Q11, R-15 unit 1)
 
 - **Issue:** core's `GroupBy` allowed any field, so the rule "only top-level task or a built-in date" lived only in the store (`isDateField` beside the outline query), and the row builder had a path for other fields that headed every group "No value" (Q11). A view grouped by a property, from an import or the Phase 4 agent, showed wrongly without saying so.
