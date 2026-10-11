@@ -18,8 +18,8 @@ Core's view model accepted grouping by any field, and `viewProblems` only checke
 
 ### What makes each rule true
 
-- Decisions 1–4: `GroupBy`, `groupingOf`, `groupFieldOf` and the check in `viewProblems` in `packages/core/src/views.ts`; the store asks `groupFieldOf`/`groupingOf` (`apps/app/src/store.ts`); `packages/ui/src/logic/rows.ts` groups by the outline's group values only.
-- Tests: [VIEW-18] in `packages/core/src/views.test.ts`: creating or updating a view grouped by `priority` or `title` fails with the message; a stored one (written directly, as sync would) needs repair with that reason and is grouped by nothing; the existing Upcoming and [FILT-14] tests are unchanged.
+- Decisions 1–4: `GroupBy`, `StoredGroupBy` (what a stored `View` holds, so a reader can't use it unchecked), `groupingOf`, `groupFieldOf` and `groupingProblems` in `packages/core/src/grouping.ts` (built in its own module rather than `views.ts`, which is over the size limit); `viewProblems` (`packages/core/src/views.ts`) adds `groupingProblems`, so `createViewTx`, `updateViewTx` and `viewNeedsRepair` all apply it; the store asks `groupFieldOf`/`groupingOf` (`apps/app/src/store.ts`), including for the view editor's draft, so a view needing repair opens there ungrouped; the editor's picker maps its options through `groupOption`/`groupingOfOption` (`packages/ui/src/logic/editor.ts`); `packages/ui/src/logic/rows.ts` groups by the outline's group values only. A view that needs repair shows an empty list ([PROP-18]), so decision 3's "shown ungrouped" holds where its grouping is shown: the summary and the editor.
+- Tests: [VIEW-18] in `packages/core/src/views.test.ts` (and the picker's mapping in `packages/ui/src/logic/editor.test.ts`): creating or updating a view grouped by `priority` or `title` fails with the message; a stored one (written directly, as sync would) needs repair with that reason and is grouped by nothing; the existing Upcoming and [FILT-14] tests are unchanged.
 
 ## Sync impact
 

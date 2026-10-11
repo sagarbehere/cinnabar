@@ -7,7 +7,7 @@ import {
   tagUsage, UndoStack, viewBranch, viewNeedsRepair, viewsMentioningTag, weekStart, withTasksView,
   type TagUsage, type QuickValues, type RowEdit, localIsoDate, parseDateInput,
   type Clock, type CommandContext, type CommandEvent, type Outline, type OutlineItem, type PropertyDef, type Schema, type UiActions,
-  type View, type ViewInput,
+  type View, type ViewInput, groupFieldOf, groupingOf,
 } from '@cinnabar/core';
 import {
   builtinName, compileFilter, DATE_FIELDS, normalizeTag, evaluateFilter, FLAG_FIELDS, formatFilter, hasRawSql, INHERITABLE_FIELDS, isDateField, isIsoDate, DEFAULT_WEEK_START, startOfNextWeek, type DateField, type Filter, type FlagField, type TaskRow,
@@ -175,7 +175,7 @@ export async function createAppStore(o: AppOptions) {
     const s = schema.value;
     const v = view.value;
     if (!s || !v) return;
-    const groupField = v.group_by?.by === 'field' && isDateField(v.group_by.field) ? v.group_by.field : undefined;
+    const groupField = groupFieldOf(v);
     // [PROP-18] A view that needs repair shows nothing rather than stopping every refresh.
     const outline: Outline = viewNeedsRepair(s, v) ? { items: [], count: 0 } : await displayOutline(core, s, shownFilter(v), v.hierarchy_mode, { // grouping never changes it ([FILT-15])
       lingering: new Set(state.lingering.keys()),
@@ -331,10 +331,9 @@ export async function createAppStore(o: AppOptions) {
 
   const listRows = computed<ListRow[]>(() =>
     buildRows(state.outline, {
-      groupBy: view.value?.group_by ?? null,
+      groupBy: view.value ? groupingOf(view.value) : null,
       collapsed: state.collapsed,
       titleOf: (id) => String(state.rows.get(id)?.title ?? schema.value?.filter.tasks?.titleOf(id) ?? '…'),
-      fieldOf: (id) => state.outline.find((i) => i.id === id)?.groupValue ?? null,
       today: state.today,
     }),
   );
@@ -419,7 +418,7 @@ export async function createAppStore(o: AppOptions) {
     const style = v.is_builtin ? BUILTIN_STYLE[builtinKey(v.id) ?? ''] : undefined;
     // [UI-04] The date, then how many tasks the view matches (as in the sidebar).
     const subtitle = `${formatHeaderDate(state.today)} · ${countText.value}`;
-    return { title: v.name, icon: style?.icon ?? ('filter' as IconName), tone: style?.tone, filled: style?.filled, subtitle, summary: filterSummary(v.filter, s.filter, v.group_by) };
+    return { title: v.name, icon: style?.icon ?? ('filter' as IconName), tone: style?.tone, filled: style?.filled, subtitle, summary: filterSummary(v.filter, s.filter, groupingOf(v)) };
   });
 
   // ---------------------------------------------------------------- commands
@@ -1261,7 +1260,7 @@ export async function createAppStore(o: AppOptions) {
   function draftOf(v: View | undefined): ViewDraft {
     return v
       ? {
-          name: v.name, filter: v.filter, sort: v.sort, group_by: v.group_by, hierarchy_mode: v.hierarchy_mode,
+          name: v.name, filter: v.filter, sort: v.sort, group_by: groupingOf(v), hierarchy_mode: v.hierarchy_mode,
           // Until a view is edited, it shows the properties marked "show as chip" (as the list does).
           chip_props: v.chip_props.length ? [...v.chip_props] : (schema.value?.properties.filter((p) => p.show_as_chip).map((p) => p.key) ?? []),
           drop_rules: v.drop_rules as ViewDraft['drop_rules'], pinned: v.pinned,
@@ -1539,7 +1538,7 @@ export async function createAppStore(o: AppOptions) {
     // [UI-58] Where a pinned view sits: its sidebar group, or its ⌘ number for a built-in one.
     const where = (v: View) => (v.is_builtin ? jumpKey(v.id) : `in the “${groupName(v)}” group`);
     const row = (v: View): SettingsView => ({
-      id: v.id, name: v.name, summary: filterSummary(v.filter, s.filter, v.group_by), builtin: v.is_builtin, pinned: v.pinned, where: where(v),
+      id: v.id, name: v.name, summary: filterSummary(v.filter, s.filter, groupingOf(v)), builtin: v.is_builtin, pinned: v.pinned, where: where(v),
     });
     const user = state.views.filter((v) => !v.is_builtin);
     const grouped = state.groups.map((g) => ({ name: g.name, views: user.filter((v) => v.sidebar_group_id === g.id).map(row) }));

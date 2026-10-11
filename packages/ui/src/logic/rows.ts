@@ -17,8 +17,6 @@ export interface RowOptions {
   /** Tasks whose subtree is collapsed (local-only UI state). */
   collapsed: ReadonlySet<string>;
   titleOf(id: string): string;
-  /** The value of the grouping field for a task (e.g. its do date). */
-  fieldOf?(id: string, field: string): string | null | undefined;
   today: string;
 }
 
@@ -38,10 +36,10 @@ export const domIdOfKey = (key: string) => {
 /**
  * Group by top-level task (context mode): matching top-level tasks come first, then each branch
  * whose top-level task doesn't match, led by that task as a normal, dimmed row ([UI-43]).
- * Group by a field: a heading per value (the only headings), each over its own rows.
+ * Group by a date: a heading per the outline's group value (the only headings), each over its own rows.
  */
 export function buildRows(items: readonly OutlineItem[], o: RowOptions): ListRow[] {
-  if (o.groupBy?.by === 'field') return groupByField(items, o.groupBy.field, o);
+  if (o.groupBy?.by === 'field') return groupByDate(items, o);
   return treeRows(items, o, o.groupBy?.by === 'root');
 }
 
@@ -69,11 +67,11 @@ function treeRows(items: readonly OutlineItem[], o: RowOptions, byRoot: boolean,
   return [...rows, ...headed];
 }
 
-function groupByField(items: readonly OutlineItem[], field: string, o: RowOptions): ListRow[] {
+function groupByDate(items: readonly OutlineItem[], o: RowOptions): ListRow[] {
   // Items come in tree order; in context mode a group's parents come with it ([FILT-14]).
   const groups = new Map<string, OutlineItem[]>();
   for (const item of items) {
-    const value = item.groupValue ?? o.fieldOf?.(item.id, field) ?? '';
+    const value = item.groupValue ?? '';
     groups.set(value, [...(groups.get(value) ?? []), item]);
   }
   const rows: ListRow[] = [];

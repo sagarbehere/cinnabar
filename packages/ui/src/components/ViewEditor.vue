@@ -13,7 +13,7 @@ import {
   fromBuilder, newCondition, opLabel, opsFor, toBuilder, type BuilderCondition, type BuilderCustom, type BuilderGroup, type BuilderModel,
 } from '../logic/builder';
 import {
-  fieldLabel, filterFields, groupOptions, ruleActionLabel, ruleActionsFor, ruleFields, ruleFromRow, ruleRow, sortableFields, sqlText, type RuleRow,
+  fieldLabel, filterFields, groupOption, groupingOfOption, groupOptions, ruleActionLabel, ruleActionsFor, ruleFields, ruleFromRow, ruleRow, sortableFields, sqlText, type RuleRow,
 } from '../logic/editor';
 import Icon from './Icon.vue';
 
@@ -165,9 +165,9 @@ const valuePlaceholder = (c: BuilderCondition) =>
 // ---------------------------------------------------------------- display
 
 const GROUPS = groupOptions();
-const groupValue = computed(() => (draft.group_by === null ? '' : draft.group_by.by === 'root' ? 'root' : draft.group_by.field));
+const groupValue = computed(() => groupOption(draft.group_by));
 function setGroup(v: string) {
-  draft.group_by = v === '' ? null : v === 'root' ? { by: 'root' } : { by: 'field', field: v };
+  draft.group_by = groupingOfOption(v);
 }
 const SORT_FIELDS = computed(() => sortableFields(props.ctx));
 const sortFields = computed(() => (draft.sort.kind === 'fields' ? draft.sort.fields : []));

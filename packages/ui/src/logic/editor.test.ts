@@ -2,7 +2,7 @@ import { compileFilter, parseFilter, validateFilter, type CompileContext } from 
 import { CREATING_HELP_VIEW, dayStartIn, parseQuickEntry, parseValue } from '@cinnabar/core';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { fieldLabel, filterFields, groupOptions, ruleActionLabel, ruleActionsFor, ruleFields, ruleFromRow, ruleRow, sortableFields, sqlText } from './editor';
+import { fieldLabel, filterFields, groupOption, groupingOfOption, groupOptions, ruleActionLabel, ruleActionsFor, ruleFields, ruleFromRow, ruleRow, sortableFields, sqlText } from './editor';
 import { typedValueItems } from './fields';
 
 const ctx: CompileContext = {
@@ -35,6 +35,12 @@ describe('the view editor’s field lists (ADR 068)', () => {
       { value: '', label: 'None' }, { value: 'root', label: 'Top-level task' },
       { value: 'do_date', label: 'Do date' }, { value: 'due_date', label: 'Due date' }, { value: 'deadline', label: 'Deadline' },
     ]);
+  });
+
+  it('[VIEW-18] each option is a grouping and back; anything else is no grouping', () => {
+    for (const { value } of groupOptions()) expect(groupOption(groupingOfOption(value))).toBe(value);
+    expect(groupingOfOption('due_date')).toEqual({ by: 'field', field: 'due_date' });
+    expect(groupingOfOption('priority')).toBeNull();
   });
 });
 

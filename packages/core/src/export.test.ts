@@ -5,6 +5,7 @@ import { createDefaultRegistry } from './commands/defaults';
 import { UndoStack } from './commands/undo';
 import type { CoreContext } from './context';
 import { exportData, importToastText, type ImportResult } from './export';
+import { groupingOf } from './grouping';
 import { getTask, loadSchema, queryTasks } from './query';
 import { setWeekStartTx } from './settings';
 import { inTx } from './tasks';
@@ -93,7 +94,7 @@ describe('export and import', () => {
     const inbox = builtinViewId(source.ctx, 'inbox');
     const s = await source.schema();
     const view = (await getView(source.ctx, inbox))!;
-    await inTx(source.ctx, (tx) => updateViewTx(tx, source.ctx, s, inbox, { ...view, name: 'Capture' }));
+    await inTx(source.ctx, (tx) => updateViewTx(tx, source.ctx, s, inbox, { ...view, group_by: groupingOf(view), name: 'Capture' }));
     await source.task({ title: 'Old task' });
     const file = await exportData(source.ctx);
 

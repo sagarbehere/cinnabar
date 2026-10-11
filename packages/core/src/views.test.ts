@@ -1,13 +1,14 @@
 import { formatFilter, parseFilter } from '@cinnabar/filter';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { displayFilter } from './display';
+import { groupFieldOf, groupingOf, type GroupBy } from './grouping';
 import { loadSchema, queryTasks } from './query';
 import { inTx, updateTaskTx } from './tasks';
 import { addMockProperties, createTestCore, optionId, readTask, type TestCore } from './testing';
 import {
   applyViewToTasksTx, BUILTIN_VIEWS, builtinViewId, createSidebarGroupTx, createTaskInViewTx, createViewTx, deleteViewTx, dropRuleProblems,
   ensureBuiltinViews, getView, isDropTarget, layoutProblem, loadViews, pinTaskAsViewTx, planViewRules, resetViewTx, retireOldBuiltinViews,
-  blankTaskRow, updateViewTx, type View,
+  blankTaskRow, updateViewTx, viewNeedsRepair, viewProblems, type View, type ViewInput,
 } from './views';
 
 let t: TestCore;
@@ -314,7 +315,7 @@ describe('views', () => {
     await expect(inTx(t.ctx, async (tx) => void (await createViewTx(tx, t.ctx, s, { name: 'Board', filter: { all: [] }, layout: 'board', layout_opts: { column_prop: 'status' } })))).rejects.toThrow(/Only the list layout/);
     await ensureBuiltinViews(t.ctx);
     const today = await getView(t.ctx, builtinViewId(t.ctx, 'today'));
-    await expect(inTx(t.ctx, (tx) => updateViewTx(tx, t.ctx, s, today.id, { ...today, layout: 'calendar', layout_opts: { date_field: 'do_date' } }))).rejects.toThrow(/Only the list layout/);
+    await expect(inTx(t.ctx, (tx) => updateViewTx(tx, t.ctx, s, today.id, { ...today, group_by: groupingOf(today), layout: 'calendar', layout_opts: { date_field: 'do_date' } }))).rejects.toThrow(/Only the list layout/);
   });
 
   it('[VIEW-11] a view’s sort orders siblings (context) or all matches (flat); empty values last', async () => {
@@ -377,5 +378,44 @@ describe('drop rule validation', () => {
     const samples = await queryTasks(t.ctx, s, { ids: [top, pinned, kid, other] });
     expect(dropRuleProblems(t.ctx, s, v, samples)).toEqual([]);
     expect(dropRuleProblems(t.ctx, s, { ...v, filter: { all: [await parse(t, 'open'), { under: pinned }] } }, samples)).toEqual([]);
+  });
+});
+
+describe('[VIEW-18] what a view may be grouped by', () => {
+  const NOT_ALLOWED = 'Views can be grouped by top-level task, do date, due date or deadline.';
+  // What an agent's tool or an import could pass: the type allows only the dates.
+  const grouped = (field: string) => ({ by: 'field', field }) as unknown as GroupBy;
+  beforeEach(() => addMockProperties(t)); // `priority` exists, so only the grouping is wrong
+
+  it('[VIEW-18] creating or updating a view grouped by anything else fails', async () => {
+    const s = await t.schema();
+    for (const field of ['priority', 'title']) {
+      const input: ViewInput = { name: 'Odd', filter: { all: [] }, group_by: grouped(field) };
+      await expect(inTx(t.ctx, async (tx) => void (await createViewTx(tx, t.ctx, s, input)))).rejects.toThrow(NOT_ALLOWED);
+      const today = await builtin('today');
+      await expect(inTx(t.ctx, (tx) => updateViewTx(tx, t.ctx, s, today.id, { ...input, name: today.name }))).rejects.toThrow(NOT_ALLOWED);
+    }
+  });
+
+  it('[VIEW-18] a stored view grouped by anything else needs repair and reads as ungrouped', async () => {
+    const upcoming = await builtin('upcoming');
+    await t.storage.mutate([{ type: 'update', table: 'view', id: upcoming.id, values: { group_by: JSON.stringify(grouped('priority')) } }]);
+    const stored = await builtin('upcoming');
+    const s = await t.schema();
+    expect(viewProblems(s, stored)).toEqual([NOT_ALLOWED]);
+    expect(viewNeedsRepair(s, stored)).toBe(true);
+    expect(groupingOf(stored)).toBeNull();
+    expect(groupFieldOf(stored)).toBeUndefined();
+  });
+
+  it('[VIEW-18] top-level task and the built-in dates are allowed', async () => {
+    const s = await t.schema();
+    expect(groupingOf(await builtin('today'))).toEqual({ by: 'root' });
+    expect(groupFieldOf(await builtin('upcoming'))).toBe('do_date');
+    for (const field of ['do_date', 'due_date', 'deadline'] as const) {
+      let id = '';
+      await inTx(t.ctx, async (tx) => void (id = await createViewTx(tx, t.ctx, s, { name: field, filter: { all: [] }, group_by: { by: 'field', field } })));
+      expect(groupFieldOf(await getView(t.ctx, id))).toBe(field);
+    }
   });
 });

@@ -2,7 +2,7 @@
 import {
   BUILTIN_FIELDS, builtinField, findOption, isIsoDate, normalizeTag, scanSql, STATUS_VALUES, DATE_FIELDS, findField, isMultiValue, NAMED_REL_DATES, propertyField, type Change, type CompiledSql, type FieldInfo, type Literal, type RelDate, type SchemaContext,
 } from '@cinnabar/filter';
-import { formatValue, parseValue, type DropAction, type DropRule } from '@cinnabar/core';
+import { formatValue, parseValue, type DropAction, type DropRule, type GroupBy } from '@cinnabar/core';
 
 /** Compiled SQL with its parameters written in, for reading (and editing into a raw fragment). */
 export function sqlText(c: CompiledSql): string {
@@ -40,6 +40,13 @@ export const sortableFields = (ctx: SchemaContext) =>
 export const groupOptions = (): { value: string; label: string }[] => [
   { value: '', label: 'None' }, { value: 'root', label: 'Top-level task' }, ...named(DATE_FIELDS.flatMap((n) => builtinField(n) ?? [])).map((f) => ({ value: f.name, label: f.label })),
 ];
+/** The grouping picker's value for a grouping, and back ([VIEW-18]). */
+export const groupOption = (g: GroupBy): string => (g === null ? '' : g.by === 'root' ? 'root' : g.field);
+export function groupingOfOption(value: string): GroupBy {
+  if (value === 'root') return { by: 'root' };
+  const field = DATE_FIELDS.find((f) => f === value);
+  return field ? { by: 'field', field } : null;
+}
 
 /** Fields a rule can change: the settable built-ins (not the parent) and every property. */
 export function ruleFields(ctx: SchemaContext): { name: string; label: string; type: string }[] {

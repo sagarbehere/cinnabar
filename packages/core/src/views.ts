@@ -1,16 +1,16 @@
 // Views, built-in seeds, and drop/add rules (docs/spec/views.md).
 import {
-  applyChanges, evaluateFilter, findField, hasRawSql, isFlagField, invertFilter, isAll, isAny, isNot, isRelValue, isMultiValue, isUnder, MATCH_ALL,
+  applyChanges, compileFilter, evaluateFilter, findField, hasRawSql, isFlagField, invertFilter, isAll, isAny, isNot, isRelValue, isMultiValue, isUnder, MATCH_ALL,
   parseFilter, resolveRelDate, validateFilter, type Change, type Filter, type Literal, type RelDate, type TaskRow,
 } from '@cinnabar/filter';
 import { generateKeyBetween } from 'fractional-indexing';
-import { compileFilter } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
 import { decodeJson, decodeTaskRow, withTasksView, type Schema, type TaskState } from './query';
 import {
   addTagTx, createTaskTx, moveTaskTx, removeTagTx, setPropertyTx, setTagsTx, updateTaskTx, type NewTask, type TaskField,
 } from './tasks';
+import { groupingProblems, type GroupBy, type StoredGroupBy } from './grouping';
 import type { Tx } from './tx';
 import { settingsFields, viewFields } from './view-fields';
 
@@ -22,7 +22,6 @@ export interface DropRule {
 }
 /** [VIEW-11] `subtasks: false` ("Sort subtasks too" off): the fields order only top-level tasks. */
 export type ViewSort = { kind: 'manual' } | { kind: 'fields'; fields: { field: string; dir: 'asc' | 'desc' }[]; subtasks?: boolean };
-export type GroupBy = { by: 'root' } | { by: 'field'; field: string } | null;
 export type Layout = 'list' | 'board' | 'calendar';
 
 export interface View {
@@ -34,7 +33,7 @@ export interface View {
   layout: Layout;
   layout_opts: Record<string, unknown>;
   sort: ViewSort;
-  group_by: GroupBy;
+  group_by: StoredGroupBy;
   hierarchy_mode: 'context' | 'flat';
   chip_props: string[];
   drop_rules: DropRule[];
@@ -145,7 +144,7 @@ export function decodeView(r: Row): View {
     layout: (r.layout as Layout | null) ?? 'list',
     layout_opts: decodeJson<Record<string, unknown>>(r.layout_opts, {}),
     sort: decodeJson<ViewSort>(r.sort, { kind: 'manual' }),
-    group_by: decodeJson<GroupBy>(r.group_by, null),
+    group_by: decodeJson<StoredGroupBy>(r.group_by, null),
     hierarchy_mode: r.hierarchy_mode === 'flat' ? 'flat' : 'context',
     chip_props: decodeJson<string[]>(r.chip_props, []),
     drop_rules: decodeJson<DropRule[]>(r.drop_rules, []),
@@ -478,6 +477,7 @@ export function viewProblems(schema: Schema, view: Pick<View, 'filter' | 'sort' 
   for (const r of settingsFields(view)) if (!known(r)) problems.push(`Unknown field "${r}".`);
   // [PROP-22] A key the app now reserves: say which, so the fix (a rename) is clear.
   for (const f of new Set(viewFields(view))) if (schema.flagged.some((p) => p.key === f)) problems.push(`Uses “${f}”, a key the app now reserves: rename it in Settings → Properties.`);
+  problems.push(...groupingProblems(view)); // [VIEW-18]
   if (viewBranch(schema, view)?.state === 'gone') problems.push('The task this view showed was deleted forever.'); // [VIEW-17]
   return [...new Set(problems)];
 }
