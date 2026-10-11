@@ -6,7 +6,7 @@ import { getTask, queryTasks } from './query';
 import { formatValue, parseValue } from './values';
 import { inTx } from './tasks';
 import { addMockProperties, createTestCore, optionId, storedRows, type TestCore } from './testing';
-import { revert } from './tx';
+import { revert } from './undo-rows';
 import { getView, loadViews, viewNeedsRepair, viewProblems } from './views';
 import { createView } from './operations/views';
 

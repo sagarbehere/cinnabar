@@ -44,3 +44,18 @@ describe('the toast for a command (ADR 061)', () => {
     expect(toastFor([], words)).toBeNull();
   });
 });
+
+describe('undo that kept what changed since ([CMD-46], ADR 080)', () => {
+  const kept = (o: { step?: 'undo' | 'redo'; applied?: boolean; tasks?: number; other?: boolean }) =>
+    ({ type: 'kept' as const, step: o.step ?? 'undo', label: 'Set due date', applied: o.applied ?? true, tasks: o.tasks ?? 1, other: o.other ?? false });
+
+  it('[CMD-46] some kept: what was undone, except how many tasks changed since; none put back: that it can’t; never with Undo', () => {
+    expect(toastFor([kept({})], words)).toEqual({ message: 'Set due date: undone, except 1 task that changed since.', undo: false });
+    expect(toastFor([kept({ tasks: 2 })], words)?.message).toBe('Set due date: undone, except 2 tasks that changed since.');
+    expect(toastFor([kept({ tasks: 0, other: true })], words)?.message).toBe('Set due date: undone, except what changed since.');
+    expect(toastFor([kept({ applied: false })], words)?.message).toBe('Set due date: can’t be undone, it changed since.');
+    expect(toastFor([kept({ step: 'redo' })], words)?.message).toBe('Set due date: redone, except 1 task that changed since.');
+    expect(toastFor([kept({ step: 'redo', applied: false })], words)?.message).toBe('Set due date: can’t be redone, it changed since.');
+  });
+});
+

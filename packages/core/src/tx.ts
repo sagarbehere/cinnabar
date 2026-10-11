@@ -1,16 +1,18 @@
 // Records a set of writes and what they changed, then applies them in one storage transaction.
-// Undo and redo work out their writes from that record when they run ([CMD-15], [CMD-16], ADR 080).
+// Undo and redo work out their writes from that record when they run (`undo-rows.ts`; [CMD-15],
+// [CMD-16], ADR 080).
 import type { MutationOp, Row, SqlValue, TableName } from '@cinnabar/storage/adapter';
 import type { CoreContext } from './context';
-import { removedForGood, revived } from './lifecycle';
 
-/** One row a command touched: whether it created it, and what the columns it wrote held before. */
+/** One row a command touched: whether it created it, what it left there, and what was there before. */
 export interface RowChange {
   table: TableName;
   id: string;
   created: boolean;
-  /** For a row that existed: each column the command wrote, as it was before (empty for a created row). */
-  before: Row;
+  /** Each column the command wrote, as it left it. */
+  after: Row;
+  /** The row as it was before the command, every column (empty for a row it created). */
+  original: Row;
 }
 
 /** What one user action did. Replaying `forward` is idempotent (inserts are upserts). */
@@ -19,8 +21,6 @@ export interface ChangeSet {
   /** The rows touched, in the order first touched. */
   rows: RowChange[];
 }
-
-const opRowId = (op: MutationOp) => String(op.type === 'insert' ? op.values.id : op.id);
 
 export class Tx {
   private readonly forward: MutationOp[] = [];
@@ -96,22 +96,14 @@ export class Tx {
       this.originals.set(key, original);
       if (row) for (const [c, v] of Object.entries(row)) original.values[c] = v as SqlValue;
     }
-    // Columns first written by this transaction on a row it created stay out of the inverse.
+    // A written column the stored row doesn't have yet held nothing before.
     if (original.existed) for (const c of columns) if (!(c in original.values)) original.values[c] = null;
   }
 
   private rows(): RowChange[] {
-    return [...this.originals.values()].map((o) => {
-      const before: Row = {};
-      if (o.existed) {
-        for (const op of this.forward) {
-          if (op.table !== o.table || opRowId(op) !== o.id) continue;
-          // A row written without isDeleted (e.g. by an import) has none; "not deleted" is 0, and Evolu won't store null there.
-          for (const c of Object.keys(op.values)) before[c] = o.values[c] ?? (c === 'isDeleted' ? 0 : null);
-        }
-      }
-      return { table: o.table, id: o.id, created: !o.existed, before };
-    });
+    return [...this.originals.values()].map((o) => ({
+      table: o.table, id: o.id, created: !o.existed, after: { ...this.pending.get(o.table)?.get(o.id) }, original: o.values,
+    }));
   }
 
   async commit(): Promise<ChangeSet> {
@@ -119,33 +111,4 @@ export class Tx {
     if (set.forward.length) await this.ctx.storage.mutate(set.forward);
     return set;
   }
-}
-
-/**
- * [CMD-15] Undoes a change set, as one transaction: each row it changed gets back what it held, and a
- * row it created is removed for good at the time of the undo, so a task never lands in the Trash
- * (ADR 080). The writes are worked out now, not when the command ran.
- */
-export async function revert(ctx: CoreContext, set: ChangeSet): Promise<void> {
-  const now = ctx.clock.now();
-  const ops = [...set.rows].reverse().map((r): MutationOp => ({
-    type: 'update', table: r.table, id: r.id, values: r.created ? removedForGood(r.table, now) : r.before,
-  }));
-  await ctx.storage.mutate(ops);
-}
-
-/**
- * [CMD-17] Redoes a change set: its writes again, with each created row live again under them, so
- * nothing of the undo's removal is left (ADR 080).
- */
-export async function reapply(ctx: CoreContext, set: ChangeSet): Promise<void> {
-  const created = new Map(set.rows.filter((r) => r.created).map((r) => [`${r.table}:${r.id}`, r.table]));
-  const ops = set.forward.map((op): MutationOp => {
-    const key = `${op.table}:${opRowId(op)}`;
-    const table = created.get(key);
-    if (table === undefined) return op;
-    created.delete(key); // only the write that created it: later ones in the set apply as they were
-    return { ...op, values: { ...revived(table), ...op.values } };
-  });
-  await ctx.storage.mutate(ops);
 }

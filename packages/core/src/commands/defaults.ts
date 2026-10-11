@@ -20,6 +20,7 @@ import { goes, hasSelection, named, notEditing, onlyWhen, stays, ui, uiCommand, 
 import { addPropertyCommands } from './properties';
 import { addTagCommands } from './tags';
 import { addTrashAndHelp } from './trash';
+import type { StepResult } from './undo';
 import { undoable } from './undoable';
 
 /** The same change to every selected task, as one undo step (`updateTask`, ADR 077). */
@@ -30,6 +31,11 @@ const update = (ctx: RunContext, label: string, patch: TaskUpdate) => undoable(c
 
 /** [CMD-09] Sibling reordering only in manually sorted views. */
 const manualSort = (ctx: CommandContext) => hasSelection(ctx) && ctx.view?.sort.kind === 'manual';
+
+/** [CMD-46] Tells the app when an undo or redo kept rows that changed since. */
+function reportKept(ctx: RunContext, step: 'undo' | 'redo', result: StepResult | undefined): void {
+  if (result?.kept) ctx.notify({ type: 'kept', step, label: result.label, applied: result.applied, ...result.kept });
+}
 
 /** "Move to…" targets: any task (reparent) or a view that can take drops ([CMD-11], [DROP-07]). */
 export async function moveToTargets(ctx: CommandContext): Promise<{ tasks: { id: string; title: string }[]; views: View[] }> {
@@ -425,7 +431,7 @@ export function createDefaultRegistry(): CommandRegistry {
     title: 'Undo',
     keys: [{ keys: 'Mod+Z' }],
     when: (ctx) => ctx.undo.canUndo,
-    run: async (ctx) => void (await ctx.undo.undo(ctx.core)),
+    run: async (ctx) => reportKept(ctx, 'undo', await ctx.undo.undo(ctx.core)),
   });
   add({
     id: 'edit.redo',
@@ -433,7 +439,7 @@ export function createDefaultRegistry(): CommandRegistry {
     title: 'Redo',
     keys: [{ keys: 'Shift+Mod+Z' }],
     when: (ctx) => ctx.undo.canRedo,
-    run: async (ctx) => void (await ctx.undo.redo(ctx.core)),
+    run: async (ctx) => reportKept(ctx, 'redo', await ctx.undo.redo(ctx.core)),
   });
 
   addTrashAndHelp(add);

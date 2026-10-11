@@ -1,15 +1,32 @@
 // Command-level undo/redo: a local stack of change sets, never synced ([CMD-15]–[CMD-17]).
+import type { Row } from '@cinnabar/storage/adapter';
 import type { CoreContext } from '../context';
-import { reapply, revert, type ChangeSet } from '../tx';
+import type { ChangeSet } from '../tx';
+import { keptSummary, reapply, revert, type StepOutcome } from '../undo-rows';
 
 export interface UndoEntry {
   label: string;
   set: ChangeSet;
 }
 
+/** An undone step: the rows the undo put back, and what it wrote to each, which redo must find there ([CMD-17]). */
+interface RedoEntry extends UndoEntry {
+  undone: ReadonlyMap<string, Row>;
+}
+
+/** [CMD-46] What an undo or redo did: whether it put back anything, and what it kept because it changed since. */
+export interface StepResult {
+  label: string;
+  applied: boolean;
+  kept: { tasks: number; other: boolean } | null;
+}
+
+const resultOf = (label: string, out: StepOutcome): StepResult =>
+  ({ label, applied: out.applied.rows.length > 0, kept: out.kept.length ? keptSummary(out.kept) : null });
+
 export class UndoStack {
   private done: UndoEntry[] = [];
-  private undone: UndoEntry[] = [];
+  private undone: RedoEntry[] = [];
   private changes = 0;
 
   constructor(private readonly limit = 200) {}
@@ -44,23 +61,27 @@ export class UndoStack {
     this.undone = [];
   }
 
-  /** Reverts the last command as one transaction ([CMD-16]). */
-  async undo(core: CoreContext): Promise<UndoEntry | undefined> {
+  /**
+   * Reverts the last command as one transaction ([CMD-16]), except the rows that changed since
+   * ([CMD-15]). The redo entry holds only what was put back; a step that put back nothing leaves
+   * the stack ([CMD-46]).
+   */
+  async undo(core: CoreContext): Promise<StepResult | undefined> {
     const entry = this.done.pop();
     if (!entry) return undefined;
-    await revert(core, entry.set);
+    const out = await revert(core, entry.set);
     this.changes++;
-    this.undone.push(entry);
-    return entry;
+    if (out.applied.rows.length) this.undone.push({ label: entry.label, set: out.applied, undone: out.written });
+    return resultOf(entry.label, out);
   }
 
-  /** Re-applies the last undone command ([CMD-17]). */
-  async redo(core: CoreContext): Promise<UndoEntry | undefined> {
+  /** Re-applies the last undone command ([CMD-17]), except the rows that changed since the undo. */
+  async redo(core: CoreContext): Promise<StepResult | undefined> {
     const entry = this.undone.pop();
     if (!entry) return undefined;
-    await reapply(core, entry.set);
+    const out = await reapply(core, entry.set, entry.undone);
     this.changes++;
-    this.done.push(entry);
-    return entry;
+    if (out.applied.rows.length) this.done.push({ label: entry.label, set: out.applied });
+    return resultOf(entry.label, out);
   }
 }

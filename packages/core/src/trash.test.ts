@@ -8,7 +8,8 @@ import { emptyTrash, purgeTask, restoreTask } from './operations/trash';
 import { addMockProperties, createTestCore, storedRows, type TestCore } from './testing';
 import { propertyUsage } from './properties';
 import { tagUsage } from './tags';
-import { revert, Tx } from './tx';
+import { Tx } from './tx';
+import { revert } from './undo-rows';
 
 const live = async (t: TestCore) => (await queryTasks(t.ctx, await t.schema())).map((r) => r.title).sort();
 /** A task's stored lifecycle column (docs/architecture.md §4 rule 6), which reads don't all show. */

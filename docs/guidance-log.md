@@ -17,6 +17,19 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-12: ADR 080 unit (b), undo keeps what changed since (R-52)
+
+- **Issue:** my first conditional undo decided, row by row from the newest, whether a created task had a subtask left, assuming subtasks were written after their parents. An import writes a subtask before its parent when the file lists it first, so undoing an import kept the parent. The two import-undo tests caught it.
+  - **Class:** an order dependence on how a change set was written, where the rule (a created task goes unless something stays under it) has no order in it.
+  - **Guidance change:** the tasks to remove are decided as a fixpoint over the whole set (`createdTasksToRemove`), independent of order. Habit: when a decision about one row depends on other rows of the same set, compute it over the set, not in the loop that writes.
+- **Issue:** the first wording quoted the step's label ("Undid “Completed “Book dentist””"), and many labels quote a title themselves. Seen when writing the end-to-end test with a real label.
+  - **Class:** a message template designed with one example label in mind.
+  - **Guidance change:** the label comes first, unquoted ("Completed “Book dentist”: can’t be undone, it changed since."). Habit: try a message template with the real values it will hold, the longest and the quoted ones, before settling it.
+- **Issue:** the first redo entry type made the undo's record optional (`undone?`), so redo needed a fallback for a case that can't happen; and a test name had a straight apostrophe again (the third time tonight; the type checker caught each).
+  - **Class:** a type wider than the data, which forces a defensive check (CLAUDE.md rule 4); and a quoting slip repeated.
+  - **Guidance change:** a `RedoEntry` type with the record required, no fallback. For the apostrophes: **proposal to the owner**, a lint rule (or an `arch:check` signature) for a straight `'` inside a single-quoted `it(`/`test(` name, so it is flagged before the type checker's less readable error.
+- **Commit:** this unit's commit (ADR 080 unit b).
+
 ## 2026-10-12: the test report took a docs-only full run for "the last full run"
 
 - **Issue:** at the start of the eighth session `npm run test:report` said "end-to-end runs: 0 now" and "Slowest end-to-end tests in the last full run: no full run yet", although the full run of `05201c6` had passed with 390 results. The last full run on record was `fe6e285`'s, a docs-only commit, which runs only the unit tests (ADR 048) and records no end-to-end results. Three places in `scripts/test-report.ts` picked "the last run with `tier: 'full'`".

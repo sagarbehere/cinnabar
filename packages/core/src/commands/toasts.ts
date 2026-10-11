@@ -3,6 +3,7 @@
 // titles and option labels: core words, ui shows dates.
 import { builtinName, isIsoDate, type Change } from '@cinnabar/filter';
 import { importToastText } from '../export';
+import { plural } from '../plural';
 import type { CommandEvent } from './registry';
 
 /** How the caller shows what the words name. */
@@ -50,11 +51,25 @@ function dropToast(e: Extract<CommandEvent, { type: 'drop' }>, words: ToastWords
 }
 
 /**
- * The toast for a command's events, or null: a drop's outcome, else a new task's note ([CMD-20]),
+ * [CMD-46] What an undo or redo that kept rows changed since says, after the step's label (which may
+ * hold a title in quotes of its own): "Set due date: undone, except 1 task that changed since.", or
+ * "Set due date: can’t be undone, it changed since." when it put back nothing.
+ */
+export function keptText(e: Extract<CommandEvent, { type: 'kept' }>): string {
+  const [done, cant] = e.step === 'undo' ? ['undone', 'can’t be undone'] : ['redone', 'can’t be redone'];
+  if (!e.applied) return `${e.label}: ${cant}, it changed since.`;
+  const what = e.tasks ? `${plural(e.tasks, 'task', 'tasks')} that changed since` : 'what changed since';
+  return `${e.label}: ${done}, except ${what}.`;
+}
+
+/**
+ * The toast for a command's events, or null: an undo or redo that kept rows ([CMD-46]), a drop's outcome, else a new task's note ([CMD-20]),
  * else the undo label ([CMD-30]), else the export or import message ([EXP-01], [EXP-06]).
  */
 export function toastFor(events: readonly CommandEvent[], words: ToastWords): CommandToast | null {
   const of = <T extends CommandEvent['type']>(type: T) => events.find((e): e is Extract<CommandEvent, { type: T }> => e.type === type);
+  const kept = of('kept');
+  if (kept) return { message: keptText(kept), undo: false };
   const drop = of('drop');
   if (drop) return dropToast(drop, words);
   const note = events.find((e) => e.type === 'created' && e.note);

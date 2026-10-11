@@ -61,6 +61,8 @@ export interface UiActions {
 /** What a command tells the app after it ran (for toasts and selection). */
 export type CommandEvent =
   | { type: 'undoable'; label: string }
+  /** [CMD-46] An undo or redo that kept rows changed since. */
+  | { type: 'kept'; step: 'undo' | 'redo'; label: string; applied: boolean; tasks: number; other: boolean }
   | { type: 'drop'; viewName: string; results: ViewApplyResult[] }
   | { type: 'created'; id: string; note?: string }
   | { type: 'export'; file: ExportFile }

@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { APP, expect, test } from './support/fixtures';
 import { mod } from './support/keys';
 import { holdQueue, queueIdle, releaseQueue } from './support/queue';
+import { syncedChange } from './support/device';
 import { row } from './support/rows';
 
 // [UI-72] Toasts (ADR 060). Timed parts run on Playwright's clock, so nothing really waits 6 s.
@@ -18,6 +19,15 @@ test.describe('toasts', () => {
     await expect(row(page, 'Call electrician about the inverter')).toBeVisible();
     await expect(toast(page)).toBeEmpty(); // no Undo left that would reopen "Send invoice"
     await expect(row(page, 'Send invoice')).toHaveCount(0);
+  });
+
+  test('[CMD-46] ⌘Z after another device changed the same task: the toast says it can’t be undone, and the change stays', async ({ app: page }) => {
+    await row(page, 'Send invoice').getByRole('checkbox').click();
+    await expect(toast(page)).toContainText('Completed “Send invoice”');
+    await syncedChange(page, { title: 'Send invoice', values: { completed_at: '2026-09-27T12:00:00.000Z' } }); // the phone touched its completion
+    await page.keyboard.press(`${mod}+z`);
+    await expect(toast(page)).toContainText('Completed “Send invoice”: can’t be undone, it changed since.');
+    await expect(row(page, 'Send invoice')).toHaveCount(0); // still done, so not in Today
   });
 
   test('[UI-72] a click on Undo after a ⌘Z still waiting in the queue undoes nothing more', async ({ app: page }) => {

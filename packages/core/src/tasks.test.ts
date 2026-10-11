@@ -8,7 +8,7 @@ import {
   removeTagTx, setPropertyTx, setTagsTx, tagsOf, taskPropId, taskTagId, trashedBranch, updateTaskTx,
 } from './tasks';
 import { addMockProperties, childTitles, testCore, liveTasks, optionId, readTask, storedRows } from './testing';
-import { revert } from './tx';
+import { revert } from './undo-rows';
 
 const children = childTitles;
 const row = readTask;

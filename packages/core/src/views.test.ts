@@ -6,7 +6,7 @@ import { groupFieldOf, groupingOf, type GroupBy } from './grouping';
 import { loadSchema, queryTasks } from './query';
 import { inTx, updateTaskTx } from './tasks';
 import { addMockProperties, createTestCore, optionId, readTask, type TestCore } from './testing';
-import { revert } from './tx';
+import { revert } from './undo-rows';
 import {
   applyViewToTasksTx, BUILTIN_VIEWS, builtinViewId, createTaskInViewTx, dropRuleProblems,
   ensureBuiltinViews, getView, isDropTarget, layoutProblem, loadViews, retireOldBuiltinViews,
