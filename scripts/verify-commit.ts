@@ -29,6 +29,7 @@ import { discardMap, promoteMap } from './test-impact/record';
 import { appendRun, readRuns, resultsFromReport, type RunRecord } from './test-impact/runlog';
 import { faultNote, reportNames as faultReports, webkitFaultsBetween } from './test-impact/environment';
 import { acquireFullRunLock } from './test-impact/tier-lock';
+import { keepTraces, pruneTraces, traceCost, tracesFromReport, WEBKIT_TRACE_ENV } from './test-impact/traces';
 
 const here = git(['rev-parse', '--show-toplevel']);
 const sha = git(['rev-parse', `${process.argv[2] ?? 'HEAD'}^{commit}`]);
@@ -77,7 +78,8 @@ const needs = (step: string) => run.steps.includes(step) && BROWSER_STEPS.includ
 const browserProblem = browserNote(checkBrowsers(here, dir, browsersFor('full', { e2e: needs('e2e'), visual: needs('visual') })), dir);
 if (browserProblem) console.log(`verify:commit: ${browserProblem}`);
 const steps = browserProblem ? withoutBrowserSteps(run.steps) : run.steps;
-const env = { ...process.env, ...(run.recordCoverage ? { TEST_IMPACT_RECORD: '1' } : {}), E2E_PORT: '1520', VISUAL_PORT: '4667', E2E_JSON: json, VISUAL_JSON: visualJson };
+// ADR 078: a trace of every WebKit test, so a SLOWER one can be read afterwards.
+const env = { ...process.env, ...(run.recordCoverage ? { TEST_IMPACT_RECORD: '1' } : {}), ...(steps.includes('e2e') ? { [WEBKIT_TRACE_ENV]: '1' } : {}), E2E_PORT: '1520', VISUAL_PORT: '4667', E2E_JSON: json, VISUAL_JSON: visualJson };
 // Each step runs even when an earlier one failed, so every result is known.
 const failedSteps = steps.filter((step) => spawnSync('npm', ['run', step], { cwd: dir, stdio: ['ignore', out, out], env }).status !== 0);
 const results = existsSync(json) ? resultsFromReport(readFileSync(json, 'utf8')) : [];
@@ -120,6 +122,15 @@ if (!browserProblem) {
   // ADR 066: WebKit's own faults during the run slow whatever runs next; say so, so a SLOWER line isn't taken for a regression.
   const faults = faultNote(webkitFaultsBetween(faultReports(), started, Date.now()), slower.some((s) => s.project === 'webkit'));
   if (faults) console.log(`verify:commit: ${faults}`);
+  // ADR 078: keep the SLOWER WebKit tests' traces (the rest go with the next run's results), and say what recording them cost.
+  const traces = existsSync(json) ? tracesFromReport(readFileSync(json, 'utf8')) : new Map<string, string>();
+  const keptDir = join(dir, 'traces');
+  for (const k of keepTraces(traces, slower.filter((s) => s.project === 'webkit'), keptDir, sha)) {
+    console.log(`verify:commit: trace of ${k.id} (${k.project}): ${k.path ?? 'none was recorded'}`);
+  }
+  pruneTraces(keptDir);
+  const cost = traceCost(traces);
+  if (cost.files) console.log(`verify:commit: WebKit traces: ${cost.files} recorded, ${(cost.bytes / 1e6).toFixed(0)} MB`);
 }
 const report = lastReport(here);
 const reviewDue = reviewReminder(lastReviewDate(reportNames(here)), new Date().toISOString().slice(0, 10), report ? openFindings(report) : 0);

@@ -67,7 +67,7 @@
 | [063](063-import-is-one-undoable-step.md) | An import is one undoable step (R-28 unit 3) | accepted |
 | [064](064-commands-say-how-they-behave.md) | Commands say how they behave on screen; the store reads that, not lists of ids (R-28 unit 4) | accepted |
 | [065](065-test-tiers-lock-and-review-pause.md) | The test tiers never run at once on a machine; the periodic review waits for the last one's findings | accepted |
-| [066](066-webkit-faults-explain-slower-tests.md) | The full run says when WebKit logged its own faults, so a SLOWER WebKit test explains itself | accepted |
+| [066](066-webkit-faults-explain-slower-tests.md) | The full run says when WebKit logged its own faults, so a SLOWER WebKit test explains itself | accepted; amended by 078 |
 | [067](067-tiers-check-browsers-first.md) | Both test tiers check that Playwright's browsers launch before their end-to-end steps | accepted |
 | [068](068-ui-rules-after-the-architecture-review.md) | UI rules settled after the architecture review: field names, panes, ⌘ numbers, the new-task preview, list selection | accepted |
 | [069](069-property-keys-reserved-names-and-raw-sql.md) | Property keys: reserved names, a key the app now uses, and renames inside raw SQL | accepted |
@@ -79,6 +79,7 @@
 | [075](075-what-may-live-in-ui-logic.md) | What may live in ui/logic: a test for core vs presentation, and the moves R-16 needs | accepted |
 | [076](076-core-checks-a-views-rules.md) | Core checks a view's rules; one way to change a view | accepted |
 | [077](077-domain-operations-by-id.md) | Domain operations by id | accepted |
+| [078](078-the-full-run-keeps-traces-of-slower-webkit-tests.md) | The full run keeps the traces of WebKit tests that came out SLOWER | accepted |
 
 ## Rules
 

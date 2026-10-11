@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { WEBKIT_TRACE_ENV } from './scripts/test-impact/traces';
 
 // End-to-end tests run against the web build's dev server, in Chromium and in WebKit (the engine
 // of Tauri's macOS webview and of iOS Safari).
@@ -34,7 +35,8 @@ export default defineConfig({
   use: { baseURL: url, viewport: { width: 1440, height: 900 }, trace: 'retain-on-failure' },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
-    { name: 'webkit', use: { ...devices['Desktop Safari'], viewport: { width: 1440, height: 900 } } },
+    // ADR 078: the full run sets E2E_WEBKIT_TRACE and keeps the traces of WebKit tests that come out SLOWER.
+    { name: 'webkit', use: { ...devices['Desktop Safari'], viewport: { width: 1440, height: 900 }, ...(process.env[WEBKIT_TRACE_ENV] ? { trace: 'on' as const } : {}) } },
   ],
   webServer: slow
     ? {

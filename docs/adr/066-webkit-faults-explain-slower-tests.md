@@ -1,6 +1,6 @@
 # 066. The full run says when WebKit logged its own faults, so a SLOWER WebKit test explains itself
 
-- Status: accepted (by owner, 2026-10-10, in conversation: option C, try Playwright 1.64.0 first, and if it still faults, say so beside SLOWER lines)
+- Status: accepted (by owner, 2026-10-10, in conversation: option C, try Playwright 1.64.0 first, and if it still faults, say so beside SLOWER lines); amended by 078 (traces of SLOWER WebKit tests)
 - Date: 2026-10-10
 - Amends: ADR 045 (what the full run reports about tests that got slower)
 
