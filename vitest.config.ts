@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { configDefaults, defineConfig } from 'vitest/config';
 import { PERF_TEST_GLOBS, UNIT_TEST_GLOBS } from './scripts/lib/paths';
 
@@ -6,9 +7,13 @@ import { PERF_TEST_GLOBS, UNIT_TEST_GLOBS } from './scripts/lib/paths';
 export const ON_BOTH_ADAPTERS = ['packages/core/src/tasks.test.ts', 'packages/core/src/commands/commands.test.ts', 'packages/core/src/tasks-view.test.ts'];
 
 // ADR 073, decision 8 (ADR 035, decision 9): the date-sensitive tests run again under three host time
-// zones, so a reader of the host's zone shows up. About 1 s per zone, in every tier (`npm test`).
-export const ON_THREE_ZONES = ['packages/filter/src/compile.test.ts', 'packages/filter/src/evaluate.test.ts', 'packages/core/src/clock.test.ts', 'packages/core/src/dates.test.ts'];
+// zones, so a reader of the host's zone shows up. About 0.3 s per zone, in every tier (`npm test`).
+export const ON_THREE_ZONES = ['packages/filter/src/compile.test.ts', 'packages/core/src/clock.test.ts', 'packages/core/src/dates.test.ts'];
 const ZONES = { kolkata: 'Asia/Kolkata', utc: 'UTC', 'los-angeles': 'America/Los_Angeles' };
+
+// A listed file that doesn't exist matches nothing and quietly runs nothing: refuse it.
+const missing = [...ON_BOTH_ADAPTERS, ...ON_THREE_ZONES].filter((f) => !existsSync(f));
+if (missing.length) throw new Error(`vitest.config.ts lists test files that don't exist: ${missing.join(', ')}`);
 
 export default defineConfig({
   test: {
