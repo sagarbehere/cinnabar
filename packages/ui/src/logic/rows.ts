@@ -82,3 +82,35 @@ function groupByDate(items: readonly OutlineItem[], o: RowOptions): ListRow[] {
   }
   return rows;
 }
+
+/** What changes when rows leave the list: nothing, or the selection, the detail pane and the cursor. */
+export type ListFollow = null | {
+  selection: string[];
+  closeDetail: boolean;
+  /** `keep`, or the row the cursor moves to (null: none left), and whether it becomes the selection. */
+  cursor: 'keep' | { to: string | null; select: boolean };
+};
+
+/**
+ * [UI-48] Selected tasks that left the list leave the selection and close the detail pane; the
+ * cursor moves to the row that took their place: its task's row in another group, else the next
+ * row, else the previous. Tasks that weren't in the list (opened from the palette) are left alone.
+ * `before` and `after` are the list's row keys.
+ */
+export function followRows(before: readonly string[], after: readonly string[], selection: readonly string[], cursor: string | null): ListFollow {
+  const now = new Set(after);
+  const tasksNow = new Set(after.map(taskOfKey));
+  const hadRow = (id: string) => before.some((k) => taskOfKey(k) === id);
+  const leaving = selection.filter((id) => !tasksNow.has(id) && hadRow(id));
+  const cursorGone = cursor !== null && !now.has(cursor) && before.includes(cursor);
+  if (!leaving.length && !cursorGone) return null;
+  const kept = selection.filter((id) => !leaving.includes(id));
+  const follow = (c: 'keep' | { to: string | null; select: boolean }) => ({ selection: kept, closeDetail: leaving.length > 0, cursor: c });
+  // The cursor's task is still in the list, in another row (e.g. it moved to another date group).
+  const same = cursorGone ? after.find((k) => taskOfKey(k) === taskOfKey(cursor)) : undefined;
+  if (same) return follow({ to: same, select: false });
+  if (!cursorGone && kept.length) return follow('keep');
+  const from = cursorGone ? before.indexOf(cursor) : before.findIndex((k) => taskOfKey(k) === leaving[0]);
+  const next = before.slice(from + 1).find((k) => now.has(k)) ?? before.slice(0, from).reverse().find((k) => now.has(k));
+  return follow({ to: next ?? null, select: next !== undefined && !kept.length });
+}

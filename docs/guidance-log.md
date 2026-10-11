@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-11: R-15 unit 4, placement, destinations and the selection out of the store
+
+- **Issue:** where the entry row goes ([CMD-29]), where a task that left a view went ([UI-42]) and how the selection follows rows that leave ([UI-48]) were written in the store, tested only end to end (R-15).
+  - **Class:** rules computed where their inputs happen to be (the store's state), so they couldn't be unit-tested or reused by the agent.
+  - **Guidance change:** `entryPlacement`/`levelSorted` and `destinationsOf` in core, `followRows` in ui/logic (the list cursor is presentation, Q16), each a function of its inputs with unit tests; the store only passes state in and applies the result. Habit: when a store function reads `state` to decide something, split it into a pure decision that takes what it reads and a short step that applies it.
+- **Commit:** this unit's commit (R-15 unit 4).
+
 ## 2026-10-11: R-15 unit 3, the store's last queries move to core
 
 - **Issue:** the store compiled view filters into its own counting query and read the palette's tasks with raw SQL (R-15), so the agent (Phase 4) would need copies of both.

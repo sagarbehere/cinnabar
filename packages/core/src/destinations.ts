@@ -1,0 +1,39 @@
+// [UI-42] Where tasks that left a view went: the first other view, in sidebar order, each matches.
+import type { CoreContext } from './context';
+import { queryTasks, type Schema } from './query';
+import { matchingIds, viewNeedsRepair, type View } from './views';
+
+export type Destination =
+  | { kind: 'view'; view: View; doDate: string | null }
+  /** [UI-59] Still in the view it left, only narrowed away by the quick filter. */
+  | { kind: 'quick' }
+  | { kind: 'none' };
+
+export interface DestinationQuery {
+  /** The views to look in, in sidebar order. */
+  views: readonly View[];
+  /** The view the tasks left; it is never their destination. */
+  from: View | undefined;
+  /** [UI-59] Whether the quick filter narrows `from`. */
+  narrowed: boolean;
+}
+
+/** [UI-42] Each task's destination; a view that needs repair is skipped ([PROP-18]). */
+export async function destinationsOf(ctx: CoreContext, schema: Schema, ids: readonly string[], q: DestinationQuery): Promise<Map<string, Destination>> {
+  const out = new Map<string, Destination>();
+  let left = [...ids];
+  if (q.from && q.narrowed && !viewNeedsRepair(schema, q.from)) {
+    for (const id of await matchingIds(ctx, schema, q.from.filter, left)) out.set(id, { kind: 'quick' });
+    left = left.filter((id) => !out.has(id));
+  }
+  const doDates = new Map((await queryTasks(ctx, schema, { ids: left })).map((r) => [r.id, (r.do_date as string | null | undefined) ?? null]));
+  for (const view of q.views) {
+    if (!left.length) break;
+    if (view.id === q.from?.id || viewNeedsRepair(schema, view)) continue;
+    const matching = await matchingIds(ctx, schema, view.filter, left);
+    for (const id of matching) out.set(id, { kind: 'view', view, doDate: doDates.get(id) ?? null });
+    left = left.filter((id) => !matching.has(id));
+  }
+  for (const id of left) out.set(id, { kind: 'none' });
+  return out;
+}

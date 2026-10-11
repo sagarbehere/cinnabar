@@ -29,4 +29,6 @@ export * from './tx';
 export * from './views';
 export * from './drop-rules';
 export * from './view-counts';
+export * from './placement';
+export * from './destinations';
 export { groupFieldOf, groupingOf, type GroupBy, type StoredGroupBy } from './grouping';

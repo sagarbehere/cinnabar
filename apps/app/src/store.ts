@@ -2,7 +2,7 @@
 // a command ([CMD-02]).
 import {
   allProperties, APP_DISPLAY_NAME, formatValue, newPropertyNames, parseValue,
-  blankTaskRow, builtinViewId, listTrash, type TrashItem, CoreError, createContext, createDefaultRegistry, displayOutline, dropPreview, dropRuleProblems, dropRuleSamples, ensureBuiltinViews, matchingIds, newTaskRules, paletteTasks, viewCounts,
+  blankTaskRow, builtinViewId, listTrash, type TrashItem, CoreError, createContext, createDefaultRegistry, displayOutline, dropPreview, dropRuleProblems, dropRuleSamples, ensureBuiltinViews, matchingIds, newTaskRules, paletteTasks, viewCounts, entryPlacement, type EntryPlace, destinationsOf as taskDestinations, type Destination,
   dropChangesText, formatKeys, isDropTarget, toastFor, type ToastWords, loadSchema, loadSidebarGroups, loadViews, maintenance, moveToTargets, previewTypeChange, propertyUsage, queryTasks, readQuickFilter, shortcutSheet,
   tagUsage, UndoStack, viewBranch, viewNeedsRepair, viewsMentioningTag, weekStart,
   type TagUsage, type QuickValues, type RowEdit, localIsoDate, parseDateInput,
@@ -15,7 +15,7 @@ import {
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
 import {
-  buildRows, changeRow, CLICK_GUARD_MS, ownTints, typedValueItems, type OwnTint, tagPickerItems, LINGER_MS, formatAgo, formatDeletedAt, formatHeaderDate, formatPaneDate, formatShortDate, filterSummary, formatDayDate, rowChips, taskOfKey, timerNow, QUEUE_WATCHDOG_MS, createToasts, windowTimers, type ToastState,
+  buildRows, changeRow, CLICK_GUARD_MS, ownTints, typedValueItems, type OwnTint, tagPickerItems, LINGER_MS, formatAgo, formatDeletedAt, formatHeaderDate, formatPaneDate, formatShortDate, filterSummary, formatDayDate, rowChips, taskOfKey, followRows, timerNow, QUEUE_WATCHDOG_MS, createToasts, windowTimers, type ToastState,
   type EditableProperty, type IconName, type ListRow, type PickerItem, type PreviewRow, type PropertyUsageInfo, type RowData,
   type RuleCheck, type RuleRow, type HelpPageKey, type SettingsSection, type SettingsView, type SettingsViewGroup, type ThemePreference, type TypePreview, type ViewDraft,
 } from '@cinnabar/ui';
@@ -115,7 +115,7 @@ export async function createAppStore(o: AppOptions) {
      * `fallback` keeps it where it was drawn until the task it follows is in the list (or if it leaves).
      */
     entry: null as null | {
-      parent: string | null; place: 'first' | 'last' | { after: string }; fallback: { key: string | null; depth: number } | null;
+      parent: string | null; place: EntryPlace; fallback: { key: string | null; depth: number } | null;
       /** The task entered just before, on this level: what Tab nests under ([CMD-27]). */
       previous?: string;
     },
@@ -183,36 +183,19 @@ export async function createAppStore(o: AppOptions) {
     followList(before);
   }
 
-  /**
-   * [UI-48] Selected tasks that left the list leave the selection and close the detail pane; the
-   * cursor moves to the row that took their place. Tasks that weren't in the list (opened from
-   * the palette) are left alone.
-   */
+  /** [UI-48] After the list changed: the selection and cursor follow the rows that left (`followRows`). */
   function followList(before: readonly string[]) {
-    const keys = navigable.value;
-    const now = new Set(keys);
-    const tasksNow = new Set(keys.map(taskOfKey));
-    const hadRow = (id: string) => before.some((k) => taskOfKey(k) === id);
-    const leaving = state.selection.filter((id) => !tasksNow.has(id) && hadRow(id));
-    const cursor = state.activeId;
-    const cursorGone = cursor !== null && !now.has(cursor) && before.includes(cursor);
-    if (!leaving.length && !cursorGone) return;
-    state.selection = state.selection.filter((id) => !leaving.includes(id));
-    if (leaving.length) state.detailOpen = false;
-    // The cursor's task is still in the list, in another row (e.g. it moved to another date group).
-    const same = cursorGone ? keys.find((k) => taskOfKey(k) === taskOfKey(cursor)) : undefined;
-    if (same) {
-      state.activeId = same;
-      return;
-    }
-    if (!cursorGone && state.selection.length) return;
-    const from = cursorGone ? before.indexOf(cursor) : before.findIndex((k) => taskOfKey(k) === leaving[0]);
-    const next = before.slice(from + 1).find((k) => now.has(k)) ?? before.slice(0, from).reverse().find((k) => now.has(k));
-    if (!next) {
+    const f = followRows(before, navigable.value, state.selection, state.activeId);
+    if (!f) return;
+    state.selection = f.selection;
+    if (f.closeDetail) state.detailOpen = false;
+    if (f.cursor === 'keep') return;
+    const { to, select } = f.cursor;
+    if (to === null) {
       state.activeId = null;
       state.anchor = null;
-    } else if (state.selection.length) state.activeId = next;
-    else selectNow(next, 'replace');
+    } else if (select) selectNow(to, 'replace');
+    else state.activeId = to;
   }
 
   const loading = new Set<string>();
@@ -654,22 +637,8 @@ export async function createAppStore(o: AppOptions) {
     if (state.collapsed.delete(id)) void o.localState.set('collapsed', [...state.collapsed]);
   };
 
-  /** [VIEW-11] Whether the view's sort orders this level (the top level, or subtasks too). */
-  function levelSorted(parent: string | null): boolean {
-    const sort = view.value?.sort;
-    if (sort?.kind !== 'fields') return false;
-    return parent === null || view.value?.hierarchy_mode === 'flat' || sort.subtasks !== false;
-  }
-  /**
-   * [CMD-29] Where the entry row goes on a level: where the view's sort will put a new task if it
-   * sorts that level (the top for "created/updated, newest first", else the end), otherwise `manual`.
-   */
-  function placeFor(parent: string | null, manual: 'first' | 'last' | { after: string }): 'first' | 'last' | { after: string } {
-    if (!levelSorted(parent)) return manual;
-    const sort = view.value?.sort;
-    const first = sort?.kind === 'fields' ? sort.fields[0] : undefined;
-    return first && ['created_at', 'updated_at'].includes(first.field) && first.dir === 'desc' ? 'first' : 'last';
-  }
+  /** [CMD-29] Where the entry row goes on a level, as the open view sorts it. */
+  const placeFor = (parent: string | null, manual: EntryPlace): EntryPlace => (view.value ? entryPlacement(view.value, parent, manual) : manual);
   const parentOf = (id: string) => (state.rows.get(id)?.parent_id as string | null | undefined) ?? null;
 
   function startEntry(kind: 'task' | 'below' | 'subtask', selection: readonly string[]) {
@@ -1109,35 +1078,16 @@ export async function createAppStore(o: AppOptions) {
     for (const id of ids) if (matching.has(id) || !present.has(id)) stopLinger(id);
   }
 
-  /**
-   * [UI-42] Where tasks that left this view went: the first other view in sidebar order that each
-   * matches, with its do date if it has one, or "no view".
-   */
+  /** [UI-42] Where tasks that left this view went, as the row's "→ …" shows it. */
   async function destinationsOf(ids: readonly string[]): Promise<Map<string, string>> {
     const s = schema.value;
-    const out = new Map<string, string>();
-    if (!s) return out;
+    if (!s) return new Map();
     const order = [...sidebar.value.builtin.map((b) => b.id), ...sidebar.value.groups.flatMap((g) => g.views.map((x) => x.id))];
-    const doDates = new Map((await queryTasks(core, s, { ids: [...ids] })).map((r) => [r.id, r.do_date as string | null | undefined]));
-    let left = [...ids];
-    const v = view.value;
-    if (v && state.quick?.applied) { // [UI-59] still in this view, only narrowed away
-      const hidden = viewNeedsRepair(s, v) ? new Set<string>() : await matchingOf(v.filter, left); // [PROP-18]
-      for (const id of hidden) out.set(id, 'hidden by the quick filter');
-      left = left.filter((id) => !hidden.has(id));
-    }
-    for (const viewId of order) {
-      const target = state.views.find((x) => x.id === viewId);
-      if (!target || viewId === state.viewId || !left.length || viewNeedsRepair(s, target)) continue; // [PROP-18] skip a view that needs repair
-      const matching = await matchingOf(target.filter, left);
-      for (const id of matching) {
-        const doDate = doDates.get(id);
-        out.set(id, doDate ? `${target.name} · ${formatDayDate(doDate, state.today)}` : target.name);
-      }
-      left = left.filter((id) => !matching.has(id));
-    }
-    for (const id of left) out.set(id, 'no view');
-    return out;
+    const views = order.flatMap((id) => state.views.find((x) => x.id === id) ?? []);
+    const found = await taskDestinations(core, s, ids, { views, from: view.value, narrowed: Boolean(state.quick?.applied) });
+    const text = (d: Destination) =>
+      d.kind === 'quick' ? 'hidden by the quick filter' : d.kind === 'none' ? 'no view' : d.doDate ? `${d.view.name} · ${formatDayDate(d.doDate, state.today)}` : d.view.name;
+    return new Map([...found].map(([id, d]) => [id, text(d)]));
   }
 
   /** [UI-42] A new task that doesn't match this view stays, marked with where it went. */
