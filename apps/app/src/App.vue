@@ -280,7 +280,7 @@ async function rename(id: string, edit: RowEdit) {
       </template>
     </SettingsScreen>
     <HelpScreen v-else-if="store.state.screen === 'help'" :page="store.state.helpPage" @page="(k) => (store!.state.helpPage = k)" @close="closeScreen">
-      <CreatingTasksHelp v-if="store.state.helpPage === 'creating'" :today="store.state.today" />
+      <CreatingTasksHelp v-if="store.state.helpPage === 'creating'" :today="store.state.today" :week-start="store.state.settings.weekStart" />
       <FilterSyntaxHelp v-else-if="store.state.helpPage === 'syntax'" :sections="FILTER_HELP" :notes="FILTER_HELP_NOTES" />
       <ShortcutsHelp v-else :groups="store.shortcutGroups.value" />
     </HelpScreen>

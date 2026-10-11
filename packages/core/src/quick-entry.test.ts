@@ -10,7 +10,7 @@ const properties = fixtureDefs(
   propertyDef('review', 'Review', 'date', [], 'b3'),
 );
 const today = '2026-09-30'; // a Wednesday
-const ctx: QuickEntryContext = { properties, today };
+const ctx: QuickEntryContext = { properties, today, weekStart: 1 };
 const parse = (text: string, literal?: QuickEntryContext['literal']) => parseQuickEntry(text, { ...ctx, ...(literal ? { literal } : {}) });
 const tinted = (text: string) => parse(text).spans.map((s) => text.slice(s.start, s.end));
 

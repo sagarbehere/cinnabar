@@ -17,6 +17,8 @@ const props = defineProps<{
   tags: readonly string[];
   /** YYYY-MM-DD. */
   today: string;
+  /** [DATA-27] 1 = Monday … 7 = Sunday: where "next week" starts. */
+  weekStart: number;
   /** More ids for the input's aria-describedby (e.g. a key hint). */
   describedBy?: string | undefined;
   /** [CMD-44] Editing a task: its saved title, which is never read for fields while its words are unchanged. */
@@ -59,7 +61,7 @@ function followEdit(before: string, after: string) {
     .filter((l) => after.slice(l.start, l.end) === l.text && !word(l.start - 1) && !word(l.end));
 }
 
-const parsed = computed(() => parseQuickEntry(props.modelValue, { properties: props.properties, today: props.today, literal: literal.value }));
+const parsed = computed(() => parseQuickEntry(props.modelValue, { properties: props.properties, today: props.today, weekStart: props.weekStart, literal: literal.value }));
 watch(parsed, (q) => emit('parsed', q), { immediate: true });
 watch(() => props.modelValue, (now, was) => {
   if (now === '') literal.value = [];
@@ -156,7 +158,7 @@ const dismissed = ref(false);
 const active = ref(0);
 const completion = computed<Completion | null>(() => {
   if (dismissed.value || ownAt.value >= 0) return null;
-  return completionAt(props.modelValue, caret.value, props.properties, props.tags, props.today);
+  return completionAt(props.modelValue, caret.value, props.properties, props.tags, { today: props.today, weekStart: props.weekStart });
 });
 watch(() => completion.value?.items.map((i) => i.id).join('|'), () => (active.value = 0));
 watch(active, async (i) => {

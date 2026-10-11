@@ -77,4 +77,22 @@ test.describe('date picker calendar', () => {
     await pickerOpen(page, 'Do date');
     await expect(page.getByRole('dialog').locator('.dp-weekday').first()).toHaveText('Sun');
   });
+
+  test('[UI-47] [CMD-21] Next week is the first day of next week by the week start (ADR 072)', async ({ app: page }) => {
+    await page.getByRole('button', { name: 'Settings' }).click();
+    await page.getByRole('combobox', { name: 'Week starts on' }).selectOption({ label: 'Sunday' });
+    await page.keyboard.press('Escape');
+    await page.getByRole('treeitem').first().click(); // fixture date Sun 27 Sep 2026: next week starts Sun 4 Oct, not Mon 28 Sep
+    await page.keyboard.press('d');
+    await pickerOpen(page, 'Do date');
+    await page.getByRole('dialog').getByRole('option', { name: /^Next week/ }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.keyboard.press('Space');
+    await expect(page.getByLabel('Task details')).toContainText('Sun 4 Oct');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('d'); // typed, the same date
+    await pickerOpen(page, 'Do date');
+    await page.keyboard.type('next week');
+    await expect(day(page, '2026-10-04')).toHaveClass(/suggested/);
+  });
 });

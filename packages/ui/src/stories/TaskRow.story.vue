@@ -10,7 +10,7 @@ const own = [
   { id: 'do_date', field: 'do_date', label: 'Sun 27 Sep', name: 'Do date', value: '2026-09-27' },
   { id: 'due_date', field: 'due_date', label: 'due Wed 30 Sep', name: 'Due date', value: '2026-09-30' },
 ];
-const quick = { properties: [], tags: ['admin'], today: '2026-09-27' };
+const quick = { properties: [], tags: ['admin'], today: '2026-09-27', weekStart: 1 };
 const base = { chips: [], hasChildren: false, expanded: true, selected: false, active: false, editing: false, dimmed: false, depth: 0, status: 'open' };
 </script>
 

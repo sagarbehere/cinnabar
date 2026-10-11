@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-11: ADR 072, "next week" follows the week start (Q3, N5)
+
+- **Issue:** "next week" had three meanings: the pickers' and the completion list's item read the words `next monday`, the filter's `next_week` followed the week-start setting, and typed "next week" was chrono's today + 7. Wrong in 21 of 49 combinations of today and week start for the item, and in all of them for typed text.
+  - **Class:** a meaning the filter owns re-expressed as words in two other places, so it agreed only for the default setting (Monday) that every test used; and a defaulted parameter (`weekStart = 1`) that let callers leave the setting out unseen.
+  - **Guidance change:** one `startOfNextWeek` in filter, called by every "next week"; the date reader takes the week start with no default, so leaving it out fails to compile; the tests run every combination of today and week start, not just the default. Habit: for a rule that depends on a setting, test it over every value of the setting, and don't give a setting's parameter a default below the place the setting is loaded (R-04 removes the remaining `weekStart = 1` defaults in filter).
+- **Commit:** this unit's commit (ADR 072).
+
 ## 2026-10-11: R-07, one property definition shape
 
 - **Issue:** a property definition had five shapes joined by hand-written mappings (two in `query.ts`), and ui repeated core's types (`StoredRule`, `RuleAction`, `GroupBy` inline, a second `PickerItem`) (R-07).

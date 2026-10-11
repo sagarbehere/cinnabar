@@ -10,7 +10,7 @@ import {
   type View, type ViewInput,
 } from '@cinnabar/core';
 import {
-  builtinName, compileFilter, DATE_FIELDS, normalizeTag, evaluateFilter, FLAG_FIELDS, formatFilter, hasRawSql, INHERITABLE_FIELDS, isDateField, type DateField, type Filter, type FlagField, type TaskRow,
+  builtinName, compileFilter, DATE_FIELDS, normalizeTag, evaluateFilter, FLAG_FIELDS, formatFilter, hasRawSql, INHERITABLE_FIELDS, isDateField, startOfNextWeek, type DateField, type Filter, type FlagField, type TaskRow,
 } from '@cinnabar/filter';
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
@@ -698,7 +698,7 @@ export async function createAppStore(o: AppOptions) {
   }
 
   /** [CMD-36] What the entry row's quick entry needs. */
-  const quickEntry = computed(() => ({ properties: schema.value?.properties ?? [], tags: state.tags, today: state.today }));
+  const quickEntry = computed(() => ({ properties: schema.value?.properties ?? [], tags: state.tags, today: state.today, weekStart: state.settings.weekStart }));
 
   /** Where the entry row is drawn: after which row, and at what indent. */
   const entryRow = computed(() => {
@@ -943,14 +943,14 @@ export async function createAppStore(o: AppOptions) {
     const picked = rowsOf(p.target.selection);
     const dateItems = (): PickerItem[] => [
       { value: state.today, label: 'Today', hint: formatDayDate(state.today, state.today) },
-      { value: parseDateInput('tomorrow', state.today) as string, label: 'Tomorrow' },
-      { value: parseDateInput('next monday', state.today) as string, label: 'Next week' },
+      { value: parseDateInput('tomorrow', state.today, state.settings.weekStart) as string, label: 'Tomorrow' },
+      { value: startOfNextWeek(state.today, state.settings.weekStart), label: 'Next week' }, // ADR 072
       { value: 'clear', label: 'Clear' },
     ];
     const calendar = (value: unknown) => ({ value: typeof value === 'string' ? value : null, today: state.today, weekStart: state.settings.weekStart }); // [UI-47]
     const dateExtra = (q: string): PickerItem[] => {
       if (!q.trim()) return [];
-      const d = parseDateInput(q, state.today);
+      const d = parseDateInput(q, state.today, state.settings.weekStart);
       return d ? [{ value: d, label: formatDayDate(d, state.today), hint: q }] : [];
     };
     switch (p.kind) {

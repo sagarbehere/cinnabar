@@ -17,11 +17,11 @@ import { createViewTx, getView } from './views';
 // The fixture's properties, as the page's examples assume them, plus a yes/no and a number field.
 const properties = fixtureDefs(propertyDef('urgent', 'Urgent', 'boolean', [], 'b1'), propertyDef('points', 'Points', 'number', [], 'b2'));
 const today = '2026-10-01';
-const read = (text: string) => parseQuickEntry(text, { properties, today });
+const read = (text: string) => parseQuickEntry(text, { properties, today, weekStart: 1 });
 
 /** Whether one example of a kind of value is accepted, through the reader the app uses for it. */
 const accepts: Record<ValueKind, (code: string) => boolean> = {
-  date: (c) => parseDatePhrase(c, today) !== undefined,
+  date: (c) => parseDatePhrase(c, today, 1) !== undefined,
   duration: (c) => parseDuration(c) !== undefined,
   number: (c) => read(`Task /points ${c}`).values.props.points !== undefined,
   select: (c) => read(`Task /priority ${c}`).values.props.priority !== undefined,

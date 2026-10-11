@@ -23,7 +23,7 @@
 | [019](019-inbox-flag-and-view-membership.md) | The Inbox is an explicit flag; Today includes due and deadline; leaving tasks linger with a countdown | accepted; partly superseded by 020, amended by 021, 025, 036 and 037 |
 | [020](020-inherited-fields.md) | Inherited fields; Inbox, Anytime and Someday as plain filters; All tasks view | accepted; amended by 037 |
 | [021](021-edits-linger.md) | Edited tasks linger too; the countdown pauses only while editing | accepted; amended by 025 and 036 |
-| [022](022-date-library-for-the-calendar.md) | `@internationalized/date` for the date picker's calendar | accepted |
+| [022](022-date-library-for-the-calendar.md) | `@internationalized/date` for the date picker's calendar | accepted; amended by 072 |
 | [023](023-views-show-only-their-matches.md) | Views show only what their filter matches; parents show their open subtasks | accepted |
 | [024](024-no-cancelled-status.md) | Tasks are open or done; no cancelled status | accepted; amended by 037 |
 | [025](025-five-second-linger.md) | Tasks leaving a view linger for 5 seconds | accepted; amended by 036 |
@@ -41,7 +41,7 @@
 | [037](037-old-migrations-removed.md) | The one-time migrations from development builds are removed before Phase 4 | accepted |
 | [038](038-tags-typed-several-at-once-and-managed.md) | Tags: typed several at once, completed from existing ones, managed in Settings | accepted |
 | [039](039-quick-entry.md) | Quick entry: tags, dates and properties typed or dictated with the title | accepted; amended by 040 |
-| [040](040-edit-in-the-row.md) | Editing a task in its row: a second click, with quick entry and its fields as tints | accepted |
+| [040](040-edit-in-the-row.md) | Editing a task in its row: a second click, with quick entry and its fields as tints | accepted; amended by 072 |
 | [041](041-help-creating-tasks.md) | A "Creating tasks" Help page: quick entry, the values each type accepts, editing in the row | accepted |
 | [042](042-test-tiers-and-impact-analysis.md) | Tests in two tiers: affected tests before a commit, everything after; tests chosen by recorded coverage | accepted; amended by 045, 048, 051, 054, 058, 062, 065, 067, 070 |
 | [043](043-export-encryption-and-format.md) | Exports: optional encryption with age, a documented format, and a save dialog | proposed; implementation deferred |
@@ -73,6 +73,7 @@
 | [069](069-property-keys-reserved-names-and-raw-sql.md) | Property keys: reserved names, a key the app now uses, and renames inside raw SQL | accepted |
 | [070](070-review-head-and-tests-that-never-started.md) | A review is recorded only for the commit it read; a test that never started isn't counted | accepted |
 | [071](071-values-written-and-read-the-same-way.md) | Values are written and read the same way everywhere: yes/no, durations, one codec | accepted |
+| [072](072-next-week-follows-the-week-start.md) | "Next week" follows the week start: the pickers, the completion list, typed text and the filter | accepted |
 
 ## Rules
 

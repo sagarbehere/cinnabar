@@ -1,44 +1,77 @@
 import { describe, expect, it } from 'vitest';
-import { parseDateInput } from './dates';
+import { addDays, DEFAULT_WEEK_START as MONDAY, resolveRelRange, startOfNextWeek } from '@cinnabar/filter';
+import { parseDateInput, parseDatePhrase } from './dates';
+import { parseQuickEntry } from './quick-entry';
 
 describe('date input', () => {
   it('[CMD-14] the do-date picker understands natural language', () => {
     const today = '2026-09-27';
-    expect(parseDateInput('tmrw', today)).toBe('2026-09-28');
-    expect(parseDateInput('tomorrow', today)).toBe('2026-09-28');
-    expect(parseDateInput('next fri', today)).toBe('2026-10-02');
-    expect(parseDateInput('in 3 days', today)).toBe('2026-09-30');
-    expect(parseDateInput('oct 5', today)).toBe('2026-10-05');
-    expect(parseDateInput('today', today)).toBe('2026-09-27');
-    expect(parseDateInput('2026-12-24', today)).toBe('2026-12-24');
-    expect(parseDateInput('clear', today)).toBeNull();
-    expect(parseDateInput('purple', today)).toBeUndefined();
+    expect(parseDateInput('tmrw', today, MONDAY)).toBe('2026-09-28');
+    expect(parseDateInput('tomorrow', today, MONDAY)).toBe('2026-09-28');
+    expect(parseDateInput('next fri', today, MONDAY)).toBe('2026-10-02');
+    expect(parseDateInput('in 3 days', today, MONDAY)).toBe('2026-09-30');
+    expect(parseDateInput('oct 5', today, MONDAY)).toBe('2026-10-05');
+    expect(parseDateInput('today', today, MONDAY)).toBe('2026-09-27');
+    expect(parseDateInput('2026-12-24', today, MONDAY)).toBe('2026-12-24');
+    expect(parseDateInput('clear', today, MONDAY)).toBeNull();
+    expect(parseDateInput('purple', today, MONDAY)).toBeUndefined();
   });
 
   it('[CMD-21] typed dates are all or nothing, with the past only when asked for', () => {
     const today = '2026-09-28'; // a Monday
     // Words that aren't part of the date: no match rather than a guess.
-    expect(parseDateInput('first monday of nov', today)).toBeUndefined();
-    expect(parseDateInput('dentist fri', today)).toBeUndefined();
-    expect(parseDateInput('fri or sat', today)).toBeUndefined();
+    expect(parseDateInput('first monday of nov', today, MONDAY)).toBeUndefined();
+    expect(parseDateInput('dentist fri', today, MONDAY)).toBeUndefined();
+    expect(parseDateInput('fri or sat', today, MONDAY)).toBeUndefined();
     // Allowed extras: a leading on/by/at/due, and a time (dropped).
-    expect(parseDateInput('by friday', today)).toBe('2026-10-02');
-    expect(parseDateInput('on oct 5', today)).toBe('2026-10-05');
-    expect(parseDateInput('due tmrw', today)).toBe('2026-09-29');
-    expect(parseDateInput('tomorrow 5pm', today)).toBe('2026-09-29');
+    expect(parseDateInput('by friday', today, MONDAY)).toBe('2026-10-02');
+    expect(parseDateInput('on oct 5', today, MONDAY)).toBe('2026-10-05');
+    expect(parseDateInput('due tmrw', today, MONDAY)).toBe('2026-09-29');
+    expect(parseDateInput('tomorrow 5pm', today, MONDAY)).toBe('2026-09-29');
     // "the" is optional.
-    expect(parseDateInput('day after tomorrow', today)).toBe('2026-09-30');
-    expect(parseDateInput('the day after tomorrow', today)).toBe('2026-09-30');
-    expect(parseDateInput('day before yesterday', today)).toBe('2026-09-26');
+    expect(parseDateInput('day after tomorrow', today, MONDAY)).toBe('2026-09-30');
+    expect(parseDateInput('the day after tomorrow', today, MONDAY)).toBe('2026-09-30');
+    expect(parseDateInput('day before yesterday', today, MONDAY)).toBe('2026-09-26');
     // The past only when the input points back.
-    expect(parseDateInput('last fri', today)).toBe('2026-09-25');
-    expect(parseDateInput('2 days ago', today)).toBe('2026-09-26');
-    expect(parseDateInput('yesterday', today)).toBe('2026-09-27');
+    expect(parseDateInput('last fri', today, MONDAY)).toBe('2026-09-25');
+    expect(parseDateInput('2 days ago', today, MONDAY)).toBe('2026-09-26');
+    expect(parseDateInput('yesterday', today, MONDAY)).toBe('2026-09-27');
     // Otherwise the next matching date.
-    expect(parseDateInput('fri', today)).toBe('2026-10-02');
-    expect(parseDateInput('next fri', today)).toBe('2026-10-09');
-    expect(parseDateInput('sep 1', today)).toBe('2027-09-01');
-    expect(parseDateInput('in 2 weeks', today)).toBe('2026-10-12');
-    expect(parseDateInput('10/5', today)).toBe('2026-10-05');
+    expect(parseDateInput('fri', today, MONDAY)).toBe('2026-10-02');
+    expect(parseDateInput('next fri', today, MONDAY)).toBe('2026-10-09');
+    expect(parseDateInput('sep 1', today, MONDAY)).toBe('2027-09-01');
+    expect(parseDateInput('in 2 weeks', today, MONDAY)).toBe('2026-10-12');
+    expect(parseDateInput('10/5', today, MONDAY)).toBe('2026-10-05');
+  });
+
+  it('[CMD-21] "next week" and "last week" start on the week start, as the filter’s next_week does (ADR 072)', () => {
+    // Every combination of today (Mon 28 Sep … Sun 4 Oct) and week start (1 = Monday … 7 = Sunday).
+    for (let d = 0; d < 7; d++) {
+      const today = addDays('2026-09-28', d);
+      for (let weekStart = 1; weekStart <= 7; weekStart++) {
+        const at = `${today}, week start ${weekStart}`;
+        const [nextWeek] = resolveRelRange('next_week', { today, weekStart });
+        const [thisWeek] = resolveRelRange('this_week', { today, weekStart });
+        expect(startOfNextWeek(today, weekStart), at).toBe(nextWeek);
+        expect(parseDateInput('next week', today, weekStart), at).toBe(nextWeek);
+        expect(parseDateInput('Next Week 5pm', today, weekStart), at).toBe(nextWeek); // a time is dropped
+        expect(parseDateInput('last week', today, weekStart), at).toBe(addDays(thisWeek, -7));
+        expect(parseQuickEntry('Plan due next week', { properties: [], today, weekStart }).values.due_date, at).toBe(nextWeek);
+        expect(parseDatePhrase('next week 5pm', today, weekStart), at).toBeUndefined(); // [CMD-39] a phrase with a time isn't a date
+      }
+    }
+  });
+
+  it('[CMD-21] other phrases keep their reading whatever the week start', () => {
+    const today = '2026-10-03'; // a Saturday
+    for (let weekStart = 1; weekStart <= 7; weekStart++) {
+      expect(parseDateInput('tomorrow', today, weekStart)).toBe('2026-10-04');
+      expect(parseDateInput('day after tomorrow', today, weekStart)).toBe('2026-10-05');
+      expect(parseDateInput('next fri', today, weekStart)).toBe('2026-10-09');
+      expect(parseDateInput('next month', today, weekStart)).toBe('2026-11-03');
+      expect(parseDateInput('in 2 weeks', today, weekStart)).toBe('2026-10-17');
+      expect(parseDateInput('next weekend', today, weekStart)).toBe('2026-10-10');
+      expect(parseDateInput('the next week', today, weekStart)).toBeUndefined(); // [CMD-21] "the" isn't a filler word
+    }
   });
 });

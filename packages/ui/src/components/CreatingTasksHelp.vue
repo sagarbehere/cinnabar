@@ -9,10 +9,10 @@ import { quickSummary } from '../logic/quick-entry';
 import HelpPage from './HelpPage.vue';
 import HelpText from './HelpText.vue';
 
-const props = defineProps<{ /** YYYY-MM-DD, for the example's dates. */ today: string }>();
+const props = defineProps<{ /** YYYY-MM-DD, for the example's dates. */ today: string; /** [DATA-27] 1 = Monday … 7 = Sunday. */ weekStart: number }>();
 
 const example = computed(() => {
-  const q = parseQuickEntry(CREATING_HELP_EXAMPLE, { properties: [], today: props.today });
+  const q = parseQuickEntry(CREATING_HELP_EXAMPLE, { properties: [], today: props.today, weekStart: props.weekStart });
   const pieces: { text: string; tint: boolean }[] = [];
   let at = 0;
   for (const s of q.spans) {

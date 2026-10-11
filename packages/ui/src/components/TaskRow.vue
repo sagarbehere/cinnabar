@@ -1,10 +1,11 @@
 <script setup lang="ts">
 // One task in the list ([UI-07]): gutter chevron, circle checkbox, title, right-aligned chips.
 // [UI-06] [UI-70] The row editor edits the title and the task's own fields (ADR 040).
-import type { PropertyDef, RowEdit } from '@cinnabar/core';
+import type { RowEdit } from '@cinnabar/core';
 import { nextTick, ref, watch } from 'vue';
 import type { Chip as ChipData } from '../logic/format';
-import type { OwnTint } from '../logic/quick-entry';
+import type { OwnTint, QuickContext } from '../logic/quick-entry';
+import { DEFAULT_WEEK_START } from '@cinnabar/filter';
 import Checkbox from './Checkbox.vue';
 import Chip from './Chip.vue';
 import DisclosureChevron from './DisclosureChevron.vue';
@@ -26,8 +27,8 @@ const props = defineProps<{
   editing: boolean;
   /** [UI-70] While editing: the task's own fields, as tints. */
   own?: readonly OwnTint[] | undefined;
-  /** [CMD-44] What quick entry needs: the properties, existing tags and today. */
-  quick?: { properties: readonly PropertyDef[]; tags: readonly string[]; today: string } | undefined;
+  /** [CMD-44] What quick entry needs: the properties, existing tags, today and the week start. */
+  quick?: QuickContext | undefined;
   dimmed: boolean;
   /** [UI-54] The row above / below is selected too: join into one block. */
   joinAbove?: boolean | undefined;
@@ -142,6 +143,7 @@ function onEditKey(e: KeyboardEvent) {
           :properties="quick?.properties ?? []"
           :tags="quick?.tags ?? []"
           :today="quick?.today ?? ''"
+          :week-start="quick?.weekStart ?? DEFAULT_WEEK_START"
           @keydown="onEditKey"
         />
       </span>

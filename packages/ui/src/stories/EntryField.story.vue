@@ -15,16 +15,16 @@ const today = '2026-09-30';
 <template>
   <Story title="EntryField" group="list">
     <Variant title="fields recognised">
-      <ThemePair width="760px"><EntryField model-value="Call mum about the insurance #calls tomorrow due fri" label="New task title" :properties="properties" :tags="['calls']" :today="today" /></ThemePair>
+      <ThemePair width="760px"><EntryField model-value="Call mum about the insurance #calls tomorrow due fri" label="New task title" :properties="properties" :tags="['calls']" :today="today" :week-start="1" /></ThemePair>
     </Variant>
     <Variant title="dictated">
-      <ThemePair width="760px"><EntryField model-value="Fix the gutter estimate 1 hour priority P1 tag home deadline October 15." label="New task title" :properties="properties" :tags="[]" :today="today" /></ThemePair>
+      <ThemePair width="760px"><EntryField model-value="Fix the gutter estimate 1 hour priority P1 tag home deadline October 15." label="New task title" :properties="properties" :tags="[]" :today="today" :week-start="1" /></ThemePair>
     </Variant>
     <Variant title="needs a title">
-      <ThemePair width="760px"><EntryField model-value="#calls tomorrow" label="New task title" :properties="properties" :tags="['calls']" :today="today" /></ThemePair>
+      <ThemePair width="760px"><EntryField model-value="#calls tomorrow" label="New task title" :properties="properties" :tags="['calls']" :today="today" :week-start="1" /></ThemePair>
     </Variant>
     <Variant title="plain title">
-      <ThemePair width="760px"><EntryField model-value="Buy milk" label="New task title" :properties="properties" :tags="[]" :today="today" /></ThemePair>
+      <ThemePair width="760px"><EntryField model-value="Buy milk" label="New task title" :properties="properties" :tags="[]" :today="today" :week-start="1" /></ThemePair>
     </Variant>
   </Story>
 </template>

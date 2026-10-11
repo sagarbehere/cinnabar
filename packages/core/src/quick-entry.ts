@@ -67,6 +67,8 @@ export interface QuickEntryContext {
   properties: readonly PropertyDef[];
   /** YYYY-MM-DD. */
   today: string;
+  /** [DATA-27] 1 = Monday … 7 = Sunday: where "next week" starts ([CMD-21]). */
+  weekStart: number;
   /** [CMD-41] Parts kept as text: nothing overlapping them is recognised. */
   literal?: readonly { start: number; end: number }[];
 }
@@ -127,7 +129,7 @@ export function parseQuickEntry(text: string, ctx: QuickEntryContext): QuickEntr
         return tryLengths(MAX_DATE_WORDS, (n) => {
           const phrase = words(i, i + n);
           // A time right after the date stays text ([CMD-38]); "due" as filler would read `due due fri`.
-          return /^(due|deadline)\b/.test(phrase) ? undefined : parseDatePhrase(phrase, ctx.today);
+          return /^(due|deadline)\b/.test(phrase) ? undefined : parseDatePhrase(phrase, ctx.today, ctx.weekStart);
         });
       case 'tags':
         return tryLengths(1, () => {
@@ -240,7 +242,7 @@ export function parseQuickEntry(text: string, ctx: QuickEntryContext): QuickEntr
         if (r) offer({ i, j: stop, field: f.key, value: r.value, counts: true });
       }
       if (stop - i <= MAX_DATE_WORDS && !['due', 'deadline'].includes(w)) {
-        const d = parseDatePhrase(words(i, stop), ctx.today);
+        const d = parseDatePhrase(words(i, stop), ctx.today, ctx.weekStart);
         if (d) offer({ i, j: stop, field: 'do_date', value: d, counts: true });
       }
     }

@@ -75,7 +75,7 @@ describe('view editor SQL tab and rules', () => {
     for (const [key, text, value] of [['points', '3', 3], ['estimate', '1h 30m', 90], ['urgent', 'Yes', true], ['energy', 'high', 'o-high']] as const) {
       const p = props.find((x) => x.key === key)!;
       expect(parseValue(p, text), `codec ${key}`).toEqual(value);
-      expect(parseQuickEntry(`Task /${p.name} ${text}`, { properties: props, today: '2026-10-11' }).values.props[key], `quick entry ${key}`).toEqual(value);
+      expect(parseQuickEntry(`Task /${p.name} ${text}`, { properties: props, today: '2026-10-11', weekStart: 1 }).values.props[key], `quick entry ${key}`).toEqual(value);
       expect(ruleFromRow(rctx, { field: key, action: 'set', value: text }), `rule ${key}`).toEqual({ ok: true, rule: { field: key, action: 'set', value } });
       expect(typedValueItems(p, text)[0]?.value, `picker ${key}`).toBe(p.type === 'boolean' ? 'set:Yes' : `set:${text}`);
     }

@@ -10,6 +10,9 @@ export interface TimeContext {
   weekStart?: number;
 }
 
+/** [DATA-27] The week start when the setting was never set: Monday. */
+export const DEFAULT_WEEK_START = 1;
+
 const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 export const isIsoDate = (s: unknown): s is IsoDate => {
@@ -39,6 +42,8 @@ export const weekday = (d: IsoDate): number => ((toUtc(d).getUTCDay() + 6) % 7) 
 
 export const startOfWeek = (d: IsoDate, weekStart = 1): IsoDate => addDays(d, -((weekday(d) - weekStart + 7) % 7));
 export const endOfWeek = (d: IsoDate, weekStart = 1): IsoDate => addDays(startOfWeek(d, weekStart), 6);
+/** [CMD-21] [CMD-43] What "next week" means everywhere: the first day of next week by the week start (ADR 072). */
+export const startOfNextWeek = (d: IsoDate, weekStart: number): IsoDate => addDays(startOfWeek(d, weekStart), 7);
 export const startOfMonth = (d: IsoDate): IsoDate => `${d.slice(0, 8)}01`;
 export const endOfMonth = (d: IsoDate): IsoDate => {
   const x = toUtc(startOfMonth(d));
@@ -70,7 +75,7 @@ export function resolveRelRange(rel: RelRange, ctx: TimeContext): [IsoDate, IsoD
   switch (rel) {
     case 'this_week': return [startOfWeek(today, weekStart), endOfWeek(today, weekStart)];
     case 'next_week': {
-      const start = addDays(startOfWeek(today, weekStart), 7);
+      const start = startOfNextWeek(today, weekStart);
       return [start, addDays(start, 6)];
     }
     case 'this_month': return [startOfMonth(today), endOfMonth(today)];

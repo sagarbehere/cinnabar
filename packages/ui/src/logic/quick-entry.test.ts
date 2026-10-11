@@ -1,5 +1,7 @@
-import type { PropertyDef } from '@cinnabar/core';
+import { parseQuickEntry, type PropertyDef } from '@cinnabar/core';
+import { addDays, startOfNextWeek } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
+import { formatDayDate } from './format';
 import { completionAt, mergedValues, ownTints, supersedes } from './quick-entry';
 
 const prop = (key: string, name: string, type: PropertyDef['type'], options: string[] = [], order = key): PropertyDef => ({
@@ -40,12 +42,25 @@ describe('the row editor’s tints', () => {
 
 describe('completion', () => {
   it('[CMD-43] after a date field: Today, Tomorrow, the next five days, Next week, narrowed by what’s typed', () => {
-    const at = (text: string) => completionAt(text, text.length, properties, [], today)?.items.map((i) => `${i.label}|${i.hint}|${i.insert}`);
+    const at = (text: string) => completionAt(text, text.length, properties, [], { today, weekStart: 1 })?.items.map((i) => `${i.label}|${i.hint}|${i.insert}`);
     expect(at('Plan /Do date ')).toEqual([
       'Today|Wed 30 Sep|today ', 'Tomorrow|Thu 1 Oct|tomorrow ', 'Fri|Fri 2 Oct|fri ', 'Sat|Sat 3 Oct|sat ', 'Sun|Sun 4 Oct|sun ',
-      'Mon|Mon 5 Oct|mon ', 'Tue|Tue 6 Oct|tue ', 'Next week|Mon 5 Oct|next monday ',
+      'Mon|Mon 5 Oct|mon ', 'Tue|Tue 6 Oct|tue ', 'Next week|Mon 5 Oct|next week ',
     ]);
-    expect(at('Plan /due t')).toEqual(['Today|Wed 30 Sep|today ', 'Tomorrow|Thu 1 Oct|tomorrow ', 'Sat|Sat 3 Oct|sat ', 'Tue|Tue 6 Oct|tue ', 'Next week|Mon 5 Oct|next monday ']);
+    expect(at('Plan /due t')).toEqual(['Today|Wed 30 Sep|today ', 'Tomorrow|Thu 1 Oct|tomorrow ', 'Sat|Sat 3 Oct|sat ', 'Tue|Tue 6 Oct|tue ', 'Next week|Mon 5 Oct|next week ']);
     expect(at('Plan /due 12 dec')).toBeUndefined(); // any other date is just typed
+  });
+
+  it('[CMD-43] Next week is the first day of next week by the week start, and its words read back to it (ADR 072)', () => {
+    for (let d = 0; d < 7; d++) {
+      const day = addDays('2026-09-28', d); // Mon 28 Sep … Sun 4 Oct
+      for (let weekStart = 1; weekStart <= 7; weekStart++) {
+        const at = `${day}, week start ${weekStart}`;
+        const item = completionAt('Plan /Do date ', 14, properties, [], { today: day, weekStart })?.items.find((i) => i.label === 'Next week');
+        expect(item?.hint, at).toBe(formatDayDate(startOfNextWeek(day, weekStart), day));
+        const typed = `Plan /Do date ${item?.insert ?? ''}`;
+        expect(parseQuickEntry(typed, { properties, today: day, weekStart }).values.do_date, at).toBe(startOfNextWeek(day, weekStart));
+      }
+    }
   });
 });

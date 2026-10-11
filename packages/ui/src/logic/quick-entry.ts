@@ -1,6 +1,6 @@
 // [UI-68] [CMD-43] Quick entry in the entry row: the summary line and the completion lists.
-import { formatValue, parseDateInput, quickFields, type PropertyDef, type QuickEntry, type QuickField, type QuickValues } from '@cinnabar/core';
-import { addDays, builtinName, DATE_FIELDS, FLAG_FIELDS, isDateField, isFlagField } from '@cinnabar/filter';
+import { formatValue, quickFields, type PropertyDef, type QuickEntry, type QuickField, type QuickValues } from '@cinnabar/core';
+import { addDays, builtinName, startOfNextWeek, DATE_FIELDS, FLAG_FIELDS, isDateField, isFlagField } from '@cinnabar/filter';
 import { formatDayDate } from './format';
 import { tagPickerItems } from './tags';
 
@@ -68,11 +68,25 @@ const KIND: Record<QuickField['kind'], string> = {
 };
 const LIMIT = 12;
 
+/** [CMD-36] What quick entry needs from the app: the properties, existing tags, today and the week start. */
+export interface QuickContext {
+  properties: readonly PropertyDef[];
+  tags: readonly string[];
+  /** YYYY-MM-DD. */
+  today: string;
+  /** [DATA-27] 1 = Monday … 7 = Sunday. */
+  weekStart: number;
+}
+type Dates = Pick<QuickContext, 'today' | 'weekStart'>;
+
 /**
  * [CMD-43] The completion list for the word the caret is at the end of: fields after `/`, tags after
- * `#`, and a select's options or tags after `/field `. Null when there's nothing to complete.
+ * `#`, and a select's options or tags after `/field `; dates after a date field when `dates` is
+ * given. Null when there's nothing to complete.
  */
-export function completionAt(text: string, caret: number, properties: readonly PropertyDef[], tags: readonly string[], today?: string): Completion | null {
+export function completionAt(
+  text: string, caret: number, properties: readonly PropertyDef[], tags: readonly string[], dates?: Dates,
+): Completion | null {
   if (/\S/.test(text[caret] ?? '')) return null; // only at the end of a word
   const start = text.slice(0, caret).search(/\S*$/);
   const word = text.slice(start, caret);
@@ -94,11 +108,11 @@ export function completionAt(text: string, caret: number, properties: readonly P
     }
   } else {
     const before = text.slice(0, start).toLowerCase();
-    const f = fields.find((x) => (x.kind === 'tags' || x.kind === 'select' || x.kind === 'multi_select' || (x.kind === 'date' && today)) &&
+    const f = fields.find((x) => (x.kind === 'tags' || x.kind === 'select' || x.kind === 'multi_select' || (x.kind === 'date' && dates)) &&
       [x.name, ...x.aliases].some((n) => new RegExp(`(^|\\s)/${escape(n.toLowerCase())} $`).test(before)));
     if (!f) return null;
     if (f.kind === 'tags') items = tagItems(word.replace(/^#/, ''), '');
-    else if (f.kind === 'date') items = dateItems(word.toLowerCase(), today as string);
+    else if (f.kind === 'date') items = dateItems(word.toLowerCase(), dates as Dates);
     else {
       const q = word.toLowerCase();
       items = (f.property?.options ?? []).filter((o) => o.label.toLowerCase().includes(q)).map((o) => ({ id: `option:${o.id}`, label: o.label, insert: `${o.label} ` }));
@@ -111,10 +125,10 @@ export function completionAt(text: string, caret: number, properties: readonly P
 const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
 /**
- * [CMD-43] The date list: Today, Tomorrow, the five days after tomorrow by weekday, Next week (next
- * Monday). Each inserts words quick entry reads as that date; narrowed by what's typed.
+ * [CMD-43] The date list: Today, Tomorrow, the five days after tomorrow by weekday, Next week (the
+ * first day of next week, ADR 072). Each inserts words quick entry reads as that date; narrowed by what's typed.
  */
-function dateItems(query: string, today: string): CompletionItem[] {
+function dateItems(query: string, { today, weekStart }: Dates): CompletionItem[] {
   const weekday = (d: string) => new Date(`${d}T12:00:00Z`).getUTCDay();
   const days: [string, string, string][] = [['Today', 'today', today], ['Tomorrow', 'tomorrow', addDays(today, 1)]];
   for (let n = 2; n <= 6; n++) {
@@ -122,7 +136,7 @@ function dateItems(query: string, today: string): CompletionItem[] {
     const name = WEEKDAYS[weekday(d)] as string;
     days.push([`${name[0]?.toUpperCase()}${name.slice(1)}`, name, d]);
   }
-  days.push(['Next week', 'next monday', parseDateInput('next monday', today) as string]); // as the date pickers' Next week
+  days.push(['Next week', 'next week', startOfNextWeek(today, weekStart)]); // as the date pickers' Next week
   return days
     .filter(([label, words]) => !query || label.toLowerCase().includes(query) || words.includes(query))
     .map(([label, words, date]) => ({ id: `date:${words}`, label, hint: formatDayDate(date, today), insert: `${words} ` }));

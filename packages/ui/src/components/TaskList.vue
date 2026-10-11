@@ -7,8 +7,9 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import type { Chip as ChipData } from '../logic/format';
 import { domIdOfKey, taskOfKey, type ListRow } from '../logic/rows';
 import { DOUBLE_CLICK_MS, LINGER_MS } from '../logic/timing';
-import type { OwnTint } from '../logic/quick-entry';
-import type { PropertyDef, QuickEntry, QuickValues, RowEdit } from '@cinnabar/core';
+import type { OwnTint, QuickContext } from '../logic/quick-entry';
+import { DEFAULT_WEEK_START } from '@cinnabar/filter';
+import type { QuickEntry, QuickValues, RowEdit } from '@cinnabar/core';
 import EntryField from './EntryField.vue';
 import TaskRow from './TaskRow.vue';
 
@@ -40,8 +41,8 @@ const props = defineProps<{
   hideCursor?: boolean | undefined;
   /** [CMD-27] [UI-52] The entry row: after which row key (null: first), at what indent. */
   entry?: { anchorKey: string | null; depth: number; placeholder: string } | null | undefined;
-  /** [CMD-36] What quick entry needs: the properties, existing tags and today. */
-  quick?: { properties: readonly PropertyDef[]; tags: readonly string[]; today: string } | undefined;
+  /** [CMD-36] What quick entry needs: the properties, existing tags, today and the week start. */
+  quick?: QuickContext | undefined;
   /** [UI-50] The right-click menu for the selection: commands with their keys (a separator before an item if set). */
   menu?: readonly { id: string; label: string; keys?: string | undefined; separator?: boolean }[] | undefined;
   /** [UI-18] While dragging: the rows being moved, the drop line and the new parent. */
@@ -267,6 +268,7 @@ const rowIdOf = (r: ListRow | EntryRow) => (r.kind === 'task' ? r.id : r.kind ==
 
 const entryText = ref('');
 const localToday = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+const qe = computed<QuickContext>(() => props.quick ?? { properties: [], tags: [], today: localToday(), weekStart: DEFAULT_WEEK_START }); // [CMD-36] without the app (stories): no properties or tags
 /** [CMD-36] The entry row's text as quick entry reads it. */
 let entryParsed: QuickEntry | null = null;
 const onParsed = (q: QuickEntry) => (entryParsed = q);
@@ -389,9 +391,7 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
             :placeholder="entry?.placeholder"
             :label="`${entry?.placeholder ?? 'New task'} title`"
             :described-by="entryText.trim() ? 'entry-hint' : undefined"
-            :properties="quick?.properties ?? []"
-            :tags="quick?.tags ?? []"
-            :today="quick?.today ?? localToday()"
+            v-bind="qe"
             @parsed="onParsed"
             @keydown="onEntryKey"
           />
@@ -415,7 +415,7 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
           :join-below="selected.has(r.row.id) && selectedAt(r.index + 1)"
           :editing="editingKey === r.row.key"
           :own="editingKey === r.row.key ? editOwn : undefined"
-          :quick="quick ?? { properties: [], tags: [], today: localToday() }"
+          :quick="qe"
           :dimmed="r.row.item.dimmed"
           :linger="lingerOf(r.row.id)"
           :badge="drag?.newParentId === r.row.id ? 'new parent' : undefined"

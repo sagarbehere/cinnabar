@@ -321,7 +321,7 @@ describe('task commands', () => {
   it('[CMD-42] typed fields win over the view’s add rules; the view’s other rules still apply', async () => {
     await addMockProperties(t);
     const schema = await t.schema();
-    const values = (text: string) => parseQuickEntry(text, { properties: schema.properties, today: '2026-09-27' });
+    const values = (text: string) => parseQuickEntry(text, { properties: schema.properties, today: '2026-09-27', weekStart: 1 });
     const typed = values('Call mum tomorrow #calls');
     await run('task.new', { title: typed.title, values: typed.values }, { view: await view('today') });
     let viewId = '';
