@@ -5,13 +5,13 @@ import { getView, isDropTarget, loadViews, type View, type ViewInput } from '../
 import { createSidebarGroup, createView, deleteView, pinTaskAsView, resetView, restoreBuiltinViews, setViewPinned, updateView } from '../operations/views';
 import { exportData } from '../export';
 import {
-  changeOption, changeTags, completeTasks, createTask, deleteTasks, moveTasks, moveToView, reopenTasks, updateTask,
+  changeOption, changeTags, completeTasks, createTask, deleteTasks, editTaskInRow, indentTasks, moveTasks, moveToView, outdentTasks, reopenTasks, updateTask,
   type Completed, type CreateTask, type CreatedTask, type TaskUpdate,
 } from '../operations/tasks';
-import { indentTx, outdentTx, planListDrop, type DropPlacement, type Position } from '../tasks';
+import { planListDrop, type DropPlacement, type Position } from '../tasks';
 import { getTask, queryTasks } from '../query';
 import { quickTaskFields, type QuickValues } from '../quick-entry';
-import { editTaskInRowTx, type RowEdit } from '../row-edit';
+import type { RowEdit } from '../row-edit';
 import { setInherited, setWeekStart } from '../operations/settings';
 import { runImport } from './import';
 import { CommandRegistry, type Command, type CommandContext, type RunContext } from './registry';
@@ -128,7 +128,7 @@ export function createDefaultRegistry(): CommandRegistry {
       if (args === undefined) return ui(ctx).startRename();
       const id = ctx.selection[0] as string;
       if (!args.values && !args.clear) return update(ctx, 'Rename', { title: args.title });
-      await undoable(ctx, named('Edited', args.title), async (tx) => editTaskInRowTx(tx, ctx.core, await ctx.schema(), { ...args, id }));
+      await undoable(ctx, named('Edited', args.title), async (tx) => editTaskInRow(tx, ctx.core, await ctx.schema(), { ...args, id }));
     },
   });
 
@@ -143,9 +143,7 @@ export function createDefaultRegistry(): CommandRegistry {
     // [CMD-12] Tab only when no text field is being edited.
     keys: [{ keys: 'Mod+]' }, { keys: 'Tab', when: notEditing }],
     when: hasSelection,
-    run: (ctx) => undoable(ctx, 'Indent', async (tx) => {
-      for (const id of ctx.selection) await indentTx(tx, ctx.core, id);
-    }),
+    run: (ctx) => undoable(ctx, 'Indent', (tx) => indentTasks(tx, ctx.core, { ids: ctx.selection })),
   });
   add({
     id: 'task.outdent',
@@ -153,9 +151,7 @@ export function createDefaultRegistry(): CommandRegistry {
     title: 'Outdent',
     keys: [{ keys: 'Mod+[' }, { keys: 'Shift+Tab', when: notEditing }],
     when: hasSelection,
-    run: (ctx) => undoable(ctx, 'Outdent', async (tx) => {
-      for (const id of [...ctx.selection].reverse()) await outdentTx(tx, ctx.core, id);
-    }),
+    run: (ctx) => undoable(ctx, 'Outdent', (tx) => outdentTasks(tx, ctx.core, { ids: ctx.selection })),
   });
 
   for (const [id, title, keys, direction] of [

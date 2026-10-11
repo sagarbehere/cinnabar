@@ -2,7 +2,8 @@ import fc from 'fast-check';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { QuickValues } from './quick-entry';
 import { ownValues } from './own-values';
-import { editTaskInRowTx, previewRowEdit, type RowEdit } from './row-edit';
+import { editTaskInRow } from './operations/tasks';
+import { previewRowEdit, type RowEdit } from './row-edit';
 import { inTx } from './tasks';
 import { addMockProperties, optionId, readTask, testCore, type TestCore } from './testing';
 
@@ -35,7 +36,7 @@ describe('previewRowEdit', () => {
   });
 });
 
-describe('editTaskInRowTx', () => {
+describe('editTaskInRow', () => {
   let t: TestCore;
   let opt: (key: string, label: string) => string;
   beforeAll(async () => {
@@ -54,7 +55,7 @@ describe('editTaskInRowTx', () => {
   it('[CMD-44] a removed Someday or Inbox inherits again, also when the task’s own value was off', async () => {
     const schema = await t.schema();
     const id = await t.task({ title: 'Pack', someday: false, inbox: true, due_date: '2026-10-05', tags: ['home'], props: { context: [opt('context', 'Laptop')] } });
-    await inTx(t.ctx, (tx) => editTaskInRowTx(tx, t.ctx, schema, {
+    await inTx(t.ctx, (tx) => editTaskInRow(tx, t.ctx, schema, {
       id, title: 'Pack bags', values: { tags: ['travel'], props: { context: [opt('context', 'Phone')] } }, clear: { fields: ['someday', 'inbox', 'due_date'] },
     }));
     expect(await readTask(t, id)).toMatchObject({
@@ -97,7 +98,7 @@ describe('editTaskInRowTx', () => {
         clear: { tags: e.clearTags.filter((x) => own.tags.includes(x)), fields: e.clearFields.filter(has) },
       };
       const shown = previewRowEdit(own, rowEdit).values;
-      await inTx(t.ctx, (tx) => editTaskInRowTx(tx, t.ctx, schema, { ...rowEdit, id }));
+      await inTx(t.ctx, (tx) => editTaskInRow(tx, t.ctx, schema, { ...rowEdit, id }));
       expect(sorted(ownValues(await readTask(t, id), schema))).toEqual(sorted(shown));
     }), { numRuns: 100 });
   });

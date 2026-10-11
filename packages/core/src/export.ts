@@ -1,9 +1,9 @@
-// JSON export and import of all synced data (docs/spec/data-model.md → Export and import).
+// JSON export of all synced data, and an import's wording (docs/spec/data-model.md → Export and import).
+// The import itself is an operation (`operations/import.ts`, ADR 077).
 import { UnknownColumnError, type Row, type TableName } from '@cinnabar/storage/adapter';
-import { APP_DISPLAY_NAME, EXPORT_FORMAT, LEGACY_EXPORT_FORMATS } from './app-info';
+import { APP_DISPLAY_NAME, EXPORT_FORMAT } from './app-info';
 import { CoreError, type CoreContext } from './context';
 import { plural } from './plural';
-import type { Tx } from './tx';
 
 export const SYNCED_TABLES: readonly TableName[] = ['property_def', 'sidebar_group', 'view', 'setting', 'task', 'task_tag', 'task_prop'];
 
@@ -35,9 +35,6 @@ export async function exportData(ctx: CoreContext): Promise<ExportFile> {
   return { format: EXPORT_FORMAT, version: 1, exportedAt: ctx.clock.now(), tables };
 }
 
-/** When a row last changed, by the storage's own columns (ADR 057). */
-const stamp = (ctx: CoreContext, r: Row) => String(r[ctx.storage.columns.changed] ?? r[ctx.storage.columns.created] ?? '');
-
 export interface ImportResult {
   mode: 'empty' | 'merge';
   inserted: number;
@@ -46,8 +43,6 @@ export interface ImportResult {
   /** [EXP-06] What the file holds that isn't deleted, for the toast. */
   counts: { tasks: number; views: number; properties: number };
 }
-
-const live = (rows: unknown) => (Array.isArray(rows) ? rows.filter((r: Row) => r.isDeleted !== 1).length : 0);
 
 /** [EXP-06] The toast after an import, in the user's terms. */
 export function importToastText(r: ImportResult): string {
@@ -66,62 +61,4 @@ export function importToastText(r: ImportResult): string {
 export function importProblem(e: unknown): unknown {
   if (!(e instanceof UnknownColumnError)) return e;
   return new CoreError(`This file was exported by a newer version of ${APP_DISPLAY_NAME} (it has fields this version doesn’t know: ${e.columns.join(', ')}). Update the app, then import again.`);
-}
-
-/** A file's row as the values to write: without the id and the columns the storage writes itself (ADR 057). */
-function importedValues(ctx: CoreContext, table: TableName, r: Row): Row {
-  const { managed, created } = ctx.storage.columns;
-  const values: Row = {};
-  for (const [k, v] of Object.entries(r)) if (k !== 'id' && !managed.includes(k)) values[k] = v;
-  // [EXP-02] Keep when the task was made: files from before [DATA-35] have only the storage's own creation time.
-  if (table === 'task' && values.created_at == null && r[created] != null) values.created_at = r[created];
-  return values;
-}
-
-/**
- * Imports an export into `tx`, keeping ids: one undo step ([EXP-07], ADR 063). `empty` requires an
- * account without live tasks ([EXP-02]); `merge` inserts missing rows and overwrites an existing row
- * only with a newer one ([EXP-03], [EXP-05]).
- */
-export async function importDataTx(tx: Tx, ctx: CoreContext, file: unknown, mode: 'empty' | 'merge'): Promise<ImportResult> {
-  const data = file as Partial<ExportFile>;
-  const format = String(data?.format);
-  if ((format !== EXPORT_FORMAT && !LEGACY_EXPORT_FORMATS.includes(format)) || data.version !== 1 || typeof data.tables !== 'object' || data.tables === null) {
-    throw new CoreError('This isn’t an export from this app (or it’s from a newer version).');
-  }
-  if (mode === 'empty') {
-    const [row] = await ctx.storage.query<{ n: number }>({ sql: 'SELECT count(*) AS n FROM task WHERE isDeleted IS NOT 1', params: [] });
-    if ((row?.n ?? 0) > 0) throw new CoreError('This account already has tasks; use merge instead.');
-  }
-  let inserted = 0;
-  let updated = 0;
-  let skipped = 0;
-  for (const table of SYNCED_TABLES) {
-    const rows = data.tables[table] ?? [];
-    if (!Array.isArray(rows)) throw new CoreError(`The export’s ${table} table is malformed.`);
-    const ids = rows.map((r) => String(r.id));
-    const existing = new Map<string, Row>();
-    for (let i = 0; i < ids.length; i += 500) {
-      const chunk = ids.slice(i, i + 500);
-      if (!chunk.length) continue;
-      for (const r of await ctx.storage.query({ sql: `SELECT * FROM ${table} WHERE id IN (${chunk.map(() => '?').join(', ')})`, params: chunk })) {
-        existing.set(String(r.id), r);
-      }
-    }
-    for (const r of rows) {
-      const id = String(r.id);
-      const current = existing.get(id);
-      // [EXP-05] A merge keeps the newer row. [EXP-02] An empty account holds only what the app made
-      // for itself (built-in views, settings), so the file's rows replace them.
-      if (current && mode === 'merge' && stamp(ctx, r) <= stamp(ctx, current)) {
-        skipped++;
-        continue;
-      }
-      tx.upsertKnown(table, id, importedValues(ctx, table, r), current);
-      if (current) updated++;
-      else inserted++;
-    }
-  }
-  const counts = { tasks: live(data.tables.task), views: live(data.tables.view), properties: live(data.tables.property_def) };
-  return { mode, inserted, updated, skipped, counts };
 }

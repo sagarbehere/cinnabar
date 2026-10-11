@@ -150,7 +150,8 @@ export const SIGNATURES: Signature[] = [
     owner: 'a command in packages/core/src/commands/defaults.ts; a preview asks core (e.g. previewRowEdit in packages/core/src/row-edit.ts, ADR 075)',
   },
   {
-    // ADR 077: a command reaches a write through a core operation, which holds the domain rules.
+    // ADR 077: a command reaches a write through a core operation, which holds the domain rules. A plain
+    // rule since unit (e4): the count reached zero, so the baseline holds none and any occurrence fails.
     id: 'tx-call-in-command', pattern: /\b(?!inTx\b)[a-z]\w*Tx\s*\(|\btx\.(?:insert|update|upsert|upsertKnown)\s*\(/, scope: ['packages/core/src/commands/**/*.ts'], allowed: [],
     owner: 'an operation in packages/core/src/operations/ (ADR 077)',
   },

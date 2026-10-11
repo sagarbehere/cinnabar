@@ -84,7 +84,8 @@ export const taskTagId = (ctx: CoreContext, taskId: string, tag: string) => ctx.
 // ---------------------------------------------------------------------------
 // Sibling order ([TREE-05], [TREE-07])
 
-async function siblings(ctx: CoreContext, parentId: string | null, exclude?: string) {
+/** A parent's live children in drawn order. */
+export async function siblings(ctx: CoreContext, parentId: string | null, exclude?: string) {
   const rows = (await ctx.storage.query({
     sql: `SELECT id, order_key FROM task WHERE isDeleted IS NOT 1 AND ${parentId === null ? 'parent_id IS NULL' : 'parent_id = ?'} ORDER BY order_key, id`,
     params: parentId === null ? [] : [parentId],
@@ -94,7 +95,8 @@ async function siblings(ctx: CoreContext, parentId: string | null, exclude?: str
 
 const between = (a: string | null, b: string | null) => (a !== null && b !== null && a >= b ? generateKeyBetween(a, null) : generateKeyBetween(a, b));
 
-async function orderKeyFor(ctx: CoreContext, parentId: string | null, position: Position, exclude?: string): Promise<string> {
+/** The order key for a position among a parent's children; here until R-49 gives order keys an owner. */
+export async function orderKeyFor(ctx: CoreContext, parentId: string | null, position: Position, exclude?: string): Promise<string> {
   const sibs = await siblings(ctx, parentId, exclude);
   const keyAt = (i: number) => sibs[i]?.order_key ?? null;
   if (position === 'last') return between(keyAt(sibs.length - 1), null);
@@ -108,7 +110,8 @@ async function orderKeyFor(ctx: CoreContext, parentId: string | null, position: 
 // ---------------------------------------------------------------------------
 // Mutations
 
-async function liveTask(ctx: CoreContext, id: string): Promise<Row> {
+/** A task that isn't deleted, as stored; throws when there is none. */
+export async function liveTask(ctx: CoreContext, id: string): Promise<Row> {
   const [row] = await ctx.storage.query({ sql: 'SELECT * FROM task WHERE id = ? AND isDeleted IS NOT 1', params: [id] });
   if (!row) throw new CoreError('That task doesn’t exist.');
   return row;
@@ -264,24 +267,6 @@ export async function setFlagTx(tx: Tx, ctx: CoreContext, id: string, field: Fla
   await tx.update('task', id, { [field]: value === null ? null : value ? 1 : 0, updated_by: ctx.device });
 }
 
-export async function indentTx(tx: Tx, ctx: CoreContext, id: string): Promise<void> {
-  const task = await liveTask(ctx, id);
-  const sibs = await siblings(ctx, (task.parent_id as string | null) ?? null);
-  const i = sibs.findIndex((s) => s.id === id);
-  const previous = sibs[i - 1];
-  if (!previous) throw new CoreError('There’s no task above to indent under.');
-  await moveTaskTx(tx, ctx, id, previous.id, 'last');
-}
-
-/** [CMD-08] The task becomes the next sibling of its parent. */
-export async function outdentTx(tx: Tx, ctx: CoreContext, id: string): Promise<void> {
-  const task = await liveTask(ctx, id);
-  const parentId = task.parent_id as string | null;
-  if (parentId === null) throw new CoreError('The task is already at the top level.');
-  const parent = await liveTask(ctx, parentId);
-  await moveTaskTx(tx, ctx, id, (parent.parent_id as string | null) ?? null, { after: parentId });
-}
-
 /** Open tasks below this one; the number in "Complete all N subtasks?" ([TREE-11]). */
 export async function openDescendantIds(ctx: CoreContext, id: string): Promise<string[]> {
   const ids = await descendantIds(ctx, id);
@@ -328,35 +313,6 @@ export async function trashedBranch(ctx: CoreContext, id: string): Promise<strin
   });
   if (!rows.length) throw new CoreError('That task isn’t in the Trash.');
   return rows.map((r) => r.id);
-}
-
-/**
- * [TREE-16] Restores a task and the subtasks deleted with it: back under its parent if the parent
- * is live, otherwise as a top-level task in the Inbox.
- */
-export async function restoreTaskTx(tx: Tx, ctx: CoreContext, id: string): Promise<void> {
-  const [top, ...rest] = await trashedBranch(ctx, id);
-  const [row] = await ctx.storage.query<{ parent_id: string | null }>({ sql: 'SELECT parent_id FROM task WHERE id = ?', params: [top as string] });
-  const parent = row?.parent_id ?? null;
-  const parentLive = parent !== null && (await ctx.storage.query({ sql: 'SELECT 1 FROM task WHERE id = ? AND isDeleted IS NOT 1', params: [parent] })).length > 0;
-  const back = { isDeleted: 0, deleted_at: null, updated_by: ctx.device };
-  await tx.update('task', top as string, parent === null || parentLive
-    ? back
-    : { ...back, parent_id: null, order_key: await orderKeyFor(ctx, null, 'last'), inbox: 1 });
-  for (const t of rest) await tx.update('task', t, back);
-}
-
-/** [TREE-17] Deletes a task in the Trash forever, with the subtasks deleted with it. */
-export async function purgeTaskTx(tx: Tx, ctx: CoreContext, id: string): Promise<void> {
-  const purgedAt = ctx.clock.now();
-  for (const t of await trashedBranch(ctx, id)) await tx.update('task', t, { purged_at: purgedAt, updated_by: ctx.device });
-}
-
-/** [TREE-17] "Empty trash": every task in the Trash is deleted forever. */
-export async function emptyTrashTx(tx: Tx, ctx: CoreContext): Promise<void> {
-  const purgedAt = ctx.clock.now();
-  const rows = await ctx.storage.query<{ id: string }>({ sql: 'SELECT id FROM task WHERE isDeleted = 1 AND purged_at IS NULL', params: [] });
-  for (const r of rows) await tx.update('task', r.id, { purged_at: purgedAt, updated_by: ctx.device });
 }
 
 /** [UI-63] One row of the Trash: a deleted branch. */

@@ -17,6 +17,16 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-11: ADR 077 unit (e4), the last writes move to operations; the signature is a plain rule (R-20)
+
+- **Issue:** moving the indent and outdent loops out of the commands, I measured them with several tasks selected. Indenting B and C (top-level X, A, B, C) gives A ⊃ B ⊃ C, a staircase, where A ⊃ B, C is what an outliner does. Outdenting A, B and C from under X gives X, B, C, A, so their order is lost. Dragging A, B and C before T (in a hand-ordered list) gives C, A, B: the same fault, measured too. Each task is planned from what is stored, and a `Tx` doesn't see the writes before it.
+  - **Class:** the one unit (c) recorded (a write planned from a read that an earlier write in the same `Tx` should have changed), found again in code that predates that entry. That entry gave a habit for new code only, and nobody looked for older instances.
+  - **Guidance change:** the behaviour moved unchanged, and the intended behaviour is a question for the owner: a choice no spec rule makes ([CMD-08] speaks of one task). A fix needs order keys chained inside one `Tx`, which is R-49's. Habit, adding to unit (c)'s: when a class is named, search the existing code for it at once, here every loop over ids that writes positions inside one `Tx` (`moveTasks`, `indentTasks`, `outdentTasks`, `task.dropOnTask`).
+- **Issue:** the moved `importData` was over the complexity limit, and it checked for an empty chunk that its own loop bounds rule out.
+  - **Class:** none new: code moved into a new file meets every rule, and the split showed the check that can't fail.
+  - **Guidance change:** none. Split into `exportFile`, `existingRows` and `importTable`; the empty-chunk check is gone (CLAUDE.md rule 4).
+- **Commit:** this unit's commit (ADR 077 unit e4).
+
 ## 2026-10-11: ADR 077 unit (e3), properties, tags and settings move to operations (R-20)
 
 - **Issue:** planning the move, I found `renameTagTx` merging two tags without asking. The only thing that made the merge a choice was the button's label in `TagSettings.vue`. An agent calling the write, or the app acting on a list that sync had changed, would have merged two tags nobody chose to merge. ADR 077's inventory (R1–R9) had missed it, because it looked for rules that commands add around a write, not for decisions made inside one.

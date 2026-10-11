@@ -1,5 +1,5 @@
 // The Trash's and Help's commands ([CMD-32], ADR 033, [UI-60]), and restoring a view's task from the Trash ([VIEW-17]).
-import { emptyTrashTx, purgeTaskTx, restoreTaskTx } from '../tasks';
+import { emptyTrash, purgeTask, restoreTask } from '../operations/trash';
 import { named, notEditing, onlyWhen, stays, ui, uiCommand, type Add } from './kit';
 import type { CommandContext } from './registry';
 import { undoable } from './undoable';
@@ -17,7 +17,7 @@ export function addTrashAndHelp(add: Add): void {
     when: (ctx) => trashed(ctx) !== null,
     run: async (ctx) => {
       const id = trashed(ctx) as string;
-      await undoable(ctx, named('Restored', await titleOf(ctx, id)), (tx) => restoreTaskTx(tx, ctx.core, id)); // [TREE-16]
+      await undoable(ctx, named('Restored', await titleOf(ctx, id)), (tx) => restoreTask(tx, ctx.core, { id })); // [TREE-16]
     },
   });
   add({
@@ -27,7 +27,7 @@ export function addTrashAndHelp(add: Add): void {
     when: (ctx) => ctx.branch?.state === 'trash',
     run: async (ctx) => {
       const { id, title } = ctx.branch as { id: string; title: string };
-      await undoable(ctx, named('Restored', title), (tx) => restoreTaskTx(tx, ctx.core, id)); // [TREE-16]
+      await undoable(ctx, named('Restored', title), (tx) => restoreTask(tx, ctx.core, { id })); // [TREE-16]
     },
   });
   add({
@@ -38,7 +38,7 @@ export function addTrashAndHelp(add: Add): void {
     when: (ctx) => trashed(ctx) !== null,
     run: async (ctx) => {
       const id = trashed(ctx) as string;
-      await undoable(ctx, `${named('Deleted', await titleOf(ctx, id))} forever`, (tx) => purgeTaskTx(tx, ctx.core, id)); // [TREE-17]
+      await undoable(ctx, `${named('Deleted', await titleOf(ctx, id))} forever`, (tx) => purgeTask(tx, ctx.core, { id })); // [TREE-17]
     },
   });
   add({
@@ -46,7 +46,7 @@ export function addTrashAndHelp(add: Add): void {
     screen: 'stays',
     title: 'Empty trash',
     when: (ctx) => ctx.trash !== undefined,
-    run: (ctx) => undoable(ctx, 'Emptied the Trash', (tx) => emptyTrashTx(tx, ctx.core)), // [TREE-17]
+    run: (ctx) => undoable(ctx, 'Emptied the Trash', (tx) => emptyTrash(tx, ctx.core)), // [TREE-17]
   });
 
   add(stays(uiCommand('help.open', 'Help', undefined, (ctx) => ui(ctx).openHelp()))); // [UI-60]

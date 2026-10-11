@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { exportData } from './export';
 import { queryTasks } from './query';
-import { addTagTx, deleteTaskTx, emptyTrashTx, inTx, listTrash, purgeTaskTx, restoreTaskTx } from './tasks';
+import { addTagTx, deleteTaskTx, inTx, listTrash } from './tasks';
+import { emptyTrash, purgeTask, restoreTask } from './operations/trash';
 import { createTestCore, storedRows, type TestCore } from './testing';
 
 const live = async (t: TestCore) => (await queryTasks(t.ctx, await t.schema())).map((r) => r.title).sort();
@@ -52,7 +53,7 @@ describe('trash', () => {
     const { plan, pack, adapter } = await tree(t);
     await del(t, adapter);
     await del(t, pack);
-    await inTx(t.ctx, (tx) => restoreTaskTx(tx, t.ctx, pack));
+    await inTx(t.ctx, (tx) => restoreTask(tx, t.ctx, { id: pack }));
     expect(await live(t)).toEqual(['Book flights', 'Other', 'Pack', 'Plan trip']); // the adapter was deleted on its own: it stays
     expect(await column(t, pack, 'parent_id')).toBe(plan);
     expect(await column(t, pack, 'deleted_at')).toBeNull();
@@ -64,7 +65,7 @@ describe('trash', () => {
     const { plan, pack } = await tree(t);
     await del(t, pack);
     await del(t, plan);
-    await inTx(t.ctx, (tx) => restoreTaskTx(tx, t.ctx, pack));
+    await inTx(t.ctx, (tx) => restoreTask(tx, t.ctx, { id: pack }));
     expect(await column(t, pack, 'parent_id')).toBeNull();
     expect(await column(t, pack, 'inbox')).toBe(1);
     expect(await live(t)).toEqual(['Buy adapter', 'Other', 'Pack']);
@@ -75,13 +76,13 @@ describe('trash', () => {
     const { plan, flights, other } = await tree(t);
     await del(t, plan);
     await del(t, other);
-    const set = await inTx(t.ctx, (tx) => purgeTaskTx(tx, t.ctx, plan));
+    const set = await inTx(t.ctx, (tx) => purgeTask(tx, t.ctx, { id: plan }));
     expect(await column(t, flights, 'purged_at')).toMatch(/^2026-09-27T/);
     expect(await trashRows(t)).toEqual(['Other+0']);
-    await expect(inTx(t.ctx, (tx) => restoreTaskTx(tx, t.ctx, plan))).rejects.toThrow('That task isn’t in the Trash.');
+    await expect(inTx(t.ctx, (tx) => restoreTask(tx, t.ctx, { id: plan }))).rejects.toThrow('That task isn’t in the Trash.');
     await t.storage.mutate(set.inverse); // Undo
     expect(await trashRows(t)).toEqual(['Other+0', 'Plan trip+3']);
-    await inTx(t.ctx, (tx) => emptyTrashTx(tx, t.ctx));
+    await inTx(t.ctx, (tx) => emptyTrash(tx, t.ctx));
     expect(await listTrash(t.ctx)).toEqual([]);
     expect(await live(t)).toEqual([]);
   });
@@ -92,7 +93,7 @@ describe('trash', () => {
     await inTx(t.ctx, (tx) => addTagTx(tx, t.ctx, plan, 'travel'));
     await del(t, plan);
     await del(t, other);
-    await inTx(t.ctx, (tx) => purgeTaskTx(tx, t.ctx, plan));
+    await inTx(t.ctx, (tx) => purgeTask(tx, t.ctx, { id: plan }));
     const file = await exportData(t.ctx);
     expect(file.tables.task?.map((r) => r.title)).toEqual(['Other']);
     expect(file.tables.task_tag).toEqual([]);

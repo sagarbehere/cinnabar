@@ -32,7 +32,7 @@ The split with R-52 (the owner, 2026-10-10):
 
 ## Where this lives
 
-- `packages/core/src/export.ts` (`importDataTx`, `importProblem`), `packages/core/src/tx.ts` (`upsertKnown`), `packages/core/src/commands/import.ts` (`runImport`, the command's work), `packages/core/src/commands/undoable.ts` (`undoable`, moved out of `defaults.ts`; it takes its label after the work, for a label that depends on the result).
+- `packages/core/src/export.ts` (`importDataTx`, since ADR 077 the operation `importData` in `packages/core/src/operations/import.ts`; `importProblem`), `packages/core/src/tx.ts` (`upsertKnown`), `packages/core/src/commands/import.ts` (`runImport`, the command's work), `packages/core/src/commands/undoable.ts` (`undoable`, moved out of `defaults.ts`; it takes its label after the work, for a label that depends on the result).
 - Spec: [EXP-07] (new, numbered in the decisions file) and [EXP-02] in `docs/spec/data-model.md`. Searched for [EXP-02], [EXP-06] and [CMD-16] in tests and code: the import tests in `packages/core` and `tests/e2e/settings.spec.ts` keep their checks; the E2E import test also checks Undo.
 
 ## Sync impact

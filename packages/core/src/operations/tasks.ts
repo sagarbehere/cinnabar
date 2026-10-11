@@ -1,12 +1,14 @@
 // Domain operations on tasks, addressed by id (ADR 077). Every rule about what a write does lives
 // here, so the app's commands and the agent's tools (Phase 4) get the same answer. Each runs
 // inside the caller's transaction, so a command stays one undo step.
-import { isDateField, isFlagField, type Change, type FlagField } from '@cinnabar/filter';
+import { DATE_FIELDS, FLAG_FIELDS, isDateField, isFlagField, type Change, type FlagField } from '@cinnabar/filter';
 import { CoreError, type CoreContext } from '../context';
 import { descendantIds, getTask, queryTasks, type Schema } from '../query';
+import { ownValues } from '../own-values';
+import { previewRowEdit, type RowEdit } from '../row-edit';
 import {
-  completeTaskTx, createTaskTx, deleteTaskTx, moveTaskTx, normalizeTagOrThrow, openDescendantIds, reopenTaskTx, setFlagTx,
-  setPropertyTx, setTagsTx, tagsOf, updateTaskTx, type NewTask, type Position, type TaskPatch,
+  completeTaskTx, createTaskTx, deleteTaskTx, liveTask, moveTaskTx, normalizeTagOrThrow, openDescendantIds, reopenTaskTx, setFlagTx,
+  setPropertyTx, setTagsTx, siblings, tagsOf, updateTaskTx, type NewTask, type Position, type TaskPatch,
 } from '../tasks';
 import type { Tx } from '../tx';
 import { applyViewToTasksTx, createTaskInViewTx, getView, isDropTarget, type ViewApplyResult } from '../views';
@@ -187,4 +189,52 @@ export async function updateTask(tx: Tx, ctx: CoreContext, schema: Schema, input
   if (Object.keys(patch).length) await updateTaskTx(tx, ctx, input.id, patch);
   for (const [f, v] of flags) await setFlagTx(tx, ctx, input.id, f, v);
   for (const [key, value] of Object.entries(props ?? {})) await setPropertyTx(tx, ctx, schema, input.id, key, value);
+}
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * [CMD-44] Saves an edit made in the row: what `previewRowEdit` gives, writing only the fields that
+ * change. A removed tint clears its field (Inbox and Someday inherit again, from an own on or off).
+ */
+export async function editTaskInRow(tx: Tx, ctx: CoreContext, schema: Schema, input: RowEdit & { id: string }): Promise<void> {
+  const { id } = input;
+  const task = await getTask(ctx, schema, id);
+  if (!task) throw new CoreError('That task doesn’t exist.');
+  const own = ownValues(task, schema);
+  const next = previewRowEdit(own, input).values;
+  const patch: TaskPatch = { title: input.title };
+  for (const f of DATE_FIELDS) if (!same(own[f], next[f])) patch[f] = next[f] ?? null;
+  await updateTaskTx(tx, ctx, id, patch);
+  for (const f of FLAG_FIELDS) if (own[f] !== next[f]) await setFlagTx(tx, ctx, id, f, next[f] ?? null);
+  if (!same([...own.tags].sort(), [...next.tags].sort())) await setTagsTx(tx, ctx, id, next.tags);
+  for (const p of schema.properties) {
+    if (!same(own.props[p.key], next.props[p.key])) await setPropertyTx(tx, ctx, schema, id, p.key, next.props[p.key] ?? null);
+  }
+}
+
+/**
+ * [CMD-08] Each task becomes the last child of its previous sibling, with its subtree, in the
+ * order given. Each is planned from what is stored, so with several siblings each one goes under
+ * the one before it, as before this moved here (a `Tx` doesn't see its own writes; R-49).
+ */
+export async function indentTasks(tx: Tx, ctx: CoreContext, input: { ids: readonly string[] }): Promise<void> {
+  for (const id of input.ids) {
+    const task = await liveTask(ctx, id);
+    const sibs = await siblings(ctx, (task.parent_id as string | null) ?? null);
+    const previous = sibs[sibs.findIndex((s) => s.id === id) - 1];
+    if (!previous) throw new CoreError('There’s no task above to indent under.');
+    await moveTaskTx(tx, ctx, id, previous.id, 'last');
+  }
+}
+
+/** [CMD-08] Each task becomes the next sibling of its parent, with its subtree; the last given goes first. */
+export async function outdentTasks(tx: Tx, ctx: CoreContext, input: { ids: readonly string[] }): Promise<void> {
+  for (const id of [...input.ids].reverse()) {
+    const task = await liveTask(ctx, id);
+    const parentId = task.parent_id as string | null;
+    if (parentId === null) throw new CoreError('The task is already at the top level.');
+    const parent = await liveTask(ctx, parentId);
+    await moveTaskTx(tx, ctx, id, (parent.parent_id as string | null) ?? null, { after: parentId });
+  }
 }

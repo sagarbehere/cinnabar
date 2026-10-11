@@ -1,12 +1,9 @@
 // [CMD-44] [UI-70] Editing a task in its row (ADR 075, move 1): one rule for what Enter saves. The
-// row's summary shows `previewRowEdit`, and `editTaskInRowTx` writes what it gives, so the two can't differ.
+// row's summary shows `previewRowEdit`, and the operation `editTaskInRow` (`operations/tasks.ts`) writes what it gives,
+// so the two can't differ.
 import { DATE_FIELDS, FLAG_FIELDS } from '@cinnabar/filter';
-import { CoreError, type CoreContext } from './context';
-import { ownValues, type OwnValues } from './own-values';
-import { getTask, type Schema } from './query';
+import type { OwnValues } from './own-values';
 import type { QuickValues } from './quick-entry';
-import { setFlagTx, setPropertyTx, setTagsTx, updateTaskTx, type TaskPatch } from './tasks';
-import type { Tx } from './tx';
 
 /** [CMD-44] What the row editor saves: the title, the typed fields, and the fields whose tints were removed. */
 export interface RowEdit {
@@ -74,26 +71,4 @@ export function previewRowEdit(own: OwnValues, edit: Edit): RowEditPreview {
   previewBuiltins(own, typed, cleared, out);
   previewProps(own, typed, cleared, out);
   return out;
-}
-
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-
-/**
- * [CMD-44] Saves an edit made in the row: what `previewRowEdit` gives, writing only the fields that
- * change. A removed tint clears its field (Inbox and Someday inherit again, from an own on or off).
- */
-export async function editTaskInRowTx(tx: Tx, ctx: CoreContext, schema: Schema, edit: RowEdit & { id: string }): Promise<void> {
-  const { id } = edit;
-  const task = await getTask(ctx, schema, id);
-  if (!task) throw new CoreError('That task doesn’t exist.');
-  const own = ownValues(task, schema);
-  const next = previewRowEdit(own, edit).values;
-  const patch: TaskPatch = { title: edit.title };
-  for (const f of DATE_FIELDS) if (!same(own[f], next[f])) patch[f] = next[f] ?? null;
-  await updateTaskTx(tx, ctx, id, patch);
-  for (const f of FLAG_FIELDS) if (own[f] !== next[f]) await setFlagTx(tx, ctx, id, f, next[f] ?? null);
-  if (!same([...own.tags].sort(), [...next.tags].sort())) await setTagsTx(tx, ctx, id, next.tags);
-  for (const p of schema.properties) {
-    if (!same(own.props[p.key], next.props[p.key])) await setPropertyTx(tx, ctx, schema, id, p.key, next.props[p.key] ?? null);
-  }
 }

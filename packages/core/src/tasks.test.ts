@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { propertyByKey } from './properties';
 import { createProperty, renamePropertyKey } from './operations/properties';
+import { indentTasks, outdentTasks } from './operations/tasks';
 import { queryTasks } from './query';
 import {
-  addTagTx, completeTaskTx, deleteTaskTx, indentTx, inTx, moveTaskTx, openDescendantIds, outdentTx, planListDrop,
+  addTagTx, completeTaskTx, deleteTaskTx, inTx, moveTaskTx, openDescendantIds, planListDrop,
   removeTagTx, setPropertyTx, setTagsTx, tagsOf, taskPropId, taskTagId, trashedBranch, updateTaskTx,
 } from './tasks';
 import { addMockProperties, childTitles, testCore, liveTasks, optionId, readTask, storedRows } from './testing';
@@ -263,13 +264,13 @@ describe('hierarchy', () => {
     const b = await t.task({ title: 'B' });
     await t.task({ title: 'B1', parentId: b });
     await t.task({ title: 'C' });
-    await inTx(t.ctx, (tx) => indentTx(tx, t.ctx, b));
+    await inTx(t.ctx, (tx) => indentTasks(tx, t.ctx, { ids: [b] }));
     expect(await children(t, a)).toEqual(['A1', 'B']);
     expect((await queryTasks(t.ctx, await t.schema(), { filter: { under: a } })).map((r) => r.title).sort()).toEqual(['A1', 'B', 'B1']);
-    await inTx(t.ctx, (tx) => outdentTx(tx, t.ctx, b));
+    await inTx(t.ctx, (tx) => outdentTasks(tx, t.ctx, { ids: [b] }));
     expect(await children(t, null)).toEqual(['A', 'B', 'C']);
-    await expect(inTx(t.ctx, (tx) => indentTx(tx, t.ctx, a))).rejects.toThrow(/no task above/);
-    await expect(inTx(t.ctx, (tx) => outdentTx(tx, t.ctx, a))).rejects.toThrow(/already at the top level/);
+    await expect(inTx(t.ctx, (tx) => indentTasks(tx, t.ctx, { ids: [a] }))).rejects.toThrow(/no task above/);
+    await expect(inTx(t.ctx, (tx) => outdentTasks(tx, t.ctx, { ids: [a] }))).rejects.toThrow(/already at the top level/);
   });
 
   it('[TREE-11] completing a task with open subtasks completes them by default, or only it', async () => {
