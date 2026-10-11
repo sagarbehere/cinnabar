@@ -139,6 +139,23 @@ describe('rename migration', () => {
     expect((await queryTasks(t.ctx, after, { filter: v.filter })).map((r) => r.id)).toEqual(before.map((r) => r.id)); // the same tasks
   });
 
+  it('[PROP-06] a fragment that already needed repair is rewritten, not a reason to refuse; only the changed columns are written (ADR 069, §4 rule 1)', async () => {
+    const { t } = await setup();
+    const s = await t.schema();
+    let broken = '';
+    let chips = '';
+    await inTx(t.ctx, async (tx) => {
+      broken = await createViewTx(tx, t.ctx, s, { name: 'Broken', filter: { all: [] }, chip_props: [] });
+      chips = await createViewTx(tx, t.ctx, s, { name: 'Chips', filter: { all: [] }, chip_props: ['estimate'] });
+    });
+    // As an older device could have stored it: a fragment naming a column that doesn't exist.
+    await t.storage.mutate([{ type: 'update', table: 'view', id: broken, values: { filter: JSON.stringify({ sql: 'estimate > 30 AND nope = 1' }) } }]);
+    const set = await inTx(t.ctx, (tx) => renamePropertyKeyTx(tx, t.ctx, s, 'estimate', 'effort'));
+    expect((await getView(t.ctx, broken)).filter).toEqual({ sql: 'effort > 30 AND nope = 1' });
+    const viewWrites = set.forward.flatMap((op) => (op.type === 'update' && op.table === 'view' ? [[op.id, Object.keys(op.values)]] : []));
+    expect(viewWrites).toEqual(expect.arrayContaining([[broken, ['filter']], [chips, ['chip_props']]]));
+  });
+
   it('[PROP-06] rewrites the key in every view that refers to it; values stay', async () => {
     const { t, a } = await setup();
     const s = await t.schema();

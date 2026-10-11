@@ -60,13 +60,16 @@ export async function renamePropertyKeyTx(tx: Tx, ctx: CoreContext, schema: Sche
       filter: JSON.stringify(v.filter), sort: JSON.stringify(v.sort), group_by: JSON.stringify(v.group_by),
       chip_props: JSON.stringify(v.chip_props), drop_rules: JSON.stringify(v.drop_rules),
     };
-    await tx.update('view', v.id, Object.fromEntries(Object.entries(next).filter(([k, val]) => val !== before[k])));
+    const changed = Object.fromEntries(Object.entries(next).filter(([k, val]) => val !== before[k]));
+    if (Object.keys(changed).length) await tx.update('view', v.id, changed);
   }
 }
 
 /**
  * [PROP-06] [PROP-07] Rewrites a fragment for the rename, and refuses (so nothing changes) when the rewrite
  * breaks a fragment that passed before; one that already needed repair is rewritten as it is (ADR 069).
+ * With today's scanner every rewritten name is a column of the renamed schema, so the refusal is the
+ * owner's guard (Q5) against the rewrite and the validator ever disagreeing, not a path any input takes.
  */
 function sqlRenamer(schema: Schema, oldKey: string, newKey: string): (fragment: string, view: string) => string {
   const before = tasksViewColumns(schema.filter);

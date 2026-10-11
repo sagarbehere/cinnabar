@@ -25,6 +25,9 @@ Read this file when a session starts. The reviewer before each push checks that 
 - **Issue:** the rename wrote every column of each view it touched, against `docs/architecture.md` §4 rule 1.
   - **Class:** a write rule older code predates, found because the code was touched.
   - **Guidance change:** it writes only the columns that changed. No check catches this mechanically yet (it needs to know what was read); the reviewer's item 4 covers it.
+- **Issue:** review F3: a fragment's own alias spelled like the key (`json_each(tags) AS estimate … estimate.value`) would have had its uses renamed and its declaration not, breaking SQL the re-check couldn't catch (the new key is a known column).
+  - **Class:** the same as the first issue: which words are names of what, decided from examples.
+  - **Guidance change:** a name the fragment declares as an alias is never a key's column, in renames and usage alike (`keyColumns`), with a test. The reviewer also asked for a test of the re-check's refusal: no input reaches it now (every rewritten name is a column of the renamed schema), so it is documented as the owner's guard and deferred, not tested by a contrived input.
 - **Commit:** this unit's commit (ADR 069 decisions 4–5).
 
 ## 2026-10-11: ADR 070, a review's head and tests that never started

@@ -37,6 +37,9 @@ describe('scanSql', () => {
     expect(renameSqlKey('max(estimate) > 0 AND x AS max', 'max', 'most')).toBe('max(estimate) > 0 AND x AS max'); // a call, an alias
     expect(renameSqlKey(`"like" = 1 AND title LIKE 'a%'`, 'like', 'fond')).toBe(`"fond" = 1 AND title LIKE 'a%'`); // a bare keyword is never the column
     expect(renameSqlKey('estimate > 30', 'estimate', 'like')).toBe('"like" > 30'); // a new key that is a keyword gets quoted
+    const aliased = "EXISTS (SELECT 1 FROM json_each(tags) AS estimate WHERE estimate.value = 'x')";
+    expect(renameSqlKey(aliased, 'estimate', 'effort')).toBe(aliased); // an alias the fragment declares, and its uses, aren't the key
+    expect(sqlNamesKey(aliased, 'estimate')).toBe(false);
   });
 
   it('[PROP-11] whether a fragment names a key as a column', () => {

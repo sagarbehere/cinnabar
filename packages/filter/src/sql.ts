@@ -143,9 +143,17 @@ const DERIVED = ['', '__own', '__from', '__rank'];
 /** The suffix by which a column name refers to `key` ('' for the key itself), or undefined. */
 const suffixFor = (name: string, key: string) => DERIVED.find((s) => name.toLowerCase() === `${key}${s}`.toLowerCase());
 
+/** The names in a fragment that refer to `key` as a column (not calls, not uses of an alias it declares), with their suffix. */
+function keyColumns(tokens: readonly SqlToken[], key: string): { at: number; suffix: string }[] {
+  const { names, aliases } = sqlNames(tokens);
+  return names.flatMap((n) => {
+    const suffix = n.isCall || aliases.has(n.name.toLowerCase()) ? undefined : suffixFor(n.name, key);
+    return suffix === undefined ? [] : [{ at: n.at, suffix }];
+  });
+}
+
 /** [PROP-11] Whether a fragment names `key`, or a column derived from it, as a column. */
-export const sqlNamesKey = (sql: string, key: string): boolean =>
-  sqlNames(scanSql(sql)).names.some((n) => !n.isCall && suffixFor(n.name, key) !== undefined);
+export const sqlNamesKey = (sql: string, key: string): boolean => keyColumns(scanSql(sql), key).length > 0;
 
 /** A name written as `text` was: bare (quoted after all when it is an SQL keyword), or in the same quotes. */
 function requote(text: string, name: string): string {
@@ -158,10 +166,6 @@ function requote(text: string, name: string): string {
 /** [PROP-06] The fragment with every column name that refers to `oldKey` (or a derived column) renamed to `newKey`, quoting and suffix kept. */
 export function renameSqlKey(sql: string, oldKey: string, newKey: string): string {
   const tokens = scanSql(sql);
-  const renamed = new Map<number, string>();
-  for (const n of sqlNames(tokens).names) {
-    const suffix = n.isCall ? undefined : suffixFor(n.name, oldKey);
-    if (suffix !== undefined) renamed.set(n.at, requote(tokens[n.at]?.text ?? '', `${newKey}${suffix}`));
-  }
+  const renamed = new Map(keyColumns(tokens, oldKey).map(({ at, suffix }) => [at, requote(tokens[at]?.text ?? '', `${newKey}${suffix}`)]));
   return tokens.map((t, i) => renamed.get(i) ?? t.text).join('');
 }
