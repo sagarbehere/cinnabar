@@ -37,20 +37,25 @@ describe('what a key queued behind one that opens a field does at its turn ([CMD
 
   it('[CMD-28] [CMD-47] a key pressed before the quick filter opened is no shortcut; Esc still acts', () => {
     const s = list({ quick: { focus: 1 } });
-    expect(runsAtItsTurn(s, () => undefined, { keys: 'D', quickAtPress: 0 })).toBe(false);
-    expect(runsAtItsTurn(s, () => undefined, { keys: 'Escape', quickAtPress: 0 })).toBe(true);
+    expect(runsAtItsTurn(s, () => undefined, { keys: 'D', quickAtPress: 0, quickNow: 1 })).toBe(false);
+    expect(runsAtItsTurn(s, () => undefined, { keys: 'Escape', quickAtPress: 0, quickNow: 1 })).toBe(true);
+  });
+
+  it('[CMD-28] a key pressed while the filter was open, queued behind its close and a reopening F, is no shortcut either', () => {
+    // The component's own focus key restarts at 1 when the filter reopens; the count of requests doesn't.
+    expect(runsAtItsTurn(list({ quick: { focus: 1 } }), () => undefined, { keys: 'D', quickAtPress: 1, quickNow: 2 })).toBe(false);
   });
 
   it('[CMD-28] a key pressed while the filter was open, after its field took the focus, runs: the list is in use', () => {
-    expect(runsAtItsTurn(list({ quick: { focus: 2 } }), () => undefined, { keys: 'X', quickAtPress: 2 })).toBe(true);
-    expect(runsAtItsTurn(list(), () => undefined, { keys: 'X', quickAtPress: 0 })).toBe(true);
+    expect(runsAtItsTurn(list({ quick: { focus: 2 } }), () => undefined, { keys: 'X', quickAtPress: 2, quickNow: 2 })).toBe(true);
+    expect(runsAtItsTurn(list(), () => undefined, { keys: 'X', quickAtPress: 0, quickNow: 3 })).toBe(true); // closed since
   });
 
   it('[CMD-28] a key pressed before a picker opened is dropped; an Esc closes the picker', () => {
     const s = list({ picker: { kind: 'tags' } });
-    expect(runsAtItsTurn(s, () => undefined, { keys: 'D', quickAtPress: 0 })).toBe(false);
+    expect(runsAtItsTurn(s, () => undefined, { keys: 'D', quickAtPress: 0, quickNow: 0 })).toBe(false);
     expect(s.picker).not.toBeNull();
-    expect(runsAtItsTurn(s, () => undefined, { keys: 'Escape', quickAtPress: 0 })).toBe(false);
+    expect(runsAtItsTurn(s, () => undefined, { keys: 'Escape', quickAtPress: 0, quickNow: 0 })).toBe(false);
     expect(s.picker).toBeNull();
   });
 });

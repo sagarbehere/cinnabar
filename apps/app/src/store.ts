@@ -416,6 +416,7 @@ export async function createAppStore(o: AppOptions) {
   }
 
   const isEditing = () => state.editingId !== null || isTextFocused();
+  let quickFocusRequests = 0; // [CMD-28] how many times `F` opened or refocused the quick filter: never reset, so each is its own
   const isTextFocused = () => {
     const el = document.activeElement;
     return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement;
@@ -430,10 +431,9 @@ export async function createAppStore(o: AppOptions) {
     },
     // [CMD-24] [CMD-28] Esc: the innermost thing open, else the selection (escape.ts)
     closeDetail: () => closeInnermost(state, closeScreen),
-    selectAll: () => {
-      state.selection = [...new Set(navigable.value.map(taskOfKey))];
-    },
+    selectAll: () => void (state.selection = [...new Set(navigable.value.map(taskOfKey))]),
     openQuickFilter: () => {
+      quickFocusRequests++; // [CMD-28] never restarts, so a close and a reopen count too
       state.quick = state.quick ? { ...state.quick, focus: state.quick.focus + 1 } : { text: '', applied: null, note: null, why: null, focus: 1 };
     },
     setExpanded: (expanded) => setExpanded(t.active, expanded),
@@ -505,9 +505,9 @@ export async function createAppStore(o: AppOptions) {
    * earlier keys left behind (a queued ↓ changes what Enter means).
    */
   function runKey(keys: string): Promise<void> {
-    const quickAtPress = state.quick?.focus ?? 0; // the quick filter's field as this key was pressed
+    const quickAtPress = quickFocusRequests; // the quick filter's field as this key was pressed
     return enqueue(() => {
-      if (!runsAtItsTurn(state, closeScreen, { keys, quickAtPress })) return; // [CMD-28] typed for a field that opened first
+      if (!runsAtItsTurn(state, closeScreen, { keys, quickAtPress, quickNow: quickFocusRequests })) return; // [CMD-28] typed for a field that opened first
       const target = now(); // ADR 055: a key acts on what the keys and clicks before it left
       const command = registry.commandForKeys(keys, context(target));
       if (command && state.screen === 'trash' && !command.screen) return; // [CMD-32] only keys that act there or go elsewhere (ADR 064)

@@ -26,22 +26,23 @@ export function closeInnermost(s: EscState, closeScreen: () => void): void {
   else s.selection = [];
 }
 
-/** What a queued key reads at its turn: the state Esc reads, and the quick filter's focus requests. */
+/** What a queued key reads at its turn: the state Esc reads, and whether the quick filter is open. */
 export interface KeyTurnState extends EscState {
-  quick: { focus: number } | null;
+  quick: unknown;
 }
 
 /**
  * [CMD-28] Whether a key runs as a shortcut at its turn. Not when a picker, the row editor, the entry row
  * or a question is open: it was typed for that (an Esc closes the innermost thing instead). Nor when the
- * quick filter was opened or refocused after it was pressed (`quickAtPress`, its focus requests then):
- * it was typed for the filter's field before that had the focus. The filter stays open while the list
- * is used, so a key pressed after its field took the focus and left it runs as usual.
+ * quick filter was opened or refocused after it was pressed (`quickAtPress` and `quickNow`: the count of
+ * those requests then and now, which never restarts): it was typed for the filter's field before that
+ * had the focus. The filter stays open while the list is used, so a key pressed after its field took the
+ * focus and left it runs as usual.
  */
-export function runsAtItsTurn(s: KeyTurnState, closeScreen: () => void, key: { keys: string; quickAtPress: number }): boolean {
+export function runsAtItsTurn(s: KeyTurnState, closeScreen: () => void, key: { keys: string; quickAtPress: number; quickNow: number }): boolean {
   if (s.picker || s.editingId || s.entry || s.ask) {
     if (key.keys === 'Escape') closeInnermost(s, closeScreen);
     return false;
   }
-  return !(s.quick && s.quick.focus !== key.quickAtPress && key.keys !== 'Escape');
+  return !(s.quick && key.quickNow !== key.quickAtPress && key.keys !== 'Escape');
 }
