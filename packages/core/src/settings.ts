@@ -29,8 +29,20 @@ export const DEFAULT_INHERITED: Readonly<Record<string, boolean>> = Object.fromE
   BUILTIN_FIELDS.flatMap((f) => (f.inherit ? [[f.name, f.inherit.byDefault]] : [])),
 );
 
-/** [DATA-31] The built-in fields inherited down a branch: the synced setting over the defaults. */
+/** [DATA-31] A built-in field's own setting row: one per field, so two devices switching different fields both keep theirs (ADR 084, Q27). */
+export const inheritedKey = (field: string) => `inherited:${field}`;
+/** [DATA-31] The map every field was kept in before ADR 084: still read, never written. */
+const OLD_INHERITED_MAP = 'inherited_fields';
+
+/** [DATA-31] The built-in fields inherited down a branch: each field's row, else the old map, else the default. */
 export async function inheritedFields(ctx: CoreContext): Promise<string[]> {
-  const stored = (await getSetting<Record<string, boolean>>(ctx, 'inherited_fields')) ?? {};
-  return Object.keys(DEFAULT_INHERITED).filter((f) => stored[f] ?? DEFAULT_INHERITED[f]);
+  const fields = Object.keys(DEFAULT_INHERITED);
+  const keys = [...fields.map(inheritedKey), OLD_INHERITED_MAP];
+  const rows = await ctx.storage.query<{ key: string; value: string | null }>({
+    sql: `SELECT key, value FROM setting WHERE id IN (${keys.map(() => '?').join(', ')}) AND ${notDeleted()}`,
+    params: keys.map((k) => settingId(ctx, k)),
+  });
+  const stored = new Map(rows.flatMap((r) => (r.value == null ? [] : [[r.key, JSON.parse(r.value) as unknown]])));
+  const old = (stored.get(OLD_INHERITED_MAP) ?? {}) as Record<string, boolean>;
+  return fields.filter((f) => (stored.get(inheritedKey(f)) as boolean | undefined) ?? old[f] ?? DEFAULT_INHERITED[f]);
 }

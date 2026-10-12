@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-12: ADR 084 decision 5, one setting row per inherited field (R-50)
+
+- **Issue:** the built-in fields' inheritance lived in one synced map (`inherited_fields`), read, changed and written back whole, so two devices switching different fields at once kept only one switch (§4 rule 2); the new two-replica test reproduces it on the old code. Searched at once for other read-modify-writes of a synced setting: none (`week_start` is one value); multi-select lists are decision 6.
+  - **Class:** §4 rule 2, a JSON value two devices edit independently, already named in the ADR 084 entry.
+  - **Guidance change:** none new: the rule exists, and the map's row in `docs/architecture.md` §1 names the rows. Habit kept: a fix to a sync write gets its two-replica test first, seen to fail on the old code.
+- **Commit:** this unit's commit (ADR 084 decision 5).
+
 ## 2026-10-12: ADR 086, a cycle repairs to the top level (R-47)
 
 - **Issue:** [TREE-09] promised "the last known non-cyclic parent", from an optional adapter method (`columnHistory`) that only the SQLite stand-in implemented. Every unit test ran on the stand-in, so the promise was tested and held there, while on Evolu, the app's storage, every repair went to the top level. The repair also wrote `parent_id` without `order_key` (§4 rule 6) and read its rows in no stated order.

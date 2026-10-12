@@ -1385,7 +1385,7 @@ The smaller disagreements are listed with the finding they belong to: R-11 (chip
   3. Add changed-columns-only writes.
 - **Spec/ADR:** an ADR extending ADR 014's G6 decision; [DATA-12], [DATA-27], [DATA-31].
 - **Tests:** two-replica tests for each case: concurrent `setInheritedTx` on different fields, concurrent option adds, and a view save racing a pin.
-- **Status:** in part, 2026-10-12 (ADR 084): every update writes only the columns it changes, in `Tx` (a view rename and a re-filter on two devices both survive); adding an option adds to what the task shows on every path. Accepted by the owner 2026-10-12, to build: one setting row per inherited field (decision 5) and one row per chosen multi-select option (decision 6, with its move of existing values as a repair). The rule's own flag write goes through `setFlagTx` (R-50's Inbox/Someday copy; the creation path sets flags on the new task, not a second writer).
+- **Status:** in part, 2026-10-12 (ADR 084): every update writes only the columns it changes, in `Tx` (a view rename and a re-filter on two devices both survive); adding an option adds to what the task shows on every path. One setting row per inherited field (decision 5) built 2026-10-12 (`inheritedKey`, falling back to the old map; `tests/sync/settings.test.ts`). Accepted by the owner 2026-10-12, to build: one row per chosen multi-select option (decision 6, with its move of existing values as a repair). The rule's own flag write goes through `setFlagTx` (R-50's Inbox/Someday copy; the creation path sets flags on the new task, not a second writer).
 
 #### R-51 Rules are checked only by the writer; sync and import can store data that breaks them
 - **Severity:** structural. **Before Phase 4:** yes.

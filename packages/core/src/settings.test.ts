@@ -1,8 +1,8 @@
 import { INHERITABLE_FIELDS, parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { queryTasks } from './query';
-import { DEFAULT_INHERITED, getSetting, inheritedFields, weekStart } from './settings';
-import { setWeekStart } from './operations/settings';
+import { DEFAULT_INHERITED, getSetting, inheritedFields, setSettingTx, weekStart } from './settings';
+import { setInherited, setWeekStart } from './operations/settings';
 import { inTx } from './tasks';
 import { createTestCore, storedRows, type TestCore } from './testing';
 
@@ -17,6 +17,18 @@ describe('settings', () => {
     expect(Object.keys(DEFAULT_INHERITED)).toEqual([...INHERITABLE_FIELDS]);
     expect(DEFAULT_INHERITED).toEqual({ do_date: false, due_date: true, deadline: true, inbox: true, someday: true });
     expect(await inheritedFields(createTestCore().ctx)).toEqual(['due_date', 'deadline', 'inbox', 'someday']);
+  });
+
+  it('[DATA-31] each built-in field’s inheritance is its own row; a field with no row reads the old map, which is never written (ADR 084)', async () => {
+    const t = createTestCore();
+    await inTx(t.ctx, (tx) => setSettingTx(tx, t.ctx, 'inherited_fields', { do_date: true, inbox: false })); // as an older version wrote it
+    expect(await inheritedFields(t.ctx)).toEqual(['do_date', 'due_date', 'deadline', 'someday']);
+    await inTx(t.ctx, (tx) => setInherited(tx, t.ctx, { field: 'do_date', inherited: false }));
+    await inTx(t.ctx, (tx) => setInherited(tx, t.ctx, { field: 'deadline', inherited: false }));
+    expect(await inheritedFields(t.ctx)).toEqual(['due_date', 'someday']); // the rows win; inbox still reads the map
+    expect(await getSetting(t.ctx, 'inherited_fields')).toEqual({ do_date: true, inbox: false });
+    const ids = (await storedRows(t, 'setting')).map((r) => r.id).sort();
+    expect(ids).toEqual(['inherited_fields', 'inherited:do_date', 'inherited:deadline'].map((k) => t.storage.idFromString(`setting:${k}`)).sort());
   });
 
   it('[DATA-27] week start is a synced setting that filters use; its row id comes from the key', async () => {
