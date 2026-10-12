@@ -54,8 +54,7 @@ for (const passed of passedFullRuns(readRuns()).slice(0, 20)) {
 // ADR 065: one full run at a time, and `verify:fast` waits while one runs.
 await acquireFullRunLock(sha);
 // ADR 092: test processes of either checkout already running now, named beside the timing; never stopped.
-const now = Date.now();
-const strays = strayTestProcesses(execFileSync('ps', ['-axo', 'pid=,etime=,command='], { encoding: 'utf8' }), { checkouts: [here, dir], startedAt: now, takenAt: now });
+const strays = strayTestProcesses(execFileSync('ps', ['-axo', 'pid=,etime=,command='], { encoding: 'utf8' }), [here, dir]);
 
 if (!existsSync(join(dir, '.git'))) git(['clone', '-q', here, dir]);
 // Fetch from this checkout, so a commit that isn't pushed yet can be verified too.

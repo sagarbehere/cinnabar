@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-12: ADR 092, the full run names stray test processes
+
+- **Issue:** the review of `df47cdf` (notes F1, F2): `strayTestProcesses` took a start time and a "taken at" time that the full run always passed equal, so a parameter served only the test; and ADR 092 named a test case (`ps`'s own line) that the test file didn't have.
+  - **Class:** a parameter added for a case the caller never has (a check for something that can't happen, CLAUDE.md rule 4, in a signature); and the ADR 087 unit (f) entry's class again: a test named in an ADR before the assertion was written.
+  - **Guidance change:** the function takes the checkouts only (the list is taken before the first step, so all of it is older than the run), and the test has the `ps` line. Habit kept: before an ADR names what a test covers, open the test and find each case.
+- **Commit:** this unit's follow-up commit.
+
 ## 2026-10-12: ADR 091, the device label (R-53)
 
 - **Issue:** the field didn't take the focus when ⌘K "Rename this device…" opened Settings: the request was a counter the component watched for changes, but Settings mounts after the request has risen, so the watcher never saw it rise. The new end-to-end test caught it.

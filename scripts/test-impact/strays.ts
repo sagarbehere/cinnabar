@@ -6,7 +6,7 @@ export interface StrayProcess {
   pid: number;
   kind: 'Vitest' | 'Playwright';
   checkout: string;
-  /** How long it had been running when the full run started, in seconds. */
+  /** How long it had been running when the list was taken, at the full run's start, in seconds. */
   runningFor: number;
 }
 
@@ -26,19 +26,18 @@ function testProcess(command: string, checkout: string): StrayProcess['kind'] | 
 }
 
 /**
- * The test processes in `ps -axo pid=,etime=,command=` output, taken `takenAt` (ms) and older than
- * `startedAt` (ms), whose command line runs a checkout's own Vitest or Playwright. A line `ps` gives
- * that isn't `pid elapsed command` stops the run: it means the format changed, not that there are none.
+ * The test processes in `ps -axo pid=,etime=,command=` output whose command line runs a checkout's own
+ * Vitest or Playwright. The full run takes the list before its first step, so each is older than the
+ * run. A line that isn't `pid elapsed command` stops the run: it means the format changed, not that
+ * there are none.
  */
-export function strayTestProcesses(ps: string, o: { checkouts: readonly string[]; startedAt: number; takenAt: number }): StrayProcess[] {
+export function strayTestProcesses(ps: string, checkouts: readonly string[]): StrayProcess[] {
   const strays: StrayProcess[] = [];
   for (const line of ps.split('\n').filter((l) => l.trim() !== '')) {
     const m = /^\s*(\d+)\s+(\S+)\s+(.*)$/.exec(line);
     if (!m) throw new Error(`Unreadable line from ps: “${line}”`);
-    const [pid, elapsed, command] = [Number(m[1]), parseElapsed(m[2] as string), m[3] as string];
-    const runningFor = elapsed - Math.round((o.takenAt - o.startedAt) / 1000);
-    if (runningFor <= 0) continue; // started with or after the run
-    for (const checkout of o.checkouts) {
+    const [pid, runningFor, command] = [Number(m[1]), parseElapsed(m[2] as string), m[3] as string];
+    for (const checkout of checkouts) {
       const kind = testProcess(command, checkout);
       if (kind) strays.push({ pid, kind, checkout, runningFor });
     }

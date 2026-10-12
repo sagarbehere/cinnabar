@@ -16,8 +16,8 @@ In the ninth session the full run grew from 5.7 to 8.0 minutes with no SLOWER li
 
 ## What makes each rule true
 
-- *Which processes:* `strayTestProcesses(ps, { checkouts, startedAt })` in `scripts/test-impact/strays.ts` (a pure function over the text of `ps -axo pid=,etime=,command=`, the same columns on macOS and Linux), with `parseElapsed` for `ps`'s `[[dd-]hh:]mm:ss`. Tests: `scripts/test-impact/strays.test.ts`: a Vitest worker and a Playwright runner from each checkout are named; a process of another checkout or the Claude app's Playwright server, a process younger than the start, and `ps`'s own lines are not; each elapsed-time form reads to its seconds.
-- *When and where it is printed:* `scripts/verify-commit.ts` takes the list once, right after the lock, and prints `strayNote(...)` after the timing line. The entry point only wires (§2).
+- *Which processes:* `strayTestProcesses(ps, checkouts)` in `scripts/test-impact/strays.ts` (a pure function over the text of `ps -axo pid=,etime=,command=`, the same columns on macOS and Linux), with `parseElapsed` for `ps`'s `[[dd-]hh:]mm:ss`. Tests: `scripts/test-impact/strays.test.ts`: a Vitest worker and a Playwright runner from each checkout are named; a process of another checkout, the Claude app's Playwright server, another program and `ps` itself are not; each elapsed-time form reads to its seconds.
+- *When and where it is printed (older than the run):* `scripts/verify-commit.ts` takes the list once, right after the lock and before its first step, so everything in it started before the run, and prints `strayNote(...)` after the timing line. The entry point only wires (§2).
 - *Never kills:* nothing in the module or the entry point sends a signal; the note is text.
 
 ## Sync impact
