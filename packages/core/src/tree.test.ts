@@ -49,8 +49,10 @@ describe('walking the task tree', () => {
     const t = createTestCore();
     const a = await t.task({ title: 'A' });
     const b = await t.task({ title: 'B', parentId: a, someday: true });
-    await synced(t, a, b);
+    const c = await t.task({ title: 'C', parentId: b, someday: false });
+    const d = await t.task({ title: 'D', parentId: c });
+    await synced(t, a, d); // A under D: a loop of four, with C's own value nearer to A than B's
     await inTx(t.ctx, (tx) => moveTaskTx(tx, t.ctx, a, null));
-    expect((await readTask(t, a))?.someday).toBe(true);
+    expect((await readTask(t, a))?.someday).toBe(false);
   });
 });

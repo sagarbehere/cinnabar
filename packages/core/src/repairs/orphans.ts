@@ -42,7 +42,6 @@ export async function repairOrphans(ctx: CoreContext): Promise<OrphanRepair[]> {
   return repairs;
 }
 
-
 /** [TREE-18] The toast for the tasks a pass moved to the Trash with their deleted parents (ADR 087). */
 export function orphanRepairText(repairs: readonly OrphanRepair[]): string {
   const [only] = repairs;
