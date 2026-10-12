@@ -49,7 +49,9 @@ A repair in `maintenance()`, `repairOldTypeValues` (`packages/core/src/repairs/o
 - it is read as the property's type (`parseValue`); a select from rows or a list takes its one option, a multi-select from a single option takes it as a list of one;
 - if it reads, the value is written in the type's form (rows for a multi-select, [DATA-40]); if not, it is set aside in `orphaned` as a failed conversion is ([PROP-10]), and the lingering rows are deleted.
 
-Deterministic, in id order, signed `repair`, no toast (the person changed the type and the value now shows as the type change showed every other value). Until the pass runs, readers show what the table above shows: the window is one pass after the change arrives, as with duplicate keys (ADR 087 decision 2).
+Deterministic, in id order, through `repairContext` like every repair (the value rows it writes carry no `updated_by`, so there is nothing to sign), no toast (the person changed the type and the value now shows as the type change showed every other value). Until the pass runs, readers show what the table above shows: the window is one pass after the change arrives, as with duplicate keys (ADR 087 decision 2).
+
+*Corrected while building (2026-10-12), following ADR 087 decision 5:* "doesn't fit" can't be `literalProblem` alone for a select or a multi-select, since that would set aside a value naming an option another device removed, which ADR 087 keeps (shown as "Unknown option", replaced by a pick). So for those types any string fits, except one that is an option's label (a text value written before the change), which becomes that option. And a converted value must itself fit, or it is set aside, so a pass never writes what the next would find again. Built as `repairOldTypeValues` ([DATA-41]).
 
 *Alternative:* always set the late value aside (simpler, but loses `5` → `"5"` and `select` → `[select]`, which the step itself would have kept).
 
@@ -72,6 +74,15 @@ With decision 2, an import can't store a non-JSON value, an out-of-range week st
 ## Where this lives
 
 `packages/core/src/repairs/old-type-values.ts` (new, a part of `maintenance()`; the signature `repair-outside-maintenance` names it); `packages/core/src/operations/import.ts` (the checks, called from their owners: `tasks.ts`, `@cinnabar/filter`'s `literalProblem`/`tagProblem`/`keyProblem`, `operations/views.ts`, `operations/settings.ts`); `packages/core/src/properties.ts` (`convertValue` shared by the type change and the repair). All core (§2).
+
+## What makes each rule true
+
+Decision 1, built 2026-10-12:
+- *A late value is found:* `lateValues` reads each live property's stored values (`task_prop`, and rows left on a type that has none) and keeps those that don't `fits` the type; a multi-select's JSON list is `repairOptionLists`'s (ADR 087 unit f). In `packages/core/src/repairs/old-type-values.ts`.
+- *Converted through its text form, else set aside; rows of a type that has none deleted:* `textForm`, `converted` (which also requires the result to fit, so no pass writes what the next would find) and `finish`, writing through `writeOptionRows` for a multi-select and the `task_prop` row otherwise.
+- *A select's unknown option stays (ADR 087 decision 5), a label becomes its option:* `fits`.
+- *Deterministic, part of `maintenance()`, no toast:* the report's `oldTypeValues`; the signature `repair-outside-maintenance` names it.
+- Tests: `packages/core/src/repairs/old-type-values.test.ts` (each form change, setting aside, the unknown option, a second pass finding nothing; also on Evolu), `tests/sync/old-type.test.ts` (the race on two replicas, both repairing at once: the same rows).
 
 ## Sync impact
 

@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-12: ADR 088 decision 1, values of an old type ([DATA-41])
+
+- **Issue:** three slips, all caught before committing. (1) ADR 088 defined "doesn't fit" as `literalProblem`, which for a select would have set aside a value naming an unknown option, against ADR 087 decision 5 accepted the same day; seen while designing `fits`, recorded in the ADR as corrected while building. (2) The first `fits` let an option id through in a text property (any string is text), the very case the measurement had shown (select → text shows the raw id); the new test caught it. (3) [DATA-40] (written last session) and ADR 088 said the repair's writes are "signed": value rows carry no `updated_by`.
+  - **Class:** (1) a new rule's definition written from the type checker's view, not checked against the earlier decisions on the same values; (2) a validity check that is right for a type and wrong for a value of another type that happens to look valid (a string id as text); (3) the ADR 087 unit (b) entry's class again (a mechanism of one table assumed for another).
+  - **Guidance change:** none to the rules. Habits: when a repair decides what "invalid" means, list the earlier decisions that keep some invalid-looking values on purpose and test one of each; turn every measured case of the ADR into a test (each row of ADR 088's table has one); before writing "signed", check the table has `updated_by` (only `task` does).
+- **Commit:** this unit's commit (ADR 088 decision 1).
+
 ## 2026-10-12: ADR 089, a row brought back kept its "creation undone" mark
 
 - **Issue:** found during unit (f) (its entry): a deterministic-id row added, undone and added again stayed marked, so a merge import overwrote the live row with the file's older one (the new test fails on the old code: the tag is gone). The owner decided that bringing a row back clears the mark.

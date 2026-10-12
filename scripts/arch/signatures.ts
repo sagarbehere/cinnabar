@@ -145,7 +145,7 @@ export const SIGNATURES: Signature[] = [
     owner: "the storage's declared columns (StorageAdapter.columns, ADR 057)",
   },
   {
-    id: 'repair-outside-maintenance', pattern: /\b(retireOldBuiltinViews|repairCycles|repairDuplicateKeys|repairOrphans|repairLifecycleMixes|repairOptionLists)\(/, scope: PRODUCT,
+    id: 'repair-outside-maintenance', pattern: /\b(retireOldBuiltinViews|repairCycles|repairDuplicateKeys|repairOrphans|repairLifecycleMixes|repairOptionLists|repairOldTypeValues)\(/, scope: PRODUCT,
     allowed: ['packages/core/src/maintenance.ts', 'packages/core/src/views.ts', 'packages/core/src/cycles.ts', 'packages/core/src/repairs/**'],
     owner: 'maintenance() in packages/core/src/maintenance.ts (ADR 057: never inside a refresh)',
   },
