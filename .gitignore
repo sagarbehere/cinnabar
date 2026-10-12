@@ -5,9 +5,10 @@ dist-e2e/
 target/
 coverage/
 *.log
-# The full run's reports, written into its own checkout (scripts/verify-commit.ts)
+# The full run's reports and kept traces, written into its own checkout (fullRunOutputs, scripts/test-impact/paths.ts)
 /e2e-*.json
 /visual-*.json
+/traces/
 .env*
 !.env.example
 playwright-report/

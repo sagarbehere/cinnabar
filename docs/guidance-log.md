@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-12: the full run's kept traces failed its own unit tests
+
+- **Issue:** the full run of `2c2d8bf` failed `verify:quick` on one unit test: "every file in the repo has a known kind" listed the 31 `.zip` traces the failed run of `531c828` had kept in `~/cinnabar-verify/traces/` (ADR 078). That guard reads untracked files too (2026-10-02), and `.gitignore` listed the full run's reports but not its traces. Hidden until a run kept a trace and the next run went on in the same checkout. Its end-to-end tests and snapshots all passed (5.7 min, with nothing beside it).
+  - **Class:** the one recorded on 2026-10-02 (R-40 step 4): output the full run writes into its own checkout read as files of the repo. The question asked then ("which legitimate operations must it allow") was answered for the outputs that existed, and ADR 078 added one without asking it again.
+  - **Guidance change:** one `fullRunOutputs(sha)` (`scripts/test-impact/paths.ts`) names everything the full run writes into its checkout, `verify-commit.ts` uses it, and a test in `scripts/lib/paths.test.ts` checks git ignores each (it fails without the new `.gitignore` line). Habit: when a step starts writing a new file or folder into a checkout, add it to `fullRunOutputs`.
+- **Commit:** this fix's commit.
+
 ## 2026-10-12: a full run failed because I loaded the machine during it
 
 - **Issue:** the full run of `531c828` (R-45) failed: 29 WebKit tests and 16 snapshot retries, dozens of SLOWER lines (20–70× usual), 17.2 min against ~5.4. The kept trace of `trash.spec.ts:41` shows no error: the page took 1.6 s to open, its modules 3 s to load and the storage 2.5 s to start, so the list wasn't there within the 5 s wait. While the run went, I ran the full unit suites (Evolu included), two type checks and an `arch:check` that took over 120 s, all in the main checkout. The machine was also swapping (1.2 million pageouts by then). A re-run of the same commit with nothing beside it was stopped by Claude Code because the system ran critically low on memory, so the cause is a strong lead (load, and memory), not proven.

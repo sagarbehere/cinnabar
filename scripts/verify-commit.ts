@@ -24,7 +24,7 @@ import { git } from './lib/git';
 import { REPORT_DAYS } from './lib/stats';
 import { checkEscapes, flakyTests, fullRunPlan, fullRunSteps, notStartedNote, passedFullRuns, fullRunFailures, slowerTests, withoutBrowserSteps } from './test-impact/analysis';
 import { BROWSER_STEPS, browserNote, browsersFor, checkBrowsers } from './test-impact/browsers';
-import { SLOWER_FACTOR, SLOWER_MIN_MS } from './test-impact/paths';
+import { fullRunOutputs, SLOWER_FACTOR, SLOWER_MIN_MS } from './test-impact/paths';
 import { discardMap, promoteMap } from './test-impact/record';
 import { appendRun, readRuns, resultsFromReport, type RunRecord } from './test-impact/runlog';
 import { faultNote, reportNames as faultReports, webkitFaultsBetween } from './test-impact/environment';
@@ -65,13 +65,14 @@ if (!existsSync(stamp) || readFileSync(stamp, 'utf8') !== lockHash) {
   writeFileSync(stamp, lockHash);
 }
 
-const log = join(dir, `verify-${sha.slice(0, 7)}.log`);
+const outputs = fullRunOutputs(sha);
+const log = join(dir, outputs.log);
 console.log(`verify:commit: ${sha.slice(0, 7)} in ${dir}, log ${log}`);
 const started = Date.now();
 const out = openSync(log, 'w');
-const json = join(dir, `e2e-${sha.slice(0, 7)}.json`);
+const json = join(dir, outputs.e2eJson);
 rmSync(json, { force: true });
-const visualJson = join(dir, `visual-${sha.slice(0, 7)}.json`);
+const visualJson = join(dir, outputs.visualJson);
 rmSync(visualJson, { force: true });
 const run = fullRunSteps(plan === 'unit' ? 'unit' : 'full');
 // ADR 067: the checkout's own Playwright launches the browsers first; without them, only the steps that need none run.
@@ -125,7 +126,7 @@ if (!browserProblem) {
   if (faults) console.log(`verify:commit: ${faults}`);
   // ADR 078: keep the SLOWER WebKit tests' traces (the rest go with the next run's results), and say what recording them cost.
   const traces = existsSync(json) ? tracesFromReport(readFileSync(json, 'utf8')) : new Map<string, string>();
-  const keptDir = join(dir, 'traces');
+  const keptDir = join(dir, outputs.traces);
   for (const k of keepTraces(traces, slower.filter((s) => s.project === 'webkit'), keptDir, sha)) {
     console.log(`verify:commit: trace of ${k.id} (${k.project}): ${k.path ?? 'none was recorded'}`);
   }

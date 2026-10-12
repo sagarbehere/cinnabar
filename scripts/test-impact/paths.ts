@@ -13,6 +13,16 @@ export const rawDir = (): string => join(impactDir(), 'raw');
 /** One JSON line per run of either tier (mechanism B). */
 export const runsLog = (): string => join(impactDir(), 'runs.jsonl');
 
+/**
+ * What a full run writes into its own checkout (scripts/verify-commit.ts), relative to it: its log, its
+ * reports, and the SLOWER tests' traces, kept as `traces/<commit>/<name>.zip` (ADR 078). Git must ignore
+ * each, or the path-kind guard reads them as files of the repo (a test checks it).
+ */
+export const fullRunOutputs = (sha: string) => {
+  const short = sha.slice(0, 7);
+  return { log: `verify-${short}.log`, e2eJson: `e2e-${short}.json`, visualJson: `visual-${short}.json`, traces: 'traces' };
+};
+
 /** [ADR 042] A map older than this many commits isn't trusted: everything runs. */
 export const MAX_MAP_AGE = 20;
 /** [ADR 042] Choosing more than this share of the suite saves little: everything runs. */

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { git } from './git';
+import { fullRunOutputs } from '../test-impact/paths';
 import { docsOnly, isCode, isTestFile, pathKind, STORY_PACKAGES, storiesCanSee, TEST_GLOBS, UNIT_TEST_GLOBS, type PathKind } from './paths';
 
 describe('path kinds (ADR 046)', () => {
@@ -42,6 +43,13 @@ describe('what end-to-end tests a path can affect (ADR 048, decisions 4 and 5)',
     // Untracked files too (the owner, 2026-10-02): a new file shows up before its commit, not after it.
     const unknown = git(['ls-files', '--cached', '--others', '--exclude-standard']).split('\n').filter(Boolean).filter((p) => pathKind(p) === 'unknown');
     expect(unknown).toEqual([]);
+  });
+
+  it('git ignores everything a full run writes into its checkout, so the guard above never reads it (ADR 078 traces, 2026-10-12)', () => {
+    const o = fullRunOutputs('2c2d8bf0123');
+    for (const p of [o.log, o.e2eJson, o.visualJson, `${o.traces}/2c2d8bf/webkit-trash.spec.ts-41.zip`]) {
+      expect(git(['check-ignore', '--no-index', p], { allowFail: true }), p).toBe(p);
+    }
   });
 
   it('the stories can see ui, core and filter: the same list as the dependency rule ui-allowed-deps', () => {
