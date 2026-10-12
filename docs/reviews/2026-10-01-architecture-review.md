@@ -1384,7 +1384,7 @@ The smaller disagreements are listed with the finding they belong to: R-11 (chip
   3. Add changed-columns-only writes.
 - **Spec/ADR:** an ADR extending ADR 014's G6 decision; [DATA-12], [DATA-27], [DATA-31].
 - **Tests:** two-replica tests for each case: concurrent `setInheritedTx` on different fields, concurrent option adds, and a view save racing a pin.
-- **Status:** in part, 2026-10-12 (ADR 084): every update writes only the columns it changes, in `Tx` (a view rename and a re-filter on two devices both survive); adding an option adds to what the task shows on every path. Written, not built (permanent once synced, waiting for the owner): one setting row per inherited field (decision 5) and one row per chosen multi-select option (decision 6). The rule's own flag write goes through `setFlagTx` (R-50's Inbox/Someday copy; the creation path sets flags on the new task, not a second writer).
+- **Status:** in part, 2026-10-12 (ADR 084): every update writes only the columns it changes, in `Tx` (a view rename and a re-filter on two devices both survive); adding an option adds to what the task shows on every path. Accepted by the owner 2026-10-12, to build: one setting row per inherited field (decision 5) and one row per chosen multi-select option (decision 6, with its move of existing values as a repair). The rule's own flag write goes through `setFlagTx` (R-50's Inbox/Someday copy; the creation path sets flags on the new task, not a second writer).
 
 #### R-51 Rules are checked only by the writer; sync and import can store data that breaks them
 - **Severity:** structural. **Before Phase 4:** yes.
@@ -1425,7 +1425,7 @@ The smaller disagreements are listed with the finding they belong to: R-11 (chip
 - **Tests:**
   - core: undo a creation, and the Trash stays empty;
   - two replicas: undo after a remote edit to the same field keeps the remote value.
-- **Status:** done, 2026-10-12, apart from ADR 080 decision 7 (a "creation undone" marker for Q17's merge rule, proposed to the owner). Unit (a): undo and redo build their writes when they run, and an undone creation is removed for good with the whole lifecycle set. Unit (b): `packages/core/src/undo-rows.ts` puts a row back only while it holds what the step left (by column group), signs it with this device, keeps a created task that changed or has a subtask left, and the toast says what was kept ([CMD-46]).
+- **Status:** done, 2026-10-12, apart from ADR 080 decision 7 (a "creation undone" marker for Q17's merge rule; accepted by the owner 2026-10-12, to build). Unit (a): undo and redo build their writes when they run, and an undone creation is removed for good with the whole lifecycle set. Unit (b): `packages/core/src/undo-rows.ts` puts a row back only while it holds what the step left (by column group), signs it with this device, keeps a created task that changed or has a subtask left, and the toast says what was kept ([CMD-46]).
 
 #### R-53 The device label is hard-coded, so every device writes `mac-studio`
 - **Severity:** structural. **Before Phase 4:** yes, before the first synced write.

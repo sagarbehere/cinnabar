@@ -1,6 +1,6 @@
 # 083. Built-in views are seeded when an account is created; only listed ones retire (R-45)
 
-- Status: accepted in advance by owner, 2026-10-11, on Claude's recommendation (the owner: "proceed as per your recommendations"; R-45's canonical fix from the architecture review, which the owner went with on 2026-10-01); decision 3 (Restore also creates a built-in this account never had) on Claude's recommendation; to be reviewed
+- Status: accepted (by owner, 2026-10-12, in conversation, after reading the overnight summary; R-45's canonical fix from the architecture review, and decision 3)
 - Date: 2026-10-12
 - Amends: ADR 032 (when built-ins are written, and which ones stop being built-in); [VIEW-02]
 

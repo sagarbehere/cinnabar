@@ -1,6 +1,6 @@
 # 081. Order keys under sync (R-49, Q26, OQ-20)
 
-- Status: decisions 1, 2, 4 and 6 accepted (by owner, 2026-10-01, in conversation: Q26 of `docs/reviews/2026-10-01-decisions.md`); decision 5's three rules accepted (by owner, 2026-10-11: OQ-20); the mechanism (decisions 2 and 3) and decision 5's details (tree order; a selected task's selected subtasks) accepted in advance by owner, 2026-10-11, on Claude's recommendation; to be reviewed
+- Status: accepted (by owner: decisions 1, 2, 4 and 6 on 2026-10-01 in conversation, Q26 of `docs/reviews/2026-10-01-decisions.md`; decision 5's rules on 2026-10-11, OQ-20; the mechanism and decision 5's details on 2026-10-12 in conversation, after reading the overnight summary)
 - Date: 2026-10-11
 - Amends: [TREE-05] (keys are unique with high probability; twins are re-keyed before an insert between them); [CMD-08], [CMD-11] and [TREE-06] (several tasks at once)
 

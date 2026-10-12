@@ -1,6 +1,6 @@
 # 084. Synced values that two devices edit: changed columns only, a row per independent value (R-50, Q27, Q28)
 
-- Status: decisions 1–4 accepted (by owner, 2026-10-01, in conversation: Q27 and Q28 of `docs/reviews/2026-10-01-decisions.md`), their mechanism (decision 1's column groups, decision 4's paths) accepted in advance by owner, 2026-10-11, on Claude's recommendation, to be reviewed; decisions 5 and 6 (the new rows) **written, not built**: their ids and the new table are permanent once synced, so they wait for the owner to read them (the owner's default for the overnight work, 2026-10-11)
+- Status: accepted (by owner: decisions 1–4 on 2026-10-01 in conversation, Q27 and Q28 of `docs/reviews/2026-10-01-decisions.md`; their mechanism, and decisions 5 and 6 as written, on 2026-10-12 in conversation, after reading the overnight summary). Decisions 1–4 built; 5 and 6 to build
 - Date: 2026-10-12
 - Amends: ADR 014 (G6: which concurrent edits may lose); [CMD-44] (a typed option adds to what the task shows), [DATA-31]
 
@@ -19,8 +19,8 @@ R-50, Q27, Q28. Evolu merges column by column, the later write winning. Read in 
 2. **View settings, option lists and filters: the later edit wins** (Q27 C). Each is edited as one thing in one editor; decision 1 already keeps a rename and a re-filter made on two devices apart.
 3. **An option removed on one device while set on another** shows as an unknown option (needs repair) rather than breaking: R-51's, with Q29.
 4. **Adding an option writes what the task shows plus the new one** (Q28 (i)), on every path: the picker (`changeOption`), a drop or add rule (`applyChangesTx`), a new task's add rule (`createTaskInViewTx`), the row edit (`previewRowEdit`) and the agent (through those operations). [CMD-44] and [DATA-31] say so. The task then holds its own value and stops following its parent's for that property, as setting any value does.
-5. **Written, not built: one setting row per inherited field** (Q27 A). Id `settingId('inherited:<field>')`, value `true`/`false`; the reader falls back to the old map for a field with no row yet, and the map is never written again. Permanent once synced: built after the owner reads this.
-6. **Written, not built: one row per chosen option of a multi-select** (Q28 A), a table `task_option` (`task_id`, `property_id`, `option_id`, `isDeleted`), id `task_option:<task>:<property>:<option>` like `task_tag`; `tasks_v` builds the list from the live rows; an empty own set means "not set, so inherit"; existing JSON values move to rows once, by a repair (needs the `repair` signature, N2); select ↔ multi-select ([PROP-08]) converts between the forms. Permanent once synced: built after the owner reads this, with the "Invariants under sync" ADR.
+5. **One setting row per inherited field** (accepted as written by the owner, 2026-10-12; to build) (Q27 A). Id `settingId('inherited:<field>')`, value `true`/`false`; the reader falls back to the old map for a field with no row yet, and the map is never written again. Permanent once synced.
+6. **One row per chosen option of a multi-select** (accepted as written by the owner, 2026-10-12; to build) (Q28 A), a table `task_option` (`task_id`, `property_id`, `option_id`, `isDeleted`), id `task_option:<task>:<property>:<option>` like `task_tag`; `tasks_v` builds the list from the live rows; an empty own set means "not set, so inherit"; existing JSON values move to rows once, by a repair (needs the `repair` signature, N2); select ↔ multi-select ([PROP-08]) converts between the forms. Permanent once synced; its one-time move of existing values is a repair, so it is built with the "Invariants under sync" ADR (the `repair` signature, N2).
 
 ### What makes each rule true
 
