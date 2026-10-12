@@ -127,6 +127,22 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('packages/core/src/app-info.ts', text, sig).hits).toEqual([]);
   });
 
+  it('tree-walk: a recursive walk written by hand, but not one built by walkDown, walkUp or tasks_v, nor a one-level join (R-09)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'tree-walk');
+    const text = [
+      "sql: `WITH RECURSIVE ${walkDown('sub', 'SELECT id AS root, id FROM task WHERE id = ?', live)}",
+      'const sql = `WITH RECURSIVE ${tasksViewCtes(properties, options)}`;',
+      'sql: `WITH RECURSIVE',
+      'SELECT t.id FROM task t LEFT JOIN task p ON p.id = t.parent_id',
+      'UNION SELECT a, b FROM x',
+      "sql: `WITH RECURSIVE sub(id) AS (SELECT id FROM task WHERE parent_id = ?",
+      'UNION SELECT t.id FROM task t JOIN sub ON t.parent_id = sub.id',
+      'UNION ALL SELECT t.id, t.parent_id FROM up JOIN task t ON t.id = up.parent_id',
+    ].join('\n');
+    expect(scanFile('packages/core/src/x.ts', text, sig).hits.map((h) => h.line)).toEqual([6, 7, 8]);
+    expect(scanFile('packages/core/src/tree.ts', text, sig).hits).toEqual([]);
+  });
+
   it('hand-written-plural: a suffix, a whole word or a count written into text, but not plural() or an unrelated ternary (R-13)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'hand-written-plural');
     const text = [

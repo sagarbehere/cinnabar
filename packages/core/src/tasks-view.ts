@@ -5,6 +5,7 @@
 import { INHERITABLE_FIELDS, isFlagField, quoteIdent } from '@cinnabar/filter';
 import type { StorageColumns } from '@cinnabar/storage/adapter';
 import { notDeleted, taskIs } from './lifecycle';
+import { MAX_DEPTH } from './tree';
 
 /** What the projection needs to know about a custom property. */
 export interface PropertyColumn {
@@ -16,8 +17,6 @@ export interface PropertyColumn {
   inherited?: boolean;
 }
 
-/** Longest parent chain the tree walk follows; deeper chains are treated like cycles. */
-const MAX_DEPTH = 256;
 
 const literal = (s: string) => `'${s.replace(/'/g, "''")}'`;
 const col = (i: number) => `e${i}`;

@@ -5,6 +5,7 @@
 import { generateKeyBetween, generateNKeysBetween } from 'fractional-indexing';
 import { CoreError, type CoreContext } from './context';
 import { lifecycleOf, taskIs } from './lifecycle';
+import { walkUp } from './tree';
 import type { Tx } from './tx';
 
 /** Where a task goes among its siblings. */
@@ -139,8 +140,7 @@ function insertionIndex(sibs: readonly Ordered[], position: Position): number {
 export async function movingBlock(ctx: CoreContext, ids: readonly string[]): Promise<string[]> {
   if (ids.length === 0) return [];
   const rows = await ctx.storage.query<{ id: string; parent_id: string | null; order_key: string }>({
-    sql: `WITH RECURSIVE up(id) AS (SELECT id FROM task WHERE id IN (${ids.map(() => '?').join(', ')})
-            UNION SELECT t.parent_id FROM task t JOIN up ON t.id = up.id WHERE t.parent_id IS NOT NULL)
+    sql: `WITH RECURSIVE ${walkUp('up', `SELECT id AS start, id FROM task WHERE id IN (${ids.map(() => '?').join(', ')})`, '1')}
           SELECT id, parent_id, order_key FROM task WHERE id IN (SELECT id FROM up)`,
     params: [...ids],
   });

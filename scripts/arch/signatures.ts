@@ -149,6 +149,13 @@ export const SIGNATURES: Signature[] = [
     ].join('|')),
     scope: PRODUCT, allowed: ['packages/core/src/plural.ts'], owner: 'plural() in packages/core/src/plural.ts',
   },
+  {
+    // R-09: a recursive walk of the task tree written by hand. Walks are built by walkDown/walkUp, or are tasks_v's.
+    id: 'tree-walk',
+    pattern: /WITH RECURSIVE(?!\s*\$\{(walkDown|walkUp|tasksViewCtes)\(|\s*`?\s*$)|UNION(\s+ALL)?\s+SELECT.*parent_id/,
+    scope: PRODUCT, allowed: ['packages/core/src/tree.ts', 'packages/core/src/tasks-view.ts'],
+    owner: 'walkDown/walkUp in packages/core/src/tree.ts (R-09)',
+  },
   { id: 'iso-date-regex', pattern: /\\d\{4\}-\\d\{2\}-\\d\{2\}/, scope: PRODUCT, allowed: ['packages/filter/src/dates.ts'], owner: 'isIsoDate in packages/filter/src/dates.ts' },
   { id: 'weekday-names', pattern: /['"](Mon|Sun)(day)?['"]\s*,\s*['"](Tue|Mon)(sday|day)?['"]/, scope: PRODUCT, allowed: ['packages/filter/src/dates.ts'], owner: 'WEEKDAY_NAMES in packages/filter/src/dates.ts' },
   { id: 'month-names', pattern: /['"]Jan(uary)?['"]\s*,\s*['"]Feb/, scope: PRODUCT, allowed: ['packages/filter/src/dates.ts', 'packages/ui/src/logic/format.ts'], owner: 'month names in packages/ui/src/logic/format.ts' },

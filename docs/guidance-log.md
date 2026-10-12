@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-12: R-09b, one owner for walking the stored tree
+
+- **Issue:** eight recursive walks of `task`, written one by one: the orphan repair's `liveSubtasks` was `descendantIds` again with an `ORDER BY`, and `inheritedValue` bounded its walk with a literal `256` while `MAX_DEPTH` sat private in `tasks-view.ts`. All were cycle-safe today, each by its own means (UNION, or UNION ALL with a counter), so nothing failed; the risk was the next one.
+  - **Class:** R-09's: a structural job (walking the tree) without an owner, so each new query wrote its walk inline, copying the nearest one.
+  - **Guidance change:** `walkDown`/`walkUp` in `packages/core/src/tree.ts`, with `MAX_DEPTH`, and the signature `tree-walk` (a `WITH RECURSIVE` not built by them or by `tasks_v`, or a recursive `UNION SELECT` along `parent_id`), its let-through lines written first from a grep of the code (one-level joins on `parent_id` are legitimate). The cycle test (`tree.test.ts`) passes on the old code too: this is a refactor and a guard, not a fix.
+- **Commit:** this unit's commit (R-09b).
+
 ## 2026-10-12: R-09a, `under:` from the one tree projection
 
 - **Issue:** with a parent cycle synced in and not yet repaired, compiled `under:` walked `parent_id` round the loop (eight tasks, the task itself among them) while the reference evaluator, reading `tasks_v.ancestor_ids`, found none: [FILT-13] broken, as R-09 suspected. The [FILT-13] property ran only on the fixture, which has no cycle, so nothing could see it; [FILT-10] itself prescribed the second walk.

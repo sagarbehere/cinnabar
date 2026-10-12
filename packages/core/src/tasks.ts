@@ -7,6 +7,7 @@ import { notDeleted, taskIs, trashed } from './lifecycle';
 import { appendKey, taskPositionKey, type Position } from './ordering';
 import { allProperties, descendantIds, type PropertyDef, type Schema } from './query';
 import { inheritedFields } from './settings';
+import { walkDown, walkUp } from './tree';
 import { writeOptionRows } from './task-options';
 import { Tx, type ChangeSet } from './tx';
 
@@ -224,12 +225,8 @@ async function inheritedFlags(ctx: CoreContext): Promise<{ builtin: string[]; pr
 /** A task's own value for a field, or its nearest ancestor's ([DATA-31]). */
 async function inheritedValue(ctx: CoreContext, id: string, own: string): Promise<SqlValue> {
   const [row] = await ctx.storage.query<{ v: SqlValue }>({
-    sql: `WITH RECURSIVE up(id, parent_id, v, n) AS (
-            SELECT t.id, t.parent_id, ${own}, 0 FROM task t WHERE t.id = ?
-            UNION ALL
-            SELECT t.id, t.parent_id, ${own}, up.n + 1 FROM up JOIN task t ON t.id = up.parent_id
-              WHERE up.v IS NULL AND up.n < 256 AND ${taskIs('live', 't')}
-          ) SELECT v FROM up WHERE v IS NOT NULL ORDER BY n LIMIT 1`,
+    sql: `WITH RECURSIVE ${walkUp('up', 'SELECT id AS start, id FROM task WHERE id = ?', taskIs('live', 't'))}
+          SELECT ${own} AS v FROM up JOIN task t ON t.id = up.id WHERE v IS NOT NULL ORDER BY up.depth LIMIT 1`,
     params: [id],
   });
   return row?.v ?? null;
@@ -293,11 +290,8 @@ export async function deleteTaskTx(tx: Tx, ctx: CoreContext, id: string): Promis
  */
 export async function trashedBranch(ctx: CoreContext, id: string): Promise<{ ids: string[]; deletedAt: string | null }> {
   const rows = await ctx.storage.query<{ id: string; deleted_at: string | null }>({
-    sql: `WITH RECURSIVE branch(id, deleted_at) AS (
-            SELECT id, deleted_at FROM task WHERE id = ? AND ${taskIs('trash')}
-            UNION SELECT c.id, c.deleted_at FROM task c JOIN branch b ON c.parent_id = b.id
-              WHERE ${taskIs('trash', 'c')} AND c.deleted_at IS b.deleted_at)
-          SELECT id, deleted_at FROM branch`,
+    sql: `WITH RECURSIVE ${walkDown('branch', `SELECT id AS root, id FROM task WHERE id = ? AND ${taskIs('trash')}`, `${taskIs('trash', 'c')} AND c.deleted_at IS pt.deleted_at`)}
+          SELECT t.id, t.deleted_at FROM branch b JOIN task t ON t.id = b.id ORDER BY b.id <> b.root`,
     params: [id],
   });
   if (!rows.length) throw new CoreError('That task isn’t in the Trash.');
@@ -325,11 +319,8 @@ export async function listTrash(ctx: CoreContext): Promise<TrashItem[]> {
               SELECT t.id FROM task t LEFT JOIN task p ON p.id = t.parent_id
               WHERE ${taskIs('trash', 't')}
                 AND NOT (p.id IS NOT NULL AND ${taskIs('trash', 'p')} AND p.deleted_at IS t.deleted_at)),
-            branch(top, id, deleted_at) AS (
-              SELECT t.id, t.id, t.deleted_at FROM task t JOIN top ON top.id = t.id
-              UNION SELECT b.top, c.id, c.deleted_at FROM task c JOIN branch b ON c.parent_id = b.id
-                WHERE ${taskIs('trash', 'c')} AND c.deleted_at IS b.deleted_at)
-          SELECT t.id, t.title, t.deleted_at, (SELECT count(*) - 1 FROM branch b WHERE b.top = t.id) AS subtasks
+            ${walkDown('branch', 'SELECT id AS root, id FROM top', `${taskIs('trash', 'c')} AND c.deleted_at IS pt.deleted_at`)}
+          SELECT t.id, t.title, t.deleted_at, (SELECT count(*) - 1 FROM branch b WHERE b.root = t.id) AS subtasks
           FROM task t JOIN top ON top.id = t.id
           ORDER BY t.deleted_at DESC, t.title, t.id`,
     params: [],

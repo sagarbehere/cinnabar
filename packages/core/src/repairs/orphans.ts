@@ -3,6 +3,7 @@
 import type { CoreContext } from '../context';
 import { taskIs, trashed } from '../lifecycle';
 import { plural } from '../plural';
+import { descendantIds } from '../query';
 import { inTx } from '../tasks';
 
 export interface OrphanRepair {
@@ -42,16 +43,7 @@ export async function repairOrphans(ctx: CoreContext): Promise<OrphanRepair[]> {
 }
 
 /** The live tasks below `id`, in id order. */
-async function liveSubtasks(ctx: CoreContext, id: string): Promise<string[]> {
-  const rows = await ctx.storage.query<{ id: string }>({
-    sql: `WITH RECURSIVE below(id) AS (
-            SELECT id FROM task WHERE parent_id = ? AND ${taskIs('live')}
-            UNION SELECT t.id FROM task t JOIN below b ON t.parent_id = b.id WHERE ${taskIs('live', 't')})
-          SELECT id FROM below ORDER BY id`,
-    params: [id],
-  });
-  return rows.map((r) => r.id);
-}
+const liveSubtasks = async (ctx: CoreContext, id: string): Promise<string[]> => (await descendantIds(ctx, id)).sort();
 
 /** [TREE-18] The toast for the tasks a pass moved to the Trash with their deleted parents (ADR 087). */
 export function orphanRepairText(repairs: readonly OrphanRepair[]): string {

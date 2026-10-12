@@ -9,6 +9,7 @@ import { lifecycleOf, notDeleted, taskIs } from './lifecycle';
 import { compareOrder } from './ordering';
 import { inheritedFields, weekStart } from './settings';
 import { tasksViewCtes } from './tasks-view';
+import { walkDown } from './tree';
 
 export interface SelectOptionDef {
   id: string;
@@ -178,10 +179,7 @@ export async function queryTasks(ctx: CoreContext, schema: Schema, q: TaskQuery 
   // the open tasks below each one, at every level. UNION (not ALL) stops even if synced data has a
   // parent cycle before it's repaired.
   const counts = await ctx.storage.query<{ id: string; n: number }>({
-    sql: `WITH RECURSIVE below(root, id) AS (
-        SELECT id, id FROM task WHERE ${taskIs('live')}${idList ? ` AND id IN (${idList})` : ''}
-        UNION SELECT below.root, c.id FROM task c JOIN below ON c.parent_id = below.id WHERE ${taskIs('live', 'c')}
-      )
+    sql: `WITH RECURSIVE ${walkDown('below', `SELECT id AS root, id FROM task WHERE ${taskIs('live')}${idList ? ` AND id IN (${idList})` : ''}`, taskIs('live', 'c'))}
       SELECT below.root AS id, count(*) AS n FROM below JOIN task t ON t.id = below.id
       WHERE below.id <> below.root AND t.status = 'open' GROUP BY below.root`,
     params: [...(q.ids ?? [])],
@@ -267,10 +265,9 @@ export async function getTask(ctx: CoreContext, schema: Schema, id: string): Pro
 /** Ids of a task's live descendants (not including the task), cycle-safe. */
 export async function descendantIds(ctx: CoreContext, id: string): Promise<string[]> {
   const rows = (await ctx.storage.query({
-    sql: `WITH RECURSIVE sub(id) AS (SELECT id FROM task WHERE parent_id = ? AND ${taskIs('live')}
-            UNION SELECT t.id FROM task t JOIN sub ON t.parent_id = sub.id WHERE ${taskIs('live', 't')})
-          SELECT id FROM sub`,
+    sql: `WITH RECURSIVE ${walkDown('sub', 'SELECT id AS root, id FROM task WHERE id = ?', taskIs('live', 'c'))}
+          SELECT id FROM sub WHERE id <> root`,
     params: [id],
   })) as { id: string }[];
-  return rows.map((r) => r.id).filter((x) => x !== id);
+  return rows.map((r) => r.id);
 }
