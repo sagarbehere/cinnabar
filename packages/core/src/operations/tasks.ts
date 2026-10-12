@@ -6,6 +6,7 @@ import { CoreError, type CoreContext } from '../context';
 import { descendantIds, getTask, queryTasks, type Schema } from '../query';
 import { inheritedLists, ownValues } from '../own-values';
 import { previewRowEdit, type RowEdit } from '../row-edit';
+import { knownOptions } from '../values';
 import {
   completeTaskTx, createTaskTx, deleteTaskTx, liveTask, moveTaskTx, normalizeTagOrThrow, openDescendantIds, planListDrop, reopenTaskTx, setFlagTx,
   setPropertyTx, setTagsTx, tagsOf, updateTaskTx, type DropPlacement, type NewTask, type TaskPatch,
@@ -182,7 +183,8 @@ export async function changeOption(tx: Tx, ctx: CoreContext, schema: Schema, inp
   if (!p) throw new CoreError(`There’s no property "${key}".`);
   if (p.type !== 'multi_select') throw new CoreError(`${p.name} isn’t a multi-select property.`);
   const rows = await queryTasks(ctx, schema, { ids });
-  const lists = rows.map((r) => [r.id, Array.isArray(r[key]) ? (r[key] as string[]) : []] as const);
+  // [DATA-12] A pick keeps only the options the property still has: an unknown one is replaced (ADR 087).
+  const lists = rows.map((r) => [r.id, knownOptions(p, Array.isArray(r[key]) ? (r[key] as string[]) : [])] as const);
   await changeLists(lists, change as ListChange, (id, values) => setPropertyTx(tx, ctx, schema, id, key, values));
 }
 
@@ -233,7 +235,9 @@ export async function editTaskInRow(tx: Tx, ctx: CoreContext, schema: Schema, in
   for (const f of FLAG_FIELDS) if (own[f] !== next[f]) await setFlagTx(tx, ctx, id, f, next[f] ?? null);
   if (!same([...own.tags].sort(), [...next.tags].sort())) await setTagsTx(tx, ctx, id, next.tags);
   for (const p of schema.properties) {
-    if (!same(own.props[p.key], next.props[p.key])) await setPropertyTx(tx, ctx, schema, id, p.key, next.props[p.key] ?? null);
+    const value = next.props[p.key];
+    // [DATA-12] an added option replaces an unknown one (ADR 087)
+    if (!same(own.props[p.key], value)) await setPropertyTx(tx, ctx, schema, id, p.key, Array.isArray(value) ? knownOptions(p, value as string[]) : (value ?? null));
   }
 }
 

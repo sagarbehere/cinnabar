@@ -1,6 +1,6 @@
 # 087. Invariants under sync: deterministic repairs, signed `repair`
 
-- Status: **accepted (by owner, 2026-10-12, in conversation)**, decisions 1–6 as written, with decision 4's addition (the legacy "Deleted earlier" row is not a mix); decision 7: the rest of R-51 belongs to step 4, in its own ADR. One detail stays open: whether `is empty` matches a value naming an unknown option (decision 5), asked before unit (e). The points marked *settled* were decided by the owner on 2026-10-01 in conversation (`docs/reviews/2026-10-01-decisions.md`: N2, Q29, Q32, Q27's unknown option) or accepted on 2026-10-12 (ADR 084 decision 6's design); the points marked *proposed* were accepted with the rest.
+- Status: **accepted (by owner, 2026-10-12, in conversation)**, decisions 1–6 as written, with decision 4's addition (the legacy "Deleted earlier" row is not a mix); decision 7: the rest of R-51 belongs to step 4, in its own ADR. The one open detail of decision 5 was settled on 2026-10-12: `is empty` doesn't match a value naming an unknown option. The points marked *settled* were decided by the owner on 2026-10-01 in conversation (`docs/reviews/2026-10-01-decisions.md`: N2, Q29, Q32, Q27's unknown option) or accepted on 2026-10-12 (ADR 084 decision 6's design); the points marked *proposed* were accepted with the rest.
 - Date: 2026-10-12
 - Amends: ADR 086 decision 5 (the cycle repair is signed `repair`); ADR 082 decision 3 (the repair of a mixed lifecycle row); ADR 084 decision 6 (how existing multi-select values move to rows); [DATA-09], [DATA-11], [DATA-12], [DATA-37], [PROP-05], [TREE-11], [TREE-13], [UI-05]; new [DATA-39], [TREE-18]
 
@@ -41,7 +41,7 @@
 
 - *Settled:* an option removed on one device while set on a task on another shows as "unknown option" instead of breaking.
 - *Proposed:* no repair writes it away (the option may come back with a sync, and the value is the person's); the chip and the panes show "Unknown option" in the muted tone; a filter on that property never matches it; picking an option in the pane replaces it. A test writes such a value as sync would and reads every surface.
-- *Open (asked before unit e):* whether `<property> is empty` matches such a task. The recommendation is no: the task holds a value.
+- *Decided (the owner, 2026-10-12):* `<property> is empty` doesn't match such a task: it holds a value.
 
 ### 6. Multi-select values as rows (ADR 084 decision 6)
 
@@ -71,6 +71,12 @@ Unit (c), built 2026-10-12:
 
 Unit (d), built 2026-10-12:
 - *A mixed row is settled as it reads, keeping its times; the legacy row is left alone:* `lifecycleMixed()` (the SQL condition) and `settledLifecycle(row)` (the write: `purged(…)` keeping both times, or `revived('task')`), both in `packages/core/src/lifecycle.ts`, so no lifecycle column is read or written elsewhere (signatures `lifecycle-read`, `lifecycle-write`); `repairLifecycleMixes` (`packages/core/src/repairs/lifecycle-mixes.ts`) applies them, signed `repair`, no toast. Tests: `packages/core/src/repairs/lifecycle-mixes.test.ts` (both mixes; the legacy row and every consistent state untouched; the SQL and the rule agree on all 12 combinations, and settling never changes how a row reads), `tests/sync/lifecycle.test.ts` (settled on two devices at once, alike).
+
+Unit (e), built 2026-10-12:
+- *Shown as "Unknown option", muted:* the codec's option label falls back to `UNKNOWN_OPTION` (`packages/core/src/values.ts`), so the chip, the panes and every text show it; `namesUnknownOption(p, v)` says when, and the chip's `muted` tone (`rowChips`, `chipTitle` in `packages/ui/src/logic/format.ts`) and the pane field's `unknown` flag read it. Tests: `packages/core/src/unknown-options.test.ts`, `packages/ui/src/logic/format.test.ts`, `tests/e2e/sync-repair.spec.ts`.
+- *A filter never matches it, `no <property>` neither:* filters compare option ids, and "no" tests for no value, so nothing was needed; tested in `unknown-options.test.ts`.
+- *A pick replaces it:* every write that rewrites a stored or inherited list starts from `knownOptions(p, list)`: the toggle (`changeOption`), the row edit (`editTaskInRow`), a drop or add rule (`views.ts`). Before, each of them threw on the unknown id ("Context needs one of its options"). A caller's own bogus id still fails in `setPropertyTx`. Tests: `unknown-options.test.ts`, each seen to fail on the old code.
+- *Not written away:* no repair touches it; a type change to a type that can't hold an option sets it aside (`orphaned`, [PROP-09]) instead of writing the words "Unknown option" (`convertValue`). Test: `unknown-options.test.ts`.
 
 The other units, as they are built: every decision gets a core test (the repair on rows written as sync writes them, `storedRows`), a two-replica test in `tests/sync/` (both devices repair independently and converge), and a test that the repair writes nothing on clean data.
 

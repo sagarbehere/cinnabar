@@ -5,7 +5,7 @@ import {
   blankTaskRow, builtinViewId, listTrash, type TrashItem, CoreError, createContext, createDefaultRegistry, displayOutline, dropPreview, dropRuleProblems, dropRuleSamples, startAccount, repairToast, type MaintenanceReport, matchingIds, newTaskRules, paletteTasks, viewCounts, entryPlacement, type EntryPlace, destinationsOf as taskDestinations, type Destination,
   dropChangesText, formatKeys, isDropTarget, toastFor, loadSchema, loadSidebarGroups, loadViews, maintenance, moveToTargets, previewTypeChange, propertyUsage, queryTasks, readQuickFilter, shortcutSheet,
   tagUsage, UndoStack, viewBranch, viewNeedsRepair, viewProblems, viewsMentioningTag, weekStart,
-  type TagUsage, type QuickValues, type RowEdit, localIsoDate, parseDateInput, ownValues, updatedByText,
+  type TagUsage, type QuickValues, type RowEdit, localIsoDate, parseDateInput, ownValues, updatedByText, namesUnknownOption,
   type Clock, type CommandContext, type CommandEvent, type Outline, type OutlineItem, type PropertyDef, type Schema, type UiActions,
   type View, type ViewInput, groupFieldOf, groupingOf,
 } from '@cinnabar/core';
@@ -428,7 +428,7 @@ export async function createAppStore(o: AppOptions) {
     openDetail: () => {
       state.detailOpen = true;
     },
-    // [CMD-24] Esc: the picker, the rename, the pane; with nothing open, the selection.
+    // [CMD-24] [CMD-28] Esc: the innermost thing open, else the selection (escape.ts)
     closeDetail: () => closeInnermost(state, closeScreen),
     selectAll: () => {
       state.selection = [...new Set(navigable.value.map(taskOfKey))];
@@ -1565,7 +1565,7 @@ export async function createAppStore(o: AppOptions) {
       ],
       properties: s.properties.map((p) => {
         const { mixed, value } = same((r) => r[p.key]);
-        return { key: p.key, name: p.name, type: p.type, value, display: formatValue(p, value, 'chip'), mixed };
+        return { key: p.key, name: p.name, type: p.type, value, display: formatValue(p, value, 'chip'), unknown: namesUnknownOption(p, value), mixed };
       }),
     };
   });
@@ -1592,7 +1592,7 @@ export async function createAppStore(o: AppOptions) {
         })) as Record<FlagField, { own: boolean | null; effective: boolean; from?: string }>,
       },
       breadcrumb: [...(t.ancestor_ids ?? [])].reverse().map((id) => s.filter.tasks?.titleOf(id) ?? ''),
-      properties: s.properties.map((p) => ({ key: p.key, name: p.name, type: p.type, value: t[p.key], display: formatValue(p, t[p.key], 'chip') })),
+      properties: s.properties.map((p) => ({ key: p.key, name: p.name, type: p.type, value: t[p.key], display: formatValue(p, t[p.key], 'chip'), unknown: namesUnknownOption(p, t[p.key]) })),
     };
   });
 

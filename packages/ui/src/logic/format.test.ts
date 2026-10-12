@@ -1,6 +1,6 @@
 import { parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
-import { filterSummary, formatAgo, formatDeadline, formatDue, formatHeaderDate, formatPaneDate, formatShortDate, rowChips, formatDeletedAt, type ChipProperty } from './format';
+import { chipTitle, filterSummary, formatAgo, formatDeadline, formatDue, formatHeaderDate, formatPaneDate, formatShortDate, rowChips, formatDeletedAt, type ChipProperty } from './format';
 
 const TODAY = '2026-09-27'; // Sunday
 
@@ -129,5 +129,17 @@ describe('dates in the panes and the header (ADR 073)', () => {
   it('[UI-05] the created date is short, with the year only when it isn’t this one', () => {
     expect(formatShortDate('2026-09-27', '2026-10-11')).toBe('27 Sep');
     expect(formatShortDate('2025-12-31', '2026-10-11')).toBe('31 Dec 2025');
+  });
+});
+
+describe('a chip naming an option removed on another device', () => {
+  it('[DATA-12] reads “Unknown option”, muted, and its tooltip says why (ADR 087)', () => {
+    const priority: ChipProperty = { key: 'priority', name: 'Priority', type: 'select', options: [{ id: 'o-p1', label: 'P1' }] };
+    const [chip] = rowChips({ priority: 'gone' }, { today: TODAY, chipProps: [priority] });
+    expect(chip).toEqual({ kind: 'prop', text: 'Unknown option', tone: 'muted' });
+    expect(chipTitle(chip!)).toBe('An option removed on another device');
+    expect(rowChips({ priority: 'o-p1' }, { today: TODAY, chipProps: [priority] })[0]).toEqual({ kind: 'prop', text: 'P1', tone: 'plain' });
+    expect(chipTitle({ tone: 'plain', inherited: true })).toBe('Inherited from a parent task');
+    expect(chipTitle({ tone: 'plain' })).toBeUndefined();
   });
 });

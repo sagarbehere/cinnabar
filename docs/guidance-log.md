@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-12: ADR 087 unit (e), a value naming an option that no longer exists (Q27)
+
+- **Issue:** measured before building: such a value showed its raw 22-character option id on the chip and in the pane (the label fallback was `String(id)`); adding an option to it by the toggle, the row editor or a drop rule threw "Context needs one of its options", because each rewrote the stored list, unknown id included, through the write that validates every id; and a type change to text would have stored the words "Unknown option" once the label changed.
+  - **Class:** a fallback that turns an unexpected input into plausible output (the raw id; the R-16 move 2 entry's "a fallback that isn't neutral"); and a write that validates a whole list, fed a list that is partly stored data the caller didn't choose.
+  - **Guidance change:** `UNKNOWN_OPTION` and `namesUnknownOption` in the codec, `knownOptions` at each of the four list rewrites (searched for every writer that starts from a stored or inherited list), and the type change sets the value aside. A caller's own unknown id still fails. Habit: when a write validates a list, ask which part of it the caller chose and which it read; validate the first, and decide what the second does when it has gone stale.
+- **Commit:** this unit's commit (ADR 087 unit e).
+
 ## 2026-10-12: the flaky [CMD-27] test was a real race: a queued Esc didn't end the entry row
 
 - **Issue:** the full run of `8a03af3` failed on `new-task-toast.spec.ts:40` in WebKit (FLAKY), the test progress.md had under "To watch" since 2026-10-11 (Chromium then). Its kept trace showed no slowness: Enter, `n` and Esc within 0.1 s, then the entry row open for 5 s. Read from the code: Enter gives the focus to the list, so `n` and, when the old row has gone, Esc reach the list as queued keys (ADR 055: keys resolve at their turn). At its turn the Esc runs `detail.close`, whose `closeDetail` closed the Trash, a picker, the row editor, the pane or the Help pane, but never the entry row the queued `n` had just opened, nor a Help, Settings or editor screen a queued key opened (App.vue closes a screen on Esc only when it is already open). Worse, `runKey` dropped any queued key once an entry row, picker, row editor or question had opened before its turn, Esc included, so the first fix alone still failed its new test. A fast typist hits the same. The new test holds the queue to make the order certain.

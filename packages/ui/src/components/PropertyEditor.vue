@@ -11,6 +11,8 @@ export interface PropertyField {
   value: unknown;
   /** The value as shown (option labels resolved). */
   display: string | null;
+  /** [DATA-12] The value names an option removed on another device: shown muted. */
+  unknown?: boolean | undefined;
 }
 
 const props = defineProps<{
@@ -50,7 +52,7 @@ const hint = useKeyHint(); // [UI-61] priority has its own key (P)
 <template>
   <button v-if="field.type === 'select' || field.type === 'multi_select' || field.type === 'date'" type="button" class="picker" :title="field.key === 'priority' ? hint(field.name, 'task.setPriority') : undefined" @click="emit('pick')">
     <span v-if="mixed">Mixed</span>
-    <span v-else-if="field.display" :class="{ primary: field.key === 'priority' }">{{ field.display }}</span>
+    <span v-else-if="field.display" :class="{ primary: field.key === 'priority' && !field.unknown, placeholder: field.unknown }">{{ field.display }}</span>
     <span v-else class="placeholder">Add {{ field.name.toLowerCase() }}</span>
   </button>
   <label v-else-if="field.type === 'boolean'" class="bool">

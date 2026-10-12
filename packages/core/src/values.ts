@@ -31,7 +31,19 @@ const TEXT_TYPES: readonly string[] = ['text', 'long_text', 'url'];
 export const parseValue = (p: Typed, text: string): unknown => READ[p.type]?.(TEXT_TYPES.includes(p.type) ? text : text.trim(), p.options ?? []);
 
 type Writer = (v: unknown, p: Typed & { name?: string | undefined }, chip: boolean) => string | null;
-const label = (p: Typed, id: unknown) => p.options?.find((o) => o.id === id)?.label ?? String(id);
+/** [DATA-12] What a value naming an option the property no longer has shows as (ADR 087 decision 5). */
+export const UNKNOWN_OPTION = 'Unknown option';
+const knows = (p: Typed, id: unknown) => p.options?.some((o) => o.id === id) ?? false;
+const label = (p: Typed, id: unknown) => p.options?.find((o) => o.id === id)?.label ?? UNKNOWN_OPTION;
+
+/** [DATA-12] Whether a select or multi-select value names an option `p` no longer has (removed on another device). */
+export function namesUnknownOption(p: Typed, v: unknown): boolean {
+  if ((p.type !== 'select' && p.type !== 'multi_select') || v === null || v === undefined || v === '') return false;
+  return (Array.isArray(v) ? v : [v]).some((id) => !knows(p, id));
+}
+
+/** [DATA-12] A multi-select list with only the options `p` still has: what a pick writes (ADR 087 decision 5). */
+export const knownOptions = (p: Typed, list: readonly string[]): string[] => list.filter((id) => knows(p, id));
 
 /** One writer per type ([UI-13], [PROP-21], [UI-75]); anything else is shown as it is. */
 const WRITE: Record<string, Writer> = {

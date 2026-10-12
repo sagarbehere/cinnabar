@@ -3,7 +3,7 @@
 import { CoreError, type CoreContext } from './context';
 import { notDeleted, taskIs } from './lifecycle';
 import { plural, pluralForm } from './plural';
-import { formatValue, parseValue } from './values';
+import { formatValue, namesUnknownOption, parseValue } from './values';
 import { sqlUsesKey, viewUsesKey } from './view-fields';
 import { allProperties, type PropertyDef, type Schema } from './query';
 import { loadViews, type View } from './views';
@@ -92,8 +92,13 @@ export const isSafeTypeChange = (from: string, to: string) => from === to || dir
 /** [PROP-08] Whether values are stored exactly as before: raw SQL reading them means the same. */
 const storedAlike = (from: string, to: string) => from === to || directChange(from, to)?.storedAlike === true;
 
+/** [DATA-12] A value naming a removed option can't be read as a type without options: it is kept aside, never as the words "Unknown option" (ADR 087). */
+const losesOption = (p: PropertyDef, to: PropertyDef['type'], v: unknown) => namesUnknownOption(p, v) && !['select', 'multi_select'].includes(to);
+
 /** How one stored value becomes a value of the new type (undefined = fails). */
-export function convertValue(p: PropertyDef, to: PropertyDef['type'], v: unknown): unknown {
+export const convertValue = (p: PropertyDef, to: PropertyDef['type'], v: unknown): unknown => (losesOption(p, to, v) ? undefined : convertKnown(p, to, v));
+
+function convertKnown(p: PropertyDef, to: PropertyDef['type'], v: unknown): unknown {
   if (p.type === to || (['text', 'long_text'].includes(p.type) && ['text', 'long_text'].includes(to))) return v;
   if (p.type === 'select' && to === 'multi_select') return [v];
   if (p.type === 'multi_select' && to === 'select') {

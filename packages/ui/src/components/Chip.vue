@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Chip } from '../logic/format';
+import { chipTitle, type Chip } from '../logic/format';
 import Icon from './Icon.vue';
 
 defineProps<{ chip: Chip }>();
@@ -19,7 +19,7 @@ const emit = defineEmits<{ tag: [tag: string] }>();
   <span v-else-if="chip.kind === 'deadline'" class="deadline" :class="{ inherited: chip.inherited }" :title="chip.inherited ? 'Inherited from a parent task' : undefined">
     <Icon name="flag" :size="12" :stroke="2" />{{ chip.text }}
   </span>
-  <span v-else class="chip" :class="{ red: chip.tone === 'red', inherited: chip.inherited }" :title="chip.inherited ? 'Inherited from a parent task' : undefined">{{ chip.text }}</span>
+  <span v-else class="chip" :class="{ red: chip.tone === 'red', muted: chip.tone === 'muted', inherited: chip.inherited }" :title="chipTitle(chip)">{{ chip.text }}</span>
 </template>
 
 <style scoped>
@@ -55,6 +55,7 @@ const emit = defineEmits<{ tag: [tag: string] }>();
 }
 
 .chip.inherited,
+.chip.muted,
 .deadline.inherited {
   opacity: 0.55;
 }

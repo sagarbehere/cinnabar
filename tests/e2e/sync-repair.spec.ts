@@ -20,4 +20,13 @@ test.describe('repairs after a synced change', () => {
     await page.keyboard.press('Space');
     await expect(taskPane(page).locator('.footer')).toHaveText(/^Created .* · fixed automatically /);
   });
+
+  test('[DATA-12] a value whose option another device removed shows as “Unknown option”, muted, on the chip and in the pane (ADR 087)', async ({ app: page }) => {
+    await syncedChange(page, { property: 'priority', values: { options: '[]' } }); // another device removed every option
+    const chip = row(page, 'Renew car insurance').locator('.chip', { hasText: 'Unknown option' });
+    await expect(chip).toHaveAttribute('title', 'An option removed on another device');
+    await row(page, 'Renew car insurance').click();
+    await page.keyboard.press('Space');
+    await expect(taskPane(page).getByRole('button', { name: /Unknown option/ })).toBeVisible();
+  });
 });

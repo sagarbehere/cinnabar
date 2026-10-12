@@ -1,6 +1,6 @@
 // Presentation formats for rows and toasts (docs/spec/ui.md → Rows and chips). Pure functions.
 import { addDays, builtinName, formatFilter, weekday, WEEKDAY_NAMES, type Filter, type SchemaContext, type SelectOption } from '@cinnabar/filter';
-import { dueState, formatValue, holdsOwn, isOverdue, localIsoDate, localTimeOfDay, plural, type GroupBy, type OwnValues, type PropertyDef } from '@cinnabar/core';
+import { dueState, formatValue, holdsOwn, isOverdue, namesUnknownOption, localIsoDate, localTimeOfDay, plural, type GroupBy, type OwnValues, type PropertyDef } from '@cinnabar/core';
 
 const DAYS = WEEKDAY_NAMES.map((d) => d.slice(0, 3));
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -64,8 +64,8 @@ export type ChipKind = 'overdue' | 'open' | 'tag' | 'prop' | 'due' | 'deadline';
 export interface Chip {
   kind: ChipKind;
   text: string;
-  /** Visual tone: accent (tags), red (deadline, overdue), or plain. */
-  tone: 'accent' | 'red' | 'plain';
+  /** Visual tone: accent (tags), red (deadline, overdue), muted (an option removed on another device, [DATA-12]), or plain. */
+  tone: 'accent' | 'red' | 'muted' | 'plain';
   /** [UI-44] Inherited from an ancestor, shown muted. */
   inherited?: boolean;
   /** The full meaning, for the tooltip and screen readers (e.g. "19 open subtasks, at all levels"). */
@@ -102,7 +102,7 @@ export function rowChips(task: Record<string, unknown>, o: RowChipOptions): Chip
   const inherited = (field: string) => (o.own && !holdsOwn(o.own, field) ? { inherited: true } : {});
   for (const p of o.chipProps) {
     const text = formatValue(p, task[p.key], 'chip'); // [UI-75]
-    if (text) chips.push({ kind: 'prop', text, tone: 'plain', ...inherited(p.key) });
+    if (text) chips.push({ kind: 'prop', text, tone: namesUnknownOption(p, task[p.key]) ? 'muted' : 'plain', ...inherited(p.key) });
   }
   const due = task.due_date as string | null | undefined;
   if (due) {
@@ -111,6 +111,12 @@ export function rowChips(task: Record<string, unknown>, o: RowChipOptions): Chip
   const deadline = task.deadline as string | null | undefined;
   if (deadline) chips.push({ kind: 'deadline', text: formatDeadline(deadline, o.today), tone: 'red', ...inherited('deadline') });
   return chips;
+}
+
+/** A chip's tooltip: why it is muted ([UI-44] inherited, [DATA-12] an option removed elsewhere), or none. */
+export function chipTitle(chip: Pick<Chip, 'tone' | 'inherited'>): string | undefined {
+  if (chip.inherited) return 'Inherited from a parent task';
+  return chip.tone === 'muted' ? 'An option removed on another device' : undefined;
 }
 
 /** [VIEW-04] The filter summary pill: the filter's text with " · " separators and the grouping. */

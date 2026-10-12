@@ -16,6 +16,7 @@ import { groupingProblems, type GroupBy, type StoredGroupBy } from './grouping';
 import { appendKey, seedKeys } from './ordering';
 import type { Tx } from './tx';
 import { settingsFields, viewFields } from './view-fields';
+import { knownOptions } from './values';
 
 /** [VIEW-11] `subtasks: false` ("Sort subtasks too" off): the fields order only top-level tasks. */
 export type ViewSort = { kind: 'manual' } | { kind: 'fields'; fields: { field: string; dir: 'asc' | 'desc' }[]; subtasks?: boolean };
@@ -246,7 +247,7 @@ export async function applyChangesTx(tx: Tx, ctx: CoreContext, schema: Schema, t
           sql: `${withTasksView(ctx, schema)} SELECT "${property.key}" AS v FROM tasks_v WHERE id = ?`,
           params: [taskId],
         });
-        const current = decodeJson<string[]>(row?.v, []);
+        const current = knownOptions(property, decodeJson<string[]>(row?.v, [])); // [DATA-12] an unknown option is replaced (ADR 087)
         const next = c.action === 'add' ? [...new Set([...current, c.value])] : current.filter((v) => v !== c.value);
         await setPropertyTx(tx, ctx, schema, taskId, property.key, next);
       } else {
@@ -338,7 +339,7 @@ export async function createTaskInViewTx(
       else {
         // [DATA-31] An added option adds to what the new task would show: its typed value, else what it inherits (ADR 084).
         const shown = props[c.field] ?? blank[c.field];
-        const current = Array.isArray(shown) ? (shown as string[]) : [];
+        const current = Array.isArray(shown) ? knownOptions(schema.properties.find((p) => p.key === c.field)!, shown as string[]) : [];
         props[c.field] = c.action === 'add' ? [...new Set([...current, c.value])] : current.filter((v) => v !== c.value);
       }
     } else (task as unknown as Record<string, unknown>)[c.field] = c.action === 'set' ? String(c.value) : null;
