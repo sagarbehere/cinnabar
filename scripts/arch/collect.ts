@@ -33,7 +33,7 @@ const json = <T>(text: string): T => JSON.parse(text.slice(text.search(/[[{]/)))
 
 function eslint(repo: string, counts: Counts): void {
   const report = json<{ filePath: string; messages: { ruleId: string | null; message: string }[] }[]>(
-    tool(repo, ['eslint', '-c', 'eslint.arch.config.js', '-f', 'json', 'apps', 'packages', 'scripts']),
+    tool(repo, ['eslint', '-c', 'eslint.arch.config.js', '-f', 'json', 'apps', 'packages', 'scripts', 'tests']),
   );
   for (const f of report) {
     for (const m of f.messages) {

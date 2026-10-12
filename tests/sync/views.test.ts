@@ -6,6 +6,7 @@ import { inTx } from '../../packages/core/src/tasks';
 import type { TestCore } from '../../packages/core/src/testing';
 import { getView } from '../../packages/core/src/views';
 import { builtinViewId } from '../../packages/core/src/ids';
+import { groupingOf } from '../../packages/core/src/grouping';
 import { createReplicas, type Replicas } from './harness';
 
 // [DATA-09] ADR 084 (Q27 B): a save writes only the columns it changes, on real Evolu replicas (ADR 049).
@@ -23,12 +24,12 @@ describe('view saves under sync', () => {
     const id = builtinViewId(mac.ctx, 'anytime');
     await sync.concurrently(async () => {
       const onMac = await getView(mac.ctx, id);
-      await inTx(mac.ctx, async (tx) => updateView(tx, mac.ctx, await mac.schema(), { id, view: { ...onMac, name: 'Whenever' } }));
+      await inTx(mac.ctx, async (tx) => updateView(tx, mac.ctx, await mac.schema(), { id, view: { ...onMac, group_by: groupingOf(onMac), name: 'Whenever' } }));
       const onPhone = await getView(phone.ctx, id);
       const schema = await phone.schema();
       const parsed = parseFilter('open & no do & !someday & #home', schema.filter);
-      if (!parsed.ok) throw new Error(parsed.error);
-      await inTx(phone.ctx, (tx) => updateView(tx, phone.ctx, schema, { id, view: { ...onPhone, filter: parsed.filter } }));
+      if (!parsed.ok) throw new Error(parsed.error.message);
+      await inTx(phone.ctx, (tx) => updateView(tx, phone.ctx, schema, { id, view: { ...onPhone, group_by: groupingOf(onPhone), filter: parsed.filter } }));
     });
     for (const t of [mac, phone]) {
       const v = await getView(t.ctx, id);

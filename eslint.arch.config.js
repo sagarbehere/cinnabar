@@ -40,4 +40,16 @@ export default tseslint.config(
     languageOptions: { parserOptions: { project: './tsconfig.scripts.json', tsconfigRootDir: import.meta.dirname } },
     rules: { '@typescript-eslint/no-floating-promises': ['error', { ignoreVoid: false, ignoreIIFE: false }] },
   },
+  // Tests leave no promise floating either (ADR 097): an un-awaited assertion can't fail its test. Each
+  // test file is linted with the project that type-checks it; the size limits above still skip tests.
+  ...[
+    { files: ['packages/*/src/**/*.test.ts', 'apps/*/src/**/*.test.ts', 'packages/*/src/testing.ts', 'packages/*/src/arbitraries.ts'], ignores: ['packages/ui/**'], project: true },
+    { files: ['packages/ui/src/**/*.test.ts', 'scripts/**/*.test.ts'], project: './tsconfig.scripts.json' },
+    { files: ['tests/e2e/**/*.ts'], project: './tsconfig.e2e.json' },
+    { files: ['tests/integration/**/*.ts', 'tests/sync/**/*.ts', 'tests/perf/**/*.ts', 'tests/visual/**/*.ts'], project: './tsconfig.tests.json' },
+  ].map(({ project, ...scope }) => ({
+    ...scope,
+    languageOptions: { parserOptions: project === true ? { projectService: true, tsconfigRootDir: import.meta.dirname } : { project, tsconfigRootDir: import.meta.dirname } },
+    rules: { '@typescript-eslint/no-floating-promises': ['error', { ignoreVoid: false, ignoreIIFE: false }] },
+  })),
 );

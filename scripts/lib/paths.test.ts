@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { matchesGlob } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { git } from './git';
 import { fullRunOutputs } from '../test-impact/paths';
@@ -37,6 +38,13 @@ describe('what end-to-end tests a path can affect (ADR 048, decisions 4 and 5)',
       ['somewhere/new.thing', 'unknown'], ['apps/app/src/data.bin', 'unknown'],
     ];
     for (const [p, kind] of cases) expect(pathKind(p), p).toBe(kind);
+  });
+
+  it('every TypeScript file under tests/ is in a project npm run typecheck checks (ADR 097)', () => {
+    const include = ['tsconfig.e2e.json', 'tsconfig.tests.json'].flatMap((f) => (JSON.parse(readFileSync(f, 'utf8')) as { include: string[] }).include);
+    const files = git(['ls-files', '--cached', '--others', '--exclude-standard', 'tests']).split('\n').filter((p) => p.endsWith('.ts'));
+    expect(files.length).toBeGreaterThan(50);
+    expect(files.filter((p) => !include.some((glob) => matchesGlob(p, glob)))).toEqual([]);
   });
 
   it('every file in the repo has a known kind, so only new kinds of file run everything', () => {

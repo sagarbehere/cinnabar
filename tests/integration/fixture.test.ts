@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { makeFilterArb } from '../../packages/filter/src/arbitraries';
 import { compileFilter, evaluateFilter, parseFilter } from '../../packages/filter/src/index';
 import type { CoreContext } from '../../packages/core/src/context';
-import { loadSchema, queryTasks, type Schema } from '../../packages/core/src/query';
+import { loadSchema, queryTasks, type Schema, type TaskQuery } from '../../packages/core/src/query';
 import { seedNewAccount, getView } from '../../packages/core/src/views';
 import { builtinViewId } from '../../packages/core/src/ids';
 import { coreOn, fixedClock, storedRows } from '../../packages/core/src/testing';
@@ -28,10 +28,10 @@ beforeAll(async () => {
   schema = await loadSchema(ctx);
 });
 
-type Filter = NonNullable<Parameters<typeof queryTasks>[2]>['filter'];
+type Filter = NonNullable<TaskQuery['filter']>;
 const ids = async (filter: Filter) => (await queryTasks(ctx, schema, { filter })).map((r) => r.id).sort();
 /** The fixture's readable names of the tasks a filter matches. */
-const names = async (filter: Filter) => (await queryTasks(ctx, schema, { filter })).map((r) => seeded.nameOf(r.id)).sort();
+const names = async (filter: Filter) => (await queryTasks(ctx, schema, { filter })).map((r) => seeded.nameOf(r.id) ?? `unnamed ${r.id}`).sort();
 
 describe('built-in views on the fixture', () => {
   it('[VIEW-09] each built-in filter returns exactly the tasks its definition describes', async () => {
@@ -148,7 +148,11 @@ describe('test data', () => {
         if (r.deleted_at) expect(String(r.deleted_at) >= String(r.created_at), `${name}: ${r.id} deleted before it was made`).toBe(true);
       }
       const byParent = new Map<string | null, string[]>();
-      for (const r of rows.filter((x) => x.isDeleted !== 1)) byParent.set(r.parent_id, [...(byParent.get(r.parent_id) ?? []), r.order_key]);
+      for (const r of rows.filter((x) => x.isDeleted !== 1)) {
+        const { parent_id: parent, order_key: key } = r;
+        if (typeof key !== 'string' || (parent !== null && typeof parent !== 'string')) throw new Error(`${name}: ${r.id} has an order_key or parent_id that isn’t text`);
+        byParent.set(parent, [...(byParent.get(parent) ?? []), key]);
+      }
       for (const keys of byParent.values()) {
         // Inserting before the first, between each pair and after the last must all work.
         for (let i = 0; i <= keys.length; i++) expect(() => generateKeyBetween(keys[i - 1] ?? null, keys[i] ?? null), `${name}: key at ${i}`).not.toThrow();

@@ -45,7 +45,9 @@ describe('the change signal under sync', () => {
     const phone = sync.devices.iphone as TestCore;
     const seen = changesOn(mac);
     await mac.storage.query({ sql: 'SELECT 1', params: [] });
-    await inTx(phone.ctx, (tx) => createSidebarGroup(tx, phone.ctx, { name: 'Work' }));
+    await inTx(phone.ctx, async (tx) => {
+      await createSidebarGroup(tx, phone.ctx, { name: 'Work' });
+    });
     await sync.settled();
     await vi.waitFor(() => expect(seen.count()).toBeGreaterThan(0)); // the signal may lag the rows, as above
   });

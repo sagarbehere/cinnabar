@@ -49,9 +49,10 @@ describe('the serial queue (ADR 053)', () => {
   it('[CMD-47] a job that awaits a nested enqueue waits for itself until the watchdog releases it (ADR 053, decision 3)', async () => {
     const report = vi.fn();
     const { enqueue } = createRunner({ report, timeoutMs: 10_000 });
-    void enqueue(async () => enqueue(() => 'inner'), 'outer');
+    const outer = enqueue(async () => enqueue(() => 'inner'), 'outer');
     await vi.advanceTimersByTimeAsync(10_000);
     expect(report).toHaveBeenCalledWith(expect.objectContaining({ stuck: true }), 'outer');
+    expect(await outer).toBeUndefined(); // released, it resolves like any failed job: nothing left to reject
   });
 
   it('[CMD-47] a released job that settles later changes nothing: its result is dropped', async () => {

@@ -25,6 +25,8 @@ export interface TestRelay {
   release(): void;
   /** Nothing held, nothing being processed, and no message received or sent for `ms`. */
   quiet(ms: number): boolean;
+  /** What went wrong handling frames, for `settled()` to fail the test with (ADR 097: never a floating rejection). */
+  errors(): readonly string[];
   close(): Promise<void>;
 }
 
@@ -35,7 +37,7 @@ export async function startTestRelay(): Promise<TestRelay> {
     random: createRandom(),
     timingSafeEqual: (a: Uint8Array, b: Uint8Array) => a.length === b.length && timingSafeEqual(a, b),
   });
-  const sqlite = await run.orThrow(createSqlite(Name.orThrow('relay'), { mode: 'memory' }));
+  const sqlite = await run.ok(createSqlite(Name.orThrow('relay'), { mode: 'memory' }));
   const deps = { ...run.deps, sqlite };
   createBaseSqliteStorageTables(deps);
   createRelayStorageTables(deps);
@@ -45,6 +47,7 @@ export async function startTestRelay(): Promise<TestRelay> {
   let held: (() => void)[] | null = null;
   let inFlight = 0;
   let lastActivity = Date.now();
+  const errors: string[] = [];
   const send = (ws: WebSocket, message: ProtocolMessage | Uint8Array) => {
     const go = () => {
       lastActivity = Date.now();
@@ -67,17 +70,18 @@ export async function startTestRelay(): Promise<TestRelay> {
     };
     ws.on('message', (message) => {
       lastActivity = Date.now();
-      if (!EvoluBytes.is(message)) throw new Error('relay: a frame that isn’t binary'); // Evolu sends only binary
+      if (!EvoluBytes.is(message)) {
+        errors.push('relay: a frame that isn’t binary'); // Evolu sends only binary
+        return;
+      }
       inFlight++;
-      void (async () => {
-        try {
-          const response = await relayRun(applyProtocolMessageAsRelay(message, options));
-          if (!response.ok) throw new Error(`relay: ${JSON.stringify(response.error)}`);
-          send(ws, response.value.message);
-        } finally {
-          inFlight--;
-        }
-      })();
+      relayRun(applyProtocolMessageAsRelay(message, options))
+        .then((response) => {
+          if (response.ok) send(ws, response.value.message);
+          else errors.push(`relay: ${JSON.stringify(response.error)}`);
+        })
+        .catch((error: unknown) => errors.push(`relay: ${String(error)}`))
+        .finally(() => inFlight--);
     });
     ws.on('close', () => owners.removeByB(ws));
   });
@@ -96,6 +100,7 @@ export async function startTestRelay(): Promise<TestRelay> {
       for (const go of queued) go();
     },
     quiet: (ms) => held === null && inFlight === 0 && Date.now() - lastActivity >= ms,
+    errors: () => errors,
     close: async () => {
       for (const client of wss.clients) client.terminate();
       await new Promise<void>((resolve) => wss.close(() => server.close(() => resolve())));

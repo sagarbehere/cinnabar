@@ -98,6 +98,7 @@
 | [094](094-sql-that-cannot-run.md) | No SQL that SQLite may refuse ever reaches the database (R-24's rest) | accepted |
 | [095](095-android-platform-name.md) | "Android" is a platform's name (ADR 091's question) | accepted |
 | [096](096-failing-query-contract.md) | The adapter contract covers a failing query; Evolu's case runs apart until #734 is fixed | accepted |
+| [097](097-tests-type-checked-and-linted.md) | Every test file is type-checked, and no test leaves a promise floating | accepted |
 
 ## Rules
 

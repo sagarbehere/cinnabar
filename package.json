@@ -17,7 +17,7 @@
   ],
   "scripts": {
     "prepare": "lefthook install || true",
-    "typecheck": "tsx scripts/wait-for-full-run.ts typecheck && tsx scripts/arch/test-names.ts && npm run typecheck --workspaces --if-present && tsc -p tsconfig.scripts.json && tsc -p tsconfig.e2e.json",
+    "typecheck": "tsx scripts/wait-for-full-run.ts typecheck && tsx scripts/arch/test-names.ts && npm run typecheck --workspaces --if-present && tsc -p tsconfig.scripts.json && tsc -p tsconfig.e2e.json && tsc -p tsconfig.tests.json",
     "lint": "eslint .",
     "lint:deps": "depcruise apps packages scripts --config .dependency-cruiser.cjs",
     "lint:css": "stylelint \"packages/**/*.css\" --allow-empty-input",

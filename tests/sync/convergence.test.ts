@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { WebSocket } from 'ws';
 import { findCycles, repairCycles } from '../../packages/core/src/cycles';
 import { maintenance } from '../../packages/core/src/maintenance';
 import { queryTasks } from '../../packages/core/src/query';
@@ -29,6 +30,15 @@ describe('two replicas (the sync harness)', () => {
     const id = await mac.task({ title: 'Buy milk' });
     await sync.settled();
     expect((await readTask(phone, id)).title).toBe('Buy milk');
+  });
+
+  it('a frame the relay can’t handle fails settled(), not a later test (ADR 097)', async () => {
+    await two();
+    const client = new WebSocket(sync.relay.url);
+    await new Promise((resolve) => client.once('open', resolve));
+    client.send(new Uint8Array([1, 2, 3]), { binary: true });
+    await expect(sync.settled()).rejects.toThrow(/The relay reported: relay: .*ProtocolInvalidDataError/);
+    client.close();
   });
 
   it('[SYNC-06] while the relay holds, each device has only its own edit: the replicas are separate devices', async () => {

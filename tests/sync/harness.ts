@@ -54,6 +54,7 @@ export async function createReplicas(names: readonly string[]): Promise<Replicas
     const deadline = started + timeoutMs;
     for (;;) {
       if (errors.length) throw new Error(`Evolu reported: ${errors.join('; ')}`);
+      if (relay.errors().length) throw new Error(`The relay reported: ${relay.errors().join('; ')}`);
       const all = await Promise.all(Object.values(devices).map(snapshot));
       // Equal rows aren't enough: a message still on its way could change them (review F2).
       // And never before a full quiet window since the call: a write a replica made but hasn't sent yet
