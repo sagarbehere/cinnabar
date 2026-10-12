@@ -95,6 +95,7 @@
 | [091](091-device-label.md) | The device label: chosen per device, stored on it, never an identity (R-53, Q31, N1) | accepted |
 | [092](092-full-run-names-stray-test-processes.md) | The full run names test processes left running from before it started | accepted |
 | [093](093-times-order-never-identify-and-a-csp.md) | R-55's rest: a deletion's time groups its branch, times may order rows, a strict CSP for the Mac app | accepted |
+| [094](094-sql-that-cannot-run.md) | No SQL that SQLite may refuse ever reaches the database (R-24's rest) | accepted |
 
 ## Rules
 
