@@ -33,8 +33,9 @@ describe('two properties with one key (Q29)', () => {
     const [x, y] = [await twin(t, 'priority', 'text', 'Priority'), await twin(t, 'priority', 'number', 'Priority')];
     const [low, high] = [x, y].sort();
     const task = await t.task({ title: 'Plan trip' });
-    await setValue(t, task, low!, 'high');
-    await setValue(t, task, high!, 3);
+    const valueOf: Record<string, unknown> = { [x]: 'high', [y]: 3 }; // each twin's value of its own type
+    await setValue(t, task, x, valueOf[x]);
+    await setValue(t, task, y, valueOf[y]);
 
     const report = await maintenance(t.ctx);
     expect(report.keys).toEqual([{ key: 'priority', renamed: [{ id: high, key: 'priority_2', name: 'Priority (2)' }] }]);
@@ -43,7 +44,7 @@ describe('two properties with one key (Q29)', () => {
     expect(rows.find((r) => r.id === low)).toMatchObject({ key: 'priority', name: 'Priority' });
     expect(rows.find((r) => r.id === high)).toMatchObject({ key: 'priority_2', name: 'Priority (2)' });
     const [row] = await queryTasks(t.ctx, await loadSchema(t.ctx), { ids: [task] });
-    expect([row!.priority, row!.priority_2]).toEqual(['high', 3]);
+    expect([row!.priority, row!.priority_2]).toEqual([valueOf[low!], valueOf[high!]]);
     expect((await maintenance(t.ctx)).keys).toEqual([]); // nothing left to repair
   });
 

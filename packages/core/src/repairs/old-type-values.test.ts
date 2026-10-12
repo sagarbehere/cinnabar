@@ -12,13 +12,13 @@ import { readTask, storedRows, testCore, type TestCore } from '../testing';
 type Type = PropertyDef['type'];
 
 /** A property `f` of type `from` with options A and B, a task, the type changed to `to`, then `late` written with the old schema. */
-async function race(from: Type, to: Type, late: (opt: (label: string) => string) => unknown) {
+async function race(from: Type, to: Type, late: (opt: (label: string) => string) => unknown, before?: (opt: (label: string) => string) => unknown) {
   const t = await testCore();
   await inTx(t.ctx, async (tx) => void (await createProperty(tx, t.ctx, await t.schema(), { key: 'f', name: 'F', type: from, options: [{ label: 'A' }, { label: 'B' }] })));
   const old = await t.schema();
   const p = old.properties[0]!;
   const opt = (label: string) => p.options.find((o) => o.label === label)!.id;
-  const task = await t.task({ title: 'Plan trip' });
+  const task = await t.task({ title: 'Plan trip', ...(before ? { props: { f: before(opt) } } : {}) });
   await inTx(t.ctx, async (tx) => void (await changePropertyType(tx, t.ctx, old, { id: p.id, type: to, convert: true })));
   await inTx(t.ctx, (tx) => setPropertyTx(tx, t.ctx, old, task, 'f', late(opt)));
   return { t, task, p, opt };
@@ -38,6 +38,20 @@ describe('a value of an old type is finished as the type change would have finis
     expect(report.oldTypeValues).toEqual([{ task, property: 'f', outcome: 'converted' }]);
     expect(await shown(t, task)).toEqual([opt('A')]);
     expect(await liveRows(t, task)).toEqual([opt('A')]);
+  });
+
+  it('[DATA-41] select → multi-select: a late option replaces the rows the type change made from the earlier one', async () => {
+    const { t, task, opt } = await race('select', 'multi_select', (o) => o('A'), (o) => o('B'));
+    expect(await shown(t, task)).toEqual([opt('B')]); // the rows hide the late value until the repair
+    await maintenance(t.ctx);
+    expect(await shown(t, task)).toEqual([opt('A')]);
+  });
+
+  it('[DATA-41] [PROP-10] a late value set aside replaces what the type change set aside: it had replaced that value too', async () => {
+    const { t, task, p } = await race('text', 'number', () => 'abc', () => 'twelve');
+    expect(await aside(t, task, p.id)).toBe('twelve'); // the type change's
+    await maintenance(t.ctx);
+    expect(await aside(t, task, p.id)).toBe('abc');
   });
 
   it('[DATA-41] multi-select → select: late rows with one option become it; with two they are set aside; the rows go', async () => {

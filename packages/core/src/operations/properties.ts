@@ -131,25 +131,27 @@ export async function changePropertyType(
     const next = convertValue(p, to, r.value);
     if (next === undefined) orphaned++;
     else converted++;
-    await writeConverted(tx, ctx, { taskId: r.task, from: p, to, value: r.value, next });
+    await writeInForm(tx, ctx, { taskId: r.task, propertyId: p.id, type: to, next, original: r.value });
   }
   await tx.update('property_def', p.id, { type: to });
   return { converted, orphaned };
 }
 
 /**
- * One task's value in the new type's form: a multi-select's in rows, any other in its `task_prop` row
- * ([DATA-40]); a value that fails is kept aside there, as it was ([PROP-10]).
+ * One task's value written in a type's form ([DATA-40]): a multi-select's as rows, any other in its
+ * `task_prop` row, with no rows left. `next` undefined means it didn't convert: `original` is set aside
+ * in `orphaned` ([PROP-10]), replacing what was set aside before (the value it was set aside from had
+ * been replaced too). The type change and the repair of a late value both write through it ([DATA-41]).
  */
-async function writeConverted(
-  tx: Tx, ctx: CoreContext, c: { taskId: string; from: PropertyDef; to: PropertyDef['type']; value: unknown; next: unknown },
+export async function writeInForm(
+  tx: Tx, ctx: CoreContext, c: { taskId: string; propertyId: string; type: PropertyDef['type']; next: unknown; original: unknown },
 ): Promise<void> {
-  const slot = { taskId: c.taskId, propertyId: c.from.id };
-  if (c.to === 'multi_select' && c.next !== undefined) return writeOptionRows(tx, ctx, { ...slot, options: (c.next ?? []) as string[] });
-  if (c.from.type === 'multi_select') await writeOptionRows(tx, ctx, { ...slot, options: [] });
+  const slot = { taskId: c.taskId, propertyId: c.propertyId };
+  if (c.type === 'multi_select' && c.next !== undefined) return writeOptionRows(tx, ctx, { ...slot, options: (c.next ?? []) as string[] });
+  await writeOptionRows(tx, ctx, { ...slot, options: [] });
   const value = c.next === undefined || c.next === null ? null : JSON.stringify(c.next);
-  await tx.upsert('task_prop', taskPropId(ctx, c.taskId, c.from.id), {
-    task_id: c.taskId, property_id: c.from.id, value, ...(c.next === undefined ? { orphaned: JSON.stringify(c.value) } : {}), isDeleted: 0,
+  await tx.upsert('task_prop', taskPropId(ctx, c.taskId, c.propertyId), {
+    task_id: c.taskId, property_id: c.propertyId, value, ...(c.next === undefined ? { orphaned: JSON.stringify(c.original) } : {}), isDeleted: 0,
   });
 }
 

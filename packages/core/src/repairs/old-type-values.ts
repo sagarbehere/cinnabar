@@ -2,10 +2,10 @@
 // (ADR 088 decision 1): finished as the type change would have finished it.
 import { formatYesNo, literalProblem } from '@cinnabar/filter';
 import type { CoreContext } from '../context';
-import { taskPropId } from '../ids';
 import { notDeleted } from '../lifecycle';
-import { allProperties, loadSchema, type PropertyDef } from '../query';
-import { optionLists, writeOptionRows } from '../task-options';
+import { loadProperties, type PropertyDef } from '../query';
+import { writeInForm } from '../operations/properties';
+import { optionLists } from '../task-options';
 import { inTx } from '../tasks';
 import type { Tx } from '../tx';
 import { parseValue } from '../values';
@@ -63,31 +63,26 @@ function converted(p: PropertyDef, v: unknown): unknown {
   return value === undefined || (Array.isArray(value) && value.length === 0) || !fits(p, value) ? undefined : value;
 }
 
-/** Writes a late value in `p`'s form: rows for a multi-select, the `task_prop` value otherwise; or sets it aside. */
+/** Writes a late value in `p`'s form, converted or set aside (`writeInForm`, as the type change writes). */
 async function finish(tx: Tx, ctx: CoreContext, p: PropertyDef, late: Late): Promise<OldTypeRepair> {
-  const value = converted(p, late.value);
-  const slot = { taskId: late.task, propertyId: p.id };
-  if (p.type === 'multi_select' && value !== undefined) {
-    await writeOptionRows(tx, ctx, { ...slot, options: value as string[] });
-  } else {
-    if (p.type !== 'multi_select') await writeOptionRows(tx, ctx, { ...slot, options: [] }); // [DATA-40] rows of a type that has none
-    await tx.upsert('task_prop', taskPropId(ctx, late.task, p.id), {
-      task_id: late.task, property_id: p.id, value: value === undefined ? null : JSON.stringify(value),
-      ...(value === undefined ? { orphaned: JSON.stringify(late.value) } : {}), isDeleted: 0,
-    });
-  }
-  return { task: late.task, property: p.key, outcome: value === undefined ? 'set aside' : 'converted' };
+  const next = converted(p, late.value);
+  await writeInForm(tx, ctx, { taskId: late.task, propertyId: p.id, type: p.type, next, original: late.value });
+  return { task: late.task, property: p.key, outcome: next === undefined ? 'set aside' : 'converted' };
 }
 
-/** The values of `p` that don't fit its type, in task id order: `task_prop` values, and the rows of a type that has none. */
+/**
+ * The values of `p` that don't fit its type, in task id order: `task_prop` values, and the rows of a
+ * type that has none. It reads the stored forms, not what a task shows (`storedValues`): a late value in
+ * `task_prop` must be found even where rows hide it (a select's option written into a multi-select task
+ * that already had rows from the type change).
+ */
 async function lateValues(ctx: CoreContext, p: PropertyDef): Promise<Late[]> {
   const rows = await ctx.storage.query<{ task_id: string; value: string }>({
     sql: `SELECT task_id, value FROM task_prop WHERE property_id = ? AND ${notDeleted()} AND value IS NOT NULL ORDER BY task_id`,
     params: [p.id],
   });
-  // A multi-select's JSON list is a list not yet moved to rows, `repairOptionLists`'s to move ([DATA-40]).
-  const stored = rows.map((r) => ({ task: r.task_id, value: JSON.parse(r.value) as unknown }))
-    .filter((r) => !(p.type === 'multi_select' && Array.isArray(r.value)));
+  // A multi-select's JSON list is `repairOptionLists`'s to move ([DATA-40]).
+  const stored = rows.map((r) => ({ task: r.task_id, value: JSON.parse(r.value) as unknown })).filter((r) => !(p.type === 'multi_select' && Array.isArray(r.value)));
   const late = stored.filter((r) => !fits(p, r.value));
   if (p.type !== 'multi_select') for (const [task, value] of await optionLists(ctx, p)) late.push({ task, value });
   return late.sort((a, b) => (a.task < b.task ? -1 : a.task > b.task ? 1 : 0));
@@ -99,9 +94,9 @@ async function lateValues(ctx: CoreContext, p: PropertyDef): Promise<Late[]> {
  * ([PROP-10]). By property, then task id; one transaction; not undoable; no toast.
  */
 export async function repairOldTypeValues(ctx: CoreContext): Promise<OldTypeRepair[]> {
-  const schema = await loadSchema(ctx);
+  // Every live property, flagged keys too; a duplicate key's twin waits for `repairDuplicateKeys`, earlier in the pass.
   const found: [PropertyDef, Late][] = [];
-  for (const p of [...allProperties(schema)].sort((a, b) => (a.id < b.id ? -1 : 1))) for (const late of await lateValues(ctx, p)) found.push([p, late]);
+  for (const p of (await loadProperties(ctx)).sort((a, b) => (a.id < b.id ? -1 : 1))) for (const late of await lateValues(ctx, p)) found.push([p, late]);
   if (!found.length) return [];
   const repairs: OldTypeRepair[] = [];
   await inTx(ctx, async (tx) => {
