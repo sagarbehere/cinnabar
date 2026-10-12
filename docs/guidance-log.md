@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-12: ADR 080 decision 7, the "creation undone" marker (R-52, Q17)
+
+- **Issue:** merging a file again after undoing its merge skipped every row: the undone rows were newer than the file, so [EXP-05]'s "keep the newer row" kept the removal (ADR 063 rule 4, known and waiting). The new tests fail on the old code, in core and on two replicas.
+  - **Class:** a merge rule comparing times, which can't tell "removed by an undo" from "changed later on purpose"; identity of a state carried by a time instead of a marker (§4 rule 5's class).
+  - **Guidance change:** none new: `creation_undone` is part of the lifecycle owner and its column group, so undo, redo and import read and write it in one place. Habit: when a merge or a repair reads a time to decide what a row means, ask whether a marker states it instead.
+- **Commit:** this unit's commit (ADR 080 decision 7).
+
 ## 2026-10-12: ADR 084 decision 5, one setting row per inherited field (R-50)
 
 - **Issue:** the built-in fields' inheritance lived in one synced map (`inherited_fields`), read, changed and written back whole, so two devices switching different fields at once kept only one switch (§4 rule 2); the new two-replica test reproduces it on the old code. Searched at once for other read-modify-writes of a synced setting: none (`week_start` is one value); multi-select lists are decision 6.

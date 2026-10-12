@@ -1426,7 +1426,7 @@ The smaller disagreements are listed with the finding they belong to: R-11 (chip
 - **Tests:**
   - core: undo a creation, and the Trash stays empty;
   - two replicas: undo after a remote edit to the same field keeps the remote value.
-- **Status:** done, 2026-10-12, apart from ADR 080 decision 7 (a "creation undone" marker for Q17's merge rule; accepted by the owner 2026-10-12, to build). Unit (a): undo and redo build their writes when they run, and an undone creation is removed for good with the whole lifecycle set. Unit (b): `packages/core/src/undo-rows.ts` puts a row back only while it holds what the step left (by column group), signs it with this device, keeps a created task that changed or has a subtask left, and the toast says what was kept ([CMD-46]).
+- **Status:** done, 2026-10-12, with ADR 080 decision 7 built the same day (the `creation_undone` marker: a merge import treats an undone creation as missing, Q17). Unit (a): undo and redo build their writes when they run, and an undone creation is removed for good with the whole lifecycle set. Unit (b): `packages/core/src/undo-rows.ts` puts a row back only while it holds what the step left (by column group), signs it with this device, keeps a created task that changed or has a subtask left, and the toast says what was kept ([CMD-46]).
 
 #### R-53 The device label is hard-coded, so every device writes `mac-studio`
 - **Severity:** structural. **Before Phase 4:** yes, before the first synced write.

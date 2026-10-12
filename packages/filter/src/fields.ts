@@ -89,7 +89,7 @@ export const KEYWORDS = [
 ] as const;
 
 /** `tasks_v`'s columns that no filter names as a field ([DATA-14], [DATA-16]). */
-const OTHER_COLUMNS = ['id', 'order_key', 'recurrence', 'deleted_at', 'purged_at', 'root_id', 'ancestor_ids', 'is_leaf'];
+const OTHER_COLUMNS = ['id', 'order_key', 'recurrence', 'deleted_at', 'purged_at', 'creation_undone', 'root_id', 'ancestor_ids', 'is_leaf'];
 
 /**
  * Every built-in column of `tasks_v` (ADR 069): the fields, the others, and the inheritable fields'

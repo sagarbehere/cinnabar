@@ -30,16 +30,19 @@ export const SCHEMA: Readonly<Record<TableName, Readonly<Record<string, ColumnTy
     created_at: 'text', // [DATA-35] appended (ADR 028): Evolu's createdAt can't be set, so imports couldn't restore it
     deleted_at: 'text', // [DATA-37] appended (ADR 033): when it went to the Trash
     purged_at: 'text', // [DATA-37] appended (ADR 033): when it was deleted forever
+    creation_undone: 'boolean', // [EXP-05] appended (ADR 080 decision 7): a creation undone, which a merge import treats as missing
   },
   task_prop: {
     task_id: 'text',
     property_id: 'text',
     value: 'json',
     orphaned: 'json',
+    creation_undone: 'boolean', // [EXP-05] appended (ADR 080 decision 7): a creation undone, which a merge import treats as missing
   },
   task_tag: {
     task_id: 'text',
     tag: 'text',
+    creation_undone: 'boolean', // [EXP-05] appended (ADR 080 decision 7): a creation undone, which a merge import treats as missing
   },
   property_def: {
     key: 'text',
@@ -50,6 +53,7 @@ export const SCHEMA: Readonly<Record<TableName, Readonly<Record<string, ColumnTy
     show_as_chip: 'boolean',
     order_key: 'text',
     inherited: 'boolean', // [PROP-17] appended (ADR 020)
+    creation_undone: 'boolean', // [EXP-05] appended (ADR 080 decision 7): a creation undone, which a merge import treats as missing
   },
   view: {
     name: 'text',
@@ -67,14 +71,17 @@ export const SCHEMA: Readonly<Record<TableName, Readonly<Record<string, ColumnTy
     sidebar_group_id: 'text',
     order_key: 'text',
     is_builtin: 'boolean',
+    creation_undone: 'boolean', // [EXP-05] appended (ADR 080 decision 7): a creation undone, which a merge import treats as missing
   },
   sidebar_group: {
     name: 'text',
     order_key: 'text',
+    creation_undone: 'boolean', // [EXP-05] appended (ADR 080 decision 7): a creation undone, which a merge import treats as missing
   },
   setting: {
     key: 'text',
     value: 'json',
+    creation_undone: 'boolean', // [EXP-05] appended (ADR 080 decision 7): a creation undone, which a merge import treats as missing
   },
 };
 

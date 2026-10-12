@@ -4,7 +4,7 @@
 // kept as it is. Columns that move together are compared together (`docs/architecture.md` §4 rule 6).
 import type { MutationOp, Row, TableName } from '@cinnabar/storage/adapter';
 import type { CoreContext } from './context';
-import { removedForGood, revived, taskIs } from './lifecycle';
+import { removedForGood, revivedCreation, taskIs } from './lifecycle';
 import { BOOKKEEPING, COLUMN_GROUPS, sameValue, type ChangeSet, type RowChange } from './tx';
 
 /** Tables whose rows carry `updated_by` ([DATA-09]). */
@@ -146,7 +146,7 @@ export async function reapply(ctx: CoreContext, undone: readonly UndoneRow[]): P
       kept.push(r);
       continue;
     }
-    const values: Row = { ...(r.created ? revived(r.table) : {}), ...r.after };
+    const values: Row = { ...(r.created ? revivedCreation(r.table) : {}), ...r.after };
     if (SIGNED.has(r.table)) values[BOOKKEEPING] = ctx.device;
     ops.push({ type: r.created ? 'upsert' : 'update', table: r.table, id: r.id, values });
     applied.push(r);

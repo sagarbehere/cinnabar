@@ -4,7 +4,7 @@ import { type Row, type TableName } from '@cinnabar/storage/adapter';
 import { EXPORT_FORMAT, LEGACY_EXPORT_FORMATS } from '../app-info';
 import { CoreError, type CoreContext } from '../context';
 import { SYNCED_TABLES, type ExportFile, type ImportResult } from '../export';
-import { isLiveRow, taskIs } from '../lifecycle';
+import { creationUndone, isLiveRow, revivedCreation, taskIs } from '../lifecycle';
 import type { Tx } from '../tx';
 
 /** When a row last changed, by the storage's own columns (ADR 057). */
@@ -55,14 +55,18 @@ async function importTable(tx: Tx, ctx: CoreContext, part: { table: TableName; r
   const existing = await existingRows(ctx, table, rows.map((r: Row) => String(r.id)));
   for (const r of rows as Row[]) {
     const id = String(r.id);
-    const current = existing.get(id);
+    const stored = existing.get(id);
+    // [EXP-05] A row whose creation was undone counts as missing, so merging a file again after
+    // undoing its import brings it back (ADR 080 decision 7); its lifecycle is the file's.
+    const current = stored && !creationUndone(stored) ? stored : undefined;
     // [EXP-05] A merge keeps the newer row. [EXP-02] An empty account holds only what the app made
     // for itself (built-in views, settings), so the file's rows replace them.
     if (current && mode === 'merge' && stamp(ctx, r) <= stamp(ctx, current)) {
       tally.skipped++;
       continue;
     }
-    tx.upsertKnown(table, id, importedValues(ctx, table, r), current);
+    const values = importedValues(ctx, table, r);
+    tx.upsertKnown(table, id, stored && !current ? { ...revivedCreation(table), ...values } : values, stored);
     if (current) tally.updated++;
     else tally.inserted++;
   }

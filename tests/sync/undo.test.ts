@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { createDefaultRegistry } from '../../packages/core/src/commands/defaults';
 import { UndoStack } from '../../packages/core/src/commands/undo';
+import { loadSchema } from '../../packages/core/src/query';
 import { exportData } from '../../packages/core/src/export';
 import { lifecycleOf } from '../../packages/core/src/lifecycle';
 import { purgeTask } from '../../packages/core/src/operations/trash';
@@ -73,5 +75,26 @@ describe('undo under sync', () => {
       expect(row ? lifecycleOf(row) : null).toBe('gone');
       expect(row?.isDeleted).toBe(1);
     }
+  });
+
+  it('[EXP-05] a merge undone on one device, then the same file merged on the other, brings the rows back on both (ADR 080 decision 7)', async () => {
+    sync = await createReplicas(['mac-studio', 'iphone']);
+    const mac = sync.devices['mac-studio'] as TestCore;
+    const phone = sync.devices.iphone as TestCore;
+    const registry = createDefaultRegistry();
+    const run = (t: TestCore, undo: UndoStack, id: string, args?: unknown) => registry.run(id, { core: t.ctx, undo, selection: [], editing: false, schema: () => loadSchema(t.ctx) }, args);
+    await mac.task({ title: 'Plan trip' });
+    const source = await exportData(mac.ctx);
+    // The file's tasks are new to the account: their ids are fresh.
+    const file = { ...source, tables: { ...source.tables, task: (source.tables.task ?? []).map((r) => ({ ...r, id: phone.storage.createId(), title: 'From the file' })) } };
+    const undo = new UndoStack();
+    await run(mac, undo, 'data.import', { file, mode: 'merge' });
+    await run(mac, undo, 'edit.undo');
+    await sync.settled();
+    expect((await liveTasks(phone)).map((r) => r.title)).toEqual(['Plan trip']);
+
+    await run(phone, new UndoStack(), 'data.import', { file, mode: 'merge' });
+    await sync.settled();
+    for (const t of [mac, phone]) expect((await liveTasks(t)).map((r) => r.title).sort()).toEqual(['From the file', 'Plan trip']);
   });
 });

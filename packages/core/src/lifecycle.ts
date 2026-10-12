@@ -16,15 +16,28 @@ export const trashed = (at: string): Row => ({ isDeleted: 1, deleted_at: at, pur
 /** [TREE-17] A task in the Trash deleted forever at `at`; it keeps its `deleted_at`, the branch's identity ([TREE-16]). */
 export const purged = (deletedAt: string | null, at: string): Row => ({ isDeleted: 1, deleted_at: deletedAt, purged_at: at });
 
-/** A row gone for good at `at`: never shown, in the Trash or anywhere else (an undone creation, ADR 080). */
+/**
+ * Marks a row whose creation was undone, on every synced table, so a merge import treats it as
+ * missing and brings it back ([EXP-05], ADR 080 decision 7). Only undo writes it; redo and that
+ * merge clear it.
+ */
+export const CREATION_UNDONE = 'creation_undone';
+
+/** A row gone for good at `at`, its creation undone: never shown, in the Trash or anywhere else (ADR 080). */
 export function removedForGood(table: TableName, at: string): Row {
-  return WITH_TRASH.has(table) ? purged(at, at) : { isDeleted: 1 };
+  return { ...(WITH_TRASH.has(table) ? purged(at, at) : { isDeleted: 1 }), [CREATION_UNDONE]: 1 };
 }
 
 /** [TREE-16] A row live again, with nothing left of an earlier removal (a restore, a redone creation). */
 export function revived(table: TableName): Row {
   return WITH_TRASH.has(table) ? { isDeleted: 0, deleted_at: null, purged_at: null } : { isDeleted: 0 };
 }
+
+/** A row whose creation was undone, live again: a redo, or a merge import bringing it back ([EXP-05], ADR 080). */
+export const revivedCreation = (table: TableName): Row => ({ ...revived(table), [CREATION_UNDONE]: null });
+
+/** Whether a stored row's creation was undone. */
+export const creationUndone = (row: Row): boolean => row[CREATION_UNDONE] === 1;
 
 /** [DATA-37] Which state a task row is in: gone for good when purged, whatever `isDeleted` says; then in the Trash; else live (ADR 082). */
 export function lifecycleOf(row: { isDeleted?: unknown; purged_at?: unknown }): Lifecycle {

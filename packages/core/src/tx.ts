@@ -3,6 +3,7 @@
 // [CMD-16], ADR 080).
 import type { MutationOp, Row, SqlValue, TableName } from '@cinnabar/storage/adapter';
 import type { CoreContext } from './context';
+import { CREATION_UNDONE } from './lifecycle';
 
 /** One row a command touched: whether it created it, what it left there, and what was there before. */
 export interface RowChange {
@@ -19,7 +20,7 @@ export interface RowChange {
  * Columns that move together (`docs/architecture.md` §4 rule 6): a task's lifecycle, its completion,
  * its place. A write that changes one writes the group as given; undo compares the group (ADR 084).
  */
-export const COLUMN_GROUPS: readonly (readonly string[])[] = [['isDeleted', 'deleted_at', 'purged_at'], ['status', 'completed_at'], ['parent_id', 'order_key']];
+export const COLUMN_GROUPS: readonly (readonly string[])[] = [['isDeleted', 'deleted_at', 'purged_at', CREATION_UNDONE], ['status', 'completed_at'], ['parent_id', 'order_key']];
 
 /** Bookkeeping: who wrote last. Written only along with a change ([DATA-09]), never compared. */
 export const BOOKKEEPING = 'updated_by';

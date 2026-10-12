@@ -9,7 +9,7 @@ import { groupingOf } from './grouping';
 import { getTask, loadSchema, queryTasks } from './query';
 import { setWeekStart } from './operations/settings';
 import { inTx } from './tasks';
-import { addMockProperties, createTestCore, liveTasks, optionId, testClock } from './testing';
+import { addMockProperties, createTestCore, liveTasks, optionId, storedRows, testClock } from './testing';
 import { builtinViewId, seedNewAccount, getView, } from './views';
 import { updateView } from './operations/views';
 
@@ -216,6 +216,36 @@ describe('export and import', () => {
     await undoOn(target.ctx, undo, 'edit.undo');
     await importData(target.ctx, file, 'empty', undo); // its rows are deleted now: the account counts as empty
     expect(await tasksIn(target.ctx)).toEqual(['Child', 'Project']);
+  });
+
+  it('[EXP-05] [EXP-07] merging a file again after undoing its merge brings its rows back: a row whose creation was undone counts as missing (ADR 080 decision 7)', async () => {
+    const source = await populated();
+    const file = await exportData(source.ctx);
+    const target = createTestCore({ clock: testClock(Date.UTC(2026, 8, 27, 12, 0, 0)) }); // later than the file: the undone rows are newer
+    await seedNewAccount(target.ctx);
+    await target.task({ title: 'Mine' });
+    const undo = new UndoStack();
+    await importData(target.ctx, file, 'merge', undo);
+    await undoOn(target.ctx, undo, 'edit.undo');
+    expect(await tasksIn(target.ctx)).toEqual(['Mine']);
+    const again = await importData(target.ctx, file, 'merge', undo);
+    expect(await tasksIn(target.ctx)).toEqual(['Child', 'Mine', 'Project']);
+    expect(again.inserted).toBeGreaterThanOrEqual(2 + FIXTURE_PROPERTIES.length); // the tasks and the properties, missing again
+    expect((await loadSchema(target.ctx)).properties.map((p) => p.key).sort()).toEqual(FIXTURE_PROPERTIES.map((p) => p.key).sort());
+    const marked = (await storedRows(target, 'task')).filter((r) => r.creation_undone === 1);
+    expect(marked).toEqual([]);
+  });
+
+  it('[CMD-17] redo clears the mark an undone creation leaves, and undo sets it (ADR 080 decision 7)', async () => {
+    const t = createTestCore();
+    const undo = new UndoStack();
+    await registry.run('task.new', { core: t.ctx, undo, selection: [], editing: false, schema: () => loadSchema(t.ctx) }, { title: 'Call mum' });
+    const [created] = await liveTasks(t);
+    const mark = async () => (await storedRows(t, 'task', { id: created!.id }))[0]!.creation_undone;
+    await undoOn(t.ctx, undo, 'edit.undo');
+    expect(await mark()).toBe(1);
+    await undoOn(t.ctx, undo, 'edit.redo');
+    expect(await mark()).toBeNull();
   });
 
   it('[EXP-06] [EXP-07] a merge that changes nothing still says so, and records no undo step', async () => {

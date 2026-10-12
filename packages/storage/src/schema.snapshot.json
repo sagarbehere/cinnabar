@@ -17,17 +17,20 @@
     "someday": "boolean",
     "created_at": "text",
     "deleted_at": "text",
-    "purged_at": "text"
+    "purged_at": "text",
+    "creation_undone": "boolean"
   },
   "task_prop": {
     "task_id": "text",
     "property_id": "text",
     "value": "json",
-    "orphaned": "json"
+    "orphaned": "json",
+    "creation_undone": "boolean"
   },
   "task_tag": {
     "task_id": "text",
-    "tag": "text"
+    "tag": "text",
+    "creation_undone": "boolean"
   },
   "property_def": {
     "key": "text",
@@ -37,7 +40,8 @@
     "default_value": "json",
     "show_as_chip": "boolean",
     "order_key": "text",
-    "inherited": "boolean"
+    "inherited": "boolean",
+    "creation_undone": "boolean"
   },
   "view": {
     "name": "text",
@@ -54,14 +58,17 @@
     "pinned": "boolean",
     "sidebar_group_id": "text",
     "order_key": "text",
-    "is_builtin": "boolean"
+    "is_builtin": "boolean",
+    "creation_undone": "boolean"
   },
   "sidebar_group": {
     "name": "text",
-    "order_key": "text"
+    "order_key": "text",
+    "creation_undone": "boolean"
   },
   "setting": {
     "key": "text",
-    "value": "json"
+    "value": "json",
+    "creation_undone": "boolean"
   }
 }
