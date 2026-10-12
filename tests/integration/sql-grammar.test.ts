@@ -31,7 +31,7 @@ const COLUMN = fc.constantFrom('title', 'notes', 'estimate', 'depth', 'status', 
 const LITERAL = fc.constantFrom('1', '2.5', '0', "'a'", "'%a%'", "'$[0]'", "'$.x'", "'nope'", 'NULL', ':today', "'\\'");
 const FUNCTION = fc.constantFrom(...Object.keys(SQL_FUNCTIONS), 'abs', 'sum', 'json', 'json_each', 'likelihood');
 // A slot that takes a number gets every kind of operand: whole, real, negative, text, NULL, a column (review F2 of 76e85ec).
-const COUNT = fc.constantFrom('1', '0', '1.5', '-1', "'2'", 'NULL', 'depth');
+const COUNT = fc.constantFrom('1', '0', '1.5', '-1', "'2'", 'NULL', 'depth', '9223372036854775807', '9223372036854775808');
 const SOURCE = fc.constantFrom('json_each(tags)', 'json_each(tags) AS j', 'json_each(ancestor_ids)', "json_each(tags, '$')", 'json_each(notes)', 'tasks_v AS p', 'tasks_v', 'json_tree(context)');
 
 const { expr } = fc.letrec<{ expr: string; select: string }>((tie) => {

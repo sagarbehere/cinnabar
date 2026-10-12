@@ -27,6 +27,8 @@ interface Scope {
 }
 
 
+/** SQLite's largest integer, 2^63 - 1. */
+const MAX_INTEGER = 9223372036854775807n;
 const COLLATIONS = new Set(['nocase', 'binary', 'rtrim']);
 const TYPES = new Set(['integer', 'int', 'text', 'real', 'blob', 'numeric']);
 const LITERAL_WORDS = new Set(['null', 'true', 'false', 'current_date', 'current_time', 'current_timestamp']);
@@ -402,10 +404,10 @@ class Parser {
     }
   }
 
-  /** LIMIT and OFFSET take a whole number: SQLite fails any other while the query runs ("datatype mismatch"). */
+  /** LIMIT and OFFSET take a whole number SQLite can hold: it fails any other while the query runs ("datatype mismatch"). */
   private count(): void {
     const l = this.peek();
-    if (l?.kind !== 'num' || !/^\d+$/.test(l.text)) throw new Refused('LIMIT and OFFSET take a whole number.');
+    if (l?.kind !== 'num' || !/^\d+$/.test(l.text) || BigInt(l.text) > MAX_INTEGER) throw new Refused('LIMIT and OFFSET take a whole number.');
     this.at++;
   }
 
