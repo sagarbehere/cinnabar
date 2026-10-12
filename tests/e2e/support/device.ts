@@ -13,7 +13,7 @@ import type { StoredTask } from '../../../apps/app/src/dev';
 export async function syncedChange(page: Page, o: { title?: string; property?: string; under?: string; values?: Record<string, unknown> } = {}) {
   await page.evaluate(async ({ title, property, under, values }) => {
     type Storage = { query(q: unknown): Promise<{ id: string }[]>; mutate(ops: unknown[]): Promise<void> };
-    const todos = (window as unknown as { __todos: { core: { storage: Storage }; idle(): Promise<void> } }).__todos;
+    const todos = (window as unknown as { __cinnabar: { core: { storage: Storage }; idle(): Promise<void> } }).__cinnabar;
     const storage = todos.core.storage;
     const [table, column, name] = property ? ['property_def', 'key', property] : ['task', 'title', title];
     const [row] = await storage.query({ sql: `SELECT id FROM ${table} WHERE ${column} = ?`, params: [name] });

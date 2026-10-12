@@ -8,7 +8,7 @@ export interface Logger {
 
 export interface CoreContext {
   storage: StorageAdapter;
-  /** Device label written to created_by / updated_by, e.g. `mac-studio`, `hermes` ([DATA-09]). */
+  /** Device label written to created_by / updated_by, e.g. `Mac`, `hermes` ([DATA-09]); this device's comes from `deviceLabel` (ADR 091). */
   device: string;
   clock: Clock;
   logger: Logger;

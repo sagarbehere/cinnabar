@@ -36,7 +36,8 @@ const ui: UiActions = {
   showFilterSyntax: () => void uiCalls.push('filter syntax'),
   promptNewTask: (k) => void uiCalls.push(`new ${k}`),
   openViewEditor: (id, tab) => void uiCalls.push(`editor ${id} ${tab ?? ''}`),
-  openSettings: (s) => void uiCalls.push(`settings ${s ?? ''}`),
+  openSettings: (s, focus) => void uiCalls.push(`settings ${s ?? ''}${focus ? ` ${focus}` : ''}`),
+  renameDevice: (label) => void uiCalls.push(`device ${label}`),
   pickSidebarGroup: () => void uiCalls.push('group'),
   selectAll: () => void uiCalls.push('select all'),
   openQuickFilter: () => void uiCalls.push('quick filter'),
@@ -175,6 +176,13 @@ describe('registry', () => {
     await run('selection.down');
     await run('task.setDoDate', undefined, { selection: ['a'] });
     expect(uiCalls).toEqual(['palette', 'select 1 false', 'picker do_date']);
+  });
+
+  it('[CMD-48] Rename this device opens its field from the palette, and names the device with a name', async () => {
+    expect(registry.forPalette(ctx).map((c) => c.id)).toContain('settings.renameDevice');
+    await run('settings.renameDevice');
+    await run('settings.renameDevice', { label: 'Studio' });
+    expect(uiCalls).toEqual(['settings general device-name', 'device Studio']);
   });
 });
 
@@ -425,7 +433,7 @@ describe('task commands', () => {
   it('[CMD-32] commands say where they act: on their own screen, elsewhere, or on the list (ADR 064)', () => {
     const on = (screen: string | undefined) => registry.all().filter((c) => c.screen === screen).map((c) => c.id).sort();
     expect(on('stays')).toEqual(['detail.close', 'edit.redo', 'edit.undo', 'help.filterSyntax', 'help.open', 'help.shortcuts', 'palette.open', 'selection.down', 'selection.up', 'trash.empty', 'trash.open', 'trash.purge', 'trash.restore']);
-    expect(on('goes')).toEqual(['settings.open', ...Array.from({ length: 9 }, (_, i) => `view.jump.${i + 1}`)]);
+    expect(on('goes')).toEqual(['settings.open', 'settings.renameDevice', ...Array.from({ length: 9 }, (_, i) => `view.jump.${i + 1}`)]);
   });
 
   it('[UI-61] a property field runs its command with the key alone, which opens that property\'s values (ADR 064)', async () => {

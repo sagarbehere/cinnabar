@@ -41,8 +41,10 @@ export interface UiActions {
   openQuickFilter(): void | Promise<void>;
   /** Open the view editor on a view (or a new one), optionally on one tab. */
   openViewEditor(viewId: string | null, tab?: 'builder' | 'text'): void | Promise<void>;
-  /** Open Settings, optionally on one section. */
-  openSettings(section?: 'general' | 'views' | 'properties' | 'tags' | 'data'): void | Promise<void>;
+  /** Open Settings, optionally on one section, and with a field focused ([CMD-48]: this device's name). */
+  openSettings(section?: 'general' | 'views' | 'properties' | 'tags' | 'data', focus?: 'device-name'): void | Promise<void>;
+  /** [CMD-48] Name this device (`renameDevice`, which refuses a name the rule doesn't allow). */
+  renameDevice(label: string): void | Promise<void>;
   /** Choose the sidebar group for "Pin as view". */
   pickSidebarGroup(): void | Promise<void>;
   /** [UI-63] Open the Trash. */

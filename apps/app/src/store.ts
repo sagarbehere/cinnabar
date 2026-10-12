@@ -4,13 +4,13 @@ import {
   allProperties, APP_DISPLAY_NAME, formatValue, newPropertyNames, parseValue,
   blankTaskRow, builtinViewId, listTrash, type TrashItem, CoreError, createContext, createDefaultRegistry, displayOutline, dropPreview, dropRuleProblems, dropRuleSamples, startAccount, repairToast, type MaintenanceReport, matchingIds, newTaskRules, paletteTasks, viewCounts, entryPlacement, type EntryPlace, destinationsOf as taskDestinations, type Destination,
   dropChangesText, formatKeys, isDropTarget, toastFor, loadSchema, loadSidebarGroups, loadViews, maintenance, moveToTargets, previewTypeChange, propertyUsage, queryTasks, readQuickFilter, shortcutSheet,
-  tagUsage, UndoStack, viewBranch, viewNeedsRepair, viewProblems, viewsMentioningTag, weekStart,
-  type TagUsage, type QuickValues, type RowEdit, localIsoDate, parseDateInput, ownValues, updatedByText, namesUnknownOption,
+  tagUsage, UndoStack, viewBranch, viewNeedsRepair, viewProblems, weekStart,
+  type TagUsage, type QuickValues, type RowEdit, localIsoDate, renameDevice, parseDateInput, ownValues, updatedByText, namesUnknownOption,
   type Clock, type CommandContext, type CommandEvent, type Outline, type OutlineItem, type PropertyDef, type Schema, type UiActions,
   type View, type ViewInput, groupFieldOf, groupingOf,
 } from '@cinnabar/core';
 import {
-  builtinName, DATE_FIELDS, normalizeTag, FLAG_FIELDS, formatFilter, INHERITABLE_FIELDS, isDateField, isIsoDate, DEFAULT_WEEK_START, startOfNextWeek, type DateField, type Filter, type FlagField, type TaskRow,
+  builtinName, DATE_FIELDS, FLAG_FIELDS, formatFilter, INHERITABLE_FIELDS, isDateField, isIsoDate, DEFAULT_WEEK_START, startOfNextWeek, type DateField, type Filter, type FlagField, type TaskRow,
 } from '@cinnabar/filter';
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
@@ -21,6 +21,7 @@ import {
 } from '@cinnabar/ui';
 import { computed, reactive, shallowRef, watch } from 'vue';
 import { trackChanges } from './changes';
+import { tagSettings } from './tag-settings';
 import { watchToday } from './today';
 import { exposeQueueHold } from './dev';
 import { dragOver, dragView as drawDrag, endDrag, startDrag, type DragDeps, type DragPoint, type DragState } from './drag';
@@ -140,6 +141,8 @@ export async function createAppStore(o: AppOptions) {
       preview: null as TypePreview | null, keyError: null as string | null, keyConfirm: null as { key: string; newKey: string; text: string } | null, weekStart: DEFAULT_WEEK_START, theme: (o.theme?.preference ?? 'system') as ThemePreference,
       /** [UI-65] Settings → Tags: every tag, the selected one, the views that mention it, a rename error. */
       tags: [] as TagUsage[], selectedTag: null as string | null, tagViews: [] as string[], tagError: null as string | null,
+      /** [UI-22] [CMD-48] This device's name, why a typed one wasn't kept, and a request to focus its field (rises with each; 0 for none). */
+      device: o.device, deviceError: null as string | null, deviceFocus: 0,
     },
     /** [TREE-11] The question "Complete … and its N open subtasks?", while it's open. */
     ask: null as null | { title: string | null; tasks: number; subtasks: number; target: Target },
@@ -461,7 +464,8 @@ export async function createAppStore(o: AppOptions) {
     },
     promptNewTask: (kind) => startEntry(kind, t.selection),
     openViewEditor: (viewId, tab) => openViewEditor(viewId, tab),
-    openSettings: (section) => openSettings(section),
+    openSettings: (section, focus) => openSettings(section, focus),
+    renameDevice: async (label) => void (state.settings.device = await renameDevice(o.localState, core, label)),
     pickSidebarGroup: () => openPicker('pin-group', t, { command }),
     showTag: (tag) => showTag(tag),
     askCompleteSubtasks: (question) => void (state.ask = { ...question, target: t }),
@@ -1346,7 +1350,9 @@ export async function createAppStore(o: AppOptions) {
     })),
   );
 
-  async function openSettings(section: SettingsSection = 'general') {
+  async function openSettings(section: SettingsSection = 'general', focus?: 'device-name') {
+    state.settings.deviceError = null;
+    state.settings.deviceFocus = focus ? state.settings.deviceFocus + 1 : 0; // [CMD-48] a new request, or none
     state.picker = null;
     state.detailOpen = false;
     state.editor = null;
@@ -1360,31 +1366,8 @@ export async function createAppStore(o: AppOptions) {
     }
   }
 
-  /** [UI-65] Reloads Settings → Tags; the selected tag stays selected while it exists, else the first. */
-  async function loadTags() {
-    const tags = await tagUsage(core);
-    const selected = tags.find((t) => t.tag === state.settings.selectedTag)?.tag ?? tags[0]?.tag ?? null;
-    const views = selected ? (await viewsMentioningTag(core, selected)).map((v) => v.name) : [];
-    if (selected !== state.settings.selectedTag) state.settings.tagError = null;
-    Object.assign(state.settings, { tags, selectedTag: selected, tagViews: views });
-  }
-
   /** [UI-65] Settings → Tags. */
-  const tagActions = {
-    // A click: queued (ADR 055), so a pending rename's or delete's follow-up can't override it.
-    select: (tag: string) => post(async () => {
-      state.settings.selectedTag = tag;
-      state.settings.tagError = null;
-      await loadTags();
-    }, 'Select a tag'),
-    rename: async (from: string, to: string, merge: boolean) => {
-      await runThen('tag.rename', { from, to, merge }, {
-        field: (problem) => (state.settings.tagError = problem), after: () => (state.settings.selectedTag = normalizeTag(to)), always: () => loadTags(),
-      });
-    },
-    remove: (tag: string) => runThen('tag.delete', { tag }, {}),
-    show: (tag: string) => run('tag.show', { tag }),
-  };
+  const { load: loadTags, actions: tagActions } = tagSettings({ core, settings: state.settings, post, run, runThen });
 
   async function settingsSection(section: SettingsSection) {
     await openSettings(section);
@@ -1510,6 +1493,8 @@ export async function createAppStore(o: AppOptions) {
       await run('settings.setInherited', { field, inherited }); // [PROP-17]
     },
     weekStart: (day: number) => runThen('settings.setWeekStart', { day }, {}),
+    deviceName: (label: string) => runThen('settings.renameDevice', { label }, { field: (problem) => (state.settings.deviceError = problem), after: () => (state.settings.deviceError = null) }),
+    deviceNameReset: () => void (state.settings.deviceError = null),
     theme: async (theme: ThemePreference) => {
       await o.theme?.set(theme);
       state.settings.theme = theme;

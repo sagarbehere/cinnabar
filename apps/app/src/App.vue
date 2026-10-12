@@ -3,7 +3,7 @@ import {
   AppShell, BulkPane, ConfirmDialog, CreatingTasksHelp, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, KEY_OF, PickerDialog, PropertySettings, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, TaskList, Toast, ViewEditor, ViewHeader, ViewNotice,
   browserThemeHost, startTheme,
 } from '@cinnabar/ui';
-import { BANNER_TEXT, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, formatKeys, plural, type RowEdit } from '@cinnabar/core';
+import { BANNER_TEXT, deviceLabel, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, formatKeys, platformName, plural, type RowEdit } from '@cinnabar/core';
 import type { StorageFault } from '@cinnabar/storage/adapter';
 import { nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue';
 import { devClock, devLinger, devSeed, exposeFaultHook, exposeTestReads } from './dev';
@@ -66,10 +66,10 @@ onMounted(async () => {
     const opened = await openStorage(onFault, () => (volatile.value = true));
     await devSeed(opened.adapter);
     const theme = await startTheme(browserThemeHost(document, window), opened.localState);
-    const device = import.meta.env.DEV ? (new URLSearchParams(location.search).get('device') ?? 'mac-studio') : 'mac-studio';
+    const device = await deviceLabel(opened.localState, platformName(navigator.userAgent, navigator.maxTouchPoints)); // [DATA-09] ADR 091
     store.value = await createAppStore({ storage: opened.adapter, localState: opened.localState, newAccount: opened.created, clock: devClock(), device, platform, theme, download, onFault, ...devLinger() });
     opened.keep(); // ADR 083: the account is set up (seeded if new), so this device keeps it
-    if (import.meta.env.DEV) (window as unknown as { __todos: AppStore }).__todos = store.value;
+    if (import.meta.env.DEV) (window as unknown as { __cinnabar: AppStore }).__cinnabar = store.value;
     exposeTestReads(store.value.core);
     window.addEventListener('keydown', onKey);
     await focusList();
@@ -234,6 +234,11 @@ async function rename(id: string, edit: RowEdit) {
       :section="store.state.settings.section"
       :week-start="store.state.settings.weekStart"
       :theme="store.state.settings.theme"
+      :device-name="store.state.settings.device"
+      :device-error="store.state.settings.deviceError"
+      :device-focus="store.state.settings.deviceFocus"
+      @device-name="(n) => store!.settingsActions.deviceName(n)"
+      @device-name-reset="store.settingsActions.deviceNameReset()"
       @section="(k) => store!.settingsSection(k)"
       @close="closeScreen"
       @week-start="(d) => store!.settingsActions.weekStart(d)"

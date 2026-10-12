@@ -88,6 +88,24 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('packages/storage/src/evolu/adapter.ts', text, sig).hits).toEqual([]);
   });
 
+  it('a device label is never written out in product code: quoted, or as a device’s value (ADR 091)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'literal-device-label');
+    const text = [
+      "const device = params.get('device') ?? 'mac-studio';",
+      "if (label === 'hermes') say();",
+      'const ctx = createContext({ storage, device: "Mac", clock });',
+      "if (by === 'repair') fixed();",
+      'const ctx = { ...base, device: `x` };',
+      'const device = await deviceLabel(local, platformName(ua, 0));',
+      '<span class="repair" :title="hint" /> const ctx = { device: label }; // signed `repair`',
+      "const devices = ['iphone']; const repairNote = 'x';",
+      "export function formatDeadline(date: string, device: 'desktop' | 'phone' = 'desktop') {}",
+    ].join('\n');
+    expect(scanFile('apps/app/src/x.vue', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5]);
+    expect(scanFile('packages/core/src/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5]);
+    expect(scanFile('packages/core/src/app-info.ts', text, sig).hits).toEqual([]);
+  });
+
   it('the app and ui never read an own column: by name, built, or quoted (ADR 075)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'own-column-in-ui');
     const text = [

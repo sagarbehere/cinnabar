@@ -14,5 +14,5 @@ export async function releaseQueue(page: Page) {
 
 /** Resolves once the app's serial queue has run everything queued so far (the store's `idle()`, ADR 057). */
 export async function queueIdle(page: Page) {
-  await page.evaluate(() => (window as unknown as { __todos: { idle(): Promise<void> } }).__todos.idle());
+  await page.evaluate(() => (window as unknown as { __cinnabar: { idle(): Promise<void> } }).__cinnabar.idle());
 }

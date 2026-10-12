@@ -176,7 +176,12 @@ export const SIGNATURES: Signature[] = [
     owner: 'an operation in packages/core/src/operations/ (ADR 077)',
   },
   { id: 'literal-property-key', pattern: /['"]priority['"]/, scope: PRODUCT, allowed: [], owner: 'the property bound to P (Q18), found by id, never by a literal key' },
-  { id: 'literal-device-label', pattern: /['"]hermes['"]/, scope: PRODUCT, allowed: ['packages/core/src/app-info.ts'], owner: 'the device names next to packages/core/src/app-info.ts' },
+  {
+    // [DATA-09] ADR 091: this device's label is read from its LocalState (deviceLabel), the reserved ones are named in app-info.ts;
+    // a label written out (quoted, or as a device's value) would sign writes with a name nobody chose.
+    id: 'literal-device-label', pattern: /(?<!=)['"](?:hermes|repair|mac-studio)['"]|\bdevice\s*:\s*(['"`])[^'"`]*\1\s*[,}]/, scope: PRODUCT, allowed: ['packages/core/src/app-info.ts'],
+    owner: 'deviceLabel/renameDevice in packages/core/src/device.ts; AGENT_DEVICE and REPAIR_DEVICE in packages/core/src/app-info.ts',
+  },
   { id: 'literal-key-glyph', pattern: /[⌘⇧⌥⏎⌫⎋]/, scope: COMPONENTS, allowed: [], owner: 'formatKeys / the key-hint helper, from the command registry' },
   { id: 'timer-literal', pattern: /set(Timeout|Interval)\(.*,\s*\d+\s*\)|^\s*\}\s*,\s*\d{2,}\s*\)/, scope: PRODUCT, allowed: ['packages/ui/src/logic/timing.ts'], owner: 'a named constant in packages/ui/src/logic/timing.ts' },
   { id: 'catch-to-fallback', pattern: /\.catch\(\s*\(\s*\)\s*=>/, scope: PRODUCT, allowed: [], owner: 'report() for errors; an explicit check (e.g. viewNeedsRepair) for expected cases' },
@@ -188,7 +193,7 @@ export const SIGNATURES: Signature[] = [
   { id: 'store-state-assignment', pattern: /\bstore!?\.state\.[\w.?]+\s*=(?!=)/, scope: ['apps/*/src/**/*.vue'], allowed: [], owner: 'a store action or a command' },
   { id: 'e2e-wait-literal', pattern: /waitForTimeout\(\s*\d/, scope: E2E_SPECS, allowed: [E2E_HELPERS], owner: 'an intent-named wait in tests/e2e/support/timing.ts, or waiting for a condition' },
   { id: 'e2e-platform', pattern: /process\.platform/, scope: E2E_SPECS, allowed: [E2E_HELPERS], owner: 'mod in tests/e2e/support/keys.ts, shownKeys in tests/e2e/support/shown-keys.ts' },
-  { id: 'e2e-app-handle', pattern: /__todos/, scope: E2E_SPECS, allowed: [E2E_HELPERS], owner: 'a typed helper in tests/e2e/support/ (ADR 058)' },
+  { id: 'e2e-app-handle', pattern: /__cinnabar/, scope: E2E_SPECS, allowed: [E2E_HELPERS], owner: 'a typed helper in tests/e2e/support/ (ADR 058)' },
   {
     id: 'e2e-storage', pattern: /\bstorage\??\.(query|mutate)\b/, scope: E2E_SPECS, allowed: [E2E_HELPERS],
     owner: 'storedTask() (reads through core) or syncedChange() (another device writes) in tests/e2e/support/device.ts (ADR 049)',

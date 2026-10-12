@@ -12,6 +12,7 @@ export * from './cycles';
 export * from './ids';
 export * from './maintenance';
 export * from './updated-by';
+export * from './device';
 export * from './dates';
 export * from './display';
 export * from './export';

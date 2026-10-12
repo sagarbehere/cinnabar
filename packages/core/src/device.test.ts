@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest';
+import { deviceLabel, labelProblem, platformName, renameDevice } from './device';
+import { readTask, testCore } from './testing';
+
+/** A LocalState held in memory, as the app's is on one device. */
+const memory = () => {
+  const m = new Map<string, unknown>();
+  return { get: async <T>(k: string) => m.get(k) as T | undefined, set: async (k: string, v: unknown) => void m.set(k, v) };
+};
+
+const UA = {
+  mac: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)',
+  iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148',
+  ipadOld: 'Mozilla/5.0 (iPad; CPU OS 12_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148',
+  windows: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36',
+  linux: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36',
+  android: 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36',
+};
+
+describe('the device label ([DATA-09], ADR 091)', () => {
+  it('[DATA-09] until named, a device is called by its platform; an iPad asking for the desktop site by its touch screen', () => {
+    expect(platformName(UA.mac, 0)).toBe('Mac');
+    expect(platformName(UA.mac, 5)).toBe('iPad');
+    expect(platformName(UA.ipadOld, 5)).toBe('iPad');
+    expect(platformName(UA.iphone, 5)).toBe('iPhone');
+    expect(platformName(UA.windows, 0)).toBe('Windows');
+    expect(platformName(UA.linux, 0)).toBe('Linux');
+    expect(platformName(UA.android, 5)).toBe('Browser');
+    expect(platformName('', 0)).toBe('Browser');
+  });
+
+  it('[DATA-09] a label is trimmed, 1–40 characters, and never repair or hermes in any case', () => {
+    expect(labelProblem('Studio Mac')).toBeNull();
+    expect(labelProblem('  Studio Mac  ')).toBeNull();
+    expect(labelProblem('x'.repeat(40))).toBeNull();
+    expect(labelProblem('🍎'.repeat(40))).toBeNull(); // characters, not UTF-16 units
+    expect(labelProblem('x'.repeat(41))).toBe('A device’s name has at most 40 characters.');
+    expect(labelProblem('   ')).toBe('This device needs a name.');
+    expect(labelProblem('')).toBe('This device needs a name.');
+    for (const reserved of ['repair', 'Repair', ' HERMES ', 'hermes']) expect(labelProblem(reserved)).toBe(`“${reserved.trim()}” is kept for the app’s own changes.`);
+  });
+
+  it('[DATA-09] reading the label falls back to the platform and writes nothing', async () => {
+    const local = memory();
+    expect(await deviceLabel(local, 'Mac')).toBe('Mac');
+    expect(await local.get('device_label')).toBeUndefined();
+  });
+
+  it('[CMD-48] [DATA-09] a rename is kept on the device and signs the writes made from then on, never a stored row', async () => {
+    const t = await testCore({ device: 'Mac' });
+    const local = memory();
+    const before = await t.task({ title: 'Before' });
+    expect(await renameDevice(local, t.ctx, '  Studio  ')).toBe('Studio');
+    expect(await deviceLabel(local, 'Mac')).toBe('Studio');
+    const after = await t.task({ title: 'After' });
+    expect((await readTask(t, before)).created_by).toBe('Mac');
+    expect((await readTask(t, before)).updated_by).toBe('Mac');
+    expect((await readTask(t, after)).created_by).toBe('Studio');
+  });
+
+  it('[CMD-48] a refused name changes nothing', async () => {
+    const t = await testCore({ device: 'Mac' });
+    const local = memory();
+    await expect(renameDevice(local, t.ctx, 'repair')).rejects.toThrow('“repair” is kept for the app’s own changes.');
+    expect(t.ctx.device).toBe('Mac');
+    expect(await deviceLabel(local, 'Mac')).toBe('Mac');
+  });
+});

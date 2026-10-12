@@ -40,13 +40,18 @@ const tags: SettingsTag[] = [
 <template>
   <Story title="SettingsScreen" group="settings">
     <Variant title="general">
-      <ThemePair width="900px" height="420px">
-        <SettingsScreen section="general" :week-start="1" theme="system" />
+      <ThemePair width="900px" height="500px">
+        <SettingsScreen section="general" :week-start="1" theme="system" device-name="Mac" />
+      </ThemePair>
+    </Variant>
+    <Variant title="general, a name refused">
+      <ThemePair width="900px" height="530px">
+        <SettingsScreen section="general" :week-start="1" theme="system" device-name="Mac" device-error="“repair” is kept for the app’s own changes." />
       </ThemePair>
     </Variant>
     <Variant title="properties">
       <ThemePair width="1200px" height="820px">
-        <SettingsScreen section="properties" :week-start="1" theme="system">
+        <SettingsScreen section="properties" :week-start="1" theme="system" device-name="Mac">
           <template #properties>
             <PropertySettings :properties="properties" selected-key="priority" :usage="usage" :preview="null" :builtin-inherited="{ inbox: true, someday: true, do_date: false, due_date: true, deadline: true }" />
           </template>
@@ -55,7 +60,7 @@ const tags: SettingsTag[] = [
     </Variant>
     <Variant title="property type change preview">
       <ThemePair width="1200px" height="820px">
-        <SettingsScreen section="properties" :week-start="1" theme="system">
+        <SettingsScreen section="properties" :week-start="1" theme="system" device-name="Mac">
           <template #properties>
             <PropertySettings
               :properties="properties" selected-key="waiting_on" :usage="{ tasks: 3, views: [], optionCounts: {} }"
@@ -67,35 +72,35 @@ const tags: SettingsTag[] = [
     </Variant>
     <Variant title="data">
       <ThemePair width="900px" height="480px">
-        <SettingsScreen section="data" :week-start="1" theme="system" />
+        <SettingsScreen section="data" :week-start="1" theme="system" device-name="Mac" />
       </ThemePair>
     </Variant>
     <Variant title="views: one of yours selected">
       <ThemePair width="1100px" height="720px">
-        <SettingsScreen section="views" :week-start="1" theme="system" :views="views" selected-view-id="a" />
+        <SettingsScreen section="views" :week-start="1" theme="system" device-name="Mac" :views="views" selected-view-id="a" />
       </ThemePair>
     </Variant>
     <Variant title="views: a built-in view selected">
       <ThemePair width="1100px" height="720px">
-        <SettingsScreen section="views" :week-start="1" theme="system" :views="views" selected-view-id="t" />
+        <SettingsScreen section="views" :week-start="1" theme="system" device-name="Mac" :views="views" selected-view-id="t" />
       </ThemePair>
     </Variant>
     <Variant title="tags: one selected, mentioned by views">
       <ThemePair width="1100px" height="720px">
-        <SettingsScreen section="tags" :week-start="1" theme="system" :tags="tags" selected-tag="errands" :tag-views="['Errands', 'This weekend']" :tag-error="null" />
+        <SettingsScreen section="tags" :week-start="1" theme="system" device-name="Mac" :tags="tags" selected-tag="errands" :tag-views="['Errands', 'This weekend']" :tag-error="null" />
       </ThemePair>
     </Variant>
     <Variant title="tags: rename refused">
       <ThemePair width="1100px" height="720px">
         <SettingsScreen
-          section="tags" :week-start="1" theme="system" :tags="tags" selected-tag="deep-work" :tag-views="[]"
+          section="tags" :week-start="1" theme="system" device-name="Mac" :tags="tags" selected-tag="deep-work" :tag-views="[]"
           tag-error="A tag can’t contain a space."
         />
       </ThemePair>
     </Variant>
     <Variant title="tags: none yet">
       <ThemePair width="900px" height="420px">
-        <SettingsScreen section="tags" :week-start="1" theme="system" :tags="[]" :selected-tag="null" :tag-views="[]" :tag-error="null" />
+        <SettingsScreen section="tags" :week-start="1" theme="system" device-name="Mac" :tags="[]" :selected-tag="null" :tag-views="[]" :tag-error="null" />
       </ThemePair>
     </Variant>
   </Story>

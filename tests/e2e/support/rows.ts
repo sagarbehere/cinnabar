@@ -15,4 +15,4 @@ export const taskPane = (page: Page) => page.getByLabel('Task details');
 
 /** How many rows the list holds (drawn or not): the app's own count, through its dev-only handle. */
 export const listRowCount = (page: Page): Promise<number> =>
-  page.evaluate(() => (window as unknown as { __todos: { listRows: { value: unknown[] } } }).__todos.listRows.value.length);
+  page.evaluate(() => (window as unknown as { __cinnabar: { listRows: { value: unknown[] } } }).__cinnabar.listRows.value.length);

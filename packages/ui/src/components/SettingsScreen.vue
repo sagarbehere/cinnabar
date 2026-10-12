@@ -2,6 +2,7 @@
 // Settings: General ([UI-22]), Views ([UI-58]), Properties ([PROP-03], [PROP-04]), Tags ([UI-65]) and Data (export/import). Only
 // preferences: Help and the Trash have their own screens (ADR 033).
 import { WEEKDAY_NAMES } from '@cinnabar/filter';
+import { nextTick, ref, watch } from 'vue';
 import { useKeyHint } from '../logic/key-hints';
 import Icon from './Icon.vue';
 import TagSettings, { type SettingsTag } from './TagSettings.vue';
@@ -17,10 +18,14 @@ const IMPORTS: ['merge' | 'empty', string, string][] = [
 ];
 const fileInputs: Partial<Record<'merge' | 'empty', HTMLInputElement | null>> = {};
 
-defineProps<{
+const props = defineProps<{
   section: SettingsSection;
   weekStart: number;
   theme: 'system' | 'light' | 'dark';
+  /** [UI-22] This device's name, why a typed one wasn't kept, and a request to focus its field ([CMD-48]): each new value but 0 focuses it. */
+  deviceName: string;
+  deviceError?: string | null | undefined;
+  deviceFocus?: number | undefined;
   views?: SettingsViewGroup[] | undefined;
   /** [UI-58] The view selected in the Views section. */
   selectedViewId?: string | null | undefined;
@@ -35,6 +40,8 @@ const emit = defineEmits<{
   close: [];
   'week-start': [day: number];
   theme: [theme: 'system' | 'light' | 'dark'];
+  'device-name': [name: string];
+  'device-name-reset': [];
   export: [];
   import: [file: File, mode: 'merge' | 'empty'];
   'view-edit': [id: string];
@@ -57,6 +64,29 @@ function onImport(e: Event, mode: 'merge' | 'empty') {
   input.value = '';
 }
 const hint = useKeyHint(); // [UI-61]
+
+// [UI-22] The name's draft follows the saved name, except while it is being typed ([UI-53]).
+const nameField = ref<HTMLInputElement | null>(null);
+const nameDraft = ref(props.deviceName);
+watch(() => props.deviceName, (name) => {
+  if (document.activeElement !== nameField.value || nameDraft.value.trim() === name) nameDraft.value = name;
+});
+watch(() => props.deviceFocus, async (request) => {
+  if (!request) return;
+  await nextTick();
+  nameField.value?.focus();
+  nameField.value?.select();
+}, { immediate: true });
+function saveName() {
+  if (nameDraft.value !== props.deviceName) emit('device-name', nameDraft.value);
+}
+/** `Esc` puts back the saved name; with nothing to put back, it closes Settings as anywhere else ([CMD-28]). */
+function resetName(e: KeyboardEvent) {
+  if (nameDraft.value === props.deviceName && !props.deviceError) return;
+  e.preventDefault();
+  nameDraft.value = props.deviceName;
+  emit('device-name-reset');
+}
 </script>
 
 <template>
@@ -102,6 +132,15 @@ const hint = useKeyHint(); // [UI-61]
           </select>
         </label>
         <p class="note">Only on this device.</p>
+        <label class="row">
+          <span>This device’s name</span>
+          <input
+            ref="nameField" v-model="nameDraft" class="name" aria-label="This device’s name" spellcheck="false" autocomplete="off"
+            @keydown.enter.prevent="saveName" @keydown.esc="resetName" @blur="saveName"
+          />
+        </label>
+        <p v-if="deviceError" class="note error" role="alert">{{ deviceError }}</p>
+        <p class="note">Shown with the changes made here, as “updated by …”. Only on this device.</p>
       </div>
 
       <ViewSettings
@@ -226,6 +265,7 @@ const hint = useKeyHint(); // [UI-61]
 }
 
 .row select,
+.name,
 .button {
   height: 34px;
   padding: 0 12px;
@@ -241,9 +281,19 @@ const hint = useKeyHint(); // [UI-61]
   display: none;
 }
 
+.name {
+  width: 240px;
+  cursor: text;
+}
+
 .note {
   margin: 6px 0 18px;
   font-size: 13px;
   color: var(--mute);
+}
+
+.note.error {
+  margin-bottom: 0;
+  color: var(--red);
 }
 </style>

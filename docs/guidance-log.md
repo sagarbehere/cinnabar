@@ -17,6 +17,22 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-12: ADR 091, the device label (R-53)
+
+- **Issue:** the field didn't take the focus when ⌘K "Rename this device…" opened Settings: the request was a counter the component watched for changes, but Settings mounts after the request has risen, so the watcher never saw it rise. The new end-to-end test caught it.
+  - **Class:** a request passed as "a change of this value" to a component that may not exist yet when the value changes.
+  - **Guidance change:** the request is a number that is 0 for "none" and set afresh each time Settings opens, and the component acts on it when it mounts too (`immediate`). Habit: when state asks a component to do something once (focus, scroll), ask whether the component is mounted when the state changes; if it may not be, the state must say "do it" until it is done or replaced, not only change.
+- **Issue:** widening `literal-device-label` to "a device given as a literal" first matched a type annotation, `device: 'desktop' | 'phone'` in `packages/ui/src/logic/format.ts`; `arch:check` named it, and the signature's test now lets that shape through.
+  - **Class:** a guard designed from the shapes it should catch, not from the let-through cases (the 2026-10-01 entry's class); I wrote the let-through cases after, not first.
+  - **Guidance change:** none to the rules. Habit, again: write a signature's let-through lines first, from a grep of the pattern over the code.
+- **Issue:** the reload step of the new end-to-end test can't pass in Playwright's WebKit, which gives the page no lasting storage (the "can't store data permanently" banner), so a reload starts a new account. No test had reloaded before.
+  - **Class:** a test environment's limit met for the first time.
+  - **Guidance change:** the reload is its own test, skipped in WebKit with that reason. Habit: a test that needs data to outlive the page runs in Chromium only, and says why.
+- **Issue:** the store was over its size limits, so the new lines needed room: Settings → Tags moved to `apps/app/src/tag-settings.ts`, and Settings' commands to `packages/core/src/commands/settings.ts` (baseline 3972 → 3933).
+  - **Class:** none new: the ratchet did its job.
+  - **Guidance change:** none.
+- **Commit:** this unit's commit (ADR 091).
+
 ## 2026-10-12: the flaky [UI-72] test: a queue hold that wasn't holding yet
 
 - **Issue:** the full run of `23f0145` failed `toast.spec.ts:33` once in WebKit: "`window.__releaseQueue` is not a function". `__holdQueue` only posted a job, and `__releaseQueue` was set when that job started, so while the queue was still busy (two checkbox completions and the repairs after them, slower under the full run's load) `holdQueue` returned before the hold existed. Not reproducible on demand (it needs the queue busy at that moment), so there is no test that fails on the old code; the run's log is the evidence.

@@ -13,11 +13,11 @@ import type { DropPlacement } from '../tasks';
 import { getTask, queryTasks } from '../query';
 import { quickTaskFields, type QuickValues } from '../quick-entry';
 import type { RowEdit } from '../row-edit';
-import { setInherited, setWeekStart } from '../operations/settings';
 import { runImport } from './import';
 import { CommandRegistry, type Command, type CommandContext, type RunContext } from './registry';
 import { goes, hasSelection, named, notEditing, onlyWhen, stays, ui, uiCommand, type Add } from './kit';
 import { addPropertyCommands } from './properties';
+import { addSettingsCommands } from './settings';
 import { addTagCommands } from './tags';
 import { addTrashAndHelp } from './trash';
 import type { StepResult } from './undo';
@@ -397,20 +397,7 @@ export function createDefaultRegistry(): CommandRegistry {
 
   // ---------------------------------------------------------------- settings and properties
 
-  add(goes(uiCommand('settings.open', 'Settings…', [{ keys: 'Mod+,' }], (ctx) => ui(ctx).openSettings())));
-  add<{ field: string; inherited: boolean }>({
-    id: 'settings.setInherited',
-    title: 'Inherited by subtasks',
-    palette: false,
-    // [PROP-17] Built-in fields; properties use property.update.
-    run: (ctx, { field, inherited }) => undoable(ctx, 'Inherited by subtasks', (tx) => setInherited(tx, ctx.core, { field, inherited })),
-  });
-  add<{ day: number }>({
-    id: 'settings.setWeekStart',
-    title: 'Set week start',
-    palette: false,
-    run: (ctx, { day }) => undoable(ctx, 'Week start', (tx) => setWeekStart(tx, ctx.core, { day })),
-  });
+  addSettingsCommands(add);
   // ---------------------------------------------------------------- data
 
   add({

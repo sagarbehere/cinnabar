@@ -5,7 +5,7 @@ import { openEvoluWeb } from '@cinnabar/storage/evolu/web';
 
 // Until onboarding (Phase 4) the owner's mnemonic lives in the webview's local storage, so the
 // same local database opens on every launch.
-const OWNER_KEY = 'todos:owner';
+const OWNER_KEY = 'cinnabar:owner';
 
 /**
  * Opens this device's account, or creates one when none is stored yet: `created` says which, so the

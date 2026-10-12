@@ -53,12 +53,16 @@ export async function hasTasks(storage: StorageAdapter): Promise<boolean> {
 /** Tasks are made a second apart from here: before every completion and deletion in the datasets. */
 const SEED_START = Date.UTC(2026, 8, 1, 9, 0, 0);
 
+/** The device the sample datasets say made their tasks: part of the sample data, never this device's label ([DATA-09]). */
+// arch-exception(literal-device-label): a label inside the fixture's data, like its titles; the app signs with deviceLabel
+const SEED_DEVICE = 'mac-studio';
+
 export function createSeeder(storage: StorageAdapter, dataset: string): Seeder {
   let n = 0;
   let at = SEED_START;
   // arch-exception(clock-new-date): this is a Clock (the seed's settable one), so it is where instants are made; `at` is a fixed counter, never the wall time
   const clock = { ...zonedClock('UTC', () => new Date(at).toISOString()), today: () => FIXTURE_TODAY };
-  const base = createContext({ storage, device: 'mac-studio', clock, ids: () => seedRowId(storage, dataset, n++), logger: { warn: () => {} } });
+  const base = createContext({ storage, device: SEED_DEVICE, clock, ids: () => seedRowId(storage, dataset, n++), logger: { warn: () => {} } });
   const byName = new Map<string, string>();
   const byId = new Map<string, string>();
   let schema: Schema | null = null;
@@ -91,7 +95,7 @@ export function createSeeder(storage: StorageAdapter, dataset: string): Seeder {
     },
     task: async (t) => {
       at += 1000; // each task a distinct creation time, so newest-first orders are stable
-      const ctx: CoreContext = { ...base, device: t.by ?? 'mac-studio' };
+      const ctx: CoreContext = { ...base, device: t.by ?? SEED_DEVICE };
       const s = schema ?? (schema = await loadSchema(base));
       const input: NewTask = {
         title: t.title, parentId: t.parent ? idOf(t.parent) : null, do_date: t.do ?? null, due_date: t.due ?? null, deadline: t.deadline ?? null,

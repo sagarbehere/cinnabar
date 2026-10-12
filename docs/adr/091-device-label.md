@@ -28,9 +28,27 @@ R-53: every device signs its writes with the label `mac-studio`, hard-coded in `
 1. The default is the platform's name ("Mac"); no OS plugin.
 2. Build the Settings field and "Rename this device" now; Phase 4's onboarding only adds the question at setup.
 
+## What makes each rule true
+
+- *One reader, one writer:* `deviceLabel` and `renameDevice` in `packages/core/src/device.ts` are the only code that knows the `LocalState` key; `App.vue` reads the label once at start and the store passes it to `createContext`. The signature `literal-device-label` (`scripts/arch/signatures.ts`) refuses a quoted `hermes`, `repair` or `mac-studio`, and a device given as a literal value, anywhere in product code but `app-info.ts`; the seed's sample device is the one reasoned exception. Tests: `packages/core/src/device.test.ts`, `scripts/arch/arch.test.ts`.
+- *The default:* `platformName(userAgent, maxTouchPoints)` in `device.ts`. Tests: `device.test.ts`; `tests/e2e/device-name.spec.ts` (the field shows one of the names before any rename).
+- *What a label may be:* `labelProblem`, applied by `renameDevice`, which throws a `CoreError` the field shows. Tests: `device.test.ts`; the refused name in `device-name.spec.ts`.
+- *A rename signs later writes, changes no row:* `renameDevice` sets `ctx.device` and writes only `LocalState`. Tests: `device.test.ts` (an earlier task keeps its label); `device-name.spec.ts` (the footer after an edit); kept across a reload, also in `device-name.spec.ts` (Chromium only: Playwright's WebKit gives the page no lasting storage).
+- *The keyboard path:* the command `settings.renameDevice` ([CMD-48], `packages/core/src/commands/settings.ts`), from the palette; the test `device-name.spec.ts` runs by keyboard alone (`keyboardOnly`); `commands.test.ts` covers both forms.
+- *The old names:* `cinnabar:owner` in `apps/app/src/storage.ts`, `window.__cinnabar` in `App.vue` and the end-to-end helpers; the signature `e2e-app-handle` looks for the new name.
+
+## Built (2026-10-12): details settled while building
+
+These follow from the decisions above; none changes one.
+- `platformName` lives in core (`device.ts`), not in `apps/app/src/platform.ts`: the default is a stored value (it signs writes), so the rule that picks it is core's (`docs/architecture.md` §2); the app passes `navigator.userAgent` and `navigator.maxTouchPoints`. An iPad asking for the desktop site says "Macintosh" and is told apart by its touch screen. Android says "Linux" in its user agent but is none of the named platforms, so it is "Browser" (a question for the owner, below).
+- The development build's `?device=` URL override is gone ("nothing else names a device"; no test or script used it).
+- The command is `settings.renameDevice` ([CMD-48], a new ID): from the palette it opens Settings → General with the name selected in its field; the field runs it with the typed name. Settings' commands moved to `packages/core/src/commands/settings.ts` beside it.
+- The existing `literal-device-label` signature was widened instead of adding a second one.
+- *Question for the owner:* should an Android device be called "Android" (a sixth name), or stay "Browser" as built?
+
 ## Where this lives
 
-`packages/core/src/device.ts` (new: `deviceLabel`, `labelProblem`, `renameDevice`'s rule), `packages/core/src/app-info.ts` (the reserved labels), `apps/app/src/App.vue` and `apps/app/src/storage.ts` (the names), the store and Settings → General (the field), `scripts/arch/signatures.ts` (`e2e-app-handle`, and a new signature keeping literal device labels out of the app). Core decides what a label may be (§2); the app only stores and shows it.
+`packages/core/src/device.ts` (new: `platformName`, `deviceLabel`, `labelProblem`, `renameDevice`), `packages/core/src/commands/settings.ts` (the command), `packages/core/src/app-info.ts` (the reserved labels), `apps/app/src/App.vue` and `apps/app/src/storage.ts` (the names), the store and Settings → General (the field), `scripts/arch/signatures.ts` (`e2e-app-handle`, and `literal-device-label` widened to keep every literal label out of product code). Core decides what a label may be (§2); the app only stores and shows it.
 
 ## Sync impact
 
