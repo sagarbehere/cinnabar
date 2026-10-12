@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-12: the flaky [CMD-06] keyboard test read the cursor before its keys had run
+
+- **Issue:** the full run of `9c7a2ee` failed `keyboard.spec.ts` ("create, nest, complete…") once in WebKit: the cursor ended on "Send invoice", not "Collect screenshots". Read from the trace before guessing: `arrowTo` pressed `↓` 60 times in 0.8 s, reading the cursor between presses. Keys run at their turn on the app's queue (ADR 055), so every read saw the cursor short of the task while the presses already sent carried it past. Reproduced at will by holding the queue while the old helper ran (same wrong row); the fixed helper passes the same probe, and the test passed 20 of 20 in both browsers.
+  - **Class:** pattern D in a test: a read that decides the next input, taken before the input already queued has run (the ADR 060 entry's "wait for the queue before asserting", for a read that steers the test instead of an assertion).
+  - **Guidance change:** `arrowTo` waits for `queueIdle` after each press. Searched `tests/e2e` for the shape (a loop of key presses with a read in between, and one-shot reads right after keys): only `arrowTo`; the two one-shot reads follow a single press and poll. No mechanical guard: a signature can't tell a read that steers from one that asserts. Habit: in an end-to-end test, a read that chooses the next key waits for the queue first (`queueIdle`); to show such a race, hold the queue (`holdQueue`) while the old code runs.
+- **Commit:** this fix's commit.
+
 ## 2026-10-12: the SQL check took an aggregate after ORDER BY that SQLite refuses (ADR 094)
 
 - **Issue:** `verify:fast` for an unrelated test fix failed the ADR 094 property (`tests/integration/sql-grammar.test.ts`, seed 191589068): `checkReadOnlySql` accepted `(SELECT … FROM json_each(tags) ORDER BY string_agg(title, title = key))`, which SQLite refuses ("misuse of aggregate"). Typed into a view's filter, such SQL stops every later write on Evolu (evoluhq/evolu#734): the data-loss class ADR 094 closes. Measured on SQLite: an aggregate after ORDER BY runs only when the select already adds up rows, through GROUP BY or an aggregate of its own among its columns (one inside a nested select doesn't count). The grammar allowed one in every ORDER BY.
