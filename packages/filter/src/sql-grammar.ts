@@ -6,7 +6,9 @@
 // SQLite: what it accepts, SQLite runs over real rows.
 import { SQL_KEYWORDS, type SqlToken } from './sql';
 import { lex, Refused, type Lexeme } from './sql-lex';
-import { isAggregateCall, isJsonPath, JSON_EACH_COLUMNS, REFUSED_SQL_FUNCTIONS, SQL_FUNCTIONS, SQL_TABLE_FUNCTIONS } from './sql-functions';
+import {
+  isAggregateCall, jsonArguments, JSON_EACH_COLUMNS, likeArguments, REFUSED_SQL_FUNCTIONS, SQL_FUNCTIONS, SQL_TABLE_FUNCTIONS, type SqlArg,
+} from './sql-functions';
 
 /** The columns a fragment can use: tasks_v's, and which of them hold JSON. Names are lower case. */
 export interface SqlColumns {
@@ -16,7 +18,7 @@ export interface SqlColumns {
 
 
 /** What an expression is, as far as the checks need: a literal, a column, or anything else. */
-type Node = { kind: 'str'; value: string } | { kind: 'num' } | { kind: 'col'; json: boolean } | { kind: 'expr' };
+type Node = SqlArg;
 const EXPR: Node = { kind: 'expr' };
 
 /** Columns, the names that qualify them, and which hold JSON; one per FROM, the fragment's own row outermost. */
@@ -33,17 +35,12 @@ const COLLATIONS = new Set(['nocase', 'binary', 'rtrim']);
 const TYPES = new Set(['integer', 'int', 'text', 'real', 'blob', 'numeric']);
 const LITERAL_WORDS = new Set(['null', 'true', 'false', 'current_date', 'current_time', 'current_timestamp']);
 
-/** like(pattern, text[, escape]): the pattern and the escape written as text, the escape one character. */
-function likeArguments(args: readonly Node[]): void {
-  if (args[0]?.kind !== 'str') throw new Refused('Write the pattern as text: like(\'%word%\', title).');
-  const escape = args[2];
-  if (escape && (escape.kind !== 'str' || [...escape.value].length !== 1)) throw new Refused('like()’s escape takes one character, as text.');
-}
-
 class Parser {
   private at = 0;
   /** Whether an aggregate may be called here: a (SELECT …)'s columns, HAVING and ORDER BY. */
   private aggregates = false;
+  /** Aggregates the (SELECT …) being read has accepted so far; a nested one puts it back as it was. */
+  private ownAggregates = 0;
   /** The scope depth of each column read while an aggregate's arguments are parsed. */
   private reads: number[] | null = null;
 
@@ -275,7 +272,7 @@ class Parser {
       const takes = fn.min === fn.max ? `${fn.min}` : fn.max === Infinity ? `at least ${fn.min}` : `${fn.min} to ${fn.max}`;
       throw new Refused(`Wrong number of arguments for ${name}(): it takes ${takes}.`);
     }
-    if (fn.json) this.jsonArguments(name, args);
+    if (fn.json) jsonArguments(name, args);
     if (name === 'like') likeArguments(args);
     if (distinct && (!isAggregateCall(name, args.length) || args.length !== 1)) throw new Refused('DISTINCT goes only in an aggregate with one argument, as in count(DISTINCT x).');
     return EXPR;
@@ -306,43 +303,41 @@ class Parser {
     const own = this.scopes.length - 1;
     if (!this.aggregates || own === 0) throw new Refused(`${name}() adds up rows: use it inside (SELECT …), as in (SELECT ${name}(${args ? 'value' : '*'}) FROM json_each(tags)).`);
     if (reads.length > 0 && !reads.includes(own)) throw new Refused(`${name}() must read a column of its own FROM.`);
-  }
-
-  private jsonArguments(name: string, args: Node[]): void {
-    const [json, ...paths] = args;
-    if (json?.kind !== 'col' || !json.json) throw new Refused(`${name}() needs a column that holds JSON, such as tags, as its first argument.`);
-    for (const p of paths) if (p.kind !== 'str' || !isJsonPath(p.value)) throw new Refused(`${name}() takes JSON paths written as text, such as '$[0]'.`);
+    this.ownAggregates++;
   }
 
   // ------------------------------------------------------------------ (SELECT …)
 
   /**
    * A sub-select; `columns: 'one'` when it is used as a value. Its FROM and the clauses after it are
-   * read first, since its columns use that table; WHERE never allows an aggregate.
+   * read first, since its columns use that table; WHERE never allows an aggregate. SQLite takes one
+   * after ORDER BY only in a select that already adds up rows, by GROUP BY or in its columns.
    */
   select(columns: 'one' | 'any'): void {
     this.expect('select');
     if (!this.take('distinct')) this.take('all');
-    const saved = this.aggregates;
+    const saved = { aggregates: this.aggregates, own: this.ownAggregates };
     this.aggregates = false;
     const start = this.at;
     const from = this.findFrom();
+    let orderUngrouped: boolean, adds: boolean;
     if (from === null) {
       this.scopes.push({ columns: new Set(), qualifiers: new Set(), json: new Set() });
-      this.resultColumns(columns, false);
-      this.clauses(false);
+      adds = this.resultColumns(columns, false);
+      orderUngrouped = this.clauses(false);
     } else {
       this.at = from + 1;
       this.scopes.push(this.source());
-      this.clauses(true);
+      orderUngrouped = this.clauses(true);
       const after = this.at;
       this.at = start;
-      this.resultColumns(columns, true);
+      adds = this.resultColumns(columns, true);
       if (this.at !== from) this.fail();
       this.at = after;
     }
+    if (orderUngrouped && !adds) throw new Refused('An aggregate after ORDER BY needs GROUP BY, or an aggregate in the columns.');
     this.scopes.pop();
-    this.aggregates = saved;
+    ({ aggregates: this.aggregates, own: this.ownAggregates } = saved);
   }
 
   /** The index of this SELECT's own FROM, or null; nested brackets are skipped. */
@@ -369,7 +364,7 @@ class Parser {
       const args = this.list();
       this.expect(')');
       if (args.length > 2) throw new Refused(`${l.text}() takes a JSON column and, at most, a path.`);
-      this.jsonArguments(l.text, args);
+      jsonArguments(l.text, args);
       scope = { columns: JSON_EACH_COLUMNS, json: new Set(), qualifiers: new Set([l.text]) };
     } else throw new Refused('After FROM, use tasks_v, json_each(…) or json_tree(…).');
     this.take('as');
@@ -382,8 +377,9 @@ class Parser {
     return scope;
   }
 
-  /** WHERE, GROUP BY, HAVING, ORDER BY, LIMIT; GROUP BY only after a FROM. */
-  private clauses(hasFrom: boolean): void {
+  /** WHERE, GROUP BY, HAVING, ORDER BY, LIMIT; GROUP BY only after a FROM. True when ORDER BY has an aggregate and no GROUP BY. */
+  private clauses(hasFrom: boolean): boolean {
+    const before = this.ownAggregates;
     if (this.take('where')) this.expr();
     const grouped = hasFrom && this.take('group');
     if (grouped) {
@@ -402,6 +398,7 @@ class Parser {
       this.count();
       if (this.take('offset') || this.take(',')) this.count();
     }
+    return !grouped && this.ownAggregates > before;
   }
 
   /** LIMIT and OFFSET take a whole number SQLite can hold: it fails any other while the query runs ("datatype mismatch"). */
@@ -425,11 +422,12 @@ class Parser {
     if (this.take('nulls') && !this.take('first')) this.expect('last');
   }
 
-  /** The columns between SELECT and FROM (or the end): `*` only for EXISTS, one value for a sub-select used as one. */
-  private resultColumns(columns: 'one' | 'any', hasFrom: boolean): void {
+  /** The columns between SELECT and FROM (or the end): `*` only for EXISTS, one value for a sub-select used as one. True when one adds up rows. */
+  private resultColumns(columns: 'one' | 'any', hasFrom: boolean): boolean {
+    const before = this.ownAggregates;
     if (this.take('*')) {
       if (columns === 'one' || !hasFrom) throw new Refused('Name the one column a (SELECT …) used as a value returns.');
-      return;
+      return false;
     }
     let count = 0;
     do {
@@ -438,6 +436,7 @@ class Parser {
       if (this.take('as')) this.columnAlias();
     } while (this.take(','));
     if (columns === 'one' && count !== 1) throw new Refused('A (SELECT …) used as a value returns one column.');
+    return this.ownAggregates > before;
   }
   private columnAlias(): void {
     const l = this.peek();

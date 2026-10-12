@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-12: the SQL check took an aggregate after ORDER BY that SQLite refuses (ADR 094)
+
+- **Issue:** `verify:fast` for an unrelated test fix failed the ADR 094 property (`tests/integration/sql-grammar.test.ts`, seed 191589068): `checkReadOnlySql` accepted `(SELECT … FROM json_each(tags) ORDER BY string_agg(title, title = key))`, which SQLite refuses ("misuse of aggregate"). Typed into a view's filter, such SQL stops every later write on Evolu (evoluhq/evolu#734): the data-loss class ADR 094 closes. Measured on SQLite: an aggregate after ORDER BY runs only when the select already adds up rows, through GROUP BY or an aggregate of its own among its columns (one inside a nested select doesn't count). The grammar allowed one in every ORDER BY.
+  - **Class:** a rule decided per clause where SQLite decides it per statement (whether ORDER BY may aggregate depends on GROUP BY and the columns): the ADR 069 entry's "designed from the examples, not from the grammar", and a property test that finds it only now and then (its 600th case in a 4000-case run), so earlier runs passed by chance.
+  - **Guidance change:** the parser counts each select's own aggregates and refuses an ORDER BY aggregate in a select with neither GROUP BY nor one in its columns (stricter than SQLite where it is looser, which ADR 094 allows); a unit test and an integration test hold each measured shape to SQLite both ways, both seen to fail on the old grammar; two one-off runs of 40,000 cases found nothing more. The argument checks moved to `sql-functions.ts`, their owner, to make room (the file is at its size limit). Habit: when a clause's validity depends on another clause of the same statement, list those dependencies from the engine's behaviour, case by case, before writing the clause's rule.
+- **Commit:** this fix's commit.
+
 ## 2026-10-12: ADR 097, every test file type-checked and linted for floating promises
 
 - **Issue:** checking the R-09a proposal before asking: `tests/integration`, `tests/sync`, `tests/perf` and `tests/visual` were in no TypeScript project, so they had never been type-checked (11 errors in 5 files), and no test file was linted for floating promises (2 hits in 133 files, 0 in the 56 end-to-end files). Two of the errors were more than types: a sync test's failure message would have read "[object Object]" (`new Error(parsed.error)`), and the relay's `void` frame handler turned a protocol error into an unhandled rejection reported after the test, not a failure of the test that caused it (the new test fails on the old relay with exactly that).

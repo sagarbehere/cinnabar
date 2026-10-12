@@ -101,6 +101,28 @@ describe('the fragment check and SQLite agree (ADR 094)', () => {
     expect(refused).toEqual([]);
   });
 
+  it('[FILT-18] an aggregate after ORDER BY: what the check accepts SQLite runs, and what it refuses SQLite refuses too', async () => {
+    const accepted = [
+      '(SELECT value FROM json_each(tags) GROUP BY value ORDER BY count(*)) IS NOT NULL',
+      '(SELECT max(key) + 0 FROM json_each(tags) ORDER BY count(*)) IS NOT NULL',
+      '(SELECT value FROM json_each(tags) ORDER BY (SELECT count(*) FROM json_each(tags))) IS NOT NULL',
+    ];
+    for (const sql of accepted) {
+      expect(checkReadOnlySql(sql, tasksViewColumns(schema.filter)), sql).toBeNull();
+      await run(sql);
+    }
+    const refused = [
+      '(SELECT CASE WHEN title THEN (title) ELSE title END FROM json_each(tags) ORDER BY string_agg(title, title = key))',
+      '(SELECT value FROM json_each(tags) ORDER BY count(*)) IS NOT NULL',
+      '(SELECT (SELECT count(*) FROM json_each(tags)) FROM json_each(tags) ORDER BY max(key)) IS NOT NULL',
+    ];
+    for (const sql of refused) {
+      expect(checkReadOnlySql(sql, tasksViewColumns(schema.filter)), sql).not.toBeNull();
+      // Straight to SQLite: compiling the filter would apply the check first.
+      await expect(t.storage.query({ sql: `${withTasksView(t.ctx, schema)} SELECT count(*) AS n FROM tasks_v WHERE ${sql}`, params: [] }), sql).rejects.toThrow(/misuse of aggregate/);
+    }
+  });
+
   it('[FILT-18] the filter help’s and the tests’ examples run', async () => {
     for (const sql of [
       'length(title) > 40', "do_date <= date(:today, '+3 days')", 'open_child_count >= 3',

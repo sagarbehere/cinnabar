@@ -107,6 +107,20 @@ describe('which raw SQL fragments SQLite will run (ADR 094)', () => {
     for (const [sql, message] of cases) expect(check(sql), sql).toMatch(message);
   });
 
+  it('[FILT-18] takes an aggregate after ORDER BY only in a select that already adds up rows, by GROUP BY or in its columns', () => {
+    for (const ok of [
+      '(SELECT value FROM json_each(tags) GROUP BY value ORDER BY count(*)) = 1',
+      '(SELECT max(key) + 0 FROM json_each(tags) ORDER BY count(*)) = 1',
+      '(SELECT value FROM json_each(tags) ORDER BY (SELECT count(*) FROM json_each(tags))) = 1',
+    ]) expect(check(ok), ok).toBeNull();
+    for (const refused of [
+      // The full run's counterexample (seed 191589068): SQLite says "misuse of aggregate: string_agg()".
+      '(SELECT CASE WHEN title THEN (title) ELSE title END FROM json_each(tags) ORDER BY string_agg(title, title = key))',
+      '(SELECT value FROM json_each(tags) ORDER BY count(*)) = 1',
+      '(SELECT (SELECT count(*) FROM json_each(tags)) FROM json_each(tags) ORDER BY max(key)) = 1', // the columns' aggregate is the inner select's
+    ]) expect(check(refused), refused).toMatch(/An aggregate after ORDER BY needs GROUP BY, or an aggregate in the columns/);
+  });
+
   it('[FILT-18] reads a JSON path only in its written forms', () => {
     for (const p of ['$', '$.a', '$.a_1.b', '$[0]', '$[#]', '$[#-1]', '$."a b"', '$.a[2].b']) expect(isJsonPath(p), p).toBe(true);
     for (const p of ['', 'a', '$.', '$[a]', '$[-1]', '$..a', ' $']) expect(isJsonPath(p), p).toBe(false);

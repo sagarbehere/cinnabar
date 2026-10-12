@@ -3,12 +3,13 @@
 // Evolu a failing query stops every later write (evoluhq/evolu#734). The table is held to SQLite by
 // `tests/integration/sql-grammar.test.ts` (better-sqlite3) and to the app's own SQLite by an end-to-end
 // test (`pragma_function_list`).
+import { Refused } from './sql-lex';
 
 export interface SqlFunction {
   min: number;
   /** `Infinity` for any number. */
   max: number;
-  /** An aggregate: only in a `(SELECT …)`'s columns, HAVING or ORDER BY. */
+  /** An aggregate: only in a `(SELECT …)`'s columns, HAVING or ORDER BY (there, only when the select already adds up rows). */
   aggregate?: true;
   /** Its first argument must be a column that holds JSON, and the rest JSON paths written as text (`'$.a'`, `'$[0]'`). */
   json?: true;
@@ -60,3 +61,20 @@ export const isAggregateCall = (name: string, args: number): boolean =>
 
 /** A JSON path written as text: `$`, then `.name`, `."name"`, `[n]` or `[#-n]` steps. */
 export const isJsonPath = (path: string): boolean => /^\$(?:\.[A-Za-z_][A-Za-z0-9_]*|\."[^"]+"|\[\d+\]|\[#(?:-\d+)?\])*$/.test(path);
+
+/** What the grammar knows of an argument (`sql-grammar.ts`): a literal, a column and whether it holds JSON, or anything else. */
+export type SqlArg = { kind: 'str'; value: string } | { kind: 'num' } | { kind: 'col'; json: boolean } | { kind: 'expr' };
+
+/** like(pattern, text[, escape]): the pattern and the escape written as text, the escape one character. */
+export function likeArguments(args: readonly SqlArg[]): void {
+  if (args[0]?.kind !== 'str') throw new Refused('Write the pattern as text: like(\'%word%\', title).');
+  const escape = args[2];
+  if (escape && (escape.kind !== 'str' || [...escape.value].length !== 1)) throw new Refused('like()’s escape takes one character, as text.');
+}
+
+/** A JSON function's arguments: a column that holds JSON, then JSON paths written as text. */
+export function jsonArguments(name: string, args: readonly SqlArg[]): void {
+  const [json, ...paths] = args;
+  if (json?.kind !== 'col' || !json.json) throw new Refused(`${name}() needs a column that holds JSON, such as tags, as its first argument.`);
+  for (const p of paths) if (p.kind !== 'str' || !isJsonPath(p.value)) throw new Refused(`${name}() takes JSON paths written as text, such as '$[0]'.`);
+}
