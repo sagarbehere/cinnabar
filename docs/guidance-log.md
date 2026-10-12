@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-12: ADR 087 unit (c), a live task under a deleted parent (Q32, R-54)
+
+- **Issue:** a subtask added (or moved) on one device into a branch another device deleted stayed live, with its parent in the Trash (R-54); the new tests fail without the repair. Two slips of mine on the way, both caught before running anything: a widened `repair-outside-maintenance` pattern (`repair[A-Z]\w*`) that would also have flagged `repairToast` and `repairNote`; and a comment giving an example (a cycle repair leaving an orphan) that the code can't produce.
+  - **Class:** a guard widened by a naming pattern instead of by the names it means (the R-15 unit 5 entry's class, the other way round: too wide); and an explanatory example written from the shape of the idea, not checked against the code.
+  - **Guidance change:** the signature lists each repair by name, and its test lets `repairToast` and `repairNote` through; new repairs live in `packages/core/src/repairs/**` (review F2 of unit b). Habit: when widening a pattern, grep it over the code first and read every hit.
+- **Commit:** this unit's commit (ADR 087 unit c).
+
 ## 2026-10-12: ADR 087 unit (b), two properties with one key (Q29)
 
 - **Issue:** ADR 087 decision 2 said the suffixed key "can't" break `keyProblem` today. It can: `foo_` is a valid key, and `foo__2` is not (`__` is the app's own), for every `n`, so "try the next n" never ends. Found writing `freeKey`, before any test. Also: the first [DATA-39] text and test name said the repair is "signed `repair`", but `property_def` carries no `updated_by`.

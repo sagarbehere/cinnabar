@@ -5,6 +5,7 @@ import { REPAIR_DEVICE } from './app-info';
 import type { CoreContext } from './context';
 import { cycleRepairText, repairCycles, type CycleRepair } from './cycles';
 import { keyRepairText, repairDuplicateKeys, type KeyRepair } from './repairs/keys';
+import { orphanRepairText, repairOrphans, type OrphanRepair } from './repairs/orphans';
 import { retireOldBuiltinViews, seedNewAccount } from './views';
 
 export interface MaintenanceReport {
@@ -14,13 +15,15 @@ export interface MaintenanceReport {
   cycles: CycleRepair[];
   /** [DATA-39] Property keys several live properties shared. */
   keys: KeyRepair[];
+  /** [TREE-18] Live tasks moved to the Trash with their deleted parents. */
+  orphans: OrphanRepair[];
 }
 
 /** Passes after which a repair is taken to be undoing another's work: the pass stops and logs it (ADR 087). */
 export const MAX_REPAIR_PASSES = 5;
 
-const NOTHING: MaintenanceReport = { retiredViews: 0, cycles: [], keys: [] };
-const wrote = (r: MaintenanceReport) => r.retiredViews > 0 || r.cycles.length > 0 || r.keys.length > 0;
+const NOTHING: MaintenanceReport = { retiredViews: 0, cycles: [], keys: [], orphans: [] };
+const wrote = (r: MaintenanceReport) => r.retiredViews > 0 || r.cycles.length > 0 || r.keys.length > 0 || r.orphans.length > 0;
 
 /**
  * [DATA-09] The context every repair writes through: signed `repair`, so every device writes the same
@@ -30,12 +33,17 @@ export const repairContext = (ctx: CoreContext): CoreContext => ({ ...ctx, devic
 
 /** One pass of every repair, in order. */
 async function everyRepair(ctx: CoreContext): Promise<MaintenanceReport> {
-  return { retiredViews: await retireOldBuiltinViews(ctx), cycles: await repairCycles(ctx), keys: await repairDuplicateKeys(ctx) };
+  return {
+    retiredViews: await retireOldBuiltinViews(ctx),
+    cycles: await repairCycles(ctx),
+    keys: await repairDuplicateKeys(ctx),
+    orphans: await repairOrphans(ctx),
+  };
 }
 
 /**
  * Runs `pass` until it writes nothing, at most `MAX_REPAIR_PASSES` times, and adds up what it did. A
- * repair can leave work for another (a moved task under a deleted parent), so one pass may not be enough;
+ * repair's writes can give another work to do, so one pass may not be enough;
  * every repair shrinks what is left, so the cap is reached only by a bug, which is logged (ADR 087).
  */
 export async function repeatPasses(ctx: CoreContext, pass: (ctx: CoreContext) => Promise<MaintenanceReport>): Promise<MaintenanceReport> {
@@ -43,7 +51,12 @@ export async function repeatPasses(ctx: CoreContext, pass: (ctx: CoreContext) =>
   for (let n = 0; n < MAX_REPAIR_PASSES; n++) {
     const r = await pass(ctx);
     if (!wrote(r)) return total;
-    total = { retiredViews: total.retiredViews + r.retiredViews, cycles: [...total.cycles, ...r.cycles], keys: [...total.keys, ...r.keys] };
+    total = {
+      retiredViews: total.retiredViews + r.retiredViews,
+      cycles: [...total.cycles, ...r.cycles],
+      keys: [...total.keys, ...r.keys],
+      orphans: [...total.orphans, ...r.orphans],
+    };
   }
   ctx.logger.warn(`Repairs still writing after ${MAX_REPAIR_PASSES} passes: one may be undoing another's work.`, total);
   return total;
@@ -56,7 +69,11 @@ export async function maintenance(ctx: CoreContext): Promise<MaintenanceReport> 
 
 /** What the device that made the repairs tells the person: one sentence per kind, or null (ADR 086, ADR 087). */
 export function repairToast(report: MaintenanceReport): string | null {
-  const sentences = [report.cycles.length ? cycleRepairText(report.cycles) : null, report.keys.length ? keyRepairText(report.keys) : null].filter((t) => t !== null);
+  const sentences = [
+    report.cycles.length ? cycleRepairText(report.cycles) : null,
+    report.keys.length ? keyRepairText(report.keys) : null,
+    report.orphans.length ? orphanRepairText(report.orphans) : null,
+  ].filter((t) => t !== null);
   return sentences.length ? sentences.join(' ') : null;
 }
 

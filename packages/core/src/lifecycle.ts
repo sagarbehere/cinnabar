@@ -10,8 +10,11 @@ export type Lifecycle = 'live' | 'trash' | 'gone';
 /** The tables whose rows have a Trash ([DATA-37]): the others have only `isDeleted`. */
 const WITH_TRASH: ReadonlySet<TableName> = new Set(['task']);
 
-/** [TREE-13] A task moved to the Trash at `at` (one `at` for a branch). */
-export const trashed = (at: string): Row => ({ isDeleted: 1, deleted_at: at, purged_at: null });
+/**
+ * [TREE-13] A task moved to the Trash at `at` (one `at` for a branch). Null only when a repair puts a
+ * task with its parent, which was deleted before the Trash had times ([TREE-18]).
+ */
+export const trashed = (at: string | null): Row => ({ isDeleted: 1, deleted_at: at, purged_at: null });
 
 /** [TREE-17] A task in the Trash deleted forever at `at`; it keeps its `deleted_at`, the branch's identity ([TREE-16]). */
 export const purged = (deletedAt: string | null, at: string): Row => ({ isDeleted: 1, deleted_at: deletedAt, purged_at: at });
