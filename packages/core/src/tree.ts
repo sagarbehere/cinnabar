@@ -1,7 +1,7 @@
-// Walking the task tree in SQL (R-09). `tasks_v` is the tree as readers see it (`ancestor_ids`,
-// `depth`); these walk the stored rows where a write or the Trash needs rows `tasks_v` leaves out or
-// would cost too much to build. Every walk is cycle-safe ([TREE-08]): sync can store a parent cycle
-// that `maintenance()` hasn't repaired yet. `ancestorsOf` is `tasks_v`'s ancestors worked out in code
+// Walking the task tree (R-09). `tasks_v` is the tree as readers see it (`ancestor_ids`, `depth`);
+// `walkDown`/`walkUp` walk the stored rows in SQL where a write or the Trash needs rows `tasks_v`
+// leaves out or would cost too much to build. Every walk is cycle-safe ([TREE-08]): sync can store a
+// parent cycle that `maintenance()` hasn't repaired yet. `ancestorsOf` is `tasks_v`'s ancestors worked out in code
 // from rows already read, for the schema (R-09c); a test holds the two equal on a cycle and past MAX_DEPTH.
 
 /** The longest parent chain a walk follows; a deeper one is cut off, like a cycle ([TREE-08]). */
