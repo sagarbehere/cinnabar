@@ -1,7 +1,7 @@
 // Domain operations on properties, addressed by id (ADR 077). Each runs inside the caller's
 // transaction, so a command stays one undo step. The seed and the test core create properties
 // through `createProperty` too.
-import { keyProblem, renameSqlKey } from '@cinnabar/filter';
+import { keyProblem, propertyTypeProblem, renameSqlKey } from '@cinnabar/filter';
 import { CoreError, type CoreContext } from '../context';
 import { notDeleted } from '../lifecycle';
 import { plural } from '../plural';
@@ -21,6 +21,18 @@ export interface NewProperty {
   showAsChip?: boolean;
 }
 
+/**
+ * What a property definition needs, or null ([DATA-11], [DATA-26]): a valid key, a name, one of the
+ * property types, and a label on every option. Creating a property asks it, and an import of every
+ * property in the file ([EXP-09], ADR 088); uniqueness of the key is the creation's ([DATA-39] repairs it after sync).
+ */
+export function propertyDefProblem(def: { key: string; name: string; type: unknown; options: readonly { label: string }[] }): string | null {
+  const problem = keyProblem(def.key);
+  if (problem) return `“${def.key}” can’t be a property key. ${problem}`;
+  if (!def.name.trim()) return 'A property needs a name.';
+  return propertyTypeProblem(def.type) ?? (def.options.some((o) => !o.label.trim()) ? 'Every option needs a label.' : null);
+}
+
 function checkNewKey(schema: Schema, key: string): void {
   const problem = keyProblem(key); // [DATA-26]
   if (problem) throw new CoreError(`“${key}” can’t be a property key. ${problem}`);
@@ -29,6 +41,8 @@ function checkNewKey(schema: Schema, key: string): void {
 
 /** [DATA-11] [DATA-12] Creates a property after every other; returns its id. */
 export async function createProperty(tx: Tx, ctx: CoreContext, schema: Schema, input: NewProperty): Promise<string> {
+  const problem = propertyDefProblem({ ...input, options: input.options ?? [] });
+  if (problem) throw new CoreError(problem);
   checkNewKey(schema, input.key);
   const options = (input.options ?? []).map((o) => ({ id: ctx.ids(), label: o.label, ...(o.color ? { color: o.color } : {}) }));
   const id = ctx.ids();
@@ -124,6 +138,8 @@ export async function changePropertyType(
   const p = propertyById(schema, input.id);
   const to = input.type;
   if (p.type === to) return { converted: 0, orphaned: 0 };
+  const typeProblem = propertyTypeProblem(to);
+  if (typeProblem) throw new CoreError(typeProblem);
   if (!isSafeTypeChange(p.type, to) && input.convert !== true) throw new CoreError(`Changing ${p.name} from ${p.type} to ${to} needs “convert values”.`);
   let converted = 0;
   let orphaned = 0;

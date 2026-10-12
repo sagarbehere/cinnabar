@@ -1,0 +1,102 @@
+// [EXP-09] An import goes through core's checks (ADR 088 decision 2): every live row in the file is asked
+// the check of the write that makes such a row, from that check's owner; a file with any problem is
+// refused whole, before anything is written. What readers tolerate (a view that needs repair, a value
+// naming an option another device removed, two properties with one key) isn't a problem here.
+import { propertyTypeProblem } from '@cinnabar/filter';
+import type { Row, TableName } from '@cinnabar/storage/adapter';
+import type { ExportFile } from '../export';
+import { isLiveRow } from '../lifecycle';
+import { plural } from '../plural';
+import type { PropertyDef } from '../query';
+import { storedTagProblem, TASK_FIELDS, taskFieldProblem, valueProblem } from '../tasks';
+import { propertyDefProblem } from './properties';
+import { settingProblem } from './settings';
+import { groupNameProblem, viewShapeProblem } from './views';
+
+/** How many problems the message names; the rest are counted. */
+const NAMED = 3;
+
+const VIEW_JSON = ['filter', 'layout_opts', 'sort', 'group_by', 'chip_props', 'drop_rules'] as const;
+
+/** A JSON column of a file's row, read: its value, or that it can't be read (every reader would fail on it). */
+function readJson(row: Row, column: string): { value: unknown } | { problem: string } {
+  const raw = row[column];
+  if (raw === null || raw === undefined) return { value: null };
+  try {
+    return { value: JSON.parse(String(raw)) };
+  } catch {
+    return { problem: `Its ${column} isn’t readable.` };
+  }
+}
+
+/** What the file says, by table, live rows only; and the names its problems are reported by. */
+interface FileView {
+  rows: (table: TableName) => Row[];
+  title: (taskId: unknown) => string;
+  property: (id: unknown) => PropertyDef | undefined;
+}
+
+/**
+ * [DATA-12] A value's problem for an import: a select's or a multi-select's string naming no option is
+ * kept as readers keep it (ADR 087 decision 5); anything else goes through the write's `valueProblem`.
+ */
+function importedValueProblem(p: PropertyDef, value: unknown): string | null {
+  const strings = (p.type === 'select' && typeof value === 'string') || (p.type === 'multi_select' && Array.isArray(value) && value.every((x) => typeof x === 'string'));
+  return strings ? null : valueProblem(p, value);
+}
+
+/** One table's checks: each problem, said of the row it belongs to. */
+const CHECKS: Partial<Record<TableName, (row: Row, file: FileView) => string[]>> = {
+  task: (row) => TASK_FIELDS.flatMap((f) => taskFieldProblem(f, (row[f] as string | null | undefined) ?? null) ?? []).map((p) => `Task “${String(row.title ?? '')}”: ${p}`),
+  task_tag: (row, file) => [storedTagProblem(String(row.tag ?? ''))].flatMap((p) => (p ? [`Tag “${String(row.tag)}” on “${file.title(row.task_id)}”: ${p}`] : [])),
+  task_prop: (row, file) => {
+    const read = readJson(row, 'value');
+    const p = file.property(row.property_id);
+    const problem = 'problem' in read ? read.problem : p && read.value !== null ? importedValueProblem(p, read.value) : null;
+    return problem ? [`A value on “${file.title(row.task_id)}”: ${problem}`] : [];
+  },
+  task_option: (row, file) => (typeof row.option_id === 'string' && row.option_id ? [] : [`An option on “${file.title(row.task_id)}”: It names no option.`]),
+  property_def: (row) => {
+    const options = readJson(row, 'options');
+    if ('problem' in options) return [`Property “${String(row.name)}”: ${options.problem}`];
+    const problem = propertyDefProblem({ key: String(row.key ?? ''), name: String(row.name ?? ''), type: row.type, options: (options.value ?? []) as { label: string }[] });
+    return problem ? [`Property “${String(row.name)}”: ${problem}`] : [];
+  },
+  view: (row) => {
+    const unreadable = VIEW_JSON.map((c) => readJson(row, c)).flatMap((r) => ('problem' in r ? [r.problem] : []));
+    const opts = readJson(row, 'layout_opts');
+    const shape = viewShapeProblem({ name: String(row.name ?? ''), layout: (row.layout as string | null) ?? undefined, layout_opts: 'value' in opts ? (opts.value as Record<string, unknown> | null) ?? {} : {} });
+    return [...unreadable, ...(shape ? [shape] : [])].map((p) => `View “${String(row.name ?? '')}”: ${p}`);
+  },
+  setting: (row) => {
+    const read = readJson(row, 'value');
+    const problem = 'problem' in read ? read.problem : settingProblem(String(row.key), read.value);
+    return problem ? [`Setting “${String(row.key)}”: ${problem}`] : [];
+  },
+  sidebar_group: (row) => [groupNameProblem(String(row.name ?? ''))].flatMap((p) => (p ? [`Sidebar group “${String(row.name ?? '')}”: ${p}`] : [])),
+};
+
+/**
+ * [EXP-09] Every problem in the file's rows (live, and tasks in the Trash), in table order, each said of its row; `properties`
+ * are this account's, for values whose property the file doesn't carry.
+ */
+export function importProblems(file: ExportFile, properties: readonly PropertyDef[], tables: readonly TableName[]): string[] {
+  // A task in the Trash comes back with the file too, so every task row is checked; other tables' deleted rows aren't read.
+  const rows = (table: TableName) => ((file.tables[table] ?? []) as Row[]).filter((r) => table === 'task' || isLiveRow(table, r));
+  const titles = new Map(((file.tables.task ?? []) as Row[]).map((r) => [String(r.id), String(r.title ?? '')]));
+  const defs = new Map<string, PropertyDef>(properties.map((p) => [p.id, p]));
+  // A definition whose type isn't one is reported by its own check; no value is checked against it.
+  for (const r of rows('property_def').filter((d) => propertyTypeProblem(d.type) === null)) {
+    const options = readJson(r, 'options');
+    defs.set(String(r.id), { id: String(r.id), key: String(r.key), name: String(r.name), type: r.type as PropertyDef['type'], options: 'value' in options ? ((options.value ?? []) as PropertyDef['options']) : [] } as PropertyDef);
+  }
+  const view: FileView = { rows, title: (id) => titles.get(String(id)) ?? 'a task', property: (id) => defs.get(String(id)) };
+  return tables.flatMap((table) => rows(table).flatMap((r) => CHECKS[table]?.(r, view) ?? []));
+}
+
+/** [EXP-09] What a refused import says: how many problems, the first few, and that nothing was imported. */
+export function refusalText(problems: readonly string[]): string {
+  const named = problems.slice(0, NAMED).join(' ');
+  const more = problems.length > NAMED ? ` And ${plural(problems.length - NAMED, 'more problem', 'more problems')}.` : '';
+  return `This file can’t be imported: it has ${plural(problems.length, 'problem', 'problems')}. ${named}${more} Nothing was imported.`;
+}

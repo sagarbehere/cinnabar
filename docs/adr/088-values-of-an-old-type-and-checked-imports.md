@@ -86,6 +86,13 @@ Decision 1, built 2026-10-12:
 - *Deterministic, part of `maintenance()`, no toast:* the report's `oldTypeValues`; the signature `repair-outside-maintenance` names it.
 - Tests: `packages/core/src/repairs/old-type-values.test.ts` (each form change, setting aside, the unknown option, a second pass finding nothing; also on Evolu), `tests/sync/old-type.test.ts` (the race on two replicas, both repairing at once: the same rows).
 
+Decision 2, built 2026-10-12:
+- *Every row through the check of its write, from that check's owner:* each write's check became a function that returns the problem, which the write throws and the import collects: `taskFieldProblem`, `storedTagProblem`, `valueProblem` (`packages/core/src/tasks.ts`), `propertyDefProblem` (`operations/properties.ts`, with `propertyTypeProblem` and the new `PROPERTY_TYPES` in `packages/filter/src/fields.ts`), `viewShapeProblem` and `groupNameProblem` (`operations/views.ts`), `settingProblem` (`operations/settings.ts`); `importProblems` (`packages/core/src/operations/import-checks.ts`) asks them of every live row, and of every task row (the Trash comes back too), and checks that every stored JSON column parses.
+- *A file with any problem writes nothing:* `importData` asks before its first write and throws `refusalText` (the count, the first three, "Nothing was imported.").
+- *Corrected while building, following accepted decisions:* a view is checked for its name and layout only, not `viewProblems`: a view that refers to something gone is kept and shown as needing repair ([PROP-18]), so the account's own export may hold one; and a select's or multi-select's string naming no option goes through (ADR 087 decision 5). Two properties with one key go through too ([DATA-39] repairs them).
+- *Found while building, the same class:* `createProperty` checked neither the name nor the type (the agent could make a property of a type no reader knows); it now asks `propertyDefProblem`, and the type change `propertyTypeProblem`.
+- Tests: `packages/core/src/operations/import-checks.test.ts` (each refused rule names its row and imports nothing; a task in the Trash; what readers tolerate; the message; creation's checks).
+
 ## Sync impact
 
 Decision 1 writes, signed `repair`, values every device computes alike from the same rows; two devices repairing at once write the same values and rows. Decision 2 writes nothing new (a refused file writes nothing).

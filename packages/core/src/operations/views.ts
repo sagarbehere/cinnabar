@@ -1,6 +1,7 @@
 // Domain operations on views and sidebar groups, addressed by id (ADR 077). Each runs inside the
 // caller's transaction, so a command stays one undo step. What a view may be is checked here for
-// every writer: the app's editor, the agent and an import all pass through `checkView`.
+// every writer: the app's editor and the agent pass through `checkView`, and an import through
+// `viewShapeProblem` (`import-checks.ts`).
 import { CoreError, type CoreContext } from '../context';
 import { notDeleted, taskIs } from '../lifecycle';
 import { seedKeys } from '../ordering';
@@ -9,12 +10,25 @@ import type { Tx } from '../tx';
 import { BUILTIN_VIEWS, builtinViewRow, getView, layoutProblem, nextSidebarGroupOrder, nextViewOrder, seedFilter, seedSettings, viewProblems, type ViewInput } from '../views';
 import { builtinViewId } from '../ids';
 
-function checkView(schema: Schema, v: ViewInput): void {
-  if (!v.name.trim()) throw new CoreError('A view needs a name.');
+/**
+ * What a view's name and layout need, or null ([VIEW-06], [VIEW-07]): every write of a view asks it, and
+ * an import of every view in the file ([EXP-09], ADR 088). Its rules and fields are `viewProblems`'s:
+ * a view that refers to something gone is kept and shown as needing repair ([PROP-18]), so an import
+ * doesn't refuse it.
+ */
+export function viewShapeProblem(v: { name: string; layout?: string | undefined; layout_opts?: Record<string, unknown> | undefined }): string | null {
+  if (!v.name.trim()) return 'A view needs a name.';
   const layout = v.layout ?? 'list';
-  if (layout !== 'list') throw new CoreError('Only the list layout is available for now; board and calendar come later.'); // [VIEW-07]
-  const problem = layoutProblem(layout, v.layout_opts ?? {}); // [VIEW-06]
-  if (problem) throw new CoreError(problem);
+  if (layout !== 'list') return 'Only the list layout is available for now; board and calendar come later.';
+  return layoutProblem(layout, v.layout_opts ?? {});
+}
+
+/** What a sidebar group's name needs, or null: for creating one and for an import ([EXP-09]). */
+export const groupNameProblem = (name: string): string | null => (name.trim() ? null : 'A group needs a name.');
+
+function checkView(schema: Schema, v: ViewInput): void {
+  const shape = viewShapeProblem(v);
+  if (shape) throw new CoreError(shape);
   const problems = viewProblems(schema, {
     filter: v.filter, sort: v.sort ?? { kind: 'manual' }, group_by: v.group_by ?? null, chip_props: v.chip_props ?? [], drop_rules: v.drop_rules ?? [],
   });
@@ -107,7 +121,8 @@ export async function restoreBuiltinViews(tx: Tx, ctx: CoreContext): Promise<num
 
 /** A sidebar group, last in the sidebar. */
 export async function createSidebarGroup(tx: Tx, ctx: CoreContext, input: { name: string }): Promise<string> {
-  if (!input.name.trim()) throw new CoreError('A group needs a name.');
+  const problem = groupNameProblem(input.name);
+  if (problem) throw new CoreError(problem);
   const id = ctx.ids();
   return tx.insert('sidebar_group', { name: input.name.trim(), order_key: await nextSidebarGroupOrder(ctx, id) }, id);
 }

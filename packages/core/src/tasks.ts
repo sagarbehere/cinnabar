@@ -1,5 +1,5 @@
 // Task mutations. Each writes into a Tx so a command can combine several into one undo step.
-import { isFlagField, isIsoDate, literalProblem, normalizeTag, STATUS_VALUES, tagProblem, type DateField, type FlagField } from '@cinnabar/filter';
+import { DATE_FIELDS, isFlagField, isIsoDate, literalProblem, normalizeTag, STATUS_VALUES, tagProblem, type FlagField } from '@cinnabar/filter';
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
 import { taskPropId, taskTagId } from './ids';
@@ -12,8 +12,10 @@ import { Tx, type ChangeSet } from './tx';
 
 export type Status = (typeof STATUS_VALUES)[number];
 
+/** The task's own fields a patch writes, each checked by `taskFieldProblem`. */
+export const TASK_FIELDS = ['title', 'notes', 'status', ...DATE_FIELDS, 'do_time'] as const;
 /** The task columns `updateTaskTx` writes. */
-export type TaskField = 'title' | 'notes' | 'status' | DateField | 'do_time';
+export type TaskField = (typeof TASK_FIELDS)[number];
 export type TaskPatch = Partial<Record<TaskField, string | null>>;
 
 export interface NewTask extends TaskPatch {
@@ -32,36 +34,49 @@ export interface NewTask extends TaskPatch {
 // ---------------------------------------------------------------------------
 // Validation ([DATA-02], [DATA-05], [DATA-06], [DATA-08], [DATA-10])
 
+/**
+ * What a task field's value needs, or null when it can hold it ([DATA-05], [DATA-10]): the one check of
+ * each field, for every write and for an import ([EXP-09], ADR 088). `v` is the value as stored.
+ */
+export function taskFieldProblem(field: TaskField, v: string | null): string | null {
+  switch (field) {
+    case 'title':
+      return !v || !v.trim() ? 'A task needs a title.' : null;
+    case 'status':
+      return !v || !(STATUS_VALUES as readonly string[]).includes(v) ? 'Status must be open or done.' : null;
+    case 'do_date':
+    case 'due_date':
+    case 'deadline':
+      return v !== null && !isIsoDate(v) ? `${field} must be a date in YYYY-MM-DD form.` : null;
+    case 'do_time':
+      return v !== null && literalProblem('time', v) ? `The do time needs ${literalProblem('time', v)}.` : null;
+    case 'notes':
+      return null;
+  }
+}
+
 function validatePatch(patch: TaskPatch): Row {
   const out: Row = {};
-  for (const [field, raw] of Object.entries(patch) as [TaskField, string | null | undefined][]) {
+  for (const field of TASK_FIELDS) {
+    const raw = patch[field];
     if (raw === undefined) continue;
     const v = typeof raw === 'string' ? raw : null;
-    switch (field) {
-      case 'title':
-        if (!v || !v.trim()) throw new CoreError('A task needs a title.');
-        out.title = v.trim();
-        break;
-      case 'status':
-        if (!v || !(STATUS_VALUES as readonly string[]).includes(v)) throw new CoreError('Status must be open or done.');
-        out.status = v;
-        break;
-      case 'do_date':
-      case 'due_date':
-      case 'deadline':
-        if (v !== null && !isIsoDate(v)) throw new CoreError(`${field} must be a date in YYYY-MM-DD form.`);
-        out[field] = v;
-        break;
-      case 'do_time':
-        if (v !== null && literalProblem('time', v)) throw new CoreError(`The do time needs ${literalProblem('time', v)}.`);
-        out.do_time = v;
-        break;
-      case 'notes':
-        out.notes = v;
-        break;
-    }
+    const problem = taskFieldProblem(field, v);
+    if (problem) throw new CoreError(problem);
+    out[field] = field === 'title' ? (v as string).trim() : v;
   }
   return out;
+}
+
+/**
+ * What a stored tag needs, or null ([DATA-08], [DATA-38]): normalised, and one word. An import asks it
+ * of every tag in the file ([EXP-09], ADR 088).
+ */
+export function storedTagProblem(tag: string): string | null {
+  if (!normalizeTag(tag)) return 'A tag can’t be empty.';
+  if (normalizeTag(tag) !== tag) return `A tag is stored lowercase, without “#” (“${normalizeTag(tag)}”).`;
+  const problem = tagProblem(tag);
+  return problem ? `A tag can’t contain ${problem}.` : null;
 }
 
 /** [DATA-08] "#Work" → "work" (filter's `normalizeTag`), refusing a tag with nothing left. */
@@ -154,13 +169,22 @@ export async function setTagsTx(tx: Tx, ctx: CoreContext, taskId: string, tags: 
   await touch(tx, ctx, taskId);
 }
 
+/**
+ * What a value of `p` needs, or null when it is one ([FILT-17], [DATA-12]: one rule per type, shared with
+ * filters through `literalProblem`; a multi-select is a list of them). Every write asks it, and an import
+ * of every value in the file ([EXP-09]).
+ */
+export function valueProblem(p: Pick<PropertyDef, 'name' | 'type' | 'options'>, value: unknown): string | null {
+  const multi = p.type === 'multi_select';
+  if (multi && !Array.isArray(value)) return `${p.name} needs a list of its options.`;
+  const problem = (multi ? (value as unknown[]) : [value]).map((v) => literalProblem(p.type, v, p.options)).find((x) => x !== null);
+  return problem ? `${p.name} needs ${problem}.` : null;
+}
+
 function encodePropertyValue(p: PropertyDef, value: unknown): SqlValue {
   if (value === null || value === undefined) return null;
-  // [FILT-17] [DATA-12] one rule per type, shared with filters (`literalProblem`); a multi-select is a list of them.
-  const multi = p.type === 'multi_select';
-  if (multi && !Array.isArray(value)) throw new CoreError(`${p.name} needs a list of its options.`);
-  const problem = (multi ? (value as unknown[]) : [value]).map((v) => literalProblem(p.type, v, p.options)).find((x) => x !== null);
-  if (problem) throw new CoreError(`${p.name} needs ${problem}.`);
+  const problem = valueProblem(p, value);
+  if (problem) throw new CoreError(problem);
   return JSON.stringify(value);
 }
 

@@ -10,13 +10,21 @@ export interface SelectOption {
   label: string;
 }
 
+/** The types a custom property can have (`docs/spec/properties.md`, "Types"): the one list, which writes and imports check against. */
+export const PROPERTY_TYPES = ['text', 'long_text', 'url', 'number', 'duration', 'date', 'boolean', 'select', 'multi_select'] as const satisfies readonly FieldType[];
+export type PropertyType = (typeof PROPERTY_TYPES)[number];
+
+/** What a property's type needs, or null when it is one of `PROPERTY_TYPES`. */
+export const propertyTypeProblem = (type: unknown): string | null =>
+  (PROPERTY_TYPES as readonly unknown[]).includes(type) ? null : `“${String(type)}” isn’t a property type.`;
+
 /** What the filter package needs to know about a custom property. */
 export interface FilterProperty {
   id: string;
   key: string;
   /** The name people see (e.g. "Waiting on"); filters use the key. */
   name?: string;
-  type: Exclude<FieldType, 'time' | 'timestamp' | 'tags' | 'status' | 'parent'>;
+  type: PropertyType;
   options?: readonly SelectOption[];
 }
 

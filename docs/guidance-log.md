@@ -17,6 +17,16 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-12: ADR 088 decision 2, imports through core's checks ([EXP-09])
+
+- **Issue:** measured before building (ADR 088's second table): an import wrote every row as it was, so a value that isn't JSON stopped every task query, and an empty title, a week start of 9 or a two-word tag went in unchecked. Building it found two more things: the checks lived inside the writes as `throw`s (`validatePatch`, `encodePropertyValue`, `checkView`, `setWeekStart`…), so an import couldn't ask them without catching errors; and `createProperty` checked neither the name nor the type (the agent could make a property of a type no reader knows, and `literalProblem` would then crash on it). Also, `checkView`'s comment said an import passes through it, which was never true.
+  - **Class:** a rule kept as a side effect of one write path instead of as a question any path can ask (R-51's "rules checked only by the writer", inside core this time); and a missing check on one write of a concept whose other writes check it.
+  - **Guidance change:** each write's check is a function that returns the problem (`taskFieldProblem`, `storedTagProblem`, `valueProblem`, `propertyDefProblem`, `viewShapeProblem`, `groupNameProblem`, `settingProblem`), which the write throws and the import collects; `PROPERTY_TYPES` is the one list of property types. The ADR's two corrections, from decisions already accepted: a view that needs repair and an unknown option go through, since readers keep them (an account's own export may hold them). Habit: when a check is needed outside the write that has it, extract it as a question, and look at every write of that concept for the same check.
+- **Issue:** my extraction of `taskFieldProblem` first made `validatePatch` write every key of the patch it was given, `tags` and `props` included (the old `switch` ignored keys that aren't task fields); the new tests failed with "Unknown column task.tags", before any commit.
+  - **Class:** a refactor that turned an implicit filter (a `switch` without a default) into "every key", without listing what the old code let fall through.
+  - **Guidance change:** `TASK_FIELDS` is the one list of a task's own fields (built on `DATE_FIELDS`), which `validatePatch` and the import iterate. Habit: when replacing a `switch`, list the inputs that matched no case.
+- **Commit:** this unit's commit (ADR 088 decision 2).
+
 ## 2026-10-12: the flaky [UI-46] test: keys typed right after F ran on the list
 
 - **Issue:** the full run of `9b5a4f6` failed `complete.spec.ts:65` in Chromium, twice in a row (30 s, then 8.6 s). Read from its kept trace before guessing: the test pressed `F` and typed `do <= today` within 10 ms; the last frame shows the quick filter holding only `y` and another row selected, so the other letters had run as list shortcuts. The queue was busy after the checkbox's completion, so `F` waited its turn and the letters were queued behind it; at their turn the filter was open but its field could still lack the focus (it focuses when the bar mounts), so `d` and the rest ran on the task. A fast typist hits the same. Not a repair loop: the console had no repair warnings.

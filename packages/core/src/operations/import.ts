@@ -5,7 +5,9 @@ import { EXPORT_FORMAT, LEGACY_EXPORT_FORMATS } from '../app-info';
 import { CoreError, type CoreContext } from '../context';
 import { SYNCED_TABLES, type ExportFile, type ImportResult } from '../export';
 import { creationUndone, isLiveRow, revivedCreation, taskIs } from '../lifecycle';
+import { loadProperties } from '../query';
 import type { Tx } from '../tx';
+import { importProblems, refusalText } from './import-checks';
 
 /** When a row last changed, by the storage's own columns (ADR 057). */
 const stamp = (ctx: CoreContext, r: Row) => String(r[ctx.storage.columns.changed] ?? r[ctx.storage.columns.created] ?? '');
@@ -80,6 +82,9 @@ async function importTable(tx: Tx, ctx: CoreContext, part: { table: TableName; r
 export async function importData(tx: Tx, ctx: CoreContext, input: { file: unknown; mode: Mode }): Promise<ImportResult> {
   const { mode } = input;
   const data = exportFile(input.file);
+  // [EXP-09] Every row through core's checks first; a file with any problem writes nothing (ADR 088).
+  const problems = importProblems(data, await loadProperties(ctx), SYNCED_TABLES);
+  if (problems.length) throw new CoreError(refusalText(problems));
   if (mode === 'empty') {
     const [row] = await ctx.storage.query<{ n: number }>({ sql: `SELECT count(*) AS n FROM task WHERE ${taskIs('live')}`, params: [] });
     if ((row?.n ?? 0) > 0) throw new CoreError('This account already has tasks; use merge instead.');
