@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { movingBlock } from './ordering';
 import { descendantIds, queryTasks } from './query';
 import { deleteTaskTx, inTx, listTrash, moveTaskTx, trashedBranch } from './tasks';
+import { trashed } from './lifecycle';
 import { createTestCore, readTask, type TestCore } from './testing';
+import { MAX_DEPTH } from './tree';
 
 /** Writes a parent as a synced change would, bypassing core's own checks. */
 const synced = (t: TestCore, id: string, parent_id: string) => t.storage.mutate([{ type: 'update', table: 'task', id, values: { parent_id } }]);
@@ -10,6 +12,27 @@ const synced = (t: TestCore, id: string, parent_id: string) => t.storage.mutate(
 // Walks of the stored tree (R-09): each ends on a parent cycle that sync made, before maintenance() repairs it.
 
 describe('walking the task tree', () => {
+  it('[TREE-08] [FILT-13] the schema’s ancestors are tasks_v’s: none in or below a synced cycle or past MAX_DEPTH, none above a parent that is gone (R-09c)', async () => {
+    const t = createTestCore();
+    const x = await t.task({ title: 'X' });
+    const a = await t.task({ title: 'A', parentId: x });
+    const b = await t.task({ title: 'B', parentId: a });
+    await t.task({ title: 'C', parentId: b });
+    await synced(t, a, b); // A ⇄ B, with C below the loop
+    const gone = await t.task({ title: 'Gone' });
+    await t.task({ title: 'Orphan', parentId: gone });
+    await t.storage.mutate([{ type: 'update', table: 'task', id: gone, values: trashed('2026-09-27T10:00:00.000Z') }]); // the parent alone, as sync can (Q32)
+    let deep = await t.task({ title: 'Level 0' });
+    for (let i = 1; i <= MAX_DEPTH + 1; i++) deep = await t.task({ title: `Level ${i}`, parentId: deep });
+    const schema = await t.schema();
+    const rows = await queryTasks(t.ctx, schema);
+    const differ = rows.filter((r) => JSON.stringify(r.ancestor_ids ?? null) !== JSON.stringify(schema.invert.ancestorIdsOf(r.id) ?? null));
+    expect(differ.map((r) => r.title)).toEqual([]);
+    // Each case is really there: tasks_v gives these no ancestors, and the orphan none above it.
+    expect(rows.filter((r) => r.ancestor_ids == null).map((r) => r.title).sort()).toEqual(['A', 'B', 'C', `Level ${MAX_DEPTH + 1}`]);
+    expect(rows.find((r) => r.title === 'Orphan')?.ancestor_ids).toEqual([]);
+  });
+
   it('[TREE-08] down and up through a synced cycle, the walks end and name each task once', async () => {
     const t = createTestCore();
     const x = await t.task({ title: 'X' });

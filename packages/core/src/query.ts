@@ -9,7 +9,7 @@ import { lifecycleOf, notDeleted, taskIs } from './lifecycle';
 import { compareOrder } from './ordering';
 import { inheritedFields, weekStart } from './settings';
 import { tasksViewCtes } from './tasks-view';
-import { walkDown } from './tree';
+import { ancestorsOf, walkDown } from './tree';
 
 export interface SelectOptionDef {
   id: string;
@@ -80,13 +80,12 @@ export async function loadSchema(ctx: CoreContext): Promise<Schema> {
   const checked = all.map((p) => ({ p, problem: keyProblem(p.key) }));
   const properties = checked.flatMap(({ p, problem }) => (problem ? [] : [p]));
   const flagged = checked.flatMap(({ p, problem }) => (problem ? [{ ...p, problem }] : []));
-  const titles = (await ctx.storage.query({ sql: `SELECT id, title FROM task WHERE ${taskIs('live')}`, params: [] })) as {
-    id: string;
-    title: string;
-  }[];
+  // One scan of every task row (R-09c): the states read every row, titles and ancestors the live ones.
+  const rows = await ctx.storage.query<TaskScan>({ sql: 'SELECT id, title, parent_id, status, isDeleted, purged_at FROM task', params: [] });
+  const live = rows.filter((t) => lifecycleOf(t) === 'live');
   const byTitle = new Map<string, string[]>();
   const titleOf = new Map<string, string>();
-  for (const t of titles) {
+  for (const t of live) {
     titleOf.set(t.id, t.title);
     byTitle.set(t.title, [...(byTitle.get(t.title) ?? []), t.id]);
   }
@@ -95,11 +94,9 @@ export async function loadSchema(ctx: CoreContext): Promise<Schema> {
     tasks: { idsByTitle: (t) => byTitle.get(t) ?? [], titleOf: (id) => titleOf.get(id) },
   };
   const compile: CompileContext = { ...filter, today: ctx.clock.today(), weekStart: await weekStart(ctx), dayStart: ctx.clock.dayStart };
-  const ancestors = await ancestorMap(ctx);
+  const ancestors = ancestorsOf(live);
   const states = new Map(
-    ((await ctx.storage.query({ sql: 'SELECT id, title, status, isDeleted, purged_at FROM task', params: [] })) as {
-      id: string; title: string; status: string; isDeleted: number | null; purged_at: string | null;
-    }[]).map((t) => {
+    rows.map((t) => {
       const lifecycle = lifecycleOf(t);
       return [t.id, { title: t.title, state: (lifecycle !== 'live' ? lifecycle : t.status === 'done' ? 'done' : 'open') as TaskState }];
     }),
@@ -110,26 +107,8 @@ export async function loadSchema(ctx: CoreContext): Promise<Schema> {
   };
 }
 
-async function ancestorMap(ctx: CoreContext): Promise<Map<string, string[]>> {
-  const parents = (await ctx.storage.query({ sql: `SELECT id, parent_id FROM task WHERE ${taskIs('live')}`, params: [] })) as {
-    id: string;
-    parent_id: string | null;
-  }[];
-  const parentOf = new Map(parents.map((p) => [p.id, p.parent_id]));
-  const result = new Map<string, string[]>();
-  for (const { id } of parents) {
-    const chain: string[] = [];
-    const seen = new Set([id]);
-    let p = parentOf.get(id) ?? null;
-    while (p !== null && parentOf.has(p) && !seen.has(p)) {
-      chain.push(p);
-      seen.add(p);
-      p = parentOf.get(p) ?? null;
-    }
-    result.set(id, chain);
-  }
-  return result;
-}
+/** What `loadSchema` reads of each task row. */
+type TaskScan = { id: string; title: string; parent_id: string | null; status: string; isDeleted: number | null; purged_at: string | null };
 
 /** Every live property in Settings order, flagged ones included ([PROP-22]): for what must be unique ([DATA-11]), a rename, and Settings. */
 export const allProperties = (schema: Schema): (PropertyDef & { problem?: string })[] =>

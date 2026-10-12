@@ -17,6 +17,16 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-12: R-09c, the schema's ancestors were a second copy of tasks_v's
+
+- **Issue:** measuring R-09c (one scan of `task` in `loadSchema`) on the fixture with a synced cycle: `ancestorMap`, the schema's ancestors for drop rules, the editor's branch check and a moving block's tops, gave ancestors to the 2 tasks in the loop and the 6 below it, where `tasks_v.ancestor_ids` (what the evaluator and `under:` read since R-09a) gives none; and it had no depth limit. R-09's own evidence named it ("recomputes `ancestor_ids`"), and R-09a and b left it because it was in JS, not SQL.
+  - **Class:** R-09a's, one fact computed twice that agrees on good data and parts on data sync can make; and a guard (`tree-walk`) that sees only one language's spelling of the class, so a walk written in code stayed unseen (the "a guard narrower than its class" entries).
+  - **Guidance change:** `ancestorsOf` in `tree.ts` is `tasks_v`'s rule in code (to a top, at most `MAX_DEPTH`, none in or below a loop), built from `loadSchema`'s one scan, and `tree.test.ts` holds it equal to `tasks_v` on a cycle, an orphan and a chain past `MAX_DEPTH`. Habit: when a class is named in SQL, search for it in code too (here a `while` up `parentOf`), and when a rule must exist in both, keep the two side by side in the owner with a test of their agreement (the ADR 087 unit d entry's habit).
+- **Issue:** while the full run of `789293e` was going, I ran one unit test with `npx vitest` (about a second), against the session's rule to only edit and read meanwhile; ADR 085's wait covers `npm test`, not `npx vitest`.
+  - **Class:** the known one (the 2026-10-12 entry "a full run failed because I loaded the machine during it"): a direct command the lock doesn't hold back.
+  - **Guidance change:** none to the rules; the run is the check (its timing and SLOWER lines get read). Habit kept, said again: during a full run, nothing that runs tests, `npx` included.
+- **Commit:** this unit's commit (R-09c).
+
 ## 2026-10-12: the flaky [CMD-06] keyboard test read the cursor before its keys had run
 
 - **Issue:** the full run of `9c7a2ee` failed `keyboard.spec.ts` ("create, nest, complete…") once in WebKit: the cursor ended on "Send invoice", not "Collect screenshots". Read from the trace before guessing: `arrowTo` pressed `↓` 60 times in 0.8 s, reading the cursor between presses. Keys run at their turn on the app's queue (ADR 055), so every read saw the cursor short of the task while the presses already sent carried it past. Reproduced at will by holding the queue while the old helper ran (same wrong row); the fixed helper passes the same probe, and the test passed 20 of 20 in both browsers.
