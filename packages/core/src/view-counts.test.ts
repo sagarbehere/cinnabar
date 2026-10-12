@@ -3,7 +3,7 @@ import { paletteTasks } from './query';
 import { createTestCore, type TestCore } from './testing';
 import { inTx, deleteTaskTx } from './tasks';
 import { viewCounts } from './view-counts';
-import { seedNewAccount, getView, loadViews } from './views';
+import { seedNewAccount, getView, loadViews, viewNeedsRepair } from './views';
 import { builtinViewId } from './ids';
 
 let t: TestCore;
@@ -28,6 +28,15 @@ describe('view counts', () => {
     const broken = { ...inbox, id: 'broken', filter: { field: 'gone', op: 'eq' as const, value: 'x' } };
     const counts = await viewCounts(t.ctx, await t.schema(), [inbox, broken]);
     expect(counts).toEqual({ [inbox.id]: 1 });
+  });
+
+  it('[PROP-18] [FILT-18] a stored view whose SQL SQLite would refuse needs repair and runs no query; the others keep their counts (ADR 094)', async () => {
+    await t.task({ title: 'Captured', inbox: true });
+    const inbox = await getView(t.ctx, builtinViewId(t.ctx, 'inbox'));
+    const broken = { ...inbox, id: 'broken', filter: { sql: 'title = 1 +' } }; // as sync or an older import could store it
+    const schema = await t.schema();
+    expect(viewNeedsRepair(schema, broken)).toBe(true);
+    expect(await viewCounts(t.ctx, schema, [inbox, broken])).toEqual({ [inbox.id]: 1 });
   });
 
   it('counts nothing when given no views', async () => {

@@ -167,14 +167,15 @@ describe('raw SQL fragments against tasks_v', () => {
     "lower(title) GLOB '*todo*' OR instr(title, '?') > 0",
     'CAST(estimate AS INTEGER) BETWEEN 10 AND 100',
     'CASE WHEN status = \'open\' THEN 1 ELSE 0 END = 1',
-    "json_array_length(tags) > 1 AND abs(points) IS NOT NULL",
+    'json_array_length(tags) > 1 AND max(points, -points) IS NOT NULL',
   ];
   const rejected: [string, RegExp][] = [
     ['nonsense_column > 1', /Unknown column "nonsense_column"/],
     ['regexp(title, \'x\')', /Unknown SQL function "regexp"/],
     ['"no such" = 1', /Unknown column "no such"/],
-    ['EXISTS (SELECT 1 FROM task)', /Unknown column "task"/],
+    ['EXISTS (SELECT 1 FROM task)', /After FROM, use tasks_v, json_each\(…\) or json_tree\(…\)/],
     ['WITH x AS (SELECT 1) SELECT 1', /WITH/],
+    ['abs(points) > 1', /abs\(\) can fail on the largest numbers/], // ADR 094: it can fail while the query runs
   ];
 
   it('[FILT-19] :today and the other named dates become bound dates, resolved at compile time', () => {

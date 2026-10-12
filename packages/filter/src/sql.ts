@@ -98,7 +98,7 @@ export function scanSql(sql: string): SqlToken[] {
 }
 
 /** SQL's own words: a bare one is never a column ([FILT-18]); quote a column named like one. */
-const SQL_KEYWORDS: ReadonlySet<string> = new Set([
+export const SQL_KEYWORDS: ReadonlySet<string> = new Set([
   'and', 'or', 'not', 'null', 'is', 'in', 'like', 'glob', 'between', 'case', 'when', 'then', 'else', 'end', 'exists',
   'select', 'from', 'where', 'as', 'distinct', 'escape', 'collate', 'cast', 'true', 'false', 'group', 'by', 'having',
   'order', 'asc', 'desc', 'limit', 'offset', 'join', 'on', 'left', 'inner', 'cross', 'using', 'union', 'all', 'intersect',
@@ -107,7 +107,7 @@ const SQL_KEYWORDS: ReadonlySet<string> = new Set([
 ]);
 
 /** A name a fragment uses: a column, or a function when called; `at` is its token's index. */
-export interface SqlName {
+interface SqlName {
   name: string;
   quoted: boolean;
   isCall: boolean;
@@ -122,7 +122,7 @@ function calls(tokens: readonly SqlToken[], i: number): boolean {
 }
 
 /** [FILT-18] The names a fragment uses (not bare keywords, not the aliases it declares with AS), and those aliases, lower-cased. */
-export function sqlNames(tokens: readonly SqlToken[]): { names: SqlName[]; aliases: Set<string> } {
+function sqlNames(tokens: readonly SqlToken[]): { names: SqlName[]; aliases: Set<string> } {
   const aliases = new Set<string>();
   const names: SqlName[] = [];
   let previousWord = '';

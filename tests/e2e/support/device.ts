@@ -36,3 +36,15 @@ export async function storageFault(page: Page, kind: 'needs-newer-version' | 'ot
 export async function storedTask(page: Page, title: string): Promise<StoredTask | null> {
   return page.evaluate((t) => (window as unknown as { __reads: { storedTask(t: string): Promise<StoredTask | null> } }).__reads.storedTask(t), title);
 }
+
+/**
+ * ADR 094: the functions the app's own SQLite (Evolu's build) has, with how many arguments each takes
+ * (`narg` below 0: any number). Read from `pragma_function_list`, a query that can't fail.
+ */
+export async function sqliteFunctions(page: Page): Promise<{ name: string; narg: number }[]> {
+  return page.evaluate(() => {
+    type Storage = { query(q: unknown): Promise<{ name: string; narg: number }[]> };
+    const app = (window as unknown as { __cinnabar: { core: { storage: Storage } } }).__cinnabar;
+    return app.core.storage.query({ sql: 'SELECT name, narg FROM pragma_function_list', params: [] });
+  });
+}

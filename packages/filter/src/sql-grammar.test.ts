@@ -1,0 +1,110 @@
+import { describe, expect, it } from 'vitest';
+import { tasksViewColumns } from './fields';
+import { isJsonPath } from './sql-functions';
+import { schema } from './testing';
+import { checkReadOnlySql } from './validate';
+
+const check = (sql: string) => checkReadOnlySql(sql, tasksViewColumns(schema));
+
+describe('which raw SQL fragments SQLite will run (ADR 094)', () => {
+  it('[FILT-11] [FILT-18] accepts the expressions of the filter help and common SQL', () => {
+    for (const ok of [
+      'length(title) > 40',
+      "do_date <= date(:today, '+3 days')",
+      'open_child_count >= 3',
+      "EXISTS (SELECT 1 FROM json_each(tags) WHERE value LIKE 'call%')",
+      "EXISTS (SELECT * FROM json_each(tags) AS t WHERE t.value = 'work')",
+      "(SELECT count(*) FROM json_each(tags)) >= 2",
+      "(SELECT group_concat(value, ', ') FROM json_each(tags)) LIKE '%a%'",
+      'tasks_v.estimate IN (15, 30, 60) AND NOT (depth BETWEEN 1 AND 2)',
+      "title NOT LIKE '%x\\%%' ESCAPE '\\' AND title COLLATE NOCASE = 'a'",
+      "CASE WHEN status = 'open' THEN 1 WHEN status = 'done' THEN 2 ELSE 0 END = 1",
+      "CASE status WHEN 'open' THEN 1 END IS NOT NULL",
+      'CAST(estimate AS INTEGER) % 2 = 0 OR -estimate < ~1',
+      "json_extract(tags, '$[0]') = 'work' AND json_type(ancestor_ids) = 'array'",
+      "estimate ISNULL OR estimate NOTNULL OR estimate NOT NULL OR estimate IS NULL",
+      "title || ' ' || coalesce(notes, '') <> ''",
+      'id IN (SELECT parent_id FROM tasks_v AS p WHERE p.depth > 0)',
+      'max(estimate, 1) > min(depth, 2)',
+      '(SELECT total(length(value)) FROM json_each(tags) GROUP BY type HAVING count(*) > 1 ORDER BY count(*) DESC LIMIT 1) > 3',
+    ]) {
+      expect(check(ok), ok).toBeNull();
+    }
+  });
+
+  it('[FILT-11] refuses what SQLite can’t read, with where', () => {
+    const cases: [string, RegExp][] = [
+      ['title = 1 +', /ends too soon/],
+      ['title GLOB', /ends too soon/],
+      ['estimate = = 1', /near “=”/],
+      ['(estimate, depth) = (1, 2)', /near “,”/],
+      ['1e5 < estimate', /Write numbers as 12 or 1\.5/], // before any name
+      ['estimate < 0x10', /Write numbers as 12 or 1\.5/],
+      ['estimate ! 1', /“!” can’t be read here/],
+      ['estimate IS NOT DISTINCT FROM 1', /near “distinct”/],
+      ['title MATCH \'x\'', /near “match”/],
+      ['CAST(estimate AS DECIMAL) > 1', /near “decimal”/],
+      ['select', /near “select”/],
+    ];
+    for (const [sql, message] of cases) expect(check(sql), sql).toMatch(message);
+  });
+
+  it('[FILT-18] refuses a call SQLite would refuse: unknown, wrong arity, an aggregate in the wrong place, DISTINCT outside one', () => {
+    const cases: [string, RegExp][] = [
+      ['length() > 1', /Wrong number of arguments for length\(\): it takes 1\./],
+      ["replace(title, 'a') = 'b'", /Wrong number of arguments for replace\(\): it takes 3\./],
+      ['coalesce(title) = 1', /it takes at least 2\./],
+      ['round(1, 2, 3) = 1', /it takes 1 to 2\./],
+      ['count(*) > 1', /count\(\) adds up rows: use it inside \(SELECT …\)/],
+      ['max(estimate) > 1', /max\(\) adds up rows/],
+      ['(SELECT count(estimate) FROM json_each(tags)) > 1', /count\(\) must read a column of its own FROM/],
+      ['(SELECT value FROM json_each(tags) WHERE count(*) > 1) = 1', /count\(\) adds up rows/],
+      ['(SELECT count(count(*)) FROM json_each(tags)) > 1', /count\(\) adds up rows/],
+      ['lower(DISTINCT title) = \'a\'', /DISTINCT goes only in an aggregate/],
+      ['json_each(tags) = 1', /json_each\(\) can only follow FROM/],
+    ];
+    for (const [sql, message] of cases) expect(check(sql), sql).toMatch(message);
+  });
+
+  it('[FILT-18] refuses what can fail while the query runs: a function that can, JSON from a column that may not hold it, a bad path, a pattern or escape that isn’t text', () => {
+    const cases: [string, RegExp][] = [
+      ['abs(estimate) > 1', /abs\(\) can fail on the largest numbers; use max\(x, -x\)/],
+      ['(SELECT sum(length(value)) FROM json_each(tags)) > 1', /sum\(\) can fail on the largest numbers; use total\(\)/],
+      ['json(notes) IS NULL', /json\(\) fails on text that isn’t JSON/],
+      ["json_extract(title, '$.a') = 1", /json_extract\(\) needs a column that holds JSON, such as tags/],
+      ["json_extract(tags, 'nope') = 1", /JSON paths written as text/],
+      ["json_extract(tags, title) = 1", /JSON paths written as text/],
+      ['EXISTS (SELECT 1 FROM json_each(notes))', /json_each\(\) needs a column that holds JSON/],
+      ["EXISTS (SELECT 1 FROM json_each(tags) WHERE json_type(value) = 'x')", /needs a column that holds JSON/],
+      ['title LIKE notes', /Write the pattern as text/],
+      ["title LIKE '%a' ESCAPE 'ab'", /ESCAPE takes one character/],
+      ["title GLOB 'a' ESCAPE 'b'", /near “escape”/],
+      ["like(title, 'a') = 1", /Write the pattern as text/],
+      ['likelihood(estimate > 1, 0.5)', /likelihood\(\) isn’t allowed/],
+    ];
+    for (const [sql, message] of cases) expect(check(sql), sql).toMatch(message);
+  });
+
+  it('[FILT-18] refuses a (SELECT …) SQLite would refuse: a column out of scope, several columns as a value, a column number, two tables', () => {
+    const cases: [string, RegExp][] = [
+      ['value = 1', /There is no column “value” here/],
+      ['j.value = 1', /There is no column “j\.value” here/],
+      ['estimate.title = 1', /There is no column “estimate\.title” here/],
+      ['(SELECT value, key FROM json_each(tags)) = 1', /returns one column/],
+      ['(SELECT * FROM json_each(tags)) = 1', /Name the one column/],
+      ['EXISTS (SELECT *)', /Name the one column/],
+      ['(SELECT value FROM json_each(tags) ORDER BY 1) = 1', /not its number/],
+      ['(SELECT value FROM json_each(tags) LIMIT depth) = 1', /LIMIT and OFFSET take a number/],
+      ['(SELECT value FROM json_each(tags), tasks_v) = 1', /Use one table after FROM/],
+      ['(SELECT value FROM json_each(tags) JOIN tasks_v) = 1', /Use one table after FROM/],
+      ['(SELECT 1 FROM task) = 1', /After FROM, use tasks_v/],
+      ['(SELECT value FROM json_each(tags) HAVING count(*) > 1) = 1', /HAVING needs a GROUP BY/],
+    ];
+    for (const [sql, message] of cases) expect(check(sql), sql).toMatch(message);
+  });
+
+  it('[FILT-18] reads a JSON path only in its written forms', () => {
+    for (const p of ['$', '$.a', '$.a_1.b', '$[0]', '$[#]', '$[#-1]', '$."a b"', '$.a[2].b']) expect(isJsonPath(p), p).toBe(true);
+    for (const p of ['', 'a', '$.', '$[a]', '$[-1]', '$..a', ' $']) expect(isJsonPath(p), p).toBe(false);
+  });
+});

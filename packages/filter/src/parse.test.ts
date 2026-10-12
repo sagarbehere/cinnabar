@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { tasksViewColumns } from './fields';
 import { formatFilter } from './format';
 import { parseFilter } from './parse';
 import { schema } from './testing';
@@ -160,7 +161,7 @@ describe('raw SQL fragments', () => {
       "do_date <= date(:today, '+3 days')", // [FILT-19] a named relative date
       "title = ':not_a_date'", // inside quotes it's just text
     ]) {
-      expect(checkReadOnlySql(ok), ok).toBeNull();
+      expect(checkReadOnlySql(ok, tasksViewColumns(schema)), ok).toBeNull();
     }
   });
 
@@ -179,7 +180,7 @@ describe('raw SQL fragments', () => {
       ['PRAGMA writable_schema', /PRAGMA/],
       ['   ', /empty/],
     ];
-    for (const [sql, message] of cases) expect(checkReadOnlySql(sql), sql).toMatch(message);
+    for (const [sql, message] of cases) expect(checkReadOnlySql(sql, tasksViewColumns(schema)), sql).toMatch(message);
     const r = parseFilter('sql:"1; DROP TABLE task"', schema);
     expect(!r.ok && r.error.message).toMatch(/single expression/);
   });

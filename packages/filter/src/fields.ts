@@ -180,12 +180,15 @@ export const OPS_BY_TYPE: Readonly<Record<FieldType, readonly Op[]>> = {
 };
 
 /** Every column of tasks_v for this schema: what raw SQL fragments may reference ([FILT-18]). */
-export function tasksViewColumns(ctx: SchemaContext): ReadonlySet<string> {
-  return new Set([
+export function tasksViewColumns(ctx: SchemaContext): { columns: ReadonlySet<string>; json: ReadonlySet<string> } {
+  const columns = new Set([
     ...TASKS_V_COLUMNS,
     // [DATA-31] every property's own value and its source.
     ...ctx.properties.flatMap((p) => [p.key, `${p.key}__own`, `${p.key}__from`, ...(p.type === 'select' ? [`${p.key}__rank`] : [])]),
-  ]);
+  ].map((c) => c.toLowerCase()));
+  // ADR 094: the columns that always hold JSON (or nothing), the only ones a JSON function may read.
+  const json = new Set(['tags', 'ancestor_ids', ...ctx.properties.filter((p) => p.type === 'multi_select').flatMap((p) => [p.key, `${p.key}__own`])]);
+  return { columns, json };
 }
 
 export const isMultiValue = (t: FieldType) => t === 'tags' || t === 'multi_select';

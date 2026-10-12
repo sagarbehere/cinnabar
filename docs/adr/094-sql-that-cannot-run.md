@@ -40,9 +40,19 @@ So a fragment SQLite can't parse must never be sent to Evolu at all: a check tha
 
 ## What makes each rule true (for option A)
 
-- *1:* `sqlProblem(sql)` in `packages/filter/src/sql.ts` (beside `scanSql`), called by `checkReadOnlySql`. Tests in `packages/filter/src/sql.test.ts`; the agreement test in `tests/integration/sql-scanners.test.ts` (with better-sqlite3), where storage's splitter is already held to the same corpus.
-- *2, 4:* `validateFilter` → `viewProblems` → `checkView` and `viewNeedsRepair`. Tests: core tests of saving, importing and a stored view with `sql:"title = 1 +"`; the [PROP-18] end-to-end test with such a view written by `syncedChange`.
-- *3:* the store's `editorChange` asks the editor's check before previewing. Test: an end-to-end test typing the fragment, then adding a task that is saved (it fails on today's code: the task is lost).
+- *1:* `sqlGrammarProblem` in `packages/filter/src/sql-grammar.ts` and the function table in `packages/filter/src/sql-functions.ts`, called by `checkReadOnlySql` (`packages/filter/src/validate.ts`), which `parseFilter`, `validateFilter` and `compileFilter` all ask. Tests: `packages/filter/src/sql-grammar.test.ts` (each refusal and its message); `tests/integration/sql-grammar.test.ts` (a property: every one of 4,000 generated fragments the check accepts runs over the fixture's rows through core's `tasks_v`, seen to fail at once with the parser switched off; every allowed argument count runs); `tests/e2e/sql-fragments.spec.ts` (the app's SQLite has every function and count).
+- *2, 4:* `validateFilter` → `viewProblems` → `checkView` and `viewNeedsRepair`. Tests: `packages/core/src/operations/views.test.ts` (saving is refused), `packages/core/src/view-counts.test.ts` (a stored one needs repair, the others keep their counts); both fail with the parser switched off.
+- *3:* the editor's text goes through `parseFilter`. Test: `tests/e2e/sql-fragments.spec.ts` types the fragment, sees the message, then adds a task that is saved (fails with the parser switched off).
+
+## Built (2026-10-12): what building it found and settled
+
+None of these changes a decision; each follows from "no SQL SQLite may refuse reaches the database".
+- **Errors while running, not only while reading.** A query that fails on a row goes through the same uncaught path in Evolu's worker. So the parser also refuses what can fail while running: `abs()` and `sum()` (integer overflow; `max(x, -x)` and `total()` instead), `json()` and the JSON-changing functions, `likelihood()`, a JSON function over a column that may not hold JSON (only `tags`, `ancestor_ids` and multi-select properties do, `tasksViewColumns`), a JSON path not written as a valid path, a `LIKE`/`GLOB` pattern or `ESCAPE` not written as text (a long column as a pattern fails). And what SQLite refuses only by scope or arity: a column out of scope, a function's argument count, an aggregate in the wrong place, `(SELECT …)` returning more than one column as a value, a column number after `GROUP BY`/`ORDER BY`, a `LIMIT` that isn't a number. [FILT-18] says so.
+- **One check.** The earlier name check (`sqlNames` against the columns) is folded into the parser, which finds each name in its scope; the messages stay ("Unknown column …", "Unknown SQL function …").
+- **Decision 2, for an import:** ADR 088 lets an imported view that needs repair through, since readers keep it from running; a view with a refused fragment is such a view (decision 4), so an import keeps it as needing repair rather than refusing the file. Saving one in the app is refused.
+- **Decision 3:** `parseFilter` already validates, so the editor shows the parser's message under the field and never previews a refused filter. A preview that still fails is a real fault and goes through `problemOf` as a toast, like any job (ADR 052), not to the console alone.
+- **Decision 5's test:** the compiler's own SQL is already run by `packages/filter/src/compile.test.ts` (2,000 random filters on better-sqlite3) and by core's tests on Evolu (`npm run test:evolu`); no separate test was added.
+- **The table may be stricter than SQLite, never looser.** better-sqlite3 has SQLite 3.53.2 and the app's Evolu build 3.50.4; the integration test checks every allowed argument count runs on the first, the end-to-end test that the second has each function with those counts (`pragma_function_list`).
 
 ## Sync impact
 

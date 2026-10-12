@@ -73,7 +73,7 @@ export const FILTER_HELP: readonly HelpSection[] = [
   },
   {
     heading: 'SQL, for what the rest can’t say',
-    intro: 'Write it inside `sql:"…"`, as one condition beside the others. It can name the columns of tasks_v (fields by their full names: `title`, `notes`, `status`, `do_date`, `due_date`, `deadline`, `completed_at`, `created_at`; property keys; `depth`, `child_count`, `open_child_count`), SQLite’s functions, and the dates below. It only reads: no `;`, no statements, no comments.',
+    intro: 'Write it inside `sql:"…"`, as one condition beside the others. It can name the columns of tasks_v (fields by their full names: `title`, `notes`, `status`, `do_date`, `due_date`, `deadline`, `completed_at`, `created_at`; property keys; `depth`, `child_count`, `open_child_count`), SQLite’s functions, and the dates below. It only reads: no `;`, no statements, no comments. A fragment SQLite might fail to run is refused, and the editor says what to write instead (for example `total()` for `sum()`).',
     rows: [
       { codes: ['open & sql:"length(title) > 40"'], meaning: 'Only that part is SQL; the rest stays a normal filter' },
       { codes: ['sql:"do_date <= date(:today, \'+3 days\')"'], meaning: '`:today`, `:tomorrow`, `:yesterday`, `:start_of_week`, `:end_of_week`, `:start_of_month`, `:end_of_month`: worked out each time the view is shown' },

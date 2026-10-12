@@ -1257,7 +1257,7 @@ export async function createAppStore(o: AppOptions) {
           };
         } catch (e) {
           if (state.editor === ed) ed.preview = null;
-          console.warn('preview failed', e);
+          toasts.show(problemOf(e, 'Show the preview')); // [UI-73] R-24: a refused fragment never gets here (ADR 094)
         }
       })();
     }, 120);

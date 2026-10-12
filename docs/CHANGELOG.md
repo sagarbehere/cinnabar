@@ -91,6 +91,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
+- Typing raw SQL that SQLite can't run into a view's filter (`sql:"title = 1 +"`) could stop the app from saving anything more until it was restarted, with no warning. Such SQL is now refused as you type, with what to write instead, and a view that holds some (from another device or an import) is marked as needing repair and never run (ADR 094).
 - Merging an export could remove a tag, value or setting you had added again after undoing it: the merge took the row for one whose creation was undone, and wrote the file's older version over it (ADR 089).
 - Adding a Context (or any multi-select) option to a subtask that inherits options from its parent now keeps the inherited ones, whether you type it in the row, pick it, or a view's rule adds it to a new task. Saving a view or a task now writes only what you changed.
 - Undo no longer overwrites a change made since on another device (or by an automatic repair): it puts back only what still is as you left it, and says what it kept ("Set due date: undone, except 1 task that changed since."). Undo and redo now also record this device as the last to change the task.

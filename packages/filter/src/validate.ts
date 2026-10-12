@@ -5,7 +5,8 @@ import {
 } from './ast';
 import { findField, isMultiValue, OPS_BY_TYPE, tasksViewColumns, type FieldInfo, type SchemaContext } from './fields';
 import { literalProblem } from './literals';
-import { scanSql, sqlNames, type SqlToken } from './sql';
+import { scanSql, type SqlToken } from './sql';
+import { sqlGrammarProblem, type SqlColumns } from './sql-grammar';
 
 export interface FilterIssue {
   message: string;
@@ -96,20 +97,6 @@ const FORBIDDEN_KEYWORDS = new Set([
   'load_extension', 'returning', 'into',
 ]);
 
-// [FILT-18] What a fragment may name besides tasks_v columns: SQL's keywords (`SQL_KEYWORDS`, sql.ts) and these.
-const SQL_FUNCTIONS = new Set([
-  'abs', 'char', 'coalesce', 'concat', 'concat_ws', 'format', 'glob', 'hex', 'ifnull', 'iif', 'instr', 'length', 'like',
-  'likelihood', 'likely', 'lower', 'ltrim', 'max', 'min', 'nullif', 'octet_length', 'printf', 'quote', 'random', 'replace',
-  'round', 'rtrim', 'sign', 'substr', 'substring', 'trim', 'typeof', 'unhex', 'unicode', 'unlikely', 'upper',
-  'avg', 'count', 'group_concat', 'string_agg', 'sum', 'total',
-  'date', 'time', 'datetime', 'julianday', 'unixepoch', 'strftime', 'timediff',
-  'json', 'json_array', 'json_array_length', 'json_extract', 'json_insert', 'json_object', 'json_patch', 'json_remove',
-  'json_replace', 'json_set', 'json_type', 'json_valid', 'json_quote', 'json_group_array', 'json_group_object', 'json_each',
-  'json_tree', 'acos', 'asin', 'atan', 'atan2', 'ceil', 'ceiling', 'cos', 'exp', 'floor', 'ln', 'log', 'log10', 'log2', 'mod',
-  'pi', 'pow', 'power', 'sin', 'sqrt', 'tan', 'trunc', 'exists',
-]);
-const JSON_EACH_COLUMNS = new Set(['key', 'value', 'type', 'atom', 'parent', 'fullkey', 'path', 'json_each', 'json_tree', 'tasks_v']);
-
 /** What a token says about the fragment as a whole: a problem, or nothing. */
 function tokenProblem(t: SqlToken): string | null {
   if (t.kind === 'unterminated') return 'Unterminated quote in the SQL fragment.';
@@ -144,22 +131,13 @@ function shapeProblem(tokens: readonly SqlToken[]): string | null {
 }
 
 /**
- * Returns a problem description, or null if the fragment is an acceptable read-only expression
- * ([FILT-11]). With `columns`, every identifier and function must also be known ([FILT-18]).
+ * Returns a problem description, or null if the fragment is a read-only expression SQLite will run over
+ * tasks_v ([FILT-11], [FILT-18], ADR 094): its tokens and brackets, then its grammar, which also finds each name it uses.
  */
-export function checkReadOnlySql(sql: string, columns?: ReadonlySet<string>): string | null {
+export function checkReadOnlySql(sql: string, columns: SqlColumns): string | null {
   if (!sql.trim()) return 'The SQL fragment is empty.';
   const tokens = scanSql(sql);
   const problem = shapeProblem(tokens);
   if (problem) return problem;
-  if (columns) {
-    const found = sqlNames(tokens);
-    const known = new Set([...columns].map((c) => c.toLowerCase()));
-    for (const { name, isCall } of found.names) {
-      const n = name.toLowerCase();
-      if (isCall ? SQL_FUNCTIONS.has(n) : known.has(n) || found.aliases.has(n) || JSON_EACH_COLUMNS.has(n)) continue;
-      return isCall ? `Unknown SQL function "${name}".` : `Unknown column "${name}"; fragments can use the columns of tasks_v.`;
-    }
-  }
-  return null;
+  return sqlGrammarProblem(tokens, columns);
 }
