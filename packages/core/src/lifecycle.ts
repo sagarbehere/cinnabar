@@ -39,6 +39,16 @@ export function revived(table: TableName): Row {
 /** A row whose creation was undone, live again: a redo, or a merge import bringing it back ([EXP-05], ADR 080). */
 export const revivedCreation = (table: TableName): Row => ({ ...revived(table), [CREATION_UNDONE]: null });
 
+/**
+ * [EXP-05] What a write to a row adds when it brings back a row whose creation was undone: the cleared
+ * mark, so the row is the person's again and a merge treats it like any other (ADR 089). `row` is the
+ * row as it stands, `values` the write; nothing when the write leaves the row deleted or names the mark.
+ */
+export function revivalOf(row: Row, values: Row): Row {
+  const live = 'isDeleted' in values && values.isDeleted !== 1;
+  return live && creationUndone(row) && !(CREATION_UNDONE in values) ? { [CREATION_UNDONE]: null } : {};
+}
+
 /** Whether a stored row's creation was undone. */
 export const creationUndone = (row: Row): boolean => row[CREATION_UNDONE] === 1;
 

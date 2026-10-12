@@ -81,7 +81,7 @@
 | [077](077-domain-operations-by-id.md) | Domain operations by id | accepted |
 | [078](078-the-full-run-keeps-traces-of-slower-webkit-tests.md) | The full run keeps the traces of WebKit tests that came out SLOWER | accepted |
 | [079](079-the-snapshot-run-is-parallel.md) | The snapshot run is parallel | accepted |
-| [080](080-undo-under-sync.md) | Undo under sync: undoing a creation removes it for good; undo skips what changed since (R-52) | accepted (decision 7 to build) |
+| [080](080-undo-under-sync.md) | Undo under sync: undoing a creation removes it for good; undo skips what changed since (R-52) | accepted; amended by 089 |
 | [081](081-order-keys-under-sync.md) | Order keys under sync: no twins, twins re-keyed, several tasks move as one block in order (R-49, OQ-20) | accepted |
 | [082](082-lifecycle-columns-move-together.md) | A task's lifecycle columns move together; one precedence for readers (R-48) | accepted |
 | [083](083-built-ins-seeded-when-an-account-is-created.md) | Built-in views are seeded when an account is created; only listed ones retire (R-45) | accepted |
@@ -89,7 +89,8 @@
 | [085](085-checks-started-by-hand-wait-for-the-full-run.md) | Checks started by hand wait for the full run; a test name's straight apostrophe is named before the type checker | accepted |
 | [086](086-a-cycle-repairs-to-the-top-level.md) | A parent cycle is repaired by moving the lowest-id task to the top level, with a toast (R-47) | accepted |
 | [087](087-invariants-under-sync.md) | Invariants under sync: deterministic repairs, signed `repair` (R-51, R-54, N2) | accepted |
-| [088](088-values-of-an-old-type-and-checked-imports.md) | Values of an old type after a type change, and imports through core's checks (R-51, ADR 087 decision 7) | proposed |
+| [088](088-values-of-an-old-type-and-checked-imports.md) | Values of an old type after a type change, and imports through core's checks (R-51, ADR 087 decision 7) | accepted |
+| [089](089-bringing-a-row-back-clears-the-undone-mark.md) | Bringing a row back clears the "creation undone" mark | accepted |
 
 ## Rules
 

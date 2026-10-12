@@ -1,12 +1,12 @@
 # 088. Values of an old type after a type change, and imports through core's checks
 
-- Status: proposed
+- Status: **accepted (by owner, 2026-10-12, in conversation)**: decisions 1–3 as proposed; the open questions answered below (convert a late value; refuse the whole file; a file's two-word tags are refused like any other problem, since no old data needs keeping)
 - Date: 2026-10-12
 - Amends: ADR 087 decision 7 (builds it); ADR 063 (an import goes through core's checks, not only its write path); [PROP-08]–[PROP-10], [EXP-02], [EXP-03]; new [DATA-41], [EXP-09] (numbered when accepted)
 
 ## Context
 
-R-51's rest (ADR 087 decision 7, in step 4 by the owner's choice, 2026-10-12): a type change racing a value write, and an import that skips core's checks. *Settled:* both belong to step 4, in this ADR, after ADR 087's units. Everything below that isn't marked settled is proposed.
+R-51's rest (ADR 087 decision 7, in step 4 by the owner's choice, 2026-10-12): a type change racing a value write, and an import that skips core's checks. *Settled:* both belong to step 4, in this ADR, after ADR 087's units. The rest was proposed and accepted by the owner on 2026-10-12.
 
 **Measured first (2026-10-12, at `9639bb1`; scripts in the session's scratchpad, nothing committed).** A type change on device A ran (converting, as the step does) while device B, still holding the old schema, wrote a value through `setPropertyTx`, as its code would. What each reader then did:
 
@@ -42,7 +42,7 @@ Keys, cycles, lifecycle mixes, orphans and unknown options are already repaired 
 
 ## Decision
 
-### 1. A value of an old type is finished as the type change would have finished it (proposed)
+### 1. A value of an old type is finished as the type change would have finished it
 
 A repair in `maintenance()`, `repairOldTypeValues` (`packages/core/src/repairs/old-type-values.ts`), finds each task's own value of a live property that doesn't fit the property's type (`literalProblem` against the type and its options; for a multi-select, a `task_prop` value that isn't a list; for any other type, live `task_option` rows) and converts it as the type change converts, through its text form ([PROP-15]):
 - the late value's text form is taken without knowing the old type, from its shape: a string as it is (an option id of this property: its label), a number as written, `true`/`false` as yes/no, a list or rows as their labels joined;
@@ -53,21 +53,21 @@ Deterministic, in id order, signed `repair`, no toast (the person changed the ty
 
 *Alternative:* always set the late value aside (simpler, but loses `5` → `"5"` and `select` → `[select]`, which the step itself would have kept).
 
-### 2. An import goes through core's checks; a file that breaks one is refused (proposed)
+### 2. An import goes through core's checks; a file that breaks one is refused
 
 Before writing anything, `importData` checks every row the file would write with the checks of the write that makes such a row: a task's fields (`validatePatch`), tags (`normalizeTag`, `tagProblem`), each value against its property in the file or the account (`literalProblem`, a JSON list for a multi-select), property keys (`keyProblem`; duplicates are left to [DATA-39]) and names, option labels, settings (the week start 1–7, inherited fields), views (`checkView`) and sidebar group names. A file with any problem is refused and nothing is imported, as [EXP-08] does for unknown columns; the message names up to three problems ("Task “Plan trip”: status must be open or done; …") and their count. One owner per check: each write's check is exported from where it lives, never copied into import.
 
 *Alternatives:* import the valid rows and skip the others with a report (a merge could then hold a subtask without its parent's row); or import everything and repair afterwards (most rules have no deterministic repair: what should an empty title become?).
 
-### 3. Readers don't change for import-only rules (proposed)
+### 3. Readers don't change for import-only rules
 
 With decision 2, an import can't store a non-JSON value, an out-of-range week start or an empty title, and no sync writer can either, so readers get no new checks for them (CLAUDE.md: no defensive checks for things that can't happen). The values of decision 1 are the exception: sync can store them, so they get the repair.
 
-## Open questions for the owner
+## The owner's answers (2026-10-12)
 
-1. Decision 1: convert a late value through its text form (proposed), or always set it aside?
-2. Decision 2: a file whose tags break [DATA-38] (made before the rule, which the app keeps working): refuse the file, or accept those tags as the app accepts existing ones (shown in Settings → Tags as "contains a space", renamable)? Proposed: accept them, since an older export of one's own data has them; R-51's test "a two-word tag is rejected" would then apply to a *new* two-word tag only, which an import can't tell apart. So the honest choice is between refusing every such file and accepting every such tag.
-3. Decision 2: refuse the whole file (proposed), or import what is valid?
+1. A late value is converted through its text form (decision 1 as proposed).
+2. A tag that breaks [DATA-38] in a file is refused like any other problem: there is no old data to keep (the owner's test data can go), so no exception for tags made before the rule. The app's own exception for such tags goes with the other code kept only for old data, in its own ADR.
+3. The whole file is refused (decision 2 as proposed). Importing the valid rows was weighed: the rows that depend on a refused one (its tags, values, subtasks) would have to go too, and the count would not say what was missing.
 
 ## Where this lives
 

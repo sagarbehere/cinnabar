@@ -3,7 +3,7 @@
 // [CMD-16], ADR 080).
 import type { MutationOp, Row, SqlValue, TableName } from '@cinnabar/storage/adapter';
 import type { CoreContext } from './context';
-import { CREATION_UNDONE } from './lifecycle';
+import { CREATION_UNDONE, revivalOf } from './lifecycle';
 
 /** One row a command touched: whether it created it, what it left there, and what was there before. */
 export interface RowChange {
@@ -102,10 +102,11 @@ export class Tx {
    * kept whole when any of them changes; `updated_by` along with a change, or alone when that is all the
    * write gives (a task signed because its tags or values changed, [DATA-09]) (ADR 084, §4 rule 1).
    */
-  private changed(table: TableName, id: string, values: Row): Row {
+  private changed(table: TableName, id: string, given: Row): Row {
     const original = this.originals.get(`${table}:${id}`);
-    if (!original?.existed) return values;
+    if (!original?.existed) return given;
     const now: Row = { ...original.values, ...this.pending.get(table)?.get(id) };
+    const values: Row = { ...given, ...revivalOf(now, given) }; // [EXP-05] a row brought back loses its undone mark (ADR 089)
     const out: Row = {};
     for (const [c, v] of Object.entries(values)) if (c !== BOOKKEEPING && !sameValue(now[c], v)) out[c] = v;
     for (const g of COLUMN_GROUPS) if (g.some((c) => c in out)) for (const c of g) if (c in values) out[c] = values[c] as SqlValue;

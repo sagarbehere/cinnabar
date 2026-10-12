@@ -17,6 +17,16 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-12: ADR 089, a row brought back kept its "creation undone" mark
+
+- **Issue:** found during unit (f) (its entry): a deterministic-id row added, undone and added again stayed marked, so a merge import overwrote the live row with the file's older one (the new test fails on the old code: the tag is gone). The owner decided that bringing a row back clears the mark.
+  - **Class:** a lifecycle marker set by one transition and not cleared by another that undoes its meaning; ADR 080 decision 7 listed who clears it from the writes it had in mind (redo, the merge), not from every write that can make the row live.
+  - **Guidance change:** one rule, `revivalOf` in `lifecycle.ts`, applied by `Tx` to every update and upsert, so the seven writes that can bring a row back (and any later one) clear it without knowing. Habit: when a state has a marker, list every transition into and out of the state by searching the writes of its columns (`isDeleted: 0`), not by recalling the commands.
+- **Issue:** my first test of it passed on the old code too: its helper ran each write in its own transaction inside the step's, so the step recorded nothing and the undo undid nothing. Seen by asking why it passed so easily, before running it on the old code; fixed by passing the step's `tx` to the write and asserting the step wrote something.
+  - **Class:** a test whose setup can silently do nothing (the "fake that removes a bound" family: a precondition never checked).
+  - **Guidance change:** none to the rules. Habit kept: run each new test on the old code; and a test that sets up a state through steps asserts the state was reached before acting on it.
+- **Commit:** this unit's commit (ADR 089).
+
 ## 2026-10-12: ADR 087 unit (f), multi-select values as rows ([DATA-40])
 
 - **Issue:** review note F1 of unit (e): the row editor's preview kept an unknown option that the write then dropped (`knownOptions` was applied in `editTaskInRow` after `previewRowEdit`), so the row's summary showed what Enter wouldn't save. The new test fails on the old preview.
@@ -27,7 +37,7 @@ Read this file when a session starts. The reviewer before each push checks that 
   - **Guidance change:** none to the rules. Habit: before an ADR names a test file for a rule, open it and find the assertion.
 - **Issue:** while writing `writeOptionRows`, found in existing code: a row with a deterministic id that is revived by writing `isDeleted: 0` alone keeps `creation_undone` from an earlier undone creation (checked: a tag added, undone and added again is live with `creation_undone: 1`), so a later merge import treats that live row as missing and overwrites it with the file's row, newer or not ([EXP-05], ADR 080 decision 7, which says only redo and the merge clear the marker, and doesn't name a re-add).
   - **Class:** a lifecycle marker set by one transition and not cleared by another that undoes its meaning (§4 rule 6's class: columns that move together, one transition forgetting one).
-  - **Searched at once:** the same write in `addTagTx`, `setPropertyTx`'s `task_prop` upsert, the inherited-flag write in `moveTaskTx`, `writeConverted` (type change), `setSettingTx`, the built-in views' restore (`views.ts`) and the new `writeOptionRows`. **Not fixed:** ADR 080 decision 7 doesn't settle it, so it is the owner's decision (asked at the end of this unit). The new code behaves as the tags do meanwhile.
+  - **Searched at once:** the same write in `addTagTx`, `setPropertyTx`'s `task_prop` upsert, the inherited-flag write in `moveTaskTx`, `writeConverted` (type change), `setSettingTx`, the built-in views' restore (`views.ts`) and the new `writeOptionRows`. **Decided by the owner (2026-10-12):** bringing a row back clears the mark; built by ADR 089.
 - **Commit:** this unit's commit (ADR 087 unit f).
 
 ## 2026-10-12: ADR 087 unit (f) stopped half-built at the session's end

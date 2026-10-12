@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createTestCore, storedRows } from './testing';
+import { changeOption } from './operations/tasks';
+import { setSettingTx } from './settings';
+import { addTagTx, inTx, removeTagTx, setPropertyTx } from './tasks';
+import { addMockProperties, createTestCore, optionId, storedRows, type TestCore } from './testing';
 import { Tx } from './tx';
 import { revert } from './undo-rows';
 
@@ -95,3 +98,37 @@ describe('a write writes only what it changes (ADR 084)', () => {
   });
 });
 
+
+describe('a row brought back loses its undone mark (ADR 089)', () => {
+  /** Runs `write` as a step, undoes it, and runs it again as a new step. */
+  const writeUndoWriteAgain = async (t: TestCore, write: (tx: Tx) => Promise<unknown>) => {
+    const step = await inTx(t.ctx, async (tx) => void (await write(tx)));
+    expect(step.rows.length).toBeGreaterThan(0);
+    await revert(t.ctx, step);
+    await inTx(t.ctx, async (tx) => void (await write(tx)));
+  };
+  const marks = async (t: TestCore, table: 'task_tag' | 'task_prop' | 'task_option' | 'setting', where: Record<string, string> = {}) =>
+    (await storedRows(t, table, where)).map((r) => [r.isDeleted, r.creation_undone ?? null]);
+
+  it('[EXP-05] [DATA-37] a tag, a value, an option and a setting added, undone and added again carry no mark', async () => {
+    const t = createTestCore();
+    await addMockProperties(t);
+    const s = await t.schema();
+    const task = await t.task({ title: 'Plan trip' });
+    await writeUndoWriteAgain(t, (tx) => addTagTx(tx, t.ctx, task, 'work'));
+    await writeUndoWriteAgain(t, (tx) => setPropertyTx(tx, t.ctx, s, task, 'estimate', 30));
+    await writeUndoWriteAgain(t, (tx) => changeOption(tx, t.ctx, s, { ids: [task], key: 'context', add: [optionId(s, 'context', 'Phone')] }));
+    await writeUndoWriteAgain(t, (tx) => setSettingTx(tx, t.ctx, 'week_start', 7));
+    for (const table of ['task_tag', 'task_prop', 'task_option'] as const) expect(await marks(t, table, { task_id: task })).toEqual([[0, null]]);
+    expect(await marks(t, 'setting')).toEqual([[0, null]]);
+  });
+
+  it('[EXP-05] a write that leaves the row deleted keeps the mark', async () => {
+    const t = createTestCore();
+    const task = await t.task({ title: 'Plan trip' });
+    const step = await inTx(t.ctx, (tx) => addTagTx(tx, t.ctx, task, 'work'));
+    await revert(t.ctx, step);
+    await inTx(t.ctx, (tx) => removeTagTx(tx, t.ctx, task, 'work'));
+    expect(await marks(t, 'task_tag', { task_id: task })).toEqual([[1, 1]]);
+  });
+});

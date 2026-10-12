@@ -8,7 +8,8 @@ import { exportData, importToastText, type ImportResult } from './export';
 import { groupingOf } from './grouping';
 import { getTask, loadSchema, queryTasks } from './query';
 import { setWeekStart } from './operations/settings';
-import { inTx } from './tasks';
+import { addTagTx, inTx } from './tasks';
+import { revert } from './undo-rows';
 import { addMockProperties, createTestCore, liveTasks, optionId, storedRows, testClock } from './testing';
 import { seedNewAccount, getView } from './views';
 import { builtinViewId, taskPropId } from './ids';
@@ -261,6 +262,17 @@ describe('export and import', () => {
     expect(await tasksIn(target.ctx)).toEqual(['Mine']);
     await importData(target.ctx, file, 'merge', undo);
     expect(await tasksIn(target.ctx)).toEqual(['Child', 'Mine', 'Project']);
+  });
+
+  it('[EXP-05] a row brought back after its creation was undone is like any other: an older file’s merge doesn’t overwrite it (ADR 089)', async () => {
+    const t = createTestCore();
+    const task = await t.task({ title: 'Plan trip' });
+    const step = await inTx(t.ctx, (tx) => addTagTx(tx, t.ctx, task, 'work'));
+    await revert(t.ctx, step);
+    const file = await exportData(t.ctx); // the tag's row: deleted, its creation undone
+    await inTx(t.ctx, (tx) => addTagTx(tx, t.ctx, task, 'work'));
+    await importData(t.ctx, file, 'merge');
+    expect((await queryTasks(t.ctx, await loadSchema(t.ctx), { ids: [task] }))[0]?.tags).toEqual(['work']);
   });
 
   it('[CMD-17] redo clears the mark an undone creation leaves, and undo sets it (ADR 080 decision 7)', async () => {
