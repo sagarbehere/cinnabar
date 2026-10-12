@@ -57,7 +57,7 @@ describe('filters on the fixture', () => {
   it('[FILT-13] compiled SQL returns the same tasks as the reference evaluator', async () => {
     const rows = await queryTasks(ctx, schema);
     const arb = makeFilterArb(schema.filter.properties, FIXTURE_TASKS.map((t) => seeded.idOf(t.name)), { sql: false });
-    fc.assert(
+    await fc.assert(
       fc.asyncProperty(arb, async (filter) => {
         const expected = rows.filter((r) => evaluateFilter(filter, r, schema.compile)).map((r) => r.id).sort();
         expect(await ids(filter)).toEqual(expected);
@@ -77,6 +77,30 @@ describe('filters on the fixture', () => {
     const earlierSeed = await seedFixture(earlier.storage);
     const earlierSchema = await loadSchema(earlier);
     expect((await queryTasks(earlier, earlierSchema, { filter: r.filter })).map((x) => earlierSeed.nameOf(x.id))).toEqual(['invoice']);
+  });
+});
+
+describe('a parent cycle synced in, before maintenance() repairs it', () => {
+  it('[FILT-13] [TREE-08] compiled `under:` returns the same tasks as the reference evaluator', async () => {
+    const looped = makeCtx(FIXTURE_TODAY);
+    const seed = await seedFixture(looped.storage);
+    // Two devices' legal moves, together a loop: Evolu spike under its own subtask iOS persistence test.
+    await looped.storage.mutate([{ type: 'update', table: 'task', id: seed.idOf('evolu-spike'), values: { parent_id: seed.idOf('ios-test') } }]);
+    const s = await loadSchema(looped);
+    const rows = await queryTasks(looped, s);
+    for (const name of ['todo-app', 'evolu-spike', 'ios-test', 'force-quit']) {
+      const filter = { under: seed.idOf(name) };
+      const compiled = (await queryTasks(looped, s, { filter })).map((r) => r.id).sort();
+      expect(compiled, name).toEqual(rows.filter((r) => evaluateFilter(filter, r, s.compile)).map((r) => r.id).sort());
+    }
+    const arb = makeFilterArb(s.filter.properties, FIXTURE_TASKS.map((t) => seed.idOf(t.name)), { sql: false });
+    await fc.assert(
+      fc.asyncProperty(arb, async (filter) => {
+        const expected = rows.filter((r) => evaluateFilter(filter, r, s.compile)).map((r) => r.id).sort();
+        expect((await queryTasks(looped, s, { filter })).map((r) => r.id).sort()).toEqual(expected);
+      }),
+      { numRuns: 300 },
+    );
   });
 });
 

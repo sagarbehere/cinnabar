@@ -17,6 +17,16 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-12: R-09a, `under:` from the one tree projection
+
+- **Issue:** with a parent cycle synced in and not yet repaired, compiled `under:` walked `parent_id` round the loop (eight tasks, the task itself among them) while the reference evaluator, reading `tasks_v.ancestor_ids`, found none: [FILT-13] broken, as R-09 suspected. The [FILT-13] property ran only on the fixture, which has no cycle, so nothing could see it; [FILT-10] itself prescribed the second walk.
+  - **Class:** one fact (who is below whom) computed twice, by two walks that agree on good data and part on data sync can make (§4 rule 3: readers must tolerate a broken invariant, and here two readers tolerated it differently); and a property test whose data never holds the state where the copies part.
+  - **Guidance change:** `under:` reads `ancestor_ids`, and the [FILT-13] property also runs on the fixture with a synced cycle. Habit: when a property test checks two implementations agree, give it data with each state sync can produce before a repair (a cycle, an orphan, a mixed lifecycle), not only the clean fixture. Measured before choosing the SQL: `json_each` cost 6–9% on 10,000 tasks, `instr` on the quoted id was faster than the old walk.
+- **Issue:** my first SQL for it (`instr(ancestor_ids, …) > 0`) was NULL on a row with no ancestors, so `!under:X` dropped exactly the cycle's tasks, which the evaluator keeps; the new property found it at once (`coalesce(…, 0)` now). But it surfaced as an "unhandled rejection" after a passing test: `fc.assert` of an async property wasn't awaited, in my test and in the existing [FILT-13] one since it was written, so a counterexample never failed its own test and could be lost if the run didn't catch the rejection.
+  - **Class:** SQL's three-valued logic under `NOT`, where the reference evaluator has two values (a predicate on a nullable column needs its NULL decided); and a promise not awaited in a test, which `no-floating-promises` would catch but doesn't run on tests.
+  - **Guidance change:** both `fc.assert` calls awaited (searched: no other async property is left un-awaited); `!under:` on the cycle is covered by the property. **Proposal to the owner:** run `@typescript-eslint/no-floating-promises` on unit and integration tests too. Measured 2026-10-12: one hit where the linter can see the files today (`apps/app/src/runner.test.ts`); `tests/integration`, `tests/sync` and ui's `logic` tests aren't in any TypeScript project the linter uses, so they need one first (and the same gap means they may not be type-checked either: to check with the proposal). Habit: a compiled predicate over a column that can be NULL says what NULL means, and a test of it runs under `NOT`.
+- **Commit:** this unit's commit (R-09a).
+
 ## 2026-10-12: R-13b, the components' counts; a plural guard narrower than its class
 
 - **Issue:** the view editor's live preview said "1 tasks". The `hand-written-plural` signature, at zero since 2026-10-11, caught only the suffix form (`n === 1 ? '' : 's'`), so whole-word plurals (`n === 1 ? 'task' : 'tasks'`, four places) and counts written straight into text (`{{ count }} tasks`, `${n} tasks`, nine places) went unseen; the preview's was the one that showed wrong.

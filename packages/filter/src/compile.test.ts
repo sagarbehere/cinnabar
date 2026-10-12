@@ -79,7 +79,8 @@ describe('SQL compilation', () => {
     expect(query({ under: 't1' })).toEqual(['t5', 't6']);
     expect(query({ under: 't1', includeSelf: true })).toEqual(['t1', 't5', 't6']);
     expect(query({ under: 't6' })).toEqual([]);
-    expect(compileFilter({ under: 't1' }, ctx).sql).toMatch(/id IN \(SELECT id FROM \(WITH RECURSIVE/);
+    expect(compileFilter({ under: 't1' }, ctx).sql).toMatch(/instr\(ancestor_ids, json_quote\(/); // tasks_v's tree, not a walk of its own (R-09)
+    expect(compileFilter({ under: 't1' }, ctx).sql).not.toMatch(/RECURSIVE/);
   });
 
   it('[FILT-03] select comparisons use option order, highest first', () => {

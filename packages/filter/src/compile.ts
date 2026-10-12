@@ -38,9 +38,13 @@ function compileNode(f: Filter, ctx: CompileContext, bind: Bind): string {
   if (isAny(f)) return f.any.length ? `(${f.any.map((c) => compileNode(c, ctx, bind)).join(' OR ')})` : '0';
   if (isNot(f)) return `(NOT ${compileNode(f.not, ctx, bind)})`;
   if (isUnder(f)) {
-    // Descendants through parent_id. UNION (not UNION ALL) stops at cycles ([TREE-08]).
-    const sub = `SELECT id FROM (WITH RECURSIVE sub(id) AS (SELECT id FROM tasks_v WHERE parent_id = ${bind(f.under)} UNION SELECT v.id FROM tasks_v v JOIN sub ON v.parent_id = sub.id) SELECT id FROM sub)`;
-    return f.includeSelf ? `(id = ${bind(f.under)} OR id IN (${sub}))` : `(id IN (${sub}))`;
+    // Descendants are the rows whose ancestors include the task: tasks_v is the one tree projection
+    // (R-09), so a task in a cycle not yet repaired (no ancestors) is under nothing, as the evaluator says ([FILT-13]).
+    // The quoted id is found in the JSON list as text: ids hold no quotes, so it matches whole entries only, and it
+    // measured faster than json_each and than the old recursive walk (10,000 tasks, 2026-10-12).
+    // coalesce: a task with no ancestors is under nothing, never "unknown", so `!under:` matches it ([FILT-13]).
+    const below = `coalesce(instr(ancestor_ids, json_quote(${bind(f.under)})), 0) > 0`;
+    return f.includeSelf ? `(id = ${bind(f.under)} OR ${below})` : `(${below})`;
   }
   if (isSql(f)) {
     // Never let an unverified fragment reach storage: Evolu can't recover from a failing query ([FILT-18]).
