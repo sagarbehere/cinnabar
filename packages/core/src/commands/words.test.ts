@@ -11,6 +11,7 @@ describe('the screens’ counts and questions', () => {
     expect(trashCountText(3)).toBe('3 items');
     expect(trashSubtasksText(1)).toBe('and 1 subtask');
     expect(trashSubtasksText(4)).toBe('and 4 subtasks');
+    expect(trashSubtasksText(0)).toBe('');
   });
 
   it('[UI-65] a tag: how many tasks have it and how many of those are done; deleting it from them', () => {

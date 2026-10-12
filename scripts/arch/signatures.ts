@@ -137,7 +137,9 @@ export const SIGNATURES: Signature[] = [
   },
   {
     // R-13: a suffix (`n === 1 ? '' : 's'`), a whole word (`n === 1 ? 'task' : 'tasks'`, either order), or a count
-    // written straight into text before a counted word (`${n} tasks`, `{{ n }} tasks`).
+    // written straight into text before a counted word (`${n} tasks`, `{{ n }} tasks`). The counted words are a closed list
+    // and a pair is one word: an open one would flag every `=== 1 ? 'a' : 'b'` (`isDeleted === 1 ? 'trash' : 'live'`). A new
+    // counted noun joins the list when it is first written.
     id: 'hand-written-plural',
     pattern: new RegExp([
       String.raw`[!=]==?\s*1\s*\?\s*(''|'s'|"")\s*:\s*('s'|''|"s")`,

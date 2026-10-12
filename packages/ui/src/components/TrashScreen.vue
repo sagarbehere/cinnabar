@@ -28,6 +28,9 @@ function focus() {
 }
 defineExpose({ focus });
 
+/** Text that follows the title on the same line, after a space; nothing stays nothing. */
+const spaced = (text: string) => (text ? ` ${text}` : '');
+
 // Keep the selected row in sight when the keys move it.
 watch(() => props.selected, (id) => nextTick(() => {
   if (id) list.value?.querySelector(`[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' });
@@ -61,7 +64,7 @@ watch(() => props.selected, (id) => nextTick(() => {
             @click="emit('select', r.id), focus()"
             @contextmenu="emit('select', r.id)"
           >
-            <span class="name"><span class="task-title">{{ r.title }}</span><span class="more">{{ r.subtasks ? ` ${trashSubtasksText(r.subtasks)}` : '' }}</span></span>
+            <span class="name"><span class="task-title">{{ r.title }}</span><span class="more">{{ spaced(trashSubtasksText(r.subtasks)) }}</span></span>
             <span class="actions">
               <button type="button" class="act" :title="hint('Restore', 'trash.restore')" @click.stop="emit('restore', r.id)">Restore</button>
               <button type="button" class="act danger" :title="hint('Delete forever', 'trash.purge')" @click.stop="emit('purge', r.id)">Delete forever</button>

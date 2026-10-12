@@ -58,5 +58,5 @@ export function addTrashAndHelp(add: Add): void {
 /** [UI-63] How many rows the Trash holds: "3 items" (its header, and the sidebar's Trash button). */
 export const trashCountText = (rows: number): string => plural(rows, 'item', 'items');
 
-/** [UI-63] A deleted branch's subtasks, after its title: "and 4 subtasks". */
-export const trashSubtasksText = (subtasks: number): string => `and ${plural(subtasks, 'subtask', 'subtasks')}`;
+/** [UI-63] A deleted branch's subtasks, after its title: "and 4 subtasks", or nothing when it has none. */
+export const trashSubtasksText = (subtasks: number): string => (subtasks ? `and ${plural(subtasks, 'subtask', 'subtasks')}` : '');
