@@ -2,7 +2,7 @@
 
 - Status: accepted (by owner: decisions 1–6 on 2026-10-01 in advance, Q30 and Q17 of `docs/reviews/2026-10-01-decisions.md`; the units, the mechanism, decision 5's wording and decision 7, the "creation undone" marker column, on 2026-10-12 in conversation, after reading the overnight summary). Units a and b built; decision 7 built 2026-10-12
 - Date: 2026-10-11
-- Amends: ADR 013 (undo applied a stored inverse; it now builds its writes when it runs); ADR 063 (its rule 4 stands until decision 7 is decided)
+- Amends: ADR 013 (undo applied a stored inverse; it now builds its writes when it runs); ADR 063 (its rule 4, replaced by decision 7, built 2026-10-12)
 
 ## Context
 

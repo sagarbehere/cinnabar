@@ -234,6 +234,11 @@ describe('export and import', () => {
     expect((await loadSchema(target.ctx)).properties.map((p) => p.key).sort()).toEqual(FIXTURE_PROPERTIES.map((p) => p.key).sort());
     const marked = (await storedRows(target, 'task')).filter((r) => r.creation_undone === 1);
     expect(marked).toEqual([]);
+    // That merge revived stored rows; undoing it removes them again, and a third merge brings them back (review F3).
+    await undoOn(target.ctx, undo, 'edit.undo');
+    expect(await tasksIn(target.ctx)).toEqual(['Mine']);
+    await importData(target.ctx, file, 'merge', undo);
+    expect(await tasksIn(target.ctx)).toEqual(['Child', 'Mine', 'Project']);
   });
 
   it('[CMD-17] redo clears the mark an undone creation leaves, and undo sets it (ADR 080 decision 7)', async () => {
