@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-12: ADR 087 unit (f) stopped half-built at the session's end
+
+- **Issue:** the owner asked to stop for a new session while unit (f) was half-written and not yet run. Kept in a named stash (`087f-task_option`) rather than committed untested, with its remaining steps listed in progress.md.
+  - **Class:** none (a planned stop).
+  - **Guidance change:** none. Habit kept: a half-built unit goes in a named stash with its list of what's left, never in a commit that skips `verify:fast`.
+- **Commit:** the tenth session's docs commit.
+
 ## 2026-10-12: ADR 087 unit (e), a value naming an option that no longer exists (Q27)
 
 - **Issue:** measured before building: such a value showed its raw 22-character option id on the chip and in the pane (the label fallback was `String(id)`); adding an option to it by the toggle, the row editor or a drop rule threw "Context needs one of its options", because each rewrote the stored list, unknown id included, through the write that validates every id; and a type change to text would have stored the words "Unknown option" once the label changed.

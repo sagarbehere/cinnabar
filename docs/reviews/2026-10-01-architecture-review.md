@@ -1388,6 +1388,7 @@ The smaller disagreements are listed with the finding they belong to: R-11 (chip
 - **Status:** in part, 2026-10-12 (ADR 084): every update writes only the columns it changes, in `Tx` (a view rename and a re-filter on two devices both survive); adding an option adds to what the task shows on every path. One setting row per inherited field (decision 5) built 2026-10-12 (`inheritedKey`, falling back to the old map; `tests/sync/settings.test.ts`). Accepted by the owner 2026-10-12, to build: one row per chosen multi-select option (decision 6, with its move of existing values as a repair). The rule's own flag write goes through `setFlagTx` (R-50's Inbox/Someday copy; the creation path sets flags on the new task, not a second writer).
 
 #### R-51 Rules are checked only by the writer; sync and import can store data that breaks them
+- **Status:** in part, 2026-10-12 (ADR 087): repairs signed `repair` and repeated until clean (unit a); duplicate property keys (unit b, [DATA-39]); lifecycle mixes (unit d); unknown options shown and replaced (unit e, [DATA-12]). Left: unit (f), multi-select values as rows and the move (stashed on the Mac, half-built); a type change racing a value write and import through every check (decision 7: step 4, its own ADR, the owner, 2026-10-12).
 - **Severity:** structural. **Before Phase 4:** yes.
 - **Evidence:**
   - **Unique property keys** ([DATA-11], `docs/spec/data-model.md:65`) are checked only locally (`packages/core/src/tasks.ts:451`, `packages/core/src/properties.ts:71`). Two devices can create the same key. **Suspicion:** `tasks_v` then gets two columns with the same name (`packages/storage/src/tasks-view.ts:68`), and one property's values are hidden.
@@ -1445,6 +1446,7 @@ The smaller disagreements are listed with the finding they belong to: R-11 (chip
 - **Tests:** two app instances write different `updated_by` values.
 
 #### R-54 A subtask created under a branch that another device deleted becomes a silent top-level task
+- **Status:** done, 2026-10-12 (ADR 087 unit c, [TREE-18]): it goes to the Trash with the branch's `deleted_at`, its subtasks with it, and comes back with it; [TREE-11]'s completion case repairs nothing.
 - **Severity:** structural. **Before Phase 4:** decide.
 - **Evidence:**
   - `deleteTaskTx` deletes the descendants it can see at that moment (`packages/core/src/tasks.ts:351-355`).
