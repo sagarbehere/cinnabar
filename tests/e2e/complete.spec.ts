@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, openApp, test } from './support/fixtures';
-import { pickerOpen } from './support/entry';
+import { filterBy, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { row } from './support/rows';
 
@@ -69,8 +69,7 @@ test.describe('completing', () => {
     const task = row(page, 'Call electrician about the inverter');
     await task.getByRole('checkbox').click();
     await expect(task.getByRole('checkbox')).toHaveAttribute('aria-checked', 'true');
-    await page.keyboard.press('f');
-    await page.keyboard.type('do <= today'); // narrow All tasks so that a do date can take the task out
+    await filterBy(page, 'do <= today'); // narrow All tasks so that a do date can take the task out
     await expect(task).toBeVisible();
     await editOut(page, 'Call electrician about the inverter');
     await expect(task).toContainText('hidden by the quick filter');

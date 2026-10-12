@@ -111,3 +111,22 @@ test.describe('an Esc queued behind the key that opens something', () => {
   });
 });
 
+
+// [CMD-28] Keys typed right after `F`, before the quick filter's field has the focus, are no shortcuts
+// (the flaky [UI-46] test, 2026-10-12: the letters of "do <= today" ran on the selected task under load).
+// `⌘2` stands for them: like every key, it does nothing while the field has the focus, and unlike the
+// letters it doesn't depend on whether the field took the focus before its turn.
+test('[CMD-28] [CMD-47] keys queued behind the F that opens the quick filter don’t run on the list', async ({ app: page }) => {
+  const heading = page.getByRole('heading', { level: 1 });
+  const view = await heading.textContent();
+  for (let i = 0; i < 2; i++) { // twice (pattern J)
+    await holdQueue(page);
+    await page.keyboard.press('f');
+    await page.keyboard.press(`${mod}+2`); // Today, were it a shortcut
+    await releaseQueue(page);
+    await queueIdle(page);
+    await expect(page.getByRole('search', { name: 'Quick filter' })).toBeVisible();
+    await expect(heading).toHaveText(view ?? '');
+    await page.keyboard.press('Escape'); // closes the quick filter for the next round
+  }
+});

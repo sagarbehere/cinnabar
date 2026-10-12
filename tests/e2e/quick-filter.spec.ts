@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { APP, expect, test } from './support/fixtures';
-import { pickerOpen } from './support/entry';
+import { filterBy, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { row } from './support/rows';
 import { lingerMs } from './support/timing';
@@ -45,8 +45,7 @@ test.describe('quick filter', () => {
   });
 
   test('[UI-59] ↓ moves into the list; leaving the view clears the quick filter', async ({ app: page }) => {
-    await page.keyboard.press('f');
-    await page.keyboard.type('#calls');
+    await filterBy(page, '#calls');
     await expect(row(page, 'Send invoice')).toHaveCount(0);
     await page.keyboard.press('ArrowDown');
     await expect(page.getByRole('tree')).toBeFocused();
@@ -60,8 +59,7 @@ test.describe('quick filter', () => {
   });
 
   test('[UI-59] Save as view makes a new view of the view’s filter and the typed one', async ({ app: page }) => {
-    await page.keyboard.press('f');
-    await page.keyboard.type('#calls');
+    await filterBy(page, '#calls');
     await bar(page).getByRole('button', { name: 'Save as view' }).click();
     const editor = page.getByRole('form', { name: 'New view' });
     await expect(editor.getByRole('textbox', { name: 'View name' })).toHaveValue('Today · #calls');
@@ -77,8 +75,7 @@ test.describe('quick filter', () => {
   test('[UI-59] a task that stops matching the typed filter lingers, marked as hidden by it', async ({ page }) => {
     await page.goto(`${APP}&linger=${lingerMs(1500)}`);
     await expect(page.getByRole('treeitem').first()).toBeVisible();
-    await page.keyboard.press('f');
-    await page.keyboard.type('#calls');
+    await filterBy(page, '#calls');
     await row(page, electrician).click();
     await page.keyboard.press('#');
     await pickerOpen(page, 'Tags');
@@ -104,8 +101,7 @@ test.describe('help', () => {
   const help = (page: Page) => page.getByRole('region', { name: 'Help: Filter syntax' });
 
   test('[UI-60] "Syntax" opens Filter syntax beside the list; reading it changes nothing; Esc and × close it', async ({ app: page }) => {
-    await page.keyboard.press('f');
-    await page.keyboard.type('#calls');
+    await filterBy(page, '#calls');
     await expect(bar(page).getByRole('button', { name: 'Syntax' })).toHaveCount(0); // only while the text isn't a filter
     await field(page).fill('invoice &');
     await bar(page).getByRole('button', { name: 'Syntax' }).click();

@@ -1,6 +1,16 @@
-// Typing into the app: the entry row for new tasks, pickers, and "Pin as view".
+// Typing into the app: the entry row for new tasks, pickers, the quick filter, and "Pin as view".
 import { expect, type Page } from '@playwright/test';
 import { row } from './rows';
+
+/**
+ * [UI-59] Opens the quick filter with `F` and types `text` into it, once its field has the focus: keys
+ * typed before that are no shortcuts and go nowhere ([CMD-28]), as for a person typing that fast.
+ */
+export async function filterBy(page: Page, text: string) {
+  await page.keyboard.press('f');
+  await expect(page.getByRole('search', { name: 'Quick filter' }).getByRole('textbox', { name: 'Quick filter' })).toBeFocused();
+  await page.keyboard.type(text);
+}
 
 /** [CMD-27] The entry row for new tasks, once it's open and focused. */
 export async function entryOpen(page: Page) {

@@ -26,7 +26,7 @@ import { exposeQueueHold } from './dev';
 import { dragOver, dragView as drawDrag, endDrag, startDrag, type DragDeps, type DragPoint, type DragState } from './drag';
 import { problemReporter } from './errors';
 import { lingerTimers, statusChanged, type Linger } from './linger';
-import { closeInnermost } from './escape';
+import { closeInnermost, runsAtItsTurn } from './escape';
 import { commandJob, createRunner, StuckJobError, type CommandJob } from './runner';
 import { onRows, onTrashRow, onView, pinTarget, type Target } from './target';
 import { toastWordsFor } from './toast-words';
@@ -505,13 +505,9 @@ export async function createAppStore(o: AppOptions) {
    * earlier keys left behind (a queued ↓ changes what Enter means).
    */
   function runKey(keys: string): Promise<void> {
+    const quickAtPress = state.quick?.focus ?? 0; // the quick filter's field as this key was pressed
     return enqueue(() => {
-      // A key pressed while a picker was opening belongs to the picker, not the list; an Esc closes it
-      // ([CMD-28]: Esc acts on the innermost thing open at its turn).
-      if (state.picker || state.editingId || state.entry || state.ask) {
-        if (keys === 'Escape') closeInnermost(state, closeScreen);
-        return;
-      }
+      if (!runsAtItsTurn(state, closeScreen, { keys, quickAtPress })) return; // [CMD-28] typed for a field that opened first
       const target = now(); // ADR 055: a key acts on what the keys and clicks before it left
       const command = registry.commandForKeys(keys, context(target));
       if (command && state.screen === 'trash' && !command.screen) return; // [CMD-32] only keys that act there or go elsewhere (ADR 064)

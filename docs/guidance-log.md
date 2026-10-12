@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-12: the flaky [UI-46] test: keys typed right after F ran on the list
+
+- **Issue:** the full run of `9b5a4f6` failed `complete.spec.ts:65` in Chromium, twice in a row (30 s, then 8.6 s). Read from its kept trace before guessing: the test pressed `F` and typed `do <= today` within 10 ms; the last frame shows the quick filter holding only `y` and another row selected, so the other letters had run as list shortcuts. The queue was busy after the checkbox's completion, so `F` waited its turn and the letters were queued behind it; at their turn the filter was open but its field could still lack the focus (it focuses when the bar mounts), so `d` and the rest ran on the task. A fast typist hits the same. Not a repair loop: the console had no repair warnings.
+  - **Class:** the one the [CMD-27] entry named, one clause over: `runKey` dropped keys queued behind a key that opens a picker, the row editor, the entry row or a question, but not the quick filter, the one such field that stays open while the list is in use. That entry's habit ("list every state an earlier queued input can create") was applied to Esc, not to every key.
+  - **Guidance change:** `runKey` notes the quick filter's focus request when the key is pressed and drops the key at its turn if the filter was opened or refocused since; [CMD-28] says so for every field a key opens. The new test in `queue.spec.ts` uses `⌘2`, whose command doesn't depend on whether the field took the focus before its turn, so it fails on the old code deterministically (the letters' test passed on it, only timing made it fail). Searched the tests for the same shape (typing right after `F`): five places, now all through `filterBy` (`tests/e2e/support/entry.ts`), which waits for the field. Habit: when a test for a race passes on the old code, find an input whose effect doesn't depend on the timing that hid it.
+- **Commit:** this fix's commit.
+
 ## 2026-10-12: ADR 088 decision 1, values of an old type ([DATA-41])
 
 - **Issue:** three slips, all caught before committing. (1) ADR 088 defined "doesn't fit" as `literalProblem`, which for a select would have set aside a value naming an unknown option, against ADR 087 decision 5 accepted the same day; seen while designing `fits`, recorded in the ADR as corrected while building. (2) The first `fits` let an option id through in a text property (any string is text), the very case the measurement had shown (select → text shows the raw id); the new test caught it. (3) [DATA-40] (written last session) and ADR 088 said the repair's writes are "signed": value rows carry no `updated_by`.

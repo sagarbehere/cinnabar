@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { closeInnermost, type EscState } from './escape';
+import { closeInnermost, runsAtItsTurn, type EscState, type KeyTurnState } from './escape';
 
 const open = (): EscState => ({ screen: 'list', ask: { tasks: 1 }, picker: { kind: 'tags' }, editingId: 'a', entry: { parent: null }, detailOpen: true, helpPane: 'syntax', selection: ['a'] });
 
@@ -29,5 +29,28 @@ describe('what Esc closes ([CMD-28])', () => {
     const s: EscState = { ...open(), ask: null, picker: null, editingId: null };
     closeInnermost(s, () => undefined);
     expect([s.entry, s.detailOpen]).toEqual([null, true]);
+  });
+});
+
+describe('what a key queued behind one that opens a field does at its turn ([CMD-28])', () => {
+  const list = (over: Partial<KeyTurnState> = {}): KeyTurnState => ({ ...open(), ask: null, picker: null, editingId: null, entry: null, quick: null, ...over });
+
+  it('[CMD-28] [CMD-47] a key pressed before the quick filter opened is no shortcut; Esc still acts', () => {
+    const s = list({ quick: { focus: 1 } });
+    expect(runsAtItsTurn(s, () => undefined, { keys: 'D', quickAtPress: 0 })).toBe(false);
+    expect(runsAtItsTurn(s, () => undefined, { keys: 'Escape', quickAtPress: 0 })).toBe(true);
+  });
+
+  it('[CMD-28] a key pressed while the filter was open, after its field took the focus, runs: the list is in use', () => {
+    expect(runsAtItsTurn(list({ quick: { focus: 2 } }), () => undefined, { keys: 'X', quickAtPress: 2 })).toBe(true);
+    expect(runsAtItsTurn(list(), () => undefined, { keys: 'X', quickAtPress: 0 })).toBe(true);
+  });
+
+  it('[CMD-28] a key pressed before a picker opened is dropped; an Esc closes the picker', () => {
+    const s = list({ picker: { kind: 'tags' } });
+    expect(runsAtItsTurn(s, () => undefined, { keys: 'D', quickAtPress: 0 })).toBe(false);
+    expect(s.picker).not.toBeNull();
+    expect(runsAtItsTurn(s, () => undefined, { keys: 'Escape', quickAtPress: 0 })).toBe(false);
+    expect(s.picker).toBeNull();
   });
 });
