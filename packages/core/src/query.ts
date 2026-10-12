@@ -1,6 +1,6 @@
 // Reading: property definitions, filter contexts and tasks_v queries.
 import {
-  compileFilter, findField, FLAG_FIELDS, keyProblem, MATCH_ALL,
+  compileFilter, findField, FLAG_FIELDS, keyProblem, MATCH_ALL, quoteIdent,
   type CompileContext, type DateField, type Filter, type FilterProperty, type InvertContext, type SchemaContext, type TaskRow,
 } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
@@ -240,7 +240,7 @@ export async function queryOutlineMarked(
     const field = findField(schema.filter, f);
     if (!field) throw new CoreError(`Unknown sort field "${f}".`);
     const col = field.type === 'select' ? `${field.name}__rank` : field.name;
-    return `, "${col.replace(/"/g, '""')}" AS s${i}`;
+    return `, ${quoteIdent(col)} AS s${i}`;
   }).join('');
   const rows = await ctx.storage.query({
     sql: `${withTasksView(ctx, schema)} SELECT id, parent_id, order_key, status, depth, ancestor_ids, (${compiled.sql}) AS matched${group}${sortCols} FROM tasks_v`,

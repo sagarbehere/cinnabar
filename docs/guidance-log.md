@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-12: R-08's rest, one walk of a filter's leaves and one quoting of SQL names
+
+- **Issue:** five walkers collected a filter's leaves each with its own recursion, and two places quoted SQL names by hand beside `quoteIdent` (R-08). Moving them onto `filterLeaves`/`mapFilterLeaves` and `quoteIdent` changed no behaviour; the two new signatures (`filter-leaf-walk`, `sql-ident-quote`) were written with their let-through lines first. The map's own guard then refused the commit: a signature's allowed files must be named in `docs/architecture.md`, and I had named the owner only.
+  - **Class:** none new: the guard did its job (the map and the signatures, two descriptions of one fact, kept in step by a test, 2026-10-01).
+  - **Guidance change:** none. Habit: when a signature allows files besides its owner, name each in the owner's row, with what it walks or does there.
+- **Commit:** this unit's commit (R-08).
+
 ## 2026-10-12: R-24's rest found a data-loss bug: SQL SQLite refuses wedges Evolu (ADR 094)
 
 - **Issue:** measuring why the editor's preview "fails" (R-24's leftover `console.warn`): a raw SQL fragment with a syntax error (`sql:"title = 1 +"`) passes `parseFilter` and `validateFilter`, saves, and fails only in SQLite. On the stand-in the query rejects; on Evolu its worker throws out of `loadQueries`, the shared layer's one active dispatch never ends, and every write after it is lost until a restart (typing the fragment into the editor is enough; the watchdog banner comes 10 s later). Filed upstream as evoluhq/evolu#734.

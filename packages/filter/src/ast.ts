@@ -48,9 +48,31 @@ export const isUnder = (f: Filter): f is { under: TaskId; includeSelf?: boolean 
 export const isSql = (f: Filter): f is { sql: string } => 'sql' in f;
 export const isCondition = (f: Filter): f is Condition => 'field' in f;
 
+/** A filter's leaves: what it tests, as opposed to how it combines tests. */
+export type FilterLeaf = Condition | { under: TaskId; includeSelf?: boolean } | { sql: string };
+
+/**
+ * The filter's leaves (conditions, `under:` and raw SQL), in order, whatever groups and negations hold
+ * them: the one walk for every question about what a filter names (R-08). Code that needs what the
+ * groups mean (compiling, evaluating, inverting, formatting) walks the tree itself.
+ */
+export function filterLeaves(f: Filter): FilterLeaf[] {
+  if (isAll(f)) return f.all.flatMap(filterLeaves);
+  if (isAny(f)) return f.any.flatMap(filterLeaves);
+  if (isNot(f)) return filterLeaves(f.not);
+  return [f as FilterLeaf];
+}
+
+/** The filter with each leaf replaced by `map(leaf)`, its groups and negations kept (R-08). */
+export function mapFilterLeaves(f: Filter, map: (leaf: FilterLeaf) => Filter): Filter {
+  if (isAll(f)) return { all: f.all.map((x) => mapFilterLeaves(x, map)) };
+  if (isAny(f)) return { any: f.any.map((x) => mapFilterLeaves(x, map)) };
+  if (isNot(f)) return { not: mapFilterLeaves(f.not, map) };
+  return map(f as FilterLeaf);
+}
+
 /** Whether a raw SQL node appears anywhere in the filter ([INV-17]): a walk of the tree, never a text search (R-05). */
-export const hasRawSql = (f: Filter): boolean =>
-  isSql(f) || (isAll(f) && f.all.some(hasRawSql)) || (isAny(f) && f.any.some(hasRawSql)) || (isNot(f) && hasRawSql(f.not));
+export const hasRawSql = (f: Filter): boolean => filterLeaves(f).some(isSql);
 
 export const isRelValue = (v: Value | undefined): v is { rel: RelDate | RelRange } =>
   typeof v === 'object' && v !== null && !Array.isArray(v) && 'rel' in v;

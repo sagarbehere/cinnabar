@@ -175,6 +175,14 @@ export const SIGNATURES: Signature[] = [
     id: 'tx-call-in-command', pattern: /\b(?!inTx\b)[a-z]\w*Tx\s*\(|\btx\.(?:insert|update|upsert|upsertKnown)\s*\(/, scope: ['packages/core/src/commands/**/*.ts'], allowed: [],
     owner: 'an operation in packages/core/src/operations/ (ADR 077)',
   },
+  {
+    // R-08: what a filter names is read from its leaves by one walk; code that needs what the groups mean
+    // (evaluating, inverting, validating a group) walks the tree itself.
+    id: 'filter-leaf-walk', pattern: /\.(?:all|any)\.(?:some|every|flatMap|filter|forEach)\(/, scope: PRODUCT,
+    allowed: ['packages/filter/src/ast.ts', 'packages/filter/src/evaluate.ts', 'packages/filter/src/invert.ts', 'packages/filter/src/validate.ts'],
+    owner: 'filterLeaves / mapFilterLeaves in packages/filter/src/ast.ts (R-08)',
+  },
+  { id: 'sql-ident-quote', pattern: /replace\(\/"\/g,\s*'""'\)/, scope: PRODUCT, allowed: ['packages/filter/src/compile.ts'], owner: 'quoteIdent in packages/filter/src/compile.ts (R-08)' },
   { id: 'literal-property-key', pattern: /['"]priority['"]/, scope: PRODUCT, allowed: [], owner: 'the property bound to P (Q18), found by id, never by a literal key' },
   {
     // [DATA-09] ADR 091: this device's label is read from its LocalState (deviceLabel), the reserved ones are named in app-info.ts;

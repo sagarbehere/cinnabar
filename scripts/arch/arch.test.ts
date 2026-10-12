@@ -88,6 +88,27 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('packages/storage/src/evolu/adapter.ts', text, sig).hits).toEqual([]);
   });
 
+  it('a filter’s leaves are read by one walk, and SQL names are quoted by one function (R-08)', () => {
+    const walk = SIGNATURES.filter((s) => s.id === 'filter-leaf-walk');
+    const walks = [
+      'if (isAll(f)) return f.all.flatMap(fieldsOf);',
+      'return f.any.some((x) => mentions(x, tag));',
+      'f.all.forEach(visit);',
+      'return { all: f.all.map((x) => rewrite(x)) };', // a structural map is let through
+      'const done = await Promise.all(jobs); rows.allSome(); x.any.length;',
+    ].join('\n');
+    expect(scanFile('packages/core/src/x.ts', walks, walk).hits.map((h) => h.line)).toEqual([1, 2, 3]);
+    expect(scanFile('packages/filter/src/ast.ts', walks, walk).hits).toEqual([]);
+    const quote = SIGNATURES.filter((s) => s.id === 'sql-ident-quote');
+    const quotes = [
+      'const ident = (name: string) => `"${name.replace(/"/g, \'""\')}"`;',
+      'return `, "${col.replace(/"/g,\'""\')}" AS s${i}`;',
+      "const text = s.replace(/'/g, \"''\"); const q = quoteIdent(col);",
+    ].join('\n');
+    expect(scanFile('packages/core/src/x.ts', quotes, quote).hits.map((h) => h.line)).toEqual([1, 2]);
+    expect(scanFile('packages/filter/src/compile.ts', quotes, quote).hits).toEqual([]);
+  });
+
   it('a device label is never written out in product code: quoted, or as a device’s value (ADR 091)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'literal-device-label');
     const text = [

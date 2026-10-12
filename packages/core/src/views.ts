@@ -1,6 +1,6 @@
 // Views, built-in seeds, and drop/add rules (docs/spec/views.md).
 import {
-  compileFilter, findField, hasRawSql, isFlagField, isAll, isAny, isNot, isMultiValue, isUnder, MATCH_ALL,
+  compileFilter, filterLeaves, findField, hasRawSql, isFlagField, isMultiValue, isUnder, MATCH_ALL,
   parseFilter, validateFilter, type Change, type Filter, type TaskRow,
 } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
@@ -391,13 +391,7 @@ export function viewBranch(schema: Schema, view: Pick<View, 'filter'>): { id: st
 }
 
 /** The tasks whose branches a filter names with `under:`. */
-function branchesOf(f: Filter): string[] {
-  if (isUnder(f)) return [f.under];
-  if (isAll(f)) return f.all.flatMap(branchesOf);
-  if (isAny(f)) return f.any.flatMap(branchesOf);
-  if (isNot(f)) return branchesOf(f.not);
-  return [];
-}
+const branchesOf = (f: Filter): string[] => filterLeaves(f).flatMap((l) => (isUnder(l) ? [l.under] : []));
 
 /**
  * [DROP-08] The editor's check: the effective rules must make a blank task, and each sample task,

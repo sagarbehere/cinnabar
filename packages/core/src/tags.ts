@@ -1,7 +1,7 @@
 // Tags as a set: what a tag may contain, ranking, usage and the views that mention one (ADR 038).
 // Renaming, merging and deleting a tag on every task are operations (`operations/tags.ts`, ADR 077);
 // adding and removing a tag on one task is in tasks.ts.
-import { isAll, isAny, isCondition, isNot, type Filter, normalizeTag, tagProblem } from '@cinnabar/filter';
+import { filterLeaves, isCondition, type Filter, normalizeTag, tagProblem } from '@cinnabar/filter';
 import type { CoreContext } from './context';
 import { notDeleted, taskIs } from './lifecycle';
 import { loadViews, type View } from './views';
@@ -73,13 +73,8 @@ export async function tagUsage(ctx: CoreContext): Promise<TagUsage[]> {
   return rows.map((r) => ({ tag: r.tag, tasks: Number(r.tasks), done: Number(r.done ?? 0) }));
 }
 
-function filterMentions(f: Filter, tag: string): boolean {
-  if (isAll(f)) return f.all.some((x) => filterMentions(x, tag));
-  if (isAny(f)) return f.any.some((x) => filterMentions(x, tag));
-  if (isNot(f)) return filterMentions(f.not, tag);
-  if (!isCondition(f) || f.field !== 'tags') return false;
-  return Array.isArray(f.value) ? f.value.includes(tag) : f.value === tag;
-}
+const filterMentions = (f: Filter, tag: string): boolean =>
+  filterLeaves(f).some((l) => isCondition(l) && l.field === 'tags' && (Array.isArray(l.value) ? l.value.includes(tag) : l.value === tag));
 
 /** [UI-65] The views whose filter or drop rules mention a tag. */
 export async function viewsMentioningTag(ctx: CoreContext, tag: string): Promise<View[]> {

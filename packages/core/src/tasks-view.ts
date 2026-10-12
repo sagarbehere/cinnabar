@@ -2,7 +2,7 @@
 // It's plain SQL (common table expressions), so every adapter can run it. Core owns it (ADR 059):
 // it decides values (inheritance, depth, cycles); the storage's own columns come from `columns`.
 
-import { INHERITABLE_FIELDS, isFlagField } from '@cinnabar/filter';
+import { INHERITABLE_FIELDS, isFlagField, quoteIdent } from '@cinnabar/filter';
 import type { StorageColumns } from '@cinnabar/storage/adapter';
 import { notDeleted, taskIs } from './lifecycle';
 
@@ -19,7 +19,6 @@ export interface PropertyColumn {
 /** Longest parent chain the tree walk follows; deeper chains are treated like cycles. */
 const MAX_DEPTH = 256;
 
-const ident = (name: string) => `"${name.replace(/"/g, '""')}"`;
 const literal = (s: string) => `'${s.replace(/'/g, "''")}'`;
 const col = (i: number) => `e${i}`;
 const src = (i: number) => `s${i}`;
@@ -110,13 +109,13 @@ function propertyColumns(properties: readonly PropertyColumn[], carriedIndex: Re
     const raw = k === undefined ? own : `coalesce(${own}, tr.${col(k)})`;
     const read = (v: string) => (p.type === 'multi_select' ? v : `json_extract(${v}, '$')`);
     const cols = [
-      `${p.type === 'boolean' ? `coalesce(${read(raw)}, 0)` : read(raw)} AS ${ident(p.key)}`, // [DATA-31] a yes/no is never empty
-      `${read(own)} AS ${ident(`${p.key}__own`)}`,
-      `${k === undefined ? `CASE WHEN ${own} IS NOT NULL THEN t.id END` : `CASE WHEN ${own} IS NOT NULL THEN t.id ELSE tr.${src(k)} END`} AS ${ident(`${p.key}__from`)}`,
+      `${p.type === 'boolean' ? `coalesce(${read(raw)}, 0)` : read(raw)} AS ${quoteIdent(p.key)}`, // [DATA-31] a yes/no is never empty
+      `${read(own)} AS ${quoteIdent(`${p.key}__own`)}`,
+      `${k === undefined ? `CASE WHEN ${own} IS NOT NULL THEN t.id END` : `CASE WHEN ${own} IS NOT NULL THEN t.id ELSE tr.${src(k)} END`} AS ${quoteIdent(`${p.key}__from`)}`,
     ];
     if (p.type === 'select') {
       const cases = (p.options ?? []).map((o, rank) => `WHEN ${literal(o.id)} THEN ${rank}`).join(' ');
-      cols.push(`CASE ${read(raw)} ${cases} ELSE NULL END AS ${ident(`${p.key}__rank`)}`);
+      cols.push(`CASE ${read(raw)} ${cases} ELSE NULL END AS ${quoteIdent(`${p.key}__rank`)}`);
     }
     return cols;
   });
