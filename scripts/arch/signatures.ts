@@ -189,7 +189,7 @@ export const SIGNATURES: Signature[] = [
   { id: 'git-outside-lib', pattern: /\b(execFileSync|execFile|spawnSync|spawn|execSync|exec)\(\s*['"`]git\b/, scope: ['scripts/**/*.{ts,mjs}', 'tests/**/*.ts'], allowed: ['scripts/lib/git.ts', ...CHECKER], owner: 'git() in scripts/lib/git.ts', includeTests: true },
   {
     // ADR 085: `it('doesn't …')` doesn't parse, so the type checker reports it some lines away and ESLint can't read the file.
-    id: 'test-name-apostrophe', pattern: /\b(?:describe|it|test)(?:\.\w+)*\(\s*'(?:[^'\\\n]|\\.)*'[A-Za-z]/, scope: ['**/*.test.ts', 'tests/**/*.ts'], allowed: CHECKER, includeTests: true,
+    id: 'test-name-apostrophe', pattern: /\b(?:describe|it|test)(?:\.\w+)*\(\s*'(?:[^'\\\n]|\\.)*'\s*[A-Za-z]/, scope: ['**/*.test.ts', 'tests/**/*.ts'], allowed: CHECKER, includeTests: true,
     owner: 'the typographic ’ (or double quotes) in a test name: a straight apostrophe ends the single-quoted name early',
   },
   {

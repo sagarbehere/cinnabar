@@ -193,6 +193,7 @@ describe('ownership signatures (ADR 046)', () => {
       "  test.only('a task's title', async () => {",
       "describe('the owner's list', () => {",
       "  it.skip('[CMD-01] can't undo', () => {",
+      "it('the users' list', () => {", // an apostrophe ending a word (review F1)
     ];
     for (const line of caught) expect(scanFile('packages/core/src/x.test.ts', line, sig).hits, line).toHaveLength(1);
     expect(scanFile('tests/e2e/x.spec.ts', caught[0] as string, sig).hits).toHaveLength(1);
