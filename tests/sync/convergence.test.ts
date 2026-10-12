@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import { findCycles, repairCycles } from '../../packages/core/src/cycles';
 import { maintenance } from '../../packages/core/src/maintenance';
@@ -11,6 +11,8 @@ import { createReplicas, type Replicas } from './harness';
 
 /** Ten times what an unheld change takes to reach the other replica here: if it isn't held, it has arrived. */
 const UNHELD_MS = 200;
+/** Silence after a bad frame long enough that the relay has answered it (it answers within milliseconds). */
+const QUIET_FOR_ERROR_MS = 50;
 
 let sync: Replicas;
 afterEach(() => sync?.close());
@@ -35,10 +37,26 @@ describe('two replicas (the sync harness)', () => {
   it('a frame the relay can’t handle fails settled(), not a later test (ADR 097)', async () => {
     await two();
     const client = new WebSocket(sync.relay.url);
-    await new Promise((resolve) => client.once('open', resolve));
-    client.send(new Uint8Array([1, 2, 3]), { binary: true });
-    await expect(sync.settled()).rejects.toThrow(/The relay reported: relay: .*ProtocolInvalidDataError/);
-    client.close();
+    try {
+      await new Promise((resolve) => client.once('open', resolve));
+      client.send(new Uint8Array([1, 2, 3]), { binary: true });
+      await expect(sync.settled()).rejects.toThrow(/The relay reported: relay: .*ProtocolInvalidDataError/);
+    } finally {
+      client.close();
+    }
+  });
+
+  it('a relay error after the last settled() fails the test at teardown (ADR 097, review F1)', async () => {
+    await two();
+    const client = new WebSocket(sync.relay.url);
+    try {
+      await new Promise((resolve) => client.once('open', resolve));
+      client.send(new Uint8Array([1, 2, 3]), { binary: true });
+      await vi.waitFor(() => expect(sync.relay.quiet(QUIET_FOR_ERROR_MS)).toBe(true));
+    } finally {
+      client.close();
+    }
+    await expect(sync.close()).rejects.toThrow(/The relay reported: relay: .*ProtocolInvalidDataError/);
   });
 
   it('[SYNC-06] while the relay holds, each device has only its own edit: the replicas are separate devices', async () => {

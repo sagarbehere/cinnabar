@@ -25,8 +25,8 @@ export interface TestRelay {
   release(): void;
   /** Nothing held, nothing being processed, and no message received or sent for `ms`. */
   quiet(ms: number): boolean;
-  /** What went wrong handling frames, for `settled()` to fail the test with (ADR 097: never a floating rejection). */
-  errors(): readonly string[];
+  /** What went wrong handling frames since the last call, for the harness to fail the test with (ADR 097: never a floating rejection). */
+  takeErrors(): string[];
   close(): Promise<void>;
 }
 
@@ -100,7 +100,7 @@ export async function startTestRelay(): Promise<TestRelay> {
       for (const go of queued) go();
     },
     quiet: (ms) => held === null && inFlight === 0 && Date.now() - lastActivity >= ms,
-    errors: () => errors,
+    takeErrors: () => errors.splice(0),
     close: async () => {
       for (const client of wss.clients) client.terminate();
       await new Promise<void>((resolve) => wss.close(() => server.close(() => resolve())));

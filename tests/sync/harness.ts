@@ -49,12 +49,17 @@ export async function createReplicas(names: readonly string[]): Promise<Replicas
     devices[name] = coreOn(opened.adapter, { device: name }, clock);
   }
 
+  /** A relay error fails the test that caused it: at its next `settled()`, else at teardown (review F1). */
+  const throwRelayErrors = () => {
+    const found = relay.takeErrors();
+    if (found.length) throw new Error(`The relay reported: ${found.join('; ')}`);
+  };
   const settled = async (timeoutMs = 5000) => {
     const started = Date.now();
     const deadline = started + timeoutMs;
     for (;;) {
       if (errors.length) throw new Error(`Evolu reported: ${errors.join('; ')}`);
-      if (relay.errors().length) throw new Error(`The relay reported: ${relay.errors().join('; ')}`);
+      throwRelayErrors();
       const all = await Promise.all(Object.values(devices).map(snapshot));
       // Equal rows aren't enough: a message still on its way could change them (review F2).
       // And never before a full quiet window since the call: a write a replica made but hasn't sent yet
@@ -78,6 +83,9 @@ export async function createReplicas(names: readonly string[]): Promise<Replicas
       }
       await settled();
     },
-    close: () => relay.close(),
+    close: async () => {
+      await relay.close();
+      throwRelayErrors();
+    },
   };
 }

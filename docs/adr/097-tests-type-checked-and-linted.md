@@ -26,7 +26,7 @@ The R-09a entry in the guidance log found two `fc.assert` calls on async propert
    It is a block of its own in `eslint.arch.config.js`, with the type information of the project each file belongs to, and `arch:check` lints `tests` as well. The size and complexity limits still don't apply to tests: `NOT_TESTS` stays for those blocks.
 3. **The two hits are fixed, not excepted:**
    - the runner test keeps the outer promise and asserts that it resolves to `undefined` after the watchdog (the runner's contract: a failed job's promise resolves to `undefined`);
-   - the relay collects the errors its frames raise, and `settled()` in `tests/sync/harness.ts` throws on them as it already throws on Evolu's faults. A relay error then fails the test that caused it.
+   - the relay collects the errors its frames raise, and `settled()` in `tests/sync/harness.ts` throws on them as it already throws on Evolu's faults; one that comes after the test's last `settled()` fails it at teardown (`close()`, review F1). A relay error then fails the test that caused it.
 4. **The rule starts at zero, so no raise.** Hits never go into the baseline. A new floating promise in a test fails `arch:check` like one in product code.
 
 **The open point, decided by the owner (2026-10-12):** `tests/e2e` is in, though the proposal named unit, integration and sync tests: 0 hits today, and a missing `await` before a Playwright action or assertion is the usual way an end-to-end test passes without checking anything.
@@ -43,7 +43,7 @@ The R-09a entry in the guidance log found two `fc.assert` calls on async propert
 
 - *Every test file is type-checked:* `tsconfig.tests.json` in `npm run typecheck`, which runs in `verify:quick` and in the pre-commit hook. A test in `scripts/lib/paths.test.ts` checks that every tracked `.ts` file under `tests/` falls inside one of the type-checked projects (`tsconfig.e2e.json` or `tsconfig.tests.json`), so a new test folder can't fall outside again. It is seen to fail before the new tsconfig exists.
 - *No floating promise in a test:* the ESLint block and `arch:check` over `tests`. A probe line (a `void` promise in a test file) is seen to fail `arch:check` once, then removed.
-- *A relay error fails its test:* a test in `tests/sync/` sends the relay a frame that isn't binary and expects `settled()` to throw with the relay's message. It is seen to fail on the old relay.
+- *A relay error fails its test:* two tests in `tests/sync/convergence.test.ts` send the relay a frame it can't read (`ws` hands Evolu even a text frame as bytes, so it is Evolu's protocol error, not the relay's own check, that answers) and expect `settled()`, or else `close()` at teardown, to throw with the relay's message. Each is seen to fail on the harness before it.
 
 ## Sync impact
 
