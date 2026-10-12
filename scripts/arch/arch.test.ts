@@ -299,9 +299,9 @@ describe('ownership signatures (ADR 046)', () => {
 
   it('repairs run only through maintenance() (ADR 057); their own modules define them', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'repair-outside-maintenance');
-    const text = ['await repairCycles(core);', 'await retireOldBuiltinViews(core); // [VIEW-02]', 'await repairDuplicateKeys(core);', 'await repairOrphans(core);', 'await maintenance(core); repairToast(r); repairNote(v);', 'const repairs = cycles;'].join('\n');
-    expect(scanFile('apps/app/src/store.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
-    for (const owner of ['packages/core/src/maintenance.ts', 'packages/core/src/cycles.ts', 'packages/core/src/views.ts', 'packages/core/src/repairs/keys.ts', 'packages/core/src/repairs/orphans.ts']) expect(signaturesFor(owner, sig)).toEqual([]);
+    const text = ['await repairCycles(core);', 'await retireOldBuiltinViews(core); // [VIEW-02]', 'await repairDuplicateKeys(core);', 'await repairOrphans(core);', 'await repairLifecycleMixes(core);', 'await maintenance(core); repairToast(r); repairNote(v);', 'const repairs = cycles;'].join('\n');
+    expect(scanFile('apps/app/src/store.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5]);
+    for (const owner of ['packages/core/src/maintenance.ts', 'packages/core/src/cycles.ts', 'packages/core/src/views.ts', 'packages/core/src/repairs/keys.ts', 'packages/core/src/repairs/orphans.ts', 'packages/core/src/repairs/lifecycle-mixes.ts']) expect(signaturesFor(owner, sig)).toEqual([]);
   });
 
   it("count each tool's reasoned exceptions by the rule they set aside", () => {

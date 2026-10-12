@@ -5,6 +5,7 @@ import { REPAIR_DEVICE } from './app-info';
 import type { CoreContext } from './context';
 import { cycleRepairText, repairCycles, type CycleRepair } from './cycles';
 import { keyRepairText, repairDuplicateKeys, type KeyRepair } from './repairs/keys';
+import { repairLifecycleMixes } from './repairs/lifecycle-mixes';
 import { orphanRepairText, repairOrphans, type OrphanRepair } from './repairs/orphans';
 import { retireOldBuiltinViews, seedNewAccount } from './views';
 
@@ -17,13 +18,15 @@ export interface MaintenanceReport {
   keys: KeyRepair[];
   /** [TREE-18] Live tasks moved to the Trash with their deleted parents. */
   orphans: OrphanRepair[];
+  /** [DATA-37] Task rows whose lifecycle columns disagreed, settled as they read (no toast). */
+  lifecycleMixes: string[];
 }
 
 /** Passes after which a repair is taken to be undoing another's work: the pass stops and logs it (ADR 087). */
 export const MAX_REPAIR_PASSES = 5;
 
-const NOTHING: MaintenanceReport = { retiredViews: 0, cycles: [], keys: [], orphans: [] };
-const wrote = (r: MaintenanceReport) => r.retiredViews > 0 || r.cycles.length > 0 || r.keys.length > 0 || r.orphans.length > 0;
+const NOTHING: MaintenanceReport = { retiredViews: 0, cycles: [], keys: [], orphans: [], lifecycleMixes: [] };
+const wrote = (r: MaintenanceReport) => r.retiredViews > 0 || [r.cycles, r.keys, r.orphans, r.lifecycleMixes].some((list) => list.length > 0);
 
 /**
  * [DATA-09] The context every repair writes through: signed `repair`, so every device writes the same
@@ -38,6 +41,7 @@ async function everyRepair(ctx: CoreContext): Promise<MaintenanceReport> {
     cycles: await repairCycles(ctx),
     keys: await repairDuplicateKeys(ctx),
     orphans: await repairOrphans(ctx),
+    lifecycleMixes: await repairLifecycleMixes(ctx),
   };
 }
 
@@ -56,6 +60,7 @@ export async function repeatPasses(ctx: CoreContext, pass: (ctx: CoreContext) =>
       cycles: [...total.cycles, ...r.cycles],
       keys: [...total.keys, ...r.keys],
       orphans: [...total.orphans, ...r.orphans],
+      lifecycleMixes: [...total.lifecycleMixes, ...r.lifecycleMixes],
     };
   }
   ctx.logger.warn(`Repairs still writing after ${MAX_REPAIR_PASSES} passes: one may be undoing another's work.`, total);

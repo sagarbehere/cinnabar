@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-12: ADR 087 unit (d), a task row whose lifecycle columns disagree (ADR 082 decision 3)
+
+- **Issue:** readers already agreed on a mixed row (ADR 082), but nothing settled it, so it stayed mixed for good. Building the repair, the rule had two forms (an SQL condition to find the rows, a function to settle one), the same doubled shape as `taskIs`/`lifecycleOf`.
+  - **Class:** one rule written twice for two languages (SQL and code), which can drift.
+  - **Guidance change:** both live in `lifecycle.ts`, and a test runs all 12 combinations of the three columns through both and checks they agree, and that settling never changes how a row reads. Habit: when a rule needs an SQL form and a code form, keep them side by side in the owner and test their agreement over the whole input space, not examples.
+- **Commit:** this unit's commit (ADR 087 unit d).
+
 ## 2026-10-12: ADR 087 unit (c), a live task under a deleted parent (Q32, R-54)
 
 - **Issue:** a subtask added (or moved) on one device into a branch another device deleted stayed live, with its parent in the Trash (R-54); the new tests fail without the repair. Two slips of mine on the way, both caught before running anything: a widened `repair-outside-maintenance` pattern (`repair[A-Z]\w*`) that would also have flagged `repairToast` and `repairNote`; and a comment giving an example (a cycle repair leaving an orphan) that the code can't produce.

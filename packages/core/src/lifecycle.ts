@@ -67,3 +67,22 @@ export const notDeleted = (alias?: string): string => `${alias ? `${alias}.` : '
 
 /** Whether a row of `table` (as stored or exported) is live: a task by `lifecycleOf`, any other row by `isDeleted`. */
 export const isLiveRow = (table: TableName, row: Row): boolean => (WITH_TRASH.has(table) ? lifecycleOf(row) === 'live' : row.isDeleted !== 1);
+
+/**
+ * [DATA-37] The SQL condition for a task row whose lifecycle columns disagree with the state it reads
+ * as (ADR 082 decision 3): purged but not marked deleted, or live with a `deleted_at`. A row in the
+ * Trash with no `deleted_at` is the legacy "Deleted earlier" state, not a mix (ADR 087 decision 4).
+ */
+export const lifecycleMixed = (): string =>
+  `(purged_at IS NOT NULL AND isDeleted IS NOT 1) OR (isDeleted IS NOT 1 AND purged_at IS NULL AND deleted_at IS NOT NULL)`;
+
+/**
+ * [DATA-37] The write that settles a mixed task row in the state every reader already shows it in,
+ * keeping every stored time (ADR 087 decision 4); null when the row isn't mixed.
+ */
+export function settledLifecycle(row: { isDeleted?: unknown; deleted_at?: unknown; purged_at?: unknown }): Row | null {
+  const state = lifecycleOf(row);
+  if (state === 'gone' && row.isDeleted !== 1) return purged((row.deleted_at as string | null) ?? null, row.purged_at as string);
+  if (state === 'live' && row.deleted_at != null) return revived('task');
+  return null;
+}
