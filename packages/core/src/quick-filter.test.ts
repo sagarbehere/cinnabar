@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadSchema, queryTasks } from './query';
-import { readQuickFilter } from './quick-filter';
+import { quickFilterNote, readQuickFilter } from './quick-filter';
 import { createTestCore } from './testing';
 
 describe('quick filter', () => {
@@ -24,5 +24,15 @@ describe('quick filter', () => {
     const r = readQuickFilter('call mum', s.filter);
     if (r.kind !== 'title') throw new Error(r.kind);
     expect((await queryTasks(t.ctx, s, { filter: r.filter })).map((x) => x.title)).toEqual(['Call Mum about Sunday']);
+  });
+});
+
+describe('the quick filter’s note', () => {
+  it('[UI-59] says when words search titles, and when text isn’t a filter yet; nothing for a filter', async () => {
+    const s = await loadSchema(createTestCore().ctx);
+    expect(quickFilterNote(readQuickFilter('call mum', s.filter))).toBe('Titles containing “call mum”');
+    expect(quickFilterNote(readQuickFilter('priority >=', s.filter))).toBe('Not a filter yet');
+    expect(quickFilterNote(readQuickFilter('#work', s.filter))).toBeNull();
+    expect(quickFilterNote(readQuickFilter('', s.filter))).toBeNull();
   });
 });

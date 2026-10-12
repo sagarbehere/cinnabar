@@ -3,7 +3,7 @@
 import {
   allProperties, APP_DISPLAY_NAME, formatValue, newPropertyNames, parseValue,
   blankTaskRow, builtinViewId, listTrash, type TrashItem, CoreError, createContext, createDefaultRegistry, displayOutline, dropPreview, dropRuleProblems, dropRuleSamples, startAccount, repairToast, type MaintenanceReport, matchingIds, newTaskRules, paletteTasks, viewCounts, entryPlacement, type EntryPlace, destinationsOf as taskDestinations, type Destination,
-  dropChangesText, formatKeys, isDropTarget, toastFor, loadSchema, loadSidebarGroups, loadViews, maintenance, moveToTargets, previewTypeChange, propertyUsage, queryTasks, readQuickFilter, shortcutSheet,
+  addedToText, branchStatusText, deleteTasksTitle, destinationText, dropPreviewText, quickFilterNote, taskCountText, formatKeys, isDropTarget, toastFor, loadSchema, loadSidebarGroups, loadViews, maintenance, moveToTargets, previewTypeChange, propertyUsage, queryTasks, readQuickFilter, shortcutSheet,
   tagUsage, UndoStack, viewBranch, viewNeedsRepair, viewProblems, weekStart,
   type TagUsage, type QuickValues, type RowEdit, localIsoDate, renameDevice, parseDateInput, ownValues, updatedByText, namesUnknownOption,
   type Clock, type CommandContext, type CommandEvent, type Outline, type OutlineItem, type PropertyDef, type Schema, type UiActions,
@@ -145,7 +145,7 @@ export async function createAppStore(o: AppOptions) {
       device: o.device, deviceError: null as string | null, deviceFocus: 0,
     },
     /** [TREE-11] The question "Complete … and its N open subtasks?", while it's open. */
-    ask: null as null | { title: string | null; tasks: number; subtasks: number; target: Target },
+    ask: null as null | { message: string; only: string; target: Target },
     drag: null as null | DragState,
   });
 
@@ -355,7 +355,7 @@ export async function createAppStore(o: AppOptions) {
     const v = view.value;
     const b = s && v && state.screen === 'list' ? viewBranch(s, v) : null;
     if (!b || b.state === 'open') return null;
-    const message = b.state === 'done' ? `“${b.title}” is done.` : b.state === 'trash' ? `“${b.title}” is in the Trash.` : 'The task this view showed was deleted forever.';
+    const message = `${branchStatusText({ state: b.state, title: b.title })}.`;
     const ids = b.state === 'gone' ? ['view.delete'] : [...(b.state === 'trash' ? ['view.restoreTask'] : []), ...(v!.pinned ? ['view.unpin'] : []), 'view.delete'];
     const icon: IconName = b.state === 'done' ? 'check' : b.state === 'trash' ? 'trash' : 'blocked';
     return { message, icon, actions: ids.map((id) => ({ id, label: registry.get(id)?.title ?? id })) };
@@ -373,7 +373,7 @@ export async function createAppStore(o: AppOptions) {
       return {
         id: v.id, name: v.name, icon: (v.icon === 'project' ? 'project' : 'filter') as IconName, count: state.counts[v.id],
         repairNote: repairNote(v),
-        ...(b?.state === 'done' || b?.state === 'trash' ? { finished: { state: b.state, title: b.title } } : {}),
+        ...(b?.state === 'done' || b?.state === 'trash' ? { finished: { state: b.state, text: branchStatusText({ state: b.state, title: b.title }) } } : {}),
         keys: jumpKey(v.id),
       };
     };
@@ -385,9 +385,8 @@ export async function createAppStore(o: AppOptions) {
 
   /** [UI-04] "12 tasks", or "3 of 12 tasks" while the quick filter narrows the view ([UI-59]). */
   const countText = computed(() => {
-    const tasks = (n: number) => `${n} ${n === 1 ? 'task' : 'tasks'}`;
     const total = state.counts[state.viewId];
-    return state.quick?.applied && total !== undefined ? `${state.count} of ${tasks(total)}` : tasks(state.count);
+    return taskCountText(state.count, state.quick?.applied ? total : undefined);
   });
 
   const header = computed(() => {
@@ -757,7 +756,7 @@ export async function createAppStore(o: AppOptions) {
       return { id, label: label ?? registry.get(id)?.title ?? id, ...(keys ? { keys: formatKeys(keys, o.platform) } : {}), ...(separator ? { separator } : {}) };
     };
     const n = state.selection.length;
-    if (n > 1) return [item('task.moveTo'), item('task.delete', `Delete ${n} tasks`, true)];
+    if (n > 1) return [item('task.moveTo'), item('task.delete', deleteTasksTitle(n), true)];
     if (n === 1) return [item('task.newSubtask'), item('task.moveTo'), item('task.pinAsView'), item('task.delete', undefined, true)];
     return [];
   });
@@ -1075,22 +1074,23 @@ export async function createAppStore(o: AppOptions) {
   }
 
   /** [UI-42] Where tasks that left this view went, as the row's "→ …" shows it. */
-  async function destinationsOf(ids: readonly string[]): Promise<Map<string, string>> {
+  async function destinationsOf(ids: readonly string[]): Promise<(id: string) => string> {
     const s = schema.value;
-    if (!s) return new Map();
+    const found = s ? await placesOf(s, ids) : new Map<string, Destination>();
+    return (id) => destinationText(found.get(id) ?? { kind: 'none' }, (d) => formatDayDate(d, state.today));
+  }
+
+  function placesOf(s: Schema, ids: readonly string[]): Promise<Map<string, Destination>> {
     const order = [...sidebar.value.builtin.map((b) => b.id), ...sidebar.value.groups.flatMap((g) => g.views.map((x) => x.id))];
     const views = order.flatMap((id) => state.views.find((x) => x.id === id) ?? []);
-    const found = await taskDestinations(core, s, ids, { views, from: view.value, narrowed: Boolean(state.quick?.applied) });
-    const text = (d: Destination) =>
-      d.kind === 'quick' ? 'hidden by the quick filter' : d.kind === 'none' ? 'no view' : d.doDate ? `${d.view.name} · ${formatDayDate(d.doDate, state.today)}` : d.view.name;
-    return new Map([...found].map(([id, d]) => [id, text(d)]));
+    return taskDestinations(core, s, ids, { views, from: view.value, narrowed: Boolean(state.quick?.applied) });
   }
 
   /** [UI-42] A new task that doesn't match this view stays, marked with where it went. */
   async function lingerIfElsewhere(id: string, note: string | undefined) {
     const v = view.value;
     if (!v || !schema.value || (await matchingOf(shownFilter(v), [id])).has(id)) return;
-    const destination = (await destinationsOf([id])).get(id) ?? 'no view';
+    const destination = (await destinationsOf([id]))(id);
     state.lingering.set(id, { destination, status: 'open', startedAt: null, ...(note ? { announced: true } : {}) }); // a new task is open
     await loadOutline();
   }
@@ -1117,12 +1117,12 @@ export async function createAppStore(o: AppOptions) {
     const groupOf = new Map(state.outline.map((i) => [i.id, i.groupValue] as const)); // where it's drawn now
     for (const id of left) {
       const group = groupOf.get(id);
-      state.lingering.set(id, { destination: destinations.get(id) ?? 'no view', status: statuses.get(id) ?? 'open' /* gone meanwhile (another device): pruned as gone */, startedAt: null, announced: true, ...(group !== undefined ? { group } : {}) });
+      state.lingering.set(id, { destination: destinations(id), status: statuses.get(id) ?? 'open' /* gone meanwhile (another device): pruned as gone */, startedAt: null, announced: true, ...(group !== undefined ? { group } : {}) });
     }
   }
 
   function expireLinger(entry: Linger) {
-    if (!entry.announced) toasts.show(`Added to ${entry.destination}`);
+    if (!entry.announced) toasts.show(addedToText(entry.destination));
     post(() => loadOutline(), 'Show the list'); // ADR 053
   }
 
@@ -1148,8 +1148,6 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- dragging ([UI-18], [UI-19]): drag.ts
 
-  const changesText = (changes: Parameters<typeof dropChangesText>[0]) => dropChangesText(changes, toastWords());
-
   /** What dropping the first dragged task on each sidebar view would do (the same rules as a drop). */
   function dropTargets(ids: string[]): Record<string, { ok: boolean; text: string }> {
     const s = schema.value;
@@ -1164,7 +1162,7 @@ export async function createAppStore(o: AppOptions) {
       const plan = dropPreview(s, v, row);
       out[v.id] = !plan.ok
         ? { ok: false, text: '' }
-        : { ok: true, text: plan.alreadyMatches ? `Already in ${v.name}: nothing changes.` : `${changesText(plan.changes)}${ids.length > 1 ? ` (for each of ${ids.length} tasks)` : ''}` };
+        : { ok: true, text: dropPreviewText(plan, v.name, ids.length, toastWords()) };
     }
     return out;
   }
@@ -1403,7 +1401,7 @@ export async function createAppStore(o: AppOptions) {
       if (!q || !s) return;
       const r = readQuickFilter(text, s.filter);
       const applied = r.kind === 'empty' ? null : r.kind === 'incomplete' ? q.applied : r.filter;
-      const note = r.kind === 'title' ? `Titles containing “${r.words}”` : r.kind === 'incomplete' ? 'Not a filter yet' : null;
+      const note = quickFilterNote(r);
       const changed = JSON.stringify(applied) !== JSON.stringify(q.applied);
       const why = r.kind === 'incomplete' ? r.error : null;
       state.quick = { ...q, text, applied, note, why };

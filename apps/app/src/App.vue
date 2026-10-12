@@ -3,7 +3,7 @@ import {
   AppShell, BulkPane, ConfirmDialog, CreatingTasksHelp, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, KEY_OF, PickerDialog, PropertySettings, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, TaskList, Toast, ViewEditor, ViewHeader, ViewNotice,
   browserThemeHost, startTheme,
 } from '@cinnabar/ui';
-import { BANNER_TEXT, deviceLabel, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, formatKeys, platformName, plural, type RowEdit } from '@cinnabar/core';
+import { BANNER_TEXT, deviceLabel, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, formatKeys, platformName, type RowEdit } from '@cinnabar/core';
 import type { StorageFault } from '@cinnabar/storage/adapter';
 import { nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue';
 import { devClock, devLinger, devSeed, exposeFaultHook, exposeTestReads } from './dev';
@@ -110,12 +110,6 @@ function toggleFromList(id: string) {
   lastToggle = pointer;
   s.select(id, 'replace');
   void s.run('task.toggleComplete', undefined, s.on([id])); // ADR 055: the row clicked, not what is selected when it runs
-}
-
-/** [TREE-11] "Complete “Plan trip” and its 4 open subtasks?" / "Complete 3 tasks and their 7 open subtasks?" */
-function askMessage(q: { title: string | null; tasks: number; subtasks: number }): string {
-  const subtasks = plural(q.subtasks, 'open subtask', 'open subtasks');
-  return q.title !== null ? `Complete “${q.title}” and its ${subtasks}?` : `Complete ${q.tasks} tasks and their ${subtasks}?`;
 }
 
 function closeScreen() {
@@ -425,9 +419,9 @@ async function rename(id: string, edit: RowEdit) {
   <ConfirmDialog
     v-if="store?.state.ask"
     title="Complete subtasks?"
-    :message="askMessage(store.state.ask)"
+    :message="store.state.ask.message"
     :choices="[
-      { value: 'only-this', label: store.state.ask.tasks === 1 ? 'Only this one' : 'Only these', key: 'O' },
+      { value: 'only-this', label: store.state.ask.only, key: 'O' },
       { value: 'all', label: 'Complete all', default: true },
     ]"
     @choose="(v) => store!.answerAsk(v as 'all' | 'only-this').then(focusList)"

@@ -2,6 +2,7 @@
 // order the events arrived in. Dates are shown by the caller (ui's `formatDayDate`), as are task
 // titles and option labels: core words, ui shows dates.
 import { builtinName, isIsoDate, type Change } from '@cinnabar/filter';
+import type { RulePlan } from '../drop-rules';
 import { importToastText } from '../export';
 import { plural } from '../plural';
 import type { CommandEvent } from './registry';
@@ -39,6 +40,15 @@ function describeChange(c: Change, words: ToastWords): string {
 /** [DROP-09] What a drop changed, e.g. "do → Sun 27 Sep · deadline → Sun 4 Oct" (the toast and the drag callout). */
 export function dropChangesText(changes: readonly Change[], words: ToastWords): string {
   return changes.map((c) => describeChange(c, words)).join(' · ');
+}
+
+/**
+ * [DROP-05] [DROP-09] What a drag shows over a view before the drop: "Already in Upcoming: nothing
+ * changes.", or what would change, "(for each of 3 tasks)" when several are dragged.
+ */
+export function dropPreviewText(plan: Extract<RulePlan, { ok: true }>, viewName: string, tasks: number, words: ToastWords): string {
+  if (plan.alreadyMatches) return `Already in ${viewName}: nothing changes.`;
+  return `${dropChangesText(plan.changes, words)}${tasks > 1 ? ` (for each of ${plural(tasks, 'task', 'tasks')})` : ''}`;
 }
 
 /** [DROP-09] One task changed: what changed; several: how many moved; none: why not (no Undo). */

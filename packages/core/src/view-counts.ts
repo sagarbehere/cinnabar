@@ -1,6 +1,7 @@
 // How many tasks each view matches: the sidebar's counts ([UI-04], [PROP-18]).
 import { compileFilter } from '@cinnabar/filter';
 import type { CoreContext } from './context';
+import { plural } from './plural';
 import { withTasksView, type Schema } from './query';
 import { viewNeedsRepair, type View } from './views';
 
@@ -16,4 +17,9 @@ export async function viewCounts(ctx: CoreContext, schema: Schema, views: readon
     params: counted.flatMap((c) => c.part.params),
   });
   return Object.fromEntries(counted.map((c, i) => [c.v.id, Number(row?.[`c${i}`] ?? 0)]));
+}
+
+/** [UI-04] How many tasks the open view matches, "12 tasks", or "3 of 12 tasks" while the quick filter narrows it ([UI-59]). */
+export function taskCountText(shown: number, of?: number): string {
+  return of === undefined ? plural(shown, 'task', 'tasks') : `${shown} of ${plural(of, 'task', 'tasks')}`;
 }

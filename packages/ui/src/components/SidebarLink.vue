@@ -7,7 +7,7 @@ const props = defineProps<{
   /** [PROP-12] Why the view needs repair, for the tooltip; only when it does. */
   repairNote?: string | undefined;
   /** [VIEW-17] The task the view follows is done, or in the Trash: the view is shown muted. */
-  finished?: { state: 'done' | 'trash'; title: string } | undefined;
+  finished?: { state: 'done' | 'trash'; text: string } | undefined;
   /** [UI-19] While a task is dragged: a drop target, not one, or the one under the pointer. */
   drop?: 'target' | 'blocked' | 'over' | undefined;
   viewId?: string | undefined;
@@ -16,9 +16,7 @@ const props = defineProps<{
 }>();
 defineEmits<{ select: [] }>();
 
-const finishedText = computed(() =>
-  props.finished ? `“${props.finished.title}” ${props.finished.state === 'done' ? 'is done' : 'is in the Trash'}` : undefined);
-const tooltip = computed(() => [props.keys ? `${props.name} (${props.keys})` : null, finishedText.value].filter(Boolean).join(' · ') || undefined);
+const tooltip = computed(() => [props.keys ? `${props.name} (${props.keys})` : null, props.finished?.text].filter(Boolean).join(' · ') || undefined);
 </script>
 
 <template>
@@ -33,7 +31,7 @@ const tooltip = computed(() => [props.keys ? `${props.name} (${props.keys})` : n
   >
     <span class="glyph" :class="tone"><Icon :name="icon" :size="17" :filled="filled" /></span>
     <span class="name">{{ name }}</span>
-    <Icon v-if="finished" :name="finished.state === 'done' ? 'tick' : 'trash'" :size="13" class="finished-icon" :aria-label="finishedText" />
+    <Icon v-if="finished" :name="finished.state === 'done' ? 'tick' : 'trash'" :size="13" class="finished-icon" :aria-label="finished.text" />
     <span v-if="repairNote" class="repair" :title="`Needs repair: ${repairNote}`" aria-label="needs repair" />
     <Icon v-if="drop === 'blocked'" name="blocked" :size="15" class="blocked-icon" aria-label="can’t drop here" />
     <span v-else-if="count" class="count">{{ count }}</span>

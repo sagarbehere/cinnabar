@@ -49,10 +49,16 @@ export async function createTask(tx: Tx, ctx: CoreContext, schema: Schema, input
 /** [TREE-11] What happens to the open subtasks of the tasks being completed. */
 export type SubtaskChoice = 'all' | 'only-this';
 
+/** The open tasks being completed and the open subtasks below them, which the caller must choose about. */
+export interface CompletionChoice {
+  tasks: { id: string; title: string }[];
+  openSubtasks: string[];
+}
+
 export type Completed =
   | { completed: string[]; subtasks: number }
   /** Nothing was written: the tasks have open subtasks, and the caller must choose ([TREE-11], [AGENT-11]). */
-  | { needsChoice: { tasks: { id: string; title: string }[]; openSubtasks: string[] } };
+  | { needsChoice: CompletionChoice };
 
 /**
  * Completes the open tasks among `ids`; done ones are left alone ([CMD-26]). When they have open

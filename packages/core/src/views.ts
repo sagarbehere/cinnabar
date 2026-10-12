@@ -1,6 +1,6 @@
 // Views, built-in seeds, and drop/add rules (docs/spec/views.md).
 import {
-  compileFilter, filterLeaves, findField, hasRawSql, isFlagField, isMultiValue, isUnder, MATCH_ALL,
+  compileFilter, findField, hasRawSql, isFlagField, isMultiValue, MATCH_ALL,
   parseFilter, validateFilter, type Change, type Filter, type TaskRow,
 } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
@@ -8,7 +8,7 @@ import { CoreError, type CoreContext } from './context';
 import { builtinViewId } from './ids';
 import { notDeleted } from './lifecycle';
 import { blankTaskRow, dropPreview, newTaskPlan, planViewRules, ruleProblems, type DropRule } from './drop-rules';
-import { decodeJson, decodeTaskRow, withTasksView, type Schema, type TaskState } from './query';
+import { decodeJson, decodeTaskRow, withTasksView, type Schema } from './query';
 import {
   addTagTx, createTaskTx, moveTaskTx, removeTagTx, setFlagTx, setPropertyTx, setTagsTx, updateTaskTx, type NewTask, type TaskField,
 } from './tasks';
@@ -16,6 +16,7 @@ import { groupingProblems, type GroupBy, type StoredGroupBy } from './grouping';
 import { appendKey, seedKeys } from './ordering';
 import type { Tx } from './tx';
 import { settingsFields, viewFields } from './view-fields';
+import { branchesOf, branchStatusText, viewBranch } from './view-branch';
 import { knownOptions } from './values';
 
 /** [VIEW-11] `subtasks: false` ("Sort subtasks too" off): the fields order only top-level tasks. */
@@ -356,7 +357,8 @@ export function viewProblems(schema: Schema, view: Pick<View, 'filter' | 'sort' 
   // [PROP-22] A key the app now reserves: say which, so the fix (a rename) is clear.
   for (const f of new Set(viewFields(view))) if (schema.flagged.some((p) => p.key === f)) problems.push(`Uses “${f}”, a key the app now reserves: rename it in Settings → Properties.`);
   problems.push(...groupingProblems(view), ...ruleProblems(schema.filter, view.drop_rules)); // [VIEW-18] [DROP-06]
-  if (viewBranch(schema, view)?.state === 'gone') problems.push('The task this view showed was deleted forever.'); // [VIEW-17]
+  const branch = viewBranch(schema, view);
+  if (branch?.state === 'gone') problems.push(`${branchStatusText({ state: branch.state, title: branch.title })}.`); // [VIEW-17]
   return [...new Set(problems)];
 }
 
@@ -378,20 +380,6 @@ export type SidebarGroupRow = { id: string; name: string; order_key: string } & 
 export async function loadSidebarGroups(ctx: CoreContext): Promise<SidebarGroupRow[]> {
   return ctx.storage.query<SidebarGroupRow>({ sql: `SELECT id, name, order_key FROM sidebar_group WHERE ${notDeleted()} ORDER BY order_key, id`, params: [] });
 }
-
-/**
- * [VIEW-17] The task a view follows: the one task its filter names with `under:` (none when it
- * names several), and where that task stands.
- */
-export function viewBranch(schema: Schema, view: Pick<View, 'filter'>): { id: string; state: TaskState; title: string } | null {
-  const ids = [...new Set(branchesOf(view.filter))];
-  if (ids.length !== 1 || !schema.taskState) return null;
-  const id = ids[0] as string;
-  return { id, ...schema.taskState(id) };
-}
-
-/** The tasks whose branches a filter names with `under:`. */
-const branchesOf = (f: Filter): string[] => filterLeaves(f).flatMap((l) => (isUnder(l) ? [l.under] : []));
 
 /**
  * [DROP-08] The editor's check: the effective rules must make a blank task, and each sample task,

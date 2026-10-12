@@ -37,3 +37,17 @@ export async function destinationsOf(ctx: CoreContext, schema: Schema, ids: read
   for (const id of left) out.set(id, { kind: 'none' });
   return out;
 }
+
+/**
+ * [UI-42] A destination as a lingering row shows it after "→": the view, with the do date when the
+ * task has one ("Upcoming · Tue 29 Sep"), "hidden by the quick filter" ([UI-59]) or "no view".
+ * The caller shows the date.
+ */
+export function destinationText(d: Destination, formatDate: (date: string) => string): string {
+  if (d.kind === 'quick') return 'hidden by the quick filter';
+  if (d.kind === 'none') return 'no view';
+  return d.doDate ? `${d.view.name} · ${formatDate(d.doDate)}` : d.view.name;
+}
+
+/** [UI-42] The toast when a new task's countdown ends, from its `destinationText`: "Added to Upcoming · Tue 29 Sep". */
+export const addedToText = (destination: string): string => `Added to ${destination}`;

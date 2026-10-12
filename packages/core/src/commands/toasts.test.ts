@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dropChangesText, toastFor, type ToastWords } from './toasts';
+import { dropChangesText, dropPreviewText, toastFor, type ToastWords } from './toasts';
 
 // The toast a command's events call for (ADR 061).
 
@@ -56,5 +56,16 @@ describe('undo that kept what changed since ([CMD-46], ADR 080)', () => {
     expect(toastFor([kept({ applied: false })], words)?.message).toBe('Set due date: can’t be undone, it changed since.');
     expect(toastFor([kept({ step: 'redo' })], words)?.message).toBe('Set due date: redone, except 1 task that changed since.');
     expect(toastFor([kept({ step: 'redo', applied: false })], words)?.message).toBe('Set due date: can’t be redone, it changed since.');
+  });
+});
+
+describe('what a drag shows over a view', () => {
+  const changes = [{ field: 'do_date', action: 'set' as const, value: '2026-09-27' }];
+  it('[DROP-05] a task the view already matches: nothing changes', () => {
+    expect(dropPreviewText({ ok: true, alreadyMatches: true, changes: [] }, 'Today', 1, words)).toBe('Already in Today: nothing changes.');
+  });
+  it('[DROP-09] what would change, for each task when several are dragged', () => {
+    expect(dropPreviewText({ ok: true, alreadyMatches: false, changes }, 'Today', 1, words)).toBe('do → <2026-09-27>');
+    expect(dropPreviewText({ ok: true, alreadyMatches: false, changes }, 'Today', 3, words)).toBe('do → <2026-09-27> (for each of 3 tasks)');
   });
 });

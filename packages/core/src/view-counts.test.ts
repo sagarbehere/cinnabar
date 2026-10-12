@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { paletteTasks } from './query';
 import { createTestCore, type TestCore } from './testing';
 import { inTx, deleteTaskTx } from './tasks';
-import { viewCounts } from './view-counts';
+import { taskCountText, viewCounts } from './view-counts';
 import { seedNewAccount, getView, loadViews, viewNeedsRepair } from './views';
 import { builtinViewId } from './ids';
 
@@ -51,5 +51,15 @@ describe('the palette’s tasks', () => {
     const trashed = await t.task({ title: 'c trashed' });
     await inTx(t.ctx, (tx) => deleteTaskTx(tx, t.ctx, trashed));
     expect((await paletteTasks(t.ctx)).map((r) => r.title)).toEqual(['a done', 'b open']);
+  });
+});
+
+describe('the header’s count', () => {
+  it('[UI-04] [UI-59] how many tasks the view matches, and how many of them the quick filter leaves', () => {
+    expect(taskCountText(12)).toBe('12 tasks');
+    expect(taskCountText(1)).toBe('1 task');
+    expect(taskCountText(0)).toBe('0 tasks');
+    expect(taskCountText(3, 11)).toBe('3 of 11 tasks');
+    expect(taskCountText(1, 1)).toBe('1 of 1 task');
   });
 });

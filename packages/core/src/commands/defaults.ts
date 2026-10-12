@@ -19,6 +19,7 @@ import { goes, hasSelection, named, notEditing, onlyWhen, stays, ui, uiCommand, 
 import { addPropertyCommands } from './properties';
 import { addSettingsCommands } from './settings';
 import { addTagCommands } from './tags';
+import { completeSubtasksQuestion } from './task-words';
 import { addTrashAndHelp } from './trash';
 import type { StepResult } from './undo';
 import { undoable } from './undoable';
@@ -189,8 +190,7 @@ export function createDefaultRegistry(): CommandRegistry {
       await undoable(ctx, label, async (tx) => void (done = await completeTasks(tx, ctx.core, schema, { ids: ctx.selection, subtasks: args?.subtasks })));
       if ('needsChoice' in done) {
         // [TREE-11] Core needs the choice for open subtasks: the app asks (ADR 044), and the answer runs this again.
-        const { tasks: acted, openSubtasks } = done.needsChoice;
-        return ui(ctx).askCompleteSubtasks({ title: acted.length === 1 ? (acted[0]?.title ?? null) : null, tasks: acted.length, subtasks: openSubtasks.length });
+        return ui(ctx).askCompleteSubtasks(completeSubtasksQuestion(done.needsChoice));
       }
     },
   });

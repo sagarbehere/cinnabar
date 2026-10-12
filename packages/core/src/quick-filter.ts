@@ -22,3 +22,9 @@ export function readQuickFilter(text: string, ctx: SchemaContext): QuickFilterRe
   if (!parsed.ok && !FILTER_SYMBOLS.test(trimmed)) return { kind: 'title', filter: { field: 'title', op: 'contains', value: trimmed }, words: trimmed };
   return { kind: 'incomplete', error: parsed.ok ? 'Type a tag name after #.' : parsed.error.message };
 }
+
+/** [UI-59] What the bar says about the typed text: "Titles containing “call mum”", "Not a filter yet", or nothing. */
+export function quickFilterNote(r: QuickFilterReading): string | null {
+  if (r.kind === 'title') return `Titles containing “${r.words}”`;
+  return r.kind === 'incomplete' ? 'Not a filter yet' : null;
+}

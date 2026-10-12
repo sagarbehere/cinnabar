@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-12: R-13a, the app's sentences in core
+
+- **Issue:** measuring R-13's rest found the sentences the spec words written beside their use, some twice: [VIEW-17]'s "The task this view showed was deleted forever." in the store's notice and in core's `viewProblems`; [UI-42]'s "no view" three times in the store; the sidebar's "“Plan trip” is done" built again in `SidebarLink.vue` from the notice's parts.
+  - **Class:** R-13's own (wording a spec defines kept where it is shown); a second copy appears as soon as a second place shows the same state.
+  - **Guidance change:** each sentence has one function in core beside the result it words, listed in `docs/architecture.md` §1's row, and the sidebar is given the text, not the parts to build it. Habit: when a screen words a state core already words elsewhere (a problem, a toast), search core for the sentence before writing it.
+- **Commit:** this unit's commit (R-13a).
+
 ## 2026-10-12: R-08's rest, one walk of a filter's leaves and one quoting of SQL names
 
 - **Issue:** five walkers collected a filter's leaves each with its own recursion, and two places quoted SQL names by hand beside `quoteIdent` (R-08). Moving them onto `filterLeaves`/`mapFilterLeaves` and `quoteIdent` changed no behaviour; the two new signatures (`filter-leaf-walk`, `sql-ident-quote`) were written with their let-through lines first. The map's own guard then refused the commit: a signature's allowed files must be named in `docs/architecture.md`, and I had named the owner only.

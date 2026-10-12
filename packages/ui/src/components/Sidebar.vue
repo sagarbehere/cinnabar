@@ -17,7 +17,7 @@ export interface SidebarView {
   /** [PROP-12] Why the view needs repair; only when it does. */
   repairNote?: string | undefined;
   /** [VIEW-17] The task the view follows is done, or in the Trash. */
-  finished?: { state: 'done' | 'trash'; title: string } | undefined;
+  finished?: { state: 'done' | 'trash'; text: string } | undefined;
   /** [UI-61] Its ⌘1–9 key, if it has one. */
   keys?: string | undefined;
 }

@@ -6,7 +6,8 @@ import { SCHEMA } from '@cinnabar/storage';
 import { addMockProperties, childTitles, testCore, liveTasks, optionId, taskByTitle, type TestCore } from '../testing';
 import { parseFilter, type Filter } from '@cinnabar/filter';
 import { parseQuickEntry } from '../quick-entry';
-import { seedNewAccount, getView, loadViews, viewBranch, viewNeedsRepair, type View } from '../views';
+import { seedNewAccount, getView, loadViews, viewNeedsRepair, type View } from '../views';
+import { viewBranch } from '../view-branch';
 import { builtinViewId } from '../ids';
 import { exportData } from '../export';
 import { startAccount } from '../maintenance';
@@ -44,7 +45,7 @@ const ui: UiActions = {
   openTrash: () => void uiCalls.push('trash'),
   openHelp: (p) => void uiCalls.push(`help ${p ?? ''}`),
   showTag: (tag) => void uiCalls.push(`tag ${tag}`),
-  askCompleteSubtasks: (q) => void uiCalls.push(`ask ${q.title ?? '-'} ${q.tasks} ${q.subtasks}`),
+  askCompleteSubtasks: (q) => void uiCalls.push(`ask ${q.message} / ${q.only}`),
   confirmKeyTakeover: (q) => void uiCalls.push(`takeover ${q.key} ${q.newKey}: ${q.text}`),
 };
 
@@ -235,7 +236,10 @@ describe('completing a task with open subtasks (ADR 044)', () => {
 
     await run('task.toggleComplete', undefined, { selection: [trip] });
     await run('task.toggleComplete', undefined, { selection: [trip, flights, plain] }); // Seats once; Book flights is selected
-    expect(uiCalls).toEqual(['ask Plan trip 1 2', 'ask - 3 1']);
+    expect(uiCalls).toEqual([
+      'ask Complete “Plan trip” and its 2 open subtasks? / Only this one',
+      'ask Complete 3 tasks and their 1 open subtask? / Only these',
+    ]);
     expect(await status(trip)).toBe('open'); // nothing happened yet
 
     await run('task.toggleComplete', undefined, { selection: [plain] }); // no subtasks: at once

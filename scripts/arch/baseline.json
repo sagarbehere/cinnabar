@@ -49,13 +49,13 @@
     "packages/storage/src/evolu/sql-parts.ts": 1
   },
   "eslint/max-lines": {
-    "apps/app/src/store.ts": 875,
+    "apps/app/src/store.ts": 873,
     "packages/ui/src/components/TaskList.vue": 39,
     "packages/ui/src/components/ViewEditor.vue": 352
   },
   "eslint/max-lines-per-function": {
-    "apps/app/src/store.ts": 1186,
-    "packages/core/src/commands/defaults.ts": 276,
+    "apps/app/src/store.ts": 1184,
+    "packages/core/src/commands/defaults.ts": 275,
     "packages/core/src/quick-entry.ts": 142,
     "packages/filter/src/compile.ts": 6,
     "packages/storage/src/sqlite-adapter.ts": 3
@@ -160,7 +160,7 @@
   "tests/e2e-only-spec-id": {
     "docs/spec/commands.md": 4,
     "docs/spec/properties.md": 2,
-    "docs/spec/ui.md": 23
+    "docs/spec/ui.md": 22
   },
   "unused/dependencies": {
     "apps/app/package.json": 1
