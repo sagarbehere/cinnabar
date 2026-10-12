@@ -17,11 +17,11 @@
   ],
   "scripts": {
     "prepare": "lefthook install || true",
-    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p tsconfig.scripts.json && tsc -p tsconfig.e2e.json",
+    "typecheck": "tsx scripts/wait-for-full-run.ts typecheck && tsx scripts/arch/test-names.ts && npm run typecheck --workspaces --if-present && tsc -p tsconfig.scripts.json && tsc -p tsconfig.e2e.json",
     "lint": "eslint .",
     "lint:deps": "depcruise apps packages scripts --config .dependency-cruiser.cjs",
     "lint:css": "stylelint \"packages/**/*.css\" --allow-empty-input",
-    "test": "vitest run --project unit --project 'tz-*'",
+    "test": "tsx scripts/wait-for-full-run.ts test && vitest run --project unit --project 'tz-*'",
     "test:evolu": "vitest run --project evolu",
     "test:perf": "vitest run --project perf",
     "spec:check": "tsx scripts/spec-check.ts",

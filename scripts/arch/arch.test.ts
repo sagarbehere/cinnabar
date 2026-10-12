@@ -54,9 +54,9 @@ describe('ownership signatures (ADR 046)', () => {
     expect(r.exceptions.map((h) => h.line)).toEqual([3]);
   });
 
-  it('look in core test files only for the suppression rules, reads of storage and stacked doc comments', () => {
+  it('look in core test files only for the suppression rules, reads of storage, stacked doc comments and test names', () => {
     const ids = signaturesFor('packages/core/src/x.test.ts', SIGNATURES).map((s) => s.id);
-    expect(ids.sort()).toEqual(['exception-without-reason', 'stacked-doc-comment', 'suppression-without-reason', 'test-reads-storage']);
+    expect(ids.sort()).toEqual(['exception-without-reason', 'stacked-doc-comment', 'suppression-without-reason', 'test-name-apostrophe', 'test-reads-storage']);
   });
 
   it('the app and ui never call storage.query or storage.mutate, with or without type arguments (R-15)', () => {
@@ -184,6 +184,32 @@ describe('ownership signatures (ADR 046)', () => {
     const { createDefaultRegistry } = await import('../../packages/core/src/commands/defaults');
     const areas = new Set(createDefaultRegistry().all().map((c) => c.id.split('.')[0]));
     expect([...areas].filter((a) => !COMMAND_AREAS.includes(a as string))).toEqual([]);
+  });
+
+  it('a straight apostrophe inside a single-quoted test name is named (ADR 085)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'test-name-apostrophe');
+    const caught = [
+      "it('doesn't wait for itself', () => {",
+      "  test.only('a task's title', async () => {",
+      "describe('the owner's list', () => {",
+      "  it.skip('[CMD-01] can't undo', () => {",
+    ];
+    for (const line of caught) expect(scanFile('packages/core/src/x.test.ts', line, sig).hits, line).toHaveLength(1);
+    expect(scanFile('tests/e2e/x.spec.ts', caught[0] as string, sig).hits).toHaveLength(1);
+    // What it must let through: the typographic ’, other quotes, an escaped quote, and calls that aren't test names.
+    const allowed = [
+      "it('doesn’t wait for itself', () => {",
+      'it("doesn\'t wait for itself", () => {',
+      "it(`doesn't wait for itself`, () => {",
+      "it('doesn\\'t wait for itself', () => {",
+      "it('[CMD-01] a task', () => {",
+      "it('a' + 'b', () => {",
+      "expect(submit('a')).toBe('b');",
+      "await commit('x'); split('y')",
+    ];
+    for (const line of allowed) expect(scanFile('packages/core/src/x.test.ts', line, sig).hits, line).toEqual([]);
+    // Only test files: product code may call a function named `test`.
+    expect(scanFile('packages/core/src/x.ts', caught[0] as string, sig).hits).toEqual([]);
   });
 
   it('a doc comment right after another is flagged: one has lost its declaration (found three times on 2026-10-02)', () => {

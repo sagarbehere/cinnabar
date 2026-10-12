@@ -1,6 +1,6 @@
 # 065. The test tiers never run at once on a machine; the periodic review waits for the last one's findings
 
-- Status: accepted (by owner, 2026-10-10, in conversation: lock the tiers, `verify:fast` waits; no periodic review until the 2026-10-01 review's findings are done, and its reminder stays quiet meanwhile)
+- Status: accepted (by owner, 2026-10-10, in conversation: lock the tiers, `verify:fast` waits; no periodic review until the 2026-10-01 review's findings are done, and its reminder stays quiet meanwhile); amended by ADR 085 (`npm test`, `npm run typecheck` and `npm run arch:check` wait for the lock too)
 - Date: 2026-10-10
 - Amends: ADR 042 (the two tiers on one machine); ADR 046 decision 5 (the periodic review every 7 days of active work)
 

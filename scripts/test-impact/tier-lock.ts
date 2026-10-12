@@ -1,6 +1,7 @@
 // ADR 065: the full run (`verify:commit`) holds a lock while it runs, and `verify:fast` (or another
-// full run) waits for it, so one tier's load can't slow the other's timing-sensitive tests. Per
-// machine, in the test-impact folder every checkout shares.
+// full run) waits for it, so one tier's load can't slow the other's timing-sensitive tests; so do
+// `npm test`, `npm run typecheck` and `npm run arch:check` started by hand (ADR 085). Per machine, in
+// the test-impact folder every checkout shares.
 import { readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { impactDir } from './paths';
@@ -12,6 +13,9 @@ export interface FullRunLock {
 }
 
 const lockFile = (): string => join(impactDir(), 'full-run.lock');
+
+/** The pid of the full run holding the lock, passed to every step it starts, so they don't wait for it (ADR 085). */
+export const FULL_RUN_PID_ENV = 'CINNABAR_FULL_RUN_PID';
 
 /** A full run takes under 15 minutes: a lock older than this was left by a crash, whatever process has its pid now. */
 const STALE_MS = 60 * 60_000;
@@ -73,15 +77,20 @@ function readLock(): LockFile | null {
   }
 }
 
-/** Waits while another full run holds the lock, saying once what it waits for. */
-export async function waitForFullRun(who: string, o: { sleep?: (ms: number) => Promise<void>; read?: () => LockFile | null; alive?: (pid: number) => boolean } = {}): Promise<void> {
+/**
+ * Waits while a full run holds the lock, saying once what it waits for. A full run doesn't wait for
+ * itself, nor do the steps it starts (`exempt`: the pid in their environment, ADR 085).
+ */
+export async function waitForFullRun(who: string, o: { sleep?: (ms: number) => Promise<void>; read?: () => LockFile | null; alive?: (pid: number) => boolean; exempt?: string } = {}): Promise<void> {
   const sleep = o.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const read = o.read ?? readLock;
   const alive = o.alive ?? processAlive;
+  const exempt = o.exempt ?? process.env[FULL_RUN_PID_ENV];
+  const ours = (pid: number) => pid === process.pid || String(pid) === exempt;
   let said = false;
-  for (let s = lockState(read(), alive); s.state === 'unreadable' || (s.state === 'held' && s.lock.pid !== process.pid); s = lockState(read(), alive)) {
+  for (let s = lockState(read(), alive); s.state === 'unreadable' || (s.state === 'held' && !ours(s.lock.pid)); s = lockState(read(), alive)) {
     if (!said && s.state === 'held') {
-      console.log(`${who}: waiting for the full run of ${s.lock.commit.slice(0, 7)} (started ${s.lock.startedAt.slice(11, 16)}, pid ${s.lock.pid}) to finish (ADR 065)`);
+      console.log(`${who}: waiting for the full run of ${s.lock.commit.slice(0, 7)} (started ${s.lock.startedAt.slice(11, 16)}, pid ${s.lock.pid}) to finish (ADR 065, ADR 085)`);
       said = true;
     }
     await sleep(s.state === 'unreadable' ? 100 : 5_000);
@@ -107,6 +116,7 @@ export async function acquireFullRunLock(commit: string, o: { sleep?: (ms: numbe
     if (lockState(seen, alive).state !== 'stale') await waitForFullRun('verify:commit', { ...o, alive });
     else if (sameLock(readLock(), seen)) rmSync(lockFile(), { force: true }); // left by a crash, and unchanged since we judged it: take it over
   }
+  process.env[FULL_RUN_PID_ENV] = String(process.pid); // inherited by every step this run starts (ADR 085)
   process.on('exit', () => releaseIfMine(process.pid));
 }
 

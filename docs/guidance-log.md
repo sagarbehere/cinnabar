@@ -17,6 +17,16 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-12: two pushes that didn't go as the handoff said
+
+- **Issue:** progress.md said the docs commit after the reviewed R-50 commits "needs no review", but the `pre-push` gate refused the push: a review is stored by the hash of the whole unpushed range (`rangeHash`), so a docs commit on top changes the hash and the review no longer matches. Pushing the reviewed commit alone (`git push origin 216d227:main`), then the docs commit (docs only, so no review), went through. Later, `git push … | grep -E "->…"` hung for five minutes: the pattern was invalid, grep exited at once, and the push stalled behind the closed pipe.
+  - **Class:** a gate's behaviour stated from memory in a handoff instead of read from its code (`scripts/review/check.ts`); and the known one (2026-10-02): a gate's output piped into another command.
+  - **Guidance change:** none to the rules. Habits: when a docs commit follows reviewed work, push the reviewed commit first (`git push origin <sha>:main`), or commit the docs before the review; redirect a push's output to a file, as for `verify:fast`, never pipe it.
+- **Commit:** this unit's commit (ADR 085).
+- **Issue:** writing that entry, my scripted edit doubled `docs/guidance-log.md`: a conditional expression (`X if False else s`) bound wider than I meant, so the anchor was replaced with the whole file. Seen in `git diff --stat` (992 lines added) and rebuilt from the committed file.
+  - **Class:** a scripted text edit written in a hurry and not read back (the ADR 082 entry's class, for prose this time).
+  - **Guidance change:** none to the rules. Habit: after any scripted edit, check `git diff --stat` against the size of the change meant.
+
 ## 2026-10-12: the full run's kept traces failed its own unit tests
 
 - **Issue:** the full run of `2c2d8bf` failed `verify:quick` on one unit test: "every file in the repo has a known kind" listed the 31 `.zip` traces the failed run of `531c828` had kept in `~/cinnabar-verify/traces/` (ADR 078). That guard reads untracked files too (2026-10-02), and `.gitignore` listed the full run's reports but not its traces. Hidden until a run kept a trace and the next run went on in the same checkout. Its end-to-end tests and snapshots all passed (5.7 min, with nothing beside it).
@@ -28,7 +38,7 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 - **Issue:** the full run of `531c828` (R-45) failed: 29 WebKit tests and 16 snapshot retries, dozens of SLOWER lines (20–70× usual), 17.2 min against ~5.4. The kept trace of `trash.spec.ts:41` shows no error: the page took 1.6 s to open, its modules 3 s to load and the storage 2.5 s to start, so the list wasn't there within the 5 s wait. While the run went, I ran the full unit suites (Evolu included), two type checks and an `arch:check` that took over 120 s, all in the main checkout. The machine was also swapping (1.2 million pageouts by then). A re-run of the same commit with nothing beside it was stopped by Claude Code because the system ran critically low on memory, so the cause is a strong lead (load, and memory), not proven.
   - **Class:** the known one (the 2026-10-10 entry and progress.md's "keep heavy commands off the machine while a full run goes"), broken because the lock (ADR 065) stops only `verify:fast`, and the unit suites and checks I ran by hand look light but aren't.
-  - **Guidance change:** **proposal to the owner:** the full run's lock could also hold back `npm test`, `npm run typecheck` and `npm run arch:check` started by hand (they wait, saying so), so the load can't come from the main checkout. **Accepted 2026-10-12, to build.** Meanwhile, the habit: while a full run is going, only edit files and read; run nothing but quick single-file tests.
+  - **Guidance change:** **proposal to the owner:** the full run's lock could also hold back `npm test`, `npm run typecheck` and `npm run arch:check` started by hand (they wait, saying so), so the load can't come from the main checkout. **Accepted 2026-10-12 and done** (ADR 085: they wait, except the full run's own steps). The habit stays for commands run directly (`npx vitest`, `npx playwright test`): while a full run is going, only edit files and read.
 - **Commit:** the next docs commit.
 
 ## 2026-10-12: ADR 084, writes only what changes; adding to what a task shows (R-50)
@@ -61,7 +71,7 @@ Read this file when a session starts. The reviewer before each push checks that 
   - **Guidance change:** the label comes first, unquoted ("Completed “Book dentist”: can’t be undone, it changed since."). Habit: try a message template with the real values it will hold, the longest and the quoted ones, before settling it.
 - **Issue:** the first redo entry type made the undo's record optional (`undone?`), so redo needed a fallback for a case that can't happen; and a test name had a straight apostrophe again (the third time tonight; the type checker caught each).
   - **Class:** a type wider than the data, which forces a defensive check (CLAUDE.md rule 4); and a quoting slip repeated.
-  - **Guidance change:** a `RedoEntry` type with the record required, no fallback. The review (F1) then found the same fallback one level down, in `reapply` (`undone.get(key) ?? {}`): I had fixed the type at the stack and not followed the data to its reader. Now the undo returns each row with what it wrote (`UndoneRow`) and redo takes that list, so there is no lookup to miss. Habit: when a field becomes required, follow it to every reader and remove each fallback there too. For the apostrophes: **proposal to the owner**, a lint rule (or an `arch:check` signature) for a straight `'` inside a single-quoted `it(`/`test(` name, so it is flagged before the type checker's less readable error. **Accepted 2026-10-12, to build.**
+  - **Guidance change:** a `RedoEntry` type with the record required, no fallback. The review (F1) then found the same fallback one level down, in `reapply` (`undone.get(key) ?? {}`): I had fixed the type at the stack and not followed the data to its reader. Now the undo returns each row with what it wrote (`UndoneRow`) and redo takes that list, so there is no lookup to miss. Habit: when a field becomes required, follow it to every reader and remove each fallback there too. For the apostrophes: **proposal to the owner**, a lint rule (or an `arch:check` signature) for a straight `'` inside a single-quoted `it(`/`test(` name, so it is flagged before the type checker's less readable error. **Accepted 2026-10-12 and done** (ADR 085: the signature `test-name-apostrophe`, which `npm run typecheck` runs first, because `verify:quick` stops at the type checker before `arch:check`).
 - **Commit:** this unit's commit (ADR 080 unit b).
 
 ## 2026-10-12: the test report took a docs-only full run for "the last full run"

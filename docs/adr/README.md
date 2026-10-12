@@ -66,7 +66,7 @@
 | [062](062-removed-text-looks-like-shown-words.md) | The chooser's removed-text rule takes only words a person could see, matched as words | accepted |
 | [063](063-import-is-one-undoable-step.md) | An import is one undoable step (R-28 unit 3) | accepted |
 | [064](064-commands-say-how-they-behave.md) | Commands say how they behave on screen; the store reads that, not lists of ids (R-28 unit 4) | accepted |
-| [065](065-test-tiers-lock-and-review-pause.md) | The test tiers never run at once on a machine; the periodic review waits for the last one's findings | accepted |
+| [065](065-test-tiers-lock-and-review-pause.md) | The test tiers never run at once on a machine; the periodic review waits for the last one's findings | accepted; amended by 085 |
 | [066](066-webkit-faults-explain-slower-tests.md) | The full run says when WebKit logged its own faults, so a SLOWER WebKit test explains itself | accepted; amended by 078 |
 | [067](067-tiers-check-browsers-first.md) | Both test tiers check that Playwright's browsers launch before their end-to-end steps | accepted |
 | [068](068-ui-rules-after-the-architecture-review.md) | UI rules settled after the architecture review: field names, panes, ⌘ numbers, the new-task preview, list selection | accepted |
@@ -86,6 +86,7 @@
 | [082](082-lifecycle-columns-move-together.md) | A task's lifecycle columns move together; one precedence for readers (R-48) | accepted |
 | [083](083-built-ins-seeded-when-an-account-is-created.md) | Built-in views are seeded when an account is created; only listed ones retire (R-45) | accepted |
 | [084](084-synced-values-two-devices-edit.md) | Synced values two devices edit: changed columns only; adding an option adds to what is shown; rows per value (written, not built) (R-50) | accepted (decisions 5–6 to build) |
+| [085](085-checks-started-by-hand-wait-for-the-full-run.md) | Checks started by hand wait for the full run; a test name's straight apostrophe is named before the type checker | accepted |
 
 ## Rules
 

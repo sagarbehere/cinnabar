@@ -12,6 +12,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { git } from '../lib/git';
+import { waitForFullRun } from '../test-impact/tier-lock';
 import { maxCounts, raiseProblems, unjustifiedRaises, type Raise } from './allowance';
 import { describe, increases, ratchet, sorted, type Counts } from './baseline';
 import { collect, type Collected } from './collect';
@@ -125,4 +126,5 @@ function main(): number {
   return check(baseline, collected);
 }
 
+await waitForFullRun('arch:check'); // ADR 085: never beside a full run on this machine
 process.exit(main());

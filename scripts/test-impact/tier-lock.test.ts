@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { acquireFullRunLock, holder, lockState, releaseIfMine, waitForFullRun } from './tier-lock';
+import { acquireFullRunLock, FULL_RUN_PID_ENV, holder, lockState, releaseIfMine, waitForFullRun } from './tier-lock';
 
 // ADR 065: the two test tiers don't run at the same time on one machine.
 
@@ -38,9 +38,33 @@ describe('the lock between the test tiers (ADR 065)', () => {
   });
 });
 
+describe('checks started by hand wait for the full run too (ADR 085)', () => {
+  it('a step the full run started goes on; anything else waits, and a variable naming another run exempts nothing', async () => {
+    let slept = 0;
+    const sleep = async () => void slept++;
+    const held = () => {
+      const reads = [read(lock(42)), null]; // held once, then free: code that doesn't know the exemption waits once instead of forever
+      return () => reads.shift() ?? null;
+    };
+    await waitForFullRun('test', { read: held(), alive: () => true, sleep, exempt: '42' });
+    expect(slept).toBe(0);
+    await waitForFullRun('test', { read: held(), alive: () => true, sleep, exempt: '41' });
+    expect(slept).toBe(1);
+  });
+
+  it('npm test, typecheck and arch:check start by waiting', () => {
+    const scripts = (JSON.parse(readFileSync(join(import.meta.dirname, '../../package.json'), 'utf8')) as { scripts: Record<string, string> }).scripts;
+    expect(scripts.test).toMatch(/^tsx scripts\/wait-for-full-run\.ts test && /);
+    expect(scripts.typecheck).toMatch(/^tsx scripts\/wait-for-full-run\.ts typecheck && /);
+    expect(scripts['arch:check']).toBe('tsx scripts/arch/check.ts');
+    expect(readFileSync(join(import.meta.dirname, '../arch/check.ts'), 'utf8')).toMatch(/\nawait waitForFullRun\('arch:check'\);[^\n]*\nprocess\.exit\(main\(\)\);/);
+  });
+});
+
 describe('taking the lock (ADR 065)', () => {
   let dir: string;
   const before = process.env.TEST_IMPACT_DIR;
+  const pidBefore = process.env[FULL_RUN_PID_ENV];
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), 'tier-lock-'));
     process.env.TEST_IMPACT_DIR = dir;
@@ -48,6 +72,8 @@ describe('taking the lock (ADR 065)', () => {
   afterEach(() => {
     if (before === undefined) delete process.env.TEST_IMPACT_DIR;
     else process.env.TEST_IMPACT_DIR = before;
+    if (pidBefore === undefined) delete process.env[FULL_RUN_PID_ENV];
+    else process.env[FULL_RUN_PID_ENV] = pidBefore;
   });
   const file = () => join(dir, 'full-run.lock');
   const mine = () => JSON.parse(readFileSync(file(), 'utf8')).pid;
@@ -56,6 +82,7 @@ describe('taking the lock (ADR 065)', () => {
     await acquireFullRunLock('abc1234def');
     expect(mine()).toBe(process.pid);
     expect(JSON.parse(readFileSync(file(), 'utf8')).commit).toBe('abc1234def');
+    expect(process.env[FULL_RUN_PID_ENV]).toBe(String(process.pid)); // every step it starts inherits it (ADR 085)
   });
 
   it('takes over a lock left by a crash', async () => {
