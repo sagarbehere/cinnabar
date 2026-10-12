@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { APP_CSP, tauriConfig } from './tauri-config';
+import { APP_CSP, tauriConfig } from '../../scripts/lib/tauri-config';
 
 describe('the Mac app’s configuration (ADR 093)', () => {
   it('[SYNC-18] the built app has a strict Content-Security-Policy; development has none', () => {

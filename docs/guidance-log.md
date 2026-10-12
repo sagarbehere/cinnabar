@@ -22,7 +22,10 @@ Read this file when a session starts. The reviewer before each push checks that 
 - **Issue:** five walkers collected a filter's leaves each with its own recursion, and two places quoted SQL names by hand beside `quoteIdent` (R-08). Moving them onto `filterLeaves`/`mapFilterLeaves` and `quoteIdent` changed no behaviour; the two new signatures (`filter-leaf-walk`, `sql-ident-quote`) were written with their let-through lines first. The map's own guard then refused the commit: a signature's allowed files must be named in `docs/architecture.md`, and I had named the owner only.
   - **Class:** none new: the guard did its job (the map and the signatures, two descriptions of one fact, kept in step by a test, 2026-10-01).
   - **Guidance change:** none. Habit: when a signature allows files besides its owner, name each in the owner's row, with what it walks or does there.
-- **Commit:** this unit's commit (R-08).
+- **Issue:** the commit hook's spec check reported one phase-3 rule "still to test": [SYNC-18] (ADR 093), whose test I had put in `scripts/lib/`, which `spec:check` doesn't read (`TEST_GLOBS`). It would have become an error at the phase's exit.
+  - **Class:** a test placed by where the code under test lives (a script) rather than by what it checks (a product rule).
+  - **Guidance change:** the test moved to `tests/integration/tauri-config.test.ts`. Habit: a test that names a spec ID lives where `spec:check` reads (`packages`, `apps`, `tests`); scripts' own tests name ADRs. Read the hook's "still to test" count after each commit, not only its errors.
+- **Commit:** this unit's commits (R-08; the move after it).
 
 ## 2026-10-12: R-24's rest found a data-loss bug: SQL SQLite refuses wedges Evolu (ADR 094)
 
