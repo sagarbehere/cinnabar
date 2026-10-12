@@ -1460,7 +1460,7 @@ The smaller disagreements are listed with the finding they belong to: R-11 (chip
 - **Tests:** two replicas delete a branch and add a child to it concurrently.
 
 #### R-55 Ids, clocks and identity: formulas copied, local times used as identity, and a UTC date shown as local
-- **Status:** in part, 2026-10-12. Done: the id formulas (`packages/core/src/ids.ts`, pinned to literal ids on both adapters in `ids.test.ts`, signature `id-formula`; [DATA-21], [DATA-25] say they are permanent) and the footer date (ADR 073). Left, outside the scope the owner set: `deleted_at` as a branch's identity (with R-54's repair, ADR 087 decision 3), device clocks as sort keys, and the CSP (Phase 4, with the relay).
+- **Status:** done, 2026-10-12. The rest by ADR 093 (the owner's choices): `deleted_at` grouping a deleted branch and device clocks as sort keys are reasoned closes, named in `docs/architecture.md` §4 rule 5, with a test of the sort's tie-break (`display.test.ts`); the Mac app has a strict CSP (`scripts/lib/tauri-config.ts`, test `tauri-config.test.ts`), the relay's host to be added in Phase 4. Before: in part, 2026-10-12. Done: the id formulas (`packages/core/src/ids.ts`, pinned to literal ids on both adapters in `ids.test.ts`, signature `id-formula`; [DATA-21], [DATA-25] say they are permanent) and the footer date (ADR 073). Left, outside the scope the owner set: `deleted_at` as a branch's identity (with R-54's repair, ADR 087 decision 3), device clocks as sort keys, and the CSP (Phase 4, with the relay).
 - **Severity:** debt.
 - **Evidence:**
   - **Deterministic id formulas:**

@@ -3,12 +3,12 @@
  * npm run gen:check   fail if any of them is stale
  *
  * - packages/filter/src/generated/parser.js from grammar.peggy
- * - apps/app/src-tauri/tauri.conf.json from packages/core/src/app-info.ts (the display name
- *   and bundle id are written in exactly one place)
+ * - apps/app/src-tauri/tauri.conf.json from scripts/lib/tauri-config.ts (the display name and bundle
+ *   id from packages/core/src/app-info.ts; the CSP, ADR 093)
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import peggy from 'peggy';
-import { APP_DISPLAY_NAME, BUNDLE_ID } from '../packages/core/src/app-info';
+import { tauriConfig } from './lib/tauri-config';
 
 interface Artifact {
   path: string;
@@ -24,36 +24,7 @@ const ARTIFACTS: Artifact[] = [
         { output: 'source', format: 'es', allowedStartRules: ['Start'], grammarSource: 'grammar.peggy' },
       )}`,
   },
-  {
-    path: 'apps/app/src-tauri/tauri.conf.json',
-    render: () =>
-      `${JSON.stringify(
-        {
-          $schema: '../../../node_modules/@tauri-apps/cli/config.schema.json',
-          productName: APP_DISPLAY_NAME,
-          version: '0.1.0',
-          identifier: BUNDLE_ID,
-          build: {
-            frontendDist: '../dist',
-            devUrl: 'http://localhost:1420',
-            beforeDevCommand: 'npm run dev',
-            beforeBuildCommand: 'npm run build',
-          },
-          app: {
-            windows: [{ title: APP_DISPLAY_NAME, width: 1280, height: 820, minWidth: 900, minHeight: 600, resizable: true }],
-            security: { csp: null },
-          },
-          bundle: {
-            active: true,
-            targets: ['app', 'dmg'],
-            category: 'Productivity',
-            icon: ['icons/32x32.png', 'icons/128x128.png', 'icons/128x128@2x.png', 'icons/icon.icns', 'icons/icon.ico'],
-          },
-        },
-        null,
-        2,
-      )}\n`,
-  },
+  { path: 'apps/app/src-tauri/tauri.conf.json', render: () => `${JSON.stringify(tauriConfig(), null, 2)}\n` },
 ];
 
 const check = process.argv.includes('--check');

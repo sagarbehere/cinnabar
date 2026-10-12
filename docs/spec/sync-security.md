@@ -19,6 +19,7 @@ Sync uses Evolu (ADR 004). All Phase 0 spike gates passed (ADR 014), so the fall
 - **[SYNC-15]** The Evolu adapter always passes `transports` explicitly: the configured relay URL(s), or `[]` when sync is disabled. It never falls back to Evolu's default public relay. (phase 2)
 - **[SYNC-16]** The main thread calls Evolu's `installPolyfills()` before any other Evolu code runs, in the app and in the agent. (phase 2)
 - **[SYNC-17]** In the Tauri desktop app, Evolu runs with its one-tab SharedWorker fallback (SharedWorker is removed before Evolu loads), because Evolu's SharedWorker does not start in WKWebView under `tauri://` (ADR 014). (phase 2)
+- **[SYNC-18]** The built desktop app runs under a strict Content-Security-Policy: it loads scripts, styles, fonts, images and workers only from itself, runs WebAssembly but no other generated code, and connects only to Tauri's own IPC (from Phase 4, also the relay). Nothing may frame it, and it submits no forms (ADR 093). (phase 3)
 
 ## Merging
 

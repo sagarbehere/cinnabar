@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { displayFilter, displayOutline } from './display';
 import { queryTasks } from './query';
 import { completeTaskTx, inTx } from './tasks';
-import { childTitles, createTestCore } from './testing';
+import { childTitles, createTestCore, fixedClock } from './testing';
 
 async function setup() {
   const t = createTestCore();
@@ -116,6 +116,20 @@ describe('hierarchy display', () => {
     const show = async (sort: typeof byCreated & { subtasks?: boolean }) => lines(await displayFilter(t.ctx, schema, all.filter, 'context', { sort }));
     expect(await show(byCreated)).toEqual(['Newer capture', 'Older capture', '  second step', '  first step']);
     expect(await show({ ...byCreated, subtasks: false })).toEqual(['Newer capture', 'Older capture', '  first step', '  second step']);
+  });
+
+  it('[VIEW-11] tasks with the same time sort by position then id, the same on every device, never by creation (ADR 093)', async () => {
+    const t = createTestCore({ clock: fixedClock() }); // one clock reading for every task: equal created_at
+    const titles = ['One', 'Two', 'Three', 'Four', 'Five'];
+    for (const title of titles) await t.task({ title });
+    await t.task({ title: 'Zero', position: 'first' }); // created last, placed first
+    // Six tasks: random ids match the position order by chance once in 720, so an id-only tie-break fails.
+    const schema = await t.schema();
+    const open = parseFilter('open', schema.filter);
+    if (!open.ok) throw new Error();
+    const newestFirst = { kind: 'fields' as const, fields: [{ field: 'created_at', dir: 'desc' as const }] };
+    expect(lines(await displayFilter(t.ctx, schema, open.filter, 'context', { sort: newestFirst }))).toEqual(['Zero', ...titles]);
+    expect(lines(await displayFilter(t.ctx, schema, open.filter, 'flat', { sort: newestFirst }))).toEqual(['Zero', ...titles]);
   });
 
   it('[CMD-19] [VIEW-11] siblings are drawn in order-key order, as stored: a task inserted first comes first', async () => {

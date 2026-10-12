@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-12: ADR 093, R-55's rest (times order rows; a CSP)
+
+- **Issue:** my first test that equal times sort by position used three tasks. Broken on purpose (ties by id alone), it still passed about one run in three: random ids happened to match the position order.
+  - **Class:** a test whose power depends on random data (ids) disagreeing with the rule under test, with too few rows to make that sure.
+  - **Guidance change:** six tasks (a chance match once in 720), seen to fail on both wrong tie-breaks three runs in three. Habit: when a test pins an order against random ids, break the code once per wrong order and run it several times; add rows until the chance pass is negligible.
+- **Commit:** this unit's commit (ADR 093).
+
 ## 2026-10-12: ADR 092, the full run names stray test processes
 
 - **Issue:** the review of `df47cdf` (notes F1, F2): `strayTestProcesses` took a start time and a "taken at" time that the full run always passed equal, so a parameter served only the test; and ADR 092 named a test case (`ps`'s own line) that the test file didn't have.
