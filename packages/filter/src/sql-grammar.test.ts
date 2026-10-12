@@ -94,7 +94,9 @@ describe('which raw SQL fragments SQLite will run (ADR 094)', () => {
       ['(SELECT * FROM json_each(tags)) = 1', /Name the one column/],
       ['EXISTS (SELECT *)', /Name the one column/],
       ['(SELECT value FROM json_each(tags) ORDER BY 1) = 1', /not its number/],
-      ['(SELECT value FROM json_each(tags) LIMIT depth) = 1', /LIMIT and OFFSET take a number/],
+      ['(SELECT value FROM json_each(tags) LIMIT depth) = 1', /LIMIT and OFFSET take a whole number/],
+      ['title IN (SELECT title LIMIT 1.5)', /LIMIT and OFFSET take a whole number/], // SQLite: "datatype mismatch" while running
+      ['title IN (SELECT title FROM tasks_v LIMIT 1 OFFSET 1.5)', /LIMIT and OFFSET take a whole number/],
       ['(SELECT value FROM json_each(tags), tasks_v) = 1', /Use one table after FROM/],
       ['(SELECT value FROM json_each(tags) JOIN tasks_v) = 1', /Use one table after FROM/],
       ['(SELECT 1 FROM task) = 1', /After FROM, use tasks_v/],

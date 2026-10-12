@@ -25,6 +25,9 @@ Read this file when a session starts. The reviewer before each push checks that 
 - **Issue:** building it, my first test of the function table demanded exactness against better-sqlite3 (one argument fewer or more refused) and failed on seven functions SQLite 3.53 takes more loosely, while the app's SQLite is 3.50.4. Exactness in that direction protects nothing: a table stricter than SQLite only refuses a fragment that would have run.
   - **Class:** a test of a safety bound written in both directions, so it fails on the safe side and tempts loosening the table to match the newest engine.
   - **Guidance change:** the test checks the direction that protects data (every allowed count runs), and the end-to-end test the app's own engine. Habit: for a check that must never be looser than a reference, test only "accepted ⇒ the reference accepts", and say in the test that stricter is allowed.
+- **Issue:** the review of `76e85ec` (F1, a blocker): `LIMIT` and `OFFSET` accepted any number, and SQLite fails a decimal one while running ("datatype mismatch"), the very failure ADR 094 closes. The 4,000-fragment property missed it because its generator gave those slots only `1` and a column (F2).
+  - **Class:** a property test whose generator draws each slot from the values the author had in mind, not from every kind of operand the slot can receive; the "test data from the author's picture" class, for generators.
+  - **Guidance change:** `LIMIT`/`OFFSET` take a whole number only; the generator gives a number slot every kind of operand (whole, real, negative, text, NULL, a column), and found the case at once on the old code; a one-off run of 20,000 found nothing more. Habit: build a generator from the grammar's slots, and give each slot typed operands of every kind, not the values that seem natural there.
 - **Commit:** the ADR 094 commits.
 
 ## 2026-10-12: ADR 093, R-55's rest (times order rows; a CSP)

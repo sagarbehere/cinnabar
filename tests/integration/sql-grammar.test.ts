@@ -30,6 +30,8 @@ async function run(sql: string): Promise<void> {
 const COLUMN = fc.constantFrom('title', 'notes', 'estimate', 'depth', 'status', 'do_date', 'tags', 'ancestor_ids', 'context', 'priority__rank', 'value', 'key', 'j.value', 'tasks_v.title', 'p.depth');
 const LITERAL = fc.constantFrom('1', '2.5', '0', "'a'", "'%a%'", "'$[0]'", "'$.x'", "'nope'", 'NULL', ':today', "'\\'");
 const FUNCTION = fc.constantFrom(...Object.keys(SQL_FUNCTIONS), 'abs', 'sum', 'json', 'json_each', 'likelihood');
+// A slot that takes a number gets every kind of operand: whole, real, negative, text, NULL, a column (review F2 of 76e85ec).
+const COUNT = fc.constantFrom('1', '0', '1.5', '-1', "'2'", 'NULL', 'depth');
 const SOURCE = fc.constantFrom('json_each(tags)', 'json_each(tags) AS j', 'json_each(ancestor_ids)', "json_each(tags, '$')", 'json_each(notes)', 'tasks_v AS p', 'tasks_v', 'json_tree(context)');
 
 const { expr } = fc.letrec<{ expr: string; select: string }>((tie) => {
@@ -52,8 +54,8 @@ const { expr } = fc.letrec<{ expr: string; select: string }>((tie) => {
       tie('select').map((s) => `(${s})`),
     ),
     select: fc
-      .tuple(fc.oneof(fc.constant('*'), fc.constant('count(*)'), e, fc.tuple(e, e).map(([a, b]) => `${a}, ${b}`)), fc.option(SOURCE), fc.option(e), fc.option(e), fc.option(fc.constantFrom('1', 'depth')))
-      .map(([cols, from, where, order, limit]) => `SELECT ${cols}${from ? ` FROM ${from}` : ''}${where ? ` WHERE ${where}` : ''}${order ? ` ORDER BY ${order}` : ''}${limit ? ` LIMIT ${limit}` : ''}`),
+      .tuple(fc.oneof(fc.constant('*'), fc.constant('count(*)'), e, fc.tuple(e, e).map(([a, b]) => `${a}, ${b}`)), fc.option(SOURCE), fc.option(e), fc.option(e), fc.option(fc.tuple(COUNT, fc.option(COUNT))))
+      .map(([cols, from, where, order, limit]) => `SELECT ${cols}${from ? ` FROM ${from}` : ''}${where ? ` WHERE ${where}` : ''}${order ? ` ORDER BY ${order}` : ''}${limit ? ` LIMIT ${limit[0]}${limit[1] ? ` OFFSET ${limit[1]}` : ''}` : ''}`),
   };
 });
 

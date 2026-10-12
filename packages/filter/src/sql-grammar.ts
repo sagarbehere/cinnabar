@@ -402,9 +402,10 @@ class Parser {
     }
   }
 
-  /** LIMIT and OFFSET take a number. */
+  /** LIMIT and OFFSET take a whole number: SQLite fails any other while the query runs ("datatype mismatch"). */
   private count(): void {
-    if (this.peek()?.kind !== 'num') throw new Refused('LIMIT and OFFSET take a number.');
+    const l = this.peek();
+    if (l?.kind !== 'num' || !/^\d+$/.test(l.text)) throw new Refused('LIMIT and OFFSET take a whole number.');
     this.at++;
   }
 
