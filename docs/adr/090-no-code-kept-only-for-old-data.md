@@ -46,7 +46,7 @@ The files named in the table; spec text in `docs/spec/data-model.md` ([DATA-31],
 
 ## Sync impact
 
-None new: no write changes, only readers and repairs of old forms go. The lifecycle repair settles one more kind of row (decision 1), deterministically, signed `repair`.
+None new: no write changes, only readers and repairs of old forms go. The lifecycle repair settles one more kind of row (decision 1), signed `repair`. Its time is the repairing device's clock (answer 1), so two devices settling the same row at once write different times; last-writer-wins converges on one, but the repair is not computed alike on every device as ADR 087's are (review note F1 of `23f0145`). Such a row can only come from a bug, so the owner's simpler choice stands; if it ever matters, the storage's own change time of the row (the same on every device) would make it deterministic.
 
 ## Consequences
 

@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-12: the flaky [UI-72] test: a queue hold that wasn't holding yet
+
+- **Issue:** the full run of `23f0145` failed `toast.spec.ts:33` once in WebKit: "`window.__releaseQueue` is not a function". `__holdQueue` only posted a job, and `__releaseQueue` was set when that job started, so while the queue was still busy (two checkbox completions and the repairs after them, slower under the full run's load) `holdQueue` returned before the hold existed. Not reproducible on demand (it needs the queue busy at that moment), so there is no test that fails on the old code; the run's log is the evidence.
+  - **Class:** a test helper that starts something asynchronous and returns as if it were done (the "fake that removes a bound" family: a precondition never awaited).
+  - **Guidance change:** `__holdQueue` returns a promise that resolves once the hold is in effect, and `holdQueue` awaits it; 90 runs in WebKit of the toast and queue specs pass. Searched the other dev hooks: none sets its state later than its call. Habit: a test hook that changes the app's state resolves when the state holds, not when it is requested.
+- **Commit:** this fix's commit.
+
 ## 2026-10-12: ADR 090, no code kept only for old data
 
 - **Issue:** the owner asked to remove the code that keeps data and files from older versions working (no users; the test data can go). Building it found one the ADR's list missed: `tasks_v.created_at` fell back to the storage's creation time for tasks older than its column (added, and recorded in the ADR). And a scripted edit of mine stopped halfway through `maintenance.test.ts` (one replacement had changed the text the next one looked for); seen from its assertion error and finished by hand, checked with `git diff --stat`.

@@ -38,12 +38,19 @@ export function exposeFaultHook(onFault: (fault: StorageFault | null) => void): 
 
 /**
  * `window.__holdQueue()` holds the serial queue (ADR 053) until `window.__releaseQueue()`, as a slow
- * write would, so an end-to-end test can queue input behind it (ADR 055). Dev builds only.
+ * write would, so an end-to-end test can queue input behind it (ADR 055). It resolves once the hold is
+ * in effect: the held job waits its turn behind what is already queued, and only then can it be
+ * released (the flaky [UI-72] test, 2026-10-12). Dev builds only.
  */
 export function exposeQueueHold(post: (job: () => Promise<void>, name: string) => void): void {
   if (!import.meta.env.DEV) return;
-  const w = window as unknown as { __holdQueue: () => void; __releaseQueue: () => void };
-  w.__holdQueue = () => post(() => new Promise<void>((release) => (w.__releaseQueue = release)), 'Held by a test');
+  const w = window as unknown as { __holdQueue: () => Promise<void>; __releaseQueue: () => void };
+  w.__holdQueue = () => new Promise<void>((held) => {
+    post(() => new Promise<void>((release) => {
+      w.__releaseQueue = release;
+      held();
+    }), 'Held by a test');
+  });
 }
 
 /** A task's own stored fields, as an end-to-end test checks them after an edit. */
