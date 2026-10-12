@@ -51,13 +51,14 @@ describe('a live task under a deleted parent (Q32)', () => {
     expect([back.parent_id, back.inbox]).toEqual([null, true]);
   });
 
-  it('[TREE-18] under a parent deleted before the Trash had times: the null deleted_at too, so it shows with it as “Deleted earlier”', async () => {
+  it('[TREE-18] [DATA-37] under a parent in the Trash without a time: the parent gets the repair’s, and the task the same (ADR 090)', async () => {
     const t = createTestCore();
     const trip = await t.task({ title: 'Plan trip' });
     const hotel = await t.task({ title: 'Book hotel', parentId: trip });
     await deletedElsewhere(t, trip, { deletedAt: null });
     await maintenance(t.ctx);
-    expect(await lifecycle(t, hotel)).toEqual({ isDeleted: 1, deleted_at: null, purged_at: null, updated_by: 'repair' });
+    expect(await lifecycle(t, hotel)).toEqual({ isDeleted: 1, deleted_at: (await lifecycle(t, trip)).deleted_at, purged_at: null, updated_by: 'repair' });
+    expect((await lifecycle(t, trip)).deleted_at).not.toBeNull();
     expect((await trashedBranch(t.ctx, trip)).ids.sort()).toEqual([trip, hotel].sort());
   });
 

@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { createProperty } from './operations/properties';
 import { inTx } from './tasks';
 import { queryTasks } from './query';
-import { liveTasks, optionId, storedRows, testCore, type TestCore } from './testing';
+import { liveTasks, optionId, testCore, type TestCore } from './testing';
 
 // The tasks_v projection (ADR 059), on rows as a sync could leave them (written directly, as other
 // devices' changes arrive), read back through core's reads. Also on Evolu (`npm run test:evolu`).
@@ -32,12 +32,11 @@ describe('tasks_v', () => {
   });
 
   it('[DATA-14] exposes every task column with spec names, plus tags as a sorted JSON array', async () => {
-    await t.storage.mutate([task('a', { do_date: '2026-09-27', created_by: 'mac-studio' })]);
+    await t.storage.mutate([task('a', { do_date: '2026-09-27', created_by: 'mac-studio', created_at: '2026-09-20T09:00:00.000Z' })]);
     await t.storage.mutate(['work', 'calls'].map((tag) => ({ type: 'insert', table: 'task_tag', values: { task_id: id('a'), tag } }) as MutationOp));
     const [row] = await liveTasks(t);
     for (const column of Object.keys(SCHEMA.task)) expect(row).toHaveProperty(column);
-    const [stored] = await storedRows(t, 'task', { id: id('a') }); // the storage's own creation column, under its spec name
-    expect(row).toMatchObject({ title: 'a', do_date: '2026-09-27', created_by: 'mac-studio', created_at: stored?.[t.storage.columns.created], tags: ['calls', 'work'] });
+    expect(row).toMatchObject({ title: 'a', do_date: '2026-09-27', created_by: 'mac-studio', created_at: '2026-09-20T09:00:00.000Z', tags: ['calls', 'work'] }); // [DATA-35] its own column
   });
 
   it('[DATA-31] every inheritable field in the catalogue has its own value and its source as columns', async () => {
@@ -86,7 +85,7 @@ describe('tasks_v', () => {
     await t.storage.mutate([task('a'), task('b')]);
     await t.storage.mutate([
       { type: 'insert', table: 'task_prop', values: { task_id: id('a'), property_id: prop('priority'), value: JSON.stringify(optionId(schema, 'priority', 'P2')) } },
-      { type: 'insert', table: 'task_prop', values: { task_id: id('a'), property_id: prop('context'), value: JSON.stringify([optionId(schema, 'context', 'laptop')]) } },
+      { type: 'insert', table: 'task_option', values: { task_id: id('a'), property_id: prop('context'), option_id: optionId(schema, 'context', 'laptop') } }, // [DATA-40]
       { type: 'insert', table: 'task_prop', values: { task_id: id('b'), property_id: prop('priority'), value: JSON.stringify(optionId(schema, 'priority', 'P1')), isDeleted: 1 } },
     ]);
     const rows = await byTitle();

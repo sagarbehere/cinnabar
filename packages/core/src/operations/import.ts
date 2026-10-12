@@ -1,7 +1,7 @@
 // Importing an export ([EXP-02], [EXP-03], [EXP-05], [EXP-07], ADR 063, ADR 077): an operation that
 // runs inside the caller's transaction, so an import is one undo step.
 import { type Row, type TableName } from '@cinnabar/storage/adapter';
-import { EXPORT_FORMAT, LEGACY_EXPORT_FORMATS } from '../app-info';
+import { EXPORT_FORMAT } from '../app-info';
 import { CoreError, type CoreContext } from '../context';
 import { SYNCED_TABLES, type ExportFile, type ImportResult } from '../export';
 import { creationUndone, isLiveRow, revivedCreation, taskIs } from '../lifecycle';
@@ -16,12 +16,10 @@ const stamp = (ctx: CoreContext, r: Row) => String(r[ctx.storage.columns.changed
 const live = (table: TableName, rows: unknown) => (Array.isArray(rows) ? rows.filter((r: Row) => isLiveRow(table, r)).length : 0);
 
 /** A file's row as the values to write: without the id and the columns the storage writes itself (ADR 057). */
-function importedValues(ctx: CoreContext, table: TableName, r: Row): Row {
-  const { managed, created } = ctx.storage.columns;
+function importedValues(ctx: CoreContext, r: Row): Row {
+  const { managed } = ctx.storage.columns;
   const values: Row = {};
   for (const [k, v] of Object.entries(r)) if (k !== 'id' && !managed.includes(k)) values[k] = v;
-  // [EXP-02] Keep when the task was made: files from before [DATA-35] have only the storage's own creation time.
-  if (table === 'task' && values.created_at == null && r[created] != null) values.created_at = r[created];
   return values;
 }
 
@@ -32,7 +30,7 @@ type Tally = Pick<ImportResult, 'inserted' | 'updated' | 'skipped'>;
 function exportFile(file: unknown): ExportFile {
   const data = file as Partial<ExportFile> | null;
   const format = String(data?.format);
-  const known = format === EXPORT_FORMAT || LEGACY_EXPORT_FORMATS.includes(format);
+  const known = format === EXPORT_FORMAT;
   if (!known || data?.version !== 1 || typeof data.tables !== 'object' || data.tables === null) {
     throw new CoreError('This isn’t an export from this app (or it’s from a newer version).');
   }
@@ -67,7 +65,7 @@ async function importTable(tx: Tx, ctx: CoreContext, part: { table: TableName; r
       tally.skipped++;
       continue;
     }
-    const values = importedValues(ctx, table, r);
+    const values = importedValues(ctx, r);
     tx.upsertKnown(table, id, stored && !current ? { ...revivedCreation(table), ...values } : values, stored);
     if (current) tally.updated++;
     else tally.inserted++;

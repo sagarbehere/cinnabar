@@ -34,7 +34,8 @@ async function liveOptions(tx: Tx, ctx: CoreContext, s: Slot): Promise<Set<strin
 /**
  * [DATA-40] Makes the task's own options for the property exactly `options` (none: it holds no value
  * and inherits, [DATA-31]): each chosen row live (the same row again when chosen before, [DATA-25]'s
- * rule), the others deleted, and a JSON list not yet moved to rows cleared, so it can't come back.
+ * rule), the others deleted, and a value left in its `task_prop` row (a select's, from before a type
+ * change) cleared, so it can't come back.
  * Writes only what changes.
  */
 export async function writeOptionRows(tx: Tx, ctx: CoreContext, s: Slot & { options: readonly string[] }): Promise<void> {
@@ -46,7 +47,7 @@ export async function writeOptionRows(tx: Tx, ctx: CoreContext, s: Slot & { opti
   await clearPropValue(tx, ctx, s);
 }
 
-/** Clears the value in the task's `task_prop` row for the property, if it holds one (a list not yet moved, or a select's option). */
+/** Clears the value in the task's `task_prop` row for the property, if it holds one (a select's option, or a value in the wrong form). */
 async function clearPropValue(tx: Tx, ctx: CoreContext, s: Slot): Promise<void> {
   const id = taskPropId(ctx, s.taskId, s.propertyId);
   const [stored] = await ctx.storage.query<{ value: string | null }>({ sql: 'SELECT value FROM task_prop WHERE id = ?', params: [id] });

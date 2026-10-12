@@ -127,7 +127,7 @@
     "packages/ui/src/components/SettingsScreen.vue": 4,
     "packages/ui/src/components/Sidebar.vue": 9,
     "packages/ui/src/components/SidebarLink.vue": 2,
-    "packages/ui/src/components/TagSettings.vue": 13,
+    "packages/ui/src/components/TagSettings.vue": 11,
     "packages/ui/src/components/TaskList.vue": 6,
     "packages/ui/src/components/TaskRow.vue": 5,
     "packages/ui/src/components/Toast.vue": 2,

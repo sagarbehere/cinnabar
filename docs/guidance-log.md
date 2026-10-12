@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-12: ADR 090, no code kept only for old data
+
+- **Issue:** the owner asked to remove the code that keeps data and files from older versions working (no users; the test data can go). Building it found one the ADR's list missed: `tasks_v.created_at` fell back to the storage's creation time for tasks older than its column (added, and recorded in the ADR). And a scripted edit of mine stopped halfway through `maintenance.test.ts` (one replacement had changed the text the next one looked for); seen from its assertion error and finished by hand, checked with `git diff --stat`.
+  - **Class:** a removal listed from a search for words ("legacy", "older", "before"), which misses code that says what it does without saying why (`coalesce(t.created_at, t.createdAt)`); and the known one, scripted edits applied in sequence over the same text.
+  - **Guidance change:** none to the rules. Habits: to find code kept for old data, also search each spec ID's text for "before" and "or", and the SQL for `coalesce` over two columns; keep scripted edits to independent anchors, or apply them one call at a time.
+- **Commit:** this unit's commit (ADR 090).
+
 ## 2026-10-12: ADR 088 decision 2, imports through core's checks ([EXP-09])
 
 - **Issue:** measured before building (ADR 088's second table): an import wrote every row as it was, so a value that isn't JSON stopped every task query, and an empty title, a week start of 9 or a two-word tag went in unchecked. Building it found two more things: the checks lived inside the writes as `throw`s (`validatePatch`, `encodePropertyValue`, `checkView`, `setWeekStart`…), so an import couldn't ask them without catching errors; and `createProperty` checked neither the name nor the type (the agent could make a property of a type no reader knows, and `literalProblem` would then crash on it). Also, `checkView`'s comment said an import passes through it, which was never true.

@@ -7,13 +7,10 @@ import { cycleRepairText, repairCycles, type CycleRepair } from './cycles';
 import { keyRepairText, repairDuplicateKeys, type KeyRepair } from './repairs/keys';
 import { repairLifecycleMixes } from './repairs/lifecycle-mixes';
 import { repairOldTypeValues, type OldTypeRepair } from './repairs/old-type-values';
-import { repairOptionLists } from './repairs/option-lists';
 import { orphanRepairText, repairOrphans, type OrphanRepair } from './repairs/orphans';
-import { retireOldBuiltinViews, seedNewAccount } from './views';
+import { seedNewAccount } from './views';
 
 export interface MaintenanceReport {
-  /** [VIEW-02] Built-in views this version lists as retired, now plain views. */
-  retiredViews: number;
   /** [TREE-09] Parent cycles broken. */
   cycles: CycleRepair[];
   /** [DATA-39] Property keys several live properties shared. */
@@ -22,8 +19,6 @@ export interface MaintenanceReport {
   orphans: OrphanRepair[];
   /** [DATA-37] Task rows whose lifecycle columns disagreed, settled as they read (no toast). */
   lifecycleMixes: string[];
-  /** [DATA-40] Multi-select values moved from a JSON list to rows (no toast). */
-  optionLists: string[];
   /** [DATA-41] Values of a property's old type, converted or set aside (no toast). */
   oldTypeValues: OldTypeRepair[];
 }
@@ -31,8 +26,8 @@ export interface MaintenanceReport {
 /** Passes after which a repair is taken to be undoing another's work: the pass stops and logs it (ADR 087). */
 export const MAX_REPAIR_PASSES = 5;
 
-const NOTHING: MaintenanceReport = { retiredViews: 0, cycles: [], keys: [], orphans: [], lifecycleMixes: [], optionLists: [], oldTypeValues: [] };
-const wrote = (r: MaintenanceReport) => r.retiredViews > 0 || [r.cycles, r.keys, r.orphans, r.lifecycleMixes, r.optionLists, r.oldTypeValues].some((list) => list.length > 0);
+const NOTHING: MaintenanceReport = { cycles: [], keys: [], orphans: [], lifecycleMixes: [], oldTypeValues: [] };
+const wrote = (r: MaintenanceReport) => [r.cycles, r.keys, r.orphans, r.lifecycleMixes, r.oldTypeValues].some((list) => list.length > 0);
 
 /**
  * [DATA-09] The context every repair writes through: signed `repair`, so every device writes the same
@@ -43,12 +38,11 @@ export const repairContext = (ctx: CoreContext): CoreContext => ({ ...ctx, devic
 /** One pass of every repair, in order. */
 async function everyRepair(ctx: CoreContext): Promise<MaintenanceReport> {
   return {
-    retiredViews: await retireOldBuiltinViews(ctx),
     cycles: await repairCycles(ctx),
     keys: await repairDuplicateKeys(ctx),
-    orphans: await repairOrphans(ctx),
+    // A row in the Trash without a time gets one before an orphan repair copies it ([TREE-18]).
     lifecycleMixes: await repairLifecycleMixes(ctx),
-    optionLists: await repairOptionLists(ctx),
+    orphans: await repairOrphans(ctx),
     oldTypeValues: await repairOldTypeValues(ctx),
   };
 }
@@ -64,12 +58,10 @@ export async function repeatPasses(ctx: CoreContext, pass: (ctx: CoreContext) =>
     const r = await pass(ctx);
     if (!wrote(r)) return total;
     total = {
-      retiredViews: total.retiredViews + r.retiredViews,
       cycles: [...total.cycles, ...r.cycles],
       keys: [...total.keys, ...r.keys],
       orphans: [...total.orphans, ...r.orphans],
       lifecycleMixes: [...total.lifecycleMixes, ...r.lifecycleMixes],
-      optionLists: [...total.optionLists, ...r.optionLists],
       oldTypeValues: [...total.oldTypeValues, ...r.oldTypeValues],
     };
   }

@@ -127,9 +127,8 @@ export function filterSummary(filter: Filter, schema: SchemaContext, groupBy: Gr
   return pretty + group;
 }
 
-/** [UI-63] When a task went to the Trash, in the clock's zone: "Today 14:05", "Mon 28 Sep", or "Deleted earlier". */
-export function formatDeletedAt(iso: string | null, today: string, timeZone: string): string {
-  if (!iso) return 'Deleted earlier';
+/** [UI-63] When a task went to the Trash, in the clock's zone: "Today 14:05" or "Mon 28 Sep". */
+export function formatDeletedAt(iso: string, today: string, timeZone: string): string {
   const date = localIsoDate(iso, timeZone);
   return date === today ? `Today ${localTimeOfDay(iso, timeZone)}` : formatDayDate(date, today);
 }

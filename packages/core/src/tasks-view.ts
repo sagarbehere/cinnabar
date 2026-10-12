@@ -31,14 +31,15 @@ const propValue = (p: PropertyColumn, a: string) =>
 
 /**
  * [DATA-40] A multi-select's own value on row `a`: its live `task_option` rows as a JSON list in the
- * order of the property's options, else a JSON list not yet moved to rows (ADR 087), else null.
+ * order of the property's options, else null (a value in its `task_prop` row is in the wrong form,
+ * which `repairOldTypeValues` turns into rows, ADR 090).
  */
 function optionList(p: PropertyColumn, a: string): string {
   const ranks = (p.options ?? []).map((o, i) => `WHEN ${literal(o.id)} THEN ${i}`).join(' ');
   const order = ranks ? `CASE o.option_id ${ranks} ELSE ${p.options?.length ?? 0} END, o.option_id` : 'o.option_id';
   const rows = `(SELECT json_group_array(option_id) FROM (SELECT o.option_id FROM task_option o
       WHERE o.task_id = ${a}.id AND o.property_id = ${literal(p.id)} AND ${notDeleted('o')} ORDER BY ${order}) HAVING count(*) > 0)`;
-  return `coalesce(${rows}, nullif(${propValue(p, a)}, '[]'))`;
+  return rows;
 }
 
 /** A property's own stored value on row `a`, as `tasks_v` reads it. */
@@ -144,7 +145,7 @@ tasks_v AS (
   SELECT t.id, t.parent_id, t.order_key, t.title, t.notes, t.status, t.completed_at, t.do_time,
          t.recurrence, t.created_by, t.updated_by, t.deleted_at, t.purged_at, t.creation_undone,
          ${builtinColumns(carriedIndex).join(',\n         ')},
-         coalesce(t.created_at, t.${created}) AS created_at, coalesce(t.${changed}, t.${created}) AS updated_at,
+         t.created_at AS created_at, coalesce(t.${changed}, t.${created}) AS updated_at,
          (SELECT coalesce(json_group_array(tag), '[]') FROM (SELECT tag FROM task_tag
             WHERE task_id = t.id AND ${notDeleted()} ORDER BY tag)) AS tags,
          tr.depth, tr.root_id, tr.ancestor_ids,

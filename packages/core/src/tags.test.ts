@@ -6,15 +6,10 @@ import { UndoStack } from './commands/undo';
 import { loadSchema } from './query';
 import { rankTags, splitTags, tagChoices, tagsToAdd, tagUsage, viewsMentioningTag } from './tags';
 import { addTagTx, deleteTaskTx, inTx, tagsOf } from './tasks';
-import { taskTagId } from './ids';
 import { createTestCore, type TestCore } from './testing';
 import { seedNewAccount } from './views';
 import { createView } from './operations/views';
 import { deleteTag, renameTag } from './operations/tags';
-
-/** A tag made before [DATA-38], written the way the app used to write it. */
-const legacyTag = (t: TestCore, taskId: string, tag: string) =>
-  inTx(t.ctx, (tx) => tx.upsert('task_tag', taskTagId(t.ctx, taskId, tag), { task_id: taskId, tag, isDeleted: 0 }));
 
 function commands(t: TestCore) {
   const registry = createDefaultRegistry();
@@ -39,15 +34,6 @@ describe('what a tag may contain', () => {
     await inTx(t.ctx, (tx) => addTagTx(tx, t.ctx, id, '##Work'));
     expect(await tagsOf(t.ctx, id)).toEqual(['work']);
   });
-
-  it('[DATA-38] a tag made before the rule keeps working while some task has it', async () => {
-    const t = createTestCore();
-    const a = await t.task({ title: 'a' });
-    const b = await t.task({ title: 'b' });
-    await legacyTag(t, a, 'deep work');
-    await inTx(t.ctx, (tx) => addTagTx(tx, t.ctx, b, 'deep work'));
-    expect(await tagsOf(t.ctx, b)).toEqual(['deep work']);
-  });
 });
 
 describe('the tag picker', () => {
@@ -57,17 +43,17 @@ describe('the tag picker', () => {
     expect(splitTags('  ')).toEqual([]);
   });
 
-  const TAGS = ['calls', 'deep work', 'homework', 'network', 'work', 'workshop'];
+  const TAGS = ['calls', 'deep-work', 'homework', 'network', 'work', 'workshop'];
 
   it('[CMD-34] existing tags with the word: spelt so first, then starting with it, then the rest', () => {
-    expect(rankTags('wor', TAGS)).toEqual(['work', 'workshop', 'deep work', 'homework', 'network']);
+    expect(rankTags('wor', TAGS)).toEqual(['work', 'workshop', 'deep-work', 'homework', 'network']);
     expect(rankTags('work', TAGS)[0]).toBe('work');
     expect(rankTags('zzz', TAGS)).toEqual([]);
   });
 
   it('[CMD-34] one word offers its tags and "Create" unless one is spelt so; Enter takes the first, so a prefix completes', () => {
-    expect(tagChoices('wor', TAGS)).toEqual({ kind: 'tags', tags: ['work', 'workshop', 'deep work', 'homework', 'network'], create: 'wor' });
-    expect(tagChoices('#Work', TAGS)).toEqual({ kind: 'tags', tags: ['work', 'workshop', 'deep work', 'homework', 'network'] });
+    expect(tagChoices('wor', TAGS)).toEqual({ kind: 'tags', tags: ['work', 'workshop', 'deep-work', 'homework', 'network'], create: 'wor' });
+    expect(tagChoices('#Work', TAGS)).toEqual({ kind: 'tags', tags: ['work', 'workshop', 'deep-work', 'homework', 'network'] });
     expect(tagChoices('zzz', TAGS)).toEqual({ kind: 'tags', tags: [], create: 'zzz' });
     expect(tagChoices('', [...TAGS].reverse())).toEqual({ kind: 'tags', tags: TAGS });
     expect(tagChoices('a&b', TAGS)).toEqual({ kind: 'invalid', problem: '“&”' });
@@ -138,14 +124,11 @@ describe('Settings → Tags', () => {
     expect(c.labels()).toEqual(['Renamed #wrk to #work · 1 task']);
   });
 
-  it('[UI-65] a new name is checked ([DATA-38]); a tag made before the rule can be renamed to one that follows it', async () => {
+  it('[UI-65] a new name is checked ([DATA-38])', async () => {
     const t = createTestCore();
     const a = await t.task({ title: 'a', tags: ['work'] });
-    await legacyTag(t, a, 'deep work');
     await expect(inTx(t.ctx, async (tx) => void (await renameTag(tx, t.ctx, { from: 'work', to: 'my work' })))).rejects.toThrow('A tag can’t contain a space.');
-    expect(await tagsOf(t.ctx, a)).toEqual(['deep work', 'work']);
-    await inTx(t.ctx, async (tx) => void (await renameTag(tx, t.ctx, { from: 'deep work', to: 'deep-work' })));
-    expect(await tagsOf(t.ctx, a)).toEqual(['deep-work', 'work']);
+    expect(await tagsOf(t.ctx, a)).toEqual(['work']);
   });
 
   it('[UI-65] deleting a tag removes it from every task, the Trash included; undo brings it back', async () => {

@@ -40,15 +40,12 @@ describe('trash', () => {
     expect(await column(t, plan, 'purged_at')).toBeNull();
   });
 
-  it('[UI-63] the Trash lists each deleted branch once, newest first, undated ones last', async () => {
+  it('[UI-63] the Trash lists each deleted branch once, newest first', async () => {
     const t = createTestCore();
     const { plan, adapter, other } = await tree(t);
     await del(t, adapter); // on its own, first
     await del(t, plan); // later, with the rest of the branch
-    const old = await t.task({ title: 'Old' });
-    await t.storage.mutate([{ type: 'update', table: 'task', id: old, values: { isDeleted: 1 } }]); // before the Trash existed
-    expect(await trashRows(t)).toEqual(['Plan trip+2', 'Buy adapter+0', 'Old+0']);
-    expect((await listTrash(t.ctx)).at(-1)?.deletedAt).toBeNull();
+    expect(await trashRows(t)).toEqual(['Plan trip+2', 'Buy adapter+0']);
     expect(await live(t)).toEqual(['Other']);
     void other;
   });

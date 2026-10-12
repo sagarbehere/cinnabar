@@ -37,10 +37,21 @@ describe('a task row whose lifecycle columns disagree', () => {
     expect(await columns(t, id)).toEqual({ isDeleted: 0, deleted_at: null, purged_at: null, updated_by: 'repair' });
   });
 
-  it('[DATA-37] leaves alone the legacy “Deleted earlier” row and every consistent state', async () => {
+  it('[DATA-37] in the Trash without a time: given the repair’s time, so it stays one branch with what follows it (ADR 090)', async () => {
+    const t = createTestCore();
+    const id = await t.task({ title: 'Plan trip' });
+    const child = await t.task({ title: 'Book the ferry', parentId: id });
+    await t.storage.mutate([{ type: 'update', table: 'task', id, values: { isDeleted: 1, deleted_at: null, purged_at: null } }]); // the parent only, as a bug could leave it
+    await maintenance(t.ctx);
+    const parent = await columns(t, id);
+    expect(parent).toMatchObject({ isDeleted: 1, purged_at: null, updated_by: 'repair' });
+    expect(parent.deleted_at).toMatch(/^2026-09-27T/); // the test clock's day: the repair's time
+    expect((await columns(t, child)).deleted_at).toBe(parent.deleted_at); // the orphan repair, after it, copies it ([TREE-18])
+  });
+
+  it('[DATA-37] leaves alone every consistent state', async () => {
     const t = createTestCore();
     const states = [
-      { isDeleted: 1, deleted_at: null, purged_at: null }, // deleted before the Trash had times
       { isDeleted: 1, deleted_at: T, purged_at: null },
       { isDeleted: 1, deleted_at: T, purged_at: P },
       { isDeleted: 1, deleted_at: null, purged_at: P },
@@ -57,7 +68,7 @@ describe('a task row whose lifecycle columns disagree', () => {
     const all = [];
     for (const isDeleted of [null, 0, 1] as const) for (const deleted_at of [null, T]) for (const purged_at of [null, P]) all.push({ id: await stored(t, { isDeleted, deleted_at, purged_at }), row: { isDeleted, deleted_at, purged_at } });
     const settled = (await maintenance(t.ctx)).lifecycleMixes;
-    expect([...settled].sort()).toEqual(all.filter((a) => settledLifecycle(a.row) !== null).map((a) => a.id).sort());
+    expect([...settled].sort()).toEqual(all.filter((a) => settledLifecycle(a.row, T) !== null).map((a) => a.id).sort());
     for (const a of all) {
       const [after] = await storedRows(t, 'task', { id: a.id });
       expect(lifecycleOf(after!), JSON.stringify(a.row)).toBe(lifecycleOf(a.row));

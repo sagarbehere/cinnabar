@@ -6,7 +6,7 @@ const rows: TrashRow[] = [
   { id: 'a', title: 'Plan trip to Lisbon', subtasks: 4, when: 'Today 14:05' },
   { id: 'b', title: 'Call the plumber about the kitchen tap', subtasks: 0, when: 'Today 09:12' },
   { id: 'c', title: 'Old notes on the garden', subtasks: 1, when: 'Mon 28 Sep' },
-  { id: 'd', title: 'Draft of the newsletter', subtasks: 0, when: 'Deleted earlier' },
+  { id: 'd', title: 'Draft of the newsletter', subtasks: 0, when: 'Mon 21 Sep' },
 ];
 </script>
 

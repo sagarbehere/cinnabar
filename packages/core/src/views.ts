@@ -158,24 +158,6 @@ export async function getView(ctx: CoreContext, id: string): Promise<View> {
   return decodeView(row);
 }
 
-/** [VIEW-02] The keys of built-in views the app shipped once and no longer does (This week, ADR 031). Never remove one. */
-export const RETIRED_BUILTINS: readonly string[] = ['this_week'];
-
-/**
- * [VIEW-02] A built-in view the app lists as retired becomes an ordinary view of yours: nothing is
- * deleted behind your back. A built-in this version doesn't know is left alone: a newer version made
- * it (ADR 083). Runs in `maintenance()` (also after an import or a sync). Returns how many.
- */
-export async function retireOldBuiltinViews(ctx: CoreContext): Promise<number> {
-  const ids = RETIRED_BUILTINS.map((key) => builtinViewId(ctx, key));
-  const rows = await ctx.storage.query<{ id: string }>({
-    sql: `SELECT id FROM view WHERE is_builtin = 1 AND ${notDeleted()} AND id IN (${ids.map(() => '?').join(', ')})`,
-    params: ids,
-  });
-  if (rows.length) await ctx.storage.mutate(rows.map(({ id }) => ({ type: 'update' as const, table: 'view' as const, id, values: { is_builtin: 0 } })));
-  return rows.length;
-}
-
 /** [VIEW-06] Checks layout options against the layout. Returns a problem, or null. */
 export function layoutProblem(layout: string, opts: Record<string, unknown>): string | null {
   switch (layout) {

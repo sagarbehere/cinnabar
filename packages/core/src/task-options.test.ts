@@ -27,8 +27,8 @@ async function setUp() {
 const rows = async (t: TestCore, task: string, property: string) =>
   (await storedRows(t, 'task_option', { task_id: task, property_id: property })).map((r) => [r.option_id, r.isDeleted === 1]).sort();
 
-/** A JSON list in the task's `task_prop` row, as a version before [DATA-40] wrote it (no check runs). */
-const oldList = (t: TestCore, task: string, property: string, list: readonly string[]) =>
+/** A JSON list in the task's `task_prop` row, a multi-select's value in the wrong form (no check runs). */
+const wrongForm = (t: TestCore, task: string, property: string, list: readonly string[]) =>
   t.storage.mutate([{ type: 'upsert', table: 'task_prop', id: taskPropId(t.ctx, task, property), values: { task_id: task, property_id: property, value: JSON.stringify(list), isDeleted: 0 } }]);
 
 const propValue = async (t: TestCore, task: string, property: string) => (await storedRows(t, 'task_prop', { task_id: task, property_id: property }))[0]?.value ?? null;
@@ -74,52 +74,43 @@ describe('multi-select values as rows ([DATA-40])', () => {
   });
 });
 
-describe('lists stored before [DATA-40], moved to rows (ADR 087 decision 6)', () => {
-  it('[DATA-40] a list is read while the task has no rows, then moved to exactly its rows, unknown options too, and cleared', async () => {
+describe('a value in a multi-select’s task_prop row is in the wrong form ([DATA-40], [DATA-41], ADR 090)', () => {
+  it('[DATA-40] a list there isn’t read; the repair makes it exactly the task’s rows, unknown options too, and clears it', async () => {
     const { t, p, laptop, errand } = await setUp();
     const task = await t.task({ title: 'Plan trip' });
-    await oldList(t, task, p.id, [errand, GONE, laptop]);
-    expect((await readTask(t, task)).context).toEqual([errand, GONE, laptop]); // as stored, until moved
+    await wrongForm(t, task, p.id, [errand, GONE, laptop]);
+    expect((await readTask(t, task)).context).toBeNull(); // only rows are read
     const report = await maintenance(t.ctx);
-    expect(report.optionLists).toEqual([taskPropId(t.ctx, task, p.id)]);
+    expect(report.oldTypeValues).toEqual([{ task, property: 'context', outcome: 'converted' }]);
     expect(await rows(t, task, p.id)).toEqual([[errand, false], [GONE, false], [laptop, false]].sort());
     expect(await propValue(t, task, p.id)).toBeNull();
     expect((await readTask(t, task)).context).toEqual([laptop, errand, GONE]); // the property's order, the unknown one last
-    expect((await maintenance(t.ctx)).optionLists).toEqual([]); // nothing left to move
+    expect((await maintenance(t.ctx)).oldTypeValues).toEqual([]); // nothing left
   });
 
   it('[DATA-40] a list written after the rows is the latest intent: the rows become exactly it, an empty list none', async () => {
     const { t, p, laptop, phone, errand } = await setUp();
     const task = await t.task({ title: 'Plan trip', props: { context: [laptop, phone] } });
     const other = await t.task({ title: 'Call', props: { context: [phone] } });
-    await oldList(t, task, p.id, [errand, phone]);
-    await oldList(t, other, p.id, []);
+    await wrongForm(t, task, p.id, [errand, phone]);
+    await wrongForm(t, other, p.id, []);
     await maintenance(t.ctx);
     expect(await rows(t, task, p.id)).toEqual([[errand, false], [laptop, true], [phone, false]].sort());
     expect(await rows(t, other, p.id)).toEqual([[phone, true]]);
     expect([await propValue(t, task, p.id), await propValue(t, other, p.id)]).toEqual([null, null]);
   });
-
-  it('[DATA-40] a value that isn’t a list, or of another type’s property, is not moved', async () => {
-    const { t, s, p } = await setUp();
-    const task = await t.task({ title: 'Plan trip', props: { priority: optionId(s, 'priority', 'P1') } });
-    await t.storage.mutate([{ type: 'upsert', table: 'task_prop', id: taskPropId(t.ctx, task, p.id), values: { task_id: task, property_id: p.id, value: JSON.stringify('o'), isDeleted: 0 } }]);
-    expect((await maintenance(t.ctx)).optionLists).toEqual([]);
-  });
 });
 
 describe('the readers of stored values ([PROP-11], [PROP-02])', () => {
-  it('[PROP-11] [PROP-02] usage and option users count tasks holding an option in rows and in lists not yet moved', async () => {
+  it('[PROP-11] [PROP-02] usage and option users count the tasks whose rows hold an option', async () => {
     const { t, s, p, laptop, phone } = await setUp();
     await t.task({ title: 'Rows', props: { context: [laptop, phone] } });
-    const old = await t.task({ title: 'Old list' });
-    await oldList(t, old, p.id, [laptop]);
     const trashed = await t.task({ title: 'Trashed', props: { context: [phone] } });
     await inTx(t.ctx, (tx) => deleteTaskTx(tx, t.ctx, trashed));
     const usage = await propertyUsage(t.ctx, s, 'context');
-    expect([usage.tasks, usage.optionCounts]).toEqual([2, { [laptop]: 2, [phone]: 1 }]);
-    expect([await optionUsers(t.ctx, p, laptop), await optionUsers(t.ctx, p, phone)]).toEqual([2, 2]); // in the Trash too
-    const options = p.options.filter((o) => o.id !== laptop);
+    expect([usage.tasks, usage.optionCounts]).toEqual([1, { [laptop]: 1, [phone]: 1 }]);
+    expect([await optionUsers(t.ctx, p, laptop), await optionUsers(t.ctx, p, phone)]).toEqual([1, 2]); // in the Trash too
+    const options = p.options.filter((o) => o.id !== phone);
     await expect(inTx(t.ctx, (tx) => updateProperty(tx, t.ctx, s, { id: p.id, edit: { options } }))).rejects.toThrow(/set on 2 tasks/);
   });
 });

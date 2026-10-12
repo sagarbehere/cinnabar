@@ -2,7 +2,7 @@
 // [UI-65] Settings → Tags: every tag and a panel for the selected one, like Settings → Views
 // ([UI-58]). Rename (into an existing tag: merge), delete, and show its tasks (ADR 038).
 import { plural } from '@cinnabar/core';
-import { normalizeTag, tagProblem } from '@cinnabar/filter';
+import { normalizeTag } from '@cinnabar/filter';
 import { computed, nextTick, ref, watch } from 'vue';
 import Icon from './Icon.vue';
 
@@ -69,7 +69,6 @@ function onKey(e: KeyboardEvent) {
         :aria-current="t.tag === current?.tag ? 'true' : undefined" @click="emit('select', t.tag)"
       >
         <span class="name">#{{ t.tag }}</span>
-        <span v-if="tagProblem(t.tag)" class="problem">contains {{ tagProblem(t.tag) }}</span>
         <span class="count">{{ t.tasks }}</span>
       </button>
     </nav>
@@ -81,9 +80,6 @@ function onKey(e: KeyboardEvent) {
         {{ plural(current.tasks, 'task', 'tasks') }}<template v-if="current.done">, {{ current.done }} of them done</template>
         <button type="button" class="button" @click="emit('show', current.tag)"><Icon name="search" :size="14" />Show tasks</button>
       </div>
-      <p v-if="tagProblem(current.tag)" class="warn">
-        Tags are one word now, and this one contains {{ tagProblem(current.tag) }}. Rename it to use it as #tag in filters.
-      </p>
       <div>
         <div class="label">Used in views</div>
         <div v-if="views.length" class="views">
@@ -174,13 +170,6 @@ function onKey(e: KeyboardEvent) {
   color: var(--acc);
 }
 
-.problem {
-  flex-shrink: 0;
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--red);
-}
-
 .count {
   flex-shrink: 0;
   font-size: 13px;
@@ -223,12 +212,6 @@ function onKey(e: KeyboardEvent) {
   align-items: center;
   gap: 16px;
   font-size: 15px;
-}
-
-.warn {
-  margin: 0;
-  font-size: 13px;
-  color: var(--red);
 }
 
 .label {

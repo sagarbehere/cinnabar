@@ -57,6 +57,8 @@ function textForm(p: PropertyDef, v: unknown): string | undefined {
  * never writes a value the next pass would find again).
  */
 function converted(p: PropertyDef, v: unknown): unknown {
+  // A list of option ids in a multi-select's `task_prop` row is its value in the wrong form: rows as it is, unknown options too (ADR 087 decision 5).
+  if (p.type === 'multi_select' && Array.isArray(v) && v.every((x) => typeof x === 'string')) return v;
   const text = textForm(p, v);
   if (text === undefined || text === '') return undefined;
   const value = parseValue(p, text);
@@ -81,9 +83,9 @@ async function lateValues(ctx: CoreContext, p: PropertyDef): Promise<Late[]> {
     sql: `SELECT task_id, value FROM task_prop WHERE property_id = ? AND ${notDeleted()} AND value IS NOT NULL ORDER BY task_id`,
     params: [p.id],
   });
-  // A multi-select's JSON list is `repairOptionLists`'s to move ([DATA-40]).
-  const stored = rows.map((r) => ({ task: r.task_id, value: JSON.parse(r.value) as unknown })).filter((r) => !(p.type === 'multi_select' && Array.isArray(r.value)));
-  const late = stored.filter((r) => !fits(p, r.value));
+  const stored = rows.map((r) => ({ task: r.task_id, value: JSON.parse(r.value) as unknown }));
+  // [DATA-40] A multi-select's value is its rows, so anything in its `task_prop` row is in the wrong form.
+  const late = p.type === 'multi_select' ? stored : stored.filter((r) => !fits(p, r.value));
   if (p.type !== 'multi_select') for (const [task, value] of await optionLists(ctx, p)) late.push({ task, value });
   return late.sort((a, b) => (a.task < b.task ? -1 : a.task > b.task ? 1 : 0));
 }

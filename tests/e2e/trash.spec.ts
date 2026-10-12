@@ -34,7 +34,7 @@ test.describe('trash', () => {
     await expect(trash(page).getByRole('option').locator('.task-title')).toHaveText(['Send invoice', 'Evolu spike', 'Old idea']); // newest first
     await expect(trashRow(page, 'Evolu spike')).toContainText('Evolu spike and 7 subtasks');
     await expect(trashRow(page, 'Evolu spike').locator('.when')).toHaveText(/\d/);
-    await expect(trashRow(page, 'Old idea').locator('.when')).toHaveText(/\d/); // "Deleted earlier" for pre-Trash rows: core's trash.test.ts
+    await expect(trashRow(page, 'Old idea').locator('.when')).toHaveText(/\d/);
     await expect(trashIcon(page)).toHaveClass(/\bon\b/);
   });
 

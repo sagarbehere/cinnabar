@@ -1,6 +1,6 @@
 # 033. Deleted tasks go to a Trash; "Delete forever" hides them for good; Help gets its own screen
 
-- Status: accepted (by owner, 2026-09-30)
+- Status: accepted (by owner, 2026-09-30); amended by ADR 090 (no "Deleted earlier" rows: every task in the Trash has a time)
 - Date: 2026-09-30
 - Supersedes: "The Logbook has no trash view in v1; JSON export is the escape hatch" (hierarchy.md, data-model.md). Amends [UI-60] (Help leaves Settings).
 

@@ -14,9 +14,10 @@ export async function repairLifecycleMixes(ctx: CoreContext): Promise<string[]> 
     params: [],
   });
   if (!rows.length) return [];
+  const at = ctx.clock.now(); // [DATA-37] a row in the Trash without a time is settled at the repair's (ADR 090)
   await inTx(ctx, async (tx) => {
     for (const r of rows) {
-      const settled = settledLifecycle(r);
+      const settled = settledLifecycle(r, at);
       if (settled) await tx.update('task', r.id, { ...settled, updated_by: ctx.device });
     }
   });

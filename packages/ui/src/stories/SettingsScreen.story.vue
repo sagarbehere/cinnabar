@@ -31,7 +31,7 @@ const views: SettingsViewGroup[] = [
 const tags: SettingsTag[] = [
   { tag: 'admin', tasks: 6, done: 2 },
   { tag: 'calls', tasks: 3, done: 0 },
-  { tag: 'deep work', tasks: 2, done: 0 }, // made before tags were one word ([DATA-38])
+  { tag: 'deep-work', tasks: 2, done: 0 },
   { tag: 'errands', tasks: 11, done: 7 },
   { tag: 'vps', tasks: 4, done: 1 },
 ];
@@ -85,10 +85,10 @@ const tags: SettingsTag[] = [
         <SettingsScreen section="tags" :week-start="1" theme="system" :tags="tags" selected-tag="errands" :tag-views="['Errands', 'This weekend']" :tag-error="null" />
       </ThemePair>
     </Variant>
-    <Variant title="tags: a tag that isn’t one word, rename refused">
+    <Variant title="tags: rename refused">
       <ThemePair width="1100px" height="720px">
         <SettingsScreen
-          section="tags" :week-start="1" theme="system" :tags="tags" selected-tag="deep work" :tag-views="[]"
+          section="tags" :week-start="1" theme="system" :tags="tags" selected-tag="deep-work" :tag-views="[]"
           tag-error="A tag can’t contain a space."
         />
       </ThemePair>

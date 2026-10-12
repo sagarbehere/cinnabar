@@ -91,7 +91,7 @@
 | [087](087-invariants-under-sync.md) | Invariants under sync: deterministic repairs, signed `repair` (R-51, R-54, N2) | accepted |
 | [088](088-values-of-an-old-type-and-checked-imports.md) | Values of an old type after a type change, and imports through core's checks (R-51, ADR 087 decision 7) | accepted |
 | [089](089-bringing-a-row-back-clears-the-undone-mark.md) | Bringing a row back clears the "creation undone" mark | accepted |
-| [090](090-no-code-kept-only-for-old-data.md) | No code kept only for data or files from older versions | proposed |
+| [090](090-no-code-kept-only-for-old-data.md) | No code kept only for data or files from older versions | accepted |
 
 ## Rules
 

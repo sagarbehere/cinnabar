@@ -8,8 +8,6 @@ export const APP_DISPLAY_NAME = 'Cinnabar';
 export const BUNDLE_ID = 'com.codemastery.cinnabar';
 export const STORAGE_NAME = 'cinnabar';
 export const EXPORT_FORMAT = 'cinnabar-export';
-/** [EXP-01] Earlier export format names that import still accepts. */
-export const LEGACY_EXPORT_FORMATS: readonly string[] = ['codemastery-todos-export'];
 // Named after the app by the owner's choice (ADR 027); permanent once the agent ships (Phase 4).
 export const MCP_SERVER_NAME = 'cinnabar';
 export const AGENT_SYSTEM_USER = 'cinnabar-agent';

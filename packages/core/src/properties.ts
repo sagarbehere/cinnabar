@@ -69,8 +69,8 @@ export interface StoredValue {
 
 /**
  * The one reader of the values tasks hold themselves for `p`, in task id order: each task with a value
- * (in the Trash too, unless `liveTasks`). [DATA-40] A multi-select's from its live rows, else from a
- * JSON list not yet moved to rows, as `tasks_v` reads it (an empty list is no value).
+ * (in the Trash too, unless `liveTasks`). [DATA-40] A multi-select's from its live rows, as `tasks_v`
+ * reads it.
  */
 export async function storedValues(ctx: CoreContext, p: PropertyDef, o: { liveTasks?: boolean } = {}): Promise<StoredValue[]> {
   const live = o.liveTasks ? `AND task_id IN (SELECT id FROM task WHERE ${taskIs('live')})` : '';
@@ -79,9 +79,7 @@ export async function storedValues(ctx: CoreContext, p: PropertyDef, o: { liveTa
     params: [p.id],
   })).map((r) => ({ task: r.task_id, value: JSON.parse(r.value) as unknown }));
   if (p.type !== 'multi_select') return props;
-  const lists = await optionLists(ctx, p, { where: live });
-  const notMoved = props.filter((r) => !lists.has(r.task) && !(Array.isArray(r.value) && r.value.length === 0));
-  return [...[...lists].map(([task, value]) => ({ task, value })), ...notMoved].sort((a, b) => (a.task < b.task ? -1 : a.task > b.task ? 1 : 0));
+  return [...(await optionLists(ctx, p, { where: live }))].map(([task, value]) => ({ task, value }));
 }
 
 export async function optionUsers(ctx: CoreContext, p: PropertyDef, optionId: string): Promise<number> {

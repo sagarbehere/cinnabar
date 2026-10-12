@@ -66,12 +66,10 @@ describe('export and import', () => {
     expect(child).toMatchObject({ estimate: 45, priority: optionId(s, 'priority', 'P1') });
     await expect(importData(target.ctx, file, 'empty')).rejects.toThrow(/already has tasks/);
     await expect(importData(target.ctx, { format: 'something-else' }, 'merge')).rejects.toThrow(/isn’t an export/);
-    // [EXP-01] Exports made under the earlier format name still import (ADR 029).
-    const legacy = createTestCore();
-    expect((await importData(legacy.ctx, { ...file, format: 'codemastery-todos-export' }, 'empty')).inserted).toBeGreaterThan(0);
+    await expect(importData(createTestCore().ctx, { ...file, format: 'codemastery-todos-export' }, 'empty')).rejects.toThrow(/isn’t an export/); // the name before ADR 029 (ADR 090)
   });
 
-  it('[EXP-02] [DATA-35] an import keeps when each task was made, also from a file exported before created_at existed', async () => {
+  it('[EXP-02] [DATA-35] an import keeps when each task was made; a task row without the time is refused (ADR 090)', async () => {
     const source = createTestCore({ clock: testClock(Date.UTC(2026, 8, 20, 9, 0, 0)) });
     await source.task({ title: 'Old task' });
     const file = await exportData(source.ctx);
@@ -85,11 +83,8 @@ describe('export and import', () => {
       return (await queryTasks(target.ctx, await target.schema())).find((r) => r.title === 'Old task')!.created_at;
     };
     expect(await created(file)).toBe(made.created_at);
-    // An older export has no created_at column, only Evolu's createdAt.
-    const older = { ...file, tables: { ...file.tables, task: file.tables.task!.map(({ created_at: _, ...r }) => r) } };
-    expect(older.tables.task[0]).not.toHaveProperty('created_at');
-    expect(older.tables.task[0]!.createdAt).toMatch(/^2026-09-20T09:00/);
-    expect(await created(older)).toBe(made.createdAt);
+    const without = { ...file, tables: { ...file.tables, task: file.tables.task!.map(({ created_at: _, ...r }) => r) } };
+    await expect(created(without)).rejects.toThrow('Task “Old task”: It has no creation time.');
   });
 
   it('[EXP-02] importing into a new install restores edited built-in views over its fresh ones', async () => {

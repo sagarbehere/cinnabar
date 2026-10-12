@@ -1,6 +1,6 @@
 # 038. Tags: typed several at once, completed from existing ones, managed in Settings
 
-- Status: accepted (by owner, 2026-09-30); Rename amended by 077 (R10: a merge only when chosen)
+- Status: accepted (by owner, 2026-09-30); Rename amended by 077 (R10: a merge only when chosen); amended by ADR 090 (no exception for tags made before the one-word rule)
 - Date: 2026-09-30
 
 ## Context

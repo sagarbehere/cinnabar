@@ -16,7 +16,8 @@ export interface OrphanRepair {
 
 /**
  * [TREE-18] Each live task whose parent row exists and is in the Trash or gone for good goes to the
- * Trash with the parent's `deleted_at` (null included), never `purged_at`, and its live subtasks with
+ * Trash with the parent's `deleted_at` (the lifecycle repair, earlier in the pass, gives a parent in the
+ * Trash one; a parent gone for good without one: the repair's time, ADR 090), never `purged_at`, and its live subtasks with
  * it, so the Trash and Restore treat it as part of the parent's branch. A parent row that hasn't
  * arrived yet is no reason: such a task is left alone. In id order, one transaction; not undoable.
  */
@@ -27,11 +28,12 @@ export async function repairOrphans(ctx: CoreContext): Promise<OrphanRepair[]> {
     params: [],
   });
   if (!orphans.length) return [];
+  const at = ctx.clock.now();
   const repairs: OrphanRepair[] = [];
   await inTx(ctx, async (tx) => {
     for (const o of orphans) {
       const subtasks = await liveSubtasks(ctx, o.id);
-      for (const id of [o.id, ...subtasks]) await tx.update('task', id, { ...trashed(o.deleted_at), updated_by: ctx.device });
+      for (const id of [o.id, ...subtasks]) await tx.update('task', id, { ...trashed(o.deleted_at ?? at), updated_by: ctx.device });
       repairs.push({ task: o.id, title: o.title, parentTitle: o.parent_title, subtasks });
       ctx.logger.warn(`Moved ${o.id} to the Trash with its deleted parent (${subtasks.length} subtasks with it).`, o);
     }

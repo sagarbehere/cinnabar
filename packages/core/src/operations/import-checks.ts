@@ -47,7 +47,8 @@ function importedValueProblem(p: PropertyDef, value: unknown): string | null {
 
 /** One table's checks: each problem, said of the row it belongs to. */
 const CHECKS: Partial<Record<TableName, (row: Row, file: FileView) => string[]>> = {
-  task: (row) => TASK_FIELDS.flatMap((f) => taskFieldProblem(f, (row[f] as string | null | undefined) ?? null) ?? []).map((p) => `Task “${String(row.title ?? '')}”: ${p}`),
+  task: (row) => [...TASK_FIELDS.flatMap((f) => taskFieldProblem(f, (row[f] as string | null | undefined) ?? null) ?? []), ...(row.created_at == null ? ['It has no creation time.'] : [])]
+    .map((p) => `Task “${String(row.title ?? '')}”: ${p}`), // [DATA-35] every task records when it was made
   task_tag: (row, file) => [storedTagProblem(String(row.tag ?? ''))].flatMap((p) => (p ? [`Tag “${String(row.tag)}” on “${file.title(row.task_id)}”: ${p}`] : [])),
   task_prop: (row, file) => {
     const read = readJson(row, 'value');

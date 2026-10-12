@@ -1,6 +1,6 @@
 # 031. No built-in This week view
 
-- Status: accepted (by owner, 2026-09-29); its migration is replaced by ADR 032
+- Status: accepted (by owner, 2026-09-29); its migration is replaced by ADR 032; amended by ADR 090 (the retirement of This week is gone with the data it served)
 - Date: 2026-09-29
 
 ## Context

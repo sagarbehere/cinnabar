@@ -11,7 +11,7 @@ export interface TrashRow {
   title: string;
   /** Subtasks deleted with it. */
   subtasks: number;
-  /** "Today 14:05", "Mon 28 Sep", "Deleted earlier". */
+  /** "Today 14:05", "Mon 28 Sep". */
   when: string;
 }
 

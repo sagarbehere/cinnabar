@@ -299,9 +299,9 @@ describe('ownership signatures (ADR 046)', () => {
 
   it('repairs run only through maintenance() (ADR 057); their own modules define them', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'repair-outside-maintenance');
-    const text = ['await repairCycles(core);', 'await retireOldBuiltinViews(core); // [VIEW-02]', 'await repairDuplicateKeys(core);', 'await repairOrphans(core);', 'await repairLifecycleMixes(core);', 'await repairOptionLists(core);', 'await repairOldTypeValues(core);', 'await maintenance(core); repairToast(r); repairNote(v);', 'const repairs = cycles;'].join('\n');
-    expect(scanFile('apps/app/src/store.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5, 6, 7]);
-    for (const owner of ['packages/core/src/maintenance.ts', 'packages/core/src/cycles.ts', 'packages/core/src/views.ts', 'packages/core/src/repairs/keys.ts', 'packages/core/src/repairs/orphans.ts', 'packages/core/src/repairs/lifecycle-mixes.ts', 'packages/core/src/repairs/option-lists.ts', 'packages/core/src/repairs/old-type-values.ts']) expect(signaturesFor(owner, sig)).toEqual([]);
+    const text = ['await repairCycles(core);', 'await repairDuplicateKeys(core);', 'await repairOrphans(core);', 'await repairLifecycleMixes(core);', 'await repairOldTypeValues(core);', 'await maintenance(core); repairToast(r); repairNote(v);', 'const repairs = cycles;'].join('\n');
+    expect(scanFile('apps/app/src/store.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5]);
+    for (const owner of ['packages/core/src/maintenance.ts', 'packages/core/src/cycles.ts', 'packages/core/src/repairs/keys.ts', 'packages/core/src/repairs/orphans.ts', 'packages/core/src/repairs/lifecycle-mixes.ts', 'packages/core/src/repairs/old-type-values.ts']) expect(signaturesFor(owner, sig)).toEqual([]);
   });
 
   it('a multi-select’s rows are read and written only by their owner, the projection and the export ([DATA-40])', () => {

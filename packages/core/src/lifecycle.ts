@@ -10,11 +10,8 @@ export type Lifecycle = 'live' | 'trash' | 'gone';
 /** The tables whose rows have a Trash ([DATA-37]): the others have only `isDeleted`. */
 const WITH_TRASH: ReadonlySet<TableName> = new Set(['task']);
 
-/**
- * [TREE-13] A task moved to the Trash at `at` (one `at` for a branch). Null only when a repair puts a
- * task with its parent, which was deleted before the Trash had times ([TREE-18]).
- */
-export const trashed = (at: string | null): Row => ({ isDeleted: 1, deleted_at: at, purged_at: null });
+/** [TREE-13] A task moved to the Trash at `at` (one `at` for a branch). */
+export const trashed = (at: string): Row => ({ isDeleted: 1, deleted_at: at, purged_at: null });
 
 /** [TREE-17] A task in the Trash deleted forever at `at`; it keeps its `deleted_at`, the branch's identity ([TREE-16]). */
 export const purged = (deletedAt: string | null, at: string): Row => ({ isDeleted: 1, deleted_at: deletedAt, purged_at: at });
@@ -80,19 +77,21 @@ export const isLiveRow = (table: TableName, row: Row): boolean => (WITH_TRASH.ha
 
 /**
  * [DATA-37] The SQL condition for a task row whose lifecycle columns disagree with the state it reads
- * as (ADR 082 decision 3): purged but not marked deleted, or live with a `deleted_at`. A row in the
- * Trash with no `deleted_at` is the legacy "Deleted earlier" state, not a mix (ADR 087 decision 4).
+ * as (ADR 082 decision 3): purged but not marked deleted, live with a `deleted_at`, or in the Trash
+ * without one (ADR 090: there are no rows from before the Trash had times).
  */
 export const lifecycleMixed = (): string =>
-  `(purged_at IS NOT NULL AND isDeleted IS NOT 1) OR (isDeleted IS NOT 1 AND purged_at IS NULL AND deleted_at IS NOT NULL)`;
+  `(purged_at IS NOT NULL AND isDeleted IS NOT 1) OR (isDeleted IS NOT 1 AND purged_at IS NULL AND deleted_at IS NOT NULL) OR (isDeleted = 1 AND purged_at IS NULL AND deleted_at IS NULL)`;
 
 /**
  * [DATA-37] The write that settles a mixed task row in the state every reader already shows it in,
- * keeping every stored time (ADR 087 decision 4); null when the row isn't mixed.
+ * keeping every stored time (ADR 087 decision 4); a row in the Trash without a time gets `at`, the
+ * time of the repair (ADR 090). Null when the row isn't mixed.
  */
-export function settledLifecycle(row: { isDeleted?: unknown; deleted_at?: unknown; purged_at?: unknown }): Row | null {
+export function settledLifecycle(row: { isDeleted?: unknown; deleted_at?: unknown; purged_at?: unknown }, at: string): Row | null {
   const state = lifecycleOf(row);
   if (state === 'gone' && row.isDeleted !== 1) return purged((row.deleted_at as string | null) ?? null, row.purged_at as string);
   if (state === 'live' && row.deleted_at != null) return revived('task');
+  if (state === 'trash' && row.deleted_at == null) return trashed(at);
   return null;
 }

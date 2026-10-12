@@ -1,6 +1,6 @@
 # 090. No code kept only for data or files from older versions
 
-- Status: proposed (the owner asked for it on 2026-10-12, in conversation: "remove the legacy code as you suggest"; this ADR lists each removal for the owner to check before any code is written)
+- Status: **accepted (by owner, 2026-10-12, in conversation)**: every removal in the table, nothing kept; question 1, the repair's time; question 2, the owner deletes the app's data folder; question 3, nothing to keep
 - Date: 2026-10-12
 - Amends: ADR 038 ([DATA-38]'s "a tag made before this rule keeps working"); ADR 033 and ADR 087 decision 4 (the "Deleted earlier" rows); ADR 084 decision 5 (the old inherited-fields map); ADR 087 decision 6 (the move of JSON lists); ADR 031 (`this_week` retired); ADR 063 and [EXP-02] (older export formats, files without `created_at`); [DATA-31], [DATA-37], [DATA-38], [DATA-40], [UI-63], [UI-65], [VIEW-02]
 
@@ -10,33 +10,35 @@ There are no users and the owner's data is test data that can be thrown away (th
 
 ## Decision
 
-### 1. What goes (proposed, one item each)
+### 1. What goes
 
 | Kept today for | Where | After |
 |---|---|---|
 | Tags made before tags were one word ([DATA-38]) | `addTagTx`'s `tagExists` exception (`packages/core/src/tasks.ts`), the comment in `packages/ui/src/logic/tags.ts`, Settings → Tags' "contains a space" marking ([UI-65]), its story | every tag is one word; a two-word tag is refused everywhere, as an import already refuses it (ADR 088) |
-| Tasks deleted before the Trash had times ("Deleted earlier", [UI-63]) | `formatDeletedAt`'s "Deleted earlier", the Trash's ordering of such rows, `lifecycleMixed`'s exception for them (ADR 087 decision 4), `trashed(null)`'s null | every task in the Trash has a `deleted_at`; a row in the Trash without one is a mix, settled by the lifecycle repair (with what time: question 1) |
+| Tasks deleted before the Trash had times ("Deleted earlier", [UI-63]) | `formatDeletedAt`'s "Deleted earlier", the Trash's ordering of such rows, `lifecycleMixed`'s exception for them (ADR 087 decision 4), `trashed(null)`'s null | every task in the Trash has a `deleted_at`; a row in the Trash without one is a mix, settled by the lifecycle repair (with the time the repair runs, answer 1) |
 | The inherited-fields map from before one row per field ([DATA-31], ADR 084 decision 5) | `OLD_INHERITED_MAP` in `packages/core/src/settings.ts` | only the per-field rows are read |
 | Multi-select values stored as a JSON list ([DATA-40], ADR 087 unit f) | `repairOptionLists` (`repairs/option-lists.ts`), the list fallback in `optionList` (`tasks-view.ts`) and in `storedValues` | a list in a multi-select's `task_prop` row is just a value in the wrong form: `repairOldTypeValues` ([DATA-41]) converts it like any other, so one repair instead of two |
 | The built-in view "This week", retired in ADR 031 ([VIEW-02]) | `RETIRED_BUILTINS`, `retireOldBuiltinViews` and its report field | nothing; a later retirement brings the mechanism back with its own ADR |
 | Export files from before the rename (`codemastery-todos-export`) | `LEGACY_EXPORT_FORMATS` (`app-info.ts`) | only this app's format is read |
 | Export files from before `created_at` ([DATA-35]) | the fallback to the storage's creation time in `importedValues` | a task row without `created_at` is a problem the import names ([EXP-09]) |
 
-### 2. The owner's database starts again (proposed)
+*Found while building (2026-10-12), the same kind:* `tasks_v.created_at` fell back to the storage's own `createdAt` for tasks made before [DATA-35]'s column; it reads the column only now. And a task row without `created_at` is a problem an import names ([EXP-09]), the other half of the export item above.
 
-Once this is built, the owner deletes the app's local data on the Mac and starts from a new, empty account (the app then writes the built-in views as for any new account, ADR 083). The ADR's tests use only data the current version writes. How: question 2.
+### 2. The owner's database starts again
 
-### 3. What stays, and why (proposed)
+Once this is built, the owner deletes the app's local data on the Mac and starts from a new, empty account (the app then writes the built-in views as for any new account, ADR 083). The ADR's tests use only data the current version writes. The owner deletes the app's data folder (answer 2).
+
+### 3. What stays, and why
 
 - Flagged property keys ([PROP-22]): a later version may reserve a name that an existing key uses, so the reader that keeps such a property out of `tasks_v` serves future versions, not only old data.
 - The lifecycle-mix repair (ADR 082, ADR 087 decision 4, less its exception above): partial writes from two devices can still produce a mix.
 - Every sync repair of ADR 086–088: they serve concurrent edits, not old versions.
 
-## Open questions for the owner
+## The owner's answers (2026-10-12)
 
-1. A task row in the Trash without `deleted_at` can then only come from a bug or a hand-edited database. Settle it with the time the repair runs (it shows as deleted "now"), or with the row's own last-change time from the storage (closer to the truth, but a storage column read in core, through `storage.columns` as the import does)? Proposed: the repair's time, the simpler.
-2. How the Mac's data is reset: you delete it yourself (the app's data folder, which I'd name for you), or a dev-only URL hook such as `?reset=1` that clears the local database? Proposed: you delete the folder; no new code.
-3. Anything in the table you'd rather keep?
+1. A task row in the Trash without `deleted_at` is settled with the time the repair runs.
+2. The owner deletes the Mac app's data (`~/Library/WebKit/com.codemastery.cinnabar` and `~/Library/Caches/com.codemastery.cinnabar`, with the app quit) once this is built; no new code.
+3. Nothing in the table is kept.
 
 ## Where this lives
 

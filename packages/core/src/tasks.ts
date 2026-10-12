@@ -86,12 +86,6 @@ export function normalizeTagOrThrow(tag: string): string {
   return t;
 }
 
-/** Whether some task (in the Trash or not) has this tag. */
-export async function tagExists(ctx: CoreContext, tag: string): Promise<boolean> {
-  const rows = await ctx.storage.query<{ n: number }>({ sql: `SELECT 1 AS n FROM task_tag WHERE tag = ? AND ${notDeleted()} LIMIT 1`, params: [tag] });
-  return rows.length > 0;
-}
-
 // ---------------------------------------------------------------------------
 // Mutations
 
@@ -140,9 +134,8 @@ export async function updateTaskTx(tx: Tx, ctx: CoreContext, id: string, patch: 
 
 export async function addTagTx(tx: Tx, ctx: CoreContext, taskId: string, tag: string, o = { touch: true }): Promise<void> {
   const t = normalizeTagOrThrow(tag);
-  // [DATA-38] One word; a tag made before the rule still works while some task has it.
-  const problem = tagProblem(t);
-  if (problem && !(await tagExists(ctx, t))) throw new CoreError(`A tag can’t contain ${problem}.`);
+  const problem = tagProblem(t); // [DATA-38] one word
+  if (problem) throw new CoreError(`A tag can’t contain ${problem}.`);
   await tx.upsert('task_tag', taskTagId(ctx, taskId, t), { task_id: taskId, tag: t, isDeleted: 0 });
   if (o.touch) await touch(tx, ctx, taskId);
 }
@@ -315,14 +308,14 @@ export async function trashedBranch(ctx: CoreContext, id: string): Promise<{ ids
 export interface TrashItem {
   id: string;
   title: string;
-  /** Null for tasks deleted before the Trash existed ("Deleted earlier"). */
-  deletedAt: string | null;
+  /** When it went to the Trash ([DATA-37]: every task in the Trash has a time, ADR 090). */
+  deletedAt: string;
   /** Subtasks deleted with it. */
   subtasks: number;
 }
 
 /**
- * [UI-63] What the Trash lists: each deleted branch once, newest first, undated ones last. A task
+ * [UI-63] What the Trash lists: each deleted branch once, newest first. A task
  * is a row of its own unless its parent is in the Trash from the same deletion.
  */
 export async function listTrash(ctx: CoreContext): Promise<TrashItem[]> {
@@ -338,10 +331,10 @@ export async function listTrash(ctx: CoreContext): Promise<TrashItem[]> {
                 WHERE ${taskIs('trash', 'c')} AND c.deleted_at IS b.deleted_at)
           SELECT t.id, t.title, t.deleted_at, (SELECT count(*) - 1 FROM branch b WHERE b.top = t.id) AS subtasks
           FROM task t JOIN top ON top.id = t.id
-          ORDER BY t.deleted_at IS NULL, t.deleted_at DESC, t.title, t.id`,
+          ORDER BY t.deleted_at DESC, t.title, t.id`,
     params: [],
   });
-  return rows.map((r) => ({ id: r.id, title: String(r.title ?? ''), deletedAt: r.deleted_at ?? null, subtasks: Number(r.subtasks) }));
+  return rows.map((r) => ({ id: r.id, title: String(r.title ?? ''), deletedAt: r.deleted_at as string, subtasks: Number(r.subtasks) }));
 }
 
 // ---------------------------------------------------------------------------
