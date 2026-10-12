@@ -24,7 +24,7 @@ R-55's ids and footer date are done (`ids.ts`, ADR 073). Three parts were left, 
 
 - *Decision 1:* `trashedBranch` and `listTrash` (`packages/core/src/tasks.ts`), `trashed(at)` (`packages/core/src/lifecycle.ts`); §4 rule 5's text. Tests: the Trash tests in `packages/core/src/trash.test.ts` (a branch restores together) stay as they are.
 - *Decision 2:* `displayOutline`'s `order` (`packages/core/src/display.ts`). Test: a new case in `packages/core/src/display.test.ts`: six tasks with the same `created_at`, the last created placed first, come out in position order under a newest-first sort, in context and flat mode alike (seen to fail, three runs in three, with the tie-break by id alone in either direction; a tie-break by creation would put Zero last).
-- *Decision 3:* `APP_CSP` and `tauriConfig()` in `scripts/lib/tauri-config.ts` (moved out of `scripts/gen.ts`, whose artifact writes it, so `npm run gen:check` refuses a hand edit); [SYNC-18]. Test: `scripts/lib/tauri-config.test.ts` (`default-src 'self'`, the `'none'` directives, no `unsafe-inline`, `unsafe-eval` or wildcard, `devCsp: null`, and the committed config carries the policy). The owner's check in the built app.
+- *Decision 3:* `APP_CSP` and `tauriConfig()` in `scripts/lib/tauri-config.ts` (moved out of `scripts/gen.ts`, whose artifact writes it, so `npm run gen:check` refuses a hand edit); [SYNC-18]. Test: `scripts/lib/tauri-config.test.ts` (`default-src 'self'`, the `'none'` directives, no `unsafe-inline`, `unsafe-eval` or wildcard, `devCsp: null`); `npm run gen:check` keeps the committed file equal to the generated one. The owner's check in the built app.
 
 ## Sync impact
 
