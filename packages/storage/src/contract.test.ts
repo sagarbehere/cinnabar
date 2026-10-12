@@ -1,4 +1,7 @@
+import { execFile } from 'node:child_process';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { MutationOp, Row, StorageAdapter, TableName } from './adapter';
 import { openEvoluNode } from './evolu/node';
@@ -137,3 +140,49 @@ describe.each(ADAPTERS)('storage contract: %s', (_name, open) => {
     expect(a.columns.managed).toEqual(expect.arrayContaining([a.columns.created, a.columns.changed]));
   });
 });
+
+// ADR 096: a query SQLite refuses rejects, and the adapter keeps working: a write after it is stored.
+const REFUSED = 'SELECT id FROM task WHERE title = 1 +';
+
+it('a query SQLite refuses rejects, and a write after it is stored (SQLite stand-in, ADR 096)', async () => {
+  const a = createSqliteAdapter();
+  await expect(a.query({ sql: REFUSED, params: [] })).rejects.toThrow();
+  const id = a.createId();
+  await a.mutate([insert(id)]);
+  expect(await read(a, id)).toMatchObject({ title: id });
+});
+
+/**
+ * The same on Evolu, in a child process: there the query throws out of Evolu's worker and never
+ * settles, which would fail this run and hang the test (measured, ADR 096). The script says what the
+ * query and the write after it did; a death on the uncaught error leaves no result.
+ */
+const PROBE = (refuseFirst: boolean) => `
+import { tmpdir } from 'node:os';
+import { openEvoluNode } from ${JSON.stringify(join(import.meta.dirname, 'evolu', 'node.ts'))};
+const settle = (p, ms) => Promise.race([p.then(() => 'resolved', () => 'rejected'), new Promise((r) => setTimeout(() => r('hung'), ms))]);
+const a = (await openEvoluNode({ appName: 'contract-734', relays: [], dir: tmpdir(), memoryOnly: true })).adapter;
+const id = a.createId();
+const query = ${refuseFirst} ? await settle(a.query({ sql: ${JSON.stringify(REFUSED)}, params: [] }), 2000) : 'skipped';
+const write = await settle(a.mutate([{ type: 'insert', table: 'task', values: { id, title: 'after', status: 'open' } }]), 2000);
+const rows = write === 'resolved' ? await a.query({ sql: 'SELECT title FROM task WHERE id = ?', params: [id] }) : [];
+console.log('RESULT ' + JSON.stringify({ query, stored: rows.length === 1 }));
+process.exit(0);
+`;
+
+/** Runs the probe; `stored` is false when the child died or said nothing. */
+async function probeEvolu(refuseFirst: boolean): Promise<{ query?: string; stored: boolean }> {
+  const file = join(mkdtempSync(join(tmpdir(), 'contract-734-')), 'probe.mts');
+  writeFileSync(file, PROBE(refuseFirst));
+  const out = await new Promise<string>((resolve) => {
+    execFile('npx', ['tsx', file], { timeout: 10_000 }, (_error, stdout) => resolve(stdout)); // a death is an outcome here
+  });
+  const line = out.split('\n').find((l) => l.startsWith('RESULT '));
+  return line ? (JSON.parse(line.slice('RESULT '.length)) as { query: string; stored: boolean }) : { stored: false };
+}
+
+it('on Evolu, a write after a query SQLite refuses is lost today: evoluhq/evolu#734 (ADR 096)', async () => {
+  expect((await probeEvolu(false)).stored, 'the probe itself works: a write with no failing query before it is stored').toBe(true);
+  const after = await probeEvolu(true);
+  expect(after.stored, 'evoluhq/evolu#734 looks fixed: make this the ordinary case on both adapters (ADR 096)').toBe(false);
+}, 30_000);

@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-12: ADR 096, the failing-query contract case
+
+- **Issue:** my proposal (the ADR 094 entry), which the owner accepted, said the case would "start as a known failure" on Evolu. Measured before building, in the runtime the test uses (Node): the query neither rejects nor resolves, and Evolu's worker throws an uncaught error, which fails a Vitest run and hangs the test, so a known failure in the same process can't hold it. ADR 094's own measurement had said "in Node the error crashes the process"; I wrote the proposal from the browser's symptom (writes lost) without reading that line against the mechanism. The owner chose a child process instead.
+  - **Class:** a mechanism proposed from a symptom seen in one runtime, for a test that runs in another; "measure before proposing a mechanism", applied to the bug but not to the test of it.
+  - **Guidance change:** none to the rules; the measurement came before the code, as the habit asks, and the owner chose again. Habit: when proposing a test for a failure, say how the failure presents in the test's own runtime (rejects, throws uncaught, hangs, kills the process), and design the assertion for that; a test that runs a failure apart needs a control run that must pass, so a broken probe can't look like the known failure.
+- **Commit:** this unit's commit (ADR 096).
+
 ## 2026-10-12: R-13a, the app's sentences in core
 
 - **Issue:** measuring R-13's rest found the sentences the spec words written beside their use, some twice: [VIEW-17]'s "The task this view showed was deleted forever." in the store's notice and in core's `viewProblems`; [UI-42]'s "no view" three times in the store; the sidebar's "“Plan trip” is done" built again in `SidebarLink.vue` from the notice's parts.

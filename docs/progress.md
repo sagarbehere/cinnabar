@@ -307,6 +307,7 @@ They now live in [guidance-log.md](guidance-log.md) (ADR 046): read it at the st
   - leave `/Users/sagar/experiments/finzytrack` on the Mac alone (a different project on older TS/npm; the VPS has its own clone);
   - opinionated only where needed: user-changeable defaults over locked behaviour, and plain view filters over hidden per-view rules;
   - say task / subtask / parent / branch, never "project".
+- **Upgrading Evolu:** read [evoluhq/evolu#734](https://github.com/evoluhq/evolu/issues/734) first (ADR 096; the owner, 2026-10-12). If it is fixed, the contract case "on Evolu, a write after a query SQLite refuses is lost today" fails on purpose: make it the ordinary case on both adapters. ADR 094's SQL check stays.
 - **Build the macOS app:** `cd apps/app && PATH="$HOME/.cargo/bin:$PATH" npx tauri build --debug --bundles app` (builds `Cinnabar.app`; the name comes from `APP_DISPLAY_NAME`).
 - **Dev URL hooks** (development build only):
   - `?seed=fixture&today=2026-09-27`: fixture data, fixed date;
