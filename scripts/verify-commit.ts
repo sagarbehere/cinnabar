@@ -28,6 +28,7 @@ import { fullRunOutputs, SLOWER_FACTOR, SLOWER_MIN_MS } from './test-impact/path
 import { discardMap, promoteMap } from './test-impact/record';
 import { appendRun, readRuns, resultsFromReport, type RunRecord } from './test-impact/runlog';
 import { faultNote, reportNames as faultReports, webkitFaultsBetween } from './test-impact/environment';
+import { strayNote, strayTestProcesses } from './test-impact/strays';
 import { acquireFullRunLock } from './test-impact/tier-lock';
 import { WEBKIT_TRACE_ENV } from './test-impact/trace-env';
 import { keepTraces, pruneTraces, traceCost, tracesFromReport } from './test-impact/traces';
@@ -52,6 +53,9 @@ for (const passed of passedFullRuns(readRuns()).slice(0, 20)) {
 
 // ADR 065: one full run at a time, and `verify:fast` waits while one runs.
 await acquireFullRunLock(sha);
+// ADR 092: test processes of either checkout already running now, named beside the timing; never stopped.
+const now = Date.now();
+const strays = strayTestProcesses(execFileSync('ps', ['-axo', 'pid=,etime=,command='], { encoding: 'utf8' }), { checkouts: [here, dir], startedAt: now, takenAt: now });
 
 if (!existsSync(join(dir, '.git'))) git(['clone', '-q', here, dir]);
 // Fetch from this checkout, so a commit that isn't pushed yet can be verified too.
@@ -92,6 +96,8 @@ const seconds = Math.round((Date.now() - started) / 1000);
 const minutes = (seconds / 60).toFixed(1);
 const passed = stepNames.length === 0;
 console.log(`verify:commit: ${sha.slice(0, 7)} ${passed ? 'PASSED' : `FAILED (${stepNames.join(', ')})`} in ${minutes} min`);
+const strayLine = strayNote(strays);
+if (strayLine) console.log(`verify:commit: ${strayLine}`);
 // ADR 048: a failed end-to-end step's coverage stops at the failure (or is a flaky run's), so the old map stays.
 if (failedSteps.includes('e2e') || browserProblem) discardMap();
 else if (run.recordCoverage) console.log(promoteMap() ? 'verify:commit: coverage map updated' : 'verify:commit: no new coverage map was recorded, so the old one stays (see the log)');
