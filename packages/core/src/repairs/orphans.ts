@@ -33,7 +33,7 @@ export async function repairOrphans(ctx: CoreContext): Promise<OrphanRepair[]> {
   const repairs: OrphanRepair[] = [];
   await inTx(ctx, async (tx) => {
     for (const o of orphans) {
-      const subtasks = await liveSubtasks(ctx, o.id);
+      const subtasks = (await descendantIds(ctx, o.id)).sort(); // in id order
       for (const id of [o.id, ...subtasks]) await tx.update('task', id, { ...trashed(o.deleted_at ?? at), updated_by: ctx.device });
       repairs.push({ task: o.id, title: o.title, parentTitle: o.parent_title, subtasks });
       ctx.logger.warn(`Moved ${o.id} to the Trash with its deleted parent (${plural(subtasks.length, 'subtask', 'subtasks')} with it).`, o);
@@ -42,8 +42,6 @@ export async function repairOrphans(ctx: CoreContext): Promise<OrphanRepair[]> {
   return repairs;
 }
 
-/** The live tasks below `id`, in id order. */
-const liveSubtasks = async (ctx: CoreContext, id: string): Promise<string[]> => (await descendantIds(ctx, id)).sort();
 
 /** [TREE-18] The toast for the tasks a pass moved to the Trash with their deleted parents (ADR 087). */
 export function orphanRepairText(repairs: readonly OrphanRepair[]): string {

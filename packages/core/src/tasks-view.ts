@@ -17,7 +17,6 @@ export interface PropertyColumn {
   inherited?: boolean;
 }
 
-
 const literal = (s: string) => `'${s.replace(/'/g, "''")}'`;
 const col = (i: number) => `e${i}`;
 const src = (i: number) => `s${i}`;

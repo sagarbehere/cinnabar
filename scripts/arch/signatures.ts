@@ -152,7 +152,7 @@ export const SIGNATURES: Signature[] = [
   {
     // R-09: a recursive walk of the task tree written by hand. Walks are built by walkDown/walkUp, or are tasks_v's.
     id: 'tree-walk',
-    pattern: /WITH RECURSIVE(?!\s*\$\{(walkDown|walkUp|tasksViewCtes)\(|\s*`?\s*$)|UNION(\s+ALL)?\s+SELECT.*parent_id/,
+    pattern: /WITH RECURSIVE(?!\s*\$\{(walkDown|walkUp|tasksViewCtes)\()|UNION(\s+ALL)?\s+SELECT.*parent_id/,
     scope: PRODUCT, allowed: ['packages/core/src/tree.ts', 'packages/core/src/tasks-view.ts'],
     owner: 'walkDown/walkUp in packages/core/src/tree.ts (R-09)',
   },

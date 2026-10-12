@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { movingBlock } from './ordering';
-import { descendantIds } from './query';
-import { createTestCore } from './testing';
+import { descendantIds, queryTasks } from './query';
+import { deleteTaskTx, inTx, listTrash, moveTaskTx, trashedBranch } from './tasks';
+import { createTestCore, readTask, type TestCore } from './testing';
+
+/** Writes a parent as a synced change would, bypassing core's own checks. */
+const synced = (t: TestCore, id: string, parent_id: string) => t.storage.mutate([{ type: 'update', table: 'task', id, values: { parent_id } }]);
 
 // Walks of the stored tree (R-09): each ends on a parent cycle that sync made, before maintenance() repairs it.
 
@@ -12,11 +16,41 @@ describe('walking the task tree', () => {
     const a = await t.task({ title: 'A', parentId: x });
     const b = await t.task({ title: 'B', parentId: a });
     const c = await t.task({ title: 'C', parentId: b });
-    await t.storage.mutate([{ type: 'update', table: 'task', id: a, values: { parent_id: b } }]); // with B under A: a loop
+    await synced(t, a, b); // with B under A: a loop
 
     expect((await descendantIds(t.ctx, a)).sort()).toEqual([b, c].sort());
     expect(await descendantIds(t.ctx, x)).toEqual([]);
     const block = await movingBlock(t.ctx, [c]);
     expect(block).toEqual([c]);
+  });
+
+  it('[TREE-08] [UI-10] a task in a synced cycle counts the open tasks below it once each', async () => {
+    const t = createTestCore();
+    const a = await t.task({ title: 'A' });
+    const b = await t.task({ title: 'B', parentId: a });
+    const c = await t.task({ title: 'C', parentId: b });
+    await synced(t, a, b);
+    const counts = Object.fromEntries((await queryTasks(t.ctx, await t.schema(), { ids: [a, b, c] })).map((r) => [r.id, r.open_descendant_count]));
+    expect(counts).toEqual({ [a]: 2, [b]: 2, [c]: 0 });
+  });
+
+  it('[TREE-08] [UI-63] a deleted branch that sync made into a cycle in the Trash: the walks end', async () => {
+    const t = createTestCore();
+    const x = await t.task({ title: 'X' });
+    const a = await t.task({ title: 'A', parentId: x });
+    const b = await t.task({ title: 'B', parentId: a });
+    await inTx(t.ctx, (tx) => deleteTaskTx(tx, t.ctx, x));
+    await synced(t, a, b); // A and B, deleted together, now under each other
+    expect((await trashedBranch(t.ctx, a)).ids.sort()).toEqual([a, b].sort());
+    expect((await listTrash(t.ctx)).map((r) => [r.title, r.subtasks])).toEqual([['X', 0]]);
+  });
+
+  it('[TREE-08] [TREE-15] a task moved to the top level out of a synced cycle takes its nearest yes/no value, and the walk ends', async () => {
+    const t = createTestCore();
+    const a = await t.task({ title: 'A' });
+    const b = await t.task({ title: 'B', parentId: a, someday: true });
+    await synced(t, a, b);
+    await inTx(t.ctx, (tx) => moveTaskTx(tx, t.ctx, a, null));
+    expect((await readTask(t, a))?.someday).toBe(true);
   });
 });
