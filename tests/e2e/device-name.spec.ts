@@ -15,7 +15,7 @@ test.describe('this device’s name', () => {
     await expect(page.getByRole('navigation', { name: 'Settings sections' }).getByRole('button', { name: 'General' })).toHaveAttribute('aria-current', 'page');
     await expect(field).toBeFocused();
     const platform = await field.inputValue(); // [DATA-09] not named yet: the platform's name
-    expect(['Mac', 'iPhone', 'iPad', 'Windows', 'Linux', 'Browser']).toContain(platform);
+    expect(['Mac', 'iPhone', 'iPad', 'Windows', 'Android', 'Linux', 'Browser']).toContain(platform);
     expect(await field.evaluate((el: HTMLInputElement) => [el.selectionStart, el.selectionEnd])).toEqual([0, platform.length]);
 
     await page.keyboard.type('Repair');

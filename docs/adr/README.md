@@ -92,10 +92,11 @@
 | [088](088-values-of-an-old-type-and-checked-imports.md) | Values of an old type after a type change, and imports through core's checks (R-51, ADR 087 decision 7) | accepted |
 | [089](089-bringing-a-row-back-clears-the-undone-mark.md) | Bringing a row back clears the "creation undone" mark | accepted |
 | [090](090-no-code-kept-only-for-old-data.md) | No code kept only for data or files from older versions | accepted |
-| [091](091-device-label.md) | The device label: chosen per device, stored on it, never an identity (R-53, Q31, N1) | accepted |
+| [091](091-device-label.md) | The device label: chosen per device, stored on it, never an identity (R-53, Q31, N1) | accepted; amended by 095 |
 | [092](092-full-run-names-stray-test-processes.md) | The full run names test processes left running from before it started | accepted |
 | [093](093-times-order-never-identify-and-a-csp.md) | R-55's rest: a deletion's time groups its branch, times may order rows, a strict CSP for the Mac app | accepted |
 | [094](094-sql-that-cannot-run.md) | No SQL that SQLite may refuse ever reaches the database (R-24's rest) | accepted |
+| [095](095-android-platform-name.md) | "Android" is a platform's name (ADR 091's question) | accepted |
 
 ## Rules
 

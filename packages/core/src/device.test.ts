@@ -25,7 +25,7 @@ describe('the device label ([DATA-09], ADR 091)', () => {
     expect(platformName(UA.iphone, 5)).toBe('iPhone');
     expect(platformName(UA.windows, 0)).toBe('Windows');
     expect(platformName(UA.linux, 0)).toBe('Linux');
-    expect(platformName(UA.android, 5)).toBe('Browser');
+    expect(platformName(UA.android, 5)).toBe('Android'); // ADR 095: its user agent says Linux too
     expect(platformName('', 0)).toBe('Browser');
   });
 

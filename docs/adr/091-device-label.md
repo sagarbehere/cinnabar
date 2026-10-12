@@ -1,6 +1,6 @@
 # 091. The device label: chosen per device, stored on it, never an identity
 
-- Status: **accepted (by owner, 2026-10-12, in conversation)**: decisions 1–6 as proposed; question 1, the platform's name as the default; question 2, build the Settings field and the command now
+- Status: **accepted (by owner, 2026-10-12, in conversation)**: decisions 1–6 as proposed; question 1, the platform's name as the default; question 2, build the Settings field and the command now; amended by ADR 095 ("Android", a sixth platform name)
 - Date: 2026-10-12
 - Amends: [DATA-09] (where the label comes from); [UI] Settings ("linked devices" goes, N1); ADR 029 (two names left from before the rename)
 

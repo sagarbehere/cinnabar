@@ -11,19 +11,19 @@ const MAX_LABEL = 40;
 const RESERVED = [AGENT_DEVICE, REPAIR_DEVICE];
 
 /** What a device is called until it is named: the platform's name, from what the browser says about itself. */
-export type PlatformName = 'Mac' | 'iPhone' | 'iPad' | 'Windows' | 'Linux' | 'Browser';
+export type PlatformName = 'Mac' | 'iPhone' | 'iPad' | 'Windows' | 'Android' | 'Linux' | 'Browser';
 
 /**
  * The platform's name from the browser's user agent. An iPad asks for the desktop site, so its user agent
  * says Macintosh; it is told apart by its touch screen (`maxTouchPoints`, which a Mac reports as 0).
- * Android says Linux too, but isn't one of the names (ADR 091), so it is "Browser".
+ * Android says Linux too, so it is told apart first (ADR 095).
  */
 export function platformName(userAgent: string, maxTouchPoints: number): PlatformName {
   if (/iPhone|iPod/.test(userAgent)) return 'iPhone';
   if (/iPad/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1)) return 'iPad';
   if (/Macintosh|Mac OS X/.test(userAgent)) return 'Mac';
   if (/Windows/.test(userAgent)) return 'Windows';
-  if (/Android/.test(userAgent)) return 'Browser';
+  if (/Android/.test(userAgent)) return 'Android';
   if (/Linux|X11/.test(userAgent)) return 'Linux';
   return 'Browser';
 }
