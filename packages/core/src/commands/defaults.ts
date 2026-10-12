@@ -176,7 +176,7 @@ export function createDefaultRegistry(): CommandRegistry {
       // [CMD-26] Complete the open ones if there are any (core leaves the done ones alone); reopen only when all are done.
       if (!tasks.some((t) => t.status === 'open')) {
         const [only] = tasks;
-        const label = tasks.length === 1 && only ? named('Reopened', String(only.title)) : `Reopened ${tasks.length} tasks`;
+        const label = tasks.length === 1 && only ? named('Reopened', String(only.title)) : `Reopened ${plural(tasks.length, 'task', 'tasks')}`;
         return undoable(ctx, label, (tx) => reopenTasks(tx, ctx.core, { ids: tasks.map((t) => t.id) }));
       }
       let done = { completed: [], subtasks: 0 } as Completed; // set inside the transaction
@@ -184,7 +184,7 @@ export function createDefaultRegistry(): CommandRegistry {
       const label = () => {
         if (!('completed' in done)) return '';
         const [only] = done.completed;
-        if (done.completed.length !== 1 || only === undefined) return `Completed ${done.completed.length} tasks`;
+        if (done.completed.length !== 1 || only === undefined) return `Completed ${plural(done.completed.length, 'task', 'tasks')}`;
         return `${named('Completed', titleOf(only))}${done.subtasks ? ` and ${plural(done.subtasks, 'subtask', 'subtasks')}` : ''}`;
       };
       await undoable(ctx, label, async (tx) => void (done = await completeTasks(tx, ctx.core, schema, { ids: ctx.selection, subtasks: args?.subtasks })));

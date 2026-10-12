@@ -3,7 +3,7 @@
 // the compiled SQL on request ([UI-41]); Layout and Display sections, drop/add rules with their check, and a live preview
 // ([UI-21], [DROP-08]). It holds the draft; the app computes the preview and the rule check.
 import { useKeyHint } from '../logic/key-hints';
-import { ruleActionLabel, ruleActions, ruleFields, type DropAction, type DropRule, type GroupBy, type ViewSort } from '@cinnabar/core';
+import { discardChangesQuestion, ruleActionLabel, ruleActions, ruleFields, taskCountText, type DropAction, type DropRule, type GroupBy, type ViewSort } from '@cinnabar/core';
 import {
   compileFilter, findField, formatFilter, isSql, parseFilter,
   type CompileContext, type Filter, type Op, type SchemaContext,
@@ -416,7 +416,7 @@ const hint = useKeyHint(); // [UI-61]
 
     <aside class="side">
       <section class="preview" aria-label="Live preview">
-        <div class="preview-head"><span class="label">Live preview</span><span class="mute">{{ preview ? `${preview.count} tasks` : '…' }}</span></div>
+        <div class="preview-head"><span class="label">Live preview</span><span class="mute">{{ preview ? taskCountText(preview.count) : '…' }}</span></div>
         <template v-if="preview">
           <div v-for="r in preview.rows" :key="r.id" class="prow" :class="{ context: r.context }" :style="{ paddingLeft: `${r.depth * 32}px` }">
             <span class="circle" />
@@ -466,7 +466,7 @@ const hint = useKeyHint(); // [UI-61]
       <div v-if="error" class="err" role="alert">{{ error }}</div>
       <!-- [UI-67] A view was clicked in the sidebar: ask before dropping the changes. -->
       <div v-if="leaving != null" class="leaving" role="alertdialog" aria-label="Unsaved changes">
-        <p>{{ mode === 'new' ? 'Discard this new view?' : `Discard your changes to “${leaving}”?` }}</p>
+        <p>{{ discardChangesQuestion(mode === 'new' ? null : leaving) }}</p>
         <div class="actions">
           <button ref="stayButton" type="button" class="button" @click="emit('stay')">Keep editing</button>
           <button type="button" class="button danger" @click="emit('discard')">Discard</button>

@@ -8,6 +8,7 @@ import { writeInForm } from '../operations/properties';
 import { optionLists } from '../task-options';
 import { inTx } from '../tasks';
 import type { Tx } from '../tx';
+import { plural } from '../plural';
 import { parseValue } from '../values';
 
 /** One task's value that didn't fit its property's type, and what became of it. */
@@ -104,6 +105,6 @@ export async function repairOldTypeValues(ctx: CoreContext): Promise<OldTypeRepa
   await inTx(ctx, async (tx) => {
     for (const [p, late] of found) repairs.push(await finish(tx, ctx, p, late));
   });
-  ctx.logger.warn(`Finished ${repairs.length} values of an old property type.`, repairs);
+  ctx.logger.warn(`Finished ${plural(repairs.length, 'value', 'values')} of an old property type.`, repairs);
   return repairs;
 }

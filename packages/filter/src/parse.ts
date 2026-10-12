@@ -101,6 +101,7 @@ function resolveTitle(title: string, ctx: SchemaContext, loc: PeggyLocation): st
   if (!ctx.tasks) throw new ResolveError(`Can't look up tasks by title here; use under:id:"…".`, loc);
   const ids = ctx.tasks.idsByTitle(title);
   if (ids.length === 0) throw new ResolveError(`No task is titled "${title}".`, loc);
+  // arch-exception(hand-written-plural): filter can't import core's plural(), and here there are always two or more.
   if (ids.length > 1) throw new ResolveError(`${ids.length} tasks are titled "${title}"; use under:id:"…".`, loc);
   return ids[0] as string;
 }

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // [UI-65] Settings → Tags: every tag and a panel for the selected one, like Settings → Views
 // ([UI-58]). Rename (into an existing tag: merge), delete, and show its tasks (ADR 038).
-import { plural } from '@cinnabar/core';
+import { deleteTagTitle, tagUsageText } from '@cinnabar/core';
 import { normalizeTag } from '@cinnabar/filter';
 import { computed, nextTick, ref, watch } from 'vue';
 import Icon from './Icon.vue';
@@ -77,7 +77,7 @@ function onKey(e: KeyboardEvent) {
       <div class="eyebrow">Tag</div>
       <h2 class="title">#{{ current.tag }}</h2>
       <div class="usage">
-        {{ plural(current.tasks, 'task', 'tasks') }}<template v-if="current.done">, {{ current.done }} of them done</template>
+        {{ tagUsageText(current) }}
         <button type="button" class="button" @click="emit('show', current.tag)"><Icon name="search" :size="14" />Show tasks</button>
       </div>
       <div>
@@ -108,7 +108,7 @@ function onKey(e: KeyboardEvent) {
           </div>
           <button v-if="!confirming" type="button" class="delete" @click="confirming = true">Delete…</button>
           <button v-else type="button" class="delete confirm" @click="(confirming = false), emit('delete', current.tag)">
-            Delete #{{ current.tag }} from {{ plural(current.tasks, 'task', 'tasks') }}
+            {{ deleteTagTitle(current.tag, current.tasks) }}
           </button>
         </div>
       </div>

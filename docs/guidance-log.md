@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-12: R-13b, the components' counts; a plural guard narrower than its class
+
+- **Issue:** the view editor's live preview said "1 tasks". The `hand-written-plural` signature, at zero since 2026-10-11, caught only the suffix form (`n === 1 ? '' : 's'`), so whole-word plurals (`n === 1 ? 'task' : 'tasks'`, four places) and counts written straight into text (`{{ count }} tasks`, `${n} tasks`, nine places) went unseen; the preview's was the one that showed wrong.
+  - **Class:** a guard written for the spelling of the case at hand, not for the class (the R-15 unit 5 and ADR 077 unit e2 entries' class: "a signature's test lists every way of doing the thing it guards"); and a guard at zero read as "the class is gone".
+  - **Guidance change:** the signature catches the three forms, with let-through lines written first (an unrelated `=== 1 ?` ternary, `plural()` inside a template, `+ {{ n }} more`, `${n}px`); every hit moved onto `plural()` or the core wording beside its command, except filter's and storage's, which can't import core (two reasoned exceptions). Habit: when a guard reaches zero, grep the class by its other spellings before trusting the zero.
+- **Commit:** this unit's commit (R-13b).
+
 ## 2026-10-12: ADR 096, the failing-query contract case
 
 - **Issue:** my proposal (the ADR 094 entry), which the owner accepted, said the case would "start as a known failure" on Evolu. Measured before building, in the runtime the test uses (Node): the query neither rejects nor resolves, and Evolu's worker throws an uncaught error, which fails a Vitest run and hangs the test, so a known failure in the same process can't hold it. ADR 094's own measurement had said "in Node the error crashes the process"; I wrote the proposal from the browser's symptom (writes lost) without reading that line against the mechanism. The owner chose a child process instead.

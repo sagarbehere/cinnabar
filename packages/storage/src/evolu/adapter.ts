@@ -20,6 +20,7 @@ export const evoluTransports = (relays: readonly string[]): { type: 'WebSocket';
 export function toEvoluQuery(q: SqlQuery) {
   const parts = splitAtPlaceholders(q.sql);
   if (parts.length - 1 !== q.params.length) {
+    // arch-exception(hand-written-plural): a developer's error in storage, which can't import core's plural().
     throw new Error(`Query has ${parts.length - 1} placeholders but ${q.params.length} values.`);
   }
   const pieces = parts.flatMap((part, i) => (i < q.params.length ? [kyselySql.raw(part), kyselySql.val(q.params[i])] : [kyselySql.raw(part)]));

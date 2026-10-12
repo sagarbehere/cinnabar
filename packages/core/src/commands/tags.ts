@@ -43,3 +43,10 @@ export function addTagCommands(add: Add): void {
     },
   });
 }
+
+/** [UI-65] The tag panel's count: "5 tasks, 2 of them done". */
+export const tagUsageText = (usage: { tasks: number; done: number }): string =>
+  `${plural(usage.tasks, 'task', 'tasks')}${usage.done ? `, ${usage.done} of them done` : ''}`;
+
+/** [UI-65] The Delete box's confirming button: "Delete #work from 5 tasks". */
+export const deleteTagTitle = (tag: string, tasks: number): string => `Delete #${tag} from ${plural(tasks, 'task', 'tasks')}`;

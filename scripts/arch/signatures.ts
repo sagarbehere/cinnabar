@@ -135,7 +135,18 @@ export const SIGNATURES: Signature[] = [
     id: 'lifecycle-read', pattern: /\bpurged_at\s+IS\b|\.purged_at\s*(\?|!=|==)|\bisDeleted\s*(IS(\s+NOT)?\b|!==?|===?|=)\s*\d/, scope: ['packages/core/src/**/*.ts', 'apps/*/src/**/*.{ts,vue}'],
     allowed: ['packages/core/src/lifecycle.ts'], owner: 'taskIs / lifecycleOf / notDeleted / isLiveRow in packages/core/src/lifecycle.ts',
   },
-  { id: 'hand-written-plural', pattern: /[!=]==?\s*1\s*\?\s*(''|'s'|"")\s*:\s*('s'|''|"s")/, scope: PRODUCT, allowed: ['packages/core/src/plural.ts'], owner: 'plural() in packages/core/src/plural.ts' },
+  {
+    // R-13: a suffix (`n === 1 ? '' : 's'`), a whole word (`n === 1 ? 'task' : 'tasks'`, either order), or a count
+    // written straight into text before a counted word (`${n} tasks`, `{{ n }} tasks`).
+    id: 'hand-written-plural',
+    pattern: new RegExp([
+      String.raw`[!=]==?\s*1\s*\?\s*(''|'s'|"")\s*:\s*('s'|''|"s")`,
+      String.raw`===?\s*1\s*\?\s*(['"])(\w+)\3\s*:\s*(['"])\4s\5`,
+      String.raw`!==?\s*1\s*\?\s*(['"])(\w+)s\6\s*:\s*(['"])\7\8`,
+      String.raw`(\$\{[^}]+\}|\}\})\s+(tasks?|subtasks?|items?|views?|values?|options?|properties|tags?|rows?)\b`,
+    ].join('|')),
+    scope: PRODUCT, allowed: ['packages/core/src/plural.ts'], owner: 'plural() in packages/core/src/plural.ts',
+  },
   { id: 'iso-date-regex', pattern: /\\d\{4\}-\\d\{2\}-\\d\{2\}/, scope: PRODUCT, allowed: ['packages/filter/src/dates.ts'], owner: 'isIsoDate in packages/filter/src/dates.ts' },
   { id: 'weekday-names', pattern: /['"](Mon|Sun)(day)?['"]\s*,\s*['"](Tue|Mon)(sday|day)?['"]/, scope: PRODUCT, allowed: ['packages/filter/src/dates.ts'], owner: 'WEEKDAY_NAMES in packages/filter/src/dates.ts' },
   { id: 'month-names', pattern: /['"]Jan(uary)?['"]\s*,\s*['"]Feb/, scope: PRODUCT, allowed: ['packages/filter/src/dates.ts', 'packages/ui/src/logic/format.ts'], owner: 'month names in packages/ui/src/logic/format.ts' },

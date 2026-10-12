@@ -160,7 +160,7 @@
   "tests/e2e-only-spec-id": {
     "docs/spec/commands.md": 4,
     "docs/spec/properties.md": 2,
-    "docs/spec/ui.md": 22
+    "docs/spec/ui.md": 21
   },
   "unused/dependencies": {
     "apps/app/package.json": 1

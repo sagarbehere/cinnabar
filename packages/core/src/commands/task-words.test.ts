@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { completeSubtasksQuestion, deleteTasksTitle } from './task-words';
+import { completeSubtasksQuestion, completeTasksTitle, deleteTasksTitle, selectedTasksText } from './task-words';
 
 describe('what the task commands say', () => {
   it('[TREE-11] one task: its title and its open subtasks; several: how many, and theirs', () => {
@@ -14,5 +14,11 @@ describe('what the task commands say', () => {
 
   it('[UI-50] deleting several selected tasks names how many', () => {
     expect(deleteTasksTitle(3)).toBe('Delete 3 tasks');
+  });
+
+  it('[UI-51] the pane for several tasks: how many are selected, and its Complete or Reopen for all', () => {
+    expect(selectedTasksText(3)).toBe('3 tasks selected');
+    expect(completeTasksTitle(3, false)).toBe('Complete 3 tasks');
+    expect(completeTasksTitle(2, true)).toBe('Reopen 2 tasks');
   });
 });

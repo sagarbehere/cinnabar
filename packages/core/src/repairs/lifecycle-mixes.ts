@@ -2,6 +2,7 @@
 // version can leave it (ADR 082 decision 3, ADR 087 decision 4).
 import type { CoreContext } from '../context';
 import { lifecycleMixed, settledLifecycle } from '../lifecycle';
+import { plural } from '../plural';
 import { inTx } from '../tasks';
 
 /**
@@ -21,6 +22,6 @@ export async function repairLifecycleMixes(ctx: CoreContext): Promise<string[]> 
       if (settled) await tx.update('task', r.id, { ...settled, updated_by: ctx.device });
     }
   });
-  ctx.logger.warn(`Settled ${rows.length} task rows whose lifecycle columns disagreed.`, rows.map((r) => r.id));
+  ctx.logger.warn(`Settled ${plural(rows.length, 'task row', 'task rows')} whose lifecycle columns disagreed.`, rows.map((r) => r.id));
   return rows.map((r) => r.id);
 }

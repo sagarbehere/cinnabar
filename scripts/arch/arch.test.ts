@@ -127,6 +127,26 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('packages/core/src/app-info.ts', text, sig).hits).toEqual([]);
   });
 
+  it('hand-written-plural: a suffix, a whole word or a count written into text, but not plural() or an unrelated ternary (R-13)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'hand-written-plural');
+    const text = [
+      "const label = `${plural(n, 'task', 'tasks')} selected`;",
+      'const count = `${shown} of ${plural(of, \'task\', \'tasks\')}`;',
+      "return row.isDeleted === 1 ? 'trash' : 'live';",
+      "const kind = j % 2 === 1 ? 'key' : 'text';",
+      '<div v-if="moreCount" class="more">+ {{ moreCount }} more</div>',
+      'const width = `${n}px`; const name = `${table}_v`;',
+      "const s = n === 1 ? '' : 's';",
+      "const w = n === 1 ? 'task' : 'tasks';",
+      'const w = n !== 1 ? "items" : "item";',
+      'const text = `${changed.length} tasks moved`;',
+      '<h2>{{ count }} tasks selected</h2>',
+      'warn(`Settled ${rows.length} task rows`);',
+    ].join('\n');
+    expect(scanFile('packages/ui/src/components/X.vue', text, sig).hits.map((h) => h.line)).toEqual([7, 8, 9, 10, 11, 12]);
+    expect(scanFile('packages/core/src/plural.ts', text, sig).hits).toEqual([]);
+  });
+
   it('the app and ui never read an own column: by name, built, or quoted (ADR 075)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'own-column-in-ui');
     const text = [

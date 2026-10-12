@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // [UI-63] The Trash (ADR 033): deleted branches, newest first, with Restore and Delete forever.
 // Keys ([CMD-32]) come from the command registry through the app, like the list's.
+import { trashCountText, trashSubtasksText } from '@cinnabar/core';
 import { ContextMenuContent, ContextMenuItem, ContextMenuPortal, ContextMenuRoot, ContextMenuTrigger } from 'reka-ui';
 import { inject, nextTick, ref, watch } from 'vue';
 import { KEY_OF, useKeyHint } from '../logic/key-hints';
@@ -32,8 +33,6 @@ watch(() => props.selected, (id) => nextTick(() => {
   if (id) list.value?.querySelector(`[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' });
 }));
 
-const count = (n: number) => `${n} ${n === 1 ? 'item' : 'items'}`;
-const subtasks = (n: number) => (n ? ` and ${n} ${n === 1 ? 'subtask' : 'subtasks'}` : '');
 </script>
 
 <template>
@@ -44,7 +43,7 @@ const subtasks = (n: number) => (n ? ` and ${n} ${n === 1 ? 'subtask' : 'subtask
           <span class="glyph"><Icon name="trash" :size="26" :stroke="1.5" /></span>
           <h1 class="title">Trash</h1>
         </div>
-        <div class="subtitle">{{ count(rows.length) }}</div>
+        <div class="subtitle">{{ trashCountText(rows.length) }}</div>
       </div>
       <button v-if="rows.length" type="button" class="empty-button" @click="emit('empty')">Empty trash</button>
     </header>
@@ -62,7 +61,7 @@ const subtasks = (n: number) => (n ? ` and ${n} ${n === 1 ? 'subtask' : 'subtask
             @click="emit('select', r.id), focus()"
             @contextmenu="emit('select', r.id)"
           >
-            <span class="name"><span class="task-title">{{ r.title }}</span><span class="more">{{ subtasks(r.subtasks) }}</span></span>
+            <span class="name"><span class="task-title">{{ r.title }}</span><span class="more">{{ r.subtasks ? ` ${trashSubtasksText(r.subtasks)}` : '' }}</span></span>
             <span class="actions">
               <button type="button" class="act" :title="hint('Restore', 'trash.restore')" @click.stop="emit('restore', r.id)">Restore</button>
               <button type="button" class="act danger" :title="hint('Delete forever', 'trash.purge')" @click.stop="emit('purge', r.id)">Delete forever</button>

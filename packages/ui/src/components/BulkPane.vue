@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // [UI-51] The detail pane for several selected tasks: the fields they can share, "Mixed" where
 // they differ, and actions for all of them. Choosing a value applies it to every one ([CMD-25]).
+import { completeTasksTitle, deleteTasksTitle, selectedTasksText } from '@cinnabar/core';
 import type { DateField } from '@cinnabar/filter';
 import { paneText } from '../logic/fields';
 import { useKeyHint } from '../logic/key-hints';
@@ -32,7 +33,7 @@ const FIELD_COMMAND = { do_date: 'task.setDoDate', due_date: 'task.setDueDate', 
 <template>
   <aside class="pane" aria-label="Task details">
     <div class="top">
-      <h2 class="count">{{ count }} tasks selected</h2>
+      <h2 class="count">{{ selectedTasksText(count) }}</h2>
       <button type="button" class="close" aria-label="Close details" :title="hint('Close details', 'detail.close')" @click="emit('close')"><Icon name="close" :size="16" /></button>
     </div>
 
@@ -57,9 +58,9 @@ const FIELD_COMMAND = { do_date: 'task.setDoDate', due_date: 'task.setDueDate', 
     </div>
 
     <div class="actions">
-      <button type="button" class="action" :title="hint(allDone ? 'Reopen' : 'Complete', 'task.toggleComplete')" @click="emit('complete')">{{ allDone ? 'Reopen' : 'Complete' }} {{ count }} tasks</button>
+      <button type="button" class="action" :title="hint(allDone ? 'Reopen' : 'Complete', 'task.toggleComplete')" @click="emit('complete')">{{ completeTasksTitle(count, allDone) }}</button>
       <button type="button" class="action" :title="hint('Move to…', 'task.moveTo')" @click="emit('move')">Move to…</button>
-      <button type="button" class="action danger" :title="hint('Delete tasks', 'task.delete')" @click="emit('delete')">Delete {{ count }} tasks</button>
+      <button type="button" class="action danger" :title="hint('Delete tasks', 'task.delete')" @click="emit('delete')">{{ deleteTasksTitle(count) }}</button>
     </div>
   </aside>
 </template>

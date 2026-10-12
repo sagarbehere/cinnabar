@@ -17,3 +17,9 @@ export function completeSubtasksQuestion(choice: CompletionChoice): { message: s
 
 /** [UI-50] [UI-51] Deleting several selected tasks: "Delete 3 tasks". */
 export const deleteTasksTitle = (tasks: number): string => `Delete ${plural(tasks, 'task', 'tasks')}`;
+
+/** [UI-51] The bulk pane's heading: "3 tasks selected". */
+export const selectedTasksText = (tasks: number): string => `${plural(tasks, 'task', 'tasks')} selected`;
+
+/** [UI-51] The bulk pane's Complete button: "Complete 3 tasks", or "Reopen 3 tasks" when all are done. */
+export const completeTasksTitle = (tasks: number, allDone: boolean): string => `${allDone ? 'Reopen' : 'Complete'} ${plural(tasks, 'task', 'tasks')}`;

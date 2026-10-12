@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // [UI-03] 248px: Quick find, built-in views, user sidebar groups, then "New view", sync status and the
 // Help, Trash and Settings icons ([UI-62]). Only the views scroll.
-import { formatKeys } from '@cinnabar/core';
+import { formatKeys, trashCountText } from '@cinnabar/core';
 import { ContextMenuContent, ContextMenuItem, ContextMenuPortal, ContextMenuRoot, ContextMenuSeparator, ContextMenuTrigger } from 'reka-ui';
 import { useKeyHint } from '../logic/key-hints';
 import Icon, { type IconName } from './Icon.vue';
@@ -122,7 +122,7 @@ function onContextMenu(e: MouseEvent) {
             <Icon name="help" :size="15" />
           </button>
           <button
-            type="button" class="icon-button" :class="{ on: screen === 'trash' }" :aria-label="trashCount ? `Trash, ${trashCount} ${trashCount === 1 ? 'item' : 'items'}` : 'Trash'"
+            type="button" class="icon-button" :class="{ on: screen === 'trash' }" :aria-label="trashCount ? `Trash, ${trashCountText(trashCount)}` : 'Trash'"
             title="Trash" @click="emit('trash')"
           >
             <Icon name="trash" :size="15" />

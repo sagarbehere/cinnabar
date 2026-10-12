@@ -55,7 +55,7 @@ export function dropPreviewText(plan: Extract<RulePlan, { ok: true }>, viewName:
 function dropToast(e: Extract<CommandEvent, { type: 'drop' }>, words: ToastWords): CommandToast {
   const changed = e.results.filter((r) => r.outcome === 'changed');
   if (changed.length === 1) return { message: dropChangesText(changed[0]!.changes, words), undo: true };
-  if (changed.length > 1) return { message: `${changed.length} tasks moved to ${e.viewName}`, undo: true };
+  if (changed.length > 1) return { message: `${plural(changed.length, 'task', 'tasks')} moved to ${e.viewName}`, undo: true };
   const failed = e.results.find((r) => r.outcome === 'failed');
   return { message: failed?.message ?? `Already in ${e.viewName}`, undo: false };
 }

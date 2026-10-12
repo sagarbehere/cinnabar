@@ -35,7 +35,7 @@ export async function repairOrphans(ctx: CoreContext): Promise<OrphanRepair[]> {
       const subtasks = await liveSubtasks(ctx, o.id);
       for (const id of [o.id, ...subtasks]) await tx.update('task', id, { ...trashed(o.deleted_at ?? at), updated_by: ctx.device });
       repairs.push({ task: o.id, title: o.title, parentTitle: o.parent_title, subtasks });
-      ctx.logger.warn(`Moved ${o.id} to the Trash with its deleted parent (${subtasks.length} subtasks with it).`, o);
+      ctx.logger.warn(`Moved ${o.id} to the Trash with its deleted parent (${plural(subtasks.length, 'subtask', 'subtasks')} with it).`, o);
     }
   });
   return repairs;
