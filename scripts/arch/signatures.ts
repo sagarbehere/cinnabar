@@ -159,6 +159,11 @@ export const SIGNATURES: Signature[] = [
     owner: 'a command in packages/core/src/commands/defaults.ts; a preview asks core (e.g. previewRowEdit in packages/core/src/row-edit.ts, ADR 075)',
   },
   {
+    // R-55, docs/architecture.md §4 rule 8: an id derived from a string is a formula, permanent once synced.
+    id: 'id-formula', pattern: /\b(?:create)?[iI]dFromString\b/, scope: PRODUCT, allowed: ['packages/core/src/ids.ts', 'packages/storage/src/adapter.ts', 'packages/storage/src/sqlite-adapter.ts', 'packages/storage/src/evolu/adapter.ts'],
+    owner: 'a function in packages/core/src/ids.ts (R-55)',
+  },
+  {
     // ADR 077: a command reaches a write through a core operation, which holds the domain rules. A plain
     // rule since unit (e4): the count reached zero, so the baseline holds none and any occurrence fails.
     id: 'tx-call-in-command', pattern: /\b(?!inTx\b)[a-z]\w*Tx\s*\(|\btx\.(?:insert|update|upsert|upsertKnown)\s*\(/, scope: ['packages/core/src/commands/**/*.ts'], allowed: [],

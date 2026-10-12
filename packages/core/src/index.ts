@@ -9,6 +9,7 @@ export * from './commands/undo';
 export * from './clock';
 export * from './context';
 export * from './cycles';
+export * from './ids';
 export * from './maintenance';
 export * from './dates';
 export * from './display';

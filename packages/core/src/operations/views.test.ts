@@ -3,7 +3,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { inTx } from '../tasks';
 import { createTestCore, type TestCore } from '../testing';
-import { builtinViewId, seedNewAccount, getView } from '../views';
+import { seedNewAccount, getView } from '../views';
+import { builtinViewId } from '../ids';
 import { createSidebarGroup, setViewPinned } from './views';
 
 let t: TestCore;

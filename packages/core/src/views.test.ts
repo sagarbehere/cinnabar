@@ -7,11 +7,8 @@ import { loadSchema, queryTasks } from './query';
 import { inTx, updateTaskTx } from './tasks';
 import { addMockProperties, createTestCore, optionId, readTask, type TestCore } from './testing';
 import { revert } from './undo-rows';
-import {
-  applyViewToTasksTx, BUILTIN_VIEWS, builtinViewId, createTaskInViewTx, dropRuleProblems,
-  seedNewAccount, getView, isDropTarget, layoutProblem, loadViews, retireOldBuiltinViews,
-  viewNeedsRepair, viewProblems, type View, type ViewInput,
-} from './views';
+import { applyViewToTasksTx, BUILTIN_VIEWS, createTaskInViewTx, dropRuleProblems, seedNewAccount, getView, isDropTarget, layoutProblem, loadViews, retireOldBuiltinViews, viewNeedsRepair, viewProblems, type View, type ViewInput } from './views';
+import { builtinViewId } from './ids';
 import { createSidebarGroup, createView, deleteView, pinTaskAsView, resetView, restoreBuiltinViews, updateView } from './operations/views';
 
 let t: TestCore;

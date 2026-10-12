@@ -4,6 +4,7 @@ import { queryTasks } from './query';
 import { DEFAULT_INHERITED, getSetting, inheritedFields, setSettingTx, weekStart } from './settings';
 import { setInherited, setWeekStart } from './operations/settings';
 import { inTx } from './tasks';
+import { settingId } from './ids';
 import { createTestCore, storedRows, type TestCore } from './testing';
 
 const parse = async (t: TestCore, text: string) => {
@@ -28,7 +29,7 @@ describe('settings', () => {
     expect(await inheritedFields(t.ctx)).toEqual(['due_date', 'someday']); // the rows win; inbox still reads the map
     expect(await getSetting(t.ctx, 'inherited_fields')).toEqual({ do_date: true, inbox: false });
     const ids = (await storedRows(t, 'setting')).map((r) => r.id).sort();
-    expect(ids).toEqual(['inherited_fields', 'inherited:do_date', 'inherited:deadline'].map((k) => t.storage.idFromString(`setting:${k}`)).sort());
+    expect(ids).toEqual(['inherited_fields', 'inherited:do_date', 'inherited:deadline'].map((k) => settingId(t.ctx, k)).sort());
   });
 
   it('[DATA-27] week start is a synced setting that filters use; its row id comes from the key', async () => {
@@ -39,7 +40,7 @@ describe('settings', () => {
     expect((await queryTasks(t.ctx, await t.schema(), { filter: thisWeek })).map((r) => r.title)).toEqual(['sunday']); // Mon 21 – Sun 27
     await inTx(t.ctx, (tx) => setWeekStart(tx, t.ctx, { day: 7 }));
     expect(await getSetting(t.ctx, 'week_start')).toBe(7);
-    expect((await storedRows(t, 'setting')).map((r) => r.id)).toEqual([t.storage.idFromString('setting:week_start')]);
+    expect((await storedRows(t, 'setting')).map((r) => r.id)).toEqual([settingId(t.ctx, 'week_start')]);
     // Weeks now start on Sunday 27, so Sunday is still in this week; Saturday 26 no longer is.
     await t.task({ title: 'saturday', do_date: '2026-09-26' });
     expect((await queryTasks(t.ctx, await t.schema(), { filter: thisWeek })).map((r) => r.title)).toEqual(['sunday']);

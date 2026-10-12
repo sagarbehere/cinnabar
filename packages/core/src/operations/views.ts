@@ -6,9 +6,8 @@ import { notDeleted, taskIs } from '../lifecycle';
 import { seedKeys } from '../ordering';
 import type { Schema } from '../query';
 import type { Tx } from '../tx';
-import {
-  BUILTIN_VIEWS, builtinViewId, builtinViewRow, getView, layoutProblem, nextSidebarGroupOrder, nextViewOrder, seedFilter, seedSettings, viewProblems, type ViewInput,
-} from '../views';
+import { BUILTIN_VIEWS, builtinViewRow, getView, layoutProblem, nextSidebarGroupOrder, nextViewOrder, seedFilter, seedSettings, viewProblems, type ViewInput } from '../views';
+import { builtinViewId } from '../ids';
 
 function checkView(schema: Schema, v: ViewInput): void {
   if (!v.name.trim()) throw new CoreError('A view needs a name.');

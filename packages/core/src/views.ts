@@ -5,6 +5,7 @@ import {
 } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
+import { builtinViewId } from './ids';
 import { notDeleted } from './lifecycle';
 import { blankTaskRow, dropPreview, newTaskPlan, planViewRules, ruleProblems, type DropRule } from './drop-rules';
 import { decodeJson, decodeTaskRow, withTasksView, type Schema, type TaskState } from './query';
@@ -84,7 +85,6 @@ export const BUILTIN_VIEWS: readonly Seed[] = [
 
 ];
 
-export const builtinViewId = (ctx: CoreContext, key: string) => ctx.storage.idFromString(`builtin_view:${key}`);
 
 export function seedFilter(seed: Pick<Seed, 'key' | 'filter'>): Filter {
   const r = parseFilter(seed.filter, { properties: [] });

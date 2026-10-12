@@ -2,7 +2,8 @@
 import { parseFilter } from '../../packages/filter/src/index';
 import { displayOutline, loadDisplayRows } from '../../packages/core/src/display';
 import { loadSchema, queryOutline } from '../../packages/core/src/query';
-import { builtinViewId, seedNewAccount, getView } from '../../packages/core/src/views';
+import { seedNewAccount, getView } from '../../packages/core/src/views';
+import { builtinViewId } from '../../packages/core/src/ids';
 import { createSqliteAdapter } from '../../packages/storage/src/sqlite-adapter';
 import { seedLarge } from '../../packages/core/src/seed';
 import { median } from '../../scripts/lib/stats';

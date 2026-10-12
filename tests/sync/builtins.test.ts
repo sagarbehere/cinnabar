@@ -3,7 +3,8 @@ import { startAccount } from '../../packages/core/src/maintenance';
 import { deleteView, updateView } from '../../packages/core/src/operations/views';
 import { inTx } from '../../packages/core/src/tasks';
 import type { TestCore } from '../../packages/core/src/testing';
-import { builtinViewId, getView, loadViews } from '../../packages/core/src/views';
+import { getView, loadViews } from '../../packages/core/src/views';
+import { builtinViewId } from '../../packages/core/src/ids';
 import { createReplicas, type Replicas } from './harness';
 
 // [VIEW-02] ADR 083 (R-45): built-in views are written only when an account is created, on real

@@ -3,9 +3,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { blankTaskRow, dropPreview, dropRuleSamples, newTaskPlan, newTaskRules, ruleActions, ruleProblem, type DropRule } from './drop-rules';
 import { inTx } from './tasks';
 import { addMockProperties, createTestCore, optionId, type TestCore } from './testing';
-import {
-  builtinViewId, createTaskInViewTx, seedNewAccount, getView, isDropTarget, loadViews, viewNeedsRepair, viewProblems, type View,
-} from './views';
+import { createTaskInViewTx, seedNewAccount, getView, isDropTarget, loadViews, viewNeedsRepair, viewProblems, type View } from './views';
+import { builtinViewId } from './ids';
 import { createView, updateView } from './operations/views';
 
 let t: TestCore;

@@ -4,7 +4,8 @@ import { startAccount } from '../../packages/core/src/maintenance';
 import { updateView } from '../../packages/core/src/operations/views';
 import { inTx } from '../../packages/core/src/tasks';
 import type { TestCore } from '../../packages/core/src/testing';
-import { builtinViewId, getView } from '../../packages/core/src/views';
+import { getView } from '../../packages/core/src/views';
+import { builtinViewId } from '../../packages/core/src/ids';
 import { createReplicas, type Replicas } from './harness';
 
 // [DATA-09] ADR 084 (Q27 B): a save writes only the columns it changes, on real Evolu replicas (ADR 049).

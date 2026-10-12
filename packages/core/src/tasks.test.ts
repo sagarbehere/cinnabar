@@ -3,10 +3,8 @@ import { propertyByKey } from './properties';
 import { createProperty, renamePropertyKey } from './operations/properties';
 import { dropTasks, indentTasks, moveAmongSiblings, moveTasks, outdentTasks } from './operations/tasks';
 import { queryTasks } from './query';
-import {
-  addTagTx, completeTaskTx, deleteTaskTx, inTx, moveTaskTx, openDescendantIds, planListDrop,
-  removeTagTx, setPropertyTx, setTagsTx, tagsOf, taskPropId, taskTagId, trashedBranch, updateTaskTx,
-} from './tasks';
+import { addTagTx, completeTaskTx, deleteTaskTx, inTx, moveTaskTx, openDescendantIds, planListDrop, removeTagTx, setPropertyTx, setTagsTx, tagsOf, trashedBranch, updateTaskTx } from './tasks';
+import { taskPropId, taskTagId } from './ids';
 import { addMockProperties, childTitles, testCore, liveTasks, optionId, readTask, storedRows } from './testing';
 import { revert } from './undo-rows';
 
@@ -99,8 +97,7 @@ describe('tags', () => {
   it('[DATA-25] a tag row id is derived from (task, tag); remove and re-add reuse it', async () => {
     const t = await testCore();
     const id = await t.task({ title: 'x', tags: ['work'] });
-    const tagRow = taskTagId(t.ctx, id, 'work');
-    expect(tagRow).toBe(t.storage.idFromString(`task_tag:${id}:work`));
+    const tagRow = taskTagId(t.ctx, id, 'work'); // the formula itself is pinned in ids.test.ts
     await inTx(t.ctx, (tx) => removeTagTx(tx, t.ctx, id, 'work'));
     await inTx(t.ctx, (tx) => addTagTx(tx, t.ctx, id, 'WORK'));
     const rows = await storedRows(t, 'task_tag', { task_id: id });

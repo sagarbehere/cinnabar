@@ -2,7 +2,8 @@
 // every task that has it. Each runs inside the caller's transaction, so a command stays one undo step.
 import type { CoreContext } from '../context';
 import { tagUsage, tasksWithTag } from '../tags';
-import { addTagTx, normalizeTagOrThrow, taskTagId } from '../tasks';
+import { addTagTx, normalizeTagOrThrow } from '../tasks';
+import { taskTagId } from '../ids';
 import type { Tx } from '../tx';
 
 export type RenamedTag =

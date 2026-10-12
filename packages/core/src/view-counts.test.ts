@@ -3,7 +3,8 @@ import { paletteTasks } from './query';
 import { createTestCore, type TestCore } from './testing';
 import { inTx, deleteTaskTx } from './tasks';
 import { viewCounts } from './view-counts';
-import { builtinViewId, seedNewAccount, getView, loadViews } from './views';
+import { seedNewAccount, getView, loadViews } from './views';
+import { builtinViewId } from './ids';
 
 let t: TestCore;
 beforeEach(async () => {

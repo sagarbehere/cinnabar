@@ -73,6 +73,21 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('packages/core/src/x.ts', text, sig).hits).toEqual([]);
   });
 
+  it('an id is derived from a string only in ids.ts: called, optionally, passed, or Evolu’s own (R-55)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'id-formula');
+    const text = [
+      'const id = ctx.storage.idFromString(`task_tag:${task}:${tag}`);',
+      'const id = storage?.idFromString(key);',
+      'const ids = keys.map(storage.idFromString);',
+      'const id = Evolu.createIdFromString(key);',
+      'const id = taskTagId(ctx, task, tag); const fromString = 1; const idFromStrings = 2;',
+    ].join('\n');
+    expect(scanFile('packages/core/src/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
+    expect(scanFile('apps/app/src/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
+    expect(scanFile('packages/core/src/ids.ts', text, sig).hits).toEqual([]);
+    expect(scanFile('packages/storage/src/evolu/adapter.ts', text, sig).hits).toEqual([]);
+  });
+
   it('the app and ui never read an own column: by name, built, or quoted (ADR 075)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'own-column-in-ui');
     const text = [

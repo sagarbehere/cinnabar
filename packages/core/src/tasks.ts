@@ -2,6 +2,7 @@
 import { isFlagField, isIsoDate, literalProblem, normalizeTag, STATUS_VALUES, tagProblem, type DateField, type FlagField } from '@cinnabar/filter';
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
+import { taskPropId, taskTagId } from './ids';
 import { notDeleted, taskIs, trashed } from './lifecycle';
 import { appendKey, taskPositionKey, type Position } from './ordering';
 import { allProperties, descendantIds, type PropertyDef, type Schema } from './query';
@@ -74,12 +75,6 @@ export async function tagExists(ctx: CoreContext, tag: string): Promise<boolean>
   const rows = await ctx.storage.query<{ n: number }>({ sql: `SELECT 1 AS n FROM task_tag WHERE tag = ? AND ${notDeleted()} LIMIT 1`, params: [tag] });
   return rows.length > 0;
 }
-
-// ---------------------------------------------------------------------------
-// Ids of per-value rows ([DATA-21], [DATA-25])
-
-export const taskPropId = (ctx: CoreContext, taskId: string, propertyId: string) => ctx.storage.idFromString(`task_prop:${taskId}:${propertyId}`);
-export const taskTagId = (ctx: CoreContext, taskId: string, tag: string) => ctx.storage.idFromString(`task_tag:${taskId}:${tag}`);
 
 // ---------------------------------------------------------------------------
 // Mutations

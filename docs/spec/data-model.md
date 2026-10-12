@@ -87,7 +87,7 @@ One row per (task, property) holding that task's value for a custom property.
 | is_deleted | bool | soft delete |
 
 - **[DATA-20]** Each custom property value is stored as its own `task_prop` row, so concurrent edits to different properties of one task on two replicas both survive sync.
-- **[DATA-21]** A `task_prop` row's id is derived deterministically from `(task_id, property_id)`. Two replicas setting the same property on the same task write the same row, which resolves last-writer-wins; no duplicate rows arise.
+- **[DATA-21]** A `task_prop` row's id is derived deterministically from `(task_id, property_id)`. Two replicas setting the same property on the same task write the same row, which resolves last-writer-wins; no duplicate rows arise. The formula is permanent once synced: a changed formula would split one row into two across devices.
 - **[DATA-22]** `task_prop` rows reference the property by `property_def.id`, never by key, so renaming a key changes no stored values.
 
 ## `task_tag`
@@ -102,7 +102,7 @@ One row per (task, tag).
 | is_deleted | bool | removing a tag soft-deletes its row; re-adding it un-deletes the same row |
 
 - **[DATA-24]** Each tag on a task is stored as its own `task_tag` row, so concurrent adds and removes of different tags on the same task on two replicas all survive sync.
-- **[DATA-25]** A `task_tag` row's id is derived deterministically from `(task_id, tag)`. Adding the same tag on two replicas writes one row; removing a tag sets `is_deleted` on that row, and re-adding it clears `is_deleted`.
+- **[DATA-25]** A `task_tag` row's id is derived deterministically from `(task_id, tag)`. Adding the same tag on two replicas writes one row; removing a tag sets `is_deleted` on that row, and re-adding it clears `is_deleted`. The formula is permanent once synced, as in [DATA-21].
 
 ## `setting`
 

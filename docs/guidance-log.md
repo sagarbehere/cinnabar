@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-12: R-55, the id formulas in one place
+
+- **Issue:** the four deterministic id formulas lived in three modules, a fifth (the seed's) in `seed/build.ts`, and two tests spelt formulas out by hand, so nothing showed that a formula is permanent, and a test of one compared it with its own copy. Under sync a changed formula splits one row into two across devices.
+  - **Class:** a fact that must never change (a synced formula), kept beside its uses, with tests that compute the expected value the way the code does.
+  - **Guidance change:** `packages/core/src/ids.ts` holds every formula; `ids.test.ts` pins each to a literal id and runs on Evolu too, so a change in the adapter's derivation fails as well; the signature `id-formula` keeps string-derived ids out of every other product file. Habit: a test of something permanent asserts a literal, never a value recomputed by the same rule.
+- **Commit:** this unit's commit (R-55).
+
 ## 2026-10-12: the full run grew from 5.7 to 8.0 min: a test worker left spinning
 
 - **Issue:** the last four full runs of the ninth session took 6.8–8.0 min against 5.7 before, with no SLOWER line. Measured from `runs.jsonl`: the same 366 end-to-end tests took 958 s of test time at `9b5bb29` and 1395 s at `16360b5` (median Chromium test 2.4 → 4.2 s), so every test got slower, not the suite bigger. The cause: a Vitest fork worker in the main checkout at 100% CPU for 1 h 37 min, started 03:12:47 UTC, right after `9b5bb29`'s run. That session had run `tier-lock.test.ts` against the old code to see the new tests fail; one test's fake `sleep` resolved at once, the old code never stopped waiting, and a loop of instant promises never yields, so Vitest's timeout couldn't fire. The tool call timed out, and `pkill -f "vitest run …"` killed the main process but not its worker (`forks.js`), which kept parsing the lock's date for good. The owner killed it on 2026-10-12. The next full run's time is the check.

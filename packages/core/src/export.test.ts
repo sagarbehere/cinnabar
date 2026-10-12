@@ -10,7 +10,8 @@ import { getTask, loadSchema, queryTasks } from './query';
 import { setWeekStart } from './operations/settings';
 import { inTx } from './tasks';
 import { addMockProperties, createTestCore, liveTasks, optionId, storedRows, testClock } from './testing';
-import { builtinViewId, seedNewAccount, getView, } from './views';
+import { seedNewAccount, getView } from './views';
+import { builtinViewId } from './ids';
 import { updateView } from './operations/views';
 
 const registry = createDefaultRegistry();

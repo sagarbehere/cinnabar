@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { destinationsOf } from './destinations';
 import { createTestCore, type TestCore } from './testing';
-import { builtinViewId, seedNewAccount, getView, loadViews, type View } from './views';
+import { seedNewAccount, getView, loadViews, type View } from './views';
+import { builtinViewId } from './ids';
 
 let t: TestCore;
 let views: View[];

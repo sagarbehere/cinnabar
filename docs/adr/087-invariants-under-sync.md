@@ -1,6 +1,6 @@
 # 087. Invariants under sync: deterministic repairs, signed `repair`
 
-- Status: **proposed** (2026-10-12). The points marked *settled* were decided by the owner on 2026-10-01 in conversation (`docs/reviews/2026-10-01-decisions.md`: N2, Q29, Q32, Q27's unknown option) or accepted on 2026-10-12 (ADR 084 decision 6's design); the points marked *proposed* are details the owner hasn't seen. No code until the owner accepts.
+- Status: **accepted (by owner, 2026-10-12, in conversation)**, decisions 1–6 as written, with decision 4's addition (the legacy "Deleted earlier" row is not a mix); decision 7: the rest of R-51 belongs to step 4, in its own ADR. One detail stays open: whether `is empty` matches a value naming an unknown option (decision 5), asked before unit (e). The points marked *settled* were decided by the owner on 2026-10-01 in conversation (`docs/reviews/2026-10-01-decisions.md`: N2, Q29, Q32, Q27's unknown option) or accepted on 2026-10-12 (ADR 084 decision 6's design); the points marked *proposed* were accepted with the rest.
 - Date: 2026-10-12
 - Amends: ADR 086 decision 5 (the cycle repair is signed `repair`); ADR 082 decision 3 (the repair of a mixed lifecycle row); ADR 084 decision 6 (how existing multi-select values move to rows); [DATA-09], [DATA-11], [DATA-12], [DATA-37], [PROP-05], [TREE-11], [TREE-13], [UI-05]; new [DATA-39], [TREE-18]
 
@@ -34,11 +34,13 @@
 ### 4. A task row whose lifecycle columns disagree (ADR 082 decision 3)
 
 - *Proposed:* readers already treat the row by one precedence (gone for good, then the Trash, then live). The repair writes the missing columns of the state it reads as, keeping every stored time: `purged_at` set but `isDeleted` not 1 → `isDeleted: 1`; live (`isDeleted` not 1, no `purged_at`) but `deleted_at` set → `deleted_at: null`. No toast: nothing the person sees changes.
+- *Accepted with it (the owner, 2026-10-12):* `isDeleted: 1` with no `deleted_at` is not a mix: it is the legacy "Deleted earlier" state (rows deleted before the Trash existed, [UI-63]), and the repair leaves it alone.
 
 ### 5. A value naming an option that no longer exists (Q27, [DATA-12], R-51)
 
 - *Settled:* an option removed on one device while set on a task on another shows as "unknown option" instead of breaking.
 - *Proposed:* no repair writes it away (the option may come back with a sync, and the value is the person's); the chip and the panes show "Unknown option" in the muted tone; a filter on that property never matches it; picking an option in the pane replaces it. A test writes such a value as sync would and reads every surface.
+- *Open (asked before unit e):* whether `<property> is empty` matches such a task. The recommendation is no: the task holds a value.
 
 ### 6. Multi-select values as rows (ADR 084 decision 6)
 
@@ -47,7 +49,7 @@
 
 ### 7. Not in this ADR: the rest of R-51
 
-R-51 also names a type change racing a value write (a value of the old type stored after the change) and import validating rows through core's checks. *Proposed:* those go in a separate ADR after this one, since neither is a repair: what each reader does today with a value of the old type isn't measured yet (that is that ADR's first step), and import already goes through core's write path (ADR 063) but not through every check. The owner decides whether they belong to step 4.
+R-51 also names a type change racing a value write (a value of the old type stored after the change) and import validating rows through core's checks. *Proposed:* those go in a separate ADR after this one, since neither is a repair: what each reader does today with a value of the old type isn't measured yet (that is that ADR's first step), and import already goes through core's write path (ADR 063) but not through every check. The owner decides whether they belong to step 4. *Decided (2026-10-12):* they do, in their own ADR after this one's units.
 
 ### What makes each rule true
 
