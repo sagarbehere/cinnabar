@@ -175,7 +175,8 @@ async function probeEvolu(refuseFirst: boolean): Promise<{ query?: string; store
   const file = join(mkdtempSync(join(tmpdir(), 'contract-734-')), 'probe.mts');
   writeFileSync(file, PROBE(refuseFirst));
   const out = await new Promise<string>((resolve) => {
-    execFile('npx', ['tsx', file], { timeout: 10_000 }, (_error, stdout) => resolve(stdout)); // a death is an outcome here
+    // Node itself, not npx, so the time limit stops the process that runs the probe. A death is an outcome here.
+    execFile(process.execPath, ['--import', 'tsx', file], { timeout: 10_000 }, (_error, stdout) => resolve(stdout));
   });
   const line = out.split('\n').find((l) => l.startsWith('RESULT '));
   return line ? (JSON.parse(line.slice('RESULT '.length)) as { query: string; stored: boolean }) : { stored: false };
