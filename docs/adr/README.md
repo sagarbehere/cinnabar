@@ -88,6 +88,7 @@
 | [084](084-synced-values-two-devices-edit.md) | Synced values two devices edit: changed columns only; adding an option adds to what is shown; rows per value (written, not built) (R-50) | accepted (decisions 5–6 to build) |
 | [085](085-checks-started-by-hand-wait-for-the-full-run.md) | Checks started by hand wait for the full run; a test name's straight apostrophe is named before the type checker | accepted |
 | [086](086-a-cycle-repairs-to-the-top-level.md) | A parent cycle is repaired by moving the lowest-id task to the top level, with a toast (R-47) | accepted |
+| [087](087-invariants-under-sync.md) | Invariants under sync: deterministic repairs, signed `repair` (R-51, R-54, N2) | proposed |
 
 ## Rules
 

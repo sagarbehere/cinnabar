@@ -1,0 +1,71 @@
+# 087. Invariants under sync: deterministic repairs, signed `repair`
+
+- Status: **proposed** (2026-10-12). The points marked *settled* were decided by the owner on 2026-10-01 in conversation (`docs/reviews/2026-10-01-decisions.md`: N2, Q29, Q32, Q27's unknown option) or accepted on 2026-10-12 (ADR 084 decision 6's design); the points marked *proposed* are details the owner hasn't seen. No code until the owner accepts.
+- Date: 2026-10-12
+- Amends: ADR 086 decision 5 (the cycle repair is signed `repair`); ADR 082 decision 3 (the repair of a mixed lifecycle row); ADR 084 decision 6 (how existing multi-select values move to rows); [DATA-09], [DATA-11], [DATA-12], [DATA-37], [PROP-05], [TREE-11], [TREE-13], [UI-05]; new [DATA-39], [TREE-18]
+
+## Context
+
+`docs/architecture.md` §4 rule 3: a rule enforced only by the writer isn't enforced. Sync and import can store what no device would write: two properties with one key (Q29), a live subtask under a deleted branch (Q32), a task row whose lifecycle columns disagree (ADR 082), a value naming an option another device removed (Q27). Each needs a reader that tolerates it and a repair in `maintenance()` that every device computes the same way. ADR 086 built the first (cycles, R-47) and left its signature for this ADR. ADR 084 decision 6 (multi-select options as rows) needs a one-time move of existing values, which is a repair too.
+
+## Decision
+
+### 1. The shape of every repair
+
+- *Settled (N2):* a repair's writes are signed with the reserved label `repair` (`updated_by`), so every device writes the same value and sync has nothing to disagree about. No device may take the label; the detail pane shows it as "fixed automatically".
+- *Settled (§4 rule 3, Q25, Q29, Q32):* repairs run in `maintenance()` (at start and after each change, ADR 057), read ordered by id, write only what needs repair, deterministically, and are not on the undo stack.
+- *Proposed:*
+  - `REPAIR_DEVICE = 'repair'` in `packages/core/src/app-info.ts`, beside `AGENT_DEVICE`; repairs write through a context whose `device` is it (`repairContext(ctx)`), so no repair can sign with the device by mistake. The refusal of a chosen label `repair` (and `hermes`) comes with the device label itself (R-53, the owner's).
+  - The footer reads "Created 27 Sep · fixed automatically 2 min ago" ([UI-05]); the label → words mapping moves from the store's literal `'hermes'` test into core, `updatedByText(label)` (R-13's class: wording a spec defines).
+  - The cycle repair (ADR 086) is re-signed the same way.
+  - One toast per maintenance pass: each kind of repair's sentence, joined by a space, from `repairToast(report)`. The agent only logs.
+  - A pass repeats until it writes nothing, at most 5 times, then logs a warning (every repair shrinks what's left, so 5 is never reached on sane data; the cap keeps a bug from looping).
+
+### 2. Two properties with one key (Q29, [DATA-39], R-51)
+
+- *Settled:* when several live `property_def` rows share a key, the lowest id keeps it. Each other one, in id order, gets `<key>_<n>` with the smallest `n ≥ 2` no live property uses, and its name gets " (n)". Only `key` and `name` are written, only on the losing rows; values and views are untouched. Before the repair runs, `loadProperties` keeps only the lowest id for each key, so `tasks_v` never has two columns with one name and inherited values never mix. Toast: "Two devices each made a property “priority”. One is now “priority_2”." Same rule for a concurrent rename and a merge import.
+- *Proposed:* the suffixed key goes through `keyProblem` (R-06); if `<key>_<n>` would break it (it can't today: a valid key plus `_2` stays valid, but the check makes that a test, not an assumption), the next `n` is tried.
+
+### 3. A live subtask under a deleted branch (Q32, [TREE-18], R-54)
+
+- *Settled:* a live task whose parent row exists and is in the Trash or gone for good is moved to the Trash with the parent's `deleted_at` (null included), never `purged_at`; its live descendants follow with the same `deleted_at`; a missing parent row is left alone. Toast: "“Book hotel” was added to “Plan trip” on another device after it was deleted. It’s in the Trash with it." Completing: no repair; [TREE-11] gains "A subtask added on another device while its parent is being completed stays open, as after Only this one." [TREE-13] and [DATA-37] gain the rule.
+- *Proposed:* the move uses `lifecycle.ts`'s `trashed(at)` set with the parent's `deleted_at` (so all three columns move together, §4 rule 6); several orphans in one pass get one toast naming the count ("3 tasks were added to deleted tasks on another device…") past the first.
+
+### 4. A task row whose lifecycle columns disagree (ADR 082 decision 3)
+
+- *Proposed:* readers already treat the row by one precedence (gone for good, then the Trash, then live). The repair writes the missing columns of the state it reads as, keeping every stored time: `purged_at` set but `isDeleted` not 1 → `isDeleted: 1`; live (`isDeleted` not 1, no `purged_at`) but `deleted_at` set → `deleted_at: null`. No toast: nothing the person sees changes.
+
+### 5. A value naming an option that no longer exists (Q27, [DATA-12], R-51)
+
+- *Settled:* an option removed on one device while set on a task on another shows as "unknown option" instead of breaking.
+- *Proposed:* no repair writes it away (the option may come back with a sync, and the value is the person's); the chip and the panes show "Unknown option" in the muted tone; a filter on that property never matches it; picking an option in the pane replaces it. A test writes such a value as sync would and reads every surface.
+
+### 6. Multi-select values as rows (ADR 084 decision 6)
+
+- *Settled (2026-10-12):* a table `task_option` (`task_id`, `property_id`, `option_id`, `isDeleted`), id from `task_option:<task>:<property>:<option>` like `task_tag`; `tasks_v` builds the list from the live rows; an empty own set means "not set, so inherit"; select ↔ multi-select ([PROP-08]) converts between the forms; existing JSON values move to rows once, by a repair. Permanent once synced.
+- *Proposed, the move:* a `task_prop` row of a multi-select property holding a JSON list is the latest intent for that task (an older version may still write one): the repair makes the task's live rows exactly that list (upserting each, deleting the others) and then writes the JSON value `null`. Every device computes the same rows and ids. Exports carry `task_option` rows; importing an older file moves its lists the same way, through `maintenance()` after the import.
+
+### 7. Not in this ADR: the rest of R-51
+
+R-51 also names a type change racing a value write (a value of the old type stored after the change) and import validating rows through core's checks. *Proposed:* those go in a separate ADR after this one, since neither is a repair: what each reader does today with a value of the old type isn't measured yet (that is that ADR's first step), and import already goes through core's write path (ADR 063) but not through every check. The owner decides whether they belong to step 4.
+
+### What makes each rule true
+
+Written when the owner accepts, with the tests: every decision gets a core test (the repair on rows written as sync writes them, `storedRows`), a two-replica test in `tests/sync/` (both devices repair independently and converge), and a test that the repair writes nothing on clean data.
+
+## Where this lives
+
+`packages/core/src/maintenance.ts` (each repair a part of it, the report and `repairToast`), `packages/core/src/cycles.ts`, a new `packages/core/src/repairs/` for the key, orphan, lifecycle and option-move repairs (core's size limits), `packages/core/src/lifecycle.ts`, `packages/core/src/query.ts` (`loadProperties`), `packages/core/src/tasks-view.ts` (`task_option`), `packages/storage/src/schema.ts` (the table), `packages/core/src/app-info.ts`. All core, plus the schema (§2).
+
+## Sync impact
+
+Every repair writes values that every device computes alike from the same rows, signed alike, so two devices repairing at once write the same thing. Where devices see different rows first (a third replica arriving late), last-writer-wins keeps one and the next pass finishes the job; each pass leaves less to repair, so it ends. `task_option` is new and permanent.
+
+## Consequences
+
+- Repairs are visible as "fixed automatically" and, where the person would notice, in a toast.
+- The order of the units: (a) the signature, re-signing the cycle repair; (b) keys; (c) orphans; (d) lifecycle mixes; (e) unknown options; (f) `task_option` and the move.
+
+## Revisit if
+
+A repair fires in daily use without a second device (then a writer has a bug, which the repair would hide: the warning in the log is the signal).
