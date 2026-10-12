@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-12: ADR 087 unit (b), two properties with one key (Q29)
+
+- **Issue:** ADR 087 decision 2 said the suffixed key "can't" break `keyProblem` today. It can: `foo_` is a valid key, and `foo__2` is not (`__` is the app's own), for every `n`, so "try the next n" never ends. Found writing `freeKey`, before any test. Also: the first [DATA-39] text and test name said the repair is "signed `repair`", but `property_def` carries no `updated_by`.
+  - **Class:** a claim about a rule's input space ("a valid key plus `_2` stays valid") made from the common case, not from the rule's text (`keyProblem`'s four checks); the ADR 069 entry's class ("designed from the examples, not from the grammar"). And a mechanism from one table (signing) assumed for another.
+  - **Guidance change:** the owner decided both cases: a key ending in `_` gets only the number (`foo_2`), and copies of a key that is already invalid (a flagged `due_time`, whose prefix no suffix removes, the same class one clause over) need only a free suffix and stay flagged (option A). Tests for each, the second seen to fail on the first rule ("No suffix makes “due_time” a free, valid key", which would have failed `maintenance()` after every change). `freeKey` still throws rather than loops if no suffix would do. Habit: when an ADR says "can't", check each clause of the rule it relies on against the edge of its input (here: a key ending in the separator).
+- **Commit:** this unit's commit (ADR 087 unit b).
+
 ## 2026-10-12: ADR 087 unit (a), repairs signed `repair`
 
 - **Issue:** the cycle repair signed its write with the repairing device, so two devices repairing at once wrote different `updated_by` values (N2), and the footer's words for a label were a literal `'hermes'` test in the store. The two-replica test called `repairCycles` directly, so it could not have seen how `maintenance()` signs; it now repairs through `maintenance()` and fails without the signing (checked, with the unit and end-to-end tests).

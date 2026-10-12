@@ -28,6 +28,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - Date pickers (do date, due date, deadline and date properties) have a month calendar. Click a day, or press Tab to move into the calendar and use the arrow keys, PageUp/PageDown (month) and Home/End (week), then Enter. A date you type shows in the calendar. Weeks start on the day set in Settings.
 
 ### Changed
+- When two devices each make a property with the same key (or an import brings one in), both are kept: the older one keeps the key, the other becomes `priority_2`, “Priority (2)”, with all its values, and a toast says so (ADR 087). Before, the second one's values disappeared from lists and filters.
 - A task the app repaired after a conflict between devices says so in its details: "Created 27 Sep · fixed automatically 2 min ago" (ADR 087).
 - When two devices move tasks into each other at the same time (a loop no list can draw), the app now moves one of them to the top level and says so in a toast: "Moved “Plan trip” to the top level to fix a conflict between devices." Before, it was moved there silently (ADR 086).
 - A view's "when a task is added or dropped here" rules are checked wherever a view is saved, not only in the view editor. A view that arrives with a rule that doesn't fit its field needs repair. The red "needs repair" dot's tooltip now gives the view's actual problem, and built-in views show the dot too.

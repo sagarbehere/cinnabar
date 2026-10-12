@@ -1,0 +1,74 @@
+// [DATA-39] Two properties with one key, from two devices or a merge import (Q29, ADR 087 decision 2).
+import { keyProblem } from '@cinnabar/filter';
+import type { CoreContext } from '../context';
+import { notDeleted } from '../lifecycle';
+import { inTx } from '../tasks';
+
+export interface KeyRepair {
+  /** The key the lowest id kept. */
+  key: string;
+  /** The other properties that had it, in id order, with the key and name each has now. */
+  renamed: { id: string; key: string; name: string }[];
+}
+
+/** `<key>_<n>`, or `<key><n>` for a key ending in `_`, since `__` is the app's own ([DATA-26], ADR 087 decision 2). */
+export function suffixedKey(key: string, n: number): string {
+  return key.endsWith('_') ? `${key}${n}` : `${key}_${n}`;
+}
+
+/**
+ * The smallest `n ≥ 2` whose suffixed key no live property uses and, when `key` itself is valid,
+ * `keyProblem` accepts ([DATA-26]). A copy of an invalid key stays invalid, flagged for renaming like
+ * the original ([PROP-22]); it only needs to be free. Throws if none would do within as many tries as
+ * there are keys in use plus one, which the suffix rule rules out.
+ */
+function freeKey(key: string, used: Set<string>): { key: string; n: number } {
+  const mustBeValid = keyProblem(key) === null;
+  for (let n = 2; n <= used.size + 2; n++) {
+    const candidate = suffixedKey(key, n);
+    if (!used.has(candidate) && (!mustBeValid || keyProblem(candidate) === null)) return { key: candidate, n };
+  }
+  throw new Error(`No suffix makes “${key}” a free, valid key.`);
+}
+
+/**
+ * [DATA-39] When several live properties share a key, the lowest id keeps it; each other one, in id
+ * order, gets the smallest free `<key>_<n>` (n ≥ 2) and " (n)" after its name. Only `key` and `name`
+ * are written, only on those rows: values and views are untouched. Not undoable; returns the repairs.
+ */
+export async function repairDuplicateKeys(ctx: CoreContext): Promise<KeyRepair[]> {
+  const rows = await ctx.storage.query<{ id: string; key: string; name: string }>({
+    sql: `SELECT id, key, name FROM property_def WHERE ${notDeleted()} ORDER BY id`,
+    params: [],
+  });
+  const byKey = new Map<string, typeof rows>();
+  for (const r of rows) byKey.set(r.key, [...(byKey.get(r.key) ?? []), r]);
+  const used = new Set(rows.map((r) => r.key));
+  const repairs: KeyRepair[] = [];
+  for (const [key, twins] of byKey) {
+    if (twins.length < 2) continue;
+    const renamed = twins.slice(1).map((r) => {
+      const free = freeKey(key, used);
+      used.add(free.key);
+      return { id: r.id, key: free.key, name: `${r.name} (${free.n})` };
+    });
+    repairs.push({ key, renamed });
+  }
+  if (!repairs.length) return repairs;
+  await inTx(ctx, async (tx) => {
+    for (const r of repairs) {
+      for (const p of r.renamed) await tx.update('property_def', p.id, { key: p.key, name: p.name });
+      ctx.logger.warn(`Repaired a duplicate property key “${r.key}”: ${r.renamed.map((p) => p.key).join(', ')}.`, r);
+    }
+  });
+  return repairs;
+}
+
+/** [DATA-39] The toast's sentence for each key a pass repaired, joined (ADR 087 decision 2). */
+export function keyRepairText(repairs: readonly KeyRepair[]): string {
+  return repairs.map((r) => {
+    const keys = r.renamed.map((p) => `“${p.key}”`);
+    if (keys.length === 1) return `Two devices each made a property “${r.key}”. One is now ${keys[0]}.`;
+    return `${keys.length + 1} devices each made a property “${r.key}”. The others are now ${keys.slice(0, -1).join(', ')} and ${keys.at(-1)}.`;
+  }).join(' ');
+}

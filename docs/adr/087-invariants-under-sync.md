@@ -25,6 +25,7 @@
 
 - *Settled:* when several live `property_def` rows share a key, the lowest id keeps it. Each other one, in id order, gets `<key>_<n>` with the smallest `n ≥ 2` no live property uses, and its name gets " (n)". Only `key` and `name` are written, only on the losing rows; values and views are untouched. Before the repair runs, `loadProperties` keeps only the lowest id for each key, so `tasks_v` never has two columns with one name and inherited values never mix. Toast: "Two devices each made a property “priority”. One is now “priority_2”." Same rule for a concurrent rename and a merge import.
 - *Proposed:* the suffixed key goes through `keyProblem` (R-06); if `<key>_<n>` would break it (it can't today: a valid key plus `_2` stays valid, but the check makes that a test, not an assumption), the next `n` is tried.
+- *Corrected while building (the owner, 2026-10-12):* the claim above is wrong: `foo_` is a valid key and `foo__2` is not (`__` is the app's own), for every `n`. A key ending in `_` gets only the number: `foo_` → `foo_2`, `foo_3`, … The toast for three or more copies of a key reads "3 devices each made a property “energy”. The others are now “energy_3” and “energy_4”.", and a pass that repairs several keys gives one sentence per key. Copies of a key that is already invalid ([PROP-22], e.g. `due_time`) get a suffix that is only free, not valid (no suffix can make it valid): they stay flagged for renaming, as the original is (option A, the owner).
 
 ### 3. A live subtask under a deleted branch (Q32, [TREE-18], R-54)
 
@@ -58,6 +59,11 @@ Unit (a), built 2026-10-12:
 - *"fixed automatically":* `updatedByText(label)` (`packages/core/src/updated-by.ts`), the store's footer only calls it. Test: `packages/core/src/updated-by.test.ts`.
 - *One toast per pass:* `repairToast(report)` joins one sentence per kind (today only cycles). Test: `maintenance.test.ts`.
 - *Passes repeat until clean, at most 5, then a warning:* `repeatPasses(ctx, pass)` with `MAX_REPAIR_PASSES`. Tests: `maintenance.test.ts` (sums the passes; stops at the cap and logs).
+
+Unit (b), built 2026-10-12:
+- *Lowest id keeps the key; the others `<key>_<n>` and " (n)":* `repairDuplicateKeys` (`packages/core/src/repairs/keys.ts`), reading live rows by id, one pass of `maintenance()`; `freeKey` takes the smallest free `n` that `keyProblem` accepts. Only `key` and `name` are written (`property_def` has no `updated_by`, so there is nothing to sign). Tests: `packages/core/src/repairs/keys.test.ts` (two twins with values, three twins with a suffix taken, a merge import), `tests/sync/keys.test.ts` (made offline on two devices; a rename racing a creation).
+- *Readers see only the lowest id before the repair:* `loadProperties` (`packages/core/src/query.ts`) drops the others, so `tasks_v` gets one column. Test: `keys.test.ts` (the schema and an inherited value).
+- *The toast:* `keyRepairText`, one sentence per key, in `repairToast`. Test: `keys.test.ts`.
 
 The other units, as they are built: every decision gets a core test (the repair on rows written as sync writes them, `storedRows`), a two-replica test in `tests/sync/` (both devices repair independently and converge), and a test that the repair writes nothing on clean data.
 

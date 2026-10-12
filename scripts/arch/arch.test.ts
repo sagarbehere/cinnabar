@@ -299,9 +299,9 @@ describe('ownership signatures (ADR 046)', () => {
 
   it('repairs run only through maintenance() (ADR 057); their own modules define them', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'repair-outside-maintenance');
-    const text = ['await repairCycles(core);', 'await retireOldBuiltinViews(core); // [VIEW-02]', 'await maintenance(core);', 'const repairs = cycles;'].join('\n');
-    expect(scanFile('apps/app/src/store.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
-    for (const owner of ['packages/core/src/maintenance.ts', 'packages/core/src/cycles.ts', 'packages/core/src/views.ts']) expect(signaturesFor(owner, sig)).toEqual([]);
+    const text = ['await repairCycles(core);', 'await retireOldBuiltinViews(core); // [VIEW-02]', 'await repairDuplicateKeys(core);', 'await maintenance(core);', 'const repairs = cycles;'].join('\n');
+    expect(scanFile('apps/app/src/store.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3]);
+    for (const owner of ['packages/core/src/maintenance.ts', 'packages/core/src/cycles.ts', 'packages/core/src/views.ts', 'packages/core/src/repairs/keys.ts']) expect(signaturesFor(owner, sig)).toEqual([]);
   });
 
   it("count each tool's reasoned exceptions by the rule they set aside", () => {

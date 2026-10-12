@@ -35,7 +35,14 @@ export async function loadProperties(ctx: CoreContext): Promise<PropertyDef[]> {
     sql: `SELECT * FROM property_def WHERE ${notDeleted()} ORDER BY order_key, id`,
     params: [],
   });
-  return rows.map((r) => ({
+  // [DATA-39] Until maintenance() repairs it, a key several live rows share belongs to the lowest id,
+  // so `tasks_v` never has two columns with one name and inherited values never mix.
+  const owner = new Map<string, string>();
+  for (const r of rows) {
+    const [key, id] = [r.key as string, r.id as string];
+    if (!owner.has(key) || id < (owner.get(key) as string)) owner.set(key, id);
+  }
+  return rows.filter((r) => owner.get(r.key as string) === r.id).map((r) => ({
     id: r.id as string,
     key: r.key as string,
     name: r.name as string,

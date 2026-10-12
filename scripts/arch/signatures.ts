@@ -145,8 +145,8 @@ export const SIGNATURES: Signature[] = [
     owner: "the storage's declared columns (StorageAdapter.columns, ADR 057)",
   },
   {
-    id: 'repair-outside-maintenance', pattern: /\b(retireOldBuiltinViews|repairCycles)\(/, scope: PRODUCT,
-    allowed: ['packages/core/src/maintenance.ts', 'packages/core/src/views.ts', 'packages/core/src/cycles.ts'],
+    id: 'repair-outside-maintenance', pattern: /\b(retireOldBuiltinViews|repairCycles|repairDuplicateKeys)\(/, scope: PRODUCT,
+    allowed: ['packages/core/src/maintenance.ts', 'packages/core/src/views.ts', 'packages/core/src/cycles.ts', 'packages/core/src/repairs/keys.ts'],
     owner: 'maintenance() in packages/core/src/maintenance.ts (ADR 057: never inside a refresh)',
   },
   { id: 'storage-outside-core', pattern: /\bstorage\??\.(query|mutate)\b/, scope: ['apps/*/src/**/*.{ts,vue}', 'packages/ui/src/**/*.{ts,vue}'], allowed: [], owner: 'a core function (the app and the UI never run SQL)' },
