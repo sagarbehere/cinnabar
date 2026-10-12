@@ -11,6 +11,10 @@ export const taskPropId = (ctx: CoreContext, taskId: string, propertyId: string)
 /** [DATA-25] One tag on a task: one row per (task, tag). */
 export const taskTagId = (ctx: CoreContext, taskId: string, tag: string) => ctx.storage.idFromString(`task_tag:${taskId}:${tag}`);
 
+/** [DATA-40] One chosen option of a multi-select on a task: one row per (task, property, option). */
+export const taskOptionId = (ctx: CoreContext, taskId: string, propertyId: string, optionId: string) =>
+  ctx.storage.idFromString(`task_option:${taskId}:${propertyId}:${optionId}`);
+
 /** [DATA-27] A synced setting: one row per key. */
 export const settingId = (ctx: CoreContext, key: string) => ctx.storage.idFromString(`setting:${key}`);
 

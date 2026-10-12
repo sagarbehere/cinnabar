@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { builtinViewId, seedRowId, settingId, taskPropId, taskTagId } from './ids';
+import { builtinViewId, seedRowId, settingId, taskOptionId, taskPropId, taskTagId } from './ids';
 import { testCore } from './testing';
 
 // R-55, docs/architecture.md §4 rule 8: every formula is permanent once synced. These ids are written
@@ -15,6 +15,11 @@ describe('deterministic ids are permanent (R-55)', () => {
   it('[DATA-25] a tag on a task', async () => {
     const t = await testCore();
     expect(taskTagId(t.ctx, 'task-1', 'work')).toBe('OU-MwSFg2Rcs2XYVn6l8WQ');
+  });
+
+  it('[DATA-40] a chosen option of a multi-select', async () => {
+    const t = await testCore();
+    expect(taskOptionId(t.ctx, 'task-1', 'prop-1', 'opt-1')).toBe('qJAxhu0Re9STHfNMtiYCgQ');
   });
 
   it('[DATA-27] a synced setting', async () => {

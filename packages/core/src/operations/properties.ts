@@ -5,8 +5,10 @@ import { keyProblem, renameSqlKey } from '@cinnabar/filter';
 import { CoreError, type CoreContext } from '../context';
 import { notDeleted } from '../lifecycle';
 import { plural } from '../plural';
-import { convertValue, isSafeTypeChange, optionUsers, propertyById, propertyValues, viewsTakingKey, viewsUsing } from '../properties';
+import { taskPropId } from '../ids';
+import { convertValue, isSafeTypeChange, optionUsers, propertyById, storedValues, viewsTakingKey, viewsUsing } from '../properties';
 import { allProperties, type PropertyDef, type Schema, type SelectOptionDef } from '../query';
+import { deleteOptionRows, writeOptionRows } from '../task-options';
 import { nextPropertyOrder } from '../tasks';
 import type { Tx } from '../tx';
 import { mapFilterFields } from '../view-fields';
@@ -113,7 +115,8 @@ export async function updateProperty(tx: Tx, ctx: CoreContext, schema: Schema, i
 
 /**
  * Changes a property's type. Safe pairs need no confirmation ([PROP-08]); anything else needs
- * `convert: true` ([PROP-09]). Values that fail move to `orphaned` ([PROP-10]).
+ * `convert: true` ([PROP-09]). Values that fail move to `orphaned` ([PROP-10]). [DATA-40] A value
+ * moves between a multi-select's rows and a `task_prop` row as the type's form needs ([PROP-08]).
  */
 export async function changePropertyType(
   tx: Tx, ctx: CoreContext, schema: Schema, input: { id: string; type: PropertyDef['type']; convert?: boolean | undefined },
@@ -124,18 +127,30 @@ export async function changePropertyType(
   if (!isSafeTypeChange(p.type, to) && input.convert !== true) throw new CoreError(`Changing ${p.name} from ${p.type} to ${to} needs “convert values”.`);
   let converted = 0;
   let orphaned = 0;
-  for (const r of await propertyValues(ctx, p)) {
-    const next = convertValue(p, to, JSON.parse(r.value as string));
-    if (next === undefined) {
-      orphaned++;
-      await tx.update('task_prop', r.id, { value: null, orphaned: r.value });
-    } else {
-      converted++;
-      await tx.update('task_prop', r.id, { value: next === null ? null : JSON.stringify(next) });
-    }
+  for (const r of await storedValues(ctx, p)) {
+    const next = convertValue(p, to, r.value);
+    if (next === undefined) orphaned++;
+    else converted++;
+    await writeConverted(tx, ctx, { taskId: r.task, from: p, to, value: r.value, next });
   }
   await tx.update('property_def', p.id, { type: to });
   return { converted, orphaned };
+}
+
+/**
+ * One task's value in the new type's form: a multi-select's in rows, any other in its `task_prop` row
+ * ([DATA-40]); a value that fails is kept aside there, as it was ([PROP-10]).
+ */
+async function writeConverted(
+  tx: Tx, ctx: CoreContext, c: { taskId: string; from: PropertyDef; to: PropertyDef['type']; value: unknown; next: unknown },
+): Promise<void> {
+  const slot = { taskId: c.taskId, propertyId: c.from.id };
+  if (c.to === 'multi_select' && c.next !== undefined) return writeOptionRows(tx, ctx, { ...slot, options: (c.next ?? []) as string[] });
+  if (c.from.type === 'multi_select') await writeOptionRows(tx, ctx, { ...slot, options: [] });
+  const value = c.next === undefined || c.next === null ? null : JSON.stringify(c.next);
+  await tx.upsert('task_prop', taskPropId(ctx, c.taskId, c.from.id), {
+    task_id: c.taskId, property_id: c.from.id, value, ...(c.next === undefined ? { orphaned: JSON.stringify(c.value) } : {}), isDeleted: 0,
+  });
 }
 
 /** [PROP-12] [PROP-16] Soft-deletes the property and clears its values. Views that use it are left for repair. */
@@ -143,5 +158,6 @@ export async function deleteProperty(tx: Tx, ctx: CoreContext, schema: Schema, i
   const p = propertyById(schema, input.id);
   const rows = await ctx.storage.query<{ id: string }>({ sql: `SELECT id FROM task_prop WHERE property_id = ? AND ${notDeleted()}`, params: [p.id] });
   for (const r of rows) await tx.update('task_prop', r.id, { isDeleted: 1 });
+  await deleteOptionRows(tx, ctx, p.id); // [DATA-40]
   await tx.update('property_def', p.id, { isDeleted: 1 });
 }

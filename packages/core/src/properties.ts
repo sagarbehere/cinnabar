@@ -3,6 +3,7 @@
 import { CoreError, type CoreContext } from './context';
 import { notDeleted, taskIs } from './lifecycle';
 import { plural, pluralForm } from './plural';
+import { optionLists } from './task-options';
 import { formatValue, namesUnknownOption, parseValue } from './values';
 import { sqlUsesKey, viewUsesKey } from './view-fields';
 import { allProperties, type PropertyDef, type Schema } from './query';
@@ -33,16 +34,10 @@ export async function viewsUsing(ctx: CoreContext, key: string): Promise<View[]>
 export async function propertyUsage(
   ctx: CoreContext, schema: Schema, key: string,
 ): Promise<{ tasks: number; views: View[]; optionCounts: Record<string, number> }> {
-  const p = propertyByKey(schema, key);
-  const values = await ctx.storage.query<{ value: string }>({
-    sql: `SELECT tp.value FROM task_prop tp JOIN task t ON t.id = tp.task_id
-          WHERE tp.property_id = ? AND ${notDeleted('tp')} AND tp.value IS NOT NULL AND ${taskIs('live', 't')}`,
-    params: [p.id],
-  });
+  const values = await storedValues(ctx, propertyByKey(schema, key), { liveTasks: true });
   const optionCounts: Record<string, number> = {};
-  for (const r of values) {
-    const v = JSON.parse(r.value) as unknown;
-    for (const id of Array.isArray(v) ? v : [v]) if (typeof id === 'string') optionCounts[id] = (optionCounts[id] ?? 0) + 1;
+  for (const { value } of values) {
+    for (const id of Array.isArray(value) ? value : [value]) if (typeof id === 'string') optionCounts[id] = (optionCounts[id] ?? 0) + 1;
   }
   return { tasks: values.length, views: await viewsUsing(ctx, key), optionCounts };
 }
@@ -66,18 +61,31 @@ export const keyTakeoverText = (newKey: string, views: readonly string[]): strin
 // ---------------------------------------------------------------------------
 // Stored values
 
-export async function propertyValues(ctx: CoreContext, p: PropertyDef) {
-  return ctx.storage.query<{ id: string; value: string | null }>({
-    sql: `SELECT id, value FROM task_prop WHERE property_id = ? AND ${notDeleted()} AND value IS NOT NULL`,
+/** One task's own stored value of a property (decoded). */
+export interface StoredValue {
+  task: string;
+  value: unknown;
+}
+
+/**
+ * The one reader of the values tasks hold themselves for `p`, in task id order: each task with a value
+ * (in the Trash too, unless `liveTasks`). [DATA-40] A multi-select's from its live rows, else from a
+ * JSON list not yet moved to rows, as `tasks_v` reads it (an empty list is no value).
+ */
+export async function storedValues(ctx: CoreContext, p: PropertyDef, o: { liveTasks?: boolean } = {}): Promise<StoredValue[]> {
+  const live = o.liveTasks ? `AND task_id IN (SELECT id FROM task WHERE ${taskIs('live')})` : '';
+  const props = (await ctx.storage.query<{ task_id: string; value: string }>({
+    sql: `SELECT task_id, value FROM task_prop WHERE property_id = ? AND ${notDeleted()} AND value IS NOT NULL ${live} ORDER BY task_id`,
     params: [p.id],
-  });
+  })).map((r) => ({ task: r.task_id, value: JSON.parse(r.value) as unknown }));
+  if (p.type !== 'multi_select') return props;
+  const lists = await optionLists(ctx, p, { where: live });
+  const notMoved = props.filter((r) => !lists.has(r.task) && !(Array.isArray(r.value) && r.value.length === 0));
+  return [...[...lists].map(([task, value]) => ({ task, value })), ...notMoved].sort((a, b) => (a.task < b.task ? -1 : a.task > b.task ? 1 : 0));
 }
 
 export async function optionUsers(ctx: CoreContext, p: PropertyDef, optionId: string): Promise<number> {
-  return (await propertyValues(ctx, p)).filter((r) => {
-    const v = JSON.parse(r.value as string) as unknown;
-    return Array.isArray(v) ? v.includes(optionId) : v === optionId;
-  }).length;
+  return (await storedValues(ctx, p)).filter(({ value }) => (Array.isArray(value) ? value.includes(optionId) : value === optionId)).length;
 }
 
 // ---------------------------------------------------------------------------
@@ -117,8 +125,8 @@ function convertKnown(p: PropertyDef, to: PropertyDef['type'], v: unknown): unkn
 export async function previewTypeChange(ctx: CoreContext, schema: Schema, key: string, to: PropertyDef['type']) {
   const p = propertyByKey(schema, key);
   if (p.type === to) return null;
-  const rows = await propertyValues(ctx, p);
-  const failures = rows.filter((r) => convertValue(p, to, JSON.parse(r.value as string)) === undefined).length;
+  const rows = await storedValues(ctx, p);
+  const failures = rows.filter((r) => convertValue(p, to, r.value) === undefined).length;
   // [PROP-08] [PROP-09] When the stored form changes, views whose raw SQL reads the key may change meaning (N7).
   const rawSqlViews = storedAlike(p.type, to) ? [] : (await loadViews(ctx)).filter((v) => sqlUsesKey(v, key)).map((v) => v.name);
   const rawSql = rawSqlViews.length ? `${pluralForm(rawSqlViews.length, 'This view uses', 'These views use')} \`${key}\` in raw SQL and may need checking: ${rawSqlViews.join(', ')}.` : null;

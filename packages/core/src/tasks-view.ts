@@ -25,6 +25,25 @@ const col = (i: number) => `e${i}`;
 const src = (i: number) => `s${i}`;
 const extra = (vals: string[]) => (vals.length ? `, ${vals.join(', ')}` : '');
 
+/** A `task_prop` value of `p` on row `a`. */
+const propValue = (p: PropertyColumn, a: string) =>
+  `(SELECT v.value FROM task_prop v WHERE v.task_id = ${a}.id AND v.property_id = ${literal(p.id)} AND ${notDeleted('v')})`;
+
+/**
+ * [DATA-40] A multi-select's own value on row `a`: its live `task_option` rows as a JSON list in the
+ * order of the property's options, else a JSON list not yet moved to rows (ADR 087), else null.
+ */
+function optionList(p: PropertyColumn, a: string): string {
+  const ranks = (p.options ?? []).map((o, i) => `WHEN ${literal(o.id)} THEN ${i}`).join(' ');
+  const order = ranks ? `CASE o.option_id ${ranks} ELSE ${p.options?.length ?? 0} END, o.option_id` : 'o.option_id';
+  const rows = `(SELECT json_group_array(option_id) FROM (SELECT o.option_id FROM task_option o
+      WHERE o.task_id = ${a}.id AND o.property_id = ${literal(p.id)} AND ${notDeleted('o')} ORDER BY ${order}) HAVING count(*) > 0)`;
+  return `coalesce(${rows}, nullif(${propValue(p, a)}, '[]'))`;
+}
+
+/** A property's own stored value on row `a`, as `tasks_v` reads it. */
+const ownValue = (p: PropertyColumn, a: string) => (p.type === 'multi_select' ? optionList(p, a) : propValue(p, a));
+
 /** A field whose effective value is carried down the tree walk, and how to read its own value on row `a`. */
 interface Carried {
   name: string;
@@ -41,7 +60,7 @@ function carriedFields(properties: readonly PropertyColumn[], inherited: readonl
     ...INHERITABLE_FIELDS.filter((f) => inheritedSet.has(f)).map((f) => ({ name: f, own: (a: string) => `${a}.${f}` })),
     ...properties.flatMap((p) => (p.inherited ? [{
       name: p.key,
-      own: (a: string) => `(SELECT v.value FROM task_prop v WHERE v.task_id = ${a}.id AND v.property_id = ${literal(p.id)} AND ${notDeleted('v')})`,
+      own: (a: string) => ownValue(p, a),
     }] : [])),
   ];
 }
@@ -86,12 +105,13 @@ function builtinColumns(carriedIndex: ReadonlyMap<string, number>): string[] {
 function propertyColumns(properties: readonly PropertyColumn[], carriedIndex: ReadonlyMap<string, number>): string[] {
   return properties.flatMap((p, i) => {
     const k = carriedIndex.get(p.key);
-    const raw = k === undefined ? `p${i}.value` : `coalesce(p${i}.value, tr.${col(k)})`;
+    const own = p.type === 'multi_select' ? optionList(p, 't') : `p${i}.value`; // [DATA-40] a multi-select's rows
+    const raw = k === undefined ? own : `coalesce(${own}, tr.${col(k)})`;
     const read = (v: string) => (p.type === 'multi_select' ? v : `json_extract(${v}, '$')`);
     const cols = [
       `${p.type === 'boolean' ? `coalesce(${read(raw)}, 0)` : read(raw)} AS ${ident(p.key)}`, // [DATA-31] a yes/no is never empty
-      `${read(`p${i}.value`)} AS ${ident(`${p.key}__own`)}`,
-      `${k === undefined ? `CASE WHEN p${i}.value IS NOT NULL THEN t.id END` : `CASE WHEN p${i}.value IS NOT NULL THEN t.id ELSE tr.${src(k)} END`} AS ${ident(`${p.key}__from`)}`,
+      `${read(own)} AS ${ident(`${p.key}__own`)}`,
+      `${k === undefined ? `CASE WHEN ${own} IS NOT NULL THEN t.id END` : `CASE WHEN ${own} IS NOT NULL THEN t.id ELSE tr.${src(k)} END`} AS ${ident(`${p.key}__from`)}`,
     ];
     if (p.type === 'select') {
       const cases = (p.options ?? []).map((o, rank) => `WHEN ${literal(o.id)} THEN ${rank}`).join(' ');

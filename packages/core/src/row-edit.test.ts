@@ -17,7 +17,7 @@ describe('previewRowEdit', () => {
   };
 
   it('[CMD-44] a typed value replaces its field; tags and multi-select options add up', () => {
-    const preview = previewRowEdit({ own, inherited: {} }, { values: { tags: ['work'], do_date: '2026-10-01', props: { context: ['o-Phone'] } } });
+    const preview = previewRowEdit({ own, inherited: {} }, { values: { tags: ['work'], do_date: '2026-10-01', props: { context: ['o-Phone'] } } }, []);
     expect(preview.values).toEqual({
       tags: ['calls', 'home', 'work'], do_date: '2026-10-01', deadline: '2026-10-06', someday: true,
       props: { priority: 'o-P1', context: ['o-Laptop', 'o-Phone'], urgent: false },
@@ -29,13 +29,13 @@ describe('previewRowEdit', () => {
     const preview = previewRowEdit({ own, inherited: {} }, {
       values: { tags: [], props: { context: ['o-Phone'], priority: 'o-P2' } },
       clear: { tags: ['calls'], fields: ['deadline', 'someday', 'context'] },
-    });
+    }, []);
     expect(preview.values).toEqual({ tags: ['home'], do_date: '2026-10-02', props: { priority: 'o-P2', context: ['o-Phone'], urgent: false } });
     expect([...preview.replaced]).toEqual(['priority']); // a field that was removed isn't replaced
   });
 
   it('[CMD-44] a typed field the task doesn’t have replaces nothing', () => {
-    expect([...previewRowEdit({ own: { tags: [], props: {} }, inherited: {} }, { values: { tags: [], due_date: '2026-10-09', someday: true, props: { priority: 'o-P1' } } }).replaced]).toEqual([]);
+    expect([...previewRowEdit({ own: { tags: [], props: {} }, inherited: {} }, { values: { tags: [], due_date: '2026-10-09', someday: true, props: { priority: 'o-P1' } } }, []).replaced]).toEqual([]);
   });
 });
 
@@ -100,7 +100,7 @@ describe('editTaskInRow', () => {
         values: { ...defined({ ...e.typed.builtins, inbox: e.typed.builtins.inbox || undefined, someday: e.typed.builtins.someday || undefined }), tags: e.typed.tags, props: stored(e.typed) },
         clear: { tags: e.clearTags.filter((x) => own.tags.includes(x)), fields: e.clearFields.filter(has) },
       };
-      const shown = previewRowEdit({ own, inherited: {} }, rowEdit).values;
+      const shown = previewRowEdit({ own, inherited: {} }, rowEdit, schema.properties).values;
       await inTx(t.ctx, (tx) => editTaskInRow(tx, t.ctx, schema, { ...rowEdit, id }));
       expect(sorted(ownValues(await readTask(t, id), schema))).toEqual(sorted(shown));
     }), { numRuns: 100 });
@@ -109,7 +109,7 @@ describe('editTaskInRow', () => {
 
 describe('adding an option to an inherited multi-select ([CMD-44], [DATA-31], ADR 084)', () => {
   it('[CMD-44] a typed option adds to the inherited ones the task shows, never replacing them', () => {
-    const preview = previewRowEdit({ own: { tags: [], props: {} }, inherited: { context: ['o-Laptop'] } }, { values: { tags: [], props: { context: ['o-Phone'] } } });
+    const preview = previewRowEdit({ own: { tags: [], props: {} }, inherited: { context: ['o-Laptop'] } }, { values: { tags: [], props: { context: ['o-Phone'] } } }, []);
     expect(preview.values.props.context).toEqual(['o-Laptop', 'o-Phone']);
   });
 

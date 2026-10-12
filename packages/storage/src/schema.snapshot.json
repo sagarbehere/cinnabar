@@ -32,6 +32,12 @@
     "tag": "text",
     "creation_undone": "boolean"
   },
+  "task_option": {
+    "task_id": "text",
+    "property_id": "text",
+    "option_id": "text",
+    "creation_undone": "boolean"
+  },
   "property_def": {
     "key": "text",
     "name": "text",

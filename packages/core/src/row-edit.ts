@@ -3,7 +3,9 @@
 // so the two can't differ.
 import { DATE_FIELDS, FLAG_FIELDS } from '@cinnabar/filter';
 import type { OwnValues } from './own-values';
+import type { PropertyDef } from './query';
 import type { QuickValues } from './quick-entry';
+import { knownOptions } from './values';
 
 /** [CMD-44] What the row editor saves: the title, the typed fields, and the fields whose tints were removed. */
 export interface RowEdit {
@@ -50,9 +52,10 @@ function previewBuiltins(own: OwnValues, typed: QuickValues, cleared: ReadonlySe
 
 /**
  * Properties: a typed value replaces the own one; typed multi-select options are added to what the
- * task shows, its own options or else the inherited ones (ADR 084).
+ * task shows, its own options or else the inherited ones (ADR 084), less any option the property no
+ * longer has, which the pick replaces ([DATA-12], ADR 087).
  */
-function previewProps(row: RowValues, typed: QuickValues, cleared: ReadonlySet<string>, out: RowEditPreview & { replaced: Set<string> }) {
+function previewProps(row: RowValues & { properties: readonly PropertyDef[] }, typed: QuickValues, cleared: ReadonlySet<string>, out: RowEditPreview & { replaced: Set<string> }) {
   const { own, inherited } = row;
   for (const key of new Set([...Object.keys(own.props), ...Object.keys(typed.props)])) {
     const had = cleared.has(key) ? undefined : own.props[key];
@@ -61,7 +64,9 @@ function previewProps(row: RowValues, typed: QuickValues, cleared: ReadonlySet<s
       if (had !== undefined) out.values.props[key] = had;
     } else if (Array.isArray(next)) {
       const shown = had ?? inherited[key];
-      out.values.props[key] = Array.isArray(shown) ? [...new Set([...shown, ...next])] : next;
+      const added = Array.isArray(shown) ? [...new Set([...shown, ...next])] : next;
+      const p = row.properties.find((x) => x.key === key);
+      out.values.props[key] = p ? knownOptions(p, added as string[]) : added;
     } else {
       out.values.props[key] = next;
       if (had !== undefined) out.replaced.add(key);
@@ -72,8 +77,9 @@ function previewProps(row: RowValues, typed: QuickValues, cleared: ReadonlySet<s
 /**
  * [CMD-44] [UI-70] The task's own fields after a row edit: removed ones go, a typed value replaces its
  * field, typed tags are added to the task's own, typed multi-select options to what it shows (ADR 084).
+ * `properties` are the schema's, for the options each still has.
  */
-export function previewRowEdit(row: RowValues, edit: Edit): RowEditPreview {
+export function previewRowEdit(row: RowValues, edit: Edit, properties: readonly PropertyDef[]): RowEditPreview {
   const { own } = row;
   const typed = edit.values ?? { tags: [], props: {} };
   const cleared = new Set(edit.clear?.fields ?? []);
@@ -81,6 +87,6 @@ export function previewRowEdit(row: RowValues, edit: Edit): RowEditPreview {
   const out = { values: { tags: own.tags.filter((t) => !dropped.has(t)), props: {} } as QuickValues, replaced: new Set<string>() };
   for (const tag of typed.tags) if (!out.values.tags.includes(tag)) out.values.tags.push(tag);
   previewBuiltins(own, typed, cleared, out);
-  previewProps(row, typed, cleared, out);
+  previewProps({ ...row, properties }, typed, cleared, out);
   return out;
 }

@@ -11,7 +11,8 @@ import { setWeekStart } from './operations/settings';
 import { inTx } from './tasks';
 import { addMockProperties, createTestCore, liveTasks, optionId, storedRows, testClock } from './testing';
 import { seedNewAccount, getView } from './views';
-import { builtinViewId } from './ids';
+import { builtinViewId, taskPropId } from './ids';
+import { maintenance } from './maintenance';
 import { updateView } from './operations/views';
 
 const registry = createDefaultRegistry();
@@ -44,7 +45,7 @@ describe('export and import', () => {
     const t = await populated();
     const file = await exportData(t.ctx);
     expect(file).toMatchObject({ format: EXPORT_FORMAT, version: 1 });
-    expect(Object.keys(file.tables).sort()).toEqual(['property_def', 'setting', 'sidebar_group', 'task', 'task_prop', 'task_tag', 'view']);
+    expect(Object.keys(file.tables).sort()).toEqual(['property_def', 'setting', 'sidebar_group', 'task', 'task_option', 'task_prop', 'task_tag', 'view']);
     expect(file.tables.task?.map((r) => r.title).sort()).toEqual(['Child', 'Deleted one', 'Project']);
     expect(JSON.parse(JSON.stringify(file))).toEqual(file); // plain JSON
   });
@@ -145,6 +146,26 @@ describe('export and import', () => {
     expect(titles).toEqual(['Already here', 'Child', 'Project']);
     expect((await getTask(target.ctx, await target.schema(), mine))!.title).toBe('Already here');
     expect((await exportData(target.ctx)).tables.task?.map((r) => r.id)).toEqual(expect.arrayContaining(file.tables.task!.map((r) => r.id)));
+  });
+
+  it('[EXP-02] [DATA-40] a file from before multi-select rows (lists in task_prop, no task_option table) is imported, then moved to rows', async () => {
+    const source = createTestCore();
+    await addMockProperties(source);
+    const s = await source.schema();
+    const p = s.properties.find((x) => x.key === 'context')!;
+    const [laptop, phone] = [optionId(s, 'context', 'Laptop'), optionId(s, 'context', 'Phone')];
+    const task = await source.task({ title: 'Plan trip' });
+    const file = await exportData(source.ctx);
+    // The older file: no task_option table, the list in the task's task_prop row.
+    delete (file.tables as Record<string, unknown>).task_option;
+    file.tables.task_prop = [...(file.tables.task_prop ?? []), { id: taskPropId(source.ctx, task, p.id), task_id: task, property_id: p.id, value: JSON.stringify([phone, laptop]), isDeleted: 0 }];
+    const target = createTestCore();
+    await importData(target.ctx, file, 'empty');
+    await maintenance(target.ctx); // as the app runs it after the import's change
+    const [row] = await queryTasks(target.ctx, await loadSchema(target.ctx), { ids: [task] });
+    expect(row?.context).toEqual([laptop, phone]);
+    expect((await storedRows(target, 'task_option', { task_id: task })).filter((r) => r.isDeleted !== 1).map((r) => r.option_id).sort()).toEqual([laptop, phone].sort());
+    expect((await storedRows(target, 'task_prop', { task_id: task, property_id: p.id }))[0]?.value).toBeNull();
   });
 
   it('[EXP-04] export reads only the local database (works offline)', async () => {

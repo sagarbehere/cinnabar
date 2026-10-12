@@ -1,0 +1,81 @@
+// [DATA-40] A multi-select value as rows: one `task_option` row per chosen option, so two devices
+// adding and removing different options of one task at once both keep their edits (ADR 084 decision 6,
+// ADR 087 decision 6). The only module that reads or writes the table, besides the `tasks_v` projection
+// and the export.
+import type { CoreContext } from './context';
+import { taskOptionId, taskPropId } from './ids';
+import { isLiveRow, notDeleted } from './lifecycle';
+import type { Tx } from './tx';
+
+/** One property of one task. */
+interface Slot {
+  taskId: string;
+  propertyId: string;
+}
+
+/**
+ * The options the task holds itself for the property: its live rows as stored, with this step's
+ * earlier writes over them (a step may write one value twice, as a new task's rules do).
+ */
+async function liveOptions(tx: Tx, ctx: CoreContext, s: Slot): Promise<Set<string>> {
+  const stored = await ctx.storage.query<{ id: string; option_id: string; isDeleted: number | null }>({
+    sql: 'SELECT id, option_id, isDeleted FROM task_option WHERE task_id = ? AND property_id = ?',
+    params: [s.taskId, s.propertyId],
+  });
+  const written = tx.written('task_option');
+  const live = new Set<string>();
+  for (const r of stored) if (isLiveRow('task_option', { ...r, ...written.get(r.id)?.values })) live.add(r.option_id);
+  for (const { values, created } of written.values()) {
+    if (created && values.task_id === s.taskId && values.property_id === s.propertyId && isLiveRow('task_option', values)) live.add(String(values.option_id));
+  }
+  return live;
+}
+
+/**
+ * [DATA-40] Makes the task's own options for the property exactly `options` (none: it holds no value
+ * and inherits, [DATA-31]): each chosen row live (the same row again when chosen before, [DATA-25]'s
+ * rule), the others deleted, and a JSON list not yet moved to rows cleared, so it can't come back.
+ * Writes only what changes.
+ */
+export async function writeOptionRows(tx: Tx, ctx: CoreContext, s: Slot & { options: readonly string[] }): Promise<void> {
+  const next = new Set(s.options);
+  const current = await liveOptions(tx, ctx, s);
+  const row = (option: string, isDeleted: number) => ({ task_id: s.taskId, property_id: s.propertyId, option_id: option, isDeleted });
+  for (const o of next) if (!current.has(o)) await tx.upsert('task_option', taskOptionId(ctx, s.taskId, s.propertyId, o), row(o, 0));
+  for (const o of current) if (!next.has(o)) await tx.upsert('task_option', taskOptionId(ctx, s.taskId, s.propertyId, o), row(o, 1));
+  await clearPropValue(tx, ctx, s);
+}
+
+/** Clears the value in the task's `task_prop` row for the property, if it holds one (a list not yet moved, or a select's option). */
+async function clearPropValue(tx: Tx, ctx: CoreContext, s: Slot): Promise<void> {
+  const id = taskPropId(ctx, s.taskId, s.propertyId);
+  const [stored] = await ctx.storage.query<{ value: string | null }>({ sql: 'SELECT value FROM task_prop WHERE id = ?', params: [id] });
+  const written = tx.written('task_prop').get(id)?.values;
+  const value = written && 'value' in written ? written.value : stored?.value;
+  if (value != null) await tx.update('task_prop', id, { value: null });
+}
+
+/**
+ * [DATA-40] Every task's own options for the property, from its live rows, each list in the order of
+ * `options` (the property's), an option it no longer has last; tasks without rows are absent. `where`
+ * narrows the rows by their `task_id` (the caller's SQL condition, such as live tasks only).
+ */
+export async function optionLists(
+  ctx: CoreContext, p: { id: string; options: readonly { id: string }[] }, o: { where?: string } = {},
+): Promise<Map<string, string[]>> {
+  const rows = await ctx.storage.query<{ task_id: string; option_id: string }>({
+    sql: `SELECT task_id, option_id FROM task_option WHERE property_id = ? AND ${notDeleted()} ${o.where ?? ''} ORDER BY task_id, option_id`,
+    params: [p.id],
+  });
+  const rank = new Map(p.options.map((o, i) => [o.id, i]));
+  const out = new Map<string, string[]>();
+  for (const r of rows) out.set(r.task_id, [...(out.get(r.task_id) ?? []), r.option_id]);
+  for (const list of out.values()) list.sort((a, b) => (rank.get(a) ?? rank.size) - (rank.get(b) ?? rank.size));
+  return out;
+}
+
+/** [PROP-12] Deletes every row of the property's values, as deleting the property does. */
+export async function deleteOptionRows(tx: Tx, ctx: CoreContext, propertyId: string): Promise<void> {
+  const rows = await ctx.storage.query<{ id: string }>({ sql: `SELECT id FROM task_option WHERE property_id = ? AND ${notDeleted()} ORDER BY id`, params: [propertyId] });
+  for (const r of rows) await tx.update('task_option', r.id, { isDeleted: 1 });
+}

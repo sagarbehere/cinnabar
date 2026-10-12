@@ -17,6 +17,19 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-12: ADR 087 unit (f), multi-select values as rows ([DATA-40])
+
+- **Issue:** review note F1 of unit (e): the row editor's preview kept an unknown option that the write then dropped (`knownOptions` was applied in `editTaskInRow` after `previewRowEdit`), so the row's summary showed what Enter wouldn't save. The new test fails on the old preview.
+  - **Class:** ADR 075's, a rule added at the write after the preview it must equal (the R-16 move 1 entry): the fix for unit (e) went to the one place that writes, not the one place that decides.
+  - **Guidance change:** `previewRowEdit(row, edit, properties)` applies it, and the write writes the preview unchanged; the property test that the two agree covers it. Habit: when a write gains a rule, put it in the function its preview calls, and grep for the preview first.
+- **Issue:** two slips of mine, both caught before committing. `arch:check` flagged `liveOptions` for testing `isDeleted` itself (signature `lifecycle-read`; now `isLiveRow`). And ADR 087's unit (f) text first named `tasks-view.test.ts` as covering the rows, from memory; reading it, its multi-select test wrote a JSON list, so the projection's rows path had no test of its own. Added one (rows in option order, a deleted row, rows over a list, inheriting with none), seen to fail on the old projection on both adapters.
+  - **Class:** the guard worked (the first); a test named in an ADR from its file's name, not from what it asserts (the ADR 087 unit (b) entry's "a claim made from the common case").
+  - **Guidance change:** none to the rules. Habit: before an ADR names a test file for a rule, open it and find the assertion.
+- **Issue:** while writing `writeOptionRows`, found in existing code: a row with a deterministic id that is revived by writing `isDeleted: 0` alone keeps `creation_undone` from an earlier undone creation (checked: a tag added, undone and added again is live with `creation_undone: 1`), so a later merge import treats that live row as missing and overwrites it with the file's row, newer or not ([EXP-05], ADR 080 decision 7, which says only redo and the merge clear the marker, and doesn't name a re-add).
+  - **Class:** a lifecycle marker set by one transition and not cleared by another that undoes its meaning (§4 rule 6's class: columns that move together, one transition forgetting one).
+  - **Searched at once:** the same write in `addTagTx`, `setPropertyTx`'s `task_prop` upsert, the inherited-flag write in `moveTaskTx`, `writeConverted` (type change), `setSettingTx`, the built-in views' restore (`views.ts`) and the new `writeOptionRows`. **Not fixed:** ADR 080 decision 7 doesn't settle it, so it is the owner's decision (asked at the end of this unit). The new code behaves as the tags do meanwhile.
+- **Commit:** this unit's commit (ADR 087 unit f).
+
 ## 2026-10-12: ADR 087 unit (f) stopped half-built at the session's end
 
 - **Issue:** the owner asked to stop for a new session while unit (f) was half-written and not yet run. Kept in a named stash (`087f-task_option`) rather than committed untested, with its remaining steps listed in progress.md.

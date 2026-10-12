@@ -228,7 +228,7 @@ export async function editTaskInRow(tx: Tx, ctx: CoreContext, schema: Schema, in
   const task = await getTask(ctx, schema, id);
   if (!task) throw new CoreError('That task doesn’t exist.');
   const own = ownValues(task, schema);
-  const next = previewRowEdit({ own, inherited: inheritedLists(task, schema) }, input).values;
+  const next = previewRowEdit({ own, inherited: inheritedLists(task, schema) }, input, schema.properties).values;
   const patch: TaskPatch = { title: input.title };
   for (const f of DATE_FIELDS) if (!same(own[f], next[f])) patch[f] = next[f] ?? null;
   await updateTaskTx(tx, ctx, id, patch);
@@ -236,8 +236,7 @@ export async function editTaskInRow(tx: Tx, ctx: CoreContext, schema: Schema, in
   if (!same([...own.tags].sort(), [...next.tags].sort())) await setTagsTx(tx, ctx, id, next.tags);
   for (const p of schema.properties) {
     const value = next.props[p.key];
-    // [DATA-12] an added option replaces an unknown one (ADR 087)
-    if (!same(own.props[p.key], value)) await setPropertyTx(tx, ctx, schema, id, p.key, Array.isArray(value) ? knownOptions(p, value as string[]) : (value ?? null));
+    if (!same(own.props[p.key], value)) await setPropertyTx(tx, ctx, schema, id, p.key, value ?? null);
   }
 }
 

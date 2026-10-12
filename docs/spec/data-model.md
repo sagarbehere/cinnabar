@@ -105,6 +105,20 @@ One row per (task, tag).
 - **[DATA-24]** Each tag on a task is stored as its own `task_tag` row, so concurrent adds and removes of different tags on the same task on two replicas all survive sync.
 - **[DATA-25]** A `task_tag` row's id is derived deterministically from `(task_id, tag)`. Adding the same tag on two replicas writes one row; removing a tag sets `is_deleted` on that row, and re-adding it clears `is_deleted`. The formula is permanent once synced, as in [DATA-21].
 
+## `task_option`
+
+One row per (task, multi-select property, chosen option) (ADR 084 decision 6, ADR 087).
+
+| column | type | notes |
+|---|---|---|
+| id | id | derived from `(task_id, property_id, option_id)`, never random |
+| task_id | id | the task |
+| property_id | id | the multi-select property (`property_def.id`, never its key) |
+| option_id | id | the chosen option's id ([DATA-12]) |
+| is_deleted | bool | removing an option soft-deletes its row; choosing it again un-deletes the same row |
+
+- **[DATA-40]** A multi-select value is stored as one `task_option` row per chosen option, live or deleted, so concurrent adds and removes of different options on one task on two replicas all survive sync; the id is derived from `(task_id, property_id, option_id)` and is permanent once synced, as in [DATA-21]. A task with no live row for the property holds no value of its own and inherits ([DATA-31]). Values stored before this table (a JSON list in a `task_prop` row) are moved to rows by a repair, which then clears the JSON value, signed as every repair is; a JSON list written later (by an older version, or in an older export being imported) is the latest intent and is moved the same way. Until it is moved, readers use the JSON list when the task has no rows. (ADR 087)
+
 ## `setting`
 
 `id, key, value (JSON), is_deleted`. Synced preferences that change what filters mean on every device (including the agent).
@@ -129,7 +143,7 @@ UI state: expanded nodes, pane width, last view, theme override.
 
 Plain SQL common table expressions built from the current property definitions (ADR 017), so every adapter runs the same projection. Filters compile against it and raw SQL views query it. Tasks whose parent chain loops are listed with NULL `depth`, `root_id` and `ancestor_ids`.
 
-- **[DATA-14]** `tasks_v` exposes every `task` column, plus `tags` as a JSON array of the task's non-deleted `task_tag` values, sorted.
+- **[DATA-14]** `tasks_v` exposes every `task` column, plus `tags` as a JSON array of the task's non-deleted `task_tag` values, sorted, and each multi-select property as a JSON array of its live `task_option` values, in the order of the property's options ([DATA-40]).
 - **[DATA-15]** `tasks_v` exposes one typed column per non-deleted `property_def`, taken from its `task_prop` rows. For `select` properties it also exposes a sibling `<key>__rank` column holding the option's position, for ordering and comparison.
 - **[DATA-16]** `tasks_v` exposes `depth`, `root_id`, `ancestor_ids`, `child_count`, `open_child_count` and `is_leaf`, computed with a recursive CTE.
 

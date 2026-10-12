@@ -299,9 +299,23 @@ describe('ownership signatures (ADR 046)', () => {
 
   it('repairs run only through maintenance() (ADR 057); their own modules define them', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'repair-outside-maintenance');
-    const text = ['await repairCycles(core);', 'await retireOldBuiltinViews(core); // [VIEW-02]', 'await repairDuplicateKeys(core);', 'await repairOrphans(core);', 'await repairLifecycleMixes(core);', 'await maintenance(core); repairToast(r); repairNote(v);', 'const repairs = cycles;'].join('\n');
-    expect(scanFile('apps/app/src/store.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5]);
-    for (const owner of ['packages/core/src/maintenance.ts', 'packages/core/src/cycles.ts', 'packages/core/src/views.ts', 'packages/core/src/repairs/keys.ts', 'packages/core/src/repairs/orphans.ts', 'packages/core/src/repairs/lifecycle-mixes.ts']) expect(signaturesFor(owner, sig)).toEqual([]);
+    const text = ['await repairCycles(core);', 'await retireOldBuiltinViews(core); // [VIEW-02]', 'await repairDuplicateKeys(core);', 'await repairOrphans(core);', 'await repairLifecycleMixes(core);', 'await repairOptionLists(core);', 'await maintenance(core); repairToast(r); repairNote(v);', 'const repairs = cycles;'].join('\n');
+    expect(scanFile('apps/app/src/store.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5, 6]);
+    for (const owner of ['packages/core/src/maintenance.ts', 'packages/core/src/cycles.ts', 'packages/core/src/views.ts', 'packages/core/src/repairs/keys.ts', 'packages/core/src/repairs/orphans.ts', 'packages/core/src/repairs/lifecycle-mixes.ts', 'packages/core/src/repairs/option-lists.ts']) expect(signaturesFor(owner, sig)).toEqual([]);
+  });
+
+  it('a multi-select’s rows are read and written only by their owner, the projection and the export ([DATA-40])', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'task-option-table');
+    const text = [
+      "await tx.upsert('task_option', id, values);",
+      'sql: `SELECT option_id FROM task_option WHERE task_id = ?`,',
+      'sql: `SELECT t.id FROM task t JOIN task_option o ON o.task_id = t.id`,',
+      'await t.storage.mutate([{ type: "upsert", table: "task_option", id, values }]);',
+      '// its live `task_option` rows, as writeOptionRows(tx, ctx, slot) writes them; task_options = 1; my_task_option = 2;',
+    ].join('\n');
+    expect(scanFile('packages/core/src/properties.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
+    expect(scanFile('apps/app/src/store.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
+    for (const owner of ['packages/core/src/task-options.ts', 'packages/core/src/tasks-view.ts', 'packages/core/src/export.ts', 'packages/storage/src/adapter.ts']) expect(signaturesFor(owner, sig)).toEqual([]);
   });
 
   it("count each tool's reasoned exceptions by the rule they set aside", () => {

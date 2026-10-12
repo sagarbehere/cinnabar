@@ -44,6 +44,13 @@ export const SCHEMA: Readonly<Record<TableName, Readonly<Record<string, ColumnTy
     tag: 'text',
     creation_undone: 'boolean', // [EXP-05] appended (ADR 080 decision 7): a creation undone, which a merge import treats as missing
   },
+  // [DATA-40] appended (ADR 084 decision 6, ADR 087): one row per chosen option of a multi-select
+  task_option: {
+    task_id: 'text',
+    property_id: 'text',
+    option_id: 'text',
+    creation_undone: 'boolean',
+  },
   property_def: {
     key: 'text',
     name: 'text',
@@ -122,5 +129,6 @@ export function createTablesSql(): string {
     'CREATE INDEX IF NOT EXISTS task_parent ON task (parent_id);',
     'CREATE INDEX IF NOT EXISTS task_prop_task ON task_prop (task_id, property_id);',
     'CREATE INDEX IF NOT EXISTS task_tag_task ON task_tag (task_id, tag);',
+    'CREATE INDEX IF NOT EXISTS task_option_task ON task_option (task_id, property_id);',
   ].join('\n');
 }

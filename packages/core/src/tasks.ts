@@ -7,6 +7,7 @@ import { notDeleted, taskIs, trashed } from './lifecycle';
 import { appendKey, taskPositionKey, type Position } from './ordering';
 import { allProperties, descendantIds, type PropertyDef, type Schema } from './query';
 import { inheritedFields } from './settings';
+import { writeOptionRows } from './task-options';
 import { Tx, type ChangeSet } from './tx';
 
 export type Status = (typeof STATUS_VALUES)[number];
@@ -163,15 +164,16 @@ function encodePropertyValue(p: PropertyDef, value: unknown): SqlValue {
   return JSON.stringify(value);
 }
 
-/** [DATA-20]–[DATA-22] one row per (task, property), addressed by the property's id. */
+/** [DATA-20]–[DATA-22] one row per (task, property), addressed by the property's id; [DATA-40] a multi-select's options as rows. */
 export async function setPropertyTx(
   tx: Tx, ctx: CoreContext, schema: Schema, taskId: string, key: string, value: unknown, o = { touch: true },
 ): Promise<void> {
   const p = schema.properties.find((x) => x.key === key);
   if (!p) throw new CoreError(`There’s no property "${key}".`);
-  await tx.upsert('task_prop', taskPropId(ctx, taskId, p.id), {
-    task_id: taskId, property_id: p.id, value: encodePropertyValue(p, value), isDeleted: 0,
-  });
+  const encoded = encodePropertyValue(p, value);
+  // [DATA-40] a multi-select is stored as one row per chosen option (ADR 087)
+  if (p.type === 'multi_select') await writeOptionRows(tx, ctx, { taskId, propertyId: p.id, options: (value ?? []) as string[] });
+  else await tx.upsert('task_prop', taskPropId(ctx, taskId, p.id), { task_id: taskId, property_id: p.id, value: encoded, isDeleted: 0 });
   if (o.touch) await touch(tx, ctx, taskId);
 }
 

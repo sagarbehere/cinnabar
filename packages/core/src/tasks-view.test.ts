@@ -94,6 +94,25 @@ describe('tasks_v', () => {
     expect(rows.b).toMatchObject({ priority: null, priority__rank: null, context: null });
   });
 
+  it('[DATA-14] [DATA-40] a multi-select is its live task_option rows, in the options’ order, over a list not yet moved; none inherits', async () => {
+    await inTx(t.ctx, async (tx) => {
+      await createProperty(tx, t.ctx, await t.schema(), { key: 'context', name: 'Context', type: 'multi_select', options: [{ label: 'laptop' }, { label: 'phone' }, { label: 'errand' }] });
+    });
+    let schema = await t.schema();
+    const p = schema.properties.find((x) => x.key === 'context')!;
+    await t.storage.mutate([{ type: 'update', table: 'property_def', id: p.id, values: { inherited: 1 } }]);
+    schema = await t.schema();
+    const [laptop, phone, errand] = ['laptop', 'phone', 'errand'].map((l) => optionId(schema, 'context', l)) as [string, string, string];
+    const option = (task: string, o: string, isDeleted = 0): MutationOp => ({ type: 'insert', table: 'task_option', values: { task_id: id(task), property_id: p.id, option_id: o, isDeleted } });
+    await t.storage.mutate([task('a'), task('b', { parent_id: id('a') }), task('c')]);
+    await t.storage.mutate([option('a', errand), option('a', laptop), option('a', phone, 1), option('c', phone)]);
+    await t.storage.mutate([{ type: 'insert', table: 'task_prop', values: { task_id: id('c'), property_id: p.id, value: JSON.stringify([errand]) } }]);
+    const rows = await byTitle();
+    expect(rows.a).toMatchObject({ context: [laptop, errand], context__own: [laptop, errand], context__from: id('a') });
+    expect(rows.b).toMatchObject({ context: [laptop, errand], context__own: null, context__from: id('a') }); // no live row: inherited
+    expect(rows.c).toMatchObject({ context: [phone] }); // rows over a list not yet moved
+  });
+
   it('[DATA-16] computes depth, root, ancestors and child counts', async () => {
     await t.storage.mutate([task('r'), task('c1', { parent_id: id('r') }), task('c2', { parent_id: id('r'), status: 'done' }), task('g', { parent_id: id('c1') })]);
     const rows = await byTitle();

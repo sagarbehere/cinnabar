@@ -1,10 +1,12 @@
 import { parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
-import { taskPropId } from './ids';
+import { taskOptionId, taskPropId } from './ids';
 import { changeOption, editTaskInRow, moveToView } from './operations/tasks';
 import { createView } from './operations/views';
 import { changePropertyType } from './operations/properties';
 import { queryTasks, type Schema } from './query';
+import { ownValues } from './own-values';
+import { previewRowEdit } from './row-edit';
 import { inTx } from './tasks';
 import { addMockProperties, createTestCore, optionId, readTask, type TestCore } from './testing';
 import { formatValue, namesUnknownOption } from './values';
@@ -14,11 +16,13 @@ import { formatValue, namesUnknownOption } from './values';
 
 const GONE = 'removed-on-the-phone00';
 
-/** A task holding `value` for `key`, written as sync writes it (no check runs). */
+/** A task holding `value` for `key`, written as sync writes it (no check runs): a multi-select as rows ([DATA-40]). */
 async function holding(t: TestCore, key: string, value: unknown): Promise<string> {
   const id = await t.task({ title: 'Plan trip' });
   const p = (await t.schema()).properties.find((x) => x.key === key)!;
-  await t.storage.mutate([{ type: 'upsert', table: 'task_prop', id: taskPropId(t.ctx, id, p.id), values: { task_id: id, property_id: p.id, value: JSON.stringify(value), isDeleted: 0 } }]);
+  await t.storage.mutate(p.type === 'multi_select'
+    ? (value as string[]).map((o) => ({ type: 'upsert', table: 'task_option', id: taskOptionId(t.ctx, id, p.id, o), values: { task_id: id, property_id: p.id, option_id: o, isDeleted: 0 } }))
+    : [{ type: 'upsert', table: 'task_prop', id: taskPropId(t.ctx, id, p.id), values: { task_id: id, property_id: p.id, value: JSON.stringify(value), isDeleted: 0 } }]);
   return id;
 }
 const matching = async (t: TestCore, text: string) => {
@@ -66,6 +70,19 @@ describe('a value naming an option that no longer exists (Q27)', () => {
     const id = await holding(t, 'context', [GONE]);
     await inTx(t.ctx, (tx) => editTaskInRow(tx, t.ctx, s, { id, title: 'Plan trip', values: { tags: [], props: { context: [optionId(s, 'context', 'Laptop')] } } }));
     expect((await readTask(t, id)).context).toEqual([optionId(s, 'context', 'Laptop')]);
+  });
+
+  it('[DATA-12] [CMD-44] the row editor shows what Enter saves: the added option without the unknown one (ADR 075)', async () => {
+    const t = createTestCore();
+    await addMockProperties(t);
+    const s = await t.schema();
+    const [laptop, phone] = [optionId(s, 'context', 'Laptop'), optionId(s, 'context', 'Phone')];
+    const id = await holding(t, 'context', [GONE, laptop]);
+    const edit = { values: { tags: [], props: { context: [phone] } } };
+    const shown = previewRowEdit({ own: ownValues(await readTask(t, id), s), inherited: {} }, edit, s.properties).values.props.context;
+    await inTx(t.ctx, (tx) => editTaskInRow(tx, t.ctx, s, { id, title: 'Plan trip', ...edit }));
+    expect(shown).toEqual([laptop, phone]);
+    expect((await readTask(t, id)).context).toEqual(shown);
   });
 
   it('[DATA-12] [DROP-06] a drop rule that adds an option replaces the unknown one', async () => {

@@ -6,7 +6,7 @@ import { CoreError, type CoreContext } from './context';
 import { taskIs } from './lifecycle';
 import { plural } from './plural';
 
-export const SYNCED_TABLES: readonly TableName[] = ['property_def', 'sidebar_group', 'view', 'setting', 'task', 'task_tag', 'task_prop'];
+export const SYNCED_TABLES: readonly TableName[] = ['property_def', 'sidebar_group', 'view', 'setting', 'task', 'task_tag', 'task_prop', 'task_option'];
 
 export interface ExportFile {
   format: typeof EXPORT_FORMAT;
@@ -20,6 +20,7 @@ const EXPORTED: Partial<Record<TableName, string>> = {
   task: `WHERE NOT (${taskIs('gone')})`,
   task_tag: `WHERE task_id NOT IN (SELECT id FROM task WHERE ${taskIs('gone')})`,
   task_prop: `WHERE task_id NOT IN (SELECT id FROM task WHERE ${taskIs('gone')})`,
+  task_option: `WHERE task_id NOT IN (SELECT id FROM task WHERE ${taskIs('gone')})`,
 };
 
 /**

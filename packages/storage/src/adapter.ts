@@ -10,7 +10,7 @@ export interface SqlQuery {
   params: readonly unknown[];
 }
 
-export type TableName = 'task' | 'task_prop' | 'task_tag' | 'property_def' | 'view' | 'sidebar_group' | 'setting';
+export type TableName = 'task' | 'task_prop' | 'task_tag' | 'task_option' | 'property_def' | 'view' | 'sidebar_group' | 'setting';
 
 export type MutationOp =
   /** Inserts a row; `id` is generated unless given. */
