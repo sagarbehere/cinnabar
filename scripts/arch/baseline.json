@@ -49,12 +49,12 @@
     "packages/storage/src/evolu/sql-parts.ts": 1
   },
   "eslint/max-lines": {
-    "apps/app/src/store.ts": 893,
+    "apps/app/src/store.ts": 890,
     "packages/ui/src/components/TaskList.vue": 39,
     "packages/ui/src/components/ViewEditor.vue": 352
   },
   "eslint/max-lines-per-function": {
-    "apps/app/src/store.ts": 1206,
+    "apps/app/src/store.ts": 1202,
     "packages/core/src/commands/defaults.ts": 288,
     "packages/core/src/quick-entry.ts": 142,
     "packages/filter/src/compile.ts": 6,
@@ -158,7 +158,7 @@
     "packages/ui/src/components/TaskList.vue": 1
   },
   "tests/e2e-only-spec-id": {
-    "docs/spec/commands.md": 5,
+    "docs/spec/commands.md": 4,
     "docs/spec/properties.md": 2,
     "docs/spec/ui.md": 23
   },

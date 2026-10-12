@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-12: the flaky [CMD-27] test was a real race: a queued Esc didn't end the entry row
+
+- **Issue:** the full run of `8a03af3` failed on `new-task-toast.spec.ts:40` in WebKit (FLAKY), the test progress.md had under "To watch" since 2026-10-11 (Chromium then). Its kept trace showed no slowness: Enter, `n` and Esc within 0.1 s, then the entry row open for 5 s. Read from the code: Enter gives the focus to the list, so `n` and, when the old row has gone, Esc reach the list as queued keys (ADR 055: keys resolve at their turn). At its turn the Esc runs `detail.close`, whose `closeDetail` closed the Trash, a picker, the row editor, the pane or the Help pane, but never the entry row the queued `n` had just opened, nor a Help, Settings or editor screen a queued key opened (App.vue closes a screen on Esc only when it is already open). Worse, `runKey` dropped any queued key once an entry row, picker, row editor or question had opened before its turn, Esc included, so the first fix alone still failed its new test. A fast typist hits the same. The new test holds the queue to make the order certain.
+  - **Class:** ADR 055 moved keys to resolve at their turn, and the handlers that close things were written for what is open when a key is pressed; nobody listed what a key queued earlier can open before a later key runs. The "unproven load" note of 2026-10-11 guessed a cause instead of reading the trace's order against the code.
+  - **Guidance change:** one `closeInnermost()` in the store (the screen, the question, a picker, the row editor, the entry row, the pane, then the selection) for the Esc command and for an Esc that `runKey` would otherwise drop, and [CMD-28] says so; the original test passes 60 times in a row in both browsers, the new ones too; `tests/e2e/queue.spec.ts` holds the queue, presses the opening key and Esc, and releases (it fails on the old code). Habit: for a flaky test, read the trace's action times against the code's queue before guessing load; and when a handler acts "at its turn", list every state an earlier queued input can create.
+- **Commit:** this fix's commit.
+
 ## 2026-10-12: ADR 087 unit (d), a task row whose lifecycle columns disagree (ADR 082 decision 3)
 
 - **Issue:** readers already agreed on a mixed row (ADR 082), but nothing settled it, so it stayed mixed for good. Building the repair, the rule had two forms (an SQL condition to find the rows, a function to settle one), the same doubled shape as `taskIs`/`lifecycleOf`.

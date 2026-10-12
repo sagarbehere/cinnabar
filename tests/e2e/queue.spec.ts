@@ -1,6 +1,7 @@
 // [CMD-47] Keys, clicks and commands take effect in the order they were made (ADR 053).
 import { expect, test } from './support/fixtures';
-import { holdQueue, releaseQueue } from './support/queue';
+import { mod } from './support/keys';
+import { holdQueue, queueIdle, releaseQueue } from './support/queue';
 import { row, taskPane } from './support/rows';
 
 test('[CMD-47] a key pressed right after switching views from the sidebar acts on the new view', async ({ app: page }) => {
@@ -82,3 +83,31 @@ test.describe('pinned targets, with the queue held as a slow write would hold it
     await expect(row(page, 'Send invoice')).toBeVisible();
   });
 });
+
+// [CMD-28] An Esc that waits behind the key that opens something closes it when its turn comes (the
+// flaky [CMD-27] test, 2026-10-12: Enter, `n` and Esc in quick succession left the new entry row open).
+test.describe('an Esc queued behind the key that opens something', () => {
+  test('[CMD-28] [CMD-47] closes the entry row a queued N opens', async ({ app: page }) => {
+    for (let i = 0; i < 2; i++) { // twice (pattern J)
+      await holdQueue(page);
+      await page.keyboard.press('n');
+      await page.keyboard.press('Escape');
+      await releaseQueue(page);
+      await queueIdle(page);
+      await expect(page.locator('.entry-input')).toHaveCount(0);
+    }
+  });
+
+  test('[CMD-28] [CMD-47] closes the Help or Settings screen a queued key opens', async ({ app: page }) => {
+    const view = await page.getByRole('heading', { level: 1 }).textContent();
+    for (const key of ['?', `${mod}+,`]) { // Help, then Settings
+      await holdQueue(page);
+      await page.keyboard.press(key);
+      await page.keyboard.press('Escape');
+      await releaseQueue(page);
+      await queueIdle(page);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(view ?? '');
+    }
+  });
+});
+

@@ -26,6 +26,7 @@ import { exposeQueueHold } from './dev';
 import { dragOver, dragView as drawDrag, endDrag, startDrag, type DragDeps, type DragPoint, type DragState } from './drag';
 import { problemReporter } from './errors';
 import { lingerTimers, statusChanged, type Linger } from './linger';
+import { closeInnermost } from './escape';
 import { commandJob, createRunner, StuckJobError, type CommandJob } from './runner';
 import { onRows, onTrashRow, onView, pinTarget, type Target } from './target';
 import { toastWordsFor } from './toast-words';
@@ -428,14 +429,7 @@ export async function createAppStore(o: AppOptions) {
       state.detailOpen = true;
     },
     // [CMD-24] Esc: the picker, the rename, the pane; with nothing open, the selection.
-    closeDetail: () => {
-      if (state.screen === 'trash') closeScreen(); // [CMD-32]
-      else if (state.picker) state.picker = null;
-      else if (state.editingId) state.editingId = null;
-      else if (state.detailOpen) state.detailOpen = false;
-      else if (state.helpPane) state.helpPane = null;
-      else state.selection = [];
-    },
+    closeDetail: () => closeInnermost(state, closeScreen),
     selectAll: () => {
       state.selection = [...new Set(navigable.value.map(taskOfKey))];
     },
@@ -512,8 +506,12 @@ export async function createAppStore(o: AppOptions) {
    */
   function runKey(keys: string): Promise<void> {
     return enqueue(() => {
-      // A key pressed while a picker was opening belongs to the picker, not the list.
-      if (state.picker || state.editingId || state.entry || state.ask) return;
+      // A key pressed while a picker was opening belongs to the picker, not the list; an Esc closes it
+      // ([CMD-28]: Esc acts on the innermost thing open at its turn).
+      if (state.picker || state.editingId || state.entry || state.ask) {
+        if (keys === 'Escape') closeInnermost(state, closeScreen);
+        return;
+      }
       const target = now(); // ADR 055: a key acts on what the keys and clicks before it left
       const command = registry.commandForKeys(keys, context(target));
       if (command && state.screen === 'trash' && !command.screen) return; // [CMD-32] only keys that act there or go elsewhere (ADR 064)
