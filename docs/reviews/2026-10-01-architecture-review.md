@@ -1299,6 +1299,7 @@ The smaller disagreements are listed with the finding they belong to: R-11 (chip
   3. Run the [TREE-09]/[TREE-10] tests on two Evolu replicas.
 - **Spec/ADR:** none, unless the owner prefers to amend [TREE-09] (Q25).
 - **Tests:** [TREE-09], [TREE-10] on the Evolu harness (R-40).
+- **Status:** done, 2026-10-12 (ADR 086, Q25): the lowest id in a loop moves to the top level, last, writing its position only; live tasks read `ORDER BY id`, loops repaired in the order of the tasks they move, in one transaction (`taskPositionKey` sees the earlier ones); `columnHistory` and the stand-in's change log are gone, and the contract test refuses an optional adapter member; the repairing device shows a toast (`cycleRepairText`, `repairToast`). Tests: `cycles.test.ts`, `maintenance.test.ts`, `tests/sync/convergence.test.ts` (two loops on two replicas), `tests/e2e/sync-repair.spec.ts`. Still signed by the device until the "Invariants under sync" ADR (N2).
 
 #### R-48 Restore and Delete forever write different columns, so a concurrent pair leaves a task that is visible and purged at once
 - **Severity:** structural. **Before Phase 4:** yes.

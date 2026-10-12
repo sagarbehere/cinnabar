@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-12: ADR 086, a cycle repairs to the top level (R-47)
+
+- **Issue:** [TREE-09] promised "the last known non-cyclic parent", from an optional adapter method (`columnHistory`) that only the SQLite stand-in implemented. Every unit test ran on the stand-in, so the promise was tested and held there, while on Evolu, the app's storage, every repair went to the top level. The repair also wrote `parent_id` without `order_key` (§4 rule 6) and read its rows in no stated order.
+  - **Class:** a behaviour that depends on an optional member of an interface that one implementation lacks, so the tests pass on the one that has it; the test-double class (pattern G, the R-40 step 2 entry), for a method this time. Searched at once: no other optional member is left on `StorageAdapter`, and core uses no stand-in-only member.
+  - **Guidance change:** the method is gone (Q25), and `packages/storage/src/contract.test.ts` stops compiling if `StorageAdapter` gains an optional member, so every member runs through the contract suite on both adapters. Habit: a repair or rule whose input comes from storage gets its test on Evolu too (`npm run test:evolu` or `tests/sync/`), not only on the stand-in.
+- **Commit:** this unit's commit (ADR 086).
+
 ## 2026-10-12: two pushes that didn't go as the handoff said
 
 - **Issue:** progress.md said the docs commit after the reviewed R-50 commits "needs no review", but the `pre-push` gate refused the push: a review is stored by the hash of the whole unpushed range (`rangeHash`), so a docs commit on top changes the hash and the review no longer matches. Pushing the reviewed commit alone (`git push origin 216d227:main`), then the docs commit (docs only, so no review), went through. Later, `git push … | grep -E "->…"` hung for five minutes: the pattern was invalid, grep exited at once, and the push stalled behind the closed pipe.

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { maintenance, startAccount } from './maintenance';
+import { maintenance, repairToast, startAccount } from './maintenance';
 import { createTestCore } from './testing';
 import { inTx } from './tasks';
 import { getView, loadViews, seedNewAccount } from './views';
@@ -43,7 +43,11 @@ describe('maintenance (ADR 057)', () => {
     const a = await t.task({ title: 'a' });
     const b = await t.task({ title: 'b', parentId: a });
     await t.storage.mutate([{ type: 'update', table: 'task', id: a, values: { parent_id: b } }]); // as a synced change would
-    expect((await maintenance(t.ctx)).cycles).toHaveLength(1);
-    expect(await maintenance(t.ctx)).toEqual({ retiredViews: 0, cycles: [] });
+    const repaired = await maintenance(t.ctx);
+    expect(repaired.cycles).toHaveLength(1);
+    expect(repairToast(repaired)).toMatch(/^Moved “[ab]” to the top level to fix a conflict between devices\.$/); // ADR 086
+    const clean = await maintenance(t.ctx);
+    expect(clean).toEqual({ retiredViews: 0, cycles: [] });
+    expect(repairToast(clean)).toBeNull();
   });
 });

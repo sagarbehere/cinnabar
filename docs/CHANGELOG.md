@@ -28,6 +28,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - Date pickers (do date, due date, deadline and date properties) have a month calendar. Click a day, or press Tab to move into the calendar and use the arrow keys, PageUp/PageDown (month) and Home/End (week), then Enter. A date you type shows in the calendar. Weeks start on the day set in Settings.
 
 ### Changed
+- When two devices move tasks into each other at the same time (a loop no list can draw), the app now moves one of them to the top level and says so in a toast: "Moved “Plan trip” to the top level to fix a conflict between devices." Before, it was moved there silently (ADR 086).
 - A view's "when a task is added or dropped here" rules are checked wherever a view is saved, not only in the view editor. A view that arrives with a rule that doesn't fit its field needs repair. The red "needs repair" dot's tooltip now gives the view's actual problem, and built-in views show the dot too.
 - Help → Creating tasks: the example's line under it now looks exactly like the entry row's, with the title and values standing out and the tag in blue.
 - The view editor's "When a task is added or dropped here" lists only what a new task added to the view really gets. When your rules can't make a new task match, it no longer lists changes worked out from the filter alone (which no task ever got); it shows your rules and the problem.

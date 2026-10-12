@@ -1,11 +1,10 @@
 // A StorageAdapter on plain SQLite (better-sqlite3), for tests, fixtures and benchmarks. Node only:
 // import it from `@cinnabar/storage/sqlite`. Ids match Evolu's format, and writes behave as Evolu's
-// were measured to (the contract suite, ADR 049). Every column write is logged with a
-// hybrid-logical-clock timestamp, for column history ([TREE-09], until R-47). It doesn't sync: sync
-// tests use Evolu replicas (tests/sync).
+// were measured to (the contract suite, ADR 049). It doesn't sync: sync tests use Evolu replicas
+// (tests/sync).
 import Database from 'better-sqlite3';
 import { createHash, randomBytes } from 'node:crypto';
-import type { ColumnChange, MutationOp, MutationResult, Row, SqlQuery, SqlValue, StorageAdapter, TableName } from './adapter';
+import type { MutationOp, MutationResult, Row, SqlQuery, StorageAdapter, TableName } from './adapter';
 import { checkMutation, createTablesSql, STORAGE_COLUMNS } from './schema';
 
 const base64Url = (bytes: Uint8Array) => Buffer.from(bytes).toString('base64url');
@@ -18,28 +17,20 @@ export const idFromString = (key: string) => base64Url(createHash('sha256').upda
 export interface SqliteAdapterOptions {
   /** Defaults to a fresh in-memory database. */
   db?: Database.Database;
-  /** Clock for createdAt/updatedAt and change timestamps. Defaults to the real time. */
+  /** Clock for createdAt/updatedAt. Defaults to the real time. */
   now?: () => string;
 }
 
 export interface SqliteAdapter extends StorageAdapter {
   readonly db: Database.Database;
-  columnHistory(table: TableName, id: string, column: string): Promise<ColumnChange[]>;
   close(): void;
 }
-
-const CHANGES_SQL = `CREATE TABLE IF NOT EXISTS _changes (
-  tbl TEXT NOT NULL, row_id TEXT NOT NULL, col TEXT NOT NULL, value, ts TEXT NOT NULL,
-  PRIMARY KEY (tbl, row_id, col, ts)
-);`;
 
 export function createSqliteAdapter(options: SqliteAdapterOptions = {}): SqliteAdapter {
   const db = options.db ?? new Database(':memory:');
   const now = options.now ?? (() => new Date().toISOString());
-  const nodeId = createRandomId().slice(0, 8); // breaks timestamp ties in the history
   db.pragma('journal_mode = WAL');
   db.exec(createTablesSql());
-  db.exec(CHANGES_SQL);
 
   const statements = new Map<string, Database.Statement>();
   const prepare = (sql: string) => {
@@ -52,21 +43,9 @@ export function createSqliteAdapter(options: SqliteAdapterOptions = {}): SqliteA
   };
   const run = (q: SqlQuery): Row[] => prepare(q.sql).all(...(q.params as unknown[])) as Row[];
 
-  // Hybrid logical clock: wall time, a counter for same-millisecond writes, and the node id.
-  let lastTs = '';
-  const nextTs = (): string => {
-    const wall = now();
-    const [lastWall = '', lastCount = '0'] = lastTs.split('|');
-    const count = wall > lastWall ? 0 : Number(lastCount) + 1;
-    lastTs = `${wall > lastWall ? wall : lastWall}|${String(count).padStart(6, '0')}|${nodeId}`;
-    return lastTs;
-  };
-
   // [SYNC-03] Every write that changes something tells the listeners, before `mutate` resolves (ADR 057).
   const listeners = new Set<() => void>();
 
-  const logChange = (table: TableName, id: string, column: string, value: SqlValue, ts: string) =>
-    prepare('INSERT OR IGNORE INTO _changes (tbl, row_id, col, value, ts) VALUES (?, ?, ?, ?, ?)').run(table, id, column, value, ts);
   const rowExists = (table: TableName, id: string) => prepare(`SELECT 1 FROM ${table} WHERE id = ?`).get(id) !== undefined;
 
   /**
@@ -92,8 +71,7 @@ export function createSqliteAdapter(options: SqliteAdapterOptions = {}): SqliteA
   const apply = db.transaction((ops: readonly MutationOp[]): string[] => {
     checkMutation(ops);
     return ops.map((op) => {
-      const ts = nextTs();
-      const stamp = ts.split('|')[0] as string;
+      const stamp = now();
       const id = op.type === 'insert' ? ((op.values.id as string | undefined) ?? createRandomId()) : op.id;
       const values: Row = { ...op.values };
       delete values.id;
@@ -101,7 +79,6 @@ export function createSqliteAdapter(options: SqliteAdapterOptions = {}): SqliteA
       if (rowExists(op.table, id)) updateRow(op.table, id, values, stamp);
       else if (op.type === 'update') insertRow(op.table, id, values, { createdAt: null, updatedAt: stamp });
       else insertRow(op.table, id, values, { createdAt: stamp, updatedAt: null });
-      for (const [col, value] of Object.entries(values)) logChange(op.table, id, col, value, ts);
       return id;
     });
   });
@@ -121,12 +98,6 @@ export function createSqliteAdapter(options: SqliteAdapterOptions = {}): SqliteA
       if (ops.length) for (const listener of [...listeners]) listener();
       return { ids };
     },
-    columnHistory: async (table, id, column) =>
-      (prepare('SELECT tbl AS "table", row_id AS id, col AS "column", value, ts FROM _changes WHERE tbl = ? AND row_id = ? AND col = ? ORDER BY ts DESC').all(
-        table,
-        id,
-        column,
-      ) as ColumnChange[]),
     close: () => db.close(),
   };
 }

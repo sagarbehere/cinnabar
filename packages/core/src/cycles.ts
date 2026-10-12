@@ -1,43 +1,52 @@
-// Parent cycles created by concurrent moves on two devices ([TREE-08]–[TREE-10]).
+// Parent cycles created by concurrent moves on two devices ([TREE-08]–[TREE-10], ADR 086).
 import type { CoreContext } from './context';
 import { taskIs } from './lifecycle';
+import { taskPositionKey } from './ordering';
+import { plural } from './plural';
+import { inTx } from './tasks';
 
 export interface CycleRepair {
   cycle: string[];
+  /** The task moved to the top level: the lowest id in the cycle. */
   task: string;
+  title: string;
   from: string | null;
-  to: string | null;
 }
 
 /**
- * Finds parent cycles and breaks each deterministically: the task with the lowest id in the cycle
- * is moved to its most recent earlier parent that doesn't recreate a cycle, or to top level
- * ([TREE-09]). Every replica with the same data and history makes the same repair, so they
- * converge ([TREE-10]). Returns the repairs made.
+ * [TREE-09] Finds parent cycles and breaks each deterministically: the task with the lowest id in the
+ * cycle moves to the top level, last (its position, `parent_id` with `order_key`; nothing else). The
+ * cycles are repaired in the order of those ids, in one transaction, so every replica with the same
+ * rows writes the same values ([TREE-10]). Not undoable. Returns the repairs made, in that order.
  */
 export async function repairCycles(ctx: CoreContext): Promise<CycleRepair[]> {
-  const rows = (await ctx.storage.query({ sql: `SELECT id, parent_id FROM task WHERE ${taskIs('live')}`, params: [] })) as {
-    id: string;
-    parent_id: string | null;
-  }[];
+  const rows = await ctx.storage.query<{ id: string; parent_id: string | null; title: string }>({
+    sql: `SELECT id, parent_id, title FROM task WHERE ${taskIs('live')} ORDER BY id`,
+    params: [],
+  });
   const parentOf = new Map(rows.map((r) => [r.id, r.parent_id]));
-  const repairs: CycleRepair[] = [];
-
-  for (const cycle of findCycles(parentOf)) {
-    const task = [...cycle].sort()[0] as string;
-    const from = parentOf.get(task) ?? null;
-    const to = await lastSafeParent(ctx, task, from, parentOf);
-    parentOf.set(task, to);
-    repairs.push({ cycle, task, from, to });
-    ctx.logger.warn(`Repaired a parent cycle (${cycle.join(' → ')}): moved ${task} to ${to ?? 'top level'}.`, { cycle, task, to });
-  }
-  if (repairs.length) {
-    // A system repair: not an undoable user action, and attributed to this device.
-    await ctx.storage.mutate(
-      repairs.map((r) => ({ type: 'update' as const, table: 'task' as const, id: r.task, values: { parent_id: r.to, updated_by: ctx.device } })),
-    );
-  }
+  const titleOf = new Map(rows.map((r) => [r.id, r.title]));
+  const repairs = findCycles(parentOf)
+    .map((cycle) => {
+      const task = [...cycle].sort()[0] as string;
+      return { cycle, task, title: titleOf.get(task) as string, from: parentOf.get(task) ?? null };
+    })
+    .sort((a, b) => (a.task < b.task ? -1 : 1));
+  if (!repairs.length) return repairs;
+  await inTx(ctx, async (tx) => {
+    for (const r of repairs) {
+      await tx.update('task', r.task, { parent_id: null, order_key: await taskPositionKey(tx, ctx, { parent: null, position: 'last', id: r.task }), updated_by: ctx.device });
+      ctx.logger.warn(`Repaired a parent cycle (${r.cycle.join(' → ')}): moved ${r.task} to the top level.`, { cycle: r.cycle, task: r.task });
+    }
+  });
   return repairs;
+}
+
+/** [TREE-09] The toast for the repairs one pass made (ADR 086). */
+export function cycleRepairText(repairs: readonly CycleRepair[]): string {
+  const [only] = repairs;
+  if (repairs.length === 1 && only) return `Moved “${only.title}” to the top level to fix a conflict between devices.`;
+  return `Moved ${plural(repairs.length, 'task', 'tasks')} to the top level to fix conflicts between devices: ${repairs.map((r) => `“${r.title}”`).join(', ')}.`;
 }
 
 /** Each cycle once, as the ids along it (starting anywhere). */
@@ -57,26 +66,4 @@ export function findCycles(parentOf: ReadonlyMap<string, string | null>): string
     for (const n of path) done.add(n);
   }
   return cycles;
-}
-
-function wouldCycle(task: string, parent: string, parentOf: ReadonlyMap<string, string | null>): boolean {
-  const seen = new Set<string>();
-  for (let p: string | null = parent; p !== null && parentOf.has(p); p = parentOf.get(p) ?? null) {
-    if (p === task || seen.has(p)) return true;
-    seen.add(p);
-  }
-  return false;
-}
-
-async function lastSafeParent(
-  ctx: CoreContext, task: string, current: string | null, parentOf: ReadonlyMap<string, string | null>,
-): Promise<string | null> {
-  const history = (await ctx.storage.columnHistory?.('task', task, 'parent_id')) ?? [];
-  for (const change of history) {
-    const candidate = change.value as string | null;
-    if (candidate === current) continue;
-    if (candidate === null) return null;
-    if (parentOf.has(candidate) && !wouldCycle(task, candidate, parentOf)) return candidate;
-  }
-  return null;
 }

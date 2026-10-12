@@ -2,7 +2,7 @@
 // place that writes without a user action. Each part checks first and writes only what needs repair,
 // deterministically, so every device computes the same result. Never called from a refresh.
 import type { CoreContext } from './context';
-import { repairCycles, type CycleRepair } from './cycles';
+import { cycleRepairText, repairCycles, type CycleRepair } from './cycles';
 import { retireOldBuiltinViews, seedNewAccount } from './views';
 
 export interface MaintenanceReport {
@@ -17,6 +17,11 @@ export async function maintenance(ctx: CoreContext): Promise<MaintenanceReport> 
   const retiredViews = await retireOldBuiltinViews(ctx);
   const cycles = await repairCycles(ctx);
   return { retiredViews, cycles };
+}
+
+/** What the device that made a pass's repairs tells the person, or null ([TREE-09], ADR 086). */
+export function repairToast(report: MaintenanceReport): string | null {
+  return report.cycles.length ? cycleRepairText(report.cycles) : null;
 }
 
 /**

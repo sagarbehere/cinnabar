@@ -9,6 +9,19 @@ import { createSqliteAdapter } from './sqlite-adapter';
 // stand-in was changed to behave like Evolu (measured 2026-10-02), except that both refuse a column
 // the schema doesn't have (the owner's choice, 2026-10-02).
 
+/** The members a type leaves optional. */
+type OptionalKeys<T> = { [K in keyof T]-?: object extends Pick<T, K> ? K : never }[keyof T];
+/**
+ * ADR 086: every member of the contract is required, so both adapters implement it and this suite
+ * runs it on both. An optional method lets one adapter skip a behaviour the spec relies on, as
+ * `columnHistory` did (only the stand-in had it, R-47). This line stops compiling if one comes back.
+ */
+const everyMemberRequired: [OptionalKeys<StorageAdapter>] extends [never] ? true : never = true;
+
+it('every member of the contract is required, so both adapters have it (ADR 086)', () => {
+  expect(everyMemberRequired).toBe(true);
+});
+
 const ADAPTERS: [string, () => Promise<StorageAdapter>][] = [
   ['SQLite stand-in', async () => createSqliteAdapter()],
   ['Evolu', async () => (await openEvoluNode({ appName: 'contract', relays: [], dir: tmpdir(), memoryOnly: true })).adapter],

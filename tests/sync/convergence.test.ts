@@ -19,6 +19,8 @@ const two = async () => {
 };
 /** Every task's stored parent, deleted ones included: what the replicas must agree on (§4). */
 const parentsOf = async (t: TestCore) => Object.fromEntries((await storedRows(t, 'task')).map((r) => [r.id, r.parent_id]));
+/** Every task's stored place, parent and key. */
+const placesOf = async (t: TestCore) => Object.fromEntries((await storedRows(t, 'task')).map((r) => [r.id, [r.parent_id, r.order_key]]));
 
 describe('two replicas (the sync harness)', () => {
   it('[SYNC-06] a task made on one device appears on the other', async () => {
@@ -79,12 +81,39 @@ describe('two replicas (the sync harness)', () => {
       phoneRepair = await repairCycles(phone.ctx);
     });
     expect(macRepair).toHaveLength(1);
-    expect(macRepair.map((r) => [r.task, r.to])).toEqual(phoneRepair.map((r) => [r.task, r.to]));
+    expect(macRepair.map((r) => r.task)).toEqual(phoneRepair.map((r) => r.task));
 
     const tree = await parentsOf(mac);
     expect(await parentsOf(phone)).toEqual(tree);
+    expect(tree[macRepair[0]!.task]).toBeNull(); // the lowest id went to the top level (ADR 086)
+    expect(await placesOf(phone)).toEqual(await placesOf(mac));
     expect(findCycles(new Map(Object.entries(tree) as [string, string | null][]))).toEqual([]);
     expect(tree[z]).toBe(x); // untouched subtree stays put
     expect((await queryTasks(mac.ctx, await mac.schema())).every((r) => r.depth !== null)).toBe(true);
+  });
+
+  it('[TREE-10] two loops, repaired on each replica on its own, converge to the same parents and keys (ADR 086)', async () => {
+    const [mac, phone] = await two();
+    const [a, b, c, d] = [await mac.task({ title: 'A' }), await mac.task({ title: 'B' }), await mac.task({ title: 'C' }), await mac.task({ title: 'D' })];
+    await sync.settled();
+    await sync.concurrently(async () => {
+      await inTx(mac.ctx, (tx) => moveTaskTx(tx, mac.ctx, a, b));
+      await inTx(mac.ctx, (tx) => moveTaskTx(tx, mac.ctx, c, d));
+      await inTx(phone.ctx, (tx) => moveTaskTx(tx, phone.ctx, b, a));
+      await inTx(phone.ctx, (tx) => moveTaskTx(tx, phone.ctx, d, c));
+    });
+    let macRepair: Awaited<ReturnType<typeof repairCycles>> = [];
+    let phoneRepair: typeof macRepair = [];
+    await sync.concurrently(async () => {
+      macRepair = await repairCycles(mac.ctx);
+      phoneRepair = await repairCycles(phone.ctx);
+    });
+    const moved = [[a, b].sort()[0], [c, d].sort()[0]].sort();
+    expect(macRepair.map((r) => r.task)).toEqual(moved);
+    expect(phoneRepair.map((r) => r.task)).toEqual(moved);
+    const places = await placesOf(mac);
+    expect(await placesOf(phone)).toEqual(places);
+    expect(moved.map((id) => places[id as string]?.[0])).toEqual([null, null]);
+    expect(findCycles(new Map(Object.entries(await parentsOf(mac)) as [string, string | null][]))).toEqual([]);
   });
 });

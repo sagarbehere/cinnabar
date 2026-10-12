@@ -10,16 +10,6 @@ export interface SqlQuery {
   params: readonly unknown[];
 }
 
-/** A value written to a column, with its hybrid-logical-clock timestamp (for history and sync). */
-export interface ColumnChange {
-  table: TableName;
-  id: string;
-  column: string;
-  value: SqlValue;
-  /** Sortable timestamp; later wins. */
-  ts: string;
-}
-
 export type TableName = 'task' | 'task_prop' | 'task_tag' | 'property_def' | 'view' | 'sidebar_group' | 'setting';
 
 export type MutationOp =
@@ -85,8 +75,6 @@ export interface StorageAdapter {
   readonly columns: StorageColumns;
   /** Applies all ops in one transaction: all persist or none do ([SYNC-02]). */
   mutate(ops: readonly MutationOp[]): Promise<MutationResult>;
-  /** Past values of one column, newest first, where the adapter keeps history ([TREE-09]). */
-  columnHistory?(table: TableName, id: string, column: string): Promise<ColumnChange[]>;
 }
 
 /** Local-only UI state (expanded rows, pane width, last view, theme override). Never synced ([DATA-13]). */

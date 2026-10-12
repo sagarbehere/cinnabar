@@ -2,8 +2,8 @@
 // a command ([CMD-02]).
 import {
   allProperties, APP_DISPLAY_NAME, formatValue, newPropertyNames, parseValue,
-  blankTaskRow, builtinViewId, listTrash, type TrashItem, CoreError, createContext, createDefaultRegistry, displayOutline, dropPreview, dropRuleProblems, dropRuleSamples, startAccount, matchingIds, newTaskRules, paletteTasks, viewCounts, entryPlacement, type EntryPlace, destinationsOf as taskDestinations, type Destination,
-  dropChangesText, formatKeys, isDropTarget, toastFor, type ToastWords, loadSchema, loadSidebarGroups, loadViews, maintenance, moveToTargets, previewTypeChange, propertyUsage, queryTasks, readQuickFilter, shortcutSheet,
+  blankTaskRow, builtinViewId, listTrash, type TrashItem, CoreError, createContext, createDefaultRegistry, displayOutline, dropPreview, dropRuleProblems, dropRuleSamples, startAccount, repairToast, type MaintenanceReport, matchingIds, newTaskRules, paletteTasks, viewCounts, entryPlacement, type EntryPlace, destinationsOf as taskDestinations, type Destination,
+  dropChangesText, formatKeys, isDropTarget, toastFor, loadSchema, loadSidebarGroups, loadViews, maintenance, moveToTargets, previewTypeChange, propertyUsage, queryTasks, readQuickFilter, shortcutSheet,
   tagUsage, UndoStack, viewBranch, viewNeedsRepair, viewProblems, viewsMentioningTag, weekStart,
   type TagUsage, type QuickValues, type RowEdit, localIsoDate, parseDateInput, ownValues,
   type Clock, type CommandContext, type CommandEvent, type Outline, type OutlineItem, type PropertyDef, type Schema, type UiActions,
@@ -28,6 +28,7 @@ import { problemReporter } from './errors';
 import { lingerTimers, statusChanged, type Linger } from './linger';
 import { commandJob, createRunner, StuckJobError, type CommandJob } from './runner';
 import { onRows, onTrashRow, onView, pinTarget, type Target } from './target';
+import { toastWordsFor } from './toast-words';
 
 export type PickerKind =
   | 'palette' | DateField | 'tags' | 'move' | 'property' | 'property-value'
@@ -69,7 +70,6 @@ export async function createAppStore(o: AppOptions) {
   const core = createContext({ storage: o.storage, device: o.device, clock: o.clock });
   const registry = createDefaultRegistry();
   const undo = new UndoStack();
-  await startAccount(core, { created: o.newAccount }); // ADR 083, ADR 057: seeds only a new account; repairs at start and after each change (`changes`), never in a refresh
   const builtinKeyOf = new Map(Object.keys(BUILTIN_STYLE).map((k) => [builtinViewId(core, k), k]));
 
   const schema = shallowRef<Schema | null>(null);
@@ -275,6 +275,8 @@ export async function createAppStore(o: AppOptions) {
 
   // [UI-72] ADR 060: an Undo toast records the undo history's version; it goes once the history moves on.
   const toasts = createToasts({ timers: windowTimers, version: () => undo.version, changed: (t) => (state.toast = t) });
+  const showRepairs = (r: MaintenanceReport) => { const text = repairToast(r); if (text) toasts.show(text); }; // [TREE-09] ADR 086: the repairing device says so
+  showRepairs(await startAccount(core, { created: o.newAccount })); // ADR 083, ADR 057: seeds only a new account; repairs at start and after each change (`changes`), never in a refresh
   // [UI-73] What a failed command or list load says (ADR 052); never silent.
   const { problemOf } = problemReporter({ titleOf: (id) => registry.get(id)?.title ?? id, log: (e) => console.error(e) });
   // ADR 053: everything that reads or changes list state runs in one serial queue, so a fast typist's
@@ -287,7 +289,7 @@ export async function createAppStore(o: AppOptions) {
   exposeQueueHold(post);
 
   // [SYNC-03] ADR 057: the storage's change signal is the one trigger for a refresh (`changes.ts`).
-  const changes = trackChanges({ post, refresh, maintenance: () => maintenance(core) });
+  const changes = trackChanges({ post, refresh, maintenance: async () => showRepairs(await maintenance(core)) });
   o.storage.onChange(changes.changed);
   watchToday(o.clock, () => post(refresh, 'Show the new day')); // [DATA-03] ADR 073: a new day refreshes everything that depends on it
 
@@ -403,12 +405,7 @@ export async function createAppStore(o: AppOptions) {
     post(() => (undo.version === version ? runNow('edit.undo', { target }) : undefined), 'Undo from the toast');
   }
 
-  /** How the toast's words show dates, task titles and option labels ([DROP-09], ADR 061). */
-  const toastWords = (): ToastWords => ({
-    formatDate: (d) => formatDayDate(d, state.today),
-    titleOf: (id) => schema.value?.filter.tasks?.titleOf(id),
-    labelOf: (field, value) => schema.value?.properties.find((p) => p.key === field)?.options.find((x) => x.id === value)?.label,
-  });
+  const toastWords = () => toastWordsFor(state.today, schema.value);
   /** What a command's events show: its toast, and the file for an export ([EXP-01]). */
   function showEvents(events: readonly CommandEvent[]) {
     const t = toastFor(events, toastWords());
