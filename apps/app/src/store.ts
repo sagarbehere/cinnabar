@@ -5,7 +5,7 @@ import {
   blankTaskRow, builtinViewId, listTrash, type TrashItem, CoreError, createContext, createDefaultRegistry, displayOutline, dropPreview, dropRuleProblems, dropRuleSamples, startAccount, repairToast, type MaintenanceReport, matchingIds, newTaskRules, paletteTasks, viewCounts, entryPlacement, type EntryPlace, destinationsOf as taskDestinations, type Destination,
   dropChangesText, formatKeys, isDropTarget, toastFor, loadSchema, loadSidebarGroups, loadViews, maintenance, moveToTargets, previewTypeChange, propertyUsage, queryTasks, readQuickFilter, shortcutSheet,
   tagUsage, UndoStack, viewBranch, viewNeedsRepair, viewProblems, viewsMentioningTag, weekStart,
-  type TagUsage, type QuickValues, type RowEdit, localIsoDate, parseDateInput, ownValues,
+  type TagUsage, type QuickValues, type RowEdit, localIsoDate, parseDateInput, ownValues, updatedByText,
   type Clock, type CommandContext, type CommandEvent, type Outline, type OutlineItem, type PropertyDef, type Schema, type UiActions,
   type View, type ViewInput, groupFieldOf, groupingOf,
 } from '@cinnabar/core';
@@ -1576,13 +1576,12 @@ export async function createAppStore(o: AppOptions) {
     const t = detailTask.value;
     const s = schema.value;
     if (!t || !s) return null;
-    const who = String(t.updated_by ?? '');
     return {
       task: {
         id: t.id, title: String(t.title), notes: (t.notes as string | null) ?? null, status: String(t.status), do_date: (t.do_date as string | null) ?? null,
         due_date: (t.due_date as string | null) ?? null, deadline: (t.deadline as string | null) ?? null, tags: (t.tags as string[]) ?? [],
         // [UI-05] the created date in the clock's zone
-        footer: `Created ${formatShortDate(localIsoDate(String(t.created_at), o.clock.timeZone), state.today)} · updated by ${who === 'hermes' ? 'Hermes' : who} ${formatAgo(String(t.updated_at), o.clock.now())}`,
+        footer: `Created ${formatShortDate(localIsoDate(String(t.created_at), o.clock.timeZone), state.today)} · ${updatedByText(String(t.updated_by ?? ''))} ${formatAgo(String(t.updated_at), o.clock.now())}`,
         // [UI-44] where inherited values come from
         inherited: Object.fromEntries(DATE_FIELDS.flatMap((f) => {
           const from = t[`${f}__from`] as string | null | undefined;

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { findCycles, repairCycles } from '../../packages/core/src/cycles';
+import { maintenance } from '../../packages/core/src/maintenance';
 import { queryTasks } from '../../packages/core/src/query';
 import { inTx, moveTaskTx, updateTaskTx } from '../../packages/core/src/tasks';
 import { readTask, storedRows, type TestCore } from '../../packages/core/src/testing';
@@ -77,10 +78,12 @@ describe('two replicas (the sync harness)', () => {
     let macRepair: Awaited<ReturnType<typeof repairCycles>> = [];
     let phoneRepair: typeof macRepair = [];
     await sync.concurrently(async () => {
-      macRepair = await repairCycles(mac.ctx);
-      phoneRepair = await repairCycles(phone.ctx);
+      macRepair = (await maintenance(mac.ctx)).cycles;
+      phoneRepair = (await maintenance(phone.ctx)).cycles;
     });
     expect(macRepair).toHaveLength(1);
+    // [DATA-09] both sign the repair alike, so the two writes agree (ADR 087)
+    for (const device of [mac, phone]) expect((await storedRows(device, 'task', { id: macRepair[0]!.task }))[0]!.updated_by).toBe('repair');
     expect(macRepair.map((r) => r.task)).toEqual(phoneRepair.map((r) => r.task));
 
     const tree = await parentsOf(mac);

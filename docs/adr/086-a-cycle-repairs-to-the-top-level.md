@@ -1,6 +1,6 @@
 # 086. A parent cycle is repaired by moving the lowest-id task to the top level, with a toast (R-47)
 
-- Status: accepted (by owner, 2026-10-01, in conversation: Q25 of `docs/reviews/2026-10-01-decisions.md`, its toast a separate yes; and 2026-10-12, in conversation: one toast naming every task a pass moved)
+- Status: accepted (by owner, 2026-10-01, in conversation: Q25 of `docs/reviews/2026-10-01-decisions.md`, its toast a separate yes; and 2026-10-12, in conversation: one toast naming every task a pass moved). Decision 5 amended by [ADR 087](087-invariants-under-sync.md): the repair is signed `repair`
 - Date: 2026-10-12
 - Amends: [TREE-09] (`docs/spec/hierarchy.md`)
 

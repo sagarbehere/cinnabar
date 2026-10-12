@@ -1,6 +1,7 @@
 // Repairs after any change, made here or synced (ADR 057; docs/architecture.md §4 rule 3): the one
 // place that writes without a user action. Each part checks first and writes only what needs repair,
 // deterministically, so every device computes the same result. Never called from a refresh.
+import { REPAIR_DEVICE } from './app-info';
 import type { CoreContext } from './context';
 import { cycleRepairText, repairCycles, type CycleRepair } from './cycles';
 import { retireOldBuiltinViews, seedNewAccount } from './views';
@@ -12,16 +13,48 @@ export interface MaintenanceReport {
   cycles: CycleRepair[];
 }
 
-/** Runs every repair; on clean data it writes nothing. */
-export async function maintenance(ctx: CoreContext): Promise<MaintenanceReport> {
-  const retiredViews = await retireOldBuiltinViews(ctx);
-  const cycles = await repairCycles(ctx);
-  return { retiredViews, cycles };
+/** Passes after which a repair is taken to be undoing another's work: the pass stops and logs it (ADR 087). */
+export const MAX_REPAIR_PASSES = 5;
+
+const NOTHING: MaintenanceReport = { retiredViews: 0, cycles: [] };
+const wrote = (r: MaintenanceReport) => r.retiredViews > 0 || r.cycles.length > 0;
+
+/**
+ * [DATA-09] The context every repair writes through: signed `repair`, so every device writes the same
+ * value and no repair can sign with this device by mistake (ADR 087, N2).
+ */
+export const repairContext = (ctx: CoreContext): CoreContext => ({ ...ctx, device: REPAIR_DEVICE });
+
+/** One pass of every repair, in order. */
+async function everyRepair(ctx: CoreContext): Promise<MaintenanceReport> {
+  return { retiredViews: await retireOldBuiltinViews(ctx), cycles: await repairCycles(ctx) };
 }
 
-/** What the device that made a pass's repairs tells the person, or null ([TREE-09], ADR 086). */
+/**
+ * Runs `pass` until it writes nothing, at most `MAX_REPAIR_PASSES` times, and adds up what it did. A
+ * repair can leave work for another (a moved task under a deleted parent), so one pass may not be enough;
+ * every repair shrinks what is left, so the cap is reached only by a bug, which is logged (ADR 087).
+ */
+export async function repeatPasses(ctx: CoreContext, pass: (ctx: CoreContext) => Promise<MaintenanceReport>): Promise<MaintenanceReport> {
+  let total = NOTHING;
+  for (let n = 0; n < MAX_REPAIR_PASSES; n++) {
+    const r = await pass(ctx);
+    if (!wrote(r)) return total;
+    total = { retiredViews: total.retiredViews + r.retiredViews, cycles: [...total.cycles, ...r.cycles] };
+  }
+  ctx.logger.warn(`Repairs still writing after ${MAX_REPAIR_PASSES} passes: one may be undoing another's work.`, total);
+  return total;
+}
+
+/** Runs every repair, signed `repair`, until there is nothing left to repair; on clean data it writes nothing. */
+export async function maintenance(ctx: CoreContext): Promise<MaintenanceReport> {
+  return repeatPasses(repairContext(ctx), everyRepair);
+}
+
+/** What the device that made the repairs tells the person: one sentence per kind, or null (ADR 086, ADR 087). */
 export function repairToast(report: MaintenanceReport): string | null {
-  return report.cycles.length ? cycleRepairText(report.cycles) : null;
+  const sentences = [report.cycles.length ? cycleRepairText(report.cycles) : null].filter((t) => t !== null);
+  return sentences.length ? sentences.join(' ') : null;
 }
 
 /**

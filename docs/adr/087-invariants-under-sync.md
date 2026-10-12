@@ -53,7 +53,13 @@ R-51 also names a type change racing a value write (a value of the old type stor
 
 ### What makes each rule true
 
-Written when the owner accepts, with the tests: every decision gets a core test (the repair on rows written as sync writes them, `storedRows`), a two-replica test in `tests/sync/` (both devices repair independently and converge), and a test that the repair writes nothing on clean data.
+Unit (a), built 2026-10-12:
+- *Signed `repair`:* `maintenance()` runs every repair through `repairContext(ctx)` (`packages/core/src/maintenance.ts`), whose `device` is `REPAIR_DEVICE` (`packages/core/src/app-info.ts`); the repairs write `updated_by: ctx.device`, so they can't sign with this device, and `repair-outside-maintenance` keeps every other caller out. Tests: `packages/core/src/maintenance.test.ts` (the stored row says `repair`), `tests/sync/convergence.test.ts` (two replicas repairing at once both sign it), `tests/e2e/sync-repair.spec.ts` (the footer).
+- *"fixed automatically":* `updatedByText(label)` (`packages/core/src/updated-by.ts`), the store's footer only calls it. Test: `packages/core/src/updated-by.test.ts`.
+- *One toast per pass:* `repairToast(report)` joins one sentence per kind (today only cycles). Test: `maintenance.test.ts`.
+- *Passes repeat until clean, at most 5, then a warning:* `repeatPasses(ctx, pass)` with `MAX_REPAIR_PASSES`. Tests: `maintenance.test.ts` (sums the passes; stops at the cap and logs).
+
+The other units, as they are built: every decision gets a core test (the repair on rows written as sync writes them, `storedRows`), a two-replica test in `tests/sync/` (both devices repair independently and converge), and a test that the repair writes nothing on clean data.
 
 ## Where this lives
 

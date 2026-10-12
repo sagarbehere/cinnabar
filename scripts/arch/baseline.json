@@ -49,12 +49,12 @@
     "packages/storage/src/evolu/sql-parts.ts": 1
   },
   "eslint/max-lines": {
-    "apps/app/src/store.ts": 894,
+    "apps/app/src/store.ts": 893,
     "packages/ui/src/components/TaskList.vue": 39,
     "packages/ui/src/components/ViewEditor.vue": 352
   },
   "eslint/max-lines-per-function": {
-    "apps/app/src/store.ts": 1207,
+    "apps/app/src/store.ts": 1206,
     "packages/core/src/commands/defaults.ts": 288,
     "packages/core/src/quick-entry.ts": 142,
     "packages/filter/src/compile.ts": 6,
@@ -76,9 +76,6 @@
     "tests/e2e/entry-placement.spec.ts": 1,
     "tests/e2e/layout.spec.ts": 1,
     "tests/e2e/selection-look.spec.ts": 1
-  },
-  "owner/literal-device-label": {
-    "apps/app/src/store.ts": 1
   },
   "owner/literal-key-glyph": {
     "packages/ui/src/components/Checkbox.vue": 1,

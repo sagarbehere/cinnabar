@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-12: ADR 087 unit (a), repairs signed `repair`
+
+- **Issue:** the cycle repair signed its write with the repairing device, so two devices repairing at once wrote different `updated_by` values (N2), and the footer's words for a label were a literal `'hermes'` test in the store. The two-replica test called `repairCycles` directly, so it could not have seen how `maintenance()` signs; it now repairs through `maintenance()` and fails without the signing (checked, with the unit and end-to-end tests).
+  - **Class:** a test reaching past the entry point the app uses (`maintenance()`) to a part of it, so a rule the entry point adds is never tested (the ADR 080 unit a entry's class, for repairs); and wording a spec defines, kept in the store (R-13's).
+  - **Guidance change:** every repair writes through `repairContext(ctx)`; `updatedByText` in core. Habit: a sync test of a repair goes through `maintenance()`, as the app does; only a test of the repair's own rule calls the part.
+- **Commit:** this unit's commit (ADR 087 unit a).
+
 ## 2026-10-12: R-55, the id formulas in one place
 
 - **Issue:** the four deterministic id formulas lived in three modules, a fifth (the seed's) in `seed/build.ts`, and two tests spelt formulas out by hand, so nothing showed that a formula is permanent, and a test of one compared it with its own copy. Under sync a changed formula splits one row into two across devices.

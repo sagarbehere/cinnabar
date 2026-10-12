@@ -6,7 +6,6 @@ import { settingId } from './ids';
 import { notDeleted } from './lifecycle';
 import type { Tx } from './tx';
 
-
 export async function getSetting<T>(ctx: CoreContext, key: string): Promise<T | undefined> {
   const [row] = await ctx.storage.query<{ value: string | null }>({
     sql: `SELECT value FROM setting WHERE id = ? AND ${notDeleted()}`,

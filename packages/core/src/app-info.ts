@@ -16,3 +16,5 @@ export const AGENT_SYSTEM_USER = 'cinnabar-agent';
 
 /** The device label of the Hermes agent (Phase 4), reserved for it (Q31; R-53 adds the rest). */
 export const AGENT_DEVICE = 'hermes';
+/** [DATA-09] The label every repair signs with, the same on every device (ADR 087, N2); no device takes it (R-53). */
+export const REPAIR_DEVICE = 'repair';

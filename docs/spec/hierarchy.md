@@ -26,7 +26,7 @@ Tasks nest to arbitrary depth through `parent_id`. A task and everything under i
 Concurrent reparenting on two devices can produce a cycle that neither device created alone.
 
 - **[TREE-08]** On read, the recursive CTE detects cycles (depth cap plus visited set) and never loops or errors.
-- **[TREE-09]** A detected cycle is repaired deterministically: the task with the lowest id in the cycle is moved to the top level, last, and nothing else about it changes; several cycles are repaired in the order of those ids. A warning is logged, and a toast on the device that made the repair says so: "Moved “Plan trip” to the top level to fix a conflict between devices.", or for several, "Moved 2 tasks to the top level to fix conflicts between devices: “Plan trip”, “Pack”." (ADR 086)
+- **[TREE-09]** A detected cycle is repaired deterministically: the task with the lowest id in the cycle is moved to the top level, last, and nothing else about it changes (the write is signed `repair`, [DATA-09]); several cycles are repaired in the order of those ids. A warning is logged, and a toast on the device that made the repair says so: "Moved “Plan trip” to the top level to fix a conflict between devices.", or for several, "Moved 2 tasks to the top level to fix conflicts between devices: “Plan trip”, “Pack”." (ADR 086)
 - **[TREE-10]** Two replicas that concurrently reparent into a cycle converge, after sync and repair, to the same acyclic tree.
 
 ## Completing

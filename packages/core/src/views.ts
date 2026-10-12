@@ -85,7 +85,6 @@ export const BUILTIN_VIEWS: readonly Seed[] = [
 
 ];
 
-
 export function seedFilter(seed: Pick<Seed, 'key' | 'filter'>): Filter {
   const r = parseFilter(seed.filter, { properties: [] });
   if (!r.ok) throw new Error(`built-in view ${seed.key}: ${r.error.message}`);
