@@ -5,7 +5,8 @@ import { settingId } from '../ids';
 import { inTx } from '../tasks';
 import { createTestCore, liveTasks, storedRows } from '../testing';
 import { importData } from './import';
-import { createProperty } from './properties';
+import { changePropertyType, createProperty } from './properties';
+import { setInherited, setWeekStart } from './settings';
 import { createSidebarGroup, createView } from './views';
 import { refusalText } from './import-checks';
 
@@ -44,6 +45,11 @@ describe('an import goes through core’s checks ([EXP-09])', () => {
     ['a view with no name', (f) => void ((f.tables.view as Row[]).find((r) => r.name === 'Work')!.name = ''), 'View “”: A view needs a name.'],
     ['a view whose filter isn’t JSON', (f) => void ((f.tables.view as Row[]).find((r) => r.name === 'Work')!.filter = '{'), 'View “Work”: Its filter isn’t readable.'],
     ['a sidebar group with no name', (f) => void (first(f, 'sidebar_group').name = ' '), 'Sidebar group “ ”: A group needs a name.'],
+    ['[DATA-10] a do time that isn’t one', (f) => void (first(f, 'task').do_time = '25:00'), 'Task “Plan trip”: The do time needs a time (HH:MM).'],
+    ['[DATA-31] an inherited field that isn’t yes or no', (f) => void (f.tables.setting as Row[]).push({ id: 'i1', key: 'inherited:do_date', value: JSON.stringify('often'), isDeleted: 0 }), 'Setting “inherited:do_date”: Whether do_date is inherited is yes or no.'],
+    ['[DATA-40] an option row that names no option', (f) => void (f.tables.task_option as Row[]).push({ id: 'o1', task_id: String(first(f, 'task').id), property_id: 'p', option_id: null, isDeleted: 0 }), 'An option on “Plan trip”: It names no option.'],
+    ['a property whose options aren’t readable', (f) => void (first(f, 'property_def').options = '[{'), 'Property “Est”: Its options isn’t readable.'],
+    ['[VIEW-07] a view that isn’t a list', (f) => void ((f.tables.view as Row[]).find((r) => r.name === 'Work')!.layout = 'board'), 'View “Work”: Only the list layout is available for now; board and calendar come later.'],
   ];
   for (const [name, edit, problem] of CASES) {
     it(`[EXP-09] refuses ${name}, naming it, and imports nothing`, async () => {
@@ -77,9 +83,31 @@ describe('an import goes through core’s checks ([EXP-09])', () => {
     expect((await liveTasks(target)).map((r) => r.title)).toEqual(['Plan trip']);
   });
 
+  it('[EXP-09] a setting no reader knows goes through: a field a later version lets inherit', async () => {
+    const f = await file();
+    (f.tables.setting as Row[]).push({ id: 'i2', key: 'inherited:mood', value: 'true', isDeleted: 0 });
+    const { result } = await importing(f);
+    await expect(result).resolves.toBeDefined();
+  });
+
   it('[EXP-09] the message counts the problems, names the first three, and says nothing was imported', () => {
     expect(refusalText(['A.', 'B.', 'C.', 'D.', 'E.'])).toBe('This file can’t be imported: it has 5 problems. A. B. C. And 2 more problems. Nothing was imported.');
     expect(refusalText(['A.'])).toBe('This file can’t be imported: it has 1 problem. A. Nothing was imported.');
+  });
+});
+
+describe('the writes refuse what the import refuses', () => {
+  it('[PROP-08] a type change to a type no reader knows is refused', async () => {
+    const t = createTestCore();
+    let id = '';
+    await inTx(t.ctx, async (tx) => void (id = await createProperty(tx, t.ctx, await t.schema(), { key: 'x', name: 'X', type: 'text' })));
+    await expect(inTx(t.ctx, async (tx) => void (await changePropertyType(tx, t.ctx, await t.schema(), { id, type: 'banana' as 'text', convert: true })))).rejects.toThrow('“banana” isn’t a property type.');
+  });
+
+  it('[DATA-31] a field that can’t be inherited, and a week start out of range, are refused', async () => {
+    const t = createTestCore();
+    await expect(inTx(t.ctx, (tx) => setInherited(tx, t.ctx, { field: 'title', inherited: true }))).rejects.toThrow('title can’t be inherited.');
+    await expect(inTx(t.ctx, (tx) => setWeekStart(tx, t.ctx, { day: 9 }))).rejects.toThrow('Week start is a day from 1 (Monday) to 7 (Sunday).');
   });
 });
 
