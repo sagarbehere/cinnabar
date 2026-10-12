@@ -19,7 +19,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, hostname } from 'node:os';
 import { join } from 'node:path';
-import { lastReport, lastReviewDate, openFindings, reportNames, reviewReminder } from './arch/periodic';
+import { periodicReview } from './arch/periodic';
 import { git } from './lib/git';
 import { REPORT_DAYS } from './lib/stats';
 import { checkEscapes, flakyTests, fullRunPlan, fullRunSteps, notStartedNote, passedFullRuns, fullRunFailures, slowerTests, withoutBrowserSteps } from './test-impact/analysis';
@@ -134,7 +134,6 @@ if (!browserProblem) {
   const cost = traceCost(traces);
   if (cost.files) console.log(`verify:commit: WebKit traces: ${cost.files} recorded, ${(cost.bytes / 1e6).toFixed(0)} MB`);
 }
-const report = lastReport(here);
-const reviewDue = reviewReminder(lastReviewDate(reportNames(here)), new Date().toISOString().slice(0, 10), report ? openFindings(report) : 0);
+const reviewDue = periodicReview(here, new Date().toISOString().slice(0, 10)).reminder;
 if (reviewDue) console.log(`verify:commit: REVIEW DUE: ${reviewDue}`);
 process.exit(passed ? 0 : 1);

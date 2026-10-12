@@ -339,7 +339,7 @@ describe('docs/architecture.md, the ownership map (ADR 046)', () => {
 });
 
 describe('periodic architecture reviews (ADR 046)', async () => {
-  const { daysBetween, lastReport, lastReviewDate, openFindings, phaseExitProblem, reviewReminder } = await import('./periodic');
+  const { daysBetween, lastReport, lastReviewDate, openFindings, periodicReview, phaseExitProblem, reviewReminder } = await import('./periodic');
 
   it('lets a phase end only after a review dated on or after the day it began', () => {
     expect(phaseExitProblem('2026-10-01', '2026-10-01')).toBeNull();
@@ -351,9 +351,9 @@ describe('periodic architecture reviews (ADR 046)', async () => {
     expect(lastReviewDate(['prompt.md', '2026-09-20-architecture-review.md', '2026-10-01-architecture-review.md', '2026-10-01-decisions.md'])).toBe('2026-10-01');
     expect(lastReviewDate(['prompt.md'])).toBeNull();
     expect(daysBetween('2026-10-01', '2026-10-08')).toBe(7);
-    expect(reviewReminder('2026-10-01', '2026-10-07')).toBeNull();
-    expect(reviewReminder('2026-10-01', '2026-10-08')).toMatch(/7 days ago/);
-    expect(reviewReminder(null, '2026-10-08')).toMatch(/no architecture review/);
+    expect(reviewReminder('2026-10-01', '2026-10-07', 0)).toBeNull();
+    expect(reviewReminder('2026-10-01', '2026-10-08', 0)).toMatch(/7 days ago/);
+    expect(reviewReminder(null, '2026-10-08', 0)).toMatch(/no architecture review/);
   });
 
   it('stays quiet while the last review still has open findings, and counts them from their Status lines (ADR 065)', () => {
@@ -379,6 +379,20 @@ describe('periodic architecture reviews (ADR 046)', async () => {
     writeFileSync(join(repo, 'docs/reviews/2026-10-01-architecture-review.md'), 'new');
     writeFileSync(join(repo, 'docs/reviews/2026-10-01-decisions.md'), 'not a report');
     expect(lastReport(repo)).toBe('new');
+  });
+
+  it('both reports read the open findings from the newest report: paused, then due once they are done (ADR 065)', async () => {
+    const { mkdirSync, mkdtempSync, writeFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const { tmpdir } = await import('node:os');
+    const repo = mkdtempSync(join(tmpdir(), 'reviews-'));
+    mkdirSync(join(repo, 'docs/reviews'), { recursive: true });
+    const file = join(repo, 'docs/reviews/2026-10-01-architecture-review.md');
+    writeFileSync(file, ['#### R-01 One', '- **Status:** done.', '#### R-02 Two', '- **Status:** in progress.'].join('\n'));
+    expect(periodicReview(repo, '2026-10-12')).toEqual({ reminder: null, line: 'paused while the 2026-10-01 review has open findings: 1 (ADR 065)' });
+    writeFileSync(file, ['#### R-01 One', '- **Status:** done.', '#### R-02 Two', '- **Status:** done.'].join('\n'));
+    expect(periodicReview(repo, '2026-10-12').reminder).toMatch(/11 days ago/);
+    expect(periodicReview(repo, '2026-10-05')).toEqual({ reminder: null, line: 'last on 2026-10-01, not due yet' });
   });
 });
 

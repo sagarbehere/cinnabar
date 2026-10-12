@@ -9,6 +9,22 @@ import { acquireFullRunLock, FULL_RUN_PID_ENV, holder, lockState, releaseIfMine,
 const lock = (pid: number, startedAt = new Date().toISOString()) => JSON.stringify({ pid, commit: 'abc1234def', startedAt });
 /** A lock file as read, written just now. */
 const read = (text: string, writtenAt = Date.now()) => ({ text, writtenAt });
+/**
+ * A fake sleep that counts its calls, runs `then` each time, and throws past `limit`. An instant sleep
+ * never yields to the event loop, so a wait that never ends would spin its worker for good: Vitest's
+ * timeout can't fire, and killing the run leaves the worker behind (it loaded every full run for hours).
+ */
+const fakeSleep = (then: () => void = () => undefined, limit = 10) => {
+  const s = {
+    calls: 0,
+    sleep: async () => {
+      s.calls++;
+      if (s.calls > limit) throw new Error(`slept ${limit} times: this wait would never end`);
+      then();
+    },
+  };
+  return s;
+};
 
 describe('the lock between the test tiers (ADR 065)', () => {
   it('names a running full run; none, a broken file, or a process that is gone (a crashed run) hold nothing', () => {
@@ -24,32 +40,30 @@ describe('the lock between the test tiers (ADR 065)', () => {
 
   it('waits while the full run holds the lock, says so once, and goes on when it ends', async () => {
     const reads = [read(lock(42)), read(lock(42)), null];
-    let slept = 0;
-    await waitForFullRun('verify:fast', { read: () => reads.shift() ?? null, alive: () => true, sleep: async () => void slept++ });
-    expect(slept).toBe(2);
+    const s = fakeSleep();
+    await waitForFullRun('verify:fast', { read: () => reads.shift() ?? null, alive: () => true, sleep: s.sleep });
+    expect(s.calls).toBe(2);
   });
 
   it('does not wait for itself, or for a lock left by a run that crashed', async () => {
-    let slept = 0;
-    const sleep = async () => void slept++;
-    await waitForFullRun('verify:commit', { read: () => read(lock(process.pid)), alive: () => true, sleep });
-    await waitForFullRun('verify:fast', { read: () => read(lock(42)), alive: () => false, sleep });
-    expect(slept).toBe(0);
+    const s = fakeSleep();
+    await waitForFullRun('verify:commit', { read: () => read(lock(process.pid)), alive: () => true, sleep: s.sleep });
+    await waitForFullRun('verify:fast', { read: () => read(lock(42)), alive: () => false, sleep: s.sleep });
+    expect(s.calls).toBe(0);
   });
 });
 
 describe('checks started by hand wait for the full run too (ADR 085)', () => {
   it('a step the full run started goes on; anything else waits, and a variable naming another run exempts nothing', async () => {
-    let slept = 0;
-    const sleep = async () => void slept++;
+    const s = fakeSleep();
     const held = () => {
       const reads = [read(lock(42)), null]; // held once, then free: code that doesn't know the exemption waits once instead of forever
       return () => reads.shift() ?? null;
     };
-    await waitForFullRun('test', { read: held(), alive: () => true, sleep, exempt: '42' });
-    expect(slept).toBe(0);
-    await waitForFullRun('test', { read: held(), alive: () => true, sleep, exempt: '41' });
-    expect(slept).toBe(1);
+    await waitForFullRun('test', { read: held(), alive: () => true, sleep: s.sleep, exempt: '42' });
+    expect(s.calls).toBe(0);
+    await waitForFullRun('test', { read: held(), alive: () => true, sleep: s.sleep, exempt: '41' });
+    expect(s.calls).toBe(1);
   });
 
   it('npm test, typecheck and arch:check start by waiting', () => {
@@ -93,13 +107,9 @@ describe('taking the lock (ADR 065)', () => {
 
   it('waits while another full run holds it, then takes it', async () => {
     writeFileSync(file(), lock(42));
-    let waited = 0;
-    const sleep = async () => {
-      waited++;
-      rmSync(file()); // the other run ends and drops its lock
-    };
-    await acquireFullRunLock('abc1234def', { sleep, alive: () => true });
-    expect(waited).toBe(1);
+    const s = fakeSleep(() => rmSync(file())); // the other run ends and drops its lock
+    await acquireFullRunLock('abc1234def', { sleep: s.sleep, alive: () => true });
+    expect(s.calls).toBe(1);
     expect(existsSync(file()) && mine()).toBe(process.pid);
   });
 
@@ -107,13 +117,9 @@ describe('taking the lock (ADR 065)', () => {
     writeFileSync(file(), '{"pid": 4');
     expect(lockState(read('{"pid": 4'), () => true).state).toBe('unreadable');
     expect(lockState(read('', Date.now() - 11_000), () => true).state).toBe('stale'); // review 3 F1: a run killed while writing it
-    let polls = 0;
-    const sleep = async () => {
-      polls++;
-      rmSync(file());
-    };
-    await acquireFullRunLock('abc1234def', { sleep, alive: () => true });
-    expect(polls).toBe(1);
+    const s = fakeSleep(() => rmSync(file()));
+    await acquireFullRunLock('abc1234def', { sleep: s.sleep, alive: () => true });
+    expect(s.calls).toBe(1);
     expect(mine()).toBe(process.pid);
   });
 
@@ -130,7 +136,7 @@ describe('taking the lock (ADR 065)', () => {
     writeFileSync(file(), '');
     const old = new Date(Date.now() - 60_000);
     utimesSync(file(), old, old);
-    await acquireFullRunLock('abc1234def', { alive: () => true, sleep: async () => undefined });
+    await acquireFullRunLock('abc1234def', { alive: () => true, sleep: fakeSleep().sleep });
     expect(mine()).toBe(process.pid);
   });
 });

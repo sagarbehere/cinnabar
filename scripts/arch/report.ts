@@ -9,7 +9,7 @@ import { daysBefore, median, REPORT_DAYS } from '../lib/stats';
 import { describe, total, type Counts } from './baseline';
 import { exceptionsOnly } from './collect';
 import { readReviewLog } from '../review/store';
-import { lastReviewDate, reportNames, reviewReminder } from './periodic';
+import { periodicReview } from './periodic';
 
 /** The baseline's total at each commit that changed it, oldest first. */
 function history(repo: string): { date: string; total: number }[] {
@@ -40,7 +40,6 @@ export function architectureReport(repo: string, today: string): string[] {
   for (const e of exceptionsOnly(repo)) byRule.set(e.rule, (byRule.get(e.rule) ?? 0) + 1);
   lines.push(`  reasoned exceptions: ${byRule.size ? [...byRule].sort().map(([r, n]) => `${r} ${n}${n >= 3 ? ' (rule may be wrong)' : ''}`).join(', ') : 'none'}`);
   lines.push(...reviewLines(today));
-  const reminder = reviewReminder(lastReviewDate(reportNames(repo)), today);
-  lines.push(`  periodic review: ${reminder ?? `last on ${lastReviewDate(reportNames(repo))}, not due yet`}`);
+  lines.push(`  periodic review: ${periodicReview(repo, today).line}`);
   return lines;
 }
