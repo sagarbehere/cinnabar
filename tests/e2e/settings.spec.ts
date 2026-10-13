@@ -19,6 +19,23 @@ async function propertiesWithoutEstimate(page: Page) {
   return { list, edit };
 }
 
+test.describe('Settings → Properties, changed on another device', () => {
+  // R-11: the selected property's usage and an open type-change question are reloaded by the refresh (ADR 057).
+  test('[PROP-09] [PROP-11] the usage and the conversion question follow a value removed elsewhere', async ({ app: page }) => {
+    await page.keyboard.press(`${mod}+,`);
+    const settings = page.getByRole('region', { name: 'Settings' });
+    await settings.getByRole('button', { name: 'Properties' }).click();
+    await settings.getByRole('navigation', { name: 'Properties' }).getByRole('button', { name: /Energy/ }).click();
+    const edit = settings.getByRole('region', { name: 'Edit property' });
+    await expect(edit).toContainText('Set on 3 tasks');
+    await edit.getByRole('combobox', { name: 'Type' }).selectOption('number');
+    await expect(edit.getByRole('alert')).toContainText('Converting 3 values to Number');
+    await syncedChange(page, { value: { title: 'Clean up photo library', property: 'energy' }, values: { isDeleted: 1 } });
+    await expect(edit).toContainText('Set on 2 tasks');
+    await expect(edit.getByRole('alert')).toContainText('Converting 2 values to Number');
+  });
+});
+
 test.describe('settings', () => {
   test('[UI-22] week start and theme', async ({ app: page }) => {
     await page.keyboard.press(`${mod}+,`);

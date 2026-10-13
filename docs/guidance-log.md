@@ -17,6 +17,14 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-13: R-11 (b2), the same class in the pickers and Settings → Properties
+
+- **Issue:** found by searching R-11 (b)'s class: the palette's and Move to…'s lists and Settings → Properties' usage and type-change question were loaded on opening (and the properties' again by each command's `after`), never by the refresh; a synced rename or a value removed elsewhere stayed wrong while they were open. The new tests fail with each reload removed. Writing the Move to… test, I first used a done task, which Move to… never lists (only open tasks): read what a list includes before choosing test data.
+  - **Class:** R-11's (data a screen shows, held as a copy the refresh doesn't reach), and ADR 057's "Not": a reload in a command's `after`.
+  - **Also found, not fixed here:** Settings → Properties selects a property by its key (`state.settings.selectedKey`), so a rename of the selected property on another device leaves nothing selected (it did before this change too). §4 rule 5's class (identity by a value that can change, not an id); searched: Settings → Views selects by id, Settings → Tags by the tag, which is its identity. Raised with the owner as its own small unit.
+  - **Guidance change:** `docs/architecture.md` §1 "Refreshing" names `loadPickerLists` and `property-settings.ts`'s `reload`, and says a command's `after` only selects.
+- **Commit:** this unit's commit (R-11 b2).
+
 ## 2026-10-13: R-11 (b), four copies of the tag list, none reloaded by the refresh
 
 - **Issue:** the store loaded the tag names into `state.tags` in three places (the entry row, the row editor, the tag pickers, each on opening) and Settings → Tags kept its own `state.settings.tags`; only the last was reloaded by the refresh. A tag removed or added on another device stayed (or stayed missing) in open completion lists and pickers until they reopened; the tag picker merged the selected tasks' own tags into its list, which papered over a stale copy for those tasks only. The two new tests in `tests/e2e/tags.spec.ts` fail on the old store, and each condition of `showsTags` was removed once to see its case fail.

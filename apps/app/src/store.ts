@@ -1,12 +1,12 @@
 // App state: wires core, storage and the UI. Components render it; every change goes through
 // a command ([CMD-02]).
 import {
-  allProperties, APP_DISPLAY_NAME, formatValue, newPropertyNames, parseValue,
+  allProperties, APP_DISPLAY_NAME, formatValue, parseValue,
   blankTaskRow, builtinViewId, listTrash, type TrashItem, CoreError, createContext, createDefaultRegistry, displayOutline, dropPreview, dropRuleProblems, dropRuleSamples, startAccount, repairToast, type MaintenanceReport, matchingIds, newTaskRules, paletteTasks, viewCounts, entryPlacement, type EntryPlace, destinationsOf as taskDestinations, type Destination,
-  addedToText, branchStatusText, deleteTasksTitle, destinationText, dropPreviewText, quickFilterNote, taskCountText, formatKeys, isDropTarget, toastFor, loadSchema, loadSidebarGroups, loadViews, maintenance, moveToTargets, previewTypeChange, propertyUsage, queryTasks, readQuickFilter, shortcutSheet,
+  addedToText, branchStatusText, deleteTasksTitle, destinationText, dropPreviewText, quickFilterNote, taskCountText, formatKeys, isDropTarget, toastFor, loadSchema, loadSidebarGroups, loadViews, maintenance, moveToTargets, queryTasks, readQuickFilter, shortcutSheet,
   UndoStack, viewBranch, viewNeedsRepair, viewProblems,
   type TagUsage, type QuickValues, type RowEdit, localIsoDate, renameDevice, parseDateInput, ownValues, updatedByText, namesUnknownOption,
-  type Clock, type CommandContext, type CommandEvent, type Outline, type OutlineItem, type PropertyDef, type Schema, type UiActions,
+  type Clock, type CommandContext, type CommandEvent, type Outline, type OutlineItem, type Schema, type UiActions,
   type View, type ViewInput, groupFieldOf, groupingOf, jumpNumber, SAVED_VIEWS, sidebarOrder, viewPlaceText, viewSections,
 } from '@cinnabar/core';
 import {
@@ -21,6 +21,7 @@ import {
 } from '@cinnabar/ui';
 import { computed, reactive, shallowRef, watch } from 'vue';
 import { trackChanges } from './changes';
+import { propertySettings } from './property-settings';
 import { showsTags, tagList } from './tag-list';
 import { watchToday } from './today';
 import { exposeQueueHold } from './dev';
@@ -226,7 +227,9 @@ export async function createAppStore(o: AppOptions) {
 
   /** ADR 057: what the open screen shows beyond the list, as a step of the one refresh. */
   async function reloadScreen() {
+    if (state.picker) await loadPickerLists(state.picker.kind, state.picker.target);
     if (showsTags(state)) await loadTags(); // R-11
+    if (state.screen === 'settings' && state.settings.section === 'properties') await propertyPanel.reload(); // R-11
   }
   const tagNames = computed(() => state.tags.map((u) => u.tag));
 
@@ -846,18 +849,16 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- pickers
 
+  /** R-11 The tasks and views a picker lists ([CMD-31], [CMD-11]): loaded when it opens and by the refresh while it's open (ADR 057). */
+  async function loadPickerLists(kind: PickerKind, target: Target) {
+    if (kind === 'palette') state.pickerTasks = await paletteTasks(core);
+    else if (kind === 'move') ({ tasks: state.pickerTasks, views: state.pickerViews } = await moveToTargets(context(target)));
+  }
+
   /** Opens a picker for a target: what is picked acts on it (ADR 055). */
   async function openPicker(kind: PickerKind, target: Target, how: { key?: string; command?: string | undefined } = {}) {
-    const ctx = context(target);
-    if (kind === 'palette') {
-      state.pickerTasks = await paletteTasks(core);
-    } else if (kind === 'move') {
-      const targets = await moveToTargets(ctx);
-      state.pickerTasks = targets.tasks;
-      state.pickerViews = targets.views;
-    } else if (kind === 'tags' || kind === 'show-tag') {
-      await loadTags(); // [CMD-34] [CMD-35]
-    }
+    await loadPickerLists(kind, target);
+    if (kind === 'tags' || kind === 'show-tag') await loadTags(); // [CMD-34] [CMD-35]
     state.picker = { kind, target, ...(how.key ? { key: how.key } : {}), ...(how.command ? { command: how.command } : {}) };
   }
 
@@ -1341,7 +1342,7 @@ export async function createAppStore(o: AppOptions) {
     state.editor = null;
     state.settings.section = section;
     state.screen = 'settings';
-    if (section === 'properties' && !state.settings.selectedKey) await afterPropertyChange(null); // the first
+    if (section === 'properties' && !state.settings.selectedKey) await propertyPanel.afterChange(null); // the first
     if (section === 'tags') {
       state.settings.tagError = null;
       await loadTags();
@@ -1353,26 +1354,6 @@ export async function createAppStore(o: AppOptions) {
 
   async function settingsSection(section: SettingsSection) {
     await openSettings(section);
-  }
-
-  async function selectProperty(key: string) {
-    const s = schema.value;
-    const p = s && allProperties(s).find((x) => x.key === key);
-    if (!s || !p) return;
-    state.settings.selectedKey = key;
-    state.settings.preview = null;
-    state.settings.keyError = null;
-    state.settings.keyConfirm = null;
-    const usage = await propertyUsage(core, s, key);
-    state.settings.usage = { tasks: usage.tasks, views: usage.views.map((v) => v.name), optionCounts: usage.optionCounts };
-  }
-
-  /** Re-reads the selected property after a change (its key may have changed). */
-  async function afterPropertyChange(key: string | null) {
-    const all = schema.value ? allProperties(schema.value) : [];
-    const next = key && all.some((p) => p.key === key) ? key : (all[0]?.key ?? null);
-    state.settings.selectedKey = null;
-    if (next) await selectProperty(next);
   }
 
   // ---------------------------------------------------------------- quick filter ([UI-59], ADR 030)
@@ -1446,26 +1427,11 @@ export async function createAppStore(o: AppOptions) {
     remove: (id: string) => runOnView(id, 'view.delete'),
   };
 
+  /** [PROP-03] [PROP-04] Settings → Properties. */
+  const propertyPanel = propertySettings({ core, settings: state.settings, schema: () => schema.value, run, runThen });
+
   const settingsActions = {
-    create: async () => {
-      if (!schema.value) return;
-      const { key, name } = await newPropertyNames(core, schema.value); // [PROP-24] a key no view uses
-      await runThen('property.create', { key, name, type: 'text' }, { after: () => afterPropertyChange(key) });
-    },
-    update: (key: string, edit: { name?: string; options?: { id?: string; label: string; color?: string }[]; showAsChip?: boolean }) =>
-      runThen('property.update', { key, edit }, { after: () => afterPropertyChange(key) }),
-    rename: (key: string, newKey: string, confirmed = false) => {
-      state.settings.keyConfirm = null;
-      return runThen('property.rename', { key, newKey, confirmed }, {
-      field: (problem) => (state.settings.keyError = problem), after: () => (state.settings.keyConfirm ? undefined : afterPropertyChange(newKey)), // [PROP-24] asked first: nothing changed yet
-      });
-    },
-    cancelKeyTakeover: () => void (state.settings.keyConfirm = null),
-    previewType: async (key: string, type: string) => {
-      state.settings.preview = schema.value ? await previewTypeChange(core, schema.value, key, type as PropertyDef['type']) : null;
-    },
-    changeType: (key: string, type: string, convert: boolean) => runThen('property.changeType', { key, type, convert }, { after: () => afterPropertyChange(key) }),
-    remove: (key: string) => runThen('property.delete', { key }, { after: () => afterPropertyChange(null) }),
+    ...propertyPanel.actions,
     setInherited: async (field: string, inherited: boolean) => {
       await run('settings.setInherited', { field, inherited }); // [PROP-17]
     },
@@ -1560,7 +1526,7 @@ export async function createAppStore(o: AppOptions) {
     selectView, saveRowEdit, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews, weekStart: weekStartNow, viewActions, tagActions, quick, countText, bulk, entry, entryRow, quickEntry, onPick, pickField, isEditing, undoFromToast, toastHold: toasts.hold, platform: o.platform,
     justShifted, answerAsk, viewNotice, openViewEditor, editorChange, openFromSidebar, editorLeave, saveView, closeScreen, openSettings, openTrash, openHelp, trashRows, trashActions, settingsSection, settingsActions,
     // Clicks in Settings' lists are queued (ADR 055): a pending rename's or delete's follow-up can't override them.
-    selectProperty: (key: string) => post(() => selectProperty(key), 'Select a property'),
+    selectProperty: (key: string) => post(() => propertyPanel.select(key), 'Select a property'),
     selectSettingsView: (id: string) => post(() => void (state.settings.selectedViewId = id), 'Select a view'),
     editableProperties, builtinInherited, shortcutGroups, keyOf, lingerMs, dragView,
     startDrag: (id: string, x: number, y: number) => startDrag(drag, id, x, y),

@@ -91,7 +91,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
-- A tag added or removed on another device now shows at once in whatever lists tags while it is open: the tag picker, "Show tag…", Settings → Tags, and the completion of `#` in the entry row and the row editor. Before, the picker and completion kept the old list until they were opened again.
+- A tag added or removed on another device now shows at once in whatever lists tags while it is open: the tag picker, "Show tag…", Settings → Tags, and the completion of `#` in the entry row and the row editor. Before, the picker and completion kept the old list until they were opened again. The same holds for the tasks in an open ⌘K palette or Move to…, and for Settings → Properties' "Set on N tasks" and its conversion question.
 - The view editor's live preview said "1 tasks" when one task matched; it now says "1 task".
 - Typing raw SQL that SQLite can't run into a view's filter (`sql:"title = 1 +"`) could stop the app from saving anything more until it was restarted, with no warning. Such SQL is now refused as you type, with what to write instead, and a view that holds some (from another device or an import) is marked as needing repair and never run (ADR 094).
 - Merging an export could remove a tag, value or setting you had added again after undoing it: the merge took the row for one whose creation was undone, and wrote the file's older version over it (ADR 089).

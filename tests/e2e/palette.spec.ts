@@ -1,7 +1,9 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
+import { syncedChange } from './support/device';
 import { pickerOpen } from './support/entry';
 import { mod } from './support/keys';
+import { row } from './support/rows';
 import { shownKeys } from './support/shown-keys';
 
 const k = (keys: string) => shownKeys(keys);
@@ -51,5 +53,30 @@ test.describe('command palette', () => {
     await expect(option(page, /^Someday/)).toHaveAttribute('data-highlighted', '');
     await page.keyboard.press('Enter');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Someday/);
+  });
+});
+
+test.describe('a picker’s tasks changed on another device', () => {
+  // R-11: what a picker lists is reloaded by the refresh while it's open (ADR 057).
+  test('[CMD-31] the palette shows a task renamed elsewhere while it is open', async ({ app: page }) => {
+    await openPalette(page);
+    await page.keyboard.type('dentist');
+    await expect(option(page, /^Book dentist/)).toBeVisible();
+    await syncedChange(page, { values: { title: 'Book the dentist again' } });
+    await expect(option(page, /^Book the dentist again/)).toBeVisible();
+    await expect(option(page, /^Book dentist/)).toHaveCount(0);
+    await expect(page.getByRole('combobox', { name: 'Command palette' })).toHaveValue('dentist'); // [UI-53]
+  });
+
+  test('[CMD-11] "Move to…" shows a task renamed elsewhere while it is open', async ({ app: page }) => {
+    await page.keyboard.press(`${mod}+7`);
+    await row(page, 'Clean up photo library').click();
+    await page.keyboard.press('m');
+    await pickerOpen(page, 'Move to…');
+    await page.keyboard.type('property tax'); // an open task: "Move to…" lists only those
+    await expect(option(page, /^Pay property tax/)).toBeVisible();
+    await syncedChange(page, { title: 'Pay property tax', values: { title: 'Pay the property tax' } });
+    await expect(option(page, /^Pay the property tax/)).toBeVisible();
+    await expect(option(page, /^Pay property tax/)).toHaveCount(0);
   });
 });
