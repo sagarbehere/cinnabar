@@ -4,7 +4,7 @@
 // lists. The tints are drawn by a mirror of the text behind the input, whose own text is transparent.
 // [UI-70] [CMD-44] Editing a task in its row (ADR 040): the saved title stays text, and the task's own
 // fields are tints after the text, reached with → and removed with ⌫ or Delete.
-import { parseQuickEntry, previewRowEdit, type PropertyDef, type QuickEntry } from '@cinnabar/core';
+import { ESCAPE, parseQuickEntry, previewRowEdit, type PropertyDef, type QuickEntry } from '@cinnabar/core';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { clearOf, completionAt, quickSummary, type Completion, type CompletionItem, type OwnTint, type RowOwn } from '../logic/quick-entry';
 import { keyName, useFieldKeys } from '../logic/keymap';
@@ -217,9 +217,10 @@ function ownKey(keys: string): () => unknown {
   if (name === 'Backspace' || name === 'Delete') return () => removeOwn(at);
   return () => {
     ownAt.value = -1;
-    if (name === 'Enter' || name === 'Escape' || name === 'Tab') dismissed.value = true;
+    if (name === 'Enter' || name === ESCAPE || name === 'Tab') dismissed.value = true;
     else caretToEnd();
-    return false;
+    const then = fieldKey(keys); // the same press, now in the text: a completion list there takes it
+    return then ? then() : false;
   };
 }
 /** [CMD-41] [CMD-43] [UI-70] The field's own keys (ADR 102): the tints, the completion list, Backspace right after a part was read. */
@@ -240,7 +241,7 @@ function fieldKey(keys: string): (() => unknown) | undefined {
         if (item) choose(item);
       };
     }
-    return name === 'Escape' ? () => (dismissed.value = true) : undefined;
+    return name === ESCAPE ? () => (dismissed.value = true) : undefined;
   }
   const f = fresh;
   if (name === 'Backspace' && f && el.selectionStart === f.end && el.selectionEnd === f.end) return () => keepAsText(f);

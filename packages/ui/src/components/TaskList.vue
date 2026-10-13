@@ -9,7 +9,7 @@ import { domIdOfKey, taskOfKey, type ListRow } from '../logic/rows';
 import { DOUBLE_CLICK_MS, LINGER_MS } from '../logic/timing';
 import { keyName, useFieldKeys, useMenuKeys } from '../logic/keymap';
 import type { QuickContext, RowOwn } from '../logic/quick-entry';
-import type { QuickEntry, QuickValues, RowEdit } from '@cinnabar/core';
+import { ESCAPE, type QuickEntry, type QuickValues, type RowEdit } from '@cinnabar/core';
 import EntryField from './EntryField.vue';
 import TaskRow from './TaskRow.vue';
 
@@ -299,7 +299,7 @@ function entryKey(keys: string): (() => unknown) | undefined {
   const name = keyName(keys);
   const shift = keys.startsWith('Shift+');
   if (name === 'Enter') return () => submitEntry(shift);
-  if (name === 'Escape') return () => finishEntry(null);
+  if (name === ESCAPE) return () => finishEntry(null);
   if (name !== 'Tab') return undefined;
   return () => (shift ? emit('entry-outdent') : emit('entry-indent'));
 }
@@ -308,10 +308,10 @@ function submitEntry(another: boolean) {
   const task = entryTask();
   // [CMD-36] Text with nothing left for a title creates nothing; the summary line says why.
   if (entryText.value.trim() && !task) return;
+  // ADR 026: Enter creates the task and finishes (`finishEntry` empties the row); ⇧Enter creates it and opens the next row.
+  if (!task || !another) return finishEntry(task);
   entryText.value = '';
-  // ADR 026: Enter creates the task and finishes; ⇧Enter creates it and opens the next row.
-  if (task && another) emit('entry-submit', task.title, task.values);
-  else finishEntry(task);
+  emit('entry-submit', task.title, task.values);
 }
 /**
  * Ends the entry (keeping a typed title as a task). The list takes the focus back at once, so a key

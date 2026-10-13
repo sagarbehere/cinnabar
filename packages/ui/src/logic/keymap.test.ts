@@ -13,7 +13,16 @@ describe('[CMD-07] the registry’s notation of a key press', () => {
   it('Mod is ⌘ on macOS and Ctrl elsewhere', () => {
     expect(keyString(press('k', { metaKey: true }), 'mac')).toBe('Mod+K');
     expect(keyString(press('k', { ctrlKey: true }), 'other')).toBe('Mod+K');
-    expect(keyString(press('k', { ctrlKey: true }), 'mac')).toBe('K');
+  });
+
+  it('Ctrl on macOS, and the Windows or Super key elsewhere, are named, never dropped (review F1 of c15b57a)', () => {
+    expect(keyString(press('k', { ctrlKey: true }), 'mac')).toBe('Ctrl+K');
+    expect(keyString(press('Enter', { ctrlKey: true }), 'mac')).toBe('Ctrl+Enter');
+    expect(keyString(press('k', { metaKey: true }), 'other')).toBe('Meta+K');
+  });
+
+  it('a lock or AltGraph alone is no key (review F2 of c15b57a)', () => {
+    expect(['CapsLock', 'AltGraph', 'NumLock'].map((key) => keyString(press(key), 'mac'))).toEqual([null, null, null]);
   });
 
   it('a symbol carries its Shift; a letter names it; a modifier alone is no key', () => {

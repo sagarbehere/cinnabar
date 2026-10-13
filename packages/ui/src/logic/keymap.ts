@@ -11,16 +11,26 @@ export type Platform = 'mac' | 'other';
 /** The parts of a key press the notation is read from. */
 export type KeyPress = Pick<KeyboardEvent, 'key' | 'code' | 'metaKey' | 'ctrlKey' | 'shiftKey' | 'altKey'>;
 
-/** "Mod+K", "Shift+N", "ArrowDown", "#"… Mod is ⌘ on macOS and Ctrl elsewhere ([CMD-07]). */
+/** A press of a modifier or a lock alone: no key of its own. */
+const MODIFIER_KEYS = ['Meta', 'Control', 'Shift', 'Alt', 'AltGraph', 'CapsLock', 'NumLock', 'Fn'];
+
+/** The modifiers' names, in the notation's order; a printable symbol already includes its Shift ("#", "?"). */
+function modifiers(e: KeyPress, platform: Platform, symbol: boolean): string[] {
+  const [mod, other] = platform === 'mac' ? [e.metaKey, e.ctrlKey && 'Ctrl'] : [e.ctrlKey, e.metaKey && 'Meta'];
+  return [e.shiftKey && !symbol && 'Shift', mod && 'Mod', other, e.altKey && 'Alt'].filter((p): p is string => typeof p === 'string');
+}
+
+/**
+ * "Mod+K", "Shift+N", "ArrowDown", "#"… Mod is ⌘ on macOS and Ctrl elsewhere ([CMD-07]); the other
+ * one (Ctrl on macOS, the Windows or Super key elsewhere) is named too ("Ctrl+K", "Meta+K"), so a press
+ * with it is never taken for the plain key.
+ */
 export function keyString(e: KeyPress, platform: Platform): string | null {
-  if (['Meta', 'Control', 'Shift', 'Alt'].includes(e.key)) return null;
-  const mod = platform === 'mac' ? e.metaKey : e.ctrlKey;
+  if (MODIFIER_KEYS.includes(e.key)) return null;
   let key = e.key === ' ' ? 'Space' : e.key;
   const letter = /^[a-z]$/i.test(key);
   if (letter) key = key.toUpperCase();
-  // Printable symbols already include Shift ("#", "?"), so Shift isn't part of their name.
-  const symbol = key.length === 1 && !letter && !/\d/.test(key);
-  const parts = [e.shiftKey && !symbol ? 'Shift' : '', mod ? 'Mod' : '', e.altKey ? 'Alt' : ''].filter(Boolean);
+  const parts = modifiers(e, platform, key.length === 1 && !letter && !/\d/.test(key));
   // Alt changes the character on macOS (⌥↑ is fine, ⌥N isn't); use the physical key for letters.
   if (e.altKey && /^Key[A-Z]$/.test(e.code)) key = e.code.slice(3);
   return [...parts, key].join('+');
@@ -96,7 +106,7 @@ export function holdScope(scopes: KeyScopes, scope: KeyScope, active: () => bool
   onScopeDispose(() => pop?.());
 }
 
-/** The app's scopes; a component outside the app (a story) has none, and its keys stay its own. */
+/** The app's scopes; a component outside the app (a story) has none, so its keys do nothing there. */
 export const KEY_SCOPES: InjectionKey<KeyScopes> = Symbol('key scopes');
 
 /** A component's scope, on the app's stack while it is mounted and `active` holds. */

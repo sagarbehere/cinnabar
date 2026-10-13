@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-13: review F1–F7 of `c15b57a` (R-25 unit 2)
+
+- **Issue:** moving the handlers onto `keyString`'s notation changed what they matched. `keyString` (copied in unit 1 from the app) dropped Ctrl on macOS and the Windows/Super key elsewhere, so Ctrl+N on a Mac was taken for `N` (in the list since before ADR 102, and now in ConfirmDialog, which used to ignore any key with ⌘, Ctrl or ⌥); and it passed CapsLock and AltGraph on as keys, where the old tint handler swallowed them (F1, F2). Esc and Enter were matched exactly in some scopes and by name in others (F3); a tint's pass-on stopped before the completion list the old handler reached in the same press (F4); the `key-handler` signature missed `keypress`, `onKeyStroke`, `useEventListener` and `.onkeydown =` (F7); a stale comment and a double clear (F6).
+  - **Class:** a translation from one representation to another (an event to a key string) assumed lossless: every handler that read `e.key` and its modifier flags reads a string now, and what the string drops changes them all at once. And R-13b's: a guard written for the spelling at hand (F7).
+  - **Guidance change:** `keyString` names the other modifier (`Ctrl+K` on macOS, `Meta+K` elsewhere) and drops every lock and modifier key alone, with tests that fail on the old code; ConfirmDialog takes its keys as typed, Shift or not, and nothing with ⌘, Ctrl or ⌥; every scope's Esc is `keyName(keys) === ESCAPE`, as the old `.escape` modifiers matched; a tint's pass-on runs the field's own keys again in the text; the signature catches the other spellings, with tests. Habit: when a handler moves onto a new representation of its input, list what the old one read (each modifier flag, `e.target`) and check the new one carries each. F5 (the components' key tables have no unit tests) is deferred to unit 4, which declares each scope's keys in core with tests; F2's bare Shift no longer cancelling a pending second click is answered in the commit.
+- **Commit:** this fix.
+
 ## 2026-10-13: R-25 unit 2, the components' keys as scopes (ADR 102)
 
 - **Issue:** four things while moving them.

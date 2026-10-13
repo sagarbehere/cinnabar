@@ -230,7 +230,7 @@ export const SIGNATURES: Signature[] = [
   },
   {
     // ADR 102: a key handled outside the scope stack, with its own stopPropagation contract; App.vue holds the one listener.
-    id: 'key-handler', pattern: /@keydown\b|v-on:keydown\b|addEventListener\(\s*['"]keydown['"]/,
+    id: 'key-handler', pattern: /@key(?:down|press)\b|v-on:key(?:down|press)\b|addEventListener\(\s*['"]key(?:down|press)['"]|\bonKeyStroke\(|\buseEventListener\([^)]*['"]key(?:down|press)['"]|\.onkey(?:down|press)\s*=/,
     scope: PRODUCT, allowed: ['apps/app/src/App.vue'],
     owner: 'a scope: useKeymap / useFieldKeys / useEnterKey in packages/ui/src/logic/keymap.ts (ADR 102)',
   },

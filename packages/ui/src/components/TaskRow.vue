@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // One task in the list ([UI-07]): gutter chevron, circle checkbox, title, right-aligned chips.
 // [UI-06] [UI-70] The row editor edits the title and the task's own fields (ADR 040).
-import type { RowEdit } from '@cinnabar/core';
+import { ESCAPE, type RowEdit } from '@cinnabar/core';
 import { nextTick, ref, watch } from 'vue';
 import type { Chip as ChipData } from '../logic/format';
 import { keyName, useFieldKeys } from '../logic/keymap';
@@ -98,7 +98,7 @@ function finish(how: 'enter' | 'blur') {
 function editKey(keys: string): (() => unknown) | undefined {
   const name = keyName(keys);
   if (name === 'Enter') return () => finish('enter');
-  if (name !== 'Escape') return undefined;
+  if (name !== ESCAPE) return undefined;
   return () => {
     done = true;
     emit('cancel-rename');

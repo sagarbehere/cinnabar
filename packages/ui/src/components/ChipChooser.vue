@@ -46,13 +46,13 @@ useFieldKeys('field', () => root.value, (keys) => {
   const key = document.activeElement?.closest<HTMLElement>('[data-chip]')?.dataset.chip;
   if (!key) return undefined;
   const i = s.draft.chip_props.indexOf(key);
-  if (keys === 'Alt+ArrowLeft' || keys === 'Alt+ArrowRight') {
+  const name = keyName(keys);
+  if (keys.includes('Alt+') && (name === 'ArrowLeft' || name === 'ArrowRight')) {
     return async () => {
-      e.moveChip(key, { delta: keys === 'Alt+ArrowLeft' ? -1 : 1 });
+      e.moveChip(key, { delta: name === 'ArrowLeft' ? -1 : 1 });
       await focusChip(key);
     };
   }
-  const name = keyName(keys);
   if (name !== 'Backspace' && name !== 'Delete') return undefined;
   return async () => {
     e.removeChip(key);

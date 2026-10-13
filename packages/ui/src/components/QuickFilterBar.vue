@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // [UI-59] The quick filter (ADR 030): a tinted bar between the header and the list while it's on.
 import { useKeyHint } from '../logic/key-hints';
+import { ESCAPE } from '@cinnabar/core';
 import { keyName, useFieldKeys } from '../logic/keymap';
 import { nextTick, onMounted, ref, watch } from 'vue';
 import Icon from './Icon.vue';
@@ -28,7 +29,7 @@ watch(() => props.focusKey, focus);
 // [UI-59] Its field's keys (ADR 102): Esc closes it, ↓ goes down to the list.
 useFieldKeys('field', () => field.value, (keys) => {
   const name = keyName(keys);
-  if (name === 'Escape') return () => emit('close');
+  if (name === ESCAPE) return () => emit('close');
   return name === 'ArrowDown' ? () => emit('down') : undefined;
 });
 const hint = useKeyHint(); // [UI-61]

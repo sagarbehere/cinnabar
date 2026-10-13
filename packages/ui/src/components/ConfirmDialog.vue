@@ -3,7 +3,8 @@
 // the default one, a letter picks its answer, Esc cancels.
 import { AlertDialogContent, AlertDialogDescription, AlertDialogOverlay, AlertDialogPortal, AlertDialogRoot, AlertDialogTitle, VisuallyHidden } from 'reka-ui';
 import { onMounted, ref } from 'vue';
-import { useKeymap } from '../logic/keymap';
+import { ESCAPE } from '@cinnabar/core';
+import { keyName, useKeymap } from '../logic/keymap';
 
 export interface ConfirmChoice {
   value: string;
@@ -27,11 +28,12 @@ const keyLabel = (c: ConfirmChoice) => (c.default ? '⏎' : c.key);
 useKeymap({
   layer: 'dialog', modal: true, inFields: true,
   run: (keys) => {
-    if (keys === 'Escape') return () => emit('cancel');
+    const bare = keys.replace(/^Shift\+/, ''); // as typed, Shift or not; with Mod, Ctrl or Alt it isn't one of its keys
+    if (bare !== keyName(bare)) return undefined;
+    if (bare === ESCAPE) return () => emit('cancel');
     const at = document.activeElement;
-    if (keys === 'Enter' && at instanceof HTMLButtonElement && at.closest('.cf-dialog') && !at.classList.contains('primary')) return undefined;
-    const letter = keys.replace(/^Shift\+/, '');
-    const choice = keys === 'Enter' ? props.choices.find((c) => c.default) : props.choices.find((c) => c.key?.toUpperCase() === letter);
+    if (bare === 'Enter' && at instanceof HTMLButtonElement && at.closest('.cf-dialog') && !at.classList.contains('primary')) return undefined;
+    const choice = bare === 'Enter' ? props.choices.find((c) => c.default) : props.choices.find((c) => c.key?.toUpperCase() === bare);
     return choice ? () => emit('choose', choice.value) : undefined;
   },
 });

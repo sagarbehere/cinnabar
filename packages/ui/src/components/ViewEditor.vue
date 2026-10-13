@@ -4,8 +4,8 @@
 // ([UI-21], [DROP-08]). It binds to the session the store made for this opening (ADR 099), which holds the draft;
 // the app computes the preview and the rule check.
 import { useKeyHint } from '../logic/key-hints';
-import { useFieldKeys } from '../logic/keymap';
-import { discardChangesQuestion, ruleActionLabel, ruleActions, ruleFields, taskCountText, type DropAction } from '@cinnabar/core';
+import { keyName, useFieldKeys } from '../logic/keymap';
+import { discardChangesQuestion, ESCAPE, ruleActionLabel, ruleActions, ruleFields, taskCountText, type DropAction } from '@cinnabar/core';
 import { compileFilter, findField, formatFilter, isSql, type CompileContext, type Op, type SchemaContext } from '@cinnabar/filter';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { opLabel, opsFor, type BuilderCondition, type BuilderCustom } from '../logic/builder';
@@ -103,7 +103,7 @@ const root = ref<HTMLElement>();
 // editing while the question is open ([UI-67]).
 useFieldKeys('field', () => root.value, (keys) => {
   if (keys === 'Mod+Enter') return save;
-  if (keys !== 'Escape') return undefined;
+  if (keyName(keys) !== ESCAPE) return undefined;
   return () => (props.leaving != null ? emit('stay') : emit('cancel'));
 });
 onMounted(async () => {
