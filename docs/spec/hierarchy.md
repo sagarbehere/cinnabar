@@ -13,7 +13,7 @@ Tasks nest to arbitrary depth through `parent_id`. A task and everything under i
 - **[TREE-02]** Moving a task moves its whole subtree with it.
 - **[TREE-03]** Moving a task into its own subtree (itself or any descendant as the new parent) is rejected.
 - **[TREE-04]** Changing a task's parent is always allowed (subject to [TREE-03]), whatever the view's sort.
-- **[TREE-15]** Moving a task under a different parent clears its own values for inherited *yes/no* fields ([DATA-31]), so it and its subtasks take the new branch's values; filing an Inbox capture under a task that isn't in the Inbox takes it out. Moving a task to the top level keeps what it had: its effective yes/no values become its own. Dates and other values are never changed by a move; only what the task inherits changes (OQ-17). Reordering among the same siblings changes nothing. This applies to drags, "Move to…", indent and outdent. (phase 3)
+- **[TREE-15]** Moving a task under a different parent clears its own values for inherited *yes/no* fields ([DATA-31]), so it and its subtasks take the new branch's values; filing an Inbox capture under a task that isn't in the Inbox takes it out. Moving a task to the top level keeps what it had: its effective yes/no values become its own. A task in or below a parent loop that sync made and the repair hasn't fixed yet, or deeper than the walk's limit, inherits nothing ([TREE-08]), so it keeps only its own values. Dates and other values are never changed by a move; only what the task inherits changes (OQ-17). Reordering among the same siblings changes nothing. This applies to drags, "Move to…", indent and outdent. (phase 3)
 
 ## Sibling order
 
@@ -25,7 +25,7 @@ Tasks nest to arbitrary depth through `parent_id`. A task and everything under i
 
 Concurrent reparenting on two devices can produce a cycle that neither device created alone.
 
-- **[TREE-08]** On read, the recursive CTE detects cycles (depth cap plus visited set) and never loops or errors.
+- **[TREE-08]** On read, the recursive CTE detects cycles (depth cap plus visited set) and never loops or errors. Whatever asks for a task's ancestors reads them this way: a task in or below a loop, or deeper than the cap, has none, so several tasks selected there move each on its own ([TREE-02]).
 - **[TREE-09]** A detected cycle is repaired deterministically: the task with the lowest id in the cycle is moved to the top level, last, and nothing else about it changes (the write is signed `repair`, [DATA-09]); several cycles are repaired in the order of those ids. A warning is logged, and a toast on the device that made the repair says so: "Moved “Plan trip” to the top level to fix a conflict between devices.", or for several, "Moved 2 tasks to the top level to fix conflicts between devices: “Plan trip”, “Pack”." (ADR 086)
 - **[TREE-10]** Two replicas that concurrently reparent into a cycle converge, after sync and repair, to the same acyclic tree.
 

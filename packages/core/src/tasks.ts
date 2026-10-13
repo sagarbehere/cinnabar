@@ -7,7 +7,7 @@ import { notDeleted, taskIs, trashed } from './lifecycle';
 import { appendKey, taskPositionKey, type Position } from './ordering';
 import { allProperties, descendantIds, type PropertyDef, type Schema } from './query';
 import { inheritedFields } from './settings';
-import { walkDown, walkUp } from './tree';
+import { topLevel, walkDown, walkUp } from './tree';
 import { writeOptionRows } from './task-options';
 import { Tx, type ChangeSet } from './tx';
 
@@ -222,11 +222,16 @@ async function inheritedFlags(ctx: CoreContext): Promise<{ builtin: string[]; pr
   return { builtin, props: props.map((p) => p.id) };
 }
 
-/** A task's own value for a field, or its nearest ancestor's ([DATA-31]). */
+/**
+ * A task's own value for a field, or its nearest ancestor's ([DATA-31]), as `tasks_v` shows it: an
+ * ancestor counts only when the walk up reaches a top-level task, so none in or below a cycle (R-09d).
+ */
 async function inheritedValue(ctx: CoreContext, id: string, own: string): Promise<SqlValue> {
   const [row] = await ctx.storage.query<{ v: SqlValue }>({
     sql: `WITH RECURSIVE ${walkUp('up', 'SELECT id AS start, id FROM task WHERE id = ?', taskIs('live', 't'))}
-          SELECT ${own} AS v FROM up JOIN task t ON t.id = up.id WHERE v IS NOT NULL ORDER BY up.depth LIMIT 1`,
+          SELECT ${own} AS v FROM up JOIN task t ON t.id = up.id
+          WHERE v IS NOT NULL AND (up.depth = 0 OR EXISTS (SELECT 1 FROM up u JOIN task r ON r.id = u.id WHERE ${topLevel('r')}))
+          ORDER BY up.depth LIMIT 1`,
     params: [id],
   });
   return row?.v ?? null;

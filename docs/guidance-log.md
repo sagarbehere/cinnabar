@@ -17,6 +17,16 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-13: R-09d, the last walks follow tasks_v's rule
+
+- **Issue:** `inheritedValue` (a move to the top level, [TREE-15]) took a yes/no value from inside an unrepaired cycle, where `tasks_v` shows only the task's own, so the move changed what the task showed. The existing test pinned exactly that: "takes its nearest yes/no value" from inside the loop, an expected value read off the code's answer, not off [TREE-15]'s promise ("keeps what it had"). The owner chose to follow `tasks_v` (2026-10-13).
+  - **Class:** a test whose expectation is what the implementation returns rather than what the rule promises, so it guards the bug; and R-09's class (one fact read twice).
+  - **Guidance change:** the new tests assert the promise itself (Someday before the move equals Someday after), in a loop, below one, past `MAX_DEPTH` and in a sound branch; three fail on the old walk. `topLevel` in `tree.ts` is where the tree starts, for `tasks_v` and the walk. Habit: when a rule says something is kept, the test compares before with after, not with a value worked out by hand.
+- **Issue:** searching for the class in code at once (the R-09c entry's habit) found `movingBlock` building its own root-to-task chains up `parent_id` in a loop: on a cycle, its "an ancestor is selected" test dropped every selected task of the loop, so indenting, outdenting or dragging them did nothing. R-09b had moved its SQL onto `walkUp` and left the code walk after it; R-09c found `ancestorMap`'s code walk but didn't look at `movingBlock`'s.
+  - **Class:** the R-09c entry's: a guard (`tree-walk`) that sees SQL only, so a walk written in code stays unseen; and a search for a class stopped at the first hit in code.
+  - **Guidance change:** `chainUp` in `tree.ts` is the rule for one chain, under `ancestorsOf` and `movingBlock`; the new test fails on the old code. Searched every other `parent_id` loop in core, the app and ui: the store reads one level, and `findCycles` must walk into loops to find them. No signature for a code walk: its shapes (`for (let r = …; r; r = …parent…)`, `while (p !== null …)`) are too varied to tell from one-level reads. Habit: when a class is named, search for every hit, not the first, in SQL and in code.
+- **Commit:** this unit's commit (R-09d).
+
 ## 2026-10-12: R-09c, the schema's ancestors were a second copy of tasks_v's
 
 - **Issue:** measuring R-09c (one scan of `task` in `loadSchema`) on the fixture with a synced cycle: `ancestorMap`, the schema's ancestors for drop rules, the editor's branch check and a moving block's tops, gave ancestors to the 2 tasks in the loop and the 6 below it, where `tasks_v.ancestor_ids` (what the evaluator and `under:` read since R-09a) gives none; and it had no depth limit. R-09's own evidence named it ("recomputes `ancestor_ids`"), and R-09a and b left it because it was in JS, not SQL.

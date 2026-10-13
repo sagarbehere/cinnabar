@@ -3,9 +3,20 @@
 // leaves out or would cost too much to build. Every walk is cycle-safe ([TREE-08]): sync can store a
 // parent cycle that `maintenance()` hasn't repaired yet. `ancestorsOf` is `tasks_v`'s ancestors worked out in code
 // from rows already read, for the schema (R-09c); a test holds the two equal on a cycle and past MAX_DEPTH.
+// `chainUp` is that rule for one task, also under `movingBlock`; `topLevel` is where the tree starts (R-09d).
+
+import { taskIs } from './lifecycle';
 
 /** The longest parent chain a walk follows; a deeper one is cut off, like a cycle ([TREE-08]). */
 export const MAX_DEPTH = 256;
+
+/**
+ * Whether the task `alias` is top level, where `tasks_v`'s tree starts: no parent, or a parent that
+ * isn't live. A walk up that reaches none (a cycle, or past MAX_DEPTH) inherits nothing (R-09d).
+ */
+export function topLevel(alias: string): string {
+  return `(${alias}.parent_id IS NULL OR NOT EXISTS (SELECT 1 FROM task q WHERE q.id = ${alias}.parent_id AND ${taskIs('live', 'q')}))`;
+}
 
 /**
  * A walk down the tree, for after `WITH RECURSIVE`: `name(root, id)` holds each row `start` selects
@@ -37,17 +48,31 @@ export function walkUp(name: string, start: string, parent: string): string {
  */
 export function ancestorsOf(live: readonly { id: string; parent_id: string | null }[]): Map<string, string[]> {
   const parentOf = new Map(live.map((t) => [t.id, t.parent_id]));
+  const isTop = (id: string) => {
+    const p = parentOf.get(id) ?? null;
+    return p === null || !parentOf.has(p);
+  };
   const result = new Map<string, string[]>();
   for (const { id } of live) {
-    const chain: string[] = [];
-    const seen = new Set([id]);
-    let p = parentOf.get(id) ?? null;
-    while (p !== null && parentOf.has(p) && chain.length <= MAX_DEPTH && !seen.has(p)) {
-      chain.push(p);
-      seen.add(p);
-      p = parentOf.get(p) ?? null;
-    }
-    if ((p === null || !parentOf.has(p)) && chain.length <= MAX_DEPTH) result.set(id, chain);
+    const chain = chainUp(id, (at) => parentOf.get(at), isTop);
+    if (chain) result.set(id, chain);
   }
   return result;
+}
+
+/**
+ * `id`'s ancestors, nearest first, by `tasks_v`'s rule: up to a task `isTop` says is top level, at most
+ * MAX_DEPTH of them; undefined in or below a cycle, deeper, or where `parentOf` doesn't know a parent.
+ */
+export function chainUp(id: string, parentOf: (id: string) => string | null | undefined, isTop: (id: string) => boolean): string[] | undefined {
+  const chain: string[] = [];
+  const seen = new Set([id]);
+  for (let at = id; !isTop(at); ) {
+    const p = parentOf(at);
+    if (p == null || seen.has(p) || chain.length === MAX_DEPTH) return undefined;
+    chain.push(p);
+    seen.add(p);
+    at = p;
+  }
+  return chain;
 }

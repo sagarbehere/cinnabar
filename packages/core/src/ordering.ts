@@ -5,7 +5,7 @@
 import { generateKeyBetween, generateNKeysBetween } from 'fractional-indexing';
 import { CoreError, type CoreContext } from './context';
 import { lifecycleOf, taskIs } from './lifecycle';
-import { walkUp } from './tree';
+import { chainUp, topLevel, walkUp } from './tree';
 import type { Tx } from './tx';
 
 /** Where a task goes among its siblings. */
@@ -139,19 +139,16 @@ function insertionIndex(sibs: readonly Ordered[], position: Position): number {
  */
 export async function movingBlock(ctx: CoreContext, ids: readonly string[]): Promise<string[]> {
   if (ids.length === 0) return [];
-  const rows = await ctx.storage.query<{ id: string; parent_id: string | null; order_key: string }>({
-    sql: `WITH RECURSIVE ${walkUp('up', `SELECT id AS start, id FROM task WHERE id IN (${ids.map(() => '?').join(', ')})`, '1')}
-          SELECT id, parent_id, order_key FROM task WHERE id IN (SELECT id FROM up)`,
+  const rows = await ctx.storage.query<{ id: string; parent_id: string | null; order_key: string; top: number }>({
+    sql: `WITH RECURSIVE ${walkUp('up', `SELECT id AS start, id FROM task WHERE id IN (${ids.map(() => '?').join(', ')})`, taskIs('live', 't'))}
+          SELECT id, parent_id, order_key, ${topLevel('t')} AS top FROM task t WHERE id IN (SELECT id FROM up)`,
     params: [...ids],
   });
   const byId = new Map(rows.map((r) => [r.id, r]));
+  // Root to task, by tasks_v's rule: a task in or below a cycle sync made, or too deep, has no ancestors ([TREE-08]).
   const chainOf = (id: string): Ordered[] => {
-    const chain: Ordered[] = [];
-    for (let r = byId.get(id); r; r = r.parent_id === null ? undefined : byId.get(r.parent_id)) {
-      if (chain.length > byId.size) break; // a cycle, until maintenance repairs it ([TREE-09])
-      chain.unshift(r);
-    }
-    return chain;
+    const up = chainUp(id, (at) => byId.get(at)?.parent_id, (at) => byId.get(at)?.top === 1) ?? [];
+    return [...up].reverse().concat(id).map((a) => byId.get(a) as Ordered);
   };
   const selected = new Set(ids);
   const chains = [...selected].filter((id) => byId.has(id)).map(chainOf);

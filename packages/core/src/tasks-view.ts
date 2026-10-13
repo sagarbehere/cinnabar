@@ -5,7 +5,7 @@
 import { INHERITABLE_FIELDS, isFlagField, quoteIdent } from '@cinnabar/filter';
 import type { StorageColumns } from '@cinnabar/storage/adapter';
 import { notDeleted, taskIs } from './lifecycle';
-import { MAX_DEPTH } from './tree';
+import { MAX_DEPTH, topLevel } from './tree';
 
 /** What the projection needs to know about a custom property. */
 export interface PropertyColumn {
@@ -76,7 +76,7 @@ tree(id, root_id, depth, path, ancestor_ids${extra(treeCols)}) AS (
   SELECT r.id, r.id, 0, '/' || r.id || '/', '[]'${extra(rootVals)}
     FROM task r
     WHERE ${taskIs('live', 'r')}
-      AND (r.parent_id IS NULL OR NOT EXISTS (SELECT 1 FROM task q WHERE q.id = r.parent_id AND ${taskIs('live', 'q')}))
+      AND ${topLevel('r')}
   UNION ALL
   SELECT c.id, p.root_id, p.depth + 1, p.path || c.id || '/',
          CASE WHEN p.ancestor_ids = '[]' THEN json_array(p.id) ELSE '[' || json_quote(p.id) || ',' || substr(p.ancestor_ids, 2) END${extra(childVals)}

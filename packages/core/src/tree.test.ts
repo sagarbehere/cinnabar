@@ -47,6 +47,20 @@ describe('walking the task tree', () => {
     expect(block).toEqual([c]);
   });
 
+  it('[TREE-08] [TREE-02] tasks selected in and below a synced cycle each move as their own top, as tasks_v gives them no ancestors (R-09d)', async () => {
+    const t = createTestCore();
+    const x = await t.task({ title: 'X' });
+    const a = await t.task({ title: 'A', parentId: x });
+    const b = await t.task({ title: 'B', parentId: a });
+    const c = await t.task({ title: 'C', parentId: b });
+    await synced(t, a, b); // A ⇄ B, with C below the loop
+    expect((await movingBlock(t.ctx, [c, b, a])).sort()).toEqual([a, b, c].sort());
+    // In a sound branch a selected subtask still goes with its parent.
+    const y = await t.task({ title: 'Y' });
+    const z = await t.task({ title: 'Z', parentId: y });
+    expect(await movingBlock(t.ctx, [z, y])).toEqual([y]);
+  });
+
   it('[TREE-08] [UI-10] a task in a synced cycle counts the open tasks below it once each', async () => {
     const t = createTestCore();
     const a = await t.task({ title: 'A' });
@@ -68,14 +82,48 @@ describe('walking the task tree', () => {
     expect((await listTrash(t.ctx)).map((r) => [r.title, r.subtasks])).toEqual([['X', 0]]);
   });
 
-  it('[TREE-08] [TREE-15] a task moved to the top level out of a synced cycle takes its nearest yes/no value, and the walk ends', async () => {
-    const t = createTestCore();
-    const a = await t.task({ title: 'A' });
-    const b = await t.task({ title: 'B', parentId: a, someday: true });
-    const c = await t.task({ title: 'C', parentId: b, someday: false });
-    const d = await t.task({ title: 'D', parentId: c });
-    await synced(t, a, d); // A under D: a loop of four, with C's own value nearer to A than B's
-    await inTx(t.ctx, (tx) => moveTaskTx(tx, t.ctx, a, null));
-    expect((await readTask(t, a))?.someday).toBe(false);
+  describe('[TREE-08] [TREE-15] a task moved to the top level keeps the yes/no values tasks_v shows it, wherever its walk up ends (R-09d)', () => {
+    /** Moves `id` to the top level and returns its Someday before and after. */
+    const moveToTop = async (t: TestCore, id: string) => {
+      const before = (await readTask(t, id))?.someday;
+      await inTx(t.ctx, (tx) => moveTaskTx(tx, t.ctx, id, null));
+      return { before, after: (await readTask(t, id))?.someday };
+    };
+
+    it('in a synced cycle: tasks_v shows its own value, so a Someday inside the loop isn’t taken', async () => {
+      const t = createTestCore();
+      const a = await t.task({ title: 'A' });
+      const b = await t.task({ title: 'B', parentId: a });
+      const c = await t.task({ title: 'C', parentId: b, someday: true });
+      await synced(t, a, c); // A under C: a loop of three, with C's Someday nearest to A
+      expect(await moveToTop(t, a)).toEqual({ before: false, after: false });
+    });
+
+    it('below a synced cycle: nothing above it counts', async () => {
+      const t = createTestCore();
+      const a = await t.task({ title: 'A', someday: true });
+      const b = await t.task({ title: 'B', parentId: a });
+      const e = await t.task({ title: 'E', parentId: b });
+      await synced(t, a, b); // A ⇄ B, with E below the loop
+      expect(await moveToTop(t, e)).toEqual({ before: false, after: false });
+    });
+
+    it('past MAX_DEPTH: nothing above it counts', async () => {
+      const t = createTestCore();
+      let deep = await t.task({ title: 'Level 0' });
+      deep = await t.task({ title: 'Level 1', parentId: deep, someday: true });
+      for (let i = 2; i <= MAX_DEPTH + 1; i++) deep = await t.task({ title: `Level ${i}`, parentId: deep });
+      expect(await moveToTop(t, deep)).toEqual({ before: false, after: false });
+    });
+
+    it('in a sound branch: its nearest ancestor’s value becomes its own', async () => {
+      const t = createTestCore();
+      const a = await t.task({ title: 'A', someday: true });
+      const b = await t.task({ title: 'B', parentId: a, someday: false });
+      const c = await t.task({ title: 'C', parentId: b });
+      expect(await moveToTop(t, c)).toEqual({ before: false, after: false });
+      const d = await t.task({ title: 'D', parentId: a });
+      expect(await moveToTop(t, d)).toEqual({ before: true, after: true });
+    });
   });
 });
