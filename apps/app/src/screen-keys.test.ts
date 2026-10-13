@@ -46,6 +46,7 @@ describe('[CMD-51] which commands a screen’s keys reach (ADR 102 decision 3)',
     expect(listFirst('settings', goes, 'key')).toBe(true); // ⌘3 on Settings
     expect(listFirst('settings', undefined, 'palette')).toBe(true); // a view or a task picked
     expect(listFirst('settings', onList, 'control')).toBe(false); // deleting a tag from its panel
+    expect(listFirst('settings', undefined, 'sidebar')).toBe(true); // a sidebar view ([UI-67])
     expect(listFirst('editor', onList, 'palette')).toBe(false);
     expect(listFirst('list', onList, 'key')).toBe(false);
   });

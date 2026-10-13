@@ -787,7 +787,7 @@ export async function createAppStore(o: AppOptions) {
 
   /** [UI-67] A view clicked in the sidebar: its list, in place of any open screen. */
   const openFromSidebar = (id: string) => enqueue(() => leaveEditor(async () => { // ADR 053: a key pressed after it acts on the new view
-    if (state.screen !== 'list') closeScreen(); // Settings, Help or the Trash (the editor has gone)
+    if (listFirst(state.screen, undefined, 'sidebar')) closeScreen(); // [CMD-51] Settings, Help or the Trash (the editor has gone)
     await selectView(id);
   }), 'Open the view');
 

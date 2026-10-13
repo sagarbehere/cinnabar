@@ -24,8 +24,8 @@ export function screenTakes(screen: Screen, keys: string): (command: Pick<AnyCom
  */
 export const judgedAtTurn = (screen: Screen): boolean => screen === 'list' || screen === 'trash';
 
-/** Who runs a command: a key, the palette, or a control (the open screen's own, or the sidebar's). */
-export type RunBy = 'key' | 'palette' | 'control';
+/** Who runs something: a key, the palette, a sidebar view, or a control (the open screen's own, or the sidebar's). */
+export type RunBy = 'key' | 'palette' | 'sidebar' | 'control';
 
 /**
  * [CMD-51] Whether a screen in the list's place goes before running `command` (none: opening a view or a
