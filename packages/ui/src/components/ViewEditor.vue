@@ -4,8 +4,8 @@
 // ([UI-21], [DROP-08]). It binds to the session the store made for this opening (ADR 099), which holds the draft;
 // the app computes the preview and the rule check.
 import { useKeyHint } from '../logic/key-hints';
-import { keyName, useFieldKeys } from '../logic/keymap';
-import { discardChangesQuestion, ESCAPE, ruleActionLabel, ruleActions, ruleFields, taskCountText, type DropAction } from '@cinnabar/core';
+import { bindKeys, useFieldKeys } from '../logic/keymap';
+import { discardChangesQuestion, ruleActionLabel, ruleActions, ruleFields, taskCountText, VIEW_EDITOR_KEYS, type DropAction } from '@cinnabar/core';
 import { compileFilter, findField, formatFilter, isSql, type CompileContext, type Op, type SchemaContext } from '@cinnabar/filter';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { opLabel, opsFor, type BuilderCondition, type BuilderCustom } from '../logic/builder';
@@ -101,11 +101,10 @@ function save() {
 const root = ref<HTMLElement>();
 // The editor's own keys (ADR 102): Mod+Enter saves (decision 7); Esc cancels, or keeps
 // editing while the question is open ([UI-67]).
-useFieldKeys('field', () => root.value, (keys) => {
-  if (keys === 'Mod+Enter') return save;
-  if (keyName(keys) !== ESCAPE) return undefined;
-  return () => (props.leaving != null ? emit('stay') : emit('cancel'));
-});
+useFieldKeys('field', () => root.value, bindKeys(VIEW_EDITOR_KEYS, {
+  save: () => save,
+  cancel: () => () => (props.leaving != null ? emit('stay') : emit('cancel')),
+}));
 onMounted(async () => {
   await nextTick();
   root.value?.querySelector<HTMLElement>(s.tab === 'text' ? 'textarea' : '.name')?.focus();

@@ -20,6 +20,11 @@ export interface KeyBinding {
 /** [CMD-28] The key that acts on the innermost thing on every screen; a text field lets it through. */
 export const ESCAPE = 'Escape';
 
+/** [CMD-07] The key without its modifiers: "Shift+Enter" → "Enter", "Mod++" → "+". */
+export const keyName = (keys: string): string => keys.slice(keys.lastIndexOf('+', keys.length - 2) + 1);
+/** [CMD-07] A key's modifiers, as written: "Shift+Mod+Z" → ["Shift", "Mod"]. */
+export const keyModifiers = (keys: string): string[] => keys.split(/\+(?!$)/).slice(0, -1);
+
 /** [UI-02] [CMD-49] This device's theme: one of these, kept only on the device ([DATA-13]). */
 export type ThemePreference = 'system' | 'light' | 'dark';
 

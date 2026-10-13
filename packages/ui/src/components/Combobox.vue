@@ -3,8 +3,8 @@
 // by keyboard ([CMD-13]). Type to narrow, ↑/↓ to move, Enter to pick the highlighted item (the top one
 // when nothing is), Esc to leave. Its container (a dialog, a popover) decides where it shows.
 import { ComboboxContent, ComboboxEmpty, ComboboxGroup, ComboboxInput, ComboboxItem, ComboboxLabel, ComboboxRoot, ComboboxViewport } from 'reka-ui';
-import { ESCAPE } from '@cinnabar/core';
-import { keyName, useFieldKeys } from '../logic/keymap';
+import { PICKER_KEYS } from '@cinnabar/core';
+import { bindKeys, useFieldKeys } from '../logic/keymap';
 import { pickerGroups, pickerList, type PickerItem } from '../logic/picker';
 import { computed, nextTick, ref, watch } from 'vue';
 import Icon from './Icon.vue';
@@ -43,13 +43,15 @@ watch(shown, () => nextTick(() => {
 const input = ref<{ $el: HTMLInputElement }>();
 // Its text box's keys (ADR 102), in the picker's layer: Esc leaves; Enter with nothing highlighted
 // (typed faster than the list updated) picks the top match ([CMD-13]), else Reka picks the highlighted.
-useFieldKeys('picker', () => input.value?.$el, (keys) => {
-  if (keyName(keys) === ESCAPE) return () => emit('escape');
-  const top = shown.value[0];
-  const highlighted = root.value?.highlightedElement; // may be an item the list no longer shows
-  if (keyName(keys) !== 'Enter' || !top || top.disabled || (highlighted?.isConnected && highlighted.hasAttribute('data-highlighted'))) return undefined;
-  return () => onPick(top.value);
-});
+useFieldKeys('picker', () => input.value?.$el, bindKeys(PICKER_KEYS, {
+  close: () => () => emit('escape'),
+  pick: () => {
+    const top = shown.value[0];
+    const highlighted = root.value?.highlightedElement; // may be an item the list no longer shows
+    if (!top || top.disabled || (highlighted?.isConnected && highlighted.hasAttribute('data-highlighted'))) return undefined;
+    return () => onPick(top.value);
+  },
+}));
 
 async function onPick(value: unknown) {
   if (typeof value !== 'string' || !value) return;

@@ -3,15 +3,15 @@
 // the default one, a letter picks its answer, Esc cancels.
 import { AlertDialogContent, AlertDialogDescription, AlertDialogOverlay, AlertDialogPortal, AlertDialogRoot, AlertDialogTitle, VisuallyHidden } from 'reka-ui';
 import { onMounted, ref } from 'vue';
-import { ESCAPE } from '@cinnabar/core';
+import { ESCAPE, keyName, QUESTION_KEYS, type AnswerLetter } from '@cinnabar/core';
 import { useKeyText, withKey } from '../logic/key-hints';
-import { keyName, useKeymap } from '../logic/keymap';
+import { bindKeys, useKeymap } from '../logic/keymap';
 
 export interface ConfirmChoice {
   value: string;
   label: string;
-  /** A letter that picks it; the default choice is Enter, and Cancel is Esc. */
-  key?: string;
+  /** A letter that picks it (declared in core's `QUESTION_KEYS`); the default choice is Enter, and Cancel is Esc. */
+  key?: AnswerLetter;
   default?: boolean;
 }
 
@@ -29,17 +29,18 @@ const escape = keyText(ESCAPE);
 
 // Its keys (ADR 102): a modal scope from the start, so a key pressed before the focus reaches it is
 // still its own, and none reaches the list behind it. A button moved to with Tab presses on Enter.
+// Its keys are `QUESTION_KEYS`: as typed, Shift or not; with Mod, Ctrl or Alt none is its own.
+const answer = (choice: ConfirmChoice | undefined) => (choice ? () => emit('choose', choice.value) : undefined);
 useKeymap({
   layer: 'dialog', modal: true, inFields: true,
-  run: (keys) => {
-    const bare = keys.replace(/^Shift\+/, ''); // as typed, Shift or not; with Mod, Ctrl or Alt it isn't one of its keys
-    if (bare !== keyName(bare)) return undefined;
-    if (bare === ESCAPE) return () => emit('cancel');
-    const at = document.activeElement;
-    if (bare === 'Enter' && at instanceof HTMLButtonElement && at.closest('.cf-dialog') && !at.classList.contains('primary')) return undefined;
-    const choice = bare === 'Enter' ? props.choices.find((c) => c.default) : props.choices.find((c) => c.key?.toUpperCase() === bare);
-    return choice ? () => emit('choose', choice.value) : undefined;
-  },
+  run: bindKeys(QUESTION_KEYS, {
+    cancel: () => () => emit('cancel'),
+    choose: () => {
+      const at = document.activeElement;
+      return at instanceof HTMLButtonElement && at.closest('.cf-dialog') && !at.classList.contains('primary') ? undefined : answer(props.choices.find((c) => c.default));
+    },
+    letter: (keys) => answer(props.choices.find((c) => c.key === keyName(keys))),
+  }),
 });
 </script>
 

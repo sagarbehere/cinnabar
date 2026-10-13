@@ -17,6 +17,18 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-13: R-25 unit 4, every scope's keys declared in core, and the sheet built from them (ADR 102 decision 6, P4)
+
+- **Issue:** four things while building it.
+  - The handlers matched keys three ways: exactly (`keys === 'Tab'` in the completion list, `Mod+Enter` in the view editor, Esc while dragging), by name with any modifier (most Esc and Enter, the arrows), and Shift or not (the question). A declaration of keys alone would have changed some (⇧Tab in an open completion list would have taken the item instead of moving the entry out a level). Found by listing each handler's matcher before writing the declarations; each key now says its `match`, and `matchKey`'s tests cover each kind.
+  - "A key missing from the declaration doesn't type-check" held only for a component that chose `bindKeys`; a raw function passed to `useFieldKeys` would still have worked. The scope APIs now take only `bindKeys`'s branded result, and the two scopes that hear every key (the pending second click, a highlighted tint) say so with `everyKey`.
+  - `keymaps.ts` needed `keyName`, which lived in ui; a second copy in core was the first thing I wrote. Moved to `registry.ts`, the notation's owner (ADR 046 rule 1), with its test.
+  - The render the owner accepted left out two keys of scopes (Delete at the end of the row editor's text, Esc while dragging): the render was written from my reading of the components, and the declarations, written from their code, found them. Both are rows now, within P4 A, and said in the ADR.
+  - Re-recording the changed components' snapshots (pattern K) found the view editor's four still showing the chips as checkboxes, from before ADR 100 (R-11 e, `d4df9ac`): that unit changed `ViewEditor.vue` without re-recording its stories, and the check passed because Playwright's per-pixel threshold and `maxDiffPixelRatio: 0.002` let the change through. Searched the class at once: every snapshot re-recorded and measured against the committed one; besides Help's sheet (this change) and the editor's four, only `settingsscreen-7` differed, by anti-aliasing (91 pixels, at most 58 levels), and was restored. **Proposal to the owner:** a mechanical guard for pattern K, since the habit failed twice: `verify:fast` (or the commit hook) refuses a commit that changes a `.vue` component unless the snapshots of the stories that show it were re-recorded in the same commit (or a `visual-unchanged:` line says why not); measured cost first. Until then the habit stands, now with: re-record every story that renders the component, not only its own.
+  - **Class:** (1) a rewrite of many handlers onto one mechanism that assumed they all matched alike; (2) a type guarantee that holds only if callers opt in.
+  - **Guidance change:** `docs/architecture.md`'s Keyboard row and §3 "Handle a key" name `keymaps.ts` and `bindKeys`, and say the scope APIs take only declared keys. Habits: before moving handlers onto a shared matcher, write down each one's matching rule (exact, by name, which modifiers) and give the shared one a way to say each; when a rule is meant to "not type-check", put the type on the API every caller must use, not on a helper they may skip; build a render of a list from the same data the code will use when it exists, else check the render against the code after.
+- **Commit:** this unit's commit (R-25 unit 4).
+
 ## 2026-10-13: R-25 unit 3, one isTextField and every key through formatKeys (ADR 102 decisions 4–5)
 
 - **Issue:** five things while building it.

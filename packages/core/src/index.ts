@@ -2,6 +2,7 @@
 // See docs/spec/. Storage is reached only through the StorageAdapter interface.
 export * from './app-info';
 export * from './commands/defaults';
+export * from './commands/keymaps';
 export * from './commands/registry';
 export * from './commands/shortcut-sheet';
 export * from './commands/task-words';

@@ -1,0 +1,53 @@
+import { describe, expect, it } from 'vitest';
+import { COMPLETION_KEYS, ENTRY_ROW_KEYS, matchKey, QUESTION_KEYS, VIEW_EDITOR_KEYS, CALENDAR_KEYS, DRAG_KEYS, type Keymap } from './keymaps';
+import { keyModifiers, keyName } from './registry';
+
+describe('[CMD-07] the registry’s notation, read back', () => {
+  it('keyName drops the modifiers; keyModifiers keeps only them', () => {
+    expect(['Shift+Enter', 'Enter', 'Mod++', 'Shift+Mod+Z', '?'].map(keyName)).toEqual(['Enter', 'Enter', '+', 'Z', '?']);
+    expect(['Shift+Enter', 'Enter', 'Mod++', 'Shift+Mod+Z'].map(keyModifiers)).toEqual([['Shift'], [], ['Mod'], ['Shift', 'Mod']]);
+  });
+});
+
+describe('[CMD-28] which declared key a press runs (ADR 102 decision 6)', () => {
+  it('a key written exactly as pressed', () => {
+    expect(matchKey(ENTRY_ROW_KEYS, 'Enter')).toBe('finish');
+    expect(matchKey(ENTRY_ROW_KEYS, 'Shift+Enter')).toBe('another');
+    expect(matchKey(VIEW_EDITOR_KEYS, 'Mod+Enter')).toBe('save');
+  });
+
+  it('`any`: with further modifiers too, the declared key with the most of its own winning', () => {
+    expect(matchKey(ENTRY_ROW_KEYS, 'Mod+Enter')).toBe('finish');
+    expect(matchKey(ENTRY_ROW_KEYS, 'Shift+Mod+Enter')).toBe('another');
+    expect(matchKey(ENTRY_ROW_KEYS, 'Shift+Escape')).toBe('stop');
+    expect(matchKey(ENTRY_ROW_KEYS, 'Shift+Tab')).toBe('level');
+  });
+
+  it('`exact`: only as written', () => {
+    expect(matchKey(VIEW_EDITOR_KEYS, 'Enter')).toBeUndefined();
+    expect(matchKey(VIEW_EDITOR_KEYS, 'Shift+Mod+Enter')).toBeUndefined();
+    expect(matchKey(COMPLETION_KEYS, 'Tab')).toBe('takeTab');
+    expect(matchKey(COMPLETION_KEYS, 'Shift+Tab')).toBeUndefined(); // goes on to the entry row's level
+    expect(matchKey(DRAG_KEYS, 'Shift+Escape')).toBeUndefined();
+  });
+
+  it('`shift`: with or without Shift, never with ⌘, Ctrl or ⌥', () => {
+    expect(matchKey(QUESTION_KEYS, 'O')).toBe('letter');
+    expect(matchKey(QUESTION_KEYS, 'Shift+O')).toBe('letter');
+    expect(matchKey(QUESTION_KEYS, 'Shift+Enter')).toBe('choose');
+    expect(matchKey(QUESTION_KEYS, 'Mod+O')).toBeUndefined();
+    expect(matchKey(QUESTION_KEYS, 'Alt+Escape')).toBeUndefined();
+  });
+
+  it('a key the library or typing handles runs nothing of ours', () => {
+    expect(matchKey(CALENDAR_KEYS, 'ArrowLeft')).toBeUndefined();
+    expect(matchKey(ENTRY_ROW_KEYS, '/')).toBeUndefined();
+    expect(matchKey(CALENDAR_KEYS, 'PageDown')).toBe('month');
+  });
+
+  it('a key no keymap declares runs nothing', () => {
+    const keymap = { a: { title: 'A', keys: ['A'], match: 'any' } } as const satisfies Keymap;
+    expect(matchKey(keymap, 'B')).toBeUndefined();
+    expect(matchKey(keymap, 'Mod+A')).toBe('a');
+  });
+});

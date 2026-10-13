@@ -5,7 +5,8 @@
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui';
 import { computed, nextTick, ref, useId } from 'vue';
 import { useKeyHint } from '../logic/key-hints';
-import { keyName, useFieldKeys } from '../logic/keymap';
+import { CHIP_KEYS, keyName } from '@cinnabar/core';
+import { bindKeys, useFieldKeys } from '../logic/keymap';
 import type { ViewEditorSession } from '../logic/view-editor';
 import Combobox from './Combobox.vue';
 import Icon from './Icon.vue';
@@ -42,23 +43,25 @@ function dropChip(onto: string) {
  * Option-Left and Option-Right move the focused chip; Backspace or Delete removes it, and the focus goes
  * to its neighbour. The chips' scope (ADR 102), inside the editor's.
  */
-useFieldKeys('field', () => root.value, (keys) => {
-  const key = document.activeElement?.closest<HTMLElement>('[data-chip]')?.dataset.chip;
-  if (!key) return undefined;
-  const i = s.draft.chip_props.indexOf(key);
-  const name = keyName(keys);
-  if (keys.includes('Alt+') && (name === 'ArrowLeft' || name === 'ArrowRight')) {
-    return async () => {
-      e.moveChip(key, { delta: name === 'ArrowLeft' ? -1 : 1 });
+const focusedChip = () => document.activeElement?.closest<HTMLElement>('[data-chip]')?.dataset.chip;
+useFieldKeys('field', () => root.value, bindKeys(CHIP_KEYS, {
+  move: (keys) => {
+    const key = focusedChip();
+    return key === undefined ? undefined : async () => {
+      e.moveChip(key, { delta: keyName(keys) === 'ArrowLeft' ? -1 : 1 });
       await focusChip(key);
     };
-  }
-  if (name !== 'Backspace' && name !== 'Delete') return undefined;
-  return async () => {
-    e.removeChip(key);
-    await focusChip(s.draft.chip_props[Math.min(i, s.draft.chip_props.length - 1)]);
-  };
-});
+  },
+  remove: () => {
+    const key = focusedChip();
+    if (key === undefined) return undefined;
+    const i = s.draft.chip_props.indexOf(key);
+    return async () => {
+      e.removeChip(key);
+      await focusChip(s.draft.chip_props[Math.min(i, s.draft.chip_props.length - 1)]);
+    };
+  },
+}));
 </script>
 
 <template>

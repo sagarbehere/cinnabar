@@ -1,6 +1,10 @@
-// [UI-60] Help → Keyboard shortcuts: every key, grouped, built from the command registry (and the
-// entry row's keys, which aren't commands), so it can't go stale.
-import { formatKeys, type CommandRegistry } from './registry';
+// [UI-60] Help → Keyboard shortcuts: every key, grouped, built from the command registry and the keys
+// each scope declares (`keymaps.ts`, ADR 102 decision 6, P4), so it can't go stale.
+import {
+  CALENDAR_KEYS, CHIP_KEYS, COMPLETION_KEYS, DEVICE_NAME_KEYS, DRAG_KEYS, ENTRY_ROW_KEYS, FIELD_TINT_KEYS, KEEP_TEXT_KEYS, PICKER_KEYS,
+  QUESTION_KEYS, QUICK_FILTER_KEYS, ROW_EDITOR_KEYS, TEXT_BOX_KEYS, TO_FIELDS_KEYS, VIEW_EDITOR_KEYS, type Keymap,
+} from './keymaps';
+import { formatKeys, type AnyCommand, type CommandRegistry } from './registry';
 
 export interface ShortcutRow {
   label: string;
@@ -12,52 +16,70 @@ export interface ShortcutGroup {
   rows: ShortcutRow[];
 }
 
-const GROUPS: [heading: string, ids: string[]][] = [
-  ['Anywhere', ['palette.open', 'settings.open', 'edit.undo', 'edit.redo', 'help.shortcuts', 'view.jump']],
-  ['Views', ['view.quickFilter', 'view.editFilter']],
-  ['Moving around', ['selection.down', 'selection.up', 'selection.extendDown', 'selection.extendUp', 'selection.all', 'tree.expand', 'tree.collapse', 'detail.open', 'detail.close']],
-  ['Creating', ['task.new', 'task.newBelow', 'task.newSubtask', 'entry']],
-];
-/** Placed after "Changing tasks". */
-const LAST_GROUPS: [heading: string, ids: string[]][] = [['In the Trash', ['trash.restore', 'trash.purge']]]; // [CMD-32]
+/** What a group lists: a command by id, a declared keymap, or one of the rows built from several commands. */
+type Place = string | Keymap;
+/** The task commands no group above names, then the drag ("Changing tasks"). */
+const REST_OF_TASKS = 'task.*';
+/** ⌘1 … ⌘9 as one row. */
+const JUMPS = 'view.jump';
+/** [UI-74] The Settings lists move with the selection commands' keys. */
+const SETTINGS_LISTS = 'settings.lists';
 
-/** [CMD-27] The entry row's keys: not commands, so listed here. */
-const ENTRY_ROWS: [label: string, keys: string[]][] = [
-  ['In the entry row: add the task and finish', ['Enter']],
-  ['In the entry row: add it and start another', ['Shift+Enter']],
-  ['In the entry row: make it a subtask · move it out', ['Tab', 'Shift+Tab']],
-  ['In the entry row: choose a field · a tag', ['/', '#']], // quick entry, [CMD-43]
-  ['In the entry row: keep what was just recognised as text', ['Backspace']], // [CMD-41]
-  ['In the entry row: stop', ['Escape']],
+/** [UI-60] The sheet's groups, in order (P4: every scope). */
+export const SHEET_GROUPS: readonly (readonly [heading: string, places: readonly Place[]])[] = [
+  ['Anywhere', ['palette.open', 'settings.open', 'edit.undo', 'edit.redo', 'help.shortcuts', JUMPS]],
+  ['Views', ['view.quickFilter', 'view.editFilter', QUICK_FILTER_KEYS]],
+  ['Moving around', ['selection.down', 'selection.up', 'selection.extendDown', 'selection.extendUp', 'selection.all', 'tree.expand', 'tree.collapse', 'detail.open', 'detail.close', SETTINGS_LISTS]],
+  ['Creating', ['task.new', 'task.newBelow', 'task.newSubtask', ENTRY_ROW_KEYS, COMPLETION_KEYS, KEEP_TEXT_KEYS]],
+  ['Changing tasks', [REST_OF_TASKS, DRAG_KEYS]],
+  ['Editing a task in its row', [ROW_EDITOR_KEYS, TO_FIELDS_KEYS, FIELD_TINT_KEYS]],
+  ['In the view editor', [VIEW_EDITOR_KEYS]],
+  ['In a date picker', [CALENDAR_KEYS]],
+  ['Choosing chips', [CHIP_KEYS]],
+  ['In a list to pick from (pickers, the palette)', [PICKER_KEYS]],
+  ['In a question', [QUESTION_KEYS]],
+  ['In a text box (a title, a property, a name)', [TEXT_BOX_KEYS, DEVICE_NAME_KEYS]],
+  ['In the Trash', ['trash.restore', 'trash.purge']], // [CMD-32]
 ];
 
 export function shortcutSheet(registry: CommandRegistry, platform: 'mac' | 'other'): ShortcutGroup[] {
   const withKeys = registry.all().filter((c) => c.keys?.length);
-  const row = (c: (typeof withKeys)[number]): ShortcutRow => ({ label: c.title, keys: c.keys!.map((k) => formatKeys(k.keys, platform)) });
-  const used = new Set<string>();
-  const place = ([heading, ids]: [string, string[]]): ShortcutGroup => ({
-    heading,
-    rows: ids.flatMap((id): ShortcutRow[] => {
-      if (id === 'entry') return ENTRY_ROWS.map(([label, keys]) => ({ label, keys: keys.map((k) => formatKeys(k, platform)) }));
-      if (id === 'view.jump') {
-        const jumps = withKeys.filter((c) => c.id.startsWith('view.jump.'));
-        jumps.forEach((c) => used.add(c.id));
-        const first = jumps[0]?.keys?.[0];
-        const last = jumps.at(-1)?.keys?.[0];
-        return first && last ? [{ label: `Jump to pinned view 1–${jumps.length}`, keys: [`${formatKeys(first.keys, platform)} … ${formatKeys(last.keys, platform)}`] }] : [];
-      }
-      const c = withKeys.find((x) => x.id === id);
-      if (!c) return [];
-      used.add(id);
-      return [row(c)];
-    }),
-  });
-  const groups = GROUPS.map(place);
-  const last = LAST_GROUPS.map(place);
-  // Everything else: changing tasks, and anything not placed above (so no key is ever left out).
-  const rest = withKeys.filter((c) => !used.has(c.id));
-  groups.push({ heading: 'Changing tasks', rows: rest.filter((c) => c.id.startsWith('task.')).map(row) }, ...last);
+  const show = (keys: readonly string[]) => keys.map((k) => formatKeys(k, platform));
+  const keysOf = (c: AnyCommand | undefined) => show(c?.keys?.map((k) => k.keys) ?? []);
+  const named = new Set(SHEET_GROUPS.flatMap(([, places]) => places.filter((p): p is string => typeof p === 'string')));
+  const placed = (c: AnyCommand) => named.has(c.id) || c.id.startsWith(`${JUMPS}.`);
+  const rest = withKeys.filter((c) => !placed(c));
+
+  const rowsOf = (place: Place): ShortcutRow[] => {
+    if (typeof place !== 'string') return Object.values(place).map((k) => ({ label: k.title, keys: show(k.keys) }));
+    if (place === REST_OF_TASKS) return rest.filter((c) => c.id.startsWith('task.')).map((c) => ({ label: c.title, keys: keysOf(c) }));
+    if (place === SETTINGS_LISTS) {
+      const keys = [...keysOf(registry.get('selection.down')), ...keysOf(registry.get('selection.up'))];
+      return keys.length ? [{ label: 'In Settings → Views, Tags and Properties: next · previous', keys }] : [];
+    }
+    if (place === JUMPS) {
+      const jumps = withKeys.filter((c) => c.id.startsWith(`${JUMPS}.`));
+      const first = jumps[0]?.keys?.[0];
+      const last = jumps.at(-1)?.keys?.[0];
+      return first && last ? [{ label: `Jump to pinned view 1–${jumps.length}`, keys: [`${formatKeys(first.keys, platform)} … ${formatKeys(last.keys, platform)}`] }] : [];
+    }
+    const c = withKeys.find((x) => x.id === place);
+    return c ? [{ label: c.title, keys: keysOf(c) }] : [];
+  };
+  const groups = SHEET_GROUPS.map(([heading, places]) => ({ heading, rows: mergeByLabel(places.flatMap(rowsOf)) }));
+  // Anything not placed above, so no key is ever left out.
   const other = rest.filter((c) => !c.id.startsWith('task.'));
-  if (other.length) groups.push({ heading: 'Other', rows: other.map(row) });
+  if (other.length) groups.push({ heading: 'Other', rows: other.map((c) => ({ label: c.title, keys: keysOf(c) })) });
   return groups.filter((g) => g.rows.length);
+}
+
+/** Keys with the same words share a row ("Next · previous field": → and ←), in the order first met. */
+function mergeByLabel(rows: ShortcutRow[]): ShortcutRow[] {
+  const byLabel = new Map<string, ShortcutRow>();
+  for (const r of rows) {
+    const seen = byLabel.get(r.label);
+    if (seen) seen.keys.push(...r.keys.filter((k) => !seen.keys.includes(k)));
+    else byLabel.set(r.label, { label: r.label, keys: [...r.keys] });
+  }
+  return [...byLabel.values()];
 }

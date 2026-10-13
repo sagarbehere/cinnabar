@@ -1,10 +1,10 @@
 <script setup lang="ts">
 // One task in the list ([UI-07]): gutter chevron, circle checkbox, title, right-aligned chips.
 // [UI-06] [UI-70] The row editor edits the title and the task's own fields (ADR 040).
-import { ESCAPE, type RowEdit } from '@cinnabar/core';
+import { ROW_EDITOR_KEYS, type RowEdit } from '@cinnabar/core';
 import { nextTick, ref, watch } from 'vue';
 import type { Chip as ChipData } from '../logic/format';
-import { keyName, useFieldKeys } from '../logic/keymap';
+import { bindKeys, useFieldKeys } from '../logic/keymap';
 import { clearOf, type QuickContext, type RowOwn } from '../logic/quick-entry';
 import Checkbox from './Checkbox.vue';
 import Chip from './Chip.vue';
@@ -94,17 +94,15 @@ function finish(how: 'enter' | 'blur') {
   if (e && e !== 'no title') emit('rename', e);
   else emit('cancel-rename');
 }
-/** [CMD-44] The row editor's keys (ADR 102): Enter saves, Esc cancels it all. */
-function editKey(keys: string): (() => unknown) | undefined {
-  const name = keyName(keys);
-  if (name === 'Enter') return () => finish('enter');
-  if (name !== ESCAPE) return undefined;
-  return () => {
+/** [CMD-44] The row editor's keys (ADR 102, `ROW_EDITOR_KEYS`): Enter saves, Esc cancels it all. */
+const editKeys = bindKeys(ROW_EDITOR_KEYS, {
+  save: () => () => finish('enter'),
+  cancel: () => () => {
     done = true;
     emit('cancel-rename');
-  };
-}
-useFieldKeys('row-editor', () => field.value?.$el as Element | undefined, editKey, () => props.editing);
+  },
+});
+useFieldKeys('row-editor', () => field.value?.$el as Element | undefined, editKeys, () => props.editing);
 </script>
 
 <template>

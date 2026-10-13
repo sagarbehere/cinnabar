@@ -10,7 +10,8 @@ import {
   CalendarHeader, CalendarHeading, CalendarNext, CalendarPrev, CalendarRoot,
 } from 'reka-ui';
 import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue';
-import { keyName, useFieldKeys } from '../logic/keymap';
+import { CALENDAR_KEYS, keyName } from '@cinnabar/core';
+import { bindKeys, useFieldKeys } from '../logic/keymap';
 import { DATE_LOCALE } from '../logic/format';
 import Icon from './Icon.vue';
 
@@ -46,24 +47,21 @@ const onPick = (d: DateValue | DateValue[] | undefined) => {
 };
 
 const root = useTemplateRef<{ $el: HTMLElement }>('root');
-// The calendar's own keys (ADR 102), on the focused day: in its picker's layer, inside it.
-useFieldKeys('picker', () => root.value?.$el, (keys) => {
+/** Moves the calendar to the day `to` gives from the focused one, and focuses it; nothing when no day has the focus. */
+function moveFrom(to: (from: DateValue) => DateValue) {
   const from = toDate(document.activeElement?.closest('[data-value]')?.getAttribute('data-value'));
   if (!from) return undefined;
-  const moves: Record<string, () => DateValue> = {
-    PageUp: () => from.subtract({ months: 1 }),
-    PageDown: () => from.add({ months: 1 }),
-    Home: () => parseDate(startOfWeek(from.toString(), props.weekStart)),
-    End: () => parseDate(endOfWeek(from.toString(), props.weekStart)),
-  };
-  const move = moves[keyName(keys)];
-  if (!move) return undefined;
   return () => {
-    const to = move();
-    placeholder.value = to;
-    void nextTick(() => root.value?.$el.querySelector<HTMLElement>(`[data-value="${to.toString()}"]:not([data-outside-view])`)?.focus());
+    const day = to(from);
+    placeholder.value = day;
+    void nextTick(() => root.value?.$el.querySelector<HTMLElement>(`[data-value="${day.toString()}"]:not([data-outside-view])`)?.focus());
   };
-});
+}
+// The calendar's own keys (ADR 102, `CALENDAR_KEYS`), on the focused day: in its picker's layer, inside it.
+useFieldKeys('picker', () => root.value?.$el, bindKeys(CALENDAR_KEYS, {
+  month: (keys) => moveFrom((d) => (keyName(keys) === 'PageUp' ? d.subtract({ months: 1 }) : d.add({ months: 1 }))),
+  week: (keys) => moveFrom((d) => parseDate((keyName(keys) === 'Home' ? startOfWeek : endOfWeek)(d.toString(), props.weekStart))),
+}));
 </script>
 
 <template>

@@ -36,7 +36,6 @@
     "packages/filter/src/parse.ts": 17,
     "packages/filter/src/validate.ts": 7,
     "packages/storage/src/evolu/sql-parts.ts": 4,
-    "packages/ui/src/components/EntryField.vue": 4,
     "packages/ui/src/logic/drag.ts": 9,
     "packages/ui/src/logic/editor.ts": 9,
     "scripts/test-impact/gather.ts": 2
@@ -46,8 +45,8 @@
   },
   "eslint/max-lines": {
     "apps/app/src/store.ts": 784,
-    "packages/ui/src/components/TaskList.vue": 32,
-    "packages/ui/src/components/ViewEditor.vue": 216
+    "packages/ui/src/components/TaskList.vue": 29,
+    "packages/ui/src/components/ViewEditor.vue": 215
   },
   "eslint/max-lines-per-function": {
     "apps/app/src/store.ts": 1092,

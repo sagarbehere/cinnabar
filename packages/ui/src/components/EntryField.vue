@@ -4,10 +4,10 @@
 // lists. The tints are drawn by a mirror of the text behind the input, whose own text is transparent.
 // [UI-70] [CMD-44] Editing a task in its row (ADR 040): the saved title stays text, and the task's own
 // fields are tints after the text, reached with ArrowRight and removed with Backspace or Delete.
-import { ESCAPE, parseQuickEntry, previewRowEdit, type PropertyDef, type QuickEntry } from '@cinnabar/core';
+import { COMPLETION_KEYS, ESCAPE, FIELD_TINT_KEYS, KEEP_TEXT_KEYS, keyName, parseQuickEntry, TO_FIELDS_KEYS, previewRowEdit, type PropertyDef, type QuickEntry } from '@cinnabar/core';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { clearOf, completionAt, quickSummary, type Completion, type CompletionItem, type OwnTint, type RowOwn } from '../logic/quick-entry';
-import { keyName, useFieldKeys } from '../logic/keymap';
+import { bindKeys, chooseKeys, everyKey, firstOf, useFieldKeys } from '../logic/keymap';
 import QuickEntrySummary from './QuickEntrySummary.vue';
 import QuickEntryText from './QuickEntryText.vue';
 
@@ -199,55 +199,65 @@ function onInput(e: Event) {
   emit('update:modelValue', (e.target as HTMLInputElement).value);
   void nextTick(syncCaret);
 }
+/** [UI-70] While a tint is highlighted (`FIELD_TINT_KEYS`): Right and Left move, Backspace or Delete remove it. */
+const tintKeys = bindKeys(FIELD_TINT_KEYS, {
+  next: () => () => (ownAt.value = Math.min(ownAt.value + 1, ownLeft.value.length - 1)),
+  previous: () => () => {
+    ownAt.value -= 1;
+    if (ownAt.value < 0) caretToEnd();
+  },
+  remove: () => () => removeOwn(ownAt.value),
+});
 /**
- * [UI-70] Keys while a tint is highlighted: Right and Left move, Backspace or Delete remove it. Enter, Esc and Tab close
- * it and go on to save, cancel or leave as usual (not to a completion list at the end of the text);
- * any other key goes back to the end of the text and on to it.
+ * [UI-70] Any other key with a tint highlighted closes it: Enter, Esc and Tab go on to save, cancel or leave as usual (not
+ * to a completion list at the end of the text); the rest go back to the end of the text and on to it.
  */
-function ownKey(keys: string): () => unknown {
-  const at = ownAt.value;
+const closeTint = everyKey((keys) => {
   const name = keyName(keys);
-  if (name === 'ArrowRight') return () => (ownAt.value = Math.min(at + 1, ownLeft.value.length - 1));
-  if (name === 'ArrowLeft') {
-    return () => {
-      ownAt.value = at - 1;
-      if (ownAt.value < 0) caretToEnd();
-    };
-  }
-  if (name === 'Backspace' || name === 'Delete') return () => removeOwn(at);
-  return () => {
-    ownAt.value = -1;
-    if (name === 'Enter' || name === ESCAPE || name === 'Tab') dismissed.value = true;
-    else caretToEnd();
-    const then = fieldKey(keys); // the same press, now in the text: a completion list there takes it
-    return then ? then() : false;
-  };
-}
+  ownAt.value = -1;
+  if (name === 'Enter' || name === ESCAPE || name === 'Tab') dismissed.value = true;
+  else caretToEnd();
+  const then = fieldKeys(keys); // the same press, now in the text: a completion list there takes it
+  return then ? then() : false;
+});
+/** The caret at the end of the text, with the task's own fields after it. */
+const beforeTints = () => {
+  const el = input.value;
+  return ownLeft.value.length > 0 && el?.selectionStart === props.modelValue.length && el.selectionEnd === props.modelValue.length;
+};
+/** [UI-70] Past the end of the text: the tints (even with a completion list open). */
+const toFieldKeys = bindKeys(TO_FIELDS_KEYS, {
+  reach: () => (beforeTints() ? () => (ownAt.value = 0) : undefined),
+  removeFirst: () => (beforeTints() ? () => removeOwn(0) : undefined),
+});
+/** [CMD-43] The completion list's keys, while it is open. */
+const take = () => () => {
+  const item = completion.value?.items[active.value];
+  if (item) choose(item);
+};
+const completionKeys = bindKeys(COMPLETION_KEYS, {
+  move: (keys) => () => {
+    const n = completion.value?.items.length ?? 1;
+    active.value = (active.value + (keyName(keys) === 'ArrowDown' ? 1 : -1) + n) % n;
+  },
+  take,
+  takeTab: take,
+  close: () => () => (dismissed.value = true),
+});
+/** [CMD-41] Backspace right after a part was read keeps it as text. */
+const keepTextKeys = bindKeys(KEEP_TEXT_KEYS, {
+  keep: () => {
+    const f = fresh;
+    const el = input.value;
+    return f && el?.selectionStart === f.end && el.selectionEnd === f.end ? () => keepAsText(f) : undefined;
+  },
+});
+const onTint = firstOf(tintKeys, closeTint);
+const inListText = firstOf(toFieldKeys, completionKeys);
+const inText = firstOf(toFieldKeys, keepTextKeys);
 /** [CMD-41] [CMD-43] [UI-70] The field's own keys (ADR 102): the tints, the completion list, Backspace right after a part was read. */
-function fieldKey(keys: string): (() => unknown) | undefined {
-  if (ownAt.value >= 0) return ownKey(keys);
-  const el = input.value as HTMLInputElement;
-  const atEnd = el.selectionStart === props.modelValue.length && el.selectionEnd === props.modelValue.length;
-  // [UI-70] Past the end of the text: the tints (even with a completion list open).
-  if (ownLeft.value.length && atEnd && keys === 'ArrowRight') return () => (ownAt.value = 0);
-  if (ownLeft.value.length && atEnd && keys === 'Delete') return () => removeOwn(0);
-  const c = completion.value;
-  const name = keyName(keys);
-  if (c) {
-    if (name === 'ArrowDown' || name === 'ArrowUp') return () => (active.value = (active.value + (name === 'ArrowDown' ? 1 : -1) + c.items.length) % c.items.length);
-    if (name === 'Enter' || keys === 'Tab') {
-      return () => {
-        const item = c.items[active.value];
-        if (item) choose(item);
-      };
-    }
-    return name === ESCAPE ? () => (dismissed.value = true) : undefined;
-  }
-  const f = fresh;
-  if (name === 'Backspace' && f && el.selectionStart === f.end && el.selectionEnd === f.end) return () => keepAsText(f);
-  return undefined;
-}
-useFieldKeys('entry-field', () => input.value, fieldKey);
+const fieldKeys = chooseKeys(() => (ownAt.value >= 0 ? onTint : completion.value ? inListText : inText));
+useFieldKeys('entry-field', () => input.value, fieldKeys);
 /** [CMD-41] The tinted part under the pointer, if any. */
 function tintAt(e: MouseEvent) {
   const els = mirror.value?.querySelectorAll<HTMLElement>('.qe-tint') ?? [];

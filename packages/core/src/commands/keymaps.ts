@@ -1,0 +1,161 @@
+// [UI-60] [CMD-28] ADR 102 decision 6: the keys of every scope that isn't a command (the entry row, the
+// row editor, a picker, a date picker…), declared here with the shortcut sheet's words. A component
+// binds a handler to each id (`bindKeys` in ui), so a key it handles that isn't declared here doesn't
+// type-check, and the sheet (`shortcut-sheet.ts`) lists every one.
+import { ESCAPE, keyModifiers, keyName } from './registry';
+
+/**
+ * How a press matches a declared key: `exact` (the default) only as written; `shift` with or without
+ * Shift; `any` with any further modifiers (Enter in a text box takes ⌘⏎ too).
+ */
+export type KeyMatch = 'exact' | 'shift' | 'any';
+
+export interface ScopedKey {
+  /** What the shortcut sheet says it does; keys of one keymap with the same words share a row. */
+  title: string;
+  /** In the registry's notation ([CMD-07]). */
+  keys: readonly string[];
+  match?: KeyMatch;
+  /** Not one of our handlers: text that is typed (`/`, `#`), or the component's library (a calendar's arrows). */
+  handledBy?: 'typing' | 'library';
+}
+
+export type Keymap = Readonly<Record<string, ScopedKey>>;
+
+/** The ids of a keymap that a component binds a handler to. */
+export type BoundId<K extends Keymap> = { [I in keyof K]: K[I] extends { handledBy: string } ? never : I }[keyof K] & string;
+
+const ENTER = 'Enter';
+
+/** [CMD-27] The entry row. */
+export const ENTRY_ROW_KEYS = {
+  finish: { title: 'In the entry row: add the task and finish', keys: [ENTER], match: 'any' },
+  another: { title: 'In the entry row: add it and start another', keys: ['Shift+Enter'], match: 'any' },
+  level: { title: 'In the entry row: make it a subtask · move it out', keys: ['Tab', 'Shift+Tab'], match: 'any' },
+  fields: { title: 'In the entry row: choose a field · a tag', keys: ['/', '#'], handledBy: 'typing' }, // [CMD-43]
+  stop: { title: 'In the entry row: stop', keys: [ESCAPE], match: 'any' },
+} as const satisfies Keymap;
+
+/** [CMD-43] The list of fields, tags and dates while typing a task (the entry row and the row editor). */
+export const COMPLETION_KEYS = {
+  move: { title: 'In the list of fields, tags and dates: next · previous', keys: ['ArrowDown', 'ArrowUp'], match: 'any' },
+  take: { title: 'In the list: take the highlighted one', keys: [ENTER], match: 'any' },
+  takeTab: { title: 'In the list: take the highlighted one', keys: ['Tab'] }, // ⇧Tab goes on to the entry row
+  close: { title: 'In the list: close it', keys: [ESCAPE], match: 'any' },
+} as const satisfies Keymap;
+
+/** [CMD-41] Backspace right after a part was read keeps it as text (the entry row and the row editor). */
+export const KEEP_TEXT_KEYS = {
+  keep: { title: 'Keep what was just recognised as text (in the entry row or the row editor)', keys: ['Backspace'], match: 'any' },
+} as const satisfies Keymap;
+
+/** [CMD-44] The row editor. */
+export const ROW_EDITOR_KEYS = {
+  save: { title: 'Save the title and fields', keys: [ENTER], match: 'any' },
+  cancel: { title: 'Cancel', keys: [ESCAPE], match: 'any' },
+} as const satisfies Keymap;
+
+/** [UI-70] At the end of the row editor's text: the task's own fields after it. */
+export const TO_FIELDS_KEYS = {
+  reach: { title: 'Reach the task’s fields (at the end of the title)', keys: ['ArrowRight'] },
+  removeFirst: { title: 'Remove the first field (at the end of the title)', keys: ['Delete'] },
+} as const satisfies Keymap;
+
+/** [UI-70] While one of the task's fields is highlighted. */
+export const FIELD_TINT_KEYS = {
+  next: { title: 'Next · previous field', keys: ['ArrowRight'], match: 'any' },
+  previous: { title: 'Next · previous field', keys: ['ArrowLeft'], match: 'any' },
+  remove: { title: 'Remove the field', keys: ['Backspace', 'Delete'], match: 'any' },
+} as const satisfies Keymap;
+
+/** [UI-67] ADR 102 decision 7: the view editor. */
+export const VIEW_EDITOR_KEYS = {
+  save: { title: 'Save the view', keys: ['Mod+Enter'] },
+  cancel: { title: 'Cancel (keep editing, while it asks)', keys: [ESCAPE], match: 'any' },
+} as const satisfies Keymap;
+
+/** [UI-47] A date picker's calendar, with a day focused. */
+export const CALENDAR_KEYS = {
+  month: { title: 'Previous · next month', keys: ['PageUp', 'PageDown'], match: 'any' },
+  week: { title: 'Start · end of the week', keys: ['Home', 'End'], match: 'any' },
+  day: { title: 'Previous · next day, week', keys: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'], handledBy: 'library' },
+  pick: { title: 'Pick the day', keys: [ENTER, 'Space'], handledBy: 'library' },
+} as const satisfies Keymap;
+
+/** [PROP-13] ADR 100: the view editor's chosen chips, with one focused. */
+export const CHIP_KEYS = {
+  move: { title: 'Move the chip earlier · later', keys: ['Alt+ArrowLeft', 'Alt+ArrowRight'], match: 'any' },
+  remove: { title: 'Remove the chip', keys: ['Backspace', 'Delete'], match: 'any' },
+} as const satisfies Keymap;
+
+/** [CMD-13] A list to pick from: the pickers and the palette (the shared combobox). */
+export const PICKER_KEYS = {
+  move: { title: 'Next · previous', keys: ['ArrowDown', 'ArrowUp'], handledBy: 'library' },
+  pick: { title: 'Pick the highlighted one, or the top one', keys: [ENTER], match: 'any' },
+  close: { title: 'Close it', keys: [ESCAPE], match: 'any' },
+} as const satisfies Keymap;
+
+/** [TREE-11] A question; a new answer's letter is declared here, so the sheet names it. */
+export const QUESTION_KEYS = {
+  choose: { title: 'The highlighted answer', keys: [ENTER], match: 'shift' },
+  letter: { title: 'An answer by its letter', keys: ['O'], match: 'shift' },
+  cancel: { title: 'Cancel', keys: [ESCAPE], match: 'shift' },
+} as const satisfies Keymap;
+/** A letter an answer of a question can have. */
+export type AnswerLetter = (typeof QUESTION_KEYS.letter.keys)[number];
+
+/** [UI-59] The quick filter's field. */
+export const QUICK_FILTER_KEYS = {
+  close: { title: 'In the quick filter: close it', keys: [ESCAPE], match: 'any' },
+  down: { title: 'In the quick filter: go down to the list', keys: ['ArrowDown'], match: 'any' },
+} as const satisfies Keymap;
+
+/** A one-line text box that keeps what was typed on Enter: a task's title in its pane, a property's field, Settings' names. */
+export const TEXT_BOX_KEYS = {
+  keep: { title: 'Keep what was typed', keys: [ENTER], match: 'any' },
+} as const satisfies Keymap;
+
+/** [CMD-48] This device's name in Settings → General. */
+export const DEVICE_NAME_KEYS = {
+  keep: { title: 'Keep what was typed', keys: [ENTER], match: 'any' },
+  putBack: { title: 'This device’s name: put back the saved one', keys: [ESCAPE], match: 'any' },
+} as const satisfies Keymap;
+
+/** [UI-19] While a task is dragged. */
+export const DRAG_KEYS = {
+  cancel: { title: 'While dragging a task: cancel', keys: [ESCAPE] },
+} as const satisfies Keymap;
+
+/** Every declared keymap, by name: the shortcut sheet places each once (its test checks). */
+export const SCOPED_KEYMAPS = {
+  ENTRY_ROW_KEYS, COMPLETION_KEYS, KEEP_TEXT_KEYS, ROW_EDITOR_KEYS, TO_FIELDS_KEYS, FIELD_TINT_KEYS, VIEW_EDITOR_KEYS,
+  CALENDAR_KEYS, CHIP_KEYS, PICKER_KEYS, QUESTION_KEYS, QUICK_FILTER_KEYS, TEXT_BOX_KEYS, DEVICE_NAME_KEYS, DRAG_KEYS,
+} as const;
+
+/**
+ * The id a press runs in a keymap, or none: a key written exactly as pressed first; otherwise, of the
+ * keys whose `match` lets the press through, the one with the most modifiers of its own (so ⇧⌘⏎ in the
+ * entry row is "another", ⌘⏎ is "finish"). Keys handled by typing or a library run nothing of ours.
+ */
+export function matchKey<K extends Keymap>(keymap: K, pressed: string): BoundId<K> | undefined {
+  let best: { id: string; score: number } | undefined;
+  for (const [id, k] of Object.entries(keymap)) {
+    if (k.handledBy) continue;
+    for (const declared of k.keys) {
+      const score = declared === pressed ? Infinity : looseScore(declared, pressed, k.match ?? 'exact');
+      if (score >= 0 && (!best || score > best.score)) best = { id, score };
+    }
+  }
+  return best?.id as BoundId<K> | undefined;
+}
+
+/** How well a press matches a declared key it isn't written as: its own modifiers' count, or -1. */
+function looseScore(declared: string, pressed: string, match: KeyMatch): number {
+  if (match === 'exact' || keyName(declared) !== keyName(pressed)) return -1;
+  const own = keyModifiers(declared);
+  const all = keyModifiers(pressed);
+  if (!own.every((m) => all.includes(m))) return -1;
+  const extra = all.filter((m) => !own.includes(m));
+  if (match === 'shift') return extra.every((m) => m === 'Shift') ? own.length : -1;
+  return own.length;
+}

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import {
   AppShell, BulkPane, CommandButton, ConfirmDialog, CreatingTasksHelp, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, KEY_OF, PickerDialog, PropertySettings, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, TaskList, Toast, ViewEditor, ViewHeader, ViewNotice,
-  browserThemeHost, createKeyScopes, holdScope, isTextField, keepsKeys, KEY_SCOPES, keyString, RUN_COMMAND, startTheme,
+  bindKeys, browserThemeHost, createKeyScopes, holdScope, isTextField, keepsKeys, KEY_SCOPES, keyString, RUN_COMMAND, startTheme,
 } from '@cinnabar/ui';
-import { BANNER_TEXT, deviceLabel, ESCAPE, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, formatKeys, platformName, type RowEdit } from '@cinnabar/core';
+import { BANNER_TEXT, deviceLabel, DRAG_KEYS, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, formatKeys, platformName, type RowEdit } from '@cinnabar/core';
 import type { StorageFault } from '@cinnabar/storage/adapter';
 import { nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue';
 import { devClock, devLinger, devSeed, exposeFaultHook, exposeTestReads } from './dev';
@@ -38,7 +38,7 @@ const focusList = async () => {
 // included: an Esc that closes a picker must not also close the pane behind it.
 const scopes = createKeyScopes();
 provide(KEY_SCOPES, scopes);
-holdScope(scopes, { layer: 'drag', modal: true, inFields: true, run: (k) => (k === ESCAPE ? () => stopDrag(false) : undefined) }, () => !!store.value?.state.drag);
+holdScope(scopes, { layer: 'drag', modal: true, inFields: true, run: bindKeys(DRAG_KEYS, { cancel: () => () => stopDrag(false) }) }, () => !!store.value?.state.drag);
 holdScope(scopes, keepsKeys('question'), () => !!store.value?.state.ask); // [TREE-11]
 holdScope(scopes, keepsKeys('picker'), () => !!store.value?.state.picker);
 holdScope(scopes, keepsKeys('row-editor'), () => !!store.value?.state.editingId); // an inline edit has started, even if its input isn't focused yet

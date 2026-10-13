@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import ConfirmDialog from '../components/ConfirmDialog.vue';
+import ConfirmDialog, { type ConfirmChoice } from '../components/ConfirmDialog.vue';
 
 // [TREE-11] The dialog is a modal, so each theme is its own variant.
-const one = [
+const one: ConfirmChoice[] = [
   { value: 'only-this', label: 'Only this one', key: 'O' },
   { value: 'all', label: 'Complete all', default: true },
 ];
-const several = [
+const several: ConfirmChoice[] = [
   { value: 'only-this', label: 'Only these', key: 'O' },
   { value: 'all', label: 'Complete all', default: true },
 ];

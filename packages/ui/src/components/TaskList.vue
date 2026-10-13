@@ -8,9 +8,9 @@ import type { Chip as ChipData } from '../logic/format';
 import { domIdOfKey, taskOfKey, type ListRow } from '../logic/rows';
 import { DOUBLE_CLICK_MS, LINGER_MS } from '../logic/timing';
 import { useKeyText } from '../logic/key-hints';
-import { keyName, useFieldKeys, useMenuKeys } from '../logic/keymap';
+import { bindKeys, everyKey, useFieldKeys, useMenuKeys } from '../logic/keymap';
 import type { QuickContext, RowOwn } from '../logic/quick-entry';
-import { ESCAPE, type QuickEntry, type QuickValues, type RowEdit } from '@cinnabar/core';
+import { ENTRY_ROW_KEYS, type QuickEntry, type QuickValues, type RowEdit } from '@cinnabar/core';
 import EntryField from './EntryField.vue';
 import TaskRow from './TaskRow.vue';
 
@@ -166,7 +166,7 @@ const cancelEdit = () => {
   if (editTimer) clearTimeout(editTimer);
   editTimer = null;
 };
-useFieldKeys('field', () => tree.value, () => () => (cancelEdit(), false)); // any key cancels it, and goes on (ADR 102)
+useFieldKeys('field', () => tree.value, everyKey(() => (cancelEdit(), false))); // any key cancels it, and goes on (ADR 102)
 watch(() => props.selection.join('|'), cancelEdit);
 /** Where the last press went down: a click that ends a drag doesn't open the editor. */
 let pressedAt: { x: number; y: number } | null = null;
@@ -295,15 +295,12 @@ watch(
  * [CMD-27] The entry row's keys (ADR 102: the scope uses them up, so the same Enter never reaches the
  * list after the row has gone, where it would rename the selected task).
  */
-function entryKey(keys: string): (() => unknown) | undefined {
-  const name = keyName(keys);
-  const shift = keys.startsWith('Shift+');
-  if (name === 'Enter') return () => submitEntry(shift);
-  if (name === ESCAPE) return () => finishEntry(null);
-  if (name !== 'Tab') return undefined;
-  return () => (shift ? emit('entry-outdent') : emit('entry-indent'));
-}
-useFieldKeys('entry', () => tree.value?.querySelector('.entry'), entryKey);
+useFieldKeys('entry', () => tree.value?.querySelector('.entry'), bindKeys(ENTRY_ROW_KEYS, {
+  finish: () => () => submitEntry(false),
+  another: () => () => submitEntry(true),
+  level: (keys) => () => (keys.startsWith('Shift+') ? emit('entry-outdent') : emit('entry-indent')),
+  stop: () => () => finishEntry(null),
+}));
 function submitEntry(another: boolean) {
   const task = entryTask();
   // [CMD-36] Text with nothing left for a title creates nothing; the summary line says why.

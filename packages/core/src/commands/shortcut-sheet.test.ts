@@ -1,29 +1,57 @@
 import { describe, expect, it } from 'vitest';
 import { createDefaultRegistry } from './defaults';
+import { SCOPED_KEYMAPS } from './keymaps';
 import { formatKeys } from './registry';
-import { shortcutSheet } from './shortcut-sheet';
+import { SHEET_GROUPS, shortcutSheet } from './shortcut-sheet';
 
 describe('Help → Keyboard shortcuts', () => {
-  it('[UI-60] lists every key of every command, grouped, plus the entry row’s keys', () => {
-    const registry = createDefaultRegistry();
-    const sheet = shortcutSheet(registry, 'mac');
-    expect(sheet.map((g) => g.heading)).toEqual(['Anywhere', 'Views', 'Moving around', 'Creating', 'Changing tasks', 'In the Trash']);
+  const registry = createDefaultRegistry();
+  const sheet = shortcutSheet(registry, 'mac');
+
+  it('[UI-60] groups, in order: the commands’ and every scope’s (ADR 102 decision 6, P4)', () => {
+    expect(sheet.map((g) => g.heading)).toEqual([
+      'Anywhere', 'Views', 'Moving around', 'Creating', 'Changing tasks', 'Editing a task in its row', 'In the view editor', 'In a date picker',
+      'Choosing chips', 'In a list to pick from (pickers, the palette)', 'In a question', 'In a text box (a title, a property, a name)', 'In the Trash',
+    ]);
+  });
+
+  it('[UI-60] lists every key of every command', () => {
     const shown = sheet.flatMap((g) => g.rows.flatMap((r) => r.keys));
     for (const c of registry.all()) {
       for (const k of c.keys ?? []) {
-        const key = formatKeys(k.keys, 'mac');
         if (c.id.startsWith('view.jump.')) continue; // one row: ⌘1 … ⌘9
-        expect(shown, `${c.title} ${key}`).toContain(key);
+        expect(shown, `${c.title} ${k.keys}`).toContain(formatKeys(k.keys, 'mac'));
       }
     }
     expect(sheet.find((g) => g.heading === 'Anywhere')?.rows).toContainEqual({ label: 'Jump to pinned view 1–9', keys: ['⌘1 … ⌘9'] });
-    const creating = sheet.find((g) => g.heading === 'Creating')?.rows.map((r) => r.label) ?? [];
-    expect(creating).toContain('In the entry row: add it and start another');
-    expect(creating).toContain('In the entry row: choose a field · a tag'); // [CMD-43]
+  });
+
+  it('[UI-60] places every declared keymap once, and lists each of its keys in the row with its words', () => {
+    const places = SHEET_GROUPS.flatMap(([, p]) => p);
+    for (const [name, keymap] of Object.entries(SCOPED_KEYMAPS)) {
+      expect(places.filter((p) => p === keymap), name).toHaveLength(1);
+      const heading = SHEET_GROUPS.find(([, p]) => p.includes(keymap))![0];
+      const rows = sheet.find((g) => g.heading === heading)!.rows;
+      for (const k of Object.values(keymap)) {
+        const row = rows.filter((r) => r.label === k.title);
+        expect(row, `${name}: ${k.title}`).toHaveLength(1);
+        for (const key of k.keys) expect(row[0]!.keys, `${name}: ${k.title}`).toContain(formatKeys(key, 'mac'));
+      }
+    }
+  });
+
+  it('[UI-60] keys with the same words share a row; the Settings lists move with the selection’s keys', () => {
+    const editing = sheet.find((g) => g.heading === 'Editing a task in its row')!.rows;
+    expect(editing).toContainEqual({ label: 'Next · previous field', keys: ['→', '←'] });
+    const moving = sheet.find((g) => g.heading === 'Moving around')!.rows;
+    expect(moving).toContainEqual({ label: 'In Settings → Views, Tags and Properties: next · previous', keys: ['↓', 'J', '↑', 'K'] });
+    const textBox = sheet.find((g) => g.heading.startsWith('In a text box'))!.rows;
+    expect(textBox.filter((r) => r.label === 'Keep what was typed')).toEqual([{ label: 'Keep what was typed', keys: ['⏎'] }]);
   });
 
   it('[UI-60] keys are written for the platform', () => {
-    const sheet = shortcutSheet(createDefaultRegistry(), 'other');
-    expect(sheet[0]?.rows[0]).toEqual({ label: 'Command palette / quick find', keys: ['Ctrl+K'] });
+    const other = shortcutSheet(registry, 'other');
+    expect(other[0]?.rows[0]).toEqual({ label: 'Command palette / quick find', keys: ['Ctrl+K'] });
+    expect(other.find((g) => g.heading === 'In the view editor')?.rows[0]).toEqual({ label: 'Save the view', keys: ['Ctrl+Enter'] });
   });
 });

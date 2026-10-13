@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { effectScope, nextTick, ref } from 'vue';
-import { createKeyScopes, holdScope, isTextField, keepsKeys, keyName, keyString, type KeyLayer, type KeyPress, type KeyScope } from './keymap';
+import { ENTRY_ROW_KEYS } from '@cinnabar/core';
+import { bindKeys, createKeyScopes, everyKey, holdScope, isTextField, keepsKeys, keyString, type DeclaredKeys, type KeyLayer, type KeyPress, type KeyScope } from './keymap';
 
 const press = (key: string, mods: Partial<KeyPress> = {}): KeyPress => ({ key, code: '', metaKey: false, ctrlKey: false, shiftKey: false, altKey: false, ...mods });
 
@@ -35,10 +36,6 @@ describe('[CMD-07] the registry’s notation of a key press', () => {
   it('⌥ with a letter reads the physical key (macOS changes the character)', () => {
     expect(keyString(press('˜', { altKey: true, code: 'KeyN' }), 'mac')).toBe('Alt+N');
     expect(keyString(press('ArrowUp', { altKey: true, code: 'ArrowUp' }), 'mac')).toBe('Alt+ArrowUp');
-  });
-
-  it('keyName drops the modifiers', () => {
-    expect(['Shift+Enter', 'Enter', 'Mod++', 'Shift+Mod+Z', '?'].map(keyName)).toEqual(['Enter', 'Enter', '+', 'Z', '?']);
   });
 });
 
@@ -143,5 +140,39 @@ describe('[CMD-28] a text field, where typing isn’t a shortcut (ADR 102 decisi
   it('is not a button, a list, any other element, or nothing', () => {
     for (const tagName of ['BUTTON', 'DIV', 'UL', 'BODY', 'A']) expect(isTextField({ tagName, isContentEditable: false }), tagName).toBe(false);
     expect(isTextField(null)).toBe(false);
+  });
+});
+
+describe('[CMD-28] a component’s keys come from a keymap declared in core (ADR 102 decision 6)', () => {
+  it('runs the handler of the declared key a press matches, with the press', () => {
+    const ran: string[] = [];
+    const run = bindKeys(ENTRY_ROW_KEYS, {
+      finish: (k) => () => ran.push(`finish ${k}`),
+      another: (k) => () => ran.push(`another ${k}`),
+      level: (k) => () => ran.push(`level ${k}`),
+      stop: () => undefined, // a handler may decline: the key goes on
+    });
+    for (const k of ['Enter', 'Mod+Enter', 'Shift+Enter', 'Shift+Tab']) run(k)?.();
+    expect(ran).toEqual(['finish Enter', 'finish Mod+Enter', 'another Shift+Enter', 'level Shift+Tab']);
+    expect(run('Escape')).toBeUndefined();
+    expect(run('X')).toBeUndefined();
+  });
+
+  it('everyKey hears every key and passes it on', () => {
+    const heard: string[] = [];
+    expect(everyKey((k) => (heard.push(k), false))('N')?.()).toBe(false);
+    expect(heard).toEqual(['N']);
+  });
+
+  it('a raw handler, an undeclared id or a declared id without a handler doesn’t type-check', () => {
+    const raw = (keys: string) => (keys === 'Enter' ? () => 1 : undefined);
+    // @ts-expect-error a component's scope binds a declared keymap; it doesn't match keys itself
+    const scope: DeclaredKeys = raw;
+    expect(scope).toBe(raw);
+    const none = () => undefined;
+    // @ts-expect-error `save` isn't one of the entry row's keys
+    expect(bindKeys(ENTRY_ROW_KEYS, { finish: none, another: none, level: none, stop: none, save: none })).toBeTypeOf('function');
+    // @ts-expect-error `stop` has no handler
+    expect(bindKeys(ENTRY_ROW_KEYS, { finish: none, another: none, level: none })).toBeTypeOf('function');
   });
 });

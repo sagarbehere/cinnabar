@@ -1,11 +1,11 @@
 <script setup lang="ts">
 // Settings: General ([UI-22]), Views ([UI-58]), Properties ([PROP-03], [PROP-04]), Tags ([UI-65]) and Data (export/import). Only
 // preferences: Help and the Trash have their own screens (ADR 033).
-import { ESCAPE } from '@cinnabar/core';
+import { DEVICE_NAME_KEYS } from '@cinnabar/core';
 import { WEEKDAY_NAMES } from '@cinnabar/filter';
 import { nextTick, ref, watch } from 'vue';
 import { useKeyHint } from '../logic/key-hints';
-import { keyName, useFieldKeys } from '../logic/keymap';
+import { bindKeys, useFieldKeys } from '../logic/keymap';
 import { THEME_CHOICES } from '../logic/theme';
 import Icon from './Icon.vue';
 import TagSettings, { type SettingsTag } from './TagSettings.vue';
@@ -72,11 +72,7 @@ const hint = useKeyHint(); // [UI-61]
 // [UI-22] The name's draft follows the saved name, except while it is being typed ([UI-53]).
 const nameField = ref<HTMLInputElement | null>(null);
 // [CMD-48] The name field's keys (ADR 102): Enter keeps the name, Esc puts back the saved one.
-useFieldKeys('field', () => nameField.value, (keys) => {
-  const name = keyName(keys);
-  if (name === 'Enter') return saveName;
-  return name === ESCAPE ? resetName : undefined;
-});
+useFieldKeys('field', () => nameField.value, bindKeys(DEVICE_NAME_KEYS, { keep: () => saveName, putBack: () => resetName }));
 const nameDraft = ref(props.deviceName);
 watch(() => props.deviceName, (name) => {
   if (document.activeElement !== nameField.value || nameDraft.value.trim() === name) nameDraft.value = name;

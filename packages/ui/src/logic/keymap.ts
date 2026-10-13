@@ -3,7 +3,7 @@
 // window's one listener turns a press into the registry's notation (`keyString`) and offers it to the
 // scopes, innermost first. The first scope with the key runs it and nothing below sees it; a modal
 // scope keeps every key it doesn't run, for the control that has the focus.
-import { ESCAPE } from '@cinnabar/core';
+import { ESCAPE, matchKey, TEXT_BOX_KEYS, type BoundId, type Keymap } from '@cinnabar/core';
 import { inject, onScopeDispose, ref, watch, type InjectionKey } from 'vue';
 
 export type Platform = 'mac' | 'other';
@@ -46,8 +46,6 @@ const TEXT_FIELD_TAGS = ['INPUT', 'TEXTAREA', 'SELECT'];
 export const isTextField = (el: { tagName: string; isContentEditable?: boolean } | null): boolean =>
   !!el && (TEXT_FIELD_TAGS.includes(el.tagName) || el.isContentEditable === true);
 
-/** The key without its modifiers: "Shift+Enter" → "Enter", "Mod++" → "+". */
-export const keyName = (keys: string): string => keys.slice(keys.lastIndexOf('+', keys.length - 2) + 1);
 
 /**
  * [CMD-28]'s order, innermost first: a scope's layer places it on the stack. `entry-field` is the
@@ -69,6 +67,34 @@ export interface KeyScope {
   /** Takes keys typed in a text field; a scope that doesn't sees only `Esc` from one. */
   inFields?: boolean;
 }
+
+/** What a declared key does now, given the press: something to run, or nothing to let the key go on. */
+export type KeyHandler = (keys: string) => (() => unknown) | undefined;
+
+declare const declared: unique symbol;
+/** A component scope's `run`, made only by `bindKeys` (or `everyKey`): a component can't hand-match a key. */
+export type DeclaredKeys = KeyScope['run'] & { readonly [declared]: true };
+const declaredRun = (run: KeyScope['run']) => run as DeclaredKeys;
+
+/**
+ * ADR 102 decision 6: a scope's `run` from its keymap declared in core (`commands/keymaps.ts`), with a
+ * handler for each id it binds; a handler for an undeclared id, or a declared id without one, doesn't
+ * type-check. A press that matches no declared key runs nothing ([CMD-28]).
+ */
+export function bindKeys<K extends Keymap>(keymap: K, handlers: { [I in BoundId<K>]: KeyHandler }): DeclaredKeys {
+  return declaredRun((keys) => {
+    const id = matchKey(keymap, keys);
+    return id === undefined ? undefined : (handlers[id] as KeyHandler)(keys);
+  });
+}
+
+/** A scope with no key of its own that hears every key: `heard` runs, and returning `false` passes the key on (a pending second click ends on any key). */
+export const everyKey = (heard: (keys: string) => unknown): DeclaredKeys => declaredRun((keys) => () => heard(keys));
+/** The first of several declared runs that takes the key. */
+export const firstOf = (...runs: DeclaredKeys[]): DeclaredKeys =>
+  declaredRun((keys) => runs.reduce<(() => unknown) | undefined>((taken, run) => taken ?? run(keys), undefined));
+/** The declared run that a field's state picks at each press (a list open or not, a tint highlighted or not). */
+export const chooseKeys = (pick: () => DeclaredKeys): DeclaredKeys => declaredRun((keys) => pick()(keys));
 
 /** What became of a press: a scope ran it, a modal scope kept it for its own control, or no scope has it. */
 export type KeyOutcome = 'ran' | 'kept' | 'none';
@@ -103,7 +129,7 @@ export function createKeyScopes(): KeyScopes {
 }
 
 /** A scope that keeps every key for the control that has the focus (a menu, a dialog, a picker). */
-export const keepsKeys = (layer: KeyLayer): KeyScope => ({ layer, modal: true, run: () => undefined });
+export const keepsKeys = (layer: KeyLayer): ComponentScope => ({ layer, modal: true, run: declaredRun(() => undefined) });
 
 /** Keeps `scope` on the stack while `active` holds (from the start), and takes it off when the caller's effect scope ends (a component unmounts). */
 export function holdScope(scopes: KeyScopes, scope: KeyScope, active: () => boolean = () => true): void {
@@ -119,8 +145,11 @@ export function holdScope(scopes: KeyScopes, scope: KeyScope, active: () => bool
 /** The app's scopes; a component outside the app (a story) has none, so its keys do nothing there. */
 export const KEY_SCOPES: InjectionKey<KeyScopes> = Symbol('key scopes');
 
+/** A component's scope: its keys declared in core's `keymaps.ts` (ADR 102 decision 6). */
+export type ComponentScope = Omit<KeyScope, 'run'> & { run: DeclaredKeys };
+
 /** A component's scope, on the app's stack while it is mounted and `active` holds. */
-export function useKeymap(scope: KeyScope, active?: () => boolean): void {
+export function useKeymap(scope: ComponentScope, active?: () => boolean): void {
   const scopes = inject(KEY_SCOPES, null);
   if (scopes) holdScope(scopes, scope, active);
 }
@@ -133,11 +162,11 @@ export function useMenuKeys(): (open: boolean) => void {
 }
 
 /** A field's keys, offered while the focus is inside `el` (typing there included). */
-export function useFieldKeys(layer: KeyLayer, el: () => Element | null | undefined, run: KeyScope['run'], active?: () => boolean): void {
-  useKeymap({ layer, inFields: true, run: (keys) => (el()?.contains(document.activeElement) ? run(keys) : undefined) }, active);
+export function useFieldKeys(layer: KeyLayer, el: () => Element | null | undefined, run: DeclaredKeys, active?: () => boolean): void {
+  useKeymap({ layer, inFields: true, run: declaredRun((keys) => (el()?.contains(document.activeElement) ? run(keys) : undefined)) }, active);
 }
 
-/** A text box's own Enter (ADR 102), with any modifier: `enter` runs while it has the focus. */
+/** A text box's own Enter (ADR 102, `TEXT_BOX_KEYS`), with any modifier: `enter` runs while it has the focus. */
 export function useEnterKey(el: () => Element | null | undefined, enter: () => unknown): void {
-  useFieldKeys('field', el, (keys) => (keyName(keys) === 'Enter' ? enter : undefined));
+  useFieldKeys('field', el, bindKeys(TEXT_BOX_KEYS, { keep: () => enter }));
 }
