@@ -22,7 +22,7 @@ describe('[CMD-07] the registry’s notation of a key press', () => {
   });
 
   it('a lock or AltGraph alone is no key (review F2 of c15b57a)', () => {
-    expect(['CapsLock', 'AltGraph', 'NumLock'].map((key) => keyString(press(key), 'mac'))).toEqual([null, null, null]);
+    expect(['CapsLock', 'AltGraph', 'NumLock', 'ScrollLock', 'FnLock', 'Super'].map((key) => keyString(press(key), 'mac'))).toEqual([null, null, null, null, null, null]);
   });
 
   it('a symbol carries its Shift; a letter names it; a modifier alone is no key', () => {

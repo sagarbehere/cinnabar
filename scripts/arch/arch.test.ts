@@ -296,9 +296,10 @@ describe('ownership signatures (ADR 046)', () => {
     const text = [
       '<input @keydown="onKey" />', '<input @keydown.enter.prevent="save()" />', '<div v-on:keydown="onKey">', "window.addEventListener('keydown', onKey, { capture: true });", // caught
       "onKeyStroke('Escape', close);", "useEventListener(window, 'keydown', onKey);", '<input @keypress="onKey" />', 'el.onkeydown = onKey;', // caught
+      "useEventListener(target(), 'keydown', onKey);", "h('input', { onKeydown: onKey })", // caught
       '<input @keyup="syncCaret" />', "useFieldKeys('field', () => box.value, run);", "useKeymap(keepsKeys('dialog'));", "window.addEventListener('pointerdown', onPointer);", // let through
     ].join('\n');
-    expect(scanFile('packages/ui/src/components/X.vue', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(scanFile('packages/ui/src/components/X.vue', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     expect(scanFile('apps/app/src/App.vue', text, sig).hits).toEqual([]);
   });
 

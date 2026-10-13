@@ -12,7 +12,7 @@ export type Platform = 'mac' | 'other';
 export type KeyPress = Pick<KeyboardEvent, 'key' | 'code' | 'metaKey' | 'ctrlKey' | 'shiftKey' | 'altKey'>;
 
 /** A press of a modifier or a lock alone: no key of its own. */
-const MODIFIER_KEYS = ['Meta', 'Control', 'Shift', 'Alt', 'AltGraph', 'CapsLock', 'NumLock', 'Fn'];
+const MODIFIER_KEYS = ['Meta', 'Control', 'Shift', 'Alt', 'AltGraph', 'CapsLock', 'NumLock', 'ScrollLock', 'Fn', 'FnLock', 'Super', 'Hyper', 'Symbol', 'SymbolLock'];
 
 /** The modifiers' names, in the notation's order; a printable symbol already includes its Shift ("#", "?"). */
 function modifiers(e: KeyPress, platform: Platform, symbol: boolean): string[] {
