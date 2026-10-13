@@ -2,7 +2,7 @@
 // change the default comparison lets through (pattern K: a pale tint, a small control) fails
 // `verify:fast`. Which stories render a component is read from their imports.
 import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { git } from '../lib/git';
 
 /** The environment variable naming the strict stories (Histoire ids, comma-separated). */
@@ -15,10 +15,17 @@ export const STRICT_STORIES_ENV = 'VISUAL_STRICT_STORIES';
  */
 export const STRICT_COMPARISON = { threshold: 0.06, maxDiffPixels: 100 } as const;
 
-/** The `.vue` files a file imports by a relative path, as paths from the repo root. */
+/**
+ * The `.vue` files a file imports, as paths from the repo root. Only a relative path can be followed;
+ * any other `.vue` import throws, naming it, so a story the check can't see is never missed quietly.
+ */
 export function vueImports(path: string, text: string): string[] {
   const dir = path.slice(0, path.lastIndexOf('/'));
-  return [...text.matchAll(/from\s+['"](\.{1,2}\/[^'"]+\.vue)['"]/g)].map((m) => normalize(`${dir}/${m[1]}`));
+  return [...text.matchAll(/from\s+['"]([^'"]+\.vue)['"]/g)].map((m) => {
+    const spec = m[1] as string;
+    if (!spec.startsWith('.')) throw new Error(`strict snapshots: ${path} imports ${spec}, which isn't a relative path; follow it here (ADR 103)`);
+    return normalize(`${dir}/${spec}`);
+  });
 }
 
 function normalize(path: string): string {
@@ -64,7 +71,11 @@ export function strictStories(repo: string): string[] {
   if (!changed.length) return [];
   const files = new Map<string, string>();
   for (const dir of [COMPONENTS, STORIES]) {
-    for (const name of readdirSync(join(repo, dir))) if (name.endsWith('.vue')) files.set(`${dir}/${name}`, readFileSync(join(repo, dir, name), 'utf8'));
+    for (const e of readdirSync(join(repo, dir), { withFileTypes: true, recursive: true })) {
+      if (!e.isFile() || !e.name.endsWith('.vue')) continue;
+      const path = relative(repo, join(e.parentPath, e.name));
+      files.set(path, readFileSync(join(repo, path), 'utf8'));
+    }
   }
   return storiesRendering(changed, files).map(storyId);
 }

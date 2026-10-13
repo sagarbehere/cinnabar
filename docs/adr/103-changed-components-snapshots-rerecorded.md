@@ -19,6 +19,8 @@ The stale editor differed in 4,115 pixels by more than 64 levels: under the 0.00
 
 ## Decision
 
+*As built, decisions 1, 2 and 4 are made by a strict comparison in the existing snapshot run, not by re-recording; the decisions are kept as the owner accepted them, and "Clarified when built" below says what the code does.*
+
 1. **When `verify:fast` runs the snapshots** (a change a story can see, ADR 048), it also re-records the snapshots of every story that renders a component changed in the tree (a `.vue` file under `packages/ui/src/components`, against HEAD; a story renders a component when its file imports it, directly or through other components), and compares each new picture with the committed one strictly: **more than 100 pixels differing by more than 16 levels** in any channel fails the step, naming the stories. (Anti-aliasing measured 56 pixels; the threshold is ~2× that, and a real change of a pale tint or a control's look covers far more.)
 2. **A re-recording within that bound is thrown away** (the committed picture stays), so noise never churns the tree. One that fails is left in the working tree for the author to look at: keep it (commit it with the `visual-change:` line the commit hook already requires) or restore it.
 3. **No escape line**: a picture that really changed is either a change to keep (and say so) or a bug. If the bound proves wrong in use, the threshold changes by ADR, not per commit.

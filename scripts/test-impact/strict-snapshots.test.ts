@@ -1,5 +1,9 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { changedComponents, storiesRendering, storyId, vueImports } from './strict-snapshots';
+import { git } from '../lib/git';
+import { changedComponents, storiesRendering, storyId, strictStories, vueImports } from './strict-snapshots';
 
 const C = 'packages/ui/src/components';
 const S = 'packages/ui/src/stories';
@@ -30,5 +34,36 @@ describe('ADR 103: the stories compared strictly', () => {
   it('a story file’s Histoire id, and which changed paths are components', () => {
     expect(storyId(`${S}/ViewEditor.story.vue`)).toBe('src-stories-vieweditor-story-vue');
     expect(changedComponents([`${C}/TaskList.vue`, `${C}/x.ts`, `${S}/TaskList.story.vue`, 'packages/ui/src/logic/menu.ts'])).toEqual([`${C}/TaskList.vue`]);
+  });
+
+  it('a .vue import that isn’t a relative path throws rather than be missed (review F3 of 56c7099)', () => {
+    expect(() => vueImports(`${S}/X.story.vue`, "import Thing from '@cinnabar/ui/Thing.vue';")).toThrow(/isn't a relative path/);
+  });
+
+  it('strictStories reads a repo: changed and new components against HEAD, in folders too (review F2 of 56c7099)', () => {
+    const repo = mkdtempSync(join(tmpdir(), 'strict-snapshots-'));
+    try {
+      const write = (path: string, text: string) => {
+        mkdirSync(join(repo, path, '..'), { recursive: true });
+        writeFileSync(join(repo, path), text);
+      };
+      write(`${S}/List.story.vue`, "import List from '../components/List.vue';");
+      write(`${S}/Row.story.vue`, "import Row from '../components/rows/Row.vue';");
+      write(`${C}/List.vue`, "import Row from './rows/Row.vue';");
+      write(`${C}/rows/Row.vue`, "import Cell from './Cell.vue';");
+      write(`${C}/rows/Cell.vue`, '<template />');
+      git(['init', '-q'], { cwd: repo });
+      git(['add', '.'], { cwd: repo });
+      git(['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'base'], { cwd: repo });
+      expect(strictStories(repo)).toEqual([]);
+      write(`${C}/rows/Cell.vue`, '<template><b /></template>'); // reached only through a component in a folder
+      expect(strictStories(repo)).toEqual(['src-stories-list-story-vue', 'src-stories-row-story-vue']);
+      git(['checkout', '-q', '--', '.'], { cwd: repo });
+      write(`${C}/New.vue`, '<template />');
+      write(`${S}/New.story.vue`, "import New from '../components/New.vue';");
+      expect(strictStories(repo)).toEqual(['src-stories-new-story-vue']);
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
   });
 });
