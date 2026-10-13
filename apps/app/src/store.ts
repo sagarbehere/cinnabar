@@ -48,7 +48,7 @@ export interface AppOptions {
   device: string;
   platform: 'mac' | 'other';
   /** The device's theme preference ([UI-02], [UI-22]). */
-  theme?: { readonly preference: ThemePreference; set(next: ThemePreference): Promise<void> };
+  theme: { readonly preference: ThemePreference; set(next: ThemePreference): Promise<void> };
   /** Saves a file for the user (the JSON export). */
   download?: (name: string, text: string) => void;
   /** [VIEW-02] This device has just created the account: its built-in views are written now, once (ADR 083). */
@@ -1438,7 +1438,7 @@ export async function createAppStore(o: AppOptions) {
     weekStart: (day: number) => runThen('settings.setWeekStart', { day }, {}),
     deviceName: (label: string) => runThen('settings.renameDevice', { label }, { field: (problem) => (state.settings.deviceError = problem), after: () => (state.settings.deviceError = null) }),
     deviceNameReset: () => void (state.settings.deviceError = null),
-    theme: (theme: ThemePreference) => o.theme?.set(theme),
+    theme: (theme: ThemePreference) => o.theme.set(theme),
     exportData: () => run('data.export'),
     importData: async (file: File, mode: 'merge' | 'empty') => {
       let data: unknown;
@@ -1522,9 +1522,9 @@ export async function createAppStore(o: AppOptions) {
     state, core, schema, view, listRows, rowData, sidebar, header, detail, registry, undo, run, on, runKey, idle, loadRows, select, openRow,
     selectView, saveRowEdit, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews, weekStart: weekStartNow, viewActions, tagActions, quick, countText, bulk, entry, entryRow, quickEntry, onPick, pickField, isEditing, undoFromToast, toastHold: toasts.hold, platform: o.platform,
     justShifted, answerAsk, viewNotice, openViewEditor, editorChange, openFromSidebar, editorLeave, saveView, closeScreen, openSettings, openTrash, openHelp, trashRows, trashActions, settingsSection, settingsActions,
-    // Clicks in Settings' lists are queued (ADR 055): a pending rename's or delete's follow-up can't override them.
-    themePreference: computed(() => o.theme?.preference ?? 'system'), // [UI-22] read from its host, never copied (R-11)
+    themePreference: computed(() => o.theme.preference), // [UI-22] read from its host, never copied (R-11)
     selectedPropertyKey: computed(() => selectedKey(schema.value, state.settings.selectedProperty)),
+    // Clicks in Settings' lists are queued (ADR 055): a pending rename's or delete's follow-up can't override them.
     selectSettingsView: (id: string) => post(() => void (state.settings.selectedViewId = id), 'Select a view'),
     editableProperties, builtinInherited, shortcutGroups, keyOf, lingerMs, dragView,
     startDrag: (id: string, x: number, y: number) => startDrag(drag, id, x, y),
