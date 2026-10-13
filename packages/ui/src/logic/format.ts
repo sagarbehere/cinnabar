@@ -1,6 +1,6 @@
 // Presentation formats for rows and toasts (docs/spec/ui.md → Rows and chips). Pure functions.
 import { addDays, builtinName, formatFilter, weekday, WEEKDAY_NAMES, type Filter, type SchemaContext, type SelectOption } from '@cinnabar/filter';
-import { dueState, formatValue, holdsOwn, isOverdue, namesUnknownOption, localIsoDate, localTimeOfDay, plural, type GroupBy, type OwnValues, type PropertyDef } from '@cinnabar/core';
+import { dueState, formatValue, holdsOwn, needsRepairText, isOverdue, namesUnknownOption, localIsoDate, localTimeOfDay, plural, type GroupBy, type OwnValues, type PropertyDef } from '@cinnabar/core';
 
 const DAYS = WEEKDAY_NAMES.map((d) => d.slice(0, 3));
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -117,6 +117,11 @@ export function rowChips(task: Record<string, unknown>, o: RowChipOptions): Chip
 export function chipTitle(chip: Pick<Chip, 'tone' | 'inherited'>): string | undefined {
   if (chip.inherited) return 'Inherited from a parent task';
   return chip.tone === 'muted' ? 'An option removed on another device' : undefined;
+}
+
+/** [PROP-18] A view's summary: its problem when it needs repair (ADR 098), else its filter and grouping. */
+export function viewSummary(problem: string | undefined, filter: Filter, schema: SchemaContext, groupBy: GroupBy): string {
+  return problem === undefined ? filterSummary(filter, schema, groupBy) : needsRepairText(problem);
 }
 
 /** [VIEW-04] The filter summary pill: the filter's text with " · " separators and the grouping. */

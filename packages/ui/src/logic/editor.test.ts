@@ -2,7 +2,7 @@ import { compileFilter, parseFilter, validateFilter, type CompileContext } from 
 import { CREATING_HELP_VIEW, dayStartIn, parseQuickEntry, parseValue, ruleActionLabel, ruleFields } from '@cinnabar/core';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { fieldLabel, filterFields, groupOption, groupingOfOption, groupOptions, ruleFromRow, ruleRow, sortableFields, sqlText } from './editor';
+import { fieldLabel, filterFields, filterTextProblem, groupOption, groupingOfOption, groupOptions, ruleFromRow, ruleRow, sortableFields, sqlText } from './editor';
 import { typedValueItems } from './fields';
 
 const ctx: CompileContext = {
@@ -68,6 +68,15 @@ describe('view editor SQL tab and rules', () => {
     // A multi-select rule holds one option (review F1: showing it threw).
     const mctx = { ...ctx, properties: [...ctx.properties, { id: 'c', key: 'context', type: 'multi_select' as const, options: [{ id: 'o-phone', label: 'Phone' }] }] };
     expect(ruleRow(mctx, { field: 'context', action: 'add', value: 'o-phone' }).value).toBe('Phone');
+  });
+
+  it('[PROP-18] a rule on a property that was deleted shows its value as “?”, never the option id it stored (ADR 098)', () => {
+    expect(ruleRow(ctx, { field: 'energy', action: 'set', value: 'o-high-stored-option-id' })).toEqual({ field: 'energy', action: 'set', value: '?' });
+  });
+
+  it('[PROP-18] the Text tab says why a filter doesn’t read, as it does for the text a view needing repair opens with (ADR 098)', () => {
+    expect(filterTextProblem('open & priority = P1', ctx)).toBeNull();
+    expect(filterTextProblem('open & energy = ?', ctx)).toMatch(/energy/);
   });
 
   it('[PROP-20] every entry point reads the same text to the same value: the codec, quick entry, the rule editor, the picker (R-02)', () => {

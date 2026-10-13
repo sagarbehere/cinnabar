@@ -44,38 +44,44 @@ function taskRef(id: string, ctx: SchemaContext): string {
 
 function condition(c: Condition, ctx: SchemaContext): string {
   const field = findField(ctx, c.field);
-  if (!field) throw new Error(`Unknown field "${c.field}"`);
-  const name = field.alias;
+  // ADR 098: a field the schema doesn't have (a deleted property, a stored view needing repair) is
+  // written by its stored name, its value as "?": the text doesn't read until it is fixed.
+  if (!field) return written(c, c.field, () => '?');
   if (field.type === 'status' && c.op === 'eq' && typeof c.value === 'string') return c.value;
   if (field.type === 'boolean' && c.op === 'eq' && c.value === true) return field.alias; // [FILT-21]
   if (field.type === 'tags' && c.op === 'contains' && typeof c.value === 'string' && isTagWord(c.value)) return `#${c.value}`;
+  return written(c, field.alias, () => value(c.value, field));
+}
+
+/** A condition as text: `name`, the operator, and the value `val` writes. */
+function written(c: Condition, name: string, val: () => string): string {
   switch (c.op) {
     case 'is_empty':
       return `no ${name}`;
     case 'not_empty':
       return `has ${name}`;
     case 'eq':
-      return `${name} = ${value(c.value, field)}`;
+      return `${name} = ${val()}`;
     case 'neq':
-      return `${name} != ${value(c.value, field)}`;
+      return `${name} != ${val()}`;
     case 'lt':
-      return `${name} < ${value(c.value, field)}`;
+      return `${name} < ${val()}`;
     case 'lte':
-      return `${name} <= ${value(c.value, field)}`;
+      return `${name} <= ${val()}`;
     case 'gt':
-      return `${name} > ${value(c.value, field)}`;
+      return `${name} > ${val()}`;
     case 'gte':
-      return `${name} >= ${value(c.value, field)}`;
+      return `${name} >= ${val()}`;
     case 'in':
-      return `${name} in ${value(c.value, field)}`;
+      return `${name} in ${val()}`;
     case 'nin':
-      return `${name} not in ${value(c.value, field)}`;
+      return `${name} not in ${val()}`;
     case 'contains':
-      return `${name} contains ${value(c.value, field)}`;
+      return `${name} contains ${val()}`;
     case 'has_any':
     case 'has_all':
     case 'has_none':
-      return `${name} ${c.op} ${value(c.value, field)}`;
+      return `${name} ${c.op} ${val()}`;
     case 'within': {
       const rel = isRelValue(c.value) ? (c.value.rel as RelRange) : null;
       if (!rel) throw new Error('"within" needs a range');

@@ -15,7 +15,7 @@ import {
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
 import {
-  buildRows, changeRow, CLICK_GUARD_MS, rowOwn, typedValueItems, type RowOwn, tagPickerItems, LINGER_MS, formatAgo, formatDeletedAt, formatHeaderDate, formatPaneDate, formatShortDate, filterSummary, formatDayDate, rowChips, taskOfKey, followRows, timerNow, QUEUE_WATCHDOG_MS, createToasts, windowTimers, type ToastState,
+  buildRows, changeRow, CLICK_GUARD_MS, rowOwn, typedValueItems, type RowOwn, tagPickerItems, LINGER_MS, formatAgo, formatDeletedAt, formatHeaderDate, formatPaneDate, formatShortDate, viewSummary, formatDayDate, rowChips, taskOfKey, followRows, timerNow, QUEUE_WATCHDOG_MS, createToasts, windowTimers, type ToastState,
   type EditableProperty, type IconName, type ListRow, type PickerItem, type PreviewRow, type PropertyUsageInfo, type RowData,
   type RuleCheck, type RuleRow, type HelpPageKey, type SettingsSection, type SettingsView, type SettingsViewGroup, type ThemePreference, type TypePreview, type ViewDraft,
 } from '@cinnabar/ui';
@@ -386,7 +386,7 @@ export async function createAppStore(o: AppOptions) {
     const style = v.is_builtin ? BUILTIN_STYLE[builtinKey(v.id) ?? ''] : undefined;
     // [UI-04] The date, then how many tasks the view matches (as in the sidebar).
     const subtitle = `${formatHeaderDate(state.today)} · ${countText.value}`;
-    return { title: v.name, icon: viewIcon(v.icon), tone: style?.tone, filled: style?.filled, subtitle, summary: filterSummary(v.filter, s.filter, groupingOf(v)) };
+    return { title: v.name, icon: viewIcon(v.icon), tone: style?.tone, filled: style?.filled, subtitle, summary: viewSummary(viewProblems(s, v)[0], v.filter, s.filter, groupingOf(v)) };
   });
 
   // ---------------------------------------------------------------- commands
@@ -1188,7 +1188,7 @@ export async function createAppStore(o: AppOptions) {
     samples = schema.value ? await dropRuleSamples(core, schema.value) : [];
     state.picker = null;
     state.detailOpen = false;
-    state.editor = { viewId: v?.id ?? null, tab, initial: draftOf(v), preview: null, check: null, error: null, key: ++editorKey, ...(returnTo ? { returnTo } : {}) };
+    state.editor = { viewId: v?.id ?? null, tab: v && schema.value && viewNeedsRepair(schema.value, v) ? 'text' : tab, initial: draftOf(v), preview: null, check: null, error: null, key: ++editorKey, ...(returnTo ? { returnTo } : {}) }; // a view that needs repair opens on its text (ADR 098)
     state.screen = 'editor';
   }
 
@@ -1423,7 +1423,7 @@ export async function createAppStore(o: AppOptions) {
     const { builtin, sections } = viewSections(state.views, state.groups); // laid out as the sidebar is ([CMD-45])
     // [UI-58] Where a view sits: its sidebar group and ⌘ number, or a built-in one's ⌘ number (ADR 068).
     const row = (v: View, place: Parameters<typeof viewPlaceText>[0]): SettingsView => ({
-      id: v.id, name: v.name, summary: filterSummary(v.filter, s.filter, groupingOf(v)), builtin: v.is_builtin, pinned: v.pinned, where: viewPlaceText(place, jumpKey(v.id)),
+      id: v.id, name: v.name, summary: viewSummary(viewProblems(s, v)[0], v.filter, s.filter, groupingOf(v)), builtin: v.is_builtin, pinned: v.pinned, where: viewPlaceText(place, jumpKey(v.id)),
     });
     return [
       ...sections.map((x) => ({ name: x.name, views: x.views.map((v) => row(v, x)) })),

@@ -13,7 +13,7 @@ import {
   fromBuilder, newCondition, opLabel, opsFor, toBuilder, type BuilderCondition, type BuilderCustom, type BuilderGroup, type BuilderModel,
 } from '../logic/builder';
 import {
-  fieldLabel, filterFields, groupOption, groupingOfOption, groupOptions, ruleFromRow, ruleRow, sortableFields, sqlText, type RuleRow,
+  fieldLabel, filterFields, filterTextProblem, groupOption, groupingOfOption, groupOptions, ruleFromRow, ruleRow, sortableFields, sqlText, type RuleRow,
 } from '../logic/editor';
 import Icon from './Icon.vue';
 
@@ -80,7 +80,7 @@ const draft = reactive<ViewDraft>(copy(props.initial));
 const builder = ref<BuilderModel>(toBuilder(draft.filter, props.ctx));
 const builderError = ref<{ error: string; path: number[] } | null>(null);
 const text = ref(formatFilter(draft.filter, props.ctx));
-const textError = ref<string | null>(null);
+const textError = ref<string | null>(filterTextProblem(text.value, props.ctx)); // a view that needs repair says why at once (ADR 098)
 /** [UI-41] Whether the Text tab shows the compiled SQL. */
 const showSql = ref(false);
 const rules = ref<RuleRow[]>(draft.drop_rules.map((r) => ruleRow(props.ctx, r)));
@@ -121,7 +121,7 @@ function selectTab(next: Tab) {
     builderError.value = null;
   } else {
     text.value = filterText.value;
-    textError.value = null;
+    textError.value = filterTextProblem(text.value, props.ctx); // none, unless the stored filter needs repair (ADR 098)
   }
   tab.value = next;
 }
@@ -224,7 +224,7 @@ const canSave = computed(() => draft.name.trim() !== '' && !filterError.value &&
 const snapshot = (): ViewDraft => copy(draft);
 /** [UI-67] Changed since it opened, including text or rules that don't parse yet. */
 const initialJson = JSON.stringify(props.initial);
-const dirty = computed(() => JSON.stringify(draft) !== initialJson || textError.value !== null || builderError.value !== null || ruleError.value !== undefined);
+const dirty = computed(() => JSON.stringify(draft) !== initialJson || text.value !== formatFilter(props.initial.filter, props.ctx) || builderError.value !== null || ruleError.value !== undefined);
 watch(dirty, (d) => emit('dirty', d), { immediate: true });
 // "Keep editing" takes the focus when the question appears.
 const stayButton = ref<HTMLButtonElement>();

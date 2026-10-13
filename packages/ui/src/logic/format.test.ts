@@ -1,6 +1,6 @@
 import { parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
-import { chipTitle, filterSummary, formatAgo, formatDeadline, formatDue, formatHeaderDate, formatPaneDate, formatShortDate, rowChips, formatDeletedAt, type ChipProperty } from './format';
+import { chipTitle, filterSummary, viewSummary, formatAgo, formatDeadline, formatDue, formatHeaderDate, formatPaneDate, formatShortDate, rowChips, formatDeletedAt, type ChipProperty } from './format';
 
 const TODAY = '2026-09-27'; // Sunday
 
@@ -96,6 +96,11 @@ describe('filter pill', () => {
     expect(filterSummary({ all: [] }, { properties: [] }, { by: 'field', field: 'do_date' })).toBe('all tasks · by do date');
     expect(filterSummary({ all: [] }, { properties: [] }, { by: 'field', field: 'due_date' })).toBe('all tasks · by due date');
     expect(filterSummary({ all: [] }, { properties: [] }, { by: 'field', field: 'deadline' })).toBe('all tasks · by deadline');
+  });
+  it('[PROP-18] a view that needs repair shows its problem in place of its filter, which may not even format (ADR 098)', () => {
+    const broken = { field: 'energy', op: 'eq' as const, value: 'x' };
+    expect(viewSummary('Unknown field "energy".', broken, { properties: [] }, null)).toBe('Needs repair: Unknown field "energy".');
+    expect(viewSummary(undefined, { all: [] }, { properties: [] }, null)).toBe('all tasks');
   });
 });
 

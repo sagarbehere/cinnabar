@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { needsRepairText } from '@cinnabar/core';
 import { computed } from 'vue';
 import Icon, { type IconName } from './Icon.vue';
 
@@ -32,7 +33,7 @@ const tooltip = computed(() => [props.keys ? `${props.name} (${props.keys})` : n
     <span class="glyph" :class="tone"><Icon :name="icon" :size="17" :filled="filled" /></span>
     <span class="name">{{ name }}</span>
     <Icon v-if="finished" :name="finished.state === 'done' ? 'tick' : 'trash'" :size="13" class="finished-icon" :aria-label="finished.text" />
-    <span v-if="repairNote" class="repair" :title="`Needs repair: ${repairNote}`" aria-label="needs repair" />
+    <span v-if="repairNote" class="repair" :title="needsRepairText(repairNote)" aria-label="needs repair" />
     <Icon v-if="drop === 'blocked'" name="blocked" :size="15" class="blocked-icon" aria-label="can’t drop here" />
     <span v-else-if="count" class="count">{{ count }}</span>
   </button>

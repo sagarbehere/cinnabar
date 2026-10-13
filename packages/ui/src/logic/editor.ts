@@ -1,6 +1,6 @@
 // View editor helpers: the SQL tab's text ([UI-41]) and drop/add rules as editable rows ([UI-21]).
 import {
-  BUILTIN_FIELDS, builtinField, findOption, isIsoDate, normalizeTag, scanSql, STATUS_VALUES, DATE_FIELDS, findField, isMultiValue, NAMED_REL_DATES, propertyField, type Change, type CompiledSql, type FieldInfo, type Literal, type RelDate, type SchemaContext,
+  BUILTIN_FIELDS, builtinField, findOption, parseFilter, isIsoDate, normalizeTag, scanSql, STATUS_VALUES, DATE_FIELDS, findField, isMultiValue, NAMED_REL_DATES, propertyField, type Change, type CompiledSql, type FieldInfo, type Literal, type RelDate, type SchemaContext,
 } from '@cinnabar/filter';
 import { formatValue, parseValue, ruleActions, ruleProblem, type DropAction, type DropRule, type GroupBy } from '@cinnabar/core';
 
@@ -53,7 +53,7 @@ export function ruleValueText(ctx: SchemaContext, r: DropRule): string {
   if (v === undefined) return '';
   if (typeof v === 'object') return typeof v.rel === 'string' ? v.rel : `today${v.rel.offsetDays < 0 ? '-' : '+'}${Math.abs(v.rel.offsetDays)}d`;
   const f = findField(ctx, r.field);
-  return f ? (formatValue({ type: f.type, options: f.property?.options }, v) ?? '') : String(v); // [UI-13] [PROP-21] the one writer
+  return f ? (formatValue({ type: f.type, options: f.property?.options }, v) ?? '') : '?'; // [UI-13] [PROP-21] the one writer; a field that's gone, "?" (ADR 098)
 }
 
 export type RuleParse = { ok: true; rule: DropRule } | { ok: false; error: string };
@@ -98,6 +98,12 @@ export function ruleFromRow(ctx: SchemaContext, row: RuleRow): RuleParse {
     default:
       return rule(text);
   }
+}
+
+/** Why filter text doesn't read, for the Text tab; null when it does. A view that needs repair opens with such text (ADR 098). */
+export function filterTextProblem(text: string, ctx: SchemaContext): string | null {
+  const r = parseFilter(text, ctx);
+  return r.ok ? null : r.error.message;
 }
 
 export const ruleRow = (ctx: SchemaContext, r: DropRule): RuleRow => ({ field: r.field, action: r.action, value: ruleValueText(ctx, r) });

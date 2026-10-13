@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-13: opening a view that needs repair threw (ADR 098)
+
+- **Issue:** writing the test for R-12's review note (the header's count of a view that needs repair) found that opening such a view throws in a render: `formatFilter` threw on a field the schema no longer has, and the header's pill, every row of Settings → Views and the view editor format the stored filter. So the header kept the previous view's count, and the editor, the one place to repair the view, couldn't open it ([PROP-18]); it predates R-12. Looking at the same screens, the editor's rules showed a deleted property's value as its raw option id. The owner chose to show the problem (ADR 098).
+  - **Class:** pattern I (one broken item stopping everything) and §4 rule 3 (a reader that doesn't tolerate a state sync and deletions make): a formatter written for valid input, read by screens that show stored data. And a test of "needs repair" ([PROP-18]'s) that checked the rest of the app but never opened the broken view itself.
+  - **Guidance change:** `formatFilter` never throws on an unknown field (written by its name, value "?"), the pill and Settings show the problem through one `viewSummary`/`needsRepairText`, the editor opens on the text and says why at once, and `ruleValueText` shows "?"; searched every other reader of a stored view's filter and rules (`evaluate`/`compile` are guarded by `viewNeedsRepair` before they run, `invert` returns a failure, the builder's `valueText` returns nothing). The [PROP-18] test now opens the view, its editor and its Settings row. Habit: a test of a broken state opens the broken thing in every screen that shows it, not only the screens around it.
+- **Commit:** this unit's commit (ADR 098).
+
 ## 2026-10-13: R-12, one sidebar order; every view counted
 
 - **Issue:** the sidebar's order was worked out four times in the store (the sidebar, ⌘1–9 with their tooltips and the palette, [UI-42]'s destinations, Settings → Views) and two of them disagreed: ⌘N counted pinned views by creation, so a view made later in an earlier group got a later number (Q8). And counts were loaded only for the views whose count the sidebar draws, so in Upcoming, Anytime, Someday, Logbook and All tasks the header said "3 tasks" under a quick filter where [UI-04]/[UI-59] say "3 of 11 tasks"; the new test fails on the old code there.
