@@ -29,7 +29,7 @@ import { dragOver, dragView as drawDrag, endDrag, startDrag, type DragDeps, type
 import { problemReporter } from './errors';
 import { lingerTimers, statusChanged, type Linger } from './linger';
 import { closeInnermost, runsAtItsTurn } from './escape';
-import { screenTakes, takesKeyOn, type LeaveTo, type Screen } from './screen-keys';
+import { listFirst, screenTakes, takesKeyOn, type LeaveTo, type RunBy, type Screen } from './screen-keys';
 import { controlRunner } from './controls';
 import { commandJob, createRunner, StuckJobError, type CommandJob } from './runner';
 import { onRows, onTrashRow, onView, pinTarget, type Target } from './target';
@@ -503,7 +503,7 @@ export async function createAppStore(o: AppOptions) {
       if (!runsAtItsTurn(state, closeScreen, { keys, quickAtPress, quickNow: quickFocusRequests })) return; // [CMD-28] typed for a field that opened first
       const target = now(); // ADR 055: a key acts on what the keys and clicks before it left
       const command = registry.commandForKeys(keys, context(target), screenTakes(state.screen, keys)); // [CMD-51]
-      return command ? runNow(command.id, { target }) : undefined;
+      return command ? runNow(command.id, { target, by: 'key' }) : undefined;
     }, `Key ${keys}`);
   }
 
@@ -513,10 +513,9 @@ export async function createAppStore(o: AppOptions) {
    * Runs a command inside a job, on its pinned target (ADR 055); with `rethrow`, a form gets the error
    * instead of a toast. `entry`: the entry row as it was when the title was submitted ([CMD-27]).
    */
-  async function runNow(id: string, how: { args?: unknown; target: Target; rethrow?: boolean; entry?: EntryRow }) {
+  async function runNow(id: string, how: { args?: unknown; target: Target; rethrow?: boolean; entry?: EntryRow; by?: RunBy }) {
     const { args, target } = how;
-    // A command for the list (from the palette or a key) first goes back to it from the Trash or Help.
-    if ((state.screen === 'trash' || state.screen === 'help') && registry.get(id)?.screen !== 'stays') closeScreen();
+    if (listFirst(state.screen, registry.get(id), how.by ?? 'control')) closeScreen(); // [CMD-51] a command for the list shows it first
     const matchedBefore = lingers(id, args) ? matchedInView() : [];
     const viewBefore = state.viewId;
     try {
@@ -804,7 +803,7 @@ export async function createAppStore(o: AppOptions) {
   };
 
   async function selectView(id: string) {
-    if (state.screen === 'trash' || state.screen === 'help') closeScreen();
+    if (listFirst(state.screen, undefined, 'control')) closeScreen(); // [CMD-51]
     state.quick = null; // [UI-59] leaving the view clears the quick filter
     state.viewId = id;
     state.selection = [];
@@ -946,6 +945,16 @@ export async function createAppStore(o: AppOptions) {
     }
   }
 
+  /** [CMD-51] The palette's pick, at its turn, on what it was opened for (ADR 055): the list's, so a screen in its place goes first. */
+  async function palettePick(kind: string | undefined, arg: string, target: Target) {
+    if (kind === 'cmd') return runNow(arg, { target, by: 'palette' });
+    if (listFirst(state.screen, undefined, 'palette')) closeScreen();
+    if (kind === 'view') return selectView(arg);
+    await loadRows([arg]);
+    selectNow(arg, 'replace');
+    state.detailOpen = true;
+  }
+
   async function onPick(value: string) {
     const p = state.picker;
     const s = schema.value;
@@ -965,16 +974,7 @@ export async function createAppStore(o: AppOptions) {
         return;
       case 'palette':
         state.picker = null;
-        await enqueue(async () => {
-          // [CMD-51] what it opens or runs is the list's, unless the command stays where it is run: a screen in the list's place goes first
-          if (state.screen !== 'list' && !(kind === 'cmd' && registry.get(arg)?.screen === 'stays')) closeScreen();
-          if (kind === 'cmd') return runNow(arg, { target: p.target }); // ADR 055: on what the palette was opened for
-          if (kind === 'view') return selectView(arg);
-          await loadRows([arg]);
-          selectNow(arg, 'replace');
-          state.detailOpen = true;
-        }, `Palette ${kind}`);
-        return;
+        return enqueue(() => (kind === 'cmd' && registry.get(arg)?.screen === 'stays' ? palettePick(kind, arg, p.target) : leaveEditor(() => palettePick(kind, arg, p.target))), `Palette ${kind}`);
       case 'do_date':
       case 'due_date':
       case 'deadline':

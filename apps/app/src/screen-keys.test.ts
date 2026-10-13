@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CommandContext } from '@cinnabar/core';
-import { judgedAtTurn, screenTakes, takesKeyOn } from './screen-keys';
+import { judgedAtTurn, listFirst, screenTakes, takesKeyOn } from './screen-keys';
 
 const onList = {};
 const stays = { screen: 'stays' as const };
@@ -37,5 +37,16 @@ describe('[CMD-51] which commands a screen’s keys reach (ADR 102 decision 3)',
     expect(takesKeyOn(registry, 'list', 'Space', ctx)).toBe(true); // a queued ↓ may select the row Space opens
     expect(takesKeyOn(registry, 'help', 'ArrowDown', ctx)).toBe(false); // left to the page: it scrolls
     expect(asked).toEqual(['bound', 'runs now']);
+  });
+
+  it('[CMD-51] [CMD-32] what is for the list closes the Trash, Help or Settings first; Settings’ own panels act in place; the editor asks instead', () => {
+    expect(listFirst('trash', onList, 'control')).toBe(true);
+    expect(listFirst('help', goes, 'key')).toBe(true);
+    expect(listFirst('help', stays, 'palette')).toBe(false);
+    expect(listFirst('settings', goes, 'key')).toBe(true); // ⌘3 on Settings
+    expect(listFirst('settings', undefined, 'palette')).toBe(true); // a view or a task picked
+    expect(listFirst('settings', onList, 'control')).toBe(false); // deleting a tag from its panel
+    expect(listFirst('editor', onList, 'palette')).toBe(false);
+    expect(listFirst('list', onList, 'key')).toBe(false);
   });
 });

@@ -1,6 +1,7 @@
 // [CMD-28] What Esc closes: the innermost thing open when its turn comes, which may be one a key queued
 // before it opened after it was pressed (ADR 055: keys resolve at their turn); else the selection ([CMD-24]).
 // And what any key queued that way does: one typed for a field that opened before its turn is no shortcut.
+import { ESCAPE } from '@cinnabar/core';
 
 /** The part of the store's state Esc reads and clears. */
 export interface EscState {
@@ -43,8 +44,8 @@ export interface KeyTurnState extends EscState {
  */
 export function runsAtItsTurn(s: KeyTurnState, closeScreen: () => void, key: { keys: string; quickAtPress: number; quickNow: number }): boolean {
   if (s.picker || s.editingId || s.entry || s.ask) {
-    if (key.keys === 'Escape') closeInnermost(s, closeScreen);
+    if (key.keys === ESCAPE) closeInnermost(s, closeScreen);
     return false;
   }
-  return !(s.quick && key.quickNow !== key.quickAtPress && key.keys !== 'Escape');
+  return !(s.quick && key.quickNow !== key.quickAtPress && key.keys !== ESCAPE);
 }

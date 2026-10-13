@@ -23,7 +23,7 @@
     "packages/ui/src/components/QuickFilterBar.vue": 1
   },
   "eslint/complexity": {
-    "apps/app/src/store.ts": 22,
+    "apps/app/src/store.ts": 20,
     "packages/core/src/display.ts": 1,
     "packages/core/src/properties.ts": 1,
     "packages/core/src/quick-entry.ts": 36,
@@ -50,7 +50,7 @@
     "packages/ui/src/components/ViewEditor.vue": 220
   },
   "eslint/max-lines-per-function": {
-    "apps/app/src/store.ts": 1108,
+    "apps/app/src/store.ts": 1103,
     "packages/core/src/commands/defaults.ts": 261,
     "packages/core/src/quick-entry.ts": 142,
     "packages/filter/src/compile.ts": 6,

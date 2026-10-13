@@ -38,12 +38,17 @@ test.describe('keys on each screen', () => {
     await expect(palette(page)).toHaveCount(0);
     await expect(help(page)).toBeVisible(); // Esc closed only the palette
 
-    await page.keyboard.press(`${mod}+,`);
-    await expect(settings(page)).toBeVisible();
-    await page.keyboard.press('?');
-    await expect(help(page).getByRole('heading', { level: 1 })).toHaveText('Keyboard shortcuts');
     await page.keyboard.press(`${mod}+3`);
     await expect(heading(page)).toHaveText('Upcoming');
+
+    await page.keyboard.press(`${mod}+,`);
+    await expect(settings(page)).toBeVisible();
+    await page.keyboard.press(`${mod}+2`);
+    await expect(heading(page)).toHaveText('Today');
+    await expect(settings(page)).toHaveCount(0);
+    await page.keyboard.press(`${mod}+,`);
+    await page.keyboard.press('?');
+    await expect(help(page).getByRole('heading', { level: 1 })).toHaveText('Keyboard shortcuts');
   });
 
   test('[CMD-51] a task picked in the palette on Settings, Help or the Trash shows it on the list, with its details', async ({ app: page }) => {
@@ -51,6 +56,7 @@ test.describe('keys on each screen', () => {
     for (const open of [() => page.keyboard.press(`${mod}+,`), () => page.keyboard.press('?'), trash]) {
       await open();
       await page.keyboard.press(`${mod}+k`);
+      await expect(palette(page).getByRole('combobox')).toBeFocused();
       await page.keyboard.type('Call electrician');
       await page.keyboard.press('Enter');
       await expect(settings(page).or(help(page)).or(page.getByRole('listbox', { name: 'Deleted tasks' }))).toHaveCount(0);
@@ -114,7 +120,17 @@ test.describe('keys on each screen', () => {
     await question(page).getByRole('button', { name: 'Discard' }).click();
     await expect(help(page)).toBeVisible();
 
+    // The palette from the sidebar's Quick find: a view picked there asks too.
     await page.keyboard.press('Escape');
+    await editWithChanges(page);
+    await sidebar(page).getByRole('button', { name: /^Quick find/ }).click();
+    await expect(palette(page).getByRole('combobox')).toBeFocused();
+    await page.keyboard.type('Upcoming');
+    await palette(page).getByRole('option', { name: /^Upcoming/ }).click();
+    await expect(question(page)).toBeVisible();
+    await question(page).getByRole('button', { name: 'Discard' }).click();
+    await expect(heading(page)).toHaveText('Upcoming');
+
     await page.keyboard.press('/');
     await expect(editor(page)).toBeVisible();
     await editor(page).locator('.eyebrow').click();

@@ -24,6 +24,19 @@ export function screenTakes(screen: Screen, keys: string): (command: Pick<AnyCom
  */
 export const judgedAtTurn = (screen: Screen): boolean => screen === 'list' || screen === 'trash';
 
+/** Who runs a command: a key, the palette, or a control (the open screen's own, or the sidebar's). */
+export type RunBy = 'key' | 'palette' | 'control';
+
+/**
+ * [CMD-51] Whether a screen in the list's place goes before running `command` (none: opening a view or a
+ * task): not for one that stays where it is run; Settings' own panels run theirs in place, so Settings
+ * goes only for a key or the palette. The view editor is never closed here: `leaveEditor` asks first.
+ */
+export function listFirst(screen: Screen, command: Pick<AnyCommand, 'screen'> | undefined, by: RunBy): boolean {
+  if (screen === 'list' || screen === 'editor' || command?.screen === 'stays') return false;
+  return screen !== 'settings' || by !== 'control';
+}
+
 /** [CMD-51] Whether a key pressed now is the screen's: as `judgedAtTurn` says, by kind or by what runs now (`ctx`). */
 export function takesKeyOn(registry: Pick<CommandRegistry, 'isBound' | 'commandForKeys'>, screen: Screen, keys: string, ctx: () => CommandContext): boolean {
   const takes = screenTakes(screen, keys);

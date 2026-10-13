@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-13: review F1–F5 of `47857db` (R-25 unit 1)
+
+- **Issue:** F1: the palette (opened from the sidebar's Quick find, a `stays` command, while the view editor is shown) closed the editor through `closeScreen` and dropped its changes: P2's rule ("every way out of the editor asks") missed an entry. F2: "a command for the list leaves the screen first" was written three times (`runNow`, `selectView`, the palette). Fixing F2 found a regression of mine: after reverting the Settings case in `runNow`, `⌘3` on Settings ran `view.jump` without leaving Settings, and no test pressed it there (the test went Settings → Help → `⌘3`). F3: ADR 102's "built" text named a signature unit 1 didn't build. F4: the new `ESCAPE` wasn't used by `escape.ts`'s two [CMD-28] checks. F5: answered in the commit.
+  - **Class:** (F1) a rule for "every way out" checked against the entries I had just written (keys, footer icons), not against every entry that can reach the state (here a control that opens the palette); (F2, and the regression) one rule spread over its call sites, so changing one site broke another case; (F3) an ADR's mechanism text written ahead of the code.
+  - **Guidance change:** one predicate, `listFirst(screen, command, by)` in `apps/app/src/screen-keys.ts`, with unit tests per screen and entry; the palette pick goes through `leaveEditor`; tests for `⌘2` straight from Settings and a palette pick from the editor (both fail on `47857db`). Habit for F1: for a rule about leaving a state, list the controls visible in that state (here the sidebar: views, Quick find, footer icons) and walk each. For F3: "built" lines in an ADR name only what the commit holds; the rest says "unit N".
+- **Commit:** this fix.
+
 ## 2026-10-13: R-25 unit 1, the scope stack and keys on each screen (ADR 102)
 
 - **Issue:** five things while building it.
