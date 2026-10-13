@@ -25,6 +25,13 @@ Read this file when a session starts. The reviewer before each push checks that 
   - **Guidance change:** `docs/architecture.md` §1 "Refreshing" names `loadPickerLists` and `property-settings.ts`'s `reload`, and says a command's `after` only selects.
 - **Commit:** this unit's commit (R-11 b2).
 
+## 2026-10-13: I ran the type checker while a full run was going
+
+- **Issue:** during the full run of `b8b24e8` I ran `npm run typecheck` (to check R-11 b2's code), against the owner's rule "while it runs, only edit and read". ADR 085 made it wait for the run, so the run wasn't loaded, but the rule is there so nothing of mine competes with the run, and I had stopped tracking that the run was still going.
+  - **Class:** a session rule broken because a background run's state wasn't checked before a command.
+  - **Guidance change:** none to the rules (ADR 085's wait already protects the run); habit: before any `npm run …` or `npx …`, ask whether a `verify:commit` is still running (its notification hasn't come), and if so, only edit and read.
+- **Commit:** the sixteenth session's handoff.
+
 ## 2026-10-13: R-11 (c), the theme's preference had a copy in the store
 
 - **Issue:** the theme host (`startTheme`) held the preference, and the store kept `state.settings.theme` beside it, set by the same action; the host's value wasn't reactive, which is why the copy existed. Nothing changed one without the other today, so no bug was visible, but the two could disagree as soon as anything else set the theme.
