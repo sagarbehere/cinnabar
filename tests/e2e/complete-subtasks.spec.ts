@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { pinAsView } from './support/entry';
 import { mod } from './support/keys';
+import { shownKeys } from './support/shown-keys';
 import { row } from './support/rows';
 
 const dialog = (page: Page) => page.getByRole('alertdialog');
@@ -17,7 +18,7 @@ test.describe('completing a task with open subtasks (ADR 044)', () => {
     await spike.getByRole('checkbox').click();
     await expect(dialog(page)).toContainText(/Complete “Evolu spike” and its \d+ open subtasks\?/);
     const n = Number((await dialog(page).textContent())!.match(/its (\d+) open/)![1]);
-    await expect(dialog(page).getByRole('button')).toHaveText([/Cancel\s*Esc/, /Only this one\s*O/, /Complete all\s*⏎/]);
+    await expect(dialog(page).getByRole('button')).toHaveText([/Cancel\s*Esc/, /Only this one\s*O/, new RegExp(`Complete all\\s*${shownKeys('Enter')}`)]);
     await page.keyboard.press('Escape');
     await expect(dialog(page)).toHaveCount(0);
     await expect(spike.getByRole('checkbox')).toHaveAttribute('aria-checked', 'false');

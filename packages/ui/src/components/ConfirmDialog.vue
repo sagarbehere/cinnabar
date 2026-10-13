@@ -4,6 +4,7 @@
 import { AlertDialogContent, AlertDialogDescription, AlertDialogOverlay, AlertDialogPortal, AlertDialogRoot, AlertDialogTitle, VisuallyHidden } from 'reka-ui';
 import { onMounted, ref } from 'vue';
 import { ESCAPE } from '@cinnabar/core';
+import { useKeyText, withKey } from '../logic/key-hints';
 import { keyName, useKeymap } from '../logic/keymap';
 
 export interface ConfirmChoice {
@@ -21,7 +22,10 @@ const buttons = ref<HTMLButtonElement[]>([]);
 const focusDefault = () => buttons.value[props.choices.findIndex((c) => c.default)]?.focus();
 onMounted(focusDefault);
 
-const keyLabel = (c: ConfirmChoice) => (c.default ? '⏎' : c.key);
+// [CMD-07] Each key as this platform shows it (ADR 102 decision 5).
+const keyText = useKeyText();
+const keyLabel = (c: ConfirmChoice) => (c.default ? keyText('Enter') : c.key && keyText(c.key));
+const escape = keyText(ESCAPE);
 
 // Its keys (ADR 102): a modal scope from the start, so a key pressed before the focus reaches it is
 // still its own, and none reaches the list behind it. A button moved to with Tab presses on Enter.
@@ -48,7 +52,7 @@ useKeymap({
         <VisuallyHidden><AlertDialogTitle>{{ title }}</AlertDialogTitle></VisuallyHidden>
         <AlertDialogDescription class="cf-message">{{ message }}</AlertDialogDescription>
         <div class="cf-actions">
-          <button type="button" class="cf-button" :title="`Cancel (Esc)`" @click="emit('cancel')">Cancel <kbd>Esc</kbd></button>
+          <button type="button" class="cf-button" :title="withKey('Cancel', escape)" @click="emit('cancel')">Cancel <kbd>{{ escape }}</kbd></button>
           <button
             v-for="c in choices"
             :key="c.value"
@@ -56,7 +60,7 @@ useKeymap({
             type="button"
             class="cf-button"
             :class="{ primary: c.default }"
-            :title="keyLabel(c) ? `${c.label} (${keyLabel(c)})` : c.label"
+            :title="withKey(c.label, keyLabel(c))"
             @click="emit('choose', c.value)"
           >
             {{ c.label }} <kbd v-if="keyLabel(c)">{{ keyLabel(c) }}</kbd>

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CREATING_HELP_EDITING, CREATING_HELP_ENTRY, CREATING_HELP_VIEW, CREATING_HELP_EXAMPLE, CREATING_HELP_VALUES, helpCodes, type ValueKind,
+  CREATING_HELP_EDITING, CREATING_HELP_ENTRY, CREATING_HELP_VIEW, CREATING_HELP_EXAMPLE, CREATING_HELP_INTRO, CREATING_HELP_VALUES, helpCodes, type ValueKind,
 } from './creating-help';
+import { FILTER_HELP, FILTER_HELP_NOTES } from './filter-help';
 import { parseDuration } from '@cinnabar/filter';
 import { parseDatePhrase } from './dates';
 import { parseQuickEntry } from './quick-entry';
@@ -56,9 +57,24 @@ describe('Help → Creating tasks', () => {
     }
   });
 
-  it('[UI-71] the example at the top sets what it shows; the editing section names real keys', () => {
+  it('[UI-71] the example at the top sets what it shows', () => {
     expect(read(CREATING_HELP_EXAMPLE)).toMatchObject({ title: 'Call mum about the insurance', values: { tags: ['calls'], do_date: '2026-10-02', due_date: '2026-10-09' } });
-    for (const row of CREATING_HELP_EDITING.rows) for (const k of row.meaning.match(/\{([^}]+)\}/g) ?? []) expect(['{Enter}', '{Esc}', '{→}', '{⌫}']).toContain(k);
+  });
+
+  it('[UI-71] [CMD-07] every key in Help’s text is in braces in the registry’s notation, which the page shows per platform (ADR 102 decision 5)', () => {
+    const sections = [CREATING_HELP_ENTRY, CREATING_HELP_VIEW, CREATING_HELP_EDITING, ...FILTER_HELP];
+    const texts = [
+      CREATING_HELP_INTRO, ...FILTER_HELP_NOTES, ...CREATING_HELP_VALUES.flatMap((v) => [v.works, v.doesnt]),
+      ...sections.flatMap((s) => [s.intro ?? '', ...s.rows.map((r) => r.meaning)]),
+    ];
+    const outsideCode = (t: string) => t.split('`').filter((_, i) => i % 2 === 0).join(' ');
+    const braces = texts.flatMap((t) => outsideCode(t).match(/\{[^}]*\}?/g) ?? []);
+    expect(braces.length).toBeGreaterThan(0);
+    for (const b of braces) {
+      const keys = /^\{keys:([^}]+)\}$/.exec(b)?.[1];
+      expect(keys, b).toBeDefined();
+      for (const part of keys!.split(/\+(?!$)/)) expect(part, b).toMatch(/^(?:[A-Z][a-z]+)+$|^[A-Z0-9.,/#?]$/);
+    }
   });
 
   it('[UI-71] "In a view": a task created in the example view gets the tag and the priority, as the page says', async () => {

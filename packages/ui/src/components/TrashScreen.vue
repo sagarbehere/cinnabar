@@ -26,7 +26,7 @@ const { keyOf, run } = useCommand();
 const ROW_COMMANDS = [{ command: 'trash.restore', label: 'Restore' }, { command: 'trash.purge', label: 'Delete forever' }] as const;
 
 const list = ref<HTMLElement>();
-/** The list takes the keyboard focus, so the app's keys (↑ ↓ R ⌫ Esc) apply to it. */
+/** The list takes the keyboard focus, so the app's keys (↑ ↓ R Backspace Esc) apply to it. */
 function focus() {
   list.value?.focus();
 }

@@ -184,11 +184,14 @@ export class CommandRegistry {
 
 const MAC_SYMBOLS: Record<string, string> = {
   Mod: '⌘', Shift: '⇧', Alt: '⌥', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→',
-  Enter: 'Enter', Escape: 'Esc', Space: 'Space', Tab: 'Tab', Backspace: '⌫',
+  Enter: '⏎', Escape: 'Esc', Space: 'Space', Tab: 'Tab', Backspace: '⌫',
 };
-const OTHER_NAMES: Record<string, string> = { ...MAC_SYMBOLS, Mod: 'Ctrl', Shift: 'Shift', Alt: 'Alt', Backspace: 'Backspace' };
+const OTHER_NAMES: Record<string, string> = { ...MAC_SYMBOLS, Mod: 'Ctrl', Shift: 'Shift', Alt: 'Alt', Enter: 'Enter', Backspace: 'Backspace' };
 
-/** Shows a binding for a platform: "Shift+Mod+Z" → "⇧⌘Z" on macOS, "Shift+Ctrl+Z" elsewhere. */
+/**
+ * [CMD-07] Shows a binding for a platform: "Shift+Mod+Z" → "⇧⌘Z" on macOS, "Shift+Ctrl+Z" elsewhere;
+ * "Enter" → "⏎" on macOS (ADR 102, P3). Every key the app shows is written here (ADR 102 decision 5).
+ */
 export function formatKeys(keys: string, platform: 'mac' | 'other'): string {
   const parts = keys.split(/\+(?!$)/).map((p) => (platform === 'mac' ? MAC_SYMBOLS : OTHER_NAMES)[p] ?? p);
   return platform === 'mac' ? parts.join('') : parts.join('+');

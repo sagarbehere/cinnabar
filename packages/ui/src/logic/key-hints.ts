@@ -34,6 +34,16 @@ export function useCommand() {
 export const withKey = (label: string, key: string | undefined): string => (key ? `${label} (${key})` : label);
 
 /**
+ * [CMD-07] A key written in the registry's notation, as this platform shows it (`Enter` → "⏎" on
+ * macOS, "Enter" elsewhere; ADR 102 decision 5): for a key shown in text, never a glyph written out.
+ */
+export function useKeyText() {
+  const keyOf = inject(KEY_OF, () => undefined);
+  // Both providers (the app, the stories' setup) format every `keys:` id; a page without one shows the notation.
+  return (keys: string): string => keyOf(`keys:${keys}`) ?? keys;
+}
+
+/**
  * `hint('Cancel', 'keys:Escape')` → "Cancel (Esc)": a key written out, for a control that isn't a
  * command (the editor's own keys, Esc to close a screen). A command's key comes with the command,
  * from `CommandButton`, so a command id isn't accepted here.

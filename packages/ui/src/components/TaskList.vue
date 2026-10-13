@@ -7,6 +7,7 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import type { Chip as ChipData } from '../logic/format';
 import { domIdOfKey, taskOfKey, type ListRow } from '../logic/rows';
 import { DOUBLE_CLICK_MS, LINGER_MS } from '../logic/timing';
+import { useKeyText } from '../logic/key-hints';
 import { keyName, useFieldKeys, useMenuKeys } from '../logic/keymap';
 import type { QuickContext, RowOwn } from '../logic/quick-entry';
 import { ESCAPE, type QuickEntry, type QuickValues, type RowEdit } from '@cinnabar/core';
@@ -20,6 +21,7 @@ export interface RowData {
 }
 
 const menuOpened = useMenuKeys(); // [UI-50] the menu's keys are its own while it's open (ADR 102)
+const keyText = useKeyText(); // [UI-52] the entry row's hint, its keys as this platform shows them
 const props = defineProps<{
   label: string;
   rows: readonly ListRow[];
@@ -59,7 +61,7 @@ const emit = defineEmits<{
   /** A row was double-clicked: its key. */
   open: [key: string];
   range: [ids: string[]];
-  /** [CMD-27] The entry row: Enter with a title, Tab, ⇧Tab, and ending (Esc, Enter on empty, a click elsewhere). */
+  /** [CMD-27] The entry row: Enter with a title, Tab, Shift+Tab, and ending (Esc, Enter on empty, a click elsewhere). */
   'entry-submit': [title: string, values?: QuickValues];
   'entry-indent': [];
   'entry-outdent': [];
@@ -156,7 +158,6 @@ const flushReduce = () => {
   cancelReduce();
   emit('select', key, 'replace');
 };
-onBeforeUnmount(cancelReduce);
 
 // [UI-69] A click on the title of the one selected task opens the row editor, once it's clear no
 // second click follows. A double-click, another click, a key or a drag in the meantime cancels it.
@@ -165,7 +166,6 @@ const cancelEdit = () => {
   if (editTimer) clearTimeout(editTimer);
   editTimer = null;
 };
-onBeforeUnmount(cancelEdit);
 useFieldKeys('field', () => tree.value, () => () => (cancelEdit(), false)); // any key cancels it, and goes on (ADR 102)
 watch(() => props.selection.join('|'), cancelEdit);
 /** Where the last press went down: a click that ends a drag doesn't open the editor. */
@@ -234,7 +234,7 @@ function release() {
   pressed = null;
   window.removeEventListener('pointermove', onPointerMove);
 }
-onBeforeUnmount(release);
+onBeforeUnmount(() => (cancelReduce(), cancelEdit(), release())); // the click waits ([UI-55], [UI-69]) and a press that may become a drag
 
 /** The gap (above which row) and the row under a point, in `rows` indexes. Null outside the list. */
 function hitTest(x: number, y: number): { gap: number; hovered: number } | null {
@@ -274,7 +274,7 @@ function entryTask(): { title: string; values: QuickValues } | null {
   if (!q || !entryText.value.trim()) return null;
   return q.title ? { title: q.title, values: q.values } : null;
 }
-/** Keep the entry row focused and in view as it moves (after each new task, Tab, ⇧Tab). */
+/** Keep the entry row focused and in view as it moves (after each new task, Tab, Shift+Tab). */
 watch(
   () => (props.entry ? `${props.entry.anchorKey}|${props.entry.depth}|${props.rows.length}` : null),
   async (placed) => {
@@ -308,7 +308,7 @@ function submitEntry(another: boolean) {
   const task = entryTask();
   // [CMD-36] Text with nothing left for a title creates nothing; the summary line says why.
   if (entryText.value.trim() && !task) return;
-  // ADR 026: Enter creates the task and finishes (`finishEntry` empties the row); ⇧Enter creates it and opens the next row.
+  // ADR 026: Enter creates the task and finishes (`finishEntry` empties the row); Shift+Enter creates it and opens the next row.
   if (!task || !another) return finishEntry(task);
   entryText.value = '';
   emit('entry-submit', task.title, task.values);
@@ -390,7 +390,7 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
             @parsed="onParsed"
           />
           <!-- [UI-52] Once there's a title to save: which key finishes and which adds another (ADR 026). -->
-          <span v-if="entryText.trim()" id="entry-hint" class="entry-hint"><b>⏎</b> done <span class="sep">·</span> <b>⇧⏎</b> add another</span>
+          <span v-if="entryText.trim()" id="entry-hint" class="entry-hint"><b>{{ keyText('Enter') }}</b> done <span class="sep">·</span> <b>{{ keyText('Shift+Enter') }}</b> add another</span>
         </div>
         <TaskRow
           v-else-if="r.row.kind === 'task'"

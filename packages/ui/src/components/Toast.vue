@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Feedback after an action, with Undo ([DROP-09], [TREE-14], [UI-72]). ⌘Z also undoes. The status
+// Feedback after an action, with Undo ([DROP-09], [TREE-14], [UI-72]). Mod+Z also undoes. The status
 // region is always present, so its text is announced; how long a toast stays is `logic/toast.ts`.
 import type { ToastHold } from '../logic/toast';
 import CommandButton from './CommandButton.vue';

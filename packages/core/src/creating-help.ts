@@ -6,7 +6,7 @@ import type { HelpSection } from './filter-help';
 /** [UI-71] The live example at the top of the page, read by quick entry as the entry row would. */
 export const CREATING_HELP_EXAMPLE = 'Call mum about the insurance #calls tomorrow due next fri';
 
-export const CREATING_HELP_INTRO = 'Type a task’s tags, dates and properties in the same line as its title. What’s understood turns blue as you type, and a line under the row says what Enter will create.';
+export const CREATING_HELP_INTRO = 'Type a task’s tags, dates and properties in the same line as its title. What’s understood turns blue as you type, and a line under the row says what {keys:Enter} will create.';
 
 /**
  * Quick entry. Each code is checked as typed after a title (`Task <code>`): it must be read in full,
@@ -22,7 +22,7 @@ export const CREATING_HELP_ENTRY: HelpSection = {
     { codes: ['priority P2', 'estimate 1 hour', 'waiting on Ravi'], meaning: 'At the end: a property, by its full name.' },
     // arch-exception(builtin-field-list): Help's example text, typed by people, not a list of fields
     { codes: ['tag home', 'someday', 'inbox'], meaning: 'At the end: a tag, Someday, the Inbox. Words at the end suit dictation; a full stop is ignored.' },
-    { codes: [], meaning: 'Click a blue part to keep it as plain text (“Pay rent for May”). Backspace right after it does the same.' },
+    { codes: [], meaning: 'Click a blue part to keep it as plain text (“Pay rent for May”). {keys:Backspace} right after it does the same.' },
     { codes: ['Call mum tomorrow 5pm'], meaning: 'A time stays in the title for now; the date still counts.', check: 'time' },
   ],
 };
@@ -73,14 +73,14 @@ export const CREATING_HELP_VALUES: readonly ValueHelpRow[] = [
   { kind: 'tag', label: 'Tag', works: 'One word: `home` · `deep-work` · `q4_review`', doesnt: 'Spaces, or any of `, ( ) & | ! # [ ] "`' },
 ];
 
-/** Editing in the row: prose, with keys in braces (`{Enter}`). */
+/** Editing in the row: prose, with keys in braces in the registry's notation (`{keys:Enter}`, ADR 102). */
 export const CREATING_HELP_EDITING: HelpSection = {
   heading: 'Editing in the row',
   rows: [
-    { codes: [], meaning: 'Click a selected task’s title again, or press {Enter}: the title opens for editing, with the task’s own fields after it.' },
+    { codes: [], meaning: 'Click a selected task’s title again, or press {keys:Enter}: the title opens for editing, with the task’s own fields after it.' },
     { codes: [], meaning: 'Type `#home` or `tomorrow`: read as in quick entry, and a typed value replaces the field’s. The title you had isn’t read.' },
-    { codes: [], meaning: '{→} at the end of the title reaches the fields, and {⌫} removes one. Click a field to pick another value.' },
-    { codes: [], meaning: '{Enter} saves everything as one step you can undo; {Esc} cancels.' },
+    { codes: [], meaning: '{keys:ArrowRight} at the end of the title reaches the fields, and {keys:Backspace} removes one. Click a field to pick another value.' },
+    { codes: [], meaning: '{keys:Enter} saves everything as one step you can undo; {keys:Escape} cancels.' },
   ],
 };
 

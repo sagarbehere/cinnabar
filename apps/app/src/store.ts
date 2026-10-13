@@ -56,6 +56,8 @@ export interface AppOptions {
   newAccount: boolean;
   /** [UI-73] A storage fault the store found itself: a queued job that never settled (ADR 053). Required, so none is dropped. */
   onFault: (fault: StorageFault) => void;
+  /** [CMD-28] Whether a text field has the focus (`isTextField`, ADR 102): `editing`, and the countdown's pause ([UI-17]). */
+  textFocused: () => boolean;
   /** How long a task that stops matching stays in place ([UI-17]); LINGER_MS unless a test shortens it. */
   lingerMs?: number;
 }
@@ -117,8 +119,6 @@ export async function createAppStore(o: AppOptions) {
       /** The task entered just before, on this level: what Tab nests under ([CMD-27]). */
       previous?: string;
     },
-    /** Whether a text field has focus (pauses the countdown of a selected lingering task, [UI-17]). */
-    textFocused: false,
     today: o.clock.today(),
     screen: 'list' as Screen,
     /** [UI-60] The Help screen's page. */
@@ -402,12 +402,8 @@ export async function createAppStore(o: AppOptions) {
     if (exported?.type === 'export') o.download?.(`${APP_DISPLAY_NAME.toLowerCase().replace(/\s+/g, '-')}-export-${state.today}.json`, JSON.stringify(exported.file, null, 2));
   }
 
-  const isEditing = () => state.editingId !== null || isTextFocused();
+  const isEditing = () => state.editingId !== null || o.textFocused();
   let quickFocusRequests = 0; // [CMD-28] how many times `F` opened or refocused the quick filter: never reset, so each is its own
-  const isTextFocused = () => {
-    const el = document.activeElement;
-    return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement;
-  };
 
   /** The UI actions a command calls, for its pinned target (ADR 055): none of them reads the live selection. */
   const uiFor = (t: Target, command?: string): UiActions => ({
@@ -1099,20 +1095,13 @@ export async function createAppStore(o: AppOptions) {
    * picker is open or a text field has focus. They restart from full.
    */
   function syncLingerTimers() {
-    // Read focus directly too: removing a focused input (a picker closing) doesn't always fire focusout.
-    state.textFocused = isTextFocused();
-    countdowns.sync((id) => state.editingId === id || (state.selection.includes(id) && (state.picker !== null || state.textFocused)));
+    countdowns.sync((id) => state.editingId === id || (state.selection.includes(id) && (state.picker !== null || o.textFocused())));
   }
-  watch(() => [[...state.lingering.keys()].join(), state.selection.join(), state.editingId, state.picker, state.textFocused], syncLingerTimers, { flush: 'post' });
+  watch(() => [[...state.lingering.keys()].join(), state.selection.join(), state.editingId, state.picker], syncLingerTimers, { flush: 'post' });
   // [UI-60] Opening a task's details replaces a help page in the pane.
   watch(() => state.detailOpen, (open) => {
     if (open) state.helpPane = null;
   });
-  const onFocusChange = () => {
-    state.textFocused = isTextFocused();
-  };
-  document.addEventListener('focusin', onFocusChange);
-  document.addEventListener('focusout', () => setTimeout(onFocusChange));
 
   // ---------------------------------------------------------------- dragging ([UI-18], [UI-19]): drag.ts
 
@@ -1515,7 +1504,7 @@ export async function createAppStore(o: AppOptions) {
   await refresh();
   return {
     state: readonly(state), core, schema, view, listRows, rowData, sidebar, header, detail, registry, undo, run, on, runKey, takesKey: (keys: string) => takesKeyOn(registry, state.screen, keys, () => context(now())), idle, loadRows, select, openRow,
-    selectView, saveRowEdit, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews, weekStart: weekStartNow, viewActions, tagActions, quick, countText, bulk, entry, entryRow, quickEntry, onPick, runControl, isEditing, toastHold: toasts.hold, platform: o.platform,
+    selectView, saveRowEdit, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews, weekStart: weekStartNow, viewActions, tagActions, quick, countText, bulk, entry, entryRow, quickEntry, onPick, runControl, isEditing, focusMoved: syncLingerTimers, toastHold: toasts.hold, platform: o.platform,
     // R-19: `state` is read-only outside the store; UI state changes through these and commands. The editors' own objects (core's types) come apart from it.
     cursorShown: (on: boolean) => void (state.showCursor = on), endRename: () => void (state.editingId = null), closePicker: () => void (state.picker = null), editorSession: computed(() => state.editor?.session), editOwn: computed(() => state.editOwn), justShifted, answerAsk, viewNotice, openViewEditor, editorChange, openFromSidebar, editorLeave, saveView, closeScreen, openSettings, openTrash, openHelp, trashRows, trashActions, settingsSection, settingsActions,
     themePreference: computed(() => o.theme.preference), // [UI-22] read from its host, never copied (R-11)

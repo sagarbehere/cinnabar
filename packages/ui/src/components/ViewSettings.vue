@@ -13,7 +13,7 @@ export interface SettingsView {
   summary: string;
   builtin: boolean;
   pinned: boolean;
-  /** Where it sits in the sidebar: "in the “Projects” group", "⌘2". */
+  /** Where it sits in the sidebar: "in the “Projects” group", or its jump key as shown (Mod+2). */
   where?: string | undefined;
 }
 /** Each sidebar group of your views, then the built-in ones. */

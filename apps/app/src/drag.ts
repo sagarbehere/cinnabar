@@ -1,6 +1,6 @@
 // Dragging tasks ([UI-18], [UI-19]): onto other rows to move them, onto a sidebar view to make them
 // match it ([DROP-01]). The dragged tasks are pinned when the drag starts (ADR 055).
-import { formatKeys, type CommandRegistry, type Schema, type View } from '@cinnabar/core';
+import { ESCAPE, formatKeys, type CommandRegistry, type Schema, type View } from '@cinnabar/core';
 import { draggedSubtree, listDropAt, taskOfKey, type ListDrop, type ListRow, type RowData } from '@cinnabar/ui';
 
 export interface DragState {
@@ -84,7 +84,8 @@ function dragHint(d: DragDeps, over: DragState['over']) {
     const k = d.registry.all().find((c) => c.id === id)?.keys?.[0];
     return k ? formatKeys(k.keys, d.platform) : '';
   };
-  if (over?.kind !== 'list') return [{ text: 'Drop on a view to make the task match it' }, { text: 'faded views can’t infer a value' }, { text: 'Esc cancels' }];
+  const cancels = { text: `${formatKeys(ESCAPE, d.platform)} cancels` }; // [CMD-07] as this platform shows it (ADR 102 decision 5)
+  if (over?.kind !== 'list') return [{ text: 'Drop on a view to make the task match it' }, { text: 'faded views can’t infer a value' }, cancels];
   const parentTitle = over.drop.parentId ? (d.schema()?.filter.tasks?.titleOf(over.drop.parentId) ?? '') : null;
   return [
     { text: over.drop.parentId ? 'Nest under' : 'Move to the top level' },
@@ -92,7 +93,7 @@ function dragHint(d: DragDeps, over: DragState['over']) {
     { text: d.view()?.sort.kind === 'fields' ? 'this view is sorted, so only the parent changes' : 'move left or right to change depth' },
     // arch-exception(command-id-list): the commands whose keys the hint shows ([UI-19]), not behaviour keyed by id
     { text: `keyboard: ${['task.indent', 'task.outdent', 'task.moveUp', 'task.moveDown'].map(key).join(' ')}` },
-    { text: 'Esc cancels' },
+    cancels,
   ];
 }
 

@@ -12,7 +12,7 @@ const props = defineProps<{
   /** [UI-19] While a task is dragged: a drop target, not one, or the one under the pointer. */
   drop?: 'target' | 'blocked' | 'over' | undefined;
   viewId?: string | undefined;
-  /** [UI-61] Its ⌘1–9 key, for the tooltip. */
+  /** [UI-61] Its Mod+1…9 key, for the tooltip. */
   keys?: string | undefined;
 }>();
 defineEmits<{ select: [] }>();

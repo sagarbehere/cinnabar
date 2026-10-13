@@ -17,7 +17,7 @@ Every command is also in the ⌘K palette. Some keys apply only when no text fie
 | Move selection up | `↑` · `K` | `↑` · `K` | `selection.up` |
 | Extend selection down | `⇧↓` | `Shift+↓` | `selection.extendDown` |
 | Extend selection up | `⇧↑` | `Shift+↑` | `selection.extendUp` |
-| Edit in the row | `Enter` | `Enter` | `task.rename` |
+| Edit in the row | `⏎` | `Enter` | `task.rename` |
 | Open detail pane | `Space` · `⌘↓` | `Space` · `Ctrl+↓` | `detail.open` |
 | Close, or clear the selection | `Esc` | `Esc` | `detail.close` |
 | Indent | `⌘]` · `Tab` | `Ctrl+]` · `Tab` | `task.indent` |

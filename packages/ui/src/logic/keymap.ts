@@ -36,6 +36,16 @@ export function keyString(e: KeyPress, platform: Platform): string | null {
   return [...parts, key].join('+');
 }
 
+const TEXT_FIELD_TAGS = ['INPUT', 'TEXTAREA', 'SELECT'];
+
+/**
+ * [CMD-28] Whether an element is a text field, where typing isn't a shortcut (ADR 102 decision 4): an
+ * input, a text area, a select (which keeps its arrow keys) or anything contentEditable. The dispatcher
+ * asks it of a press's target; the store, of the focused element (`editing`, the countdown's pause).
+ */
+export const isTextField = (el: { tagName: string; isContentEditable?: boolean } | null): boolean =>
+  !!el && (TEXT_FIELD_TAGS.includes(el.tagName) || el.isContentEditable === true);
+
 /** The key without its modifiers: "Shift+Enter" → "Enter", "Mod++" → "+". */
 export const keyName = (keys: string): string => keys.slice(keys.lastIndexOf('+', keys.length - 2) + 1);
 

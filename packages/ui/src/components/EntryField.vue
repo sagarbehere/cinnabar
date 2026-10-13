@@ -3,7 +3,7 @@
 // parts are tinted, a line under it says what Enter will create, and `/` and `#` open completion
 // lists. The tints are drawn by a mirror of the text behind the input, whose own text is transparent.
 // [UI-70] [CMD-44] Editing a task in its row (ADR 040): the saved title stays text, and the task's own
-// fields are tints after the text, reached with → and removed with ⌫ or Delete.
+// fields are tints after the text, reached with ArrowRight and removed with Backspace or Delete.
 import { ESCAPE, parseQuickEntry, previewRowEdit, type PropertyDef, type QuickEntry } from '@cinnabar/core';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { clearOf, completionAt, quickSummary, type Completion, type CompletionItem, type OwnTint, type RowOwn } from '../logic/quick-entry';

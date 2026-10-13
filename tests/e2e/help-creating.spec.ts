@@ -3,6 +3,7 @@ import type { Locator } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { entryOpen } from './support/entry';
 import { mod } from './support/keys';
+import { shownKeys } from './support/shown-keys';
 
 test('[UI-71] [UI-60] Help opens on Creating tasks at first, then on the page last shown', async ({ app: page }) => {
   const sidebar = page.getByRole('complementary', { name: 'Views' });
@@ -17,7 +18,7 @@ test('[UI-71] [UI-60] Help opens on Creating tasks at first, then on the page la
   await expect(content.locator('.qe-summary')).toContainText('Creates “Call mum about the insurance” · Do Mon 28 Sep · Due ');
   await expect(content.locator('h3')).toHaveText(['Quick entry', 'In a view', 'Values', 'Editing in the row']);
   await expect(content.locator('.vrow .kind')).toHaveText(['Date', 'Duration', 'Number', 'Select, multi-select', 'Text', 'Yes/no', 'Tag']);
-  await expect(content.locator('kbd').first()).toHaveText('Enter');
+  await expect(content.locator('kbd').first()).toHaveText(shownKeys('Enter')); // ⏎ on macOS ([CMD-07], ADR 102)
 
   // Another page, closed and opened again: Help comes back on it.
   await help.getByRole('button', { name: 'Filter syntax' }).click();

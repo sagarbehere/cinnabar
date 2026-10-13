@@ -132,6 +132,19 @@ describe('registry', () => {
     expect(formatKeys('Mod+.', 'mac')).toBe('⌘.');
   });
 
+  it('[CMD-07] Enter is ⏎ on macOS and Enter elsewhere; Backspace and Esc are named off macOS (ADR 102, P3)', () => {
+    expect(formatKeys('Enter', 'mac')).toBe('⏎');
+    expect(formatKeys('Shift+Enter', 'mac')).toBe('⇧⏎');
+    expect(formatKeys('Mod+Enter', 'mac')).toBe('⌘⏎');
+    expect(formatKeys('Enter', 'other')).toBe('Enter');
+    expect(formatKeys('Shift+Enter', 'other')).toBe('Shift+Enter');
+    expect(formatKeys('Mod+Enter', 'other')).toBe('Ctrl+Enter');
+    expect(formatKeys('Backspace', 'mac')).toBe('⌫');
+    expect(formatKeys('Backspace', 'other')).toBe('Backspace');
+    expect(formatKeys('Escape', 'mac')).toBe('Esc');
+    expect(formatKeys('Escape', 'other')).toBe('Esc');
+  });
+
   it('[CMD-05] docs/generated/keyboard.md matches the registry', async () => {
     const { generateKeyboardDoc } = await import('../../../../scripts/docs-gen/keyboard');
     const committed = readFileSync(new URL('../../../../docs/generated/keyboard.md', import.meta.url), 'utf8');

@@ -21,7 +21,7 @@ const sections: HelpSection[] = [CREATING_HELP_ENTRY, CREATING_HELP_VIEW];
 
 <template>
   <HelpPage label="Creating tasks">
-    <p class="intro">{{ CREATING_HELP_INTRO }}</p>
+    <p class="intro"><HelpText :text="CREATING_HELP_INTRO" /></p>
     <div class="demo" aria-label="Example entry"><QuickEntryText :text="CREATING_HELP_EXAMPLE" :spans="example.spans" /></div>
     <QuickEntrySummary v-if="summary" :summary="summary" />
 

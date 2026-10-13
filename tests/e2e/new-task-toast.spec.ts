@@ -1,6 +1,7 @@
 import { expect, test } from './support/fixtures';
 import { entryOpen } from './support/entry';
 import { mod } from './support/keys';
+import { shownKeys } from './support/shown-keys';
 
 
 test('[CMD-30] the toast for a new task names it, and its Undo removes that task', async ({ app: page }) => {
@@ -74,8 +75,9 @@ test('[UI-52] the entry row shows "⏎ done · ⇧⏎ add another" once a title 
   await expect(hint).toHaveCount(0);
   await page.keyboard.type('Buy milk');
   await expect(hint).toBeVisible();
-  await expect(hint).toHaveText('⏎ done · ⇧⏎ add another');
-  await expect(input).toHaveAccessibleDescription('⏎ done · ⇧⏎ add another');
+  const said = `${shownKeys('Enter')} done · ${shownKeys('Shift+Enter')} add another`; // ⏎ and ⇧⏎ on macOS (ADR 102, P3)
+  await expect(hint).toHaveText(said);
+  await expect(input).toHaveAccessibleDescription(said);
   await page.keyboard.press(`${mod}+A`);
   await page.keyboard.press('Backspace');
   await expect(hint).toHaveCount(0);

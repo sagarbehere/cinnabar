@@ -45,12 +45,12 @@
     "packages/storage/src/evolu/sql-parts.ts": 1
   },
   "eslint/max-lines": {
-    "apps/app/src/store.ts": 794,
+    "apps/app/src/store.ts": 784,
     "packages/ui/src/components/TaskList.vue": 32,
     "packages/ui/src/components/ViewEditor.vue": 216
   },
   "eslint/max-lines-per-function": {
-    "apps/app/src/store.ts": 1103,
+    "apps/app/src/store.ts": 1092,
     "packages/core/src/commands/defaults.ts": 261,
     "packages/core/src/quick-entry.ts": 142,
     "packages/filter/src/compile.ts": 6,
@@ -72,17 +72,6 @@
     "tests/e2e/entry-placement.spec.ts": 1,
     "tests/e2e/layout.spec.ts": 1,
     "tests/e2e/selection-look.spec.ts": 1
-  },
-  "owner/literal-key-glyph": {
-    "packages/ui/src/components/Checkbox.vue": 1,
-    "packages/ui/src/components/ConfirmDialog.vue": 1,
-    "packages/ui/src/components/EntryField.vue": 1,
-    "packages/ui/src/components/Sidebar.vue": 1,
-    "packages/ui/src/components/SidebarLink.vue": 1,
-    "packages/ui/src/components/TaskList.vue": 4,
-    "packages/ui/src/components/Toast.vue": 1,
-    "packages/ui/src/components/TrashScreen.vue": 1,
-    "packages/ui/src/components/ViewSettings.vue": 1
   },
   "owner/literal-property-key": {
     "packages/core/src/commands/defaults.ts": 1,

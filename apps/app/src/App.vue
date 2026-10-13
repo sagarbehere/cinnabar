@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import {
   AppShell, BulkPane, CommandButton, ConfirmDialog, CreatingTasksHelp, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, KEY_OF, PickerDialog, PropertySettings, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, TaskList, Toast, ViewEditor, ViewHeader, ViewNotice,
-  browserThemeHost, createKeyScopes, holdScope, keepsKeys, KEY_SCOPES, keyString, RUN_COMMAND, startTheme,
+  browserThemeHost, createKeyScopes, holdScope, isTextField, keepsKeys, KEY_SCOPES, keyString, RUN_COMMAND, startTheme,
 } from '@cinnabar/ui';
 import { BANNER_TEXT, deviceLabel, ESCAPE, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, formatKeys, platformName, type RowEdit } from '@cinnabar/core';
 import type { StorageFault } from '@cinnabar/storage/adapter';
 import { nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue';
 import { devClock, devLinger, devSeed, exposeFaultHook, exposeTestReads } from './dev';
 import { afterFault, NO_PROBLEMS, type Problems } from './errors';
-import { isTextField } from './keyboard';
 import { openStorage } from './storage';
 import { createAppStore, type AppStore } from './store';
 
@@ -66,18 +65,26 @@ onMounted(async () => {
     await devSeed(opened.adapter);
     const theme = await startTheme(browserThemeHost(document, window), opened.localState);
     const device = await deviceLabel(opened.localState, platformName(navigator.userAgent, navigator.maxTouchPoints)); // [DATA-09] ADR 091
-    store.value = await createAppStore({ storage: opened.adapter, localState: opened.localState, newAccount: opened.created, clock: devClock(), device, platform, theme, download, onFault, ...devLinger() });
+    store.value = await createAppStore({ storage: opened.adapter, localState: opened.localState, newAccount: opened.created, clock: devClock(), device, platform, theme, download, onFault, textFocused: () => isTextField(document.activeElement), ...devLinger() });
     opened.keep(); // ADR 083: the account is set up (seeded if new), so this device keeps it
     if (import.meta.env.DEV) (window as unknown as { __cinnabar: AppStore }).__cinnabar = store.value;
     exposeTestReads(store.value.core);
     window.addEventListener('keydown', onKey);
+    document.addEventListener('focusin', onFocusMoved); // [UI-17] a text field taking or losing the focus pauses or restarts a countdown
+    document.addEventListener('focusout', onFocusMoved);
     await focusList();
   } catch (e) {
     console.error('opening failed', e);
     problems.value = { ...problems.value, fatal: { kind: 'cannot-open', reason: e instanceof Error ? e.message : String(e) } };
   }
 });
-onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKey);
+  document.removeEventListener('focusin', onFocusMoved);
+  document.removeEventListener('focusout', onFocusMoved);
+});
+/** After the focus has settled: on `focusout` the next element doesn't have it yet. */
+const onFocusMoved = () => setTimeout(() => store.value?.focusMoved());
 
 // Back to the list when a picker, an inline edit or task entry ([CMD-27]) ends.
 watch(

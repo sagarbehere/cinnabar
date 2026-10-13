@@ -17,6 +17,19 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-13: R-25 unit 3, one isTextField and every key through formatKeys (ADR 102 decisions 4–5)
+
+- **Issue:** five things while building it.
+  - progress.md said the signature `literal-key-glyph` had "a baseline of 1 in `EntryField.vue`"; it had 12 in 9 components, 10 of them in comments. Read before trusting, as the handoff asked.
+  - Decision 5's list (ConfirmDialog, the entry row's hint, the drag hint, Help's braces) was a list of examples. Searching the class by its other spelling, a key named in words, found two more in Help's prose ("what Enter will create", "Backspace right after it"), and drawing the intro through `HelpText` showed it had never been drawn by it (its braces would have shown as text).
+  - Decision 5 spoke only of Windows and Linux; through `formatKeys` the Mac would have read "Enter" where the question and the entry row show ⏎. Rendered and asked (P3, B: ⏎ everywhere on the Mac).
+  - Decision 4's "nothing visible changes" missed that a focused select, now a text field, keeps ⌘, and ⌘1–9 from the view editor. Within decisions 2 and 4, written down in the ADR and the changelog.
+  - The refactor check (break the code once): removing the new `focusin` listener alone left the new test passing, because the list's `focusout` fires on the same move; removing both made it fail. And happy-dom, which Q20 removes, wasn't used for `isTextField`'s test: it reads the tag name, so plain Node runs it.
+  - `verify:fast` failed on `help-creating.spec.ts:20`, which asserted the shown text "Enter" for Help's first key. My search for tests of shown keys looked for "Enter)" and the glyphs, not for a key name as a whole expected text. Searched again by every spelling (`toHaveText`/`toContainText`/`title` with a key name or glyph): the others already read `shownKeys` or a formatter.
+  - **Class:** (2) a decision's mechanism list taken as the class; (3) and (4) a decision text that says what changes on one platform or for one element, written without walking the others.
+  - **Guidance change:** `packages/ui/src/logic/key-glyphs.test.ts` reads every place that puts text on screen (components, the app, ui's logic, core), comments blanked, so the next key written out fails wherever it is; `creating-help.test.ts` holds every brace in Help's text to the notation; the signature is at zero. `docs/architecture.md`'s Keyboard row and §3 "Show a key" name `useKeyText` and `{keys:…}`. Habits: when a decision lists where a class occurs, grep the class by each spelling (glyphs, words) before building from the list; when a change is said to be invisible "except on X", render it on each platform and element kind it reaches; when breaking a wiring to check its test, break every path that can carry the event; an end-to-end test of a key shown reads it from `shownKeys`, never writes it out.
+- **Commit:** this unit's commit (R-25 unit 3).
+
 ## 2026-10-13: review F1–F7 of `c15b57a` (R-25 unit 2)
 
 - **Issue:** moving the handlers onto `keyString`'s notation changed what they matched. `keyString` (copied in unit 1 from the app) dropped Ctrl on macOS and the Windows/Super key elsewhere, so Ctrl+N on a Mac was taken for `N` (in the list since before ADR 102, and now in ConfirmDialog, which used to ignore any key with ⌘, Ctrl or ⌥); and it passed CapsLock and AltGraph on as keys, where the old tint handler swallowed them (F1, F2). Esc and Enter were matched exactly in some scopes and by name in others (F3); a tint's pass-on stopped before the completion list the old handler reached in the same press (F4); the `key-handler` signature missed `keypress`, `onKeyStroke`, `useEventListener` and `.onkeydown =` (F7); a stale comment and a double clear (F6).

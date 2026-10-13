@@ -124,6 +124,26 @@ test.describe('Inbox and leaving a view', () => {
     await expect(row(page, 'Buy printer paper')).toHaveCount(0, { timeout: LINGER / 2 });
   });
 
+  test('[UI-17] the countdown pauses while a text field has the focus with the task selected, and restarts when it leaves', async ({ page }) => {
+    await open(page);
+    const task = row(page, 'Call electrician about the inverter');
+    await task.click();
+    await page.keyboard.press('Space'); // its details, beside the list
+    const notes = page.getByRole('region', { name: 'Task details' }).getByRole('textbox', { name: 'Notes' });
+    await expect(notes).toBeVisible();
+    await page.keyboard.press('d'); // a do date moves it out of Today, so it lingers
+    await pickerOpen(page, 'Do date');
+    await page.getByRole('option', { name: /Tomorrow/ }).click();
+    await expect(task.locator('.remaining')).toHaveClass(/running/);
+    await notes.click();
+    await expect(task.locator('.remaining')).not.toHaveClass(/running/);
+    await page.waitForTimeout(LINGER * 2);
+    await expect(task.locator('.countdown')).toBeVisible();
+    await notes.blur();
+    await expect(task.locator('.remaining')).toHaveClass(/running/);
+    await expect(task).toHaveCount(0, { timeout: LINGER * 4 });
+  });
+
   test('[UI-17] leaving the view ends every countdown', async ({ page }) => {
     await open(page);
     await row(page, 'Call electrician about the inverter').click();

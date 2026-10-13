@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { effectScope, nextTick, ref } from 'vue';
-import { createKeyScopes, holdScope, keepsKeys, keyName, keyString, type KeyLayer, type KeyPress, type KeyScope } from './keymap';
+import { createKeyScopes, holdScope, isTextField, keepsKeys, keyName, keyString, type KeyLayer, type KeyPress, type KeyScope } from './keymap';
 
 const press = (key: string, mods: Partial<KeyPress> = {}): KeyPress => ({ key, code: '', metaKey: false, ctrlKey: false, shiftKey: false, altKey: false, ...mods });
 
@@ -131,5 +131,17 @@ describe('[CMD-28] one dispatcher over a stack of scopes (ADR 102)', () => {
     owner.stop();
     await nextTick();
     expect(scopes.dispatch('N', { inField: false })).toBe('ran');
+  });
+});
+
+describe('[CMD-28] a text field, where typing isn’t a shortcut (ADR 102 decision 4)', () => {
+  it('is an input, a text area, a select or anything contentEditable', () => {
+    for (const tagName of ['INPUT', 'TEXTAREA', 'SELECT']) expect(isTextField({ tagName }), tagName).toBe(true);
+    expect(isTextField({ tagName: 'DIV', isContentEditable: true })).toBe(true);
+  });
+
+  it('is not a button, a list, any other element, or nothing', () => {
+    for (const tagName of ['BUTTON', 'DIV', 'UL', 'BODY', 'A']) expect(isTextField({ tagName, isContentEditable: false }), tagName).toBe(false);
+    expect(isTextField(null)).toBe(false);
   });
 });

@@ -1,11 +1,14 @@
 <script setup lang="ts">
-// [UI-60] Help text with `code` in backticks and, outside code, keys in braces ({Enter}).
+// [UI-60] Help text with `code` in backticks and, outside code, keys in braces in the registry's
+// notation ({keys:Enter}), shown as this platform shows them ([CMD-07], ADR 102 decision 5).
 import { computed } from 'vue';
+import { useKeyText } from '../logic/key-hints';
 
 const props = defineProps<{ text: string }>();
+const keyText = useKeyText();
 const parts = computed(() => props.text.split('`').flatMap((t, i): { t: string; kind: 'text' | 'code' | 'key' }[] => {
   if (i % 2 === 1) return [{ t, kind: 'code' }];
-  return t.split(/\{([^}]+)\}/).map((u, j) => ({ t: u, kind: j % 2 === 1 ? 'key' : 'text' }));
+  return t.split(/\{keys:([^}]+)\}/).map((u, j) => (j % 2 === 1 ? { t: keyText(u), kind: 'key' } : { t: u, kind: 'text' }));
 }));
 </script>
 
