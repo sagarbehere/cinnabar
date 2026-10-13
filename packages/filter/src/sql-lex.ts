@@ -54,14 +54,3 @@ export function lex(tokens: readonly SqlToken[]): Lexeme[] {
   }
   return out;
 }
-
-/**
- * Whether SQLite may read a GROUP BY or ORDER BY term as a column's position: a number in any
- * parentheses, behind + or -, with COLLATE after it (measured 2026-10-13; SQLite refuses a whole one
- * outside 1…N). Every such term is refused, reals too: stricter than SQLite, as ADR 094 allows.
- */
-export function isPosition(term: readonly Lexeme[]): boolean {
-  const rest = term.filter((l) => !(l.kind === 'op' && ['(', ')', '+', '-'].includes(l.text)));
-  const [first, collate] = rest;
-  return first?.kind === 'num' && (rest.length === 1 || (rest.length === 3 && collate?.kind === 'name' && !collate.quoted && collate.text === 'collate'));
-}

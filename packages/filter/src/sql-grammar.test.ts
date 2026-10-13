@@ -119,8 +119,22 @@ describe('which raw SQL fragments SQLite will run (ADR 094)', () => {
       }
     }
     expect(check('EXISTS (SELECT title, title FROM tasks_v ORDER BY 0x3)')).toMatch(/Write numbers as/); // hex: never read
-    // A value that isn't a position: an expression, a string, a sub-select.
-    for (const term of ['1 + 0', "'1'", 'CAST(3 AS INT)', '(SELECT 3)', 'NULL', 'title']) {
+    // Measured too: SQLite turns an AND with a 0 or an empty `IN ()` in it into 0 while it reads the
+    // query, through parentheses, nested ANDs, COLLATE and + or -; that 0 is then a position. The check refuses an AND
+    // with any number or `IN ()` in it (stricter). verify:fast's counterexample (seed -684584430):
+    // "(SELECT title ORDER BY title IN () AND title)".
+    for (const term of [
+      'title IN () AND title', 'title AND title IN ()', '0 AND title', 'title AND (title AND 0)', '(title AND 0) AND title', '00 AND title',
+      'title IN () AND title COLLATE NOCASE', '(0 AND title) COLLATE NOCASE', '-(0 AND title)', '+(title IN () AND title)', 'title BETWEEN 0 AND 0 AND 0',
+    ]) {
+      for (const clause of ['ORDER BY', 'GROUP BY']) {
+        const sql = `EXISTS (SELECT title, title FROM tasks_v ${clause} ${term})`;
+        expect(check(sql), sql).toMatch(/not its number/);
+      }
+    }
+    // A value that isn't a position: an expression, a string, a sub-select, an OR, a NOT, an AND of columns. (`title IN ()`
+    // alone SQLite takes, as false, not 0; the check refuses it with the AND it usually comes in: stricter.)
+    for (const term of ['1 + 0', "'1'", 'CAST(3 AS INT)', '(SELECT 3)', 'NULL', 'title', 'title OR 0', 'NOT 0', 'title AND title']) {
       const sql = `EXISTS (SELECT title, title FROM tasks_v ORDER BY ${term})`;
       expect(check(sql), sql).toBeNull();
     }

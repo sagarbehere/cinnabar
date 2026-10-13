@@ -5,7 +5,7 @@
 // a rewrite; accepting one it refuses costs data. `tests/integration/sql-grammar.test.ts` holds it to
 // SQLite: what it accepts, SQLite runs over real rows.
 import { SQL_KEYWORDS, type SqlToken } from './sql';
-import { isPosition, lex, Refused, type Lexeme } from './sql-lex';
+import { lex, Refused, type Lexeme } from './sql-lex';
 import {
   isAggregateCall, jsonArguments, JSON_EACH_COLUMNS, likeArguments, REFUSED_SQL_FUNCTIONS, SQL_FUNCTIONS, SQL_TABLE_FUNCTIONS, type SqlArg,
 } from './sql-functions';
@@ -17,9 +17,20 @@ export interface SqlColumns {
 }
 
 
-/** What an expression is, as far as the checks need: a literal, a column, or anything else. */
-type Node = SqlArg;
+/**
+ * What an expression is, as far as the checks need: a literal, a column, or anything else; `whole` when
+ * SQLite may read it as a whole number, which after GROUP BY or ORDER BY is a column's position.
+ */
+type Node = SqlArg & { whole?: true };
 const EXPR: Node = { kind: 'expr' };
+/**
+ * Measured (SQLite 3.53, 2026-10-13): a whole number in any parentheses, behind + or -, with COLLATE after it,
+ * is a position, refused outside 1…N; and while SQLite reads the query, an AND with a 0 or an empty `IN ()` in it
+ * becomes 0, which is then a position too.
+ */
+const WHOLE: Node = { kind: 'expr', whole: true };
+/** Kept through parentheses, + or -, and COLLATE, as SQLite keeps it (and through ~, which SQLite doesn't: stricter). */
+const keepWhole = (node: Node): Node => (node.whole ? WHOLE : EXPR);
 
 /** Columns, the names that qualify them, and which hold JSON; one per FROM, the fragment's own row outermost. */
 interface Scope {
@@ -83,11 +94,12 @@ class Parser {
     }
     return node;
   }
+  /** An AND with a whole number in it may be one (stricter than SQLite, which folds only a 0: ADR 094 allows). */
   private and(): Node {
     let node = this.not();
     while (this.take('and')) {
-      this.not();
-      node = EXPR;
+      const right = this.not();
+      node = node.whole || right.whole ? WHOLE : EXPR;
     }
     return node;
   }
@@ -99,32 +111,32 @@ class Parser {
   /** `=`, `IS [NOT]`, `ISNULL`, `NOTNULL`, `NOT NULL`, and `[NOT] IN | LIKE | GLOB | BETWEEN`, chained. */
   private equality(): Node {
     let node = this.binary(0);
-    while (this.comparison()) node = EXPR;
+    for (let next = this.comparison(); next; next = this.comparison()) node = next;
     return node;
   }
-  /** One comparison after an operand, if one follows. */
-  private comparison(): boolean {
+  /** One comparison after an operand, if one follows: what it makes, else null. */
+  private comparison(): Node | null {
     if (['=', '==', '!=', '<>'].some((op) => this.take(op))) this.binary(0);
     else if (this.take('is')) {
       this.take('not');
       this.binary(0);
-    } else if (this.take('isnull') || this.take('notnull')) return true;
+    } else if (this.take('isnull') || this.take('notnull')) return EXPR;
     else if (this.is('not') && this.is('null', 1)) this.at += 2;
     else return this.negatable();
-    return true;
+    return EXPR;
   }
-  /** `[NOT] IN | LIKE | GLOB | BETWEEN`, if one follows; false otherwise. */
-  private negatable(): boolean {
+  /** `[NOT] IN | LIKE | GLOB | BETWEEN`, if one follows; null otherwise. An empty `IN ()` is whole (`NOT IN ()` too: stricter). */
+  private negatable(): Node | null {
     if (this.is('not') && ['in', 'like', 'glob', 'between'].some((w) => this.is(w, 1))) this.at++;
-    if (this.take('in')) this.inList();
-    else if (this.take('like')) this.pattern(true);
+    if (this.take('in')) return this.inList() ? WHOLE : EXPR;
+    if (this.take('like')) this.pattern(true);
     else if (this.take('glob')) this.pattern(false);
     else if (this.take('between')) {
       this.binary(0);
       this.expect('and');
       this.binary(0);
-    } else return false;
-    return true;
+    } else return null;
+    return EXPR;
   }
   /** LIKE and GLOB take their pattern as text, so it can't come from a column too long for SQLite. */
   private pattern(escape: boolean): void {
@@ -135,11 +147,14 @@ class Parser {
       if (e.kind !== 'str' || [...e.value].length !== 1) throw new Refused('ESCAPE takes one character, as text.');
     }
   }
-  private inList(): void {
+  /** The list after IN; true when it is empty. */
+  private inList(): boolean {
     this.expect('(');
+    const empty = this.is(')');
     if (this.is('select')) this.select('one');
-    else if (!this.is(')')) this.list();
+    else if (!empty) this.list();
     this.expect(')');
+    return empty;
   }
   /** Expressions separated by commas. */
   private list(): Node[] {
@@ -161,16 +176,13 @@ class Parser {
     return node;
   }
   private unary(): Node {
-    if (['-', '+', '~'].some((op) => this.take(op))) {
-      this.unary();
-      return EXPR;
-    }
+    if (['-', '+', '~'].some((op) => this.take(op))) return keepWhole(this.unary()); // ~ too: stricter
     let node = this.primary();
     while (this.take('collate')) {
       const name = this.peek();
       if (name?.kind !== 'name' || !COLLATIONS.has(name.text)) this.fail();
       this.at++;
-      node = EXPR;
+      node = keepWhole(node);
     }
     return node;
   }
@@ -178,14 +190,15 @@ class Parser {
   private primary(): Node {
     const l = this.peek() ?? this.fail();
     if (l.kind !== 'op' && l.kind !== 'name') this.at++;
-    if (l.kind === 'num') return { kind: 'num' };
+    if (l.kind === 'num') return { kind: 'num', whole: true }; // a real too: stricter than SQLite
     if (l.kind === 'str') return { kind: 'str', value: l.value as string };
     if (l.kind === 'param') return EXPR;
     if (this.take('(')) {
+      let node = EXPR;
       if (this.is('select')) this.select('one');
-      else this.expr();
+      else node = keepWhole(this.expr());
       this.expect(')');
-      return EXPR;
+      return node;
     }
     if (l.kind !== 'name') this.fail();
     return this.word(l);
@@ -408,12 +421,10 @@ class Parser {
     this.at++;
   }
 
-  /** GROUP BY or ORDER BY terms; a number would mean a column by its position (`isPosition`), so it is refused. */
+  /** GROUP BY or ORDER BY terms; one SQLite may read as a whole number would mean a column by its position, so it is refused. */
   private terms(order: boolean): void {
     do {
-      const before = this.at;
-      this.withAggregates(() => this.expr(), order);
-      if (isPosition(this.lexemes.slice(before, this.at))) throw new Refused('Write the column, not its number, after GROUP BY or ORDER BY.');
+      if (this.withAggregates(() => this.expr(), order).whole) throw new Refused('Write the column, not its number, after GROUP BY or ORDER BY.');
       if (order) this.direction();
     } while (this.take(','));
   }

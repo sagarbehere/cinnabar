@@ -125,13 +125,18 @@ describe('the fragment check and SQLite agree (ADR 094)', () => {
 
   it('[FILT-18] a number after GROUP BY or ORDER BY: what the check accepts SQLite runs, and what it refuses as a position SQLite refuses too', async () => {
     const select = (clause: string, term: string) => `EXISTS (SELECT title, title FROM tasks_v ${clause} ${term})`;
-    for (const term of ['1 + 0', "'1'", 'CAST(3 AS INT)', '(SELECT 3)', 'NULL']) {
+    for (const term of ['1 + 0', "'1'", 'CAST(3 AS INT)', '(SELECT 3)', 'NULL', 'title OR 0', 'NOT 0', 'title AND title']) {
       const sql = select('ORDER BY', term);
       expect(checkReadOnlySql(sql, tasksViewColumns(schema.filter)), sql).toBeNull();
       await run(sql);
     }
     // The full run's counterexample (seed -1040488060), and each measured shape SQLite reads as a position out of range.
-    for (const term of ['(0)', '3', '0', '-1', '-(1)', '+(3)', '((3))', '(3) COLLATE NOCASE']) {
+    // verify:fast's counterexample (seed -684584430) and each measured AND SQLite turns into 0 while reading the query.
+    for (const term of [
+      '(0)', '3', '0', '-1', '-(1)', '+(3)', '((3))', '(3) COLLATE NOCASE',
+      'title IN () AND title', 'title AND title IN ()', '0 AND title', 'title AND (title AND 0)', '(title AND 0) AND title', '00 AND title',
+      'title IN () AND title COLLATE NOCASE', '(0 AND title) COLLATE NOCASE', '-(0 AND title)', '+(title IN () AND title)', 'title BETWEEN 0 AND 0 AND 0',
+    ]) {
       for (const clause of ['ORDER BY', 'GROUP BY']) {
         const sql = select(clause, term);
         expect(checkReadOnlySql(sql, tasksViewColumns(schema.filter)), sql).toMatch(/not its number/);
