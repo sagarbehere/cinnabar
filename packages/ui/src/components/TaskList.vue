@@ -2,15 +2,16 @@
 // The task list: a virtualized ([UI-29]) ARIA tree ([UI-30]). The tree element keeps focus and
 // points aria-activedescendant at the active row; keys are handled by the command registry.
 import { useVirtualizer } from '@tanstack/vue-virtual';
-import { ContextMenuContent, ContextMenuItem, ContextMenuPortal, ContextMenuRoot, ContextMenuSeparator, ContextMenuTrigger } from 'reka-ui';
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import type { Chip as ChipData } from '../logic/format';
 import { domIdOfKey, taskOfKey, type ListRow } from '../logic/rows';
 import { DOUBLE_CLICK_MS, LINGER_MS } from '../logic/timing';
 import { useKeyText } from '../logic/key-hints';
-import { bindKeys, everyKey, useFieldKeys, useMenuKeys } from '../logic/keymap';
+import { bindKeys, everyKey, useFieldKeys } from '../logic/keymap';
+import type { MenuItem } from '../logic/menu';
 import type { QuickContext, RowOwn } from '../logic/quick-entry';
 import { ENTRY_ROW_KEYS, type QuickEntry, type QuickValues, type RowEdit } from '@cinnabar/core';
+import ContextMenu from './ContextMenu.vue';
 import EntryField from './EntryField.vue';
 import TaskRow from './TaskRow.vue';
 
@@ -20,7 +21,6 @@ export interface RowData {
   chips: readonly ChipData[];
 }
 
-const menuOpened = useMenuKeys(); // [UI-50] the menu's keys are its own while it's open (ADR 102)
 const keyText = useKeyText(); // [UI-52] the entry row's hint, its keys as this platform shows them
 const props = defineProps<{
   label: string;
@@ -47,7 +47,7 @@ const props = defineProps<{
   /** [CMD-36] What quick entry needs: the properties, existing tags, today and the week start. */
   quick: QuickContext;
   /** [UI-50] The right-click menu for the selection: commands with their keys (a separator before an item if set). */
-  menu?: readonly { id: string; label: string; keys?: string | undefined; separator?: boolean }[] | undefined;
+  menu?: readonly MenuItem[] | undefined;
   /** [UI-18] While dragging: the rows being moved, the drop line and the new parent. */
   drag?: { rows: ReadonlySet<string>; line: { index: number; depth: number } | null; newParentId: string | null } | null | undefined;
 }>();
@@ -103,7 +103,9 @@ const virtualizer = useVirtualizer(
   })),
 );
 /** [UI-56] Rows are as tall as their wrapped titles: measure each one as it renders. */
-const measure = (el: unknown) => void (el instanceof Element && virtualizer.value.measureElement(el));
+const measure = (el: unknown) => {
+  if (el instanceof Element) virtualizer.value.measureElement(el);
+};
 const items = computed(() => virtualizer.value.getVirtualItems());
 const rendered = computed(() => items.value.flatMap((v) => {
   const row = shownRows.value[v.index];
@@ -344,8 +346,7 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
 
 <template>
   <div ref="scroller" class="scroller">
-    <ContextMenuRoot @update:open="menuOpened">
-    <ContextMenuTrigger as-child>
+    <ContextMenu label="Task actions" :items="menu ?? []" @select="(id) => emit('command', id)">
     <div
       ref="tree"
       role="tree"
@@ -424,19 +425,7 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
         :style="{ top: `${lineTop - 1}px`, left: `calc(38px + ${drag.line.depth} * var(--indent))` }"
       />
     </div>
-    </ContextMenuTrigger>
-    <ContextMenuPortal>
-      <!-- A chosen item may open a picker: don't pull focus back to the list when the menu closes. -->
-      <ContextMenuContent class="cm-menu" aria-label="Task actions" @close-auto-focus.prevent>
-        <template v-for="item in menu ?? []" :key="item.id">
-          <ContextMenuSeparator v-if="item.separator" class="cm-separator" />
-          <ContextMenuItem class="cm-item" @select="emit('command', item.id)">
-            <span>{{ item.label }}</span><span v-if="item.keys" class="cm-keys">{{ item.keys }}</span>
-          </ContextMenuItem>
-        </template>
-      </ContextMenuContent>
-    </ContextMenuPortal>
-    </ContextMenuRoot>
+    </ContextMenu>
     <div v-if="rows.length === 0" class="empty">Nothing here.</div>
     <slot name="after" />
   </div>
@@ -586,48 +575,5 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
 .empty {
   padding: 24px 38px;
   color: var(--mute);
-}
-</style>
-
-<style>
-/* [UI-50] The right-click menu. Not scoped: it is teleported to <body>. Classes are prefixed cm-. */
-.cm-menu {
-  min-width: 200px;
-  padding: 4px;
-  background: var(--pane);
-  color: var(--ink);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  box-shadow: 0 8px 24px var(--line);
-  font-family: var(--font-body);
-  font-size: 13.5px;
-  z-index: 50;
-}
-
-.cm-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  height: 30px;
-  padding: 0 10px;
-  border-radius: var(--radius-control);
-  cursor: default;
-  outline: none;
-}
-
-.cm-item[data-highlighted] {
-  background: var(--row-sel);
-}
-
-.cm-keys {
-  color: var(--mute);
-  font-size: 12.5px;
-}
-
-.cm-separator {
-  height: 1px;
-  margin: 4px 6px;
-  background: var(--line);
 }
 </style>

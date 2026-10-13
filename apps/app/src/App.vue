@@ -276,6 +276,7 @@ async function rename(id: string, edit: RowEdit) {
       ref="trash"
       :rows="store.trashRows.value"
       :selected="store.state.trash.selected"
+      :menu="store.trashMenu.value"
       @select="(id) => store!.trashActions.select(id)"
       @empty="store.trashActions.empty()"
     />

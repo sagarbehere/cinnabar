@@ -16,7 +16,7 @@ import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
 import {
   buildRows, changeRow, CLICK_GUARD_MS, SAME_SPOT_PX, THEME_CHOICES, rowOwn, typedValueItems, type RowOwn, tagPickerItems, LINGER_MS, formatAgo, formatDeletedAt, formatHeaderDate, formatPaneDate, formatShortDate, viewSummary, formatDayDate, rowChips, taskOfKey, followRows, moveCursor, extendRange, reconcile, listCursor, timerNow, QUEUE_WATCHDOG_MS, createToasts, windowTimers, type ToastState,
-  type EditableProperty, type IconName, type ListRow, type PickerItem, type PreviewRow, type PropertyUsageInfo, type RowData,
+  type EditableProperty, type IconName, type ListRow, type MenuItem, type PickerItem, type PreviewRow, type PropertyUsageInfo, type RowData,
   type EditorTab, type RuleCheck, type RuleRow, type HelpPageKey, type SettingsSection, type SettingsView, type SettingsViewGroup, type ThemePreference, type TypePreview, type ViewDraft, type ViewEditorSession, createViewEditor,
 } from '@cinnabar/ui';
 import { computed, markRaw, reactive, readonly, shallowRef, watch, type Raw } from 'vue';
@@ -729,15 +729,16 @@ export async function createAppStore(o: AppOptions) {
     else state.activeId = key;
   }, 'Select');
 
-  /** [UI-50] The right-click menu: commands from the registry, with their keys. */
+  /** [UI-50] [UI-57] [UI-63] A right-click menu's item (R-26): the command's title, or `label`, and its key ([UI-61]). */
+  const menuItem = (id: string, label?: string, separator = false): MenuItem => {
+    const keys = registry.get(id)?.keys?.[0]?.keys;
+    return { id, label: label ?? registry.get(id)?.title ?? id, ...(keys ? { keys: formatKeys(keys, o.platform) } : {}), ...(separator ? { separator } : {}) };
+  };
+  /** [UI-50] The task list's right-click menu. */
   const contextMenu = computed(() => {
-    const item = (id: string, label?: string, separator = false) => {
-      const keys = registry.get(id)?.keys?.[0]?.keys;
-      return { id, label: label ?? registry.get(id)?.title ?? id, ...(keys ? { keys: formatKeys(keys, o.platform) } : {}), ...(separator ? { separator } : {}) };
-    };
     const n = state.selection.length;
-    if (n > 1) return [item('task.moveTo'), item('task.delete', deleteTasksTitle(n), true)];
-    if (n === 1) return [item('task.newSubtask'), item('task.moveTo'), item('task.pinAsView'), item('task.delete', undefined, true)];
+    if (n > 1) return [menuItem('task.moveTo'), menuItem('task.delete', deleteTasksTitle(n), true)];
+    if (n === 1) return [menuItem('task.newSubtask'), menuItem('task.moveTo'), menuItem('task.pinAsView'), menuItem('task.delete', undefined, true)];
     return [];
   });
 
@@ -749,10 +750,9 @@ export async function createAppStore(o: AppOptions) {
   /** [UI-57] The sidebar's right-click menu for the open view, from the registry. */
   const viewMenu = computed(() => {
     const ids = registry.available(context({ ...now(), selection: [] })).map((c) => c.id);
-    const item = (id: string, separator = false) => ({ id, label: registry.get(id)?.title ?? id, ...(separator ? { separator } : {}) });
-    // arch-exception(command-id-list): the menu's items, in order ([UI-57]): which commands to show, not behaviour keyed by id; menus get their owner with R-26
-    const items = ['view.edit', 'view.reset', 'view.unpin'].filter((id) => ids.includes(id)).map((id) => item(id));
-    return ids.includes('view.delete') ? [...items, item('view.delete', true)] : items;
+    // arch-exception(command-id-list): the menu's items, in order ([UI-57]): which commands to show, not behaviour keyed by id
+    const items = ['view.edit', 'view.reset', 'view.unpin'].filter((id) => ids.includes(id)).map((id) => menuItem(id));
+    return ids.includes('view.delete') ? [...items, menuItem('view.delete', undefined, true)] : items;
   });
 
   /** [UI-74] ↑ ↓ (⇧ to extend) in the task list. */
@@ -1285,6 +1285,9 @@ export async function createAppStore(o: AppOptions) {
     state.trash.selected = moveCursor(state.trash.items.map((i) => i.id), state.trash.selected, delta);
   }
 
+  /** [UI-63] The Trash's right-click menu, for the selected row ([CMD-32]). */
+  // arch-exception(command-id-list): the menu's items, in order ([UI-63]): which commands to show, not behaviour keyed by id
+  const trashMenu = computed(() => (state.trash.selected ? ['trash.restore', 'trash.purge'].map((id) => menuItem(id)) : []));
   const trashRows = computed(() => state.trash.items.map((i) => ({ id: i.id, title: i.title, subtasks: i.subtasks, when: formatDeletedAt(i.deletedAt, state.today, o.clock.timeZone) })));
 
   /** The Trash's buttons and menu run the same commands as its keys, on the row they belong to. */
@@ -1506,7 +1509,7 @@ export async function createAppStore(o: AppOptions) {
     state: readonly(state), core, schema, view, listRows, rowData, sidebar, header, detail, registry, undo, run, on, runKey, takesKey: (keys: string) => takesKeyOn(registry, state.screen, keys, () => context(now())), idle, loadRows, select, openRow,
     selectView, saveRowEdit, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews, weekStart: weekStartNow, viewActions, tagActions, quick, countText, bulk, entry, entryRow, quickEntry, onPick, runControl, isEditing, focusMoved: syncLingerTimers, toastHold: toasts.hold, platform: o.platform,
     // R-19: `state` is read-only outside the store; UI state changes through these and commands. The editors' own objects (core's types) come apart from it.
-    cursorShown: (on: boolean) => void (state.showCursor = on), endRename: () => void (state.editingId = null), closePicker: () => void (state.picker = null), editorSession: computed(() => state.editor?.session), editOwn: computed(() => state.editOwn), justShifted, answerAsk, viewNotice, openViewEditor, editorChange, openFromSidebar, editorLeave, saveView, closeScreen, openSettings, openTrash, openHelp, trashRows, trashActions, settingsSection, settingsActions,
+    cursorShown: (on: boolean) => void (state.showCursor = on), endRename: () => void (state.editingId = null), closePicker: () => void (state.picker = null), editorSession: computed(() => state.editor?.session), editOwn: computed(() => state.editOwn), justShifted, answerAsk, viewNotice, openViewEditor, editorChange, openFromSidebar, editorLeave, saveView, closeScreen, openSettings, openTrash, openHelp, trashRows, trashMenu, trashActions, settingsSection, settingsActions,
     themePreference: computed(() => o.theme.preference), // [UI-22] read from its host, never copied (R-11)
     selectedPropertyKey: computed(() => selectedKey(schema.value, state.settings.selectedProperty)),
     // Clicks in Settings' lists are queued (ADR 055): a pending rename's or delete's follow-up can't override them.

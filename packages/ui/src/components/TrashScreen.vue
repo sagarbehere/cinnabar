@@ -2,11 +2,11 @@
 // [UI-63] The Trash (ADR 033): deleted branches, newest first, with Restore and Delete forever.
 // Keys ([CMD-32]) come from the command registry through the app, like the list's.
 import { trashCountText, trashSubtasksText } from '@cinnabar/core';
-import { ContextMenuContent, ContextMenuItem, ContextMenuPortal, ContextMenuRoot, ContextMenuTrigger } from 'reka-ui';
 import { nextTick, ref, watch } from 'vue';
 import { useCommand } from '../logic/key-hints';
-import { useMenuKeys } from '../logic/keymap';
+import type { MenuItem } from '../logic/menu';
 import CommandButton from './CommandButton.vue';
+import ContextMenu from './ContextMenu.vue';
 import Icon from './Icon.vue';
 
 export interface TrashRow {
@@ -18,11 +18,15 @@ export interface TrashRow {
   when: string;
 }
 
-const menuOpened = useMenuKeys(); // [UI-50] the menu's keys are its own while it's open (ADR 102)
-const props = defineProps<{ rows: readonly TrashRow[]; selected: string | null }>();
+const props = defineProps<{
+  rows: readonly TrashRow[];
+  selected: string | null;
+  /** [UI-63] The right-click menu for the selected row: commands with their keys (R-26). */
+  menu: readonly MenuItem[];
+}>();
 const emit = defineEmits<{ select: [id: string]; empty: [] }>();
 // [UI-61] A row's buttons and its menu run the command their key belongs to, on that row (ADR 101).
-const { keyOf, run } = useCommand();
+const { run } = useCommand();
 const ROW_COMMANDS = [{ command: 'trash.restore', label: 'Restore' }, { command: 'trash.purge', label: 'Delete forever' }] as const;
 
 const list = ref<HTMLElement>();
@@ -55,8 +59,7 @@ watch(() => props.selected, (id) => nextTick(() => {
       <button v-if="rows.length" type="button" class="empty-button" @click="emit('empty')">Empty trash</button>
     </header>
 
-    <ContextMenuRoot @update:open="menuOpened">
-      <ContextMenuTrigger as-child>
+    <ContextMenu label="Deleted task actions" :items="menu" @select="(id) => selected && run(id, { row: selected })" @closed="focus()">
         <div ref="list" class="rows" role="listbox" aria-label="Deleted tasks" tabindex="0">
           <div
             v-for="r in rows"
@@ -76,13 +79,7 @@ watch(() => props.selected, (id) => nextTick(() => {
           </div>
           <div v-if="!rows.length" class="nothing">Nothing in the Trash</div>
         </div>
-      </ContextMenuTrigger>
-      <ContextMenuPortal>
-        <ContextMenuContent v-if="selected" class="cm-menu" aria-label="Deleted task actions" @close-auto-focus.prevent="focus()">
-          <ContextMenuItem v-for="c in ROW_COMMANDS" :key="c.command" class="cm-item" @select="run(c.command, { row: selected })"><span>{{ c.label }}</span><span class="cm-keys">{{ keyOf(c.command) }}</span></ContextMenuItem>
-        </ContextMenuContent>
-      </ContextMenuPortal>
-    </ContextMenuRoot>
+    </ContextMenu>
   </section>
 </template>
 

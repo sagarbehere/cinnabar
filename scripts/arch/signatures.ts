@@ -234,6 +234,12 @@ export const SIGNATURES: Signature[] = [
     scope: PRODUCT, allowed: ['apps/app/src/App.vue'],
     owner: 'a scope: useKeymap / useFieldKeys / useEnterKey in packages/ui/src/logic/keymap.ts (ADR 102)',
   },
+  {
+    // R-26: a right-click or dropdown menu built from the library's parts instead of the one ContextMenu.
+    id: 'menu-parts', pattern: /\b(?:ContextMenu|DropdownMenu|Menubar)(?:Root|Content|Item|Trigger|Portal)\b/,
+    scope: COMPONENTS, allowed: ['packages/ui/src/components/ContextMenu.vue'],
+    owner: 'ContextMenu.vue, with items from the store (R-26)',
+  },
   { id: 'store-state-assignment', pattern: /\bstore!?\.state\.[\w.?]+\s*=(?!=)/, scope: ['apps/*/src/**/*.vue'], allowed: [], owner: 'a store action or a command' },
   { id: 'e2e-wait-literal', pattern: /waitForTimeout\(\s*\d/, scope: E2E_SPECS, allowed: [E2E_HELPERS], owner: 'an intent-named wait in tests/e2e/support/timing.ts, or waiting for a condition' },
   { id: 'e2e-platform', pattern: /process\.platform/, scope: E2E_SPECS, allowed: [E2E_HELPERS], owner: 'mod in tests/e2e/support/keys.ts, shownKeys in tests/e2e/support/shown-keys.ts' },

@@ -35,6 +35,9 @@
   --text-note: 13px; /* a muted sentence that explains a control */
   --text-body: 14px;
   --text-input: 15px; /* a picker's text box */
+  --text-menu: 13.5px; /* a right-click menu's items */
+  --text-menu-key: 12.5px; /* the key beside a menu item */
+  --shadow-menu: 0 8px 24px var(--line); /* a right-click menu */
   --indent: 28px;
 }
 

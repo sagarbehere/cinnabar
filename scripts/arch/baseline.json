@@ -4,12 +4,10 @@
     "e2e/inbox.spec.ts": 18,
     "ui/src/components/BulkPane.vue:css": 14,
     "ui/src/components/DetailPane.vue:css": 14,
-    "ui/src/components/EntryField.vue:css": 9,
     "ui/src/components/PropertySettings.vue:css": 74,
     "ui/src/components/SettingsScreen.vue:css": 11,
     "ui/src/components/SidebarLink.vue:css": 15,
     "ui/src/components/TagSettings.vue:css": 118,
-    "ui/src/components/TaskList.vue:css": 9,
     "ui/src/components/ViewEditor.vue:css": 35,
     "ui/src/components/ViewHeader.vue:css": 11,
     "ui/src/components/ViewSettings.vue:css": 170
@@ -45,7 +43,6 @@
   },
   "eslint/max-lines": {
     "apps/app/src/store.ts": 784,
-    "packages/ui/src/components/TaskList.vue": 29,
     "packages/ui/src/components/ViewEditor.vue": 215
   },
   "eslint/max-lines-per-function": {
@@ -109,7 +106,7 @@
     "packages/ui/src/components/Sidebar.vue": 9,
     "packages/ui/src/components/SidebarLink.vue": 2,
     "packages/ui/src/components/TagSettings.vue": 11,
-    "packages/ui/src/components/TaskList.vue": 6,
+    "packages/ui/src/components/TaskList.vue": 3,
     "packages/ui/src/components/TaskRow.vue": 5,
     "packages/ui/src/components/Toast.vue": 2,
     "packages/ui/src/components/TrashScreen.vue": 6,

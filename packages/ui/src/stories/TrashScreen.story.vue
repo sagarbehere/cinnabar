@@ -13,10 +13,10 @@ const rows: TrashRow[] = [
 <template>
   <Story title="TrashScreen" group="list">
     <Variant title="with a selected row">
-      <ThemePair width="760px" height="360px"><TrashScreen :rows="rows" selected="b" /></ThemePair>
+      <ThemePair width="760px" height="360px"><TrashScreen :rows="rows" selected="b" :menu="[]" /></ThemePair>
     </Variant>
     <Variant title="empty">
-      <ThemePair width="760px" height="240px"><TrashScreen :rows="[]" :selected="null" /></ThemePair>
+      <ThemePair width="760px" height="240px"><TrashScreen :rows="[]" :selected="null" :menu="[]" /></ThemePair>
     </Variant>
   </Story>
 </template>

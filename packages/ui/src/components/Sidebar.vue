@@ -2,9 +2,9 @@
 // [UI-03] 248px: Quick find, built-in views, user sidebar groups, then "New view", sync status and the
 // Help, Trash and Settings icons ([UI-62]). Only the views scroll.
 import { trashCountText } from '@cinnabar/core';
-import { ContextMenuContent, ContextMenuItem, ContextMenuPortal, ContextMenuRoot, ContextMenuSeparator, ContextMenuTrigger } from 'reka-ui';
-import { useMenuKeys } from '../logic/keymap';
+import type { MenuItem } from '../logic/menu';
 import CommandButton from './CommandButton.vue';
+import ContextMenu from './ContextMenu.vue';
 import Icon, { type IconName } from './Icon.vue';
 import SidebarLink from './SidebarLink.vue';
 
@@ -34,12 +34,11 @@ export interface SidebarDrop {
   overId: string | null;
 }
 
-const menuOpened = useMenuKeys(); // [UI-50] the menu's keys are its own while it's open (ADR 102)
 const props = defineProps<{
   builtin: SidebarView[]; groups: SidebarGroup[]; activeId: string | null; syncLabel: string;
   drop?: SidebarDrop | null | undefined;
   /** [UI-57] The right-click menu for the view right-clicked last (a separator before an item if set). */
-  menu?: readonly { id: string; label: string; separator?: boolean }[] | undefined;
+  menu?: readonly MenuItem[] | undefined;
   /** [UI-62] How many rows the Trash holds (its badge). */
   trashCount?: number | undefined;
   /** [UI-62] The screen open from the footer, if any: its icon is highlighted. */
@@ -67,8 +66,7 @@ function onContextMenu(e: MouseEvent) {
       <span class="label">Quick find</span>
       <span class="keys">{{ keys }}</span>
     </CommandButton>
-    <ContextMenuRoot @update:open="menuOpened">
-    <ContextMenuTrigger as-child>
+    <ContextMenu label="View actions" :items="menu ?? []" @select="(id) => emit('command', id)">
     <nav class="views" @contextmenu.capture="onContextMenu">
       <SidebarLink
         v-for="v in builtin"
@@ -104,17 +102,7 @@ function onContextMenu(e: MouseEvent) {
         />
       </template>
     </nav>
-    </ContextMenuTrigger>
-    <ContextMenuPortal>
-      <!-- A chosen item may open the editor: don't pull focus back to the sidebar when the menu closes. -->
-      <ContextMenuContent class="cm-menu" aria-label="View actions" @close-auto-focus.prevent>
-        <template v-for="item in menu ?? []" :key="item.id">
-          <ContextMenuSeparator v-if="item.separator" class="cm-separator" />
-          <ContextMenuItem class="cm-item" @select="emit('command', item.id)">{{ item.label }}</ContextMenuItem>
-        </template>
-      </ContextMenuContent>
-    </ContextMenuPortal>
-    </ContextMenuRoot>
+    </ContextMenu>
     <div class="footer">
       <CommandButton command="view.new" label="New view" class="new-view"><Icon name="plus" :size="15" />New view</CommandButton>
       <div class="sync">

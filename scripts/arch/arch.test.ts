@@ -303,6 +303,16 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('apps/app/src/App.vue', text, sig).hits).toEqual([]);
   });
 
+  it('a menu of the library’s parts outside ContextMenu.vue is flagged; using ContextMenu is not (R-26)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'menu-parts');
+    const text = [
+      "import { ContextMenuContent, ContextMenuItem } from 'reka-ui';", '<ContextMenuRoot @update:open="open">', '<DropdownMenuContent class="m">', // caught
+      "import ContextMenu from './ContextMenu.vue';", '<ContextMenu label="Task actions" :items="menu">', '</ContextMenu>', 'function onTreeContextMenu(e: MouseEvent) {', '@contextmenu.capture="onContextMenu"', // let through
+    ].join('\n');
+    expect(scanFile('packages/ui/src/components/X.vue', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3]);
+    expect(scanFile('packages/ui/src/components/ContextMenu.vue', text, sig).hits).toEqual([]);
+  });
+
   it('command-id-list knows every area of command id the registry has (ADR 064 review F3)', async () => {
     const { createDefaultRegistry } = await import('../../packages/core/src/commands/defaults');
     const areas = new Set(createDefaultRegistry().all().map((c) => c.id.split('.')[0]));
