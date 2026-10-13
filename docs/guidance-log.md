@@ -17,6 +17,16 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-13: the SQL check took a column position written in parentheses (ADR 094)
+
+- **Issue:** the full run of `257920c` failed the ADR 094 property (`tests/integration/sql-grammar.test.ts`, seed -1040488060): `EXISTS (SELECT title, title ORDER BY (0))` passed the check and SQLite refuses it ("1st ORDER BY term out of range"); on Evolu such SQL in a filter stops every later write (#734). The check refused a column position only as one bare number token. Measured on SQLite: a number in any parentheses, behind `+` or `-`, with COLLATE or a direction after it, is a position too, in GROUP BY and ORDER BY alike; a real, a string, an expression (`1 + 0`, `CAST(…)`) or a sub-select is not.
+  - **Class:** a refusal written for the spelling of the case (a bare token) where the engine decides by what the term is after it strips wrappers: "a guard narrower than its class" (R-13b's entry), inside the SQL check; and, like the aggregate case, a rule shaped from the example, not from the engine's behaviour, found only now and then by the property.
+  - **Guidance change:** `isPosition` judges the term's tokens with parentheses, signs and COLLATE taken away, and refuses reals too (stricter, as ADR 094 allows); [FILT-18] names the spellings; a unit test refuses each measured shape in both clauses and lets the non-positions through, and an integration test holds each to SQLite both ways (both fail on the old grammar where it matters). The failing seed passes; two one-off runs of 40,000 cases found nothing more. Searched the grammar for other checks that refuse a bare token and accept a wrapped one: the others (LIMIT's count, LIKE's pattern and ESCAPE, JSON paths) accept only a plain literal and refuse any wrapping, the safe direction. Habit: when a check refuses a literal, measure the literal wrapped every way the grammar allows (parentheses, signs, COLLATE) before trusting it; prefer checks that accept a plain form and refuse the rest.
+- **Issue:** inserting `isPosition`, I split `sqlGrammarProblem` from its doc comment (`stacked-doc-comment` caught it, the third time in this log), and the file went 3 lines over its limit; the function moved to `sql-lex.ts`, beside the lexemes it reads.
+  - **Class:** the R-16 move 3 entry's: an insertion anchored on a declaration line.
+  - **Guidance change:** none: the check is the guard and fired before the commit. Habit, again: insert before the doc comment above a declaration, never at the `export` line.
+- **Commit:** this fix's commit.
+
 ## 2026-10-13: opening a view that needs repair threw (ADR 098)
 
 - **Issue:** writing the test for R-12's review note (the header's count of a view that needs repair) found that opening such a view throws in a render: `formatFilter` threw on a field the schema no longer has, and the header's pill, every row of Settings → Views and the view editor format the stored filter. So the header kept the previous view's count, and the editor, the one place to repair the view, couldn't open it ([PROP-18]); it predates R-12. Looking at the same screens, the editor's rules showed a deleted property's value as its raw option id. The owner chose to show the problem (ADR 098).

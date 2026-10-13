@@ -123,6 +123,23 @@ describe('the fragment check and SQLite agree (ADR 094)', () => {
     }
   });
 
+  it('[FILT-18] a number after GROUP BY or ORDER BY: what the check accepts SQLite runs, and what it refuses as a position SQLite refuses too', async () => {
+    const select = (clause: string, term: string) => `EXISTS (SELECT title, title FROM tasks_v ${clause} ${term})`;
+    for (const term of ['1 + 0', "'1'", 'CAST(3 AS INT)', '(SELECT 3)', 'NULL']) {
+      const sql = select('ORDER BY', term);
+      expect(checkReadOnlySql(sql, tasksViewColumns(schema.filter)), sql).toBeNull();
+      await run(sql);
+    }
+    // The full run's counterexample (seed -1040488060), and each measured shape SQLite reads as a position out of range.
+    for (const term of ['(0)', '3', '0', '-1', '-(1)', '+(3)', '((3))', '(3) COLLATE NOCASE']) {
+      for (const clause of ['ORDER BY', 'GROUP BY']) {
+        const sql = select(clause, term);
+        expect(checkReadOnlySql(sql, tasksViewColumns(schema.filter)), sql).toMatch(/not its number/);
+        await expect(t.storage.query({ sql: `${withTasksView(t.ctx, schema)} SELECT count(*) AS n FROM tasks_v WHERE ${sql}`, params: [] }), sql).rejects.toThrow(/term out of range/);
+      }
+    }
+  });
+
   it('[FILT-18] the filter help’s and the tests’ examples run', async () => {
     for (const sql of [
       'length(title) > 40', "do_date <= date(:today, '+3 days')", 'open_child_count >= 3',

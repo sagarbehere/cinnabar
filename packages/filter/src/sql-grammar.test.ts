@@ -107,6 +107,25 @@ describe('which raw SQL fragments SQLite will run (ADR 094)', () => {
     for (const [sql, message] of cases) expect(check(sql), sql).toMatch(message);
   });
 
+  it('[FILT-18] refuses a number SQLite would read as a column’s position after GROUP BY or ORDER BY, however it is written', () => {
+    // Measured on SQLite (2026-10-13): a whole number in any parentheses, behind + or -, decimal or hex, with COLLATE or a
+    // direction after it, is a position, refused outside 1…N. The check refuses every such term (stricter, ADR 094).
+    // The full run's counterexample (seed -1040488060): "EXISTS (SELECT title, title ORDER BY (0))".
+    for (const term of ['1', '(0)', '((2))', '-1', '-(1)', '+(3)', '(3) COLLATE NOCASE', '3 DESC', '1.0']) {
+      for (const clause of ['ORDER BY', 'GROUP BY']) {
+        if (clause === 'GROUP BY' && term.endsWith('DESC')) continue;
+        const sql = `EXISTS (SELECT title, title FROM tasks_v ${clause} ${term})`;
+        expect(check(sql), sql).toMatch(/not its number/);
+      }
+    }
+    expect(check('EXISTS (SELECT title, title FROM tasks_v ORDER BY 0x3)')).toMatch(/Write numbers as/); // hex: never read
+    // A value that isn't a position: an expression, a string, a sub-select.
+    for (const term of ['1 + 0', "'1'", 'CAST(3 AS INT)', '(SELECT 3)', 'NULL', 'title']) {
+      const sql = `EXISTS (SELECT title, title FROM tasks_v ORDER BY ${term})`;
+      expect(check(sql), sql).toBeNull();
+    }
+  });
+
   it('[FILT-18] takes an aggregate after ORDER BY only in a select that already adds up rows, by GROUP BY or in its columns', () => {
     for (const ok of [
       '(SELECT value FROM json_each(tags) GROUP BY value ORDER BY count(*)) = 1',

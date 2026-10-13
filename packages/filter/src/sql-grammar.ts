@@ -5,7 +5,7 @@
 // a rewrite; accepting one it refuses costs data. `tests/integration/sql-grammar.test.ts` holds it to
 // SQLite: what it accepts, SQLite runs over real rows.
 import { SQL_KEYWORDS, type SqlToken } from './sql';
-import { lex, Refused, type Lexeme } from './sql-lex';
+import { isPosition, lex, Refused, type Lexeme } from './sql-lex';
 import {
   isAggregateCall, jsonArguments, JSON_EACH_COLUMNS, likeArguments, REFUSED_SQL_FUNCTIONS, SQL_FUNCTIONS, SQL_TABLE_FUNCTIONS, type SqlArg,
 } from './sql-functions';
@@ -408,12 +408,12 @@ class Parser {
     this.at++;
   }
 
-  /** GROUP BY or ORDER BY terms; a bare number would mean a column by its position, so it is refused. */
+  /** GROUP BY or ORDER BY terms; a number would mean a column by its position (`isPosition`), so it is refused. */
   private terms(order: boolean): void {
     do {
       const before = this.at;
-      const node = this.withAggregates(() => this.expr(), order);
-      if (node.kind === 'num' && this.at === before + 1) throw new Refused('Write the column, not its number, after GROUP BY or ORDER BY.');
+      this.withAggregates(() => this.expr(), order);
+      if (isPosition(this.lexemes.slice(before, this.at))) throw new Refused('Write the column, not its number, after GROUP BY or ORDER BY.');
       if (order) this.direction();
     } while (this.take(','));
   }
