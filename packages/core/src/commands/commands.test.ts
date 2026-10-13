@@ -146,6 +146,16 @@ describe('registry', () => {
     expect(registry.commandForKeys('Shift+Tab', { ...selected, editing: true })).toBeUndefined();
   });
 
+  it('[CMD-51] [UI-74] ↑ ↓ J K move only where the screen shows a list; a key resolves only among the commands its screen takes', () => {
+    expect(registry.commandForKeys('ArrowDown', ctx)?.id).toBe('selection.down');
+    expect(registry.commandForKeys('J', { ...ctx, list: false })).toBeUndefined();
+    expect(registry.commandForKeys('ArrowUp', { ...ctx, list: false })).toBeUndefined();
+    const goes = (c: { screen?: string }) => c.screen === 'goes';
+    expect(registry.commandForKeys('Mod+1', ctx, goes)?.id).toBe('view.jump.1');
+    expect(registry.commandForKeys('Mod+K', ctx, goes)).toBeUndefined();
+    expect([registry.isBound('Mod+K'), registry.isBound('Mod+K', goes), registry.isBound('Mod+,', goes)]).toEqual([true, false, true]);
+  });
+
   it('[CMD-31] the palette lists only commands that run as they are: no argument-taking ones, navigation keys or view jumps', async () => {
     const listed = (over: Partial<CommandContext>) => registry.forPalette({ ...ctx, ...over }).map((c) => c.id);
     const empty = listed({});

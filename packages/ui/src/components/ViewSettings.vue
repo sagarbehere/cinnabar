@@ -27,8 +27,6 @@ export interface SettingsViewGroup {
 const props = defineProps<{ views: SettingsViewGroup[]; selectedId: string | null }>();
 const emit = defineEmits<{
   select: [id: string];
-  /** [UI-74] ↑ ↓ in the list. */
-  move: [delta: number];
   new: [];
   edit: [id: string];
   pin: [id: string, pinned: boolean];
@@ -50,7 +48,7 @@ watch(() => selected.value?.id, () => (confirming.value = null));
 
 <template>
   <div class="settings-views">
-    <SettingsList class="list" label="Views" :selected="selected?.id ?? null" @move="(d) => emit('move', d)">
+    <SettingsList class="list" label="Views" :selected="selected?.id ?? null">
       <div class="section">Yours</div>
       <p v-if="!yours.length" class="empty">Views you make appear here: “New view” in the sidebar, or “Pin as view” on a task.</p>
       <template v-for="g in yours" :key="g.name">

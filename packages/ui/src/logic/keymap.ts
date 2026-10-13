@@ -1,0 +1,106 @@
+// [CMD-28] ADR 102: one dispatcher over a stack of scopes. A scope is what has the keyboard (a drag, a
+// dialog or menu, the question, a picker, the row editor, a field that owns keys, the screen); the
+// window's one listener turns a press into the registry's notation (`keyString`) and offers it to the
+// scopes, innermost first. The first scope with the key runs it and nothing below sees it; a modal
+// scope keeps every key it doesn't run, for the control that has the focus.
+import { ESCAPE } from '@cinnabar/core';
+import { inject, onScopeDispose, ref, watch, type InjectionKey } from 'vue';
+
+export type Platform = 'mac' | 'other';
+
+/** The parts of a key press the notation is read from. */
+export type KeyPress = Pick<KeyboardEvent, 'key' | 'code' | 'metaKey' | 'ctrlKey' | 'shiftKey' | 'altKey'>;
+
+/** "Mod+K", "Shift+N", "ArrowDown", "#"… Mod is ⌘ on macOS and Ctrl elsewhere ([CMD-07]). */
+export function keyString(e: KeyPress, platform: Platform): string | null {
+  if (['Meta', 'Control', 'Shift', 'Alt'].includes(e.key)) return null;
+  const mod = platform === 'mac' ? e.metaKey : e.ctrlKey;
+  let key = e.key === ' ' ? 'Space' : e.key;
+  const letter = /^[a-z]$/i.test(key);
+  if (letter) key = key.toUpperCase();
+  // Printable symbols already include Shift ("#", "?"), so Shift isn't part of their name.
+  const symbol = key.length === 1 && !letter && !/\d/.test(key);
+  const parts = [e.shiftKey && !symbol ? 'Shift' : '', mod ? 'Mod' : '', e.altKey ? 'Alt' : ''].filter(Boolean);
+  // Alt changes the character on macOS (⌥↑ is fine, ⌥N isn't); use the physical key for letters.
+  if (e.altKey && /^Key[A-Z]$/.test(e.code)) key = e.code.slice(3);
+  return [...parts, key].join('+');
+}
+
+/** [CMD-28]'s order, innermost first: a scope's layer places it on the stack. */
+export const KEY_LAYERS = ['drag', 'dialog', 'question', 'picker', 'row-editor', 'entry', 'field', 'screen'] as const;
+export type KeyLayer = (typeof KEY_LAYERS)[number];
+
+export interface KeyScope {
+  layer: KeyLayer;
+  /** What the key does in this scope now, or nothing when it isn't one of its keys. */
+  run(keys: string): (() => unknown) | undefined;
+  /** Keeps every key it doesn't run, so no scope below sees it (a dialog, a picker, the row editor). */
+  modal?: boolean;
+  /** Takes keys typed in a text field; a scope that doesn't sees only `Esc` from one. */
+  inFields?: boolean;
+}
+
+/** What became of a press: a scope ran it, a modal scope kept it for its own control, or no scope has it. */
+export type KeyOutcome = 'ran' | 'kept' | 'none';
+
+export interface KeyScopes {
+  /** Puts a scope on the stack; the function returned takes it off. */
+  push(scope: KeyScope): () => void;
+  /** Offers a key to the scopes, innermost first. `inField`: a text field has the focus. */
+  dispatch(keys: string, press: { inField: boolean }): KeyOutcome;
+}
+
+export function createKeyScopes(): KeyScopes {
+  const stack: KeyScope[] = []; // in the order pushed; within a layer, the latest is innermost
+  const innermostFirst = () => [...stack].reverse().sort((a, b) => KEY_LAYERS.indexOf(a.layer) - KEY_LAYERS.indexOf(b.layer));
+  return {
+    push(scope) {
+      stack.push(scope);
+      return () => {
+        const i = stack.indexOf(scope);
+        if (i >= 0) stack.splice(i, 1);
+      };
+    },
+    dispatch(keys, press) {
+      for (const scope of innermostFirst()) {
+        const run = press.inField && !scope.inFields && keys !== ESCAPE ? undefined : scope.run(keys);
+        if (run) {
+          run();
+          return 'ran';
+        }
+        if (scope.modal) return 'kept';
+      }
+      return 'none';
+    },
+  };
+}
+
+/** A scope that keeps every key for the control that has the focus (a menu, a dialog, a picker). */
+export const keepsKeys = (layer: KeyLayer): KeyScope => ({ layer, modal: true, run: () => undefined });
+
+/** Keeps `scope` on the stack while `active` holds (from the start), and takes it off when the caller's effect scope ends (a component unmounts). */
+export function holdScope(scopes: KeyScopes, scope: KeyScope, active: () => boolean = () => true): void {
+  let pop: (() => void) | null = null;
+  // `sync`: a press right after the state changes already finds the stack as it now is
+  watch(active, (on) => {
+    pop?.();
+    pop = on ? scopes.push(scope) : null;
+  }, { immediate: true, flush: 'sync' });
+  onScopeDispose(() => pop?.());
+}
+
+/** The app's scopes; a component outside the app (a story) has none, and its keys stay its own. */
+export const KEY_SCOPES: InjectionKey<KeyScopes> = Symbol('key scopes');
+
+/** A component's scope, on the app's stack while it is mounted and `active` holds. */
+export function useKeymap(scope: KeyScope, active?: () => boolean): void {
+  const scopes = inject(KEY_SCOPES, null);
+  if (scopes) holdScope(scopes, scope, active);
+}
+
+/** [UI-50] A right-click menu holds the keys while open: bind the setter returned to its root's `@update:open`. */
+export function useMenuKeys(): (open: boolean) => void {
+  const open = ref(false);
+  useKeymap(keepsKeys('dialog'), () => open.value);
+  return (o) => void (open.value = o);
+}

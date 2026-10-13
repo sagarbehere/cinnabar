@@ -4,7 +4,7 @@
 import type { View } from '@cinnabar/core';
 
 export interface Target {
-  /** Selected task ids, in list order; none while the Trash is open ([CMD-32]). */
+  /** Selected task ids, in list order; none while a screen replaces the list ([CMD-32], [CMD-51]). */
   readonly selection: readonly string[];
   /** The active row's key ([FILT-14]: a task can have a row in several date groups), or a task id. */
   readonly active: string | null;
@@ -21,11 +21,15 @@ export interface LiveSelection {
   readonly trash: { readonly selected: string | null };
 }
 
-/** A copy of what a command would act on now: later changes to the live state don't reach it. */
+/**
+ * A copy of what a command would act on now: later changes to the live state don't reach it. While a
+ * screen replaces the list (the Trash, Help, Settings, the view editor), the list's selection is hidden,
+ * so nothing is selected ([CMD-32], [CMD-51]).
+ */
 export function pinTarget(live: LiveSelection, view: View | undefined): Target {
   const inTrash = live.screen === 'trash';
   return {
-    selection: inTrash ? [] : [...live.selection],
+    selection: live.screen === 'list' ? [...live.selection] : [],
     active: live.activeId,
     view,
     trash: inTrash ? { selected: live.trash.selected } : undefined,

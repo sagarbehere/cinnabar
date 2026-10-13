@@ -7,6 +7,7 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import type { Chip as ChipData } from '../logic/format';
 import { domIdOfKey, taskOfKey, type ListRow } from '../logic/rows';
 import { DOUBLE_CLICK_MS, LINGER_MS } from '../logic/timing';
+import { useMenuKeys } from '../logic/keymap';
 import type { QuickContext, RowOwn } from '../logic/quick-entry';
 import type { QuickEntry, QuickValues, RowEdit } from '@cinnabar/core';
 import EntryField from './EntryField.vue';
@@ -18,6 +19,7 @@ export interface RowData {
   chips: readonly ChipData[];
 }
 
+const menuOpened = useMenuKeys(); // [UI-50] the menu's keys are its own while it's open (ADR 102)
 const props = defineProps<{
   label: string;
   rows: readonly ListRow[];
@@ -99,9 +101,7 @@ const virtualizer = useVirtualizer(
   })),
 );
 /** [UI-56] Rows are as tall as their wrapped titles: measure each one as it renders. */
-const measure = (el: unknown) => {
-  if (el instanceof Element) virtualizer.value.measureElement(el);
-};
+const measure = (el: unknown) => void (el instanceof Element && virtualizer.value.measureElement(el));
 const items = computed(() => virtualizer.value.getVirtualItems());
 const rendered = computed(() => items.value.flatMap((v) => {
   const row = shownRows.value[v.index];
@@ -346,7 +346,7 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
 
 <template>
   <div ref="scroller" class="scroller">
-    <ContextMenuRoot>
+    <ContextMenuRoot @update:open="menuOpened">
     <ContextMenuTrigger as-child>
     <div
       ref="tree"

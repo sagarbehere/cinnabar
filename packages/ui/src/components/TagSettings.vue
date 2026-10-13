@@ -24,8 +24,6 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   select: [tag: string];
-  /** [UI-74] ↑ ↓ in the list. */
-  move: [delta: number];
   /** `merge`: the button said "Merge into", so merging is what was chosen (ADR 077, R10). */
   rename: [from: string, to: string, merge: boolean];
   delete: [tag: string];
@@ -52,7 +50,7 @@ function rename() {
 
 <template>
   <div class="settings-tags">
-    <SettingsList class="list" label="Tags" :selected="current?.tag ?? null" @move="(d) => emit('move', d)">
+    <SettingsList class="list" label="Tags" :selected="current?.tag ?? null">
       <p v-if="!tags.length" class="empty">No tags yet. Select a task and press # to add one.</p>
       <button
         v-for="t in tags" :key="t.tag" type="button" class="item" :class="{ active: t.tag === current?.tag }" :data-tag="t.tag"

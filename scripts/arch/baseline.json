@@ -15,7 +15,7 @@
     "ui/src/components/ViewSettings.vue:css": 170
   },
   "eslint/@typescript-eslint/no-floating-promises": {
-    "apps/app/src/App.vue": 4,
+    "apps/app/src/App.vue": 3,
     "apps/app/src/store.ts": 6,
     "packages/storage/src/evolu/node.ts": 2,
     "packages/ui/src/components/DatePicker.vue": 1,
@@ -23,8 +23,7 @@
     "packages/ui/src/components/QuickFilterBar.vue": 1
   },
   "eslint/complexity": {
-    "apps/app/src/App.vue": 4,
-    "apps/app/src/store.ts": 25,
+    "apps/app/src/store.ts": 22,
     "packages/core/src/display.ts": 1,
     "packages/core/src/properties.ts": 1,
     "packages/core/src/quick-entry.ts": 36,
@@ -46,12 +45,12 @@
     "packages/storage/src/evolu/sql-parts.ts": 1
   },
   "eslint/max-lines": {
-    "apps/app/src/store.ts": 797,
+    "apps/app/src/store.ts": 794,
     "packages/ui/src/components/TaskList.vue": 35,
     "packages/ui/src/components/ViewEditor.vue": 220
   },
   "eslint/max-lines-per-function": {
-    "apps/app/src/store.ts": 1110,
+    "apps/app/src/store.ts": 1108,
     "packages/core/src/commands/defaults.ts": 261,
     "packages/core/src/quick-entry.ts": 142,
     "packages/filter/src/compile.ts": 6,
@@ -168,9 +167,6 @@
     "packages/ui/src/logic/contrast.ts": 1,
     "scripts/docs-gen/generators.ts": 1,
     "scripts/test-impact/gather.ts": 1
-  },
-  "unused/types": {
-    "apps/app/src/store.ts": 1
   },
   "unused/unlisted": {
     "tests/integration/fixture.test.ts": 1

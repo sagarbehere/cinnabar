@@ -32,6 +32,7 @@ export * from './logic/rows';
 export * from './logic/list-cursor';
 export * from './logic/theme';
 export * from './logic/key-hints';
+export * from './logic/keymap';
 export { default as PropertySettings, type EditableProperty, type PropertyUsageInfo, type TypePreview } from './components/PropertySettings.vue';
 export { default as SettingsScreen, type SettingsSection } from './components/SettingsScreen.vue';
 export { default as TagSettings, type SettingsTag } from './components/TagSettings.vue';

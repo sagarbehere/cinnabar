@@ -29,6 +29,7 @@ import { dragOver, dragView as drawDrag, endDrag, startDrag, type DragDeps, type
 import { problemReporter } from './errors';
 import { lingerTimers, statusChanged, type Linger } from './linger';
 import { closeInnermost, runsAtItsTurn } from './escape';
+import { screenTakes, takesKeyOn, type LeaveTo, type Screen } from './screen-keys';
 import { controlRunner } from './controls';
 import { commandJob, createRunner, StuckJobError, type CommandJob } from './runner';
 import { onRows, onTrashRow, onView, pinTarget, type Target } from './target';
@@ -40,8 +41,6 @@ export type PickerKind =
   | 'pin-group' | 'show-tag' | 'theme';
 /** Pickers whose pick is their command's one argument, by name ([CMD-35], [CMD-49]). */
 const PICKED_ARG: Partial<Record<PickerKind, string>> = { 'show-tag': 'tag', theme: 'theme' };
-
-export type Screen = 'list' | 'settings' | 'editor' | 'help' | 'trash';
 
 export interface AppOptions {
   storage: StorageAdapter;
@@ -130,8 +129,8 @@ export async function createAppStore(o: AppOptions) {
       /** The draft and its state, made per opening (ADR 099); the store reads it, never copies it. */
       viewId: string | null; session: Raw<ViewEditorSession>; preview: { count: number; rows: PreviewRow[] } | null;
       check: RuleCheck | null; error: string | null; key: number; returnTo?: 'settings';
-      /** [UI-67] The sidebar view waiting for "Discard". */
-      leaving?: string | null;
+      /** [UI-67] What waits for "Discard": a sidebar view, a key's screen or view, a footer icon's screen (ADR 102). */
+      leaving?: LeaveTo | null;
     },
     settings: {
       section: 'general' as SettingsSection, selectedViewId: null as string | null, selectedProperty: null as string | null, usage: null as PropertyUsageInfo | null,
@@ -438,20 +437,20 @@ export async function createAppStore(o: AppOptions) {
     // P (priority) arrives with a fixed property: go straight to its values.
     openPicker: (kind, key) => (kind === 'property' && key ? openPicker('property-value', t, { key, command }) : openPicker(kind, t, { command })),
     editFilter: () => openViewEditor(state.viewId, { tab: 'text' }), // `/`: the filter as text
-    jumpToPinnedView: async (n) => {
+    jumpToPinnedView: (n) => leaveEditor(async () => {
       const v = sidebarViews.value.inOrder[n - 1]; // [CMD-45]
       if (v) await selectView(v.id);
-    },
-    showShortcuts: () => openHelp('keys'), // [UI-60]
-    openHelp: (page) => openHelp(page),
-    openTrash: () => openTrash(),
+    }),
+    showShortcuts: () => leaveEditor(() => openHelp('keys')), // [UI-60]
+    openHelp: (page) => leaveEditor(() => openHelp(page)),
+    openTrash: () => leaveEditor(openTrash),
     showFilterSyntax: () => {
       state.detailOpen = false;
       state.helpPane = 'syntax';
     },
     promptNewTask: (kind) => startEntry(kind, t.selection),
     openViewEditor: (viewId, tab) => openViewEditor(viewId, tab ? { tab } : {}),
-    openSettings: (section, focus) => openSettings(section, focus),
+    openSettings: (section, focus) => leaveEditor(() => openSettings(section, focus)),
     renameDevice: async (label) => void (state.settings.device = await renameDevice(o.localState, core, label)),
     setTheme: (theme) => o.theme.set(theme), // [CMD-49]
     pickSidebarGroup: () => openPicker('pin-group', t, { command }),
@@ -476,6 +475,7 @@ export async function createAppStore(o: AppOptions) {
       ...(branch ? { branch } : {}),
       editing: isEditing(),
       pane: paneShown(), // [CMD-50]
+      list: state.screen === 'list' || state.screen === 'trash' || (state.screen === 'settings' && settingsCursors[state.settings.section] !== undefined), // [UI-74] [CMD-51]
       ...(t.trash ? { trash: t.trash } : {}), // [CMD-32]
       ui: uiFor(t, command),
       schema: async () => schema.value ?? loadSchema(core),
@@ -502,8 +502,7 @@ export async function createAppStore(o: AppOptions) {
     return enqueue(() => {
       if (!runsAtItsTurn(state, closeScreen, { keys, quickAtPress, quickNow: quickFocusRequests })) return; // [CMD-28] typed for a field that opened first
       const target = now(); // ADR 055: a key acts on what the keys and clicks before it left
-      const command = registry.commandForKeys(keys, context(target));
-      if (command && state.screen === 'trash' && !command.screen) return; // [CMD-32] only keys that act there or go elsewhere (ADR 064)
+      const command = registry.commandForKeys(keys, context(target), screenTakes(state.screen, keys)); // [CMD-51]
       return command ? runNow(command.id, { target }) : undefined;
     }, `Key ${keys}`);
   }
@@ -776,21 +775,22 @@ export async function createAppStore(o: AppOptions) {
   }
 
   /**
-   * [UI-67] A view clicked in the sidebar: its list, in place of any open screen. An editor with
-   * unsaved changes asks first (`editor.leaving`).
+   * [UI-67] Leaving the view editor any way but Save or Cancel: with unsaved changes it asks first
+   * (`editor.leaving`), and `go` runs after "Discard" (`discarded`, ADR 102); asked at the job's turn (ADR 099).
    */
-  const openFromSidebar = (id: string) => enqueue(async () => { // ADR 053: a key pressed after it acts on the new view
-    if (state.screen === 'editor' && state.editor?.session.hasChanges.value) { // ADR 099: asked at this job's turn
-      state.editor.leaving = id;
-      return;
-    }
-    if (state.screen !== 'list') {
-      state.editor = null;
-      state.screen = 'list';
-      state.trash.selected = null;
-    }
+  function leaveEditor(go: LeaveTo, discarded = false): Promise<void> | void {
+    if (state.screen !== 'editor') return go();
+    if (!discarded && state.editor?.session.hasChanges.value) return void (state.editor.leaving = go);
+    state.editor = null;
+    state.screen = 'list';
+    return go();
+  }
+
+  /** [UI-67] A view clicked in the sidebar: its list, in place of any open screen. */
+  const openFromSidebar = (id: string) => enqueue(() => leaveEditor(async () => { // ADR 053: a key pressed after it acts on the new view
+    if (state.screen !== 'list') closeScreen(); // Settings, Help or the Trash (the editor has gone)
     await selectView(id);
-  }, 'Open the view');
+  }), 'Open the view');
 
   /** [UI-67] The editor's answer to "Discard your changes?". */
   const editorLeave = {
@@ -798,12 +798,9 @@ export async function createAppStore(o: AppOptions) {
       if (state.editor) state.editor.leaving = null;
     },
     discard: () => enqueue(async () => {
-      const id = state.editor?.leaving;
-      if (!id) return;
-      state.editor = null;
-      state.screen = 'list';
-      await selectView(id);
-    }, 'Open the view'),
+      const go = state.editor?.leaving;
+      if (go) await leaveEditor(go, true);
+    }, 'Leave the editor'),
   };
 
   async function selectView(id: string) {
@@ -968,13 +965,15 @@ export async function createAppStore(o: AppOptions) {
         return;
       case 'palette':
         state.picker = null;
-        if (kind === 'cmd') await run(arg, undefined, p.target); // ADR 055: on what the palette was opened for
-        else if (kind === 'view') await enqueue(() => selectView(arg), 'Open the view');
-        else if (kind === 'task') await enqueue(async () => {
+        await enqueue(async () => {
+          // [CMD-51] what it opens or runs is the list's, unless the command stays where it is run: a screen in the list's place goes first
+          if (state.screen !== 'list' && !(kind === 'cmd' && registry.get(arg)?.screen === 'stays')) closeScreen();
+          if (kind === 'cmd') return runNow(arg, { target: p.target }); // ADR 055: on what the palette was opened for
+          if (kind === 'view') return selectView(arg);
           await loadRows([arg]);
           selectNow(arg, 'replace');
           state.detailOpen = true;
-        }, 'Open the task');
+        }, `Palette ${kind}`);
         return;
       case 'do_date':
       case 'due_date':
@@ -1515,7 +1514,7 @@ export async function createAppStore(o: AppOptions) {
 
   await refresh();
   return {
-    state: readonly(state), core, schema, view, listRows, rowData, sidebar, header, detail, registry, undo, run, on, runKey, idle, loadRows, select, openRow,
+    state: readonly(state), core, schema, view, listRows, rowData, sidebar, header, detail, registry, undo, run, on, runKey, takesKey: (keys: string) => takesKeyOn(registry, state.screen, keys, () => context(now())), idle, loadRows, select, openRow,
     selectView, saveRowEdit, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews, weekStart: weekStartNow, viewActions, tagActions, quick, countText, bulk, entry, entryRow, quickEntry, onPick, runControl, isEditing, toastHold: toasts.hold, platform: o.platform,
     // R-19: `state` is read-only outside the store; UI state changes through these and commands. The editors' own objects (core's types) come apart from it.
     cursorShown: (on: boolean) => void (state.showCursor = on), endRename: () => void (state.editingId = null), closePicker: () => void (state.picker = null), editorSession: computed(() => state.editor?.session), editOwn: computed(() => state.editOwn), justShifted, answerAsk, viewNotice, openViewEditor, editorChange, openFromSidebar, editorLeave, saveView, closeScreen, openSettings, openTrash, openHelp, trashRows, trashActions, settingsSection, settingsActions,

@@ -17,6 +17,9 @@ export interface KeyBinding {
   when?: (ctx: CommandContext) => boolean;
 }
 
+/** [CMD-28] The key that acts on the innermost thing on every screen; a text field lets it through. */
+export const ESCAPE = 'Escape';
+
 /** [UI-02] [CMD-49] This device's theme: one of these, kept only on the device ([DATA-13]). */
 export type ThemePreference = 'system' | 'light' | 'dark';
 
@@ -92,6 +95,8 @@ export interface CommandContext {
   pane?: boolean;
   /** [CMD-32] Present while the Trash is open: the task of its selected row, if any. */
   trash?: { selected: string | null };
+  /** [UI-74] [CMD-51] `false` when the screen shows no list for ↑ ↓ to move in (Help, the view editor, Settings → General and Data). */
+  list?: boolean;
   ui?: UiActions;
   /** Loads the current schema (properties, titles); commands call it when they need it. */
   schema(): Promise<Schema>;
@@ -166,14 +171,14 @@ export class CommandRegistry {
     return events;
   }
 
-  /** Whether any command binds these keys (whatever its conditions). */
-  isBound(keys: string): boolean {
-    return this.all().some((c) => c.keys?.some((k) => k.keys === keys));
+  /** Whether any command binds these keys (whatever its conditions); `takes`: only among these ([CMD-51]). */
+  isBound(keys: string, takes: (c: AnyCommand) => boolean = () => true): boolean {
+    return this.all().some((c) => takes(c) && c.keys?.some((k) => k.keys === keys));
   }
 
-  /** The command a key press triggers, honouring each binding's own condition. */
-  commandForKeys(keys: string, ctx: CommandContext): AnyCommand | undefined {
-    return this.available(ctx).find((c) => c.keys?.some((k) => k.keys === keys && (k.when?.(ctx) ?? true)));
+  /** The command a key press triggers, honouring each binding's own condition; `takes`: the commands the screen's keys reach ([CMD-51]). */
+  commandForKeys(keys: string, ctx: CommandContext, takes: (c: AnyCommand) => boolean = () => true): AnyCommand | undefined {
+    return this.available(ctx).find((c) => takes(c) && c.keys?.some((k) => k.keys === keys && (k.when?.(ctx) ?? true)));
   }
 }
 

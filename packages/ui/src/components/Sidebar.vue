@@ -3,6 +3,7 @@
 // Help, Trash and Settings icons ([UI-62]). Only the views scroll.
 import { trashCountText } from '@cinnabar/core';
 import { ContextMenuContent, ContextMenuItem, ContextMenuPortal, ContextMenuRoot, ContextMenuSeparator, ContextMenuTrigger } from 'reka-ui';
+import { useMenuKeys } from '../logic/keymap';
 import CommandButton from './CommandButton.vue';
 import Icon, { type IconName } from './Icon.vue';
 import SidebarLink from './SidebarLink.vue';
@@ -33,6 +34,7 @@ export interface SidebarDrop {
   overId: string | null;
 }
 
+const menuOpened = useMenuKeys(); // [UI-50] the menu's keys are its own while it's open (ADR 102)
 const props = defineProps<{
   builtin: SidebarView[]; groups: SidebarGroup[]; activeId: string | null; syncLabel: string;
   drop?: SidebarDrop | null | undefined;
@@ -65,7 +67,7 @@ function onContextMenu(e: MouseEvent) {
       <span class="label">Quick find</span>
       <span class="keys">{{ keys }}</span>
     </CommandButton>
-    <ContextMenuRoot>
+    <ContextMenuRoot @update:open="menuOpened">
     <ContextMenuTrigger as-child>
     <nav class="views" @contextmenu.capture="onContextMenu">
       <SidebarLink

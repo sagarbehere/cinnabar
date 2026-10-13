@@ -8,6 +8,8 @@ export type Add = <A>(c: Command<A> & ([undefined] extends [A] ? unknown : { pal
 
 export const notEditing = (ctx: CommandContext) => !ctx.editing;
 export const hasSelection = (ctx: CommandContext) => ctx.selection.length > 0;
+/** [UI-74] [CMD-51] The screen shows a list for ↑ ↓ to move in. */
+export const hasList = (ctx: CommandContext) => ctx.list !== false;
 
 /** [CMD-30] An undo label (and so its toast) that names the task: New task “Buy milk”. */
 export const named = (what: string, title: string) => `${what} “${title}”`;

@@ -5,6 +5,7 @@ import { trashCountText, trashSubtasksText } from '@cinnabar/core';
 import { ContextMenuContent, ContextMenuItem, ContextMenuPortal, ContextMenuRoot, ContextMenuTrigger } from 'reka-ui';
 import { nextTick, ref, watch } from 'vue';
 import { useCommand } from '../logic/key-hints';
+import { useMenuKeys } from '../logic/keymap';
 import CommandButton from './CommandButton.vue';
 import Icon from './Icon.vue';
 
@@ -17,6 +18,7 @@ export interface TrashRow {
   when: string;
 }
 
+const menuOpened = useMenuKeys(); // [UI-50] the menu's keys are its own while it's open (ADR 102)
 const props = defineProps<{ rows: readonly TrashRow[]; selected: string | null }>();
 const emit = defineEmits<{ select: [id: string]; empty: [] }>();
 // [UI-61] A row's buttons and its menu run the command their key belongs to, on that row (ADR 101).
@@ -53,7 +55,7 @@ watch(() => props.selected, (id) => nextTick(() => {
       <button v-if="rows.length" type="button" class="empty-button" @click="emit('empty')">Empty trash</button>
     </header>
 
-    <ContextMenuRoot>
+    <ContextMenuRoot @update:open="menuOpened">
       <ContextMenuTrigger as-child>
         <div ref="list" class="rows" role="listbox" aria-label="Deleted tasks" tabindex="0">
           <div

@@ -785,7 +785,7 @@ Severity: **structural** = will spread or block Phase 4; **debt**; **minor**.
   - a spec-check git failure is reported, not treated as an empty diff.
 
 #### R-25 Six keyboard-handling mechanisms, and key text that bypasses the registry
-- **Status:** ADR 102 accepted 2026-10-13 (owner: 3A, 6A, 7, and decisions 1, 2, 4, 5 as written); not built. Its four units are in the ADR's "Order of work"; the shortcut sheet's render goes to the owner before unit 4.
+- **Status:** ADR 102 accepted 2026-10-13 (owner: 3A, 6A, 7, and decisions 1, 2, 4, 5 as written; P1 A and P2 A when unit 1 was built). Unit 1 built 2026-10-13 (the scope stack, App.vue's one listener, keys on each screen, [CMD-51]); units 2–4 to do, as in the ADR's "Order of work"; the shortcut sheet's render goes to the owner before unit 4.
 - **Severity:** debt. The hint part breaks [UI-61].
 - **Evidence: handlers**
   1. **Registry dispatch** in `App.vue:29-54`, behind a chain of ownership guards (`:31-48`).

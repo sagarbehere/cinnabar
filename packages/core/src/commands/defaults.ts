@@ -16,7 +16,7 @@ import type { RowEdit } from '../row-edit';
 import { runImport } from './import';
 import { CommandRegistry, type Command, type CommandContext, type RunContext } from './registry';
 import { addHistoryCommands } from './history';
-import { goes, hasSelection, named, notEditing, onlyWhen, stays, ui, uiCommand, type Add } from './kit';
+import { goes, hasList, hasSelection, named, notEditing, onlyWhen, stays, ui, uiCommand, type Add } from './kit';
 import { addPropertyCommands } from './properties';
 import { addSettingsCommands } from './settings';
 import { addTagCommands } from './tags';
@@ -101,8 +101,8 @@ export function createDefaultRegistry(): CommandRegistry {
     },
   });
 
-  add(stays(keyOnly(uiCommand('selection.down', 'Move selection down', [{ keys: 'ArrowDown' }, { keys: 'J', when: notEditing }], (ctx) => ui(ctx).moveSelection(1, false)))));
-  add(stays(keyOnly(uiCommand('selection.up', 'Move selection up', [{ keys: 'ArrowUp' }, { keys: 'K', when: notEditing }], (ctx) => ui(ctx).moveSelection(-1, false)))));
+  add(stays(keyOnly(onlyWhen(hasList, uiCommand('selection.down', 'Move selection down', [{ keys: 'ArrowDown' }, { keys: 'J', when: notEditing }], (ctx) => ui(ctx).moveSelection(1, false))))));
+  add(stays(keyOnly(onlyWhen(hasList, uiCommand('selection.up', 'Move selection up', [{ keys: 'ArrowUp' }, { keys: 'K', when: notEditing }], (ctx) => ui(ctx).moveSelection(-1, false))))));
   add(keyOnly(uiCommand('selection.extendDown', 'Extend selection down', [{ keys: 'Shift+ArrowDown' }], (ctx) => ui(ctx).moveSelection(1, true))));
   add(keyOnly(uiCommand('selection.extendUp', 'Extend selection up', [{ keys: 'Shift+ArrowUp' }], (ctx) => ui(ctx).moveSelection(-1, true))));
 

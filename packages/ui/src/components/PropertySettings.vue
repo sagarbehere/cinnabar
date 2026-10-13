@@ -58,8 +58,6 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   select: [key: string];
-  /** [PROP-19] [UI-74] ↑ ↓ in the list. */
-  move: [delta: number];
   create: [];
   /** Options without an id are new; core assigns one. */
   update: [key: string, edit: { name?: string; options?: { id?: string; label: string; color?: string }[]; showAsChip?: boolean; inherited?: boolean }];
@@ -125,7 +123,7 @@ function onType(e: Event) {
 
 <template>
   <div class="settings-props">
-    <SettingsList class="list" label="Properties" :selected="selectedKey" @move="(d) => emit('move', d)">
+    <SettingsList class="list" label="Properties" :selected="selectedKey">
       <!-- [PROP-19] Yours first, then the built-in fields, as in Settings → Views. -->
       <div class="section">Yours</div>
       <button

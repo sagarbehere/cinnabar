@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import {
   AppShell, BulkPane, CommandButton, ConfirmDialog, CreatingTasksHelp, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, KEY_OF, PickerDialog, PropertySettings, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, TaskList, Toast, ViewEditor, ViewHeader, ViewNotice,
-  browserThemeHost, RUN_COMMAND, startTheme,
+  browserThemeHost, createKeyScopes, holdScope, keepsKeys, KEY_SCOPES, keyString, RUN_COMMAND, startTheme,
 } from '@cinnabar/ui';
-import { BANNER_TEXT, deviceLabel, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, formatKeys, platformName, type RowEdit } from '@cinnabar/core';
+import { BANNER_TEXT, deviceLabel, ESCAPE, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, formatKeys, platformName, type RowEdit } from '@cinnabar/core';
 import type { StorageFault } from '@cinnabar/storage/adapter';
 import { nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue';
 import { devClock, devLinger, devSeed, exposeFaultHook, exposeTestReads } from './dev';
 import { afterFault, NO_PROBLEMS, type Problems } from './errors';
-import { isTextField, keyString } from './keyboard';
+import { isTextField } from './keyboard';
 import { openStorage } from './storage';
 import { createAppStore, type AppStore } from './store';
 
@@ -28,40 +28,35 @@ const platform = /Mac|iPhone|iPad/.test(navigator.platform) ? 'mac' : 'other';
 provide(KEY_OF, (id) => (id.startsWith('keys:') ? formatKeys(id.slice(5), platform) : store.value?.keyOf(id)));
 provide(RUN_COMMAND, (command, how) => store.value?.runControl(command, how));
 
-/** [UI-74] ↑ ↓ in a Settings list run the same commands as in the task list and the Trash. */
-const moveInList = (delta: number) => store.value?.run(delta > 0 ? 'selection.down' : 'selection.up');
-
 const focusList = async () => {
   await nextTick();
   if (store.value?.state.screen === 'trash') trash.value?.focus(); // [CMD-32] its keys go to it
   else list.value?.focus();
 };
 
-function onKey(e: KeyboardEvent) {
-  const s = store.value;
-  if (s?.state.drag) {
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      stopDrag(false);
-    }
-    return;
-  }
-  if (!s || s.state.picker || s.state.ask) return; // the open picker, or question ([TREE-11]), handles its own keys
-  // The right-click menu ([UI-50]) and dialogs (pickers) handle their own keys, Esc included: an Esc
-  // that closes a picker must not also close the pane behind it.
-  if ((e.target as Element | null)?.closest?.('[role=menu], [role=dialog]')) return;
-  if (s.state.editingId) return; // an inline edit has started, even if its input isn't focused yet
-  if (s.state.screen !== 'list' && s.state.screen !== 'trash') {
-    // The editor, Settings and Help handle their own keys; Escape closes them from anywhere.
-    if (e.key === 'Escape' && !e.defaultPrevented) closeScreen();
-    return;
-  }
-  if (isTextField(document.activeElement) && e.key !== 'Escape') return; // typing isn't a shortcut
-  const keys = keyString(e, platform);
-  if (!keys || !s.registry.isBound(keys)) return;
+// [CMD-28] ADR 102: the scopes that have the keyboard, innermost first by layer. Besides these, a
+// right-click menu holds its own while open. A dialog, picker or question handles its own keys, Esc
+// included: an Esc that closes a picker must not also close the pane behind it.
+const scopes = createKeyScopes();
+provide(KEY_SCOPES, scopes);
+holdScope(scopes, { layer: 'drag', modal: true, inFields: true, run: (k) => (k === ESCAPE ? () => stopDrag(false) : undefined) }, () => !!store.value?.state.drag);
+holdScope(scopes, keepsKeys('question'), () => !!store.value?.state.ask); // [TREE-11]
+holdScope(scopes, keepsKeys('picker'), () => !!store.value?.state.picker);
+holdScope(scopes, keepsKeys('row-editor'), () => !!store.value?.state.editingId); // an inline edit has started, even if its input isn't focused yet
+holdScope(scopes, { layer: 'screen', run: (k) => (store.value?.takesKey(k) ? screenKey(store.value, k) : undefined) }); // [CMD-51]
+
+/** A key the screen takes: queued like every key ([CMD-47]); one that brings the list back gives it the focus. */
+const screenKey = (s: AppStore, keys: string) => () => {
   s.cursorShown(true); // [UI-31] the keyboard is in use: show where the cursor is
-  e.preventDefault();
-  void s.runKey(keys);
+  const from = s.state.screen;
+  return s.runKey(keys).then(() => (from !== 'list' && s.state.screen === 'list' ? focusList() : undefined));
+};
+
+/** The one key listener (ADR 102): the press in the registry's notation, offered to the scopes. */
+function onKey(e: KeyboardEvent) {
+  if (e.defaultPrevented) return; // the control with the focus used it (the editor's Esc, a calendar's keys)
+  const keys = keyString(e, platform);
+  if (keys && scopes.dispatch(keys, { inField: isTextField(e.target as Element | null) }) === 'ran') e.preventDefault();
 }
 
 onMounted(async () => {
@@ -232,7 +227,6 @@ async function rename(id: string, edit: RowEdit) {
       @restore-builtins="store.viewActions.restore()"
       :selected-view-id="store.state.settings.selectedViewId"
       @view-select="(id) => store!.selectSettingsView(id)"
-      @list-move="moveInList"
       :tags="store.state.tags"
       :selected-tag="store.state.settings.selectedTag"
       :tag-views="store.state.settings.tagViews"
@@ -253,7 +247,6 @@ async function rename(id: string, edit: RowEdit) {
           :key-confirm="store.state.settings.keyConfirm"
           :builtin-inherited="store.builtinInherited.value"
           @select="(k) => store!.settingsActions.select(k)"
-          @move="moveInList"
           @create="store.settingsActions.create()"
           @update="(k, e) => store!.settingsActions.update(k, e)"
           @rename="(k, n) => store!.settingsActions.rename(k, n)"

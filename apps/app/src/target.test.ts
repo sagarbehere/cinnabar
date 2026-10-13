@@ -25,6 +25,10 @@ describe('pinned targets (ADR 055)', () => {
     expect(t.trash).toEqual({ selected: 't1' });
   });
 
+  it('[CMD-51] on Help, Settings and the view editor, nothing is selected: the list’s selection is hidden', () => {
+    for (const screen of ['help', 'settings', 'editor']) expect(pinTarget({ ...live(), screen }, view)).toMatchObject({ selection: [], trash: undefined });
+  });
+
   it('[CMD-44] a surface that belongs to rows acts on them: row keys become task ids, the first row is active', () => {
     const t = onRows(pinTarget(live(), view), ['x@2026-10-02', 'x@2026-10-03', 'y'], taskOf);
     expect(t.selection).toEqual(['x', 'y']);

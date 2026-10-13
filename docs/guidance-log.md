@@ -17,6 +17,18 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-13: R-25 unit 1, the scope stack and keys on each screen (ADR 102)
+
+- **Issue:** five things while building it.
+  - Letting the palette run on Settings, I extended `runNow`'s "a command for the list leaves the Trash or Help first" to Settings. It closed Settings under its own panels' commands (deleting a tag, a property or a view; naming the device), which carry no `screen` either, because nothing ever ran them from another screen. Caught by `list-cursor.spec.ts`. The palette's pick now leaves the screen itself; `runNow` is unchanged.
+  - `⌘3` from a view editor without changes opened the view's list behind the editor: the "go" step assumed the discard path had already closed it. Caught by the new test. `leaveEditor` closes the editor before going, with or without the question.
+  - Removing the Settings lists' `move` event left its doc comment ("↑ ↓ in the list") on the next event in three components. `stacked-doc-comment` fired on one (the next event had its own comment); in the other two it silently labelled `create` and `new`. Found by reading the three diffs after the one hit.
+  - Searching the class of the first (something run while a screen hides the list acts on the list): a task picked in the palette on the Trash opened its details behind the Trash, before this change. The palette's pick now leaves the screen for a task, a view or a command that doesn't stay; the test covers Settings, Help and the Trash.
+  - Two visible points went beyond ADR 102 (what ⌘K's palette acts on from Help and Settings; the footer's icons dropping an editor's changes); written as proposals in the ADR and asked before building (P1 A, P2 A).
+  - **Class:** (1) a rule keyed on a command's kind (`screen` absent = "on the list") extended to a screen whose commands never declared their kind: the absence meant "never asked", not "on the list"; (2) a step written for one path into a function (after "Discard") reused by another that hadn't done it; (3) deleting a declaration under a doc comment.
+  - **Guidance change:** (1) habit: before extending a rule that reads a declared property, list the commands that reach the new place by every entry (keys, palette, the screen's own controls) and check each declares what the rule assumes; ADR 102's mechanism section says which entry closes a screen. (2) none beyond the test that caught it. (3) habit: when deleting a line, delete the doc comment above it with it, and after a scripted removal read the diff around each hit, not only the files a check named. Searched for other orphans from this change: none (the three files were all of them).
+- **Commit:** this unit's commit (R-25 unit 1).
+
 ## 2026-10-13: review F1–F3 of `76150c7` (R-27)
 
 - **Issue:** F1: the store's `moveSelection` sent ↑ ↓ to a Settings list as `void settingsCursors[…]?.(delta)`; the cursors are async (selecting a tag or property loads its panel), so the queue didn't wait for the move and a storage error became an unhandled rejection instead of the queue's report. `arch:check`'s floating-promise rule doesn't see `void`. F2 (note): `SettingsList.vue`'s own `@keydown` is the interim until R-25, which its comment now says. F3 (note): `listCursor` is injected because app modules with unit tests don't import `@cinnabar/ui`; closed, since Q16 places the cursor in `ui/logic` on purpose (which row is selected is screen state, not a domain rule).
