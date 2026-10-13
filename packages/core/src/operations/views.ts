@@ -67,13 +67,22 @@ export async function createView(tx: Tx, ctx: CoreContext, schema: Schema, input
   }, id);
 }
 
+/**
+ * The columns an edit names: a display setting the input leaves out keeps its stored value, so a caller
+ * that changes only the filter (the agent, say) never resets a view's chips or sort (§4 rule 1).
+ */
+const namedColumns = (v: ViewInput) => {
+  const named = v as unknown as Record<string, unknown>;
+  return Object.fromEntries(Object.entries(viewColumns(v)).filter(([column]) => column === 'name' || column === 'filter' || column === 'layout' || named[column] !== undefined));
+};
+
 /** Saves an edited view (built-in views too: they can be edited, not deleted). */
 export async function updateView(tx: Tx, ctx: CoreContext, schema: Schema, input: { id: string; view: ViewInput }): Promise<void> {
   const { id, view: v } = input;
   await getView(ctx, id);
   checkView(schema, v);
   await tx.update('view', id, {
-    ...viewColumns(v),
+    ...namedColumns(v),
     ...(v.icon !== undefined ? { icon: v.icon } : {}),
     ...(v.sidebar_group_id !== undefined ? { sidebar_group_id: v.sidebar_group_id } : {}),
     ...(v.pinned !== undefined ? { pinned: v.pinned ? 1 : 0 } : {}),

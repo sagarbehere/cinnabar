@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-13: review F1 of `d4df9ac`, an edit reset the display settings it didn't name
+
+- **Issue:** `updateView` wrote every display column, a default for any the input left out, so an update that named only the filter (a future agent tool, say) would reset a view's chips to the default, empty its kept list, and reset its sort and hierarchy. Nothing today omits them (the editor always sends the whole draft), so nothing broke; the reviewer saw it because ADR 100 added a column whose loss would be silent.
+  - **Class:** §4 rule 1's: a write of values the caller didn't mean (defaults standing in for "not named").
+  - **Guidance change:** `updateView` writes only the display columns its input names (`namedColumns`); a test that an update naming only the filter keeps chips, sort and hierarchy (fails on the old update). Searched the other update operations for defaults written for omitted input: `updateProperty` and `updateTask` build their values from the fields present; `setViewPinned` and `setSettingTx` take one value each; `resetView` writes the seed on purpose. None.
+- **Commit:** this fix's commit.
+
 ## 2026-10-13: R-11 (e), which chips a view shows (ADR 100)
 
 - **Issue:** four things while building it.

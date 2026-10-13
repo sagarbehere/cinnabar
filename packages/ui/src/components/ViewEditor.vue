@@ -114,7 +114,6 @@ onMounted(async () => {
 });
 const moreCount = computed(() => (props.preview ? Math.max(0, props.preview.count - props.preview.rows.filter((r) => !r.context).length) : 0));
 const hint = useKeyHint(); // [UI-61]
-
 </script>
 
 <template>
@@ -707,7 +706,6 @@ const hint = useKeyHint(); // [UI-61]
   align-items: center;
   gap: 6px;
 }
-
 
 .check {
   display: flex;
