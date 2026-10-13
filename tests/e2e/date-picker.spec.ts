@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { pickerOpen } from './support/entry';
+import { syncedChange } from './support/device';
 import { mod } from './support/keys';
 import { activeTitle, row } from './support/rows';
 
@@ -76,6 +77,19 @@ test.describe('date picker calendar', () => {
     await page.keyboard.press('d');
     await pickerOpen(page, 'Do date');
     await expect(page.getByRole('dialog').locator('.dp-weekday').first()).toHaveText('Sun');
+  });
+
+  test('[UI-47] [DATA-27] a week start changed on another device moves the open calendar’s first day (R-11)', async ({ app: page }) => {
+    await page.getByRole('button', { name: 'Settings' }).click();
+    await page.getByRole('combobox', { name: 'Week starts on' }).selectOption({ label: 'Sunday' }); // writes the setting's row
+    await page.keyboard.press('Escape');
+    await page.getByRole('treeitem').first().click();
+    await page.keyboard.press('d');
+    await pickerOpen(page, 'Do date');
+    const first = page.getByRole('dialog').locator('.dp-weekday').first();
+    await expect(first).toHaveText('Sun');
+    await syncedChange(page, { setting: 'week_start', values: { value: '6' } }); // Saturday, from elsewhere
+    await expect(first).toHaveText('Sat');
   });
 
   test('[UI-47] [CMD-21] Next week is the first day of next week by the week start (ADR 072)', async ({ app: page }) => {

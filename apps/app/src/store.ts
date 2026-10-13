@@ -4,13 +4,13 @@ import {
   allProperties, APP_DISPLAY_NAME, formatValue, newPropertyNames, parseValue,
   blankTaskRow, builtinViewId, listTrash, type TrashItem, CoreError, createContext, createDefaultRegistry, displayOutline, dropPreview, dropRuleProblems, dropRuleSamples, startAccount, repairToast, type MaintenanceReport, matchingIds, newTaskRules, paletteTasks, viewCounts, entryPlacement, type EntryPlace, destinationsOf as taskDestinations, type Destination,
   addedToText, branchStatusText, deleteTasksTitle, destinationText, dropPreviewText, quickFilterNote, taskCountText, formatKeys, isDropTarget, toastFor, loadSchema, loadSidebarGroups, loadViews, maintenance, moveToTargets, previewTypeChange, propertyUsage, queryTasks, readQuickFilter, shortcutSheet,
-  tagUsage, UndoStack, viewBranch, viewNeedsRepair, viewProblems, weekStart,
+  tagUsage, UndoStack, viewBranch, viewNeedsRepair, viewProblems,
   type TagUsage, type QuickValues, type RowEdit, localIsoDate, renameDevice, parseDateInput, ownValues, updatedByText, namesUnknownOption,
   type Clock, type CommandContext, type CommandEvent, type Outline, type OutlineItem, type PropertyDef, type Schema, type UiActions,
   type View, type ViewInput, groupFieldOf, groupingOf, jumpNumber, SAVED_VIEWS, sidebarOrder, viewPlaceText, viewSections,
 } from '@cinnabar/core';
 import {
-  builtinName, DATE_FIELDS, FLAG_FIELDS, formatFilter, INHERITABLE_FIELDS, isDateField, isIsoDate, DEFAULT_WEEK_START, startOfNextWeek, type DateField, type Filter, type FlagField, type TaskRow,
+  builtinName, DATE_FIELDS, FLAG_FIELDS, formatFilter, INHERITABLE_FIELDS, isIsoDate, DEFAULT_WEEK_START, startOfNextWeek, type DateField, type Filter, type FlagField, type TaskRow,
 } from '@cinnabar/filter';
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
@@ -65,6 +65,8 @@ export async function createAppStore(o: AppOptions) {
   const builtinKeyOf = new Map(Object.keys(BUILTIN_STYLE).map((k) => [builtinViewId(core, k), k]));
 
   const schema = shallowRef<Schema | null>(null);
+  /** The week's first day, as the schema read it in the last refresh: no copy to go stale (R-11, [UI-47]). */
+  const weekStartNow = computed(() => schema.value?.compile.weekStart ?? DEFAULT_WEEK_START);
   const state = reactive({
     views: [] as View[],
     groups: [] as { id: string; name: string; order_key: string }[],
@@ -128,7 +130,7 @@ export async function createAppStore(o: AppOptions) {
     },
     settings: {
       section: 'general' as SettingsSection, selectedViewId: null as string | null, selectedKey: null as string | null, usage: null as PropertyUsageInfo | null,
-      preview: null as TypePreview | null, keyError: null as string | null, keyConfirm: null as { key: string; newKey: string; text: string } | null, weekStart: DEFAULT_WEEK_START, theme: (o.theme?.preference ?? 'system') as ThemePreference,
+      preview: null as TypePreview | null, keyError: null as string | null, keyConfirm: null as { key: string; newKey: string; text: string } | null, theme: (o.theme?.preference ?? 'system') as ThemePreference,
       /** [UI-65] Settings → Tags: every tag, the selected one, the views that mention it, a rename error. */
       tags: [] as TagUsage[], selectedTag: null as string | null, tagViews: [] as string[], tagError: null as string | null,
       /** [UI-22] [CMD-48] This device's name, why a typed one wasn't kept, and a request to focus its field (rises with each; 0 for none). */
@@ -224,7 +226,6 @@ export async function createAppStore(o: AppOptions) {
   /** ADR 057: what the open screen shows beyond the list, as a step of the one refresh. */
   async function reloadScreen() {
     if (state.screen !== 'settings') return;
-    state.settings.weekStart = await weekStart(core);
     if (state.settings.section === 'tags') await loadTags(); // [UI-65]
   }
 
@@ -640,7 +641,7 @@ export async function createAppStore(o: AppOptions) {
   }
 
   /** [CMD-36] What the entry row's quick entry needs. */
-  const quickEntry = computed(() => ({ properties: schema.value?.properties ?? [], tags: state.tags, today: state.today, weekStart: state.settings.weekStart }));
+  const quickEntry = computed(() => ({ properties: schema.value?.properties ?? [], tags: state.tags, today: state.today, weekStart: weekStartNow.value }));
 
   /** Where the entry row is drawn: after which row, and at what indent. */
   const entryRow = computed(() => {
@@ -856,8 +857,6 @@ export async function createAppStore(o: AppOptions) {
       state.pickerViews = targets.views;
     } else if (kind === 'tags' || kind === 'show-tag') {
       state.tags = (await tagUsage(core)).map((u) => u.tag); // the tags of tasks outside the Trash
-    } else if (isDateField(kind) || kind === 'property-value') {
-      state.settings.weekStart = await weekStart(core); // the calendar's first day ([UI-47])
     }
     state.picker = { kind, target, ...(how.key ? { key: how.key } : {}), ...(how.command ? { command: how.command } : {}) };
   }
@@ -885,14 +884,14 @@ export async function createAppStore(o: AppOptions) {
     const picked = rowsOf(p.target.selection);
     const dateItems = (): PickerItem[] => [
       { value: state.today, label: 'Today', hint: formatDayDate(state.today, state.today) },
-      { value: parseDateInput('tomorrow', state.today, state.settings.weekStart) as string, label: 'Tomorrow' },
-      { value: startOfNextWeek(state.today, state.settings.weekStart), label: 'Next week' }, // ADR 072
+      { value: parseDateInput('tomorrow', state.today, weekStartNow.value) as string, label: 'Tomorrow' },
+      { value: startOfNextWeek(state.today, weekStartNow.value), label: 'Next week' }, // ADR 072
       { value: 'clear', label: 'Clear' },
     ];
-    const calendar = (value: unknown) => ({ value: typeof value === 'string' ? value : null, today: state.today, weekStart: state.settings.weekStart }); // [UI-47]
+    const calendar = (value: unknown) => ({ value: typeof value === 'string' ? value : null, today: state.today, weekStart: weekStartNow.value }); // [UI-47]
     const dateExtra = (q: string): PickerItem[] => {
       if (!q.trim()) return [];
-      const d = parseDateInput(q, state.today, state.settings.weekStart);
+      const d = parseDateInput(q, state.today, weekStartNow.value);
       return d ? [{ value: d, label: formatDayDate(d, state.today), hint: q }] : [];
     };
     switch (p.kind) {
@@ -1342,7 +1341,6 @@ export async function createAppStore(o: AppOptions) {
     state.picker = null;
     state.detailOpen = false;
     state.editor = null;
-    state.settings.weekStart = await weekStart(core);
     state.settings.section = section;
     state.screen = 'settings';
     if (section === 'properties' && !state.settings.selectedKey) await afterPropertyChange(null); // the first
@@ -1561,7 +1559,7 @@ export async function createAppStore(o: AppOptions) {
   await refresh();
   return {
     state, core, schema, view, listRows, rowData, sidebar, header, detail, registry, undo, run, on, runKey, idle, loadRows, select, openRow,
-    selectView, saveRowEdit, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews, viewActions, tagActions, quick, countText, bulk, entry, entryRow, quickEntry, onPick, pickField, isEditing, undoFromToast, toastHold: toasts.hold, platform: o.platform,
+    selectView, saveRowEdit, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews, weekStart: weekStartNow, viewActions, tagActions, quick, countText, bulk, entry, entryRow, quickEntry, onPick, pickField, isEditing, undoFromToast, toastHold: toasts.hold, platform: o.platform,
     justShifted, answerAsk, viewNotice, openViewEditor, editorChange, openFromSidebar, editorLeave, saveView, closeScreen, openSettings, openTrash, openHelp, trashRows, trashActions, settingsSection, settingsActions,
     // Clicks in Settings' lists are queued (ADR 055): a pending rename's or delete's follow-up can't override them.
     selectProperty: (key: string) => post(() => selectProperty(key), 'Select a property'),

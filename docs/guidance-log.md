@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-13: R-11 (a), the week start had a copy that synced changes didn't reach
+
+- **Issue:** the store kept `state.settings.weekStart`, reloaded only when Settings or a date picker opened, while the schema read the setting on every refresh. A week start changed on another device left an open calendar, the entry row's "next week" and Help's examples on the old day until one of those opened; the new test (an open picker, a synced change) fails on the old store.
+  - **Class:** R-11's: a second copy of state, refreshed by its own triggers instead of the one refresh (ADR 057), so it drifts when the change comes from elsewhere.
+  - **Guidance change:** the store reads the week start from the schema (`weekStartNow`), and the three reloads are gone. `syncedChange` can change a setting's row. Habit: before a store field holds something core loads, check whether the schema or the refresh already has it; read it from there.
+- **Commit:** this unit's commit (R-11 a).
+
 ## 2026-10-13: the SQL check took a column position written in parentheses (ADR 094)
 
 - **Issue:** the full run of `257920c` failed the ADR 094 property (`tests/integration/sql-grammar.test.ts`, seed -1040488060): `EXISTS (SELECT title, title ORDER BY (0))` passed the check and SQLite refuses it ("1st ORDER BY term out of range"); on Evolu such SQL in a filter stops every later write (#734). The check refused a column position only as one bare number token. Measured on SQLite: a number in any parentheses, behind `+` or `-`, with COLLATE or a direction after it, is a position too, in GROUP BY and ORDER BY alike; a real, a string, an expression (`1 + 0`, `CAST(…)`) or a sub-select is not.
