@@ -10,7 +10,7 @@ import {
   type View, type ViewInput, groupFieldOf, groupingOf, jumpNumber, SAVED_VIEWS, sidebarOrder, viewPlaceText, viewSections,
 } from '@cinnabar/core';
 import {
-  builtinName, DATE_FIELDS, FLAG_FIELDS, formatFilter, INHERITABLE_FIELDS, isIsoDate, DEFAULT_WEEK_START, startOfNextWeek, type DateField, type Filter, type FlagField, type TaskRow,
+  builtinName, DATE_FIELDS, FLAG_FIELDS, formatFilter, INHERITABLE_FIELDS, isIsoDate, startOfNextWeek, type DateField, type Filter, type FlagField, type TaskRow,
 } from '@cinnabar/filter';
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
@@ -66,7 +66,7 @@ export async function createAppStore(o: AppOptions) {
 
   const schema = shallowRef<Schema | null>(null);
   /** The week's first day, as the schema read it in the last refresh: no copy to go stale (R-11, [UI-47]). */
-  const weekStartNow = computed(() => schema.value?.compile.weekStart ?? DEFAULT_WEEK_START);
+  const weekStartNow = computed(() => { if (!schema.value) throw new Error('The week start was read before the first refresh.'); return schema.value.compile.weekStart; });
   const state = reactive({
     views: [] as View[],
     groups: [] as { id: string; name: string; order_key: string }[],
