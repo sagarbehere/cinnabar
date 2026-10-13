@@ -21,13 +21,12 @@ export interface TrashRow {
 const props = defineProps<{
   rows: readonly TrashRow[];
   selected: string | null;
-  /** [UI-63] The right-click menu for the selected row: commands with their keys (R-26). */
-  menu: readonly MenuItem[];
+  /** [UI-63] A row's commands with their keys, from the registry: its buttons and, for the selected row, the right-click menu (R-26). */
+  commands: readonly MenuItem[];
 }>();
 const emit = defineEmits<{ select: [id: string]; empty: [] }>();
 // [UI-61] A row's buttons and its menu run the command their key belongs to, on that row (ADR 101).
 const { run } = useCommand();
-const ROW_COMMANDS = [{ command: 'trash.restore', label: 'Restore' }, { command: 'trash.purge', label: 'Delete forever' }] as const;
 
 const list = ref<HTMLElement>();
 /** The list takes the keyboard focus, so the app's keys (↑ ↓ R Backspace Esc) apply to it. */
@@ -59,7 +58,7 @@ watch(() => props.selected, (id) => nextTick(() => {
       <button v-if="rows.length" type="button" class="empty-button" @click="emit('empty')">Empty trash</button>
     </header>
 
-    <ContextMenu label="Deleted task actions" :items="menu" @select="(id) => selected && run(id, { row: selected })" @closed="focus()">
+    <ContextMenu label="Deleted task actions" :items="selected ? commands : []" @select="(id) => selected && run(id, { row: selected })" @closed="focus()">
         <div ref="list" class="rows" role="listbox" aria-label="Deleted tasks" tabindex="0">
           <div
             v-for="r in rows"
@@ -73,7 +72,7 @@ watch(() => props.selected, (id) => nextTick(() => {
           >
             <span class="name"><span class="task-title">{{ r.title }}</span><span class="more">{{ spaced(trashSubtasksText(r.subtasks)) }}</span></span>
             <span class="actions">
-              <CommandButton v-for="c in ROW_COMMANDS" :key="c.command" :command="c.command" :label="c.label" :row="r.id" class="act" :class="{ danger: c.command === 'trash.purge' }">{{ c.label }}</CommandButton>
+              <CommandButton v-for="c in commands" :key="c.id" :command="c.id" :label="c.label" :row="r.id" class="act" :class="{ danger: c.id === 'trash.purge' }">{{ c.label }}</CommandButton>
             </span>
             <span class="when">{{ r.when }}</span>
           </div>

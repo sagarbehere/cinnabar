@@ -22,7 +22,9 @@ Read this file when a session starts. The reviewer before each push checks that 
 - **Issue:** moving the menu's CSS out of TaskList's unscoped block put its literal sizes and shadow into a new file, where they must meet every rule (§6). And the Trash's menu had its items written in the component (`ROW_COMMANDS`, labels by hand) beside the store's builder for the other two menus.
   - **Class:** none new: the rule for moved code worked, and the Trash's menu was R-26's own evidence.
   - **Guidance change:** the sizes and the shadow are role tokens with today's values (`--text-menu`, `--text-menu-key`, `--shadow-menu`; R-32 settles the scale), as the combobox did; one `menuItem` in the store builds every menu's items; signature `menu-parts` keeps the library's menu parts in `ContextMenu.vue`, its let-through lines written first from a grep. The menus' E2E tests were run with the keys dropped from `menuItem` (three fail), as a refactor's check.
-- **Commit:** this unit's commit (R-26, context menus).
+- **Issue (review F3 of `f953c3b`):** the Trash's row buttons kept their labels written in the component (`ROW_COMMANDS`) while its menu took them from the registry: one concept (a row's commands) in two places, the case R-26 was removing, left beside the fix.
+  - **Guidance change:** the store's `trashCommands` feeds both the buttons and the menu. Habit: when moving one reader of a list onto its owner, grep the component for every other reader of the same list.
+- **Commit:** this unit's commit (R-26, context menus). Review fix: the next commit.
 
 ## 2026-10-13: review F1–F3 of `acd645f` (R-25 unit 4)
 

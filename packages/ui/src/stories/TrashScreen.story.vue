@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import TrashScreen, { type TrashRow } from '../components/TrashScreen.vue';
+import type { MenuItem } from '../logic/menu';
 import ThemePair from './ThemePair.vue';
+
+// [UI-63] A row's commands, as the store builds them from the registry.
+const commands: MenuItem[] = [{ id: 'trash.restore', label: 'Restore', keys: 'R' }, { id: 'trash.purge', label: 'Delete forever', keys: '⌫' }];
 
 const rows: TrashRow[] = [
   { id: 'a', title: 'Plan trip to Lisbon', subtasks: 4, when: 'Today 14:05' },
@@ -13,10 +17,10 @@ const rows: TrashRow[] = [
 <template>
   <Story title="TrashScreen" group="list">
     <Variant title="with a selected row">
-      <ThemePair width="760px" height="360px"><TrashScreen :rows="rows" selected="b" :menu="[]" /></ThemePair>
+      <ThemePair width="760px" height="360px"><TrashScreen :rows="rows" selected="b" :commands="commands" /></ThemePair>
     </Variant>
     <Variant title="empty">
-      <ThemePair width="760px" height="240px"><TrashScreen :rows="[]" :selected="null" :menu="[]" /></ThemePair>
+      <ThemePair width="760px" height="240px"><TrashScreen :rows="[]" :selected="null" :commands="commands" /></ThemePair>
     </Variant>
   </Story>
 </template>

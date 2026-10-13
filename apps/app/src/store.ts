@@ -1285,9 +1285,9 @@ export async function createAppStore(o: AppOptions) {
     state.trash.selected = moveCursor(state.trash.items.map((i) => i.id), state.trash.selected, delta);
   }
 
-  /** [UI-63] The Trash's right-click menu, for the selected row ([CMD-32]). */
-  // arch-exception(command-id-list): the menu's items, in order ([UI-63]): which commands to show, not behaviour keyed by id
-  const trashMenu = computed(() => (state.trash.selected ? ['trash.restore', 'trash.purge'].map((id) => menuItem(id)) : []));
+  /** [UI-63] A Trash row's commands, its buttons' and its right-click menu's ([CMD-32]). */
+  // arch-exception(command-id-list): the row's commands, in order ([UI-63]): which commands to show, not behaviour keyed by id
+  const trashCommands = computed(() => ['trash.restore', 'trash.purge'].map((id) => menuItem(id)));
   const trashRows = computed(() => state.trash.items.map((i) => ({ id: i.id, title: i.title, subtasks: i.subtasks, when: formatDeletedAt(i.deletedAt, state.today, o.clock.timeZone) })));
 
   /** The Trash's buttons and menu run the same commands as its keys, on the row they belong to. */
@@ -1509,7 +1509,7 @@ export async function createAppStore(o: AppOptions) {
     state: readonly(state), core, schema, view, listRows, rowData, sidebar, header, detail, registry, undo, run, on, runKey, takesKey: (keys: string) => takesKeyOn(registry, state.screen, keys, () => context(now())), idle, loadRows, select, openRow,
     selectView, saveRowEdit, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews, weekStart: weekStartNow, viewActions, tagActions, quick, countText, bulk, entry, entryRow, quickEntry, onPick, runControl, isEditing, focusMoved: syncLingerTimers, toastHold: toasts.hold, platform: o.platform,
     // R-19: `state` is read-only outside the store; UI state changes through these and commands. The editors' own objects (core's types) come apart from it.
-    cursorShown: (on: boolean) => void (state.showCursor = on), endRename: () => void (state.editingId = null), closePicker: () => void (state.picker = null), editorSession: computed(() => state.editor?.session), editOwn: computed(() => state.editOwn), justShifted, answerAsk, viewNotice, openViewEditor, editorChange, openFromSidebar, editorLeave, saveView, closeScreen, openSettings, openTrash, openHelp, trashRows, trashMenu, trashActions, settingsSection, settingsActions,
+    cursorShown: (on: boolean) => void (state.showCursor = on), endRename: () => void (state.editingId = null), closePicker: () => void (state.picker = null), editorSession: computed(() => state.editor?.session), editOwn: computed(() => state.editOwn), justShifted, answerAsk, viewNotice, openViewEditor, editorChange, openFromSidebar, editorLeave, saveView, closeScreen, openSettings, openTrash, openHelp, trashRows, trashCommands, trashActions, settingsSection, settingsActions,
     themePreference: computed(() => o.theme.preference), // [UI-22] read from its host, never copied (R-11)
     selectedPropertyKey: computed(() => selectedKey(schema.value, state.settings.selectedProperty)),
     // Clicks in Settings' lists are queued (ADR 055): a pending rename's or delete's follow-up can't override them.
