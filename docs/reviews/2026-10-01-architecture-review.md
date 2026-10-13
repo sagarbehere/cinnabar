@@ -858,6 +858,7 @@ Severity: **structural** = will spread or block Phase 4; **debt**; **minor**.
 - **Tests:**
   - an E2E test that every context menu shows registry keys;
   - stories for the open menus.
+- **Status:** in part, 2026-10-13. **The combobox, first piece** (ADR 100, which needs it for the view editor's "+ Add"): `Combobox.vue` is the one combobox (Reka), what it lists in `pickerList`/`pickerGroups` (`packages/ui/src/logic/picker.ts`, `picker.test.ts`); `PickerDialog.vue` is the combobox in a modal; its story `Combobox.story.vue`. **Left:** the entry row's completion list (`EntryField.vue`, anchored to the caret) onto it; context menus; `ConfirmButton`; the inline `alertdialog`; `Switch.vue` and the settings lists.
 
 #### R-27 Four list cursors with duplicated movement and four different "selected item went away" rules
 - **Severity:** debt.

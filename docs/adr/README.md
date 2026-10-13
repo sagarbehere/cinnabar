@@ -101,6 +101,7 @@
 | [097](097-tests-type-checked-and-linted.md) | Every test file is type-checked, and no test leaves a promise floating | accepted |
 | [098](098-a-view-that-needs-repair-shows-its-problem.md) | A view that needs repair shows its problem, and opens in the editor to be fixed | accepted |
 | [099](099-the-view-editor-owns-its-draft.md) | The view editor's draft lives in one state module (R-11 d) | accepted |
+| [100](100-a-view-shows-default-or-chosen-chips.md) | A view shows the default chips or its own (R-11 e) | accepted |
 
 ## Rules
 

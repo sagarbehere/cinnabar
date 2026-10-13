@@ -17,6 +17,14 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-13: R-26's combobox, a story with two focused comboboxes
+
+- **Issue:** the new `Combobox.story.vue` first drew each variant in both themes side by side (`ThemePair`), as most stories do. The snapshot showed the highlight in one theme only, and the "nothing matches" variant showed the full list: two comboboxes on one page both take the focus on mounting, and the one that loses it empties its text (Reka resets the search on blur). Seen in the first snapshots, before any commit.
+  - **Class:** a story whose component takes the focus, drawn twice on one page; its snapshot depends on which copy won.
+  - **Guidance change:** the story draws one combobox per variant, one variant per theme, as `PickerDialog.story.vue` already did (with a comment saying why). Habit: a component that focuses itself (`auto-focus`, a dialog) gets one variant per theme, never `ThemePair`. Searched, every `ThemePair` story of a component that focuses itself: `ViewEditor.story.vue` focuses the name field on mount (`ViewEditor.vue`'s `onMounted`), so the light copy loses the focus to the dark one, which mounts last; its snapshots have been stable because the order is fixed and losing the focus changes nothing there, so it stays, now known. `EntryField.story.vue`'s field focuses only when a caller asks (`caretToEnd`, `focus()`), not on mount.
+- **Also:** `arch:check` fired on the moved code: a `void nextTick(…)` (no-floating-promises) and five literal font sizes, both already baseline debt in `PickerDialog.vue`. R-11 (d)'s class (4) again, caught this time by running `arch:check` before `verify:fast` (that entry's habit). Fixed, not excepted: the refocus is awaited, and the sizes are four role tokens in `tokens.css` with today's values (R-32's step 1; the scale itself stays R-32's, a visual choice).
+- **Commit:** this unit's commit (R-26's combobox).
+
 ## 2026-10-13: R-11 (d), the view editor's draft in one session (ADR 099)
 
 - **Issue:** three things while finishing the stashed half of (d).

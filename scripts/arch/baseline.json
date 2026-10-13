@@ -20,7 +20,6 @@
     "packages/storage/src/evolu/node.ts": 2,
     "packages/ui/src/components/DatePicker.vue": 1,
     "packages/ui/src/components/EntryField.vue": 4,
-    "packages/ui/src/components/PickerDialog.vue": 1,
     "packages/ui/src/components/QuickFilterBar.vue": 1,
     "packages/ui/src/components/TagSettings.vue": 1,
     "packages/ui/src/components/ViewSettings.vue": 1
@@ -120,7 +119,7 @@
     "packages/ui/src/components/HelpPage.vue": 5,
     "packages/ui/src/components/HelpPane.vue": 3,
     "packages/ui/src/components/HelpScreen.vue": 3,
-    "packages/ui/src/components/PickerDialog.vue": 7,
+    "packages/ui/src/components/PickerDialog.vue": 2,
     "packages/ui/src/components/PropertyEditor.vue": 3,
     "packages/ui/src/components/PropertySettings.vue": 17,
     "packages/ui/src/components/QuickFilterBar.vue": 3,
@@ -158,7 +157,7 @@
     "packages/ui/src/components/TaskList.vue": 1
   },
   "tests/e2e-only-spec-id": {
-    "docs/spec/commands.md": 3,
+    "docs/spec/commands.md": 2,
     "docs/spec/properties.md": 2,
     "docs/spec/ui.md": 19
   },

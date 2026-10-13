@@ -1,15 +1,12 @@
 <script setup lang="ts">
-// A keyboard-first picker ([CMD-13]): a modal combobox. Type to filter, ↑/↓ to move, Enter to
-// pick, Esc to close. The date, tag, move and property pickers and the command palette use it.
-import {
-  ComboboxContent, ComboboxEmpty, ComboboxGroup, ComboboxInput, ComboboxItem, ComboboxLabel, ComboboxRoot, ComboboxViewport,
-  DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle, VisuallyHidden,
-} from 'reka-ui';
+// A keyboard-first picker ([CMD-13]): the shared combobox in a modal dialog. Esc closes it. The date,
+// tag, move and property pickers and the command palette use it.
+import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle, VisuallyHidden } from 'reka-ui';
 import { isIsoDate } from '@cinnabar/filter';
 import type { PickerItem } from '../logic/picker';
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
+import Combobox from './Combobox.vue';
 import DatePicker from './DatePicker.vue';
-import Icon from './Icon.vue';
 
 const props = withDefaults(
   defineProps<{
@@ -38,61 +35,14 @@ const open = ref(true);
 watch(open, (o) => {
   if (!o) emit('close');
 });
-
-const normalize = (s: string) => s.toLowerCase();
-const shown = computed(() => {
-  if (props.search) return props.search(query.value).slice(0, props.limit);
-  const q = normalize(query.value.trim());
-  const matches = q ? props.items.filter((i) => normalize(i.label).includes(q) || normalize(i.hint ?? '').includes(q)) : props.items.filter((i) => !i.searchOnly);
-  const perGroup = new Map<string, number>();
-  return [...props.extra(query.value), ...matches].filter((i) => {
-    const n = (perGroup.get(i.group ?? '') ?? 0) + 1;
-    perGroup.set(i.group ?? '', n);
-    return n <= props.limit;
-  });
-});
 // The date typed in the box, if it parses: the calendar shows it.
 const suggested = computed(() => (query.value.trim() ? (props.extra(query.value).find((i) => isIsoDate(i.value))?.value ?? null) : null));
-const groups = computed(() => {
-  const out: { name: string; items: PickerItem[] }[] = [];
-  for (const item of shown.value) {
-    const name = item.group ?? '';
-    const g = out.find((x) => x.name === name);
-    if (g) g.items.push(item);
-    else out.push({ name, items: [item] });
-  }
-  return out;
-});
 
-// Enter always picks the top match: re-highlight the first item whenever the list changes, and
-// again a frame later, since under load the items may register after the first attempt.
-const root = ref<{ highlightFirstItem?: () => void }>();
-const highlightFirst = () => root.value?.highlightFirstItem?.();
-watch(shown, () => nextTick(() => {
-  highlightFirst();
-  requestAnimationFrame(highlightFirst);
-}), { immediate: true, flush: 'post' });
-
-/** [CMD-13] Enter with nothing highlighted (typed faster than the list updated) picks the top match. */
-function onEnter(e: KeyboardEvent) {
-  const dialog = (e.target as HTMLElement).closest('.pk-dialog');
-  const top = shown.value[0];
-  if (!top || top.disabled || dialog?.querySelector('.pk-item[data-highlighted]')) return;
-  e.preventDefault();
-  onPick(top.value);
-}
-
-const onPick = (value: unknown) => {
-  if (typeof value !== 'string' || !value) return;
+function onPick(value: string) {
   emit('pick', value);
-  if (!props.multi) {
-    open.value = false;
-    return;
-  }
-  query.value = '';
-  // A click leaves focus on the option, where the combobox swallows Esc: go back to the text box.
-  void nextTick(() => document.querySelector<HTMLInputElement>('.pk-dialog .pk-input')?.focus());
-};
+  if (!props.multi) open.value = false;
+}
+const combobox = ref<{ pick: (value: unknown) => void }>();
 </script>
 
 <template>
@@ -101,43 +51,28 @@ const onPick = (value: unknown) => {
       <DialogOverlay class="pk-overlay" />
       <DialogContent class="pk-dialog" :aria-describedby="undefined">
         <VisuallyHidden><DialogTitle>{{ title }}</DialogTitle><DialogDescription>{{ placeholder }}</DialogDescription></VisuallyHidden>
-        <ComboboxRoot ref="root" :open="true" :ignore-filter="true" :reset-search-term-on-select="false" :model-value="null" @update:model-value="onPick">
-          <div class="pk-input-row">
-            <Icon name="search" :size="15" />
-            <!-- The combobox swallows Escape (it would close its list), so close the picker here. -->
-            <ComboboxInput
-              v-model="query"
-              class="pk-input"
-              :placeholder="placeholder"
-              auto-focus
-              :aria-label="title"
-              @keydown.escape.prevent.stop="open = false"
-              @keydown.enter="onEnter"
-            />
-          </div>
-          <ComboboxContent class="pk-content" :dismissable="false">
-            <ComboboxViewport class="pk-viewport">
-              <ComboboxEmpty class="pk-empty">No matches</ComboboxEmpty>
-              <ComboboxGroup v-for="g in groups" :key="g.name">
-                <ComboboxLabel v-if="g.name" class="pk-group">{{ g.name }}</ComboboxLabel>
-                <ComboboxItem v-for="item in g.items" :key="item.value" :value="item.value" :disabled="item.disabled === true" class="pk-item" :class="{ disabled: item.disabled }">
-                  <span class="pk-check" :class="{ on: item.checked }"><Icon v-if="item.checked" name="tick" :size="12" :stroke="3" /></span>
-                  <span class="pk-label">{{ item.label }}</span>
-                  <span v-if="item.hint" class="pk-hint">{{ item.hint }}</span>
-                </ComboboxItem>
-              </ComboboxGroup>
-            </ComboboxViewport>
-          </ComboboxContent>
-          <!-- Inside the root: the open combobox hides everything outside it from screen readers. -->
+        <Combobox
+          ref="combobox"
+          v-model:query="query"
+          :label="title"
+          :placeholder="placeholder"
+          :items="items"
+          :extra="extra"
+          :search="search"
+          :multi="multi"
+          :limit="limit"
+          @pick="onPick"
+          @escape="open = false"
+        >
           <DatePicker
             v-if="calendar"
             :value="calendar.value"
             :today="calendar.today"
             :week-start="calendar.weekStart"
             :suggested="suggested"
-            @pick="onPick"
+            @pick="(v: string) => combobox?.pick(v)"
           />
-        </ComboboxRoot>
+        </Combobox>
       </DialogContent>
     </DialogPortal>
   </DialogRoot>
@@ -166,84 +101,5 @@ const onPick = (value: unknown) => {
   box-shadow: 0 16px 48px var(--line);
   z-index: 41;
   overflow: hidden;
-}
-
-.pk-input-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 16px;
-  border-bottom: 1px solid var(--line);
-  color: var(--mute);
-}
-
-.pk-input {
-  flex: 1;
-  height: 48px;
-  border: 0;
-  outline: none;
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  font-size: 15px;
-}
-
-.pk-viewport {
-  max-height: 52vh;
-  overflow-y: auto;
-  padding: 6px;
-}
-
-.pk-group {
-  padding: 10px 10px 4px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--mute);
-}
-
-.pk-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 36px;
-  padding: 0 10px;
-  border-radius: var(--radius-control);
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.pk-item[data-highlighted] {
-  background: var(--row-sel);
-}
-
-.pk-item.disabled {
-  color: var(--red);
-  cursor: default;
-}
-
-.pk-check {
-  width: 14px;
-  display: flex;
-  color: var(--acc);
-}
-
-.pk-label {
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.pk-hint {
-  font-size: 12px;
-  color: var(--mute);
-}
-
-.pk-empty {
-  padding: 16px 10px;
-  color: var(--mute);
-  font-size: 14px;
 }
 </style>
