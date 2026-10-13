@@ -785,6 +785,7 @@ Severity: **structural** = will spread or block Phase 4; **debt**; **minor**.
   - a spec-check git failure is reported, not treated as an empty diff.
 
 #### R-25 Six keyboard-handling mechanisms, and key text that bypasses the registry
+- **Status:** ADR 102 accepted 2026-10-13 (owner: 3A, 6A, 7, and decisions 1, 2, 4, 5 as written); not built. Its four units are in the ADR's "Order of work"; the shortcut sheet's render goes to the owner before unit 4.
 - **Severity:** debt. The hint part breaks [UI-61].
 - **Evidence: handlers**
   1. **Registry dispatch** in `App.vue:29-54`, behind a chain of ownership guards (`:31-48`).
@@ -862,6 +863,7 @@ Severity: **structural** = will spread or block Phase 4; **debt**; **minor**.
 - **Status:** in part, 2026-10-13. **The combobox, first piece** (ADR 100, which needs it for the view editor's "+ Add"): `Combobox.vue` is the one combobox (Reka), what it lists in `pickerList`/`pickerGroups` (`packages/ui/src/logic/picker.ts`, `picker.test.ts`); `PickerDialog.vue` is the combobox in a modal; its story `Combobox.story.vue`. **Left:** the entry row's completion list (`EntryField.vue`, anchored to the caret) onto it; context menus; `ConfirmButton`; the inline `alertdialog`; `Switch.vue` and the settings lists.
 
 #### R-27 Four list cursors with duplicated movement and four different "selected item went away" rules
+- **Status:** done, 2026-10-13 (ADR 068 decisions 6–7, with two readings the owner settled; `76150c7`, `9bcada4`): `packages/ui/src/logic/list-cursor.ts` (`moveCursor`, `successor`, `reconcile`, `reconcileOrFirst`, `listCursor`, `extendRange`, `followRows` moved in) used by the task list, the Trash and Settings → Views, Tags and Properties; `SettingsList.vue` the one Settings list (↑ ↓ run `selection.up`/`selection.down` while it has focus; `J`/`K` and keys anywhere on the tab come with R-25); [UI-74]; Esc clears the anchor; N4 (no Priority pill); the stale `selectedViewId` fixed. Tests: `list-cursor.test.ts`, `escape.test.ts`, `tests/e2e/list-cursor.spec.ts`.
 - **Severity:** debt.
 - **Evidence:**
   - **The four cursors:**
