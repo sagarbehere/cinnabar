@@ -31,7 +31,7 @@ const groups = computed(() => pickerGroups(shown.value));
 
 // Enter always picks the top match: re-highlight the first item whenever the list changes, and
 // again a frame later, since under load the items may register after the first attempt.
-const root = ref<{ highlightFirstItem?: () => void }>();
+const root = ref<{ highlightFirstItem?: () => void; highlightedElement?: HTMLElement }>();
 const highlightFirst = () => root.value?.highlightFirstItem?.();
 watch(shown, () => nextTick(() => {
   highlightFirst();
@@ -42,9 +42,8 @@ const input = ref<{ $el: HTMLInputElement }>();
 /** [CMD-13] Enter with nothing highlighted (typed faster than the list updated) picks the top match. */
 async function onEnter(e: KeyboardEvent) {
   const top = shown.value[0];
-  // The root holds the text box's row and the list.
-  const list = (e.target as HTMLElement).closest('.pk-input-row')?.parentElement;
-  if (!top || top.disabled || list?.querySelector('.pk-item[data-highlighted]')) return;
+  const highlighted = root.value?.highlightedElement; // may be an item the list no longer shows
+  if (!top || top.disabled || (highlighted?.isConnected && highlighted.hasAttribute('data-highlighted'))) return;
   e.preventDefault();
   await onPick(top.value);
 }
