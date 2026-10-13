@@ -104,6 +104,7 @@
 | [100](100-a-view-shows-default-or-chosen-chips.md) | A view shows the default chips or its own (R-11 e) | accepted |
 | [101](101-one-command-per-control.md) | One command per control; commands for the theme and for closing the pane (R-19) | accepted |
 | [102](102-keyboard-scopes.md) | Keyboard scopes: one dispatcher, a stack of scopes, every key in the registry's notation (R-25) | accepted |
+| [103](103-changed-components-snapshots-rerecorded.md) | A changed component's snapshots are re-recorded and compared strictly before a commit | accepted |
 
 ## Rules
 

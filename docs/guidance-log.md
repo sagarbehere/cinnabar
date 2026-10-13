@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-13: ADR 103, a changed component's snapshots compared strictly
+
+- **Issue:** the guard the owner accepted ("refuse a commit that changes a component unless its stories' snapshots were re-recorded") couldn't be checked from the commit: re-recording a picture that didn't change writes the same bytes. Measured before building: the stale editor of R-25 unit 4 differed in 4,115 pixels by more than 64 levels, under the 0.002 share (6,451) the check allows, and anti-aliasing in 56 pixels at 16 levels. Shown to the owner with the measurement; accepted. Building it, Playwright's own comparison did the same job in the existing run; my first strict setting (`maxDiffPixelRatio: 0`) failed the anti-aliasing case too, since Playwright applies both limits: found by measuring both cases, not assumed.
+  - **Class:** a habit standing in for a check (pattern K, twice); and an option's semantics assumed from its name.
+  - **Guidance change:** ADR 103 and `strict-snapshots.ts`; pattern K's entry points to it. Habit: when a guard's limit is set, run it on a case it must catch and one it must let through before writing the number down.
+- **Commit:** this unit's commit (ADR 103).
+
 ## 2026-10-13: R-26, one context menu
 
 - **Issue:** moving the menu's CSS out of TaskList's unscoped block put its literal sizes and shadow into a new file, where they must meet every rule (§6). And the Trash's menu had its items written in the component (`ROW_COMMANDS`, labels by hand) beside the store's builder for the other two menus.
@@ -1510,5 +1517,5 @@ Most bugs found during the daily-use fixes fell into these patterns. Check new w
 - **I. One broken item stopping everything** (a view needing repair froze the list). Anything computed for all views, properties or tasks skips an item that fails. Guard: [PROP-18] test in `tests/e2e/broken-view.spec.ts`.
 - **J. Detecting a change by a value that can repeat** (two "Set do date" in a row looked like no change). Use a counter or identity. Testing lesson: **do things twice**; guard: `tests/e2e/linger-repeat.spec.ts`.
 - **Testing lessons from day 4:** after switching views, wait for the *new list* (e.g. a row that only it has, or a checked checkbox in the Logbook), not just the heading: the heading changes a moment before the list reloads. The view editor opens asynchronously (it loads sample tasks first), so wait for its field to have focus before pressing Esc. A synthetic `dblclick` fires both clicks before the list refreshes; to test "the second click lands on the row that slid up", click, wait for the row to go, then click the same spot.
-- **K. A visual snapshot that can't see a change.** `toHaveScreenshot` ignores pixels whose colour differs less than its threshold, so pale tints and faint highlights can change without failing (found 2026-10-01: the row editor's new tints passed against the old baseline). Whenever a component changes, delete all of its story PNGs (and those of stories that contain it) and run `npm run visual` to record them again, then look at the new ones.
+- **K. A visual snapshot that can't see a change.** `toHaveScreenshot` ignores pixels whose colour differs less than its threshold, so pale tints and faint highlights can change without failing (found 2026-10-01: the row editor's new tints passed against the old baseline). Whenever a component changes, delete all of its story PNGs (and those of stories that contain it) and run `npm run visual` to record them again, then look at the new ones. **Since ADR 103 (2026-10-13), `verify:fast` does the check itself:** the stories that render a changed component are compared strictly (`scripts/test-impact/strict-snapshots.ts`).
 - **WebKit stalls under heavy CPU load** (clicks time out waiting for "stable"): E2E runs with 4 workers locally. One retry classifies a failure, but a test that needed it still fails the run (ADR 048), so real races still show.

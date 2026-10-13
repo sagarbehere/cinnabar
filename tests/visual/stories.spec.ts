@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { STRICT_COMPARISON, STRICT_STORIES_ENV } from '../../scripts/test-impact/strict-snapshots';
 
 interface StoryIndex {
   stories: { id: string; title: string; variants: { id: string; title: string }[] }[];
@@ -7,6 +8,8 @@ interface StoryIndex {
 
 // The story list is read when the tests are collected, from the last Histoire build.
 const index = JSON.parse(readFileSync('.histoire/dist/histoire.json', 'utf8')) as StoryIndex;
+// ADR 103: the stories that render a component the change touches, compared strictly (verify:fast names them).
+const strict = new Set((process.env[STRICT_STORIES_ENV] ?? '').split(',').filter(Boolean));
 
 for (const story of index.stories) {
   for (const variant of story.variants) {
@@ -17,7 +20,7 @@ for (const story of index.stories) {
       await page.locator('#app > *').first().waitFor({ state: 'attached' }); // mounted (a story may have no text)
       await page.evaluate(() => document.fonts.ready);
       // No fixed wait (R-42): toHaveScreenshot takes screenshots until two in a row are the same.
-      await expect(page).toHaveScreenshot(`${variant.id}.png`, { fullPage: true });
+      await expect(page).toHaveScreenshot(`${variant.id}.png`, { fullPage: true, ...(strict.has(story.id) ? STRICT_COMPARISON : {}) });
     });
   }
 }

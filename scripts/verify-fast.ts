@@ -15,6 +15,7 @@ import { stepName } from './test-impact/analysis';
 import { browserNote, browsersFor, checkBrowsers } from './test-impact/browsers';
 import { choose } from './test-impact/choose';
 import { gather } from './test-impact/gather';
+import { STRICT_STORIES_ENV, strictStories } from './test-impact/strict-snapshots';
 import { budgetScale, FAST_BUDGET_SECONDS } from './test-impact/paths';
 import { appendRun, resultsFromReport, type TestResult } from './test-impact/runlog';
 import { waitForFullRun } from './test-impact/tier-lock';
@@ -67,7 +68,10 @@ const ranVisual = failedSteps.length === 0 && choice.visual && choice.mode !== '
 if (ranVisual) {
   const dir = mkdtempSync(join(tmpdir(), 'verify-fast-visual-'));
   const json = join(dir, 'visual.json');
-  const ok = run('visual snapshots (a change the stories can see)', 'npm', ['run', '-s', 'visual'], { VISUAL_JSON: json });
+  // ADR 103: the stories that render a changed component, compared strictly.
+  const strict = strictStories(repo);
+  if (strict.length) console.log(`verify:fast: compared strictly (a component they render changed): ${strict.join(', ')}`);
+  const ok = run('visual snapshots (a change the stories can see)', 'npm', ['run', '-s', 'visual'], { VISUAL_JSON: json, [STRICT_STORIES_ENV]: strict.join(',') });
   const visual = existsSync(json) ? resultsFromReport(readFileSync(json, 'utf8'), 'tests/visual') : [];
   rmSync(dir, { recursive: true, force: true });
   if (!ok) failedSteps.push(stepName('visual', visual));

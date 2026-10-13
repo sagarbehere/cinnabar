@@ -1,0 +1,70 @@
+// ADR 103: the snapshots of the stories that render a changed component are compared strictly, so a
+// change the default comparison lets through (pattern K: a pale tint, a small control) fails
+// `verify:fast`. Which stories render a component is read from their imports.
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { git } from '../lib/git';
+
+/** The environment variable naming the strict stories (Histoire ids, comma-separated). */
+export const STRICT_STORIES_ENV = 'VISUAL_STRICT_STORIES';
+
+/**
+ * The strict comparison (measured, ADR 103): a pixel counts when its colour differs by about 16 levels
+ * or more (`threshold`), and more than 100 such pixels fail (Playwright applies this and the config's
+ * share of the picture, `maxDiffPixelRatio`, together, so the smaller limit binds).
+ */
+export const STRICT_COMPARISON = { threshold: 0.06, maxDiffPixels: 100 } as const;
+
+/** The `.vue` files a file imports by a relative path, as paths from the repo root. */
+export function vueImports(path: string, text: string): string[] {
+  const dir = path.slice(0, path.lastIndexOf('/'));
+  return [...text.matchAll(/from\s+['"](\.{1,2}\/[^'"]+\.vue)['"]/g)].map((m) => normalize(`${dir}/${m[1]}`));
+}
+
+function normalize(path: string): string {
+  const parts: string[] = [];
+  for (const p of path.split('/')) {
+    if (p === '..') parts.pop();
+    else if (p !== '.') parts.push(p);
+  }
+  return parts.join('/');
+}
+
+/**
+ * The stories (by file) that render any of `changed`: those that import one, directly or through the
+ * components they import. `files` maps every story and component path to its text.
+ */
+export function storiesRendering(changed: readonly string[], files: ReadonlyMap<string, string>): string[] {
+  const renders = new Map<string, Set<string>>();
+  const closure = (path: string, seen = new Set<string>()): Set<string> => {
+    if (seen.has(path)) return seen;
+    seen.add(path);
+    for (const dep of vueImports(path, files.get(path) ?? '')) closure(dep, seen);
+    return seen;
+  };
+  for (const path of files.keys()) if (path.endsWith('.story.vue')) renders.set(path, closure(path));
+  return [...renders].filter(([, all]) => changed.some((c) => all.has(c))).map(([story]) => story).sort();
+}
+
+/** A story file's Histoire id: `packages/ui/src/stories/ViewEditor.story.vue` → `src-stories-vieweditor-story-vue`. */
+export function storyId(path: string): string {
+  return path.replace(/^packages\/ui\//, '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+}
+
+const COMPONENTS = 'packages/ui/src/components';
+const STORIES = 'packages/ui/src/stories';
+
+/** The components changed in the working tree against HEAD, new ones included. */
+export const changedComponents = (paths: readonly string[]): string[] => paths.filter((p) => p.startsWith(`${COMPONENTS}/`) && p.endsWith('.vue'));
+
+/** ADR 103: the Histoire ids of the stories to compare strictly for the working tree in `repo`. */
+export function strictStories(repo: string): string[] {
+  const paths = [...git(['diff', '--name-only', 'HEAD'], { cwd: repo }).split('\n'), ...git(['ls-files', '--others', '--exclude-standard'], { cwd: repo }).split('\n')];
+  const changed = changedComponents(paths.filter(Boolean));
+  if (!changed.length) return [];
+  const files = new Map<string, string>();
+  for (const dir of [COMPONENTS, STORIES]) {
+    for (const name of readdirSync(join(repo, dir))) if (name.endsWith('.vue')) files.set(`${dir}/${name}`, readFileSync(join(repo, dir, name), 'utf8'));
+  }
+  return storiesRendering(changed, files).map(storyId);
+}
