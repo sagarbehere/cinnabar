@@ -2,9 +2,9 @@
 // that shows tags opens and reloaded by the refresh only while one is open (ADR 057; `tagUsage` is
 // too costly for every refresh). Settings → Tags adds the selected tag, the views that mention it, and
 // what its clicks and buttons run.
-import { tagUsage, viewsMentioningTag, type CoreContext, type TagUsage } from '@cinnabar/core';
+import { tagUsage, viewsMentioningTag, type TagUsage } from '@cinnabar/core';
 import { normalizeTag } from '@cinnabar/filter';
-import type { CommandJob } from './runner';
+import type { SectionDeps } from './runner';
 
 /** What tells whether tags are shown: the entry row, the row editor, a picker, the open screen. */
 export interface TagsShownState {
@@ -21,12 +21,8 @@ interface TagListState extends TagsShownState {
 }
 
 /** What the tag list reads from the store, and the entry points Settings → Tags runs through (ADR 053). */
-interface TagListDeps {
-  core: CoreContext;
+interface TagListDeps extends SectionDeps {
   state: TagListState;
-  post: (job: () => unknown, name?: string) => void;
-  run: (id: string, args?: unknown) => Promise<void>;
-  runThen: (id: string, args: unknown, o: Omit<CommandJob, 'run' | 'problem'>) => Promise<void>;
 }
 
 const tagsScreen = (s: TagsShownState) => s.screen === 'settings' && s.settings.section === 'tags';
@@ -37,19 +33,23 @@ export const showsTags = (s: TagsShownState) =>
 
 export function tagList(d: TagListDeps) {
   const s = d.state.settings;
-  /** [UI-65] Settles Settings → Tags on the tag list: the selected tag stays selected while it exists, else the first. */
+  /** [UI-74] The selected tag: kept while it exists, else the one that took its place. */
+  const cursor = d.listCursor({ items: () => d.state.tags.map((t) => t.tag), selected: () => s.selectedTag, choose: (tag) => Object.assign(s, { selectedTag: tag, tagError: null }) });
+  /** [UI-65] Settles Settings → Tags on the tag list, and loads the views that mention the selected tag. */
   async function settle() {
-    const tags = d.state.tags;
-    const selected = tags.find((t) => t.tag === s.selectedTag)?.tag ?? tags[0]?.tag ?? null;
-    const views = selected ? (await viewsMentioningTag(d.core, selected)).map((v) => v.name) : [];
-    if (selected !== s.selectedTag) s.tagError = null;
-    Object.assign(s, { selectedTag: selected, tagViews: views });
+    await cursor.settle();
+    s.tagViews = s.selectedTag ? (await viewsMentioningTag(d.core, s.selectedTag)).map((v) => v.name) : [];
   }
 
   /** Loads the one list (every tag some task outside the Trash has, with its counts). */
   async function load() {
     d.state.tags = await tagUsage(d.core);
     if (tagsScreen(d.state)) await settle();
+  }
+
+  /** [UI-65] [UI-74] ↑ ↓ (`selection.up`, `selection.down`). */
+  async function move(delta: number) {
+    if (await cursor.move(delta)) await settle();
   }
 
   const actions = {
@@ -67,5 +67,5 @@ export function tagList(d: TagListDeps) {
     remove: (tag: string) => d.runThen('tag.delete', { tag }, {}),
     show: (tag: string) => d.run('tag.show', { tag }),
   };
-  return { load, actions };
+  return { load, move, actions };
 }

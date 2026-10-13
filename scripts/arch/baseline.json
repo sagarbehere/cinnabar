@@ -20,9 +20,7 @@
     "packages/storage/src/evolu/node.ts": 2,
     "packages/ui/src/components/DatePicker.vue": 1,
     "packages/ui/src/components/EntryField.vue": 4,
-    "packages/ui/src/components/QuickFilterBar.vue": 1,
-    "packages/ui/src/components/TagSettings.vue": 1,
-    "packages/ui/src/components/ViewSettings.vue": 1
+    "packages/ui/src/components/QuickFilterBar.vue": 1
   },
   "eslint/complexity": {
     "apps/app/src/App.vue": 4,
@@ -48,12 +46,12 @@
     "packages/storage/src/evolu/sql-parts.ts": 1
   },
   "eslint/max-lines": {
-    "apps/app/src/store.ts": 806,
+    "apps/app/src/store.ts": 797,
     "packages/ui/src/components/TaskList.vue": 35,
     "packages/ui/src/components/ViewEditor.vue": 220
   },
   "eslint/max-lines-per-function": {
-    "apps/app/src/store.ts": 1119,
+    "apps/app/src/store.ts": 1110,
     "packages/core/src/commands/defaults.ts": 261,
     "packages/core/src/quick-entry.ts": 142,
     "packages/filter/src/compile.ts": 6,
@@ -117,7 +115,7 @@
     "packages/ui/src/components/HelpPane.vue": 3,
     "packages/ui/src/components/HelpScreen.vue": 3,
     "packages/ui/src/components/PickerDialog.vue": 2,
-    "packages/ui/src/components/PropertyEditor.vue": 3,
+    "packages/ui/src/components/PropertyEditor.vue": 1,
     "packages/ui/src/components/PropertySettings.vue": 17,
     "packages/ui/src/components/QuickFilterBar.vue": 3,
     "packages/ui/src/components/SettingsScreen.vue": 4,
@@ -155,7 +153,7 @@
   },
   "tests/e2e-only-spec-id": {
     "docs/spec/commands.md": 2,
-    "docs/spec/properties.md": 2,
+    "docs/spec/properties.md": 1,
     "docs/spec/ui.md": 19
   },
   "unused/dependencies": {

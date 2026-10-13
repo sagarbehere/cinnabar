@@ -51,6 +51,8 @@ const emit = defineEmits<{
   'view-delete': [id: string];
   'restore-builtins': [];
   'view-select': [id: string];
+  /** [UI-74] ↑ ↓ in the Views or Tags list. */
+  'list-move': [delta: number];
   'view-new': [];
   'tag-select': [tag: string];
   'tag-rename': [from: string, to: string, merge: boolean];
@@ -145,7 +147,7 @@ function resetName(e: KeyboardEvent) {
       <ViewSettings
         v-else-if="section === 'views'"
         :views="views ?? []" :selected-id="selectedViewId ?? null"
-        @select="(id) => emit('view-select', id)" @new="emit('view-new')" @edit="(id) => emit('view-edit', id)"
+        @select="(id) => emit('view-select', id)" @move="(d) => emit('list-move', d)" @new="emit('view-new')" @edit="(id) => emit('view-edit', id)"
         @pin="(id, on) => emit('view-pin', id, on)" @reset="(id) => emit('view-reset', id)" @delete="(id) => emit('view-delete', id)"
         @restore="emit('restore-builtins')"
       />
@@ -153,7 +155,7 @@ function resetName(e: KeyboardEvent) {
       <TagSettings
         v-else-if="section === 'tags'"
         :tags="tags ?? []" :selected="selectedTag ?? null" :views="tagViews ?? []" :error="tagError ?? null"
-        @select="(t) => emit('tag-select', t)" @rename="(f, t, m) => emit('tag-rename', f, t, m)" @delete="(t) => emit('tag-delete', t)" @show="(t) => emit('tag-show', t)"
+        @select="(t) => emit('tag-select', t)" @move="(d) => emit('list-move', d)" @rename="(f, t, m) => emit('tag-rename', f, t, m)" @delete="(t) => emit('tag-delete', t)" @show="(t) => emit('tag-show', t)"
       />
 
       <div v-else-if="section === 'data'" class="panel">

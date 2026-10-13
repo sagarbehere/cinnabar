@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { closeInnermost, runsAtItsTurn, type EscState, type KeyTurnState } from './escape';
 
-const open = (): EscState => ({ screen: 'list', ask: { tasks: 1 }, picker: { kind: 'tags' }, editingId: 'a', entry: { parent: null }, detailOpen: true, helpPane: 'syntax', selection: ['a'] });
+const open = (): EscState => ({ screen: 'list', ask: { tasks: 1 }, picker: { kind: 'tags' }, editingId: 'a', entry: { parent: null }, detailOpen: true, helpPane: 'syntax', selection: ['a'], anchor: 'a' });
 
 describe('what Esc closes ([CMD-28])', () => {
-  it('[CMD-28] the innermost thing first, one per Esc: the question, a picker, the row editor, the entry row, the pane, Help’s pane, then the selection', () => {
+  it('[CMD-28] [UI-74] the innermost thing first, one per Esc: the question, a picker, the row editor, the entry row, the pane, Help’s pane, then the selection and where an extension starts', () => {
     const s = open();
     const closed: string[] = [];
     const snapshot = () => JSON.stringify(s);
@@ -13,7 +13,7 @@ describe('what Esc closes ([CMD-28])', () => {
       closeInnermost(s, () => closed.push('screen'));
       expect(snapshot()).not.toBe(before);
     }
-    expect(s).toEqual({ screen: 'list', ask: null, picker: null, editingId: null, entry: null, detailOpen: false, helpPane: null, selection: [] });
+    expect(s).toEqual({ screen: 'list', ask: null, picker: null, editingId: null, entry: null, detailOpen: false, helpPane: null, selection: [], anchor: null });
     expect(closed).toEqual([]);
   });
 

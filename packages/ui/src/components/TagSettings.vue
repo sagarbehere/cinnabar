@@ -3,8 +3,9 @@
 // ([UI-58]). Rename (into an existing tag: merge), delete, and show its tasks (ADR 038).
 import { deleteTagTitle, tagUsageText } from '@cinnabar/core';
 import { normalizeTag } from '@cinnabar/filter';
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import Icon from './Icon.vue';
+import SettingsList from './SettingsList.vue';
 
 /** One tag: how many tasks outside the Trash have it, and how many of those are done. */
 export interface SettingsTag {
@@ -23,13 +24,15 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   select: [tag: string];
+  /** [UI-74] ↑ ↓ in the list. */
+  move: [delta: number];
   /** `merge`: the button said "Merge into", so merging is what was chosen (ADR 077, R10). */
   rename: [from: string, to: string, merge: boolean];
   delete: [tag: string];
   show: [tag: string];
 }>();
 
-const current = computed(() => props.tags.find((t) => t.tag === props.selected) ?? props.tags[0] ?? null);
+const current = computed(() => props.tags.find((t) => t.tag === props.selected) ?? null); // [UI-74] the app keeps it on the list
 
 // The rename field starts with the name; choosing another tag resets it, and forgets a pending delete.
 const draft = ref('');
@@ -45,24 +48,11 @@ const canRename = computed(() => target.value !== '' && target.value !== current
 function rename() {
   if (current.value && canRename.value) emit('rename', current.value.tag, draft.value, mergesInto.value !== null);
 }
-
-const list = ref<HTMLElement>();
-/** `↑ ↓` move through the list; focus follows, so the keys keep working. */
-function onKey(e: KeyboardEvent) {
-  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-  e.preventDefault();
-  const tags = props.tags.map((t) => t.tag);
-  const i = current.value ? tags.indexOf(current.value.tag) : -1;
-  const next = tags[Math.max(0, Math.min(tags.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))];
-  if (next === undefined) return;
-  emit('select', next);
-  void nextTick(() => list.value?.querySelector<HTMLElement>(`[data-tag="${CSS.escape(next)}"]`)?.focus());
-}
 </script>
 
 <template>
   <div class="settings-tags">
-    <nav ref="list" class="list" aria-label="Tags" @keydown="onKey">
+    <SettingsList class="list" label="Tags" :selected="current?.tag ?? null" @move="(d) => emit('move', d)">
       <p v-if="!tags.length" class="empty">No tags yet. Select a task and press # to add one.</p>
       <button
         v-for="t in tags" :key="t.tag" type="button" class="item" :class="{ active: t.tag === current?.tag }" :data-tag="t.tag"
@@ -71,7 +61,7 @@ function onKey(e: KeyboardEvent) {
         <span class="name">#{{ t.tag }}</span>
         <span class="count">{{ t.tasks }}</span>
       </button>
-    </nav>
+    </SettingsList>
 
     <section v-if="current" class="panel" aria-label="Tag">
       <div class="eyebrow">Tag</div>

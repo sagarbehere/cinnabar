@@ -17,6 +17,18 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-13: R-27, one list cursor (ADR 068 decisions 6–7)
+
+- **Issue:** four things while building it.
+  - ADR 068 decision 7 says "Opening a list selects its first item", but Q16, which it summarises, says that case is "kept as it is": the task list and the Trash open with nothing selected. Read literally, the ADR would have changed both. Asked; the owner kept today's behaviour, and ADR 068 records it under "Clarified when built".
+  - Decision 6 says Settings' ↑ ↓ go "through the `selection.up`/`selection.down` commands", but App.vue sends no registry key to Settings (they "handle their own keys"), and letting them through would bring ⌘K, Esc and ? along: a keyboard-scope rule, R-25's question. Found only when wiring it. Asked; ↑ ↓ run the commands while a Settings list has focus, `J`/`K` wait for R-25.
+  - R-27's evidence named "Esc clears the selection but not the anchor". Reproduced before fixing (Esc after two ⇧↓, then ⇧↓, gave four selected, not one); `closeInnermost` now clears both, tested in `escape.test.ts` and `list-cursor.spec.ts`. Searched the class (a reset that clears part of a coupled set): `selectView` and `followList` clear selection, cursor and anchor together; `selectAll` and a drag replace the selection without clearing it, and an anchor that isn't listed any more gives way to the row moved to (`extendRange`), so neither brings back a cleared selection.
+  - Pattern K again: removing the Priority pill passed all 88 visual snapshots against the old ones. The changed components' snapshots were deleted and re-recorded, as K says; one re-recorded Settings snapshot differed only by rendering noise and was restored.
+  - Two tests encoded the old rules: `settings.spec.ts:42` (a property deleted elsewhere selected the first; now the next) and `settings-views.spec.ts:26`. The second showed a difference the component's fallback hid: Views never stored the first view it showed, so a first view picked automatically didn't stick, while Tags and Properties stored theirs. Now all three store it, and a list reopened after you made a new view keeps the one selected before. Both tests now say what [UI-74] says; the difference is reported to the owner.
+  - **Class:** (1) and (2) an ADR's decision or mechanism sentence written without reading the text it summarises or the code that would carry it (R-19's class 2 again); (3) a reset that clears only part of a coupled state.
+  - **Guidance change:** `docs/architecture.md` §1's "List selection" row and §3's "Track a selection in a list" name `list-cursor.ts` and `SettingsList.vue`, and refuse a component that falls back to its own selection. For (1) and (2), none beyond what exists: the rule "before writing what a change leaves open or closed, read the spec rules of each thing it touches" applies when an ADR is written; this ADR predates it. When building from an older ADR, read the decision file's text it cites, and the code path, before trusting a mechanism sentence.
+- **Commit:** this unit's commit (R-27).
+
 ## 2026-10-13: R-19's second unit, the store's state read-only outside it
 
 - **Issue:** the signature `store-state-assignment` counted App.vue's direct writes at zero only for the spelling `store.state.x =`; `onKey` and `rename` wrote through a local `s` (`s.state.showCursor = true`, `s.state.editingId = null`), which it didn't see. R-13b's class: a guard narrower than its class.

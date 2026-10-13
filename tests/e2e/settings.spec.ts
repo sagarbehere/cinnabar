@@ -39,7 +39,7 @@ test.describe('Settings → Properties, changed on another device', () => {
     await expect(edit).toContainText('Set on 0 tasks'); // [PROP-10] neither value was a number: both set aside
   });
 
-  test('[PROP-03] [PROP-11] the selected property renamed elsewhere stays selected; deleted elsewhere, the first is selected', async ({ app: page }) => {
+  test('[PROP-03] [PROP-11] [UI-74] the selected property renamed elsewhere stays selected; deleted elsewhere, the next is selected', async ({ app: page }) => {
     await page.keyboard.press(`${mod}+,`);
     const settings = page.getByRole('region', { name: 'Settings' });
     await settings.getByRole('button', { name: 'Properties' }).click();
@@ -54,8 +54,8 @@ test.describe('Settings → Properties, changed on another device', () => {
     await expect(edit).toContainText('Set on 3 tasks');
     await syncedChange(page, { property: 'vigour', values: { isDeleted: 1 } });
     await expect(list.getByRole('button', { name: /Energy/ })).toHaveCount(0);
-    await expect(list.getByRole('button').first()).toHaveAttribute('aria-current', 'true'); // the first property
-    await expect(heading).not.toHaveText('Energy');
+    await expect(list.getByRole('button', { name: /Estimate/ })).toHaveAttribute('aria-current', 'true'); // the one after it
+    await expect(heading).toHaveText('Estimate');
   });
 });
 

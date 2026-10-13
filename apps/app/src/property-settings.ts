@@ -2,9 +2,9 @@
 // type-change question ([PROP-09]) and a key takeover's question ([PROP-24]), and what its fields and
 // buttons run. The refresh reloads what it shows while it's open (ADR 057, R-11). The selection is the
 // property's id (§4 rule 5), so a rename, here or on another device, keeps it.
-import { allProperties, newPropertyNames, previewTypeChange, propertyUsage, type CoreContext, type PropertyDef, type Schema } from '@cinnabar/core';
+import { allProperties, newPropertyNames, previewTypeChange, propertyUsage, type PropertyDef, type Schema } from '@cinnabar/core';
 import type { PropertyUsageInfo, TypePreview } from '@cinnabar/ui';
-import type { CommandJob } from './runner';
+import type { SectionDeps } from './runner';
 
 interface PropertySettingsState {
   /** The selected property's id. */
@@ -16,13 +16,9 @@ interface PropertySettingsState {
 }
 
 /** What Settings → Properties reads from the store, and the entry points it runs through (ADR 053). */
-interface PropertySettingsDeps {
-  core: CoreContext;
+interface PropertySettingsDeps extends SectionDeps {
   settings: PropertySettingsState;
   schema: () => Schema | null;
-  post: (job: () => unknown, name?: string) => void;
-  run: (id: string, args?: unknown) => Promise<void>;
-  runThen: (id: string, args: unknown, o: Omit<CommandJob, 'run' | 'problem'>) => Promise<void>;
 }
 
 type PropertyEdit = { name?: string; options?: { id?: string; label: string; color?: string }[]; showAsChip?: boolean };
@@ -45,24 +41,30 @@ export function propertySettings(d: PropertySettingsDeps) {
     s.usage = await usageOf(schema, key);
   }
 
-  /** Selects this property, else the first (none: nothing). */
-  async function selectOrFirst(key: string | null) {
-    const schema = d.schema();
-    const all = schema ? allProperties(schema) : [];
-    const next = key && all.some((p) => p.key === key) ? key : (all[0]?.key ?? null);
-    s.selectedProperty = null;
-    if (next) await select(next);
-  }
+  /** [PROP-19] [UI-74] The selected property, by id: your properties only (built-in fields aren't selectable). */
+  const cursor = d.listCursor({
+    items: () => {
+      const schema = d.schema();
+      return schema ? allProperties(schema).map((p) => p.id) : [];
+    },
+    selected: () => s.selectedProperty,
+    choose: async (id) => {
+      const key = selectedKey(d.schema(), id);
+      if (key) await select(key);
+      else Object.assign(s, { selectedProperty: null, usage: null, preview: null });
+    },
+  });
 
   /**
-   * R-11 What the panel shows, again, as a step of the refresh (ADR 057): the selected property's usage
-   * and an open type-change question; a selected property deleted, here or elsewhere, gives way to the first.
+   * R-11 What the panel shows, again, as a step of the refresh (ADR 057) and when the tab opens: the
+   * selected property ([UI-74]: a deleted one, here or elsewhere, gives way to the one that took its
+   * place), its usage and an open type-change question.
    */
   async function reload() {
     const schema = d.schema();
-    if (!schema || !s.selectedProperty) return;
+    if (!schema || (await cursor.settle())) return; // a new selection loaded its own
     const key = selectedKey(schema, s.selectedProperty);
-    if (!key) return selectOrFirst(null);
+    if (!key) return;
     s.usage = await usageOf(schema, key);
     const asked = s.preview;
     if (asked) s.preview = await previewTypeChange(d.core, schema, key, asked.type as PropertyDef['type']); // none once the type is changed
@@ -88,7 +90,7 @@ export function propertySettings(d: PropertySettingsDeps) {
       s.preview = schema ? await previewTypeChange(d.core, schema, key, type as PropertyDef['type']) : null;
     },
     changeType: (key: string, type: string, convert: boolean) => d.run('property.changeType', { key, type, convert }),
-    remove: (key: string) => d.run('property.delete', { key }), // the refresh selects the first
+    remove: (key: string) => d.run('property.delete', { key }), // the refresh selects the next ([UI-74])
   };
-  return { select, selectOrFirst, reload, actions };
+  return { select, reload, move: (delta: number) => cursor.move(delta), actions };
 }

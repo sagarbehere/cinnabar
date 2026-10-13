@@ -1,8 +1,9 @@
 <script setup lang="ts">
 // [UI-58] Settings → Views: a list of every view and a panel for the selected one, like
 // Settings → Properties ([PROP-19]).
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import Icon from './Icon.vue';
+import SettingsList from './SettingsList.vue';
 
 /** One view in the list. */
 export interface SettingsView {
@@ -26,6 +27,8 @@ export interface SettingsViewGroup {
 const props = defineProps<{ views: SettingsViewGroup[]; selectedId: string | null }>();
 const emit = defineEmits<{
   select: [id: string];
+  /** [UI-74] ↑ ↓ in the list. */
+  move: [delta: number];
   new: [];
   edit: [id: string];
   pin: [id: string, pinned: boolean];
@@ -37,30 +40,17 @@ const emit = defineEmits<{
 const yours = computed(() => props.views.filter((g) => !g.builtin));
 const builtins = computed(() => props.views.filter((g) => g.builtin).flatMap((g) => g.views));
 const all = computed(() => props.views.flatMap((g) => g.views));
-/** The selected view, or the first one when none is (or the selected one went). */
-const selected = computed(() => all.value.find((v) => v.id === props.selectedId) ?? all.value[0] ?? null);
+/** The selected view ([UI-74]: the app keeps it on the list). */
+const selected = computed(() => all.value.find((v) => v.id === props.selectedId) ?? null);
 
 // Reset and Delete ask once more; moving to another view forgets that.
 const confirming = ref<'reset' | 'delete' | null>(null);
 watch(() => selected.value?.id, () => (confirming.value = null));
-
-const list = ref<HTMLElement>();
-/** `↑ ↓` move through the list; focus follows, so the keys keep working. */
-function onKey(e: KeyboardEvent) {
-  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-  e.preventDefault();
-  const ids = all.value.map((v) => v.id);
-  const i = selected.value ? ids.indexOf(selected.value.id) : -1;
-  const next = ids[Math.max(0, Math.min(ids.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))];
-  if (!next) return;
-  emit('select', next);
-  void nextTick(() => list.value?.querySelector<HTMLElement>(`[data-id="${CSS.escape(next)}"]`)?.focus());
-}
 </script>
 
 <template>
   <div class="settings-views">
-    <nav ref="list" class="list" aria-label="Views" @keydown="onKey">
+    <SettingsList class="list" label="Views" :selected="selected?.id ?? null" @move="(d) => emit('move', d)">
       <div class="section">Yours</div>
       <p v-if="!yours.length" class="empty">Views you make appear here: “New view” in the sidebar, or “Pin as view” on a task.</p>
       <template v-for="g in yours" :key="g.name">
@@ -82,7 +72,7 @@ function onKey(e: KeyboardEvent) {
       </button>
       <!-- [VIEW-02] Built-in views can be deleted; this brings them back. -->
       <button type="button" class="link" @click="emit('restore')">↺ Restore built-in views</button>
-    </nav>
+    </SettingsList>
 
     <section v-if="selected" class="panel" aria-label="View">
       <div class="eyebrow">{{ selected.builtin ? 'Built-in view' : 'Your view' }}</div>

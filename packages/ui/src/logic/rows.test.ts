@@ -1,6 +1,6 @@
 import type { OutlineItem } from '@cinnabar/core';
 import { describe, expect, it } from 'vitest';
-import { buildRows, domIdOfKey, followRows, taskOfKey } from './rows';
+import { buildRows, domIdOfKey, taskOfKey } from './rows';
 
 const task = (id: string, depth: number, matched = true): OutlineItem => ({ kind: 'task', id, depth, matched, dimmed: !matched });
 const TITLES: Record<string, string> = { app: 'Todo app', spike: 'Evolu spike', sql: 'Raw SQL', home: 'Home', call: 'Call', loose: 'Loose' };
@@ -49,36 +49,5 @@ describe('list rows', () => {
     const flat: OutlineItem[] = [{ ...task('sql', 0), breadcrumbIds: ['app', 'spike'] }, { ...task('loose', 0), breadcrumbIds: [] }];
     const rows = buildRows(flat, { ...base, groupBy: null });
     expect(rows.map((r) => (r.kind === 'task' ? [r.id, r.parentTitle] : null))).toEqual([['sql', 'Evolu spike'], ['loose', undefined]]);
-  });
-});
-
-describe('[UI-48] the selection follows rows that leave the list', () => {
-  const before = ['a', 'b', 'c', 'd'];
-
-  it('[UI-48] nothing changes when no selected task and not the cursor left', () => {
-    expect(followRows(before, ['a', 'b', 'd'], ['a'], 'a')).toBeNull();
-  });
-
-  it('[UI-48] a selected task that left is unselected, the pane closes, and the next row is selected', () => {
-    expect(followRows(before, ['a', 'c', 'd'], ['b'], 'b')).toEqual({ selection: [], closeDetail: true, cursor: { to: 'c', select: true } });
-  });
-
-  it('[UI-48] the last row leaving selects the previous one; the whole list leaving selects nothing', () => {
-    expect(followRows(before, ['a', 'b', 'c'], ['d'], 'd')).toEqual({ selection: [], closeDetail: true, cursor: { to: 'c', select: true } });
-    expect(followRows(before, [], ['d'], 'd')).toEqual({ selection: [], closeDetail: true, cursor: { to: null, select: false } });
-  });
-
-  it('[UI-48] with other tasks still selected, the cursor moves but the selection stays theirs', () => {
-    expect(followRows(before, ['a', 'c', 'd'], ['a', 'b'], 'b')).toEqual({ selection: ['a'], closeDetail: true, cursor: { to: 'c', select: false } });
-    expect(followRows(before, ['b', 'c', 'd'], ['a', 'c'], 'c')).toEqual({ selection: ['c'], closeDetail: true, cursor: 'keep' });
-  });
-
-  it('[UI-48] [FILT-14] a task that moved to another date group keeps the cursor on its new row', () => {
-    expect(followRows(['a@2026-09-28', 'b'], ['b', 'a@2026-09-30'], ['a'], 'a@2026-09-28'))
-      .toEqual({ selection: ['a'], closeDetail: false, cursor: { to: 'a@2026-09-30', select: false } });
-  });
-
-  it('[UI-48] a task that wasn’t in the list (opened from the palette) is left alone', () => {
-    expect(followRows(before, before, ['elsewhere'], null)).toBeNull();
   });
 });

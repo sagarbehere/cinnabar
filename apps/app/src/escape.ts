@@ -12,6 +12,8 @@ export interface EscState {
   detailOpen: boolean;
   helpPane: unknown;
   selection: readonly string[];
+  /** Where a ⇧↑ ⇧↓ extension starts ([UI-74]). */
+  anchor: string | null;
 }
 
 /** Closes the innermost thing: a screen (`closeScreen`), the question, a picker, the row editor, the entry row, the pane, Help's pane. */
@@ -23,7 +25,7 @@ export function closeInnermost(s: EscState, closeScreen: () => void): void {
   else if (s.entry) s.entry = null;
   else if (s.detailOpen) s.detailOpen = false;
   else if (s.helpPane) s.helpPane = null;
-  else s.selection = [];
+  else Object.assign(s, { selection: [], anchor: null }); // [UI-74] a later ⇧↑ ⇧↓ starts afresh
 }
 
 /** What a queued key reads at its turn: the state Esc reads, and whether the quick filter is open. */

@@ -26,6 +26,8 @@ test.describe('Settings → Views', () => {
   test('[UI-58] a list of every view by name, and a panel for the selected one', async ({ app: page }) => {
     await openViews(page);
     await expect(list(page)).toContainText('Views you make appear here');
+    const first = list(page).locator('[aria-current="true"]');
+    const opened = await first.innerText(); // the first view: a built-in one, with none of your own yet
     await page.getByRole('button', { name: 'Close settings' }).click();
     await pin(page, 'Send invoice');
     await pin(page, 'Pay property tax');
@@ -35,7 +37,9 @@ test.describe('Settings → Views', () => {
     await expect(list(page)).not.toContainText('open · under'); // names only: the filter is in the panel
     await expect(list(page)).not.toContainText('Views you make appear here');
 
-    // The first view is selected; the panel shows it.
+    // [UI-74] The view selected there before is still listed, so it stays selected; choosing another shows it.
+    await expect(first).toHaveText(opened);
+    await item(page, 'Send invoice').click();
     await expect(item(page, 'Send invoice')).toHaveAttribute('aria-current', 'true');
     await expect(panel(page).getByRole('heading', { level: 2 })).toHaveText('Send invoice');
     await expect(panel(page)).toContainText('Your view');

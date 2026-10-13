@@ -5,6 +5,7 @@ import { plural } from '@cinnabar/core';
 import { builtinPropertyRows } from '../logic/fields';
 import { movedOption, recoloredOption, relabelledOption, withNewOption, withoutOption, type OptionDraft } from '../logic/property-options';
 import Icon from './Icon.vue';
+import SettingsList from './SettingsList.vue';
 
 export interface EditableProperty {
   id: string;
@@ -57,6 +58,8 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   select: [key: string];
+  /** [PROP-19] [UI-74] ↑ ↓ in the list. */
+  move: [delta: number];
   create: [];
   /** Options without an id are new; core assigns one. */
   update: [key: string, edit: { name?: string; options?: { id?: string; label: string; color?: string }[]; showAsChip?: boolean; inherited?: boolean }];
@@ -122,17 +125,12 @@ function onType(e: Event) {
 
 <template>
   <div class="settings-props">
-    <nav class="list" aria-label="Properties">
+    <SettingsList class="list" label="Properties" :selected="selectedKey" @move="(d) => emit('move', d)">
       <!-- [PROP-19] Yours first, then the built-in fields, as in Settings → Views. -->
       <div class="section">Yours</div>
       <button
-        v-for="p in properties"
-        :key="p.id"
-        type="button"
-        class="item"
-        :class="{ active: p.key === selectedKey }"
-        :aria-current="p.key === selectedKey ? 'true' : undefined"
-        @click="emit('select', p.key)"
+        v-for="p in properties" :key="p.id" type="button" class="item" :class="{ active: p.key === selectedKey }"
+        :aria-current="p.key === selectedKey ? 'true' : undefined" @click="emit('select', p.key)"
       >
         <span>{{ p.name }}</span><span v-if="p.problem" class="error" role="img" :aria-label="RESERVED_KEY" :title="RESERVED_KEY">●</span><span class="type">{{ typeLabel(p.type).split(',')[0]?.toLowerCase() }}</span>
       </button>
@@ -148,7 +146,7 @@ function onType(e: Event) {
           />↳
         </label>
       </div>
-    </nav>
+    </SettingsList>
 
     <section v-if="selected" class="editor" aria-label="Edit property">
       <div class="eyebrow">Edit property</div>

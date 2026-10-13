@@ -29,6 +29,7 @@ export { default as ShortcutsHelp } from './components/ShortcutsHelp.vue';
 export * from './logic/fields';
 export * from './logic/format';
 export * from './logic/rows';
+export * from './logic/list-cursor';
 export * from './logic/theme';
 export * from './logic/key-hints';
 export { default as PropertySettings, type EditableProperty, type PropertyUsageInfo, type TypePreview } from './components/PropertySettings.vue';

@@ -15,7 +15,7 @@ import {
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
 import {
-  buildRows, changeRow, CLICK_GUARD_MS, SAME_SPOT_PX, THEME_CHOICES, rowOwn, typedValueItems, type RowOwn, tagPickerItems, LINGER_MS, formatAgo, formatDeletedAt, formatHeaderDate, formatPaneDate, formatShortDate, viewSummary, formatDayDate, rowChips, taskOfKey, followRows, timerNow, QUEUE_WATCHDOG_MS, createToasts, windowTimers, type ToastState,
+  buildRows, changeRow, CLICK_GUARD_MS, SAME_SPOT_PX, THEME_CHOICES, rowOwn, typedValueItems, type RowOwn, tagPickerItems, LINGER_MS, formatAgo, formatDeletedAt, formatHeaderDate, formatPaneDate, formatShortDate, viewSummary, formatDayDate, rowChips, taskOfKey, followRows, moveCursor, extendRange, reconcile, listCursor, timerNow, QUEUE_WATCHDOG_MS, createToasts, windowTimers, type ToastState,
   type EditableProperty, type IconName, type ListRow, type PickerItem, type PreviewRow, type PropertyUsageInfo, type RowData,
   type EditorTab, type RuleCheck, type RuleRow, type HelpPageKey, type SettingsSection, type SettingsView, type SettingsViewGroup, type ThemePreference, type TypePreview, type ViewDraft, type ViewEditorSession, createViewEditor,
 } from '@cinnabar/ui';
@@ -221,11 +221,7 @@ export async function createAppStore(o: AppOptions) {
   async function loadTrash() {
     const before = state.trash.items.map((i) => i.id);
     state.trash.items = await listTrash(core);
-    const ids = state.trash.items.map((i) => i.id);
-    const selected = state.trash.selected;
-    if (selected === null || ids.includes(selected)) return;
-    const next = before.slice(before.indexOf(selected) + 1).find((id) => ids.includes(id));
-    state.trash.selected = state.screen === 'trash' ? (next ?? ids.at(-1) ?? null) : null;
+    state.trash.selected = state.screen === 'trash' ? reconcile(before, state.trash.items.map((i) => i.id), state.trash.selected) : null; // [UI-74]
   }
 
   /** ADR 057: what the open screen shows beyond the list, as a step of the one refresh. */
@@ -234,6 +230,7 @@ export async function createAppStore(o: AppOptions) {
     if (state.picker) await loadPickerLists(state.picker.kind, state.picker.target);
     if (showsTags(state)) await loadTags(); // R-11
     if (state.screen === 'settings' && state.settings.section === 'properties') await propertyPanel.reload(); // R-11
+    if (state.screen === 'settings' && state.settings.section === 'views') await viewCursor.settle(); // [UI-74]
   }
   const tagNames = computed(() => state.tags.map((u) => u.tag));
 
@@ -416,7 +413,8 @@ export async function createAppStore(o: AppOptions) {
   /** The UI actions a command calls, for its pinned target (ADR 055): none of them reads the live selection. */
   const uiFor = (t: Target, command?: string): UiActions => ({
     openPalette: () => openPicker('palette', t),
-    moveSelection: (delta, extend) => (state.screen === 'trash' ? moveInTrash(delta) : moveSelection(delta, extend)),
+    // [UI-74] the list on screen: the Trash, a Settings list, else the task list
+    moveSelection: (delta, extend) => (state.screen === 'trash' ? moveInTrash(delta) : state.screen === 'settings' ? void settingsCursors[state.settings.section]?.(delta) : moveSelection(delta, extend)),
     openDetail: () => {
       state.detailOpen = true;
     },
@@ -596,11 +594,8 @@ export async function createAppStore(o: AppOptions) {
       return;
     }
     if (mode === 'toggle') state.selection = state.selection.includes(id) ? state.selection.filter((x) => x !== id) : [...state.selection, id];
-    else if (mode === 'extend' && state.anchor) {
-      const keys = navigable.value;
-      const [a, b] = [keys.indexOf(state.anchor), keys.indexOf(key)].sort((x, y) => x - y) as [number, number];
-      state.selection = a >= 0 ? [...new Set(keys.slice(a, b + 1).map((k) => taskOfKey(k) as string))] : [id];
-    } else {
+    else if (mode === 'extend' && state.anchor) state.selection = [...new Set(extendRange(navigable.value, state.anchor, key).map((k) => taskOfKey(k) as string))];
+    else {
       state.selection = [id];
       state.anchor = key;
     }
@@ -766,12 +761,10 @@ export async function createAppStore(o: AppOptions) {
     return ids.includes('view.delete') ? [...items, item('view.delete', true)] : items;
   });
 
+  /** [UI-74] ↑ ↓ (⇧ to extend) in the task list. */
   function moveSelection(delta: number, extend: boolean) {
-    const ids = navigable.value;
-    if (!ids.length) return;
-    const i = state.activeId ? ids.indexOf(state.activeId) : -1;
-    const next = ids[Math.max(0, Math.min(ids.length - 1, i === -1 ? (delta > 0 ? 0 : ids.length - 1) : i + delta))] as string;
-    selectNow(next, extend ? 'extend' : 'replace');
+    const next = moveCursor(navigable.value, state.activeId, delta);
+    if (next !== null) selectNow(next, extend ? 'extend' : 'replace');
   }
 
   async function setExpanded(key: string | null, expanded: boolean) {
@@ -1299,12 +1292,9 @@ export async function createAppStore(o: AppOptions) {
     state.screen = 'help';
   }
 
-  /** [CMD-32] ↑ ↓ in the Trash; the first key selects the first (or last) row. */
+  /** [CMD-32] [UI-74] ↑ ↓ in the Trash; the first key selects the first (or last) row. */
   function moveInTrash(delta: number) {
-    const ids = state.trash.items.map((i) => i.id);
-    if (!ids.length) return;
-    const i = state.trash.selected ? ids.indexOf(state.trash.selected) : -1;
-    state.trash.selected = ids[i === -1 ? (delta > 0 ? 0 : ids.length - 1) : Math.max(0, Math.min(ids.length - 1, i + delta))] ?? null;
+    state.trash.selected = moveCursor(state.trash.items.map((i) => i.id), state.trash.selected, delta);
   }
 
   const trashRows = computed(() => state.trash.items.map((i) => ({ id: i.id, title: i.title, subtasks: i.subtasks, when: formatDeletedAt(i.deletedAt, state.today, o.clock.timeZone) })));
@@ -1344,7 +1334,8 @@ export async function createAppStore(o: AppOptions) {
     state.editor = null;
     state.settings.section = section;
     state.screen = 'settings';
-    if (section === 'properties' && !state.settings.selectedProperty) await propertyPanel.selectOrFirst(null); // the first
+    if (section === 'properties') await propertyPanel.reload(); // [UI-74] the one selected last, else the first
+    if (section === 'views') await viewCursor.settle();
     if (section === 'tags') {
       state.settings.tagError = null;
       await loadTags();
@@ -1352,7 +1343,7 @@ export async function createAppStore(o: AppOptions) {
   }
 
   /** [UI-65] Settings → Tags. */
-  const { load: loadTags, actions: tagActions } = tagList({ core, state, post, run, runThen });
+  const { load: loadTags, move: moveTag, actions: tagActions } = tagList({ core, state, post, run, runThen, listCursor });
 
   async function settingsSection(section: SettingsSection) {
     await openSettings(section);
@@ -1407,6 +1398,11 @@ export async function createAppStore(o: AppOptions) {
     ];
   });
 
+  /** [UI-58] [UI-74] The selected view in Settings → Views. */
+  const viewCursor = listCursor({ items: () => settingsViews.value.flatMap((g) => g.views.map((v) => v.id)), selected: () => state.settings.selectedViewId, choose: (id) => (state.settings.selectedViewId = id) });
+  /** [UI-74] ↑ ↓ in each Settings list. */
+  const settingsCursors: Partial<Record<SettingsSection, (delta: number) => unknown>> = { views: viewCursor.move, tags: moveTag, properties: (delta) => propertyPanel.move(delta) };
+
   /** [UI-58] Runs a view command for a view in Settings, as if that view were open. */
   function runOnView(viewId: string, id: string): Promise<void> {
     const v = state.views.find((x) => x.id === viewId);
@@ -1427,7 +1423,7 @@ export async function createAppStore(o: AppOptions) {
   };
 
   /** [PROP-03] [PROP-04] Settings → Properties. */
-  const propertyPanel = propertySettings({ core, settings: state.settings, schema: () => schema.value, post, run, runThen });
+  const propertyPanel = propertySettings({ core, settings: state.settings, schema: () => schema.value, post, run, runThen, listCursor });
 
   const settingsActions = {
     ...propertyPanel.actions,

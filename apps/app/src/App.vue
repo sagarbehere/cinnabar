@@ -28,6 +28,9 @@ const platform = /Mac|iPhone|iPad/.test(navigator.platform) ? 'mac' : 'other';
 provide(KEY_OF, (id) => (id.startsWith('keys:') ? formatKeys(id.slice(5), platform) : store.value?.keyOf(id)));
 provide(RUN_COMMAND, (command, how) => store.value?.runControl(command, how));
 
+/** [UI-74] ↑ ↓ in a Settings list run the same commands as in the task list and the Trash. */
+const moveInList = (delta: number) => store.value?.run(delta > 0 ? 'selection.down' : 'selection.up');
+
 const focusList = async () => {
   await nextTick();
   if (store.value?.state.screen === 'trash') trash.value?.focus(); // [CMD-32] its keys go to it
@@ -229,6 +232,7 @@ async function rename(id: string, edit: RowEdit) {
       @restore-builtins="store.viewActions.restore()"
       :selected-view-id="store.state.settings.selectedViewId"
       @view-select="(id) => store!.selectSettingsView(id)"
+      @list-move="moveInList"
       :tags="store.state.tags"
       :selected-tag="store.state.settings.selectedTag"
       :tag-views="store.state.settings.tagViews"
@@ -249,6 +253,7 @@ async function rename(id: string, edit: RowEdit) {
           :key-confirm="store.state.settings.keyConfirm"
           :builtin-inherited="store.builtinInherited.value"
           @select="(k) => store!.settingsActions.select(k)"
+          @move="moveInList"
           @create="store.settingsActions.create()"
           @update="(k, e) => store!.settingsActions.update(k, e)"
           @rename="(k, n) => store!.settingsActions.rename(k, n)"

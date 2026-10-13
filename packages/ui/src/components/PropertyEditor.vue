@@ -57,7 +57,7 @@ const isPriority = computed(() => props.field.key === 'priority');
     :command="isPriority ? 'task.setPriority' : 'task.setProperty'" :args="isPriority ? undefined : { key: field.key }"
   >
     <span v-if="mixed">Mixed</span>
-    <span v-else-if="field.display" :class="{ primary: isPriority && !field.unknown, placeholder: field.unknown }">{{ field.display }}</span>
+    <span v-else-if="field.display" :class="{ placeholder: field.unknown }">{{ field.display }}</span>
     <span v-else class="placeholder">Add {{ field.name.toLowerCase() }}</span>
   </CommandButton>
   <label v-else-if="field.type === 'boolean'" class="bool">
@@ -86,15 +86,6 @@ const isPriority = computed(() => props.field.key === 'priority');
   color: var(--ink);
   font: inherit;
   cursor: pointer;
-}
-
-.primary {
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--acc-soft);
-  color: var(--acc);
-  font-weight: 600;
-  font-size: 12px;
 }
 
 .placeholder {
