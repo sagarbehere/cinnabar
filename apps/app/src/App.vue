@@ -56,7 +56,7 @@ function onKey(e: KeyboardEvent) {
   if (isTextField(document.activeElement) && e.key !== 'Escape') return; // typing isn't a shortcut
   const keys = keyString(e, platform);
   if (!keys || !s.registry.isBound(keys)) return;
-  s.state.showCursor = true; // [UI-31] the keyboard is in use: show where the cursor is
+  s.cursorShown(true); // [UI-31] the keyboard is in use: show where the cursor is
   e.preventDefault();
   void s.runKey(keys);
 }
@@ -155,7 +155,7 @@ function stopDrag(drop: boolean) {
 /** [CMD-44] The row editor's Enter, or a click elsewhere, with something changed. */
 async function rename(id: string, edit: RowEdit) {
   const s = store.value!;
-  s.state.editingId = null;
+  s.endRename();
   await s.saveRowEdit(id, edit);
   await focusList();
 }
@@ -191,7 +191,7 @@ async function rename(id: string, edit: RowEdit) {
       v-if="store.state.screen === 'editor' && store.state.editor && store.schema.value"
       :key="store.state.editor.key"
       :mode="store.state.editor.viewId ? 'edit' : 'new'"
-      :session="store.state.editor.session"
+      :session="store.editorSession.value!"
       :builtin="store.state.views.find((v) => v.id === store!.state.editor!.viewId)?.is_builtin ?? false"
       :ctx="store.schema.value.filter"
       :compile="store.schema.value.compile"
@@ -261,7 +261,7 @@ async function rename(id: string, edit: RowEdit) {
         />
       </template>
     </SettingsScreen>
-    <HelpScreen v-else-if="store.state.screen === 'help'" :page="store.state.helpPage" @page="(k) => (store!.state.helpPage = k)" @close="closeScreen">
+    <HelpScreen v-else-if="store.state.screen === 'help'" :page="store.state.helpPage" @page="(k) => store!.openHelp(k)" @close="closeScreen">
       <CreatingTasksHelp v-if="store.state.helpPage === 'creating'" :today="store.state.today" :week-start="store.weekStart.value" />
       <FilterSyntaxHelp v-else-if="store.state.helpPage === 'syntax'" :sections="FILTER_HELP" :notes="FILTER_HELP_NOTES" />
       <ShortcutsHelp v-else :groups="store.shortcutGroups.value" />
@@ -313,13 +313,13 @@ async function rename(id: string, edit: RowEdit) {
       :selection="store.state.selection"
       :active-id="store.state.activeId"
       :editing-id="store.state.editingId"
-      :edit-own="store.state.editOwn"
+      :edit-own="store.editOwn.value"
       :lingering="store.state.lingering"
       :linger-ms="store.lingerMs"
       :drag="store.dragView.value?.list"
       @select="(id, mode) => store!.select(id, mode)"
       @rename="rename"
-      @cancel-rename="(store.state.editingId = null), focusList()"
+      @cancel-rename="store.endRename(), focusList()"
       @edit="(key) => store!.run('task.rename', undefined, store!.on([key]))"
       @open="(id) => store!.openRow(id)"
       @range="(ids) => store!.loadRows(ids)"
@@ -327,8 +327,8 @@ async function rename(id: string, edit: RowEdit) {
       @tag="(t) => store!.run('tag.show', { tag: t })"
       :menu="store.contextMenu.value"
       :hide-cursor="!store.state.showCursor"
-      @pointer="store.state.showCursor = false"
-      @open-selection="store.state.detailOpen = true"
+      @pointer="store.cursorShown(false)"
+      @open-selection="store.run('detail.open')"
       :entry="store.entryRow.value"
       :quick="store.quickEntry.value"
       @entry-submit="(title, values) => store!.entry.submit(title, values)"
@@ -379,7 +379,7 @@ async function rename(id: string, edit: RowEdit) {
       :key="`${store.state.picker.kind}:${store.state.picker.key ?? ''}`"
       v-bind="store.pickerProps()!"
       @pick="(v) => store!.onPick(v)"
-      @close="store.state.picker = null"
+      @close="store.closePicker()"
     />
   </template>
   <ConfirmDialog

@@ -31,9 +31,9 @@ const props = defineProps<{
   /** [UI-58] The view selected in the Views section. */
   selectedViewId?: string | null | undefined;
   /** [UI-65] Settings → Tags. */
-  tags?: SettingsTag[] | undefined;
+  tags?: readonly SettingsTag[] | undefined;
   selectedTag?: string | null | undefined;
-  tagViews?: string[] | undefined;
+  tagViews?: readonly string[] | undefined;
   tagError?: string | null | undefined;
 }>();
 const emit = defineEmits<{

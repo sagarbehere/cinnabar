@@ -24,10 +24,10 @@ export interface PreviewRow {
 }
 export interface RuleCheck {
   /** The inverter's changes for a new task, minus fields your rules handle. Null: none possible. */
-  inferred: RuleRow[] | null;
+  inferred: readonly RuleRow[] | null;
   /** A new task already matches: nothing needs changing. */
   alreadyMatches: boolean;
-  problems: string[];
+  problems: readonly string[];
 }
 
 const props = defineProps<{
@@ -35,7 +35,7 @@ const props = defineProps<{
   session: ViewEditorSession;
   ctx: SchemaContext;
   compile: CompileContext;
-  preview: { count: number; rows: PreviewRow[] } | null;
+  preview: { count: number; rows: readonly PreviewRow[] } | null;
   check: RuleCheck | null;
   /** Properties that can be shown as row chips; `byDefault`: one of the default chips (core's `defaultChips`). */
   chipOptions: { key: string; name: string; byDefault: boolean }[];

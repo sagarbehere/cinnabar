@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-13: R-19's second unit, the store's state read-only outside it
+
+- **Issue:** the signature `store-state-assignment` counted App.vue's direct writes at zero only for the spelling `store.state.x =`; `onKey` and `rename` wrote through a local `s` (`s.state.showCursor = true`, `s.state.editingId = null`), which it didn't see. R-13b's class: a guard narrower than its class.
+  - **Class:** a regex guard for a rule the type checker can enforce whole.
+  - **Guidance change:** the store returns `state` as `readonly`, so every spelling of a write outside it fails the type check; App.vue's writes became store actions (`cursorShown`, `endRename`, `closePicker`), `openHelp` and the `detail.open` command. `docs/architecture.md` §2 says so. Searched: no other `.vue` in `apps/`, and no test or dev hook writes the store's state.
+- **Commit:** this unit's commit (R-19's rest).
+
 ## 2026-10-13: R-19's first unit, a tooltip and its click from one command (ADR 101)
 
 - **Issue:** four things while building it.

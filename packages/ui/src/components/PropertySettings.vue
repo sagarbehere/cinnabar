@@ -21,7 +21,7 @@ export interface EditableProperty {
 }
 export interface PropertyUsageInfo {
   tasks: number;
-  views: string[];
+  views: readonly string[];
   /** Tasks per option id. */
   optionCounts: Record<string, number>;
 }

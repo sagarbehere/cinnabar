@@ -14,10 +14,10 @@ export interface SettingsTag {
 }
 
 const props = defineProps<{
-  tags: SettingsTag[];
+  tags: readonly SettingsTag[];
   selected: string | null;
   /** The views whose filter or drop rules mention the selected tag. */
-  views: string[];
+  views: readonly string[];
   /** Why the last rename failed. */
   error: string | null;
 }>();

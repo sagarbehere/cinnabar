@@ -91,9 +91,6 @@
     "packages/core/src/commands/defaults.ts": 1,
     "packages/ui/src/components/PropertyEditor.vue": 1
   },
-  "owner/store-state-assignment": {
-    "apps/app/src/App.vue": 5
-  },
   "owner/suppression-without-reason": {
     "packages/core/src/commands/registry.ts": 1
   },
