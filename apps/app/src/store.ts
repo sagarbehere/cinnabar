@@ -132,7 +132,7 @@ export async function createAppStore(o: AppOptions) {
     },
     settings: {
       section: 'general' as SettingsSection, selectedViewId: null as string | null, selectedProperty: null as string | null, usage: null as PropertyUsageInfo | null,
-      preview: null as TypePreview | null, keyError: null as string | null, keyConfirm: null as { key: string; newKey: string; text: string } | null, theme: (o.theme?.preference ?? 'system') as ThemePreference,
+      preview: null as TypePreview | null, keyError: null as string | null, keyConfirm: null as { key: string; newKey: string; text: string } | null,
       /** [UI-65] Settings → Tags (its list is `state.tags`): the selected tag, the views that mention it, a rename error. */
       selectedTag: null as string | null, tagViews: [] as string[], tagError: null as string | null,
       /** [UI-22] [CMD-48] This device's name, why a typed one wasn't kept, and a request to focus its field (rises with each; 0 for none). */
@@ -1438,10 +1438,7 @@ export async function createAppStore(o: AppOptions) {
     weekStart: (day: number) => runThen('settings.setWeekStart', { day }, {}),
     deviceName: (label: string) => runThen('settings.renameDevice', { label }, { field: (problem) => (state.settings.deviceError = problem), after: () => (state.settings.deviceError = null) }),
     deviceNameReset: () => void (state.settings.deviceError = null),
-    theme: async (theme: ThemePreference) => {
-      await o.theme?.set(theme);
-      state.settings.theme = theme;
-    },
+    theme: (theme: ThemePreference) => o.theme?.set(theme),
     exportData: () => run('data.export'),
     importData: async (file: File, mode: 'merge' | 'empty') => {
       let data: unknown;
@@ -1526,6 +1523,7 @@ export async function createAppStore(o: AppOptions) {
     selectView, saveRowEdit, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews, weekStart: weekStartNow, viewActions, tagActions, quick, countText, bulk, entry, entryRow, quickEntry, onPick, pickField, isEditing, undoFromToast, toastHold: toasts.hold, platform: o.platform,
     justShifted, answerAsk, viewNotice, openViewEditor, editorChange, openFromSidebar, editorLeave, saveView, closeScreen, openSettings, openTrash, openHelp, trashRows, trashActions, settingsSection, settingsActions,
     // Clicks in Settings' lists are queued (ADR 055): a pending rename's or delete's follow-up can't override them.
+    themePreference: computed(() => o.theme?.preference ?? 'system'), // [UI-22] read from its host, never copied (R-11)
     selectedPropertyKey: computed(() => selectedKey(schema.value, state.settings.selectedProperty)),
     selectSettingsView: (id: string) => post(() => void (state.settings.selectedViewId = id), 'Select a view'),
     editableProperties, builtinInherited, shortcutGroups, keyOf, lingerMs, dragView,

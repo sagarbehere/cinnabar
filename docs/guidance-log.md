@@ -25,6 +25,13 @@ Read this file when a session starts. The reviewer before each push checks that 
   - **Guidance change:** `docs/architecture.md` §1 "Refreshing" names `loadPickerLists` and `property-settings.ts`'s `reload`, and says a command's `after` only selects.
 - **Commit:** this unit's commit (R-11 b2).
 
+## 2026-10-13: R-11 (c), the theme's preference had a copy in the store
+
+- **Issue:** the theme host (`startTheme`) held the preference, and the store kept `state.settings.theme` beside it, set by the same action; the host's value wasn't reactive, which is why the copy existed. Nothing changed one without the other today, so no bug was visible, but the two could disagree as soon as anything else set the theme.
+  - **Class:** R-11's: a second copy kept because the owner's value couldn't be watched. The fix is to make the owner's value watchable, not to copy it.
+  - **Guidance change:** `startTheme` keeps the preference in a `shallowRef` and its getter reads it, so a computed follows a change; the store exposes `themePreference` from it; `docs/architecture.md` §1's "State kept on one device only" row says so. Test: `design.test.ts` (a computed over the preference follows `set`; it fails with a plain variable). Searched the class: the store's other `o.*` inputs (`device`, `platform`, the clock) are read where they're needed or are fixed for the session; `state.settings.device` is set from `renameDevice`'s result, the one writer, and synced devices can't change this device's label.
+- **Commit:** this unit's commit (R-11 c).
+
 ## 2026-10-13: the SQL check took an AND that SQLite turns into a column position (ADR 094)
 
 - **Issue:** `verify:fast` (while committing R-11 b2's review fix) failed on the property test of ADR 094's check, seed -684584430: `(SELECT title ORDER BY title IN () AND title)` passed the check and SQLite refuses it ("1st ORDER BY term out of range"); on Evolu a refused query loses every later write (#734). Measured on SQLite 3.53: while it reads the query, SQLite turns an AND with a whole 0 (`0`, `00`, `0x0`) or an empty `IN ()` in it into the number 0, through parentheses, nested ANDs, COLLATE and + or -, and 0 after ORDER BY or GROUP BY is a position. `x IN ()` alone, `-0`, `0.0`, `'0'`, `false`, OR, NOT and CASE aren't folded.

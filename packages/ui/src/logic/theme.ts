@@ -1,4 +1,6 @@
 // [UI-02] The theme follows the system setting, with a manual override kept in local-only state.
+// The preference is held here only, reactively, so Settings reads it from its host (R-11).
+import { shallowRef } from 'vue';
 
 /** What the theme needs of the local-only state (storage's `LocalState` has it; ui doesn't import storage, ADR 059). */
 export interface ThemeStore {
@@ -22,16 +24,17 @@ export interface ThemeHost {
 
 /** Applies the stored preference now and whenever the system setting changes. Returns a setter. */
 export async function startTheme(host: ThemeHost, local: ThemeStore) {
-  let preference: ThemePreference = (await local.get<ThemePreference>(THEME_KEY)) ?? 'system';
-  const apply = () => host.setTheme(resolveTheme(preference, host.systemDark()));
+  const preference = shallowRef<ThemePreference>((await local.get<ThemePreference>(THEME_KEY)) ?? 'system');
+  const apply = () => host.setTheme(resolveTheme(preference.value, host.systemDark()));
   apply();
   const stop = host.onSystemChange(apply);
   return {
+    /** Reactive: a computed or a template that reads it follows a change. */
     get preference() {
-      return preference;
+      return preference.value;
     },
     async set(next: ThemePreference) {
-      preference = next;
+      preference.value = next;
       await local.set(THEME_KEY, next);
       apply();
     },

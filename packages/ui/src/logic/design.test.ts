@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { computed } from 'vue';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { contrastRatio, readThemes } from './contrast';
 import { resolveTheme, startTheme, THEME_KEY, type ThemeHost } from './theme';
@@ -78,5 +79,14 @@ describe('theme', () => {
     dark = false;
     listeners.forEach((l) => l());
     expect(applied.at(-1)).toBe('light'); // the override wins over the system
+  });
+
+  it('[UI-22] its preference is the one copy, and what reads it follows a change (R-11)', async () => {
+    const host: ThemeHost = { setTheme: () => undefined, systemDark: () => false, onSystemChange: () => () => undefined };
+    const theme = await startTheme(host, createMemoryLocalState());
+    const shown = computed(() => theme.preference); // what Settings shows
+    expect(shown.value).toBe('system');
+    await theme.set('dark');
+    expect(shown.value).toBe('dark');
   });
 });

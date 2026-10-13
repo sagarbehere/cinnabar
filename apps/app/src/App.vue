@@ -227,7 +227,7 @@ async function rename(id: string, edit: RowEdit) {
       v-else-if="store.state.screen === 'settings'"
       :section="store.state.settings.section"
       :week-start="store.weekStart.value"
-      :theme="store.state.settings.theme"
+      :theme="store.themePreference.value"
       :device-name="store.state.settings.device"
       :device-error="store.state.settings.deviceError"
       :device-focus="store.state.settings.deviceFocus"
