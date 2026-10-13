@@ -116,6 +116,8 @@ function displayEdits(s: EditorState) {
 function ruleEdits(s: EditorState, ctx: Ctx) {
   const ruleType = (field: string) => ruleFields(ctx()).find((f) => f.name === field)?.type ?? 'text';
   return {
+    /** A rule field's type, which decides the actions it offers (and the first, a new row's). */
+    ruleType,
     addRule() {
       const used = new Set(s.rules.map((r) => r.field));
       const field = ruleFields(ctx()).find((f) => !used.has(f.name))?.name ?? 'do_date';

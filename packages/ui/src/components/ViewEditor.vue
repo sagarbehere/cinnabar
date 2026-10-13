@@ -84,7 +84,6 @@ const groupValue = computed(() => groupOption(s.draft.group_by));
 const SORT_FIELDS = computed(() => sortableFields(props.ctx));
 
 const RULE_FIELDS = computed(() => ruleFields(props.ctx));
-const ruleType = (field: string) => RULE_FIELDS.value.find((f) => f.name === field)?.type ?? 'text';
 const ruleLabel = (field: string) => RULE_FIELDS.value.find((f) => f.name === field)?.label ?? fieldLabel(props.ctx, field);
 
 /** [DROP-08] Rules you wrote must work; a view without rules that can't place tasks just isn't a drop target. */
@@ -303,7 +302,7 @@ const hint = useKeyHint(); // [UI-61]
             <option v-for="f in RULE_FIELDS" :key="f.name" :value="f.name">{{ f.label }}</option>
           </select>
           <select :value="r.action" class="pill" aria-label="Rule action" @change="e.setRuleAction(r, selected($event) as DropAction)">
-            <option v-for="a in ruleActions(ruleType(r.field))" :key="a" :value="a">{{ ruleActionLabel(a) }}</option>
+            <option v-for="a in ruleActions(e.ruleType(r.field))" :key="a" :value="a">{{ ruleActionLabel(a) }}</option>
           </select>
           <input v-if="r.action !== 'clear'" :value="r.value" class="pill value" @input="e.setRuleValue(r, typed($event))" aria-label="Rule value" placeholder="today, end_of_week…" />
           <span class="tag yours">yours</span>

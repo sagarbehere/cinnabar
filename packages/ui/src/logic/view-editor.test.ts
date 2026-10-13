@@ -94,4 +94,26 @@ describe('the view editor’s session (ADR 099)', () => {
       { field: 'priority', action: added.action, value: 'o-P2' },
     ]);
   });
+
+  it('[UI-67] [DROP-08] a rule naming a select’s option is no change when it opens', () => {
+    const e = open({ ...draft, drop_rules: [{ field: 'priority', action: 'set', value: 'o-P2' }] });
+    expect(e.state.rules[0]!.value).toBe('P2');
+    expect(e.hasChanges.value).toBe(false);
+  });
+
+  it('[UI-20] reads the schema at each use, so a refreshed one applies', () => {
+    let schema: CompileContext = { ...ctx, properties: [] };
+    const e = createViewEditor(draft, () => schema, 'text');
+    e.setText('priority = P1');
+    expect(e.filterError.value).not.toBeNull();
+    schema = ctx; // the refresh brings the property
+    e.setText('priority = P1');
+    expect(e.filterError.value).toBeNull();
+  });
+
+  it('[UI-20] a view that needs repair opens on its text, saying why (ADR 098)', () => {
+    const e = open({ ...draft, filter: { field: 'gone', op: 'eq', value: 'x' } }, 'text');
+    expect(e.filterError.value).not.toBeNull();
+    expect(e.validDraft.value).toBeNull();
+  });
 });
