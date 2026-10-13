@@ -1,4 +1,5 @@
 import { expect, test } from './support/fixtures';
+import { syncedChange } from './support/device';
 import { pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 
@@ -47,6 +48,17 @@ test.describe('view editor', () => {
     await expect(editor).toBeHidden();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Upcoming');
     await expect(page.getByTitle(/^Filter:.*#work/)).toBeVisible();
+  });
+
+  test('[UI-21] [SYNC-03] a change from another device while the editor is open updates its preview (ADR 099)', async ({ app: page }) => {
+    await page.getByRole('button', { name: 'New view' }).click(); // no rules: nothing else re-reads the schema
+    const editor = page.getByRole('form', { name: 'New view' });
+    await editor.getByRole('tab', { name: 'Text' }).click();
+    await editor.getByRole('textbox', { name: 'Filter text' }).fill('#admin');
+    const preview = editor.getByRole('region', { name: 'Live preview' });
+    await expect(preview).toContainText('2 tasks');
+    await syncedChange(page, { tag: 'admin', values: { isDeleted: 1 } }); // one of its two tasks loses it elsewhere
+    await expect(preview).toContainText('1 task');
   });
 
   test('[UI-20] [UI-41] [FILT-19] no SQL tab; Show SQL reveals the compiled SQL; sql:"…" in the text mixes with relative dates', async ({ app: page }) => {

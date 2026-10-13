@@ -17,9 +17,9 @@ import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
 import {
   buildRows, changeRow, CLICK_GUARD_MS, rowOwn, typedValueItems, type RowOwn, tagPickerItems, LINGER_MS, formatAgo, formatDeletedAt, formatHeaderDate, formatPaneDate, formatShortDate, viewSummary, formatDayDate, rowChips, taskOfKey, followRows, timerNow, QUEUE_WATCHDOG_MS, createToasts, windowTimers, type ToastState,
   type EditableProperty, type IconName, type ListRow, type PickerItem, type PreviewRow, type PropertyUsageInfo, type RowData,
-  type RuleCheck, type RuleRow, type HelpPageKey, type SettingsSection, type SettingsView, type SettingsViewGroup, type ThemePreference, type TypePreview, type ViewDraft,
+  type EditorTab, type RuleCheck, type RuleRow, type HelpPageKey, type SettingsSection, type SettingsView, type SettingsViewGroup, type ThemePreference, type TypePreview, type ViewDraft, type ViewEditorSession, createViewEditor,
 } from '@cinnabar/ui';
-import { computed, reactive, shallowRef, watch } from 'vue';
+import { computed, markRaw, reactive, shallowRef, watch, type Raw } from 'vue';
 import { trackChanges } from './changes';
 import { propertySettings, selectedKey } from './property-settings';
 import { showsTags, tagList } from './tag-list';
@@ -39,7 +39,6 @@ export type PickerKind =
   | 'pin-group' | 'show-tag';
 
 export type Screen = 'list' | 'settings' | 'editor' | 'help' | 'trash';
-export type EditorTab = 'builder' | 'text';
 
 export interface AppOptions {
   storage: StorageAdapter;
@@ -125,10 +124,11 @@ export async function createAppStore(o: AppOptions) {
     /** [UI-63] What the Trash holds (also the sidebar's badge, [UI-62]) and its selected row. */
     trash: { items: [] as TrashItem[], selected: null as string | null },
     editor: null as null | {
-      viewId: string | null; tab: EditorTab; initial: ViewDraft; preview: { count: number; rows: PreviewRow[] } | null;
+      /** The draft and its state, made per opening (ADR 099); the store reads it, never copies it. */
+      viewId: string | null; session: Raw<ViewEditorSession>; preview: { count: number; rows: PreviewRow[] } | null;
       check: RuleCheck | null; error: string | null; key: number; returnTo?: 'settings';
-      /** [UI-67] Whether it holds changes that weren't saved, and the sidebar view waiting for "Discard". */
-      dirty?: boolean; leaving?: string | null;
+      /** [UI-67] The sidebar view waiting for "Discard". */
+      leaving?: string | null;
     },
     settings: {
       section: 'general' as SettingsSection, selectedViewId: null as string | null, selectedProperty: null as string | null, usage: null as PropertyUsageInfo | null,
@@ -227,6 +227,7 @@ export async function createAppStore(o: AppOptions) {
 
   /** ADR 057: what the open screen shows beyond the list, as a step of the one refresh. */
   async function reloadScreen() {
+    if (state.screen === 'editor') editorChange(state.editor?.session.validDraft.value); // ADR 099: a change from elsewhere reaches the preview and the rule check
     if (state.picker) await loadPickerLists(state.picker.kind, state.picker.target);
     if (showsTags(state)) await loadTags(); // R-11
     if (state.screen === 'settings' && state.settings.section === 'properties') await propertyPanel.reload(); // R-11
@@ -444,7 +445,7 @@ export async function createAppStore(o: AppOptions) {
     },
     // P (priority) arrives with a fixed property: go straight to its values.
     openPicker: (kind, key) => (kind === 'property' && key ? openPicker('property-value', t, { key, command }) : openPicker(kind, t, { command })),
-    editFilter: () => openViewEditor(state.viewId, 'text'), // `/`: the filter as text
+    editFilter: () => openViewEditor(state.viewId, { tab: 'text' }), // `/`: the filter as text
     jumpToPinnedView: async (n) => {
       const v = sidebarViews.value.inOrder[n - 1]; // [CMD-45]
       if (v) await selectView(v.id);
@@ -457,7 +458,7 @@ export async function createAppStore(o: AppOptions) {
       state.helpPane = 'syntax';
     },
     promptNewTask: (kind) => startEntry(kind, t.selection),
-    openViewEditor: (viewId, tab) => openViewEditor(viewId, tab),
+    openViewEditor: (viewId, tab) => openViewEditor(viewId, tab ? { tab } : {}),
     openSettings: (section, focus) => openSettings(section, focus),
     renameDevice: async (label) => void (state.settings.device = await renameDevice(o.localState, core, label)),
     pickSidebarGroup: () => openPicker('pin-group', t, { command }),
@@ -790,7 +791,7 @@ export async function createAppStore(o: AppOptions) {
    * unsaved changes asks first (`editor.leaving`).
    */
   const openFromSidebar = (id: string) => enqueue(async () => { // ADR 053: a key pressed after it acts on the new view
-    if (state.screen === 'editor' && state.editor?.dirty) {
+    if (state.screen === 'editor' && state.editor?.session.hasChanges.value) { // ADR 099: asked at this job's turn
       state.editor.leaving = id;
       return;
     }
@@ -814,9 +815,6 @@ export async function createAppStore(o: AppOptions) {
       state.screen = 'list';
       await selectView(id);
     }, 'Open the view'),
-    dirty: (dirty: boolean) => {
-      if (state.editor) state.editor.dirty = dirty;
-    },
   };
 
   async function selectView(id: string) {
@@ -1180,15 +1178,25 @@ export async function createAppStore(o: AppOptions) {
         };
   }
 
-  /** `returnTo`: the editor was opened from Settings → Views, so Save and Cancel go back there ([UI-58]). */
-  async function openViewEditor(viewId: string | null, tab: EditorTab = 'builder', returnTo?: 'settings') {
+  /**
+   * ADR 099: one session per opening, on `draft` (else the view's). `returnTo`: the editor was opened from
+   * Settings → Views, so Save and Cancel go back there ([UI-58]).
+   */
+  async function openViewEditor(viewId: string | null, o: { tab?: EditorTab; draft?: ViewDraft; returnTo?: 'settings' } = {}) {
+    const s = schema.value;
+    if (!s) return;
     const v = viewId ? state.views.find((x) => x.id === viewId) : undefined;
-    samples = schema.value ? await dropRuleSamples(core, schema.value) : [];
+    samples = await dropRuleSamples(core, s);
     state.picker = null;
     state.detailOpen = false;
-    state.editor = { viewId: v?.id ?? null, tab: v && schema.value && viewNeedsRepair(schema.value, v) ? 'text' : tab, initial: draftOf(v), preview: null, check: null, error: null, key: ++editorKey, ...(returnTo ? { returnTo } : {}) }; // a view that needs repair opens on its text (ADR 098)
+    const session = markRaw(createViewEditor(o.draft ?? draftOf(v), () => schema.value?.filter ?? s.filter, v && viewNeedsRepair(s, v) ? 'text' : o.tab)); // a view that needs repair opens on its text (ADR 098)
+    state.editor = { viewId: v?.id ?? null, session, preview: null, check: null, error: null, key: ++editorKey, ...(o.returnTo ? { returnTo: o.returnTo } : {}) };
     state.screen = 'editor';
   }
+  // [DROP-08] [UI-21] The preview and the rule check follow the draft as Save would store it. Watched by its
+  // content (and each new session): a refreshed schema recomputes `validDraft` without changing it, and the
+  // refresh reruns them itself.
+  watch([() => state.editor?.session, () => JSON.stringify(state.editor?.session.validDraft.value ?? null)], () => editorChange(state.editor?.session.validDraft.value));
 
   const asView = (d: ViewDraft, base: View | undefined): View => ({
     id: base?.id ?? '(draft)', name: d.name || 'this view', icon: base?.icon ?? null, color: null, filter: d.filter, layout: 'list',
@@ -1214,10 +1222,11 @@ export async function createAppStore(o: AppOptions) {
 
   let previewTimer: ReturnType<typeof setTimeout> | undefined;
   let previewRun = 0;
-  function editorChange(d: ViewDraft) {
+  /** The preview and the rule check for the draft as Save would store it (none while it doesn't read). */
+  function editorChange(d: ViewDraft | null | undefined) {
     const ed = state.editor;
     const s = schema.value;
-    if (!ed || !s) return;
+    if (!ed || !s || !d) return;
     const base = state.views.find((v) => v.id === ed.viewId);
     const view = asView(d, base);
     ed.check = ruleCheck(s, view);
@@ -1247,9 +1256,10 @@ export async function createAppStore(o: AppOptions) {
     }, 120);
   }
 
-  async function saveView(d: ViewDraft) {
+  async function saveView() {
     const ed = state.editor;
-    if (!ed) return;
+    const d = ed?.session.validDraft.value;
+    if (!ed || !d) return;
     const base = state.views.find((v) => v.id === ed.viewId);
     const view: ViewInput = {
       name: d.name, filter: d.filter, sort: d.sort, group_by: d.group_by, hierarchy_mode: d.hierarchy_mode, chip_props: d.chip_props,
@@ -1386,10 +1396,7 @@ export async function createAppStore(o: AppOptions) {
       const v = view.value;
       const q = state.quick;
       if (!v || !q?.applied) return;
-      await openViewEditor(null);
-      if (!state.editor) return;
-      state.editor.initial = { ...draftOf(v), name: `${v.name} · ${q.text.trim()}`, filter: { all: [v.filter, q.applied] }, drop_rules: [], pinned: true };
-      state.editor.key = ++editorKey;
+      await openViewEditor(null, { draft: { ...draftOf(v), name: `${v.name} · ${q.text.trim()}`, filter: { all: [v.filter, q.applied] }, drop_rules: [], pinned: true } });
     },
   };
 
@@ -1418,9 +1425,9 @@ export async function createAppStore(o: AppOptions) {
   const viewActions = {
     edit: (id: string) => enqueue(async () => {
       await selectView(id);
-      await openViewEditor(id, 'builder', 'settings');
+      await openViewEditor(id, { returnTo: 'settings' });
     }, 'view.edit'),
-    create: () => openViewEditor(null, 'builder', 'settings'), // "New view" in Settings → Views
+    create: () => openViewEditor(null, { returnTo: 'settings' }), // "New view" in Settings → Views
     pin: (id: string, pinned: boolean) => runOnView(id, pinned ? 'view.pin' : 'view.unpin'),
     reset: (id: string) => runOnView(id, 'view.reset'),
     restore: () => run('view.restoreBuiltins'), // [VIEW-02]

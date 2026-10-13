@@ -1,0 +1,163 @@
+// The view editor's editing state (ADR 099, R-11 d): the draft, the Builder's model, the Text tab's
+// text and the rule rows, made once per opening. The component binds to it and the store reads it,
+// so nothing keeps a copy: whether there are changes ([UI-67]) and the draft as it would be saved
+// are worked out here.
+import { ruleActions, ruleFields, type DropAction, type DropRule, type GroupBy, type ViewSort } from '@cinnabar/core';
+import { formatFilter, parseFilter, type Filter, type Op, type SchemaContext } from '@cinnabar/filter';
+import { computed, reactive } from 'vue';
+import { fromBuilder, newCondition, toBuilder, type BuilderCondition, type BuilderGroup, type BuilderModel } from './builder';
+import { filterTextProblem, groupingOfOption, ruleFromRow, ruleRow, type RuleRow } from './editor';
+
+export interface ViewDraft {
+  name: string;
+  filter: Filter;
+  sort: ViewSort;
+  group_by: GroupBy;
+  hierarchy_mode: 'context' | 'flat';
+  chip_props: string[];
+  drop_rules: DropRule[];
+  pinned: boolean;
+}
+export type EditorTab = 'builder' | 'text';
+type SortField = { field: string; dir: 'asc' | 'desc' };
+
+/** Drafts are plain JSON; copying through JSON also unwraps reactive proxies. */
+const copy = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+
+type Ctx = () => SchemaContext;
+type EditorState = ReturnType<typeof openState>;
+
+function openState(initial: ViewDraft, ctx: Ctx, tab: EditorTab) {
+  const { drop_rules, ...rest } = copy(initial);
+  const s = reactive({
+    tab,
+    /** Everything but the rules, which are `rules` as typed (a second copy of them here went stale). */
+    draft: rest as Omit<ViewDraft, 'drop_rules'>,
+    builder: toBuilder(initial.filter, ctx()) as BuilderModel,
+    builderError: null as { error: string; path: number[] } | null,
+    text: formatFilter(initial.filter, ctx()),
+    textError: null as string | null,
+    rules: drop_rules.map((r) => ruleRow(ctx(), r)),
+  });
+  s.textError = filterTextProblem(s.text, ctx()); // a view that needs repair says why at once (ADR 098)
+  return s;
+}
+
+/** [UI-20] The two tabs and the Builder's rows; another tab starts from the last valid filter. */
+function filterEdits(s: EditorState, ctx: Ctx) {
+  const onBuilderChange = () => {
+    const r = fromBuilder(s.builder, ctx());
+    s.builderError = r.ok ? null : { error: r.error, path: r.path };
+    if (r.ok) s.draft.filter = r.filter;
+  };
+  const edit = <A extends unknown[]>(change: (...args: A) => void) => (...args: A) => {
+    change(...args);
+    onBuilderChange();
+  };
+  return {
+    selectTab(next: EditorTab) {
+      if (next === 'builder') {
+        s.builder = toBuilder(s.draft.filter, ctx());
+        s.builderError = null;
+      } else {
+        s.text = formatFilter(s.draft.filter, ctx());
+        s.textError = filterTextProblem(s.text, ctx()); // none, unless the stored filter needs repair (ADR 098)
+      }
+      s.tab = next;
+    },
+    setText(value: string) {
+      s.text = value;
+      const r = parseFilter(value, ctx());
+      s.textError = r.ok ? null : r.error.message;
+      if (r.ok) s.draft.filter = r.filter;
+    },
+    setMode: edit((group: BuilderGroup | null, mode: 'all' | 'any') => void ((group ?? s.builder).mode = mode)),
+    setField: edit((c: BuilderCondition, field: string) => void Object.assign(c, newCondition(ctx(), field))),
+    setOp: edit((c: BuilderCondition, op: Op) => void (c.op = op)),
+    setValue: edit((c: BuilderCondition, value: string) => void (c.value = value)),
+    addCondition: edit((group?: BuilderGroup) => void (group ? group.items : s.builder.items).push(newCondition(ctx()))),
+    addGroup: edit(() => void s.builder.items.push({ kind: 'group', mode: 'any', items: [newCondition(ctx(), 'tags')] })),
+    removeItem: edit((i: number, group?: BuilderGroup) => void (group ? group.items : s.builder.items).splice(i, 1)),
+  };
+}
+
+/** [UI-21] Name, layout, sort and chips. */
+function displayEdits(s: EditorState) {
+  const sortFields = (): SortField[] => (s.draft.sort.kind === 'fields' ? s.draft.sort.fields : []);
+  /** [VIEW-11] "Sort subtasks too" (on unless turned off), kept across edits to the sort fields. */
+  const sortsSubtasks = () => s.draft.sort.kind !== 'fields' || s.draft.sort.subtasks !== false;
+  const setSorts = (fields: SortField[]) => void (s.draft.sort = { kind: 'fields', fields, ...(sortsSubtasks() ? {} : { subtasks: false as const }) });
+  return {
+    sortFields: computed(sortFields),
+    sortsSubtasks: computed(sortsSubtasks),
+    setName: (name: string) => void (s.draft.name = name),
+    setPinned: (pinned: boolean) => void (s.draft.pinned = pinned),
+    setHierarchy: (mode: 'context' | 'flat') => void (s.draft.hierarchy_mode = mode),
+    setGroup: (option: string) => void (s.draft.group_by = groupingOfOption(option)),
+    addSort(fields: readonly { name: string }[]) {
+      const used = new Set(sortFields().map((f) => f.field));
+      const next = fields.find((f) => !used.has(f.name));
+      if (next) setSorts([...sortFields(), { field: next.name, dir: 'asc' }]);
+    },
+    setSort: (i: number, patch: Partial<SortField>) => setSorts(sortFields().map((f, j) => (j === i ? { ...f, ...patch } : f))),
+    removeSort(i: number) {
+      const fields = sortFields().filter((_, j) => j !== i);
+      if (fields.length) setSorts(fields);
+      else s.draft.sort = { kind: 'manual' };
+    },
+    setSortsSubtasks: (on: boolean) => void (s.draft.sort = { kind: 'fields', fields: sortFields(), ...(on ? {} : { subtasks: false }) }),
+    toggleChip(key: string, on: boolean) {
+      s.draft.chip_props = on ? [...s.draft.chip_props, key] : s.draft.chip_props.filter((k) => k !== key);
+    },
+  };
+}
+
+/** [DROP-08] The drop/add rules, as typed. */
+function ruleEdits(s: EditorState, ctx: Ctx) {
+  const ruleType = (field: string) => ruleFields(ctx()).find((f) => f.name === field)?.type ?? 'text';
+  return {
+    addRule() {
+      const used = new Set(s.rules.map((r) => r.field));
+      const field = ruleFields(ctx()).find((f) => !used.has(f.name))?.name ?? 'do_date';
+      s.rules.push({ field, action: ruleActions(ruleType(field))[0] as DropAction, value: '' });
+    },
+    setRuleField(r: RuleRow, field: string) {
+      Object.assign(r, { field, action: ruleActions(ruleType(field))[0] as DropAction, value: '' });
+    },
+    setRuleAction: (r: RuleRow, action: DropAction) => void (r.action = action),
+    setRuleValue: (r: RuleRow, value: string) => void (r.value = value),
+    removeRule: (i: number) => void s.rules.splice(i, 1),
+  };
+}
+
+/** One opening of the editor on `initial`; `ctx` is read at each use, so a refreshed schema applies. */
+export function createViewEditor(initial: ViewDraft, ctx: Ctx, tab: EditorTab = 'builder') {
+  const s = openState(initial, ctx, tab);
+  const openedRules = copy(initial.drop_rules);
+  const parsedRules = computed(() => s.rules.map((r) => ruleFromRow(ctx(), r)));
+  const ruleError = computed(() => parsedRules.value.find((p) => !p.ok) as { ok: false; error: string } | undefined);
+  const filterError = computed(() => (s.tab === 'builder' ? s.builderError?.error : s.textError) ?? null);
+  /** The draft with the rules as typed, once they all read (until then, as it opened). */
+  const current = computed<ViewDraft>(() => ({
+    ...s.draft,
+    drop_rules: parsedRules.value.every((p) => p.ok) ? parsedRules.value.map((p) => (p as { ok: true; rule: DropRule }).rule) : openedRules,
+  }));
+  const openedJson = JSON.stringify(current.value); // as it opened, in `current`'s key order
+  const openedText = s.text;
+  return {
+    state: s,
+    /** [UI-67] The view's name as it opened, for "Discard your changes to …?". */
+    openedName: initial.name,
+    /** [UI-67] Changed since it opened, including text, a Builder row or a rule that doesn't read yet. */
+    hasChanges: computed(() => JSON.stringify(current.value) !== openedJson || s.text !== openedText || s.builderError !== null || ruleError.value !== undefined),
+    filterError,
+    ruleError,
+    /** The draft as Save would store it; null while the filter or a rule doesn't read. */
+    validDraft: computed(() => (filterError.value || ruleError.value ? null : copy(current.value))),
+    ...filterEdits(s, ctx),
+    ...displayEdits(s),
+    ...ruleEdits(s, ctx),
+  };
+}
+
+export type ViewEditorSession = ReturnType<typeof createViewEditor>;

@@ -17,6 +17,16 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-13: R-11 (d), the view editor's draft in one session (ADR 099)
+
+- **Issue:** three things while finishing the stashed half of (d).
+  - The new end-to-end test (a synced change updates the open editor's preview) passed on the old code. Reading why: the old component's rule parsing read the schema, so every refresh set `drop_rules` again and re-sent the draft, which reran the preview by accident; with no rule rows nothing read the schema, and the old code fails. The test now uses a new view without rules, fails on the old code and with the new refresh step removed. ADR 099's premise ("a change from elsewhere leaves them wrong") held only for views without rules.
+  - The half-built component's `blocking` (Save disabled by a rule check's problem, [DROP-08]) read the session's `draft.drop_rules`, which the session never updated: the rule rows held what was typed. R-11's class reproduced inside the new owner: two copies of the rules in one object. Caught by `view-editor.spec.ts`'s [DROP-08] test. The session's draft now has no `drop_rules` at all, so the type checker refuses the read; `blocking` reads the rule rows.
+  - Taking `drop_rules` out moved it last in the draft, and `hasChanges` compared JSON against the view as it opened, so every editor had "changes". Caught by `leave-screen.spec.ts` and the unit tests; the opened JSON is built in the same key order.
+  - **Class:** (1) a test that passes for a reason other than the one it names (here an accidental refresh path); (2) R-11's second copy, inside the owner meant to remove it; (3) comparing values by a serialisation whose order isn't fixed.
+  - **Guidance change:** `docs/architecture.md` §1 has the row "The view editor's draft" (the rule rows are the rules' one copy) and "Refreshing" names the editor. Habit for (1): when a "fails before" check passes on the old code, find what made it pass before changing the data, and write it down; it may be a mechanism the ADR doesn't know about. Searched (2) in the session: the Builder model and the text are the two tabs' editable forms of `draft.filter`, which keeps the last that read, by design (ADR 034); nothing else has two copies. Searched (3), every `JSON.stringify` beside `===`/`!==` in product code: the quick filter's (`store.ts`, two `parseFilter` results), `quickFilterNote`'s (a literal of `parseFilter`'s own shape) and `editTaskInRow`'s `same` (dates, sorted tags, and values from `previewRowEdit`, held to the write by `row-edit.test.ts`'s property) each compare values one function built, so their order is fixed.
+- **Commit:** this unit's commit (R-11 d).
+
 ## 2026-10-13: R-11 (b2), the same class in the pickers and Settings → Properties
 
 - **Issue:** found by searching R-11 (b)'s class: the palette's and Move to…'s lists and Settings → Properties' usage and type-change question were loaded on opening (and the properties' again by each command's `after`), never by the refresh; a synced rename or a value removed elsewhere stayed wrong while they were open. The new tests fail with each reload removed. Writing the Move to… test, I first used a done task, which Move to… never lists (only open tasks): read what a list includes before choosing test data.

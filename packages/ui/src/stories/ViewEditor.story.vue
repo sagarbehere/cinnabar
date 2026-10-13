@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { dayStartIn } from '@cinnabar/core';
 import type { CompileContext } from '@cinnabar/filter';
-import ViewEditor, { type PreviewRow, type RuleCheck, type ViewDraft } from '../components/ViewEditor.vue';
+import ViewEditor, { type PreviewRow, type RuleCheck } from '../components/ViewEditor.vue';
+import { createViewEditor, type ViewDraft } from '../logic/view-editor';
 import ThemePair from './ThemePair.vue';
 
 const compile: CompileContext = {
@@ -33,6 +34,12 @@ const rows: PreviewRow[] = [
 ];
 const ok: RuleCheck = { inferred: [{ field: 'do_date', action: 'set', value: 'Today' }], alreadyMatches: false, problems: [] };
 const bad: RuleCheck = { inferred: [], alreadyMatches: false, problems: ['A new task: These rules don’t make the task match “This week”.'] };
+// ADR 099: each variant binds to its own session, as each opening does (made once, not per render).
+const session = (d: ViewDraft, tab?: 'text') => createViewEditor(d, () => compile, tab);
+const editing = session(draft);
+const creating = session({ ...draft, name: 'Deep work' });
+const onText = session(draft, 'text');
+const leaving = session(draft);
 const chipOptions = [{ key: 'priority', name: 'Priority' }, { key: 'estimate', name: 'Estimate' }, { key: 'energy', name: 'Energy' }];
 </script>
 
@@ -40,22 +47,22 @@ const chipOptions = [{ key: 'priority', name: 'Priority' }, { key: 'estimate', n
   <Story title="ViewEditor" group="editor">
     <Variant title="builder with rules and preview">
       <ThemePair width="1400px" height="1000px">
-        <ViewEditor mode="edit" :initial="draft" :ctx="compile" :compile="compile" :preview="{ count: 14, rows }" :check="ok" :chip-options="chipOptions" />
+        <ViewEditor mode="edit" :session="editing" :ctx="compile" :compile="compile" :preview="{ count: 14, rows }" :check="ok" :chip-options="chipOptions" />
       </ThemePair>
     </Variant>
     <Variant title="blocking rule warning">
       <ThemePair width="1400px" height="1000px">
-        <ViewEditor mode="new" :initial="{ ...draft, name: 'Deep work' }" :ctx="compile" :compile="compile" :preview="{ count: 4, rows }" :check="bad" :chip-options="chipOptions" />
+        <ViewEditor mode="new" :session="creating" :ctx="compile" :compile="compile" :preview="{ count: 4, rows }" :check="bad" :chip-options="chipOptions" />
       </ThemePair>
     </Variant>
     <Variant title="Text tab">
       <ThemePair width="1400px" height="1000px">
-        <ViewEditor mode="edit" initial-tab="text" :initial="draft" :ctx="compile" :compile="compile" :preview="{ count: 14, rows }" :check="ok" :chip-options="chipOptions" />
+        <ViewEditor mode="edit" :session="onText" :ctx="compile" :compile="compile" :preview="{ count: 14, rows }" :check="ok" :chip-options="chipOptions" />
       </ThemePair>
     </Variant>
     <Variant title="a sidebar view clicked with unsaved changes">
       <ThemePair width="1400px" height="1000px">
-        <ViewEditor mode="edit" :initial="draft" :ctx="compile" :compile="compile" :preview="{ count: 14, rows }" :check="ok" :chip-options="chipOptions" :leaving="draft.name" />
+        <ViewEditor mode="edit" :session="leaving" :ctx="compile" :compile="compile" :preview="{ count: 14, rows }" :check="ok" :chip-options="chipOptions" :leaving="draft.name" />
       </ThemePair>
     </Variant>
   </Story>

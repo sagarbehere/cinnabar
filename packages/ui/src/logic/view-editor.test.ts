@@ -1,0 +1,97 @@
+import { dayStartIn } from '@cinnabar/core';
+import { formatFilter, type CompileContext } from '@cinnabar/filter';
+import { describe, expect, it } from 'vitest';
+import type { BuilderCondition } from './builder';
+import { createViewEditor, type ViewDraft } from './view-editor';
+
+const ctx: CompileContext = {
+  properties: [{ id: 'p', key: 'priority', type: 'select', options: ['P1', 'P2'].map((l) => ({ id: `o-${l}`, label: l })) }],
+  today: '2026-09-27',
+  weekStart: 1,
+  dayStart: (d) => dayStartIn(d, 'UTC'),
+};
+const draft: ViewDraft = {
+  name: 'Work',
+  filter: { field: 'tags', op: 'has_any', value: ['work'] },
+  sort: { kind: 'manual' },
+  group_by: null,
+  hierarchy_mode: 'context',
+  chip_props: [],
+  drop_rules: [{ field: 'tags', action: 'add', value: 'work' }],
+  pinned: true,
+};
+const open = (d: ViewDraft = draft, tab?: 'builder' | 'text') => createViewEditor(d, () => ctx, tab);
+const firstCondition = (e: ReturnType<typeof open>) => e.state.builder.items[0] as BuilderCondition;
+
+describe('the view editor’s session (ADR 099)', () => {
+  it('[UI-67] has no changes when it opens, and its draft is the view as it opened', () => {
+    const e = open();
+    expect(e.hasChanges.value).toBe(false);
+    expect(e.validDraft.value).toEqual(draft);
+    expect(e.openedName).toBe('Work');
+  });
+
+  it('[UI-67] an edited name is a change; typing it back is none', () => {
+    const e = open();
+    e.setName('Work stuff');
+    expect(e.hasChanges.value).toBe(true);
+    expect(e.validDraft.value?.name).toBe('Work stuff');
+    expect(e.openedName).toBe('Work');
+    e.setName('Work');
+    expect(e.hasChanges.value).toBe(false);
+  });
+
+  it('[UI-67] [UI-20] text that doesn’t read is a change, and nothing can be saved', () => {
+    const e = open(draft, 'text');
+    e.setText('#work & (');
+    expect(e.filterError.value).not.toBeNull();
+    expect(e.hasChanges.value).toBe(true);
+    expect(e.validDraft.value).toBeNull();
+    expect(e.state.draft.filter).toEqual(draft.filter); // the last valid filter stays
+  });
+
+  it('[UI-67] [UI-20] a Builder row that doesn’t read is a change, and nothing can be saved', () => {
+    const e = open();
+    e.setField(firstCondition(e), 'due_date');
+    e.setOp(firstCondition(e), 'eq');
+    e.setValue(firstCondition(e), 'not a date');
+    expect(e.state.builderError).not.toBeNull();
+    expect(e.hasChanges.value).toBe(true);
+    expect(e.validDraft.value).toBeNull();
+  });
+
+  it('[UI-67] [DROP-08] a rule that doesn’t read is a change, and nothing can be saved', () => {
+    const e = open();
+    e.setRuleValue(e.state.rules[0]!, '');
+    expect(e.ruleError.value?.error).toBe('Enter a value.');
+    expect(e.hasChanges.value).toBe(true);
+    expect(e.validDraft.value).toBeNull();
+  });
+
+  it('[UI-20] another tab starts from the last valid filter', () => {
+    const home = formatFilter({ field: 'tags', op: 'has_any', value: ['home'] }, ctx);
+    const e = open(draft, 'text');
+    e.setText(home);
+    e.setText(`${home} & (`); // doesn't read: the draft keeps the last that did
+    e.selectTab('builder');
+    expect(e.state.tab).toBe('builder');
+    expect(e.state.builderError).toBeNull();
+    expect(e.state.builder.items).toHaveLength(1);
+    expect(firstCondition(e).value).toContain('home');
+    e.selectTab('text');
+    expect(e.state.text).toBe(home);
+    expect(e.filterError.value).toBeNull();
+  });
+
+  it('[DROP-08] the draft as saved carries the rules once they read', () => {
+    const e = open();
+    e.addRule();
+    const added = e.state.rules[1]!;
+    e.setRuleField(added, 'priority');
+    e.setRuleValue(added, 'P2');
+    expect(e.validDraft.value?.drop_rules).toEqual([
+      { field: 'tags', action: 'add', value: 'work' },
+      { field: 'priority', action: added.action, value: 'o-P2' },
+    ]);
+  });
+});

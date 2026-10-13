@@ -91,6 +91,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
+- A change from another device while the view editor is open (a task tagged or untagged, say) now updates its live preview and its rule check at once; before, they waited for your next edit (ADR 099).
 - A view's raw SQL with an `AND` that SQLite reads as a column number after `ORDER BY` or `GROUP BY` (`(SELECT title ORDER BY title IN () AND title)`) was accepted, and SQLite refuses it, which could stop the app from saving. It is refused as you type now, like a written column number (ADR 094).
 - A tag added or removed on another device now shows at once in whatever lists tags while it is open: the tag picker, "Show tag…", Settings → Tags, and the completion of `#` in the entry row and the row editor. Before, the picker and completion kept the old list until they were opened again. The same holds for the tasks in an open ⌘K palette or Move to…, and for Settings → Properties' "Set on N tasks" and its conversion question. A property renamed on another device stays selected in Settings → Properties; one deleted there gives way to the first.
 - The view editor's live preview said "1 tasks" when one task matched; it now says "1 task".

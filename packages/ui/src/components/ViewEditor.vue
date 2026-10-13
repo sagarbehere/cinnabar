@@ -1,32 +1,18 @@
 <script setup lang="ts">
 // The view editor (mock: paper-view-editor): Builder and Text tabs over one filter ([UI-20], ADR 034),
 // the compiled SQL on request ([UI-41]); Layout and Display sections, drop/add rules with their check, and a live preview
-// ([UI-21], [DROP-08]). It holds the draft; the app computes the preview and the rule check.
+// ([UI-21], [DROP-08]). It binds to the session the store made for this opening (ADR 099), which holds the draft;
+// the app computes the preview and the rule check.
 import { useKeyHint } from '../logic/key-hints';
-import { discardChangesQuestion, ruleActionLabel, ruleActions, ruleFields, taskCountText, type DropAction, type DropRule, type GroupBy, type ViewSort } from '@cinnabar/core';
-import {
-  compileFilter, findField, formatFilter, isSql, parseFilter,
-  type CompileContext, type Filter, type Op, type SchemaContext,
-} from '@cinnabar/filter';
-import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
-import {
-  fromBuilder, newCondition, opLabel, opsFor, toBuilder, type BuilderCondition, type BuilderCustom, type BuilderGroup, type BuilderModel,
-} from '../logic/builder';
-import {
-  fieldLabel, filterFields, filterTextProblem, groupOption, groupingOfOption, groupOptions, ruleFromRow, ruleRow, sortableFields, sqlText, type RuleRow,
-} from '../logic/editor';
+import { discardChangesQuestion, ruleActionLabel, ruleActions, ruleFields, taskCountText, type DropAction } from '@cinnabar/core';
+import { compileFilter, findField, formatFilter, isSql, type CompileContext, type Op, type SchemaContext } from '@cinnabar/filter';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { opLabel, opsFor, type BuilderCondition, type BuilderCustom } from '../logic/builder';
+import { fieldLabel, filterFields, groupOption, groupOptions, sortableFields, sqlText, type RuleRow } from '../logic/editor';
+import type { ViewEditorSession } from '../logic/view-editor';
 import Icon from './Icon.vue';
 
-export interface ViewDraft {
-  name: string;
-  filter: Filter;
-  sort: ViewSort;
-  group_by: GroupBy;
-  hierarchy_mode: 'context' | 'flat';
-  chip_props: string[];
-  drop_rules: DropRule[];
-  pinned: boolean;
-}
+export type { ViewDraft } from '../logic/view-editor';
 export interface PreviewRow {
   id: string;
   title: string;
@@ -45,7 +31,7 @@ export interface RuleCheck {
 
 const props = defineProps<{
   mode: 'edit' | 'new';
-  initial: ViewDraft;
+  session: ViewEditorSession;
   ctx: SchemaContext;
   compile: CompileContext;
   preview: { count: number; rows: PreviewRow[] } | null;
@@ -54,194 +40,69 @@ const props = defineProps<{
   chipOptions: { key: string; name: string }[];
   /** A save that was refused. */
   error?: string | null | undefined;
-  initialTab?: 'builder' | 'text' | undefined;
   /** Built-in views are always in the sidebar. */
   builtin?: boolean | undefined;
   /** [UI-67] A view was clicked in the sidebar while there are unsaved changes: ask (the view's name as it was). */
   leaving?: string | null | undefined;
 }>();
 const emit = defineEmits<{
-  /** The draft, whenever it is valid (for the preview and rule check). */
-  change: [draft: ViewDraft];
-  save: [draft: ViewDraft];
+  save: [];
   cancel: [];
-  /** [UI-67] Whether there are changes that weren't saved. */
-  dirty: [dirty: boolean];
   /** [UI-67] The answers to "Discard your changes?". */
   stay: [];
   discard: [];
 }>();
 
-type Tab = 'builder' | 'text';
-const tab = ref<Tab>(props.initialTab ?? 'builder');
-/** Drafts are plain JSON; copying through JSON also unwraps reactive proxies. */
-const copy = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
-const draft = reactive<ViewDraft>(copy(props.initial));
-const builder = ref<BuilderModel>(toBuilder(draft.filter, props.ctx));
-const builderError = ref<{ error: string; path: number[] } | null>(null);
-const text = ref(formatFilter(draft.filter, props.ctx));
-const textError = ref<string | null>(filterTextProblem(text.value, props.ctx)); // a view that needs repair says why at once (ADR 098)
+const e = props.session;
+const s = e.state;
+const { sortFields, sortsSubtasks, ruleError } = e;
 /** [UI-41] Whether the Text tab shows the compiled SQL. */
 const showSql = ref(false);
-const rules = ref<RuleRow[]>(draft.drop_rules.map((r) => ruleRow(props.ctx, r)));
 
 /** [UI-41] The filter as SQL, with today's values written in (read-only). */
 const compiledSql = computed(() => {
   try {
-    return sqlText(compileFilter(draft.filter, props.compile));
-  } catch (e) {
-    return e instanceof Error ? e.message : String(e);
+    return sqlText(compileFilter(s.draft.filter, props.compile));
+  } catch (err) {
+    return err instanceof Error ? err.message : String(err);
   }
 });
-const filterText = computed(() => formatFilter(draft.filter, props.ctx));
-
-// ---------------------------------------------------------------- the filter, from any tab
-
-function setFilter(f: Filter) {
-  draft.filter = f;
-}
-
-function onBuilderChange() {
-  const r = fromBuilder(builder.value, props.ctx);
-  builderError.value = r.ok ? null : { error: r.error, path: r.path };
-  if (r.ok) setFilter(r.filter);
-}
-
-function onText(value: string) {
-  text.value = value;
-  const r = parseFilter(value, props.ctx);
-  textError.value = r.ok ? null : r.error.message;
-  if (r.ok) setFilter(r.filter);
-}
-
-function selectTab(next: Tab) {
-  // Other tabs start from the last valid filter.
-  if (next === 'builder') {
-    builder.value = toBuilder(draft.filter, props.ctx);
-    builderError.value = null;
-  } else {
-    text.value = filterText.value;
-    textError.value = filterTextProblem(text.value, props.ctx); // none, unless the stored filter needs repair (ADR 098)
-  }
-  tab.value = next;
-}
-
-// ---------------------------------------------------------------- builder rows
+const filterText = computed(() => formatFilter(s.draft.filter, props.ctx));
 
 const FILTER_FIELDS = computed(() => filterFields(props.ctx));
 const typeOf = (field: string) => findField(props.ctx, field)?.type ?? 'text';
 const isCustomSql = (item: BuilderCustom) => isSql(item.node);
-const errorAt = (path: number[]) => builderError.value && builderError.value.path.join('.') === path.join('.') ? builderError.value.error : null;
-
-function setField(c: BuilderCondition, field: string) {
-  Object.assign(c, newCondition(props.ctx, field));
-  onBuilderChange();
-}
-function setOp(c: BuilderCondition, op: Op) {
-  c.op = op;
-  onBuilderChange();
-}
-function setValue(c: BuilderCondition, value: string) {
-  c.value = value;
-  onBuilderChange();
-}
-function addCondition(group?: BuilderGroup) {
-  (group ? group.items : builder.value.items).push(newCondition(props.ctx));
-  onBuilderChange();
-}
-function addGroup() {
-  builder.value.items.push({ kind: 'group', mode: 'any', items: [newCondition(props.ctx, 'tags')] });
-  onBuilderChange();
-}
-function removeItem(i: number, group?: BuilderGroup) {
-  if (group) group.items.splice(i, 1);
-  else builder.value.items.splice(i, 1);
-  onBuilderChange();
-}
+const errorAt = (path: number[]) => (s.builderError && s.builderError.path.join('.') === path.join('.') ? s.builderError.error : null);
 const needsValue = (op: Op) => op !== 'is_empty' && op !== 'not_empty';
 const valuePlaceholder = (c: BuilderCondition) =>
   ({ date: 'today, this_week, next 7d…', tags: 'work, vps', select: 'P2', duration: '1h', number: '0', status: 'open' } as Record<string, string>)[typeOf(c.field)] ?? 'value';
-
-// ---------------------------------------------------------------- display
+const selected = (ev: Event) => (ev.target as HTMLSelectElement).value;
+const typed = (ev: Event) => (ev.target as HTMLInputElement | HTMLTextAreaElement).value;
 
 const GROUPS = groupOptions();
-const groupValue = computed(() => groupOption(draft.group_by));
-function setGroup(v: string) {
-  draft.group_by = groupingOfOption(v);
-}
+const groupValue = computed(() => groupOption(s.draft.group_by));
 const SORT_FIELDS = computed(() => sortableFields(props.ctx));
-const sortFields = computed(() => (draft.sort.kind === 'fields' ? draft.sort.fields : []));
-/** [VIEW-11] "Sort subtasks too" (on unless turned off), kept across edits to the sort fields. */
-const sortsSubtasks = computed(() => draft.sort.kind !== 'fields' || draft.sort.subtasks !== false);
-const keepSubtasks = () => (sortsSubtasks.value ? {} : { subtasks: false });
-function addSort() {
-  const used = new Set(sortFields.value.map((f) => f.field));
-  const next = SORT_FIELDS.value.find((f) => !used.has(f.name));
-  if (next) draft.sort = { kind: 'fields', fields: [...sortFields.value, { field: next.name, dir: 'asc' }], ...keepSubtasks() };
-}
-function setSort(i: number, patch: Partial<{ field: string; dir: 'asc' | 'desc' }>) {
-  draft.sort = { kind: 'fields', fields: sortFields.value.map((f, j) => (j === i ? { ...f, ...patch } : f)), ...keepSubtasks() };
-}
-function removeSort(i: number) {
-  const fields = sortFields.value.filter((_, j) => j !== i);
-  draft.sort = fields.length ? { kind: 'fields', fields, ...keepSubtasks() } : { kind: 'manual' };
-}
-function setSortsSubtasks(on: boolean) {
-  draft.sort = { kind: 'fields', fields: sortFields.value, ...(on ? {} : { subtasks: false }) };
-}
-function toggleChip(key: string, on: boolean) {
-  draft.chip_props = on ? [...draft.chip_props, key] : draft.chip_props.filter((k) => k !== key);
-}
-
-// ---------------------------------------------------------------- drop/add rules
 
 const RULE_FIELDS = computed(() => ruleFields(props.ctx));
 const ruleType = (field: string) => RULE_FIELDS.value.find((f) => f.name === field)?.type ?? 'text';
 const ruleLabel = (field: string) => RULE_FIELDS.value.find((f) => f.name === field)?.label ?? fieldLabel(props.ctx, field);
-const parsedRules = computed(() => rules.value.map((r) => ruleFromRow(props.ctx, r)));
-watch(parsedRules, (parsed) => {
-  if (parsed.every((p) => p.ok)) draft.drop_rules = parsed.map((p) => (p as { ok: true; rule: DropRule }).rule);
-});
-function addRule() {
-  const used = new Set(rules.value.map((r) => r.field));
-  const field = RULE_FIELDS.value.find((f) => !used.has(f.name))?.name ?? 'do_date';
-  rules.value.push({ field, action: ruleActions(ruleType(field))[0] as DropAction, value: '' });
-}
-function setRuleField(r: RuleRow, field: string) {
-  r.field = field;
-  r.action = ruleActions(ruleType(field))[0] as DropAction;
-  r.value = '';
-}
 
-// ---------------------------------------------------------------- validity and saving
-
-const filterError = computed(() => (tab.value === 'builder' ? builderError.value?.error : textError.value) ?? null);
-const ruleError = computed(() => parsedRules.value.find((p) => !p.ok) as { ok: false; error: string } | undefined);
 /** [DROP-08] Rules you wrote must work; a view without rules that can't place tasks just isn't a drop target. */
-const blocking = computed(() => draft.drop_rules.length > 0 && (props.check?.problems.length ?? 0) > 0);
-const canSave = computed(() => draft.name.trim() !== '' && !filterError.value && !ruleError.value && !blocking.value);
-
-const snapshot = (): ViewDraft => copy(draft);
-/** [UI-67] Changed since it opened, including text or rules that don't parse yet. */
-const initialJson = JSON.stringify(props.initial);
-const dirty = computed(() => JSON.stringify(draft) !== initialJson || text.value !== formatFilter(props.initial.filter, props.ctx) || builderError.value !== null || ruleError.value !== undefined);
-watch(dirty, (d) => emit('dirty', d), { immediate: true });
+const blocking = computed(() => s.rules.length > 0 && (props.check?.problems.length ?? 0) > 0);
+const canSave = computed(() => s.draft.name.trim() !== '' && e.validDraft.value !== null && !blocking.value);
 // "Keep editing" takes the focus when the question appears.
 const stayButton = ref<HTMLButtonElement>();
 watch(() => props.leaving, (l) => l != null && void nextTick(() => stayButton.value?.focus()));
-watch(draft, () => {
-  if (!filterError.value && !ruleError.value) emit('change', snapshot());
-}, { deep: true, immediate: true });
 
 function save() {
-  if (canSave.value) emit('save', snapshot());
+  if (canSave.value) emit('save');
 }
-function onKeydown(e: KeyboardEvent) {
-  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-    e.preventDefault();
+function onKeydown(ev: KeyboardEvent) {
+  if (ev.key === 'Enter' && (ev.metaKey || ev.ctrlKey)) {
+    ev.preventDefault();
     save();
-  } else if (e.key === 'Escape') {
-    e.preventDefault();
+  } else if (ev.key === 'Escape') {
+    ev.preventDefault();
     if (props.leaving != null) emit('stay'); // [UI-67] Esc keeps editing while the question is open
     else emit('cancel');
   }
@@ -249,7 +110,7 @@ function onKeydown(e: KeyboardEvent) {
 const root = ref<HTMLElement>();
 onMounted(async () => {
   await nextTick();
-  root.value?.querySelector<HTMLElement>(tab.value === 'text' ? 'textarea' : '.name')?.focus();
+  root.value?.querySelector<HTMLElement>(s.tab === 'text' ? 'textarea' : '.name')?.focus();
 });
 const moreCount = computed(() => (props.preview ? Math.max(0, props.preview.count - props.preview.rows.filter((r) => !r.context).length) : 0));
 const hint = useKeyHint(); // [UI-61]
@@ -262,11 +123,11 @@ const hint = useKeyHint(); // [UI-61]
         <div class="glyph"><Icon name="filter" :size="20" /></div>
         <div class="heading">
           <div class="eyebrow">{{ mode === 'new' ? 'New view' : 'Edit view' }}</div>
-          <input v-model="draft.name" class="name" aria-label="View name" placeholder="View name" />
+          <input :value="s.draft.name" class="name" @input="e.setName(typed($event))" aria-label="View name" placeholder="View name" />
         </div>
         <label class="pin">
           <span>Pin to sidebar</span>
-          <input v-model="draft.pinned" type="checkbox" role="switch" class="switch" aria-label="Pin to sidebar" />
+          <input :checked="s.draft.pinned" type="checkbox" @change="e.setPinned(($event.target as HTMLInputElement).checked)" role="switch" class="switch" aria-label="Pin to sidebar" />
         </label>
       </header>
 
@@ -274,7 +135,7 @@ const hint = useKeyHint(); // [UI-61]
         <div class="tabs" role="tablist" aria-label="Filter editor">
           <button
             v-for="[k, label] in ([['builder', 'Builder'], ['text', 'Text']] as const)"
-            :key="k" type="button" role="tab" class="tab" :class="{ on: tab === k }" :aria-selected="tab === k" @click="selectTab(k)"
+            :key="k" type="button" role="tab" class="tab" :class="{ on: s.tab === k }" :aria-selected="s.tab === k" @click="e.selectTab(k)"
           >
             {{ label }}
           </button>
@@ -284,65 +145,65 @@ const hint = useKeyHint(); // [UI-61]
       <section class="card" aria-label="Filter">
         <div class="label">Filter</div>
 
-        <template v-if="tab === 'builder'">
+        <template v-if="s.tab === 'builder'">
           <div class="line">
             Show tasks matching
-            <select v-model="builder.mode" class="pill" aria-label="Match" @change="onBuilderChange"><option value="all">all</option><option value="any">any</option></select>
+            <select :value="s.builder.mode" class="pill" aria-label="Match" @change="e.setMode(null, selected($event) as 'all' | 'any')"><option value="all">all</option><option value="any">any</option></select>
             of:
           </div>
-          <template v-for="(item, i) in builder.items" :key="i">
+          <template v-for="(item, i) in s.builder.items" :key="i">
             <div v-if="item.kind === 'group'" class="group">
               <div class="line">
-                <select v-model="item.mode" class="pill" aria-label="Group match" @change="onBuilderChange"><option value="all">all</option><option value="any">any</option></select>
+                <select :value="item.mode" class="pill" aria-label="Group match" @change="e.setMode(item, selected($event) as 'all' | 'any')"><option value="all">all</option><option value="any">any</option></select>
                 of:
-                <button type="button" class="x" aria-label="Remove group" @click="removeItem(i)"><Icon name="close" :size="14" /></button>
+                <button type="button" class="x" aria-label="Remove group" @click="e.removeItem(i)"><Icon name="close" :size="14" /></button>
               </div>
               <template v-for="(c, j) in item.items" :key="j">
                 <div class="cond">
                   <template v-if="c.kind === 'condition'">
-                    <select :value="c.field" class="pill" aria-label="Field" @change="setField(c, ($event.target as HTMLSelectElement).value)">
+                    <select :value="c.field" class="pill" aria-label="Field" @change="e.setField(c, selected($event))">
                       <option v-for="f in FILTER_FIELDS" :key="f.name" :value="f.name">{{ f.label }}</option>
                     </select>
-                    <select :value="c.op" class="pill" aria-label="Operator" @change="setOp(c, ($event.target as HTMLSelectElement).value as Op)">
+                    <select :value="c.op" class="pill" aria-label="Operator" @change="e.setOp(c, selected($event) as Op)">
                       <option v-for="op in opsFor(ctx, c.field)" :key="op" :value="op">{{ opLabel(typeOf(c.field), op) }}</option>
                     </select>
-                    <input v-if="needsValue(c.op)" :value="c.value" class="pill value" aria-label="Value" :placeholder="valuePlaceholder(c)" @input="setValue(c, ($event.target as HTMLInputElement).value)" />
+                    <input v-if="needsValue(c.op)" :value="c.value" class="pill value" aria-label="Value" :placeholder="valuePlaceholder(c)" @input="e.setValue(c, typed($event))" />
                     <span v-if="ctx.properties.some((p) => p.key === c.field)" class="kind">custom · {{ typeOf(c.field).replace('_', '-') }}</span>
                   </template>
                   <code v-else class="custom">{{ isCustomSql(c) ? 'custom SQL: ' : '' }}{{ c.text }}</code>
-                  <button type="button" class="x" aria-label="Remove condition" @click="removeItem(j, item)"><Icon name="close" :size="14" /></button>
+                  <button type="button" class="x" aria-label="Remove condition" @click="e.removeItem(j, item)"><Icon name="close" :size="14" /></button>
                 </div>
                 <div v-if="errorAt([i, j])" class="err" role="alert">{{ errorAt([i, j]) }}</div>
               </template>
-              <button type="button" class="add" @click="addCondition(item)">+ Add condition</button>
+              <button type="button" class="add" @click="e.addCondition(item)">+ Add condition</button>
             </div>
             <template v-else>
               <div class="cond">
                 <template v-if="item.kind === 'condition'">
-                  <select :value="item.field" class="pill" aria-label="Field" @change="setField(item, ($event.target as HTMLSelectElement).value)">
+                  <select :value="item.field" class="pill" aria-label="Field" @change="e.setField(item, selected($event))">
                     <option v-for="f in FILTER_FIELDS" :key="f.name" :value="f.name">{{ f.label }}</option>
                   </select>
-                  <select :value="item.op" class="pill" aria-label="Operator" @change="setOp(item, ($event.target as HTMLSelectElement).value as Op)">
+                  <select :value="item.op" class="pill" aria-label="Operator" @change="e.setOp(item, selected($event) as Op)">
                     <option v-for="op in opsFor(ctx, item.field)" :key="op" :value="op">{{ opLabel(typeOf(item.field), op) }}</option>
                   </select>
-                  <input v-if="needsValue(item.op)" :value="item.value" class="pill value" aria-label="Value" :placeholder="valuePlaceholder(item)" @input="setValue(item, ($event.target as HTMLInputElement).value)" />
+                  <input v-if="needsValue(item.op)" :value="item.value" class="pill value" aria-label="Value" :placeholder="valuePlaceholder(item)" @input="e.setValue(item, typed($event))" />
                   <span v-if="ctx.properties.some((p) => p.key === item.field)" class="kind">custom · {{ typeOf(item.field).replace('_', '-') }}</span>
                 </template>
                 <code v-else class="custom">{{ isCustomSql(item) ? 'custom SQL: ' : '' }}{{ item.text }}</code>
-                <button type="button" class="x" aria-label="Remove condition" @click="removeItem(i)"><Icon name="close" :size="14" /></button>
+                <button type="button" class="x" aria-label="Remove condition" @click="e.removeItem(i)"><Icon name="close" :size="14" /></button>
               </div>
               <div v-if="errorAt([i])" class="err" role="alert">{{ errorAt([i]) }}</div>
             </template>
           </template>
           <div class="adds">
-            <button type="button" class="add" @click="addCondition()">+ Add condition</button>
-            <button type="button" class="add" @click="addGroup()">+ Add group</button>
+            <button type="button" class="add" @click="e.addCondition()">+ Add condition</button>
+            <button type="button" class="add" @click="e.addGroup()">+ Add group</button>
           </div>
         </template>
 
-        <template v-else-if="tab === 'text'">
-          <textarea :value="text" class="code" rows="3" aria-label="Filter text" spellcheck="false" @input="onText(($event.target as HTMLTextAreaElement).value)" />
-          <div v-if="textError" class="err" role="alert">{{ textError }}</div>
+        <template v-else-if="s.tab === 'text'">
+          <textarea :value="s.text" class="code" rows="3" aria-label="Filter text" spellcheck="false" @input="e.setText(typed($event))" />
+          <div v-if="s.textError" class="err" role="alert">{{ s.textError }}</div>
           <!-- [UI-41] The compiled SQL, to read and copy from; raw SQL is written in the text as sql:"…". -->
           <button type="button" class="add show-sql" :aria-expanded="showSql ? 'true' : 'false'" @click="showSql = !showSql">{{ showSql ? 'Hide SQL' : 'Show SQL' }}</button>
           <template v-if="showSql">
@@ -352,7 +213,7 @@ const hint = useKeyHint(); // [UI-61]
         </template>
       </section>
 
-      <section v-if="tab === 'builder'" aria-label="As text">
+      <section v-if="s.tab === 'builder'" aria-label="As text">
         <div class="label">As text</div>
         <code class="code as-text">{{ filterText || 'All tasks' }}</code>
       </section>
@@ -370,7 +231,7 @@ const hint = useKeyHint(); // [UI-61]
           </div>
           <label class="field">
             <span>Group by</span>
-            <select :value="groupValue" class="pill" aria-label="Group by" @change="setGroup(($event.target as HTMLSelectElement).value)">
+            <select :value="groupValue" class="pill" aria-label="Group by" @change="e.setGroup(selected($event))">
               <option v-for="g in GROUPS" :key="g.value" :value="g.value">{{ g.label }}</option>
             </select>
           </label>
@@ -378,23 +239,23 @@ const hint = useKeyHint(); // [UI-61]
             <span>Sort</span>
             <div class="sorts">
               <span v-if="!sortFields.length" class="mute">Manual</span>
-              <span v-for="(s, i) in sortFields" :key="i" class="sort">
-                <select :value="s.field" class="pill" :aria-label="`Sort ${i + 1}`" @change="setSort(i, { field: ($event.target as HTMLSelectElement).value })">
+              <span v-for="(sort, i) in sortFields" :key="i" class="sort">
+                <select :value="sort.field" class="pill" :aria-label="`Sort ${i + 1}`" @change="e.setSort(i, { field: selected($event) })">
                   <option v-for="f in SORT_FIELDS" :key="f.name" :value="f.name">{{ f.label }}</option>
                 </select>
-                <button type="button" class="pill" :aria-label="`Sort ${i + 1} direction`" @click="setSort(i, { dir: s.dir === 'asc' ? 'desc' : 'asc' })">{{ s.dir === 'asc' ? '↑' : '↓' }}</button>
-                <button type="button" class="x" :aria-label="`Remove sort ${i + 1}`" @click="removeSort(i)"><Icon name="close" :size="12" /></button>
+                <button type="button" class="pill" :aria-label="`Sort ${i + 1} direction`" @click="e.setSort(i, { dir: sort.dir === 'asc' ? 'desc' : 'asc' })">{{ sort.dir === 'asc' ? '↑' : '↓' }}</button>
+                <button type="button" class="x" :aria-label="`Remove sort ${i + 1}`" @click="e.removeSort(i)"><Icon name="close" :size="12" /></button>
               </span>
-              <button type="button" class="add" @click="addSort">+ Sort</button>
+              <button type="button" class="add" @click="e.addSort(SORT_FIELDS)">+ Sort</button>
               <label v-if="sortFields.length" class="subtasks">
-                <input type="checkbox" :checked="sortsSubtasks" @change="setSortsSubtasks(($event.target as HTMLInputElement).checked)" />
+                <input type="checkbox" :checked="sortsSubtasks" @change="e.setSortsSubtasks(($event.target as HTMLInputElement).checked)" />
                 Sort subtasks too
               </label>
             </div>
           </div>
           <label class="field">
             <span>Hierarchy</span>
-            <select v-model="draft.hierarchy_mode" class="pill" aria-label="Hierarchy">
+            <select :value="s.draft.hierarchy_mode" class="pill" aria-label="Hierarchy" @change="e.setHierarchy(selected($event) as 'context' | 'flat')">
               <option value="context">Matches in context</option>
               <option value="flat">Flat list</option>
             </select>
@@ -405,7 +266,7 @@ const hint = useKeyHint(); // [UI-61]
           <div class="label">Show on each row</div>
           <div class="chips">
             <label v-for="p in chipOptions" :key="p.key" class="check">
-              <input type="checkbox" :checked="draft.chip_props.includes(p.key)" @change="toggleChip(p.key, ($event.target as HTMLInputElement).checked)" />
+              <input type="checkbox" :checked="s.draft.chip_props.includes(p.key)" @change="e.toggleChip(p.key, ($event.target as HTMLInputElement).checked)" />
               {{ p.name }}
             </label>
             <span v-if="!chipOptions.length" class="mute">No properties yet.</span>
@@ -437,18 +298,18 @@ const hint = useKeyHint(); // [UI-61]
             <span class="tag">inferred</span>
           </div>
         </template>
-        <div v-for="(r, i) in rules" :key="`r${i}`" class="rule">
-          <select :value="r.field" class="pill" aria-label="Rule field" @change="setRuleField(r, ($event.target as HTMLSelectElement).value)">
+        <div v-for="(r, i) in s.rules" :key="`r${i}`" class="rule">
+          <select :value="r.field" class="pill" aria-label="Rule field" @change="e.setRuleField(r, selected($event))">
             <option v-for="f in RULE_FIELDS" :key="f.name" :value="f.name">{{ f.label }}</option>
           </select>
-          <select v-model="r.action" class="pill" aria-label="Rule action">
+          <select :value="r.action" class="pill" aria-label="Rule action" @change="e.setRuleAction(r, selected($event) as DropAction)">
             <option v-for="a in ruleActions(ruleType(r.field))" :key="a" :value="a">{{ ruleActionLabel(a) }}</option>
           </select>
-          <input v-if="r.action !== 'clear'" v-model="r.value" class="pill value" aria-label="Rule value" placeholder="today, end_of_week…" />
+          <input v-if="r.action !== 'clear'" :value="r.value" class="pill value" @input="e.setRuleValue(r, typed($event))" aria-label="Rule value" placeholder="today, end_of_week…" />
           <span class="tag yours">yours</span>
-          <button type="button" class="x" aria-label="Remove rule" @click="rules.splice(i, 1)"><Icon name="close" :size="14" /></button>
+          <button type="button" class="x" aria-label="Remove rule" @click="e.removeRule(i)"><Icon name="close" :size="14" /></button>
         </div>
-        <button type="button" class="add" @click="addRule">+ Add rule</button>
+        <button type="button" class="add" @click="e.addRule()">+ Add rule</button>
         <div v-if="ruleError" class="err" role="alert">{{ ruleError.error }}</div>
         <template v-else-if="check">
           <div v-if="check.problems.length" :class="blocking ? 'err' : 'mute'" role="status">
