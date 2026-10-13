@@ -260,13 +260,13 @@ async function rename(id: string, edit: RowEdit) {
       <template #properties>
         <PropertySettings
           :properties="store.editableProperties.value"
-          :selected-key="store.state.settings.selectedKey"
+          :selected-key="store.selectedPropertyKey.value"
           :usage="store.state.settings.usage"
           :preview="store.state.settings.preview"
           :key-error="store.state.settings.keyError"
           :key-confirm="store.state.settings.keyConfirm"
           :builtin-inherited="store.builtinInherited.value"
-          @select="(k) => store!.selectProperty(k)"
+          @select="(k) => store!.settingsActions.select(k)"
           @create="store.settingsActions.create()"
           @update="(k, e) => store!.settingsActions.update(k, e)"
           @rename="(k, n) => store!.settingsActions.rename(k, n)"

@@ -33,6 +33,28 @@ test.describe('Settings → Properties, changed on another device', () => {
     await syncedChange(page, { value: { title: 'Clean up photo library', property: 'energy' }, values: { isDeleted: 1 } });
     await expect(edit).toContainText('Set on 2 tasks');
     await expect(edit.getByRole('alert')).toContainText('Converting 2 values to Number');
+    await edit.getByRole('button', { name: 'Convert values' }).click();
+    await expect(edit.getByRole('alert')).toHaveCount(0); // the question goes once the type is changed
+    await expect(edit).toContainText('Set on 0 tasks'); // [PROP-10] neither value was a number: both set aside
+  });
+
+  test('[PROP-03] [PROP-11] the selected property renamed elsewhere stays selected; deleted elsewhere, the first is selected', async ({ app: page }) => {
+    await page.keyboard.press(`${mod}+,`);
+    const settings = page.getByRole('region', { name: 'Settings' });
+    await settings.getByRole('button', { name: 'Properties' }).click();
+    const list = settings.getByRole('navigation', { name: 'Properties' });
+    await list.getByRole('button', { name: /Energy/ }).click();
+    const edit = settings.getByRole('region', { name: 'Edit property' });
+    const heading = edit.getByRole('heading', { level: 2 });
+    await expect(heading).toHaveText('Energy');
+    await syncedChange(page, { property: 'energy', values: { key: 'vigour' } }); // its key, from another device
+    await expect(edit.getByRole('textbox', { name: 'Key in filters' })).toHaveValue('vigour');
+    await expect(heading).toHaveText('Energy');
+    await expect(edit).toContainText('Set on 3 tasks');
+    await syncedChange(page, { property: 'vigour', values: { isDeleted: 1 } });
+    await expect(list.getByRole('button', { name: /Energy/ })).toHaveCount(0);
+    await expect(list.getByRole('button').first()).toHaveAttribute('aria-current', 'true'); // the first property
+    await expect(heading).not.toHaveText('Energy');
   });
 });
 

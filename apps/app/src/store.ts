@@ -21,7 +21,7 @@ import {
 } from '@cinnabar/ui';
 import { computed, reactive, shallowRef, watch } from 'vue';
 import { trackChanges } from './changes';
-import { propertySettings } from './property-settings';
+import { propertySettings, selectedKey } from './property-settings';
 import { showsTags, tagList } from './tag-list';
 import { watchToday } from './today';
 import { exposeQueueHold } from './dev';
@@ -131,7 +131,7 @@ export async function createAppStore(o: AppOptions) {
       dirty?: boolean; leaving?: string | null;
     },
     settings: {
-      section: 'general' as SettingsSection, selectedViewId: null as string | null, selectedKey: null as string | null, usage: null as PropertyUsageInfo | null,
+      section: 'general' as SettingsSection, selectedViewId: null as string | null, selectedProperty: null as string | null, usage: null as PropertyUsageInfo | null,
       preview: null as TypePreview | null, keyError: null as string | null, keyConfirm: null as { key: string; newKey: string; text: string } | null, theme: (o.theme?.preference ?? 'system') as ThemePreference,
       /** [UI-65] Settings → Tags (its list is `state.tags`): the selected tag, the views that mention it, a rename error. */
       selectedTag: null as string | null, tagViews: [] as string[], tagError: null as string | null,
@@ -1342,7 +1342,7 @@ export async function createAppStore(o: AppOptions) {
     state.editor = null;
     state.settings.section = section;
     state.screen = 'settings';
-    if (section === 'properties' && !state.settings.selectedKey) await propertyPanel.afterChange(null); // the first
+    if (section === 'properties' && !state.settings.selectedProperty) await propertyPanel.selectOrFirst(null); // the first
     if (section === 'tags') {
       state.settings.tagError = null;
       await loadTags();
@@ -1428,7 +1428,7 @@ export async function createAppStore(o: AppOptions) {
   };
 
   /** [PROP-03] [PROP-04] Settings → Properties. */
-  const propertyPanel = propertySettings({ core, settings: state.settings, schema: () => schema.value, run, runThen });
+  const propertyPanel = propertySettings({ core, settings: state.settings, schema: () => schema.value, post, run, runThen });
 
   const settingsActions = {
     ...propertyPanel.actions,
@@ -1526,7 +1526,7 @@ export async function createAppStore(o: AppOptions) {
     selectView, saveRowEdit, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews, weekStart: weekStartNow, viewActions, tagActions, quick, countText, bulk, entry, entryRow, quickEntry, onPick, pickField, isEditing, undoFromToast, toastHold: toasts.hold, platform: o.platform,
     justShifted, answerAsk, viewNotice, openViewEditor, editorChange, openFromSidebar, editorLeave, saveView, closeScreen, openSettings, openTrash, openHelp, trashRows, trashActions, settingsSection, settingsActions,
     // Clicks in Settings' lists are queued (ADR 055): a pending rename's or delete's follow-up can't override them.
-    selectProperty: (key: string) => post(() => propertyPanel.select(key), 'Select a property'),
+    selectedPropertyKey: computed(() => selectedKey(schema.value, state.settings.selectedProperty)),
     selectSettingsView: (id: string) => post(() => void (state.settings.selectedViewId = id), 'Select a view'),
     editableProperties, builtinInherited, shortcutGroups, keyOf, lingerMs, dragView,
     startDrag: (id: string, x: number, y: number) => startDrag(drag, id, x, y),
