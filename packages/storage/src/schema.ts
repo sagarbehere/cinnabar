@@ -79,6 +79,7 @@ export const SCHEMA: Readonly<Record<TableName, Readonly<Record<string, ColumnTy
     order_key: 'text',
     is_builtin: 'boolean',
     creation_undone: 'boolean', // [EXP-05] appended (ADR 080 decision 7): a creation undone, which a merge import treats as missing
+    chips: 'text', // [PROP-14] appended (ADR 100): 'default' or 'chosen'
   },
   sidebar_group: {
     name: 'text',

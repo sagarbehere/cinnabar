@@ -7,6 +7,7 @@ import { formatValue, parseValue } from './values';
 import { inTx } from './tasks';
 import { addMockProperties, createTestCore, optionId, storedRows, type TestCore } from './testing';
 import { revert } from './undo-rows';
+import { viewChips } from './view-chips';
 import { getView, loadViews, viewNeedsRepair, viewProblems } from './views';
 import { createView } from './operations/views';
 
@@ -185,7 +186,7 @@ describe('rename migration', () => {
     let chips = '';
     await inTx(t.ctx, async (tx) => {
       broken = await createView(tx, t.ctx, s, { pinned: true, name: 'Broken', filter: { all: [] }, chip_props: [] });
-      chips = await createView(tx, t.ctx, s, { pinned: true, name: 'Chips', filter: { all: [] }, chip_props: ['estimate'] });
+      chips = await createView(tx, t.ctx, s, { pinned: true, name: 'Chips', filter: { all: [] }, chips: 'chosen', chip_props: ['estimate'] });
     });
     // As an older device could have stored it: a fragment naming a column that doesn't exist.
     await t.storage.mutate([{ type: 'update', table: 'view', id: broken, values: { filter: JSON.stringify({ sql: 'estimate > 30 AND nope = 1' }) } }]);
@@ -333,26 +334,50 @@ describe('deleting', () => {
 });
 
 describe('chips', () => {
-  it('[PROP-13] "show as chip" decides the chips of newly created views', async () => {
+  const keys = (ps: readonly { key: string }[]) => ps.map((p) => p.key);
+
+  it('[PROP-13] a new view uses the default chips, and a property marked later shows in it; no view is written', async () => {
     const { t } = await setup(); // priority and estimate are chips; energy and context aren't
-    const s = await t.schema();
     let id = '';
     await inTx(t.ctx, async (tx) => {
-      id = await createView(tx, t.ctx, s, { pinned: true, name: 'All', filter: { all: [] } });
+      id = await createView(tx, t.ctx, await t.schema(), { pinned: true, name: 'All', filter: { all: [] } });
     });
-    expect((await getView(t.ctx, id)).chip_props).toEqual(['priority', 'estimate']);
+    const view = await getView(t.ctx, id);
+    expect(view.chips).toBe('default');
+    expect(keys(viewChips(view, (await t.schema()).properties))).toEqual(['priority', 'estimate']);
+    const before = await storedRows(t, 'view');
+    const energy = propertyByKey(await t.schema(), 'energy')!;
+    await inTx(t.ctx, async (tx) => updateProperty(tx, t.ctx, await t.schema(), { id: energy.id, edit: { showAsChip: true } }));
+    expect(keys(viewChips(await getView(t.ctx, id), (await t.schema()).properties))).toEqual(['priority', 'energy', 'estimate']); // Settings order
+    expect(await storedRows(t, 'view')).toEqual(before);
   });
 
-  it('[PROP-14] each view’s chip_props is its own', async () => {
+  it('[PROP-14] chips chosen for a view are its own, in its order, and may be none', async () => {
     const { t } = await setup();
     const s = await t.schema();
     let a = '';
     let b = '';
     await inTx(t.ctx, async (tx) => {
-      a = await createView(tx, t.ctx, s, { pinned: true, name: 'A', filter: { all: [] }, chip_props: ['energy'] });
-      b = await createView(tx, t.ctx, s, { pinned: true, name: 'B', filter: { all: [] }, chip_props: [] });
+      a = await createView(tx, t.ctx, s, { pinned: true, name: 'A', filter: { all: [] }, chips: 'chosen', chip_props: ['energy', 'priority'] });
+      b = await createView(tx, t.ctx, s, { pinned: true, name: 'B', filter: { all: [] }, chips: 'chosen', chip_props: [] });
     });
-    expect((await getView(t.ctx, a)).chip_props).toEqual(['energy']);
-    expect((await getView(t.ctx, b)).chip_props).toEqual([]);
+    expect(keys(viewChips(await getView(t.ctx, a), s.properties))).toEqual(['energy', 'priority']);
+    expect(viewChips(await getView(t.ctx, b), s.properties)).toEqual([]);
+  });
+
+  it('[PROP-14] [PROP-06] a view on the default chips: its kept list needs no repair and isn’t a use, but follows a rename', async () => {
+    const { t } = await setup();
+    let id = '';
+    await inTx(t.ctx, async (tx) => {
+      id = await createView(tx, t.ctx, await t.schema(), { pinned: true, name: 'Kept', filter: { all: [] }, chips: 'default', chip_props: ['energy', 'estimate'] });
+    });
+    const s = await t.schema();
+    expect(viewNeedsRepair(s, await getView(t.ctx, id))).toBe(false);
+    expect((await propertyUsage(t.ctx, s, 'energy')).views.map((v) => v.id)).not.toContain(id);
+    await inTx(t.ctx, async (tx) => void (await renamePropertyKey(tx, t.ctx, s, { id: propertyByKey(s, 'estimate').id, key: 'effort', confirmed: true })));
+    expect((await getView(t.ctx, id)).chip_props).toEqual(['energy', 'effort']);
+    await inTx(t.ctx, async (tx) => deleteProperty(tx, t.ctx, await t.schema(), { id: propertyByKey(await t.schema(), 'energy').id }));
+    expect(viewNeedsRepair(await t.schema(), await getView(t.ctx, id))).toBe(false);
   });
 });
+

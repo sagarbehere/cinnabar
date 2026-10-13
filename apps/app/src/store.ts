@@ -1,7 +1,7 @@
 // App state: wires core, storage and the UI. Components render it; every change goes through
 // a command ([CMD-02]).
 import {
-  allProperties, APP_DISPLAY_NAME, formatValue, parseValue,
+  allProperties, APP_DISPLAY_NAME, chipChoices, chipDefaultNote, formatValue, parseValue, viewChips,
   blankTaskRow, builtinViewId, listTrash, type TrashItem, CoreError, createContext, createDefaultRegistry, displayOutline, dropPreview, dropRuleProblems, dropRuleSamples, startAccount, repairToast, type MaintenanceReport, matchingIds, newTaskRules, paletteTasks, viewCounts, entryPlacement, type EntryPlace, destinationsOf as taskDestinations, type Destination,
   addedToText, branchStatusText, deleteTasksTitle, destinationText, dropPreviewText, quickFilterNote, taskCountText, formatKeys, isDropTarget, toastFor, loadSchema, loadSidebarGroups, loadViews, maintenance, moveToTargets, queryTasks, readQuickFilter, shortcutSheet,
   UndoStack, viewBranch, viewNeedsRepair, viewProblems,
@@ -298,10 +298,7 @@ export async function createAppStore(o: AppOptions) {
   const chipProps = computed(() => {
     const s = schema.value;
     const v = view.value;
-    if (!s || !v) return [];
-    // Views list their chips; until a view is edited, properties marked show_as_chip are used.
-    const keys = v.chip_props.length ? v.chip_props : s.properties.filter((p) => p.show_as_chip).map((p) => p.key);
-    return keys.flatMap((k) => s.properties.filter((p) => p.key === k));
+    return s && v ? viewChips(v, s.properties) : []; // [PROP-14] ADR 100
   });
 
   const listRows = computed<ListRow[]>(() =>
@@ -1167,14 +1164,11 @@ export async function createAppStore(o: AppOptions) {
   function draftOf(v: View | undefined): ViewDraft {
     return v
       ? {
-          name: v.name, filter: v.filter, sort: v.sort, group_by: groupingOf(v), hierarchy_mode: v.hierarchy_mode,
-          // Until a view is edited, it shows the properties marked "show as chip" (as the list does).
-          chip_props: v.chip_props.length ? [...v.chip_props] : (schema.value?.properties.filter((p) => p.show_as_chip).map((p) => p.key) ?? []),
+          name: v.name, filter: v.filter, sort: v.sort, group_by: groupingOf(v), hierarchy_mode: v.hierarchy_mode, chips: v.chips, chip_props: [...v.chip_props],
           drop_rules: v.drop_rules as ViewDraft['drop_rules'], pinned: v.pinned,
         }
       : {
-          name: '', filter: { all: [] }, sort: { kind: 'manual' }, group_by: null, hierarchy_mode: 'context', drop_rules: [], pinned: true,
-          chip_props: schema.value?.properties.filter((p) => p.show_as_chip).map((p) => p.key) ?? [],
+          name: '', filter: { all: [] }, sort: { kind: 'manual' }, group_by: null, hierarchy_mode: 'context', drop_rules: [], pinned: true, chips: 'default', chip_props: [],
         };
   }
 
@@ -1201,7 +1195,7 @@ export async function createAppStore(o: AppOptions) {
   const asView = (d: ViewDraft, base: View | undefined): View => ({
     id: base?.id ?? '(draft)', name: d.name || 'this view', icon: base?.icon ?? null, color: null, filter: d.filter, layout: 'list',
     layout_opts: base?.layout_opts ?? {}, sort: d.sort, group_by: d.group_by,
-    hierarchy_mode: d.hierarchy_mode, chip_props: d.chip_props, drop_rules: d.drop_rules, pinned: d.pinned,
+    hierarchy_mode: d.hierarchy_mode, chips: d.chips, chip_props: d.chip_props, drop_rules: d.drop_rules, pinned: d.pinned,
     sidebar_group_id: base?.sidebar_group_id ?? null, order_key: base?.order_key ?? '', is_builtin: base?.is_builtin ?? false,
   });
 
@@ -1238,7 +1232,7 @@ export async function createAppStore(o: AppOptions) {
           const outline = await displayOutline(core, s, d.filter, d.hierarchy_mode, { sort: d.sort });
           const shown = outline.items.slice(0, 12);
           const rows = new Map((await queryTasks(core, s, { ids: shown.map((i) => i.id) })).map((r) => [r.id, r]));
-          const chipProps = d.chip_props.flatMap((k) => s.properties.filter((p) => p.key === k));
+          const chipProps = viewChips(d, s.properties);
           if (run !== previewRun || state.editor !== ed) return;
           ed.preview = {
             count: outline.count,
@@ -1262,7 +1256,7 @@ export async function createAppStore(o: AppOptions) {
     if (!ed || !d) return;
     const base = state.views.find((v) => v.id === ed.viewId);
     const view: ViewInput = {
-      name: d.name, filter: d.filter, sort: d.sort, group_by: d.group_by, hierarchy_mode: d.hierarchy_mode, chip_props: d.chip_props,
+      name: d.name, filter: d.filter, sort: d.sort, group_by: d.group_by, hierarchy_mode: d.hierarchy_mode, chips: d.chips, chip_props: d.chip_props,
       drop_rules: d.drop_rules, layout: 'list', layout_opts: base?.layout_opts ?? {}, pinned: d.pinned,
     };
     await runThen('view.save', ed.viewId ? { id: ed.viewId, view } : { view }, {
@@ -1337,9 +1331,13 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- settings ([UI-22], [PROP-03], [PROP-04])
 
+  /** [UI-21] The properties the view editor offers as chips, the default ones marked (ADR 100). */
+  const chipOptions = computed(() => chipChoices(schema.value?.properties ?? []));
+  /** [PROP-13] The views that choose their own chips, named in Settings' note (ADR 100). */
+  const chosenChipViews = computed(() => state.views.filter((v) => v.chips === 'chosen').map((v) => v.name));
   const editableProperties = computed<EditableProperty[]>(() =>
     (schema.value ? allProperties(schema.value) : []).map((p): EditableProperty => ({
-      id: p.id, key: p.key, name: p.name, type: p.type, show_as_chip: p.show_as_chip, inherited: p.inherited, ...(p.problem ? { problem: p.problem } : {}),
+      id: p.id, key: p.key, name: p.name, type: p.type, show_as_chip: p.show_as_chip, chipNote: chipDefaultNote(p, chosenChipViews.value), inherited: p.inherited, ...(p.problem ? { problem: p.problem } : {}),
       options: p.options.map((x) => ({ id: x.id, label: x.label, ...(x.color ? { color: x.color } : {}) })),
     })),
   );
@@ -1533,7 +1531,7 @@ export async function createAppStore(o: AppOptions) {
     selectedPropertyKey: computed(() => selectedKey(schema.value, state.settings.selectedProperty)),
     // Clicks in Settings' lists are queued (ADR 055): a pending rename's or delete's follow-up can't override them.
     selectSettingsView: (id: string) => post(() => void (state.settings.selectedViewId = id), 'Select a view'),
-    editableProperties, builtinInherited, shortcutGroups, keyOf, lingerMs, dragView,
+    editableProperties, chipOptions, builtinInherited, shortcutGroups, keyOf, lingerMs, dragView,
     startDrag: (id: string, x: number, y: number) => startDrag(drag, id, x, y),
     dragOver: (x: number, y: number, target: DragPoint) => dragOver(drag, x, y, target),
     endDrag: () => endDrag(drag),

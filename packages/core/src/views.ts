@@ -15,6 +15,7 @@ import {
 import { groupingProblems, type GroupBy, type StoredGroupBy } from './grouping';
 import { appendKey, seedKeys } from './ordering';
 import type { Tx } from './tx';
+import { chipsModeOf, type ChipsMode } from './view-chips';
 import { settingsFields, viewFields } from './view-fields';
 import { branchesOf, branchStatusText, viewBranch } from './view-branch';
 import { knownOptions } from './values';
@@ -34,6 +35,8 @@ export interface View {
   sort: ViewSort;
   group_by: StoredGroupBy;
   hierarchy_mode: 'context' | 'flat';
+  /** [PROP-14] The default chips or the ones chosen for this view (`chip_props`); read by `viewChips`. */
+  chips: ChipsMode;
   chip_props: string[];
   drop_rules: DropRule[];
   pinned: boolean;
@@ -102,6 +105,7 @@ export function seedSettings(seed: Seed): Row {
     sort: JSON.stringify(seed.sort),
     group_by: JSON.stringify(seed.group_by),
     hierarchy_mode: 'context',
+    chips: 'default', // [PROP-14] ADR 100
     chip_props: JSON.stringify([]),
     drop_rules: JSON.stringify(seed.drop_rules),
   };
@@ -139,6 +143,7 @@ export function decodeView(r: Row): View {
     sort: decodeJson<ViewSort>(r.sort, { kind: 'manual' }),
     group_by: decodeJson<StoredGroupBy>(r.group_by, null),
     hierarchy_mode: r.hierarchy_mode === 'flat' ? 'flat' : 'context',
+    chips: chipsModeOf(r.chips),
     chip_props: decodeJson<string[]>(r.chip_props, []),
     drop_rules: decodeJson<DropRule[]>(r.drop_rules, []),
     pinned: r.pinned === 1,
@@ -341,6 +346,7 @@ export interface ViewInput {
   sort?: ViewSort;
   group_by?: GroupBy;
   hierarchy_mode?: 'context' | 'flat';
+  chips?: ChipsMode;
   chip_props?: string[];
   drop_rules?: DropRule[];
   layout?: Layout;
@@ -350,7 +356,7 @@ export interface ViewInput {
 }
 
 /** A view's fields that point at nothing: a deleted property, say ([PROP-12]). */
-export function viewProblems(schema: Schema, view: Pick<View, 'filter' | 'sort' | 'group_by' | 'chip_props' | 'drop_rules'>): string[] {
+export function viewProblems(schema: Schema, view: Pick<View, 'filter' | 'sort' | 'group_by' | 'chips' | 'chip_props' | 'drop_rules'>): string[] {
   const known = (field: string) => findField(schema.filter, field) !== undefined;
   const problems = validateFilter(view.filter, schema.filter).map((i) => i.message);
   for (const r of settingsFields(view)) if (!known(r)) problems.push(`Unknown field "${r}".`);

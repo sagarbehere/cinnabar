@@ -22,7 +22,7 @@ const draft: ViewDraft = {
     { any: [{ field: 'tags', op: 'has_any', value: ['work', 'vps'] }, { field: 'priority', op: 'gte', value: 'o-P2' }] },
   ] },
   sort: { kind: 'fields', fields: [{ field: 'do_date', dir: 'asc' }, { field: 'priority', dir: 'desc' }] },
-  group_by: { by: 'root' }, hierarchy_mode: 'context', chip_props: ['priority', 'estimate'],
+  group_by: { by: 'root' }, hierarchy_mode: 'context', chips: 'chosen', chip_props: ['priority', 'estimate'],
   drop_rules: [{ field: 'deadline', action: 'set_if_empty', value: { rel: 'end_of_week' } }, { field: 'tags', action: 'add', value: 'work' }],
   pinned: true,
 };
@@ -37,10 +37,10 @@ const bad: RuleCheck = { inferred: [], alreadyMatches: false, problems: ['A new 
 // ADR 099: each variant binds to its own session, as each opening does (made once, not per render).
 const session = (d: ViewDraft, tab?: 'text') => createViewEditor(d, () => compile, tab);
 const editing = session(draft);
-const creating = session({ ...draft, name: 'Deep work' });
+const creating = session({ ...draft, name: 'Deep work', chips: 'default' }); // a new view: the default chips
 const onText = session(draft, 'text');
 const leaving = session(draft);
-const chipOptions = [{ key: 'priority', name: 'Priority' }, { key: 'estimate', name: 'Estimate' }, { key: 'energy', name: 'Energy' }];
+const chipOptions = [{ key: 'priority', name: 'Priority', byDefault: true }, { key: 'estimate', name: 'Estimate', byDefault: false }, { key: 'energy', name: 'Energy', byDefault: false }];
 </script>
 
 <template>

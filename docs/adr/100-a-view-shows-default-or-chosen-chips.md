@@ -2,6 +2,7 @@
 
 - Status: **accepted (by owner, 2026-10-13, in conversation)**: the explicit model (sixteenth session); the editor's layout A with the chosen chips as pills and "+ Add" (A2); the Settings note naming the views as views; open question 1 (b), existing views read as default chips (ADR 090); open question 2 (a), the shared combobox built now as R-26's first piece; every other detail as written.
 - Date: 2026-10-13
+- Refined while building (2026-10-13): the note names up to four views in full, so it never says "and 1 more views".
 - Amends: [PROP-13], [PROP-14], [UI-21]; ADR 008 (a view's display); R-11 (the architecture review's chip part).
 
 ## Context
@@ -13,14 +14,14 @@ The owner chose (2026-10-13) an explicit model: each view either uses the **defa
 ## Decision
 
 1. **Core decides which chips a view shows: one function**, `viewChips(view, properties)` in `packages/core/src/view-chips.ts` → the properties, in order: the chosen list (keys the schema no longer has left out) or, on default chips, the properties marked "Show as a chip by default" in their Settings order. The list and the editor's preview both ask it; the store's three fallbacks and `createView`'s copy go.
-2. **Stored:** a new `view` column `chips` (`'default' | 'chosen'`), beside `chip_props` (the chosen keys, in row order). Default chips ignore `chip_props`, so switching to default and back keeps the list, and the switch writes one column (§4 rule 1). A view row whose `chips` isn't one of the two reads as default chips (a tolerant reader, §4 rule 3); `viewProblems` doesn't flag it.
+2. **Stored:** a new `view` column `chips` (`'default' | 'chosen'`), beside `chip_props` (the chosen keys, in row order). Default chips ignore `chip_props`, so switching to default and back keeps the list, and the switch writes one column (§4 rule 1). While ignored, the list refers to nothing (`settingsFields` counts it only for chosen chips): a property deleted from it neither flags the view ([PROP-12]) nor counts as a use; a rename still rewrites it ([PROP-06]), so switching back finds the renamed key. A view row whose `chips` isn't one of the two reads as default chips (a tolerant reader, §4 rule 3); `viewProblems` doesn't flag it.
 3. **New views** (the editor's New view, "Pin as view", built-in views and their reset) start on default chips with an empty list. "Save as view" from the quick filter copies the open view's choice and list.
 4. **The editor** ([UI-21], layout A, A2): "Show on each row" has two radio buttons, "Default chips" and "Chosen for this view".
    - Default chips: the default properties as muted pills, not editable, and the note "The properties set to “Show as a chip by default” in Settings → Properties."
    - Chosen for this view: the chosen properties as pills in the order the row shows them, each with × to remove it; "+ Add" opens a list of the other properties that typing narrows, where Enter adds the highlighted one. A pill is moved by dragging it or, focused, with ⌥← and ⌥→; ⌫ removes the focused pill.
-   - Switching to "Chosen for this view" starts the list from the current default chips, so nothing on the rows changes until you change it.
+   - Switching to "Chosen for this view" starts from the list the view kept, or, when it has none, from the current default chips, so nothing on the rows changes until you change it.
 5. **Settings → Properties** ([PROP-13]): the checkbox reads "Show as a chip by default", with a note in full sentences that names the views as views:
-   - on, with views that choose their own: "Priority appears as a chip on tasks in every view that uses the default chips. The Deep work and Errands views choose their own chips, so this setting doesn't change them." (more than three: "The Deep work, Errands, Calls and 4 more views …");
+   - on, with views that choose their own: "Priority appears as a chip on tasks in every view that uses the default chips. The Deep work and Errands views choose their own chips, so this setting doesn't change them." (up to four views named in full; more: "The Deep work, Errands, Calls and 4 more views …");
    - on, with none: "Priority appears as a chip on tasks in every view. (A view can choose its own chips in its editor.)";
    - off, with views that choose their own: "Views that use the default chips don't show Priority. The Deep work and Errands views choose their own chips, so this setting doesn't change them.";
    - off, with none: "No view shows Priority as a chip. (A view can choose its own chips in its editor.)".

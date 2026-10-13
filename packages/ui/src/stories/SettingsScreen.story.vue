@@ -1,16 +1,19 @@
 <script setup lang="ts">
+import { chipDefaultNote } from '@cinnabar/core';
 import PropertySettings, { type EditableProperty } from '../components/PropertySettings.vue';
 import SettingsScreen from '../components/SettingsScreen.vue';
 import type { SettingsTag } from '../components/TagSettings.vue';
 import type { SettingsViewGroup } from '../components/ViewSettings.vue';
 import ThemePair from './ThemePair.vue';
 
+// [PROP-13] Two views choose their own chips.
+const note = (name: string, on: boolean) => chipDefaultNote({ name, show_as_chip: on }, ['Deep work', 'Errands']);
 const properties: EditableProperty[] = [
-  { id: 'p', key: 'priority', name: 'Priority', type: 'select', show_as_chip: true, inherited: false, options: [
+  { id: 'p', key: 'priority', name: 'Priority', type: 'select', show_as_chip: true, chipNote: note('Priority', true), inherited: false, options: [
     { id: 'p1', label: 'P1', color: 'red' }, { id: 'p2', label: 'P2', color: 'star' }, { id: 'p3', label: 'P3', color: 'acc' },
   ] },
-  { id: 'e', key: 'estimate', name: 'Estimate', type: 'duration', show_as_chip: true, inherited: false, options: [] },
-  { id: 'w', key: 'waiting_on', name: 'Waiting on', type: 'text', show_as_chip: false, inherited: true, options: [] },
+  { id: 'e', key: 'estimate', name: 'Estimate', type: 'duration', show_as_chip: true, chipNote: note('Estimate', true), inherited: false, options: [] },
+  { id: 'w', key: 'waiting_on', name: 'Waiting on', type: 'text', show_as_chip: false, chipNote: note('Waiting on', false), inherited: true, options: [] },
 ];
 const usage = { tasks: 7, views: ['This week'], optionCounts: { p1: 4, p2: 2, p3: 0 } };
 const views: SettingsViewGroup[] = [

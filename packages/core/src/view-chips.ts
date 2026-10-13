@@ -1,0 +1,52 @@
+// Which chips a view's rows show ([PROP-13], [PROP-14], ADR 100): the default chips, which follow the
+// properties' "Show as a chip by default" live, or the chips chosen for the view. The one place that decides.
+import { pluralForm } from './plural';
+import type { PropertyDef } from './query';
+
+export type ChipsMode = 'default' | 'chosen';
+
+/** [PROP-14] What a stored `chips` value means: anything but `chosen` is the default chips (a tolerant reader). */
+export const chipsModeOf = (stored: unknown): ChipsMode => (stored === 'chosen' ? 'chosen' : 'default');
+
+/** [PROP-13] The default chips: the properties marked "Show as a chip by default", in Settings order. */
+export const defaultChips = <P extends Pick<PropertyDef, 'show_as_chip'>>(properties: readonly P[]): P[] => properties.filter((p) => p.show_as_chip);
+
+/** [PROP-14] The properties a view's rows show as chips, in order; a chosen key the schema no longer has is left out. */
+export function viewChips<P extends Pick<PropertyDef, 'key' | 'show_as_chip'>>(
+  view: { chips: ChipsMode; chip_props: readonly string[] },
+  properties: readonly P[],
+): P[] {
+  if (view.chips === 'default') return defaultChips(properties);
+  return view.chip_props.flatMap((k) => properties.filter((p) => p.key === k));
+}
+
+/** [UI-21] The properties the view editor offers as chips, each saying whether it is a default chip. */
+export const chipChoices = (properties: readonly Pick<PropertyDef, 'key' | 'name' | 'show_as_chip'>[]): { key: string; name: string; byDefault: boolean }[] =>
+  properties.map((p) => ({ key: p.key, name: p.name, byDefault: p.show_as_chip }));
+
+/** The views named in full before "and N more". */
+const NAMED_VIEWS = 4;
+
+/** "The Deep work and Errands views", "The Deep work, Errands, Calls and 4 more views". */
+function viewsPhrase(names: readonly string[]): string {
+  const shown = names.length > NAMED_VIEWS ? [...names.slice(0, NAMED_VIEWS - 1), `${names.length - NAMED_VIEWS + 1} more`] : [...names];
+  const list = shown.length > 1 ? `${shown.slice(0, -1).join(', ')} and ${shown.at(-1)}` : (shown[0] as string);
+  return `The ${list} ${pluralForm(names.length, 'view', 'views')}`;
+}
+
+/**
+ * [PROP-13] Settings → Properties' note under "Show as a chip by default" (ADR 100 decision 5): what the
+ * setting does, naming the views that choose their own chips (`chosenViews`, in sidebar order).
+ */
+export function chipDefaultNote(property: { name: string; show_as_chip: boolean }, chosenViews: readonly string[]): string {
+  const { name } = property;
+  if (!chosenViews.length) {
+    const what = property.show_as_chip ? `${name} appears as a chip on tasks in every view.` : `No view shows ${name} as a chip.`;
+    return `${what} (A view can choose its own chips in its editor.)`;
+  }
+  const what = property.show_as_chip
+    ? `${name} appears as a chip on tasks in every view that uses the default chips.`
+    : `Views that use the default chips don’t show ${name}.`;
+  const one = chosenViews.length === 1;
+  return `${what} ${viewsPhrase(chosenViews)} ${one ? 'chooses its' : 'choose their'} own chips, so this setting doesn’t change ${one ? 'it' : 'them'}.`;
+}

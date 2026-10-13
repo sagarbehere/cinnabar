@@ -30,13 +30,13 @@ function checkView(schema: Schema, v: ViewInput): void {
   const shape = viewShapeProblem(v);
   if (shape) throw new CoreError(shape);
   const problems = viewProblems(schema, {
-    filter: v.filter, sort: v.sort ?? { kind: 'manual' }, group_by: v.group_by ?? null, chip_props: v.chip_props ?? [], drop_rules: v.drop_rules ?? [],
+    filter: v.filter, sort: v.sort ?? { kind: 'manual' }, group_by: v.group_by ?? null, chips: v.chips ?? 'default', chip_props: v.chip_props ?? [], drop_rules: v.drop_rules ?? [],
   });
   if (problems.length) throw new CoreError(problems[0] as string);
 }
 
-/** The display columns a view's input sets, as stored ([VIEW-05]–[VIEW-07]). */
-const viewColumns = (v: ViewInput, chips: readonly string[]) => ({
+/** The display columns a view's input sets, as stored ([VIEW-05]–[VIEW-07]); [PROP-14] new views use the default chips. */
+const viewColumns = (v: ViewInput) => ({
   name: v.name.trim(),
   filter: JSON.stringify(v.filter),
   layout: 'list',
@@ -44,19 +44,20 @@ const viewColumns = (v: ViewInput, chips: readonly string[]) => ({
   sort: JSON.stringify(v.sort ?? { kind: 'manual' }),
   group_by: JSON.stringify(v.group_by ?? null),
   hierarchy_mode: v.hierarchy_mode ?? 'context',
-  chip_props: JSON.stringify(v.chip_props ?? chips),
+  chips: v.chips ?? 'default',
+  chip_props: JSON.stringify(v.chip_props ?? []),
   drop_rules: JSON.stringify(v.drop_rules ?? []),
 });
 
 /**
- * Creates a view. New views show the properties marked "show as chip" ([PROP-13]). `pinned` is
+ * Creates a view, on the default chips unless it says otherwise ([PROP-14], ADR 100). `pinned` is
  * required: the app pins what it creates, the agent only when asked (N3, [AGENT-13]).
  */
 export async function createView(tx: Tx, ctx: CoreContext, schema: Schema, input: ViewInput & { pinned: boolean }): Promise<string> {
   checkView(schema, input);
   const id = ctx.ids();
   return tx.insert('view', {
-    ...viewColumns(input, schema.properties.filter((p) => p.show_as_chip).map((p) => p.key)),
+    ...viewColumns(input),
     icon: input.icon ?? null,
     color: null,
     pinned: input.pinned ? 1 : 0,
@@ -72,7 +73,7 @@ export async function updateView(tx: Tx, ctx: CoreContext, schema: Schema, input
   await getView(ctx, id);
   checkView(schema, v);
   await tx.update('view', id, {
-    ...viewColumns(v, []),
+    ...viewColumns(v),
     ...(v.icon !== undefined ? { icon: v.icon } : {}),
     ...(v.sidebar_group_id !== undefined ? { sidebar_group_id: v.sidebar_group_id } : {}),
     ...(v.pinned !== undefined ? { pinned: v.pinned ? 1 : 0 } : {}),

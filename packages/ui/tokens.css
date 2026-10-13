@@ -32,6 +32,7 @@
   /* Font sizes, named by role (R-32's first step; R-32 settles the whole scale). */
   --text-label: 11px; /* small uppercase labels: a section's or a list group's */
   --text-hint: 12px;
+  --text-note: 13px; /* a muted sentence that explains a control */
   --text-body: 14px;
   --text-input: 15px; /* a picker's text box */
   --indent: 28px;

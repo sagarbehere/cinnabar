@@ -17,6 +17,17 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-13: R-11 (e), which chips a view shows (ADR 100)
+
+- **Issue:** four things while building it.
+  - Taking the kept list (a view on the default chips keeps its chosen list for switching back) out of what a view refers to, so a deleted property in it wouldn't flag the view, also took it out of the rename: `renameKeyInViews` rewrote only `viewsUsing(key)`. The [PROP-06] test caught it. The rename now walks every view (it writes only what changes), and a test covers the kept list through a rename and a deletion.
+  - The new [PROP-13] end-to-end test first used a built-in view, whose empty list already followed the flag live on the old code: it passed before the change. It now makes a new view (which used to copy the defaults) and fails on the old code at the right line.
+  - In that test I typed the view's name before the editor had focused the field; the existing new-view test waits for the focus first. A test-only race, fixed the same way.
+  - `arch:check` fired on the editor (the chips section put `ViewEditor.vue` 110 lines further over), the store (two lines) and a key glyph in a comment. Fixed, not excepted: the section is `ChipChooser.vue`, the store's options are core's `chipChoices`, the comment says the keys in words.
+  - **Class:** (1) one "what a view refers to" serving two questions with different answers: what may need repair, and what a rename must rewrite; (2) a test that passes on the old code because its data already had the new behaviour; (3) typing into a field before it has the focus.
+  - **Guidance change:** `docs/architecture.md` §1 has the row "Which chips a view's rows show" (with the kept list's rule); signature `default-chips`. Habit for (1): when narrowing what counts as a reference, list every caller of the walk (`viewFields`: needs repair, usage, rename, key takeover) and ask each whether it wants the narrower set. Searched: `viewsTakingKey` (a key takeover, [PROP-24]) and `newPropertyNames` read `viewUsesKey` too; a kept list holding a key isn't a takeover, since nothing shows it, so they keep the narrower set. Habit for (2) is the owner's rule (check each new test fails before), which caught it.
+- **Commit:** this unit's commit (R-11 e).
+
 ## 2026-10-13: R-26's combobox, a story with two focused comboboxes
 
 - **Issue:** the new `Combobox.story.vue` first drew each variant in both themes side by side (`ThemePair`), as most stories do. The snapshot showed the highlight in one theme only, and the "nothing matches" variant showed the full list: two comboboxes on one page both take the focus on mounting, and the one that loses it empties its text (Reka resets the search on blur). Seen in the first snapshots, before any commit.

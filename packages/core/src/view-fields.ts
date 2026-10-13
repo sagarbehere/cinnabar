@@ -8,6 +8,8 @@ interface ViewRefs {
   filter: Filter;
   sort: { kind: 'manual' } | { kind: 'fields'; fields: readonly { field: string }[] };
   group_by: StoredGroupBy;
+  /** [PROP-14] On the default chips, `chip_props` is only kept for switching back: it refers to nothing. */
+  chips: 'default' | 'chosen';
   chip_props: readonly string[];
   drop_rules: readonly { field: string }[];
 }
@@ -21,12 +23,12 @@ const sqlFragments = (f: Filter): string[] => filterLeaves(f).flatMap((l) => (is
 
 const filterFields = (f: Filter): string[] => filterLeaves(f).flatMap((l) => (isCondition(l) ? [l.field] : []));
 
-/** The fields a view's settings name: sort, grouping, chips, drop rules. */
+/** The fields a view's settings name: sort, grouping, chosen chips, drop rules. */
 export function settingsFields(v: Omit<ViewRefs, 'filter'>): string[] {
   return [
     ...(v.sort.kind === 'fields' ? v.sort.fields.map((s) => s.field) : []),
     ...(v.group_by?.by === 'field' ? [v.group_by.field] : []),
-    ...v.chip_props,
+    ...(v.chips === 'chosen' ? v.chip_props : []),
     ...v.drop_rules.map((r) => r.field),
   ];
 }

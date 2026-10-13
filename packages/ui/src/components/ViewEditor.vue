@@ -10,6 +10,7 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { opLabel, opsFor, type BuilderCondition, type BuilderCustom } from '../logic/builder';
 import { fieldLabel, filterFields, groupOption, groupOptions, sortableFields, sqlText, type RuleRow } from '../logic/editor';
 import type { ViewEditorSession } from '../logic/view-editor';
+import ChipChooser from './ChipChooser.vue';
 import Icon from './Icon.vue';
 
 export type { ViewDraft } from '../logic/view-editor';
@@ -36,8 +37,8 @@ const props = defineProps<{
   compile: CompileContext;
   preview: { count: number; rows: PreviewRow[] } | null;
   check: RuleCheck | null;
-  /** Properties that can be shown as row chips. */
-  chipOptions: { key: string; name: string }[];
+  /** Properties that can be shown as row chips; `byDefault`: one of the default chips (core's `defaultChips`). */
+  chipOptions: { key: string; name: string; byDefault: boolean }[];
   /** A save that was refused. */
   error?: string | null | undefined;
   /** Built-in views are always in the sidebar. */
@@ -113,6 +114,7 @@ onMounted(async () => {
 });
 const moreCount = computed(() => (props.preview ? Math.max(0, props.preview.count - props.preview.rows.filter((r) => !r.context).length) : 0));
 const hint = useKeyHint(); // [UI-61]
+
 </script>
 
 <template>
@@ -261,16 +263,7 @@ const hint = useKeyHint(); // [UI-61]
           </label>
         </section>
 
-        <section aria-label="Show on each row">
-          <div class="label">Show on each row</div>
-          <div class="chips">
-            <label v-for="p in chipOptions" :key="p.key" class="check">
-              <input type="checkbox" :checked="s.draft.chip_props.includes(p.key)" @change="e.toggleChip(p.key, ($event.target as HTMLInputElement).checked)" />
-              {{ p.name }}
-            </label>
-            <span v-if="!chipOptions.length" class="mute">No properties yet.</span>
-          </div>
-        </section>
+        <ChipChooser :session="session" :chip-options="chipOptions" />
       </div>
     </div>
 
@@ -715,11 +708,6 @@ const hint = useKeyHint(); // [UI-61]
   gap: 6px;
 }
 
-.chips {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
 
 .check {
   display: flex;

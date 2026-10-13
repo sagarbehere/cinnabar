@@ -212,7 +212,7 @@ async function rename(id: string, edit: RowEdit) {
       :compile="store.schema.value.compile"
       :preview="store.state.editor.preview"
       :check="store.state.editor.check"
-      :chip-options="store.schema.value.properties.map((p) => ({ key: p.key, name: p.name }))"
+      :chip-options="store.chipOptions.value"
       :error="store.state.editor.error"
       :leaving="store.state.editor.leaving ? store.state.editor.session.openedName : null"
       @stay="store.editorLeave.stay()"

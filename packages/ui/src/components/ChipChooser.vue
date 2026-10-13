@@ -1,0 +1,205 @@
+<script setup lang="ts">
+// [UI-21] [PROP-14] The view editor's "Show on each row" (ADR 100): the default chips, shown muted, or the
+// chips chosen for this view as pills in row order (drag or Option-arrows to move, Backspace to remove) with
+// "+ Add", the shared combobox in a popover. It edits the editor's session.
+import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui';
+import { computed, nextTick, ref, useId } from 'vue';
+import { useKeyHint } from '../logic/key-hints';
+import type { ViewEditorSession } from '../logic/view-editor';
+import Combobox from './Combobox.vue';
+import Icon from './Icon.vue';
+
+const props = defineProps<{
+  session: ViewEditorSession;
+  /** Properties that can be shown as row chips; `byDefault`: one of the default chips (core's `chipChoices`). */
+  chipOptions: { key: string; name: string; byDefault: boolean }[];
+}>();
+const e = props.session;
+const s = e.state;
+const hint = useKeyHint(); // [UI-61]
+const root = ref<HTMLElement>();
+const radios = useId(); // one radio group per editor, however many are on the page
+
+const defaultOptions = computed(() => props.chipOptions.filter((p) => p.byDefault));
+const defaultKeys = computed(() => defaultOptions.value.map((p) => p.key));
+const chosenOptions = computed(() => s.draft.chip_props.map((key) => props.chipOptions.find((p) => p.key === key) ?? { key, name: key, byDefault: false }));
+const addable = computed(() => props.chipOptions.filter((p) => !s.draft.chip_props.includes(p.key)).map((p) => ({ value: p.key, label: p.name })));
+const adding = ref(false);
+const dragged = ref<string | null>(null);
+const chipKeys = computed(() => `${hint('Move earlier', 'keys:Alt+ArrowLeft')}, ${hint('later', 'keys:Alt+ArrowRight')}, ${hint('remove', 'keys:Backspace')}`);
+const focusChip = (key: string | undefined) => nextTick(() => key && root.value?.querySelector<HTMLElement>(`[data-chip="${key}"]`)?.focus());
+function addChip(key: string) {
+  e.addChip(key);
+  adding.value = false;
+}
+/** A dragged chip takes the place of the one it's dropped on. */
+function dropChip(onto: string) {
+  if (dragged.value) e.moveChip(dragged.value, { index: s.draft.chip_props.indexOf(onto) });
+  dragged.value = null;
+}
+/** Option-Left and Option-Right move the focused chip; Backspace or Delete removes it, and the focus goes to its neighbour. */
+async function onChipKey(ev: KeyboardEvent, key: string) {
+  const i = s.draft.chip_props.indexOf(key);
+  if (ev.altKey && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight')) {
+    ev.preventDefault();
+    e.moveChip(key, { delta: ev.key === 'ArrowLeft' ? -1 : 1 });
+    await focusChip(key);
+  } else if (ev.key === 'Backspace' || ev.key === 'Delete') {
+    ev.preventDefault();
+    e.removeChip(key);
+    await focusChip(s.draft.chip_props[Math.min(i, s.draft.chip_props.length - 1)]);
+  }
+}
+</script>
+
+<template>
+  <section ref="root" aria-label="Show on each row">
+    <div class="label">Show on each row</div>
+    <div class="chip-modes" role="radiogroup" aria-label="Chips">
+      <label class="check"><input type="radio" :name="radios" :checked="s.draft.chips === 'default'" @change="e.setChips('default', defaultKeys)" />Default chips</label>
+      <label class="check"><input type="radio" :name="radios" :checked="s.draft.chips === 'chosen'" @change="e.setChips('chosen', defaultKeys)" />Chosen for this view</label>
+    </div>
+    <div v-if="s.draft.chips === 'default'" class="chip-list">
+      <div class="pills">
+        <span v-for="p in defaultOptions" :key="p.key" class="pill-chip muted">{{ p.name }}</span>
+        <span v-if="!defaultOptions.length" class="mute">None yet.</span>
+      </div>
+      <p class="mute">The properties set to “Show as a chip by default” in Settings → Properties.</p>
+    </div>
+    <div v-else class="chip-list pills">
+      <span v-if="chosenOptions.length" role="list" aria-label="Chips, in row order" class="pills">
+        <span
+          v-for="p in chosenOptions"
+          :key="p.key"
+          class="pill-chip"
+          :data-chip="p.key"
+          role="listitem"
+          :aria-label="p.name"
+          tabindex="0"
+          draggable="true"
+          :title="chipKeys"
+          @keydown="onChipKey($event, p.key)"
+          @dragstart="dragged = p.key"
+          @dragover.prevent
+          @drop.prevent="dropChip(p.key)"
+        >
+          <Icon name="grip" :size="12" class="grip" />{{ p.name }}
+          <button type="button" class="x" :aria-label="`Remove ${p.name}`" @click="e.removeChip(p.key)"><Icon name="close" :size="12" /></button>
+        </span>
+      </span>
+      <span v-else class="mute">No chips.</span>
+      <PopoverRoot v-model:open="adding">
+        <PopoverTrigger class="add" :disabled="!addable.length">+ Add</PopoverTrigger>
+        <PopoverPortal>
+          <PopoverContent class="pk-popover" align="start" :side-offset="6">
+            <Combobox label="Add a chip" placeholder="Find a property" :items="addable" @pick="addChip" @escape="adding = false" />
+          </PopoverContent>
+        </PopoverPortal>
+      </PopoverRoot>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.label {
+  margin-bottom: 12px;
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+.mute {
+  font-size: var(--text-note);
+  color: var(--mute);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--text-body);
+}
+
+.check input {
+  accent-color: var(--acc);
+}
+
+.x,
+.add {
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.x {
+  display: flex;
+  color: var(--mute);
+}
+
+.add {
+  color: var(--acc);
+  font: inherit;
+}
+
+.chip-modes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+/* [UI-21] Under the choice, lined up with its labels (the radio and the gap). */
+.chip-list {
+  margin-left: 24px;
+}
+
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.pill-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 4px 4px 8px;
+  border-radius: var(--radius-control);
+  background: var(--chip);
+  font-size: var(--text-note);
+  cursor: grab;
+}
+
+.pill-chip:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 1px;
+}
+
+.pill-chip.muted {
+  padding: 4px 10px;
+  color: var(--mute);
+  cursor: default;
+}
+
+.pill-chip .grip {
+  color: var(--mute);
+}
+
+.pill-chip .x {
+  margin-left: 0;
+  padding: 2px;
+}
+
+.chip-list .add {
+  padding: 4px 6px;
+  font-size: var(--text-note);
+}
+
+.chip-list .add:disabled {
+  color: var(--mute);
+  cursor: default;
+}
+</style>

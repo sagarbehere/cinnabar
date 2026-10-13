@@ -16,6 +16,7 @@ const draft: ViewDraft = {
   sort: { kind: 'manual' },
   group_by: null,
   hierarchy_mode: 'context',
+  chips: 'default',
   chip_props: [],
   drop_rules: [{ field: 'tags', action: 'add', value: 'work' }],
   pinned: true,
@@ -115,5 +116,32 @@ describe('the view editor’s session (ADR 099)', () => {
     const e = open({ ...draft, filter: { field: 'gone', op: 'eq', value: 'x' } }, 'text');
     expect(e.filterError.value).not.toBeNull();
     expect(e.validDraft.value).toBeNull();
+  });
+
+  it('[PROP-14] choosing its own chips starts from the default chips, and switching back keeps the list', () => {
+    const e = open();
+    e.setChips('chosen', ['priority', 'estimate']);
+    expect(e.validDraft.value).toMatchObject({ chips: 'chosen', chip_props: ['priority', 'estimate'] });
+    e.removeChip('estimate');
+    e.setChips('default', ['priority', 'estimate']);
+    expect(e.validDraft.value).toMatchObject({ chips: 'default', chip_props: ['priority'] });
+    e.setChips('chosen', ['priority', 'estimate']); // the kept list, not the defaults again
+    expect(e.validDraft.value?.chip_props).toEqual(['priority']);
+  });
+
+  it('[UI-21] chips are added once, removed, and moved by a drag or a step, within the list', () => {
+    const e = open({ ...draft, chips: 'chosen', chip_props: ['a', 'b', 'c'] });
+    e.addChip('d');
+    e.addChip('a');
+    expect(e.state.draft.chip_props).toEqual(['a', 'b', 'c', 'd']);
+    e.moveChip('a', { delta: 1 });
+    expect(e.state.draft.chip_props).toEqual(['b', 'a', 'c', 'd']);
+    e.moveChip('b', { delta: -1 });
+    e.moveChip('d', { index: 0 });
+    expect(e.state.draft.chip_props).toEqual(['d', 'b', 'a', 'c']);
+    e.moveChip('c', { delta: 5 });
+    e.removeChip('b');
+    expect(e.state.draft.chip_props).toEqual(['d', 'a', 'c']);
+    expect(e.hasChanges.value).toBe(true);
   });
 });

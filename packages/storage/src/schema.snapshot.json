@@ -65,7 +65,8 @@
     "sidebar_group_id": "text",
     "order_key": "text",
     "is_builtin": "boolean",
-    "creation_undone": "boolean"
+    "creation_undone": "boolean",
+    "chips": "text"
   },
   "sidebar_group": {
     "name": "text",

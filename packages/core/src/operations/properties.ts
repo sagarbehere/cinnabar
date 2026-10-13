@@ -6,12 +6,13 @@ import { CoreError, type CoreContext } from '../context';
 import { notDeleted } from '../lifecycle';
 import { plural } from '../plural';
 import { taskPropId } from '../ids';
-import { convertValue, isSafeTypeChange, optionUsers, propertyById, storedValues, viewsTakingKey, viewsUsing } from '../properties';
+import { convertValue, isSafeTypeChange, optionUsers, propertyById, storedValues, viewsTakingKey } from '../properties';
 import { allProperties, type PropertyDef, type Schema, type SelectOptionDef } from '../query';
 import { deleteOptionRows, writeOptionRows } from '../task-options';
 import { nextPropertyOrder } from '../tasks';
 import type { Tx } from '../tx';
 import { mapFilterFields } from '../view-fields';
+import { loadViews } from '../views';
 
 export interface NewProperty {
   key: string;
@@ -74,10 +75,14 @@ export async function renamePropertyKey(tx: Tx, ctx: CoreContext, schema: Schema
   return { renamed: true };
 }
 
-/** Rewrites the views that use `oldKey`, writing only the columns the rename changes (§4 rule 1). */
+/**
+ * Rewrites every view that names `oldKey`, writing only the columns the rename changes (§4 rule 1). Every
+ * view, not only those that use it: a view on the default chips keeps its chosen list for switching back,
+ * which uses nothing but must follow the rename ([PROP-14], ADR 100).
+ */
 async function renameKeyInViews(tx: Tx, ctx: CoreContext, oldKey: string, newKey: string): Promise<void> {
   const rename = (field: string) => (field === oldKey ? newKey : field);
-  for (const v of await viewsUsing(ctx, oldKey)) {
+  for (const v of await loadViews(ctx)) {
     const next: Record<string, string> = {
       filter: JSON.stringify(mapFilterFields(v.filter, rename, (s) => renameSqlKey(s, oldKey, newKey))),
       sort: JSON.stringify(v.sort.kind === 'fields' ? { kind: 'fields', fields: v.sort.fields.map((s) => ({ ...s, field: rename(s.field) })) } : v.sort),

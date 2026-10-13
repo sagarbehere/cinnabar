@@ -88,6 +88,17 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('packages/storage/src/evolu/adapter.ts', text, sig).hits).toEqual([]);
   });
 
+  it('which properties are the default chips is decided only in view-chips.ts (ADR 100)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'default-chips');
+    const text = [
+      'const keys = s.properties.filter((p) => p.show_as_chip).map((p) => p.key);',
+      'if (props.some(p => !p.show_as_chip)) return;',
+      'const byDefault = defaultChips(props); const row = { show_as_chip: p.show_as_chip };',
+    ].join('\n');
+    expect(scanFile('apps/app/src/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
+    expect(scanFile('packages/core/src/view-chips.ts', text, sig).hits).toEqual([]);
+  });
+
   it('a filter’s leaves are read by one walk, and SQL names are quoted by one function (R-08)', () => {
     const walk = SIGNATURES.filter((s) => s.id === 'filter-leaf-walk');
     const walks = [

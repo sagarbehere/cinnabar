@@ -2,7 +2,7 @@
 // text and the rule rows, made once per opening. The component binds to it and the store reads it,
 // so nothing keeps a copy: whether there are changes ([UI-67]) and the draft as it would be saved
 // are worked out here.
-import { ruleActions, ruleFields, type DropAction, type DropRule, type GroupBy, type ViewSort } from '@cinnabar/core';
+import { ruleActions, ruleFields, type ChipsMode, type DropAction, type DropRule, type GroupBy, type ViewSort } from '@cinnabar/core';
 import { formatFilter, parseFilter, type Filter, type Op, type SchemaContext } from '@cinnabar/filter';
 import { computed, reactive } from 'vue';
 import { fromBuilder, newCondition, toBuilder, type BuilderCondition, type BuilderGroup, type BuilderModel } from './builder';
@@ -14,6 +14,8 @@ export interface ViewDraft {
   sort: ViewSort;
   group_by: GroupBy;
   hierarchy_mode: 'context' | 'flat';
+  /** [PROP-14] The default chips, or `chip_props` chosen for this view (ADR 100). */
+  chips: ChipsMode;
   chip_props: string[];
   drop_rules: DropRule[];
   pinned: boolean;
@@ -106,8 +108,30 @@ function displayEdits(s: EditorState) {
       else s.draft.sort = { kind: 'manual' };
     },
     setSortsSubtasks: (on: boolean) => void (s.draft.sort = { kind: 'fields', fields: sortFields(), ...(on ? {} : { subtasks: false }) }),
-    toggleChip(key: string, on: boolean) {
-      s.draft.chip_props = on ? [...s.draft.chip_props, key] : s.draft.chip_props.filter((k) => k !== key);
+    ...chipEdits(s),
+  };
+}
+
+/** [UI-21] [PROP-14] "Show on each row" (ADR 100): the default chips or the view's own, in row order. */
+function chipEdits(s: EditorState) {
+  const chips = () => s.draft.chip_props;
+  return {
+    /** Choosing its own chips starts from the list it kept, or from `defaults` (the default chips' keys) when it has none. */
+    setChips(mode: ChipsMode, defaults: readonly string[]) {
+      if (mode === 'chosen' && !chips().length) s.draft.chip_props = [...defaults];
+      s.draft.chips = mode;
+    },
+    addChip(key: string) {
+      if (!chips().includes(key)) s.draft.chip_props = [...chips(), key];
+    },
+    removeChip: (key: string) => void (s.draft.chip_props = chips().filter((k) => k !== key)),
+    /** Moves a chip to `index` in the row order (a drag), or by `delta` places (⌥← ⌥→), within the list. */
+    moveChip(key: string, to: { index: number } | { delta: number }) {
+      const from = chips().indexOf(key);
+      if (from < 0) return;
+      const rest = chips().filter((k) => k !== key);
+      const index = Math.max(0, Math.min(rest.length, 'index' in to ? to.index : from + to.delta));
+      s.draft.chip_props = [...rest.slice(0, index), key, ...rest.slice(index)];
     },
   };
 }

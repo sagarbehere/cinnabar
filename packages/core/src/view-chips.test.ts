@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest';
+import { chipChoices, chipDefaultNote, chipsModeOf, viewChips } from './view-chips';
+
+const props = [
+  { key: 'priority', show_as_chip: true },
+  { key: 'estimate', show_as_chip: false },
+  { key: 'energy', show_as_chip: true },
+];
+const keys = (ps: readonly { key: string }[]) => ps.map((p) => p.key);
+
+describe('which chips a view shows (ADR 100)', () => {
+  it('[PROP-13] the default chips are the marked properties, in Settings order', () => {
+    expect(keys(viewChips({ chips: 'default', chip_props: ['estimate'] }, props))).toEqual(['priority', 'energy']);
+  });
+
+  it('[PROP-14] chosen chips are the view’s list, in its order; a key the schema no longer has is left out', () => {
+    expect(keys(viewChips({ chips: 'chosen', chip_props: ['energy', 'gone', 'estimate'] }, props))).toEqual(['energy', 'estimate']);
+    expect(viewChips({ chips: 'chosen', chip_props: [] }, props)).toEqual([]);
+  });
+
+  it('[UI-21] the editor’s choices say which properties are default chips, in Settings order', () => {
+    expect(chipChoices(props.map((p) => ({ ...p, name: p.key.toUpperCase() })))).toEqual([
+      { key: 'priority', name: 'PRIORITY', byDefault: true }, { key: 'estimate', name: 'ESTIMATE', byDefault: false }, { key: 'energy', name: 'ENERGY', byDefault: true },
+    ]);
+  });
+
+  it('[PROP-14] a stored value other than “chosen” reads as the default chips', () => {
+    expect([chipsModeOf('chosen'), chipsModeOf('default'), chipsModeOf(null), chipsModeOf('board')]).toEqual(['chosen', 'default', 'default', 'default']);
+  });
+});
+
+describe('Settings’ note under “Show as a chip by default” (ADR 100)', () => {
+  const on = { name: 'Priority', show_as_chip: true };
+  const off = { name: 'Priority', show_as_chip: false };
+
+  it('[PROP-13] names the views that choose their own chips, as views', () => {
+    expect(chipDefaultNote(on, ['Deep work', 'Errands'])).toBe(
+      'Priority appears as a chip on tasks in every view that uses the default chips. The Deep work and Errands views choose their own chips, so this setting doesn’t change them.',
+    );
+    expect(chipDefaultNote(off, ['Deep work'])).toBe(
+      'Views that use the default chips don’t show Priority. The Deep work view chooses its own chips, so this setting doesn’t change it.',
+    );
+  });
+
+  it('[PROP-13] names up to four views, then “and N more”', () => {
+    expect(chipDefaultNote(on, ['A', 'B', 'C', 'D'])).toContain('The A, B, C and D views choose');
+    expect(chipDefaultNote(on, ['A', 'B', 'C', 'D', 'E', 'F', 'G'])).toContain('The A, B, C and 4 more views choose');
+  });
+
+  it('[PROP-13] with no view choosing its own, says what every view shows', () => {
+    expect(chipDefaultNote(on, [])).toBe('Priority appears as a chip on tasks in every view. (A view can choose its own chips in its editor.)');
+    expect(chipDefaultNote(off, [])).toBe('No view shows Priority as a chip. (A view can choose its own chips in its editor.)');
+  });
+});

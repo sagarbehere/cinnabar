@@ -95,6 +95,17 @@ defineExpose({ pick: onPick });
 </template>
 
 <style>
+/* A combobox in a popover (the view editor's "+ Add", ADR 100): the popover's frame. */
+.pk-popover {
+  width: 280px;
+  background: var(--pane);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  overflow: hidden;
+  z-index: 41;
+}
+
 /* Not scoped: a picker's combobox is teleported to <body> with its dialog or popover. Classes are prefixed pk-. */
 .pk-input-row {
   display: flex;

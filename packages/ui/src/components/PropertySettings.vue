@@ -13,6 +13,8 @@ export interface EditableProperty {
   type: string;
   options: { id: string; label: string; color?: string }[];
   show_as_chip: boolean;
+  /** [PROP-13] What "Show as a chip by default" does, naming the views that choose their own (core's `chipDefaultNote`). */
+  chipNote: string;
   inherited: boolean;
   /** [PROP-22] Set when the key breaks [DATA-26]: why, and that a rename fixes it. */
   problem?: string;
@@ -215,8 +217,9 @@ function onType(e: Event) {
 
       <label class="toggle">
         <input type="checkbox" :checked="selected.show_as_chip" @change="emit('update', selected.key, { showAsChip: ($event.target as HTMLInputElement).checked })" />
-        Show as a chip in new views
+        Show as a chip by default
       </label>
+      <p class="note">{{ selected.chipNote }}</p>
       <label class="toggle">
         <input type="checkbox" :checked="selected.inherited" @change="emit('update', selected.key, { inherited: ($event.target as HTMLInputElement).checked })" />
         Inherited by subtasks (a subtask without its own value takes its parent’s)
@@ -523,6 +526,14 @@ function onType(e: Event) {
   align-items: center;
   gap: 10px;
   font-size: 14px;
+}
+
+/* [PROP-13] Under its checkbox, lined up with the label (the box and the gap); pulled up against the panel's 18px row gap. */
+.toggle + .note {
+  margin: -14px 0 0 26px;
+  font-size: var(--text-note);
+  line-height: 1.45;
+  color: var(--mute);
 }
 
 .danger {

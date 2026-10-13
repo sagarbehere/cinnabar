@@ -40,6 +40,7 @@ export * from './tasks';
 export * from './tx';
 export * from './views';
 export * from './view-branch';
+export * from './view-chips';
 export * from './operations/tasks';
 export * from './operations/views';
 export * from './operations/properties';
