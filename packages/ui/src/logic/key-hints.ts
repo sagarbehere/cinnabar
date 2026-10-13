@@ -1,5 +1,6 @@
 // [UI-61] Key hints in tooltips: "Delete task (⌫)". The app provides the keys from the command
-// registry, so a hint can't disagree with the key that works.
+// registry, so a hint can't disagree with the key that works. A control that runs a command is a
+// `CommandButton`, which reads its tooltip's key and runs its click from the one id (ADR 101).
 import { inject, type InjectionKey } from 'vue';
 
 /**
@@ -10,11 +11,34 @@ export type KeyOf = (commandId: string) => string | undefined;
 
 export const KEY_OF: InjectionKey<KeyOf> = Symbol('key of');
 
-/** `hint('Delete task', 'task.delete')` → "Delete task (⌫)"; just the label when there is no key. */
+/** How a control runs its command (ADR 101). */
+export interface ControlRun {
+  args?: unknown;
+  /** The row the control belongs to (a list row, a Trash row): selected, and the command runs on it. */
+  row?: string;
+  /** [CMD-33] Where the click was, for the list checkbox's guard against a row that slid under the pointer. */
+  guardAt?: { x: number; y: number };
+}
+
+/** Runs a command by id for a control; the app provides it (its queue reports a failure, ADR 053). */
+export type RunCommand = (command: string, how: ControlRun) => unknown;
+
+export const RUN_COMMAND: InjectionKey<RunCommand> = Symbol('run command');
+
+/** A command's key, and a way to run it, by one id: for `CommandButton` and a menu built from command ids. */
+export function useCommand() {
+  return { keyOf: inject(KEY_OF, () => undefined), run: inject(RUN_COMMAND, () => undefined) };
+}
+
+/** "Label (key)", or just the label when there is no key. */
+export const withKey = (label: string, key: string | undefined): string => (key ? `${label} (${key})` : label);
+
+/**
+ * `hint('Cancel', 'keys:Escape')` → "Cancel (Esc)": a key written out, for a control that isn't a
+ * command (the editor's own keys, Esc to close a screen). A command's key comes with the command,
+ * from `CommandButton`, so a command id isn't accepted here.
+ */
 export function useKeyHint() {
   const keyOf = inject(KEY_OF, () => undefined);
-  return (label: string, command: string): string => {
-    const key = keyOf(command);
-    return key ? `${label} (${key})` : label;
-  };
+  return (label: string, keys: `keys:${string}`): string => withKey(label, keyOf(keys));
 }

@@ -17,6 +17,17 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-13: R-19's first unit, a tooltip and its click from one command (ADR 101)
+
+- **Issue:** four things while building it.
+  - Moving the list checkbox onto `CommandButton`, I took the [CMD-33] guard's position from the click event. A click a script makes (`element.click()`, as `complete.spec.ts` does to reproduce the slide) has no position, so the guard never fired; the old code compared where the pointer went down. Caught by `complete.spec.ts:79`. `CommandButton` now records the pointer-down position.
+  - ADR 101 (written last session) said the pane's × would leave the entry row open; [CMD-27] already says any click elsewhere ends it, the × included. Caught by the new test; the ADR, [CMD-50] and the test now say the quick filter and the selection stay.
+  - Two of the new tests (the × closes only the pane; View options and Help run their commands) pass on the old code, because those clicks already did the right thing; what changed is that the tooltip and the click now come from one id. Each was checked by breaking the code once (View options on `view.editFilter`, `closePane` clearing the selection): both fail.
+  - `arch:check` fired on the store (+3 lines, +3 complexity: a theme case in two picker switches), `defaults.ts` (+4 lines), the new runner's tests (floating promises) and `CommandButton`'s optional props. Fixed, not excepted: the date-field and one-argument pickers are folded (`isDateField`, `PICKED_ARG`), the row routing moved into `controls.ts` with its tests, undo and redo into `commands/history.ts`, and the props need no defaults (`hideKey`). Baseline 3655 → 3614.
+  - **Class:** (1) a value read from the wrong event (a click's position is not the pointer's); (2) an ADR's mechanism sentence written without reading the spec rules it touches; (3) a regression test that can only fail if the code is broken on purpose.
+  - **Guidance change:** `docs/architecture.md` §1 has the row "A control that runs a command" and §3 "Show a key" names `CommandButton`; the type of `useKeyHint` refuses a command id, and the signature `hint-with-command` the other spelling (`keyOf('<area>.…')`), at zero. Searched (1): the other readers of a pointer's position (`drag.ts`, `TaskList.vue`'s `onPointerDown`) read pointer events, not clicks. Habit for (2): before writing what a control leaves open, read the spec rule of each thing it might leave ([CMD-27], [CMD-44], [CMD-28]). Searched the class R-19 names, a control showing a key that does something else, by its other spellings: a key written out in a component (`formatKeys('Mod+…')`, now gone from the sidebar; the remaining `keys:` hints are screens' Esc and the editor's own keys), and a menu showing one id's key and emitting another (the Trash's, now one id per item). The sidebar's view links show ⌘1–9 and open the view through `openFromSidebar` ([UI-67]), the same view the key opens: not this class.
+- **Commit:** this unit's commit (R-19, ADR 101).
+
 ## 2026-10-13: review F1 of `d4df9ac`, an edit reset the display settings it didn't name
 
 - **Issue:** `updateView` wrote every display column, a default for any the input left out, so an update that named only the filter (a future agent tool, say) would reset a view's chips to the default, empty its kept list, and reset its sort and hierarchy. Nothing today omits them (the editor always sends the whole draft), so nothing broke; the reviewer saw it because ADR 100 added a column whose loss would be silent.

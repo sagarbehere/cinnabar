@@ -281,6 +281,16 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('packages/storage/src/schema.ts', "    deleted_at: 'text',", sig).hits).toEqual([]);
   });
 
+  it('a command’s key read by its id is flagged outside CommandButton; a written-out key or a key by variable is not (ADR 101)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'hint-with-command');
+    const text = [
+      ":title=\"`New task (${store.keyOf('task.new')})`\"", '<span>{{ keyOf("trash.restore") }}</span>', "const k = keyOf( 'pane.close');", // caught
+      "provide(KEY_OF, (id) => (id.startsWith('keys:') ? formatKeys(id.slice(5), platform) : keyOf(id)));", "{{ keyOf(c.command) }}", "keyOf('keys:Escape')", // let through
+    ].join('\n');
+    expect(scanFile('apps/app/src/App.vue', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3]);
+    expect(scanFile('packages/ui/src/components/CommandButton.vue', text, sig).hits).toEqual([]);
+  });
+
   it('command-id-list knows every area of command id the registry has (ADR 064 review F3)', async () => {
     const { createDefaultRegistry } = await import('../../packages/core/src/commands/defaults');
     const areas = new Set(createDefaultRegistry().all().map((c) => c.id.split('.')[0]));

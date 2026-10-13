@@ -3,8 +3,9 @@
 // Keys ([CMD-32]) come from the command registry through the app, like the list's.
 import { trashCountText, trashSubtasksText } from '@cinnabar/core';
 import { ContextMenuContent, ContextMenuItem, ContextMenuPortal, ContextMenuRoot, ContextMenuTrigger } from 'reka-ui';
-import { inject, nextTick, ref, watch } from 'vue';
-import { KEY_OF, useKeyHint } from '../logic/key-hints';
+import { nextTick, ref, watch } from 'vue';
+import { useCommand } from '../logic/key-hints';
+import CommandButton from './CommandButton.vue';
 import Icon from './Icon.vue';
 
 export interface TrashRow {
@@ -17,9 +18,10 @@ export interface TrashRow {
 }
 
 const props = defineProps<{ rows: readonly TrashRow[]; selected: string | null }>();
-const emit = defineEmits<{ select: [id: string]; restore: [id: string]; purge: [id: string]; empty: [] }>();
-const hint = useKeyHint(); // [UI-61]
-const keyOf = inject(KEY_OF, () => undefined);
+const emit = defineEmits<{ select: [id: string]; empty: [] }>();
+// [UI-61] A row's buttons and its menu run the command their key belongs to, on that row (ADR 101).
+const { keyOf, run } = useCommand();
+const ROW_COMMANDS = [{ command: 'trash.restore', label: 'Restore' }, { command: 'trash.purge', label: 'Delete forever' }] as const;
 
 const list = ref<HTMLElement>();
 /** The list takes the keyboard focus, so the app's keys (↑ ↓ R ⌫ Esc) apply to it. */
@@ -66,8 +68,7 @@ watch(() => props.selected, (id) => nextTick(() => {
           >
             <span class="name"><span class="task-title">{{ r.title }}</span><span class="more">{{ spaced(trashSubtasksText(r.subtasks)) }}</span></span>
             <span class="actions">
-              <button type="button" class="act" :title="hint('Restore', 'trash.restore')" @click.stop="emit('restore', r.id)">Restore</button>
-              <button type="button" class="act danger" :title="hint('Delete forever', 'trash.purge')" @click.stop="emit('purge', r.id)">Delete forever</button>
+              <CommandButton v-for="c in ROW_COMMANDS" :key="c.command" :command="c.command" :label="c.label" :row="r.id" class="act" :class="{ danger: c.command === 'trash.purge' }">{{ c.label }}</CommandButton>
             </span>
             <span class="when">{{ r.when }}</span>
           </div>
@@ -76,8 +77,7 @@ watch(() => props.selected, (id) => nextTick(() => {
       </ContextMenuTrigger>
       <ContextMenuPortal>
         <ContextMenuContent v-if="selected" class="cm-menu" aria-label="Deleted task actions" @close-auto-focus.prevent="focus()">
-          <ContextMenuItem class="cm-item" @select="emit('restore', selected)"><span>Restore</span><span class="cm-keys">{{ keyOf('trash.restore') }}</span></ContextMenuItem>
-          <ContextMenuItem class="cm-item" @select="emit('purge', selected)"><span>Delete forever</span><span class="cm-keys">{{ keyOf('trash.purge') }}</span></ContextMenuItem>
+          <ContextMenuItem v-for="c in ROW_COMMANDS" :key="c.command" class="cm-item" @select="run(c.command, { row: selected })"><span>{{ c.label }}</span><span class="cm-keys">{{ keyOf(c.command) }}</span></ContextMenuItem>
         </ContextMenuContent>
       </ContextMenuPortal>
     </ContextMenuRoot>

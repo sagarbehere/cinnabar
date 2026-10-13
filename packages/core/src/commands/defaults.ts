@@ -15,13 +15,13 @@ import { quickTaskFields, type QuickValues } from '../quick-entry';
 import type { RowEdit } from '../row-edit';
 import { runImport } from './import';
 import { CommandRegistry, type Command, type CommandContext, type RunContext } from './registry';
+import { addHistoryCommands } from './history';
 import { goes, hasSelection, named, notEditing, onlyWhen, stays, ui, uiCommand, type Add } from './kit';
 import { addPropertyCommands } from './properties';
 import { addSettingsCommands } from './settings';
 import { addTagCommands } from './tags';
 import { completeSubtasksQuestion } from './task-words';
 import { addTrashAndHelp } from './trash';
-import type { StepResult } from './undo';
 import { undoable } from './undoable';
 
 /** The same change to every selected task, as one undo step (`updateTask`, ADR 077). */
@@ -32,11 +32,6 @@ const update = (ctx: RunContext, label: string, patch: TaskUpdate) => undoable(c
 
 /** [CMD-09] Sibling reordering only in manually sorted views. */
 const manualSort = (ctx: CommandContext) => hasSelection(ctx) && ctx.view?.sort.kind === 'manual';
-
-/** [CMD-46] Tells the app when an undo or redo kept rows that changed since. */
-function reportKept(ctx: RunContext, step: 'undo' | 'redo', result: StepResult | undefined): void {
-  if (result?.kept) ctx.notify({ type: 'kept', step, label: result.label, applied: result.applied, ...result.kept });
-}
 
 /** "Move to…" targets: any task (reparent) or a view that can take drops ([CMD-11], [DROP-07]). */
 export async function moveToTargets(ctx: CommandContext): Promise<{ tasks: { id: string; title: string }[]; views: View[] }> {
@@ -129,6 +124,7 @@ export function createDefaultRegistry(): CommandRegistry {
   add(onlyWhen(hasSelection, uiCommand('detail.open', 'Open detail pane', [{ keys: 'Space', when: notEditing }, { keys: 'Mod+ArrowDown' }], (ctx) => ui(ctx).openDetail())));
   // [CMD-24] Esc closes the innermost open thing; with nothing open it clears the selection.
   add(stays(keyOnly(uiCommand('detail.close', 'Close, or clear the selection', [{ keys: 'Escape' }], (ctx) => ui(ctx).closeDetail()))));
+  add(onlyWhen((ctx) => ctx.pane === true, uiCommand('pane.close', 'Close side pane', undefined, (ctx) => ui(ctx).closePane()))); // [CMD-50] the panes' ×: the pane only
 
   add({
     id: 'task.indent',
@@ -412,23 +408,7 @@ export function createDefaultRegistry(): CommandRegistry {
     run: runImport, // [EXP-07] one undo step (ADR 063)
   });
 
-  add({
-    id: 'edit.undo',
-    screen: 'stays',
-    title: 'Undo',
-    keys: [{ keys: 'Mod+Z' }],
-    when: (ctx) => ctx.undo.canUndo,
-    run: async (ctx) => reportKept(ctx, 'undo', await ctx.undo.undo(ctx.core)),
-  });
-  add({
-    id: 'edit.redo',
-    screen: 'stays',
-    title: 'Redo',
-    keys: [{ keys: 'Shift+Mod+Z' }],
-    when: (ctx) => ctx.undo.canRedo,
-    run: async (ctx) => reportKept(ctx, 'redo', await ctx.undo.redo(ctx.core)),
-  });
-
+  addHistoryCommands(add);
   addTrashAndHelp(add);
   addPropertyCommands(add);
   return r;

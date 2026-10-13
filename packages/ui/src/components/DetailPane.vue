@@ -5,8 +5,8 @@ import { FLAG_FIELDS, type DateField, type FlagField } from '@cinnabar/filter';
 import { ref, watch } from 'vue';
 import { paneText } from '../logic/fields';
 import { formatPaneDate } from '../logic/format';
-import { useKeyHint } from '../logic/key-hints';
 import Checkbox from './Checkbox.vue';
+import CommandButton from './CommandButton.vue';
 import FieldRow from './FieldRow.vue';
 import Icon from './Icon.vue';
 import PropertyEditor, { type PropertyField } from './PropertyEditor.vue';
@@ -33,14 +33,10 @@ const text = { do_date: paneText('do_date'), due_date: paneText('due_date'), dea
 const emit = defineEmits<{
   /** ADR 055: with the id of the task it was typed for, so it is saved there whatever is selected by then. */
   update: [id: string, field: 'title' | 'notes', value: string];
-  /** A field runs its command (the one its hint names), which opens its picker (ADR 064). */
-  pick: [command: string, key?: string];
   'set-property': [key: string, value: unknown];
-  'toggle-complete': [];
   /** Sets the task's own yes/no value; null inherits again. */
   'set-flag': [field: FlagField, value: boolean | null];
   'edit-fields': [];
-  close: [];
   /** [UI-66] A tag was clicked: show its tasks. */
   tag: [tag: string];
 }>();
@@ -78,7 +74,6 @@ watch(() => props.task.notes, (n) => {
   if (typing.value?.field !== 'notes') notes.value = n ?? '';
 });
 const when = (d: string | null) => (d === null ? null : formatPaneDate(d, props.today));
-const hint = useKeyHint(); // [UI-61]
 </script>
 
 <template>
@@ -88,10 +83,10 @@ const hint = useKeyHint(); // [UI-61]
         <Icon v-if="i > 0" name="chevron-right" :size="11" :stroke="2" /><span>{{ c }}</span>
       </template>
       <span class="spacer" />
-      <button type="button" class="close" aria-label="Close details" :title="hint('Close details', 'detail.close')" @click="emit('close')"><Icon name="close" :size="16" /></button>
+      <CommandButton command="pane.close" label="Close" class="close" aria-label="Close details"><Icon name="close" :size="16" /></CommandButton>
     </div>
     <div class="head">
-      <Checkbox :status="task.status" :label="`Complete ${task.title}`" @toggle="emit('toggle-complete')" />
+      <Checkbox :status="task.status" :label="`Complete ${task.title}`" />
       <textarea
         v-model="title"
         class="title"
@@ -114,22 +109,22 @@ const hint = useKeyHint(); // [UI-61]
 
     <div class="fields">
       <FieldRow :label="text.do_date.row">
-        <button type="button" class="value" :title="hint(text.do_date.title, 'task.setDoDate')" @click="emit('pick', 'task.setDoDate')">
+        <CommandButton command="task.setDoDate" :label="text.do_date.title" class="value">
           <template v-if="when(task.do_date)"><Icon v-if="task.do_date === today" name="star" :size="14" filled class="star" />{{ when(task.do_date) }}</template>
           <span v-else class="placeholder">{{ text.do_date.empty }}</span>
-        </button>
+        </CommandButton>
       </FieldRow>
       <FieldRow :label="text.due_date.row">
-        <button type="button" class="value" :title="hint(text.due_date.title, 'task.setDueDate')" @click="emit('pick', 'task.setDueDate')">
+        <CommandButton command="task.setDueDate" :label="text.due_date.title" class="value">
           <template v-if="task.due_date">{{ when(task.due_date) }}</template><span v-else class="placeholder">{{ text.due_date.empty }}</span>
           <span v-if="task.inherited?.due_date" class="from">from {{ task.inherited.due_date }}</span>
-        </button>
+        </CommandButton>
       </FieldRow>
       <FieldRow :label="text.deadline.row">
-        <button type="button" class="value" :title="hint(text.deadline.title, 'task.setDeadline')" @click="emit('pick', 'task.setDeadline')">
+        <CommandButton command="task.setDeadline" :label="text.deadline.title" class="value">
           <span v-if="task.deadline" class="red">{{ when(task.deadline) }}</span><span v-else class="placeholder">{{ text.deadline.empty }}</span>
           <span v-if="task.inherited?.deadline" class="from">from {{ task.inherited.deadline }}</span>
-        </button>
+        </CommandButton>
       </FieldRow>
       <FieldRow v-for="f in (task.flags ? FLAG_FIELDS : [])" :key="f" :label="paneText(f).row">
         <select
@@ -149,13 +144,13 @@ const hint = useKeyHint(); // [UI-61]
         <!-- [UI-66] Each tag is a link to its tasks; "+" (or "Add tags") opens the tag picker. -->
         <span v-if="task.tags.length" class="tags">
           <button v-for="t in task.tags" :key="t" type="button" class="tag" :title="`Show tasks tagged #${t}`" @click="emit('tag', t)">#{{ t }}</button>
-          <button type="button" class="add-tag" aria-label="Add or remove tags" :title="hint('Add or remove tags', 'task.setTags')" @click="emit('pick', 'task.setTags')">
+          <CommandButton command="task.setTags" label="Add or remove tags" class="add-tag" aria-label="Add or remove tags">
             <Icon name="plus" :size="14" />
-          </button>
+          </CommandButton>
         </span>
-        <button v-else type="button" class="value" :title="hint('Tags', 'task.setTags')" @click="emit('pick', 'task.setTags')">
+        <CommandButton v-else command="task.setTags" label="Tags" class="value">
           <span class="placeholder">Add tags</span>
-        </button>
+        </CommandButton>
       </FieldRow>
     </div>
 
@@ -165,7 +160,7 @@ const hint = useKeyHint(); // [UI-61]
     </div>
     <div class="fields">
       <FieldRow v-for="p in properties" :key="p.key" :label="p.name">
-        <PropertyEditor :field="p" @set="(v) => emit('set-property', p.key, v)" @pick="emit('pick', 'task.setProperty', p.key)" />
+        <PropertyEditor :field="p" @set="(v) => emit('set-property', p.key, v)" />
       </FieldRow>
     </div>
 

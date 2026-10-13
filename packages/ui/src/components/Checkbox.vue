@@ -1,27 +1,35 @@
 <script setup lang="ts">
 // A circle checkbox. It isn't a tab stop: the list completes tasks with X / ⌘. (commands).
-import { useKeyHint } from '../logic/key-hints';
+// It runs `task.toggleComplete` ([UI-61], ADR 101): on its row in the list, else on the selection.
+import CommandButton from './CommandButton.vue';
 import Icon from './Icon.vue';
 
-defineProps<{ status: string; label: string }>();
-defineEmits<{ toggle: [] }>();
-const hint = useKeyHint(); // [UI-61]
+defineProps<{
+  status: string;
+  label: string;
+  /** The list row it completes; the detail pane's acts on the selection. */
+  row?: string | undefined;
+  /** [CMD-33] The list's guard against a row that slid under the pointer. */
+  guard?: boolean | undefined;
+}>();
 </script>
 
 <template>
-  <button
-    type="button"
+  <CommandButton
+    command="task.toggleComplete"
+    :label="status === 'done' ? 'Reopen' : 'Complete'"
+    :row="row"
+    :guard="guard"
     role="checkbox"
     tabindex="-1"
     class="checkbox"
     :class="{ done: status === 'done' }"
     :aria-checked="status !== 'open'"
     :aria-label="label"
-    :title="hint(status === 'done' ? 'Reopen' : 'Complete', 'task.toggleComplete')"
-    @click.stop="$emit('toggle')"
+    @click.stop
   >
     <Icon v-if="status === 'done'" name="tick" :size="11" :stroke="3.5" />
-  </button>
+  </CommandButton>
 </template>
 
 <style scoped>

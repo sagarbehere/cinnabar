@@ -167,6 +167,6 @@ test.describe('help', () => {
     await expect(page.getByRole('navigation', { name: 'Settings sections' }).getByRole('button')).toHaveText(['General', 'Views', 'Properties', 'Tags', 'Data']);
     await sidebar.getByRole('button', { name: 'Help' }).click();
     await expect(help).toBeVisible();
-    await expect(sidebar.getByRole('button', { name: 'Help' })).toHaveAttribute('title', 'Help (?)');
+    await expect(sidebar.getByRole('button', { name: 'Help' })).toHaveAttribute('title', 'Help'); // help.open has no key ([UI-62], ADR 101)
   });
 });

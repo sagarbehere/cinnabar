@@ -1,12 +1,12 @@
 <script setup lang="ts">
 // Feedback after an action, with Undo ([DROP-09], [TREE-14], [UI-72]). ⌘Z also undoes. The status
 // region is always present, so its text is announced; how long a toast stays is `logic/toast.ts`.
-import { useKeyHint } from '../logic/key-hints';
 import type { ToastHold } from '../logic/toast';
+import CommandButton from './CommandButton.vue';
 
-defineProps<{ message?: string | undefined; actionLabel?: string | undefined }>();
-defineEmits<{ action: []; hold: [kind: ToastHold, on: boolean] }>();
-const hint = useKeyHint(); // [UI-61]
+/** `undoVersion`: an Undo toast's history version; its Undo runs `edit.undo` for that version only (ADR 101). */
+defineProps<{ message?: string | undefined; undoVersion?: number | undefined }>();
+defineEmits<{ hold: [kind: ToastHold, on: boolean] }>();
 </script>
 
 <template>
@@ -20,7 +20,7 @@ const hint = useKeyHint(); // [UI-61]
       @focusout="$emit('hold', 'focus', false)"
     >
       <span>{{ message }}</span>
-      <button v-if="actionLabel" type="button" class="action" :title="actionLabel === 'Undo' ? hint('Undo', 'edit.undo') : undefined" @click="$emit('action')">{{ actionLabel }}</button>
+      <CommandButton v-if="undoVersion !== undefined" command="edit.undo" label="Undo" :args="{ version: undoVersion }" class="action">Undo</CommandButton>
     </div>
   </div>
 </template>

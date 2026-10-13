@@ -17,15 +17,20 @@ export interface KeyBinding {
   when?: (ctx: CommandContext) => boolean;
 }
 
+/** [UI-02] [CMD-49] This device's theme: one of these, kept only on the device ([DATA-13]). */
+export type ThemePreference = 'system' | 'light' | 'dark';
+
 /** Actions only the UI can perform (moving the selection, opening pickers…). Commands await them. */
 export interface UiActions {
   openPalette(): void | Promise<void>;
   moveSelection(delta: number, extend: boolean): void | Promise<void>;
   openDetail(): void | Promise<void>;
   closeDetail(): void | Promise<void>;
+  /** [CMD-50] Close the side pane (task details, several tasks, Filter syntax) and nothing else. */
+  closePane(): void | Promise<void>;
   setExpanded(expanded: boolean): void | Promise<void>;
   startRename(): void | Promise<void>;
-  openPicker(kind: DateField | 'tags' | 'property' | 'move' | 'show-tag', propertyKey?: string): void | Promise<void>;
+  openPicker(kind: DateField | 'tags' | 'property' | 'move' | 'show-tag' | 'theme', propertyKey?: string): void | Promise<void>;
   /** [UI-66] A tag's tasks: All tasks (or the open view) quick-filtered to it. */
   showTag(tag: string): void | Promise<void>;
   editFilter(): void | Promise<void>;
@@ -43,6 +48,8 @@ export interface UiActions {
   openViewEditor(viewId: string | null, tab?: 'builder' | 'text'): void | Promise<void>;
   /** Open Settings, optionally on one section, and with a field focused ([CMD-48]: this device's name). */
   openSettings(section?: 'general' | 'views' | 'properties' | 'tags' | 'data', focus?: 'device-name'): void | Promise<void>;
+  /** [CMD-49] Set this device's theme. */
+  setTheme(theme: ThemePreference): void | Promise<void>;
   /** [CMD-48] Name this device (`renameDevice`, which refuses a name the rule doesn't allow). */
   renameDevice(label: string): void | Promise<void>;
   /** Choose the sidebar group for "Pin as view". */
@@ -81,6 +88,8 @@ export interface CommandContext {
   editing: boolean;
   /** [VIEW-17] The task the open view follows, and where it stands. */
   branch?: { id: string; state: 'open' | 'done' | 'trash' | 'gone'; title: string };
+  /** [CMD-50] Whether the side pane shows something. */
+  pane?: boolean;
   /** [CMD-32] Present while the Trash is open: the task of its selected row, if any. */
   trash?: { selected: string | null };
   ui?: UiActions;

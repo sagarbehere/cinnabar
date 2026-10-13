@@ -28,6 +28,7 @@ const ui: UiActions = {
   moveSelection: (d, e) => void uiCalls.push(`select ${d} ${e}`),
   openDetail: () => void uiCalls.push('detail'),
   closeDetail: () => void uiCalls.push('close'),
+  closePane: () => void uiCalls.push('pane'),
   setExpanded: (x) => void uiCalls.push(`expand ${x}`),
   startRename: () => void uiCalls.push('rename'),
   openPicker: (k, key) => void uiCalls.push(key ? `picker ${k} ${key}` : `picker ${k}`),
@@ -39,6 +40,7 @@ const ui: UiActions = {
   openViewEditor: (id, tab) => void uiCalls.push(`editor ${id} ${tab ?? ''}`),
   openSettings: (s, focus) => void uiCalls.push(`settings ${s ?? ''}${focus ? ` ${focus}` : ''}`),
   renameDevice: (label) => void uiCalls.push(`device ${label}`),
+  setTheme: (theme) => void uiCalls.push(`theme ${theme}`),
   pickSidebarGroup: () => void uiCalls.push('group'),
   selectAll: () => void uiCalls.push('select all'),
   openQuickFilter: () => void uiCalls.push('quick filter'),
@@ -184,6 +186,23 @@ describe('registry', () => {
     await run('settings.renameDevice');
     await run('settings.renameDevice', { label: 'Studio' });
     expect(uiCalls).toEqual(['settings general device-name', 'device Studio']);
+  });
+
+  it('[CMD-49] Change theme opens the Theme picker from the palette, and sets the theme with a choice, with no undo step', async () => {
+    expect(registry.forPalette(ctx).find((c) => c.id === 'settings.setTheme')).toMatchObject({ title: 'Change theme…' });
+    expect(registry.get('settings.setTheme')?.keys).toBeUndefined();
+    await run('settings.setTheme');
+    await run('settings.setTheme', { theme: 'dark' });
+    expect(uiCalls).toEqual(['picker theme', 'theme dark']);
+    expect(ctx.undo.canUndo).toBe(false);
+  });
+
+  it('[CMD-50] Close side pane is offered only while a pane is open, has no key, and closes only the pane', async () => {
+    expect(registry.forPalette(ctx).map((c) => c.id)).not.toContain('pane.close');
+    expect(registry.forPalette({ ...ctx, pane: true }).find((c) => c.id === 'pane.close')).toMatchObject({ title: 'Close side pane' });
+    expect(registry.get('pane.close')?.keys).toBeUndefined();
+    await run('pane.close', undefined, { pane: true });
+    expect(uiCalls).toEqual(['pane']);
   });
 });
 
@@ -436,7 +455,7 @@ describe('task commands', () => {
 
   it('[CMD-32] commands say where they act: on their own screen, elsewhere, or on the list (ADR 064)', () => {
     const on = (screen: string | undefined) => registry.all().filter((c) => c.screen === screen).map((c) => c.id).sort();
-    expect(on('stays')).toEqual(['detail.close', 'edit.redo', 'edit.undo', 'help.filterSyntax', 'help.open', 'help.shortcuts', 'palette.open', 'selection.down', 'selection.up', 'trash.empty', 'trash.open', 'trash.purge', 'trash.restore']);
+    expect(on('stays')).toEqual(['detail.close', 'edit.redo', 'edit.undo', 'help.filterSyntax', 'help.open', 'help.shortcuts', 'palette.open', 'selection.down', 'selection.up', 'settings.setTheme', 'trash.empty', 'trash.open', 'trash.purge', 'trash.restore']);
     expect(on('goes')).toEqual(['settings.open', 'settings.renameDevice', ...Array.from({ length: 9 }, (_, i) => `view.jump.${i + 1}`)]);
   });
 
@@ -605,6 +624,17 @@ describe('undo and redo', () => {
     expect(await tagCount()).toBe(6);
     await run('edit.undo'); // remove all six tags
     expect(await tagCount()).toBe(0);
+  });
+
+  it('[UI-72] an Undo for a version the history has left undoes nothing; for the current one it undoes the step', async () => {
+    const a = await t.task({ title: 'a' });
+    await run('task.rename', { title: 'first' }, { selection: [a] });
+    const shown = ctx.undo.version; // a toast for "first"
+    await run('task.rename', { title: 'second' }, { selection: [a] });
+    await run('edit.undo', { version: shown });
+    expect(await title(a)).toBe('second');
+    await run('edit.undo', { version: ctx.undo.version });
+    expect(await title(a)).toBe('first');
   });
 
   it('[CMD-15] the undo stack counts every change, even two commands with the same label', async () => {

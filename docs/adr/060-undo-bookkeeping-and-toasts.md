@@ -1,6 +1,6 @@
 # 060. Undo bookkeeping (R-28): the plan, and the toast's Undo follows the undo history
 
-- Status: accepted (by owner, 2026-10-10, in conversation: the four units and their order, no write counter, the ADR 056 note; the toast rules are Q9 and the decisions file's rule for R-28)
+- Status: accepted (by owner, 2026-10-10, in conversation: the four units and their order, no write counter, the ADR 056 note; the toast rules are Q9 and the decisions file's rule for R-28) Amended by [ADR 101](101-one-command-per-control.md): the toast's Undo check moves into `edit.undo` (`{ version }`).
 - Date: 2026-10-10
 - Amends: ADR 056 decision 4 (a note: it ruled out batching the seed's writes, not the bulk capture of originals that import needs)
 

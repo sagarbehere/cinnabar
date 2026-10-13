@@ -25,7 +25,7 @@ const PRODUCT = ['packages/*/src/**/*.{ts,vue}', 'apps/*/src/**/*.{ts,vue}'];
 const COMPONENTS = ['packages/ui/src/components/**/*.vue', 'apps/*/src/**/*.vue'];
 const E2E_SPECS = ['tests/e2e/**/*.spec.ts'];
 /** The first part of every command id (a test checks it against the registry, so a new area is covered). */
-export const COMMAND_AREAS = ['task', 'view', 'trash', 'help', 'edit', 'selection', 'settings', 'palette', 'detail', 'tag', 'tree', 'data', 'property', 'group'];
+export const COMMAND_AREAS = ['task', 'view', 'trash', 'help', 'edit', 'selection', 'settings', 'palette', 'detail', 'pane', 'tag', 'tree', 'data', 'property', 'group'];
 /** The end-to-end helpers, one module per job (ADR 058). */
 const E2E_HELPERS = 'tests/e2e/support/**';
 const EVERYTHING = [...PRODUCT, 'packages/*/src/**/*.css', 'scripts/**/*.{ts,mjs}', 'tests/**/*.ts'];
@@ -221,6 +221,12 @@ export const SIGNATURES: Signature[] = [
     id: 'command-id-list', pattern: new RegExp(`(?:new Set\\(\\[|\\.includes\\(|\\[)\\s*'(?:${COMMAND_AREAS.join('|')})\\.[\\w.]+'\\s*,\\s*'(?:${COMMAND_AREAS.join('|')})\\.`),
     scope: ['apps/*/src/**/*.{ts,vue}', 'packages/ui/src/**/*.{ts,vue}'], allowed: [],
     owner: "the command's own metadata (screen, lingers) in packages/core/src/commands/defaults.ts (ADR 064)",
+  },
+  {
+    // ADR 101: a command's key read by its id beside a click that may run another; `useKeyHint` takes only `keys:…` (its type).
+    id: 'hint-with-command', pattern: new RegExp(`\\bkeyOf\\(\\s*['"](?:${COMMAND_AREAS.join('|')})\\.`),
+    scope: PRODUCT, allowed: ['packages/ui/src/components/CommandButton.vue'],
+    owner: 'CommandButton.vue: the tooltip and the click from one command id (ADR 101)',
   },
   { id: 'store-state-assignment', pattern: /\bstore!?\.state\.[\w.?]+\s*=(?!=)/, scope: ['apps/*/src/**/*.vue'], allowed: [], owner: 'a store action or a command' },
   { id: 'e2e-wait-literal', pattern: /waitForTimeout\(\s*\d/, scope: E2E_SPECS, allowed: [E2E_HELPERS], owner: 'an intent-named wait in tests/e2e/support/timing.ts, or waiting for a condition' },

@@ -4,6 +4,7 @@
 import { WEEKDAY_NAMES } from '@cinnabar/filter';
 import { nextTick, ref, watch } from 'vue';
 import { useKeyHint } from '../logic/key-hints';
+import { THEME_CHOICES } from '../logic/theme';
 import Icon from './Icon.vue';
 import TagSettings, { type SettingsTag } from './TagSettings.vue';
 import ViewSettings, { type SettingsViewGroup } from './ViewSettings.vue';
@@ -126,9 +127,7 @@ function resetName(e: KeyboardEvent) {
         <label class="row">
           <span>Theme</span>
           <select :value="theme" aria-label="Theme" @change="emit('theme', ($event.target as HTMLSelectElement).value as 'system' | 'light' | 'dark')">
-            <option value="system">Follow the system</option>
-            <option value="light">Light</option>
-            <option value="dark">Dark</option>
+            <option v-for="c in THEME_CHOICES" :key="c.value" :value="c.value">{{ c.label }}</option>
           </select>
         </label>
         <p class="note">Only on this device.</p>

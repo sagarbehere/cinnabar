@@ -3,6 +3,7 @@
 // docs/architecture.md §2 (ADR 075).
 export { default as AppShell } from './components/AppShell.vue';
 export { default as Checkbox } from './components/Checkbox.vue';
+export { default as CommandButton } from './components/CommandButton.vue';
 export { default as ConfirmDialog, type ConfirmChoice } from './components/ConfirmDialog.vue';
 export { default as Chip } from './components/Chip.vue';
 export { default as DetailPane, type DetailTask } from './components/DetailPane.vue';

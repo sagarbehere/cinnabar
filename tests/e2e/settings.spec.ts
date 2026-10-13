@@ -4,6 +4,7 @@ import { syncedChange } from './support/device';
 import { queueIdle } from './support/queue';
 import { importFile } from './support/import';
 import { mod } from './support/keys';
+import { pickerOpen } from './support/entry';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
 
 /** Settings → Properties, after deleting Estimate (whose key then stays in any view that used it). */
@@ -72,6 +73,22 @@ test.describe('settings', () => {
     await page.keyboard.press('Escape');
     await expect(settings).toBeHidden();
     await expect(page.getByRole('tree')).toBeVisible();
+  });
+
+  test('[CMD-49] "Change theme…" in the palette picks the theme, and Settings shows the choice', async ({ app: page }) => {
+    await page.keyboard.press(`${mod}+k`);
+    await pickerOpen(page);
+    await page.keyboard.type('Change theme');
+    await page.keyboard.press('Enter');
+    await pickerOpen(page, 'Theme');
+    const options = page.getByRole('option');
+    await expect(options).toHaveText(['Follow the system', 'Light', 'Dark']);
+    await expect(options.filter({ has: page.locator('.pk-check.on') })).toHaveText(['Follow the system']); // the current one, ticked
+    await options.filter({ hasText: 'Dark' }).click();
+    await expect(page.getByRole('combobox', { name: 'Theme' })).toHaveCount(0);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await page.keyboard.press(`${mod}+,`);
+    await expect(page.getByRole('region', { name: 'Settings' }).getByRole('combobox', { name: 'Theme' })).toHaveValue('dark');
   });
 
   test('[PROP-03] [PROP-04] [PROP-19] your properties come first; built-in fields are locked; user properties can be created, edited and deleted', async ({ app: page }) => {

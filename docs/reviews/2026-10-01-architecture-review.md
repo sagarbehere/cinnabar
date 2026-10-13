@@ -625,6 +625,7 @@ Severity: **structural** = will spread or block Phase 4; **debt**; **minor**.
 
 #### R-19 App.vue writes store state directly, and some buttons don't run the command their hint names
 - **Severity:** debt.
+- **Status:** in part, 2026-10-13 (ADR 101): every control that shows a command's key is a `CommandButton` (its tooltip and click from one id; `useKeyHint` takes only `keys:…`; signature `hint-with-command`), View options and Help fixed (Q13), `settings.setTheme` ([CMD-49]) and `pane.close` ([CMD-50]), the toast's Undo is `edit.undo` with its version. Left: `state` exposed `readonly`, and App.vue's remaining direct writes (`showCursor`, `editingId`, `helpPage`, `picker`, `detailOpen` from the palette's task) as store actions.
 - **Evidence:**
   - App.vue assigns into `store.state` at these lines:
     - `:51`, `:339` (`showCursor`);

@@ -1,5 +1,6 @@
 // [UI-02] The theme follows the system setting, with a manual override kept in local-only state.
 // The preference is held here only, reactively, so Settings reads it from its host (R-11).
+import type { ThemePreference } from '@cinnabar/core';
 import { shallowRef } from 'vue';
 
 /** What the theme needs of the local-only state (storage's `LocalState` has it; ui doesn't import storage, ADR 059). */
@@ -8,7 +9,14 @@ export interface ThemeStore {
   set(key: string, value: unknown): Promise<void>;
 }
 
-export type ThemePreference = 'system' | 'light' | 'dark';
+export type { ThemePreference };
+
+/** [UI-22] [CMD-49] The choices, in this order and these words, in Settings and the Theme picker. */
+export const THEME_CHOICES: readonly { value: ThemePreference; label: string }[] = [
+  { value: 'system', label: 'Follow the system' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+];
 export const THEME_KEY = 'theme';
 
 export const resolveTheme = (preference: ThemePreference, systemDark: boolean): 'light' | 'dark' =>

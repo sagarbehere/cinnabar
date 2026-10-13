@@ -1,6 +1,7 @@
-// Settings' commands ([UI-22], [PROP-17], [CMD-48]): opening it, the synced settings, and this device's name.
+// Settings' commands ([UI-22], [PROP-17], [CMD-48], [CMD-49]): opening it, the synced settings, this device's name and theme.
 import { setInherited, setWeekStart } from '../operations/settings';
-import { goes, ui, uiCommand, type Add } from './kit';
+import { goes, stays, ui, uiCommand, type Add } from './kit';
+import type { ThemePreference } from './registry';
 import { undoable } from './undoable';
 
 export function addSettingsCommands(add: Add): void {
@@ -18,6 +19,12 @@ export function addSettingsCommands(add: Add): void {
     palette: false,
     run: (ctx, { day }) => undoable(ctx, 'Week start', (tx) => setWeekStart(tx, ctx.core, { day })),
   });
+  add<{ theme: ThemePreference } | undefined>(stays({
+    id: 'settings.setTheme',
+    title: 'Change theme…',
+    // [CMD-49] From the palette: the Theme picker. With a choice: this device's theme (local, so no undo step).
+    run: async (ctx, args) => (args === undefined ? ui(ctx).openPicker('theme') : ui(ctx).setTheme(args.theme)),
+  }));
   add<{ label: string } | undefined>(goes({
     id: 'settings.renameDevice',
     title: 'Rename this device…',

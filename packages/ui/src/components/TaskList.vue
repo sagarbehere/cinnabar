@@ -50,8 +50,6 @@ const props = defineProps<{
 const emit = defineEmits<{
   /** A row was clicked: its key, since a parent can appear in several date groups ([FILT-14]). */
   select: [key: string, mode: 'replace' | 'extend' | 'toggle'];
-  'toggle-complete': [id: string];
-  'toggle-expand': [id: string];
   rename: [id: string, edit: RowEdit];
   /** [UI-69] A second click on the one selected task's title: open the row editor. */
   edit: [key: string];
@@ -417,8 +415,6 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
           :linger="lingerOf(r.row.id)"
           :badge="drag?.newParentId === r.row.id ? 'new parent' : undefined"
           @select="(e: MouseEvent) => r.row.kind === 'task' && onSelect(r.row.key, e)"
-          @toggle-complete="r.row.kind === 'task' && emit('toggle-complete', r.row.id)"
-          @toggle-expand="r.row.kind === 'task' && emit('toggle-expand', r.row.id)"
           @rename="(e: RowEdit) => r.row.kind === 'task' && emit('rename', r.row.id, e)"
           @cancel-rename="emit('cancel-rename')"
           @open="r.row.kind === 'task' && onOpen(r.row.key)"

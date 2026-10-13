@@ -11,6 +11,9 @@ export const LINGER_MS = 5_000;
  */
 export const CLICK_GUARD_MS = 500;
 
+/** [CMD-33] Two checkbox clicks this close (in px) count as the same spot for `CLICK_GUARD_MS`. */
+export const SAME_SPOT_PX = 6;
+
 /**
  * [UI-55] [UI-69] How long a click on a selected task waits for a second click before it counts as
  * a single click (a double-click opens the detail pane instead).

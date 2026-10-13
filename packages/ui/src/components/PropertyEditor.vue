@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // Edits one custom property value, by type. Selects open the picker; others edit in place.
 import { formatValue, parseValue } from '@cinnabar/core';
-import { ref, watch } from 'vue';
-import { useKeyHint } from '../logic/key-hints';
+import { computed, ref, watch } from 'vue';
+import CommandButton from './CommandButton.vue';
 
 export interface PropertyField {
   key: string;
@@ -20,7 +20,7 @@ const props = defineProps<{
   /** [UI-51] Several tasks with different values: say "Mixed" instead of "Add …". */
   mixed?: boolean | undefined;
 }>();
-const emit = defineEmits<{ set: [value: unknown]; pick: [] }>();
+const emit = defineEmits<{ set: [value: unknown] }>();
 
 const draft = ref('');
 /** [UI-53] While typing, a refresh or synced edit doesn't overwrite the text. */
@@ -46,15 +46,20 @@ function commit() {
   if (v === undefined) invalid.value = true;
   else emit('set', v);
 }
-const hint = useKeyHint(); // [UI-61] priority has its own key (P)
+// [UI-61] A select, multi-select or date opens its picker; priority has its own command and key (P).
+const isPriority = computed(() => props.field.key === 'priority');
 </script>
 
 <template>
-  <button v-if="field.type === 'select' || field.type === 'multi_select' || field.type === 'date'" type="button" class="picker" :title="field.key === 'priority' ? hint(field.name, 'task.setPriority') : undefined" @click="emit('pick')">
+  <CommandButton
+    v-if="field.type === 'select' || field.type === 'multi_select' || field.type === 'date'"
+    class="picker" :label="field.name" :hide-key="!isPriority"
+    :command="isPriority ? 'task.setPriority' : 'task.setProperty'" :args="isPriority ? undefined : { key: field.key }"
+  >
     <span v-if="mixed">Mixed</span>
-    <span v-else-if="field.display" :class="{ primary: field.key === 'priority' && !field.unknown, placeholder: field.unknown }">{{ field.display }}</span>
+    <span v-else-if="field.display" :class="{ primary: isPriority && !field.unknown, placeholder: field.unknown }">{{ field.display }}</span>
     <span v-else class="placeholder">Add {{ field.name.toLowerCase() }}</span>
-  </button>
+  </CommandButton>
   <label v-else-if="field.type === 'boolean'" class="bool">
     <input type="checkbox" :aria-label="field.name" :checked="field.value === true" :indeterminate="mixed" @change="emit('set', ($event.target as HTMLInputElement).checked)" />
   </label>

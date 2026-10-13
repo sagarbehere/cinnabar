@@ -10,12 +10,12 @@ import {
   type View, type ViewInput, groupFieldOf, groupingOf, jumpNumber, SAVED_VIEWS, sidebarOrder, viewPlaceText, viewSections,
 } from '@cinnabar/core';
 import {
-  builtinName, DATE_FIELDS, FLAG_FIELDS, formatFilter, INHERITABLE_FIELDS, isIsoDate, startOfNextWeek, type DateField, type Filter, type FlagField, type TaskRow,
+  builtinName, DATE_FIELDS, FLAG_FIELDS, formatFilter, INHERITABLE_FIELDS, isDateField, isIsoDate, startOfNextWeek, type DateField, type Filter, type FlagField, type TaskRow,
 } from '@cinnabar/filter';
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
 import {
-  buildRows, changeRow, CLICK_GUARD_MS, rowOwn, typedValueItems, type RowOwn, tagPickerItems, LINGER_MS, formatAgo, formatDeletedAt, formatHeaderDate, formatPaneDate, formatShortDate, viewSummary, formatDayDate, rowChips, taskOfKey, followRows, timerNow, QUEUE_WATCHDOG_MS, createToasts, windowTimers, type ToastState,
+  buildRows, changeRow, CLICK_GUARD_MS, SAME_SPOT_PX, THEME_CHOICES, rowOwn, typedValueItems, type RowOwn, tagPickerItems, LINGER_MS, formatAgo, formatDeletedAt, formatHeaderDate, formatPaneDate, formatShortDate, viewSummary, formatDayDate, rowChips, taskOfKey, followRows, timerNow, QUEUE_WATCHDOG_MS, createToasts, windowTimers, type ToastState,
   type EditableProperty, type IconName, type ListRow, type PickerItem, type PreviewRow, type PropertyUsageInfo, type RowData,
   type EditorTab, type RuleCheck, type RuleRow, type HelpPageKey, type SettingsSection, type SettingsView, type SettingsViewGroup, type ThemePreference, type TypePreview, type ViewDraft, type ViewEditorSession, createViewEditor,
 } from '@cinnabar/ui';
@@ -29,6 +29,7 @@ import { dragOver, dragView as drawDrag, endDrag, startDrag, type DragDeps, type
 import { problemReporter } from './errors';
 import { lingerTimers, statusChanged, type Linger } from './linger';
 import { closeInnermost, runsAtItsTurn } from './escape';
+import { controlRunner } from './controls';
 import { commandJob, createRunner, StuckJobError, type CommandJob } from './runner';
 import { onRows, onTrashRow, onView, pinTarget, type Target } from './target';
 import { toastWordsFor } from './toast-words';
@@ -36,7 +37,9 @@ import { BUILTIN_STYLE, viewIcon } from './view-style';
 
 export type PickerKind =
   | 'palette' | DateField | 'tags' | 'move' | 'property' | 'property-value'
-  | 'pin-group' | 'show-tag';
+  | 'pin-group' | 'show-tag' | 'theme';
+/** Pickers whose pick is their command's one argument, by name ([CMD-35], [CMD-49]). */
+const PICKED_ARG: Partial<Record<PickerKind, string>> = { 'show-tag': 'tag', theme: 'theme' };
 
 export type Screen = 'list' | 'settings' | 'editor' | 'help' | 'trash';
 
@@ -395,11 +398,6 @@ export async function createAppStore(o: AppOptions) {
   // ---------------------------------------------------------------- commands
 
   /** The toast's Undo: hidden at once; it undoes only if the history hasn't moved on by its turn (target pinned at the click). */
-  function undoFromToast() {
-    const [version, target] = [state.toast?.undoVersion, now()];
-    toasts.dismiss();
-    post(() => (undo.version === version ? runNow('edit.undo', { target }) : undefined), 'Undo from the toast');
-  }
 
   const toastWords = () => toastWordsFor(state.today, schema.value);
   /** What a command's events show: its toast, and the file for an export ([EXP-01]). */
@@ -426,6 +424,7 @@ export async function createAppStore(o: AppOptions) {
     },
     // [CMD-24] [CMD-28] Esc: the innermost thing open, else the selection (escape.ts)
     closeDetail: () => closeInnermost(state, closeScreen),
+    closePane: () => void Object.assign(state, { detailOpen: false, helpPane: null }), // [CMD-50] the pane only
     selectAll: () => void (state.selection = [...new Set(navigable.value.map(taskOfKey))]),
     openQuickFilter: () => {
       quickFocusRequests++; // [CMD-28] never restarts, so a close and a reopen count too
@@ -458,6 +457,7 @@ export async function createAppStore(o: AppOptions) {
     openViewEditor: (viewId, tab) => openViewEditor(viewId, tab ? { tab } : {}),
     openSettings: (section, focus) => openSettings(section, focus),
     renameDevice: async (label) => void (state.settings.device = await renameDevice(o.localState, core, label)),
+    setTheme: (theme) => o.theme.set(theme), // [CMD-49]
     pickSidebarGroup: () => openPicker('pin-group', t, { command }),
     showTag: (tag) => showTag(tag),
     askCompleteSubtasks: (question) => void (state.ask = { ...question, target: t }),
@@ -479,6 +479,7 @@ export async function createAppStore(o: AppOptions) {
       ...(t.view ? { view: t.view } : {}),
       ...(branch ? { branch } : {}),
       editing: isEditing(),
+      pane: paneShown(), // [CMD-50]
       ...(t.trash ? { trash: t.trash } : {}), // [CMD-32]
       ui: uiFor(t, command),
       schema: async () => schema.value ?? loadSchema(core),
@@ -857,8 +858,6 @@ export async function createAppStore(o: AppOptions) {
     state.picker = { kind, target, ...(how.key ? { key: how.key } : {}), ...(how.command ? { command: how.command } : {}) };
   }
 
-  /** A pane's field runs its command on the pane's tasks, which opens the command's picker ([UI-61], ADR 064). */
-  const pickField = (command: string, key?: string) => run(command, key ? { key } : undefined);
 
   /** The one task the selection holds (the detail pane's), if it is one. */
   const oneTask = (ids: readonly string[]) => (ids.length === 1 ? state.rows.get(ids[0] as string) : undefined);
@@ -890,6 +889,8 @@ export async function createAppStore(o: AppOptions) {
       const d = parseDateInput(q, state.today, weekStartNow.value);
       return d ? [{ value: d, label: formatDayDate(d, state.today), hint: q }] : [];
     };
+    const kind = p.kind;
+    if (isDateField(kind)) return { title: builtinName(kind), placeholder: 'tmrw, next fri, oct 5…', items: dateItems(), extra: dateExtra, calendar: calendar(task?.[kind]) };
     switch (p.kind) {
       case 'pin-group':
         return {
@@ -914,13 +915,6 @@ export async function createAppStore(o: AppOptions) {
             ...state.pickerTasks.map((t) => ({ value: `task:${t.id}`, label: t.title, group: 'Tasks', searchOnly: true })),
           ],
         };
-      case 'do_date':
-      case 'due_date':
-      case 'deadline':
-        return {
-          title: builtinName(p.kind), placeholder: 'tmrw, next fri, oct 5…', items: dateItems(), extra: dateExtra,
-          calendar: calendar(task?.[p.kind]),
-        };
       case 'tags': {
         const current = sharedValues(picked, (r) => (r.tags as string[] | undefined) ?? []);
         // [CMD-34] Existing tags first, best match first; several words at once.
@@ -928,6 +922,8 @@ export async function createAppStore(o: AppOptions) {
       }
       case 'show-tag': // [CMD-35]
         return { title: 'Show tag…', placeholder: 'Tag', items: tagNames.value.map((t) => ({ value: t, label: `#${t}` })) };
+      case 'theme': // [CMD-49]
+        return { title: 'Theme', placeholder: 'Theme', items: THEME_CHOICES.map((c) => ({ value: c.value, label: c.label, checked: c.value === o.theme.preference })) };
       case 'move':
         return {
           title: 'Move to…', placeholder: 'A task to nest under, or a view',
@@ -969,6 +965,11 @@ export async function createAppStore(o: AppOptions) {
     const [kind, ...rest] = value.split(':');
     const arg = rest.join(':');
     const command = p.command as string; // every picker but the palette was opened by a command, which the pick runs (ADR 064)
+    const named = PICKED_ARG[p.kind]; // [CMD-35] [CMD-49] the pick is the command's one argument
+    if (named) {
+      state.picker = null;
+      return run(command, { [named]: value }, p.target);
+    }
     switch (p.kind) {
       case 'pin-group':
         state.picker = null;
@@ -993,10 +994,6 @@ export async function createAppStore(o: AppOptions) {
       case 'tags':
         if (kind === 'tag') await run(command, { toggle: arg }, p.target); // [CMD-25] for one task or several
         else if (kind === 'add') await run(command, { add: JSON.parse(arg) as string[] }, p.target); // [CMD-34]
-        return;
-      case 'show-tag':
-        state.picker = null;
-        await run(command, { tag: value }, p.target); // [CMD-35]
         return;
       case 'move':
         state.picker = null;
@@ -1318,16 +1315,15 @@ export async function createAppStore(o: AppOptions) {
   const trashActions = {
     // A click that selects joins the queue (ADR 055); a button acts on its own row.
     select: (id: string) => post(() => (state.trash.selected = id), 'Select'),
-    restore: (id: string) => {
-      trashActions.select(id);
-      return run('trash.restore', undefined, onTrashRow(now(), id));
-    },
-    purge: (id: string) => {
-      trashActions.select(id);
-      return run('trash.purge', undefined, onTrashRow(now(), id));
-    },
     empty: () => run('trash.empty'),
   };
+
+  /** [UI-61] A control's click (ADR 101): its command, on its row when it has one (a list row, or the Trash's). */
+  const runControl = controlRunner<Target>({
+    run, inTrash: () => state.screen === 'trash', justShifted, sameSpotPx: SAME_SPOT_PX,
+    list: { select: (row) => select(row, 'replace'), target: (row) => on([row]) },
+    trash: { select: trashActions.select, target: (row) => onTrashRow(now(), row) },
+  });
 
   // ---------------------------------------------------------------- settings ([UI-22], [PROP-03], [PROP-04])
 
@@ -1443,7 +1439,6 @@ export async function createAppStore(o: AppOptions) {
     weekStart: (day: number) => runThen('settings.setWeekStart', { day }, {}),
     deviceName: (label: string) => runThen('settings.renameDevice', { label }, { field: (problem) => (state.settings.deviceError = problem), after: () => (state.settings.deviceError = null) }),
     deviceNameReset: () => void (state.settings.deviceError = null),
-    theme: (theme: ThemePreference) => o.theme.set(theme),
     exportData: () => run('data.export'),
     importData: async (file: File, mode: 'merge' | 'empty') => {
       let data: unknown;
@@ -1496,6 +1491,8 @@ export async function createAppStore(o: AppOptions) {
     };
   });
 
+  /** [CMD-50] The side pane shows something: a task's details, several tasks, or Filter syntax. */
+  const paneShown = () => (state.detailOpen && (bulk.value ?? detail.value) !== null) || (state.helpPane === 'syntax' && state.screen === 'list');
   const detail = computed(() => {
     const t = detailTask.value;
     const s = schema.value;
@@ -1525,7 +1522,7 @@ export async function createAppStore(o: AppOptions) {
   await refresh();
   return {
     state, core, schema, view, listRows, rowData, sidebar, header, detail, registry, undo, run, on, runKey, idle, loadRows, select, openRow,
-    selectView, saveRowEdit, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews, weekStart: weekStartNow, viewActions, tagActions, quick, countText, bulk, entry, entryRow, quickEntry, onPick, pickField, isEditing, undoFromToast, toastHold: toasts.hold, platform: o.platform,
+    selectView, saveRowEdit, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews, weekStart: weekStartNow, viewActions, tagActions, quick, countText, bulk, entry, entryRow, quickEntry, onPick, runControl, isEditing, toastHold: toasts.hold, platform: o.platform,
     justShifted, answerAsk, viewNotice, openViewEditor, editorChange, openFromSidebar, editorLeave, saveView, closeScreen, openSettings, openTrash, openHelp, trashRows, trashActions, settingsSection, settingsActions,
     themePreference: computed(() => o.theme.preference), // [UI-22] read from its host, never copied (R-11)
     selectedPropertyKey: computed(() => selectedKey(schema.value, state.settings.selectedProperty)),

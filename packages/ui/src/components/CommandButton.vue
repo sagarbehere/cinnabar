@@ -1,0 +1,40 @@
+<script setup lang="ts">
+// [UI-61] The one way a control pairs a tooltip with a command (ADR 101): its tooltip is the label
+// and the command's key from the registry, and its click runs that same command through the app's
+// runner, so the two can't name different commands.
+import { computed } from 'vue';
+import { useCommand, withKey } from '../logic/key-hints';
+
+const props = defineProps<{
+  command: string;
+  /** The tooltip's name, before the key. */
+  label: string;
+  args?: unknown;
+  /** The row it belongs to: the command runs on that row, and the click doesn't reach the row. */
+  row?: string | undefined;
+  /** [CMD-33] The list checkbox's guard (the app ignores a same-spot click right after a row left). */
+  guard?: boolean | undefined;
+  /** When the command's key doesn't do what this click does (its key runs it without `args`). */
+  hideKey?: boolean | undefined;
+}>();
+
+const { keyOf, run } = useCommand();
+const shownKey = computed(() => (props.hideKey ? undefined : keyOf(props.command)));
+const title = computed(() => withKey(props.label, shownKey.value));
+
+/** [CMD-33] Where the pointer went down on it: the guard compares that (a click from a script has no position). */
+let downAt = { x: -1, y: -1 };
+
+function click(e: MouseEvent) {
+  if (props.row !== undefined) e.stopPropagation();
+  run(props.command, {
+    ...(props.args === undefined ? {} : { args: props.args }),
+    ...(props.row === undefined ? {} : { row: props.row }),
+    ...(props.guard ? { guardAt: downAt } : {}),
+  });
+}
+</script>
+
+<template>
+  <button type="button" :title="title" @pointerdown="(e) => (downAt = { x: e.clientX, y: e.clientY })" @click="click"><slot :keys="shownKey" /></button>
+</template>

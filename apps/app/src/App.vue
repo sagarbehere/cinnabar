@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {
-  AppShell, BulkPane, ConfirmDialog, CreatingTasksHelp, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, KEY_OF, PickerDialog, PropertySettings, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, TaskList, Toast, ViewEditor, ViewHeader, ViewNotice,
-  browserThemeHost, startTheme,
+  AppShell, BulkPane, CommandButton, ConfirmDialog, CreatingTasksHelp, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, KEY_OF, PickerDialog, PropertySettings, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, TaskList, Toast, ViewEditor, ViewHeader, ViewNotice,
+  browserThemeHost, RUN_COMMAND, startTheme,
 } from '@cinnabar/ui';
 import { BANNER_TEXT, deviceLabel, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, formatKeys, platformName, type RowEdit } from '@cinnabar/core';
 import type { StorageFault } from '@cinnabar/storage/adapter';
@@ -24,8 +24,9 @@ const volatile = ref(false);
 const list = ref<InstanceType<typeof TaskList>>();
 const trash = ref<InstanceType<typeof TrashScreen>>();
 const platform = /Mac|iPhone|iPad/.test(navigator.platform) ? 'mac' : 'other';
-// [UI-61] Tooltips show each control's key, from the command registry.
+// [UI-61] Tooltips show each control's key, from the command registry; a control runs its command here (ADR 101).
 provide(KEY_OF, (id) => (id.startsWith('keys:') ? formatKeys(id.slice(5), platform) : store.value?.keyOf(id)));
+provide(RUN_COMMAND, (command, how) => store.value?.runControl(command, how));
 
 const focusList = async () => {
   await nextTick();
@@ -87,6 +88,10 @@ watch(
     if (!picker && !editing && !entry && !isTextField(document.activeElement)) void focusList();
   },
 );
+// [CMD-32] The Trash takes the keys once it opens, however it was opened.
+watch(() => store.value?.state.screen, async (screen) => {
+  if (screen === 'trash') await focusList();
+});
 
 /** Saves text as a file through the browser (the Tauri webview downloads it too). */
 function download(name: string, text: string) {
@@ -96,20 +101,6 @@ function download(name: string, text: string) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-// [CMD-33] A checkbox click at the same spot as the last one, right after a row left the list, is
-// the row below sliding under a pointer that didn't move: ignore it.
-let pointer = { x: -1, y: -1 };
-let lastToggle = { x: -100, y: -100 };
-window.addEventListener('pointerdown', (e) => (pointer = { x: e.clientX, y: e.clientY }), { capture: true });
-function toggleFromList(id: string) {
-  const s = store.value!;
-  const samePlace = Math.hypot(pointer.x - lastToggle.x, pointer.y - lastToggle.y) < 6;
-  if (s.justShifted() && samePlace) return;
-  lastToggle = pointer;
-  s.select(id, 'replace');
-  void s.run('task.toggleComplete', undefined, s.on([id])); // ADR 055: the row clicked, not what is selected when it runs
 }
 
 function closeScreen() {
@@ -186,14 +177,8 @@ async function rename(id: string, edit: RowEdit) {
         :groups="store.sidebar.value.groups"
         :active-id="store.state.screen === 'trash' || store.state.screen === 'help' ? null : store.state.viewId"
         sync-label="Local only"
-        :platform="platform"
         :drop="store.dragView.value?.sidebar"
         @select="(id) => store!.openFromSidebar(id)"
-        @quick-find="store.run('palette.open')"
-        @new-view="store.run('view.new')"
-        @settings="store.run('settings.open')"
-        @help="store.run('help.open')"
-        @trash="store.run('trash.open').then(focusList)"
         :trash-count="store.state.trash.items.length"
         :screen="['help', 'trash', 'settings'].includes(store.state.screen) ? (store.state.screen as 'help' | 'trash' | 'settings') : null"
         :menu="store.viewMenu.value"
@@ -233,7 +218,7 @@ async function rename(id: string, edit: RowEdit) {
       @section="(k) => store!.settingsSection(k)"
       @close="closeScreen"
       @week-start="(d) => store!.settingsActions.weekStart(d)"
-      @theme="(t) => store!.settingsActions.theme(t)"
+      @theme="(theme) => store!.run('settings.setTheme', { theme })"
       @export="store.settingsActions.exportData()"
       @import="(f, m) => store!.settingsActions.importData(f, m)"
       :views="store.settingsViews.value"
@@ -287,8 +272,6 @@ async function rename(id: string, edit: RowEdit) {
       :rows="store.trashRows.value"
       :selected="store.state.trash.selected"
       @select="(id) => store!.trashActions.select(id)"
-      @restore="(id) => store!.trashActions.restore(id)"
-      @purge="(id) => store!.trashActions.purge(id)"
       @empty="store.trashActions.empty()"
     />
     <template v-else>
@@ -302,9 +285,6 @@ async function rename(id: string, edit: RowEdit) {
       :filter-summary="store.header.value.summary"
       :selected="store.state.selection.length"
       :quick-on="store.state.quick !== null"
-      @quick-filter="store.run('view.quickFilter')"
-      @options="store.run('view.edit')"
-      @open-selection="store.state.detailOpen = true"
     />
     <ViewNotice
       v-if="store.viewNotice.value"
@@ -338,8 +318,6 @@ async function rename(id: string, edit: RowEdit) {
       :linger-ms="store.lingerMs"
       :drag="store.dragView.value?.list"
       @select="(id, mode) => store!.select(id, mode)"
-      @toggle-complete="toggleFromList"
-      @toggle-expand="(id) => (store!.select(id, 'replace'), store!.run(store!.state.collapsed.has(id) ? 'tree.expand' : 'tree.collapse', undefined, store!.on([id])))"
       @rename="rename"
       @cancel-rename="(store.state.editingId = null), focusList()"
       @edit="(key) => store!.run('task.rename', undefined, store!.on([key]))"
@@ -361,7 +339,7 @@ async function rename(id: string, edit: RowEdit) {
       @command="(id) => store!.run(id)"
     >
       <template #after>
-        <button type="button" class="new-task" :title="store.keyOf('task.new') ? `New task (${store.keyOf('task.new')})` : 'New task'" @click="store.run('task.new')"><Icon name="plus" :size="16" />New task</button>
+        <CommandButton command="task.new" label="New task" class="new-task"><Icon name="plus" :size="16" />New task</CommandButton>
       </template>
     </TaskList>
     </template>
@@ -373,12 +351,7 @@ async function rename(id: string, edit: RowEdit) {
         :fields="store.bulk.value.fields"
         :properties="store.bulk.value.properties"
         :all-done="store.bulk.value.allDone"
-        @pick="(command, key) => store!.pickField(command, key)"
         @set-property="(key, value) => store!.run('task.setProperty', { key, value })"
-        @complete="store.run('task.toggleComplete')"
-        @move="store.run('task.moveTo')"
-        @delete="store.run('task.delete')"
-        @close="store.state.detailOpen = false"
       />
       <DetailPane
         v-else-if="store.state.detailOpen && store.detail.value"
@@ -387,18 +360,14 @@ async function rename(id: string, edit: RowEdit) {
         :properties="store.detail.value.properties"
         :today="store.state.today"
         @update="(id, field, value) => store!.run(field === 'title' ? 'task.rename' : 'task.setNotes', field === 'title' ? { title: value } : { notes: value }, store!.on([id]))"
-        @pick="(command, key) => store!.pickField(command, key)"
         @set-property="(key, value) => store!.run('task.setProperty', { key, value })"
-        @toggle-complete="store.run('task.toggleComplete')"
         @set-flag="(f, v) => store!.run('task.setFlag', { field: f, value: v })"
         @edit-fields="store.openSettings('properties')"
         @tag="(t) => store!.run('tag.show', { tag: t })"
-        @close="store.state.detailOpen = false"
       />
       <HelpPane
         v-else-if="store.state.helpPane === 'syntax' && store.state.screen === 'list'"
         title="Filter syntax" lead="For view filters and the quick filter."
-        @close="store.state.helpPane = null"
       >
         <FilterSyntaxHelp :sections="FILTER_HELP" :notes="FILTER_HELP_NOTES" />
       </HelpPane>
@@ -428,8 +397,7 @@ async function rename(id: string, edit: RowEdit) {
   <Toast
     v-if="store"
     :message="store.state.toast?.message"
-    :action-label="store.state.toast?.action"
-    @action="store.undoFromToast()"
+    :undo-version="store.state.toast?.undoVersion"
     @hold="store.toastHold"
   />
 </template>

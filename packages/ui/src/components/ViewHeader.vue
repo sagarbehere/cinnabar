@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // [UI-04] View title in the display serif at 38px, a date subtitle, the filter pill, the quick filter ([UI-59]) and view options.
-import { useKeyHint } from '../logic/key-hints';
+import CommandButton from './CommandButton.vue';
 import FilterPill from './FilterPill.vue';
 import Icon, { type IconName } from './Icon.vue';
 
@@ -11,8 +11,7 @@ defineProps<{
   /** [UI-59] The quick filter is open. */
   quickOn?: boolean | undefined;
 }>();
-defineEmits<{ 'quick-filter': []; options: []; 'open-selection': [] }>();
-const hint = useKeyHint(); // [UI-61]
+// [UI-61] Each button runs the command its tooltip names (ADR 101): View options is view.edit, which has no key (Q13).
 </script>
 
 <template>
@@ -23,19 +22,16 @@ const hint = useKeyHint(); // [UI-61]
         <h1 class="title">{{ title }}</h1>
       </div>
       <div class="subtitle">
-        {{ subtitle }}<template v-if="(selected ?? 0) > 1"> · <button type="button" class="selected" :title="hint('Open details', 'detail.open')" @click="$emit('open-selection')">{{ selected }} selected</button></template>
+        {{ subtitle }}<template v-if="(selected ?? 0) > 1"> · <CommandButton command="detail.open" label="Open details" class="selected">{{ selected }} selected</CommandButton></template>
       </div>
     </div>
     <!-- When the list is narrow, these wrap onto their own line under the title ([UI-04]). -->
     <div class="actions">
       <FilterPill :summary="filterSummary" />
-      <button
-        type="button" class="options" :class="{ on: quickOn }" aria-label="Quick filter" :title="hint('Quick filter', 'view.quickFilter')" :aria-pressed="quickOn ? 'true' : 'false'"
-        @click="$emit('quick-filter')"
-      >
+      <CommandButton command="view.quickFilter" label="Quick filter" class="options" :class="{ on: quickOn }" aria-label="Quick filter" :aria-pressed="quickOn ? 'true' : 'false'">
         <Icon name="list-filter" :size="17" />
-      </button>
-      <button type="button" class="options" aria-label="View options" :title="hint('View options', 'view.editFilter')" @click="$emit('options')"><Icon name="options" :size="17" /></button>
+      </CommandButton>
+      <CommandButton command="view.edit" label="View options" class="options" aria-label="View options"><Icon name="options" :size="17" /></CommandButton>
     </div>
   </header>
 </template>

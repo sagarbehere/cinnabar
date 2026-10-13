@@ -1,18 +1,17 @@
 <script setup lang="ts">
 // [UI-60] A help page in the right-hand pane, beside the list (read while you type).
-import { useKeyHint } from '../logic/key-hints';
+import CommandButton from './CommandButton.vue';
 import Icon from './Icon.vue';
 
 defineProps<{ title: string; lead?: string | undefined }>();
-const emit = defineEmits<{ close: [] }>();
-const hint = useKeyHint(); // [UI-61]
+// [CMD-50] Its × closes the side pane only (ADR 101).
 </script>
 
 <template>
   <section class="pane" role="region" :aria-label="`Help: ${title}`">
     <div class="head">
       <span class="eyebrow">Help</span>
-      <button type="button" class="close" aria-label="Close help" :title="hint('Close help', 'keys:Escape')" @click="emit('close')"><Icon name="close" :size="16" /></button>
+      <CommandButton command="pane.close" label="Close" class="close" aria-label="Close help"><Icon name="close" :size="16" /></CommandButton>
     </div>
     <h2 class="title">{{ title }}</h2>
     <p v-if="lead" class="lead">{{ lead }}</p>

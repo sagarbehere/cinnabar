@@ -1,16 +1,18 @@
 <script setup lang="ts">
-import { useKeyHint } from '../logic/key-hints';
+// A row's expand/collapse control: runs `tree.expand` or `tree.collapse` on its row ([UI-61], ADR 101).
+import CommandButton from './CommandButton.vue';
 import Icon from './Icon.vue';
 
-defineProps<{ expanded: boolean; label: string }>();
-defineEmits<{ toggle: [] }>();
-const hint = useKeyHint(); // [UI-61]
+defineProps<{ expanded: boolean; label: string; row: string }>();
 </script>
 
 <template>
-  <button type="button" tabindex="-1" class="chevron" :aria-label="label" :title="hint(expanded ? 'Collapse' : 'Expand', expanded ? 'tree.collapse' : 'tree.expand')" @click.stop="$emit('toggle')">
+  <CommandButton
+    :command="expanded ? 'tree.collapse' : 'tree.expand'" :label="expanded ? 'Collapse' : 'Expand'" :row="row"
+    tabindex="-1" class="chevron" :aria-label="label" @click.stop
+  >
     <Icon :name="expanded ? 'chevron-down' : 'chevron-right'" :size="12" :stroke="2.25" />
-  </button>
+  </CommandButton>
 </template>
 
 <style scoped>

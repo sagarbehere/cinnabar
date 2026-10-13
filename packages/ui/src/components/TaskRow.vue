@@ -41,8 +41,6 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   select: [event: MouseEvent];
-  'toggle-complete': [];
-  'toggle-expand': [];
   /** [CMD-44] Enter or a click elsewhere with something changed. */
   rename: [edit: RowEdit];
   'cancel-rename': [];
@@ -124,10 +122,10 @@ function onEditKey(e: KeyboardEvent) {
     @dblclick="emit('open')"
   >
     <span class="gutter cell">
-      <DisclosureChevron v-if="hasChildren" :expanded="expanded" :label="expanded ? 'Collapse' : 'Expand'" @toggle="emit('toggle-expand')" />
+      <DisclosureChevron v-if="hasChildren" :expanded="expanded" :label="expanded ? 'Collapse' : 'Expand'" :row="id" />
     </span>
     <span v-if="parentTitle" class="sub-hint cell" :title="`Subtask of ${parentTitle}`" aria-hidden="true">↳</span>
-    <span class="cell"><Checkbox :status="status" :label="`Complete ${title ?? 'task'}`" @toggle="emit('toggle-complete')" /></span>
+    <span class="cell"><Checkbox :status="status" :label="`Complete ${title ?? 'task'}`" :row="id" guard /></span>
     <!-- [UI-56] The title and what follows it; in a narrow list the chips wrap under the title. -->
     <span class="body">
       <!-- Clicks inside the editor edit text; they don't select, open or drag the row. -->
