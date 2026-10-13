@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { COMPLETION_KEYS, ENTRY_ROW_KEYS, matchKey, QUESTION_KEYS, VIEW_EDITOR_KEYS, CALENDAR_KEYS, DRAG_KEYS, type Keymap } from './keymaps';
+import * as keymaps from './keymaps';
+import { COMPLETION_KEYS, SCOPED_KEYMAPS, ENTRY_ROW_KEYS, matchKey, QUESTION_KEYS, VIEW_EDITOR_KEYS, CALENDAR_KEYS, DRAG_KEYS, type Keymap } from './keymaps';
 import { keyModifiers, keyName } from './registry';
 
 describe('[CMD-07] the registry’s notation, read back', () => {
@@ -20,7 +21,8 @@ describe('[CMD-28] which declared key a press runs (ADR 102 decision 6)', () => 
     expect(matchKey(ENTRY_ROW_KEYS, 'Mod+Enter')).toBe('finish');
     expect(matchKey(ENTRY_ROW_KEYS, 'Shift+Mod+Enter')).toBe('another');
     expect(matchKey(ENTRY_ROW_KEYS, 'Shift+Escape')).toBe('stop');
-    expect(matchKey(ENTRY_ROW_KEYS, 'Shift+Tab')).toBe('level');
+    expect(matchKey(ENTRY_ROW_KEYS, 'Shift+Tab')).toBe('outdent');
+    expect(matchKey(ENTRY_ROW_KEYS, 'Mod+Tab')).toBe('indent');
   });
 
   it('`exact`: only as written', () => {
@@ -42,12 +44,20 @@ describe('[CMD-28] which declared key a press runs (ADR 102 decision 6)', () => 
   it('a key the library or typing handles runs nothing of ours', () => {
     expect(matchKey(CALENDAR_KEYS, 'ArrowLeft')).toBeUndefined();
     expect(matchKey(ENTRY_ROW_KEYS, '/')).toBeUndefined();
-    expect(matchKey(CALENDAR_KEYS, 'PageDown')).toBe('month');
+    expect(matchKey(CALENDAR_KEYS, 'PageDown')).toBe('nextMonth');
   });
 
   it('a key no keymap declares runs nothing', () => {
     const keymap = { a: { title: 'A', keys: ['A'], match: 'any' } } as const satisfies Keymap;
     expect(matchKey(keymap, 'B')).toBeUndefined();
     expect(matchKey(keymap, 'Mod+A')).toBe('a');
+  });
+});
+
+describe('[UI-60] every declared keymap is registered, so the sheet shows it (review F2 of acd645f)', () => {
+  it('each `*_KEYS` keymaps.ts exports is in SCOPED_KEYMAPS', () => {
+    const exported = Object.entries(keymaps).filter(([name]) => name.endsWith('_KEYS'));
+    expect(exported.length).toBeGreaterThan(10);
+    for (const [name, keymap] of exported) expect(Object.values(SCOPED_KEYMAPS), name).toContain(keymap);
   });
 });

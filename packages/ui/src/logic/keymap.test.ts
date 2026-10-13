@@ -149,11 +149,12 @@ describe('[CMD-28] a component’s keys come from a keymap declared in core (ADR
     const run = bindKeys(ENTRY_ROW_KEYS, {
       finish: (k) => () => ran.push(`finish ${k}`),
       another: (k) => () => ran.push(`another ${k}`),
-      level: (k) => () => ran.push(`level ${k}`),
+      indent: (k) => () => ran.push(`indent ${k}`),
+      outdent: (k) => () => ran.push(`outdent ${k}`),
       stop: () => undefined, // a handler may decline: the key goes on
     });
     for (const k of ['Enter', 'Mod+Enter', 'Shift+Enter', 'Shift+Tab']) run(k)?.();
-    expect(ran).toEqual(['finish Enter', 'finish Mod+Enter', 'another Shift+Enter', 'level Shift+Tab']);
+    expect(ran).toEqual(['finish Enter', 'finish Mod+Enter', 'another Shift+Enter', 'outdent Shift+Tab']);
     expect(run('Escape')).toBeUndefined();
     expect(run('X')).toBeUndefined();
   });
@@ -171,8 +172,13 @@ describe('[CMD-28] a component’s keys come from a keymap declared in core (ADR
     expect(scope).toBe(raw);
     const none = () => undefined;
     // @ts-expect-error `save` isn't one of the entry row's keys
-    expect(bindKeys(ENTRY_ROW_KEYS, { finish: none, another: none, level: none, stop: none, save: none })).toBeTypeOf('function');
+    expect(bindKeys(ENTRY_ROW_KEYS, { finish: none, another: none, indent: none, outdent: none, stop: none, save: none })).toBeTypeOf('function');
+    const unregistered = { a: { title: 'A', keys: ['A'] } } as const;
+    // @ts-expect-error a keymap that isn't in SCOPED_KEYMAPS can't be bound (the sheet wouldn't show it)
+    expect(bindKeys(unregistered, { a: none })).toBeTypeOf('function');
+    // @ts-expect-error a scope held directly takes declared keys too (review F1 of acd645f)
+    expect(() => holdScope(createKeyScopes(), { layer: 'field', run: raw }, () => false)).not.toThrow();
     // @ts-expect-error `stop` has no handler
-    expect(bindKeys(ENTRY_ROW_KEYS, { finish: none, another: none, level: none })).toBeTypeOf('function');
+    expect(bindKeys(ENTRY_ROW_KEYS, { finish: none, another: none, indent: none, outdent: none })).toBeTypeOf('function');
   });
 });

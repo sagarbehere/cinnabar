@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {
   AppShell, BulkPane, CommandButton, ConfirmDialog, CreatingTasksHelp, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, KEY_OF, PickerDialog, PropertySettings, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, TaskList, Toast, ViewEditor, ViewHeader, ViewNotice,
-  bindKeys, browserThemeHost, createKeyScopes, holdScope, isTextField, keepsKeys, KEY_SCOPES, keyString, RUN_COMMAND, startTheme,
+  bindKeys, browserThemeHost, createKeyScopes, holdScope, isTextField, keepsKeys, KEY_SCOPES, keyString, registryKeys, RUN_COMMAND, startTheme,
 } from '@cinnabar/ui';
 import { BANNER_TEXT, deviceLabel, DRAG_KEYS, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, formatKeys, platformName, type RowEdit } from '@cinnabar/core';
 import type { StorageFault } from '@cinnabar/storage/adapter';
@@ -42,7 +42,7 @@ holdScope(scopes, { layer: 'drag', modal: true, inFields: true, run: bindKeys(DR
 holdScope(scopes, keepsKeys('question'), () => !!store.value?.state.ask); // [TREE-11]
 holdScope(scopes, keepsKeys('picker'), () => !!store.value?.state.picker);
 holdScope(scopes, keepsKeys('row-editor'), () => !!store.value?.state.editingId); // an inline edit has started, even if its input isn't focused yet
-holdScope(scopes, { layer: 'screen', run: (k) => (store.value?.takesKey(k) ? screenKey(store.value, k) : undefined) }); // [CMD-51]
+holdScope(scopes, { layer: 'screen', run: registryKeys((k) => (store.value?.takesKey(k) ? screenKey(store.value, k) : undefined)) }); // [CMD-51]
 
 /** A key the screen takes: queued like every key ([CMD-47]); one that brings the list back gives it the focus. */
 const screenKey = (s: AppStore, keys: string) => () => {

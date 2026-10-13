@@ -3,7 +3,7 @@
 // window's one listener turns a press into the registry's notation (`keyString`) and offers it to the
 // scopes, innermost first. The first scope with the key runs it and nothing below sees it; a modal
 // scope keeps every key it doesn't run, for the control that has the focus.
-import { ESCAPE, matchKey, TEXT_BOX_KEYS, type BoundId, type Keymap } from '@cinnabar/core';
+import { ESCAPE, matchKey, TEXT_BOX_KEYS, type BoundId, type ScopedKeymap } from '@cinnabar/core';
 import { inject, onScopeDispose, ref, watch, type InjectionKey } from 'vue';
 
 export type Platform = 'mac' | 'other';
@@ -81,7 +81,7 @@ const declaredRun = (run: KeyScope['run']) => run as DeclaredKeys;
  * handler for each id it binds; a handler for an undeclared id, or a declared id without one, doesn't
  * type-check. A press that matches no declared key runs nothing ([CMD-28]).
  */
-export function bindKeys<K extends Keymap>(keymap: K, handlers: { [I in BoundId<K>]: KeyHandler }): DeclaredKeys {
+export function bindKeys<K extends ScopedKeymap>(keymap: K, handlers: { [I in BoundId<K>]: KeyHandler }): DeclaredKeys {
   return declaredRun((keys) => {
     const id = matchKey(keymap, keys);
     return id === undefined ? undefined : (handlers[id] as KeyHandler)(keys);
@@ -90,6 +90,8 @@ export function bindKeys<K extends Keymap>(keymap: K, handlers: { [I in BoundId<
 
 /** A scope with no key of its own that hears every key: `heard` runs, and returning `false` passes the key on (a pending second click ends on any key). */
 export const everyKey = (heard: (keys: string) => unknown): DeclaredKeys => declaredRun((keys) => () => heard(keys));
+/** [CMD-51] The screen's scope: its keys are the registry's commands, declared there (the app's `takesKey`). */
+export const registryKeys = (run: KeyScope['run']): DeclaredKeys => declaredRun(run);
 /** The first of several declared runs that takes the key. */
 export const firstOf = (...runs: DeclaredKeys[]): DeclaredKeys =>
   declaredRun((keys) => runs.reduce<(() => unknown) | undefined>((taken, run) => taken ?? run(keys), undefined));
@@ -132,7 +134,7 @@ export function createKeyScopes(): KeyScopes {
 export const keepsKeys = (layer: KeyLayer): ComponentScope => ({ layer, modal: true, run: declaredRun(() => undefined) });
 
 /** Keeps `scope` on the stack while `active` holds (from the start), and takes it off when the caller's effect scope ends (a component unmounts). */
-export function holdScope(scopes: KeyScopes, scope: KeyScope, active: () => boolean = () => true): void {
+export function holdScope(scopes: KeyScopes, scope: ComponentScope, active: () => boolean = () => true): void {
   let pop: (() => void) | null = null;
   // `sync`: a press right after the state changes already finds the stack as it now is
   watch(active, (on) => {

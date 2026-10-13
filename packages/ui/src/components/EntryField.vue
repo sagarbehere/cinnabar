@@ -235,11 +235,13 @@ const take = () => () => {
   const item = completion.value?.items[active.value];
   if (item) choose(item);
 };
+const moveActive = (by: number) => {
+  const n = completion.value?.items.length ?? 1;
+  active.value = (active.value + by + n) % n;
+};
 const completionKeys = bindKeys(COMPLETION_KEYS, {
-  move: (keys) => () => {
-    const n = completion.value?.items.length ?? 1;
-    active.value = (active.value + (keyName(keys) === 'ArrowDown' ? 1 : -1) + n) % n;
-  },
+  next: () => () => moveActive(1),
+  previous: () => () => moveActive(-1),
   take,
   takeTab: take,
   close: () => () => (dismissed.value = true),

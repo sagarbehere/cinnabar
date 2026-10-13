@@ -10,7 +10,7 @@ import {
   CalendarHeader, CalendarHeading, CalendarNext, CalendarPrev, CalendarRoot,
 } from 'reka-ui';
 import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue';
-import { CALENDAR_KEYS, keyName } from '@cinnabar/core';
+import { CALENDAR_KEYS } from '@cinnabar/core';
 import { bindKeys, useFieldKeys } from '../logic/keymap';
 import { DATE_LOCALE } from '../logic/format';
 import Icon from './Icon.vue';
@@ -59,8 +59,10 @@ function moveFrom(to: (from: DateValue) => DateValue) {
 }
 // The calendar's own keys (ADR 102, `CALENDAR_KEYS`), on the focused day: in its picker's layer, inside it.
 useFieldKeys('picker', () => root.value?.$el, bindKeys(CALENDAR_KEYS, {
-  month: (keys) => moveFrom((d) => (keyName(keys) === 'PageUp' ? d.subtract({ months: 1 }) : d.add({ months: 1 }))),
-  week: (keys) => moveFrom((d) => parseDate((keyName(keys) === 'Home' ? startOfWeek : endOfWeek)(d.toString(), props.weekStart))),
+  previousMonth: () => moveFrom((d) => d.subtract({ months: 1 })),
+  nextMonth: () => moveFrom((d) => d.add({ months: 1 })),
+  weekStart: () => moveFrom((d) => parseDate(startOfWeek(d.toString(), props.weekStart))),
+  weekEnd: () => moveFrom((d) => parseDate(endOfWeek(d.toString(), props.weekStart))),
 }));
 </script>
 

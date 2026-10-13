@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-13: review F1–F3 of `acd645f` (R-25 unit 4)
+
+- **Issue:** F1: the guidance-log entry and the map said the scope APIs take only declared keys, but `holdScope`, which App.vue calls, still took a raw `run`. F2: nothing made a new keymap appear on the sheet: `bindKeys` took any keymap, and `SCOPED_KEYMAPS` was a hand-kept list nothing checked. F3: ids that bundled keys with opposite effects (the month, the week, a chip's move, the completion list's move, the entry row's level) made their handlers test the literal key again, so renaming a key in the declaration would flip behaviour with no type error.
+  - **Class:** the unit's own class (2), a type guarantee with a way around it, found one API over (F1) and one list over (F2); and (F3) a declaration that names a group of keys where the code needs each key's meaning.
+  - **Guidance change:** `holdScope` takes only branded scopes (`registryKeys` for the screen's registry keys); `bindKeys` takes only a `ScopedKeymap`, and `keymaps.test.ts` checks every `*_KEYS` export is listed; each key with its own effect is its own id, sharing the sheet row by its title; `@ts-expect-error` tests for each way around. Habit: when a rule is said to hold "for every X", list every entry point that accepts an X (here every function taking a scope) before writing the sentence; one id per effect, never a key compared inside a handler.
+- **Commit:** this fix.
+
 ## 2026-10-13: R-25 unit 4, every scope's keys declared in core, and the sheet built from them (ADR 102 decision 6, P4)
 
 - **Issue:** four things while building it.

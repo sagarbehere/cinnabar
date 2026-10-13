@@ -31,14 +31,16 @@ const ENTER = 'Enter';
 export const ENTRY_ROW_KEYS = {
   finish: { title: 'In the entry row: add the task and finish', keys: [ENTER], match: 'any' },
   another: { title: 'In the entry row: add it and start another', keys: ['Shift+Enter'], match: 'any' },
-  level: { title: 'In the entry row: make it a subtask · move it out', keys: ['Tab', 'Shift+Tab'], match: 'any' },
+  indent: { title: 'In the entry row: make it a subtask · move it out', keys: ['Tab'], match: 'any' },
+  outdent: { title: 'In the entry row: make it a subtask · move it out', keys: ['Shift+Tab'], match: 'any' },
   fields: { title: 'In the entry row: choose a field · a tag', keys: ['/', '#'], handledBy: 'typing' }, // [CMD-43]
   stop: { title: 'In the entry row: stop', keys: [ESCAPE], match: 'any' },
 } as const satisfies Keymap;
 
 /** [CMD-43] The list of fields, tags and dates while typing a task (the entry row and the row editor). */
 export const COMPLETION_KEYS = {
-  move: { title: 'In the list of fields, tags and dates: next · previous', keys: ['ArrowDown', 'ArrowUp'], match: 'any' },
+  next: { title: 'In the list of fields, tags and dates: next · previous', keys: ['ArrowDown'], match: 'any' },
+  previous: { title: 'In the list of fields, tags and dates: next · previous', keys: ['ArrowUp'], match: 'any' },
   take: { title: 'In the list: take the highlighted one', keys: [ENTER], match: 'any' },
   takeTab: { title: 'In the list: take the highlighted one', keys: ['Tab'] }, // ⇧Tab goes on to the entry row
   close: { title: 'In the list: close it', keys: [ESCAPE], match: 'any' },
@@ -76,15 +78,18 @@ export const VIEW_EDITOR_KEYS = {
 
 /** [UI-47] A date picker's calendar, with a day focused. */
 export const CALENDAR_KEYS = {
-  month: { title: 'Previous · next month', keys: ['PageUp', 'PageDown'], match: 'any' },
-  week: { title: 'Start · end of the week', keys: ['Home', 'End'], match: 'any' },
+  previousMonth: { title: 'Previous · next month', keys: ['PageUp'], match: 'any' },
+  nextMonth: { title: 'Previous · next month', keys: ['PageDown'], match: 'any' },
+  weekStart: { title: 'Start · end of the week', keys: ['Home'], match: 'any' },
+  weekEnd: { title: 'Start · end of the week', keys: ['End'], match: 'any' },
   day: { title: 'Previous · next day, week', keys: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'], handledBy: 'library' },
   pick: { title: 'Pick the day', keys: [ENTER, 'Space'], handledBy: 'library' },
 } as const satisfies Keymap;
 
 /** [PROP-13] ADR 100: the view editor's chosen chips, with one focused. */
 export const CHIP_KEYS = {
-  move: { title: 'Move the chip earlier · later', keys: ['Alt+ArrowLeft', 'Alt+ArrowRight'], match: 'any' },
+  earlier: { title: 'Move the chip earlier · later', keys: ['Alt+ArrowLeft'], match: 'any' },
+  later: { title: 'Move the chip earlier · later', keys: ['Alt+ArrowRight'], match: 'any' },
   remove: { title: 'Remove the chip', keys: ['Backspace', 'Delete'], match: 'any' },
 } as const satisfies Keymap;
 
@@ -126,11 +131,13 @@ export const DRAG_KEYS = {
   cancel: { title: 'While dragging a task: cancel', keys: [ESCAPE] },
 } as const satisfies Keymap;
 
-/** Every declared keymap, by name: the shortcut sheet places each once (its test checks). */
+/** Every declared keymap, by name: the shortcut sheet places each once, and only these can be bound (`ScopedKeymap`; tests check both). */
 export const SCOPED_KEYMAPS = {
   ENTRY_ROW_KEYS, COMPLETION_KEYS, KEEP_TEXT_KEYS, ROW_EDITOR_KEYS, TO_FIELDS_KEYS, FIELD_TINT_KEYS, VIEW_EDITOR_KEYS,
   CALENDAR_KEYS, CHIP_KEYS, PICKER_KEYS, QUESTION_KEYS, QUICK_FILTER_KEYS, TEXT_BOX_KEYS, DEVICE_NAME_KEYS, DRAG_KEYS,
 } as const;
+/** A keymap a component may bind: one listed in `SCOPED_KEYMAPS`, so the sheet shows it. */
+export type ScopedKeymap = (typeof SCOPED_KEYMAPS)[keyof typeof SCOPED_KEYMAPS];
 
 /**
  * The id a press runs in a keymap, or none: a key written exactly as pressed first; otherwise, of the

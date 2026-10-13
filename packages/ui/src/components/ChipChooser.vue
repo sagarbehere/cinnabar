@@ -5,7 +5,7 @@
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui';
 import { computed, nextTick, ref, useId } from 'vue';
 import { useKeyHint } from '../logic/key-hints';
-import { CHIP_KEYS, keyName } from '@cinnabar/core';
+import { CHIP_KEYS } from '@cinnabar/core';
 import { bindKeys, useFieldKeys } from '../logic/keymap';
 import type { ViewEditorSession } from '../logic/view-editor';
 import Combobox from './Combobox.vue';
@@ -44,14 +44,16 @@ function dropChip(onto: string) {
  * to its neighbour. The chips' scope (ADR 102), inside the editor's.
  */
 const focusedChip = () => document.activeElement?.closest<HTMLElement>('[data-chip]')?.dataset.chip;
+const moveChip = (delta: number) => {
+  const key = focusedChip();
+  return key === undefined ? undefined : async () => {
+    e.moveChip(key, { delta });
+    await focusChip(key);
+  };
+};
 useFieldKeys('field', () => root.value, bindKeys(CHIP_KEYS, {
-  move: (keys) => {
-    const key = focusedChip();
-    return key === undefined ? undefined : async () => {
-      e.moveChip(key, { delta: keyName(keys) === 'ArrowLeft' ? -1 : 1 });
-      await focusChip(key);
-    };
-  },
+  earlier: () => moveChip(-1),
+  later: () => moveChip(1),
   remove: () => {
     const key = focusedChip();
     if (key === undefined) return undefined;

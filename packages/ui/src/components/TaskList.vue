@@ -298,7 +298,7 @@ watch(
 useFieldKeys('entry', () => tree.value?.querySelector('.entry'), bindKeys(ENTRY_ROW_KEYS, {
   finish: () => () => submitEntry(false),
   another: () => () => submitEntry(true),
-  level: (keys) => () => (keys.startsWith('Shift+') ? emit('entry-outdent') : emit('entry-indent')),
+  indent: () => () => emit('entry-indent'), outdent: () => () => emit('entry-outdent'),
   stop: () => () => finishEntry(null),
 }));
 function submitEntry(another: boolean) {
