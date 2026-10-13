@@ -4,6 +4,7 @@
 // ([UI-21], [DROP-08]). It binds to the session the store made for this opening (ADR 099), which holds the draft;
 // the app computes the preview and the rule check.
 import { useKeyHint } from '../logic/key-hints';
+import { useFieldKeys } from '../logic/keymap';
 import { discardChangesQuestion, ruleActionLabel, ruleActions, ruleFields, taskCountText, type DropAction } from '@cinnabar/core';
 import { compileFilter, findField, formatFilter, isSql, type CompileContext, type Op, type SchemaContext } from '@cinnabar/filter';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
@@ -97,17 +98,14 @@ watch(() => props.leaving, (l) => l != null && void nextTick(() => stayButton.va
 function save() {
   if (canSave.value) emit('save');
 }
-function onKeydown(ev: KeyboardEvent) {
-  if (ev.key === 'Enter' && (ev.metaKey || ev.ctrlKey)) {
-    ev.preventDefault();
-    save();
-  } else if (ev.key === 'Escape') {
-    ev.preventDefault();
-    if (props.leaving != null) emit('stay'); // [UI-67] Esc keeps editing while the question is open
-    else emit('cancel');
-  }
-}
 const root = ref<HTMLElement>();
+// The editor's own keys (ADR 102): Mod+Enter saves (decision 7); Esc cancels, or keeps
+// editing while the question is open ([UI-67]).
+useFieldKeys('field', () => root.value, (keys) => {
+  if (keys === 'Mod+Enter') return save;
+  if (keys !== 'Escape') return undefined;
+  return () => (props.leaving != null ? emit('stay') : emit('cancel'));
+});
 onMounted(async () => {
   await nextTick();
   root.value?.querySelector<HTMLElement>(s.tab === 'text' ? 'textarea' : '.name')?.focus();
@@ -117,7 +115,7 @@ const hint = useKeyHint(); // [UI-61]
 </script>
 
 <template>
-  <div ref="root" class="editor" role="form" :aria-label="mode === 'new' ? 'New view' : 'Edit view'" @keydown="onKeydown">
+  <div ref="root" class="editor" role="form" :aria-label="mode === 'new' ? 'New view' : 'Edit view'">
     <div class="main">
       <header class="top">
         <div class="glyph"><Icon name="filter" :size="20" /></div>

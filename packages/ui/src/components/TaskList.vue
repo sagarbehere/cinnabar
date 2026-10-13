@@ -7,7 +7,7 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import type { Chip as ChipData } from '../logic/format';
 import { domIdOfKey, taskOfKey, type ListRow } from '../logic/rows';
 import { DOUBLE_CLICK_MS, LINGER_MS } from '../logic/timing';
-import { useMenuKeys } from '../logic/keymap';
+import { keyName, useFieldKeys, useMenuKeys } from '../logic/keymap';
 import type { QuickContext, RowOwn } from '../logic/quick-entry';
 import type { QuickEntry, QuickValues, RowEdit } from '@cinnabar/core';
 import EntryField from './EntryField.vue';
@@ -166,6 +166,7 @@ const cancelEdit = () => {
   editTimer = null;
 };
 onBeforeUnmount(cancelEdit);
+useFieldKeys('field', () => tree.value, () => () => (cancelEdit(), false)); // any key cancels it, and goes on (ADR 102)
 watch(() => props.selection.join('|'), cancelEdit);
 /** Where the last press went down: a click that ends a drag doesn't open the editor. */
 let pressedAt: { x: number; y: number } | null = null;
@@ -290,34 +291,34 @@ watch(
   },
   { immediate: true, flush: 'post' },
 );
-function onEntryKey(e: KeyboardEvent) {
-  // The keys handled here stop here: by the time the event would reach the app's own handler,
-  // the row may already be gone, and the same Enter would rename the selected task.
-  if (['Enter', 'Escape', 'Tab'].includes(e.key)) e.stopPropagation();
-  if (e.key === 'Enter') {
-    e.preventDefault();
-    const task = entryTask();
-    // [CMD-36] Text with nothing left for a title creates nothing; the summary line says why.
-    if (entryText.value.trim() && !task) return;
-    entryText.value = '';
-    // ADR 026: Enter creates the task and finishes; ⇧Enter creates it and opens the next row.
-    if (task && e.shiftKey) emit('entry-submit', task.title, task.values);
-    else finishEntry(task);
-  } else if (e.key === 'Escape') {
-    e.preventDefault();
-    entryText.value = '';
-    finishEntry(null);
-  } else if (e.key === 'Tab') {
-    e.preventDefault();
-    if (e.shiftKey) emit('entry-outdent');
-    else emit('entry-indent');
-  }
+/**
+ * [CMD-27] The entry row's keys (ADR 102: the scope uses them up, so the same Enter never reaches the
+ * list after the row has gone, where it would rename the selected task).
+ */
+function entryKey(keys: string): (() => unknown) | undefined {
+  const name = keyName(keys);
+  const shift = keys.startsWith('Shift+');
+  if (name === 'Enter') return () => submitEntry(shift);
+  if (name === 'Escape') return () => finishEntry(null);
+  if (name !== 'Tab') return undefined;
+  return () => (shift ? emit('entry-outdent') : emit('entry-indent'));
+}
+useFieldKeys('entry', () => tree.value?.querySelector('.entry'), entryKey);
+function submitEntry(another: boolean) {
+  const task = entryTask();
+  // [CMD-36] Text with nothing left for a title creates nothing; the summary line says why.
+  if (entryText.value.trim() && !task) return;
+  entryText.value = '';
+  // ADR 026: Enter creates the task and finishes; ⇧Enter creates it and opens the next row.
+  if (task && another) emit('entry-submit', task.title, task.values);
+  else finishEntry(task);
 }
 /**
  * Ends the entry (keeping a typed title as a task). The list takes the focus back at once, so a key
  * pressed right after lands on the list, not in the row that is about to go.
  */
 function finishEntry(task: { title: string; values: QuickValues } | null) {
+  entryText.value = '';
   tree.value?.focus();
   emit('entry-end', task?.title ?? '', task?.values);
 }
@@ -359,7 +360,6 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
       :style="{ height: `${virtualizer.getTotalSize()}px` }"
       @contextmenu.capture="onTreeContextMenu"
       @pointerdown="emit('pointer')"
-      @keydown="cancelEdit"
     >
       <div
         v-for="r in rendered"
@@ -388,7 +388,6 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
             :described-by="entryText.trim() ? 'entry-hint' : undefined"
             v-bind="quick"
             @parsed="onParsed"
-            @keydown="onEntryKey"
           />
           <!-- [UI-52] Once there's a title to save: which key finishes and which adds another (ADR 026). -->
           <span v-if="entryText.trim()" id="entry-hint" class="entry-hint"><b>⏎</b> done <span class="sep">·</span> <b>⇧⏎</b> add another</span>

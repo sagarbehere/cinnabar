@@ -4,6 +4,7 @@
 import { WEEKDAY_NAMES } from '@cinnabar/filter';
 import { nextTick, ref, watch } from 'vue';
 import { useKeyHint } from '../logic/key-hints';
+import { useFieldKeys } from '../logic/keymap';
 import { THEME_CHOICES } from '../logic/theme';
 import Icon from './Icon.vue';
 import TagSettings, { type SettingsTag } from './TagSettings.vue';
@@ -69,6 +70,8 @@ const hint = useKeyHint(); // [UI-61]
 
 // [UI-22] The name's draft follows the saved name, except while it is being typed ([UI-53]).
 const nameField = ref<HTMLInputElement | null>(null);
+// [CMD-48] The name field's keys (ADR 102): Enter keeps the name, Esc puts back the saved one.
+useFieldKeys('field', () => nameField.value, (keys) => (keys === 'Enter' ? saveName : keys === 'Escape' ? resetName : undefined));
 const nameDraft = ref(props.deviceName);
 watch(() => props.deviceName, (name) => {
   if (document.activeElement !== nameField.value || nameDraft.value.trim() === name) nameDraft.value = name;
@@ -82,10 +85,9 @@ watch(() => props.deviceFocus, async (request) => {
 function saveName() {
   if (nameDraft.value !== props.deviceName) emit('device-name', nameDraft.value);
 }
-/** `Esc` puts back the saved name; with nothing to put back, it closes Settings as anywhere else ([CMD-28]). */
-function resetName(e: KeyboardEvent) {
-  if (nameDraft.value === props.deviceName && !props.deviceError) return;
-  e.preventDefault();
+/** `Esc` puts back the saved name; with nothing to put back, it goes on and closes Settings as anywhere else ([CMD-28]). */
+function resetName() {
+  if (nameDraft.value === props.deviceName && !props.deviceError) return false;
   nameDraft.value = props.deviceName;
   emit('device-name-reset');
 }
@@ -136,7 +138,7 @@ function resetName(e: KeyboardEvent) {
           <span>This device’s name</span>
           <input
             ref="nameField" v-model="nameDraft" class="name" aria-label="This device’s name" spellcheck="false" autocomplete="off"
-            @keydown.enter.prevent="saveName" @keydown.esc="resetName" @blur="saveName"
+            @blur="saveName"
           />
         </label>
         <p v-if="deviceError" class="note error" role="alert">{{ deviceError }}</p>

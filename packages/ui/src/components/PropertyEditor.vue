@@ -2,6 +2,7 @@
 // Edits one custom property value, by type. Selects open the picker; others edit in place.
 import { formatValue, parseValue } from '@cinnabar/core';
 import { computed, ref, watch } from 'vue';
+import { useEnterKey } from '../logic/keymap';
 import CommandButton from './CommandButton.vue';
 
 export interface PropertyField {
@@ -47,6 +48,8 @@ function commit() {
   else emit('set', v);
 }
 // [UI-61] A select, multi-select or date opens its picker; priority has its own command and key (P).
+const box = ref<HTMLInputElement>();
+useEnterKey(() => box.value, commit);
 const isPriority = computed(() => props.field.key === 'priority');
 </script>
 
@@ -65,13 +68,13 @@ const isPriority = computed(() => props.field.key === 'priority');
   </label>
   <input
     v-else
+    ref="box"
     v-model="draft"
     class="text"
     :aria-invalid="invalid ? 'true' : undefined"
     :aria-describedby="invalid ? noteId : undefined"
     :aria-label="field.name"
     :placeholder="mixed ? 'Mixed' : `Add ${field.name.toLowerCase()}`"
-    @keydown.enter.prevent="commit"
     @focus="typing = true"
     @blur="(typing = false), commit()"
   />

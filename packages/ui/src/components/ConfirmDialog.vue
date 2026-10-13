@@ -2,7 +2,8 @@
 // A small modal question with a few answers, each with its key ([TREE-11], ADR 044): Enter picks
 // the default one, a letter picks its answer, Esc cancels.
 import { AlertDialogContent, AlertDialogDescription, AlertDialogOverlay, AlertDialogPortal, AlertDialogRoot, AlertDialogTitle, VisuallyHidden } from 'reka-ui';
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { onMounted, ref } from 'vue';
+import { useKeymap } from '../logic/keymap';
 
 export interface ConfirmChoice {
   value: string;
@@ -17,35 +18,23 @@ const emit = defineEmits<{ choose: [value: string]; cancel: [] }>();
 
 const buttons = ref<HTMLButtonElement[]>([]);
 const focusDefault = () => buttons.value[props.choices.findIndex((c) => c.default)]?.focus();
-onMounted(() => {
-  focusDefault();
-  // On the window, from the start: a key pressed before focus reaches the dialog is still its own.
-  window.addEventListener('keydown', onKey, { capture: true });
-});
-onBeforeUnmount(() => window.removeEventListener('keydown', onKey, { capture: true }));
+onMounted(focusDefault);
 
 const keyLabel = (c: ConfirmChoice) => (c.default ? '⏎' : c.key);
 
-function onKey(e: KeyboardEvent) {
-  if (e.metaKey || e.ctrlKey || e.altKey) return;
-  if (e.key === 'Tab') return;
-  // The keys it handles go no further: an Esc or Enter must not also reach the list behind it.
-  if (e.key === 'Enter' && e.target instanceof HTMLButtonElement && e.target.closest('.cf-dialog') && !e.target.classList.contains('primary')) {
-    e.stopPropagation(); // a button moved to with Tab: Enter presses it
-    return;
-  }
-  if (e.key === 'Escape') {
-    e.preventDefault();
-    e.stopPropagation();
-    emit('cancel');
-    return;
-  }
-  const choice = e.key === 'Enter' ? props.choices.find((c) => c.default) : props.choices.find((c) => c.key?.toLowerCase() === e.key.toLowerCase());
-  if (!choice) return;
-  e.preventDefault();
-  e.stopPropagation();
-  emit('choose', choice.value);
-}
+// Its keys (ADR 102): a modal scope from the start, so a key pressed before the focus reaches it is
+// still its own, and none reaches the list behind it. A button moved to with Tab presses on Enter.
+useKeymap({
+  layer: 'dialog', modal: true, inFields: true,
+  run: (keys) => {
+    if (keys === 'Escape') return () => emit('cancel');
+    const at = document.activeElement;
+    if (keys === 'Enter' && at instanceof HTMLButtonElement && at.closest('.cf-dialog') && !at.classList.contains('primary')) return undefined;
+    const letter = keys.replace(/^Shift\+/, '');
+    const choice = keys === 'Enter' ? props.choices.find((c) => c.default) : props.choices.find((c) => c.key?.toUpperCase() === letter);
+    return choice ? () => emit('choose', choice.value) : undefined;
+  },
+});
 </script>
 
 <template>

@@ -291,6 +291,16 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('packages/ui/src/components/CommandButton.vue', text, sig).hits).toEqual([]);
   });
 
+  it('a key handled outside the scope stack is flagged; App.vue’s one listener, keyup and a scope are not (ADR 102)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'key-handler');
+    const text = [
+      '<input @keydown="onKey" />', '<input @keydown.enter.prevent="save()" />', '<div v-on:keydown="onKey">', "window.addEventListener('keydown', onKey, { capture: true });", // caught
+      '<input @keyup="syncCaret" />', "useFieldKeys('field', () => box.value, run);", "useKeymap(keepsKeys('dialog'));", "window.addEventListener('pointerdown', onPointer);", // let through
+    ].join('\n');
+    expect(scanFile('packages/ui/src/components/X.vue', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
+    expect(scanFile('apps/app/src/App.vue', text, sig).hits).toEqual([]);
+  });
+
   it('command-id-list knows every area of command id the registry has (ADR 064 review F3)', async () => {
     const { createDefaultRegistry } = await import('../../packages/core/src/commands/defaults');
     const areas = new Set(createDefaultRegistry().all().map((c) => c.id.split('.')[0]));

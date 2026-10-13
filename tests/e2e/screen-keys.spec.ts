@@ -138,4 +138,15 @@ test.describe('keys on each screen', () => {
     await expect(editor(page)).toHaveCount(0);
     await expect(heading(page)).toHaveText('Upcoming');
   });
+
+  test('[CMD-51] ⌘⏎ saves the view editor (ADR 102 decision 7)', async ({ app: page }) => {
+    await page.keyboard.press('/');
+    const text = editor(page).getByRole('textbox', { name: 'Filter text' });
+    await expect(text).toBeFocused();
+    await text.fill('open & #calls');
+    await page.keyboard.press(`${mod}+Enter`);
+    await expect(editor(page)).toHaveCount(0);
+    await page.keyboard.press('/');
+    await expect(editor(page).getByRole('textbox', { name: 'Filter text' })).toHaveValue('open & #calls');
+  });
 });

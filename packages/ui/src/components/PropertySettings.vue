@@ -3,6 +3,7 @@
 import { computed, ref, watch } from 'vue';
 import { plural } from '@cinnabar/core';
 import { builtinPropertyRows } from '../logic/fields';
+import { useEnterKey } from '../logic/keymap';
 import { movedOption, recoloredOption, relabelledOption, withNewOption, withoutOption, type OptionDraft } from '../logic/property-options';
 import Icon from './Icon.vue';
 import SettingsList from './SettingsList.vue';
@@ -98,6 +99,10 @@ watch(() => selected.value?.key, (k) => {
 const isSelect = computed(() => selected.value?.type === 'select' || selected.value?.type === 'multi_select');
 const typeLabel = (t: string) => TYPES.find(([k]) => k === t)?.[1] ?? t;
 
+const nameBox = ref<HTMLInputElement>();
+const keyBox = ref<HTMLInputElement>();
+useEnterKey(() => nameBox.value, commitName);
+useEnterKey(() => keyBox.value, commitKey);
 function commitName() {
   const p = selected.value;
   if (p && name.value.trim() && name.value !== p.name) emit('update', p.key, { name: name.value });
@@ -154,10 +159,10 @@ function onType(e: Event) {
       </div>
 
       <div class="fields">
-        <label class="field"><span>Name</span><input v-model="name" @focus="typing = 'name'" @blur="(typing = null), commitName()" @keydown.enter="commitName" /></label>
+        <label class="field"><span>Name</span><input v-model="name" @focus="typing = 'name'" @blur="(typing = null), commitName()" ref="nameBox" /></label>
         <label class="field">
           <span>Key in filters</span>
-          <input v-model="key" class="mono" @focus="typing = 'key'" @blur="(typing = null), commitKey()" @keydown.enter="commitKey" />
+          <input v-model="key" class="mono" @focus="typing = 'key'" @blur="(typing = null), commitKey()" ref="keyBox" />
           <small v-if="keyError" class="error">{{ keyError }}</small>
           <span v-if="keyConfirm" class="confirm" role="alert">
             {{ keyConfirm.text }}

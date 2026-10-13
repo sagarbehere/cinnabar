@@ -26,13 +26,23 @@ export function keyString(e: KeyPress, platform: Platform): string | null {
   return [...parts, key].join('+');
 }
 
-/** [CMD-28]'s order, innermost first: a scope's layer places it on the stack. */
-export const KEY_LAYERS = ['drag', 'dialog', 'question', 'picker', 'row-editor', 'entry', 'field', 'screen'] as const;
+/** The key without its modifiers: "Shift+Enter" → "Enter", "Mod++" → "+". */
+export const keyName = (keys: string): string => keys.slice(keys.lastIndexOf('+', keys.length - 2) + 1);
+
+/**
+ * [CMD-28]'s order, innermost first: a scope's layer places it on the stack. `entry-field` is the
+ * quick-entry text (its completion list and tints, [CMD-43], [UI-70]), inside the row editor or the
+ * entry row; `field` is any other field that owns keys (the quick filter, the view editor's form).
+ */
+export const KEY_LAYERS = ['drag', 'dialog', 'question', 'picker', 'entry-field', 'row-editor', 'entry', 'field', 'screen'] as const;
 export type KeyLayer = (typeof KEY_LAYERS)[number];
 
 export interface KeyScope {
   layer: KeyLayer;
-  /** What the key does in this scope now, or nothing when it isn't one of its keys. */
+  /**
+   * What the key does in this scope now, or nothing when it isn't one of its keys. A handler that
+   * returns `false` did its part and passes the key on (no scope used it up, and it isn't prevented).
+   */
   run(keys: string): (() => unknown) | undefined;
   /** Keeps every key it doesn't run, so no scope below sees it (a dialog, a picker, the row editor). */
   modal?: boolean;
@@ -64,10 +74,7 @@ export function createKeyScopes(): KeyScopes {
     dispatch(keys, press) {
       for (const scope of innermostFirst()) {
         const run = press.inField && !scope.inFields && keys !== ESCAPE ? undefined : scope.run(keys);
-        if (run) {
-          run();
-          return 'ran';
-        }
+        if (run && run() !== false) return 'ran';
         if (scope.modal) return 'kept';
       }
       return 'none';
@@ -103,4 +110,14 @@ export function useMenuKeys(): (open: boolean) => void {
   const open = ref(false);
   useKeymap(keepsKeys('dialog'), () => open.value);
   return (o) => void (open.value = o);
+}
+
+/** A field's keys, offered while the focus is inside `el` (typing there included). */
+export function useFieldKeys(layer: KeyLayer, el: () => Element | null | undefined, run: KeyScope['run'], active?: () => boolean): void {
+  useKeymap({ layer, inFields: true, run: (keys) => (el()?.contains(document.activeElement) ? run(keys) : undefined) }, active);
+}
+
+/** A text box's own Enter (ADR 102), with any modifier: `enter` runs while it has the focus. */
+export function useEnterKey(el: () => Element | null | undefined, enter: () => unknown): void {
+  useFieldKeys('field', el, (keys) => (keyName(keys) === 'Enter' ? enter : undefined));
 }

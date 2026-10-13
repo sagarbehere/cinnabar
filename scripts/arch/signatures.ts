@@ -228,6 +228,12 @@ export const SIGNATURES: Signature[] = [
     scope: PRODUCT, allowed: ['packages/ui/src/components/CommandButton.vue'],
     owner: 'CommandButton.vue: the tooltip and the click from one command id (ADR 101)',
   },
+  {
+    // ADR 102: a key handled outside the scope stack, with its own stopPropagation contract; App.vue holds the one listener.
+    id: 'key-handler', pattern: /@keydown\b|v-on:keydown\b|addEventListener\(\s*['"]keydown['"]/,
+    scope: PRODUCT, allowed: ['apps/app/src/App.vue'],
+    owner: 'a scope: useKeymap / useFieldKeys / useEnterKey in packages/ui/src/logic/keymap.ts (ADR 102)',
+  },
   { id: 'store-state-assignment', pattern: /\bstore!?\.state\.[\w.?]+\s*=(?!=)/, scope: ['apps/*/src/**/*.vue'], allowed: [], owner: 'a store action or a command' },
   { id: 'e2e-wait-literal', pattern: /waitForTimeout\(\s*\d/, scope: E2E_SPECS, allowed: [E2E_HELPERS], owner: 'an intent-named wait in tests/e2e/support/timing.ts, or waiting for a condition' },
   { id: 'e2e-platform', pattern: /process\.platform/, scope: E2E_SPECS, allowed: [E2E_HELPERS], owner: 'mod in tests/e2e/support/keys.ts, shownKeys in tests/e2e/support/shown-keys.ts' },

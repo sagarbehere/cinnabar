@@ -7,6 +7,7 @@
 import { parseQuickEntry, previewRowEdit, type PropertyDef, type QuickEntry } from '@cinnabar/core';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { clearOf, completionAt, quickSummary, type Completion, type CompletionItem, type OwnTint, type RowOwn } from '../logic/quick-entry';
+import { keyName, useFieldKeys } from '../logic/keymap';
 import QuickEntrySummary from './QuickEntrySummary.vue';
 import QuickEntryText from './QuickEntryText.vue';
 
@@ -198,64 +199,54 @@ function onInput(e: Event) {
   emit('update:modelValue', (e.target as HTMLInputElement).value);
   void nextTick(syncCaret);
 }
-const MODIFIERS = new Set(['Shift', 'Meta', 'Control', 'Alt', 'CapsLock']);
-/** [UI-70] Keys while a tint is highlighted: true if handled here. */
-function onOwnKey(e: KeyboardEvent): boolean {
+/**
+ * [UI-70] Keys while a tint is highlighted: Right and Left move, Backspace or Delete remove it. Enter, Esc and Tab close
+ * it and go on to save, cancel or leave as usual (not to a completion list at the end of the text);
+ * any other key goes back to the end of the text and on to it.
+ */
+function ownKey(keys: string): () => unknown {
   const at = ownAt.value;
-  if (MODIFIERS.has(e.key)) return true;
-  if (e.key === 'ArrowRight') ownAt.value = Math.min(at + 1, ownLeft.value.length - 1);
-  else if (e.key === 'ArrowLeft') {
-    ownAt.value = at - 1;
-    if (ownAt.value < 0) caretToEnd();
-  } else if (e.key === 'Backspace' || e.key === 'Delete') removeOwn(at);
-  else if (e.key === 'Enter' || e.key === 'Escape' || e.key === 'Tab') {
-    // They save, cancel or leave as usual, not a completion list at the end of the text.
-    ownAt.value = -1;
-    dismissed.value = true;
-    return false;
-  } else {
-    // Any other key goes back to the end of the text.
-    ownAt.value = -1;
-    caretToEnd();
-    return false;
+  const name = keyName(keys);
+  if (name === 'ArrowRight') return () => (ownAt.value = Math.min(at + 1, ownLeft.value.length - 1));
+  if (name === 'ArrowLeft') {
+    return () => {
+      ownAt.value = at - 1;
+      if (ownAt.value < 0) caretToEnd();
+    };
   }
-  e.preventDefault();
-  e.stopPropagation();
-  return true;
+  if (name === 'Backspace' || name === 'Delete') return () => removeOwn(at);
+  return () => {
+    ownAt.value = -1;
+    if (name === 'Enter' || name === 'Escape' || name === 'Tab') dismissed.value = true;
+    else caretToEnd();
+    return false;
+  };
 }
-function onKey(e: KeyboardEvent) {
-  if (ownAt.value >= 0 && onOwnKey(e)) return;
-  const el = e.target as HTMLInputElement;
+/** [CMD-41] [CMD-43] [UI-70] The field's own keys (ADR 102): the tints, the completion list, Backspace right after a part was read. */
+function fieldKey(keys: string): (() => unknown) | undefined {
+  if (ownAt.value >= 0) return ownKey(keys);
+  const el = input.value as HTMLInputElement;
   const atEnd = el.selectionStart === props.modelValue.length && el.selectionEnd === props.modelValue.length;
-  if (ownLeft.value.length && atEnd && (e.key === 'ArrowRight' || e.key === 'Delete') && !e.shiftKey && !e.metaKey && !e.altKey) {
-    // [UI-70] Past the end of the text: the tints (even with a completion list open).
-    e.preventDefault();
-    e.stopPropagation();
-    if (e.key === 'ArrowRight') ownAt.value = 0;
-    else removeOwn(0);
-    return;
-  }
+  // [UI-70] Past the end of the text: the tints (even with a completion list open).
+  if (ownLeft.value.length && atEnd && keys === 'ArrowRight') return () => (ownAt.value = 0);
+  if (ownLeft.value.length && atEnd && keys === 'Delete') return () => removeOwn(0);
   const c = completion.value;
+  const name = keyName(keys);
   if (c) {
-    const owned = { ArrowDown: 1, ArrowUp: -1 } as Record<string, number>;
-    if (e.key in owned) {
-      active.value = (active.value + (owned[e.key] as number) + c.items.length) % c.items.length;
-    } else if (e.key === 'Enter' || (e.key === 'Tab' && !e.shiftKey)) {
-      const item = c.items[active.value];
-      if (item) choose(item);
-    } else if (e.key === 'Escape') {
-      dismissed.value = true;
-    } else return;
-    e.preventDefault();
-    e.stopPropagation();
-    return;
+    if (name === 'ArrowDown' || name === 'ArrowUp') return () => (active.value = (active.value + (name === 'ArrowDown' ? 1 : -1) + c.items.length) % c.items.length);
+    if (name === 'Enter' || keys === 'Tab') {
+      return () => {
+        const item = c.items[active.value];
+        if (item) choose(item);
+      };
+    }
+    return name === 'Escape' ? () => (dismissed.value = true) : undefined;
   }
-  if (e.key === 'Backspace' && fresh && el.selectionStart === fresh.end && el.selectionEnd === fresh.end) {
-    e.preventDefault();
-    e.stopPropagation();
-    keepAsText(fresh);
-  }
+  const f = fresh;
+  if (name === 'Backspace' && f && el.selectionStart === f.end && el.selectionEnd === f.end) return () => keepAsText(f);
+  return undefined;
 }
+useFieldKeys('entry-field', () => input.value, fieldKey);
 /** [CMD-41] The tinted part under the pointer, if any. */
 function tintAt(e: MouseEvent) {
   const els = mirror.value?.querySelectorAll<HTMLElement>('.qe-tint') ?? [];
@@ -306,7 +297,6 @@ defineExpose({ focus: () => input.value?.focus(), select: () => (input.value?.fo
         :title="hovering ? 'Click to keep as text' : undefined"
         spellcheck="false"
         @input="onInput"
-        @keydown="onKey"
         @keyup="syncCaret"
         @click="onClick"
         @select="syncCaret"

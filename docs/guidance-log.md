@@ -17,6 +17,17 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-13: R-25 unit 2, the components' keys as scopes (ADR 102)
+
+- **Issue:** four things while moving them.
+  - Layers order scopes by kind, not by nesting: a calendar or a combobox inside a picker, put in the `field` layer, would never be reached, since the app's picker scope (modal) comes first. Seen while designing, before code: a component inside a picker takes the `picker` layer, and within a layer the later one (the child) is innermost. The entry field inside the row editor needed its own layer (`entry-field`), innermost, so Esc closes its completion list first ([CMD-43]).
+  - Some old handlers did their part and let the key go on (the tints' Enter, Esc and Tab; the device name's Esc with nothing to put back; any key cancelling a pending second click). A scope that uses a key up would have changed them; a handler now returns `false` to pass the key on. Writing it, I first wrote two handlers as `a && b` expressions that could return `false` by accident (`ArrowLeft` on a tint, a completion's Enter); caught by reading them back, rewritten as blocks.
+  - `arch:check` fired on key glyphs in my new comments (`literal-key-glyph`), and `scripts/arch/arch.test.ts` on the new signature's allowed path not named in `docs/architecture.md`. Both fixed as asked.
+  - No end-to-end test pressed the view editor's ⌘⏎ (decision 7 changed it): one added.
+  - **Class:** (1) an ordering rule (layers) that doesn't follow the component tree; (2) a pass-on result spelled as a boolean that an expression can produce by accident.
+  - **Guidance change:** `docs/architecture.md` §1's "Keyboard" row says a component inside a picker uses the `picker` layer and that `false` passes a key on; the signature `key-handler` at zero. Habit for (2): a scope's handler that does work returns nothing, written as a block; only a deliberate pass-on returns `false`.
+- **Commit:** this unit's commit (R-25 unit 2).
+
 ## 2026-10-13: review F1–F5 of `47857db` (R-25 unit 1)
 
 - **Issue:** F1: the palette (opened from the sidebar's Quick find, a `stays` command, while the view editor is shown) closed the editor through `closeScreen` and dropped its changes: P2's rule ("every way out of the editor asks") missed an entry. F2: "a command for the list leaves the screen first" was written three times (`runNow`, `selectView`, the palette). Fixing F2 found a regression of mine: after reverting the Settings case in `runNow`, `⌘3` on Settings ran `view.jump` without leaving Settings, and no test pressed it there (the test went Settings → Help → `⌘3`). F3: ADR 102's "built" text named a signature unit 1 didn't build. F4: the new `ESCAPE` wasn't used by `escape.ts`'s two [CMD-28] checks. F5: answered in the commit.

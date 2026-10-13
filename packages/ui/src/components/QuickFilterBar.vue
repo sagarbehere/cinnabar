@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // [UI-59] The quick filter (ADR 030): a tinted bar between the header and the list while it's on.
 import { useKeyHint } from '../logic/key-hints';
+import { keyName, useFieldKeys } from '../logic/keymap';
 import { nextTick, onMounted, ref, watch } from 'vue';
 import Icon from './Icon.vue';
 
@@ -24,13 +25,12 @@ const focus = () => void nextTick(() => field.value?.focus());
 onMounted(() => props.focusKey > 0 && focus());
 watch(() => props.focusKey, focus);
 
-function onKey(e: KeyboardEvent) {
-  if (e.key === 'Escape') emit('close');
-  else if (e.key === 'ArrowDown') emit('down');
-  else return;
-  e.preventDefault();
-  e.stopPropagation();
-}
+// [UI-59] Its field's keys (ADR 102): Esc closes it, ↓ goes down to the list.
+useFieldKeys('field', () => field.value, (keys) => {
+  const name = keyName(keys);
+  if (name === 'Escape') return () => emit('close');
+  return name === 'ArrowDown' ? () => emit('down') : undefined;
+});
 const hint = useKeyHint(); // [UI-61]
 </script>
 
@@ -46,7 +46,6 @@ const hint = useKeyHint(); // [UI-61]
       spellcheck="false"
       autocomplete="off"
       @input="emit('input', ($event.target as HTMLInputElement).value)"
-      @keydown="onKey"
     />
     <span v-if="note" class="note" :class="{ why }" :title="why ?? undefined">{{ note }}</span>
     <button v-if="why" type="button" class="save" @click="emit('syntax')">Syntax</button>

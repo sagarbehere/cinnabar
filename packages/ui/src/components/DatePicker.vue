@@ -10,6 +10,7 @@ import {
   CalendarHeader, CalendarHeading, CalendarNext, CalendarPrev, CalendarRoot,
 } from 'reka-ui';
 import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue';
+import { keyName, useFieldKeys } from '../logic/keymap';
 import { DATE_LOCALE } from '../logic/format';
 import Icon from './Icon.vue';
 
@@ -45,21 +46,24 @@ const onPick = (d: DateValue | DateValue[] | undefined) => {
 };
 
 const root = useTemplateRef<{ $el: HTMLElement }>('root');
-function onKeydown(e: KeyboardEvent) {
-  const from = toDate((e.target as HTMLElement).closest('[data-value]')?.getAttribute('data-value'));
-  if (!from) return;
+// The calendar's own keys (ADR 102), on the focused day: in its picker's layer, inside it.
+useFieldKeys('picker', () => root.value?.$el, (keys) => {
+  const from = toDate(document.activeElement?.closest('[data-value]')?.getAttribute('data-value'));
+  if (!from) return undefined;
   const moves: Record<string, () => DateValue> = {
     PageUp: () => from.subtract({ months: 1 }),
     PageDown: () => from.add({ months: 1 }),
     Home: () => parseDate(startOfWeek(from.toString(), props.weekStart)),
     End: () => parseDate(endOfWeek(from.toString(), props.weekStart)),
   };
-  const to = moves[e.key]?.();
-  if (!to) return;
-  e.preventDefault();
-  placeholder.value = to;
-  void nextTick(() => root.value?.$el.querySelector<HTMLElement>(`[data-value="${to.toString()}"]:not([data-outside-view])`)?.focus());
-}
+  const move = moves[keyName(keys)];
+  if (!move) return undefined;
+  return () => {
+    const to = move();
+    placeholder.value = to;
+    void nextTick(() => root.value?.$el.querySelector<HTMLElement>(`[data-value="${to.toString()}"]:not([data-outside-view])`)?.focus());
+  };
+});
 </script>
 
 <template>
@@ -76,7 +80,6 @@ function onKeydown(e: KeyboardEvent) {
     prevent-deselect
     calendar-label="Calendar"
     @update:model-value="onPick"
-    @keydown="onKeydown"
   >
     <CalendarHeader class="dp-header">
       <CalendarPrev class="dp-nav" aria-label="Previous month" tabindex="-1"><Icon name="chevron-left" :size="15" /></CalendarPrev>

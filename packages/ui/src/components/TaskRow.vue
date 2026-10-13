@@ -4,6 +4,7 @@
 import type { RowEdit } from '@cinnabar/core';
 import { nextTick, ref, watch } from 'vue';
 import type { Chip as ChipData } from '../logic/format';
+import { keyName, useFieldKeys } from '../logic/keymap';
 import { clearOf, type QuickContext, type RowOwn } from '../logic/quick-entry';
 import Checkbox from './Checkbox.vue';
 import Chip from './Chip.vue';
@@ -93,18 +94,17 @@ function finish(how: 'enter' | 'blur') {
   if (e && e !== 'no title') emit('rename', e);
   else emit('cancel-rename');
 }
-function onEditKey(e: KeyboardEvent) {
-  if (e.key === 'Enter') {
-    e.preventDefault();
-    e.stopPropagation();
-    finish('enter');
-  } else if (e.key === 'Escape') {
-    e.preventDefault();
-    e.stopPropagation();
+/** [CMD-44] The row editor's keys (ADR 102): Enter saves, Esc cancels it all. */
+function editKey(keys: string): (() => unknown) | undefined {
+  const name = keyName(keys);
+  if (name === 'Enter') return () => finish('enter');
+  if (name !== 'Escape') return undefined;
+  return () => {
     done = true;
     emit('cancel-rename');
-  }
+  };
 }
+useFieldKeys('row-editor', () => field.value?.$el as Element | undefined, editKey, () => props.editing);
 </script>
 
 <template>
@@ -137,7 +137,6 @@ function onEditKey(e: KeyboardEvent) {
           :saved="saved"
           :own="own"
           v-bind="quick"
-          @keydown="onEditKey"
         />
       </span>
       <span v-else class="title" :class="{ parent: hasChildren }">{{ title ?? '…' }}</span>

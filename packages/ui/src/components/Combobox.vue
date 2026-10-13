@@ -3,6 +3,7 @@
 // by keyboard ([CMD-13]). Type to narrow, ↑/↓ to move, Enter to pick the highlighted item (the top one
 // when nothing is), Esc to leave. Its container (a dialog, a popover) decides where it shows.
 import { ComboboxContent, ComboboxEmpty, ComboboxGroup, ComboboxInput, ComboboxItem, ComboboxLabel, ComboboxRoot, ComboboxViewport } from 'reka-ui';
+import { keyName, useFieldKeys } from '../logic/keymap';
 import { pickerGroups, pickerList, type PickerItem } from '../logic/picker';
 import { computed, nextTick, ref, watch } from 'vue';
 import Icon from './Icon.vue';
@@ -39,14 +40,15 @@ watch(shown, () => nextTick(() => {
 }), { immediate: true, flush: 'post' });
 
 const input = ref<{ $el: HTMLInputElement }>();
-/** [CMD-13] Enter with nothing highlighted (typed faster than the list updated) picks the top match. */
-async function onEnter(e: KeyboardEvent) {
+// Its text box's keys (ADR 102), in the picker's layer: Esc leaves; Enter with nothing highlighted
+// (typed faster than the list updated) picks the top match ([CMD-13]), else Reka picks the highlighted.
+useFieldKeys('picker', () => input.value?.$el, (keys) => {
+  if (keys === 'Escape') return () => emit('escape');
   const top = shown.value[0];
   const highlighted = root.value?.highlightedElement; // may be an item the list no longer shows
-  if (!top || top.disabled || (highlighted?.isConnected && highlighted.hasAttribute('data-highlighted'))) return;
-  e.preventDefault();
-  await onPick(top.value);
-}
+  if (keyName(keys) !== 'Enter' || !top || top.disabled || (highlighted?.isConnected && highlighted.hasAttribute('data-highlighted'))) return undefined;
+  return () => onPick(top.value);
+});
 
 async function onPick(value: unknown) {
   if (typeof value !== 'string' || !value) return;
@@ -72,8 +74,6 @@ defineExpose({ pick: onPick });
         :placeholder="placeholder"
         auto-focus
         :aria-label="label"
-        @keydown.escape.prevent.stop="emit('escape')"
-        @keydown.enter="onEnter"
       />
     </div>
     <ComboboxContent class="pk-content" :dismissable="false">

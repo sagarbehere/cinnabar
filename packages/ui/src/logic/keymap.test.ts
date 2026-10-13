@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { effectScope, nextTick, ref } from 'vue';
-import { createKeyScopes, holdScope, keepsKeys, keyString, type KeyLayer, type KeyPress, type KeyScope } from './keymap';
+import { createKeyScopes, holdScope, keepsKeys, keyName, keyString, type KeyLayer, type KeyPress, type KeyScope } from './keymap';
 
 const press = (key: string, mods: Partial<KeyPress> = {}): KeyPress => ({ key, code: '', metaKey: false, ctrlKey: false, shiftKey: false, altKey: false, ...mods });
 
@@ -26,6 +26,10 @@ describe('[CMD-07] the registry’s notation of a key press', () => {
   it('⌥ with a letter reads the physical key (macOS changes the character)', () => {
     expect(keyString(press('˜', { altKey: true, code: 'KeyN' }), 'mac')).toBe('Alt+N');
     expect(keyString(press('ArrowUp', { altKey: true, code: 'ArrowUp' }), 'mac')).toBe('Alt+ArrowUp');
+  });
+
+  it('keyName drops the modifiers', () => {
+    expect(['Shift+Enter', 'Enter', 'Mod++', 'Shift+Mod+Z', '?'].map(keyName)).toEqual(['Enter', 'Enter', '+', 'Z', '?']);
   });
 });
 
@@ -78,6 +82,18 @@ describe('[CMD-28] one dispatcher over a stack of scopes (ADR 102)', () => {
     scopes.push(scope('entry', ['N'], ran, { inFields: true }));
     expect(scopes.dispatch('N', { inField: true })).toBe('ran');
     expect(ran).toEqual(['screen:Escape', 'entry:N']);
+  });
+
+  it('[UI-70] a handler that returns false does its part and passes the key on', () => {
+    const ran: string[] = [];
+    const scopes = createKeyScopes();
+    scopes.push(scope('entry', ['Enter'], ran));
+    scopes.push({ layer: 'entry-field', inFields: true, run: (k) => (k === 'Enter' ? () => (ran.push('tint closed'), false) : undefined) });
+    expect(scopes.dispatch('Enter', { inField: true })).toBe('none'); // nobody used it up
+    expect(ran).toEqual(['tint closed']); // the entry scope doesn't take keys typed in a field
+    scopes.push(scope('row-editor', ['Enter'], ran, { inFields: true }));
+    scopes.dispatch('Enter', { inField: true });
+    expect(ran).toEqual(['tint closed', 'tint closed', 'row-editor:Enter']);
   });
 
   it('a scope taken off the stack sees nothing more', () => {

@@ -5,6 +5,7 @@ import { FLAG_FIELDS, type DateField, type FlagField } from '@cinnabar/filter';
 import { ref, watch } from 'vue';
 import { paneText } from '../logic/fields';
 import { formatPaneDate } from '../logic/format';
+import { useEnterKey } from '../logic/keymap';
 import Checkbox from './Checkbox.vue';
 import CommandButton from './CommandButton.vue';
 import FieldRow from './FieldRow.vue';
@@ -48,6 +49,8 @@ const notes = ref('');
  * task it is typed for, with its text when typing began, so the text is saved to that task.
  */
 const typing = ref<{ field: 'title' | 'notes'; id: string; was: string } | null>(null);
+const titleBox = ref<HTMLTextAreaElement>();
+useEnterKey(() => titleBox.value, () => save()); // the title is one line: Enter saves it
 const typed = (field: 'title' | 'notes') => (field === 'title' ? title.value : notes.value);
 const startTyping = (field: 'title' | 'notes') => (typing.value = { field, id: props.task.id, was: typed(field) });
 /** Saves what was typed, if it changed, to the task it was typed for. */
@@ -88,11 +91,11 @@ const when = (d: string | null) => (d === null ? null : formatPaneDate(d, props.
     <div class="head">
       <Checkbox :status="task.status" :label="`Complete ${task.title}`" />
       <textarea
+        ref="titleBox"
         v-model="title"
         class="title"
         rows="1"
         aria-label="Title"
-        @keydown.enter.prevent="save()"
         @focus="startTyping('title')"
         @blur="save(), (typing = null)"
       />
