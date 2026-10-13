@@ -416,6 +416,7 @@ Severity: **structural** = will spread or block Phase 4; **debt**; **minor**.
 - **Tests:**
   - a synced `week_start` change updates the calendar without reopening Settings;
   - an empty `chip_props` shows no chips.
+- **Status:** in part, 2026-10-13. **(a) done** (`6f2a696`, `91fe802`): the week start is read from the schema each refresh loads (`schema.compile.weekStart`), the store's copy and its three reloads gone, no second default; `tests/e2e/date-picker.spec.ts` (a synced change moves an open calendar's first day; fails on the old store). **Left:** (b) tags: measured first (Evolu, Node, 10,000 tasks, 15,000 tag rows, median of 15 with a write before each): `tagUsage` 16.8 ms against `loadSchema`'s 33.1 ms, so one load in *every* refresh would make each refresh about half again as long; the plan is one tag list, loaded by one function and reloaded by the refresh only while something shows tags (the entry row, a tag picker, Settings → Tags), as `reloadScreen` does for Settings; (c) the theme from its host; (d) the view editor's tab, `dirty` and `initial`; (e) `chip_props` the only source of a view's chips ([PROP-13]/[PROP-14]: an empty list shows none).
 
 #### R-12 Sidebar order and built-in view presentation are defined several times
 - **Severity:** debt.
