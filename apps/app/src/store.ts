@@ -413,8 +413,8 @@ export async function createAppStore(o: AppOptions) {
   /** The UI actions a command calls, for its pinned target (ADR 055): none of them reads the live selection. */
   const uiFor = (t: Target, command?: string): UiActions => ({
     openPalette: () => openPicker('palette', t),
-    // [UI-74] the list on screen: the Trash, a Settings list, else the task list
-    moveSelection: (delta, extend) => (state.screen === 'trash' ? moveInTrash(delta) : state.screen === 'settings' ? void settingsCursors[state.settings.section]?.(delta) : moveSelection(delta, extend)),
+    // [UI-74] the list on screen; a Settings list's move is returned, so the queue waits and reports an error
+    moveSelection: (delta, extend) => (state.screen === 'trash' ? moveInTrash(delta) : state.screen === 'settings' ? settingsCursors[state.settings.section]?.(delta) : moveSelection(delta, extend)),
     openDetail: () => {
       state.detailOpen = true;
     },
@@ -1401,7 +1401,7 @@ export async function createAppStore(o: AppOptions) {
   /** [UI-58] [UI-74] The selected view in Settings → Views. */
   const viewCursor = listCursor({ items: () => settingsViews.value.flatMap((g) => g.views.map((v) => v.id)), selected: () => state.settings.selectedViewId, choose: (id) => (state.settings.selectedViewId = id) });
   /** [UI-74] ↑ ↓ in each Settings list. */
-  const settingsCursors: Partial<Record<SettingsSection, (delta: number) => unknown>> = { views: viewCursor.move, tags: moveTag, properties: (delta) => propertyPanel.move(delta) };
+  const settingsCursors: Partial<Record<SettingsSection, (delta: number) => Promise<void>>> = { views: async (d) => void (await viewCursor.move(d)), tags: moveTag, properties: async (d) => void (await propertyPanel.move(d)) };
 
   /** [UI-58] Runs a view command for a view in Settings, as if that view were open. */
   function runOnView(viewId: string, id: string): Promise<void> {

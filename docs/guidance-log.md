@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-13: review F1–F3 of `76150c7` (R-27)
+
+- **Issue:** F1: the store's `moveSelection` sent ↑ ↓ to a Settings list as `void settingsCursors[…]?.(delta)`; the cursors are async (selecting a tag or property loads its panel), so the queue didn't wait for the move and a storage error became an unhandled rejection instead of the queue's report. `arch:check`'s floating-promise rule doesn't see `void`. F2 (note): `SettingsList.vue`'s own `@keydown` is the interim until R-25, which its comment now says. F3 (note): `listCursor` is injected because app modules with unit tests don't import `@cinnabar/ui`; closed, since Q16 places the cursor in `ui/logic` on purpose (which row is selected is screen state, not a domain rule).
+  - **Class:** an async call turned synchronous with `void` where the caller can wait.
+  - **Guidance change:** the dispatcher awaits it. Searched the store's ui port and App.vue: the other `void`s wrap synchronous writes, and App.vue's `moveInList` returns the promise. No rule change: `void` is the sanctioned way to say "not waiting", so the reviewer's checklist item 5 ("is an error swallowed") is where it is caught.
+- **Commit:** this fix.
+
 ## 2026-10-13: R-27, one list cursor (ADR 068 decisions 6–7)
 
 - **Issue:** four things while building it.

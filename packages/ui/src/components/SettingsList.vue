@@ -2,6 +2,8 @@
 // [UI-74] The list of a Settings list and panel (Views, Tags, Properties): while it has focus, ↑ ↓
 // ask to move the selection (`move`, which the app runs as `selection.up`/`selection.down`), and
 // focus follows the selected item (the one marked `aria-current`), so the keys keep working.
+// Its own @keydown is the interim the owner chose until R-25's keyboard scopes (ADR 068, "Clarified
+// when built"): one handler for the three lists, where there were copies.
 import { nextTick, ref, watch } from 'vue';
 
 const props = defineProps<{ label: string; selected: string | null }>();
