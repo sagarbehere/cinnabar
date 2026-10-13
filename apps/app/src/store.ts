@@ -397,8 +397,6 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- commands
 
-  /** The toast's Undo: hidden at once; it undoes only if the history hasn't moved on by its turn (target pinned at the click). */
-
   const toastWords = () => toastWordsFor(state.today, schema.value);
   /** What a command's events show: its toast, and the file for an export ([EXP-01]). */
   function showEvents(events: readonly CommandEvent[]) {
