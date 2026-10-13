@@ -17,6 +17,14 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-13: R-11 (b), four copies of the tag list, none reloaded by the refresh
+
+- **Issue:** the store loaded the tag names into `state.tags` in three places (the entry row, the row editor, the tag pickers, each on opening) and Settings → Tags kept its own `state.settings.tags`; only the last was reloaded by the refresh. A tag removed or added on another device stayed (or stayed missing) in open completion lists and pickers until they reopened; the tag picker merged the selected tasks' own tags into its list, which papered over a stale copy for those tasks only. The two new tests in `tests/e2e/tags.spec.ts` fail on the old store, and each condition of `showsTags` was removed once to see its case fail.
+  - **Class:** R-11's: data a screen shows, loaded when it opens and then held as a copy the one refresh (ADR 057) doesn't reach. A merge or fallback that patches the copy in one place (the picker's union) is a sign of it.
+  - **Searched the class at once** (every `state.… = await` and `Object.assign` in the store, and every `.then(… state.…)`): the same shape holds for the palette's and Move to…'s task and view lists (`state.pickerTasks`, `state.pickerViews`, loaded in `openPicker`), Settings → Properties' usage and type-change preview (loaded on selecting, and after a property command by an explicit `after` reload, which ADR 057 says goes), and the view editor's live preview (recomputed only when the draft changes). None is reloaded by a synced change while open. They are the next unit, R-11 (b2): each becomes a step of `reloadScreen()` while it is shown, with a synced-change test each.
+  - **Guidance change:** `docs/architecture.md` §1 "Refreshing" names the one tag list, its loader and `showsTags`. Habit: when the store holds something core loaded, ask "what reloads this when another device changes it while it's open?"; if the answer isn't `refresh` or `reloadScreen`, it is a copy.
+- **Commit:** this unit's commit (R-11 b).
+
 ## 2026-10-13: R-11 (a), the week start had a copy that synced changes didn't reach
 
 - **Issue:** the store kept `state.settings.weekStart`, reloaded only when Settings or a date picker opened, while the schema read the setting on every refresh. A week start changed on another device left an open calendar, the entry row's "next week" and Help's examples on the old day until one of those opened; the new test (an open picker, a synced change) fails on the old store.

@@ -247,7 +247,7 @@ async function rename(id: string, edit: RowEdit) {
       @restore-builtins="store.viewActions.restore()"
       :selected-view-id="store.state.settings.selectedViewId"
       @view-select="(id) => store!.selectSettingsView(id)"
-      :tags="store.state.settings.tags"
+      :tags="store.state.tags"
       :selected-tag="store.state.settings.selectedTag"
       :tag-views="store.state.settings.tagViews"
       :tag-error="store.state.settings.tagError"

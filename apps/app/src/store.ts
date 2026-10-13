@@ -4,7 +4,7 @@ import {
   allProperties, APP_DISPLAY_NAME, formatValue, newPropertyNames, parseValue,
   blankTaskRow, builtinViewId, listTrash, type TrashItem, CoreError, createContext, createDefaultRegistry, displayOutline, dropPreview, dropRuleProblems, dropRuleSamples, startAccount, repairToast, type MaintenanceReport, matchingIds, newTaskRules, paletteTasks, viewCounts, entryPlacement, type EntryPlace, destinationsOf as taskDestinations, type Destination,
   addedToText, branchStatusText, deleteTasksTitle, destinationText, dropPreviewText, quickFilterNote, taskCountText, formatKeys, isDropTarget, toastFor, loadSchema, loadSidebarGroups, loadViews, maintenance, moveToTargets, previewTypeChange, propertyUsage, queryTasks, readQuickFilter, shortcutSheet,
-  tagUsage, UndoStack, viewBranch, viewNeedsRepair, viewProblems,
+  UndoStack, viewBranch, viewNeedsRepair, viewProblems,
   type TagUsage, type QuickValues, type RowEdit, localIsoDate, renameDevice, parseDateInput, ownValues, updatedByText, namesUnknownOption,
   type Clock, type CommandContext, type CommandEvent, type Outline, type OutlineItem, type PropertyDef, type Schema, type UiActions,
   type View, type ViewInput, groupFieldOf, groupingOf, jumpNumber, SAVED_VIEWS, sidebarOrder, viewPlaceText, viewSections,
@@ -21,7 +21,7 @@ import {
 } from '@cinnabar/ui';
 import { computed, reactive, shallowRef, watch } from 'vue';
 import { trackChanges } from './changes';
-import { tagSettings } from './tag-settings';
+import { showsTags, tagList } from './tag-list';
 import { watchToday } from './today';
 import { exposeQueueHold } from './dev';
 import { dragOver, dragView as drawDrag, endDrag, startDrag, type DragDeps, type DragPoint, type DragState } from './drag';
@@ -100,7 +100,8 @@ export async function createAppStore(o: AppOptions) {
     picker: null as { kind: PickerKind; key?: string; target: Target; command?: string } | null,
     pickerTasks: [] as { id: string; title: string }[],
     pickerViews: [] as View[],
-    tags: [] as string[],
+    /** R-11 The one tag list (`tag-list.ts`). */
+    tags: [] as TagUsage[],
     toast: null as ToastState | null,
     collapsed: new Set<string>((await o.localState.get<string[]>('collapsed')) ?? []),
     lingering: new Map<string, Linger>(),
@@ -131,8 +132,8 @@ export async function createAppStore(o: AppOptions) {
     settings: {
       section: 'general' as SettingsSection, selectedViewId: null as string | null, selectedKey: null as string | null, usage: null as PropertyUsageInfo | null,
       preview: null as TypePreview | null, keyError: null as string | null, keyConfirm: null as { key: string; newKey: string; text: string } | null, theme: (o.theme?.preference ?? 'system') as ThemePreference,
-      /** [UI-65] Settings → Tags: every tag, the selected one, the views that mention it, a rename error. */
-      tags: [] as TagUsage[], selectedTag: null as string | null, tagViews: [] as string[], tagError: null as string | null,
+      /** [UI-65] Settings → Tags (its list is `state.tags`): the selected tag, the views that mention it, a rename error. */
+      selectedTag: null as string | null, tagViews: [] as string[], tagError: null as string | null,
       /** [UI-22] [CMD-48] This device's name, why a typed one wasn't kept, and a request to focus its field (rises with each; 0 for none). */
       device: o.device, deviceError: null as string | null, deviceFocus: 0,
     },
@@ -225,9 +226,9 @@ export async function createAppStore(o: AppOptions) {
 
   /** ADR 057: what the open screen shows beyond the list, as a step of the one refresh. */
   async function reloadScreen() {
-    if (state.screen !== 'settings') return;
-    if (state.settings.section === 'tags') await loadTags(); // [UI-65]
+    if (showsTags(state)) await loadTags(); // R-11
   }
+  const tagNames = computed(() => state.tags.map((u) => u.tag));
 
   let refreshing: Promise<void> | null = null;
   let again = false;
@@ -431,12 +432,12 @@ export async function createAppStore(o: AppOptions) {
     },
     setExpanded: (expanded) => setExpanded(t.active, expanded),
     // [UI-69] The row editor, with the task's own fields as tints ([UI-70]).
-    startRename: () => {
+    startRename: async () => {
       const id = t.selection[0] ?? null;
       const row = id ? state.rows.get(id) : undefined;
       state.editOwn = row && schema.value ? rowOwn(row, schema.value, state.today) : undefined;
       state.editingId = id;
-      void tagUsage(core).then((u) => (state.tags = u.map((x) => x.tag))); // [CMD-43] for completing `#`
+      await loadTags(); // [CMD-43] for completing `#`
     },
     // P (priority) arrives with a fixed property: go straight to its values.
     openPicker: (kind, key) => (kind === 'property' && key ? openPicker('property-value', t, { key, command }) : openPicker(kind, t, { command })),
@@ -627,9 +628,7 @@ export async function createAppStore(o: AppOptions) {
   const placeFor = (parent: string | null, manual: EntryPlace): EntryPlace => (view.value ? entryPlacement(view.value, parent, manual) : manual);
   const parentOf = (id: string) => (state.rows.get(id)?.parent_id as string | null | undefined) ?? null;
 
-  function startEntry(kind: 'task' | 'below' | 'subtask', selection: readonly string[]) {
-    // [CMD-43] Existing tags, for completing `#` in the entry row.
-    void tagUsage(core).then((u) => (state.tags = u.map((x) => x.tag)));
+  async function startEntry(kind: 'task' | 'below' | 'subtask', selection: readonly string[]) {
     const one = selection.length === 1 ? (selection[0] as string) : null;
     if (kind === 'subtask' && one) {
       expand(one);
@@ -638,10 +637,11 @@ export async function createAppStore(o: AppOptions) {
       const parent = parentOf(one);
       state.entry = { parent, place: placeFor(parent, { after: one }), fallback: null };
     } else state.entry = { parent: null, place: placeFor(null, 'last'), fallback: null };
+    await loadTags(); // [CMD-43] the existing tags, for completing `#`
   }
 
   /** [CMD-36] What the entry row's quick entry needs. */
-  const quickEntry = computed(() => ({ properties: schema.value?.properties ?? [], tags: state.tags, today: state.today, weekStart: weekStartNow.value }));
+  const quickEntry = computed(() => ({ properties: schema.value?.properties ?? [], tags: tagNames.value, today: state.today, weekStart: weekStartNow.value }));
 
   /** Where the entry row is drawn: after which row, and at what indent. */
   const entryRow = computed(() => {
@@ -856,7 +856,7 @@ export async function createAppStore(o: AppOptions) {
       state.pickerTasks = targets.tasks;
       state.pickerViews = targets.views;
     } else if (kind === 'tags' || kind === 'show-tag') {
-      state.tags = (await tagUsage(core)).map((u) => u.tag); // the tags of tasks outside the Trash
+      await loadTags(); // [CMD-34] [CMD-35]
     }
     state.picker = { kind, target, ...(how.key ? { key: how.key } : {}), ...(how.command ? { command: how.command } : {}) };
   }
@@ -927,13 +927,11 @@ export async function createAppStore(o: AppOptions) {
         };
       case 'tags': {
         const current = sharedValues(picked, (r) => (r.tags as string[] | undefined) ?? []);
-        const any = new Set(picked.flatMap((r) => (r.tags as string[] | undefined) ?? []));
-        const tags = [...new Set([...state.tags, ...any])];
         // [CMD-34] Existing tags first, best match first; several words at once.
-        return { title: 'Tags', placeholder: 'Add or remove tags: work, home…', multi: true, items: [], search: (q: string) => tagPickerItems(q, tags, current) };
+        return { title: 'Tags', placeholder: 'Add or remove tags: work, home…', multi: true, items: [], search: (q: string) => tagPickerItems(q, tagNames.value, current) };
       }
       case 'show-tag': // [CMD-35]
-        return { title: 'Show tag…', placeholder: 'Tag', items: state.tags.map((t) => ({ value: t, label: `#${t}` })) };
+        return { title: 'Show tag…', placeholder: 'Tag', items: tagNames.value.map((t) => ({ value: t, label: `#${t}` })) };
       case 'move':
         return {
           title: 'Move to…', placeholder: 'A task to nest under, or a view',
@@ -1351,7 +1349,7 @@ export async function createAppStore(o: AppOptions) {
   }
 
   /** [UI-65] Settings → Tags. */
-  const { load: loadTags, actions: tagActions } = tagSettings({ core, settings: state.settings, post, run, runThen });
+  const { load: loadTags, actions: tagActions } = tagList({ core, state, post, run, runThen });
 
   async function settingsSection(section: SettingsSection) {
     await openSettings(section);

@@ -7,20 +7,21 @@ import type { StoredTask } from '../../../apps/app/src/dev';
  * the sync layer makes), which refreshes the view while the user may be in the middle of something.
  * By default another device edits the notes of "Book dentist"; `values` and `title` change what and
  * where, `under` (a title) moves the task under that task, and `property` (a key) edits that property's
- * definition instead of a task, and `setting` (a key) a synced setting's row (one written before). Resolves once the
+ * definition instead of a task, `setting` (a key) a synced setting's row (one written before), and `tag` (a tag) the
+ * one `task_tag` row that holds it (`values: { isDeleted: 1 }` removes that tag from its task). Resolves once the
  * app has refreshed, through the change signal alone (ADR 057). The one place E2E tests write rows (ADR 049).
  */
-export async function syncedChange(page: Page, o: { title?: string; property?: string; setting?: string; under?: string; values?: Record<string, unknown> } = {}) {
-  await page.evaluate(async ({ title, property, setting, under, values }) => {
+export async function syncedChange(page: Page, o: { title?: string; property?: string; setting?: string; tag?: string; under?: string; values?: Record<string, unknown> } = {}) {
+  await page.evaluate(async ({ title, property, setting, tag, under, values }) => {
     type Storage = { query(q: unknown): Promise<{ id: string }[]>; mutate(ops: unknown[]): Promise<void> };
     const todos = (window as unknown as { __cinnabar: { core: { storage: Storage }; idle(): Promise<void> } }).__cinnabar;
     const storage = todos.core.storage;
-    const [table, column, name] = setting ? ['setting', 'key', setting] : property ? ['property_def', 'key', property] : ['task', 'title', title];
+    const [table, column, name] = tag ? ['task_tag', 'tag', tag] : setting ? ['setting', 'key', setting] : property ? ['property_def', 'key', property] : ['task', 'title', title];
     const [row] = await storage.query({ sql: `SELECT id FROM ${table} WHERE ${column} = ?`, params: [name] });
     const [parent] = under === null ? [] : await storage.query({ sql: 'SELECT id FROM task WHERE title = ?', params: [under] });
     await storage.mutate([{ type: 'update', table, id: row!.id, values: parent ? { parent_id: parent.id } : (values ?? { notes: `synced ${Date.now()}` }) }]);
     await todos.idle(); // the refresh the change signal posted (ADR 057), never one started here
-  }, { title: o.title ?? 'Book dentist', property: o.property ?? null, setting: o.setting ?? null, under: o.under ?? null, values: o.values ?? null });
+  }, { title: o.title ?? 'Book dentist', property: o.property ?? null, setting: o.setting ?? null, tag: o.tag ?? null, under: o.under ?? null, values: o.values ?? null });
 }
 
 /** [UI-73] Raises a storage fault as the database would report it, or clears it (`null`): the dev hook in `dev.ts`. */

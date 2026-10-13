@@ -2,7 +2,8 @@
 // tasks, and managed in Settings → Tags.
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
-import { pickerOpen } from './support/entry';
+import { syncedChange } from './support/device';
+import { entryOpen, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { row, taskPane as pane } from './support/rows';
 
@@ -118,6 +119,64 @@ test.describe('showing a tag’s tasks', () => {
     await showsTag(page, 'vps');
     await expect(tagged(page, 'vps')).toHaveCount(2);
     await expect(row(page, PHOTOS)).toHaveCount(0);
+  });
+});
+
+test.describe('tags changed on another device', () => {
+  // R-11: one tag list, reloaded by the refresh while something shows tags (ADR 057).
+  const removed = (page: Page) => syncedChange(page, { tag: 'calls', values: { isDeleted: 1 } }); // its one task loses it elsewhere
+  const back = (page: Page) => syncedChange(page, { tag: 'calls', values: { isDeleted: 0 } });
+  const calls = (page: Page) => page.getByRole('option').filter({ hasText: '#calls' });
+
+  test('[CMD-43] the entry row’s and the row editor’s completion follow a tag removed and brought back elsewhere', async ({ app: page }) => {
+    await page.keyboard.press(`${mod}+N`);
+    const input = await entryOpen(page);
+    await page.keyboard.type('Ring the plumber #ca');
+    await expect(calls(page)).toHaveCount(1);
+    await removed(page);
+    await expect(calls(page)).toHaveCount(0);
+    await expect(input).toHaveValue('Ring the plumber #ca'); // [UI-53] the typing stays
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await expect(input).toHaveCount(0);
+
+    await allTasks(page);
+    await row(page, PHOTOS).click();
+    await page.keyboard.press('Enter'); // [UI-69] the row editor
+    await page.keyboard.press('End');
+    await page.keyboard.type(' #ca');
+    await expect(page.getByRole('listbox')).toBeVisible();
+    await expect(calls(page)).toHaveCount(0);
+    await back(page);
+    await expect(calls(page)).toHaveCount(1);
+  });
+
+  test('[CMD-34] [CMD-35] [UI-65] the tag picker, an open "Show tag…" and Settings → Tags follow a tag removed and brought back elsewhere', async ({ app: page }) => {
+    await allTasks(page);
+    await row(page, PHOTOS).click();
+    await page.keyboard.press('#');
+    await pickerOpen(page, 'Tags');
+    await page.keyboard.type('ca');
+    await expect(calls(page)).toHaveCount(1);
+    await removed(page);
+    await expect(calls(page)).toHaveCount(0);
+    await page.keyboard.press('Escape');
+
+    await page.keyboard.press(`${mod}+k`);
+    await pickerOpen(page, 'Command palette');
+    await page.keyboard.type('show tag');
+    await page.keyboard.press('Enter');
+    await pickerOpen(page, 'Show tag…');
+    await expect(page.getByRole('option').filter({ hasText: '#vps' })).toHaveCount(1);
+    await expect(calls(page)).toHaveCount(0);
+    await back(page);
+    await expect(calls(page)).toHaveCount(1);
+    await page.keyboard.press('Escape');
+
+    await openTags(page);
+    await expect(tagItem(page, 'calls')).toHaveCount(1);
+    await removed(page);
+    await expect(tagItem(page, 'calls')).toHaveCount(0);
   });
 });
 
