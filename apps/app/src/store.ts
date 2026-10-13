@@ -375,8 +375,8 @@ export async function createAppStore(o: AppOptions) {
 
   /** [UI-04] "12 tasks", the sidebar's count, or "3 of 12 tasks" while the quick filter narrows the view ([UI-59]). */
   const countText = computed(() => {
-    const total = state.counts[state.viewId] ?? state.count; // a view that needs repair has no count, and shows nothing ([PROP-18])
-    return state.quick?.applied ? taskCountText(state.count, total) : taskCountText(total);
+    const total = state.counts[state.viewId]; // none for a view that needs repair: its (empty) list's count, no "of" ([PROP-18])
+    return total === undefined ? taskCountText(state.count) : state.quick?.applied ? taskCountText(state.count, total) : taskCountText(total);
   });
 
   const header = computed(() => {
