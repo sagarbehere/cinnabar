@@ -29,6 +29,15 @@ test.describe('quick filter', () => {
     await expect(subtitle(page)).not.toContainText(' of ');
   });
 
+  test('[UI-59] [UI-04] in a view whose count the sidebar doesn’t show, the header still says “N of M tasks” (R-12)', async ({ app: page }) => {
+    await page.keyboard.press(`${mod}+3`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Upcoming');
+    const total = (await subtitle(page).textContent())?.match(/(\d+) tasks?$/)?.[1];
+    expect(Number(total)).toBeGreaterThan(0);
+    await filterBy(page, 'zzzz');
+    await expect(subtitle(page)).toHaveText(new RegExp(` · 0 of ${total} tasks?$`));
+  });
+
   test('[UI-59] plain words search titles; a half-typed filter keeps the last one and says why on hover', async ({ app: page }) => {
     await page.getByRole('button', { name: 'Quick filter' }).click(); // the header's button
     await field(page).fill('INVOICE');

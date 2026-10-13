@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-13: R-12, one sidebar order; every view counted
+
+- **Issue:** the sidebar's order was worked out four times in the store (the sidebar, ⌘1–9 with their tooltips and the palette, [UI-42]'s destinations, Settings → Views) and two of them disagreed: ⌘N counted pinned views by creation, so a view made later in an earlier group got a later number (Q8). And counts were loaded only for the views whose count the sidebar draws, so in Upcoming, Anytime, Someday, Logbook and All tasks the header said "3 tasks" under a quick filter where [UI-04]/[UI-59] say "3 of 11 tasks"; the new test fails on the old code there.
+  - **Class:** a value computed for the reader that first needed it (the sidebar's counts, the sidebar's order), so a later reader either re-derived it its own way or silently did without; R-12's own.
+  - **Guidance change:** `sidebarOrder`/`viewSections` in core are the one layout, with `jumpNumber` and `viewPlaceText` beside them; `viewCounts` counts every view and the sidebar chooses which to draw. Habit: when a component shows part of a value (some counts, some views), compute the whole value for the concept and let the component choose, so the next reader finds it there.
+- **Commit:** this unit's commit (R-12).
+
 ## 2026-10-13: R-09d, the last walks follow tasks_v's rule
 
 - **Issue:** `inheritedValue` (a move to the top level, [TREE-15]) took a yes/no value from inside an unrepaired cycle, where `tasks_v` shows only the task's own, so the move changed what the task showed. The existing test pinned exactly that: "takes its nearest yes/no value" from inside the loop, an expected value read off the code's answer, not off [TREE-15]'s promise ("keeps what it had"). The owner chose to follow `tasks_v` (2026-10-13).

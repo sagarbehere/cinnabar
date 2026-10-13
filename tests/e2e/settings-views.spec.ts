@@ -40,7 +40,7 @@ test.describe('Settings → Views', () => {
     await expect(panel(page).getByRole('heading', { level: 2 })).toHaveText('Send invoice');
     await expect(panel(page)).toContainText('Your view');
     await expect(panel(page)).toContainText('open · under:"Send invoice"');
-    await expect(panel(page)).toContainText('in the “Admin” group');
+    await expect(panel(page)).toContainText(`in the “Admin” group · ${shownKeys('Mod+8')}`); // its group and its ⌘ number ([CMD-45], ADR 068)
     await expect(panel(page).getByText('Reset view')).toHaveCount(0); // only built-in views reset
 
     // ↓ moves the selection; a built-in view shows its ⌘ number and can be reset ([VIEW-02]).

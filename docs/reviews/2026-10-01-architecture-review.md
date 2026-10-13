@@ -440,6 +440,7 @@ Severity: **structural** = will spread or block Phase 4; **debt**; **minor**.
 - **Tests:**
   - a view pinned into an earlier group gets the matching ⌘ number;
   - an E2E test: quick filter in Upcoming shows "N of M tasks".
+- **Status:** done, 2026-10-13 (ADR 068 decisions 1 and 2, [CMD-45] added, [UI-58] worded). Checked first for anything visible beyond the spec: icons from `view.icon` change nothing for any view the app makes (the seeds hold the same icons as `BUILTIN_STYLE` did; the app's own views hold none or `project`); counting every view changes no sidebar (it still shows the counted built-ins' and your views' counts, [VIEW-15]) and gives the header its "N of M" in the other built-ins, as [UI-04]/[UI-59] already say; so no new ADR. `sidebarOrder`/`viewSections`/`jumpNumber`/`viewPlaceText` in `packages/core/src/sidebar-order.ts` replace the store's four orderings and its three "Saved views" literals; `viewIcon` and the built-in tones moved to `apps/app/src/view-style.ts`; `viewCounts` counts every view, and the header's count is the sidebar's. Tests: `sidebar-order.test.ts`, `view-style.test.ts`, `tests/e2e/sidebar-order.spec.ts` (⌘8, ⌘9 and their tooltips), `quick-filter.spec.ts` ("0 of M tasks" in Upcoming), `settings-views.spec.ts` ("in the “Admin” group · ⌘8").
 
 #### R-13 User-visible strings, plurals and toast text are built in 15+ places across three layers
 - **Severity:** debt.

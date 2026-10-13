@@ -49,6 +49,7 @@ export * from './operations/trash';
 export * from './operations/import';
 export * from './drop-rules';
 export * from './view-counts';
+export * from './sidebar-order';
 export * from './placement';
 export * from './destinations';
 export { groupFieldOf, groupingOf, type GroupBy, type StoredGroupBy } from './grouping';

@@ -7,7 +7,7 @@ import {
   tagUsage, UndoStack, viewBranch, viewNeedsRepair, viewProblems, weekStart,
   type TagUsage, type QuickValues, type RowEdit, localIsoDate, renameDevice, parseDateInput, ownValues, updatedByText, namesUnknownOption,
   type Clock, type CommandContext, type CommandEvent, type Outline, type OutlineItem, type PropertyDef, type Schema, type UiActions,
-  type View, type ViewInput, groupFieldOf, groupingOf,
+  type View, type ViewInput, groupFieldOf, groupingOf, jumpNumber, SAVED_VIEWS, sidebarOrder, viewPlaceText, viewSections,
 } from '@cinnabar/core';
 import {
   builtinName, DATE_FIELDS, FLAG_FIELDS, formatFilter, INHERITABLE_FIELDS, isDateField, isIsoDate, DEFAULT_WEEK_START, startOfNextWeek, type DateField, type Filter, type FlagField, type TaskRow,
@@ -31,6 +31,7 @@ import { closeInnermost, runsAtItsTurn } from './escape';
 import { commandJob, createRunner, StuckJobError, type CommandJob } from './runner';
 import { onRows, onTrashRow, onView, pinTarget, type Target } from './target';
 import { toastWordsFor } from './toast-words';
+import { BUILTIN_STYLE, viewIcon } from './view-style';
 
 export type PickerKind =
   | 'palette' | DateField | 'tags' | 'move' | 'property' | 'property-value'
@@ -57,17 +58,6 @@ export interface AppOptions {
   lingerMs?: number;
 }
 
-const BUILTIN_STYLE: Record<string, { icon: IconName; tone: string; filled?: boolean; counted: boolean }> = {
-  inbox: { icon: 'inbox', tone: 'acc', counted: true },
-  today: { icon: 'star', tone: 'star', filled: true, counted: true },
-  upcoming: { icon: 'calendar', tone: 'red', counted: false },
-  anytime: { icon: 'layers', tone: 'anytime', counted: false },
-  someday: { icon: 'archive', tone: 'someday', counted: false },
-  logbook: { icon: 'check', tone: 'logbook', counted: false },
-  all: { icon: 'list', tone: 'mute', counted: false }, // [VIEW-15]
-};
-
-
 export async function createAppStore(o: AppOptions) {
   const core = createContext({ storage: o.storage, device: o.device, clock: o.clock });
   const registry = createDefaultRegistry();
@@ -77,7 +67,7 @@ export async function createAppStore(o: AppOptions) {
   const schema = shallowRef<Schema | null>(null);
   const state = reactive({
     views: [] as View[],
-    groups: [] as { id: string; name: string }[],
+    groups: [] as { id: string; name: string; order_key: string }[],
     counts: {} as Record<string, number>,
     viewId: '',
     outline: [] as OutlineItem[],
@@ -159,8 +149,8 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- loading
 
-  /** The sidebar's counts: built-in views only where they show one ([VIEW-15]). */
-  const loadCounts = (views: View[], s: Schema) => viewCounts(core, s, views.filter((v) => !v.is_builtin || BUILTIN_STYLE[builtinKey(v.id) ?? '']?.counted));
+  /** Every view's count: the sidebar shows some ([VIEW-15]), the header any ([UI-04], R-12). */
+  const loadCounts = (views: View[], s: Schema) => viewCounts(core, s, views);
 
   /** [UI-59] What the list shows: the view's filter, narrowed by the quick filter while it's on. */
   const shownFilter = (v: View): Filter => (state.quick?.applied ? { all: [v.filter, state.quick.applied] } : v.filter);
@@ -335,10 +325,12 @@ export async function createAppStore(o: AppOptions) {
     return k ? formatKeys(k.keys, o.platform) : undefined;
   };
 
-  /** [UI-61] A pinned view's ⌘1–9 key (the same order jumpToPinnedView uses). */
+  /** [CMD-45] The views as the sidebar shows them, top to bottom: ⌘1–9 count them. */
+  const sidebarViews = computed(() => sidebarOrder(state.views, state.groups));
+  /** [UI-61] [CMD-45] A view's ⌘1–9 key, as its tooltip, the palette and Settings show it. */
   const jumpKey = (id: string) => {
-    const n = state.views.filter((x) => x.pinned).findIndex((x) => x.id === id) + 1;
-    return n >= 1 && n <= 9 ? keyOf(`view.jump.${n}`) : undefined;
+    const n = jumpNumber(sidebarViews.value, id);
+    return n ? keyOf(`view.jump.${n}`) : undefined;
   };
 
   /** [TREE-11] The answer to "Complete … and its open subtasks?": run the command again with it, or not. */
@@ -364,29 +356,27 @@ export async function createAppStore(o: AppOptions) {
   const sidebar = computed(() => {
     const s = schema.value;
     const repairNote = (v: View) => (s ? viewProblems(s, v)[0] : undefined); // [PROP-12] why it needs repair, if it does
-    const builtin = state.views.filter((v) => v.is_builtin && v.pinned).map((v) => { // [VIEW-16] built-ins can be unpinned too
+    const { builtin, sections } = sidebarViews.value; // [CMD-45] [VIEW-16] pinned views, built-ins included
+    const builtinEntry = (v: View) => {
       const style = BUILTIN_STYLE[builtinKey(v.id) ?? ''];
-      return { id: v.id, name: v.name, icon: style?.icon ?? 'filter', tone: style?.tone, filled: style?.filled, count: style?.counted ? state.counts[v.id] : undefined, keys: jumpKey(v.id), repairNote: repairNote(v) };
-    });
+      return { id: v.id, name: v.name, icon: viewIcon(v.icon), tone: style?.tone, filled: style?.filled, count: style?.counted ? state.counts[v.id] : undefined, keys: jumpKey(v.id), repairNote: repairNote(v) };
+    };
     const entry = (v: View) => {
       const b = s ? viewBranch(s, v) : null; // [VIEW-17]
       return {
-        id: v.id, name: v.name, icon: (v.icon === 'project' ? 'project' : 'filter') as IconName, count: state.counts[v.id],
+        id: v.id, name: v.name, icon: viewIcon(v.icon), count: state.counts[v.id],
         repairNote: repairNote(v),
         ...(b?.state === 'done' || b?.state === 'trash' ? { finished: { state: b.state, text: branchStatusText({ state: b.state, title: b.title }) } } : {}),
         keys: jumpKey(v.id),
       };
     };
-    const user = state.views.filter((v) => !v.is_builtin && v.pinned);
-    const groups = state.groups.map((g) => ({ id: g.id, name: g.name, views: user.filter((v) => v.sidebar_group_id === g.id).map(entry) }));
-    const ungrouped = user.filter((v) => !v.sidebar_group_id || !state.groups.some((g) => g.id === v.sidebar_group_id)).map(entry);
-    return { builtin, groups: [...groups.filter((g) => g.views.length), ...(ungrouped.length ? [{ id: 'saved', name: 'Saved views', views: ungrouped }] : [])] };
+    return { builtin: builtin.map(builtinEntry), groups: sections.map((x) => ({ id: x.group ?? 'saved', name: x.name, views: x.views.map(entry) })) };
   });
 
-  /** [UI-04] "12 tasks", or "3 of 12 tasks" while the quick filter narrows the view ([UI-59]). */
+  /** [UI-04] "12 tasks", the sidebar's count, or "3 of 12 tasks" while the quick filter narrows the view ([UI-59]). */
   const countText = computed(() => {
-    const total = state.counts[state.viewId];
-    return taskCountText(state.count, state.quick?.applied ? total : undefined);
+    const total = state.counts[state.viewId] ?? state.count; // a view that needs repair has no count, and shows nothing ([PROP-18])
+    return state.quick?.applied ? taskCountText(state.count, total) : taskCountText(total);
   });
 
   const header = computed(() => {
@@ -396,7 +386,7 @@ export async function createAppStore(o: AppOptions) {
     const style = v.is_builtin ? BUILTIN_STYLE[builtinKey(v.id) ?? ''] : undefined;
     // [UI-04] The date, then how many tasks the view matches (as in the sidebar).
     const subtitle = `${formatHeaderDate(state.today)} · ${countText.value}`;
-    return { title: v.name, icon: style?.icon ?? ('filter' as IconName), tone: style?.tone, filled: style?.filled, subtitle, summary: filterSummary(v.filter, s.filter, groupingOf(v)) };
+    return { title: v.name, icon: viewIcon(v.icon), tone: style?.tone, filled: style?.filled, subtitle, summary: filterSummary(v.filter, s.filter, groupingOf(v)) };
   });
 
   // ---------------------------------------------------------------- commands
@@ -451,7 +441,7 @@ export async function createAppStore(o: AppOptions) {
     openPicker: (kind, key) => (kind === 'property' && key ? openPicker('property-value', t, { key, command }) : openPicker(kind, t, { command })),
     editFilter: () => openViewEditor(state.viewId, 'text'), // `/`: the filter as text
     jumpToPinnedView: async (n) => {
-      const v = state.views.filter((x) => x.pinned)[n - 1];
+      const v = sidebarViews.value.inOrder[n - 1]; // [CMD-45]
       if (v) await selectView(v.id);
     },
     showShortcuts: () => openHelp('keys'), // [UI-60]
@@ -909,7 +899,7 @@ export async function createAppStore(o: AppOptions) {
       case 'pin-group':
         return {
           title: 'Pin as view', placeholder: 'Sidebar group, or a new group name',
-          items: [...state.groups.map((g) => ({ value: `group:${g.id}`, label: g.name })), { value: 'group:', label: 'No group (Saved views)' }],
+          items: [...state.groups.map((g) => ({ value: `group:${g.id}`, label: g.name })), { value: 'group:', label: `No group (${SAVED_VIEWS})` }],
           extra: (q: string) => (q.trim() && !state.groups.some((g) => g.name.toLowerCase() === q.trim().toLowerCase())
             ? [{ value: `new:${q.trim()}`, label: `New group “${q.trim()}”` }]
             : []),
@@ -1081,9 +1071,7 @@ export async function createAppStore(o: AppOptions) {
   }
 
   function placesOf(s: Schema, ids: readonly string[]): Promise<Map<string, Destination>> {
-    const order = [...sidebar.value.builtin.map((b) => b.id), ...sidebar.value.groups.flatMap((g) => g.views.map((x) => x.id))];
-    const views = order.flatMap((id) => state.views.find((x) => x.id === id) ?? []);
-    return taskDestinations(core, s, ids, { views, from: view.value, narrowed: Boolean(state.quick?.applied) });
+    return taskDestinations(core, s, ids, { views: sidebarViews.value.inOrder, from: view.value, narrowed: Boolean(state.quick?.applied) }); // [UI-42] sidebar order
   }
 
   /** [UI-42] A new task that doesn't match this view stays, marked with where it went. */
@@ -1432,19 +1420,14 @@ export async function createAppStore(o: AppOptions) {
   const settingsViews = computed<SettingsViewGroup[]>(() => {
     const s = schema.value;
     if (!s) return [];
-    const groupName = (v: View) => state.groups.find((g) => g.id === v.sidebar_group_id)?.name ?? 'Saved views';
-    // [UI-58] Where a pinned view sits: its sidebar group, or its ⌘ number for a built-in one.
-    const where = (v: View) => (v.is_builtin ? jumpKey(v.id) : `in the “${groupName(v)}” group`);
-    const row = (v: View): SettingsView => ({
-      id: v.id, name: v.name, summary: filterSummary(v.filter, s.filter, groupingOf(v)), builtin: v.is_builtin, pinned: v.pinned, where: where(v),
+    const { builtin, sections } = viewSections(state.views, state.groups); // laid out as the sidebar is ([CMD-45])
+    // [UI-58] Where a view sits: its sidebar group and ⌘ number, or a built-in one's ⌘ number (ADR 068).
+    const row = (v: View, place: Parameters<typeof viewPlaceText>[0]): SettingsView => ({
+      id: v.id, name: v.name, summary: filterSummary(v.filter, s.filter, groupingOf(v)), builtin: v.is_builtin, pinned: v.pinned, where: viewPlaceText(place, jumpKey(v.id)),
     });
-    const user = state.views.filter((v) => !v.is_builtin);
-    const grouped = state.groups.map((g) => ({ name: g.name, views: user.filter((v) => v.sidebar_group_id === g.id).map(row) }));
-    const ungrouped = user.filter((v) => !v.sidebar_group_id || !state.groups.some((g) => g.id === v.sidebar_group_id)).map(row);
     return [
-      ...grouped.filter((g) => g.views.length),
-      ...(ungrouped.length ? [{ name: 'Saved views', views: ungrouped }] : []),
-      { name: 'Built-in', builtin: true, views: state.views.filter((v) => v.is_builtin).map(row) },
+      ...sections.map((x) => ({ name: x.name, views: x.views.map((v) => row(v, x)) })),
+      { name: 'Built-in', builtin: true, views: builtin.map((v) => row(v, 'builtin')) },
     ];
   });
 

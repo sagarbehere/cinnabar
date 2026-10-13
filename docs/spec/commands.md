@@ -52,7 +52,7 @@ Seed; replaced by the generated `docs/generated/keyboard.md` once the registry e
 | `.` | Set property… |
 | `/` | Edit current view's filter (text mode) |
 | `F` | Quick filter: narrow the view while you type ([UI-59]) |
-| `⌘1…9` | Jump to pinned views |
+| `⌘1…9` | Open the Nth view in the sidebar ([CMD-45]) |
 | `⌘Z / ⇧⌘Z` | Undo / redo |
 | `E` | Mark processed (leave the Inbox) |
 | `?` | Keyboard shortcuts (Help, [UI-60]) |
@@ -60,6 +60,7 @@ Seed; replaced by the generated `docs/generated/keyboard.md` once the registry e
 | `⌫` or `Delete` (in the Trash) | Delete forever ([CMD-32]) |
 
 - **[CMD-07]** The default keymap binds the commands in the table above. On Linux and Windows, `Ctrl` replaces `⌘`.
+- **[CMD-45]** `⌘1`…`⌘9` open the first nine views in the sidebar, counted from the top as it shows them: built-in views, then each sidebar group in order, then Saved views (ADR 068). A view not in the sidebar has no number. Tooltips, the palette ([CMD-31]) and Settings → Views ([UI-58]) show the same number. (phase 3)
 - **[CMD-08]** Indent makes the task the last child of its previous sibling; outdent makes it the next sibling of its parent. Both move the whole subtree. With several tasks selected, they move as one block, in the order the list draws them, and a selected subtask of a selected task moves with it: indent puts each under the nearest task above it at its level that isn't selected (indenting B and C under A gives A with B and C, in that order), and if one of them has no task above it, nothing moves and the reason is shown; outdent puts them after their parent, in order (ADR 081).
 - **[CMD-09]** "Move among siblings" (`⌥↑ ⌥↓`) is only available when the view's sort is `manual` and exactly one task is selected.
 - **[CMD-10]** New task (`N` / `⌘N`) in a view applies that view's add rules ([views.md](views.md)).
