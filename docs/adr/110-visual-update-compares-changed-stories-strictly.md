@@ -34,6 +34,7 @@ None.
 
 - Pattern K's habit (delete a changed component's pictures, then record) is no longer needed for `--update` to rewrite a changed component's stories; a change outside components (a token in `tokens.css`, the reset) is still compared loosely by `--update`, so for those the habit stands (R-32's type scale re-records by deleting).
 - A change under the strict bound is kept as the old picture, as `verify:fast` passes it.
+- The changed components are read against HEAD, so `--update` sees them only before the component change is committed (as `verify:fast` does, which must pass before the commit). Run after that commit, it compares loosely again; then the habit (delete, then record) applies (review note F1 of `8825576`).
 
 ## Revisit if
 
