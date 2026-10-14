@@ -3,6 +3,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { mod } from './support/keys';
+import { queueIdle } from './support/queue';
 import { row } from './support/rows';
 
 const sidebar = (page: Page) => page.getByRole('complementary', { name: 'Views' });
@@ -35,7 +36,7 @@ test.describe('leaving a screen from the sidebar', () => {
     await expect(heading(page)).toHaveText('Upcoming');
   });
 
-  test('[UI-67] an editor with changes asks: Keep editing (or Esc) stays, Discard opens the view', async ({ app: page }) => {
+  test('[UI-67] an editor with changes asks over it: Keep editing (or Esc, or Enter) stays, Discard opens the view; it holds the keys while it asks', async ({ app: page }) => {
     await openEditor(page);
     const text = editor(page).getByRole('textbox', { name: 'Filter text' });
     await text.fill('open & #calls');
@@ -44,6 +45,17 @@ test.describe('leaving a screen from the sidebar', () => {
     await expect(question(page).getByRole('button', { name: 'Keep editing' })).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(question(page)).toHaveCount(0);
+    await expect(text).toHaveValue('open & #calls');
+
+    // ADR 105: the question holds every key while it asks: ⌘⏎ doesn't save behind it; Enter presses the focused answer.
+    await sidebar(page).getByRole('button', { name: /^Upcoming/ }).click();
+    await expect(question(page)).toBeVisible();
+    await page.keyboard.press(`${mod}+Enter`);
+    await queueIdle(page); // a save would be queued: wait before asserting it didn't happen
+    await expect(question(page)).toBeVisible();
+    await page.keyboard.press('Enter'); // Keep editing
+    await expect(question(page)).toHaveCount(0);
+    await expect(editor(page)).toBeVisible();
     await expect(text).toHaveValue('open & #calls');
 
     // Also for a filter that doesn't parse yet.

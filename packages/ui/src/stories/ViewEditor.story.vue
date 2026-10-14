@@ -40,6 +40,7 @@ const editing = session(draft);
 const creating = session({ ...draft, name: 'Deep work', chips: 'default' }); // a new view: the default chips
 const onText = session(draft, 'text');
 const leaving = session(draft);
+const setTheme = (theme: string) => document.documentElement.setAttribute('data-theme', theme);
 const chipOptions = [{ key: 'priority', name: 'Priority', byDefault: true }, { key: 'estimate', name: 'Estimate', byDefault: false }, { key: 'energy', name: 'Energy', byDefault: false }];
 </script>
 
@@ -60,10 +61,11 @@ const chipOptions = [{ key: 'priority', name: 'Priority', byDefault: true }, { k
         <ViewEditor mode="edit" :session="onText" :ctx="compile" :compile="compile" :preview="{ count: 14, rows }" :check="ok" :chip-options="chipOptions" />
       </ThemePair>
     </Variant>
-    <Variant title="a sidebar view clicked with unsaved changes">
-      <ThemePair width="1400px" height="1000px">
+    <!-- [UI-67] The question is a modal over the editor (ADR 105), so one theme, as ConfirmDialog's story draws both. -->
+    <Variant title="a sidebar view clicked with unsaved changes" :setup-app="() => setTheme('light')">
+      <div style="width: 1400px; height: 1000px">
         <ViewEditor mode="edit" :session="leaving" :ctx="compile" :compile="compile" :preview="{ count: 14, rows }" :check="ok" :chip-options="chipOptions" :leaving="draft.name" />
-      </ThemePair>
+      </div>
     </Variant>
   </Story>
 </template>

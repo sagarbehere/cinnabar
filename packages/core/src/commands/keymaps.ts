@@ -73,7 +73,7 @@ export const FIELD_TINT_KEYS = {
 /** [UI-67] ADR 102 decision 7: the view editor. */
 export const VIEW_EDITOR_KEYS = {
   save: { title: 'Save the view', keys: ['Mod+Enter'] },
-  cancel: { title: 'Cancel (keep editing, while it asks)', keys: [ESCAPE], match: 'any' },
+  cancel: { title: 'Cancel', keys: [ESCAPE], match: 'any' },
 } as const satisfies Keymap;
 
 /** [UI-47] A date picker's calendar, with a day focused. */

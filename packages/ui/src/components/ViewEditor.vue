@@ -7,11 +7,12 @@ import { useKeyHint } from '../logic/key-hints';
 import { bindKeys, useFieldKeys } from '../logic/keymap';
 import { discardChangesQuestion, ruleActionLabel, ruleActions, ruleFields, taskCountText, VIEW_EDITOR_KEYS, type DropAction } from '@cinnabar/core';
 import { compileFilter, findField, formatFilter, isSql, type CompileContext, type Op, type SchemaContext } from '@cinnabar/filter';
-import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, ref } from 'vue';
 import { opLabel, opsFor, type BuilderCondition, type BuilderCustom } from '../logic/builder';
 import { fieldLabel, filterFields, groupOption, groupOptions, sortableFields, sqlText, type RuleRow } from '../logic/editor';
 import type { ViewEditorSession } from '../logic/view-editor';
 import ChipChooser from './ChipChooser.vue';
+import ConfirmDialog, { type ConfirmChoice } from './ConfirmDialog.vue';
 import Icon from './Icon.vue';
 
 export type { ViewDraft } from '../logic/view-editor';
@@ -91,19 +92,18 @@ const ruleLabel = (field: string) => RULE_FIELDS.value.find((f) => f.name === fi
 /** [DROP-08] Rules you wrote must work; a view without rules that can't place tasks just isn't a drop target. */
 const blocking = computed(() => s.rules.length > 0 && (props.check?.problems.length ?? 0) > 0);
 const canSave = computed(() => s.draft.name.trim() !== '' && e.validDraft.value !== null && !blocking.value);
-// "Keep editing" takes the focus when the question appears.
-const stayButton = ref<HTMLButtonElement>();
-watch(() => props.leaving, (l) => l != null && void nextTick(() => stayButton.value?.focus()));
+/** [UI-67] The question's one answer besides "Keep editing" (its cancel, which has the focus). */
+const DISCARD: readonly ConfirmChoice[] = [{ value: 'discard', label: 'Discard', danger: true }];
 
 function save() {
   if (canSave.value) emit('save');
 }
 const root = ref<HTMLElement>();
-// The editor's own keys (ADR 102): Mod+Enter saves (decision 7); Esc cancels, or keeps
-// editing while the question is open ([UI-67]).
+// The editor's own keys (ADR 102): Mod+Enter saves (decision 7); Esc cancels. While the [UI-67]
+// question is open, it holds every key (ADR 105).
 useFieldKeys('field', () => root.value, bindKeys(VIEW_EDITOR_KEYS, {
   save: () => save,
-  cancel: () => () => (props.leaving != null ? emit('stay') : emit('cancel')),
+  cancel: () => () => emit('cancel'),
 }));
 onMounted(async () => {
   await nextTick();
@@ -313,15 +313,12 @@ const hint = useKeyHint(); // [UI-61]
       </section>
 
       <div v-if="error" class="err" role="alert">{{ error }}</div>
-      <!-- [UI-67] A view was clicked in the sidebar: ask before dropping the changes. -->
-      <div v-if="leaving != null" class="leaving" role="alertdialog" aria-label="Unsaved changes">
-        <p>{{ discardChangesQuestion(mode === 'new' ? null : leaving) }}</p>
-        <div class="actions">
-          <button ref="stayButton" type="button" class="button" @click="emit('stay')">Keep editing</button>
-          <button type="button" class="button danger" @click="emit('discard')">Discard</button>
-        </div>
-      </div>
-      <div v-else class="actions">
+      <!-- [UI-67] A way out was asked for: ask before dropping the changes, over the editor (ADR 105). -->
+      <ConfirmDialog
+        v-if="leaving != null" title="Unsaved changes" :message="discardChangesQuestion(mode === 'new' ? null : leaving)" cancel-label="Keep editing"
+        :choices="DISCARD" @choose="emit('discard')" @cancel="emit('stay')"
+      />
+      <div class="actions">
         <button type="button" class="button" :title="hint('Cancel', 'keys:Escape')" @click="emit('cancel')">Cancel</button>
         <button type="button" class="button primary" :disabled="!canSave" :title="hint('Save view', 'keys:Mod+Enter')" @click="save">Save view</button>
       </div>
@@ -796,28 +793,5 @@ const hint = useKeyHint(); // [UI-61]
 .button:disabled {
   opacity: 0.5;
   cursor: default;
-}
-
-.button.danger {
-  border-color: var(--red);
-  background: var(--red);
-  color: var(--bg);
-  font-weight: 600;
-}
-
-.leaving {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 16px;
-  border: 1px solid var(--red);
-  border-radius: 10px;
-  background: var(--pane);
-}
-
-.leaving p {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
 }
 </style>

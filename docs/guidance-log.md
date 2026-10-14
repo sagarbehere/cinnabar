@@ -17,6 +17,15 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-14: R-26, the view editor's question over the editor (ADR 105)
+
+- **Issue:** two things while building it.
+  - My new end-to-end check (⌘⏎ while the question asks saves nothing) passed on the old code, and the old run failed later instead. Read before changing anything: the old inline question did let ⌘⏎ save, but the save is queued, so my "the question is still there" read ran before it. Pattern D in a test, the "wait for the queue before asserting that something didn't happen" habit (`queueIdle`, the ADR 060 entry) skipped. With `queueIdle` after ⌘⏎, the test fails on the old code at that line and passes on the new.
+  - The view editor's story drew the question inside `ThemePair`; a modal per copy would overlap in one picture (the R-26 combobox entry's class: a component that takes the focus or the screen, drawn twice). The variant is one theme now, and `ConfirmDialog`'s story draws the question in both.
+  - **Class:** (1) a negative assertion read before queued work ran; (2) known.
+  - **Guidance change:** none to the rules: the habit exists and the fails-before check caught it. Searched the tests this unit touched for other negative reads right after a key (`leave-screen.spec.ts`, `screen-keys.spec.ts`): the others assert the question's appearance, which polls until true.
+- **Commit:** this unit's commit (R-26, ADR 105).
+
 ## 2026-10-14: R-26, one two-step button (ADR 104)
 
 - **Issue:** three things while designing and building it.
