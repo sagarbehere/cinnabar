@@ -8,6 +8,7 @@ import { COMPLETION_KEYS, ESCAPE, FIELD_TINT_KEYS, KEEP_TEXT_KEYS, keyName, pars
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { clearOf, completionAt, quickSummary, type Completion, type CompletionItem, type OwnTint, type RowOwn } from '../logic/quick-entry';
 import { bindKeys, chooseKeys, everyKey, firstOf, useFieldKeys } from '../logic/keymap';
+import { LIST_MAX_HEIGHT, listPlacement } from '../logic/list-placement';
 import QuickEntrySummary from './QuickEntrySummary.vue';
 import QuickEntryText from './QuickEntryText.vue';
 
@@ -157,20 +158,20 @@ watch(active, async (i) => {
   document.getElementById(`${uid}-item-${i}`)?.scrollIntoView({ block: 'nearest' });
 });
 const listEl = ref<HTMLElement | null>(null);
-const listPos = ref({ left: 0, top: 0, maxHeight: 360 });
-/** Under the word being completed; above the row when there's more room there. */
+const listPos = ref({ left: 0, top: 0, maxHeight: LIST_MAX_HEIGHT });
+/** Under the word being completed; above the row when there's more room there (`listPlacement`). */
 watch([completion, scroll], async () => {
   if (!completion.value) return;
   await nextTick();
   const anchor = mirror.value?.querySelector<HTMLElement>('.qe-anchor');
-  const box = input.value?.getBoundingClientRect();
-  if (!anchor || !box) return;
-  const left = Math.max(8, Math.min(anchor.getBoundingClientRect().left, window.innerWidth - 330));
-  const below = window.innerHeight - box.bottom - 12;
-  const above = box.top - 12;
-  const height = Math.min(listEl.value?.scrollHeight ?? 360, 360);
-  if (height <= below || below >= above) listPos.value = { left, top: box.bottom + 4, maxHeight: Math.min(360, below) };
-  else listPos.value = { left, top: box.top - 4 - Math.min(height, above), maxHeight: Math.min(360, above) };
+  const row = input.value?.getBoundingClientRect();
+  if (!anchor || !row) return;
+  listPos.value = listPlacement({
+    anchorLeft: anchor.getBoundingClientRect().left,
+    row,
+    viewport: { width: window.innerWidth, height: window.innerHeight },
+    contentHeight: listEl.value?.scrollHeight,
+  });
 }, { flush: 'post' });
 
 function choose(item: CompletionItem) {

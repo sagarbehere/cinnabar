@@ -17,6 +17,16 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-14: R-26's last item, the completion list's placement as a function (ADR 107, C)
+
+- **Issue:** three things while building it.
+  - ADR 107's context (written last session) said the list stays "12px from the window's top or bottom". Working one case by hand while writing the tests (a list too tall for the room above) gave 8px: the 12 was the 4px gap to the row and an 8px edge margin together. The constants are named by what they do (`LIST_EDGE_MARGIN`, `LIST_ROW_GAP`), and the ADR's sentence is marked where it stands.
+  - With `below >= above` removed from the function, all eight unit tests still passed: my "fits neither way" case had a 360px list in 378px below, so it fitted. Found by breaking each branch once before trusting the tests; the case's data now fits neither way, and each of five breaks fails a test.
+  - The first end-to-end version assumed the ⌘N row sits high in the window; it sits at y≈678 of 900, where the list rightly opens above. Read from the logged boxes before changing anything; the test now asserts the room it relies on (less under the row than the list's height) before the "above" case.
+  - **Class:** (1) a mechanism sentence written by reading constants off the code, not by working a case through it (R-27's class (1) applied to numbers); (2) a test whose data doesn't reach the branch it names; (3) a layout assumption a test didn't assert.
+  - **Guidance change:** none to the rules: the habits exist (break the code on every path; read before guessing) and caught all three. Habit added for (1): when an ADR or comment states a number the code computes, work one case through the code before writing it. Searched for other inline placement arithmetic (`innerWidth`/`innerHeight`, `getBoundingClientRect` in components and the app): the pickers, menus, questions and the chip chooser's popover are placed by Reka; TaskList's and the entry row's tint reads are hit tests. One more placement: App.vue puts the drag callout beside a sidebar view at `box.right + 16, box.top - 6`, inline and untested. It is R-14's class (layout numbers in JS), so it goes with R-14, the next unit.
+- **Commit:** this unit's commit (R-26, ADR 107).
+
 ## 2026-10-14: R-34, one date row and one pane frame (ADR 068 decisions 4–5)
 
 - **Issue:** two things while building it from decisions accepted on 2026-10-01.

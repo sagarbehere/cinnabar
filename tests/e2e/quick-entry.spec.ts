@@ -112,6 +112,39 @@ test('[CMD-43] "#" completes existing tags; picking one keeps the entry open', a
   await expect.poll(async () => (await storedTask(page, 'Ring the plumber'))?.tags).toEqual(['calls']);
 });
 
+test('[UI-68] the list opens under the word being completed, or above the row when there is more room there', async ({ app: page }) => {
+  const box = async (l: ReturnType<Page['locator']>) => {
+    const b = await l.boundingBox();
+    if (!b) throw new Error('not drawn');
+    return b;
+  };
+  const open = async () => {
+    const input = await newTask(page);
+    await page.keyboard.type('Fix the gutter /');
+    await expect(list(page)).toBeVisible();
+    return { row: await box(input), shown: await box(list(page)), word: await box(page.locator('.qe-anchor')) };
+  };
+  const end = async () => {
+    await page.keyboard.press('Escape'); // the list
+    await page.keyboard.press('Escape'); // the entry row
+    await expect(page.locator('.entry-input')).toHaveCount(0);
+  };
+  // The new row sits low in the window: too little room under it for the list, more above
+  const low = await open();
+  const windowHeight = page.viewportSize()?.height;
+  if (!windowHeight) throw new Error('no viewport');
+  expect(windowHeight - (low.row.y + low.row.height)).toBeLessThan(low.shown.height);
+  expect(low.shown.y + low.shown.height).toBeCloseTo(low.row.y - 4, 0); // its foot 4px above the row
+  expect(low.shown.x).toBeCloseTo(low.word.x, 0); // at the word
+  await end();
+  // A taller window: room under the row
+  await page.setViewportSize({ width: 1440, height: Math.round(low.row.y + low.row.height + 400) });
+  const high = await open();
+  expect(high.row.y).toBeCloseTo(low.row.y, 0);
+  expect(high.shown.y).toBeCloseTo(high.row.y + high.row.height + 4, 0); // 4px under the row
+  expect(high.shown.x).toBeCloseTo(high.word.x, 0);
+});
+
 test('[CMD-42] [UI-42] a typed date wins over Today’s rule, and the task is marked with where it went', async ({ app: page }) => {
   await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
   await newTask(page);
