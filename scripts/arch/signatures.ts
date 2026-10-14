@@ -232,7 +232,7 @@ export const SIGNATURES: Signature[] = [
     owner: 'filterLeaves / mapFilterLeaves in packages/filter/src/ast.ts (R-08)',
   },
   { id: 'sql-ident-quote', pattern: /replace\(\/"\/g,\s*'""'\)/, scope: PRODUCT, allowed: ['packages/filter/src/compile.ts'], owner: 'quoteIdent in packages/filter/src/compile.ts (R-08)' },
-  { id: 'literal-property-key', pattern: /['"]priority['"]/, scope: PRODUCT, allowed: [], owner: 'the property bound to P (Q18), found by id, never by a literal key' },
+  { id: 'literal-property-key', pattern: /['"]priority['"]/, scope: PRODUCT, allowed: ['packages/core/src/property-for-p.ts'], owner: 'propertyForP (packages/core/src/property-for-p.ts): the property P sets (Q18), its read-time default the one place a key is named' },
   {
     // [DATA-09] ADR 091: this device's label is read from its LocalState (deviceLabel), the reserved ones are named in app-info.ts;
     // a label written out (quoted, or as a device's value) would sign writes with a name nobody chose.

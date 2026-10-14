@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { createDefaultRegistry, FILTER_HELP, FILTER_HELP_NOTES, shortcutSheet } from '@cinnabar/core';
+import { createDefaultRegistry, FILTER_HELP, FILTER_HELP_NOTES, shortcutSheet, type PropertyDef } from '@cinnabar/core';
 import CreatingTasksHelp from '../components/CreatingTasksHelp.vue';
 import FilterSyntaxHelp from '../components/FilterSyntaxHelp.vue';
 import HelpScreen from '../components/HelpScreen.vue';
 import ShortcutsHelp from '../components/ShortcutsHelp.vue';
 import ThemePair from './ThemePair.vue';
 
-const shortcuts = shortcutSheet(createDefaultRegistry(), 'mac');
+/** The property `P` sets, so the sheet lists `P` (ADR 108). */
+const priority: PropertyDef = { id: 'p', key: 'priority', name: 'Priority', type: 'select', options: [], default_value: null, show_as_chip: true, inherited: false, order_key: 'a' };
+const shortcuts = shortcutSheet(createDefaultRegistry(), 'mac', [priority]);
 </script>
 
 <template>

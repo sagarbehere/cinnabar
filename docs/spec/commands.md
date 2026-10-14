@@ -50,7 +50,7 @@ Seed; replaced by the generated `docs/generated/keyboard.md` once the registry e
 | `D` | Set do date (natural language, chrono-node) |
 | `⇧D` / `⇧L` | Due date / deadline |
 | `#` | Tags |
-| `P` | Priority (or any property marked with a hotkey in its def) |
+| `P` | Set the property `P` sets: by default the live one keyed `priority` (ADR 108). Not offered when there is none: the key does nothing, and the shortcut sheet and hints leave it out |
 | `.` | Set property… |
 | `/` | Edit current view's filter (text mode) |
 | `F` | Quick filter: narrow the view while you type ([UI-59]) |

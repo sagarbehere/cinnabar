@@ -3,16 +3,23 @@ import { createDefaultRegistry } from './defaults';
 import { SCOPED_KEYMAPS } from './keymaps';
 import { formatKeys } from './registry';
 import { SHEET_GROUPS, shortcutSheet } from './shortcut-sheet';
+import { fixtureDefs } from '../testing';
 
 describe('Help → Keyboard shortcuts', () => {
   const registry = createDefaultRegistry();
-  const sheet = shortcutSheet(registry, 'mac');
+  const sheet = shortcutSheet(registry, 'mac', fixtureDefs());
 
   it('[UI-60] groups, in order: the commands’ and every scope’s (ADR 102 decision 6, P4)', () => {
     expect(sheet.map((g) => g.heading)).toEqual([
       'Anywhere', 'Views', 'Moving around', 'Creating', 'Changing tasks', 'Editing a task in its row', 'In the view editor', 'In a date picker',
       'Choosing chips', 'In a list to pick from (pickers, the palette)', 'In a question', 'In a text box (a title, a property, a name)', 'In the Trash',
     ]);
+  });
+
+  it('[UI-60] [CMD-07] leaves P out while no property is there for it (ADR 108)', () => {
+    const keys = (props: Parameters<typeof shortcutSheet>[2]) => shortcutSheet(registry, 'mac', props).flatMap((g) => g.rows.flatMap((r) => r.keys));
+    expect(keys(fixtureDefs())).toContain('P');
+    expect(keys([])).not.toContain('P');
   });
 
   it('[UI-60] lists every key of every command', () => {
@@ -50,7 +57,7 @@ describe('Help → Keyboard shortcuts', () => {
   });
 
   it('[UI-60] keys are written for the platform', () => {
-    const other = shortcutSheet(registry, 'other');
+    const other = shortcutSheet(registry, 'other', fixtureDefs());
     expect(other[0]?.rows[0]).toEqual({ label: 'Command palette / quick find', keys: ['Ctrl+K'] });
     expect(other.find((g) => g.heading === 'In the view editor')?.rows[0]).toEqual({ label: 'Save the view', keys: ['Ctrl+Enter'] });
   });

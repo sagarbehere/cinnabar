@@ -42,8 +42,22 @@ const scopes = createKeyScopes();
 provide(KEY_SCOPES, scopes);
 holdScope(scopes, { layer: 'drag', modal: true, inFields: true, run: bindKeys(DRAG_KEYS, { cancel: () => () => stopDrag(false) }) }, () => !!store.value?.state.drag);
 holdScope(scopes, keepsKeys('question'), () => !!store.value?.state.ask); // [TREE-11]
-holdScope(scopes, keepsKeys('picker'), () => !!store.value?.state.picker);
-holdScope(scopes, keepsKeys('row-editor'), () => !!store.value?.state.editingId); // an inline edit has started, even if its input isn't focused yet
+// A picker holds the keys only while it is drawn; one with nothing to show (its property gone, or
+// none for `P`) closes, so it never holds them unseen (Q18's bug: every key lost until a click).
+holdScope(scopes, keepsKeys('picker'), () => !!store.value?.pickerProps());
+watch(() => !!store.value?.state.picker && !store.value.pickerProps(), (stale) => {
+  if (stale) store.value?.closePicker();
+});
+// An inline edit holds the keys from its start, even before its input has the focus, while its row
+// is drawn; a row that leaves (deleted on another device; WebKit then sends no focusout) ends it.
+const editedRowShown = () => {
+  const id = store.value?.state.editingId;
+  return !!id && !!store.value?.listRows.value.some((r) => r.kind === 'task' && r.id === id);
+};
+holdScope(scopes, keepsKeys('row-editor'), editedRowShown);
+watch(() => !!store.value?.state.editingId && !editedRowShown(), (gone) => {
+  if (gone) store.value?.endRename();
+});
 holdScope(scopes, { layer: 'screen', run: registryKeys((k) => (store.value?.takesKey(k) ? screenKey(store.value, k) : undefined)) }); // [CMD-51]
 
 /** A key the screen takes: queued like every key ([CMD-47]); one that brings the list back gives it the focus. */
@@ -222,7 +236,7 @@ async function rename(id: string, edit: RowEdit) {
       :device-focus="store.state.settings.deviceFocus"
       @device-name="(n) => store!.settingsActions.deviceName(n)"
       @device-name-reset="store.settingsActions.deviceNameReset()"
-      @section="(k) => store!.settingsSection(k)"
+      @section="(k) => store!.openSettings(k)"
       @close="closeScreen"
       @week-start="(d) => store!.settingsActions.weekStart(d)"
       @theme="(theme) => store!.run('settings.setTheme', { theme })"

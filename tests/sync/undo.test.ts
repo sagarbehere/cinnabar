@@ -82,7 +82,7 @@ describe('undo under sync', () => {
     const mac = sync.devices['mac-studio'] as TestCore;
     const phone = sync.devices.iphone as TestCore;
     const registry = createDefaultRegistry();
-    const run = (t: TestCore, undo: UndoStack, id: string, args?: unknown) => registry.run(id, { core: t.ctx, undo, selection: [], editing: false, schema: () => loadSchema(t.ctx) }, args);
+    const run = (t: TestCore, undo: UndoStack, id: string, args?: unknown) => registry.run(id, { core: t.ctx, undo, selection: [], editing: false, properties: [], schema: () => loadSchema(t.ctx) }, args);
     await mac.task({ title: 'Plan trip' });
     const source = await exportData(mac.ctx);
     // The file's tasks are new to the account: their ids are fresh.

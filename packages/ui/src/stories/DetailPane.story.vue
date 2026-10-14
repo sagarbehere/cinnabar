@@ -10,7 +10,7 @@ const task = {
   flags: { inbox: { own: null, effective: false }, someday: { own: null, effective: false } },
 };
 const properties = [
-  { key: 'priority', name: 'Priority', type: 'select', value: 'p1', display: 'P1' },
+  { key: 'priority', name: 'Priority', type: 'select', value: 'p1', display: 'P1', setWithP: true },
   { key: 'energy', name: 'Energy', type: 'select', value: 'high', display: 'High' },
   { key: 'estimate', name: 'Estimate', type: 'duration', value: 60, display: '1h' },
   { key: 'context', name: 'Context', type: 'multi_select', value: ['laptop'], display: 'Laptop' },

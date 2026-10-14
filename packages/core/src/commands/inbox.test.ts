@@ -23,7 +23,7 @@ beforeEach(async () => {
   t = createTestCore();
   await seedNewAccount(t.ctx);
   events = [];
-  ctx = { core: t.ctx, undo: new UndoStack(), selection: [], editing: false, ui, schema: () => loadSchema(t.ctx) };
+  ctx = { core: t.ctx, undo: new UndoStack(), selection: [], editing: false, ui, properties: [], schema: () => loadSchema(t.ctx) };
 });
 
 function parseText(text: string) {

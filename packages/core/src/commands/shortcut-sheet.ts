@@ -4,7 +4,8 @@ import {
   CALENDAR_KEYS, CHIP_KEYS, COMPLETION_KEYS, DEVICE_NAME_KEYS, DRAG_KEYS, ENTRY_ROW_KEYS, FIELD_TINT_KEYS, KEEP_TEXT_KEYS, PICKER_KEYS,
   QUESTION_KEYS, QUICK_FILTER_KEYS, ROW_EDITOR_KEYS, TEXT_BOX_KEYS, TO_FIELDS_KEYS, VIEW_EDITOR_KEYS, type Keymap,
 } from './keymaps';
-import { formatKeys, type AnyCommand, type CommandRegistry } from './registry';
+import type { PropertyDef } from '../query';
+import { formatKeys, hasWhatItNeeds, type AnyCommand, type CommandRegistry } from './registry';
 
 export interface ShortcutRow {
   label: string;
@@ -42,8 +43,8 @@ export const SHEET_GROUPS: readonly (readonly [heading: string, places: readonly
   ['In the Trash', ['trash.restore', 'trash.purge']], // [CMD-32]
 ];
 
-export function shortcutSheet(registry: CommandRegistry, platform: 'mac' | 'other'): ShortcutGroup[] {
-  const withKeys = registry.all().filter((c) => c.keys?.length);
+export function shortcutSheet(registry: CommandRegistry, platform: 'mac' | 'other', properties: readonly PropertyDef[]): ShortcutGroup[] {
+  const withKeys = registry.all().filter((c) => c.keys?.length && hasWhatItNeeds(c, properties)); // ADR 108: `P` only with its property
   const show = (keys: readonly string[]) => keys.map((k) => formatKeys(k, platform));
   const keysOf = (c: AnyCommand | undefined) => show(c?.keys?.map((k) => k.keys) ?? []);
   const named = new Set(SHEET_GROUPS.flatMap(([, places]) => places.filter((p): p is string => typeof p === 'string')));

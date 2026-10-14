@@ -2,7 +2,7 @@
 // context menus are all built from it ([CMD-01], [CMD-03], [CMD-04], ADR 013).
 import type { DateField } from '@cinnabar/filter';
 import type { CoreContext } from '../context';
-import type { Schema } from '../query';
+import type { PropertyDef, Schema } from '../query';
 import type { ExportFile, ImportResult } from '../export';
 import type { View, ViewApplyResult } from '../views';
 import type { UndoStack } from './undo';
@@ -103,6 +103,8 @@ export interface CommandContext {
   /** [UI-74] [CMD-51] `false` when the screen shows no list for ↑ ↓ to move in (Help, the view editor, Settings → General and Data). */
   list?: boolean;
   ui?: UiActions;
+  /** The live properties as the screen last loaded them: what `when` may ask of them (`P`'s property, [CMD-07]). */
+  properties: readonly PropertyDef[];
   /** Loads the current schema (properties, titles); commands call it when they need it. */
   schema(): Promise<Schema>;
 }
@@ -118,6 +120,11 @@ export interface Command<Args = void> {
   keys?: readonly KeyBinding[];
   /** Whether the command is offered and runnable right now. Defaults to always. */
   when?: (ctx: CommandContext) => boolean;
+  /**
+   * The data it acts on exists (ADR 108): without it the command is offered nowhere, not by its key,
+   * the palette, a menu or the shortcut sheet (`P` with no property for it). Defaults to always.
+   */
+  needs?: (properties: readonly PropertyDef[]) => boolean;
   /** [CMD-31] `false` keeps it out of the palette (it needs input, or it's a plain navigation key). */
   palette?: false;
   /**
@@ -141,6 +148,12 @@ export class CommandError extends Error {
   override name = 'CommandError';
 }
 
+/** Whether the data a command acts on exists among these properties (`needs`, ADR 108): the shortcut sheet asks it too. */
+export const hasWhatItNeeds = (c: AnyCommand, properties: readonly PropertyDef[]): boolean => c.needs?.(properties) ?? true;
+
+/** Whether a command is offered right now: its data exists and its `when` holds. */
+const offered = (c: AnyCommand, ctx: CommandContext): boolean => hasWhatItNeeds(c, ctx.properties) && (c.when?.(ctx) ?? true);
+
 export class CommandRegistry {
   private readonly commands = new Map<string, AnyCommand>();
 
@@ -160,7 +173,7 @@ export class CommandRegistry {
 
   /** [CMD-03] What the palette offers right now. */
   available(ctx: CommandContext): AnyCommand[] {
-    return this.all().filter((c) => c.when?.(ctx) ?? true);
+    return this.all().filter((c) => offered(c, ctx));
   }
 
   /** [CMD-31] The commands the palette lists right now. */
@@ -172,7 +185,7 @@ export class CommandRegistry {
   async run<Args>(id: string, ctx: CommandContext, args: Args): Promise<CommandEvent[]> {
     const command = this.commands.get(id);
     if (!command) throw new CommandError(`Unknown command "${id}".`);
-    if (!(command.when?.(ctx) ?? true)) throw new CommandError(`“${command.title}” isn’t available right now.`);
+    if (!offered(command, ctx)) throw new CommandError(`“${command.title}” isn’t available right now.`);
     const events: CommandEvent[] = [];
     await command.run({ ...ctx, notify: (e) => void events.push(e) }, args);
     return events;

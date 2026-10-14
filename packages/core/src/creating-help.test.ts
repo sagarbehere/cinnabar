@@ -89,7 +89,7 @@ describe('Help → Creating tasks', () => {
     await inTx(t.ctx, async (tx) => {
       viewId = await createView(tx, t.ctx, schema, { pinned: true, name: 'Work P1', filter: parsed.filter });
     });
-    const ctx = { core: t.ctx, undo: new UndoStack(), selection: [], editing: false, view: await getView(t.ctx, viewId), schema: () => loadSchema(t.ctx) };
+    const ctx = { core: t.ctx, undo: new UndoStack(), selection: [], editing: false, view: await getView(t.ctx, viewId), properties: [], schema: () => loadSchema(t.ctx) };
     await createDefaultRegistry().run('task.new', ctx, { title: 'Draft the plan' });
     expect(await taskByTitle(t, 'Draft the plan')).toMatchObject({ tags: ['work'], priority: optionId(schema, 'priority', 'P1') });
   });

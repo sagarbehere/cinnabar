@@ -79,7 +79,7 @@ describe('two properties with one key (Q29)', () => {
     const target = createTestCore();
     await make(target, 'number');
     const file = await exportData(source.ctx);
-    await createDefaultRegistry().run('data.import', { core: target.ctx, undo: new UndoStack(), selection: [], editing: false, schema: () => loadSchema(target.ctx) }, { file, mode: 'merge' });
+    await createDefaultRegistry().run('data.import', { core: target.ctx, undo: new UndoStack(), selection: [], editing: false, properties: [], schema: () => loadSchema(target.ctx) }, { file, mode: 'merge' });
     expect((await maintenance(target.ctx)).keys.map((r) => r.key)).toEqual(['priority']);
     expect((await live(target)).map((p) => p.key).sort()).toEqual(['priority', 'priority_2']);
   });

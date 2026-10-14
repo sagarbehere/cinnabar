@@ -5,7 +5,7 @@ import {
   blankTaskRow, builtinViewId, listTrash, type TrashItem, CoreError, createContext, createDefaultRegistry, displayOutline, dropPreview, dropRuleProblems, dropRuleSamples, startAccount, repairToast, type MaintenanceReport, matchingIds, newTaskRules, paletteTasks, viewCounts, entryPlacement, type EntryPlace, destinationsOf as taskDestinations, type Destination,
   addedToText, branchStatusText, deleteTasksTitle, destinationText, dropPreviewText, quickFilterNote, taskCountText, formatKeys, isDropTarget, toastFor, loadSchema, loadSidebarGroups, loadViews, maintenance, moveToTargets, queryTasks, readQuickFilter, shortcutSheet,
   UndoStack, viewBranch, viewNeedsRepair, viewProblems,
-  type TagUsage, type QuickValues, type RowEdit, localIsoDate, renameDevice, parseDateInput, ownValues, updatedByText, namesUnknownOption,
+  type TagUsage, type QuickValues, type RowEdit, localIsoDate, renameDevice, parseDateInput, ownValues, updatedByText, namesUnknownOption, propertyForP,
   type Clock, type CommandContext, type CommandEvent, type Outline, type OutlineItem, type Schema, type UiActions,
   type View, type ViewInput, groupFieldOf, groupingOf, jumpNumber, SAVED_VIEWS, sidebarOrder, viewPlaceText, viewSections,
 } from '@cinnabar/core';
@@ -476,6 +476,7 @@ export async function createAppStore(o: AppOptions) {
       list: state.screen === 'list' || state.screen === 'trash' || (state.screen === 'settings' && settingsCursors[state.settings.section] !== undefined), // [UI-74] [CMD-51]
       ...(t.trash ? { trash: t.trash } : {}), // [CMD-32]
       ui: uiFor(t, command),
+      properties: schema.value?.properties ?? [], // [CMD-07] `P` is offered only for a loaded property
       schema: async () => schema.value ?? loadSchema(core),
     };
   };
@@ -1339,10 +1340,6 @@ export async function createAppStore(o: AppOptions) {
   /** [UI-65] Settings → Tags. */
   const { load: loadTags, move: moveTag, actions: tagActions } = tagList({ core, state, post, run, runThen, listCursor });
 
-  async function settingsSection(section: SettingsSection) {
-    await openSettings(section);
-  }
-
   // ---------------------------------------------------------------- quick filter ([UI-59], ADR 030)
 
   const quick = {
@@ -1443,7 +1440,7 @@ export async function createAppStore(o: AppOptions) {
   );
 
   /** [UI-60] Help → Keyboard shortcuts. */
-  const shortcutGroups = computed(() => shortcutSheet(registry, o.platform));
+  const shortcutGroups = computed(() => shortcutSheet(registry, o.platform, schema.value?.properties ?? []));
 
 
   // ---------------------------------------------------------------- detail pane
@@ -1469,7 +1466,7 @@ export async function createAppStore(o: AppOptions) {
       tags: { mixed: tags.mixed, text: (tags.value as string[] | null)?.length ? (tags.value as string[]).map((t) => `#${t}`).join(' ') : null },
       properties: s.properties.map((p) => {
         const { mixed, value } = same((r) => r[p.key]);
-        return { key: p.key, name: p.name, type: p.type, value, display: formatValue(p, value, 'chip'), unknown: namesUnknownOption(p, value), mixed };
+        return { key: p.key, name: p.name, type: p.type, value, display: formatValue(p, value, 'chip'), unknown: namesUnknownOption(p, value), setWithP: p === propertyForP(s.properties), mixed };
       }),
     };
   });
@@ -1498,7 +1495,7 @@ export async function createAppStore(o: AppOptions) {
         })) as Record<FlagField, { own: boolean | null; effective: boolean; from?: string }>,
       },
       breadcrumb: [...(t.ancestor_ids ?? [])].reverse().map((id) => s.filter.tasks?.titleOf(id) ?? ''),
-      properties: s.properties.map((p) => ({ key: p.key, name: p.name, type: p.type, value: t[p.key], display: formatValue(p, t[p.key], 'chip'), unknown: namesUnknownOption(p, t[p.key]) })),
+      properties: s.properties.map((p) => ({ key: p.key, name: p.name, type: p.type, value: t[p.key], display: formatValue(p, t[p.key], 'chip'), unknown: namesUnknownOption(p, t[p.key]), setWithP: p === propertyForP(s.properties) })),
     };
   });
 
@@ -1507,7 +1504,7 @@ export async function createAppStore(o: AppOptions) {
     state: readonly(state), core, schema, view, listRows, rowData, sidebar, header, detail, registry, undo, run, on, runKey, takesKey: (keys: string) => takesKeyOn(registry, state.screen, keys, () => context(now())), idle, loadRows, select, openRow,
     selectView, saveRowEdit, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews, weekStart: weekStartNow, viewActions, tagActions, quick, countText, bulk, entry, entryRow, quickEntry, onPick, runControl, isEditing, focusMoved: syncLingerTimers, toastHold: toasts.hold, platform: o.platform,
     // R-19: `state` is read-only outside the store; UI state changes through these and commands. The editors' own objects (core's types) come apart from it.
-    cursorShown: (on: boolean) => void (state.showCursor = on), endRename: () => void (state.editingId = null), closePicker: () => void (state.picker = null), editorSession: computed(() => state.editor?.session), editOwn: computed(() => state.editOwn), justShifted, answerAsk, viewNotice, openViewEditor, editorChange, openFromSidebar, editorLeave, saveView, closeScreen, openSettings, openTrash, openHelp, trashRows, trashCommands, trashActions, settingsSection, settingsActions,
+    cursorShown: (on: boolean) => void (state.showCursor = on), endRename: () => void (state.editingId = null), closePicker: () => void (state.picker = null), editorSession: computed(() => state.editor?.session), editOwn: computed(() => state.editOwn), justShifted, answerAsk, viewNotice, openViewEditor, editorChange, openFromSidebar, editorLeave, saveView, closeScreen, openSettings, openTrash, openHelp, trashRows, trashCommands, trashActions, settingsActions,
     themePreference: computed(() => o.theme.preference), // [UI-22] read from its host, never copied (R-11)
     selectedPropertyKey: computed(() => selectedKey(schema.value, state.settings.selectedProperty)),
     // Clicks in Settings' lists are queued (ADR 055): a pending rename's or delete's follow-up can't override them.

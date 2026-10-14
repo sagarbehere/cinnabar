@@ -174,3 +174,10 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
 
   [CMD-08] describes one task. A fix needs order keys chained inside one step, which R-49 (`ordering.ts`) builds.
 - Decided (the owner accepted the proposal): indent puts every selected task under the nearest task above the selection that isn't selected, in their order; outdent puts them after their parent, in their order; a drag keeps their order. It is fixed with R-49, spec first ([CMD-08] for several tasks, [TREE-06] for a drag), with the multi-task tests deferred from ADR 077 unit e4's review (F2).
+
+## OQ-21 What an edit in progress does when another device deletes what it edits
+
+- Status: open (raised 2026-10-14, for the owner)
+- Raised: 2026-10-14, while fixing ADR 108's class (keys held by something not drawn).
+- Notes: [UI-53] says a refresh never discards text being typed or an open picker. When another device deletes the task being edited in its row, or the property whose value picker is open, the row or the picker leaves the screen today, and the text typed is lost; before 2026-10-14 the keys also stayed held, unseen (fixed: the edit ends, the picker closes). The question is only what the screen should do: (a) as now, the row or picker goes with what it edited (the task is in the Trash, Undo-able there); or (b) keep the row and its text, say the task was deleted elsewhere, and let Enter restore it with the new title.
+- Recommendation: (a), since what was edited is gone and the Trash holds it; [UI-53] gets a sentence saying so.

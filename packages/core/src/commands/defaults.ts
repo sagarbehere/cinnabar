@@ -10,7 +10,8 @@ import {
   type Completed, type CreateTask, type CreatedTask, type TaskUpdate,
 } from '../operations/tasks';
 import type { DropPlacement } from '../tasks';
-import { getTask, queryTasks } from '../query';
+import { getTask, queryTasks, type PropertyDef } from '../query';
+import { propertyForP } from '../property-for-p';
 import { quickTaskFields, type QuickValues } from '../quick-entry';
 import type { RowEdit } from '../row-edit';
 import { runImport } from './import';
@@ -33,6 +34,8 @@ const update = (ctx: RunContext, label: string, patch: TaskUpdate) => undoable(c
 
 /** [CMD-09] Sibling reordering only in manually sorted views. */
 const manualSort = (ctx: CommandContext) => hasSelection(ctx) && ctx.view?.sort.kind === 'manual';
+/** [CMD-07] `P` is offered only while a property is there for it (ADR 108). */
+const hasPProperty = (properties: readonly PropertyDef[]) => propertyForP(properties) !== undefined;
 
 /** "Move to…" targets: any task (reparent) or a view that can take drops ([CMD-11], [DROP-07]). */
 export async function moveToTargets(ctx: CommandContext): Promise<{ tasks: { id: string; title: string }[]; views: View[] }> {
@@ -238,15 +241,15 @@ export function createDefaultRegistry(): CommandRegistry {
     },
   });
 
-  for (const [id, title, keys, fixedKey] of [
-    ['task.setPriority', 'Priority', 'P', 'priority'],
+  for (const [id, title, keys, needs] of [
+    ['task.setPriority', 'Priority', 'P', hasPProperty],
     ['task.setProperty', 'Set property…', '.', undefined],
   ] as const) {
     add<{ key?: string; value: unknown } | { key?: string; toggle: string } | undefined>({
-      id, title, keys: [{ keys, when: notEditing }], when: hasSelection,
+      id, title, keys: [{ keys, when: notEditing }], when: hasSelection, ...(needs ? { needs } : {}),
       lingers: true,
       run: async (ctx, args) => {
-        const key = fixedKey ?? args?.key;
+        const key = needs ? propertyForP(ctx.properties)?.key : args?.key;
         // Without a value, the picker: of the property's values when the key is known (a pane's field), else of properties.
         if (args === undefined || key === undefined || !('value' in args || 'toggle' in args)) return ui(ctx).openPicker('property', key);
         const schema = await ctx.schema();

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { CoreError } from '../context';
 import { getTask, loadSchema } from '../query';
 import { SCHEMA } from '@cinnabar/storage';
-import { addMockProperties, childTitles, testCore, liveTasks, optionId, taskByTitle, type TestCore } from '../testing';
+import { addMockProperties, childTitles, propertyDef, testCore, liveTasks, optionId, taskByTitle, type TestCore } from '../testing';
 import { parseFilter, type Filter } from '@cinnabar/filter';
 import { parseQuickEntry } from '../quick-entry';
 import { seedNewAccount, getView, loadViews, viewNeedsRepair, type View } from '../views';
@@ -21,6 +21,8 @@ const byTitle = (a: Record<string, unknown>, b: Record<string, unknown>) => Stri
 
 let t: TestCore;
 let ctx: CommandContext;
+/** A property for `P` (ADR 108): the test core starts with none, as a new install does. */
+const forP = [propertyDef('priority', 'Priority', 'select', ['P1', 'P2'])];
 const registry = createDefaultRegistry();
 const uiCalls: string[] = [];
 const ui: UiActions = {
@@ -55,7 +57,7 @@ beforeEach(async () => {
   t = await testCore();
   await seedNewAccount(t.ctx);
   uiCalls.length = 0;
-  ctx = { core: t.ctx, undo: new UndoStack(), selection: [], editing: false, ui, schema: () => loadSchema(t.ctx) };
+  ctx = { core: t.ctx, undo: new UndoStack(), selection: [], editing: false, ui, properties: [], schema: () => loadSchema(t.ctx) };
 });
 
 const run = (id: string, args?: unknown, over: Partial<CommandContext> = {}) => registry.run(id, { ...ctx, ...over }, args);
@@ -105,7 +107,7 @@ const KEYMAP: [string, string[]][] = [
 describe('registry', () => {
   it('[CMD-01] every keymap action is a registered command, and the palette is built from the registry', () => {
     for (const [id] of KEYMAP) expect(registry.get(id), id).toBeDefined();
-    const everything = { ...ctx, selection: ['x'], view: { sort: { kind: 'manual' } } as View, trash: { selected: 'x' } };
+    const everything = { ...ctx, selection: ['x'], view: { sort: { kind: 'manual' } } as View, trash: { selected: 'x' }, properties: forP };
     expect(registry.available(everything).map((c) => c.id)).toEqual(expect.arrayContaining(KEYMAP.map(([id]) => id).filter((id) => id !== 'edit.undo' && id !== 'edit.redo')));
     expect(registry.get('task.delete')).toBeDefined(); // actions without a default key are still commands
   });
@@ -487,12 +489,24 @@ describe('task commands', () => {
     expect(danger).toEqual(['property.delete', 'tag.delete', 'task.delete', 'trash.purge', 'view.delete']);
   });
 
+  it('[CMD-07] P is offered only while a property is there for it: listed, keyed and run (ADR 108)', async () => {
+    const a = await t.task({ title: 'a' });
+    const on = { ...ctx, selection: [a], properties: forP };
+    const none = { ...on, properties: [] };
+    expect(registry.available(on).map((c) => c.id)).toContain('task.setPriority');
+    expect(registry.commandForKeys('P', on)?.id).toBe('task.setPriority');
+    expect(registry.available(none).map((c) => c.id)).not.toContain('task.setPriority');
+    expect(registry.commandForKeys('P', none)).toBeUndefined(); // the key does nothing, and opens no picker
+    await expect(registry.run('task.setPriority', none, undefined)).rejects.toThrow(/isn’t available/);
+    expect(uiCalls).toEqual([]);
+  });
+
   it('[UI-61] a property field runs its command with the key alone, which opens that property\'s values (ADR 064)', async () => {
     const a = await t.task({ title: 'a' });
     const events = [
       ...(await run('task.setProperty', { key: 'estimate' }, { selection: [a] })),
       ...(await run('task.setProperty', undefined, { selection: [a] })),
-      ...(await run('task.setPriority', undefined, { selection: [a] })),
+      ...(await run('task.setPriority', undefined, { selection: [a], properties: forP })),
     ];
     expect(uiCalls.slice(-3)).toEqual(['picker property estimate', 'picker property', 'picker property priority']);
     expect(events).toEqual([]); // nothing was written

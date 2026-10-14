@@ -14,6 +14,8 @@ export interface PropertyField {
   display: string | null;
   /** [DATA-12] The value names an option removed on another device: shown muted. */
   unknown?: boolean | undefined;
+  /** [CMD-07] The property `P` sets (core's `propertyForP`): its control runs `P`'s command and shows the key. */
+  setWithP?: boolean | undefined;
 }
 
 const props = defineProps<{
@@ -47,10 +49,10 @@ function commit() {
   if (v === undefined) invalid.value = true;
   else emit('set', v);
 }
-// [UI-61] A select, multi-select or date opens its picker; priority has its own command and key (P).
+// [UI-61] A select, multi-select or date opens its picker; the property `P` sets has its own command and key.
 const box = ref<HTMLInputElement>();
 useEnterKey(() => box.value, commit);
-const isPriority = computed(() => props.field.key === 'priority');
+const isPriority = computed(() => props.field.setWithP === true);
 </script>
 
 <template>

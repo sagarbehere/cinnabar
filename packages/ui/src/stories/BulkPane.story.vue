@@ -12,7 +12,7 @@ const dates = [
 ] as const;
 const tags = { text: '#admin', mixed: false };
 const properties = [
-  { key: 'priority', name: 'Priority', type: 'select', value: 'p1', display: 'P1', mixed: false },
+  { key: 'priority', name: 'Priority', type: 'select', value: 'p1', display: 'P1', mixed: false, setWithP: true },
   { key: 'estimate', name: 'Estimate', type: 'duration', value: null, display: null, mixed: true },
 ];
 </script>

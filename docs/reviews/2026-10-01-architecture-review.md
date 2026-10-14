@@ -956,6 +956,7 @@ Severity: **structural** = will spread or block Phase 4; **debt**; **minor**.
   - a cruiser rule that `state/` doesn't touch `document`.
 
 #### R-31 Special cases patched on by literal value
+- **Status:** in part, 2026-10-14 (ADR 108; Q18's decisions 1–4 accepted in the decisions file, the setting's details proposed). **Built:** `propertyForP` (`packages/core/src/property-for-p.ts`) is the one place `priority` is named (the read-time default; signature `literal-property-key` allows only it); `P` isn't offered without it (`needs`, checked by the registry and the shortcut sheet); the pane's field marks it `setWithP`; Q18's bug (an empty picker held every key) fixed at its class in App.vue, which holds a picker's or a row edit's keys only while it is drawn, closing a picker with nothing to show (also a value picker whose property is deleted elsewhere) and ending an edit whose row left (a third way in, WebKit only); the one-use `settingsSection` gone. Already gone before: the toast's hint by label, the `'hermes'` name (R-53). **Left:** ADR 108's setting and "Set with P" switch (decisions 1, 2) and the property's name as the title (4), waiting for the owner.
 - **Severity:** debt.
 - **Evidence:**
   - **`P` is wired to the key `priority`:**

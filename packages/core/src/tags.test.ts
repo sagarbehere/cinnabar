@@ -16,7 +16,7 @@ function commands(t: TestCore) {
   const events: CommandEvent[] = [];
   const undo = new UndoStack();
   const ctx = (selection: string[] = []): CommandContext => ({
-    core: t.ctx, undo, selection, editing: false, schema: () => loadSchema(t.ctx),
+    core: t.ctx, undo, selection, editing: false, properties: [], schema: () => loadSchema(t.ctx),
   });
   const labels = () => events.flatMap((e) => (e.type === 'undoable' ? [e.label] : []));
   const run = async (id: string, args: unknown, selection?: string[]) => events.push(...(await registry.run(id, ctx(selection), args)));
