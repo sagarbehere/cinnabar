@@ -24,7 +24,10 @@ Read this file when a session starts. The reviewer before each push checks that 
   - The end-to-end tests found a task pane four ways (`getByLabel`, `region`, `complementary`, the helper). Moved onto `taskPane`, by the landmark, so a role change shows in one place.
   - **Class:** none new: the class Q12 named (one thing found several ways), fixed with its tests.
   - **Guidance change:** `docs/architecture.md`'s "Side panes" row names `Pane.vue`, `DateFieldRow.vue` and `taskPane`.
-- **Commit:** this unit's commit (R-34).
+- **Issue (review F1–F4 of `22783dc`):** F1, the "from …" note styled twice (DateFieldRow and the detail pane's flags); F2, a doc comment left above the line after the one it described (`text`, removed) and a stale comment; F3, the bulk pane's new look tested only by a macOS-only snapshot; F4 answered ([UI-51] already says dates read as in the detail pane).
+  - **Class:** (F1) R-26's own: the second user of a style left beside the shared one; (F3) a visible rule checked only by a picture.
+  - **Guidance change:** `InheritedFrom.vue`, used by both; `bulk.spec.ts` reads each date row's text, star and colour in both panes and compares them (fails on the pre-R-34 panes; its first version read the bulk pane before the write showed, a race in the test, fixed by waiting for the value). Habit: when a component replaces some uses of a style, grep the file for the others before committing.
+- **Commit:** this unit's commit (R-34). Review fix: the next commit.
 
 ## 2026-10-14: the slowest test hid a data-loss bug: a select with no options (traced `sync-repair.spec.ts:24`)
 

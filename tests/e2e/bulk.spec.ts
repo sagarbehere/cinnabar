@@ -54,6 +54,29 @@ test.describe('the pane for several tasks', () => {
     await expect(field(page, 'Due').getByRole('button')).toHaveAttribute('title', /^Due date \(/);
   });
 
+  test('[UI-05] [UI-51] both panes show dates alike: today with the star, a deadline in its colour (R-34)', async ({ app: page }) => {
+    await selectTwo(page);
+    await page.getByRole('button', { name: '2 selected' }).click();
+    for (const [label, typed] of [['Do date', 'today'], ['Deadline', 'oct 3']] as const) {
+      await field(page, label).getByRole('button').click();
+      await pickerOpen(page, label);
+      await page.keyboard.type(typed);
+      await page.keyboard.press('Enter');
+    }
+    await expect(field(page, 'Deadline')).toContainText('3 Oct'); // read once the writes show
+    // What a date row draws: its text, whether the star shows, the value's colour.
+    const look = (label: string) => field(page, label).getByRole('button').evaluate((b) => {
+      const value = [...b.querySelectorAll('span')].find((s) => /\d|Today/.test(s.textContent ?? ''));
+      return { text: b.textContent?.trim(), star: b.querySelector('svg') !== null, colour: value ? getComputedStyle(value).color : null };
+    });
+    const bulk = [await look('Do date'), await look('Deadline')];
+    await row(page, 'Send invoice').click(); // [UI-55] just that task, once no second click comes; the open pane follows
+    await expect(pane(page)).not.toContainText('2 tasks selected');
+    await expect(field(page, 'Deadline')).toContainText('3 Oct');
+    expect([await look('Do date'), await look('Deadline')]).toEqual(bulk);
+    expect(bulk[0]).toMatchObject({ text: 'Today', star: true });
+  });
+
   test('[UI-51] Space opens it from the keyboard, and Delete removes them all', async ({ app: page }) => {
     await selectTwo(page);
     await page.getByRole('tree').focus();

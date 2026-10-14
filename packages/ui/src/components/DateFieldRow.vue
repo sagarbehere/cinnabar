@@ -10,6 +10,7 @@ import { formatPaneDate } from '../logic/format';
 import CommandButton from './CommandButton.vue';
 import FieldRow from './FieldRow.vue';
 import Icon from './Icon.vue';
+import InheritedFrom from './InheritedFrom.vue';
 
 const props = defineProps<{
   field: DateField;
@@ -34,7 +35,7 @@ const text = computed(() => paneText(props.field));
         <span :class="{ red: field === 'deadline' }">{{ formatPaneDate(value, today) }}</span>
       </template>
       <span v-else class="placeholder">{{ text.empty }}</span>
-      <span v-if="from" class="from">from {{ from }}</span>
+      <InheritedFrom v-if="from" :name="from" />
     </CommandButton>
   </FieldRow>
 </template>
@@ -64,9 +65,4 @@ const text = computed(() => paneText(props.field));
   color: var(--red);
 }
 
-.from {
-  margin-left: 8px;
-  font-size: var(--text-source);
-  color: var(--mute);
-}
 </style>

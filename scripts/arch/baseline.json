@@ -87,7 +87,7 @@
     "packages/ui/src/components/ConfirmDialog.vue": 4,
     "packages/ui/src/components/CreatingTasksHelp.vue": 2,
     "packages/ui/src/components/DatePicker.vue": 5,
-    "packages/ui/src/components/DetailPane.vue": 8,
+    "packages/ui/src/components/DetailPane.vue": 7,
     "packages/ui/src/components/DragOverlay.vue": 8,
     "packages/ui/src/components/EntryField.vue": 6,
     "packages/ui/src/components/FieldRow.vue": 1,

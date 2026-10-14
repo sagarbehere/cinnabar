@@ -27,7 +27,7 @@ defineProps<{ count: number; dates: readonly BulkDate[]; tags: BulkTags; today: 
 const emit = defineEmits<{
   'set-property': [key: string, value: unknown];
 }>();
-// [UI-61] Each control runs the command its tooltip names (ADR 101); a field's opens its picker (ADR 064).
+// [UI-61] Each control runs the command its tooltip names (ADR 101); the tags' opens the tag picker (ADR 064); the dates' are `DateFieldRow`'s.
 </script>
 
 <template>

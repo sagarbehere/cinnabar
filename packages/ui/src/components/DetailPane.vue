@@ -10,6 +10,7 @@ import CommandButton from './CommandButton.vue';
 import DateFieldRow from './DateFieldRow.vue';
 import FieldRow from './FieldRow.vue';
 import Icon from './Icon.vue';
+import InheritedFrom from './InheritedFrom.vue';
 import Pane from './Pane.vue';
 import PropertyEditor, { type PropertyField } from './PropertyEditor.vue';
 
@@ -30,7 +31,6 @@ export interface DetailTask {
 }
 
 const props = defineProps<{ task: DetailTask; breadcrumb: string[]; properties: PropertyField[]; today: string }>();
-/** ADR 068: each date row's words, from the field catalogue. */
 const emit = defineEmits<{
   /** ADR 055: with the id of the task it was typed for, so it is saved there whatever is selected by then. */
   update: [id: string, field: 'title' | 'notes', value: string];
@@ -123,7 +123,7 @@ watch(() => props.task.notes, (n) => {
           <option value="no">No</option>
           <option value="inherit">{{ task.flags[f].from ? `As parent (${task.flags[f].effective ? 'yes' : 'no'})` : 'Not set (no)' }}</option>
         </select>
-        <span v-if="task.flags?.[f].own === null && task.flags[f].from" class="from">from {{ task.flags[f].from }}</span>
+        <InheritedFrom v-if="task.flags?.[f].own === null && task.flags[f].from" :name="task.flags[f].from" />
       </FieldRow>
       <FieldRow label="Tags">
         <!-- [UI-66] Each tag is a link to its tasks; "+" (or "Add tags") opens the tag picker. -->
@@ -154,12 +154,6 @@ watch(() => props.task.notes, (n) => {
 </template>
 
 <style scoped>
-.from {
-  margin-left: 8px;
-  font-size: 12.5px;
-  color: var(--mute);
-}
-
 .flag {
   height: 28px;
   border: 1px solid var(--line);
