@@ -96,7 +96,6 @@ function afterDocComment(lines: readonly string[], i: number): boolean {
   return blanksBetween && !isFileHeader(lines, st.closed.line);
 }
 
-/** Whether the comment ending on line `end` opens the file: nothing but it before line `end`, starting at the first non-blank line. */
 /** `danger-by-hand`: an id compared anywhere, or a `danger` class inside a CommandButton or ConfirmButton tag that opened on this line or up to ten lines above. */
 function dangerByHand(lines: readonly string[], i: number): boolean {
   const line = lines[i] as string;
@@ -105,6 +104,7 @@ function dangerByHand(lines: readonly string[], i: number): boolean {
   return /<(?:CommandButton|ConfirmButton)\b[^<>]*$/.test(before.slice(before.lastIndexOf('<')));
 }
 
+/** Whether the comment ending on line `end` opens the file: nothing but it before line `end`, starting at the first non-blank line. */
 function isFileHeader(lines: readonly string[], end: number): boolean {
   const first = lines.findIndex((l) => l.trim() !== '');
   return first >= 0 && (lines[first] as string).trim().startsWith('/**') && lines.slice(first, end).every((l) => !l.includes('*/'));
@@ -274,7 +274,7 @@ export const SIGNATURES: Signature[] = [
     owner: 'the typographic ’ (or double quotes) in a test name: a straight apostrophe ends the single-quoted name early',
   },
   {
-    id: 'stacked-doc-comment', pattern: /^\s*\/\*\*(?![*/])/, context: afterDocComment, scope: EVERYTHING, allowed: CHECKER, includeTests: true,
+    id: 'stacked-doc-comment', pattern: /^\s*\/\*\*(?![*/])/, context: afterDocComment, scope: EVERYTHING, allowed: [], includeTests: true,
     owner: 'one doc comment per declaration: merge them, or move the code that came between them',
   },
   { id: 'suppression-without-reason', pattern: /(eslint|stylelint)-disable(-next-line|-line)?(?![^\n]*\s--\s+\S)|jscpd:ignore-start(?![^\n]*\s--\s+\S)/, scope: EVERYTHING, allowed: CHECKER, owner: 'a reason after " -- " (docs/architecture.md §7)', includeTests: true },

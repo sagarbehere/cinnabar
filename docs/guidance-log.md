@@ -29,7 +29,10 @@ Read this file when a session starts. The reviewer before each push checks that 
 - **Issue (review F1 of `180436a`):** `danger-by-hand` matched `<CommandButton … danger` on one line, but the scanner reads line by line and long tags spread their attributes over lines, so the usual style escaped it; its test had no such case.
   - **Class:** a line-based guard for a construct that spans lines (R-13b's "a guard narrower than its class", by layout instead of spelling).
   - **Guidance change:** the signature matches the `danger` class and asks a `context` whether it sits inside a CommandButton or ConfirmButton tag opened up to ten lines above; a multi-line test, failing on the old pattern. Searched the other tag-based signatures: `menu-parts` and `key-handler` match a name or an attribute that stands alone on its line. Habit: a signature about a tag's attributes gets a test with the attributes on their own lines.
-- **Commit:** this unit's commit (R-26, ConfirmButton). Review fix: the next commit.
+- **Issue (review 2's F1 of `3f75a9d`):** I inserted `dangerByHand` between `isFileHeader` and its doc comment: the R-16 move 3 entry's slip, the fourth time in this log. `stacked-doc-comment` didn't fire because it allowed the checker's own files (`CHECKER`), which it never needed: its pattern starts a line with `/**`, which neither its regex literal nor the tests' quoted texts do.
+  - **Class:** a guard that exempts its own code without a reason (a guard narrower than its class, by scope).
+  - **Guidance change:** `stacked-doc-comment` allows nothing; `arch:check` passes on `scripts/arch` with it and fails on the misplaced comment (run both ways). Searched the other signatures that allow `CHECKER`: each pattern occurs literally in the checker or its tests (the suppression and exception markers, `git` calls, test names), so they keep it. Habit, again: insert before the doc comment above a declaration, never at its `function` line.
+- **Commit:** this unit's commit (R-26, ConfirmButton). Review fixes: the next two commits.
 
 ## 2026-10-13: ADR 103, a changed component's snapshots compared strictly
 
