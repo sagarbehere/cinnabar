@@ -79,3 +79,15 @@ export function strictStories(repo: string): string[] {
   }
   return storiesRendering(changed, files).map(storyId);
 }
+
+/**
+ * ADR 110: what `npm run visual` adds to Playwright's arguments and environment. With `--update`, the
+ * stories that render a changed component are compared strictly too, so Playwright, which rewrites only
+ * the pictures that fail, rewrites each one a change moved past the strict bound; with the default
+ * comparison it kept them stale (pattern K). `--update-snapshots=all` would rewrite noise as well
+ * (measured: 5 of 97 pictures on an unchanged tree). `changedStories` is asked only when updating.
+ */
+export function visualRun(argv: readonly string[], changedStories: () => string[]): { args: string[]; env: Record<string, string> } {
+  if (!argv.includes('--update')) return { args: [], env: {} };
+  return { args: ['--update-snapshots'], env: { [STRICT_STORIES_ENV]: changedStories().join(',') } };
+}

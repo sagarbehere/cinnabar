@@ -40,7 +40,7 @@ npm run verify (everything below) | npm run verify:fast (before a commit, ADR 04
 npm run arch:check (structural checks vs the ratchet baseline, ADR 046) | npm run arch:ratchet (lower the baseline after a fix) | npm run review:record -- <result.json> (store the review of the unpushed work, ADR 047)
 npm run spec:check | npm run phase:exit | npm run docs:gen | npm run docs:check | npm run gen | npm run bench | npm run schema:snapshot
 macOS app: `cd apps/app && npx tauri build --debug --bundles app` (or `npx tauri dev`).
-Dev-only URL hooks: `?seed=fixture&today=2026-09-27` (fixture data, fixed date), `?seed=large`, `?linger=1500` (shorter leave-the-view countdowns).
+Dev-only URL hooks: `?seed=fixture&today=2026-09-27` (fixture data, fixed date), `?seed=large`, `?linger=1500` (shorter leave-the-view countdowns), `?dblclick=100` (a shorter wait for a second click).
 
 ## Done checklist (put in every summary)
 Architecture: the baseline total and its change (`npm run arch:check`), review findings deferred, guidance-log entries added · Spec IDs touched · tests added/changed · CHANGELOG entry · ADRs · deviations from docs/design · open questions · test report (`npm run test:report`: time and its trend, tests that got slower, escapes, flaky tests, slowest tests; one proposed test improvement when there's a clear one).

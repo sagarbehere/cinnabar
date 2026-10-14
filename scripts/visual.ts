@@ -1,10 +1,13 @@
 /**
  * npm run visual            compare Histoire stories with the committed screenshots
- * npm run visual -- --update  record new screenshots (commit them with a `visual-change:` line)
+ * npm run visual -- --update  record new screenshots (commit them with a `visual-change:` line); the
+ *                             stories that render a changed component are compared strictly, so a
+ *                             change to them is never kept stale (ADR 110)
  *
  * Baselines are per platform and recorded on macOS; on CI (Linux) this is skipped.
  */
 import { execFileSync } from 'node:child_process';
+import { strictStories, visualRun } from './test-impact/strict-snapshots';
 
 if (process.env.CI || process.platform !== 'darwin') {
   console.log('visual: skipped (baselines are recorded on macOS)');
@@ -12,5 +15,6 @@ if (process.env.CI || process.platform !== 'darwin') {
 }
 // Always rebuild: a stale build would compare old stories and pass.
 execFileSync('npm', ['run', 'story:build', '-w', '@cinnabar/ui'], { stdio: 'inherit' });
-const args = ['playwright', 'test', '-c', 'playwright.visual.config.ts', ...(process.argv.includes('--update') ? ['--update-snapshots'] : [])];
-execFileSync('npx', args, { stdio: 'inherit' });
+const run = visualRun(process.argv, () => strictStories(process.cwd()));
+for (const [name, stories] of Object.entries(run.env)) console.log(`visual: compared strictly (${name}): ${stories || 'none, no component changed'}`);
+execFileSync('npx', ['playwright', 'test', '--config', 'playwright.visual.config.ts', ...run.args], { stdio: 'inherit', env: { ...process.env, ...run.env } });

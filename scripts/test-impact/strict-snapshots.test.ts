@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { git } from '../lib/git';
-import { changedComponents, storiesRendering, storyId, strictStories, vueImports } from './strict-snapshots';
+import { changedComponents, STRICT_STORIES_ENV, storiesRendering, storyId, strictStories, visualRun, vueImports } from './strict-snapshots';
 
 const C = 'packages/ui/src/components';
 const S = 'packages/ui/src/stories';
@@ -65,5 +65,20 @@ describe('ADR 103: the stories compared strictly', () => {
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
+  });
+
+  it('ADR 110: `--update` compares the changed components’ stories strictly, so a change past the bound is rewritten; without it nothing is added', () => {
+    const asked: string[] = [];
+    const stories = () => {
+      asked.push('asked');
+      return ['src-stories-switch-story-vue', 'src-stories-settingsscreen-story-vue'];
+    };
+    expect(visualRun([], stories)).toEqual({ args: [], env: {} });
+    expect(asked).toEqual([]);
+    expect(visualRun(['--update'], stories)).toEqual({
+      args: ['--update-snapshots'],
+      env: { [STRICT_STORIES_ENV]: 'src-stories-switch-story-vue,src-stories-settingsscreen-story-vue' },
+    });
+    expect(visualRun(['--update'], () => [])).toEqual({ args: ['--update-snapshots'], env: { [STRICT_STORIES_ENV]: '' } });
   });
 });
