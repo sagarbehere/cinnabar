@@ -34,8 +34,11 @@ const update = (ctx: RunContext, label: string, patch: TaskUpdate) => undoable(c
 
 /** [CMD-09] Sibling reordering only in manually sorted views. */
 const manualSort = (ctx: CommandContext) => hasSelection(ctx) && ctx.view?.sort.kind === 'manual';
-/** [CMD-07] `P` is offered only while a property is there for it (ADR 108). */
+/** [CMD-07] `P` is offered only while a property is there for it, and sets that one (ADR 108). */
 const hasPProperty = (properties: readonly PropertyDef[]) => propertyForP(properties) !== undefined;
+const keyForP = (ctx: CommandContext) => propertyForP(ctx.properties)?.key;
+/** `.` sets the property its args name (a pane's field), or asks which. */
+const keyFromArgs = (_ctx: CommandContext, args?: { key?: string }) => args?.key;
 
 /** "Move to…" targets: any task (reparent) or a view that can take drops ([CMD-11], [DROP-07]). */
 export async function moveToTargets(ctx: CommandContext): Promise<{ tasks: { id: string; title: string }[]; views: View[] }> {
@@ -241,15 +244,15 @@ export function createDefaultRegistry(): CommandRegistry {
     },
   });
 
-  for (const [id, title, keys, needs] of [
-    ['task.setPriority', 'Priority', 'P', hasPProperty],
-    ['task.setProperty', 'Set property…', '.', undefined],
+  for (const [id, title, keys, needs, keyOf] of [
+    ['task.setPriority', 'Priority', 'P', hasPProperty, keyForP],
+    ['task.setProperty', 'Set property…', '.', undefined, keyFromArgs],
   ] as const) {
     add<{ key?: string; value: unknown } | { key?: string; toggle: string } | undefined>({
       id, title, keys: [{ keys, when: notEditing }], when: hasSelection, ...(needs ? { needs } : {}),
       lingers: true,
       run: async (ctx, args) => {
-        const key = needs ? propertyForP(ctx.properties)?.key : args?.key;
+        const key = keyOf(ctx, args);
         // Without a value, the picker: of the property's values when the key is known (a pane's field), else of properties.
         if (args === undefined || key === undefined || !('value' in args || 'toggle' in args)) return ui(ctx).openPicker('property', key);
         const schema = await ctx.schema();

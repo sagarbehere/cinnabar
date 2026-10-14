@@ -144,6 +144,18 @@ export function holdScope(scopes: KeyScopes, scope: ComponentScope, active: () =
   onScopeDispose(() => pop?.());
 }
 
+/**
+ * A modal `scope` held only while what it answers for is drawn (`shown`); one that is `open` but not
+ * drawn (nothing to show, or its row left) is closed, so no key is ever held by something unseen
+ * (ADR 108: a picker with no property for `P`, a row deleted elsewhere while edited).
+ */
+export function holdWhileShown(scopes: KeyScopes, scope: ComponentScope, o: { open: () => boolean; shown: () => boolean; close: () => void }): void {
+  holdScope(scopes, scope, o.shown);
+  watch(() => o.open() && !o.shown(), (stale) => {
+    if (stale) o.close();
+  }, { immediate: true });
+}
+
 /** The app's scopes; a component outside the app (a story) has none, so its keys do nothing there. */
 export const KEY_SCOPES: InjectionKey<KeyScopes> = Symbol('key scopes');
 

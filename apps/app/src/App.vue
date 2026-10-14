@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {
   AppShell, BulkPane, CommandButton, ConfirmDialog, CreatingTasksHelp, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, KEY_OF, DANGER_OF, PickerDialog, PropertySettings, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, TaskList, Toast, ViewEditor, ViewHeader, ViewNotice,
-  bindKeys, browserThemeHost, CALLOUT_OFFSET, createKeyScopes, DOWNLOAD_URL_MS, holdScope, isTextField, keepsKeys, KEY_SCOPES, keyString, registryKeys, RUN_COMMAND, startTheme,
+  bindKeys, browserThemeHost, CALLOUT_OFFSET, createKeyScopes, DOWNLOAD_URL_MS, holdScope, holdWhileShown, isTextField, keepsKeys, KEY_SCOPES, keyString, registryKeys, RUN_COMMAND, startTheme,
 } from '@cinnabar/ui';
 import { BANNER_TEXT, deviceLabel, DRAG_KEYS, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, formatKeys, platformName, type RowEdit } from '@cinnabar/core';
 import { FAULT_LOG } from './fault-log';
@@ -43,21 +43,15 @@ provide(KEY_SCOPES, scopes);
 holdScope(scopes, { layer: 'drag', modal: true, inFields: true, run: bindKeys(DRAG_KEYS, { cancel: () => () => stopDrag(false) }) }, () => !!store.value?.state.drag);
 holdScope(scopes, keepsKeys('question'), () => !!store.value?.state.ask); // [TREE-11]
 // A picker holds the keys only while it is drawn; one with nothing to show (its property gone, or
-// none for `P`) closes, so it never holds them unseen (Q18's bug: every key lost until a click).
-holdScope(scopes, keepsKeys('picker'), () => !!store.value?.pickerProps());
-watch(() => !!store.value?.state.picker && !store.value.pickerProps(), (stale) => {
-  if (stale) store.value?.closePicker();
-});
+// none for `P`) closes, so it never holds them unseen (ADR 108; Q18's bug: every key lost until a click).
+holdWhileShown(scopes, keepsKeys('picker'), { open: () => !!store.value?.state.picker, shown: () => !!store.value?.pickerProps(), close: () => store.value?.closePicker() });
 // An inline edit holds the keys from its start, even before its input has the focus, while its row
 // is drawn; a row that leaves (deleted on another device; WebKit then sends no focusout) ends it.
 const editedRowShown = () => {
   const id = store.value?.state.editingId;
   return !!id && !!store.value?.listRows.value.some((r) => r.kind === 'task' && r.id === id);
 };
-holdScope(scopes, keepsKeys('row-editor'), editedRowShown);
-watch(() => !!store.value?.state.editingId && !editedRowShown(), (gone) => {
-  if (gone) store.value?.endRename();
-});
+holdWhileShown(scopes, keepsKeys('row-editor'), { open: () => !!store.value?.state.editingId, shown: editedRowShown, close: () => store.value?.endRename() });
 holdScope(scopes, { layer: 'screen', run: registryKeys((k) => (store.value?.takesKey(k) ? screenKey(store.value, k) : undefined)) }); // [CMD-51]
 
 /** A key the screen takes: queued like every key ([CMD-47]); one that brings the list back gives it the focus. */

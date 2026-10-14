@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { effectScope, nextTick, ref } from 'vue';
 import { ENTRY_ROW_KEYS } from '@cinnabar/core';
-import { bindKeys, createKeyScopes, everyKey, holdScope, isTextField, keepsKeys, keyString, type DeclaredKeys, type KeyLayer, type KeyPress, type KeyScope } from './keymap';
+import { bindKeys, createKeyScopes, everyKey, holdScope, holdWhileShown, isTextField, keepsKeys, keyString, type DeclaredKeys, type KeyLayer, type KeyPress, type KeyScope } from './keymap';
 
 const press = (key: string, mods: Partial<KeyPress> = {}): KeyPress => ({ key, code: '', metaKey: false, ctrlKey: false, shiftKey: false, altKey: false, ...mods });
 
@@ -180,5 +180,23 @@ describe('[CMD-28] a component’s keys come from a keymap declared in core (ADR
     expect(() => holdScope(createKeyScopes(), { layer: 'field', run: raw }, () => false)).not.toThrow();
     // @ts-expect-error `stop` has no handler
     expect(bindKeys(ENTRY_ROW_KEYS, { finish: none, another: none, indent: none, outdent: none })).toBeTypeOf('function');
+  });
+
+  it('[CMD-28] holdWhileShown holds a modal scope only while it is drawn, and closes one open but not drawn (ADR 108)', async () => {
+    const scopes = createKeyScopes();
+    const ran: string[] = [];
+    scopes.push(scope('screen', ['N'], ran));
+    const open = ref(false);
+    const shown = ref(false);
+    let closed = 0;
+    effectScope().run(() => holdWhileShown(scopes, keepsKeys('picker'), { open: () => open.value, shown: () => shown.value, close: () => { closed++; open.value = false; } }));
+    open.value = true;
+    shown.value = true;
+    expect(scopes.dispatch('N', { inField: false })).toBe('kept'); // drawn: it has the keys
+    shown.value = false; // what it showed is gone
+    expect(scopes.dispatch('N', { inField: false })).toBe('ran'); // the keys go on at once
+    await nextTick();
+    expect(closed).toBe(1);
+    expect(open.value).toBe(false);
   });
 });
