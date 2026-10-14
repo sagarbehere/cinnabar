@@ -177,7 +177,7 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
 
 ## OQ-21 What an edit in progress does when another device deletes what it edits
 
-- Status: open (raised 2026-10-14, for the owner)
+- Status: **resolved (by owner, 2026-10-14, in conversation): (a).** The row or picker goes with what it edited, as before; [UI-53] says so.
 - Raised: 2026-10-14, while fixing ADR 108's class (keys held by something not drawn).
 - Notes: [UI-53] says a refresh never discards text being typed or an open picker. When another device deletes the task being edited in its row, or the property whose value picker is open, the row or the picker leaves the screen today, and the text typed is lost; before 2026-10-14 the keys also stayed held, unseen (fixed: the edit ends, the picker closes). The question is only what the screen should do: (a) as now, the row or picker goes with what it edited (the task is in the Trash, Undo-able there); or (b) keep the row and its text, say the task was deleted elsewhere, and let Enter restore it with the new title.
 - Recommendation: (a), since what was edited is gone and the Trash holds it; [UI-53] gets a sentence saying so.

@@ -2,7 +2,7 @@ import { dayStartIn } from '@cinnabar/core';
 import { formatFilter, type CompileContext } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import type { BuilderCondition } from './builder';
-import { createViewEditor, type ViewDraft } from './view-editor';
+import { createViewEditor, previewItems, type ViewDraft } from './view-editor';
 
 const ctx: CompileContext = {
   properties: [{ id: 'p', key: 'priority', type: 'select', options: ['P1', 'P2'].map((l) => ({ id: `o-${l}`, label: l })) }],
@@ -143,5 +143,13 @@ describe('the view editor’s session (ADR 099)', () => {
     e.removeChip('b');
     expect(e.state.draft.chip_props).toEqual(['d', 'a', 'c']);
     expect(e.hasChanges.value).toBe(true);
+  });
+});
+
+describe('[UI-21] the live preview', () => {
+  it('[UI-21] lists the first 12 matching tasks', () => {
+    const items = Array.from({ length: 15 }, (_, i) => i);
+    expect(previewItems(items)).toEqual(items.slice(0, 12));
+    expect(previewItems([1, 2])).toEqual([1, 2]);
   });
 });

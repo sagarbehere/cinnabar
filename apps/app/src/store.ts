@@ -15,7 +15,7 @@ import {
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
 import {
-  buildRows, changeRow, CLICK_GUARD_MS, SAME_SPOT_PX, PREVIEW_DEBOUNCE_MS, PREVIEW_ROWS, THEME_CHOICES, rowOwn, typedValueItems, type RowOwn, tagPickerItems, LINGER_MS, formatAgo, formatDeletedAt, formatHeaderDate, formatPaneDate, formatShortDate, viewSummary, formatDayDate, rowChips, taskOfKey, followRows, moveCursor, extendRange, reconcile, listCursor, timerNow, QUEUE_WATCHDOG_MS, createToasts, windowTimers, type ToastState,
+  buildRows, changeRow, CLICK_GUARD_MS, SAME_SPOT_PX, PREVIEW_DEBOUNCE_MS, previewItems, THEME_CHOICES, rowOwn, typedValueItems, type RowOwn, tagPickerItems, LINGER_MS, formatAgo, formatDeletedAt, formatHeaderDate, formatPaneDate, formatShortDate, viewSummary, formatDayDate, rowChips, taskOfKey, followRows, moveCursor, extendRange, reconcile, listCursor, timerNow, QUEUE_WATCHDOG_MS, createToasts, windowTimers, type ToastState,
   type EditableProperty, type IconName, type ListRow, type MenuItem, type PickerItem, type PreviewRow, type PropertyUsageInfo, type RowData,
   type EditorTab, type RuleCheck, type RuleRow, type HelpPageKey, type SettingsSection, type SettingsView, type SettingsViewGroup, type ThemePreference, type TypePreview, type ViewDraft, type ViewEditorSession, createViewEditor,
 } from '@cinnabar/ui';
@@ -58,8 +58,11 @@ export interface AppOptions {
   onFault: (fault: StorageFault) => void;
   /** [CMD-28] Whether a text field has the focus (`isTextField`, ADR 102): `editing`, and the countdown's pause ([UI-17]). */
   textFocused: () => boolean;
-  /** How long a task that stops matching stays in place ([UI-17]); LINGER_MS unless a test shortens it. */
-  lingerMs?: number;
+  /**
+   * Waits a test shortens (`devTimings`): how long a task that stops matching stays in place ([UI-17];
+   * else LINGER_MS) and how long a click waits for a second ([UI-55], [UI-69]; else DOUBLE_CLICK_MS).
+   */
+  timings?: { lingerMs?: number; doubleClickMs?: number };
 }
 
 export async function createAppStore(o: AppOptions) {
@@ -1014,7 +1017,7 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- tasks that stop matching ([UI-17], [UI-42])
 
-  const lingerMs = o.lingerMs ?? LINGER_MS; // [UI-17] one definition, in @cinnabar/ui
+  const lingerMs = o.timings?.lingerMs ?? LINGER_MS; // [UI-17] one definition, in @cinnabar/ui
   const countdowns = lingerTimers(state.lingering, { ms: lingerMs, now: timerNow, expired: expireLinger });
   const stopLinger = countdowns.stop;
 
@@ -1209,7 +1212,7 @@ export async function createAppStore(o: AppOptions) {
       void (async () => {
         try {
           const outline = await displayOutline(core, s, d.filter, d.hierarchy_mode, { sort: d.sort });
-          const shown = outline.items.slice(0, PREVIEW_ROWS);
+          const shown = previewItems(outline.items);
           const rows = new Map((await queryTasks(core, s, { ids: shown.map((i) => i.id) })).map((r) => [r.id, r]));
           const chipProps = viewChips(d, s.properties);
           if (run !== previewRun || state.editor !== ed) return;
@@ -1509,7 +1512,7 @@ export async function createAppStore(o: AppOptions) {
     selectedPropertyKey: computed(() => selectedKey(schema.value, state.settings.selectedProperty)),
     // Clicks in Settings' lists are queued (ADR 055): a pending rename's or delete's follow-up can't override them.
     selectSettingsView: (id: string) => post(() => void (state.settings.selectedViewId = id), 'Select a view'),
-    editableProperties, chipOptions, builtinInherited, shortcutGroups, keyOf, dangerOf, lingerMs, dragView,
+    editableProperties, chipOptions, builtinInherited, shortcutGroups, keyOf, dangerOf, lingerMs, doubleClickMs: o.timings?.doubleClickMs, dragView,
     startDrag: (id: string, x: number, y: number) => startDrag(drag, id, x, y),
     dragOver: (x: number, y: number, target: DragPoint) => dragOver(drag, x, y, target),
     endDrag: () => endDrag(drag),

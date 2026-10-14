@@ -17,6 +17,15 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-14: the owner's answers to questions 1, 2, 3 and 5 (R-14's last part, OQ-21)
+
+- **Issue:** two things while building them.
+  - The test that the palette searches past 5,000 tasks first made them one write at a time (`createTaskTx` in one transaction): 5.7 s, over Vitest's 5 s. Measured before changing anything: spreading them under 100 parents didn't help (5.1 s), so the cost was each write's own reads and checks, not placing order keys. An import of the same 5,001 rows takes well under a second (the whole file 371 ms), as ADR 056 found for the end-to-end [UI-29] test. The test fails on the old cap (5,000 found).
+  - A scripted cut of the old test body stopped at an inner `});`, leaving its tail behind; the transform error caught it on the next run, before any commit.
+  - **Class:** (1) a large test dataset built through the slow path (one write at a time); (2) a scripted edit whose end marker occurs inside the text it replaces.
+  - **Guidance change:** (1) habit: a unit test that needs thousands of rows builds them through an import of a generated file (ADR 056's way), so it stays fast on both adapters; (2) none to the rules ("check `git diff` after any scripted edit" is the habit; here the run caught it first): cut by line numbers read from the file, not by a marker that can repeat.
+- **Commit:** this unit's commit.
+
 ## 2026-10-14: R-31's rest, "Set with P" (ADR 108 decisions 1, 2, 4)
 
 - **Issue:** three things while building it.

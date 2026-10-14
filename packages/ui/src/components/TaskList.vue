@@ -37,6 +37,8 @@ const props = defineProps<{
   lingering: ReadonlyMap<string, { destination: string; startedAt: number | null }>;
   /** How long a countdown lasts. */
   lingerMs?: number | undefined;
+  /** [UI-55] [UI-69] How long a click waits for a second; DOUBLE_CLICK_MS unless a test shortens it. */
+  doubleClickMs?: number | undefined;
   /**
    * [UI-31] Don't outline the keyboard cursor's row (after a mouse click, until the next key).
    * Phrased as "hide" because Vue reads an omitted boolean prop as false.
@@ -204,7 +206,7 @@ const onSelect = (key: string, e: MouseEvent) => {
     editTimer = setTimeout(() => {
       editTimer = null;
       emit('edit', key);
-    }, DOUBLE_CLICK_MS);
+    }, props.doubleClickMs ?? DOUBLE_CLICK_MS);
   }
   flushReduce();
   const plain = !e.shiftKey && !e.metaKey && !e.ctrlKey;
@@ -213,7 +215,7 @@ const onSelect = (key: string, e: MouseEvent) => {
     reduceTimer = setTimeout(() => {
       reduceTimer = null;
       emit('select', key, 'replace');
-    }, DOUBLE_CLICK_MS);
+    }, props.doubleClickMs ?? DOUBLE_CLICK_MS);
     return;
   }
   emit('select', key, e.shiftKey ? 'extend' : e.metaKey || e.ctrlKey ? 'toggle' : 'replace');

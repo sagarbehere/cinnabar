@@ -9,7 +9,9 @@ import { fromBuilder, newCondition, toBuilder, type BuilderCondition, type Build
 import { filterTextProblem, groupingOfOption, ruleFromRow, ruleRow, type RuleRow } from './editor';
 
 /** [UI-21] How many of the matching tasks the live preview lists (it counts them all). */
-export const PREVIEW_ROWS = 12;
+const PREVIEW_ROWS = 12;
+/** [UI-21] The matching tasks the live preview lists: the first `PREVIEW_ROWS`. */
+export const previewItems = <T>(items: readonly T[]): T[] => items.slice(0, PREVIEW_ROWS);
 
 export interface ViewDraft {
   name: string;

@@ -14,7 +14,7 @@ import { startAccount } from '../maintenance';
 import { inTx, listTrash } from '../tasks';
 import { createDefaultRegistry, moveToTargets } from './defaults';
 import { CommandRegistry, commandTitle, formatKeys, type CommandContext, type UiActions } from './registry';
-import { UndoStack } from './undo';
+import { UNDO_DEPTH, UndoStack } from './undo';
 import { createView, pinTaskAsView } from '../operations/views';
 import { NOTHING_LOADED, propertyForP } from '../property-for-p';
 
@@ -500,6 +500,17 @@ describe('task commands', () => {
     expect(registry.commandForKeys('P', none)).toBeUndefined(); // the key does nothing, and opens no picker
     await expect(registry.run('task.setPriority', none, undefined)).rejects.toThrow(/isn’t available/);
     expect(uiCalls).toEqual([]);
+  });
+
+  it('[CMD-15] the stack holds the last 200 commands; the oldest goes first', async () => {
+    for (let i = 0; i <= UNDO_DEPTH; i++) await run('task.new', { title: `Task ${i}` });
+    let undone = 0;
+    while (ctx.undo.canUndo) {
+      await ctx.undo.undo(t.ctx);
+      undone++;
+    }
+    expect(undone).toBe(200);
+    expect((await liveTasks(t)).map((r) => r.title)).toEqual(['Task 0']); // the oldest, out of reach
   });
 
   it('[CMD-07] [PROP-23] P is named after the property it sets, in the palette and everywhere a title is shown (ADR 108)', () => {

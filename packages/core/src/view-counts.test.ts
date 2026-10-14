@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { paletteTasks } from './query';
 import { createTestCore, type TestCore } from './testing';
 import { inTx, deleteTaskTx } from './tasks';
+import { exportData } from './export';
+import { importData } from './operations/import';
 import { taskCountText, viewCounts } from './view-counts';
 import { seedNewAccount, getView, loadViews, viewNeedsRepair } from './views';
 import { builtinViewId } from './ids';
@@ -51,6 +53,20 @@ describe('the palette’s tasks', () => {
     const trashed = await t.task({ title: 'c trashed' });
     await inTx(t.ctx, (tx) => deleteTaskTx(tx, t.ctx, trashed));
     expect((await paletteTasks(t.ctx)).map((r) => r.title)).toEqual(['a done', 'b open']);
+  });
+
+  it('[CMD-31] are every task, however many: one past 5,000 (the old cap) is found too', async () => {
+    // 5,001 tasks through an import, which writes them in one go (one task at a time takes ~5 s).
+    await t.task({ title: 'Task 0000' });
+    const file = await exportData(t.ctx);
+    const [row] = file.tables.task as Record<string, unknown>[];
+    const base = String(row!.id).slice(0, -5);
+    file.tables.task = Array.from({ length: 5001 }, (_, i) => ({ ...row, id: `${base}${String(i).padStart(5, '0')}`, title: `Task ${String(i).padStart(4, '0')}` }));
+    const into = createTestCore();
+    await inTx(into.ctx, async (tx) => void (await importData(tx, into.ctx, { file, mode: 'empty' })));
+    const found = await paletteTasks(into.ctx);
+    expect(found).toHaveLength(5001);
+    expect(found.at(-1)?.title).toBe('Task 5000');
   });
 });
 

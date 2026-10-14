@@ -156,7 +156,6 @@ Work the owner chose to postpone. When the owner asks what is deferred, this lis
 - **A small local AI model for typed input** (OQ-18): revisit after Phase 4, once Hermes is in use.
 - **Mutation sampling** (ADR 042, mechanism F): occasionally break core logic on purpose to check that tests catch it. Later, after Phase 4.
 - **Faster large seed** (accepted 2026-10-02): `seedLarge` writes one transaction per task (~21 ms each on Evolu). R-49 (ADR 081) made positions see a transaction's own writes, but batching needs every read inside a `Tx` to (a subtask's parent check, completing and deleting read the stored task), so it didn't fall out (ADR 081 decision 7). [UI-29]'s test already avoids it (ADR 056); `?seed=large` is manual use only.
-- **Faster row-editor test** (proposed in the 2026-10-01 test report): a test-only URL hook for the double-click wait, like `?linger=`, would save ~4 s per browser in `edit-in-row.spec.ts:60`. Do it when that area next changes.
 
 ## The owner's own open notes (seen in their task list, not yet discussed)
 
@@ -366,5 +365,6 @@ They now live in [guidance-log.md](guidance-log.md) (ADR 046): read it at the st
 - **Dev URL hooks** (development build only):
   - `?seed=fixture&today=2026-09-27`: fixture data, fixed date;
   - `?seed=large`;
-  - `?linger=1500`: shorter countdowns for tests.
+  - `?linger=1500`: shorter countdowns for tests;
+  - `?dblclick=100`: a shorter wait for a second click, for tests (`devTimings`, `apps/app/src/dev.ts`).
 - **Every ADR (000–107) is accepted and built, except 043 (exports), proposed and deferred** (see "Deferred"), 035 (times of day), scheduled for Phase 4. **ADR 108 (the `P` key, R-31): decisions 1–4 accepted (Q18), decision 3 built; its "Proposed" details wait for the owner** (see "Next", question 4). ADR 031's migration is replaced by 032. ADR 019 is partly superseded by 020 and amended by 021, 025, 036 and 037; 020 and 024 by 037; 021 and 025 by 036; 001 by 016; 027's last point is superseded by 029; ADR 023 supersedes OQ-02. **ADRs link both ways** (rule in `docs/adr/README.md`, since 2026-09-30): a new ADR names what it amends in its header, and the older one's status line links back, in the same commit. **Open questions:** OQ-18 (a small local AI model for typed input) is deferred until after Phase 4; all others are resolved.

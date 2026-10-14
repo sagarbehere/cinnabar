@@ -42,7 +42,7 @@ export { default as ViewSettings, type SettingsView, type SettingsViewGroup } fr
 export { default as HelpScreen, type HelpPageKey } from './components/HelpScreen.vue';
 export { default as TrashScreen, type TrashRow } from './components/TrashScreen.vue';
 export { default as ViewEditor, type PreviewRow, type RuleCheck } from './components/ViewEditor.vue';
-export { createViewEditor, PREVIEW_ROWS, type EditorTab, type ViewDraft, type ViewEditorSession } from './logic/view-editor';
+export { createViewEditor, previewItems, type EditorTab, type ViewDraft, type ViewEditorSession } from './logic/view-editor';
 export * from './logic/builder';
 export * from './logic/editor';
 export { default as DragOverlay } from './components/DragOverlay.vue';

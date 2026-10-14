@@ -1,17 +1,21 @@
 // Editing a task in its row (ADR 040): a second click or Enter, quick entry, and the task's own
 // fields as tints after the title.
 import type { Page } from '@playwright/test';
-import { expect, test } from './support/fixtures';
+import { expect, openApp, test } from './support/fixtures';
 import { storedTask, syncedChange } from './support/device';
 import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
-import { pastDoubleClick } from './support/timing';
-
+import { doubleClickMs, pastDoubleClick } from './support/timing';
 
 const editor = (page: Page) => page.getByRole('tree').getByRole('combobox', { name: 'Title' });
 const own = (page: Page) => page.locator('.qe-own-tint');
 const summary = (page: Page) => page.locator('.qe-summary');
 const title = (page: Page, t: string) => row(page, t).locator('.title');
+/**
+ * The app's wait for a second click, shortened for the tests that wait it out many times (`?dblclick=`):
+ * long enough for Playwright's double-click, whose two clicks come within a few milliseconds.
+ */
+const SHORT_DOUBLE_CLICK = doubleClickMs(100);
 
 /** Selects the task with a click, then opens its row editor with Enter. */
 async function editWithEnter(page: Page, t: string) {
@@ -21,9 +25,10 @@ async function editWithEnter(page: Page, t: string) {
 }
 
 test.describe('opening the row editor', () => {
-  test('[UI-69] a second click on the selected task’s title opens it, with the title selected', async ({ app: page }) => {
+  test('[UI-69] a second click on the selected task’s title opens it, with the title selected', async ({ page }) => {
+    await openApp(page, { dblclick: SHORT_DOUBLE_CLICK });
     await title(page, 'Send invoice').click(); // selects
-    await page.waitForTimeout(pastDoubleClick());
+    await page.waitForTimeout(pastDoubleClick(SHORT_DOUBLE_CLICK));
     await expect(editor(page)).toHaveCount(0); // the click that selects doesn't open it
     await title(page, 'Send invoice').click();
     await expect(editor(page)).toBeFocused();
@@ -34,34 +39,36 @@ test.describe('opening the row editor', () => {
     await expect(row(page, 'Send the invoice')).toBeVisible();
   });
 
-  test('[UI-69] a double-click on the selected task opens the pane, not the editor', async ({ app: page }) => {
+  test('[UI-69] a double-click on the selected task opens the pane, not the editor', async ({ page }) => {
+    await openApp(page, { dblclick: SHORT_DOUBLE_CLICK });
     await title(page, 'Send invoice').click();
-    await page.waitForTimeout(pastDoubleClick());
+    await page.waitForTimeout(pastDoubleClick(SHORT_DOUBLE_CLICK));
     await title(page, 'Send invoice').dblclick();
     await expect(taskPane(page)).toBeVisible();
-    await page.waitForTimeout(pastDoubleClick());
+    await page.waitForTimeout(pastDoubleClick(SHORT_DOUBLE_CLICK));
     await expect(editor(page)).toHaveCount(0);
   });
 
-  test('[UI-69] the checkbox, the chevron, a ⇧-click, a drag and a key in the wait don’t open it', async ({ app: page }) => {
+  test('[UI-69] the checkbox, the chevron, a ⇧-click, a drag and a key in the wait don’t open it', async ({ page }) => {
+    await openApp(page, { dblclick: SHORT_DOUBLE_CLICK });
     const invoice = row(page, 'Send invoice');
     await title(page, 'Send invoice').click();
-    await page.waitForTimeout(pastDoubleClick());
+    await page.waitForTimeout(pastDoubleClick(SHORT_DOUBLE_CLICK));
     await invoice.getByRole('checkbox').click(); // completes it
-    await page.waitForTimeout(pastDoubleClick());
+    await page.waitForTimeout(pastDoubleClick(SHORT_DOUBLE_CLICK));
     await expect(editor(page)).toHaveCount(0);
     await page.keyboard.press(`${mod}+z`);
 
     await title(page, 'Evolu spike').click();
-    await page.waitForTimeout(pastDoubleClick());
+    await page.waitForTimeout(pastDoubleClick(SHORT_DOUBLE_CLICK));
     await row(page, 'Evolu spike').getByRole('button', { name: 'Collapse' }).click();
-    await page.waitForTimeout(pastDoubleClick());
+    await page.waitForTimeout(pastDoubleClick(SHORT_DOUBLE_CLICK));
     await expect(editor(page)).toHaveCount(0);
 
     await title(page, 'Pay property tax').click();
-    await page.waitForTimeout(pastDoubleClick());
+    await page.waitForTimeout(pastDoubleClick(SHORT_DOUBLE_CLICK));
     await title(page, 'Pay property tax').click({ modifiers: ['Shift'] });
-    await page.waitForTimeout(pastDoubleClick());
+    await page.waitForTimeout(pastDoubleClick(SHORT_DOUBLE_CLICK));
     await expect(editor(page)).toHaveCount(0);
 
     // A drag that starts on the selected task's title (it's still the one selected) and ends on it,
@@ -72,23 +79,24 @@ test.describe('opening the row editor', () => {
     await page.mouse.move(box.x + 40, box.y + box.height / 2, { steps: 5 });
     await page.keyboard.press('Escape'); // cancel the drag
     await page.mouse.up();
-    await page.waitForTimeout(pastDoubleClick());
+    await page.waitForTimeout(pastDoubleClick(SHORT_DOUBLE_CLICK));
     await expect(editor(page)).toHaveCount(0);
 
     // A key pressed during the wait: the click was only a click.
     await title(page, 'Pay property tax').click();
     await page.keyboard.press('ArrowDown');
-    await page.waitForTimeout(pastDoubleClick());
+    await page.waitForTimeout(pastDoubleClick(SHORT_DOUBLE_CLICK));
     await expect(editor(page)).toHaveCount(0);
   });
 
-  test('[UI-69] [UI-55] with several selected, a click selects just that one and doesn’t open the editor', async ({ app: page }) => {
+  test('[UI-69] [UI-55] with several selected, a click selects just that one and doesn’t open the editor', async ({ page }) => {
+    await openApp(page, { dblclick: SHORT_DOUBLE_CLICK });
     await title(page, 'Pay property tax').click();
     await title(page, 'Send invoice').click({ modifiers: [mod] });
     await expect(page.getByRole('treeitem', { selected: true })).toHaveCount(2);
     await title(page, 'Send invoice').click();
     await expect(page.getByRole('treeitem', { selected: true })).toHaveCount(1);
-    await page.waitForTimeout(pastDoubleClick());
+    await page.waitForTimeout(pastDoubleClick(SHORT_DOUBLE_CLICK));
     await expect(editor(page)).toHaveCount(0);
   });
 });

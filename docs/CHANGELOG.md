@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- ⌘K finds any task by its title, however many you have; it used to search only the first 5,000.
 - Settings → Properties has a "Set with P" switch in each property's panel (ADR 108). Turn it on and the `P` key sets that property instead; turn it off and `P` does nothing. Until you choose, `P` sets Priority, as before. The choice is the same on every device, follows the property through a rename, and can be undone. Everywhere `P` is listed (⌘K, Help → Keyboard shortcuts) it now carries the property's name.
 - Help → Keyboard shortcuts lists every key the app has (ADR 102): besides the commands, new groups for editing a task in its row, the view editor, a date picker (PageUp/PageDown for a month, Home/End for the week), choosing chips, lists to pick from, the question, and text boxes; the quick filter's keys in Views, the list of fields, tags and dates in Creating, the Settings lists' keys in Moving around, and Esc while dragging in Changing tasks. Keys that do the same thing share a row.
 - Keys on Help and Settings (ADR 102): ⌘K, ⌘Z, ⇧⌘Z, ⌘,, ⌘1–⌘9 and ? now work there, not only Esc. The palette opened there offers no command for selected tasks (the list's selection is hidden), and picking a task opens it on the list. In Settings → Views, Tags and Properties, ↑ ↓ and J K move through the list wherever the focus is on the tab, except in a text field. In the view editor, ⌘, and ⌘1–⌘9 work too.

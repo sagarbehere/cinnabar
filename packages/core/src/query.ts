@@ -169,9 +169,12 @@ export async function queryTasks(ctx: CoreContext, schema: Schema, q: TaskQuery 
   return rows.map((r) => ({ ...decodeTaskRow(r, schema), open_descendant_count: open.get(r.id as string) ?? 0 }));
 }
 
-/** The palette's quick find: every task outside the Trash, by title, at most 5,000. */
+/**
+ * [CMD-31] The palette's quick find: every task outside the Trash, by title. No cap, so any task can
+ * match (measured on Evolu, 20,000 tasks: 13.9 ms, against 11.7 ms with the old cap of 5,000).
+ */
 export const paletteTasks = (ctx: CoreContext): Promise<{ id: string; title: string }[]> =>
-  ctx.storage.query<{ id: string; title: string }>({ sql: `SELECT id, title FROM task WHERE ${taskIs('live')} ORDER BY title LIMIT 5000`, params: [] });
+  ctx.storage.query<{ id: string; title: string }>({ sql: `SELECT id, title FROM task WHERE ${taskIs('live')} ORDER BY title`, params: [] });
 
 /** The structure of one task: enough to lay out a view without loading full rows. */
 export interface OutlineRow {

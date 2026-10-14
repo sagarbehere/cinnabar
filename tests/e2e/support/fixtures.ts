@@ -37,9 +37,12 @@ export const APP = `/?seed=fixture&today=${FIXTURE_TODAY}`;
 /** A new install: no seed, so only what the app makes for itself (the fixture's date still). */
 export const EMPTY_APP = `/?today=${FIXTURE_TODAY}`;
 
-/** The app with the fixture and, with `linger`, shorter countdowns (`?linger=`) for tests that wait for them. */
-export async function openApp(page: Page, o: { linger?: number } = {}): Promise<void> {
-  await page.goto(o.linger ? `${APP}&linger=${o.linger}` : APP);
+/**
+ * The app with the fixture and, for tests that wait for them, shorter waits: `linger`, the countdowns
+ * (`?linger=`); `dblclick`, the wait for a second click (`?dblclick=`).
+ */
+export async function openApp(page: Page, o: { linger?: number; dblclick?: number } = {}): Promise<void> {
+  await page.goto(`${APP}${o.linger ? `&linger=${o.linger}` : ''}${o.dblclick ? `&dblclick=${o.dblclick}` : ''}`);
   await expect(page.getByRole('treeitem').first()).toBeVisible();
 }
 

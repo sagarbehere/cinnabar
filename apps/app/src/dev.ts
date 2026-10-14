@@ -1,5 +1,5 @@
 // Development and end-to-end test hooks (dev builds only): ?today=YYYY-MM-DD fixes the date,
-// ?seed=fixture|large fills an empty database through core (ADR 050), ?linger shortens countdowns, and
+// ?seed=fixture|large fills an empty database through core (ADR 050), ?linger and ?dblclick shorten waits, and
 // `window.__reads` lets end-to-end tests read what was stored through core (ADR 049).
 import { clockOnDay, loadSchema, ownValues, queryTasks, systemClock, type Clock, type CoreContext } from '@cinnabar/core';
 import type { StorageAdapter } from '@cinnabar/storage';
@@ -12,10 +12,15 @@ export function devClock(): Clock {
   return clockOnDay(today); // now is that day at the current time of day (ADR 073)
 }
 
-/** `?linger=1500`: shorter countdowns for tasks that leave a view ([UI-17]), for tests. */
-export function devLinger(): { lingerMs?: number } {
-  const ms = import.meta.env.DEV ? Number(new URLSearchParams(location.search).get('linger')) : 0;
-  return ms > 0 ? { lingerMs: ms } : {};
+/**
+ * Shorter waits for tests: `?linger=1500`, the countdowns of tasks that leave a view ([UI-17]);
+ * `?dblclick=100`, the wait for a second click ([UI-55], [UI-69]).
+ */
+export function devTimings(): { lingerMs?: number; doubleClickMs?: number } {
+  const of = (name: string) => (import.meta.env.DEV ? Number(new URLSearchParams(location.search).get(name)) : 0);
+  const linger = of('linger');
+  const dblclick = of('dblclick');
+  return { ...(linger > 0 ? { lingerMs: linger } : {}), ...(dblclick > 0 ? { doubleClickMs: dblclick } : {}) };
 }
 
 /** `?seed=fixture` or `?seed=large` fills an empty database, through core (ADR 050). Development builds only. */
