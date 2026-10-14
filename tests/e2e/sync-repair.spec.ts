@@ -23,6 +23,8 @@ test.describe('repairs after a synced change', () => {
 
   test('[DATA-12] a value whose option another device removed shows as “Unknown option”, muted, on the chip and in the pane (ADR 087)', async ({ app: page }) => {
     await syncedChange(page, { property: 'priority', values: { options: '[]' } }); // another device removed every option
+    // A select with no options once made every task query SQL SQLite refuses, which stops Evolu's writes (#734): the refresh hung 10 s and the banner showed.
+    await expect(page.getByRole('alert').filter({ hasText: 'Something went wrong' })).toHaveCount(0);
     const chip = row(page, 'Renew car insurance').locator('.chip', { hasText: 'Unknown option' });
     await expect(chip).toHaveAttribute('title', 'An option removed on another device');
     await row(page, 'Renew car insurance').click();

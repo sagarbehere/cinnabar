@@ -55,6 +55,7 @@ test.describe('toasts', () => {
     await row(page, 'Send invoice').getByRole('checkbox').click();
     const pill = toast(page).getByText('Completed “Send invoice”');
     await expect(pill).toBeVisible();
+    await queueIdle(page); // the completion's refresh runs on real time: don't jump the fake clock past its watchdog
     await page.clock.runFor(5_000);
     await expect(pill).toBeVisible();
     await page.clock.runFor(1_000);
@@ -62,6 +63,7 @@ test.describe('toasts', () => {
 
     await row(page, 'Call electrician about the inverter').getByRole('checkbox').click();
     await toast(page).getByRole('button', { name: 'Undo' }).hover();
+    await queueIdle(page); // the completion's refresh runs on real time: don't jump the fake clock past its watchdog
     await page.clock.runFor(60_000);
     await expect(toast(page)).toContainText('Completed “Call electrician about the inverter”');
     await page.mouse.move(0, 0);
@@ -73,6 +75,7 @@ test.describe('toasts', () => {
     // Keyboard focus inside it holds it too.
     await row(page, 'Renew car insurance').getByRole('checkbox').click();
     await toast(page).getByRole('button', { name: 'Undo' }).focus();
+    await queueIdle(page); // the completion's refresh runs on real time: don't jump the fake clock past its watchdog
     await page.clock.runFor(60_000);
     await expect(toast(page)).toContainText('Completed “Renew car insurance”');
     await page.getByRole('tree').focus();

@@ -17,7 +17,14 @@ const base = playwright.extend<{ page: Page }, { impactLines: WorkerCoverage }>(
   page: async ({ page, browserName, impactLines }, use, testInfo) => {
     const record = recording() && browserName === 'chromium';
     if (record) await page.coverage.startJSCoverage({ resetOnNavigation: false });
+    // [UI-73] A storage fault the app reports (a queued job that never finished, Evolu's own error) fails the test,
+    // unless the dev hook raised it on purpose: a test that passes while the banner shows hid a hung refresh once.
+    const faults: string[] = [];
+    page.on('console', (m) => {
+      if (m.type() === 'error' && m.text().startsWith('storage fault') && !m.text().includes('raised by the dev hook')) faults.push(m.text());
+    });
     await use(page);
+    expect(faults, 'the app reported a storage fault (the [UI-73] banner)').toEqual([]);
     if (record) {
       const entries = await page.coverage.stopJSCoverage();
       await recordTest(entries, { file: testInfo.file, line: testInfo.line, title: testInfo.titlePath.slice(1).join(' › ') }, impactLines);

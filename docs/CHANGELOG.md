@@ -100,6 +100,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
+- A select property with no options left (all removed on another device, the last one removed in Settings → Properties, or a type change to a select with none) made every list fail to load, and in the Mac app the changes made after it weren't saved until a restart. Its tasks now load, a value it no longer has showing as "Unknown option".
 - In the view editor, after a click on a switch, a button or plain text (in the Mac app, which doesn't move the focus there), ⌘⏎ didn't save; it now saves wherever the focus is while the editor is shown, as Esc cancels.
 - In Settings → Views, Tags and Properties, pressing Enter on "Delete…" or "Reset…" lost the keyboard focus; the button now keeps it, so a second Enter confirms (ADR 104).
 - On a Mac, Ctrl with a letter (Ctrl+N, Ctrl+X…) ran that letter's shortcut as if Ctrl weren't held; it now does nothing, as ⌘ is the Mac's modifier. Caps Lock and other lock keys pressed alone no longer act as keys (ADR 102).

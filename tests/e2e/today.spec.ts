@@ -1,5 +1,6 @@
 import { expect, test } from './support/fixtures';
 import { enterTasks, filterBy } from './support/entry';
+import { queueIdle } from './support/queue';
 import { row } from './support/rows';
 
 test.describe('today', () => {
@@ -17,7 +18,12 @@ test.describe('today', () => {
     await expect(page.getByRole('treeitem').first()).toBeVisible();
     const subtitle = page.locator('header .subtitle');
     await expect(subtitle).toContainText('Sunday, 27 September');
-    await page.clock.runFor(3 * 60_000); // past midnight, and past a minute's check
+    // Past midnight, and past a minute's check, one check at a time: the new day's refresh runs on real time
+    // (the database), so the fake clock waits for the queue rather than jump past its 10 s watchdog.
+    for (let minute = 0; minute < 3; minute++) {
+      await page.clock.runFor(60_000);
+      await queueIdle(page);
+    }
     await expect(subtitle).toContainText('Monday, 28 September');
   });
 });

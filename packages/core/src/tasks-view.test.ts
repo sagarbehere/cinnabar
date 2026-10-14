@@ -1,4 +1,4 @@
-import { INHERITABLE_FIELDS, ROW_FIELDS, TASKS_V_COLUMNS } from '@cinnabar/filter';
+import { INHERITABLE_FIELDS, PROPERTY_TYPES, ROW_FIELDS, TASKS_V_COLUMNS } from '@cinnabar/filter';
 import { SCHEMA, type MutationOp, type Row } from '@cinnabar/storage';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createProperty } from './operations/properties';
@@ -91,6 +91,32 @@ describe('tasks_v', () => {
     const rows = await byTitle();
     expect(rows.a).toMatchObject({ priority: optionId(schema, 'priority', 'P2'), priority__rank: 1, context: [optionId(schema, 'context', 'laptop')] });
     expect(rows.b).toMatchObject({ priority: null, priority__rank: null, context: null });
+  });
+
+  it('[DATA-12] a select whose every option was removed on another device still reads: its value kept, ranked nothing (found by sync-repair.spec.ts:24)', async () => {
+    await inTx(t.ctx, async (tx) => {
+      await createProperty(tx, t.ctx, await t.schema(), { key: 'priority', name: 'Priority', type: 'select', options: [{ label: 'P1' }] });
+    });
+    const schema = await t.schema();
+    const p1 = optionId(schema, 'priority', 'P1');
+    const def = schema.properties.find((p) => p.key === 'priority');
+    if (!def) throw new Error('no priority');
+    await t.storage.mutate([task('a')]);
+    await t.storage.mutate([{ type: 'insert', table: 'task_prop', values: { task_id: id('a'), property_id: def.id, value: JSON.stringify(p1) } }]);
+    await t.storage.mutate([{ type: 'update', table: 'property_def', id: def.id, values: { options: '[]' } }]); // as another device's write arrives
+    const rows = await byTitle();
+    expect(rows.a).toMatchObject({ priority: p1, priority__rank: null });
+    expect((await queryTasks(t.ctx, await t.schema(), { filter: { field: 'priority', op: 'not_empty' } })).map((r) => r.title)).toEqual(['a']);
+  });
+
+  it('[DATA-12] the projection runs with a property of every type and no options (the class of the test above: SQL built from a list that can be empty)', async () => {
+    for (const type of PROPERTY_TYPES) {
+      await inTx(t.ctx, async (tx) => {
+        await createProperty(tx, t.ctx, await t.schema(), { key: `p_${type}`, name: `P ${type}`, type });
+      });
+    }
+    await t.storage.mutate([task('a')]);
+    expect((await liveTasks(t)).map((r) => r.title)).toEqual(['a']);
   });
 
   it('[DATA-14] [DATA-40] a multi-select is its live task_option rows, in the options’ order, over a list not yet moved; none inherits', async () => {

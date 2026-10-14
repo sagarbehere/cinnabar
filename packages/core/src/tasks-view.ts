@@ -112,8 +112,9 @@ function propertyColumns(properties: readonly PropertyColumn[], carriedIndex: Re
       `${k === undefined ? `CASE WHEN ${own} IS NOT NULL THEN t.id END` : `CASE WHEN ${own} IS NOT NULL THEN t.id ELSE tr.${src(k)} END`} AS ${quoteIdent(`${p.key}__from`)}`,
     ];
     if (p.type === 'select') {
+      // A select with no options (all removed, here or on another device) ranks nothing: `CASE x ELSE …` is SQL SQLite refuses.
       const cases = (p.options ?? []).map((o, rank) => `WHEN ${literal(o.id)} THEN ${rank}`).join(' ');
-      cols.push(`CASE ${read(raw)} ${cases} ELSE NULL END AS ${quoteIdent(`${p.key}__rank`)}`);
+      cols.push(`${cases ? `CASE ${read(raw)} ${cases} ELSE NULL END` : 'NULL'} AS ${quoteIdent(`${p.key}__rank`)}`);
     }
     return cols;
   });
