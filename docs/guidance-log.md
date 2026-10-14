@@ -17,6 +17,16 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-14: R-26, one Switch
+
+- **Issue:** three things while moving the two pin switches onto `Switch.vue`.
+  - Before breaking the code to check the refactor, I listed the tests that press a switch: only Settings → Views' had one. The view editor's "Pin to sidebar" switch, which [VIEW-16] names ("does the same"), had no test; `spec:check` counted [VIEW-16] as tested through its commands. A new end-to-end test covers it; with the switch's emit removed, it and `settings-views.spec.ts:26` fail.
+  - The moved CSS's track radius (11px) was a literal: a role token with today's value (`--radius-switch`), as the menus and the combobox did (R-32 settles the radii).
+  - An arrow handler in the template (`(on) => emit('pin', selected.id, on)`) lost the type checker's narrowing of `selected`; an inline handler with `$event` keeps it.
+  - **Class:** (1) a spec rule with two ways in, tested through one, which the spec check can't tell apart.
+  - **Guidance change:** none to the rules. Searched the spec for the other rules that give a second way in ("does the same"): [UI-67]'s Esc, which `leave-screen.spec.ts` presses. Habit: before a refactor's break check, list the controls the moved code draws and find a test that presses each.
+- **Commit:** this unit's commit (R-26, Switch).
+
 ## 2026-10-14: R-26, the view editor's question over the editor (ADR 105)
 
 - **Issue:** two things while building it.

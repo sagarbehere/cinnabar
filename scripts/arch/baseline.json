@@ -8,9 +8,8 @@
     "ui/src/components/SettingsScreen.vue:css": 11,
     "ui/src/components/SidebarLink.vue:css": 15,
     "ui/src/components/TagSettings.vue:css": 90,
-    "ui/src/components/ViewEditor.vue:css": 35,
     "ui/src/components/ViewHeader.vue:css": 11,
-    "ui/src/components/ViewSettings.vue:css": 139
+    "ui/src/components/ViewSettings.vue:css": 104
   },
   "eslint/@typescript-eslint/no-floating-promises": {
     "apps/app/src/App.vue": 3,
@@ -43,7 +42,7 @@
   },
   "eslint/max-lines": {
     "apps/app/src/store.ts": 783,
-    "packages/ui/src/components/ViewEditor.vue": 192
+    "packages/ui/src/components/ViewEditor.vue": 166
   },
   "eslint/max-lines-per-function": {
     "apps/app/src/store.ts": 1091,
@@ -110,10 +109,10 @@
     "packages/ui/src/components/TaskRow.vue": 5,
     "packages/ui/src/components/Toast.vue": 2,
     "packages/ui/src/components/TrashScreen.vue": 6,
-    "packages/ui/src/components/ViewEditor.vue": 20,
+    "packages/ui/src/components/ViewEditor.vue": 19,
     "packages/ui/src/components/ViewHeader.vue": 3,
     "packages/ui/src/components/ViewNotice.vue": 2,
-    "packages/ui/src/components/ViewSettings.vue": 14,
+    "packages/ui/src/components/ViewSettings.vue": 13,
     "packages/ui/src/styles/app.css": 1
   },
   "stylelint/declaration-property-value-keyword-no-deprecated": {

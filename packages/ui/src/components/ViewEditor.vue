@@ -14,6 +14,7 @@ import type { ViewEditorSession } from '../logic/view-editor';
 import ChipChooser from './ChipChooser.vue';
 import ConfirmDialog, { type ConfirmChoice } from './ConfirmDialog.vue';
 import Icon from './Icon.vue';
+import Switch from './Switch.vue';
 
 export type { ViewDraft } from '../logic/view-editor';
 export interface PreviewRow {
@@ -124,7 +125,7 @@ const hint = useKeyHint(); // [UI-61]
         </div>
         <label class="pin">
           <span>Pin to sidebar</span>
-          <input :checked="s.draft.pinned" type="checkbox" @change="e.setPinned(($event.target as HTMLInputElement).checked)" role="switch" class="switch" aria-label="Pin to sidebar" />
+          <Switch :checked="s.draft.pinned" label="Pin to sidebar" @change="e.setPinned" />
         </label>
       </header>
 
@@ -407,37 +408,6 @@ const hint = useKeyHint(); // [UI-61]
   gap: 10px;
   color: var(--mute);
   font-size: 14px;
-}
-
-.switch {
-  appearance: none;
-  position: relative;
-  width: 40px;
-  height: 22px;
-  margin: 0;
-  border-radius: 11px;
-  background: var(--line);
-  cursor: pointer;
-}
-
-.switch::after {
-  content: '';
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: var(--bg);
-  transition: left 0.12s;
-}
-
-.switch:checked {
-  background: var(--acc);
-}
-
-.switch:checked::after {
-  left: 21px;
 }
 
 .tabbar {

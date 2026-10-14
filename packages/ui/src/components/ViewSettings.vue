@@ -5,6 +5,7 @@ import { computed } from 'vue';
 import ConfirmButton from './ConfirmButton.vue';
 import Icon from './Icon.vue';
 import SettingsList from './SettingsList.vue';
+import Switch from './Switch.vue';
 
 /** One view in the list. */
 export interface SettingsView {
@@ -75,10 +76,7 @@ const selected = computed(() => all.value.find((v) => v.id === props.selectedId)
         <div class="filter">{{ selected.summary }}</div>
       </div>
       <label class="pin">
-        <input
-          type="checkbox" role="switch" class="switch" :checked="selected.pinned" :aria-label="`${selected.name} in sidebar`"
-          @change="emit('pin', selected.id, ($event.target as HTMLInputElement).checked)"
-        />
+        <Switch :checked="selected.pinned" :label="`${selected.name} in sidebar`" @change="emit('pin', selected.id, $event)" />
         <span>In sidebar</span>
         <span v-if="selected.pinned && selected.where" class="where">{{ selected.where }}</span>
       </label>
@@ -244,37 +242,6 @@ const selected = computed(() => all.value.find((v) => v.id === props.selectedId)
 .where {
   font-size: 13px;
   color: var(--mute);
-}
-
-.switch {
-  appearance: none;
-  position: relative;
-  width: 40px;
-  height: 22px;
-  margin: 0;
-  border-radius: 11px;
-  background: var(--line);
-  cursor: pointer;
-}
-
-.switch::after {
-  content: '';
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: var(--bg);
-  transition: left 0.12s;
-}
-
-.switch:checked {
-  background: var(--acc);
-}
-
-.switch:checked::after {
-  left: 21px;
 }
 
 .button {

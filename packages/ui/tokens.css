@@ -27,6 +27,7 @@
   --radius-join: 3px; /* [UI-54] where two selected rows meet */
   --radius-control: 7px;
   --radius-tint: 4px; /* [UI-68] a recognised part in the entry row */
+  --radius-switch: 11px; /* R-26: a switch's track, half its height (today's value; R-32 settles the radii) */
   --row-h: 38px;
 
   /* Font sizes, named by role (R-32's first step; R-32 settles the whole scale). */

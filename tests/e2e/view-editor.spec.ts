@@ -4,6 +4,25 @@ import { pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 
 test.describe('view editor', () => {
+  test('[VIEW-16] the editor’s "Pin to sidebar" switch takes the view out of the sidebar on Save, and puts it back', async ({ app: page }) => {
+    const sidebar = page.getByRole('complementary', { name: 'Views' });
+    const editor = page.getByRole('form', { name: 'Edit view' });
+    const pin = editor.getByRole('switch', { name: 'Pin to sidebar' });
+    await sidebar.getByRole('button', { name: /^Upcoming/ }).click();
+    await page.getByRole('button', { name: 'View options' }).click();
+    await expect(pin).toBeChecked();
+    await pin.click();
+    await expect(pin).not.toBeChecked();
+    await page.keyboard.press(`${mod}+Enter`);
+    await expect(editor).toHaveCount(0);
+    await expect(sidebar.getByRole('button', { name: /^Upcoming/ })).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'View options' }).click(); // Upcoming is still the open view
+    await pin.click();
+    await page.keyboard.press(`${mod}+Enter`);
+    await expect(sidebar.getByRole('button', { name: /^Upcoming/ })).toBeVisible();
+  });
+
   test('[UI-20] [UI-21] the view options button opens the editor; Builder and Text edit the same filter; saving applies it', async ({ app: page }) => {
     await page.getByRole('button', { name: /^Upcoming/ }).click();
     await page.getByRole('button', { name: 'View options' }).click();
