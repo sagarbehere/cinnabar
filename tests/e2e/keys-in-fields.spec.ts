@@ -44,7 +44,7 @@ test.describe('shortcut keys inside text fields', () => {
     await page.keyboard.press('Escape');
     await expect(input).toHaveCount(0);
     await expect(row(page, 'Send invoice')).toBeVisible(); // not renamed, not deleted
-    await expect(page.getByLabel('Task details')).toBeVisible(); // the pane stays
+    await expect(taskPane(page)).toBeVisible(); // the pane stays
     await expect(row(page, 'Send invoice')).toHaveAttribute('aria-selected', 'true');
   });
 
@@ -77,7 +77,7 @@ test.describe('shortcut keys inside text fields', () => {
     await pressAll(page);
     await page.keyboard.press('Escape');
     await expect(page.getByRole('combobox', { name: 'Do date' })).toHaveCount(0);
-    await expect(page.getByLabel('Task details')).toBeVisible();
+    await expect(taskPane(page)).toBeVisible();
     await expect(row(page, 'Send invoice')).toHaveAttribute('aria-selected', 'true');
   });
 });

@@ -2,8 +2,6 @@
   "dup/jscpd": {
     "core/src/query.ts": 18,
     "e2e/inbox.spec.ts": 18,
-    "ui/src/components/BulkPane.vue:css": 14,
-    "ui/src/components/DetailPane.vue:css": 14,
     "ui/src/components/PropertySettings.vue:css": 11,
     "ui/src/components/SettingsScreen.vue:css": 11,
     "ui/src/components/SidebarLink.vue:css": 15,
@@ -41,11 +39,11 @@
     "packages/storage/src/evolu/sql-parts.ts": 1
   },
   "eslint/max-lines": {
-    "apps/app/src/store.ts": 783,
+    "apps/app/src/store.ts": 781,
     "packages/ui/src/components/ViewEditor.vue": 163
   },
   "eslint/max-lines-per-function": {
-    "apps/app/src/store.ts": 1091,
+    "apps/app/src/store.ts": 1089,
     "packages/core/src/commands/defaults.ts": 218,
     "packages/core/src/quick-entry.ts": 142,
     "packages/filter/src/compile.ts": 6,

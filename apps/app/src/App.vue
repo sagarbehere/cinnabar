@@ -352,7 +352,9 @@ async function rename(id: string, edit: RowEdit) {
       <BulkPane
         v-if="store.state.detailOpen && store.bulk.value"
         :count="store.bulk.value.count"
-        :fields="store.bulk.value.fields"
+        :dates="store.bulk.value.dates"
+        :tags="store.bulk.value.tags"
+        :today="store.state.today"
         :properties="store.bulk.value.properties"
         :all-done="store.bulk.value.allDone"
         @set-property="(key, value) => store!.run('task.setProperty', { key, value })"

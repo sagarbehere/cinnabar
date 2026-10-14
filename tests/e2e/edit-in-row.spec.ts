@@ -40,7 +40,7 @@ test.describe('opening the row editor', () => {
     await title(page, 'Send invoice').click();
     await page.waitForTimeout(PAST_WAIT);
     await title(page, 'Send invoice').dblclick();
-    await expect(page.getByLabel('Task details')).toBeVisible();
+    await expect(taskPane(page)).toBeVisible();
     await page.waitForTimeout(PAST_WAIT);
     await expect(editor(page)).toHaveCount(0);
   });

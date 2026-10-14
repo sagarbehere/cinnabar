@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { APP, expect, test } from './support/fixtures';
 import { filterBy, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
-import { row } from './support/rows';
+import { row, taskPane } from './support/rows';
 import { lingerMs } from './support/timing';
 
 const bar = (page: Page) => page.getByRole('search', { name: 'Quick filter' });
@@ -107,7 +107,7 @@ test.describe('quick filter', () => {
 });
 
 test.describe('help', () => {
-  const help = (page: Page) => page.getByRole('region', { name: 'Help: Filter syntax' });
+  const help = (page: Page) => page.getByRole('complementary', { name: 'Help: Filter syntax' });
 
   test('[UI-60] "Syntax" opens Filter syntax beside the list; reading it changes nothing; Esc and × close it', async ({ app: page }) => {
     await filterBy(page, '#calls');
@@ -143,7 +143,7 @@ test.describe('help', () => {
     await page.keyboard.type('Filter syntax');
     await page.keyboard.press('Enter');
     await row(page, 'Send invoice').dblclick();
-    await expect(page.getByRole('region', { name: 'Task details' })).toBeVisible();
+    await expect(taskPane(page)).toBeVisible();
     await expect(help(page)).toHaveCount(0);
   });
 

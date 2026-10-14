@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { mod } from './support/keys';
-import { row } from './support/rows';
+import { row, taskPane } from './support/rows';
 
 
 /** The header's title block and its pill/options never overlap, and nothing leaves the header. */
@@ -22,7 +22,7 @@ test.describe('view header', () => {
   test('[UI-04] in a narrow window the filter pill wraps under the title instead of overlapping it', async ({ app: page }) => {
     await page.setViewportSize({ width: 1000, height: 720 });
     await row(page, 'Call electrician about the inverter').dblclick(); // the detail pane narrows the list
-    await expect(page.getByLabel('Task details')).toBeVisible();
+    await expect(taskPane(page)).toBeVisible();
     await expectTidyHeader(page, 'Today with the pane open');
 
     await page.setViewportSize({ width: 720, height: 720 });

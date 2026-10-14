@@ -11,7 +11,7 @@ export const activeTitle = (page: Page) =>
   });
 
 /** The task details pane, whichever landmark role it has (Q12 makes it one). */
-export const taskPane = (page: Page) => page.getByLabel('Task details');
+export const taskPane = (page: Page) => page.getByRole('complementary', { name: 'Task details' }); // one pane landmark (Q12, ADR 068 decision 5)
 
 /** How many rows the list holds (drawn or not): the app's own count, through its dev-only handle. */
 export const listRowCount = (page: Page): Promise<number> =>

@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { APP, expect, test } from './support/fixtures';
 import { enterTasks, entryOpen } from './support/entry';
 import { mod } from './support/keys';
-import { row } from './support/rows';
+import { row, taskPane } from './support/rows';
 
 const subtitle = (page: Page) => page.locator('header.header .subtitle');
 const titles = (page: Page) => page.locator('[role=treeitem] .title').allTextContents();
@@ -68,13 +68,13 @@ test.describe('creating, deleting and selecting by keyboard', () => {
     await page.goto(APP);
     await expect(page.getByRole('treeitem').first()).toBeVisible();
     await row(page, 'Send invoice').dblclick();
-    await expect(page.getByLabel('Task details')).toBeVisible();
+    await expect(taskPane(page)).toBeVisible();
     await page.getByRole('tree').focus();
     await page.keyboard.press(`${mod}+a`);
     const total = await page.getByRole('treeitem').count();
     await expect(subtitle(page)).toContainText(`· ${total} selected`);
     await page.keyboard.press('Escape'); // first the pane…
-    await expect(page.getByLabel('Task details')).toHaveCount(0);
+    await expect(taskPane(page)).toHaveCount(0);
     await expect(subtitle(page)).toContainText('selected');
     await page.keyboard.press('Escape'); // …then the selection
     await expect(subtitle(page)).not.toContainText('selected');

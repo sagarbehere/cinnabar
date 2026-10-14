@@ -3,7 +3,7 @@ import { expect, test } from './support/fixtures';
 import { pickerOpen } from './support/entry';
 import { syncedChange } from './support/device';
 import { mod } from './support/keys';
-import { activeTitle, row } from './support/rows';
+import { activeTitle, row, taskPane } from './support/rows';
 
 const day = (page: Page, iso: string) => page.getByRole('dialog').locator(`[data-value="${iso}"]`);
 
@@ -51,7 +51,7 @@ test.describe('date picker calendar', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(row(page, title)).toBeVisible();
     await page.keyboard.press('Space'); // the detail pane shows the new date
-    await expect(page.getByLabel('Task details')).toContainText('Wed 11 Nov');
+    await expect(taskPane(page)).toContainText('Wed 11 Nov');
   });
 
   test('[UI-47] the calendar starts on the current date, and clicking a day picks it', async ({ app: page }) => {
@@ -65,7 +65,7 @@ test.describe('date picker calendar', () => {
     await day(page, '2026-10-02').click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.keyboard.press('Space'); // the detail pane shows the new date
-    await expect(page.getByLabel('Task details')).toContainText('Fri 2 Oct');
+    await expect(taskPane(page)).toContainText('Fri 2 Oct');
   });
 
   test('[UI-47] the calendar follows the week-start setting', async ({ app: page }) => {
@@ -102,7 +102,7 @@ test.describe('date picker calendar', () => {
     await page.getByRole('dialog').getByRole('option', { name: /^Next week/ }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.keyboard.press('Space');
-    await expect(page.getByLabel('Task details')).toContainText('Sun 4 Oct');
+    await expect(taskPane(page)).toContainText('Sun 4 Oct');
     await page.keyboard.press('Escape');
     await page.keyboard.press('d'); // typed, the same date
     await pickerOpen(page, 'Do date');

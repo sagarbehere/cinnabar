@@ -3,7 +3,7 @@ import { expect, test } from './support/fixtures';
 import { entryOpen, enterTasks, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { queueIdle } from './support/queue';
-import { activeTitle, row } from './support/rows';
+import { activeTitle, row, taskPane } from './support/rows';
 
 
 /**
@@ -115,7 +115,7 @@ test.describe('keyboard only', () => {
     await page.keyboard.type('low');
     await page.keyboard.press('Enter');
     await page.keyboard.press('Space');
-    await expect(page.getByLabel('Task details')).toContainText('low');
+    await expect(taskPane(page)).toContainText('low');
     await page.keyboard.press('Escape');
 
     // Move: M, choose the Home task; the task is nested there.

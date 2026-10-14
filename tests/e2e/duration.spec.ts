@@ -42,11 +42,11 @@ test('[PROP-20] the detail pane keeps text that isn’t a duration, says so, and
   await expect(field).toHaveValue('30m');
   await field.fill('soon');
   await field.press('Enter');
-  await expect(page.getByLabel('Task details').getByText('Not a duration: 15m, 1h 30m…')).toBeVisible();
+  await expect(taskPane(page).getByText('Not a duration: 15m, 1h 30m…')).toBeVisible();
   await expect(field).toHaveValue('soon');
   expect(await estimate(page)).toBe(30);
   await field.fill('2 hours');
-  await expect(page.getByLabel('Task details').getByText('Not a duration')).toHaveCount(0);
+  await expect(taskPane(page).getByText('Not a duration')).toHaveCount(0);
   await field.press('Enter');
   await expect.poll(() => estimate(page)).toBe(120);
 });

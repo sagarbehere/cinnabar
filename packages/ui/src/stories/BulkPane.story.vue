@@ -2,13 +2,15 @@
 import BulkPane from '../components/BulkPane.vue';
 import ThemePair from './ThemePair.vue';
 
-// [UI-51] Three tasks: the same do date, different due dates, one shared tag.
-const fields = [
-  { kind: 'do_date', text: 'Today', mixed: false },
-  { kind: 'due_date', text: null, mixed: true },
-  { kind: 'deadline', text: null, mixed: false },
-  { kind: 'tags', text: '#admin', mixed: false },
+// [UI-51] Three tasks: today's do date, different due dates, the same deadline, one shared tag. Dates read as
+// in the single-task pane (R-34): "Today" with the star, a deadline in red.
+const today = '2026-09-27';
+const dates = [
+  { field: 'do_date', value: today, mixed: false },
+  { field: 'due_date', value: null, mixed: true },
+  { field: 'deadline', value: '2026-10-03', mixed: false },
 ] as const;
+const tags = { text: '#admin', mixed: false };
 const properties = [
   { key: 'priority', name: 'Priority', type: 'select', value: 'p1', display: 'P1', mixed: false },
   { key: 'estimate', name: 'Estimate', type: 'duration', value: null, display: null, mixed: true },
@@ -18,7 +20,7 @@ const properties = [
 <template>
   <Story title="BulkPane" group="detail">
     <Variant title="three tasks selected">
-      <ThemePair height="620px"><BulkPane :count="3" :fields="fields" :properties="properties" :all-done="false" style="height: 100%" /></ThemePair>
+      <ThemePair height="620px"><BulkPane :count="3" :dates="dates" :tags="tags" :today="today" :properties="properties" :all-done="false" style="height: 100%" /></ThemePair>
     </Variant>
   </Story>
 </template>

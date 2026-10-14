@@ -1,15 +1,16 @@
 <script setup lang="ts">
 // [UI-05] 408px, collapsible: breadcrumb, serif title (26px), notes, Do date/Due/Deadline/Tags,
 // Properties with "Edit fields", and a footer naming the last editor.
-import { FLAG_FIELDS, type DateField, type FlagField } from '@cinnabar/filter';
+import { DATE_FIELDS, FLAG_FIELDS, type DateField, type FlagField } from '@cinnabar/filter';
 import { ref, watch } from 'vue';
 import { paneText } from '../logic/fields';
-import { formatPaneDate } from '../logic/format';
 import { useEnterKey } from '../logic/keymap';
 import Checkbox from './Checkbox.vue';
 import CommandButton from './CommandButton.vue';
+import DateFieldRow from './DateFieldRow.vue';
 import FieldRow from './FieldRow.vue';
 import Icon from './Icon.vue';
+import Pane from './Pane.vue';
 import PropertyEditor, { type PropertyField } from './PropertyEditor.vue';
 
 export interface DetailTask {
@@ -30,7 +31,6 @@ export interface DetailTask {
 
 const props = defineProps<{ task: DetailTask; breadcrumb: string[]; properties: PropertyField[]; today: string }>();
 /** ADR 068: each date row's words, from the field catalogue. */
-const text = { do_date: paneText('do_date'), due_date: paneText('due_date'), deadline: paneText('deadline') };
 const emit = defineEmits<{
   /** ADR 055: with the id of the task it was typed for, so it is saved there whatever is selected by then. */
   update: [id: string, field: 'title' | 'notes', value: string];
@@ -76,11 +76,10 @@ watch(() => props.task.title, (t) => {
 watch(() => props.task.notes, (n) => {
   if (typing.value?.field !== 'notes') notes.value = n ?? '';
 });
-const when = (d: string | null) => (d === null ? null : formatPaneDate(d, props.today));
 </script>
 
 <template>
-  <section class="pane" aria-label="Task details">
+  <Pane class="pane" label="Task details">
     <div class="crumbs">
       <template v-for="(c, i) in breadcrumb" :key="i">
         <Icon v-if="i > 0" name="chevron-right" :size="11" :stroke="2" /><span>{{ c }}</span>
@@ -111,24 +110,7 @@ const when = (d: string | null) => (d === null ? null : formatPaneDate(d, props.
     />
 
     <div class="fields">
-      <FieldRow :label="text.do_date.row">
-        <CommandButton command="task.setDoDate" :label="text.do_date.title" class="value">
-          <template v-if="when(task.do_date)"><Icon v-if="task.do_date === today" name="star" :size="14" filled class="star" />{{ when(task.do_date) }}</template>
-          <span v-else class="placeholder">{{ text.do_date.empty }}</span>
-        </CommandButton>
-      </FieldRow>
-      <FieldRow :label="text.due_date.row">
-        <CommandButton command="task.setDueDate" :label="text.due_date.title" class="value">
-          <template v-if="task.due_date">{{ when(task.due_date) }}</template><span v-else class="placeholder">{{ text.due_date.empty }}</span>
-          <span v-if="task.inherited?.due_date" class="from">from {{ task.inherited.due_date }}</span>
-        </CommandButton>
-      </FieldRow>
-      <FieldRow :label="text.deadline.row">
-        <CommandButton command="task.setDeadline" :label="text.deadline.title" class="value">
-          <span v-if="task.deadline" class="red">{{ when(task.deadline) }}</span><span v-else class="placeholder">{{ text.deadline.empty }}</span>
-          <span v-if="task.inherited?.deadline" class="from">from {{ task.inherited.deadline }}</span>
-        </CommandButton>
-      </FieldRow>
+      <DateFieldRow v-for="f in DATE_FIELDS" :key="f" :field="f" :value="task[f]" :today="today" :from="task.inherited?.[f]" />
       <FieldRow v-for="f in (task.flags ? FLAG_FIELDS : [])" :key="f" :label="paneText(f).row">
         <select
           v-if="task.flags"
@@ -168,7 +150,7 @@ const when = (d: string | null) => (d === null ? null : formatPaneDate(d, props.
     </div>
 
     <div class="footer"><Icon name="bot" :size="14" />{{ task.footer }}</div>
-  </section>
+  </Pane>
 </template>
 
 <style scoped>
@@ -189,16 +171,9 @@ const when = (d: string | null) => (d === null ? null : formatPaneDate(d, props.
 }
 
 .pane {
-  width: 408px;
-  flex-shrink: 0;
-  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 18px;
-  padding: 28px 32px;
-  background: var(--pane);
-  border-left: 1px solid var(--line);
-  overflow-y: auto;
 }
 
 .crumbs {
@@ -275,16 +250,8 @@ const when = (d: string | null) => (d === null ? null : formatPaneDate(d, props.
   cursor: pointer;
 }
 
-.star {
-  color: var(--star);
-}
-
 .placeholder {
   color: var(--mute);
-}
-
-.red {
-  color: var(--red);
 }
 
 .tags {

@@ -1,4 +1,5 @@
 import { expect, test } from './support/fixtures';
+import { taskPane } from './support/rows';
 import { syncedChange } from './support/device';
 import { pickerOpen } from './support/entry';
 import { mod } from './support/keys';
@@ -176,7 +177,7 @@ test.describe('view editor', () => {
     await pickerOpen(page);
     await page.keyboard.type('Todo app');
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('region', { name: 'Task details' })).toBeVisible();
+    await expect(taskPane(page)).toBeVisible();
     await page.keyboard.press(`${mod}+k`);
     await pickerOpen(page);
     await page.keyboard.type('Pin as view');

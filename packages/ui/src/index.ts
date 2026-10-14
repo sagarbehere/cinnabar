@@ -8,7 +8,7 @@ export { default as ConfirmDialog, type ConfirmChoice } from './components/Confi
 export { default as ContextMenu } from './components/ContextMenu.vue';
 export { default as Chip } from './components/Chip.vue';
 export { default as DetailPane, type DetailTask } from './components/DetailPane.vue';
-export { default as BulkPane, type BulkField } from './components/BulkPane.vue';
+export { default as BulkPane } from './components/BulkPane.vue';
 export { default as DisclosureChevron } from './components/DisclosureChevron.vue';
 export { default as FieldRow } from './components/FieldRow.vue';
 export { default as FilterPill } from './components/FilterPill.vue';

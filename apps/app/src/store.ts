@@ -1457,18 +1457,16 @@ export async function createAppStore(o: AppOptions) {
       const values = rows.map((r) => JSON.stringify(valueOf(r) ?? null));
       return { mixed: new Set(values).size > 1, value: rows[0] ? valueOf(rows[0]) : null };
     };
-    const date = (kind: DateField) => {
-      const { mixed, value } = same((r) => r[kind]);
-      return { kind, mixed, text: typeof value === 'string' ? formatPaneDate(value, state.today) : null };
+    const date = (field: DateField) => {
+      const { mixed, value } = same((r) => r[field]);
+      return { field, mixed, value: typeof value === 'string' ? value : null };
     };
     const tags = same((r) => [...((r.tags as string[] | undefined) ?? [])].sort());
     return {
       count: state.selection.length,
       allDone: rows.length > 0 && rows.every((r) => r.status === 'done'),
-      fields: [
-        ...DATE_FIELDS.map(date),
-        { kind: 'tags' as const, mixed: tags.mixed, text: (tags.value as string[] | null)?.length ? (tags.value as string[]).map((t) => `#${t}`).join(' ') : null },
-      ],
+      dates: DATE_FIELDS.map(date),
+      tags: { mixed: tags.mixed, text: (tags.value as string[] | null)?.length ? (tags.value as string[]).map((t) => `#${t}`).join(' ') : null },
       properties: s.properties.map((p) => {
         const { mixed, value } = same((r) => r[p.key]);
         return { key: p.key, name: p.name, type: p.type, value, display: formatValue(p, value, 'chip'), unknown: namesUnknownOption(p, value), mixed };

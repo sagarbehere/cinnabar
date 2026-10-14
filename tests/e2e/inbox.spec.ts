@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, openApp, test } from './support/fixtures';
 import { enterTasks, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
-import { row } from './support/rows';
+import { row, taskPane } from './support/rows';
 import { lingerMs } from './support/timing';
 
 const LINGER = lingerMs(700);
@@ -129,7 +129,7 @@ test.describe('Inbox and leaving a view', () => {
     const task = row(page, 'Call electrician about the inverter');
     await task.click();
     await page.keyboard.press('Space'); // its details, beside the list
-    const notes = page.getByRole('region', { name: 'Task details' }).getByRole('textbox', { name: 'Notes' });
+    const notes = taskPane(page).getByRole('textbox', { name: 'Notes' });
     await expect(notes).toBeVisible();
     await page.keyboard.press('d'); // a do date moves it out of Today, so it lingers
     await pickerOpen(page, 'Do date');

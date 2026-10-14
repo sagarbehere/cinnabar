@@ -82,7 +82,7 @@ test.describe('layout', () => {
     await page.keyboard.press('Escape');
     await page.keyboard.press('Space');
     const shell = await box(page.locator('main'));
-    expect((await box(page.getByRole('region', { name: 'Task details' }))).x).toBeGreaterThanOrEqual(shell.x + shell.width - 1);
+    expect((await box(taskPane(page))).x).toBeGreaterThanOrEqual(shell.x + shell.width - 1);
     await expect(page.getByRole('tree').getByRole('textbox')).toHaveCount(0);
   });
 

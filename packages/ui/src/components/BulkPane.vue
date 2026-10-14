@@ -5,36 +5,43 @@ import { completeTasksTitle, deleteTasksTitle, selectedTasksText } from '@cinnab
 import type { DateField } from '@cinnabar/filter';
 import { paneText } from '../logic/fields';
 import CommandButton from './CommandButton.vue';
+import DateFieldRow from './DateFieldRow.vue';
 import FieldRow from './FieldRow.vue';
 import Icon from './Icon.vue';
+import Pane from './Pane.vue';
 import PropertyEditor, { type PropertyField } from './PropertyEditor.vue';
 
-export interface BulkField {
-  kind: DateField | 'tags';
-  /** The shared value as shown, or null when none of them has one. */
+/** A date the selected tasks share (or null when none has one), or "Mixed". */
+interface BulkDate {
+  field: DateField;
+  value: string | null;
+  mixed: boolean;
+}
+/** Their tags as shown, or null when none has one, or "Mixed". */
+interface BulkTags {
   text: string | null;
   mixed: boolean;
 }
 
-defineProps<{ count: number; fields: readonly BulkField[]; properties: readonly (PropertyField & { mixed: boolean })[]; allDone: boolean }>();
+defineProps<{ count: number; dates: readonly BulkDate[]; tags: BulkTags; today: string; properties: readonly (PropertyField & { mixed: boolean })[]; allDone: boolean }>();
 const emit = defineEmits<{
   'set-property': [key: string, value: unknown];
 }>();
 // [UI-61] Each control runs the command its tooltip names (ADR 101); a field's opens its picker (ADR 064).
-const FIELD_COMMAND = { do_date: 'task.setDoDate', due_date: 'task.setDueDate', deadline: 'task.setDeadline', tags: 'task.setTags' } as const;
 </script>
 
 <template>
-  <aside class="pane" aria-label="Task details">
+  <Pane class="pane" label="Task details">
     <div class="top">
       <h2 class="count">{{ selectedTasksText(count) }}</h2>
       <CommandButton command="pane.close" label="Close" class="close" aria-label="Close details"><Icon name="close" :size="16" /></CommandButton>
     </div>
 
     <div class="fields">
-      <FieldRow v-for="f in fields" :key="f.kind" :label="paneText(f.kind).row">
-        <CommandButton :command="FIELD_COMMAND[f.kind]" :label="paneText(f.kind).title" class="value" :class="{ empty: !f.text && !f.mixed }">
-          {{ f.mixed ? 'Mixed' : (f.text ?? paneText(f.kind).empty) }}
+      <DateFieldRow v-for="d in dates" :key="d.field" :field="d.field" :value="d.value" :mixed="d.mixed" :today="today" />
+      <FieldRow :label="paneText('tags').row">
+        <CommandButton command="task.setTags" :label="paneText('tags').title" class="value" :class="{ empty: !tags.text && !tags.mixed }">
+          {{ tags.mixed ? 'Mixed' : (tags.text ?? paneText('tags').empty) }}
         </CommandButton>
       </FieldRow>
     </div>
@@ -55,21 +62,14 @@ const FIELD_COMMAND = { do_date: 'task.setDoDate', due_date: 'task.setDueDate', 
       <CommandButton command="task.moveTo" label="Move to…" class="action">Move to…</CommandButton>
       <CommandButton command="task.delete" label="Delete tasks" class="action">{{ deleteTasksTitle(count) }}</CommandButton>
     </div>
-  </aside>
+  </Pane>
 </template>
 
 <style scoped>
 .pane {
-  width: 408px;
-  flex-shrink: 0;
-  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 18px;
-  padding: 28px 32px;
-  background: var(--pane);
-  border-left: 1px solid var(--line);
-  overflow-y: auto;
 }
 
 .top {

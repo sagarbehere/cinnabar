@@ -35,7 +35,7 @@ test.describe('key hints', () => {
     await row(page, 'Pay property tax').click();
     await row(page, 'Send invoice').click({ modifiers: ['Shift'] });
     await page.keyboard.press('Space');
-    const bulk = page.getByRole('complementary', { name: 'Task details' });
+    const bulk = taskPane(page);
     await expect(bulk.getByRole('button', { name: /^Complete \d+ tasks/ })).toHaveAttribute('title', `Complete (${k('X')})`);
     await expect(bulk.getByRole('button', { name: 'Move to…' })).toHaveAttribute('title', `Move to… (${k('M')})`);
     await expect(bulk.getByRole('button', { name: /^Delete \d+ tasks/ })).toHaveAttribute('title', `Delete tasks (${k('Backspace')})`);

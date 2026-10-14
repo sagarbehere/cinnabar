@@ -2,13 +2,14 @@
 // [UI-60] A help page in the right-hand pane, beside the list (read while you type).
 import CommandButton from './CommandButton.vue';
 import Icon from './Icon.vue';
+import Pane from './Pane.vue';
 
 defineProps<{ title: string; lead?: string | undefined }>();
 // [CMD-50] Its × closes the side pane only (ADR 101).
 </script>
 
 <template>
-  <section class="pane" role="region" :aria-label="`Help: ${title}`">
+  <Pane :label="`Help: ${title}`">
     <div class="head">
       <span class="eyebrow">Help</span>
       <CommandButton command="pane.close" label="Close" class="close" aria-label="Close help"><Icon name="close" :size="16" /></CommandButton>
@@ -16,20 +17,10 @@ defineProps<{ title: string; lead?: string | undefined }>();
     <h2 class="title">{{ title }}</h2>
     <p v-if="lead" class="lead">{{ lead }}</p>
     <slot />
-  </section>
+  </Pane>
 </template>
 
 <style scoped>
-.pane {
-  width: 408px;
-  flex-shrink: 0;
-  box-sizing: border-box;
-  overflow-y: auto;
-  padding: 28px 32px;
-  border-left: 1px solid var(--line);
-  background: var(--pane);
-}
-
 .head {
   display: flex;
   align-items: center;

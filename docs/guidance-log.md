@@ -17,6 +17,15 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-14: R-34, one date row and one pane frame (ADR 068 decisions 4–5)
+
+- **Issue:** two things while building it from decisions accepted on 2026-10-01.
+  - Read against the code first: the labels the decisions asked for were already shared (`paneText`, R-01b), so what was left was the date row (the bulk pane had no star and no red deadline) and the frame (the help pane was a `region`, the bulk pane an `aside`, the detail pane a `section`). The help pane stacks its parts with margins, unlike the task panes' flex column, so `Pane.vue` took only the frame; the strict snapshots confirmed the detail and help panes unchanged.
+  - The end-to-end tests found a task pane four ways (`getByLabel`, `region`, `complementary`, the helper). Moved onto `taskPane`, by the landmark, so a role change shows in one place.
+  - **Class:** none new: the class Q12 named (one thing found several ways), fixed with its tests.
+  - **Guidance change:** `docs/architecture.md`'s "Side panes" row names `Pane.vue`, `DateFieldRow.vue` and `taskPane`.
+- **Commit:** this unit's commit (R-34).
+
 ## 2026-10-14: the slowest test hid a data-loss bug: a select with no options (traced `sync-repair.spec.ts:24`)
 
 - **Issue:** the owner asked to trace the slowest test (~12 s per browser) and read where the time goes before changing anything. The trace: 10.0 of its 11.7 s in one `syncedChange` call, ending with the console's `storage fault runtime StuckJobError: “Show the changes” didn't finish within 10 s`. Reproduced in Node on the SQLite stand-in: once a select property has no options (another device removed them all, or the last one removed in Settings → Properties, or a type change to a select with none), `tasks_v` built `CASE value ELSE NULL END` for its rank, which SQLite refuses; every task query failed. On Evolu such a query never settles and every later write is lost until a restart (evoluhq/evolu#734, ADR 094's class); in the Node test on Evolu it hung until Vitest's 30 s timeout. The test passed all along, slowly, because it checked the chip and not the banner.

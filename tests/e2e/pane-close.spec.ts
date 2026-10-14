@@ -39,7 +39,7 @@ test.describe('closing the side pane', () => {
     await filterBy(page, 'invoice &');
     const bar = page.getByRole('search', { name: 'Quick filter' });
     await bar.getByRole('button', { name: 'Syntax' }).click();
-    const help = page.getByRole('region', { name: 'Help: Filter syntax' });
+    const help = page.getByRole('complementary', { name: 'Help: Filter syntax' });
     await expect(help.getByRole('button', { name: 'Close help' })).toHaveAttribute('title', 'Close');
     await help.getByRole('button', { name: 'Close help' }).click();
     await expect(help).toHaveCount(0);

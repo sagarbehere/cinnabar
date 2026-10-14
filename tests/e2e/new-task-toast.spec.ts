@@ -1,4 +1,5 @@
 import { expect, test } from './support/fixtures';
+import { taskPane } from './support/rows';
 import { entryOpen } from './support/entry';
 import { mod } from './support/keys';
 import { shownKeys } from './support/shown-keys';
@@ -86,7 +87,7 @@ test('[UI-52] the entry row shows "⏎ done · ⇧⏎ add another" once a title 
   // A narrow list (a small window with the detail pane open) leaves the hint out.
   await page.setViewportSize({ width: 1100, height: 760 });
   await page.getByRole('treeitem').filter({ hasText: 'Send invoice' }).first().dblclick();
-  await expect(page.getByLabel('Task details')).toBeVisible();
+  await expect(taskPane(page)).toBeVisible();
   await page.getByRole('tree').focus();
   await page.keyboard.press(`${mod}+N`);
   const narrowInput = await entryOpen(page);

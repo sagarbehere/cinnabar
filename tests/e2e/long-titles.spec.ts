@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
-import { row } from './support/rows';
+import { row, taskPane } from './support/rows';
 
 const LONG = 'Call the electrician about the inverter and ask whether the warranty covers the fan that started rattling after the storm on the hill';
 // (Not ending in a date phrase: [CMD-44] reads words typed in the row editor, and "last week" is a do date.)
@@ -34,7 +34,7 @@ test.describe('long titles', () => {
   test('[UI-56] with the pane open, titles keep a readable width; in a narrow list the chips move under the title', async ({ app: page }) => {
     await page.setViewportSize({ width: 1440, height: 760 });
     await row(page, 'Call electrician about the inverter').dblclick(); // the detail pane narrows the list
-    await expect(page.getByLabel('Task details')).toBeVisible();
+    await expect(taskPane(page)).toBeVisible();
     for (const [width, narrow] of [[1440, false], [1300, false], [1100, true]] as const) {
       await page.setViewportSize({ width, height: 760 });
       await expect(async () => {

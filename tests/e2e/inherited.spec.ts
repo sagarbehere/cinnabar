@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { mod } from './support/keys';
-import { row } from './support/rows';
+import { row, taskPane } from './support/rows';
 
 
 async function dragTo(page: Page, title: string, target: ReturnType<Page['getByRole']>) {
@@ -23,7 +23,7 @@ test.describe('inherited fields and rows', () => {
     await expect(page.locator('.heading')).toHaveCount(0); // no headings in a view grouped by top-level task
     await app.click();
     await page.keyboard.press('Space');
-    await expect(page.getByRole('region', { name: 'Task details' }).getByRole('textbox', { name: 'Title' })).toHaveValue('Todo app');
+    await expect(taskPane(page).getByRole('textbox', { name: 'Title' })).toHaveValue('Todo app');
   });
 
   test('[UI-44] an inherited deadline shows muted on the subtask, and the detail pane names its source', async ({ app: page }) => {
@@ -32,7 +32,7 @@ test.describe('inherited fields and rows', () => {
     await expect(row(page, 'Evolu spike').locator('.deadline')).not.toHaveClass(/inherited/);
     await sql.click();
     await page.keyboard.press('Space');
-    await expect(page.getByRole('region', { name: 'Task details' })).toContainText('from Evolu spike');
+    await expect(taskPane(page)).toContainText('from Evolu spike');
   });
 
   test('[VIEW-14] [DATA-28] dropping a parent on the Inbox brings its whole branch', async ({ app: page }) => {

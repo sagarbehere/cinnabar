@@ -1052,6 +1052,7 @@ Severity: **structural** = will spread or block Phase 4; **debt**; **minor**.
 The smaller disagreements are listed with the finding they belong to: R-11 (chips), R-12 (counts), R-18 (`view.setFilter`), R-19 (theme, hint), R-25 ([UI-61]), R-26 ([CMD-01]), R-31 (`P`) and R-33 (doc drift). Two need a finding of their own.
 
 #### R-34 Detail pane and bulk pane render the same fields differently
+- **Status:** done, 2026-10-14 (ADR 068 decisions 4–5, accepted 2026-10-01): `DateFieldRow.vue` for both panes' dates (the bulk pane now shows "Today" with the star and a deadline in red, as the single-task pane), `Pane.vue` the one `complementary` pane (the help pane was a `region`), the labels already from `paneText` (R-01b); every end-to-end test finds a task pane through `taskPane`.
 - **Severity:** minor.
 - **Evidence:**
   - `DetailPane.vue:96-139` hard-codes the rows, with "Today" (`:60`) and "Add date" (`:99`).
