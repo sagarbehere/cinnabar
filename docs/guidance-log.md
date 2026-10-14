@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-14: the view editor's ⌘⏎ needed the focus inside its form (found by the full run of `000fc10`)
+
+- **Issue:** the full run failed my new [VIEW-16] test in WebKit only: after a click on the "Pin to sidebar" switch, ⌘⏎ didn't save. Measured before changing anything: in WebKit (the Mac app's engine) a click on a checkbox or a button leaves `document.activeElement` on the page, where Chromium focuses the control; and the editor's keys were a field scope (`useFieldKeys` on its form), offered only while the focus was inside it. So in the real app, ⌘⏎ stopped working after any click on a switch, a button or plain text in the editor, against [CMD-51] ("the view editor takes … its own keys: ⌘⏎ saves"). It predates R-26; R-26's switch test found it.
+  - **Class:** keys a spec gives a whole screen, held by a scope tied to where the focus is; and `verify:fast` runs Chromium only, so WebKit's focus rule shows only in the full run (the 2026-10-12 process lesson).
+  - **Guidance change:** the editor's keys are held while it is shown (`useKeymap`); a [CMD-51] test clicks plain text (which leaves the focus on the page in both engines) and fails in Chromium too on the old code; ADR 102's decision 1 is marked where it stands. Searched every other scope held by focus (`useFieldKeys`): the text boxes and the entry field take keys typed in them; the chip chooser's keys move or remove the focused pill (a `tabindex` element, which WebKit does focus on a click); the date picker focuses its own days; the task list's pending second click is cancelled by keys in the tree, which has a `tabindex`. None is a screen-wide key. Habit: a key the spec gives a screen is held by the screen's scope, not a field's; a test of a key after a click clicks something WebKit won't focus.
+- **Commit:** this fix's commit.
+
 ## 2026-10-14: R-26, one Switch
 
 - **Issue:** three things while moving the two pin switches onto `Switch.vue`.

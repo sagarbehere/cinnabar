@@ -42,7 +42,7 @@
   },
   "eslint/max-lines": {
     "apps/app/src/store.ts": 783,
-    "packages/ui/src/components/ViewEditor.vue": 166
+    "packages/ui/src/components/ViewEditor.vue": 163
   },
   "eslint/max-lines-per-function": {
     "apps/app/src/store.ts": 1091,

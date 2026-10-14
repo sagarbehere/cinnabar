@@ -4,7 +4,7 @@
 // ([UI-21], [DROP-08]). It binds to the session the store made for this opening (ADR 099), which holds the draft;
 // the app computes the preview and the rule check.
 import { useKeyHint } from '../logic/key-hints';
-import { bindKeys, useFieldKeys } from '../logic/keymap';
+import { bindKeys, useKeymap } from '../logic/keymap';
 import { discardChangesQuestion, ruleActionLabel, ruleActions, ruleFields, taskCountText, VIEW_EDITOR_KEYS, type DropAction } from '@cinnabar/core';
 import { compileFilter, findField, formatFilter, isSql, type CompileContext, type Op, type SchemaContext } from '@cinnabar/filter';
 import { computed, nextTick, onMounted, ref } from 'vue';
@@ -100,12 +100,10 @@ function save() {
   if (canSave.value) emit('save');
 }
 const root = ref<HTMLElement>();
-// The editor's own keys (ADR 102): Mod+Enter saves (decision 7); Esc cancels. While the [UI-67]
-// question is open, it holds every key (ADR 105).
-useFieldKeys('field', () => root.value, bindKeys(VIEW_EDITOR_KEYS, {
-  save: () => save,
-  cancel: () => () => emit('cancel'),
-}));
+// The editor's own keys (ADR 102): Mod+Enter saves (decision 7); Esc cancels. They work wherever the
+// focus is while the editor is shown ([CMD-51]): a click on a switch or a button leaves the focus on
+// the page in WebKit, the Mac app's engine. While the [UI-67] question is open, it holds every key (ADR 105).
+useKeymap({ layer: 'field', inFields: true, run: bindKeys(VIEW_EDITOR_KEYS, { save: () => save, cancel: () => () => emit('cancel') }) });
 onMounted(async () => {
   await nextTick();
   root.value?.querySelector<HTMLElement>(s.tab === 'text' ? 'textarea' : '.name')?.focus();

@@ -4,6 +4,18 @@ import { pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 
 test.describe('view editor', () => {
+  test('[CMD-51] ⌘⏎ saves wherever the focus is while the editor is shown, after a click on plain text too', async ({ app: page }) => {
+    const editor = page.getByRole('form', { name: 'Edit view' });
+    await page.getByRole('button', { name: /^Upcoming/ }).click();
+    await page.getByRole('button', { name: 'View options' }).click();
+    await editor.getByRole('textbox', { name: 'View name' }).fill('Soon');
+    await editor.getByText('Live preview').click(); // plain text: the focus goes to the page
+    await expect(editor.getByRole('textbox', { name: 'View name' })).not.toBeFocused();
+    await page.keyboard.press(`${mod}+Enter`);
+    await expect(editor).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Soon');
+  });
+
   test('[VIEW-16] the editor’s "Pin to sidebar" switch takes the view out of the sidebar on Save, and puts it back', async ({ app: page }) => {
     const sidebar = page.getByRole('complementary', { name: 'Views' });
     const editor = page.getByRole('form', { name: 'Edit view' });
