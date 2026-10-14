@@ -1,4 +1,3 @@
-import tailwindcss from '@tailwindcss/vite';
 import vue from '@vitejs/plugin-vue';
 import { defineConfig, type Plugin } from 'vite';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
@@ -10,7 +9,7 @@ const appName = (): Plugin => ({
 });
 
 export default defineConfig({
-  plugins: [vue(), tailwindcss(), appName()],
+  plugins: [vue(), appName()],
   clearScreen: false,
   // Tauri expects a fixed port in development. allowedHosts: the VPS serves the dev build to the
   // owner's iPad over Tailscale (https://<machine>.<tailnet>.ts.net), and Vite otherwise refuses

@@ -19,6 +19,14 @@ for (const story of index.stories) {
       await page.goto(`/__sandbox.html?storyId=${story.id}&variantId=${variant.id}`, { waitUntil: 'networkidle' });
       await page.locator('#app > *').first().waitFor({ state: 'attached' }); // mounted (a story may have no text)
       await page.evaluate(() => document.fonts.ready);
+      // One restyle of the page before the picture, so it shows the settled layout whatever order the
+      // stylesheets loaded in: Chromium leaves a native select's text 1px off until the next restyle
+      // when the styles are in place at its first layout (measured when R-32 removed Tailwind).
+      await page.evaluate(() => {
+        document.documentElement.style.setProperty('--settled', '1');
+        void getComputedStyle(document.documentElement).getPropertyValue('--settled');
+        document.documentElement.style.removeProperty('--settled');
+      });
       // No fixed wait (R-42): toHaveScreenshot takes screenshots until two in a row are the same.
       await expect(page).toHaveScreenshot(`${variant.id}.png`, { fullPage: true, ...(strict.has(story.id) ? STRICT_COMPARISON : {}) });
     });

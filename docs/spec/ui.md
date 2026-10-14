@@ -9,21 +9,7 @@ Visual direction "Paper" (ADR 012). The mocks in `docs/design/` are reference; t
 
 ## Tokens
 
-`packages/ui/tokens.css` is the single source of colors, fonts, radii and spacing. Tailwind v4 reads these variables.
-
-```css
-:root{
-  --bg:#FBFAF7; --side:#F3F1EC; --pane:#FFFFFF; --ink:#1D1C1A; --mute:#6B675F;
-  --line:#E6E2DA; --acc:#2E5BBA; --acc-soft:#E7EDF9; --row-sel:#E9EFFA; --nav-sel:#E6E2DA;
-  --red:#AD3F28; --chip:#EFECE6; --star:#C98A12; --ok:#2F7D6D;
-  --font-display:'Newsreader',Georgia,serif; --font-body:'Instrument Sans',system-ui,sans-serif;
-  --font-mono:'JetBrains Mono',ui-monospace,monospace;
-  --radius-row:8px; --radius-control:7px; --row-h:38px; --indent:28px;
-}
-[data-theme=dark]{ --bg:#1B1A18; --side:#151412; --pane:#201F1C; --ink:#ECE9E3; --mute:#A29D93;
-  --line:#2D2B28; --acc:#86A6EE; --acc-soft:#24314F; --row-sel:#232C3D; --nav-sel:#2A2825;
-  --red:#E58A73; --chip:#2A2825; --star:#E0A93A; --ok:#6FC2AE; }
-```
+[`packages/ui/tokens.css`](../../packages/ui/tokens.css) is the single source of colors, fonts, radii, sizes and shadows, for both themes; the app's CSS reset is `packages/ui/src/styles/reset.css` (ADR 109).
 
 - **[UI-01]** No raw color values (hex, rgb, hsl) appear in components or styles outside `tokens.css`. Enforced by stylelint/CI grep.
 - **[UI-02]** The theme follows the system setting, with a manual override (light / dark / system) stored as local-only state.

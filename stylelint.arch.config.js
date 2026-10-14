@@ -26,5 +26,10 @@ export default {
       files: ['packages/ui/tokens.css'],
       rules: { 'declaration-property-value-allowed-list': null },
     },
+    {
+      // Tailwind's reset, kept as shipped (R-32, ADR 109, the owner's choice): its fallbacks name system fonts and sizes.
+      files: ['packages/ui/src/styles/reset.css'],
+      rules: { 'declaration-property-value-allowed-list': null },
+    },
   ],
 };

@@ -126,7 +126,7 @@
     "apps/app/package.json": 1
   },
   "unused/devDependencies": {
-    "package.json": 2
+    "package.json": 1
   },
   "unused/exports": {
     "apps/app/src/platform.ts": 1,

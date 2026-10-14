@@ -36,6 +36,9 @@ const emit = defineEmits<{ tag: [tag: string] }>();
   position: absolute;
   width: 1px;
   height: 1px;
+  margin: -1px; /* these three came from Tailwind's own `sr-only` until R-32 removed it */
+  padding: 0;
+  border-width: 0;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;

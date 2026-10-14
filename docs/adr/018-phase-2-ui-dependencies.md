@@ -1,6 +1,6 @@
 # 018. Phase 2 UI stack and dependencies
 
-- Status: accepted (by owner, 2026-09-27)
+- Status: accepted (by owner, 2026-09-27); amended by ADR 109 (Tailwind, `@vue/test-utils` and `happy-dom` removed; its reset kept as `reset.css`)
 - Date: 2026-09-27
 
 ## Context

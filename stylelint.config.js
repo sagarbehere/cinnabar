@@ -5,15 +5,24 @@ export default {
     'color-no-hex': true,
     'color-named': 'never',
     'function-disallowed-list': ['rgb', 'rgba', 'hsl', 'hsla', 'hwb', 'lab', 'lch', 'oklab', 'oklch', 'color'],
-    // Tailwind v4 imports packages by name and adds its own at-rules.
+    // The styles import the fonts' packages by name.
     'import-notation': 'string',
-    'at-rule-no-unknown': [true, { ignoreAtRules: ['theme', 'source', 'layer', 'apply', 'utility', 'variant', 'custom-variant', 'plugin', 'reference'] }],
-    'at-rule-no-deprecated': [true, { ignoreAtRules: ['apply'] }],
   },
   overrides: [
     {
       files: ['packages/ui/tokens.css'],
       rules: { 'color-no-hex': null, 'color-named': null, 'function-disallowed-list': null },
+    },
+    {
+      // Tailwind's reset, kept as shipped (R-32, ADR 109, the owner's choice): its prefixes and spelling are
+      // Tailwind's, and fixing them would change what WebKit does. Every other rule still checks it.
+      files: ['packages/ui/src/styles/reset.css'],
+      rules: {
+        'value-keyword-case': null,
+        'property-no-vendor-prefix': null,
+        'declaration-empty-line-before': null,
+        'declaration-property-value-keyword-no-deprecated': null,
+      },
     },
   ],
 };

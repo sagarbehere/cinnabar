@@ -17,6 +17,17 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-14: R-32, Tailwind out, its reset kept (ADR 109)
+
+- **Issue:** four things while building it.
+  - Tailwind gave more than its reset: utilities for words its source scan found. Asked in the browser which matched an element in any story (not grepped: a class can arrive through a binding): four, of which only Chip's `sr-only` changed anything (three properties, now in Chip's own rule).
+  - I trimmed the emitted theme layer to the variables the reset reads, against the plan's text ("its theme layer's emitted variables"); and I first wrote `--font-sans` from memory, not from the build. Both caught on reading the build back; the layer is as emitted.
+  - Every snapshot compared strictly: six failed, a native select's text 1px higher. Measured before changing anything: the old code passes strictly; every element's computed style and box are identical old and new; a viewport shot is identical, only the full-page one differs; injecting any part of the old CSS from the start doesn't restore it, while any restyle of the root after load does, and leaves the old build unchanged. So the old pictures were taken after a late restyle (the stylesheets' load order), and Chromium leaves a select's text unsettled until one. The harness now settles the page before each picture; with it, the old code fails exactly one committed picture (taken unsettled), and the new code the same one.
+  - knip saw the font packages through Tailwind's plugin; removing the plugin made them "unused".
+  - **Class:** (1) a tool's side effects taken for its stated job (the "copies" class: diff what it emits, rule by rule, before removing it); (2) a picture test that photographs a state the page hasn't settled into.
+  - **Guidance change:** the harness settles each page (`tests/visual/stories.spec.ts`), so pictures no longer depend on stylesheet load order; ADR 109 records what was emitted and what each part became (kept, dead). Habit: before removing a build tool, build with it and list what it emits and what reads its output (here knip); measure a picture difference in the browser (computed styles, boxes, viewport against full page) before changing CSS or pictures.
+- **Commit:** this unit's commit.
+
 ## 2026-10-14: the owner's answers to questions 1, 2, 3 and 5 (R-14's last part, OQ-21)
 
 - **Issue:** two things while building them.

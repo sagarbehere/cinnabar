@@ -26,7 +26,10 @@
       ],
       "project": [
         "src/**/*.{ts,vue}"
-      ]
+      ],
+      // The fonts are imported by src/styles/app.css, which knip doesn't read (Tailwind's knip plugin
+      // did, until R-32 removed Tailwind, ADR 109).
+      "ignoreDependencies": ["@fontsource/instrument-sans", "@fontsource/jetbrains-mono", "@fontsource/newsreader"]
     },
     "packages/*": {
       "entry": [

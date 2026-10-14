@@ -1,5 +1,4 @@
 import { HstVue } from '@histoire/plugin-vue';
-import tailwindcss from '@tailwindcss/vite';
 import vue from '@vitejs/plugin-vue';
 import { defineConfig } from 'histoire';
 import { APP_DISPLAY_NAME } from '../core/src/app-info';
@@ -10,7 +9,7 @@ export default defineConfig({
   setupFile: './src/stories/setup.ts',
   storyMatch: ['src/**/*.story.vue'],
   outDir: '../../.histoire/dist',
-  vite: { plugins: [vue(), tailwindcss()] },
+  vite: { plugins: [vue()] },
   theme: { title: `${APP_DISPLAY_NAME} components` },
   tree: {
     groups: ['layout', 'navigation', 'list', 'rows', 'detail', 'editor', 'settings', 'pickers', 'feedback', 'basics'].map((id) => ({
