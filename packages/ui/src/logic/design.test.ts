@@ -42,6 +42,16 @@ describe('design tokens', () => {
     expect(offenders).toEqual([]);
   });
 
+  it('[UI-56] a narrow list is one width everywhere: 560px', () => {
+    // A container query can't read a CSS variable, so each rule writes the width; they must agree.
+    const dir = new URL('../components', import.meta.url).pathname;
+    const widths = readdirSync(dir)
+      .filter((name) => name.endsWith('.vue'))
+      .flatMap((name) => [...readFileSync(join(dir, name), 'utf8').matchAll(/@container list \(width < (\d+)px\)/g)].map((m) => `${name}: ${m[1]}`));
+    expect(widths.length, 'TaskList and TaskRow both narrow').toBeGreaterThanOrEqual(2);
+    expect(widths.filter((w) => !w.endsWith(': 560'))).toEqual([]);
+  });
+
   it('[UI-01] no raw color values outside tokens.css', () => {
     const files: string[] = [];
     const walk = (dir: string) => {

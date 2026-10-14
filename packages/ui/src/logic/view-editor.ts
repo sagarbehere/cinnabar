@@ -8,6 +8,9 @@ import { computed, reactive } from 'vue';
 import { fromBuilder, newCondition, toBuilder, type BuilderCondition, type BuilderGroup, type BuilderModel } from './builder';
 import { filterTextProblem, groupingOfOption, ruleFromRow, ruleRow, type RuleRow } from './editor';
 
+/** [UI-21] How many of the matching tasks the live preview lists (it counts them all). */
+export const PREVIEW_ROWS = 12;
+
 export interface ViewDraft {
   name: string;
   filter: Filter;

@@ -1,7 +1,7 @@
 // Dragging tasks ([UI-18], [UI-19]): onto other rows to move them, onto a sidebar view to make them
 // match it ([DROP-01]). The dragged tasks are pinned when the drag starts (ADR 055).
 import { ESCAPE, formatKeys, type CommandRegistry, type Schema, type View } from '@cinnabar/core';
-import { draggedSubtree, listDropAt, taskOfKey, type ListDrop, type ListRow, type RowData } from '@cinnabar/ui';
+import { draggedSubtree, GHOST_OFFSET, listDropAt, taskOfKey, type ListDrop, type ListRow, type RowData } from '@cinnabar/ui';
 
 export interface DragState {
   ids: string[];
@@ -100,7 +100,7 @@ function dragHint(d: DragDeps, over: DragState['over']) {
 /** The ghost that follows the pointer: the first dragged task's title and chips, and how many are dragged. */
 function ghost(d: DragDeps, drag: DragState) {
   const data = d.rowData().get(drag.ids[0] ?? '');
-  return { title: data?.title ?? '…', chips: data?.chips ?? [], count: drag.ids.length, x: drag.x + 12, y: drag.y - 20 };
+  return { title: data?.title ?? '…', chips: data?.chips ?? [], count: drag.ids.length, x: drag.x + GHOST_OFFSET.x, y: drag.y + GHOST_OFFSET.y };
 }
 
 /** What the drag draws: the ghost, the callout over a view, the hint, and the list's and sidebar's marks. */

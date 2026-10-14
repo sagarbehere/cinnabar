@@ -15,7 +15,7 @@ import {
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
 import {
-  buildRows, changeRow, CLICK_GUARD_MS, SAME_SPOT_PX, THEME_CHOICES, rowOwn, typedValueItems, type RowOwn, tagPickerItems, LINGER_MS, formatAgo, formatDeletedAt, formatHeaderDate, formatPaneDate, formatShortDate, viewSummary, formatDayDate, rowChips, taskOfKey, followRows, moveCursor, extendRange, reconcile, listCursor, timerNow, QUEUE_WATCHDOG_MS, createToasts, windowTimers, type ToastState,
+  buildRows, changeRow, CLICK_GUARD_MS, SAME_SPOT_PX, PREVIEW_DEBOUNCE_MS, PREVIEW_ROWS, THEME_CHOICES, rowOwn, typedValueItems, type RowOwn, tagPickerItems, LINGER_MS, formatAgo, formatDeletedAt, formatHeaderDate, formatPaneDate, formatShortDate, viewSummary, formatDayDate, rowChips, taskOfKey, followRows, moveCursor, extendRange, reconcile, listCursor, timerNow, QUEUE_WATCHDOG_MS, createToasts, windowTimers, type ToastState,
   type EditableProperty, type IconName, type ListRow, type MenuItem, type PickerItem, type PreviewRow, type PropertyUsageInfo, type RowData,
   type EditorTab, type RuleCheck, type RuleRow, type HelpPageKey, type SettingsSection, type SettingsView, type SettingsViewGroup, type ThemePreference, type TypePreview, type ViewDraft, type ViewEditorSession, createViewEditor,
 } from '@cinnabar/ui';
@@ -1208,7 +1208,7 @@ export async function createAppStore(o: AppOptions) {
       void (async () => {
         try {
           const outline = await displayOutline(core, s, d.filter, d.hierarchy_mode, { sort: d.sort });
-          const shown = outline.items.slice(0, 12);
+          const shown = outline.items.slice(0, PREVIEW_ROWS);
           const rows = new Map((await queryTasks(core, s, { ids: shown.map((i) => i.id) })).map((r) => [r.id, r]));
           const chipProps = viewChips(d, s.properties);
           if (run !== previewRun || state.editor !== ed) return;
@@ -1225,7 +1225,7 @@ export async function createAppStore(o: AppOptions) {
           toasts.show(problemOf(e, 'Show the preview')); // [UI-73] R-24: a refused fragment never gets here (ADR 094)
         }
       })();
-    }, 120);
+    }, PREVIEW_DEBOUNCE_MS);
   }
 
   async function saveView() {

@@ -24,12 +24,15 @@ export interface StepResult {
 const resultOf = (label: string, out: UndoOutcome | RedoOutcome): StepResult =>
   ({ label, applied: out.applied.rows.length > 0, kept: out.kept.length ? keptSummary(out.kept) : null });
 
+/** How many steps the history keeps; the oldest goes first. */
+export const UNDO_DEPTH = 200;
+
 export class UndoStack {
   private done: UndoEntry[] = [];
   private undone: RedoEntry[] = [];
   private changes = 0;
 
-  constructor(private readonly limit = 200) {}
+  constructor(private readonly limit = UNDO_DEPTH) {}
 
   get canUndo() {
     return this.done.length > 0;

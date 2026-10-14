@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {
   AppShell, BulkPane, CommandButton, ConfirmDialog, CreatingTasksHelp, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, KEY_OF, DANGER_OF, PickerDialog, PropertySettings, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, TaskList, Toast, ViewEditor, ViewHeader, ViewNotice,
-  bindKeys, browserThemeHost, createKeyScopes, holdScope, isTextField, keepsKeys, KEY_SCOPES, keyString, registryKeys, RUN_COMMAND, startTheme,
+  bindKeys, browserThemeHost, CALLOUT_OFFSET, createKeyScopes, DOWNLOAD_URL_MS, holdScope, isTextField, keepsKeys, KEY_SCOPES, keyString, registryKeys, RUN_COMMAND, startTheme,
 } from '@cinnabar/ui';
 import { BANNER_TEXT, deviceLabel, DRAG_KEYS, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, formatKeys, platformName, type RowEdit } from '@cinnabar/core';
 import { FAULT_LOG } from './fault-log';
@@ -107,7 +107,7 @@ function download(name: string, text: string) {
   document.body.append(a);
   a.click();
   a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setTimeout(() => URL.revokeObjectURL(url), DOWNLOAD_URL_MS);
 }
 
 function closeScreen() {
@@ -134,7 +134,7 @@ function onDragMove(e: PointerEvent) {
   const link = el?.closest<HTMLElement>('[data-view-id]');
   if (link) {
     const box = link.getBoundingClientRect();
-    s.dragOver(e.clientX, e.clientY, { viewId: link.dataset.viewId!, x: box.right + 16, y: box.top - 6 });
+    s.dragOver(e.clientX, e.clientY, { viewId: link.dataset.viewId!, x: box.right + CALLOUT_OFFSET.x, y: box.top + CALLOUT_OFFSET.y });
     return;
   }
   const hit = el?.closest('[role=tree]') ? list.value?.hitTest(e.clientX, e.clientY) : null;

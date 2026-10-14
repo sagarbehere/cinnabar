@@ -313,6 +313,17 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('packages/ui/src/components/ContextMenu.vue', text, sig).hits).toEqual([]);
   });
 
+  it('timer-literal: a timer’s delay is a named constant, on one line or closing a callback (R-14)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'timer-literal');
+    const text = [
+      'setTimeout(() => URL.revokeObjectURL(url), 1000);', 'previewTimer = setTimeout(() => {', '  run();', '}, 120);', 'setInterval(tick, 60_000);', 'setTimeout(() => {', '}), 5);', // caught: 1, 4, 5, 7
+      'setTimeout(fn, DOUBLE_CLICK_MS);', 'setTimeout(() => {', '}, PREVIEW_DEBOUNCE_MS);', 'setTimeout(fn, 0);', 'setTimeout(() => store.focusMoved());', 'clearTimeout(previewTimer);', // let through
+    ].join('\n');
+    expect(scanFile('apps/app/src/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 4, 5, 7]);
+    expect(scanFile('apps/app/src/y.ts', ['f({', '  x: 1,', '}, 2);'].join('\n'), sig).hits).toEqual([]); // a callback closing with a number, no timer
+    expect(scanFile('packages/ui/src/logic/timing.ts', text, sig).hits).toEqual([]);
+  });
+
   it('switch-by-hand: an on/off switch is Switch.vue (R-26, review F1 of b0da65a)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'switch-by-hand');
     const text = [

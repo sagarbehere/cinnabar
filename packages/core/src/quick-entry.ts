@@ -96,6 +96,8 @@ function tokenize(text: string): Token[] {
 const TIME = /^(\d{1,2}(:\d{2})?(am|pm|a\.m\.|p\.m\.)|\d{1,2}:\d{2}|noon|midnight)$/;
 const MERIDIEM = /^(am|pm|a\.m\.|p\.m\.)$/;
 const MAX_DATE_WORDS = 6;
+/** The most words a duration takes (`1 hour 30 minutes`). */
+const DURATION_WORDS = 4;
 
 /** A value read from tokens [i, j): the value and where it ends. */
 type Read = { value: unknown; next: number };
@@ -148,7 +150,7 @@ export function parseQuickEntry(text: string, ctx: QuickEntryContext): QuickEntr
       case 'number':
         return tryLengths(1, () => parseValue({ type: 'number' }, (tokens[i] as Token).word)); // [PROP-20] the one reader
       case 'duration':
-        return tryLengths(4, (n) => parseValue({ type: 'duration' }, words(i, i + n)));
+        return tryLengths(DURATION_WORDS, (n) => parseValue({ type: 'duration' }, words(i, i + n)));
       case 'text':
       case 'long_text':
       case 'url':

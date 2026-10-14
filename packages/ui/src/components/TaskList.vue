@@ -5,7 +5,7 @@ import { useVirtualizer } from '@tanstack/vue-virtual';
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import type { Chip as ChipData } from '../logic/format';
 import { domIdOfKey, taskOfKey, type ListRow } from '../logic/rows';
-import { DOUBLE_CLICK_MS, LINGER_MS } from '../logic/timing';
+import { DOUBLE_CLICK_MS, DRAG_START_PX, LINGER_MS } from '../logic/timing';
 import { useKeyText } from '../logic/key-hints';
 import { bindKeys, everyKey, useFieldKeys } from '../logic/keymap';
 import type { MenuItem } from '../logic/menu';
@@ -93,11 +93,15 @@ const shownRows = computed<(ListRow | EntryRow)[]>(() => {
 
 const scroller = ref<HTMLElement>();
 const tree = ref<HTMLElement>();
+/** A length token in px, as drawn (`tokens.css`). */
+const tokenPx = (name: string, el?: HTMLElement) => parseFloat(getComputedStyle(el ?? document.documentElement).getPropertyValue(name));
+/** The virtualizer's first guess at a row's height, before it measures it: the tokens the rows are drawn with. */
+const estimated = { task: tokenPx('--row-h'), heading: tokenPx('--heading-h') };
 const virtualizer = useVirtualizer(
   computed(() => ({
     count: shownRows.value.length,
     getScrollElement: () => scroller.value ?? null,
-    estimateSize: (i: number) => (shownRows.value[i]?.kind === 'heading' ? 52 : 38),
+    estimateSize: (i: number) => (shownRows.value[i]?.kind === 'heading' ? estimated.heading : estimated.task),
     overscan: 12,
     getItemKey: (i: number) => shownRows.value[i]?.key ?? i,
   })),
@@ -175,7 +179,7 @@ let pressedAt: { x: number; y: number } | null = null;
 function wantsEdit(key: string, e: MouseEvent): boolean {
   const plain = !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey;
   const onTitle = (e.target as HTMLElement).closest('.title') !== null;
-  const still = !pressedAt || Math.hypot(e.clientX - pressedAt.x, e.clientY - pressedAt.y) < 5;
+  const still = !pressedAt || Math.hypot(e.clientX - pressedAt.x, e.clientY - pressedAt.y) < DRAG_START_PX;
   return plain && onTitle && still && props.editingId === null && props.selection.length === 1 && props.selection[0] === taskOfKey(key);
 }
 
@@ -226,7 +230,7 @@ function onPointerDown(e: PointerEvent, id: string) {
   window.addEventListener('pointerup', release, { once: true });
 }
 function onPointerMove(e: PointerEvent) {
-  if (!pressed || Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y) < 5) return;
+  if (!pressed || Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y) < DRAG_START_PX) return;
   const id = pressed.id;
   release();
   cancelEdit();
@@ -250,7 +254,7 @@ function hitTest(x: number, y: number): { gap: number; hovered: number } | null 
   const m = measured[hovered]!;
   return { hovered, gap: offset > (m.start + m.end) / 2 ? hovered + 1 : hovered };
 }
-const indentPx = () => parseFloat(getComputedStyle(tree.value ?? document.documentElement).getPropertyValue('--indent')) || 24;
+const indentPx = () => tokenPx('--indent', tree.value);
 
 const lineTop = computed(() => {
   const line = props.drag?.line;
@@ -376,7 +380,7 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
         <div v-if="r.row.kind === 'heading'" role="presentation" class="heading">
           {{ r.row.title }}<span v-if="drag?.newParentId != null && r.row.taskId === drag.newParentId" class="badge">new parent</span>
         </div>
-        <div v-else-if="r.row.kind === 'entry'" class="entry" :style="{ paddingLeft: `calc(12px + ${r.row.depth} * var(--indent))` }">
+        <div v-else-if="r.row.kind === 'entry'" class="entry" :style="{ paddingLeft: `calc(var(--row-pad) + ${r.row.depth} * var(--indent))` }">
           <span class="entry-gutter" />
           <span class="entry-circle" aria-hidden="true" />
           <EntryField
@@ -422,7 +426,7 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
         v-if="drag?.line && lineTop !== null"
         class="drop-line"
         aria-hidden="true"
-        :style="{ top: `${lineTop - 1}px`, left: `calc(38px + ${drag.line.depth} * var(--indent))` }"
+        :style="{ top: `${lineTop - 1}px`, left: `calc(var(--row-check) + ${drag.line.depth} * var(--indent))` }"
       />
     </div>
     </ContextMenu>
@@ -510,9 +514,9 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
 .heading {
   display: flex;
   align-items: flex-end;
-  height: 52px;
+  height: var(--heading-h);
   box-sizing: border-box;
-  padding: 0 12px 6px 38px;
+  padding: 0 var(--row-pad) 6px var(--row-check);
   border-bottom: 1px solid var(--line);
   font-family: var(--font-display);
   font-size: 18px;
@@ -525,7 +529,7 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
   align-items: flex-start;
   gap: 10px;
   min-height: var(--row-h);
-  padding-right: 12px;
+  padding-right: var(--row-pad);
 }
 
 /* [UI-68] Level with the text's line, above the summary line. */

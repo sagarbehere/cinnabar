@@ -73,10 +73,6 @@
   "owner/suppression-without-reason": {
     "packages/core/src/commands/registry.ts": 1
   },
-  "owner/timer-literal": {
-    "apps/app/src/App.vue": 2,
-    "apps/app/src/store.ts": 1
-  },
   "stylelint/declaration-block-single-line-max-declarations": {
     "packages/ui/src/components/ViewHeader.vue": 1
   },
@@ -135,7 +131,7 @@
   "tests/e2e-only-spec-id": {
     "docs/spec/commands.md": 2,
     "docs/spec/properties.md": 1,
-    "docs/spec/ui.md": 19
+    "docs/spec/ui.md": 18
   },
   "unused/dependencies": {
     "apps/app/package.json": 1

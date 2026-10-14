@@ -96,6 +96,17 @@ function afterDocComment(lines: readonly string[], i: number): boolean {
   return blanksBetween && !isFileHeader(lines, st.closed.line);
 }
 
+/**
+ * `timer-literal`: a timer's delay written as a number, on one line (`setTimeout(fn, 500)`) or as the
+ * line that closes a callback spread over lines (`}, 120);`) when a timer starts within 40 lines above.
+ * A delay of 0 only yields, so it is no timing (R-14).
+ */
+function timerDelay(lines: readonly string[], i: number): boolean {
+  const line = lines[i] as string;
+  return TIMER_START.test(line) || TIMER_START.test(lines.slice(Math.max(0, i - 40), i).join('\n'));
+}
+const TIMER_START = /\bset(?:Timeout|Interval)\(/;
+
 /** `danger-by-hand`: an id compared anywhere, or a `danger` class inside a CommandButton or ConfirmButton tag that opened on this line or up to ten lines above. */
 function dangerByHand(lines: readonly string[], i: number): boolean {
   const line = lines[i] as string;
@@ -223,7 +234,7 @@ export const SIGNATURES: Signature[] = [
     owner: 'deviceLabel/renameDevice in packages/core/src/device.ts; AGENT_DEVICE and REPAIR_DEVICE in packages/core/src/app-info.ts',
   },
   { id: 'literal-key-glyph', pattern: /[⌘⇧⌥⏎⌫⎋]/, scope: COMPONENTS, allowed: [], owner: 'formatKeys / the key-hint helper, from the command registry' },
-  { id: 'timer-literal', pattern: /set(Timeout|Interval)\(.*,\s*\d+\s*\)|^\s*\}\s*,\s*\d{2,}\s*\)/, scope: PRODUCT, allowed: ['packages/ui/src/logic/timing.ts'], owner: 'a named constant in packages/ui/src/logic/timing.ts' },
+  { id: 'timer-literal', pattern: /\bset(?:Timeout|Interval)\(.*,\s*[1-9][\d_]*\s*\)|^\s*\}\)?\s*,\s*[1-9][\d_]*\s*\);?\s*$/, context: timerDelay, scope: PRODUCT, allowed: ['packages/ui/src/logic/timing.ts'], owner: 'a named constant in packages/ui/src/logic/timing.ts' },
   { id: 'catch-to-fallback', pattern: /\.catch\(\s*\(\s*\)\s*=>/, scope: PRODUCT, allowed: [], owner: 'report() for errors; an explicit check (e.g. viewNeedsRepair) for expected cases' },
   {
     id: 'command-id-list', pattern: new RegExp(`(?:new Set\\(\\[|\\.includes\\(|\\[)\\s*'(?:${COMMAND_AREAS.join('|')})\\.[\\w.]+'\\s*,\\s*'(?:${COMMAND_AREAS.join('|')})\\.`),

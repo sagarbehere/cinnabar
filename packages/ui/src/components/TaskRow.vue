@@ -115,7 +115,7 @@ useFieldKeys('row-editor', () => field.value?.$el as Element | undefined, editKe
     :aria-description="parentTitle ? `Subtask of ${parentTitle}` : undefined"
     :aria-selected="selected"
     :aria-expanded="hasChildren ? expanded : undefined"
-    :style="{ paddingLeft: `calc(12px + ${depth} * var(--indent))` }"
+    :style="{ paddingLeft: `calc(var(--row-pad) + ${depth} * var(--indent))` }"
     @click="emit('select', $event)"
     @dblclick="emit('open')"
   >
@@ -158,7 +158,7 @@ useFieldKeys('row-editor', () => field.value?.$el as Element | undefined, editKe
   gap: 10px;
   min-height: var(--row-h);
   box-sizing: border-box;
-  padding-right: 12px;
+  padding-right: var(--row-pad);
   border-radius: var(--radius-row);
   font-size: 15px;
   cursor: default;

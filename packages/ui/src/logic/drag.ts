@@ -2,6 +2,11 @@
 // the pointer and the depth the pointer asks for; this picks the target and placement.
 import type { ListRow } from './rows';
 
+/** [UI-18] Where the ghost sits from the pointer: right of it and above, so the pointer stays on the row under it. */
+export const GHOST_OFFSET = { x: 12, y: -20 };
+/** [UI-19] Where the callout over a sidebar view sits from that view's right edge and top. */
+export const CALLOUT_OFFSET = { x: 16, y: -6 };
+
 export type DropPlacement = 'before' | 'after' | 'inside';
 export interface ListDrop {
   targetId: string;

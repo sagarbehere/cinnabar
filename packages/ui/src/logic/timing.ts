@@ -15,6 +15,12 @@ export const CLICK_GUARD_MS = 500;
 export const SAME_SPOT_PX = 6;
 
 /**
+ * [UI-18] [UI-69] How far (in px) a press must move before it is a drag; a click whose press moved
+ * less is a click (it may open the row editor), not the end of a drag.
+ */
+export const DRAG_START_PX = 5;
+
+/**
  * [UI-55] [UI-69] How long a click on a selected task waits for a second click before it counts as
  * a single click (a double-click opens the detail pane instead).
  */
@@ -43,6 +49,12 @@ export interface Timers {
 
 /** The browser's timers, for the app; tests pass fake ones. */
 export const windowTimers: Timers = { set: (fn, ms) => setTimeout(fn, ms), clear: (h) => clearTimeout(h as ReturnType<typeof setTimeout>) };
+
+/** [UI-21] How long the view editor waits after the last edit before rerunning its live preview. */
+export const PREVIEW_DEBOUNCE_MS = 120;
+
+/** [EXP-01] How long a download's object URL is kept after its click, so the browser has started reading it. */
+export const DOWNLOAD_URL_MS = 1_000;
 
 /** [DATA-03] How often the app asks the clock whether today has changed (ADR 073). */
 export const TODAY_CHECK_MS = 60_000;
