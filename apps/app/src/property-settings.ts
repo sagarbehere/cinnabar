@@ -90,6 +90,7 @@ export function propertySettings(d: PropertySettingsDeps) {
       s.preview = schema ? await previewTypeChange(d.core, schema, key, type as PropertyDef['type']) : null;
     },
     changeType: (key: string, type: string, convert: boolean) => d.run('property.changeType', { key, type, convert }),
+    setP: (key: string, on: boolean) => d.run('property.setP', { key, on }), // [PROP-23]
   };
   return { select, reload, move: (delta: number) => cursor.move(delta), actions };
 }

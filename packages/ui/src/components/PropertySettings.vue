@@ -10,6 +10,7 @@ import Icon from './Icon.vue';
 import SettingsBox from './SettingsBox.vue';
 import SettingsList from './SettingsList.vue';
 import SettingsPanel from './SettingsPanel.vue';
+import Switch from './Switch.vue';
 
 export interface EditableProperty {
   id: string;
@@ -21,6 +22,8 @@ export interface EditableProperty {
   /** [PROP-13] What "Show as a chip by default" does, naming the views that choose their own (core's `chipDefaultNote`). */
   chipNote: string;
   inherited: boolean;
+  /** [PROP-23] Whether `P` sets this property (core's `propertyForP`). */
+  setWithP: boolean;
   /** [PROP-22] Set when the key breaks [DATA-26]: why, and that a rename fixes it. */
   problem?: string;
 }
@@ -72,6 +75,8 @@ const emit = defineEmits<{
   'rename-confirm': [key: string, newKey: string];
   'rename-cancel': [];
   'change-type': [key: string, type: string, convert: boolean];
+  /** [PROP-23] "Set with P" switched on or off. */
+  'set-p': [key: string, on: boolean];
 }>();
 
 const selected = computed(() => props.properties.find((p) => p.key === props.selectedKey) ?? null);
@@ -223,6 +228,10 @@ function onType(e: Event) {
       <label class="toggle">
         <input type="checkbox" :checked="selected.inherited" @change="emit('update', selected.key, { inherited: ($event.target as HTMLInputElement).checked })" />
         Inherited by subtasks (a subtask without its own value takes its parent’s)
+      </label>
+      <label v-if="!selected.problem" class="toggle">
+        <Switch :checked="selected.setWithP" :label="`Set ${selected.name} with P`" @change="emit('set-p', selected.key, $event)" />
+        <span>Set with P</span>
       </label>
 
       <SettingsBox class="foot" title="Delete property">

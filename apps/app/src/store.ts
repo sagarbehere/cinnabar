@@ -5,7 +5,7 @@ import {
   blankTaskRow, builtinViewId, listTrash, type TrashItem, CoreError, createContext, createDefaultRegistry, displayOutline, dropPreview, dropRuleProblems, dropRuleSamples, startAccount, repairToast, type MaintenanceReport, matchingIds, newTaskRules, paletteTasks, viewCounts, entryPlacement, type EntryPlace, destinationsOf as taskDestinations, type Destination,
   addedToText, branchStatusText, deleteTasksTitle, destinationText, dropPreviewText, quickFilterNote, taskCountText, formatKeys, isDropTarget, toastFor, loadSchema, loadSidebarGroups, loadViews, maintenance, moveToTargets, queryTasks, readQuickFilter, shortcutSheet,
   UndoStack, viewBranch, viewNeedsRepair, viewProblems,
-  type TagUsage, type QuickValues, type RowEdit, localIsoDate, renameDevice, parseDateInput, ownValues, updatedByText, namesUnknownOption, propertyForP,
+  type TagUsage, type QuickValues, type RowEdit, localIsoDate, renameDevice, parseDateInput, ownValues, updatedByText, namesUnknownOption, propertyForP, NOTHING_LOADED,
   type Clock, type CommandContext, type CommandEvent, type Outline, type OutlineItem, type Schema, type UiActions,
   type View, type ViewInput, groupFieldOf, groupingOf, jumpNumber, SAVED_VIEWS, sidebarOrder, viewPlaceText, viewSections,
 } from '@cinnabar/core';
@@ -277,7 +277,7 @@ export async function createAppStore(o: AppOptions) {
   const showRepairs = (r: MaintenanceReport) => { const text = repairToast(r); if (text) toasts.show(text); }; // [TREE-09] ADR 086: the repairing device says so
   showRepairs(await startAccount(core, { created: o.newAccount })); // ADR 083, ADR 057: seeds only a new account; repairs at start and after each change (`changes`), never in a refresh
   // [UI-73] What a failed command or list load says (ADR 052); never silent.
-  const { problemOf } = problemReporter({ titleOf: (id) => registry.get(id)?.title ?? id, log: (e) => console.error(e) });
+  const { problemOf } = problemReporter({ titleOf: (id) => registry.titleOf(id, schema.value ?? NOTHING_LOADED), log: (e) => console.error(e) });
   // ADR 053: everything that reads or changes list state runs in one serial queue, so a fast typist's
   // keys apply in order (e.g. switching view, then moving the selection in the new view). A job that
   // throws is toasted; one that never settles is a storage fault ([UI-73]) and the queue moves on.
@@ -354,7 +354,7 @@ export async function createAppStore(o: AppOptions) {
     const message = `${branchStatusText({ state: b.state, title: b.title })}.`;
     const ids = b.state === 'gone' ? ['view.delete'] : [...(b.state === 'trash' ? ['view.restoreTask'] : []), ...(v!.pinned ? ['view.unpin'] : []), 'view.delete'];
     const icon: IconName = b.state === 'done' ? 'check' : b.state === 'trash' ? 'trash' : 'blocked';
-    return { message, icon, actions: ids.map((id) => ({ id, label: registry.get(id)?.title ?? id })) };
+    return { message, icon, actions: ids.map((id) => ({ id, label: registry.titleOf(id, schema.value ?? NOTHING_LOADED) })) };
   });
 
   const sidebar = computed(() => {
@@ -476,7 +476,7 @@ export async function createAppStore(o: AppOptions) {
       list: state.screen === 'list' || state.screen === 'trash' || (state.screen === 'settings' && settingsCursors[state.settings.section] !== undefined), // [UI-74] [CMD-51]
       ...(t.trash ? { trash: t.trash } : {}), // [CMD-32]
       ui: uiFor(t, command),
-      properties: schema.value?.properties ?? [], // [CMD-07] `P` is offered only for a loaded property
+      loaded: schema.value ?? NOTHING_LOADED, // [CMD-07] `P` is offered only for a loaded property
       schema: async () => schema.value ?? loadSchema(core),
     };
   };
@@ -735,7 +735,7 @@ export async function createAppStore(o: AppOptions) {
   /** [UI-50] [UI-57] [UI-63] A right-click menu's item (R-26): the command's title, or `label`, and its key ([UI-61]). */
   const menuItem = (id: string, label?: string, separator = false): MenuItem => {
     const keys = registry.get(id)?.keys?.[0]?.keys;
-    return { id, label: label ?? registry.get(id)?.title ?? id, ...(keys ? { keys: formatKeys(keys, o.platform) } : {}), ...(separator ? { separator } : {}) };
+    return { id, label: label ?? registry.titleOf(id, schema.value ?? NOTHING_LOADED), ...(keys ? { keys: formatKeys(keys, o.platform) } : {}), ...(separator ? { separator } : {}) };
   };
   /** [UI-50] The task list's right-click menu. */
   const contextMenu = computed(() => {
@@ -892,7 +892,7 @@ export async function createAppStore(o: AppOptions) {
           items: [
             // [CMD-31] Commands that run as they are; views and tasks once something typed matches them.
             ...registry.forPalette(context(p.target)).map((c) => ({
-              value: `cmd:${c.id}`, label: c.title, group: 'Commands', ...(c.keys?.[0] ? { hint: formatKeys(c.keys[0].keys, o.platform) } : {}),
+              value: `cmd:${c.id}`, label: registry.titleOf(c.id, schema.value ?? NOTHING_LOADED), group: 'Commands', ...(c.keys?.[0] ? { hint: formatKeys(c.keys[0].keys, o.platform) } : {}),
             })),
             ...state.views.map((v) => {
               const keys = jumpKey(v.id);
@@ -1316,7 +1316,7 @@ export async function createAppStore(o: AppOptions) {
   const chosenChipViews = computed(() => state.views.filter((v) => v.chips === 'chosen').map((v) => v.name));
   const editableProperties = computed<EditableProperty[]>(() =>
     (schema.value ? allProperties(schema.value) : []).map((p): EditableProperty => ({
-      id: p.id, key: p.key, name: p.name, type: p.type, show_as_chip: p.show_as_chip, chipNote: chipDefaultNote(p, chosenChipViews.value), inherited: p.inherited, ...(p.problem ? { problem: p.problem } : {}),
+      id: p.id, key: p.key, name: p.name, type: p.type, show_as_chip: p.show_as_chip, chipNote: chipDefaultNote(p, chosenChipViews.value), inherited: p.inherited, setWithP: !!schema.value && propertyForP(schema.value)?.id === p.id, ...(p.problem ? { problem: p.problem } : {}),
       options: p.options.map((x) => ({ id: x.id, label: x.label, ...(x.color ? { color: x.color } : {}) })),
     })),
   );
@@ -1440,7 +1440,7 @@ export async function createAppStore(o: AppOptions) {
   );
 
   /** [UI-60] Help → Keyboard shortcuts. */
-  const shortcutGroups = computed(() => shortcutSheet(registry, o.platform, schema.value?.properties ?? []));
+  const shortcutGroups = computed(() => shortcutSheet(registry, o.platform, schema.value ?? NOTHING_LOADED));
 
 
   // ---------------------------------------------------------------- detail pane
@@ -1466,7 +1466,7 @@ export async function createAppStore(o: AppOptions) {
       tags: { mixed: tags.mixed, text: (tags.value as string[] | null)?.length ? (tags.value as string[]).map((t) => `#${t}`).join(' ') : null },
       properties: s.properties.map((p) => {
         const { mixed, value } = same((r) => r[p.key]);
-        return { key: p.key, name: p.name, type: p.type, value, display: formatValue(p, value, 'chip'), unknown: namesUnknownOption(p, value), setWithP: p === propertyForP(s.properties), mixed };
+        return { key: p.key, name: p.name, type: p.type, value, display: formatValue(p, value, 'chip'), unknown: namesUnknownOption(p, value), setWithP: p === propertyForP(s), mixed };
       }),
     };
   });
@@ -1495,7 +1495,7 @@ export async function createAppStore(o: AppOptions) {
         })) as Record<FlagField, { own: boolean | null; effective: boolean; from?: string }>,
       },
       breadcrumb: [...(t.ancestor_ids ?? [])].reverse().map((id) => s.filter.tasks?.titleOf(id) ?? ''),
-      properties: s.properties.map((p) => ({ key: p.key, name: p.name, type: p.type, value: t[p.key], display: formatValue(p, t[p.key], 'chip'), unknown: namesUnknownOption(p, t[p.key]), setWithP: p === propertyForP(s.properties) })),
+      properties: s.properties.map((p) => ({ key: p.key, name: p.name, type: p.type, value: t[p.key], display: formatValue(p, t[p.key], 'chip'), unknown: namesUnknownOption(p, t[p.key]), setWithP: p === propertyForP(s) })),
     };
   });
 

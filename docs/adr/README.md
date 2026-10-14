@@ -109,7 +109,7 @@
 | [105](105-the-view-editors-question-in-confirm-dialog.md) | The view editor's question is drawn by ConfirmDialog, over the editor (R-26) | accepted |
 | [106](106-settings-panels-alike.md) | The Settings panels are spaced alike (R-26) | accepted |
 | [107](107-the-entry-rows-completion-list.md) | The entry row's completion list keeps its own keys (R-26) | accepted |
-| [108](108-the-p-key.md) | The `P` key sets one property, chosen by id (R-31, Q18) | accepted in part (decisions 1–4); details proposed |
+| [108](108-the-p-key.md) | The `P` key sets one property, chosen by id (R-31, Q18) | accepted |
 
 ## Rules
 

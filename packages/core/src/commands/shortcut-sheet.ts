@@ -4,8 +4,8 @@ import {
   CALENDAR_KEYS, CHIP_KEYS, COMPLETION_KEYS, DEVICE_NAME_KEYS, DRAG_KEYS, ENTRY_ROW_KEYS, FIELD_TINT_KEYS, KEEP_TEXT_KEYS, PICKER_KEYS,
   QUESTION_KEYS, QUICK_FILTER_KEYS, ROW_EDITOR_KEYS, TEXT_BOX_KEYS, TO_FIELDS_KEYS, VIEW_EDITOR_KEYS, type Keymap,
 } from './keymaps';
-import type { PropertyDef } from '../query';
-import { formatKeys, hasWhatItNeeds, type AnyCommand, type CommandRegistry } from './registry';
+import type { LoadedProperties } from '../property-for-p';
+import { commandTitle, formatKeys, hasWhatItNeeds, type AnyCommand, type CommandRegistry } from './registry';
 
 export interface ShortcutRow {
   label: string;
@@ -43,8 +43,9 @@ export const SHEET_GROUPS: readonly (readonly [heading: string, places: readonly
   ['In the Trash', ['trash.restore', 'trash.purge']], // [CMD-32]
 ];
 
-export function shortcutSheet(registry: CommandRegistry, platform: 'mac' | 'other', properties: readonly PropertyDef[]): ShortcutGroup[] {
-  const withKeys = registry.all().filter((c) => c.keys?.length && hasWhatItNeeds(c, properties)); // ADR 108: `P` only with its property
+export function shortcutSheet(registry: CommandRegistry, platform: 'mac' | 'other', loaded: LoadedProperties): ShortcutGroup[] {
+  const withKeys = registry.all().filter((c) => c.keys?.length && hasWhatItNeeds(c, loaded)); // ADR 108: `P` only with its property
+  const title = (c: AnyCommand) => commandTitle(c, loaded);
   const show = (keys: readonly string[]) => keys.map((k) => formatKeys(k, platform));
   const keysOf = (c: AnyCommand | undefined) => show(c?.keys?.map((k) => k.keys) ?? []);
   const named = new Set(SHEET_GROUPS.flatMap(([, places]) => places.filter((p): p is string => typeof p === 'string')));
@@ -53,7 +54,7 @@ export function shortcutSheet(registry: CommandRegistry, platform: 'mac' | 'othe
 
   const rowsOf = (place: Place): ShortcutRow[] => {
     if (typeof place !== 'string') return Object.values(place).map((k) => ({ label: k.title, keys: show(k.keys) }));
-    if (place === REST_OF_TASKS) return rest.filter((c) => c.id.startsWith('task.')).map((c) => ({ label: c.title, keys: keysOf(c) }));
+    if (place === REST_OF_TASKS) return rest.filter((c) => c.id.startsWith('task.')).map((c) => ({ label: title(c), keys: keysOf(c) }));
     if (place === SETTINGS_LISTS) {
       const keys = [...keysOf(registry.get('selection.down')), ...keysOf(registry.get('selection.up'))];
       return keys.length ? [{ label: 'In Settings → Views, Tags and Properties: next · previous', keys }] : [];
@@ -65,12 +66,12 @@ export function shortcutSheet(registry: CommandRegistry, platform: 'mac' | 'othe
       return first && last ? [{ label: `Jump to pinned view 1–${jumps.length}`, keys: [`${formatKeys(first.keys, platform)} … ${formatKeys(last.keys, platform)}`] }] : [];
     }
     const c = withKeys.find((x) => x.id === place);
-    return c ? [{ label: c.title, keys: keysOf(c) }] : [];
+    return c ? [{ label: title(c), keys: keysOf(c) }] : [];
   };
   const groups = SHEET_GROUPS.map(([heading, places]) => ({ heading, rows: mergeByLabel(places.flatMap(rowsOf)) }));
   // Anything not placed above, so no key is ever left out.
   const other = rest.filter((c) => !c.id.startsWith('task.'));
-  if (other.length) groups.push({ heading: 'Other', rows: other.map((c) => ({ label: c.title, keys: keysOf(c) })) });
+  if (other.length) groups.push({ heading: 'Other', rows: other.map((c) => ({ label: title(c), keys: keysOf(c) })) });
   return groups.filter((g) => g.rows.length);
 }
 

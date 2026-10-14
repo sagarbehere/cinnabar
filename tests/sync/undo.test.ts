@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createDefaultRegistry } from '../../packages/core/src/commands/defaults';
 import { UndoStack } from '../../packages/core/src/commands/undo';
 import { loadSchema } from '../../packages/core/src/query';
+import { NOTHING_LOADED } from '../../packages/core/src/property-for-p';
 import { exportData } from '../../packages/core/src/export';
 import { lifecycleOf } from '../../packages/core/src/lifecycle';
 import { purgeTask } from '../../packages/core/src/operations/trash';
@@ -82,7 +83,7 @@ describe('undo under sync', () => {
     const mac = sync.devices['mac-studio'] as TestCore;
     const phone = sync.devices.iphone as TestCore;
     const registry = createDefaultRegistry();
-    const run = (t: TestCore, undo: UndoStack, id: string, args?: unknown) => registry.run(id, { core: t.ctx, undo, selection: [], editing: false, properties: [], schema: () => loadSchema(t.ctx) }, args);
+    const run = (t: TestCore, undo: UndoStack, id: string, args?: unknown) => registry.run(id, { core: t.ctx, undo, selection: [], editing: false, loaded: NOTHING_LOADED, schema: () => loadSchema(t.ctx) }, args);
     await mac.task({ title: 'Plan trip' });
     const source = await exportData(mac.ctx);
     // The file's tasks are new to the account: their ids are fresh.

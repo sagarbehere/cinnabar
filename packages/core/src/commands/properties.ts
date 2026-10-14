@@ -1,4 +1,4 @@
-// Settings → Properties' commands ([PROP-01]–[PROP-24]): create, edit, rename (ADR 069 asks first when views still use the new key), change type, delete.
+// Settings → Properties' commands ([PROP-01]–[PROP-24]): create, edit, rename (ADR 069 asks first when views still use the new key), change type, delete ("Set with P" is a synced setting: `commands/settings.ts`).
 import {
   changePropertyType, createProperty, deleteProperty, renamePropertyKey, updateProperty, type NewProperty, type PropertyEdit, type RenamedKey,
 } from '../operations/properties';

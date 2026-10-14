@@ -23,6 +23,15 @@ export async function weekStart(ctx: CoreContext): Promise<number> {
   return (await getSetting<number>(ctx, 'week_start')) ?? DEFAULT_WEEK_START;
 }
 
+/** [PROP-23] The synced setting naming the property `P` sets (ADR 108); its value is a property id, or `UNBOUND`. */
+export const P_PROPERTY_SETTING = 'p_property';
+/** [PROP-23] Stored when `P` is switched off: an explicit "no property", unlike never set. */
+export const UNBOUND = '';
+/** What it holds: a property id, `UNBOUND`, or `undefined` when never set (then `propertyForP` works out the default). */
+export type PBinding = string | undefined;
+/** [PROP-23] The binding as stored. */
+export const readPBinding = (ctx: CoreContext): Promise<PBinding> => getSetting<string>(ctx, P_PROPERTY_SETTING);
+
 /** [PROP-17] Built-in fields that can be inherited, and whether they are by default (ADR 020). */
 export const DEFAULT_INHERITED: Readonly<Record<string, boolean>> = Object.fromEntries(
   BUILTIN_FIELDS.flatMap((f) => (f.inherit ? [[f.name, f.inherit.byDefault]] : [])),

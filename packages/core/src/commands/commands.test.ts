@@ -13,16 +13,17 @@ import { exportData } from '../export';
 import { startAccount } from '../maintenance';
 import { inTx, listTrash } from '../tasks';
 import { createDefaultRegistry, moveToTargets } from './defaults';
-import { CommandRegistry, formatKeys, type CommandContext, type UiActions } from './registry';
+import { CommandRegistry, commandTitle, formatKeys, type CommandContext, type UiActions } from './registry';
 import { UndoStack } from './undo';
 import { createView, pinTaskAsView } from '../operations/views';
+import { NOTHING_LOADED, propertyForP } from '../property-for-p';
 
 const byTitle = (a: Record<string, unknown>, b: Record<string, unknown>) => String(a.title).localeCompare(String(b.title));
 
 let t: TestCore;
 let ctx: CommandContext;
 /** A property for `P` (ADR 108): the test core starts with none, as a new install does. */
-const forP = [propertyDef('priority', 'Priority', 'select', ['P1', 'P2'])];
+const forP = { properties: [propertyDef('priority', 'Priority', 'select', ['P1', 'P2'])], pBinding: undefined };
 const registry = createDefaultRegistry();
 const uiCalls: string[] = [];
 const ui: UiActions = {
@@ -57,7 +58,7 @@ beforeEach(async () => {
   t = await testCore();
   await seedNewAccount(t.ctx);
   uiCalls.length = 0;
-  ctx = { core: t.ctx, undo: new UndoStack(), selection: [], editing: false, ui, properties: [], schema: () => loadSchema(t.ctx) };
+  ctx = { core: t.ctx, undo: new UndoStack(), selection: [], editing: false, ui, loaded: NOTHING_LOADED, schema: () => loadSchema(t.ctx) };
 });
 
 const run = (id: string, args?: unknown, over: Partial<CommandContext> = {}) => registry.run(id, { ...ctx, ...over }, args);
@@ -107,7 +108,7 @@ const KEYMAP: [string, string[]][] = [
 describe('registry', () => {
   it('[CMD-01] every keymap action is a registered command, and the palette is built from the registry', () => {
     for (const [id] of KEYMAP) expect(registry.get(id), id).toBeDefined();
-    const everything = { ...ctx, selection: ['x'], view: { sort: { kind: 'manual' } } as View, trash: { selected: 'x' }, properties: forP };
+    const everything = { ...ctx, selection: ['x'], view: { sort: { kind: 'manual' } } as View, trash: { selected: 'x' }, loaded: forP };
     expect(registry.available(everything).map((c) => c.id)).toEqual(expect.arrayContaining(KEYMAP.map(([id]) => id).filter((id) => id !== 'edit.undo' && id !== 'edit.redo')));
     expect(registry.get('task.delete')).toBeDefined(); // actions without a default key are still commands
   });
@@ -491,8 +492,8 @@ describe('task commands', () => {
 
   it('[CMD-07] P is offered only while a property is there for it: listed, keyed and run (ADR 108)', async () => {
     const a = await t.task({ title: 'a' });
-    const on = { ...ctx, selection: [a], properties: forP };
-    const none = { ...on, properties: [] };
+    const on = { ...ctx, selection: [a], loaded: forP };
+    const none = { ...on, loaded: NOTHING_LOADED };
     expect(registry.available(on).map((c) => c.id)).toContain('task.setPriority');
     expect(registry.commandForKeys('P', on)?.id).toBe('task.setPriority');
     expect(registry.available(none).map((c) => c.id)).not.toContain('task.setPriority');
@@ -501,12 +502,31 @@ describe('task commands', () => {
     expect(uiCalls).toEqual([]);
   });
 
+  it('[CMD-07] [PROP-23] P is named after the property it sets, in the palette and everywhere a title is shown (ADR 108)', () => {
+    const energy = propertyDef('energy', 'Energy', 'select', ['high']);
+    const on = { ...ctx, selection: ['x'], loaded: { properties: [...forP.properties, energy], pBinding: energy.id } };
+    const shown = registry.forPalette(on).find((c) => c.id === 'task.setPriority')!;
+    expect(commandTitle(shown, on.loaded)).toBe('Energy');
+    expect(commandTitle(shown, forP)).toBe('Priority');
+  });
+
+  it('[PROP-23] "Set with P" moves P and is one undo step, named for what it did', async () => {
+    await addMockProperties(t);
+    const events = [...(await run('property.setP', { key: 'energy', on: true })), ...(await run('property.setP', { key: 'energy', on: false }))];
+    expect(events).toEqual([{ type: 'undoable', label: 'Set with P: Energy' }, { type: 'undoable', label: 'P unbound' }]);
+    expect(propertyForP(await t.schema())).toBeUndefined();
+    await ctx.undo.undo(t.ctx);
+    expect(propertyForP(await t.schema())?.key).toBe('energy');
+    await ctx.undo.undo(t.ctx);
+    expect(propertyForP(await t.schema())?.key).toBe('priority');
+  });
+
   it('[UI-61] a property field runs its command with the key alone, which opens that property\'s values (ADR 064)', async () => {
     const a = await t.task({ title: 'a' });
     const events = [
       ...(await run('task.setProperty', { key: 'estimate' }, { selection: [a] })),
       ...(await run('task.setProperty', undefined, { selection: [a] })),
-      ...(await run('task.setPriority', undefined, { selection: [a], properties: forP })),
+      ...(await run('task.setPriority', undefined, { selection: [a], loaded: forP })),
     ];
     expect(uiCalls.slice(-3)).toEqual(['picker property estimate', 'picker property', 'picker property priority']);
     expect(events).toEqual([]); // nothing was written

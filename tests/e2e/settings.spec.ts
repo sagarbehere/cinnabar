@@ -5,6 +5,7 @@ import { queueIdle } from './support/queue';
 import { importFile } from './support/import';
 import { mod } from './support/keys';
 import { pickerOpen } from './support/entry';
+import { row } from './support/rows';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
 
 /** Settings → Properties, after deleting Estimate (whose key then stays in any view that used it). */
@@ -122,6 +123,44 @@ test.describe('settings', () => {
     await edit.getByRole('button', { name: 'Delete…' }).click();
     await edit.getByRole('button', { name: 'Delete Energy level' }).click();
     await expect(list.getByRole('button', { name: /Energy level/ })).toHaveCount(0);
+  });
+
+  test('[PROP-23] [CMD-07] "Set with P", by keyboard, moves P to that property and names P after it; off leaves P unbound (ADR 108)', async ({ app: page }) => {
+    /** Settings → Properties with `name` selected: its "Set with P" switch. */
+    const switchOf = async (name: string) => {
+      await page.keyboard.press(`${mod}+,`);
+      const settings = page.getByRole('region', { name: 'Settings' });
+      await settings.getByRole('button', { name: 'Properties' }).click();
+      await settings.getByRole('navigation', { name: 'Properties' }).getByRole('button', { name: new RegExp(name) }).click();
+      return settings.getByRole('region', { name: 'Edit property' }).getByRole('switch', { name: `Set ${name} with P` });
+    };
+    const backToList = async () => {
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('region', { name: 'Settings' })).toHaveCount(0);
+      await row(page, 'Send invoice').click();
+    };
+    expect(await (await switchOf('Priority')).isChecked()).toBe(true); // never set: the property keyed priority
+    const energy = await switchOf('Energy');
+    await expect(energy).not.toBeChecked();
+    await energy.focus();
+    await page.keyboard.press('Space');
+    await expect(energy).toBeChecked();
+    await backToList();
+    await page.keyboard.press('p');
+    await pickerOpen(page, 'Energy');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press(`${mod}+k`);
+    await expect(page.getByRole('dialog').getByRole('option', { name: /^Energy/ })).toBeVisible(); // P's command, named after its property
+    await page.keyboard.press('Escape');
+
+    const off = await switchOf('Energy');
+    await off.focus();
+    await page.keyboard.press('Space');
+    await expect(off).not.toBeChecked();
+    await backToList();
+    await page.keyboard.press('p'); // unbound, though Priority is there: nothing opens
+    await queueIdle(page);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
   test('[PROP-22] a property whose key the app now reserves is marked in Settings → Properties, and a rename clears it (ADR 069)', async ({ app: page }) => {

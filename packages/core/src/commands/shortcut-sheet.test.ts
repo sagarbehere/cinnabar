@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { createDefaultRegistry } from './defaults';
 import { SCOPED_KEYMAPS } from './keymaps';
-import { formatKeys } from './registry';
+import { commandTitle, formatKeys } from './registry';
 import { SHEET_GROUPS, shortcutSheet } from './shortcut-sheet';
+import { NOTHING_LOADED } from '../property-for-p';
 import { fixtureDefs } from '../testing';
+
+const loaded = (pBinding?: string) => ({ properties: fixtureDefs(), pBinding });
 
 describe('Help → Keyboard shortcuts', () => {
   const registry = createDefaultRegistry();
-  const sheet = shortcutSheet(registry, 'mac', fixtureDefs());
+  const sheet = shortcutSheet(registry, 'mac', loaded());
 
   it('[UI-60] groups, in order: the commands’ and every scope’s (ADR 102 decision 6, P4)', () => {
     expect(sheet.map((g) => g.heading)).toEqual([
@@ -18,8 +21,16 @@ describe('Help → Keyboard shortcuts', () => {
 
   it('[UI-60] [CMD-07] leaves P out while no property is there for it (ADR 108)', () => {
     const keys = (props: Parameters<typeof shortcutSheet>[2]) => shortcutSheet(registry, 'mac', props).flatMap((g) => g.rows.flatMap((r) => r.keys));
-    expect(keys(fixtureDefs())).toContain('P');
-    expect(keys([])).not.toContain('P');
+    expect(keys(loaded())).toContain('P');
+    expect(keys(NOTHING_LOADED)).not.toContain('P');
+    expect(keys(loaded(''))).not.toContain('P'); // [PROP-23] unbound
+  });
+
+  it('[CMD-07] [PROP-23] P’s row is named after the property it sets (ADR 108)', () => {
+    const rowOfP = (l: Parameters<typeof shortcutSheet>[2]) => shortcutSheet(registry, 'mac', l).flatMap((g) => g.rows).find((r) => r.keys.includes('P'));
+    expect(rowOfP(loaded())?.label).toBe('Priority');
+    const energy = fixtureDefs().find((p) => p.key === 'energy')!;
+    expect(rowOfP(loaded(energy.id))?.label).toBe(energy.name);
   });
 
   it('[UI-60] lists every key of every command', () => {
@@ -27,7 +38,7 @@ describe('Help → Keyboard shortcuts', () => {
     for (const c of registry.all()) {
       for (const k of c.keys ?? []) {
         if (c.id.startsWith('view.jump.')) continue; // one row: ⌘1 … ⌘9
-        expect(shown, `${c.title} ${k.keys}`).toContain(formatKeys(k.keys, 'mac'));
+        expect(shown, `${commandTitle(c, loaded())} ${k.keys}`).toContain(formatKeys(k.keys, 'mac'));
       }
     }
     expect(sheet.find((g) => g.heading === 'Anywhere')?.rows).toContainEqual({ label: 'Jump to pinned view 1–9', keys: ['⌘1 … ⌘9'] });
@@ -57,7 +68,7 @@ describe('Help → Keyboard shortcuts', () => {
   });
 
   it('[UI-60] keys are written for the platform', () => {
-    const other = shortcutSheet(registry, 'other', fixtureDefs());
+    const other = shortcutSheet(registry, 'other', loaded());
     expect(other[0]?.rows[0]).toEqual({ label: 'Command palette / quick find', keys: ['Ctrl+K'] });
     expect(other.find((g) => g.heading === 'In the view editor')?.rows[0]).toEqual({ label: 'Save the view', keys: ['Ctrl+Enter'] });
   });

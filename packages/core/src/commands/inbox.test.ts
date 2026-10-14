@@ -12,6 +12,7 @@ import { createDefaultRegistry } from './defaults';
 import type { CommandContext, CommandEvent, UiActions } from './registry';
 import { UndoStack } from './undo';
 import { createView } from '../operations/views';
+import { NOTHING_LOADED } from '../property-for-p';
 
 let t: TestCore;
 let ctx: CommandContext;
@@ -23,7 +24,7 @@ beforeEach(async () => {
   t = createTestCore();
   await seedNewAccount(t.ctx);
   events = [];
-  ctx = { core: t.ctx, undo: new UndoStack(), selection: [], editing: false, ui, properties: [], schema: () => loadSchema(t.ctx) };
+  ctx = { core: t.ctx, undo: new UndoStack(), selection: [], editing: false, ui, loaded: NOTHING_LOADED, schema: () => loadSchema(t.ctx) };
 });
 
 function parseText(text: string) {

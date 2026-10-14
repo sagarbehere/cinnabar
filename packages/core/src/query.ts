@@ -7,7 +7,7 @@ import type { Row } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
 import { lifecycleOf, notDeleted, taskIs } from './lifecycle';
 import { compareOrder } from './ordering';
-import { inheritedFields, weekStart } from './settings';
+import { inheritedFields, readPBinding, weekStart, type PBinding } from './settings';
 import { tasksViewCtes } from './tasks-view';
 import { ancestorsOf, walkDown } from './tree';
 
@@ -64,6 +64,8 @@ export interface Schema {
   flagged: (PropertyDef & { problem: string })[];
   /** [DATA-31] Built-in fields inherited down a branch (properties carry their own flag). */
   inherited: readonly string[];
+  /** [PROP-23] Which property `P` sets, as stored; `propertyForP` reads it with `properties`. */
+  pBinding: PBinding;
   filter: SchemaContext;
   compile: CompileContext;
   invert: InvertContext;
@@ -102,7 +104,7 @@ export async function loadSchema(ctx: CoreContext): Promise<Schema> {
     }),
   );
   return {
-    properties, flagged, inherited: await inheritedFields(ctx), filter, compile, invert: { ...compile, ancestorIdsOf: (id) => ancestors.get(id) },
+    properties, flagged, inherited: await inheritedFields(ctx), pBinding: await readPBinding(ctx), filter, compile, invert: { ...compile, ancestorIdsOf: (id) => ancestors.get(id) },
     taskState: (id) => states.get(id) ?? { state: 'gone', title: '' },
   };
 }

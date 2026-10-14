@@ -1,11 +1,13 @@
 import { INHERITABLE_FIELDS, parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { queryTasks } from './query';
-import { DEFAULT_INHERITED, getSetting, inheritedFields, weekStart } from './settings';
-import { setInherited, setWeekStart } from './operations/settings';
+import { DEFAULT_INHERITED, getSetting, inheritedFields, P_PROPERTY_SETTING, UNBOUND, weekStart } from './settings';
+import { setInherited, setPProperty, setWeekStart, settingProblem } from './operations/settings';
+import { renamePropertyKey, deleteProperty } from './operations/properties';
+import { propertyForP } from './property-for-p';
 import { inTx } from './tasks';
 import { settingId } from './ids';
-import { createTestCore, storedRows, type TestCore } from './testing';
+import { addMockProperties, createTestCore, storedRows, type TestCore } from './testing';
 
 const parse = async (t: TestCore, text: string) => {
   const r = parseFilter(text, (await t.schema()).filter);
@@ -42,5 +44,62 @@ describe('settings', () => {
     await t.task({ title: 'saturday', do_date: '2026-09-26' });
     expect((await queryTasks(t.ctx, await t.schema(), { filter: thisWeek })).map((r) => r.title)).toEqual(['sunday']);
     await expect(inTx(t.ctx, (tx) => setWeekStart(tx, t.ctx, { day: 9 }))).rejects.toThrow(/1 \(Monday\) to 7 \(Sunday\)/);
+  });
+});
+
+describe('[PROP-23] the property P sets (ADR 108)', () => {
+  const idOf = async (t: TestCore, key: string) => (await t.schema()).properties.find((p) => p.key === key)!.id;
+  const setP = async (t: TestCore, key: string, on: boolean) => {
+    const schema = await t.schema();
+    await inTx(t.ctx, (tx) => setPProperty(tx, t.ctx, schema, { id: schema.properties.find((p) => p.key === key)!.id, on }));
+  };
+  const pKey = async (t: TestCore) => propertyForP(await t.schema())?.key;
+
+  it('[PROP-23] never set, P sets priority and nothing is stored; on moves it there, by id, in one row whose id comes from its key', async () => {
+    const t = createTestCore();
+    await addMockProperties(t);
+    expect(await pKey(t)).toBe('priority');
+    expect(await storedRows(t, 'setting')).toEqual([]);
+    await setP(t, 'energy', true);
+    expect(await pKey(t)).toBe('energy');
+    expect(await getSetting(t.ctx, P_PROPERTY_SETTING)).toBe(await idOf(t, 'energy'));
+    await setP(t, 'estimate', true);
+    expect(await pKey(t)).toBe('estimate');
+    expect((await storedRows(t, 'setting')).map((r) => r.id)).toEqual([settingId(t.ctx, P_PROPERTY_SETTING)]);
+  });
+
+  it('[PROP-23] off on the property P sets unbinds it, though priority is there; off on another changes nothing', async () => {
+    const t = createTestCore();
+    await addMockProperties(t);
+    await setP(t, 'energy', false); // P sets priority: the switch on Energy was off already
+    expect(await storedRows(t, 'setting')).toEqual([]);
+    await setP(t, 'priority', false);
+    expect(await getSetting(t.ctx, P_PROPERTY_SETTING)).toBe(UNBOUND);
+    expect(await pKey(t)).toBeUndefined();
+  });
+
+  it('[PROP-23] a rename keeps P; a deletion unbinds it, with no fallback to priority', async () => {
+    const t = createTestCore();
+    await addMockProperties(t);
+    await setP(t, 'energy', true);
+    const id = await idOf(t, 'energy');
+    let schema = await t.schema();
+    await inTx(t.ctx, async (tx) => void (await renamePropertyKey(tx, t.ctx, schema, { id, key: 'oomph' })));
+    expect(await pKey(t)).toBe('oomph');
+    schema = await t.schema();
+    await inTx(t.ctx, (tx) => deleteProperty(tx, t.ctx, schema, { id }));
+    expect(await pKey(t)).toBeUndefined();
+  });
+
+  it('[PROP-23] [PROP-22] only a property with a valid key can take P', async () => {
+    const t = createTestCore();
+    const schema = await t.schema();
+    await expect(inTx(t.ctx, (tx) => setPProperty(tx, t.ctx, schema, { id: 'nothing', on: true }))).rejects.toThrow(/valid key/);
+  });
+
+  it('[PROP-23] [EXP-09] the setting holds an id or the empty text: anything else is a problem', () => {
+    expect(settingProblem(P_PROPERTY_SETTING, 'p1')).toBeNull();
+    expect(settingProblem(P_PROPERTY_SETTING, UNBOUND)).toBeNull();
+    expect(settingProblem(P_PROPERTY_SETTING, 3)).toMatch(/by its id/);
   });
 });

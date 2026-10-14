@@ -17,6 +17,16 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-14: R-31's rest, "Set with P" (ADR 108 decisions 1, 2, 4)
+
+- **Issue:** three things while building it.
+  - Decision 4 (a title worked out from data) turned `Command.title` into `string | ((loaded) => string)`, so the type checker named the readers that use it as text (the palette, menus, the notice's buttons, the sheet, the docs generator). A template literal isn't one of them: `` `${c.title}` `` type-checks and would have printed the function's source. Searched every spelling (`c.title`, `command.title`, `registry.get(…)?.title`, inside `${}`) across apps, packages, scripts and tests: the registry's "isn't available" error and the generated doc's "Palette only" list were two, now through `commandTitle`.
+  - My first placement of the setting's key and reader in `property-for-p.ts` made an import cycle with `query.ts` (`deps/no-circular`, caught by `arch:check`): the key of a synced setting belongs with the other synced settings (`settings.ts`, the map's "Settings that sync" row), which `query.ts` already reads.
+  - `npm run visual -- --update` left the Settings picture without the new switch and reported nothing: the change (a 40×22 switch and a word, under 0.2% of the picture) passes the loose comparison, and Playwright's `--update-snapshots` rewrites only pictures that fail it. Pattern K: the pictures of the stories that render the component were deleted and recorded again (only the two Properties variants changed).
+  - **Class:** (1) a type guard that one spelling (a template literal) gets past; (2) a constant placed beside its first reader instead of with its concept's owner; (3) known (K).
+  - **Guidance change:** (1) habit, extending the 2026-10-13 one ("when a rule is meant to not type-check, put the type on every API a caller must use"): also grep the spellings the type can't see (`${…}`, `String(…)`); (2) none: `arch:check` caught it, and the map's row says where a synced setting lives; (3) **proposal to the owner:** `npm run visual -- --update` re-records the stories ADR 103 would compare strictly (the changed components', from the same `strictStories`) with `--update-snapshots=all`, so "update" can't silently keep a changed picture; until then, the habit (delete, then record).
+- **Commit:** this unit's commit (R-31's rest).
+
 ## 2026-10-14: R-31, the `P` key (ADR 108)
 
 - **Issue:** Q18's jam (2026-10-01, read in the code then) reproduced today after ADR 102's rework: on a new install, `P` left every key dead. The cause is one state shown under two conditions: App.vue held the picker's modal key scope whenever `state.picker` was set, and drew the picker only when `pickerProps()` returned something. Searching the class found a second way in: a value picker whose property is deleted on another device. And decision 3's "the shortcut sheet leaves `P` out" was not true of `when` alone: the sheet lists every command with keys.

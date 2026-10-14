@@ -10,8 +10,8 @@ import {
   type Completed, type CreateTask, type CreatedTask, type TaskUpdate,
 } from '../operations/tasks';
 import type { DropPlacement } from '../tasks';
-import { getTask, queryTasks, type PropertyDef } from '../query';
-import { propertyForP } from '../property-for-p';
+import { getTask, queryTasks } from '../query';
+import { propertyForP, type LoadedProperties } from '../property-for-p';
 import { quickTaskFields, type QuickValues } from '../quick-entry';
 import type { RowEdit } from '../row-edit';
 import { runImport } from './import';
@@ -34,9 +34,10 @@ const update = (ctx: RunContext, label: string, patch: TaskUpdate) => undoable(c
 
 /** [CMD-09] Sibling reordering only in manually sorted views. */
 const manualSort = (ctx: CommandContext) => hasSelection(ctx) && ctx.view?.sort.kind === 'manual';
-/** [CMD-07] `P` is offered only while a property is there for it, and sets that one (ADR 108). */
-const hasPProperty = (properties: readonly PropertyDef[]) => propertyForP(properties) !== undefined;
-const keyForP = (ctx: CommandContext) => propertyForP(ctx.properties)?.key;
+/** [CMD-07] `P` is offered only while a property is there for it, sets that one, and is named after it (ADR 108). */
+const hasPProperty = (loaded: LoadedProperties) => propertyForP(loaded) !== undefined;
+const keyForP = (ctx: CommandContext) => propertyForP(ctx.loaded)?.key;
+const titleForP = (loaded: LoadedProperties) => propertyForP(loaded)?.name ?? 'Set the property P sets';
 /** `.` sets the property its args name (a pane's field), or asks which. */
 const keyFromArgs = (_ctx: CommandContext, args?: { key?: string }) => args?.key;
 
@@ -245,7 +246,7 @@ export function createDefaultRegistry(): CommandRegistry {
   });
 
   for (const [id, title, keys, needs, keyOf] of [
-    ['task.setPriority', 'Priority', 'P', hasPProperty, keyForP],
+    ['task.setPriority', titleForP, 'P', hasPProperty, keyForP],
     ['task.setProperty', 'Set property…', '.', undefined, keyFromArgs],
   ] as const) {
     add<{ key?: string; value: unknown } | { key?: string; toggle: string } | undefined>({

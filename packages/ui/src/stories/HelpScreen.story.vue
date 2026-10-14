@@ -8,7 +8,7 @@ import ThemePair from './ThemePair.vue';
 
 /** The property `P` sets, so the sheet lists `P` (ADR 108). */
 const priority: PropertyDef = { id: 'p', key: 'priority', name: 'Priority', type: 'select', options: [], default_value: null, show_as_chip: true, inherited: false, order_key: 'a' };
-const shortcuts = shortcutSheet(createDefaultRegistry(), 'mac', [priority]);
+const shortcuts = shortcutSheet(createDefaultRegistry(), 'mac', { properties: [priority], pBinding: undefined });
 </script>
 
 <template>

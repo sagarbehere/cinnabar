@@ -269,6 +269,7 @@ async function rename(id: string, edit: RowEdit) {
           @preview-type="(k, t) => store!.settingsActions.previewType(k, t)"
           @change-type="(k, t, c) => store!.settingsActions.changeType(k, t, c)"
           @set-inherited="(f, on) => store!.settingsActions.setInherited(f, on)"
+          @set-p="(k, on) => store!.settingsActions.setP(k, on)"
         />
       </template>
     </SettingsScreen>

@@ -22,6 +22,7 @@ User-defined properties are stored as `property_def` rows ([data-model.md](data-
 - **[PROP-04]** Built-in fields (Title, Notes, Status, Do date, Due date, Deadline, Tags, Inbox, Someday) are listed; their key, type and deletion are locked, because the app depends on them. Their "Inherited by subtasks" setting is not ([PROP-17]).
 
 - **[PROP-19]** The list shows your properties first ("Yours", then "New property"), then the built-in fields ("Built-in"), the same order as Settings → Views ([UI-58]). One of your properties is selected (as [UI-74] says: the first when the tab opens; when the selected one goes, the next); `↑ ↓` move through them. Built-in fields aren't selectable, so `↑ ↓` skip them. (phase 3)
+- **[PROP-23]** A property's panel has a "Set with P" switch. On, `P` sets that property ([CMD-07]); turning it on for another moves `P` there; off leaves `P` unbound. Never set, `P` sets the property keyed `priority`, if there is one. The choice is one synced setting naming the property by id (`p_property`, as [DATA-27]'s settings are stored; unbound is stored as an empty value), so a rename keeps it, and when the property it names is deleted `P` is unbound until the switch is turned on for another. Turning it on or off is one undo step ("Set with P: Priority", "P unbound"). (phase 3) (ADR 108)
 
 The mock lists Status as "open / done", which matches the data model since ADR 024.
 

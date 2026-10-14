@@ -1,5 +1,6 @@
-// Settings' commands ([UI-22], [PROP-17], [CMD-48], [CMD-49]): opening it, the synced settings, this device's name and theme.
-import { setInherited, setWeekStart } from '../operations/settings';
+// Settings' commands ([UI-22], [PROP-17], [PROP-23], [CMD-48], [CMD-49]): opening it, the synced settings, this device's name and theme.
+import { setInherited, setPProperty, setWeekStart } from '../operations/settings';
+import { propertyByKey } from '../properties';
 import { goes, stays, ui, uiCommand, type Add } from './kit';
 import type { ThemePreference } from './registry';
 import { undoable } from './undoable';
@@ -12,6 +13,17 @@ export function addSettingsCommands(add: Add): void {
     palette: false,
     // [PROP-17] Built-in fields; properties use property.update.
     run: (ctx, { field, inherited }) => undoable(ctx, 'Inherited by subtasks', (tx) => setInherited(tx, ctx.core, { field, inherited })),
+  });
+  add<{ key: string; on: boolean }>({
+    id: 'property.setP',
+    title: 'Set with P',
+    palette: false,
+    // [PROP-23] The panel's switch: `P` moves to this property, or is unbound (ADR 108).
+    run: async (ctx, { key, on }) => {
+      const schema = await ctx.schema();
+      const p = propertyByKey(schema, key);
+      await undoable(ctx, on ? `Set with P: ${p.name}` : 'P unbound', (tx) => setPProperty(tx, ctx.core, schema, { id: p.id, on }));
+    },
   });
   add<{ day: number }>({
     id: 'settings.setWeekStart',
