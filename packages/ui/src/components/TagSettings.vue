@@ -8,6 +8,7 @@ import ConfirmButton from './ConfirmButton.vue';
 import Icon from './Icon.vue';
 import SettingsBox from './SettingsBox.vue';
 import SettingsList from './SettingsList.vue';
+import SettingsPanel from './SettingsPanel.vue';
 
 /** One tag: how many tasks outside the Trash have it, and how many of those are done. */
 export interface SettingsTag {
@@ -49,7 +50,7 @@ function rename() {
 
 <template>
   <div class="settings-tags">
-    <SettingsList class="list" label="Tags" :selected="current?.tag ?? null">
+    <SettingsList label="Tags" :selected="current?.tag ?? null">
       <p v-if="!tags.length" class="empty">No tags yet. Select a task and press # to add one.</p>
       <button
         v-for="t in tags" :key="t.tag" type="button" class="item" :class="{ active: t.tag === current?.tag }" :data-tag="t.tag"
@@ -60,8 +61,7 @@ function rename() {
       </button>
     </SettingsList>
 
-    <section v-if="current" class="panel" aria-label="Tag">
-      <div class="eyebrow">Tag</div>
+    <SettingsPanel v-if="current" label="Tag" eyebrow="Tag">
       <h2 class="title">#{{ current.tag }}</h2>
       <div class="usage">
         {{ tagUsageText(current) }}
@@ -90,15 +90,11 @@ function rename() {
           <template #action><ConfirmButton command="tag.delete" label="Delete…" :armed-label="deleteTagTitle(current.tag, current.tasks)" :subject="current.tag" :args="{ tag: current.tag }" /></template>
         </SettingsBox>
       </div>
-    </section>
+    </SettingsPanel>
   </div>
 </template>
 
 <style scoped>
-.settings-tags .list {
-  padding-top: 16px; /* no heading above its first item, unlike Views and Properties */
-}
-
 .settings-tags {
   display: flex;
   height: 100%;
@@ -123,32 +119,8 @@ function rename() {
   color: var(--mute);
 }
 
-.panel {
-  flex: 1;
-  min-width: 0;
-  max-width: 760px;
-  box-sizing: border-box;
-  padding: 24px 40px 32px;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  overflow-y: auto;
-}
-
-.eyebrow {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--mute);
-}
-
 .title {
-  margin: -12px 0 0;
-  font-family: var(--font-display);
-  font-size: 34px;
-  font-weight: 500;
-  color: var(--acc);
+  color: var(--acc); /* a tag's name, as tags are shown elsewhere (ADR 106) */
   overflow-wrap: anywhere;
 }
 

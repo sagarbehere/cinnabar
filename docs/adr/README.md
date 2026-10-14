@@ -107,6 +107,7 @@
 | [103](103-changed-components-snapshots-rerecorded.md) | A changed component's snapshots are compared strictly before a commit | accepted |
 | [104](104-confirm-button-and-danger-commands.md) | One two-step button, and a destructive command's look declared on the command (R-26) | accepted |
 | [105](105-the-view-editors-question-in-confirm-dialog.md) | The view editor's question is drawn by ConfirmDialog, over the editor (R-26) | accepted |
+| [106](106-settings-panels-alike.md) | The Settings panels are spaced alike (R-26) | accepted |
 
 ## Rules
 

@@ -6,6 +6,7 @@ import ConfirmButton from './ConfirmButton.vue';
 import Icon from './Icon.vue';
 import SettingsBox from './SettingsBox.vue';
 import SettingsList from './SettingsList.vue';
+import SettingsPanel from './SettingsPanel.vue';
 import Switch from './Switch.vue';
 
 /** One view in the list. */
@@ -69,8 +70,7 @@ const selected = computed(() => all.value.find((v) => v.id === props.selectedId)
       <button type="button" class="link" @click="emit('restore')">↺ Restore built-in views</button>
     </SettingsList>
 
-    <section v-if="selected" class="panel" aria-label="View">
-      <div class="eyebrow">{{ selected.builtin ? 'Built-in view' : 'Your view' }}</div>
+    <SettingsPanel v-if="selected" label="View" :eyebrow="selected.builtin ? 'Built-in view' : 'Your view'">
       <h2 class="title">{{ selected.name }}</h2>
       <div>
         <div class="label">Shows</div>
@@ -93,7 +93,7 @@ const selected = computed(() => all.value.find((v) => v.id === props.selectedId)
           <template #action><ConfirmButton command="view.delete" label="Delete…" :armed-label="`Delete ${selected.name}`" :subject="selected.id" :view="selected.id" /></template>
         </SettingsBox>
       </div>
-    </section>
+    </SettingsPanel>
   </div>
 </template>
 
@@ -136,33 +136,6 @@ const selected = computed(() => all.value.find((v) => v.id === props.selectedId)
   color: var(--acc);
   font: inherit;
   cursor: pointer;
-}
-
-.panel {
-  flex: 1;
-  min-width: 0;
-  max-width: 760px;
-  box-sizing: border-box;
-  padding: 8px 40px 32px;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  overflow-y: auto;
-}
-
-.eyebrow {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--mute);
-}
-
-.title {
-  margin: -12px 0 0;
-  font-family: var(--font-display);
-  font-size: 34px;
-  font-weight: 500;
 }
 
 .label {

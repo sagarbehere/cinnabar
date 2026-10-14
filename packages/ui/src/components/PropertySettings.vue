@@ -9,6 +9,7 @@ import ConfirmButton from './ConfirmButton.vue';
 import Icon from './Icon.vue';
 import SettingsBox from './SettingsBox.vue';
 import SettingsList from './SettingsList.vue';
+import SettingsPanel from './SettingsPanel.vue';
 
 export interface EditableProperty {
   id: string;
@@ -150,8 +151,7 @@ function onType(e: Event) {
       </div>
     </SettingsList>
 
-    <section v-if="selected" class="editor" aria-label="Edit property">
-      <div class="eyebrow">Edit property</div>
+    <SettingsPanel v-if="selected" label="Edit property" eyebrow="Edit property">
       <div class="head">
         <h2 class="title">{{ selected.name }}</h2>
         <span v-if="usage" class="usage">Set on {{ plural(usage.tasks, 'task', 'tasks') }} · used in {{ plural(usage.views.length, 'view', 'views') }}</span>
@@ -229,12 +229,17 @@ function onType(e: Event) {
         <p v-if="usage">Clears it from {{ plural(usage.tasks, 'task', 'tasks') }}.<template v-if="usage.views.length"> The {{ plural(usage.views.length, 'view that uses', 'views that use') }} it ({{ usage.views.join(', ') }}) will be flagged for repair.</template></p>
         <template #action><ConfirmButton command="property.delete" label="Delete…" :armed-label="`Delete ${selected.name}`" :subject="selected.id" :args="{ key: selected.key }" /></template>
       </SettingsBox>
-    </section>
-    <section v-else class="editor empty">Choose a property, or create one.</section>
+    </SettingsPanel>
+    <SettingsPanel v-else class="empty">Choose a property, or create one.</SettingsPanel>
   </div>
 </template>
 
 <style scoped>
+.settings-props .empty {
+  color: var(--mute);
+  padding-top: 40px;
+}
+
 .settings-props .item {
   gap: 0; /* the type and the inherit box sit together at the right, as before the shared list */
 }
@@ -292,30 +297,6 @@ function onType(e: Event) {
   cursor: pointer;
 }
 
-.editor {
-  flex: 1;
-  min-width: 0;
-  box-sizing: border-box;
-  padding: 8px 40px 32px;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  overflow-y: auto;
-}
-
-.editor.empty {
-  color: var(--mute);
-  padding-top: 40px;
-}
-
-.eyebrow {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--mute);
-}
-
 .head {
   display: flex;
   align-items: baseline;
@@ -323,11 +304,8 @@ function onType(e: Event) {
   margin-top: -12px;
 }
 
-.title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 34px;
-  font-weight: 500;
+.head .title {
+  margin: 0; /* the row it shares with the usage carries the panel title's pull-up */
 }
 
 .usage {

@@ -38,6 +38,7 @@
   --text-body: 14px;
   --text-input: 15px; /* a picker's text box */
   --text-list: 15px; /* a Settings list's items (today's value; R-32 settles the scale) */
+  --text-panel-title: 34px; /* a Settings panel's title (today's value; R-32 settles the scale) */
   --text-menu: 13.5px; /* a right-click menu's items */
   --text-menu-key: 12.5px; /* the key beside a menu item */
   --shadow-menu: 0 8px 24px var(--line); /* a right-click menu */

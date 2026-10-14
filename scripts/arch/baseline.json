@@ -7,9 +7,9 @@
     "ui/src/components/PropertySettings.vue:css": 11,
     "ui/src/components/SettingsScreen.vue:css": 11,
     "ui/src/components/SidebarLink.vue:css": 15,
-    "ui/src/components/TagSettings.vue:css": 33,
+    "ui/src/components/TagSettings.vue:css": 13,
     "ui/src/components/ViewHeader.vue:css": 11,
-    "ui/src/components/ViewSettings.vue:css": 33
+    "ui/src/components/ViewSettings.vue:css": 13
   },
   "eslint/@typescript-eslint/no-floating-promises": {
     "apps/app/src/App.vue": 3,
@@ -99,12 +99,12 @@
     "packages/ui/src/components/HelpScreen.vue": 3,
     "packages/ui/src/components/PickerDialog.vue": 2,
     "packages/ui/src/components/PropertyEditor.vue": 1,
-    "packages/ui/src/components/PropertySettings.vue": 13,
+    "packages/ui/src/components/PropertySettings.vue": 11,
     "packages/ui/src/components/QuickFilterBar.vue": 3,
     "packages/ui/src/components/SettingsScreen.vue": 4,
     "packages/ui/src/components/Sidebar.vue": 9,
     "packages/ui/src/components/SidebarLink.vue": 2,
-    "packages/ui/src/components/TagSettings.vue": 7,
+    "packages/ui/src/components/TagSettings.vue": 5,
     "packages/ui/src/components/TaskList.vue": 3,
     "packages/ui/src/components/TaskRow.vue": 5,
     "packages/ui/src/components/Toast.vue": 2,
@@ -112,7 +112,7 @@
     "packages/ui/src/components/ViewEditor.vue": 19,
     "packages/ui/src/components/ViewHeader.vue": 3,
     "packages/ui/src/components/ViewNotice.vue": 2,
-    "packages/ui/src/components/ViewSettings.vue": 8,
+    "packages/ui/src/components/ViewSettings.vue": 6,
     "packages/ui/src/styles/app.css": 1
   },
   "stylelint/declaration-property-value-keyword-no-deprecated": {
