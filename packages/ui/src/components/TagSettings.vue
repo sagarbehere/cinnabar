@@ -6,6 +6,7 @@ import { normalizeTag } from '@cinnabar/filter';
 import { computed, ref, watch } from 'vue';
 import ConfirmButton from './ConfirmButton.vue';
 import Icon from './Icon.vue';
+import SettingsBox from './SettingsBox.vue';
 import SettingsList from './SettingsList.vue';
 
 /** One tag: how many tasks outside the Trash have it, and how many of those are done. */
@@ -75,72 +76,33 @@ function rename() {
       </div>
 
       <div class="boxes">
-        <div class="box">
-          <div class="grow">
-            <strong>Rename</strong>
-            <p>On every task that has it, the Trash included. Views keep the old name<template v-if="views.length">: edit them afterwards</template>.</p>
-            <form class="rename" @submit.prevent="rename">
-              <span class="hash">#</span>
-              <input v-model="draft" class="field" aria-label="New name" spellcheck="false" autocomplete="off" />
-              <button type="submit" class="button strong" :disabled="!canRename">{{ mergesInto ? `Merge into #${mergesInto}` : 'Rename' }}</button>
-            </form>
-            <p v-if="error" class="error" role="alert">{{ error }}</p>
-          </div>
-        </div>
-        <div class="box">
-          <div>
-            <strong>Delete tag</strong>
-            <p>Removes it from every task that has it, not the tasks. Can be undone.</p>
-          </div>
-          <ConfirmButton command="tag.delete" label="Delete…" :armed-label="deleteTagTitle(current.tag, current.tasks)" :subject="current.tag" :args="{ tag: current.tag }" />
-        </div>
+        <SettingsBox title="Rename" grow>
+          <p>On every task that has it, the Trash included. Views keep the old name<template v-if="views.length">: edit them afterwards</template>.</p>
+          <form class="rename" @submit.prevent="rename">
+            <span class="hash">#</span>
+            <input v-model="draft" class="field" aria-label="New name" spellcheck="false" autocomplete="off" />
+            <button type="submit" class="button strong" :disabled="!canRename">{{ mergesInto ? `Merge into #${mergesInto}` : 'Rename' }}</button>
+          </form>
+          <p v-if="error" class="error" role="alert">{{ error }}</p>
+        </SettingsBox>
+        <SettingsBox title="Delete tag">
+          <p>Removes it from every task that has it, not the tasks. Can be undone.</p>
+          <template #action><ConfirmButton command="tag.delete" label="Delete…" :armed-label="deleteTagTitle(current.tag, current.tasks)" :subject="current.tag" :args="{ tag: current.tag }" /></template>
+        </SettingsBox>
       </div>
     </section>
   </div>
 </template>
 
 <style scoped>
+.settings-tags .list {
+  padding-top: 16px; /* no heading above its first item, unlike Views and Properties */
+}
+
 .settings-tags {
   display: flex;
   height: 100%;
   min-height: 0;
-}
-
-.list {
-  width: 262px;
-  flex-shrink: 0;
-  box-sizing: border-box;
-  padding: 16px 16px 24px;
-  border-right: 1px solid var(--line);
-  overflow-y: auto;
-}
-
-.empty {
-  margin: 0;
-  padding: 0 12px;
-  font-size: 13px;
-  color: var(--mute);
-}
-
-.item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  height: 40px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: var(--radius-control);
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  font-size: 15px;
-  cursor: pointer;
-}
-
-.item.active {
-  background: var(--nav-sel);
-  font-weight: 600;
 }
 
 .name {
@@ -252,28 +214,6 @@ function rename() {
   gap: 12px;
 }
 
-.box {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 16px 20px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--pane);
-}
-
-.box p {
-  margin: 4px 0 0;
-  font-size: 13px;
-  color: var(--mute);
-}
-
-.grow {
-  flex: 1;
-  min-width: 0;
-}
-
 .rename {
   display: flex;
   align-items: center;
@@ -297,7 +237,7 @@ function rename() {
   font: inherit;
 }
 
-.box p.error {
+.error {
   color: var(--red);
 }
 

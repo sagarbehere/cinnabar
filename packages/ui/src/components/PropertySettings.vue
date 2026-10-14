@@ -7,6 +7,7 @@ import { useEnterKey } from '../logic/keymap';
 import { movedOption, recoloredOption, relabelledOption, withNewOption, withoutOption, type OptionDraft } from '../logic/property-options';
 import ConfirmButton from './ConfirmButton.vue';
 import Icon from './Icon.vue';
+import SettingsBox from './SettingsBox.vue';
 import SettingsList from './SettingsList.vue';
 
 export interface EditableProperty {
@@ -126,7 +127,7 @@ function onType(e: Event) {
 
 <template>
   <div class="settings-props">
-    <SettingsList class="list" label="Properties" :selected="selectedKey">
+    <SettingsList label="Properties" :selected="selectedKey">
       <!-- [PROP-19] Yours first, then the built-in fields, as in Settings → Views. -->
       <div class="section">Yours</div>
       <button
@@ -224,57 +225,24 @@ function onType(e: Event) {
         Inherited by subtasks (a subtask without its own value takes its parent’s)
       </label>
 
-      <div class="danger">
-        <div>
-          <strong>Delete property</strong>
-          <p v-if="usage">Clears it from {{ plural(usage.tasks, 'task', 'tasks') }}.<template v-if="usage.views.length"> The {{ plural(usage.views.length, 'view that uses', 'views that use') }} it ({{ usage.views.join(', ') }}) will be flagged for repair.</template></p>
-        </div>
-        <ConfirmButton command="property.delete" label="Delete…" :armed-label="`Delete ${selected.name}`" :subject="selected.id" :args="{ key: selected.key }" />
-      </div>
+      <SettingsBox class="foot" title="Delete property">
+        <p v-if="usage">Clears it from {{ plural(usage.tasks, 'task', 'tasks') }}.<template v-if="usage.views.length"> The {{ plural(usage.views.length, 'view that uses', 'views that use') }} it ({{ usage.views.join(', ') }}) will be flagged for repair.</template></p>
+        <template #action><ConfirmButton command="property.delete" label="Delete…" :armed-label="`Delete ${selected.name}`" :subject="selected.id" :args="{ key: selected.key }" /></template>
+      </SettingsBox>
     </section>
     <section v-else class="editor empty">Choose a property, or create one.</section>
   </div>
 </template>
 
 <style scoped>
+.settings-props .item {
+  gap: 0; /* the type and the inherit box sit together at the right, as before the shared list */
+}
+
 .settings-props {
   display: flex;
   height: 100%;
   min-height: 0;
-}
-
-.list {
-  width: 262px;
-  flex-shrink: 0;
-  box-sizing: border-box;
-  padding: 8px 16px 24px;
-  border-right: 1px solid var(--line);
-  overflow-y: auto;
-}
-
-.section {
-  padding: 18px 12px 8px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--mute);
-}
-
-.item {
-  display: flex;
-  justify-content: space-between;
-  width: 100%;
-  height: 40px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: var(--radius-control);
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  font-size: 15px;
-  align-items: center;
-  cursor: pointer;
 }
 
 .item.locked {
@@ -298,11 +266,6 @@ function onType(e: Event) {
 
 .inherit input {
   accent-color: var(--acc);
-}
-
-.item.active {
-  background: var(--nav-sel);
-  font-weight: 600;
 }
 
 .type {
@@ -534,22 +497,8 @@ function onType(e: Event) {
   color: var(--mute);
 }
 
-.danger {
-  margin-top: auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 16px 20px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--pane);
-}
-
-.danger p {
-  margin: 4px 0 0;
-  font-size: 13px;
-  color: var(--mute);
+.foot {
+  margin-top: auto; /* at the panel's foot, as Views' and Tags' boxes */
 }
 
 </style>

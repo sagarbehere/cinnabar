@@ -4,6 +4,7 @@
 import { computed } from 'vue';
 import ConfirmButton from './ConfirmButton.vue';
 import Icon from './Icon.vue';
+import SettingsBox from './SettingsBox.vue';
 import SettingsList from './SettingsList.vue';
 import Switch from './Switch.vue';
 
@@ -44,7 +45,7 @@ const selected = computed(() => all.value.find((v) => v.id === props.selectedId)
 
 <template>
   <div class="settings-views">
-    <SettingsList class="list" label="Views" :selected="selected?.id ?? null">
+    <SettingsList label="Views" :selected="selected?.id ?? null">
       <div class="section">Yours</div>
       <p v-if="!yours.length" class="empty">Views you make appear here: “New view” in the sidebar, or “Pin as view” on a task.</p>
       <template v-for="g in yours" :key="g.name">
@@ -83,20 +84,14 @@ const selected = computed(() => all.value.find((v) => v.id === props.selectedId)
       <button type="button" class="button" @click="emit('edit', selected.id)">Edit view…</button>
 
       <div class="boxes">
-        <div v-if="selected.builtin" class="box">
-          <div>
-            <strong>Reset view</strong>
-            <p>Puts back the filter, sort and display the app first gave it.</p>
-          </div>
-          <ConfirmButton command="view.reset" label="Reset…" :armed-label="`Reset ${selected.name}`" :subject="selected.id" :view="selected.id" />
-        </div>
-        <div class="box">
-          <div>
-            <strong>Delete view</strong>
-            <p>Deletes the view, not its tasks. Can be undone<template v-if="selected.builtin">; “Restore built-in views” brings it back</template>.</p>
-          </div>
-          <ConfirmButton command="view.delete" label="Delete…" :armed-label="`Delete ${selected.name}`" :subject="selected.id" :view="selected.id" />
-        </div>
+        <SettingsBox v-if="selected.builtin" title="Reset view">
+          <p>Puts back the filter, sort and display the app first gave it.</p>
+          <template #action><ConfirmButton command="view.reset" label="Reset…" :armed-label="`Reset ${selected.name}`" :subject="selected.id" :view="selected.id" /></template>
+        </SettingsBox>
+        <SettingsBox title="Delete view">
+          <p>Deletes the view, not its tasks. Can be undone<template v-if="selected.builtin">; “Restore built-in views” brings it back</template>.</p>
+          <template #action><ConfirmButton command="view.delete" label="Delete…" :armed-label="`Delete ${selected.name}`" :subject="selected.id" :view="selected.id" /></template>
+        </SettingsBox>
       </div>
     </section>
   </div>
@@ -109,58 +104,11 @@ const selected = computed(() => all.value.find((v) => v.id === props.selectedId)
   min-height: 0;
 }
 
-.list {
-  width: 262px;
-  flex-shrink: 0;
-  box-sizing: border-box;
-  padding: 8px 16px 24px;
-  border-right: 1px solid var(--line);
-  overflow-y: auto;
-}
-
-.section {
-  padding: 18px 12px 8px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--mute);
-}
-
 .sub {
   padding: 10px 12px 4px;
   font-size: 13px;
   font-weight: 600;
   color: var(--mute);
-}
-
-.empty {
-  margin: 0;
-  padding: 0 12px;
-  font-size: 13px;
-  color: var(--mute);
-}
-
-.item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
-  height: 40px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: var(--radius-control);
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  font-size: 15px;
-  cursor: pointer;
-}
-
-.item.active {
-  background: var(--nav-sel);
-  font-weight: 600;
 }
 
 .name {
@@ -262,23 +210,6 @@ const selected = computed(() => all.value.find((v) => v.id === props.selectedId)
   display: flex;
   flex-direction: column;
   gap: 12px;
-}
-
-.box {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 16px 20px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--pane);
-}
-
-.box p {
-  margin: 4px 0 0;
-  font-size: 13px;
-  color: var(--mute);
 }
 
 </style>

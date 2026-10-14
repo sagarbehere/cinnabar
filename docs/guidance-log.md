@@ -17,11 +17,24 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-14: R-26, the Settings lists and boxes drawn once
+
+- **Issue:** three things while moving the three screens' list and box CSS into `SettingsList.vue` and `SettingsBox.vue`.
+  - The "copies" weren't all copies: compared rule by rule, the list's top padding (Tags 16px, the others 8px), an item's flex rules (Properties' has no gap), and the panels around them (padding, gap, maximum width, the title's colour and margin) differ. The shared rules took the common ones; each screen keeps its own difference as a local rule, so part 1 changes nothing visible; the panels' differences are a choice, rendered for the owner.
+  - The strict snapshots (ADR 103) caught the one I missed: the shared item's 8px gap moved Properties' type labels on rows with an inherit box (1,122 pixels).
+  - The moved sizes and radius were literals; role tokens with today's values (`--text-list`, `--radius-box`; `--text-label`, `--text-note` already fitted).
+  - **Class:** (1) code that looks duplicated but differs in details, merged as if identical (the review's "three copies" was a reading, not a measurement).
+  - **Guidance change:** none to the rules: ADR 103's check is what caught (1). Habit: before merging "copies", diff them rule by rule and list each difference as kept, unified (a visible change: ask) or dead.
+- **Commit:** this unit's commit (R-26, Settings lists).
+
 ## 2026-10-14: the view editor's ⌘⏎ needed the focus inside its form (found by the full run of `000fc10`)
 
 - **Issue:** the full run failed my new [VIEW-16] test in WebKit only: after a click on the "Pin to sidebar" switch, ⌘⏎ didn't save. Measured before changing anything: in WebKit (the Mac app's engine) a click on a checkbox or a button leaves `document.activeElement` on the page, where Chromium focuses the control; and the editor's keys were a field scope (`useFieldKeys` on its form), offered only while the focus was inside it. So in the real app, ⌘⏎ stopped working after any click on a switch, a button or plain text in the editor, against [CMD-51] ("the view editor takes … its own keys: ⌘⏎ saves"). It predates R-26; R-26's switch test found it.
   - **Class:** keys a spec gives a whole screen, held by a scope tied to where the focus is; and `verify:fast` runs Chromium only, so WebKit's focus rule shows only in the full run (the 2026-10-12 process lesson).
   - **Guidance change:** the editor's keys are held while it is shown (`useKeymap`); a [CMD-51] test clicks plain text (which leaves the focus on the page in both engines) and fails in Chromium too on the old code; ADR 102's decision 1 is marked where it stands. Searched every other scope held by focus (`useFieldKeys`): the text boxes and the entry field take keys typed in them; the chip chooser's keys move or remove the focused pill (a `tabindex` element, which WebKit does focus on a click); the date picker focuses its own days; the task list's pending second click is cancelled by keys in the tree, which has a `tabindex`. None is a screen-wide key. Habit: a key the spec gives a screen is held by the screen's scope, not a field's; a test of a key after a click clicks something WebKit won't focus.
+- **Issue (process):** I answered the review's note in an empty commit and pushed it together with the reviewed fix, where the owner's rule says to push the reviewed commit first (`git push origin <sha>:main`) when a docs commit sits on top. Nothing broke (the hook checked the review of the range), but the rule exists so the full run's commit is the reviewed one.
+  - **Class:** a session rule skipped under routine (the 2026-10-12 "two pushes" entry's).
+  - **Guidance change:** none to the rules; habit: before `git push`, look at `git log origin/main..HEAD` and push the reviewed product commit by its id when anything sits on top.
 - **Commit:** this fix's commit.
 
 ## 2026-10-14: R-26, one Switch

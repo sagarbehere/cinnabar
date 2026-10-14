@@ -28,6 +28,7 @@
   --radius-control: 7px;
   --radius-tint: 4px; /* [UI-68] a recognised part in the entry row */
   --radius-switch: 11px; /* R-26: a switch's track, half its height (today's value; R-32 settles the radii) */
+  --radius-box: 10px; /* R-26: a box in a Settings panel (today's value; R-32 settles the radii) */
   --row-h: 38px;
 
   /* Font sizes, named by role (R-32's first step; R-32 settles the whole scale). */
@@ -36,6 +37,7 @@
   --text-note: 13px; /* a muted sentence that explains a control */
   --text-body: 14px;
   --text-input: 15px; /* a picker's text box */
+  --text-list: 15px; /* a Settings list's items (today's value; R-32 settles the scale) */
   --text-menu: 13.5px; /* a right-click menu's items */
   --text-menu-key: 12.5px; /* the key beside a menu item */
   --shadow-menu: 0 8px 24px var(--line); /* a right-click menu */
