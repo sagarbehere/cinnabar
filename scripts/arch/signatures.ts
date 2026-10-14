@@ -107,6 +107,12 @@ function timerDelay(lines: readonly string[], i: number): boolean {
 }
 const TIMER_START = /\bset(?:Timeout|Interval)\(/;
 
+/** `e2e-wait-literal`: a number given to `waitForTimeout` (on its line or the next) or to a `setTimeout` sleep in a spec (R-14, review F1 of `b7dec10`). */
+function waitLiteral(lines: readonly string[], i: number): boolean {
+  const line = lines[i] as string;
+  return !/\bwaitForTimeout\(\s*$/.test(line) || /^\s*\d/.test(lines[i + 1] ?? '');
+}
+
 /** `danger-by-hand`: an id compared anywhere, or a `danger` class inside a CommandButton or ConfirmButton tag that opened on this line or up to ten lines above. */
 function dangerByHand(lines: readonly string[], i: number): boolean {
   const line = lines[i] as string;
@@ -273,7 +279,7 @@ export const SIGNATURES: Signature[] = [
     owner: 'the command\'s `danger` (ADR 104), read by CommandButton and ConfirmButton',
   },
   { id: 'store-state-assignment', pattern: /\bstore!?\.state\.[\w.?]+\s*=(?!=)/, scope: ['apps/*/src/**/*.vue'], allowed: [], owner: 'a store action or a command' },
-  { id: 'e2e-wait-literal', pattern: /waitForTimeout\(\s*\d/, scope: E2E_SPECS, allowed: [E2E_HELPERS], owner: 'an intent-named wait in tests/e2e/support/timing.ts, or waiting for a condition' },
+  { id: 'e2e-wait-literal', pattern: /\bwaitForTimeout\(\s*(?:\d|$)|\bsetTimeout\(.*,\s*[1-9][\d_]*\s*\)/, context: waitLiteral, scope: E2E_SPECS, allowed: [E2E_HELPERS], owner: 'an intent-named wait in tests/e2e/support/timing.ts, or waiting for a condition' },
   { id: 'e2e-platform', pattern: /process\.platform/, scope: E2E_SPECS, allowed: [E2E_HELPERS], owner: 'mod in tests/e2e/support/keys.ts, shownKeys in tests/e2e/support/shown-keys.ts' },
   { id: 'e2e-app-handle', pattern: /__cinnabar/, scope: E2E_SPECS, allowed: [E2E_HELPERS], owner: 'a typed helper in tests/e2e/support/ (ADR 058)' },
   {

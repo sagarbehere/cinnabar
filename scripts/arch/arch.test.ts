@@ -230,10 +230,10 @@ describe('ownership signatures (ADR 046)', () => {
   it('e2e-wait-literal: an end-to-end wait is named, never a number (R-14)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'e2e-wait-literal');
     const text = [
-      'await page.waitForTimeout(700);', 'await page.waitForTimeout( 1_600 );', // caught
-      'await page.waitForTimeout(pastDoubleClick());', 'await page.waitForTimeout(LINGER * 2);', 'await page.waitForTimeout(scaledMs(SYNC_ATTEMPT_MS));', 'await expect(x).toHaveCount(0, { timeout: 5000 });', // let through
+      'await page.waitForTimeout(700);', 'await page.waitForTimeout( 1_600 );', 'await page.waitForTimeout(', '  700,', 'await new Promise((r) => setTimeout(r, 500));', // caught: 1, 2, 3, 5
+      'await page.waitForTimeout(pastDoubleClick());', 'await page.waitForTimeout(', '  pastDoubleClick(),', 'await page.waitForTimeout(LINGER * 2);', 'await page.waitForTimeout(scaledMs(SYNC_ATTEMPT_MS));', 'await expect(x).toHaveCount(0, { timeout: 5000 });', 'setTimeout(r, 0);', // let through
     ].join('\n');
-    expect(scanFile('tests/e2e/x.spec.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
+    expect(scanFile('tests/e2e/x.spec.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 5]);
     expect(signaturesFor('tests/e2e/support/timing.ts', sig)).toEqual([]);
   });
 
