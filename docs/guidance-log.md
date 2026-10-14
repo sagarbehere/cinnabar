@@ -25,7 +25,10 @@ Read this file when a session starts. The reviewer before each push checks that 
   - An arrow handler in the template (`(on) => emit('pin', selected.id, on)`) lost the type checker's narrowing of `selected`; an inline handler with `$event` keeps it.
   - **Class:** (1) a spec rule with two ways in, tested through one, which the spec check can't tell apart.
   - **Guidance change:** none to the rules. Searched the spec for the other rules that give a second way in ("does the same"): [UI-67]'s Esc, which `leave-screen.spec.ts` presses. Habit: before a refactor's break check, list the controls the moved code draws and find a test that presses each.
-- **Commit:** this unit's commit (R-26, Switch).
+- **Issue (review F1 of `b0da65a`):** the map's new row said "never a `.switch` drawn again elsewhere" with nothing to enforce it, where the sibling rows each have a signature.
+  - **Class:** a rule written into the map without its guard.
+  - **Guidance change:** signature `switch-by-hand` (the role, the CSS class at a selector's start, or the library's parts), its let-through lines written first (the component's import and use, a JS `switch`), at zero. Habit: a "never … elsewhere" in a map row names its signature, or says why none can recognise it.
+- **Commit:** this unit's commit (R-26, Switch). Review fix: the next commit.
 
 ## 2026-10-14: R-26, the view editor's question over the editor (ADR 105)
 

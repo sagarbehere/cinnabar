@@ -249,6 +249,12 @@ export const SIGNATURES: Signature[] = [
     owner: 'ContextMenu.vue, with items from the store (R-26)',
   },
   {
+    // R-26: an on/off switch drawn by hand (its role, its CSS class, or the library's parts) instead of Switch.vue.
+    id: 'switch-by-hand', pattern: /role=["']switch["']|^\s*\.switch\b|\bSwitch(?:Root|Thumb)\b/,
+    scope: COMPONENTS, allowed: ['packages/ui/src/components/Switch.vue'],
+    owner: 'Switch.vue (R-26)',
+  },
+  {
     // ADR 104: a control's destructive look written by its caller (a `danger` class on a CommandButton or
     // ConfirmButton tag, whose attributes may span lines; or `danger` chosen by comparing an id) instead of its command's `danger`.
     id: 'danger-by-hand', pattern: /\bclass=["'][^"']*\bdanger\b|:class="[^"]*\bdanger\b|\bdanger\s*:\s*[\w.]+\s*===?\s*['"]/, context: dangerByHand,

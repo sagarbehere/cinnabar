@@ -313,6 +313,16 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('packages/ui/src/components/ContextMenu.vue', text, sig).hits).toEqual([]);
   });
 
+  it('switch-by-hand: an on/off switch is Switch.vue (R-26, review F1 of b0da65a)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'switch-by-hand');
+    const text = [
+      '<input type="checkbox" role="switch" class="switch" />', '.switch:checked::after {', "import { SwitchRoot, SwitchThumb } from 'reka-ui';", // caught
+      "import Switch from './Switch.vue';", '<Switch :checked="on" label="Pin to sidebar" @change="pin" />', 'switch (kind) {', '<label class="pin">', // let through
+    ].join('\n');
+    expect(scanFile('packages/ui/src/components/X.vue', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3]);
+    expect(scanFile('packages/ui/src/components/Switch.vue', text, sig).hits).toEqual([]);
+  });
+
   it('danger-by-hand: a control’s destructive look comes from its command (ADR 104)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'danger-by-hand');
     const text = [
