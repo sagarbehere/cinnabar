@@ -323,6 +323,15 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('packages/ui/src/components/CommandButton.vue', text, sig).hits).toEqual([]);
   });
 
+  it('danger-by-hand sees a tag whose attributes span lines, and only inside a command control (review F1 of 180436a)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'danger-by-hand');
+    const text = [
+      '<CommandButton', '  command="task.delete"', '  class="action danger"', '>', // caught (line 3)
+      '<button', '  type="button"', '  class="button danger"', '>', '<div class="danger">', // let through
+    ].join('\n');
+    expect(scanFile('packages/ui/src/components/X.vue', text, sig).hits.map((h) => h.line)).toEqual([3]);
+  });
+
   it('command-id-list knows every area of command id the registry has (ADR 064 review F3)', async () => {
     const { createDefaultRegistry } = await import('../../packages/core/src/commands/defaults');
     const areas = new Set(createDefaultRegistry().all().map((c) => c.id.split('.')[0]));

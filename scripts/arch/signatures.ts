@@ -97,6 +97,14 @@ function afterDocComment(lines: readonly string[], i: number): boolean {
 }
 
 /** Whether the comment ending on line `end` opens the file: nothing but it before line `end`, starting at the first non-blank line. */
+/** `danger-by-hand`: an id compared anywhere, or a `danger` class inside a CommandButton or ConfirmButton tag that opened on this line or up to ten lines above. */
+function dangerByHand(lines: readonly string[], i: number): boolean {
+  const line = lines[i] as string;
+  if (/\bdanger\s*:\s*[\w.]+\s*===?\s*['"]/.test(line)) return true;
+  const before = [...lines.slice(Math.max(0, i - 10), i), line.slice(0, line.search(/\bdanger\b/))].join('\n');
+  return /<(?:CommandButton|ConfirmButton)\b[^<>]*$/.test(before.slice(before.lastIndexOf('<')));
+}
+
 function isFileHeader(lines: readonly string[], end: number): boolean {
   const first = lines.findIndex((l) => l.trim() !== '');
   return first >= 0 && (lines[first] as string).trim().startsWith('/**') && lines.slice(first, end).every((l) => !l.includes('*/'));
@@ -241,8 +249,9 @@ export const SIGNATURES: Signature[] = [
     owner: 'ContextMenu.vue, with items from the store (R-26)',
   },
   {
-    // ADR 104: a control's destructive look written by its caller (by hand, or by comparing a command id) instead of its command's `danger`.
-    id: 'danger-by-hand', pattern: /<(?:CommandButton|ConfirmButton)\b[^>]*\bdanger\b|\bdanger\s*:\s*[\w.]+\s*===?\s*['"]/,
+    // ADR 104: a control's destructive look written by its caller (a `danger` class on a CommandButton or
+    // ConfirmButton tag, whose attributes may span lines; or `danger` chosen by comparing an id) instead of its command's `danger`.
+    id: 'danger-by-hand', pattern: /\bclass=["'][^"']*\bdanger\b|:class="[^"]*\bdanger\b|\bdanger\s*:\s*[\w.]+\s*===?\s*['"]/, context: dangerByHand,
     scope: COMPONENTS, allowed: ['packages/ui/src/components/CommandButton.vue', 'packages/ui/src/components/ConfirmButton.vue'],
     owner: 'the command\'s `danger` (ADR 104), read by CommandButton and ConfirmButton',
   },

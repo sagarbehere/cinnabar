@@ -1403,7 +1403,6 @@ export async function createAppStore(o: AppOptions) {
     return v && onView(v);
   }
 
-
   const viewActions = {
     edit: (id: string) => enqueue(async () => {
       await selectView(id);
