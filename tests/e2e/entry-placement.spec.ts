@@ -7,6 +7,8 @@ import { mod } from './support/keys';
 import { row } from './support/rows';
 
 const ENTRY = '[entry]';
+/** How long the order is recorded from Enter on: a flicker comes in the first frames, the settled list after them. */
+const WATCH_MS = 1500;
 
 /** The list as drawn, top to bottom: task titles, and ENTRY for the entry row. */
 const drawn = (page: Page) =>
@@ -23,23 +25,25 @@ async function enterInPlace(page: Page, title: string, { rowStays = false } = {}
   const before = await drawn(page);
   await page.keyboard.type(title);
   // Record the order on every frame from Enter on, to catch a flicker, not only the end state.
-  await page.evaluate(({ entry, t }) => {
-    const w = window as unknown as { __frames: number[] };
+  await page.evaluate(({ entry, t, ms }) => {
+    const w = window as unknown as { __frames: number[]; __watching: boolean };
     w.__frames = [];
+    w.__watching = true;
     const t0 = performance.now();
     const tick = () => {
       const order = [...document.querySelectorAll('[role=tree] .slot')]
         .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)
         .map((el) => (el.querySelector('.entry-input') ? entry : el.querySelector('.title')?.textContent?.trim() ?? ''));
       if (order.includes(t) && order.includes(entry)) w.__frames.push(order.indexOf(t) - order.indexOf(entry));
-      if (performance.now() - t0 < 1500) requestAnimationFrame(tick);
+      if (performance.now() - t0 < ms) requestAnimationFrame(tick);
+      else w.__watching = false;
     };
     requestAnimationFrame(tick);
-  }, { entry: ENTRY, t: title });
+  }, { entry: ENTRY, t: title, ms: WATCH_MS });
   await page.keyboard.press('Shift+Enter'); // add it and keep adding (ADR 026)
   await expect(row(page, title)).toBeVisible();
   await entryOpen(page);
-  await page.waitForTimeout(1600);
+  await page.waitForFunction(() => !(window as unknown as { __watching: boolean }).__watching);
   const frames = await page.evaluate(() => (window as unknown as { __frames: number[] }).__frames);
   // Manual levels: the task is always drawn above the entry row; sorted-first levels: always below.
   expect(frames.every((d) => (rowStays ? d > 0 : d < 0)), `no frame draws "${title}" on the wrong side of the entry row`).toBe(true);

@@ -222,6 +222,21 @@ describe('ownership signatures (ADR 046)', () => {
     expect(signaturesFor('packages/core/src/commands/defaults.test.ts', sig)).toEqual([]);
   });
 
+  it('each signature has its own id, so a second guard for a rule fails here instead of counting twice (R-14)', () => {
+    const ids = SIGNATURES.map((s) => s.id);
+    expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
+  });
+
+  it('e2e-wait-literal: an end-to-end wait is named, never a number (R-14)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'e2e-wait-literal');
+    const text = [
+      'await page.waitForTimeout(700);', 'await page.waitForTimeout( 1_600 );', // caught
+      'await page.waitForTimeout(pastDoubleClick());', 'await page.waitForTimeout(LINGER * 2);', 'await page.waitForTimeout(scaledMs(SYNC_ATTEMPT_MS));', 'await expect(x).toHaveCount(0, { timeout: 5000 });', // let through
+    ].join('\n');
+    expect(scanFile('tests/e2e/x.spec.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
+    expect(signaturesFor('tests/e2e/support/timing.ts', sig)).toEqual([]);
+  });
+
   it('E2E specs read through storedTask and write only through syncedChange (ADR 049)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'e2e-storage');
     const text = "await storage.query({ sql: 'SELECT 1', params: [] });\nawait storage.mutate([]);\nawait storedTask(page, 'x');\nawait storage?.query({ sql: 'SELECT 1', params: [] });";

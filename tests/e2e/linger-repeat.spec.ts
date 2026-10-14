@@ -42,7 +42,7 @@ test('[UI-46] [UI-17] edits linger every time: Anytime → Upcoming → clear �
 });
 
 test('[UI-17] a task whose date is cleared in Upcoming stays under its day heading while it counts down', async ({ page }) => {
-  await page.goto(`${APP}&linger=5000`);
+  await page.goto(`${APP}&linger=${lingerMs(5000)}`);
   await expect(page.getByRole('treeitem').first()).toBeVisible();
   await page.keyboard.press(`${mod}+3`);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Upcoming');

@@ -59,13 +59,6 @@
   "owner/clock-new-date": {
     "packages/storage/src/sqlite-adapter.ts": 1
   },
-  "owner/e2e-wait-literal": {
-    "tests/e2e/complete.spec.ts": 3,
-    "tests/e2e/duration.spec.ts": 1,
-    "tests/e2e/entry-placement.spec.ts": 1,
-    "tests/e2e/layout.spec.ts": 1,
-    "tests/e2e/selection-look.spec.ts": 1
-  },
   "owner/literal-property-key": {
     "packages/core/src/commands/defaults.ts": 1,
     "packages/ui/src/components/PropertyEditor.vue": 1

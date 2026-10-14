@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { storedTask } from './support/device';
 import { pickerOpen } from './support/entry';
+import { queueIdle } from './support/queue';
 import { row, taskPane } from './support/rows';
 
 /** "Send invoice" has an estimate of 30 minutes in the fixture. */
@@ -23,7 +24,7 @@ test('[PROP-20] the property picker: text that isn’t a duration offers nothing
   await page.keyboard.type('soon');
   await expect(page.getByRole('option', { name: /Not a duration/ })).toHaveAttribute('data-disabled', '');
   await page.keyboard.press('Enter');
-  await page.waitForTimeout(300);
+  await queueIdle(page); // a pick the picker refused queued nothing
   expect(await estimate(page)).toBe(30); // before the fix, this cleared it
   await page.keyboard.press('Escape');
 });

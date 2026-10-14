@@ -92,7 +92,7 @@ test.describe('quick filter', () => {
     await page.getByRole('option', { name: '#calls' }).click();
     await page.keyboard.press('Escape');
     await expect(row(page, electrician)).toContainText('hidden by the quick filter');
-    await expect(row(page, electrician)).toHaveCount(0, { timeout: lingerMs(1500) + 5000 });
+    await expect(row(page, electrician)).toHaveCount(0, { timeout: lingerMs(1500 + 5000) }); // its countdown, and the usual wait after it
   });
 
   test('[UI-04] [VIEW-04] the pill only shows the filter; the view options button opens the editor', async ({ app: page }) => {

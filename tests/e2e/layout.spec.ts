@@ -1,7 +1,12 @@
 import type { Locator, Page } from '@playwright/test';
 import { APP, expect, test } from './support/fixtures';
 import { mod } from './support/keys';
+import { queueIdle } from './support/queue';
 import { row, taskPane } from './support/rows';
+import { scaledMs } from './support/timing';
+
+/** How long after a write a sync attempt would have opened a socket or sent a request: nothing to poll for, so a wait. */
+const SYNC_ATTEMPT_MS = 500;
 
 const box = async (locator: Locator) => (await locator.boundingBox())!;
 const css = (locator: Locator, prop: string) => locator.evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), prop);
@@ -161,7 +166,8 @@ test.describe('state', () => {
     await page.keyboard.type('Offline task');
     await page.keyboard.press('Enter');
     await expect(row(page, 'Offline task')).toBeVisible();
-    await page.waitForTimeout(500);
+    await queueIdle(page);
+    await page.waitForTimeout(scaledMs(SYNC_ATTEMPT_MS));
     // Vite's dev server uses a WebSocket for hot reload; the app itself opens none.
     const appSockets = await page.evaluate(() => (window as unknown as { __sockets: number }).__sockets);
     expect(appSockets).toBeLessThanOrEqual(1);

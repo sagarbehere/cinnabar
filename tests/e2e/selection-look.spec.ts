@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { row, taskPane as pane } from './support/rows';
+import { pastDoubleClick } from './support/timing';
 
 /** A computed style of the row's selection highlight (its ::before layer). */
 const before = (l: Locator, prop: string) => l.evaluate((el, p) => getComputedStyle(el, '::before').getPropertyValue(p), prop);
@@ -64,7 +65,7 @@ test('[UI-55] a click inside a selection, then a quick ⇧-click, selects the ra
   await row(page, 'Force-quit and reopen').click();
   // …and a ⇧-click before the wait is over counts from it.
   await row(page, 'Relay on sync host with Access bypass').click({ modifiers: ['Shift'] });
-  await page.waitForTimeout(500); // past the double-click wait
+  await page.waitForTimeout(pastDoubleClick());
   const selected = await page.locator('[role=treeitem][aria-selected=true] .title').allTextContents();
   expect(selected).toEqual(['Force-quit and reopen', 'Simulate storage pressure', 'Relay on sync host with Access bypass']);
 });

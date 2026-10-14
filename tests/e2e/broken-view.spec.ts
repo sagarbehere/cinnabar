@@ -4,10 +4,11 @@ import { APP, expect, test } from './support/fixtures';
 import { entryOpen, filterBy, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
+import { lingerMs } from './support/timing';
 
 
 test('[PROP-18] with a view that needs repair, the list, counts and leaving a view keep working', async ({ page }) => {
-  await page.goto(`${APP}&linger=3000`);
+  await page.goto(`${APP}&linger=${lingerMs(3000)}`);
   await expect(page.getByRole('treeitem').first()).toBeVisible();
   await page.getByRole('button', { name: 'New view' }).click();
   const editor = page.getByRole('form', { name: 'New view' });

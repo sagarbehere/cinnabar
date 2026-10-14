@@ -5,9 +5,7 @@ import { expect, test } from './support/fixtures';
 import { storedTask, syncedChange } from './support/device';
 import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
-
-/** Longer than the wait for a second click ([UI-55], [UI-69]). */
-const PAST_WAIT = 700;
+import { pastDoubleClick } from './support/timing';
 
 
 const editor = (page: Page) => page.getByRole('tree').getByRole('combobox', { name: 'Title' });
@@ -25,7 +23,7 @@ async function editWithEnter(page: Page, t: string) {
 test.describe('opening the row editor', () => {
   test('[UI-69] a second click on the selected task’s title opens it, with the title selected', async ({ app: page }) => {
     await title(page, 'Send invoice').click(); // selects
-    await page.waitForTimeout(PAST_WAIT);
+    await page.waitForTimeout(pastDoubleClick());
     await expect(editor(page)).toHaveCount(0); // the click that selects doesn't open it
     await title(page, 'Send invoice').click();
     await expect(editor(page)).toBeFocused();
@@ -38,48 +36,49 @@ test.describe('opening the row editor', () => {
 
   test('[UI-69] a double-click on the selected task opens the pane, not the editor', async ({ app: page }) => {
     await title(page, 'Send invoice').click();
-    await page.waitForTimeout(PAST_WAIT);
+    await page.waitForTimeout(pastDoubleClick());
     await title(page, 'Send invoice').dblclick();
     await expect(taskPane(page)).toBeVisible();
-    await page.waitForTimeout(PAST_WAIT);
+    await page.waitForTimeout(pastDoubleClick());
     await expect(editor(page)).toHaveCount(0);
   });
 
   test('[UI-69] the checkbox, the chevron, a ⇧-click, a drag and a key in the wait don’t open it', async ({ app: page }) => {
     const invoice = row(page, 'Send invoice');
     await title(page, 'Send invoice').click();
-    await page.waitForTimeout(PAST_WAIT);
+    await page.waitForTimeout(pastDoubleClick());
     await invoice.getByRole('checkbox').click(); // completes it
-    await page.waitForTimeout(PAST_WAIT);
+    await page.waitForTimeout(pastDoubleClick());
     await expect(editor(page)).toHaveCount(0);
     await page.keyboard.press(`${mod}+z`);
 
     await title(page, 'Evolu spike').click();
-    await page.waitForTimeout(PAST_WAIT);
+    await page.waitForTimeout(pastDoubleClick());
     await row(page, 'Evolu spike').getByRole('button', { name: 'Collapse' }).click();
-    await page.waitForTimeout(PAST_WAIT);
+    await page.waitForTimeout(pastDoubleClick());
     await expect(editor(page)).toHaveCount(0);
 
     await title(page, 'Pay property tax').click();
-    await page.waitForTimeout(PAST_WAIT);
+    await page.waitForTimeout(pastDoubleClick());
     await title(page, 'Pay property tax').click({ modifiers: ['Shift'] });
-    await page.waitForTimeout(PAST_WAIT);
+    await page.waitForTimeout(pastDoubleClick());
     await expect(editor(page)).toHaveCount(0);
 
-    // A drag that starts on the selected task's title (it's still the one selected).
+    // A drag that starts on the selected task's title (it's still the one selected) and ends on it,
+    // so the click that ends it lands on the title too.
     const box = (await title(page, 'Pay property tax').boundingBox())!;
     await page.mouse.move(box.x + 10, box.y + box.height / 2);
     await page.mouse.down();
-    await page.mouse.move(box.x + 10, box.y + box.height / 2 + 30, { steps: 5 });
+    await page.mouse.move(box.x + 40, box.y + box.height / 2, { steps: 5 });
     await page.keyboard.press('Escape'); // cancel the drag
     await page.mouse.up();
-    await page.waitForTimeout(PAST_WAIT);
+    await page.waitForTimeout(pastDoubleClick());
     await expect(editor(page)).toHaveCount(0);
 
     // A key pressed during the wait: the click was only a click.
     await title(page, 'Pay property tax').click();
     await page.keyboard.press('ArrowDown');
-    await page.waitForTimeout(PAST_WAIT);
+    await page.waitForTimeout(pastDoubleClick());
     await expect(editor(page)).toHaveCount(0);
   });
 
@@ -89,7 +88,7 @@ test.describe('opening the row editor', () => {
     await expect(page.getByRole('treeitem', { selected: true })).toHaveCount(2);
     await title(page, 'Send invoice').click();
     await expect(page.getByRole('treeitem', { selected: true })).toHaveCount(1);
-    await page.waitForTimeout(PAST_WAIT);
+    await page.waitForTimeout(pastDoubleClick());
     await expect(editor(page)).toHaveCount(0);
   });
 });
@@ -226,7 +225,7 @@ test.describe('saving and cancelling', () => {
     await editWithEnter(page, 'Pay property tax');
     await page.keyboard.press('Enter');
     await expect(editor(page)).toHaveCount(0);
-    await page.waitForTimeout(PAST_WAIT);
+    await page.waitForTimeout(pastDoubleClick());
     await expect(page.getByText(/Rename|Edited/)).toHaveCount(0); // no undo step, so no toast
   });
 

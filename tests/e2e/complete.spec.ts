@@ -2,7 +2,9 @@ import type { Page } from '@playwright/test';
 import { expect, openApp, test } from './support/fixtures';
 import { filterBy, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
+import { queueIdle } from './support/queue';
 import { row } from './support/rows';
+import { pastClickGuard } from './support/timing';
 
 /** Countdowns long enough that a task gone within the expect timeout left at once, not when its ring ended. */
 const LONG_LINGER = 60_000;
@@ -40,7 +42,7 @@ test.describe('completing', () => {
     await box.click();
     await expect(box).toHaveAttribute('aria-checked', 'true');
     await expect(task).toBeVisible();
-    await page.waitForTimeout(600); // past the click guard
+    await page.waitForTimeout(pastClickGuard());
     await box.click();
     await expect(box).toHaveAttribute('aria-checked', 'false');
     await expect(page.getByRole('status')).toContainText('Reopened “Call electrician about the inverter”');
@@ -107,11 +109,11 @@ test.describe('completing', () => {
     await page.mouse.click(x, y);
     expect(await clicked).toBe(belowId);
     await expect(first).toHaveCount(0);
-    await page.waitForTimeout(300);
+    await queueIdle(page); // an ignored click queued nothing
     await expect(below.getByRole('checkbox')).toHaveAttribute('aria-checked', 'false');
     await expect(page.getByRole('status')).toContainText('Completed “Call electrician about the inverter”'); // only that one
     // A deliberate click a moment later works as usual.
-    await page.waitForTimeout(600);
+    await page.waitForTimeout(pastClickGuard());
     await below.getByRole('checkbox').click();
     await expect(below).toHaveCount(0);
   });
