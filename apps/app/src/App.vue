@@ -4,6 +4,7 @@ import {
   bindKeys, browserThemeHost, createKeyScopes, holdScope, isTextField, keepsKeys, KEY_SCOPES, keyString, registryKeys, RUN_COMMAND, startTheme,
 } from '@cinnabar/ui';
 import { BANNER_TEXT, deviceLabel, DRAG_KEYS, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, formatKeys, platformName, type RowEdit } from '@cinnabar/core';
+import { FAULT_LOG } from './fault-log';
 import type { StorageFault } from '@cinnabar/storage/adapter';
 import { nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue';
 import { devClock, devLinger, devSeed, exposeFaultHook, exposeTestReads } from './dev';
@@ -15,7 +16,7 @@ const store = shallowRef<AppStore | null>(null);
 /** [UI-73] No database to use, or a storage error while running (ADR 052). */
 const problems = ref<Problems>(NO_PROBLEMS);
 function onFault(fault: StorageFault | null) {
-  if (fault) console.error('storage fault', fault.kind, fault.detail); // the raw error, for the console only
+  if (fault) console.error(FAULT_LOG, fault.kind, fault.detail); // the raw error, for the console only
   problems.value = afterFault(problems.value, fault);
 }
 /** The browser gave no persistent storage (e.g. a private window): data lives only in memory. */

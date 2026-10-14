@@ -1,5 +1,6 @@
 // The end-to-end test fixture and how a test opens the app (ADR 058: every spec loads this module).
 import { expect, test as playwright, type Page } from '@playwright/test';
+import { DEV_HOOK_FAULT, FAULT_LOG } from '../../../apps/app/src/fault-log';
 import { FIXTURE_TODAY } from '../../../packages/filter/src/testing';
 import { newWorkerCoverage, recordTest, recording, recordWorker, type WorkerCoverage } from '../../../scripts/test-impact/record';
 
@@ -21,7 +22,7 @@ const base = playwright.extend<{ page: Page }, { impactLines: WorkerCoverage }>(
     // unless the dev hook raised it on purpose: a test that passes while the banner shows hid a hung refresh once.
     const faults: string[] = [];
     page.on('console', (m) => {
-      if (m.type() === 'error' && m.text().startsWith('storage fault') && !m.text().includes('raised by the dev hook')) faults.push(m.text());
+      if (m.type() === 'error' && m.text().startsWith(FAULT_LOG) && !m.text().includes(DEV_HOOK_FAULT)) faults.push(m.text());
     });
     await use(page);
     expect(faults, 'the app reported a storage fault (the [UI-73] banner)').toEqual([]);

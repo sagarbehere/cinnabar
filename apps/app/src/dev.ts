@@ -4,6 +4,7 @@
 import { clockOnDay, loadSchema, ownValues, queryTasks, systemClock, type Clock, type CoreContext } from '@cinnabar/core';
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { StorageFault } from '@cinnabar/storage/adapter';
+import { DEV_HOOK_FAULT } from './fault-log';
 
 export function devClock(): Clock {
   const today = import.meta.env.DEV ? new URLSearchParams(location.search).get('today') : null;
@@ -33,7 +34,7 @@ export async function devSeed(storage: StorageAdapter): Promise<void> {
 export function exposeFaultHook(onFault: (fault: StorageFault | null) => void): void {
   if (!import.meta.env.DEV) return;
   (window as unknown as { __fault: (kind: StorageFault['kind'] | null) => void }).__fault = (kind) =>
-    onFault(kind ? { kind, detail: 'raised by the dev hook' } : null);
+    onFault(kind ? { kind, detail: DEV_HOOK_FAULT } : null);
 }
 
 /**
