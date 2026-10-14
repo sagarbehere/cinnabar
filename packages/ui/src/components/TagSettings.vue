@@ -4,6 +4,7 @@
 import { deleteTagTitle, tagUsageText } from '@cinnabar/core';
 import { normalizeTag } from '@cinnabar/filter';
 import { computed, ref, watch } from 'vue';
+import ConfirmButton from './ConfirmButton.vue';
 import Icon from './Icon.vue';
 import SettingsList from './SettingsList.vue';
 
@@ -26,18 +27,15 @@ const emit = defineEmits<{
   select: [tag: string];
   /** `merge`: the button said "Merge into", so merging is what was chosen (ADR 077, R10). */
   rename: [from: string, to: string, merge: boolean];
-  delete: [tag: string];
   show: [tag: string];
 }>();
 
 const current = computed(() => props.tags.find((t) => t.tag === props.selected) ?? null); // [UI-74] the app keeps it on the list
 
-// The rename field starts with the name; choosing another tag resets it, and forgets a pending delete.
+// The rename field starts with the name; choosing another tag resets it.
 const draft = ref('');
-const confirming = ref(false);
 watch(() => current.value?.tag, (t) => {
   draft.value = t ?? '';
-  confirming.value = false;
 }, { immediate: true });
 const target = computed(() => normalizeTag(draft.value));
 /** Renaming into another existing tag merges them. */
@@ -94,10 +92,7 @@ function rename() {
             <strong>Delete tag</strong>
             <p>Removes it from every task that has it, not the tasks. Can be undone.</p>
           </div>
-          <button v-if="!confirming" type="button" class="delete" @click="confirming = true">Delete…</button>
-          <button v-else type="button" class="delete confirm" @click="(confirming = false), emit('delete', current.tag)">
-            {{ deleteTagTitle(current.tag, current.tasks) }}
-          </button>
+          <ConfirmButton command="tag.delete" label="Delete…" :armed-label="deleteTagTitle(current.tag, current.tasks)" :subject="current.tag" :args="{ tag: current.tag }" />
         </div>
       </div>
     </section>
@@ -306,21 +301,4 @@ function rename() {
   color: var(--red);
 }
 
-.delete {
-  height: 36px;
-  padding: 0 16px;
-  border: 1px solid var(--red);
-  border-radius: var(--radius-control);
-  background: none;
-  color: var(--red);
-  font: inherit;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.delete.confirm {
-  background: var(--red);
-  color: var(--pane);
-}
 </style>

@@ -53,7 +53,7 @@ const FIELD_COMMAND = { do_date: 'task.setDoDate', due_date: 'task.setDueDate', 
     <div class="actions">
       <CommandButton command="task.toggleComplete" :label="allDone ? 'Reopen' : 'Complete'" class="action">{{ completeTasksTitle(count, allDone) }}</CommandButton>
       <CommandButton command="task.moveTo" label="Move to…" class="action">Move to…</CommandButton>
-      <CommandButton command="task.delete" label="Delete tasks" class="action danger">{{ deleteTasksTitle(count) }}</CommandButton>
+      <CommandButton command="task.delete" label="Delete tasks" class="action">{{ deleteTasksTitle(count) }}</CommandButton>
     </div>
   </aside>
 </template>

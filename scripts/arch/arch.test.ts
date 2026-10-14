@@ -313,6 +313,16 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('packages/ui/src/components/ContextMenu.vue', text, sig).hits).toEqual([]);
   });
 
+  it('danger-by-hand: a control’s destructive look comes from its command (ADR 104)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'danger-by-hand');
+    const text = [
+      `<CommandButton command="task.delete" label="Delete tasks" class="action danger">`, `:class="{ danger: c.id === 'trash.purge' }"`, `<ConfirmButton class="danger" command="x" />`, // caught
+      `<button type="button" class="button danger" @click="emit('discard')">Discard</button>`, '<div class="danger">', '.act.danger {', `:class="{ danger: dangerOf(command) }"`, '<CommandButton command="task.delete" label="Delete tasks" class="action">', // let through
+    ].join('\n');
+    expect(scanFile('packages/ui/src/components/X.vue', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3]);
+    expect(scanFile('packages/ui/src/components/CommandButton.vue', text, sig).hits).toEqual([]);
+  });
+
   it('command-id-list knows every area of command id the registry has (ADR 064 review F3)', async () => {
     const { createDefaultRegistry } = await import('../../packages/core/src/commands/defaults');
     const areas = new Set(createDefaultRegistry().all().map((c) => c.id.split('.')[0]));

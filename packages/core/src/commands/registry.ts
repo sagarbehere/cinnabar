@@ -128,6 +128,8 @@ export interface Command<Args = void> {
   screen?: 'stays' | 'goes';
   /** [UI-46] Whether a task it edits lingers when it stops matching the view (ADR 064); every `task.*` command declares it. */
   lingers?: boolean | ((args: Args) => boolean);
+  /** It deletes something (ADR 104): a control that runs it looks destructive (`CommandButton`, `ConfirmButton`). */
+  danger?: true;
   run(ctx: RunContext, args: Args): Promise<void>;
 }
 

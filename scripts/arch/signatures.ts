@@ -240,6 +240,12 @@ export const SIGNATURES: Signature[] = [
     scope: COMPONENTS, allowed: ['packages/ui/src/components/ContextMenu.vue'],
     owner: 'ContextMenu.vue, with items from the store (R-26)',
   },
+  {
+    // ADR 104: a control's destructive look written by its caller (by hand, or by comparing a command id) instead of its command's `danger`.
+    id: 'danger-by-hand', pattern: /<(?:CommandButton|ConfirmButton)\b[^>]*\bdanger\b|\bdanger\s*:\s*[\w.]+\s*===?\s*['"]/,
+    scope: COMPONENTS, allowed: ['packages/ui/src/components/CommandButton.vue', 'packages/ui/src/components/ConfirmButton.vue'],
+    owner: 'the command\'s `danger` (ADR 104), read by CommandButton and ConfirmButton',
+  },
   { id: 'store-state-assignment', pattern: /\bstore!?\.state\.[\w.?]+\s*=(?!=)/, scope: ['apps/*/src/**/*.vue'], allowed: [], owner: 'a store action or a command' },
   { id: 'e2e-wait-literal', pattern: /waitForTimeout\(\s*\d/, scope: E2E_SPECS, allowed: [E2E_HELPERS], owner: 'an intent-named wait in tests/e2e/support/timing.ts, or waiting for a condition' },
   { id: 'e2e-platform', pattern: /process\.platform/, scope: E2E_SPECS, allowed: [E2E_HELPERS], owner: 'mod in tests/e2e/support/keys.ts, shownKeys in tests/e2e/support/shown-keys.ts' },

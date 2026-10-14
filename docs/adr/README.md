@@ -105,6 +105,7 @@
 | [101](101-one-command-per-control.md) | One command per control; commands for the theme and for closing the pane (R-19) | accepted |
 | [102](102-keyboard-scopes.md) | Keyboard scopes: one dispatcher, a stack of scopes, every key in the registry's notation (R-25) | accepted |
 | [103](103-changed-components-snapshots-rerecorded.md) | A changed component's snapshots are compared strictly before a commit | accepted |
+| [104](104-confirm-button-and-danger-commands.md) | One two-step button, and a destructive command's look declared on the command (R-26) | accepted |
 
 ## Rules
 

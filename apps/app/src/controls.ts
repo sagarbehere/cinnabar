@@ -7,6 +7,8 @@
 interface ControlRun {
   args?: unknown;
   row?: string;
+  /** ADR 104: the view it acts on (Settings → Views), as if that view were open. */
+  view?: string;
   guardAt?: { x: number; y: number };
 }
 
@@ -18,6 +20,8 @@ export function controlRunner<T>(o: {
   /** Selecting a row (queued, so before the command), and the target that is that row. */
   list: { select(row: string): unknown; target(row: string): T };
   trash: { select(row: string): unknown; target(row: string): T };
+  /** The target that is a view, as if it were open; none when that view is gone. */
+  view(id: string): T | undefined;
   /** [CMD-33] A row left the list within `CLICK_GUARD_MS`. */
   justShifted(): boolean;
   /** `SAME_SPOT_PX`. */
@@ -30,8 +34,12 @@ export function controlRunner<T>(o: {
     last = at;
     return false;
   };
-  return (command, { args, row, guardAt }) => {
+  return (command, { args, row, view, guardAt }) => {
     if (guardAt && guarded(guardAt)) return undefined;
+    if (view !== undefined) {
+      const target = o.view(view);
+      return target === undefined ? undefined : o.run(command, args, target);
+    }
     if (row === undefined) return o.run(command, args);
     const rows = o.inTrash() ? o.trash : o.list;
     rows.select(row);

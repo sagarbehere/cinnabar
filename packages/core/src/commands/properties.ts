@@ -52,6 +52,7 @@ export function addPropertyCommands(add: Add): void {
   });
   add<{ key: string }>({
     id: 'property.delete',
+    danger: true,
     title: 'Delete property',
     palette: false,
     run: async (ctx, { key }) => {

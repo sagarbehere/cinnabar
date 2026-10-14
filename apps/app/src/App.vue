@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {
-  AppShell, BulkPane, CommandButton, ConfirmDialog, CreatingTasksHelp, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, KEY_OF, PickerDialog, PropertySettings, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, TaskList, Toast, ViewEditor, ViewHeader, ViewNotice,
+  AppShell, BulkPane, CommandButton, ConfirmDialog, CreatingTasksHelp, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, KEY_OF, DANGER_OF, PickerDialog, PropertySettings, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, TaskList, Toast, ViewEditor, ViewHeader, ViewNotice,
   bindKeys, browserThemeHost, createKeyScopes, holdScope, isTextField, keepsKeys, KEY_SCOPES, keyString, registryKeys, RUN_COMMAND, startTheme,
 } from '@cinnabar/ui';
 import { BANNER_TEXT, deviceLabel, DRAG_KEYS, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, formatKeys, platformName, type RowEdit } from '@cinnabar/core';
@@ -26,6 +26,7 @@ const platform = /Mac|iPhone|iPad/.test(navigator.platform) ? 'mac' : 'other';
 // [UI-61] Tooltips show each control's key, from the command registry; a control runs its command here (ADR 101).
 provide(KEY_OF, (id) => (id.startsWith('keys:') ? formatKeys(id.slice(5), platform) : store.value?.keyOf(id)));
 provide(RUN_COMMAND, (command, how) => store.value?.runControl(command, how));
+provide(DANGER_OF, (id) => store.value?.dangerOf(id) ?? false);
 
 const focusList = async () => {
   await nextTick();
@@ -229,8 +230,6 @@ async function rename(id: string, edit: RowEdit) {
       :views="store.settingsViews.value"
       @view-edit="(id) => store!.viewActions.edit(id)"
       @view-pin="(id, on) => store!.viewActions.pin(id, on)"
-      @view-reset="(id) => store!.viewActions.reset(id)"
-      @view-delete="(id) => store!.viewActions.remove(id)"
       @restore-builtins="store.viewActions.restore()"
       :selected-view-id="store.state.settings.selectedViewId"
       @view-select="(id) => store!.selectSettingsView(id)"
@@ -240,7 +239,6 @@ async function rename(id: string, edit: RowEdit) {
       :tag-error="store.state.settings.tagError"
       @tag-select="(t) => store!.tagActions.select(t)"
       @tag-rename="(f, t, m) => store!.tagActions.rename(f, t, m)"
-      @tag-delete="(t) => store!.tagActions.remove(t)"
       @tag-show="(t) => store!.tagActions.show(t)"
       @view-new="store.viewActions.create()"
     >
@@ -261,7 +259,6 @@ async function rename(id: string, edit: RowEdit) {
           @rename-cancel="store!.settingsActions.cancelKeyTakeover()"
           @preview-type="(k, t) => store!.settingsActions.previewType(k, t)"
           @change-type="(k, t, c) => store!.settingsActions.changeType(k, t, c)"
-          @delete="(k) => store!.settingsActions.remove(k)"
           @set-inherited="(f, on) => store!.settingsActions.setInherited(f, on)"
         />
       </template>

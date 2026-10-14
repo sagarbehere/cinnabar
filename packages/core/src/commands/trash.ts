@@ -33,6 +33,7 @@ export function addTrashAndHelp(add: Add): void {
   });
   add({
     id: 'trash.purge',
+    danger: true,
     screen: 'stays',
     title: 'Delete forever',
     keys: [{ keys: 'Backspace', when: notEditing }, { keys: 'Delete', when: notEditing }],

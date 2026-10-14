@@ -1,0 +1,56 @@
+// The views' commands ([VIEW-05], [VIEW-16], [VIEW-02], [UI-57], [UI-58]): editing, saving, deleting, resetting and pinning a view.
+import type { View, ViewInput } from '../views';
+import { createView, deleteView, resetView, restoreBuiltinViews, setViewPinned, updateView } from '../operations/views';
+import { onlyWhen, ui, uiCommand, type Add } from './kit';
+import { undoable } from './undoable';
+
+export function addViewCommands(add: Add): void {
+  add(onlyWhen((ctx) => ctx.view !== undefined, uiCommand('view.edit', 'Edit view…', undefined, (ctx) => ui(ctx).openViewEditor(ctx.view?.id ?? null))));
+  add(uiCommand('view.new', 'New view…', undefined, (ctx) => ui(ctx).openViewEditor(null)));
+  add<{ id?: string; view: ViewInput }>({
+    id: 'view.save',
+    title: 'Save view',
+    palette: false,
+    run: async (ctx, { id, view }) => {
+      const schema = await ctx.schema();
+      let created = '';
+      await undoable(ctx, id ? 'Edit view' : 'New view', async (tx) => {
+        if (id) await updateView(tx, ctx.core, schema, { id, view });
+        else created = await createView(tx, ctx.core, schema, { ...view, pinned: true }); // the app pins what it creates (N3)
+      });
+      if (created) ctx.notify({ type: 'created', id: created });
+    },
+  });
+  add({
+    id: 'view.delete',
+    danger: true,
+    title: 'Delete view',
+    when: (ctx) => ctx.view !== undefined, // [VIEW-02] built-in ones too
+    run: (ctx) => undoable(ctx, 'Delete view', (tx) => deleteView(tx, ctx.core, { id: (ctx.view as View).id })),
+  });
+  add({
+    id: 'view.reset',
+    title: 'Reset view to default',
+    when: (ctx) => ctx.view?.is_builtin === true,
+    run: (ctx) => undoable(ctx, 'Reset view', (tx) => resetView(tx, ctx.core, { id: (ctx.view as View).id })),
+  });
+  add({
+    id: 'view.restoreBuiltins',
+    title: 'Restore built-in views',
+    // [VIEW-02] Brings back deleted built-in views as the app first made them.
+    run: (ctx) => undoable(ctx, 'Restore built-in views', async (tx) => void (await restoreBuiltinViews(tx, ctx.core))),
+  });
+  // [VIEW-16] Take a view out of the sidebar, or put it back.
+  add({
+    id: 'view.unpin',
+    title: 'Unpin from sidebar',
+    when: (ctx) => ctx.view !== undefined && ctx.view.pinned,
+    run: (ctx) => undoable(ctx, 'Unpin view', (tx) => setViewPinned(tx, ctx.core, { id: (ctx.view as View).id, pinned: false })),
+  });
+  add({
+    id: 'view.pin',
+    title: 'Pin to sidebar',
+    when: (ctx) => ctx.view !== undefined && !ctx.view.pinned,
+    run: (ctx) => undoable(ctx, 'Pin view', (tx) => setViewPinned(tx, ctx.core, { id: (ctx.view as View).id, pinned: true })),
+  });
+}

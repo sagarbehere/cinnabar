@@ -226,4 +226,19 @@ test.describe('Settings → Tags', () => {
     await toast(page).getByRole('button', { name: 'Undo' }).click();
     await expect(tagItem(page, 'home')).toBeVisible();
   });
+
+  test('[UI-65] [CMD-01] Delete… asks once more from the keyboard: Enter arms it and keeps the focus, Enter again deletes; another tag disarms it (ADR 104)', async ({ app: page }) => {
+    await openTags(page);
+    await tagItem(page, 'calls').click();
+    await tagPanel(page).getByRole('button', { name: 'Delete…' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(tagPanel(page).getByRole('button', { name: 'Delete #calls from 1 task' })).toBeFocused();
+    await tagItem(page, 'home').click();
+    await expect(tagPanel(page).getByRole('button', { name: 'Delete…' })).toBeVisible();
+    await tagPanel(page).getByRole('button', { name: 'Delete…' }).focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+    await expect(toast(page)).toContainText('Deleted #home from 1 task');
+    await expect(tagItem(page, 'home')).toHaveCount(0);
+  });
 });

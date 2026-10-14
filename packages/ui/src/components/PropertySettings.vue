@@ -5,6 +5,7 @@ import { plural } from '@cinnabar/core';
 import { builtinPropertyRows } from '../logic/fields';
 import { useEnterKey } from '../logic/keymap';
 import { movedOption, recoloredOption, relabelledOption, withNewOption, withoutOption, type OptionDraft } from '../logic/property-options';
+import ConfirmButton from './ConfirmButton.vue';
 import Icon from './Icon.vue';
 import SettingsList from './SettingsList.vue';
 
@@ -69,23 +70,20 @@ const emit = defineEmits<{
   'rename-confirm': [key: string, newKey: string];
   'rename-cancel': [];
   'change-type': [key: string, type: string, convert: boolean];
-  delete: [key: string];
 }>();
 
 const selected = computed(() => props.properties.find((p) => p.key === props.selectedKey) ?? null);
 const name = ref('');
 const key = ref('');
-const confirmDelete = ref(false);
 /** The field being typed in: a change from elsewhere (a refresh, a synced edit) mustn't overwrite it. */
 const typing = ref<'name' | 'key' | null>(null);
-// Reset the drafts and the delete confirmation only when another property is selected. A refresh
+// Reset the drafts only when another property is selected. A refresh
 // replaces the property object (after a save, or when a synced change arrives) and must not wipe them.
 watch(
   () => selected.value?.id,
   () => {
     name.value = selected.value?.name ?? '';
     key.value = selected.value?.key ?? '';
-    confirmDelete.value = false;
   },
   { immediate: true },
 );
@@ -231,8 +229,7 @@ function onType(e: Event) {
           <strong>Delete property</strong>
           <p v-if="usage">Clears it from {{ plural(usage.tasks, 'task', 'tasks') }}.<template v-if="usage.views.length"> The {{ plural(usage.views.length, 'view that uses', 'views that use') }} it ({{ usage.views.join(', ') }}) will be flagged for repair.</template></p>
         </div>
-        <button v-if="!confirmDelete" type="button" class="delete" @click="confirmDelete = true">Delete…</button>
-        <button v-else type="button" class="delete confirm" @click="emit('delete', selected.key)">Delete {{ selected.name }}</button>
+        <ConfirmButton command="property.delete" label="Delete…" :armed-label="`Delete ${selected.name}`" :subject="selected.id" :args="{ key: selected.key }" />
       </div>
     </section>
     <section v-else class="editor empty">Choose a property, or create one.</section>
@@ -555,21 +552,4 @@ function onType(e: Event) {
   color: var(--mute);
 }
 
-.delete {
-  height: 36px;
-  padding: 0 16px;
-  border: 1px solid var(--red);
-  border-radius: var(--radius-control);
-  background: none;
-  color: var(--red);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.delete.confirm {
-  background: var(--red);
-  color: var(--pane);
-}
 </style>

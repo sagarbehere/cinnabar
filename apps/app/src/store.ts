@@ -326,6 +326,8 @@ export async function createAppStore(o: AppOptions) {
     const k = registry.get(id)?.keys?.[0];
     return k ? formatKeys(k.keys, o.platform) : undefined;
   };
+  /** ADR 104: whether a command deletes something, for the look of a control that runs it. */
+  const dangerOf = (id: string): boolean => registry.get(id)?.danger === true;
 
   /** [CMD-45] The views as the sidebar shows them, top to bottom: ⌘1–9 count them. */
   const sidebarViews = computed(() => sidebarOrder(state.views, state.groups));
@@ -1302,6 +1304,7 @@ export async function createAppStore(o: AppOptions) {
     run, inTrash: () => state.screen === 'trash', justShifted, sameSpotPx: SAME_SPOT_PX,
     list: { select: (row) => select(row, 'replace'), target: (row) => on([row]) },
     trash: { select: trashActions.select, target: (row) => onTrashRow(now(), row) },
+    view: viewTarget,
   });
 
   // ---------------------------------------------------------------- settings ([UI-22], [PROP-03], [PROP-04])
@@ -1394,12 +1397,12 @@ export async function createAppStore(o: AppOptions) {
   /** [UI-74] ↑ ↓ in each Settings list. */
   const settingsCursors: Partial<Record<SettingsSection, (delta: number) => Promise<void>>> = { views: async (d) => void (await viewCursor.move(d)), tags: moveTag, properties: async (d) => void (await propertyPanel.move(d)) };
 
-  /** [UI-58] Runs a view command for a view in Settings, as if that view were open. */
-  function runOnView(viewId: string, id: string): Promise<void> {
+  /** [UI-58] A view in Settings as a command's target, as if it were open; none once it is gone. */
+  function viewTarget(viewId: string): Target | undefined {
     const v = state.views.find((x) => x.id === viewId);
-    if (!v) return Promise.resolve();
-    return run(id, undefined, onView(v));
+    return v && onView(v);
   }
+
 
   const viewActions = {
     edit: (id: string) => enqueue(async () => {
@@ -1407,10 +1410,8 @@ export async function createAppStore(o: AppOptions) {
       await openViewEditor(id, { returnTo: 'settings' });
     }, 'view.edit'),
     create: () => openViewEditor(null, { returnTo: 'settings' }), // "New view" in Settings → Views
-    pin: (id: string, pinned: boolean) => runOnView(id, pinned ? 'view.pin' : 'view.unpin'),
-    reset: (id: string) => runOnView(id, 'view.reset'),
+    pin: (id: string, pinned: boolean) => runControl(pinned ? 'view.pin' : 'view.unpin', { view: id }), // [UI-58] as if that view were open
     restore: () => run('view.restoreBuiltins'), // [VIEW-02]
-    remove: (id: string) => runOnView(id, 'view.delete'),
   };
 
   /** [PROP-03] [PROP-04] Settings → Properties. */
@@ -1514,7 +1515,7 @@ export async function createAppStore(o: AppOptions) {
     selectedPropertyKey: computed(() => selectedKey(schema.value, state.settings.selectedProperty)),
     // Clicks in Settings' lists are queued (ADR 055): a pending rename's or delete's follow-up can't override them.
     selectSettingsView: (id: string) => post(() => void (state.settings.selectedViewId = id), 'Select a view'),
-    editableProperties, chipOptions, builtinInherited, shortcutGroups, keyOf, lingerMs, dragView,
+    editableProperties, chipOptions, builtinInherited, shortcutGroups, keyOf, dangerOf, lingerMs, dragView,
     startDrag: (id: string, x: number, y: number) => startDrag(drag, id, x, y),
     dragOver: (x: number, y: number, target: DragPoint) => dragOver(drag, x, y, target),
     endDrag: () => endDrag(drag),

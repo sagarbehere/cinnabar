@@ -90,7 +90,6 @@ export function propertySettings(d: PropertySettingsDeps) {
       s.preview = schema ? await previewTypeChange(d.core, schema, key, type as PropertyDef['type']) : null;
     },
     changeType: (key: string, type: string, convert: boolean) => d.run('property.changeType', { key, type, convert }),
-    remove: (key: string) => d.run('property.delete', { key }), // the refresh selects the next ([UI-74])
   };
   return { select, reload, move: (delta: number) => cursor.move(delta), actions };
 }

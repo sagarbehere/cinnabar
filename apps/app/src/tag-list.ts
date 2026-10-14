@@ -64,7 +64,6 @@ export function tagList(d: TagListDeps) {
         field: (problem) => (s.tagError = problem), after: () => (s.selectedTag = normalizeTag(to)), always: () => settle(),
       });
     },
-    remove: (tag: string) => d.runThen('tag.delete', { tag }, {}),
     show: (tag: string) => d.run('tag.show', { tag }),
   };
   return { load, move, actions };

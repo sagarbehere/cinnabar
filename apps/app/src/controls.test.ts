@@ -10,6 +10,7 @@ function setup() {
     inTrash: () => trashOpen,
     list: { select: (row) => ran.push(`select ${row}`), target: (row) => `row ${row}` },
     trash: { select: (row) => ran.push(`select trash ${row}`), target: (row) => `trash row ${row}` },
+    view: (id) => (id === 'gone' ? undefined : `view ${id}`),
     justShifted: () => shifted,
     sameSpotPx: 6,
   });
@@ -29,6 +30,13 @@ describe('a control runs its command (ADR 101)', () => {
       'select a', 'tree.expand undefined on row a',
       'select trash x', 'trash.restore undefined on trash row x',
     ]);
+  });
+
+  it('[UI-58] with a view, runs on that view as if it were open, selecting nothing; a view gone runs nothing (ADR 104)', async () => {
+    const { ran, runner } = setup();
+    await runner('view.delete', { view: 'v1' });
+    await runner('view.reset', { view: 'gone' });
+    expect(ran).toEqual(['view.delete undefined on view v1']);
   });
 
   it('[CMD-33] a guarded click at the same spot right after a row left is ignored; elsewhere, or later, it runs', async () => {

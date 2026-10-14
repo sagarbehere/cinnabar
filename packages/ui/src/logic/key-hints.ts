@@ -16,6 +16,8 @@ export interface ControlRun {
   args?: unknown;
   /** The row the control belongs to (a list row, a Trash row): selected, and the command runs on it. */
   row?: string;
+  /** The view it acts on, as if that view were open (Settings → Views, ADR 104). */
+  view?: string;
   /** [CMD-33] Where the click was, for the list checkbox's guard against a row that slid under the pointer. */
   guardAt?: { x: number; y: number };
 }
@@ -25,9 +27,14 @@ export type RunCommand = (command: string, how: ControlRun) => unknown;
 
 export const RUN_COMMAND: InjectionKey<RunCommand> = Symbol('run command');
 
-/** A command's key, and a way to run it, by one id: for `CommandButton` and a menu built from command ids. */
+/** Whether a command deletes something (its `danger`, ADR 104): a control running it looks destructive. */
+export type DangerOf = (commandId: string) => boolean;
+
+export const DANGER_OF: InjectionKey<DangerOf> = Symbol('danger of');
+
+/** A command's key, its look and a way to run it, by one id: for `CommandButton`, `ConfirmButton` and a menu built from command ids. */
 export function useCommand() {
-  return { keyOf: inject(KEY_OF, () => undefined), run: inject(RUN_COMMAND, () => undefined) };
+  return { keyOf: inject(KEY_OF, () => undefined), run: inject(RUN_COMMAND, () => undefined), dangerOf: inject(DANGER_OF, () => false) };
 }
 
 /** "Label (key)", or just the label when there is no key. */

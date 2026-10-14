@@ -1,8 +1,8 @@
 // The default commands and keymap (docs/spec/commands.md → Default keymap, [CMD-07]).
 import { builtinName, type FlagField } from '@cinnabar/filter';
 import { plural } from '../plural';
-import { getView, isDropTarget, loadViews, type View, type ViewInput } from '../views';
-import { createSidebarGroup, createView, deleteView, pinTaskAsView, resetView, restoreBuiltinViews, setViewPinned, updateView } from '../operations/views';
+import { getView, isDropTarget, loadViews, type View } from '../views';
+import { createSidebarGroup, pinTaskAsView } from '../operations/views';
 import { exportData } from '../export';
 import {
   changeOption, changeTags, completeTasks, createTask, deleteTasks, dropTasks, editTaskInRow, indentTasks, moveAmongSiblings, moveTasks, moveToView, outdentTasks,
@@ -22,6 +22,7 @@ import { addSettingsCommands } from './settings';
 import { addTagCommands } from './tags';
 import { completeSubtasksQuestion } from './task-words';
 import { addTrashAndHelp } from './trash';
+import { addViewCommands } from './views';
 import { undoable } from './undoable';
 
 /** The same change to every selected task, as one undo step (`updateTask`, ADR 077). */
@@ -267,6 +268,7 @@ export function createDefaultRegistry(): CommandRegistry {
 
   add({
     id: 'task.delete',
+    danger: true,
     lingers: false,
     title: 'Delete task',
     keys: [{ keys: 'Backspace', when: notEditing }, { keys: 'Delete', when: notEditing }],
@@ -311,53 +313,7 @@ export function createDefaultRegistry(): CommandRegistry {
 
   // ---------------------------------------------------------------- views ([VIEW-05], Phase 3)
 
-  add(onlyWhen((ctx) => ctx.view !== undefined, uiCommand('view.edit', 'Edit view…', undefined, (ctx) => ui(ctx).openViewEditor(ctx.view?.id ?? null))));
-  add(uiCommand('view.new', 'New view…', undefined, (ctx) => ui(ctx).openViewEditor(null)));
-  add<{ id?: string; view: ViewInput }>({
-    id: 'view.save',
-    title: 'Save view',
-    palette: false,
-    run: async (ctx, { id, view }) => {
-      const schema = await ctx.schema();
-      let created = '';
-      await undoable(ctx, id ? 'Edit view' : 'New view', async (tx) => {
-        if (id) await updateView(tx, ctx.core, schema, { id, view });
-        else created = await createView(tx, ctx.core, schema, { ...view, pinned: true }); // the app pins what it creates (N3)
-      });
-      if (created) ctx.notify({ type: 'created', id: created });
-    },
-  });
-  add({
-    id: 'view.delete',
-    title: 'Delete view',
-    when: (ctx) => ctx.view !== undefined, // [VIEW-02] built-in ones too
-    run: (ctx) => undoable(ctx, 'Delete view', (tx) => deleteView(tx, ctx.core, { id: (ctx.view as View).id })),
-  });
-  add({
-    id: 'view.reset',
-    title: 'Reset view to default',
-    when: (ctx) => ctx.view?.is_builtin === true,
-    run: (ctx) => undoable(ctx, 'Reset view', (tx) => resetView(tx, ctx.core, { id: (ctx.view as View).id })),
-  });
-  add({
-    id: 'view.restoreBuiltins',
-    title: 'Restore built-in views',
-    // [VIEW-02] Brings back deleted built-in views as the app first made them.
-    run: (ctx) => undoable(ctx, 'Restore built-in views', async (tx) => void (await restoreBuiltinViews(tx, ctx.core))),
-  });
-  // [VIEW-16] Take a view out of the sidebar, or put it back.
-  add({
-    id: 'view.unpin',
-    title: 'Unpin from sidebar',
-    when: (ctx) => ctx.view !== undefined && ctx.view.pinned,
-    run: (ctx) => undoable(ctx, 'Unpin view', (tx) => setViewPinned(tx, ctx.core, { id: (ctx.view as View).id, pinned: false })),
-  });
-  add({
-    id: 'view.pin',
-    title: 'Pin to sidebar',
-    when: (ctx) => ctx.view !== undefined && !ctx.view.pinned,
-    run: (ctx) => undoable(ctx, 'Pin view', (tx) => setViewPinned(tx, ctx.core, { id: (ctx.view as View).id, pinned: true })),
-  });
+  addViewCommands(add); // in this place, so the palette's order stays
   add<{ groupId: string | null } | { newGroup: string } | undefined>({
     id: 'task.pinAsView',
     lingers: false,

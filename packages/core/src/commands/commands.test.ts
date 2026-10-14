@@ -482,6 +482,11 @@ describe('task commands', () => {
     expect(on('goes')).toEqual(['settings.open', 'settings.renameDevice', ...Array.from({ length: 9 }, (_, i) => `view.jump.${i + 1}`)]);
   });
 
+  it('the commands that delete something say so, and a control running them looks destructive (ADR 104)', () => {
+    const danger = registry.all().filter((c) => c.danger).map((c) => c.id).sort();
+    expect(danger).toEqual(['property.delete', 'tag.delete', 'task.delete', 'trash.purge', 'view.delete']);
+  });
+
   it('[UI-61] a property field runs its command with the key alone, which opens that property\'s values (ADR 064)', async () => {
     const a = await t.task({ title: 'a' });
     const events = [

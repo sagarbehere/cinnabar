@@ -35,6 +35,7 @@ export function addTagCommands(add: Add): void {
   });
   add<{ tag: string }>({
     id: 'tag.delete',
+    danger: true,
     title: 'Delete tag',
     palette: false,
     run: async (ctx, { tag }) => {

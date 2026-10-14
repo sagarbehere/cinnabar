@@ -72,7 +72,7 @@ watch(() => props.selected, (id) => nextTick(() => {
           >
             <span class="name"><span class="task-title">{{ r.title }}</span><span class="more">{{ spaced(trashSubtasksText(r.subtasks)) }}</span></span>
             <span class="actions">
-              <CommandButton v-for="c in commands" :key="c.id" :command="c.id" :label="c.label" :row="r.id" class="act" :class="{ danger: c.id === 'trash.purge' }">{{ c.label }}</CommandButton>
+              <CommandButton v-for="c in commands" :key="c.id" :command="c.id" :label="c.label" :row="r.id" class="act">{{ c.label }}</CommandButton>
             </span>
             <span class="when">{{ r.when }}</span>
           </div>

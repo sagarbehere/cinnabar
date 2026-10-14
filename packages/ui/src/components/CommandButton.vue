@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // [UI-61] The one way a control pairs a tooltip with a command (ADR 101): its tooltip is the label
 // and the command's key from the registry, and its click runs that same command through the app's
-// runner, so the two can't name different commands.
+// runner, so the two can't name different commands. A command that deletes looks so (`danger`, ADR 104).
 import { computed } from 'vue';
 import { useCommand, withKey } from '../logic/key-hints';
 
@@ -18,7 +18,7 @@ const props = defineProps<{
   hideKey?: boolean | undefined;
 }>();
 
-const { keyOf, run } = useCommand();
+const { keyOf, run, dangerOf } = useCommand();
 const shownKey = computed(() => (props.hideKey ? undefined : keyOf(props.command)));
 const title = computed(() => withKey(props.label, shownKey.value));
 
@@ -36,5 +36,5 @@ function click(e: MouseEvent) {
 </script>
 
 <template>
-  <button type="button" :title="title" @pointerdown="(e) => (downAt = { x: e.clientX, y: e.clientY })" @click="click"><slot :keys="shownKey" /></button>
+  <button type="button" :title="title" :class="{ danger: dangerOf(command) }" @pointerdown="(e) => (downAt = { x: e.clientX, y: e.clientY })" @click="click"><slot :keys="shownKey" /></button>
 </template>

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // [UI-58] Settings → Views: a list of every view and a panel for the selected one, like
 // Settings → Properties ([PROP-19]).
-import { computed, ref, watch } from 'vue';
+import { computed } from 'vue';
+import ConfirmButton from './ConfirmButton.vue';
 import Icon from './Icon.vue';
 import SettingsList from './SettingsList.vue';
 
@@ -30,8 +31,6 @@ const emit = defineEmits<{
   new: [];
   edit: [id: string];
   pin: [id: string, pinned: boolean];
-  reset: [id: string];
-  delete: [id: string];
   restore: [];
 }>();
 
@@ -40,10 +39,6 @@ const builtins = computed(() => props.views.filter((g) => g.builtin).flatMap((g)
 const all = computed(() => props.views.flatMap((g) => g.views));
 /** The selected view ([UI-74]: the app keeps it on the list). */
 const selected = computed(() => all.value.find((v) => v.id === props.selectedId) ?? null);
-
-// Reset and Delete ask once more; moving to another view forgets that.
-const confirming = ref<'reset' | 'delete' | null>(null);
-watch(() => selected.value?.id, () => (confirming.value = null));
 </script>
 
 <template>
@@ -95,16 +90,14 @@ watch(() => selected.value?.id, () => (confirming.value = null));
             <strong>Reset view</strong>
             <p>Puts back the filter, sort and display the app first gave it.</p>
           </div>
-          <button v-if="confirming !== 'reset'" type="button" class="button" @click="confirming = 'reset'">Reset…</button>
-          <button v-else type="button" class="button strong" @click="(confirming = null), emit('reset', selected.id)">Reset {{ selected.name }}</button>
+          <ConfirmButton command="view.reset" label="Reset…" :armed-label="`Reset ${selected.name}`" :subject="selected.id" :view="selected.id" />
         </div>
         <div class="box">
           <div>
             <strong>Delete view</strong>
             <p>Deletes the view, not its tasks. Can be undone<template v-if="selected.builtin">; “Restore built-in views” brings it back</template>.</p>
           </div>
-          <button v-if="confirming !== 'delete'" type="button" class="delete" @click="confirming = 'delete'">Delete…</button>
-          <button v-else type="button" class="delete confirm" @click="(confirming = null), emit('delete', selected.id)">Delete {{ selected.name }}</button>
+          <ConfirmButton command="view.delete" label="Delete…" :armed-label="`Delete ${selected.name}`" :subject="selected.id" :view="selected.id" />
         </div>
       </div>
     </section>
@@ -297,10 +290,6 @@ watch(() => selected.value?.id, () => (confirming.value = null));
   cursor: pointer;
 }
 
-.button.strong {
-  font-weight: 600;
-}
-
 .boxes {
   margin-top: auto;
   display: flex;
@@ -319,31 +308,10 @@ watch(() => selected.value?.id, () => (confirming.value = null));
   background: var(--pane);
 }
 
-.box .button {
-  align-self: center;
-}
-
 .box p {
   margin: 4px 0 0;
   font-size: 13px;
   color: var(--mute);
 }
 
-.delete {
-  height: 36px;
-  padding: 0 16px;
-  border: 1px solid var(--red);
-  border-radius: var(--radius-control);
-  background: none;
-  color: var(--red);
-  font: inherit;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.delete.confirm {
-  background: var(--red);
-  color: var(--pane);
-}
 </style>
