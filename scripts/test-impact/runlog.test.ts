@@ -25,6 +25,23 @@ describe('the run log reads Playwright\'s report', () => {
     ]);
   });
 
+  it('a test that is meant to fail (`test.fail()`) passes when it fails, and fails when it passes (the full run of 2d3d420)', () => {
+    const t = (status: string, results: string[]) => ({ projectName: 'chromium', status, results: results.map((r) => ({ status: r, duration: 100 })) });
+    const report = {
+      suites: [{
+        title: 'guard.spec.ts',
+        specs: [
+          { title: 'meant to fail, fails', file: 'guard.spec.ts', line: 8, tests: [t('expected', ['failed'])] },
+          { title: 'meant to fail, passes', file: 'guard.spec.ts', line: 12, tests: [t('unexpected', ['passed'])] },
+        ],
+      }],
+    };
+    expect(resultsFromReport(JSON.stringify(report)).map((r) => [r.id, r.status])).toEqual([
+      ['tests/e2e/guard.spec.ts:8', 'passed'],
+      ['tests/e2e/guard.spec.ts:12', 'failed'],
+    ]);
+  });
+
   it('one id for a test, from the recorder (an absolute path) and from the report (relative to its test folder)', () => {
     const repo = join(import.meta.dirname, '../..');
     expect(testId(join(repo, 'tests/e2e/a.spec.ts'), 5)).toBe('tests/e2e/a.spec.ts:5');

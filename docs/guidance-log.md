@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-14: a false ESCAPE: an expected failure read as a failure (the full run of `2d3d420`)
+
+- **Issue:** the full run passed and still reported `fault-guard.spec.ts:8` as an ESCAPE. That test is `test.fail()` (the storage-fault guard must fail it), so Playwright marks its attempt failed and its outcome `expected`. `resultsFromReport` (`scripts/test-impact/runlog.ts`) read the last attempt's status, so it recorded `failed`; the escape check found it unchosen by `verify:fast` (which chose 65 tests this time, every test before). The same reading would have recorded a `test.fail()` that started passing, a guard switched off, as `passed`.
+  - **Class:** a result read from its raw status instead of its outcome against what was expected; a tool's input read one level too low.
+  - **Guidance change:** the outcome decides (`expected` passes, `unexpected` fails), the attempt only for a report without one; `runlog.test.ts` covers both ways (fails on the old parser). Searched every reader of the report: `tracesFromReport` takes only the trace file. The run log keeps the false record (`test:report` lists it until it ages out, noted in `docs/progress.md`).
+- **Commit:** this fix's commit.
+
 ## 2026-10-14: R-14 unit 2, the end-to-end waits named
 
 - **Issue:** two things while breaking the code under the moved waits.

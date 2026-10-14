@@ -79,12 +79,17 @@ export function testId(file: string, line: number, testDir = 'tests/e2e'): strin
   return `${path}:${line}`;
 }
 
-/** The tests in a Playwright JSON report: the last attempt decides the status, except that a retried pass is `flaky`. */
+/**
+ * The tests in a Playwright JSON report. Its outcome decides the status (`expected`, `unexpected`,
+ * `flaky`, `skipped`), so a test meant to fail (`test.fail()`) passes when it fails and fails when it
+ * passes; a report without one falls back to the last attempt. A retried pass is `flaky`.
+ */
 export function resultsFromReport(json: string, testDir = 'tests/e2e'): TestResult[] {
   const out: TestResult[] = [];
   walkReport(json, (spec, t, path) => {
     const last = t.results[t.results.length - 1];
-    const status = t.status === 'flaky' ? 'flaky' : !last ? 'skipped' : last.status === 'passed' ? 'passed' : last.status === 'skipped' ? 'skipped' : 'failed';
+    const byAttempt = !last ? 'skipped' : last.status === 'passed' ? 'passed' : last.status === 'skipped' ? 'skipped' : 'failed';
+    const status = t.status === 'flaky' ? 'flaky' : t.status === 'skipped' ? 'skipped' : t.status === 'expected' ? (byAttempt === 'skipped' ? 'skipped' : 'passed') : t.status === 'unexpected' ? 'failed' : byAttempt;
     out.push({ id: testId(spec.file, spec.line, testDir), title: [...path, spec.title].join(' › '), project: t.projectName, status, duration: t.results.reduce((a, r) => a + r.duration, 0) });
   });
   return out;
