@@ -108,6 +108,7 @@
 | [104](104-confirm-button-and-danger-commands.md) | One two-step button, and a destructive command's look declared on the command (R-26) | accepted |
 | [105](105-the-view-editors-question-in-confirm-dialog.md) | The view editor's question is drawn by ConfirmDialog, over the editor (R-26) | accepted |
 | [106](106-settings-panels-alike.md) | The Settings panels are spaced alike (R-26) | accepted |
+| [107](107-the-entry-rows-completion-list.md) | The entry row's completion list keeps its own keys (R-26) | proposed |
 
 ## Rules
 
