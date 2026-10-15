@@ -32,8 +32,11 @@ describe('the selection (ADR 112)', () => {
     expect(faults).toEqual([]);
   });
 
-  it('a ⌘-click adds or removes one task, a ⇧-click selects the range from the last plain click (in no spec rule yet)', async () => {
+  it('[UI-55] a ⌘-click adds or removes one task, a ⇧-click selects the range from the anchor, and with none yet acts as a plain click', async () => {
     const { store, shown } = await inboxWith('Plan trip', 'Book hotel', 'Pack');
+    store.select(shown[1]!, 'extend'); // no anchor in a view just opened
+    await store.idle();
+    expect([store.state.selection, store.state.anchor]).toEqual([[shown[1]], shown[1]]);
     store.select(shown[2]!, 'replace');
     store.select(shown[0]!, 'toggle');
     await store.idle();
