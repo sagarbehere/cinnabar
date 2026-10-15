@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-15: R-30 unit 4, loading in its own module (ADR 112)
+
+- **Issue:** two things while testing it. (1) The [VIEW-02] fallback test passed with the "else Today" branch removed: it deleted the Inbox, and the first view left is Today, so both rules gave Today; it now deletes Upcoming (below Today), where they differ. (2) My first [UI-48] test ran `detail.open` right after a posted select: the command's target is pinned when queued (ADR 055), so it saw no selection; the test waits for the select.
+  - **Class:** (1) a test whose data doesn't reach the branch it names (known); (2) none new: the product is right, the test read ADR 055 wrong.
+  - **Guidance change:** none to the rules; the habit (break each branch before trusting a test) caught (1).
+- **Commit:** this unit's commit.
+
 ## 2026-10-15: ADR 113, one reading of a task's status (R-07's last part)
 
 - **Issue:** typing `status` as ADR 112's unit 4 asked would have put a type on a value sync can break: a stray status read as neither open nor done in core, left out of both `open` and `done` filters, and disagreed with itself in the checkbox (no tick, `aria-checked` true). Measured before any code; the owner chose one reading in core with a repair.

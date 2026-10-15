@@ -2,12 +2,12 @@
 // a command ([CMD-02]).
 import {
   APP_DISPLAY_NAME, chipChoices, formatValue, parseValue, viewChips,
-  blankTaskRow, builtinViewId, listTrash, CoreError, createContext, createDefaultRegistry, displayOutline, dropPreview, dropRuleProblems, dropRuleSamples, startAccount, repairToast, type MaintenanceReport, matchingIds, newTaskRules, paletteTasks, viewCounts, entryPlacement, type EntryPlace, destinationsOf as taskDestinations, type Destination,
-  addedToText, branchStatusText, destinationText, dropPreviewText, quickFilterNote, taskCountText, isDropTarget, toastFor, loadSchema, loadSidebarGroups, loadViews, maintenance, moveToTargets, queryTasks, readQuickFilter, shortcutSheet,
+  blankTaskRow, builtinViewId, listTrash, CoreError, createContext, createDefaultRegistry, displayOutline, dropPreview, dropRuleProblems, dropRuleSamples, startAccount, repairToast, type MaintenanceReport, matchingIds, newTaskRules, paletteTasks, entryPlacement, type EntryPlace, destinationsOf as taskDestinations, type Destination,
+  addedToText, branchStatusText, destinationText, dropPreviewText, quickFilterNote, taskCountText, isDropTarget, toastFor, loadSchema, maintenance, moveToTargets, queryTasks, readQuickFilter, shortcutSheet,
   UndoStack, viewBranch, viewNeedsRepair, viewProblems,
   type QuickValues, type RowEdit, localIsoDate, renameDevice, parseDateInput, ownValues, updatedByText, namesUnknownOption, propertyForP, NOTHING_LOADED,
-  type Clock, type CommandContext, type CommandEvent, type Outline, type Schema, type UiActions,
-  type View, type ViewInput, groupFieldOf, groupingOf, jumpNumber, SAVED_VIEWS, sidebarOrder,
+  type Clock, type CommandContext, type CommandEvent, type Schema, type UiActions,
+  type View, type ViewInput, groupingOf, jumpNumber, SAVED_VIEWS, sidebarOrder,
 } from '@cinnabar/core';
 import {
   builtinName, DATE_FIELDS, FLAG_FIELDS, formatFilter, isDateField, isIsoDate, startOfNextWeek, type DateField, type Filter, type FlagField, type TaskRow,
@@ -15,8 +15,8 @@ import {
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
 import {
-  buildRows, changeRow, CLICK_GUARD_MS, SAME_SPOT_PX, PREVIEW_DEBOUNCE_MS, previewItems, THEME_CHOICES, rowOwn, typedValueItems, tagPickerItems, LINGER_MS, formatAgo, formatDeletedAt, formatHeaderDate, formatPaneDate, formatShortDate, viewSummary, formatDayDate, rowChips, taskOfKey, followRows, moveCursor, extendRange, reconcile, listCursor, timerNow, QUEUE_WATCHDOG_MS, createToasts, windowTimers, 
-  type IconName, type ListRow, type PickerItem, type RowData,
+  changeRow, SAME_SPOT_PX, PREVIEW_DEBOUNCE_MS, previewItems, THEME_CHOICES, rowOwn, typedValueItems, tagPickerItems, LINGER_MS, formatAgo, formatDeletedAt, formatHeaderDate, formatPaneDate, formatShortDate, viewSummary, formatDayDate, rowChips, taskOfKey, moveCursor, extendRange, reconcile, listCursor, timerNow, QUEUE_WATCHDOG_MS, createToasts, windowTimers,
+  type IconName, type PickerItem,
   type EditorTab, type RuleCheck, type RuleRow, type HelpPageKey, type ThemePreference, type ViewDraft, createViewEditor,
 } from '@cinnabar/ui/logic';
 import { computed, markRaw, readonly, shallowRef, watch } from 'vue';
@@ -35,6 +35,7 @@ import { BUILTIN_STYLE, viewIcon } from './view-style';
 import { createAppState, type PickerKind } from './state/app-state';
 import { createMenus } from './state/menus';
 import { createSettings } from './state/settings';
+import { createLoading } from './state/loading';
 
 /** Pickers whose pick is their command's one argument, by name ([CMD-35], [CMD-49]). */
 const PICKED_ARG: Partial<Record<PickerKind, string>> = { 'show-tag': 'tag', theme: 'theme' };
@@ -82,72 +83,13 @@ export async function createAppStore(o: AppOptions) {
   const state = createAppState({ collapsed: (await o.localState.get<string[]>('collapsed')) ?? [], today: o.clock.today(), device: o.device });
 
   const view = computed(() => state.views.find((v) => v.id === state.viewId));
-  /** [CMD-33] When a row last left the list: checkbox clicks right after it are ignored. */
-  let rowLeftAt = 0;
-  /** The view the outline was last loaded for (switching views isn't rows leaving). */
-  let outlineOf = '';
-  const justShifted = () => timerNow() - rowLeftAt < CLICK_GUARD_MS;
   const builtinKey = (id: string) => builtinKeyOf.get(id);
 
-  // ---------------------------------------------------------------- loading
+  // ---------------------------------------------------------------- loading (`state/loading.ts`)
 
-  /** Every view's count: the sidebar shows some ([VIEW-15]), the header any ([UI-04], R-12). */
-  const loadCounts = (views: View[], s: Schema) => viewCounts(core, s, views);
-
-  /** [UI-59] What the list shows: the view's filter, narrowed by the quick filter while it's on. */
-  const shownFilter = (v: View): Filter => (state.quick?.applied ? { all: [v.filter, state.quick.applied] } : v.filter);
-
-  async function loadOutline() {
-    const s = schema.value;
-    const v = view.value;
-    if (!s || !v) return;
-    const groupField = groupFieldOf(v);
-    // [PROP-18] A view that needs repair shows nothing rather than stopping every refresh.
-    const outline: Outline = viewNeedsRepair(s, v) ? { items: [], count: 0 } : await displayOutline(core, s, shownFilter(v), v.hierarchy_mode, { // grouping never changes it ([FILT-15])
-      lingering: new Set(state.lingering.keys()),
-      lingeringGroups: new Map([...state.lingering].flatMap(([id, l]) => (l.group !== undefined ? [[id, l.group] as const] : []))),
-      sort: v.sort, // [VIEW-11]
-      ...(groupField ? { groupField } : {}),
-    });
-    const before = navigable.value;
-    const was = outlineOf === v.id ? state.outline.map((i) => i.id) : [];
-    state.outline = outline.items;
-    outlineOf = v.id;
-    const now = new Set(state.outline.map((i) => i.id));
-    if (was.some((id) => !now.has(id))) rowLeftAt = timerNow(); // [CMD-33] a row left this view's list
-    state.count = outline.count;
-    state.shownBelow = outline.shownBelow ?? {}; // [UI-10] for the open-subtasks chip's label
-    followList(before);
-  }
-
-  /** [UI-48] After the list changed: the selection and cursor follow the rows that left (`followRows`). */
-  function followList(before: readonly string[]) {
-    const f = followRows(before, navigable.value, state.selection, state.activeId);
-    if (!f) return;
-    state.selection = f.selection;
-    if (f.closeDetail) state.detailOpen = false;
-    if (f.cursor === 'keep') return;
-    const { to, select } = f.cursor;
-    if (to === null) {
-      state.activeId = null;
-      state.anchor = null;
-    } else if (select) selectNow(to, 'replace');
-    else state.activeId = to;
-  }
-
-  const loading = new Set<string>();
-  async function loadRows(ids: readonly string[], force = false) {
-    const s = schema.value;
-    if (!s) return;
-    const wanted = ids.filter((id) => force || (!state.rows.has(id) && !loading.has(id)));
-    if (!wanted.length) return;
-    wanted.forEach((id) => loading.add(id));
-    try {
-      for (const r of await queryTasks(core, s, { ids: wanted })) state.rows.set(r.id, r);
-    } finally {
-      wanted.forEach((id) => loading.delete(id));
-    }
-  }
+  const { justShifted, shownFilter, listRows, navigable, loadOutline, loadRows, rowData, refresh } = createLoading({
+    state, core, schema, view, clock: o.clock, localState: o.localState, selectNow: (key, mode) => selectNow(key, mode), pruneLingering, loadTrash, reloadScreen,
+  });
 
   /**
    * [UI-63] Reloads the Trash. A selected row that went (restored or deleted forever) hands the
@@ -167,45 +109,6 @@ export async function createAppStore(o: AppOptions) {
     await settings.reload(); // R-11 [UI-74]
   }
   const tagNames = computed(() => state.tags.map((u) => u.tag));
-
-  let refreshing: Promise<void> | null = null;
-  let again = false;
-  async function refresh(): Promise<void> {
-    if (refreshing) {
-      again = true;
-      return refreshing;
-    }
-    refreshing = (async () => {
-      do {
-        again = false;
-        state.today = o.clock.today();
-        schema.value = await loadSchema(core);
-        state.views = await loadViews(core);
-        state.groups = await loadSidebarGroups(core);
-        if (!state.views.some((v) => v.id === state.viewId)) {
-          const last = await o.localState.get<string>('lastView');
-          // [VIEW-02] Today may have been deleted: then the first view left.
-          state.viewId = state.views.find((v) => v.id === last)?.id ?? state.views.find((v) => v.id === builtinViewId(core, 'today'))?.id ?? state.views[0]?.id ?? '';
-        }
-        state.counts = await loadCounts(state.views, schema.value);
-        await loadOutline();
-        // Reload cached rows (they may have changed) plus top-level context rows and the detail task.
-        const inView = new Set(state.outline.map((i) => i.id));
-        for (const id of [...state.rows.keys()]) if (!inView.has(id) && !state.selection.includes(id)) state.rows.delete(id);
-        const headings = state.outline.filter((i) => i.depth === 0 && i.dimmed).map((i) => i.id);
-        await loadRows([...new Set([...state.rows.keys(), ...headings, ...state.selection])], true);
-        state.selection = state.selection.filter((id) => state.rows.has(id));
-        await pruneLingering();
-        await loadTrash();
-        await reloadScreen();
-      } while (again);
-    })();
-    try {
-      await refreshing;
-    } finally {
-      refreshing = null;
-    }
-  }
 
   // [UI-72] ADR 060: an Undo toast records the undo history's version; it goes once the history moves on.
   const toasts = createToasts({ timers: windowTimers, version: () => undo.version, changed: (t) => (state.toast = t) });
@@ -228,33 +131,6 @@ export async function createAppStore(o: AppOptions) {
   o.watchDay(() => post(refresh, 'Show the new day')); // [DATA-03] ADR 073: a new day refreshes everything that depends on it
 
   // ---------------------------------------------------------------- derived for rendering
-
-  const chipProps = computed(() => {
-    const s = schema.value;
-    const v = view.value;
-    return s && v ? viewChips(v, s.properties) : []; // [PROP-14] ADR 100
-  });
-
-  const listRows = computed<ListRow[]>(() =>
-    buildRows(state.outline, {
-      groupBy: view.value ? groupingOf(view.value) : null,
-      collapsed: state.collapsed,
-      titleOf: (id) => String(state.rows.get(id)?.title ?? schema.value?.filter.tasks?.titleOf(id) ?? '…'),
-      today: state.today,
-    }),
-  );
-
-  const rowData = computed(() => {
-    const out = new Map<string, RowData>();
-    for (const [id, r] of state.rows) {
-      out.set(id, { title: String(r.title), status: r.status, chips: rowChips(r, { today: state.today, chipProps: chipProps.value, own: schema.value ? ownValues(r, schema.value) : undefined, shownBelow: state.shownBelow[id] ?? 0 }) });
-    }
-    return out;
-  });
-
-  const navigable = computed(() =>
-    listRows.value.flatMap((r) => (r.kind === 'task' ? [r.key] : [])), // row keys ([FILT-14])
-  );
 
   /** ADR 104: whether a command deletes something, for the look of a control that runs it. */
   const dangerOf = (id: string): boolean => registry.get(id)?.danger === true;

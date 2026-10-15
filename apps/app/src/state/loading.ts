@@ -1,0 +1,174 @@
+// Loading what the list shows (ADR 112): the one refresh (ADR 057), the open view's outline and the
+// rows drawn from it, the selection following rows that left ([UI-48]), and the rows the list draws.
+import { builtinViewId, displayOutline, groupFieldOf, groupingOf, loadSchema, loadSidebarGroups, loadViews, ownValues, queryTasks, viewChips, viewCounts, viewNeedsRepair, type Clock, type CoreContext, type Outline, type Schema, type View } from '@cinnabar/core';
+import type { Filter } from '@cinnabar/filter';
+import type { LocalState } from '@cinnabar/storage/adapter';
+import { buildRows, CLICK_GUARD_MS, followRows, rowChips, timerNow, type ListRow, type RowData } from '@cinnabar/ui/logic';
+import { computed, type ComputedRef, type ShallowRef } from 'vue';
+import type { AppState } from './app-state';
+
+export interface LoadingDeps {
+  state: AppState;
+  core: CoreContext;
+  /** The schema as the last refresh read it; the refresh writes it. */
+  schema: ShallowRef<Schema | null>;
+  view: ComputedRef<View | undefined>;
+  clock: Clock;
+  localState: LocalState;
+  /** Selecting inside a job ([UI-48]: a row that left hands the selection on). */
+  selectNow: (key: string, mode: 'replace') => void;
+  /** [UI-17] Steps of the refresh owned elsewhere: the countdowns, the Trash, and what the open screen shows beyond the list (ADR 057). */
+  pruneLingering: () => Promise<void>;
+  loadTrash: () => Promise<void>;
+  reloadScreen: () => Promise<void>;
+}
+
+/** [UI-59] [UI-48] [CMD-33] The open view's outline, the rows the list lays out from it, and what follows a change of it. */
+function outlineLoader(d: LoadingDeps) {
+  const { state } = d;
+  /** [CMD-33] When a row last left the list: checkbox clicks right after it are ignored. */
+  let rowLeftAt = 0;
+  /** The view the outline was last loaded for (switching views isn't rows leaving). */
+  let outlineOf = '';
+  const justShifted = () => timerNow() - rowLeftAt < CLICK_GUARD_MS;
+
+  /** [UI-59] What the list shows: the view's filter, narrowed by the quick filter while it's on. */
+  const shownFilter = (v: View): Filter => (state.quick?.applied ? { all: [v.filter, state.quick.applied] } : v.filter);
+
+  const listRows = computed<ListRow[]>(() =>
+    buildRows(state.outline, {
+      groupBy: d.view.value ? groupingOf(d.view.value) : null,
+      collapsed: state.collapsed,
+      titleOf: (id) => String(state.rows.get(id)?.title ?? d.schema.value?.filter.tasks?.titleOf(id) ?? '…'),
+      today: state.today,
+    }),
+  );
+  const navigable = computed(() => listRows.value.flatMap((r) => (r.kind === 'task' ? [r.key] : []))); // row keys ([FILT-14])
+
+  /** [UI-48] After the list changed: the selection and cursor follow the rows that left (`followRows`). */
+  function followList(before: readonly string[]) {
+    const f = followRows(before, navigable.value, state.selection, state.activeId);
+    if (!f) return;
+    state.selection = f.selection;
+    if (f.closeDetail) state.detailOpen = false;
+    if (f.cursor === 'keep') return;
+    const { to, select } = f.cursor;
+    if (to === null) {
+      state.activeId = null;
+      state.anchor = null;
+    } else if (select) d.selectNow(to, 'replace');
+    else state.activeId = to;
+  }
+
+  async function loadOutline() {
+    const s = d.schema.value;
+    const v = d.view.value;
+    if (!s || !v) return;
+    const groupField = groupFieldOf(v);
+    // [PROP-18] A view that needs repair shows nothing rather than stopping every refresh.
+    const outline: Outline = viewNeedsRepair(s, v) ? { items: [], count: 0 } : await displayOutline(d.core, s, shownFilter(v), v.hierarchy_mode, { // grouping never changes it ([FILT-15])
+      lingering: new Set(state.lingering.keys()),
+      lingeringGroups: new Map([...state.lingering].flatMap(([id, l]) => (l.group !== undefined ? [[id, l.group] as const] : []))),
+      sort: v.sort, // [VIEW-11]
+      ...(groupField ? { groupField } : {}),
+    });
+    const before = navigable.value;
+    const was = outlineOf === v.id ? state.outline.map((i) => i.id) : [];
+    state.outline = outline.items;
+    outlineOf = v.id;
+    const now = new Set(state.outline.map((i) => i.id));
+    if (was.some((id) => !now.has(id))) rowLeftAt = timerNow(); // [CMD-33] a row left this view's list
+    state.count = outline.count;
+    state.shownBelow = outline.shownBelow ?? {}; // [UI-10] for the open-subtasks chip's label
+    followList(before);
+  }
+
+  return { justShifted, shownFilter, listRows, navigable, loadOutline };
+}
+
+/** The loaded task rows, and what the list draws of each. */
+function rowCache(d: LoadingDeps) {
+  const { state } = d;
+  const loading = new Set<string>();
+  async function loadRows(ids: readonly string[], force = false) {
+    const s = d.schema.value;
+    if (!s) return;
+    const wanted = ids.filter((id) => force || (!state.rows.has(id) && !loading.has(id)));
+    if (!wanted.length) return;
+    wanted.forEach((id) => loading.add(id));
+    try {
+      for (const r of await queryTasks(d.core, s, { ids: wanted })) state.rows.set(r.id, r);
+    } finally {
+      wanted.forEach((id) => loading.delete(id));
+    }
+  }
+
+  const chipProps = computed(() => {
+    const s = d.schema.value;
+    const v = d.view.value;
+    return s && v ? viewChips(v, s.properties) : []; // [PROP-14] ADR 100
+  });
+  const rowData = computed(() => {
+    const out = new Map<string, RowData>();
+    for (const [id, r] of state.rows) {
+      out.set(id, { title: String(r.title), status: r.status, chips: rowChips(r, { today: state.today, chipProps: chipProps.value, own: d.schema.value ? ownValues(r, d.schema.value) : undefined, shownBelow: state.shownBelow[id] ?? 0 }) });
+    }
+    return out;
+  });
+  return { loadRows, rowData };
+}
+
+export function createLoading(d: LoadingDeps) {
+  const { state } = d;
+  const outline = outlineLoader(d);
+  const rows = rowCache(d);
+
+  /** [VIEW-02] The view to open when the open one is gone: the last one, else Today (it may have been deleted), else the first left. */
+  async function settleView() {
+    if (state.views.some((v) => v.id === state.viewId)) return;
+    const last = await d.localState.get<string>('lastView');
+    state.viewId = state.views.find((v) => v.id === last)?.id ?? state.views.find((v) => v.id === builtinViewId(d.core, 'today'))?.id ?? state.views[0]?.id ?? '';
+  }
+
+  /** Reloads cached rows (they may have changed), the top-level context rows and the selected tasks. */
+  async function reloadRows() {
+    const inView = new Set(state.outline.map((i) => i.id));
+    for (const id of [...state.rows.keys()]) if (!inView.has(id) && !state.selection.includes(id)) state.rows.delete(id);
+    const headings = state.outline.filter((i) => i.depth === 0 && i.dimmed).map((i) => i.id);
+    await rows.loadRows([...new Set([...state.rows.keys(), ...headings, ...state.selection])], true);
+    state.selection = state.selection.filter((id) => state.rows.has(id));
+  }
+
+  let refreshing: Promise<void> | null = null;
+  let again = false;
+  /** ADR 057: the one refresh; one asked for while it runs runs it again after, not beside it. */
+  async function refresh(): Promise<void> {
+    if (refreshing) {
+      again = true;
+      return refreshing;
+    }
+    refreshing = (async () => {
+      do {
+        again = false;
+        state.today = d.clock.today();
+        d.schema.value = await loadSchema(d.core);
+        state.views = await loadViews(d.core);
+        state.groups = await loadSidebarGroups(d.core);
+        await settleView();
+        state.counts = await viewCounts(d.core, d.schema.value, state.views); // every view's count: the sidebar shows some ([VIEW-15]), the header any ([UI-04], R-12)
+        await outline.loadOutline();
+        await reloadRows();
+        await d.pruneLingering();
+        await d.loadTrash();
+        await d.reloadScreen();
+      } while (again);
+    })();
+    try {
+      await refreshing;
+    } finally {
+      refreshing = null;
+    }
+  }
+
+  return { ...outline, ...rows, refresh };
+}
