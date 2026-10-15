@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-15: R-30 unit 2, the menus in their own module (ADR 112); R-26's review F1 of `f953c3b` closed
+
+- **Issue:** moving `menuItem` found its two halves written elsewhere too: a command's shown title (`registry.titleOf(id, schema.value ?? NOTHING_LOADED)`) in four places of the store, and its shown key (the first key, through `formatKeys`) in three (`keyOf`, the menus, the palette).
+  - **Class:** one concept, several copies (R-26's class), here inside one file, where the duplicate check sees nothing (each copy is one line).
+  - **Guidance change:** one `titleOf` and one `keyOf` in the store, passed to the menus module; the map's Context menus row names them. Habit: when a section moves out, grep the rest of the store for each expression it carries, not only for its function names.
+- **Commit:** this unit's commit.
+
 ## 2026-10-15: R-30 unit 1, the store opened in Vitest (ADR 112)
 
 - **Issue:** three things found by reading `store.ts` before building, against the ADR written the session before.

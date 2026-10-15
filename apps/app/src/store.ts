@@ -3,7 +3,7 @@
 import {
   allProperties, APP_DISPLAY_NAME, chipChoices, chipDefaultNote, formatValue, parseValue, viewChips,
   blankTaskRow, builtinViewId, listTrash, CoreError, createContext, createDefaultRegistry, displayOutline, dropPreview, dropRuleProblems, dropRuleSamples, startAccount, repairToast, type MaintenanceReport, matchingIds, newTaskRules, paletteTasks, viewCounts, entryPlacement, type EntryPlace, destinationsOf as taskDestinations, type Destination,
-  addedToText, branchStatusText, deleteTasksTitle, destinationText, dropPreviewText, quickFilterNote, taskCountText, formatKeys, isDropTarget, toastFor, loadSchema, loadSidebarGroups, loadViews, maintenance, moveToTargets, queryTasks, readQuickFilter, shortcutSheet,
+  addedToText, branchStatusText, destinationText, dropPreviewText, quickFilterNote, taskCountText, formatKeys, isDropTarget, toastFor, loadSchema, loadSidebarGroups, loadViews, maintenance, moveToTargets, queryTasks, readQuickFilter, shortcutSheet,
   UndoStack, viewBranch, viewNeedsRepair, viewProblems,
   type QuickValues, type RowEdit, localIsoDate, renameDevice, parseDateInput, ownValues, updatedByText, namesUnknownOption, propertyForP, NOTHING_LOADED,
   type Clock, type CommandContext, type CommandEvent, type Outline, type Schema, type UiActions,
@@ -16,7 +16,7 @@ import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
 import {
   buildRows, changeRow, CLICK_GUARD_MS, SAME_SPOT_PX, PREVIEW_DEBOUNCE_MS, previewItems, THEME_CHOICES, rowOwn, typedValueItems, tagPickerItems, LINGER_MS, formatAgo, formatDeletedAt, formatHeaderDate, formatPaneDate, formatShortDate, viewSummary, formatDayDate, rowChips, taskOfKey, followRows, moveCursor, extendRange, reconcile, listCursor, timerNow, QUEUE_WATCHDOG_MS, createToasts, windowTimers, 
-  type EditableProperty, type IconName, type ListRow, type MenuItem, type PickerItem, type RowData,
+  type EditableProperty, type IconName, type ListRow, type PickerItem, type RowData,
   type EditorTab, type RuleCheck, type RuleRow, type HelpPageKey, type SettingsSection, type SettingsView, type SettingsViewGroup, type ThemePreference, type ViewDraft, createViewEditor,
 } from '@cinnabar/ui/logic';
 import { computed, markRaw, readonly, shallowRef, watch } from 'vue';
@@ -34,6 +34,7 @@ import { onRows, onTrashRow, onView, pinTarget, type Target } from './target';
 import { toastWordsFor } from './toast-words';
 import { BUILTIN_STYLE, viewIcon } from './view-style';
 import { createAppState, type PickerKind } from './state/app-state';
+import { createMenus } from './state/menus';
 
 /** Pickers whose pick is their command's one argument, by name ([CMD-35], [CMD-49]). */
 const PICKED_ARG: Partial<Record<PickerKind, string>> = { 'show-tag': 'tag', theme: 'theme' };
@@ -74,6 +75,13 @@ export async function createAppStore(o: AppOptions) {
   const schema = shallowRef<Schema | null>(null);
   /** The week's first day, as the schema read it in the last refresh: no copy to go stale (R-11, [UI-47]). */
   const weekStartNow = computed(() => { if (!schema.value) throw new Error('The week start was read before the first refresh.'); return schema.value.compile.weekStart; });
+  /** A command's title as shown: worked out from what is loaded when it names a property ([PROP-23]). */
+  const titleOf = (id: string): string => registry.titleOf(id, schema.value ?? NOTHING_LOADED);
+  /** [UI-61] A command's key as shown (tooltips, menus, the palette), from the registry. */
+  const keyOf = (id: string): string | undefined => {
+    const k = registry.get(id)?.keys?.[0];
+    return k ? formatKeys(k.keys, o.platform) : undefined;
+  };
   const state = createAppState({ collapsed: (await o.localState.get<string[]>('collapsed')) ?? [], today: o.clock.today(), device: o.device });
 
   const view = computed(() => state.views.find((v) => v.id === state.viewId));
@@ -208,7 +216,7 @@ export async function createAppStore(o: AppOptions) {
   const showRepairs = (r: MaintenanceReport) => { const text = repairToast(r); if (text) toasts.show(text); }; // [TREE-09] ADR 086: the repairing device says so
   showRepairs(await startAccount(core, { created: o.newAccount })); // ADR 083, ADR 057: seeds only a new account; repairs at start and after each change (`changes`), never in a refresh
   // [UI-73] What a failed command or list load says (ADR 052); never silent.
-  const { problemOf } = problemReporter({ titleOf: (id) => registry.titleOf(id, schema.value ?? NOTHING_LOADED), log: (e) => console.error(e) });
+  const { problemOf } = problemReporter({ titleOf, log: (e) => console.error(e) });
   // ADR 053: everything that reads or changes list state runs in one serial queue, so a fast typist's
   // keys apply in order (e.g. switching view, then moving the selection in the new view). A job that
   // throws is toasted; one that never settles is a storage fault ([UI-73]) and the queue moves on.
@@ -252,11 +260,6 @@ export async function createAppStore(o: AppOptions) {
     listRows.value.flatMap((r) => (r.kind === 'task' ? [r.key] : [])), // row keys ([FILT-14])
   );
 
-  /** [UI-61] A command's key for tooltips, from the registry. */
-  const keyOf = (id: string): string | undefined => {
-    const k = registry.get(id)?.keys?.[0];
-    return k ? formatKeys(k.keys, o.platform) : undefined;
-  };
   /** ADR 104: whether a command deletes something, for the look of a control that runs it. */
   const dangerOf = (id: string): boolean => registry.get(id)?.danger === true;
 
@@ -285,7 +288,7 @@ export async function createAppStore(o: AppOptions) {
     const message = `${branchStatusText({ state: b.state, title: b.title })}.`;
     const ids = b.state === 'gone' ? ['view.delete'] : [...(b.state === 'trash' ? ['view.restoreTask'] : []), ...(v!.pinned ? ['view.unpin'] : []), 'view.delete'];
     const icon: IconName = b.state === 'done' ? 'check' : b.state === 'trash' ? 'trash' : 'blocked';
-    return { message, icon, actions: ids.map((id) => ({ id, label: registry.titleOf(id, schema.value ?? NOTHING_LOADED) })) };
+    return { message, icon, actions: ids.map((id) => ({ id, label: titleOf(id) })) };
   });
 
   const sidebar = computed(() => {
@@ -663,30 +666,15 @@ export async function createAppStore(o: AppOptions) {
     else state.activeId = key;
   }, 'Select');
 
-  /** [UI-50] [UI-57] [UI-63] A right-click menu's item (R-26): the command's title, or `label`, and its key ([UI-61]). */
-  const menuItem = (id: string, label?: string, separator = false): MenuItem => {
-    const keys = registry.get(id)?.keys?.[0]?.keys;
-    return { id, label: label ?? registry.titleOf(id, schema.value ?? NOTHING_LOADED), ...(keys ? { keys: formatKeys(keys, o.platform) } : {}), ...(separator ? { separator } : {}) };
-  };
-  /** [UI-50] The task list's right-click menu. */
-  const contextMenu = computed(() => {
-    const n = state.selection.length;
-    if (n > 1) return [menuItem('task.moveTo'), menuItem('task.delete', deleteTasksTitle(n), true)];
-    if (n === 1) return [menuItem('task.newSubtask'), menuItem('task.moveTo'), menuItem('task.pinAsView'), menuItem('task.delete', undefined, true)];
-    return [];
-  });
 
   /** [UI-57] A right-click on a sidebar view opens it; the menu then acts on the open view. */
   function onViewContext(id: string) {
     if (id !== state.viewId) post(() => selectView(id), 'Open the view'); // ADR 053
   }
 
-  /** [UI-57] The sidebar's right-click menu for the open view, from the registry. */
-  const viewMenu = computed(() => {
-    const ids = registry.available(context({ ...now(), selection: [] })).map((c) => c.id);
-    // arch-exception(command-id-list): the menu's items, in order ([UI-57]): which commands to show, not behaviour keyed by id
-    const items = ['view.edit', 'view.reset', 'view.unpin'].filter((id) => ids.includes(id)).map((id) => menuItem(id));
-    return ids.includes('view.delete') ? [...items, menuItem('view.delete', undefined, true)] : items;
+  /** [UI-50] [UI-57] [UI-63] The right-click menus (`state/menus.ts`); the sidebar's acts on the open view, nothing selected. */
+  const { contextMenu, viewMenu, trashCommands } = createMenus({
+    state, titleOf, keyOf, viewCommands: () => registry.available(context({ ...now(), selection: [] })).map((c) => c.id),
   });
 
   /** [UI-74] ↑ ↓ (⇧ to extend) in the task list. */
@@ -822,9 +810,10 @@ export async function createAppStore(o: AppOptions) {
           title: 'Command palette', placeholder: 'Find tasks, views and commands',
           items: [
             // [CMD-31] Commands that run as they are; views and tasks once something typed matches them.
-            ...registry.forPalette(context(p.target)).map((c) => ({
-              value: `cmd:${c.id}`, label: registry.titleOf(c.id, schema.value ?? NOTHING_LOADED), group: 'Commands', ...(c.keys?.[0] ? { hint: formatKeys(c.keys[0].keys, o.platform) } : {}),
-            })),
+            ...registry.forPalette(context(p.target)).map((c) => {
+              const hint = keyOf(c.id);
+              return { value: `cmd:${c.id}`, label: titleOf(c.id), group: 'Commands', ...(hint ? { hint } : {}) };
+            }),
             ...state.views.map((v) => {
               const keys = jumpKey(v.id);
               return { value: `view:${v.id}`, label: v.name, group: 'Views', searchOnly: true, ...(keys ? { hint: keys } : {}) };
@@ -1219,9 +1208,6 @@ export async function createAppStore(o: AppOptions) {
     state.trash.selected = moveCursor(state.trash.items.map((i) => i.id), state.trash.selected, delta);
   }
 
-  /** [UI-63] A Trash row's commands, its buttons' and its right-click menu's ([CMD-32]). */
-  // arch-exception(command-id-list): the row's commands, in order ([UI-63]): which commands to show, not behaviour keyed by id
-  const trashCommands = computed(() => ['trash.restore', 'trash.purge'].map((id) => menuItem(id)));
   const trashRows = computed(() => state.trash.items.map((i) => ({ id: i.id, title: i.title, subtasks: i.subtasks, when: formatDeletedAt(i.deletedAt, state.today, o.clock.timeZone) })));
 
   /** The Trash's buttons and menu run the same commands as its keys, on the row they belong to. */

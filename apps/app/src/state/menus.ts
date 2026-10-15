@@ -1,0 +1,45 @@
+// The right-click menus' items (R-26, ADR 112): each item is a command, shown with its title and its key
+// from the registry ([UI-61]); `ContextMenu.vue` draws them and runs the picked command.
+import { deleteTasksTitle } from '@cinnabar/core';
+import type { MenuItem } from '@cinnabar/ui/logic';
+import { computed } from 'vue';
+import type { AppState } from './app-state';
+
+export interface MenuDeps {
+  state: AppState;
+  /** A command's title as shown, and its key as shown ([UI-61]). */
+  titleOf: (id: string) => string;
+  keyOf: (id: string) => string | undefined;
+  /** The ids of the commands available for the open view, with nothing selected ([UI-57]). */
+  viewCommands: () => readonly string[];
+}
+
+export function createMenus(d: MenuDeps) {
+  /** [UI-50] [UI-57] [UI-63] A menu's item: the command's title, or `label`, and its key. */
+  const menuItem = (id: string, label?: string, separator = false): MenuItem => {
+    const keys = d.keyOf(id);
+    return { id, label: label ?? d.titleOf(id), ...(keys ? { keys } : {}), ...(separator ? { separator } : {}) };
+  };
+
+  /** [UI-50] The task list's menu, for the selection. */
+  const contextMenu = computed(() => {
+    const n = d.state.selection.length;
+    if (n > 1) return [menuItem('task.moveTo'), menuItem('task.delete', deleteTasksTitle(n), true)];
+    if (n === 1) return [menuItem('task.newSubtask'), menuItem('task.moveTo'), menuItem('task.pinAsView'), menuItem('task.delete', undefined, true)];
+    return [];
+  });
+
+  /** [UI-57] The sidebar's menu for the open view: the view commands available for it. */
+  const viewMenu = computed(() => {
+    const ids = d.viewCommands();
+    // arch-exception(command-id-list): the menu's items, in order ([UI-57]): which commands to show, not behaviour keyed by id
+    const items = ['view.edit', 'view.reset', 'view.unpin'].filter((id) => ids.includes(id)).map((id) => menuItem(id));
+    return ids.includes('view.delete') ? [...items, menuItem('view.delete', undefined, true)] : items;
+  });
+
+  /** [UI-63] A Trash row's commands: its buttons' and its right-click menu's ([CMD-32]). */
+  // arch-exception(command-id-list): the row's commands, in order ([UI-63]): which commands to show, not behaviour keyed by id
+  const trashCommands = computed(() => ['trash.restore', 'trash.purge'].map((id) => menuItem(id)));
+
+  return { contextMenu, viewMenu, trashCommands };
+}

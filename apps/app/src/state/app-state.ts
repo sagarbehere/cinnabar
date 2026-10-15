@@ -99,3 +99,5 @@ export function createAppState(o: AppStateStart) {
     drag: null as null | DragState,
   });
 }
+
+export type AppState = ReturnType<typeof createAppState>;
