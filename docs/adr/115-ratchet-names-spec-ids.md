@@ -1,6 +1,6 @@
 # 115. The ratchet names the spec IDs it takes off the e2e-only list
 
-- Status: **proposed**. The owner said yes to the idea (2026-10-15, in conversation: "arch:ratchet could print the spec IDs it takes off the e2e-only list"); decisions 1–4 below add details the owner hasn't seen.
+- Status: **accepted (by owner, 2026-10-15, in conversation)**: the idea first ("arch:ratchet could print the spec IDs it takes off the e2e-only list"), then decisions 1–4 as written. Not built yet.
 - Date: 2026-10-15
 - Amends: none (extends ADR 046's guard rails)
 

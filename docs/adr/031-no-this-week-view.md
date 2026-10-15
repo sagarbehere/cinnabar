@@ -2,6 +2,7 @@
 
 - Status: accepted (by owner, 2026-09-29); its migration is replaced by ADR 032; amended by ADR 090 (the retirement of This week is gone with the data it served)
 - Date: 2026-09-29
+- Amends: ADR 020 (the built-in views: no This week, so All tasks is ⌘7; linked 2026-10-15, R-33)
 
 ## Context
 

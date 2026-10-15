@@ -33,6 +33,7 @@ ADR 004 chose Evolu for storage and sync, subject to six gates checked in a thro
 - **Evolu schemas are append-only:** never rename or remove tables or columns, never change a column's type; new columns are fine. Custom properties are rows, so property changes never touch the schema.
 - The Node client depends on lower-level exports of `@evolu/common/local-first` that Evolu doesn't document as a public Node client. Pin Evolu versions and cover the adapter with integration tests; revisit if Evolu ships an official Node client.
 - The agent's SQLite file is **not encrypted at rest** in Node (the web build uses SQLite MultipleCiphers on OPFS). The file is created world-readable by default, so the agent must create its data directory with mode 0700 under the `todos-agent` user.
+  - **Correction (2026-10-15, R-33):** the user is `cinnabar-agent` (ADR 027, ADR 029).
 - **A query that fails at run time wedges Evolu:** its database worker runs queries without error handling, so the failing request never answers and every later request waits behind it (found in Phase 2). Generated SQL can't fail this way (fields are validated first); raw SQL fragments are checked against the known columns and functions before they run ([FILT-18]). Worth reporting upstream.
 - Evolu's `deleteDatabase` / `deleteOwner` are declared but not implemented (they throw). A future "sign out / wipe this device" needs them.
 - Tables prefixed `_` are local-only (never synced) — the natural home for local UI state.

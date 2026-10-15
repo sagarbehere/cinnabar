@@ -107,7 +107,7 @@ A view shows exactly what its filter matches. UI-14, UI-15 and UI-16 (the "Show 
 
 ## Components
 
-AppShell, Sidebar, SidebarLink (drop target), ViewHeader, FilterPill, TaskList (virtualized with TanStack Virtual), TaskRow, Checkbox, Chip, DisclosureChevron, DragGhost, DropLine, DetailPane, FieldRow, PropertyEditor (one per type), DatePicker, TagInput, Combobox, CommandPalette, Toast (with Undo), ViewEditor (+ ConditionRow, ConditionGroup, RuleRow), PropertySettings, QuickAddSheet.
+The components are the `.vue` files in `packages/ui/src/components/`; `docs/architecture.md` §1 names the owner of each shared one. (An early list here named components that were never built or were renamed; removed 2026-10-15, R-33.)
 
 - **[UI-28]** Every component has a Histoire story in light and dark, covered by visual regression snapshots. (manual: snapshot updates need a `visual-change:` line in the commit message)
 - **[UI-29]** TaskList is virtualized (TanStack Virtual).

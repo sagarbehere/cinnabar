@@ -59,7 +59,7 @@ The one-time migrations DATA-29, DATA-32, DATA-33 and DATA-34 (for data from Pha
 
 ## `property_def`
 
-`id, key, name, type, options (JSON), default (JSON|null), show_as_chip (bool), inherited (bool|null), order_key, is_deleted`
+`id, key, name, type, options (JSON), default_value (JSON|null), show_as_chip (bool), inherited (bool|null), order_key, creation_undone (bool, [EXP-05]), is_deleted`
 
 Types: `text`, `long_text`, `number`, `duration` (minutes), `date`, `boolean`, `select` (ordered options), `multi_select`, `url`. Behaviour (key rename, type change, delete) is specified in [properties.md](properties.md).
 

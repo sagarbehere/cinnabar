@@ -1,6 +1,6 @@
 # 020. Inherited fields; the Inbox, Anytime and Someday as plain filters; an "All tasks" view
 
-- Status: accepted (by owner, 2026-09-27); its migration removed by ADR 037
+- Status: accepted (by owner, 2026-09-27); its migration removed by ADR 037; amended by ADR 031 (no This week view, so All tasks is ⌘7; linked 2026-10-15, R-33)
 - Date: 2026-09-27
 - Supersedes: parts of ADR 019 (the "processing" rules, and the Inbox flag as a per-task value)
 
@@ -43,6 +43,7 @@ These cases all come from one mismatch: views decide membership task by task, wh
 - **Dragging to Anytime clears the do date** (and Someday). It doesn't file an Inbox task: the task already matches Anytime.
 - **Dropping a dated or tagged task on the Inbox** clears its do date and its tags, because the Inbox requires both to be empty. The toast lists this, and Undo reverts it.
 - **All tasks** is last among the built-in views (⌘8) and has no count. Every task, open or not, is always somewhere visible.
+  - **Correction (2026-10-15, R-33):** ⌘7 since ADR 031 removed This week ([VIEW-15]).
 
 ### Other decisions
 
