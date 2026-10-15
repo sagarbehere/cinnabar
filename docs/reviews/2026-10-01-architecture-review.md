@@ -914,6 +914,7 @@ Severity: **structural** = will spread or block Phase 4; **debt**; **minor**.
 ### Category 4: accretion
 
 #### R-30 `store.ts` is 1835 lines in one closure with 63 public members and no unit tests
+- **Status:** planned, 2026-10-15: ADR 112 accepted (`@cinnabar/ui/logic` and `@cinnabar/core/testing` entries, `apps/app/src/state/` modules over one `AppState`, Vitest tests through `createTestStore`, twelve units in order); no code yet. The DOM access below is gone already (R-25, Q20).
 - **Severity:** structural.
 - **Evidence:**
   - **Fifteen sections in one closure:**
