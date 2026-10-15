@@ -23,7 +23,7 @@
 
 ## Where this lives
 
-To build: `scripts/arch/collect.ts` (the e2e-only IDs as a list, not only counted; the test titles that cite an ID), a module beside it for the comparison with `HEAD` (pure, unit-tested: the IDs that left, given both trees' spec and test files), `scripts/arch/check.ts` (printing, decisions 1–2). `docs/architecture.md` §6 names it.
+`scripts/arch/e2e-only.ts` (the list and the comparison with `HEAD`, pure, tested in `scripts/arch/e2e-only.test.ts`), `scripts/arch/collect.ts` (`leftSinceHead`: reading both trees), `scripts/lib/git.ts` (`changesAgainstHead`), `scripts/arch/check.ts` (printing, decisions 1–2). `docs/architecture.md` §6 names it.
 
 ## Sync impact
 
