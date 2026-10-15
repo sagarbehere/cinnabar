@@ -1,18 +1,17 @@
 // App state: wires core, storage and the UI. Components render it; every change goes through
 // a command ([CMD-02]).
 import {
-  builtinViewId, CoreError, createContext, createDefaultRegistry, dropPreview, startAccount, repairToast, type MaintenanceReport,
-  branchStatusText, dropPreviewText, taskCountText, isDropTarget, maintenance, shortcutSheet,
-  UndoStack, viewBranch, viewProblems,
+  CoreError, createContext, createDefaultRegistry, dropPreview, startAccount, repairToast, type MaintenanceReport,
+  dropPreviewText, isDropTarget, maintenance, shortcutSheet,
+  UndoStack,
   renameDevice, NOTHING_LOADED,
   type Clock, type Schema, type UiActions,
-  type View, groupingOf, jumpNumber, sidebarOrder,
+  jumpNumber, sidebarOrder,
 } from '@cinnabar/core';
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
 import {
-  SAME_SPOT_PX, rowOwn, LINGER_MS, formatHeaderDate, viewSummary, taskOfKey, listCursor, QUEUE_WATCHDOG_MS, createToasts, windowTimers,
-  type IconName,
+  SAME_SPOT_PX, rowOwn, LINGER_MS, taskOfKey, listCursor, QUEUE_WATCHDOG_MS, createToasts, windowTimers,
   type ThemePreference,
 } from '@cinnabar/ui/logic';
 import { computed, readonly, shallowRef } from 'vue';
@@ -27,7 +26,6 @@ import { controlRunner } from './controls';
 import { createRunner, StuckJobError } from './runner';
 import { onTrashRow, type Target } from './target';
 import { toastWordsFor } from './toast-words';
-import { BUILTIN_STYLE, viewIcon } from './view-style';
 import { createAppState } from './state/app-state';
 import { createMenus } from './state/menus';
 import { createSettings } from './state/settings';
@@ -40,6 +38,7 @@ import { createScreens } from './state/screens';
 import { createQuickFilter } from './state/quick-filter';
 import { createPanes } from './state/panes';
 import { createCommands } from './state/commands';
+import { createChrome } from './state/chrome';
 
 export interface AppOptions {
   storage: StorageAdapter;
@@ -72,7 +71,6 @@ export async function createAppStore(o: AppOptions) {
   const core = createContext({ storage: o.storage, device: o.device, clock: o.clock });
   const registry = createDefaultRegistry();
   const undo = new UndoStack();
-  const builtinKeyOf = new Map(Object.keys(BUILTIN_STYLE).map((k) => [builtinViewId(core, k), k]));
 
   const schema = shallowRef<Schema | null>(null);
   /** The week's first day, as the schema read it in the last refresh: no copy to go stale (R-11, [UI-47]). */
@@ -84,7 +82,6 @@ export async function createAppStore(o: AppOptions) {
   const state = createAppState({ collapsed: (await o.localState.get<string[]>('collapsed')) ?? [], today: o.clock.today(), device: o.device });
 
   const view = computed(() => state.views.find((v) => v.id === state.viewId));
-  const builtinKey = (id: string) => builtinKeyOf.get(id);
 
   // ---------------------------------------------------------------- the screens in the list's place (`state/screens.ts`)
 
@@ -140,53 +137,8 @@ export async function createAppStore(o: AppOptions) {
     return n ? keyOf(`view.jump.${n}`) : undefined;
   };
 
-  /** [VIEW-17] The notice above the list when the open view's task is done, in the Trash or gone. */
-  const viewNotice = computed(() => {
-    const s = schema.value;
-    const v = view.value;
-    const b = s && v && state.screen === 'list' ? viewBranch(s, v) : null;
-    if (!b || b.state === 'open') return null;
-    const message = `${branchStatusText({ state: b.state, title: b.title })}.`;
-    const ids = b.state === 'gone' ? ['view.delete'] : [...(b.state === 'trash' ? ['view.restoreTask'] : []), ...(v!.pinned ? ['view.unpin'] : []), 'view.delete'];
-    const icon: IconName = b.state === 'done' ? 'check' : b.state === 'trash' ? 'trash' : 'blocked';
-    return { message, icon, actions: ids.map((id) => ({ id, label: titleOf(id) })) };
-  });
-
-  const sidebar = computed(() => {
-    const s = schema.value;
-    const repairNote = (v: View) => (s ? viewProblems(s, v)[0] : undefined); // [PROP-12] why it needs repair, if it does
-    const { builtin, sections } = sidebarViews.value; // [CMD-45] [VIEW-16] pinned views, built-ins included
-    const builtinEntry = (v: View) => {
-      const style = BUILTIN_STYLE[builtinKey(v.id) ?? ''];
-      return { id: v.id, name: v.name, icon: viewIcon(v.icon), tone: style?.tone, filled: style?.filled, count: style?.counted ? state.counts[v.id] : undefined, keys: jumpKey(v.id), repairNote: repairNote(v) };
-    };
-    const entry = (v: View) => {
-      const b = s ? viewBranch(s, v) : null; // [VIEW-17]
-      return {
-        id: v.id, name: v.name, icon: viewIcon(v.icon), count: state.counts[v.id],
-        repairNote: repairNote(v),
-        ...(b?.state === 'done' || b?.state === 'trash' ? { finished: { state: b.state, text: branchStatusText({ state: b.state, title: b.title }) } } : {}),
-        keys: jumpKey(v.id),
-      };
-    };
-    return { builtin: builtin.map(builtinEntry), groups: sections.map((x) => ({ id: x.group ?? 'saved', name: x.name, views: x.views.map(entry) })) };
-  });
-
-  /** [UI-04] "12 tasks", the sidebar's count, or "3 of 12 tasks" while the quick filter narrows the view ([UI-59]). */
-  const countText = computed(() => {
-    const total = state.counts[state.viewId]; // none for a view that needs repair: its (empty) list's count, no "of" ([PROP-18])
-    return total === undefined ? taskCountText(state.count) : state.quick?.applied ? taskCountText(state.count, total) : taskCountText(total);
-  });
-
-  const header = computed(() => {
-    const v = view.value;
-    const s = schema.value;
-    if (!v || !s) return null;
-    const style = v.is_builtin ? BUILTIN_STYLE[builtinKey(v.id) ?? ''] : undefined;
-    // [UI-04] The date, then how many tasks the view matches (as in the sidebar).
-    const subtitle = `${formatHeaderDate(state.today)} · ${countText.value}`;
-    return { title: v.name, icon: viewIcon(v.icon), tone: style?.tone, filled: style?.filled, subtitle, summary: viewSummary(viewProblems(s, v)[0], v.filter, s.filter, groupingOf(v)) };
-  });
+  /** [UI-04] [CMD-45] [VIEW-17] The sidebar, the list's header and the notice above it (`state/chrome.ts`). */
+  const { sidebar, viewNotice, countText, header } = createChrome({ state, core, schema, view, sidebarViews, jumpKey, titleOf });
 
   // ---------------------------------------------------------------- commands
 

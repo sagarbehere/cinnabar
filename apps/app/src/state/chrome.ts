@@ -1,0 +1,83 @@
+// The sidebar, the list's header and the notice above it (ADR 112): what each shows of the views,
+// their counts and keys ([UI-04], [CMD-45], [VIEW-15], [VIEW-17], [PROP-12]).
+import {
+  branchStatusText, builtinViewId, groupingOf, taskCountText, viewBranch, viewProblems,
+  type CoreContext, type Schema, type View, type ViewLayout,
+} from '@cinnabar/core';
+import { formatHeaderDate, viewSummary, type IconName } from '@cinnabar/ui/logic';
+import { computed, type ComputedRef, type ShallowRef } from 'vue';
+import { BUILTIN_STYLE, viewIcon } from '../view-style';
+import type { AppState } from './app-state';
+
+export interface ChromeDeps {
+  state: AppState;
+  core: CoreContext;
+  schema: ShallowRef<Schema | null>;
+  view: ComputedRef<View | undefined>;
+  /** [CMD-45] The views as the sidebar shows them, top to bottom. */
+  sidebarViews: ComputedRef<ViewLayout<View>>;
+  /** [UI-61] [CMD-45] A view's ⌘1–9 key. */
+  jumpKey: (id: string) => string | undefined;
+  /** A command's title as shown. */
+  titleOf: (id: string) => string;
+}
+
+/** [CMD-45] [VIEW-16] The sidebar: the pinned views, built-ins first, each with its count, key and repair note. */
+function sidebarOf(d: ChromeDeps, builtinKey: (id: string) => string | undefined) {
+  const { state } = d;
+  return computed(() => {
+    const s = d.schema.value;
+    const repairNote = (v: View) => (s ? viewProblems(s, v)[0] : undefined); // [PROP-12] why it needs repair, if it does
+    const { builtin, sections } = d.sidebarViews.value; // [CMD-45] [VIEW-16] pinned views, built-ins included
+    const builtinEntry = (v: View) => {
+      const style = BUILTIN_STYLE[builtinKey(v.id) ?? ''];
+      return { id: v.id, name: v.name, icon: viewIcon(v.icon), tone: style?.tone, filled: style?.filled, count: style?.counted ? state.counts[v.id] : undefined, keys: d.jumpKey(v.id), repairNote: repairNote(v) };
+    };
+    const entry = (v: View) => {
+      const b = s ? viewBranch(s, v) : null; // [VIEW-17]
+      return {
+        id: v.id, name: v.name, icon: viewIcon(v.icon), count: state.counts[v.id],
+        repairNote: repairNote(v),
+        ...(b?.state === 'done' || b?.state === 'trash' ? { finished: { state: b.state, text: branchStatusText({ state: b.state, title: b.title }) } } : {}),
+        keys: d.jumpKey(v.id),
+      };
+    };
+    return { builtin: builtin.map(builtinEntry), groups: sections.map((x) => ({ id: x.group ?? 'saved', name: x.name, views: x.views.map(entry) })) };
+  });
+}
+
+export function createChrome(d: ChromeDeps) {
+  const { state } = d;
+  const builtinKeyOf = new Map(Object.keys(BUILTIN_STYLE).map((k) => [builtinViewId(d.core, k), k]));
+  const builtinKey = (id: string) => builtinKeyOf.get(id);
+
+  /** [VIEW-17] The notice above the list when the open view's task is done, in the Trash or gone. */
+  const viewNotice = computed(() => {
+    const s = d.schema.value;
+    const v = d.view.value;
+    const b = s && v && state.screen === 'list' ? viewBranch(s, v) : null;
+    if (!b || b.state === 'open') return null;
+    const message = `${branchStatusText({ state: b.state, title: b.title })}.`;
+    const ids = b.state === 'gone' ? ['view.delete'] : [...(b.state === 'trash' ? ['view.restoreTask'] : []), ...(v!.pinned ? ['view.unpin'] : []), 'view.delete'];
+    const icon: IconName = b.state === 'done' ? 'check' : b.state === 'trash' ? 'trash' : 'blocked';
+    return { message, icon, actions: ids.map((id) => ({ id, label: d.titleOf(id) })) };
+  });
+
+  /** [UI-04] "12 tasks", the sidebar's count, or "3 of 12 tasks" while the quick filter narrows the view ([UI-59]). */
+  const countText = computed(() => {
+    const total = state.counts[state.viewId]; // none for a view that needs repair: its (empty) list's count, no "of" ([PROP-18])
+    return total === undefined ? taskCountText(state.count) : state.quick?.applied ? taskCountText(state.count, total) : taskCountText(total);
+  });
+
+  const header = computed(() => {
+    const v = d.view.value;
+    const s = d.schema.value;
+    if (!v || !s) return null;
+    const style = v.is_builtin ? BUILTIN_STYLE[builtinKey(v.id) ?? ''] : undefined;
+    // [UI-04] The date, then how many tasks the view matches (as in the sidebar).
+    const subtitle = `${formatHeaderDate(state.today)} · ${countText.value}`;
+    return { title: v.name, icon: viewIcon(v.icon), tone: style?.tone, filled: style?.filled, subtitle, summary: viewSummary(viewProblems(s, v)[0], v.filter, s.filter, groupingOf(v)) };
+  });
+
+  return { sidebar: sidebarOf(d, builtinKey), viewNotice, countText, header };
+}

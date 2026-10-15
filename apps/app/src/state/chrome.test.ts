@@ -1,0 +1,103 @@
+import { describe, expect, it } from 'vitest';
+import { createTestStore } from './testing';
+
+type Store = Awaited<ReturnType<typeof createTestStore>>['store'];
+
+const builtin = (store: Store, name: string) => store.sidebar.value.builtin.find((v) => v.name === name);
+const saved = (store: Store) => store.sidebar.value.groups.flatMap((g) => g.views.map((v) => ({ group: g.id, ...v })));
+
+/** The Inbox with two tasks, and "Plan trip" pinned as a view in Saved views (left open). */
+async function pinnedTrip() {
+  const t = await createTestStore();
+  await t.store.run('view.jump.1');
+  const ids = [await t.core.task({ title: 'Plan trip', inbox: true }), await t.core.task({ title: 'Call mum', inbox: true })];
+  await t.store.idle();
+  t.store.select(ids[0]!, 'replace');
+  await t.store.idle();
+  await t.store.run('task.pinAsView', { groupId: null });
+  return { ...t, ids, pinned: t.store.view.value!.id };
+}
+
+describe('the sidebar, the header and the notice (ADR 112)', () => {
+  it('[UI-04] [VIEW-15] the header: the view’s name, look, the date and its count', async () => {
+    const { store, core } = await createTestStore();
+    await store.run('view.jump.1');
+    for (const title of ['Plan trip', 'Call mum']) await core.task({ title, inbox: true });
+    await store.idle();
+    expect(store.header.value).toMatchObject({ title: 'Inbox', tone: 'acc', filled: undefined, subtitle: 'Sunday, 27 September · 2 tasks' });
+    await store.run('view.jump.2');
+    expect(store.header.value).toMatchObject({ title: 'Today', tone: 'star', filled: true, subtitle: 'Sunday, 27 September · 0 tasks' });
+  });
+
+  it('[CMD-45] [VIEW-15] [UI-61] the sidebar’s built-in views: counted only where they say so, with their ⌘ keys', async () => {
+    const { store } = await pinnedTrip();
+    expect(builtin(store, 'Inbox')).toMatchObject({ tone: 'acc', count: 2, keys: '⌘1', repairNote: undefined });
+    expect(builtin(store, 'Upcoming')).toMatchObject({ tone: 'red', count: undefined, keys: '⌘3' });
+  });
+
+  it('[VIEW-05] [VIEW-17] a saved view: its count (a task’s view: its open subtasks, none here) and key, in Saved views or its group; a finished task’s view says so', async () => {
+    const { store, pinned, ids } = await pinnedTrip();
+    const n = store.sidebar.value.builtin.length + 1;
+    expect(saved(store)).toEqual([{ group: 'saved', id: pinned, name: 'Plan trip', icon: expect.any(String), count: 0, repairNote: undefined, keys: `⌘${n}` }]);
+    expect(store.header.value).toMatchObject({ title: 'Plan trip', tone: undefined });
+
+    await store.run('task.toggleComplete', undefined, store.on([ids[0]!]));
+    expect(saved(store)[0]).toMatchObject({ finished: { state: 'done', text: expect.stringContaining('Plan trip') } });
+
+    store.select(ids[1]!, 'replace');
+    await store.run('view.jump.1');
+    store.select(ids[1]!, 'replace');
+    await store.idle();
+    await store.run('task.pinAsView', { newGroup: 'Errands' });
+    const group = store.sidebar.value.groups.find((g) => g.name === 'Errands')!;
+    expect(group.id).not.toBe('saved');
+    expect(group.views.map((v) => v.name)).toEqual(['Call mum']);
+  });
+
+  it('[VIEW-17] the notice above a task’s view: none while the task is open; done, in the Trash or gone, with what can be done', async () => {
+    const { store, ids } = await pinnedTrip();
+    expect(store.viewNotice.value).toBeNull();
+
+    await store.run('task.toggleComplete', undefined, store.on([ids[0]!]));
+    expect(store.viewNotice.value).toEqual({
+      message: expect.stringMatching(/Plan trip.*\.$/), icon: 'check',
+      actions: [{ id: 'view.unpin', label: 'Unpin from sidebar' }, { id: 'view.delete', label: 'Delete view' }],
+    });
+    await store.run('view.unpin');
+    expect(store.viewNotice.value?.actions.map((a) => a.id)).toEqual(['view.delete']);
+    await store.run('view.pin');
+
+    await store.run('task.delete', undefined, store.on([ids[0]!]));
+    expect(store.viewNotice.value).toMatchObject({ icon: 'trash', actions: [{ id: 'view.restoreTask', label: 'Restore task' }, { id: 'view.unpin' }, { id: 'view.delete' }] });
+    expect(saved(store)[0]).toMatchObject({ finished: { state: 'trash' } });
+
+    await store.run('help.shortcuts');
+    expect(store.viewNotice.value).toBeNull(); // only above the list
+    await store.run('detail.close');
+
+    await store.run('trash.open');
+    await store.run('trash.empty');
+    await store.run('detail.close');
+    expect(store.viewNotice.value).toMatchObject({ icon: 'blocked', actions: [{ id: 'view.delete' }] }); // pinned, but gone: only Delete
+    expect(store.viewNotice.value?.actions).toHaveLength(1);
+  });
+
+  it('[PROP-12] [PROP-18] a view that needs repair: the sidebar says why, it has no count, and the header counts its empty list', async () => {
+    const { store, core } = await createTestStore();
+    await store.run('property.create', { key: 'zone', name: 'Zone', type: 'text' });
+    await core.task({ title: 'Survey the north', props: { zone: 'north' } });
+    await store.run('view.save', { view: { name: 'North', filter: { field: 'zone', op: 'eq', value: 'north' } } });
+    await store.idle();
+    const north = store.state.views.find((v) => v.name === 'North')!;
+    store.onViewContext(north.id);
+    await store.idle();
+    expect(store.countText.value).toBe('1 task');
+    const summary = store.header.value?.summary;
+
+    await store.run('property.delete', { key: 'zone' });
+    expect(saved(store).find((v) => v.id === north.id)).toMatchObject({ count: undefined, repairNote: expect.any(String) });
+    expect(store.countText.value).toBe('0 tasks');
+    expect(summary).toBe('zone = north');
+    expect(store.header.value?.summary).toMatch(/^Needs repair: /); // the header's pill says what needs repair
+  });
+});

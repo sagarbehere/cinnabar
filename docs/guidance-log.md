@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-15: R-30 unit 14, the sidebar, the header and the notice in their own module (ADR 112)
+
+- **Issue:** seven of the first 24 breaks passed. Four were the tests' data: the sidebar's Trash state not checked, the gone notice reached only after unpinning (so Unpin was missing either way), actions' labels matched as any string, and a summary checked only for "not equal" (it changes with the property deleted, problem or not). Three are unreachable (named in ADR 112). My first count of a task's view also assumed it counts the task itself (it counts its open subtasks).
+  - **Class:** assertions too loose to fail (`expect.any(String)`, `not.toEqual`), and a state reached in an order that hides the branch; a test's expectation written from memory of a rule.
+  - **Guidance change:** none to the rules. Habit: when a break passes, look first for a loose matcher on the value the branch decides, and pin its exact words; when a branch depends on two conditions (pinned, gone), reach the state with the other condition set the way that makes the branch matter.
+- **Commit:** this unit's commit.
+
 ## 2026-10-15: R-30 unit 13, the command runner in its own module (ADR 112)
 
 - **Issue:** three things. (1) Before the move, ADR 112's decision 5 left three parts of the store in no unit (the sidebar, header and notice; the drop targets; `uiFor`), though it said what was left would be "the composer": asked before writing code, the owner chose two more units and `uiFor` staying. (2) Three of my first tests passed with their branch broken because each changed the selection with a posted click and queued the command without waiting for it: the target is pinned when a job is queued (ADR 055), so both targets were the same. (3) The first type check refused `download: o.download` (`exactOptionalPropertyTypes`).
