@@ -32,4 +32,11 @@ describe('the agent’s hook beside a full run (ADR 114)', () => {
   it('still refuses what ADR 046 refuses', () => {
     expect(hook('git commit -n -m x').status).toBe(2);
   });
+
+  it('refuses a word boundary in an extended-regex search, naming the fix (ADR 118)', () => {
+    const refused = hook(String.raw`git grep -n -E "x\b" -- scripts`);
+    expect(refused.status).toBe(2);
+    expect(refused.stderr).toMatch(/^Blocked: an extended regex .* use `-w` for a whole word, or `-P` \(ADR 118\)\.$/m);
+    expect(hook(String.raw`git grep -n -P "x\b" -- scripts`).status).toBe(0);
+  });
 });

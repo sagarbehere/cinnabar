@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fileRefusal, fullRunRefusal, refusal, startsTestTool } from './guard.mjs';
+import { fileRefusal, fullRunRefusal, refusal, searchRefusal, startsTestTool } from './guard.mjs';
 
 const NO_VERIFY = ['--no', 'verify'].join('-');
 const BASELINE = ['scripts/arch', 'baseline.json'].join('/');
@@ -65,6 +65,43 @@ describe('test tools beside a full run (ADR 114)', () => {
     for (const c of ['npm run typecheck', 'npm run verify:fast', 'cat playwright.config.ts', 'grep -n vitest vitest.config.ts', 'pgrep -fl "vitest/dist/workers|playwright"', 'git commit -m "npx tsc ran"', 'ls node_modules/vitest', 'echo done npx', 'cat <<EOF\nnpx tsc\nEOF']) {
       expect(startsTestTool(c), c).toBe(false);
       expect(fullRunRefusal(c, run), c).toBeNull();
+    }
+  });
+});
+
+describe('ADR 118: no word boundary in an extended-regex search', () => {
+  it('refuses grep -E, egrep and git grep -E with \\b in the pattern, quoted or not, in a cluster, after other commands', () => {
+    for (const c of [
+      String.raw`git grep -n -E "store\.(a|b)\b" -- apps`,
+      String.raw`grep -E '\bfoo\b' file.ts`,
+      String.raw`grep -rnE "x\b" packages`,
+      String.raw`egrep "x\b" f`,
+      String.raw`grep --extended-regexp "x\b" f`,
+      String.raw`git -C /repo grep -E "x\b"`,
+      String.raw`cd /repo && git grep -l -E "export (type|interface) $n\b" -- 'packages/*.ts' | head`,
+      String.raw`f=$(git grep -l -E "a|b\b" -- x | tr '\n' ' ')`,
+      String.raw`grep -E -e "x\b" f`,
+      String.raw`grep -E x\bfoo f`,
+      String.raw`LC_ALL=C grep -E "x\b" f`,
+      String.raw`grep -E --regexp='x\b' f`,
+    ]) {
+      expect(searchRefusal(c), c).toMatch(/has no `\\b`.*-w.*-P/);
+    }
+  });
+
+  it('lets through -P, -w, basic regexes, rg, other tools, and \\b outside the extended grep', () => {
+    for (const c of [
+      String.raw`git grep -n -P "x\b" -- apps`,
+      String.raw`grep -E -P "x\b" f`,
+      String.raw`git grep -n -w -E "store\.(a|b)" -- apps`,
+      String.raw`grep "x\b" f`,
+      String.raw`rg -e "x\b" packages`,
+      String.raw`grep -E "a|b" f && echo "x\b"`,
+      String.raw`python3 -c "import re; re.search(r'\bx', 'grep -E')"`,
+      String.raw`git log --grep "x\b"`,
+      "cat <<'EOF'\ngrep -E \"x\\b\" f\nEOF",
+    ]) {
+      expect(searchRefusal(c), c).toBeNull();
     }
   });
 });

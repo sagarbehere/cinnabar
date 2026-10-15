@@ -118,6 +118,8 @@
 | [114](114-no-test-tools-beside-a-full-run.md) | The agent's hook refuses test tools while a full run goes | accepted |
 | [115](115-ratchet-names-spec-ids.md) | The ratchet names the spec IDs it takes off the e2e-only list | accepted |
 | [116](116-dead-code-and-drift.md) | R-33: dead code, doc drift, every component drawn in a story, ui's exports held by knip | accepted |
+| [117](117-knip-holds-every-package-barrel.md) | knip holds core's, filter's and storage's exports, as it holds ui's | accepted |
+| [118](118-guard-refuses-ere-word-boundary.md) | The agent's guard refuses a word boundary in an extended-regex grep | accepted |
 
 ## Rules
 

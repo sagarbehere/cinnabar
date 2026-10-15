@@ -54,3 +54,67 @@ export function fullRunRefusal(command, run) {
 export function fileRefusal(path) {
   return path && BASELINE.test(path) ? 'the architecture baseline changes only through npm run arch:ratchet' : null;
 }
+
+/**
+ * The simple commands in a shell line, each as its words with quotes removed (a quoted `|` or `;`
+ * stays inside its word; an unquoted backslash is kept). Heredoc bodies are dropped; `(` (so `$(` too) and backticks start a new command.
+ */
+function commands(line) {
+  const text = line.replace(/<<-?\s*'?(\w+)'?[\s\S]*?\n\1\b/g, '');
+  const out = [];
+  let words = [];
+  let word = null;
+  let quote = null;
+  const endWord = () => {
+    if (word !== null) words.push(word);
+    word = null;
+  };
+  const endCommand = () => {
+    endWord();
+    if (words.length) out.push(words);
+    words = [];
+  };
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quote) {
+      if (ch === quote) quote = null;
+      else if (quote === '"' && ch === '\\' && /["\\$`]/.test(text[i + 1] ?? '')) word += text[++i];
+      else word += ch;
+    } else if (ch === "'" || ch === '"') {
+      quote = ch;
+      word ??= '';
+    } else if (ch === '\\') {
+      word = (word ?? '') + ch + (text[i + 1] ?? ''); // kept: an unquoted `\b` is refused too (ADR 118)
+      i++;
+    } else if (/[;&|()`\n]/.test(ch)) endCommand();
+    else if (/\s/.test(ch)) endWord();
+    else word = (word ?? '') + ch;
+  }
+  endCommand();
+  return out;
+}
+
+/**
+ * ADR 118: why a search is refused: `grep -E`, `egrep` or `git grep -E` with `\b` in its pattern.
+ * Extended regexes have no `\b`, so the search matches nothing and reads as "nothing there".
+ */
+export function searchRefusal(line) {
+  for (const raw of commands(line)) {
+    const words = raw.slice(raw.findIndex((w) => !/^\w+=/.test(w)));
+    let args;
+    if (words[0] === 'grep' || words[0] === 'egrep') args = words.slice(1);
+    else if (words[0] === 'git') {
+      let at = 1;
+      while (words[at]?.startsWith('-')) at += words[at] === '-C' || words[at] === '-c' ? 2 : 1;
+      if (words[at] !== 'grep') continue;
+      args = words.slice(at + 1);
+    } else continue;
+    const flags = args.filter((a) => /^-[a-zA-Z]+$/.test(a));
+    const extended = words[0] === 'egrep' || args.includes('--extended-regexp') || flags.some((f) => f.includes('E'));
+    const perl = args.includes('--perl-regexp') || flags.some((f) => f.includes('P'));
+    if (extended && !perl && args.some((a) => a.includes('\\b'))) {
+      return 'an extended regex (`grep -E`, `git grep -E`) has no `\\b`, so this search matches nothing; use `-w` for a whole word, or `-P` (ADR 118)';
+    }
+  }
+  return null;
+}

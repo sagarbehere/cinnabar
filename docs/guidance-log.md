@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-15: ADR 118, the guard refuses `\b` in an extended-regex grep
+
+- **Issue:** four of the first breaks passed. Two were test data that didn't reach the branch (an unquoted `x\\b` keeps a `\b` whether or not the tokenizer keeps backslashes; no case with an environment assignment). One was a path nothing reaches (a `$(` clause, when `(` already ends a command). One was a hole: words that start with `-` were skipped as flags, so `grep -E --regexp='x\b'` passed. The ADR itself came from the class repeating (`git grep -E` with `\b`, twice in one day), which a log entry hadn't stopped.
+  - **Class:** test data that misses the branch (known); a guard that reads "a flag" by its shape, when a flag can carry the very value it checks.
+  - **Guidance change:** the guard (ADR 118) replaces the habit for this class. For guards that read command lines: a flag's value is data too (`--regexp=`, `-e x`); check every word, not only the ones that look like operands. Searched the repo for an extended grep with `\b` (scripts, hooks, docs; a probe on the test file found its 15): none.
+- **Commit:** this unit's commit.
+
 ## 2026-10-15: ADR 115, the ratchet names the spec IDs it takes off the e2e-only list
 
 - **Issue:** two things. (1) Inserting `testTitles` above `collectTestRefs` in `scripts/spec-check/lib.ts`, I put it between that function and its doc comment; the signature `stacked-doc-comment` fired in `arch:check`. (2) Reading HEAD needed the working tree's changes with their status, and two scripts already listed them, path only, each with its own `git diff --name-only HEAD` plus `ls-files --others` (`spec-check.ts`, `strict-snapshots.ts`): a concept with two copies and no owner. It now has one, `changesAgainstHead()` in `scripts/lib/git.ts`, used by all three; its `-z` form also reads a path with a space whole, which the old split on newlines did only while git didn't quote it.

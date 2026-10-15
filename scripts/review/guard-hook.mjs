@@ -1,6 +1,6 @@
 // Claude Code PreToolUse hook (ADR 046): reads the tool call as JSON on stdin and blocks it (exit 2,
 // message on stderr) when it would skip the git hooks or edit the architecture baseline by hand, or
-// start a test or check tool while a full run goes (ADR 114).
+// start a test or check tool while a full run goes (ADR 114), or search with `\b` in an extended regex (ADR 118).
 // It fails closed: any error (unreadable input, a broken guard module) blocks the call, because
 // Claude Code treats any other exit code as "go ahead".
 
@@ -21,11 +21,13 @@ let input = '';
 process.stdin.on('data', (chunk) => (input += chunk));
 process.stdin.on('end', async () => {
   try {
-    const { fileRefusal, fullRunRefusal, refusal, startsTestTool } = await import('./guard.mjs');
+    const { fileRefusal, fullRunRefusal, refusal, searchRefusal, startsTestTool } = await import('./guard.mjs');
     const call = JSON.parse(input);
     const command = call.tool_name === 'Bash' ? (call.tool_input?.command ?? '') : null;
     const why = command !== null ? refusal(command) : fileRefusal(call.tool_input?.file_path ?? call.tool_input?.notebook_path);
     if (why) blockRule(why);
+    const search = command !== null ? searchRefusal(command) : null;
+    if (search) block(`Blocked: ${search}.`);
     const during = command !== null && startsTestTool(command) ? fullRunRefusal(command, await runningFullRun()) : null;
     if (during) block(`Blocked: ${during}.`);
   } catch (e) {
