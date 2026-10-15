@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-15: R-30 unit 13, the command runner in its own module (ADR 112)
+
+- **Issue:** three things. (1) Before the move, ADR 112's decision 5 left three parts of the store in no unit (the sidebar, header and notice; the drop targets; `uiFor`), though it said what was left would be "the composer": asked before writing code, the owner chose two more units and `uiFor` staying. (2) Three of my first tests passed with their branch broken because each changed the selection with a posted click and queued the command without waiting for it: the target is pinned when a job is queued (ADR 055), so both targets were the same. (3) The first type check refused `download: o.download` (`exactOptionalPropertyTypes`).
+  - **Class:** (1) a plan whose last step names its end state ("what is left is the composer") without listing what that leaves; (2) a test of "whatever is selected by then" that never changed the selection by then (unit 4's class, known); (3) an optional dependency passed through from another optional.
+  - **Guidance change:** none to the rules. Habits: when a plan's last step says what will be left, list it before that step and ask about anything no step names; a test of a pinned target awaits the posted click (`idle()`) before it queues the command, as unit 4's entry says.
+- **Commit:** this unit's commit.
+
 ## 2026-10-15: R-30 unit 12, the panes in their own module (ADR 112)
 
 - **Issue:** three things. (1) Ten of the first 37 breaks passed. Six because the test data didn't reach them: no mix of done and open tasks, a UTC clock that never moved, a path one task deep, the pane never open for several, `pane.close` run when Filter syntax had already closed the details. Four because nothing reaches them (fallbacks for a column a row can't lack, and the schema once loaded). (2) The bulk pane sorted each task's tags, which `tasks_v` already orders: a second copy of an order its owner gives, found only by a break that passed. (3) My first fixtures guessed at core's inputs (a select's options as labels, its value as a label, `do_date` as inherited by default): each caught by the first run, at a cost of three runs.

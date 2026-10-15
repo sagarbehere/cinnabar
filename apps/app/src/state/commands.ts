@@ -1,0 +1,187 @@
+// The command runner (ADR 112): what a command acts on (ADR 055) and the context it gets, running one
+// inside a job, and the entry points that queue one: a click's or a control's, a key's ([CMD-28],
+// [CMD-51]), a form's (ADR 053).
+import {
+  APP_DISPLAY_NAME, loadSchema, NOTHING_LOADED, toastFor, viewBranch,
+  type CommandContext, type CommandEvent, type CommandRegistry, type CoreContext, type RowEdit, type Schema, type UiActions, type UndoStack, type View,
+} from '@cinnabar/core';
+import { taskOfKey, type createToasts } from '@cinnabar/ui/logic';
+import type { ComputedRef, ShallowRef } from 'vue';
+import type { ChangeTracker } from '../changes';
+import { runsAtItsTurn } from '../escape';
+import { commandJob, type CommandJob, type Runner } from '../runner';
+import { listFirst, screenTakes, type RunBy } from '../screen-keys';
+import { onRows, pinTarget, type Target } from '../target';
+import { toastWordsFor } from '../toast-words';
+import type { AppState } from './app-state';
+import type { EntryRow } from './entry';
+
+export interface CommandDeps {
+  state: AppState;
+  core: CoreContext;
+  registry: CommandRegistry;
+  undo: UndoStack;
+  schema: ShallowRef<Schema | null>;
+  view: ComputedRef<View | undefined>;
+  enqueue: Runner['enqueue'];
+  changes: Pick<ChangeTracker, 'catchUp'>;
+  toasts: Pick<ReturnType<typeof createToasts>, 'show' | 'historyMoved'>;
+  /** [UI-73] What a failed command says. */
+  problemOf: (error: unknown, command: string) => string;
+  /** Saves a file for the user (the JSON export, [EXP-01]), when the app can. */
+  download: ((name: string, text: string) => void) | undefined;
+  /** [CMD-28] Whether a text field has the focus. */
+  textFocused: () => boolean;
+  /** The UI actions a command calls, for its pinned target (ADR 055). */
+  ui: (t: Target, command?: string) => UiActions;
+  /** [CMD-50] Whether the side pane shows something. */
+  paneShown: () => boolean;
+  /** [UI-74] Whether the open Settings section is a list with a cursor. */
+  settingsList: () => boolean;
+  /** [CMD-28] How many times `F` opened or refocused the quick filter. */
+  quickFocus: () => number;
+  /** [CMD-51] Closes the screen in the list's place. */
+  closeScreen: () => void;
+  /** [UI-46] [UI-42] Lingering: which tasks a command may edit out of the view, and what follows. */
+  lingering: {
+    lingers: (id: string, args: unknown) => boolean;
+    matchedInView: () => string[];
+    lingerIfLeft: (matchedBefore: string[]) => Promise<void>;
+    lingerIfElsewhere: (id: string, note?: string) => Promise<void>;
+  };
+  /** [CMD-29] The entry row's step after its task is created. */
+  followCreated: (id: string, entry: EntryRow) => void;
+  selectView: (id: string) => Promise<void>;
+  selectNow: (idOrKey: string, mode: 'replace' | 'extend' | 'toggle') => void;
+  loadRows: (ids: readonly string[]) => Promise<void>;
+  setExpanded: (id: string, expanded: boolean) => Promise<void> | undefined;
+}
+
+type Run = { args?: unknown; target: Target; rethrow?: boolean; entry?: EntryRow; by?: RunBy };
+
+/** What a command acts on (ADR 055), and the context it gets from that target only. */
+function targets(d: CommandDeps) {
+  const { state } = d;
+  /** What a command would act on now: called when a job is queued, or by a key at its turn. */
+  const now = (): Target => pinTarget(state, d.view.value);
+  /** The target of something that belongs to these rows (row keys or task ids). */
+  const on = (keys: readonly string[]): Target => onRows(now(), keys, taskOfKey);
+  const isEditing = () => state.editingId !== null || d.textFocused();
+
+  /** A command's context, from its pinned target only (ADR 055); `command`: the one running, for the pickers it opens (ADR 064). */
+  const context = (t: Target, command?: string): CommandContext => {
+    const branch = t.view && d.schema.value ? viewBranch(d.schema.value, t.view) : null; // [VIEW-17]
+    return {
+      core: d.core,
+      undo: d.undo,
+      selection: t.selection, // [CMD-32] none while the Trash is open: the list's selection isn't what it acts on
+      ...(t.view ? { view: t.view } : {}),
+      ...(branch ? { branch } : {}),
+      editing: isEditing(),
+      pane: d.paneShown(), // [CMD-50]
+      list: state.screen === 'list' || state.screen === 'trash' || (state.screen === 'settings' && d.settingsList()), // [UI-74] [CMD-51]
+      ...(t.trash ? { trash: t.trash } : {}), // [CMD-32]
+      ui: d.ui(t, command),
+      loaded: d.schema.value ?? NOTHING_LOADED, // [CMD-07] `P` is offered only for a loaded property
+      schema: async () => d.schema.value ?? loadSchema(d.core),
+    };
+  };
+  return { now, on, context };
+}
+
+/** Running one command inside a job: its toast or file, its lingering tasks, the task or view it created. */
+function running(d: CommandDeps, context: (t: Target, command?: string) => CommandContext) {
+  const { state } = d;
+
+  /** What a command's events show: its toast, and the file for an export ([EXP-01]). */
+  function showEvents(events: readonly CommandEvent[]) {
+    const t = toastFor(events, toastWordsFor(state.today, d.schema.value));
+    if (t) d.toasts.show(t.message, t.undo ? 'Undo' : undefined);
+    const exported = events.find((e) => e.type === 'export');
+    if (exported?.type === 'export') d.download?.(`${APP_DISPLAY_NAME.toLowerCase().replace(/\s+/g, '-')}-export-${state.today}.json`, JSON.stringify(exported.file, null, 2));
+  }
+
+  /** After a task or view was created: open the view, or show and select the task (not one typed in the entry row, [CMD-27]). */
+  async function showCreated(created: { id: string; note?: string }, fromEntry: boolean) {
+    if (state.views.some((v) => v.id === created.id)) return d.selectView(created.id); // a new or pinned view
+    await d.lingering.lingerIfElsewhere(created.id, created.note);
+    await d.loadRows([created.id]);
+    // [CMD-19] A collapsed parent opens to show its new subtask.
+    const parent = state.rows.get(created.id)?.parent_id as string | null | undefined;
+    const opened = parent ? d.setExpanded(parent, true) : undefined;
+    if (!fromEntry) d.selectNow(created.id, 'replace');
+    await opened;
+  }
+
+  /**
+   * Runs a command inside a job, on its pinned target (ADR 055); with `rethrow`, a form gets the error
+   * instead of a toast. `entry`: the entry row as it was when the title was submitted ([CMD-27]).
+   */
+  async function runNow(id: string, how: Run) {
+    const { args, target } = how;
+    if (listFirst(state.screen, d.registry.get(id), how.by ?? 'control')) d.closeScreen(); // [CMD-51] a command for the list shows it first
+    const matchedBefore = d.lingering.lingers(id, args) ? d.lingering.matchedInView() : [];
+    const viewBefore = state.viewId;
+    try {
+      const before = d.undo.version; // not nextUndo: two commands in a row can share a label
+      const events = await d.registry.run(id, context(target, id), args);
+      showEvents(events);
+      d.toasts.historyMoved(); // [UI-72] a toast whose Undo no longer applies goes
+      if (matchedBefore.length && state.viewId === viewBefore && d.undo.version !== before) await d.lingering.lingerIfLeft(matchedBefore); // [UI-46]
+      const created = events.find((e) => e.type === 'created');
+      if (created?.type === 'created' && how.entry) d.followCreated(created.id, how.entry); // [CMD-29] before the refresh draws the new row
+      await d.changes.catchUp(); // ADR 057: the command's own write was signalled before it resolved
+      if (created?.type === 'created') await showCreated(created, !!how.entry);
+    } catch (e) {
+      if (how.rethrow) throw e;
+      d.toasts.show(d.problemOf(e, id)); // [UI-73]
+    }
+  }
+  return { runNow };
+}
+
+export function createCommands(d: CommandDeps) {
+  const { state } = d;
+  const { now, on, context } = targets(d);
+  const { runNow } = running(d, context);
+
+  // ADR 055: the target is pinned here, when the job is queued, unless the caller gives its own.
+  const run = (id: string, args?: unknown, target: Target = now()): Promise<void> => d.enqueue(() => runNow(id, { args, target }), id);
+
+  /**
+   * Queues a key press. It is resolved to a command when its turn comes, against the state the
+   * earlier keys left behind (a queued ↓ changes what Enter means).
+   */
+  function runKey(keys: string): Promise<void> {
+    const quickAtPress = d.quickFocus(); // the quick filter's field as this key was pressed
+    return d.enqueue(() => {
+      if (!runsAtItsTurn(state, d.closeScreen, { keys, quickAtPress, quickNow: d.quickFocus() })) return; // [CMD-28] typed for a field that opened first
+      const target = now(); // ADR 055: a key acts on what the keys and clicks before it left
+      const command = d.registry.commandForKeys(keys, context(target), screenTakes(state.screen, keys)); // [CMD-51]
+      return command ? runNow(command.id, { target, by: 'key' }) : undefined;
+    }, `Key ${keys}`);
+  }
+
+  /**
+   * ADR 053: a command and what follows it (`after`, on success) in one job, so no key runs between
+   * them. With `field`, a form shows the command's error under its field (null when it ran), not a toast.
+   */
+  const runThen = (id: string, args: unknown, o: Omit<CommandJob, 'run' | 'problem'>, target = now()): Promise<void> =>
+    d.enqueue(commandJob({ ...o, run: () => runNow(id, { args, target, rethrow: o.field !== undefined }), problem: (e) => d.problemOf(e, id) }), id);
+
+  /** Resolves once every job queued so far has run (end-to-end tests wait for the refresh a change posted). */
+  const idle = (): Promise<void> => d.enqueue(() => undefined, 'Wait').then(() => undefined);
+
+  /** [CMD-44] Saves the row editor's changes to that task, whatever is selected by the time it runs. */
+  const saveRowEdit = (id: string, edit: RowEdit): Promise<void> => run('task.rename', edit, on([id]));
+
+  /** [TREE-11] The answer to "Complete … and its open subtasks?": run the command again with it, or not. */
+  function answerAsk(subtasks: 'all' | 'only-this' | null): Promise<void> {
+    const asked = state.ask;
+    state.ask = null;
+    // ADR 055: on the tasks the question was about, whatever is selected by now
+    return subtasks && asked ? run('task.toggleComplete', { subtasks }, asked.target) : Promise.resolve();
+  }
+
+  return { now, on, context, run, runKey, runNow, runThen, idle, saveRowEdit, answerAsk };
+}

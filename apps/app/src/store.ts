@@ -1,12 +1,11 @@
 // App state: wires core, storage and the UI. Components render it; every change goes through
 // a command ([CMD-02]).
 import {
-  APP_DISPLAY_NAME,
   builtinViewId, CoreError, createContext, createDefaultRegistry, dropPreview, startAccount, repairToast, type MaintenanceReport,
-  branchStatusText, dropPreviewText, taskCountText, isDropTarget, toastFor, loadSchema, maintenance, shortcutSheet,
+  branchStatusText, dropPreviewText, taskCountText, isDropTarget, maintenance, shortcutSheet,
   UndoStack, viewBranch, viewProblems,
-  type RowEdit, renameDevice, NOTHING_LOADED,
-  type Clock, type CommandContext, type CommandEvent, type Schema, type UiActions,
+  renameDevice, NOTHING_LOADED,
+  type Clock, type Schema, type UiActions,
   type View, groupingOf, jumpNumber, sidebarOrder,
 } from '@cinnabar/core';
 import type { StorageAdapter } from '@cinnabar/storage';
@@ -22,11 +21,11 @@ import { showsTags, tagList } from './state/tag-list';
 import { dragOver, dragView as drawDrag, endDrag, startDrag, type DragDeps, type DragPoint } from './drag';
 import { problemReporter } from './errors';
 import { createLingering } from './state/linger';
-import { closeInnermost, runsAtItsTurn } from './escape';
-import { listFirst, screenTakes, takesKeyOn, type RunBy } from './screen-keys';
+import { closeInnermost } from './escape';
+import { takesKeyOn } from './screen-keys';
 import { controlRunner } from './controls';
-import { commandJob, createRunner, StuckJobError, type CommandJob } from './runner';
-import { onRows, onTrashRow, pinTarget, type Target } from './target';
+import { createRunner, StuckJobError } from './runner';
+import { onTrashRow, type Target } from './target';
 import { toastWordsFor } from './toast-words';
 import { BUILTIN_STYLE, viewIcon } from './view-style';
 import { createAppState } from './state/app-state';
@@ -34,12 +33,13 @@ import { createMenus } from './state/menus';
 import { createSettings } from './state/settings';
 import { createLoading } from './state/loading';
 import { createSelection } from './state/selection';
-import { createEntry, type EntryRow } from './state/entry';
+import { createEntry } from './state/entry';
 import { createPickers } from './state/pickers';
 import { createEditor } from './state/editor';
 import { createScreens } from './state/screens';
 import { createQuickFilter } from './state/quick-filter';
 import { createPanes } from './state/panes';
+import { createCommands } from './state/commands';
 
 export interface AppOptions {
   storage: StorageAdapter;
@@ -140,14 +140,6 @@ export async function createAppStore(o: AppOptions) {
     return n ? keyOf(`view.jump.${n}`) : undefined;
   };
 
-  /** [TREE-11] The answer to "Complete … and its open subtasks?": run the command again with it, or not. */
-  function answerAsk(subtasks: 'all' | 'only-this' | null): Promise<void> {
-    const asked = state.ask;
-    state.ask = null;
-    // ADR 055: on the tasks the question was about, whatever is selected by now
-    return subtasks && asked ? run('task.toggleComplete', { subtasks }, asked.target) : Promise.resolve();
-  }
-
   /** [VIEW-17] The notice above the list when the open view's task is done, in the Trash or gone. */
   const viewNotice = computed(() => {
     const s = schema.value;
@@ -199,15 +191,6 @@ export async function createAppStore(o: AppOptions) {
   // ---------------------------------------------------------------- commands
 
   const toastWords = () => toastWordsFor(state.today, schema.value);
-  /** What a command's events show: its toast, and the file for an export ([EXP-01]). */
-  function showEvents(events: readonly CommandEvent[]) {
-    const t = toastFor(events, toastWords());
-    if (t) toasts.show(t.message, t.undo ? 'Undo' : undefined);
-    const exported = events.find((e) => e.type === 'export');
-    if (exported?.type === 'export') o.download?.(`${APP_DISPLAY_NAME.toLowerCase().replace(/\s+/g, '-')}-export-${state.today}.json`, JSON.stringify(exported.file, null, 2));
-  }
-
-  const isEditing = () => state.editingId !== null || o.textFocused();
 
   /** The UI actions a command calls, for its pinned target (ADR 055): none of them reads the live selection. */
   const uiFor = (t: Target, command?: string): UiActions => ({
@@ -249,99 +232,12 @@ export async function createAppStore(o: AppOptions) {
     confirmKeyTakeover: (question) => void (state.settings.keyConfirm = question),
   });
 
-  /** What a command would act on now (ADR 055): called when a job is queued, or by a key at its turn. */
-  const now = (): Target => pinTarget(state, view.value);
-  /** The target of something that belongs to these rows (row keys or task ids). */
-  const on = (keys: readonly string[]): Target => onRows(now(), keys, taskOfKey);
-
-  /** A command's context, from its pinned target only (ADR 055); `command`: the one running, for the pickers it opens (ADR 064). */
-  const context = (t: Target, command?: string): CommandContext => {
-    const branch = t.view && schema.value ? viewBranch(schema.value, t.view) : null; // [VIEW-17]
-    return {
-      core,
-      undo,
-      selection: t.selection, // [CMD-32] none while the Trash is open: the list's selection isn't what it acts on
-      ...(t.view ? { view: t.view } : {}),
-      ...(branch ? { branch } : {}),
-      editing: isEditing(),
-      pane: paneShown(), // [CMD-50]
-      list: state.screen === 'list' || state.screen === 'trash' || (state.screen === 'settings' && settings.cursors[state.settings.section] !== undefined), // [UI-74] [CMD-51]
-      ...(t.trash ? { trash: t.trash } : {}), // [CMD-32]
-      ui: uiFor(t, command),
-      loaded: schema.value ?? NOTHING_LOADED, // [CMD-07] `P` is offered only for a loaded property
-      schema: async () => schema.value ?? loadSchema(core),
-    };
-  };
-
-  // UI state is persisted without waiting: it never blocks a command (and Evolu doesn't always
-  // report completion for local-only tables).
-  // ADR 055: the target is pinned here, when the job is queued, unless the caller gives its own.
-  const run = (id: string, args?: unknown, target: Target = now()): Promise<void> => enqueue(() => runNow(id, { args, target }), id);
-
-  /** Resolves once every job queued so far has run (end-to-end tests wait for the refresh a change posted). */
-  const idle = (): Promise<void> => enqueue(() => undefined, 'Wait').then(() => undefined);
-
-  /** [CMD-44] Saves the row editor's changes to that task, whatever is selected by the time it runs. */
-  const saveRowEdit = (id: string, edit: RowEdit): Promise<void> => run('task.rename', edit, on([id]));
-
-  /**
-   * Queues a key press. It is resolved to a command when its turn comes, against the state the
-   * earlier keys left behind (a queued ↓ changes what Enter means).
-   */
-  function runKey(keys: string): Promise<void> {
-    const quickAtPress = quickFocus(); // the quick filter's field as this key was pressed
-    return enqueue(() => {
-      if (!runsAtItsTurn(state, closeScreen, { keys, quickAtPress, quickNow: quickFocus() })) return; // [CMD-28] typed for a field that opened first
-      const target = now(); // ADR 055: a key acts on what the keys and clicks before it left
-      const command = registry.commandForKeys(keys, context(target), screenTakes(state.screen, keys)); // [CMD-51]
-      return command ? runNow(command.id, { target, by: 'key' }) : undefined;
-    }, `Key ${keys}`);
-  }
-
-
-  /**
-   * Runs a command inside a job, on its pinned target (ADR 055); with `rethrow`, a form gets the error
-   * instead of a toast. `entry`: the entry row as it was when the title was submitted ([CMD-27]).
-   */
-  async function runNow(id: string, how: { args?: unknown; target: Target; rethrow?: boolean; entry?: EntryRow; by?: RunBy }) {
-    const { args, target } = how;
-    if (listFirst(state.screen, registry.get(id), how.by ?? 'control')) closeScreen(); // [CMD-51] a command for the list shows it first
-    const matchedBefore = lingers(id, args) ? matchedInView() : [];
-    const viewBefore = state.viewId;
-    try {
-      const before = undo.version; // not nextUndo: two commands in a row can share a label
-      const events = await registry.run(id, context(target, id), args);
-      showEvents(events);
-      toasts.historyMoved(); // [UI-72] a toast whose Undo no longer applies goes
-      if (matchedBefore.length && state.viewId === viewBefore && undo.version !== before) await lingerIfLeft(matchedBefore); // [UI-46]
-      const created = events.find((e) => e.type === 'created');
-      if (created?.type === 'created' && how.entry) followCreated(created.id, how.entry); // [CMD-29] before the refresh draws the new row
-      await changes.catchUp(); // ADR 057: the command's own write was signalled before it resolved
-      if (created?.type === 'created') await showCreated(created, !!how.entry);
-    } catch (e) {
-      if (how.rethrow) throw e;
-      toasts.show(problemOf(e, id)); // [UI-73]
-    }
-  }
-
-  /** After a task or view was created: open the view, or show and select the task (not one typed in the entry row, [CMD-27]). */
-  async function showCreated(created: { id: string; note?: string }, fromEntry: boolean) {
-    if (state.views.some((v) => v.id === created.id)) return selectView(created.id); // a new or pinned view
-    await lingerIfElsewhere(created.id, created.note);
-    await loadRows([created.id]);
-    // [CMD-19] A collapsed parent opens to show its new subtask.
-    const parent = state.rows.get(created.id)?.parent_id as string | null | undefined;
-    const opened = parent ? setExpanded(parent, true) : undefined;
-    if (!fromEntry) selectNow(created.id, 'replace');
-    await opened;
-  }
-
-  /**
-   * ADR 053: a command and what follows it (`after`, on success) in one job, so no key runs between
-   * them. With `field`, a form shows the command's error under its field (null when it ran), not a toast.
-   */
-  const runThen = (id: string, args: unknown, o: Omit<CommandJob, 'run' | 'problem'>, target = now()): Promise<void> =>
-    enqueue(commandJob({ ...o, run: () => runNow(id, { args, target, rethrow: o.field !== undefined }), problem: (e) => problemOf(e, id) }), id);
+  const { now, on, context, run, runKey, runNow, runThen, idle, saveRowEdit, answerAsk } = createCommands({
+    state, core, registry, undo, schema, view, enqueue, changes, toasts, problemOf, download: o.download, textFocused: o.textFocused, ui: uiFor,
+    paneShown: () => paneShown(), settingsList: () => settings.cursors[state.settings.section] !== undefined, quickFocus: () => quickFocus(), closeScreen,
+    lingering: { lingers: (id, args) => lingers(id, args), matchedInView: () => matchedInView(), lingerIfLeft: (ids) => lingerIfLeft(ids), lingerIfElsewhere: (id, note) => lingerIfElsewhere(id, note) },
+    followCreated: (id, entry) => followCreated(id, entry), selectView: (id) => selectView(id), selectNow: (key, mode) => selectNow(key, mode), loadRows, setExpanded,
+  });
 
   // ---------------------------------------------------------------- selection and view (`state/selection.ts`)
 
@@ -452,7 +348,7 @@ export async function createAppStore(o: AppOptions) {
   await refresh();
   return {
     state: readonly(state), core, schema, view, listRows, rowData, sidebar, header, detail, registry, undo, run, on, runKey, takesKey: (keys: string) => takesKeyOn(registry, state.screen, keys, () => context(now())), idle, loadRows, select, openRow,
-    saveRowEdit, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews: settings.settingsViews, weekStart: weekStartNow, viewActions: settings.viewActions, tagActions, quick, countText, bulk, entry, entryRow, quickEntry, onPick, runControl, isEditing, focusMoved: syncLingerTimers, toastHold: toasts.hold, platform: o.platform,
+    saveRowEdit, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews: settings.settingsViews, weekStart: weekStartNow, viewActions: settings.viewActions, tagActions, quick, countText, bulk, entry, entryRow, quickEntry, onPick, runControl, focusMoved: syncLingerTimers, toastHold: toasts.hold, platform: o.platform,
     // R-19: `state` is read-only outside the store; UI state changes through these and commands. The editors' own objects (core's types) come apart from it.
     cursorShown: (on: boolean) => void (state.showCursor = on), endRename: () => void (state.editingId = null), closePicker: () => void (state.picker = null), editorSession, editOwn: computed(() => state.editOwn), justShifted, answerAsk, viewNotice, openViewEditor, editorChange, openFromSidebar, editorLeave, saveView, closeScreen, openSettings: settings.open, openTrash, openHelp, trashRows, trashCommands, trashActions, settingsActions: settings.actions,
     themePreference: computed(() => o.theme.preference), // [UI-22] read from its host, never copied (R-11)
