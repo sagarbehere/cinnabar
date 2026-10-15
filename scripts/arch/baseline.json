@@ -11,7 +11,7 @@
   },
   "eslint/@typescript-eslint/no-floating-promises": {
     "apps/app/src/App.vue": 3,
-    "apps/app/src/store.ts": 6,
+    "apps/app/src/store.ts": 5,
     "packages/storage/src/evolu/node.ts": 2,
     "packages/ui/src/components/DatePicker.vue": 1,
     "packages/ui/src/components/EntryField.vue": 4,
@@ -39,11 +39,11 @@
     "packages/storage/src/evolu/sql-parts.ts": 1
   },
   "eslint/max-lines": {
-    "apps/app/src/store.ts": 541,
+    "apps/app/src/store.ts": 496,
     "packages/ui/src/components/ViewEditor.vue": 151
   },
   "eslint/max-lines-per-function": {
-    "apps/app/src/store.ts": 850,
+    "apps/app/src/store.ts": 804,
     "packages/core/src/commands/defaults.ts": 218,
     "packages/core/src/quick-entry.ts": 142,
     "packages/filter/src/compile.ts": 6,

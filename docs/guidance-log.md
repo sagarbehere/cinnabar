@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-15: R-30 unit 5, the selection in its own module (ADR 112)
+
+- **Issue:** three things while moving it. (1) `arch:check` refused one moved line: opening a view wrote the last view with `void` (no-floating-promises, baseline debt in `store.ts`, none allowed in a new file); the write and the load now run together and are awaited together, so a failure reaches the queue. (2) My first pane test found no task in the detail pane: the test store draws no list, and the list is what loads the rows it shows (`loadRows`); the test loads them as the list does. (3) Re-checking the review's unused members for this section: `selectView` was still on the store's surface with no user outside it. (4) The ratchet took [UI-55] and [UI-49] off the e2e-only list on my test names: [UI-55] only mentions a ⇧-click (its rule is the double-click wait), and [UI-49]'s "N selected" is drawn by a component; caught by reading what the ratchet lowered, the names corrected, the baseline left at 17. The ⌘-click that adds or removes one task is in no spec rule at all.
+  - **Class:** (1) baseline debt carried by a move (the rule held: moved code meets every rule); (4) a test named for a rule it only touches (known; the ratchet check exists for it); (2) a test store that lacks a caller the product has (the list's row loads), so a test must stand in for it; (3) an unused export the type checker and knip can't see (a member of a returned object).
+  - **Guidance change:** (1) none: the rule caught it, and the error path is noted in ADR 112's unit 5 line; (4) none: the habit caught it; the spec gap is in `docs/progress.md`'s "Seen, not done" for the owner; (2) the test says what it stands in for; habit: when a store test reads something a component loads, call the store action the component calls, never write the state; (3) none new: the review's list is re-checked per section, as ADR 112 says; knip can't see object members, so the list stays a manual check.
+- **Commit:** this unit's commit.
+
 ## 2026-10-15: R-30 unit 4, loading in its own module (ADR 112)
 
 - **Issue:** two things while testing it. (1) The [VIEW-02] fallback test passed with the "else Today" branch removed: it deleted the Inbox, and the first view left is Today, so both rules gave Today; it now deletes Upcoming (below Today), where they differ. (2) My first [UI-48] test ran `detail.open` right after a posted select: the command's target is pinned when queued (ADR 055), so it saw no selection; the test waits for the select.

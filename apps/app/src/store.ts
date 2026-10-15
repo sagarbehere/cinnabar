@@ -15,7 +15,7 @@ import {
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
 import {
-  changeRow, SAME_SPOT_PX, PREVIEW_DEBOUNCE_MS, previewItems, THEME_CHOICES, rowOwn, typedValueItems, tagPickerItems, LINGER_MS, formatAgo, formatDeletedAt, formatHeaderDate, formatPaneDate, formatShortDate, viewSummary, formatDayDate, rowChips, taskOfKey, moveCursor, extendRange, reconcile, listCursor, timerNow, QUEUE_WATCHDOG_MS, createToasts, windowTimers,
+  changeRow, SAME_SPOT_PX, PREVIEW_DEBOUNCE_MS, previewItems, THEME_CHOICES, rowOwn, typedValueItems, tagPickerItems, LINGER_MS, formatAgo, formatDeletedAt, formatHeaderDate, formatPaneDate, formatShortDate, viewSummary, formatDayDate, rowChips, taskOfKey, moveCursor, reconcile, listCursor, timerNow, QUEUE_WATCHDOG_MS, createToasts, windowTimers,
   type IconName, type PickerItem,
   type EditorTab, type RuleCheck, type RuleRow, type HelpPageKey, type ThemePreference, type ViewDraft, createViewEditor,
 } from '@cinnabar/ui/logic';
@@ -36,6 +36,7 @@ import { createAppState, type PickerKind } from './state/app-state';
 import { createMenus } from './state/menus';
 import { createSettings } from './state/settings';
 import { createLoading } from './state/loading';
+import { createSelection } from './state/selection';
 
 /** Pickers whose pick is their command's one argument, by name ([CMD-35], [CMD-49]). */
 const PICKED_ARG: Partial<Record<PickerKind, string>> = { 'show-tag': 'tag', theme: 'theme' };
@@ -224,7 +225,7 @@ export async function createAppStore(o: AppOptions) {
     // [CMD-24] [CMD-28] Esc: the innermost thing open, else the selection (escape.ts)
     closeDetail: () => closeInnermost(state, closeScreen),
     closePane: () => void Object.assign(state, { detailOpen: false, helpPane: null }), // [CMD-50] the pane only
-    selectAll: () => void (state.selection = [...new Set(navigable.value.map(taskOfKey))]),
+    selectAll,
     openQuickFilter: () => {
       quickFocusRequests++; // [CMD-28] never restarts, so a close and a reopen count too
       state.quick = state.quick ? { ...state.quick, focus: state.quick.focus + 1 } : { text: '', applied: null, note: null, why: null, focus: 1 };
@@ -363,46 +364,11 @@ export async function createAppStore(o: AppOptions) {
   const runThen = (id: string, args: unknown, o: Omit<CommandJob, 'run' | 'problem'>, target = now()): Promise<void> =>
     enqueue(commandJob({ ...o, run: () => runNow(id, { args, target, rethrow: o.field !== undefined }), problem: (e) => problemOf(e, id) }), id);
 
-  // ---------------------------------------------------------------- selection and view
+  // ---------------------------------------------------------------- selection and view (`state/selection.ts`)
 
-  /**
-   * The row key for a task id or key ([FILT-14]: a parent can have a row in several date groups):
-   * the key itself, the active row if it's a copy of that task, else the task's first row.
-   */
-  function keyFor(idOrKey: string): string {
-    const keys = navigable.value;
-    if (keys.includes(idOrKey)) return idOrKey;
-    if (state.activeId && taskOfKey(state.activeId) === idOrKey) return state.activeId;
-    return keys.find((k) => taskOfKey(k) === idOrKey) ?? idOrKey;
-  }
-
-  /**
-   * ADR 055: a click that selects joins the queue, so keys and clicks apply in the order they were
-   * made, and a job queued before it keeps acting on what was selected then.
-   */
-  const select = (idOrKey: string, mode: 'replace' | 'extend' | 'toggle') => post(() => selectNow(idOrKey, mode), 'Select');
-  /** A row's double-click: select it and open the detail pane. */
-  const openRow = (idOrKey: string) => post(() => {
-    selectNow(idOrKey, 'replace');
-    state.detailOpen = true;
-  }, 'Open the task');
-
-  /** Selects a row by key (or a task by id), inside a job; the selection itself holds task ids. */
-  function selectNow(idOrKey: string, mode: 'replace' | 'extend' | 'toggle') {
-    const key = keyFor(idOrKey);
-    state.activeId = key;
-    const id = taskOfKey(key);
-    if (id === null) {
-      state.selection = [];
-      return;
-    }
-    if (mode === 'toggle') state.selection = state.selection.includes(id) ? state.selection.filter((x) => x !== id) : [...state.selection, id];
-    else if (mode === 'extend' && state.anchor) state.selection = [...new Set(extendRange(navigable.value, state.anchor, key).map((k) => taskOfKey(k) as string))];
-    else {
-      state.selection = [id];
-      state.anchor = key;
-    }
-  }
+  const { keyFor, selectNow, select, openRow, onRowContext, selectTasks, moveSelection, selectAll, selectView, oneTask, rowsOf, detailTask, selectedRows } = createSelection({
+    state, navigable, post, localState: o.localState, loadOutline, stopCountdowns: () => countdowns.stopAll(), closeScreen,
+  });
 
   // ---------------------------------------------------------------- continuous entry ([CMD-27], [UI-52])
 
@@ -532,12 +498,6 @@ export async function createAppStore(o: AppOptions) {
     },
   };
 
-  /** [UI-50] A right-click selects the row, unless it's already part of the selection; queued like a click (ADR 055). */
-  const onRowContext = (key: string) => post(() => {
-    if (!state.selection.includes(taskOfKey(key))) selectNow(key, 'replace');
-    else state.activeId = key;
-  }, 'Select');
-
   /** [UI-57] A right-click on a sidebar view opens it; the menu then acts on the open view. */
   function onViewContext(id: string) {
     if (id !== state.viewId) post(() => selectView(id), 'Open the view'); // ADR 053
@@ -547,12 +507,6 @@ export async function createAppStore(o: AppOptions) {
   const { contextMenu, viewMenu, trashCommands } = createMenus({
     state, titleOf, keyOf, viewCommands: () => registry.available(context({ ...now(), selection: [] })).map((c) => c.id),
   });
-
-  /** [UI-74] ↑ ↓ (⇧ to extend) in the task list. */
-  function moveSelection(delta: number, extend: boolean) {
-    const next = moveCursor(navigable.value, state.activeId, delta);
-    if (next !== null) selectNow(next, extend ? 'extend' : 'replace');
-  }
 
   async function setExpanded(key: string | null, expanded: boolean) {
     if (!key) return;
@@ -591,18 +545,6 @@ export async function createAppStore(o: AppOptions) {
     }, 'Leave the editor'),
   };
 
-  async function selectView(id: string) {
-    if (listFirst(state.screen, undefined, 'control')) closeScreen(); // [CMD-51]
-    state.quick = null; // [UI-59] leaving the view clears the quick filter
-    state.viewId = id;
-    state.selection = [];
-    state.activeId = null;
-    state.anchor = null;
-    countdowns.stopAll(); // [UI-17] leaving the view ends every countdown
-    void o.localState.set('lastView', id);
-    await loadOutline();
-  }
-
   /** [UI-66] A tag's tasks: All tasks quick-filtered to the tag, or the open view when All tasks is gone. */
   async function showTag(tag: string) {
     const s = schema.value;
@@ -634,13 +576,6 @@ export async function createAppStore(o: AppOptions) {
     state.picker = { kind, target, ...(how.key ? { key: how.key } : {}), ...(how.command ? { command: how.command } : {}) };
   }
 
-
-  /** The one task the selection holds (the detail pane's), if it is one. */
-  const oneTask = (ids: readonly string[]) => (ids.length === 1 ? state.rows.get(ids[0] as string) : undefined);
-  const detailTask = computed(() => oneTask(state.selection));
-  /** The loaded rows of these tasks (one or several). */
-  const rowsOf = (ids: readonly string[]) => ids.flatMap((id) => { const r = state.rows.get(id); return r ? [r] : []; });
-  const selectedRows = computed(() => rowsOf(state.selection));
   /** [CMD-25] Items every one of these tasks has (tags, multi-select options): shown checked. */
   const sharedValues = (rows: TaskRow[], valuesOf: (r: TaskRow) => readonly string[]) => {
     const [first, ...rest] = rows;
@@ -922,7 +857,7 @@ export async function createAppStore(o: AppOptions) {
     state, registry, platform: o.platform, schema: () => schema.value, view: () => view.value, listRows: () => listRows.value,
     navigable: () => navigable.value, rowData: () => rowData.value, select, dropTargets,
     run: (id, args, ids) => run(id, args, on(ids)), // ADR 055: on the dragged tasks
-    selectTasks: (ids) => post(() => (state.selection = ids), 'Select'),
+    selectTasks,
   };
   const dragView = computed(() => drawDrag(drag));
 
@@ -1206,7 +1141,7 @@ export async function createAppStore(o: AppOptions) {
   await refresh();
   return {
     state: readonly(state), core, schema, view, listRows, rowData, sidebar, header, detail, registry, undo, run, on, runKey, takesKey: (keys: string) => takesKeyOn(registry, state.screen, keys, () => context(now())), idle, loadRows, select, openRow,
-    selectView, saveRowEdit, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews: settings.settingsViews, weekStart: weekStartNow, viewActions: settings.viewActions, tagActions, quick, countText, bulk, entry, entryRow, quickEntry, onPick, runControl, isEditing, focusMoved: syncLingerTimers, toastHold: toasts.hold, platform: o.platform,
+    saveRowEdit, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews: settings.settingsViews, weekStart: weekStartNow, viewActions: settings.viewActions, tagActions, quick, countText, bulk, entry, entryRow, quickEntry, onPick, runControl, isEditing, focusMoved: syncLingerTimers, toastHold: toasts.hold, platform: o.platform,
     // R-19: `state` is read-only outside the store; UI state changes through these and commands. The editors' own objects (core's types) come apart from it.
     cursorShown: (on: boolean) => void (state.showCursor = on), endRename: () => void (state.editingId = null), closePicker: () => void (state.picker = null), editorSession: computed(() => state.editor?.session), editOwn: computed(() => state.editOwn), justShifted, answerAsk, viewNotice, openViewEditor, editorChange, openFromSidebar, editorLeave, saveView, closeScreen, openSettings: settings.open, openTrash, openHelp, trashRows, trashCommands, trashActions, settingsActions: settings.actions,
     themePreference: computed(() => o.theme.preference), // [UI-22] read from its host, never copied (R-11)
