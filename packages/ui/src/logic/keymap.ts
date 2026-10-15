@@ -52,7 +52,7 @@ export const isTextField = (el: { tagName: string; isContentEditable?: boolean }
  * quick-entry text (its completion list and tints, [CMD-43], [UI-70]), inside the row editor or the
  * entry row; `field` is any other field that owns keys (the quick filter, the view editor's form).
  */
-export const KEY_LAYERS = ['drag', 'dialog', 'question', 'picker', 'entry-field', 'row-editor', 'entry', 'field', 'screen'] as const;
+const KEY_LAYERS = ['drag', 'dialog', 'question', 'picker', 'entry-field', 'row-editor', 'entry', 'field', 'screen'] as const;
 export type KeyLayer = (typeof KEY_LAYERS)[number];
 
 export interface KeyScope {
@@ -99,7 +99,7 @@ export const firstOf = (...runs: DeclaredKeys[]): DeclaredKeys =>
 export const chooseKeys = (pick: () => DeclaredKeys): DeclaredKeys => declaredRun((keys) => pick()(keys));
 
 /** What became of a press: a scope ran it, a modal scope kept it for its own control, or no scope has it. */
-export type KeyOutcome = 'ran' | 'kept' | 'none';
+type KeyOutcome = 'ran' | 'kept' | 'none';
 
 export interface KeyScopes {
   /** Puts a scope on the stack; the function returned takes it off. */

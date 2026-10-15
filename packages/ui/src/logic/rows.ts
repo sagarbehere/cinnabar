@@ -31,7 +31,7 @@ export interface RowOptions {
  * A row's key: the task id, or in a date group `<task id>@<group value>`, since a parent can
  * appear in several groups ([FILT-14]).
  */
-export const rowKey = (id: string, group?: string) => (group === undefined ? id : `${id}@${group}`);
+const rowKey = (id: string, group?: string) => (group === undefined ? id : `${id}@${group}`);
 /** The task a row key stands for. */
 export const taskOfKey = (key: string): string => key.split('@')[0] as string;
 /** The DOM id of a row, for aria-activedescendant. */

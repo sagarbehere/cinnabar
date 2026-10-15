@@ -1050,6 +1050,7 @@ Severity: **structural** = will spread or block Phase 4; **debt**; **minor**.
 - **Tests:**
   - a story-coverage test (every `components/*.vue` is used by a story);
   - drop `--passWithNoTests`.
+- **Status:** done, 2026-10-15 (ADR 116, the owner's choices for decisions 3–4). Nine items were already gone when re-checked (ADR 116's context); the rest: the dead code removed and the docs corrected with dated notes and back-links (`960e2aa`, `5358114`); [UI-28] reads "drawn in a story, its own or a parent's", held by `tests/integration/stories.test.ts` (`componentsNoStoryDraws` in `scripts/test-impact/strict-snapshots.ts`, `8a78a89`); ui's barrels list only what the app imports, and knip's `includeEntryExports` is on for `packages/ui`, counted by `arch:check` (this commit). Core, filter and storage still hide unused exports behind their barrels: a proposal to the owner (`docs/progress.md`).
 
 ### Category 5: spec, ADR and code agreement
 

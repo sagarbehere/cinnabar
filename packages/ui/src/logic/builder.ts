@@ -23,7 +23,7 @@ export interface BuilderGroup {
   mode: 'all' | 'any';
   items: (BuilderCondition | BuilderCustom)[];
 }
-export type BuilderItem = BuilderCondition | BuilderCustom | BuilderGroup;
+type BuilderItem = BuilderCondition | BuilderCustom | BuilderGroup;
 export interface BuilderModel {
   mode: 'all' | 'any';
   items: BuilderItem[];
@@ -69,7 +69,7 @@ const needsNoValue = (op: Op) => op === 'is_empty' || op === 'not_empty';
 const quoteIfNeeded = (v: string) => (/^".*"$/.test(v) || !/[\s&|!()[\],#]/.test(v) ? v : `"${v.replace(/"/g, '\\"')}"`);
 
 /** A condition's value as the Builder shows it. */
-export function valueText(c: Condition, ctx: SchemaContext): string {
+function valueText(c: Condition, ctx: SchemaContext): string {
   if (needsNoValue(c.op)) return '';
   const f = findField(ctx, c.field);
   if (!f) return '';

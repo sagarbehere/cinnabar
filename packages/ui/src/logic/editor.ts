@@ -48,7 +48,7 @@ export function groupingOfOption(value: string): GroupBy {
 const REL_TEXT = /^today([+-])(\d+)d$/;
 
 /** A stored rule value as the editor shows it. */
-export function ruleValueText(ctx: SchemaContext, r: DropRule): string {
+function ruleValueText(ctx: SchemaContext, r: DropRule): string {
   const v = r.value;
   if (v === undefined) return '';
   if (typeof v === 'object') return typeof v.rel === 'string' ? v.rel : `today${v.rel.offsetDays < 0 ? '-' : '+'}${Math.abs(v.rel.offsetDays)}d`;

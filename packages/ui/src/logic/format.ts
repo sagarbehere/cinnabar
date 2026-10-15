@@ -60,7 +60,7 @@ export function formatDue(date: string, today: string): string {
   return `Due ${formatShortDate(date, today)}`;
 }
 
-export type ChipKind = 'overdue' | 'open' | 'tag' | 'prop' | 'due' | 'deadline';
+type ChipKind = 'overdue' | 'open' | 'tag' | 'prop' | 'due' | 'deadline';
 export interface Chip {
   kind: ChipKind;
   text: string;

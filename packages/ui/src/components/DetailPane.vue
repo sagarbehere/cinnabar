@@ -14,7 +14,7 @@ import InheritedFrom from './InheritedFrom.vue';
 import Pane from './Pane.vue';
 import PropertyEditor, { type PropertyField } from './PropertyEditor.vue';
 
-export interface DetailTask {
+interface DetailTask {
   id: string;
   title: string;
   notes: string | null;

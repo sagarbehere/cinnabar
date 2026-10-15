@@ -6,7 +6,7 @@ import { formatDayDate } from './format';
 const capitalised = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** One part of the summary line: "Do Thu 1 Oct", "#calls", "“May” kept as text". */
-export interface SummaryPart {
+interface SummaryPart {
   label?: string;
   value: string;
   kind: 'field' | 'tag' | 'kept';

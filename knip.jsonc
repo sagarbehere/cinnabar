@@ -17,8 +17,12 @@
       ]
     },
     "packages/ui": {
+      // ADR 116: the barrels (package.json's exports, entries by themselves) are not a public surface;
+      // an export nothing imports is counted, there as anywhere.
+      "includeEntryExports": true,
+      // Histoire loads these by name: the config's default, and the setup file's `setupVue3`.
+      "ignoreIssues": { "histoire.config.ts": ["exports"], "src/stories/setup.ts": ["exports"] },
       "entry": [
-        "src/index.ts",
         "src/stories/**/*.story.vue",
         "histoire.config.ts",
         "src/**/*.test.ts",

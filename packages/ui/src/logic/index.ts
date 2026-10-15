@@ -1,22 +1,22 @@
 // ui's presentation logic, without its components (ADR 112): what code that runs in Vitest takes from
 // ui (the app's state, `store.ts`). No `.vue` file is reachable from here; `../index.ts` re-exports it
-// beside the components.
-export * from './fields';
-export * from './format';
-export * from './rows';
-export * from './list-cursor';
-export * from './theme';
-export * from './key-hints';
-export * from './keymap';
-export * from './menu';
-export * from './icons';
-export * from './screens';
+// beside the components. It lists only what the app imports (ADR 116): code inside ui imports the
+// module itself, and knip (`includeEntryExports`) counts a name here that nothing uses.
+export { CALLOUT_OFFSET, draggedSubtree, GHOST_OFFSET, listDropAt, type ListDrop } from './drag';
+export { changeRow, type RuleRow } from './editor';
+export { typedValueItems } from './fields';
+export { formatAgo, formatDayDate, formatDeletedAt, formatHeaderDate, formatPaneDate, formatShortDate, rowChips, viewSummary } from './format';
+export type { IconName } from './icons';
+export { DANGER_OF, KEY_OF, RUN_COMMAND, type ControlRun, type RunCommand } from './key-hints';
+export { bindKeys, createKeyScopes, holdScope, holdWhileShown, isTextField, keepsKeys, KEY_SCOPES, keyString, registryKeys } from './keymap';
+export { extendRange, followRows, listCursor, moveCursor, reconcile } from './list-cursor';
+export type { MenuItem } from './menu';
 export type { PickerItem } from './picker';
+export { rowOwn, type RowOwn } from './quick-entry';
+export { buildRows, taskOfKey, type ListRow, type RowData } from './rows';
+export type { EditableProperty, HelpPageKey, PropertyUsageInfo, SettingsSection, SettingsView, SettingsViewGroup, TypePreview } from './screens';
+export { tagPickerItems } from './tags';
+export { browserThemeHost, startTheme, THEME_CHOICES, type ThemePreference } from './theme';
+export { CLICK_GUARD_MS, createTodayTick, DOWNLOAD_URL_MS, LINGER_MS, PREVIEW_DEBOUNCE_MS, QUEUE_WATCHDOG_MS, SAME_SPOT_PX, timerNow, windowTimers } from './timing';
+export { createToasts, type ToastState } from './toast';
 export { createViewEditor, previewItems, type EditorTab, type PreviewRow, type RuleCheck, type ViewDraft, type ViewEditorSession } from './view-editor';
-export * from './builder';
-export * from './editor';
-export * from './drag';
-export * from './timing';
-export * from './toast';
-export * from './tags';
-export * from './quick-entry';

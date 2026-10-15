@@ -9,7 +9,7 @@ import type { IconName } from '../logic/icons';
 import Icon from './Icon.vue';
 import SidebarLink from './SidebarLink.vue';
 
-export interface SidebarView {
+interface SidebarView {
   id: string;
   name: string;
   icon: IconName;
@@ -23,14 +23,14 @@ export interface SidebarView {
   /** [UI-61] Its Mod+1…9 key, if it has one. */
   keys?: string | undefined;
 }
-export interface SidebarGroup {
+interface SidebarGroup {
   id: string;
   name: string;
   views: SidebarView[];
 }
 
 /** [UI-19] While a task is dragged: which views take it, and the one under the pointer. */
-export interface SidebarDrop {
+interface SidebarDrop {
   targets: Readonly<Record<string, boolean>>;
   overId: string | null;
 }
