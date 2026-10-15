@@ -113,7 +113,9 @@
 | [109](109-tailwind-out-its-reset-kept.md) | Tailwind out, its reset kept as our own (R-32, Q19, Q20) | accepted |
 | [110](110-visual-update-compares-changed-stories-strictly.md) | `npm run visual -- --update` compares a changed component's stories strictly | accepted |
 | [111](111-type-scale-radii-shadows.md) | One type scale, a few radii, named shadows (R-32's rest) | accepted |
-| [112](112-app-state-in-modules.md) | The app's state in modules, each tested in Vitest (R-30) | accepted |
+| [112](112-app-state-in-modules.md) | The app's state in modules, each tested in Vitest (R-30) | accepted; amended by ADR 113 (unit 4's status typing) |
+| [113](113-one-reading-of-status.md) | One reading of a task's status, typed, with a repair (R-07's last part) | accepted |
+| [114](114-no-test-tools-beside-a-full-run.md) | The agent's hook refuses test tools while a full run goes | accepted |
 
 ## Rules
 

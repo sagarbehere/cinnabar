@@ -77,6 +77,10 @@ function readLock(): LockFile | null {
   }
 }
 
+/** The running full run that holds the lock now, or null (the agent's hook asks it, ADR 114). */
+export const runningFullRun = (o: { read?: () => LockFile | null; alive?: (pid: number) => boolean } = {}): FullRunLock | null =>
+  holder((o.read ?? readLock)(), o.alive ?? processAlive);
+
 /**
  * Waits while a full run holds the lock, saying once what it waits for. A full run doesn't wait for
  * itself, nor do the steps it starts (`exempt`: the pid in their environment, ADR 085).

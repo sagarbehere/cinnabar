@@ -34,6 +34,21 @@ export function refusal(command) {
   return null;
 }
 
+/**
+ * ADR 114: whether a shell command starts a test or check tool directly (not through `npm run`, whose
+ * scripts wait for a full run themselves, ADR 085): at a command's position, after any environment
+ * assignments; quoted text and heredocs don't count.
+ */
+export function startsTestTool(command) {
+  return /(?:^|[;&|(])\s*(?:\w+=\S*\s+)*(?:npx|tsc|tsc6|vitest|playwright)(?=\s|$)/.test(unquoted(command));
+}
+
+/** ADR 114: why a command is refused while `run` (the full run holding the lock, or null) goes. */
+export function fullRunRefusal(command, run) {
+  if (!run || !startsTestTool(command)) return null;
+  return `the full run of ${run.commit.slice(0, 7)} (started ${run.startedAt.slice(11, 16)}) is going, and nothing may run tests or checks beside it (ADR 065, ADR 114); only read and edit until its notification`;
+}
+
 /** Why an edit to this file is refused, or null. */
 export function fileRefusal(path) {
   return path && BASELINE.test(path) ? 'the architecture baseline changes only through npm run arch:ratchet' : null;

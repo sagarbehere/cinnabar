@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fileRefusal, refusal } from './guard.mjs';
+import { fileRefusal, fullRunRefusal, refusal, startsTestTool } from './guard.mjs';
 
 const NO_VERIFY = ['--no', 'verify'].join('-');
 const BASELINE = ['scripts/arch', 'baseline.json'].join('/');
@@ -46,6 +46,25 @@ describe('the agent guard (ADR 046)', () => {
       'ls -n',
     ]) {
       expect(refusal(c), c).toBeNull();
+    }
+  });
+});
+
+describe('test tools beside a full run (ADR 114)', () => {
+  const run = { commit: '8d2313bc98f5a639', startedAt: '2026-10-15T10:07:00.000Z' };
+
+  it('refuses npx, tsc, vitest and playwright started directly while a full run goes', () => {
+    for (const c of ['npx tsc -p apps/app --noEmit', 'cd /repo && npx vitest run x', 'tsc --noEmit', 'TZ=UTC vitest run', 'npx playwright test', 'echo a; tsc6 -p x', 'cat a | npx vitest', 'x=$(npx tsc)']) {
+      expect(startsTestTool(c), c).toBe(true);
+      expect(fullRunRefusal(c, run), c).toMatch(/full run of 8d2313b \(started 10:07\)/);
+    }
+  });
+
+  it('lets them through with no full run, and lets through what only names a tool', () => {
+    expect(fullRunRefusal('npx tsc --noEmit', null)).toBeNull();
+    for (const c of ['npm run typecheck', 'npm run verify:fast', 'cat playwright.config.ts', 'grep -n vitest vitest.config.ts', 'pgrep -fl "vitest/dist/workers|playwright"', 'git commit -m "npx tsc ran"', 'ls node_modules/vitest']) {
+      expect(startsTestTool(c), c).toBe(false);
+      expect(fullRunRefusal(c, run), c).toBeNull();
     }
   });
 });

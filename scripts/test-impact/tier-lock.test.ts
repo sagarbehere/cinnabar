@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { acquireFullRunLock, FULL_RUN_PID_ENV, holder, lockState, releaseIfMine, waitForFullRun } from './tier-lock';
+import { acquireFullRunLock, FULL_RUN_PID_ENV, holder, lockState, releaseIfMine, runningFullRun, waitForFullRun } from './tier-lock';
 
 // ADR 065: the two test tiers don't run at the same time on one machine.
 
@@ -138,5 +138,13 @@ describe('taking the lock (ADR 065)', () => {
     utimesSync(file(), old, old);
     await acquireFullRunLock('abc1234def', { alive: () => true, sleep: fakeSleep().sleep });
     expect(mine()).toBe(process.pid);
+  });
+});
+
+describe('the agent’s hook asks for the running full run (ADR 114)', () => {
+  it('names the run holding the lock while its process lives, and none when it is gone or there is no lock', () => {
+    expect(runningFullRun({ read: () => read(lock(42)), alive: () => true })?.commit).toBe('abc1234def');
+    expect(runningFullRun({ read: () => read(lock(42)), alive: () => false })).toBeNull();
+    expect(runningFullRun({ read: () => null, alive: () => true })).toBeNull();
   });
 });
