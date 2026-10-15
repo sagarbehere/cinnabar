@@ -3,7 +3,7 @@
 // buttons run. The refresh reloads what it shows while it's open (ADR 057, R-11). The selection is the
 // property's id (§4 rule 5), so a rename, here or on another device, keeps it.
 import { allProperties, newPropertyNames, previewTypeChange, propertyUsage, type PropertyDef, type Schema } from '@cinnabar/core';
-import type { PropertyUsageInfo, TypePreview } from '@cinnabar/ui';
+import type { PropertyUsageInfo, TypePreview } from '@cinnabar/ui/logic';
 import type { SectionDeps } from './runner';
 
 interface PropertySettingsState {

@@ -9,9 +9,9 @@ import { bindKeys, useFieldKeys } from '../logic/keymap';
 import { THEME_CHOICES } from '../logic/theme';
 import Icon from './Icon.vue';
 import TagSettings, { type SettingsTag } from './TagSettings.vue';
-import ViewSettings, { type SettingsViewGroup } from './ViewSettings.vue';
+import ViewSettings from './ViewSettings.vue';
+import type { SettingsSection, SettingsViewGroup } from '../logic/screens';
 
-export type SettingsSection = 'general' | 'views' | 'properties' | 'tags' | 'data';
 const SECTIONS: [SettingsSection, string][] = [['general', 'General'], ['views', 'Views'], ['properties', 'Properties'], ['tags', 'Tags'], ['data', 'Data']];
 
 /** The two ways to import, each with a button that opens a file chooser. */

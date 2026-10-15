@@ -1,0 +1,101 @@
+// The app's shared state (ADR 112): one reactive object, made once by the store and passed to each state
+// module. Outside the store it is read-only (R-19): components change it through store actions and commands.
+import type { EntryPlace, OutlineItem, TagUsage, TrashItem, View } from '@cinnabar/core';
+import type { DateField, Filter, TaskRow } from '@cinnabar/filter';
+import type {
+  HelpPageKey, PreviewRow, PropertyUsageInfo, RowOwn, RuleCheck, SettingsSection, ToastState, TypePreview, ViewEditorSession,
+} from '@cinnabar/ui/logic';
+import { reactive, type Raw } from 'vue';
+import type { DragState } from '../drag';
+import type { Linger } from '../linger';
+import type { LeaveTo, Screen } from '../screen-keys';
+import type { Target } from '../target';
+
+export type PickerKind =
+  | 'palette' | DateField | 'tags' | 'move' | 'property' | 'property-value'
+  | 'pin-group' | 'show-tag' | 'theme';
+
+/** What the state starts from: read by the store before it is made. */
+interface AppStateStart {
+  /** [DATA-13] The rows collapsed on this device. */
+  collapsed: readonly string[];
+  today: string;
+  /** [UI-22] This device's name. */
+  device: string;
+}
+
+export function createAppState(o: AppStateStart) {
+  return reactive({
+    views: [] as View[],
+    groups: [] as { id: string; name: string; order_key: string }[],
+    counts: {} as Record<string, number>,
+    viewId: '',
+    outline: [] as OutlineItem[],
+    /** [UI-10] For each task, the open tasks below it that the view matches. */
+    shownBelow: {} as Record<string, number>,
+    count: 0,
+    /** [UI-60] A help page in the right-hand pane (the detail pane's place), or null. */
+    helpPane: null as null | 'syntax',
+    /**
+     * [UI-59] The quick filter while it's open: the typed text, the filter it applies (the last one
+     * that parsed), and a note on how the text was read. Never stored or synced.
+     */
+    quick: null as null | { text: string; applied: Filter | null; note: string | null; why: string | null; focus: number },
+    rows: new Map<string, TaskRow>(),
+    selection: [] as string[],
+    anchor: null as string | null,
+    activeId: null as string | null,
+    editingId: null as string | null,
+    /** [UI-70] The edited task's own fields, read when the row editor opens (a refresh doesn't change them). */
+    editOwn: undefined as RowOwn | undefined,
+    /** [UI-31] Outline the keyboard cursor's row: after a key, not after a mouse click in the list. */
+    showCursor: true,
+    detailOpen: false,
+    /**
+     * An open picker, the target it was opened for (what is picked acts on that, ADR 055), and the
+     * command that opened it, which a pick runs (ADR 064); the palette runs the command picked.
+     */
+    picker: null as { kind: PickerKind; key?: string; target: Target; command?: string } | null,
+    pickerTasks: [] as { id: string; title: string }[],
+    pickerViews: [] as View[],
+    /** R-11 The one tag list (`tag-list.ts`). */
+    tags: [] as TagUsage[],
+    toast: null as ToastState | null,
+    collapsed: new Set<string>(o.collapsed),
+    lingering: new Map<string, Linger>(),
+    /**
+     * [CMD-27] [CMD-29] The entry row while creating tasks: the parent the new task goes under
+     * (null: top level) and where among its siblings (first, last, or right after one).
+     * `fallback` keeps it where it was drawn until the task it follows is in the list (or if it leaves).
+     */
+    entry: null as null | {
+      parent: string | null; place: EntryPlace; fallback: { key: string | null; depth: number } | null;
+      /** The task entered just before, on this level: what Tab nests under ([CMD-27]). */
+      previous?: string;
+    },
+    today: o.today,
+    screen: 'list' as Screen,
+    /** [UI-60] The Help screen's page. */
+    helpPage: 'creating' as HelpPageKey, // [UI-60] Help opens on the page last shown, Creating tasks at first
+    /** [UI-63] What the Trash holds (also the sidebar's badge, [UI-62]) and its selected row. */
+    trash: { items: [] as TrashItem[], selected: null as string | null },
+    editor: null as null | {
+      /** The draft and its state, made per opening (ADR 099); the store reads it, never copies it. */
+      viewId: string | null; session: Raw<ViewEditorSession>; preview: { count: number; rows: PreviewRow[] } | null;
+      check: RuleCheck | null; error: string | null; key: number; returnTo?: 'settings';
+      /** [UI-67] What waits for "Discard": a sidebar view, a key's screen or view, a footer icon's screen (ADR 102). */
+      leaving?: LeaveTo | null;
+    },
+    settings: {
+      section: 'general' as SettingsSection, selectedViewId: null as string | null, selectedProperty: null as string | null, usage: null as PropertyUsageInfo | null,
+      preview: null as TypePreview | null, keyError: null as string | null, keyConfirm: null as { key: string; newKey: string; text: string } | null,
+      /** [UI-65] Settings → Tags (its list is `state.tags`): the selected tag, the views that mention it, a rename error. */
+      selectedTag: null as string | null, tagViews: [] as string[], tagError: null as string | null,
+      /** [UI-22] [CMD-48] This device's name, why a typed one wasn't kept, and a request to focus its field (rises with each; 0 for none). */
+      device: o.device, deviceError: null as string | null, deviceFocus: 0,
+    },
+    /** [TREE-11] The question "Complete … and its N open subtasks?", while it's open. */
+    ask: null as null | { message: string; only: string; target: Target },
+    drag: null as null | DragState,
+  });
+}

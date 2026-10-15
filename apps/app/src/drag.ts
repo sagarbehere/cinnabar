@@ -1,7 +1,7 @@
 // Dragging tasks ([UI-18], [UI-19]): onto other rows to move them, onto a sidebar view to make them
 // match it ([DROP-01]). The dragged tasks are pinned when the drag starts (ADR 055).
 import { ESCAPE, formatKeys, type CommandRegistry, type Schema, type View } from '@cinnabar/core';
-import { draggedSubtree, GHOST_OFFSET, listDropAt, taskOfKey, type ListDrop, type ListRow, type RowData } from '@cinnabar/ui';
+import { draggedSubtree, GHOST_OFFSET, listDropAt, taskOfKey, type ListDrop, type ListRow, type RowData } from '@cinnabar/ui/logic';
 
 export interface DragState {
   ids: string[];

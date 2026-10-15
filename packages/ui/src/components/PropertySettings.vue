@@ -11,36 +11,8 @@ import SettingsBox from './SettingsBox.vue';
 import SettingsList from './SettingsList.vue';
 import SettingsPanel from './SettingsPanel.vue';
 import Switch from './Switch.vue';
+import type { EditableProperty, PropertyUsageInfo, TypePreview } from '../logic/screens';
 
-export interface EditableProperty {
-  id: string;
-  key: string;
-  name: string;
-  type: string;
-  options: { id: string; label: string; color?: string }[];
-  show_as_chip: boolean;
-  /** [PROP-13] What "Show as a chip by default" does, naming the views that choose their own (core's `chipDefaultNote`). */
-  chipNote: string;
-  inherited: boolean;
-  /** [PROP-23] Whether `P` sets this property (core's `propertyForP`). */
-  setWithP: boolean;
-  /** [PROP-22] Set when the key breaks [DATA-26]: why, and that a rename fixes it. */
-  problem?: string;
-}
-export interface PropertyUsageInfo {
-  tasks: number;
-  views: readonly string[];
-  /** Tasks per option id. */
-  optionCounts: Record<string, number>;
-}
-export interface TypePreview {
-  type: string;
-  values: number;
-  failures: number;
-  safe: boolean;
-  /** [PROP-08] Views whose raw SQL reads the key, when the stored form changes. */
-  rawSql: string | null;
-}
 
 // [PROP-04] Key, type and deletion are locked; [PROP-17] inheritance is the user's choice where it means something.
 const BUILTIN = builtinPropertyRows();

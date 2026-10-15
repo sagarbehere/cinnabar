@@ -7,10 +7,11 @@ import { BANNER_TEXT, deviceLabel, DRAG_KEYS, FATAL_TEXT, FILTER_HELP, FILTER_HE
 import { FAULT_LOG } from './fault-log';
 import type { StorageFault } from '@cinnabar/storage/adapter';
 import { nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue';
-import { devClock, devSeed, devTimings, exposeFaultHook, exposeTestReads } from './dev';
+import { devClock, devSeed, devTimings, exposeFaultHook, exposeQueueHold, exposeTestReads } from './dev';
 import { afterFault, NO_PROBLEMS, type Problems } from './errors';
 import { openStorage } from './storage';
 import { createAppStore, type AppStore } from './store';
+import { watchToday } from './today';
 
 const store = shallowRef<AppStore | null>(null);
 /** [UI-73] No database to use, or a storage error while running (ADR 052). */
@@ -75,7 +76,11 @@ onMounted(async () => {
     await devSeed(opened.adapter);
     const theme = await startTheme(browserThemeHost(document, window), opened.localState);
     const device = await deviceLabel(opened.localState, platformName(navigator.userAgent, navigator.maxTouchPoints)); // [DATA-09] ADR 091
-    store.value = await createAppStore({ storage: opened.adapter, localState: opened.localState, newAccount: opened.created, clock: devClock(), device, platform, theme, download, onFault, textFocused: () => isTextField(document.activeElement), timings: devTimings() });
+    const clock = devClock();
+    store.value = await createAppStore({
+      storage: opened.adapter, localState: opened.localState, newAccount: opened.created, clock, device, platform, theme, download, onFault,
+      textFocused: () => isTextField(document.activeElement), timings: devTimings(), watchDay: (newDay) => watchToday(clock, newDay), exposeQueue: exposeQueueHold,
+    });
     opened.keep(); // ADR 083: the account is set up (seeded if new), so this device keeps it
     if (import.meta.env.DEV) (window as unknown as { __cinnabar: AppStore }).__cinnabar = store.value;
     exposeTestReads(store.value.core);

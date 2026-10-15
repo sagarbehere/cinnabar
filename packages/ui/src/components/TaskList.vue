@@ -3,8 +3,7 @@
 // points aria-activedescendant at the active row; keys are handled by the command registry.
 import { useVirtualizer } from '@tanstack/vue-virtual';
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
-import type { Chip as ChipData } from '../logic/format';
-import { domIdOfKey, taskOfKey, type ListRow } from '../logic/rows';
+import { domIdOfKey, taskOfKey, type ListRow, type RowData } from '../logic/rows';
 import { DOUBLE_CLICK_MS, DRAG_START_PX, LINGER_MS } from '../logic/timing';
 import { useKeyText } from '../logic/key-hints';
 import { bindKeys, everyKey, useFieldKeys } from '../logic/keymap';
@@ -14,12 +13,6 @@ import { ENTRY_ROW_KEYS, type QuickEntry, type QuickValues, type RowEdit } from 
 import ContextMenu from './ContextMenu.vue';
 import EntryField from './EntryField.vue';
 import TaskRow from './TaskRow.vue';
-
-export interface RowData {
-  title: string;
-  status: string;
-  chips: readonly ChipData[];
-}
 
 const keyText = useKeyText(); // [UI-52] the entry row's hint, its keys as this platform shows them
 const props = defineProps<{

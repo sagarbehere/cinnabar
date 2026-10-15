@@ -2,15 +2,7 @@
 // that command here, on the control's row if it has one, so a tooltip's command is always the click's.
 // [CMD-33] The list checkbox asks for the guard: a click at the same spot as the last one, right after
 // a row left the list, is the row below sliding under a pointer that didn't move, and is ignored.
-
-/** The click's options, as ui's `ControlRun` (a module with unit tests doesn't import `@cinnabar/ui`). */
-interface ControlRun {
-  args?: unknown;
-  row?: string;
-  /** ADR 104: the view it acts on (Settings → Views), as if that view were open. */
-  view?: string;
-  guardAt?: { x: number; y: number };
-}
+import type { ControlRun } from '@cinnabar/ui/logic';
 
 export function controlRunner<T>(o: {
   /** Runs the command; on what is selected, without a target. */

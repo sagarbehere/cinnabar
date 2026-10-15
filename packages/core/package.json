@@ -7,7 +7,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./app-info": "./src/app-info.ts",
-    "./seed": "./src/seed/index.ts"
+    "./seed": "./src/seed/index.ts",
+    "./testing": "./src/testing.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

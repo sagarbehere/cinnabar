@@ -2,7 +2,7 @@
 // honouring collapsed subtrees.
 import type { GroupBy, OutlineItem } from '@cinnabar/core';
 import { isIsoDate } from '@cinnabar/filter';
-import { formatDayDate } from './format';
+import { formatDayDate, type Chip } from './format';
 
 export type ListRow =
   | { kind: 'heading'; key: string; title: string; taskId?: string }
@@ -11,6 +11,13 @@ export type ListRow =
     /** [FILT-15] Flat mode: the parent's title, for the "↳" hint. */
     parentTitle?: string;
   };
+
+/** What the list shows of a loaded task row. */
+export interface RowData {
+  title: string;
+  status: string;
+  chips: readonly Chip[];
+}
 
 export interface RowOptions {
   groupBy: GroupBy;

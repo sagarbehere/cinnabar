@@ -9,29 +9,14 @@ import { discardChangesQuestion, ruleActionLabel, ruleActions, ruleFields, taskC
 import { compileFilter, findField, formatFilter, isSql, type CompileContext, type Op, type SchemaContext } from '@cinnabar/filter';
 import { computed, nextTick, onMounted, ref } from 'vue';
 import { opLabel, opsFor, type BuilderCondition, type BuilderCustom } from '../logic/builder';
-import { fieldLabel, filterFields, groupOption, groupOptions, sortableFields, sqlText, type RuleRow } from '../logic/editor';
-import type { ViewEditorSession } from '../logic/view-editor';
+import { fieldLabel, filterFields, groupOption, groupOptions, sortableFields, sqlText } from '../logic/editor';
+import type { PreviewRow, RuleCheck, ViewEditorSession } from '../logic/view-editor';
 import ChipChooser from './ChipChooser.vue';
 import ConfirmDialog, { type ConfirmChoice } from './ConfirmDialog.vue';
 import Icon from './Icon.vue';
 import Switch from './Switch.vue';
 
 export type { ViewDraft } from '../logic/view-editor';
-export interface PreviewRow {
-  id: string;
-  title: string;
-  depth: number;
-  /** A context ancestor, shown dimmed, not a match ([UI-43]). */
-  context: boolean;
-  meta: string;
-}
-export interface RuleCheck {
-  /** The inverter's changes for a new task, minus fields your rules handle. Null: none possible. */
-  inferred: readonly RuleRow[] | null;
-  /** A new task already matches: nothing needs changing. */
-  alreadyMatches: boolean;
-  problems: readonly string[];
-}
 
 const props = defineProps<{
   mode: 'edit' | 'new';

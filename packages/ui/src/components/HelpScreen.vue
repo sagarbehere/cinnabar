@@ -2,8 +2,8 @@
 // [UI-60] Help (ADR 033): read-only pages behind vertical tabs, laid out like Settings.
 import { useKeyHint } from '../logic/key-hints';
 import Icon from './Icon.vue';
+import type { HelpPageKey } from '../logic/screens';
 
-export type HelpPageKey = 'creating' | 'syntax' | 'keys';
 // [UI-71] Creating tasks first: it's what a new user needs first (ADR 041).
 const PAGES: [HelpPageKey, string][] = [['creating', 'Creating tasks'], ['syntax', 'Filter syntax'], ['keys', 'Keyboard shortcuts']];
 

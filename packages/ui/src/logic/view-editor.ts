@@ -26,6 +26,24 @@ export interface ViewDraft {
   pinned: boolean;
 }
 export type EditorTab = 'builder' | 'text';
+
+/** [UI-21] A row of the live preview. */
+export interface PreviewRow {
+  id: string;
+  title: string;
+  depth: number;
+  /** A context ancestor, shown dimmed, not a match ([UI-43]). */
+  context: boolean;
+  meta: string;
+}
+/** [DROP-08] The drop rules' check, as the editor shows it. */
+export interface RuleCheck {
+  /** The inverter's changes for a new task, minus fields your rules handle. Null: none possible. */
+  inferred: readonly RuleRow[] | null;
+  /** A new task already matches: nothing needs changing. */
+  alreadyMatches: boolean;
+  problems: readonly string[];
+}
 type SortField = { field: string; dir: 'asc' | 'desc' };
 
 /** Drafts are plain JSON; copying through JSON also unwraps reactive proxies. */

@@ -2,7 +2,8 @@
 // [UI-04] View title in the display serif at 38px, a date subtitle, the filter pill, the quick filter ([UI-59]) and view options.
 import CommandButton from './CommandButton.vue';
 import FilterPill from './FilterPill.vue';
-import Icon, { type IconName } from './Icon.vue';
+import type { IconName } from '../logic/icons';
+import Icon from './Icon.vue';
 
 defineProps<{
   title: string; icon: IconName; tone?: string | undefined; filled?: boolean | undefined; subtitle: string; filterSummary: string;

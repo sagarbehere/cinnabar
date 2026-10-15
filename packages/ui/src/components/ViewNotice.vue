@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // [VIEW-17] A notice above the list: the task this view follows is done, in the Trash or deleted
 // forever, with what can be done about it (each action is a command, ADR 044).
-import Icon, { type IconName } from './Icon.vue';
+import type { IconName } from '../logic/icons';
+import Icon from './Icon.vue';
 
 defineProps<{ message: string; icon: IconName; actions: readonly { id: string; label: string }[] }>();
 defineEmits<{ action: [id: string] }>();

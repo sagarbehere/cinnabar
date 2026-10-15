@@ -1,0 +1,57 @@
+// The shapes the Settings and Help screens are drawn from: the app builds them, the components bind them.
+
+/** [UI-64] Settings' sections, in their tabs' order. */
+export type SettingsSection = 'general' | 'views' | 'properties' | 'tags' | 'data';
+
+/** [UI-60] Help's pages. */
+export type HelpPageKey = 'creating' | 'syntax' | 'keys';
+
+/** [UI-58] One view in Settings → Views' list. */
+export interface SettingsView {
+  id: string;
+  name: string;
+  /** The filter as the header's pill shows it. */
+  summary: string;
+  builtin: boolean;
+  pinned: boolean;
+  /** Where it sits in the sidebar: "in the “Projects” group", or its jump key as shown (Mod+2). */
+  where?: string | undefined;
+}
+/** Each sidebar group of your views, then the built-in ones. */
+export interface SettingsViewGroup {
+  name: string;
+  /** The built-in views' group. */
+  builtin?: boolean | undefined;
+  views: SettingsView[];
+}
+
+/** [PROP-03] A property in Settings → Properties. */
+export interface EditableProperty {
+  id: string;
+  key: string;
+  name: string;
+  type: string;
+  options: { id: string; label: string; color?: string }[];
+  show_as_chip: boolean;
+  /** [PROP-13] What "Show as a chip by default" does, naming the views that choose their own (core's `chipDefaultNote`). */
+  chipNote: string;
+  inherited: boolean;
+  /** [PROP-23] Whether `P` sets this property (core's `propertyForP`). */
+  setWithP: boolean;
+  /** [PROP-22] Set when the key breaks [DATA-26]: why, and that a rename fixes it. */
+  problem?: string;
+}
+export interface PropertyUsageInfo {
+  tasks: number;
+  views: readonly string[];
+  /** Tasks per option id. */
+  optionCounts: Record<string, number>;
+}
+export interface TypePreview {
+  type: string;
+  values: number;
+  failures: number;
+  safe: boolean;
+  /** [PROP-08] Views whose raw SQL reads the key, when the stored form changes. */
+  rawSql: string | null;
+}

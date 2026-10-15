@@ -8,25 +8,8 @@ import SettingsBox from './SettingsBox.vue';
 import SettingsList from './SettingsList.vue';
 import SettingsPanel from './SettingsPanel.vue';
 import Switch from './Switch.vue';
+import type { SettingsViewGroup } from '../logic/screens';
 
-/** One view in the list. */
-export interface SettingsView {
-  id: string;
-  name: string;
-  /** The filter as the header's pill shows it. */
-  summary: string;
-  builtin: boolean;
-  pinned: boolean;
-  /** Where it sits in the sidebar: "in the “Projects” group", or its jump key as shown (Mod+2). */
-  where?: string | undefined;
-}
-/** Each sidebar group of your views, then the built-in ones. */
-export interface SettingsViewGroup {
-  name: string;
-  /** The built-in views' group. */
-  builtin?: boolean | undefined;
-  views: SettingsView[];
-}
 
 const props = defineProps<{ views: SettingsViewGroup[]; selectedId: string | null }>();
 const emit = defineEmits<{

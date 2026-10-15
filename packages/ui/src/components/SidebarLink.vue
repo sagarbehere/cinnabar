@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { needsRepairText } from '@cinnabar/core';
 import { computed } from 'vue';
-import Icon, { type IconName } from './Icon.vue';
+import type { IconName } from '../logic/icons';
+import Icon from './Icon.vue';
 
 const props = defineProps<{
   name: string; icon: IconName; tone?: string | undefined; count?: number | undefined; active: boolean; filled?: boolean | undefined;

@@ -1,6 +1,6 @@
 // How a view looks in the sidebar and the header (R-12): its icon is the view's own (`view.icon`), and a
 // built-in view's tone, fill and whether the sidebar shows its count are presentation, kept here by key.
-import type { IconName } from '@cinnabar/ui';
+import type { IconName } from '@cinnabar/ui/logic';
 
 /** The icons a stored view may name: the built-in views' and "Pin as view"'s `project` ([VIEW-05]). */
 const VIEW_ICONS: readonly IconName[] = ['inbox', 'star', 'calendar', 'layers', 'archive', 'check', 'list', 'project', 'filter'];

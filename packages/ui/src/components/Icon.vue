@@ -3,6 +3,8 @@ import {
   Archive, Ban, Bot, Calendar, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CircleCheck, CircleDashed, CornerDownLeft,
   CircleHelp, Ellipsis, Flag, Funnel, GripVertical, Inbox, Layers, List, ListFilter, Plus, Search, Settings, SlidersHorizontal, Star, Trash2, X,
 } from '@lucide/vue';
+import type { Component } from 'vue';
+import type { IconName } from '../logic/icons';
 
 const ICONS = {
   inbox: Inbox, star: Star, calendar: Calendar, week: CalendarDays, layers: Layers, archive: Archive, check: CircleCheck,
@@ -10,8 +12,7 @@ const ICONS = {
   'chevron-left': ChevronLeft, 'chevron-right': ChevronRight, flag: Flag, tick: Check, more: Ellipsis, bot: Bot, close: X, enter: CornerDownLeft,
   project: CircleDashed, blocked: Ban, grip: GripVertical, settings: Settings, trash: Trash2, 'chevron-up': ChevronUp,
   list: List, 'list-filter': ListFilter, help: CircleHelp,
-} as const;
-export type IconName = keyof typeof ICONS;
+} as const satisfies Record<IconName, Component>;
 
 withDefaults(defineProps<{ name: IconName; size?: number; filled?: boolean; stroke?: number }>(), { size: 16, filled: false, stroke: 1.75 });
 </script>

@@ -2,7 +2,7 @@
 // typist's keys apply in order (bug pattern D). Only the store's entry points enqueue; code inside a
 // job calls the store's internal functions directly.
 import type { CoreContext } from '@cinnabar/core';
-import type { listCursor } from '@cinnabar/ui';
+import type { listCursor } from '@cinnabar/ui/logic';
 
 /** A job the watchdog released after `timeoutMs`: only storage can leave one hanging that long. */
 export class StuckJobError extends Error {
@@ -72,7 +72,7 @@ export interface SectionDeps {
   post: (job: () => unknown, name?: string) => void;
   run: (id: string, args?: unknown) => Promise<void>;
   runThen: (id: string, args: unknown, o: Omit<CommandJob, 'run' | 'problem'>) => Promise<void>;
-  /** ui's list cursor, injected (a module with unit tests doesn't import `@cinnabar/ui`). */
+  /** ui's list cursor, injected. */
   listCursor: typeof listCursor;
 }
 

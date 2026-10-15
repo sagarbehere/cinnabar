@@ -2,11 +2,11 @@
 // a command ([CMD-02]).
 import {
   allProperties, APP_DISPLAY_NAME, chipChoices, chipDefaultNote, formatValue, parseValue, viewChips,
-  blankTaskRow, builtinViewId, listTrash, type TrashItem, CoreError, createContext, createDefaultRegistry, displayOutline, dropPreview, dropRuleProblems, dropRuleSamples, startAccount, repairToast, type MaintenanceReport, matchingIds, newTaskRules, paletteTasks, viewCounts, entryPlacement, type EntryPlace, destinationsOf as taskDestinations, type Destination,
+  blankTaskRow, builtinViewId, listTrash, CoreError, createContext, createDefaultRegistry, displayOutline, dropPreview, dropRuleProblems, dropRuleSamples, startAccount, repairToast, type MaintenanceReport, matchingIds, newTaskRules, paletteTasks, viewCounts, entryPlacement, type EntryPlace, destinationsOf as taskDestinations, type Destination,
   addedToText, branchStatusText, deleteTasksTitle, destinationText, dropPreviewText, quickFilterNote, taskCountText, formatKeys, isDropTarget, toastFor, loadSchema, loadSidebarGroups, loadViews, maintenance, moveToTargets, queryTasks, readQuickFilter, shortcutSheet,
   UndoStack, viewBranch, viewNeedsRepair, viewProblems,
-  type TagUsage, type QuickValues, type RowEdit, localIsoDate, renameDevice, parseDateInput, ownValues, updatedByText, namesUnknownOption, propertyForP, NOTHING_LOADED,
-  type Clock, type CommandContext, type CommandEvent, type Outline, type OutlineItem, type Schema, type UiActions,
+  type QuickValues, type RowEdit, localIsoDate, renameDevice, parseDateInput, ownValues, updatedByText, namesUnknownOption, propertyForP, NOTHING_LOADED,
+  type Clock, type CommandContext, type CommandEvent, type Outline, type Schema, type UiActions,
   type View, type ViewInput, groupFieldOf, groupingOf, jumpNumber, SAVED_VIEWS, sidebarOrder, viewPlaceText, viewSections,
 } from '@cinnabar/core';
 import {
@@ -15,30 +15,26 @@ import {
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
 import {
-  buildRows, changeRow, CLICK_GUARD_MS, SAME_SPOT_PX, PREVIEW_DEBOUNCE_MS, previewItems, THEME_CHOICES, rowOwn, typedValueItems, type RowOwn, tagPickerItems, LINGER_MS, formatAgo, formatDeletedAt, formatHeaderDate, formatPaneDate, formatShortDate, viewSummary, formatDayDate, rowChips, taskOfKey, followRows, moveCursor, extendRange, reconcile, listCursor, timerNow, QUEUE_WATCHDOG_MS, createToasts, windowTimers, type ToastState,
-  type EditableProperty, type IconName, type ListRow, type MenuItem, type PickerItem, type PreviewRow, type PropertyUsageInfo, type RowData,
-  type EditorTab, type RuleCheck, type RuleRow, type HelpPageKey, type SettingsSection, type SettingsView, type SettingsViewGroup, type ThemePreference, type TypePreview, type ViewDraft, type ViewEditorSession, createViewEditor,
-} from '@cinnabar/ui';
-import { computed, markRaw, reactive, readonly, shallowRef, watch, type Raw } from 'vue';
+  buildRows, changeRow, CLICK_GUARD_MS, SAME_SPOT_PX, PREVIEW_DEBOUNCE_MS, previewItems, THEME_CHOICES, rowOwn, typedValueItems, tagPickerItems, LINGER_MS, formatAgo, formatDeletedAt, formatHeaderDate, formatPaneDate, formatShortDate, viewSummary, formatDayDate, rowChips, taskOfKey, followRows, moveCursor, extendRange, reconcile, listCursor, timerNow, QUEUE_WATCHDOG_MS, createToasts, windowTimers, 
+  type EditableProperty, type IconName, type ListRow, type MenuItem, type PickerItem, type RowData,
+  type EditorTab, type RuleCheck, type RuleRow, type HelpPageKey, type SettingsSection, type SettingsView, type SettingsViewGroup, type ThemePreference, type ViewDraft, createViewEditor,
+} from '@cinnabar/ui/logic';
+import { computed, markRaw, readonly, shallowRef, watch } from 'vue';
 import { trackChanges } from './changes';
 import { propertySettings, selectedKey } from './property-settings';
 import { showsTags, tagList } from './tag-list';
-import { watchToday } from './today';
-import { exposeQueueHold } from './dev';
-import { dragOver, dragView as drawDrag, endDrag, startDrag, type DragDeps, type DragPoint, type DragState } from './drag';
+import { dragOver, dragView as drawDrag, endDrag, startDrag, type DragDeps, type DragPoint } from './drag';
 import { problemReporter } from './errors';
 import { lingerTimers, statusChanged, type Linger } from './linger';
 import { closeInnermost, runsAtItsTurn } from './escape';
-import { listFirst, screenTakes, takesKeyOn, type LeaveTo, type RunBy, type Screen } from './screen-keys';
+import { listFirst, screenTakes, takesKeyOn, type LeaveTo, type RunBy } from './screen-keys';
 import { controlRunner } from './controls';
 import { commandJob, createRunner, StuckJobError, type CommandJob } from './runner';
 import { onRows, onTrashRow, onView, pinTarget, type Target } from './target';
 import { toastWordsFor } from './toast-words';
 import { BUILTIN_STYLE, viewIcon } from './view-style';
+import { createAppState, type PickerKind } from './state/app-state';
 
-export type PickerKind =
-  | 'palette' | DateField | 'tags' | 'move' | 'property' | 'property-value'
-  | 'pin-group' | 'show-tag' | 'theme';
 /** Pickers whose pick is their command's one argument, by name ([CMD-35], [CMD-49]). */
 const PICKED_ARG: Partial<Record<PickerKind, string>> = { 'show-tag': 'tag', theme: 'theme' };
 
@@ -63,6 +59,10 @@ export interface AppOptions {
    * else LINGER_MS) and how long a click waits for a second ([UI-55], [UI-69]; else DOUBLE_CLICK_MS).
    */
   timings?: { lingerMs?: number; doubleClickMs?: number };
+  /** [DATA-03] Calls `newDay` whenever the clock's date changes (`watchToday`, ADR 073); injected, as the store reads no `document` (ADR 112). */
+  watchDay: (newDay: () => void) => void;
+  /** Dev only: lets an end-to-end test hold the queue (`exposeQueueHold`, ADR 055); injected, as the store reads no `window` (ADR 112). */
+  exposeQueue?: (post: (job: () => Promise<void>, name: string) => void) => void;
 }
 
 export async function createAppStore(o: AppOptions) {
@@ -74,79 +74,7 @@ export async function createAppStore(o: AppOptions) {
   const schema = shallowRef<Schema | null>(null);
   /** The week's first day, as the schema read it in the last refresh: no copy to go stale (R-11, [UI-47]). */
   const weekStartNow = computed(() => { if (!schema.value) throw new Error('The week start was read before the first refresh.'); return schema.value.compile.weekStart; });
-  const state = reactive({
-    views: [] as View[],
-    groups: [] as { id: string; name: string; order_key: string }[],
-    counts: {} as Record<string, number>,
-    viewId: '',
-    outline: [] as OutlineItem[],
-    /** [UI-10] For each task, the open tasks below it that the view matches. */
-    shownBelow: {} as Record<string, number>,
-    count: 0,
-    /** [UI-60] A help page in the right-hand pane (the detail pane's place), or null. */
-    helpPane: null as null | 'syntax',
-    /**
-     * [UI-59] The quick filter while it's open: the typed text, the filter it applies (the last one
-     * that parsed), and a note on how the text was read. Never stored or synced.
-     */
-    quick: null as null | { text: string; applied: Filter | null; note: string | null; why: string | null; focus: number },
-    rows: new Map<string, TaskRow>(),
-    selection: [] as string[],
-    anchor: null as string | null,
-    activeId: null as string | null,
-    editingId: null as string | null,
-    /** [UI-70] The edited task's own fields, read when the row editor opens (a refresh doesn't change them). */
-    editOwn: undefined as RowOwn | undefined,
-    /** [UI-31] Outline the keyboard cursor's row: after a key, not after a mouse click in the list. */
-    showCursor: true,
-    detailOpen: false,
-    /**
-     * An open picker, the target it was opened for (what is picked acts on that, ADR 055), and the
-     * command that opened it, which a pick runs (ADR 064); the palette runs the command picked.
-     */
-    picker: null as { kind: PickerKind; key?: string; target: Target; command?: string } | null,
-    pickerTasks: [] as { id: string; title: string }[],
-    pickerViews: [] as View[],
-    /** R-11 The one tag list (`tag-list.ts`). */
-    tags: [] as TagUsage[],
-    toast: null as ToastState | null,
-    collapsed: new Set<string>((await o.localState.get<string[]>('collapsed')) ?? []),
-    lingering: new Map<string, Linger>(),
-    /**
-     * [CMD-27] [CMD-29] The entry row while creating tasks: the parent the new task goes under
-     * (null: top level) and where among its siblings (first, last, or right after one).
-     * `fallback` keeps it where it was drawn until the task it follows is in the list (or if it leaves).
-     */
-    entry: null as null | {
-      parent: string | null; place: EntryPlace; fallback: { key: string | null; depth: number } | null;
-      /** The task entered just before, on this level: what Tab nests under ([CMD-27]). */
-      previous?: string;
-    },
-    today: o.clock.today(),
-    screen: 'list' as Screen,
-    /** [UI-60] The Help screen's page. */
-    helpPage: 'creating' as HelpPageKey, // [UI-60] Help opens on the page last shown, Creating tasks at first
-    /** [UI-63] What the Trash holds (also the sidebar's badge, [UI-62]) and its selected row. */
-    trash: { items: [] as TrashItem[], selected: null as string | null },
-    editor: null as null | {
-      /** The draft and its state, made per opening (ADR 099); the store reads it, never copies it. */
-      viewId: string | null; session: Raw<ViewEditorSession>; preview: { count: number; rows: PreviewRow[] } | null;
-      check: RuleCheck | null; error: string | null; key: number; returnTo?: 'settings';
-      /** [UI-67] What waits for "Discard": a sidebar view, a key's screen or view, a footer icon's screen (ADR 102). */
-      leaving?: LeaveTo | null;
-    },
-    settings: {
-      section: 'general' as SettingsSection, selectedViewId: null as string | null, selectedProperty: null as string | null, usage: null as PropertyUsageInfo | null,
-      preview: null as TypePreview | null, keyError: null as string | null, keyConfirm: null as { key: string; newKey: string; text: string } | null,
-      /** [UI-65] Settings → Tags (its list is `state.tags`): the selected tag, the views that mention it, a rename error. */
-      selectedTag: null as string | null, tagViews: [] as string[], tagError: null as string | null,
-      /** [UI-22] [CMD-48] This device's name, why a typed one wasn't kept, and a request to focus its field (rises with each; 0 for none). */
-      device: o.device, deviceError: null as string | null, deviceFocus: 0,
-    },
-    /** [TREE-11] The question "Complete … and its N open subtasks?", while it's open. */
-    ask: null as null | { message: string; only: string; target: Target },
-    drag: null as null | DragState,
-  });
+  const state = createAppState({ collapsed: (await o.localState.get<string[]>('collapsed')) ?? [], today: o.clock.today(), device: o.device });
 
   const view = computed(() => state.views.find((v) => v.id === state.viewId));
   /** [CMD-33] When a row last left the list: checkbox clicks right after it are ignored. */
@@ -288,12 +216,12 @@ export async function createAppStore(o: AppOptions) {
     timeoutMs: QUEUE_WATCHDOG_MS,
     report: (error, job) => (error instanceof StuckJobError ? o.onFault({ kind: 'runtime', detail: error }) : toasts.show(problemOf(error, job))),
   });
-  exposeQueueHold(post);
+  o.exposeQueue?.(post);
 
   // [SYNC-03] ADR 057: the storage's change signal is the one trigger for a refresh (`changes.ts`).
   const changes = trackChanges({ post, refresh, maintenance: async () => showRepairs(await maintenance(core)) });
   o.storage.onChange(changes.changed);
-  watchToday(o.clock, () => post(refresh, 'Show the new day')); // [DATA-03] ADR 073: a new day refreshes everything that depends on it
+  o.watchDay(() => post(refresh, 'Show the new day')); // [DATA-03] ADR 073: a new day refreshes everything that depends on it
 
   // ---------------------------------------------------------------- derived for rendering
 

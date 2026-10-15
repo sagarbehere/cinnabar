@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { chipDefaultNote } from '@cinnabar/core';
-import PropertySettings, { type EditableProperty } from '../components/PropertySettings.vue';
+import PropertySettings from '../components/PropertySettings.vue';
+import type { EditableProperty, SettingsViewGroup } from '../logic/screens';
 import SettingsScreen from '../components/SettingsScreen.vue';
 import type { SettingsTag } from '../components/TagSettings.vue';
-import type { SettingsViewGroup } from '../components/ViewSettings.vue';
 import ThemePair from './ThemePair.vue';
 
 // [PROP-13] Two views choose their own chips.

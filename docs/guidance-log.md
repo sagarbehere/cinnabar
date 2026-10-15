@@ -17,6 +17,19 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-15: R-30 unit 1, the store opened in Vitest (ADR 112)
+
+- **Issue:** three things found by reading `store.ts` before building, against the ADR written the session before.
+  - Decision 1's import rule named `state/**` and `store.ts`, but the store reaches ui's root through three app modules (`drag.ts`, `today.ts`, `toast-words.ts`), so the rule could pass while the store still couldn't load in Vitest. Asked before any code; the owner chose the wider scope (every app `.ts` but `main.ts`).
+  - The ADR's context said "the DOM is gone from it already" (Q20's step, read from its summary): two calls the store makes while it is created reach globals, `watchToday` (`document`) and the dev queue hook (`window`). Injected now (`watchDay`, `exposeQueue`).
+  - `controls.ts` kept a copy of ui's `ControlRun` type only because app modules couldn't import ui; folded once the logic entry existed.
+  - **Class:** (1) a guard scoped to the files a decision names, not to the property it protects (here what a file reaches, not what it imports itself); (2) a mechanism sentence carried from an earlier summary without reading the calls (R-27's class); (3) a copy made to work around a restriction, outliving it.
+  - **Guidance change:** (1) the rule is `app-takes-ui-logic-only` on every app `.ts` but `main.ts`, checked on a must-catch case each way; habit: scope an import guard by what must hold (here "loads in Vitest") and check what the guarded files reach, not only what they import; (2) the claim is now a rule, `no-restricted-globals` on `state/**` and `store.ts`, and the whole store runs in a unit test, so a global read at creation fails it; (3) searched for every place that gave the old restriction as its reason (`controls.ts`, `runner.ts`): the copy is folded; `runner.ts`' injected list cursor is plain injection, kept.
+- **Issue (a check on near-good code):** `arch:check` refused a literal device label in `state/testing.ts` (a test helper, but under the product scope, unlike `packages/*/src/testing.ts`) and the exported `AppState` alias that nothing imports yet. The store now signs as the test core (`core.ctx.device`), which is better anyway; the alias comes with its first user (unit 2).
+  - **Class:** none new (the rules held).
+  - **Guidance change:** none.
+- **Commit:** this unit's commit.
+
 ## 2026-10-15: R-32's rest, one type scale, a few radii, named shadows (ADR 111)
 
 - **Issue:** three things while building it.

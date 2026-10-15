@@ -5,7 +5,8 @@ import { trashCountText } from '@cinnabar/core';
 import type { MenuItem } from '../logic/menu';
 import CommandButton from './CommandButton.vue';
 import ContextMenu from './ContextMenu.vue';
-import Icon, { type IconName } from './Icon.vue';
+import type { IconName } from '../logic/icons';
+import Icon from './Icon.vue';
 import SidebarLink from './SidebarLink.vue';
 
 export interface SidebarView {

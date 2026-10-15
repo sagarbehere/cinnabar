@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { dayStartIn } from '@cinnabar/core';
 import type { CompileContext } from '@cinnabar/filter';
-import ViewEditor, { type PreviewRow, type RuleCheck } from '../components/ViewEditor.vue';
+import ViewEditor from '../components/ViewEditor.vue';
+import type { PreviewRow, RuleCheck } from '../logic/view-editor';
 import { createViewEditor, type ViewDraft } from '../logic/view-editor';
 import ThemePair from './ThemePair.vue';
 

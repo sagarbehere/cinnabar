@@ -1,7 +1,7 @@
 // How the app shows what a toast's words name: dates, task titles and option labels ([DROP-09],
 // ADR 061). Core words the toast; the app passes these in.
 import type { Schema, ToastWords } from '@cinnabar/core';
-import { formatDayDate } from '@cinnabar/ui';
+import { formatDayDate } from '@cinnabar/ui/logic';
 
 export const toastWordsFor = (today: string, schema: Schema | null): ToastWords => ({
   formatDate: (d) => formatDayDate(d, today),
