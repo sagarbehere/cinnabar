@@ -1,6 +1,6 @@
 # 117. knip holds core's, filter's and storage's exports, as it holds ui's
 
-- Status: **accepted (by owner, 2026-10-15, in conversation)**: the proposal in `docs/progress.md` (the same guard as ADR 116 decision 4 for core, filter and storage, each trimmed first), "yes, one package per unit".
+- Status: **accepted (by owner, 2026-10-15, in conversation)**: the proposal in `docs/progress.md` (the same guard as ADR 116 decision 4 for core, filter and storage, each trimmed first), "yes, one package per unit". Not built yet.
 - Date: 2026-10-15
 - Amends: none (extends ADR 116 decision 4 to the other packages)
 

@@ -84,6 +84,9 @@ describe('ADR 118: no word boundary in an extended-regex search', () => {
       String.raw`grep -E x\bfoo f`,
       String.raw`LC_ALL=C grep -E "x\b" f`,
       String.raw`grep -E --regexp='x\b' f`,
+      String.raw`git -c core.quotepath=off grep -E "x\b"`,
+      String.raw`git --no-pager grep -E "x\b"`,
+      String.raw`git --git-dir .git grep -E "x\b"`,
     ]) {
       expect(searchRefusal(c), c).toMatch(/has no `\\b`.*-w.*-P/);
     }
@@ -93,6 +96,8 @@ describe('ADR 118: no word boundary in an extended-regex search', () => {
     for (const c of [
       String.raw`git grep -n -P "x\b" -- apps`,
       String.raw`grep -E -P "x\b" f`,
+      String.raw`grep --perl-regexp -E "x\b" f`,
+      String.raw`grep -e -E "x\b" f`,
       String.raw`git grep -n -w -E "store\.(a|b)" -- apps`,
       String.raw`grep "x\b" f`,
       String.raw`rg -e "x\b" packages`,

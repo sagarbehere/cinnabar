@@ -94,6 +94,11 @@ function commands(line) {
   return out;
 }
 
+/** git's options before the subcommand that take their value as the next word. */
+const GIT_VALUE_OPTIONS = new Set(['-C', '-c', '--git-dir', '--work-tree', '--namespace', '--config-env', '--exec-path', '--super-prefix']);
+/** grep's options whose value is the next word (a pattern, a file of patterns). */
+const GREP_VALUE_OPTIONS = new Set(['-e', '-f', '--regexp', '--file']);
+
 /**
  * ADR 118: why a search is refused: `grep -E`, `egrep` or `git grep -E` with `\b` in its pattern.
  * Extended regexes have no `\b`, so the search matches nothing and reads as "nothing there".
@@ -105,11 +110,12 @@ export function searchRefusal(line) {
     if (words[0] === 'grep' || words[0] === 'egrep') args = words.slice(1);
     else if (words[0] === 'git') {
       let at = 1;
-      while (words[at]?.startsWith('-')) at += words[at] === '-C' || words[at] === '-c' ? 2 : 1;
+      while (words[at]?.startsWith('-')) at += GIT_VALUE_OPTIONS.has(words[at]) ? 2 : 1;
       if (words[at] !== 'grep') continue;
       args = words.slice(at + 1);
     } else continue;
-    const flags = args.filter((a) => /^-[a-zA-Z]+$/.test(a));
+    // A word after an option that takes one (`-e -E`: the pattern is "-E") is a value, not a flag.
+    const flags = args.filter((a, i) => /^-[a-zA-Z]+$/.test(a) && !GREP_VALUE_OPTIONS.has(args[i - 1] ?? ''));
     const extended = words[0] === 'egrep' || args.includes('--extended-regexp') || flags.some((f) => f.includes('E'));
     const perl = args.includes('--perl-regexp') || flags.some((f) => f.includes('P'));
     if (extended && !perl && args.some((a) => a.includes('\\b'))) {
