@@ -1,8 +1,8 @@
 // App state: wires core, storage and the UI. Components render it; every change goes through
 // a command ([CMD-02]).
 import {
-  CoreError, createContext, createDefaultRegistry, dropPreview, startAccount, repairToast, type MaintenanceReport,
-  dropPreviewText, isDropTarget, maintenance, shortcutSheet,
+  createContext, createDefaultRegistry, startAccount, repairToast, type MaintenanceReport,
+  maintenance, shortcutSheet,
   UndoStack,
   renameDevice, NOTHING_LOADED,
   type Clock, type Schema, type UiActions,
@@ -25,7 +25,6 @@ import { takesKeyOn } from './screen-keys';
 import { controlRunner } from './controls';
 import { createRunner, StuckJobError } from './runner';
 import { onTrashRow, type Target } from './target';
-import { toastWordsFor } from './toast-words';
 import { createAppState } from './state/app-state';
 import { createMenus } from './state/menus';
 import { createSettings } from './state/settings';
@@ -142,8 +141,6 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- commands
 
-  const toastWords = () => toastWordsFor(state.today, schema.value);
-
   /** The UI actions a command calls, for its pinned target (ADR 055): none of them reads the live selection. */
   const uiFor = (t: Target, command?: string): UiActions => ({
     ...paneActions,
@@ -245,28 +242,9 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- dragging ([UI-18], [UI-19]): drag.ts
 
-  /** What dropping the first dragged task on each sidebar view would do (the same rules as a drop). */
-  function dropTargets(ids: string[]): Record<string, { ok: boolean; text: string }> {
-    const s = schema.value;
-    const row = state.rows.get(ids[0] ?? '');
-    const out: Record<string, { ok: boolean; text: string }> = {};
-    if (!s || !row) return out;
-    for (const v of state.views) {
-      if (!isDropTarget(core, s, v)) {
-        out[v.id] = { ok: false, text: '' };
-        continue;
-      }
-      const plan = dropPreview(s, v, row);
-      out[v.id] = !plan.ok
-        ? { ok: false, text: '' }
-        : { ok: true, text: dropPreviewText(plan, v.name, ids.length, toastWords()) };
-    }
-    return out;
-  }
-
   const drag: DragDeps = {
-    state, registry, platform: o.platform, schema: () => schema.value, view: () => view.value, listRows: () => listRows.value,
-    navigable: () => navigable.value, rowData: () => rowData.value, select, dropTargets,
+    state, core, registry, platform: o.platform, schema: () => schema.value, view: () => view.value, listRows: () => listRows.value,
+    navigable: () => navigable.value, rowData: () => rowData.value, select,
     run: (id, args, ids) => run(id, args, on(ids)), // ADR 055: on the dragged tasks
     selectTasks,
   };
@@ -299,10 +277,10 @@ export async function createAppStore(o: AppOptions) {
 
   await refresh();
   return {
-    state: readonly(state), core, schema, view, listRows, rowData, sidebar, header, detail, registry, undo, run, on, runKey, takesKey: (keys: string) => takesKeyOn(registry, state.screen, keys, () => context(now())), idle, loadRows, select, openRow,
-    saveRowEdit, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews: settings.settingsViews, weekStart: weekStartNow, viewActions: settings.viewActions, tagActions, quick, countText, bulk, entry, entryRow, quickEntry, onPick, runControl, focusMoved: syncLingerTimers, toastHold: toasts.hold, platform: o.platform,
+    state: readonly(state), core, schema, view, listRows, rowData, sidebar, header, detail, registry, run, on, runKey, takesKey: (keys: string) => takesKeyOn(registry, state.screen, keys, () => context(now())), idle, loadRows, select, openRow,
+    saveRowEdit, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews: settings.settingsViews, weekStart: weekStartNow, viewActions: settings.viewActions, tagActions, quick, countText, bulk, entry, entryRow, quickEntry, onPick, runControl, focusMoved: syncLingerTimers, toastHold: toasts.hold,
     // R-19: `state` is read-only outside the store; UI state changes through these and commands. The editors' own objects (core's types) come apart from it.
-    cursorShown: (on: boolean) => void (state.showCursor = on), endRename: () => void (state.editingId = null), closePicker: () => void (state.picker = null), editorSession, editOwn: computed(() => state.editOwn), justShifted, answerAsk, viewNotice, openViewEditor, editorChange, openFromSidebar, editorLeave, saveView, closeScreen, openSettings: settings.open, openTrash, openHelp, trashRows, trashCommands, trashActions, settingsActions: settings.actions,
+    cursorShown: (on: boolean) => void (state.showCursor = on), endRename: () => void (state.editingId = null), closePicker: () => void (state.picker = null), editorSession, editOwn: computed(() => state.editOwn), justShifted, answerAsk, viewNotice, openViewEditor, editorChange, openFromSidebar, editorLeave, saveView, closeScreen, openSettings: settings.open, openHelp, trashRows, trashCommands, trashActions, settingsActions: settings.actions,
     themePreference: computed(() => o.theme.preference), // [UI-22] read from its host, never copied (R-11)
     selectedPropertyKey: settings.selectedPropertyKey,
     selectSettingsView: settings.selectView,
@@ -315,4 +293,3 @@ export async function createAppStore(o: AppOptions) {
 }
 
 export type AppStore = Awaited<ReturnType<typeof createAppStore>>;
-export { CoreError };

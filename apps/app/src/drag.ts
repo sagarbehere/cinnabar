@@ -1,7 +1,9 @@
 // Dragging tasks ([UI-18], [UI-19]): onto other rows to move them, onto a sidebar view to make them
 // match it ([DROP-01]). The dragged tasks are pinned when the drag starts (ADR 055).
-import { ESCAPE, formatKeys, type CommandRegistry, type Schema, type View } from '@cinnabar/core';
+import { dropPreview, dropPreviewText, ESCAPE, formatKeys, isDropTarget, type CommandRegistry, type CoreContext, type Schema, type View } from '@cinnabar/core';
+import type { TaskRow } from '@cinnabar/filter';
 import { draggedSubtree, GHOST_OFFSET, listDropAt, taskOfKey, type ListDrop, type ListRow, type RowData } from '@cinnabar/ui/logic';
+import { toastWordsFor } from './toast-words';
 
 export interface DragState {
   ids: string[];
@@ -16,7 +18,8 @@ export interface DragState {
 
 /** What the drag code reads from the store, and the entry points it runs through. */
 export interface DragDeps {
-  state: { drag: DragState | null; entry: unknown; selection: readonly string[] };
+  state: { drag: DragState | null; entry: unknown; selection: readonly string[]; views: readonly View[]; rows: ReadonlyMap<string, TaskRow>; today: string };
+  core: CoreContext;
   registry: CommandRegistry;
   platform: 'mac' | 'other';
   schema: () => Schema | null;
@@ -26,12 +29,29 @@ export interface DragDeps {
   rowData: () => Map<string, RowData>;
   /** The queued selection change (ADR 055). */
   select: (key: string, mode: 'replace') => void;
-  /** What dropping the dragged tasks on each sidebar view would do. */
-  dropTargets: (ids: string[]) => Record<string, { ok: boolean; text: string }>;
   /** Runs a command on the dragged tasks, queued with them as its target. */
   run: (id: string, args: unknown, ids: string[]) => Promise<void>;
   /** Queues setting the selection to the dropped tasks. */
   selectTasks: (ids: string[]) => void;
+}
+
+/** What dropping the first dragged task on each sidebar view would do (the same rules as a drop). */
+function dropTargets(d: DragDeps, ids: string[]): Record<string, { ok: boolean; text: string }> {
+  const s = d.schema();
+  const row = d.state.rows.get(ids[0] ?? '');
+  const out: Record<string, { ok: boolean; text: string }> = {};
+  if (!s || !row) return out;
+  for (const v of d.state.views) {
+    if (!isDropTarget(d.core, s, v)) {
+      out[v.id] = { ok: false, text: '' };
+      continue;
+    }
+    const plan = dropPreview(s, v, row);
+    out[v.id] = !plan.ok
+      ? { ok: false, text: '' }
+      : { ok: true, text: dropPreviewText(plan, v.name, ids.length, toastWordsFor(d.state.today, s)) };
+  }
+  return out;
 }
 
 /** The drag starts: the selection if the row is part of it, else just that row (selected, in order with other clicks). */
@@ -43,7 +63,7 @@ export function startDrag(d: DragDeps, id: string, x: number, y: number): void {
   const origin = d.listRows().find((r) => r.kind === 'task' && r.id === id);
   d.state.drag = {
     ids, rows: draggedSubtree(d.listRows(), ids), originDepth: origin?.kind === 'task' ? origin.depth : 0, startX: x, x, y,
-    over: null, targets: d.dropTargets(ids),
+    over: null, targets: dropTargets(d, ids),
   };
 }
 

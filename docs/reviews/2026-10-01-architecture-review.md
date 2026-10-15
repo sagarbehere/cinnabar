@@ -914,7 +914,7 @@ Severity: **structural** = will spread or block Phase 4; **debt**; **minor**.
 ### Category 4: accretion
 
 #### R-30 `store.ts` is 1835 lines in one closure with 63 public members and no unit tests
-- **Status:** planned, 2026-10-15: ADR 112 accepted (`@cinnabar/ui/logic` and `@cinnabar/core/testing` entries, `apps/app/src/state/` modules over one `AppState`, Vitest tests through `createTestStore`, twelve units in order); no code yet. The DOM access below is gone already (R-25, Q20).
+- **Status:** done, 2026-10-15 (ADR 112, units 1–15 over two sessions; the last three by the owner's amendment): `store.ts` 1,835 → 295 lines, a composer of `apps/app/src/state/` modules (loading, selection, the entry row, pickers, lingering, the view editor, the screens, the quick filter, the panes, the command runner, the sidebar/header/notice, the menus, Settings) and `drag.ts`' drop targets, each with Vitest tests through `createTestStore` and each branch broken once; the review's unused members all gone (`selectView`, `isEditing`, `openTrash`, `undo`, `platform`, `export { CoreError }`); the three findings that waited for it closed (units 2, 3 and ADR 113).
 - **Severity:** structural.
 - **Evidence:**
   - **Fifteen sections in one closure:**

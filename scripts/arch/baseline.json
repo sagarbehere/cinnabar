@@ -40,7 +40,7 @@
     "packages/ui/src/components/ViewEditor.vue": 151
   },
   "eslint/max-lines-per-function": {
-    "apps/app/src/store.ts": 101,
+    "apps/app/src/store.ts": 83,
     "packages/core/src/commands/defaults.ts": 218,
     "packages/core/src/quick-entry.ts": 142,
     "packages/filter/src/compile.ts": 6,
@@ -84,7 +84,7 @@
   "tests/e2e-only-spec-id": {
     "docs/spec/commands.md": 1,
     "docs/spec/properties.md": 1,
-    "docs/spec/ui.md": 13
+    "docs/spec/ui.md": 12
   },
   "unused/dependencies": {
     "apps/app/package.json": 1
@@ -94,7 +94,6 @@
   },
   "unused/exports": {
     "apps/app/src/platform.ts": 1,
-    "apps/app/src/store.ts": 1,
     "packages/ui/src/logic/contrast.ts": 1,
     "scripts/docs-gen/generators.ts": 1,
     "scripts/test-impact/gather.ts": 1

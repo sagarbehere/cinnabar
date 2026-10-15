@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-15: R-30 unit 15, the drop targets beside the drag (ADR 112); R-30 done
+
+- **Issue:** two things. (1) Re-checking the review's unused members, my first grep (`git grep -nE "store!?\??\.(…)\b"`) reported no user even for `toastHold`, which `App.vue` binds: `git grep -E` is POSIX ERE, which has no `\b`, so the pattern matched nothing, and a "no user" from it meant nothing. Caught because a member known to be used came back unused. (2) Two of the first 7 breaks passed: the raw-SQL view fails its plan anyway (so `isDropTarget` made no difference), and both dragged tasks gave the same text (so which one is "first" made no difference); a view on title text the task already matches, and the pinned task's own view, tell them apart.
+  - **Class:** (1) a search that can't match, read as "nothing there" (a tool's dialect, not the code); (2) test data that doesn't reach the branch (known).
+  - **Guidance change:** habit: before trusting a search that finds nothing, run it on a case it must find (the rule already says so for guards; it holds for greps too); for whole words in `git grep`, use `-w`, not `\b`. None to the rules for (2).
+- **Commit:** this unit's commit.
+
 ## 2026-10-15: R-30 unit 14, the sidebar, the header and the notice in their own module (ADR 112)
 
 - **Issue:** seven of the first 24 breaks passed. Four were the tests' data: the sidebar's Trash state not checked, the gone notice reached only after unpinning (so Unpin was missing either way), actions' labels matched as any string, and a summary checked only for "not equal" (it changes with the property deleted, problem or not). Three are unreachable (named in ADR 112). My first count of a task's view also assumed it counts the task itself (it counts its open subtasks).
