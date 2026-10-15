@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-15: R-30 unit 11, the quick filter in its own module (ADR 112)
+
+- **Issue:** three things. (1) My first tests ran in the Inbox, whose filter leaves out tagged tasks, so `#travel` matched nothing: caught by the first run. (2) Three of the first breaks passed (the pane closing, the screen set to the list, the Trash's selection cleared in `showTag`): the test reached `tag.show` through the Trash, where `listFirst` had already closed the screen and `trash.open` had closed the pane. I then called the Trash line dead and removed it, reasoning from the ways a screen closes, and only grepping every writer of `trash.selected` showed the posted click of a Trash row: queued behind an Esc, it selects a row after the Trash has closed. The line came back with a test of that race. (3) The ratchet took [UI-66] off the e2e-only list; the tests covered its store part but not "done tasks included" (a done task added to the test).
+  - **Class:** (1) a test whose data doesn't reach the branch (known); (2) a line called unreachable by reasoning over the callers instead of over the writers of the state it sets, missing a posted job that runs after a queued key; (3) a test named for a rule it covers only in part (known; the ratchet check caught it).
+  - **Guidance change:** none to the rules. Habit, for the units left: before calling a line unreachable, grep every writer of the state it reads or sets, and for each posted or queued writer, ask what a key queued before it could change by its turn.
+- **Commit:** this unit's commit.
+
 ## 2026-10-15: R-30 unit 10, the screens in the list's place in their own module (ADR 112)
 
 - **Issue:** the ratchet took [UI-62] off the e2e-only list on my test's name; [UI-62] is the sidebar footer's icons and badge, which the test doesn't touch (caught by reading what the ratchet lowered; the name corrected). One break of 13 passed (the Trash's load on opening, which the refresh already does).

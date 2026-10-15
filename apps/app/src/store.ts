@@ -3,14 +3,14 @@
 import {
   APP_DISPLAY_NAME, formatValue,
   builtinViewId, CoreError, createContext, createDefaultRegistry, dropPreview, startAccount, repairToast, type MaintenanceReport,
-  branchStatusText, dropPreviewText, quickFilterNote, taskCountText, isDropTarget, toastFor, loadSchema, maintenance, readQuickFilter, shortcutSheet,
+  branchStatusText, dropPreviewText, taskCountText, isDropTarget, toastFor, loadSchema, maintenance, shortcutSheet,
   UndoStack, viewBranch, viewProblems,
   type RowEdit, localIsoDate, renameDevice, ownValues, updatedByText, namesUnknownOption, propertyForP, NOTHING_LOADED,
   type Clock, type CommandContext, type CommandEvent, type Schema, type UiActions,
   type View, groupingOf, jumpNumber, sidebarOrder,
 } from '@cinnabar/core';
 import {
-  DATE_FIELDS, FLAG_FIELDS, formatFilter, type DateField, type Filter, type FlagField, type TaskRow,
+  DATE_FIELDS, FLAG_FIELDS, type DateField, type FlagField, type TaskRow,
 } from '@cinnabar/filter';
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
@@ -39,8 +39,9 @@ import { createLoading } from './state/loading';
 import { createSelection } from './state/selection';
 import { createEntry, type EntryRow } from './state/entry';
 import { createPickers } from './state/pickers';
-import { createEditor, draftOf } from './state/editor';
+import { createEditor } from './state/editor';
 import { createScreens } from './state/screens';
+import { createQuickFilter } from './state/quick-filter';
 
 export interface AppOptions {
   storage: StorageAdapter;
@@ -209,7 +210,6 @@ export async function createAppStore(o: AppOptions) {
   }
 
   const isEditing = () => state.editingId !== null || o.textFocused();
-  let quickFocusRequests = 0; // [CMD-28] how many times `F` opened or refocused the quick filter: never reset, so each is its own
 
   /** The UI actions a command calls, for its pinned target (ADR 055): none of them reads the live selection. */
   const uiFor = (t: Target, command?: string): UiActions => ({
@@ -223,10 +223,7 @@ export async function createAppStore(o: AppOptions) {
     closeDetail: () => closeInnermost(state, closeScreen),
     closePane: () => void Object.assign(state, { detailOpen: false, helpPane: null }), // [CMD-50] the pane only
     selectAll,
-    openQuickFilter: () => {
-      quickFocusRequests++; // [CMD-28] never restarts, so a close and a reopen count too
-      state.quick = state.quick ? { ...state.quick, focus: state.quick.focus + 1 } : { text: '', applied: null, note: null, why: null, focus: 1 };
-    },
+    openQuickFilter,
     setExpanded: (expanded) => (t.active ? setExpanded(taskOfKey(t.active), expanded) : undefined),
     // [UI-69] The row editor, with the task's own fields as tints ([UI-70]).
     startRename: async () => {
@@ -256,7 +253,7 @@ export async function createAppStore(o: AppOptions) {
     renameDevice: async (label) => void (state.settings.device = await renameDevice(o.localState, core, label)),
     setTheme: (theme) => o.theme.set(theme), // [CMD-49]
     pickSidebarGroup: () => openPicker('pin-group', t, { command }),
-    showTag: (tag) => showTag(tag),
+    showTag,
     askCompleteSubtasks: (question) => void (state.ask = { ...question, target: t }),
     confirmKeyTakeover: (question) => void (state.settings.keyConfirm = question),
   });
@@ -301,9 +298,9 @@ export async function createAppStore(o: AppOptions) {
    * earlier keys left behind (a queued ↓ changes what Enter means).
    */
   function runKey(keys: string): Promise<void> {
-    const quickAtPress = quickFocusRequests; // the quick filter's field as this key was pressed
+    const quickAtPress = quickFocus(); // the quick filter's field as this key was pressed
     return enqueue(() => {
-      if (!runsAtItsTurn(state, closeScreen, { keys, quickAtPress, quickNow: quickFocusRequests })) return; // [CMD-28] typed for a field that opened first
+      if (!runsAtItsTurn(state, closeScreen, { keys, quickAtPress, quickNow: quickFocus() })) return; // [CMD-28] typed for a field that opened first
       const target = now(); // ADR 055: a key acts on what the keys and clicks before it left
       const command = registry.commandForKeys(keys, context(target), screenTakes(state.screen, keys)); // [CMD-51]
       return command ? runNow(command.id, { target, by: 'key' }) : undefined;
@@ -383,21 +380,11 @@ export async function createAppStore(o: AppOptions) {
     state, core, schema, enqueue, runThen, closeScreen, selectView, showProblem: (e, job) => toasts.show(problemOf(e, job)),
   });
 
-  /** [UI-66] A tag's tasks: All tasks quick-filtered to the tag, or the open view when All tasks is gone. */
-  async function showTag(tag: string) {
-    const s = schema.value;
-    if (!s) return;
-    leaveList();
-    state.screen = 'list';
-    state.trash.selected = null;
-    const all = builtinViewId(core, 'all');
-    if (state.views.some((v) => v.id === all) && state.viewId !== all) await selectView(all);
-    // Set directly, not through quick.type: this runs inside a command's job, and code inside a job never enqueues (ADR 053).
-    const applied: Filter = { field: 'tags', op: 'contains', value: tag };
-    // The keys stay with the list: the field doesn't take the focus (0).
-    state.quick = { text: formatFilter(applied, s.filter), applied, note: null, why: null, focus: state.quick?.focus ?? 0 }; // `#work`
-    await loadOutline();
-  }
+  // ---------------------------------------------------------------- quick filter ([UI-59], [UI-66], ADR 030; `state/quick-filter.ts`)
+
+  const { quick, open: openQuickFilter, focusRequests: quickFocus, showTag } = createQuickFilter({
+    state, core, schema, view, enqueue, loadOutline, leaveList, selectView, openViewEditor,
+  });
 
   // ---------------------------------------------------------------- pickers (`state/pickers.ts`)
 
@@ -460,40 +447,6 @@ export async function createAppStore(o: AppOptions) {
 
   /** [UI-65] The one tag list (R-11), and Settings → Tags. */
   const { load: loadTags, move: moveTag, actions: tagActions } = tagList({ core, state, post, run, runThen, listCursor });
-
-  // ---------------------------------------------------------------- quick filter ([UI-59], ADR 030)
-
-  const quick = {
-    /** Reads the typed text; a half-typed filter keeps the last one that parsed. */
-    async type(text: string) {
-      const q = state.quick;
-      const s = schema.value;
-      if (!q || !s) return;
-      const r = readQuickFilter(text, s.filter);
-      const applied = r.kind === 'empty' ? null : r.kind === 'incomplete' ? q.applied : r.filter;
-      const note = quickFilterNote(r);
-      const changed = JSON.stringify(applied) !== JSON.stringify(q.applied);
-      const why = r.kind === 'incomplete' ? r.error : null;
-      state.quick = { ...q, text, applied, note, why };
-      // Queued, so a fast ↓ after typing acts on the narrowed list, not the one before it.
-      if (changed) {
-        await enqueue(() => loadOutline(), 'Show the list');
-      }
-    },
-    close: () => enqueue(async () => { // ADR 053: after the keys before it, before the keys after it
-      if (!state.quick) return;
-      const had = state.quick.applied !== null;
-      state.quick = null;
-      if (had) await loadOutline();
-    }, 'Show the list'),
-    /** A new view: this view's filter and the typed one, with this view's display settings. */
-    async save() {
-      const v = view.value;
-      const q = state.quick;
-      if (!v || !q?.applied) return;
-      await openViewEditor(null, { draft: { ...draftOf(v), name: `${v.name} · ${q.text.trim()}`, filter: { all: [v.filter, q.applied] }, drop_rules: [], pinned: true } });
-    },
-  };
 
   /** [UI-22] [UI-58] [PROP-03] [UI-65] Settings (`state/settings.ts`). */
   const settings = createSettings({
