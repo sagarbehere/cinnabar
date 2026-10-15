@@ -83,7 +83,18 @@ function outlineLoader(d: LoadingDeps) {
     followList(before);
   }
 
-  return { justShifted, shownFilter, listRows, navigable, loadOutline };
+  /**
+   * [DATA-13] Expands or collapses a task's rows at once; the promise is the write that keeps it on
+   * this device, made only when it changed.
+   */
+  function setExpanded(id: string, expanded: boolean): Promise<void> {
+    if (state.collapsed.has(id) !== expanded) return Promise.resolve();
+    if (expanded) state.collapsed.delete(id);
+    else state.collapsed.add(id);
+    return d.localState.set('collapsed', [...state.collapsed]);
+  }
+
+  return { justShifted, shownFilter, listRows, navigable, loadOutline, setExpanded };
 }
 
 /** The loaded task rows, and what the list draws of each. */

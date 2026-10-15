@@ -2,10 +2,10 @@
 // a command ([CMD-02]).
 import {
   APP_DISPLAY_NAME, chipChoices, formatValue, parseValue, viewChips,
-  blankTaskRow, builtinViewId, listTrash, CoreError, createContext, createDefaultRegistry, displayOutline, dropPreview, dropRuleProblems, dropRuleSamples, startAccount, repairToast, type MaintenanceReport, matchingIds, newTaskRules, paletteTasks, entryPlacement, type EntryPlace, destinationsOf as taskDestinations, type Destination,
+  blankTaskRow, builtinViewId, listTrash, CoreError, createContext, createDefaultRegistry, displayOutline, dropPreview, dropRuleProblems, dropRuleSamples, startAccount, repairToast, type MaintenanceReport, matchingIds, newTaskRules, paletteTasks, destinationsOf as taskDestinations, type Destination,
   addedToText, branchStatusText, destinationText, dropPreviewText, quickFilterNote, taskCountText, isDropTarget, toastFor, loadSchema, maintenance, moveToTargets, queryTasks, readQuickFilter, shortcutSheet,
   UndoStack, viewBranch, viewNeedsRepair, viewProblems,
-  type QuickValues, type RowEdit, localIsoDate, renameDevice, parseDateInput, ownValues, updatedByText, namesUnknownOption, propertyForP, NOTHING_LOADED,
+  type RowEdit, localIsoDate, renameDevice, parseDateInput, ownValues, updatedByText, namesUnknownOption, propertyForP, NOTHING_LOADED,
   type Clock, type CommandContext, type CommandEvent, type Schema, type UiActions,
   type View, type ViewInput, groupingOf, jumpNumber, SAVED_VIEWS, sidebarOrder,
 } from '@cinnabar/core';
@@ -37,6 +37,7 @@ import { createMenus } from './state/menus';
 import { createSettings } from './state/settings';
 import { createLoading } from './state/loading';
 import { createSelection } from './state/selection';
+import { createEntry, type EntryRow } from './state/entry';
 
 /** Pickers whose pick is their command's one argument, by name ([CMD-35], [CMD-49]). */
 const PICKED_ARG: Partial<Record<PickerKind, string>> = { 'show-tag': 'tag', theme: 'theme' };
@@ -88,7 +89,7 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- loading (`state/loading.ts`)
 
-  const { justShifted, shownFilter, listRows, navigable, loadOutline, loadRows, rowData, refresh } = createLoading({
+  const { justShifted, shownFilter, listRows, navigable, loadOutline, setExpanded, loadRows, rowData, refresh } = createLoading({
     state, core, schema, view, clock: o.clock, localState: o.localState, selectNow: (key, mode) => selectNow(key, mode), pruneLingering, loadTrash, reloadScreen,
   });
 
@@ -230,7 +231,7 @@ export async function createAppStore(o: AppOptions) {
       quickFocusRequests++; // [CMD-28] never restarts, so a close and a reopen count too
       state.quick = state.quick ? { ...state.quick, focus: state.quick.focus + 1 } : { text: '', applied: null, note: null, why: null, focus: 1 };
     },
-    setExpanded: (expanded) => setExpanded(t.active, expanded),
+    setExpanded: (expanded) => (t.active ? setExpanded(taskOfKey(t.active), expanded) : undefined),
     // [UI-69] The row editor, with the task's own fields as tints ([UI-70]).
     startRename: async () => {
       const id = t.selection[0] ?? null;
@@ -314,7 +315,6 @@ export async function createAppStore(o: AppOptions) {
   }
 
 
-  type EntryRow = NonNullable<typeof state.entry>;
   /**
    * Runs a command inside a job, on its pinned target (ADR 055); with `rethrow`, a form gets the error
    * instead of a toast. `entry`: the entry row as it was when the title was submitted ([CMD-27]).
@@ -331,13 +331,7 @@ export async function createAppStore(o: AppOptions) {
       toasts.historyMoved(); // [UI-72] a toast whose Undo no longer applies goes
       if (matchedBefore.length && state.viewId === viewBefore && undo.version !== before) await lingerIfLeft(matchedBefore); // [UI-46]
       const created = events.find((e) => e.type === 'created');
-      // [CMD-29] Move the entry row below the new task now, so the refresh draws both at once; until
-      // the new row is in the list the entry row keeps exactly its old spot.
-      if (created?.type === 'created' && how.entry && state.entry === how.entry) {
-        const p = state.entry.parent;
-        const was = entryRow.value;
-        state.entry = { parent: p, place: placeFor(p, { after: created.id }), fallback: was ? { key: was.anchorKey, depth: was.depth } : null, previous: created.id };
-      }
+      if (created?.type === 'created' && how.entry) followCreated(created.id, how.entry); // [CMD-29] before the refresh draws the new row
       await changes.catchUp(); // ADR 057: the command's own write was signalled before it resolved
       if (created?.type === 'created') await showCreated(created, !!how.entry);
     } catch (e) {
@@ -353,8 +347,9 @@ export async function createAppStore(o: AppOptions) {
     await loadRows([created.id]);
     // [CMD-19] A collapsed parent opens to show its new subtask.
     const parent = state.rows.get(created.id)?.parent_id as string | null | undefined;
-    if (parent && state.collapsed.delete(parent)) void o.localState.set('collapsed', [...state.collapsed]);
+    const opened = parent ? setExpanded(parent, true) : undefined;
     if (!fromEntry) selectNow(created.id, 'replace');
+    await opened;
   }
 
   /**
@@ -370,133 +365,11 @@ export async function createAppStore(o: AppOptions) {
     state, navigable, post, localState: o.localState, loadOutline, stopCountdowns: () => countdowns.stopAll(), closeScreen,
   });
 
-  // ---------------------------------------------------------------- continuous entry ([CMD-27], [UI-52])
+  // ---------------------------------------------------------------- continuous entry ([CMD-27], [UI-52]; `state/entry.ts`)
 
-  const rowOf = (id: string | null) => (id ? listRows.value.findIndex((r) => r.kind === 'task' && r.key === keyFor(id)) : -1);
-  /** The index of the last row in a row's subtree. */
-  function subtreeEnd(i: number): number {
-    const row = listRows.value[i];
-    if (!row || row.kind !== 'task') return i;
-    let end = i;
-    while (true) {
-      const next = listRows.value[end + 1];
-      if (!next || next.kind !== 'task' || next.depth <= row.depth) return end;
-      end++;
-    }
-  }
-  const expand = (id: string) => {
-    if (state.collapsed.delete(id)) void o.localState.set('collapsed', [...state.collapsed]);
-  };
-
-  /** [CMD-29] Where the entry row goes on a level, as the open view sorts it. */
-  const placeFor = (parent: string | null, manual: EntryPlace): EntryPlace => (view.value ? entryPlacement(view.value, parent, manual) : manual);
-  const parentOf = (id: string) => (state.rows.get(id)?.parent_id as string | null | undefined) ?? null;
-
-  async function startEntry(kind: 'task' | 'below' | 'subtask', selection: readonly string[]) {
-    const one = selection.length === 1 ? (selection[0] as string) : null;
-    if (kind === 'subtask' && one) {
-      expand(one);
-      state.entry = { parent: one, place: placeFor(one, 'first'), fallback: null }; // [CMD-19] directly below the parent
-    } else if (kind === 'below' && one) {
-      const parent = parentOf(one);
-      state.entry = { parent, place: placeFor(parent, { after: one }), fallback: null };
-    } else state.entry = { parent: null, place: placeFor(null, 'last'), fallback: null };
-    await loadTags(); // [CMD-43] the existing tags, for completing `#`
-  }
-
-  /** [CMD-36] What the entry row's quick entry needs. */
-  const quickEntry = computed(() => ({ properties: schema.value?.properties ?? [], tags: tagNames.value, today: state.today, weekStart: weekStartNow.value }));
-
-  /** Where the entry row is drawn: after which row, and at what indent. */
-  const entryRow = computed(() => {
-    const e = state.entry;
-    if (!e) return null;
-    const rows = listRows.value;
-    const lastKey = rows.at(-1)?.key ?? null;
-    const at = (anchorKey: string | null, depth: number) => ({ anchorKey, depth, placeholder: depth > 0 ? 'New subtask' : 'New task' });
-    const fallback = () => {
-      const f = e.fallback;
-      if (f && (f.key === null || rows.some((r) => r.key === f.key))) return at(f.key, f.depth);
-      return at(lastKey, (rows.find((r) => r.key === lastKey) as { depth?: number } | undefined)?.depth ?? 0);
-    };
-    if (typeof e.place === 'object') {
-      const i = rowOf(e.place.after);
-      const row = rows[i];
-      return row?.kind === 'task' ? at(rows[subtreeEnd(i)]?.key ?? null, row.depth) : fallback();
-    }
-    if (e.parent === null) return e.place === 'first' ? at(null, 0) : at(lastKey, 0);
-    const i = rowOf(e.parent);
-    const row = rows[i];
-    if (row?.kind !== 'task') return fallback();
-    return at(e.place === 'first' ? row.key : rows[subtreeEnd(i)]?.key ?? null, row.depth + 1);
+  const { entryRow, quickEntry, entry, startEntry, followCreated } = createEntry({
+    state, listRows, view, schema, tagNames, weekStart: weekStartNow, keyFor, setExpanded, enqueue, runNow, on, loadTags: () => loadTags(),
   });
-
-  const entry = {
-    /**
-     * Enter with a title: create it where the row is; the next row opens where the next one will go.
-     * Queued like Tab, so the row's place is read after the keys before it (Enter, Tab, Enter typed
-     * fast makes a subtask).
-     */
-    submit(title: string, values?: QuickValues) {
-      const t = title.trim();
-      if (!t) return Promise.resolve();
-      const typed = values ? { values } : {}; // [CMD-36] fields typed with the title
-      return enqueue(() => {
-        const e = state.entry;
-        if (!e) return;
-        // ADR 055: like a key, the entry row acts on where the keys before it left the row
-        const pin = (ids: string[], args: unknown) => ({ args, target: on(ids), entry: e });
-        if (typeof e.place === 'object') return runNow('task.newBelow', pin([e.place.after], { title: t, ...typed }));
-        if (e.parent !== null) return runNow('task.newSubtask', pin([e.parent], { title: t, position: e.place, ...typed }));
-        return runNow('task.new', pin([], { title: t, position: e.place, ...typed }));
-      }, 'task.new');
-    },
-    /**
-     * Tab: become a subtask of the task just above the entry row at the same level. Queued behind
-     * any task still being created, so a fast Tab applies to the row's new place.
-     */
-    indent() {
-      return enqueue(() => {
-        const at = entryRow.value;
-        if (!state.entry || !at) return;
-        const rows = listRows.value;
-        // The task just entered on this level (below the row in a newest-first level), else the one above.
-        let above: string | null = state.entry.previous ?? null;
-        for (let j = above ? -1 : rows.findIndex((r) => r.key === at.anchorKey); j >= 0; j--) {
-          const r = rows[j];
-          if (r?.kind !== 'task') break; // a date heading: nothing above in this group
-          if (r.depth < at.depth) break;
-          if (r.depth === at.depth) {
-            above = r.id;
-            break;
-          }
-        }
-        if (!above) return;
-        expand(above);
-        state.entry = { parent: above, place: placeFor(above, 'last'), fallback: null };
-      }, 'Indent the new task');
-    },
-    /** ⇧Tab: move out one level, below the current parent. */
-    outdent() {
-      return enqueue(() => {
-        const e = state.entry;
-        const parent = e ? (typeof e.place === 'object' ? parentOf(e.place.after) : e.parent) : null;
-        if (!e || parent === null) return;
-        const grand = parentOf(parent);
-        state.entry = { parent: grand, place: placeFor(grand, { after: parent }), fallback: null, previous: parent };
-      }, 'Outdent the new task');
-    },
-    /**
-     * Enter (ADR 026), Esc, Enter on an empty row, or a click elsewhere (keeping a typed title).
-     * Queued, so keys pressed right after apply once the entry is over.
-     */
-    end(title = '', values?: QuickValues) {
-      if (title.trim()) void entry.submit(title, values); // queued; a failure is reported by the queue
-      return enqueue(() => {
-        state.entry = null;
-      }, 'End the new task');
-    },
-  };
 
   /** [UI-57] A right-click on a sidebar view opens it; the menu then acts on the open view. */
   function onViewContext(id: string) {
@@ -507,14 +380,6 @@ export async function createAppStore(o: AppOptions) {
   const { contextMenu, viewMenu, trashCommands } = createMenus({
     state, titleOf, keyOf, viewCommands: () => registry.available(context({ ...now(), selection: [] })).map((c) => c.id),
   });
-
-  async function setExpanded(key: string | null, expanded: boolean) {
-    if (!key) return;
-    const id = taskOfKey(key);
-    if (expanded) state.collapsed.delete(id);
-    else state.collapsed.add(id);
-    void o.localState.set('collapsed', [...state.collapsed]);
-  }
 
   /**
    * [UI-67] Leaving the view editor any way but Save or Cancel: with unsaved changes it asks first

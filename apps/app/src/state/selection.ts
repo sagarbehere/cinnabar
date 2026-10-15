@@ -40,12 +40,8 @@ export function createSelection(d: SelectionDeps) {
     const key = keyFor(idOrKey);
     state.activeId = key;
     const id = taskOfKey(key);
-    if (id === null) {
-      state.selection = [];
-      return;
-    }
     if (mode === 'toggle') state.selection = state.selection.includes(id) ? state.selection.filter((x) => x !== id) : [...state.selection, id];
-    else if (mode === 'extend' && state.anchor) state.selection = [...new Set(extendRange(navigable.value, state.anchor, key).map((k) => taskOfKey(k) as string))];
+    else if (mode === 'extend' && state.anchor) state.selection = [...new Set(extendRange(navigable.value, state.anchor, key).map(taskOfKey))];
     else {
       state.selection = [id];
       state.anchor = key;

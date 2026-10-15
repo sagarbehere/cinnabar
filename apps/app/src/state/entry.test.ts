@@ -1,0 +1,123 @@
+import { childTitles, taskByTitle } from '@cinnabar/core/testing';
+import type { LocalState } from '@cinnabar/storage/adapter';
+import { createMemoryLocalState } from '@cinnabar/storage/local-state';
+import { describe, expect, it } from 'vitest';
+import { createTestStore } from './testing';
+
+/** A memory `LocalState` that counts its writes of `collapsed`. */
+function countingLocalState() {
+  const inner = createMemoryLocalState();
+  const writes = { collapsed: 0 };
+  const localState: LocalState = {
+    get: (key) => inner.get(key),
+    set: async (key, value) => {
+      if (key === 'collapsed') writes.collapsed++;
+      await inner.set(key, value);
+    },
+  };
+  return { localState, writes };
+}
+
+async function inboxStore() {
+  const counting = countingLocalState();
+  const t = await createTestStore({ localState: counting.localState });
+  await t.store.run('view.jump.1'); // the Inbox
+  return { ...t, ...counting };
+}
+
+/** The open view's rows, by title and depth. */
+async function shownTitles(store: Awaited<ReturnType<typeof createTestStore>>['store']) {
+  await store.loadRows(store.state.outline.map((i) => i.id)); // as the list does for the rows it draws
+  return store.state.outline.map((i) => `${'  '.repeat(i.depth)}${String(store.state.rows.get(i.id)?.title)}`);
+}
+
+describe('the entry row (ADR 112)', () => {
+  it('[CMD-19] [UI-52] ⇧N on a collapsed parent: it expands, kept on this device, and the row opens right below it as its first subtask', async () => {
+    const { store, core, localState, faults } = await inboxStore();
+    const trip = await core.task({ title: 'Plan trip', inbox: true });
+    await core.task({ title: 'Pack', parentId: trip });
+    await store.idle();
+    store.select(trip, 'replace');
+    await store.idle(); // a command's target is pinned when queued (ADR 055)
+    await store.run('tree.collapse');
+    expect(await localState.get('collapsed')).toEqual([trip]);
+
+    await store.run('task.newSubtask');
+    expect(await localState.get('collapsed')).toEqual([]);
+    expect(store.entryRow.value).toEqual({ anchorKey: store.state.activeId, depth: 1, placeholder: 'New subtask' });
+    await store.entry.end('Book train');
+    expect(store.state.entry).toBeNull();
+    expect(await shownTitles(store)).toEqual(['Plan trip', '  Book train', '  Pack']);
+    expect(faults).toEqual([]);
+  });
+
+  it('[CMD-27] ⇧Enter keeps the row open for the next task; Tab nests it under the task just entered, ⇧Tab moves it back out; Enter adds and ends', async () => {
+    const { store, core } = await inboxStore();
+    await store.run('task.new');
+    expect(store.entryRow.value?.placeholder).toBe('New task');
+    await store.entry.submit('Plan trip'); // ⇧Enter
+    const trip = (await taskByTitle(core, 'Plan trip')).id;
+    expect(store.state.entry?.previous).toBe(trip);
+
+    await store.entry.indent();
+    expect(store.state.entry?.parent).toBe(trip);
+    expect(store.entryRow.value?.placeholder).toBe('New subtask');
+    await store.entry.submit('Book train');
+    await store.entry.outdent();
+    expect([store.state.entry?.parent, store.state.entry?.previous]).toEqual([null, trip]);
+    await store.entry.end('Pack');
+
+    expect(store.state.entry).toBeNull();
+    expect((await childTitles(core, null)).sort()).toEqual(['Pack', 'Plan trip']);
+    expect(await childTitles(core, trip)).toEqual(['Book train']);
+  });
+
+  it('[CMD-27] Esc with nothing typed ends the row and creates nothing; Tab with no task above does nothing', async () => {
+    const { store, core } = await inboxStore();
+    await store.run('task.new');
+    await store.entry.indent();
+    expect(store.state.entry?.parent).toBeNull();
+    await store.entry.end('  ');
+    expect(store.state.entry).toBeNull();
+    expect(await childTitles(core, null)).toEqual([]);
+  });
+
+  it('[CMD-22] N with one task selected opens the row at its level, below it, and the new task gets its parent', async () => {
+    const { store, core } = await inboxStore();
+    const trip = await core.task({ title: 'Plan trip', inbox: true });
+    const pack = await core.task({ title: 'Pack', parentId: trip });
+    await store.idle();
+    await store.loadRows([trip, pack]); // as the list does for the rows it draws
+    store.select(pack, 'replace');
+    await store.idle();
+    await store.run('task.newBelow');
+    expect(store.state.entry?.parent).toBe(trip);
+    expect(store.entryRow.value?.depth).toBe(1);
+    await store.entry.end('Book train');
+    expect((await childTitles(core, trip)).sort()).toEqual(['Book train', 'Pack']);
+  });
+
+  it('the entry row gives quick entry the account’s properties and its tags, loaded when the row opens', async () => {
+    const { store, core } = await inboxStore();
+    await core.task({ title: 'Plan trip', inbox: true, tags: ['travel'] });
+    await store.idle();
+    await store.run('task.new');
+    expect(store.quickEntry.value.tags).toEqual(['travel']);
+    expect(store.quickEntry.value.properties).toEqual((await core.schema()).properties);
+  });
+
+  it('expanding or collapsing keeps this device’s collapsed rows, written only when they change (one writer, ADR 112 unit 6)', async () => {
+    const { store, core, writes } = await inboxStore();
+    const trip = await core.task({ title: 'Plan trip', inbox: true });
+    await core.task({ title: 'Pack', parentId: trip });
+    await store.idle();
+    store.select(trip, 'replace');
+    await store.idle(); // a command's target is pinned when queued (ADR 055)
+    await store.run('tree.expand');
+    expect(writes.collapsed).toBe(0);
+    await store.run('tree.collapse');
+    await store.run('tree.collapse');
+    expect(writes.collapsed).toBe(1);
+    expect(store.state.collapsed.has(trip)).toBe(true);
+  });
+});

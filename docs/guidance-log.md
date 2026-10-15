@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-15: R-30 unit 6, the entry row in its own module (ADR 112)
+
+- **Issue:** three things while moving it. (1) The entry row's `expand` wrote this device's collapsed rows; grepping the expression across the app found two more writers of the same set (`showCreated`, the tree keys' `setExpanded`), one writing even when nothing changed. (2) Reading types for the move showed `selectNow`'s `id === null` branch, moved in unit 5, can't run: `taskOfKey` returns a string; unit 5's review didn't see it either. (3) `loadTags` is declared after the store creates the entry module, so passing it directly would have thrown while the store was created; found by listing each dependency's declaration line before the first run.
+  - **Class:** (1) one concept, several copies, inside one file (unit 2's class); (2) a check for something that can't happen, carried by a move (CLAUDE.md rule 4); (3) the order of a composer's declarations: a module created mid-store takes its later dependencies late-bound.
+  - **Guidance change:** (1) folded into loading's `setExpanded`, tested to write only on a change; (2) removed; habit: when moving a branch, read the types it tests, not only its callers; (3) none to the rules: the whole store opens in every state test, so a dependency read too early fails all of them; habit kept: list each dependency's declaration line when a module is created mid-store.
+- **Commit:** this unit's commit.
+
 ## 2026-10-15: R-30 unit 5, the selection in its own module (ADR 112)
 
 - **Issue:** three things while moving it. (1) `arch:check` refused one moved line: opening a view wrote the last view with `void` (no-floating-promises, baseline debt in `store.ts`, none allowed in a new file); the write and the load now run together and are awaited together, so a failure reaches the queue. (2) My first pane test found no task in the detail pane: the test store draws no list, and the list is what loads the rows it shows (`loadRows`); the test loads them as the list does. (3) Re-checking the review's unused members for this section: `selectView` was still on the store's surface with no user outside it. (4) The ratchet took [UI-55] and [UI-49] off the e2e-only list on my test names: [UI-55] only mentions a ⇧-click (its rule is the double-click wait), and [UI-49]'s "N selected" is drawn by a component; caught by reading what the ratchet lowered, the names corrected, the baseline left at 17. The ⌘-click that adds or removes one task is in no spec rule at all.
