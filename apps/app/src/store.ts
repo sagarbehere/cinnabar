@@ -1,22 +1,22 @@
 // App state: wires core, storage and the UI. Components render it; every change goes through
 // a command ([CMD-02]).
 import {
-  APP_DISPLAY_NAME, chipChoices, formatValue, parseValue, viewChips,
-  blankTaskRow, builtinViewId, listTrash, CoreError, createContext, createDefaultRegistry, displayOutline, dropPreview, dropRuleProblems, dropRuleSamples, startAccount, repairToast, type MaintenanceReport, matchingIds, newTaskRules, paletteTasks, destinationsOf as taskDestinations, type Destination,
-  addedToText, branchStatusText, destinationText, dropPreviewText, quickFilterNote, taskCountText, isDropTarget, toastFor, loadSchema, maintenance, moveToTargets, queryTasks, readQuickFilter, shortcutSheet,
+  APP_DISPLAY_NAME, chipChoices, formatValue, viewChips,
+  blankTaskRow, builtinViewId, listTrash, CoreError, createContext, createDefaultRegistry, displayOutline, dropPreview, dropRuleProblems, dropRuleSamples, startAccount, repairToast, type MaintenanceReport, matchingIds, newTaskRules, destinationsOf as taskDestinations, type Destination,
+  addedToText, branchStatusText, destinationText, dropPreviewText, quickFilterNote, taskCountText, isDropTarget, toastFor, loadSchema, maintenance, queryTasks, readQuickFilter, shortcutSheet,
   UndoStack, viewBranch, viewNeedsRepair, viewProblems,
-  type RowEdit, localIsoDate, renameDevice, parseDateInput, ownValues, updatedByText, namesUnknownOption, propertyForP, NOTHING_LOADED,
+  type RowEdit, localIsoDate, renameDevice, ownValues, updatedByText, namesUnknownOption, propertyForP, NOTHING_LOADED,
   type Clock, type CommandContext, type CommandEvent, type Schema, type UiActions,
-  type View, type ViewInput, groupingOf, jumpNumber, SAVED_VIEWS, sidebarOrder,
+  type View, type ViewInput, groupingOf, jumpNumber, sidebarOrder,
 } from '@cinnabar/core';
 import {
-  builtinName, DATE_FIELDS, FLAG_FIELDS, formatFilter, isDateField, isIsoDate, startOfNextWeek, type DateField, type Filter, type FlagField, type TaskRow,
+  DATE_FIELDS, FLAG_FIELDS, formatFilter, isIsoDate, type DateField, type Filter, type FlagField, type TaskRow,
 } from '@cinnabar/filter';
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
 import {
-  changeRow, SAME_SPOT_PX, PREVIEW_DEBOUNCE_MS, previewItems, THEME_CHOICES, rowOwn, typedValueItems, tagPickerItems, LINGER_MS, formatAgo, formatDeletedAt, formatHeaderDate, formatPaneDate, formatShortDate, viewSummary, formatDayDate, rowChips, taskOfKey, moveCursor, reconcile, listCursor, timerNow, QUEUE_WATCHDOG_MS, createToasts, windowTimers,
-  type IconName, type PickerItem,
+  changeRow, SAME_SPOT_PX, PREVIEW_DEBOUNCE_MS, previewItems, rowOwn, LINGER_MS, formatAgo, formatDeletedAt, formatHeaderDate, formatPaneDate, formatShortDate, viewSummary, formatDayDate, rowChips, taskOfKey, moveCursor, reconcile, listCursor, timerNow, QUEUE_WATCHDOG_MS, createToasts, windowTimers,
+  type IconName,
   type EditorTab, type RuleCheck, type RuleRow, type HelpPageKey, type ThemePreference, type ViewDraft, createViewEditor,
 } from '@cinnabar/ui/logic';
 import { computed, markRaw, readonly, shallowRef, watch } from 'vue';
@@ -32,15 +32,13 @@ import { commandJob, createRunner, StuckJobError, type CommandJob } from './runn
 import { onRows, onTrashRow, pinTarget, type Target } from './target';
 import { toastWordsFor } from './toast-words';
 import { BUILTIN_STYLE, viewIcon } from './view-style';
-import { createAppState, type PickerKind } from './state/app-state';
+import { createAppState } from './state/app-state';
 import { createMenus } from './state/menus';
 import { createSettings } from './state/settings';
 import { createLoading } from './state/loading';
 import { createSelection } from './state/selection';
 import { createEntry, type EntryRow } from './state/entry';
-
-/** Pickers whose pick is their command's one argument, by name ([CMD-35], [CMD-49]). */
-const PICKED_ARG: Partial<Record<PickerKind, string>> = { 'show-tag': 'tag', theme: 'theme' };
+import { createPickers } from './state/pickers';
 
 export interface AppOptions {
   storage: StorageAdapter;
@@ -426,182 +424,12 @@ export async function createAppStore(o: AppOptions) {
     await loadOutline();
   }
 
-  // ---------------------------------------------------------------- pickers
+  // ---------------------------------------------------------------- pickers (`state/pickers.ts`)
 
-  /** R-11 The tasks and views a picker lists ([CMD-31], [CMD-11]): loaded when it opens and by the refresh while it's open (ADR 057). */
-  async function loadPickerLists(kind: PickerKind, target: Target) {
-    if (kind === 'palette') state.pickerTasks = await paletteTasks(core);
-    else if (kind === 'move') ({ tasks: state.pickerTasks, views: state.pickerViews } = await moveToTargets(context(target)));
-  }
-
-  /** Opens a picker for a target: what is picked acts on it (ADR 055). */
-  async function openPicker(kind: PickerKind, target: Target, how: { key?: string; command?: string | undefined } = {}) {
-    await loadPickerLists(kind, target);
-    if (kind === 'tags' || kind === 'show-tag') await loadTags(); // [CMD-34] [CMD-35]
-    state.picker = { kind, target, ...(how.key ? { key: how.key } : {}), ...(how.command ? { command: how.command } : {}) };
-  }
-
-  /** [CMD-25] Items every one of these tasks has (tags, multi-select options): shown checked. */
-  const sharedValues = (rows: TaskRow[], valuesOf: (r: TaskRow) => readonly string[]) => {
-    const [first, ...rest] = rows;
-    return new Set(first ? valuesOf(first).filter((v) => rest.every((r) => valuesOf(r).includes(v))) : []);
-  };
-
-  function pickerProps() {
-    const p = state.picker;
-    const s = schema.value;
-    if (!p || !s) return null;
-    const task = oneTask(p.target.selection); // ADR 055: the tasks the picker was opened for
-    const picked = rowsOf(p.target.selection);
-    const dateItems = (): PickerItem[] => [
-      { value: state.today, label: 'Today', hint: formatDayDate(state.today, state.today) },
-      { value: parseDateInput('tomorrow', state.today, weekStartNow.value) as string, label: 'Tomorrow' },
-      { value: startOfNextWeek(state.today, weekStartNow.value), label: 'Next week' }, // ADR 072
-      { value: 'clear', label: 'Clear' },
-    ];
-    const calendar = (value: unknown) => ({ value: typeof value === 'string' ? value : null, today: state.today, weekStart: weekStartNow.value }); // [UI-47]
-    const dateExtra = (q: string): PickerItem[] => {
-      if (!q.trim()) return [];
-      const d = parseDateInput(q, state.today, weekStartNow.value);
-      return d ? [{ value: d, label: formatDayDate(d, state.today), hint: q }] : [];
-    };
-    const kind = p.kind;
-    if (isDateField(kind)) return { title: builtinName(kind), placeholder: 'tmrw, next fri, oct 5…', items: dateItems(), extra: dateExtra, calendar: calendar(task?.[kind]) };
-    switch (p.kind) {
-      case 'pin-group':
-        return {
-          title: 'Pin as view', placeholder: 'Sidebar group, or a new group name',
-          items: [...state.groups.map((g) => ({ value: `group:${g.id}`, label: g.name })), { value: 'group:', label: `No group (${SAVED_VIEWS})` }],
-          extra: (q: string) => (q.trim() && !state.groups.some((g) => g.name.toLowerCase() === q.trim().toLowerCase())
-            ? [{ value: `new:${q.trim()}`, label: `New group “${q.trim()}”` }]
-            : []),
-        };
-      case 'palette':
-        return {
-          title: 'Command palette', placeholder: 'Find tasks, views and commands',
-          items: [
-            // [CMD-31] Commands that run as they are; views and tasks once something typed matches them.
-            ...registry.forPalette(context(p.target)).map((c) => {
-              const hint = keyOf(c.id);
-              return { value: `cmd:${c.id}`, label: titleOf(c.id), group: 'Commands', ...(hint ? { hint } : {}) };
-            }),
-            ...state.views.map((v) => {
-              const keys = jumpKey(v.id);
-              return { value: `view:${v.id}`, label: v.name, group: 'Views', searchOnly: true, ...(keys ? { hint: keys } : {}) };
-            }),
-            ...state.pickerTasks.map((t) => ({ value: `task:${t.id}`, label: t.title, group: 'Tasks', searchOnly: true })),
-          ],
-        };
-      case 'tags': {
-        const current = sharedValues(picked, (r) => (r.tags as string[] | undefined) ?? []);
-        // [CMD-34] Existing tags first, best match first; several words at once.
-        return { title: 'Tags', placeholder: 'Add or remove tags: work, home…', multi: true, items: [], search: (q: string) => tagPickerItems(q, tagNames.value, current) };
-      }
-      case 'show-tag': // [CMD-35]
-        return { title: 'Show tag…', placeholder: 'Tag', items: tagNames.value.map((t) => ({ value: t, label: `#${t}` })) };
-      case 'theme': // [CMD-49]
-        return { title: 'Theme', placeholder: 'Theme', items: THEME_CHOICES.map((c) => ({ value: c.value, label: c.label, checked: c.value === o.theme.preference })) };
-      case 'move':
-        return {
-          title: 'Move to…', placeholder: 'A task to nest under, or a view',
-          items: [
-            ...state.pickerViews.map((v) => ({ value: `view:${v.id}`, label: v.name, group: 'Views' })),
-            { value: 'top', label: 'Top level (no parent)', group: 'Tasks' },
-            ...state.pickerTasks.map((t) => ({ value: `task:${t.id}`, label: t.title, group: 'Tasks' })),
-          ],
-        };
-      case 'property':
-        return { title: 'Set a property', placeholder: 'Property', items: s.properties.map((x) => ({ value: x.key, label: x.name, hint: x.type })) };
-      case 'property-value': {
-        const prop = s.properties.find((x) => x.key === p.key);
-        if (!prop) return null;
-        const value = task?.[prop.key];
-        if (prop.type === 'select' || prop.type === 'multi_select') {
-          // [CMD-25] Checked only when every selected task has it.
-          const selected = sharedValues(picked, (r) => { const v = r[prop.key]; return Array.isArray(v) ? (v as string[]) : v ? [String(v)] : []; });
-          return {
-            title: prop.name, placeholder: prop.name, multi: prop.type === 'multi_select',
-            items: [...prop.options.map((x) => ({ value: `opt:${x.id}`, label: x.label, checked: selected.has(x.id) })), { value: 'clear', label: 'Clear' }],
-          };
-        }
-        if (prop.type === 'date') return { title: prop.name, placeholder: 'tmrw, next fri, oct 5…', items: dateItems(), extra: dateExtra, calendar: calendar(value) };
-        // [PROP-21] Yes, No, Clear; no free text (ADR 071).
-        if (prop.type === 'boolean') return { title: prop.name, placeholder: prop.name, items: ['Yes', 'No', 'Clear'].map((l) => ({ value: l === 'Clear' ? 'clear' : `set:${l}`, label: l })) };
-        return {
-          title: prop.name, placeholder: prop.type === 'duration' ? '15m, 1h 30m…' : prop.name, items: [{ value: 'clear', label: 'Clear' }],
-          extra: (q: string): PickerItem[] => typedValueItems(prop, q), // [PROP-20] [PROP-21]
-        };
-      }
-    }
-  }
-
-  /** [CMD-51] The palette's pick, at its turn, on what it was opened for (ADR 055): the list's, so a screen in its place goes first. */
-  async function palettePick(kind: string | undefined, arg: string, target: Target) {
-    if (kind === 'cmd') return runNow(arg, { target, by: 'palette' });
-    if (listFirst(state.screen, undefined, 'palette')) closeScreen();
-    if (kind === 'view') return selectView(arg);
-    await loadRows([arg]);
-    selectNow(arg, 'replace');
-    state.detailOpen = true;
-  }
-
-  async function onPick(value: string) {
-    const p = state.picker;
-    const s = schema.value;
-    if (!p || !s) return;
-    const [kind, ...rest] = value.split(':');
-    const arg = rest.join(':');
-    const command = p.command as string; // every picker but the palette was opened by a command, which the pick runs (ADR 064)
-    const named = PICKED_ARG[p.kind]; // [CMD-35] [CMD-49] the pick is the command's one argument
-    if (named) {
-      state.picker = null;
-      return run(command, { [named]: value }, p.target);
-    }
-    switch (p.kind) {
-      case 'pin-group':
-        state.picker = null;
-        await run(command, kind === 'new' ? { newGroup: arg } : { groupId: arg || null }, p.target);
-        return;
-      case 'palette':
-        state.picker = null;
-        return enqueue(() => (kind === 'cmd' && registry.get(arg)?.screen === 'stays' ? palettePick(kind, arg, p.target) : leaveEditor(() => palettePick(kind, arg, p.target))), `Palette ${kind}`);
-      case 'do_date':
-      case 'due_date':
-      case 'deadline':
-        state.picker = null;
-        await run(command, { date: value === 'clear' ? null : value }, p.target);
-        return;
-      case 'tags':
-        if (kind === 'tag') await run(command, { toggle: arg }, p.target); // [CMD-25] for one task or several
-        else if (kind === 'add') await run(command, { add: JSON.parse(arg) as string[] }, p.target); // [CMD-34]
-        return;
-      case 'move':
-        state.picker = null;
-        await run(command, kind === 'view' ? { view: arg } : kind === 'top' ? { task: null } : { task: arg }, p.target);
-        return;
-      case 'property':
-        state.picker = { kind: 'property-value', key: value, target: p.target, command };
-        return;
-      case 'property-value': {
-        const prop = s.properties.find((x) => x.key === p.key);
-        if (!prop) return;
-        let next: unknown;
-        if (value === 'clear') next = null;
-        else if (kind === 'opt' && prop.type === 'multi_select') {
-          await run(command, { key: prop.key, toggle: arg }, p.target); // [CMD-25]
-          return;
-        } else if (kind === 'opt') next = arg;
-        else if (prop.type === 'date') next = value;
-        else {
-          next = parseValue(prop, arg); // [PROP-20] [PROP-21] one reader per type
-          if (next === undefined) return;
-        }
-        if (prop.type !== 'multi_select') state.picker = null;
-        await run(command, { key: prop.key, value: next }, p.target);
-        return;
-      }
-    }
-  }
+  const { loadPickerLists, openPicker, pickerProps, onPick } = createPickers({
+    state, core, schema, weekStart: weekStartNow, tagNames, registry, context, titleOf, keyOf, jumpKey, themePreference: () => o.theme.preference,
+    loadTags: () => loadTags(), oneTask, rowsOf, enqueue, run, runNow, leaveEditor, closeScreen, selectView, loadRows, selectNow,
+  });
 
   // ---------------------------------------------------------------- tasks that stop matching ([UI-17], [UI-42])
 

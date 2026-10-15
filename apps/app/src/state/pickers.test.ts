@@ -1,0 +1,148 @@
+import { childTitles, readTask } from '@cinnabar/core/testing';
+import type { PickerItem } from '@cinnabar/ui/logic';
+import { describe, expect, it } from 'vitest';
+import { createTestStore } from './testing';
+
+type Store = Awaited<ReturnType<typeof createTestStore>>['store'];
+
+async function inboxWith(...titles: string[]) {
+  const t = await createTestStore();
+  await t.store.run('view.jump.1'); // the Inbox
+  const ids: string[] = [];
+  for (const title of titles) ids.push(await t.core.task({ title, inbox: true, tags: ['travel'] }));
+  await t.store.idle();
+  return { ...t, ids };
+}
+
+/** Selects these tasks as a click and ⌘-clicks do, with their rows loaded as the list loads them. */
+async function selectTasks(store: Store, ids: string[]) {
+  await store.loadRows(ids);
+  ids.forEach((id, i) => store.select(id, i === 0 ? 'replace' : 'toggle'));
+  await store.idle(); // a command's target is pinned when queued (ADR 055)
+}
+
+const labels = (store: Store) => store.pickerProps()?.items.map((i) => i.label);
+/** [UI-47] The open date picker's calendar: the date it opens on. */
+const calendarDate = (store: Store) => (store.pickerProps() as { calendar?: { value: string | null } } | null)?.calendar?.value;
+
+describe('the pickers (ADR 112)', () => {
+  it('[CMD-31] [UI-61] the palette: commands with their keys; views with their ⌘ number and tasks only once typed', async () => {
+    const { store, ids } = await inboxWith('Plan trip');
+    await store.run('palette.open');
+    const items: readonly PickerItem[] = store.pickerProps()!.items;
+    expect(items.find((i) => i.value === 'cmd:view.quickFilter')).toMatchObject({ label: 'Quick filter', group: 'Commands', hint: 'F' });
+    expect(items.find((i) => i.group === 'Views')).toMatchObject({ label: 'Inbox', hint: '⌘1', searchOnly: true });
+    expect(items.filter((i) => i.group === 'Tasks')).toEqual([{ value: `task:${ids[0]}`, label: 'Plan trip', group: 'Tasks', searchOnly: true }]);
+  });
+
+  it('[CMD-51] a task picked in the palette while Settings is open: the list comes back with the task selected and its pane open', async () => {
+    const { store, ids } = await inboxWith('Plan trip');
+    await store.run('settings.open');
+    expect(store.state.screen).toBe('settings');
+    await store.run('palette.open');
+    await store.onPick(`task:${ids[0]}`);
+    await store.idle();
+    expect([store.state.picker, store.state.screen, store.state.selection, store.state.detailOpen]).toEqual([null, 'list', ids, true]);
+  });
+
+  it('[CMD-11] Move to… lists views, the top level and tasks; a task picked nests the selected one under it', async () => {
+    const { store, core, ids } = await inboxWith('Plan trip', 'Book train');
+    await selectTasks(store, [ids[1]!]);
+    await store.run('task.moveTo');
+    expect(store.pickerProps()?.items.find((i) => i.value === 'top')).toMatchObject({ label: 'Top level (no parent)', group: 'Tasks' });
+    expect(store.pickerProps()?.items.some((i) => i.value === `task:${ids[0]}`)).toBe(true);
+    await store.onPick(`task:${ids[0]}`);
+    expect(store.state.picker).toBeNull();
+    expect(await childTitles(core, ids[0]!)).toEqual(['Book train']);
+  });
+
+  it('[UI-47] [CMD-21] a date picker: Today, Tomorrow, Next week and Clear, typed dates, the calendar on the task’s date; a pick sets it', async () => {
+    const { store, core, ids } = await inboxWith('Plan trip');
+    await selectTasks(store, ids);
+    await store.run('task.setDoDate');
+    const props = store.pickerProps()!;
+    expect(labels(store)).toEqual(['Today', 'Tomorrow', 'Next week', 'Clear']);
+    expect(props.items[1]?.value).toBe('2026-09-28');
+    expect('extra' in props && props.extra?.('day after tomorrow')[0]?.value).toBe('2026-09-29');
+    expect('calendar' in props && props.calendar).toEqual({ value: null, today: '2026-09-27', weekStart: 1 });
+    await store.onPick('2026-09-28');
+    expect(store.state.picker).toBeNull();
+    expect((await readTask(core, ids[0]!)).do_date).toBe('2026-09-28');
+    await store.run('task.setDoDate', undefined, store.on(ids)); // again: the calendar opens on its date
+    expect(calendarDate(store)).toBe('2026-09-28');
+  });
+
+  it('[CMD-25] [CMD-34] the tag picker for several tasks: a tag they all have is checked; a toggle keeps it open', async () => {
+    const { store, core, ids } = await inboxWith('Plan trip', 'Book train');
+    await selectTasks(store, ids);
+    await store.run('task.setTags');
+    const props = store.pickerProps()!;
+    expect('search' in props && props.search?.('trav').find((i) => i.label === '#travel')?.checked).toBe(true);
+    await store.onPick('tag:travel');
+    expect(store.state.picker).not.toBeNull();
+    expect((await readTask(core, ids[1]!)).tags).toEqual([]);
+  });
+
+  it('[CMD-35] [CMD-49] a pick that is its command’s one argument: Show tag… filters by it, Theme sets it, each closes', async () => {
+    const t = await inboxWith('Plan trip');
+    await t.store.run('tag.show');
+    expect(labels(t.store)).toEqual(['#travel']);
+    await t.store.onPick('travel');
+    expect(t.store.state.picker).toBeNull();
+    expect(t.store.state.quick?.text).toBe('#travel');
+
+    await t.store.run('settings.setTheme');
+    expect(t.store.pickerProps()?.items.filter((i) => 'checked' in i && i.checked).map((i) => i.value)).toEqual(['system']);
+    await t.store.onPick('dark');
+    expect(t.store.state.picker).toBeNull();
+    await t.store.run('settings.setTheme');
+    expect(t.store.pickerProps()?.items.filter((i) => 'checked' in i && i.checked).map((i) => i.value)).toEqual(['dark']);
+  });
+
+  it('[PROP-21] [PROP-20] a property’s value: Yes, No and Clear for a yes/no; a typed duration that doesn’t read leaves the picker open', async () => {
+    const { store, core, ids } = await inboxWith('Plan trip');
+    await store.run('property.create', { key: 'booked', name: 'Booked', type: 'boolean' });
+    await store.run('property.create', { key: 'effort', name: 'Effort', type: 'duration' });
+    await store.run('property.create', { key: 'leave', name: 'Leave', type: 'date' });
+    await selectTasks(store, ids);
+    await store.run('task.setProperty');
+    expect(labels(store)).toContain('Booked');
+    await store.onPick('booked');
+    expect(labels(store)).toEqual(['Yes', 'No', 'Clear']);
+    await store.onPick('set:Yes');
+    expect(store.state.picker).toBeNull();
+    expect((await readTask(core, ids[0]!)).booked).toBe(true);
+
+    await store.run('task.setProperty');
+    await store.onPick('effort');
+    await store.onPick('set:soon');
+    expect(store.state.picker).not.toBeNull();
+    await store.onPick('set:1h 30m');
+    expect(store.state.picker).toBeNull();
+    expect((await readTask(core, ids[0]!)).effort).toBe(90);
+
+    await store.run('task.setProperty');
+    await store.onPick('leave'); // [UI-47] a date property: the date picker
+    expect(labels(store)).toEqual(['Today', 'Tomorrow', 'Next week', 'Clear']);
+    await store.onPick('2026-10-02');
+    await store.run('task.setProperty');
+    await store.onPick('leave');
+    expect(calendarDate(store)).toBe('2026-10-02');
+  });
+
+  it('[VIEW-05] Pin as view: a new group is offered only for a name no group has; picking it pins the task’s view there', async () => {
+    const { store, ids } = await inboxWith('Plan trip', 'Book train');
+    await selectTasks(store, [ids[0]!]);
+    await store.run('task.pinAsView');
+    const props = store.pickerProps()!;
+    expect('extra' in props && props.extra?.('Home')).toEqual([{ value: 'new:Home', label: 'New group “Home”' }]);
+    await store.onPick('new:Home');
+    expect(store.state.picker).toBeNull();
+    expect(store.state.groups.map((g) => g.name)).toEqual(['Home']);
+    await selectTasks(store, [ids[1]!]);
+    await store.run('task.pinAsView');
+    expect(labels(store)).toEqual(['Home', 'No group (Saved views)']);
+    const again = store.pickerProps()!;
+    expect('extra' in again && again.extra?.('home')).toEqual([]);
+  });
+});

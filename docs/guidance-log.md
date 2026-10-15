@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-15: R-30 unit 7, the pickers in their own module (ADR 112)
+
+- **Issue:** two things. (1) The two largest functions moved, `pickerProps` and `onPick`, were over the complexity limit (baseline debt in `store.ts`); split by picker kind, each line kept. (2) One break of 27 passed: the date picker's calendar on the task's own date, because the test's task had no date, so the calendar was `null` with or without the branch. My first expectations also had a command's title wrong ("Quick find" for "Quick filter") and pinned the same task twice (the command isn't offered for a pinned task): both caught by running the test, not by the code.
+  - **Class:** (1) baseline debt carried by a move (known, the rule held); (2) a test whose data doesn't reach the branch it names (known).
+  - **Guidance change:** none to the rules; the habits caught both. A note for the remaining units: the view editor and the panes hold the store's other large functions; expect each to split by its own cases when it moves.
+- **Commit:** this unit's commit.
+
 ## 2026-10-15: R-30 unit 6, the entry row in its own module (ADR 112)
 
 - **Issue:** three things while moving it. (1) The entry row's `expand` wrote this device's collapsed rows; grepping the expression across the app found two more writers of the same set (`showCreated`, the tree keys' `setExpanded`), one writing even when nothing changed. (2) Reading types for the move showed `selectNow`'s `id === null` branch, moved in unit 5, can't run: `taskOfKey` returns a string; unit 5's review didn't see it either. (3) `loadTags` is declared after the store creates the entry module, so passing it directly would have thrown while the store was created; found by listing each dependency's declaration line before the first run.
