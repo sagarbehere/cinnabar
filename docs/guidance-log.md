@@ -22,7 +22,10 @@ Read this file when a session starts. The reviewer before each push checks that 
 - **Issue:** three things. (1) Of the first 20 breaks, three passed: the detail pane closing (no test opened it first), the preview's failure (no test could make a query fail), and an older preview finishing after a newer one (no runtime orders them so). (2) Removing the store's unused imports by a scripted rewrite of the import block dropped two commas and joined two lines: caught by reading the hunk list (`git diff -U0`) and the block, before the type check. (3) The old `chipOptions` comment stayed behind when its line moved, stacked on the next declaration's (`stacked-doc-comment`).
   - **Class:** (1) tests whose data or runtime doesn't reach the branch (known); (2) a scripted edit with a clean-up step that matched more than meant; (3) a move that cut a declaration without the comment above it.
   - **Guidance change:** (1) `createTestStore({ failing })` holds a switch that makes the store's queries reject, so a failure path has a test (the map's App state row names it); (2) none new: the rule "after any scripted edit, check `git diff --stat`" caught it, with `-U0` to see each hunk; (3) habit: cut a declaration with its doc comment, and grep the cut's neighbours for a comment left alone.
-- **Commit:** this unit's commit.
+- **Issue (review F1 of `7d3d126`, a note):** `docs/progress.md`'s "Next" still listed lingering and the view editor: each unit since 7 replaced only the head of the list it finished.
+  - **Class:** a summary line edited by its first words, leaving the rest stale (unit 1's F1 class).
+  - **Guidance change:** the line rewritten whole; habit: when a unit closes an item of a list, read the list back whole after the edit.
+- **Commit:** this unit's commit, and the docs commit answering its review.
 
 ## 2026-10-15: R-30 unit 8, lingering beside its countdowns (ADR 112)
 
