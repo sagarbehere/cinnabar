@@ -1,6 +1,6 @@
 # 112. The app's state in modules, each tested in Vitest (R-30)
 
-- Status: **accepted (by owner, 2026-10-15, in conversation)**: decisions 1–4 as written and decision 5's order, both asked as written here; decision 1's rule widened to every `.ts` file in `apps/app/src` but `main.ts` (the owner's choice (a), 2026-10-15, in conversation; see "Amended"). Units 1–12 built (see "Built"); unit 13 not built; amended by ADR 113 (unit 4's typing of `status` is ADR 113's own unit, built before it). Settled before: Q20 in `docs/reviews/2026-10-01-decisions.md` (no component tests; the store reads the DOM only through injected functions, so its modules are unit-testable as R-30 splits it; "the first store-module split arrives with unit tests that run without a DOM"), and R-30's canonical shape in the review (an `apps/app/src/state/` folder of small modules, one section at a time, each with tests).
+- Status: **accepted (by owner, 2026-10-15, in conversation)**: decisions 1–4 as written and decision 5's order, both asked as written here; decision 1's rule widened to every `.ts` file in `apps/app/src` but `main.ts` (the owner's choice (a), 2026-10-15, in conversation; see "Amended"). Units 1–12 built (see "Built"); units 13–15 not built; decision 5's end amended (the owner's choice, 2026-10-15, in conversation; see "Amended"); amended by ADR 113 (unit 4's typing of `status` is ADR 113's own unit, built before it). Settled before: Q20 in `docs/reviews/2026-10-01-decisions.md` (no component tests; the store reads the DOM only through injected functions, so its modules are unit-testable as R-30 splits it; "the first store-module split arrives with unit tests that run without a DOM"), and R-30's canonical shape in the review (an `apps/app/src/state/` folder of small modules, one section at a time, each with tests).
 - Date: 2026-10-15
 - Amends: none
 
@@ -29,6 +29,14 @@
 ### Amended (2026-10-15, before unit 1)
 
 Reading `store.ts` before building unit 1: besides its own import of ui's root, the store reaches it through three app modules it imports at run time (`drag.ts`: `draggedSubtree`, `listDropAt`, `GHOST_OFFSET`; `today.ts`: `createTodayTick`, `windowTimers`; `toast-words.ts`: `formatDayDate`), so a rule on `state/**` and `store.ts` alone could pass while the store still couldn't load in Vitest. Asked with two scopes: (a) every `.ts` file in `apps/app/src` but `main.ts`, which makes §2's sentence "a module with unit tests doesn't import `@cinnabar/ui`" a rule for the whole app layer, `App.vue` keeping the components; (b) everything reachable from `store.ts`. The owner chose (a).
+
+### Amended (2026-10-15, after unit 12)
+
+Decision 5 ended with "the command runner's wiring last (what is left in `store.ts` is the composer)", but three parts of the store were in no unit: the rendering derivations (`sidebar`, `header`, `viewNotice`, `countText`), dragging's wiring (`dropTargets`) and `uiFor` (the registry's UI actions mapped to each module's). Asked with three scopes, the owner chose:
+- **Unit 13, the command runner** (`state/commands.ts`): `now`, `on`, `context`, `run`, `runKey`, `runNow`, `runThen`, `idle`, `saveRowEdit`, `showEvents`, `showCreated`, `answerAsk`.
+- **Unit 14, the sidebar, the header and the notice** (`state/chrome.ts`): `sidebar`, `header`, `viewNotice`, `countText`.
+- **Unit 15, the drop targets** into `drag.ts`: `dropTargets`.
+- `uiFor` stays in `store.ts`: it is composition. `store.ts` ends near 150 lines.
 
 ### Built
 
