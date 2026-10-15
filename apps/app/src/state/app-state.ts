@@ -1,19 +1,32 @@
 // The app's shared state (ADR 112): one reactive object, made once by the store and passed to each state
 // module. Outside the store it is read-only (R-19): components change it through store actions and commands.
 import type { EntryPlace, OutlineItem, TagUsage, TrashItem, View } from '@cinnabar/core';
-import type { DateField, Filter, TaskRow } from '@cinnabar/filter';
+import type { DateField, Filter, Status, TaskRow } from '@cinnabar/filter';
 import type {
   HelpPageKey, PreviewRow, PropertyUsageInfo, RowOwn, RuleCheck, SettingsSection, ToastState, TypePreview, ViewEditorSession,
 } from '@cinnabar/ui/logic';
 import { reactive, type Raw } from 'vue';
 import type { DragState } from '../drag';
-import type { Linger } from '../linger';
 import type { LeaveTo, Screen } from '../screen-keys';
 import type { Target } from '../target';
 
 export type PickerKind =
   | 'palette' | DateField | 'tags' | 'move' | 'property' | 'property-value'
   | 'pin-group' | 'show-tag' | 'theme';
+
+/** [UI-17] A task that stopped matching the view, kept in place until its countdown ends. */
+export interface Linger {
+  /** [UI-42] Where it went, e.g. "Upcoming · Tue 29 Sep". */
+  destination: string;
+  /** Whether a toast already explained it (then none when the countdown ends). */
+  announced?: boolean;
+  /** When the running countdown started; null while paused (being edited). */
+  startedAt: number | null;
+  /** [UI-17] The date group it was drawn in when it started to leave, so it stays in place. */
+  group?: string | null;
+  /** [CMD-33] Its status when it started to leave. */
+  status: Status;
+}
 
 /** What the state starts from: read by the store before it is made. */
 interface AppStateStart {

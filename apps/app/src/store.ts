@@ -2,8 +2,7 @@
 // a command ([CMD-02]).
 import {
   APP_DISPLAY_NAME, chipChoices, formatValue, viewChips,
-  blankTaskRow, builtinViewId, listTrash, CoreError, createContext, createDefaultRegistry, displayOutline, dropPreview, dropRuleProblems, dropRuleSamples, startAccount, repairToast, type MaintenanceReport, matchingIds, newTaskRules, destinationsOf as taskDestinations, type Destination,
-  addedToText, branchStatusText, destinationText, dropPreviewText, quickFilterNote, taskCountText, isDropTarget, toastFor, loadSchema, maintenance, queryTasks, readQuickFilter, shortcutSheet,
+  blankTaskRow, builtinViewId, listTrash, CoreError, createContext, createDefaultRegistry, displayOutline, dropPreview, dropRuleProblems, dropRuleSamples, startAccount, repairToast, type MaintenanceReport, newTaskRules,   branchStatusText, dropPreviewText, quickFilterNote, taskCountText, isDropTarget, toastFor, loadSchema, maintenance, queryTasks, readQuickFilter, shortcutSheet,
   UndoStack, viewBranch, viewNeedsRepair, viewProblems,
   type RowEdit, localIsoDate, renameDevice, ownValues, updatedByText, namesUnknownOption, propertyForP, NOTHING_LOADED,
   type Clock, type CommandContext, type CommandEvent, type Schema, type UiActions,
@@ -15,7 +14,7 @@ import {
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
 import {
-  changeRow, SAME_SPOT_PX, PREVIEW_DEBOUNCE_MS, previewItems, rowOwn, LINGER_MS, formatAgo, formatDeletedAt, formatHeaderDate, formatPaneDate, formatShortDate, viewSummary, formatDayDate, rowChips, taskOfKey, moveCursor, reconcile, listCursor, timerNow, QUEUE_WATCHDOG_MS, createToasts, windowTimers,
+  changeRow, SAME_SPOT_PX, PREVIEW_DEBOUNCE_MS, previewItems, rowOwn, LINGER_MS, formatAgo, formatDeletedAt, formatHeaderDate, formatPaneDate, formatShortDate, viewSummary, rowChips, taskOfKey, moveCursor, reconcile, listCursor, QUEUE_WATCHDOG_MS, createToasts, windowTimers,
   type IconName,
   type EditorTab, type RuleCheck, type RuleRow, type HelpPageKey, type ThemePreference, type ViewDraft, createViewEditor,
 } from '@cinnabar/ui/logic';
@@ -24,7 +23,7 @@ import { trackChanges } from './changes';
 import { showsTags, tagList } from './state/tag-list';
 import { dragOver, dragView as drawDrag, endDrag, startDrag, type DragDeps, type DragPoint } from './drag';
 import { problemReporter } from './errors';
-import { lingerTimers, statusChanged, type Linger } from './linger';
+import { createLingering } from './state/linger';
 import { closeInnermost, runsAtItsTurn } from './escape';
 import { listFirst, screenTakes, takesKeyOn, type LeaveTo, type RunBy } from './screen-keys';
 import { controlRunner } from './controls';
@@ -88,7 +87,7 @@ export async function createAppStore(o: AppOptions) {
   // ---------------------------------------------------------------- loading (`state/loading.ts`)
 
   const { justShifted, shownFilter, listRows, navigable, loadOutline, setExpanded, loadRows, rowData, refresh } = createLoading({
-    state, core, schema, view, clock: o.clock, localState: o.localState, selectNow: (key, mode) => selectNow(key, mode), pruneLingering, loadTrash, reloadScreen,
+    state, core, schema, view, clock: o.clock, localState: o.localState, selectNow: (key, mode) => selectNow(key, mode), pruneLingering: () => pruneLingering(), loadTrash, reloadScreen,
   });
 
   /**
@@ -360,7 +359,7 @@ export async function createAppStore(o: AppOptions) {
   // ---------------------------------------------------------------- selection and view (`state/selection.ts`)
 
   const { keyFor, selectNow, select, openRow, onRowContext, selectTasks, moveSelection, selectAll, selectView, oneTask, rowsOf, detailTask, selectedRows } = createSelection({
-    state, navigable, post, localState: o.localState, loadOutline, stopCountdowns: () => countdowns.stopAll(), closeScreen,
+    state, navigable, post, localState: o.localState, loadOutline, stopCountdowns: () => stopCountdowns(), closeScreen,
   });
 
   // ---------------------------------------------------------------- continuous entry ([CMD-27], [UI-52]; `state/entry.ts`)
@@ -431,95 +430,12 @@ export async function createAppStore(o: AppOptions) {
     loadTags: () => loadTags(), oneTask, rowsOf, enqueue, run, runNow, leaveEditor, closeScreen, selectView, loadRows, selectNow,
   });
 
-  // ---------------------------------------------------------------- tasks that stop matching ([UI-17], [UI-42])
+  // ---------------------------------------------------------------- tasks that stop matching ([UI-17], [UI-42]; `state/linger.ts`)
 
   const lingerMs = o.timings?.lingerMs ?? LINGER_MS; // [UI-17] one definition, in @cinnabar/ui
-  const countdowns = lingerTimers(state.lingering, { ms: lingerMs, now: timerNow, expired: expireLinger });
-  const stopLinger = countdowns.stop;
-
-  /** Which of these tasks match a filter (in SQL, so lingering rows don't count as matches). */
-  const matchingOf = async (filter: View['filter'], ids: readonly string[]): Promise<Set<string>> => (schema.value ? matchingIds(core, schema.value, filter, ids) : new Set());
-
-  /** [CMD-33] The tasks' statuses now (rows load lazily, so `state.rows` may not hold them). */
-  const statusesOf = async (s: Schema, ids: readonly string[]) => new Map((await queryTasks(core, s, { ids: [...ids] })).map((r) => [r.id, r.status]));
-
-  /**
-   * Drops tasks that match again (reopened, undone, edited) or no longer exist, and, [CMD-33], those
-   * completed or reopened since they started to leave: they go at once, so the outline is drawn again.
-   */
-  async function pruneLingering() {
-    const v = view.value;
-    const s = schema.value;
-    if (!state.lingering.size || !v || !s) return;
-    const ids = [...state.lingering.keys()];
-    const changed = statusChanged(state.lingering, await statusesOf(s, ids));
-    changed.forEach(stopLinger);
-    if (changed.length) await loadOutline();
-    if (viewNeedsRepair(s, v)) return; // [PROP-18]
-    const matching = await matchingOf(shownFilter(v), ids);
-    const present = new Set(state.outline.map((i) => i.id));
-    for (const id of ids) if (matching.has(id) || !present.has(id)) stopLinger(id);
-  }
-
-  /** [UI-42] Where tasks that left this view went, as the row's "→ …" shows it. */
-  async function destinationsOf(ids: readonly string[]): Promise<(id: string) => string> {
-    const s = schema.value;
-    const found = s ? await placesOf(s, ids) : new Map<string, Destination>();
-    return (id) => destinationText(found.get(id) ?? { kind: 'none' }, (d) => formatDayDate(d, state.today));
-  }
-
-  function placesOf(s: Schema, ids: readonly string[]): Promise<Map<string, Destination>> {
-    return taskDestinations(core, s, ids, { views: sidebarViews.value.inOrder, from: view.value, narrowed: Boolean(state.quick?.applied) }); // [UI-42] sidebar order
-  }
-
-  /** [UI-42] A new task that doesn't match this view stays, marked with where it went. */
-  async function lingerIfElsewhere(id: string, note: string | undefined) {
-    const v = view.value;
-    if (!v || !schema.value || (await matchingOf(shownFilter(v), [id])).has(id)) return;
-    const destination = (await destinationsOf([id]))(id);
-    state.lingering.set(id, { destination, status: 'open', startedAt: null, ...(note ? { announced: true } : {}) }); // a new task is open
-    await loadOutline();
-  }
-
-  /** [UI-46] Whether a task this command edits lingers when it stops matching: the command says (ADR 064). */
-  function lingers(id: string, args: unknown): boolean {
-    const declared = registry.get(id)?.lingers;
-    return typeof declared === 'function' ? declared(args) : declared === true;
-  }
-
-  /** The tasks the view shows as matches, done ones included when it lists them (not lingering ones). */
-  const matchedInView = () => state.outline.filter((i) => i.kind === 'task' && i.matched && !state.lingering.has(i.id)).map((i) => i.id);
-
-  /** [UI-46] Of the tasks that matched before an edit, those that no longer do stay, marked with where they went. */
-  async function lingerIfLeft(ids: readonly string[]) {
-    const v = view.value;
-    const s = schema.value;
-    if (!v || !s || viewNeedsRepair(s, v)) return; // [PROP-18]
-    const matching = await matchingOf(shownFilter(v), ids);
-    const left = ids.filter((id) => !matching.has(id));
-    if (!left.length) return;
-    const destinations = await destinationsOf(left);
-    const statuses = await statusesOf(s, left); // the edit left them unchanged (completing never lingers)
-    const groupOf = new Map(state.outline.map((i) => [i.id, i.groupValue] as const)); // where it's drawn now
-    for (const id of left) {
-      const group = groupOf.get(id);
-      state.lingering.set(id, { destination: destinations(id), status: statuses.get(id) ?? 'open' /* gone meanwhile (another device): pruned as gone */, startedAt: null, announced: true, ...(group !== undefined ? { group } : {}) });
-    }
-  }
-
-  function expireLinger(entry: Linger) {
-    if (!entry.announced) toasts.show(addedToText(entry.destination));
-    post(() => loadOutline(), 'Show the list'); // ADR 053
-  }
-
-  /**
-   * [UI-17] Countdowns pause only while the task is being edited: renamed, or selected while a
-   * picker is open or a text field has focus. They restart from full.
-   */
-  function syncLingerTimers() {
-    countdowns.sync((id) => state.editingId === id || (state.selection.includes(id) && (state.picker !== null || o.textFocused())));
-  }
-  watch(() => [[...state.lingering.keys()].join(), state.selection.join(), state.editingId, state.picker], syncLingerTimers, { flush: 'post' });
+  const { pruneLingering, lingerIfElsewhere, lingerIfLeft, stopAll: stopCountdowns, lingers, matchedInView, syncLingerTimers } = createLingering({
+    state, core, schema, view, registry, shownFilter, loadOutline, sidebarViews, showToast: (m) => toasts.show(m), post, textFocused: o.textFocused, lingerMs,
+  });
   // [UI-60] Opening a task's details replaces a help page in the pane.
   watch(() => state.detailOpen, (open) => {
     if (open) state.helpPane = null;

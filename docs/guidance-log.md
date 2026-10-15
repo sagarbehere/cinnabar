@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-15: R-30 unit 8, lingering beside its countdowns (ADR 112)
+
+- **Issue:** three things. (1) `pruneLingering` was a hoisted function the loading module took at line 91; as a `const` from the new module it would have thrown while the store was created: found by listing each early reference before running (unit 6's habit). (2) Putting the section beside the countdowns made `linger.ts` and `app-state.ts` import each other (type-only, still a cycle the cruiser counts); the entry's shape moved to the state's file. (3) Of 18 first breaks, three passed: two because no test deleted a lingering task or created one the view shows (tests added), one (`matchedInView` leaving out lingering rows) because no state reaches it when a command starts.
+  - **Class:** (1) a composer's declaration order (unit 6's class); (2) a cycle made by putting logic beside the type its state holds; (3) tests whose data didn't reach the branch (known), and a check no path reaches.
+  - **Guidance change:** none to the rules; each was caught by the habits written in units 5–7. Note for the next units: a section whose functions are hoisted `function`s today is passed late-bound wherever the store hands it to a module created earlier.
+- **Commit:** this unit's commit.
+
 ## 2026-10-15: R-30 unit 7, the pickers in their own module (ADR 112)
 
 - **Issue:** two things. (1) The two largest functions moved, `pickerProps` and `onPick`, were over the complexity limit (baseline debt in `store.ts`); split by picker kind, each line kept. (2) One break of 27 passed: the date picker's calendar on the task's own date, because the test's task had no date, so the calendar was `null` with or without the branch. My first expectations also had a command's title wrong ("Quick find" for "Quick filter") and pinned the same task twice (the command isn't offered for a pinned task): both caught by running the test, not by the code.
