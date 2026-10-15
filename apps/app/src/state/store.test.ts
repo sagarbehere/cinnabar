@@ -1,4 +1,4 @@
-import { readTask } from '@cinnabar/core/testing';
+import { fixedClock, readTask } from '@cinnabar/core/testing';
 import { describe, expect, it } from 'vitest';
 import { createTestStore } from './testing';
 
@@ -17,6 +17,19 @@ describe('the whole store in Vitest (ADR 112)', () => {
     expect(store.state.outline).toEqual([]);
     expect(store.state.toast?.message).toBe('Completed “Buy milk”');
     expect((await readTask(core, id)).status).toBe('done');
+    expect(faults).toEqual([]);
+  });
+
+  it('[DATA-03] a new day, as the injected `watchDay` reports it, refreshes the store to the clock\'s new today', async () => {
+    let day = '2026-09-27';
+    let newDay = (): void => undefined;
+    const { store, faults } = await createTestStore({ clock: { ...fixedClock(day), today: () => day }, watchDay: (f) => (newDay = f) });
+    expect(store.state.today).toBe('2026-09-27');
+
+    day = '2026-09-28';
+    newDay();
+    await store.idle();
+    expect(store.state.today).toBe('2026-09-28');
     expect(faults).toEqual([]);
   });
 });

@@ -28,7 +28,10 @@ Read this file when a session starts. The reviewer before each push checks that 
 - **Issue (a check on near-good code):** `arch:check` refused a literal device label in `state/testing.ts` (a test helper, but under the product scope, unlike `packages/*/src/testing.ts`) and the exported `AppState` alias that nothing imports yet. The store now signs as the test core (`core.ctx.device`), which is better anyway; the alias comes with its first user (unit 2).
   - **Class:** none new (the rules held).
   - **Guidance change:** none.
-- **Commit:** this unit's commit.
+- **Issue (review F1–F2 of `ea2c56b`):** F1, ADR 112's status line still said "Not built." beside the new "Built" section; F2 (a note), the injected `watchDay` had no unit test, only the end-to-end ones (the test store passes a no-op).
+  - **Class:** (F1) a summary line not updated with the section it summarises; (F2) an injection added without a test of what it carries.
+  - **Guidance change:** the status says what is built; `state/store.test.ts` drives `watchDay` and sees the refresh take the clock's new day ([DATA-03]; fails with the store not listening). Habit: when a dependency becomes injected, the test store's stand-in for it is a capture the test can drive, not a no-op.
+- **Commit:** this unit's commit, and the answer to its review.
 
 ## 2026-10-15: R-32's rest, one type scale, a few radii, named shadows (ADR 111)
 

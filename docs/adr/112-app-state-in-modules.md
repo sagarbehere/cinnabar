@@ -1,6 +1,6 @@
 # 112. The app's state in modules, each tested in Vitest (R-30)
 
-- Status: **accepted (by owner, 2026-10-15, in conversation)**: decisions 1–4 as written and decision 5's order, both asked as written here; decision 1's rule widened to every `.ts` file in `apps/app/src` but `main.ts` (the owner's choice (a), 2026-10-15, in conversation; see "Amended"). Not built. Settled before: Q20 in `docs/reviews/2026-10-01-decisions.md` (no component tests; the store reads the DOM only through injected functions, so its modules are unit-testable as R-30 splits it; "the first store-module split arrives with unit tests that run without a DOM"), and R-30's canonical shape in the review (an `apps/app/src/state/` folder of small modules, one section at a time, each with tests).
+- Status: **accepted (by owner, 2026-10-15, in conversation)**: decisions 1–4 as written and decision 5's order, both asked as written here; decision 1's rule widened to every `.ts` file in `apps/app/src` but `main.ts` (the owner's choice (a), 2026-10-15, in conversation; see "Amended"). Unit 1 built (see "Built"); units 2 onward not built. Settled before: Q20 in `docs/reviews/2026-10-01-decisions.md` (no component tests; the store reads the DOM only through injected functions, so its modules are unit-testable as R-30 splits it; "the first store-module split arrives with unit tests that run without a DOM"), and R-30's canonical shape in the review (an `apps/app/src/state/` folder of small modules, one section at a time, each with tests).
 - Date: 2026-10-15
 - Amends: none
 
