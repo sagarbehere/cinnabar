@@ -29,7 +29,10 @@ Read this file when a session starts. The reviewer before each push checks that 
 - **Issue:** while the full run of `ceaba12` went (~10:07), I ran `npx tsc -p apps/app` once (a few seconds) after wiring unit 3's settings module, against the rule that only reading and editing may run beside a full run. Caught on reading back the command; nothing else was started until the run ended.
   - **Class:** a session rule skipped under routine (the 2026-10-13 and 2026-10-14 entries, the third time).
   - **Guidance change:** a habit failed three times, so a mechanical guard (the owner accepted it, ADR 114, built): `scripts/review/guard-hook.mjs` (the Claude Code `PreToolUse` hook that already guards the baseline) refuses a Bash command running `npx`, `tsc`, `vitest` or `playwright` while `full-run.lock` is held by a live process (`tier-lock.ts` already reads it), with `npm run` scripts left to ADR 085's wait; tested both ways in `guard.test.ts` and driven against a held, a stale and no lock. Habit kept besides: while a full run goes, write code without checking it, and keep the first check for after the run's notification. That run's timing is read for anything slower.
-- **Commit:** the next commit.
+- **Issue (review F1–F2 of `189d55c`, the hook):** F1, the matcher took a command's position to be only the start or after `;`, `&`, `|`, `(`: a command on its own line, or after `then`, `do`, `time`, `env`, `xargs`, got through; F2 (a note), the hook process itself had no test, only its matcher.
+  - **Class:** (F1) a guard narrower than its class by spelling (R-13b's, R-14's); (F2) a guard's wiring tested by hand only.
+  - **Guidance change:** the matcher takes newlines and those words, each a must-refuse case (the newline one fails on the old pattern); `guard-hook.test.ts` runs the hook as Claude Code does, against a lock in its own folder (`TEST_IMPACT_DIR`), held, gone and none.
+- **Commit:** the hook's commit, and the answer to its review.
 
 ## 2026-10-15: R-30 unit 2, the menus in their own module (ADR 112); R-26's review F1 of `f953c3b` closed
 

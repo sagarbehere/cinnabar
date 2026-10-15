@@ -36,11 +36,12 @@ export function refusal(command) {
 
 /**
  * ADR 114: whether a shell command starts a test or check tool directly (not through `npm run`, whose
- * scripts wait for a full run themselves, ADR 085): at a command's position, after any environment
- * assignments; quoted text and heredocs don't count.
+ * scripts wait for a full run themselves, ADR 085): at a command's position (the start, after `;`, `&`,
+ * `|`, `(` or a newline), after any environment assignments and words that run a command (`then`, `do`,
+ * `else`, `time`, `env`, `xargs`, `nice`, `exec`, `timeout <n>`); quoted text and heredocs don't count.
  */
 export function startsTestTool(command) {
-  return /(?:^|[;&|(])\s*(?:\w+=\S*\s+)*(?:npx|tsc|tsc6|vitest|playwright)(?=\s|$)/.test(unquoted(command));
+  return /(?:^|[;&|(\n])\s*(?:(?:then|do|else|time|env|xargs|nice|exec|\w+=\S*)\s+|timeout\s+\S+\s+)*(?:npx|tsc|tsc6|vitest|playwright)(?=\s|$)/.test(unquoted(command));
 }
 
 /** ADR 114: why a command is refused while `run` (the full run holding the lock, or null) goes. */
