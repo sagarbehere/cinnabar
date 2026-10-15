@@ -109,7 +109,7 @@ A view shows exactly what its filter matches. UI-14, UI-15 and UI-16 (the "Show 
 
 The components are the `.vue` files in `packages/ui/src/components/`; `docs/architecture.md` §1 names the owner of each shared one. (An early list here named components that were never built or were renamed; removed 2026-10-15, R-33.)
 
-- **[UI-28]** Every component has a Histoire story in light and dark, covered by visual regression snapshots. (manual: snapshot updates need a `visual-change:` line in the commit message)
+- **[UI-28]** Every component is drawn in a Histoire story, its own or a parent's, in light and dark, covered by visual regression snapshots. Updated snapshots need a `visual-change:` line in the commit message.
 - **[UI-29]** TaskList is virtualized (TanStack Virtual).
 
 ## Accessibility

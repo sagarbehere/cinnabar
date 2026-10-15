@@ -3,10 +3,27 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { git } from '../lib/git';
-import { changedComponents, STRICT_STORIES_ENV, storiesRendering, storyId, strictStories, visualRun, vueImports } from './strict-snapshots';
+import { changedComponents, componentsNoStoryDraws, STRICT_STORIES_ENV, storiesRendering, storyId, strictStories, visualRun, vueImports } from './strict-snapshots';
 
 const C = 'packages/ui/src/components';
 const S = 'packages/ui/src/stories';
+
+describe('ADR 116: the components no story draws ([UI-28]’s check, run on the repo in tests/integration/stories.test.ts)', () => {
+  it('a component no story draws is named; one drawn only through a parent, a story’s helper or a cycle is not, nor a story kept beside the components', () => {
+    const files = new Map([
+      [`${S}/List.story.vue`, "import ThemePair from './ThemePair.vue';\nimport List from '../components/List.vue';"],
+      [`${S}/ThemePair.vue`, "import Frame from '../components/Frame.vue';"],
+      [`${C}/List.vue`, "import Row from './rows/Row.vue';"],
+      [`${C}/rows/Row.vue`, "import List from '../List.vue';"],
+      [`${C}/Frame.vue`, ''],
+      [`${C}/Orphan.vue`, "import Hidden from './Hidden.vue';"],
+      [`${C}/Hidden.vue`, ''],
+      [`${C}/rows/Row.story.vue`, "import Row from './Row.vue';"], // a story beside its component draws itself, so it is never named
+    ]);
+    expect(componentsNoStoryDraws(files)).toEqual([`${C}/Hidden.vue`, `${C}/Orphan.vue`]);
+    expect(componentsNoStoryDraws(new Map([...files, [`${S}/Orphan.story.vue`, "import Orphan from '../components/Orphan.vue';"]]))).toEqual([]);
+  });
+});
 
 describe('ADR 103: the stories compared strictly', () => {
   it('reads the .vue files a file imports by a relative path, from the repo root', () => {

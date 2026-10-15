@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-15: R-33, every component drawn in a story (ADR 116 decision 3)
+
+- **Issue:** one of the new check's breaks passed. I had made `isComponent` leave out a `.story.vue` kept under `components/`, so a story there wouldn't be named as a component no story draws; removing the clause changed nothing, because the walk adds the file it starts from, and a story always draws itself. The clause was a path nothing reaches; it is gone, and `changedComponents` reads as ADR 103 had it. Second: I first put the repo-wide [UI-28] test beside the function in `scripts/`, and `verify:fast` failed: `spec:check` reads spec IDs only from `packages/`, `apps/` and `tests/` (`TEST_GLOBS`), so it counted [UI-28] untested. ADR 116 had said "a test beside ui's stories"; I moved it without asking why. It is in `tests/integration/stories.test.ts`. Before writing, the walk itself was found already built (`storiesRendering` in `scripts/test-impact/strict-snapshots.ts`, ADR 103) by grepping the tests for "story"; the check extends it instead of copying it.
+  - **Class:** (1) a defensive clause for a case the code already handles (CLAUDE.md rule 4), found by a break that passed; (2) a spec-ID test placed where `spec:check` doesn't look.
+  - **Guidance change:** (1) none new: the habit (break each branch) caught it before commit. (2) `docs/architecture.md` §2, "Tests": a test that names a spec ID lives under `packages/`, `apps/` or `tests/`; `scripts/` tests test the scripts, and an ID named there counts for nothing.
+- **Commit:** this unit's commit.
+
 ## 2026-10-15: R-33, the dead code (ADR 116)
 
 - **Issue:** `SYSTEM_COLUMNS` had no reader for weeks without any check noticing: it is exported through storage's index, a knip entry, and knip counts a workspace's entry exports as its public surface. The same holds for ui's barrels (R-33's own item). Measured at once across the repo with `knip --include-entry-exports`: exports nothing uses at all, 36 in ui, 23 in core, 16 in filter, 3 in storage, 2 in the app (and the tools' config files' `default`s, which a tool loads by name).

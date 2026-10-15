@@ -1,6 +1,7 @@
 // ADR 103: the snapshots of the stories that render a changed component are compared strictly, so a
 // change the default comparison lets through (pattern K: a pale tint, a small control) fails
-// `verify:fast`. Which stories render a component is read from their imports.
+// `verify:fast`. Which stories render a component is read from their imports; the same walk checks
+// that every component is drawn by some story ([UI-28], ADR 116).
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { git } from '../lib/git';
@@ -37,20 +38,30 @@ function normalize(path: string): string {
   return parts.join('/');
 }
 
+/** Adds to `seen` the `.vue` files `path` draws: itself, its imports, and theirs. */
+function drawnBy(path: string, files: ReadonlyMap<string, string>, seen: Set<string>): Set<string> {
+  if (seen.has(path)) return seen;
+  seen.add(path);
+  for (const dep of vueImports(path, files.get(path) ?? '')) drawnBy(dep, files, seen);
+  return seen;
+}
+
+const isStory = (path: string): boolean => path.endsWith('.story.vue');
+
 /**
  * The stories (by file) that render any of `changed`: those that import one, directly or through the
  * components they import. `files` maps every story and component path to its text.
  */
 export function storiesRendering(changed: readonly string[], files: ReadonlyMap<string, string>): string[] {
-  const renders = new Map<string, Set<string>>();
-  const closure = (path: string, seen = new Set<string>()): Set<string> => {
-    if (seen.has(path)) return seen;
-    seen.add(path);
-    for (const dep of vueImports(path, files.get(path) ?? '')) closure(dep, seen);
-    return seen;
-  };
-  for (const path of files.keys()) if (path.endsWith('.story.vue')) renders.set(path, closure(path));
-  return [...renders].filter(([, all]) => changed.some((c) => all.has(c))).map(([story]) => story).sort();
+  const stories = [...files.keys()].filter(isStory);
+  return stories.filter((story) => changed.some((c) => drawnBy(story, files, new Set()).has(c))).sort();
+}
+
+/** [UI-28] (ADR 116): the components no story draws, directly or through the components it draws. */
+export function componentsNoStoryDraws(files: ReadonlyMap<string, string>): string[] {
+  const drawn = new Set<string>();
+  for (const path of files.keys()) if (isStory(path)) drawnBy(path, files, drawn);
+  return [...files.keys()].filter((p) => isComponent(p) && !drawn.has(p)).sort();
 }
 
 /** A story file's Histoire id: `packages/ui/src/stories/ViewEditor.story.vue` → `src-stories-vieweditor-story-vue`. */
@@ -61,14 +72,13 @@ export function storyId(path: string): string {
 const COMPONENTS = 'packages/ui/src/components';
 const STORIES = 'packages/ui/src/stories';
 
-/** The components changed in the working tree against HEAD, new ones included. */
-export const changedComponents = (paths: readonly string[]): string[] => paths.filter((p) => p.startsWith(`${COMPONENTS}/`) && p.endsWith('.vue'));
+const isComponent = (path: string): boolean => path.startsWith(`${COMPONENTS}/`) && path.endsWith('.vue');
 
-/** ADR 103: the Histoire ids of the stories to compare strictly for the working tree in `repo`. */
-export function strictStories(repo: string): string[] {
-  const paths = [...git(['diff', '--name-only', 'HEAD'], { cwd: repo }).split('\n'), ...git(['ls-files', '--others', '--exclude-standard'], { cwd: repo }).split('\n')];
-  const changed = changedComponents(paths.filter(Boolean));
-  if (!changed.length) return [];
+/** The components among the paths changed in the working tree against HEAD, new ones included. */
+export const changedComponents = (paths: readonly string[]): string[] => paths.filter(isComponent);
+
+/** Every story and component `.vue` file in `repo`, by path from the repo root, with its text. */
+export function storyAndComponentFiles(repo: string): Map<string, string> {
   const files = new Map<string, string>();
   for (const dir of [COMPONENTS, STORIES]) {
     for (const e of readdirSync(join(repo, dir), { withFileTypes: true, recursive: true })) {
@@ -77,7 +87,15 @@ export function strictStories(repo: string): string[] {
       files.set(path, readFileSync(join(repo, path), 'utf8'));
     }
   }
-  return storiesRendering(changed, files).map(storyId);
+  return files;
+}
+
+/** ADR 103: the Histoire ids of the stories to compare strictly for the working tree in `repo`. */
+export function strictStories(repo: string): string[] {
+  const paths = [...git(['diff', '--name-only', 'HEAD'], { cwd: repo }).split('\n'), ...git(['ls-files', '--others', '--exclude-standard'], { cwd: repo }).split('\n')];
+  const changed = changedComponents(paths.filter(Boolean));
+  if (!changed.length) return [];
+  return storiesRendering(changed, storyAndComponentFiles(repo)).map(storyId);
 }
 
 /**
