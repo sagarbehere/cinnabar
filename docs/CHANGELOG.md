@@ -35,6 +35,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - Date pickers (do date, due date, deadline and date properties) have a month calendar. Click a day, or press Tab to move into the calendar and use the arrow keys, PageUp/PageDown (month) and Home/End (week), then Enter. A date you type shows in the calendar. Weeks start on the day set in Settings.
 
 ### Changed
+- Text sizes and corners follow one scale (ADR 111). You may notice chips, their counts and dates, breadcrumbs and keys in Help a hair smaller (12 instead of 12.5 points), menu items 13 instead of 13.5, the detail pane's notes 14 instead of 14.5, Help's side pane title the size of the detail pane's, slightly rounder buttons and fields (8 instead of 7), and Settings' boxes rounder (12 instead of 10).
 - The pane for several tasks shows dates as the single-task pane does: today's do date as "Today" with the star, a deadline in red (R-34). The detail, several-tasks and Filter syntax panes are now one kind of side region for screen readers.
 - Settings → Views, Tags and Properties are spaced alike (ADR 106): Tags' list and panel start as high as the others', and Properties' panel is no wider than 760px, its sections as far apart as the others'.
 - The view editor's "Discard your changes?" question now appears over the editor, like the other questions, instead of in place of Save and Cancel (ADR 105). Its buttons show their keys (Keep editing, Esc), and while it asks no other key acts: ⌘⏎ no longer saves behind it, and Enter presses the focused answer, Keep editing.

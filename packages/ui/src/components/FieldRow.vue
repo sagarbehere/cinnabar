@@ -15,7 +15,7 @@ defineProps<{ label: string }>();
   align-items: center;
   min-height: 38px;
   border-bottom: 1px solid var(--line);
-  font-size: 14px;
+  font-size: var(--text-ui);
 }
 
 .label {

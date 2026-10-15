@@ -142,3 +142,4 @@ There is no push server. On desktop, reminders fire only for tasks the device ha
 - `paper-properties`: the list shows your properties before the built-in fields, not after, to match Settings → Views ([PROP-19], owner's choice, 2026-09-30).
 - Detail pane: the mock's accent pill for Priority (`paper-today-desktop`) isn't used; every property value looks alike (owner's choice, 2026-10-01, N4; ADR 068).
 - Sidebar: the selected view's count is drawn in `--ink`, not `--mute` as in the mocks, because muted text on `--nav-sel` is 4.36:1 in the light theme, below [UI-33]'s 4.5:1.
+- Sizes and corners follow one scale (ADR 111, owner's choice, 2026-10-15): the mocks' half-pixel sizes are whole (12.5 → 12, 13.5 → 13, 14.5 → 14), Help's pane title is 26px like the detail pane's (the mocks' 28px), controls' corners are 8px like rows' (7px), and Settings' boxes 12px (10px).

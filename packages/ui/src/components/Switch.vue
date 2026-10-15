@@ -16,7 +16,7 @@ const emit = defineEmits<{ change: [checked: boolean] }>();
   width: 40px;
   height: 22px;
   margin: 0;
-  border-radius: var(--radius-switch);
+  border-radius: var(--radius-pill);
   background: var(--line);
   cursor: pointer;
 }

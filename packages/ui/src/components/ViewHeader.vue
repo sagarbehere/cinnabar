@@ -19,7 +19,7 @@ defineProps<{
     <div class="titles">
       <div class="title-row">
         <span class="glyph" :class="tone"><Icon :name="icon" :size="26" :filled="filled" :stroke="1.5" /></span>
-        <h1 class="title">{{ title }}</h1>
+        <h1 class="title screen-title">{{ title }}</h1>
       </div>
       <div class="subtitle">
         {{ subtitle }}<template v-if="(selected ?? 0) > 1"> · <CommandButton command="detail.open" label="Open details" class="selected">{{ selected }} selected</CommandButton></template>
@@ -60,16 +60,12 @@ defineProps<{
 
 .title {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: 38px;
-  font-weight: 500;
-  letter-spacing: -0.01em;
 }
 
 .subtitle {
   padding-left: 38px;
   white-space: nowrap;
-  font-size: 14px;
+  font-size: var(--text-ui);
   color: var(--mute);
 }
 
@@ -102,7 +98,7 @@ defineProps<{
   align-items: center;
   justify-content: center;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: none;
   color: var(--mute);
   cursor: pointer;

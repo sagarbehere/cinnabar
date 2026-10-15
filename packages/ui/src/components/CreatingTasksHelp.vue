@@ -57,7 +57,7 @@ const sections: HelpSection[] = [CREATING_HELP_ENTRY, CREATING_HELP_VIEW];
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
   background: var(--pane);
-  font-size: 15px;
+  font-size: var(--text-body);
 }
 
 .row.prose {
@@ -83,7 +83,7 @@ const sections: HelpSection[] = [CREATING_HELP_ENTRY, CREATING_HELP_VIEW];
 
 .vhead {
   padding: 4px 0;
-  font-size: 11px;
+  font-size: var(--text-label);
   font-weight: 600;
   letter-spacing: 0.07em;
   text-transform: uppercase;

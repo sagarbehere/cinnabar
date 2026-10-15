@@ -147,11 +147,11 @@ function onContextMenu(e: MouseEvent) {
   padding: 0 10px;
   margin-bottom: 14px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: var(--bg);
   color: var(--mute);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-note);
   cursor: pointer;
 }
 
@@ -161,7 +161,7 @@ function onContextMenu(e: MouseEvent) {
 }
 
 .quick-find .keys {
-  font-size: 12px;
+  font-size: var(--text-key);
 }
 
 .views {
@@ -173,7 +173,7 @@ function onContextMenu(e: MouseEvent) {
 
 .section {
   padding: 20px 10px 6px;
-  font-size: 11px;
+  font-size: var(--text-label);
   font-weight: 600;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -198,7 +198,7 @@ function onContextMenu(e: MouseEvent) {
   background: none;
   color: var(--mute);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-note);
   cursor: pointer;
 }
 
@@ -206,7 +206,7 @@ function onContextMenu(e: MouseEvent) {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--text-hint);
   color: var(--mute);
 }
 
@@ -241,11 +241,11 @@ function onContextMenu(e: MouseEvent) {
   height: 14px;
   padding: 0 3px;
   box-sizing: border-box;
-  border-radius: 7px;
+  border-radius: var(--radius-pill);
   background: var(--mute);
   color: var(--side);
-  box-shadow: 0 0 0 2px var(--side);
-  font-size: 9.5px;
+  box-shadow: var(--ring-cutout);
+  font-size: var(--text-badge);
   font-weight: 600;
   line-height: 14px;
   text-align: center;

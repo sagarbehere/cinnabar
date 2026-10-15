@@ -102,13 +102,13 @@ useKeymap({
   color: var(--ink);
   border: 1px solid var(--line);
   border-radius: var(--radius-row);
-  box-shadow: 0 16px 48px var(--line);
+  box-shadow: var(--shadow-dialog);
   z-index: 41;
 }
 
 .cf-message {
   margin: 0 0 18px;
-  font-size: 15px;
+  font-size: var(--text-body);
   font-weight: 600;
   line-height: 1.4;
 }
@@ -131,7 +131,7 @@ useKeymap({
   background: var(--pane);
   color: var(--ink);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-ui);
   cursor: pointer;
 }
 
@@ -151,7 +151,7 @@ useKeymap({
 
 .cf-button kbd {
   font-family: var(--font-body);
-  font-size: 12px;
+  font-size: var(--text-key);
   opacity: 0.75;
 }
 </style>

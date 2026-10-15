@@ -977,7 +977,7 @@ Severity: **structural** = will spread or block Phase 4; **debt**; **minor**.
 - **Tests:** a property with a hotkey shows it in its tooltip.
 
 #### R-32 Radii and sizes bypass `tokens.css`; Tailwind is wired in but unused; stylelint never sees Vue files
-- **Status:** in part, 2026-10-14. Done before: role tokens for font sizes, radii and the menu's shadow, with today's values (R-26's units). **Q19, Q20 done (ADR 109):** Tailwind removed with its reset kept verbatim as `packages/ui/src/styles/reset.css` (and its emitted theme variables); `@vue/test-utils` and `happy-dom` removed; Chip's `sr-only` keeps what Tailwind's added; the spec's token block is a link; every snapshot compared strictly, unchanged (the harness now photographs the settled page). **Left:** the type scale, radii and shadows, to choose with renders.
+- **Status:** done, 2026-10-15 (ADR 111: the owner chose from renders; one type scale of ten steps and five radii, roles naming steps, shadows and rings named; the token rule refuses anything but a role in a component, and the design test holds roles to steps). Before, in part, 2026-10-14. Done before: role tokens for font sizes, radii and the menu's shadow, with today's values (R-26's units). **Q19, Q20 done (ADR 109):** Tailwind removed with its reset kept verbatim as `packages/ui/src/styles/reset.css` (and its emitted theme variables); `@vue/test-utils` and `happy-dom` removed; Chip's `sr-only` keeps what Tailwind's added; the spec's token block is a link; every snapshot compared strictly, unchanged (the harness now photographs the settled page). **Left:** the type scale, radii and shadows, to choose with renders.
 - **Severity:** debt.
 - **Evidence:**
   - **19 raw radii:**

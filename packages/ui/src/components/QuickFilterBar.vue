@@ -63,7 +63,7 @@ const hint = useKeyHint(); // [UI-61]
   border-radius: var(--radius-row);
   background: var(--acc-soft);
   color: var(--ink);
-  font-size: 14px;
+  font-size: var(--text-ui);
 }
 
 .icon {
@@ -90,7 +90,7 @@ const hint = useKeyHint(); // [UI-61]
 .note,
 .count {
   flex: none;
-  font-size: 13px;
+  font-size: var(--text-note);
   color: var(--mute);
   white-space: nowrap;
 }
@@ -115,7 +115,7 @@ const hint = useKeyHint(); // [UI-61]
   background: none;
   color: var(--acc);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-note);
   white-space: nowrap;
   cursor: pointer;
 }

@@ -36,10 +36,10 @@ defineEmits<{ hold: [kind: ToastHold, on: boolean] }>();
   gap: 16px;
   max-width: 640px;
   padding: 12px 20px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--ink);
   color: var(--bg);
-  font-size: 14px;
+  font-size: var(--text-ui);
   z-index: 50;
 }
 

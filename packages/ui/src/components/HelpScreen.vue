@@ -17,7 +17,7 @@ const hint = useKeyHint(); // [UI-61]
     <header class="top">
       <div>
         <div class="eyebrow">Help</div>
-        <h1 class="title">{{ PAGES.find(([k]) => k === page)?.[1] }}</h1>
+        <h1 class="title screen-title">{{ PAGES.find(([k]) => k === page)?.[1] }}</h1>
       </div>
       <button type="button" class="close" aria-label="Close help" :title="hint('Close help', 'keys:Escape')" @click="emit('close')"><Icon name="close" :size="18" /></button>
     </header>
@@ -54,7 +54,7 @@ const hint = useKeyHint(); // [UI-61]
 }
 
 .eyebrow {
-  font-size: 11px;
+  font-size: var(--text-label);
   font-weight: 600;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -63,9 +63,6 @@ const hint = useKeyHint(); // [UI-61]
 
 .title {
   margin: 4px 0 0;
-  font-family: var(--font-display);
-  font-size: 38px;
-  font-weight: 500;
 }
 
 .close {
@@ -102,7 +99,7 @@ const hint = useKeyHint(); // [UI-61]
   background: none;
   color: var(--mute);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-ui);
   text-align: left;
   cursor: pointer;
 }

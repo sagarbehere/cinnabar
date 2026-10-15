@@ -96,7 +96,7 @@ function resetName() {
     <header class="top">
       <!-- [UI-64] Always "Settings", with the tabs on their own line: they never move. -->
       <div class="title-row">
-        <h1 class="title">Settings</h1>
+        <h1 class="title screen-title">Settings</h1>
         <button type="button" class="close" aria-label="Close settings" :title="hint('Close settings', 'keys:Escape')" @click="emit('close')"><Icon name="close" :size="18" /></button>
       </div>
       <nav class="tabs" aria-label="Settings sections">
@@ -205,9 +205,6 @@ function resetName() {
 
 .title {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: 38px;
-  font-weight: 500;
 }
 
 .tabs {
@@ -224,7 +221,7 @@ function resetName() {
   background: none;
   color: var(--mute);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-ui);
   cursor: pointer;
 }
 
@@ -261,7 +258,7 @@ function resetName() {
   gap: 16px;
   min-height: 48px;
   border-bottom: 1px solid var(--line);
-  font-size: 15px;
+  font-size: var(--text-body);
 }
 
 .row select,
@@ -288,7 +285,7 @@ function resetName() {
 
 .note {
   margin: 6px 0 18px;
-  font-size: 13px;
+  font-size: var(--text-note);
   color: var(--mute);
 }
 

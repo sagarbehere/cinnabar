@@ -113,7 +113,7 @@ function rename() {
 
 .count {
   flex-shrink: 0;
-  font-size: 13px;
+  font-size: var(--text-note);
   font-weight: 400;
   font-variant-numeric: tabular-nums;
   color: var(--mute);
@@ -128,12 +128,12 @@ function rename() {
   display: flex;
   align-items: center;
   gap: 16px;
-  font-size: 15px;
+  font-size: var(--text-body);
 }
 
 .label {
   margin-bottom: 8px;
-  font-size: 13px;
+  font-size: var(--text-note);
   color: var(--mute);
 }
 
@@ -147,11 +147,11 @@ function rename() {
   padding: 6px 12px;
   border-radius: var(--radius-control);
   background: var(--chip);
-  font-size: 14px;
+  font-size: var(--text-ui);
 }
 
 .none {
-  font-size: 14px;
+  font-size: var(--text-ui);
   color: var(--mute);
 }
 

@@ -161,7 +161,7 @@ watch(() => props.task.notes, (n) => {
   background: var(--pane);
   color: var(--ink);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-ui);
 }
 
 .pane {
@@ -174,7 +174,7 @@ watch(() => props.task.notes, (n) => {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: var(--text-hint);
   color: var(--mute);
 }
 
@@ -208,7 +208,7 @@ watch(() => props.task.notes, (n) => {
   background: none;
   color: var(--ink);
   font-family: var(--font-display);
-  font-size: 26px;
+  font-size: var(--text-pane-title);
   font-weight: 500;
   line-height: 1.2;
   field-sizing: content;
@@ -220,7 +220,7 @@ watch(() => props.task.notes, (n) => {
   background: none;
   color: var(--mute);
   font: inherit;
-  font-size: 14.5px;
+  font-size: var(--text-ui);
   line-height: 1.55;
   field-sizing: content;
   min-height: 3lh;
@@ -289,7 +289,7 @@ watch(() => props.task.notes, (n) => {
   justify-content: space-between;
   margin-top: 4px;
   margin-bottom: -10px;
-  font-size: 11px;
+  font-size: var(--text-label);
   font-weight: 600;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -302,7 +302,7 @@ watch(() => props.task.notes, (n) => {
   background: none;
   color: var(--acc);
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--text-hint);
   font-weight: 400;
   letter-spacing: 0;
   text-transform: none;
@@ -314,7 +314,7 @@ watch(() => props.task.notes, (n) => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--text-hint);
   color: var(--mute);
 }
 </style>

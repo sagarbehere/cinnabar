@@ -197,7 +197,7 @@ They now live in [guidance-log.md](guidance-log.md) (ADR 046): read it at the st
 
 **Where the architecture review stands (2026-10-14, end of the twenty-fourth session).** Of its 50 findings (`docs/reviews/2026-10-01-architecture-review.md`, each with a **Status:** line once touched). The owner (2026-10-12): every finding gets addressed, by code or by a reasoned close the owner accepts.
 - **Done, 47:** R-01–R-28, R-31, R-34, R-36, R-38–R-42, R-45–R-55 (R-07 but typing `status`, which goes with R-30).
-- **Partly done, 1:** R-32 (role tokens with today's values; Tailwind out with its reset kept, ADR 109; left: the type scale, radii and shadows, chosen with renders).
+- **Done since (twenty-fifth session):** R-32 (ADR 111: the type scale, radii and shadows, chosen from renders).
 - **Not started, 2:** R-30; any time: R-33.
 
 **Next (the twenty-fifth session), in this order:**
@@ -205,7 +205,7 @@ They now live in [guidance-log.md](guidance-log.md) (ADR 046): read it at the st
 2. ~~**Two proposals waiting for the owner**~~ **Done (twenty-fifth session):** both accepted; CLAUDE.md lists `?dblclick=100`; ADR 110 (`--update` compares a changed component's stories strictly; measured, the owner chose it over `=all`). Were:
    1. CLAUDE.md's dev-hook line lists `?linger=1500` but not `?dblclick=100` (added this session, `devTimings`): add it? (review note F1 of `731393a`; CLAUDE.md is the owner's.)
    2. `npm run visual -- --update` keeps a picture that changed by less than the loose threshold (Playwright rewrites only failing pictures), so "update" can silently keep a stale one (pattern K; guidance log, R-31's rest): make `--update` re-record the stories ADR 103 compares strictly with `--update-snapshots=all`? Recommended: yes.
-3. **R-32's rest (visible):** the type scale, radii and shadows. Read `tokens.css`'s role tokens (`--text-*`, `--radius-*`, `--shadow-menu`) and every literal left under `reset.css`'s exemption and `QuickEntrySummary.vue`'s reasoned exception; propose a scale (sizes by role, a few radii, one or two shadows), render the options and open them on the owner's screen (`open <png>`), then an ADR before the code; every snapshot changes, so re-record by deleting (pattern K).
+3. ~~**R-32's rest (visible):**~~ **Done (twenty-fifth session, ADR 111).** Was: the type scale, radii and shadows. Read `tokens.css`'s role tokens (`--text-*`, `--radius-*`, `--shadow-menu`) and every literal left under `reset.css`'s exemption and `QuickEntrySummary.vue`'s reasoned exception; propose a scale (sizes by role, a few radii, one or two shadows), render the options and open them on the owner's screen (`open <png>`), then an ADR before the code; every snapshot changes, so re-record by deleting (pattern K).
 4. **Then:** R-30 (the store split, one module at a time; ADR 099's session is a model; `store.ts` is at its size limit; R-27's review F4 and R-26's review F1 of `f953c3b` wait for it, and R-07's typing of `status`), then R-33.
 5. **Seen, not done:** two hand-written "visually hidden" rules (Chip's `.sr-only`, EntryField's `.qe-live`): one concept, two copies; fold into one owner when either is next touched (R-26's class).
 6. **To watch:** the queue's watchdog after the Mac sleeps (under "To watch" below).

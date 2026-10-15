@@ -21,7 +21,7 @@
     background: var(--bg);
     color: var(--ink);
     font-family: var(--font-body);
-    font-size: 15px;
+    font-size: var(--text-body);
     -webkit-font-smoothing: antialiased;
   }
 
@@ -30,6 +30,28 @@
     outline: 2px solid var(--acc);
     outline-offset: 2px;
   }
+}
+
+/* A popover's surface (ADR 111): the right-click menu (ContextMenu) and the entry row's completion list
+   (EntryField) float over the page alike; each sets its own width, place and text size. */
+.popover {
+  padding: 4px;
+  background: var(--pane);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-popover);
+  font-family: var(--font-body);
+  z-index: 50;
+}
+
+/* A screen's title (ADR 111): the list's view header, Help, Settings and the Trash; each screen sets its
+   own margins. [UI-04]: the display serif at 38px. */
+.screen-title {
+  font-family: var(--font-display);
+  font-size: var(--text-screen-title);
+  font-weight: 500;
+  letter-spacing: -0.01em;
 }
 
 /* While a task is dragged ([UI-18]): no text selection, a grabbing cursor everywhere. */

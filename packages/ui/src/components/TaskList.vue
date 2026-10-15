@@ -509,7 +509,7 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
 .badge {
   margin-left: 10px;
   font-family: var(--font-body);
-  font-size: 13px;
+  font-size: var(--text-note);
   font-weight: 400;
 }
 
@@ -521,7 +521,7 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
   padding: 0 var(--row-pad) 6px var(--row-check);
   border-bottom: 1px solid var(--line);
   font-family: var(--font-display);
-  font-size: 18px;
+  font-size: var(--text-heading);
   font-weight: 500;
   color: var(--acc);
 }
@@ -544,7 +544,7 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
 .entry-hint {
   line-height: 18px;
   flex-shrink: 0;
-  font-size: 12.5px;
+  font-size: var(--text-hint);
   color: var(--mute);
   white-space: nowrap;
 }

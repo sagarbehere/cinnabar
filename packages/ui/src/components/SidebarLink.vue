@@ -52,7 +52,7 @@ const tooltip = computed(() => [props.keys ? `${props.name} (${props.keys})` : n
   background: none;
   color: var(--ink);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-ui);
   text-align: left;
   cursor: pointer;
 }
@@ -100,7 +100,7 @@ const tooltip = computed(() => [props.keys ? `${props.name} (${props.keys})` : n
 }
 
 .count {
-  font-size: 12px;
+  font-size: var(--text-hint);
   color: var(--mute);
 }
 

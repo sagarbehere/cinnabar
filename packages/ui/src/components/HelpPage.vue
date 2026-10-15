@@ -11,14 +11,14 @@ defineProps<{ label: string }>();
 /* Not scoped: it styles the pages' slotted content. Classes are under .help. */
 .help {
   container: help / inline-size;
-  font-size: 14px;
+  font-size: var(--text-ui);
   line-height: 1.5;
   color: var(--ink);
 }
 
 .help h3 {
   margin: 22px 0 6px;
-  font-size: 11px;
+  font-size: var(--text-label);
   font-weight: 600;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -63,14 +63,14 @@ defineProps<{ label: string }>();
 .help-code,
 .help kbd {
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: var(--text-key);
   font-variant-ligatures: none;
   color: var(--ink);
 }
 
 .help-code {
   padding: 1px 5px;
-  border-radius: 4px;
+  border-radius: var(--radius-tint);
   background: var(--acc-soft);
   overflow-wrap: anywhere;
   -webkit-box-decoration-break: clone;
@@ -80,7 +80,7 @@ defineProps<{ label: string }>();
 .help kbd {
   padding: 0 5px;
   border: 1px solid var(--line);
-  border-radius: 5px;
+  border-radius: var(--radius-tint);
   background: var(--pane);
 }
 </style>

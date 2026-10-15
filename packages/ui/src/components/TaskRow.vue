@@ -160,7 +160,7 @@ useFieldKeys('row-editor', () => field.value?.$el as Element | undefined, editKe
   box-sizing: border-box;
   padding-right: var(--row-pad);
   border-radius: var(--radius-row);
-  font-size: 15px;
+  font-size: var(--text-body);
   cursor: default;
 }
 
@@ -201,7 +201,7 @@ useFieldKeys('row-editor', () => field.value?.$el as Element | undefined, editKe
 /* [UI-43] A context-only row is quieter than a match: regular weight, smaller, muted, a lighter
    checkbox (still >= 3:1) and plain-text chips. */
 .row.dimmed {
-  font-size: 14px;
+  font-size: var(--text-ui);
 }
 
 .row.dimmed .title {
@@ -221,7 +221,7 @@ useFieldKeys('row-editor', () => field.value?.$el as Element | undefined, editKe
 .sub-hint {
   flex-shrink: 0;
   margin-right: -4px;
-  font-size: 13px;
+  font-size: var(--text-note);
   color: var(--mute);
 }
 
@@ -231,7 +231,7 @@ useFieldKeys('row-editor', () => field.value?.$el as Element | undefined, editKe
 }
 
 .destination {
-  font-size: 13px;
+  font-size: var(--text-note);
   color: var(--mute);
   white-space: nowrap;
 }
@@ -284,7 +284,7 @@ useFieldKeys('row-editor', () => field.value?.$el as Element | undefined, editKe
 }
 
 .badge {
-  font-size: 13px;
+  font-size: var(--text-note);
   color: var(--acc);
   white-space: nowrap;
 }

@@ -97,8 +97,8 @@ const combobox = ref<{ pick: (value: unknown) => void }>();
   background: var(--pane);
   color: var(--ink);
   border: 1px solid var(--line);
-  border-radius: 12px;
-  box-shadow: 0 16px 48px var(--line);
+  border-radius: var(--radius-box);
+  box-shadow: var(--shadow-dialog);
   z-index: 41;
   overflow: hidden;
 }

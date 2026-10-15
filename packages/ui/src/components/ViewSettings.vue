@@ -106,7 +106,7 @@ const selected = computed(() => all.value.find((v) => v.id === props.selectedId)
 
 .sub {
   padding: 10px 12px 4px;
-  font-size: 13px;
+  font-size: var(--text-note);
   font-weight: 600;
   color: var(--mute);
 }
@@ -120,7 +120,7 @@ const selected = computed(() => all.value.find((v) => v.id === props.selectedId)
 
 .off {
   flex-shrink: 0;
-  font-size: 12.5px;
+  font-size: var(--text-hint);
   font-weight: 400;
   color: var(--mute);
 }
@@ -140,7 +140,7 @@ const selected = computed(() => all.value.find((v) => v.id === props.selectedId)
 
 .label {
   margin-bottom: 8px;
-  font-size: 13px;
+  font-size: var(--text-note);
   color: var(--mute);
 }
 
@@ -149,19 +149,19 @@ const selected = computed(() => all.value.find((v) => v.id === props.selectedId)
   padding: 8px 12px;
   border-radius: var(--radius-control);
   background: var(--chip);
-  font-size: 14px;
+  font-size: var(--text-ui);
 }
 
 .pin {
   display: flex;
   align-items: center;
   gap: 12px;
-  font-size: 15px;
+  font-size: var(--text-body);
   cursor: pointer;
 }
 
 .where {
-  font-size: 13px;
+  font-size: var(--text-note);
   color: var(--mute);
 }
 

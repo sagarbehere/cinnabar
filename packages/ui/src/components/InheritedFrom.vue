@@ -10,7 +10,7 @@ defineProps<{ name: string }>();
 <style scoped>
 .from {
   margin-left: 8px;
-  font-size: var(--text-source);
+  font-size: var(--text-hint);
   color: var(--mute);
 }
 </style>

@@ -123,7 +123,7 @@ useFieldKeys('picker', () => root.value?.$el, bindKeys(CALENDAR_KEYS, {
 }
 
 .dp-heading {
-  font-size: 13px;
+  font-size: var(--text-note);
   font-weight: 600;
 }
 
@@ -152,7 +152,7 @@ useFieldKeys('picker', () => root.value?.$el, bindKeys(CALENDAR_KEYS, {
 
 .dp-weekday {
   padding: 2px 0 4px;
-  font-size: 11px;
+  font-size: var(--text-label);
   font-weight: 500;
   color: var(--mute);
 }
@@ -168,7 +168,7 @@ useFieldKeys('picker', () => root.value?.$el, bindKeys(CALENDAR_KEYS, {
   justify-content: center;
   height: 28px;
   border-radius: var(--radius-control);
-  font-size: 13px;
+  font-size: var(--text-note);
   font-variant-numeric: tabular-nums;
   cursor: pointer;
   outline: none;
@@ -189,7 +189,7 @@ useFieldKeys('picker', () => root.value?.$el, bindKeys(CALENDAR_KEYS, {
 }
 
 .dp-day.suggested {
-  box-shadow: inset 0 0 0 1px var(--acc);
+  box-shadow: var(--ring-suggested);
 }
 
 .dp-day[data-selected] {
@@ -199,6 +199,6 @@ useFieldKeys('picker', () => root.value?.$el, bindKeys(CALENDAR_KEYS, {
 
 .dp-day:focus-visible,
 .dp-day[data-focused] {
-  box-shadow: inset 0 0 0 2px var(--acc);
+  box-shadow: var(--ring-focus);
 }
 </style>

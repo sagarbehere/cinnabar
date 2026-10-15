@@ -81,7 +81,7 @@ const emit = defineEmits<{
 .count {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 26px;
+  font-size: var(--text-pane-title);
   font-weight: 500;
 }
 
@@ -109,7 +109,7 @@ const emit = defineEmits<{
 }
 
 .section {
-  font-size: 11px;
+  font-size: var(--text-label);
   font-weight: 600;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -131,7 +131,7 @@ const emit = defineEmits<{
   background: none;
   color: var(--ink);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-ui);
   cursor: pointer;
 }
 

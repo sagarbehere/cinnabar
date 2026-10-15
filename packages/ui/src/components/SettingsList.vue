@@ -52,7 +52,7 @@ watch(() => props.selected, async () => {
   background: none;
   color: var(--ink);
   font: inherit;
-  font-size: var(--text-list);
+  font-size: var(--text-body);
   cursor: pointer;
 }
 

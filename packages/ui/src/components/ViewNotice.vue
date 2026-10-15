@@ -28,7 +28,7 @@ defineEmits<{ action: [id: string] }>();
   border-radius: var(--radius-row);
   background: var(--chip);
   color: var(--ink);
-  font-size: 14px;
+  font-size: var(--text-ui);
   flex-wrap: wrap;
 }
 
@@ -57,7 +57,7 @@ defineEmits<{ action: [id: string] }>();
   background: var(--pane);
   color: var(--ink);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-note);
   cursor: pointer;
 }
 </style>

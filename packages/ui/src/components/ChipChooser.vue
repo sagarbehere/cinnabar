@@ -132,7 +132,7 @@ useFieldKeys('field', () => root.value, bindKeys(CHIP_KEYS, {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: var(--text-body);
+  font-size: var(--text-ui);
 }
 
 .check input {

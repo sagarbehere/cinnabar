@@ -377,7 +377,7 @@ const hint = useKeyHint(); // [UI-61]
 
 .eyebrow,
 .label {
-  font-size: 11px;
+  font-size: var(--text-label);
   font-weight: 600;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -395,7 +395,7 @@ const hint = useKeyHint(); // [UI-61]
   background: none;
   color: var(--ink);
   font-family: var(--font-display);
-  font-size: 34px;
+  font-size: var(--text-panel-title);
   font-weight: 500;
   outline: none;
 }
@@ -405,7 +405,7 @@ const hint = useKeyHint(); // [UI-61]
   align-items: center;
   gap: 10px;
   color: var(--mute);
-  font-size: 14px;
+  font-size: var(--text-ui);
 }
 
 .tabbar {
@@ -433,7 +433,7 @@ const hint = useKeyHint(); // [UI-61]
   background: none;
   color: var(--mute);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-note);
   cursor: pointer;
 }
 
@@ -454,7 +454,7 @@ const hint = useKeyHint(); // [UI-61]
 
 .mute,
 .note {
-  font-size: 13px;
+  font-size: var(--text-note);
   color: var(--mute);
 }
 
@@ -473,7 +473,7 @@ const hint = useKeyHint(); // [UI-61]
   align-items: center;
   gap: 8px;
   margin-bottom: 10px;
-  font-size: 14px;
+  font-size: var(--text-ui);
 }
 
 .group {
@@ -496,7 +496,7 @@ const hint = useKeyHint(); // [UI-61]
   background: var(--bg);
   color: var(--ink);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-ui);
 }
 
 .pill.value {
@@ -533,7 +533,7 @@ const hint = useKeyHint(); // [UI-61]
 
 .kind,
 .tag {
-  font-size: 12px;
+  font-size: var(--text-hint);
   color: var(--mute);
 }
 
@@ -550,7 +550,7 @@ const hint = useKeyHint(); // [UI-61]
   border-radius: var(--radius-control);
   background: var(--chip);
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: var(--text-note);
 }
 
 .x {
@@ -573,7 +573,7 @@ const hint = useKeyHint(); // [UI-61]
   background: none;
   color: var(--acc);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-ui);
   cursor: pointer;
 }
 
@@ -585,7 +585,7 @@ const hint = useKeyHint(); // [UI-61]
 
 .err {
   margin: -4px 0 10px;
-  font-size: 13px;
+  font-size: var(--text-note);
   color: var(--red);
 }
 
@@ -593,7 +593,7 @@ const hint = useKeyHint(); // [UI-61]
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--text-note);
   color: var(--ok);
 }
 
@@ -608,7 +608,7 @@ const hint = useKeyHint(); // [UI-61]
   background: var(--chip);
   color: var(--ink);
   font-family: var(--font-mono);
-  font-size: 14px;
+  font-size: var(--text-ui);
   white-space: pre-wrap;
   word-break: break-word;
   resize: vertical;
@@ -629,7 +629,7 @@ const hint = useKeyHint(); // [UI-61]
   align-items: center;
   gap: 16px;
   min-height: 44px;
-  font-size: 14px;
+  font-size: var(--text-ui);
 }
 
 .field > span:first-child {
@@ -652,7 +652,7 @@ const hint = useKeyHint(); // [UI-61]
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--text-note);
   color: var(--mute);
 }
 
@@ -673,7 +673,7 @@ const hint = useKeyHint(); // [UI-61]
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 14px;
+  font-size: var(--text-ui);
 }
 
 .check input {
@@ -695,7 +695,7 @@ const hint = useKeyHint(); // [UI-61]
   gap: 10px;
   min-height: 40px;
   border-bottom: 1px solid var(--line);
-  font-size: 14px;
+  font-size: var(--text-ui);
 }
 
 .prow.context {
@@ -719,7 +719,7 @@ const hint = useKeyHint(); // [UI-61]
 }
 
 .meta {
-  font-size: 12px;
+  font-size: var(--text-hint);
   color: var(--mute);
 }
 
@@ -747,7 +747,7 @@ const hint = useKeyHint(); // [UI-61]
   background: var(--bg);
   color: var(--ink);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--text-body);
   cursor: pointer;
 }
 

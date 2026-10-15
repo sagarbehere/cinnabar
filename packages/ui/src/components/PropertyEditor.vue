@@ -108,7 +108,7 @@ const isPriority = computed(() => props.field.setWithP === true);
 
 .invalid {
   display: block;
-  font-size: 12.5px;
+  font-size: var(--text-hint);
   color: var(--red);
 }
 

@@ -28,7 +28,7 @@ defineProps<{ title: string; lead?: string | undefined }>();
 }
 
 .eyebrow {
-  font-size: 11px;
+  font-size: var(--text-label);
   font-weight: 600;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -47,13 +47,13 @@ defineProps<{ title: string; lead?: string | undefined }>();
 .title {
   margin: 8px 0 4px;
   font-family: var(--font-display);
-  font-size: 28px;
+  font-size: var(--text-pane-title);
   font-weight: 500;
 }
 
 .lead {
   margin: 0 0 4px;
-  font-size: 13.5px;
+  font-size: var(--text-note);
   color: var(--mute);
 }
 </style>

@@ -127,7 +127,7 @@ defineExpose({ pick: onPick });
   background: none;
   color: var(--ink);
   font: inherit;
-  font-size: var(--text-input);
+  font-size: var(--text-body);
 }
 
 .pk-viewport {
@@ -152,7 +152,7 @@ defineExpose({ pick: onPick });
   height: 36px;
   padding: 0 10px;
   border-radius: var(--radius-control);
-  font-size: var(--text-body);
+  font-size: var(--text-ui);
   cursor: pointer;
 }
 
@@ -186,6 +186,6 @@ defineExpose({ pick: onPick });
 .pk-empty {
   padding: 16px 10px;
   color: var(--mute);
-  font-size: var(--text-body);
+  font-size: var(--text-ui);
 }
 </style>

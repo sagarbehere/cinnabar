@@ -53,8 +53,8 @@ defineProps<{
   border: 1px solid var(--line);
   border-radius: var(--radius-row);
   background: var(--bg);
-  box-shadow: 0 10px 28px color-mix(in srgb, var(--ink) 18%, transparent);
-  font-size: 15px;
+  box-shadow: var(--shadow-drag);
+  font-size: var(--text-body);
   color: var(--ink);
   rotate: -1deg;
 }
@@ -74,7 +74,7 @@ defineProps<{
 }
 
 .more {
-  font-size: 13px;
+  font-size: var(--text-note);
   color: var(--mute);
 }
 
@@ -94,11 +94,11 @@ defineProps<{
   border: 1px solid var(--line);
   border-radius: var(--radius-row);
   background: var(--bg);
-  box-shadow: 0 8px 24px color-mix(in srgb, var(--ink) 14%, transparent);
+  box-shadow: var(--shadow-callout);
 }
 
 .callout-title {
-  font-size: 11px;
+  font-size: var(--text-label);
   font-weight: 600;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -106,7 +106,7 @@ defineProps<{
 }
 
 .callout-text {
-  font-size: 14px;
+  font-size: var(--text-ui);
 }
 
 .hint {
@@ -118,10 +118,10 @@ defineProps<{
   gap: 10px;
   transform: translateX(-50%);
   padding: 10px 22px;
-  border-radius: 22px;
+  border-radius: var(--radius-pill);
   background: var(--ink);
   color: color-mix(in srgb, var(--bg) 70%, var(--ink));
-  font-size: 14px;
+  font-size: var(--text-ui);
   white-space: nowrap;
   pointer-events: none;
 }

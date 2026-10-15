@@ -25,7 +25,7 @@ const emit = defineEmits<{ tag: [tag: string] }>();
 <style scoped>
 .count {
   min-width: 16px;
-  font-size: 12.5px;
+  font-size: var(--text-chip);
   font-variant-numeric: tabular-nums;
   text-align: right;
   color: var(--mute);
@@ -45,9 +45,9 @@ const emit = defineEmits<{ tag: [tag: string] }>();
 }
 
 .chip {
-  font-size: 12px;
+  font-size: var(--text-chip);
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--chip);
   color: var(--mute);
   white-space: nowrap;
@@ -68,7 +68,7 @@ const emit = defineEmits<{ tag: [tag: string] }>();
   border: 0;
   background: none;
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--text-chip);
   color: var(--acc);
   white-space: nowrap;
   cursor: pointer;
@@ -82,7 +82,7 @@ const emit = defineEmits<{ tag: [tag: string] }>();
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 12.5px;
+  font-size: var(--text-chip);
   color: var(--red);
   white-space: nowrap;
 }

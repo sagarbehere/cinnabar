@@ -23,29 +23,59 @@
   --font-display: 'Newsreader', georgia, serif;
   --font-body: 'Instrument Sans', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
-  --radius-row: 8px;
-  --radius-join: 3px; /* [UI-54] where two selected rows meet */
-  --radius-control: 7px;
-  --radius-tint: 4px; /* [UI-68] a recognised part in the entry row */
-  --radius-switch: 11px; /* R-26: a switch's track, half its height (today's value; R-32 settles the radii) */
-  --radius-box: 10px; /* R-26: a box in a Settings panel (today's value; R-32 settles the radii) */
   --row-h: 38px;
   --row-pad: 12px; /* a task row's padding on either side, before its indent */
   --row-check: 38px; /* where a top-level row's checkbox starts: --row-pad, the chevron's 16px gutter and the row's 10px gap (the drop line starts there) */
   --heading-h: 52px; /* a group's heading in the task list (TaskList's virtualizer reads it too) */
 
-  /* Font sizes, named by role (R-32's first step; R-32 settles the whole scale). */
-  --text-label: 11px; /* small uppercase labels: a section's or a list group's */
-  --text-hint: 12px;
-  --text-note: 13px; /* a muted sentence that explains a control */
-  --text-body: 14px;
-  --text-input: 15px; /* a picker's text box */
-  --text-list: 15px; /* a Settings list's items (today's value; R-32 settles the scale) */
-  --text-panel-title: 34px; /* a Settings panel's title (today's value; R-32 settles the scale) */
-  --text-source: 12.5px; /* where an inherited value comes from, "from Plan trip" (today's value; R-32 settles the scale) */
-  --text-menu: 13.5px; /* a right-click menu's items */
-  --text-menu-key: 12.5px; /* the key beside a menu item */
-  --shadow-menu: 0 8px 24px var(--line); /* a right-click menu */
+  /* The type scale and the radii, as steps (ADR 111). Components never name a step: they name a role below. */
+  --type-1: 10px;
+  --type-2: 11px;
+  --type-3: 12px;
+  --type-4: 13px;
+  --type-5: 14px;
+  --type-6: 15px;
+  --type-7: 18px;
+  --type-8: 26px;
+  --type-9: 34px;
+  --type-10: 38px;
+  --round-1: 3px;
+  --round-2: 4px;
+  --round-3: 8px;
+  --round-4: 12px;
+  --round-pill: 999px;
+
+  /* Font sizes by role, each a step (ADR 111; design.test.ts holds them to the steps). */
+  --text-badge: var(--type-1); /* a count on an icon (the Trash's) */
+  --text-label: var(--type-2); /* small uppercase labels: a section's or a list group's */
+  --text-hint: var(--type-3); /* small secondary text: crumbs, footers, counts, hints, "from Plan trip" */
+  --text-chip: var(--type-3); /* a chip and its parts; the filter pill */
+  --text-key: var(--type-3); /* a key shown beside an item (menus, buttons, Help) */
+  --text-note: var(--type-4); /* a muted sentence that explains a control; small buttons */
+  --text-menu: var(--type-4); /* a right-click menu's items */
+  --text-ui: var(--type-5); /* controls, the sidebar's links, fields, toasts */
+  --text-body: var(--type-6); /* the page's text: task titles, text boxes, list items */
+  --text-heading: var(--type-7); /* a group's heading in the task list */
+  --text-pane-title: var(--type-8); /* a side pane's title ([UI-05] 26px) */
+  --text-panel-title: var(--type-9); /* a Settings panel's title, the view editor's name */
+  --text-screen-title: var(--type-10); /* a screen's title ([UI-04] 38px) */
+
+  /* Radii by role, each a step (ADR 111). A circle is 50%. */
+  --radius-join: var(--round-1); /* [UI-54] where two selected rows meet */
+  --radius-tint: var(--round-2); /* [UI-68] a recognised part in the entry row; code and keys in Help */
+  --radius-control: var(--round-3);
+  --radius-row: var(--round-3);
+  --radius-box: var(--round-4); /* a box in a Settings panel, an option list, a dialog */
+  --radius-pill: var(--round-pill); /* chips, the filter pill, a toast, a switch's track, a badge */
+
+  /* Shadows and rings by role (ADR 111). */
+  --shadow-popover: 0 8px 24px var(--line); /* a right-click menu, the completion list */
+  --shadow-dialog: 0 16px 48px var(--line); /* the question, a picker */
+  --shadow-drag: 0 10px 28px color-mix(in srgb, var(--ink) 18%, transparent); /* the dragged row */
+  --shadow-callout: 0 8px 24px color-mix(in srgb, var(--ink) 14%, transparent); /* the drag's callout */
+  --ring-suggested: inset 0 0 0 1px var(--acc); /* a date picker's suggested day */
+  --ring-focus: inset 0 0 0 2px var(--acc); /* a date picker's focused day */
+  --ring-cutout: 0 0 0 2px var(--side); /* a badge cut out of its icon */
   --indent: 28px;
 }
 

@@ -273,7 +273,7 @@ function onType(e: Event) {
   align-items: center;
   gap: 2px;
   margin-left: 10px;
-  font-size: 13px;
+  font-size: var(--text-note);
   color: var(--mute);
   cursor: pointer;
 }
@@ -283,7 +283,7 @@ function onType(e: Event) {
 }
 
 .type {
-  font-size: 12.5px;
+  font-size: var(--text-hint);
   color: var(--mute);
   font-weight: 400;
 }
@@ -318,7 +318,7 @@ function onType(e: Event) {
 }
 
 .usage {
-  font-size: 13px;
+  font-size: var(--text-note);
   color: var(--mute);
 }
 
@@ -332,7 +332,7 @@ function onType(e: Event) {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--text-note);
   color: var(--mute);
 }
 
@@ -345,7 +345,7 @@ function onType(e: Event) {
   background: var(--pane);
   color: var(--ink);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--text-body);
 }
 
 .mono {
@@ -361,7 +361,7 @@ function onType(e: Event) {
   border: 1px solid var(--line);
   border-radius: var(--radius-row);
   background: var(--acc-soft);
-  font-size: 14px;
+  font-size: var(--text-ui);
 }
 
 .convert-actions {
@@ -389,7 +389,7 @@ function onType(e: Event) {
 
 .hint {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--text-note);
   color: var(--mute);
 }
 
@@ -403,7 +403,7 @@ function onType(e: Event) {
   padding: 4px 8px;
   list-style: none;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-box);
   background: var(--pane);
 }
 
@@ -461,11 +461,11 @@ function onType(e: Event) {
   background: none;
   color: var(--ink);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--text-body);
 }
 
 .count {
-  font-size: 13px;
+  font-size: var(--text-note);
   color: var(--mute);
 }
 
@@ -473,7 +473,7 @@ function onType(e: Event) {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 14px;
+  font-size: var(--text-ui);
 }
 
 /* [PROP-13] Under its checkbox, lined up with the label (the box and the gap); pulled up against the panel's 18px row gap. */

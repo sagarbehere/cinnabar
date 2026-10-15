@@ -339,7 +339,7 @@ defineExpose({ focus: () => input.value?.focus(), select: () => (input.value?.fo
       <div
         v-if="completion"
         :id="`${uid}-list`"
-        class="qe-list"
+        class="qe-list popover"
         role="listbox"
         :aria-label="label"
         ref="listEl"
@@ -401,7 +401,7 @@ defineExpose({ focus: () => input.value?.focus(), select: () => (input.value?.fo
 .qe-input {
   padding: 2px 4px;
   font: inherit;
-  font-size: 15px;
+  font-size: var(--text-body);
   white-space: pre;
 }
 
@@ -440,7 +440,7 @@ defineExpose({ focus: () => input.value?.focus(), select: () => (input.value?.fo
 .qe-own-tint {
   margin: 2px 0 2px 6px;
   padding: 2px 4px;
-  font-size: 15px;
+  font-size: var(--text-body);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -472,15 +472,7 @@ defineExpose({ focus: () => input.value?.focus(), select: () => (input.value?.fo
   min-width: 220px;
   max-width: 320px;
   overflow-y: auto;
-  padding: 4px;
-  background: var(--pane);
-  color: var(--ink);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  box-shadow: 0 8px 24px var(--line);
-  font-family: var(--font-body);
-  font-size: 14px;
-  z-index: 50;
+  font-size: var(--text-ui);
 }
 
 .qe-item {
@@ -498,12 +490,12 @@ defineExpose({ focus: () => input.value?.focus(), select: () => (input.value?.fo
 
 .qe-hint {
   color: var(--mute);
-  font-size: 12.5px;
+  font-size: var(--text-hint);
 }
 
 .qe-group {
   padding: 8px 10px 4px;
-  font-size: 11px;
+  font-size: var(--text-label);
   font-weight: 600;
   letter-spacing: 0.07em;
   text-transform: uppercase;

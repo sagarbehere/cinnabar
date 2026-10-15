@@ -51,7 +51,7 @@ watch(() => props.selected, (id) => nextTick(() => {
       <div class="titles">
         <div class="title-row">
           <span class="glyph"><Icon name="trash" :size="26" :stroke="1.5" /></span>
-          <h1 class="title">Trash</h1>
+          <h1 class="title screen-title">Trash</h1>
         </div>
         <div class="subtitle">{{ trashCountText(rows.length) }}</div>
       </div>
@@ -117,15 +117,11 @@ watch(() => props.selected, (id) => nextTick(() => {
 
 .title {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: 38px;
-  font-weight: 500;
-  letter-spacing: -0.01em;
 }
 
 .subtitle {
   padding-left: 38px;
-  font-size: 14px;
+  font-size: var(--text-ui);
   color: var(--mute);
 }
 
@@ -138,7 +134,7 @@ watch(() => props.selected, (id) => nextTick(() => {
   background: var(--bg);
   color: var(--ink);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-note);
   cursor: pointer;
 }
 
@@ -171,7 +167,7 @@ watch(() => props.selected, (id) => nextTick(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 15px;
+  font-size: var(--text-body);
 }
 
 .more,
@@ -181,7 +177,7 @@ watch(() => props.selected, (id) => nextTick(() => {
 
 .when {
   flex-shrink: 0;
-  font-size: 13px;
+  font-size: var(--text-note);
 }
 
 .actions {
@@ -197,7 +193,7 @@ watch(() => props.selected, (id) => nextTick(() => {
 .act {
   height: 26px;
   padding: 0 10px;
-  font-size: 12.5px;
+  font-size: var(--text-hint);
 }
 
 .act.danger {

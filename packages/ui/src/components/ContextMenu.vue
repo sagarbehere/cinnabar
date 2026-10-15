@@ -25,7 +25,7 @@ const menuOpened = useMenuKeys();
   <ContextMenuRoot @update:open="menuOpened">
     <ContextMenuTrigger as-child><slot /></ContextMenuTrigger>
     <ContextMenuPortal>
-      <ContextMenuContent v-if="items.length" class="cm-menu" :aria-label="label" @close-auto-focus.prevent="emit('closed')">
+      <ContextMenuContent v-if="items.length" class="cm-menu popover" :aria-label="label" @close-auto-focus.prevent="emit('closed')">
         <template v-for="item in items" :key="item.id">
           <ContextMenuSeparator v-if="item.separator" class="cm-separator" />
           <ContextMenuItem class="cm-item" @select="emit('select', item.id)">
@@ -41,15 +41,7 @@ const menuOpened = useMenuKeys();
 /* Not scoped: the menu is teleported to <body>. Classes are prefixed cm-. */
 .cm-menu {
   min-width: 200px;
-  padding: 4px;
-  background: var(--pane);
-  color: var(--ink);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  box-shadow: var(--shadow-menu);
-  font-family: var(--font-body);
   font-size: var(--text-menu);
-  z-index: 50;
 }
 
 .cm-item {
@@ -70,7 +62,7 @@ const menuOpened = useMenuKeys();
 
 .cm-keys {
   color: var(--mute);
-  font-size: var(--text-menu-key);
+  font-size: var(--text-key);
 }
 
 .cm-separator {

@@ -17,6 +17,17 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-15: R-32's rest, one type scale, a few radii, named shadows (ADR 111)
+
+- **Issue:** three things while building it.
+  - The role token `--text-body` was 14px while the page's body text (`app.css`) was 15px, and `--text-input`/`--text-list` were the 15px: a role named for one thing and holding another's size. Renaming it (`--text-ui`) while 15px literals became the new `--text-body` meant a blind text replace would have sent the old 14px users to 15px; they were moved by line number, then grepped.
+  - Comparing the built tree's pictures with the chosen option's render, byte for byte: 11 of 12 identical; the sidebar's differed in 529 pixels around the Trash badge. Measured in the browser: the badge is 15×14 with a 999px radius now, 8px in the render, which the browser scales to the same 7px corner; the pixels are the rasteriser's two paths for one shape, not a style difference.
+  - ADR 110's `--update` sees component changes only: a token change reaches every story without touching a component, so the pictures were deleted and recorded again (pattern K).
+  - `arch:check`'s duplicate check then counted two blocks as copies: the role names made them textually alike (longer than the literals, so past jscpd's token minimum). They were copies before too: the popover's surface in the menu and the completion list, and a screen's title in four screens (two of which differed by a tracking nobody chose). Folded into one class each; the title's difference was a visible choice, asked with a render.
+  - **Class:** (1) a token named for a role it didn't hold (a name that disagrees across layers); (2) known (K); (3) one concept, several copies (R-26's class), hidden from the duplicate check by literals that differed in spelling only.
+  - **Guidance change:** (1) the roles are now one list with a comment each in `tokens.css`, and components can name only roles (`stylelint.arch.config.js`), so a size has one name; habit: before a rename that reuses a name, move the old users first, by line, and grep both names after. (2) none beyond ADR 110's consequence line; (3) the duplicate check now sees them; habit: when values become names, expect the duplicate check to find copies, and fold them rather than exempt them.
+- **Commit:** this unit's commit.
+
 ## 2026-10-14: `npm run visual -- --update` compares a changed component's stories strictly (ADR 110)
 
 - **Issue:** I asked the owner to accept the mechanism the previous session's proposal named (`--update-snapshots=all` for the strict stories) before measuring it, and they accepted it. Measured before writing the ADR: on an unchanged tree `=all` rewrote 5 of 97 pictures with anti-aliasing noise, which would land in a commit; a strict comparison in update mode caught the must-catch case (a 16 → 12px knob, 8 pictures the current `--update` kept stale) and rewrote nothing on an unchanged tree. Shown the numbers, the owner chose the strict comparison. My first must-catch case (a knob 1px lower) was under ADR 103's bound too, so it caught nothing in either mode: a case under the guard's own bound tests nothing.

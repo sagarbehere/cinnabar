@@ -21,8 +21,7 @@ defineProps<{
 <style scoped>
 .qe-summary {
   padding: 0 4px 6px;
-  /* stylelint-disable-next-line declaration-property-value-allowed-list -- moved unchanged from EntryField.vue; tokens.css has no type scale yet, and choosing one is R-32's */
-  font-size: 13px;
+  font-size: var(--text-note);
   color: var(--mute);
   white-space: normal;
 }

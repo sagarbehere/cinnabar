@@ -432,10 +432,11 @@ async function rename(id: string, edit: RowEdit) {
 
 .banner {
   padding: 6px 14px;
-  border-radius: 0 0 8px 8px;
+  border-bottom-left-radius: var(--radius-control);
+  border-bottom-right-radius: var(--radius-control);
   background: var(--red);
   color: var(--bg);
-  font-size: 13px;
+  font-size: var(--text-note);
 }
 
 .new-task {
@@ -449,7 +450,7 @@ async function rename(id: string, edit: RowEdit) {
   background: none;
   color: var(--mute);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-ui);
   cursor: pointer;
 }
 
