@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-15: R-30 unit 10, the screens in the list's place in their own module (ADR 112)
+
+- **Issue:** the ratchet took [UI-62] off the e2e-only list on my test's name; [UI-62] is the sidebar footer's icons and badge, which the test doesn't touch (caught by reading what the ratchet lowered; the name corrected). One break of 13 passed (the Trash's load on opening, which the refresh already does).
+  - **Class:** a test named for a rule it doesn't test (known; the ratchet check caught it a third time this session).
+  - **Guidance change:** none to the rules; the habit holds. Proposal for the owner, if it recurs: `arch:ratchet` could print the spec IDs it takes off the e2e-only list, so the check is a reading, not a grep.
+- **Commit:** this unit's commit.
+
 ## 2026-10-15: R-30 unit 9, the view editor's screen in its own module (ADR 112)
 
 - **Issue:** three things. (1) Of the first 20 breaks, three passed: the detail pane closing (no test opened it first), the preview's failure (no test could make a query fail), and an older preview finishing after a newer one (no runtime orders them so). (2) Removing the store's unused imports by a scripted rewrite of the import block dropped two commas and joined two lines: caught by reading the hunk list (`git diff -U0`) and the block, before the type check. (3) The old `chipOptions` comment stayed behind when its line moved, stacked on the next declaration's (`stacked-doc-comment`).

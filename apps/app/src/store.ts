@@ -2,7 +2,7 @@
 // a command ([CMD-02]).
 import {
   APP_DISPLAY_NAME, formatValue,
-  builtinViewId, listTrash, CoreError, createContext, createDefaultRegistry, dropPreview, startAccount, repairToast, type MaintenanceReport,
+  builtinViewId, CoreError, createContext, createDefaultRegistry, dropPreview, startAccount, repairToast, type MaintenanceReport,
   branchStatusText, dropPreviewText, quickFilterNote, taskCountText, isDropTarget, toastFor, loadSchema, maintenance, readQuickFilter, shortcutSheet,
   UndoStack, viewBranch, viewProblems,
   type RowEdit, localIsoDate, renameDevice, ownValues, updatedByText, namesUnknownOption, propertyForP, NOTHING_LOADED,
@@ -15,9 +15,9 @@ import {
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
 import {
-  SAME_SPOT_PX, rowOwn, LINGER_MS, formatAgo, formatDeletedAt, formatHeaderDate, formatShortDate, viewSummary, taskOfKey, moveCursor, reconcile, listCursor, QUEUE_WATCHDOG_MS, createToasts, windowTimers,
+  SAME_SPOT_PX, rowOwn, LINGER_MS, formatAgo, formatHeaderDate, formatShortDate, viewSummary, taskOfKey, listCursor, QUEUE_WATCHDOG_MS, createToasts, windowTimers,
   type IconName,
-  type HelpPageKey, type ThemePreference,
+  type ThemePreference,
 } from '@cinnabar/ui/logic';
 import { computed, readonly, shallowRef, watch } from 'vue';
 import { trackChanges } from './changes';
@@ -40,6 +40,7 @@ import { createSelection } from './state/selection';
 import { createEntry, type EntryRow } from './state/entry';
 import { createPickers } from './state/pickers';
 import { createEditor, draftOf } from './state/editor';
+import { createScreens } from './state/screens';
 
 export interface AppOptions {
   storage: StorageAdapter;
@@ -86,21 +87,17 @@ export async function createAppStore(o: AppOptions) {
   const view = computed(() => state.views.find((v) => v.id === state.viewId));
   const builtinKey = (id: string) => builtinKeyOf.get(id);
 
+  // ---------------------------------------------------------------- the screens in the list's place (`state/screens.ts`)
+
+  const { leaveList, closeScreen, loadTrash, openTrash, openHelp, moveInTrash, trashRows, trashActions } = createScreens({
+    state, core, timeZone: o.clock.timeZone, post: (job, name) => post(job, name), run: (id) => run(id),
+  });
+
   // ---------------------------------------------------------------- loading (`state/loading.ts`)
 
   const { justShifted, shownFilter, listRows, navigable, loadOutline, setExpanded, loadRows, rowData, refresh } = createLoading({
     state, core, schema, view, clock: o.clock, localState: o.localState, selectNow: (key, mode) => selectNow(key, mode), pruneLingering: () => pruneLingering(), loadTrash, reloadScreen,
   });
-
-  /**
-   * [UI-63] Reloads the Trash. A selected row that went (restored or deleted forever) hands the
-   * selection to the row that took its place, so R and ⌫ can go on down the list.
-   */
-  async function loadTrash() {
-    const before = state.trash.items.map((i) => i.id);
-    state.trash.items = await listTrash(core);
-    state.trash.selected = state.screen === 'trash' ? reconcile(before, state.trash.items.map((i) => i.id), state.trash.selected) : null; // [UI-74]
-  }
 
   /** ADR 057: what the open screen shows beyond the list, as a step of the one refresh. */
   async function reloadScreen() {
@@ -449,57 +446,7 @@ export async function createAppStore(o: AppOptions) {
   };
   const dragView = computed(() => drawDrag(drag));
 
-  // ---------------------------------------------------------------- the screens in the list's place
-
-  function closeScreen() {
-    if (state.screen === 'editor' && state.editor?.returnTo === 'settings') { // [UI-58] back where Edit view… was chosen
-      state.editor = null;
-      state.settings.section = 'views';
-      state.screen = 'settings';
-      return;
-    }
-    state.screen = 'list';
-    state.editor = null;
-    state.trash.selected = null;
-  }
-
-  // ---------------------------------------------------------------- trash and help ([UI-60], [UI-63], ADR 033)
-
-  function leaveList() {
-    state.picker = null;
-    state.detailOpen = false;
-    state.helpPane = null;
-    state.editor = null;
-    state.entry = null;
-    state.editingId = null;
-  }
-
-  async function openTrash() {
-    leaveList();
-    state.trash.selected = null;
-    state.screen = 'trash';
-    await loadTrash();
-  }
-
-  function openHelp(page?: HelpPageKey) {
-    leaveList();
-    if (page) state.helpPage = page;
-    state.screen = 'help';
-  }
-
-  /** [CMD-32] [UI-74] ↑ ↓ in the Trash; the first key selects the first (or last) row. */
-  function moveInTrash(delta: number) {
-    state.trash.selected = moveCursor(state.trash.items.map((i) => i.id), state.trash.selected, delta);
-  }
-
-  const trashRows = computed(() => state.trash.items.map((i) => ({ id: i.id, title: i.title, subtasks: i.subtasks, when: formatDeletedAt(i.deletedAt, state.today, o.clock.timeZone) })));
-
-  /** The Trash's buttons and menu run the same commands as its keys, on the row they belong to. */
-  const trashActions = {
-    // A click that selects joins the queue (ADR 055); a button acts on its own row.
-    select: (id: string) => post(() => (state.trash.selected = id), 'Select'),
-    empty: () => run('trash.empty'),
-  };
+  // ---------------------------------------------------------------- controls
 
   /** [UI-61] A control's click (ADR 101): its command, on its row when it has one (a list row, or the Trash's). */
   const runControl = controlRunner<Target>({
