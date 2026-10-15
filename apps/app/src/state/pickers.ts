@@ -1,7 +1,7 @@
 // The pickers (ADR 112): what each one lists, loaded when it opens and by the refresh while it is
 // open (R-11), and what a pick runs: the command that opened it, on the target it was opened for (ADR 055, ADR 064).
 import { moveToTargets, paletteTasks, parseDateInput, parseValue, SAVED_VIEWS, type CommandContext, type CommandRegistry, type CoreContext, type PropertyDef, type Schema } from '@cinnabar/core';
-import { builtinName, isDateField, startOfNextWeek, type TaskRow } from '@cinnabar/filter';
+import { builtinName, isDateField, startOfNextWeek, type DateField, type TaskRow } from '@cinnabar/filter';
 import { formatDayDate, tagPickerItems, THEME_CHOICES, typedValueItems, type PickerItem, type ThemePreference } from '@cinnabar/ui/logic';
 import type { ComputedRef, ShallowRef } from 'vue';
 import type { Runner } from '../runner';
@@ -10,7 +10,10 @@ import type { Target } from '../target';
 import type { AppState, PickerKind } from './app-state';
 
 /** Pickers whose pick is their command's one argument, by name ([CMD-35], [CMD-49]). */
-const PICKED_ARG: Partial<Record<PickerKind, string>> = { 'show-tag': 'tag', theme: 'theme' };
+const PICKED_ARG = { 'show-tag': 'tag', theme: 'theme' } as const;
+const picksArgument = (kind: PickerKind): kind is keyof typeof PICKED_ARG => kind in PICKED_ARG;
+/** The pickers that close on a pick and run their command with arguments `argsOf` builds. */
+type ClosingPicker = DateField | 'pin-group' | 'move';
 
 export interface PickerDeps {
   state: AppState;
@@ -189,10 +192,10 @@ function pickHandlers(d: PickerDeps) {
   }
 
   /** The command's arguments for the pickers left once the others are handled: a date, a sidebar group, Move to…. */
-  function argsOf(p: OpenPicker, kind: string | undefined, arg: string, value: string): unknown {
-    if (isDateField(p.kind)) return { date: value === 'clear' ? null : value };
-    if (p.kind === 'pin-group') return kind === 'new' ? { newGroup: arg } : { groupId: arg || null };
-    return kind === 'view' ? { view: arg } : kind === 'top' ? { task: null } : { task: arg }; // move
+  function argsOf(picker: ClosingPicker, kind: string | undefined, arg: string, value: string): unknown {
+    if (picker === 'pin-group') return kind === 'new' ? { newGroup: arg } : { groupId: arg || null };
+    if (picker === 'move') return kind === 'view' ? { view: arg } : kind === 'top' ? { task: null } : { task: arg };
+    return { date: value === 'clear' ? null : value };
   }
 
   return { palettePick, pickPropertyValue, argsOf };
@@ -222,12 +225,12 @@ export function createPickers(d: PickerDeps) {
     const [kind, ...rest] = value.split(':');
     const arg = rest.join(':');
     const command = p.command as string; // every picker but the palette was opened by a command, which the pick runs (ADR 064)
-    const named = PICKED_ARG[p.kind]; // [CMD-35] [CMD-49] the pick is the command's one argument
-    if (named) {
+    const picker = p.kind;
+    if (picksArgument(picker)) { // [CMD-35] [CMD-49] the pick is the command's one argument
       state.picker = null;
-      return d.run(command, { [named]: value }, p.target);
+      return d.run(command, { [PICKED_ARG[picker]]: value }, p.target);
     }
-    switch (p.kind) {
+    switch (picker) {
       case 'palette':
         state.picker = null;
         return d.enqueue(() => (kind === 'cmd' && d.registry.get(arg)?.screen === 'stays' ? pick.palettePick(kind, arg, p.target) : d.leaveEditor(() => pick.palettePick(kind, arg, p.target))), `Palette ${kind}`);
@@ -243,9 +246,9 @@ export function createPickers(d: PickerDeps) {
         if (prop) await pick.pickPropertyValue(p, prop, value, command);
         return;
       }
-      default: // a date, a sidebar group, Move to…
+      default: // a date, a sidebar group, Move to…: a new kind doesn't type-check here until it has its case
         state.picker = null;
-        await d.run(command, pick.argsOf(p, kind, arg, value), p.target);
+        await d.run(command, pick.argsOf(picker, kind, arg, value), p.target);
     }
   }
 
