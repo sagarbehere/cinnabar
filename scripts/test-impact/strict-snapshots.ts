@@ -4,7 +4,7 @@
 // that every component is drawn by some story ([UI-28], ADR 116).
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { git } from '../lib/git';
+import { changesAgainstHead } from '../lib/git';
 
 /** The environment variable naming the strict stories (Histoire ids, comma-separated). */
 export const STRICT_STORIES_ENV = 'VISUAL_STRICT_STORIES';
@@ -92,8 +92,7 @@ export function storyAndComponentFiles(repo: string): Map<string, string> {
 
 /** ADR 103: the Histoire ids of the stories to compare strictly for the working tree in `repo`. */
 export function strictStories(repo: string): string[] {
-  const paths = [...git(['diff', '--name-only', 'HEAD'], { cwd: repo }).split('\n'), ...git(['ls-files', '--others', '--exclude-standard'], { cwd: repo }).split('\n')];
-  const changed = changedComponents(paths.filter(Boolean));
+  const changed = changedComponents(changesAgainstHead(repo).map((c) => c.path));
   if (!changed.length) return [];
   return storiesRendering(changed, storyAndComponentFiles(repo)).map(storyId);
 }

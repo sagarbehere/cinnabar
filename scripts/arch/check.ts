@@ -15,7 +15,8 @@ import { git } from '../lib/git';
 import { waitForFullRun } from '../test-impact/tier-lock';
 import { maxCounts, raiseProblems, unjustifiedRaises, type Raise } from './allowance';
 import { describe, increases, ratchet, sorted, type Counts } from './baseline';
-import { collect, type Collected } from './collect';
+import { collect, leftSinceHead, type Collected } from './collect';
+import { describeLeft } from './e2e-only';
 import { SIGNATURES } from './signatures';
 
 const repo = join(import.meta.dirname, '../..');
@@ -94,6 +95,8 @@ function check(baseline: Counts, collected: Collected): number {
   const below = JSON.stringify(sorted(lowered)) !== JSON.stringify(sorted(baseline));
   if (ratcheting) save(lowered);
   reportExceptions(collected.exceptions);
+  // ADR 115: name the spec IDs leaving the e2e-only list, so the author reads their tests before the count goes down.
+  if (below) for (const line of describeLeft(leftSinceHead(repo))) console.log(line);
   if (below && !ratcheting) {
     // Slack left in the baseline would let a file get worse again unnoticed: lower it in the same commit.
     console.error('arch:check failed: some counts are below the baseline. Run `npm run arch:ratchet` and commit the lower baseline with this change.');

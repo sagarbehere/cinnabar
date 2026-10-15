@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-15: ADR 115, the ratchet names the spec IDs it takes off the e2e-only list
+
+- **Issue:** two things. (1) Inserting `testTitles` above `collectTestRefs` in `scripts/spec-check/lib.ts`, I put it between that function and its doc comment; the signature `stacked-doc-comment` fired in `arch:check`. (2) Reading HEAD needed the working tree's changes with their status, and two scripts already listed them, path only, each with its own `git diff --name-only HEAD` plus `ls-files --others` (`spec-check.ts`, `strict-snapshots.ts`): a concept with two copies and no owner. It now has one, `changesAgainstHead()` in `scripts/lib/git.ts`, used by all three; its `-z` form also reads a path with a space whole, which the old split on newlines did only while git didn't quote it.
+  - **Class:** (1) an insertion above a declaration that has a doc comment (known to the signature; caught as designed); (2) a small git recipe copied per script instead of living in `scripts/lib/git.ts`.
+  - **Guidance change:** (1) none: the signature exists for this. (2) `docs/architecture.md` §1, the script helpers row names `changesAgainstHead()`; searched for other copies (`git grep -n "name-only', 'HEAD'"`, `"'--others'"` under `scripts/`; it found the new helper itself): none left (`test-names.ts` and `paths.test.ts` list every file, `--cached --others`, a different job).
+- **Commit:** this unit's commit.
+
 ## 2026-10-15: R-33, ui's barrels trimmed and held by knip (ADR 116 decision 4)
 
 - **Issue:** four things. (1) Mapping the barrel's names to their modules, my first `git grep -E "… $n\b"` found nothing for any of 74 names: ERE has no `\b`, the class the log named in R-30 unit 15, repeated a day later. Caught because the result was empty for names known to exist; `-P` with a probe that must hit (`formatAgo`) gave the map. (2) Taking `export` off file-local names turned up `DropPlacement` declared in ui's `drag.ts` and in core's `tasks.ts`: the same union, a second copy. Searched at once for the class (type names declared both in ui and in core or filter): `Slot` (two different local shapes, fine) and `Completion`/`CompletionItem` (ui's quick-entry display shape: adds `hint`, drops `kind`; a view of core's, sharing its names; seen, left). (3) `ICON_NAMES`, no longer exported, was read only by `typeof`: ESLint's `no-unused-vars` fired in `arch:check`, and the union written out is the honest form. (4) I read a failing `arch:check` through `grep -v "reasoned exception"` to drop the exception lines; both of its error lines contain the same words, so it looked like a failure with no message, and I began hunting a tool defect that wasn't there.

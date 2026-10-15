@@ -30,3 +30,21 @@ export function git(args: string[], options: GitOptions = {}): string | null {
 
 /** Non-empty lines of a git answer. */
 export const gitLines = (args: string[], options?: GitOptions): string[] => git(args, options).split('\n').filter(Boolean);
+
+/** A path that differs from HEAD in the working tree, with git's status letter (`M`, `A`, `D`, `T`, `U`). */
+export interface Change {
+  status: string;
+  path: string;
+}
+
+/**
+ * The working tree against HEAD, untracked files included (as `A`). Renames are a delete and an add
+ * (`--no-renames`), so the old path is named too.
+ */
+export function changesAgainstHead(cwd = process.cwd()): Change[] {
+  const fields = git(['diff', '--name-status', '--no-renames', '-z', 'HEAD'], { cwd, raw: true }).split('\0').filter(Boolean);
+  const tracked: Change[] = [];
+  for (let i = 0; i < fields.length; i += 2) tracked.push({ status: fields[i] as string, path: fields[i + 1] as string });
+  const untracked = git(['ls-files', '--others', '--exclude-standard', '-z'], { cwd, raw: true }).split('\0').filter(Boolean);
+  return [...tracked, ...untracked.map((path) => ({ status: 'A', path }))];
+}

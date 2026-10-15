@@ -94,11 +94,14 @@ export function parseSpecIds(files: SourceFile[], errors: string[]): SpecId[] {
   return ids;
 }
 
+/** The test and suite titles in a test file's text, in order. */
+export const testTitles = (content: string): string[] => [...content.matchAll(TEST_TITLE)].map((t) => t[2] ?? '');
+
 /** Spec IDs named in test and suite titles (not in comments or other code). */
 export function collectTestRefs(testFiles: SourceFile[]): Map<string, string[]> {
   const refs = new Map<string, string[]>();
   for (const file of testFiles) {
-    const titles = [...file.content.matchAll(TEST_TITLE)].map((t) => t[2] ?? '').join('\n');
+    const titles = testTitles(file.content).join('\n');
     for (const m of titles.matchAll(ANY_REF)) {
       const id = m[1] as string;
       const where = refs.get(id) ?? [];

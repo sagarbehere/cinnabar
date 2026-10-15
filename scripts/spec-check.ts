@@ -13,7 +13,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import fg from 'fast-glob';
 import { lastReviewDate, phaseExitProblem } from './arch/periodic';
-import { git as runGit } from './lib/git';
+import { changesAgainstHead, git as runGit } from './lib/git';
 import { TEST_GLOBS } from './lib/paths';
 import { checkCommits, checkDiff, checkSpec, type Report, type SourceFile } from './spec-check/lib';
 
@@ -59,7 +59,7 @@ function diffReport(): Report {
 
   const changed = process.argv.includes('--staged')
     ? lines(git(['diff', '--cached', '--name-only']))
-    : [...lines(git(['diff', '--name-only', 'HEAD'])), ...lines(git(['ls-files', '--others', '--exclude-standard']))];
+    : changesAgainstHead().map((c) => c.path);
   return checkDiff(changed, '', false);
 }
 

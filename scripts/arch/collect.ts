@@ -11,7 +11,9 @@ import { join, relative } from 'node:path';
 import fg from 'fast-glob';
 import { add, overBy, type Counts } from './baseline';
 import { TEST_GLOBS } from '../lib/paths';
-import { collectTestRefs, parseSpecIds, type SourceFile } from '../spec-check/lib';
+import { changesAgainstHead, git } from '../lib/git';
+import type { SourceFile } from '../spec-check/lib';
+import { e2eOnlyIds, filesAtHead, leftE2eOnly, type LeftE2eOnly, type SpecTree } from './e2e-only';
 import { scanFile, suppressions, type Hit } from './scan';
 import { SIGNATURES } from './signatures';
 
@@ -107,16 +109,21 @@ export const exceptionsOnly = (repo: string): Hit[] => signatures(repo, {});
 const read = (repo: string, globs: string[]): SourceFile[] =>
   fg.sync(globs, { cwd: repo, ignore: ['**/node_modules/**'] }).sort().map((path) => ({ path, content: readFileSync(join(repo, path), 'utf8') }));
 
+const SPEC_GLOBS = ['docs/spec/*.md'];
+const specTree = (repo: string): SpecTree => ({ spec: read(repo, SPEC_GLOBS), tests: read(repo, TEST_GLOBS) });
+
 /** ADR 046, decision 6: spec IDs whose only tests are end-to-end, counted per spec file. */
 function e2eOnly(repo: string, counts: Counts): void {
-  const errors: string[] = [];
-  const ids = parseSpecIds(read(repo, ['docs/spec/*.md']), errors);
-  if (errors.length) throw new Error(`arch:check: the spec doesn't parse (run npm run spec:check): ${errors.join('; ')}`);
-  const refs = collectTestRefs(read(repo, TEST_GLOBS));
-  for (const id of ids) {
-    const where = refs.get(id.id) ?? [];
-    if (where.length && where.every((f) => f.startsWith('tests/e2e/'))) add(counts, 'tests/e2e-only-spec-id', id.file);
-  }
+  for (const id of e2eOnlyIds(specTree(repo))) add(counts, 'tests/e2e-only-spec-id', id.file);
+}
+
+/** ADR 115: the spec IDs e2e-only in HEAD and not in the working tree, with the tests that now cite each. */
+export function leftSinceHead(repo: string): LeftE2eOnly[] {
+  const now = specTree(repo);
+  const changes = changesAgainstHead(repo);
+  const atHead = (path: string) => git(['show', `HEAD:${path}`], { cwd: repo, raw: true });
+  const head = { spec: filesAtHead(now.spec, changes, atHead, SPEC_GLOBS), tests: filesAtHead(now.tests, changes, atHead, TEST_GLOBS) };
+  return leftE2eOnly(head, now);
 }
 
 export function collect(repo: string): Collected {
