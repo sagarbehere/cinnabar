@@ -1,0 +1,102 @@
+import { describe, expect, it } from 'vitest';
+import { draftOf } from './editor';
+import { createTestStore } from './testing';
+
+async function inboxWith(...titles: string[]) {
+  const t = await createTestStore();
+  await t.store.run('view.jump.1'); // the Inbox
+  for (const title of titles) await t.core.task({ title, inbox: true });
+  await t.store.idle();
+  return t;
+}
+
+describe('the view editor (ADR 112)', () => {
+  it('[UI-20] [UI-21] [DROP-08] Edit view… opens the open view’s draft in place of the pane; the preview and the rule check follow it', async () => {
+    const { store, faults } = await inboxWith('Plan trip', 'Book train');
+    store.select(store.state.outline[0]!.id, 'replace');
+    await store.idle(); // a command's target is pinned when queued (ADR 055)
+    await store.run('detail.open');
+    expect(store.state.detailOpen).toBe(true);
+    await store.run('view.edit');
+    expect(store.state.detailOpen).toBe(false);
+    expect(store.state.screen).toBe('editor');
+    expect(store.editorSession.value?.state.draft.name).toBe('Inbox');
+    await expect.poll(() => store.state.editor?.preview?.count).toBe(2);
+    expect(store.state.editor?.preview?.rows.map((r) => r.title).sort()).toEqual(['Book train', 'Plan trip']);
+    expect(store.state.editor?.check?.problems).toEqual([]);
+    expect(faults).toEqual([]);
+  });
+
+  it('[UI-21] [SYNC-03] a task added elsewhere while the editor is open reaches its preview', async () => {
+    const { store, core } = await inboxWith('Plan trip');
+    await store.run('view.edit');
+    await expect.poll(() => store.state.editor?.preview?.count).toBe(1);
+    await core.task({ title: 'Book train', inbox: true });
+    await store.idle(); // the refresh the write posted
+    await expect.poll(() => store.state.editor?.preview?.count).toBe(2);
+  });
+
+  it('[UI-73] a preview that fails says so in a toast and shows no rows', async () => {
+    const failing = { on: false };
+    const { store } = await createTestStore({ failing });
+    await store.run('view.edit');
+    await expect.poll(() => store.state.editor?.preview).not.toBeNull();
+    failing.on = true;
+    store.editorSession.value!.setName('Capture'); // a new draft: the preview runs again, and its query fails
+    await expect.poll(() => store.state.toast?.message).toBe('Couldn’t finish “Show the preview”.');
+    expect(store.state.editor?.preview).toBeNull();
+    failing.on = false;
+  });
+
+  it('[UI-67] leaving with unsaved changes asks first: Stay keeps the editor, Discard opens the view', async () => {
+    const { store } = await inboxWith();
+    await store.run('view.edit');
+    store.editorSession.value!.setName('Capture');
+    const today = store.state.views.find((v) => v.name === 'Today')!;
+    await store.openFromSidebar(today.id);
+    expect(store.state.screen).toBe('editor');
+    expect(store.state.editor?.leaving).toBeTypeOf('function');
+    store.editorLeave.stay();
+    expect(store.state.editor?.leaving).toBeNull();
+
+    await store.openFromSidebar(today.id);
+    await store.editorLeave.discard();
+    expect([store.state.screen, store.state.editor, store.view.value?.name]).toEqual(['list', null, 'Today']);
+  });
+
+  it('[UI-67] with nothing changed the sidebar opens its view at once', async () => {
+    const { store } = await inboxWith();
+    await store.run('view.edit');
+    await store.openFromSidebar(store.state.views.find((v) => v.name === 'Today')!.id);
+    expect([store.state.screen, store.view.value?.name]).toEqual(['list', 'Today']);
+  });
+
+  it('[UI-58] a view edited from Settings → Views is saved and Settings comes back with it selected', async () => {
+    const { store } = await inboxWith();
+    const inbox = store.view.value!;
+    await store.openViewEditor(inbox.id, { returnTo: 'settings' });
+    store.editorSession.value!.setName('Capture');
+    await store.saveView();
+    expect([store.state.screen, store.state.settings.section, store.state.settings.selectedViewId]).toEqual(['settings', 'views', inbox.id]);
+    expect(store.state.views.find((v) => v.id === inbox.id)?.name).toBe('Capture');
+  });
+
+  it('[UI-73] a new view whose save is refused keeps the editor open with the reason under its field', async () => {
+    const { store } = await inboxWith();
+    await store.openViewEditor(null, { draft: { ...draftOf(undefined), filter: { field: 'title', op: 'contains', value: 'trip' } } }); // no name
+    await store.saveView();
+    expect(store.state.screen).toBe('editor');
+    expect(store.state.editor?.error).toEqual(expect.any(String));
+  });
+
+  it('[PROP-18] a view that needs repair opens on its text, whatever tab was asked for', async () => {
+    const { store, core } = await createTestStore();
+    await store.run('property.create', { key: 'zone', name: 'Zone', type: 'text' });
+    await core.task({ title: 'Survey the north', props: { zone: 'north' } });
+    await store.run('view.save', { view: { name: 'North', filter: { field: 'zone', op: 'eq', value: 'north' } } });
+    await store.run('property.delete', { key: 'zone' });
+    const north = store.state.views.find((v) => v.name === 'North')!;
+    await store.openViewEditor(north.id, { tab: 'builder' });
+    expect(store.editorSession.value?.state.tab).toBe('text');
+  });
+});

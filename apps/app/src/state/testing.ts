@@ -34,16 +34,26 @@ const answeringLater = (storage: StorageAdapter): StorageAdapter =>
       : Reflect.get(target, name, receiver)),
   });
 
+/** A switch the test turns on to make the store's queries fail, as a storage failure would ([UI-73]). */
+export interface QueryFailure { on: boolean }
+const failingWhen = (storage: StorageAdapter, failure: QueryFailure): StorageAdapter =>
+  new Proxy(storage, {
+    get: (target, name, receiver) => (name === 'query'
+      ? (q: Parameters<StorageAdapter['query']>[0]) => (failure.on ? Promise.reject(new Error('The test made this query fail.')) : target.query(q))
+      : Reflect.get(target, name, receiver)),
+  });
+
 /**
  * Opens the store as the app does, on a new account (its built-in views written, ADR 083); `options`
- * replace the defaults. `answersLater`: the store's queries are answered a turn later (`answeringLater`).
+ * replace the defaults. `answersLater`: the store's queries are answered a turn later (`answeringLater`);
+ * `failing`: they fail while its switch is on (`failingWhen`).
  */
-export async function createTestStore(options: Partial<AppOptions> & { answersLater?: boolean } = {}): Promise<TestStore> {
-  const { answersLater, ...replaced } = options;
+export async function createTestStore(options: Partial<AppOptions> & { answersLater?: boolean; failing?: QueryFailure } = {}): Promise<TestStore> {
+  const { answersLater, failing, ...replaced } = options;
   const core = await openTestCore({ clock: options.clock ?? fixedClock() });
   const faults: StorageFault[] = [];
   const store = await createAppStore({
-    storage: answersLater ? answeringLater(core.storage) : core.storage, localState: createMemoryLocalState(), clock: core.ctx.clock, device: core.ctx.device, platform: 'mac',
+    storage: [answersLater ? answeringLater : null, failing ? (s: StorageAdapter) => failingWhen(s, failing) : null].reduce((s, wrap) => (wrap ? wrap(s) : s), core.storage), localState: createMemoryLocalState(), clock: core.ctx.clock, device: core.ctx.device, platform: 'mac',
     theme: memoryTheme(), newAccount: true, onFault: (fault) => void faults.push(fault), textFocused: () => false, watchDay: () => undefined,
     ...replaced,
   });

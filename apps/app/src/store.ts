@@ -1,31 +1,32 @@
 // App state: wires core, storage and the UI. Components render it; every change goes through
 // a command ([CMD-02]).
 import {
-  APP_DISPLAY_NAME, chipChoices, formatValue, viewChips,
-  blankTaskRow, builtinViewId, listTrash, CoreError, createContext, createDefaultRegistry, displayOutline, dropPreview, dropRuleProblems, dropRuleSamples, startAccount, repairToast, type MaintenanceReport, newTaskRules,   branchStatusText, dropPreviewText, quickFilterNote, taskCountText, isDropTarget, toastFor, loadSchema, maintenance, queryTasks, readQuickFilter, shortcutSheet,
-  UndoStack, viewBranch, viewNeedsRepair, viewProblems,
+  APP_DISPLAY_NAME, formatValue,
+  builtinViewId, listTrash, CoreError, createContext, createDefaultRegistry, dropPreview, startAccount, repairToast, type MaintenanceReport,
+  branchStatusText, dropPreviewText, quickFilterNote, taskCountText, isDropTarget, toastFor, loadSchema, maintenance, readQuickFilter, shortcutSheet,
+  UndoStack, viewBranch, viewProblems,
   type RowEdit, localIsoDate, renameDevice, ownValues, updatedByText, namesUnknownOption, propertyForP, NOTHING_LOADED,
   type Clock, type CommandContext, type CommandEvent, type Schema, type UiActions,
-  type View, type ViewInput, groupingOf, jumpNumber, sidebarOrder,
+  type View, groupingOf, jumpNumber, sidebarOrder,
 } from '@cinnabar/core';
 import {
-  DATE_FIELDS, FLAG_FIELDS, formatFilter, isIsoDate, type DateField, type Filter, type FlagField, type TaskRow,
+  DATE_FIELDS, FLAG_FIELDS, formatFilter, type DateField, type Filter, type FlagField, type TaskRow,
 } from '@cinnabar/filter';
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
 import {
-  changeRow, SAME_SPOT_PX, PREVIEW_DEBOUNCE_MS, previewItems, rowOwn, LINGER_MS, formatAgo, formatDeletedAt, formatHeaderDate, formatPaneDate, formatShortDate, viewSummary, rowChips, taskOfKey, moveCursor, reconcile, listCursor, QUEUE_WATCHDOG_MS, createToasts, windowTimers,
+  SAME_SPOT_PX, rowOwn, LINGER_MS, formatAgo, formatDeletedAt, formatHeaderDate, formatShortDate, viewSummary, taskOfKey, moveCursor, reconcile, listCursor, QUEUE_WATCHDOG_MS, createToasts, windowTimers,
   type IconName,
-  type EditorTab, type RuleCheck, type RuleRow, type HelpPageKey, type ThemePreference, type ViewDraft, createViewEditor,
+  type HelpPageKey, type ThemePreference,
 } from '@cinnabar/ui/logic';
-import { computed, markRaw, readonly, shallowRef, watch } from 'vue';
+import { computed, readonly, shallowRef, watch } from 'vue';
 import { trackChanges } from './changes';
 import { showsTags, tagList } from './state/tag-list';
 import { dragOver, dragView as drawDrag, endDrag, startDrag, type DragDeps, type DragPoint } from './drag';
 import { problemReporter } from './errors';
 import { createLingering } from './state/linger';
 import { closeInnermost, runsAtItsTurn } from './escape';
-import { listFirst, screenTakes, takesKeyOn, type LeaveTo, type RunBy } from './screen-keys';
+import { listFirst, screenTakes, takesKeyOn, type RunBy } from './screen-keys';
 import { controlRunner } from './controls';
 import { commandJob, createRunner, StuckJobError, type CommandJob } from './runner';
 import { onRows, onTrashRow, pinTarget, type Target } from './target';
@@ -38,6 +39,7 @@ import { createLoading } from './state/loading';
 import { createSelection } from './state/selection';
 import { createEntry, type EntryRow } from './state/entry';
 import { createPickers } from './state/pickers';
+import { createEditor, draftOf } from './state/editor';
 
 export interface AppOptions {
   storage: StorageAdapter;
@@ -378,34 +380,11 @@ export async function createAppStore(o: AppOptions) {
     state, titleOf, keyOf, viewCommands: () => registry.available(context({ ...now(), selection: [] })).map((c) => c.id),
   });
 
-  /**
-   * [UI-67] Leaving the view editor any way but Save or Cancel: with unsaved changes it asks first
-   * (`editor.leaving`), and `go` runs after "Discard" (`discarded`, ADR 102); asked at the job's turn (ADR 099).
-   */
-  function leaveEditor(go: LeaveTo, discarded = false): Promise<void> | void {
-    if (state.screen !== 'editor') return go();
-    if (!discarded && state.editor?.session.hasChanges.value) return void (state.editor.leaving = go);
-    state.editor = null;
-    state.screen = 'list';
-    return go();
-  }
+  // ---------------------------------------------------------------- view editor ([UI-20], [UI-21], [UI-67]; `state/editor.ts`)
 
-  /** [UI-67] A view clicked in the sidebar: its list, in place of any open screen. */
-  const openFromSidebar = (id: string) => enqueue(() => leaveEditor(async () => { // ADR 053: a key pressed after it acts on the new view
-    if (listFirst(state.screen, undefined, 'sidebar')) closeScreen(); // [CMD-51] Settings, Help or the Trash (the editor has gone)
-    await selectView(id);
-  }), 'Open the view');
-
-  /** [UI-67] The editor's answer to "Discard your changes?". */
-  const editorLeave = {
-    stay: () => {
-      if (state.editor) state.editor.leaving = null;
-    },
-    discard: () => enqueue(async () => {
-      const go = state.editor?.leaving;
-      if (go) await leaveEditor(go, true);
-    }, 'Leave the editor'),
-  };
+  const { leaveEditor, openFromSidebar, editorLeave, openViewEditor, saveView, editorChange, chipOptions, editorSession } = createEditor({
+    state, core, schema, enqueue, runThen, closeScreen, selectView, showProblem: (e, job) => toasts.show(problemOf(e, job)),
+  });
 
   /** [UI-66] A tag's tasks: All tasks quick-filtered to the tag, or the open view when All tasks is gone. */
   async function showTag(tag: string) {
@@ -470,117 +449,7 @@ export async function createAppStore(o: AppOptions) {
   };
   const dragView = computed(() => drawDrag(drag));
 
-  // ---------------------------------------------------------------- view editor ([UI-20], [UI-21])
-
-  let editorKey = 0;
-  let samples: TaskRow[] = [];
-
-  function draftOf(v: View | undefined): ViewDraft {
-    return v
-      ? {
-          name: v.name, filter: v.filter, sort: v.sort, group_by: groupingOf(v), hierarchy_mode: v.hierarchy_mode, chips: v.chips, chip_props: [...v.chip_props],
-          drop_rules: v.drop_rules as ViewDraft['drop_rules'], pinned: v.pinned,
-        }
-      : {
-          name: '', filter: { all: [] }, sort: { kind: 'manual' }, group_by: null, hierarchy_mode: 'context', drop_rules: [], pinned: true, chips: 'default', chip_props: [],
-        };
-  }
-
-  /**
-   * ADR 099: one session per opening, on `draft` (else the view's). `returnTo`: the editor was opened from
-   * Settings → Views, so Save and Cancel go back there ([UI-58]).
-   */
-  async function openViewEditor(viewId: string | null, o: { tab?: EditorTab; draft?: ViewDraft; returnTo?: 'settings' } = {}) {
-    const s = schema.value;
-    if (!s) return;
-    const v = viewId ? state.views.find((x) => x.id === viewId) : undefined;
-    samples = await dropRuleSamples(core, s);
-    state.picker = null;
-    state.detailOpen = false;
-    const session = markRaw(createViewEditor(o.draft ?? draftOf(v), () => schema.value?.filter ?? s.filter, v && viewNeedsRepair(s, v) ? 'text' : o.tab)); // a view that needs repair opens on its text (ADR 098)
-    state.editor = { viewId: v?.id ?? null, session, preview: null, check: null, error: null, key: ++editorKey, ...(o.returnTo ? { returnTo: o.returnTo } : {}) };
-    state.screen = 'editor';
-  }
-  // [DROP-08] [UI-21] The preview and the rule check follow the draft as Save would store it. Watched by its
-  // content (and each new session): a refreshed schema recomputes `validDraft` without changing it, and the
-  // refresh reruns them itself.
-  watch([() => state.editor?.session, () => JSON.stringify(state.editor?.session.validDraft.value ?? null)], () => editorChange(state.editor?.session.validDraft.value));
-
-  const asView = (d: ViewDraft, base: View | undefined): View => ({
-    id: base?.id ?? '(draft)', name: d.name || 'this view', icon: base?.icon ?? null, color: null, filter: d.filter, layout: 'list',
-    layout_opts: base?.layout_opts ?? {}, sort: d.sort, group_by: d.group_by,
-    hierarchy_mode: d.hierarchy_mode, chips: d.chips, chip_props: d.chip_props, drop_rules: d.drop_rules, pinned: d.pinned,
-    sidebar_group_id: base?.sidebar_group_id ?? null, order_key: base?.order_key ?? '', is_builtin: base?.is_builtin ?? false,
-  });
-
-  /** Inferred rules read as the list does: dates as Today or Sun 27 Sep, a parent by its title ([DROP-08]). */
-  const friendly = (r: RuleRow): RuleRow => {
-    if (r.field === 'parent_id' && r.value) return { ...r, value: schema.value?.filter.tasks?.titleOf(r.value) ?? r.value };
-    return isIsoDate(r.value) ? { ...r, value: formatPaneDate(r.value, state.today) } : r;
-  };
-
-  /** [DROP-08] What a new task gets when added here, and whether the rules work for the sample tasks. */
-  function ruleCheck(s: Schema, view: View): RuleCheck {
-    const { inferred, alreadyMatches } = newTaskRules(s, view, blankTaskRow(core));
-    return {
-      inferred: inferred?.map((c) => friendly(changeRow(s.filter, c))) ?? null, alreadyMatches,
-      problems: alreadyMatches && !view.drop_rules.length ? [] : dropRuleProblems(core, s, view, samples),
-    };
-  }
-
-  let previewTimer: ReturnType<typeof setTimeout> | undefined;
-  let previewRun = 0;
-  /** The preview and the rule check for the draft as Save would store it (none while it doesn't read). */
-  function editorChange(d: ViewDraft | null | undefined) {
-    const ed = state.editor;
-    const s = schema.value;
-    if (!ed || !s || !d) return;
-    const base = state.views.find((v) => v.id === ed.viewId);
-    const view = asView(d, base);
-    ed.check = ruleCheck(s, view);
-    clearTimeout(previewTimer);
-    const run = ++previewRun;
-    previewTimer = setTimeout(() => {
-      void (async () => {
-        try {
-          const outline = await displayOutline(core, s, d.filter, d.hierarchy_mode, { sort: d.sort });
-          const shown = previewItems(outline.items);
-          const rows = new Map((await queryTasks(core, s, { ids: shown.map((i) => i.id) })).map((r) => [r.id, r]));
-          const chipProps = viewChips(d, s.properties);
-          if (run !== previewRun || state.editor !== ed) return;
-          ed.preview = {
-            count: outline.count,
-            rows: shown.map((i) => {
-              const r = rows.get(i.id);
-              const meta = r ? rowChips(r, { today: state.today, chipProps }).filter((c) => c.kind === 'prop' || c.kind === 'due').map((c) => c.text).join(' · ') : '';
-              return { id: i.id, title: String(r?.title ?? '…'), depth: i.depth, context: i.dimmed, meta: i.dimmed ? '' : meta };
-            }),
-          };
-        } catch (e) {
-          if (state.editor === ed) ed.preview = null;
-          toasts.show(problemOf(e, 'Show the preview')); // [UI-73] R-24: a refused fragment never gets here (ADR 094)
-        }
-      })();
-    }, PREVIEW_DEBOUNCE_MS);
-  }
-
-  async function saveView() {
-    const ed = state.editor;
-    const d = ed?.session.validDraft.value;
-    if (!ed || !d) return;
-    const base = state.views.find((v) => v.id === ed.viewId);
-    const view: ViewInput = {
-      name: d.name, filter: d.filter, sort: d.sort, group_by: d.group_by, hierarchy_mode: d.hierarchy_mode, chips: d.chips, chip_props: d.chip_props,
-      drop_rules: d.drop_rules, layout: 'list', layout_opts: base?.layout_opts ?? {}, pinned: d.pinned,
-    };
-    await runThen('view.save', ed.viewId ? { id: ed.viewId, view } : { view }, {
-      field: (problem) => (ed.error = problem),
-      after: async () => {
-        if (ed.returnTo === 'settings') state.settings.selectedViewId = ed.viewId ?? state.viewId; // a new view is the open one now
-        closeScreen();
-      },
-    });
-  }
+  // ---------------------------------------------------------------- the screens in the list's place
 
   function closeScreen() {
     if (state.screen === 'editor' && state.editor?.returnTo === 'settings') { // [UI-58] back where Edit view… was chosen
@@ -642,8 +511,6 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- settings ([UI-22], [PROP-03], [PROP-04])
 
-  /** [UI-21] The properties the view editor offers as chips, the default ones marked (ADR 100). */
-  const chipOptions = computed(() => chipChoices(schema.value?.properties ?? []));
   /** [UI-65] The one tag list (R-11), and Settings → Tags. */
   const { load: loadTags, move: moveTag, actions: tagActions } = tagList({ core, state, post, run, runThen, listCursor });
 
@@ -752,7 +619,7 @@ export async function createAppStore(o: AppOptions) {
     state: readonly(state), core, schema, view, listRows, rowData, sidebar, header, detail, registry, undo, run, on, runKey, takesKey: (keys: string) => takesKeyOn(registry, state.screen, keys, () => context(now())), idle, loadRows, select, openRow,
     saveRowEdit, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews: settings.settingsViews, weekStart: weekStartNow, viewActions: settings.viewActions, tagActions, quick, countText, bulk, entry, entryRow, quickEntry, onPick, runControl, isEditing, focusMoved: syncLingerTimers, toastHold: toasts.hold, platform: o.platform,
     // R-19: `state` is read-only outside the store; UI state changes through these and commands. The editors' own objects (core's types) come apart from it.
-    cursorShown: (on: boolean) => void (state.showCursor = on), endRename: () => void (state.editingId = null), closePicker: () => void (state.picker = null), editorSession: computed(() => state.editor?.session), editOwn: computed(() => state.editOwn), justShifted, answerAsk, viewNotice, openViewEditor, editorChange, openFromSidebar, editorLeave, saveView, closeScreen, openSettings: settings.open, openTrash, openHelp, trashRows, trashCommands, trashActions, settingsActions: settings.actions,
+    cursorShown: (on: boolean) => void (state.showCursor = on), endRename: () => void (state.editingId = null), closePicker: () => void (state.picker = null), editorSession, editOwn: computed(() => state.editOwn), justShifted, answerAsk, viewNotice, openViewEditor, editorChange, openFromSidebar, editorLeave, saveView, closeScreen, openSettings: settings.open, openTrash, openHelp, trashRows, trashCommands, trashActions, settingsActions: settings.actions,
     themePreference: computed(() => o.theme.preference), // [UI-22] read from its host, never copied (R-11)
     selectedPropertyKey: settings.selectedPropertyKey,
     selectSettingsView: settings.selectView,
