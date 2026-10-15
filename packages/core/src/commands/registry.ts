@@ -182,6 +182,12 @@ export class CommandRegistry {
     return c ? commandTitle(c, loaded) : id;
   }
 
+  /** [UI-61] A command's key as shown on this platform (its first binding), for tooltips, menus, the palette and hints. */
+  keyOf(id: string, platform: 'mac' | 'other'): string | undefined {
+    const k = this.commands.get(id)?.keys?.[0];
+    return k ? formatKeys(k.keys, platform) : undefined;
+  }
+
   /** [CMD-03] What the palette offers right now. */
   available(ctx: CommandContext): AnyCommand[] {
     return this.all().filter((c) => offered(c, ctx));

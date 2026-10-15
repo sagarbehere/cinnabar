@@ -3,7 +3,7 @@
 import {
   allProperties, APP_DISPLAY_NAME, chipChoices, chipDefaultNote, formatValue, parseValue, viewChips,
   blankTaskRow, builtinViewId, listTrash, CoreError, createContext, createDefaultRegistry, displayOutline, dropPreview, dropRuleProblems, dropRuleSamples, startAccount, repairToast, type MaintenanceReport, matchingIds, newTaskRules, paletteTasks, viewCounts, entryPlacement, type EntryPlace, destinationsOf as taskDestinations, type Destination,
-  addedToText, branchStatusText, destinationText, dropPreviewText, quickFilterNote, taskCountText, formatKeys, isDropTarget, toastFor, loadSchema, loadSidebarGroups, loadViews, maintenance, moveToTargets, queryTasks, readQuickFilter, shortcutSheet,
+  addedToText, branchStatusText, destinationText, dropPreviewText, quickFilterNote, taskCountText, isDropTarget, toastFor, loadSchema, loadSidebarGroups, loadViews, maintenance, moveToTargets, queryTasks, readQuickFilter, shortcutSheet,
   UndoStack, viewBranch, viewNeedsRepair, viewProblems,
   type QuickValues, type RowEdit, localIsoDate, renameDevice, parseDateInput, ownValues, updatedByText, namesUnknownOption, propertyForP, NOTHING_LOADED,
   type Clock, type CommandContext, type CommandEvent, type Outline, type Schema, type UiActions,
@@ -78,10 +78,7 @@ export async function createAppStore(o: AppOptions) {
   /** A command's title as shown: worked out from what is loaded when it names a property ([PROP-23]). */
   const titleOf = (id: string): string => registry.titleOf(id, schema.value ?? NOTHING_LOADED);
   /** [UI-61] A command's key as shown (tooltips, menus, the palette), from the registry. */
-  const keyOf = (id: string): string | undefined => {
-    const k = registry.get(id)?.keys?.[0];
-    return k ? formatKeys(k.keys, o.platform) : undefined;
-  };
+  const keyOf = (id: string): string | undefined => registry.keyOf(id, o.platform);
   const state = createAppState({ collapsed: (await o.localState.get<string[]>('collapsed')) ?? [], today: o.clock.today(), device: o.device });
 
   const view = computed(() => state.views.find((v) => v.id === state.viewId));
@@ -665,7 +662,6 @@ export async function createAppStore(o: AppOptions) {
     if (!state.selection.includes(taskOfKey(key))) selectNow(key, 'replace');
     else state.activeId = key;
   }, 'Select');
-
 
   /** [UI-57] A right-click on a sidebar view opens it; the menu then acts on the open view. */
   function onViewContext(id: string) {

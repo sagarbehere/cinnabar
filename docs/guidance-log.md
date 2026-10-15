@@ -21,8 +21,11 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 - **Issue:** moving `menuItem` found its two halves written elsewhere too: a command's shown title (`registry.titleOf(id, schema.value ?? NOTHING_LOADED)`) in four places of the store, and its shown key (the first key, through `formatKeys`) in three (`keyOf`, the menus, the palette).
   - **Class:** one concept, several copies (R-26's class), here inside one file, where the duplicate check sees nothing (each copy is one line).
-  - **Guidance change:** one `titleOf` and one `keyOf` in the store, passed to the menus module; the map's Context menus row names them. Habit: when a section moves out, grep the rest of the store for each expression it carries, not only for its function names.
-- **Commit:** this unit's commit.
+  - **Guidance change:** one `titleOf` in the store, and a command's shown key is core's `registry.keyOf(id, platform)` (both halves are the registry's), used by the store, the drag's hint and the stories' setup; the map's Keyboard and Context menus rows name it.
+- **Issue (review F1–F3 of `1207c98`):** F1, `drag.ts` kept a third copy of the shown key (and the stories' setup a fourth): I had grepped only `store.ts` for the expression; F2, a double blank line left by the move; F3 (a note), no case for an empty task-list menu or a sidebar with no view.
+  - **Class:** (F1) a search for copies scoped to the file being split, not the code base (the class above, searched too narrowly); (F3) the empty branch of a menu untested.
+  - **Guidance change:** the fold is in core with its test (`commands.test.ts`, a command with two bindings, so reading the wrong one fails); `menus.test.ts` has both empty cases (no selection; a new device's account with no views). Habit: when a section moves out, grep `apps/`, `packages/` and the stories for each expression it carries, not only the file it leaves.
+- **Commit:** this unit's commit, and the answer to its review.
 
 ## 2026-10-15: R-30 unit 1, the store opened in Vitest (ADR 112)
 

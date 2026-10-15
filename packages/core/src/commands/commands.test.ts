@@ -135,6 +135,14 @@ describe('registry', () => {
     expect(formatKeys('Mod+.', 'mac')).toBe('⌘.');
   });
 
+  it('[UI-61] a command’s key as shown is its first binding on the platform; none for a command without keys', () => {
+    expect(registry.keyOf('edit.redo', 'mac')).toBe('⇧⌘Z');
+    expect(registry.keyOf('edit.redo', 'other')).toBe('Shift+Ctrl+Z');
+    expect(registry.keyOf('detail.open', 'mac')).toBe('Space'); // the first of its two bindings, not ⌘↓
+    expect(registry.keyOf('task.pinAsView', 'mac')).toBeUndefined();
+    expect(registry.keyOf('no.such.command', 'mac')).toBeUndefined();
+  });
+
   it('[CMD-07] Enter is ⏎ on macOS and Enter elsewhere; Backspace and Esc are named off macOS (ADR 102, P3)', () => {
     expect(formatKeys('Enter', 'mac')).toBe('⏎');
     expect(formatKeys('Shift+Enter', 'mac')).toBe('⇧⏎');

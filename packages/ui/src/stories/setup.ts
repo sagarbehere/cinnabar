@@ -5,10 +5,7 @@ import '../styles/app.css';
 
 // [UI-61] Controls show their command's key from the registry, as in the app (macOS keys).
 const registry = createDefaultRegistry();
-const keyOf = (id: string) => {
-  const keys = id.startsWith('keys:') ? id.slice(5) : registry.get(id)?.keys?.[0]?.keys;
-  return keys ? formatKeys(keys, 'mac') : undefined;
-};
+const keyOf = (id: string) => (id.startsWith('keys:') ? formatKeys(id.slice(5), 'mac') : registry.keyOf(id, 'mac'));
 
 export const setupVue3 = defineSetupVue3(({ app }) => {
   app.provide(KEY_OF, keyOf);

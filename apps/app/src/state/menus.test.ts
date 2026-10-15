@@ -26,6 +26,12 @@ describe('the right-click menus (R-26, ADR 112)', () => {
     expect(faults).toEqual([]);
   });
 
+  it('[UI-50] with nothing selected the task list has no menu', async () => {
+    const { store } = await storeWithTasks('Plan trip');
+    expect(store.state.selection).toEqual([]);
+    expect(store.contextMenu.value).toEqual([]);
+  });
+
   it('[UI-50] inside a selection of several: the selection stays, and the menu offers Move to… and Delete N tasks', async () => {
     const { store, ids } = await storeWithTasks('Plan trip', 'Book hotel');
     store.select(ids[0]!, 'replace');
@@ -54,6 +60,12 @@ describe('the right-click menus (R-26, ADR 112)', () => {
     await store.idle();
     expect(store.view.value?.id).toBe(own!.id);
     expect(shown(store.viewMenu.value)).toEqual([['Edit view…', null, false], ['Unpin from sidebar', null, false], ['Delete view', null, true]]);
+  });
+
+  it('[UI-57] [VIEW-02] with no view at all (every one deleted, none written into this account) the sidebar has no menu', async () => {
+    const { store } = await createTestStore({ newAccount: false });
+    expect(store.state.views).toEqual([]);
+    expect(store.viewMenu.value).toEqual([]);
   });
 
   it('[UI-63] [CMD-32] a Trash row: Restore and Delete forever, with their keys', async () => {

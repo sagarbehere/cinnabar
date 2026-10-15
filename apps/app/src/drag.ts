@@ -80,10 +80,7 @@ export function endDrag(d: DragDeps): Promise<void> {
 }
 
 function dragHint(d: DragDeps, over: DragState['over']) {
-  const key = (id: string) => {
-    const k = d.registry.all().find((c) => c.id === id)?.keys?.[0];
-    return k ? formatKeys(k.keys, d.platform) : '';
-  };
+  const key = (id: string) => d.registry.keyOf(id, d.platform) ?? '';
   const cancels = { text: `${formatKeys(ESCAPE, d.platform)} cancels` }; // [CMD-07] as this platform shows it (ADR 102 decision 5)
   if (over?.kind !== 'list') return [{ text: 'Drop on a view to make the task match it' }, { text: 'faded views can’t infer a value' }, cancels];
   const parentTitle = over.drop.parentId ? (d.schema()?.filter.tasks?.titleOf(over.drop.parentId) ?? '') : null;
