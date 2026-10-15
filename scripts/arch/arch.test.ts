@@ -296,6 +296,17 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('packages/storage/src/schema.ts', "    deleted_at: 'text',", sig).hits).toEqual([]);
   });
 
+  it('a task’s status is compared in SQL only in status.ts; code comparing a read Status is not flagged (ADR 113)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'status-read');
+    const text = [
+      "sql: `SELECT id FROM task WHERE status = 'open'`", "AND c.status = 'open') AS open_child_count", "sum(CASE WHEN t.status = 'done' THEN 1 ELSE 0 END)", // caught
+      "WHERE t.status IS NOT 'done'", "WHERE status <> 'done'", "WHERE status IN ('open')", "WHERE status NOT IN ('open', 'done')", // caught
+      "return task.status === 'open' && x;", "if (fields.status !== 'open') a();", "const status: Status = 'open';", "${statusIs('open', 'c')}", // let through
+    ].join('\n');
+    expect(scanFile('packages/core/src/query.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(scanFile('packages/core/src/status.ts', text, sig).hits).toEqual([]);
+  });
+
   it('a command’s key read by its id is flagged outside CommandButton; a written-out key or a key by variable is not (ADR 101)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'hint-with-command');
     const text = [

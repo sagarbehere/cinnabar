@@ -5,6 +5,7 @@ import { filterLeaves, isCondition, type Filter, normalizeTag, tagProblem } from
 import type { CoreContext } from './context';
 import { notDeleted, taskIs } from './lifecycle';
 import { loadViews, type View } from './views';
+import { statusIs } from './status';
 
 /** [CMD-34] The tags typed in the picker: a space or a comma separates them; a leading `#` is dropped. */
 export function splitTags(text: string): string[] {
@@ -64,7 +65,7 @@ export interface TagUsage {
 /** [UI-65] Every tag some task outside the Trash has, alphabetically, with its counts. */
 export async function tagUsage(ctx: CoreContext): Promise<TagUsage[]> {
   const rows = await ctx.storage.query<{ tag: string; tasks: number; done: number }>({
-    sql: `SELECT tt.tag AS tag, count(*) AS tasks, sum(CASE WHEN t.status = 'done' THEN 1 ELSE 0 END) AS done
+    sql: `SELECT tt.tag AS tag, count(*) AS tasks, sum(CASE WHEN ${statusIs('done', 't')} THEN 1 ELSE 0 END) AS done
           FROM task_tag tt JOIN task t ON t.id = tt.task_id
           WHERE ${notDeleted('tt')} AND ${taskIs('live', 't')}
           GROUP BY tt.tag ORDER BY tt.tag`,

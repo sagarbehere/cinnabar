@@ -1,7 +1,7 @@
 // Reading: property definitions, filter contexts and tasks_v queries.
 import {
   compileFilter, findField, FLAG_FIELDS, keyProblem, MATCH_ALL, quoteIdent,
-  type CompileContext, type DateField, type Filter, type FilterProperty, type InvertContext, type SchemaContext, type TaskRow,
+  type CompileContext, type DateField, type Filter, type FilterProperty, type InvertContext, type SchemaContext, type Status, type TaskRow,
 } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
@@ -10,6 +10,7 @@ import { compareOrder } from './ordering';
 import { inheritedFields, readPBinding, weekStart, type PBinding } from './settings';
 import { tasksViewCtes } from './tasks-view';
 import { ancestorsOf, walkDown } from './tree';
+import { statusIs, statusOf } from './status';
 
 export interface SelectOptionDef {
   id: string;
@@ -100,7 +101,7 @@ export async function loadSchema(ctx: CoreContext): Promise<Schema> {
   const states = new Map(
     rows.map((t) => {
       const lifecycle = lifecycleOf(t);
-      return [t.id, { title: t.title, state: (lifecycle !== 'live' ? lifecycle : t.status === 'done' ? 'done' : 'open') as TaskState }];
+      return [t.id, { title: t.title, state: (lifecycle !== 'live' ? lifecycle : statusOf(t.status)) as TaskState }];
     }),
   );
   return {
@@ -110,7 +111,7 @@ export async function loadSchema(ctx: CoreContext): Promise<Schema> {
 }
 
 /** What `loadSchema` reads of each task row. */
-type TaskScan = { id: string; title: string; parent_id: string | null; status: string; isDeleted: number | null; purged_at: string | null };
+type TaskScan = { id: string; title: string; parent_id: string | null; status: string | null; isDeleted: number | null; purged_at: string | null };
 
 /** Every live property in Settings order, flagged ones included ([PROP-22]): for what must be unique ([DATA-11]), a rename, and Settings. */
 export const allProperties = (schema: Schema): (PropertyDef & { problem?: string })[] =>
@@ -122,6 +123,7 @@ export const withTasksView = (ctx: CoreContext, schema: Schema) =>
 
 export function decodeTaskRow(row: Row, schema: Schema): TaskRow {
   const out: Record<string, unknown> = { ...row };
+  out.status = statusOf(row.status); // tasks_v has read it already (ADR 113); the type follows
   out.tags = decodeJson<string[]>(row.tags, []);
   out.ancestor_ids = row.ancestor_ids === null ? undefined : decodeJson<string[]>(row.ancestor_ids, []);
   for (const p of schema.properties) {
@@ -162,7 +164,7 @@ export async function queryTasks(ctx: CoreContext, schema: Schema, q: TaskQuery 
   const counts = await ctx.storage.query<{ id: string; n: number }>({
     sql: `WITH RECURSIVE ${walkDown('below', `SELECT id AS root, id FROM task WHERE ${taskIs('live')}${idList ? ` AND id IN (${idList})` : ''}`, taskIs('live', 'c'))}
       SELECT below.root AS id, count(*) AS n FROM below JOIN task t ON t.id = below.id
-      WHERE below.id <> below.root AND t.status = 'open' GROUP BY below.root`,
+      WHERE below.id <> below.root AND ${statusIs('open', 't')} GROUP BY below.root`,
     params: [...(q.ids ?? [])],
   });
   const open = new Map(counts.map((c) => [c.id, Number(c.n)]));
@@ -181,7 +183,7 @@ export interface OutlineRow {
   id: string;
   parent_id: string | null;
   order_key: string;
-  status: string;
+  status: Status;
   depth: number | null;
   /** Nearest first; undefined for tasks caught in a parent cycle. */
   ancestor_ids?: string[];
@@ -202,7 +204,7 @@ export async function queryOutline(ctx: CoreContext, schema: Schema, q: TaskQuer
     id: r.id as string,
     parent_id: (r.parent_id as string | null) ?? null,
     order_key: r.order_key as string,
-    status: r.status as string,
+    status: statusOf(r.status),
     depth: (r.depth as number | null) ?? null,
     ...(r.ancestor_ids === null ? {} : { ancestor_ids: decodeJson<string[]>(r.ancestor_ids, []) }),
   }));
@@ -232,7 +234,7 @@ export async function queryOutlineMarked(
     id: r.id as string,
     parent_id: (r.parent_id as string | null) ?? null,
     order_key: r.order_key as string,
-    status: r.status as string,
+    status: statusOf(r.status),
     depth: (r.depth as number | null) ?? null,
     ...(r.ancestor_ids === null ? {} : { ancestor_ids: decodeJson<string[]>(r.ancestor_ids, []) }),
     matched: r.matched === 1,

@@ -2,6 +2,7 @@
 // One task in the list ([UI-07]): gutter chevron, circle checkbox, title, right-aligned chips.
 // [UI-06] [UI-70] The row editor edits the title and the task's own fields (ADR 040).
 import { ROW_EDITOR_KEYS, type RowEdit } from '@cinnabar/core';
+import type { Status } from '@cinnabar/filter';
 import { nextTick, ref, watch } from 'vue';
 import type { Chip as ChipData } from '../logic/format';
 import { bindKeys, useFieldKeys } from '../logic/keymap';
@@ -17,7 +18,7 @@ const props = defineProps<{
   /** The row's DOM id; a parent repeated in several date groups needs one per row ([FILT-14]). */
   domId?: string | undefined;
   title: string | undefined;
-  status: string;
+  status: Status;
   depth: number;
   chips: readonly ChipData[];
   hasChildren: boolean;

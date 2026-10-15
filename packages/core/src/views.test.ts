@@ -151,7 +151,7 @@ describe('drop and add rules', () => {
   it('[DROP-03] effective rules are the inverter’s output extended by explicit rules', async () => {
     const view = customView('open & #work', [{ field: 'deadline', action: 'set', value: { rel: 'end_of_week' } }]);
     const schema = await t.schema();
-    const done = { ...blankTaskRow(t.ctx), status: 'done' };
+    const done = { ...blankTaskRow(t.ctx), status: 'done' as const };
     const plan = planViewRules(schema, view, done, false);
     expect(plan).toEqual({
       ok: true, alreadyMatches: false,
@@ -334,7 +334,7 @@ describe('drop rule validation', () => {
     const t = createTestCore();
     await seedNewAccount(t.ctx);
     const s = await loadSchema(t.ctx);
-    const done = { ...blankTaskRow(t.ctx), id: 'd', title: 'Finished thing', status: 'done' };
+    const done = { ...blankTaskRow(t.ctx), id: 'd', title: 'Finished thing', status: 'done' as const };
     const tagged = { ...blankTaskRow(t.ctx), id: 't', title: 'Tagged', tags: ['x'] };
     // Built-in views pass.
     for (const v of await loadViews(t.ctx)) expect(dropRuleProblems(t.ctx, s, v, [done, tagged]), v.name).toEqual([]);

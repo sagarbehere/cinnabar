@@ -88,6 +88,8 @@ export const isDateField = (name: string): name is DateField => (DATE_FIELDS as 
 export const isFlagField = (name: string): name is FlagField => (FLAG_FIELDS as readonly string[]).includes(name);
 
 export const STATUS_VALUES = ['open', 'done'] as const; // ADR 024: no cancelled
+/** [DATA-06] A task's status as read: a stored value other than `done` reads as `open` (core's `status.ts`, ADR 113). */
+export type Status = (typeof STATUS_VALUES)[number];
 
 /** Words with a meaning in the text syntax. Property keys may not use them ([DATA-26]). */
 export const KEYWORDS = [

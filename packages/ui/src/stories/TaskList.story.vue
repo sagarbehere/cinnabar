@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { OutlineItem } from '@cinnabar/core';
 import TaskList from '../components/TaskList.vue';
-import type { ListRow } from '../logic/rows';
+import type { ListRow, RowData } from '../logic/rows';
 import ThemePair from './ThemePair.vue';
 import { chips } from './sample';
 
@@ -15,7 +15,7 @@ const rows: ListRow[] = [
   { kind: 'task', key: 'fin', id: 'fin', depth: 0, item: item('fin', 0, { matched: false, dimmed: true }), hasChildren: true, expanded: true },
   { kind: 'task', key: 'invoice', id: 'invoice', depth: 1, item: item('invoice', 1), hasChildren: false, expanded: true },
 ];
-const data = new Map([
+const data = new Map<string, RowData>([
   ['app', { title: 'Todo app', status: 'open', chips: [] }],
   ['fin', { title: 'Finances', status: 'open', chips: [] }],
   ['spike', { title: 'Evolu spike', status: 'open', chips: chips.spike }],

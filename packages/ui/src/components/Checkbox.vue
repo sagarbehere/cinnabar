@@ -1,11 +1,12 @@
 <script setup lang="ts">
 // A circle checkbox. It isn't a tab stop: the list completes tasks with X / Mod+. (commands).
 // It runs `task.toggleComplete` ([UI-61], ADR 101): on its row in the list, else on the selection.
+import type { Status } from '@cinnabar/filter';
 import CommandButton from './CommandButton.vue';
 import Icon from './Icon.vue';
 
 defineProps<{
-  status: string;
+  status: Status;
   label: string;
   /** The list row it completes; the detail pane's acts on the selection. */
   row?: string | undefined;
@@ -24,7 +25,7 @@ defineProps<{
     tabindex="-1"
     class="checkbox"
     :class="{ done: status === 'done' }"
-    :aria-checked="status !== 'open'"
+    :aria-checked="status === 'done'"
     :aria-label="label"
     @click.stop
   >

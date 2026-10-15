@@ -1,7 +1,7 @@
 // Turns a view's outline into the rows the list renders: date-group headings and tasks,
 // honouring collapsed subtrees.
 import type { GroupBy, OutlineItem } from '@cinnabar/core';
-import { isIsoDate } from '@cinnabar/filter';
+import { isIsoDate, type Status } from '@cinnabar/filter';
 import { formatDayDate, type Chip } from './format';
 
 export type ListRow =
@@ -15,7 +15,7 @@ export type ListRow =
 /** What the list shows of a loaded task row. */
 export interface RowData {
   title: string;
-  status: string;
+  status: Status;
   chips: readonly Chip[];
 }
 

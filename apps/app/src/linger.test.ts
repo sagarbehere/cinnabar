@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Status } from '@cinnabar/filter';
 import { lingerTimers, statusChanged, type Linger } from './linger';
 
-const linger = (status = 'open'): Linger => ({ destination: 'Upcoming', startedAt: null, status });
+const linger = (status: Status = 'open'): Linger => ({ destination: 'Upcoming', startedAt: null, status });
 
 describe('lingering tasks', () => {
   beforeEach(() => vi.useFakeTimers());
@@ -9,7 +10,7 @@ describe('lingering tasks', () => {
 
   it('[CMD-33] a task completed or reopened while its countdown runs is picked out; one gone, or unchanged, is not', () => {
     const lingering = new Map([['a', linger('open')], ['b', linger('done')], ['c', linger('open')], ['d', linger('open')]]);
-    const now = new Map([['a', 'done'], ['b', 'open'], ['c', 'open']]); // d is gone
+    const now = new Map<string, Status>([['a', 'done'], ['b', 'open'], ['c', 'open']]); // d is gone
     expect(statusChanged(lingering, now)).toEqual(['a', 'b']);
   });
 

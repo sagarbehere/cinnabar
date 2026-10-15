@@ -14,7 +14,7 @@ describe('maintenance (ADR 057)', () => {
     await t.task({ title: 'Fix the gutter', parentId: parent });
     let writes = 0;
     const counted = { ...t.ctx, storage: { ...t.storage, mutate: (...a: Parameters<typeof t.storage.mutate>) => (writes++, t.storage.mutate(...a)) } };
-    expect(await maintenance(counted)).toEqual({ cycles: [], keys: [], orphans: [], lifecycleMixes: [], oldTypeValues: [] });
+    expect(await maintenance(counted)).toEqual({ cycles: [], keys: [], orphans: [], lifecycleMixes: [], oldTypeValues: [], statuses: [] });
     expect(writes).toBe(0);
   });
 
@@ -48,7 +48,7 @@ describe('maintenance (ADR 057)', () => {
     expect(repaired.cycles).toHaveLength(1);
     expect(repairToast(repaired)).toMatch(/^Moved “[ab]” to the top level to fix a conflict between devices\.$/); // ADR 086
     const clean = await maintenance(t.ctx);
-    expect(clean).toEqual({ cycles: [], keys: [], orphans: [], lifecycleMixes: [], oldTypeValues: [] });
+    expect(clean).toEqual({ cycles: [], keys: [], orphans: [], lifecycleMixes: [], oldTypeValues: [], statuses: [] });
     expect(repairToast(clean)).toBeNull();
   });
 
@@ -66,18 +66,18 @@ describe('maintenance (ADR 057)', () => {
 
   it('repeats a pass until it writes nothing, and adds up what each pass did (ADR 087)', async () => {
     const t = createTestCore();
-    const pass = (mixes: string[]): MaintenanceReport => ({ cycles: [], keys: [], orphans: [], lifecycleMixes: mixes, oldTypeValues: [] });
+    const pass = (mixes: string[]): MaintenanceReport => ({ cycles: [], keys: [], orphans: [], lifecycleMixes: mixes, oldTypeValues: [], statuses: [] });
     const passes = [pass(['a']), pass(['b', 'c']), pass([])];
     let ran = 0;
     const report = await repeatPasses(t.ctx, async () => passes[ran++]!);
     expect(ran).toBe(3);
-    expect(report).toEqual({ cycles: [], keys: [], orphans: [], lifecycleMixes: ['a', 'b', 'c'], oldTypeValues: [] });
+    expect(report).toEqual({ cycles: [], keys: [], orphans: [], lifecycleMixes: ['a', 'b', 'c'], oldTypeValues: [], statuses: [] });
   });
 
   it('stops after the last pass allowed and logs it, when a repair keeps writing (ADR 087)', async () => {
     const t = createTestCore();
     let ran = 0;
-    const report = await repeatPasses(t.ctx, async () => (ran++, { cycles: [], keys: [], orphans: [], lifecycleMixes: ['a'], oldTypeValues: [] }));
+    const report = await repeatPasses(t.ctx, async () => (ran++, { cycles: [], keys: [], orphans: [], lifecycleMixes: ['a'], oldTypeValues: [], statuses: [] }));
     expect(ran).toBe(MAX_REPAIR_PASSES);
     expect(report.lifecycleMixes).toHaveLength(MAX_REPAIR_PASSES);
     expect(t.warnings).toEqual([`Repairs still writing after ${MAX_REPAIR_PASSES} passes: one may be undoing another's work.`]);

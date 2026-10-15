@@ -43,7 +43,7 @@ All synced tables live in the storage layer (`packages/storage`). `core` sees th
 Custom property values live in the `task_prop` table and tags in the `task_tag` table below, not on `task` (ADR 014, gate G6; OQ-11).
 
 - **[DATA-05]** A task's `title` is required and must be non-empty; a mutation that would violate this is rejected.
-- **[DATA-06]** `status` is `open` or `done` (ADR 024).
+- **[DATA-06]** `status` is `open` or `done` (ADR 024). A stored status that is anything else (only another device or an older version could write one; writes and imports refuse it) reads as `open` everywhere, and the repairs after a change write it as `open`, with `completed_at` cleared, without a toast (ADR 113).
 - **[DATA-07]** `completed_at` is set when status changes from `open` to `done`, and cleared to null when the task is reopened.
 - **[DATA-08]** Tags are stored lowercase without a leading `#`. Input such as `#Work` is normalised to `work`. What a tag may contain: [DATA-38].
 - **[DATA-38]** A tag is one word (ADR 038): it may not contain whitespace or any of `, ( ) & | ! # [ ] "`, so every tag can be written as `#tag` in a filter. Adding a tag that breaks this is rejected, from anywhere (the app, the agent), with an error naming the character; there is no exception for tags made before the rule (ADR 090). (phase 3)

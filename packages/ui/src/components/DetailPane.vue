@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // [UI-05] 408px, collapsible: breadcrumb, serif title (26px), notes, Do date/Due/Deadline/Tags,
 // Properties with "Edit fields", and a footer naming the last editor.
-import { DATE_FIELDS, FLAG_FIELDS, type DateField, type FlagField } from '@cinnabar/filter';
+import { DATE_FIELDS, FLAG_FIELDS, type DateField, type FlagField, type Status } from '@cinnabar/filter';
 import { ref, watch } from 'vue';
 import { paneText } from '../logic/fields';
 import { useEnterKey } from '../logic/keymap';
@@ -18,7 +18,7 @@ export interface DetailTask {
   id: string;
   title: string;
   notes: string | null;
-  status: string;
+  status: Status;
   do_date: string | null;
   due_date: string | null;
   deadline: string | null;

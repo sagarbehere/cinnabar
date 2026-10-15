@@ -1,5 +1,5 @@
 // Task mutations. Each writes into a Tx so a command can combine several into one undo step.
-import { DATE_FIELDS, isFlagField, isIsoDate, literalProblem, normalizeTag, STATUS_VALUES, tagProblem, type FlagField } from '@cinnabar/filter';
+import { DATE_FIELDS, isFlagField, isIsoDate, literalProblem, normalizeTag, STATUS_VALUES, tagProblem, type FlagField, type Status } from '@cinnabar/filter';
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
 import { taskPropId, taskTagId } from './ids';
@@ -10,8 +10,9 @@ import { inheritedFields } from './settings';
 import { topLevel, walkDown, walkUp } from './tree';
 import { writeOptionRows } from './task-options';
 import { Tx, type ChangeSet } from './tx';
+import { statusIs } from './status';
 
-export type Status = (typeof STATUS_VALUES)[number];
+export type { Status };
 
 /** The task's own fields a patch writes, each checked by `taskFieldProblem`. */
 export const TASK_FIELDS = ['title', 'notes', 'status', ...DATE_FIELDS, 'do_time'] as const;
@@ -263,7 +264,7 @@ export async function openDescendantIds(ctx: CoreContext, id: string): Promise<s
   const ids = await descendantIds(ctx, id);
   if (ids.length === 0) return [];
   const rows = (await ctx.storage.query({
-    sql: `SELECT id FROM task WHERE status = 'open' AND ${taskIs('live')} AND id IN (${ids.map(() => '?').join(', ')})`,
+    sql: `SELECT id FROM task WHERE ${statusIs('open')} AND ${taskIs('live')} AND id IN (${ids.map(() => '?').join(', ')})`,
     params: ids,
   })) as { id: string }[];
   return rows.map((r) => r.id);

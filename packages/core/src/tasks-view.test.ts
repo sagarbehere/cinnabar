@@ -69,6 +69,18 @@ describe('tasks_v', () => {
     expect(await queryTasks(t.ctx, s, { filter: { field: 'urgent', op: 'eq', value: false } })).toHaveLength(1);
   });
 
+  it('[DATA-06] a stored status neither open nor done reads as open: in the row, in filters and in the open-subtask count (ADR 113)', async () => {
+    await t.storage.mutate([task('parent'), task('stray', { parent_id: id('parent'), status: 'cancelled' }), task('unset', { parent_id: id('parent'), status: null }), task('finished', { parent_id: id('parent'), status: 'done' })]);
+    const s = await t.schema();
+    const rows = Object.fromEntries((await queryTasks(t.ctx, s)).map((r) => [r.title, r]));
+    expect([rows.stray?.status, rows.unset?.status, rows.finished?.status]).toEqual(['open', 'open', 'done']);
+    expect(rows.parent).toMatchObject({ open_child_count: 2, open_descendant_count: 2 });
+    const open = await queryTasks(t.ctx, s, { filter: { field: 'status', op: 'eq', value: 'open' } });
+    expect(open.map((r) => r.title).sort()).toEqual(['parent', 'stray', 'unset']);
+    const done = await queryTasks(t.ctx, s, { filter: { field: 'status', op: 'eq', value: 'done' } });
+    expect(done.map((r) => r.title)).toEqual(['finished']);
+  });
+
   it('[DATA-15] exposes one typed column per property, with a rank for selects', async () => {
     await inTx(t.ctx, async (tx) => {
       await createProperty(tx, t.ctx, await t.schema(), { key: 'priority', name: 'Priority', type: 'select', options: [{ label: 'P1' }, { label: 'P2' }] });

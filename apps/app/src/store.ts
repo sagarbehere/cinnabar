@@ -247,7 +247,7 @@ export async function createAppStore(o: AppOptions) {
   const rowData = computed(() => {
     const out = new Map<string, RowData>();
     for (const [id, r] of state.rows) {
-      out.set(id, { title: String(r.title), status: String(r.status), chips: rowChips(r, { today: state.today, chipProps: chipProps.value, own: schema.value ? ownValues(r, schema.value) : undefined, shownBelow: state.shownBelow[id] ?? 0 }) });
+      out.set(id, { title: String(r.title), status: r.status, chips: rowChips(r, { today: state.today, chipProps: chipProps.value, own: schema.value ? ownValues(r, schema.value) : undefined, shownBelow: state.shownBelow[id] ?? 0 }) });
     }
     return out;
   });
@@ -937,7 +937,7 @@ export async function createAppStore(o: AppOptions) {
   const matchingOf = async (filter: View['filter'], ids: readonly string[]): Promise<Set<string>> => (schema.value ? matchingIds(core, schema.value, filter, ids) : new Set());
 
   /** [CMD-33] The tasks' statuses now (rows load lazily, so `state.rows` may not hold them). */
-  const statusesOf = async (s: Schema, ids: readonly string[]) => new Map((await queryTasks(core, s, { ids: [...ids] })).map((r) => [r.id, String(r.status)]));
+  const statusesOf = async (s: Schema, ids: readonly string[]) => new Map((await queryTasks(core, s, { ids: [...ids] })).map((r) => [r.id, r.status]));
 
   /**
    * Drops tasks that match again (reopened, undone, edited) or no longer exist, and, [CMD-33], those
@@ -1307,7 +1307,7 @@ export async function createAppStore(o: AppOptions) {
     if (!t || !s) return null;
     return {
       task: {
-        id: t.id, title: String(t.title), notes: (t.notes as string | null) ?? null, status: String(t.status), do_date: (t.do_date as string | null) ?? null,
+        id: t.id, title: String(t.title), notes: (t.notes as string | null) ?? null, status: t.status, do_date: (t.do_date as string | null) ?? null,
         due_date: (t.due_date as string | null) ?? null, deadline: (t.deadline as string | null) ?? null, tags: (t.tags as string[]) ?? [],
         // [UI-05] the created date in the clock's zone
         footer: `Created ${formatShortDate(localIsoDate(String(t.created_at), o.clock.timeZone), state.today)} · ${updatedByText(String(t.updated_by ?? ''))} ${formatAgo(String(t.updated_at), o.clock.now())}`,

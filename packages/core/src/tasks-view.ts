@@ -6,6 +6,7 @@ import { INHERITABLE_FIELDS, isFlagField, quoteIdent } from '@cinnabar/filter';
 import type { StorageColumns } from '@cinnabar/storage/adapter';
 import { notDeleted, taskIs } from './lifecycle';
 import { MAX_DEPTH, topLevel } from './tree';
+import { readStatus, statusIs } from './status';
 
 /** What the projection needs to know about a custom property. */
 export interface PropertyColumn {
@@ -140,7 +141,7 @@ export function tasksViewCtes(properties: readonly PropertyColumn[], o: { inheri
   const { created, changed } = o.columns;
   return `${treeCte(carried)},
 tasks_v AS (
-  SELECT t.id, t.parent_id, t.order_key, t.title, t.notes, t.status, t.completed_at, t.do_time,
+  SELECT t.id, t.parent_id, t.order_key, t.title, t.notes, ${readStatus('t')} AS status, t.completed_at, t.do_time,
          t.recurrence, t.created_by, t.updated_by, t.deleted_at, t.purged_at, t.creation_undone,
          ${builtinColumns(carriedIndex).join(',\n         ')},
          t.created_at AS created_at, coalesce(t.${changed}, t.${created}) AS updated_at,
@@ -148,7 +149,7 @@ tasks_v AS (
             WHERE task_id = t.id AND ${notDeleted()} ORDER BY tag)) AS tags,
          tr.depth, tr.root_id, tr.ancestor_ids,
          (SELECT count(*) FROM task c WHERE c.parent_id = t.id AND ${taskIs('live', 'c')}) AS child_count,
-         (SELECT count(*) FROM task c WHERE c.parent_id = t.id AND ${taskIs('live', 'c')} AND c.status = 'open') AS open_child_count,
+         (SELECT count(*) FROM task c WHERE c.parent_id = t.id AND ${taskIs('live', 'c')} AND ${statusIs('open', 'c')}) AS open_child_count,
          NOT EXISTS (SELECT 1 FROM task c WHERE c.parent_id = t.id AND ${taskIs('live', 'c')}) AS is_leaf${props.length ? `,\n         ${props.join(',\n         ')}` : ''}
     FROM task t
     LEFT JOIN tree tr ON tr.id = t.id

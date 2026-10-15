@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-15: ADR 113, one reading of a task's status (R-07's last part)
+
+- **Issue:** typing `status` as ADR 112's unit 4 asked would have put a type on a value sync can break: a stray status read as neither open nor done in core, left out of both `open` and `done` filters, and disagreed with itself in the checkbox (no tick, `aria-checked` true). Measured before any code; the owner chose one reading in core with a repair.
+  - **Class:** a type promised over data the writer alone guards (§4 rule 3 applied to types): a type is a reader, so it needs the reading and the repair behind it.
+  - **Guidance change:** `status.ts` owns the reading in SQL and code; `status-read` flags a comparison of `status` in SQL elsewhere (catch and let-through cases); the repair has its two-replica test. Habit: before narrowing a stored column's type, list every reader of it in SQL and in code, and ask what each does with a value outside the type.
+- **Commit:** this unit's commit.
+
 ## 2026-10-15: R-30 unit 3, Settings in its own module (ADR 112); R-27's review F4 of `9bcada4` closed
 
 - **Issue:** the test the finding asked for (`selection.down` in a Settings list resolves only after the panel loads) passed with the move not awaited: the SQLite stand-in answers a query within the same turn, so the un-awaited load still finished before the queued job ended. On Evolu, whose worker answers later, the same code would resolve first. That is probably why the finding waited: no test could see it.

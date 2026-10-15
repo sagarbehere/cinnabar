@@ -24,6 +24,10 @@ A type on `status` would lie about such a row unless one reader decides what it 
 3. **A repair** (§4 rule 3): `repairStatuses` (`packages/core/src/repairs/statuses.ts`), in `maintenance()`'s passes: every task row whose status is neither `open` nor `done`, in id order, gets `status: 'open'` and `completed_at: null` (§4 rule 6: they move together), signed `repair`. Nothing the person sees changes (every reader already shows it open), so it has **no toast**, like the lifecycle repair (ADR 087); a warning goes to the log.
 4. **Tests**: `status.test.ts` (each reading, `NULL` and a stray value; `statusIs` against SQLite on both adapters); the repair's unit test and a two-replica test (`tests/sync/`); a filter `open` matching a row stored with a stray value (`tasks-view.test.ts`).
 
+### Built
+
+- This unit's commit: `packages/core/src/status.ts` (`statusIs`, `readStatus`, `strayStatus`, `statusOf`) with `status.test.ts`; `tasks_v` projects the read status and counts open children by `statusIs` (`tasks-view.ts`); the drop-rule samples, the open-descendant counts, the open subtasks a completion asks about and a tag's done count moved onto `statusIs`; the schema's scan and the outline rows read through `statusOf`, as does `decodeTaskRow`. `Status` in filter's `fields.ts`, on `TaskRow`; ui's `RowData`, `Checkbox.vue`, `TaskRow.vue`, `DetailPane.vue`, the Checkbox story (over `STATUS_VALUES`) and the app's `linger.ts` take it; `Checkbox.vue`'s `aria-checked` asks `=== 'done'`. `repairStatuses` in `maintenance()` (`MaintenanceReport.statuses`). Signature `status-read` (`scripts/arch/signatures.ts`, its catch and let-through cases in `scripts/arch/arch.test.ts`). Tests: `tasks-view.test.ts` (both adapters: the row, the filters, the counts), `repairs/statuses.test.ts`, `tests/sync/status.test.ts` (two replicas). [DATA-06] amended.
+
 ## Where this lives
 
 - `docs/spec/data-model.md` [DATA-06]: one more sentence (the reading and the repair).

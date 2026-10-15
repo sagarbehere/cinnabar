@@ -7,6 +7,7 @@ import {
 import type { CoreContext } from './context';
 import { taskIs } from './lifecycle';
 import { queryTasks, type Schema } from './query';
+import { statusIs } from './status';
 
 export type DropAction = 'set' | 'set_if_empty' | 'add' | 'remove' | 'clear';
 export interface DropRule {
@@ -159,6 +160,6 @@ const RULE_SAMPLES = 20;
 
 /** [DROP-08] The tasks the editor checks a view's rules against: up to `RULE_SAMPLES` open tasks (the lowest ids). */
 export async function dropRuleSamples(ctx: CoreContext, schema: Schema): Promise<TaskRow[]> {
-  const ids = await ctx.storage.query<{ id: string }>({ sql: `SELECT id FROM task WHERE ${taskIs('live')} AND status = 'open' ORDER BY id LIMIT ${RULE_SAMPLES}`, params: [] });
+  const ids = await ctx.storage.query<{ id: string }>({ sql: `SELECT id FROM task WHERE ${taskIs('live')} AND ${statusIs('open')} ORDER BY id LIMIT ${RULE_SAMPLES}`, params: [] });
   return queryTasks(ctx, schema, { ids: ids.map((r) => r.id) });
 }

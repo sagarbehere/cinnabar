@@ -2,14 +2,15 @@
 // Used to check the compiler ([FILT-13]) and by the inverter ([INV-01], [INV-24]).
 import { isAll, isAny, isCondition, isNot, isSql, isUnder, type Condition, type Filter, type Literal } from './ast';
 import type { CompileContext } from './compile';
-import { findField, isMultiValue, type FieldInfo } from './fields';
+import { findField, isMultiValue, type FieldInfo, type Status } from './fields';
 import { asciiLower, dateBounds, optionRank } from './resolve';
 
 /**
  * One `tasks_v` row with JSON columns decoded: `tags`, `multi_select` properties and `ancestor_ids`
- * are arrays. Booleans may be 0/1 (as SQLite returns them) or true/false.
+ * are arrays. Booleans may be 0/1 (as SQLite returns them) or true/false. `status` is as read
+ * (`tasks_v` projects it so, ADR 113).
  */
-export type TaskRow = Record<string, unknown> & { id: string; ancestor_ids?: readonly string[] };
+export type TaskRow = Record<string, unknown> & { id: string; ancestor_ids?: readonly string[]; status: Status };
 
 export function evaluateFilter(filter: Filter, row: TaskRow, ctx: CompileContext): boolean {
   if (isAll(filter)) return filter.all.every((f) => evaluateFilter(f, row, ctx));
