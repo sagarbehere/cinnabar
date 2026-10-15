@@ -17,6 +17,20 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-15: R-30 unit 3, Settings in its own module (ADR 112); R-27's review F4 of `9bcada4` closed
+
+- **Issue:** the test the finding asked for (`selection.down` in a Settings list resolves only after the panel loads) passed with the move not awaited: the SQLite stand-in answers a query within the same turn, so the un-awaited load still finished before the queued job ended. On Evolu, whose worker answers later, the same code would resolve first. That is probably why the finding waited: no test could see it.
+  - **Class:** a test runtime faster than the product's, hiding a missing `await` (a test whose data doesn't reach the branch it names, by timing).
+  - **Guidance change:** `createTestStore({ answersLater: true })` answers each of the store's queries a turn later; with it the test fails on each of the four awaits of the path, broken one at a time. The map's App state row says when to use it. Habit: a test of "resolves only after" is broken on its await first; if it still passes, slow the runtime down to the product's before trusting it.
+- **Commit:** this unit's commit.
+
+## 2026-10-15: I ran the type checker while a full run was going (R-30 unit 3)
+
+- **Issue:** while the full run of `ceaba12` went (~10:07), I ran `npx tsc -p apps/app` once (a few seconds) after wiring unit 3's settings module, against the rule that only reading and editing may run beside a full run. Caught on reading back the command; nothing else was started until the run ended.
+  - **Class:** a session rule skipped under routine (the 2026-10-13 and 2026-10-14 entries, the third time).
+  - **Guidance change:** a habit failed three times, so a mechanical guard is proposed to the owner: `scripts/review/guard-hook.mjs` (the Claude Code `PreToolUse` hook that already guards the baseline) refuses a Bash command running `npx`, `tsc`, `vitest` or `playwright` while `full-run.lock` is held by a live process (`tier-lock.ts` already reads it), with `npm run` scripts left to ADR 085's wait. Until then, habit: while a full run goes, write code without checking it, and keep the first check for after the run's notification. That run's timing is read for anything slower.
+- **Commit:** the next commit.
+
 ## 2026-10-15: R-30 unit 2, the menus in their own module (ADR 112); R-26's review F1 of `f953c3b` closed
 
 - **Issue:** moving `menuItem` found its two halves written elsewhere too: a command's shown title (`registry.titleOf(id, schema.value ?? NOTHING_LOADED)`) in four places of the store, and its shown key (the first key, through `formatKeys`) in three (`keyOf`, the menus, the palette).

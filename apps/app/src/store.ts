@@ -1,28 +1,27 @@
 // App state: wires core, storage and the UI. Components render it; every change goes through
 // a command ([CMD-02]).
 import {
-  allProperties, APP_DISPLAY_NAME, chipChoices, chipDefaultNote, formatValue, parseValue, viewChips,
+  APP_DISPLAY_NAME, chipChoices, formatValue, parseValue, viewChips,
   blankTaskRow, builtinViewId, listTrash, CoreError, createContext, createDefaultRegistry, displayOutline, dropPreview, dropRuleProblems, dropRuleSamples, startAccount, repairToast, type MaintenanceReport, matchingIds, newTaskRules, paletteTasks, viewCounts, entryPlacement, type EntryPlace, destinationsOf as taskDestinations, type Destination,
   addedToText, branchStatusText, destinationText, dropPreviewText, quickFilterNote, taskCountText, isDropTarget, toastFor, loadSchema, loadSidebarGroups, loadViews, maintenance, moveToTargets, queryTasks, readQuickFilter, shortcutSheet,
   UndoStack, viewBranch, viewNeedsRepair, viewProblems,
   type QuickValues, type RowEdit, localIsoDate, renameDevice, parseDateInput, ownValues, updatedByText, namesUnknownOption, propertyForP, NOTHING_LOADED,
   type Clock, type CommandContext, type CommandEvent, type Outline, type Schema, type UiActions,
-  type View, type ViewInput, groupFieldOf, groupingOf, jumpNumber, SAVED_VIEWS, sidebarOrder, viewPlaceText, viewSections,
+  type View, type ViewInput, groupFieldOf, groupingOf, jumpNumber, SAVED_VIEWS, sidebarOrder,
 } from '@cinnabar/core';
 import {
-  builtinName, DATE_FIELDS, FLAG_FIELDS, formatFilter, INHERITABLE_FIELDS, isDateField, isIsoDate, startOfNextWeek, type DateField, type Filter, type FlagField, type TaskRow,
+  builtinName, DATE_FIELDS, FLAG_FIELDS, formatFilter, isDateField, isIsoDate, startOfNextWeek, type DateField, type Filter, type FlagField, type TaskRow,
 } from '@cinnabar/filter';
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
 import {
   buildRows, changeRow, CLICK_GUARD_MS, SAME_SPOT_PX, PREVIEW_DEBOUNCE_MS, previewItems, THEME_CHOICES, rowOwn, typedValueItems, tagPickerItems, LINGER_MS, formatAgo, formatDeletedAt, formatHeaderDate, formatPaneDate, formatShortDate, viewSummary, formatDayDate, rowChips, taskOfKey, followRows, moveCursor, extendRange, reconcile, listCursor, timerNow, QUEUE_WATCHDOG_MS, createToasts, windowTimers, 
-  type EditableProperty, type IconName, type ListRow, type PickerItem, type RowData,
-  type EditorTab, type RuleCheck, type RuleRow, type HelpPageKey, type SettingsSection, type SettingsView, type SettingsViewGroup, type ThemePreference, type ViewDraft, createViewEditor,
+  type IconName, type ListRow, type PickerItem, type RowData,
+  type EditorTab, type RuleCheck, type RuleRow, type HelpPageKey, type ThemePreference, type ViewDraft, createViewEditor,
 } from '@cinnabar/ui/logic';
 import { computed, markRaw, readonly, shallowRef, watch } from 'vue';
 import { trackChanges } from './changes';
-import { propertySettings, selectedKey } from './property-settings';
-import { showsTags, tagList } from './tag-list';
+import { showsTags, tagList } from './state/tag-list';
 import { dragOver, dragView as drawDrag, endDrag, startDrag, type DragDeps, type DragPoint } from './drag';
 import { problemReporter } from './errors';
 import { lingerTimers, statusChanged, type Linger } from './linger';
@@ -30,11 +29,12 @@ import { closeInnermost, runsAtItsTurn } from './escape';
 import { listFirst, screenTakes, takesKeyOn, type LeaveTo, type RunBy } from './screen-keys';
 import { controlRunner } from './controls';
 import { commandJob, createRunner, StuckJobError, type CommandJob } from './runner';
-import { onRows, onTrashRow, onView, pinTarget, type Target } from './target';
+import { onRows, onTrashRow, pinTarget, type Target } from './target';
 import { toastWordsFor } from './toast-words';
 import { BUILTIN_STYLE, viewIcon } from './view-style';
 import { createAppState, type PickerKind } from './state/app-state';
 import { createMenus } from './state/menus';
+import { createSettings } from './state/settings';
 
 /** Pickers whose pick is their command's one argument, by name ([CMD-35], [CMD-49]). */
 const PICKED_ARG: Partial<Record<PickerKind, string>> = { 'show-tag': 'tag', theme: 'theme' };
@@ -164,8 +164,7 @@ export async function createAppStore(o: AppOptions) {
     if (state.screen === 'editor') editorChange(state.editor?.session.validDraft.value); // ADR 099: a change from elsewhere reaches the preview and the rule check
     if (state.picker) await loadPickerLists(state.picker.kind, state.picker.target);
     if (showsTags(state)) await loadTags(); // R-11
-    if (state.screen === 'settings' && state.settings.section === 'properties') await propertyPanel.reload(); // R-11
-    if (state.screen === 'settings' && state.settings.section === 'views') await viewCursor.settle(); // [UI-74]
+    await settings.reload(); // R-11 [UI-74]
   }
   const tagNames = computed(() => state.tags.map((u) => u.tag));
 
@@ -342,7 +341,7 @@ export async function createAppStore(o: AppOptions) {
   const uiFor = (t: Target, command?: string): UiActions => ({
     openPalette: () => openPicker('palette', t),
     // [UI-74] the list on screen; a Settings list's move is returned, so the queue waits and reports an error
-    moveSelection: (delta, extend) => (state.screen === 'trash' ? moveInTrash(delta) : state.screen === 'settings' ? settingsCursors[state.settings.section]?.(delta) : moveSelection(delta, extend)),
+    moveSelection: (delta, extend) => (state.screen === 'trash' ? moveInTrash(delta) : state.screen === 'settings' ? settings.cursors[state.settings.section]?.(delta) : moveSelection(delta, extend)),
     openDetail: () => {
       state.detailOpen = true;
     },
@@ -379,7 +378,7 @@ export async function createAppStore(o: AppOptions) {
     },
     promptNewTask: (kind) => startEntry(kind, t.selection),
     openViewEditor: (viewId, tab) => openViewEditor(viewId, tab ? { tab } : {}),
-    openSettings: (section, focus) => leaveEditor(() => openSettings(section, focus)),
+    openSettings: (section, focus) => leaveEditor(() => settings.open(section, focus)),
     renameDevice: async (label) => void (state.settings.device = await renameDevice(o.localState, core, label)),
     setTheme: (theme) => o.theme.set(theme), // [CMD-49]
     pickSidebarGroup: () => openPicker('pin-group', t, { command }),
@@ -404,7 +403,7 @@ export async function createAppStore(o: AppOptions) {
       ...(branch ? { branch } : {}),
       editing: isEditing(),
       pane: paneShown(), // [CMD-50]
-      list: state.screen === 'list' || state.screen === 'trash' || (state.screen === 'settings' && settingsCursors[state.settings.section] !== undefined), // [UI-74] [CMD-51]
+      list: state.screen === 'list' || state.screen === 'trash' || (state.screen === 'settings' && settings.cursors[state.settings.section] !== undefined), // [UI-74] [CMD-51]
       ...(t.trash ? { trash: t.trash } : {}), // [CMD-32]
       ui: uiFor(t, command),
       loaded: schema.value ?? NOTHING_LOADED, // [CMD-07] `P` is offered only for a loaded property
@@ -1218,39 +1217,14 @@ export async function createAppStore(o: AppOptions) {
     run, inTrash: () => state.screen === 'trash', justShifted, sameSpotPx: SAME_SPOT_PX,
     list: { select: (row) => select(row, 'replace'), target: (row) => on([row]) },
     trash: { select: trashActions.select, target: (row) => onTrashRow(now(), row) },
-    view: viewTarget,
+    view: (id) => settings.viewTarget(id), // [UI-58] ADR 104
   });
 
   // ---------------------------------------------------------------- settings ([UI-22], [PROP-03], [PROP-04])
 
   /** [UI-21] The properties the view editor offers as chips, the default ones marked (ADR 100). */
   const chipOptions = computed(() => chipChoices(schema.value?.properties ?? []));
-  /** [PROP-13] The views that choose their own chips, named in Settings' note (ADR 100). */
-  const chosenChipViews = computed(() => state.views.filter((v) => v.chips === 'chosen').map((v) => v.name));
-  const editableProperties = computed<EditableProperty[]>(() =>
-    (schema.value ? allProperties(schema.value) : []).map((p): EditableProperty => ({
-      id: p.id, key: p.key, name: p.name, type: p.type, show_as_chip: p.show_as_chip, chipNote: chipDefaultNote(p, chosenChipViews.value), inherited: p.inherited, setWithP: !!schema.value && propertyForP(schema.value)?.id === p.id, ...(p.problem ? { problem: p.problem } : {}),
-      options: p.options.map((x) => ({ id: x.id, label: x.label, ...(x.color ? { color: x.color } : {}) })),
-    })),
-  );
-
-  async function openSettings(section: SettingsSection = 'general', focus?: 'device-name') {
-    state.settings.deviceError = null;
-    state.settings.deviceFocus = focus ? state.settings.deviceFocus + 1 : 0; // [CMD-48] a new request, or none
-    state.picker = null;
-    state.detailOpen = false;
-    state.editor = null;
-    state.settings.section = section;
-    state.screen = 'settings';
-    if (section === 'properties') await propertyPanel.reload(); // [UI-74] the one selected last, else the first
-    if (section === 'views') await viewCursor.settle();
-    if (section === 'tags') {
-      state.settings.tagError = null;
-      await loadTags();
-    }
-  }
-
-  /** [UI-65] Settings → Tags. */
+  /** [UI-65] The one tag list (R-11), and Settings → Tags. */
   const { load: loadTags, move: moveTag, actions: tagActions } = tagList({ core, state, post, run, runThen, listCursor });
 
   // ---------------------------------------------------------------- quick filter ([UI-59], ADR 030)
@@ -1287,70 +1261,11 @@ export async function createAppStore(o: AppOptions) {
     },
   };
 
-  /** [UI-58] Every view for Settings → Views: yours by sidebar group, pinned or not, then the built-in ones. */
-  const settingsViews = computed<SettingsViewGroup[]>(() => {
-    const s = schema.value;
-    if (!s) return [];
-    const { builtin, sections } = viewSections(state.views, state.groups); // laid out as the sidebar is ([CMD-45])
-    // [UI-58] Where a view sits: its sidebar group and ⌘ number, or a built-in one's ⌘ number (ADR 068).
-    const row = (v: View, place: Parameters<typeof viewPlaceText>[0]): SettingsView => ({
-      id: v.id, name: v.name, summary: viewSummary(viewProblems(s, v)[0], v.filter, s.filter, groupingOf(v)), builtin: v.is_builtin, pinned: v.pinned, where: viewPlaceText(place, jumpKey(v.id)),
-    });
-    return [
-      ...sections.map((x) => ({ name: x.name, views: x.views.map((v) => row(v, x)) })),
-      { name: 'Built-in', builtin: true, views: builtin.map((v) => row(v, 'builtin')) },
-    ];
+  /** [UI-22] [UI-58] [PROP-03] [UI-65] Settings (`state/settings.ts`). */
+  const settings = createSettings({
+    state, core, schema: () => schema.value, post, run, runThen, enqueue, listCursor, selectView, openViewEditor, jumpKey, toast: (m) => toasts.show(m),
+    runControl: (command, how) => runControl(command, how), tags: { load: loadTags, move: moveTag },
   });
-
-  /** [UI-58] [UI-74] The selected view in Settings → Views. */
-  const viewCursor = listCursor({ items: () => settingsViews.value.flatMap((g) => g.views.map((v) => v.id)), selected: () => state.settings.selectedViewId, choose: (id) => (state.settings.selectedViewId = id) });
-  /** [UI-74] ↑ ↓ in each Settings list. */
-  const settingsCursors: Partial<Record<SettingsSection, (delta: number) => Promise<void>>> = { views: async (d) => void (await viewCursor.move(d)), tags: moveTag, properties: async (d) => void (await propertyPanel.move(d)) };
-
-  /** [UI-58] A view in Settings as a command's target, as if it were open; none once it is gone. */
-  function viewTarget(viewId: string): Target | undefined {
-    const v = state.views.find((x) => x.id === viewId);
-    return v && onView(v);
-  }
-
-  const viewActions = {
-    edit: (id: string) => enqueue(async () => {
-      await selectView(id);
-      await openViewEditor(id, { returnTo: 'settings' });
-    }, 'view.edit'),
-    create: () => openViewEditor(null, { returnTo: 'settings' }), // "New view" in Settings → Views
-    pin: (id: string, pinned: boolean) => runControl(pinned ? 'view.pin' : 'view.unpin', { view: id }), // [UI-58] as if that view were open
-    restore: () => run('view.restoreBuiltins'), // [VIEW-02]
-  };
-
-  /** [PROP-03] [PROP-04] Settings → Properties. */
-  const propertyPanel = propertySettings({ core, settings: state.settings, schema: () => schema.value, post, run, runThen, listCursor });
-
-  const settingsActions = {
-    ...propertyPanel.actions,
-    setInherited: async (field: string, inherited: boolean) => {
-      await run('settings.setInherited', { field, inherited }); // [PROP-17]
-    },
-    weekStart: (day: number) => runThen('settings.setWeekStart', { day }, {}),
-    deviceName: (label: string) => runThen('settings.renameDevice', { label }, { field: (problem) => (state.settings.deviceError = problem), after: () => (state.settings.deviceError = null) }),
-    deviceNameReset: () => void (state.settings.deviceError = null),
-    exportData: () => run('data.export'),
-    importData: async (file: File, mode: 'merge' | 'empty') => {
-      let data: unknown;
-      try {
-        data = JSON.parse(await file.text());
-      } catch {
-        toasts.show('That file isn’t JSON.');
-        return;
-      }
-      await run('data.import', { file: data, mode });
-    },
-  };
-
-  /** [PROP-17] Which built-in fields are inherited, for Settings → Properties. */
-  const builtinInherited = computed(() =>
-    Object.fromEntries(INHERITABLE_FIELDS.map((f) => [f, schema.value?.inherited.includes(f) ?? false])),
-  );
 
   /** [UI-60] Help → Keyboard shortcuts. */
   const shortcutGroups = computed(() => shortcutSheet(registry, o.platform, schema.value ?? NOTHING_LOADED));
@@ -1415,14 +1330,13 @@ export async function createAppStore(o: AppOptions) {
   await refresh();
   return {
     state: readonly(state), core, schema, view, listRows, rowData, sidebar, header, detail, registry, undo, run, on, runKey, takesKey: (keys: string) => takesKeyOn(registry, state.screen, keys, () => context(now())), idle, loadRows, select, openRow,
-    selectView, saveRowEdit, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews, weekStart: weekStartNow, viewActions, tagActions, quick, countText, bulk, entry, entryRow, quickEntry, onPick, runControl, isEditing, focusMoved: syncLingerTimers, toastHold: toasts.hold, platform: o.platform,
+    selectView, saveRowEdit, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews: settings.settingsViews, weekStart: weekStartNow, viewActions: settings.viewActions, tagActions, quick, countText, bulk, entry, entryRow, quickEntry, onPick, runControl, isEditing, focusMoved: syncLingerTimers, toastHold: toasts.hold, platform: o.platform,
     // R-19: `state` is read-only outside the store; UI state changes through these and commands. The editors' own objects (core's types) come apart from it.
-    cursorShown: (on: boolean) => void (state.showCursor = on), endRename: () => void (state.editingId = null), closePicker: () => void (state.picker = null), editorSession: computed(() => state.editor?.session), editOwn: computed(() => state.editOwn), justShifted, answerAsk, viewNotice, openViewEditor, editorChange, openFromSidebar, editorLeave, saveView, closeScreen, openSettings, openTrash, openHelp, trashRows, trashCommands, trashActions, settingsActions,
+    cursorShown: (on: boolean) => void (state.showCursor = on), endRename: () => void (state.editingId = null), closePicker: () => void (state.picker = null), editorSession: computed(() => state.editor?.session), editOwn: computed(() => state.editOwn), justShifted, answerAsk, viewNotice, openViewEditor, editorChange, openFromSidebar, editorLeave, saveView, closeScreen, openSettings: settings.open, openTrash, openHelp, trashRows, trashCommands, trashActions, settingsActions: settings.actions,
     themePreference: computed(() => o.theme.preference), // [UI-22] read from its host, never copied (R-11)
-    selectedPropertyKey: computed(() => selectedKey(schema.value, state.settings.selectedProperty)),
-    // Clicks in Settings' lists are queued (ADR 055): a pending rename's or delete's follow-up can't override them.
-    selectSettingsView: (id: string) => post(() => void (state.settings.selectedViewId = id), 'Select a view'),
-    editableProperties, chipOptions, builtinInherited, shortcutGroups, keyOf, dangerOf, lingerMs, doubleClickMs: o.timings?.doubleClickMs, dragView,
+    selectedPropertyKey: settings.selectedPropertyKey,
+    selectSettingsView: settings.selectView,
+    editableProperties: settings.editableProperties, chipOptions, builtinInherited: settings.builtinInherited, shortcutGroups, keyOf, dangerOf, lingerMs, doubleClickMs: o.timings?.doubleClickMs, dragView,
     startDrag: (id: string, x: number, y: number) => startDrag(drag, id, x, y),
     dragOver: (x: number, y: number, target: DragPoint) => dragOver(drag, x, y, target),
     endDrag: () => endDrag(drag),

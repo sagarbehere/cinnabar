@@ -4,7 +4,7 @@
 // property's id (§4 rule 5), so a rename, here or on another device, keeps it.
 import { allProperties, newPropertyNames, previewTypeChange, propertyUsage, type PropertyDef, type Schema } from '@cinnabar/core';
 import type { PropertyUsageInfo, TypePreview } from '@cinnabar/ui/logic';
-import type { SectionDeps } from './runner';
+import type { SectionDeps } from '../runner';
 
 interface PropertySettingsState {
   /** The selected property's id. */

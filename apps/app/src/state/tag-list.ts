@@ -4,7 +4,7 @@
 // what its clicks and buttons run.
 import { tagUsage, viewsMentioningTag, type TagUsage } from '@cinnabar/core';
 import { normalizeTag } from '@cinnabar/filter';
-import type { SectionDeps } from './runner';
+import type { SectionDeps } from '../runner';
 
 /** What tells whether tags are shown: the entry row, the row editor, a picker, the open screen. */
 export interface TagsShownState {
