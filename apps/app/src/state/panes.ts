@@ -1,0 +1,104 @@
+// The side pane (ADR 112): what it shows for one task ([UI-05], [UI-44]) or several ([UI-51]), whether it
+// shows anything ([CMD-50]), opening and closing it, and Filter syntax in its place ([UI-60]).
+import { formatValue, localIsoDate, namesUnknownOption, ownValues, propertyForP, updatedByText, type Clock, type Schema } from '@cinnabar/core';
+import { DATE_FIELDS, FLAG_FIELDS, type DateField, type FlagField, type TaskRow } from '@cinnabar/filter';
+import { formatAgo, formatShortDate } from '@cinnabar/ui/logic';
+import { computed, watch, type ComputedRef, type ShallowRef } from 'vue';
+import type { AppState } from './app-state';
+
+export interface PaneDeps {
+  state: AppState;
+  schema: ShallowRef<Schema | null>;
+  clock: Clock;
+  /** The one selected task, loaded (the selection's). */
+  detailTask: ComputedRef<TaskRow | undefined>;
+  /** The loaded rows of the selected tasks. */
+  selectedRows: ComputedRef<TaskRow[]>;
+}
+
+/** [UI-51] The pane for several selected tasks: shared values, "Mixed" where they differ. */
+function bulkPane(d: PaneDeps) {
+  const { state } = d;
+  return computed(() => {
+    const rows = d.selectedRows.value;
+    const s = d.schema.value;
+    if (state.selection.length < 2 || !s) return null;
+    const same = (valueOf: (r: TaskRow) => unknown) => {
+      const values = rows.map((r) => JSON.stringify(valueOf(r) ?? null));
+      return { mixed: new Set(values).size > 1, value: rows[0] ? valueOf(rows[0]) : null };
+    };
+    const date = (field: DateField) => {
+      const { mixed, value } = same((r) => r[field]);
+      return { field, mixed, value: typeof value === 'string' ? value : null };
+    };
+    const tags = same((r) => r.tags ?? []); // in order already (`tasks_v`, ORDER BY tag)
+    return {
+      count: state.selection.length,
+      allDone: rows.length > 0 && rows.every((r) => r.status === 'done'),
+      dates: DATE_FIELDS.map(date),
+      tags: { mixed: tags.mixed, text: (tags.value as string[] | null)?.length ? (tags.value as string[]).map((t) => `#${t}`).join(' ') : null },
+      properties: s.properties.map((p) => {
+        const { mixed, value } = same((r) => r[p.key]);
+        return { key: p.key, name: p.name, type: p.type, value, display: formatValue(p, value, 'chip'), unknown: namesUnknownOption(p, value), setWithP: p === propertyForP(s), mixed };
+      }),
+    };
+  });
+}
+
+/** The detail pane for one task. */
+function detailPane(d: PaneDeps) {
+  const { state } = d;
+  return computed(() => {
+    const t = d.detailTask.value;
+    const s = d.schema.value;
+    if (!t || !s) return null;
+    return {
+      task: {
+        id: t.id, title: String(t.title), notes: (t.notes as string | null) ?? null, status: t.status, do_date: (t.do_date as string | null) ?? null,
+        due_date: (t.due_date as string | null) ?? null, deadline: (t.deadline as string | null) ?? null, tags: (t.tags as string[]) ?? [],
+        // [UI-05] the created date in the clock's zone
+        footer: `Created ${formatShortDate(localIsoDate(String(t.created_at), d.clock.timeZone), state.today)} · ${updatedByText(String(t.updated_by ?? ''))} ${formatAgo(String(t.updated_at), d.clock.now())}`,
+        // [UI-44] where inherited values come from
+        inherited: Object.fromEntries(DATE_FIELDS.flatMap((f) => {
+          const from = t[`${f}__from`] as string | null | undefined;
+          return from && from !== t.id ? [[f, s.filter.tasks?.titleOf(from) ?? 'a parent task']] : [];
+        })),
+        flags: Object.fromEntries(FLAG_FIELDS.map((f) => {
+          const own = ownValues(t, s)[f];
+          const from = t[`${f}__from`] as string | null | undefined;
+          return [f, { own: own ?? null, effective: t[f] === true, from: from && from !== t.id ? (s.filter.tasks?.titleOf(from) ?? 'a parent task') : undefined }];
+        })) as Record<FlagField, { own: boolean | null; effective: boolean; from?: string }>,
+      },
+      breadcrumb: [...(t.ancestor_ids ?? [])].reverse().map((id) => s.filter.tasks?.titleOf(id) ?? ''),
+      properties: s.properties.map((p) => ({ key: p.key, name: p.name, type: p.type, value: t[p.key], display: formatValue(p, t[p.key], 'chip'), unknown: namesUnknownOption(p, t[p.key]), setWithP: p === propertyForP(s) })),
+    };
+  });
+}
+
+export function createPanes(d: PaneDeps) {
+  const { state } = d;
+  const bulk = bulkPane(d);
+  const detail = detailPane(d);
+
+  /** [CMD-50] The side pane shows something: a task's details, several tasks, or Filter syntax. */
+  const paneShown = () => (state.detailOpen && (bulk.value ?? detail.value) !== null) || (state.helpPane === 'syntax' && state.screen === 'list');
+
+  // [UI-60] Opening a task's details replaces a help page in the pane.
+  watch(() => state.detailOpen, (open) => {
+    if (open) state.helpPane = null;
+  });
+
+  /** The pane's UI actions (a command's, [CMD-50], [UI-60]). */
+  const actions = {
+    openDetail: () => {
+      state.detailOpen = true;
+    },
+    closePane: () => void Object.assign(state, { detailOpen: false, helpPane: null }), // [CMD-50] the pane only
+    showFilterSyntax: () => {
+      state.detailOpen = false;
+      state.helpPane = 'syntax';
+    },
+  };
+
+  return { bulk, detail, paneShown, actions };
+}

@@ -1,0 +1,161 @@
+import { updatedByText } from '@cinnabar/core';
+import { fixedClock } from '@cinnabar/core/testing';
+import { describe, expect, it } from 'vitest';
+import { createTestStore } from './testing';
+
+type Store = Awaited<ReturnType<typeof createTestStore>>['store'];
+
+/** A sidebar view's ⌘ number. */
+const jumpTo = (store: Store, name: string) => store.run(`view.jump.${store.sidebar.value.builtin.findIndex((v) => v.name === name) + 1}`);
+/** Whether the palette offers "Close side pane" ([CMD-50]: only while the pane shows something). */
+async function offersClosePane(store: Store) {
+  await store.run('palette.open');
+  const offered = store.pickerProps()!.items.some((i) => i.value === 'cmd:pane.close');
+  store.closePicker();
+  return offered;
+}
+
+/** All tasks with a trip (a deadline and Someday, which subtasks inherit) and two subtasks with a priority; every row loaded, as the list does. */
+async function tripTasks() {
+  const t = await createTestStore();
+  await t.store.run('property.create', { key: 'priority', name: 'Priority', type: 'select', options: [{ label: 'P1' }, { label: 'P2' }] });
+  await jumpTo(t.store, 'All tasks');
+  const [p1, p2] = (await t.core.schema()).properties.find((p) => p.key === 'priority')!.options!.map((o) => o.id);
+  const trip = await t.core.task({ title: 'Trip', deadline: '2026-10-03', someday: true, tags: ['travel'] });
+  const train = await t.core.task({ title: 'Book train', parentId: trip, tags: ['travel'], props: { priority: p1 } });
+  const hotel = await t.core.task({ title: 'Book hotel', parentId: trip, do_date: '2026-09-30', tags: ['travel', 'call'], props: { priority: p2 } });
+  await t.store.idle();
+  await t.store.loadRows([trip, train, hotel]);
+  return { ...t, trip, train, hotel };
+}
+
+async function selectOnly(store: Store, ...ids: string[]) {
+  store.select(ids[0]!, 'replace');
+  for (const id of ids.slice(1)) store.select(id, 'toggle');
+  await store.idle();
+}
+
+describe('the side pane (ADR 112)', () => {
+  it('[UI-05] [UI-44] one task’s pane: its fields, where inherited values come from, its path and its properties', async () => {
+    const { store, core, trip, train } = await tripTasks();
+    await selectOnly(store, train);
+    expect(store.bulk.value).toBeNull();
+    const d = store.detail.value!;
+    expect(d.task).toMatchObject({ id: train, title: 'Book train', notes: null, status: 'open', do_date: null, due_date: null, deadline: '2026-10-03', tags: ['travel'] });
+    expect(d.task.footer).toBe(`Created 27 Sep · ${updatedByText(core.ctx.device)} just now`); // the created date in the clock's zone
+    expect(d.task.inherited).toEqual({ deadline: 'Trip' });
+    expect(d.task.flags.someday).toEqual({ own: null, effective: true, from: 'Trip' });
+    expect(d.task.flags.inbox).toMatchObject({ effective: false });
+    expect(d.breadcrumb).toEqual(['Trip']);
+    const seat = await core.task({ title: 'Pick a seat', parentId: train });
+    await store.idle();
+    await store.loadRows([seat]);
+    await selectOnly(store, seat);
+    expect(store.detail.value!.breadcrumb).toEqual(['Trip', 'Book train']); // from the top
+    expect(d.properties.find((p) => p.key === 'priority')).toMatchObject({ display: 'P1', unknown: false, setWithP: true });
+
+    await selectOnly(store, trip); // its own values: nothing comes from elsewhere
+    expect(store.detail.value!.task.inherited).toEqual({});
+    expect(store.detail.value!.task.flags.someday).toEqual({ own: true, effective: true, from: undefined });
+    expect(store.detail.value!.breadcrumb).toEqual([]);
+  });
+
+  it('[UI-05] the footer: the day it was created in the clock’s zone, and how long ago it changed', async () => {
+    let now = '2026-09-27T09:00:00.000Z'; // 23:00 on the 26th in Honolulu
+    const { store, core } = await createTestStore({ clock: { ...fixedClock('2026-09-27', 'Pacific/Honolulu'), now: () => now } });
+    await jumpTo(store, 'All tasks');
+    const ids = [await core.task({ title: 'Plan trip' }), await core.task({ title: 'Call mum' })];
+    await store.idle();
+    await store.loadRows(ids);
+    now = '2026-09-27T11:00:00.000Z';
+    await selectOnly(store, ids[0]!);
+    expect(store.detail.value!.task.footer).toBe(`Created 26 Sep · ${updatedByText(core.ctx.device)} 2h ago`);
+  });
+
+  it('[UI-51] several tasks’ pane: shared values, Mixed where they differ, done only when all are', async () => {
+    const { store, trip, train, hotel } = await tripTasks();
+    await selectOnly(store, train, hotel);
+    expect(store.detail.value).toBeNull();
+    const b = store.bulk.value!;
+    expect(b.count).toBe(2);
+    expect(b.allDone).toBe(false);
+    expect(b.dates.find((x) => x.field === 'do_date')).toEqual({ field: 'do_date', mixed: true, value: null }); // the first's
+    expect(b.dates.find((x) => x.field === 'deadline')).toEqual({ field: 'deadline', mixed: false, value: '2026-10-03' });
+    expect(b.dates.find((x) => x.field === 'due_date')).toEqual({ field: 'due_date', mixed: false, value: null });
+    expect(b.tags).toEqual({ mixed: true, text: '#travel' });
+    expect(b.properties.find((p) => p.key === 'priority')).toMatchObject({ mixed: true, display: 'P1', setWithP: true });
+
+    await selectOnly(store, trip, train);
+    expect(store.bulk.value!.tags).toEqual({ mixed: false, text: '#travel' });
+    expect(store.bulk.value!.dates.find((x) => x.field === 'do_date')).toEqual({ field: 'do_date', mixed: false, value: null });
+
+    await store.run('task.toggleComplete', undefined, store.on([train]));
+    await store.loadRows([train]);
+    await selectOnly(store, train, hotel);
+    expect(store.bulk.value!.allDone).toBe(false); // one of them
+    await store.run('task.toggleComplete', undefined, store.on([hotel]));
+    await store.loadRows([hotel]);
+    await selectOnly(store, train, hotel);
+    expect(store.bulk.value!.allDone).toBe(true);
+  });
+
+  it('[UI-51] the same tags given in another order are the same (`tasks_v` orders them)', async () => {
+    const { store, core } = await createTestStore();
+    await jumpTo(store, 'All tasks');
+    const ids = [await core.task({ title: 'Plan trip', tags: ['travel', 'call'] }), await core.task({ title: 'Call hotel', tags: ['call', 'travel'] })];
+    await store.idle();
+    await store.loadRows(ids);
+    await selectOnly(store, ...ids);
+    expect(store.bulk.value!.tags).toEqual({ mixed: false, text: '#call #travel' });
+  });
+
+  it('[UI-51] several tasks with none of their rows loaded: no values, not done', async () => {
+    const { store, core } = await createTestStore();
+    await jumpTo(store, 'All tasks');
+    const ids = [await core.task({ title: 'Plan trip' }), await core.task({ title: 'Call mum', tags: ['call'] })];
+    await store.idle();
+    await selectOnly(store, ...ids);
+    const b = store.bulk.value!;
+    expect([b.count, b.allDone, b.tags]).toEqual([2, false, { mixed: false, text: null }]);
+  });
+
+  it('[CMD-50] [UI-60] the pane opens for the selection, gives way to Filter syntax and back; Close side pane closes it alone', async () => {
+    const { store, train } = await tripTasks();
+    expect(await offersClosePane(store)).toBe(false);
+    await selectOnly(store, train);
+    expect(await offersClosePane(store)).toBe(false); // selected, the pane not open
+    await store.run('detail.open');
+    expect([store.state.detailOpen, await offersClosePane(store)]).toEqual([true, true]);
+
+    await store.run('help.filterSyntax');
+    expect([store.state.detailOpen, store.state.helpPane, await offersClosePane(store)]).toEqual([false, 'syntax', true]);
+    await store.run('detail.open'); // a task's details replace the help page
+    expect([store.state.detailOpen, store.state.helpPane]).toEqual([true, null]);
+
+    await store.run('pane.close'); // the details
+    expect([store.state.detailOpen, store.state.selection]).toEqual([false, [train]]);
+    await store.run('help.filterSyntax');
+    await store.run('pane.close');
+    expect([store.state.detailOpen, store.state.helpPane, store.state.selection]).toEqual([false, null, [train]]);
+    expect(await offersClosePane(store)).toBe(false);
+  });
+
+  it('[CMD-50] the pane open for several tasks shows them', async () => {
+    const { store, train, hotel } = await tripTasks();
+    await selectOnly(store, train, hotel);
+    await store.run('detail.open');
+    expect(await offersClosePane(store)).toBe(true);
+  });
+
+  it('[CMD-50] the pane open with nothing selected shows nothing, and Filter syntax counts only on the list', async () => {
+    const { store, train } = await tripTasks();
+    await selectOnly(store, train);
+    await store.run('detail.open');
+    await jumpTo(store, 'Today'); // nothing selected there; the pane stays open
+    expect([store.state.selection, store.state.detailOpen, await offersClosePane(store)]).toEqual([[], true, false]);
+
+    await store.run('help.filterSyntax');
+    await store.openSettings('general'); // Settings keeps the help page for when the list comes back
+    expect([store.state.helpPane, await offersClosePane(store)]).toEqual(['syntax', false]);
+  });
+});

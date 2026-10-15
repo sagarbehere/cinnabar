@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-15: R-30 unit 12, the panes in their own module (ADR 112)
+
+- **Issue:** three things. (1) Ten of the first 37 breaks passed. Six because the test data didn't reach them: no mix of done and open tasks, a UTC clock that never moved, a path one task deep, the pane never open for several, `pane.close` run when Filter syntax had already closed the details. Four because nothing reaches them (fallbacks for a column a row can't lack, and the schema once loaded). (2) The bulk pane sorted each task's tags, which `tasks_v` already orders: a second copy of an order its owner gives, found only by a break that passed. (3) My first fixtures guessed at core's inputs (a select's options as labels, its value as a label, `do_date` as inherited by default): each caught by the first run, at a cost of three runs.
+  - **Class:** (1) a test whose data doesn't reach the branch (known), and checks for what can't happen (CLAUDE.md rule 4) carried by a move; (2) a value re-derived in the app from its owner's output; (3) test data written from memory instead of from the owner's types.
+  - **Guidance change:** none to the rules; the break-every-branch habit found (1) and (2). Habits for the last unit: when a break passes, ask whether the owner upstream already guarantees what the line does before writing a test for it; before writing a fixture, read the input type it goes through (`NewTask`, `NewProperty`) and which fields inherit by default (`BUILTIN_FIELDS`' `inherit.byDefault`).
+- **Commit:** this unit's commit.
+
 ## 2026-10-15: R-30 unit 11, the quick filter in its own module (ADR 112)
 
 - **Issue:** three things. (1) My first tests ran in the Inbox, whose filter leaves out tagged tasks, so `#travel` matched nothing: caught by the first run. (2) Three of the first breaks passed (the pane closing, the screen set to the list, the Trash's selection cleared in `showTag`): the test reached `tag.show` through the Trash, where `listFirst` had already closed the screen and `trash.open` had closed the pane. I then called the Trash line dead and removed it, reasoning from the ways a screen closes, and only grepping every writer of `trash.selected` showed the posted click of a Trash row: queued behind an Esc, it selects a row after the Trash has closed. The line came back with a test of that race. (3) The ratchet took [UI-66] off the e2e-only list; the tests covered its store part but not "done tasks included" (a done task added to the test).

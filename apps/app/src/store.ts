@@ -1,25 +1,22 @@
 // App state: wires core, storage and the UI. Components render it; every change goes through
 // a command ([CMD-02]).
 import {
-  APP_DISPLAY_NAME, formatValue,
+  APP_DISPLAY_NAME,
   builtinViewId, CoreError, createContext, createDefaultRegistry, dropPreview, startAccount, repairToast, type MaintenanceReport,
   branchStatusText, dropPreviewText, taskCountText, isDropTarget, toastFor, loadSchema, maintenance, shortcutSheet,
   UndoStack, viewBranch, viewProblems,
-  type RowEdit, localIsoDate, renameDevice, ownValues, updatedByText, namesUnknownOption, propertyForP, NOTHING_LOADED,
+  type RowEdit, renameDevice, NOTHING_LOADED,
   type Clock, type CommandContext, type CommandEvent, type Schema, type UiActions,
   type View, groupingOf, jumpNumber, sidebarOrder,
 } from '@cinnabar/core';
-import {
-  DATE_FIELDS, FLAG_FIELDS, type DateField, type FlagField, type TaskRow,
-} from '@cinnabar/filter';
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
 import {
-  SAME_SPOT_PX, rowOwn, LINGER_MS, formatAgo, formatHeaderDate, formatShortDate, viewSummary, taskOfKey, listCursor, QUEUE_WATCHDOG_MS, createToasts, windowTimers,
+  SAME_SPOT_PX, rowOwn, LINGER_MS, formatHeaderDate, viewSummary, taskOfKey, listCursor, QUEUE_WATCHDOG_MS, createToasts, windowTimers,
   type IconName,
   type ThemePreference,
 } from '@cinnabar/ui/logic';
-import { computed, readonly, shallowRef, watch } from 'vue';
+import { computed, readonly, shallowRef } from 'vue';
 import { trackChanges } from './changes';
 import { showsTags, tagList } from './state/tag-list';
 import { dragOver, dragView as drawDrag, endDrag, startDrag, type DragDeps, type DragPoint } from './drag';
@@ -42,6 +39,7 @@ import { createPickers } from './state/pickers';
 import { createEditor } from './state/editor';
 import { createScreens } from './state/screens';
 import { createQuickFilter } from './state/quick-filter';
+import { createPanes } from './state/panes';
 
 export interface AppOptions {
   storage: StorageAdapter;
@@ -213,15 +211,12 @@ export async function createAppStore(o: AppOptions) {
 
   /** The UI actions a command calls, for its pinned target (ADR 055): none of them reads the live selection. */
   const uiFor = (t: Target, command?: string): UiActions => ({
+    ...paneActions,
     openPalette: () => openPicker('palette', t),
     // [UI-74] the list on screen; a Settings list's move is returned, so the queue waits and reports an error
     moveSelection: (delta, extend) => (state.screen === 'trash' ? moveInTrash(delta) : state.screen === 'settings' ? settings.cursors[state.settings.section]?.(delta) : moveSelection(delta, extend)),
-    openDetail: () => {
-      state.detailOpen = true;
-    },
     // [CMD-24] [CMD-28] Esc: the innermost thing open, else the selection (escape.ts)
     closeDetail: () => closeInnermost(state, closeScreen),
-    closePane: () => void Object.assign(state, { detailOpen: false, helpPane: null }), // [CMD-50] the pane only
     selectAll,
     openQuickFilter,
     setExpanded: (expanded) => (t.active ? setExpanded(taskOfKey(t.active), expanded) : undefined),
@@ -243,10 +238,6 @@ export async function createAppStore(o: AppOptions) {
     showShortcuts: () => leaveEditor(() => openHelp('keys')), // [UI-60]
     openHelp: (page) => leaveEditor(() => openHelp(page)),
     openTrash: () => leaveEditor(openTrash),
-    showFilterSyntax: () => {
-      state.detailOpen = false;
-      state.helpPane = 'syntax';
-    },
     promptNewTask: (kind) => startEntry(kind, t.selection),
     openViewEditor: (viewId, tab) => openViewEditor(viewId, tab ? { tab } : {}),
     openSettings: (section, focus) => leaveEditor(() => settings.open(section, focus)),
@@ -358,6 +349,10 @@ export async function createAppStore(o: AppOptions) {
     state, navigable, post, localState: o.localState, loadOutline, stopCountdowns: () => stopCountdowns(), closeScreen,
   });
 
+  // ---------------------------------------------------------------- the side pane ([UI-51], [CMD-50]; `state/panes.ts`)
+
+  const { bulk, detail, paneShown, actions: paneActions } = createPanes({ state, schema, clock: o.clock, detailTask, selectedRows });
+
   // ---------------------------------------------------------------- continuous entry ([CMD-27], [UI-52]; `state/entry.ts`)
 
   const { entryRow, quickEntry, entry, startEntry, followCreated } = createEntry({
@@ -398,10 +393,6 @@ export async function createAppStore(o: AppOptions) {
   const lingerMs = o.timings?.lingerMs ?? LINGER_MS; // [UI-17] one definition, in @cinnabar/ui
   const { pruneLingering, lingerIfElsewhere, lingerIfLeft, stopAll: stopCountdowns, lingers, matchedInView, syncLingerTimers } = createLingering({
     state, core, schema, view, registry, shownFilter, loadOutline, sidebarViews, showToast: (m) => toasts.show(m), post, textFocused: o.textFocused, lingerMs,
-  });
-  // [UI-60] Opening a task's details replaces a help page in the pane.
-  watch(() => state.detailOpen, (open) => {
-    if (open) state.helpPane = null;
   });
 
   // ---------------------------------------------------------------- dragging ([UI-18], [UI-19]): drag.ts
@@ -457,62 +448,6 @@ export async function createAppStore(o: AppOptions) {
   /** [UI-60] Help → Keyboard shortcuts. */
   const shortcutGroups = computed(() => shortcutSheet(registry, o.platform, schema.value ?? NOTHING_LOADED));
 
-
-  // ---------------------------------------------------------------- detail pane
-
-  /** [UI-51] The pane for several selected tasks: shared values, "Mixed" where they differ. */
-  const bulk = computed(() => {
-    const rows = selectedRows.value;
-    const s = schema.value;
-    if (state.selection.length < 2 || !s) return null;
-    const same = (valueOf: (r: TaskRow) => unknown) => {
-      const values = rows.map((r) => JSON.stringify(valueOf(r) ?? null));
-      return { mixed: new Set(values).size > 1, value: rows[0] ? valueOf(rows[0]) : null };
-    };
-    const date = (field: DateField) => {
-      const { mixed, value } = same((r) => r[field]);
-      return { field, mixed, value: typeof value === 'string' ? value : null };
-    };
-    const tags = same((r) => [...((r.tags as string[] | undefined) ?? [])].sort());
-    return {
-      count: state.selection.length,
-      allDone: rows.length > 0 && rows.every((r) => r.status === 'done'),
-      dates: DATE_FIELDS.map(date),
-      tags: { mixed: tags.mixed, text: (tags.value as string[] | null)?.length ? (tags.value as string[]).map((t) => `#${t}`).join(' ') : null },
-      properties: s.properties.map((p) => {
-        const { mixed, value } = same((r) => r[p.key]);
-        return { key: p.key, name: p.name, type: p.type, value, display: formatValue(p, value, 'chip'), unknown: namesUnknownOption(p, value), setWithP: p === propertyForP(s), mixed };
-      }),
-    };
-  });
-
-  /** [CMD-50] The side pane shows something: a task's details, several tasks, or Filter syntax. */
-  const paneShown = () => (state.detailOpen && (bulk.value ?? detail.value) !== null) || (state.helpPane === 'syntax' && state.screen === 'list');
-  const detail = computed(() => {
-    const t = detailTask.value;
-    const s = schema.value;
-    if (!t || !s) return null;
-    return {
-      task: {
-        id: t.id, title: String(t.title), notes: (t.notes as string | null) ?? null, status: t.status, do_date: (t.do_date as string | null) ?? null,
-        due_date: (t.due_date as string | null) ?? null, deadline: (t.deadline as string | null) ?? null, tags: (t.tags as string[]) ?? [],
-        // [UI-05] the created date in the clock's zone
-        footer: `Created ${formatShortDate(localIsoDate(String(t.created_at), o.clock.timeZone), state.today)} · ${updatedByText(String(t.updated_by ?? ''))} ${formatAgo(String(t.updated_at), o.clock.now())}`,
-        // [UI-44] where inherited values come from
-        inherited: Object.fromEntries(DATE_FIELDS.flatMap((f) => {
-          const from = t[`${f}__from`] as string | null | undefined;
-          return from && from !== t.id ? [[f, s.filter.tasks?.titleOf(from) ?? 'a parent task']] : [];
-        })),
-        flags: Object.fromEntries(FLAG_FIELDS.map((f) => {
-          const own = ownValues(t, s)[f];
-          const from = t[`${f}__from`] as string | null | undefined;
-          return [f, { own: own ?? null, effective: t[f] === true, from: from && from !== t.id ? (s.filter.tasks?.titleOf(from) ?? 'a parent task') : undefined }];
-        })) as Record<FlagField, { own: boolean | null; effective: boolean; from?: string }>,
-      },
-      breadcrumb: [...(t.ancestor_ids ?? [])].reverse().map((id) => s.filter.tasks?.titleOf(id) ?? ''),
-      properties: s.properties.map((p) => ({ key: p.key, name: p.name, type: p.type, value: t[p.key], display: formatValue(p, t[p.key], 'chip'), unknown: namesUnknownOption(p, t[p.key]), setWithP: p === propertyForP(s) })),
-    };
-  });
 
   await refresh();
   return {
