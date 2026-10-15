@@ -151,7 +151,7 @@ export function createLingering(d: LingeringDeps) {
   }
 
   /** The tasks the view shows as matches, done ones included when it lists them (not lingering ones). */
-  const matchedInView = () => state.outline.filter((i) => i.kind === 'task' && i.matched && !state.lingering.has(i.id)).map((i) => i.id);
+  const matchedInView = () => state.outline.filter((i) => i.matched && !state.lingering.has(i.id)).map((i) => i.id);
 
   /**
    * [UI-17] Countdowns pause only while the task is being edited: renamed, or selected while a

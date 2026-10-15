@@ -17,7 +17,7 @@ export function readQuickFilter(text: string, ctx: SchemaContext): QuickFilterRe
   if (!trimmed) return { kind: 'empty' };
   const parsed = parseFilter(trimmed, ctx);
   // A lone `#` is a comment, which matches everything: a tag still being typed, not a filter.
-  const nothing = parsed.ok && JSON.stringify(parsed.filter) === '{"all":[]}' && !/^all tasks$/i.test(trimmed);
+  const nothing = parsed.ok && JSON.stringify(parsed.filter) === '{"all":[]}';
   if (parsed.ok && !nothing) return { kind: 'filter', filter: parsed.filter };
   if (!parsed.ok && !FILTER_SYMBOLS.test(trimmed)) return { kind: 'title', filter: { field: 'title', op: 'contains', value: trimmed }, words: trimmed };
   return { kind: 'incomplete', error: parsed.ok ? 'Type a tag name after #.' : parsed.error.message };

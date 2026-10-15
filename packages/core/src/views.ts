@@ -262,10 +262,9 @@ export interface ViewApplyResult {
  */
 export async function applyViewToTasksTx(tx: Tx, ctx: CoreContext, schema: Schema, view: View, taskIds: readonly string[]): Promise<ViewApplyResult[]> {
   const matching = await matchingIds(ctx, schema, view.filter, taskIds);
-  const compiled = compileFilter(MATCH_ALL, schema.compile);
   const rows = await ctx.storage.query({
-    sql: `${withTasksView(ctx, schema)} SELECT * FROM tasks_v WHERE ${compiled.sql} AND id IN (${taskIds.map(() => '?').join(', ') || 'NULL'})`,
-    params: [...compiled.params, ...taskIds],
+    sql: `${withTasksView(ctx, schema)} SELECT * FROM tasks_v WHERE id IN (${taskIds.map(() => '?').join(', ') || 'NULL'})`,
+    params: [...taskIds],
   });
   const byId = new Map(rows.map((r) => [r.id as string, decodeTaskRow(r, schema)]));
   const results: ViewApplyResult[] = [];

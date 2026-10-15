@@ -4,9 +4,8 @@ import type { CoreContext } from './context';
 import { compareOrder } from './ordering';
 import { queryOutlineMarked, queryTasks, type OutlineRow, type Schema } from './query';
 
+/** A task in a view: a view shows only its matches and their context (ADR 023). */
 export interface OutlineItem {
-  /** Always a task: a view shows only its matches and their context (ADR 023). */
-  kind: 'task';
   id: string;
   /** Indent level in this view. */
   depth: number;
@@ -103,14 +102,14 @@ export function layoutOutline(
   const visit = (parent: string | null, depth: number) => {
     for (const row of (childrenOf.get(parent) ?? []).sort(depth === 0 || sortsSubtasks ? order : compareOrder)) {
       const isMatch = matched.has(row.id);
-      items.push({ kind: 'task', id: row.id, depth, matched: isMatch, dimmed: !isMatch && !lingering.has(row.id) });
+      items.push({ id: row.id, depth, matched: isMatch, dimmed: !isMatch && !lingering.has(row.id) });
       visit(row.id, depth + 1);
     }
   };
   visit(null, 0);
   if (mode === 'flat') {
     // Only the matches: in tree order, or by the sort's fields with tree order breaking ties.
-    const flat = items.filter((i) => i.kind === 'task' && (i.matched || lingering.has(i.id)));
+    const flat = items.filter((i) => i.matched || lingering.has(i.id));
     const position = new Map(flat.map((it, i) => [it.id, i]));
     if (options.sort?.kind === 'fields') {
       flat.sort((a, b) => fieldOrder(rowsById.get(a.id) as Sortable, rowsById.get(b.id) as Sortable) || (position.get(a.id) ?? 0) - (position.get(b.id) ?? 0));
@@ -119,7 +118,7 @@ export function layoutOutline(
       count: matches.filter((m) => !lingering.has(m.id)).length,
       items: flat.map((i) => {
         const ancestors = rowsById.get(i.id)?.ancestor_ids ?? [];
-        return { kind: 'task' as const, id: i.id, depth: 0, matched: true, dimmed: false, breadcrumbIds: [...ancestors].reverse() };
+        return { id: i.id, depth: 0, matched: true, dimmed: false, breadcrumbIds: [...ancestors].reverse() };
       }),
     };
   }

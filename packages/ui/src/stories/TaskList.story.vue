@@ -7,7 +7,7 @@ import { chips } from './sample';
 
 const quick = { properties: [], tags: [], today: '2026-09-27', weekStart: 1 };
 
-const item = (id: string, depth: number, extra: Partial<OutlineItem> = {}): OutlineItem => ({ kind: 'task', id, depth, matched: true, dimmed: false, ...extra });
+const item = (id: string, depth: number, extra: Partial<OutlineItem> = {}): OutlineItem => ({ id, depth, matched: true, dimmed: false, ...extra });
 const rows: ListRow[] = [
   { kind: 'task', key: 'app', id: 'app', depth: 0, item: item('app', 0, { matched: false, dimmed: true }), hasChildren: true, expanded: true },
   { kind: 'task', key: 'spike', id: 'spike', depth: 1, item: item('spike', 1), hasChildren: true, expanded: true },

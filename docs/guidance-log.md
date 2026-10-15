@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-15: R-33, the dead code (ADR 116)
+
+- **Issue:** `SYSTEM_COLUMNS` had no reader for weeks without any check noticing: it is exported through storage's index, a knip entry, and knip counts a workspace's entry exports as its public surface. The same holds for ui's barrels (R-33's own item). Measured at once across the repo with `knip --include-entry-exports`: exports nothing uses at all, 36 in ui, 23 in core, 16 in filter, 3 in storage, 2 in the app (and the tools' config files' `default`s, which a tool loads by name).
+  - **Class:** a package's barrel hides dead exports from the unused-export check.
+  - **Guidance change:** ADR 116 decision 4 turns `includeEntryExports` on for `packages/ui` (the owner's choice); proposal for the owner: the same for core, filter and storage, after trimming what they report. Habit: before removing dead code, probe that the path really can't run (the "all tasks" test was probed: the text never parses).
+- **Commit:** this unit's commit.
+
 ## 2026-10-15: R-30 unit 15, the drop targets beside the drag (ADR 112); R-30 done
 
 - **Issue:** two things. (1) Re-checking the review's unused members, my first grep (`git grep -nE "store!?\??\.(…)\b"`) reported no user even for `toastHold`, which `App.vue` binds: `git grep -E` is POSIX ERE, which has no `\b`, so the pattern matched nothing, and a "no user" from it meant nothing. Caught because a member known to be used came back unused. (2) Two of the first 7 breaks passed: the raw-SQL view fails its plan anyway (so `isDropTarget` made no difference), and both dragged tasks gave the same text (so which one is "first" made no difference); a view on title text the task already matches, and the pinned task's own view, tell them apart.

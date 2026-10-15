@@ -5,8 +5,6 @@ import { UnknownColumnError, type MutationOp, type StorageColumns, type TableNam
 
 export type ColumnType = 'text' | 'integer' | 'real' | 'json' | 'boolean';
 
-export const SYSTEM_COLUMNS = ['createdAt', 'updatedAt', 'isDeleted'] as const;
-
 /** What both adapters declare as their own columns (Evolu's names, which the stand-in copies; ADR 057). */
 export const STORAGE_COLUMNS: StorageColumns = { localOnly: ['ownerId'], managed: ['createdAt', 'updatedAt', 'ownerId'], created: 'createdAt', changed: 'updatedAt' };
 

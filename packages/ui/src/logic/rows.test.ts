@@ -2,7 +2,7 @@ import type { OutlineItem } from '@cinnabar/core';
 import { describe, expect, it } from 'vitest';
 import { buildRows, domIdOfKey, taskOfKey } from './rows';
 
-const task = (id: string, depth: number, matched = true): OutlineItem => ({ kind: 'task', id, depth, matched, dimmed: !matched });
+const task = (id: string, depth: number, matched = true): OutlineItem => ({ id, depth, matched, dimmed: !matched });
 const TITLES: Record<string, string> = { app: 'Todo app', spike: 'Evolu spike', sql: 'Raw SQL', home: 'Home', call: 'Call', loose: 'Loose' };
 const base = { collapsed: new Set<string>(), titleOf: (id: string) => TITLES[id] ?? id, today: '2026-09-27' };
 const show = (rows: ReturnType<typeof buildRows>) =>

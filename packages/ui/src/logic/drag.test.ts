@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { draggedSubtree, listDropAt } from './drag';
 import type { ListRow } from './rows';
 
-const item = (id: string, depth: number): OutlineItem => ({ id, depth, kind: 'task', dimmed: false }) as OutlineItem;
+const item = (id: string, depth: number): OutlineItem => ({ id, depth, dimmed: false }) as OutlineItem;
 const task = (id: string, depth: number): ListRow => ({ kind: 'task', key: id, id, depth, item: item(id, depth), hasChildren: false, expanded: true });
 // The mock (paper-drag-renest): Todo app heading, Evolu spike > (Raw SQL, iOS > (Force-quit, Simulate)), Relay, Headless; Home heading.
 const rows: ListRow[] = [
