@@ -29,8 +29,13 @@ export function createMenus(d: MenuDeps) {
     return [];
   });
 
-  /** [UI-57] The sidebar's menu for the open view: the view commands available for it. */
+  /**
+   * [UI-57] The sidebar's menu for the open view: the view commands available for it. None while the view
+   * editor asks whether to discard its changes (a right-click on another view, [UI-67]): that view isn't open
+   * yet, so the menu would act on the one behind the question (OQ-23).
+   */
   const viewMenu = computed(() => {
+    if (d.state.editor?.leaving) return [];
     const ids = d.viewCommands();
     // arch-exception(command-id-list): the menu's items, in order ([UI-57]): which commands to show, not behaviour keyed by id
     const items = ['view.edit', 'view.reset', 'view.unpin'].filter((id) => ids.includes(id)).map((id) => menuItem(id));

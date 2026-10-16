@@ -114,9 +114,14 @@ describe('the view editor (ADR 112)', () => {
     await store.onViewContext(second!.id);
     expect(store.state.screen).toBe('editor');
     expect(store.state.editor?.leaving).toBeTruthy(); // the question, as for a click
+    expect(store.viewMenu.value).toEqual([]); // no menu for the view behind the question (OQ-23)
     store.closeScreen();
     await store.openSettings('general');
     await store.onViewContext(second!.id);
+    await store.idle();
+    expect([store.state.screen, store.state.viewId]).toEqual(['list', second!.id]);
+    await store.openHelp();
+    await store.onViewContext(second!.id); // the open view, right-clicked over Help: Help closes
     await store.idle();
     expect([store.state.screen, store.state.viewId]).toEqual(['list', second!.id]);
     expect(faults).toEqual([]);

@@ -190,3 +190,11 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
 - Options: (a) accept it, and say so in [UI-65] (rare; nothing is lost, the person removes `#job` again); (b) a repair after sync that removes the new tag where the old one was removed later than the rename, which needs the rename recorded somewhere it can read (a new synced fact, an ADR).
 - Recommendation: (a).
 
+## OQ-23 A right-click on another view while the view editor asks about its changes
+
+- Status: open (built as recommended, 2026-10-16, so nothing acts on the wrong view meanwhile; the owner to confirm)
+- Raised: 2026-10-16, by review F1 of `bfc2bbc` (R-80, ADR 127 decision 2).
+- Notes: a right-click on a sidebar view now opens it as a click does (Q50), so with unsaved changes in the view editor it asks first and the open view stays. The menu the right-click shows is built from the open view, so its Delete, Unpin and Reset would act on the view behind the question, not the one right-clicked.
+- Options: (a) the menu has nothing in it while the question is asked; the person answers, and right-clicks again; (b) the menu waits and shows for the right-clicked view once "Discard" opens it; (c) the menu acts on the right-clicked view even before it opens.
+- Recommendation: (a): no command can act on a view the person didn't mean, and it needs no new UI. Built so in `menus.ts` (`viewMenu` is empty while `editor.leaving` is set), [UI-57] says so, and `editor.test.ts` checks it.
+
