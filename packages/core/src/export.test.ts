@@ -79,7 +79,7 @@ describe('export and import', () => {
 
     // A week later, into a new account: the task still says when it was made.
     const created = async (f: unknown) => {
-      const target = createTestCore({ clock: testClock(Date.UTC(2026, 8, 27, 9, 0, 0)) });
+      const target = createTestCore({ clock: testClock() });
       await importData(target.ctx, f, 'empty');
       return (await queryTasks(target.ctx, await target.schema())).find((r) => r.title === 'Old task')!.created_at;
     };
@@ -99,7 +99,7 @@ describe('export and import', () => {
     const file = await exportData(source.ctx);
 
     // A week later, a new install (its own fresh built-in views), then the import.
-    const target = createTestCore({ clock: testClock(Date.UTC(2026, 8, 27, 9, 0, 0)) });
+    const target = createTestCore({ clock: testClock() });
     await seedNewAccount(target.ctx);
     await importData(target.ctx, file, 'empty');
     expect((await getView(target.ctx, inbox))?.name).toBe('Capture');

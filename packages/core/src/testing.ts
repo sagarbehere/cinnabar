@@ -9,8 +9,8 @@ import { tmpdir } from 'node:os';
 import { dayStartIn, type Clock } from './clock';
 import { createContext, type CoreContext } from './context';
 import { getTask, loadSchema, queryTasks, type PropertyDef, type Schema } from './query';
-import { createProperty } from './operations/properties';
 import { compareOrder, seedKeys } from './ordering';
+import { createFixtureProperties, FIXTURE_DEVICE } from './seed/build';
 import { createTaskTx, inTx, type NewTask } from './tasks';
 import { BOOKKEEPING } from './tx';
 
@@ -18,8 +18,8 @@ import { BOOKKEEPING } from './tx';
 export const fixedClock = (today: string = FIXTURE_TODAY, timeZone = 'UTC'): Clock =>
   ({ now: () => `${today}T09:00:00.000Z`, today: () => today, timeZone, dayStart: (d) => dayStartIn(d, timeZone) });
 
-/** Today is Sun 27 Sep 2026, in UTC; each `now()` call advances one second. */
-export function testClock(start = Date.UTC(2026, 8, 27, 9, 0, 0)): Clock {
+/** `fixedClock()`'s day and instant (`FIXTURE_TODAY`, 9:00 UTC) to start with; each `now()` call advances one second. */
+export function testClock(start = Date.parse(fixedClock().now())): Clock {
   let t = start;
   return { ...fixedClock(FIXTURE_TODAY), now: () => new Date((t += 1000)).toISOString() };
 }
@@ -41,7 +41,7 @@ interface CoreOptions {
 /** A test core on a storage the caller opened (the sync harness's replicas, tests/sync). */
 export function coreOn<S extends StorageAdapter>(storage: S, o: CoreOptions, clock: Clock = testClock()): TestCore<S> {
   const warnings: string[] = [];
-  const ctx = createContext({ storage, device: o.device ?? 'mac-studio', clock, logger: { warn: (m) => warnings.push(m) } });
+  const ctx = createContext({ storage, device: o.device ?? FIXTURE_DEVICE, clock, logger: { warn: (m) => warnings.push(m) } });
   const schema = () => loadSchema(ctx);
   return {
     ctx,
@@ -83,15 +83,8 @@ export async function openTestCore(o: CoreOptions & { adapter?: TestAdapter } = 
 export const testCore = (o: CoreOptions = {}): Promise<TestCore> =>
   openTestCore({ ...o, adapter: process.env.TEST_ADAPTER === 'evolu' ? 'evolu' : 'sqlite' });
 
-/** Adds the fixture's properties (the Paper mocks: Priority, Energy, Estimate, Context, Waiting on). */
-export async function addMockProperties(t: TestCore): Promise<void> {
-  for (const p of FIXTURE_PROPERTIES) {
-    const s = await t.schema();
-    await inTx(t.ctx, async (tx) => {
-      await createProperty(tx, t.ctx, s, { ...p, options: (p.options ?? []).map((label) => ({ label })) });
-    });
-  }
-}
+/** Adds the fixture's properties (the Paper mocks: Priority, Energy, Estimate, Context, Waiting on), as the seed does. */
+export const addMockProperties = (t: TestCore): Promise<void> => createFixtureProperties(t.ctx);
 
 /** A property definition with readable ids (`p-<key>`, `o-<key>-<label>`), for tests that need no storage. */
 export const propertyDef = (key: string, name: string, type: PropertyDef['type'], options: readonly string[] = [], order = key): PropertyDef => ({
@@ -186,7 +179,7 @@ export async function storedAs(t: TestCore, values: Row, o: ElsewhereOptions & {
  * exposes, such as [PROP-10]'s `orphaned`), which no read can show. The
  * owner's choice, 2026-10-02 (ADR 049). Every other check reads through core.
  */
-export async function storedRows(t: TestCore, table: TableName, where: Partial<Record<'id' | 'task_id' | 'property_id', string>> = {}): Promise<Row[]> {
+export async function storedRows(t: Pick<TestCore, 'storage'>, table: TableName, where: Partial<Record<'id' | 'task_id' | 'property_id', string>> = {}): Promise<Row[]> {
   const keys = Object.keys(where) as (keyof typeof where)[];
   const clause = keys.length ? ` WHERE ${keys.map((k) => `${k} = ?`).join(' AND ')}` : '';
   return t.storage.query({ sql: `SELECT * FROM ${table}${clause} ORDER BY id`, params: keys.map((k) => where[k] as string) });

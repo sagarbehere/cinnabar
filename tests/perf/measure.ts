@@ -4,10 +4,9 @@ import { displayOutline, loadDisplayRows } from '../../packages/core/src/display
 import { loadSchema, queryOutline } from '../../packages/core/src/query';
 import { seedNewAccount, getView } from '../../packages/core/src/views';
 import { builtinViewId } from '../../packages/core/src/ids';
-import { createSqliteAdapter } from '../../packages/storage/src/sqlite-adapter';
 import { seedLarge } from '../../packages/core/src/seed';
 import { median } from '../../scripts/lib/stats';
-import { coreOn, fixedClock } from '../../packages/core/src/testing';
+import { createTestCore, fixedClock } from '../../packages/core/src/testing';
 
 export interface PerfResult {
   tasks: number;
@@ -34,8 +33,7 @@ async function time(runs: number, fn: () => Promise<unknown>): Promise<number> {
 }
 
 export async function measure({ tasks = 10_000, runs = 15 } = {}): Promise<PerfResult> {
-  const storage = createSqliteAdapter();
-  const { ctx } = coreOn(storage, { device: 'bench' }, fixedClock());
+  const { ctx, storage } = createTestCore({ device: 'bench', clock: fixedClock() });
   const { deepest } = await seedLarge(storage, { tasks });
   await seedNewAccount(ctx);
   const schema = await loadSchema(ctx);

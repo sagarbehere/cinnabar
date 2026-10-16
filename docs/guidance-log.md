@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-16: R-103 part (a), one test core and one clock
+
+- **Issue:** `testClock`'s start was a second copy of `FIXTURE_TODAY`; four files built a core or a clock by hand, one (`dataset.ts`) on the wall clock, so the E2E large export changed every run; `addMockProperties` copied the seed's loop. Building it, I first exported the seed's two new names from its barrel; knip refused them, since only `testing.ts`, inside core, uses them (ADR 117: code in the package imports the module).
+  - **Class:** a value derived by hand where its owner exists (R-39's class, left half done); a barrel export added by reflex (known since ADR 117, caught by its guard as designed).
+  - **Guidance change:** none new; the forms are named in `docs/architecture.md` §1. Part (c) adds a guard for the date's copies.
+- **Commit:** this unit's commit.
+
 ## 2026-10-16: R-102, test writes from elsewhere (ADR 120)
 
 - **Issue:** 61 raw writes and six local helpers wrote rows "as sync would" with no device, which a synced row never has; once signed, `cycles.test.ts` showed that `repairCycles` also writes `updated_by` on the row it moves, which the unsigned rows had hidden. Building it: ADR 120 said every row is signed, but only `task` has `updated_by` (storage refuses an unknown column), found by the helper's own test; the fork's first test run in zsh found no files (an unquoted `$FILES` doesn't split in zsh).

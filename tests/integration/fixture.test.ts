@@ -8,18 +8,14 @@ import type { CoreContext } from '../../packages/core/src/context';
 import { loadSchema, queryTasks, type Schema, type TaskQuery } from '../../packages/core/src/query';
 import { seedNewAccount, getView } from '../../packages/core/src/views';
 import { builtinViewId } from '../../packages/core/src/ids';
-import { coreOn, fixedClock, storedRows, writtenElsewhere } from '../../packages/core/src/testing';
-import { createSqliteAdapter } from '../../packages/storage/src/sqlite-adapter';
+import { createTestCore, fixedClock, storedRows, writtenElsewhere } from '../../packages/core/src/testing';
 import { FIXTURE_TASKS, hasTasks, seedFixture, seedLarge, type Seeded } from '../../packages/core/src/seed';
 import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
 
 let ctx: CoreContext;
 let schema: Schema;
 let seeded: Seeded;
-const makeCtx = (today: string) => {
-  const storage = createSqliteAdapter({ now: () => '2026-09-27T09:00:00.000Z' });
-  return coreOn(storage, {}, fixedClock(today)).ctx;
-};
+const makeCtx = (today: string) => createTestCore({ clock: fixedClock(today) }).ctx;
 
 beforeAll(async () => {
   ctx = makeCtx(FIXTURE_TODAY);
@@ -138,7 +134,7 @@ describe('test data', () => {
       const c = makeCtx(FIXTURE_TODAY);
       await seed(c.storage);
       // Stored columns no read exposes ([DATA-37] deleted_at with isDeleted): the storedRows exception (ADR 049).
-      const rows = (await storedRows(coreOn(c.storage, {}), 'task')).sort((a, b) => (String(a.order_key) < String(b.order_key) ? -1 : 1));
+      const rows = (await storedRows(c, 'task')).sort((a, b) => (String(a.order_key) < String(b.order_key) ? -1 : 1));
       for (const r of rows) {
         expect(STATUS_VALUES, `${name}: status of ${r.id}`).toContain(r.status);
         expect(r.created_at, `${name}: created_at of ${r.id}`).toEqual(expect.any(String));
@@ -172,7 +168,7 @@ describe('test data', () => {
       const dump = async () => {
         const c = makeCtx(FIXTURE_TODAY);
         await seed(c.storage);
-        return storedRows(coreOn(c.storage, {}), 'task');
+        return storedRows(c, 'task');
       };
       expect(await dump(), name).toEqual(await dump());
     }

@@ -53,16 +53,27 @@ export async function hasTasks(storage: StorageAdapter): Promise<boolean> {
 /** Tasks are made a second apart from here: before every completion and deletion in the datasets. */
 const SEED_START = Date.UTC(2026, 8, 1, 9, 0, 0);
 
-/** The device the sample datasets say made their tasks: part of the sample data, never this device's label ([DATA-09]). */
+/**
+ * The device the sample datasets say made their tasks, and the device a test core signs with: part of the
+ * sample data, never this device's label ([DATA-09]; R-103).
+ */
 // arch-exception(literal-device-label): a label inside the fixture's data, like its titles; the app signs with deviceLabel
-const SEED_DEVICE = 'mac-studio';
+export const FIXTURE_DEVICE = 'mac-studio';
+
+/** The sample data's properties (`FIXTURE_PROPERTIES`), made through core on `ctx`: the seed's step, and the test cores' (R-103). */
+export async function createFixtureProperties(ctx: CoreContext): Promise<void> {
+  for (const p of FIXTURE_PROPERTIES) {
+    const s = await loadSchema(ctx);
+    await inTx(ctx, async (tx) => void (await createProperty(tx, ctx, s, { ...p, options: (p.options ?? []).map((label) => ({ label })) })));
+  }
+}
 
 export function createSeeder(storage: StorageAdapter, dataset: string): Seeder {
   let n = 0;
   let at = SEED_START;
   // arch-exception(clock-new-date): this is a Clock (the seed's settable one), so it is where instants are made; `at` is a fixed counter, never the wall time
   const clock = { ...zonedClock('UTC', () => new Date(at).toISOString()), today: () => FIXTURE_TODAY };
-  const base = createContext({ storage, device: SEED_DEVICE, clock, ids: () => seedRowId(storage, dataset, n++), logger: { warn: () => {} } });
+  const base = createContext({ storage, device: FIXTURE_DEVICE, clock, ids: () => seedRowId(storage, dataset, n++), logger: { warn: () => {} } });
   const byName = new Map<string, string>();
   const byId = new Map<string, string>();
   let schema: Schema | null = null;
@@ -87,15 +98,12 @@ export function createSeeder(storage: StorageAdapter, dataset: string): Seeder {
     idOf,
     nameOf: (id) => byId.get(id),
     properties: async () => {
-      for (const p of FIXTURE_PROPERTIES) {
-        const s = await loadSchema(base);
-        await inTx(base, async (tx) => void (await createProperty(tx, base, s, { ...p, options: (p.options ?? []).map((label) => ({ label })) })));
-      }
+      await createFixtureProperties(base);
       schema = await loadSchema(base);
     },
     task: async (t) => {
       at += 1000; // each task a distinct creation time, so newest-first orders are stable
-      const ctx: CoreContext = { ...base, device: t.by ?? SEED_DEVICE };
+      const ctx: CoreContext = { ...base, device: t.by ?? FIXTURE_DEVICE };
       const s = schema ?? (schema = await loadSchema(base));
       const input: NewTask = {
         title: t.title, parentId: t.parent ? idOf(t.parent) : null, do_date: t.do ?? null, due_date: t.due ?? null, deadline: t.deadline ?? null,
