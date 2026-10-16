@@ -17,13 +17,11 @@ export interface Condition {
 }
 
 /** A built-in field name (e.g. `do_date`) or a custom property key. */
-export type FieldRef = string;
+type FieldRef = string;
 
-export const OPS = [
-  'eq', 'neq', 'lt', 'lte', 'gt', 'gte', 'in', 'nin', 'contains',
-  'has_any', 'has_all', 'has_none', 'is_empty', 'not_empty', 'within',
-] as const;
-export type Op = (typeof OPS)[number];
+export type Op =
+  | 'eq' | 'neq' | 'lt' | 'lte' | 'gt' | 'gte' | 'in' | 'nin' | 'contains'
+  | 'has_any' | 'has_all' | 'has_none' | 'is_empty' | 'not_empty' | 'within';
 
 export type Literal = string | number | boolean;
 export type Value = Literal | Literal[] | { rel: RelDate | RelRange };
@@ -38,7 +36,7 @@ export const isRelDate = (rel: unknown): rel is RelDate =>
   (NAMED_REL_DATES as readonly unknown[]).includes(rel) || (typeof rel === 'object' && rel !== null && Number.isInteger((rel as { offsetDays?: unknown }).offsetDays));
 
 export const NAMED_REL_RANGES = ['this_week', 'next_week', 'this_month'] as const;
-export type NamedRelRange = (typeof NAMED_REL_RANGES)[number];
+type NamedRelRange = (typeof NAMED_REL_RANGES)[number];
 export type RelRange = NamedRelRange | { nextDays: number } | { pastDays: number };
 
 export const isAll = (f: Filter): f is { all: Filter[] } => 'all' in f;

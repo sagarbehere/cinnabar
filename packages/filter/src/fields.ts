@@ -12,7 +12,7 @@ export interface SelectOption {
 
 /** The types a custom property can have (`docs/spec/properties.md`, "Types"): the one list, which writes and imports check against. */
 export const PROPERTY_TYPES = ['text', 'long_text', 'url', 'number', 'duration', 'date', 'boolean', 'select', 'multi_select'] as const satisfies readonly FieldType[];
-export type PropertyType = (typeof PROPERTY_TYPES)[number];
+type PropertyType = (typeof PROPERTY_TYPES)[number];
 
 /** What a property's type needs, or null when it is one of `PROPERTY_TYPES`. */
 export const propertyTypeProblem = (type: unknown): string | null =>
@@ -113,7 +113,7 @@ export const TASKS_V_COLUMNS: ReadonlySet<string> = new Set([
 export const ROW_FIELDS: readonly string[] = ['open_descendant_count'];
 
 /** [DATA-26] Names a key may not take: the columns, the fields core adds, the text names, the keywords, and `now` (ADR 035). */
-export const RESERVED_NAMES: ReadonlySet<string> = new Set([
+const RESERVED_NAMES: ReadonlySet<string> = new Set([
   ...TASKS_V_COLUMNS, ...ROW_FIELDS, ...BUILTIN_FIELDS.map((f) => f.alias), ...KEYWORDS, 'now',
 ]);
 
@@ -128,8 +128,6 @@ export function keyProblem(key: string): string | null {
   const prefix = RESERVED_PREFIXES.find((p) => key.startsWith(p));
   return prefix ? `Keys starting with “${prefix}” are kept for the app’s own date columns.` : null;
 }
-
-export const isValidPropertyKey = (key: string): boolean => keyProblem(key) === null;
 
 /** Everything that depends on the user's data: custom properties and task titles. */
 export interface SchemaContext {

@@ -12,7 +12,7 @@ import { validateFilter } from './validate';
 const minutesOf = (raw: RawValue): number | undefined =>
   raw.kind === 'duration' ? parseDuration(raw.text, { words: false }) : raw.kind === 'number' ? raw.v : undefined;
 
-export interface FilterError {
+interface FilterError {
   message: string;
   /** 0-based offset into the text, plus 1-based line and column. */
   offset: number;

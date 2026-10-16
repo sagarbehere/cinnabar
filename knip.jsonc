@@ -49,6 +49,19 @@
         "src/**/*.ts"
       ]
     },
+    "packages/filter": {
+      // ADR 117: as core's.
+      "includeEntryExports": true,
+      // The hand-written types of the Peggy-generated parser.js: knip credits an import of
+      // './generated/parser' to the .js, so the .d.ts's exports look unused (parse.ts and raw.ts read them).
+      "ignoreIssues": { "src/generated/parser.d.ts": ["exports", "types"] },
+      "entry": [
+        "src/**/*.test.ts"
+      ],
+      "project": [
+        "src/**/*.ts"
+      ]
+    },
     "packages/*": {
       "entry": [
         "src/index.ts",

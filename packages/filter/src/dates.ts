@@ -52,8 +52,8 @@ export const startOfWeek = (d: IsoDate, weekStart: number): IsoDate => addDays(d
 export const endOfWeek = (d: IsoDate, weekStart: number): IsoDate => addDays(startOfWeek(d, weekStart), 6);
 /** [CMD-21] [CMD-43] What "next week" means everywhere: the first day of next week by the week start (ADR 072). */
 export const startOfNextWeek = (d: IsoDate, weekStart: number): IsoDate => addDays(startOfWeek(d, weekStart), 7);
-export const startOfMonth = (d: IsoDate): IsoDate => `${d.slice(0, 8)}01`;
-export const endOfMonth = (d: IsoDate): IsoDate => {
+const startOfMonth = (d: IsoDate): IsoDate => `${d.slice(0, 8)}01`;
+const endOfMonth = (d: IsoDate): IsoDate => {
   const x = toUtc(startOfMonth(d));
   x.setUTCMonth(x.getUTCMonth() + 1);
   x.setUTCDate(0);

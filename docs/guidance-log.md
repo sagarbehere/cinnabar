@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-16: ADR 117 for filter
+
+- **Issue:** `isValidPropertyKey` (`packages/filter/src/fields.ts`) had no reader anywhere, yet `docs/architecture.md` §1 named it as the way to ask whether a key is valid, beside `keyProblem`, which every caller used. And knip's first run on filter reported the generated parser's hand-written types (`parser.d.ts`) as unused, though `parse.ts` and `raw.ts` read them: knip credits the import to `parser.js`. Then `arch:check` refused the unexported `OPS`: its file read it only as a type (`typeof OPS`), so the array existed only to name `Op`.
+  - **Class:** an owner-map row naming a function nothing calls (the 2026-10-16 review's R-89, doc drift); a guard that misreads a `.d.ts` beside its `.js` (a tool's blind spot, so an exemption with its reason, never a change to the code).
+  - **Guidance change:** the dead function deleted and the row corrected; `Op` is the union itself (an unexported value read only as a type is a type); `docs:check`'s check of the owner map's paths (Q64, an ADR to write) would catch a dead file, not a dead name, so knip with `includeEntryExports` is what holds names now. The exemption is in `knip.jsonc` with its reason and in ADR 117's Built section.
+- **Commit:** this unit's commit.
+
 ## 2026-10-16: ADR 117 for core, its barrel named and held by knip
 
 - **Issue:** knip named 19 exports nothing outside their file used, among them `TODAY` in `src/testing.ts`, a second name for filter's `FIXTURE_TODAY` (one value, two names, so a test could pick either), and `tasks.ts`'s re-export of filter's `Status`, which ADR 113 gave to filter. The handoff's count of names core's barrel had to keep (168) was off by two; the script that read the imports' syntax trees found 166, and the type check confirmed it.

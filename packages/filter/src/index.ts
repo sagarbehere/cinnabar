@@ -1,14 +1,75 @@
 // Filter AST types, text parser, formatter, SQL compiler, reference evaluator and inverter.
 // See docs/spec/filters.md. This package depends on no other workspace package.
-export * from './ast';
-export * from './compile';
-export * from './dates';
-export * from './durations';
-export * from './evaluate';
-export * from './fields';
-export * from './literals';
-export * from './format';
-export * from './invert';
-export * from './parse';
-export { renameSqlKey, scanSql, sqlNamesKey, type SqlToken } from './sql';
-export { checkReadOnlySql, validateFilter, type FilterIssue } from './validate';
+// Named, not `export *`: only what other workspaces import (ADR 117); knip counts an export nothing uses.
+export {
+  type Condition,
+  type Filter,
+  filterLeaves,
+  hasRawSql,
+  isAll,
+  isAny,
+  isCondition,
+  isRelDate,
+  isRelValue,
+  isSql,
+  isUnder,
+  type Literal,
+  mapFilterLeaves,
+  MATCH_ALL,
+  NAMED_REL_DATES,
+  normalize,
+  type Op,
+  type RelDate,
+} from './ast';
+export { type CompileContext, type CompiledSql, compileFilter, quoteIdent } from './compile';
+export {
+  addDays,
+  DEFAULT_WEEK_START,
+  endOfWeek,
+  isIsoDate,
+  type IsoDate,
+  resolveRelDate,
+  resolveRelRange,
+  shortWeekday,
+  startOfNextWeek,
+  startOfWeek,
+  weekday,
+  WEEKDAY_NAMES,
+} from './dates';
+export { formatDuration, parseDuration } from './durations';
+export { evaluateFilter, type TaskRow } from './evaluate';
+export {
+  BUILTIN_FIELDS,
+  builtinField,
+  builtinName,
+  DATE_FIELDS,
+  type DateField,
+  type FieldInfo,
+  type FieldType,
+  type FilterProperty,
+  findField,
+  FLAG_FIELDS,
+  type FlagField,
+  INHERITABLE_FIELDS,
+  isDateField,
+  isFlagField,
+  isMultiValue,
+  keyProblem,
+  OPS_BY_TYPE,
+  PROPERTY_TYPES,
+  propertyField,
+  propertyTypeProblem,
+  ROW_FIELDS,
+  type SchemaContext,
+  type SelectOption,
+  type Status,
+  STATUS_VALUES,
+  TASKS_V_COLUMNS,
+  tasksViewColumns,
+} from './fields';
+export { findOption, formatYesNo, literalProblem, normalizeTag, parseYesNo, tagProblem } from './literals';
+export { formatFilter } from './format';
+export { applyChanges, type Change, type InvertContext, invertFilter } from './invert';
+export { parseFilter } from './parse';
+export { renameSqlKey, scanSql, sqlNamesKey } from './sql';
+export { checkReadOnlySql, validateFilter } from './validate';

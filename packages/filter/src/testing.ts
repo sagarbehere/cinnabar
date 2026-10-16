@@ -69,7 +69,7 @@ export const schema: SchemaContext = {
 };
 
 /** A day's start in Tokyo (UTC+9, no daylight saving): a clock zone unlike any host the tests run under (ADR 073). */
-export const tokyoDayStart = (d: IsoDate): string => `${addDays(d, -1)}T15:00:00.000Z`;
+const tokyoDayStart = (d: IsoDate): string => `${addDays(d, -1)}T15:00:00.000Z`;
 
 /** Sunday 27 September 2026, week starts Monday (the spec's reference date), days starting in Tokyo. */
 export const ctx: CompileContext = { ...schema, today: FIXTURE_TODAY, weekStart: 1, dayStart: tokyoDayStart };
