@@ -159,12 +159,14 @@ describe('verify:fast’s time per kind of choice (ADR 122)', () => {
 });
 
 describe('the last pass verify:fast can build on (ADR 122)', () => {
-  it('is this machine’s newest passed fast run against the same map’s commit', () => {
+  it('is this machine’s newest passed fast run against the same map’s commit that ran its own choice', () => {
     const runs = [
-      run({ tier: 'fast', tree: 'old', commit: 'm1' }),
-      run({ tier: 'fast', tree: 'mine', commit: 'm2' }),
-      run({ tier: 'fast', tree: 'failed', commit: 'm2', failedSteps: ['e2e'] }),
-      run({ tier: 'fast', tree: 'vps', commit: 'm2', machine: 'vps' }),
+      run({ tier: 'fast', tree: 'old', commit: 'm1', mode: 'some' }),
+      run({ tier: 'fast', tree: 'mine', commit: 'm2', mode: 'some' }),
+      run({ tier: 'fast', tree: 'failed', commit: 'm2', mode: 'some', failedSteps: ['e2e'] }),
+      run({ tier: 'fast', tree: 'vps', commit: 'm2', mode: 'none', machine: 'vps' }),
+      run({ tier: 'fast', tree: 'deferred', commit: 'm2', mode: 'all' }), // the whole suite left to the full run: tested no app code
+      run({ tier: 'fast', tree: 'docs', commit: 'm2', mode: 'docs' }),
       run({ tier: 'full', tree: 'full', commit: 'm2' }),
     ];
     expect(lastPassedTree(runs, 'mac', 'm2')).toBe('mine');

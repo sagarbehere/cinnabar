@@ -67,4 +67,9 @@ const config = tseslint.config(
   })),
 );
 
+const rulesOf = (blocks) => new Set(blocks.flatMap((c) => Object.keys(c.rules ?? {})));
+const untyped = rulesOf(config.filter((c) => !typeAware(c)));
+/** The rules only the type-aware blocks hold: what verify:fast's pass leaves to the full run (ADR 122; `FULL_RUN_ONLY` reads it). */
+export const TYPE_AWARE_ONLY = [...rulesOf(config.filter(typeAware))].filter((r) => !untyped.has(r)).sort();
+
 export default fast ? config.filter((c) => !typeAware(c)) : config;

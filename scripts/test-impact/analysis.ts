@@ -179,10 +179,13 @@ export const passedOn = (runs: readonly RunRecord[], tree: string): boolean =>
 
 /**
  * [ADR 122] The tree of this machine's newest passed verify:fast that chose from the same map's commit,
- * or null: what it tested needn't be chosen again while those files keep that content.
+ * or null: what it tested needn't be chosen again while those files keep that content. Only a run that
+ * ran its own choice counts (`some`, or `none` when nothing needed an end-to-end test): one that left
+ * the whole suite to the full run (`all`, ADR 121), or ran the docs checks alone, tested no app code
+ * (review F1 of 448b139).
  */
 export function lastPassedTree(runs: readonly RunRecord[], machine: string, base: string): string | null {
-  const passed = runs.filter((r) => r.tier === 'fast' && r.machine === machine && r.commit === base && r.failedSteps.length === 0);
+  const passed = runs.filter((r) => r.tier === 'fast' && r.machine === machine && r.commit === base && r.failedSteps.length === 0 && (r.mode === 'some' || r.mode === 'none'));
   return passed.length ? (passed[passed.length - 1] as RunRecord).tree : null;
 }
 

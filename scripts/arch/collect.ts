@@ -16,9 +16,13 @@ import type { SourceFile } from '../spec-check/lib';
 import { e2eOnlyIds, filesAtHead, leftE2eOnly, type LeftE2eOnly, type SpecTree } from './e2e-only';
 import { scanFile, suppressions, type Hit } from './scan';
 import { SIGNATURES } from './signatures';
+import { TYPE_AWARE_ONLY } from '../../eslint.arch.config.js';
 
-/** Rules only the full run checks (ADR 122): verify:fast sets `ARCH_FAST=1`, and eslint.arch.config.js leaves them out. */
-export const FULL_RUN_ONLY = ['eslint/@typescript-eslint/no-floating-promises'];
+/**
+ * Rules only the full run checks (ADR 122): verify:fast sets `ARCH_FAST=1`, and eslint.arch.config.js
+ * leaves out its type-aware blocks; derived from them, so the two can't disagree (review F2 of 448b139).
+ */
+export const FULL_RUN_ONLY = TYPE_AWARE_ONLY.map((rule) => `eslint/${rule}`);
 
 export interface Collected {
   counts: Counts;

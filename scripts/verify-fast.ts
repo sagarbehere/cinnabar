@@ -30,7 +30,8 @@ const steps = fastSteps(choice);
 const mapNote = input.map ? `map ${input.map.commit.slice(0, 7)}, ${input.mapAge ?? '?'} commits old` : 'no map';
 console.log(`verify:fast: ${choice.mode === 'some' ? `${choice.chosen} of ${choice.total} end-to-end tests` : choice.mode} (${mapNote})`);
 for (const r of [...choice.reasons, ...(steps.deferred ? [steps.deferred] : [])]) console.log(`  · ${r}`);
-if (input.passed?.leftOut) console.log(`  · ${input.passed.leftOut} changed file(s) left out: their content passed at ${input.passed.tree.slice(0, 7)} (ADR 122)`);
+if (input.passed?.leftOut) console.log(`  · ${input.passed.leftOut} changed file(s) left out: their content passed its own choice at ${input.passed.tree.slice(0, 7)} (ADR 122)`);
+if (input.passedMissing) console.log(`  · the last pass's tree ${input.passedMissing.slice(0, 7)} is gone from git: choosing from the whole diff (ADR 122)`);
 
 const run = (label: string, cmd: string, args: string[], env: NodeJS.ProcessEnv = {}) => {
   console.log(`\nverify:fast: ${label}`);

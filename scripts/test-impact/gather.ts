@@ -70,7 +70,20 @@ export function workingTree(repo: string): string {
   }
 }
 
-export function gather(repo: string): ChooseInput & { base: string; tree: string; passed: { tree: string; leftOut: number } | null } {
+/**
+ * [ADR 122] The changes still to choose for: files with the content an earlier pass tested (against the
+ * same map) aren't chosen for again. A passed tree git no longer holds (pruned) leaves the whole diff,
+ * and the run says so (review F4 of 448b139).
+ */
+function sinceLastPass(repo: string, from: string, tree: string, sinceMap: FileChange[]) {
+  const passedTree = lastPassedTree(readRuns(), hostname(), from);
+  const known = passedTree !== null && git(['cat-file', '-e', passedTree], { cwd: repo, allowFail: true }) !== null;
+  if (!known) return { changes: sinceMap, passed: null, passedMissing: passedTree };
+  const changes = notYetPassed(sinceMap, new Set(changedPaths(passedTree, tree, repo).map((c) => c.path)));
+  return { changes, passed: { tree: passedTree, leftOut: sinceMap.length - changes.length }, passedMissing: null };
+}
+
+export function gather(repo: string): ChooseInput & { base: string; tree: string; passed: { tree: string; leftOut: number } | null; passedMissing: string | null } {
   const map = readMap();
   const head = git(['rev-parse', 'HEAD'], { cwd: repo });
   const base = map?.commit ?? head;
@@ -82,10 +95,7 @@ export function gather(repo: string): ChooseInput & { base: string; tree: string
   // still needs the changes to tell a docs-only change.)
   const from = mapAge === null ? head : base;
   const sinceMap = parseDiff(git(['diff', '-U0', '-M', '--no-color', from, tree], { cwd: repo, raw: true }));
-  // ADR 122: files with the content an earlier pass tested (against the same map) aren't chosen for again.
-  const passedTree = lastPassedTree(readRuns(), hostname(), from);
-  const known = passedTree !== null && git(['cat-file', '-e', passedTree], { cwd: repo, allowFail: true }) !== null;
-  const changes = known ? notYetPassed(sinceMap, new Set(changedPaths(passedTree, tree, repo).map((c) => c.path))) : sinceMap;
+  const { changes, passed, passedMissing } = sinceLastPass(repo, from, tree, sinceMap);
   // The old text of code files: a .vue file's blocks, and the syntax tree around a change (ADR 048).
   for (const c of changes) {
     const old = c.oldPath ?? c.path;
@@ -93,8 +103,7 @@ export function gather(repo: string): ChooseInput & { base: string; tree: string
     if (c.status !== 'deleted' && /\.(ts|js)$/.test(c.path)) c.newText = readFileSync(join(repo, c.path), 'utf8');
   }
   const { testSources, nodeLoads } = testFiles(repo);
-  const passed = known ? { tree: passedTree, leftOut: sinceMap.length - changes.length } : null;
-  return { map, mapAge, changes, testSources, nodeLoads, base: from, tree, passed };
+  return { map, mapAge, changes, testSources, nodeLoads, base: from, tree, passed, passedMissing };
 }
 
 /** `@cinnabar/<pkg>[/sub]` → its file, from each workspace package's `exports` (what Node resolves). */

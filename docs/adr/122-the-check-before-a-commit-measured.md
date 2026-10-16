@@ -42,7 +42,7 @@ So since 2026-10-14 **the floor is about 125 s**: the checks and the unit tests,
    - the baseline counts per rule and file; a run without the rule leaves that rule's counts as they are (never reads as 0, never lowers the baseline);
    - a floating promise is then found by the batch's full run, 2–4 units later instead of before the commit, and bisected by commit as ADR 121 decision 2 says. The review checklist (item 5, swallowed errors) still asks for it in every unit.
    - Not chosen: linting with types only the changed files and the files that import them (measured: 3 s for four files across three projects). It would keep the check before the commit, but needs the importers' closure and merging per-file counts with the last full run's, more tooling of the kind ADR 121 counted. Worth it only if the full run starts finding floating promises often.
-4. **verify:fast doesn't repeat what it already passed.** After a pass it records the tree it passed on. The next run leaves out of its choice every file whose content is the same as in that tree, and chooses from the rest exactly as now (a file still changed since the last pass keeps its full diff from the map's commit, so the map's line numbers still apply). A test an earlier unit chose is still chosen when a later change touches what it covers. The snapshots follow the same files. The full run is unchanged.
+4. **verify:fast doesn't repeat what it already passed.** After a pass it records the tree it passed on. The next run leaves out of its choice every file whose content is the same as in the tree of the last pass that ran its own choice (built: a pass that left the whole suite to the full run, or ran the docs checks alone, tested no app code, so it doesn't count; review F1 of 448b139), and chooses from the rest exactly as now (a file still changed since the last pass keeps its full diff from the map's commit, so the map's line numbers still apply). A test an earlier unit chose is still chosen when a later change touches what it covers. The snapshots follow the same files. A spec change chooses tests by their spec IDs only alongside app code (ADR 048 decision 8), so a spec edited after its code passed chooses none, as a spec edited alone does today. The full run is unchanged.
 
 ## Expected effect (to measure after the build)
 
@@ -52,7 +52,7 @@ So since 2026-10-14 **the floor is about 125 s**: the checks and the unit tests,
 
 ## Where this lives
 
-- Decision 1: `scripts/test-impact/paths.ts` (`FAST_BUDGET_SECONDS` removed), `scripts/verify-fast.ts`, `scripts/test-impact/report.ts` (the per-kind medians and trend); CLAUDE.md's Done checklist already asks for the test report's time and trend.
+- Decision 1: `scripts/test-impact/paths.ts` (`FAST_BUDGET_SECONDS` removed), `scripts/verify-fast.ts`, `scripts/test-report.ts` (the per-kind medians and trend, from `fastTrends` in `scripts/test-impact/analysis.ts`); CLAUDE.md's Done checklist already asks for the test report's time and trend.
 - Decision 2: `lefthook.yml` (`arch-check` step) and `scripts/commit-gate.ts`.
 - Decision 3: `eslint.arch.config.js` (the type-aware blocks behind one switch), `scripts/arch/collect.ts` and `scripts/arch/check.ts` (a rule not run keeps its counts), `scripts/verify-fast.ts` (asks for the fast pass), `scripts/verify-commit.ts` (the full pass); `docs/architecture.md` §6.
 - Decision 4: `scripts/test-impact/gather.ts` (the last passed tree, from the run log), `scripts/test-impact/choose.ts` (the filter), with tests in `choose.test.ts`.
