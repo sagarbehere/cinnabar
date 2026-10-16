@@ -1,0 +1,62 @@
+import { writtenElsewhere } from '@cinnabar/core/testing';
+import { describe, expect, it } from 'vitest';
+import { createTestStore } from './testing';
+
+/** Settings → Properties open on a store with Area and Zone, Zone selected. */
+async function onZone() {
+  const t = await createTestStore();
+  await t.store.run('property.create', { key: 'area', name: 'Area', type: 'text' });
+  await t.store.run('property.create', { key: 'zone', name: 'Zone', type: 'text' });
+  await t.store.openSettings('properties');
+  await t.store.settingsActions.select('zone');
+  await t.store.idle();
+  return t;
+}
+
+describe('Settings → Properties (R-122, ADR 112)', () => {
+  it('[PROP-03] the selection is the property’s id: a rename keeps it', async () => {
+    const { store, faults } = await onZone();
+    expect(store.selectedPropertyKey.value).toBe('zone');
+    await store.settingsActions.rename('zone', 'region');
+    await store.idle();
+    expect(store.selectedPropertyKey.value).toBe('region');
+    expect(faults).toEqual([]);
+  });
+
+  it('[UI-74] [PROP-03] a property deleted on another device gives way to the one that took its place', async () => {
+    const { store, core, faults } = await onZone();
+    const zone = store.state.settings.selectedProperty!;
+    await writtenElsewhere(core, 'property_def', zone, { isDeleted: 1 });
+    await store.idle();
+    expect(store.selectedPropertyKey.value).toBe('area');
+    expect(store.state.settings.usage).toMatchObject({ tasks: 0 });
+    expect(faults).toEqual([]);
+  });
+
+  it('[PROP-09] [PROP-11] a type-change question goes once the type has changed', async () => {
+    const { store, core, faults } = await onZone();
+    await core.task({ title: 'Survey the north', props: { zone: '3' } });
+    await store.idle();
+    await store.settingsActions.previewType('zone', 'number');
+    expect(store.state.settings.preview).not.toBeNull();
+    await store.settingsActions.changeType('zone', 'number', true);
+    await store.idle();
+    expect(store.state.settings.preview).toBeNull(); // the refresh asks again; the type is number now, so nothing is left to ask
+    expect(faults).toEqual([]);
+  });
+
+  it('[PROP-24] New property twice makes two properties with two keys, each selected in turn', async () => {
+    const { store, faults } = await createTestStore();
+    await store.openSettings('properties');
+    await store.settingsActions.create();
+    await store.idle();
+    const first = store.selectedPropertyKey.value;
+    await store.settingsActions.create();
+    await store.idle();
+    const second = store.selectedPropertyKey.value;
+    expect(first).not.toBeNull();
+    expect(second).not.toBe(first);
+    expect(store.editableProperties.value.map((p) => p.key)).toEqual(expect.arrayContaining([first, second]));
+    expect(faults).toEqual([]);
+  });
+});

@@ -877,7 +877,7 @@ The 2026-10-01 report's 50 findings were checked against the code at 24b0de5: 32
 - **Tests:** the lint rule at zero; the git-failure case in `scripts/lib/git.test.ts`.
 
 #### R-122 Settings → Properties' state module has no unit tests (R-30's rest)
-- **Status:** open
+- **Status:** done, 2026-10-16: `apps/app/src/state/property-settings.test.ts` on `createTestStore`: [PROP-03] a rename keeps the selection (it is the id); [UI-74] a property deleted on another device gives way to the one that took its place; [PROP-09]/[PROP-11] the type-change question goes once the type has changed; [PROP-24] New property twice makes two keys. No code change: all passed.
 - **Severity:** minor.
 - **Before Phase 4:** no.
 - **Evidence:** `apps/app/src/state/property-settings.ts` has no test file; review F2 of `0ec9ba0` deferred two of its branches to R-30 (a property deleted elsewhere gives way to the first, `:51-53`, `:62-64`; the type-change question goes once the type changes, `:67-68`), both tested end to end only. `apps/app/src/state/settings.test.ts` covers the arrow keys.
