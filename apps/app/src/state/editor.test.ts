@@ -104,5 +104,22 @@ describe('the view editor (ADR 112)', () => {
     expect(store.state.views.find((v) => v.id === id)).toMatchObject({ name: 'Renamed elsewhere', hierarchy_mode: 'flat' });
     expect(faults).toEqual([]);
   });
+
+  it('[UI-57] [UI-67] a right-click on a sidebar view with unsaved changes in the editor asks first and keeps the editor; in Settings it closes Settings (Q50, ADR 127)', async () => {
+    const { store, faults } = await createTestStore();
+    await store.run('view.jump.1');
+    const [first, second] = store.state.views;
+    await store.openViewEditor(first!.id);
+    store.state.editor!.session.setHierarchy('flat'); // a change not saved
+    await store.onViewContext(second!.id);
+    expect(store.state.screen).toBe('editor');
+    expect(store.state.editor?.leaving).toBeTruthy(); // the question, as for a click
+    store.closeScreen();
+    await store.openSettings('general');
+    await store.onViewContext(second!.id);
+    await store.idle();
+    expect([store.state.screen, store.state.viewId]).toEqual(['list', second!.id]);
+    expect(faults).toEqual([]);
+  });
 });
 

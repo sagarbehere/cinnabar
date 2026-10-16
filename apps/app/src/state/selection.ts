@@ -5,7 +5,6 @@ import type { LocalState } from '@cinnabar/storage/adapter';
 import { extendRange, moveCursor, taskOfKey } from '@cinnabar/ui/logic';
 import { computed, type ComputedRef } from 'vue';
 import type { Runner } from '../runner';
-import { listFirst } from '../screen-keys';
 import type { AppState } from './app-state';
 
 export interface SelectionDeps {
@@ -17,8 +16,6 @@ export interface SelectionDeps {
   loadOutline: () => Promise<void>;
   /** [UI-17] Ends every countdown. */
   stopCountdowns: () => void;
-  /** [CMD-51] Closes the screen in the list's place. */
-  closeScreen: () => void;
 }
 
 export function createSelection(d: SelectionDeps) {
@@ -76,9 +73,11 @@ export function createSelection(d: SelectionDeps) {
   /** [CMD-24] Every task the list shows. */
   const selectAll = () => void (state.selection = [...new Set(navigable.value.map(taskOfKey))]);
 
-  /** Opens a view: in the list's place ([CMD-51]), without the quick filter or a selection. */
+  /**
+   * Opens a view, without the quick filter or a selection. A screen in the list's place is its caller's to close
+   * first (a key or the palette through `listFirst`, the sidebar through `openFromSidebar`; ADR 127, R-80).
+   */
   async function selectView(id: string) {
-    if (listFirst(state.screen, undefined, 'control')) d.closeScreen(); // [CMD-51]
     state.quick = null; // [UI-59] leaving the view clears the quick filter
     state.viewId = id;
     state.selection = [];

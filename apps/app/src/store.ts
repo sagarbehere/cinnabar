@@ -191,7 +191,7 @@ export async function createAppStore(o: AppOptions) {
   // ---------------------------------------------------------------- selection and view (`state/selection.ts`)
 
   const { keyFor, selectNow, openTaskNow, select, openRow, onRowContext, selectTasks, moveSelection, selectAll, selectView, oneTask, rowsOf, detailTask, selectedRows } = createSelection({
-    state, navigable, post, localState: o.localState, loadOutline, stopCountdowns: () => stopCountdowns(), closeScreen,
+    state, navigable, post, localState: o.localState, loadOutline, stopCountdowns: () => stopCountdowns(),
   });
 
   // ---------------------------------------------------------------- the side pane ([UI-51], [CMD-50]; `state/panes.ts`)
@@ -204,9 +204,9 @@ export async function createAppStore(o: AppOptions) {
     state, listRows, view, schema, tagNames, weekStart: weekStartNow, keyFor, setExpanded, enqueue, runNow, on, loadTags: () => loadTags(),
   });
 
-  /** [UI-57] A right-click on a sidebar view opens it; the menu then acts on the open view. */
+  /** [UI-57] A right-click on a sidebar view opens it as a click does ([UI-67] included), and the menu then acts on it (Q50, ADR 127). */
   function onViewContext(id: string) {
-    if (id !== state.viewId) post(() => selectView(id), 'Open the view'); // ADR 053
+    if (id !== state.viewId || state.screen !== 'list') return openFromSidebar(id);
   }
 
   /** [UI-50] [UI-57] [UI-63] The right-click menus (`state/menus.ts`); the sidebar's acts on the open view, nothing selected. */
