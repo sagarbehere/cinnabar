@@ -35,6 +35,15 @@ describe('tags as a set, on two replicas', () => {
     }
   });
 
+  it('[UI-65] a rename on one device while the other takes the old tag off the same task: the task keeps the new name (OQ-22 (a))', async () => {
+    const { mac, phone, tagged } = await twoWithTagged();
+    await sync.concurrently(async () => {
+      await inTx(mac.ctx, async (tx) => void (await renameTag(tx, mac.ctx, { from: 'work', to: 'job' })));
+      await inTx(phone.ctx, (tx) => changeTags(tx, phone.ctx, { ids: [tagged], remove: ['work'] }));
+    });
+    for (const device of [mac, phone]) expect(await tagsOn(device, tagged)).toEqual(['job']);
+  });
+
   it('[UI-65] [DATA-24] a delete on one device while the other adds the tag to another task: the add is kept', async () => {
     const { mac, phone, tagged, other } = await twoWithTagged();
     await sync.concurrently(async () => {
