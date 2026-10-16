@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-16: the audit of the 2026-10-01 review's 50 findings
+
+- **Issue:** every 2026-10-01 finding read "done"; checked against the code, 18 were in part. Most leftovers were already carried by a 2026-10-16 finding, but seven had no carrier (R-119 to R-125), and five of the 17 `review-deferred:` lines that pointed at a finding had never been done: the finding closed without them (R-20's `Tx.update` guard, R-30's tests of `property-settings.ts`, R-32's width token, R-40's `dispose`, a per-row check in `loading.ts`). Checking one leftover (R-06's "known limit") found a live bug: renaming a flagged property keyed `title` rewrites `title` in every view.
+  - **Class:** a promise recorded only in a commit message, where the finding it names never sees it; a "known limit" written into a Status line and nowhere a later reader looks (no spec rule, question or finding), so its consequences were never followed.
+  - **Guidance change:** `docs/reviews/commit-review.md` step 3: a deferral to an open finding also adds a line under that finding in its report. A limit found while closing a finding becomes a spec line, a question or a finding, never only a Status sentence (as the 2026-10-16 review's lesson (1) asked of blind spots). The leftovers are carried; Q65–Q67 asked.
+- **Commit:** this commit.
+
 ## 2026-10-16: R-57, the Builder's second filter writer (ADR 119)
 
 - **Issue:** the Builder wrote filter text and read it back by regex, beside filter's own formatter and grammar, with five bugs (the Inbox couldn't be saved). Building ADR 119: writing `readConditionValue` I added a third copy of the list operators (`validate.ts` and `arbitraries.ts` had one each), seen only when the Builder needed it too; the property test then found two cases the ADR hadn't named (an empty list, and list items with spaces at their ends); and the guard's one-line pattern, run on the old code first, found 2 of the 4 old surgeries.

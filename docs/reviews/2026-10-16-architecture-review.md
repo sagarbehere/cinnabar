@@ -2,7 +2,7 @@
 
 This review follows [prompt.md](prompt.md). It covers the code at 85161fa. The open questions are worked out in [2026-10-16-decisions.md](2026-10-16-decisions.md).
 
-Ids continue the 2026-10-01 review's numbering, so they stay unique across reviews: findings R-56 to R-118, questions Q36 to Q64.
+Ids continue the 2026-10-01 review's numbering, so they stay unique across reviews: findings R-56 to R-118, questions Q36 to Q64; then, from the audit of the 2026-10-01 review (2026-10-16), findings R-119 to R-125 and questions Q65 to Q67.
 
 **How it was done.** Five reviewers worked in parallel, all read-only:
 1. `core`, `filter` and `storage`;
@@ -50,7 +50,7 @@ Line numbers refer to 85161fa.
 
 Severity: **structural** = will spread or block Phase 4; **debt**; **minor**. **★** marks a finding to do, or decide, before Phase 4 starts.
 
-Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★.
+Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★. With the seven findings carried from the audit of the 2026-10-01 review (R-119 to R-125, Category 8, added 2026-10-16): 70 findings, **9 structural, 25 debt, 36 minor**, 16 ★ (R-120).
 
 ---
 
@@ -248,6 +248,9 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★.
 - **Migration:** one small commit.
 - **Spec/ADR:** none.
 - **Tests:** the existing signatures where they fit (`weekday-names` can also catch `WEEKDAY_NAMES.map(`); a unit test for `keyOfFor`.
+- **Carried from the 2026-10-01 audit (2026-10-16):**
+  - R-10: the JSON columns of `tasks_v` are listed twice: `decodeTaskRow` (`packages/core/src/query.ts:127-133`) and filter's `tasksViewColumns(…).json` (`packages/filter/src/fields.ts:193`); `decodeTaskRow` reads filter's set.
+  - R-34: the detail pane's Tags row writes its label, tooltip and placeholder by hand (`packages/ui/src/components/DetailPane.vue:128`, `:136-137`), where the bulk pane reads `paneText('tags')`.
 
 #### R-68 The view editor's draft ↔ view ↔ input mappings and a new view's defaults live in the app, a third copy of the defaults
 - **Status:** open
@@ -336,6 +339,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★.
 - **Migration:** move `canSave`; `saveView` asks it; replace the catch; use the token.
 - **Spec/ADR:** none.
 - **Tests:** `view-editor.test.ts` `[DROP-08]`: `canSave` false with a failing rule; `saveView` refuses it.
+- **Carried from the 2026-10-01 audit (2026-10-16):** R-15: the state module beside it decides when [DROP-08]'s problems are skipped ("already matches and no rules", `apps/app/src/state/editor.ts:65`); the rule moves into core's `dropRuleProblems`, with its test there.
 
 ### Category 3: one canonical way per job
 
@@ -458,6 +462,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★.
 - **Migration:** mechanical, one commit per item.
 - **Spec/ADR:** none; update the owner-map row.
 - **Tests:** the type checker.
+- **Carried from the 2026-10-01 audit (2026-10-16):** review F1 of `4856e18` (deferred to R-30): the schema's presence is asked once per row (`apps/app/src/state/loading.ts:125`, `own: d.schema.value ? ownValues(…) : undefined`); ask it once, outside the loop.
 
 #### R-87 Core accretion: unreachable layouts, a borrowed seed helper, and a report listed by hand five times
 - **Status:** open
@@ -681,6 +686,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★.
 - **Migration:** add the helpers; replace spec by spec.
 - **Spec/ADR:** none.
 - **Tests:** a signature for landmark roles and `.entry-input` in specs, allowed in `tests/e2e/support/**`.
+- **Carried from the 2026-10-01 audit (2026-10-16):** R-41: a spec writes the app's URL by hand (`tests/e2e/today.spec.ts:17`, `'/?seed=fixture'`, without `today=` on purpose); a named URL in `tests/e2e/support/fixtures.ts` beside `APP`.
 
 #### R-107 The dev hooks' shapes are re-declared by cast in every helper, and one spec asserts store state
 - **Status:** open
@@ -833,6 +839,81 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★.
 - **Migration:** extract → both entry points call it → one options type with platform extensions.
 - **Spec/ADR:** none.
 - **Tests:** the contract suite opens the Node path; the app's E2E covers web.
+- **Carried from the 2026-10-01 audit (2026-10-16):** R-40 step 4 (review F4 of `b5c785c`): `openEvoluNode` returns no way to close its Evolu instance; the harness's `close` (`tests/sync/harness.ts`) closes only the relay, and the contract suite (`packages/storage/src/contract.test.ts`) and `openTestCore` never close what they open. `openEvolu` returns a `dispose`, and every opener in the tests calls it.
+
+### Category 8: carried from the audit of the 2026-10-01 review (2026-10-16)
+
+The 2026-10-01 report's 50 findings were checked against the code at 24b0de5: 32 done, 18 in part. What is left is carried by a finding here (ADR 065 counts only this report): most by findings above (a line "Carried from the 2026-10-01 audit" under R-67, R-76, R-86, R-106, R-118; the rest already named), and these seven.
+
+#### R-119 Built-in field lists still written by hand (R-01's rest)
+- **Status:** open
+- **Severity:** debt (ADR 035 adds date fields; each list must be found and changed).
+- **Before Phase 4:** no.
+- **Evidence:** quick entry's `BUILTINS` names six built-ins with their kinds as tuples (`packages/core/src/quick-entry.ts:23-26`); the editor's `NOT_FILTERED` and `SORTED` (`packages/ui/src/logic/editor.ts:24-25`); `ruleFields` leaves out `parent_id` and `do_time` by name (`packages/core/src/drop-rules.ts:32`); `TASK_FIELDS` (`packages/core/src/tasks.ts:16`), kept "for R-20", which closed without it. The signature `builtin-field-list` doesn't see a list of tuples.
+- **Canonical:** `BUILTIN_FIELDS` (`packages/filter/src/fields.ts`) carries what each list asks (filterable, sortable, rule-settable, quick entry's kind and words, patchable), and each list is derived from it (R-01's Canonical, ADR 068).
+- **Migration:** one attribute per list → derive each → widen the signature to the tuple form, run first on the old code.
+- **Spec/ADR:** none (ADR 068's catalogue).
+- **Tests:** the derived lists pinned in `fields.test.ts`; the signature's catch and let-through cases in `scripts/arch/arch.test.ts`.
+
+#### R-120 `Tx.update` writes to a row that doesn't exist, and storage makes a partial row (R-20's deferred guard)
+- **Status:** open
+- **Severity:** structural (Phase 4's agent passes ids from outside).
+- **Before Phase 4:** yes, decided.
+- **Evidence:** review F2 of `b5c785c` deferred "`Tx.update` refuses a missing row" to R-20, which closed without it. `Tx.update` (`packages/core/src/tx.ts:79-82`) records `existed: false` and writes anyway; on both adapters an update of a missing row creates a row with only those columns (ADR 049 decision 2; `contract.test.ts`). Today core's writes read their row first (`liveTask` throws "That task doesn't exist."), so none is known to reach it; 28 `tx.update(` calls in core's product code would each have to keep doing so.
+- **Canonical:** to decide (Q66): `Tx.update` refuses a row it can't read (a `CoreError`), and a write that may create uses `upsert`; or the operations stay the only check.
+- **Migration:** if refused: the guard in `Tx.update`, then every caller that relies on creating (if any) moves to `upsert`.
+- **Spec/ADR:** a line in ADR 084 (`Tx`'s rules), if the guard is chosen.
+- **Tests:** `tx.test.ts`: an update of an id never written throws and writes nothing.
+
+#### R-121 Eleven floating promises left as baseline debt, and the git-failure test R-24 proposed (R-24's rest)
+- **Status:** open
+- **Severity:** minor (one can drop a rejection).
+- **Before Phase 4:** no.
+- **Evidence:** `scripts/arch/baseline.json`, `no-floating-promises`: `App.vue` 3 (one is `void s.endDrag().then(focusList)`, whose rejection nothing handles), `EntryField.vue` 4 and `QuickFilterBar.vue` 1 (`void nextTick`), `DatePicker.vue` 1, `packages/storage/src/evolu/node.ts` 2. The owner's rule (2026-10-02): existing ones are removed as their code is touched. R-24's proposed test "a spec-check git failure is reported, not read as no change" doesn't exist (`scripts/lib/git.test.ts` tests renames).
+- **Canonical:** to decide (Q67): remove the eleven now, or keep the 2026-10-02 rule.
+- **Migration:** each awaited, or posted as a job where it is one; ratchet the baseline to zero.
+- **Spec/ADR:** none.
+- **Tests:** the lint rule at zero; the git-failure case in `scripts/lib/git.test.ts`.
+
+#### R-122 Settings → Properties' state module has no unit tests (R-30's rest)
+- **Status:** open
+- **Severity:** minor.
+- **Before Phase 4:** no.
+- **Evidence:** `apps/app/src/state/property-settings.ts` has no test file; review F2 of `0ec9ba0` deferred two of its branches to R-30 (a property deleted elsewhere gives way to the first, `:51-53`, `:62-64`; the type-change question goes once the type changes, `:67-68`), both tested end to end only. `apps/app/src/state/settings.test.ts` covers the arrow keys.
+- **Canonical:** `apps/app/src/state/property-settings.test.ts` on `createTestStore`, as the other state modules.
+- **Migration:** the tests; no code change unless one fails.
+- **Spec/ADR:** none.
+- **Tests:** [PROP-03] the selection by id; [PROP-11] the question goes with the type change; `create` twice gives two keys (with R-78's).
+
+#### R-123 Colours are checked twice, and a length is written in a component (R-32's rest)
+- **Status:** open
+- **Severity:** minor.
+- **Before Phase 4:** no.
+- **Evidence:** `packages/ui/src/logic/design.test.ts:55-70` scans `.vue` and `.css` by regex for colours, which stylelint already refuses there (R-32's Canonical: stylelint the one checker, the scan for `.ts` and templates). `.qe-list { max-width: 320px }` (`packages/ui/src/components/EntryField.vue:473`) is a size outside `tokens.css` (CLAUDE.md), and `list-placement.test.ts:56` reads it by regex over the CSS; review F1 of `803aa0a` deferred the token to R-32 (`e62c6c6`), and ADR 111 added none. stylelint's token rule doesn't cover widths.
+- **Canonical:** a token for the list's width, read by the test from `tokens.css`; the colour scan limited to what stylelint can't read.
+- **Migration:** the token → the test reads it → narrow the scan, run first on a colour in a `.ts` file.
+- **Spec/ADR:** none.
+- **Tests:** `list-placement.test.ts`; `design.test.ts`.
+
+#### R-124 The guard for repairs outside `maintenance()` lists the repairs by name and misses one (R-51's rest)
+- **Status:** open
+- **Severity:** minor (the guard's own blind spot).
+- **Before Phase 4:** no (do it before Phase 4 adds a repair).
+- **Evidence:** `repair-outside-maintenance` (`scripts/arch/signatures.ts:201`) matches five names; `repairStatuses` (`packages/core/src/repairs/statuses.ts`, ADR 113) isn't among them, so a call outside `maintenance()` passes.
+- **Canonical:** the pattern matches any exported repair (`repair[A-Z]\w*\(`, the module folder `packages/core/src/repairs/**`), so a new repair is guarded from its first line.
+- **Migration:** widen; run on the old code, on a call of `repairStatuses` outside `maintenance()` (caught), and on `repairContext`/`repairToast` (let through).
+- **Spec/ADR:** none (ADR 087).
+- **Tests:** catch and let-through cases in `scripts/arch/arch.test.ts`.
+
+#### R-125 A hidden property keyed like a built-in field can't be told apart from it in a filter (R-06's known limit)
+- **Status:** open
+- **Severity:** minor in reach (only a key that arrived by sync or import, or was made before [DATA-26]), but its rename changes other views' data.
+- **Before Phase 4:** no.
+- **Evidence:** R-06's Status: "a flagged key equal to a built-in field's name (`title`) can't be told apart from that field in a stored filter; the view reads the built-in." No spec rule, ADR or question says so, and [PROP-12] says a view naming a key the app reserves needs repair. Worse, found in the audit: renaming such a property, the fix [PROP-22] offers, rewrites every view's references to the old key (`renameKeyInViews`, `packages/core/src/operations/properties.ts:83`): filters, sorts, groupings and drop rules on the built-in `title` become the new key, built-in views included, silently.
+- **Canonical:** to decide (Q65): (a) a key that is a built-in field's name means the built-in in every view, [PROP-22] says so, and renaming the property rewrites no view; or (b) every view naming that built-in needs repair while the property exists, and the rename asks which views meant the property.
+- **Migration:** a spec line, and a test of the choice.
+- **Spec/ADR:** [PROP-22] or [PROP-12].
+- **Tests:** `properties.test.ts` [PROP-22]: renaming a flagged `title` property leaves a view sorted and filtered by `title` as it was (for (a)).
 
 ---
 
@@ -870,6 +951,12 @@ All are answered (the owner, 2026-10-16, in conversation): each is worked out in
 63. **The perf budget off Apple Silicon.** Print the numbers, or correct the comment?
 64. **`docs:check` and back-links (R-89).** Should it refuse a missing ADR back-link and a dead path in the owner map?
 
+Open, from the audit of the 2026-10-01 review (asked 2026-10-16):
+
+65. **A hidden property keyed like a built-in (R-125).** While a flagged property is keyed `title`, does `title` in a view mean the built-in (and renaming the property rewrites no view), or does every view naming `title` need repair until it is renamed?
+66. **An update of a row that doesn't exist (R-120).** Should `Tx.update` refuse it, or is the operations' read first the only check?
+67. **The eleven floating promises (R-121).** Remove them now, or keep the 2026-10-02 rule (removed as their code is touched)?
+
 ---
 
 ## 4. Suggested order of work
@@ -892,7 +979,7 @@ Findings marked **★** should be done, or decided, before Phase 4 starts.
 **Step 2: test foundations for Phase 4.**
 - ★ **R-102** one owner for "written elsewhere", then **R-103** cores and clocks, **R-104** (Q60), **R-105**.
 - ★ **R-109** the missing two-replica tests, on R-102's helper.
-- **R-99** (Q58), **R-97** (Q61), **R-100** (Q59, after R-102 and R-103), **R-101**, **R-90**, **R-92**, **R-91**.
+- **R-99** (Q58), **R-97** (Q61), **R-100** (Q59, after R-102 and R-103), **R-101**, **R-90**, **R-92**, **R-91**, **R-122**, **R-124**.
 
 **Step 3: sync correctness in core and the app.**
 - ★ **R-111** checked setting readers (Q42), before R-115 adds a setting.
@@ -903,6 +990,7 @@ Findings marked **★** should be done, or decided, before Phase 4 starts.
 - ★ **R-79** steps 2–3: one `useDraft`.
 - ★ **R-118** one `openEvolu`, before the sync setup.
 - **R-116** order keys (Q44), **R-72** sort reader (Q45).
+- ★ **R-120** `Tx.update` on a missing row (Q66), before the agent's write tools.
 
 **Step 4: the agent's spec (spec-first for Phase 4).**
 - ★ **R-115** home time zone (Q39), after R-111.
@@ -912,11 +1000,11 @@ Findings marked **★** should be done, or decided, before Phase 4 starts.
 **Step 5: core consolidation.**
 - **R-58** table catalogue, then **R-85** `Tx` signs (Q46, uses R-58's list) and **R-84** lifecycle writes.
 - **R-95** drop that completes (Q43) with **R-56** (both rewrite `applyChangesTx`); **R-71**'s identifier goes with R-56.
-- **R-73** inheritance on moves; **R-59** `__from`; **R-60**; **R-94**; **R-87**.
+- **R-73** inheritance on moves; **R-59** `__from`; **R-60**; **R-94**; **R-87**; **R-119** (built-in lists), **R-125** (Q65).
 
 **Step 6: UI consolidation.**
 - **R-64** shared looks (Q55), **R-65** (Q54), **R-83** (Q56), **R-66** (Q47), **R-62** (Q52), **R-63**, **R-67**, **R-81** (Q53), **R-82**, **R-76**, **R-69**, **R-74**, **R-75**, **R-86**, **R-88**.
-- **R-106**, **R-107**, **R-108**.
+- **R-106**, **R-107**, **R-108**, **R-123**, **R-121** (Q67).
 
 **Any time:** **R-89** docs drift as one commit (★ for its ADR 084 and [FILT-12] items, which Phase 4 reads first).
 
@@ -939,6 +1027,7 @@ Findings marked **★** should be done, or decided, before Phase 4 starts.
 | R-103, R-109 | R-102 |
 | R-100 | Q59, R-102, R-103 |
 | R-104 | Q60 |
+| R-120, R-121, R-125 | Q66, Q67, Q65 |
 | R-99 | Q58 |
 | R-97 | Q61 |
 | R-71 (identifier) | R-56 |

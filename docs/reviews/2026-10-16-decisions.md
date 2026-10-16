@@ -51,6 +51,9 @@ Line numbers refer to 85161fa, where the review was made. Question ids continue 
 | Q62 | A failure only Evolu or perf can find | count it as an escape of its own kind; Evolu in `verify:fast` if it fits the budget (the recommendation, chosen) | none (reviewer 4's question) |
 | Q63 | The perf budget off Apple Silicon | (b) correct the comment (the owner; recommended was to print the numbers) | R-89 |
 | Q64 | `docs:check` and back-links | yes, back-links and owner-map paths (the recommendation, chosen) | R-89 |
+| Q65 | A hidden property keyed like a built-in | open (asked 2026-10-16) | R-125 |
+| Q66 | An update of a row that doesn't exist | open (asked 2026-10-16) | R-120 |
+| Q67 | The eleven floating promises | open (asked 2026-10-16) | R-121 |
 
 ## ADRs to write
 
@@ -993,3 +996,37 @@ The other two names ("Link" or "URL"; "Select, ordered" or "Select") are part of
 
 **What it changes.**
 - **Spec:** none. **ADR:** a new guard rail is the owner's yes (ADR 046 decision 8). **Findings:** R-89. **Tests:** unit tests of both checks.
+
+---
+
+## From the audit of the 2026-10-01 review (2026-10-16)
+
+### Q65. While a flagged property is keyed like a built-in field, what does that name mean in a view? (R-125)
+
+**Today.** A property whose key breaks [DATA-26] (say `title`, arrived by sync) is left out of `tasks_v`; a view naming `title` reads the built-in, which no rule says, and [PROP-12] says such a view needs repair. Renaming the property ([PROP-22]'s fix) rewrites `title` in every view to the new key (`renameKeyInViews`), built-in views included.
+
+1. **(a) The built-in.** `title` in a view always means the built-in; [PROP-22] says so; renaming a property whose key is a built-in's name rewrites no view.
+   - Pro: views keep working; the rename can't damage them. Con: a view that really meant the property (made on an old version) silently shows the built-in.
+2. **(b) Needs repair.** Every view naming `title` is flagged while the property exists; the rename asks which of them meant the property.
+   - Pro: nothing is guessed. Con: many views flagged for a rare property; a new question in the rename.
+
+**Recommendation.** (a): the key could only have been valid before [DATA-26] or on a device that broke the rule, and (b)'s question can't be answered well without knowing the view's history.
+
+### Q66. Should `Tx.update` refuse a row that doesn't exist? (R-120)
+
+**Today.** It writes anyway, and storage creates a partial row (only the given columns). Core's writes read their row first today, so none is known to reach it; Phase 4's agent passes ids from outside.
+
+1. **(a) Refuse.** `Tx.update` throws a `CoreError` when the row can't be read; a write that may create uses `upsert`.
+   - Pro: a wrong id can never make a junk row, whatever the caller forgot. Con: a guard for a case no caller reaches today (CLAUDE.md: no defensive checks for things that can't happen); one read is already made (`capture`), so it costs nothing.
+2. **(b) The operations stay the only check.**
+   - Pro: nothing changes. Con: each of 28 call sites must keep reading first.
+
+**Recommendation.** (a): `capture` already reads the row, so the check is free, and Phase 4 makes "can't happen" untrue.
+
+### Q67. Remove the eleven floating promises now? (R-121)
+
+**Today.** The owner's rule (2026-10-02): existing ones are removed as their code is touched. Eleven are left, one (`void s.endDrag().then(focusList)`) able to drop a rejection.
+
+1. **(a) Now**, one unit; the baseline goes to zero. 2. **(b) Keep the rule**; R-121 then carries only the git-failure test.
+
+**Recommendation.** (a): eleven small lines, and the rule then holds at zero like the tests' rule (ADR 097).
