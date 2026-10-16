@@ -46,6 +46,8 @@ Read this file when a session starts. The reviewer before each push checks that 
 - **Issue:** I sent R-93's `git commit` and the reviewer's start in one message; the commit's `commit-msg` hook refused it (code changed without a spec or ADR change and no `no-spec-change:` line), so the reviewer started on a range with nothing new. I stopped it before it wrote a result and started a fresh one after the commit landed (`e5eefff`).
   - **Class:** two dependent steps sent in parallel; `docs/reviews/commit-review.md` step 2 already says to start the reviewer only after `git log` shows the commit.
   - **Guidance change:** none to the rules: the step is written. The habit: a commit and its reviewer are never in the same message; and a fix that makes code do what the spec already says carries its `no-spec-change:` line from the first try.
+  - **Repeated** the same day (`d7ba911`, ADR 119's follow-up): the commit and the reviewer's start again in one message. The commit landed first and the result's `head` was `d7ba911`, so nothing was wrong, but the habit didn't hold twice. No new guard: `review:record` already refuses a result whose `head` isn't HEAD (ADR 070), so the slip can cost a pass but can't let an unreviewed diff through; checked here by reading the result's `head` before recording.
+  - **And** a full run's time written into `docs/progress.md` before its result was read (8.6 for 8.3 min), caught before the commit: a number in the handoff is copied from the run's own line, never written ahead of it.
 - **Commit:** the next docs commit.
 
 ## 2026-10-16: R-93, a raw status compared in code
