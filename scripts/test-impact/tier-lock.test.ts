@@ -152,7 +152,7 @@ describe('the agent’s hook asks for the running full run (ADR 114)', () => {
 describe('npm scripts that start a test or check tool wait for a full run (ADR 085, Q61, R-97)', () => {
   const scripts = (JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as { scripts: Record<string, string> }).scripts;
   /** Scripts that wait inside their own code (`waitForFullRun`). */
-  const WAITS_INSIDE = new Set(['verify:fast', 'arch:check', 'arch:ratchet']);
+  const WAITS_INSIDE = new Set(['verify:fast', 'arch:check', 'arch:ratchet', 'arch:spec']);
   /** Scripts that start a tool and still don't wait, each with its reason. */
   const EXEMPT: Record<string, string> = {
     'spec:check': 'Q61: reads the spec and test names; light, and the commit hook runs it',

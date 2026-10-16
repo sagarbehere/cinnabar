@@ -43,6 +43,7 @@
     "visual": "tsx scripts/wait-for-full-run.ts visual && tsx scripts/visual.ts",
     "arch:check": "tsx scripts/arch/check.ts",
     "arch:ratchet": "tsx scripts/arch/check.ts --ratchet",
+    "arch:spec": "tsx scripts/arch/check.ts --spec-only",
     "review:record": "tsx scripts/review/record.ts"
   },
   "devDependencies": {

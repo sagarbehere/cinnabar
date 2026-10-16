@@ -36,7 +36,7 @@ The decisions on the review (Q23, Q35) also changed two parts of ADR 042: what a
 **Docs-only changes (Q23; amends ADR 042 decisions 2 and 3).**
 
 7. **A change only under `docs/`** never runs end-to-end tests or snapshots, in either tier.
-   - **Fast tier:** `docs:check` and `spec:check`, plus the unit tests (`npm test`) when anything under `docs/spec/` changed. (`tests/integration/docs-examples.test.ts` reads `docs/spec/filters.md`.)
+   - **Fast tier:** `docs:check` and `spec:check`, plus the unit tests (`npm test`) when anything under `docs/spec/` changed. (`tests/integration/docs-examples.test.ts` reads `docs/spec/filters.md`.) **Amended (R-101, 2026-10-16):** with `docs/spec/` changed, both tiers also run `npm run arch:spec`, the one structural count a spec file can move (spec IDs only end-to-end tests cover, per file), against the baseline (`docsSteps` in `scripts/test-impact/choose.ts`, `fullRunSteps('unit')`).
    - **Full run**, when everything since a commit whose full run passed is under `docs/`: if `docs/spec/` is in that range, it runs `npm test`, `spec:check` and `docs:check` in its checkout and logs a full record with `mode: 'docs'`. Otherwise it skips, as today.
 8. **Choosing end-to-end tests by spec ID** (the tests named after a changed `[AREA-NN]`) applies only when the change also touches app code. There it is a second route to tests whose code lines the map misses.
 

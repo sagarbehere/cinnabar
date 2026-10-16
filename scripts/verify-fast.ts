@@ -13,7 +13,7 @@ import { hostname, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { stepName } from './test-impact/analysis';
 import { browserNote, browsersFor, checkBrowsers } from './test-impact/browsers';
-import { choose, fastSteps } from './test-impact/choose';
+import { choose, docsSteps, fastSteps } from './test-impact/choose';
 import { gather } from './test-impact/gather';
 import { STRICT_STORIES_ENV, strictStories } from './test-impact/strict-snapshots';
 import { appendRun, resultsFromReport, type TestResult } from './test-impact/runlog';
@@ -41,10 +41,7 @@ const run = (label: string, cmd: string, args: string[], env: NodeJS.ProcessEnv 
 const failedSteps: string[] = [];
 let results: TestResult[] = [];
 if (choice.mode === 'docs') {
-  if (!run('docs check', 'npm', ['run', '-s', 'docs:check'])) failedSteps.push('docs:check');
-  if (!run('spec check', 'npm', ['run', '-s', 'spec:check'])) failedSteps.push('spec:check');
-  // ADR 048, Q23: a unit test reads docs/spec (the executable filter examples).
-  if (choice.unitTests && !run('unit tests (docs/spec changed)', 'npm', ['run', '-s', 'test'])) failedSteps.push('test');
+  for (const step of docsSteps(choice)) if (!run(step, 'npm', ['run', '-s', step])) failedSteps.push(step);
 } else if (!run('checks and unit tests', 'npm', ['run', '-s', 'verify:quick'], { ARCH_FAST: '1' })) failedSteps.push('verify:quick'); // ADR 122: no type-aware lint (the full run's)
 
 // ADR 067: the browsers it is about to use launch first, or nothing below runs and the run says why.

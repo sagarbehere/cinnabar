@@ -149,7 +149,7 @@ export function fullRunPlan(paths: readonly string[]): 'skip' | 'unit' | 'full' 
 /** [ADR 048, ADR 051] The full run's steps for a plan (the performance budget in a step of its own, so nothing runs beside it), whether it records coverage, and how its record is marked. */
 export function fullRunSteps(plan: 'unit' | 'full'): { steps: string[]; recordCoverage: boolean; mode?: 'docs' } {
   return plan === 'unit'
-    ? { steps: ['test', 'spec:check', 'docs:check'], recordCoverage: false, mode: 'docs' }
+    ? { steps: ['test', 'spec:check', 'docs:check', 'arch:spec'], recordCoverage: false, mode: 'docs' } // R-101: the count a spec file moves
     : { steps: ['verify:quick', 'test:perf', 'test:evolu', 'e2e', 'visual'], recordCoverage: true };
 }
 

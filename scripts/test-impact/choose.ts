@@ -344,6 +344,14 @@ export interface FastSteps {
 }
 
 /**
+ * [ADR 048, R-101] What verify:fast runs for a change of only docs: the docs and spec checks; with
+ * docs/spec among them, the unit tests (a test reads the spec's examples, Q23) and the one structural
+ * count a spec file can move (`arch:spec`).
+ */
+export const docsSteps = (choice: Pick<Choice, 'unitTests'>): string[] =>
+  ['docs:check', 'spec:check', ...(choice.unitTests ? ['test', 'arch:spec'] : [])];
+
+/**
  * [ADR 121] verify:fast runs a precise choice; a choice of the whole suite it leaves to the full run,
  * which runs every test in both browsers anyway (77% of verify:fast's runs chose all of it, 2026-10-16).
  */

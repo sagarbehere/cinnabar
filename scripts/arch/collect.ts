@@ -122,9 +122,18 @@ const read = (repo: string, globs: string[]): SourceFile[] =>
 const SPEC_GLOBS = ['docs/spec/*.md'];
 const specTree = (repo: string): SpecTree => ({ spec: read(repo, SPEC_GLOBS), tests: read(repo, TEST_GLOBS) });
 
-/** ADR 046, decision 6: spec IDs whose only tests are end-to-end, counted per spec file. */
+/** ADR 046, decision 6: spec IDs whose only tests are end-to-end, counted per spec file; the count a change to docs/spec alone can move (R-101). */
+export const E2E_ONLY_RULE = 'tests/e2e-only-spec-id';
+
 function e2eOnly(repo: string, counts: Counts): void {
-  for (const id of e2eOnlyIds(specTree(repo))) add(counts, 'tests/e2e-only-spec-id', id.file);
+  for (const id of e2eOnlyIds(specTree(repo))) add(counts, E2E_ONLY_RULE, id.file);
+}
+
+/** [R-101] Only the spec-file count, for a change to docs/spec alone (`npm run arch:spec`). */
+export function collectSpecOnly(repo: string): Collected {
+  const counts: Counts = {};
+  e2eOnly(repo, counts);
+  return { counts, exceptions: [] };
 }
 
 /** ADR 115: the spec IDs e2e-only in HEAD and not in the working tree, with the tests that now cite each. */

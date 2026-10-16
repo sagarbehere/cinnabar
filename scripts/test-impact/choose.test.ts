@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { choose, fastSteps, isTextOnly, notYetPassed, mentions, textsIn, vueBlock, type ChooseInput, type FileChange, type Hunk, type ImpactMap, type MapTest } from './choose';
+import { choose, docsSteps, fastSteps, isTextOnly, notYetPassed, mentions, textsIn, vueBlock, type ChooseInput, type FileChange, type Hunk, type ImpactMap, type MapTest } from './choose';
 
 // ADR 042: the chooser's rules. Spec IDs don't apply (it's tooling); the ADR is the reference.
 
@@ -291,5 +291,12 @@ describe('what an earlier pass already tested (ADR 122)', () => {
     expect(notYetPassed([earlier, later, moved], new Set(['packages/core/src/b.ts']))).toEqual([later]);
     expect(notYetPassed([earlier, later, moved], new Set(['packages/core/src/c.ts']))).toEqual([moved]);
     expect(notYetPassed([earlier], new Set())).toEqual([]); // nothing new since the pass
+  });
+});
+
+describe('a change of only docs (ADR 048, R-101)', () => {
+  it('runs the docs and spec checks; with docs/spec among them, the unit tests and the count a spec file moves', () => {
+    expect(docsSteps(choose(input([change('docs/progress.md', [])])))).toEqual(['docs:check', 'spec:check']);
+    expect(docsSteps(choose(input([change('docs/spec/ui.md', [])])))).toEqual(['docs:check', 'spec:check', 'test', 'arch:spec']);
   });
 });
