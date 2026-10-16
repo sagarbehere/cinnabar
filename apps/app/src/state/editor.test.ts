@@ -1,6 +1,6 @@
+import { draftOf } from '@cinnabar/ui/logic';
 import { propertyIdOf } from '@cinnabar/core/testing';
 import { describe, expect, it } from 'vitest';
-import { draftOf } from './editor';
 import { createTestStore, inboxWith, northView } from './testing';
 
 

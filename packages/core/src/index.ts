@@ -81,6 +81,7 @@ export {
   loadSidebarGroups,
   loadViews,
   matchingIds,
+  NEW_VIEW,
   type View,
   type ViewInput,
   viewNeedsRepair,

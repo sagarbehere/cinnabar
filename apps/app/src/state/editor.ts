@@ -1,11 +1,11 @@
 // The view editor's screen (ADR 112): opening it on a session (ADR 099), the preview and the rule
 // check that follow its draft ([UI-21], [DROP-08]), saving, and leaving it ([UI-67]).
 import {
-  blankTaskRow, chipChoices, displayOutline, dropRuleProblems, dropRuleSamples, groupingOf, newTaskRules, queryTasks, viewChips, viewNeedsRepair,
-  type CoreContext, type Schema, type View, type ViewInput,
+  blankTaskRow, chipChoices, displayOutline, dropRuleProblems, dropRuleSamples, newTaskRules, queryTasks, viewChips, viewNeedsRepair,
+  type CoreContext, type Schema, type View,
 } from '@cinnabar/core';
 import { isIsoDate, type TaskRow } from '@cinnabar/filter';
-import { changeRow, createViewEditor, formatPaneDate, PREVIEW_DEBOUNCE_MS, previewItems, rowChips, type EditorTab, type RuleCheck, type RuleRow, type ViewDraft } from '@cinnabar/ui/logic';
+import { changeRow, createViewEditor, draftAsView, draftOf, toViewInput, formatPaneDate, PREVIEW_DEBOUNCE_MS, previewItems, rowChips, type EditorTab, type RuleCheck, type RuleRow, type ViewDraft } from '@cinnabar/ui/logic';
 import { computed, markRaw, watch, type ShallowRef } from 'vue';
 import type { CommandJob, Runner } from '../runner';
 import { listFirst, type LeaveTo } from '../screen-keys';
@@ -27,24 +27,6 @@ export interface EditorDeps {
 
 type OpenEditor = NonNullable<AppState['editor']>;
 
-/** The editor's draft for a view, or a new view's. */
-export function draftOf(v: View | undefined): ViewDraft {
-  return v
-    ? {
-        name: v.name, filter: v.filter, sort: v.sort, group_by: groupingOf(v), hierarchy_mode: v.hierarchy_mode, chips: v.chips, chip_props: [...v.chip_props],
-        drop_rules: v.drop_rules as ViewDraft['drop_rules'], pinned: v.pinned,
-      }
-    : {
-        name: '', filter: { all: [] }, sort: { kind: 'manual' }, group_by: null, hierarchy_mode: 'context', drop_rules: [], pinned: true, chips: 'default', chip_props: [],
-      };
-}
-
-const asView = (draft: ViewDraft, base: View | undefined): View => ({
-  id: base?.id ?? '(draft)', name: draft.name || 'this view', icon: base?.icon ?? null, color: null, filter: draft.filter, layout: 'list',
-  layout_opts: base?.layout_opts ?? {}, sort: draft.sort, group_by: draft.group_by,
-  hierarchy_mode: draft.hierarchy_mode, chips: draft.chips, chip_props: draft.chip_props, drop_rules: draft.drop_rules, pinned: draft.pinned,
-  sidebar_group_id: base?.sidebar_group_id ?? null, order_key: base?.order_key ?? '', is_builtin: base?.is_builtin ?? false,
-});
 
 /** [DROP-08] [UI-21] The preview and the rule check for the draft as Save would store it. */
 function editorPreview(d: EditorDeps) {
@@ -91,7 +73,7 @@ function editorPreview(d: EditorDeps) {
     const s = d.schema.value;
     if (!ed || !s || !draft) return;
     const base = state.views.find((v) => v.id === ed.viewId);
-    ed.check = ruleCheck(s, asView(draft, base));
+    ed.check = ruleCheck(s, draftAsView(draft, base));
     clearTimeout(previewTimer);
     const run = ++previewRun;
     previewTimer = setTimeout(() => {
@@ -172,11 +154,7 @@ export function createEditor(d: EditorDeps) {
     const ed = state.editor;
     const draft = ed?.session.validDraft.value;
     if (!ed || !draft) return;
-    const base = state.views.find((v) => v.id === ed.viewId);
-    const view: ViewInput = {
-      name: draft.name, filter: draft.filter, sort: draft.sort, group_by: draft.group_by, hierarchy_mode: draft.hierarchy_mode, chips: draft.chips, chip_props: draft.chip_props,
-      drop_rules: draft.drop_rules, layout: 'list', layout_opts: base?.layout_opts ?? {}, pinned: draft.pinned,
-    };
+    const view = toViewInput(draft, state.views.find((v) => v.id === ed.viewId));
     await d.runThen('view.save', ed.viewId ? { id: ed.viewId, view } : { view }, {
       field: (problem) => (ed.error = problem),
       after: async () => {

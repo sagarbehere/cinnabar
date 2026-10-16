@@ -253,7 +253,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★. With the seven f
   - R-34: the detail pane's Tags row writes its label, tooltip and placeholder by hand (`packages/ui/src/components/DetailPane.vue:128`, `:136-137`), where the bulk pane reads `paneText('tags')`.
 
 #### R-68 The view editor's draft ↔ view ↔ input mappings and a new view's defaults live in the app, a third copy of the defaults
-- **Status:** open
+- **Status:** done, 2026-10-16: core's `NEW_VIEW` (`packages/core/src/views.ts`) holds a new view's settings once; the built-in seed (`seedSettings`), the write of a view input (`viewColumns`) and the editor's new draft use it. `draftOf`, `toViewInput` and `draftAsView` moved from the app into `packages/ui/src/logic/view-editor.ts`, beside `validDraft`; `saveView` and the quick filter's "Save as view" call them. Tests in `view-editor.test.ts`: a stored view round-trips through the draft, and a new draft starts from `NEW_VIEW`.
 - **Severity:** debt.
 - **Evidence:** `apps/app/src/state/editor.ts:31-40` `draftOf` (sort manual, `context`, chips `default`, pinned); `:42-47` `asView` builds a fake `View`; `:176-179` `saveView` builds the `ViewInput`. The same defaults in core: `packages/core/src/views.ts:100-110` (`seedSettings`) and `packages/core/src/operations/views.ts:39-50` (`viewColumns`). The owner map names `packages/ui/src/logic/view-editor.ts` as the owner of "what Save stores", but the app assembles it.
 - **Canonical:** core owns a new view's defaults (one `NEW_VIEW` or `viewInputDefaults()`), used by `seedSettings`, `viewColumns` and the new draft. `view-editor.ts` owns draft ↔ input (`draftOf`, `toViewInput`), next to `validDraft`. `asView` becomes core's "view from an input", or the rule checks accept a `ViewInput`.

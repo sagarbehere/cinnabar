@@ -1,9 +1,10 @@
+import { NEW_VIEW, type View } from '@cinnabar/core';
 import { fixtureOptionId } from '@cinnabar/filter/testing';
 import { dayStartIn } from '@cinnabar/core';
 import { formatFilter, type CompileContext } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import type { BuilderCondition } from './builder';
-import { createViewEditor, previewItems, type ViewDraft } from './view-editor';
+import { createViewEditor, draftAsView, draftOf, previewItems, toViewInput, type ViewDraft } from './view-editor';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
 const ctx: CompileContext = {
@@ -153,5 +154,28 @@ describe('[UI-21] the live preview', () => {
     const items = Array.from({ length: 15 }, (_, i) => i);
     expect(previewItems(items)).toEqual(items.slice(0, 12));
     expect(previewItems([1, 2])).toEqual([1, 2]);
+  });
+});
+
+describe('the draft and what Save stores (R-68)', () => {
+  const stored: View = {
+    id: 'v1', name: 'Deep work', icon: 'star', color: null, filter: { field: 'title', op: 'contains', value: 'x' }, layout: 'list', layout_opts: { density: 'compact' },
+    sort: { kind: 'fields', fields: [{ field: 'do_date', dir: 'asc' }] }, group_by: { by: 'field', field: 'do_date' }, hierarchy_mode: 'flat', chips: 'chosen', chip_props: ['priority'],
+    drop_rules: [], pinned: false, sidebar_group_id: 'g1', order_key: 'a0', is_builtin: false,
+  } as View;
+
+  it('[UI-21] a view round-trips: every column the editor shows comes back as it was stored', () => {
+    const input = toViewInput(draftOf(stored), stored);
+    expect(input).toEqual({
+      name: stored.name, filter: stored.filter, sort: stored.sort, group_by: stored.group_by, hierarchy_mode: stored.hierarchy_mode, chips: stored.chips,
+      chip_props: stored.chip_props, drop_rules: stored.drop_rules, layout: 'list', layout_opts: stored.layout_opts, pinned: stored.pinned,
+    });
+    expect(draftAsView(draftOf(stored), stored)).toEqual(stored);
+  });
+
+  it('[UI-21] [PROP-14] a new view’s draft starts from core’s defaults, the ones a write fills in', () => {
+    const { name, ...rest } = toViewInput(draftOf(undefined), undefined);
+    expect(name).toBe('');
+    expect(rest).toEqual({ ...NEW_VIEW });
   });
 });

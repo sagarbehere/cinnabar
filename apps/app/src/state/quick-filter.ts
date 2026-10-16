@@ -2,11 +2,10 @@
 // closing it, "Save as view", and a tag's tasks ([UI-66]).
 import { builtinViewId, quickFilterNote, readQuickFilter, type CoreContext, type Schema, type View } from '@cinnabar/core';
 import { formatFilter, type Filter } from '@cinnabar/filter';
-import type { EditorTab, ViewDraft } from '@cinnabar/ui/logic';
+import { draftOf, type EditorTab, type ViewDraft } from '@cinnabar/ui/logic';
 import type { ComputedRef, ShallowRef } from 'vue';
 import type { Runner } from '../runner';
 import type { AppState } from './app-state';
-import { draftOf } from './editor';
 
 export interface QuickFilterDeps {
   state: AppState;

@@ -12,8 +12,8 @@ Settings → Properties selects a property by its id (§4 rule 5), but every act
 
 1. **Every command that acts on one property definition takes its `id`:** `property.update { id, edit }`, `property.rename { id, newKey, confirmed? }`, `property.changeType { id, type, convert? }`, `property.delete { id }`, `property.setP { id, on }`. So do the reads behind the panel: `propertyUsage(ctx, schema, id)` and `previewTypeChange(ctx, schema, id, type)`. The key-takeover question names the property by id too (`{ id, newKey, text }`).
 2. **Keys stay where a key is what the person types:** filters, quick entry, `task.setProperty`, the agent's `props`. Where a key that names no property is an error, it is resolved through one `propertyByKey(schema, key, { flagged })`, which makes each caller say whether a flagged property ([PROP-22]) counts (`setPropertyTx`, `changeOption`); lookups where a missing key is expected and handled (the view editor, quick entry, row edits, the seed, the pickers) keep their own `find`.
-4. **A guard:** the signature `property-command-by-key` refuses a `key: string` argument in the property commands' files.
 3. **The panel emits ids,** and holds its selection by id, as it already did.
+4. **A guard:** the signature `property-command-by-key` refuses a `key: string` argument in the property commands' files.
 
 ## Where this lives
 

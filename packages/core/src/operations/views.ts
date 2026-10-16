@@ -7,7 +7,7 @@ import { notDeleted, taskIs } from '../lifecycle';
 import { seedKeys } from '../ordering';
 import type { Schema } from '../query';
 import type { Tx } from '../tx';
-import { BUILTIN_VIEWS, builtinViewRow, getView, layoutProblem, nextSidebarGroupOrder, nextViewOrder, seedFilter, seedSettings, viewProblems, type ViewInput } from '../views';
+import { BUILTIN_VIEWS, builtinViewRow, getView, layoutProblem, NEW_VIEW, nextSidebarGroupOrder, nextViewOrder, seedFilter, seedSettings, viewProblems, type ViewInput } from '../views';
 import { builtinViewId } from '../ids';
 
 /**
@@ -39,14 +39,14 @@ function checkView(schema: Schema, v: ViewInput): void {
 const viewColumns = (v: ViewInput) => ({
   name: v.name.trim(),
   filter: JSON.stringify(v.filter),
-  layout: 'list',
-  layout_opts: JSON.stringify(v.layout_opts ?? {}),
-  sort: JSON.stringify(v.sort ?? { kind: 'manual' }),
-  group_by: JSON.stringify(v.group_by ?? null),
-  hierarchy_mode: v.hierarchy_mode ?? 'context',
-  chips: v.chips ?? 'default',
-  chip_props: JSON.stringify(v.chip_props ?? []),
-  drop_rules: JSON.stringify(v.drop_rules ?? []),
+  layout: NEW_VIEW.layout,
+  layout_opts: JSON.stringify(v.layout_opts ?? NEW_VIEW.layout_opts),
+  sort: JSON.stringify(v.sort ?? NEW_VIEW.sort),
+  group_by: JSON.stringify(v.group_by ?? NEW_VIEW.group_by),
+  hierarchy_mode: v.hierarchy_mode ?? NEW_VIEW.hierarchy_mode,
+  chips: v.chips ?? NEW_VIEW.chips,
+  chip_props: JSON.stringify(v.chip_props ?? NEW_VIEW.chip_props),
+  drop_rules: JSON.stringify(v.drop_rules ?? NEW_VIEW.drop_rules),
 });
 
 /**

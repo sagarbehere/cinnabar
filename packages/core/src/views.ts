@@ -96,17 +96,27 @@ export function seedFilter(seed: Pick<Seed, 'key' | 'filter'>): Filter {
   return r.filter;
 }
 
+/**
+ * A new view's settings before the person chooses any ([VIEW-05]–[VIEW-07], [PROP-14]): one copy for the
+ * built-in seed, the write of a view input (`operations/views.ts`) and the view editor's new draft (R-68).
+ */
+export const NEW_VIEW = {
+  filter: { all: [] } as Filter, sort: { kind: 'manual' } as ViewSort, group_by: null as GroupBy, hierarchy_mode: 'context' as const,
+  chips: 'default' as ChipsMode, chip_props: [] as string[], drop_rules: [] as DropRule[], layout: 'list' as Layout,
+  layout_opts: {} as Record<string, unknown>, pinned: true,
+} as const;
+
 /** The seed values for filter, display settings and drop rules ([VIEW-03]). */
 export function seedSettings(seed: Seed): Row {
   return {
     filter: JSON.stringify(seedFilter(seed)),
-    layout: 'list',
-    layout_opts: JSON.stringify({}),
+    layout: NEW_VIEW.layout,
+    layout_opts: JSON.stringify(NEW_VIEW.layout_opts),
     sort: JSON.stringify(seed.sort),
     group_by: JSON.stringify(seed.group_by),
-    hierarchy_mode: 'context',
-    chips: 'default', // [PROP-14] ADR 100
-    chip_props: JSON.stringify([]),
+    hierarchy_mode: NEW_VIEW.hierarchy_mode,
+    chips: NEW_VIEW.chips, // [PROP-14] ADR 100
+    chip_props: JSON.stringify(NEW_VIEW.chip_props),
     drop_rules: JSON.stringify(seed.drop_rules),
   };
 }
