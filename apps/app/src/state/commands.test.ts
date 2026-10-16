@@ -1,9 +1,9 @@
-import { readTask } from '@cinnabar/core/testing';
+import { readTask, writtenElsewhere } from '@cinnabar/core/testing';
 import { describe, expect, it } from 'vitest';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import type { Schema } from '@cinnabar/core';
 import { currentSchema } from './commands';
-import { inboxWith, type TestStore } from './testing';
+import { createTestStore, inboxWith, type TestStore } from './testing';
 
 type Store = TestStore['store'];
 type Options = Parameters<typeof inboxWith>[1];
@@ -161,6 +161,37 @@ describe('the command runner (ADR 112)', () => {
 });
 
 describe('the schema a command reads (R-112)', () => {
+  it('[SYNC-03] a property renamed elsewhere while the job before refreshes: the command queued behind it finds the new key', async () => {
+    // The rename lands at the second query after the first job's write: its catch-up refresh has read the schema by
+    // then, so the copy it keeps predates the rename. Measured: queries 2–10 there fail with the old wiring
+    // (`d.schema.value ?? loadSchema`), and pass now; later ones land inside the second command, after its own read.
+    let rename: (() => Promise<void>) | null = null;
+    let queries = -1;
+    const { store, core, faults } = await createTestStore({
+      answersLater: true,
+      onStorage: async (event) => {
+        if (event === 'wrote' && rename && queries < 0) queries = 0;
+        else if (event === 'query' && rename && queries >= 0 && ++queries === 2) {
+          const r = rename;
+          rename = null;
+          await r();
+        }
+      },
+    });
+    await store.run('property.create', { key: 'zone', name: 'Zone', type: 'text' });
+    await store.idle();
+    const zone = (await core.schema()).properties.find((p) => p.key === 'zone')!.id;
+    rename = () => writtenElsewhere(core, 'property_def', zone, { key: 'region' });
+    const first = store.run('property.create', { key: 'area', name: 'Area', type: 'text' }); // writes, then catches up
+    const named = store.run('property.update', { key: 'region', edit: { name: 'Region' } }); // queued before the rename arrives
+    await first;
+    await named;
+    await store.idle();
+    expect(rename).toBeNull(); // it landed
+    expect((await core.schema()).properties.find((p) => p.id === zone)?.name).toBe('Region');
+    expect(faults).toEqual([]);
+  });
+
   it('[SYNC-03] the last refresh’s copy only while no change has come since it; else loaded again', async () => {
     const cached = { properties: [] } as unknown as Schema;
     const fresh = { properties: [{ key: 'region' }] } as unknown as Schema;

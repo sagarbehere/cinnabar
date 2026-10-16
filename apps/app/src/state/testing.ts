@@ -43,17 +43,28 @@ const failingWhen = (storage: StorageAdapter, failure: QueryFailure): StorageAda
       : Reflect.get(target, name, receiver)),
   });
 
+/** Called before each query the store makes and after each write it makes, so a test can time a change from elsewhere against them (R-112). */
+export type StorageEvents = (event: 'query' | 'wrote') => Promise<void> | void;
+const reporting = (storage: StorageAdapter, on: StorageEvents): StorageAdapter =>
+  new Proxy(storage, {
+    get: (target, name, receiver) => {
+      if (name === 'query') return async (q: Parameters<StorageAdapter['query']>[0]) => (await on('query'), target.query(q));
+      if (name === 'mutate') return async (ops: Parameters<StorageAdapter['mutate']>[0]) => { await target.mutate(ops); await on('wrote'); };
+      return Reflect.get(target, name, receiver);
+    },
+  });
+
 /**
  * Opens the store as the app does, on a new account (its built-in views written, ADR 083); `options`
  * replace the defaults. `answersLater`: the store's queries are answered a turn later (`answeringLater`);
- * `failing`: they fail while its switch is on (`failingWhen`).
+ * `failing`: they fail while its switch is on (`failingWhen`); `onStorage`: told of each query and write (`reporting`).
  */
-export async function createTestStore(options: Partial<AppOptions> & { answersLater?: boolean; failing?: QueryFailure } = {}): Promise<TestStore> {
-  const { answersLater, failing, ...replaced } = options;
+export async function createTestStore(options: Partial<AppOptions> & { answersLater?: boolean; failing?: QueryFailure; onStorage?: StorageEvents } = {}): Promise<TestStore> {
+  const { answersLater, failing, onStorage, ...replaced } = options;
   const core = await openTestCore({ clock: options.clock ?? fixedClock() });
   const faults: StorageFault[] = [];
   const store = await createAppStore({
-    storage: [answersLater ? answeringLater : null, failing ? (s: StorageAdapter) => failingWhen(s, failing) : null].reduce((s, wrap) => (wrap ? wrap(s) : s), core.storage), localState: createMemoryLocalState(), clock: core.ctx.clock, device: core.ctx.device, platform: 'mac',
+    storage: [answersLater ? answeringLater : null, failing ? (s: StorageAdapter) => failingWhen(s, failing) : null, onStorage ? (s: StorageAdapter) => reporting(s, onStorage) : null].reduce((s, wrap) => (wrap ? wrap(s) : s), core.storage), localState: createMemoryLocalState(), clock: core.ctx.clock, device: core.ctx.device, platform: 'mac',
     theme: memoryTheme(), newAccount: true, onFault: (fault) => void faults.push(fault), textFocused: () => false, watchDay: () => undefined,
     ...replaced,
   });
