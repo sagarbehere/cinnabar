@@ -6,6 +6,10 @@
  */
 const pkg = (name) => `^packages/${name}/`;
 
+// Test code is one list (`TEST_CODE`, scripts/lib/paths.ts, ADR 123).
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- a CommonJS config can read the list only by require (renaming it would rewrite the ADRs that name it)
+const { TEST_CODE_PATTERN } = require('./scripts/lib/paths.ts');
+
 module.exports = {
   forbidden: [
     {
@@ -19,7 +23,7 @@ module.exports = {
       name: 'core-allowed-deps',
       comment: 'core may depend only on filter and the storage adapter interface (tests, testing.ts and the seed may use a concrete adapter; ADR 050).',
       severity: 'error',
-      from: { path: pkg('core'), pathNot: '(\\.test\\.ts|/testing\\.ts|/seed/[^/]+\\.ts)$' },
+      from: { path: pkg('core'), pathNot: `${TEST_CODE_PATTERN}|/seed/[^/]+\\.ts$` },
       to: { path: '^packages/(?!core/|filter/|storage/src/adapter\\.ts$)' },
     },
     {
@@ -32,7 +36,7 @@ module.exports = {
       name: 'ui-allowed-deps',
       comment: 'ui may depend only on core and filter (never storage); tests may use a concrete store.',
       severity: 'error',
-      from: { path: pkg('ui'), pathNot: '(\\.test\\.ts|\\.story\\.vue)$' },
+      from: { path: pkg('ui'), pathNot: TEST_CODE_PATTERN },
       to: { path: '^packages/(?!ui/|core/|filter/)' },
     },
     {

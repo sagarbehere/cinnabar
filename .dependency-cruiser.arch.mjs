@@ -4,6 +4,7 @@
  * @type {import('dependency-cruiser').IConfiguration}
  */
 import base from './.dependency-cruiser.cjs';
+import { TEST_CODE_PATTERN } from './scripts/lib/paths.ts';
 
 export default {
   ...base,
@@ -32,9 +33,9 @@ export default {
     },
     {
       name: 'test-helpers-only-in-tests',
-      comment: "Core's test helpers and the app's test store are for test files only (ADR 112): a test file or another test helper; core's own modules too (ADR 123, R-99).",
+      comment: "Core's test helpers and the app's test store are for test files only (ADR 112): test code (`TEST_CODE`, ADR 123); core's own modules may not either (R-99).",
       severity: 'error',
-      from: { path: '^(apps|packages)/', pathNot: '(\\.test\\.ts|/testing\\.ts)$' },
+      from: { path: '^(apps|packages)/', pathNot: TEST_CODE_PATTERN },
       to: { path: '^(packages/core/src/testing|apps/app/src/state/testing)\\.ts$' },
     },
   ],

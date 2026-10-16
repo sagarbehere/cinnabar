@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-16: R-99, a sixth copy of "what is test code" (ADR 123)
+
+- **Issue:** R-99 named five definitions of test code; I folded those five, and the review of `51ef624` found a sixth, `eslint.config.js`'s list for `import-x/no-extraneous-dependencies` (F1, should-fix), plus the two cruiser rules' own regexes (F2). Searching the configs by the pattern (`testing`, `arbitraries`, `.story`) found all of them in one command.
+  - **Class:** fixing the finding's list instead of searching by the pattern: the lesson of R-103 (a), again, this time in config files, which a search of `scripts/` and `packages/` doesn't reach.
+  - **Guidance change:** every config derives from `TEST_CODE` (ESLint takes the globs; dependency-cruiser one regex, `TEST_CODE_PATTERN`, built without nested quantifiers since it refuses picomatch's as unsafe); `scripts/lib/paths.test.ts` fails when a config writes the list out again. When a finding names copies, run the pattern over every file kind, configs at the root included, before writing "done".
+- **Commit:** this unit's commit.
+
 ## 2026-10-16: the filter grammar wasn't product code to the gates
 
 - **Issue:** a review result failed to record (its finding had a kind the recorder refuses), yet the push went through: the range's only product change was the filter grammar (`grammar.peggy`) and its generated parser (`parser.js`), and `isCode` (`scripts/lib/paths.ts`) counted only `.ts`, `.vue` and `.css` under `src/`, so the review gate, the commit-msg spec rule and the full run's plan saw no product code. The grammar decides what every filter means.

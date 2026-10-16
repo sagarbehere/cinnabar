@@ -22,6 +22,16 @@ export const TEST_SUPPORT = ['packages/*/src/testing.ts', 'packages/*/src/arbitr
 /** Test code by glob, for tools that take globs (the signatures, the structural ESLint pass): test files, stories, test helpers. */
 export const TEST_CODE = ['**/*.test.ts', ...STORIES, ...TEST_SUPPORT];
 
+/**
+ * A glob of the kinds these lists use (a star, a double star, a double star and a slash) as a regex
+ * without nested quantifiers: dependency-cruiser refuses picomatch's as unsafe.
+ */
+const flatRegex = (glob: string): string =>
+  '^' + glob.split('**/').map((part) => part.replace(/[.+^$(){}|[\]\\]/g, '\\$&').replace(/\*\*/g, '.*').replace(/\*/g, '[^/]*')).join('(?:|.*/)') + '$';
+
+/** `TEST_CODE` as one regular expression, for tools that take regexes (dependency-cruiser's `pathNot`). */
+export const TEST_CODE_PATTERN = TEST_CODE.map(flatRegex).join('|');
+
 /** Test code (ADR 123): a test file, a story, or a test helper. Never product code. */
 export const isTestCode = (path: string): boolean => isTestFile(path) || picomatch.isMatch(path, [...STORIES, ...TEST_SUPPORT]);
 

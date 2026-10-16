@@ -6,7 +6,7 @@ import { signaturesFor } from '../arch/scan';
 import { SIGNATURES } from '../arch/signatures';
 import { git } from './git';
 import { fullRunOutputs } from '../test-impact/paths';
-import { docsOnly, isCode, isTestCode, isTestFile, pathKind, TEST_CODE, STORY_PACKAGES, storiesCanSee, TEST_GLOBS, UNIT_TEST_GLOBS, type PathKind } from './paths';
+import { docsOnly, isCode, isTestCode, isTestFile, pathKind, TEST_CODE, TEST_CODE_PATTERN, STORY_PACKAGES, storiesCanSee, TEST_GLOBS, UNIT_TEST_GLOBS, type PathKind } from './paths';
 
 describe('path kinds (ADR 046)', () => {
   it('product code: packages, apps, tokens, the app page and the Tauri shell', () => {
@@ -35,7 +35,18 @@ describe('path kinds (ADR 046)', () => {
       expect(picomatch.isMatch(p, TEST_CODE), p).toBe(true); // the signatures and the structural ESLint pass (eslint.arch.config.js imports TEST_CODE)
       expect(signaturesFor(p, SIGNATURES).every((x) => includesTests.includes(x.id)), p).toBe(true);
     }
-    expect(isTestCode(seed) || !isCode(seed) || picomatch.isMatch(seed, TEST_CODE)).toBe(false);
+    expect(isCode(seed)).toBe(true);
+    expect(isTestCode(seed)).toBe(false);
+    expect(picomatch.isMatch(seed, TEST_CODE)).toBe(false);
+    expect(new RegExp(TEST_CODE_PATTERN).test(seed)).toBe(false); // the cruiser's form of the list
+    for (const p of helpers) expect(new RegExp(TEST_CODE_PATTERN).test(p), p).toBe(true);
+  });
+
+  it('no tool’s config writes the test-code list out again: each reads TEST_CODE (review F1 of 51ef624)', () => {
+    for (const config of ['eslint.config.js', 'eslint.arch.config.js', '.dependency-cruiser.cjs', '.dependency-cruiser.arch.mjs']) {
+      const code = readFileSync(new URL(`../../${config}`, import.meta.url), 'utf8').split('\n').filter((l) => !/^\s*(\/\/|\*|comment:)/.test(l)).join('\n');
+      expect(code, config).not.toMatch(/testing\\{0,2}\.ts|arbitraries|\.story\\{0,2}\.vue|'\*\*\/stories/);
+    }
   });
 
   it('a core module may not import core’s test helpers; a test file or another helper may (R-99)', async () => {
