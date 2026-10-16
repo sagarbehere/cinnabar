@@ -31,7 +31,7 @@ export type EditorTab = 'builder' | 'text';
 export function draftOf(v: View | undefined): ViewDraft {
   if (!v) {
     const n = NEW_VIEW;
-    return { name: '', filter: n.filter, sort: n.sort, group_by: n.group_by, hierarchy_mode: n.hierarchy_mode, drop_rules: [...n.drop_rules], pinned: n.pinned, chips: n.chips, chip_props: [...n.chip_props] };
+    return { name: '', filter: structuredClone(n.filter), sort: structuredClone(n.sort), group_by: n.group_by, hierarchy_mode: n.hierarchy_mode, drop_rules: [...n.drop_rules], pinned: n.pinned, chips: n.chips, chip_props: [...n.chip_props] };
   }
   return {
     name: v.name, filter: v.filter, sort: v.sort, group_by: groupingOf(v), hierarchy_mode: v.hierarchy_mode, chips: v.chips, chip_props: [...v.chip_props],

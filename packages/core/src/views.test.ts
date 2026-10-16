@@ -5,9 +5,9 @@ import { blankTaskRow, planViewRules } from './drop-rules';
 import { groupFieldOf, groupingOf, type GroupBy } from './grouping';
 import { loadSchema, queryTasks } from './query';
 import { inTx, updateTaskTx } from './tasks';
-import { addMockProperties, createTestCore, optionId, readTask, type TestCore, writtenElsewhere } from './testing';
+import { addMockProperties, createTestCore, optionId, readTask, type TestCore, writtenElsewhere, runOp } from './testing';
 import { revert } from './undo-rows';
-import { applyViewToTasksTx, BUILTIN_VIEWS, createTaskInViewTx, dropRuleProblems, seedNewAccount, getView, isDropTarget, layoutProblem, loadViews, viewNeedsRepair, viewProblems, type View, type ViewInput } from './views';
+import { applyViewToTasksTx, BUILTIN_VIEWS, createTaskInViewTx, dropRuleProblems, seedNewAccount, getView, isDropTarget, layoutProblem, loadViews, viewNeedsRepair, viewProblems, type View, type ViewInput, NEW_VIEW } from './views';
 import { builtinViewId } from './ids';
 import { createSidebarGroup, createView, deleteView, pinTaskAsView, resetView, restoreBuiltinViews, updateView } from './operations/views';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
@@ -401,5 +401,15 @@ describe('[VIEW-18] what a view may be grouped by', () => {
       await inTx(t.ctx, async (tx) => void (id = await createView(tx, t.ctx, s, { pinned: true, name: field, filter: { all: [] }, group_by: { by: 'field', field } })));
       expect(groupFieldOf(await getView(t.ctx, id))).toBe(field);
     }
+  });
+});
+
+describe('a new view’s settings (R-68)', () => {
+  it('[VIEW-05] [PROP-14] a view made with only a name, a filter and its pinning stores NEW_VIEW’s settings, read back as they were', async () => {
+    const t = createTestCore();
+    const id = await runOp(t, createView, { name: 'Plain', filter: { all: [] }, pinned: NEW_VIEW.pinned }); // [VIEW-16] a caller always says whether it is pinned
+    const v = await getView(t.ctx, id);
+    const { filter: _f, ...settings } = NEW_VIEW;
+    expect(v).toMatchObject({ ...settings, name: 'Plain' });
   });
 });

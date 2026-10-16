@@ -18,36 +18,45 @@ import { builtinViewId } from '../ids';
  */
 export function viewShapeProblem(v: { name: string; layout?: string | undefined; layout_opts?: Record<string, unknown> | undefined }): string | null {
   if (!v.name.trim()) return 'A view needs a name.';
-  const layout = v.layout ?? 'list';
+  const layout = v.layout ?? NEW_VIEW.layout;
   if (layout !== 'list') return 'Only the list layout is available for now; board and calendar come later.';
-  return layoutProblem(layout, v.layout_opts ?? {});
+  return layoutProblem(layout, v.layout_opts ?? NEW_VIEW.layout_opts);
 }
 
 /** What a sidebar group's name needs, or null: for creating one and for an import ([EXP-09]). */
 export const groupNameProblem = (name: string): string | null => (name.trim() ? null : 'A group needs a name.');
 
+/** A view input's display settings, what it leaves out taken from `NEW_VIEW` (R-68: the one place a write applies the defaults). */
+const filled = (v: ViewInput) => ({
+  layout_opts: v.layout_opts ?? NEW_VIEW.layout_opts, sort: v.sort ?? NEW_VIEW.sort, group_by: v.group_by ?? NEW_VIEW.group_by,
+  hierarchy_mode: v.hierarchy_mode ?? NEW_VIEW.hierarchy_mode, chips: v.chips ?? NEW_VIEW.chips, chip_props: v.chip_props ?? NEW_VIEW.chip_props,
+  drop_rules: v.drop_rules ?? NEW_VIEW.drop_rules,
+});
+
 function checkView(schema: Schema, v: ViewInput): void {
   const shape = viewShapeProblem(v);
   if (shape) throw new CoreError(shape);
-  const problems = viewProblems(schema, {
-    filter: v.filter, sort: v.sort ?? { kind: 'manual' }, group_by: v.group_by ?? null, chips: v.chips ?? 'default', chip_props: v.chip_props ?? [], drop_rules: v.drop_rules ?? [],
-  });
+  const f = filled(v);
+  const problems = viewProblems(schema, { filter: v.filter, sort: f.sort, group_by: f.group_by, chips: f.chips, chip_props: f.chip_props, drop_rules: f.drop_rules });
   if (problems.length) throw new CoreError(problems[0] as string);
 }
 
 /** The display columns a view's input sets, as stored ([VIEW-05]–[VIEW-07]); [PROP-14] new views use the default chips. */
-const viewColumns = (v: ViewInput) => ({
-  name: v.name.trim(),
-  filter: JSON.stringify(v.filter),
-  layout: NEW_VIEW.layout,
-  layout_opts: JSON.stringify(v.layout_opts ?? NEW_VIEW.layout_opts),
-  sort: JSON.stringify(v.sort ?? NEW_VIEW.sort),
-  group_by: JSON.stringify(v.group_by ?? NEW_VIEW.group_by),
-  hierarchy_mode: v.hierarchy_mode ?? NEW_VIEW.hierarchy_mode,
-  chips: v.chips ?? NEW_VIEW.chips,
-  chip_props: JSON.stringify(v.chip_props ?? NEW_VIEW.chip_props),
-  drop_rules: JSON.stringify(v.drop_rules ?? NEW_VIEW.drop_rules),
-});
+const viewColumns = (v: ViewInput) => {
+  const f = filled(v);
+  return {
+    name: v.name.trim(),
+    filter: JSON.stringify(v.filter),
+    layout: NEW_VIEW.layout,
+    layout_opts: JSON.stringify(f.layout_opts),
+    sort: JSON.stringify(f.sort),
+    group_by: JSON.stringify(f.group_by),
+    hierarchy_mode: f.hierarchy_mode,
+    chips: f.chips,
+    chip_props: JSON.stringify(f.chip_props),
+    drop_rules: JSON.stringify(f.drop_rules),
+  };
+};
 
 /**
  * Creates a view, on the default chips unless it says otherwise ([PROP-14], ADR 100). `pinned` is
