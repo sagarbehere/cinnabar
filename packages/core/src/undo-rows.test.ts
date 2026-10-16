@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { UndoStack } from './commands/undo';
 import { inTx, updateTaskTx } from './tasks';
-import { createTestCore, readTask, storedRows, type TestCore } from './testing';
+import { createTestCore, readTask, storedRows, writtenElsewhere } from './testing';
 import { Tx } from './tx';
 import { keptSummary, reapply, revert } from './undo-rows';
 
@@ -53,10 +53,6 @@ describe('revert and reapply (ADR 080)', () => {
   });
 });
 
-/** A write another device made since, arriving by sync: straight to storage, outside any command. */
-const elsewhere = (t: TestCore, id: string, values: Record<string, unknown>) =>
-  t.storage.mutate([{ type: 'update', table: 'task', id, values: values as never }]);
-
 describe('undo keeps what changed since (ADR 080 unit b)', () => {
   it('[CMD-15] a row changed since is kept and the others are put back; the kept one is named', async () => {
     const t = createTestCore();
@@ -66,7 +62,7 @@ describe('undo keeps what changed since (ADR 080 unit b)', () => {
       await updateTaskTx(tx, t.ctx, a, { due_date: '2026-10-02' });
       await updateTaskTx(tx, t.ctx, b, { due_date: '2026-10-02' });
     });
-    await elsewhere(t, b, { due_date: '2026-10-05' });
+    await writtenElsewhere(t, 'task', b, { due_date: '2026-10-05' });
     const out = await revert(t.ctx, set);
     expect([(await readTask(t, a)).due_date, (await readTask(t, b)).due_date]).toEqual([null, '2026-10-05']);
     expect(out.applied.rows.map((r) => r.id)).toEqual([a]);
@@ -78,10 +74,10 @@ describe('undo keeps what changed since (ADR 080 unit b)', () => {
     const a = await t.task({ title: 'A' });
     const p = await t.task({ title: 'P' });
     const done = await inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, a, { status: 'done' }));
-    await elsewhere(t, a, { completed_at: '2026-09-27T10:00:00.000Z', notes: 'noted elsewhere' }); // completion is one group; notes isn't in it
+    await writtenElsewhere(t, 'task', a, { completed_at: '2026-09-27T10:00:00.000Z', notes: 'noted elsewhere' }); // completion is one group; notes isn't in it
     expect((await revert(t.ctx, done)).kept).toHaveLength(1);
     const titled = await inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, p, { title: 'Plan' }));
-    await elsewhere(t, p, { notes: 'noted elsewhere' });
+    await writtenElsewhere(t, 'task', p, { notes: 'noted elsewhere' });
     expect((await revert(t.ctx, titled)).kept).toHaveLength(0);
     expect((await readTask(t, p)).title).toBe('P');
   });
@@ -90,7 +86,7 @@ describe('undo keeps what changed since (ADR 080 unit b)', () => {
     const t = createTestCore();
     const a = await t.task({ title: 'A' });
     const set = await inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, a, { due_date: '2026-10-02' }));
-    await elsewhere(t, a, { due_date: '2026-10-02' });
+    await writtenElsewhere(t, 'task', a, { due_date: '2026-10-02' });
     expect((await revert(t.ctx, set)).kept).toEqual([]);
   });
 
@@ -111,7 +107,7 @@ describe('undo keeps what changed since (ADR 080 unit b)', () => {
   it('[DATA-09] every task row put back is signed by the device that undoes, and redo too', async () => {
     const t = createTestCore({ device: 'iphone' });
     const a = await t.task({ title: 'A' });
-    await t.storage.mutate([{ type: 'update', table: 'task', id: a, values: { updated_by: 'mac-studio' } }]);
+    await writtenElsewhere(t, 'task', a, { notes: 'from the Mac' }, { device: 'mac-studio' }); // last signed by another device
     const set = await inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, a, { title: 'B' }));
     const out = await revert(t.ctx, set);
     expect((await storedRows(t, 'task', { id: a }))[0]?.updated_by).toBe('iphone'); // not the mac-studio it held before
@@ -127,10 +123,10 @@ describe('undo keeps what changed since (ADR 080 unit b)', () => {
       await updateTaskTx(tx, t.ctx, a, { title: 'A2' });
       await updateTaskTx(tx, t.ctx, b, { title: 'B2' });
     });
-    await elsewhere(t, b, { title: 'B from the phone' });
+    await writtenElsewhere(t, 'task', b, { title: 'B from the phone' });
     const undone = await revert(t.ctx, set);
     expect(undone.applied.rows.map((r) => r.id)).toEqual([a]);
-    await elsewhere(t, a, { title: 'A from the phone' });
+    await writtenElsewhere(t, 'task', a, { title: 'A from the phone' });
     const redone = await reapply(t.ctx, undone.undone);
     expect(redone.kept.map((r) => r.id)).toEqual([a]);
     expect([(await readTask(t, a)).title, (await readTask(t, b)).title]).toEqual(['A from the phone', 'B from the phone']);
@@ -142,7 +138,7 @@ describe('undo keeps what changed since (ADR 080 unit b)', () => {
     const stack = new UndoStack();
     stack.push({ label: 'Rename', set: await inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, a, { title: 'A2' })) });
     stack.push({ label: 'Set due date', set: await inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, a, { due_date: '2026-10-02' })) });
-    await elsewhere(t, a, { due_date: '2026-10-05' });
+    await writtenElsewhere(t, 'task', a, { due_date: '2026-10-05' });
     expect(await stack.undo(t.ctx)).toEqual({ label: 'Set due date', applied: false, kept: { tasks: 1, other: false } });
     expect(stack.canRedo).toBe(false);
     expect(await stack.undo(t.ctx)).toEqual({ label: 'Rename', applied: true, kept: null });

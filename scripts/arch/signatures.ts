@@ -291,8 +291,10 @@ export const SIGNATURES: Signature[] = [
     owner: 'storedTask() (reads through core) or syncedChange() (another device writes) in tests/e2e/support/device.ts (ADR 049)',
   },
   {
-    id: 'test-reads-storage', pattern: /\bstorage\??\.query\b/, scope: ['packages/core/src/**/*.test.ts', 'apps/*/src/**/*.test.ts'], allowed: [],
-    owner: 'core reads, or storedRows() in packages/core/src/testing.ts for rules about rows (ADR 049)', includeTests: true,
+    // ADR 120: reads and writes. Blind spot: an adapter under another name (`a.mutate`, a destructured `mutate`); storage's own
+    // tests and tests/integration/, which test the adapter and SQLite themselves, write that way or stay outside the scope.
+    id: 'test-storage', pattern: /\bstorage\??\.(query|mutate)\b/, scope: ['packages/*/src/**/*.test.ts', 'apps/*/src/**/*.test.ts', 'tests/sync/**/*.ts'], allowed: ['packages/core/src/testing.ts'],
+    owner: 'core reads, storedRows() for rules about rows, writtenElsewhere()/storedAs() for rows from elsewhere, in packages/core/src/testing.ts (ADR 049, ADR 120)', includeTests: true,
   },
   { id: 'git-outside-lib', pattern: /\b(execFileSync|execFile|spawnSync|spawn|execSync|exec)\(\s*['"`]git\b/, scope: ['scripts/**/*.{ts,mjs}', 'tests/**/*.ts'], allowed: ['scripts/lib/git.ts', ...CHECKER], owner: 'git() in scripts/lib/git.ts', includeTests: true },
   // ADR 119: filter text is edited by filter only (`formatConditionValue`, `readConditionValue`, `formatFilter`'s `symbols`).

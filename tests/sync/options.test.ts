@@ -3,7 +3,7 @@ import { taskPropId } from '../../packages/core/src/ids';
 import { maintenance } from '../../packages/core/src/maintenance';
 import { changeOption } from '../../packages/core/src/operations/tasks';
 import { inTx } from '../../packages/core/src/tasks';
-import { addMockProperties, optionId, readTask, storedRows, type TestCore } from '../../packages/core/src/testing';
+import { addMockProperties, optionId, readTask, storedRows, type TestCore, writtenElsewhere } from '../../packages/core/src/testing';
 import { createReplicas, type Replicas } from './harness';
 
 // [DATA-40] A multi-select value as one row per chosen option (ADR 084 decision 6, ADR 087 decision 6),
@@ -50,7 +50,7 @@ describe('multi-select values under sync', () => {
     const { mac, phone, task, phoneOpt, errand } = await twoWithTask();
     const p = (await mac.schema()).properties.find((x) => x.key === 'context')!;
     // As an older version writes it: the whole list in the task's `task_prop` row.
-    await mac.storage.mutate([{ type: 'upsert', table: 'task_prop', id: taskPropId(mac.ctx, task, p.id), values: { task_id: task, property_id: p.id, value: JSON.stringify([errand, phoneOpt]), isDeleted: 0 } }]);
+    await writtenElsewhere(mac, 'task_prop', taskPropId(mac.ctx, task, p.id), { task_id: task, property_id: p.id, value: JSON.stringify([errand, phoneOpt]), isDeleted: 0 });
     await sync.settled();
     await sync.concurrently(async () => {
       await maintenance(mac.ctx);

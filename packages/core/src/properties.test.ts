@@ -5,7 +5,7 @@ import { changePropertyType, createProperty, deleteProperty, renamePropertyKey, 
 import { getTask, queryTasks } from './query';
 import { formatValue, parseValue } from './values';
 import { inTx } from './tasks';
-import { addMockProperties, createTestCore, optionId, storedRows, type TestCore } from './testing';
+import { addMockProperties, createTestCore, optionId, storedRows, type TestCore, writtenElsewhere } from './testing';
 import { revert } from './undo-rows';
 import { viewChips } from './view-chips';
 import { getView, loadViews, viewNeedsRepair, viewProblems } from './views';
@@ -98,9 +98,9 @@ describe('a key the app now reserves ([PROP-22], ADR 069)', () => {
     });
     // As an older device's rename would arrive by sync: the key and the view, written directly.
     const view = await getView(t.ctx, viewId);
-    await t.storage.mutate([
-      { type: 'update', table: 'property_def', id: p, values: { key: 'deleted_at' } },
-      { type: 'update', table: 'view', id: viewId, values: { filter: JSON.stringify({ field: 'deleted_at', op: 'eq', value: 'Tuesday' }), chip_props: JSON.stringify(['deleted_at']) } },
+    await writtenElsewhere(t, [
+      { table: 'property_def', id: p, values: { key: 'deleted_at' } },
+      { table: 'view', id: viewId, values: { filter: JSON.stringify({ field: 'deleted_at', op: 'eq', value: 'Tuesday' }), chip_props: JSON.stringify(['deleted_at']) } },
     ]);
     let s = await t.schema();
     expect(s.properties.map((x) => x.key)).not.toContain('deleted_at');
@@ -189,7 +189,7 @@ describe('rename migration', () => {
       chips = await createView(tx, t.ctx, s, { pinned: true, name: 'Chips', filter: { all: [] }, chips: 'chosen', chip_props: ['estimate'] });
     });
     // As an older device could have stored it: a fragment naming a column that doesn't exist.
-    await t.storage.mutate([{ type: 'update', table: 'view', id: broken, values: { filter: JSON.stringify({ sql: 'estimate > 30 AND nope = 1' }) } }]);
+    await writtenElsewhere(t, 'view', broken, { filter: JSON.stringify({ sql: 'estimate > 30 AND nope = 1' }) });
     const set = await inTx(t.ctx, async (tx) => void (await renamePropertyKey(tx, t.ctx, s, { id: propertyByKey(s, 'estimate').id, key: 'effort', confirmed: true })));
     expect((await getView(t.ctx, broken)).filter).toEqual({ sql: 'effort > 30 AND nope = 1' });
     const viewWrites = set.forward.flatMap((op) => (op.type === 'update' && op.table === 'view' ? [[op.id, Object.keys(op.values)]] : []));

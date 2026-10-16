@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { maintenance, repairToast } from '../maintenance';
 import { restoreTask } from '../operations/trash';
 import { inTx, listTrash, trashedBranch } from '../tasks';
-import { createTestCore, readTask, storedRows, type TestCore } from '../testing';
+import { createTestCore, readTask, storedRows, type TestCore, writtenElsewhere } from '../testing';
 import { orphanRepairText } from './orphans';
 
 // [TREE-18] A live task under a deleted parent, as sync leaves it (Q32, ADR 087 decision 3).
@@ -11,7 +11,7 @@ const DELETED_AT = '2026-09-27T08:00:00.000Z';
 
 /** The parent deleted on another device that hadn't seen `child` yet: only the parent's row changes. */
 const deletedElsewhere = (t: TestCore, parent: string, o: { purgedAt?: string; deletedAt?: string | null } = {}) =>
-  t.storage.mutate([{ type: 'update', table: 'task', id: parent, values: { isDeleted: 1, deleted_at: o.deletedAt === undefined ? DELETED_AT : o.deletedAt, purged_at: o.purgedAt ?? null } }]);
+  writtenElsewhere(t, 'task', parent, { isDeleted: 1, deleted_at: o.deletedAt === undefined ? DELETED_AT : o.deletedAt, purged_at: o.purgedAt ?? null });
 
 const lifecycle = async (t: TestCore, id: string) => {
   const [r] = await storedRows(t, 'task', { id });
@@ -65,7 +65,7 @@ describe('a live task under a deleted parent (Q32)', () => {
   it('[TREE-18] a task whose parent row hasn’t arrived yet is left alone', async () => {
     const t = createTestCore();
     const hotel = await t.task({ title: 'Book hotel' });
-    await t.storage.mutate([{ type: 'update', table: 'task', id: hotel, values: { parent_id: t.ctx.ids() } }]); // its parent is still on its way
+    await writtenElsewhere(t, 'task', hotel, { parent_id: t.ctx.ids() }); // its parent is still on its way
     expect((await maintenance(t.ctx)).orphans).toEqual([]);
     expect((await lifecycle(t, hotel)).isDeleted).not.toBe(1);
   });

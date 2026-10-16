@@ -8,7 +8,7 @@ import { queryTasks, type Schema } from './query';
 import { ownValues } from './own-values';
 import { previewRowEdit } from './row-edit';
 import { inTx } from './tasks';
-import { addMockProperties, createTestCore, optionId, readTask, type TestCore } from './testing';
+import { addMockProperties, createTestCore, optionId, readTask, type TestCore, writtenElsewhere } from './testing';
 import { formatValue, namesUnknownOption } from './values';
 
 // [DATA-12] A value naming an option another device removed (Q27, ADR 087 decision 5): kept, shown as
@@ -20,9 +20,9 @@ const GONE = 'removed-on-the-phone00';
 async function holding(t: TestCore, key: string, value: unknown): Promise<string> {
   const id = await t.task({ title: 'Plan trip' });
   const p = (await t.schema()).properties.find((x) => x.key === key)!;
-  await t.storage.mutate(p.type === 'multi_select'
-    ? (value as string[]).map((o) => ({ type: 'upsert', table: 'task_option', id: taskOptionId(t.ctx, id, p.id, o), values: { task_id: id, property_id: p.id, option_id: o, isDeleted: 0 } }))
-    : [{ type: 'upsert', table: 'task_prop', id: taskPropId(t.ctx, id, p.id), values: { task_id: id, property_id: p.id, value: JSON.stringify(value), isDeleted: 0 } }]);
+  await writtenElsewhere(t, p.type === 'multi_select'
+    ? (value as string[]).map((o) => ({ table: 'task_option' as const, id: taskOptionId(t.ctx, id, p.id, o), values: { task_id: id, property_id: p.id, option_id: o, isDeleted: 0 } }))
+    : [{ table: 'task_prop', id: taskPropId(t.ctx, id, p.id), values: { task_id: id, property_id: p.id, value: JSON.stringify(value), isDeleted: 0 } }]);
   return id;
 }
 const matching = async (t: TestCore, text: string) => {

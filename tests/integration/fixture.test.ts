@@ -8,7 +8,7 @@ import type { CoreContext } from '../../packages/core/src/context';
 import { loadSchema, queryTasks, type Schema, type TaskQuery } from '../../packages/core/src/query';
 import { seedNewAccount, getView } from '../../packages/core/src/views';
 import { builtinViewId } from '../../packages/core/src/ids';
-import { coreOn, fixedClock, storedRows } from '../../packages/core/src/testing';
+import { coreOn, fixedClock, storedRows, writtenElsewhere } from '../../packages/core/src/testing';
 import { createSqliteAdapter } from '../../packages/storage/src/sqlite-adapter';
 import { FIXTURE_TASKS, hasTasks, seedFixture, seedLarge, type Seeded } from '../../packages/core/src/seed';
 import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
@@ -85,7 +85,7 @@ describe('a parent cycle synced in, before maintenance() repairs it', () => {
     const looped = makeCtx(FIXTURE_TODAY);
     const seed = await seedFixture(looped.storage);
     // Two devices' legal moves, together a loop: Evolu spike under its own subtask iOS persistence test.
-    await looped.storage.mutate([{ type: 'update', table: 'task', id: seed.idOf('evolu-spike'), values: { parent_id: seed.idOf('ios-test') } }]);
+    await writtenElsewhere(looped, 'task', seed.idOf('evolu-spike'), { parent_id: seed.idOf('ios-test') });
     const s = await loadSchema(looped);
     const rows = await queryTasks(looped, s);
     for (const name of ['todo-app', 'evolu-spike', 'ios-test', 'force-quit']) {

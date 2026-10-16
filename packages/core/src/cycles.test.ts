@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { compareOrder } from './ordering';
 import { cycleRepairText, findCycles, repairCycles, type CycleRepair } from './cycles';
 import { queryTasks } from './query';
-import { createTestCore, storedRows, type TestCore } from './testing';
+import { createTestCore, storedRows, type TestCore, writtenElsewhere } from './testing';
 
-/** Writes parents as a synced change would, bypassing core's own checks. */
-const synced = (t: TestCore, parents: Record<string, string | null>) =>
-  t.storage.mutate(Object.entries(parents).map(([id, parent_id]) => ({ type: 'update' as const, table: 'task' as const, id, values: { parent_id } })));
+/** Parents written as one synced change would bring them, bypassing core's own checks. */
+const syncedParents = (t: TestCore, parents: Record<string, string | null>) =>
+  writtenElsewhere(t, Object.entries(parents).map(([id, parent_id]) => ({ table: 'task' as const, id, values: { parent_id } })));
 
 /** The top-level tasks' ids, in stored order (the position is a rule about rows, so `storedRows`). */
 const topLevel = async (t: TestCore) =>
@@ -28,7 +28,7 @@ describe('cycle repair (ADR 086)', () => {
     const a = await t.task({ title: 'Paint', parentId: home, do_date: '2026-10-14', tags: ['diy'] });
     const b = await t.task({ title: 'Buy paint', inbox: true });
     await t.task({ title: 'Later' });
-    await synced(t, { [a]: b, [b]: a }); // each device's legal move, together a loop
+    await syncedParents(t, { [a]: b, [b]: a }); // each device's legal move, together a loop
     const lowest = [a, b].sort()[0] as string;
     const stored = async () => (await storedRows(t, 'task', { id: lowest }))[0] as Record<string, unknown>;
     const before = await stored();
@@ -39,9 +39,10 @@ describe('cycle repair (ADR 086)', () => {
     expect((await topLevel(t)).at(-1)).toBe(lowest);
     const after = await stored();
     expect(after.parent_id).toBeNull();
-    // It writes its position and nothing else (the storage's own stamps aside).
+    // It writes its position, signed by the device that repairs (the loop arrived signed by another), and nothing else (the storage's own stamps aside).
     const changed = Object.keys(after).filter((k) => after[k] !== before[k] && !t.storage.columns.managed.includes(k));
-    expect(changed.sort()).toEqual(['order_key', 'parent_id']);
+    expect(changed.sort()).toEqual(['order_key', 'parent_id', 'updated_by']);
+    expect(after.updated_by).toBe(t.ctx.device);
     expect(t.warnings[0]).toMatch(/Repaired a parent cycle/);
     expect((await queryTasks(t.ctx, await t.schema())).every((r) => r.depth !== null)).toBe(true);
     expect(await repairCycles(t.ctx)).toEqual([]);
@@ -51,7 +52,7 @@ describe('cycle repair (ADR 086)', () => {
     const t = createTestCore();
     const ids = await Promise.all(['a', 'b', 'c', 'd'].map((title) => t.task({ title })));
     const [a, b, c, d] = ids as [string, string, string, string];
-    await synced(t, { [a]: b, [b]: a, [c]: d, [d]: c });
+    await syncedParents(t, { [a]: b, [b]: a, [c]: d, [d]: c });
     const moved = [[a, b].sort()[0], [c, d].sort()[0]].sort() as string[];
 
     const repairs = await repairCycles(t.ctx);

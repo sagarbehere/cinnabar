@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { displayFilter, displayOutline } from './display';
 import { queryTasks } from './query';
 import { completeTaskTx, inTx } from './tasks';
-import { childTitles, createTestCore, fixedClock } from './testing';
+import { childTitles, createTestCore, fixedClock, writtenElsewhere } from './testing';
 
 async function setup() {
   const t = createTestCore();
@@ -98,7 +98,7 @@ describe('hierarchy display', () => {
   it('[UI-10] counting open subtasks stops even if synced data briefly has a parent cycle', async () => {
     const { t, schema, filter } = await setup();
     const [app, spike] = (await displayFilter(t.ctx, schema, filter, 'context')).items.map((i) => i.id);
-    await t.storage.mutate([{ type: 'update', table: 'task', id: app!, values: { parent_id: spike! } }]); // app ⇄ spike
+    await writtenElsewhere(t, 'task', app!, { parent_id: spike! }); // app ⇄ spike
     const rows = await queryTasks(t.ctx, schema, { ids: [app!, spike!] });
     expect(rows.map((r) => typeof r.open_descendant_count)).toEqual(['number', 'number']);
   });

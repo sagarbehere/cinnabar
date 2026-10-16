@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { changeOption } from './operations/tasks';
 import { setSettingTx } from './settings';
 import { addTagTx, inTx, removeTagTx, setPropertyTx } from './tasks';
-import { addMockProperties, createTestCore, optionId, storedRows, type TestCore } from './testing';
+import { addMockProperties, createTestCore, optionId, storedRows, type TestCore, writtenElsewhere } from './testing';
 import { Tx } from './tx';
 import { revert } from './undo-rows';
 
@@ -13,7 +13,7 @@ describe('Tx.upsertKnown (ADR 063)', () => {
     const t = createTestCore();
     const kept = t.storage.idFromString('tx kept');
     const added = t.storage.idFromString('tx added');
-    await t.storage.mutate([{ type: 'upsert', table: 'setting', id: kept, values: { key: 'week_start', value: '1', isDeleted: 0 } }]);
+    await writtenElsewhere(t, 'setting', kept, { key: 'week_start', value: '1', isDeleted: 0 });
     const [current] = await storedRows(t, 'setting', { id: kept });
     const queries = vi.spyOn(t.storage, 'query');
     const tx = new Tx(t.ctx);
@@ -33,7 +33,7 @@ describe('a write writes only what it changes (ADR 084)', () => {
   const setup = async () => {
     const t = createTestCore();
     const id = t.storage.idFromString('tx changed');
-    await t.storage.mutate([{ type: 'upsert', table: 'task', id, values: { title: 'A', notes: 'n', status: 'done', completed_at: '2026-09-27T08:00:00.000Z', parent_id: null, order_key: 'a0', isDeleted: 0, updated_by: 'iphone' } }]);
+    await writtenElsewhere(t, 'task', id, { title: 'A', notes: 'n', status: 'done', completed_at: '2026-09-27T08:00:00.000Z', parent_id: null, order_key: 'a0', isDeleted: 0 }, { device: 'iphone' });
     return { t, id };
   };
 
@@ -78,7 +78,7 @@ describe('a write writes only what it changes (ADR 084)', () => {
   it('[DATA-09] an upsert of a row that holds its values writes nothing; one that revives a deleted row writes the lifecycle whole', async () => {
     const t = createTestCore();
     const tag = t.storage.idFromString('tx tag');
-    await t.storage.mutate([{ type: 'upsert', table: 'task', id: tag, values: { title: 'A', status: 'open', order_key: 'a0', isDeleted: 1, deleted_at: '2026-09-27T08:00:00.000Z', purged_at: null } }]);
+    await writtenElsewhere(t, 'task', tag, { title: 'A', status: 'open', order_key: 'a0', isDeleted: 1, deleted_at: '2026-09-27T08:00:00.000Z', purged_at: null });
     const same = new Tx(t.ctx);
     await same.upsert('task', tag, { title: 'A', isDeleted: 1 });
     expect((await same.commit()).forward).toEqual([]);
@@ -90,7 +90,7 @@ describe('a write writes only what it changes (ADR 084)', () => {
   it('[DATA-09] upsertKnown compares with the row the caller read, as an import does', async () => {
     const t = createTestCore();
     const id = t.storage.idFromString('tx known');
-    await t.storage.mutate([{ type: 'upsert', table: 'setting', id, values: { key: 'week_start', value: '1', isDeleted: 0 } }]);
+    await writtenElsewhere(t, 'setting', id, { key: 'week_start', value: '1', isDeleted: 0 });
     const [current] = await storedRows(t, 'setting', { id });
     const tx = new Tx(t.ctx);
     tx.upsertKnown('setting', id, { key: 'week_start', value: '7', isDeleted: 0 }, current);

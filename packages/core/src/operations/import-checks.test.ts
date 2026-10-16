@@ -3,7 +3,7 @@ import type { Row } from '@cinnabar/storage/adapter';
 import { exportData, type ExportFile } from '../export';
 import { settingId } from '../ids';
 import { inTx } from '../tasks';
-import { createTestCore, liveTasks, storedRows } from '../testing';
+import { createTestCore, liveTasks, storedRows, writtenElsewhere } from '../testing';
 import { importData } from './import';
 import { changePropertyType, createProperty } from './properties';
 import { setInherited, setWeekStart } from './settings';
@@ -19,7 +19,7 @@ async function file(): Promise<ExportFile> {
   await t.task({ title: 'Plan trip', tags: ['work'], props: { est: 5 } });
   await inTx(t.ctx, async (tx) => void (await createView(tx, t.ctx, await t.schema(), { pinned: true, name: 'Work', filter: { all: [] } })));
   await inTx(t.ctx, async (tx) => void (await createSidebarGroup(tx, t.ctx, { name: 'Projects' })));
-  await t.storage.mutate([{ type: 'upsert', table: 'setting', id: settingId(t.ctx, 'week_start'), values: { key: 'week_start', value: '1', isDeleted: 0 } }]);
+  await writtenElsewhere(t, 'setting', settingId(t.ctx, 'week_start'), { key: 'week_start', value: '1', isDeleted: 0 });
   return exportData(t.ctx);
 }
 

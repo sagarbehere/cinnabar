@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { inTx, updateTaskTx } from '../../packages/core/src/tasks';
 import { createSidebarGroup } from '../../packages/core/src/operations/views';
-import { readTask, type TestCore } from '../../packages/core/src/testing';
+import { liveTasks, readTask, type TestCore } from '../../packages/core/src/testing';
 import { createReplicas, type Replicas } from './harness';
 
 // [SYNC-03] ADR 057: the storage tells the app about every change that arrives by sync, whatever
@@ -26,7 +26,7 @@ describe('the change signal under sync', () => {
     const b = await mac.task({ title: 'Book dentist' });
     await sync.settled();
     const seen = changesOn(mac);
-    await mac.storage.query({ sql: 'SELECT 1', params: [] }); // the baseline is read
+    await liveTasks(mac); // a read, so the signal's baseline is in
     sync.relay.hold(); // the phone is offline
     await inTx(phone.ctx, (tx) => updateTaskTx(tx, phone.ctx, a, { notes: 'made earlier, offline' }));
     await inTx(mac.ctx, (tx) => updateTaskTx(tx, mac.ctx, b, { notes: 'made later, here' })); // the newest change on the Mac
@@ -44,7 +44,7 @@ describe('the change signal under sync', () => {
     const mac = sync.devices['mac-studio'] as TestCore;
     const phone = sync.devices.iphone as TestCore;
     const seen = changesOn(mac);
-    await mac.storage.query({ sql: 'SELECT 1', params: [] });
+    await liveTasks(mac); // the baseline
     await inTx(phone.ctx, async (tx) => {
       await createSidebarGroup(tx, phone.ctx, { name: 'Work' });
     });

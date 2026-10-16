@@ -1,6 +1,7 @@
 // Test support for core (not exported from index.ts): an in-memory SQLite adapter with a fixed clock.
 import type { TaskRow } from '@cinnabar/filter';
 import { FIXTURE_PROPERTIES, FIXTURE_TODAY } from '@cinnabar/filter/testing';
+import { SCHEMA } from '@cinnabar/storage';
 import type { Row, StorageAdapter, TableName } from '@cinnabar/storage/adapter';
 import { openEvoluNode } from '@cinnabar/storage/evolu/node';
 import { createSqliteAdapter, type SqliteAdapter } from '@cinnabar/storage/sqlite';
@@ -11,6 +12,7 @@ import { getTask, loadSchema, queryTasks, type PropertyDef, type Schema } from '
 import { createProperty } from './operations/properties';
 import { compareOrder, seedKeys } from './ordering';
 import { createTaskTx, inTx, type NewTask } from './tasks';
+import { BOOKKEEPING } from './tx';
 
 /** A clock frozen at 9:00 UTC on `today`, in `timeZone` (UTC unless given): the one frozen clock for tests (R-39, R-04). */
 export const fixedClock = (today: string = FIXTURE_TODAY, timeZone = 'UTC'): Clock =>
@@ -135,6 +137,46 @@ export async function taskByTitle(t: TestCore, title: string): Promise<TaskRow> 
   const found = (await liveTasks(t)).filter((r) => r.title === title);
   if (found.length !== 1) throw new Error(`${found.length} live tasks titled “${title}”`);
   return found[0] as TaskRow;
+}
+
+// Writing rows as they arrive from elsewhere (ADR 120): the one way tests write rows; `storedRows` reads them.
+
+/** The device a row from elsewhere is signed with, unless a test names another (ADR 120). */
+export const OTHER_DEVICE = 'other-device';
+
+/** One row written from elsewhere; with no `id`, a new row. */
+export interface ElsewhereWrite {
+  table: TableName;
+  id?: string;
+  values: Row;
+}
+
+interface ElsewhereOptions {
+  device?: string;
+}
+
+/**
+ * [ADR 120] Rows as another device, an older version or a newer one left them, arriving by sync: one
+ * mutation straight to storage, outside any command and any check. A row of a table with a signer
+ * (`updated_by`, only `task` today) is signed by `device` (`OTHER_DEVICE` unless given; `values` may set
+ * `updated_by` itself). A write to a row that isn't there makes it, on both adapters (ADR 049 decision 2).
+ */
+export function writtenElsewhere(t: Pick<TestCore, 'storage'>, table: TableName, id: string, values: Row, o?: ElsewhereOptions): Promise<void>;
+export function writtenElsewhere(t: Pick<TestCore, 'storage'>, writes: readonly ElsewhereWrite[], o?: ElsewhereOptions): Promise<void>;
+export async function writtenElsewhere(t: Pick<TestCore, 'storage'>, rows: TableName | readonly ElsewhereWrite[], ...rest: unknown[]): Promise<void> {
+  const [writes, o] = typeof rows === 'string'
+    ? [[{ table: rows, id: rest[0] as string, values: rest[1] as Row }], rest[2] as ElsewhereOptions | undefined]
+    : [rows, rest[0] as ElsewhereOptions | undefined];
+  const device = o?.device ?? OTHER_DEVICE;
+  const signed = (table: TableName): Row => (BOOKKEEPING in SCHEMA[table] ? { [BOOKKEEPING]: device } : {});
+  await t.storage.mutate(writes.map((w) => ({ type: 'upsert', table: w.table, id: w.id ?? t.storage.createId(), values: { ...signed(w.table), ...w.values } })));
+}
+
+/** [ADR 120] A live task made through core, then left with `values` by another device or an older version. */
+export async function storedAs(t: TestCore, values: Row, o: ElsewhereOptions & { title?: string } = {}): Promise<string> {
+  const id = await t.task({ title: o.title ?? 'Plan trip' });
+  await writtenElsewhere(t, 'task', id, values, o);
+  return id;
 }
 
 /**

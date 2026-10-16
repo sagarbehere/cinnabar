@@ -5,7 +5,7 @@ import { blankTaskRow, planViewRules } from './drop-rules';
 import { groupFieldOf, groupingOf, type GroupBy } from './grouping';
 import { loadSchema, queryTasks } from './query';
 import { inTx, updateTaskTx } from './tasks';
-import { addMockProperties, createTestCore, optionId, readTask, type TestCore } from './testing';
+import { addMockProperties, createTestCore, optionId, readTask, type TestCore, writtenElsewhere } from './testing';
 import { revert } from './undo-rows';
 import { applyViewToTasksTx, BUILTIN_VIEWS, createTaskInViewTx, dropRuleProblems, seedNewAccount, getView, isDropTarget, layoutProblem, loadViews, viewNeedsRepair, viewProblems, type View, type ViewInput } from './views';
 import { builtinViewId } from './ids';
@@ -96,7 +96,7 @@ describe('built-in views', () => {
 
   it('[VIEW-02] can be edited and deleted like any view', async () => {
     const today = await builtin('today');
-    await t.storage.mutate([{ type: 'update', table: 'view', id: today.id, values: { name: 'My day' } }]);
+    await writtenElsewhere(t, 'view', today.id, { name: 'My day' });
     expect((await getView(t.ctx, today.id)).name).toBe('My day');
     await inTx(t.ctx, (tx) => deleteView(tx, t.ctx, { id: today.id }));
     expect((await loadViews(t.ctx)).map((v) => v.id)).not.toContain(today.id);
@@ -104,10 +104,7 @@ describe('built-in views', () => {
 
   it('[VIEW-03] reset restores the seed filter, display settings and drop rules', async () => {
     const upcoming = await builtin('upcoming');
-    await t.storage.mutate([{
-      type: 'update', table: 'view', id: upcoming.id,
-      values: { filter: JSON.stringify({ all: [] }), hierarchy_mode: 'flat', drop_rules: '[]', sort: JSON.stringify({ kind: 'manual' }) },
-    }]);
+    await writtenElsewhere(t, 'view', upcoming.id, { filter: JSON.stringify({ all: [] }), hierarchy_mode: 'flat', drop_rules: '[]', sort: JSON.stringify({ kind: 'manual' }) });
     await inTx(t.ctx, (tx) => resetView(tx, t.ctx, { id: upcoming.id }));
     const after = await getView(t.ctx, upcoming.id);
     expect(after).toMatchObject({ filter: upcoming.filter, hierarchy_mode: 'context', drop_rules: upcoming.drop_rules, sort: upcoming.sort });
@@ -385,7 +382,7 @@ describe('[VIEW-18] what a view may be grouped by', () => {
 
   it('[VIEW-18] a stored view grouped by anything else needs repair and reads as ungrouped', async () => {
     const upcoming = await builtin('upcoming');
-    await t.storage.mutate([{ type: 'update', table: 'view', id: upcoming.id, values: { group_by: JSON.stringify(grouped('priority')) } }]);
+    await writtenElsewhere(t, 'view', upcoming.id, { group_by: JSON.stringify(grouped('priority')) });
     const stored = await builtin('upcoming');
     const s = await t.schema();
     expect(viewProblems(s, stored)).toEqual([NOT_ALLOWED]);

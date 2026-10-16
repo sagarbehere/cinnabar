@@ -7,7 +7,7 @@ import { maintenance, repairToast } from '../maintenance';
 import { createProperty } from '../operations/properties';
 import { loadSchema, queryTasks } from '../query';
 import { inTx } from '../tasks';
-import { createTestCore, storedRows, type TestCore } from '../testing';
+import { createTestCore, storedRows, type TestCore, writtenElsewhere } from '../testing';
 import { keyRepairText, suffixedKey } from './keys';
 import { NOTHING_LOADED } from '../property-for-p';
 
@@ -18,13 +18,13 @@ let made = 0;
 async function twin(t: TestCore, key: string, type: 'text' | 'number', name: string): Promise<string> {
   let id = '';
   await inTx(t.ctx, async (tx) => void (id = await createProperty(tx, t.ctx, await t.schema(), { key: `made_${made++}`, name, type })));
-  await t.storage.mutate([{ type: 'update', table: 'property_def', id, values: { key } }]);
+  await writtenElsewhere(t, 'property_def', id, { key });
   return id;
 }
 
 /** A task's stored value for a property, as sync writes it. */
 const setValue = (t: TestCore, task: string, property: string, value: unknown) =>
-  t.storage.mutate([{ type: 'upsert', table: 'task_prop', id: taskPropId(t.ctx, task, property), values: { task_id: task, property_id: property, value: JSON.stringify(value), isDeleted: 0 } }]);
+  writtenElsewhere(t, 'task_prop', taskPropId(t.ctx, task, property), { task_id: task, property_id: property, value: JSON.stringify(value), isDeleted: 0 });
 
 const live = async (t: TestCore) => (await storedRows(t, 'property_def')).filter((r) => r.isDeleted !== 1).map((r) => ({ id: r.id, key: r.key, name: r.name }));
 
@@ -62,7 +62,7 @@ describe('two properties with one key (Q29)', () => {
   it('[DATA-39] before the repair, the schema shows the key once, from the lowest id, and inherited values come only from it', async () => {
     const t = createTestCore();
     const [low, high] = [await twin(t, 'context', 'text', 'Context'), await twin(t, 'context', 'text', 'Context')].sort();
-    await t.storage.mutate([{ type: 'update', table: 'property_def', id: low!, values: { inherited: 1 } }, { type: 'update', table: 'property_def', id: high!, values: { inherited: 1 } }]);
+    await writtenElsewhere(t, [{ table: 'property_def', id: low!, values: { inherited: 1 } }, { table: 'property_def', id: high!, values: { inherited: 1 } }]);
     const parent = await t.task({ title: 'Home' });
     const child = await t.task({ title: 'Fix the gutter', parentId: parent });
     await setValue(t, parent, high!, 'garden');

@@ -4,7 +4,7 @@ import { maintenance } from '../../packages/core/src/maintenance';
 import { lifecycleOf } from '../../packages/core/src/lifecycle';
 import { purgeTask, restoreTask } from '../../packages/core/src/operations/trash';
 import { deleteTaskTx, inTx, listTrash } from '../../packages/core/src/tasks';
-import { liveTasks, storedRows, type TestCore } from '../../packages/core/src/testing';
+import { liveTasks, storedRows, type TestCore, writtenElsewhere } from '../../packages/core/src/testing';
 import { createReplicas, type Replicas } from './harness';
 
 // [DATA-37] ADR 082 (R-48): a task's lifecycle columns move together, on real Evolu replicas (ADR 049).
@@ -50,7 +50,7 @@ describe('the lifecycle under sync', () => {
     sync = await createReplicas(['mac-studio', 'iphone']);
     const [mac, phone] = [sync.devices['mac-studio'] as TestCore, sync.devices.iphone as TestCore];
     const id = await mac.task({ title: 'Plan trip' });
-    await mac.storage.mutate([{ type: 'update', table: 'task', id, values: { isDeleted: 0, deleted_at: '2026-09-27T08:00:00.000Z', purged_at: '2026-09-27T09:00:00.000Z' } }]); // purged, not marked deleted
+    await writtenElsewhere(mac, 'task', id, { isDeleted: 0, deleted_at: '2026-09-27T08:00:00.000Z', purged_at: '2026-09-27T09:00:00.000Z' }); // purged, not marked deleted
     await sync.settled();
     const before = await seenOn(phone, id);
     await sync.concurrently(async () => {

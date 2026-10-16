@@ -5,7 +5,7 @@ import { dropTasks, indentTasks, moveAmongSiblings, moveTasks, outdentTasks } fr
 import { queryTasks } from './query';
 import { addTagTx, completeTaskTx, deleteTaskTx, inTx, moveTaskTx, openDescendantIds, planListDrop, removeTagTx, setPropertyTx, setTagsTx, tagsOf, trashedBranch, updateTaskTx } from './tasks';
 import { taskPropId, taskTagId } from './ids';
-import { addMockProperties, childTitles, testCore, liveTasks, optionId, readTask, storedRows } from './testing';
+import { addMockProperties, childTitles, liveTasks, optionId, readTask, storedRows, testCore, writtenElsewhere } from './testing';
 import { revert } from './undo-rows';
 
 const children = childTitles;
@@ -48,9 +48,9 @@ describe('task fields', () => {
     const unset = await t.task({ title: 'unset' });
     const newer = await t.task({ title: 'newer' });
     // As another device or a newer version could leave them, before maintenance() repairs them.
-    await t.storage.mutate([
-      { type: 'update', table: 'task', id: unset, values: { status: null } },
-      { type: 'update', table: 'task', id: newer, values: { status: 'blocked' } },
+    await writtenElsewhere(t, [
+      { table: 'task', id: unset, values: { status: null } },
+      { table: 'task', id: newer, values: { status: 'blocked' } },
     ]);
     for (const id of [unset, newer]) {
       await inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, id, { status: 'done' }));

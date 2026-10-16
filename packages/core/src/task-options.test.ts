@@ -7,7 +7,7 @@ import { ownValues } from './own-values';
 import { optionUsers, propertyUsage } from './properties';
 import type { Schema } from './query';
 import { deleteTaskTx, inTx } from './tasks';
-import { addMockProperties, optionId, readTask, storedRows, testCore, type TestCore } from './testing';
+import { addMockProperties, optionId, readTask, storedRows, testCore, type TestCore, writtenElsewhere } from './testing';
 import { revert } from './undo-rows';
 
 // [DATA-40] A multi-select value as one row per chosen option (ADR 084 decision 6, ADR 087 decision 6).
@@ -29,7 +29,7 @@ const rows = async (t: TestCore, task: string, property: string) =>
 
 /** A JSON list in the task's `task_prop` row, a multi-select's value in the wrong form (no check runs). */
 const wrongForm = (t: TestCore, task: string, property: string, list: readonly string[]) =>
-  t.storage.mutate([{ type: 'upsert', table: 'task_prop', id: taskPropId(t.ctx, task, property), values: { task_id: task, property_id: property, value: JSON.stringify(list), isDeleted: 0 } }]);
+  writtenElsewhere(t, 'task_prop', taskPropId(t.ctx, task, property), { task_id: task, property_id: property, value: JSON.stringify(list), isDeleted: 0 });
 
 const propValue = async (t: TestCore, task: string, property: string) => (await storedRows(t, 'task_prop', { task_id: task, property_id: property }))[0]?.value ?? null;
 

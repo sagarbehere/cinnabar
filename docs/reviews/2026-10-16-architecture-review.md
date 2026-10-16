@@ -627,7 +627,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★. With the seven f
 ### Category 6: tests as a mirror of the architecture
 
 #### R-102 Test writes "from another device or an older version" have no owner: about 60 raw `storage.mutate` calls and six local helpers, and the guard covers only reads
-- **Status:** open
+- **Status:** done, 2026-10-16 (ADR 120): `writtenElsewhere`, `storedAs`, `OTHER_DEVICE` in `packages/core/src/testing.ts` (test `packages/core/src/testing.test.ts`); the 61 raw writes in 25 files and the six local helpers moved onto them (two small wrappers kept, each building its values); `syncedChange()` signs a task row too; the signature `test-storage` (reads and writes; core's, the apps' and the sync tests) at zero, one reasoned exception (a counting wrapper), tested in `scripts/arch/arch.test.ts`. Blind spot: an adapter under another name (`a.mutate`), which storage's own tests and `tests/integration/` use, outside the scope. Searched for other raw writers: `tests/integration/fixture.test.ts`'s one write moved too; `tests/e2e/` writes only through `syncedChange` (`e2e-storage`). Signing showed one hidden write: `repairCycles` signs the row it moves (`cycles.test.ts`). Step 3: the projection's builder stays local (decision 4).
 - **Severity:** structural (Phase 4 adds a sync-shaped write to almost every test it touches).
 - **Before Phase 4:** yes.
 - **Evidence:**

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { maintenance, MAX_REPAIR_PASSES, repairToast, repeatPasses, startAccount, type MaintenanceReport } from './maintenance';
 import { REPAIR_DEVICE } from './app-info';
-import { createTestCore, storedRows } from './testing';
+import { createTestCore, storedRows, writtenElsewhere } from './testing';
 import { inTx } from './tasks';
 import { getView, loadViews, seedNewAccount } from './views';
 import { createView } from './operations/views';
@@ -13,6 +13,7 @@ describe('maintenance (ADR 057)', () => {
     const parent = await t.task({ title: 'Home' });
     await t.task({ title: 'Fix the gutter', parentId: parent });
     let writes = 0;
+    // arch-exception(test-storage): it counts maintenance()'s writes through the storage it is given; it writes nothing itself.
     const counted = { ...t.ctx, storage: { ...t.storage, mutate: (...a: Parameters<typeof t.storage.mutate>) => (writes++, t.storage.mutate(...a)) } };
     expect(await maintenance(counted)).toEqual({ cycles: [], keys: [], orphans: [], lifecycleMixes: [], oldTypeValues: [], statuses: [] });
     expect(writes).toBe(0);
@@ -23,7 +24,7 @@ describe('maintenance (ADR 057)', () => {
     await seedNewAccount(t.ctx);
     let newer = '';
     await inTx(t.ctx, async (tx) => void (newer = await createView(tx, t.ctx, await t.schema(), { pinned: true, name: 'Next week', filter: { all: [] } })));
-    await t.storage.mutate([{ type: 'update', table: 'view', id: newer, values: { is_builtin: 1 } }]); // as a newer version, synced here, wrote it
+    await writtenElsewhere(t, 'view', newer, { is_builtin: 1 }); // as a newer version, synced here, wrote it
     await maintenance(t.ctx);
     expect((await getView(t.ctx, newer)).is_builtin).toBe(true);
   });
@@ -43,7 +44,7 @@ describe('maintenance (ADR 057)', () => {
     const t = createTestCore();
     const a = await t.task({ title: 'a' });
     const b = await t.task({ title: 'b', parentId: a });
-    await t.storage.mutate([{ type: 'update', table: 'task', id: a, values: { parent_id: b } }]); // as a synced change would
+    await writtenElsewhere(t, 'task', a, { parent_id: b }); // as a synced change would
     const repaired = await maintenance(t.ctx);
     expect(repaired.cycles).toHaveLength(1);
     expect(repairToast(repaired)).toMatch(/^Moved “[ab]” to the top level to fix a conflict between devices\.$/); // ADR 086
@@ -56,7 +57,7 @@ describe('maintenance (ADR 057)', () => {
     const t = createTestCore();
     const a = await t.task({ title: 'a' });
     const b = await t.task({ title: 'b', parentId: a });
-    await t.storage.mutate([{ type: 'update', table: 'task', id: a, values: { parent_id: b } }]); // as a synced change would
+    await writtenElsewhere(t, 'task', a, { parent_id: b }); // as a synced change would
     const [repair] = (await maintenance(t.ctx)).cycles;
     const [moved] = await storedRows(t, 'task', { id: repair!.task });
     expect(moved!.updated_by).toBe('repair');

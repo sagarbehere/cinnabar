@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { maintenance } from '../../packages/core/src/maintenance';
-import { readTask, storedRows, type TestCore } from '../../packages/core/src/testing';
+import { readTask, storedRows, type TestCore, writtenElsewhere } from '../../packages/core/src/testing';
 import { createReplicas, type Replicas } from './harness';
 
 // [DATA-06] ADR 113: a stored status neither open nor done, repaired on real Evolu replicas (ADR 049).
@@ -13,7 +13,7 @@ describe('a stray status under sync', () => {
     sync = await createReplicas(['mac-studio', 'iphone']);
     const [mac, phone] = [sync.devices['mac-studio'] as TestCore, sync.devices.iphone as TestCore];
     const id = await mac.task({ title: 'Plan trip' });
-    await mac.storage.mutate([{ type: 'update', table: 'task', id, values: { status: 'cancelled', completed_at: '2026-09-27T08:00:00.000Z' } }]); // as an older version could write it
+    await writtenElsewhere(mac, 'task', id, { status: 'cancelled', completed_at: '2026-09-27T08:00:00.000Z' }); // as an older version could write it
     await sync.settled();
     expect((await readTask(phone, id)).status).toBe('open');
 

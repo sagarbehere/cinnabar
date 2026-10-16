@@ -1,6 +1,6 @@
 # 120. Tests write "from elsewhere" through one helper, signed by another device
 
-- Status: **accepted (by owner, 2026-10-16, in conversation)**: every point marked **Asked** as recommended. `docs/reviews/2026-10-16-decisions.md` named "ADR 049 (test writes)" for R-102 without settling its details.
+- Status: **accepted (by owner, 2026-10-16, in conversation)**: every point marked **Asked** as recommended. Built (2026-10-16). `docs/reviews/2026-10-16-decisions.md` named "ADR 049 (test writes)" for R-102 without settling its details.
 - Date: 2026-10-16
 - Amends: ADR 049 decision 1 (it settled how tests read rows, not how they write them); carries R-102 of the 2026-10-16 review
 
@@ -16,7 +16,7 @@ ADR 049 gave tests one way to read rows that no core read shows (`storedRows()` 
 ## Decision
 
 1. **One helper writes a row from elsewhere**, in `packages/core/src/testing.ts` beside its read twin `storedRows()`:
-   `writtenElsewhere(t, table, id, values, { device = OTHER_DEVICE } = {})`, one `upsert` straight to storage, outside any command and any check, with `updated_by: device` added. `OTHER_DEVICE` is `'other-device'`, exported beside it. A batch is `writtenElsewhere(t, [{ table, id, values }, …], o)`, one mutation, for tests whose rows must arrive together (the projection's).
+   `writtenElsewhere(t, table, id, values, { device = OTHER_DEVICE } = {})`, one `upsert` straight to storage, outside any command and any check, with `updated_by: device` added to a row whose table has that column (only `task`; corrected while building, since the other tables have no signer and storage refuses an unknown column). `OTHER_DEVICE` is `'other-device'`, exported beside it. A batch is `writtenElsewhere(t, [{ table, id, values }, …], o)`, one mutation, for tests whose rows must arrive together (the projection's).
    - *Why upsert:* on both adapters an update of a missing row creates it, and an insert of an existing id updates the given columns (ADR 049 decision 2), so one kind covers every case the 61 writes need.
    - **Asked:** sign every such write with another device by default? (Recommended: yes. A test that needs this device's label, or none, passes `device` explicitly; `updated_by: null` is then a value the test chose.)
 2. **`storedAs(t, values, { title })`**: a live task created through core, then `values` written from elsewhere: "a task an older version or another device left like this". It replaces the two `stored` helpers; `deletedElsewhere`, which writes a parent that already exists, becomes a `writtenElsewhere` call.
@@ -27,7 +27,7 @@ ADR 049 gave tests one way to read rows that no core read shows (`storedRows()` 
 5. **The guard covers writes**: the signature `test-reads-storage` becomes `test-storage`, pattern `\bstorage\??\.(query|mutate)\b`, scope `packages/*/src/**/*.test.ts`, `apps/*/src/**/*.test.ts` and `tests/sync/**/*.ts`, allowed `packages/core/src/testing.ts`. `tests/sync/change-signal.test.ts`'s two `SELECT 1` reads (they set the change counter's baseline, a test of the adapter's signal) get `arch-exception`s with that reason. `packages/storage`'s own tests and `tests/integration/` stay outside: they test the adapter and SQLite themselves (the contract suite, `sql-grammar.test.ts` runs fragments on real rows).
    - **Blind spot (to confirm on the old code before the limit is set):** an adapter held under another name (`a.mutate`, `adapter.mutate`, a destructured `mutate`) isn't seen; today only storage's contract suite and `tests/integration/evolu-adapter.test.ts` write that way, both outside the scope.
    - **Asked:** include `tests/sync/` (recommended: yes, R-102's step 4; one write there is an older version's status, the kind this helper is for)? `tests/integration/fixture.test.ts`'s one write moves to the helper too, though its folder stays outside the scope.
-6. **`syncedChange()` signs too** (the same class in E2E): it adds `updated_by: 'other-device'` to what it writes, unless `values` names `updated_by`.
+6. **`syncedChange()` signs too** (the same class in E2E): it adds `updated_by: 'other-device'` to a `task` row it writes (the tables with the column, read from storage's `SCHEMA`), unless `values` names `updated_by`.
    - **Asked:** include it in this unit (recommended: yes; fix the class, not the case)?
 
 ## Where this lives
@@ -39,8 +39,17 @@ ADR 049 gave tests one way to read rows that no core read shows (`storedRows()` 
 
 ## Tests
 
-- `packages/core/src/testing.test.ts` (new): `writtenElsewhere` stamps `updated_by` with `OTHER_DEVICE`, and with a given device; the batch is one mutation.
-- `scripts/arch/arch.test.ts`: `test-storage` catches `t.storage.mutate(` and `mac.storage.query(` in scope, lets `testing.ts` and `packages/storage/src/contract.test.ts` through.
+- `packages/core/src/testing.test.ts` (new): `writtenElsewhere` stamps `updated_by` with `OTHER_DEVICE`, with a given device, or with what `values` sets; the batch is one mutation; a table without a signer isn't signed; `storedAs` makes the task through core.
+- `scripts/arch/arch.test.ts`: `test-storage` catches `t.storage.query(`, `t.storage.mutate(` and `storage?.mutate(` in core's, the apps' and the sync tests, lets `testing.ts`, `tests/integration/` and `tests/e2e/` through, and shows the blind spot (`a.mutate(`).
+
+## Built (2026-10-16)
+
+- **The helpers** (`packages/core/src/testing.ts`): `writtenElsewhere` takes `Pick<TestCore, 'storage'>`, since `tests/integration/fixture.test.ts` holds a core's context, not a `TestCore`. Whether a table has a signer is read from storage's `SCHEMA` (`BOOKKEEPING in SCHEMA[table]`), never a list. Each of the helper's branches was broken once (no signing, the device ignored, `values` unable to override, every table signed, one mutation per row, `storedAs`' title ignored); each break failed `testing.test.ts`.
+- **The migration:** 61 writes in 25 files. The six local helpers: `stored` ×2 became `storedAs`; `synced` (`tree.test.ts`) and `elsewhere` became direct calls; `cycles.test.ts`' `synced` became `syncedParents` (a batch of parents), and `orphans.test.ts`' `deletedElsewhere` stays, building its lifecycle values. `tasks-view.test.ts`' builder returns `ElsewhereWrite`s (decision 4). `tx.test.ts` passes `{ device: 'iphone' }` instead of writing `updated_by` itself. `tests/sync/change-signal.test.ts`' two `SELECT 1` reads became a core read (`liveTasks`), so no exception was needed there.
+- **What signing showed:** `cycles.test.ts`' [TREE-09] "writes nothing else": the repair signs the row it moves, which the old unsigned write hid; the test now expects `updated_by`, the repairing core's device. `undo-rows.test.ts`' [DATA-09] wrote `updated_by: 'mac-studio'` by hand; it now passes `{ device: 'mac-studio' }` (its core is `iphone`). No other test changed.
+- **The guard:** run on the old code, `test-storage` flagged the 24 files of the scope (63 lines); after the migration, none. One reasoned exception: `maintenance.test.ts`' counting wrapper (it counts `maintenance()`'s writes; it writes nothing). Blind spot: an adapter under another name (`a.mutate`), named beside the signature.
+- **One copy, on purpose:** `syncedChange()` writes `'other-device'` as a literal: importing `OTHER_DEVICE` from `@cinnabar/core/testing` would load SQLite and Evolu into an E2E helper (and into what the test chooser counts as that spec's code).
+- **Also:** storage's barrel no longer exports `MutationOp` (knip: its one importer was `tasks-view.test.ts`).
 
 ## Sync impact
 

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { CoreError } from '../context';
 import { getTask, loadSchema } from '../query';
 import { SCHEMA } from '@cinnabar/storage';
-import { addMockProperties, childTitles, propertyDef, testCore, liveTasks, optionId, taskByTitle, type TestCore } from '../testing';
+import { addMockProperties, childTitles, liveTasks, optionId, propertyDef, taskByTitle, testCore, type TestCore, writtenElsewhere } from '../testing';
 import { parseFilter, type Filter } from '@cinnabar/filter';
 import { parseQuickEntry } from '../quick-entry';
 import { seedNewAccount, getView, loadViews, viewNeedsRepair, type View } from '../views';
@@ -663,7 +663,7 @@ describe('view commands', () => {
     // Edit the Inbox, then delete it: its tasks stay (they carry the Inbox flag, not the view).
     const capture = await t.task({ title: 'Buy stamps', inbox: true });
     const inboxId = builtinViewId(t.ctx, 'inbox');
-    await t.storage.mutate([{ type: 'update', table: 'view', id: inboxId, values: { name: 'My inbox', pinned: 0 } }]);
+    await writtenElsewhere(t, 'view', inboxId, { name: 'My inbox', pinned: 0 });
     await run('view.delete', undefined, { view: await view('inbox') });
     const names = async () => (await loadViews(t.ctx)).map((v) => v.name);
     expect(await names()).not.toContain('My inbox');

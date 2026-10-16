@@ -3,11 +3,8 @@ import { movingBlock } from './ordering';
 import { descendantIds, queryTasks } from './query';
 import { deleteTaskTx, inTx, listTrash, moveTaskTx, trashedBranch } from './tasks';
 import { trashed } from './lifecycle';
-import { createTestCore, readTask, type TestCore } from './testing';
+import { createTestCore, readTask, type TestCore, writtenElsewhere } from './testing';
 import { MAX_DEPTH } from './tree';
-
-/** Writes a parent as a synced change would, bypassing core's own checks. */
-const synced = (t: TestCore, id: string, parent_id: string) => t.storage.mutate([{ type: 'update', table: 'task', id, values: { parent_id } }]);
 
 // Walks of the stored tree (R-09): each ends on a parent cycle that sync made, before maintenance() repairs it.
 
@@ -18,10 +15,10 @@ describe('walking the task tree', () => {
     const a = await t.task({ title: 'A', parentId: x });
     const b = await t.task({ title: 'B', parentId: a });
     await t.task({ title: 'C', parentId: b });
-    await synced(t, a, b); // A ⇄ B, with C below the loop
+    await writtenElsewhere(t, 'task', a, { parent_id: b }); // A ⇄ B, with C below the loop
     const gone = await t.task({ title: 'Gone' });
     await t.task({ title: 'Orphan', parentId: gone });
-    await t.storage.mutate([{ type: 'update', table: 'task', id: gone, values: trashed('2026-09-27T10:00:00.000Z') }]); // the parent alone, as sync can (Q32)
+    await writtenElsewhere(t, 'task', gone, trashed('2026-09-27T10:00:00.000Z')); // the parent alone, as sync can (Q32)
     let deep = await t.task({ title: 'Level 0' });
     for (let i = 1; i <= MAX_DEPTH + 1; i++) deep = await t.task({ title: `Level ${i}`, parentId: deep });
     const schema = await t.schema();
@@ -39,7 +36,7 @@ describe('walking the task tree', () => {
     const a = await t.task({ title: 'A', parentId: x });
     const b = await t.task({ title: 'B', parentId: a });
     const c = await t.task({ title: 'C', parentId: b });
-    await synced(t, a, b); // with B under A: a loop
+    await writtenElsewhere(t, 'task', a, { parent_id: b }); // with B under A: a loop
 
     expect((await descendantIds(t.ctx, a)).sort()).toEqual([b, c].sort());
     expect(await descendantIds(t.ctx, x)).toEqual([]);
@@ -53,7 +50,7 @@ describe('walking the task tree', () => {
     const a = await t.task({ title: 'A', parentId: x });
     const b = await t.task({ title: 'B', parentId: a });
     const c = await t.task({ title: 'C', parentId: b });
-    await synced(t, a, b); // A ⇄ B, with C below the loop
+    await writtenElsewhere(t, 'task', a, { parent_id: b }); // A ⇄ B, with C below the loop
     expect((await movingBlock(t.ctx, [c, b, a])).sort()).toEqual([a, b, c].sort());
     // In a sound branch a selected subtask still goes with its parent.
     const y = await t.task({ title: 'Y' });
@@ -66,7 +63,7 @@ describe('walking the task tree', () => {
     const a = await t.task({ title: 'A' });
     const b = await t.task({ title: 'B', parentId: a });
     const c = await t.task({ title: 'C', parentId: b });
-    await synced(t, a, b);
+    await writtenElsewhere(t, 'task', a, { parent_id: b });
     const counts = Object.fromEntries((await queryTasks(t.ctx, await t.schema(), { ids: [a, b, c] })).map((r) => [r.id, r.open_descendant_count]));
     expect(counts).toEqual({ [a]: 2, [b]: 2, [c]: 0 });
   });
@@ -77,7 +74,7 @@ describe('walking the task tree', () => {
     const a = await t.task({ title: 'A', parentId: x });
     const b = await t.task({ title: 'B', parentId: a });
     await inTx(t.ctx, (tx) => deleteTaskTx(tx, t.ctx, x));
-    await synced(t, a, b); // A and B, deleted together, now under each other
+    await writtenElsewhere(t, 'task', a, { parent_id: b }); // A and B, deleted together, now under each other
     expect((await trashedBranch(t.ctx, a)).ids.sort()).toEqual([a, b].sort());
     expect((await listTrash(t.ctx)).map((r) => [r.title, r.subtasks])).toEqual([['X', 0]]);
   });
@@ -95,7 +92,7 @@ describe('walking the task tree', () => {
       const a = await t.task({ title: 'A' });
       const b = await t.task({ title: 'B', parentId: a });
       const c = await t.task({ title: 'C', parentId: b, someday: true });
-      await synced(t, a, c); // A under C: a loop of three, with C's Someday nearest to A
+      await writtenElsewhere(t, 'task', a, { parent_id: c }); // A under C: a loop of three, with C's Someday nearest to A
       expect(await moveToTop(t, a)).toEqual({ before: false, after: false });
     });
 
@@ -104,7 +101,7 @@ describe('walking the task tree', () => {
       const a = await t.task({ title: 'A', someday: true });
       const b = await t.task({ title: 'B', parentId: a });
       const e = await t.task({ title: 'E', parentId: b });
-      await synced(t, a, b); // A ⇄ B, with E below the loop
+      await writtenElsewhere(t, 'task', a, { parent_id: b }); // A ⇄ B, with E below the loop
       expect(await moveToTop(t, e)).toEqual({ before: false, after: false });
     });
 

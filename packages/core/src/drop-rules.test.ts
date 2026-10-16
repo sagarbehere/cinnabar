@@ -2,7 +2,7 @@ import { parseFilter } from '@cinnabar/filter';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { blankTaskRow, dropPreview, dropRuleSamples, newTaskPlan, newTaskRules, ruleActions, ruleProblem, type DropRule } from './drop-rules';
 import { inTx } from './tasks';
-import { addMockProperties, createTestCore, optionId, type TestCore } from './testing';
+import { addMockProperties, createTestCore, optionId, type TestCore, writtenElsewhere } from './testing';
 import { createTaskInViewTx, seedNewAccount, getView, isDropTarget, loadViews, viewNeedsRepair, viewProblems, type View } from './views';
 import { builtinViewId } from './ids';
 import { createView, updateView } from './operations/views';
@@ -115,7 +115,7 @@ describe('[DROP-06] what a view’s rule may be (ADR 076)', () => {
 
   it('[DROP-06] [PROP-12] a stored view with such a rule needs repair, with the rule’s problem', async () => {
     const today = await getView(t.ctx, builtinViewId(t.ctx, 'today'));
-    await t.storage.mutate([{ type: 'update', table: 'view', id: today.id, values: { drop_rules: JSON.stringify([BAD[1]?.[0]]) } }]);
+    await writtenElsewhere(t, 'view', today.id, { drop_rules: JSON.stringify([BAD[1]?.[0]]) });
     const s = await t.schema();
     const stored = await getView(t.ctx, today.id);
     expect(viewProblems(s, stored)).toEqual(['Do date needs a date (YYYY-MM-DD).']);

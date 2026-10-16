@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-16: R-102, test writes from elsewhere (ADR 120)
+
+- **Issue:** 61 raw writes and six local helpers wrote rows "as sync would" with no device, which a synced row never has; once signed, `cycles.test.ts` showed that `repairCycles` also writes `updated_by` on the row it moves, which the unsigned rows had hidden. Building it: ADR 120 said every row is signed, but only `task` has `updated_by` (storage refuses an unknown column), found by the helper's own test; the fork's first test run in zsh found no files (an unquoted `$FILES` doesn't split in zsh).
+  - **Class:** test data that misses what the rule keys on (a row's signer), so the rule's branch is never reached (the known class "test data that misses the branch", here for every sync-shaped test at once); an ADR detail written from the concept ("rows are signed") rather than from the schema.
+  - **Guidance change:** one helper owns it (ADR 120), signed by default, and the guard `test-storage` sees writes; `docs/architecture.md` §2. Before an ADR names a column, read the schema for it. In zsh scripts, split a list explicitly (`${=FILES}`) or pass an array; probe a test command on a file it must run.
+- **Commit:** this unit's commit.
+
 ## 2026-10-16: the audit of the 2026-10-01 review's 50 findings
 
 - **Issue:** every 2026-10-01 finding read "done"; checked against the code, 18 were in part. Most leftovers were already carried by a 2026-10-16 finding, but seven had no carrier (R-119 to R-125), and five of the 17 `review-deferred:` lines that pointed at a finding had never been done: the finding closed without them (R-20's `Tx.update` guard, R-30's tests of `property-settings.ts`, R-32's width token, R-40's `dispose`, a per-row check in `loading.ts`). Checking one leftover (R-06's "known limit") found a live bug: renaming a flagged property keyed `title` rewrites `title` in every view.

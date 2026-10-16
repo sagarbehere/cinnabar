@@ -54,9 +54,9 @@ describe('ownership signatures (ADR 046)', () => {
     expect(r.exceptions.map((h) => h.line)).toEqual([3]);
   });
 
-  it('look in core test files only for the suppression rules, reads of storage, stacked doc comments and test names', () => {
+  it('look in core test files only for the suppression rules, storage, stacked doc comments and test names', () => {
     const ids = signaturesFor('packages/core/src/x.test.ts', SIGNATURES).map((s) => s.id);
-    expect(ids.sort()).toEqual(['exception-without-reason', 'stacked-doc-comment', 'suppression-without-reason', 'test-name-apostrophe', 'test-reads-storage']);
+    expect(ids.sort()).toEqual(['exception-without-reason', 'stacked-doc-comment', 'suppression-without-reason', 'test-name-apostrophe', 'test-storage']);
   });
 
   it('the app and ui never call storage.query or storage.mutate, with or without type arguments (R-15)', () => {
@@ -440,11 +440,20 @@ describe('ownership signatures (ADR 046)', () => {
     }
   });
 
-  it('core tests read through core, not storage.query (ADR 049)', () => {
-    const sig = SIGNATURES.filter((s) => s.id === 'test-reads-storage');
-    const text = "const rows = await t.storage.query({ sql: 'SELECT 1', params: [] });\nconst row = await readTask(t, id);";
-    expect(scanFile('packages/core/src/x.test.ts', text, sig).hits.map((h) => h.line)).toEqual([1]);
-    expect(signaturesFor('packages/core/src/testing.ts', sig)).toEqual([]);
+  it('tests read through core and write through writtenElsewhere, never storage.query or storage.mutate (ADR 049, ADR 120)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'test-storage');
+    const text = [
+      "const rows = await t.storage.query({ sql: 'SELECT 1', params: [] });", // caught
+      "await t.storage.mutate([{ type: 'update', table: 'task', id, values: { parent_id } }]);", // caught
+      "await mac.storage?.mutate(ops);", // caught
+      'const row = await readTask(t, id);', // let through
+      "await writtenElsewhere(t, 'task', id, { parent_id });", // let through
+      'await a.mutate([insert(id)]);', // an adapter under another name: not seen (the named blind spot)
+    ].join('\n');
+    for (const file of ['packages/core/src/x.test.ts', 'apps/app/src/state/x.test.ts', 'tests/sync/x.test.ts', 'tests/sync/harness.ts']) {
+      expect(scanFile(file, text, sig).hits.map((h) => h.line), file).toEqual([1, 2, 3]);
+    }
+    for (const file of ['packages/core/src/testing.ts', 'tests/integration/x.test.ts', 'tests/e2e/x.spec.ts']) expect(signaturesFor(file, sig), file).toEqual([]);
   });
 
   it('git runs only through scripts/lib/git.ts, in scripts and their tests too (found 2026-10-02: four private copies left)', () => {

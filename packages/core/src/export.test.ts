@@ -10,7 +10,7 @@ import { getTask, loadSchema, queryTasks } from './query';
 import { setWeekStart } from './operations/settings';
 import { addTagTx, inTx } from './tasks';
 import { revert } from './undo-rows';
-import { addMockProperties, createTestCore, liveTasks, optionId, storedRows, testClock } from './testing';
+import { addMockProperties, createTestCore, liveTasks, optionId, storedRows, testClock, writtenElsewhere } from './testing';
 import { seedNewAccount, getView } from './views';
 import { builtinViewId, taskPropId } from './ids';
 import { maintenance } from './maintenance';
@@ -38,7 +38,7 @@ describe('export and import', () => {
     const p = await t.task({ title: 'Project', tags: ['work'] });
     await t.task({ title: 'Child', parentId: p, props: { priority: optionId(s, 'priority', 'P1'), estimate: 45 } });
     const gone = await t.task({ title: 'Deleted one' });
-    await t.storage.mutate([{ type: 'update', table: 'task', id: gone, values: { isDeleted: 1 } }]);
+    await writtenElsewhere(t, 'task', gone, { isDeleted: 1 });
     await inTx(t.ctx, (tx) => setWeekStart(tx, t.ctx, { day: 7 }));
     return t;
   }
@@ -180,7 +180,7 @@ describe('export and import', () => {
     await importData(target.ctx, file, 'empty');
     const project = file.tables.task!.find((r) => r.title === 'Project')!;
     // A newer local edit wins over the (older) exported row.
-    await target.storage.mutate([{ type: 'update', table: 'task', id: String(project.id), values: { title: 'Project (renamed later)' } }]);
+    await writtenElsewhere(target, 'task', String(project.id), { title: 'Project (renamed later)' });
     const merge = await importData(target.ctx, file, 'merge');
     expect(merge.updated).toBe(0);
     expect((await getTask(target.ctx, await target.schema(), String(project.id)))!.title).toBe('Project (renamed later)');
