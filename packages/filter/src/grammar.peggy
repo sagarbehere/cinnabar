@@ -16,10 +16,14 @@ Start
 // filter text writes it (a range for "within"), or a list's items: a quoted string, else the text up
 // to the next comma.
 BoxValue
-  = _ v:(Range / Value) _ { return v; }
+  = Blank v:(Range / Value) Blank { return v; }
 
 BoxItems
-  = _ items:(@BoxItem|.., _ "," _|) _ { return items; } // none: an empty list, as `in []`
+  = Blank items:(@BoxItem|.., Blank "," Blank|) Blank { return items; } // none: an empty list, as `in []`
+
+// A value box has no comments: a `#` there is part of a value (`#` alone, `# x`), never the start of one.
+Blank
+  = [ \t\r\n]*
 
 BoxItem
   = s:String { return { kind: 'string', v: s }; }

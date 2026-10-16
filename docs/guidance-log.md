@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-16: the value box read `#` as a comment (ADR 119)
+
+- **Issue:** ADR 119's property test failed in a verify:fast run on unrelated work, on a random seed: a value-box list item `#` read as an empty list, and `x, #` was refused. The box's grammar rules skipped whitespace with the filter text's rule, which takes `#` followed by a space or the end as a comment.
+  - **Class:** a grammar rule reused for an input with different lexical rules (filter text has comments; a value box doesn't); a property test whose 3000 runs reach a rare case only on some seeds, so it passed in ADR 119's runs and failed later on unrelated work.
+  - **Guidance change:** the box rules have their own whitespace (`Blank`); the counterexample is a fixed-example test beside the property test. When a property test fails on a random seed, keep the shrunk counterexample as a fixed test, and fix the code, never the seed. When a grammar gains a start rule for a new input, list which of the shared rules (whitespace, comments, words) that input really has.
+- **Commit:** this unit's commit.
+
 ## 2026-10-16: the checks cost more than they caught (ADR 121)
 
 - **Issue:** the owner saw more time going to testing than to fixing. Measured (`npm run test:report`, 30 days): 77% of verify:fast's runs chose the whole suite and ran the end-to-end tests the full run repeated minutes later; the full run after every push held the machine's tests for 9 minutes each time; about 40% of review passes were second passes, many after notes.

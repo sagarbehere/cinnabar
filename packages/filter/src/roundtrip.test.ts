@@ -40,6 +40,16 @@ describe('round trip', () => {
     );
   });
 
+  it('[UI-20] a `#` in the value box is part of a value, never a comment (found by the property test above, seed -900314618)', () => {
+    for (const value of [['#'], ['x', '#'], ['# x'], ['#', 'y']]) {
+      for (const [field, op] of [['created_by', 'nin'], ['created_by', 'in']] as const) {
+        const leaf = { field, op, value };
+        const text = formatConditionValue(leaf, schema);
+        expect(readConditionValue(schema, field, op, text), text).toEqual({ ok: true, condition: leaf });
+      }
+    }
+  });
+
   it('[VIEW-04] the pill’s symbols are written token by token, never inside a quoted string (ADR 119)', () => {
     const f = parsed('title contains "a & b <= c != d" & estimate <= 1h & priority >= P2 & energy != low');
     expect(formatFilter(f, schema, { symbols: true })).toBe('title contains "a & b <= c != d" · estimate ≤ 1h · priority ≥ P2 · energy ≠ low');
