@@ -2,7 +2,7 @@
 // resolved here against the user's properties and tasks, then the result is normalized and validated.
 import { LIST_OPS, normalize, type Condition, type Filter, type Literal, type Op, type Value } from './ast';
 import { parse as peggyParse, SyntaxError as PeggySyntaxError, type PeggyLocation } from './generated/parser';
-import { findField, STATUS_VALUES, type FieldInfo, type SchemaContext } from './fields';
+import { findField, isTextType, STATUS_VALUES, type FieldInfo, type SchemaContext } from './fields';
 import type { RawNode, RawValue } from './raw';
 import { parseDuration } from './durations';
 import { findOption, normalizeTag } from './literals';
@@ -52,7 +52,6 @@ export function parseFilter(text: string, ctx: SchemaContext): ParseResult {
 
 export type ConditionValueResult = { ok: true; condition: Condition } | { ok: false; error: string };
 
-const TEXT_TYPES: readonly string[] = ['text', 'long_text', 'url'];
 /** Values the box takes as a word, as typed: an option's label, a tag, a status. */
 const WORD_TYPES: readonly string[] = ['select', 'multi_select', 'tags', 'status'];
 const NO_LOC: PeggyLocation = { start: { offset: 0, line: 1, column: 1 }, end: { offset: 0, line: 1, column: 1 } };
@@ -68,7 +67,7 @@ export function readConditionValue(ctx: SchemaContext, fieldName: string, op: Op
   if (!field) return { ok: false, error: `Unknown field "${fieldName}".` };
   if (op === 'is_empty' || op === 'not_empty') return checkedCondition(ctx, { field: field.name, op });
   const typed = (item: string): RawValue =>
-    TEXT_TYPES.includes(field.type) ? { kind: 'string', v: item }
+    isTextType(field.type) ? { kind: 'string', v: item }
       : WORD_TYPES.includes(field.type) && !item.startsWith('id:') ? { kind: 'word', v: item.trim() }
         : peggyParse(item, { startRule: 'BoxValue' });
   let value: Value;
@@ -153,7 +152,7 @@ function resolveValue(typed: RawValue, field: FieldInfo, op: Op, loc: PeggyLocat
     if (field.type !== 'date' && field.type !== 'timestamp') throw new ResolveError(`${field.alias} doesn't take relative dates.`, loc);
     return { rel: raw.rel };
   }
-  if (op === 'contains' && (field.type === 'text' || field.type === 'long_text' || field.type === 'url')) {
+  if (op === 'contains' && isTextType(field.type)) {
     return textOf(raw, field, loc);
   }
   return resolveLiteral(raw, field, loc);

@@ -22,14 +22,14 @@
     "packages/core/src/quick-entry.ts": 36,
     "packages/core/src/tasks.ts": 1,
     "packages/core/src/views.ts": 17,
-    "packages/filter/src/compile.ts": 19,
-    "packages/filter/src/evaluate.ts": 34,
+    "packages/filter/src/compile.ts": 17,
+    "packages/filter/src/evaluate.ts": 32,
     "packages/filter/src/invert.ts": 20,
     "packages/filter/src/parse.ts": 17,
     "packages/filter/src/validate.ts": 7,
     "packages/storage/src/evolu/sql-parts.ts": 4,
     "packages/ui/src/logic/drag.ts": 9,
-    "packages/ui/src/logic/editor.ts": 8,
+    "packages/ui/src/logic/editor.ts": 6,
     "scripts/test-impact/gather.ts": 2
   },
   "eslint/max-depth": {

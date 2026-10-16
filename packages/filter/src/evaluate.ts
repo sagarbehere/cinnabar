@@ -2,7 +2,7 @@
 // Used to check the compiler ([FILT-13]) and by the inverter ([INV-01], [INV-24]).
 import { isAll, isAny, isCondition, isNot, isSql, isUnder, type Condition, type Filter, type Literal } from './ast';
 import type { CompileContext } from './compile';
-import { findField, isMultiValue, type FieldInfo, type Status } from './fields';
+import { findField, isMultiValue, isTextType, type FieldInfo, type Status } from './fields';
 import { asciiLower, dateBounds, optionRank } from './resolve';
 
 /**
@@ -49,7 +49,7 @@ function leaf(c: Condition, field: FieldInfo, row: TaskRow, ctx: CompileContext)
     }
   }
 
-  const textual = field.type === 'text' || field.type === 'long_text' || field.type === 'url';
+  const textual = isTextType(field.type);
   const empty = isEmptyValue(raw) || (textual && raw === '');
   if (c.op === 'is_empty') return empty;
   if (c.op === 'not_empty') return !empty;

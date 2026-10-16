@@ -5,7 +5,7 @@ import {
 } from './ast';
 import { formatDuration } from './durations';
 import { formatYesNo, isTagWord } from './literals';
-import { findField, KEYWORDS, type FieldInfo, type SchemaContext } from './fields';
+import { findField, isTextType, KEYWORDS, type FieldInfo, type SchemaContext } from './fields';
 
 /** `symbols`: the pill's look ([VIEW-04], ADR 119): ` · ` for `&`, `≤ ≥ ≠`, token by token, so a quoted string is never touched. */
 export interface FormatOptions {
@@ -111,12 +111,10 @@ export function formatConditionValue(c: Condition, ctx: SchemaContext): string {
   return boxLiteral(c.value, field);
 }
 
-/** Types whose value the box shows as it is stored. */
-const AS_STORED: readonly string[] = ['text', 'long_text', 'url', 'tags', 'status'];
 
 function boxLiteral(v: Literal, field: FieldInfo): string {
   if (typeof v !== 'string') return literal(v, field);
-  if (AS_STORED.includes(field.type)) return v;
+  if (isTextType(field.type) || field.type === 'tags' || field.type === 'status') return v; // as stored
   if (field.type !== 'select' && field.type !== 'multi_select') return literal(v, field);
   const label = optionLabel(v, field);
   return label === null || label.startsWith('id:') ? `id:${quote(v)}` : label;

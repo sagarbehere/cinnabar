@@ -14,6 +14,9 @@ export interface SelectOption {
 export const PROPERTY_TYPES = ['text', 'long_text', 'url', 'number', 'duration', 'date', 'boolean', 'select', 'multi_select'] as const satisfies readonly FieldType[];
 type PropertyType = (typeof PROPERTY_TYPES)[number];
 
+/** Types whose value is free text: compared by words, typed in the value box as written (ADR 119). */
+export const isTextType = (type: string): boolean => type === 'text' || type === 'long_text' || type === 'url';
+
 /** What a property's type needs, or null when it is one of `PROPERTY_TYPES`. */
 export const propertyTypeProblem = (type: unknown): string | null =>
   (PROPERTY_TYPES as readonly unknown[]).includes(type) ? null : `“${String(type)}” isn’t a property type.`;

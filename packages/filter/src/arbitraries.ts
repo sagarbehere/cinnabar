@@ -1,7 +1,7 @@
 // fast-check generators of valid, normalized filter ASTs (test support; not exported from index.ts).
 import fc from 'fast-check';
 import { LIST_OPS, NAMED_REL_DATES, NAMED_REL_RANGES, normalize, type Condition, type Filter, type Literal, type Op } from './ast';
-import { BUILTIN_FIELDS, OPS_BY_TYPE, propertyField, STATUS_VALUES, type FieldInfo, type FilterProperty } from './fields';
+import { BUILTIN_FIELDS, isTextType, OPS_BY_TYPE, propertyField, STATUS_VALUES, type FieldInfo, type FilterProperty } from './fields';
 import { PROPERTIES, TASK_TITLES } from './testing';
 
 const date = fc
@@ -67,7 +67,7 @@ function condition(field: FieldInfo): fc.Arbitrary<Condition> {
     if ((field.type === 'date' || field.type === 'timestamp') && op !== 'contains') {
       return fc.oneof(date, relDate.map((rel) => ({ rel }))).map((value) => ({ ...base, value }));
     }
-    if (op === 'contains' && (field.type === 'text' || field.type === 'long_text' || field.type === 'url')) {
+    if (op === 'contains' && isTextType(field.type)) {
       return text.map((value) => ({ ...base, value }));
     }
     return element(field).map((value) => ({ ...base, value }));

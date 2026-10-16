@@ -102,11 +102,19 @@ describe('view editor SQL tab and rules', () => {
     expect(ruleFromRow(ctx, row)).toEqual({ ok: true, rule: { field: 'estimate', action: 'set', value: 90 } });
   });
 
+  it('[DROP-08] a date rule takes a real date or a relative one, read as filter reads it (ADR 119); nothing else', () => {
+    const refused = { ok: false, error: 'Use a date (2026-10-01), today, tomorrow, end_of_week… or today+3d.' };
+    for (const value of ['2026-02-31', 'soon', 'next 7d']) expect(ruleFromRow(ctx, { field: 'do_date', action: 'set', value }), value).toEqual(refused);
+  });
+
   it('[DROP-08] rule rows parse to stored rules, and back', () => {
     const cases = [
       [{ field: 'do_date', action: 'set', value: 'today' }, { field: 'do_date', action: 'set', value: { rel: 'today' } }],
       [{ field: 'deadline', action: 'set_if_empty', value: 'end_of_week' }, { field: 'deadline', action: 'set_if_empty', value: { rel: 'end_of_week' } }],
       [{ field: 'do_date', action: 'set', value: 'today+3d' }, { field: 'do_date', action: 'set', value: { rel: { offsetDays: 3 } } }],
+      [{ field: 'due_date', action: 'set', value: 'today-2d' }, { field: 'due_date', action: 'set', value: { rel: { offsetDays: -2 } } }],
+      [{ field: 'do_date', action: 'set', value: 'tomorrow' }, { field: 'do_date', action: 'set', value: { rel: 'tomorrow' } }],
+      [{ field: 'do_date', action: 'set', value: '2026-10-03' }, { field: 'do_date', action: 'set', value: '2026-10-03' }],
       [{ field: 'tags', action: 'add', value: '#Work' }, { field: 'tags', action: 'add', value: 'work' }],
       [{ field: 'priority', action: 'set', value: 'p2' }, { field: 'priority', action: 'set', value: 'o-P2' }],
       [{ field: 'estimate', action: 'set', value: '1h 30m' }, { field: 'estimate', action: 'set', value: 90 }],

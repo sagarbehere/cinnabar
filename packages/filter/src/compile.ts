@@ -1,7 +1,7 @@
 // AST → parameterized WHERE clause over tasks_v ([FILT-08], [FILT-09], [FILT-10], [FILT-16]).
 import { isAll, isAny, isCondition, isNot, isSql, isUnder, type Condition, type Filter, type Literal, type NamedRelDate } from './ast';
 import { resolveRelDate, type TimeContext } from './dates';
-import { findField, isMultiValue, tasksViewColumns, type FieldInfo, type SchemaContext } from './fields';
+import { findField, isMultiValue, isTextType, tasksViewColumns, type FieldInfo, type SchemaContext } from './fields';
 import { dateBounds, optionRank } from './resolve';
 import { scanSql } from './sql';
 import { checkReadOnlySql } from './validate';
@@ -79,7 +79,7 @@ function leaf(c: Condition, field: FieldInfo, ctx: CompileContext, bind: Bind): 
   if (c.op === 'is_empty' || c.op === 'not_empty') {
     const empty = multi
       ? `(${col} IS NULL OR json_array_length(${col}) = 0)`
-      : field.type === 'text' || field.type === 'long_text' || field.type === 'url'
+      : isTextType(field.type)
         ? `(${col} IS NULL OR ${col} = '')`
         : `(${col} IS NULL)`;
     return c.op === 'is_empty' ? empty : `(NOT ${empty})`;

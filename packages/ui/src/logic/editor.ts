@@ -1,6 +1,6 @@
 // View editor helpers: the SQL tab's text ([UI-41]) and drop/add rules as editable rows ([UI-21]).
 import {
-  BUILTIN_FIELDS, builtinField, findOption, parseFilter, isIsoDate, normalizeTag, scanSql, STATUS_VALUES, DATE_FIELDS, findField, isMultiValue, propertyField, formatConditionValue, readConditionValue, type Change, type CompiledSql, type FieldInfo, type Literal, type RelDate, type SchemaContext,
+  BUILTIN_FIELDS, builtinField, findOption, parseFilter, normalizeTag, scanSql, STATUS_VALUES, DATE_FIELDS, findField, isMultiValue, propertyField, formatConditionValue, readConditionValue, type Change, type CompiledSql, type FieldInfo, type Literal, type RelDate, type SchemaContext,
 } from '@cinnabar/filter';
 import { formatValue, parseValue, ruleActions, ruleProblem, type DropAction, type DropRule, type GroupBy } from '@cinnabar/core';
 
@@ -74,9 +74,9 @@ export function ruleFromRow(ctx: SchemaContext, row: RuleRow): RuleParse {
   const rule = (value: Literal | { rel: RelDate }): RuleParse => checked(ctx, { field: f.name, action: row.action, value });
   switch (f.type) {
     case 'date': {
-      // ADR 119: read as filter reads a date; a real date only (2026-02-31 isn't one, R-02).
+      // ADR 119: read as filter reads a date (its validator refuses 2026-02-31, R-02).
       const read = readConditionValue(ctx, f.name, 'eq', text);
-      if (read.ok && (typeof read.condition.value === 'object' || isIsoDate(String(read.condition.value)))) return rule(read.condition.value as Literal | { rel: RelDate });
+      if (read.ok) return rule(read.condition.value as Literal | { rel: RelDate });
       return { ok: false, error: 'Use a date (2026-10-01), today, tomorrow, end_of_week… or today+3d.' };
     }
     case 'status':
