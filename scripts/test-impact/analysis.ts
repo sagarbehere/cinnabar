@@ -43,7 +43,8 @@ export function checkEscapes(full: RunRecord, runs: readonly RunRecord[]): Escap
   const webkitOnly = failed.filter((r) => chose(r.id) && r.project !== 'chromium' && !chromiumFailed.has(r.id));
   // One entry per test, whichever browser it failed in.
   const unique = (xs: TestResult[]) => [...new Map(xs.map((x) => [x.id, x])).values()];
-  const visual = full.failedSteps.includes('visual') && fast.ranVisual === false;
+  // [ADR 121] A whole-suite choice leaves the snapshots to the full run on purpose: that is no escape.
+  const visual = full.failedSteps.includes('visual') && fast.ranVisual === false && fast.mode !== 'all';
   return { noFastRun: false, escapes: unique(escapes), webkitOnly: unique(webkitOnly), visual };
 }
 

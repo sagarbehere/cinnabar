@@ -28,6 +28,7 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 - **Issue:** the owner saw more time going to testing than to fixing. Measured (`npm run test:report`, 30 days): 77% of verify:fast's runs chose the whole suite and ran the end-to-end tests the full run repeated minutes later; the full run after every push held the machine's tests for 9 minutes each time; about 40% of review passes were second passes, many after notes.
   - **Class:** a check added for a real failure, then run at every step instead of where it pays: each layer was justified alone, and nobody counted the layers together (the tooling to keep them running, ADRs 078, 085, 092, 114, grew too).
+  - Review of `684531e`: F1 (should-fix) the escape analysis still assumed a whole-suite choice had run the snapshots, so every snapshot failure after one would read as an ESCAPE; F2 (note) ADR 042's and 047's body text still gave the old cadence. Class: changing what a step does without reading every reader of its record (`checkEscapes` reads verify:fast's `mode` and `ranVisual`). Before changing what a tool does, grep for the readers of what it records.
   - **Guidance change:** ADR 121: verify:fast leaves a whole-suite choice to the full run; the full run per batch of 2–4 units and at session end; a second review only after a code fix. When adding a check, say what it catches that the cheaper checks don't, and where in the cycle that is worth its time; `npm run test:report` shows each tier's yield.
 - **Commit:** this unit's commit.
 

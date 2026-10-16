@@ -38,6 +38,10 @@ describe('escapes and flaky tests (ADR 042, A and C)', () => {
     expect(checkEscapes(full, [{ ...fast, ranVisual: false }]).visual).toBe(true);
     expect(checkEscapes(full, [{ ...fast, ranVisual: true }]).visual).toBe(false);
     expect(checkEscapes(run({ failedSteps: ['e2e'] }), [{ ...fast, ranVisual: false }]).visual).toBe(false);
+    // ADR 121: a whole-suite choice leaves the end-to-end tests and the snapshots to the full run, so their failures there aren't escapes.
+    const whole = { ...fast, mode: 'all' as const, chosen: { tests: [], files: [] }, ranVisual: false };
+    expect(checkEscapes(full, [whole]).visual).toBe(false);
+    expect(checkEscapes(run({ results: [res('tests/e2e/c.spec.ts:3', 'failed')] }), [whole]).escapes).toEqual([]);
   });
 
   it('a fast run that ran everything has no escapes; a commit nobody fast-ran is noted', () => {
