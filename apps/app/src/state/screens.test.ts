@@ -1,15 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { createTestStore } from './testing';
+import { createTestStore, inboxWith } from './testing';
 
 /** A store with these tasks deleted, one at a time (each its own row in the Trash). */
 async function trashWith(...titles: string[]) {
-  const t = await createTestStore();
-  await t.store.run('view.jump.1'); // the Inbox
-  const ids: string[] = [];
-  for (const title of titles) ids.push(await t.core.task({ title, inbox: true }));
-  await t.store.idle();
-  for (const id of ids) await t.store.run('task.delete', undefined, t.store.on([id]));
-  return { ...t, ids };
+  const t = await inboxWith(titles);
+  for (const id of t.ids) await t.store.run('task.delete', undefined, t.store.on([id]));
+  return t;
 }
 
 describe('the screens in the list’s place (ADR 112)', () => {

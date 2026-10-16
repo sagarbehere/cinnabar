@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createTestStore } from './testing';
+import { createTestStore, inboxWith } from './testing';
 
 type Store = Awaited<ReturnType<typeof createTestStore>>['store'];
 
@@ -8,10 +8,8 @@ const saved = (store: Store) => store.sidebar.value.groups.flatMap((g) => g.view
 
 /** The Inbox with two tasks, and "Plan trip" pinned as a view in Saved views (left open). */
 async function pinnedTrip() {
-  const t = await createTestStore();
-  await t.store.run('view.jump.1');
-  const ids = [await t.core.task({ title: 'Plan trip', inbox: true }), await t.core.task({ title: 'Call mum', inbox: true })];
-  await t.store.idle();
+  const t = await inboxWith(['Plan trip', 'Call mum']);
+  const { ids } = t;
   t.store.select(ids[0]!, 'replace');
   await t.store.idle();
   await t.store.run('task.pinAsView', { groupId: null });
@@ -20,10 +18,7 @@ async function pinnedTrip() {
 
 describe('the sidebar, the header and the notice (ADR 112)', () => {
   it('[UI-04] [VIEW-15] the header: the view’s name, look, the date and its count', async () => {
-    const { store, core } = await createTestStore();
-    await store.run('view.jump.1');
-    for (const title of ['Plan trip', 'Call mum']) await core.task({ title, inbox: true });
-    await store.idle();
+    const { store } = await inboxWith(['Plan trip', 'Call mum']);
     expect(store.header.value).toMatchObject({ title: 'Inbox', tone: 'acc', filled: undefined, subtitle: 'Sunday, 27 September · 2 tasks' });
     await store.run('view.jump.2');
     expect(store.header.value).toMatchObject({ title: 'Today', tone: 'star', filled: true, subtitle: 'Sunday, 27 September · 0 tasks' });

@@ -59,3 +59,19 @@ export async function createTestStore(options: Partial<AppOptions> & { answersLa
   });
   return { store, core, faults };
 }
+
+type StoreOptions = Parameters<typeof createTestStore>[0];
+
+/**
+ * A store on the Inbox with these tasks, created in this order and refreshed (R-105); `task` adds
+ * fields to each (tags, …). Returns their ids in the same order.
+ */
+export async function inboxWith(titles: readonly string[], options: StoreOptions & { task?: Omit<Parameters<TestCore['task']>[0], 'title'> } = {}): Promise<TestStore & { ids: string[] }> {
+  const { task, ...storeOptions } = options;
+  const t = await createTestStore(storeOptions);
+  await t.store.run('view.jump.1'); // the Inbox
+  const ids: string[] = [];
+  for (const title of titles) ids.push(await t.core.task({ ...task, title, inbox: true }));
+  await t.store.idle(); // the refresh the writes posted
+  return { ...t, ids };
+}

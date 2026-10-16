@@ -670,7 +670,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★. With the seven f
 - **Tests:** `both-adapters.test.ts` both ways (it fails today on these four).
 
 #### R-105 Six copies of "a store on the Inbox with these tasks" in the state tests
-- **Status:** open
+- **Status:** done, 2026-10-16: `inboxWith(titles, options)` in `apps/app/src/state/testing.ts` (`task` adds fields to each task); searched by the pattern (`run('view.jump.1')` then `core.task(… inbox: true`), it replaced the seven named and four more: `linger.test.ts`, `screens.test.ts`'s `trashWith`, `chrome.test.ts` (twice) and `drag.test.ts`. Helpers that add a step stay as thin wrappers on it (`inboxSelected`, `inboxShown`, `travelInbox`, `trashWith`, `pinnedTrip`).
 - **Severity:** minor.
 - **Evidence:** `inboxWith` in `apps/app/src/state/commands.test.ts:9`, `editor.test.ts:5`, `loading.test.ts:4`, `pickers.test.ts:8`, `selection.test.ts:5`; `storeWithTasks` (`menus.test.ts:8`); `inboxStore` (`entry.test.ts:21`). Each does `createTestStore` → `run('view.jump.1')` → `core.task(…)` → `idle()`.
 - **Canonical:** one `inboxWith(titles, options)` in `apps/app/src/state/testing.ts`.

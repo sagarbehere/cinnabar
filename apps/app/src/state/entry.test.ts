@@ -2,7 +2,8 @@ import { childTitles, taskByTitle } from '@cinnabar/core/testing';
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { describe, expect, it } from 'vitest';
-import { createTestStore } from './testing';
+import type { createTestStore} from './testing';
+import { inboxWith } from './testing';
 
 /** A memory `LocalState` that counts its writes of `collapsed`. */
 function countingLocalState() {
@@ -20,8 +21,7 @@ function countingLocalState() {
 
 async function inboxStore() {
   const counting = countingLocalState();
-  const t = await createTestStore({ localState: counting.localState });
-  await t.store.run('view.jump.1'); // the Inbox
+  const t = await inboxWith([], { localState: counting.localState });
   return { ...t, ...counting };
 }
 

@@ -3,7 +3,7 @@ import type { Status } from '@cinnabar/filter';
 import { LINGER_MS } from '@cinnabar/ui/logic';
 import type { Linger } from './app-state';
 import { lingerTimers, statusChanged } from './linger';
-import { createTestStore } from './testing';
+import { createTestStore, inboxWith } from './testing';
 
 const linger = (status: Status = 'open'): Linger => ({ destination: 'Upcoming', startedAt: null, status });
 
@@ -65,18 +65,10 @@ describe('lingering tasks', () => {
 describe('tasks that stop matching the open view (ADR 112)', () => {
   afterEach(() => vi.useRealTimers());
 
-  async function inboxWith(...titles: string[]) {
-    const t = await createTestStore();
-    await t.store.run('view.jump.1'); // the Inbox
-    const ids: string[] = [];
-    for (const title of titles) ids.push(await t.core.task({ title, inbox: true }));
-    await t.store.idle();
-    return { ...t, ids };
-  }
   const shown = (store: Awaited<ReturnType<typeof createTestStore>>['store']) => store.state.outline.map((i) => i.id);
 
   it('[UI-46] [UI-17] a task edited out of the view stays, marked with where it went, until its countdown ends', async () => {
-    const { store, ids, faults } = await inboxWith('Plan trip');
+    const { store, ids, faults } = await inboxWith(['Plan trip']);
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     await store.run('task.markProcessed', undefined, store.on(ids)); // filed out of the Inbox
     expect(store.state.lingering.get(ids[0]!)).toMatchObject({ destination: 'Anytime', announced: true, status: 'open' });
@@ -91,7 +83,7 @@ describe('tasks that stop matching the open view (ADR 112)', () => {
   });
 
   it('[UI-17] the countdown pauses while the task is selected with a picker open, and starts again from full', async () => {
-    const { store, ids } = await inboxWith('Plan trip');
+    const { store, ids } = await inboxWith(['Plan trip']);
     await store.run('task.markProcessed', undefined, store.on(ids));
     store.select(ids[0]!, 'replace');
     await store.idle();
@@ -102,7 +94,7 @@ describe('tasks that stop matching the open view (ADR 112)', () => {
   });
 
   it('[CMD-33] [UI-17] a lingering task completed, or matching again after an undo, stops lingering at once', async () => {
-    const { store, ids } = await inboxWith('Plan trip', 'Book train');
+    const { store, ids } = await inboxWith(['Plan trip', 'Book train']);
     await store.run('task.markProcessed', undefined, store.on(ids));
     expect([...store.state.lingering.keys()]).toEqual(ids);
     await store.run('task.toggleComplete', undefined, store.on([ids[0]!])); // completing never lingers
@@ -116,7 +108,7 @@ describe('tasks that stop matching the open view (ADR 112)', () => {
   });
 
   it('[UI-17] [UI-42] a lingering task deleted stops lingering; a new task the view shows never starts', async () => {
-    const { store, ids } = await inboxWith('Plan trip');
+    const { store, ids } = await inboxWith(['Plan trip']);
     await store.run('task.markProcessed', undefined, store.on(ids));
     await store.run('task.delete', undefined, store.on(ids));
     expect(store.state.lingering.size).toBe(0);

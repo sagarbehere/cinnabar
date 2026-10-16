@@ -3,10 +3,10 @@ import { configDefaults, defineConfig } from 'vitest/config';
 import { PERF_TEST_GLOBS, UNIT_TEST_GLOBS } from './scripts/lib/paths';
 
 // ADR 049, decision 3 (Q60): every test file that opens a core with `await testCore(` runs a second time with the
-// core on Evolu (TEST_ADAPTER=evolu), as `npm run test:evolu` in the full run only. Derived, so no list to forget.
+// core on Evolu (TEST_ADAPTER=evolu), the performance budget's files aside (ADR 051), as `npm run test:evolu` in the full run only. Derived, so no list to forget.
 /** A call of testCore() in code, not inside a quoted string (the guard's own test names it). */
 export const CALLS_TEST_CORE = /(?<!['"`])\bawait testCore\(/;
-export const ON_BOTH_ADAPTERS = UNIT_TEST_GLOBS.flatMap((g) => globSync(g, { exclude: (f) => f.includes('node_modules') }))
+export const ON_BOTH_ADAPTERS = UNIT_TEST_GLOBS.flatMap((g) => globSync(g, { exclude: ['**/node_modules/**', ...PERF_TEST_GLOBS] }))
   .filter((f) => CALLS_TEST_CORE.test(readFileSync(f, 'utf8'))).sort();
 
 // ADR 073, decision 8 (ADR 035, decision 9): the date-sensitive tests run again under three host time

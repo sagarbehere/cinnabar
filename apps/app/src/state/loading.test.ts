@@ -1,18 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { createTestStore } from './testing';
+import { createTestStore, inboxWith } from './testing';
 
-async function inboxWith(...titles: string[]) {
-  const t = await createTestStore();
-  await t.store.run('view.jump.1'); // the Inbox
-  const ids: string[] = [];
-  for (const title of titles) ids.push(await t.core.task({ title, inbox: true }));
-  await t.store.idle();
-  return { ...t, ids };
-}
 
 describe('loading what the list shows (ADR 112)', () => {
   it('[UI-48] [CMD-33] a selected task completed out of the list: the pane closes, and the row that took its place becomes the selection', async () => {
-    const { store, ids, faults } = await inboxWith('Plan trip', 'Book hotel', 'Pack');
+    const { store, ids, faults } = await inboxWith(['Plan trip', 'Book hotel', 'Pack']);
     const shown = store.state.outline.map((i) => i.id);
     const middle = shown[1]!;
     store.select(middle, 'replace');
@@ -29,7 +21,7 @@ describe('loading what the list shows (ADR 112)', () => {
   });
 
   it('[CMD-33] a row leaving the open view starts the click guard; switching views does not', async () => {
-    const { store, ids } = await inboxWith('Plan trip');
+    const { store, ids } = await inboxWith(['Plan trip']);
     await store.run('view.jump.2');
     expect(store.justShifted()).toBe(false); // the Inbox's rows weren't this view's
     await store.run('view.jump.1');

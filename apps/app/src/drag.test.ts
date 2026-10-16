@@ -1,16 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { createTestStore } from './state/testing';
+import type { createTestStore} from './state/testing';
+import { inboxWith } from './state/testing';
 
 type Store = Awaited<ReturnType<typeof createTestStore>>['store'];
 
 /** The Inbox with "Plan trip" (pinned as a view) and "Call mum", their rows loaded as the list does; views on raw SQL and on title text beside them. */
 async function inboxWithPinned() {
-  const t = await createTestStore();
+  const t = await inboxWith(['Plan trip', 'Call mum']);
+  const { ids } = t;
   await t.store.run('view.save', { view: { name: 'Raw', filter: { sql: "title LIKE 'P%'" } } });
   await t.store.run('view.save', { view: { name: 'Calls', filter: { field: 'title', op: 'contains', value: 'call' } } });
-  await t.store.run('view.jump.1');
-  const ids = [await t.core.task({ title: 'Plan trip', inbox: true }), await t.core.task({ title: 'Call mum', inbox: true })];
-  await t.store.idle();
   await t.store.run('task.pinAsView', { groupId: null }, t.store.on([ids[0]!]));
   await t.store.run('view.jump.1');
   await t.store.loadRows(ids);

@@ -1,20 +1,17 @@
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { describe, expect, it } from 'vitest';
-import { createTestStore } from './testing';
+import { createTestStore, inboxWith } from './testing';
 
-async function inboxWith(...titles: string[]) {
+/** `inboxWith`, keeping this device's state and the order the tasks show in. */
+async function inboxShown(...titles: string[]) {
   const localState = createMemoryLocalState();
-  const t = await createTestStore({ localState });
-  await t.store.run('view.jump.1'); // the Inbox
-  const ids: string[] = [];
-  for (const title of titles) ids.push(await t.core.task({ title, inbox: true }));
-  await t.store.idle();
+  const t = await inboxWith(titles, { localState });
   return { ...t, localState, shown: t.store.state.outline.map((i) => i.id) };
 }
 
 describe('the selection (ADR 112)', () => {
   it('[UI-74] [CMD-24] ↓ moves, ⇧↓ extends from where it started, ⌘A takes every task, Esc clears and keeps the cursor', async () => {
-    const { store, shown, faults } = await inboxWith('Plan trip', 'Book hotel', 'Pack');
+    const { store, shown, faults } = await inboxShown('Plan trip', 'Book hotel', 'Pack');
     await store.run('selection.down');
     expect(store.state.selection).toEqual([shown[0]]);
     await store.run('selection.down');
@@ -33,7 +30,7 @@ describe('the selection (ADR 112)', () => {
   });
 
   it('[UI-55] a ⌘-click adds or removes one task, a ⇧-click selects the range from the anchor, and with none yet acts as a plain click', async () => {
-    const { store, shown } = await inboxWith('Plan trip', 'Book hotel', 'Pack');
+    const { store, shown } = await inboxShown('Plan trip', 'Book hotel', 'Pack');
     store.select(shown[1]!, 'extend'); // no anchor in a view just opened
     await store.idle();
     expect([store.state.selection, store.state.anchor]).toEqual([[shown[1]], shown[1]]);
@@ -51,7 +48,7 @@ describe('the selection (ADR 112)', () => {
   });
 
   it('[UI-50] a right-click inside the selection keeps it and moves only the cursor', async () => {
-    const { store, shown } = await inboxWith('Plan trip', 'Book hotel');
+    const { store, shown } = await inboxShown('Plan trip', 'Book hotel');
     await store.run('selection.all');
     store.onRowContext(shown[1]!);
     await store.idle();
@@ -60,7 +57,7 @@ describe('the selection (ADR 112)', () => {
   });
 
   it('[UI-51] a double-click opens the pane for one task; with several selected the pane is for them all', async () => {
-    const { store, shown } = await inboxWith('Plan trip', 'Book hotel');
+    const { store, shown } = await inboxShown('Plan trip', 'Book hotel');
     await store.loadRows(shown); // as the list does for the rows it draws
     store.openRow(shown[1]!);
     await store.idle();
@@ -74,7 +71,7 @@ describe('the selection (ADR 112)', () => {
   });
 
   it('[UI-59] [UI-17] opening another view starts it with nothing selected, no quick filter and no countdowns, and remembers it on this device', async () => {
-    const { store, localState, shown } = await inboxWith('Plan trip', 'Book hotel');
+    const { store, localState, shown } = await inboxShown('Plan trip', 'Book hotel');
     await store.run('task.markProcessed', undefined, store.on([shown[1]!])); // [UI-46] filed out of the Inbox: it lingers
     expect([...store.state.lingering.keys()]).toEqual([shown[1]]);
     await store.run('selection.down');

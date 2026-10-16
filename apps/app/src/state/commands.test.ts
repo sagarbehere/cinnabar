@@ -1,21 +1,18 @@
 import { readTask } from '@cinnabar/core/testing';
 import { describe, expect, it } from 'vitest';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
-import { createTestStore } from './testing';
+import type { createTestStore} from './testing';
+import { inboxWith } from './testing';
 
 type Store = Awaited<ReturnType<typeof createTestStore>>['store'];
 type Options = Parameters<typeof createTestStore>[0];
 
-/** The Inbox with these tasks, the first selected. */
-async function inboxWith(titles: string[], options: Options = {}) {
-  const t = await createTestStore(options);
-  await t.store.run('view.jump.1'); // the Inbox
-  const ids: string[] = [];
-  for (const title of titles) ids.push(await t.core.task({ title, inbox: true }));
+/** The Inbox with these tasks (`inboxWith`), the first selected. */
+async function inboxSelected(titles: string[], options: Options = {}) {
+  const t = await inboxWith(titles, options);
+  t.store.select(t.ids[0]!, 'replace');
   await t.store.idle();
-  t.store.select(ids[0]!, 'replace');
-  await t.store.idle();
-  return { ...t, ids };
+  return t;
 }
 /** Whether the palette offers a command now. */
 async function offers(store: Store, id: string) {
@@ -28,7 +25,7 @@ async function offers(store: Store, id: string) {
 describe('the command runner (ADR 112)', () => {
   it('[CMD-28] a key isn’t a shortcut while a text field has the focus, or while the row editor is open', async () => {
     let focused = false;
-    const { store, core, ids } = await inboxWith(['Plan trip'], { textFocused: () => focused });
+    const { store, core, ids } = await inboxSelected(['Plan trip'], { textFocused: () => focused });
     focused = true;
     await store.runKey('X');
     expect((await readTask(core, ids[0]!)).status).toBe('open');
@@ -44,7 +41,7 @@ describe('the command runner (ADR 112)', () => {
   });
 
   it('[CMD-51] a key on another screen runs only what that screen takes; one for the list closes Settings first', async () => {
-    const { store, core, ids } = await inboxWith(['Plan trip']);
+    const { store, core, ids } = await inboxSelected(['Plan trip']);
     await store.run('help.shortcuts');
     await store.runKey('X'); // the list's key: Help doesn't take it
     await store.runKey('N'); // nor this one, which needs no selection
@@ -56,7 +53,7 @@ describe('the command runner (ADR 112)', () => {
   });
 
   it('[CMD-51] a command for the list run from the Trash shows the list first; one run by a Settings control stays in Settings', async () => {
-    const { store } = await inboxWith(['Plan trip']);
+    const { store } = await inboxSelected(['Plan trip']);
     await store.run('trash.open');
     await store.run('task.new', { title: 'Book train' });
     expect(store.state.screen).toBe('list');
@@ -67,7 +64,7 @@ describe('the command runner (ADR 112)', () => {
   });
 
   it('[UI-74] ↓ in Settings moves only in a section that is a list', async () => {
-    const { store } = await inboxWith(['Plan trip']);
+    const { store } = await inboxSelected(['Plan trip']);
     await store.openSettings('general');
     expect(store.takesKey('ArrowDown')).toBe(false);
     await store.openSettings('views');
@@ -75,7 +72,7 @@ describe('the command runner (ADR 112)', () => {
   });
 
   it('[VIEW-17] a pinned task’s view knows its task: in the Trash, the view offers to restore it', async () => {
-    const { store, ids } = await inboxWith(['Plan trip']);
+    const { store, ids } = await inboxSelected(['Plan trip']);
     await store.run('task.pinAsView', { groupId: null });
     const pinned = store.view.value!.id;
     expect(store.view.value?.name).toBe('Plan trip'); // a view it created is opened
@@ -88,14 +85,14 @@ describe('the command runner (ADR 112)', () => {
   });
 
   it('[CMD-07] P is offered only once the property it sets is loaded', async () => {
-    const { store } = await inboxWith(['Plan trip']);
+    const { store } = await inboxSelected(['Plan trip']);
     expect(await offers(store, 'task.setPriority')).toBe(false);
     await store.run('property.create', { key: 'priority', name: 'Priority', type: 'select', options: [{ label: 'P1' }] });
     expect(await offers(store, 'task.setPriority')).toBe(true);
   });
 
   it('[UI-72] a change says what it did with Undo; ⌘Z, which shows nothing of its own, takes that Undo away', async () => {
-    const { store } = await inboxWith(['Plan trip']);
+    const { store } = await inboxSelected(['Plan trip']);
     await store.run('task.toggleComplete');
     expect(store.state.toast).toMatchObject({ action: 'Undo' });
     await store.run('edit.undo');
@@ -104,14 +101,14 @@ describe('the command runner (ADR 112)', () => {
 
   it('[EXP-01] Export saves the file, named for the app and the day', async () => {
     const files: { name: string; text: string }[] = [];
-    const { store } = await inboxWith(['Plan trip'], { download: (name, text) => void files.push({ name, text }) });
+    const { store } = await inboxSelected(['Plan trip'], { download: (name, text) => void files.push({ name, text }) });
     await store.run('data.export');
     expect(files.map((f) => f.name)).toEqual([expect.stringMatching(new RegExp(`^[a-z-]+-export-${FIXTURE_TODAY}\\.json$`))]);
     expect(JSON.parse(files[0]!.text)).toMatchObject({ tables: expect.any(Object) });
   });
 
   it('[CMD-19] [CMD-27] a new task is selected, a collapsed parent opens to show it; one typed in the entry row isn’t selected', async () => {
-    const { store, ids } = await inboxWith(['Plan trip', 'Call mum']);
+    const { store, ids } = await inboxSelected(['Plan trip', 'Call mum']);
     await store.run('task.newSubtask', { title: 'Book train' });
     store.select(ids[0]!, 'replace');
     await store.idle();
@@ -130,7 +127,7 @@ describe('the command runner (ADR 112)', () => {
 
   it('[UI-73] a command that fails says so in a toast; a form gets the error under its field instead', async () => {
     const failing = { on: false };
-    const { store } = await inboxWith(['Plan trip'], { failing });
+    const { store } = await inboxSelected(['Plan trip'], { failing });
     failing.on = true;
     await store.run('task.toggleComplete');
     expect(store.state.toast?.message).toMatch(/^Couldn’t/);
@@ -138,7 +135,7 @@ describe('the command runner (ADR 112)', () => {
   });
 
   it('[CMD-44] the row editor’s change goes to its task, whatever is selected when it runs', async () => {
-    const { store, core, ids } = await inboxWith(['Plan trip', 'Call mum']);
+    const { store, core, ids } = await inboxSelected(['Plan trip', 'Call mum']);
     store.select(ids[1]!, 'replace');
     await store.idle();
     await store.saveRowEdit(ids[0]!, { title: 'Plan the trip' });
@@ -146,7 +143,7 @@ describe('the command runner (ADR 112)', () => {
   });
 
   it('[TREE-11] completing a task with open subtasks asks; no answer does nothing, an answer completes the task asked about', async () => {
-    const { store, core, ids } = await inboxWith(['Plan trip', 'Call mum']);
+    const { store, core, ids } = await inboxSelected(['Plan trip', 'Call mum']);
     const sub = await core.task({ title: 'Book train', parentId: ids[0]! });
     await store.idle();
     await store.run('task.toggleComplete');

@@ -1,18 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { draftOf } from './editor';
-import { createTestStore } from './testing';
+import { createTestStore, inboxWith } from './testing';
 
-async function inboxWith(...titles: string[]) {
-  const t = await createTestStore();
-  await t.store.run('view.jump.1'); // the Inbox
-  for (const title of titles) await t.core.task({ title, inbox: true });
-  await t.store.idle();
-  return t;
-}
 
 describe('the view editor (ADR 112)', () => {
   it('[UI-20] [UI-21] [DROP-08] Edit view… opens the open view’s draft in place of the pane; the preview and the rule check follow it', async () => {
-    const { store, faults } = await inboxWith('Plan trip', 'Book train');
+    const { store, faults } = await inboxWith(['Plan trip', 'Book train']);
     store.select(store.state.outline[0]!.id, 'replace');
     await store.idle(); // a command's target is pinned when queued (ADR 055)
     await store.run('detail.open');
@@ -28,7 +21,7 @@ describe('the view editor (ADR 112)', () => {
   });
 
   it('[UI-21] [SYNC-03] a task added elsewhere while the editor is open reaches its preview', async () => {
-    const { store, core } = await inboxWith('Plan trip');
+    const { store, core } = await inboxWith(['Plan trip']);
     await store.run('view.edit');
     await expect.poll(() => store.state.editor?.preview?.count).toBe(1);
     await core.task({ title: 'Book train', inbox: true });
@@ -49,7 +42,7 @@ describe('the view editor (ADR 112)', () => {
   });
 
   it('[UI-67] leaving with unsaved changes asks first: Stay keeps the editor, Discard opens the view', async () => {
-    const { store } = await inboxWith();
+    const { store } = await inboxWith([]);
     await store.run('view.edit');
     store.editorSession.value!.setName('Capture');
     const today = store.state.views.find((v) => v.name === 'Today')!;
@@ -65,14 +58,14 @@ describe('the view editor (ADR 112)', () => {
   });
 
   it('[UI-67] with nothing changed the sidebar opens its view at once', async () => {
-    const { store } = await inboxWith();
+    const { store } = await inboxWith([]);
     await store.run('view.edit');
     await store.openFromSidebar(store.state.views.find((v) => v.name === 'Today')!.id);
     expect([store.state.screen, store.view.value?.name]).toEqual(['list', 'Today']);
   });
 
   it('[UI-58] a view edited from Settings → Views is saved and Settings comes back with it selected', async () => {
-    const { store } = await inboxWith();
+    const { store } = await inboxWith([]);
     const inbox = store.view.value!;
     await store.openViewEditor(inbox.id, { returnTo: 'settings' });
     store.editorSession.value!.setName('Capture');
@@ -82,7 +75,7 @@ describe('the view editor (ADR 112)', () => {
   });
 
   it('[UI-73] a new view whose save is refused keeps the editor open with the reason under its field', async () => {
-    const { store } = await inboxWith();
+    const { store } = await inboxWith([]);
     await store.openViewEditor(null, { draft: { ...draftOf(undefined), filter: { field: 'title', op: 'contains', value: 'trip' } } }); // no name
     await store.saveView();
     expect(store.state.screen).toBe('editor');
