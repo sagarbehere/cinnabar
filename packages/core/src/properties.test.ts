@@ -118,7 +118,7 @@ describe('a key the app now reserves ([PROP-22], ADR 069)', () => {
 
   it('[DATA-26] creating or renaming onto a reserved key is refused with why', async () => {
     const { t } = await setup();
-    await expect(inTx(t.ctx, async (tx) => { await createProperty(tx, t.ctx, await t.schema(), { key: 'due_time', name: 'Due time', type: 'text' }); }))
+    await expect(runOp(t, createProperty, { key: 'due_time', name: 'Due time', type: 'text' }))
       .rejects.toThrow('Keys starting with “due_” are kept for the app’s own date columns.');
     const s = await t.schema();
     await expect(inTx(t.ctx, async (tx) => void (await renamePropertyKey(tx, t.ctx, s, { id: propertyByKey(s, 'estimate').id, key: 'now' })))).rejects.toThrow('“now” is a name the app uses.');

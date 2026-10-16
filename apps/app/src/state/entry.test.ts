@@ -2,8 +2,7 @@ import { childTitles, taskByTitle } from '@cinnabar/core/testing';
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { describe, expect, it } from 'vitest';
-import type { createTestStore} from './testing';
-import { inboxWith } from './testing';
+import { inboxWith, type TestStore } from './testing';
 
 /** A memory `LocalState` that counts its writes of `collapsed`. */
 function countingLocalState() {
@@ -26,7 +25,7 @@ async function inboxStore() {
 }
 
 /** The open view's rows, by title and depth. */
-async function shownTitles(store: Awaited<ReturnType<typeof createTestStore>>['store']) {
+async function shownTitles(store: TestStore['store']) {
   await store.loadRows(store.state.outline.map((i) => i.id)); // as the list does for the rows it draws
   return store.state.outline.map((i) => `${'  '.repeat(i.depth)}${String(store.state.rows.get(i.id)?.title)}`);
 }

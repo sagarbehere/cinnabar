@@ -1,8 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { maintenance, MAX_REPAIR_PASSES, repairToast, repeatPasses, startAccount, type MaintenanceReport } from './maintenance';
 import { REPAIR_DEVICE } from './app-info';
-import { createTestCore, storedRows, writtenElsewhere } from './testing';
-import { inTx } from './tasks';
+import { createTestCore, storedRows, writtenElsewhere, runOp } from './testing';
 import { getView, loadViews, seedNewAccount } from './views';
 import { createView } from './operations/views';
 
@@ -22,8 +21,7 @@ describe('maintenance (ADR 057)', () => {
   it('[VIEW-02] leaves alone a built-in view this version doesn’t know: a newer version made it (ADR 083)', async () => {
     const t = createTestCore();
     await seedNewAccount(t.ctx);
-    let newer = '';
-    await inTx(t.ctx, async (tx) => void (newer = await createView(tx, t.ctx, await t.schema(), { pinned: true, name: 'Next week', filter: { all: [] } })));
+    const newer = await runOp(t, createView, { pinned: true, name: 'Next week', filter: { all: [] } });
     await writtenElsewhere(t, 'view', newer, { is_builtin: 1 }); // as a newer version, synced here, wrote it
     await maintenance(t.ctx);
     expect((await getView(t.ctx, newer)).is_builtin).toBe(true);

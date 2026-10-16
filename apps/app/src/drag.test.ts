@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { createTestStore} from './state/testing';
-import { inboxWith } from './state/testing';
+import { inboxWith, type TestStore } from './state/testing';
 
-type Store = Awaited<ReturnType<typeof createTestStore>>['store'];
+type Store = TestStore['store'];
 
 /** The Inbox with "Plan trip" (pinned as a view) and "Call mum", their rows loaded as the list does; views on raw SQL and on title text beside them. */
 async function inboxWithPinned() {

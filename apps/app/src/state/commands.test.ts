@@ -1,11 +1,10 @@
 import { readTask } from '@cinnabar/core/testing';
 import { describe, expect, it } from 'vitest';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
-import type { createTestStore} from './testing';
-import { inboxWith } from './testing';
+import { inboxWith, type TestStore } from './testing';
 
-type Store = Awaited<ReturnType<typeof createTestStore>>['store'];
-type Options = Parameters<typeof createTestStore>[0];
+type Store = TestStore['store'];
+type Options = Parameters<typeof inboxWith>[1];
 
 /** The Inbox with these tasks (`inboxWith`), the first selected. */
 async function inboxSelected(titles: string[], options: Options = {}) {

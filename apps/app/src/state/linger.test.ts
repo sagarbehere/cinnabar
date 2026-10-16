@@ -3,7 +3,7 @@ import type { Status } from '@cinnabar/filter';
 import { LINGER_MS } from '@cinnabar/ui/logic';
 import type { Linger } from './app-state';
 import { lingerTimers, statusChanged } from './linger';
-import { createTestStore, inboxWith } from './testing';
+import { createTestStore, inboxWith, type TestStore } from './testing';
 
 const linger = (status: Status = 'open'): Linger => ({ destination: 'Upcoming', startedAt: null, status });
 
@@ -65,7 +65,7 @@ describe('lingering tasks', () => {
 describe('tasks that stop matching the open view (ADR 112)', () => {
   afterEach(() => vi.useRealTimers());
 
-  const shown = (store: Awaited<ReturnType<typeof createTestStore>>['store']) => store.state.outline.map((i) => i.id);
+  const shown = (store: TestStore['store']) => store.state.outline.map((i) => i.id);
 
   it('[UI-46] [UI-17] a task edited out of the view stays, marked with where it went, until its countdown ends', async () => {
     const { store, ids, faults } = await inboxWith(['Plan trip']);

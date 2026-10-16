@@ -34,8 +34,7 @@ describe('two properties with one key, on two replicas', () => {
 
   it('[DATA-39] a rename to a key races a creation of it: repaired on each device at once, both converge', async () => {
     const { mac, phone } = (sync = await twoReplicas());
-    let prio = '';
-    await inTx(mac.ctx, async (tx) => void (prio = await createProperty(tx, mac.ctx, await mac.schema(), { key: 'prio', name: 'Prio', type: 'text' })));
+    const prio = await runOp(mac, createProperty, { key: 'prio', name: 'Prio', type: 'text' });
     await sync.settled();
     await sync.concurrently(async () => {
       await runOp(mac, renamePropertyKey, { id: prio, key: 'priority' });

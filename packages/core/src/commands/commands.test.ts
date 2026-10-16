@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { CoreError } from '../context';
 import { getTask, loadSchema } from '../query';
 import { SCHEMA } from '@cinnabar/storage';
-import { addMockProperties, childTitles, liveTasks, optionId, propertyDef, taskByTitle, testCore, type TestCore, writtenElsewhere } from '../testing';
+import { addMockProperties, childTitles, liveTasks, optionId, propertyDef, taskByTitle, testCore, type TestCore, writtenElsewhere, runOp } from '../testing';
 import { parseFilter, type Filter } from '@cinnabar/filter';
 import { parseQuickEntry } from '../quick-entry';
 import { seedNewAccount, getView, loadViews, viewNeedsRepair, type View } from '../views';
@@ -316,8 +316,7 @@ describe('a view of a finished branch (ADR 044)', () => {
   it('[VIEW-17] follows its task: done, in the Trash (Restore task), deleted forever (needs repair)', async () => {
     const trip = await t.task({ title: 'Plan trip' });
     await t.task({ title: 'Book flights', parentId: trip });
-    let viewId = '';
-    await inTx(t.ctx, async (tx) => void (viewId = await pinTaskAsView(tx, t.ctx, await t.schema(), { taskId: trip, groupId: null })));
+    const viewId = await runOp(t, pinTaskAsView, { taskId: trip, groupId: null });
     const branch = async () => viewBranch(await t.schema(), (await getView(t.ctx, viewId))!);
     const repair = async () => viewNeedsRepair(await t.schema(), (await getView(t.ctx, viewId))!);
     expect(await branch()).toEqual({ id: trip, state: 'open', title: 'Plan trip' });
@@ -629,8 +628,7 @@ describe('view commands', () => {
     const created = events.find((e) => e.type === 'created') as { id: string };
     expect((await getView(t.ctx, created.id)).pinned).toBe(true);
     const task = await t.task({ title: 'Garden' });
-    let pinned = '';
-    await inTx(t.ctx, async (tx) => void (pinned = await pinTaskAsView(tx, t.ctx, await t.schema(), { taskId: task, groupId: null })));
+    const pinned = await runOp(t, pinTaskAsView, { taskId: task, groupId: null });
     expect((await getView(t.ctx, pinned)).pinned).toBe(true);
   });
 

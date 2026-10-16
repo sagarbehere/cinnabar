@@ -99,8 +99,7 @@ describe('an import goes through core’s checks ([EXP-09])', () => {
 describe('the writes refuse what the import refuses', () => {
   it('[PROP-08] a type change to a type no reader knows is refused', async () => {
     const t = createTestCore();
-    let id = '';
-    await inTx(t.ctx, async (tx) => void (id = await createProperty(tx, t.ctx, await t.schema(), { key: 'x', name: 'X', type: 'text' })));
+    const id = await runOp(t, createProperty, { key: 'x', name: 'X', type: 'text' });
     await expect(runOp(t, changePropertyType, { id, type: 'banana' as 'text', convert: true })).rejects.toThrow('“banana” isn’t a property type.');
   });
 

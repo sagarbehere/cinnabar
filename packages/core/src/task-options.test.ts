@@ -7,7 +7,7 @@ import { ownValues } from './own-values';
 import { optionUsers, propertyUsage } from './properties';
 import type { Schema } from './query';
 import { deleteTaskTx, inTx } from './tasks';
-import { addMockProperties, optionId, readTask, storedRows, testCore, type TestCore, writtenElsewhere } from './testing';
+import { addMockProperties, optionId, readTask, storedRows, testCore, type TestCore, writtenElsewhere, runOp } from './testing';
 import { revert } from './undo-rows';
 
 // [DATA-40] A multi-select value as one row per chosen option (ADR 084 decision 6, ADR 087 decision 6).
@@ -124,8 +124,7 @@ describe('type changes between the forms ([PROP-08])', () => {
     const task = await t.task({ title: 'Plan trip', props: { priority: p1 } });
     const none = await t.task({ title: 'Call' });
     const to = async (type: 'select' | 'multi_select') => {
-      let r = {};
-      await inTx(t.ctx, async (tx) => void (r = await changePropertyType(tx, t.ctx, await t.schema(), { id: priority.id, type })));
+      const r = await runOp(t, changePropertyType, { id: priority.id, type });
       return r;
     };
     expect(await to('multi_select')).toEqual({ converted: 1, orphaned: 0 });

@@ -1,10 +1,10 @@
 import { updatedByText } from '@cinnabar/core';
 import { fixedClock } from '@cinnabar/core/testing';
 import { describe, expect, it } from 'vitest';
-import { createTestStore } from './testing';
+import { createTestStore, type TestStore } from './testing';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
-type Store = Awaited<ReturnType<typeof createTestStore>>['store'];
+type Store = TestStore['store'];
 
 /** A sidebar view's ⌘ number. */
 const jumpTo = (store: Store, name: string) => store.run(`view.jump.${store.sidebar.value.builtin.findIndex((v) => v.name === name) + 1}`);

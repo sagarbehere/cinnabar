@@ -6,7 +6,6 @@ import { taskPropId } from '../ids';
 import { maintenance, repairToast } from '../maintenance';
 import { createProperty } from '../operations/properties';
 import { loadSchema, queryTasks } from '../query';
-import { inTx } from '../tasks';
 import { createTestCore, storedRows, type TestCore, writtenElsewhere, runOp } from '../testing';
 import { keyRepairText, suffixedKey } from './keys';
 import { NOTHING_LOADED } from '../property-for-p';
@@ -16,8 +15,7 @@ import { NOTHING_LOADED } from '../property-for-p';
 /** A property made here, then given `key` as another device's sync would: no check runs. */
 let made = 0;
 async function twin(t: TestCore, key: string, type: 'text' | 'number', name: string): Promise<string> {
-  let id = '';
-  await inTx(t.ctx, async (tx) => void (id = await createProperty(tx, t.ctx, await t.schema(), { key: `made_${made++}`, name, type })));
+  const id = await runOp(t, createProperty, { key: `made_${made++}`, name, type });
   await writtenElsewhere(t, 'property_def', id, { key });
   return id;
 }

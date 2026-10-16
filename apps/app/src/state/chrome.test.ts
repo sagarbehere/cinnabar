@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { createTestStore} from './testing';
-import { inboxWith, northView } from './testing';
+import { inboxWith, northView, type TestStore } from './testing';
 
-type Store = Awaited<ReturnType<typeof createTestStore>>['store'];
+type Store = TestStore['store'];
 
 const builtin = (store: Store, name: string) => store.sidebar.value.builtin.find((v) => v.name === name);
 const saved = (store: Store) => store.sidebar.value.groups.flatMap((g) => g.views.map((v) => ({ group: g.id, ...v })));

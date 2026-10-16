@@ -1,8 +1,8 @@
 import { readTask } from '@cinnabar/core/testing';
 import { describe, expect, it } from 'vitest';
-import { createTestStore } from './testing';
+import { createTestStore, type TestStore } from './testing';
 
-type Store = Awaited<ReturnType<typeof createTestStore>>['store'];
+type Store = TestStore['store'];
 
 const TASKS = [{ title: 'Plan trip', tags: ['travel'] }, { title: 'Call mum' }];
 /** A sidebar view's ⌘ number. */

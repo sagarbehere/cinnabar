@@ -1,11 +1,10 @@
 import { childTitles, readTask } from '@cinnabar/core/testing';
 import type { PickerItem } from '@cinnabar/ui/logic';
 import { describe, expect, it } from 'vitest';
-import type { createTestStore} from './testing';
-import { inboxWith } from './testing';
+import { inboxWith, type TestStore } from './testing';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
-type Store = Awaited<ReturnType<typeof createTestStore>>['store'];
+type Store = TestStore['store'];
 
 /** The Inbox with these tasks, each tagged travel. */
 const travelInbox = (titles: string[]) => inboxWith(titles, { task: { tags: ['travel'] } });
