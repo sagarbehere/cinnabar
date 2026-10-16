@@ -1,8 +1,8 @@
 // ADR 042, mechanism B: one JSON line per run of either tier, read by `npm run test:report` and by
 // the background run's checks for escapes (A) and flaky tests (C).
-import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
-import { dirname, isAbsolute, relative, resolve } from 'node:path';
+import { isAbsolute, relative, resolve } from 'node:path';
 import { runsLog } from './paths';
+import { appendJsonLine, readJsonLines } from '../lib/jsonl';
 
 export interface TestResult {
   /** `tests/e2e/x.spec.ts:12`. */
@@ -40,21 +40,10 @@ export interface RunRecord {
   reasons?: string[];
 }
 
-export function appendRun(r: RunRecord): void {
-  mkdirSync(dirname(runsLog()), { recursive: true });
-  appendFileSync(runsLog(), `${JSON.stringify(r)}\n`);
-}
+export const appendRun = (r: RunRecord): void => appendJsonLine(runsLog(), r);
 
-export function readRuns(): RunRecord[] {
-  if (!existsSync(runsLog())) return [];
-  return readFileSync(runsLog(), 'utf8').split('\n').filter(Boolean).flatMap((l) => {
-    try {
-      return [JSON.parse(l) as RunRecord];
-    } catch {
-      return [];
-    }
-  });
-}
+/** The run log; a line that doesn't parse is named and skipped (R-92: it feeds the commit gate, escapes and the full run's plan). */
+export const readRuns = (): RunRecord[] => readJsonLines<RunRecord>(runsLog());
 
 interface PwTest { projectName: string; status?: string; results: { status: string; duration: number; attachments?: { name: string; path?: string }[] }[] }
 interface PwSpec { title: string; file: string; line: number; tests: PwTest[] }

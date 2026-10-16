@@ -5,11 +5,12 @@
  * review is also logged, for `npm run test:report`.
  */
 import { createHash } from 'node:crypto';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { changedPaths, git } from '../lib/git';
 import { impactDir } from '../test-impact/paths';
 import type { ReviewResult } from './lib';
+import { appendJsonLine, readJsonLines } from '../lib/jsonl';
 
 const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
 
@@ -77,12 +78,7 @@ export interface ReviewLogEntry {
 
 const reviewLog = (): string => join(impactDir(), 'reviews.jsonl');
 
-export function logReview(entry: ReviewLogEntry): void {
-  mkdirSync(dirname(reviewLog()), { recursive: true });
-  appendFileSync(reviewLog(), `${JSON.stringify(entry)}\n`);
-}
+export const logReview = (entry: ReviewLogEntry): void => appendJsonLine(reviewLog(), entry);
 
-export function readReviewLog(): ReviewLogEntry[] {
-  if (!existsSync(reviewLog())) return [];
-  return readFileSync(reviewLog(), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l) as ReviewLogEntry);
-}
+/** The review log; a line that doesn't parse is named and skipped (R-92), so `npm run test:report` still reports. */
+export const readReviewLog = (): ReviewLogEntry[] => readJsonLines<ReviewLogEntry>(reviewLog());

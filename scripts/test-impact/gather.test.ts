@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { gitLines } from '../lib/git';
 import { parseDiff, testFiles, workspaceExports } from './gather';
 
 describe('reading git diff -U0 (ADR 042)', () => {
@@ -32,5 +33,15 @@ describe('what the specs in this repo load in Node (ADR 058)', () => {
     // [UI-29] builds its dataset in Node: the stand-in is part of that spec, and only of specs that build data.
     expect(nodeLoads['tests/e2e/large-list.spec.ts']).toContain('packages/storage/src/sqlite-adapter.ts');
     expect(nodeLoads['tests/e2e/layout.spec.ts']).not.toContain('packages/storage/src/sqlite-adapter.ts');
+  });
+});
+
+describe('the specs the chooser knows (review F1 of 1c15825)', () => {
+  it('are every spec git tracks under tests/e2e, in subfolders too: one it doesn’t know reads as deleted', async () => {
+    const { fileURLToPath } = await import('node:url');
+    const repo = fileURLToPath(new URL('../../', import.meta.url));
+    const specs = Object.keys(testFiles(repo).testSources).filter((f) => f.endsWith('.spec.ts')).sort();
+    expect(specs.length).toBeGreaterThan(30);
+    expect(specs).toEqual(gitLines(['ls-files', 'tests/e2e/**.spec.ts'], { cwd: repo }).sort());
   });
 });

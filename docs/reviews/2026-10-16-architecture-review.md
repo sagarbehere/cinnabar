@@ -522,7 +522,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★. With the seven f
 - **Tests:** `generated.test.ts`: stale, orphan and unreadable cases.
 
 #### R-92 Two JSON-lines logs in the same folder are read with three error policies
-- **Status:** open
+- **Status:** done, 2026-10-16: `scripts/lib/jsonl.ts` (`appendJsonLine`, `readJsonLines`: a line that doesn't parse is named on stderr with its file and line, and skipped) is the one way to keep a JSON-lines log; `runlog.ts` and `review/store.ts` use it (searched: no other `.jsonl` or `appendFileSync` in scripts or tests). `readMap` reads one JSON file, not lines, and keeps its warning. Test: `scripts/lib/jsonl.test.ts`.
 - **Severity:** minor.
 - **Evidence:** `readRuns` (`scripts/test-impact/runlog.ts:47-55`) drops a malformed line silently (`catch { return []; }`), and this log feeds the commit gate, escapes and the full run's plan; `readReviewLog` (`scripts/review/store.ts:85-88`) throws, taking `npm run test:report` down; `readMap` (`scripts/test-impact/gather.ts:12-20`) warns. The append code is copied (`runlog.ts:42-45`, `store.ts:80-83`).
 - **Canonical:** `scripts/lib/jsonl.ts` with `appendJsonLine` and `readJsonLines`: a bad line is named on stderr with its file and line, and skipped (`readMap`'s policy).

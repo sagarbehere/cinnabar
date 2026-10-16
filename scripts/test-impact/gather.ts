@@ -126,8 +126,9 @@ export function workspaceExports(repo: string): PackageExports {
 /** The specs' and helpers' text, and each spec's Node closure (ADR 058). */
 export function testFiles(repo: string): Pick<ChooseInput, 'testSources' | 'nodeLoads'> {
   const testSources: Record<string, string> = {};
-  for (const f of readdirSync(join(repo, 'tests/e2e'))) {
-    if (f.endsWith('.spec.ts')) testSources[`tests/e2e/${f}`] = readFileSync(join(repo, 'tests/e2e', f), 'utf8');
+  // Every spec, in subfolders too: the chooser treats a spec missing here as deleted (review F1 of 1c15825).
+  for (const f of readdirSync(join(repo, 'tests/e2e'), { recursive: true, encoding: 'utf8' })) {
+    if (f.endsWith('.spec.ts')) testSources[`tests/e2e/${f.replaceAll('\\', '/')}`] = readFileSync(join(repo, 'tests/e2e', f), 'utf8');
   }
   for (const f of readdirSync(join(repo, 'tests/e2e/support'))) {
     if (f.endsWith('.ts')) testSources[`tests/e2e/support/${f}`] = readFileSync(join(repo, 'tests/e2e/support', f), 'utf8');
