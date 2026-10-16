@@ -4,16 +4,16 @@ import { createProperty, renamePropertyKey } from '../../packages/core/src/opera
 import { loadSchema, queryTasks } from '../../packages/core/src/query';
 import { inTx, setPropertyTx } from '../../packages/core/src/tasks';
 import { storedRows, type TestCore } from '../../packages/core/src/testing';
-import { createReplicas, type Replicas } from './harness';
+import { twoReplicas, type TwoReplicas } from './harness';
 
 // [DATA-39] Two devices each make a property with one key (Q29, ADR 087 decision 2).
 
-let sync: Replicas;
+let sync: TwoReplicas;
 afterEach(() => sync?.close());
 
 const two = async () => {
-  sync = await createReplicas(['mac-studio', 'iphone']);
-  return [sync.devices['mac-studio'] as TestCore, sync.devices.iphone as TestCore] as const;
+  sync = await twoReplicas();
+  return [sync.mac, sync.phone] as const;
 };
 const properties = async (t: TestCore) => (await storedRows(t, 'property_def')).map((r) => [r.id, r.key, r.name, r.updated_by ?? null]).sort();
 

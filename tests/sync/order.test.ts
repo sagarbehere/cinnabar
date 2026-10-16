@@ -1,18 +1,17 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { inTx } from '../../packages/core/src/tasks';
-import { childTitles, storedRows, type TestCore } from '../../packages/core/src/testing';
-import { createReplicas, type Replicas } from './harness';
+import { childTitles, storedRows } from '../../packages/core/src/testing';
+import { twoReplicas, type TwoReplicas } from './harness';
 
 // [TREE-05] ADR 081 (Q26): order keys under sync, on real Evolu replicas through a relay (ADR 049).
 
-let sync: Replicas;
+let sync: TwoReplicas;
 afterEach(() => sync?.close());
 
 describe('order keys under sync', () => {
   it('[TREE-05] two devices adding at the end of one list offline get different keys, the same order on both, and an insert between them lands between', async () => {
-    sync = await createReplicas(['mac-studio', 'iphone']);
-    const mac = sync.devices['mac-studio'] as TestCore;
-    const phone = sync.devices.iphone as TestCore;
+    sync = await twoReplicas();
+    const { mac, phone } = sync;
     const parent = await mac.task({ title: 'Trip' });
     await mac.task({ title: 'Flights', parentId: parent });
     await sync.settled();
@@ -37,9 +36,8 @@ describe('order keys under sync', () => {
   });
 
   it('[TREE-05] twins that already exist are re-keyed before an insert between them, and both devices agree', async () => {
-    sync = await createReplicas(['mac-studio', 'iphone']);
-    const mac = sync.devices['mac-studio'] as TestCore;
-    const phone = sync.devices.iphone as TestCore;
+    sync = await twoReplicas();
+    const { mac, phone } = sync;
     const a = await mac.task({ title: 'A' });
     const b = await mac.task({ title: 'B' });
     await inTx(mac.ctx, async (tx) => { // twins, as two devices without ADR 081's suffix made them

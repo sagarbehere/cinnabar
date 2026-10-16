@@ -3,9 +3,10 @@ import { WebSocket } from 'ws';
 import { findCycles, repairCycles } from '../../packages/core/src/cycles';
 import { maintenance } from '../../packages/core/src/maintenance';
 import { queryTasks } from '../../packages/core/src/query';
-import { inTx, moveTaskTx, updateTaskTx } from '../../packages/core/src/tasks';
-import { readTask, storedRows, type TestCore } from '../../packages/core/src/testing';
-import { createReplicas, type Replicas } from './harness';
+import { moveTasks, updateTask } from '../../packages/core/src/operations/tasks';
+import { inTx } from '../../packages/core/src/tasks';
+import { readTask, runOp, storedRows, type TestCore } from '../../packages/core/src/testing';
+import { twoReplicas, type TwoReplicas } from './harness';
 
 // [SYNC-06] Two devices on real Evolu replicas, through a relay (ADR 049).
 
@@ -14,12 +15,12 @@ const UNHELD_MS = 200;
 /** Silence after a bad frame long enough that the relay has answered it (it answers within milliseconds). */
 const QUIET_FOR_ERROR_MS = 50;
 
-let sync: Replicas;
+let sync: TwoReplicas;
 afterEach(() => sync?.close());
 
 const two = async () => {
-  sync = await createReplicas(['mac-studio', 'iphone']);
-  return [sync.devices['mac-studio'] as TestCore, sync.devices.iphone as TestCore] as const;
+  sync = await twoReplicas();
+  return [sync.mac, sync.phone] as const;
 };
 /** Every task's stored parent, deleted ones included: what the replicas must agree on (§4). */
 const parentsOf = async (t: TestCore) => Object.fromEntries((await storedRows(t, 'task')).map((r) => [r.id, r.parent_id]));
@@ -64,8 +65,8 @@ describe('two replicas (the sync harness)', () => {
     const id = await mac.task({ title: 'Plan trip' });
     await sync.settled();
     sync.relay.hold();
-    await inTx(mac.ctx, (tx) => updateTaskTx(tx, mac.ctx, id, { title: 'Plan the trip' }));
-    await inTx(phone.ctx, (tx) => updateTaskTx(tx, phone.ctx, id, { notes: 'from the phone' }));
+    await runOp(mac, updateTask, { id, patch: { title: 'Plan the trip' } });
+    await runOp(phone, updateTask, { id, patch: { notes: 'from the phone' } });
     await new Promise((resolve) => setTimeout(resolve, UNHELD_MS));
     expect(await readTask(mac, id)).toMatchObject({ title: 'Plan the trip', notes: null });
     expect(await readTask(phone, id)).toMatchObject({ title: 'Plan trip', notes: 'from the phone' });
@@ -79,8 +80,8 @@ describe('two replicas (the sync harness)', () => {
     const id = await mac.task({ title: 'Plan trip' });
     await sync.settled();
     await sync.concurrently(async () => {
-      await inTx(mac.ctx, (tx) => updateTaskTx(tx, mac.ctx, id, { title: 'Plan the trip', notes: 'from the Mac' }));
-      await inTx(phone.ctx, (tx) => updateTaskTx(tx, phone.ctx, id, { do_date: '2026-10-05', notes: 'from the phone' }));
+      await runOp(mac, updateTask, { id, patch: { title: 'Plan the trip', notes: 'from the Mac' } });
+      await runOp(phone, updateTask, { id, patch: { do_date: '2026-10-05', notes: 'from the phone' } });
     });
     const onMac = await readTask(mac, id);
     expect(onMac).toMatchObject({ title: 'Plan the trip', do_date: '2026-10-05' });
@@ -97,8 +98,8 @@ describe('two replicas (the sync harness)', () => {
 
     // Offline, each device makes a legal move; together they form X → Y → X.
     await sync.concurrently(async () => {
-      await inTx(mac.ctx, (tx) => moveTaskTx(tx, mac.ctx, x, y));
-      await inTx(phone.ctx, (tx) => moveTaskTx(tx, phone.ctx, y, x));
+      await inTx(mac.ctx, (tx) => moveTasks(tx, mac.ctx, { ids: [x], parent: y }));
+      await inTx(phone.ctx, (tx) => moveTasks(tx, phone.ctx, { ids: [y], parent: x }));
     });
     expect((await queryTasks(mac.ctx, await mac.schema(), { ids: [x] }))[0]!.depth).toBeNull();
 
@@ -128,10 +129,10 @@ describe('two replicas (the sync harness)', () => {
     const [a, b, c, d] = [await mac.task({ title: 'A' }), await mac.task({ title: 'B' }), await mac.task({ title: 'C' }), await mac.task({ title: 'D' })];
     await sync.settled();
     await sync.concurrently(async () => {
-      await inTx(mac.ctx, (tx) => moveTaskTx(tx, mac.ctx, a, b));
-      await inTx(mac.ctx, (tx) => moveTaskTx(tx, mac.ctx, c, d));
-      await inTx(phone.ctx, (tx) => moveTaskTx(tx, phone.ctx, b, a));
-      await inTx(phone.ctx, (tx) => moveTaskTx(tx, phone.ctx, d, c));
+      await inTx(mac.ctx, (tx) => moveTasks(tx, mac.ctx, { ids: [a], parent: b }));
+      await inTx(mac.ctx, (tx) => moveTasks(tx, mac.ctx, { ids: [c], parent: d }));
+      await inTx(phone.ctx, (tx) => moveTasks(tx, phone.ctx, { ids: [b], parent: a }));
+      await inTx(phone.ctx, (tx) => moveTasks(tx, phone.ctx, { ids: [d], parent: c }));
     });
     let macRepair: Awaited<ReturnType<typeof repairCycles>> = [];
     let phoneRepair: typeof macRepair = [];

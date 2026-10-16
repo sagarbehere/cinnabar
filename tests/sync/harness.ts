@@ -8,7 +8,7 @@ import { openEvoluNode } from '../../packages/storage/src/evolu/node';
 import { SCHEMA } from '../../packages/storage/src/schema';
 import { startTestRelay, type TestRelay } from './relay';
 
-export interface Replicas {
+interface Replicas {
   /** One core per device, by the name given (also its device label). */
   devices: Record<string, TestCore>;
   relay: TestRelay;
@@ -33,7 +33,7 @@ async function snapshot(t: TestCore): Promise<string> {
   return JSON.stringify(tables.map(([table, rows]) => [table, rows.map(({ ownerId: _owner, ...row }) => row)]));
 }
 
-export async function createReplicas(names: readonly string[]): Promise<Replicas> {
+async function createReplicas(names: readonly string[]): Promise<Replicas> {
   const relay = await startTestRelay();
   const clock = testClock();
   const devices: Record<string, TestCore> = {};
@@ -88,4 +88,12 @@ export async function createReplicas(names: readonly string[]): Promise<Replicas
       throwRelayErrors();
     },
   };
+}
+
+/** The usual pair (R-109): one account on two devices, `mac` (`mac-studio`) and `phone` (`iphone`). */
+export type TwoReplicas = Replicas & { mac: TestCore; phone: TestCore };
+
+export async function twoReplicas(): Promise<TwoReplicas> {
+  const sync = await createReplicas(['mac-studio', 'iphone']);
+  return Object.assign(sync, { mac: sync.devices['mac-studio'] as TestCore, phone: sync.devices.iphone as TestCore });
 }

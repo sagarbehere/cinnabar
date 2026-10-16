@@ -8,18 +8,17 @@ import { lifecycleOf } from '../../packages/core/src/lifecycle';
 import { purgeTask } from '../../packages/core/src/operations/trash';
 import { createTaskTx, deleteTaskTx, inTx, listTrash, updateTaskTx } from '../../packages/core/src/tasks';
 import { liveTasks, readTask, storedRows, type TestCore } from '../../packages/core/src/testing';
-import { createReplicas, type Replicas } from './harness';
+import { twoReplicas, type TwoReplicas } from './harness';
 
 // [CMD-15] [CMD-17] ADR 080: undo under sync, on real Evolu replicas through a relay (ADR 049).
 
-let sync: Replicas;
+let sync: TwoReplicas;
 afterEach(() => sync?.close());
 
 describe('undo under sync', () => {
   it('[CMD-15] [UI-63] a creation undone on one device is gone for good on the other: not in its Trash or its export; redo brings it back there', async () => {
-    sync = await createReplicas(['mac-studio', 'iphone']);
-    const mac = sync.devices['mac-studio'] as TestCore;
-    const phone = sync.devices.iphone as TestCore;
+    sync = await twoReplicas();
+    const { mac, phone } = sync;
     const undo = new UndoStack();
     const schema = await mac.schema();
     let id = '';
@@ -43,9 +42,8 @@ describe('undo under sync', () => {
   });
 
   it('[CMD-15] [CMD-46] A sets due Friday, B sets Monday, A undoes: due stays Monday, and A is told', async () => {
-    sync = await createReplicas(['mac-studio', 'iphone']);
-    const mac = sync.devices['mac-studio'] as TestCore;
-    const phone = sync.devices.iphone as TestCore;
+    sync = await twoReplicas();
+    const { mac, phone } = sync;
     const id = await mac.task({ title: 'Plan trip' });
     await sync.settled();
     const undo = new UndoStack();
@@ -59,9 +57,8 @@ describe('undo under sync', () => {
   });
 
   it('[CMD-15] [DATA-37] A deletes, B deletes it forever, A undoes: it stays deleted forever, never visible and purged at once', async () => {
-    sync = await createReplicas(['mac-studio', 'iphone']);
-    const mac = sync.devices['mac-studio'] as TestCore;
-    const phone = sync.devices.iphone as TestCore;
+    sync = await twoReplicas();
+    const { mac, phone } = sync;
     const id = await mac.task({ title: 'Old plan' });
     await sync.settled();
     const undo = new UndoStack();
@@ -79,9 +76,8 @@ describe('undo under sync', () => {
   });
 
   it('[EXP-05] a merge undone on one device, then the same file merged on the other, brings the rows back on both (ADR 080 decision 7)', async () => {
-    sync = await createReplicas(['mac-studio', 'iphone']);
-    const mac = sync.devices['mac-studio'] as TestCore;
-    const phone = sync.devices.iphone as TestCore;
+    sync = await twoReplicas();
+    const { mac, phone } = sync;
     const registry = createDefaultRegistry();
     const run = (t: TestCore, undo: UndoStack, id: string, args?: unknown) => registry.run(id, { core: t.ctx, undo, selection: [], editing: false, loaded: NOTHING_LOADED, schema: () => loadSchema(t.ctx) }, args);
     await mac.task({ title: 'Plan trip' });

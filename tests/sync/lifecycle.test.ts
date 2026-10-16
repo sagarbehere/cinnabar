@@ -5,11 +5,11 @@ import { lifecycleOf } from '../../packages/core/src/lifecycle';
 import { purgeTask, restoreTask } from '../../packages/core/src/operations/trash';
 import { deleteTaskTx, inTx, listTrash } from '../../packages/core/src/tasks';
 import { liveTasks, storedRows, type TestCore, writtenElsewhere } from '../../packages/core/src/testing';
-import { createReplicas, type Replicas } from './harness';
+import { twoReplicas, type TwoReplicas } from './harness';
 
 // [DATA-37] ADR 082 (R-48): a task's lifecycle columns move together, on real Evolu replicas (ADR 049).
 
-let sync: Replicas;
+let sync: TwoReplicas;
 afterEach(() => sync?.close());
 
 /** Where a task is, as every reader on a device sees it: the list, the Trash, the export, and its stored columns. */
@@ -27,9 +27,8 @@ async function seenOn(t: TestCore, id: string) {
 
 describe('the lifecycle under sync', () => {
   it('[DATA-37] a restore on one device and a purge on another, at once, end in one state on both, and every reader agrees', async () => {
-    sync = await createReplicas(['mac-studio', 'iphone']);
-    const mac = sync.devices['mac-studio'] as TestCore;
-    const phone = sync.devices.iphone as TestCore;
+    sync = await twoReplicas();
+    const { mac, phone } = sync;
     const id = await mac.task({ title: 'Old plan' });
     await inTx(mac.ctx, (tx) => deleteTaskTx(tx, mac.ctx, id));
     await sync.settled();
@@ -47,8 +46,8 @@ describe('the lifecycle under sync', () => {
   });
 
   it('[DATA-37] a mixed row an older version left is settled on both devices at once, alike, as every reader already showed it (ADR 087)', async () => {
-    sync = await createReplicas(['mac-studio', 'iphone']);
-    const [mac, phone] = [sync.devices['mac-studio'] as TestCore, sync.devices.iphone as TestCore];
+    sync = await twoReplicas();
+    const { mac, phone } = sync;
     const id = await mac.task({ title: 'Plan trip' });
     await writtenElsewhere(mac, 'task', id, { isDeleted: 0, deleted_at: '2026-09-27T08:00:00.000Z', purged_at: '2026-09-27T09:00:00.000Z' }); // purged, not marked deleted
     await sync.settled();

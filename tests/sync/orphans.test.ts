@@ -1,19 +1,19 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { maintenance } from '../../packages/core/src/maintenance';
-import { completeTasks, deleteTasks } from '../../packages/core/src/operations/tasks';
+import { completeTasks, deleteTasks, moveTasks } from '../../packages/core/src/operations/tasks';
 import { restoreTask } from '../../packages/core/src/operations/trash';
-import { inTx, moveTaskTx } from '../../packages/core/src/tasks';
+import { inTx } from '../../packages/core/src/tasks';
 import { readTask, storedRows, type TestCore } from '../../packages/core/src/testing';
-import { createReplicas, type Replicas } from './harness';
+import { twoReplicas, type TwoReplicas } from './harness';
 
 // [TREE-18] A subtask added or moved on one device into a branch another device deleted (Q32, ADR 087 decision 3).
 
-let sync: Replicas;
+let sync: TwoReplicas;
 afterEach(() => sync?.close());
 
 const two = async () => {
-  sync = await createReplicas(['mac-studio', 'iphone']);
-  return [sync.devices['mac-studio'] as TestCore, sync.devices.iphone as TestCore] as const;
+  sync = await twoReplicas();
+  return [sync.mac, sync.phone] as const;
 };
 /** Every task's stored lifecycle: what the replicas must agree on. */
 const lifecycles = async (t: TestCore) =>
@@ -50,7 +50,7 @@ describe('a task added to a deleted branch, on two replicas', () => {
     const hotel = await mac.task({ title: 'Book hotel' });
     await sync.settled();
     await sync.concurrently(async () => {
-      await inTx(mac.ctx, (tx) => moveTaskTx(tx, mac.ctx, hotel, trip));
+      await inTx(mac.ctx, (tx) => moveTasks(tx, mac.ctx, { ids: [hotel], parent: trip }));
       await inTx(phone.ctx, async (tx) => void (await deleteTasks(tx, phone.ctx, await phone.schema(), { ids: [trip] })));
     });
     await repairBoth(mac, phone);

@@ -12,7 +12,7 @@ import { getTask, loadSchema, queryTasks, type PropertyDef, type Schema } from '
 import { compareOrder, seedKeys } from './ordering';
 import { createFixtureProperties, FIXTURE_DEVICE } from './seed/build';
 import { createTaskTx, inTx, type NewTask } from './tasks';
-import { BOOKKEEPING } from './tx';
+import { BOOKKEEPING, type Tx } from './tx';
 
 /** A clock frozen at 9:00 UTC on `today`, in `timeZone` (UTC unless given): the one frozen clock for tests (R-39, R-04). */
 export const fixedClock = (today: string = FIXTURE_TODAY, timeZone = 'UTC'): Clock =>
@@ -82,6 +82,14 @@ export async function openTestCore(o: CoreOptions & { adapter?: TestAdapter } = 
  */
 export const testCore = (o: CoreOptions = {}): Promise<TestCore> =>
   openTestCore({ ...o, adapter: process.env.TEST_ADAPTER === 'evolu' ? 'evolu' : 'sqlite' });
+
+/** Runs a core operation (`op(tx, ctx, schema, input)`, ADR 077) on a test core in one transaction, as a command does; returns its result. */
+export async function runOp<I, R>(t: TestCore, op: (tx: Tx, ctx: CoreContext, schema: Schema, input: I) => Promise<R>, input: I): Promise<R> {
+  const schema = await t.schema();
+  let result: R | undefined;
+  await inTx(t.ctx, async (tx) => void (result = await op(tx, t.ctx, schema, input)));
+  return result as R;
+}
 
 /** Adds the fixture's properties (the Paper mocks: Priority, Energy, Estimate, Context, Waiting on), as the seed does. */
 export const addMockProperties = (t: TestCore): Promise<void> => createFixtureProperties(t.ctx);

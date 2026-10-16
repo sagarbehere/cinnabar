@@ -2,14 +2,13 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createProperty } from '../../packages/core/src/operations/properties';
 import { createView, updateView } from '../../packages/core/src/operations/views';
 import { inTx } from '../../packages/core/src/tasks';
-import type { TestCore } from '../../packages/core/src/testing';
 import { getView, type View, type ViewInput } from '../../packages/core/src/views';
-import { createReplicas, type Replicas } from './harness';
+import { twoReplicas, type TwoReplicas } from './harness';
 
 // [PROP-14] A view's choice of chips and its chosen list are separate columns (ADR 100), so a switch on
 // one device and a list edit on another both survive, on real Evolu replicas (ADR 049).
 
-let sync: Replicas;
+let sync: TwoReplicas;
 afterEach(() => sync?.close());
 
 const input = (v: View, change: Partial<ViewInput>): ViewInput => ({
@@ -18,9 +17,8 @@ const input = (v: View, change: Partial<ViewInput>): ViewInput => ({
 
 describe('a view’s chips on two devices', () => {
   it('[PROP-14] one device switches to the default chips while the other adds a chosen one: both end on default, with the longer list kept', async () => {
-    sync = await createReplicas(['mac-studio', 'iphone']);
-    const mac = sync.devices['mac-studio'] as TestCore;
-    const phone = sync.devices.iphone as TestCore;
+    sync = await twoReplicas();
+    const { mac, phone } = sync;
     let id = '';
     await inTx(mac.ctx, async (tx) => {
       for (const key of ['priority', 'energy']) await createProperty(tx, mac.ctx, await mac.schema(), { key, name: key, type: 'text' });

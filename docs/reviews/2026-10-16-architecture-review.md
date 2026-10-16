@@ -614,6 +614,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★. With the seven f
 - **Migration:** if included, measure first and fold copies (after R-102, R-103); if excluded, amend ADR 046 and §6 with the reason.
 - **Spec/ADR:** an ADR 046 amendment either way.
 - **Tests:** `arch.test.ts` asserting jscpd's ignore list equals the one the ADR states.
+- **Note (2026-10-16, R-109):** `runOp(t, op, input)` (`packages/core/src/testing.ts`) is the owner for running an operation in a test; about 60 copies of `inTx(t.ctx, async (tx) => op(tx, t.ctx, await t.schema(), …))` in 19 test files are left to fold here, with jscpd's measure.
 
 #### R-101 A docs/spec-only commit is never arch-checked, though `arch:check` counts per spec file
 - **Status:** open
@@ -707,7 +708,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★. With the seven f
 - **Tests:** the snapshots.
 
 #### R-109 Two Phase 4 sync rules have no test although their write paths exist, and several operations lack §4 rule 10's two-replica test
-- **Status:** open
+- **Status:** done, 2026-10-16. Two-replica tests that drive the operations: [SYNC-05] and [SYNC-07], an option removed while set elsewhere ([DATA-12]), a property deleted while its value is written ([PROP-16]) in `tests/sync/properties.test.ts`; `renameTag`/`deleteTag` against a tag add, and a delete against a remove and re-add (`tags.test.ts`); `emptyTrash` against a restore, never a lifecycle mix (`trash.test.ts`); `moveToView`, `indentTasks`, `outdentTasks` against edits (`moves.test.ts`); `deleteView` against a rename (`views.test.ts`); the convergence and cycle tests now call `updateTask` and `moveTasks`. One owner for the usual pair, `twoReplicas()` in `tests/sync/harness.ts` (about 20 copies folded), and `runOp(t, op, input)` in `packages/core/src/testing.ts`. Found: a rename against a concurrent removal of the old tag brings the tag back under the new name (OQ-22, asked). Not built: the optional check that every exported operation is named by a sync test (most of the 40-odd exports are pure checks or have no concurrency of their own; §4 rule 10 and the review checklist ask for the test per write path).
 - **Severity:** debt.
 - **Before Phase 4:** yes, before sync is switched on in the app.
 - **Evidence:** [SYNC-05] and [SYNC-07] (`docs/spec/sync-security.md:33-35`) are cited by no test, yet `setPropertyTx`, `renamePropertyKey` and the harness (`tests/sync/harness.ts`) exist. Operations with concurrency behaviour and no test in `tests/sync/`: `renameTag`/`deleteTag` against a tag add (`packages/core/src/operations/tags.ts:21-38`); `deleteProperty` against a value write on the same deterministic row (`operations/properties.ts:180-186`); `updateProperty` removing an option another device sets ([DATA-12]); `moveToView`; `emptyTrash` against a restore; `indentTasks`/`outdentTasks`; `deleteView` against an edit. The convergence tests call `updateTaskTx`, not operations (`tests/sync/convergence.test.ts:67-68`, `:82-83`).

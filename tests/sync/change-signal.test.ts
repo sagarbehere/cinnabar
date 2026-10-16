@@ -1,13 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { inTx, updateTaskTx } from '../../packages/core/src/tasks';
+import { updateTask } from '../../packages/core/src/operations/tasks';
+import { inTx } from '../../packages/core/src/tasks';
 import { createSidebarGroup } from '../../packages/core/src/operations/views';
-import { liveTasks, readTask, type TestCore } from '../../packages/core/src/testing';
-import { createReplicas, type Replicas } from './harness';
+import { liveTasks, readTask, runOp, type TestCore } from '../../packages/core/src/testing';
+import { twoReplicas, type TwoReplicas } from './harness';
 
 // [SYNC-03] ADR 057: the storage tells the app about every change that arrives by sync, whatever
 // time it was made, on real Evolu replicas through a relay (ADR 049).
 
-let sync: Replicas;
+let sync: TwoReplicas;
 afterEach(() => sync?.close());
 
 /** Counts `onChange` calls on a device from now on. */
@@ -19,17 +20,16 @@ function changesOn(t: TestCore) {
 
 describe('the change signal under sync', () => {
   it('[SYNC-03] a change made earlier on another device, offline, still tells this one', async () => {
-    sync = await createReplicas(['mac-studio', 'iphone']);
-    const mac = sync.devices['mac-studio'] as TestCore;
-    const phone = sync.devices.iphone as TestCore;
+    sync = await twoReplicas();
+    const { mac, phone } = sync;
     const a = await mac.task({ title: 'Plan trip' });
     const b = await mac.task({ title: 'Book dentist' });
     await sync.settled();
     const seen = changesOn(mac);
     await liveTasks(mac); // a read, so the signal's baseline is in
     sync.relay.hold(); // the phone is offline
-    await inTx(phone.ctx, (tx) => updateTaskTx(tx, phone.ctx, a, { notes: 'made earlier, offline' }));
-    await inTx(mac.ctx, (tx) => updateTaskTx(tx, mac.ctx, b, { notes: 'made later, here' })); // the newest change on the Mac
+    await runOp(phone, updateTask, { id: a, patch: { notes: 'made earlier, offline' } });
+    await runOp(mac, updateTask, { id: b, patch: { notes: 'made later, here' } }); // the newest change on the Mac
     const local = seen.count();
     sync.relay.release();
     await sync.settled();
@@ -40,9 +40,8 @@ describe('the change signal under sync', () => {
   });
 
   it('[SYNC-03] a sidebar group made on another device tells this one', async () => {
-    sync = await createReplicas(['mac-studio', 'iphone']);
-    const mac = sync.devices['mac-studio'] as TestCore;
-    const phone = sync.devices.iphone as TestCore;
+    sync = await twoReplicas();
+    const { mac, phone } = sync;
     const seen = changesOn(mac);
     await liveTasks(mac); // the baseline
     await inTx(phone.ctx, async (tx) => {

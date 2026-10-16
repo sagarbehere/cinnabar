@@ -181,3 +181,12 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
 - Raised: 2026-10-14, while fixing ADR 108's class (keys held by something not drawn).
 - Notes: [UI-53] says a refresh never discards text being typed or an open picker. When another device deletes the task being edited in its row, or the property whose value picker is open, the row or the picker leaves the screen today, and the text typed is lost; before 2026-10-14 the keys also stayed held, unseen (fixed: the edit ends, the picker closes). The question is only what the screen should do: (a) as now, the row or picker goes with what it edited (the task is in the Trash, Undo-able there); or (b) keep the row and its text, say the task was deleted elsewhere, and let Enter restore it with the new title.
 - Recommendation: (a), since what was edited is gone and the Trash holds it; [UI-53] gets a sentence saying so.
+
+## OQ-22 A tag renamed on one device while another removes it from a task
+
+- Status: open
+- Raised: 2026-10-16, while writing R-109's two-replica tests.
+- Notes: measured on two Evolu replicas: the Mac renames `#work` to `#job` while the phone removes `#work` from "Plan trip". After sync, "Plan trip" has `#job` on both devices: the rename added `#job` to every task it saw with `#work`, and the phone's removal touched only the `#work` row. So the removal is lost, and the task shows a tag its user just took off, under the new name. Each row converges as [DATA-25] says; [UI-65] says nothing about a rename meeting a concurrent removal. (A rename meeting a concurrent *add* of the old tag keeps the add as `#work`, which R-109's tests pin: nothing is lost there.)
+- Options: (a) accept it, and say so in [UI-65] (rare; nothing is lost, the person removes `#job` again); (b) a repair after sync that removes the new tag where the old one was removed later than the rename, which needs the rename recorded somewhere it can read (a new synced fact, an ADR).
+- Recommendation: (a).
+

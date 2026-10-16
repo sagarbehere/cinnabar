@@ -4,18 +4,17 @@ import { propertyForP } from '../../packages/core/src/property-for-p';
 import { inheritedFields } from '../../packages/core/src/settings';
 import { inTx } from '../../packages/core/src/tasks';
 import { addMockProperties, type TestCore } from '../../packages/core/src/testing';
-import { createReplicas, type Replicas } from './harness';
+import { twoReplicas, type TwoReplicas } from './harness';
 
 // [DATA-31] ADR 084 decision 5 (Q27 A): each inherited field is its own setting row, on real Evolu replicas (ADR 049).
 
-let sync: Replicas;
+let sync: TwoReplicas;
 afterEach(() => sync?.close());
 
 describe('inherited fields under sync', () => {
   it('[DATA-31] two devices switch different fields at once: both switches survive on both', async () => {
-    sync = await createReplicas(['mac-studio', 'iphone']);
-    const mac = sync.devices['mac-studio'] as TestCore;
-    const phone = sync.devices.iphone as TestCore;
+    sync = await twoReplicas();
+    const { mac, phone } = sync;
     await sync.concurrently(async () => {
       await inTx(mac.ctx, (tx) => setInherited(tx, mac.ctx, { field: 'do_date', inherited: true }));
       await inTx(phone.ctx, (tx) => setInherited(tx, phone.ctx, { field: 'deadline', inherited: false }));
@@ -26,9 +25,8 @@ describe('inherited fields under sync', () => {
 
 describe('the property P sets under sync', () => {
   it('[PROP-23] two devices move P to different properties at once: both end with the same one, the later write winning (ADR 108)', async () => {
-    sync = await createReplicas(['mac-studio', 'iphone']);
-    const mac = sync.devices['mac-studio'] as TestCore;
-    const phone = sync.devices.iphone as TestCore;
+    sync = await twoReplicas();
+    const { mac, phone } = sync;
     await addMockProperties(mac);
     await sync.settled();
     const bind = async (t: TestCore, key: string) => {

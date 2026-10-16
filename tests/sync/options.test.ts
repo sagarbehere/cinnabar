@@ -4,19 +4,18 @@ import { maintenance } from '../../packages/core/src/maintenance';
 import { changeOption } from '../../packages/core/src/operations/tasks';
 import { inTx } from '../../packages/core/src/tasks';
 import { addMockProperties, optionId, readTask, storedRows, type TestCore, writtenElsewhere } from '../../packages/core/src/testing';
-import { createReplicas, type Replicas } from './harness';
+import { twoReplicas, type TwoReplicas } from './harness';
 
 // [DATA-40] A multi-select value as one row per chosen option (ADR 084 decision 6, ADR 087 decision 6),
 // on real Evolu replicas (ADR 049).
 
-let sync: Replicas;
+let sync: TwoReplicas;
 afterEach(() => sync?.close());
 
 /** Two replicas sharing the fixture's properties and one task holding Laptop for Context. */
 async function twoWithTask() {
-  sync = await createReplicas(['mac-studio', 'iphone']);
-  const mac = sync.devices['mac-studio'] as TestCore;
-  const phone = sync.devices.iphone as TestCore;
+  sync = await twoReplicas();
+  const { mac, phone } = sync;
   await addMockProperties(mac);
   const s = await mac.schema();
   const [laptop, phoneOpt, errand] = ['Laptop', 'Phone', 'Errand'].map((l) => optionId(s, 'context', l)) as [string, string, string];

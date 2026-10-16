@@ -3,19 +3,18 @@ import { maintenance } from '../../packages/core/src/maintenance';
 import { changePropertyType, createProperty } from '../../packages/core/src/operations/properties';
 import { inTx, setPropertyTx } from '../../packages/core/src/tasks';
 import { readTask, storedRows, type TestCore } from '../../packages/core/src/testing';
-import { createReplicas, type Replicas } from './harness';
+import { twoReplicas, type TwoReplicas } from './harness';
 
 // [DATA-41] A type change on one device races a value write on another (R-51, ADR 088 decision 1), on
 // real Evolu replicas (ADR 049).
 
-let sync: Replicas;
+let sync: TwoReplicas;
 afterEach(() => sync?.close());
 
 describe('a type change racing a value write', () => {
   it('[DATA-41] select → multi-select on one device while the other sets an option: both end with it as a list, the same rows', async () => {
-    sync = await createReplicas(['mac-studio', 'iphone']);
-    const mac = sync.devices['mac-studio'] as TestCore;
-    const phone = sync.devices.iphone as TestCore;
+    sync = await twoReplicas();
+    const { mac, phone } = sync;
     await inTx(mac.ctx, async (tx) => void (await createProperty(tx, mac.ctx, await mac.schema(), { key: 'f', name: 'F', type: 'select', options: [{ label: 'A' }, { label: 'B' }] })));
     const task = await mac.task({ title: 'Plan trip' });
     await sync.settled();
