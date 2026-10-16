@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-16: ADR 117 for storage; a word lost in a scripted doc edit
+
+- **Issue:** the review of `cbf93e9` (F1, a note): my scripted replacement of a sentence's tail in `docs/architecture.md` §6 began one word too late and dropped its "and", leaving two clauses with no join. Storage itself: three names read only in their own files, unexported; nothing else.
+  - **Class:** a scripted text edit whose old string starts inside a sentence, so the words before it are kept without being read again (known: "a scripted cut that left a tail", 2026-10-14).
+  - **Guidance change:** for a scripted doc edit, print the whole sentence after the edit before committing, not just a count of matches. Fixed in this commit.
+- **Commit:** this unit's commit.
+
 ## 2026-10-16: ADR 117 for filter
 
 - **Issue:** `isValidPropertyKey` (`packages/filter/src/fields.ts`) had no reader anywhere, yet `docs/architecture.md` §1 named it as the way to ask whether a key is valid, beside `keyProblem`, which every caller used. And knip's first run on filter reported the generated parser's hand-written types (`parser.d.ts`) as unused, though `parse.ts` and `raw.ts` read them: knip credits the import to `parser.js`. Then `arch:check` refused the unexported `OPS`: its file read it only as a type (`typeof OPS`), so the array existed only to name `Op`.

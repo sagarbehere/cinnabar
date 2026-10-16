@@ -63,7 +63,7 @@ let sharedWorkerSelf: SharedWorkerSelf<SharedWorkerInput, SharedWorkerOutput> | 
  * Every instance in the process shares one shared worker, as browser tabs do, unless `isolated`: then
  * it gets its own, so it behaves as another device (the sync tests' replicas, ADR 049).
  */
-export function createNodeEvoluDeps(dir: string, o: { isolated?: boolean } = {}): EvoluDeps {
+function createNodeEvoluDeps(dir: string, o: { isolated?: boolean } = {}): EvoluDeps {
   // An isolated instance names its locks and broadcast channels apart, or the instances in this
   // process would find each other (Evolu: OtherBuildRunningError).
   const space = o.isolated ? `isolated-${Evolu.createId({ randomBytes: Evolu.createRandomBytes() })}:` : '';

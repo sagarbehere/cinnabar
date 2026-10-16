@@ -63,9 +63,10 @@
       ]
     },
     "packages/*": {
+      // ADR 117: every package's barrels (package.json's exports: storage's adapter, its SQLite and
+      // Evolu adapters, local state) are held like core's, a package added later included.
+      "includeEntryExports": true,
       "entry": [
-        "src/index.ts",
-        "src/testing.ts",
         "src/**/*.test.ts"
       ],
       "project": [

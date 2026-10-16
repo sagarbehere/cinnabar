@@ -10,9 +10,9 @@ import { checkMutation, createTablesSql, STORAGE_COLUMNS } from './schema';
 const base64Url = (bytes: Uint8Array) => Buffer.from(bytes).toString('base64url');
 
 /** Evolu's `createId`: 16 random bytes, base64url. */
-export const createRandomId = () => base64Url(randomBytes(16));
+const createRandomId = () => base64Url(randomBytes(16));
 /** Evolu's `createIdFromString`: the first 16 bytes of SHA-256, base64url. */
-export const idFromString = (key: string) => base64Url(createHash('sha256').update(key, 'utf8').digest().subarray(0, 16));
+const idFromString = (key: string) => base64Url(createHash('sha256').update(key, 'utf8').digest().subarray(0, 16));
 
 export interface SqliteAdapterOptions {
   /** Defaults to a fresh in-memory database. */
