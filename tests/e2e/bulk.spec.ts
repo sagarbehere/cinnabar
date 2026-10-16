@@ -14,6 +14,19 @@ async function selectTwo(page: Page) {
 }
 
 test.describe('the pane for several tasks', () => {
+  test('[UI-51] [UI-53] a Mixed field focused and left changes nothing', async ({ app: page }) => {
+    await selectTwo(page);
+    await page.getByRole('button', { name: '2 selected' }).click();
+    const estimate = pane(page).getByRole('textbox', { name: 'Estimate' }); // 30m vs none
+    await expect(estimate).toHaveAttribute('placeholder', 'Mixed');
+    await estimate.click();
+    await pane(page).getByRole('heading', { level: 2 }).click(); // leaves the field, its text still empty
+    await expect(estimate).not.toBeFocused();
+    await row(page, 'Send invoice').click();
+    await expect(pane(page).getByRole('textbox', { name: 'Title' })).toHaveValue('Send invoice');
+    await expect(pane(page).getByRole('textbox', { name: 'Estimate' })).toHaveValue('30m');
+  });
+
   test('[UI-49] [UI-51] "2 selected" opens the pane: shared values, Mixed where they differ, set for all at once', async ({ app: page }) => {
     await selectTwo(page);
     await page.getByRole('button', { name: '2 selected' }).click();

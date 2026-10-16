@@ -22,7 +22,10 @@ Read this file when a session starts. The reviewer before each push checks that 
 - **Issue:** with the queue busy, a key that moved the detail pane to another task while a property field had focus left the typed text in the next task's field, and the blur saved it there: `PropertyEditor` held a boolean `typing` with no task, and `App.vue` pinned the title's and notes' edits (`store.on([id])`) but not the property's or the flag's, against ADR 055 rule 3. The title and notes had the right shape since ADR 055; the property field, a separate component, was never brought along.
   - **Class:** a rule applied to the fields its ADR's author had in view, not to every field of the same pane (the class R-79 names: five hand-made drafts).
   - **Guidance change:** fixed in the field and the three emits; R-79 steps 2–3 make one `useDraft` so the shape can't be left out again. Searched the class at once across apps/, packages/ and the stories: every other `set-…` emit the panes have is now pinned in `App.vue`; the Settings drafts (`PropertySettings`, `SettingsScreen`, `TagSettings`) edit settings by the selected item's id already and are R-79 step 3's.
-- **Commit:** this unit's commit.
+- **Issue (from review note F1 of `6552d4d`):** the same component had a data-loss bug: a "Mixed" field in the bulk pane, focused and left without typing, saved its empty text, so the property was cleared on every selected task. Step 1's skip of an unchanged save fixed it before anyone named it; the reviewer saw what the skip also meant.
+  - **Class:** a save on blur that doesn't ask whether anything was typed (DetailPane's title and notes asked, with `was`); a branch added for one reason that closes another bug, untested until its consequence is named.
+  - **Guidance change:** a test in `tests/e2e/bulk.spec.ts` (fails with the skip removed). For a branch that a break leaves passing: before writing "no test reaches it", ask what the branch prevents for each caller (here: the bulk pane, where the text is empty for Mixed). The bulk pane's other Mixed fields (dates, tags) save only on a pick, never on blur.
+- **Commit:** the follow-up commit.
 
 ## 2026-10-16: a reviewer started before its commit existed
 
