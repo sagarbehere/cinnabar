@@ -1,3 +1,4 @@
+import { fixtureOptionId } from '@cinnabar/filter/testing';
 import { compileFilter, parseFilter, validateFilter, type CompileContext } from '@cinnabar/filter';
 import { CREATING_HELP_VIEW, dayStartIn, parseQuickEntry, parseValue, ruleActionLabel, ruleFields } from '@cinnabar/core';
 import { readFileSync } from 'node:fs';
@@ -7,7 +8,7 @@ import { typedValueItems } from './fields';
 
 const ctx: CompileContext = {
   properties: [
-    { id: 'p', key: 'priority', type: 'select', options: ['P1', 'P2', 'P3'].map((l) => ({ id: `o-${l}`, label: l })) },
+    { id: 'p', key: 'priority', type: 'select', options: ['P1', 'P2', 'P3'].map((l) => ({ id: fixtureOptionId(l), label: l })) },
     { id: 'e', key: 'estimate', type: 'duration' },
   ],
   today: '2026-09-27',
@@ -116,7 +117,7 @@ describe('view editor SQL tab and rules', () => {
       [{ field: 'do_date', action: 'set', value: 'tomorrow' }, { field: 'do_date', action: 'set', value: { rel: 'tomorrow' } }],
       [{ field: 'do_date', action: 'set', value: '2026-10-03' }, { field: 'do_date', action: 'set', value: '2026-10-03' }],
       [{ field: 'tags', action: 'add', value: '#Work' }, { field: 'tags', action: 'add', value: 'work' }],
-      [{ field: 'priority', action: 'set', value: 'p2' }, { field: 'priority', action: 'set', value: 'o-P2' }],
+      [{ field: 'priority', action: 'set', value: 'p2' }, { field: 'priority', action: 'set', value: 'o-p2' }],
       [{ field: 'estimate', action: 'set', value: '1h 30m' }, { field: 'estimate', action: 'set', value: 90 }],
       [{ field: 'deadline', action: 'clear', value: '' }, { field: 'deadline', action: 'clear' }],
     ] as const;

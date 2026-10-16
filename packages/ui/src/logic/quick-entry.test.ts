@@ -1,11 +1,7 @@
-import type { PropertyDef } from '@cinnabar/core';
+import { propertyDef as prop } from '@cinnabar/core/testing';
 import { describe, expect, it } from 'vitest';
 import { clearOf, completionAt, ownTints, tintPieces } from './quick-entry';
 
-const prop = (key: string, name: string, type: PropertyDef['type'], options: string[] = [], order = key): PropertyDef => ({
-  id: `p-${key}`, key, name, type, options: options.map((label) => ({ id: `o-${key}-${label}`, label })),
-  default_value: null, show_as_chip: false, inherited: false, order_key: order,
-});
 const properties = [
   prop('priority', 'Priority', 'select', ['P1', 'P2'], 'a'),
   prop('estimate', 'Estimate', 'duration', [], 'b'),
@@ -18,7 +14,7 @@ describe('the row editor’s tints', () => {
   // As core's ownValues reads a task: an own "off" Someday never makes a tint.
   const own = {
     tags: ['calls', 'home'], do_date: '2026-10-02', deadline: '2026-10-06', someday: true, inbox: true,
-    props: { priority: 'o-priority-P1', context: ['o-context-Laptop'], urgent: false },
+    props: { priority: 'o-p1', context: ['o-laptop'], urgent: false },
   };
 
   it('[UI-70] the task’s own fields in order, as quick entry writes them; not Inbox, not inherited values', () => {

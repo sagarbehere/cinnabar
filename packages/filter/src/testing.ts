@@ -29,10 +29,13 @@ export const FIXTURE_PROPERTIES: readonly FixtureProperty[] = [
   { key: 'urgent', name: 'Urgent', type: 'boolean' }, // ADR 071: a yes/no for tests and stories
 ];
 
-/** Readable ids for filter's tests: `p-<key>`, and `o-<label>` for options (`o-p1`, `o-high`). */
+/** An option's readable id in every test that needs no storage: `o-<label>`, lower case (`o-p1`, `o-high`; R-103). */
+export const fixtureOptionId = (label: string): string => `o-${label.toLowerCase()}`;
+
+/** Readable ids for filter's tests: `p-<key>`, and `fixtureOptionId` for options. */
 const withIds = (p: FixtureProperty): FilterProperty => ({
   id: `p-${p.key}`, key: p.key, type: p.type,
-  ...(p.options ? { options: p.options.map((label) => ({ id: `o-${label.toLowerCase()}`, label })) } : {}),
+  ...(p.options ? { options: p.options.map((label) => ({ id: fixtureOptionId(label), label })) } : {}),
 });
 
 /** The fixture's properties, plus types and awkward labels only filter's own tests need. */

@@ -1,10 +1,11 @@
+import { fixtureOptionId } from '@cinnabar/filter/testing';
 import { parseFilter, type SchemaContext } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { fromBuilder, opLabel, toBuilder, type BuilderCondition } from './builder';
 
 const ctx: SchemaContext = {
   properties: [
-    { id: 'p', key: 'priority', type: 'select', options: ['P1', 'P2', 'P3'].map((l) => ({ id: `o-${l}`, label: l })) },
+    { id: 'p', key: 'priority', type: 'select', options: ['P1', 'P2', 'P3'].map((l) => ({ id: fixtureOptionId(l), label: l })) },
     { id: 'e', key: 'estimate', type: 'duration' },
     { id: 'w', key: 'waiting_on', type: 'text' },
   ],
@@ -61,7 +62,7 @@ describe('view editor builder', () => {
     expect(read({ field: 'do_date', op: 'eq', value: 'today+3d' })).toEqual({ ok: true, filter: { field: 'do_date', op: 'eq', value: { rel: { offsetDays: 3 } } } });
     expect(read({ field: 'do_date', op: 'is_empty', value: '' })).toEqual({ ok: true, filter: { field: 'do_date', op: 'is_empty' } });
     expect(read({ field: 'estimate', op: 'lt', value: '1h 30m' })).toEqual({ ok: true, filter: { field: 'estimate', op: 'lt', value: 90 } });
-    expect(read({ field: 'priority', op: 'in', value: 'P1, P2' })).toEqual({ ok: true, filter: { field: 'priority', op: 'in', value: ['o-P1', 'o-P2'] } });
+    expect(read({ field: 'priority', op: 'in', value: 'P1, P2' })).toEqual({ ok: true, filter: { field: 'priority', op: 'in', value: ['o-p1', 'o-p2'] } });
     // R-57's bugs: a value with = or <, a backslash and a space, a comma inside one list item.
     expect(read({ field: 'waiting_on', op: 'eq', value: 'a=b' })).toEqual({ ok: true, filter: { field: 'waiting_on', op: 'eq', value: 'a=b' } });
     expect(read({ field: 'waiting_on', op: 'contains', value: 'a<b' })).toEqual({ ok: true, filter: { field: 'waiting_on', op: 'contains', value: 'a<b' } });

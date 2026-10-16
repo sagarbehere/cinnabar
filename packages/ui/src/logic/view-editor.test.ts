@@ -1,3 +1,4 @@
+import { fixtureOptionId } from '@cinnabar/filter/testing';
 import { dayStartIn } from '@cinnabar/core';
 import { formatFilter, type CompileContext } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
@@ -5,7 +6,7 @@ import type { BuilderCondition } from './builder';
 import { createViewEditor, previewItems, type ViewDraft } from './view-editor';
 
 const ctx: CompileContext = {
-  properties: [{ id: 'p', key: 'priority', type: 'select', options: ['P1', 'P2'].map((l) => ({ id: `o-${l}`, label: l })) }],
+  properties: [{ id: 'p', key: 'priority', type: 'select', options: ['P1', 'P2'].map((l) => ({ id: fixtureOptionId(l), label: l })) }],
   today: '2026-09-27',
   weekStart: 1,
   dayStart: (d) => dayStartIn(d, 'UTC'),
@@ -92,12 +93,12 @@ describe('the view editor’s session (ADR 099)', () => {
     e.setRuleValue(added, 'P2');
     expect(e.validDraft.value?.drop_rules).toEqual([
       { field: 'tags', action: 'add', value: 'work' },
-      { field: 'priority', action: added.action, value: 'o-P2' },
+      { field: 'priority', action: added.action, value: 'o-p2' },
     ]);
   });
 
   it('[UI-67] [DROP-08] a rule naming a select’s option is no change when it opens', () => {
-    const e = open({ ...draft, drop_rules: [{ field: 'priority', action: 'set', value: 'o-P2' }] });
+    const e = open({ ...draft, drop_rules: [{ field: 'priority', action: 'set', value: 'o-p2' }] });
     expect(e.state.rules[0]!.value).toBe('P2');
     expect(e.hasChanges.value).toBe(false);
   });

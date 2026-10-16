@@ -1,6 +1,6 @@
 // Test support for core (not exported from index.ts): an in-memory SQLite adapter with a fixed clock.
 import type { TaskRow } from '@cinnabar/filter';
-import { FIXTURE_PROPERTIES, FIXTURE_TODAY } from '@cinnabar/filter/testing';
+import { FIXTURE_PROPERTIES, FIXTURE_TODAY, fixtureOptionId } from '@cinnabar/filter/testing';
 import { SCHEMA } from '@cinnabar/storage';
 import type { Row, StorageAdapter, TableName } from '@cinnabar/storage/adapter';
 import { openEvoluNode } from '@cinnabar/storage/evolu/node';
@@ -86,9 +86,9 @@ export const testCore = (o: CoreOptions = {}): Promise<TestCore> =>
 /** Adds the fixture's properties (the Paper mocks: Priority, Energy, Estimate, Context, Waiting on), as the seed does. */
 export const addMockProperties = (t: TestCore): Promise<void> => createFixtureProperties(t.ctx);
 
-/** A property definition with readable ids (`p-<key>`, `o-<key>-<label>`), for tests that need no storage. */
+/** A property definition with readable ids (`p-<key>`, and filter's `fixtureOptionId` for options), for tests that need no storage. */
 export const propertyDef = (key: string, name: string, type: PropertyDef['type'], options: readonly string[] = [], order = key): PropertyDef => ({
-  id: `p-${key}`, key, name, type, options: options.map((label) => ({ id: `o-${key}-${label}`, label })),
+  id: `p-${key}`, key, name, type, options: options.map((label) => ({ id: fixtureOptionId(label), label })),
   default_value: null, show_as_chip: false, inherited: false, order_key: order,
 });
 

@@ -32,6 +32,13 @@ Read this file when a session starts. The reviewer before each push checks that 
   - **Guidance change:** ADR 121: verify:fast leaves a whole-suite choice to the full run; the full run per batch of 2–4 units and at session end; a second review only after a code fix. When adding a check, say what it catches that the cheaper checks don't, and where in the cycle that is worth its time; `npm run test:report` shows each tier's yield.
 - **Commit:** this unit's commit.
 
+## 2026-10-16: R-103 part (b), one readable option id
+
+- **Issue:** R-103 named two option-id schemes (`o-<key>-<label>` in core's `propertyDef`, `o-<label>` in filter's fixture); searching the pattern itself (`o-${`) found two more: ui's own copy of `propertyDef` in `quick-entry.test.ts`, and ``o-${l}`` written by hand in three ui tests and a story.
+  - **Class:** a small test formula copied where it was needed (R-39's class).
+  - **Guidance change:** `fixtureOptionId` in filter's testing module, the one formula; searched by the formula (`o-\$\{`), not the finding's list (the lesson of part (a)'s review). No signature: a formula in a template string is hard to tell from other ids, and the helper is in the owner map. Also: splitting this unit's docs from ADR 121's commit by a scripted cut left "started from it(R-103)" in `docs/architecture.md` (`684531e`), fixed here; the known class of a scripted doc edit (2026-10-16, ADR 117), so the habit holds: print the sentence after the cut.
+- **Commit:** this unit's commit.
+
 ## 2026-10-16: R-103 part (a), one test core and one clock
 
 - **Issue:** `testClock`'s start was a second copy of `FIXTURE_TODAY`; four files built a core or a clock by hand, one (`dataset.ts`) on the wall clock, so the E2E large export changed every run; `addMockProperties` copied the seed's loop. Building it, I first exported the seed's two new names from its barrel; knip refused them, since only `testing.ts`, inside core, uses them (ADR 117: code in the package imports the module).

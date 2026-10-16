@@ -39,7 +39,7 @@ describe('quick entry: markers anywhere', () => {
     expect(parse('Fix issue # and #a&b').title).toBe('Fix issue # and #a&b');
   });
   it('[CMD-37] /field value anywhere, by name or key, any case', () => {
-    const p1 = 'o-priority-P1';
+    const p1 = 'o-p1';
     expect(parse('Fix the gutter /priority p1 soon').values.props).toEqual({ priority: p1 });
     expect(parse('Fix the gutter /priority p1 soon').title).toBe('Fix the gutter soon');
     expect(parse('Ask /Waiting On Ravi about it').values.props).toEqual({ waiting_on: 'Ravi' });
@@ -74,7 +74,7 @@ describe('quick entry: words at the end', () => {
   it('[CMD-38] due, deadline, tag, inbox, someday and property names at the end', () => {
     const r = parse('Fix the gutter estimate 1 hour priority P1 tag home deadline October 15.');
     expect(r.title).toBe('Fix the gutter');
-    expect(r.values).toEqual({ tags: ['home'], deadline: '2026-10-15', props: { priority: 'o-priority-P1', estimate: 60 } });
+    expect(r.values).toEqual({ tags: ['home'], deadline: '2026-10-15', props: { priority: 'o-p1', estimate: 60 } });
     expect(tinted('Fix the gutter estimate 1 hour priority P1 tag home deadline October 15.')).toEqual(['estimate 1 hour', 'priority P1', 'tag home', 'deadline October 15']);
     expect(parse('Sort photos someday').values.someday).toBe(true);
     expect(parse('Sort photos inbox').values.inbox).toBe(true);
@@ -95,7 +95,7 @@ describe('quick entry: words at the end', () => {
   it('[CMD-38] case doesn’t matter; a full stop or comma is ignored', () => {
     expect(parse('Call mum, Tomorrow.')).toMatchObject({ title: 'Call mum', values: { do_date: '2026-10-01' } });
     expect(parse('Buy milk.').title).toBe('Buy milk.');
-    expect(parse('Ring Ravi PRIORITY p2,').values.props).toEqual({ priority: 'o-priority-P2' });
+    expect(parse('Ring Ravi PRIORITY p2,').values.props).toEqual({ priority: 'o-p2' });
   });
   it('[CMD-38] a time after a date stays in the title; a time alone sets nothing', () => {
     expect(parse('Call mum tomorrow 5pm')).toMatchObject({ title: 'Call mum 5pm', values: { do_date: '2026-10-01' } });
@@ -108,8 +108,8 @@ describe('quick entry: words at the end', () => {
 
 describe('quick entry: values', () => {
   it('[CMD-39] options by label, several words too', () => {
-    expect(parse('Borrow a ladder context next door').values.props).toEqual({ context: ['o-context-Next door'] });
-    expect(parse('Borrow a ladder /context Next Door please').values.props).toEqual({ context: ['o-context-Next door'] });
+    expect(parse('Borrow a ladder context next door').values.props).toEqual({ context: ['o-next door'] });
+    expect(parse('Borrow a ladder /context Next Door please').values.props).toEqual({ context: ['o-next door'] });
   });
   it('[CMD-39] numbers, durations, quoted text, yes/no, date properties', () => {
     expect(parse('Story points 3').values.props).toEqual({ points: 3 });
@@ -130,12 +130,12 @@ describe('quick entry: twice, kept as text', () => {
   it('[CMD-40] the rightmost counts; the other stays title text', () => {
     expect(parse('Call mum tomorrow /do fri')).toMatchObject({ title: 'Call mum tomorrow', values: { do_date: '2026-10-02' } });
     expect(parse('Call /do fri mum tomorrow')).toMatchObject({ title: 'Call /do fri mum', values: { do_date: '2026-10-01' } });
-    expect(parse('Fix /priority P1 priority P2').values.props).toEqual({ priority: 'o-priority-P2' });
+    expect(parse('Fix /priority P1 priority P2').values.props).toEqual({ priority: 'o-p2' });
     expect(parse('Fix /priority P1 priority P2').title).toBe('Fix /priority P1');
   });
   it('[CMD-40] tags and multi-select options add up', () => {
     expect(parse('Pack #trip #home tag bags').values.tags).toEqual(['trip', 'home', 'bags']);
-    expect(parse('Charge /context laptop context phone').values.props).toEqual({ context: ['o-context-Laptop', 'o-context-Phone'] });
+    expect(parse('Charge /context laptop context phone').values.props).toEqual({ context: ['o-laptop', 'o-phone'] });
   });
   it('[CMD-41] a part kept as text isn’t recognised, and stops the reading at the end', () => {
     const text = 'Pay rent for May';

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { fixtureOptionId } from '@cinnabar/filter/testing';
 import { dayStartIn } from '@cinnabar/core';
 import type { CompileContext } from '@cinnabar/filter';
 import ViewEditor from '../components/ViewEditor.vue';
@@ -8,7 +9,7 @@ import ThemePair from './ThemePair.vue';
 
 const compile: CompileContext = {
   properties: [
-    { id: 'p', key: 'priority', type: 'select', options: ['P1', 'P2', 'P3'].map((l) => ({ id: `o-${l}`, label: l })) },
+    { id: 'p', key: 'priority', type: 'select', options: ['P1', 'P2', 'P3'].map((l) => ({ id: fixtureOptionId(l), label: l })) },
     { id: 'e', key: 'estimate', type: 'duration' },
   ],
   today: '2026-09-27',
@@ -20,7 +21,7 @@ const draft: ViewDraft = {
   filter: { all: [
     { field: 'do_date', op: 'within', value: { rel: 'this_week' } },
     { field: 'status', op: 'eq', value: 'open' },
-    { any: [{ field: 'tags', op: 'has_any', value: ['work', 'vps'] }, { field: 'priority', op: 'gte', value: 'o-P2' }] },
+    { any: [{ field: 'tags', op: 'has_any', value: ['work', 'vps'] }, { field: 'priority', op: 'gte', value: 'o-p2' }] },
   ] },
   sort: { kind: 'fields', fields: [{ field: 'do_date', dir: 'asc' }, { field: 'priority', dir: 'desc' }] },
   group_by: { by: 'root' }, hierarchy_mode: 'context', chips: 'chosen', chip_props: ['priority', 'estimate'],
