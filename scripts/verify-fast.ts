@@ -16,7 +16,6 @@ import { browserNote, browsersFor, checkBrowsers } from './test-impact/browsers'
 import { choose, fastSteps } from './test-impact/choose';
 import { gather } from './test-impact/gather';
 import { STRICT_STORIES_ENV, strictStories } from './test-impact/strict-snapshots';
-import { budgetScale, FAST_BUDGET_SECONDS } from './test-impact/paths';
 import { appendRun, resultsFromReport, type TestResult } from './test-impact/runlog';
 import { waitForFullRun } from './test-impact/tier-lock';
 
@@ -31,6 +30,7 @@ const steps = fastSteps(choice);
 const mapNote = input.map ? `map ${input.map.commit.slice(0, 7)}, ${input.mapAge ?? '?'} commits old` : 'no map';
 console.log(`verify:fast: ${choice.mode === 'some' ? `${choice.chosen} of ${choice.total} end-to-end tests` : choice.mode} (${mapNote})`);
 for (const r of [...choice.reasons, ...(steps.deferred ? [steps.deferred] : [])]) console.log(`  · ${r}`);
+if (input.passed?.leftOut) console.log(`  · ${input.passed.leftOut} changed file(s) left out: their content passed at ${input.passed.tree.slice(0, 7)} (ADR 122)`);
 
 const run = (label: string, cmd: string, args: string[], env: NodeJS.ProcessEnv = {}) => {
   console.log(`\nverify:fast: ${label}`);
@@ -44,7 +44,7 @@ if (choice.mode === 'docs') {
   if (!run('spec check', 'npm', ['run', '-s', 'spec:check'])) failedSteps.push('spec:check');
   // ADR 048, Q23: a unit test reads docs/spec (the executable filter examples).
   if (choice.unitTests && !run('unit tests (docs/spec changed)', 'npm', ['run', '-s', 'test'])) failedSteps.push('test');
-} else if (!run('checks and unit tests', 'npm', ['run', '-s', 'verify:quick'])) failedSteps.push('verify:quick');
+} else if (!run('checks and unit tests', 'npm', ['run', '-s', 'verify:quick'], { ARCH_FAST: '1' })) failedSteps.push('verify:quick'); // ADR 122: no type-aware lint (the full run's)
 
 // ADR 067: the browsers it is about to use launch first, or nothing below runs and the run says why.
 const browsers = failedSteps.length === 0 ? browsersFor('fast', { e2e: steps.e2e, visual: steps.visual }) : [];
@@ -80,15 +80,12 @@ if (ranVisual) {
 }
 
 const seconds = Math.round((Date.now() - started) / 1000);
-// ADR 045: held to its budget only when it chose some tests (running everything or nothing isn't)
-const budget = choice.mode === 'some' ? FAST_BUDGET_SECONDS * budgetScale() : 0;
 appendRun({
   at: new Date().toISOString(), machine: hostname(), tier: 'fast', tree: input.tree, commit: input.base, mode: choice.mode,
-  chosen: { tests: choice.tests, files: choice.files }, chosenCount: choice.chosen, total: choice.total, seconds, budget,
+  chosen: { tests: choice.tests, files: choice.files }, chosenCount: choice.chosen, total: choice.total, seconds,
   results, failedSteps, ranVisual, reasons: choice.reasons,
 });
 const passed = failedSteps.length === 0;
 console.log(`\nverify:fast: ${passed ? 'PASSED' : `FAILED (${failedSteps.join(', ')})`} in ${seconds} s`);
-if (budget && seconds > budget) console.log(`verify:fast: over its time budget (${seconds} s > ${budget} s): see npm run test:report`);
 if (passed) console.log('verify:fast: the full run (`npm run verify:commit`, in the background) comes after every 2–4 units of product code and before the session ends (ADR 121).');
 process.exit(passed ? 0 : 1);

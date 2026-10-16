@@ -17,6 +17,9 @@ import { e2eOnlyIds, filesAtHead, leftE2eOnly, type LeftE2eOnly, type SpecTree }
 import { scanFile, suppressions, type Hit } from './scan';
 import { SIGNATURES } from './signatures';
 
+/** Rules only the full run checks (ADR 122): verify:fast sets `ARCH_FAST=1`, and eslint.arch.config.js leaves them out. */
+export const FULL_RUN_ONLY = ['eslint/@typescript-eslint/no-floating-promises'];
+
 export interface Collected {
   counts: Counts;
   exceptions: Hit[];

@@ -177,6 +177,43 @@ export function stepName(step: string, results: readonly TestResult[]): string {
 export const passedOn = (runs: readonly RunRecord[], tree: string): boolean =>
   runs.some((r) => r.tree === tree && r.failedSteps.length === 0);
 
+/**
+ * [ADR 122] The tree of this machine's newest passed verify:fast that chose from the same map's commit,
+ * or null: what it tested needn't be chosen again while those files keep that content.
+ */
+export function lastPassedTree(runs: readonly RunRecord[], machine: string, base: string): string | null {
+  const passed = runs.filter((r) => r.tier === 'fast' && r.machine === machine && r.commit === base && r.failedSteps.length === 0);
+  return passed.length ? (passed[passed.length - 1] as RunRecord).tree : null;
+}
+
 /** The commits whose full run passed, newest first. */
 export const passedFullRuns = (runs: readonly RunRecord[]): string[] =>
   [...runs].reverse().filter((r) => r.tier === 'full' && r.failedSteps.length === 0).map((r) => r.commit);
+
+export interface FastTrend {
+  mode: string;
+  runs: number;
+  /** Median seconds over the whole period. */
+  median: number;
+  /** Median seconds over the last `RECENT_DAYS`; null with fewer than `MIN_RECENT_RUNS` runs there. */
+  recent: number | null;
+  /** The recent median is more than `SLOWER_TREND` times the period's: a regression worth a look. */
+  slower: boolean;
+}
+/** [ADR 122] The window compared with the whole period, and the least runs that make its median mean something. */
+const RECENT_DAYS = 7;
+const MIN_RECENT_RUNS = 3;
+export const SLOWER_TREND = 1.25;
+
+/** [ADR 122] verify:fast's time per kind of choice, instead of one fixed budget: the period's median against the last week's. */
+export function fastTrends(fast: readonly RunRecord[], now: Date): FastTrend[] {
+  const since = daysBefore(now, RECENT_DAYS);
+  const byMode = new Map<string, RunRecord[]>();
+  for (const r of fast) byMode.set(r.mode ?? '?', [...(byMode.get(r.mode ?? '?') ?? []), r]);
+  return [...byMode].sort(([a], [b]) => a.localeCompare(b)).map(([mode, rs]) => {
+    const all = median(rs.map((r) => r.seconds));
+    const late = rs.filter((r) => r.at >= since).map((r) => r.seconds);
+    const recent = late.length >= MIN_RECENT_RUNS ? median(late) : null;
+    return { mode, runs: rs.length, median: all, recent, slower: recent !== null && recent > all * SLOWER_TREND };
+  });
+}

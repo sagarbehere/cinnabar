@@ -1,6 +1,6 @@
 # 097. Every test file is type-checked, and no test leaves a promise floating
 
-- Status: **accepted (by owner, 2026-10-12, in conversation)**: both parts of the guidance log's R-09a proposal, with the hits counted first; the open point answered: `tests/e2e` is in
+- Status: **accepted (by owner, 2026-10-12, in conversation)**: both parts of the guidance log's R-09a proposal, with the hits counted first; the open point answered: `tests/e2e` is in; amended by ADR 122 (`no-floating-promises` runs in the full run)
 - Date: 2026-10-12
 - Amends: none (extends `docs/architecture.md` §6: the type checker's and ESLint's scope)
 

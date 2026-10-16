@@ -27,13 +27,7 @@ export const fullRunOutputs = (sha: string) => {
 export const MAX_MAP_AGE = 20;
 /** [ADR 042] Choosing more than this share of the suite saves little: everything runs. */
 export const MAX_SHARE = 0.5;
-/**
- * [ADR 042, ADR 045] The fast tier's time budget on the Mac (mechanism E), in seconds, when it chose
- * some tests; ×2.5 on a slow machine (E2E_SLOW_MACHINE). The full run has none.
- */
-export const FAST_BUDGET_SECONDS = 90;
 /** [ADR 045] A test is reported as slower when it took more than this many times its usual time… */
 export const SLOWER_FACTOR = 3;
 /** …and more than this many milliseconds longer. */
 export const SLOWER_MIN_MS = 5_000;
-export const budgetScale = (): number => (process.env.E2E_SLOW_MACHINE ? 2.5 : 1);

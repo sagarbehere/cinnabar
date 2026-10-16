@@ -6,10 +6,14 @@
 import tseslint from 'typescript-eslint';
 import base from './eslint.config.js';
 
+/** ADR 122: verify:fast's pass (`ARCH_FAST=1`) leaves out the type-aware blocks (103 of 106 s); the full run checks them. */
+const fast = process.env.ARCH_FAST === '1';
+const typeAware = (c) => Boolean(c.languageOptions?.parserOptions?.project || c.languageOptions?.parserOptions?.projectService);
+
 const PRODUCT = ['packages/*/src/**/*.{ts,vue}', 'apps/*/src/**/*.{ts,vue}'];
 const NOT_TESTS = ['**/*.test.ts', '**/*.story.vue', '**/stories/**', 'packages/*/src/testing.ts', 'packages/*/src/arbitraries.ts'];
 
-export default tseslint.config(
+const config = tseslint.config(
   ...base,
   {
     files: [...PRODUCT, 'scripts/**/*.ts'],
@@ -62,3 +66,5 @@ export default tseslint.config(
     rules: { '@typescript-eslint/no-floating-promises': ['error', { ignoreVoid: false, ignoreIIFE: false }] },
   })),
 );
+
+export default fast ? config.filter((c) => !typeAware(c)) : config;

@@ -1,6 +1,6 @@
 # 122. The check before a commit, measured: no fixed 90 s budget, one structural check per commit, the type-aware lint in the full run, no repeats between full runs
 
-- Status: **proposed** (2026-10-16). The owner asked for it in conversation ("write the proposed ADR with measured numbers"); every decision below is open until the owner accepts it.
+- Status: **accepted (by owner, 2026-10-16, in conversation)**: decisions 1–4 as proposed.
 - Date: 2026-10-16
 - Amends: ADR 042 mechanism E and ADR 045 decision 3 (the `verify:fast` budget); ADR 054 (what the `pre-commit` hook runs); ADR 046 (where `arch:check`'s type-aware rule runs); ADR 097 (`no-floating-promises` on every test file, kept, run in the full run)
 
@@ -34,7 +34,7 @@ So since 2026-10-14 **the floor is about 125 s**: the checks and the unit tests,
 
 **What the type-aware rule catches.** Its class is real: two un-awaited `fc.assert` calls made property tests pass without running (found by hand in R-09a, `docs/guidance-log.md` 2026-10-12, which led ADR 097 to check every test file), and the 2026-10-01 review added the rule against failures swallowed behind `void`. 11 old cases are baseline debt (R-121, Q67: removed now). It's worth keeping; the question is only where in the cycle.
 
-## Decision (proposed)
+## Decision
 
 1. **No fixed time budget for verify:fast.** `FAST_BUDGET_SECONDS` and its "over its time budget" line go. Instead `npm run test:report` shows verify:fast's median time for each kind of choice (docs, none, some) over the last 30 days with its trend, and a line when a kind's median of the last 7 days is more than 25% above its 30-day median (a regression worth a look, as SLOWER is for a test). ADR 045's reasoning (a total budget becomes a wish that's always over) now covers this tier too.
 2. **`arch:check` once per commit.** The `pre-commit` hook drops its `arch-check` step when verify:fast passed on exactly the tree being committed (the `verify-fast-passed` gate refuses the commit otherwise, so the step can only repeat a pass). It saves about 110 s per commit and catches nothing less: same tree, same check.
@@ -50,7 +50,7 @@ So since 2026-10-14 **the floor is about 125 s**: the checks and the unit tests,
 - A commit that chooses some end-to-end tests: the checks' 125 s → about 25 s, plus only its own tests.
 - The full run: unchanged (it already runs everything, the type-aware rule included).
 
-## Where this would live
+## Where this lives
 
 - Decision 1: `scripts/test-impact/paths.ts` (`FAST_BUDGET_SECONDS` removed), `scripts/verify-fast.ts`, `scripts/test-impact/report.ts` (the per-kind medians and trend); CLAUDE.md's Done checklist already asks for the test report's time and trend.
 - Decision 2: `lefthook.yml` (`arch-check` step) and `scripts/commit-gate.ts`.

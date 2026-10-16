@@ -29,7 +29,8 @@ export interface RunRecord {
   chosenCount?: number;
   total?: number;
   seconds: number;
-  budget: number;
+  /** Older runs only: the budget they were held to (ADR 122 removed it). */
+  budget?: number;
   /** End-to-end results (failed ones always; all of them for full runs, for flaky checks). */
   results: TestResult[];
   /** Steps that failed, by name (`verify:quick`, `e2e`, `visual`). */

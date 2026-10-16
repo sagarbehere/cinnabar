@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { increases, overBy, ratchet, summary, total, type Counts } from './baseline';
+import { increases, keepRules, overBy, ratchet, summary, total, type Counts } from './baseline';
 import { scanFile, signaturesFor, suppressions } from './scan';
 import { COMMAND_AREAS, SIGNATURES, type Signature } from './signatures';
 
@@ -21,6 +21,17 @@ describe('the ratchet (ADR 046)', () => {
     expect(lowered).toEqual({ 'eslint/max-lines': { 'a.ts': 4, 'b.ts': 3 } });
     expect(ratchet(baseline, {})).toEqual({});
     expect(total(baseline)).toBe(13);
+  });
+
+  it('a rule a run left out keeps the baseline’s counts: never read as fixed, never lowering the baseline (ADR 122)', () => {
+    const floating = 'eslint/@typescript-eslint/no-floating-promises';
+    const base: Counts = { ...baseline, [floating]: { 'x.ts': 2 } };
+    const fastRun: Counts = { 'eslint/max-lines': { 'a.ts': 10, 'b.ts': 3 } }; // the rule wasn't run
+    const kept = keepRules(fastRun, base, [floating]);
+    expect(kept[floating]).toEqual({ 'x.ts': 2 });
+    expect(ratchet(base, kept)[floating]).toEqual({ 'x.ts': 2 });
+    expect(increases(base, kept)).toEqual([]);
+    expect(keepRules({ [floating]: { 'y.ts': 1 } }, baseline, [floating])).toEqual({}); // no baseline entry: nothing to keep
   });
 
   it('keeps its three units apart: violations, how far over the size limits, duplicated lines', () => {

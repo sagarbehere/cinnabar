@@ -14,18 +14,14 @@ pre-commit:
       glob: '*.css'
       exclude: ['spikes/**']
       run: npx stylelint {staged_files} --allow-empty-input
-    arch-check:
-      # The structural checks against the ratchet baseline (ADR 046); Vue styles are checked here too.
-      glob: '*.{ts,js,cjs,mjs,vue,css,json,jsonc}'
-      exclude: ['docs/**']
-      run: npm run -s arch:check
     spec-check:
       # Spec IDs ↔ tests. The spec-and-code diff rule needs the message, so it runs in commit-msg.
       run: npm run -s spec:check -- --no-diff
     docs-check:
       run: npm run -s docs:check
     verify-fast-passed:
-      # `npm run verify:fast` passed on exactly the tree being committed (ADR 054).
+      # `npm run verify:fast` passed on exactly the tree being committed (ADR 054); its pass includes
+      # `arch:check` (ADR 046), so the hook doesn't run that again (ADR 122 decision 2).
       run: npx tsx scripts/commit-gate.ts
 commit-msg:
   commands:

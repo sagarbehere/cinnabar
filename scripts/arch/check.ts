@@ -14,8 +14,8 @@ import { join } from 'node:path';
 import { git } from '../lib/git';
 import { waitForFullRun } from '../test-impact/tier-lock';
 import { maxCounts, raiseProblems, unjustifiedRaises, type Raise } from './allowance';
-import { describe, increases, ratchet, sorted, type Counts } from './baseline';
-import { collect, leftSinceHead, type Collected } from './collect';
+import { describe, increases, keepRules, ratchet, sorted, type Counts } from './baseline';
+import { collect, FULL_RUN_ONLY, leftSinceHead, type Collected } from './collect';
 import { describeLeft } from './e2e-only';
 import { SIGNATURES } from './signatures';
 
@@ -83,7 +83,10 @@ function raise(baseline: Counts, counts: Counts): number {
   return 0;
 }
 
-function check(baseline: Counts, collected: Collected): number {
+function check(baseline: Counts, all: Collected): number {
+  const fast = process.env.ARCH_FAST === '1';
+  if (fast) console.log(`arch:check: verify:fast's pass: ${FULL_RUN_ONLY.join(', ')} left to the full run (ADR 122).`);
+  const collected = fast ? { ...all, counts: keepRules(all.counts, baseline, FULL_RUN_ONLY) } : all;
   const up = increases(baseline, collected.counts);
   for (const i of up) console.error(`arch:check: ${i.rule} in ${i.file}: ${i.current} (baseline ${i.baseline}); ${explain(i.rule)}`);
   if (up.length) {

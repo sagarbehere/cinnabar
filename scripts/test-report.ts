@@ -10,9 +10,9 @@ import { join } from 'node:path';
 import { architectureReport } from './arch/report';
 import { git } from './lib/git';
 import { daysBefore, median, REPORT_DAYS } from './lib/stats';
-import { checkEscapes, endToEndRuns, flakyTests, notStartedNote, slowerTests, slowest } from './test-impact/analysis';
+import { checkEscapes, endToEndRuns, fastTrends, SLOWER_TREND, flakyTests, notStartedNote, slowerTests, slowest } from './test-impact/analysis';
 import { readMap } from './test-impact/gather';
-import { budgetScale, FAST_BUDGET_SECONDS, MAX_MAP_AGE, SLOWER_FACTOR, SLOWER_MIN_MS } from './test-impact/paths';
+import { MAX_MAP_AGE, SLOWER_FACTOR, SLOWER_MIN_MS } from './test-impact/paths';
 import { readRuns, type RunRecord } from './test-impact/runlog';
 
 const repo = join(import.meta.dirname, '..');
@@ -35,10 +35,11 @@ for (const tier of ['fast', 'full'] as const) {
   const failed = rs.filter((r) => r.failedSteps.length).length;
   lines.push(`${tier}: ${rs.length} runs, median ${fmt(median(rs.map((r) => r.seconds)))}, recent median ${fmt(median(last5))} vs earliest ${fmt(median(first5))}; ${failed} failed`);
   if (tier === 'fast') {
-    // ADR 045: the budget applies only to runs that chose some tests (older runs logged one for every run).
-    const chose = rs.filter((r) => r.mode === 'some');
-    const over = chose.filter((r) => r.seconds > FAST_BUDGET_SECONDS * budgetScale()).length;
-    lines.push(`  choosing some tests: ${chose.length} runs, median ${fmt(median(chose.map((r) => r.seconds)))} (budget ${fmt(FAST_BUDGET_SECONDS * budgetScale())}); ${over} over budget`);
+    // ADR 122: no fixed budget; each kind of choice against its own median, the last week against the period.
+    for (const t of fastTrends(rs, new Date())) {
+      const recent = t.recent === null ? 'too few runs in the last week' : `last week ${fmt(t.recent)}`;
+      lines.push(`  ${t.mode}: ${t.runs} runs, median ${fmt(t.median)}, ${recent}${t.slower ? ` — SLOWER (over ${SLOWER_TREND}× the median): look at what changed` : ''}`);
+    }
     const modes = new Map<string, number>();
     for (const r of rs) modes.set(r.mode ?? '?', (modes.get(r.mode ?? '?') ?? 0) + 1);
     const some = rs.filter((r) => r.mode === 'some' && r.total);

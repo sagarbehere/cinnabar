@@ -104,7 +104,7 @@ else if (run.recordCoverage) console.log(promoteMap() ? 'verify:commit: coverage
 // ADR 042: log the run, then look for escapes (A), flaky tests (C) and, ADR 045, tests that got slower (E).
 const record: RunRecord = {
   at: new Date().toISOString(), machine: hostname(), tier: 'full', tree: git(['rev-parse', `${sha}^{tree}`], { cwd: dir }), commit: sha,
-  ...(run.mode ? { mode: run.mode } : {}), seconds, budget: 0, results, failedSteps: stepNames,
+  ...(run.mode ? { mode: run.mode } : {}), seconds, results, failedSteps: stepNames,
 };
 const runs = readRuns();
 appendRun(record);

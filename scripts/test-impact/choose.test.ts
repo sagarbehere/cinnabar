@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { choose, fastSteps, isTextOnly, mentions, textsIn, vueBlock, type ChooseInput, type FileChange, type Hunk, type ImpactMap, type MapTest } from './choose';
+import { choose, fastSteps, isTextOnly, notYetPassed, mentions, textsIn, vueBlock, type ChooseInput, type FileChange, type Hunk, type ImpactMap, type MapTest } from './choose';
 
 // ADR 042: the chooser's rules. Spec IDs don't apply (it's tooling); the ADR is the reference.
 
@@ -280,5 +280,16 @@ describe('what verify:fast runs for a choice (ADR 121)', () => {
     expect(fastSteps({ mode: 'some', visual: true })).toEqual({ e2e: true, visual: true });
     expect(fastSteps({ mode: 'none', visual: true })).toEqual({ e2e: false, visual: true });
     expect(fastSteps({ mode: 'docs', visual: true })).toEqual({ e2e: false, visual: false });
+  });
+});
+
+describe('what an earlier pass already tested (ADR 122)', () => {
+  it('leaves out a file whose content passed; one changed since keeps its whole diff from the map, a rename by either path', () => {
+    const earlier = change('packages/core/src/a.ts', [{ oldStart: 3, oldCount: 1, newStart: 3, newCount: 1, removed: ['a'], added: ['b'] }]);
+    const later = change('packages/core/src/b.ts', [{ oldStart: 9, oldCount: 1, newStart: 9, newCount: 1, removed: ['c'], added: ['d'] }]);
+    const moved = change('packages/core/src/c2.ts', [], { status: 'renamed', oldPath: 'packages/core/src/c.ts' });
+    expect(notYetPassed([earlier, later, moved], new Set(['packages/core/src/b.ts']))).toEqual([later]);
+    expect(notYetPassed([earlier, later, moved], new Set(['packages/core/src/c.ts']))).toEqual([moved]);
+    expect(notYetPassed([earlier], new Set())).toEqual([]); // nothing new since the pass
   });
 });

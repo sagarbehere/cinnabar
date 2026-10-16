@@ -1,6 +1,6 @@
 # 054. The commit hook checks that `verify:fast` passed on what is committed
 
-- Status: accepted (by owner, 2026-10-02, in conversation: the proposal in `docs/guidance-log.md`, "a commit after a failed `verify:fast`")
+- Status: accepted (by owner, 2026-10-02, in conversation: the proposal in `docs/guidance-log.md`, "a commit after a failed `verify:fast`"); amended by ADR 122 (the hook no longer runs `arch:check` again on a tree verify:fast passed on)
 - Date: 2026-10-02
 - Amends: ADR 042 (how "before each commit: `verify:fast`" is enforced)
 

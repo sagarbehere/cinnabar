@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { checkEscapes, endToEndRuns, flakyTests, fullRunPlan, fullRunSteps, notStartedNote, passedFullRuns, passedOn, fullRunFailures, slowerTests, stepName, withoutBrowserSteps } from './analysis';
+import { checkEscapes, fastTrends, lastPassedTree, endToEndRuns, flakyTests, fullRunPlan, fullRunSteps, notStartedNote, passedFullRuns, passedOn, fullRunFailures, slowerTests, stepName, withoutBrowserSteps } from './analysis';
 import type { RunRecord, TestResult } from './runlog';
 
 const res = (id: string, status: TestResult['status'], project = 'chromium'): TestResult => ({ id, title: id, project, status, duration: 1000 });
 const run = (r: Partial<RunRecord>): RunRecord =>
-  ({ at: '2026-10-01T10:00:00Z', machine: 'mac', tier: 'full', tree: 't1', commit: 'c1', seconds: 60, budget: 360, results: [], failedSteps: [], ...r });
+  ({ at: '2026-10-01T10:00:00Z', machine: 'mac', tier: 'full', tree: 't1', commit: 'c1', seconds: 60, results: [], failedSteps: [], ...r });
 
 describe('escapes and flaky tests (ADR 042, A and C)', () => {
   const fast = run({ tier: 'fast', at: '2026-10-01T09:00:00Z', mode: 'some', chosen: { tests: ['tests/e2e/a.spec.ts:5'], files: ['tests/e2e/b.spec.ts'] } });
@@ -142,3 +142,32 @@ describe('the last full run (the test report)', () => {
   });
 });
 
+describe('verify:fast’s time per kind of choice (ADR 122)', () => {
+  const fast = (at: string, mode: NonNullable<RunRecord['mode']>, seconds: number): RunRecord => ({ at, machine: 'mac', tier: 'fast', tree: 't', commit: 'c', mode, seconds, results: [], failedSteps: [] });
+  const now = new Date('2026-10-16T12:00:00Z');
+  it('compares the last week’s median with the period’s, per kind, and says when it rose by more than a quarter', () => {
+    const runs = [
+      ...['2026-10-01', '2026-10-02', '2026-10-03', '2026-10-04'].map((d) => fast(`${d}T10:00:00Z`, 'none', 20)),
+      ...['2026-10-14', '2026-10-15', '2026-10-16'].map((d) => fast(`${d}T10:00:00Z`, 'none', 125)),
+      fast('2026-10-15T10:00:00Z', 'some', 60), fast('2026-10-16T10:00:00Z', 'some', 70),
+    ];
+    expect(fastTrends(runs, now)).toEqual([
+      { mode: 'none', runs: 7, median: 20, recent: 125, slower: true },
+      { mode: 'some', runs: 2, median: 60, recent: null, slower: false }, // too few recent runs to say
+    ]);
+  });
+});
+
+describe('the last pass verify:fast can build on (ADR 122)', () => {
+  it('is this machine’s newest passed fast run against the same map’s commit', () => {
+    const runs = [
+      run({ tier: 'fast', tree: 'old', commit: 'm1' }),
+      run({ tier: 'fast', tree: 'mine', commit: 'm2' }),
+      run({ tier: 'fast', tree: 'failed', commit: 'm2', failedSteps: ['e2e'] }),
+      run({ tier: 'fast', tree: 'vps', commit: 'm2', machine: 'vps' }),
+      run({ tier: 'full', tree: 'full', commit: 'm2' }),
+    ];
+    expect(lastPassedTree(runs, 'mac', 'm2')).toBe('mine');
+    expect(lastPassedTree(runs, 'mac', 'm3')).toBeNull(); // a new map: nothing to build on
+  });
+});

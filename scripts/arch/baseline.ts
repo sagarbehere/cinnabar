@@ -76,3 +76,13 @@ export function overBy(message: string): number {
   if (!max || !actual) return 1;
   return Math.max(1, Number(actual[1] ?? actual[2]) - Number(max[1]));
 }
+
+/** ADR 122: a rule a run left out keeps the baseline's counts, so it neither reads as fixed nor lowers the baseline. */
+export function keepRules(current: Counts, baseline: Counts, rules: readonly string[]): Counts {
+  const out: Counts = { ...current };
+  for (const rule of rules) {
+    if (baseline[rule]) out[rule] = { ...baseline[rule] };
+    else delete out[rule];
+  }
+  return out;
+}

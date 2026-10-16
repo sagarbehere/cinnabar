@@ -50,6 +50,14 @@ export interface FileChange {
   newText?: string | undefined;
 }
 
+/**
+ * [ADR 122] The changes still to choose for: a file whose content is what an earlier verify:fast pass
+ * tested (not in `differing`, the paths that differ from that pass's tree) is left out; one that
+ * differs keeps its whole diff from the map's commit, so the map's line numbers still apply.
+ */
+export const notYetPassed = (changes: readonly FileChange[], differing: ReadonlySet<string>): FileChange[] =>
+  changes.filter((c) => differing.has(c.path) || (c.oldPath !== undefined && differing.has(c.oldPath)));
+
 export interface ChooseInput {
   map: ImpactMap | null;
   /** Commits from the map's commit to HEAD; null if the map's commit isn't an ancestor of HEAD. */
