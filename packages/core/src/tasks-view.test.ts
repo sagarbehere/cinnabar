@@ -5,6 +5,7 @@ import { createProperty } from './operations/properties';
 import { inTx } from './tasks';
 import { queryTasks } from './query';
 import { liveTasks, optionId, testCore, writtenElsewhere, type ElsewhereWrite, type TestCore } from './testing';
+import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
 // The tasks_v projection (ADR 059), on rows as a sync could leave them (written directly, as other
 // devices' changes arrive, `writtenElsewhere`), read back through core's reads. Also on Evolu (`npm run test:evolu`).
@@ -32,11 +33,11 @@ describe('tasks_v', () => {
   });
 
   it('[DATA-14] exposes every task column with spec names, plus tags as a sorted JSON array', async () => {
-    await writtenElsewhere(t, [task('a', { do_date: '2026-09-27', created_by: 'mac-studio', created_at: '2026-09-20T09:00:00.000Z' })]);
+    await writtenElsewhere(t, [task('a', { do_date: FIXTURE_TODAY, created_by: 'mac-studio', created_at: '2026-09-20T09:00:00.000Z' })]);
     await writtenElsewhere(t, ['work', 'calls'].map((tag) => ({ table: 'task_tag', values: { task_id: id('a'), tag } }) as ElsewhereWrite));
     const [row] = await liveTasks(t);
     for (const column of Object.keys(SCHEMA.task)) expect(row).toHaveProperty(column);
-    expect(row).toMatchObject({ title: 'a', do_date: '2026-09-27', created_by: 'mac-studio', created_at: '2026-09-20T09:00:00.000Z', tags: ['calls', 'work'] }); // [DATA-35] its own column
+    expect(row).toMatchObject({ title: 'a', do_date: FIXTURE_TODAY, created_by: 'mac-studio', created_at: '2026-09-20T09:00:00.000Z', tags: ['calls', 'work'] }); // [DATA-35] its own column
   });
 
   it('[DATA-31] every inheritable field in the catalogue has its own value and its source as columns', async () => {

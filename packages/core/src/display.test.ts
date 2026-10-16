@@ -4,14 +4,15 @@ import { displayFilter, displayOutline } from './display';
 import { queryTasks } from './query';
 import { completeTaskTx, inTx } from './tasks';
 import { childTitles, createTestCore, fixedClock, writtenElsewhere } from './testing';
+import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
 async function setup() {
   const t = createTestCore();
   const app = await t.task({ title: 'Todo app' });
   const spike = await t.task({ title: 'Evolu spike', parentId: app });
-  await t.task({ title: 'Raw SQL WHERE', parentId: spike, do_date: '2026-09-27' });
-  await t.task({ title: 'Vue wrapper', parentId: spike, status: 'done', do_date: '2026-09-27' });
-  await t.task({ title: 'Relay', parentId: app, do_date: '2026-09-27' });
+  await t.task({ title: 'Raw SQL WHERE', parentId: spike, do_date: FIXTURE_TODAY });
+  await t.task({ title: 'Vue wrapper', parentId: spike, status: 'done', do_date: FIXTURE_TODAY });
+  await t.task({ title: 'Relay', parentId: app, do_date: FIXTURE_TODAY });
   await t.task({ title: 'Later', parentId: app, do_date: '2026-10-10' });
   await t.task({ title: 'Call electrician', do_date: '2026-09-26' });
   const schema = await t.schema();
@@ -51,19 +52,19 @@ describe('hierarchy display', () => {
     const d = await displayFilter(t.ctx, schema, dated.filter, 'context', { groupField: 'do_date' });
     expect(d.items.map((i) => `${i.groupValue} ${'  '.repeat(i.depth)}${i.task.title}${i.dimmed ? ' (dimmed)' : ''}`)).toEqual([
       '2026-09-26 Call electrician',
-      '2026-09-27 Todo app (dimmed)',
-      '2026-09-27   Evolu spike (dimmed)',
-      '2026-09-27     Raw SQL WHERE',
-      '2026-09-27   Relay',
+      `${FIXTURE_TODAY} Todo app (dimmed)`,
+      `${FIXTURE_TODAY}   Evolu spike (dimmed)`,
+      `${FIXTURE_TODAY}     Raw SQL WHERE`,
+      `${FIXTURE_TODAY}   Relay`,
       '2026-10-10 Todo app (dimmed)',
       '2026-10-10   Later',
     ]); // and no "Show N completed" rows in date groups
     expect(d.count).toBe(4);
     // A parent that matches in its own group is a normal row there, and dimmed elsewhere.
     const trip = await t.task({ title: 'Plan trip', do_date: '2026-10-10' });
-    await t.task({ title: 'Book flights', parentId: trip, do_date: '2026-09-27' });
+    await t.task({ title: 'Book flights', parentId: trip, do_date: FIXTURE_TODAY });
     const again = await displayFilter(t.ctx, schema, dated.filter, 'context', { groupField: 'do_date' });
-    expect(again.items.filter((i) => i.task.title === 'Plan trip').map((i) => [i.groupValue, i.dimmed])).toEqual([['2026-09-27', true], ['2026-10-10', false]]);
+    expect(again.items.filter((i) => i.task.title === 'Plan trip').map((i) => [i.groupValue, i.dimmed])).toEqual([[FIXTURE_TODAY, true], ['2026-10-10', false]]);
   });
 
   it('[FILT-15] flat mode shows only matches; each knows its ancestors (for the parent hint)', async () => {

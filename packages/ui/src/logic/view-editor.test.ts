@@ -4,10 +4,11 @@ import { formatFilter, type CompileContext } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import type { BuilderCondition } from './builder';
 import { createViewEditor, previewItems, type ViewDraft } from './view-editor';
+import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
 const ctx: CompileContext = {
   properties: [{ id: 'p', key: 'priority', type: 'select', options: ['P1', 'P2'].map((l) => ({ id: fixtureOptionId(l), label: l })) }],
-  today: '2026-09-27',
+  today: FIXTURE_TODAY,
   weekStart: 1,
   dayStart: (d) => dayStartIn(d, 'UTC'),
 };

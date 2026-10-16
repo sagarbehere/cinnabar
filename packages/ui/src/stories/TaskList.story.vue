@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import type { OutlineItem } from '@cinnabar/core';
 import TaskList from '../components/TaskList.vue';
 import type { ListRow, RowData } from '../logic/rows';
 import ThemePair from './ThemePair.vue';
 import { chips } from './sample';
 
-const quick = { properties: [], tags: [], today: '2026-09-27', weekStart: 1 };
+const quick = { properties: [], tags: [], today: FIXTURE_TODAY, weekStart: 1 };
 
 const item = (id: string, depth: number, extra: Partial<OutlineItem> = {}): OutlineItem => ({ id, depth, matched: true, dimmed: false, ...extra });
 const rows: ListRow[] = [

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { fixtureOptionId } from '@cinnabar/filter/testing';
 import { dayStartIn } from '@cinnabar/core';
 import type { CompileContext } from '@cinnabar/filter';
@@ -12,7 +13,7 @@ const compile: CompileContext = {
     { id: 'p', key: 'priority', type: 'select', options: ['P1', 'P2', 'P3'].map((l) => ({ id: fixtureOptionId(l), label: l })) },
     { id: 'e', key: 'estimate', type: 'duration' },
   ],
-  today: '2026-09-27',
+  today: FIXTURE_TODAY,
   weekStart: 1,
   dayStart: (d) => dayStartIn(d, 'UTC'),
 };

@@ -2,6 +2,7 @@ import { childTitles, readTask } from '@cinnabar/core/testing';
 import type { PickerItem } from '@cinnabar/ui/logic';
 import { describe, expect, it } from 'vitest';
 import { createTestStore } from './testing';
+import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
 type Store = Awaited<ReturnType<typeof createTestStore>>['store'];
 
@@ -64,7 +65,7 @@ describe('the pickers (ADR 112)', () => {
     expect(labels(store)).toEqual(['Today', 'Tomorrow', 'Next week', 'Clear']);
     expect(props.items[1]?.value).toBe('2026-09-28');
     expect('extra' in props && props.extra?.('day after tomorrow')[0]?.value).toBe('2026-09-29');
-    expect('calendar' in props && props.calendar).toEqual({ value: null, today: '2026-09-27', weekStart: 1 });
+    expect('calendar' in props && props.calendar).toEqual({ value: null, today: FIXTURE_TODAY, weekStart: 1 });
     await store.onPick('2026-09-28');
     expect(store.state.picker).toBeNull();
     expect((await readTask(core, ids[0]!)).do_date).toBe('2026-09-28');

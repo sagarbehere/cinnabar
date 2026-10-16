@@ -4,8 +4,9 @@ import type { TaskRow } from './evaluate';
 import { applyChanges, invertFilter } from './invert';
 import { parseFilter } from './parse';
 import { invertCtx, schema } from './testing';
+import { FIXTURE_TODAY } from './testing';
 
-// Today is Sun 2026-09-27; the week starts Monday (docs/spec/filters.md → Inversion).
+// Today is FIXTURE_TODAY, Sunday 27 September; the week starts Monday (docs/spec/filters.md → Inversion).
 const task = (over: Partial<TaskRow> = {}): TaskRow => ({
   id: 'tx', status: 'open', parent_id: null, ancestor_ids: [], depth: 0, tags: [], do_date: null, deadline: null,
   created_by: 'mac-studio', title: 'A task', ...over,
@@ -76,7 +77,7 @@ describe('invert', () => {
   });
 
   it('[INV-09] within this_week sets today when today is in range', () => {
-    expect(inv({ field: 'do_date', op: 'within', value: { rel: 'this_week' } })).toEqual({ ok: true, changes: [{ field: 'do_date', action: 'set', value: '2026-09-27' }] });
+    expect(inv({ field: 'do_date', op: 'within', value: { rel: 'this_week' } })).toEqual({ ok: true, changes: [{ field: 'do_date', action: 'set', value: FIXTURE_TODAY }] });
   });
 
   it('[INV-10] within next_week sets the start of the range when today is outside it', () => {
@@ -128,7 +129,7 @@ describe('invert', () => {
   });
 
   it('[INV-19] inclusive date bounds set the bound; exclusive bounds and non-date ranges do not invert', () => {
-    expect(inv(text('open & do <= today'), task({ do_date: '2026-10-05' }))).toEqual({ ok: true, changes: [{ field: 'do_date', action: 'set', value: '2026-09-27' }] });
+    expect(inv(text('open & do <= today'), task({ do_date: '2026-10-05' }))).toEqual({ ok: true, changes: [{ field: 'do_date', action: 'set', value: FIXTURE_TODAY }] });
     expect(inv(text('do >= tomorrow'))).toEqual({ ok: true, changes: [{ field: 'do_date', action: 'set', value: '2026-09-28' }] });
     expect(inv(text('do > today'))).toEqual(uninvertible(/no single value/));
     expect(inv(text('priority >= P2'))).toEqual(uninvertible(/no natural value/));
@@ -171,7 +172,7 @@ describe('invert', () => {
     // Setting status → open satisfies the first child but makes "done" impossible.
     expect(inv(text('open & done'), task({ status: 'done' }))).toEqual(uninvertible(/Conflicting|No single change/));
     const f = text('do >= today & do <= today');
-    expect(inv(f)).toEqual({ ok: true, changes: [{ field: 'do_date', action: 'set', value: '2026-09-27' }] });
+    expect(inv(f)).toEqual({ ok: true, changes: [{ field: 'do_date', action: 'set', value: FIXTURE_TODAY }] });
   });
 
   it('applyChanges updates parent-derived columns and select ranks', () => {

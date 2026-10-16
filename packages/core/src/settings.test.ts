@@ -8,6 +8,7 @@ import { propertyForP } from './property-for-p';
 import { inTx } from './tasks';
 import { settingId } from './ids';
 import { addMockProperties, createTestCore, storedRows, type TestCore } from './testing';
+import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
 const parse = async (t: TestCore, text: string) => {
   const r = parseFilter(text, (await t.schema()).filter);
@@ -34,7 +35,7 @@ describe('settings', () => {
   it('[DATA-27] week start is a synced setting that filters use; its row id comes from the key', async () => {
     const t = createTestCore();
     expect(await weekStart(t.ctx)).toBe(1);
-    await t.task({ title: 'sunday', do_date: '2026-09-27' });
+    await t.task({ title: 'sunday', do_date: FIXTURE_TODAY });
     const thisWeek = await parse(t, 'do in this_week');
     expect((await queryTasks(t.ctx, await t.schema(), { filter: thisWeek })).map((r) => r.title)).toEqual(['sunday']); // Mon 21 – Sun 27
     await inTx(t.ctx, (tx) => setWeekStart(tx, t.ctx, { day: 7 }));

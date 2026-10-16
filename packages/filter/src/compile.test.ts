@@ -8,6 +8,7 @@ import { DEFAULT_WEEK_START } from './dates';
 import { evaluateFilter, type TaskRow } from './evaluate';
 import { BUILTIN_FIELDS, findField } from './fields';
 import { ctx, PROPERTIES } from './testing';
+import { FIXTURE_TODAY } from './testing';
 
 // A stand-in `tasks_v` table with every column the test context knows about. The real projection
 // lives in packages/storage; the fixture-based compiler check is in tests/integration.
@@ -33,7 +34,7 @@ const query = (filter: Filter): string[] => {
 };
 
 const ROWS: TaskRow[] = [
-  { id: 't1', title: 'Todo app', status: 'open', ancestor_ids: [], parent_id: null, tags: ['work'], do_date: '2026-09-27', priority: 'o-p1', priority__rank: 0, depth: 0 },
+  { id: 't1', title: 'Todo app', status: 'open', ancestor_ids: [], parent_id: null, tags: ['work'], do_date: FIXTURE_TODAY, priority: 'o-p1', priority__rank: 0, depth: 0 },
   { id: 't5', title: 'Evolu spike', status: 'open', ancestor_ids: ['t1'], parent_id: 't1', tags: [], do_date: '2026-09-21', deadline: '2026-10-03', priority: 'o-p2', priority__rank: 1, estimate: 120, depth: 1 },
   { id: 't6', title: 'Raw SQL WHERE', status: 'open', ancestor_ids: ['t5', 't1'], parent_id: 't5', tags: ['sync', 'spike'], do_date: '2026-09-28', priority: 'o-p3', priority__rank: 2, estimate: 60, depth: 2 },
   { id: 't7', title: 'Call electrician', status: 'done', ancestor_ids: [], parent_id: null, tags: ['calls'], do_date: null, energy: 'o-high', energy__rank: 0, estimate: 15, depth: 0 },
@@ -70,9 +71,9 @@ describe('SQL compilation', () => {
     const thisWeek: Filter = { field: 'do_date', op: 'within', value: { rel: 'this_week' } };
     expect(compileFilter(thisWeek, ctx).params).toEqual(['2026-09-21', '2026-09-28']); // Mon 21 – Sun 27
     expect(compileFilter(thisWeek, { ...ctx, weekStart: DEFAULT_WEEK_START }).params).toEqual(['2026-09-21', '2026-09-28']);
-    expect(compileFilter(thisWeek, { ...ctx, weekStart: 7 }).params).toEqual(['2026-09-27', '2026-10-04']); // Sun 27 – Sat 3
+    expect(compileFilter(thisWeek, { ...ctx, weekStart: 7 }).params).toEqual([FIXTURE_TODAY, '2026-10-04']); // Sun 27 – Sat 3
     expect(query(thisWeek)).toEqual(['t1', 't5']);
-    expect(compileFilter({ field: 'do_date', op: 'eq', value: { rel: 'end_of_week' } }, ctx).params).toEqual(['2026-09-27', '2026-09-28']);
+    expect(compileFilter({ field: 'do_date', op: 'eq', value: { rel: 'end_of_week' } }, ctx).params).toEqual([FIXTURE_TODAY, '2026-09-28']);
   });
 
   it('[FILT-10] under matches descendants, and the task itself with includeSelf', () => {
@@ -115,7 +116,7 @@ describe('SQL compilation', () => {
         title: fc.constantFrom('Todo app', 'straße', 'Call', '', null),
         notes: fc.constantFrom('a;b', null, ''),
         status: fc.constantFrom('open', 'done'),
-        do_date: fc.constantFrom(null, '2026-09-20', '2026-09-27', '2026-09-28', '2026-10-31'),
+        do_date: fc.constantFrom(null, '2026-09-20', FIXTURE_TODAY, '2026-09-28', '2026-10-31'),
         deadline: fc.constantFrom(null, '2026-09-30'),
         // Either side of the day's start in the context's zone (Tokyo, 26 Sep 15:00 UTC) and of UTC's midnight.
         created_at: fc.constantFrom('2026-09-27T09:30:00.000Z', '2026-09-26T23:59:59.999Z', '2026-09-26T14:59:59.999Z', '2026-09-26T15:00:00.000Z'),
@@ -181,7 +182,7 @@ describe('raw SQL fragments against tasks_v', () => {
 
   it('[FILT-19] :today and the other named dates become bound dates, resolved at compile time', () => {
     const c = compileFilter({ sql: "do_date >= :yesterday AND do_date < date(:tomorrow, '+1 day') AND title <> ':today'" }, ctx);
-    expect(c.params).toEqual(['2026-09-26', '2026-09-28']); // ctx.today is 2026-09-27; the quoted one stays text
+    expect(c.params).toEqual(['2026-09-26', '2026-09-28']); // ctx.today is FIXTURE_TODAY, Sunday 27 September; the quoted one stays text
     expect(c.sql).not.toContain(':yesterday');
     expect(query({ sql: 'do_date = :today' })).toEqual(query({ field: 'do_date', op: 'eq', value: { rel: 'today' } }));
     expect(query({ sql: 'do_date = :today' }).length).toBeGreaterThan(0);

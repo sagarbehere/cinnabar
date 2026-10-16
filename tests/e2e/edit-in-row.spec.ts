@@ -6,6 +6,7 @@ import { storedTask, syncedChange } from './support/device';
 import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
 import { doubleClickMs, pastDoubleClick } from './support/timing';
+import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
 
 const editor = (page: Page) => page.getByRole('tree').getByRole('combobox', { name: 'Title' });
 const own = (page: Page) => page.locator('.qe-own-tint');
@@ -131,9 +132,9 @@ test.describe('the task’s own fields as tints', () => {
     await expect(summary(page)).toHaveText('Saves “Pay property tax” · Do Sun 27 Sep');
     await page.keyboard.press('Enter');
     await expect(editor(page)).toHaveCount(0);
-    await expect.poll(() => storedTask(page, 'Pay property tax')).toMatchObject({ do: '2026-09-27', due: null, tags: [] });
+    await expect.poll(() => storedTask(page, 'Pay property tax')).toMatchObject({ do: FIXTURE_TODAY, due: null, tags: [] });
     await page.keyboard.press(`${mod}+z`);
-    await expect.poll(() => storedTask(page, 'Pay property tax')).toMatchObject({ do: '2026-09-27', due: '2026-09-30', tags: ['admin'] });
+    await expect.poll(() => storedTask(page, 'Pay property tax')).toMatchObject({ do: FIXTURE_TODAY, due: '2026-09-30', tags: ['admin'] });
   });
 
   test('[UI-70] typing a key while a tint is highlighted goes back to the end of the text', async ({ app: page }) => {
@@ -163,7 +164,7 @@ test.describe('the task’s own fields as tints', () => {
     await expect(editor(page)).toHaveValue('Pay property tax /Due date fri ');
     await expect(summary(page)).toHaveText('Saves “Pay property tax” · Do Sun 27 Sep · Due Fri 2 Oct · #admin');
     await page.keyboard.press('Enter');
-    await expect.poll(() => storedTask(page, 'Pay property tax')).toMatchObject({ do: '2026-09-27', due: '2026-10-02', tags: ['admin'] });
+    await expect.poll(() => storedTask(page, 'Pay property tax')).toMatchObject({ do: FIXTURE_TODAY, due: '2026-10-02', tags: ['admin'] });
   });
 });
 
@@ -179,7 +180,7 @@ test.describe('saving and cancelling', () => {
     await expect.poll(() => storedTask(page, 'Pay property tax')).toMatchObject({ do: '2026-09-28', due: '2026-09-30', tags: ['admin', 'money'] });
     await expect(row(page, 'Pay property tax')).toContainText('→'); // it no longer belongs in Today: it lingers ([UI-46])
     await page.keyboard.press(`${mod}+z`);
-    await expect.poll(() => storedTask(page, 'Pay property tax')).toMatchObject({ do: '2026-09-27', tags: ['admin'] });
+    await expect.poll(() => storedTask(page, 'Pay property tax')).toMatchObject({ do: FIXTURE_TODAY, tags: ['admin'] });
   });
 
   test('[CMD-44] the saved title is never read for fields; words changed in it are', async ({ app: page }) => {
@@ -207,7 +208,7 @@ test.describe('saving and cancelling', () => {
     await page.keyboard.press('Escape');
     await expect(editor(page)).toHaveCount(0);
     await expect(row(page, 'Pay property tax')).toHaveAttribute('aria-selected', 'true'); // Esc only closed the editor
-    expect(await storedTask(page, 'Pay property tax')).toMatchObject({ do: '2026-09-27', due: '2026-09-30', tags: ['admin'] });
+    expect(await storedTask(page, 'Pay property tax')).toMatchObject({ do: FIXTURE_TODAY, due: '2026-09-30', tags: ['admin'] });
     await expect(row(page, 'Pay property tax').locator('.chips')).toBeVisible();
   });
 

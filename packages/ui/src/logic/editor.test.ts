@@ -5,13 +5,14 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { fieldLabel, filterFields, filterTextProblem, groupOption, groupingOfOption, groupOptions, ruleFromRow, ruleRow, sortableFields, sqlText } from './editor';
 import { typedValueItems } from './fields';
+import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
 const ctx: CompileContext = {
   properties: [
     { id: 'p', key: 'priority', type: 'select', options: ['P1', 'P2', 'P3'].map((l) => ({ id: fixtureOptionId(l), label: l })) },
     { id: 'e', key: 'estimate', type: 'duration' },
   ],
-  today: '2026-09-27',
+  today: FIXTURE_TODAY,
   weekStart: 1,
   dayStart: (d) => dayStartIn(d, 'UTC'),
 };

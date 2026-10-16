@@ -1,5 +1,6 @@
 import { readTask } from '@cinnabar/core/testing';
 import { describe, expect, it } from 'vitest';
+import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { createTestStore } from './testing';
 
 type Store = Awaited<ReturnType<typeof createTestStore>>['store'];
@@ -105,7 +106,7 @@ describe('the command runner (ADR 112)', () => {
     const files: { name: string; text: string }[] = [];
     const { store } = await inboxWith(['Plan trip'], { download: (name, text) => void files.push({ name, text }) });
     await store.run('data.export');
-    expect(files.map((f) => f.name)).toEqual([expect.stringMatching(/^[a-z-]+-export-2026-09-27\.json$/)]);
+    expect(files.map((f) => f.name)).toEqual([expect.stringMatching(new RegExp(`^[a-z-]+-export-${FIXTURE_TODAY}\\.json$`))]);
     expect(JSON.parse(files[0]!.text)).toMatchObject({ tables: expect.any(Object) });
   });
 

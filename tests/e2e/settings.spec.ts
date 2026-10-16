@@ -5,6 +5,7 @@ import { queueIdle } from './support/queue';
 import { importFile } from './support/import';
 import { mod } from './support/keys';
 import { pickerOpen } from './support/entry';
+import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
 import { row } from './support/rows';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
 
@@ -235,7 +236,7 @@ test.describe('settings', () => {
     const download = page.waitForEvent('download');
     await settings.getByRole('button', { name: 'Export all data as JSON' }).click();
     const file = await download;
-    expect(file.suggestedFilename()).toBe(`${APP_DISPLAY_NAME.toLowerCase().replace(/\s+/g, '-')}-export-2026-09-27.json`);
+    expect(file.suggestedFilename()).toBe(`${APP_DISPLAY_NAME.toLowerCase().replace(/\s+/g, '-')}-export-${FIXTURE_TODAY}.json`);
   });
 
   test('[EXP-06] [EXP-07] importing into an empty account says how many tasks, views and properties came in; Undo takes them out', async ({ app: page, browser }) => {

@@ -7,6 +7,7 @@ import { addTagTx, completeTaskTx, deleteTaskTx, inTx, moveTaskTx, openDescendan
 import { taskPropId, taskTagId } from './ids';
 import { addMockProperties, childTitles, liveTasks, optionId, readTask, storedRows, testCore, writtenElsewhere } from './testing';
 import { revert } from './undo-rows';
+import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
 const children = childTitles;
 const row = readTask;
@@ -60,8 +61,8 @@ describe('task fields', () => {
 
   it('[DATA-02] date fields are floating YYYY-MM-DD dates, stored as given', async () => {
     const t = await testCore();
-    const id = await t.task({ title: 'x', do_date: '2026-09-27', due_date: '2026-10-01', deadline: '2026-12-31' });
-    expect(await row(t, id)).toMatchObject({ do_date: '2026-09-27', due_date: '2026-10-01', deadline: '2026-12-31' });
+    const id = await t.task({ title: 'x', do_date: FIXTURE_TODAY, due_date: '2026-10-01', deadline: '2026-12-31' });
+    expect(await row(t, id)).toMatchObject({ do_date: FIXTURE_TODAY, due_date: '2026-10-01', deadline: '2026-12-31' });
     await expect(t.task({ title: 'y', do_date: '2026-09-27T10:00:00Z' })).rejects.toThrow(/YYYY-MM-DD/);
     await expect(t.task({ title: 'y', deadline: '2026-02-30' })).rejects.toThrow(/YYYY-MM-DD/);
   });

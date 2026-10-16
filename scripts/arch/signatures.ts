@@ -296,6 +296,13 @@ export const SIGNATURES: Signature[] = [
     id: 'test-storage', pattern: /\bstorage\??\.(query|mutate)\b/, scope: ['packages/*/src/**/*.test.ts', 'apps/*/src/**/*.test.ts', 'tests/sync/**/*.ts'], allowed: ['packages/core/src/testing.ts'],
     owner: 'core reads, storedRows() for rules about rows, writtenElsewhere()/storedAs() for rows from elsewhere, in packages/core/src/testing.ts (ADR 049, ADR 120)', includeTests: true,
   },
+  {
+    // R-103: the reference day has one owner. Instants on that day (`'2026-09-27T08:00:00.000Z'`) stay literal: a stored time, not the
+    // day. Allowed: the seed's dataset, whose dates are written out as the mocks and the spec's examples show them, and the clock's own
+    // tests, a table of instants and zones in which a date is an example, not the fixture's day.
+    id: 'fixture-date-literal', pattern: /2026-09-27(?!T)|Date\.UTC\(2026,\s*8,\s*27\b/, scope: ['**/*.test.ts', 'tests/**/*.ts', 'packages/*/src/testing.ts', 'apps/*/src/**/testing.ts', 'packages/ui/src/stories/**/*.vue'],
+    allowed: ['packages/filter/src/testing.ts', 'packages/core/src/clock.test.ts', ...CHECKER], owner: 'FIXTURE_TODAY in packages/filter/src/testing.ts (or a date derived from it with addDays)', includeTests: true,
+  },
   { id: 'git-outside-lib', pattern: /\b(execFileSync|execFile|spawnSync|spawn|execSync|exec)\(\s*['"`]git\b/, scope: ['scripts/**/*.{ts,mjs}', 'tests/**/*.ts'], allowed: ['scripts/lib/git.ts', ...CHECKER], owner: 'git() in scripts/lib/git.ts', includeTests: true },
   // ADR 119: filter text is edited by filter only (`formatConditionValue`, `readConditionValue`, `formatFilter`'s `symbols`).
   // One line only: text assigned to a name first and edited later isn't seen (named in ADR 119's Built section).

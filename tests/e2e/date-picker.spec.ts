@@ -4,6 +4,7 @@ import { pickerOpen } from './support/entry';
 import { syncedChange } from './support/device';
 import { mod } from './support/keys';
 import { activeTitle, row, taskPane } from './support/rows';
+import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
 
 const day = (page: Page, iso: string) => page.getByRole('dialog').locator(`[data-value="${iso}"]`);
 
@@ -17,7 +18,7 @@ test.describe('date picker calendar', () => {
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('application')).toBeVisible();
     await expect(dialog.locator('.dp-weekday').first()).toHaveText('Mon'); // week start defaults to Monday ([DATA-27])
-    await expect(day(page, '2026-09-27')).toHaveClass(/today/);
+    await expect(day(page, FIXTURE_TODAY)).toHaveClass(/today/);
 
     await page.keyboard.type('oct 5');
     await expect(dialog.locator('.dp-heading')).toHaveText('October 2026');

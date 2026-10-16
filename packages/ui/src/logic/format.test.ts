@@ -1,8 +1,9 @@
 import { parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { chipTitle, filterSummary, viewSummary, formatAgo, formatDeadline, formatDue, formatHeaderDate, formatPaneDate, formatShortDate, rowChips, formatDeletedAt, type ChipProperty } from './format';
+import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
-const TODAY = '2026-09-27'; // Sunday
+const TODAY = FIXTURE_TODAY; // Sunday
 
 describe('chips', () => {
   it('[UI-11] deadlines are always absolute "Ddd D Mon", with the year when not current', () => {
@@ -12,7 +13,7 @@ describe('chips', () => {
   });
 
   it('[UI-12] due dates are relative within six days, otherwise short; overdue is red', () => {
-    expect(formatDue('2026-09-27', TODAY)).toBe('Due Today');
+    expect(formatDue(TODAY, TODAY)).toBe('Due Today');
     expect(formatDue('2026-09-28', TODAY)).toBe('Due Tomorrow');
     expect(formatDue('2026-09-30', TODAY)).toBe('Due Wed');
     expect(formatDue('2026-10-03', TODAY)).toBe('Due Sat');
@@ -79,7 +80,7 @@ describe('chips', () => {
   it('[VIEW-10] open tasks with a do date before today are marked overdue', () => {
     const overdue = (t: Record<string, unknown>) => rowChips(t, { today: TODAY, chipProps: [] }).some((c) => c.kind === 'overdue');
     expect(overdue({ status: 'open', do_date: '2026-09-24' })).toBe(true);
-    expect(overdue({ status: 'open', do_date: '2026-09-27' })).toBe(false);
+    expect(overdue({ status: 'open', do_date: TODAY })).toBe(false);
     expect(overdue({ status: 'done', do_date: '2026-09-24' })).toBe(false);
   });
 });
@@ -116,11 +117,11 @@ describe('formatDeletedAt', () => {
 
 describe('dates in the panes and the header (ADR 073)', () => {
   it('[UI-05] [UI-51] a pane says Today for today, else the day and date', () => {
-    expect(formatPaneDate('2026-09-27', '2026-09-27')).toBe('Today');
-    expect(formatPaneDate('2026-09-28', '2026-09-27')).toBe('Mon 28 Sep');
+    expect(formatPaneDate(TODAY, TODAY)).toBe('Today');
+    expect(formatPaneDate('2026-09-28', TODAY)).toBe('Mon 28 Sep');
   });
   it('[UI-04] the header’s date is written out', () => {
-    expect(formatHeaderDate('2026-09-27')).toBe('Sunday, 27 September');
+    expect(formatHeaderDate(TODAY)).toBe('Sunday, 27 September');
     expect(formatHeaderDate('2026-10-05')).toBe('Monday, 5 October');
   });
   it('[UI-05] how long ago the last change was', () => {
@@ -131,7 +132,7 @@ describe('dates in the panes and the header (ADR 073)', () => {
     expect(formatAgo('2026-09-24T12:00:00.000Z', now)).toBe('3d ago');
   });
   it('[UI-05] the created date is short, with the year only when it isn’t this one', () => {
-    expect(formatShortDate('2026-09-27', '2026-10-11')).toBe('27 Sep');
+    expect(formatShortDate(TODAY, '2026-10-11')).toBe('27 Sep');
     expect(formatShortDate('2025-12-31', '2026-10-11')).toBe('31 Dec 2025');
   });
 });

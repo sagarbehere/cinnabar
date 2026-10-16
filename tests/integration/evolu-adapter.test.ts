@@ -16,6 +16,7 @@ import { EVOLU_SCHEMA } from '../../packages/storage/src/evolu/schema';
 import { splitAtPlaceholders } from '../../packages/storage/src/evolu/sql-parts';
 import type { LocalState } from '../../packages/storage/src/local-state';
 import { SCHEMA } from '../../packages/storage/src/schema';
+import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
 let adapter: StorageAdapter;
 let localState: LocalState;
@@ -102,7 +103,7 @@ describe('Evolu adapter', () => {
     schema = await loadSchema(ctx);
     let child = '';
     await inTx(ctx, async (tx) => {
-      child = await createTaskTx(tx, ctx, schema, { title: 'Evolu child', parentId: parent, do_date: '2026-09-27', tags: ['#Work'] });
+      child = await createTaskTx(tx, ctx, schema, { title: 'Evolu child', parentId: parent, do_date: FIXTURE_TODAY, tags: ['#Work'] });
     });
     expect(await getTask(ctx, schema, child)).toMatchObject({ depth: 1, root_id: parent, tags: ['work'] });
     expect(errors).toEqual([]);

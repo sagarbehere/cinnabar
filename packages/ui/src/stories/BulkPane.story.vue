@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import BulkPane from '../components/BulkPane.vue';
 import ThemePair from './ThemePair.vue';
 
 // [UI-51] Three tasks: today's do date, different due dates, the same deadline, one shared tag. Dates read as
 // in the single-task pane (R-34): "Today" with the star, a deadline in red.
-const today = '2026-09-27';
+const today = FIXTURE_TODAY;
 const dates = [
   { field: 'do_date', value: today, mixed: false },
   { field: 'due_date', value: null, mixed: true },

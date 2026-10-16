@@ -17,6 +17,7 @@ import { CommandRegistry, commandTitle, formatKeys, type CommandContext, type Ui
 import { UNDO_DEPTH, UndoStack } from './undo';
 import { createView, pinTaskAsView } from '../operations/views';
 import { NOTHING_LOADED, propertyForP } from '../property-for-p';
+import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
 const byTitle = (a: Record<string, unknown>, b: Record<string, unknown>) => String(a.title).localeCompare(String(b.title));
 
@@ -385,13 +386,13 @@ describe('task commands', () => {
     await run('task.new', { title: 'call mum' }, { view: await view('today') });
     await run('task.new', { title: 'someday maybe' }, { view: await view('someday') });
     const rows = (await liveTasks(t)).sort(byTitle).map((r) => [r.title, r.do_date__own, r.someday__own]);
-    expect(rows).toEqual([['call mum', '2026-09-27', null], ['someday maybe', null, true]]);
+    expect(rows).toEqual([['call mum', FIXTURE_TODAY, null], ['someday maybe', null, true]]);
   });
 
   it('[CMD-42] typed fields win over the view’s add rules; the view’s other rules still apply', async () => {
     await addMockProperties(t);
     const schema = await t.schema();
-    const values = (text: string) => parseQuickEntry(text, { properties: schema.properties, today: '2026-09-27', weekStart: 1 });
+    const values = (text: string) => parseQuickEntry(text, { properties: schema.properties, today: FIXTURE_TODAY, weekStart: 1 });
     const typed = values('Call mum tomorrow #calls');
     await run('task.new', { title: typed.title, values: typed.values }, { view: await view('today') });
     let viewId = '';
@@ -455,7 +456,7 @@ describe('task commands', () => {
     await t.task({ title: 'Pack', parentId: parent });
     await run('task.newBelow', { title: 'Book hotel' }, { selection: [a], view: await view('today') });
     const kids = (await liveTasks(t)).filter((r) => r.parent_id === parent).map((r) => [r.title, r.do_date__own]);
-    expect(kids).toEqual([['Book flights', null], ['Book hotel', '2026-09-27'], ['Pack', null]]);
+    expect(kids).toEqual([['Book flights', null], ['Book hotel', FIXTURE_TODAY], ['Pack', null]]);
     // Without one selected task it is ⌘N: a top-level task in the view.
     await run('task.newBelow', { title: 'Loose end' }, { selection: [], view: await view('today') });
     expect((await taskByTitle(t, 'Loose end')).parent_id).toBeNull();
@@ -617,7 +618,7 @@ describe('task commands', () => {
     await run('task.moveTo', { task: project }, { selection: [x] });
     expect((await getTask(t.ctx, await t.schema(), x))!.parent_id).toBe(project);
     await run('task.moveTo', { view: builtinViewId(t.ctx, 'today') }, { selection: [x] });
-    expect((await getTask(t.ctx, await t.schema(), x))!.do_date).toBe('2026-09-27');
+    expect((await getTask(t.ctx, await t.schema(), x))!.do_date).toBe(FIXTURE_TODAY);
     await expect(run('task.moveTo', { view: deadlines }, { selection: [x] })).rejects.toThrow(/can’t be moved to “Deadlines ≤ 7 days”/);
   });
 });

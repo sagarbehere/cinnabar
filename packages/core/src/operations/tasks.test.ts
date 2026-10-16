@@ -12,6 +12,7 @@ import {
   type Completed, type CreateTask, type CreatedTask, type SubtaskChoice, type TaskUpdate,
 } from './tasks';
 import { createView } from './views';
+import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
 let t: TestCore;
 beforeEach(async () => {
@@ -53,8 +54,8 @@ describe('createTask (ADR 077)', () => {
 
   it('[CMD-10] in a view that can take tasks, its add rules fill the task in', async () => {
     const made = await create({ title: 'Today’s', viewId: builtinViewId(t.ctx, 'today') });
-    expect(await readTask(t, made.id)).toMatchObject({ do_date: '2026-09-27' });
-    expect(made.changes).toContainEqual({ field: 'do_date', action: 'set', value: '2026-09-27' });
+    expect(await readTask(t, made.id)).toMatchObject({ do_date: FIXTURE_TODAY });
+    expect(made.changes).toContainEqual({ field: 'do_date', action: 'set', value: FIXTURE_TODAY });
   });
 
   it('[CMD-20] in a view that can’t hold tasks, a top-level task goes to the Inbox and says so; a subtask just keeps its parent', async () => {
@@ -75,7 +76,7 @@ describe('createTask (ADR 077)', () => {
   it('[CMD-19] a subtask created in a view gets its rules but keeps its parent', async () => {
     const parent = await create({ title: 'Parent' });
     const child = await create({ title: 'Child', parentId: parent.id, position: 'first', viewId: builtinViewId(t.ctx, 'today') });
-    expect(await readTask(t, child.id)).toMatchObject({ parent_id: parent.id, do_date: '2026-09-27' });
+    expect(await readTask(t, child.id)).toMatchObject({ parent_id: parent.id, do_date: FIXTURE_TODAY });
   });
 });
 
@@ -154,7 +155,7 @@ describe('moveTasks, moveToView and deleteTasks (ADR 077 unit c)', () => {
     let moved: Awaited<ReturnType<typeof moveToView>> | undefined;
     await inTx(t.ctx, async (tx) => void (moved = await moveToView(tx, t.ctx, s, { ids: [task], viewId: builtinViewId(t.ctx, 'today') })));
     expect(moved?.viewName).toBe('Today');
-    expect(await readTask(t, task)).toMatchObject({ do_date: '2026-09-27' });
+    expect(await readTask(t, task)).toMatchObject({ do_date: FIXTURE_TODAY });
     const view = await byTitle();
     await expect(inTx(t.ctx, async (tx) => void (await moveToView(tx, t.ctx, await t.schema(), { ids: [task], viewId: view })))).rejects.toThrow('Tasks can’t be moved to “Mentions the bank”.');
   });

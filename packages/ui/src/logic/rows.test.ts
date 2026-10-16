@@ -1,10 +1,11 @@
 import type { OutlineItem } from '@cinnabar/core';
 import { describe, expect, it } from 'vitest';
 import { buildRows, domIdOfKey, taskOfKey } from './rows';
+import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
 const task = (id: string, depth: number, matched = true): OutlineItem => ({ id, depth, matched, dimmed: !matched });
 const TITLES: Record<string, string> = { app: 'Todo app', spike: 'Evolu spike', sql: 'Raw SQL', home: 'Home', call: 'Call', loose: 'Loose' };
-const base = { collapsed: new Set<string>(), titleOf: (id: string) => TITLES[id] ?? id, today: '2026-09-27' };
+const base = { collapsed: new Set<string>(), titleOf: (id: string) => TITLES[id] ?? id, today: FIXTURE_TODAY };
 const show = (rows: ReturnType<typeof buildRows>) =>
   rows.map((r) => (r.kind === 'heading' ? `# ${r.title}` : `${'  '.repeat(r.depth)}${r.id}${r.hasChildren ? (r.expanded ? ' ▾' : ' ▸') : ''}`));
 

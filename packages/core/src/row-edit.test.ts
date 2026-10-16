@@ -1,3 +1,4 @@
+import { fixtureOptionId } from '@cinnabar/filter/testing';
 import fc from 'fast-check';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { QuickValues } from './quick-entry';
@@ -13,29 +14,29 @@ import { addMockProperties, optionId, readTask, testCore, type TestCore } from '
 describe('previewRowEdit', () => {
   const own: QuickValues = {
     tags: ['calls', 'home'], do_date: '2026-10-02', deadline: '2026-10-06', someday: true,
-    props: { priority: 'o-P1', context: ['o-Laptop'], urgent: false },
+    props: { priority: fixtureOptionId('P1'), context: [fixtureOptionId('Laptop')], urgent: false },
   };
 
   it('[CMD-44] a typed value replaces its field; tags and multi-select options add up', () => {
-    const preview = previewRowEdit({ own, inherited: {} }, { values: { tags: ['work'], do_date: '2026-10-01', props: { context: ['o-Phone'] } } }, []);
+    const preview = previewRowEdit({ own, inherited: {} }, { values: { tags: ['work'], do_date: '2026-10-01', props: { context: [fixtureOptionId('Phone')] } } }, []);
     expect(preview.values).toEqual({
       tags: ['calls', 'home', 'work'], do_date: '2026-10-01', deadline: '2026-10-06', someday: true,
-      props: { priority: 'o-P1', context: ['o-Laptop', 'o-Phone'], urgent: false },
+      props: { priority: fixtureOptionId('P1'), context: [fixtureOptionId('Laptop'), fixtureOptionId('Phone')], urgent: false },
     });
     expect([...preview.replaced]).toEqual(['do_date']);
   });
 
   it('[UI-70] a removed tint’s field goes, and a value typed for it then stands alone', () => {
     const preview = previewRowEdit({ own, inherited: {} }, {
-      values: { tags: [], props: { context: ['o-Phone'], priority: 'o-P2' } },
+      values: { tags: [], props: { context: [fixtureOptionId('Phone')], priority: fixtureOptionId('P2') } },
       clear: { tags: ['calls'], fields: ['deadline', 'someday', 'context'] },
     }, []);
-    expect(preview.values).toEqual({ tags: ['home'], do_date: '2026-10-02', props: { priority: 'o-P2', context: ['o-Phone'], urgent: false } });
+    expect(preview.values).toEqual({ tags: ['home'], do_date: '2026-10-02', props: { priority: fixtureOptionId('P2'), context: [fixtureOptionId('Phone')], urgent: false } });
     expect([...preview.replaced]).toEqual(['priority']); // a field that was removed isn't replaced
   });
 
   it('[CMD-44] a typed field the task doesn’t have replaces nothing', () => {
-    expect([...previewRowEdit({ own: { tags: [], props: {} }, inherited: {} }, { values: { tags: [], due_date: '2026-10-09', someday: true, props: { priority: 'o-P1' } } }, []).replaced]).toEqual([]);
+    expect([...previewRowEdit({ own: { tags: [], props: {} }, inherited: {} }, { values: { tags: [], due_date: '2026-10-09', someday: true, props: { priority: fixtureOptionId('P1') } } }, []).replaced]).toEqual([]);
   });
 });
 
@@ -109,8 +110,8 @@ describe('editTaskInRow', () => {
 
 describe('adding an option to an inherited multi-select ([CMD-44], [DATA-31], ADR 084)', () => {
   it('[CMD-44] a typed option adds to the inherited ones the task shows, never replacing them', () => {
-    const preview = previewRowEdit({ own: { tags: [], props: {} }, inherited: { context: ['o-Laptop'] } }, { values: { tags: [], props: { context: ['o-Phone'] } } }, []);
-    expect(preview.values.props.context).toEqual(['o-Laptop', 'o-Phone']);
+    const preview = previewRowEdit({ own: { tags: [], props: {} }, inherited: { context: [fixtureOptionId('Laptop')] } }, { values: { tags: [], props: { context: [fixtureOptionId('Phone')] } } }, []);
+    expect(preview.values.props.context).toEqual([fixtureOptionId('Laptop'), fixtureOptionId('Phone')]);
   });
 
   it('[DATA-31] the row edit, a new subtask’s add rule and the picker all give inherited + new', async () => {

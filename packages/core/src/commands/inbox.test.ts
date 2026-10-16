@@ -13,6 +13,7 @@ import type { CommandContext, CommandEvent, UiActions } from './registry';
 import { UndoStack } from './undo';
 import { createView } from '../operations/views';
 import { NOTHING_LOADED } from '../property-for-p';
+import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
 let t: TestCore;
 let ctx: CommandContext;
@@ -165,7 +166,7 @@ describe('leaving the Inbox through fields', () => {
   it('[CMD-19] a subtask created in Today gets today’s do date and keeps its parent', async () => {
     const parent = await newIn('today', 'Parent');
     const child = await subtask('today', parent, 'Child');
-    expect(await get(child)).toMatchObject({ parent_id: parent, do_date: '2026-09-27' });
+    expect(await get(child)).toMatchObject({ parent_id: parent, do_date: FIXTURE_TODAY });
   });
 
   it('[CMD-20] a new task in a view that can’t hold tasks goes to the Inbox, and says so', async () => {
@@ -197,6 +198,6 @@ describe('leaving the Inbox through fields', () => {
 
   it('[DROP-03] Today: the explicit do → today settles the "any", and status → open is still inferred', async () => {
     const plan = planViewRules(await t.schema(), await view('today'), { ...blankTaskRow(t.ctx), status: 'done' }, false);
-    expect(plan).toEqual({ ok: true, alreadyMatches: false, changes: [{ field: 'status', action: 'set', value: 'open' }, { field: 'do_date', action: 'set', value: '2026-09-27' }] });
+    expect(plan).toEqual({ ok: true, alreadyMatches: false, changes: [{ field: 'status', action: 'set', value: 'open' }, { field: 'do_date', action: 'set', value: FIXTURE_TODAY }] });
   });
 });

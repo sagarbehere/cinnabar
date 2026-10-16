@@ -1,6 +1,7 @@
 import { fixedClock, readTask } from '@cinnabar/core/testing';
 import { describe, expect, it } from 'vitest';
 import { createTestStore } from './testing';
+import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
 describe('the whole store in Vitest (ADR 112)', () => {
   it('[CMD-45] [CMD-33] opens over the test core and runs commands: ⌘1 opens the Inbox; completing a task takes it out at once', async () => {
@@ -21,10 +22,10 @@ describe('the whole store in Vitest (ADR 112)', () => {
   });
 
   it('[DATA-03] a new day, as the injected `watchDay` reports it, refreshes the store to the clock\'s new today', async () => {
-    let day = '2026-09-27';
+    let day = FIXTURE_TODAY;
     let newDay = (): void => undefined;
     const { store, faults } = await createTestStore({ clock: { ...fixedClock(day), today: () => day }, watchDay: (f) => (newDay = f) });
-    expect(store.state.today).toBe('2026-09-27');
+    expect(store.state.today).toBe(FIXTURE_TODAY);
 
     day = '2026-09-28';
     newDay();

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { dueState, isOverdue } from './overdue';
+import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
-const today = '2026-09-27';
+const today = FIXTURE_TODAY;
 
 describe('overdue', () => {
   it('[UI-08] [VIEW-10] an open task whose do date is before today is overdue; a done one, or one due today, isn’t', () => {

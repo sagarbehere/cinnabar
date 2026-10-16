@@ -54,9 +54,9 @@ describe('ownership signatures (ADR 046)', () => {
     expect(r.exceptions.map((h) => h.line)).toEqual([3]);
   });
 
-  it('look in core test files only for the suppression rules, storage, stacked doc comments and test names', () => {
+  it('look in core test files only for the suppression rules, storage, the fixture date, stacked doc comments and test names', () => {
     const ids = signaturesFor('packages/core/src/x.test.ts', SIGNATURES).map((s) => s.id);
-    expect(ids.sort()).toEqual(['exception-without-reason', 'stacked-doc-comment', 'suppression-without-reason', 'test-name-apostrophe', 'test-storage']);
+    expect(ids.sort()).toEqual(['exception-without-reason', 'fixture-date-literal', 'stacked-doc-comment', 'suppression-without-reason', 'test-name-apostrophe', 'test-storage']);
   });
 
   it('the app and ui never call storage.query or storage.mutate, with or without type arguments (R-15)', () => {
@@ -454,6 +454,21 @@ describe('ownership signatures (ADR 046)', () => {
       expect(scanFile(file, text, sig).hits.map((h) => h.line), file).toEqual([1, 2, 3]);
     }
     for (const file of ['packages/core/src/testing.ts', 'tests/integration/x.test.ts', 'tests/e2e/x.spec.ts']) expect(signaturesFor(file, sig), file).toEqual([]);
+  });
+
+  it('tests and stories take the fixture’s day from FIXTURE_TODAY, not a copy of it (R-103)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'fixture-date-literal');
+    const text = [
+      "const today = '2026-09-27';", // caught
+      'expect(name).toBe(`x-export-2026-09-27.json`);', // caught: the day inside a longer text
+      'const clock = testClock(Date.UTC(2026, 8, 27, 12, 0, 0));', // caught
+      "await storedAs(t, { completed_at: '2026-09-27T08:00:00.000Z' });", // an instant on that day: let through
+      'const today = FIXTURE_TODAY;', // let through
+    ].join('\n');
+    for (const file of ['packages/core/src/x.test.ts', 'tests/e2e/x.spec.ts', 'tests/sync/harness.ts', 'apps/app/src/state/testing.ts', 'packages/ui/src/stories/X.story.vue']) {
+      expect(scanFile(file, text, sig).hits.map((h) => h.line), file).toEqual([1, 2, 3]);
+    }
+    for (const file of ['packages/filter/src/testing.ts', 'packages/core/src/clock.test.ts', 'packages/core/src/seed/fixture.ts']) expect(signaturesFor(file, sig), file).toEqual([]);
   });
 
   it('git runs only through scripts/lib/git.ts, in scripts and their tests too (found 2026-10-02: four private copies left)', () => {

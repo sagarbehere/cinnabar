@@ -1,4 +1,4 @@
-import { FIXTURE_PROPERTIES } from '@cinnabar/filter/testing';
+import { FIXTURE_PROPERTIES, FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { describe, expect, it } from 'vitest';
 import { EXPORT_FORMAT } from './app-info';
 import { createDefaultRegistry } from './commands/defaults';
@@ -16,6 +16,9 @@ import { builtinViewId, taskPropId } from './ids';
 import { maintenance } from './maintenance';
 import { updateView } from './operations/views';
 import { NOTHING_LOADED } from './property-for-p';
+
+/** Noon on the fixture's day: an import at this time is later than the export, made from 9:00. */
+const NOON = Date.parse(`${FIXTURE_TODAY}T12:00:00.000Z`);
 
 const registry = createDefaultRegistry();
 /** Imports through the `data.import` command, the one write path (ADR 063); resolves to what it reports. */
@@ -176,7 +179,7 @@ describe('export and import', () => {
     const source = await populated();
     const file = await exportData(source.ctx);
     expect(file.tables.task?.find((r) => r.title === 'Deleted one')?.isDeleted).toBe(1);
-    const target = createTestCore({ clock: testClock(Date.UTC(2026, 8, 27, 12, 0, 0)) }); // imports after the export
+    const target = createTestCore({ clock: testClock(NOON) }); // imports after the export
     await importData(target.ctx, file, 'empty');
     const project = file.tables.task!.find((r) => r.title === 'Project')!;
     // A newer local edit wins over the (older) exported row.
@@ -211,7 +214,7 @@ describe('export and import', () => {
   it('[EXP-07] [CMD-16] an edit, then a merge over the same task, then Undo twice: first the task as before the import, then as before the edit', async () => {
     const source = await populated();
     const file = await exportData(source.ctx);
-    const target = createTestCore({ clock: testClock(Date.UTC(2026, 8, 27, 12, 0, 0)) });
+    const target = createTestCore({ clock: testClock(NOON) });
     const undo = new UndoStack();
     await importData(target.ctx, file, 'empty', undo);
     const project = String(file.tables.task!.find((r) => r.title === 'Project')!.id);
@@ -240,7 +243,7 @@ describe('export and import', () => {
   it('[EXP-05] [EXP-07] merging a file again after undoing its merge brings its rows back: a row whose creation was undone counts as missing (ADR 080 decision 7)', async () => {
     const source = await populated();
     const file = await exportData(source.ctx);
-    const target = createTestCore({ clock: testClock(Date.UTC(2026, 8, 27, 12, 0, 0)) }); // later than the file: the undone rows are newer
+    const target = createTestCore({ clock: testClock(NOON) }); // later than the file: the undone rows are newer
     await seedNewAccount(target.ctx);
     await target.task({ title: 'Mine' });
     const undo = new UndoStack();
@@ -286,7 +289,7 @@ describe('export and import', () => {
   it('[EXP-06] [EXP-07] a merge that changes nothing still says so, and records no undo step', async () => {
     const source = await populated();
     const file = await exportData(source.ctx);
-    const target = createTestCore({ clock: testClock(Date.UTC(2026, 8, 27, 12, 0, 0)) }); // imports after the export
+    const target = createTestCore({ clock: testClock(NOON) }); // imports after the export
     const undo = new UndoStack();
     await importData(target.ctx, file, 'empty', undo);
     const steps = undo.version;

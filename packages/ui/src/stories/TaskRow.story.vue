@@ -1,16 +1,17 @@
 <script setup lang="ts">
+import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import TaskRow from '../components/TaskRow.vue';
 import { LINGER_MS } from '../logic/timing';
 import ThemePair from './ThemePair.vue';
 import { chips } from './sample';
 
 /** [UI-70] The edited task's own values, and their tints after its title. */
-const own = { values: { tags: ['admin'], do_date: '2026-09-27', due_date: '2026-09-30', props: {} }, inherited: {}, tints: [
+const own = { values: { tags: ['admin'], do_date: FIXTURE_TODAY, due_date: '2026-09-30', props: {} }, inherited: {}, tints: [
   { id: 'tag:admin', field: 'tags', label: '#admin', name: 'Tags', value: 'admin' },
-  { id: 'do_date', field: 'do_date', label: 'Sun 27 Sep', name: 'Do date', value: '2026-09-27' },
+  { id: 'do_date', field: 'do_date', label: 'Sun 27 Sep', name: 'Do date', value: FIXTURE_TODAY },
   { id: 'due_date', field: 'due_date', label: 'due Wed 30 Sep', name: 'Due date', value: '2026-09-30' },
 ] };
-const quick = { properties: [], tags: ['admin'], today: '2026-09-27', weekStart: 1 };
+const quick = { properties: [], tags: ['admin'], today: FIXTURE_TODAY, weekStart: 1 };
 const base = { chips: [], hasChildren: false, expanded: true, selected: false, active: false, editing: false, dimmed: false, depth: 0, status: 'open' as const };
 </script>
 

@@ -3,6 +3,7 @@ import { taskPane } from './support/rows';
 import { syncedChange } from './support/device';
 import { pickerOpen } from './support/entry';
 import { mod } from './support/keys';
+import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
 
 test.describe('view editor', () => {
   test('[CMD-51] ⌘⏎ saves wherever the focus is while the editor is shown, after a click on plain text too', async ({ app: page }) => {
@@ -112,7 +113,7 @@ test.describe('view editor', () => {
     await expect(editor.getByRole('button', { name: 'Save view' })).toBeDisabled();
     await text.fill('open & do <= today & sql:"length(title) > 20 AND do_date >= date(:today, \'-7 days\')"');
     await expect(editor.getByRole('alert')).toBeHidden();
-    await expect(editor.getByLabel('Compiled SQL')).toContainText("'2026-09-27'"); // :today, filled in for reading
+    await expect(editor.getByLabel('Compiled SQL')).toContainText(`'${FIXTURE_TODAY}'`); // :today, filled in for reading
 
     // The Builder keeps the ordinary conditions editable, with the SQL as one "custom SQL" condition.
     await editor.getByRole('tab', { name: 'Builder' }).click();

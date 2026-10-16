@@ -10,6 +10,7 @@ import { revert } from './undo-rows';
 import { applyViewToTasksTx, BUILTIN_VIEWS, createTaskInViewTx, dropRuleProblems, seedNewAccount, getView, isDropTarget, layoutProblem, loadViews, viewNeedsRepair, viewProblems, type View, type ViewInput } from './views';
 import { builtinViewId } from './ids';
 import { createSidebarGroup, createView, deleteView, pinTaskAsView, resetView, restoreBuiltinViews, updateView } from './operations/views';
+import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
 let t: TestCore;
 beforeEach(async () => {
@@ -132,10 +133,10 @@ describe('drop and add rules', () => {
     await inTx(t.ctx, async (tx) => {
       added = await createTaskInViewTx(tx, t.ctx, schema, thisWeek, { title: 'added' });
     });
-    expect(results[0]!.changes).toEqual([{ field: 'do_date', action: 'set', value: '2026-09-27' }]);
+    expect(results[0]!.changes).toEqual([{ field: 'do_date', action: 'set', value: FIXTURE_TODAY }]);
     expect(added.changes).toEqual(results[0]!.changes);
-    expect((await task(dropped)).do_date).toBe('2026-09-27');
-    expect((await task(added.id)).do_date).toBe('2026-09-27');
+    expect((await task(dropped)).do_date).toBe(FIXTURE_TODAY);
+    expect((await task(added.id)).do_date).toBe(FIXTURE_TODAY);
   });
 
   it('[DROP-02] relative rule values resolve at the moment of the drop', async () => {
@@ -155,7 +156,7 @@ describe('drop and add rules', () => {
       changes: [
         { field: 'status', action: 'set', value: 'open' },
         { field: 'tags', action: 'add', value: 'work' },
-        { field: 'deadline', action: 'set', value: '2026-09-27' },
+        { field: 'deadline', action: 'set', value: FIXTURE_TODAY },
       ],
     });
   });
@@ -163,7 +164,7 @@ describe('drop and add rules', () => {
   it('[DROP-04] explicit rules override inferred rules on the same field', async () => {
     const view = customView('open & do in this_week', [{ field: 'do_date', action: 'set', value: { rel: 'end_of_week' } }]);
     const plan = planViewRules(await t.schema(), view, blankTaskRow(t.ctx), false);
-    expect(plan.ok && plan.changes).toEqual([{ field: 'do_date', action: 'set', value: '2026-09-27' }]);
+    expect(plan.ok && plan.changes).toEqual([{ field: 'do_date', action: 'set', value: FIXTURE_TODAY }]);
     const upcoming = planViewRules(await t.schema(), await builtin('upcoming'), { ...blankTaskRow(t.ctx), status: 'done' }, false);
     expect(upcoming.ok && upcoming.changes).toEqual([
       { field: 'status', action: 'set', value: 'open' },
@@ -173,7 +174,7 @@ describe('drop and add rules', () => {
 
   it('[DROP-05] a task that already matches is left alone: "Already in <View>"', async () => {
     const today = await builtin('today');
-    const id = await t.task({ title: 'x', do_date: '2026-09-27', tags: ['keep'] });
+    const id = await t.task({ title: 'x', do_date: FIXTURE_TODAY, tags: ['keep'] });
     const { results, set } = await drop(weekView(), [id]);
     expect(results).toEqual([{ taskId: id, outcome: 'already', changes: [], message: 'Already in My week' }]);
     expect(set.forward).toEqual([]);
@@ -249,8 +250,8 @@ describe('drop and add rules', () => {
     const c = await t.task({ title: 'c', do_date: '2026-09-25' }); // already in Today
     const { results, set } = await drop(await builtin('today'), [a, b, c]);
     expect(results.map((r) => [r.outcome, r.changes])).toEqual([
-      ['changed', [{ field: 'do_date', action: 'set', value: '2026-09-27' }]],
-      ['changed', [{ field: 'status', action: 'set', value: 'open' }, { field: 'do_date', action: 'set', value: '2026-09-27' }]],
+      ['changed', [{ field: 'do_date', action: 'set', value: FIXTURE_TODAY }]],
+      ['changed', [{ field: 'status', action: 'set', value: 'open' }, { field: 'do_date', action: 'set', value: FIXTURE_TODAY }]],
       ['already', []],
     ]);
     await revert(t.ctx, set);

@@ -2,16 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { addDays, DEFAULT_WEEK_START as MONDAY, resolveRelRange, startOfNextWeek } from '@cinnabar/filter';
 import { parseDateInput, parseDatePhrase } from './dates';
 import { parseQuickEntry } from './quick-entry';
+import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
 describe('date input', () => {
   it('[CMD-14] the do-date picker understands natural language', () => {
-    const today = '2026-09-27';
+    const today = FIXTURE_TODAY;
     expect(parseDateInput('tmrw', today, MONDAY)).toBe('2026-09-28');
     expect(parseDateInput('tomorrow', today, MONDAY)).toBe('2026-09-28');
     expect(parseDateInput('next fri', today, MONDAY)).toBe('2026-10-02');
     expect(parseDateInput('in 3 days', today, MONDAY)).toBe('2026-09-30');
     expect(parseDateInput('oct 5', today, MONDAY)).toBe('2026-10-05');
-    expect(parseDateInput('today', today, MONDAY)).toBe('2026-09-27');
+    expect(parseDateInput('today', today, MONDAY)).toBe(FIXTURE_TODAY);
     expect(parseDateInput('2026-12-24', today, MONDAY)).toBe('2026-12-24');
     expect(parseDateInput('2026-02-31', today, MONDAY)).toBeUndefined(); // a date that doesn't exist (ADR 073: isIsoDate, not a regex)
     expect(parseDateInput('clear', today, MONDAY)).toBeNull();
@@ -36,7 +37,7 @@ describe('date input', () => {
     // The past only when the input points back.
     expect(parseDateInput('last fri', today, MONDAY)).toBe('2026-09-25');
     expect(parseDateInput('2 days ago', today, MONDAY)).toBe('2026-09-26');
-    expect(parseDateInput('yesterday', today, MONDAY)).toBe('2026-09-27');
+    expect(parseDateInput('yesterday', today, MONDAY)).toBe('2026-09-27'); // arch-exception(fixture-date-literal): the answer for a Monday, not the fixture's day
     // Otherwise the next matching date.
     expect(parseDateInput('fri', today, MONDAY)).toBe('2026-10-02');
     expect(parseDateInput('next fri', today, MONDAY)).toBe('2026-10-09');

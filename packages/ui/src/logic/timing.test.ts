@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { fakeTimers } from './fake-timers';
 import { createTodayTick, TODAY_CHECK_MS } from './timing';
+import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
 describe('the today tick (ADR 073)', () => {
   function setup() {
     const timers = fakeTimers();
-    let today = '2026-09-27';
+    let today = FIXTURE_TODAY;
     const seen: string[] = [];
     const tick = createTodayTick({ timers, today: () => today, changed: (t) => seen.push(t) });
     return { timers, tick, seen, setToday: (t: string) => (today = t) };

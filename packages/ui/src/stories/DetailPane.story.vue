@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import DetailPane from '../components/DetailPane.vue';
 import ThemePair from './ThemePair.vue';
 
 const task = {
-  id: 'sql', title: 'Raw SQL WHERE through Kysely', status: 'open' as const, do_date: '2026-09-27', due_date: null, deadline: '2026-10-03',
+  id: 'sql', title: 'Raw SQL WHERE through Kysely', status: 'open' as const, do_date: FIXTURE_TODAY, due_date: null, deadline: '2026-10-03',
   notes: 'Confirm a saved view can pass a read-only WHERE clause against tasks_v, and that the live query re-runs when a sync arrives.',
   tags: ['sync', 'spike'], footer: 'Created 25 Sep · updated by Hermes 2h ago',
   inherited: { deadline: 'Evolu spike' },
@@ -20,7 +21,7 @@ const properties = [
 <template>
   <Story title="DetailPane" group="detail">
     <Variant title="task with properties">
-      <ThemePair height="760px"><DetailPane :task="task" :breadcrumb="['Todo app', 'Evolu spike']" :properties="properties" today="2026-09-27" style="height: 100%" /></ThemePair>
+      <ThemePair height="760px"><DetailPane :task="task" :breadcrumb="['Todo app', 'Evolu spike']" :properties="properties" :today="FIXTURE_TODAY" style="height: 100%" /></ThemePair>
     </Variant>
   </Story>
 </template>
