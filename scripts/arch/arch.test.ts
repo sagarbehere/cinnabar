@@ -521,6 +521,13 @@ describe('ownership signatures (ADR 046)', () => {
     expect(String(sig[0]?.pattern)).toContain('repairStatuses');
   });
 
+  it('a property command takes an id, never a key (ADR 125, R-113)', () => {
+    const sig = SIGNATURES.filter((x) => x.id === 'property-command-by-key');
+    const text = ["add<{ key: string; edit: PropertyEdit }>({", "add<{ key?: string; on: boolean }>({", "add<{ id: string; newKey: string; confirmed?: boolean }>({"].join('\n');
+    expect(scanFile('packages/core/src/commands/properties.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
+    expect(signaturesFor('packages/core/src/commands/defaults.ts', sig)).toEqual([]); // task.setProperty: a key the person picks
+  });
+
   it('git runs only through scripts/lib/git.ts, in scripts and their tests too (found 2026-10-02: four private copies left)', () => {
     const gitSig = SIGNATURES.filter((s) => s.id === 'git-outside-lib');
     const text = "execFileSync('git', ['rev-parse', 'HEAD']);\nspawnSync(\"git\", args);\nexecFileSync('npm', ['ci']);";

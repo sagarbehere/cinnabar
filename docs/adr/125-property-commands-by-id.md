@@ -11,7 +11,8 @@ Settings → Properties selects a property by its id (§4 rule 5), but every act
 ## Decision
 
 1. **Every command that acts on one property definition takes its `id`:** `property.update { id, edit }`, `property.rename { id, newKey, confirmed? }`, `property.changeType { id, type, convert? }`, `property.delete { id }`, `property.setP { id, on }`. So do the reads behind the panel: `propertyUsage(ctx, schema, id)` and `previewTypeChange(ctx, schema, id, type)`. The key-takeover question names the property by id too (`{ id, newKey, text }`).
-2. **Keys stay where a key is what the person types:** filters, quick entry, `task.setProperty`, the agent's `props`. They resolve a key through one `propertyByKey(schema, key, { flagged })`, which makes each caller say whether a flagged property ([PROP-22]) counts.
+2. **Keys stay where a key is what the person types:** filters, quick entry, `task.setProperty`, the agent's `props`. Where a key that names no property is an error, it is resolved through one `propertyByKey(schema, key, { flagged })`, which makes each caller say whether a flagged property ([PROP-22]) counts (`setPropertyTx`, `changeOption`); lookups where a missing key is expected and handled (the view editor, quick entry, row edits, the seed, the pickers) keep their own `find`.
+4. **A guard:** the signature `property-command-by-key` refuses a `key: string` argument in the property commands' files.
 3. **The panel emits ids,** and holds its selection by id, as it already did.
 
 ## Where this lives
@@ -25,4 +26,4 @@ Removes a race: a command now acts on the definition the person selected, whatev
 ## Consequences
 
 - All five commands are `palette: false`, so no palette path needs a key-to-id step.
-- Tests name the property by id where a command or read takes one (`propertyByKey(schema, key).id` in core's tests).
+- Tests name the property by id where a command or read takes one (`propertyIdOf(t, key)` in `packages/core/src/testing.ts`, or `propertyByKey(schema, key, { flagged: true }).id`).

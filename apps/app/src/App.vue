@@ -265,16 +265,16 @@ async function rename(id: string, edit: RowEdit) {
           :key-error="store.state.settings.keyError"
           :key-confirm="store.state.settings.keyConfirm"
           :builtin-inherited="store.builtinInherited.value"
-          @select="(k) => store!.settingsActions.select(k)"
+          @select="(id) => store!.settingsActions.select(id)"
           @create="store.settingsActions.create()"
-          @update="(k, e) => store!.settingsActions.update(k, e)"
-          @rename="(k, n) => store!.settingsActions.rename(k, n)"
-          @rename-confirm="(k, n) => store!.settingsActions.rename(k, n, true)"
+          @update="(id, e) => store!.settingsActions.update(id, e)"
+          @rename="(id, n) => store!.settingsActions.rename(id, n)"
+          @rename-confirm="(id, n) => store!.settingsActions.rename(id, n, true)"
           @rename-cancel="store!.settingsActions.cancelKeyTakeover()"
-          @preview-type="(k, t) => store!.settingsActions.previewType(k, t)"
-          @change-type="(k, t, c) => store!.settingsActions.changeType(k, t, c)"
+          @preview-type="(id, t) => store!.settingsActions.previewType(id, t)"
+          @change-type="(id, t, c) => store!.settingsActions.changeType(id, t, c)"
           @set-inherited="(f, on) => store!.settingsActions.setInherited(f, on)"
-          @set-p="(k, on) => store!.settingsActions.setP(k, on)"
+          @set-p="(id, on) => store!.settingsActions.setP(id, on)"
         />
       </template>
     </SettingsScreen>

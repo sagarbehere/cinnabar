@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { CoreError } from '../context';
 import { getTask, loadSchema } from '../query';
 import { SCHEMA } from '@cinnabar/storage';
-import { addMockProperties, childTitles, liveTasks, optionId, propertyDef, taskByTitle, testCore, type TestCore, writtenElsewhere, runOp, propertyIdOf } from '../testing';
+import { addMockProperties, childTitles, liveTasks, optionId, propertyDef, taskByTitle, testCore, type TestCore, writtenElsewhere, runOp, propertyIdOf, storedRows } from '../testing';
 import { parseFilter, type Filter } from '@cinnabar/filter';
 import { parseQuickEntry } from '../quick-entry';
 import { seedNewAccount, getView, loadViews, viewNeedsRepair, type View } from '../views';
@@ -262,14 +262,17 @@ describe('complete and reopen', () => {
 });
 
 describe('renaming onto a key views still use (ADR 069)', () => {
-  it('[DATA-39] with two live properties sharing a key until the repair runs, Delete by id removes the one named (ADR 125)', async () => {
+  it('[DATA-39] with two live properties sharing a key until the repair runs, Delete by id removes the one named, not the other (ADR 125)', async () => {
     await runOp(t, createProperty, { key: 'zone', name: 'Zone', type: 'text' });
     await runOp(t, createProperty, { key: 'zone_2', name: 'Zone too', type: 'text' });
-    const [lower, higher] = [await propertyIdOf(t, 'zone'), await propertyIdOf(t, 'zone_2')];
-    await writtenElsewhere(t, 'property_def', higher, { key: 'zone' }); // as two devices can leave it
-    await run('property.delete', { id: higher });
-    expect((await t.schema()).properties.map((p) => p.id)).toContain(lower);
-    expect((await t.schema()).properties.map((p) => p.id)).not.toContain(higher);
+    const ids = [await propertyIdOf(t, 'zone'), await propertyIdOf(t, 'zone_2')];
+    await writtenElsewhere(t, 'property_def', ids[1]!, { key: 'zone' }); // as two devices can leave it
+    const shown = await propertyIdOf(t, 'zone'); // the schema keeps the key for one of them (the lower id) until the repair
+    const other = ids.find((id) => id !== shown)!;
+    await run('property.delete', { id: shown });
+    const live = (await storedRows(t, 'property_def')).filter((r) => r.isDeleted === 0).map((r) => r.id);
+    expect(live).toContain(other);
+    expect(live).not.toContain(shown);
   });
 
   it('[PROP-24] the rename asks first, naming the views; confirmed, it renames and the views read this property', async () => {

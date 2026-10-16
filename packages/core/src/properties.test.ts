@@ -6,7 +6,7 @@ import { changePropertyType, createProperty, deleteProperty, renamePropertyKey, 
 import { getTask, queryTasks } from './query';
 import { formatValue, parseValue } from './values';
 import { inTx } from './tasks';
-import { addMockProperties, createTestCore, optionId, storedRows, type TestCore, writtenElsewhere, runOp } from './testing';
+import { addMockProperties, createTestCore, optionId, storedRows, type TestCore, writtenElsewhere, runOp, propertyIdOf } from './testing';
 import { revert } from './undo-rows';
 import { viewChips } from './view-chips';
 import { getView, loadViews, viewNeedsRepair, viewProblems } from './views';
@@ -368,5 +368,13 @@ describe('chips', () => {
     await runOp(t, deleteProperty, { id: propertyByKey(await t.schema(), 'energy', { flagged: true }).id });
     expect(viewNeedsRepair(await t.schema(), await getView(t.ctx, id))).toBe(false);
   });
-});
 
+  it('[PROP-22] a key typed where a person names a property finds only valid ones: a flagged property is found only when the caller says it counts (ADR 125)', async () => {
+    const t = createTestCore();
+    const id = await runOp(t, createProperty, { key: 'removed_on', name: 'Removed on', type: 'text' }).then(() => propertyIdOf(t, 'removed_on'));
+    await writtenElsewhere(t, 'property_def', id, { key: 'deleted_at' }); // a key the app now reserves, as an older device's rename leaves it
+    const s = await t.schema();
+    expect(() => propertyByKey(s, 'deleted_at', { flagged: false })).toThrow(/no property "deleted_at"/);
+    expect(propertyByKey(s, 'deleted_at', { flagged: true }).id).toBe(id);
+  });
+});

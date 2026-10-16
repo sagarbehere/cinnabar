@@ -17,6 +17,14 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-16: R-113, a synced entity addressed by a value sync can change
+
+- **Issue:** Settings → Properties held a property by its id, but every action it ran passed the key, and core looked the id up when the command ran; a key changes on a rename and, until the repair, two properties can share one, so a queued Delete could remove the other property (R-113, ADR 125).
+  - **Class:** naming a synced row by one of its values instead of its id at a step between the screen and the write (§4 rule 5 held at the ends, not in the middle).
+  - Also: R-113's own core test passed its verify:fast by chance. It deleted the second of two properties sharing a key, but ids are random and the schema keeps a shared key for the lower id only, so half the runs named a property the schema hides. A test over random ids must not assume their order (fixed: it deletes the one the schema shows).
+  - **Guidance change:** commands on one property definition take its id (ADR 125); the signature `property-command-by-key` refuses a `key: string` argument in the property commands' files; a key is resolved only where a person types one. Review F1 of `57846a3` asked for the guard.
+- **Commit:** this unit's commit.
+
 ## 2026-10-16: R-112, a test called impossible before a seam was tried
 
 - **Issue:** R-112's fix (a command reads the current schema) shipped with unit tests of its two parts and a status line saying the store-level case couldn't be forced without exposing the runner. Review F1 of `12792ce` disagreed; my first store-level try passed on the old wiring too, so I narrowed the claim; F1 of `89c6e30` named the window I had left out (a change landing during the previous job's catch-up refresh) and a seam that reaches it. A small `onStorage` hook on `createTestStore` and a sweep of landing points found it: the rename at queries 2–10 of that refresh fails with the old wiring.

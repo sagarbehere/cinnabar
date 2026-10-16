@@ -309,6 +309,11 @@ export const SIGNATURES: Signature[] = [
     id: 'fixture-date-literal', pattern: /2026-09-27(?!T)|Date\.UTC\(2026,\s*8,\s*27\b/, scope: ['**/*.test.ts', 'tests/**/*.ts', 'packages/*/src/testing.ts', 'apps/*/src/**/testing.ts', 'packages/ui/src/stories/**/*.vue'],
     allowed: ['packages/filter/src/testing.ts', 'packages/core/src/clock.test.ts', ...CHECKER], owner: 'FIXTURE_TODAY in packages/filter/src/testing.ts (or a date derived from it with addDays)', includeTests: true,
   },
+  {
+    // ADR 125 (R-113): a command on one property definition takes its id; a key is a value sync can change or share.
+    id: 'property-command-by-key', pattern: /\bkey\??:\s*string\b/, scope: ['packages/core/src/commands/properties.ts', 'packages/core/src/commands/settings.ts'], allowed: [],
+    owner: 'the property\'s id in the command\'s arguments (ADR 125); keys only where a person types one (`propertyByKey(schema, key, { flagged })` in query.ts)',
+  },
   { id: 'git-outside-lib', pattern: /\b(execFileSync|execFile|spawnSync|spawn|execSync|exec)\(\s*['"`]git\b/, scope: ['scripts/**/*.{ts,mjs}', 'tests/**/*.ts'], allowed: ['scripts/lib/git.ts', ...CHECKER], owner: 'git() in scripts/lib/git.ts', includeTests: true },
   // ADR 119: filter text is edited by filter only (`formatConditionValue`, `readConditionValue`, `formatFilter`'s `symbols`).
   // One line only: text assigned to a name first and edited later isn't seen (named in ADR 119's Built section).
