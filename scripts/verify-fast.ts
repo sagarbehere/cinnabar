@@ -2,7 +2,7 @@
  * npm run verify:fast    the check before a commit (ADR 042)
  *
  * The checks and all unit tests (`verify:quick`), then the end-to-end tests the change can affect,
- * in Chromium only, chosen from the coverage map that the background full run records
+ * in Chromium only, unless that is the whole suite, which the full run runs (ADR 121); chosen from the coverage map that the background full run records
  * (`npm run verify:commit`); the visual snapshots when the change is one a story can see (ADR 048). Only docs changed: just
  * the docs and spec checks, plus the unit tests when docs/spec changed (ADR 048). It prints what it
  * chose and why, and logs the run (`npm run test:report`).
@@ -13,7 +13,7 @@ import { hostname, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { stepName } from './test-impact/analysis';
 import { browserNote, browsersFor, checkBrowsers } from './test-impact/browsers';
-import { choose } from './test-impact/choose';
+import { choose, fastSteps } from './test-impact/choose';
 import { gather } from './test-impact/gather';
 import { STRICT_STORIES_ENV, strictStories } from './test-impact/strict-snapshots';
 import { budgetScale, FAST_BUDGET_SECONDS } from './test-impact/paths';
@@ -26,9 +26,11 @@ const started = Date.now();
 const input = gather(repo);
 const choice = choose(input);
 
+const steps = fastSteps(choice);
+
 const mapNote = input.map ? `map ${input.map.commit.slice(0, 7)}, ${input.mapAge ?? '?'} commits old` : 'no map';
 console.log(`verify:fast: ${choice.mode === 'some' ? `${choice.chosen} of ${choice.total} end-to-end tests` : choice.mode} (${mapNote})`);
-for (const r of choice.reasons) console.log(`  · ${r}`);
+for (const r of [...choice.reasons, ...(steps.deferred ? [steps.deferred] : [])]) console.log(`  · ${r}`);
 
 const run = (label: string, cmd: string, args: string[], env: NodeJS.ProcessEnv = {}) => {
   console.log(`\nverify:fast: ${label}`);
@@ -45,26 +47,26 @@ if (choice.mode === 'docs') {
 } else if (!run('checks and unit tests', 'npm', ['run', '-s', 'verify:quick'])) failedSteps.push('verify:quick');
 
 // ADR 067: the browsers it is about to use launch first, or nothing below runs and the run says why.
-const browsers = failedSteps.length === 0 ? browsersFor('fast', { e2e: choice.mode === 'some' || choice.mode === 'all', visual: choice.visual && choice.mode !== 'docs' }) : [];
+const browsers = failedSteps.length === 0 ? browsersFor('fast', { e2e: steps.e2e, visual: steps.visual }) : [];
 const browserProblem = browserNote(checkBrowsers(repo, repo, browsers), repo);
 if (browserProblem) {
   console.log(`\nverify:fast: ${browserProblem}`);
   failedSteps.push('browsers');
 }
 
-if (failedSteps.length === 0 && (choice.mode === 'some' || choice.mode === 'all')) {
+if (failedSteps.length === 0 && steps.e2e) {
   const dir = mkdtempSync(join(tmpdir(), 'verify-fast-'));
   const json = join(dir, 'e2e.json');
-  const targets = choice.mode === 'all' ? [] : [...choice.files, ...choice.tests.filter((id) => !choice.files.includes(id.replace(/:\d+$/, '')))]
+  const targets = [...choice.files, ...choice.tests.filter((id) => !choice.files.includes(id.replace(/:\d+$/, '')))]
     .filter((t) => existsSync(join(repo, t.replace(/:\d+$/, ''))));
-  const ok = run(`end-to-end (Chromium): ${choice.mode === 'all' ? 'all' : targets.length + ' targets'}`, 'npx', ['playwright', 'test', '--project=chromium', ...targets], { E2E_JSON: json });
+  const ok = run(`end-to-end (Chromium): ${targets.length} targets`, 'npx', ['playwright', 'test', '--project=chromium', ...targets], { E2E_JSON: json });
   if (existsSync(json)) results = resultsFromReport(readFileSync(json, 'utf8'));
   rmSync(dir, { recursive: true, force: true });
   // ADR 048, Q35: a test that needed its retry fails the run, and is named as flaky.
   for (const r of results.filter((x) => x.status === 'flaky')) console.log(`verify:fast: FLAKY: ${r.id} “${r.title}” failed, then passed on its retry`);
   if (!ok) failedSteps.push(stepName('e2e', results));
 }
-const ranVisual = failedSteps.length === 0 && choice.visual && choice.mode !== 'docs';
+const ranVisual = failedSteps.length === 0 && steps.visual;
 if (ranVisual) {
   const dir = mkdtempSync(join(tmpdir(), 'verify-fast-visual-'));
   const json = join(dir, 'visual.json');
@@ -88,5 +90,5 @@ appendRun({
 const passed = failedSteps.length === 0;
 console.log(`\nverify:fast: ${passed ? 'PASSED' : `FAILED (${failedSteps.join(', ')})`} in ${seconds} s`);
 if (budget && seconds > budget) console.log(`verify:fast: over its time budget (${seconds} s > ${budget} s): see npm run test:report`);
-if (passed) console.log('verify:fast: after committing, run `npm run verify:commit` in the background (the full run).');
+if (passed) console.log('verify:fast: the full run (`npm run verify:commit`, in the background) comes after every 2–4 units of product code and before the session ends (ADR 121).');
 process.exit(passed ? 0 : 1);

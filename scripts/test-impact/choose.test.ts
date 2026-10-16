@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { choose, isTextOnly, mentions, textsIn, vueBlock, type ChooseInput, type FileChange, type Hunk, type ImpactMap, type MapTest } from './choose';
+import { choose, fastSteps, isTextOnly, mentions, textsIn, vueBlock, type ChooseInput, type FileChange, type Hunk, type ImpactMap, type MapTest } from './choose';
 
 // ADR 042: the chooser's rules. Spec IDs don't apply (it's tooling); the ADR is the reference.
 
@@ -271,5 +271,14 @@ describe('what a spec loads in Node (ADR 058)', () => {
 
   it('what no spec loads, and no test ran, still runs nothing', () => {
     expect(on([change('scripts/x.ts', [hunk(1, ['a'], ['b'])])]).mode).toBe('none');
+  });
+});
+
+describe('what verify:fast runs for a choice (ADR 121)', () => {
+  it('leaves the whole suite to the full run, and runs a precise choice and its snapshots', () => {
+    expect(fastSteps({ mode: 'all', visual: true })).toMatchObject({ e2e: false, visual: false, deferred: expect.stringContaining('full run') });
+    expect(fastSteps({ mode: 'some', visual: true })).toEqual({ e2e: true, visual: true });
+    expect(fastSteps({ mode: 'none', visual: true })).toEqual({ e2e: false, visual: true });
+    expect(fastSteps({ mode: 'docs', visual: true })).toEqual({ e2e: false, visual: false });
   });
 });

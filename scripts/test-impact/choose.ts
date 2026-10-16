@@ -325,3 +325,21 @@ export function choose(input: ChooseInput): Choice {
   if (p.tests.size === 0 && p.files.size === 0) return { mode: 'none', tests: [], files: [], chosen: 0, total, visual, reasons: [...p.reasons, 'no end-to-end test runs the changed code'] };
   return { mode: 'some', tests: [...p.tests].sort(), files: [...p.files].sort(), chosen, total, visual, reasons: p.reasons };
 }
+
+/** What verify:fast runs after the checks and unit tests, for a choice (ADR 121). */
+export interface FastSteps {
+  /** The end-to-end tests in Chromium: the chosen ones, or none here. */
+  e2e: boolean;
+  visual: boolean;
+  /** Set when the end-to-end tests and snapshots are left to the full run. */
+  deferred?: string;
+}
+
+/**
+ * [ADR 121] verify:fast runs a precise choice; a choice of the whole suite it leaves to the full run,
+ * which runs every test in both browsers anyway (77% of verify:fast's runs chose all of it, 2026-10-16).
+ */
+export function fastSteps(choice: Pick<Choice, 'mode' | 'visual'>): FastSteps {
+  if (choice.mode === 'all') return { e2e: false, visual: false, deferred: 'the whole suite was chosen: its end-to-end tests and snapshots run in the full run (ADR 121)' };
+  return { e2e: choice.mode === 'some', visual: choice.visual && choice.mode !== 'docs' };
+}

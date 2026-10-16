@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-16: the checks cost more than they caught (ADR 121)
+
+- **Issue:** the owner saw more time going to testing than to fixing. Measured (`npm run test:report`, 30 days): 77% of verify:fast's runs chose the whole suite and ran the end-to-end tests the full run repeated minutes later; the full run after every push held the machine's tests for 9 minutes each time; about 40% of review passes were second passes, many after notes.
+  - **Class:** a check added for a real failure, then run at every step instead of where it pays: each layer was justified alone, and nobody counted the layers together (the tooling to keep them running, ADRs 078, 085, 092, 114, grew too).
+  - **Guidance change:** ADR 121: verify:fast leaves a whole-suite choice to the full run; the full run per batch of 2–4 units and at session end; a second review only after a code fix. When adding a check, say what it catches that the cheaper checks don't, and where in the cycle that is worth its time; `npm run test:report` shows each tier's yield.
+- **Commit:** this unit's commit.
+
 ## 2026-10-16: R-103 part (a), one test core and one clock
 
 - **Issue:** `testClock`'s start was a second copy of `FIXTURE_TODAY`; four files built a core or a clock by hand, one (`dataset.ts`) on the wall clock, so the E2E large export changed every run; `addMockProperties` copied the seed's loop. Building it, I first exported the seed's two new names from its barrel; knip refused them, since only `testing.ts`, inside core, uses them (ADR 117: code in the package imports the module).
