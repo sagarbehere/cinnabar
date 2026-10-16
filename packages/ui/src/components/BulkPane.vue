@@ -23,9 +23,18 @@ interface BulkTags {
   mixed: boolean;
 }
 
-defineProps<{ count: number; dates: readonly BulkDate[]; tags: BulkTags; today: string; properties: readonly (PropertyField & { mixed: boolean })[]; allDone: boolean }>();
+defineProps<{
+  count: number;
+  /** The tasks shown: a property typed here is set on them (ADR 055). */
+  ids: readonly string[];
+  dates: readonly BulkDate[];
+  tags: BulkTags;
+  today: string;
+  properties: readonly (PropertyField & { mixed: boolean })[];
+  allDone: boolean;
+}>();
 const emit = defineEmits<{
-  'set-property': [key: string, value: unknown];
+  'set-property': [ids: readonly string[], key: string, value: unknown];
 }>();
 // [UI-61] Each control runs the command its tooltip names (ADR 101); the tags' opens the tag picker (ADR 064); the dates' are `DateFieldRow`'s.
 </script>
@@ -52,7 +61,8 @@ const emit = defineEmits<{
         <PropertyEditor
           :field="p.mixed ? { ...p, value: null, display: null } : p"
           :mixed="p.mixed"
-          @set="(v) => emit('set-property', p.key, v)"
+          :subject="ids"
+          @set="(v, typedFor) => emit('set-property', typedFor, p.key, v)"
         />
       </FieldRow>
     </div>

@@ -20,7 +20,7 @@ const properties = [
 <template>
   <Story title="BulkPane" group="detail">
     <Variant title="three tasks selected">
-      <ThemePair height="620px"><BulkPane :count="3" :dates="dates" :tags="tags" :today="today" :properties="properties" :all-done="false" style="height: 100%" /></ThemePair>
+      <ThemePair height="620px"><BulkPane :count="3" :ids="['a', 'b', 'c']" :dates="dates" :tags="tags" :today="today" :properties="properties" :all-done="false" style="height: 100%" /></ThemePair>
     </Variant>
   </Story>
 </template>

@@ -34,9 +34,9 @@ const props = defineProps<{ task: DetailTask; breadcrumb: string[]; properties: 
 const emit = defineEmits<{
   /** ADR 055: with the id of the task it was typed for, so it is saved there whatever is selected by then. */
   update: [id: string, field: 'title' | 'notes', value: string];
-  'set-property': [key: string, value: unknown];
+  'set-property': [id: string, key: string, value: unknown];
   /** Sets the task's own yes/no value; null inherits again. */
-  'set-flag': [field: FlagField, value: boolean | null];
+  'set-flag': [id: string, field: FlagField, value: boolean | null];
   'edit-fields': [];
   /** [UI-66] A tag was clicked: show its tasks. */
   tag: [tag: string];
@@ -117,7 +117,7 @@ watch(() => props.task.notes, (n) => {
           class="flag"
           :aria-label="paneText(f).title"
           :value="task.flags[f].own === null ? 'inherit' : task.flags[f].own ? 'yes' : 'no'"
-          @change="emit('set-flag', f, ({ inherit: null, yes: true, no: false } as const)[($event.target as HTMLSelectElement).value as 'inherit' | 'yes' | 'no'])"
+          @change="emit('set-flag', task.id, f, ({ inherit: null, yes: true, no: false } as const)[($event.target as HTMLSelectElement).value as 'inherit' | 'yes' | 'no'])"
         >
           <option value="yes">Yes</option>
           <option value="no">No</option>
@@ -145,7 +145,7 @@ watch(() => props.task.notes, (n) => {
     </div>
     <div class="fields">
       <FieldRow v-for="p in properties" :key="p.key" :label="p.name">
-        <PropertyEditor :field="p" @set="(v) => emit('set-property', p.key, v)" />
+        <PropertyEditor :field="p" :subject="[task.id]" @set="(v, [id]) => emit('set-property', id!, p.key, v)" />
       </FieldRow>
     </div>
 

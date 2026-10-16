@@ -17,6 +17,20 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-16: R-79 step 1, a property typed in the pane saved to the next task
+
+- **Issue:** with the queue busy, a key that moved the detail pane to another task while a property field had focus left the typed text in the next task's field, and the blur saved it there: `PropertyEditor` held a boolean `typing` with no task, and `App.vue` pinned the title's and notes' edits (`store.on([id])`) but not the property's or the flag's, against ADR 055 rule 3. The title and notes had the right shape since ADR 055; the property field, a separate component, was never brought along.
+  - **Class:** a rule applied to the fields its ADR's author had in view, not to every field of the same pane (the class R-79 names: five hand-made drafts).
+  - **Guidance change:** fixed in the field and the three emits; R-79 steps 2–3 make one `useDraft` so the shape can't be left out again. Searched the class at once across apps/, packages/ and the stories: every other `set-…` emit the panes have is now pinned in `App.vue`; the Settings drafts (`PropertySettings`, `SettingsScreen`, `TagSettings`) edit settings by the selected item's id already and are R-79 step 3's.
+- **Commit:** this unit's commit.
+
+## 2026-10-16: a reviewer started before its commit existed
+
+- **Issue:** I sent R-93's `git commit` and the reviewer's start in one message; the commit's `commit-msg` hook refused it (code changed without a spec or ADR change and no `no-spec-change:` line), so the reviewer started on a range with nothing new. I stopped it before it wrote a result and started a fresh one after the commit landed (`e5eefff`).
+  - **Class:** two dependent steps sent in parallel; `docs/reviews/commit-review.md` step 2 already says to start the reviewer only after `git log` shows the commit.
+  - **Guidance change:** none to the rules: the step is written. The habit: a commit and its reviewer are never in the same message; and a fix that makes code do what the spec already says carries its `no-spec-change:` line from the first try.
+- **Commit:** the next docs commit.
+
 ## 2026-10-16: R-93, a raw status compared in code
 
 - **Issue:** `updateTaskTx` compared `liveTask`'s raw `status` with `'open'`, so completing a task whose stored status was `NULL` or a newer version's value wrote `done` with no `completed_at` (§4 rule 6), in the window before `maintenance()` repairs it. ADR 113 had given the raw row a reader (`statusOf`), but its guard, the signature `status-read`, matches only SQL. My new test then failed after the fix too: it pinned `completed_at` to the second, and the test clock advances a second per `now()`.

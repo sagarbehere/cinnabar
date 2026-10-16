@@ -20,21 +20,36 @@ export interface PropertyField {
 
 const props = defineProps<{
   field: PropertyField;
+  /** The task, or tasks, the value is shown for: every `set` names the ones it was typed for (ADR 055). */
+  subject: readonly string[];
   /** [UI-51] Several tasks with different values: say "Mixed" instead of "Add …". */
   mixed?: boolean | undefined;
 }>();
-const emit = defineEmits<{ set: [value: unknown] }>();
+const emit = defineEmits<{ set: [value: unknown, subject: readonly string[]] }>();
 
+const shown = () => formatValue(props.field, props.field.value, 'edit') ?? '';
 const draft = ref('');
-/** [UI-53] While typing, a refresh or synced edit doesn't overwrite the text. */
-const typing = ref(false);
+/**
+ * [UI-53] While typing, a refresh or synced edit doesn't overwrite the text. ADR 055: the tasks it is
+ * typed for, with the text when typing began, so it is saved to them whatever the pane shows by then.
+ */
+const typing = ref<{ subject: readonly string[]; was: string } | null>(null);
 watch(
   () => props.field.value,
-  (v) => {
-    if (typing.value) return;
-    draft.value = formatValue(props.field, v, 'edit') ?? '';
+  () => {
+    if (!typing.value) draft.value = shown();
   },
   { immediate: true },
+);
+// The pane moved to other tasks while the field was typed in: the text goes to the ones it was typed for.
+watch(
+  () => props.subject.join(' '),
+  () => {
+    if (!typing.value) return;
+    commit();
+    draft.value = shown();
+    typing.value = { subject: props.subject, was: draft.value };
+  },
 );
 
 /** [PROP-20] Typed text that isn't a duration: kept, with a note, and nothing is saved. */
@@ -44,10 +59,15 @@ watch(draft, () => (invalid.value = false));
 
 /** [PROP-20] The one reader for every type: empty clears; text that isn't a value of the type is kept, with a note. */
 function commit() {
+  const t = typing.value;
+  if (!t || draft.value === t.was) return;
   const text = draft.value.trim();
   const v = text === '' ? null : parseValue(props.field, draft.value);
   if (v === undefined) invalid.value = true;
-  else emit('set', v);
+  else {
+    emit('set', v, t.subject);
+    t.was = draft.value;
+  }
 }
 // [UI-61] A select, multi-select or date opens its picker; the property `P` sets has its own command and key.
 const box = ref<HTMLInputElement>();
@@ -66,7 +86,7 @@ const isPriority = computed(() => props.field.setWithP === true);
     <span v-else class="placeholder">Add {{ field.name.toLowerCase() }}</span>
   </CommandButton>
   <label v-else-if="field.type === 'boolean'" class="bool">
-    <input type="checkbox" :aria-label="field.name" :checked="field.value === true" :indeterminate="mixed" @change="emit('set', ($event.target as HTMLInputElement).checked)" />
+    <input type="checkbox" :aria-label="field.name" :checked="field.value === true" :indeterminate="mixed" @change="emit('set', ($event.target as HTMLInputElement).checked, subject)" />
   </label>
   <input
     v-else
@@ -77,8 +97,8 @@ const isPriority = computed(() => props.field.setWithP === true);
     :aria-describedby="invalid ? noteId : undefined"
     :aria-label="field.name"
     :placeholder="mixed ? 'Mixed' : `Add ${field.name.toLowerCase()}`"
-    @focus="typing = true"
-    @blur="(typing = false), commit()"
+    @focus="typing = { subject, was: draft }"
+    @blur="commit(), (typing = null)"
   />
   <span v-if="invalid" :id="noteId" class="invalid" role="status">{{ field.type === 'duration' ? 'Not a duration: 15m, 1h 30m…' : 'Not a number' }}</span>
 </template>

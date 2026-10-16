@@ -372,7 +372,8 @@ async function rename(id: string, edit: RowEdit) {
         :today="store.state.today"
         :properties="store.bulk.value.properties"
         :all-done="store.bulk.value.allDone"
-        @set-property="(key, value) => store!.run('task.setProperty', { key, value })"
+        :ids="store.bulk.value.ids"
+        @set-property="(ids, key, value) => store!.run('task.setProperty', { key, value }, store!.on(ids))"
       />
       <DetailPane
         v-else-if="store.state.detailOpen && store.detail.value"
@@ -381,8 +382,8 @@ async function rename(id: string, edit: RowEdit) {
         :properties="store.detail.value.properties"
         :today="store.state.today"
         @update="(id, field, value) => store!.run(field === 'title' ? 'task.rename' : 'task.setNotes', field === 'title' ? { title: value } : { notes: value }, store!.on([id]))"
-        @set-property="(key, value) => store!.run('task.setProperty', { key, value })"
-        @set-flag="(f, v) => store!.run('task.setFlag', { field: f, value: v })"
+        @set-property="(id, key, value) => store!.run('task.setProperty', { key, value }, store!.on([id]))"
+        @set-flag="(id, f, v) => store!.run('task.setFlag', { field: f, value: v }, store!.on([id]))"
         @edit-fields="store.openSettings('properties')"
         @tag="(t) => store!.run('tag.show', { tag: t })"
       />

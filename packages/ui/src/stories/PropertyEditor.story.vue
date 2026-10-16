@@ -14,7 +14,7 @@ const fields = [
 <template>
   <Story title="PropertyEditor" group="detail">
     <Variant v-for="f in fields" :key="f.key" :title="`${f.type}: ${f.name}`">
-      <ThemePair width="240px"><PropertyEditor :field="f" /></ThemePair>
+      <ThemePair width="240px"><PropertyEditor :field="f" :subject="['task']" /></ThemePair>
     </Variant>
   </Story>
 </template>

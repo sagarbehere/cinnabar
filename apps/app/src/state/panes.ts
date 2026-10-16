@@ -34,6 +34,7 @@ function bulkPane(d: PaneDeps) {
     const tags = same((r) => r.tags ?? []); // in order already (`tasks_v`, ORDER BY tag)
     return {
       count: state.selection.length,
+      ids: [...state.selection],
       allDone: rows.length > 0 && rows.every((r) => r.status === 'done'),
       dates: DATE_FIELDS.map(date),
       tags: { mixed: tags.mixed, text: (tags.value as string[] | null)?.length ? (tags.value as string[]).map((t) => `#${t}`).join(' ') : null },
