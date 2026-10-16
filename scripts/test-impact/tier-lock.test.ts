@@ -166,12 +166,18 @@ describe('npm scripts that start a test or check tool wait for a full run (ADR 0
     'review:record': 'stores a review result',
   };
   it('each waits first, waits inside, or is exempt with a reason; none is both', () => {
-    const tool = /^(?:vitest|playwright|eslint|stylelint|depcruise|tsc|tsx scripts\/)/;
+    // A tool anywhere in the command, after `&&`, `;` or `cd x &&` too (review F2 of ffdc801).
+    const tool = /(?:^|&&|;|\|\|)\s*(?:npx\s+)?(?:vitest|playwright|eslint|stylelint|depcruise|tsc|tsx scripts\/(?!wait-for-full-run))/;
     for (const [name, command] of Object.entries(scripts)) {
       if (!tool.test(command)) continue;
       const waits = command.startsWith(`tsx scripts/wait-for-full-run.ts ${name} && `) || WAITS_INSIDE.has(name);
       expect(waits !== name in EXEMPT, `${name}: ${command}`).toBe(true);
     }
     for (const name of Object.keys(EXEMPT)) expect(scripts[name], name).toBeDefined();
+    // Those trusted to wait inside do: their entry file calls waitForFullRun (review F2 of ffdc801).
+    for (const name of WAITS_INSIDE) {
+      const entry = /tsx (scripts\/\S+\.ts)/.exec(scripts[name] ?? '')?.[1];
+      expect(entry && readFileSync(new URL(`../../${entry}`, import.meta.url), 'utf8'), name).toMatch(/await waitForFullRun\(/);
+    }
   });
 });
