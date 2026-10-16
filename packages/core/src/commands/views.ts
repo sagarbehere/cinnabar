@@ -1,5 +1,5 @@
 // The views' commands ([VIEW-05], [VIEW-16], [VIEW-02], [UI-57], [UI-58]): editing, saving, deleting, resetting and pinning a view.
-import type { View, ViewInput } from '../views';
+import type { View, ViewInput, ViewPatch } from '../views';
 import { createView, deleteView, resetView, restoreBuiltinViews, setViewPinned, updateView } from '../operations/views';
 import { onlyWhen, ui, uiCommand, type Add } from './kit';
 import { undoable } from './undoable';
@@ -7,17 +7,20 @@ import { undoable } from './undoable';
 export function addViewCommands(add: Add): void {
   add(onlyWhen((ctx) => ctx.view !== undefined, uiCommand('view.edit', 'Edit view…', undefined, (ctx) => ui(ctx).openViewEditor(ctx.view?.id ?? null))));
   add(uiCommand('view.new', 'New view…', undefined, (ctx) => ui(ctx).openViewEditor(null)));
-  add<{ id?: string; view: ViewInput }>({
+  // ADR 126: with an id, `view` is what the editor changed (a patch); without, the whole new view.
+  add<{ id: string; view: ViewPatch } | { id?: undefined; view: ViewInput }>({
     id: 'view.save',
     title: 'Save view',
     palette: false,
-    run: async (ctx, { id, view }) => {
+    run: async (ctx, args) => {
       const schema = await ctx.schema();
+      if (args.id !== undefined) {
+        const { id, view } = args;
+        return undoable(ctx, 'Edit view', (tx) => updateView(tx, ctx.core, schema, { id, view }));
+      }
+      const { view } = args;
       let created = '';
-      await undoable(ctx, id ? 'Edit view' : 'New view', async (tx) => {
-        if (id) await updateView(tx, ctx.core, schema, { id, view });
-        else created = await createView(tx, ctx.core, schema, { ...view, pinned: true }); // the app pins what it creates (N3)
-      });
+      await undoable(ctx, 'New view', async (tx) => void (created = await createView(tx, ctx.core, schema, { ...view, pinned: true }))); // the app pins what it creates (N3)
       if (created) ctx.notify({ type: 'created', id: created });
     },
   });

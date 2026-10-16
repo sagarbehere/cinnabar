@@ -234,7 +234,7 @@ export async function editTaskInRow(tx: Tx, ctx: CoreContext, schema: Schema, in
   if (!task) throw new CoreError('That task doesn’t exist.');
   const own = ownValues(task, schema);
   const next = previewRowEdit({ own, inherited: inheritedLists(task, schema) }, input, schema.properties).values;
-  const patch: TaskPatch = { title: input.title };
+  const patch: TaskPatch = input.title !== undefined ? { title: input.title } : {}; // ADR 126: only a title the person changed
   for (const f of DATE_FIELDS) if (!same(own[f], next[f])) patch[f] = next[f] ?? null;
   await updateTaskTx(tx, ctx, id, patch);
   for (const f of FLAG_FIELDS) if (own[f] !== next[f]) await setFlagTx(tx, ctx, id, f, next[f] ?? null);

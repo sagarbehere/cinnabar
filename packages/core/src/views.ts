@@ -12,7 +12,7 @@ import { decodeJson, decodeTaskRow, withTasksView, type Schema } from './query';
 import {
   addTagTx, createTaskTx, moveTaskTx, removeTagTx, setFlagTx, setPropertyTx, setTagsTx, updateTaskTx, type NewTask, type TaskField,
 } from './tasks';
-import { groupingProblems, type GroupBy, type StoredGroupBy } from './grouping';
+import { groupingOf, groupingProblems, type GroupBy, type StoredGroupBy } from './grouping';
 import { appendKey, seedKeys } from './ordering';
 import type { Tx } from './tx';
 import { chipsModeOf, type ChipsMode } from './view-chips';
@@ -106,6 +106,15 @@ export const NEW_VIEW = {
   layout_opts: {} as Record<string, unknown>, pinned: true,
 } as const;
 
+/** [ADR 126] What an edit of a view sends: only the fields it changed. */
+export type ViewPatch = Partial<ViewInput>;
+
+/** A stored view as the input that would store it again: what an edit's patch is laid over (ADR 126). */
+export const viewInputOf = (v: View): ViewInput => ({
+  name: v.name, filter: v.filter, icon: v.icon, sort: v.sort, group_by: groupingOf(v), hierarchy_mode: v.hierarchy_mode, chips: v.chips, chip_props: [...v.chip_props],
+  drop_rules: v.drop_rules as DropRule[], layout: v.layout, layout_opts: v.layout_opts, sidebar_group_id: v.sidebar_group_id, pinned: v.pinned,
+});
+
 /** The seed values for filter, display settings and drop rules ([VIEW-03]). */
 export function seedSettings(seed: Seed): Row {
   return {
@@ -151,11 +160,11 @@ function decodeView(r: Row): View {
     layout: (r.layout as Layout | null) ?? NEW_VIEW.layout, // a column a write always sets: missing only in a row older than it
     layout_opts: decodeJson<Record<string, unknown>>(r.layout_opts, NEW_VIEW.layout_opts),
     sort: decodeJson<ViewSort>(r.sort, NEW_VIEW.sort),
-    group_by: decodeJson<StoredGroupBy>(r.group_by, null),
+    group_by: decodeJson<StoredGroupBy>(r.group_by, NEW_VIEW.group_by),
     hierarchy_mode: r.hierarchy_mode === 'flat' ? 'flat' : NEW_VIEW.hierarchy_mode,
     chips: chipsModeOf(r.chips),
-    chip_props: decodeJson<string[]>(r.chip_props, []),
-    drop_rules: decodeJson<DropRule[]>(r.drop_rules, []),
+    chip_props: decodeJson<string[]>(r.chip_props, [...NEW_VIEW.chip_props]),
+    drop_rules: decodeJson<DropRule[]>(r.drop_rules, [...NEW_VIEW.drop_rules]),
     pinned: r.pinned === 1,
     sidebar_group_id: (r.sidebar_group_id as string | null) ?? null,
     order_key: r.order_key as string,

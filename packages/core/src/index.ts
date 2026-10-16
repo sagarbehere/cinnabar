@@ -84,6 +84,7 @@ export {
   NEW_VIEW,
   type View,
   type ViewInput,
+  type ViewPatch,
   viewNeedsRepair,
   viewProblems,
   type ViewSort,

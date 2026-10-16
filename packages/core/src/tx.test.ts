@@ -132,3 +132,15 @@ describe('a row brought back loses its undone mark (ADR 089)', () => {
     expect(await marks(t, 'task_tag', { task_id: task })).toEqual([[1, 1]]);
   });
 });
+
+describe('JSON columns compared by value (ADR 126)', () => {
+  it('[DATA-09] a stored filter in another key order, "updated" to the same filter, writes nothing; a text column compares as text', async () => {
+    const t = createTestCore();
+    const id = 'v-json';
+    await writtenElsewhere(t, 'view', id, { name: '{"b":1,"a":2}', filter: '{"value":"x","op":"contains","field":"title"}', isDeleted: 0 }); // as another writer could leave it
+    const tx = new Tx(t.ctx);
+    await tx.update('view', id, { filter: JSON.stringify({ field: 'title', op: 'contains', value: 'x' }), name: '{"a":2,"b":1}' });
+    const forward = (await tx.commit()).forward.map((op) => op.values);
+    expect(forward).toEqual([{ name: '{"a":2,"b":1}' }]); // the filter is the same value; a name is text, so it changed
+  });
+});

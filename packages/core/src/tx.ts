@@ -25,8 +25,28 @@ export const COLUMN_GROUPS: readonly (readonly string[])[] = [['isDeleted', 'del
 /** Bookkeeping: who wrote last. Written only along with a change ([DATA-09]), never compared. */
 export const BOOKKEEPING = 'updated_by';
 
-/** Two stored values that are the same, a missing value being null (compared as stored). */
-export const sameValue = (a: SqlValue | undefined, b: SqlValue | undefined): boolean => (a ?? null) === (b ?? null);
+/** JSON text in one form: object keys sorted, so two texts of the same value compare equal; null when it doesn't parse. */
+function canonicalJson(text: string): string | null {
+  const sorted = (v: unknown): unknown =>
+    Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b)).map(([k, x]) => [k, sorted(x)])) : v;
+  try {
+    return JSON.stringify(sorted(JSON.parse(text)));
+  } catch {
+    return null; // not JSON (another version's text, a damaged row): compared as text
+  }
+}
+
+/**
+ * Two stored values of one column that are the same, a missing value being null: as stored, except a
+ * JSON column, whose values are the same when they parse the same, whatever their key order or spacing
+ * (ADR 126: no caller compares JSON itself).
+ */
+export function sameValue(at: { storage: Pick<CoreContext['storage'], 'isJson'>; table: TableName; column: string }, a: SqlValue | undefined, b: SqlValue | undefined): boolean {
+  if ((a ?? null) === (b ?? null)) return true;
+  if (typeof a !== 'string' || typeof b !== 'string' || !at.storage.isJson(at.table, at.column)) return false;
+  const [x, y] = [canonicalJson(a), canonicalJson(b)];
+  return x !== null && x === y;
+}
 
 /** What one user action did. Replaying `forward` is idempotent (inserts are upserts). */
 export interface ChangeSet {
@@ -108,10 +128,10 @@ export class Tx {
     const now: Row = { ...original.values, ...this.pending.get(table)?.get(id) };
     const values: Row = { ...given, ...revivalOf(now, given) }; // [EXP-05] a row brought back loses its undone mark (ADR 089)
     const out: Row = {};
-    for (const [c, v] of Object.entries(values)) if (c !== BOOKKEEPING && !sameValue(now[c], v)) out[c] = v;
+    for (const [c, v] of Object.entries(values)) if (c !== BOOKKEEPING && !sameValue({ storage: this.ctx.storage, table, column: c }, now[c], v)) out[c] = v;
     for (const g of COLUMN_GROUPS) if (g.some((c) => c in out)) for (const c of g) if (c in values) out[c] = values[c] as SqlValue;
     const signOnly = Object.keys(values).every((c) => c === BOOKKEEPING);
-    if (BOOKKEEPING in values && (Object.keys(out).length || (signOnly && !sameValue(now[BOOKKEEPING], values[BOOKKEEPING])))) out[BOOKKEEPING] = values[BOOKKEEPING] as SqlValue;
+    if (BOOKKEEPING in values && (Object.keys(out).length || (signOnly && !sameValue({ storage: this.ctx.storage, table, column: BOOKKEEPING }, now[BOOKKEEPING], values[BOOKKEEPING])))) out[BOOKKEEPING] = values[BOOKKEEPING] as SqlValue;
     return out;
   }
 

@@ -85,7 +85,7 @@
 | [081](081-order-keys-under-sync.md) | Order keys under sync: no twins, twins re-keyed, several tasks move as one block in order (R-49, OQ-20) | accepted |
 | [082](082-lifecycle-columns-move-together.md) | A task's lifecycle columns move together; one precedence for readers (R-48) | accepted |
 | [083](083-built-ins-seeded-when-an-account-is-created.md) | Built-in views are seeded when an account is created; only listed ones retire (R-45) | accepted |
-| [084](084-synced-values-two-devices-edit.md) | Synced values two devices edit: changed columns only; adding an option adds to what is shown; rows per value (written, not built) (R-50) | accepted (decisions 5–6 to build) |
+| [084](084-synced-values-two-devices-edit.md) | Synced values two devices edit: changed columns only; adding an option adds to what is shown; rows per value (written, not built) (R-50) | accepted (decisions 5–6 to build); amended by 126 |
 | [085](085-checks-started-by-hand-wait-for-the-full-run.md) | Checks started by hand wait for the full run; a test name's straight apostrophe is named before the type checker | accepted |
 | [086](086-a-cycle-repairs-to-the-top-level.md) | A parent cycle is repaired by moving the lowest-id task to the top level, with a toast (R-47) | accepted |
 | [087](087-invariants-under-sync.md) | Invariants under sync: deterministic repairs, signed `repair` (R-51, R-54, N2) | accepted |
@@ -100,7 +100,7 @@
 | [096](096-failing-query-contract.md) | The adapter contract covers a failing query; Evolu's case runs apart until #734 is fixed | accepted |
 | [097](097-tests-type-checked-and-linted.md) | Every test file is type-checked, and no test leaves a promise floating | accepted; amended by 122 |
 | [098](098-a-view-that-needs-repair-shows-its-problem.md) | A view that needs repair shows its problem, and opens in the editor to be fixed | accepted |
-| [099](099-the-view-editor-owns-its-draft.md) | The view editor's draft lives in one state module (R-11 d) | accepted |
+| [099](099-the-view-editor-owns-its-draft.md) | The view editor's draft lives in one state module (R-11 d) | accepted; amended by 126 |
 | [100](100-a-view-shows-default-or-chosen-chips.md) | A view shows the default chips or its own (R-11 e) | accepted |
 | [101](101-one-command-per-control.md) | One command per control; commands for the theme and for closing the pane (R-19) | accepted |
 | [102](102-keyboard-scopes.md) | Keyboard scopes: one dispatcher, a stack of scopes, every key in the registry's notation (R-25) | accepted |
@@ -127,6 +127,7 @@
 | [123](123-test-helpers-duplicates-and-evolu-failures.md) | Test helpers, duplicates and failures only Evolu finds | accepted (1–3); 4 proposed |
 | [124](124-readers-tolerate-what-they-cant-use.md) | Readers tolerate what they can't use: settings, sorts, order keys, option colours | accepted; decision 1 built |
 | [125](125-property-commands-by-id.md) | Property commands are addressed by id | accepted; built |
+| [126](126-edits-send-what-changed.md) | Edits send what changed | accepted; built |
 
 ## Rules
 

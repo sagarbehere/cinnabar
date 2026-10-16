@@ -6,7 +6,13 @@ import { UnknownColumnError, type MutationOp, type StorageColumns, type TableNam
 export type ColumnType = 'text' | 'integer' | 'real' | 'json' | 'boolean';
 
 /** What both adapters declare as their own columns (Evolu's names, which the stand-in copies; ADR 057). */
-export const STORAGE_COLUMNS: StorageColumns = { localOnly: ['ownerId'], managed: ['createdAt', 'updatedAt', 'ownerId'], created: 'createdAt', changed: 'updatedAt' };
+const STORAGE_COLUMNS: StorageColumns = { localOnly: ['ownerId'], managed: ['createdAt', 'updatedAt', 'ownerId'], created: 'createdAt', changed: 'updatedAt' };
+
+/** Whether a column holds JSON text, so a caller compares its values parsed, never as text (ADR 126). */
+const isJsonColumn = (table: TableName, column: string): boolean => (SCHEMA[table] as Record<string, ColumnType | undefined>)[column] === 'json';
+
+/** What both adapters tell core about their storage, from this schema: their own columns (ADR 057), and the JSON ones (ADR 126). */
+export const STORAGE_FACTS = { columns: STORAGE_COLUMNS, isJson: isJsonColumn };
 
 export const SCHEMA: Readonly<Record<TableName, Readonly<Record<string, ColumnType>>>> = {
   task: {

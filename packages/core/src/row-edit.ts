@@ -9,7 +9,8 @@ import { knownOptions } from './values';
 
 /** [CMD-44] What the row editor saves: the title, the typed fields, and the fields whose tints were removed. */
 export interface RowEdit {
-  title: string;
+  /** The new title, only when the person changed it: left out, the stored title stays (ADR 126). */
+  title?: string | undefined;
   values?: QuickValues | undefined;
   clear?: {
     /** Tags removed. */

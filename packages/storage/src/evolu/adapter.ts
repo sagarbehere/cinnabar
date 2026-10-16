@@ -5,7 +5,7 @@ import { kyselySql } from '@evolu/common';
 import type { Evolu as EvoluInstance } from '@evolu/common/local-first';
 import type { MutationOp, MutationResult, Row, SqlQuery, StorageAdapter } from '../adapter';
 import type { LocalState } from '../local-state';
-import { checkMutation, STORAGE_COLUMNS } from '../schema';
+import { checkMutation, STORAGE_FACTS } from '../schema';
 import { EVOLU_SCHEMA, type EvoluSchema } from './schema';
 import { splitAtPlaceholders } from './sql-parts';
 
@@ -47,7 +47,7 @@ export function createEvoluStorage(evolu: EvoluInstance<EvoluSchema>): EvoluStor
     createId: () => Evolu.createId({ randomBytes }),
     idFromString: (key) => Evolu.createIdFromString(key),
     query,
-    columns: STORAGE_COLUMNS,
+    ...STORAGE_FACTS,
     onChange: (listener) => {
       // [SYNC-03] ADR 057: every change Evolu applies, made here or received, adds a row to its
       // history, which it never deletes from, so the largest rowid only grows, whatever the change's

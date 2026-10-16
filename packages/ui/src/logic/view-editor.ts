@@ -2,7 +2,7 @@
 // text and the rule rows, made once per opening. The component binds to it and the store reads it,
 // so nothing keeps a copy: whether there are changes ([UI-67]) and the draft as it would be saved
 // are worked out here.
-import { groupingOf, NEW_VIEW, ruleActions, ruleFields, type ChipsMode, type DropAction, type DropRule, type GroupBy, type View, type ViewInput, type ViewSort } from '@cinnabar/core';
+import { groupingOf, NEW_VIEW, ruleActions, ruleFields, type ChipsMode, type DropAction, type DropRule, type GroupBy, type View, type ViewInput, type ViewPatch, type ViewSort } from '@cinnabar/core';
 import { formatFilter, parseFilter, type Filter, type Op, type SchemaContext } from '@cinnabar/filter';
 import { computed, reactive } from 'vue';
 import { fromBuilder, newCondition, toBuilder, type BuilderCondition, type BuilderGroup, type BuilderModel } from './builder';
@@ -44,6 +44,17 @@ export const toViewInput = (draft: ViewDraft, base: View | undefined): ViewInput
   name: draft.name, filter: draft.filter, sort: draft.sort, group_by: draft.group_by, hierarchy_mode: draft.hierarchy_mode, chips: draft.chips, chip_props: draft.chip_props,
   drop_rules: draft.drop_rules, layout: NEW_VIEW.layout, layout_opts: base?.layout_opts ?? NEW_VIEW.layout_opts, pinned: draft.pinned,
 });
+
+/**
+ * [UI-21] [UI-67] What Save of an existing view sends: the fields the draft changed since the editor
+ * opened, and only those (ADR 126), so another device's change to another field survives the save; on
+ * the same field, the later save wins. Compared by value.
+ */
+export function changedFields(opened: ViewDraft, draft: ViewDraft): ViewPatch {
+  const out: Record<string, unknown> = {};
+  for (const key of Object.keys(draft) as (keyof ViewDraft)[]) if (JSON.stringify(draft[key]) !== JSON.stringify(opened[key])) out[key] = draft[key];
+  return out as ViewPatch;
+}
 
 /** [DROP-08] [UI-21] The draft as the view Save would store, for the rule checks and the preview (R-68). */
 export const draftAsView = (draft: ViewDraft, base: View | undefined): View => ({
@@ -223,6 +234,8 @@ export function createViewEditor(initial: ViewDraft, ctx: Ctx, tab: EditorTab = 
     state: s,
     /** [UI-67] The view's name as it opened, for "Discard your changes to …?". */
     openedName: initial.name,
+    /** The draft as it opened: Save of an existing view sends only what differs from it (`changedFields`, ADR 126). */
+    opened: copy(initial),
     /** [UI-67] Changed since it opened, including text, a Builder row or a rule that doesn't read yet. */
     hasChanges: computed(() => JSON.stringify(current.value) !== openedJson || s.text !== openedText || s.builderError !== null || ruleError.value !== undefined),
     filterError,

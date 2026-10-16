@@ -5,7 +5,7 @@ import {
   type CoreContext, type Schema, type View,
 } from '@cinnabar/core';
 import { isIsoDate, type TaskRow } from '@cinnabar/filter';
-import { changeRow, createViewEditor, draftAsView, draftOf, toViewInput, formatPaneDate, PREVIEW_DEBOUNCE_MS, previewItems, rowChips, type EditorTab, type RuleCheck, type RuleRow, type ViewDraft } from '@cinnabar/ui/logic';
+import { changedFields, changeRow, createViewEditor, draftAsView, draftOf, toViewInput, formatPaneDate, PREVIEW_DEBOUNCE_MS, previewItems, rowChips, type EditorTab, type RuleCheck, type RuleRow, type ViewDraft } from '@cinnabar/ui/logic';
 import { computed, markRaw, watch, type ShallowRef } from 'vue';
 import type { CommandJob, Runner } from '../runner';
 import { listFirst, type LeaveTo } from '../screen-keys';
@@ -154,8 +154,9 @@ export function createEditor(d: EditorDeps) {
     const ed = state.editor;
     const draft = ed?.session.validDraft.value;
     if (!ed || !draft) return;
-    const view = toViewInput(draft, state.views.find((v) => v.id === ed.viewId));
-    await d.runThen('view.save', ed.viewId ? { id: ed.viewId, view } : { view }, {
+    // ADR 126: an existing view gets only what this editor changed; a new one, everything.
+    const args = ed.viewId ? { id: ed.viewId, view: changedFields(ed.session.opened, draft) } : { view: toViewInput(draft, undefined) };
+    await d.runThen('view.save', args, {
       field: (problem) => (ed.error = problem),
       after: async () => {
         if (ed.returnTo === 'settings') state.settings.selectedViewId = ed.viewId ?? state.viewId; // a new view is the open one now

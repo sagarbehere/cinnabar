@@ -1,6 +1,6 @@
 # 099. The view editor's draft lives in one state module (R-11 d)
 
-- Status: **accepted (by owner, 2026-10-13, in conversation)**: option D of the three-plus-one discussed (the draft in a state module the component binds to), chosen over A (the store asking a mounted component), B (a request the editor answers, which breaks ADR 053's order) and C (keeping the copies with a reason).
+- Status: **accepted (by owner, 2026-10-13, in conversation)**: option D of the three-plus-one discussed (the draft in a state module the component binds to), chosen over A (the store asking a mounted component), B (a request the editor answers, which breaks ADR 053's order) and C (keeping the copies with a reason).; amended by ADR 126 (Save of an existing view sends only what changed, `changedFields`)
 - Date: 2026-10-13
 - Refined while building (2026-10-13, R-11 d; nothing the owner decided changed): "What makes each rule true" now says the watch is keyed by the session and the draft's content, and names the end-to-end test.
 - Amends: nothing visible; how [UI-20], [UI-41]'s editor and [UI-67] are wired.

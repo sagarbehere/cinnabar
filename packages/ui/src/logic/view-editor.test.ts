@@ -4,7 +4,7 @@ import { dayStartIn } from '@cinnabar/core';
 import { formatFilter, type CompileContext } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import type { BuilderCondition } from './builder';
-import { createViewEditor, draftAsView, draftOf, previewItems, toViewInput, type ViewDraft } from './view-editor';
+import { changedFields, createViewEditor, draftAsView, draftOf, previewItems, toViewInput, type ViewDraft } from './view-editor';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
 const ctx: CompileContext = {
@@ -177,5 +177,19 @@ describe('the draft and what Save stores (R-68)', () => {
     const { name, ...rest } = toViewInput(draftOf(undefined), undefined);
     expect(name).toBe('');
     expect(rest).toEqual({ ...NEW_VIEW });
+  });
+});
+
+describe('what Save of an existing view sends (ADR 126)', () => {
+  const opened: ViewDraft = { ...draftOf(undefined), name: 'Deep work', filter: { field: 'title', op: 'contains', value: 'x' } };
+  it('[UI-21] only the settings changed since the editor opened, compared by value', () => {
+    expect(changedFields(opened, { ...opened })).toEqual({});
+    expect(changedFields(opened, { ...opened, filter: { field: 'title', op: 'contains', value: 'y' } })).toEqual({ filter: { field: 'title', op: 'contains', value: 'y' } });
+    expect(changedFields(opened, { ...opened, name: 'Focus', chip_props: ['priority'] })).toEqual({ name: 'Focus', chip_props: ['priority'] });
+    expect(changedFields(opened, { ...opened, filter: { field: 'title', op: 'contains', value: 'x' } })).toEqual({}); // a new object, the same value
+  });
+  it('[UI-21] the session keeps the draft it opened with', () => {
+    const session = createViewEditor(opened, () => ctx);
+    expect(session.opened).toEqual(opened);
   });
 });

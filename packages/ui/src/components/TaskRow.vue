@@ -81,7 +81,7 @@ function edit(): RowEdit | null | 'no title' {
   const typed = q.spans.some((x) => x.counts);
   if (title === saved.value && !typed && !clear) return null;
   return {
-    title,
+    ...(title !== saved.value ? { title } : {}), // ADR 126: the title only when it changed, as the detail pane saves it
     ...(typed ? { values: q.values } : {}),
     ...(clear ? { clear } : {}),
   };

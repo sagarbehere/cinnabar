@@ -1,6 +1,6 @@
 # 084. Synced values that two devices edit: changed columns only, a row per independent value (R-50, Q27, Q28)
 
-- Status: accepted (by owner: decisions 1–4 on 2026-10-01 in conversation, Q27 and Q28 of `docs/reviews/2026-10-01-decisions.md`; their mechanism, and decisions 5 and 6 as written, on 2026-10-12 in conversation, after reading the overnight summary). Decisions 1–5 built (5 on 2026-10-12); 6 to build; amended by ADR 090 (the old inherited-fields map is no longer read)
+- Status: accepted (by owner: decisions 1–4 on 2026-10-01 in conversation, Q27 and Q28 of `docs/reviews/2026-10-01-decisions.md`; their mechanism, and decisions 5 and 6 as written, on 2026-10-12 in conversation, after reading the overnight summary). Decisions 1–5 built (5 on 2026-10-12); 6 to build; amended by ADR 090 (the old inherited-fields map is no longer read); decision 2 amended by ADR 126 (the mechanism: an edit sends only the fields it changed)
 - Date: 2026-10-12
 - Amends: ADR 014 (G6: which concurrent edits may lose); [CMD-44] (a typed option adds to what the task shows), [DATA-31]
 

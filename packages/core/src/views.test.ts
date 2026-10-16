@@ -413,3 +413,18 @@ describe('a new view’s settings (R-68)', () => {
     expect(v).toMatchObject({ ...settings, name: 'Plain' });
   });
 });
+
+describe('an edit of a view writes what it names (ADR 126)', () => {
+  it('[DATA-09] [UI-21] a patch of the filter leaves a name another device changed', async () => {
+    const t = createTestCore();
+    const id = await runOp(t, createView, { name: 'Plain', filter: { all: [] }, pinned: true });
+    await writtenElsewhere(t, 'view', id, { name: 'Renamed elsewhere' });
+    await runOp(t, updateView, { id, view: { filter: { field: 'title', op: 'contains', value: 'x' } } });
+    expect(await getView(t.ctx, id)).toMatchObject({ name: 'Renamed elsewhere', filter: { field: 'title', op: 'contains', value: 'x' } });
+  });
+  it('[DATA-09] a patch is checked as the view will be stored', async () => {
+    const t = createTestCore();
+    const id = await runOp(t, createView, { name: 'Plain', filter: { all: [] }, pinned: true });
+    await expect(runOp(t, updateView, { id, view: { name: ' ' } })).rejects.toThrow(/needs a name/);
+  });
+});

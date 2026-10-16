@@ -73,6 +73,8 @@ export interface StorageAdapter {
   onChange(listener: () => void): () => void;
   /** The storage's own columns, so core never names them (ADR 057). */
   readonly columns: StorageColumns;
+  /** Whether a column holds JSON text: two values of it are the same when they parse the same (ADR 126). */
+  isJson(table: TableName, column: string): boolean;
   /** Applies all ops in one transaction: all persist or none do ([SYNC-02]). */
   mutate(ops: readonly MutationOp[]): Promise<MutationResult>;
 }

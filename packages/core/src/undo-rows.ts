@@ -57,9 +57,9 @@ async function storedNow(ctx: CoreContext, rows: readonly RowChange[]): Promise<
 }
 
 /** Whether `stored` still holds, in every compared column, what `expected` says (columns it doesn't name: as in `original`). */
-function unchanged(stored: Row | undefined, expected: Row, original: Row): boolean {
+function unchanged(ctx: CoreContext, r: RowChange, stored: Row | undefined, expected: Row): boolean {
   if (!stored) return false;
-  return comparedColumns(expected).every((c) => sameValue(stored[c], c in expected ? expected[c] : (original[c] ?? null)));
+  return comparedColumns(expected).every((c) => sameValue({ storage: ctx.storage, table: r.table, column: c }, stored[c], c in expected ? expected[c] : (r.original[c] ?? null)));
 }
 
 /**
@@ -111,7 +111,7 @@ function only(set: ChangeSet, rows: readonly RowChange[]): ChangeSet {
  */
 export async function revert(ctx: CoreContext, set: ChangeSet): Promise<UndoOutcome> {
   const now = await storedNow(ctx, set.rows);
-  const fits = (r: RowChange) => unchanged(now.get(keyOf(r)), r.after, r.original);
+  const fits = (r: RowChange) => unchanged(ctx, r, now.get(keyOf(r)), r.after);
   const removing = await createdTasksToRemove(ctx, set.rows.filter((r) => r.created && r.table === 'task' && fits(r)).map((r) => r.id));
   const at = ctx.clock.now();
   const applied: RowChange[] = [];
@@ -142,7 +142,7 @@ export async function reapply(ctx: CoreContext, undone: readonly UndoneRow[]): P
   const kept: RowChange[] = [];
   const ops: MutationOp[] = [];
   for (const { change: r, wrote } of undone) {
-    if (!unchanged(now.get(keyOf(r)), wrote, r.original)) {
+    if (!unchanged(ctx, r, now.get(keyOf(r)), wrote)) {
       kept.push(r);
       continue;
     }

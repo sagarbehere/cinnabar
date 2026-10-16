@@ -120,12 +120,13 @@ export function createDefaultRegistry(): CommandRegistry {
     title: 'Edit in the row',
     keys: [{ keys: 'Enter', when: notEditing }],
     when: (ctx) => ctx.selection.length === 1,
-    // [UI-69] Without arguments it opens the row editor; [CMD-44] with them it saves the title and fields.
+    // [UI-69] Without arguments it opens the row editor; [CMD-44] with them it saves the fields, and the title only when
+    // the person changed it (ADR 126: another device's rename survives a date change).
     run: async (ctx, args) => {
       if (args === undefined) return ui(ctx).startRename();
       const id = ctx.selection[0] as string;
-      if (!args.values && !args.clear) return update(ctx, 'Rename', { title: args.title });
-      await undoable(ctx, named('Edited', args.title), async (tx) => editTaskInRow(tx, ctx.core, await ctx.schema(), { ...args, id }));
+      if (!args.values && !args.clear) return args.title === undefined ? undefined : update(ctx, 'Rename', { title: args.title });
+      await undoable(ctx, named('Edited', args.title ?? (await ctx.schema()).taskState?.(id).title ?? ''), async (tx) => editTaskInRow(tx, ctx.core, await ctx.schema(), { ...args, id }));
     },
   });
 
