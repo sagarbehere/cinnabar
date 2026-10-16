@@ -661,7 +661,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★. With the seven f
 - **Tests:** a signature `fixture-date-literal` on test files (`'2026-09-27'`, `Date.UTC(2026, 8, 27`), allowed in `packages/filter/src/testing.ts`.
 
 #### R-104 `testCore()` promises both adapters, but four files that call it run on the stand-in only
-- **Status:** open
+- **Status:** done, 2026-10-16 (Q60): `ON_BOTH_ADAPTERS` is derived from every test file that calls `await testCore(` (`vitest.config.ts`); `both-adapters.test.ts` compares it with `git ls-files`, names the four, and keeps the `createTestCore(` check; ADR 049 decision 3 amended. `test:evolu` 21.4 s → 21.8 s; the four pass on Evolu.
 - **Severity:** minor.
 - **Evidence:** `testCore()` is "the core for tests that run on both adapters" (`packages/core/src/testing.ts:80-85`); which files run on Evolu is a hand list (`ON_BOTH_ADAPTERS`, `vitest.config.ts:7`). `packages/core/src/device.test.ts`, `ordering.test.ts`, `own-values.test.ts` and `row-edit.test.ts` call `await testCore(` but aren't listed. `ordering.test.ts` covers order keys under sync, where the adapters could differ. The guard checks one direction (`tests/integration/both-adapters.test.ts:8-14`).
 - **Canonical:** the list is derived: every test file that calls `testCore(` runs on both. One fact, no list to forget (Q60).

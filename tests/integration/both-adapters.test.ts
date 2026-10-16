@@ -1,15 +1,27 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ON_BOTH_ADAPTERS } from '../../vitest.config';
+import { gitLines } from '../../scripts/lib/git';
+import { CALLS_TEST_CORE, ON_BOTH_ADAPTERS } from '../../vitest.config';
 
-// ADR 049, decision 3: a file listed to run on both adapters must make its cores with testCore(), or
-// its Evolu run would test the stand-in twice and pass (review note, 2026-10-02).
+const read = (file: string) => readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8');
+
+// ADR 049, decision 3 (Q60): `testCore()` means "both adapters", so the Evolu run takes every file that calls it.
 describe('the files that run on both adapters', () => {
+  it('are every test file that calls testCore(), found here by git, not by the config’s globs', () => {
+    const tracked = gitLines(['ls-files', '*.test.ts']).filter((f) => CALLS_TEST_CORE.test(read(f))).sort();
+    expect(ON_BOTH_ADAPTERS).toEqual(tracked);
+    // The four the hand list missed (R-104), so an empty derivation can't pass.
+    for (const f of ['device', 'ordering', 'own-values', 'row-edit']) expect(ON_BOTH_ADAPTERS).toContain(`packages/core/src/${f}.test.ts`);
+  });
+
+  // Its Evolu run would test the stand-in twice and pass (review note, 2026-10-02).
   it('make every core with testCore(), never createTestCore()', () => {
-    for (const file of ON_BOTH_ADAPTERS) {
-      const text = readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8');
-      expect(text, file).toContain('await testCore(');
-      expect(text, file).not.toMatch(/\bcreateTestCore\(/);
-    }
+    for (const file of ON_BOTH_ADAPTERS) expect(read(file), file).not.toMatch(/\bcreateTestCore\(/);
+  });
+
+  it('see a call, not the name quoted in a string', () => {
+    const call = ['const t = await', 'testCore();'].join(' '); // joined, so this file doesn't call it itself
+    expect(CALLS_TEST_CORE.test(call)).toBe(true);
+    expect(CALLS_TEST_CORE.test("expect(text).toContain('await testCore(');")).toBe(false);
   });
 });

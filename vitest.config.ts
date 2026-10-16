@@ -1,10 +1,13 @@
-import { existsSync } from 'node:fs';
+import { existsSync, globSync, readFileSync } from 'node:fs';
 import { configDefaults, defineConfig } from 'vitest/config';
 import { PERF_TEST_GLOBS, UNIT_TEST_GLOBS } from './scripts/lib/paths';
 
-// ADR 049, decision 3: these files run a second time with the core on Evolu (TEST_ADAPTER=evolu), as
-// `npm run test:evolu` in the full run only: on the Mac it takes ~13 s, over the 10 s `npm test` may grow.
-export const ON_BOTH_ADAPTERS = ['packages/core/src/tasks.test.ts', 'packages/core/src/commands/commands.test.ts', 'packages/core/src/tasks-view.test.ts', 'packages/core/src/ids.test.ts', 'packages/core/src/task-options.test.ts', 'packages/core/src/repairs/old-type-values.test.ts'];
+// ADR 049, decision 3 (Q60): every test file that opens a core with `await testCore(` runs a second time with the
+// core on Evolu (TEST_ADAPTER=evolu), as `npm run test:evolu` in the full run only. Derived, so no list to forget.
+/** A call of testCore() in code, not inside a quoted string (the guard's own test names it). */
+export const CALLS_TEST_CORE = /(?<!['"`])\bawait testCore\(/;
+export const ON_BOTH_ADAPTERS = UNIT_TEST_GLOBS.flatMap((g) => globSync(g, { exclude: (f) => f.includes('node_modules') }))
+  .filter((f) => CALLS_TEST_CORE.test(readFileSync(f, 'utf8'))).sort();
 
 // ADR 073, decision 8 (ADR 035, decision 9): the date-sensitive tests run again under three host time
 // zones, so a reader of the host's zone shows up. About 0.3 s per zone, in every tier (`npm test`).
@@ -12,7 +15,7 @@ export const ON_THREE_ZONES = ['packages/filter/src/compile.test.ts', 'packages/
 const ZONES = { kolkata: 'Asia/Kolkata', utc: 'UTC', 'los-angeles': 'America/Los_Angeles' };
 
 // A listed file that doesn't exist matches nothing and quietly runs nothing: refuse it.
-const missing = [...ON_BOTH_ADAPTERS, ...ON_THREE_ZONES].filter((f) => !existsSync(f));
+const missing = ON_THREE_ZONES.filter((f) => !existsSync(f));
 if (missing.length) throw new Error(`vitest.config.ts lists test files that don't exist: ${missing.join(', ')}`);
 
 export default defineConfig({
