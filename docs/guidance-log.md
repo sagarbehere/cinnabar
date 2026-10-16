@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-16: the filter grammar wasn't product code to the gates
+
+- **Issue:** a review result failed to record (its finding had a kind the recorder refuses), yet the push went through: the range's only product change was the filter grammar (`grammar.peggy`) and its generated parser (`parser.js`), and `isCode` (`scripts/lib/paths.ts`) counted only `.ts`, `.vue` and `.css` under `src/`, so the review gate, the commit-msg spec rule and the full run's plan saw no product code. The grammar decides what every filter means.
+  - **Class:** a "what counts" rule written as a list of file kinds, so a kind nobody listed falls outside it (R-98's class: a gate that misses a form of the change).
+  - **Guidance change:** `isCode` counts every file of a package's or app's source but tests and stories, whatever its kind; `scripts/lib/paths.test.ts` names the grammar, the parser and the schema snapshot, and fails on the old rule. A gate's rule says what it covers by place, not by a list of extensions, wherever it can.
+- **Commit:** this unit's commit.
+
 ## 2026-10-16: the value box read `#` as a comment (ADR 119)
 
 - **Issue:** ADR 119's property test failed in a verify:fast run on unrelated work, on a random seed: a value-box list item `#` read as an empty list, and `x, #` was refused. The box's grammar rules skipped whitespace with the filter text's rule, which takes `#` followed by a space or the end as a comment.

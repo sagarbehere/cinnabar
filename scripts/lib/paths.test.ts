@@ -7,7 +7,9 @@ import { docsOnly, isCode, isTestFile, pathKind, STORY_PACKAGES, storiesCanSee, 
 
 describe('path kinds (ADR 046)', () => {
   it('product code: packages, apps, tokens, the app page and the Tauri shell', () => {
-    for (const p of ['packages/core/src/tasks.ts', 'packages/ui/src/components/Toast.vue', 'packages/ui/tokens.css', 'apps/app/src/store.ts', 'apps/app/index.html', 'apps/app/src-tauri/tauri.conf.json', 'apps/app/src-tauri/src/main.rs']) {
+    for (const p of ['packages/core/src/tasks.ts', 'packages/ui/src/components/Toast.vue', 'packages/ui/tokens.css', 'apps/app/src/store.ts', 'apps/app/index.html', 'apps/app/src-tauri/tauri.conf.json', 'apps/app/src-tauri/src/main.rs',
+      // Every file of a package's or app's source, whatever its kind: the filter grammar and its generated parser too (found 2026-10-16).
+      'packages/filter/src/grammar.peggy', 'packages/filter/src/generated/parser.js', 'packages/storage/src/schema.snapshot.json']) {
       expect(isCode(p), p).toBe(true);
     }
   });

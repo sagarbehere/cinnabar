@@ -9,13 +9,14 @@ export function isTestFile(path: string): boolean {
 }
 
 /**
- * Product code: what the spec-before-code rule watches (ADR 046, Q21). The source of every package
- * and app, an app's page, and the Tauri shell's code and config (they carry security behaviour).
+ * Product code: what the spec-before-code rule and the review gate watch (ADR 046, Q21). Every file of
+ * a package's or app's source, whatever its kind (the filter grammar and its generated parser are
+ * product code), an app's page, and the Tauri shell's code and config (they carry security behaviour).
  * Scripts are tooling with their own tests, not product code.
  */
 export function isCode(path: string): boolean {
   if (isTestFile(path) || /\.story\.vue$/.test(path) || /\/stories\//.test(path)) return false;
-  if (/^(packages|apps)\/[^/]+\/src\/.+\.(ts|vue|css)$/.test(path)) return true;
+  if (/^(packages|apps)\/[^/]+\/src\/./.test(path)) return true;
   if (/^packages\/ui\/tokens\.css$/.test(path)) return true;
   if (/^apps\/[^/]+\/index\.html$/.test(path)) return true;
   return /^apps\/[^/]+\/src-tauri\/(src\/.+|tauri\.conf\.json|capabilities\/.+)$/.test(path);
