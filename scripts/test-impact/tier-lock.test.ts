@@ -148,3 +148,30 @@ describe('the agent’s hook asks for the running full run (ADR 114)', () => {
     expect(runningFullRun({ read: () => null, alive: () => true })).toBeNull();
   });
 });
+
+describe('npm scripts that start a test or check tool wait for a full run (ADR 085, Q61, R-97)', () => {
+  const scripts = (JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as { scripts: Record<string, string> }).scripts;
+  /** Scripts that wait inside their own code (`waitForFullRun`). */
+  const WAITS_INSIDE = new Set(['verify:fast', 'arch:check', 'arch:ratchet']);
+  /** Scripts that start a tool and still don't wait, each with its reason. */
+  const EXEMPT: Record<string, string> = {
+    'spec:check': 'Q61: reads the spec and test names; light, and the commit hook runs it',
+    'phase:exit': 'the same reading as spec:check',
+    'docs:check': 'Q61: compares generated docs; light, and the commit hook runs it',
+    'docs:gen': 'writes the generated docs; light',
+    gen: 'generates the filter parser; light',
+    'gen:check': 'compares the generated parser; light',
+    'verify:commit': 'is the full run: it takes the lock itself',
+    'test:report': 'reads the run log',
+    'review:record': 'stores a review result',
+  };
+  it('each waits first, waits inside, or is exempt with a reason; none is both', () => {
+    const tool = /^(?:vitest|playwright|eslint|stylelint|depcruise|tsc|tsx scripts\/)/;
+    for (const [name, command] of Object.entries(scripts)) {
+      if (!tool.test(command)) continue;
+      const waits = command.startsWith(`tsx scripts/wait-for-full-run.ts ${name} && `) || WAITS_INSIDE.has(name);
+      expect(waits !== name in EXEMPT, `${name}: ${command}`).toBe(true);
+    }
+    for (const name of Object.keys(EXEMPT)) expect(scripts[name], name).toBeDefined();
+  });
+});

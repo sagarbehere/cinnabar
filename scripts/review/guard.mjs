@@ -35,8 +35,8 @@ export function refusal(command) {
 }
 
 /**
- * ADR 114: whether a shell command starts a test or check tool directly (not through `npm run`, whose
- * scripts wait for a full run themselves, ADR 085): at a command's position (the start, after `;`, `&`,
+ * ADR 114: whether a shell command starts a test or check tool directly (not through `npm run`: every
+ * script that starts one waits for a full run itself, ADR 085 as amended by Q61, checked by tier-lock.test.ts): at a command's position (the start, after `;`, `&`,
  * `|`, `(` or a newline), after any environment assignments and words that run a command (`then`, `do`,
  * `else`, `time`, `env`, `xargs`, `nice`, `exec`, `timeout <n>`); quoted text and heredocs don't count.
  */

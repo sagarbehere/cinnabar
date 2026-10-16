@@ -575,7 +575,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★. With the seven f
 - **Tests:** `completeTasks` with `all` returns every id it wrote ([AGENT-11]); the tool tests in Phase 4.
 
 #### R-97 ADR 114's premise ("`npm run` scripts wait for a full run themselves") holds for four scripts only
-- **Status:** open
+- **Status:** done, 2026-10-16 (Q61): `lint`, `lint:deps`, `lint:css`, `test:evolu`, `test:perf`, `e2e`, `visual` and `bench` start with `tsx scripts/wait-for-full-run.ts <name> &&`; `scripts/test-impact/tier-lock.test.ts` reads `package.json`: every script that starts Vitest, Playwright, ESLint, stylelint, dependency-cruiser, `tsc` or a `tsx scripts/` entry waits first, waits inside (`verify:fast`, `arch:check`), or is exempt by name with its reason (`spec:check`, `docs:check` and the light ones). ADR 085 amended, ADR 114 corrected, `guard.mjs`'s comment fixed.
 - **Severity:** debt.
 - **Evidence:** the agent's guard lets every `npm run` through on that premise (`scripts/review/guard.mjs:38-44`; ADR 114 decision 1). Only `test` and `typecheck` (`package.json`, through `scripts/wait-for-full-run.ts`), `arch:check` (`scripts/arch/check.ts:132`) and `verify:fast` (`scripts/verify-fast.ts:24`) wait. `e2e`, `visual`, `test:evolu`, `test:perf`, `bench`, `lint`, `lint:deps`, `lint:css`, `spec:check`, `docs:check` and `gen:check` start their tools directly. These are the heaviest runs, and their load is what makes a full run's SLOWER lines and the perf budget lie (ADR 065).
 - **Canonical:** every npm script that starts a test or check tool waits, by the same `wait-for-full-run.ts` prefix, with a named exempt list (Q61). `FULL_RUN_PID_ENV` (`scripts/test-impact/tier-lock.ts:92`, `:123`) already lets the full run's own steps through.
