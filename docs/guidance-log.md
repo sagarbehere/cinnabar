@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-16: R-93, a raw status compared in code
+
+- **Issue:** `updateTaskTx` compared `liveTask`'s raw `status` with `'open'`, so completing a task whose stored status was `NULL` or a newer version's value wrote `done` with no `completed_at` (§4 rule 6), in the window before `maintenance()` repairs it. ADR 113 had given the raw row a reader (`statusOf`), but its guard, the signature `status-read`, matches only SQL. My new test then failed after the fix too: it pinned `completed_at` to the second, and the test clock advances a second per `now()`.
+  - **Class:** an owner whose guard sees one form of the concept (SQL) and not another (code reading a raw row); test data pinned to a value the code doesn't promise.
+  - **Guidance change:** the fix at the source, by type: `liveTask` returns the status read, typed `Status`, so a comparison downstream is with a read value. A pattern guard was rejected after counting what it would flag (three correct comparisons on decoded rows). R-93's Status names the blind spot (a new raw `SELECT *` on `task` read in code). For time in a test: match the clock's promise (the day, the shape), as [DATA-07]'s test does.
+- **Commit:** this unit's commit.
+
 ## 2026-10-16: ADR 117 for storage; a word lost in a scripted doc edit
 
 - **Issue:** the review of `cbf93e9` (F1, a note): my scripted replacement of a sentence's tail in `docs/architecture.md` §6 began one word too late and dropped its "and", leaving two clauses with no join. Storage itself: three names read only in their own files, unexported; nothing else.

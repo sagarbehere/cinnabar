@@ -43,6 +43,21 @@ describe('task fields', () => {
     expect((await row(t, id)).completed_at).toBeNull();
   });
 
+  it('[DATA-06] [DATA-07] a stored status that is neither value reads as open, so completing it sets completed_at', async () => {
+    const t = await testCore();
+    const unset = await t.task({ title: 'unset' });
+    const newer = await t.task({ title: 'newer' });
+    // As another device or a newer version could leave them, before maintenance() repairs them.
+    await t.storage.mutate([
+      { type: 'update', table: 'task', id: unset, values: { status: null } },
+      { type: 'update', table: 'task', id: newer, values: { status: 'blocked' } },
+    ]);
+    for (const id of [unset, newer]) {
+      await inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, id, { status: 'done' }));
+      expect(await row(t, id)).toMatchObject({ status: 'done', completed_at: expect.stringMatching(/^2026-09-27T09:00:\d\d\.000Z$/) });
+    }
+  });
+
   it('[DATA-02] date fields are floating YYYY-MM-DD dates, stored as given', async () => {
     const t = await testCore();
     const id = await t.task({ title: 'x', do_date: '2026-09-27', due_date: '2026-10-01', deadline: '2026-12-31' });

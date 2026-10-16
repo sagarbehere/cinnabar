@@ -1,5 +1,5 @@
 // Task mutations. Each writes into a Tx so a command can combine several into one undo step.
-import { DATE_FIELDS, isFlagField, isIsoDate, literalProblem, normalizeTag, STATUS_VALUES, tagProblem, type FlagField } from '@cinnabar/filter';
+import { DATE_FIELDS, isFlagField, isIsoDate, literalProblem, normalizeTag, STATUS_VALUES, tagProblem, type FlagField, type Status } from '@cinnabar/filter';
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
 import { taskPropId, taskTagId } from './ids';
@@ -10,7 +10,7 @@ import { inheritedFields } from './settings';
 import { topLevel, walkDown, walkUp } from './tree';
 import { writeOptionRows } from './task-options';
 import { Tx, type ChangeSet } from './tx';
-import { statusIs } from './status';
+import { statusIs, statusOf } from './status';
 
 /** The task's own fields a patch writes, each checked by `taskFieldProblem`. */
 export const TASK_FIELDS = ['title', 'notes', 'status', ...DATE_FIELDS, 'do_time'] as const;
@@ -89,11 +89,14 @@ export function normalizeTagOrThrow(tag: string): string {
 // ---------------------------------------------------------------------------
 // Mutations
 
-/** A task that isn't deleted, as stored; throws when there is none. */
-export async function liveTask(ctx: CoreContext, id: string): Promise<Row> {
+/**
+ * A task that isn't deleted, as stored but for its status, read as every reader reads it (ADR 113: a
+ * stored value that is neither reads `open`); throws when there is none.
+ */
+export async function liveTask(ctx: CoreContext, id: string): Promise<Row & { status: Status }> {
   const [row] = await ctx.storage.query({ sql: `SELECT * FROM task WHERE id = ? AND ${taskIs('live')}`, params: [id] });
   if (!row) throw new CoreError('That task doesn’t exist.');
-  return row;
+  return { ...row, status: statusOf(row.status) };
 }
 
 /** [DATA-09] records who changed the task. */

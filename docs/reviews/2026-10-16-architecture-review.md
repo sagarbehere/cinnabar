@@ -477,7 +477,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★.
 - **Tests:** none beyond existing.
 
 #### R-89 Docs, comments and config that no longer describe the code
-- **Status:** open
+- **Status:** open; in part, 2026-10-16 (ADR 117): `isValidPropertyKey` deleted and §1's row corrected (`cbf93e9`), `TODAY` gone (`342ad09`); the rest is open.
 - **Severity:** minor.
 - **Before Phase 4:** the ADR 084 and [FILT-12] items only (Phase 4 starts by reading them).
 - **Evidence:**
@@ -528,7 +528,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★.
 ### Category 5: spec, ADR and code agreement
 
 #### R-93 `updateTaskTx` compares a raw status, bypassing ADR 113
-- **Status:** open
+- **Status:** done, 2026-10-16: `liveTask` (`packages/core/src/tasks.ts`), the one reader of a raw task row in the writes, returns its status read through `statusOf`, typed `Status`, so `updateTaskTx` and every later reader of it compare a read value. Test: [DATA-06] [DATA-07] in `packages/core/src/tasks.test.ts` (a stored `NULL` and a newer version's value, completed, get `completed_at`; it failed on the old code with `completed_at: null`, on both adapters). The search for the class: the three other comparisons of a `.status` with a literal in core and the app read `getTask`'s `tasks_v` rows or decoded `TaskRow`s, already read by `readStatus`. Not done as the migration proposed: a code pattern in `status-read` can't tell a raw row from a decoded one and would flag those three; what it doesn't see is a new raw `SELECT *` on `task` whose `.status` is compared in code, left to review.
 - **Severity:** minor (a real bug, in the window before `maintenance()` repairs a stray status).
 - **Before Phase 4:** yes (one line; sync is what stores a stray status).
 - **Evidence:** `packages/core/src/tasks.ts:130-132` compares `current.status` (a raw row from `liveTask`) with `'open'`. ADR 113 says a raw row is read through `statusOf` (`packages/core/src/status.ts:19`). Completing a task whose stored status is `NULL` or a newer version's value writes `status: 'done'` with no `completed_at`, breaking §4 rule 6 and leaving it out of the Logbook's `completed_at` sort. The `status-read` signature (`scripts/arch/signatures.ts:160`) matches only SQL.
