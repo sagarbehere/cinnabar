@@ -314,6 +314,11 @@ export const SIGNATURES: Signature[] = [
     id: 'property-command-by-key', pattern: /\bkey\??:\s*string\b/, scope: ['packages/core/src/commands/properties.ts', 'packages/core/src/commands/settings.ts'], allowed: [],
     owner: 'the property\'s id in the command\'s arguments (ADR 125); keys only where a person types one (`propertyByKey(schema, key, { flagged })` in query.ts)',
   },
+  {
+    // ADR 127 (R-77): a screen takes the list's place, and the list comes back, only through screens.ts.
+    id: 'screen-assignment', pattern: /\bstate\.screen\s*=(?!=)/, scope: ['apps/*/src/**/*.{ts,vue}'], allowed: ['apps/app/src/state/screens.ts'],
+    owner: 'showScreen(screen) / toList() in apps/app/src/state/screens.ts (ADR 127)',
+  },
   { id: 'git-outside-lib', pattern: /\b(execFileSync|execFile|spawnSync|spawn|execSync|exec)\(\s*['"`]git\b/, scope: ['scripts/**/*.{ts,mjs}', 'tests/**/*.ts'], allowed: ['scripts/lib/git.ts', ...CHECKER], owner: 'git() in scripts/lib/git.ts', includeTests: true },
   // ADR 119: filter text is edited by filter only (`formatConditionValue`, `readConditionValue`, `formatFilter`'s `symbols`).
   // One line only: text assigned to a name first and edited later isn't seen (named in ADR 119's Built section).

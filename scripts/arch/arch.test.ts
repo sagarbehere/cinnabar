@@ -528,6 +528,13 @@ describe('ownership signatures (ADR 046)', () => {
     expect(signaturesFor('packages/core/src/commands/defaults.ts', sig)).toEqual([]); // task.setProperty: a key the person picks
   });
 
+  it('only screens.ts switches the screen (ADR 127, R-77)', () => {
+    const sig = SIGNATURES.filter((x) => x.id === 'screen-assignment');
+    const text = ["state.screen = 'settings';", "if (state.screen === 'list') go();", "d.showScreen('settings');"].join('\n');
+    expect(scanFile('apps/app/src/state/settings.ts', text, sig).hits.map((h) => h.line)).toEqual([1]);
+    expect(signaturesFor('apps/app/src/state/screens.ts', sig)).toEqual([]);
+  });
+
   it('git runs only through scripts/lib/git.ts, in scripts and their tests too (found 2026-10-02: four private copies left)', () => {
     const gitSig = SIGNATURES.filter((s) => s.id === 'git-outside-lib');
     const text = "execFileSync('git', ['rev-parse', 'HEAD']);\nspawnSync(\"git\", args);\nexecFileSync('npm', ['ci']);";

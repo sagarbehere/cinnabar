@@ -53,11 +53,13 @@ export function createSelection(d: SelectionDeps) {
    * made, and a job queued before it keeps acting on what was selected then.
    */
   const select = (idOrKey: string, mode: 'replace' | 'extend' | 'toggle') => d.post(() => selectNow(idOrKey, mode), 'Select');
-  /** A row's double-click: select it and open the detail pane. */
-  const openRow = (idOrKey: string) => d.post(() => {
+  /** Selects a task alone and opens its detail pane, at once (inside a job): a row's double-click, the palette's pick (R-77). */
+  function openTaskNow(idOrKey: string) {
     selectNow(idOrKey, 'replace');
     state.detailOpen = true;
-  }, 'Open the task');
+  }
+  /** A row's double-click, queued like a click (ADR 055). */
+  const openRow = (idOrKey: string) => d.post(() => openTaskNow(idOrKey), 'Open the task');
   /** [UI-50] A right-click selects the row, unless it's already part of the selection; queued like a click (ADR 055). */
   const onRowContext = (key: string) => d.post(() => {
     if (!state.selection.includes(taskOfKey(key))) selectNow(key, 'replace');
@@ -93,5 +95,5 @@ export function createSelection(d: SelectionDeps) {
   const detailTask = computed(() => oneTask(state.selection));
   const selectedRows = computed(() => rowsOf(state.selection));
 
-  return { keyFor, selectNow, select, openRow, onRowContext, selectTasks, moveSelection, selectAll, selectView, oneTask, rowsOf, detailTask, selectedRows };
+  return { keyFor, selectNow, openTaskNow, select, openRow, onRowContext, selectTasks, moveSelection, selectAll, selectView, oneTask, rowsOf, detailTask, selectedRows };
 }

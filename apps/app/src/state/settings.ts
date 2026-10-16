@@ -13,6 +13,8 @@ import type { AppState } from './app-state';
 export interface SettingsDeps extends SectionDeps {
   state: AppState;
   schema: () => Schema | null;
+  /** [CMD-51] A screen in the list's place (`screens.ts`, ADR 127). */
+  showScreen: (screen: 'settings') => void;
   enqueue: (job: () => Promise<void>, name: string) => Promise<void>;
   /** Opens a view in the list, and the view editor on one (`returnTo: 'settings'` comes back here, [UI-58]). */
   selectView: (id: string) => Promise<void>;
@@ -88,11 +90,8 @@ export function createSettings(d: SettingsDeps) {
   async function open(section: SettingsSection = 'general', focus?: 'device-name') {
     state.settings.deviceError = null;
     state.settings.deviceFocus = focus ? state.settings.deviceFocus + 1 : 0; // [CMD-48] a new request, or none
-    state.picker = null;
-    state.detailOpen = false;
-    state.editor = null;
+    d.showScreen('settings'); // [CMD-51] what belongs to the list goes, as for every screen (Q49)
     state.settings.section = section;
-    state.screen = 'settings';
     if (section === 'properties') await properties.panel.reload(); // [UI-74] the one selected last, else the first
     if (section === 'views') await views.cursor.settle();
     if (section === 'tags') {

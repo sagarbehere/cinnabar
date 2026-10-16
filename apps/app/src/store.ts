@@ -84,7 +84,7 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- the screens in the list's place (`state/screens.ts`)
 
-  const { leaveList, closeScreen, loadTrash, openTrash, openHelp, moveInTrash, trashRows, trashActions } = createScreens({
+  const { leaveList, showScreen, toList, closeScreen, loadTrash, openTrash, openHelp, moveInTrash, trashRows, trashActions } = createScreens({
     state, core, timeZone: o.clock.timeZone, post: (job, name) => post(job, name), run: (id) => run(id),
   });
 
@@ -190,7 +190,7 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- selection and view (`state/selection.ts`)
 
-  const { keyFor, selectNow, select, openRow, onRowContext, selectTasks, moveSelection, selectAll, selectView, oneTask, rowsOf, detailTask, selectedRows } = createSelection({
+  const { keyFor, selectNow, openTaskNow, select, openRow, onRowContext, selectTasks, moveSelection, selectAll, selectView, oneTask, rowsOf, detailTask, selectedRows } = createSelection({
     state, navigable, post, localState: o.localState, loadOutline, stopCountdowns: () => stopCountdowns(), closeScreen,
   });
 
@@ -217,20 +217,20 @@ export async function createAppStore(o: AppOptions) {
   // ---------------------------------------------------------------- view editor ([UI-20], [UI-21], [UI-67]; `state/editor.ts`)
 
   const { leaveEditor, openFromSidebar, editorLeave, openViewEditor, saveView, editorChange, chipOptions, editorSession } = createEditor({
-    state, core, schema, enqueue, runThen, closeScreen, selectView, showProblem: (e, job) => toasts.show(problemOf(e, job)),
+    state, core, schema, enqueue, runThen, closeScreen, showScreen, toList, selectView, showProblem: (e, job) => toasts.show(problemOf(e, job)),
   });
 
   // ---------------------------------------------------------------- quick filter ([UI-59], [UI-66], ADR 030; `state/quick-filter.ts`)
 
   const { quick, open: openQuickFilter, focusRequests: quickFocus, showTag } = createQuickFilter({
-    state, core, schema, view, enqueue, loadOutline, leaveList, selectView, openViewEditor,
+    state, core, schema, view, enqueue, loadOutline, leaveList, toList, selectView, openViewEditor,
   });
 
   // ---------------------------------------------------------------- pickers (`state/pickers.ts`)
 
   const { loadPickerLists, openPicker, pickerProps, onPick } = createPickers({
     state, core, schema, weekStart: weekStartNow, tagNames, registry, context, titleOf, keyOf, jumpKey, themePreference: () => o.theme.preference,
-    loadTags: () => loadTags(), oneTask, rowsOf, enqueue, run, runNow, leaveEditor, closeScreen, selectView, loadRows, selectNow,
+    loadTags: () => loadTags(), oneTask, rowsOf, enqueue, run, runNow, leaveEditor, closeScreen, selectView, loadRows, openTaskNow,
   });
 
   // ---------------------------------------------------------------- tasks that stop matching ([UI-17], [UI-42]; `state/linger.ts`)
@@ -267,7 +267,7 @@ export async function createAppStore(o: AppOptions) {
 
   /** [UI-22] [UI-58] [PROP-03] [UI-65] Settings (`state/settings.ts`). */
   const settings = createSettings({
-    state, core, schema: () => schema.value, post, run, runThen, enqueue, listCursor, selectView, openViewEditor, jumpKey, toast: (m) => toasts.show(m),
+    state, core, schema: () => schema.value, showScreen, post, run, runThen, enqueue, listCursor, selectView, openViewEditor, jumpKey, toast: (m) => toasts.show(m),
     runControl: (command, how) => runControl(command, how), tags: { load: loadTags, move: moveTag },
   });
 

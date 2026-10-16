@@ -156,7 +156,8 @@ describe('the side pane (ADR 112)', () => {
     expect([store.state.selection, store.state.detailOpen, await offersClosePane(store)]).toEqual([[], true, false]);
 
     await store.run('help.filterSyntax');
-    await store.openSettings('general'); // Settings keeps the help page for when the list comes back
-    expect([store.state.helpPane, await offersClosePane(store)]).toEqual(['syntax', false]);
+    expect(await offersClosePane(store)).toBe(true);
+    await store.openSettings('general'); // every screen ends what belongs to the list, Filter syntax included (Q49, ADR 127)
+    expect([store.state.helpPane, await offersClosePane(store)]).toEqual([null, false]);
   });
 });

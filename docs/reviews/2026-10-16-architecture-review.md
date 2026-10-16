@@ -344,7 +344,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★. With the seven f
 ### Category 3: one canonical way per job
 
 #### R-77 "A screen takes the list's place" and "back to the list" are written six times, and each clears something different
-- **Status:** open
+- **Status:** done, 2026-10-16 (ADR 127, Q49 (a)): `showScreen(screen)` and `toList()` in `apps/app/src/state/screens.ts` are the one way a screen takes the list's place and the one way back; `showScreen` always runs `leaveList()` (the picker, the detail pane, Filter syntax, the editor, the entry row, the row editor), so Settings and the view editor end the same set as Help and the Trash. Settings' `open`, the editor's `openViewEditor`/`leaveEditor`, the quick filter's `showTag` and `closeScreen` call them; `openTaskNow` in `selection.ts` serves the row's double-click and the palette's pick. Signature `screen-assignment`: no `state.screen =` outside `screens.ts`. Test in `screens.test.ts`: each of the four screens, opened over a row editor, the detail pane and Filter syntax, closes them.
 - **Severity:** debt.
 - **Evidence:**
   - `apps/app/src/state/screens.ts:22-29` `leaveList()` clears `picker`, `detailOpen`, `helpPane`, `editor`, `entry`, `editingId`; used by `openTrash`, `openHelp`, `showTag`.

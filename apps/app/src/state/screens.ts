@@ -28,16 +28,28 @@ export function createScreens(d: ScreenDeps) {
     state.editingId = null;
   }
 
-  function closeScreen() {
-    if (state.screen === 'editor' && state.editor?.returnTo === 'settings') { // [UI-58] back where Edit view… was chosen
-      state.editor = null;
-      state.settings.section = 'views';
-      state.screen = 'settings';
-      return;
-    }
+  /**
+   * [CMD-51] A screen takes the list's place: everything that belongs to the list goes first, the same for
+   * every screen (Q49, ADR 127). The one place a screen other than the list is shown.
+   */
+  function showScreen(screen: Exclude<AppState['screen'], 'list'>) {
+    leaveList();
+    state.screen = screen;
+  }
+
+  /** Back to the list from any screen (ADR 127): the one way back. */
+  function toList() {
     state.screen = 'list';
     state.editor = null;
-    state.trash.selected = null;
+    state.trash.selected = null; // a Trash row clicked while an Esc was queued is selected after the Trash closed
+  }
+
+  function closeScreen() {
+    if (state.screen === 'editor' && state.editor?.returnTo === 'settings') { // [UI-58] back where Edit view… was chosen
+      state.settings.section = 'views';
+      return showScreen('settings');
+    }
+    toList();
   }
 
   /**
@@ -51,16 +63,14 @@ export function createScreens(d: ScreenDeps) {
   }
 
   async function openTrash() {
-    leaveList();
+    showScreen('trash');
     state.trash.selected = null;
-    state.screen = 'trash';
     await loadTrash();
   }
 
   function openHelp(page?: HelpPageKey) {
-    leaveList();
+    showScreen('help');
     if (page) state.helpPage = page;
-    state.screen = 'help';
   }
 
   /** [CMD-32] [UI-74] ↑ ↓ in the Trash; the first key selects the first (or last) row. */
@@ -77,5 +87,5 @@ export function createScreens(d: ScreenDeps) {
     empty: () => d.run('trash.empty'),
   };
 
-  return { leaveList, closeScreen, loadTrash, openTrash, openHelp, moveInTrash, trashRows, trashActions };
+  return { leaveList, showScreen, toList, closeScreen, loadTrash, openTrash, openHelp, moveInTrash, trashRows, trashActions };
 }

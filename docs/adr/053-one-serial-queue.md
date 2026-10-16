@@ -1,6 +1,6 @@
 # 053. Input and commands run through one serial queue
 
-- Status: accepted (by owner, 2026-10-02, in conversation); decisions 2 and 3 corrected while building and accepted by the owner the same day (the original wording is in the notes under them); decision 5 amended by [055](055-pinned-targets.md); what follows a command inside its job amended by [057](057-one-change-signal-one-refresh.md)
+- Status: accepted (by owner, 2026-10-02, in conversation); decisions 2 and 3 corrected while building and accepted by the owner the same day (the original wording is in the notes under them); decision 5 amended by [055](055-pinned-targets.md); what follows a command inside its job amended by [057](057-one-change-signal-one-refresh.md); decision 5 amended by ADR 127 (screen switches and the reads behind them are list state, queued)
 - Date: 2026-10-02
 
 ## Context

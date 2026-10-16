@@ -39,7 +39,8 @@ export interface PickerDeps {
   closeScreen: () => void;
   selectView: (id: string) => Promise<void>;
   loadRows: (ids: readonly string[]) => Promise<void>;
-  selectNow: (idOrKey: string, mode: 'replace') => void;
+  /** Selects a task alone and opens its detail pane (`selection.ts`, R-77). */
+  openTaskNow: (idOrKey: string) => void;
 }
 
 type OpenPicker = NonNullable<AppState['picker']>;
@@ -168,8 +169,7 @@ function pickHandlers(d: PickerDeps) {
     if (listFirst(state.screen, undefined, 'palette')) d.closeScreen();
     if (kind === 'view') return d.selectView(arg);
     await d.loadRows([arg]);
-    d.selectNow(arg, 'replace');
-    state.detailOpen = true;
+    d.openTaskNow(arg);
   }
 
   /** [PROP-20] [PROP-21] A property's value picked or typed. */

@@ -59,3 +59,27 @@ describe('the screens in the list’s place (ADR 112)', () => {
     expect([store.state.screen, store.state.helpPage]).toEqual(['help', 'keys']);
   });
 });
+
+describe('every screen ends what belongs to the list (Q49, ADR 127, R-77)', () => {
+  it('[CMD-51] Settings, Help, the Trash and the view editor each close the row editor, the detail pane and Filter syntax in the pane', async () => {
+    const { store, ids, faults } = await inboxWith(['Plan trip']);
+    const busy = () => Object.assign(store.state, { editingId: ids[0], detailOpen: true, helpPane: 'syntax' as const });
+    const listOpen = () => ({ editingId: store.state.editingId, detailOpen: store.state.detailOpen, helpPane: store.state.helpPane, picker: store.state.picker });
+    const opens: [string, () => Promise<unknown>][] = [
+      ['settings', () => store.openSettings('general')],
+      ['help', async () => store.openHelp()],
+      ['trash', () => store.run('trash.open')],
+      ['editor', () => store.openViewEditor(store.view.value!.id)],
+    ];
+    for (const [screen, open] of opens) {
+      busy();
+      await open();
+      await store.idle();
+      expect(store.state.screen, screen).toBe(screen);
+      expect(listOpen(), screen).toEqual({ editingId: null, detailOpen: false, helpPane: null, picker: null });
+      store.closeScreen();
+      await store.idle();
+    }
+    expect(faults).toEqual([]);
+  });
+});

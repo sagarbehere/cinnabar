@@ -20,6 +20,9 @@ export interface EditorDeps {
   runThen: (id: string, args: unknown, o: Omit<CommandJob, 'run' | 'problem'>) => Promise<void>;
   /** [UI-58] Closes the screen in the list's place (back to Settings → Views when opened from there). */
   closeScreen: () => void;
+  /** [CMD-51] A screen in the list's place, and back to the list (`screens.ts`, ADR 127). */
+  showScreen: (screen: 'editor') => void;
+  toList: () => void;
   selectView: (id: string) => Promise<void>;
   /** [UI-73] Reports a problem as a toast, for a job's name. */
   showProblem: (error: unknown, job: string) => void;
@@ -101,8 +104,7 @@ function editorLeaving(d: EditorDeps) {
   function leaveEditor(go: LeaveTo, discarded = false): Promise<void> | void {
     if (state.screen !== 'editor') return go();
     if (!discarded && state.editor?.session.hasChanges.value) return void (state.editor.leaving = go);
-    state.editor = null;
-    state.screen = 'list';
+    d.toList();
     return go();
   }
 
@@ -139,11 +141,9 @@ export function createEditor(d: EditorDeps) {
     if (!s) return;
     const v = viewId ? state.views.find((x) => x.id === viewId) : undefined;
     await preview.loadSamples(s);
-    state.picker = null;
-    state.detailOpen = false;
+    d.showScreen('editor'); // [CMD-51] what belongs to the list goes, as for every screen (Q49)
     const session = markRaw(createViewEditor(o.draft ?? draftOf(v), () => d.schema.value?.filter ?? s.filter, v && viewNeedsRepair(s, v) ? 'text' : o.tab, draftOf(v))); // a view that needs repair opens on its text (ADR 098)
     state.editor = { viewId: v?.id ?? null, session, preview: null, check: null, error: null, key: ++editorKey, ...(o.returnTo ? { returnTo: o.returnTo } : {}) };
-    state.screen = 'editor';
   }
   // [DROP-08] [UI-21] The preview and the rule check follow the draft as Save would store it. Watched by its
   // content (and each new session): a refreshed schema recomputes `validDraft` without changing it, and the
