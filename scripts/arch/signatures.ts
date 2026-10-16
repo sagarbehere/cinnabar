@@ -38,8 +38,6 @@ export const CHECKER = ['scripts/arch/**', 'scripts/review/guard*'];
 
 /** Files no signature looks at. */
 export const EXCLUDED = ['**/node_modules/**', '**/dist/**', '**/generated/**'];
-/** Tests, stories and test helpers: only signatures with `includeTests` look at them. */
-export const TEST_CODE = ['**/*.test.ts', '**/*.story.vue', '**/stories/**', 'packages/*/src/testing.ts', 'packages/*/src/arbitraries.ts'];
 
 /** A doc-comment opener: two stars, then neither a third star (a banner) nor a slash (an empty comment). */
 const DOC_OPENER = /^\/\*\*(?![*/])/;

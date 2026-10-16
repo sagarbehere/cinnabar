@@ -32,9 +32,9 @@ export default {
     },
     {
       name: 'test-helpers-only-in-tests',
-      comment: "Core's test helpers and the app's test store are for test files only (ADR 112): a test file or another test helper.",
+      comment: "Core's test helpers and the app's test store are for test files only (ADR 112): a test file or another test helper; core's own modules too (ADR 123, R-99).",
       severity: 'error',
-      from: { path: '^(apps/|packages/(?!core/))', pathNot: '(\\.test\\.ts|/testing\\.ts)$' },
+      from: { path: '^(apps|packages)/', pathNot: '(\\.test\\.ts|/testing\\.ts)$' },
       to: { path: '^(packages/core/src/testing|apps/app/src/state/testing)\\.ts$' },
     },
   ],

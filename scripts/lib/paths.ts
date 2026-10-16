@@ -3,10 +3,27 @@
  * script helpers live in scripts/lib). Paths are relative to the repo root, with forward slashes.
  */
 
+import picomatch from 'picomatch';
+
 /** Any test file: unit tests, end-to-end specs, and everything under tests/. */
 export function isTestFile(path: string): boolean {
   return /\.(test|spec)\.ts$/.test(path) || path.startsWith('tests/');
 }
+
+/** Stories: Histoire's, never in the app. */
+const STORIES = ['**/*.story.vue', '**/stories/**'];
+
+/**
+ * Test helpers: modules only tests load (ADR 123, Q58 (c)). The seed (`packages/core/src/seed/`) isn't
+ * one: it runs in the app's dev build, so it is product code.
+ */
+export const TEST_SUPPORT = ['packages/*/src/testing.ts', 'packages/*/src/arbitraries.ts', 'apps/*/src/**/testing.ts'];
+
+/** Test code by glob, for tools that take globs (the signatures, the structural ESLint pass): test files, stories, test helpers. */
+export const TEST_CODE = ['**/*.test.ts', ...STORIES, ...TEST_SUPPORT];
+
+/** Test code (ADR 123): a test file, a story, or a test helper. Never product code. */
+export const isTestCode = (path: string): boolean => isTestFile(path) || picomatch.isMatch(path, [...STORIES, ...TEST_SUPPORT]);
 
 /**
  * Product code: what the spec-before-code rule and the review gate watch (ADR 046, Q21). Every file of
@@ -15,7 +32,7 @@ export function isTestFile(path: string): boolean {
  * Scripts are tooling with their own tests, not product code.
  */
 export function isCode(path: string): boolean {
-  if (isTestFile(path) || /\.story\.vue$/.test(path) || /\/stories\//.test(path)) return false;
+  if (isTestCode(path)) return false;
   if (/^(packages|apps)\/[^/]+\/src\/./.test(path)) return true;
   if (/^packages\/ui\/tokens\.css$/.test(path)) return true;
   if (/^apps\/[^/]+\/index\.html$/.test(path)) return true;

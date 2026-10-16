@@ -47,10 +47,10 @@
 | [043](043-export-encryption-and-format.md) | Exports: optional encryption with age, a documented format, and a save dialog | proposed; implementation deferred |
 | [044](044-completing-asks-about-subtasks-and-finished-branch-views.md) | Completing a parent asks about its subtasks; a view of a finished branch says so | accepted; amended by 077 |
 | [045](045-no-total-time-budget-for-the-full-run.md) | No total time budget for the full run; tests that get slower are reported instead | accepted; amended by 066, 122 |
-| [046](046-architecture-rules-guard-rails-and-review.md) | Architecture rules, mechanical guard rails with a ratchet, and a review of every commit | accepted; decision 4 amended by 047, decision 5 by 065, 122 |
-| [047](047-review-each-unit-of-work-before-push.md) | Review each unit of work before it is pushed, not each commit | accepted; amended by 070, 121 |
+| [046](046-architecture-rules-guard-rails-and-review.md) | Architecture rules, mechanical guard rails with a ratchet, and a review of every commit | accepted; decision 4 amended by 047, decision 5 by 065, 122, 123 |
+| [047](047-review-each-unit-of-work-before-push.md) | Review each unit of work before it is pushed, not each commit | accepted; amended by 070, 121, 123 |
 | [048](048-what-the-test-tiers-run.md) | What the test tiers run: the chooser's holes, docs-only runs, and retries | accepted; amended by 058, 067 |
-| [049](049-sync-test-harness-and-adapter-contract.md) | Testing on Evolu: an adapter contract, two-replica sync tests, and tests that read through core | accepted; amended by 096, 120 |
+| [049](049-sync-test-harness-and-adapter-contract.md) | Testing on Evolu: an adapter contract, two-replica sync tests, and tests that read through core | accepted; amended by 096, 120, 123 |
 | [050](050-seed-datasets-live-in-core.md) | Seed datasets live in core and are built through its Tx functions | accepted; amended by 056 |
 | [051](051-performance-budget-runs-alone.md) | The performance budget runs alone in the full run, and opening a view gets 150 ms | accepted |
 | [052](052-where-errors-are-shown.md) | Where errors are shown: a screen only without a database, a banner for storage faults, `report()` for the rest | accepted |
@@ -124,6 +124,7 @@
 | [120](120-tests-write-from-elsewhere-through-one-helper.md) | Tests write "from elsewhere" through one helper, signed by another device | accepted |
 | [121](121-testing-calibrated-to-what-it-catches.md) | Testing calibrated to what it catches: no second whole suite before a commit, a full run per batch, a second review only after a code fix | accepted |
 | [122](122-the-check-before-a-commit-measured.md) | The check before a commit, measured: no fixed 90 s budget, one structural check per commit, the type-aware lint in the full run, no repeats between full runs | accepted |
+| [123](123-test-helpers-duplicates-and-evolu-failures.md) | Test helpers, duplicates and failures only Evolu finds | accepted (1–3); 4 proposed |
 
 ## Rules
 

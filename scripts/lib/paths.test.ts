@@ -1,15 +1,20 @@
 import { readFileSync } from 'node:fs';
 import { matchesGlob } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import picomatch from 'picomatch';
+import { signaturesFor } from '../arch/scan';
+import { SIGNATURES } from '../arch/signatures';
 import { git } from './git';
 import { fullRunOutputs } from '../test-impact/paths';
-import { docsOnly, isCode, isTestFile, pathKind, STORY_PACKAGES, storiesCanSee, TEST_GLOBS, UNIT_TEST_GLOBS, type PathKind } from './paths';
+import { docsOnly, isCode, isTestCode, isTestFile, pathKind, TEST_CODE, STORY_PACKAGES, storiesCanSee, TEST_GLOBS, UNIT_TEST_GLOBS, type PathKind } from './paths';
 
 describe('path kinds (ADR 046)', () => {
   it('product code: packages, apps, tokens, the app page and the Tauri shell', () => {
     for (const p of ['packages/core/src/tasks.ts', 'packages/ui/src/components/Toast.vue', 'packages/ui/tokens.css', 'apps/app/src/store.ts', 'apps/app/index.html', 'apps/app/src-tauri/tauri.conf.json', 'apps/app/src-tauri/src/main.rs',
       // Every file of a package's or app's source, whatever its kind: the filter grammar and its generated parser too (found 2026-10-16).
-      'packages/filter/src/grammar.peggy', 'packages/filter/src/generated/parser.js', 'packages/storage/src/schema.snapshot.json']) {
+      'packages/filter/src/grammar.peggy', 'packages/filter/src/generated/parser.js', 'packages/storage/src/schema.snapshot.json',
+      // The seed runs in the app's dev build (ADR 123, Q58 (c)).
+      'packages/core/src/seed/build.ts']) {
       expect(isCode(p), p).toBe(true);
     }
   });
@@ -19,6 +24,29 @@ describe('path kinds (ADR 046)', () => {
       expect(isCode(p), p).toBe(false);
     }
     expect(isTestFile('tests/fixtures/dataset.ts')).toBe(true);
+  });
+
+  it('test helpers are test code to every tool, the seed product code to every tool (ADR 123, R-99)', () => {
+    const helpers = ['packages/core/src/testing.ts', 'packages/filter/src/testing.ts', 'packages/filter/src/arbitraries.ts', 'apps/app/src/state/testing.ts'];
+    const seed = 'packages/core/src/seed/fixture.ts';
+    const includesTests = SIGNATURES.filter((x) => x.includeTests).map((x) => x.id);
+    for (const p of helpers) {
+      expect(isTestCode(p) && !isCode(p), p).toBe(true); // the spec rule and the review gate
+      expect(picomatch.isMatch(p, TEST_CODE), p).toBe(true); // the signatures and the structural ESLint pass (eslint.arch.config.js imports TEST_CODE)
+      expect(signaturesFor(p, SIGNATURES).every((x) => includesTests.includes(x.id)), p).toBe(true);
+    }
+    expect(isTestCode(seed) || !isCode(seed) || picomatch.isMatch(seed, TEST_CODE)).toBe(false);
+  });
+
+  it('a core module may not import core’s test helpers; a test file or another helper may (R-99)', async () => {
+    type Rule = { name: string; from: { path: string; pathNot: string }; to: { path: string } };
+    const cruiser = (await import(new URL('../../.dependency-cruiser.arch.mjs', import.meta.url).href)) as { default: { forbidden: Rule[] } };
+    const rule = cruiser.default.forbidden.find((r) => r.name === 'test-helpers-only-in-tests')!;
+    const refused = (from: string, to: string) => new RegExp(rule.from.path).test(from) && !new RegExp(rule.from.pathNot).test(from) && new RegExp(rule.to.path).test(to);
+    expect(refused('packages/core/src/views.ts', 'packages/core/src/testing.ts')).toBe(true);
+    expect(refused('apps/app/src/store.ts', 'apps/app/src/state/testing.ts')).toBe(true);
+    expect(refused('packages/core/src/views.test.ts', 'packages/core/src/testing.ts')).toBe(false);
+    expect(refused('apps/app/src/state/testing.ts', 'packages/core/src/testing.ts')).toBe(false);
   });
 });
 

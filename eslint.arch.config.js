@@ -5,13 +5,15 @@
  */
 import tseslint from 'typescript-eslint';
 import base from './eslint.config.js';
+import { TEST_CODE, TEST_SUPPORT } from './scripts/lib/paths.ts';
 
 /** ADR 122: verify:fast's pass (`ARCH_FAST=1`) leaves out the type-aware blocks (103 of 106 s); the full run checks them. */
 const fast = process.env.ARCH_FAST === '1';
 const typeAware = (c) => Boolean(c.languageOptions?.parserOptions?.project || c.languageOptions?.parserOptions?.projectService);
 
 const PRODUCT = ['packages/*/src/**/*.{ts,vue}', 'apps/*/src/**/*.{ts,vue}'];
-const NOT_TESTS = ['**/*.test.ts', '**/*.story.vue', '**/stories/**', 'packages/*/src/testing.ts', 'packages/*/src/arbitraries.ts'];
+/** Size limits and complexity skip test code (ADR 123: one list). */
+const NOT_TESTS = TEST_CODE;
 
 const config = tseslint.config(
   ...base,
@@ -56,7 +58,7 @@ const config = tseslint.config(
   // Tests leave no promise floating either (ADR 097): an un-awaited assertion can't fail its test. Each
   // test file is linted with the project that type-checks it; the size limits above still skip tests.
   ...[
-    { files: ['packages/*/src/**/*.test.ts', 'apps/*/src/**/*.test.ts', 'packages/*/src/testing.ts', 'packages/*/src/arbitraries.ts'], ignores: ['packages/ui/**'], project: true },
+    { files: ['packages/*/src/**/*.test.ts', 'apps/*/src/**/*.test.ts', ...TEST_SUPPORT], ignores: ['packages/ui/**'], project: true },
     { files: ['packages/ui/src/**/*.test.ts', 'scripts/**/*.test.ts'], project: './tsconfig.scripts.json' },
     { files: ['tests/e2e/**/*.ts'], project: './tsconfig.e2e.json' },
     { files: ['tests/integration/**/*.ts', 'tests/sync/**/*.ts', 'tests/perf/**/*.ts', 'tests/visual/**/*.ts'], project: './tsconfig.tests.json' },

@@ -1,6 +1,6 @@
 # 047. Review each unit of work before it is pushed, not each commit
 
-- Status: accepted (by owner, 2026-10-01, in conversation); amended by ADR 070 (a result names the commit it read, and is recorded only for it); amended by ADR 121 (a second pass only after a code fix)
+- Status: accepted (by owner, 2026-10-01, in conversation); amended by ADR 070 (a result names the commit it read, and is recorded only for it); amended by ADR 121 (a second pass only after a code fix); amended by ADR 123 (test helpers are test code: not under the review gate; the seed still is)
 - Date: 2026-10-01
 - Amends: ADR 046 decision 4 (a review of every commit); the owner's rule to push after every commit (2026-09-27)
 

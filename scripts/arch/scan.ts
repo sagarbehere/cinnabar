@@ -3,7 +3,8 @@
  * Pure: the caller reads the files.
  */
 import picomatch from 'picomatch';
-import { CHECKER, EXCLUDED, TEST_CODE, type Signature } from './signatures';
+import { TEST_CODE } from '../lib/paths';
+import { CHECKER, EXCLUDED, type Signature } from './signatures';
 
 export interface Hit {
   rule: string;
@@ -13,7 +14,7 @@ export interface Hit {
 
 const EXCEPTION = /arch-exception\(([\w-]+)\)\s*:\s*\S/;
 
-/** The signatures that apply to a file: in scope, not excluded, and the file isn't their owner. */
+/** The signatures that apply to a file: in scope, not excluded, and the file isn't their owner; test code (ADR 123) only for `includeTests`. */
 export function signaturesFor(file: string, signatures: Signature[]): Signature[] {
   if (picomatch.isMatch(file, EXCLUDED, { dot: true })) return [];
   const testCode = picomatch.isMatch(file, TEST_CODE);
