@@ -5,7 +5,7 @@ import { CoreError, type CoreContext } from './context';
 import { taskPropId, taskTagId } from './ids';
 import { notDeleted, taskIs, trashed } from './lifecycle';
 import { appendKey, taskPositionKey, type Position } from './ordering';
-import { allProperties, descendantIds, type PropertyDef, type Schema } from './query';
+import { allProperties, descendantIds, propertyByKey, type PropertyDef, type Schema } from './query';
 import { inheritedFields } from './settings';
 import { topLevel, walkDown, walkUp } from './tree';
 import { writeOptionRows } from './task-options';
@@ -188,8 +188,7 @@ function encodePropertyValue(p: PropertyDef, value: unknown): SqlValue {
 export async function setPropertyTx(
   tx: Tx, ctx: CoreContext, schema: Schema, taskId: string, key: string, value: unknown, o = { touch: true },
 ): Promise<void> {
-  const p = schema.properties.find((x) => x.key === key);
-  if (!p) throw new CoreError(`There’s no property "${key}".`);
+  const p = propertyByKey(schema, key, { flagged: false }); // a key typed or chosen: valid keys only
   const encoded = encodePropertyValue(p, value);
   // [DATA-40] a multi-select is stored as one row per chosen option (ADR 087)
   if (p.type === 'multi_select') await writeOptionRows(tx, ctx, { taskId, propertyId: p.id, options: (value ?? []) as string[] });

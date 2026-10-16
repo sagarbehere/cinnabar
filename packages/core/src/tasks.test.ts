@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { propertyByKey } from './properties';
+import { propertyByKey } from './query';
 import { createProperty, renamePropertyKey } from './operations/properties';
 import { dropTasks, indentTasks, moveAmongSiblings, moveTasks, outdentTasks } from './operations/tasks';
 import { queryTasks } from './query';
@@ -198,7 +198,7 @@ describe('custom properties', () => {
     const before = await storedRows(t, 'task_prop', { task_id: id });
     expect(before.map((r) => r.property_id)).toEqual([estimate.id]);
     // Renaming the key leaves the value rows as they were; the value follows automatically.
-    await inTx(t.ctx, async (tx) => void (await renamePropertyKey(tx, t.ctx, s, { id: propertyByKey(s, 'estimate').id, key: 'effort', confirmed: true })));
+    await inTx(t.ctx, async (tx) => void (await renamePropertyKey(tx, t.ctx, s, { id: propertyByKey(s, 'estimate', { flagged: true }).id, key: 'effort', confirmed: true })));
     expect(await storedRows(t, 'task_prop', { task_id: id })).toEqual(before);
     expect((await row(t, id)).effort).toBe(30);
   });

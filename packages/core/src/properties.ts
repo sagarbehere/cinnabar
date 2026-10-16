@@ -1,27 +1,14 @@
 // Reading custom properties: usage, new names, values and type-change previews (docs/spec/properties.md).
 // Their writes are operations (`operations/properties.ts`, ADR 077).
-import { CoreError, type CoreContext } from './context';
+import type { CoreContext } from './context';
 import { notDeleted, taskIs } from './lifecycle';
 import { plural, pluralForm } from './plural';
 import { optionLists } from './task-options';
 import { formatValue, namesUnknownOption, parseValue } from './values';
 import { sqlUsesKey, viewUsesKey } from './view-fields';
-import { allProperties, type PropertyDef, type Schema } from './query';
+import { allProperties, propertyById, type PropertyDef, type Schema } from './query';
 import { loadViews, type View } from './views';
 
-/** The property with this key, flagged ones included ([PROP-22]); throws when there is none. */
-export const propertyByKey = (schema: Schema, key: string) => {
-  const p = allProperties(schema).find((x) => x.key === key);
-  if (!p) throw new CoreError(`There’s no property "${key}".`);
-  return p;
-};
-
-/** The property with this id, flagged ones included ([PROP-22]); throws when there is none. */
-export const propertyById = (schema: Schema, id: string) => {
-  const p = allProperties(schema).find((x) => x.id === id);
-  if (!p) throw new CoreError('That property doesn’t exist.');
-  return p;
-};
 
 // ---------------------------------------------------------------------------
 // Which views use a property
@@ -32,9 +19,11 @@ async function viewsUsing(ctx: CoreContext, key: string): Promise<View[]> {
 
 /** [PROP-11] What deleting a property would affect: the live tasks with a value (and per option), and the views that use it. */
 export async function propertyUsage(
-  ctx: CoreContext, schema: Schema, key: string,
+  ctx: CoreContext, schema: Schema, id: string,
 ): Promise<{ tasks: number; views: View[]; optionCounts: Record<string, number> }> {
-  const values = await storedValues(ctx, propertyByKey(schema, key), { liveTasks: true });
+  const p = propertyById(schema, id); // ADR 125
+  const { key } = p;
+  const values = await storedValues(ctx, p, { liveTasks: true });
   const optionCounts: Record<string, number> = {};
   for (const { value } of values) {
     for (const id of Array.isArray(value) ? value : [value]) if (typeof id === 'string') optionCounts[id] = (optionCounts[id] ?? 0) + 1;
@@ -120,8 +109,9 @@ function convertKnown(p: PropertyDef, to: PropertyDef['type'], v: unknown): unkn
  * [PROP-09] Before converting: how many values there are and how many would fail; [PROP-08] the views
  * whose raw SQL may change meaning. Null when the type doesn't change (nothing to preview).
  */
-export async function previewTypeChange(ctx: CoreContext, schema: Schema, key: string, to: PropertyDef['type']) {
-  const p = propertyByKey(schema, key);
+export async function previewTypeChange(ctx: CoreContext, schema: Schema, id: string, to: PropertyDef['type']) {
+  const p = propertyById(schema, id); // ADR 125
+  const { key } = p;
   if (p.type === to) return null;
   const rows = await storedValues(ctx, p);
   const failures = rows.filter((r) => convertValue(p, to, r.value) === undefined).length;

@@ -8,7 +8,7 @@ import { createSqliteAdapter, type SqliteAdapter } from '@cinnabar/storage/sqlit
 import { tmpdir } from 'node:os';
 import { dayStartIn, type Clock } from './clock';
 import { createContext, type CoreContext } from './context';
-import { getTask, loadSchema, queryTasks, type PropertyDef, type Schema } from './query';
+import { getTask, loadSchema, propertyByKey, queryTasks, type PropertyDef, type Schema } from './query';
 import { compareOrder, seedKeys } from './ordering';
 import { createFixtureProperties, FIXTURE_DEVICE } from './seed/build';
 import { createTaskTx, inTx, type NewTask } from './tasks';
@@ -90,6 +90,9 @@ export async function runOp<I, R>(t: TestCore, op: (tx: Tx, ctx: CoreContext, sc
   await inTx(t.ctx, async (tx) => void (result = await op(tx, t.ctx, schema, input)));
   return result as R;
 }
+
+/** A property's id by its key, for a test that names it by key where a command takes its id (ADR 125). */
+export const propertyIdOf = async (t: Pick<TestCore, 'schema'>, key: string): Promise<string> => propertyByKey(await t.schema(), key, { flagged: true }).id;
 
 /** Adds the fixture's properties (the Paper mocks: Priority, Energy, Estimate, Context, Waiting on), as the seed does. */
 export const addMockProperties = (t: TestCore): Promise<void> => createFixtureProperties(t.ctx);

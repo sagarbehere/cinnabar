@@ -4,7 +4,7 @@ import { parseFilter } from '@cinnabar/filter';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { loadSchema, queryTasks } from '../query';
 import { inTx, setPropertyTx } from '../tasks';
-import { addMockProperties, createTestCore, readTask, type TestCore, runOp } from '../testing';
+import { addMockProperties, createTestCore, readTask, type TestCore, runOp, propertyIdOf } from '../testing';
 import { blankTaskRow, planViewRules } from '../drop-rules';
 import { applyChangesTx, seedNewAccount, getView } from '../views';
 import { builtinViewId } from '../ids';
@@ -93,7 +93,7 @@ describe('inherited fields', () => {
     let schema = await t.schema();
     await inTx(t.ctx, (tx) => setPropertyTx(tx, t.ctx, schema, parent, 'energy', schema.properties.find((p) => p.key === 'energy')!.options[0]!.id));
     expect((await get(child)).energy).toBeNull();
-    await run('property.update', { key: 'energy', edit: { inherited: true } });
+    await run('property.update', { id: await propertyIdOf(t, 'energy'), edit: { inherited: true } });
     schema = await t.schema();
     expect((await get(child)).energy).toBe(schema.properties.find((p) => p.key === 'energy')!.options[0]!.id);
     await run('settings.setInherited', { field: 'deadline', inherited: false });

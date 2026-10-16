@@ -181,14 +181,17 @@ describe('the schema a command reads (R-112)', () => {
     await store.run('property.create', { key: 'zone', name: 'Zone', type: 'text' });
     await store.idle();
     const zone = (await core.schema()).properties.find((p) => p.key === 'zone')!.id;
+    const task = await core.task({ title: 'Survey the north', inbox: true });
+    await store.idle();
     rename = () => writtenElsewhere(core, 'property_def', zone, { key: 'region' });
     const first = store.run('property.create', { key: 'area', name: 'Area', type: 'text' }); // writes, then catches up
-    const named = store.run('property.update', { key: 'region', edit: { name: 'Region' } }); // queued before the rename arrives
+    // Queued before the rename arrives, naming the property by its new key, as a person picks it (ADR 125: keys stay there).
+    const named = store.run('task.setProperty', { key: 'region', value: 'north' }, store.on([task]));
     await first;
     await named;
     await store.idle();
     expect(rename).toBeNull(); // it landed
-    expect((await core.schema()).properties.find((p) => p.id === zone)?.name).toBe('Region');
+    expect(await readTask(core, task)).toMatchObject({ region: 'north' });
     expect(faults).toEqual([]);
   });
 

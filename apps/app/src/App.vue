@@ -259,7 +259,7 @@ async function rename(id: string, edit: RowEdit) {
       <template #properties>
         <PropertySettings
           :properties="store.editableProperties.value"
-          :selected-key="store.selectedPropertyKey.value"
+          :selected-id="store.state.settings.selectedProperty"
           :usage="store.state.settings.usage"
           :preview="store.state.settings.preview"
           :key-error="store.state.settings.keyError"

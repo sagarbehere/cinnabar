@@ -78,7 +78,7 @@
 | [074](074-views-group-by-top-level-task-or-a-built-in-date.md) | Views group by top-level task or a built-in date; core enforces it | accepted; amended by 124 |
 | [075](075-what-may-live-in-ui-logic.md) | What may live in ui/logic: a test for core vs presentation, and the moves R-16 needs | accepted |
 | [076](076-core-checks-a-views-rules.md) | Core checks a view's rules; one way to change a view | accepted |
-| [077](077-domain-operations-by-id.md) | Domain operations by id | accepted |
+| [077](077-domain-operations-by-id.md) | Domain operations by id | accepted; amended by 125 |
 | [078](078-the-full-run-keeps-traces-of-slower-webkit-tests.md) | The full run keeps the traces of WebKit tests that came out SLOWER | accepted |
 | [079](079-the-snapshot-run-is-parallel.md) | The snapshot run is parallel | accepted |
 | [080](080-undo-under-sync.md) | Undo under sync: undoing a creation removes it for good; undo skips what changed since (R-52) | accepted; amended by 089 |
@@ -126,6 +126,7 @@
 | [122](122-the-check-before-a-commit-measured.md) | The check before a commit, measured: no fixed 90 s budget, one structural check per commit, the type-aware lint in the full run, no repeats between full runs | accepted |
 | [123](123-test-helpers-duplicates-and-evolu-failures.md) | Test helpers, duplicates and failures only Evolu finds | accepted (1–3); 4 proposed |
 | [124](124-readers-tolerate-what-they-cant-use.md) | Readers tolerate what they can't use: settings, sorts, order keys, option colours | accepted; decision 1 built |
+| [125](125-property-commands-by-id.md) | Property commands are addressed by id | accepted; built |
 
 ## Rules
 

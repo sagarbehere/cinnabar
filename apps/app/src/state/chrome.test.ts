@@ -1,3 +1,4 @@
+import { propertyIdOf } from '@cinnabar/core/testing';
 import { describe, expect, it } from 'vitest';
 import { inboxWith, northView, type TestStore } from './testing';
 
@@ -78,12 +79,12 @@ describe('the sidebar, the header and the notice (ADR 112)', () => {
   });
 
   it('[PROP-12] [PROP-18] a view that needs repair: the sidebar says why, it has no count, and the header counts its empty list', async () => {
-    const { store, north: northId } = await northView({ open: true });
+    const { store, core, north: northId } = await northView({ open: true });
     const north = store.state.views.find((v) => v.id === northId)!;
     expect(store.countText.value).toBe('1 task');
     const summary = store.header.value?.summary;
 
-    await store.run('property.delete', { key: 'zone' });
+    await store.run('property.delete', { id: await propertyIdOf(core, 'zone') });
     expect(saved(store).find((v) => v.id === north.id)).toMatchObject({ count: undefined, repairNote: expect.any(String) });
     expect(store.countText.value).toBe('0 tasks');
     expect(summary).toBe('zone = north');

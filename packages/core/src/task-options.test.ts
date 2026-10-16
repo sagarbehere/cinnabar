@@ -9,6 +9,7 @@ import type { Schema } from './query';
 import { deleteTaskTx, inTx } from './tasks';
 import { addMockProperties, optionId, readTask, storedRows, testCore, type TestCore, writtenElsewhere, runOp } from './testing';
 import { revert } from './undo-rows';
+import { propertyByKey } from './query';
 
 // [DATA-40] A multi-select value as one row per chosen option (ADR 084 decision 6, ADR 087 decision 6).
 
@@ -107,7 +108,7 @@ describe('the readers of stored values ([PROP-11], [PROP-02])', () => {
     await t.task({ title: 'Rows', props: { context: [laptop, phone] } });
     const trashed = await t.task({ title: 'Trashed', props: { context: [phone] } });
     await inTx(t.ctx, (tx) => deleteTaskTx(tx, t.ctx, trashed));
-    const usage = await propertyUsage(t.ctx, s, 'context');
+    const usage = await propertyUsage(t.ctx, s, propertyByKey(s, 'context', { flagged: true }).id);
     expect([usage.tasks, usage.optionCounts]).toEqual([1, { [laptop]: 1, [phone]: 1 }]);
     expect([await optionUsers(t.ctx, p, laptop), await optionUsers(t.ctx, p, phone)]).toEqual([1, 2]); // in the Trash too
     const options = p.options.filter((o) => o.id !== phone);

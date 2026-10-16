@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { CoreError } from '../context';
 import { getTask, loadSchema } from '../query';
 import { SCHEMA } from '@cinnabar/storage';
-import { addMockProperties, childTitles, liveTasks, optionId, propertyDef, taskByTitle, testCore, type TestCore, writtenElsewhere, runOp } from '../testing';
+import { addMockProperties, childTitles, liveTasks, optionId, propertyDef, taskByTitle, testCore, type TestCore, writtenElsewhere, runOp, propertyIdOf } from '../testing';
 import { parseFilter, type Filter } from '@cinnabar/filter';
 import { parseQuickEntry } from '../quick-entry';
 import { seedNewAccount, getView, loadViews, viewNeedsRepair, type View } from '../views';
@@ -18,6 +18,7 @@ import { UNDO_DEPTH, UndoStack } from './undo';
 import { createView, pinTaskAsView } from '../operations/views';
 import { NOTHING_LOADED, propertyForP } from '../property-for-p';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
+import { createProperty } from '../operations/properties';
 
 const byTitle = (a: Record<string, unknown>, b: Record<string, unknown>) => String(a.title).localeCompare(String(b.title));
 
@@ -52,7 +53,7 @@ const ui: UiActions = {
   openHelp: (p) => void uiCalls.push(`help ${p ?? ''}`),
   showTag: (tag) => void uiCalls.push(`tag ${tag}`),
   askCompleteSubtasks: (q) => void uiCalls.push(`ask ${q.message} / ${q.only}`),
-  confirmKeyTakeover: (q) => void uiCalls.push(`takeover ${q.key} ${q.newKey}: ${q.text}`),
+  confirmKeyTakeover: (q) => void uiCalls.push(`takeover ${q.newKey}: ${q.text}`),
 };
 
 beforeEach(async () => {
@@ -261,15 +262,25 @@ describe('complete and reopen', () => {
 });
 
 describe('renaming onto a key views still use (ADR 069)', () => {
+  it('[DATA-39] with two live properties sharing a key until the repair runs, Delete by id removes the one named (ADR 125)', async () => {
+    await runOp(t, createProperty, { key: 'zone', name: 'Zone', type: 'text' });
+    await runOp(t, createProperty, { key: 'zone_2', name: 'Zone too', type: 'text' });
+    const [lower, higher] = [await propertyIdOf(t, 'zone'), await propertyIdOf(t, 'zone_2')];
+    await writtenElsewhere(t, 'property_def', higher, { key: 'zone' }); // as two devices can leave it
+    await run('property.delete', { id: higher });
+    expect((await t.schema()).properties.map((p) => p.id)).toContain(lower);
+    expect((await t.schema()).properties.map((p) => p.id)).not.toContain(higher);
+  });
+
   it('[PROP-24] the rename asks first, naming the views; confirmed, it renames and the views read this property', async () => {
     await addMockProperties(t);
     const viewId = await runOp(t, createView, { pinned: true, name: 'Long ones', filter: { sql: 'estimate > 30' }, chip_props: [] });
-    await run('property.delete', { key: 'estimate' });
+    await run('property.delete', { id: await propertyIdOf(t, 'estimate') });
     expect(viewNeedsRepair(await t.schema(), await getView(t.ctx, viewId))).toBe(true);
-    await run('property.rename', { key: 'energy', newKey: 'estimate' });
-    expect(uiCalls).toEqual(['takeover energy estimate: 1 view uses `estimate` and will start using this property: Long ones.']);
+    await run('property.rename', { id: await propertyIdOf(t, 'energy'), newKey: 'estimate' });
+    expect(uiCalls).toEqual(['takeover estimate: 1 view uses `estimate` and will start using this property: Long ones.']);
     expect((await t.schema()).properties.map((p) => p.key)).toContain('energy'); // nothing renamed yet
-    await run('property.rename', { key: 'energy', newKey: 'estimate', confirmed: true });
+    await run('property.rename', { id: await propertyIdOf(t, 'energy'), newKey: 'estimate', confirmed: true });
     expect((await t.schema()).properties.map((p) => p.key)).toContain('estimate');
     expect(viewNeedsRepair(await t.schema(), await getView(t.ctx, viewId))).toBe(false);
   });
@@ -528,7 +539,7 @@ describe('task commands', () => {
 
   it('[PROP-23] "Set with P" moves P and is one undo step, named for what it did', async () => {
     await addMockProperties(t);
-    const events = [...(await run('property.setP', { key: 'energy', on: true })), ...(await run('property.setP', { key: 'energy', on: false }))];
+    const events = [...(await run('property.setP', { id: await propertyIdOf(t, 'energy'), on: true })), ...(await run('property.setP', { id: await propertyIdOf(t, 'energy'), on: false }))];
     expect(events).toEqual([{ type: 'undoable', label: 'Set with P: Energy' }, { type: 'undoable', label: 'P unbound' }]);
     expect(propertyForP(await t.schema())).toBeUndefined();
     await ctx.undo.undo(t.ctx);

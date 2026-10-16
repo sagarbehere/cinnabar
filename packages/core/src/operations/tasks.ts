@@ -3,7 +3,7 @@
 // inside the caller's transaction, so a command stays one undo step.
 import { DATE_FIELDS, FLAG_FIELDS, isDateField, isFlagField, type Change, type FlagField } from '@cinnabar/filter';
 import { CoreError, type CoreContext } from '../context';
-import { descendantIds, getTask, queryTasks, type Schema } from '../query';
+import { descendantIds, getTask, propertyByKey, queryTasks, type Schema } from '../query';
 import { inheritedLists, ownValues } from '../own-values';
 import { previewRowEdit, type RowEdit } from '../row-edit';
 import { knownOptions } from '../values';
@@ -185,8 +185,7 @@ export async function changeTags(tx: Tx, ctx: CoreContext, input: { ids: readonl
 /** Changes a multi-select property's options on the tasks ([CMD-25], R6 of ADR 077). */
 export async function changeOption(tx: Tx, ctx: CoreContext, schema: Schema, input: { ids: readonly string[]; key: string } & ListChange): Promise<void> {
   const { ids, key, ...change } = input;
-  const p = schema.properties.find((x) => x.key === key);
-  if (!p) throw new CoreError(`There’s no property "${key}".`);
+  const p = propertyByKey(schema, key, { flagged: false }); // a key typed or chosen: valid keys only
   if (p.type !== 'multi_select') throw new CoreError(`${p.name} isn’t a multi-select property.`);
   const rows = await queryTasks(ctx, schema, { ids });
   // [DATA-12] A pick keeps only the options the property still has: an unknown one is replaced (ADR 087).

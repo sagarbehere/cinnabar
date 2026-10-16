@@ -25,33 +25,34 @@ const TYPES: [string, string][] = [
 
 const props = defineProps<{
   properties: EditableProperty[];
-  selectedKey: string | null;
+  /** The selected property's id (ADR 125: the panel names properties by id). */
+  selectedId: string | null;
   usage: PropertyUsageInfo | null;
   preview: TypePreview | null;
   /** A message to show next to the key field (e.g. a rename that was refused). */
   keyError?: string | null;
   /** [PROP-24] The rename asks first: views still use the new key. */
-  keyConfirm?: { key: string; newKey: string; text: string } | null;
+  keyConfirm?: { id: string; newKey: string; text: string } | null;
   /** [PROP-17] Which built-in fields are inherited by subtasks. */
   builtinInherited?: Readonly<Record<string, boolean>> | undefined;
 }>();
 const emit = defineEmits<{
-  select: [key: string];
+  select: [id: string];
   create: [];
   /** Options without an id are new; core assigns one. */
-  update: [key: string, edit: { name?: string; options?: { id?: string; label: string; color?: string }[]; showAsChip?: boolean; inherited?: boolean }];
+  update: [id: string, edit: { name?: string; options?: { id?: string; label: string; color?: string }[]; showAsChip?: boolean; inherited?: boolean }];
   /** [PROP-17] A built-in field's "Inherited by subtasks" setting. */
   'set-inherited': [field: string, inherited: boolean];
-  rename: [key: string, newKey: string];
-  'preview-type': [key: string, type: string];
-  'rename-confirm': [key: string, newKey: string];
+  rename: [id: string, newKey: string];
+  'preview-type': [id: string, type: string];
+  'rename-confirm': [id: string, newKey: string];
   'rename-cancel': [];
-  'change-type': [key: string, type: string, convert: boolean];
+  'change-type': [id: string, type: string, convert: boolean];
   /** [PROP-23] "Set with P" switched on or off. */
-  'set-p': [key: string, on: boolean];
+  'set-p': [id: string, on: boolean];
 }>();
 
-const selected = computed(() => props.properties.find((p) => p.key === props.selectedKey) ?? null);
+const selected = computed(() => props.properties.find((p) => p.id === props.selectedId) ?? null);
 const name = ref('');
 const key = ref('');
 /** The field being typed in: a change from elsewhere (a refresh, a synced edit) mustn't overwrite it. */
@@ -82,35 +83,35 @@ useEnterKey(() => nameBox.value, commitName);
 useEnterKey(() => keyBox.value, commitKey);
 function commitName() {
   const p = selected.value;
-  if (p && name.value.trim() && name.value !== p.name) emit('update', p.key, { name: name.value });
+  if (p && name.value.trim() && name.value !== p.name) emit('update', p.id, { name: name.value });
 }
 function commitKey() {
   const p = selected.value;
   if (props.keyConfirm && key.value !== props.keyConfirm.newKey) emit('rename-cancel'); // [PROP-24] a new key withdraws the question
-  if (p && key.value !== p.key && key.value !== props.keyConfirm?.newKey) emit('rename', p.key, key.value);
+  if (p && key.value !== p.key && key.value !== props.keyConfirm?.newKey) emit('rename', p.id, key.value);
 }
 /** [PROP-02] Sends an edited option list, unless the edit changed nothing (`property-options.ts`). */
 function setOptions(edit: (opts: readonly OptionDraft[]) => OptionDraft[] | null) {
   const next = selected.value && edit(selected.value.options);
-  if (selected.value && next) emit('update', selected.value.key, { options: next });
+  if (selected.value && next) emit('update', selected.value.id, { options: next });
 }
 /** [UI-53] Option labels being typed, by option id: a re-render mustn't reset them. */
 const labelDrafts = ref<Record<string, string>>({});
 function onType(e: Event) {
   const p = selected.value;
   const type = (e.target as HTMLSelectElement).value;
-  if (p && type !== p.type) emit('preview-type', p.key, type);
+  if (p && type !== p.type) emit('preview-type', p.id, type);
 }
 </script>
 
 <template>
   <div class="settings-props">
-    <SettingsList label="Properties" :selected="selectedKey">
+    <SettingsList label="Properties" :selected="selectedId">
       <!-- [PROP-19] Yours first, then the built-in fields, as in Settings → Views. -->
       <div class="section">Yours</div>
       <button
-        v-for="p in properties" :key="p.id" type="button" class="item" :class="{ active: p.key === selectedKey }"
-        :aria-current="p.key === selectedKey ? 'true' : undefined" @click="emit('select', p.key)"
+        v-for="p in properties" :key="p.id" type="button" class="item" :class="{ active: p.id === selectedId }"
+        :aria-current="p.id === selectedId ? 'true' : undefined" @click="emit('select', p.id)"
       >
         <span>{{ p.name }}</span><span v-if="p.problem" class="error" role="img" :aria-label="RESERVED_KEY" :title="RESERVED_KEY">●</span><span class="type">{{ typeLabel(p.type).split(',')[0]?.toLowerCase() }}</span>
       </button>
@@ -142,7 +143,7 @@ function onType(e: Event) {
           <small v-if="keyError" class="error">{{ keyError }}</small>
           <span v-if="keyConfirm" class="confirm" role="alert">
             {{ keyConfirm.text }}
-            <button type="button" class="primary" @click="emit('rename-confirm', keyConfirm.key, keyConfirm.newKey)">Rename anyway</button>
+            <button type="button" class="primary" @click="emit('rename-confirm', keyConfirm.id, keyConfirm.newKey)">Rename anyway</button>
             <button type="button" @click="(key = selected.key), emit('rename-cancel')">Cancel</button>
           </span>
           <small v-else-if="selected.problem" class="error">{{ RESERVED_KEY }}. {{ selected.problem }}</small>
@@ -163,8 +164,8 @@ function onType(e: Event) {
         </template>
         <p v-if="preview.rawSql">{{ preview.rawSql }}</p>
         <div class="convert-actions">
-          <button type="button" class="primary" @click="emit('change-type', selected.key, preview.type, !preview.safe)">{{ preview.safe ? 'Change type' : 'Convert values' }}</button>
-          <button type="button" @click="emit('preview-type', selected.key, selected.type)">Cancel</button>
+          <button type="button" class="primary" @click="emit('change-type', selected.id, preview.type, !preview.safe)">{{ preview.safe ? 'Change type' : 'Convert values' }}</button>
+          <button type="button" @click="emit('preview-type', selected.id, selected.type)">Cancel</button>
         </div>
       </div>
 
@@ -193,22 +194,22 @@ function onType(e: Event) {
       </template>
 
       <label class="toggle">
-        <input type="checkbox" :checked="selected.show_as_chip" @change="emit('update', selected.key, { showAsChip: ($event.target as HTMLInputElement).checked })" />
+        <input type="checkbox" :checked="selected.show_as_chip" @change="emit('update', selected.id, { showAsChip: ($event.target as HTMLInputElement).checked })" />
         Show as a chip by default
       </label>
       <p class="note">{{ selected.chipNote }}</p>
       <label class="toggle">
-        <input type="checkbox" :checked="selected.inherited" @change="emit('update', selected.key, { inherited: ($event.target as HTMLInputElement).checked })" />
+        <input type="checkbox" :checked="selected.inherited" @change="emit('update', selected.id, { inherited: ($event.target as HTMLInputElement).checked })" />
         Inherited by subtasks (a subtask without its own value takes its parent’s)
       </label>
       <label v-if="!selected.problem" class="toggle">
-        <Switch :checked="selected.setWithP" :label="`Set ${selected.name} with P`" @change="emit('set-p', selected.key, $event)" />
+        <Switch :checked="selected.setWithP" :label="`Set ${selected.name} with P`" @change="emit('set-p', selected.id, $event)" />
         <span>Set with P</span>
       </label>
 
       <SettingsBox class="foot" title="Delete property">
         <p v-if="usage">Clears it from {{ plural(usage.tasks, 'task', 'tasks') }}.<template v-if="usage.views.length"> The {{ plural(usage.views.length, 'view that uses', 'views that use') }} it ({{ usage.views.join(', ') }}) will be flagged for repair.</template></p>
-        <template #action><ConfirmButton command="property.delete" label="Delete…" :armed-label="`Delete ${selected.name}`" :subject="selected.id" :args="{ key: selected.key }" /></template>
+        <template #action><ConfirmButton command="property.delete" label="Delete…" :armed-label="`Delete ${selected.name}`" :subject="selected.id" :args="{ id: selected.id }" /></template>
       </SettingsBox>
     </SettingsPanel>
     <SettingsPanel v-else class="empty">Choose a property, or create one.</SettingsPanel>

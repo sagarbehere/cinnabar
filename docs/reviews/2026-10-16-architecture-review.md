@@ -771,7 +771,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★. With the seven f
 - **Tests:** `commands.test.ts`: a property rename written through `t.core` without `idle()`, then `task.setProperty` with the new key succeeds; `changes.test.ts`: `upToDate()` is false during a refresh started after a change; a two-replica case through the store's context.
 
 #### R-113 Property commands are addressed by key, a value sync can change or duplicate, while Settings → Properties selects by id
-- **Status:** open
+- **Status:** done, 2026-10-16 (ADR 125, Q37): `property.update/rename/changeType/delete` and `property.setP` take `{ id }`, as do `propertyUsage` and `previewTypeChange`; the key-takeover question names the property by id; the panel (`PropertySettings.vue`) selects and emits ids, and the app's actions pass them. One `propertyByKey(schema, key, { flagged })` (moved to `query.ts` beside `propertyById`, to keep `properties.ts` out of a cycle) replaces the three lookups, each caller saying its scope (R-61's item). Tests: core, two live properties sharing a key, `property.delete { id }` removes the one named ([DATA-39]); app, Delete acts on the selected property though a sync gave its old key to another first. Not built: a two-replica case through the store's panel (the store-level race is covered by the app test, since the command carries the id the panel holds).
 - **Severity:** structural.
 - **Before Phase 4:** yes.
 - **Evidence:**

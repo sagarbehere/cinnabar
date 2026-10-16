@@ -12,7 +12,7 @@ interface PropertySettingsState {
   usage: PropertyUsageInfo | null;
   preview: TypePreview | null;
   keyError: string | null;
-  keyConfirm: { key: string; newKey: string; text: string } | null;
+  keyConfirm: { id: string; newKey: string; text: string } | null;
 }
 
 /** What Settings → Properties reads from the store, and the entry points it runs through (ADR 053). */
@@ -28,17 +28,18 @@ export const selectedKey = (schema: Schema | null, id: string | null) => (schema
 
 export function propertySettings(d: PropertySettingsDeps) {
   const s = d.settings;
-  const usageOf = async (schema: Schema, key: string): Promise<PropertyUsageInfo> => {
-    const usage = await propertyUsage(d.core, schema, key);
+  const usageOf = async (schema: Schema, id: string): Promise<PropertyUsageInfo> => {
+    const usage = await propertyUsage(d.core, schema, id);
     return { tasks: usage.tasks, views: usage.views.map((v) => v.name), optionCounts: usage.optionCounts };
   };
 
-  async function select(key: string) {
+  /** Selects a property by id (ADR 125: the panel names properties by id). */
+  async function select(id: string) {
     const schema = d.schema();
-    const p = schema && allProperties(schema).find((x) => x.key === key);
+    const p = schema && allProperties(schema).find((x) => x.id === id);
     if (!schema || !p) return;
     Object.assign(s, { selectedProperty: p.id, preview: null, keyError: null, keyConfirm: null });
-    s.usage = await usageOf(schema, key);
+    s.usage = await usageOf(schema, id);
   }
 
   /** [PROP-19] [UI-74] The selected property, by id: your properties only (built-in fields aren't selectable). */
@@ -49,8 +50,7 @@ export function propertySettings(d: PropertySettingsDeps) {
     },
     selected: () => s.selectedProperty,
     choose: async (id) => {
-      const key = selectedKey(d.schema(), id);
-      if (key) await select(key);
+      if (id && selectedKey(d.schema(), id)) await select(id);
       else Object.assign(s, { selectedProperty: null, usage: null, preview: null });
     },
   });
@@ -63,34 +63,36 @@ export function propertySettings(d: PropertySettingsDeps) {
   async function reload() {
     const schema = d.schema();
     if (!schema || (await cursor.settle())) return; // a new selection loaded its own
-    const key = selectedKey(schema, s.selectedProperty);
-    if (!key) return;
-    s.usage = await usageOf(schema, key);
+    const id = s.selectedProperty;
+    if (!id || !selectedKey(schema, id)) return;
+    s.usage = await usageOf(schema, id);
     const asked = s.preview;
-    if (asked) s.preview = await previewTypeChange(d.core, schema, key, asked.type as PropertyDef['type']); // none once the type is changed
+    if (asked) s.preview = await previewTypeChange(d.core, schema, id, asked.type as PropertyDef['type']); // none once the type is changed
   }
 
   const actions = {
     // A click: queued (ADR 055), so a pending command's follow-up can't override it ([CMD-47]).
-    select: (key: string) => d.post(() => select(key), 'Select a property'),
+    select: (id: string) => d.post(() => select(id), 'Select a property'),
     create: async () => {
       const schema = d.schema();
       if (!schema) return;
       const { key, name } = await newPropertyNames(d.core, schema); // [PROP-24] a key no view uses
-      await d.runThen('property.create', { key, name, type: 'text' }, { after: () => select(key) }); // the new one
+      const made = () => d.schema() && allProperties(d.schema()!).find((p) => p.key === key)?.id; // the new one, by the key just given
+      await d.runThen('property.create', { key, name, type: 'text' }, { after: async () => { const id = made(); if (id) await select(id); } });
     },
-    update: (key: string, edit: PropertyEdit) => d.run('property.update', { key, edit }),
-    rename: (key: string, newKey: string, confirmed = false) => {
+    // ADR 125: each acts on the property by its id, whatever key it holds by the time the command runs.
+    update: (id: string, edit: PropertyEdit) => d.run('property.update', { id, edit }),
+    rename: (id: string, newKey: string, confirmed = false) => {
       s.keyConfirm = null;
-      return d.runThen('property.rename', { key, newKey, confirmed }, { field: (problem) => (s.keyError = problem) }); // the selection is the id: it stays
+      return d.runThen('property.rename', { id, newKey, confirmed }, { field: (problem) => (s.keyError = problem) });
     },
     cancelKeyTakeover: () => void (s.keyConfirm = null),
-    previewType: async (key: string, type: string) => {
+    previewType: async (id: string, type: string) => {
       const schema = d.schema();
-      s.preview = schema ? await previewTypeChange(d.core, schema, key, type as PropertyDef['type']) : null;
+      s.preview = schema ? await previewTypeChange(d.core, schema, id, type as PropertyDef['type']) : null;
     },
-    changeType: (key: string, type: string, convert: boolean) => d.run('property.changeType', { key, type, convert }),
-    setP: (key: string, on: boolean) => d.run('property.setP', { key, on }), // [PROP-23]
+    changeType: (id: string, type: string, convert: boolean) => d.run('property.changeType', { id, type, convert }),
+    setP: (id: string, on: boolean) => d.run('property.setP', { id, on }), // [PROP-23]
   };
   return { select, reload, move: (delta: number) => cursor.move(delta), actions };
 }

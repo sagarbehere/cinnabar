@@ -1,6 +1,7 @@
 import { parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
-import { newPropertyNames, previewTypeChange, propertyByKey, propertyUsage } from './properties';
+import { newPropertyNames, previewTypeChange, propertyUsage } from './properties';
+import { propertyByKey } from './query';
 import { changePropertyType, createProperty, deleteProperty, renamePropertyKey, updateProperty } from './operations/properties';
 import { getTask, queryTasks } from './query';
 import { formatValue, parseValue } from './values';
@@ -37,7 +38,7 @@ describe('select options', () => {
     // Reordering the options changes the comparison, not the values.
     const s = await t.schema();
     const [o1, o2, o3, o4] = s.properties.find((p) => p.key === 'priority')!.options;
-    await inTx(t.ctx, (tx) => updateProperty(tx, t.ctx, s, { id: propertyByKey(s, 'priority').id, edit: { options: [o3!, o2!, o1!, o4!] } }));
+    await inTx(t.ctx, (tx) => updateProperty(tx, t.ctx, s, { id: propertyByKey(s, 'priority', { flagged: true }).id, edit: { options: [o3!, o2!, o1!, o4!] } }));
     expect(await titles(t, 'priority >= P2')).toEqual(['b', 'c']);
   });
 
@@ -45,7 +46,7 @@ describe('select options', () => {
     const { t, a, p1 } = await setup();
     const s = await t.schema();
     const options = s.properties.find((p) => p.key === 'priority')!.options.map((o) => (o.id === p1 ? { ...o, label: 'Urgent' } : o));
-    await inTx(t.ctx, (tx) => updateProperty(tx, t.ctx, s, { id: propertyByKey(s, 'priority').id, edit: { options } }));
+    await inTx(t.ctx, (tx) => updateProperty(tx, t.ctx, s, { id: propertyByKey(s, 'priority', { flagged: true }).id, edit: { options } }));
     expect((await getTask(t.ctx, await t.schema(), a))!.priority).toBe(p1);
     expect(await titles(t, 'priority = Urgent')).toEqual(['a']);
   });
@@ -54,7 +55,7 @@ describe('select options', () => {
     const { t } = await setup();
     const s = await t.schema();
     const options = s.properties.find((p) => p.key === 'priority')!.options.slice(1);
-    await expect(inTx(t.ctx, (tx) => updateProperty(tx, t.ctx, s, { id: propertyByKey(s, 'priority').id, edit: { options } }))).rejects.toThrow(/P1” is set on 1 task/);
+    await expect(inTx(t.ctx, (tx) => updateProperty(tx, t.ctx, s, { id: propertyByKey(s, 'priority', { flagged: true }).id, edit: { options } }))).rejects.toThrow(/P1” is set on 1 task/);
   });
 });
 
@@ -64,10 +65,10 @@ describe('settings screen operations', () => {
     let s = await t.schema();
     await inTx(t.ctx, async (tx) => void (await createProperty(tx, t.ctx, s, { key: 'waiting_on', name: 'Waiting on', type: 'text' })));
     s = await t.schema();
-    await inTx(t.ctx, (tx) => updateProperty(tx, t.ctx, s, { id: propertyByKey(s, 'waiting_on').id, edit: { name: 'Waiting for', showAsChip: true } }));
+    await inTx(t.ctx, (tx) => updateProperty(tx, t.ctx, s, { id: propertyByKey(s, 'waiting_on', { flagged: true }).id, edit: { name: 'Waiting for', showAsChip: true } }));
     s = await t.schema();
     expect(s.properties).toMatchObject([{ key: 'waiting_on', name: 'Waiting for', show_as_chip: true }]);
-    await inTx(t.ctx, (tx) => deleteProperty(tx, t.ctx, s, { id: propertyByKey(s, 'waiting_on').id }));
+    await inTx(t.ctx, (tx) => deleteProperty(tx, t.ctx, s, { id: propertyByKey(s, 'waiting_on', { flagged: true }).id }));
     expect((await t.schema()).properties).toEqual([]);
   });
 
@@ -75,10 +76,10 @@ describe('settings screen operations', () => {
     const { t } = await setup();
     const s = await t.schema();
     // updateProperty has no way to change the key; only renamePropertyKey does.
-    await inTx(t.ctx, (tx) => updateProperty(tx, t.ctx, s, { id: propertyByKey(s, 'estimate').id, edit: { name: 'Effort' } }));
+    await inTx(t.ctx, (tx) => updateProperty(tx, t.ctx, s, { id: propertyByKey(s, 'estimate', { flagged: true }).id, edit: { name: 'Effort' } }));
     expect((await t.schema()).properties.find((p) => p.name === 'Effort')!.key).toBe('estimate');
-    await expect(inTx(t.ctx, async (tx) => void (await renamePropertyKey(tx, t.ctx, s, { id: propertyByKey(s, 'estimate').id, key: 'Bad Key', confirmed: true })))).rejects.toThrow(/can’t be a property key/);
-    await expect(inTx(t.ctx, async (tx) => void (await renamePropertyKey(tx, t.ctx, s, { id: propertyByKey(s, 'estimate').id, key: 'priority', confirmed: true })))).rejects.toThrow(/already exists/);
+    await expect(inTx(t.ctx, async (tx) => void (await renamePropertyKey(tx, t.ctx, s, { id: propertyByKey(s, 'estimate', { flagged: true }).id, key: 'Bad Key', confirmed: true })))).rejects.toThrow(/can’t be a property key/);
+    await expect(inTx(t.ctx, async (tx) => void (await renamePropertyKey(tx, t.ctx, s, { id: propertyByKey(s, 'estimate', { flagged: true }).id, key: 'priority', confirmed: true })))).rejects.toThrow(/already exists/);
   });
 });
 
@@ -102,7 +103,7 @@ describe('a key the app now reserves ([PROP-22], ADR 069)', () => {
     expect((await getTask(t.ctx, s, a))?.deleted_at).toBeNull(); // the built-in column, not the property's value
     expect(viewProblems(s, await getView(t.ctx, viewId))).toContain('Uses “deleted_at”, a key the app now reserves: rename it in Settings → Properties.');
 
-    await inTx(t.ctx, async (tx) => void (await renamePropertyKey(tx, t.ctx, s, { id: propertyByKey(s, 'deleted_at').id, key: 'removed_on', confirmed: true })));
+    await inTx(t.ctx, async (tx) => void (await renamePropertyKey(tx, t.ctx, s, { id: propertyByKey(s, 'deleted_at', { flagged: true }).id, key: 'removed_on', confirmed: true })));
     s = await t.schema();
     expect(s.flagged).toEqual([]);
     expect((await getTask(t.ctx, s, a))?.removed_on).toBe('Tuesday'); // the value was kept all along
@@ -115,7 +116,7 @@ describe('a key the app now reserves ([PROP-22], ADR 069)', () => {
     await expect(runOp(t, createProperty, { key: 'due_time', name: 'Due time', type: 'text' }))
       .rejects.toThrow('Keys starting with “due_” are kept for the app’s own date columns.');
     const s = await t.schema();
-    await expect(inTx(t.ctx, async (tx) => void (await renamePropertyKey(tx, t.ctx, s, { id: propertyByKey(s, 'estimate').id, key: 'now' })))).rejects.toThrow('“now” is a name the app uses.');
+    await expect(inTx(t.ctx, async (tx) => void (await renamePropertyKey(tx, t.ctx, s, { id: propertyByKey(s, 'estimate', { flagged: true }).id, key: 'now' })))).rejects.toThrow('“now” is a name the app uses.');
   });
 });
 
@@ -137,7 +138,7 @@ describe('warnings about views (ADR 069, N6, N7)', () => {
     });
     await runOp(t, createView, { pinned: true, name: 'Old', filter: { sql: 'property_2 IS NOT NULL' }, chip_props: [] });
     const before = await t.schema();
-    await inTx(t.ctx, (tx) => deleteProperty(tx, t.ctx, before, { id: propertyByKey(before, 'property_2').id }));
+    await inTx(t.ctx, (tx) => deleteProperty(tx, t.ctx, before, { id: propertyByKey(before, 'property_2', { flagged: true }).id }));
     expect(await newPropertyNames(t.ctx, await t.schema())).toEqual({ key: 'property_3', name: 'Property 3' });
   });
 
@@ -149,9 +150,9 @@ describe('warnings about views (ADR 069, N6, N7)', () => {
       await createView(tx, t.ctx, s, { pinned: true, name: 'Plain', filter: await parse(t, 'priority >= P2'), chip_props: [] }); // rechecked as usual, not listed
       await createView(tx, t.ctx, s, { pinned: true, name: 'Raw long', filter: { sql: 'estimate > 30' }, chip_props: [] });
     });
-    expect((await previewTypeChange(t.ctx, s, 'priority', 'multi_select'))?.rawSql).toBe('This view uses `priority` in raw SQL and may need checking: Raw P1.');
-    expect((await previewTypeChange(t.ctx, s, 'estimate', 'number'))?.rawSql).toBeNull(); // duration → number: stored alike
-    expect((await previewTypeChange(t.ctx, s, 'estimate', 'text'))?.rawSql).toBe('This view uses `estimate` in raw SQL and may need checking: Raw long.');
+    expect((await previewTypeChange(t.ctx, s, propertyByKey(s, 'priority', { flagged: true }).id, 'multi_select'))?.rawSql).toBe('This view uses `priority` in raw SQL and may need checking: Raw P1.');
+    expect((await previewTypeChange(t.ctx, s, propertyByKey(s, 'estimate', { flagged: true }).id, 'number'))?.rawSql).toBeNull(); // duration → number: stored alike
+    expect((await previewTypeChange(t.ctx, s, propertyByKey(s, 'estimate', { flagged: true }).id, 'text'))?.rawSql).toBe('This view uses `estimate` in raw SQL and may need checking: Raw long.');
   });
 });
 
@@ -165,7 +166,7 @@ describe('rename migration', () => {
       id = await createView(tx, t.ctx, s, { pinned: true, name: 'Raw', filter: { sql } });
     });
     const before = await queryTasks(t.ctx, s, { filter: { sql } });
-    await inTx(t.ctx, async (tx) => void (await renamePropertyKey(tx, t.ctx, s, { id: propertyByKey(s, 'estimate').id, key: 'effort', confirmed: true })));
+    await inTx(t.ctx, async (tx) => void (await renamePropertyKey(tx, t.ctx, s, { id: propertyByKey(s, 'estimate', { flagged: true }).id, key: 'effort', confirmed: true })));
     const v = await getView(t.ctx, id);
     expect(v.filter).toEqual({ sql: `effort > 30 AND "effort" < 90 AND priority__rank <= 1 AND title NOT LIKE '%estimate%'` });
     const after = await t.schema();
@@ -184,7 +185,7 @@ describe('rename migration', () => {
     });
     // As an older device could have stored it: a fragment naming a column that doesn't exist.
     await writtenElsewhere(t, 'view', broken, { filter: JSON.stringify({ sql: 'estimate > 30 AND nope = 1' }) });
-    const set = await inTx(t.ctx, async (tx) => void (await renamePropertyKey(tx, t.ctx, s, { id: propertyByKey(s, 'estimate').id, key: 'effort', confirmed: true })));
+    const set = await inTx(t.ctx, async (tx) => void (await renamePropertyKey(tx, t.ctx, s, { id: propertyByKey(s, 'estimate', { flagged: true }).id, key: 'effort', confirmed: true })));
     expect((await getView(t.ctx, broken)).filter).toEqual({ sql: 'effort > 30 AND nope = 1' });
     const viewWrites = set.forward.flatMap((op) => (op.type === 'update' && op.table === 'view' ? [[op.id, Object.keys(op.values)]] : []));
     expect(viewWrites).toEqual(expect.arrayContaining([[broken, ['filter']], [chips, ['chip_props']]]));
@@ -204,7 +205,7 @@ describe('rename migration', () => {
         drop_rules: [{ field: 'estimate', action: 'set_if_empty', value: 15 }],
       });
     });
-    await inTx(t.ctx, async (tx) => void (await renamePropertyKey(tx, t.ctx, s, { id: propertyByKey(s, 'estimate').id, key: 'effort', confirmed: true })));
+    await inTx(t.ctx, async (tx) => void (await renamePropertyKey(tx, t.ctx, s, { id: propertyByKey(s, 'estimate', { flagged: true }).id, key: 'effort', confirmed: true })));
     const v = await getView(t.ctx, viewId);
     expect(JSON.stringify(v)).not.toContain('"estimate"');
     expect(v).toMatchObject({
@@ -222,7 +223,7 @@ describe('rename migration', () => {
     const s = await t.schema();
     await inTx(t.ctx, async (tx) => void (await createView(tx, t.ctx, s, { pinned: true, name: 'Est', filter: await parse(t, 'estimate > 10m') })));
     const failing = { ...t.ctx, storage: { ...t.storage, mutate: async () => { throw new Error('disk full'); } } };
-    await expect(inTx(failing, async (tx) => void (await renamePropertyKey(tx, failing, s, { id: propertyByKey(s, 'estimate').id, key: 'effort', confirmed: true })))).rejects.toThrow('disk full');
+    await expect(inTx(failing, async (tx) => void (await renamePropertyKey(tx, failing, s, { id: propertyByKey(s, 'estimate', { flagged: true }).id, key: 'effort', confirmed: true })))).rejects.toThrow('disk full');
     const after = await t.schema();
     expect(after.properties.map((p) => p.key)).toContain('estimate');
     expect(JSON.stringify((await loadViews(t.ctx)).find((v) => v.name === 'Est')!.filter)).toContain('"estimate"');
@@ -233,33 +234,33 @@ describe('type changes', () => {
   it('[PROP-08] safe pairs change directly: text ↔ long_text, select ↔ multi_select, number ↔ duration', async () => {
     const { t, a, b, p1 } = await setup();
     let s = await t.schema();
-    await inTx(t.ctx, async (tx) => void (await changePropertyType(tx, t.ctx, s, { id: propertyByKey(s, 'priority').id, type: 'multi_select' })));
+    await inTx(t.ctx, async (tx) => void (await changePropertyType(tx, t.ctx, s, { id: propertyByKey(s, 'priority', { flagged: true }).id, type: 'multi_select' })));
     s = await t.schema();
     expect((await getTask(t.ctx, s, a))!.priority).toEqual([p1]);
-    await inTx(t.ctx, async (tx) => void (await changePropertyType(tx, t.ctx, s, { id: propertyByKey(s, 'priority').id, type: 'select' })));
+    await inTx(t.ctx, async (tx) => void (await changePropertyType(tx, t.ctx, s, { id: propertyByKey(s, 'priority', { flagged: true }).id, type: 'select' })));
     s = await t.schema();
     expect((await getTask(t.ctx, s, a))!.priority).toBe(p1);
-    await inTx(t.ctx, async (tx) => void (await changePropertyType(tx, t.ctx, s, { id: propertyByKey(s, 'estimate').id, type: 'number' })));
+    await inTx(t.ctx, async (tx) => void (await changePropertyType(tx, t.ctx, s, { id: propertyByKey(s, 'estimate', { flagged: true }).id, type: 'number' })));
     expect((await getTask(t.ctx, await t.schema(), b))!.estimate).toBe(90);
   });
 
   it('[PROP-09] other changes need "convert values", with a preview of failures', async () => {
     const { t } = await setup();
     const s = await t.schema();
-    await expect(inTx(t.ctx, async (tx) => void (await changePropertyType(tx, t.ctx, s, { id: propertyByKey(s, 'priority').id, type: 'number' })))).rejects.toThrow(/needs “convert values”/);
-    expect(await previewTypeChange(t.ctx, s, 'priority', 'number')).toEqual({ type: 'number', values: 3, failures: 3, safe: false, rawSql: null });
-    expect(await previewTypeChange(t.ctx, s, 'priority', 'text')).toEqual({ type: 'text', values: 3, failures: 0, safe: false, rawSql: null });
-    expect(await previewTypeChange(t.ctx, s, 'priority', 'select')).toBeNull(); // the same type: nothing to preview
-    expect(await previewTypeChange(t.ctx, s, 'priority', 'multi_select')).toMatchObject({ safe: true, failures: 0 });
+    await expect(inTx(t.ctx, async (tx) => void (await changePropertyType(tx, t.ctx, s, { id: propertyByKey(s, 'priority', { flagged: true }).id, type: 'number' })))).rejects.toThrow(/needs “convert values”/);
+    expect(await previewTypeChange(t.ctx, s, propertyByKey(s, 'priority', { flagged: true }).id, 'number')).toEqual({ type: 'number', values: 3, failures: 3, safe: false, rawSql: null });
+    expect(await previewTypeChange(t.ctx, s, propertyByKey(s, 'priority', { flagged: true }).id, 'text')).toEqual({ type: 'text', values: 3, failures: 0, safe: false, rawSql: null });
+    expect(await previewTypeChange(t.ctx, s, propertyByKey(s, 'priority', { flagged: true }).id, 'select')).toBeNull(); // the same type: nothing to preview
+    expect(await previewTypeChange(t.ctx, s, propertyByKey(s, 'priority', { flagged: true }).id, 'multi_select')).toMatchObject({ safe: true, failures: 0 });
   });
 
   it('[PROP-15] conversion goes through the text form', async () => {
     const { t, a, b } = await setup();
     let s = await t.schema();
-    await inTx(t.ctx, async (tx) => void (await changePropertyType(tx, t.ctx, s, { id: propertyByKey(s, 'estimate').id, type: 'text', convert: true })));
+    await inTx(t.ctx, async (tx) => void (await changePropertyType(tx, t.ctx, s, { id: propertyByKey(s, 'estimate', { flagged: true }).id, type: 'text', convert: true })));
     s = await t.schema();
     expect((await getTask(t.ctx, s, b))!.estimate).toBe('1h 30m');
-    await inTx(t.ctx, async (tx) => void (await changePropertyType(tx, t.ctx, s, { id: propertyByKey(s, 'estimate').id, type: 'duration', convert: true })));
+    await inTx(t.ctx, async (tx) => void (await changePropertyType(tx, t.ctx, s, { id: propertyByKey(s, 'estimate', { flagged: true }).id, type: 'duration', convert: true })));
     expect((await getTask(t.ctx, await t.schema(), a))!.estimate).toBe(30);
     expect(parseValue({ type: 'boolean', options: [] }, 'Yes')).toBe(true);
     expect(parseValue({ type: 'date', options: [] }, '2026-10-01')).toBe('2026-10-01');
@@ -270,7 +271,7 @@ describe('type changes', () => {
   it('[PROP-10] values that fail to convert are kept in `orphaned`, never dropped', async () => {
     const { t, a, p1 } = await setup();
     const s = await t.schema();
-    await inTx(t.ctx, async (tx) => void (await changePropertyType(tx, t.ctx, s, { id: propertyByKey(s, 'priority').id, type: 'number', convert: true })));
+    await inTx(t.ctx, async (tx) => void (await changePropertyType(tx, t.ctx, s, { id: propertyByKey(s, 'priority', { flagged: true }).id, type: 'number', convert: true })));
     const rows = await storedRows(t, 'task_prop', { task_id: a, property_id: s.properties.find((p) => p.key === 'priority')!.id });
     expect(rows.map((r) => [r.value, r.orphaned])).toEqual([[null, JSON.stringify(p1)]]);
   });
@@ -281,7 +282,7 @@ describe('deleting', () => {
     const { t } = await setup();
     const s = await t.schema();
     await inTx(t.ctx, async (tx) => void (await createView(tx, t.ctx, s, { pinned: true, name: 'Urgent', filter: await parse(t, 'priority >= P2') })));
-    const usage = await propertyUsage(t.ctx, s, 'priority');
+    const usage = await propertyUsage(t.ctx, s, propertyByKey(s, 'priority', { flagged: true }).id);
     expect(usage.tasks).toBe(3);
     expect(usage.views.map((v) => v.name)).toEqual(['Urgent']);
   });
@@ -294,15 +295,15 @@ describe('deleting', () => {
       id = await createView(tx, t.ctx, s, { pinned: true, name: 'Long ones', filter: { sql: 'estimate > 30' }, chip_props: [] });
       await createView(tx, t.ctx, s, { pinned: true, name: 'Says estimate', filter: { sql: "title LIKE '%estimate%'" }, chip_props: [] }); // the word in a string isn't a use
     });
-    expect((await propertyUsage(t.ctx, s, 'estimate')).views.map((v) => v.name)).toEqual(['Long ones']);
-    await inTx(t.ctx, (tx) => deleteProperty(tx, t.ctx, s, { id: propertyByKey(s, 'estimate').id }));
+    expect((await propertyUsage(t.ctx, s, propertyByKey(s, 'estimate', { flagged: true }).id)).views.map((v) => v.name)).toEqual(['Long ones']);
+    await inTx(t.ctx, (tx) => deleteProperty(tx, t.ctx, s, { id: propertyByKey(s, 'estimate', { flagged: true }).id }));
     expect(viewNeedsRepair(await t.schema(), await getView(t.ctx, id))).toBe(true);
   });
 
   it('[PROP-16] deleting clears the values too, in one undoable step', async () => {
     const { t, a } = await setup();
     const s = await t.schema();
-    const set = await inTx(t.ctx, (tx) => deleteProperty(tx, t.ctx, s, { id: propertyByKey(s, 'priority').id }));
+    const set = await inTx(t.ctx, (tx) => deleteProperty(tx, t.ctx, s, { id: propertyByKey(s, 'priority', { flagged: true }).id }));
     expect((await t.schema()).properties.map((p) => p.key)).not.toContain('priority');
     const values = await storedRows(t, 'task_prop', { property_id: s.properties.find((p) => p.key === 'priority')!.id });
     expect(values.filter((r) => r.isDeleted !== 1)).toEqual([]);
@@ -319,7 +320,7 @@ describe('deleting', () => {
       id = await createView(tx, t.ctx, s, { pinned: true, name: 'Urgent', filter: await parse(t, 'priority >= P2') });
     });
     const before = await getView(t.ctx, id);
-    await inTx(t.ctx, (tx) => deleteProperty(tx, t.ctx, s, { id: propertyByKey(s, 'priority').id }));
+    await inTx(t.ctx, (tx) => deleteProperty(tx, t.ctx, s, { id: propertyByKey(s, 'priority', { flagged: true }).id }));
     const after = await getView(t.ctx, id);
     expect(after.filter).toEqual(before.filter);
     expect(viewNeedsRepair(await t.schema(), after)).toBe(true);
@@ -337,7 +338,7 @@ describe('chips', () => {
     expect(view.chips).toBe('default');
     expect(keys(viewChips(view, (await t.schema()).properties))).toEqual(['priority', 'estimate']);
     const before = await storedRows(t, 'view');
-    const energy = propertyByKey(await t.schema(), 'energy')!;
+    const energy = propertyByKey(await t.schema(), 'energy', { flagged: true });
     await runOp(t, updateProperty, { id: energy.id, edit: { showAsChip: true } });
     expect(keys(viewChips(await getView(t.ctx, id), (await t.schema()).properties))).toEqual(['priority', 'energy', 'estimate']); // Settings order
     expect(await storedRows(t, 'view')).toEqual(before);
@@ -361,10 +362,10 @@ describe('chips', () => {
     const id = await runOp(t, createView, { pinned: true, name: 'Kept', filter: { all: [] }, chips: 'default', chip_props: ['energy', 'estimate'] });
     const s = await t.schema();
     expect(viewNeedsRepair(s, await getView(t.ctx, id))).toBe(false);
-    expect((await propertyUsage(t.ctx, s, 'energy')).views.map((v) => v.id)).not.toContain(id);
-    await inTx(t.ctx, async (tx) => void (await renamePropertyKey(tx, t.ctx, s, { id: propertyByKey(s, 'estimate').id, key: 'effort', confirmed: true })));
+    expect((await propertyUsage(t.ctx, s, propertyByKey(s, 'energy', { flagged: true }).id)).views.map((v) => v.id)).not.toContain(id);
+    await inTx(t.ctx, async (tx) => void (await renamePropertyKey(tx, t.ctx, s, { id: propertyByKey(s, 'estimate', { flagged: true }).id, key: 'effort', confirmed: true })));
     expect((await getView(t.ctx, id)).chip_props).toEqual(['energy', 'effort']);
-    await runOp(t, deleteProperty, { id: propertyByKey(await t.schema(), 'energy').id });
+    await runOp(t, deleteProperty, { id: propertyByKey(await t.schema(), 'energy', { flagged: true }).id });
     expect(viewNeedsRepair(await t.schema(), await getView(t.ctx, id))).toBe(false);
   });
 });

@@ -101,7 +101,7 @@ export function createAppState(o: AppStateStart) {
     },
     settings: {
       section: 'general' as SettingsSection, selectedViewId: null as string | null, selectedProperty: null as string | null, usage: null as PropertyUsageInfo | null,
-      preview: null as TypePreview | null, keyError: null as string | null, keyConfirm: null as { key: string; newKey: string; text: string } | null,
+      preview: null as TypePreview | null, keyError: null as string | null, keyConfirm: null as { id: string; newKey: string; text: string } | null,
       /** [UI-65] Settings → Tags (its list is `state.tags`): the selected tag, the views that mention it, a rename error. */
       selectedTag: null as string | null, tagViews: [] as string[], tagError: null as string | null,
       /** [UI-22] [CMD-48] This device's name, why a typed one wasn't kept, and a request to focus its field (rises with each; 0 for none). */

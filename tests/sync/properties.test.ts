@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { deleteProperty, renamePropertyKey, updateProperty } from '../../packages/core/src/operations/properties';
 import { updateTask } from '../../packages/core/src/operations/tasks';
-import { propertyByKey } from '../../packages/core/src/properties';
+import { propertyByKey } from '../../packages/core/src/query';
 import { optionId, readTask, runOp, storedRows } from '../../packages/core/src/testing';
 import { twoWithTrip, type TwoReplicas } from './harness';
 
@@ -28,7 +28,7 @@ describe('custom property values on two replicas', () => {
     const { mac, phone, task } = await twoWithTask();
     const other = await mac.task({ title: 'Book train', props: { estimate: 30 } });
     await sync.settled();
-    const estimate = propertyByKey(await mac.schema(), 'estimate').id;
+    const estimate = propertyByKey(await mac.schema(), 'estimate', { flagged: true }).id;
     await sync.concurrently(async () => {
       await runOp(mac, renamePropertyKey, { id: estimate, key: 'effort', confirmed: true });
       await runOp(phone, updateTask, { id: task, patch: { props: { estimate: 45 } } }); // the phone still knows it as estimate
@@ -36,7 +36,7 @@ describe('custom property values on two replicas', () => {
     });
     expect(await storedRows(phone, 'property_def', { id: estimate })).toEqual(await storedRows(mac, 'property_def', { id: estimate }));
     for (const device of [mac, phone]) {
-      expect(propertyByKey(await device.schema(), 'effort').id).toBe(estimate);
+      expect(propertyByKey(await device.schema(), 'effort', { flagged: true }).id).toBe(estimate);
       expect(await readTask(device, task)).toMatchObject({ effort: 45 });
       expect(await readTask(device, other)).toMatchObject({ effort: 60 });
     }
@@ -45,7 +45,7 @@ describe('custom property values on two replicas', () => {
   it('[DATA-12] an option removed on one device while the other sets it on a task: the value is kept, and no repair writes it away', async () => {
     const { mac, phone, task } = await twoWithTask();
     const s = await mac.schema();
-    const priority = propertyByKey(s, 'priority');
+    const priority = propertyByKey(s, 'priority', { flagged: true });
     const p4 = optionId(s, 'priority', 'P4');
     await sync.concurrently(async () => {
       await runOp(mac, updateProperty, { id: priority.id, edit: { options: priority.options.filter((o) => o.id !== p4) } }); // no task here has P4
@@ -53,7 +53,7 @@ describe('custom property values on two replicas', () => {
     });
     await sync.maintainAll();
     for (const device of [mac, phone]) {
-      expect(propertyByKey(await device.schema(), 'priority').options.map((o) => o.label)).toEqual(['P1', 'P2', 'P3']);
+      expect(propertyByKey(await device.schema(), 'priority', { flagged: true }).options.map((o) => o.label)).toEqual(['P1', 'P2', 'P3']);
       expect(await readTask(device, task)).toMatchObject({ priority: p4 }); // shown as "Unknown option"; the option may come back
     }
   });
@@ -62,7 +62,7 @@ describe('custom property values on two replicas', () => {
     const { mac, phone, task } = await twoWithTask();
     const other = await mac.task({ title: 'Book train', props: { estimate: 30 } });
     await sync.settled();
-    const estimate = propertyByKey(await mac.schema(), 'estimate').id;
+    const estimate = propertyByKey(await mac.schema(), 'estimate', { flagged: true }).id;
     await sync.concurrently(async () => {
       await runOp(mac, deleteProperty, { id: estimate });
       await runOp(phone, updateTask, { id: other, patch: { props: { estimate: 60 } } }); // the same row the delete clears

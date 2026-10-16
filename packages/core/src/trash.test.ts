@@ -10,6 +10,7 @@ import { propertyUsage } from './properties';
 import { tagUsage } from './tags';
 import { Tx } from './tx';
 import { revert } from './undo-rows';
+import { propertyByKey } from './query';
 
 const live = async (t: TestCore) => (await queryTasks(t.ctx, await t.schema())).map((r) => r.title).sort();
 /** A task's stored lifecycle column (docs/architecture.md §4 rule 6), which reads don't all show. */
@@ -139,6 +140,6 @@ describe('the lifecycle set (ADR 082)', () => {
     expect((await siblingsOf(new Tx(t.ctx), t.ctx, null)).map((s) => s.id).sort()).toEqual([plan, other].sort());
     expect((await loadSchema(t.ctx)).taskState?.(mixed).state).toBe('gone');
     expect((await tagUsage(t.ctx)).map((u) => u.tag)).not.toContain('errand'); // Settings → Tags (review F1)
-    expect((await propertyUsage(t.ctx, await t.schema(), 'estimate')).tasks).toBe(0);
+    expect((await propertyUsage(t.ctx, await t.schema(), propertyByKey(await t.schema(), 'estimate', { flagged: true }).id)).tasks).toBe(0);
   });
 });

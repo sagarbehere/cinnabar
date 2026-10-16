@@ -1,4 +1,4 @@
-import { writtenElsewhere } from '@cinnabar/core/testing';
+import { propertyIdOf, writtenElsewhere } from '@cinnabar/core/testing';
 import { describe, expect, it } from 'vitest';
 import { createTestStore } from './testing';
 
@@ -8,16 +8,17 @@ async function onZone() {
   await t.store.run('property.create', { key: 'area', name: 'Area', type: 'text' });
   await t.store.run('property.create', { key: 'zone', name: 'Zone', type: 'text' });
   await t.store.openSettings('properties');
-  await t.store.settingsActions.select('zone');
+  const zone = await propertyIdOf(t.core, 'zone');
+  await t.store.settingsActions.select(zone);
   await t.store.idle();
-  return t;
+  return { ...t, zone };
 }
 
 describe('Settings → Properties (R-122, ADR 112)', () => {
   it('[PROP-03] the selection is the property’s id: a rename keeps it', async () => {
-    const { store, faults } = await onZone();
+    const { store, faults, zone } = await onZone();
     expect(store.selectedPropertyKey.value).toBe('zone');
-    await store.settingsActions.rename('zone', 'region');
+    await store.settingsActions.rename(zone, 'region');
     await store.idle();
     expect(store.selectedPropertyKey.value).toBe('region');
     expect(faults).toEqual([]);
@@ -34,12 +35,12 @@ describe('Settings → Properties (R-122, ADR 112)', () => {
   });
 
   it('[PROP-09] [PROP-11] a type-change question goes once the type has changed', async () => {
-    const { store, core, faults } = await onZone();
+    const { store, core, faults, zone } = await onZone();
     await core.task({ title: 'Survey the north', props: { zone: '3' } });
     await store.idle();
-    await store.settingsActions.previewType('zone', 'number');
+    await store.settingsActions.previewType(zone, 'number');
     expect(store.state.settings.preview).not.toBeNull();
-    await store.settingsActions.changeType('zone', 'number', true);
+    await store.settingsActions.changeType(zone, 'number', true);
     await store.idle();
     expect(store.state.settings.preview).toBeNull(); // the refresh asks again; the type is number now, so nothing is left to ask
     expect(faults).toEqual([]);
@@ -57,6 +58,17 @@ describe('Settings → Properties (R-122, ADR 112)', () => {
     expect(first).not.toBeNull();
     expect(second).not.toBe(first);
     expect(store.editableProperties.value.map((p) => p.key)).toEqual(expect.arrayContaining([first, second]));
+    expect(faults).toEqual([]);
+  });
+
+  it('[DATA-39] [PROP-06] Delete acts on the selected property, though a sync gave its old key to another one first (ADR 125)', async () => {
+    const { store, core, faults, zone } = await onZone();
+    const area = await propertyIdOf(core, 'area');
+    await writtenElsewhere(core, 'property_def', zone, { key: 'zone_old' }); // renamed on another device…
+    await writtenElsewhere(core, 'property_def', area, { key: 'zone' }); // …and its old key taken by another property
+    await store.run('property.delete', { id: zone }); // what the panel's Delete sends, for the property it shows
+    await store.idle();
+    expect((await core.schema()).properties.map((p) => p.id)).toEqual([area]);
     expect(faults).toEqual([]);
   });
 });

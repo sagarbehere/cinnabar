@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { inTx } from '../tasks';
 import { addMockProperties, createTestCore, type TestCore, runOp } from '../testing';
-import { propertyByKey } from '../properties';
+import { propertyByKey } from '../query';
 import { getView, viewNeedsRepair } from '../views';
 import { deleteProperty, renamePropertyKey, type RenamedKey } from './properties';
 import { createView } from './views';
@@ -31,7 +31,7 @@ describe('renamePropertyKey (ADR 077 unit e)', () => {
   it('[PROP-24] onto a key views use: nothing is written and the views are named; confirmed, it renames and they read this property', async () => {
     const viewId = await runOp(t, createView, { name: 'Long ones', filter: { sql: 'estimate > 30' }, chip_props: [], pinned: true });
     const s = await t.schema();
-    await inTx(t.ctx, (tx) => deleteProperty(tx, t.ctx, s, { id: propertyByKey(s, 'estimate').id }));
+    await inTx(t.ctx, (tx) => deleteProperty(tx, t.ctx, s, { id: propertyByKey(s, 'estimate', { flagged: true }).id }));
     expect(await rename('energy', 'estimate')).toEqual({ needsConfirmation: { views: ['Long ones'] } });
     expect(await keys()).toContain('energy');
     expect(await rename('energy', 'estimate', true)).toEqual({ renamed: true });

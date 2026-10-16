@@ -56,7 +56,7 @@ const tags: SettingsTag[] = [
       <ThemePair width="1200px" height="820px">
         <SettingsScreen section="properties" :week-start="1" theme="system" device-name="Mac">
           <template #properties>
-            <PropertySettings :properties="properties" selected-key="priority" :usage="usage" :preview="null" :builtin-inherited="{ inbox: true, someday: true, do_date: false, due_date: true, deadline: true }" />
+            <PropertySettings :properties="properties" selected-id="p" :usage="usage" :preview="null" :builtin-inherited="{ inbox: true, someday: true, do_date: false, due_date: true, deadline: true }" />
           </template>
         </SettingsScreen>
       </ThemePair>
@@ -66,7 +66,7 @@ const tags: SettingsTag[] = [
         <SettingsScreen section="properties" :week-start="1" theme="system" device-name="Mac">
           <template #properties>
             <PropertySettings
-              :properties="properties" selected-key="waiting_on" :usage="{ tasks: 3, views: [], optionCounts: {} }"
+              :properties="properties" selected-id="w" :usage="{ tasks: 3, views: [], optionCounts: {} }"
               :preview="{ type: 'number', values: 3, failures: 2, safe: false, rawSql: null }"
             />
           </template>

@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-16: R-112, a test called impossible before a seam was tried
+
+- **Issue:** R-112's fix (a command reads the current schema) shipped with unit tests of its two parts and a status line saying the store-level case couldn't be forced without exposing the runner. Review F1 of `12792ce` disagreed; my first store-level try passed on the old wiring too, so I narrowed the claim; F1 of `89c6e30` named the window I had left out (a change landing during the previous job's catch-up refresh) and a seam that reaches it. A small `onStorage` hook on `createTestStore` and a sweep of landing points found it: the rename at queries 2–10 of that refresh fails with the old wiring.
+  - **Class:** "this can't be tested" written before trying the seams the harness already has (here: wrapping the store's storage, as `answersLater` and `failing` already do); and a guard test that passes with the bug in place.
+  - **Guidance change:** a test of a fix must fail with the fix reverted: run it so before committing (it was done here only on the third pass). Before writing that a case can't be tested, try the harness's own seams and say which one doesn't reach it.
+- **Commit:** this unit's commit.
+
 ## 2026-10-16: R-100, a status claim checked by a one-line search
 
 - **Issue:** R-100's status said every operation-in-a-transaction copy reading `await t.schema()` now calls `runOp`; review F1 of `d20900a` found 12 that keep the result, and F1 of `6f9b44b` found 8 more written across lines. Both times the claim came from a `git grep -P` that matches one line.

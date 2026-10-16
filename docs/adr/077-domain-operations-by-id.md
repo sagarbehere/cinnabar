@@ -1,6 +1,6 @@
 # 077. Domain operations by id
 
-- Status: accepted (by owner, 2026-10-11, in conversation: the whole ADR as proposed). Its settled parts came from R-20's recommendation (2026-10-01, the review's order of work), Q34 option 2 and N3 option 2 (`docs/reviews/2026-10-01-decisions.md`).
+- Status: accepted (by owner, 2026-10-11, in conversation: the whole ADR as proposed). Its settled parts came from R-20's recommendation (2026-10-01, the review's order of work), Q34 option 2 and N3 option 2 (`docs/reviews/2026-10-01-decisions.md`).; amended by ADR 125 (the property commands in front of unit e3's operations take ids too)
 - Date: 2026-10-11
 - Amends: ADR 038 (Rename: a merge only when chosen, R10, 2026-10-11); ADR 044 (Consequences: "without a UI it completes the whole branch" becomes "core needs the choice"); `docs/spec/agent-api.md` ([AGENT-04], the `complete_task` and `create_view` rows; new [AGENT-11], [AGENT-12], [AGENT-13])
 

@@ -117,6 +117,24 @@ type TaskScan = { id: string; title: string; parent_id: string | null; status: s
 export const allProperties = (schema: Schema): (PropertyDef & { problem?: string })[] =>
   [...schema.properties, ...schema.flagged].sort(compareOrder);
 
+/**
+ * The property with this key, for what a person types (a filter, quick entry, the agent's `props`; ADR
+ * 125: a command on one definition takes its id). `flagged`: whether a property whose key the app now
+ * reserves counts ([PROP-22]); each caller says. Throws when there is none.
+ */
+export const propertyByKey = (schema: Schema, key: string, o: { flagged: boolean }) => {
+  const p = (o.flagged ? allProperties(schema) : schema.properties).find((x) => x.key === key);
+  if (!p) throw new CoreError(`There’s no property "${key}".`);
+  return p;
+};
+
+/** The property with this id, flagged ones included ([PROP-22]); throws when there is none. */
+export const propertyById = (schema: Schema, id: string) => {
+  const p = allProperties(schema).find((x) => x.id === id);
+  if (!p) throw new CoreError('That property doesn’t exist.');
+  return p;
+};
+
 /** The SQL prefix that brings tasks_v into scope. */
 export const withTasksView = (ctx: CoreContext, schema: Schema) =>
   `WITH RECURSIVE ${tasksViewCtes(schema.properties, { inherited: schema.inherited, columns: ctx.storage.columns })}`;

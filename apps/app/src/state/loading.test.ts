@@ -1,3 +1,4 @@
+import { propertyIdOf } from '@cinnabar/core/testing';
 import { describe, expect, it } from 'vitest';
 import { createTestStore, inboxWith, northView } from './testing';
 
@@ -41,11 +42,11 @@ describe('loading what the list shows (ADR 112)', () => {
   });
 
   it('[PROP-18] the open view needing repair (its property deleted) shows nothing, and the refresh goes on', async () => {
-    const { store, faults, north: northId } = await northView({ open: true });
+    const { store, core, faults, north: northId } = await northView({ open: true });
     const north = store.state.views.find((v) => v.id === northId)!;
     expect(store.state.outline).toHaveLength(1);
 
-    await store.run('property.delete', { key: 'zone' });
+    await store.run('property.delete', { id: await propertyIdOf(core, 'zone') });
     expect(store.view.value?.id).toBe(north.id);
     expect(store.state.outline).toEqual([]);
     expect(store.state.counts[north.id]).toBeUndefined(); // a view that needs repair has no count
