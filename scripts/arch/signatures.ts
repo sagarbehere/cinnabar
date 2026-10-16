@@ -4,6 +4,7 @@
  * code should go. A line can carry a reasoned exception: `// arch-exception(<id>): <why>` on the line
  * itself or the line above.
  */
+import { readdirSync, readFileSync } from 'node:fs';
 
 export interface Signature {
   id: string;
@@ -32,6 +33,13 @@ const EVERYTHING = [...PRODUCT, 'packages/*/src/**/*.css', 'scripts/**/*.{ts,mjs
 
 /** The built-in fields whose kind or name used to be written out beside their uses (R-01). */
 const FIELD = '(do_date|due_date|deadline|inbox|someday)';
+
+/**
+ * R-124: every repair, read from what its modules export (`packages/core/src/repairs/`, `cycles.ts`), so a
+ * repair added later is guarded from its first line, and a `repair…` helper elsewhere (`repairNote`) isn't one.
+ */
+const REPAIRS = ['packages/core/src/cycles.ts', ...readdirSync(new URL('../../packages/core/src/repairs/', import.meta.url)).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts')).map((f) => `packages/core/src/repairs/${f}`)]
+  .flatMap((f) => [...readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8').matchAll(/^export (?:async )?function (repair\w+)/gm)].map((m) => m[1] as string));
 
 /** The checks themselves: their code and tests spell out the patterns they look for. */
 export const CHECKER = ['scripts/arch/**', 'scripts/review/guard*'];
@@ -195,8 +203,8 @@ export const SIGNATURES: Signature[] = [
     scope: ['packages/core/src/**/*.{ts,vue}', 'packages/filter/src/**/*.{ts,vue}', 'packages/ui/src/**/*.{ts,vue}', 'apps/*/src/**/*.{ts,vue}'], allowed: [],
     owner: "the storage's declared columns (StorageAdapter.columns, ADR 057)",
   },
-  {
-    id: 'repair-outside-maintenance', pattern: /\b(repairCycles|repairDuplicateKeys|repairOrphans|repairLifecycleMixes|repairOldTypeValues)\(/, scope: PRODUCT,
+    {
+    id: 'repair-outside-maintenance', pattern: new RegExp(`\\b(?:${REPAIRS.join('|')})\\(`), scope: PRODUCT,
     allowed: ['packages/core/src/maintenance.ts', 'packages/core/src/cycles.ts', 'packages/core/src/repairs/**'],
     owner: 'maintenance() in packages/core/src/maintenance.ts (ADR 057: never inside a refresh)',
   },

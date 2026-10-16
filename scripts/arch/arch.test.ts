@@ -509,6 +509,18 @@ describe('ownership signatures (ADR 046)', () => {
     for (const file of ['packages/filter/src/testing.ts', 'packages/core/src/clock.test.ts', 'packages/core/src/seed/fixture.ts']) expect(signaturesFor(file, sig), file).toEqual([]);
   });
 
+  it('every repair its modules export is guarded, from its first line, however its context is named (R-124)', () => {
+    const sig = SIGNATURES.filter((x) => x.id === 'repair-outside-maintenance');
+    const text = [
+      'await repairStatuses(d.core);', // caught: the repair the hand-written list missed, given the app's context
+      'const fixed = await repairOrphans(t.ctx);', // caught
+      'repairNote: repairNote(v),', // let through: a sidebar label, no repair module exports it
+      'toast(repairToast(result));', // let through
+    ].join('\n');
+    expect(scanFile('apps/app/src/state/loading.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
+    expect(String(sig[0]?.pattern)).toContain('repairStatuses');
+  });
+
   it('git runs only through scripts/lib/git.ts, in scripts and their tests too (found 2026-10-02: four private copies left)', () => {
     const gitSig = SIGNATURES.filter((s) => s.id === 'git-outside-lib');
     const text = "execFileSync('git', ['rev-parse', 'HEAD']);\nspawnSync(\"git\", args);\nexecFileSync('npm', ['ci']);";

@@ -897,7 +897,7 @@ The 2026-10-01 report's 50 findings were checked against the code at 24b0de5: 32
 - **Tests:** `list-placement.test.ts`; `design.test.ts`.
 
 #### R-124 The guard for repairs outside `maintenance()` lists the repairs by name and misses one (R-51's rest)
-- **Status:** open
+- **Status:** done, 2026-10-16: `repair-outside-maintenance` matches every repair its modules export, read from `packages/core/src/repairs/` and `cycles.ts` when the check loads (`REPAIRS` in `signatures.ts`), so `repairStatuses` is guarded and so is a repair added later, whatever its context is named (`d.core`, `t.ctx`); a `repair…` helper elsewhere (`repairNote`) isn't one. Catch and let-through cases in `arch.test.ts`. (A shape match, `repair…(ctx`, was tried first and missed `repairStatuses(d.core)`.)
 - **Severity:** minor (the guard's own blind spot).
 - **Before Phase 4:** no (do it before Phase 4 adds a repair).
 - **Evidence:** `repair-outside-maintenance` (`scripts/arch/signatures.ts:201`) matches five names; `repairStatuses` (`packages/core/src/repairs/statuses.ts`, ADR 113) isn't among them, so a call outside `maintenance()` passes.
