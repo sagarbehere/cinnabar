@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { createProperty } from './operations/properties';
 import { inTx } from './tasks';
 import { queryTasks } from './query';
-import { liveTasks, optionId, testCore, writtenElsewhere, type ElsewhereWrite, type TestCore } from './testing';
+import { liveTasks, optionId, testCore, writtenElsewhere, type ElsewhereWrite, type TestCore, runOp } from './testing';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
 // The tasks_v projection (ADR 059), on rows as a sync could leave them (written directly, as other
@@ -61,7 +61,7 @@ describe('tasks_v', () => {
   });
 
   it('[DATA-31] [FILT-16] a custom yes/no never set reads as no, in tasks_v and in filters; its own value stays unset (ADR 071)', async () => {
-    await inTx(t.ctx, async (tx) => void (await createProperty(tx, t.ctx, await t.schema(), { key: 'urgent', name: 'Urgent', type: 'boolean' })));
+    await runOp(t, createProperty, { key: 'urgent', name: 'Urgent', type: 'boolean' });
     await writtenElsewhere(t, [task('a')]);
     const s = await t.schema();
     const [row] = await queryTasks(t.ctx, s);

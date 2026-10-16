@@ -1,22 +1,11 @@
 <script setup lang="ts">
-import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
-import { fixtureOptionId } from '@cinnabar/filter/testing';
-import { dayStartIn } from '@cinnabar/core';
-import type { CompileContext } from '@cinnabar/filter';
 import ViewEditor from '../components/ViewEditor.vue';
 import type { PreviewRow, RuleCheck } from '../logic/view-editor';
 import { createViewEditor, type ViewDraft } from '../logic/view-editor';
 import ThemePair from './ThemePair.vue';
+import { EDITOR_CONTEXT } from '../testing';
 
-const compile: CompileContext = {
-  properties: [
-    { id: 'p', key: 'priority', type: 'select', options: ['P1', 'P2', 'P3'].map((l) => ({ id: fixtureOptionId(l), label: l })) },
-    { id: 'e', key: 'estimate', type: 'duration' },
-  ],
-  today: FIXTURE_TODAY,
-  weekStart: 1,
-  dayStart: (d) => dayStartIn(d, 'UTC'),
-};
+const compile = EDITOR_CONTEXT;
 const draft: ViewDraft = {
   name: 'This week',
   filter: { all: [

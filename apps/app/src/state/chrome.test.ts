@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createTestStore, inboxWith } from './testing';
+import type { createTestStore} from './testing';
+import { inboxWith, northView } from './testing';
 
 type Store = Awaited<ReturnType<typeof createTestStore>>['store'];
 
@@ -78,14 +79,8 @@ describe('the sidebar, the header and the notice (ADR 112)', () => {
   });
 
   it('[PROP-12] [PROP-18] a view that needs repair: the sidebar says why, it has no count, and the header counts its empty list', async () => {
-    const { store, core } = await createTestStore();
-    await store.run('property.create', { key: 'zone', name: 'Zone', type: 'text' });
-    await core.task({ title: 'Survey the north', props: { zone: 'north' } });
-    await store.run('view.save', { view: { name: 'North', filter: { field: 'zone', op: 'eq', value: 'north' } } });
-    await store.idle();
-    const north = store.state.views.find((v) => v.name === 'North')!;
-    store.onViewContext(north.id);
-    await store.idle();
+    const { store, north: northId } = await northView({ open: true });
+    const north = store.state.views.find((v) => v.id === northId)!;
     expect(store.countText.value).toBe('1 task');
     const summary = store.header.value?.summary;
 

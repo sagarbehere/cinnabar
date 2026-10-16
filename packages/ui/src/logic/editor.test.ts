@@ -1,21 +1,12 @@
-import { fixtureOptionId } from '@cinnabar/filter/testing';
-import { compileFilter, parseFilter, validateFilter, type CompileContext } from '@cinnabar/filter';
-import { CREATING_HELP_VIEW, dayStartIn, parseQuickEntry, parseValue, ruleActionLabel, ruleFields } from '@cinnabar/core';
+import { compileFilter, parseFilter, validateFilter } from '@cinnabar/filter';
+import { CREATING_HELP_VIEW, parseQuickEntry, parseValue, ruleActionLabel, ruleFields } from '@cinnabar/core';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { fieldLabel, filterFields, filterTextProblem, groupOption, groupingOfOption, groupOptions, ruleFromRow, ruleRow, sortableFields, sqlText } from './editor';
 import { typedValueItems } from './fields';
-import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
+import { EDITOR_CONTEXT } from '../testing';
 
-const ctx: CompileContext = {
-  properties: [
-    { id: 'p', key: 'priority', type: 'select', options: ['P1', 'P2', 'P3'].map((l) => ({ id: fixtureOptionId(l), label: l })) },
-    { id: 'e', key: 'estimate', type: 'duration' },
-  ],
-  today: FIXTURE_TODAY,
-  weekStart: 1,
-  dayStart: (d) => dayStartIn(d, 'UTC'),
-};
+const ctx = EDITOR_CONTEXT;
 
 describe('the view editor’s field lists (ADR 068)', () => {
   const named = { properties: [{ id: 'w', key: 'waiting_on', name: 'Waiting on', type: 'text' as const }] };

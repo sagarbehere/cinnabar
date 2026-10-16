@@ -2,7 +2,9 @@
 // (`isolated`), syncing through a relay inside the test process. Tests make changes through core on
 // each replica, and wait for `settled()` instead of sleeping.
 import { tmpdir } from 'node:os';
-import { coreOn, storedRows, testClock, type TestCore } from '../../packages/core/src/testing';
+import { maintenance } from '../../packages/core/src/maintenance';
+import type { Schema } from '../../packages/core/src/query';
+import { addMockProperties, coreOn, storedRows, testClock, type TestCore } from '../../packages/core/src/testing';
 import type { TableName } from '../../packages/storage/src/adapter';
 import { openEvoluNode } from '../../packages/storage/src/evolu/node';
 import { SCHEMA } from '../../packages/storage/src/schema';
@@ -19,6 +21,8 @@ interface Replicas {
   settled(timeoutMs?: number): Promise<void>;
   /** Runs `edits` with the relay holding every message, so the changes made are concurrent; then settles. */
   concurrently(edits: () => Promise<void>): Promise<void>;
+  /** Every device's maintenance (its repairs, as after a sync) at once, then settles (R-100). */
+  maintainAll(): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -83,6 +87,15 @@ async function createReplicas(names: readonly string[]): Promise<Replicas> {
       }
       await settled();
     },
+    maintainAll: async () => {
+      relay.hold();
+      try {
+        for (const device of Object.values(devices)) await maintenance(device.ctx);
+      } finally {
+        relay.release();
+      }
+      await settled();
+    },
     close: async () => {
       await relay.close();
       throwRelayErrors();
@@ -96,4 +109,13 @@ export type TwoReplicas = Replicas & { mac: TestCore; phone: TestCore };
 export async function twoReplicas(): Promise<TwoReplicas> {
   const sync = await createReplicas(['mac-studio', 'iphone']);
   return Object.assign(sync, { mac: sync.devices['mac-studio'] as TestCore, phone: sync.devices.iphone as TestCore });
+}
+
+/** The pair sharing the fixture's properties (made on the Mac) and "Plan trip", made there with `props`; settled (R-100). */
+export async function twoWithTrip(props: (schema: Schema) => Record<string, unknown> = () => ({})): Promise<TwoReplicas & { task: string }> {
+  const sync = await twoReplicas();
+  await addMockProperties(sync.mac);
+  const task = await sync.mac.task({ title: 'Plan trip', props: props(await sync.mac.schema()) });
+  await sync.settled();
+  return Object.assign(sync, { task });
 }

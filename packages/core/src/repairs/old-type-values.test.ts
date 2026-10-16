@@ -3,7 +3,7 @@ import { maintenance } from '../maintenance';
 import { changePropertyType, createProperty } from '../operations/properties';
 import type { PropertyDef } from '../query';
 import { inTx, setPropertyTx } from '../tasks';
-import { readTask, storedRows, testCore, type TestCore } from '../testing';
+import { readTask, storedRows, testCore, type TestCore, runOp } from '../testing';
 
 // [DATA-41] A value of a property's old type, written by a device that hadn't yet seen the type change
 // (ADR 088 decision 1, R-51). Each case is the race as it happens: the type changes here, then a write
@@ -14,7 +14,7 @@ type Type = PropertyDef['type'];
 /** A property `f` of type `from` with options A and B, a task, the type changed to `to`, then `late` written with the old schema. */
 async function race(from: Type, to: Type, late: (opt: (label: string) => string) => unknown, before?: (opt: (label: string) => string) => unknown) {
   const t = await testCore();
-  await inTx(t.ctx, async (tx) => void (await createProperty(tx, t.ctx, await t.schema(), { key: 'f', name: 'F', type: from, options: [{ label: 'A' }, { label: 'B' }] })));
+  await runOp(t, createProperty, { key: 'f', name: 'F', type: from, options: [{ label: 'A' }, { label: 'B' }] });
   const old = await t.schema();
   const p = old.properties[0]!;
   const opt = (label: string) => p.options.find((o) => o.label === label)!.id;

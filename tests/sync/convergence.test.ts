@@ -18,10 +18,6 @@ const QUIET_FOR_ERROR_MS = 50;
 let sync: TwoReplicas;
 afterEach(() => sync?.close());
 
-const two = async () => {
-  sync = await twoReplicas();
-  return [sync.mac, sync.phone] as const;
-};
 /** Every task's stored parent, deleted ones included: what the replicas must agree on (§4). */
 const parentsOf = async (t: TestCore) => Object.fromEntries((await storedRows(t, 'task')).map((r) => [r.id, r.parent_id]));
 /** Every task's stored place, parent and key. */
@@ -29,14 +25,14 @@ const placesOf = async (t: TestCore) => Object.fromEntries((await storedRows(t, 
 
 describe('two replicas (the sync harness)', () => {
   it('[SYNC-06] a task made on one device appears on the other', async () => {
-    const [mac, phone] = await two();
+    const { mac, phone } = (sync = await twoReplicas());
     const id = await mac.task({ title: 'Buy milk' });
     await sync.settled();
     expect((await readTask(phone, id)).title).toBe('Buy milk');
   });
 
   it('a frame the relay can’t handle fails settled(), not a later test (ADR 097)', async () => {
-    await two();
+    sync = await twoReplicas();
     const client = new WebSocket(sync.relay.url);
     try {
       await new Promise((resolve) => client.once('open', resolve));
@@ -48,7 +44,7 @@ describe('two replicas (the sync harness)', () => {
   });
 
   it('a relay error after the last settled() fails the test at teardown (ADR 097, review F1)', async () => {
-    await two();
+    sync = await twoReplicas();
     const client = new WebSocket(sync.relay.url);
     try {
       await new Promise((resolve) => client.once('open', resolve));
@@ -61,7 +57,7 @@ describe('two replicas (the sync harness)', () => {
   });
 
   it('[SYNC-06] while the relay holds, each device has only its own edit: the replicas are separate devices', async () => {
-    const [mac, phone] = await two();
+    const { mac, phone } = (sync = await twoReplicas());
     const id = await mac.task({ title: 'Plan trip' });
     await sync.settled();
     sync.relay.hold();
@@ -76,7 +72,7 @@ describe('two replicas (the sync harness)', () => {
   });
 
   it('[SYNC-06] concurrent edits of different fields both survive; of the same field, both devices agree', async () => {
-    const [mac, phone] = await two();
+    const { mac, phone } = (sync = await twoReplicas());
     const id = await mac.task({ title: 'Plan trip' });
     await sync.settled();
     await sync.concurrently(async () => {
@@ -90,7 +86,7 @@ describe('two replicas (the sync harness)', () => {
   });
 
   it('[TREE-10] two replicas that concurrently reparent into a cycle converge to the same acyclic tree', async () => {
-    const [mac, phone] = await two();
+    const { mac, phone } = (sync = await twoReplicas());
     const x = await mac.task({ title: 'X' });
     const y = await mac.task({ title: 'Y' });
     const z = await mac.task({ title: 'Z', parentId: x });
@@ -125,7 +121,7 @@ describe('two replicas (the sync harness)', () => {
   });
 
   it('[TREE-10] two loops, repaired on each replica on its own, converge to the same parents and keys (ADR 086)', async () => {
-    const [mac, phone] = await two();
+    const { mac, phone } = (sync = await twoReplicas());
     const [a, b, c, d] = [await mac.task({ title: 'A' }), await mac.task({ title: 'B' }), await mac.task({ title: 'C' }), await mac.task({ title: 'D' })];
     await sync.settled();
     await sync.concurrently(async () => {

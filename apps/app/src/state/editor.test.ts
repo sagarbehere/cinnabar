@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { draftOf } from './editor';
-import { createTestStore, inboxWith } from './testing';
+import { createTestStore, inboxWith, northView } from './testing';
 
 
 describe('the view editor (ADR 112)', () => {
@@ -83,12 +83,9 @@ describe('the view editor (ADR 112)', () => {
   });
 
   it('[PROP-18] a view that needs repair opens on its text, whatever tab was asked for', async () => {
-    const { store, core } = await createTestStore();
-    await store.run('property.create', { key: 'zone', name: 'Zone', type: 'text' });
-    await core.task({ title: 'Survey the north', props: { zone: 'north' } });
-    await store.run('view.save', { view: { name: 'North', filter: { field: 'zone', op: 'eq', value: 'north' } } });
+    const { store, north: northId } = await northView();
     await store.run('property.delete', { key: 'zone' });
-    const north = store.state.views.find((v) => v.name === 'North')!;
+    const north = store.state.views.find((v) => v.id === northId)!;
     await store.openViewEditor(north.id, { tab: 'builder' });
     expect(store.editorSession.value?.state.tab).toBe('text');
   });

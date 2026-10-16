@@ -2,9 +2,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { deleteProperty, renamePropertyKey, updateProperty } from '../../packages/core/src/operations/properties';
 import { updateTask } from '../../packages/core/src/operations/tasks';
 import { propertyByKey } from '../../packages/core/src/properties';
-import { maintenance } from '../../packages/core/src/maintenance';
-import { addMockProperties, optionId, readTask, runOp, storedRows } from '../../packages/core/src/testing';
-import { twoReplicas, type TwoReplicas } from './harness';
+import { optionId, readTask, runOp, storedRows } from '../../packages/core/src/testing';
+import { twoWithTrip, type TwoReplicas } from './harness';
 
 // [SYNC-05] [SYNC-07] [DATA-12] [PROP-16] Custom properties and their values under concurrent edits, on real Evolu replicas (ADR 049, R-109).
 
@@ -12,14 +11,7 @@ let sync: TwoReplicas;
 afterEach(() => sync?.close());
 
 /** Two replicas sharing the fixture's properties and one task. */
-async function twoWithTask() {
-  sync = await twoReplicas();
-  const { mac, phone } = sync;
-  await addMockProperties(mac);
-  const task = await mac.task({ title: 'Plan trip' });
-  await sync.settled();
-  return { mac, phone, task };
-}
+const twoWithTask = async () => (sync = await twoWithTrip());
 
 describe('custom property values on two replicas', () => {
   it('[SYNC-05] [DATA-20] concurrent edits of two different properties of one task both survive', async () => {
@@ -59,10 +51,7 @@ describe('custom property values on two replicas', () => {
       await runOp(mac, updateProperty, { id: priority.id, edit: { options: priority.options.filter((o) => o.id !== p4) } }); // no task here has P4
       await runOp(phone, updateTask, { id: task, patch: { props: { priority: p4 } } });
     });
-    await sync.concurrently(async () => {
-      await maintenance(mac.ctx);
-      await maintenance(phone.ctx);
-    });
+    await sync.maintainAll();
     for (const device of [mac, phone]) {
       expect(propertyByKey(await device.schema(), 'priority').options.map((o) => o.label)).toEqual(['P1', 'P2', 'P3']);
       expect(await readTask(device, task)).toMatchObject({ priority: p4 }); // shown as "Unknown option"; the option may come back

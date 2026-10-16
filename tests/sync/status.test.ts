@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { maintenance } from '../../packages/core/src/maintenance';
 import { readTask, storedRows, writtenElsewhere } from '../../packages/core/src/testing';
 import { twoReplicas, type TwoReplicas } from './harness';
 
@@ -17,10 +16,7 @@ describe('a stray status under sync', () => {
     await sync.settled();
     expect((await readTask(phone, id)).status).toBe('open');
 
-    await sync.concurrently(async () => {
-      await maintenance(mac.ctx);
-      await maintenance(phone.ctx);
-    });
+    await sync.maintainAll();
     const [macRow] = await storedRows(mac, 'task', { id });
     expect(await storedRows(phone, 'task', { id })).toEqual([macRow]);
     expect([macRow!.status, macRow!.completed_at, macRow!.updated_by]).toEqual(['open', null, 'repair']);

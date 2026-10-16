@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createProperty } from '../../packages/core/src/operations/properties';
 import { createView, updateView } from '../../packages/core/src/operations/views';
 import { inTx } from '../../packages/core/src/tasks';
+import { runOp } from '../../packages/core/src/testing';
 import { getView, type View, type ViewInput } from '../../packages/core/src/views';
 import { twoReplicas, type TwoReplicas } from './harness';
 
@@ -28,8 +29,8 @@ describe('a view’s chips on two devices', () => {
     });
     await sync.settled();
     await sync.concurrently(async () => {
-      await inTx(mac.ctx, async (tx) => updateView(tx, mac.ctx, await mac.schema(), { id, view: input(await getView(mac.ctx, id), { chips: 'default' }) }));
-      await inTx(phone.ctx, async (tx) => updateView(tx, phone.ctx, await phone.schema(), { id, view: input(await getView(phone.ctx, id), { chip_props: ['priority', 'energy'] }) }));
+      await runOp(mac, updateView, { id, view: input(await getView(mac.ctx, id), { chips: 'default' }) });
+      await runOp(phone, updateView, { id, view: input(await getView(phone.ctx, id), { chip_props: ['priority', 'energy'] }) });
     });
     for (const t of [mac, phone]) {
       const v = await getView(t.ctx, id);

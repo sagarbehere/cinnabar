@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FULL_RUN_ONLY } from './collect';
+import { FULL_RUN_ONLY, JSCPD_IGNORE } from './collect';
 import { increases, keepRules, overBy, ratchet, summary, total, type Counts } from './baseline';
 import { scanFile, signaturesFor, suppressions } from './scan';
 import { COMMAND_AREAS, SIGNATURES, type Signature } from './signatures';
@@ -37,6 +37,10 @@ describe('the ratchet (ADR 046)', () => {
 
   it('the rules verify:fast leaves to the full run are exactly those only the type-aware blocks hold (ADR 122, review F2 of 448b139)', () => {
     expect(FULL_RUN_ONLY).toEqual(['eslint/@typescript-eslint/no-floating-promises']);
+  });
+
+  it('the duplication check covers tests, unit tests included (ADR 046, ADR 123 decision 2, R-100)', () => {
+    expect(JSCPD_IGNORE.filter((glob) => /test|spec|tests\//.test(glob))).toEqual([]);
   });
 
   it('keeps its three units apart: violations, how far over the size limits, duplicated lines', () => {

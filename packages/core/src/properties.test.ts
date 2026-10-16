@@ -5,7 +5,7 @@ import { changePropertyType, createProperty, deleteProperty, renamePropertyKey, 
 import { getTask, queryTasks } from './query';
 import { formatValue, parseValue } from './values';
 import { inTx } from './tasks';
-import { addMockProperties, createTestCore, optionId, storedRows, type TestCore, writtenElsewhere } from './testing';
+import { addMockProperties, createTestCore, optionId, storedRows, type TestCore, writtenElsewhere, runOp } from './testing';
 import { revert } from './undo-rows';
 import { viewChips } from './view-chips';
 import { getView, loadViews, viewNeedsRepair, viewProblems } from './views';
@@ -141,7 +141,7 @@ describe('warnings about views (ADR 069, N6, N7)', () => {
       await createProperty(tx, t.ctx, await t.schema(), { key: 'property_1', name: 'Property 1', type: 'text' });
       await createProperty(tx, t.ctx, await t.schema(), { key: 'property_2', name: 'Property 2', type: 'text' });
     });
-    await inTx(t.ctx, async (tx) => void (await createView(tx, t.ctx, await t.schema(), { pinned: true, name: 'Old', filter: { sql: 'property_2 IS NOT NULL' }, chip_props: [] })));
+    await runOp(t, createView, { pinned: true, name: 'Old', filter: { sql: 'property_2 IS NOT NULL' }, chip_props: [] });
     const before = await t.schema();
     await inTx(t.ctx, (tx) => deleteProperty(tx, t.ctx, before, { id: propertyByKey(before, 'property_2').id }));
     expect(await newPropertyNames(t.ctx, await t.schema())).toEqual({ key: 'property_3', name: 'Property 3' });
@@ -347,7 +347,7 @@ describe('chips', () => {
     expect(keys(viewChips(view, (await t.schema()).properties))).toEqual(['priority', 'estimate']);
     const before = await storedRows(t, 'view');
     const energy = propertyByKey(await t.schema(), 'energy')!;
-    await inTx(t.ctx, async (tx) => updateProperty(tx, t.ctx, await t.schema(), { id: energy.id, edit: { showAsChip: true } }));
+    await runOp(t, updateProperty, { id: energy.id, edit: { showAsChip: true } });
     expect(keys(viewChips(await getView(t.ctx, id), (await t.schema()).properties))).toEqual(['priority', 'energy', 'estimate']); // Settings order
     expect(await storedRows(t, 'view')).toEqual(before);
   });
@@ -376,7 +376,7 @@ describe('chips', () => {
     expect((await propertyUsage(t.ctx, s, 'energy')).views.map((v) => v.id)).not.toContain(id);
     await inTx(t.ctx, async (tx) => void (await renamePropertyKey(tx, t.ctx, s, { id: propertyByKey(s, 'estimate').id, key: 'effort', confirmed: true })));
     expect((await getView(t.ctx, id)).chip_props).toEqual(['energy', 'effort']);
-    await inTx(t.ctx, async (tx) => deleteProperty(tx, t.ctx, await t.schema(), { id: propertyByKey(await t.schema(), 'energy').id }));
+    await runOp(t, deleteProperty, { id: propertyByKey(await t.schema(), 'energy').id });
     expect(viewNeedsRepair(await t.schema(), await getView(t.ctx, id))).toBe(false);
   });
 });

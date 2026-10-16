@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createTestStore, inboxWith } from './testing';
+import { createTestStore, inboxWith, northView } from './testing';
 
 
 describe('loading what the list shows (ADR 112)', () => {
@@ -41,14 +41,8 @@ describe('loading what the list shows (ADR 112)', () => {
   });
 
   it('[PROP-18] the open view needing repair (its property deleted) shows nothing, and the refresh goes on', async () => {
-    const { store, core, faults } = await createTestStore();
-    await store.run('property.create', { key: 'zone', name: 'Zone', type: 'text' });
-    await core.task({ title: 'Survey the north', props: { zone: 'north' } });
-    await store.run('view.save', { view: { name: 'North', filter: { field: 'zone', op: 'eq', value: 'north' } } });
-    await store.idle();
-    const north = store.state.views.find((v) => v.name === 'North')!;
-    store.onViewContext(north.id);
-    await store.idle();
+    const { store, faults, north: northId } = await northView({ open: true });
+    const north = store.state.views.find((v) => v.id === northId)!;
     expect(store.state.outline).toHaveLength(1);
 
     await store.run('property.delete', { key: 'zone' });

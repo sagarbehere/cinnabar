@@ -75,3 +75,21 @@ export async function inboxWith(titles: readonly string[], options: StoreOptions
   await t.store.idle(); // the refresh the writes posted
   return { ...t, ids };
 }
+
+/**
+ * A store with a text property Zone, one task in the north, and a view "North" on it (R-100): delete
+ * the property and the view needs repair ([PROP-12], [PROP-18]). `open` opens the view as a click does.
+ */
+export async function northView(options: { open?: boolean } = {}): Promise<TestStore & { north: string }> {
+  const t = await createTestStore();
+  await t.store.run('property.create', { key: 'zone', name: 'Zone', type: 'text' });
+  await t.core.task({ title: 'Survey the north', props: { zone: 'north' } });
+  await t.store.run('view.save', { view: { name: 'North', filter: { field: 'zone', op: 'eq', value: 'north' } } });
+  await t.store.idle();
+  const north = t.store.state.views.find((v) => v.name === 'North')!.id;
+  if (options.open) {
+    t.store.onViewContext(north);
+    await t.store.idle();
+  }
+  return { ...t, north };
+}

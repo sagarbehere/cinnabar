@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { exportData } from '../../packages/core/src/export';
-import { maintenance } from '../../packages/core/src/maintenance';
 import { lifecycleOf } from '../../packages/core/src/lifecycle';
 import { purgeTask, restoreTask } from '../../packages/core/src/operations/trash';
 import { deleteTaskTx, inTx, listTrash } from '../../packages/core/src/tasks';
@@ -52,10 +51,7 @@ describe('the lifecycle under sync', () => {
     await writtenElsewhere(mac, 'task', id, { isDeleted: 0, deleted_at: '2026-09-27T08:00:00.000Z', purged_at: '2026-09-27T09:00:00.000Z' }); // purged, not marked deleted
     await sync.settled();
     const before = await seenOn(phone, id);
-    await sync.concurrently(async () => {
-      await maintenance(mac.ctx);
-      await maintenance(phone.ctx);
-    });
+    await sync.maintainAll();
     const [macRow] = await storedRows(mac, 'task', { id });
     expect(await storedRows(phone, 'task', { id })).toEqual([macRow]);
     expect(await seenOn(phone, id)).toEqual({ ...before, consistent: true });

@@ -7,7 +7,7 @@ import { maintenance, repairToast } from '../maintenance';
 import { createProperty } from '../operations/properties';
 import { loadSchema, queryTasks } from '../query';
 import { inTx } from '../tasks';
-import { createTestCore, storedRows, type TestCore, writtenElsewhere } from '../testing';
+import { createTestCore, storedRows, type TestCore, writtenElsewhere, runOp } from '../testing';
 import { keyRepairText, suffixedKey } from './keys';
 import { NOTHING_LOADED } from '../property-for-p';
 
@@ -74,7 +74,7 @@ describe('two properties with one key (Q29)', () => {
 
   it('[DATA-39] a merge import that brings a property whose key is already used here: repaired the same way', async () => {
     const make = async (t: TestCore, type: 'text' | 'number') =>
-      inTx(t.ctx, async (tx) => void (await createProperty(tx, t.ctx, await t.schema(), { key: 'priority', name: 'Priority', type })));
+      runOp(t, createProperty, { key: 'priority', name: 'Priority', type });
     const source = createTestCore();
     await make(source, 'text');
     const target = createTestCore();

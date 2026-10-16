@@ -3,7 +3,7 @@
 import { parseFilter } from '@cinnabar/filter';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { inTx } from '../tasks';
-import { addMockProperties, childTitles, createTestCore, optionId, readTask, type TestCore } from '../testing';
+import { addMockProperties, childTitles, createTestCore, optionId, readTask, type TestCore, runOp } from '../testing';
 import type { ChangeSet } from '../tx';
 import { seedNewAccount } from '../views';
 import { builtinViewId } from '../ids';
@@ -157,7 +157,7 @@ describe('moveTasks, moveToView and deleteTasks (ADR 077 unit c)', () => {
     expect(moved?.viewName).toBe('Today');
     expect(await readTask(t, task)).toMatchObject({ do_date: FIXTURE_TODAY });
     const view = await byTitle();
-    await expect(inTx(t.ctx, async (tx) => void (await moveToView(tx, t.ctx, await t.schema(), { ids: [task], viewId: view })))).rejects.toThrow('Tasks can’t be moved to “Mentions the bank”.');
+    await expect(runOp(t, moveToView, { ids: [task], viewId: view })).rejects.toThrow('Tasks can’t be moved to “Mentions the bank”.');
   });
 
   it('[CMD-23] [TREE-13] deleting a task with its selected subtask deletes the branch once, and counts the subtasks that went with it', async () => {

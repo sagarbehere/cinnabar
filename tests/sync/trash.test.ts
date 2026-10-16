@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { maintenance } from '../../packages/core/src/maintenance';
 import { deleteTasks } from '../../packages/core/src/operations/tasks';
 import { emptyTrash, restoreTask } from '../../packages/core/src/operations/trash';
 import { inTx } from '../../packages/core/src/tasks';
@@ -30,10 +29,7 @@ describe('the Trash on two replicas', () => {
       await inTx(mac.ctx, (tx) => emptyTrash(tx, mac.ctx));
       await inTx(phone.ctx, (tx) => restoreTask(tx, phone.ctx, { id }));
     });
-    await sync.concurrently(async () => {
-      await maintenance(mac.ctx);
-      await maintenance(phone.ctx);
-    });
+    await sync.maintainAll();
     for (const task of [id, child]) {
       const state = await lifecycle(mac, task);
       expect(await lifecycle(phone, task)).toEqual(state);

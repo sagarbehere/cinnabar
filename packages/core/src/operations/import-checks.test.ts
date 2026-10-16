@@ -3,7 +3,7 @@ import type { Row } from '@cinnabar/storage/adapter';
 import { exportData, type ExportFile } from '../export';
 import { settingId } from '../ids';
 import { inTx } from '../tasks';
-import { createTestCore, liveTasks, storedRows, writtenElsewhere } from '../testing';
+import { createTestCore, liveTasks, storedRows, writtenElsewhere, runOp } from '../testing';
 import { importData } from './import';
 import { changePropertyType, createProperty } from './properties';
 import { setInherited, setWeekStart } from './settings';
@@ -15,9 +15,9 @@ import { refusalText } from './import-checks';
 /** An export with a task (tagged, with a number value), a property, a view, a group and the week start. */
 async function file(): Promise<ExportFile> {
   const t = createTestCore();
-  await inTx(t.ctx, async (tx) => void (await createProperty(tx, t.ctx, await t.schema(), { key: 'est', name: 'Est', type: 'number' })));
+  await runOp(t, createProperty, { key: 'est', name: 'Est', type: 'number' });
   await t.task({ title: 'Plan trip', tags: ['work'], props: { est: 5 } });
-  await inTx(t.ctx, async (tx) => void (await createView(tx, t.ctx, await t.schema(), { pinned: true, name: 'Work', filter: { all: [] } })));
+  await runOp(t, createView, { pinned: true, name: 'Work', filter: { all: [] } });
   await inTx(t.ctx, async (tx) => void (await createSidebarGroup(tx, t.ctx, { name: 'Projects' })));
   await writtenElsewhere(t, 'setting', settingId(t.ctx, 'week_start'), { key: 'week_start', value: '1', isDeleted: 0 });
   return exportData(t.ctx);
@@ -70,7 +70,7 @@ describe('an import goes through core’s checks ([EXP-09])', () => {
 
   it('[EXP-09] what readers tolerate goes through: an unknown option, a view that needs repair, two properties with one key', async () => {
     const t = createTestCore();
-    await inTx(t.ctx, async (tx) => void (await createProperty(tx, t.ctx, await t.schema(), { key: 'prio', name: 'Prio', type: 'select', options: [{ label: 'P1' }] })));
+    await runOp(t, createProperty, { key: 'prio', name: 'Prio', type: 'select', options: [{ label: 'P1' }] });
     await t.task({ title: 'Plan trip', props: {} });
     const f = await exportData(t.ctx);
     const prio = first(f, 'property_def');
@@ -101,7 +101,7 @@ describe('the writes refuse what the import refuses', () => {
     const t = createTestCore();
     let id = '';
     await inTx(t.ctx, async (tx) => void (id = await createProperty(tx, t.ctx, await t.schema(), { key: 'x', name: 'X', type: 'text' })));
-    await expect(inTx(t.ctx, async (tx) => void (await changePropertyType(tx, t.ctx, await t.schema(), { id, type: 'banana' as 'text', convert: true })))).rejects.toThrow('“banana” isn’t a property type.');
+    await expect(runOp(t, changePropertyType, { id, type: 'banana' as 'text', convert: true })).rejects.toThrow('“banana” isn’t a property type.');
   });
 
   it('[DATA-31] a field that can’t be inherited, and a week start out of range, are refused', async () => {
@@ -114,7 +114,7 @@ describe('the writes refuse what the import refuses', () => {
 describe('creating a property checks its name and type, as an import does', () => {
   it('[DATA-11] a property needs a name and one of the property types', async () => {
     const t = createTestCore();
-    const make = (name: string, type: string) => inTx(t.ctx, async (tx) => void (await createProperty(tx, t.ctx, await t.schema(), { key: 'x', name, type: type as 'text' })));
+    const make = (name: string, type: string) => runOp(t, createProperty, { key: 'x', name, type: type as 'text' });
     await expect(make(' ', 'text')).rejects.toThrow('A property needs a name.');
     await expect(make('X', 'banana')).rejects.toThrow('“banana” isn’t a property type.');
   });

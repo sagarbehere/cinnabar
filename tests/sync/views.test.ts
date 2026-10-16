@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { startAccount } from '../../packages/core/src/maintenance';
 import { deleteView, updateView } from '../../packages/core/src/operations/views';
 import { inTx } from '../../packages/core/src/tasks';
-import { storedRows } from '../../packages/core/src/testing';
+import { storedRows, runOp } from '../../packages/core/src/testing';
 import { getView } from '../../packages/core/src/views';
 import { builtinViewId } from '../../packages/core/src/ids';
 import { groupingOf } from '../../packages/core/src/grouping';
@@ -24,7 +24,7 @@ describe('view saves under sync', () => {
     const id = builtinViewId(mac.ctx, 'anytime');
     await sync.concurrently(async () => {
       const onMac = await getView(mac.ctx, id);
-      await inTx(mac.ctx, async (tx) => updateView(tx, mac.ctx, await mac.schema(), { id, view: { ...onMac, group_by: groupingOf(onMac), name: 'Whenever' } }));
+      await runOp(mac, updateView, { id, view: { ...onMac, group_by: groupingOf(onMac), name: 'Whenever' } });
       const onPhone = await getView(phone.ctx, id);
       const schema = await phone.schema();
       const parsed = parseFilter('open & no do & !someday & #home', schema.filter);
@@ -47,7 +47,7 @@ describe('view saves under sync', () => {
     await sync.concurrently(async () => {
       await inTx(mac.ctx, (tx) => deleteView(tx, mac.ctx, { id }));
       const onPhone = await getView(phone.ctx, id);
-      await inTx(phone.ctx, async (tx) => updateView(tx, phone.ctx, await phone.schema(), { id, view: { ...onPhone, group_by: groupingOf(onPhone), name: 'Whenever' } }));
+      await runOp(phone, updateView, { id, view: { ...onPhone, group_by: groupingOf(onPhone), name: 'Whenever' } });
     });
     const [row] = await storedRows(mac, 'view', { id });
     expect(await storedRows(phone, 'view', { id })).toEqual([row]);

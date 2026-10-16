@@ -3,7 +3,7 @@ import { maintenance } from '../../packages/core/src/maintenance';
 import { completeTasks, deleteTasks, moveTasks } from '../../packages/core/src/operations/tasks';
 import { restoreTask } from '../../packages/core/src/operations/trash';
 import { inTx } from '../../packages/core/src/tasks';
-import { readTask, storedRows, type TestCore } from '../../packages/core/src/testing';
+import { readTask, storedRows, type TestCore, runOp } from '../../packages/core/src/testing';
 import { twoReplicas, type TwoReplicas } from './harness';
 
 // [TREE-18] A subtask added or moved on one device into a branch another device deleted (Q32, ADR 087 decision 3).
@@ -11,31 +11,22 @@ import { twoReplicas, type TwoReplicas } from './harness';
 let sync: TwoReplicas;
 afterEach(() => sync?.close());
 
-const two = async () => {
-  sync = await twoReplicas();
-  return [sync.mac, sync.phone] as const;
-};
 /** Every task's stored lifecycle: what the replicas must agree on. */
 const lifecycles = async (t: TestCore) =>
   Object.fromEntries((await storedRows(t, 'task')).map((r) => [r.id, [r.isDeleted, r.deleted_at, r.purged_at, r.parent_id]]));
-const repairBoth = (mac: TestCore, phone: TestCore) =>
-  sync.concurrently(async () => {
-    await maintenance(mac.ctx);
-    await maintenance(phone.ctx);
-  });
 
 describe('a task added to a deleted branch, on two replicas', () => {
   it('[TREE-18] one device deletes a branch, the other adds a subtask offline: on both it is in the Trash with the branch, and comes back with it', async () => {
-    const [mac, phone] = await two();
+    const { mac, phone } = (sync = await twoReplicas());
     const trip = await mac.task({ title: 'Plan trip' });
     await mac.task({ title: 'Pack', parentId: trip });
     await sync.settled();
     let hotel = '';
     await sync.concurrently(async () => {
-      await inTx(mac.ctx, async (tx) => void (await deleteTasks(tx, mac.ctx, await mac.schema(), { ids: [trip] })));
+      await runOp(mac, deleteTasks, { ids: [trip] });
       hotel = await phone.task({ title: 'Book hotel', parentId: trip });
     });
-    await repairBoth(mac, phone);
+    await sync.maintainAll();
     expect(await lifecycles(phone)).toEqual(await lifecycles(mac));
     const rows = await lifecycles(mac);
     expect(rows[hotel]).toEqual([1, rows[trip]![1], null, trip]); // the branch's deleted_at
@@ -45,28 +36,28 @@ describe('a task added to a deleted branch, on two replicas', () => {
   });
 
   it('[TREE-18] one device moves a task into a branch the other deletes: on both it is in the Trash with the branch', async () => {
-    const [mac, phone] = await two();
+    const { mac, phone } = (sync = await twoReplicas());
     const trip = await mac.task({ title: 'Plan trip' });
     const hotel = await mac.task({ title: 'Book hotel' });
     await sync.settled();
     await sync.concurrently(async () => {
       await inTx(mac.ctx, (tx) => moveTasks(tx, mac.ctx, { ids: [hotel], parent: trip }));
-      await inTx(phone.ctx, async (tx) => void (await deleteTasks(tx, phone.ctx, await phone.schema(), { ids: [trip] })));
+      await runOp(phone, deleteTasks, { ids: [trip] });
     });
-    await repairBoth(mac, phone);
+    await sync.maintainAll();
     expect(await lifecycles(phone)).toEqual(await lifecycles(mac));
     const rows = await lifecycles(mac);
     expect(rows[hotel]).toEqual([1, rows[trip]![1], null, trip]);
   });
 
   it('[TREE-11] one device completes a branch, the other adds a subtask: it stays open under the done task, and nothing is repaired', async () => {
-    const [mac, phone] = await two();
+    const { mac, phone } = (sync = await twoReplicas());
     const trip = await mac.task({ title: 'Plan trip' });
     await mac.task({ title: 'Pack', parentId: trip });
     await sync.settled();
     let hotel = '';
     await sync.concurrently(async () => {
-      await inTx(mac.ctx, async (tx) => void (await completeTasks(tx, mac.ctx, await mac.schema(), { ids: [trip], subtasks: 'all' })));
+      await runOp(mac, completeTasks, { ids: [trip], subtasks: 'all' });
       hotel = await phone.task({ title: 'Book hotel', parentId: trip });
     });
     let repaired = 0;

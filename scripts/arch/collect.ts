@@ -66,12 +66,15 @@ function depcruise(repo: string, counts: Counts): void {
   for (const v of report.summary.violations) add(counts, `deps/${v.rule.name}`, v.from);
 }
 
+/** What jscpd skips: build output and data, never tests (ADR 046; ADR 123 decision 2, R-100: unit tests included). */
+export const JSCPD_IGNORE = ['**/node_modules/**', '**/dist/**', '**/generated/**', '**/__snapshots__/**', '**/*.json', '**/*.md', '**/src-tauri/target/**'];
+
 function jscpd(repo: string, counts: Counts): void {
   const dir = mkdtempSync(join(tmpdir(), 'arch-jscpd-'));
   try {
     tool(repo, [
       'jscpd', 'packages', 'apps', 'scripts', 'tests', '--min-lines', '8', '--min-tokens', '60', '--silent',
-      '--ignore', '**/node_modules/**,**/dist/**,**/*.test.ts,**/generated/**,**/__snapshots__/**,**/*.json,**/*.md,**/src-tauri/target/**',
+      '--ignore', JSCPD_IGNORE.join(','),
       '--reporters', 'json', '--output', dir,
     ], 'stdout');
     const report = JSON.parse(readFileSync(join(dir, 'jscpd-report.json'), 'utf8')) as {
