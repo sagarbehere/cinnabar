@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { CoreError } from '../context';
 import { getTask, loadSchema } from '../query';
 import { SCHEMA } from '@cinnabar/storage';
-import { addMockProperties, childTitles, liveTasks, optionId, propertyDef, taskByTitle, testCore, type TestCore, writtenElsewhere, runOp, propertyIdOf, storedRows } from '../testing';
+import { addMockProperties, childTitles, liveTasks, optionId, propertyDef, taskByTitle, testCore, type TestCore, writtenElsewhere, runOp, propertyIdOf, storedRows, readTask } from '../testing';
 import { parseFilter, type Filter } from '@cinnabar/filter';
 import { parseQuickEntry } from '../quick-entry';
 import { seedNewAccount, getView, loadViews, viewNeedsRepair, type View } from '../views';
@@ -262,6 +262,14 @@ describe('complete and reopen', () => {
 });
 
 describe('renaming onto a key views still use (ADR 069)', () => {
+  it('[CMD-44] a row edit that leaves the title alone keeps a title changed on another device, and its undo step is named for the task (ADR 126)', async () => {
+    const x = await t.task({ title: 'Plan trip' });
+    await writtenElsewhere(t, 'task', x, { title: 'Plan the trip' });
+    const events = await run('task.rename', { values: { tags: [], do_date: '2026-10-05', props: {} } }, { selection: [x] });
+    expect(await readTask(t, x)).toMatchObject({ title: 'Plan the trip', do_date: '2026-10-05' });
+    expect(JSON.stringify(events)).toContain('Plan the trip');
+  });
+
   it('[DATA-39] with two live properties sharing a key until the repair runs, Delete by id removes the one named, not the other (ADR 125)', async () => {
     await runOp(t, createProperty, { key: 'zone', name: 'Zone', type: 'text' });
     await runOp(t, createProperty, { key: 'zone_2', name: 'Zone too', type: 'text' });

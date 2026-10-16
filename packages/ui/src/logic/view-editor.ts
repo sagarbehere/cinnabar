@@ -2,7 +2,7 @@
 // text and the rule rows, made once per opening. The component binds to it and the store reads it,
 // so nothing keeps a copy: whether there are changes ([UI-67]) and the draft as it would be saved
 // are worked out here.
-import { groupingOf, NEW_VIEW, ruleActions, ruleFields, type ChipsMode, type DropAction, type DropRule, type GroupBy, type View, type ViewInput, type ViewPatch, type ViewSort } from '@cinnabar/core';
+import { groupingOf, NEW_VIEW, sameJson, ruleActions, ruleFields, type ChipsMode, type DropAction, type DropRule, type GroupBy, type View, type ViewInput, type ViewPatch, type ViewSort } from '@cinnabar/core';
 import { formatFilter, parseFilter, type Filter, type Op, type SchemaContext } from '@cinnabar/filter';
 import { computed, reactive } from 'vue';
 import { fromBuilder, newCondition, toBuilder, type BuilderCondition, type BuilderGroup, type BuilderModel } from './builder';
@@ -52,7 +52,7 @@ export const toViewInput = (draft: ViewDraft, base: View | undefined): ViewInput
  */
 export function changedFields(opened: ViewDraft, draft: ViewDraft): ViewPatch {
   const out: Record<string, unknown> = {};
-  for (const key of Object.keys(draft) as (keyof ViewDraft)[]) if (JSON.stringify(draft[key]) !== JSON.stringify(opened[key])) out[key] = draft[key];
+  for (const key of Object.keys(draft) as (keyof ViewDraft)[]) if (!sameJson(draft[key], opened[key])) out[key] = draft[key];
   return out as ViewPatch;
 }
 
@@ -216,8 +216,11 @@ function ruleEdits(s: EditorState, ctx: Ctx) {
   };
 }
 
-/** One opening of the editor on `initial`; `ctx` is read at each use, so a refreshed schema applies. */
-export function createViewEditor(initial: ViewDraft, ctx: Ctx, tab: EditorTab = 'builder') {
+/**
+ * One opening of the editor on `initial`; `ctx` is read at each use, so a refreshed schema applies. `stored`:
+ * the stored view's draft, when the editor opens on a view with a draft of its own; Save compares with it (ADR 126).
+ */
+export function createViewEditor(initial: ViewDraft, ctx: Ctx, tab: EditorTab = 'builder', stored: ViewDraft = initial) {
   const s = openState(initial, ctx, tab);
   const openedRules = copy(initial.drop_rules);
   const parsedRules = computed(() => s.rules.map((r) => ruleFromRow(ctx(), r)));
@@ -235,7 +238,7 @@ export function createViewEditor(initial: ViewDraft, ctx: Ctx, tab: EditorTab = 
     /** [UI-67] The view's name as it opened, for "Discard your changes to …?". */
     openedName: initial.name,
     /** The draft as it opened: Save of an existing view sends only what differs from it (`changedFields`, ADR 126). */
-    opened: copy(initial),
+    opened: copy(stored),
     /** [UI-67] Changed since it opened, including text, a Builder row or a rule that doesn't read yet. */
     hasChanges: computed(() => JSON.stringify(current.value) !== openedJson || s.text !== openedText || s.builderError !== null || ruleError.value !== undefined),
     filterError,

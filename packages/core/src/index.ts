@@ -108,3 +108,4 @@ export { jumpNumber, SAVED_VIEWS, sidebarOrder, type ViewLayout, viewPlaceText, 
 export { type EntryPlace, entryPlacement } from './placement';
 export { addedToText, type Destination, destinationsOf, destinationText } from './destinations';
 export { type GroupBy, groupFieldOf, groupingOf } from './grouping';
+export { sameJson } from './json';

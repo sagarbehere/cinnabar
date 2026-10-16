@@ -41,6 +41,17 @@ const titleForP = (loaded: LoadedProperties) => propertyForP(loaded)?.name ?? 'S
 /** `.` sets the property its args name (a pane's field), or asks which. */
 const keyFromArgs = (_ctx: CommandContext, args?: { key?: string }) => args?.key;
 
+/**
+ * [CMD-44] Saves the row editor's edit of one task: the title alone as a rename; otherwise the fields, and
+ * the title only when the person changed it (ADR 126). The undo step is named for the task's title.
+ */
+async function saveRowEdit(ctx: RunContext, id: string, edit: RowEdit): Promise<void> {
+  if (!edit.values && !edit.clear) return edit.title === undefined ? undefined : update(ctx, 'Rename', { title: edit.title });
+  const schema = await ctx.schema();
+  const title = edit.title ?? String((await getTask(ctx.core, schema, id))?.title ?? '');
+  await undoable(ctx, named('Edited', title), (tx) => editTaskInRow(tx, ctx.core, schema, { ...edit, id }));
+}
+
 /** "Move to…" targets: any task (reparent) or a view that can take drops ([CMD-11], [DROP-07]). */
 export async function moveToTargets(ctx: CommandContext): Promise<{ tasks: { id: string; title: string }[]; views: View[] }> {
   const schema = await ctx.schema();
@@ -124,9 +135,7 @@ export function createDefaultRegistry(): CommandRegistry {
     // the person changed it (ADR 126: another device's rename survives a date change).
     run: async (ctx, args) => {
       if (args === undefined) return ui(ctx).startRename();
-      const id = ctx.selection[0] as string;
-      if (!args.values && !args.clear) return args.title === undefined ? undefined : update(ctx, 'Rename', { title: args.title });
-      await undoable(ctx, named('Edited', args.title ?? (await ctx.schema()).taskState?.(id).title ?? ''), async (tx) => editTaskInRow(tx, ctx.core, await ctx.schema(), { ...args, id }));
+      return saveRowEdit(ctx, ctx.selection[0] as string, args);
     },
   });
 

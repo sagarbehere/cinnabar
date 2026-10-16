@@ -3,6 +3,7 @@
 // [CMD-16], ADR 080).
 import type { MutationOp, Row, SqlValue, TableName } from '@cinnabar/storage/adapter';
 import type { CoreContext } from './context';
+import { canonicalJson } from './json';
 import { CREATION_UNDONE, revivalOf } from './lifecycle';
 
 /** One row a command touched: whether it created it, what it left there, and what was there before. */
@@ -25,12 +26,10 @@ export const COLUMN_GROUPS: readonly (readonly string[])[] = [['isDeleted', 'del
 /** Bookkeeping: who wrote last. Written only along with a change ([DATA-09]), never compared. */
 export const BOOKKEEPING = 'updated_by';
 
-/** JSON text in one form: object keys sorted, so two texts of the same value compare equal; null when it doesn't parse. */
-function canonicalJson(text: string): string | null {
-  const sorted = (v: unknown): unknown =>
-    Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b)).map(([k, x]) => [k, sorted(x)])) : v;
+/** JSON text in one form (`canonicalJson`), or null when it doesn't parse. */
+function canonicalText(text: string): string | null {
   try {
-    return JSON.stringify(sorted(JSON.parse(text)));
+    return canonicalJson(JSON.parse(text));
   } catch {
     return null; // not JSON (another version's text, a damaged row): compared as text
   }
@@ -44,7 +43,7 @@ function canonicalJson(text: string): string | null {
 export function sameValue(at: { storage: Pick<CoreContext['storage'], 'isJson'>; table: TableName; column: string }, a: SqlValue | undefined, b: SqlValue | undefined): boolean {
   if ((a ?? null) === (b ?? null)) return true;
   if (typeof a !== 'string' || typeof b !== 'string' || !at.storage.isJson(at.table, at.column)) return false;
-  const [x, y] = [canonicalJson(a), canonicalJson(b)];
+  const [x, y] = [canonicalText(a), canonicalText(b)];
   return x !== null && x === y;
 }
 

@@ -185,6 +185,22 @@ export function rowOwn(task: TaskRow, schema: Pick<Schema, 'properties'>, today:
   return { values, inherited: inheritedLists(task, schema), tints: ownTints(values, schema.properties, today) };
 }
 
+/**
+ * [CMD-44] What Enter saves from the row editor: null when nothing changed, 'no title' when nothing is left
+ * for one. The saved title's words stay title text while unchanged; the title is sent only when it changed,
+ * so a title another device changed while the row was open stays (ADR 126, R-70's owner).
+ */
+export function rowEditOf(o: { saved: string; draft: string; parsed: { title: string; values: RowEdit['values']; typed: boolean }; clear: RowEdit['clear'] }): RowEdit | null | 'no title' {
+  const title = o.draft === o.saved ? o.saved : o.parsed.title;
+  if (!title.trim()) return 'no title';
+  if (title === o.saved && !o.parsed.typed && !o.clear) return null;
+  return {
+    ...(title !== o.saved ? { title } : {}),
+    ...(o.parsed.typed ? { values: o.parsed.values } : {}),
+    ...(o.clear ? { clear: o.clear } : {}),
+  };
+}
+
 /** [CMD-44] The removed tints, as the edit's `clear`; none when every tint is left. */
 export function clearOf(own: readonly OwnTint[], left: readonly OwnTint[]): RowEdit['clear'] {
   const kept = new Set(left.map((t) => t.id));

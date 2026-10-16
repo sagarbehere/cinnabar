@@ -1,6 +1,6 @@
 import { propertyDef as prop } from '@cinnabar/core/testing';
 import { describe, expect, it } from 'vitest';
-import { clearOf, completionAt, ownTints, tintPieces } from './quick-entry';
+import { clearOf, completionAt, ownTints, rowEditOf, tintPieces } from './quick-entry';
 
 const properties = [
   prop('priority', 'Priority', 'select', ['P1', 'P2'], 'a'),
@@ -56,5 +56,15 @@ describe('the tinted text', () => {
     expect(tintPieces('Call mum ', [], 5)).toEqual([{ text: 'Call mum ', tint: false, start: 0, anchor: 5 }]);
     expect(tintPieces(text, spans, 24).at(-1)).toEqual({ text: '', tint: false, start: 24, anchor: 0 });
     expect(tintPieces(text, spans, 10).some((p) => p.anchor !== undefined)).toBe(false);
+  });
+});
+
+describe('what Enter saves from the row editor (R-70, ADR 126)', () => {
+  const parsed = (title: string, typed = false) => ({ title, values: { tags: [], do_date: '2026-10-05', props: {} }, typed });
+  it('[CMD-44] the title only when it changed: a date typed after an unchanged title sends no title', () => {
+    expect(rowEditOf({ saved: 'Plan trip', draft: 'Plan trip tmrw', parsed: parsed('Plan trip', true), clear: undefined })).toEqual({ values: parsed('', true).values });
+    expect(rowEditOf({ saved: 'Plan trip', draft: 'Plan the trip', parsed: parsed('Plan the trip'), clear: undefined })).toEqual({ title: 'Plan the trip' });
+    expect(rowEditOf({ saved: 'Plan trip', draft: 'Plan trip', parsed: parsed('Plan trip'), clear: undefined })).toBeNull();
+    expect(rowEditOf({ saved: 'Plan trip', draft: '  ', parsed: parsed(''), clear: undefined })).toBe('no title');
   });
 });

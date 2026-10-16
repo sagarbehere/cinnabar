@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-16: R-110, an editor saved its opening snapshot
+
+- **Issue:** the view editor's Save sent its whole draft and the row editor always sent the title it opened with, so a field another device changed while the editor was open was written back (R-110, ADR 126). Review of `c01bdc9`: F1 (should-fix) the two places the fix applies, the app's `saveView` and the row editor's `edit()`, were untested, so reverting either left every test green; F2 (should-fix) `changedFields` compared by `JSON.stringify`, so a filter or rule rebuilt in another key order read as changed and would overwrite a concurrent edit.
+  - **Class:** an editor that saves what it opened with rather than what the person changed; and a fix tested only below the place that applies it (the third time today a test passed with the fix reverted).
+  - **Guidance change:** §4 rule 1 says an editor sends only what changed; one `canonicalJson` (`packages/core/src/json.ts`) for every JSON comparison; `rowEditOf` (ui logic) holds the row editor's rule with a test, and the app's `saveView` has a store test, each checked to fail with the fix reverted.
+- **Commit:** this unit's commit.
+
 ## 2026-10-16: R-113, a synced entity addressed by a value sync can change
 
 - **Issue:** Settings → Properties held a property by its id, but every action it ran passed the key, and core looked the id up when the command ran; a key changes on a rename and, until the repair, two properties can share one, so a queued Delete could remove the other property (R-113, ADR 125).

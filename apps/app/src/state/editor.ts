@@ -141,7 +141,7 @@ export function createEditor(d: EditorDeps) {
     await preview.loadSamples(s);
     state.picker = null;
     state.detailOpen = false;
-    const session = markRaw(createViewEditor(o.draft ?? draftOf(v), () => d.schema.value?.filter ?? s.filter, v && viewNeedsRepair(s, v) ? 'text' : o.tab)); // a view that needs repair opens on its text (ADR 098)
+    const session = markRaw(createViewEditor(o.draft ?? draftOf(v), () => d.schema.value?.filter ?? s.filter, v && viewNeedsRepair(s, v) ? 'text' : o.tab, draftOf(v))); // a view that needs repair opens on its text (ADR 098)
     state.editor = { viewId: v?.id ?? null, session, preview: null, check: null, error: null, key: ++editorKey, ...(o.returnTo ? { returnTo: o.returnTo } : {}) };
     state.screen = 'editor';
   }

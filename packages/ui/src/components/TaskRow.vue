@@ -6,7 +6,7 @@ import type { Status } from '@cinnabar/filter';
 import { nextTick, ref, watch } from 'vue';
 import type { Chip as ChipData } from '../logic/format';
 import { bindKeys, useFieldKeys } from '../logic/keymap';
-import { clearOf, type QuickContext, type RowOwn } from '../logic/quick-entry';
+import { clearOf, rowEditOf, type QuickContext, type RowOwn } from '../logic/quick-entry';
 import Checkbox from './Checkbox.vue';
 import Chip from './Chip.vue';
 import DisclosureChevron from './DisclosureChevron.vue';
@@ -75,16 +75,7 @@ function edit(): RowEdit | null | 'no title' {
   const f = field.value;
   if (!f) return null;
   const q = f.parsed;
-  const title = draft.value === saved.value ? saved.value : q.title;
-  if (!title.trim()) return 'no title';
-  const clear = clearOf(props.own?.tints ?? [], f.ownLeft);
-  const typed = q.spans.some((x) => x.counts);
-  if (title === saved.value && !typed && !clear) return null;
-  return {
-    ...(title !== saved.value ? { title } : {}), // ADR 126: the title only when it changed, as the detail pane saves it
-    ...(typed ? { values: q.values } : {}),
-    ...(clear ? { clear } : {}),
-  };
+  return rowEditOf({ saved: saved.value, draft: draft.value, parsed: { title: q.title, values: q.values, typed: q.spans.some((x) => x.counts) }, clear: clearOf(props.own?.tints ?? [], f.ownLeft) });
 }
 /** Enter saves (or does nothing without a title); a click elsewhere saves or, without a title, cancels. */
 function finish(how: 'enter' | 'blur') {
