@@ -75,7 +75,7 @@
 | [071](071-values-written-and-read-the-same-way.md) | Values are written and read the same way everywhere: yes/no, durations, one codec | accepted |
 | [072](072-next-week-follows-the-week-start.md) | "Next week" follows the week start: the pickers, the completion list, typed text and the filter | accepted |
 | [073](073-one-clock-for-today.md) | One clock for now, today and the start of a day; today advances on its own | accepted |
-| [074](074-views-group-by-top-level-task-or-a-built-in-date.md) | Views group by top-level task or a built-in date; core enforces it | accepted |
+| [074](074-views-group-by-top-level-task-or-a-built-in-date.md) | Views group by top-level task or a built-in date; core enforces it | accepted; amended by 124 |
 | [075](075-what-may-live-in-ui-logic.md) | What may live in ui/logic: a test for core vs presentation, and the moves R-16 needs | accepted |
 | [076](076-core-checks-a-views-rules.md) | Core checks a view's rules; one way to change a view | accepted |
 | [077](077-domain-operations-by-id.md) | Domain operations by id | accepted |
@@ -125,6 +125,7 @@
 | [121](121-testing-calibrated-to-what-it-catches.md) | Testing calibrated to what it catches: no second whole suite before a commit, a full run per batch, a second review only after a code fix | accepted |
 | [122](122-the-check-before-a-commit-measured.md) | The check before a commit, measured: no fixed 90 s budget, one structural check per commit, the type-aware lint in the full run, no repeats between full runs | accepted |
 | [123](123-test-helpers-duplicates-and-evolu-failures.md) | Test helpers, duplicates and failures only Evolu finds | accepted (1–3); 4 proposed |
+| [124](124-readers-tolerate-what-they-cant-use.md) | Readers tolerate what they can't use: settings, sorts, order keys, option colours | accepted; decision 1 built |
 
 ## Rules
 

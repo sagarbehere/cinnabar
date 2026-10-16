@@ -10,7 +10,7 @@ import { plural } from '../plural';
 import type { PropertyDef } from '../query';
 import { storedTagProblem, TASK_FIELDS, taskFieldProblem, valueProblem } from '../tasks';
 import { propertyDefProblem } from './properties';
-import { settingProblem } from './settings';
+import { settingProblem } from '../settings';
 import { groupNameProblem, viewShapeProblem } from './views';
 
 /** How many problems the message names; the rest are counted. */

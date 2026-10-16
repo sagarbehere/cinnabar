@@ -203,7 +203,7 @@ export const SIGNATURES: Signature[] = [
     scope: ['packages/core/src/**/*.{ts,vue}', 'packages/filter/src/**/*.{ts,vue}', 'packages/ui/src/**/*.{ts,vue}', 'apps/*/src/**/*.{ts,vue}'], allowed: [],
     owner: "the storage's declared columns (StorageAdapter.columns, ADR 057)",
   },
-    {
+  {
     id: 'repair-outside-maintenance', pattern: new RegExp(`\\b(?:${REPAIRS.join('|')})\\(`), scope: PRODUCT,
     allowed: ['packages/core/src/maintenance.ts', 'packages/core/src/cycles.ts', 'packages/core/src/repairs/**'],
     owner: 'maintenance() in packages/core/src/maintenance.ts (ADR 057: never inside a refresh)',

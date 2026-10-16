@@ -1,13 +1,13 @@
 import { INHERITABLE_FIELDS, parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { queryTasks } from './query';
-import { DEFAULT_INHERITED, getSetting, inheritedFields, P_PROPERTY_SETTING, UNBOUND, weekStart } from './settings';
-import { setInherited, setPProperty, setWeekStart, settingProblem } from './operations/settings';
+import { DEFAULT_INHERITED, inheritedFields, inheritedKey, P_PROPERTY_SETTING, readSetting, settingProblem, UNBOUND, weekStart, WEEK_START_SETTING } from './settings';
+import { setInherited, setPProperty, setWeekStart } from './operations/settings';
 import { renamePropertyKey, deleteProperty } from './operations/properties';
 import { propertyForP } from './property-for-p';
 import { inTx } from './tasks';
 import { settingId } from './ids';
-import { addMockProperties, createTestCore, storedRows, type TestCore } from './testing';
+import { addMockProperties, createTestCore, storedRows, writtenElsewhere, type TestCore } from './testing';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
 const parse = async (t: TestCore, text: string) => {
@@ -39,7 +39,7 @@ describe('settings', () => {
     const thisWeek = await parse(t, 'do in this_week');
     expect((await queryTasks(t.ctx, await t.schema(), { filter: thisWeek })).map((r) => r.title)).toEqual(['sunday']); // Mon 21 – Sun 27
     await inTx(t.ctx, (tx) => setWeekStart(tx, t.ctx, { day: 7 }));
-    expect(await getSetting(t.ctx, 'week_start')).toBe(7);
+    expect(await readSetting(t.ctx, 'week_start')).toBe(7);
     expect((await storedRows(t, 'setting')).map((r) => r.id)).toEqual([settingId(t.ctx, 'week_start')]);
     // Weeks now start on Sunday 27, so Sunday is still in this week; Saturday 26 no longer is.
     await t.task({ title: 'saturday', do_date: '2026-09-26' });
@@ -63,7 +63,7 @@ describe('[PROP-23] the property P sets (ADR 108)', () => {
     expect(await storedRows(t, 'setting')).toEqual([]);
     await setP(t, 'energy', true);
     expect(await pKey(t)).toBe('energy');
-    expect(await getSetting(t.ctx, P_PROPERTY_SETTING)).toBe(await idOf(t, 'energy'));
+    expect(await readSetting(t.ctx, P_PROPERTY_SETTING)).toBe(await idOf(t, 'energy'));
     await setP(t, 'estimate', true);
     expect(await pKey(t)).toBe('estimate');
     expect((await storedRows(t, 'setting')).map((r) => r.id)).toEqual([settingId(t.ctx, P_PROPERTY_SETTING)]);
@@ -75,7 +75,7 @@ describe('[PROP-23] the property P sets (ADR 108)', () => {
     await setP(t, 'energy', false); // P sets priority: the switch on Energy was off already
     expect(await storedRows(t, 'setting')).toEqual([]);
     await setP(t, 'priority', false);
-    expect(await getSetting(t.ctx, P_PROPERTY_SETTING)).toBe(UNBOUND);
+    expect(await readSetting(t.ctx, P_PROPERTY_SETTING)).toBe(UNBOUND);
     expect(await pKey(t)).toBeUndefined();
   });
 
@@ -102,5 +102,37 @@ describe('[PROP-23] the property P sets (ADR 108)', () => {
     expect(settingProblem(P_PROPERTY_SETTING, 'p1')).toBeNull();
     expect(settingProblem(P_PROPERTY_SETTING, UNBOUND)).toBeNull();
     expect(settingProblem(P_PROPERTY_SETTING, 3)).toMatch(/by its id/);
+  });
+});
+
+describe('a synced setting this version can’t use (ADR 124, Q42, R-111)', () => {
+  /** A setting row as sync, an import or a newer version could leave it: the stored text, as is. */
+  const stored = (t: TestCore, key: string, value: string) => writtenElsewhere(t, 'setting', settingId(t.ctx, key), { key, value, isDeleted: 0 });
+
+  it('[DATA-27] a week start of 0, 8, "1" or text that isn’t JSON reads as Monday, and the row is left', async () => {
+    for (const value of ['0', '8', '"1"', '{nope']) {
+      const t = createTestCore();
+      t.warnings.length = 0;
+      await stored(t, WEEK_START_SETTING, value);
+      expect(await weekStart(t.ctx), value).toBe(1);
+      expect(t.warnings.join(), value).toMatch(/week_start/);
+      expect((await storedRows(t, 'setting'))[0]?.value, value).toBe(value); // a newer version's choice survives
+    }
+  });
+
+  it('[DATA-31] a stored "false" (text, not a yes/no) isn’t inherited: the field keeps its default', async () => {
+    const t = createTestCore();
+    await stored(t, inheritedKey('due_date'), '"false"');
+    expect(await inheritedFields(t.ctx)).toContain('due_date'); // inherited by default
+    await stored(t, inheritedKey('inbox'), '"false"');
+    expect(await inheritedFields(t.ctx)).toContain('inbox');
+    await stored(t, inheritedKey('inbox'), 'false');
+    expect(await inheritedFields(t.ctx)).not.toContain('inbox'); // a real no
+  });
+
+  it('[PROP-23] a P binding that isn’t an id reads as never set', async () => {
+    const t = createTestCore();
+    await stored(t, P_PROPERTY_SETTING, '3');
+    expect(await readSetting(t.ctx, P_PROPERTY_SETTING)).toBeUndefined();
   });
 });

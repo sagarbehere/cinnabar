@@ -742,7 +742,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★. With the seven f
 - **Tests:** a two-replica test per editor: the Mac's session opens, the phone renames the view and it syncs, the Mac changes the filter and saves; both devices have the phone's name and the Mac's filter. The same for the row edit's title. Unit tests for `changedFields`; `updateView({ id, filter })` leaves the name alone; `tx.test.ts` `[DATA-09]`: a stored filter with keys in another order, "updated" to the same filter, writes nothing.
 
 #### R-111 Synced settings are read without the check every write applies (§4 rule 3)
-- **Status:** open
+- **Status:** done, 2026-10-16 (ADR 124 decision 1, Q42 (a)): `settings.ts` owns each setting's key (`WEEK_START_SETTING` replaces the literal), default and check (`settingProblem`, moved there); `readSetting` (and `inheritedFields`) read a value that doesn't parse or that the check refuses as never set, warn, and leave the row; `weekStart`, `readPBinding` and `inheritedFields` read through it, so `loadSchema` no longer throws on a bad setting. [DATA-27] and [DATA-31] say so. Tests in `settings.test.ts`: 0, 8, `"1"` and malformed JSON read as Monday with the row left; a stored `"false"` isn't a no; a P binding that isn't an id reads as unset. Found on the way and asked (ADR 124's Consequences): a property value that isn't JSON fails every task query.
 - **Severity:** structural.
 - **Before Phase 4:** yes.
 - **Evidence:**
