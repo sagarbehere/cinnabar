@@ -123,6 +123,7 @@
 | [119](119-filter-text-has-one-writer.md) | Filter text has one writer: the Builder edits values through filter | accepted |
 | [120](120-tests-write-from-elsewhere-through-one-helper.md) | Tests write "from elsewhere" through one helper, signed by another device | accepted |
 | [121](121-testing-calibrated-to-what-it-catches.md) | Testing calibrated to what it catches: no second whole suite before a commit, a full run per batch, a second review only after a code fix | accepted |
+| [122](122-the-check-before-a-commit-measured.md) | The check before a commit, measured: no fixed 90 s budget, one structural check per commit, the type-aware lint in the full run, no repeats between full runs | proposed |
 
 ## Rules
 
