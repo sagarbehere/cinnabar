@@ -85,16 +85,10 @@ describe('settings screen operations', () => {
 describe('a key the app now reserves ([PROP-22], ADR 069)', () => {
   it('[PROP-22] [PROP-12] a def keyed like a column is left out of tasks_v and flagged, its views need repair, and a rename clears both', async () => {
     const t = createTestCore();
-    let viewId = '';
-    let p = '';
-    await inTx(t.ctx, async (tx) => {
-      p = await createProperty(tx, t.ctx, await t.schema(), { key: 'removed_on', name: 'Removed on', type: 'text' });
-    });
+    const p = await runOp(t, createProperty, { key: 'removed_on', name: 'Removed on', type: 'text' });
     const a = await t.task({ title: 'a', props: { removed_on: 'Tuesday' } });
-    await inTx(t.ctx, async (tx) => {
-      viewId = await createView(tx, t.ctx, await t.schema(), { pinned: true, 
-        name: 'Removed', filter: await parse(t, 'removed_on = Tuesday'), sort: { kind: 'manual' }, group_by: null, chip_props: ['removed_on'], drop_rules: [],
-      });
+    const viewId = await runOp(t, createView, {
+      pinned: true, name: 'Removed', filter: await parse(t, 'removed_on = Tuesday'), sort: { kind: 'manual' }, group_by: null, chip_props: ['removed_on'], drop_rules: [],
     });
     // As an older device's rename would arrive by sync: the key and the view, written directly.
     const view = await getView(t.ctx, viewId);
@@ -338,10 +332,7 @@ describe('chips', () => {
 
   it('[PROP-13] a new view uses the default chips, and a property marked later shows in it; no view is written', async () => {
     const { t } = await setup(); // priority and estimate are chips; energy and context aren't
-    let id = '';
-    await inTx(t.ctx, async (tx) => {
-      id = await createView(tx, t.ctx, await t.schema(), { pinned: true, name: 'All', filter: { all: [] } });
-    });
+    const id = await runOp(t, createView, { pinned: true, name: 'All', filter: { all: [] } });
     const view = await getView(t.ctx, id);
     expect(view.chips).toBe('default');
     expect(keys(viewChips(view, (await t.schema()).properties))).toEqual(['priority', 'estimate']);
@@ -367,10 +358,7 @@ describe('chips', () => {
 
   it('[PROP-14] [PROP-06] a view on the default chips: its kept list needs no repair and isn’t a use, but follows a rename', async () => {
     const { t } = await setup();
-    let id = '';
-    await inTx(t.ctx, async (tx) => {
-      id = await createView(tx, t.ctx, await t.schema(), { pinned: true, name: 'Kept', filter: { all: [] }, chips: 'default', chip_props: ['energy', 'estimate'] });
-    });
+    const id = await runOp(t, createView, { pinned: true, name: 'Kept', filter: { all: [] }, chips: 'default', chip_props: ['energy', 'estimate'] });
     const s = await t.schema();
     expect(viewNeedsRepair(s, await getView(t.ctx, id))).toBe(false);
     expect((await propertyUsage(t.ctx, s, 'energy')).views.map((v) => v.id)).not.toContain(id);

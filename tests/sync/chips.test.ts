@@ -24,9 +24,7 @@ describe('a view’s chips on two devices', () => {
     await inTx(mac.ctx, async (tx) => {
       for (const key of ['priority', 'energy']) await createProperty(tx, mac.ctx, await mac.schema(), { key, name: key, type: 'text' });
     });
-    await inTx(mac.ctx, async (tx) => {
-      id = await createView(tx, mac.ctx, await mac.schema(), { pinned: true, name: 'Deep work', filter: { all: [] }, chips: 'chosen', chip_props: ['priority'] });
-    });
+    id = await runOp(mac, createView, { pinned: true, name: 'Deep work', filter: { all: [] }, chips: 'chosen', chip_props: ['priority'] });
     await sync.settled();
     await sync.concurrently(async () => {
       await runOp(mac, updateView, { id, view: input(await getView(mac.ctx, id), { chips: 'default' }) });

@@ -263,10 +263,7 @@ describe('complete and reopen', () => {
 describe('renaming onto a key views still use (ADR 069)', () => {
   it('[PROP-24] the rename asks first, naming the views; confirmed, it renames and the views read this property', async () => {
     await addMockProperties(t);
-    let viewId = '';
-    await inTx(t.ctx, async (tx) => {
-      viewId = await createView(tx, t.ctx, await t.schema(), { pinned: true, name: 'Long ones', filter: { sql: 'estimate > 30' }, chip_props: [] });
-    });
+    const viewId = await runOp(t, createView, { pinned: true, name: 'Long ones', filter: { sql: 'estimate > 30' }, chip_props: [] });
     await run('property.delete', { key: 'estimate' });
     expect(viewNeedsRepair(await t.schema(), await getView(t.ctx, viewId))).toBe(true);
     await run('property.rename', { key: 'energy', newKey: 'estimate' });
@@ -606,10 +603,7 @@ describe('task commands', () => {
     const project = await t.task({ title: 'Project' });
     const x = await t.task({ title: 'x' });
     // Made as the app makes a view (pattern G): an id the stand-in accepted wasn't one Evolu would.
-    let deadlines = '';
-    await inTx(t.ctx, async (tx) => {
-      deadlines = await createView(tx, t.ctx, await t.schema(), { pinned: true, name: 'Deadlines ≤ 7 days', filter: { field: 'deadline', op: 'within', value: { rel: { nextDays: 7 } } } as Filter });
-    });
+    const deadlines = await runOp(t, createView, { pinned: true, name: 'Deadlines ≤ 7 days', filter: { field: 'deadline', op: 'within', value: { rel: { nextDays: 7 } } } as Filter });
     const targets = await moveToTargets({ ...ctx, selection: [x] });
     expect(targets.tasks.map((r) => r.title)).toEqual(['Project']);
     expect(targets.views.map((v) => v.name)).not.toContain('Deadlines ≤ 7 days');
@@ -634,10 +628,7 @@ describe('view commands', () => {
 
   it('[VIEW-16] Unpin from sidebar and Pin to sidebar toggle a view, undoably', async () => {
     const task = await t.task({ title: 'Garden' });
-    let id = '';
-    await inTx(t.ctx, async (tx) => {
-      id = await pinTaskAsView(tx, t.ctx, await t.schema(), { taskId: task, groupId: null });
-    });
+    const id = await runOp(t, pinTaskAsView, { taskId: task, groupId: null });
     const ids = async (v: View) => registry.available({ ...ctx, view: v }).map((c) => c.id);
     expect(await ids(await getView(t.ctx, id))).toEqual(expect.arrayContaining(['view.unpin', 'view.delete', 'view.edit']));
     expect(await ids(await getView(t.ctx, id))).not.toContain('view.pin');

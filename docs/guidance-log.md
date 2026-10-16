@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-16: R-100, a status claim checked by a one-line search
+
+- **Issue:** R-100's status said every operation-in-a-transaction copy reading `await t.schema()` now calls `runOp`; review F1 of `d20900a` found 12 that keep the result, and F1 of `6f9b44b` found 8 more written across lines. Both times the claim came from a `git grep -P` that matches one line.
+  - **Class:** a "none left" sentence proved by a search narrower than the pattern (here: line-bound regexes over code formatted across lines).
+  - **Guidance change:** before writing "every" or "none" in a status, search with a multi-line matcher (a Python `re` over whole files, or `rg -U`), or name the forms the search covers and say what it doesn't.
+- **Commit:** this unit's commit.
+
 ## 2026-10-16: R-99, a sixth copy of "what is test code" (ADR 123)
 
 - **Issue:** R-99 named five definitions of test code; I folded those five, and the review of `51ef624` found a sixth, `eslint.config.js`'s list for `import-x/no-extraneous-dependencies` (F1, should-fix), plus the two cruiser rules' own regexes (F2). Searching the configs by the pattern (`testing`, `arbitraries`, `.story`) found all of them in one command.
