@@ -1,6 +1,6 @@
 # 120. Tests write "from elsewhere" through one helper, signed by another device
 
-- Status: proposed (2026-10-16). `docs/reviews/2026-10-16-decisions.md` names "ADR 049 (test writes)" for R-102, but no question settled its details; each decision marked **Asked** waits for the owner.
+- Status: **accepted (by owner, 2026-10-16, in conversation)**: every point marked **Asked** as recommended. `docs/reviews/2026-10-16-decisions.md` named "ADR 049 (test writes)" for R-102 without settling its details.
 - Date: 2026-10-16
 - Amends: ADR 049 decision 1 (it settled how tests read rows, not how they write them); carries R-102 of the 2026-10-16 review
 
@@ -19,7 +19,7 @@ ADR 049 gave tests one way to read rows that no core read shows (`storedRows()` 
    `writtenElsewhere(t, table, id, values, { device = OTHER_DEVICE } = {})`, one `upsert` straight to storage, outside any command and any check, with `updated_by: device` added. `OTHER_DEVICE` is `'other-device'`, exported beside it. A batch is `writtenElsewhere(t, [{ table, id, values }, …], o)`, one mutation, for tests whose rows must arrive together (the projection's).
    - *Why upsert:* on both adapters an update of a missing row creates it, and an insert of an existing id updates the given columns (ADR 049 decision 2), so one kind covers every case the 61 writes need.
    - **Asked:** sign every such write with another device by default? (Recommended: yes. A test that needs this device's label, or none, passes `device` explicitly; `updated_by: null` is then a value the test chose.)
-2. **`storedAs(t, values, { title })`**: a live task created through core, then `values` written from elsewhere: "a task an older version or another device left like this". It replaces the two `stored` helpers and `deletedElsewhere`.
+2. **`storedAs(t, values, { title })`**: a live task created through core, then `values` written from elsewhere: "a task an older version or another device left like this". It replaces the two `stored` helpers; `deletedElsewhere`, which writes a parent that already exists, becomes a `writtenElsewhere` call.
    - **Asked:** keep this second helper (recommended: yes, three helpers fold into it), or only `writtenElsewhere`?
 3. **The local helpers and the raw writes go**, file by file, into these two. `maintenance.test.ts:16`'s counting wrapper (it wraps `mutate` to count a repair's writes; it writes nothing itself) stays, with an `arch-exception` and that reason.
 4. **`tasks-view.test.ts`'s row builder stays in that file**, building the `{ table, id, values }` list that `writtenElsewhere` takes. The projection needs rows core can't write (cycles, a parent gone, values left in old shapes), and no other file builds raw task rows, so a shared `rawTask()` in `testing.ts` would have one caller. Its ids (`idFromString('tasks-view <name>')`) and its shared `order_key: 'a0'` are R-103's (one id scheme), not this ADR's.

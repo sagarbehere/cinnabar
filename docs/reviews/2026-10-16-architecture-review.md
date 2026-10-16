@@ -860,7 +860,7 @@ The 2026-10-01 report's 50 findings were checked against the code at 24b0de5: 32
 - **Severity:** structural (Phase 4's agent passes ids from outside).
 - **Before Phase 4:** yes, decided.
 - **Evidence:** review F2 of `b5c785c` deferred "`Tx.update` refuses a missing row" to R-20, which closed without it. `Tx.update` (`packages/core/src/tx.ts:79-82`) records `existed: false` and writes anyway; on both adapters an update of a missing row creates a row with only those columns (ADR 049 decision 2; `contract.test.ts`). Today core's writes read their row first (`liveTask` throws "That task doesn't exist."), so none is known to reach it; 28 `tx.update(` calls in core's product code would each have to keep doing so.
-- **Canonical:** to decide (Q66): `Tx.update` refuses a row it can't read (a `CoreError`), and a write that may create uses `upsert`; or the operations stay the only check.
+- **Canonical:** `Tx.update` refuses a row it can't read (a `CoreError`), and a write that may create uses `upsert` (Q66, the owner's choice).
 - **Migration:** if refused: the guard in `Tx.update`, then every caller that relies on creating (if any) moves to `upsert`.
 - **Spec/ADR:** a line in ADR 084 (`Tx`'s rules), if the guard is chosen.
 - **Tests:** `tx.test.ts`: an update of an id never written throws and writes nothing.
@@ -870,7 +870,7 @@ The 2026-10-01 report's 50 findings were checked against the code at 24b0de5: 32
 - **Severity:** minor (one can drop a rejection).
 - **Before Phase 4:** no.
 - **Evidence:** `scripts/arch/baseline.json`, `no-floating-promises`: `App.vue` 3 (one is `void s.endDrag().then(focusList)`, whose rejection nothing handles), `EntryField.vue` 4 and `QuickFilterBar.vue` 1 (`void nextTick`), `DatePicker.vue` 1, `packages/storage/src/evolu/node.ts` 2. The owner's rule (2026-10-02): existing ones are removed as their code is touched. R-24's proposed test "a spec-check git failure is reported, not read as no change" doesn't exist (`scripts/lib/git.test.ts` tests renames).
-- **Canonical:** to decide (Q67): remove the eleven now, or keep the 2026-10-02 rule.
+- **Canonical:** remove the eleven now (Q67, the owner's choice).
 - **Migration:** each awaited, or posted as a job where it is one; ratchet the baseline to zero.
 - **Spec/ADR:** none.
 - **Tests:** the lint rule at zero; the git-failure case in `scripts/lib/git.test.ts`.
@@ -910,7 +910,7 @@ The 2026-10-01 report's 50 findings were checked against the code at 24b0de5: 32
 - **Severity:** minor in reach (only a key that arrived by sync or import, or was made before [DATA-26]), but its rename changes other views' data.
 - **Before Phase 4:** no.
 - **Evidence:** R-06's Status: "a flagged key equal to a built-in field's name (`title`) can't be told apart from that field in a stored filter; the view reads the built-in." No spec rule, ADR or question says so, and [PROP-12] says a view naming a key the app reserves needs repair. Worse, found in the audit: renaming such a property, the fix [PROP-22] offers, rewrites every view's references to the old key (`renameKeyInViews`, `packages/core/src/operations/properties.ts:83`): filters, sorts, groupings and drop rules on the built-in `title` become the new key, built-in views included, silently.
-- **Canonical:** to decide (Q65): (a) a key that is a built-in field's name means the built-in in every view, [PROP-22] says so, and renaming the property rewrites no view; or (b) every view naming that built-in needs repair while the property exists, and the rename asks which views meant the property.
+- **Canonical:** a key that is a built-in field's name means the built-in in every view, [PROP-22] says so, and renaming the property rewrites no view (Q65, the owner's choice).
 - **Migration:** a spec line, and a test of the choice.
 - **Spec/ADR:** [PROP-22] or [PROP-12].
 - **Tests:** `properties.test.ts` [PROP-22]: renaming a flagged `title` property leaves a view sorted and filtered by `title` as it was (for (a)).
@@ -951,7 +951,7 @@ All are answered (the owner, 2026-10-16, in conversation): each is worked out in
 63. **The perf budget off Apple Silicon.** Print the numbers, or correct the comment?
 64. **`docs:check` and back-links (R-89).** Should it refuse a missing ADR back-link and a dead path in the owner map?
 
-Open, from the audit of the 2026-10-01 review (asked 2026-10-16):
+From the audit of the 2026-10-01 review (asked and answered 2026-10-16, the recommendation each time):
 
 65. **A hidden property keyed like a built-in (R-125).** While a flagged property is keyed `title`, does `title` in a view mean the built-in (and renaming the property rewrites no view), or does every view naming `title` need repair until it is renamed?
 66. **An update of a row that doesn't exist (R-120).** Should `Tx.update` refuse it, or is the operations' read first the only check?

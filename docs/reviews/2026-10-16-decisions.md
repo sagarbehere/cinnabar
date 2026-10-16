@@ -51,9 +51,9 @@ Line numbers refer to 85161fa, where the review was made. Question ids continue 
 | Q62 | A failure only Evolu or perf can find | count it as an escape of its own kind; Evolu in `verify:fast` if it fits the budget (the recommendation, chosen) | none (reviewer 4's question) |
 | Q63 | The perf budget off Apple Silicon | (b) correct the comment (the owner; recommended was to print the numbers) | R-89 |
 | Q64 | `docs:check` and back-links | yes, back-links and owner-map paths (the recommendation, chosen) | R-89 |
-| Q65 | A hidden property keyed like a built-in | open (asked 2026-10-16) | R-125 |
-| Q66 | An update of a row that doesn't exist | open (asked 2026-10-16) | R-120 |
-| Q67 | The eleven floating promises | open (asked 2026-10-16) | R-121 |
+| Q65 | A hidden property keyed like a built-in | the built-in; a rename rewrites no view (the recommendation, chosen) | R-125 |
+| Q66 | An update of a row that doesn't exist | refuse it (the recommendation, chosen) | R-120 |
+| Q67 | The eleven floating promises | remove them now (the recommendation, chosen) | R-121 |
 
 ## ADRs to write
 
@@ -1000,6 +1000,8 @@ The other two names ("Link" or "URL"; "Select, ordered" or "Select") are part of
 ---
 
 ## From the audit of the 2026-10-01 review (2026-10-16)
+
+All three answered by the owner the same day, in conversation: the recommendation each time.
 
 ### Q65. While a flagged property is keyed like a built-in field, what does that name mean in a view? (R-125)
 

@@ -1,6 +1,6 @@
 # 049. Testing on Evolu: an adapter contract, two-replica sync tests, and tests that read through core
 
-- Status: accepted (by owner, 2026-10-02, in conversation: decisions 2–5 as proposed, the stand-in behaving like Evolu, both adapters in `npm test` within 10 s, the in-process relay with `ws`, the stand-in's simulated sync removed; decision 1 was already binding under ADR 046); amended by ADR 096 (the contract covers a failing query); amended by ADR 120 (proposed: tests write rows from elsewhere through one helper)
+- Status: accepted (by owner, 2026-10-02, in conversation: decisions 2–5 as proposed, the stand-in behaving like Evolu, both adapters in `npm test` within 10 s, the in-process relay with `ws`, the stand-in's simulated sync removed; decision 1 was already binding under ADR 046); amended by ADR 096 (the contract covers a failing query); amended by ADR 120 (tests write rows from elsewhere through one helper, signed by another device)
 - Date: 2026-10-02
 - Amends: ADR 014 (G6, two-replica merge tests run on the SQLite stand-in), [SYNC-06] (how convergence is tested)
 
