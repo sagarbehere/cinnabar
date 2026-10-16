@@ -1,7 +1,8 @@
 import { expect, test } from './support/fixtures';
 import { pickerOpen } from './support/entry';
 import { mod } from './support/keys';
-import { taskPane } from './support/rows';
+import { syncedChange } from './support/device';
+import { row, taskPane } from './support/rows';
 
 test.describe('this device’s name', () => {
   test('[CMD-48] [UI-22] [DATA-09] renamed from the palette, by keyboard alone: a refused name says why, Esc puts the name back, and the new name signs later changes', async ({ keyboardOnly: page }) => {
@@ -39,6 +40,13 @@ test.describe('this device’s name', () => {
     await page.keyboard.press('Enter');
     await page.keyboard.press('Space');
     await expect(taskPane(page).locator('.footer')).toHaveText(/updated by Studio/);
+  });
+
+  test('[DATA-09] [UI-05] a change from another device is signed by that device, and the footer names it (ADR 120)', async ({ app: page }) => {
+    await syncedChange(page, { title: 'Pay property tax', values: { notes: 'from the phone' } });
+    await row(page, 'Pay property tax').click();
+    await page.keyboard.press('Space');
+    await expect(taskPane(page).locator('.footer')).toHaveText(/updated by other-device/);
   });
 
   test('[DATA-09] the name is kept on this device and read when the app starts', async ({ app: page, browserName }) => {
