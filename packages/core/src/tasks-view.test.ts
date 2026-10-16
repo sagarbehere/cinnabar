@@ -83,12 +83,8 @@ describe('tasks_v', () => {
   });
 
   it('[DATA-15] exposes one typed column per property, with a rank for selects', async () => {
-    await inTx(t.ctx, async (tx) => {
-      await createProperty(tx, t.ctx, await t.schema(), { key: 'priority', name: 'Priority', type: 'select', options: [{ label: 'P1' }, { label: 'P2' }] });
-    });
-    await inTx(t.ctx, async (tx) => {
-      await createProperty(tx, t.ctx, await t.schema(), { key: 'context', name: 'Context', type: 'multi_select', options: [{ label: 'laptop' }] });
-    });
+    await runOp(t, createProperty, { key: 'priority', name: 'Priority', type: 'select', options: [{ label: 'P1' }, { label: 'P2' }] });
+    await runOp(t, createProperty, { key: 'context', name: 'Context', type: 'multi_select', options: [{ label: 'laptop' }] });
     const schema = await t.schema();
     const prop = (key: string) => {
       const found = schema.properties.find((p) => p.key === key);
@@ -107,9 +103,7 @@ describe('tasks_v', () => {
   });
 
   it('[DATA-12] a select whose every option was removed on another device still reads: its value kept, ranked nothing (found by sync-repair.spec.ts:24)', async () => {
-    await inTx(t.ctx, async (tx) => {
-      await createProperty(tx, t.ctx, await t.schema(), { key: 'priority', name: 'Priority', type: 'select', options: [{ label: 'P1' }] });
-    });
+    await runOp(t, createProperty, { key: 'priority', name: 'Priority', type: 'select', options: [{ label: 'P1' }] });
     const schema = await t.schema();
     const p1 = optionId(schema, 'priority', 'P1');
     const def = schema.properties.find((p) => p.key === 'priority');
@@ -124,18 +118,14 @@ describe('tasks_v', () => {
 
   it('[DATA-12] the projection runs with a property of every type and no options (the class of the test above: SQL built from a list that can be empty)', async () => {
     for (const type of PROPERTY_TYPES) {
-      await inTx(t.ctx, async (tx) => {
-        await createProperty(tx, t.ctx, await t.schema(), { key: `p_${type}`, name: `P ${type}`, type });
-      });
+      await runOp(t, createProperty, { key: `p_${type}`, name: `P ${type}`, type });
     }
     await writtenElsewhere(t, [task('a')]);
     expect((await liveTasks(t)).map((r) => r.title)).toEqual(['a']);
   });
 
   it('[DATA-14] [DATA-40] a multi-select is its live task_option rows, in the options’ order, over a list not yet moved; none inherits', async () => {
-    await inTx(t.ctx, async (tx) => {
-      await createProperty(tx, t.ctx, await t.schema(), { key: 'context', name: 'Context', type: 'multi_select', options: [{ label: 'laptop' }, { label: 'phone' }, { label: 'errand' }] });
-    });
+    await runOp(t, createProperty, { key: 'context', name: 'Context', type: 'multi_select', options: [{ label: 'laptop' }, { label: 'phone' }, { label: 'errand' }] });
     let schema = await t.schema();
     const p = schema.properties.find((x) => x.key === 'context')!;
     await writtenElsewhere(t, [{ table: 'property_def', id: p.id, values: { inherited: 1 } }]);
