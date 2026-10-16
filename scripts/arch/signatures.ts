@@ -295,6 +295,8 @@ export const SIGNATURES: Signature[] = [
     owner: 'core reads, or storedRows() in packages/core/src/testing.ts for rules about rows (ADR 049)', includeTests: true,
   },
   { id: 'git-outside-lib', pattern: /\b(execFileSync|execFile|spawnSync|spawn|execSync|exec)\(\s*['"`]git\b/, scope: ['scripts/**/*.{ts,mjs}', 'tests/**/*.ts'], allowed: ['scripts/lib/git.ts', ...CHECKER], owner: 'git() in scripts/lib/git.ts', includeTests: true },
+  // R-98: `--name-only` names only a rename's new path and quotes some paths; the helpers read `--name-status --no-renames -z`.
+  { id: 'name-only-outside-lib', pattern: /['"`]--name-only['"`]/, scope: ['scripts/**/*.{ts,mjs}'], allowed: ['scripts/lib/git.ts', ...CHECKER], owner: 'changedPaths / commitPaths / changesAgainstHead in scripts/lib/git.ts (R-98)' },
   {
     // ADR 085: `it('doesn't …')` doesn't parse, so the type checker reports it some lines away and ESLint can't read the file.
     id: 'test-name-apostrophe', pattern: /\b(?:describe|it|test)(?:\.\w+)*\(\s*'(?:[^'\\\n]|\\.)*'\s*[A-Za-z]/, scope: ['**/*.test.ts', 'tests/**/*.ts'], allowed: CHECKER, includeTests: true,

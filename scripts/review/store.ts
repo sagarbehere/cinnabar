@@ -7,7 +7,7 @@
 import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { git, gitLines } from '../lib/git';
+import { changedPaths, git } from '../lib/git';
 import { impactDir } from '../test-impact/paths';
 import type { ReviewResult } from './lib';
 
@@ -34,7 +34,7 @@ export function rangeHash(repo: string, r: Range): string {
   return createHash('sha256').update(diff).digest('hex');
 }
 
-export const rangePaths = (repo: string, r: Range): string[] => gitLines(['diff', '--name-only', r.base, r.head], { cwd: repo });
+export const rangePaths = (repo: string, r: Range): string[] => changedPaths(r.base, r.head, repo).map((c) => c.path);
 
 /** The commit messages in the range (empty for the empty tree's "range": then there is no history yet). */
 export function rangeMessages(repo: string, r: Range): string {

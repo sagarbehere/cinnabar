@@ -579,7 +579,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★.
 - **Tests:** a unit test reading `package.json`: every script whose command starts `vitest`, `playwright`, `eslint`, `stylelint`, `depcruise` or `tsx scripts/` waits, is a waiting entry point, or is on the exempt list with a reason.
 
 #### R-98 Three gates read changed paths with `git diff --name-only`, which drops a rename's old path
-- **Status:** open
+- **Status:** done, 2026-10-16: `changedPaths(from, to | 'index')` and `commitPaths(sha)` in `scripts/lib/git.ts`, beside `changesAgainstHead`, all three reading `--name-status --no-renames -z` through one parser; the review gate (`rangePaths`, `scripts/review/store.ts`), the commit-msg spec rule and `--staged` (`scripts/spec-check.ts`), the CI branch's commits (`commitPaths`, now `-z` too) and the full run's plan (`scripts/verify-commit.ts`) use them; `spec-check.ts`'s own `git` wrapper and `lines()` are gone (`git`, `gitLines`). Signature `name-only-outside-lib` (`--name-only` in `scripts/`, allowed in `scripts/lib/git.ts`), at zero. Tests: `scripts/lib/git.test.ts` (a rename out of `packages/` and a non-ASCII path, named whole between commits, in the index and in one commit, a root commit too; fails without `--no-renames` and without `-z`); the signature's cases in `scripts/arch/arch.test.ts`.
 - **Severity:** debt (a hole in the review gate and the spec-before-code rule).
 - **Evidence:**
   - Confirmed in a scratch repo: after `git mv packages/core/src/a.ts scripts/a.ts`, `git diff --cached --name-only` and `git diff --name-only HEAD~1 HEAD` print only `scripts/a.ts`; `git diff-tree -r --name-only` prints both. The repo sets no `diff.renames`, so git's default rename detection applies.

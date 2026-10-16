@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-16: R-98, three gates that missed a rename's old path
+
+- **Issue:** the review gate, the commit-msg spec rule and the full run's plan listed changes with `git diff --name-only`, which names only a rename's new path (and quotes a non-ASCII one), so moving product code out of `packages/` needed no review and no spec change. ADR 115 had fixed the same class a day earlier in one helper (`changesAgainstHead`) without searching the other callers of the git option.
+  - **Class:** a fix applied to the helper in front of the change, not to the option every caller used (the review's class (1), 2026-10-16).
+  - **Guidance change:** one parser and three helpers in `scripts/lib/git.ts`; the option itself is guarded (`name-only-outside-lib`), so the class can't come back through a new caller. When fixing how a tool is called, search for every call of that tool option, not the function.
+- **Commit:** this unit's commit.
+
 ## 2026-10-16: R-79 step 1, a property typed in the pane saved to the next task
 
 - **Issue:** with the queue busy, a key that moved the detail pane to another task while a property field had focus left the typed text in the next task's field, and the blur saved it there: `PropertyEditor` held a boolean `typing` with no task, and `App.vue` pinned the title's and notes' edits (`store.on([id])`) but not the property's or the flag's, against ADR 055 rule 3. The title and notes had the right shape since ADR 055; the property field, a separate component, was never brought along.

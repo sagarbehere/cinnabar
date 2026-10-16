@@ -20,7 +20,7 @@ import { existsSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:
 import { homedir, hostname } from 'node:os';
 import { join } from 'node:path';
 import { periodicReview } from './arch/periodic';
-import { git } from './lib/git';
+import { changedPaths, git } from './lib/git';
 import { REPORT_DAYS } from './lib/stats';
 import { checkEscapes, flakyTests, fullRunPlan, fullRunSteps, notStartedNote, passedFullRuns, fullRunFailures, slowerTests, withoutBrowserSteps } from './test-impact/analysis';
 import { BROWSER_STEPS, browserNote, browsersFor, checkBrowsers } from './test-impact/browsers';
@@ -42,7 +42,7 @@ const dir = process.env.VERIFY_DIR ?? join(homedir(), 'cinnabar-verify');
 let plan: 'skip' | 'unit' | 'full' = 'full';
 for (const passed of passedFullRuns(readRuns()).slice(0, 20)) {
   if (git(['merge-base', '--is-ancestor', passed, sha], { cwd: here, allowFail: true }) === null) continue;
-  plan = passed === sha ? 'skip' : fullRunPlan(git(['diff', '--name-only', passed, sha], { cwd: here }).split('\n').filter(Boolean));
+  plan = passed === sha ? 'skip' : fullRunPlan(changedPaths(passed, sha, here).map((c) => c.path));
   if (plan === 'skip') {
     console.log(`verify:commit: ${sha.slice(0, 7)}: nothing to run (${passed === sha ? 'already passed' : `only docs changed since ${passed.slice(0, 7)}, whose full run passed`})`);
     process.exit(0);

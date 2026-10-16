@@ -31,20 +31,39 @@ export function git(args: string[], options: GitOptions = {}): string | null {
 /** Non-empty lines of a git answer. */
 export const gitLines = (args: string[], options?: GitOptions): string[] => git(args, options).split('\n').filter(Boolean);
 
-/** A path that differs from HEAD in the working tree, with git's status letter (`M`, `A`, `D`, `T`, `U`). */
+/** A path that differs between two states, with git's status letter (`M`, `A`, `D`, `T`, `U`). */
 export interface Change {
   status: string;
   path: string;
 }
 
 /**
- * The working tree against HEAD, untracked files included (as `A`). Renames are a delete and an add
- * (`--no-renames`), so the old path is named too.
+ * Every way scripts list what changed reads git's `--name-status --no-renames -z`: a rename is a delete
+ * and an add, so the old path is named too, and `-z` keeps a path git would quote (a space, non-ASCII)
+ * whole. `--name-only` named only a rename's new path (R-98; signature `name-only-outside-lib`).
  */
+const NAME_STATUS = ['--name-status', '--no-renames', '-z'];
+
+function parseNameStatus(out: string): Change[] {
+  const fields = out.split('\0').filter(Boolean);
+  const changes: Change[] = [];
+  for (let i = 0; i < fields.length; i += 2) changes.push({ status: fields[i] as string, path: fields[i + 1] as string });
+  return changes;
+}
+
+/** What differs from `from` in `to`: another commit, or `'index'` (what is staged). */
+export function changedPaths(from: string, to: string, cwd = process.cwd()): Change[] {
+  const sides = to === 'index' ? ['--cached', from] : [from, to];
+  return parseNameStatus(git(['diff', ...NAME_STATUS, ...sides], { cwd, raw: true }));
+}
+
+/** What one commit changed against its parent (a root commit: everything in it). */
+export const commitPaths = (sha: string, cwd = process.cwd()): Change[] =>
+  parseNameStatus(git(['diff-tree', '--root', '--no-commit-id', '-r', ...NAME_STATUS, sha], { cwd, raw: true }));
+
+/** The working tree against HEAD, untracked files included (as `A`). */
 export function changesAgainstHead(cwd = process.cwd()): Change[] {
-  const fields = git(['diff', '--name-status', '--no-renames', '-z', 'HEAD'], { cwd, raw: true }).split('\0').filter(Boolean);
-  const tracked: Change[] = [];
-  for (let i = 0; i < fields.length; i += 2) tracked.push({ status: fields[i] as string, path: fields[i + 1] as string });
+  const tracked = parseNameStatus(git(['diff', ...NAME_STATUS, 'HEAD'], { cwd, raw: true }));
   const untracked = git(['ls-files', '--others', '--exclude-standard', '-z'], { cwd, raw: true }).split('\0').filter(Boolean);
   return [...tracked, ...untracked.map((path) => ({ status: 'A', path }))];
 }

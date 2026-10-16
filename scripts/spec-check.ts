@@ -13,7 +13,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import fg from 'fast-glob';
 import { lastReviewDate, phaseExitProblem } from './arch/periodic';
-import { changesAgainstHead, git as runGit } from './lib/git';
+import { changedPaths, changesAgainstHead, commitPaths, git, gitLines } from './lib/git';
 import { TEST_GLOBS } from './lib/paths';
 import { checkCommits, checkDiff, checkSpec, type Report, type SourceFile } from './spec-check/lib';
 
@@ -25,13 +25,6 @@ function load(globs: string[]): SourceFile[] {
     .map((path) => ({ path, content: readFileSync(path, 'utf8') }));
 }
 
-/** git from the repo root; `allowFail` answers '' instead of throwing. */
-const git = (args: string[], allowFail = false): string => (allowFail ? runGit(args, { allowFail }) ?? '' : runGit(args));
-
-function lines(text: string): string[] {
-  return text.split('\n').filter(Boolean);
-}
-
 function arg(name: string): string | undefined {
   const i = process.argv.indexOf(name);
   return i === -1 ? undefined : process.argv[i + 1];
@@ -39,26 +32,27 @@ function arg(name: string): string | undefined {
 
 function diffReport(): Report {
   const empty: Report = { errors: [], warnings: [], info: [] };
-  if (process.argv.includes('--no-diff') || !git(['rev-parse', '--verify', 'HEAD'], true)) return empty;
+  if (process.argv.includes('--no-diff') || !git(['rev-parse', '--verify', 'HEAD'], { allowFail: true })) return empty;
 
   // The commit-msg hook (ADR 046, Q21): the staged change, judged strictly against its own message.
   const messageFile = arg('--message-file');
-  if (messageFile) return checkDiff(lines(git(['diff', '--cached', '--name-only'])), readFileSync(messageFile, 'utf8'), true);
+  const staged = () => changedPaths('HEAD', 'index').map((c) => c.path);
+  if (messageFile) return checkDiff(staged(), readFileSync(messageFile, 'utf8'), true);
 
   if (process.env.CI) {
     const base = process.env.SPEC_CHECK_BASE || 'HEAD~1';
-    if (/^0+$/.test(base) || !git(['rev-parse', '--verify', `${base}^{commit}`], true)) return empty;
+    if (/^0+$/.test(base) || !git(['rev-parse', '--verify', `${base}^{commit}`], { allowFail: true })) return empty;
     // Each commit against its own message (Q21); merges carry commits that were checked themselves.
-    const commits = lines(git(['rev-list', '--reverse', '--no-merges', `${base}..HEAD`])).map((sha) => ({
+    const commits = gitLines(['rev-list', '--reverse', '--no-merges', `${base}..HEAD`]).map((sha) => ({
       sha,
-      changed: lines(git(['diff-tree', '--root', '--no-commit-id', '--name-only', '-r', sha])),
+      changed: commitPaths(sha).map((c) => c.path),
       message: git(['log', '-1', '--format=%B', sha]),
     }));
     return checkCommits(commits);
   }
 
   const changed = process.argv.includes('--staged')
-    ? lines(git(['diff', '--cached', '--name-only']))
+    ? staged()
     : changesAgainstHead().map((c) => c.path);
   return checkDiff(changed, '', false);
 }

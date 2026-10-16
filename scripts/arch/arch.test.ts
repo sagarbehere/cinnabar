@@ -454,6 +454,13 @@ describe('ownership signatures (ADR 046)', () => {
     expect(signaturesFor('scripts/lib/git.ts', gitSig)).toEqual([]);
   });
 
+  it('changed paths are read only through scripts/lib/git.ts, which names a rename’s old path (R-98)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'name-only-outside-lib');
+    const text = "git(['diff', '--name-only', a, b]);\ngit([\"diff-tree\", \"--name-only\", sha]);\ngit(['diff', '--name-status', a]);\n// --name-only, in a comment";
+    expect(scanFile('scripts/review/store.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
+    expect(signaturesFor('scripts/lib/git.ts', sig)).toEqual([]);
+  });
+
   it('work is queued only through runner.ts (ADR 053): a chain reassigned to itself is caught, other .then calls are not', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'hand-made-queue');
     const text = [

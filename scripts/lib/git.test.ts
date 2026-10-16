@@ -1,8 +1,8 @@
-import { mkdtempSync, rmSync, unlinkSync, writeFileSync, renameSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, unlinkSync, writeFileSync, renameSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { changesAgainstHead, git } from './git';
+import { changedPaths, changesAgainstHead, commitPaths, git } from './git';
 
 describe('the working tree against HEAD', () => {
   it('names changed, deleted and untracked files, a rename as a delete and an add, and a path with a space whole', () => {
@@ -22,6 +22,33 @@ describe('the working tree against HEAD', () => {
         { status: 'M', path: 'changed.ts' }, { status: 'D', path: 'gone.ts' }, { status: 'A', path: 'new name.ts' }, { status: 'D', path: 'old name.ts' },
         { status: 'A', path: 'added.ts' },
       ]);
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('what changed between commits, in the index and in one commit (R-98)', () => {
+  it('names a rename out of packages/ as a delete and an add, and a non-ASCII path whole', () => {
+    const repo = mkdtempSync(join(tmpdir(), 'git-paths-'));
+    const commit = (m: string) => git(['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', m], { cwd: repo });
+    try {
+      mkdirSync(join(repo, 'packages/core/src'), { recursive: true });
+      mkdirSync(join(repo, 'scripts'));
+      writeFileSync(join(repo, 'packages/core/src/a.ts'), 'a');
+      git(['init', '-q'], { cwd: repo });
+      git(['add', '.'], { cwd: repo });
+      commit('base');
+      const base = git(['rev-parse', 'HEAD'], { cwd: repo });
+      git(['mv', 'packages/core/src/a.ts', 'scripts/a.ts'], { cwd: repo });
+      writeFileSync(join(repo, 'scripts/naïve café.ts'), 'b');
+      git(['add', '.'], { cwd: repo });
+      const moved = [{ status: 'D', path: 'packages/core/src/a.ts' }, { status: 'A', path: 'scripts/a.ts' }, { status: 'A', path: 'scripts/naïve café.ts' }];
+      expect(changedPaths('HEAD', 'index', repo)).toEqual(moved);
+      commit('move');
+      expect(changedPaths(base, 'HEAD', repo)).toEqual(moved);
+      expect(commitPaths('HEAD', repo)).toEqual(moved);
+      expect(commitPaths(base, repo)).toEqual([{ status: 'A', path: 'packages/core/src/a.ts' }]); // a root commit: everything in it
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
