@@ -315,7 +315,8 @@ export const SIGNATURES: Signature[] = [
     owner: 'the property\'s id in the command\'s arguments (ADR 125); keys only where a person types one (`propertyByKey(schema, key, { flagged })` in query.ts)',
   },
   {
-    // ADR 127 (R-77): a screen takes the list's place, and the list comes back, only through screens.ts.
+    // ADR 127 (R-77): a screen takes the list's place, and the list comes back, only through screens.ts. Blind spot: a
+    // write that doesn't spell `state.screen =` (an aliased state, `Object.assign(state, { screen })`).
     id: 'screen-assignment', pattern: /\bstate\.screen\s*=(?!=)/, scope: ['apps/*/src/**/*.{ts,vue}'], allowed: ['apps/app/src/state/screens.ts'],
     owner: 'showScreen(screen) / toList() in apps/app/src/state/screens.ts (ADR 127)',
   },

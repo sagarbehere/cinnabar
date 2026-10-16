@@ -37,8 +37,9 @@ export function createScreens(d: ScreenDeps) {
     state.screen = screen;
   }
 
-  /** Back to the list from any screen (ADR 127): the one way back. */
+  /** Back to the list from any screen, or the list started afresh (a tag's tasks): the one way back (ADR 127). */
   function toList() {
+    leaveList();
     state.screen = 'list';
     state.editor = null;
     state.trash.selected = null; // a Trash row clicked while an Esc was queued is selected after the Trash closed
@@ -87,5 +88,5 @@ export function createScreens(d: ScreenDeps) {
     empty: () => d.run('trash.empty'),
   };
 
-  return { leaveList, showScreen, toList, closeScreen, loadTrash, openTrash, openHelp, moveInTrash, trashRows, trashActions };
+  return { showScreen, toList, closeScreen, loadTrash, openTrash, openHelp, moveInTrash, trashRows, trashActions };
 }

@@ -84,7 +84,7 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- the screens in the list's place (`state/screens.ts`)
 
-  const { leaveList, showScreen, toList, closeScreen, loadTrash, openTrash, openHelp, moveInTrash, trashRows, trashActions } = createScreens({
+  const { showScreen, toList, closeScreen, loadTrash, openTrash, openHelp, moveInTrash, trashRows, trashActions } = createScreens({
     state, core, timeZone: o.clock.timeZone, post: (job, name) => post(job, name), run: (id) => run(id),
   });
 
@@ -223,7 +223,7 @@ export async function createAppStore(o: AppOptions) {
   // ---------------------------------------------------------------- quick filter ([UI-59], [UI-66], ADR 030; `state/quick-filter.ts`)
 
   const { quick, open: openQuickFilter, focusRequests: quickFocus, showTag } = createQuickFilter({
-    state, core, schema, view, enqueue, loadOutline, leaveList, toList, selectView, openViewEditor,
+    state, core, schema, view, enqueue, loadOutline, toList, selectView, openViewEditor,
   });
 
   // ---------------------------------------------------------------- pickers (`state/pickers.ts`)

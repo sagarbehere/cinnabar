@@ -14,9 +14,7 @@ export interface QuickFilterDeps {
   view: ComputedRef<View | undefined>;
   enqueue: Runner['enqueue'];
   loadOutline: () => Promise<void>;
-  /** What belongs to the list goes when a screen takes its place. */
-  leaveList: () => void;
-  /** Back to the list (`screens.ts`, ADR 127). */
+  /** Back to the list, what belonged to it gone (`screens.ts`, ADR 127). */
   toList: () => void;
   selectView: (id: string) => Promise<void>;
   openViewEditor: (viewId: string | null, o?: { tab?: EditorTab; draft?: ViewDraft }) => Promise<void>;
@@ -68,8 +66,7 @@ export function createQuickFilter(d: QuickFilterDeps) {
   async function showTag(tag: string) {
     const s = d.schema.value;
     if (!s) return;
-    d.leaveList();
-    d.toList(); // Settings → Tags' Show runs in place ([CMD-51])
+    d.toList(); // Settings → Tags' Show runs in place ([CMD-51]); what belonged to the list goes
     const all = builtinViewId(d.core, 'all');
     if (state.views.some((v) => v.id === all) && state.viewId !== all) await d.selectView(all);
     // Set directly, not through quick.type: this runs inside a command's job, and code inside a job never enqueues (ADR 053).

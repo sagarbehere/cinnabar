@@ -63,8 +63,12 @@ describe('the screens in the list’s place (ADR 112)', () => {
 describe('every screen ends what belongs to the list (Q49, ADR 127, R-77)', () => {
   it('[CMD-51] Settings, Help, the Trash and the view editor each close the row editor, the detail pane and Filter syntax in the pane', async () => {
     const { store, ids, faults } = await inboxWith(['Plan trip']);
-    const busy = () => Object.assign(store.state, { editingId: ids[0], detailOpen: true, helpPane: 'syntax' as const });
-    const listOpen = () => ({ editingId: store.state.editingId, detailOpen: store.state.detailOpen, helpPane: store.state.helpPane, picker: store.state.picker });
+    const busy = async () => {
+      await store.run('task.new'); // the entry row
+      await store.run('task.setTags', undefined, store.on([ids[0]!])); // a picker
+      Object.assign(store.state, { editingId: ids[0], detailOpen: true, helpPane: 'syntax' as const });
+    };
+    const listOpen = () => ({ entry: store.state.entry, editingId: store.state.editingId, detailOpen: store.state.detailOpen, helpPane: store.state.helpPane, picker: store.state.picker });
     const opens: [string, () => Promise<unknown>][] = [
       ['settings', () => store.openSettings('general')],
       ['help', async () => store.openHelp()],
@@ -72,14 +76,38 @@ describe('every screen ends what belongs to the list (Q49, ADR 127, R-77)', () =
       ['editor', () => store.openViewEditor(store.view.value!.id)],
     ];
     for (const [screen, open] of opens) {
-      busy();
+      await busy();
+      expect(store.state.entry, screen).not.toBeNull();
+      expect(store.state.picker, screen).not.toBeNull();
       await open();
       await store.idle();
       expect(store.state.screen, screen).toBe(screen);
-      expect(listOpen(), screen).toEqual({ editingId: null, detailOpen: false, helpPane: null, picker: null });
+      expect(listOpen(), screen).toEqual({ entry: null, editingId: null, detailOpen: false, helpPane: null, picker: null });
       store.closeScreen();
       await store.idle();
     }
+    expect(faults).toEqual([]);
+  });
+});
+
+describe('back from a screen (ADR 127, R-77)', () => {
+  it('[CMD-51] [UI-58] the view editor opened from Settings → Views comes back there; closing the Trash clears its selection', async () => {
+    const { store, core, faults } = await createTestStore();
+    await store.openSettings('views');
+    await store.viewActions.edit(store.state.views[0]!.id);
+    await store.idle();
+    expect(store.state.screen).toBe('editor');
+    store.closeScreen();
+    expect([store.state.screen, store.state.settings.section]).toEqual(['settings', 'views']);
+    const ids = [await core.task({ title: 'Old plan', inbox: true })];
+    await store.idle();
+    await store.run('task.delete', undefined, store.on(ids));
+    await store.run('trash.open');
+    await store.trashActions.select(ids[0]!);
+    await store.idle();
+    expect(store.state.trash.selected).toBe(ids[0]);
+    store.closeScreen();
+    expect([store.state.screen, store.state.trash.selected]).toEqual(['list', null]);
     expect(faults).toEqual([]);
   });
 });
