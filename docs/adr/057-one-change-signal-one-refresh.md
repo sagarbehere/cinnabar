@@ -45,6 +45,8 @@ What changes is when this device notices a synced change: now always, whatever i
 
 ## Consequences
 
+- (2026-10-16, R-112) A command's `schema()` keeps core's contract, the current schema: the store reuses the last refresh's copy only while no change has come since that refresh (`ChangeTracker.upToDate`, `currentSchema` in `apps/app/src/state/commands.ts`), so a job queued before a synced rename doesn't decide from the old names. `loaded` stays what the screen last loaded.
+
 - A change synced from a device whose clock is behind, or made offline earlier, now shows up.
 - Each command refreshes once instead of twice; reading never writes.
 - The counter depends on Evolu keeping `evolu_history` as an append-only rowid table. Evolu's own comment plans a more compact history, and an upgrade that changes it fails the contract test.

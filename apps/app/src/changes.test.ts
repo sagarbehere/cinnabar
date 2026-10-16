@@ -71,3 +71,27 @@ describe('when the list refreshes (ADR 057)', () => {
     expect(log).toEqual(['maintenance', 'refresh', 'maintenance']);
   });
 });
+
+describe('whether the last refresh is current (R-112)', () => {
+  it('false from a change until the refresh that started after it has finished; a failed refresh leaves it false', async () => {
+    let finish!: () => void;
+    let fail = false;
+    const t = trackChanges({
+      post: () => undefined,
+      refresh: () => (fail ? Promise.reject(new Error('down')) : new Promise<void>((done) => void (finish = done))),
+      maintenance: async () => undefined,
+    });
+    expect(t.upToDate()).toBe(true);
+    t.changed();
+    expect(t.upToDate()).toBe(false);
+    const running = t.catchUp();
+    expect(t.upToDate()).toBe(false); // started, not finished: the copy still predates the change
+    finish();
+    await running;
+    expect(t.upToDate()).toBe(true);
+    t.changed();
+    fail = true;
+    await expect(t.catchUp()).rejects.toThrow('down');
+    expect(t.upToDate()).toBe(false);
+  });
+});

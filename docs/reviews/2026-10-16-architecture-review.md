@@ -757,7 +757,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★. With the seven f
 - **Tests:** `settings.test.ts`: `[DATA-27]` a stored week start of 0, 8, `"1"` and malformed JSON each read as the default; `[DATA-31]` a stored `"false"` isn't inherited.
 
 #### R-112 The command context's `schema()` returns the last refresh's copy, not the current schema core's contract promises
-- **Status:** open
+- **Status:** done, 2026-10-16: `ChangeTracker.upToDate()` (`apps/app/src/changes.ts`) is true only when the last *finished* refresh started at the current change count; the command context's `schema()` is `currentSchema(changes, cached, load)`, which reuses the refresh's copy only then. Tests: `changes.test.ts` (false from a change until the refresh after it finishes; a failed refresh leaves it false), `commands.test.ts` (`currentSchema`). Not done as the finding wrote it: a store-level case with a change arriving mid-job, since the store's queue always runs a change's refresh before any job queued after it, and timing a change inside a running job would need the runner exposed; the getter and the counter are tested directly. ADR 057's Consequences note it.
 - **Severity:** structural.
 - **Before Phase 4:** yes.
 - **Evidence:**

@@ -1,6 +1,8 @@
 import { readTask } from '@cinnabar/core/testing';
 import { describe, expect, it } from 'vitest';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
+import type { Schema } from '@cinnabar/core';
+import { currentSchema } from './commands';
 import { inboxWith, type TestStore } from './testing';
 
 type Store = TestStore['store'];
@@ -155,5 +157,16 @@ describe('the command runner (ADR 112)', () => {
     await store.idle();
     await store.answerAsk('all');
     expect([store.state.ask, (await readTask(core, ids[0]!)).status, (await readTask(core, sub)).status, (await readTask(core, ids[1]!)).status]).toEqual([null, 'done', 'done', 'open']);
+  });
+});
+
+describe('the schema a command reads (R-112)', () => {
+  it('[SYNC-03] the last refresh’s copy only while no change has come since it; else loaded again', async () => {
+    const cached = { properties: [] } as unknown as Schema;
+    const fresh = { properties: [{ key: 'region' }] } as unknown as Schema;
+    const load = async () => fresh;
+    expect(await currentSchema({ upToDate: () => true }, cached, load)).toBe(cached);
+    expect(await currentSchema({ upToDate: () => false }, cached, load)).toBe(fresh); // a property renamed on another device, not yet shown
+    expect(await currentSchema({ upToDate: () => true }, null, load)).toBe(fresh); // nothing loaded yet
   });
 });

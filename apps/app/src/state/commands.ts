@@ -16,6 +16,14 @@ import { toastWordsFor } from '../toast-words';
 import type { AppState } from './app-state';
 import type { EntryRow } from './entry';
 
+/**
+ * R-112: the schema a command reads, as core's contract promises: the current one. The last refresh's
+ * copy is reused only while no change has come since that refresh (a counter, §4 rule 5); otherwise,
+ * as when a property was renamed on another device and its refresh waits behind this job, it is loaded.
+ */
+export const currentSchema = (changes: Pick<ChangeTracker, 'upToDate'>, cached: Schema | null, load: () => Promise<Schema>): Promise<Schema> =>
+  (changes.upToDate() && cached ? Promise.resolve(cached) : load());
+
 export interface CommandDeps {
   state: AppState;
   core: CoreContext;
@@ -24,7 +32,7 @@ export interface CommandDeps {
   schema: ShallowRef<Schema | null>;
   view: ComputedRef<View | undefined>;
   enqueue: Runner['enqueue'];
-  changes: Pick<ChangeTracker, 'catchUp'>;
+  changes: Pick<ChangeTracker, 'catchUp' | 'upToDate'>;
   toasts: Pick<ReturnType<typeof createToasts>, 'show' | 'historyMoved'>;
   /** [UI-73] What a failed command says. */
   problemOf: (error: unknown, command: string) => string;
@@ -83,7 +91,7 @@ function targets(d: CommandDeps) {
       ...(t.trash ? { trash: t.trash } : {}), // [CMD-32]
       ui: d.ui(t, command),
       loaded: d.schema.value ?? NOTHING_LOADED, // [CMD-07] `P` is offered only for a loaded property
-      schema: async () => d.schema.value ?? loadSchema(d.core),
+      schema: () => currentSchema(d.changes, d.schema.value, () => loadSchema(d.core)),
     };
   };
   return { now, on, context };

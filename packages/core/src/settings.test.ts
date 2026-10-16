@@ -1,6 +1,6 @@
 import { INHERITABLE_FIELDS, parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
-import { queryTasks } from './query';
+import { loadSchema, queryTasks } from './query';
 import { DEFAULT_INHERITED, inheritedFields, inheritedKey, P_PROPERTY_SETTING, readSetting, settingProblem, UNBOUND, weekStart, WEEK_START_SETTING } from './settings';
 import { setInherited, setPProperty, setWeekStart } from './operations/settings';
 import { renamePropertyKey, deleteProperty } from './operations/properties';
@@ -128,6 +128,17 @@ describe('a synced setting this version can’t use (ADR 124, Q42, R-111)', () =
     expect(await inheritedFields(t.ctx)).toContain('inbox');
     await stored(t, inheritedKey('inbox'), 'false');
     expect(await inheritedFields(t.ctx)).not.toContain('inbox'); // a real no
+  });
+
+  it('[DATA-27] [DATA-31] malformed settings don’t stop the schema loading: the week start and an inherited field read their defaults', async () => {
+    const t = createTestCore();
+    await stored(t, WEEK_START_SETTING, '{nope');
+    await stored(t, inheritedKey('inbox'), '{nope');
+    const schema = await loadSchema(t.ctx); // threw "malformed JSON" before ADR 124
+    expect(schema.compile.weekStart).toBe(1);
+    expect(schema.inherited).toContain('inbox');
+    expect(await inheritedFields(t.ctx)).toContain('inbox');
+    expect(await queryTasks(t.ctx, schema)).toEqual([]);
   });
 
   it('[PROP-23] a P binding that isn’t an id reads as never set', async () => {

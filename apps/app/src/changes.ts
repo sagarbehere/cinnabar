@@ -8,6 +8,11 @@ export interface ChangeTracker {
   changed(): void;
   /** Refreshes if a change came since the last refresh started; called at the end of a job that may have written. */
   catchUp(): Promise<void>;
+  /**
+   * R-112: whether what the last finished refresh loaded is current: no change has come since the
+   * refresh that loaded it started. False while a refresh started after a change is still running.
+   */
+  upToDate(): boolean;
 }
 
 export function trackChanges(o: {
@@ -17,13 +22,17 @@ export function trackChanges(o: {
 }): ChangeTracker {
   let count = 0;
   let refreshedAt = 0;
+  /** The count the last finished refresh started at: what it loaded holds every change up to it. */
+  let shownAt = 0;
   let waiting = false;
   const catchUp = async () => {
     if (count === refreshedAt) return;
     const was = refreshedAt;
-    refreshedAt = count; // a change during the refresh moves the count again, and is caught up after it
+    const at = count;
+    refreshedAt = at; // a change during the refresh moves the count again, and is caught up after it
     try {
       await o.refresh();
+      shownAt = at;
     } catch (e) {
       refreshedAt = was; // still to show: the next catch-up tries again (the queue reports this failure)
       throw e;
@@ -41,5 +50,6 @@ export function trackChanges(o: {
       }, 'Show the changes');
     },
     catchUp,
+    upToDate: () => count === shownAt,
   };
 }
