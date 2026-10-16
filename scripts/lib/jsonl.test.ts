@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -9,11 +9,11 @@ describe('JSON-lines logs (R-92)', () => {
     const dir = mkdtempSync(join(tmpdir(), 'jsonl-'));
     try {
       const file = join(dir, 'log', 'runs.jsonl');
-      appendJsonLine(file, { n: 1 });
+      mkdirSync(join(dir, 'log'));
       writeFileSync(file, '{"n": 1}\n{"n": 2\n\n{"n": 3}\n');
       const warnings: string[] = [];
       expect(readJsonLines<{ n: number }>(file, (m) => warnings.push(m))).toEqual([{ n: 1 }, { n: 3 }]);
-      expect(warnings).toEqual([expect.stringMatching(/runs\.jsonl:2 doesn’t parse|runs\.jsonl:2 doesn't parse/)]);
+      expect(warnings).toEqual([expect.stringMatching(/runs\.jsonl:2 doesn't parse/)]);
       expect(readJsonLines(join(dir, 'missing.jsonl'))).toEqual([]);
     } finally {
       rmSync(dir, { recursive: true, force: true });

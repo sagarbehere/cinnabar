@@ -37,11 +37,11 @@ describe('what the specs in this repo load in Node (ADR 058)', () => {
 });
 
 describe('the specs the chooser knows (review F1 of 1c15825)', () => {
-  it('are every spec git tracks under tests/e2e, in subfolders too: one it doesn’t know reads as deleted', async () => {
+  it('are every spec under tests/e2e, tracked or new, in subfolders too: one it doesn’t know reads as deleted', async () => {
     const { fileURLToPath } = await import('node:url');
     const repo = fileURLToPath(new URL('../../', import.meta.url));
     const specs = Object.keys(testFiles(repo).testSources).filter((f) => f.endsWith('.spec.ts')).sort();
     expect(specs.length).toBeGreaterThan(30);
-    expect(specs).toEqual(gitLines(['ls-files', 'tests/e2e/**.spec.ts'], { cwd: repo }).sort());
+    expect(specs).toEqual(gitLines(['ls-files', '--cached', '--others', '--exclude-standard', 'tests/e2e/**.spec.ts'], { cwd: repo }).sort());
   });
 });

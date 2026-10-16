@@ -93,7 +93,6 @@
   },
   "unused/exports": {
     "apps/app/src/platform.ts": 1,
-    "scripts/docs-gen/generators.ts": 1,
     "scripts/test-impact/gather.ts": 1
   },
   "unused/unlisted": {

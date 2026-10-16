@@ -513,7 +513,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★. With the seven f
 - **Tests:** `choose.test.ts` (every chosen target exists; all deleted is `none`); `analysis.test.ts` (`overBudget` reads the record); `arch.test.ts` (the tally).
 
 #### R-91 Two generators for one job: `gen.ts` and `docs-gen.ts`
-- **Status:** open
+- **Status:** done, 2026-10-16: `regenerate(artifacts, { check, folders })` in `scripts/lib/generated.ts` is the one loop: a missing file is stale, any other read error throws, and a file in an output folder that nothing produces is flagged (`docs/generated`; the parser's folder holds a hand-written `parser.d.ts`, so `gen.ts` names none). `gen.ts` and `docs-gen.ts` only wire it; `HEADER` is no longer exported. Tests: `scripts/lib/generated.test.ts` (stale, missing, orphan, unreadable).
 - **Severity:** minor.
 - **Evidence:** `scripts/gen.ts:13-49` and `scripts/docs-gen.ts:13-34` with `scripts/docs-gen/generators.ts:9-16` both render, compare, then write or fail with `--check`. `docs-gen.ts:25-28` flags orphans, `gen.ts` doesn't; `gen.ts:35-39` treats any read error, permission included, as "missing" (a swallowed error). `generators.ts:40` exports `HEADER`, which nothing imports.
 - **Canonical:** one `scripts/lib/generated.ts` with `regenerate(artifacts, { check })`: a missing file is stale, any other read error throws, orphans are flagged per output folder.

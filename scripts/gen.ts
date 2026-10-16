@@ -6,14 +6,10 @@
  * - apps/app/src-tauri/tauri.conf.json from scripts/lib/tauri-config.ts (the display name and bundle
  *   id from packages/core/src/app-info.ts; the CSP, ADR 093)
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import peggy from 'peggy';
+import { regenerate, type Artifact } from './lib/generated';
 import { tauriConfig } from './lib/tauri-config';
-
-interface Artifact {
-  path: string;
-  render(): string;
-}
 
 const ARTIFACTS: Artifact[] = [
   {
@@ -27,23 +23,7 @@ const ARTIFACTS: Artifact[] = [
   { path: 'apps/app/src-tauri/tauri.conf.json', render: () => `${JSON.stringify(tauriConfig(), null, 2)}\n` },
 ];
 
-const check = process.argv.includes('--check');
-let stale = 0;
-for (const a of ARTIFACTS) {
-  const next = a.render();
-  let current: string | null;
-  try {
-    current = readFileSync(a.path, 'utf8');
-  } catch {
-    current = null;
-  }
-  if (current === next) continue;
-  if (check) {
-    console.error(`error: ${a.path} is stale. Run \`npm run gen\` and commit the result.`);
-    stale++;
-  } else {
-    writeFileSync(a.path, next);
-    console.log(`gen: wrote ${a.path}`);
-  }
-}
-if (stale) process.exit(1);
+const { written, stale } = await regenerate(ARTIFACTS, { check: process.argv.includes('--check') });
+for (const path of written) console.log(`gen: wrote ${path}`);
+for (const path of stale) console.error(`error: ${path} is stale. Run \`npm run gen\` and commit the result.`);
+if (stale.length) process.exit(1);
