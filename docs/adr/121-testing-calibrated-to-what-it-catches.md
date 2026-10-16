@@ -1,6 +1,6 @@
 # 121. Testing calibrated to what it catches: no second whole suite before a commit, a full run per batch, a second review only after a code fix
 
-- Status: **accepted (by owner, 2026-10-16, in conversation)**: decisions 1–3 as proposed, each asked with its question; the owner kept ADR 065 as it is (every finding of the newest review is done before the next periodic review), so this ADR doesn't change it.
+- Status: **accepted (by owner, 2026-10-16, in conversation)**: decisions 1–4 as proposed, each asked with its question; the owner kept ADR 065 as it is (every finding of the newest review is done before the next periodic review), so this ADR doesn't change it.
 - Date: 2026-10-16
 - Amends: ADR 042 (what runs before a commit, and when the full run runs), ADR 047 (when a review needs a second pass)
 
@@ -18,11 +18,12 @@ The cheap checks (the type checker, `arch:check`'s ownership signatures and ratc
 1. **verify:fast never runs the whole suite.** When the chooser picks everything, verify:fast runs the checks and all unit tests and leaves the end-to-end tests and the snapshots to the full run, saying so. A precise choice (some tests, and the snapshots when a story can see the change) still runs. The chooser and its map are unchanged, so a failure in the full run of a test it did choose stays a failure, and one it missed stays an ESCAPE; a snapshot failure after a whole-suite choice is no escape, since the snapshots were left to the full run on purpose (`checkEscapes`, `scripts/test-impact/analysis.ts`, review F1 of `684531e`).
 2. **The full run comes per batch, not per push.** `npm run verify:commit` runs after every 2–4 units of work that changed product code, and always before a session ends (unchanged: a session ends only when a full run has passed on its last commit that changed more than `docs/`). Each unit is still committed separately and pushed after its review, so a failure in a batch's full run can be bisected by commit.
 3. **A second review pass only after a code fix.** A blocker or a should-fix that was fixed in code gets a second pass on the new diff, as now. A note is fixed in the next unit of work, whose review sees it, or answered with a `review-deferred:` line; it doesn't start another pass. The `pre-push` gate is unchanged: the recorded review must match the pushed diff, so a note's fix never rides on an earlier pass.
+4. **Less paperwork per unit.** A guidance-log entry only for an issue that teaches something about a class of mistake (a bug, a should-fix finding, an escape, a check that misfired); a review note fixed or answered in its commit message needs none. `docs/progress.md` is updated at the end of a session, not during it.
 
 ## Where this lives
 
 - `scripts/test-impact/choose.ts`: `fastSteps(choice)`, what verify:fast runs for a choice; its test in `scripts/test-impact/choose.test.ts`. `scripts/verify-fast.ts` only wires it. `checkEscapes` (`scripts/test-impact/analysis.ts`) knows a whole-suite choice ran no snapshots on purpose; its test in `scripts/test-impact/analysis.test.ts`.
-- CLAUDE.md's tiers paragraph (decision 2); `docs/reviews/commit-review.md` step 4 (decision 3).
+- CLAUDE.md's tiers paragraph (decision 2) and rule 7 (decision 4); `docs/reviews/commit-review.md` steps 4 and 7 (decisions 3 and 4).
 - ADR 042's mechanisms otherwise stand (the map, the chooser, the escape analysis), and ADR 054's commit gate (a commit needs a verify:fast pass on its tree).
 
 ## Sync impact

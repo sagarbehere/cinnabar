@@ -16,7 +16,7 @@ Every unit of work that changes product code is reviewed before it is pushed (AD
 4. Record every pass, findings and all (`npm run -s review:record -- <scratch>/review-N.json`), so `npm run test:report` counts what reviews really cost (ADR 047). After a blocker or should-fix fixed in code, review again (step 2). A note doesn't start another pass: fix it in the next unit of work, whose review sees it, or answer it with a `review-deferred:` line (ADR 121). The last record must match the final diff.
 5. `npm run -s review:record -- <scratch>/review.json` stores the result for the unpushed diff of the current branch (`HEAD`); push that branch.
 6. Push. The full run (`npm run verify:commit`, in the background) comes after every 2–4 units of product code and before the session ends (ADR 121).
-7. If the work fixed an issue (a bug, a finding, an escape), or the reviewer found a class of mistake, add the entry to `docs/guidance-log.md` (ADR 046, decision 8), in a commit before the review.
+7. If the work fixed an issue that teaches something about a class of mistake (a bug, a should-fix finding, an escape), or the reviewer named a class, add the entry to `docs/guidance-log.md` (ADR 046, decision 8), in a commit before the review. A note fixed or answered in a commit message needs no entry (ADR 121).
 
 Merges between the two machines carry work that was already reviewed. **After resolving merge conflicts,** the resolution is part of the next push's diff, so the next review sees it.
 
