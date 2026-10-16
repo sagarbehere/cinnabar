@@ -1,25 +1,32 @@
 // AST → canonical text ([FILT-05], [FILT-06]). parse(format(ast)) returns the same (normalized) AST.
 import {
   isAll, isAny, isCondition, isNot, isRelValue, isSql, isUnder, normalize,
-  type Condition, type Filter, type Literal, type RelDate, type RelRange, type Value,
+  type Condition, type Filter, type Literal, type Op, type RelDate, type RelRange, type Value,
 } from './ast';
 import { formatDuration } from './durations';
 import { formatYesNo, isTagWord } from './literals';
 import { findField, KEYWORDS, type FieldInfo, type SchemaContext } from './fields';
 
-export function formatFilter(filter: Filter, ctx: SchemaContext): string {
-  const f = normalize(filter);
-  return isAll(f) && f.all.length === 0 ? '' : fmt(f, 0, ctx);
+/** `symbols`: the pill's look ([VIEW-04], ADR 119): ` · ` for `&`, `≤ ≥ ≠`, token by token, so a quoted string is never touched. */
+export interface FormatOptions {
+  symbols?: boolean;
 }
+
+export function formatFilter(filter: Filter, ctx: SchemaContext, options: FormatOptions = {}): string {
+  const f = normalize(filter);
+  return isAll(f) && f.all.length === 0 ? '' : fmt(f, 0, { ...ctx, symbols: options.symbols ?? false });
+}
+
+type Ctx = SchemaContext & { symbols: boolean };
 
 // Binding strength: any (|) = 1, all (&) = 2, everything else = 3.
 const level = (f: Filter) => (isAny(f) ? 1 : isAll(f) ? 2 : 3);
 
-function fmt(f: Filter, minLevel: number, ctx: SchemaContext): string {
+function fmt(f: Filter, minLevel: number, ctx: Ctx): string {
   let text: string;
   if (isAll(f)) {
     if (f.all.length === 0) return '()';
-    text = f.all.map((c) => fmt(c, 2.5, ctx)).join(' & ');
+    text = f.all.map((c) => fmt(c, 2.5, ctx)).join(ctx.symbols ? ' · ' : ' & ');
   } else if (isAny(f)) {
     text = f.any.map((c) => fmt(c, 1.5, ctx)).join(' | ');
   } else if (isNot(f)) {
@@ -42,52 +49,35 @@ function taskRef(id: string, ctx: SchemaContext): string {
   return title !== undefined && ids.length === 1 && ids[0] === id ? quote(title) : `id:${quote(id)}`;
 }
 
-function condition(c: Condition, ctx: SchemaContext): string {
+function condition(c: Condition, ctx: Ctx): string {
   const field = findField(ctx, c.field);
   // ADR 098: a field the schema doesn't have (a deleted property, a stored view needing repair) is
   // written by its stored name, its value as "?": the text doesn't read until it is fixed.
-  if (!field) return written(c, c.field, () => '?');
+  if (!field) return written(c, c.field, () => '?', ctx.symbols);
   if (field.type === 'status' && c.op === 'eq' && typeof c.value === 'string') return c.value;
   if (field.type === 'boolean' && c.op === 'eq' && c.value === true) return field.alias; // [FILT-21]
   if (field.type === 'tags' && c.op === 'contains' && typeof c.value === 'string' && isTagWord(c.value)) return `#${c.value}`;
-  return written(c, field.alias, () => value(c.value, field));
+  return written(c, field.alias, () => value(c.value, field), ctx.symbols);
 }
 
+/** The operators written between a name and its value: as typed, and the pill's symbols (ADR 119). */
+const OP_WORDS: Record<Exclude<Op, 'is_empty' | 'not_empty' | 'within'>, readonly [string, string]> = {
+  eq: ['=', '='], neq: ['!=', '≠'], lt: ['<', '<'], lte: ['<=', '≤'], gt: ['>', '>'], gte: ['>=', '≥'],
+  in: ['in', 'in'], nin: ['not in', 'not in'], contains: ['contains', 'contains'],
+  has_any: ['has_any', 'has_any'], has_all: ['has_all', 'has_all'], has_none: ['has_none', 'has_none'],
+};
+
 /** A condition as text: `name`, the operator, and the value `val` writes. */
-function written(c: Condition, name: string, val: () => string): string {
-  switch (c.op) {
-    case 'is_empty':
-      return `no ${name}`;
-    case 'not_empty':
-      return `has ${name}`;
-    case 'eq':
-      return `${name} = ${val()}`;
-    case 'neq':
-      return `${name} != ${val()}`;
-    case 'lt':
-      return `${name} < ${val()}`;
-    case 'lte':
-      return `${name} <= ${val()}`;
-    case 'gt':
-      return `${name} > ${val()}`;
-    case 'gte':
-      return `${name} >= ${val()}`;
-    case 'in':
-      return `${name} in ${val()}`;
-    case 'nin':
-      return `${name} not in ${val()}`;
-    case 'contains':
-      return `${name} contains ${val()}`;
-    case 'has_any':
-    case 'has_all':
-    case 'has_none':
-      return `${name} ${c.op} ${val()}`;
-    case 'within': {
-      const rel = isRelValue(c.value) ? (c.value.rel as RelRange) : null;
-      if (!rel) throw new Error('"within" needs a range');
-      return typeof rel === 'string' ? `${name} in ${rel}` : `${name} within ${range(rel)}`;
-    }
+function written(c: Condition, name: string, val: () => string, symbols: boolean): string {
+  const { op } = c;
+  if (op === 'is_empty') return `no ${name}`;
+  if (op === 'not_empty') return `has ${name}`;
+  if (op === 'within') {
+    const rel = isRelValue(c.value) ? (c.value.rel as RelRange) : null;
+    if (!rel) throw new Error('"within" needs a range');
+    return typeof rel === 'string' ? `${name} in ${rel}` : `${name} within ${range(rel)}`;
   }
+  return `${name} ${OP_WORDS[op][symbols ? 1 : 0]} ${val()}`;
 }
 
 function value(v: Value | undefined, field: FieldInfo): string {
@@ -101,14 +91,46 @@ function literal(v: Literal, field: FieldInfo): string {
   if (typeof v === 'boolean') return formatYesNo(v); // [PROP-21]
   if (typeof v === 'number') return field.type === 'duration' ? formatDuration(v) : String(v);
   if (field.type === 'select' || field.type === 'multi_select') {
-    const options = field.property?.options ?? [];
-    const option = options.find((o) => o.id === v);
-    const unique = option && options.filter((o) => o.label.toLowerCase() === option.label.toLowerCase()).length === 1;
-    return option && unique && option.label ? word(option.label) : `id:${quote(v)}`;
+    const label = optionLabel(v, field);
+    return label === null ? `id:${quote(v)}` : word(label);
   }
   if (field.type === 'date' || field.type === 'timestamp' || field.type === 'time') return v;
   return word(v);
 }
+
+/**
+ * ADR 119: a condition's value as the view editor's box shows it, never quoted but a list item that
+ * would not read back alone (a comma in it, a quote first, spaces at either end); `readConditionValue`
+ * reads it back. Empty for `is empty` and `is set`, and for a field the schema doesn't have.
+ */
+export function formatConditionValue(c: Condition, ctx: SchemaContext): string {
+  const field = findField(ctx, c.field);
+  if (!field || c.value === undefined || c.op === 'is_empty' || c.op === 'not_empty') return '';
+  if (isRelValue(c.value)) return c.op === 'within' && typeof c.value.rel !== 'string' && !('offsetDays' in c.value.rel) ? range(c.value.rel) : relDate(c.value.rel as RelDate);
+  if (Array.isArray(c.value)) return c.value.map((v) => boxItem(boxLiteral(v, field))).join(', ');
+  return boxLiteral(c.value, field);
+}
+
+/** Types whose value the box shows as it is stored. */
+const AS_STORED: readonly string[] = ['text', 'long_text', 'url', 'tags', 'status'];
+
+function boxLiteral(v: Literal, field: FieldInfo): string {
+  if (typeof v !== 'string') return literal(v, field);
+  if (AS_STORED.includes(field.type)) return v;
+  if (field.type !== 'select' && field.type !== 'multi_select') return literal(v, field);
+  const label = optionLabel(v, field);
+  return label === null || label.startsWith('id:') ? `id:${quote(v)}` : label;
+}
+
+/** An option's label, when it names that option alone (no other has it, in any case); null otherwise. */
+function optionLabel(id: Literal, field: FieldInfo): string | null {
+  const options = field.property?.options ?? [];
+  const option = options.find((o) => o.id === id);
+  if (!option?.label) return null;
+  return options.filter((o) => o.label.toLowerCase() === option.label.toLowerCase()).length === 1 ? option.label : null;
+}
+
+const boxItem = (text: string) => (text === '' || text.includes(',') || text.startsWith('"') || text.trim() !== text ? quote(text) : text);
 
 const relDate = (rel: RelDate) =>
   typeof rel === 'string' ? rel : `today${rel.offsetDays < 0 ? '-' : '+'}${Math.abs(rel.offsetDays)}d`;

@@ -1,7 +1,8 @@
-// The view editor's Builder tab ([UI-20]): a filter as rows of conditions. Each row is turned back
-// into filter text and parsed by the real grammar, so the Builder, Text and SQL tabs can't disagree.
+// The view editor's Builder tab ([UI-20]): a filter as rows of conditions. Each row's value is shown
+// and read by filter (ADR 119: `formatConditionValue`, `readConditionValue`, the grammar's own value
+// rules), so the Builder, Text and SQL tabs can't disagree.
 import {
-  findField, formatFilter, isAll, isAny, isCondition, normalize, OPS_BY_TYPE, parseFilter,
+  findField, formatConditionValue, formatFilter, isAll, isAny, isCondition, LIST_OPS, normalize, OPS_BY_TYPE, readConditionValue,
   type Condition, type Filter, type Op, type SchemaContext,
 } from '@cinnabar/filter';
 
@@ -28,12 +29,6 @@ export interface BuilderModel {
   mode: 'all' | 'any';
   items: BuilderItem[];
 }
-
-const TOKEN: Partial<Record<Op, string>> = {
-  eq: '=', neq: '!=', lt: '<', lte: '<=', gt: '>', gte: '>=', in: 'in', nin: 'not in', contains: 'contains',
-  has_any: 'has_any', has_all: 'has_all', has_none: 'has_none',
-};
-const LIST_OPS: readonly Op[] = ['in', 'nin', 'has_any', 'has_all', 'has_none'];
 
 /** Human wording for an operator on a field type (as in the mock: "is within", "is at least"). */
 export function opLabel(type: string, op: Op): string {
@@ -66,44 +61,9 @@ export const opsFor = (ctx: SchemaContext, field: string): readonly Op[] => {
 };
 
 const needsNoValue = (op: Op) => op === 'is_empty' || op === 'not_empty';
-const quoteIfNeeded = (v: string) => (/^".*"$/.test(v) || !/[\s&|!()[\],#]/.test(v) ? v : `"${v.replace(/"/g, '\\"')}"`);
-
-/** A condition's value as the Builder shows it. */
-function valueText(c: Condition, ctx: SchemaContext): string {
-  if (needsNoValue(c.op)) return '';
-  const f = findField(ctx, c.field);
-  if (!f) return '';
-  const single = (value: unknown) => {
-    const text = formatFilter({ field: c.field, op: 'eq', value: value as string }, ctx);
-    if (f.type === 'status') return text; // "open"
-    return text.replace(new RegExp(`^${f.alias} = `), '');
-  };
-  if (Array.isArray(c.value)) return c.value.map(single).join(', ');
-  if (c.op === 'within') return formatFilter(c, ctx).replace(new RegExp(`^${f.alias} (in|within) `), '');
-  if (c.op === 'contains' && (f.type === 'tags' || f.type === 'multi_select')) {
-    return formatFilter(c, ctx).replace(/^#/, '').replace(new RegExp(`^${f.alias} contains `), '');
-  }
-  return single(c.value);
-}
-
-/** One Builder row as filter text. */
-export function conditionText(c: BuilderCondition, ctx: SchemaContext): string {
-  const f = findField(ctx, c.field);
-  const alias = f?.alias ?? c.field;
-  if (c.op === 'is_empty') return `no ${alias}`;
-  if (c.op === 'not_empty') return `has ${alias}`;
-  const v = c.value.trim();
-  if (c.op === 'within') return /^(this_week|next_week|this_month)$/.test(v) ? `${alias} in ${v}` : `${alias} within ${v}`;
-  if (LIST_OPS.includes(c.op)) {
-    const items = v.split(',').map((x) => x.trim()).filter(Boolean).map((x) => quoteIfNeeded(x.replace(/^#/, '')));
-    return `${alias} ${TOKEN[c.op]} [${items.join(', ')}]`;
-  }
-  const value = f?.type === 'tags' || f?.type === 'multi_select' ? v.replace(/^#/, '') : v;
-  return `${alias} ${TOKEN[c.op]} ${quoteIfNeeded(value)}`;
-}
 
 function toCondition(c: Condition, ctx: SchemaContext): BuilderCondition {
-  return { kind: 'condition', field: c.field, op: c.op, value: valueText(c, ctx) };
+  return { kind: 'condition', field: c.field, op: c.op, value: formatConditionValue(c, ctx) };
 }
 
 function toItem(f: Filter, ctx: SchemaContext, nested: boolean): BuilderItem {
@@ -129,11 +89,10 @@ export type BuilderResult = { ok: true; filter: Filter } | { ok: false; error: s
 
 function itemFilter(item: BuilderCondition | BuilderCustom, ctx: SchemaContext, path: number[]): BuilderResult {
   if (item.kind === 'custom') return { ok: true, filter: item.node };
-  const text = conditionText(item, ctx);
-  const r = parseFilter(text, ctx);
-  if (!r.ok) return { ok: false, error: r.error.message, path };
-  if (item.kind === 'condition' && !needsNoValue(item.op) && !item.value.trim()) return { ok: false, error: 'Enter a value.', path };
-  return { ok: true, filter: r.filter };
+  // A list may be empty (`in []`, written in the Text tab); one value may not.
+  if (!needsNoValue(item.op) && !LIST_OPS.includes(item.op) && !item.value.trim()) return { ok: false, error: 'Enter a value.', path };
+  const r = readConditionValue(ctx, item.field, item.op, item.value);
+  return r.ok ? { ok: true, filter: r.condition } : { ok: false, error: r.error, path };
 }
 
 /** Builder rows → filter (normalized), or the first row that doesn't parse. */

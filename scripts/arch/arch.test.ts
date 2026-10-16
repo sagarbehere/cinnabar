@@ -454,6 +454,18 @@ describe('ownership signatures (ADR 046)', () => {
     expect(signaturesFor('scripts/lib/git.ts', gitSig)).toEqual([]);
   });
 
+  it('filter text is edited only by filter (ADR 119): a formatFilter result reshaped on its line is caught', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'filter-text-surgery');
+    const text = [
+      "if (c.op === 'within') return formatFilter(c, ctx).replace(new RegExp(`^${f.alias} in `), '');", // R-57's own line: caught
+      "const m = formatFilter(f, schema, { symbols: true }).match(/x/);", // caught
+      "const pretty = formatFilter(filter, schema, { symbols: true }) || 'all tasks';", // used whole: let through
+      "const text = formatFilter(f, ctx);", // assigned first: not seen (the named blind spot)
+    ].join('\n');
+    expect(scanFile('packages/ui/src/logic/builder.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
+    expect(signaturesFor('packages/filter/src/format.ts', sig)).toEqual([]);
+  });
+
   it('changed paths are read only through scripts/lib/git.ts, which names a rename’s old path (R-98)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'name-only-outside-lib');
     const text = "git(['diff', '--name-only', a, b]);\ngit([\"diff-tree\", \"--name-only\", sha]);\ngit(['diff', '--name-status', a]);\n// --name-only, in a comment";

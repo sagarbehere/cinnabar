@@ -1,6 +1,6 @@
 // View editor helpers: the SQL tab's text ([UI-41]) and drop/add rules as editable rows ([UI-21]).
 import {
-  BUILTIN_FIELDS, builtinField, findOption, parseFilter, isIsoDate, normalizeTag, scanSql, STATUS_VALUES, DATE_FIELDS, findField, isMultiValue, NAMED_REL_DATES, propertyField, type Change, type CompiledSql, type FieldInfo, type Literal, type RelDate, type SchemaContext,
+  BUILTIN_FIELDS, builtinField, findOption, parseFilter, isIsoDate, normalizeTag, scanSql, STATUS_VALUES, DATE_FIELDS, findField, isMultiValue, propertyField, formatConditionValue, readConditionValue, type Change, type CompiledSql, type FieldInfo, type Literal, type RelDate, type SchemaContext,
 } from '@cinnabar/filter';
 import { formatValue, parseValue, ruleActions, ruleProblem, type DropAction, type DropRule, type GroupBy } from '@cinnabar/core';
 
@@ -45,13 +45,11 @@ export function groupingOfOption(value: string): GroupBy {
   return field ? { by: 'field', field } : null;
 }
 
-const REL_TEXT = /^today([+-])(\d+)d$/;
-
 /** A stored rule value as the editor shows it. */
 function ruleValueText(ctx: SchemaContext, r: DropRule): string {
   const v = r.value;
   if (v === undefined) return '';
-  if (typeof v === 'object') return typeof v.rel === 'string' ? v.rel : `today${v.rel.offsetDays < 0 ? '-' : '+'}${Math.abs(v.rel.offsetDays)}d`;
+  if (typeof v === 'object') return formatConditionValue({ field: r.field, op: 'eq', value: v }, ctx); // ADR 119: filter writes a relative date
   const f = findField(ctx, r.field);
   return f ? (formatValue({ type: f.type, options: f.property?.options }, v) ?? '') : '?'; // [UI-13] [PROP-21] the one writer; a field that's gone, "?" (ADR 098)
 }
@@ -76,10 +74,9 @@ export function ruleFromRow(ctx: SchemaContext, row: RuleRow): RuleParse {
   const rule = (value: Literal | { rel: RelDate }): RuleParse => checked(ctx, { field: f.name, action: row.action, value });
   switch (f.type) {
     case 'date': {
-      if ((NAMED_REL_DATES as readonly string[]).includes(text)) return rule({ rel: text as RelDate });
-      const m = REL_TEXT.exec(text);
-      if (m) return rule({ rel: { offsetDays: (m[1] === '-' ? -1 : 1) * Number(m[2]) } });
-      if (isIsoDate(text)) return rule(text); // a real date: 2026-02-31 isn't one (R-02)
+      // ADR 119: read as filter reads a date; a real date only (2026-02-31 isn't one, R-02).
+      const read = readConditionValue(ctx, f.name, 'eq', text);
+      if (read.ok && (typeof read.condition.value === 'object' || isIsoDate(String(read.condition.value)))) return rule(read.condition.value as Literal | { rel: RelDate });
       return { ok: false, error: 'Use a date (2026-10-01), today, tomorrow, end_of_week… or today+3d.' };
     }
     case 'status':

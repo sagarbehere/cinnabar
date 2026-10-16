@@ -1,6 +1,6 @@
 // Validation of a filter AST against the user's properties ([FILT-01], [FILT-11], [FILT-17]).
 import {
-  isAll, isAny, isCondition, isNot, isRelDate, isRelRange, isRelValue, isSql, isUnder, NAMED_REL_DATES,
+  isAll, isAny, isCondition, isNot, isRelDate, isRelRange, isRelValue, isSql, isUnder, LIST_OPS, NAMED_REL_DATES,
   type Condition, type Filter, type Literal, type Value,
 } from './ast';
 import { findField, isMultiValue, OPS_BY_TYPE, tasksViewColumns, type FieldInfo, type SchemaContext } from './fields';
@@ -54,8 +54,7 @@ function valueProblem(field: FieldInfo, op: Condition['op'], value: Value | unde
   if (op === 'within') {
     return isRelValue(value) && isRelRange(value.rel) && rangeOk(value.rel) ? null : `"within" needs a range such as this_week or next 7d.`;
   }
-  const listOps = ['in', 'nin', 'has_any', 'has_all', 'has_none'];
-  if (listOps.includes(op)) {
+  if (LIST_OPS.includes(op)) {
     if (!Array.isArray(value)) return `"${op}" needs a list.`;
     for (const v of value) {
       const p = elementProblem(field, v);

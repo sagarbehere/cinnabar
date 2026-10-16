@@ -1,8 +1,9 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { filterArb } from './arbitraries';
-import { formatFilter } from './format';
-import { parseFilter } from './parse';
+import { filterLeaves, isCondition } from './ast';
+import { formatConditionValue, formatFilter } from './format';
+import { parseFilter, readConditionValue } from './parse';
 import { schema } from './testing';
 import { validateFilter } from './validate';
 
@@ -24,6 +25,25 @@ describe('round trip', () => {
       }),
       { numRuns: 3000 },
     );
+  });
+
+  it('[UI-20] the view editor’s value box: every condition’s value reads back as written (ADR 119)', () => {
+    fc.assert(
+      fc.property(filterArb, (ast) => {
+        for (const leaf of filterLeaves(ast)) {
+          if (!isCondition(leaf)) continue;
+          const text = formatConditionValue(leaf, schema);
+          expect(readConditionValue(schema, leaf.field, leaf.op, text), text).toEqual({ ok: true, condition: leaf });
+        }
+      }),
+      { numRuns: 3000 },
+    );
+  });
+
+  it('[VIEW-04] the pill’s symbols are written token by token, never inside a quoted string (ADR 119)', () => {
+    const f = parsed('title contains "a & b <= c != d" & estimate <= 1h & priority >= P2 & energy != low');
+    expect(formatFilter(f, schema, { symbols: true })).toBe('title contains "a & b <= c != d" · estimate ≤ 1h · priority ≥ P2 · energy ≠ low');
+    expect(formatFilter(f, schema)).toBe('title contains "a & b <= c != d" & estimate <= 1h & priority >= P2 & energy != low');
   });
 
   it('[FILT-05] format(parse(text)) is canonical', () => {

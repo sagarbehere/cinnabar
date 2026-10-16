@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-16: R-57, the Builder's second filter writer (ADR 119)
+
+- **Issue:** the Builder wrote filter text and read it back by regex, beside filter's own formatter and grammar, with five bugs (the Inbox couldn't be saved). Building ADR 119: writing `readConditionValue` I added a third copy of the list operators (`validate.ts` and `arbitraries.ts` had one each), seen only when the Builder needed it too; the property test then found two cases the ADR hadn't named (an empty list, and list items with spaces at their ends); and the guard's one-line pattern, run on the old code first, found 2 of the 4 old surgeries.
+  - **Class:** a second writer of a language the package beside it owns; a constant written where it is first needed instead of looked for; a guard pattern narrower than the class (the text assigned to a name first).
+  - **Guidance change:** filter owns every piece of filter text (`docs/architecture.md` §1's new row, ADR 119); `LIST_OPS` one list in `ast.ts`. Before writing a small constant (a list of ops, of types), search for its values as a literal (`git grep -n "'has_none'"`), not its name. A guard's blind spot found on the old code goes into the ADR's Built section (here: the assigned form), so a later review knows where to look.
+- **Commit:** this unit's commit.
+
 ## 2026-10-16: R-98, three gates that missed a rename's old path
 
 - **Issue:** the review gate, the commit-msg spec rule and the full run's plan listed changes with `git diff --name-only`, which names only a rename's new path (and quotes a non-ASCII one), so moving product code out of `packages/` needed no review and no spec change. ADR 115 had fixed the same class a day earlier in one helper (`changesAgainstHead`) without searching the other callers of the git option.

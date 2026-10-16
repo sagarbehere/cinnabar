@@ -13,10 +13,10 @@ export {
   isRelValue,
   isSql,
   isUnder,
+  LIST_OPS,
   type Literal,
   mapFilterLeaves,
   MATCH_ALL,
-  NAMED_REL_DATES,
   normalize,
   type Op,
   type RelDate,
@@ -68,8 +68,8 @@ export {
   tasksViewColumns,
 } from './fields';
 export { findOption, formatYesNo, literalProblem, normalizeTag, parseYesNo, tagProblem } from './literals';
-export { formatFilter } from './format';
+export { formatConditionValue, formatFilter } from './format';
 export { applyChanges, type Change, type InvertContext, invertFilter } from './invert';
-export { parseFilter } from './parse';
+export { parseFilter, readConditionValue } from './parse';
 export { renameSqlKey, scanSql, sqlNamesKey } from './sql';
 export { checkReadOnlySql, validateFilter } from './validate';

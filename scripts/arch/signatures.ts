@@ -295,6 +295,9 @@ export const SIGNATURES: Signature[] = [
     owner: 'core reads, or storedRows() in packages/core/src/testing.ts for rules about rows (ADR 049)', includeTests: true,
   },
   { id: 'git-outside-lib', pattern: /\b(execFileSync|execFile|spawnSync|spawn|execSync|exec)\(\s*['"`]git\b/, scope: ['scripts/**/*.{ts,mjs}', 'tests/**/*.ts'], allowed: ['scripts/lib/git.ts', ...CHECKER], owner: 'git() in scripts/lib/git.ts', includeTests: true },
+  // ADR 119: filter text is edited by filter only (`formatConditionValue`, `readConditionValue`, `formatFilter`'s `symbols`).
+  // One line only: text assigned to a name first and edited later isn't seen (named in ADR 119's Built section).
+  { id: 'filter-text-surgery', pattern: /formatFilter\([^\n]*\)\s*\.(replace|match)\(/, scope: PRODUCT, allowed: ['packages/filter/src/format.ts', 'packages/filter/src/parse.ts'], owner: 'formatConditionValue, formatFilter(…, { symbols }) in packages/filter/src/format.ts; readConditionValue in packages/filter/src/parse.ts (ADR 119)' },
   // R-98: `--name-only` names only a rename's new path and quotes some paths; the helpers read `--name-status --no-renames -z`.
   { id: 'name-only-outside-lib', pattern: /['"`]--name-only['"`]/, scope: ['scripts/**/*.{ts,mjs}'], allowed: ['scripts/lib/git.ts', ...CHECKER], owner: 'changedPaths / commitPaths / changesAgainstHead in scripts/lib/git.ts (R-98)' },
   {

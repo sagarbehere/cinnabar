@@ -1,7 +1,7 @@
 // Text → AST ([FILT-04], [FILT-07]). The generated parser yields a raw tree; names and values are
 // resolved here against the user's properties and tasks, then the result is normalized and validated.
-import { normalize, type Filter, type Literal, type Op, type Value } from './ast';
-import { parse as peggyParse, type PeggyLocation } from './generated/parser';
+import { LIST_OPS, normalize, type Condition, type Filter, type Literal, type Op, type Value } from './ast';
+import { parse as peggyParse, SyntaxError as PeggySyntaxError, type PeggyLocation } from './generated/parser';
 import { findField, STATUS_VALUES, type FieldInfo, type SchemaContext } from './fields';
 import type { RawNode, RawValue } from './raw';
 import { parseDuration } from './durations';
@@ -48,6 +48,45 @@ export function parseFilter(text: string, ctx: SchemaContext): ParseResult {
   const issues = validateFilter(filter, ctx);
   if (issues.length > 0) return { ok: false, error: { message: issues[0]!.message, offset: 0, line: 1, column: 1 } };
   return { ok: true, filter };
+}
+
+export type ConditionValueResult = { ok: true; condition: Condition } | { ok: false; error: string };
+
+const TEXT_TYPES: readonly string[] = ['text', 'long_text', 'url'];
+/** Values the box takes as a word, as typed: an option's label, a tag, a status. */
+const WORD_TYPES: readonly string[] = ['select', 'multi_select', 'tags', 'status'];
+const NO_LOC: PeggyLocation = { start: { offset: 0, line: 1, column: 1 }, end: { offset: 0, line: 1, column: 1 } };
+
+/**
+ * ADR 119: the view editor's value box as one condition's value, read by the grammar's own value
+ * rules and checked as a typed filter is. A text is taken as written; an option, a tag or a status as
+ * a word (an option may be `id:"…"`); every other type as the filter text writes it. A list's items are
+ * separated by commas, an item with a comma in it quoted. `formatConditionValue` writes what this reads.
+ */
+export function readConditionValue(ctx: SchemaContext, fieldName: string, op: Op, text: string): ConditionValueResult {
+  const field = findField(ctx, fieldName);
+  if (!field) return { ok: false, error: `Unknown field "${fieldName}".` };
+  if (op === 'is_empty' || op === 'not_empty') return checkedCondition(ctx, { field: field.name, op });
+  const typed = (item: string): RawValue =>
+    TEXT_TYPES.includes(field.type) ? { kind: 'string', v: item }
+      : WORD_TYPES.includes(field.type) && !item.startsWith('id:') ? { kind: 'word', v: item.trim() }
+        : peggyParse(item, { startRule: 'BoxValue' });
+  let value: Value;
+  try {
+    const raw: RawValue = LIST_OPS.includes(op)
+      ? { kind: 'list', items: peggyParse(text, { startRule: 'BoxItems' }).map((item) => (item.kind === 'string' ? item : typed(item.v))) }
+      : typed(text);
+    value = resolveValue(raw, field, op, NO_LOC);
+  } catch (e) {
+    if (e instanceof ResolveError || e instanceof PeggySyntaxError) return { ok: false, error: e.message };
+    throw e;
+  }
+  return checkedCondition(ctx, { field: field.name, op, value });
+}
+
+function checkedCondition(ctx: SchemaContext, condition: Condition): ConditionValueResult {
+  const issues = validateFilter(condition, ctx);
+  return issues.length > 0 ? { ok: false, error: issues[0]!.message } : { ok: true, condition };
 }
 
 function resolve(node: RawNode, ctx: SchemaContext): Filter {

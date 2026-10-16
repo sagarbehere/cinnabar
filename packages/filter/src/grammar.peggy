@@ -12,6 +12,19 @@
 Start
   = _ e:Or? _ { return e ?? { type: 'and', items: [] }; }
 
+// ADR 119: the view editor's value box, read by parse.ts's readConditionValue. One value as the
+// filter text writes it (a range for "within"), or a list's items: a quoted string, else the text up
+// to the next comma.
+BoxValue
+  = _ v:(Range / Value) _ { return v; }
+
+BoxItems
+  = _ items:(@BoxItem|.., _ "," _|) _ { return items; } // none: an empty list, as `in []`
+
+BoxItem
+  = s:String { return { kind: 'string', v: s }; }
+  / t:$[^,]+ { return { kind: 'word', v: t.trim() }; }
+
 Or
   = head:And tail:(_ "|" _ @And)* { return tail.length ? { type: 'or', items: [head, ...tail] } : head; }
 

@@ -23,6 +23,9 @@ export type Op =
   | 'eq' | 'neq' | 'lt' | 'lte' | 'gt' | 'gte' | 'in' | 'nin' | 'contains'
   | 'has_any' | 'has_all' | 'has_none' | 'is_empty' | 'not_empty' | 'within';
 
+/** The operators whose value is a list. */
+export const LIST_OPS: readonly Op[] = ['in', 'nin', 'has_any', 'has_all', 'has_none'];
+
 export type Literal = string | number | boolean;
 export type Value = Literal | Literal[] | { rel: RelDate | RelRange };
 

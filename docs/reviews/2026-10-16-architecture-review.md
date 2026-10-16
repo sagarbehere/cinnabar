@@ -106,7 +106,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★.
 - **Tests:** a property test in `drop-rules.test.ts`: random changes on random rows, written, read back with `readTask`, compared with `applyChanges` on the fields that don't inherit (the [INV-26] case excepted). The [DROP-*] and [CMD-25] tests unchanged.
 
 #### R-57 The Builder and the filter pill write and read filter syntax by string surgery, with five confirmed bugs
-- **Status:** open
+- **Status:** done, 2026-10-16 (ADR 119, the owner's Q48 and the ADR's details accepted in conversation): filter's `formatConditionValue`/`readConditionValue` (the grammar's start rules `BoxValue`, `BoxItems`) for the Builder and the rule editor's dates, `formatFilter(…, { symbols: true })` for the pill, `LIST_OPS` one list, signature `filter-text-surgery` (one-line form; its blind spot named in ADR 119). Tests: `packages/filter/src/roundtrip.test.ts` ([UI-20] property, [VIEW-04]), `packages/ui/src/logic/builder.test.ts` (the five bugs), each failing on the old code.
 - **Severity:** debt (user-visible bugs, one on a built-in view; fix soon).
 - **Evidence:**
   - The owner: `packages/filter/src/format.ts:121-126` (`word()` decides bare or quoted; `quote()` escapes `\` and `"`), `:115-116` (`relDate`), `:85-92` (a yes is the bare alias, [FILT-21]); the grammar's `RelDate`/`Range` (`packages/filter/src/grammar.peggy:79-89`); `NAMED_REL_RANGES` (`packages/filter/src/ast.ts:40`).

@@ -1,6 +1,6 @@
 import { parseFilter, type SchemaContext } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
-import { conditionText, fromBuilder, opLabel, toBuilder } from './builder';
+import { fromBuilder, opLabel, toBuilder, type BuilderCondition } from './builder';
 
 const ctx: SchemaContext = {
   properties: [
@@ -54,11 +54,34 @@ describe('view editor builder', () => {
     expect(opLabel('tags', 'has_any')).toBe('has any of');
   });
 
-  it('turns typed values into filter text, quoting where needed', () => {
-    expect(conditionText({ kind: 'condition', field: 'tags', op: 'has_any', value: '#work, deep work' }, ctx)).toBe('tags has_any [work, "deep work"]');
-    expect(conditionText({ kind: 'condition', field: 'do_date', op: 'within', value: 'next 7d' }, ctx)).toBe('do within next 7d');
-    expect(conditionText({ kind: 'condition', field: 'waiting_on', op: 'contains', value: 'the bank' }, ctx)).toBe('waiting_on contains "the bank"');
-    expect(conditionText({ kind: 'condition', field: 'do_date', op: 'is_empty', value: '' }, ctx)).toBe('no do');
+  it('[UI-20] reads typed values through filter (ADR 119): no quoting to type, a comma only between list items', () => {
+    const read = (c: Omit<BuilderCondition, 'kind'>) => fromBuilder({ mode: 'all', items: [{ kind: 'condition', ...c }] }, ctx);
+    expect(read({ field: 'tags', op: 'has_any', value: '#work, deep work' })).toEqual({ ok: true, filter: { field: 'tags', op: 'has_any', value: ['work', 'deep work'] } });
+    expect(read({ field: 'do_date', op: 'within', value: 'next 7d' })).toEqual({ ok: true, filter: { field: 'do_date', op: 'within', value: { rel: { nextDays: 7 } } } });
+    expect(read({ field: 'do_date', op: 'eq', value: 'today+3d' })).toEqual({ ok: true, filter: { field: 'do_date', op: 'eq', value: { rel: { offsetDays: 3 } } } });
+    expect(read({ field: 'do_date', op: 'is_empty', value: '' })).toEqual({ ok: true, filter: { field: 'do_date', op: 'is_empty' } });
+    expect(read({ field: 'estimate', op: 'lt', value: '1h 30m' })).toEqual({ ok: true, filter: { field: 'estimate', op: 'lt', value: 90 } });
+    expect(read({ field: 'priority', op: 'in', value: 'P1, P2' })).toEqual({ ok: true, filter: { field: 'priority', op: 'in', value: ['o-P1', 'o-P2'] } });
+    // R-57's bugs: a value with = or <, a backslash and a space, a comma inside one list item.
+    expect(read({ field: 'waiting_on', op: 'eq', value: 'a=b' })).toEqual({ ok: true, filter: { field: 'waiting_on', op: 'eq', value: 'a=b' } });
+    expect(read({ field: 'waiting_on', op: 'contains', value: 'a<b' })).toEqual({ ok: true, filter: { field: 'waiting_on', op: 'contains', value: 'a<b' } });
+    expect(read({ field: 'waiting_on', op: 'eq', value: 'C:\\dir name' })).toEqual({ ok: true, filter: { field: 'waiting_on', op: 'eq', value: 'C:\\dir name' } });
+    expect(read({ field: 'tags', op: 'has_any', value: '"a, b", c' })).toEqual({ ok: true, filter: { field: 'tags', op: 'has_any', value: ['a, b', 'c'] } });
+    expect(read({ field: 'estimate', op: 'lt', value: 'soon' })).toEqual({ ok: false, error: expect.stringMatching(/needs a duration/), path: [0] });
+  });
+
+  it('[UI-20] the Inbox, a bare yes/no condition, edits in the Builder and saves unchanged (R-57)', () => {
+    const inbox = parse('inbox & open');
+    const model = toBuilder(inbox, ctx);
+    expect(model.items[0]).toEqual({ kind: 'condition', field: 'inbox', op: 'eq', value: 'yes' });
+    expect(fromBuilder(model, ctx)).toEqual({ ok: true, filter: inbox });
+  });
+
+  it('[UI-20] a value is shown as written, never with its quotes (R-57)', () => {
+    const shown = (text: string) => (toBuilder(parse(text), ctx).items[0] as BuilderCondition).value;
+    expect(shown('waiting_on = "a=b"')).toBe('a=b');
+    expect(shown('waiting_on = "C:\\\\dir name"')).toBe('C:\\dir name');
+    expect(shown('tags has_any ["a, b", c]')).toBe('"a, b", c');
   });
 
   it('points at the row that doesn’t parse', () => {

@@ -120,6 +120,7 @@
 | [116](116-dead-code-and-drift.md) | R-33: dead code, doc drift, every component drawn in a story, ui's exports held by knip | accepted |
 | [117](117-knip-holds-every-package-barrel.md) | knip holds core's, filter's and storage's exports, as it holds ui's | accepted |
 | [118](118-guard-refuses-ere-word-boundary.md) | The agent's guard refuses a word boundary in an extended-regex grep | accepted |
+| [119](119-filter-text-has-one-writer.md) | Filter text has one writer: the Builder edits values through filter | accepted |
 
 ## Rules
 
