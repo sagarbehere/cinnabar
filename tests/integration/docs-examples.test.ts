@@ -3,9 +3,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { parseFilter } from '../../packages/filter/src/index';
 import type { CoreContext } from '../../packages/core/src/context';
 import { loadSchema, queryTasks, type Schema } from '../../packages/core/src/query';
-import { createSqliteAdapter } from '../../packages/storage/src/sqlite-adapter';
 import { seedFixture, type Seeded } from '../../packages/core/src/seed';
-import { coreOn, fixedClock } from '../../packages/core/src/testing';
+import { createTestCore, fixedClock } from '../../packages/core/src/testing';
 
 // Executable examples: ```filter-example blocks in docs/spec/filters.md.
 const examples = [...readFileSync('docs/spec/filters.md', 'utf8').matchAll(/```filter-example\n([\s\S]*?)```/g)].map((m) => {
@@ -21,9 +20,8 @@ let ctx: CoreContext;
 let schema: Schema;
 let seeded: Seeded;
 beforeAll(async () => {
-  const storage = createSqliteAdapter();
-  ctx = coreOn(storage, {}, fixedClock()).ctx;
-  seeded = await seedFixture(storage);
+  ({ ctx } = createTestCore({ clock: fixedClock() }));
+  seeded = await seedFixture(ctx.storage);
   schema = await loadSchema(ctx);
 });
 

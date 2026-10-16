@@ -35,7 +35,7 @@ beforeAll(async () => {
     // A query failing at run time would wedge Evolu; FILT-18 keeps such queries out, so any error here is a bug.
     appName: 'todos-test', relays: [], dir: tmpdir(), memoryOnly: true, onFault: (f) => void (f && errors.push(f.detail)),
   }));
-  ctx = coreOn(adapter, {}).ctx;
+  ctx = coreOn(adapter, {}).ctx; // core's stamps come from the test clock; Evolu's own (createdAt, updatedAt) from the wall clock, as in the app
 });
 
 describe('Evolu adapter', () => {

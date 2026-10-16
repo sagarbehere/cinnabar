@@ -21,7 +21,8 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 - **Issue:** `testClock`'s start was a second copy of `FIXTURE_TODAY`; four files built a core or a clock by hand, one (`dataset.ts`) on the wall clock, so the E2E large export changed every run; `addMockProperties` copied the seed's loop. Building it, I first exported the seed's two new names from its barrel; knip refused them, since only `testing.ts`, inside core, uses them (ADR 117: code in the package imports the module).
   - **Class:** a value derived by hand where its owner exists (R-39's class, left half done); a barrel export added by reflex (known since ADR 117, caught by its guard as designed).
-  - **Guidance change:** none new; the forms are named in `docs/architecture.md` §1. Part (c) adds a guard for the date's copies.
+  - Review of `517dc0f`, F1 (should-fix): `tests/integration/docs-examples.test.ts` built a core by hand too, so the guide's new "no test builds a core by hand" was false: I fixed the files the finding listed instead of searching for the pattern (`createSqliteAdapter(`, `createContext({` in tests), the class the 2026-10-16 review named first. F2 (note): the Evolu test's clock comment restored in a truer form. F3 (note): the remaining `'mac-studio'` literals are labels tests name themselves, none relying on the default (answered).
+  - **Guidance change:** none new to the rules ("fix the class" is there); the habit: before writing a sentence like "no test does X" into the guide, run the search that proves it, and fix from its result, not from the finding's list. Part (c) adds a guard for the date's copies.
 - **Commit:** this unit's commit.
 
 ## 2026-10-16: R-102, test writes from elsewhere (ADR 120)
