@@ -2,7 +2,7 @@
 import type { StorageAdapter } from '@cinnabar/storage/adapter';
 import { systemClock, type Clock } from './clock';
 
-export interface Logger {
+interface Logger {
   warn(message: string, data?: unknown): void;
 }
 

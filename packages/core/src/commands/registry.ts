@@ -12,7 +12,7 @@ import type { UndoStack } from './undo';
  * Keys in a platform-neutral notation: modifiers joined with "+", then the key. `Mod` is ⌘ on
  * macOS and Ctrl elsewhere ([CMD-07]). Examples: "Mod+K", "Shift+N", "ArrowUp", "#".
  */
-export interface KeyBinding {
+interface KeyBinding {
   keys: string;
   /** Extra condition for this binding only (e.g. Tab indents only when not editing, [CMD-12]). */
   when?: (ctx: CommandContext) => boolean;
@@ -146,7 +146,7 @@ export interface Command<Args = void> {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type AnyCommand = Command<any>;
 
-export class CommandError extends Error {
+class CommandError extends Error {
   override name = 'CommandError';
 }
 

@@ -7,7 +7,7 @@ import {
 import type { LoadedProperties } from '../property-for-p';
 import { commandTitle, formatKeys, hasWhatItNeeds, type AnyCommand, type CommandRegistry } from './registry';
 
-export interface ShortcutRow {
+interface ShortcutRow {
   label: string;
   /** Each way to press it, formatted for the platform. */
   keys: string[];

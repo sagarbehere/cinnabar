@@ -26,7 +26,7 @@ export const propertyById = (schema: Schema, id: string) => {
 // ---------------------------------------------------------------------------
 // Which views use a property
 
-export async function viewsUsing(ctx: CoreContext, key: string): Promise<View[]> {
+async function viewsUsing(ctx: CoreContext, key: string): Promise<View[]> {
   return (await loadViews(ctx)).filter((v) => viewUsesKey(v, key));
 }
 

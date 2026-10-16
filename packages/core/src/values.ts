@@ -32,7 +32,7 @@ export const parseValue = (p: Typed, text: string): unknown => READ[p.type]?.(TE
 
 type Writer = (v: unknown, p: Typed & { name?: string | undefined }, chip: boolean) => string | null;
 /** [DATA-12] What a value naming an option the property no longer has shows as (ADR 087 decision 5). */
-export const UNKNOWN_OPTION = 'Unknown option';
+const UNKNOWN_OPTION = 'Unknown option';
 const knows = (p: Typed, id: unknown) => p.options?.some((o) => o.id === id) ?? false;
 const label = (p: Typed, id: unknown) => p.options?.find((o) => o.id === id)?.label ?? UNKNOWN_OPTION;
 

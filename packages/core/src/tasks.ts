@@ -1,5 +1,5 @@
 // Task mutations. Each writes into a Tx so a command can combine several into one undo step.
-import { DATE_FIELDS, isFlagField, isIsoDate, literalProblem, normalizeTag, STATUS_VALUES, tagProblem, type FlagField, type Status } from '@cinnabar/filter';
+import { DATE_FIELDS, isFlagField, isIsoDate, literalProblem, normalizeTag, STATUS_VALUES, tagProblem, type FlagField } from '@cinnabar/filter';
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
 import { taskPropId, taskTagId } from './ids';
@@ -11,8 +11,6 @@ import { topLevel, walkDown, walkUp } from './tree';
 import { writeOptionRows } from './task-options';
 import { Tx, type ChangeSet } from './tx';
 import { statusIs } from './status';
-
-export type { Status };
 
 /** The task's own fields a patch writes, each checked by `taskFieldProblem`. */
 export const TASK_FIELDS = ['title', 'notes', 'status', ...DATE_FIELDS, 'do_time'] as const;

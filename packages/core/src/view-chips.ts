@@ -9,7 +9,7 @@ export type ChipsMode = 'default' | 'chosen';
 export const chipsModeOf = (stored: unknown): ChipsMode => (stored === 'chosen' ? 'chosen' : 'default');
 
 /** [PROP-13] The default chips: the properties marked "Show as a chip by default", in Settings order. */
-export const defaultChips = <P extends Pick<PropertyDef, 'show_as_chip'>>(properties: readonly P[]): P[] => properties.filter((p) => p.show_as_chip);
+const defaultChips = <P extends Pick<PropertyDef, 'show_as_chip'>>(properties: readonly P[]): P[] => properties.filter((p) => p.show_as_chip);
 
 /** [PROP-14] The properties a view's rows show as chips, in order; a chosen key the schema no longer has is left out. */
 export function viewChips<P extends Pick<PropertyDef, 'key' | 'show_as_chip'>>(

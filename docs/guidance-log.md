@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-16: ADR 117 for core, its barrel named and held by knip
+
+- **Issue:** knip named 19 exports nothing outside their file used, among them `TODAY` in `src/testing.ts`, a second name for filter's `FIXTURE_TODAY` (one value, two names, so a test could pick either), and `tasks.ts`'s re-export of filter's `Status`, which ADR 113 gave to filter. The handoff's count of names core's barrel had to keep (168) was off by two; the script that read the imports' syntax trees found 166, and the type check confirmed it.
+  - **Class:** an alias kept "for convenience" is a second owner of a value; a count written down by hand (known, R-33).
+  - **Guidance change:** none new: knip's `includeEntryExports` on core now counts such a name (`arch:check`, probed with an unused export and an unused barrel name); counts stay by script. Searched the other packages for the 19 names and their shapes: no copy. Seen, not changed (named in ADR 117's Built section): `CommandError`'s "isn't available right now" is worded for the person, but only a `CoreError`'s words reach a toast.
+- **Commit:** this unit's commit.
+
 ## 2026-10-16: the periodic architecture review (`docs/reviews/2026-10-16-architecture-review.md`)
 
 - **Issue:** 63 findings (R-56…R-118; 8 structural, 15 to do or decide before Phase 4) two weeks after the last review's 50 were all marked done. Three kinds stand out. (1) Fixes closed as done that fixed the case they were written for and left the class: R-39's one way to open a test core (R-103: about six ways remain), ADR 115's rename-safe change list (R-98: three other gates still use `git diff --name-only`, which drops a rename's old path), ADR 111's one class per shared look (R-64: two looks moved, eleven still copied, two drifted), ADR 113's status reader (R-93: `updateTaskTx` still reads the raw column, because the signature matches only SQL). (2) Sync assumptions no single-device test can show: editors save the snapshot they opened with (R-110), the command context's schema is the last refresh's (R-112), property commands address a property by its key (R-113), synced settings read without the write's check (R-111). (3) Doc drift: owner-map rows and ADR "Where this lives" lines naming code that moved or went (`ICON_NAMES`), about 20 missing ADR back-links (R-89).

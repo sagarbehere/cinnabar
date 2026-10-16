@@ -65,7 +65,7 @@ function dropToast(e: Extract<CommandEvent, { type: 'drop' }>, words: ToastWords
  * hold a title in quotes of its own): "Set due date: undone, except 1 task that changed since.", or
  * "Set due date: can’t be undone, it changed since." when it put back nothing.
  */
-export function keptText(e: Extract<CommandEvent, { type: 'kept' }>): string {
+function keptText(e: Extract<CommandEvent, { type: 'kept' }>): string {
   const [done, cant] = e.step === 'undo' ? ['undone', 'can’t be undone'] : ['redone', 'can’t be redone'];
   if (!e.applied) return `${e.label}: ${cant}, it changed since.`;
   const what = e.tasks ? `${plural(e.tasks, 'task', 'tasks')} that changed since` : 'what changed since';

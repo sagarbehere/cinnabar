@@ -12,9 +12,6 @@ import { createProperty } from './operations/properties';
 import { compareOrder, seedKeys } from './ordering';
 import { createTaskTx, inTx, type NewTask } from './tasks';
 
-/** The reference date (ADR 050): Sunday 27 September 2026. */
-export const TODAY = FIXTURE_TODAY;
-
 /** A clock frozen at 9:00 UTC on `today`, in `timeZone` (UTC unless given): the one frozen clock for tests (R-39, R-04). */
 export const fixedClock = (today: string = FIXTURE_TODAY, timeZone = 'UTC'): Clock =>
   ({ now: () => `${today}T09:00:00.000Z`, today: () => today, timeZone, dayStart: (d) => dayStartIn(d, timeZone) });
@@ -22,7 +19,7 @@ export const fixedClock = (today: string = FIXTURE_TODAY, timeZone = 'UTC'): Clo
 /** Today is Sun 27 Sep 2026, in UTC; each `now()` call advances one second. */
 export function testClock(start = Date.UTC(2026, 8, 27, 9, 0, 0)): Clock {
   let t = start;
-  return { ...fixedClock(TODAY), now: () => new Date((t += 1000)).toISOString() };
+  return { ...fixedClock(FIXTURE_TODAY), now: () => new Date((t += 1000)).toISOString() };
 }
 
 export interface TestCore<S extends StorageAdapter = StorageAdapter> {

@@ -36,7 +36,7 @@ const wrote = (r: MaintenanceReport) => [r.cycles, r.keys, r.orphans, r.lifecycl
  * [DATA-09] The context every repair writes through: signed `repair`, so every device writes the same
  * value and no repair can sign with this device by mistake (ADR 087, N2).
  */
-export const repairContext = (ctx: CoreContext): CoreContext => ({ ...ctx, device: REPAIR_DEVICE });
+const repairContext = (ctx: CoreContext): CoreContext => ({ ...ctx, device: REPAIR_DEVICE });
 
 /** One pass of every repair, in order. */
 async function everyRepair(ctx: CoreContext): Promise<MaintenanceReport> {

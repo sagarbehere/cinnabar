@@ -35,6 +35,20 @@
       // did, until R-32 removed Tailwind, ADR 109).
       "ignoreDependencies": ["@fontsource/instrument-sans", "@fontsource/jetbrains-mono", "@fontsource/newsreader"]
     },
+    "packages/core": {
+      // ADR 117: as ui's (ADR 116), the barrels (package.json's exports) are not a public surface.
+      "includeEntryExports": true,
+      // The permanent identifiers (ADR 029) include two the agent will read in Phase 4,
+      // MCP_SERVER_NAME and AGENT_SYSTEM_USER (ADR 027): kept until then (the owner, Q57). knip
+      // exempts by file only, so a later unused export in this file isn't counted either.
+      "ignoreIssues": { "src/app-info.ts": ["exports"] },
+      "entry": [
+        "src/**/*.test.ts"
+      ],
+      "project": [
+        "src/**/*.ts"
+      ]
+    },
     "packages/*": {
       "entry": [
         "src/index.ts",

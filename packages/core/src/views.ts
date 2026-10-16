@@ -22,7 +22,7 @@ import { knownOptions } from './values';
 
 /** [VIEW-11] `subtasks: false` ("Sort subtasks too" off): the fields order only top-level tasks. */
 export type ViewSort = { kind: 'manual' } | { kind: 'fields'; fields: { field: string; dir: 'asc' | 'desc' }[]; subtasks?: boolean };
-export type Layout = 'list' | 'board' | 'calendar';
+type Layout = 'list' | 'board' | 'calendar';
 
 export interface View {
   id: string;
@@ -59,7 +59,7 @@ export interface Seed {
 }
 
 /** [VIEW-08] The Inbox: newest captures first; subtasks keep the order they were written in. */
-export const INBOX_SORT: ViewSort = { kind: 'fields', fields: [{ field: 'created_at', dir: 'desc' }], subtasks: false };
+const INBOX_SORT: ViewSort = { kind: 'fields', fields: [{ field: 'created_at', dir: 'desc' }], subtasks: false };
 const byDoDate: ViewSort = { kind: 'fields', fields: [{ field: 'do_date', dir: 'asc' }] };
 
 export const BUILTIN_VIEWS: readonly Seed[] = [
@@ -131,7 +131,7 @@ export async function seedNewAccount(ctx: CoreContext): Promise<void> {
   })));
 }
 
-export function decodeView(r: Row): View {
+function decodeView(r: Row): View {
   return {
     id: r.id as string,
     name: r.name as string,

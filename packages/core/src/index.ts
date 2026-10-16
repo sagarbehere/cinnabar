@@ -1,58 +1,108 @@
 // Domain: schema, mutations, hierarchy, ordering, drop rules, commands (no UI, no platform APIs).
 // See docs/spec/. Storage is reached only through the StorageAdapter interface.
-export * from './app-info';
-export * from './commands/defaults';
-export * from './commands/keymaps';
-export * from './commands/registry';
-export * from './commands/shortcut-sheet';
-export * from './commands/task-words';
+// Named, not `export *`: only what other workspaces import (ADR 117); knip counts an export nothing uses.
+export { APP_DISPLAY_NAME } from './app-info';
+export { createDefaultRegistry, moveToTargets } from './commands/defaults';
+export {
+  type AnswerLetter,
+  type BoundId,
+  CALENDAR_KEYS,
+  CHIP_KEYS,
+  COMPLETION_KEYS,
+  DEVICE_NAME_KEYS,
+  DRAG_KEYS,
+  ENTRY_ROW_KEYS,
+  FIELD_TINT_KEYS,
+  KEEP_TEXT_KEYS,
+  matchKey,
+  PICKER_KEYS,
+  QUESTION_KEYS,
+  QUICK_FILTER_KEYS,
+  ROW_EDITOR_KEYS,
+  type ScopedKeymap,
+  TEXT_BOX_KEYS,
+  TO_FIELDS_KEYS,
+  VIEW_EDITOR_KEYS,
+} from './commands/keymaps';
+export {
+  type AnyCommand,
+  type CommandContext,
+  type CommandEvent,
+  CommandRegistry,
+  commandTitle,
+  ESCAPE,
+  formatKeys,
+  keyName,
+  type ThemePreference,
+  type UiActions,
+} from './commands/registry';
+export { type ShortcutGroup, shortcutSheet } from './commands/shortcut-sheet';
+export { completeTasksTitle, deleteTasksTitle, selectedTasksText } from './commands/task-words';
 export { deleteTagTitle, tagUsageText } from './commands/tags';
 export { trashCountText, trashSubtasksText } from './commands/trash';
-export * from './commands/view-words';
-export * from './commands/toasts';
-export * from './commands/undo';
-export * from './clock';
-export * from './context';
-export * from './cycles';
-export * from './ids';
-export * from './maintenance';
-export * from './updated-by';
-export * from './device';
-export * from './dates';
-export * from './display';
-export * from './export';
-export * from './filter-help';
-export * from './plural';
-export * from './query';
-export * from './quick-entry';
-export * from './completion';
-export * from './row-edit';
-export * from './own-values';
-export * from './overdue';
-export * from './creating-help';
-export * from './quick-filter';
-export * from './problems';
-export * from './properties';
-export { NOTHING_LOADED, propertyForP, type LoadedProperties } from './property-for-p';
-export * from './values';
-export * from './settings';
-export * from './tags';
-export * from './ordering';
-export * from './tasks';
-export * from './tx';
-export * from './views';
-export * from './view-branch';
-export * from './view-chips';
-export * from './operations/tasks';
-export * from './operations/views';
-export * from './operations/properties';
-export * from './operations/tags';
-export * from './operations/settings';
-export * from './operations/trash';
-export * from './operations/import';
-export * from './drop-rules';
-export * from './view-counts';
-export * from './sidebar-order';
-export * from './placement';
-export * from './destinations';
-export { groupFieldOf, groupingOf, type GroupBy, type StoredGroupBy } from './grouping';
+export { discardChangesQuestion, needsRepairText } from './commands/view-words';
+export { dropPreviewText, toastFor, type ToastWords } from './commands/toasts';
+export { UndoStack } from './commands/undo';
+export { type Clock, clockOnDay, dayStartIn, localIsoDate, localTimeOfDay, systemClock } from './clock';
+export { type CoreContext, CoreError, createContext } from './context';
+export { builtinViewId } from './ids';
+export { maintenance, type MaintenanceReport, repairToast, startAccount } from './maintenance';
+export { updatedByText } from './updated-by';
+export { deviceLabel, platformName, renameDevice } from './device';
+export { parseDateInput } from './dates';
+export { displayOutline, type Outline, type OutlineItem } from './display';
+export { FILTER_HELP, FILTER_HELP_NOTES, type HelpSection } from './filter-help';
+export { plural } from './plural';
+export { allProperties, loadSchema, paletteTasks, type PropertyDef, queryTasks, type Schema } from './query';
+export { parseQuickEntry, type QuickEntry, type QuickField, quickFields, type QuickSpan, type QuickValues } from './quick-entry';
+export { type CompletionItem, completionItems } from './completion';
+export { previewRowEdit, type RowEdit } from './row-edit';
+export { holdsOwn, inheritedLists, ownValues, type OwnValues } from './own-values';
+export { dueState, isOverdue } from './overdue';
+export {
+  CREATING_HELP_EDITING,
+  CREATING_HELP_ENTRY,
+  CREATING_HELP_EXAMPLE,
+  CREATING_HELP_INTRO,
+  CREATING_HELP_VALUES,
+  CREATING_HELP_VIEW,
+} from './creating-help';
+export { quickFilterNote, readQuickFilter } from './quick-filter';
+export { BANNER_TEXT, couldNotFinish, FATAL_TEXT, type FatalProblem } from './problems';
+export { newPropertyNames, previewTypeChange, propertyUsage } from './properties';
+export { NOTHING_LOADED, propertyForP } from './property-for-p';
+export { formatValue, namesUnknownOption, parseValue } from './values';
+export { tagChoices, tagUsage, type TagUsage, viewsMentioningTag } from './tags';
+export { type DropPlacement, listTrash, type TrashItem } from './tasks';
+export {
+  BUILTIN_VIEWS,
+  dropRuleProblems,
+  isDropTarget,
+  loadSidebarGroups,
+  loadViews,
+  matchingIds,
+  type View,
+  type ViewInput,
+  viewNeedsRepair,
+  viewProblems,
+  type ViewSort,
+} from './views';
+export { branchStatusText, viewBranch } from './view-branch';
+export { chipChoices, chipDefaultNote, type ChipsMode, viewChips } from './view-chips';
+export {
+  blankTaskRow,
+  type DropAction,
+  dropPreview,
+  type DropRule,
+  dropRuleSamples,
+  newTaskRules,
+  ruleActionLabel,
+  ruleActions,
+  ruleFields,
+  ruleProblem,
+} from './drop-rules';
+export { taskCountText, viewCounts } from './view-counts';
+export { jumpNumber, SAVED_VIEWS, sidebarOrder, type ViewLayout, viewPlaceText, viewSections } from './sidebar-order';
+export { type EntryPlace, entryPlacement } from './placement';
+export { addedToText, type Destination, destinationsOf, destinationText } from './destinations';
+export { type GroupBy, groupFieldOf, groupingOf } from './grouping';

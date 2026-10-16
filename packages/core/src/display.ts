@@ -71,7 +71,7 @@ const textOrder = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
  * `context`: matches appear under their ancestors; ancestors that don't match are dimmed and not
  * counted. `flat`: only matches, in the same tree order, each with a breadcrumb.
  */
-export function layoutOutline(
+function layoutOutline(
   matches: readonly OutlineRow[],
   rowsById: ReadonlyMap<string, OutlineRow>,
   mode: 'context' | 'flat',

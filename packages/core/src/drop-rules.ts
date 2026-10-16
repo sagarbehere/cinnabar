@@ -69,7 +69,7 @@ const isEmpty = (v: unknown) => v === null || v === undefined || v === '' || (Ar
 const rowMatches = (schema: Schema, view: RuledView, row: TaskRow) => !hasRawSql(view.filter) && evaluateFilter(view.filter, row, schema.invert);
 
 /** The view's explicit rules as changes to `row`; [DROP-02] relative values resolve now, locally. */
-export function explicitChanges(schema: Schema, view: RuledView, row: TaskRow): Change[] {
+function explicitChanges(schema: Schema, view: RuledView, row: TaskRow): Change[] {
   const ctx = schema.invert;
   const explicit: Change[] = [];
   for (const rule of view.drop_rules) {

@@ -1,7 +1,7 @@
 // [UI-60] Help → Filter syntax: a read-only page. Every code in it is checked by a test
 // (filter-help.test.ts), so the page can't show a filter that doesn't work.
 
-export interface HelpRow {
+interface HelpRow {
   /** What you type; several are shown side by side. */
   codes: string[];
   meaning: string;
