@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FULL_RUN_ONLY, JSCPD_IGNORE } from './collect';
+import { E2E_ONLY_RULE, FULL_RUN_ONLY, JSCPD_IGNORE, rulesLeftOut } from './collect';
 import { increases, keepRules, overBy, ratchet, summary, total, type Counts } from './baseline';
 import { scanFile, signaturesFor, suppressions } from './scan';
 import { COMMAND_AREAS, SIGNATURES, type Signature } from './signatures';
@@ -41,6 +41,17 @@ describe('the ratchet (ADR 046)', () => {
 
   it('the duplication check covers tests, unit tests included (ADR 046, ADR 123 decision 2, R-100)', () => {
     expect(JSCPD_IGNORE.filter((glob) => /test|spec|tests\//.test(glob))).toEqual([]);
+  });
+
+  it('a change to docs/spec alone counts only the e2e-only rule: the others keep the baseline, a lower count ratchets, a higher one fails (R-101)', () => {
+    const base: Counts = { ...baseline, [E2E_ONLY_RULE]: { 'docs/spec/ui.md': 3 } };
+    const left = rulesLeftOut(base, { fast: false, specOnly: true });
+    expect(left.sort()).toEqual(Object.keys(baseline).sort());
+    const lower = keepRules({ [E2E_ONLY_RULE]: { 'docs/spec/ui.md': 2 } }, base, left);
+    expect(ratchet(base, lower)).toEqual({ ...baseline, [E2E_ONLY_RULE]: { 'docs/spec/ui.md': 2 } });
+    expect(increases(base, keepRules({ [E2E_ONLY_RULE]: { 'docs/spec/ui.md': 4 } }, base, left))).toEqual([{ rule: E2E_ONLY_RULE, file: 'docs/spec/ui.md', baseline: 3, current: 4 }]);
+    expect(rulesLeftOut(base, { fast: true, specOnly: false })).toEqual(FULL_RUN_ONLY);
+    expect(rulesLeftOut(base, { fast: false, specOnly: false })).toEqual([]);
   });
 
   it('keeps its three units apart: violations, how far over the size limits, duplicated lines', () => {

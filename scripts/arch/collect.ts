@@ -129,6 +129,15 @@ function e2eOnly(repo: string, counts: Counts): void {
   for (const id of e2eOnlyIds(specTree(repo))) add(counts, E2E_ONLY_RULE, id.file);
 }
 
+/**
+ * The rules a run left out, which keep the baseline's counts (`keepRules`): verify:fast's pass leaves
+ * the type-aware ones to the full run (ADR 122); a change to docs/spec alone counts only its own (R-101).
+ */
+export function rulesLeftOut(baseline: Counts, run: { fast: boolean; specOnly: boolean }): string[] {
+  if (run.specOnly) return Object.keys(baseline).filter((rule) => rule !== E2E_ONLY_RULE);
+  return run.fast ? FULL_RUN_ONLY : [];
+}
+
 /** [R-101] Only the spec-file count, for a change to docs/spec alone (`npm run arch:spec`). */
 export function collectSpecOnly(repo: string): Collected {
   const counts: Counts = {};

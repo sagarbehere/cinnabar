@@ -16,7 +16,7 @@ import { git } from '../lib/git';
 import { waitForFullRun } from '../test-impact/tier-lock';
 import { maxCounts, raiseProblems, unjustifiedRaises, type Raise } from './allowance';
 import { describe, increases, keepRules, ratchet, sorted, type Counts } from './baseline';
-import { collect, collectSpecOnly, E2E_ONLY_RULE, FULL_RUN_ONLY, leftSinceHead, type Collected } from './collect';
+import { collect, collectSpecOnly, FULL_RUN_ONLY, leftSinceHead, rulesLeftOut, type Collected } from './collect';
 import { describeLeft } from './e2e-only';
 import { SIGNATURES } from './signatures';
 
@@ -87,8 +87,7 @@ function raise(baseline: Counts, counts: Counts): number {
 function check(baseline: Counts, all: Collected): number {
   const fast = process.env.ARCH_FAST === '1';
   if (fast) console.log(`arch:check: verify:fast's pass: ${FULL_RUN_ONLY.join(', ')} left to the full run (ADR 122).`);
-  // R-101: a change to docs/spec alone counts only its rule; every other rule keeps the baseline's counts.
-  const left = specOnly ? Object.keys(baseline).filter((rule) => rule !== E2E_ONLY_RULE) : fast ? FULL_RUN_ONLY : [];
+  const left = rulesLeftOut(baseline, { fast, specOnly });
   const collected = left.length ? { ...all, counts: keepRules(all.counts, baseline, left) } : all;
   const up = increases(baseline, collected.counts);
   for (const i of up) console.error(`arch:check: ${i.rule} in ${i.file}: ${i.current} (baseline ${i.baseline}); ${explain(i.rule)}`);
@@ -115,6 +114,10 @@ function check(baseline: Counts, all: Collected): number {
 const specOnly = process.argv.includes('--spec-only');
 
 function main(): number {
+  if (specOnly && (process.argv.includes('--init') || arg('--raise'))) {
+    console.error('arch:check: --spec-only counts one rule; --init and --raise need every rule (review F2 of 4872cd0).');
+    return 1;
+  }
   const collected = specOnly ? collectSpecOnly(repo) : collect(repo);
   const path = join(repo, BASELINE);
   if (process.argv.includes('--init')) {
