@@ -499,7 +499,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★. With the seven f
 - **Tests:** per Q64, a `docs:check` step for back-links and backticked paths.
 
 #### R-90 Script entry points re-decide what their modules decided, or keep untested rules inline
-- **Status:** open
+- **Status:** done, 2026-10-16: `choose()` drops targets whose spec file is gone, so an all-deleted choice is `none`, never an empty Playwright list that runs everything (`verify-fast.ts` runs `choice.files` and `choice.tests` as given); `fastSteps` trusts `choose()`'s `visual` for docs; the fast budget went with ADR 122 (`fastTrends` from the records); `mapAge` in `gather.ts` for the chooser and the report; `exceptionsByRule` and `RULE_MAY_BE_WRONG` in `scripts/arch/scan.ts` for `arch:check` and the report; `fullRunPlanFor` in `analysis.ts` (its look-back of 20 named); `slowerThanBaseline` in `scripts/lib/stats.ts` for `bench`. Tests in `choose.test.ts`, `analysis.test.ts`, `arch.test.ts`, `stats.test.ts`. Left inline in `test-report.ts`: only formatting of what those functions return.
 - **Severity:** minor.
 - **Evidence:**
   - `scripts/verify-fast.ts:58-59` removes tests whose file is chosen, which `choose()` already did (`scripts/test-impact/choose.ts:323`), and filters out deleted targets; when all are filtered, Playwright runs the whole suite while the log records a `some` choice (`verify-fast.ts:84-85`). A failure there being reported as an ESCAPE (`analysis.ts:41-46`) is a **suspicion**.

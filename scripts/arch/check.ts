@@ -18,6 +18,7 @@ import { maxCounts, raiseProblems, unjustifiedRaises, type Raise } from './allow
 import { describe, increases, keepRules, ratchet, sorted, type Counts } from './baseline';
 import { collect, collectSpecOnly, FULL_RUN_ONLY, leftSinceHead, rulesLeftOut, type Collected } from './collect';
 import { describeLeft } from './e2e-only';
+import { exceptionsByRule } from './scan';
 import { SIGNATURES } from './signatures';
 
 const repo = join(import.meta.dirname, '../..');
@@ -62,10 +63,8 @@ function explain(rule: string): string {
 
 /** Reasoned exceptions by rule; three or more for one rule means the rule may be wrong (ADR 046, decision 8). */
 function reportExceptions(exceptions: Collected['exceptions']): void {
-  const byRule = new Map<string, number>();
-  for (const e of exceptions) byRule.set(e.rule, (byRule.get(e.rule) ?? 0) + 1);
-  for (const [rule, n] of [...byRule].sort()) {
-    console.log(`arch:check: ${n} reasoned exception(s) to ${rule}${n >= 3 ? ': three or more, so consider proposing a change to the rule (ADR 046, decision 8)' : ''}`);
+  for (const e of exceptionsByRule(exceptions)) {
+    console.log(`arch:check: ${e.count} reasoned exception(s) to ${e.rule}${e.mayBeWrong ? ': three or more, so consider proposing a change to the rule (ADR 046, decision 8)' : ''}`);
   }
 }
 

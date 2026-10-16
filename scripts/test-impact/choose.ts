@@ -297,6 +297,13 @@ function wholeChoice(input: ChooseInput, visual: boolean): Choice | null {
   return null;
 }
 
+/** [R-90] A spec file deleted since the map is no target: an empty target list would run the whole suite. */
+function dropGone(p: Picked, specs: Readonly<Record<string, string>>): void {
+  const fileOf = new Map(p.map.tests.map((t) => [t.id, t.file]));
+  for (const f of [...p.files]) if (!(f in specs)) p.files.delete(f);
+  for (const id of [...p.tests]) if (!((fileOf.get(id) ?? id) in specs)) p.tests.delete(id);
+}
+
 export function choose(input: ChooseInput): Choice {
   const { changes } = input;
   const visual = changes.some((c) => paths(c).some(storiesCanSee));
@@ -326,6 +333,7 @@ export function choose(input: ChooseInput): Choice {
   }
   byRemovedText(p, input);
 
+  dropGone(p, input.testSources);
   // Every map test that runs, once: in a whole file, or chosen by itself (a test can be both).
   const chosen = map.tests.filter((t) => p.files.has(t.file) || p.tests.has(t.id)).length;
   for (const t of map.tests) if (p.files.has(t.file)) p.tests.delete(t.id);
@@ -357,5 +365,5 @@ export const docsSteps = (choice: Pick<Choice, 'unitTests'>): string[] =>
  */
 export function fastSteps(choice: Pick<Choice, 'mode' | 'visual'>): FastSteps {
   if (choice.mode === 'all') return { e2e: false, visual: false, deferred: 'the whole suite was chosen: its end-to-end tests and snapshots run in the full run (ADR 121)' };
-  return { e2e: choice.mode === 'some', visual: choice.visual && choice.mode !== 'docs' };
+  return { e2e: choice.mode === 'some', visual: choice.visual }; // choose() never sets visual for docs
 }

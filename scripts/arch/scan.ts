@@ -66,3 +66,13 @@ export function suppressions(file: string, text: string): Hit[] {
   });
   return out;
 }
+
+/** [ADR 046, decision 8] This many reasoned exceptions to one rule mean the rule may be wrong: propose changing it. */
+const RULE_MAY_BE_WRONG = 3;
+
+/** Reasoned exceptions counted by rule, sorted by rule (R-90: one tally for `arch:check` and the test report). */
+export function exceptionsByRule(hits: readonly Hit[]): { rule: string; count: number; mayBeWrong: boolean }[] {
+  const byRule = new Map<string, number>();
+  for (const h of hits) byRule.set(h.rule, (byRule.get(h.rule) ?? 0) + 1);
+  return [...byRule].sort(([a], [b]) => a.localeCompare(b)).map(([rule, count]) => ({ rule, count, mayBeWrong: count >= RULE_MAY_BE_WRONG }));
+}

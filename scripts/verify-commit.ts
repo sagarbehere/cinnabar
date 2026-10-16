@@ -22,7 +22,7 @@ import { join } from 'node:path';
 import { periodicReview } from './arch/periodic';
 import { changedPaths, git } from './lib/git';
 import { REPORT_DAYS } from './lib/stats';
-import { checkEscapes, flakyTests, fullRunPlan, fullRunSteps, notStartedNote, passedFullRuns, fullRunFailures, slowerTests, withoutBrowserSteps } from './test-impact/analysis';
+import { checkEscapes, flakyTests, fullRunPlanFor, fullRunSteps, notStartedNote, passedFullRuns, fullRunFailures, slowerTests, withoutBrowserSteps } from './test-impact/analysis';
 import { BROWSER_STEPS, browserNote, browsersFor, checkBrowsers } from './test-impact/browsers';
 import { fullRunOutputs, SLOWER_FACTOR, SLOWER_MIN_MS } from './test-impact/paths';
 import { discardMap, promoteMap } from './test-impact/record';
@@ -39,17 +39,15 @@ const dir = process.env.VERIFY_DIR ?? join(homedir(), 'cinnabar-verify');
 
 // ADR 042, ADR 048 (Q23): after a commit whose full run passed, a range of only docs runs nothing,
 // and one with docs/spec in it runs the unit tests and the spec and docs checks.
-let plan: 'skip' | 'unit' | 'full' = 'full';
-for (const passed of passedFullRuns(readRuns()).slice(0, 20)) {
-  if (git(['merge-base', '--is-ancestor', passed, sha], { cwd: here, allowFail: true }) === null) continue;
-  plan = passed === sha ? 'skip' : fullRunPlan(changedPaths(passed, sha, here).map((c) => c.path));
-  if (plan === 'skip') {
-    console.log(`verify:commit: ${sha.slice(0, 7)}: nothing to run (${passed === sha ? 'already passed' : `only docs changed since ${passed.slice(0, 7)}, whose full run passed`})`);
-    process.exit(0);
-  }
-  if (plan === 'unit') console.log(`verify:commit: only docs changed since ${passed.slice(0, 7)}, docs/spec among them: the unit tests and the spec and docs checks`);
-  break; // the newest passed ancestor decides
+const { plan, since } = fullRunPlanFor(sha, passedFullRuns(readRuns()), {
+  isAncestor: (a) => git(['merge-base', '--is-ancestor', a, sha], { cwd: here, allowFail: true }) !== null,
+  pathsSince: (a) => changedPaths(a, sha, here).map((c) => c.path),
+});
+if (plan === 'skip') {
+  console.log(`verify:commit: ${sha.slice(0, 7)}: nothing to run (${since === sha ? 'already passed' : `only docs changed since ${since?.slice(0, 7)}, whose full run passed`})`);
+  process.exit(0);
 }
+if (plan === 'unit') console.log(`verify:commit: only docs changed since ${since?.slice(0, 7)}, docs/spec among them: the unit tests and the spec and docs checks`);
 
 // ADR 065: one full run at a time, and `verify:fast` waits while one runs.
 await acquireFullRunLock(sha);

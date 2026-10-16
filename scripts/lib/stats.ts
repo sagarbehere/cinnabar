@@ -11,3 +11,11 @@ export const REPORT_DAYS = 30;
 
 /** The ISO instant `days` before `now`. */
 export const daysBefore = (now: Date, days: number = REPORT_DAYS): string => new Date(now.getTime() - days * 86_400_000).toISOString();
+
+/** [ADR 051] `npm run bench` names a measure more than this share slower than its baseline. */
+const BENCH_SLOWER = 0.2;
+
+/** The measures more than `BENCH_SLOWER` slower than their baseline, with how much (R-90: out of bench.ts). */
+export function slowerThanBaseline<K extends string>(base: Readonly<Record<K, number>>, now: Readonly<Record<K, number>>, keys: readonly K[]): { key: K; change: number }[] {
+  return keys.map((key) => ({ key, change: (now[key] - base[key]) / base[key] })).filter((x) => x.change > BENCH_SLOWER);
+}

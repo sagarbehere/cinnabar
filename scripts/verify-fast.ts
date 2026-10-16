@@ -55,8 +55,7 @@ if (browserProblem) {
 if (failedSteps.length === 0 && steps.e2e) {
   const dir = mkdtempSync(join(tmpdir(), 'verify-fast-'));
   const json = join(dir, 'e2e.json');
-  const targets = [...choice.files, ...choice.tests.filter((id) => !choice.files.includes(id.replace(/:\d+$/, '')))]
-    .filter((t) => existsSync(join(repo, t.replace(/:\d+$/, ''))));
+  const targets = [...choice.files, ...choice.tests]; // choose() leaves out tests in a chosen file and deleted files (R-90)
   const ok = run(`end-to-end (Chromium): ${targets.length} targets`, 'npx', ['playwright', 'test', '--project=chromium', ...targets], { E2E_JSON: json });
   if (existsSync(json)) results = resultsFromReport(readFileSync(json, 'utf8'));
   rmSync(dir, { recursive: true, force: true });

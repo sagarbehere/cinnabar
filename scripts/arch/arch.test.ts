@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { E2E_ONLY_RULE, FULL_RUN_ONLY, JSCPD_IGNORE, rulesLeftOut } from './collect';
 import { increases, keepRules, overBy, ratchet, summary, total, type Counts } from './baseline';
-import { scanFile, signaturesFor, suppressions } from './scan';
+import { exceptionsByRule, scanFile, signaturesFor, suppressions } from './scan';
 import { COMMAND_AREAS, SIGNATURES, type Signature } from './signatures';
 
 const sig: Signature = { id: 'plural', pattern: /=== 1 \? '' : 's'/, scope: ['packages/*/src/**/*.ts'], allowed: ['packages/core/src/plural.ts'], owner: 'plural()' };
@@ -52,6 +52,13 @@ describe('the ratchet (ADR 046)', () => {
     expect(increases(base, keepRules({ [E2E_ONLY_RULE]: { 'docs/spec/ui.md': 4 } }, base, left))).toEqual([{ rule: E2E_ONLY_RULE, file: 'docs/spec/ui.md', baseline: 3, current: 4 }]);
     expect(rulesLeftOut(base, { fast: true, specOnly: false })).toEqual(FULL_RUN_ONLY);
     expect(rulesLeftOut(base, { fast: false, specOnly: false })).toEqual([]);
+  });
+
+  it('reasoned exceptions are tallied by rule, and three to one rule say it may be wrong (R-90, ADR 046 decision 8)', () => {
+    const hit = (rule: string) => ({ rule, file: 'x.ts', line: 1 });
+    expect(exceptionsByRule([hit('b'), hit('a'), hit('b'), hit('b')])).toEqual([
+      { rule: 'a', count: 1, mayBeWrong: false }, { rule: 'b', count: 3, mayBeWrong: true },
+    ]);
   });
 
   it('keeps its three units apart: violations, how far over the size limits, duplicated lines', () => {

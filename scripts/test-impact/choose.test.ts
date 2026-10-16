@@ -31,8 +31,10 @@ const VIEW_TEXT = [
 const hunk = (oldStart: number, removed: string[], added: string[], newStart = oldStart): Hunk =>
   ({ oldStart, oldCount: removed.length, newStart, newCount: added.length, removed, added });
 const change = (path: string, hunks: Hunk[], extra: Partial<FileChange> = {}): FileChange => ({ path, status: 'modified', hunks, ...extra });
+/** Every spec file the map names exists (with no text of interest), as in the tree the map was recorded on (R-90). */
+const mapFiles = Object.fromEntries(map.tests.map((t) => [t.file, '']));
 const input = (changes: FileChange[], over: Partial<ChooseInput> = {}): ChooseInput =>
-  ({ map, mapAge: 1, changes, testSources: { 'tests/e2e/a.spec.ts': "getByRole('button', { name: 'Save view' })", 'tests/e2e/b.spec.ts': 'nothing' }, nodeLoads: {}, ...over });
+  ({ map, mapAge: 1, changes, nodeLoads: {}, ...over, testSources: { ...mapFiles, 'tests/e2e/a.spec.ts': "getByRole('button', { name: 'Save view' })", 'tests/e2e/b.spec.ts': 'nothing', ...over.testSources } });
 
 const VUE = ['<script setup lang="ts">', 'const a = 1;', '</script>', '', '<template>', '  <button>Save view</button>', '  <span :title="x">Hi</span>', '</template>', '', '<style scoped>', '.a { color: red; }', '</style>'].join('\n');
 
@@ -274,12 +276,22 @@ describe('what a spec loads in Node (ADR 058)', () => {
   });
 });
 
+describe('targets that no longer exist (R-90)', () => {
+  it('a spec file deleted since the map is no target, and when none is left the choice is none, not the whole suite', () => {
+    const changed = [change('apps/app/src/store.ts', [hunk(15, ['  x();'], ['  y();'])])];
+    expect(choose(input(changed)).tests).toEqual(['tests/e2e/a.spec.ts:5']);
+    const { 'tests/e2e/a.spec.ts': _gone, ...rest } = { ...mapFiles };
+    expect(choose({ ...input(changed), testSources: rest })).toMatchObject({ mode: 'none', tests: [], files: [] });
+  });
+});
+
 describe('what verify:fast runs for a choice (ADR 121)', () => {
   it('leaves the whole suite to the full run, and runs a precise choice and its snapshots', () => {
     expect(fastSteps({ mode: 'all', visual: true })).toMatchObject({ e2e: false, visual: false, deferred: expect.stringContaining('full run') });
     expect(fastSteps({ mode: 'some', visual: true })).toEqual({ e2e: true, visual: true });
     expect(fastSteps({ mode: 'none', visual: true })).toEqual({ e2e: false, visual: true });
-    expect(fastSteps({ mode: 'docs', visual: true })).toEqual({ e2e: false, visual: false });
+    // A change of only docs never asks for snapshots: choose() decides that, so fastSteps needn't check it again (R-90).
+    expect(choose(input([change('docs/spec/ui.md', [hunk(1, ['a'], ['b'])])])).visual).toBe(false);
   });
 });
 

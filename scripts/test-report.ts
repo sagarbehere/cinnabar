@@ -8,10 +8,9 @@
  */
 import { join } from 'node:path';
 import { architectureReport } from './arch/report';
-import { git } from './lib/git';
 import { daysBefore, median, REPORT_DAYS } from './lib/stats';
 import { checkEscapes, endToEndRuns, fastTrends, SLOWER_TREND, flakyTests, notStartedNote, slowerTests, slowest } from './test-impact/analysis';
-import { readMap } from './test-impact/gather';
+import { mapAge, readMap } from './test-impact/gather';
 import { MAX_MAP_AGE, SLOWER_FACTOR, SLOWER_MIN_MS } from './test-impact/paths';
 import { readRuns, type RunRecord } from './test-impact/runlog';
 
@@ -98,8 +97,7 @@ const map = readMap();
 lines.push('');
 if (!map) lines.push('Coverage map: none yet (run npm run verify:commit)');
 else {
-  const ancestor = git(['merge-base', '--is-ancestor', map.commit, 'HEAD'], { cwd: repo, allowFail: true }) !== null;
-  const age = ancestor ? git(['rev-list', '--count', `${map.commit}..HEAD`], { cwd: repo }) : 'not an ancestor of HEAD';
+  const age = mapAge(repo, map.commit) ?? 'not an ancestor of HEAD';
   lines.push(`Coverage map: ${map.tests.length} tests, recorded ${map.recordedAt.slice(0, 16).replace('T', ' ')} on ${map.machine} at ${map.commit.slice(0, 7)}, ${age} commits old (limit ${MAX_MAP_AGE})`);
 }
 lines.push('', ...architectureReport(repo, new Date().toISOString().slice(0, 10)));

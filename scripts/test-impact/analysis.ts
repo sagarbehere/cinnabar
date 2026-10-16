@@ -189,6 +189,22 @@ export function lastPassedTree(runs: readonly RunRecord[], machine: string, base
   return passed.length ? (passed[passed.length - 1] as RunRecord).tree : null;
 }
 
+/** [ADR 042] How many of the newest passed full runs the plan looks back over for an ancestor. */
+const PASSED_LOOKBACK = 20;
+
+/**
+ * [ADR 042, ADR 048 (Q23)] What the full run of `sha` runs, decided by its newest ancestor (of the last
+ * `PASSED_LOOKBACK` passed runs): nothing when that is `sha` itself or only docs changed since; the unit
+ * tests and the docs checks when docs/spec is among them; else everything (R-90: out of verify-commit.ts).
+ */
+export function fullRunPlanFor(sha: string, passed: readonly string[], git: { isAncestor(a: string): boolean; pathsSince(a: string): string[] }): { plan: 'skip' | 'unit' | 'full'; since: string | null } {
+  for (const ancestor of passed.slice(0, PASSED_LOOKBACK)) {
+    if (!git.isAncestor(ancestor)) continue;
+    return { plan: ancestor === sha ? 'skip' : fullRunPlan(git.pathsSince(ancestor)), since: ancestor };
+  }
+  return { plan: 'full', since: null };
+}
+
 /** The commits whose full run passed, newest first. */
 export const passedFullRuns = (runs: readonly RunRecord[]): string[] =>
   [...runs].reverse().filter((r) => r.tier === 'full' && r.failedSteps.length === 0).map((r) => r.commit);

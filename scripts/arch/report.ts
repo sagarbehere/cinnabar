@@ -8,6 +8,7 @@ import { git, gitLines } from '../lib/git';
 import { daysBefore, median, REPORT_DAYS } from '../lib/stats';
 import { describe, total, type Counts } from './baseline';
 import { exceptionsOnly } from './collect';
+import { exceptionsByRule } from './scan';
 import { readReviewLog } from '../review/store';
 import { periodicReview } from './periodic';
 
@@ -36,9 +37,8 @@ export function architectureReport(repo: string, today: string): string[] {
   const past = history(repo);
   const lines = ['Architecture (ADR 046)', `  ratchet baseline: ${describe(baseline)}`];
   if (past.length > 1) lines.push(`  trend (all units together): ${past.slice(-6).map((p) => `${p.date} ${p.total}`).join(' → ')}`);
-  const byRule = new Map<string, number>();
-  for (const e of exceptionsOnly(repo)) byRule.set(e.rule, (byRule.get(e.rule) ?? 0) + 1);
-  lines.push(`  reasoned exceptions: ${byRule.size ? [...byRule].sort().map(([r, n]) => `${r} ${n}${n >= 3 ? ' (rule may be wrong)' : ''}`).join(', ') : 'none'}`);
+  const byRule = exceptionsByRule(exceptionsOnly(repo));
+  lines.push(`  reasoned exceptions: ${byRule.length ? byRule.map((e) => `${e.rule} ${e.count}${e.mayBeWrong ? ' (rule may be wrong)' : ''}`).join(', ') : 'none'}`);
   lines.push(...reviewLines(today));
   lines.push(`  periodic review: ${periodicReview(repo, today).line}`);
   return lines;

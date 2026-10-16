@@ -83,17 +83,22 @@ function sinceLastPass(repo: string, from: string, tree: string, sinceMap: FileC
   return { changes, passed: { tree: passedTree, leftOut: sinceMap.length - changes.length }, passedMissing: null };
 }
 
+/** How many commits the map's commit is behind `head`; null when it isn't an ancestor (R-90: one answer for the chooser and the report). */
+export function mapAge(repo: string, commit: string, head = 'HEAD'): number | null {
+  if (git(['merge-base', '--is-ancestor', commit, head], { cwd: repo, allowFail: true }) === null) return null;
+  return Number(git(['rev-list', '--count', `${commit}..${head}`], { cwd: repo }));
+}
+
 export function gather(repo: string): ChooseInput & { base: string; tree: string; passed: { tree: string; leftOut: number } | null; passedMissing: string | null } {
   const map = readMap();
   const head = git(['rev-parse', 'HEAD'], { cwd: repo });
   const base = map?.commit ?? head;
-  const ancestor = git(['merge-base', '--is-ancestor', base, head], { cwd: repo, allowFail: true }) !== null;
-  const mapAge = ancestor ? Number(git(['rev-list', '--count', `${base}..${head}`], { cwd: repo })) : null;
+  const age = mapAge(repo, base, head);
   const tree = workingTree(repo);
   // The diff from the map's commit to the working tree, new files included (via the tree just written).
   // (Against HEAD when the map's commit isn't an ancestor: the chooser then runs everything, but
   // still needs the changes to tell a docs-only change.)
-  const from = mapAge === null ? head : base;
+  const from = age === null ? head : base;
   const sinceMap = parseDiff(git(['diff', '-U0', '-M', '--no-color', from, tree], { cwd: repo, raw: true }));
   const { changes, passed, passedMissing } = sinceLastPass(repo, from, tree, sinceMap);
   // The old text of code files: a .vue file's blocks, and the syntax tree around a change (ADR 048).
@@ -103,7 +108,7 @@ export function gather(repo: string): ChooseInput & { base: string; tree: string
     if (c.status !== 'deleted' && /\.(ts|js)$/.test(c.path)) c.newText = readFileSync(join(repo, c.path), 'utf8');
   }
   const { testSources, nodeLoads } = testFiles(repo);
-  return { map, mapAge, changes, testSources, nodeLoads, base: from, tree, passed, passedMissing };
+  return { map, mapAge: age, changes, testSources, nodeLoads, base: from, tree, passed, passedMissing };
 }
 
 /** `@cinnabar/<pkg>[/sub]` → its file, from each workspace package's `exports` (what Node resolves). */

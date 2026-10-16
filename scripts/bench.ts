@@ -6,6 +6,7 @@
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { measure, type PerfResult } from '../tests/perf/measure';
+import { slowerThanBaseline } from './lib/stats';
 
 const BASELINE = 'tests/perf/baseline.json';
 const KEYS = ['openView', 'filterRequery', 'loadSchema'] as const;
@@ -19,8 +20,7 @@ if (process.argv.includes('--update') || !existsSync(BASELINE)) {
   console.log(`bench: wrote ${BASELINE}`);
 } else {
   const base = JSON.parse(readFileSync(BASELINE, 'utf8')) as Pick<PerfResult, (typeof KEYS)[number]>;
-  for (const k of KEYS) {
-    const change = (result[k] - base[k]) / base[k];
-    if (change > 0.2) console.warn(`warning: ${k} is ${(change * 100).toFixed(0)}% slower than the baseline (${base[k]} ms → ${result[k].toFixed(1)} ms)`);
+  for (const { key: k, change } of slowerThanBaseline(base, result, KEYS)) {
+    console.warn(`warning: ${k} is ${(change * 100).toFixed(0)}% slower than the baseline (${base[k]} ms → ${result[k].toFixed(1)} ms)`);
   }
 }

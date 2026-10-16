@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { checkEscapes, fastTrends, lastPassedTree, endToEndRuns, flakyTests, fullRunPlan, fullRunSteps, notStartedNote, passedFullRuns, passedOn, fullRunFailures, slowerTests, stepName, withoutBrowserSteps } from './analysis';
+import { checkEscapes, fastTrends, fullRunPlanFor, lastPassedTree, endToEndRuns, flakyTests, fullRunPlan, fullRunSteps, notStartedNote, passedFullRuns, passedOn, fullRunFailures, slowerTests, stepName, withoutBrowserSteps } from './analysis';
 import type { RunRecord, TestResult } from './runlog';
 
 const res = (id: string, status: TestResult['status'], project = 'chromium'): TestResult => ({ id, title: id, project, status, duration: 1000 });
@@ -171,5 +171,21 @@ describe('the last pass verify:fast can build on (ADR 122)', () => {
     ];
     expect(lastPassedTree(runs, 'mac', 'm2')).toBe('mine');
     expect(lastPassedTree(runs, 'mac', 'm3')).toBeNull(); // a new map: nothing to build on
+  });
+});
+
+describe('what a full run runs (ADR 042, ADR 048, R-90)', () => {
+  const paths: Record<string, string[]> = { p1: ['docs/progress.md'], p2: ['docs/spec/ui.md'], p3: ['packages/core/src/tasks.ts'] };
+  const git = (ancestors: string[]) => ({ isAncestor: (a: string) => ancestors.includes(a), pathsSince: (a: string) => paths[a] ?? [] });
+  it('the newest passed ancestor decides: itself, only docs, docs/spec, or code since it', () => {
+    expect(fullRunPlanFor('s', ['s'], git(['s']))).toEqual({ plan: 'skip', since: 's' });
+    expect(fullRunPlanFor('s', ['x', 'p1'], git(['p1']))).toEqual({ plan: 'skip', since: 'p1' }); // x isn't an ancestor
+    expect(fullRunPlanFor('s', ['p2'], git(['p2']))).toEqual({ plan: 'unit', since: 'p2' });
+    expect(fullRunPlanFor('s', ['p3', 'p1'], git(['p3', 'p1']))).toEqual({ plan: 'full', since: 'p3' });
+    expect(fullRunPlanFor('s', [], git([]))).toEqual({ plan: 'full', since: null });
+  });
+  it('looks back over the newest 20 passed runs only', () => {
+    const passed = [...Array.from({ length: 20 }, (_, i) => `n${i}`), 'p1'];
+    expect(fullRunPlanFor('s', passed, git(['p1']))).toEqual({ plan: 'full', since: null });
   });
 });
