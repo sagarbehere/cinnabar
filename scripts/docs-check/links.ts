@@ -6,18 +6,23 @@
 export interface AdrDoc {
   number: string;
   status: string;
-  /** From its `- Amends:` and `- Supersedes:` lines. */
-  changes: string[];
+  /** The ADRs its `- Amends:` lines name; a line that starts with "none" amends nothing ("none (extends ADR 046)", review F2 of `b17f0d9`). */
+  amends: string[];
+  /** The ADRs its `- Supersedes:` lines name: their back-link says "superseded". */
+  supersedes: string[];
   text: string;
 }
 
-const HEADER = /^- (Amends|Supersedes): (.*)$/gm;
+/** The ADR numbers a header line of this kind names, but its own; none for a line that starts with "none". */
+function headerAdrs(text: string, kind: 'Amends' | 'Supersedes', own: string): string[] {
+  const lines = [...text.matchAll(new RegExp(`^- ${kind}: (.*)$`, 'gm'))].map((m) => m[1] as string).filter((l) => !/^none\b/i.test(l));
+  return [...new Set(lines.flatMap((l) => [...l.matchAll(/\bADR (\d{3})\b/g)].map((n) => n[1] as string)))].filter((n) => n !== own);
+}
 
 /** An ADR's file read for docs:check (`number` from its file name, `NNN-…`). */
 export function readAdr(number: string, text: string): AdrDoc {
   const status = /^- Status: (.*)$/m.exec(text)?.[1] ?? '';
-  const changes = [...text.matchAll(HEADER)].flatMap((m) => [...(m[2] ?? '').matchAll(/\bADR (\d{3})\b/g)].map((n) => n[1] as string));
-  return { number, status, changes: [...new Set(changes)].filter((n) => n !== number), text };
+  return { number, status, amends: headerAdrs(text, 'Amends', number), supersedes: headerAdrs(text, 'Supersedes', number), text };
 }
 
 /** The Status column of the index's row for each ADR (docs/adr/README.md), by number. */
@@ -35,14 +40,17 @@ export function backLinkProblems(adrs: readonly AdrDoc[], index: ReadonlyMap<str
   const byNumber = new Map(adrs.map((a) => [a.number, a]));
   const problems: string[] = [];
   for (const a of adrs) {
-    for (const n of a.changes) {
+    for (const [n, superseding] of [...a.amends.map((x) => [x, false] as const), ...a.supersedes.map((x) => [x, true] as const)]) {
       const changed = byNumber.get(n);
       if (!changed) {
         problems.push(`ADR ${a.number} names ADR ${n} in its header, which doesn't exist`);
         continue;
       }
-      if (!names(changed.status, a.number)) problems.push(`ADR ${n}'s Status line doesn't name ADR ${a.number}, which changes it`);
-      if (!names(index.get(n) ?? '', a.number)) problems.push(`the index's row for ADR ${n} doesn't name ADR ${a.number}, which changes it`);
+      const how = superseding ? 'supersedes' : 'changes';
+      // A superseded ADR says so (review F3 of `b17f0d9`); an amendment may be worded as the writer likes.
+      const linked = (text: string) => names(text, a.number) && (!superseding || /supersed/i.test(text));
+      if (!linked(changed.status)) problems.push(`ADR ${n}'s Status line doesn't name ADR ${a.number}, which ${how} it`);
+      if (!linked(index.get(n) ?? '')) problems.push(`the index's row for ADR ${n} doesn't name ADR ${a.number}, which ${how} it`);
     }
   }
   return problems;
@@ -65,8 +73,10 @@ export function repoPaths(text: string): string[] {
 /** The text docs:check holds to the repo's paths: the owner map's §1, and each accepted ADR's "Where this lives". */
 export function checkedText(architecture: string, adrs: readonly AdrDoc[]): { source: string; text: string }[] {
   const owners = /## 1\. Who owns what([\s\S]*?)\n## 2\./.exec(architecture)?.[1] ?? '';
+  // Accepted, however it is written ("**accepted (by owner …)**", "the guard is accepted"), and not superseded (review F1 of `b17f0d9`).
+  const live = (status: string) => /\baccepted\b/i.test(status) && !/superseded by/i.test(status);
   const where = adrs
-    .filter((a) => /^accepted/.test(a.status) && !/superseded/i.test(a.status))
+    .filter((a) => live(a.status))
     .map((a) => ({ source: `ADR ${a.number}`, text: /## Where this lives\n([\s\S]*?)(?=\n## |$)/.exec(a.text)?.[1] ?? '' }));
   return [{ source: 'docs/architecture.md §1', text: owners }, ...where];
 }

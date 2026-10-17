@@ -38,6 +38,20 @@ describe('docs:check: ADR back-links (Q64, ADR 133)', () => {
     expect(backLinkProblems(adrs, index)).toEqual(["ADR 046's Status line doesn't name ADR 133, which changes it"]);
   });
 
+  it('an Amends line that starts with "none" amends nothing, even naming an ADR it extends (review F2 of b17f0d9)', () => {
+    const adrs = [adr('046', 'accepted'), adr('133', 'accepted', '- Amends: none (extends ADR 046\'s guard rails)')];
+    expect(adrs[1]?.amends).toEqual([]);
+    expect(backLinkProblems(adrs, index)).toEqual([]);
+  });
+
+  it('a superseded ADR’s back-link says so; a number alone isn’t enough (review F3 of b17f0d9)', () => {
+    const index2 = indexStatuses('| [084](084-b.md) | Synced values | superseded by 133 |\n| [133](133-c.md) | x | accepted |');
+    const said = [adr('084', 'superseded by ADR 133'), adr('133', 'accepted', '- Supersedes: ADR 084')];
+    expect(backLinkProblems(said, index2)).toEqual([]);
+    const unsaid = [adr('084', 'accepted; see ADR 133'), adr('133', 'accepted', '- Supersedes: ADR 084')];
+    expect(backLinkProblems(unsaid, index2)).toEqual(["ADR 084's Status line doesn't name ADR 133, which supersedes it"]);
+  });
+
   it('names an ADR the index has no row for', () => {
     expect(indexProblems([adr('046', 'accepted'), adr('132', 'accepted')], index)).toEqual(['the index (docs/adr/README.md) has no row for ADR 132']);
   });
@@ -61,5 +75,8 @@ describe('docs:check: the paths the docs name (Q64, ADR 133)', () => {
       "ADR 100 names `packages/missing.ts`, which doesn't exist",
     ]);
     expect(pathProblems(checkedText(architecture, adrs), () => true)).toEqual([]);
+    // However its acceptance is written: in bold, or after a few words (review F1 of b17f0d9).
+    const written = [adr('104', '**accepted (by owner, 2026-10-17)**', '', '`packages/bold.ts`'), adr('105', 'the guard is **accepted (by owner)**; the rest proposed', '', '`packages/later.ts`')];
+    expect(pathProblems(checkedText('', written), () => false)).toEqual(["ADR 104 names `packages/bold.ts`, which doesn't exist", "ADR 105 names `packages/later.ts`, which doesn't exist"]);
   });
 });

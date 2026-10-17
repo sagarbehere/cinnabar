@@ -43,11 +43,11 @@
 | [039](039-quick-entry.md) | Quick entry: tags, dates and properties typed or dictated with the title | accepted; amended by 040 |
 | [040](040-edit-in-the-row.md) | Editing a task in its row: a second click, with quick entry and its fields as tints | accepted; amended by 072 |
 | [041](041-help-creating-tasks.md) | A "Creating tasks" Help page: quick entry, the values each type accepts, editing in the row | accepted |
-| [042](042-test-tiers-and-impact-analysis.md) | Tests in two tiers: affected tests before a commit, everything after; tests chosen by recorded coverage | accepted; amended by 045, 048, 051, 054, 058, 062, 065, 067, 070, 121, 122; amended by 092 |
+| [042](042-test-tiers-and-impact-analysis.md) | Tests in two tiers: affected tests before a commit, everything after; tests chosen by recorded coverage | accepted; amended by 045, 048, 051, 054, 058, 062, 065, 067, 070, 121, 122 |
 | [043](043-export-encryption-and-format.md) | Exports: optional encryption with age, a documented format, and a save dialog | proposed; implementation deferred |
 | [044](044-completing-asks-about-subtasks-and-finished-branch-views.md) | Completing a parent asks about its subtasks; a view of a finished branch says so | accepted; amended by 077, amended by 131 |
 | [045](045-no-total-time-budget-for-the-full-run.md) | No total time budget for the full run; tests that get slower are reported instead | accepted; amended by 066, 122 |
-| [046](046-architecture-rules-guard-rails-and-review.md) | Architecture rules, mechanical guard rails with a ratchet, and a review of every commit | accepted; decision 4 amended by 047, decision 5 by 065, 122, 123; amended by 133; amended by 118; amended by 115; amended by 114 |
+| [046](046-architecture-rules-guard-rails-and-review.md) | Architecture rules, mechanical guard rails with a ratchet, and a review of every commit | accepted; decision 4 amended by 047, decision 5 by 065, 122, 123; amended by 133 |
 | [047](047-review-each-unit-of-work-before-push.md) | Review each unit of work before it is pushed, not each commit | accepted; amended by 070, 121, 123 |
 | [048](048-what-the-test-tiers-run.md) | What the test tiers run: the chooser's holes, docs-only runs, and retries | accepted; amended by 058, 067; amended by 103 |
 | [049](049-sync-test-harness-and-adapter-contract.md) | Testing on Evolu: an adapter contract, two-replica sync tests, and tests that read through core | accepted; amended by 096, 120, 123 |
@@ -86,7 +86,7 @@
 | [082](082-lifecycle-columns-move-together.md) | A task's lifecycle columns move together; one precedence for readers (R-48) | accepted; amended by 087 |
 | [083](083-built-ins-seeded-when-an-account-is-created.md) | Built-in views are seeded when an account is created; only listed ones retire (R-45) | accepted |
 | [084](084-synced-values-two-devices-edit.md) | Synced values two devices edit: changed columns only; adding an option adds to what is shown; rows per value (R-50) | accepted; amended by 087, 090, 126 |
-| [085](085-checks-started-by-hand-wait-for-the-full-run.md) | Checks started by hand wait for the full run; a test name's straight apostrophe is named before the type checker | accepted; amended by 114 |
+| [085](085-checks-started-by-hand-wait-for-the-full-run.md) | Checks started by hand wait for the full run; a test name's straight apostrophe is named before the type checker | accepted |
 | [086](086-a-cycle-repairs-to-the-top-level.md) | A parent cycle is repaired by moving the lowest-id task to the top level, with a toast (R-47) | accepted; amended by 087 |
 | [087](087-invariants-under-sync.md) | Invariants under sync: deterministic repairs, signed `repair` (R-51, R-54, N2) | accepted; amended by 090; amended by 088 |
 | [088](088-values-of-an-old-type-and-checked-imports.md) | Values of an old type after a type change, and imports through core's checks (R-51, ADR 087 decision 7) | accepted |
@@ -110,14 +110,14 @@
 | [106](106-settings-panels-alike.md) | The Settings panels are spaced alike (R-26) | accepted |
 | [107](107-the-entry-rows-completion-list.md) | The entry row's completion list keeps its own keys (R-26) | accepted |
 | [108](108-the-p-key.md) | The `P` key sets one property, chosen by id (R-31, Q18) | accepted |
-| [109](109-tailwind-out-its-reset-kept.md) | Tailwind out, its reset kept as our own (R-32, Q19, Q20) | accepted; amended by 111 |
+| [109](109-tailwind-out-its-reset-kept.md) | Tailwind out, its reset kept as our own (R-32, Q19, Q20) | accepted |
 | [110](110-visual-update-compares-changed-stories-strictly.md) | `npm run visual -- --update` compares a changed component's stories strictly | accepted |
 | [111](111-type-scale-radii-shadows.md) | One type scale, a few radii, named shadows (R-32's rest) | accepted; amended by 132 |
 | [112](112-app-state-in-modules.md) | The app's state in modules, each tested in Vitest (R-30) | accepted; amended by ADR 113 (unit 4's status typing) |
 | [113](113-one-reading-of-status.md) | One reading of a task's status, typed, with a repair (R-07's last part) | accepted |
-| [114](114-no-test-tools-beside-a-full-run.md) | The agent's hook refuses test tools while a full run goes | accepted; amended by 118 |
+| [114](114-no-test-tools-beside-a-full-run.md) | The agent's hook refuses test tools while a full run goes | accepted |
 | [115](115-ratchet-names-spec-ids.md) | The ratchet names the spec IDs it takes off the e2e-only list | accepted |
-| [116](116-dead-code-and-drift.md) | R-33: dead code, doc drift, every component drawn in a story, ui's exports held by knip | accepted; amended by 117 |
+| [116](116-dead-code-and-drift.md) | R-33: dead code, doc drift, every component drawn in a story, ui's exports held by knip | accepted |
 | [117](117-knip-holds-every-package-barrel.md) | knip holds core's, filter's and storage's exports, as it holds ui's | accepted |
 | [118](118-guard-refuses-ere-word-boundary.md) | The agent's guard refuses a word boundary in an extended-regex grep | accepted |
 | [119](119-filter-text-has-one-writer.md) | Filter text has one writer: the Builder edits values through filter | accepted |

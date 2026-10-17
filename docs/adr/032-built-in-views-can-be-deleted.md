@@ -2,7 +2,8 @@
 
 - Status: accepted (by owner, 2026-09-29); amended by ADR 083 (seeded only when an account is created; only listed ones retire)
 - Date: 2026-09-29
-- Supersedes: [VIEW-02] "built-in views can be edited but not deleted". Amends ADR 031 (its migration goes).
+- Supersedes: [VIEW-02] "built-in views can be edited but not deleted".
+- Amends: ADR 031 (its migration goes).
 
 ## Context
 

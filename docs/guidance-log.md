@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-17: R-89, a new checker read the corpus in one form, and its first pass was applied by script
+
+- **Issue:** ADR 133's link checker (review F1 and F2 of `b17f0d9`) recognised an accepted ADR only when its Status line began with the word (42 begin with `**accepted`, so their paths went unchecked, its own included), and read `Amends: none (extends ADR 046 …)` as an amendment. I then applied its first pass by a script, adding eight back-links that the ADRs' own headers deny.
+  - **Class:** a parser of hand-written documents built from the form I expected rather than the forms in use, then trusted to rewrite those documents (the 2026-10-16 review's class (1), the search bounded by one form).
+  - **Guidance change:** the rules read acceptance however it is written, skip an `Amends:` line that starts with "none", and want "superseded" for a `Supersedes:` link; tests for each written form. The habit: before a checker's first pass changes anything, list the distinct forms of what it parses in the corpus (`grep -o` the header lines, sorted, counted) and give each a test.
+- **Commit:** this unit's fix.
+
 ## 2026-10-17: R-121, verify:fast refused a reasoned exception to a rule it doesn't run
 
 - **Issue:** R-121 left two `void run(...)` in storage's Node setup as reasoned `eslint-disable` exceptions (Evolu's documented pattern). verify:fast's pass leaves the type-aware `no-floating-promises` out (ADR 122), so ESLint reported each directive as unused, and the collector read that as a file it couldn't parse. No exception to that rule existed before, so the gap never showed.

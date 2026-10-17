@@ -1,6 +1,6 @@
 # 085. Checks started by hand wait for the full run; a test name's straight apostrophe is named before the type checker
 
-- Status: accepted (by owner, 2026-10-12, in conversation: the full run's lock also holds back `npm test`, `npm run typecheck` and `npm run arch:check` started by hand, which wait, saying so; a check for a straight `'` inside a single-quoted test name, flagged before the type checker's less readable error, as a signature that `typecheck` also runs first); amended by the owner's answer to Q61 (2026-10-16, in conversation, `docs/reviews/2026-10-16-decisions.md`): every npm script that starts a test or check tool waits; amended by ADR 114
+- Status: accepted (by owner, 2026-10-12, in conversation: the full run's lock also holds back `npm test`, `npm run typecheck` and `npm run arch:check` started by hand, which wait, saying so; a check for a straight `'` inside a single-quoted test name, flagged before the type checker's less readable error, as a signature that `typecheck` also runs first); amended by the owner's answer to Q61 (2026-10-16, in conversation, `docs/reviews/2026-10-16-decisions.md`): every npm script that starts a test or check tool waits
 - Date: 2026-10-12
 - Amends: ADR 065 (what waits for the full run's lock)
 
