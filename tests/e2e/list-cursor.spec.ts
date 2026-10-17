@@ -6,11 +6,10 @@ import { pinAsView } from './support/entry';
 import { mod } from './support/keys';
 import { row } from './support/rows';
 import { selectedSettingsView } from './support/settings';
+import { settings, sidebar, toast, trash } from './support/landmarks';
 
-const settings = (page: Page) => page.getByRole('region', { name: 'Settings' });
 const list = (page: Page, name: string) => settings(page).getByRole('navigation', { name });
 const current = (page: Page, name: string) => list(page, name).locator('[aria-current="true"]');
-const toast = (page: Page) => page.getByRole('status');
 
 async function openSection(page: Page, section: 'Properties' | 'Views' | 'Tags') {
   await page.keyboard.press(`${mod}+,`);
@@ -63,7 +62,7 @@ test.describe('the list cursor', () => {
   test('[UI-58] [UI-74] after deleting a view, the next one is selected, in the panel and in the app’s state alike', async ({ app: page }) => {
     for (const title of ['Send invoice', 'Pay property tax']) {
       await pinAsView(page, title, 'Admin');
-      await page.getByRole('complementary', { name: 'Views' }).getByRole('button', { name: /^Today/ }).click();
+      await sidebar(page).getByRole('button', { name: /^Today/ }).click();
     }
     await openSection(page, 'Views');
     const panel = settings(page).getByRole('region', { name: 'View', exact: true });
@@ -81,9 +80,9 @@ test.describe('the list cursor', () => {
       await page.keyboard.press('Backspace');
       await expect(row(page, title)).toHaveCount(0);
     }
-    await page.getByRole('complementary', { name: 'Views' }).getByRole('button', { name: /^Trash/ }).click();
-    const trash = page.getByRole('region', { name: 'Trash' });
-    const rowsOf = trash.getByRole('option');
+    await sidebar(page).getByRole('button', { name: /^Trash/ }).click();
+    const screen = trash(page);
+    const rowsOf = screen.getByRole('option');
     await expect(rowsOf).toHaveCount(3);
     await page.keyboard.press('ArrowUp'); // from nothing, ↑ selects the last row
     const last = (await rowsOf.last().locator('.task-title').innerText()).trim();

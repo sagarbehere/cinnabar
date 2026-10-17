@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-17: R-106, a scripted rewrite of 44 specs replaced a choice made on purpose
+
+- **Issue:** moving the specs' landmark locators into `tests/e2e/support/landmarks.ts` by a script, three things went wrong, all caught before the commit: `sidebar-menu.spec.ts` found the title by its tag on purpose (an open menu hides the page from assistive tech, its comment said), and the role lookup failed there (the Chromium run); renaming locals that would have shadowed a helper changed the word inside a string ("Pin to sidebar" → "Pin to views") and a comment's command id; and a local `help` (Filter syntax's pane) captured a call meant for the Help screen.
+  - **Class:** a pattern rewrite that treats every match as the same concept, when one was a reasoned exception (a comment beside it said so), and an identifier rename by word that reaches strings and comments.
+  - **Guidance change:** the tag lookup is a named helper with its reason (`screenTitleUnderMenu`). The habits: before a scripted rewrite, list the matches that carry a comment and read them; rename identifiers with the type checker's help or by code tokens, never by a word regex over lines; after it, grep the diff's added lines for the new names inside quotes and comments; and run the rewritten specs, not only the type checker.
+- **Commit:** this unit's commit.
+
 ## 2026-10-17: R-66, an edit's check refused a colour it only carried (R-94's class again)
 
 - **Issue:** R-66 made core refuse an option colour this version can't draw. Review F1 of `ce5d17a` found that an options edit sends the whole list, each option with its stored colour, so relabelling a property that held another client's colour would be refused for a colour nobody changed. R-94's entry had the habit ("pass a check only the parts written"); I applied it to the property's parts, not to the items inside a list part.

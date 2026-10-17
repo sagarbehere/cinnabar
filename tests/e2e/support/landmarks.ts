@@ -1,0 +1,36 @@
+// The app's landmarks as a person finds them, by role and name (R-106): the specs ask these, never a
+// role written out again or a CSS class (signature `e2e-landmark`).
+import type { Locator, Page } from '@playwright/test';
+
+/** Where to look: the page, or a part of it (a screen's title inside Help). */
+type Scope = Page | Locator;
+
+/** [UI-01] The sidebar: the views, the Trash and Help. */
+export const sidebar = (page: Scope) => page.getByRole('complementary', { name: 'Views' });
+
+/** [UI-72] The toast. */
+export const toast = (page: Scope) => page.getByRole('status');
+
+/** The open screen's title: the view's name, Settings, Help, the Trash. */
+export const screenTitle = (page: Scope) => page.getByRole('heading', { level: 1 });
+
+/**
+ * The open screen's title found by its tag: while a menu is open the rest of the page is hidden from
+ * assistive tech, so `screenTitle` can't find it (the sidebar's right-click menu, [UI-57]).
+ */
+export const screenTitleUnderMenu = (page: Scope) => page.locator('h1');
+
+/** [UI-04] The line under the view's title: its date and how many tasks it shows. */
+export const viewSubtitle = (page: Scope) => page.locator('header.header .subtitle');
+
+/** Settings, in the list's place ([CMD-51]). */
+export const settings = (page: Scope) => page.getByRole('region', { name: 'Settings' });
+
+/** Help, in the list's place ([UI-60]). */
+export const help = (page: Scope) => page.getByRole('region', { name: 'Help', exact: true });
+
+/** [UI-63] The Trash, in the list's place. */
+export const trash = (page: Scope) => page.getByRole('region', { name: 'Trash' });
+
+/** [UI-20] The view editor, on a view (`edit`) or a new one. */
+export const viewEditor = (page: Scope, mode: 'edit' | 'new' = 'edit') => page.getByRole('form', { name: mode === 'edit' ? 'Edit view' : 'New view' });

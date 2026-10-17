@@ -3,6 +3,7 @@ import { expect, test } from './support/fixtures';
 import { enterTasks, pickerOpen } from './support/entry';
 import { row } from './support/rows';
 import { shownKeys } from './support/shown-keys';
+import { screenTitle, sidebar, toast } from './support/landmarks';
 
 // The menu shows each key the way this platform writes it (⇧N and ⌫ on macOS, Shift+N and Backspace elsewhere).
 const key = (keys: string) => shownKeys(keys).replace(/\+/g, '\\+');
@@ -31,8 +32,8 @@ test.describe('right-click menu', () => {
     await pickerOpen(page, 'Pin as view');
     await page.keyboard.type('Pinned');
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Send invoice');
-    await expect(page.getByRole('complementary', { name: 'Views' }).getByText('Pinned')).toBeVisible();
+    await expect(screenTitle(page)).toHaveText('Send invoice');
+    await expect(sidebar(page).getByText('Pinned')).toBeVisible();
   });
 
   test('[UI-50] inside a selection of several tasks the menu offers Move to… and Delete for all of them', async ({ app: page }) => {
@@ -54,7 +55,7 @@ test.describe('right-click menu', () => {
     await row(page, 'Send invoice').click({ modifiers: ['Shift'] });
     await row(page, 'Send invoice').click({ button: 'right' });
     await menu(page).getByRole('menuitem', { name: /Delete 2 tasks/ }).click();
-    await expect(page.getByRole('status')).toContainText('Deleted 2 tasks');
+    await expect(toast(page)).toContainText('Deleted 2 tasks');
     await expect(row(page, 'Pay property tax')).toHaveCount(0);
   });
 

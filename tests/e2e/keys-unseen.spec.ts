@@ -4,10 +4,11 @@
 import type { Page } from '@playwright/test';
 import { APP, EMPTY_APP, expect, test } from './support/fixtures';
 import { syncedChange } from './support/device';
-import { pickerOpen } from './support/entry';
+import { entryRow, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { queueIdle } from './support/queue';
 import { row } from './support/rows';
+import { screenTitle } from './support/landmarks';
 
 /** ⌘K opens the palette: the keys reach the list. */
 async function keysWork(page: Page) {
@@ -19,11 +20,11 @@ async function keysWork(page: Page) {
 
 test('[CMD-07] with no property for P (a new install), P does nothing and every key still works', async ({ page }) => {
   await page.goto(EMPTY_APP);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Today'); // started
+  await expect(screenTitle(page)).toHaveText('Today'); // started
   await page.keyboard.press(`${mod}+1`);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Inbox');
+  await expect(screenTitle(page)).toHaveText('Inbox');
   await page.keyboard.press(`${mod}+n`);
-  await expect(page.locator('.entry-input')).toBeFocused();
+  await expect(entryRow(page)).toBeFocused();
   await page.keyboard.type('One task');
   await page.keyboard.press('Enter');
   await page.keyboard.press('Escape');

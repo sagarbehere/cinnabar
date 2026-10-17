@@ -2,9 +2,10 @@
 // Esc closes the innermost thing only.
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
-import { entryOpen } from './support/entry';
+import { entryOpen, entryRow } from './support/entry';
 import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
+import { screenTitle, viewEditor } from './support/landmarks';
 
 const count = (page: Page) => page.getByRole('treeitem').count();
 const SHORTCUTS = ['n', 'x', 'e', 'Backspace', 'Delete', `${mod}+a`];
@@ -22,7 +23,7 @@ test.describe('shortcut keys inside text fields', () => {
     await pressAll(page);
     await expect(page.getByRole('treeitem')).toHaveCount(before); // nothing created or deleted
     await expect(row(page, 'Send invoice').getByRole('checkbox')).toHaveAttribute('aria-checked', 'false');
-    await expect(page.locator('.entry-input')).toHaveCount(0);
+    await expect(entryRow(page)).toHaveCount(0);
   });
 
   test('[CMD-28] detail pane title', async ({ app: page }) => {
@@ -61,11 +62,11 @@ test.describe('shortcut keys inside text fields', () => {
   test('[CMD-28] view editor: shortcut keys and Esc in the name field', async ({ app: page }) => {
     const before = await count(page);
     await page.getByRole('button', { name: 'New view' }).click();
-    const name = page.getByRole('form', { name: 'New view' }).getByRole('textbox', { name: 'View name' });
+    const name = viewEditor(page, 'new').getByRole('textbox', { name: 'View name' });
     await expect(name).toBeFocused();
     await pressAll(page);
     await page.keyboard.press('Escape');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Today');
+    await expect(screenTitle(page)).toHaveText('Today');
     await expect(page.getByRole('treeitem')).toHaveCount(before);
   });
 

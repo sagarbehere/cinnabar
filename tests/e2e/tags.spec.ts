@@ -6,11 +6,9 @@ import { syncedChange } from './support/device';
 import { entryOpen, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { row, taskPane as pane } from './support/rows';
+import { screenTitle, settings, toast } from './support/landmarks';
 
-const heading = (page: Page) => page.getByRole('heading', { level: 1 });
 const quickField = (page: Page) => page.getByRole('search', { name: 'Quick filter' }).getByRole('textbox', { name: 'Quick filter' });
-const toast = (page: Page) => page.getByRole('status');
-const settings = (page: Page) => page.getByRole('region', { name: 'Settings' });
 const tagList = (page: Page) => settings(page).getByRole('navigation', { name: 'Tags' });
 const tagPanel = (page: Page) => settings(page).getByRole('region', { name: 'Tag', exact: true });
 const tagItem = (page: Page, tag: string) => tagList(page).getByRole('button', { name: new RegExp(`^#${tag}\\b`) });
@@ -21,7 +19,7 @@ const tagged = (page: Page, tag: string) => page.getByRole('treeitem').filter({ 
 
 async function allTasks(page: Page) {
   await page.keyboard.press(`${mod}+7`); // the tasks stay in view while their tags change
-  await expect(heading(page)).toHaveText('All tasks');
+  await expect(screenTitle(page)).toHaveText('All tasks');
   await expect(row(page, PHOTOS)).toBeVisible();
 }
 
@@ -33,7 +31,7 @@ async function openTags(page: Page) {
 
 /** [UI-66] All tasks, quick-filtered to the tag. */
 async function showsTag(page: Page, tag: string) {
-  await expect(heading(page)).toHaveText('All tasks');
+  await expect(screenTitle(page)).toHaveText('All tasks');
   await expect(quickField(page)).toHaveValue(`#${tag}`);
 }
 
@@ -84,7 +82,7 @@ test.describe('the tag picker', () => {
 test.describe('showing a tag’s tasks', () => {
   test('[UI-66] clicking a tag chip opens All tasks filtered by it, without selecting the row', async ({ app: page }) => {
     const electrician = 'Call electrician about the inverter';
-    await expect(heading(page)).toHaveText('Today');
+    await expect(screenTitle(page)).toHaveText('Today');
     await row(page, electrician).getByRole('button', { name: '#calls' }).click();
     await showsTag(page, 'calls');
     await expect(tagged(page, 'calls')).toHaveCount(1);

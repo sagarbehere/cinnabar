@@ -4,38 +4,38 @@ import { filterBy, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
 import { lingerMs } from './support/timing';
+import { help, screenTitle, sidebar, viewEditor, viewSubtitle } from './support/landmarks';
 
 const bar = (page: Page) => page.getByRole('search', { name: 'Quick filter' });
 const field = (page: Page) => bar(page).getByRole('textbox', { name: 'Quick filter' });
-const subtitle = (page: Page) => page.locator('header .subtitle');
 const electrician = 'Call electrician about the inverter';
 
 test.describe('quick filter', () => {
   test('[UI-59] F opens it; a filter narrows the list and the count; Esc clears it', async ({ app: page }) => {
-    await expect(subtitle(page)).toContainText('11 tasks');
+    await expect(viewSubtitle(page)).toContainText('11 tasks');
     await page.keyboard.press('f');
     await expect(field(page)).toBeFocused();
     await expect(field(page)).toHaveAttribute('placeholder', /^Any filter \(.*, …\) or words from a title$/); // not just a few kinds
     await page.keyboard.type('#calls');
     await expect(row(page, electrician)).toBeVisible();
     await expect(row(page, 'Send invoice')).toHaveCount(0);
-    await expect(subtitle(page)).toContainText('1 of 11 tasks');
+    await expect(viewSubtitle(page)).toContainText('1 of 11 tasks');
     await expect(bar(page)).toContainText('1 of 11 tasks');
-    await expect(page.getByRole('complementary', { name: 'Views' }).getByRole('button', { name: /^Today/ })).toContainText('11'); // the sidebar's count stays
+    await expect(sidebar(page).getByRole('button', { name: /^Today/ })).toContainText('11'); // the sidebar's count stays
     await page.keyboard.press('Escape');
     await expect(bar(page)).toHaveCount(0);
     await expect(row(page, 'Send invoice')).toBeVisible();
-    await expect(subtitle(page)).toContainText('11 tasks');
-    await expect(subtitle(page)).not.toContainText(' of ');
+    await expect(viewSubtitle(page)).toContainText('11 tasks');
+    await expect(viewSubtitle(page)).not.toContainText(' of ');
   });
 
   test('[UI-59] [UI-04] in a view whose count the sidebar doesn’t show, the header still says “N of M tasks” (R-12)', async ({ app: page }) => {
     await page.keyboard.press(`${mod}+3`);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Upcoming');
-    const total = (await subtitle(page).textContent())?.match(/(\d+) tasks?$/)?.[1];
+    await expect(screenTitle(page)).toHaveText('Upcoming');
+    const total = (await viewSubtitle(page).textContent())?.match(/(\d+) tasks?$/)?.[1];
     expect(Number(total)).toBeGreaterThan(0);
     await filterBy(page, 'zzzz');
-    await expect(subtitle(page)).toHaveText(new RegExp(` · 0 of ${total} tasks?$`));
+    await expect(viewSubtitle(page)).toHaveText(new RegExp(` · 0 of ${total} tasks?$`));
   });
 
   test('[UI-59] plain words search titles; a half-typed filter keeps the last one and says why on hover', async ({ app: page }) => {
@@ -60,9 +60,9 @@ test.describe('quick filter', () => {
     await expect(page.getByRole('tree')).toBeFocused();
     await expect(page.locator('[role=treeitem][aria-selected=true]')).toHaveCount(1);
     await expect(page.locator('[role=treeitem][aria-selected=true]')).toContainText(/Home|Call electrician/); // a row of the narrowed list
-    await page.getByRole('complementary', { name: 'Views' }).getByRole('button', { name: /^Upcoming/ }).click();
+    await sidebar(page).getByRole('button', { name: /^Upcoming/ }).click();
     await expect(bar(page)).toHaveCount(0);
-    await page.getByRole('complementary', { name: 'Views' }).getByRole('button', { name: /^Today/ }).click();
+    await sidebar(page).getByRole('button', { name: /^Today/ }).click();
     await expect(bar(page)).toHaveCount(0);
     await expect(row(page, 'Send invoice')).toBeVisible();
   });
@@ -70,12 +70,12 @@ test.describe('quick filter', () => {
   test('[UI-59] Save as view makes a new view of the view’s filter and the typed one', async ({ app: page }) => {
     await filterBy(page, '#calls');
     await bar(page).getByRole('button', { name: 'Save as view' }).click();
-    const editor = page.getByRole('form', { name: 'New view' });
+    const editor = viewEditor(page, 'new');
     await expect(editor.getByRole('textbox', { name: 'View name' })).toHaveValue('Today · #calls');
     await editor.getByRole('tab', { name: 'Text' }).click();
     await expect(editor.getByRole('textbox', { name: 'Filter text' })).toHaveValue(/do ≤ today.*#calls|do <= today.*#calls/);
     await editor.getByRole('button', { name: 'Save view' }).click();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Today · #calls');
+    await expect(screenTitle(page)).toHaveText('Today · #calls');
     await expect(bar(page)).toHaveCount(0);
     await expect(row(page, electrician)).toBeVisible();
     await expect(row(page, 'Send invoice')).toHaveCount(0);
@@ -100,33 +100,33 @@ test.describe('quick filter', () => {
     await expect(pill).toBeVisible();
     await expect(page.getByRole('button', { name: /^open/ })).toHaveCount(0); // not a button
     await pill.click();
-    await expect(page.getByRole('form', { name: 'Edit view' })).toHaveCount(0);
+    await expect(viewEditor(page)).toHaveCount(0);
     await page.getByRole('button', { name: 'View options' }).click();
-    await expect(page.getByRole('form', { name: 'Edit view' })).toBeVisible();
+    await expect(viewEditor(page)).toBeVisible();
   });
 });
 
 test.describe('help', () => {
-  const help = (page: Page) => page.getByRole('complementary', { name: 'Help: Filter syntax' });
+  const syntaxPane = (page: Page) => page.getByRole('complementary', { name: 'Help: Filter syntax' });
 
   test('[UI-60] "Syntax" opens Filter syntax beside the list; reading it changes nothing; Esc and × close it', async ({ app: page }) => {
     await filterBy(page, '#calls');
     await expect(bar(page).getByRole('button', { name: 'Syntax' })).toHaveCount(0); // only while the text isn't a filter
     await field(page).fill('invoice &');
     await bar(page).getByRole('button', { name: 'Syntax' }).click();
-    await expect(help(page)).toBeVisible();
-    await expect(help(page)).toContainText('priority = P1');
-    await expect(help(page).getByRole('button')).toHaveCount(1); // read-only: the only button is Close
-    await expect(help(page).getByRole('button', { name: 'Close help' })).toBeVisible();
-    await help(page).getByText('open & #calls').click(); // clicking an example does nothing
+    await expect(syntaxPane(page)).toBeVisible();
+    await expect(syntaxPane(page)).toContainText('priority = P1');
+    await expect(syntaxPane(page).getByRole('button')).toHaveCount(1); // read-only: the only button is Close
+    await expect(syntaxPane(page).getByRole('button', { name: 'Close help' })).toBeVisible();
+    await syntaxPane(page).getByText('open & #calls').click(); // clicking an example does nothing
     await expect(field(page)).toHaveValue('invoice &');
     await expect(row(page, electrician)).toBeVisible(); // the list stays beside it (still #calls, the last filter)
     await field(page).fill('invoice'); // and you can keep typing
     await expect(row(page, 'Send invoice')).toBeVisible();
     await expect(row(page, electrician)).toHaveCount(0);
-    await expect(help(page)).toBeVisible();
-    await help(page).getByRole('button', { name: 'Close help' }).click();
-    await expect(help(page)).toHaveCount(0);
+    await expect(syntaxPane(page)).toBeVisible();
+    await syntaxPane(page).getByRole('button', { name: 'Close help' }).click();
+    await expect(syntaxPane(page)).toHaveCount(0);
 
     // ⌘K opens it too; Esc in the list closes it; opening a task's details replaces it.
     await page.getByRole('tree').focus();
@@ -134,42 +134,42 @@ test.describe('help', () => {
     await pickerOpen(page);
     await page.keyboard.type('Filter syntax');
     await page.keyboard.press('Enter');
-    await expect(help(page)).toBeVisible();
+    await expect(syntaxPane(page)).toBeVisible();
     await page.getByRole('tree').focus();
     await page.keyboard.press('Escape');
-    await expect(help(page)).toHaveCount(0);
+    await expect(syntaxPane(page)).toHaveCount(0);
     await page.keyboard.press(`${mod}+k`);
     await pickerOpen(page);
     await page.keyboard.type('Filter syntax');
     await page.keyboard.press('Enter');
     await row(page, 'Send invoice').dblclick();
     await expect(taskPane(page)).toBeVisible();
-    await expect(help(page)).toHaveCount(0);
+    await expect(syntaxPane(page)).toHaveCount(0);
   });
 
   test('[UI-60] ? opens Help on Keyboard shortcuts; its other tab is Filter syntax; the footer icon and Esc', async ({ app: page }) => {
     await page.keyboard.press('?');
-    const help = page.getByRole('region', { name: 'Help', exact: true });
-    await expect(help.getByRole('heading', { level: 1 })).toHaveText('Keyboard shortcuts');
-    const keys = help.getByLabel('Keyboard shortcuts', { exact: true });
+    const screen = help(page);
+    await expect(screenTitle(screen)).toHaveText('Keyboard shortcuts');
+    const keys = screen.getByLabel('Keyboard shortcuts', { exact: true });
     await expect(keys).toContainText('Delete task');
     await expect(keys).toContainText('In the entry row: add it and start another');
     await expect(keys.locator('h3')).toHaveText([
       'Anywhere', 'Views', 'Moving around', 'Creating', 'Changing tasks', 'Editing a task in its row', 'In the view editor', 'In a date picker',
       'Choosing chips', 'In a list to pick from (pickers, the palette)', 'In a question', 'In a text box (a title, a property, a name)', 'In the Trash',
     ]); // [UI-60] every scope (ADR 102, P4)
-    await help.getByRole('button', { name: 'Filter syntax' }).click();
-    await expect(help.getByLabel('Filter syntax', { exact: true })).toContainText('title contains "invoice"');
+    await screen.getByRole('button', { name: 'Filter syntax' }).click();
+    await expect(screen.getByLabel('Filter syntax', { exact: true })).toContainText('title contains "invoice"');
     await page.keyboard.press('Escape');
-    await expect(help).toHaveCount(0);
+    await expect(screen).toHaveCount(0);
     await expect(page.getByRole('tree')).toBeVisible();
 
     // Settings has no Help any more; the footer's Help icon opens it.
-    const sidebar = page.getByRole('complementary', { name: 'Views' });
-    await sidebar.getByRole('button', { name: 'Settings' }).click();
+    const views = sidebar(page);
+    await views.getByRole('button', { name: 'Settings' }).click();
     await expect(page.getByRole('navigation', { name: 'Settings sections' }).getByRole('button')).toHaveText(['General', 'Views', 'Properties', 'Tags', 'Data']);
-    await sidebar.getByRole('button', { name: 'Help' }).click();
-    await expect(help).toBeVisible();
-    await expect(sidebar.getByRole('button', { name: 'Help' })).toHaveAttribute('title', 'Help'); // help.open has no key ([UI-62], ADR 101)
+    await views.getByRole('button', { name: 'Help' }).click();
+    await expect(screen).toBeVisible();
+    await expect(views.getByRole('button', { name: 'Help' })).toHaveAttribute('title', 'Help'); // help.open has no key ([UI-62], ADR 101)
   });
 });

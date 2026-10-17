@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
+import { screenTitle, settings, sidebar } from './support/landmarks';
 
 
 async function dragTo(page: Page, title: string, target: ReturnType<Page['getByRole']>) {
@@ -37,11 +38,11 @@ test.describe('inherited fields and rows', () => {
 
   test('[VIEW-14] [DATA-28] dropping a parent on the Inbox brings its whole branch', async ({ app: page }) => {
     await page.keyboard.press(`${mod}+4`);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anytime');
+    await expect(screenTitle(page)).toHaveText('Anytime');
     await expect(row(page, 'File receipts')).toBeVisible();
-    await dragTo(page, 'Finances', page.getByRole('complementary', { name: 'Views' }).getByRole('button', { name: /^Inbox/ }));
+    await dragTo(page, 'Finances', sidebar(page).getByRole('button', { name: /^Inbox/ }));
     await page.keyboard.press(`${mod}+1`);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Inbox');
+    await expect(screenTitle(page)).toHaveText('Inbox');
     await expect(row(page, 'Finances')).toBeVisible();
     await expect(row(page, 'File receipts')).toBeVisible(); // the subtask followed
   });
@@ -49,16 +50,16 @@ test.describe('inherited fields and rows', () => {
   test('[PROP-17] switching deadline inheritance off in Settings', async ({ app: page }) => {
     await expect(row(page, 'Raw SQL WHERE through Kysely').locator('.deadline')).toBeVisible();
     await page.keyboard.press(`${mod}+,`);
-    const settings = page.getByRole('region', { name: 'Settings' });
-    await settings.getByRole('button', { name: 'Properties' }).click();
-    await settings.getByRole('checkbox', { name: 'Deadline inherited by subtasks' }).uncheck();
+    const screen = settings(page);
+    await screen.getByRole('button', { name: 'Properties' }).click();
+    await screen.getByRole('checkbox', { name: 'Deadline inherited by subtasks' }).uncheck();
     await page.keyboard.press('Escape');
     await expect(row(page, 'Raw SQL WHERE through Kysely').locator('.deadline')).toHaveCount(0);
   });
 
   test('[VIEW-15] All tasks shows everything, including completed tasks', async ({ app: page }) => {
     await page.keyboard.press(`${mod}+7`);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('All tasks');
+    await expect(screenTitle(page)).toHaveText('All tasks');
     await expect(row(page, 'Book dentist')).toBeVisible(); // completed
     await expect(row(page, 'Learn Rust properly')).toBeVisible(); // Someday
     await expect(row(page, 'Buy printer paper')).toBeVisible(); // Inbox

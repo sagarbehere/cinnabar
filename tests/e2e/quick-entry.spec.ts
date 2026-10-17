@@ -2,7 +2,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { storedTask } from './support/device';
-import { entryOpen } from './support/entry';
+import { entryOpen, entryRow } from './support/entry';
 import { mod } from './support/keys';
 import { row } from './support/rows';
 
@@ -97,7 +97,7 @@ test('[CMD-43] "/" opens the field menu, then the value list; the list takes Ent
   await page.keyboard.press('Backspace');
   await page.keyboard.press('Enter');
   await expect.poll(async () => Object.keys((await storedTask(page, 'Fix the gutter'))?.props ?? {})).toEqual(['priority']);
-  await expect(page.locator('.entry-input')).toHaveCount(0);
+  await expect(entryRow(page)).toHaveCount(0);
   await expect(row(page, 'Fix the gutter')).toHaveAttribute('aria-level', '1'); // Tab didn't indent
 });
 
@@ -127,7 +127,7 @@ test('[UI-68] the list opens under the word being completed, or above the row wh
   const end = async () => {
     await page.keyboard.press('Escape'); // the list
     await page.keyboard.press('Escape'); // the entry row
-    await expect(page.locator('.entry-input')).toHaveCount(0);
+    await expect(entryRow(page)).toHaveCount(0);
   };
   // The new row sits low in the window: too little room under it for the list, more above
   const low = await open();

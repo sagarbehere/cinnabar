@@ -190,6 +190,26 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('packages/core/src/app-info.ts', text, sig).hits).toEqual([]);
   });
 
+  it('e2e-landmark: a spec finds a landmark or the entry row through tests/e2e/support, never again by role or class (R-106)', () => {
+    const sig = SIGNATURES.filter((x) => x.id === 'e2e-landmark');
+    const text = [
+      "const bar = page.getByRole('complementary', { name: 'Views' });",
+      "await expect(page.getByRole('status')).toHaveText('Done');",
+      "await expect(page.getByRole('heading', { level: 1 })).toHaveText('Inbox');",
+      "const s = page.getByRole('region', { name: 'Settings' });",
+      "const f = page.getByRole('form', { name: 'New view' });",
+      "await expect(page.locator('.entry-input')).toBeFocused();",
+      "const t = page.locator('header.header .subtitle');",
+      "const h = page.locator('h1');",
+      "await expect(sidebar(page)).toBeVisible(); await expect(screenTitle(help(page))).toHaveText('Help');",
+      "const pane = page.getByRole('complementary', { name: 'Help: Filter syntax' });",
+      "await expect(page.getByRole('heading', { level: 2 })).toHaveText('Data');",
+      "const e = page.getByRole('region', { name: 'Edit property' });",
+    ].join('\n');
+    expect(scanFile('tests/e2e/x.spec.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(scanFile('tests/e2e/support/landmarks.ts', text, sig).hits).toEqual([]);
+  });
+
   it('tree-walk: a recursive walk written by hand, but not one built by walkDown, walkUp or tasks_v, nor a one-level join (R-09)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'tree-walk');
     const text = [

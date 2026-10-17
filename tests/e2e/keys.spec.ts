@@ -1,10 +1,10 @@
 import type { Page } from '@playwright/test';
 import { APP, expect, test } from './support/fixtures';
-import { enterTasks, entryOpen } from './support/entry';
+import { enterTasks, entryOpen, entryRow } from './support/entry';
 import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
+import { toast, viewSubtitle } from './support/landmarks';
 
-const subtitle = (page: Page) => page.locator('header.header .subtitle');
 const titles = (page: Page) => page.locator('[role=treeitem] .title').allTextContents();
 
 test.describe('creating, deleting and selecting by keyboard', () => {
@@ -45,20 +45,20 @@ test.describe('creating, deleting and selecting by keyboard', () => {
     await page.keyboard.press('n');
     await entryOpen(page);
     await page.keyboard.press('Enter');
-    await expect(page.locator('.entry-input')).toHaveCount(0);
+    await expect(entryRow(page)).toHaveCount(0);
 
     await page.keyboard.press('n');
     await entryOpen(page);
     await page.keyboard.type('Half typed');
     await row(page, 'Home').click();
-    await expect(page.locator('.entry-input')).toHaveCount(0);
+    await expect(entryRow(page)).toHaveCount(0);
     await expect(row(page, 'Half typed')).toBeVisible();
   });
 
   test('[CMD-23] ⌫ deletes the selection and its subtasks; Undo brings them back', async ({ app: page }) => {
     await row(page, 'Home').click();
     await page.keyboard.press('Backspace');
-    await expect(page.getByRole('status')).toContainText(/Deleted “Home” and \d+ subtasks/);
+    await expect(toast(page)).toContainText(/Deleted “Home” and \d+ subtasks/);
     await expect(row(page, 'Call electrician about the inverter')).toHaveCount(0);
     await page.keyboard.press(`${mod}+z`);
     await expect(row(page, 'Call electrician about the inverter')).toBeVisible();
@@ -72,12 +72,12 @@ test.describe('creating, deleting and selecting by keyboard', () => {
     await page.getByRole('tree').focus();
     await page.keyboard.press(`${mod}+a`);
     const total = await page.getByRole('treeitem').count();
-    await expect(subtitle(page)).toContainText(`· ${total} selected`);
+    await expect(viewSubtitle(page)).toContainText(`· ${total} selected`);
     await page.keyboard.press('Escape'); // first the pane…
     await expect(taskPane(page)).toHaveCount(0);
-    await expect(subtitle(page)).toContainText('selected');
+    await expect(viewSubtitle(page)).toContainText('selected');
     await page.keyboard.press('Escape'); // …then the selection
-    await expect(subtitle(page)).not.toContainText('selected');
+    await expect(viewSubtitle(page)).not.toContainText('selected');
     await expect(page.locator('[role=treeitem][aria-selected=true]')).toHaveCount(0);
   });
 });

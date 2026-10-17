@@ -4,6 +4,8 @@ import { mod } from './support/keys';
 import { queueIdle } from './support/queue';
 import { row, taskPane } from './support/rows';
 import { scaledMs } from './support/timing';
+import { screenTitle, sidebar } from './support/landmarks';
+import { entryRow } from './support/entry';
 
 /** How long after a write a sync attempt would have opened a socket or sent a request: nothing to poll for, so a wait. */
 const SYNC_ATTEMPT_MS = 500;
@@ -22,18 +24,18 @@ const token = (page: Page, name: string) =>
 
 test.describe('layout', () => {
   test('[UI-03] [UI-62] the sidebar is 248px: quick find, built-in views, groups, then new view, sync status and the Help, Trash and Settings icons', async ({ app: page }) => {
-    const sidebar = page.getByRole('complementary', { name: 'Views' });
-    expect((await box(sidebar)).width).toBe(248);
-    const labels = await sidebar.locator('button:not(.footer-icon), .sync').allInnerTexts();
+    const views = sidebar(page);
+    expect((await box(views)).width).toBe(248);
+    const labels = await views.locator('button:not(.footer-icon), .sync').allInnerTexts();
     expect(labels.map((l) => l.replace(/\s+\d+$/, '').trim()).filter(Boolean)).toEqual([
       expect.stringContaining('Quick find'), 'Inbox', 'Today', 'Upcoming', 'Anytime', 'Someday', 'Logbook', 'All tasks', 'New view', 'Local only',
     ]);
     // [UI-62] After the sync status: Help, Trash and Settings (not in the mock).
-    expect(await sidebar.locator('.sync .footer-icon').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))).toEqual(['Help', 'Trash, 1 item', 'Settings']);
+    expect(await views.locator('.sync .footer-icon').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))).toEqual(['Help', 'Trash, 1 item', 'Settings']);
   });
 
   test('[UI-04] the header shows the title in the serif at 38px, a date, the filter pill and view options', async ({ app: page }) => {
-    const title = page.getByRole('heading', { level: 1 });
+    const title = screenTitle(page);
     await expect(title).toHaveText('Today');
     expect(await css(title, 'font-size')).toBe('38px');
     expect(await css(title, 'font-family')).toMatch(/Newsreader/);
@@ -56,7 +58,7 @@ test.describe('layout', () => {
     };
     for (const [n, [name, summary]] of Object.entries(expected).entries()) {
       await page.keyboard.press(`${mod}+${n + 1}`);
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
+      await expect(screenTitle(page)).toHaveText(name);
       await expect(page.getByTitle(`Filter: ${summary}`, { exact: true })).toBeVisible();
     }
   });
@@ -162,7 +164,7 @@ test.describe('state', () => {
     await page.goto(APP);
     await expect(page.getByRole('treeitem').first()).toBeVisible();
     await page.keyboard.press('n');
-    await expect(page.locator('.entry-input')).toBeFocused();
+    await expect(entryRow(page)).toBeFocused();
     await page.keyboard.type('Offline task');
     await page.keyboard.press('Enter');
     await expect(row(page, 'Offline task')).toBeVisible();

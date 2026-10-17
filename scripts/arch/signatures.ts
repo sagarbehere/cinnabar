@@ -351,6 +351,13 @@ export const SIGNATURES: Signature[] = [
   { id: 'e2e-platform', pattern: /process\.platform/, scope: E2E_SPECS, allowed: [E2E_HELPERS], owner: 'mod in tests/e2e/support/keys.ts, shownKeys in tests/e2e/support/shown-keys.ts' },
   { id: 'e2e-app-handle', pattern: /__cinnabar/, scope: E2E_SPECS, allowed: [E2E_HELPERS], owner: 'a typed helper in tests/e2e/support/ (ADR 058)' },
   {
+    // R-106: a landmark or the entry row found again by its role and name, or by a class. Blind spot: a role written
+    // with other options or another quote; the landmarks a spec reaches only once (a pane, a form of its own) stay local.
+    id: 'e2e-landmark',
+    pattern: /getByRole\('(?:complementary', \{ name: 'Views'|status'\)|heading', \{ level: 1\b|region', \{ name: '(?:Settings|Help|Trash)'|form', \{ name: '(?:Edit|New) view')|\.entry-input\b|locator\('(?:h1|header[^']*\.subtitle)'\)/,
+    scope: E2E_SPECS, allowed: [E2E_HELPERS], owner: 'tests/e2e/support/landmarks.ts (sidebar, toast, screenTitle, viewSubtitle, settings, help, trash, viewEditor) and entryRow/ENTRY_ROW in tests/e2e/support/entry.ts',
+  },
+  {
     id: 'e2e-storage', pattern: /\bstorage\??\.(query|mutate)\b/, scope: E2E_SPECS, allowed: [E2E_HELPERS],
     owner: 'storedTask() (reads through core) or syncedChange() (another device writes) in tests/e2e/support/device.ts (ADR 049)',
   },

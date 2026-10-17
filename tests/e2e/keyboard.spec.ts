@@ -1,9 +1,10 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
-import { entryOpen, enterTasks, pickerOpen } from './support/entry';
+import { enterTasks, entryOpen, entryRow, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { queueIdle } from './support/queue';
 import { activeTitle, row, taskPane } from './support/rows';
+import { screenTitle, toast } from './support/landmarks';
 
 
 /**
@@ -35,7 +36,7 @@ test.describe('keyboard only', () => {
     await page.keyboard.press('Enter'); // Enter: add it and finish; the selection is where it was
     await expect(row(page, 'Collect screenshots')).toHaveAttribute('aria-level', '2');
     await expect(row(page, 'Write the release notes')).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.locator('.entry-input')).toHaveCount(0);
+    await expect(entryRow(page)).toHaveCount(0);
 
     // Select the new subtask with the arrow keys (entry left the selection alone).
     await arrowTo(page, 'Collect screenshots');
@@ -57,10 +58,10 @@ test.describe('keyboard only', () => {
 
     // Switch views with ⌘3 (Upcoming) and back with ⌘2 (Today).
     await page.keyboard.press(`${mod}+3`);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Upcoming');
+    await expect(screenTitle(page)).toHaveText('Upcoming');
     await expect(row(page, 'Service the water purifier')).toBeVisible();
     await page.keyboard.press(`${mod}+2`);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Today');
+    await expect(screenTitle(page)).toHaveText('Today');
 
     // Rename inline with Enter; Escape cancels.
     await page.keyboard.press('ArrowDown');
@@ -73,7 +74,7 @@ test.describe('keyboard only', () => {
 
   test('[CMD-08] Tab with several tasks selected puts them all under the task above, in the order they are drawn', async ({ app: page }) => {
     await page.keyboard.press(`${mod}+7`); // All tasks: sorted by hand
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('All tasks');
+    await expect(screenTitle(page)).toHaveText('All tasks');
     await enterTasks(page, ['Plan the move'], `${mod}+n`);
     await row(page, 'Plan the move').click();
     await enterTasks(page, ['Pack boxes', 'Book the van', 'Change address'], 'Shift+n');
@@ -124,13 +125,13 @@ test.describe('keyboard only', () => {
     await page.keyboard.type('Home');
     await expect(page.getByRole('option', { name: 'Home', exact: true })).toHaveAttribute('data-highlighted', '');
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('status')).toContainText('Move');
+    await expect(toast(page)).toContainText('Move');
     await expect(page.getByText('Home', { exact: true }).first()).toBeVisible();
   });
 
   test('[CMD-14] the do-date picker takes natural language', async ({ keyboardOnly: page }) => {
     await page.keyboard.press(`${mod}+1`); // Inbox
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Inbox');
+    await expect(screenTitle(page)).toHaveText('Inbox');
     await page.keyboard.press('ArrowDown');
     // The row's data loads a moment after the view switch; until then its title is a placeholder.
     await expect.poll(() => activeTitle(page)).toMatch(/^[^…]+$/);

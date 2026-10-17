@@ -2,6 +2,7 @@ import { APP, expect, test } from './support/fixtures';
 import { pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { row } from './support/rows';
+import { screenTitle, sidebar, viewSubtitle } from './support/landmarks';
 
 
 test.describe('counts (ADR 023)', () => {
@@ -15,7 +16,7 @@ test.describe('counts (ADR 023)', () => {
     // More than the subtasks Today shows under it: the count is about the task, not the view.
     expect(n).toBeGreaterThan(await page.getByRole('treeitem').filter({ has: page.locator('.title', { hasText: 'Evolu spike' }) }).count());
     await page.keyboard.press(`${mod}+7`); // All tasks
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('All tasks');
+    await expect(screenTitle(page)).toHaveText('All tasks');
     await expect(row(page, 'Todo app').locator('.count [aria-hidden=true]')).toHaveText(String(n));
     // A task with nothing open below it has no count.
     await expect(row(page, 'Raw SQL WHERE through Kysely').locator('.count')).toHaveCount(0);
@@ -35,10 +36,10 @@ test.describe('counts (ADR 023)', () => {
   test('[UI-04] [CMD-33] the header counts the view\'s tasks; completed subtasks don\'t appear, and a completed task leaves at once', async ({ page }) => {
     await page.goto(APP);
     await expect(page.getByRole('treeitem').first()).toBeVisible();
-    const sidebarToday = page.getByRole('complementary', { name: 'Views' }).getByRole('button', { name: /^Today/ });
+    const sidebarToday = sidebar(page).getByRole('button', { name: /^Today/ });
     const sidebarCount = Number(await sidebarToday.locator('.count').textContent());
     expect(sidebarCount).toBeGreaterThan(1);
-    const subtitle = page.locator('header.header .subtitle');
+    const subtitle = viewSubtitle(page);
     await expect(subtitle).toContainText(`· ${sidebarCount} tasks`);
     await expect(page.getByText(/Show \d+ completed/)).toHaveCount(0);
 

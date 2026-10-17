@@ -2,9 +2,10 @@
 // the row was, and nothing else moves.
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
-import { enterTasks, entryOpen } from './support/entry';
+import { ENTRY_ROW, enterTasks, entryOpen } from './support/entry';
 import { mod } from './support/keys';
 import { row } from './support/rows';
+import { screenTitle, viewEditor } from './support/landmarks';
 
 const ENTRY = '[entry]';
 /** How long the order is recorded from Enter on: a flicker comes in the first frames, the settled list after them. */
@@ -12,10 +13,10 @@ const WATCH_MS = 1500;
 
 /** The list as drawn, top to bottom: task titles, and ENTRY for the entry row. */
 const drawn = (page: Page) =>
-  page.evaluate((entry) =>
+  page.evaluate(({ entry, input }) =>
     [...document.querySelectorAll('[role=tree] .slot')]
       .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)
-      .map((el) => (el.querySelector('.entry-input') ? entry : el.querySelector('.title')?.textContent?.trim() ?? '')), ENTRY);
+      .map((el) => (el.querySelector(input) ? entry : el.querySelector('.title')?.textContent?.trim() ?? '')), { entry: ENTRY, input: ENTRY_ROW });
 
 /**
  * Types a title and presses Enter; checks the task appears exactly where the entry row was (or, in a
@@ -25,7 +26,7 @@ async function enterInPlace(page: Page, title: string, { rowStays = false } = {}
   const before = await drawn(page);
   await page.keyboard.type(title);
   // Record the order on every frame from Enter on, to catch a flicker, not only the end state.
-  await page.evaluate(({ entry, t, ms }) => {
+  await page.evaluate(({ entry, input, t, ms }) => {
     const w = window as unknown as { __frames: number[]; __watching: boolean };
     w.__frames = [];
     w.__watching = true;
@@ -33,13 +34,13 @@ async function enterInPlace(page: Page, title: string, { rowStays = false } = {}
     const tick = () => {
       const order = [...document.querySelectorAll('[role=tree] .slot')]
         .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)
-        .map((el) => (el.querySelector('.entry-input') ? entry : el.querySelector('.title')?.textContent?.trim() ?? ''));
+        .map((el) => (el.querySelector(input) ? entry : el.querySelector('.title')?.textContent?.trim() ?? ''));
       if (order.includes(t) && order.includes(entry)) w.__frames.push(order.indexOf(t) - order.indexOf(entry));
       if (performance.now() - t0 < ms) requestAnimationFrame(tick);
       else w.__watching = false;
     };
     requestAnimationFrame(tick);
-  }, { entry: ENTRY, t: title, ms: WATCH_MS });
+  }, { entry: ENTRY, input: ENTRY_ROW, t: title, ms: WATCH_MS });
   await page.keyboard.press('Shift+Enter'); // add it and keep adding (ADR 026)
   await expect(row(page, title)).toBeVisible();
   await entryOpen(page);
@@ -72,7 +73,7 @@ test.describe('where the entry row goes', () => {
 
   test('[CMD-29] [VIEW-11] the Inbox: subtasks in typed order, no jumping ("Sort subtasks too" is off)', async ({ app: page }) => {
     await page.keyboard.press(`${mod}+1`);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Inbox');
+    await expect(screenTitle(page)).toHaveText('Inbox');
     await row(page, 'Buy printer paper').click();
     await page.keyboard.press('Shift+N');
     await entryOpen(page);
@@ -86,7 +87,7 @@ test.describe('where the entry row goes', () => {
     // The owner's case: subtasks made in the app get keys from "a0", and a task inserted before
     // "a0" gets "Zz…", which a case-blind comparison used to draw last.
     await page.keyboard.press(`${mod}+1`);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Inbox');
+    await expect(screenTitle(page)).toHaveText('Inbox');
     await row(page, 'Buy printer paper').click();
     await enterTasks(page, ['One', 'Two', 'Three'], 'Shift+N');
     await page.keyboard.press('Shift+N');
@@ -98,9 +99,9 @@ test.describe('where the entry row goes', () => {
 
   test('[CMD-29] [VIEW-11] with subtasks sorted newest first, the row stays at the top and each task appears there', async ({ app: page }) => {
     await page.keyboard.press(`${mod}+1`);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Inbox');
+    await expect(screenTitle(page)).toHaveText('Inbox');
     await page.getByRole('button', { name: 'View options' }).click();
-    const editor = page.getByRole('form', { name: 'Edit view' });
+    const editor = viewEditor(page);
     const subtasks = editor.getByRole('checkbox', { name: 'Sort subtasks too' });
     await expect(subtasks).not.toBeChecked(); // off for the Inbox
     await subtasks.check();

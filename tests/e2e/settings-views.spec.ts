@@ -4,9 +4,8 @@ import { pinAsView } from './support/entry';
 import { mod } from './support/keys';
 import { row } from './support/rows';
 import { shownKeys } from './support/shown-keys';
+import { screenTitle, settings, sidebar, toast, viewEditor } from './support/landmarks';
 
-const sidebar = (page: Page) => page.getByRole('complementary', { name: 'Views' });
-const settings = (page: Page) => page.getByRole('region', { name: 'Settings' });
 
 async function pin(page: Page, title: string) {
   await pinAsView(page, title, 'Admin');
@@ -73,7 +72,7 @@ test.describe('Settings → Views', () => {
     await openViews(page);
     await item(page, 'Send invoice').click();
     await panel(page).getByRole('button', { name: 'Edit view…' }).click();
-    const editor = page.getByRole('form', { name: 'Edit view' });
+    const editor = viewEditor(page);
     await expect(editor.getByRole('textbox', { name: 'View name' })).toHaveValue('Send invoice');
     await editor.getByRole('button', { name: 'Cancel' }).click();
     // Back in Settings → Views, not the list, with the view still selected; the same after Save.
@@ -84,7 +83,7 @@ test.describe('Settings → Views', () => {
     await expect(panel(page).getByRole('heading', { level: 2 })).toHaveText('Send invoices');
     await expect(item(page, 'Send invoices')).toHaveAttribute('aria-current', 'true');
     // "New view" comes back too, with the new view selected; Esc cancels back here as well.
-    const fresh = page.getByRole('form', { name: 'New view' });
+    const fresh = viewEditor(page, 'new');
     await list(page).getByRole('button', { name: 'New view' }).click();
     await expect(fresh.getByRole('textbox', { name: 'View name' })).toBeFocused();
     await page.keyboard.press('Escape');
@@ -96,7 +95,7 @@ test.describe('Settings → Views', () => {
     await fresh.getByRole('button', { name: 'Save view' }).click();
     await expect(panel(page).getByRole('heading', { level: 2 })).toHaveText('Calls');
     await page.getByRole('button', { name: 'Close settings' }).click();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Calls'); // the list behind shows it
+    await expect(screenTitle(page)).toHaveText('Calls'); // the list behind shows it
 
     await openViews(page);
     await item(page, 'Send invoices').click();
@@ -106,14 +105,14 @@ test.describe('Settings → Views', () => {
     await expect(item(page, 'Send invoices')).toHaveCount(0);
     await expect(sidebar(page).getByRole('button', { name: /^Send invoices/ })).toHaveCount(0);
     await expect(panel(page).getByRole('heading', { level: 2 })).toHaveText('Calls'); // the first view left
-    await page.getByRole('status').getByRole('button', { name: 'Undo' }).click();
+    await toast(page).getByRole('button', { name: 'Undo' }).click();
     await expect(item(page, 'Send invoices')).toBeVisible();
   });
 
   test('[UI-58] Reset restores a built-in view’s filter, after asking once more', async ({ app: page }) => {
     await sidebar(page).getByRole('button', { name: /^Upcoming/ }).click();
     await page.keyboard.press('/');
-    const editor = page.getByRole('form', { name: 'Edit view' });
+    const editor = viewEditor(page);
     await editor.getByRole('textbox', { name: 'Filter text' }).fill('open & do > today & #work');
     await editor.getByRole('button', { name: 'Save view' }).click();
     await expect(page.getByTitle(/^Filter:/)).toHaveAttribute('title', /#work/);
@@ -132,7 +131,7 @@ test.describe('Settings → Views', () => {
     await inboxLink.click({ button: 'right' });
     await page.getByRole('menu', { name: 'View actions' }).getByRole('menuitem', { name: 'Delete view' }).click();
     await expect(inboxLink).toHaveCount(0);
-    await expect(page.locator('h1')).not.toHaveText('Inbox'); // another view is shown
+    await expect(screenTitle(page)).not.toHaveText('Inbox'); // another view is shown
     // Its tasks aren't deleted: an Inbox capture still shows in Anytime.
     await sidebar(page).getByRole('button', { name: /^Anytime/ }).click();
     await expect(row(page, 'Buy printer paper')).toBeVisible();
@@ -147,7 +146,7 @@ test.describe('Settings → Views', () => {
 
 test('[UI-64] the Settings tabs stay in place whichever section is open', async ({ app: page }) => {
   await page.keyboard.press(`${mod}+,`);
-  await expect(settings(page).getByRole('heading', { level: 1 })).toHaveText('Settings');
+  await expect(screenTitle(settings(page))).toHaveText('Settings');
   const tabs = page.getByRole('navigation', { name: 'Settings sections' });
   const where = async () => (await tabs.getByRole('button', { name: 'General' }).boundingBox())?.x;
   const first = await where();

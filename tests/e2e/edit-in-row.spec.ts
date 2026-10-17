@@ -7,6 +7,7 @@ import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
 import { doubleClickMs, pastDoubleClick } from './support/timing';
 import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
+import { screenTitle } from './support/landmarks';
 
 const editor = (page: Page) => page.getByRole('tree').getByRole('combobox', { name: 'Title' });
 const own = (page: Page) => page.locator('.qe-own-tint');
@@ -216,7 +217,7 @@ test.describe('saving and cancelling', () => {
     await editWithEnter(page, 'Pay property tax');
     await page.keyboard.press('ArrowRight'); // the selected title collapses to its end
     await page.keyboard.type(' #money');
-    await page.getByRole('heading', { level: 1 }).click();
+    await screenTitle(page).click();
     await expect(editor(page)).toHaveCount(0);
     await expect.poll(async () => (await storedTask(page, 'Pay property tax'))?.tags).toEqual(['admin', 'money']);
 
@@ -225,7 +226,7 @@ test.describe('saving and cancelling', () => {
     await expect(summary(page)).toContainText('Needs a title');
     await page.keyboard.press('Enter');
     await expect(editor(page)).toBeFocused();
-    await page.getByRole('heading', { level: 1 }).click();
+    await screenTitle(page).click();
     await expect(editor(page)).toHaveCount(0);
     await expect(row(page, 'Pay property tax')).toBeVisible();
   });

@@ -5,6 +5,7 @@ import { pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { row } from './support/rows';
 import { shownKeys } from './support/shown-keys';
+import { screenTitle } from './support/landmarks';
 
 const k = (keys: string) => shownKeys(keys);
 const sections = (page: Page) => page.locator('.pk-dialog .pk-group');
@@ -52,7 +53,7 @@ test.describe('command palette', () => {
     await page.keyboard.type('someday');
     await expect(option(page, /^Someday/)).toHaveAttribute('data-highlighted', '');
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Someday/);
+    await expect(screenTitle(page)).toHaveText(/Someday/);
   });
 });
 

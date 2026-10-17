@@ -3,6 +3,8 @@ import { expect, test } from './support/fixtures';
 import { mod } from './support/keys';
 import { holdQueue, queueIdle, releaseQueue } from './support/queue';
 import { row, taskPane } from './support/rows';
+import { screenTitle, toast } from './support/landmarks';
+import { entryRow } from './support/entry';
 
 test('[CMD-47] a key pressed right after switching views from the sidebar acts on the new view', async ({ app: page }) => {
   for (const name of ['Anytime', 'Today', 'Anytime']) { // twice, both ways (pattern J)
@@ -13,7 +15,7 @@ test('[CMD-47] a key pressed right after switching views from the sidebar acts o
       button?.click();
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
     }, name);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
+    await expect(screenTitle(page)).toHaveText(name);
     const selected = page.locator('[role=treeitem][aria-selected=true]');
     await expect(selected).toHaveCount(1);
     // The first row of the new view's list, not a row of the view before it.
@@ -90,7 +92,7 @@ test.describe('pinned targets, with the queue held as a slow write would hold it
     await page.keyboard.press('x');
     await row(page, 'Call electrician about the inverter').click();
     await releaseQueue(page);
-    await expect(page.getByRole('status')).toContainText('Completed “Send invoice”');
+    await expect(toast(page)).toContainText('Completed “Send invoice”');
     await expect(row(page, 'Call electrician about the inverter')).toBeVisible();
   });
 
@@ -99,7 +101,7 @@ test.describe('pinned targets, with the queue held as a slow write would hold it
     await row(page, 'Call electrician about the inverter').getByRole('checkbox').click();
     await row(page, 'Send invoice').click();
     await releaseQueue(page);
-    await expect(page.getByRole('status')).toContainText('Completed “Call electrician about the inverter”');
+    await expect(toast(page)).toContainText('Completed “Call electrician about the inverter”');
     await expect(row(page, 'Send invoice')).toBeVisible();
   });
 });
@@ -114,19 +116,19 @@ test.describe('an Esc queued behind the key that opens something', () => {
       await page.keyboard.press('Escape');
       await releaseQueue(page);
       await queueIdle(page);
-      await expect(page.locator('.entry-input')).toHaveCount(0);
+      await expect(entryRow(page)).toHaveCount(0);
     }
   });
 
   test('[CMD-28] [CMD-47] closes the Help or Settings screen a queued key opens', async ({ app: page }) => {
-    const view = await page.getByRole('heading', { level: 1 }).textContent();
+    const view = await screenTitle(page).textContent();
     for (const key of ['?', `${mod}+,`]) { // Help, then Settings
       await holdQueue(page);
       await page.keyboard.press(key);
       await page.keyboard.press('Escape');
       await releaseQueue(page);
       await queueIdle(page);
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText(view ?? '');
+      await expect(screenTitle(page)).toHaveText(view ?? '');
     }
   });
 });
@@ -137,7 +139,7 @@ test.describe('an Esc queued behind the key that opens something', () => {
 // `⌘2` stands for them: like every key, it does nothing while the field has the focus, and unlike the
 // letters it doesn't depend on whether the field took the focus before its turn.
 test('[CMD-28] [CMD-47] keys queued behind the F that opens the quick filter don’t run on the list', async ({ app: page }) => {
-  const heading = page.getByRole('heading', { level: 1 });
+  const heading = screenTitle(page);
   const view = await heading.textContent();
   for (let i = 0; i < 2; i++) { // twice (pattern J)
     await holdQueue(page);

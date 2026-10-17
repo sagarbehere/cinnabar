@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
+import { screenTitle } from './support/landmarks';
 
 
 /** The header's title block and its pill/options never overlap, and nothing leaves the header. */
@@ -28,7 +29,7 @@ test.describe('view header', () => {
     await page.setViewportSize({ width: 720, height: 720 });
     for (const [key, name] of [['1', 'Inbox'], ['2', 'Today'], ['3', 'Upcoming'], ['4', 'Anytime'], ['7', 'All tasks']] as const) {
       await page.keyboard.press(`${mod}+${key}`);
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
+      await expect(screenTitle(page)).toHaveText(name);
       await expectTidyHeader(page, name);
     }
   });

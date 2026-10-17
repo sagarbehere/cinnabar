@@ -1,5 +1,6 @@
 // Typing into the app: the entry row for new tasks, pickers, the quick filter, and "Pin as view".
 import { expect, type Page } from '@playwright/test';
+import { screenTitle } from './landmarks';
 import { row } from './rows';
 
 /**
@@ -12,9 +13,15 @@ export async function filterBy(page: Page, text: string) {
   await page.keyboard.type(text);
 }
 
+/** [CMD-27] The entry row's text box, as a selector a script in the page can use ("New task title", "New subtask title"). */
+export const ENTRY_ROW = '[role="combobox"][aria-label^="New "][aria-label$=" title"]';
+
+/** [CMD-27] The entry row for new tasks, by role and name (R-106); none while it is closed. */
+export const entryRow = (page: Page) => page.getByRole('tree').getByRole('combobox', { name: /^New (sub)?task title$/ });
+
 /** [CMD-27] The entry row for new tasks, once it's open and focused. */
 export async function entryOpen(page: Page) {
-  const input = page.locator('.entry-input');
+  const input = entryRow(page);
   await expect(input).toBeFocused();
   return input;
 }
@@ -36,7 +43,7 @@ export async function enterTasks(page: Page, titles: readonly string[], key?: st
     await entryOpen(page);
   }
   await page.keyboard.press('Escape');
-  await expect(page.locator('.entry-input')).toHaveCount(0);
+  await expect(entryRow(page)).toHaveCount(0);
 }
 
 /** Waits until a picker is open with its input focused (as a person would see it before typing). */
@@ -51,5 +58,5 @@ export async function pinAsView(page: Page, title: string, group: string): Promi
   await pickerOpen(page, 'Pin as view');
   await page.keyboard.type(group);
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+  await expect(screenTitle(page)).toHaveText(title);
 }

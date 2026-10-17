@@ -8,14 +8,15 @@ import { pickerOpen } from './support/entry';
 import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
 import { row } from './support/rows';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
+import { settings, toast, viewEditor } from './support/landmarks';
 
 /** Settings → Properties, after deleting Estimate (whose key then stays in any view that used it). */
 async function propertiesWithoutEstimate(page: Page) {
   await page.keyboard.press(`${mod}+,`);
-  const settings = page.getByRole('region', { name: 'Settings' });
-  await settings.getByRole('button', { name: 'Properties' }).click();
-  const list = settings.getByRole('navigation', { name: 'Properties' });
-  const edit = settings.getByRole('region', { name: 'Edit property' });
+  const screen = settings(page);
+  await screen.getByRole('button', { name: 'Properties' }).click();
+  const list = screen.getByRole('navigation', { name: 'Properties' });
+  const edit = screen.getByRole('region', { name: 'Edit property' });
   await list.getByRole('button', { name: /Estimate/ }).click();
   await edit.getByRole('button', { name: 'Delete…' }).click();
   await edit.getByRole('button', { name: 'Delete Estimate' }).click();
@@ -26,10 +27,10 @@ test.describe('Settings → Properties, changed on another device', () => {
   // R-11: the selected property's usage and an open type-change question are reloaded by the refresh (ADR 057).
   test('[PROP-09] [PROP-11] the usage and the conversion question follow a value removed elsewhere', async ({ app: page }) => {
     await page.keyboard.press(`${mod}+,`);
-    const settings = page.getByRole('region', { name: 'Settings' });
-    await settings.getByRole('button', { name: 'Properties' }).click();
-    await settings.getByRole('navigation', { name: 'Properties' }).getByRole('button', { name: /Energy/ }).click();
-    const edit = settings.getByRole('region', { name: 'Edit property' });
+    const screen = settings(page);
+    await screen.getByRole('button', { name: 'Properties' }).click();
+    await screen.getByRole('navigation', { name: 'Properties' }).getByRole('button', { name: /Energy/ }).click();
+    const edit = screen.getByRole('region', { name: 'Edit property' });
     await expect(edit).toContainText('Set on 3 tasks');
     await edit.getByRole('combobox', { name: 'Type' }).selectOption('number');
     await expect(edit.getByRole('alert')).toContainText('Converting 3 values to Number');
@@ -43,11 +44,11 @@ test.describe('Settings → Properties, changed on another device', () => {
 
   test('[PROP-03] [PROP-11] [UI-74] the selected property renamed elsewhere stays selected; deleted elsewhere, the next is selected', async ({ app: page }) => {
     await page.keyboard.press(`${mod}+,`);
-    const settings = page.getByRole('region', { name: 'Settings' });
-    await settings.getByRole('button', { name: 'Properties' }).click();
-    const list = settings.getByRole('navigation', { name: 'Properties' });
+    const screen = settings(page);
+    await screen.getByRole('button', { name: 'Properties' }).click();
+    const list = screen.getByRole('navigation', { name: 'Properties' });
     await list.getByRole('button', { name: /Energy/ }).click();
-    const edit = settings.getByRole('region', { name: 'Edit property' });
+    const edit = screen.getByRole('region', { name: 'Edit property' });
     const heading = edit.getByRole('heading', { level: 2 });
     await expect(heading).toHaveText('Energy');
     await syncedChange(page, { property: 'energy', values: { key: 'vigour' } }); // its key, from another device
@@ -64,16 +65,16 @@ test.describe('Settings → Properties, changed on another device', () => {
 test.describe('settings', () => {
   test('[UI-22] week start and theme', async ({ app: page }) => {
     await page.keyboard.press(`${mod}+,`);
-    const settings = page.getByRole('region', { name: 'Settings' });
+    const screen = settings(page);
     await expect(page.getByRole('navigation', { name: 'Settings sections' }).getByRole('button', { name: 'General' })).toHaveAttribute('aria-current', 'page');
-    const week = settings.getByRole('combobox', { name: 'Week starts on' });
+    const week = screen.getByRole('combobox', { name: 'Week starts on' });
     await expect(week).toHaveValue('1'); // Monday by default
     await week.selectOption('7');
     await expect(week).toHaveValue('7');
-    await settings.getByRole('combobox', { name: 'Theme' }).selectOption('dark');
+    await screen.getByRole('combobox', { name: 'Theme' }).selectOption('dark');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await page.keyboard.press('Escape');
-    await expect(settings).toBeHidden();
+    await expect(screen).toBeHidden();
     await expect(page.getByRole('tree')).toBeVisible();
   });
 
@@ -90,14 +91,14 @@ test.describe('settings', () => {
     await expect(page.getByRole('combobox', { name: 'Theme' })).toHaveCount(0);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await page.keyboard.press(`${mod}+,`);
-    await expect(page.getByRole('region', { name: 'Settings' }).getByRole('combobox', { name: 'Theme' })).toHaveValue('dark');
+    await expect(settings(page).getByRole('combobox', { name: 'Theme' })).toHaveValue('dark');
   });
 
   test('[PROP-03] [PROP-04] [PROP-19] your properties come first; built-in fields are locked; user properties can be created, edited and deleted', async ({ app: page }) => {
     await page.getByRole('button', { name: 'Settings' }).click();
-    const settings = page.getByRole('region', { name: 'Settings' });
-    await settings.getByRole('button', { name: 'Properties' }).click();
-    const list = settings.getByRole('navigation', { name: 'Properties' });
+    const screen = settings(page);
+    await screen.getByRole('button', { name: 'Properties' }).click();
+    const list = screen.getByRole('navigation', { name: 'Properties' });
     // [PROP-19] Yours first, then the built-in fields, as in Settings → Views.
     await expect(list.locator('.section')).toHaveText(['Yours', 'Built-in']);
     expect(await list.evaluate((nav) => {
@@ -113,7 +114,7 @@ test.describe('settings', () => {
     await expect(list.getByRole('checkbox', { name: 'Status inherited by subtasks' })).toHaveCount(0);
 
     await list.getByRole('button', { name: 'New property' }).click();
-    const edit = settings.getByRole('region', { name: 'Edit property' });
+    const edit = screen.getByRole('region', { name: 'Edit property' });
     await expect(edit.getByRole('heading', { level: 2 })).toHaveText(/Property \d/);
     const name = edit.getByRole('textbox', { name: 'Name' });
     await name.fill('Energy level');
@@ -130,14 +131,14 @@ test.describe('settings', () => {
     /** Settings → Properties with `name` selected: its "Set with P" switch. */
     const switchOf = async (name: string) => {
       await page.keyboard.press(`${mod}+,`);
-      const settings = page.getByRole('region', { name: 'Settings' });
-      await settings.getByRole('button', { name: 'Properties' }).click();
-      await settings.getByRole('navigation', { name: 'Properties' }).getByRole('button', { name: new RegExp(name) }).click();
-      return settings.getByRole('region', { name: 'Edit property' }).getByRole('switch', { name: `Set ${name} with P` });
+      const screen = settings(page);
+      await screen.getByRole('button', { name: 'Properties' }).click();
+      await screen.getByRole('navigation', { name: 'Properties' }).getByRole('button', { name: new RegExp(name) }).click();
+      return screen.getByRole('region', { name: 'Edit property' }).getByRole('switch', { name: `Set ${name} with P` });
     };
     const backToList = async () => {
       await page.keyboard.press('Escape');
-      await expect(page.getByRole('region', { name: 'Settings' })).toHaveCount(0);
+      await expect(settings(page)).toHaveCount(0);
       await row(page, 'Send invoice').click();
     };
     expect(await (await switchOf('Priority')).isChecked()).toBe(true); // never set: the property keyed priority
@@ -166,21 +167,21 @@ test.describe('settings', () => {
 
   test('[PROP-22] a property whose key the app now reserves is marked in Settings → Properties, and a rename clears it (ADR 069)', async ({ app: page }) => {
     await page.keyboard.press(`${mod}+,`);
-    const settings = page.getByRole('region', { name: 'Settings' });
-    await settings.getByRole('button', { name: 'Properties' }).click();
+    const screen = settings(page);
+    await screen.getByRole('button', { name: 'Properties' }).click();
     await syncedChange(page, { property: 'energy', values: { key: 'deleted_at' } }); // as an older device could have stored it
-    const energy = settings.getByRole('navigation', { name: 'Properties' }).getByRole('button', { name: /Energy/ });
+    const energy = screen.getByRole('navigation', { name: 'Properties' }).getByRole('button', { name: /Energy/ });
     await energy.click();
-    await expect(settings).toContainText('The app now uses this key; give it a new one.');
-    const key = settings.getByRole('textbox', { name: 'Key in filters' });
+    await expect(screen).toContainText('The app now uses this key; give it a new one.');
+    const key = screen.getByRole('textbox', { name: 'Key in filters' });
     await key.fill('energy');
     await key.press('Enter');
-    await expect(settings).not.toContainText('The app now uses this key');
+    await expect(screen).not.toContainText('The app now uses this key');
   });
 
   test('[PROP-24] renaming onto a key a view still uses names the view first; Rename anyway takes it (ADR 069)', async ({ app: page }) => {
     await page.getByRole('button', { name: 'New view' }).click();
-    const editor = page.getByRole('form', { name: 'New view' });
+    const editor = viewEditor(page, 'new');
     await expect(editor.getByRole('textbox', { name: 'View name' })).toBeFocused();
     await page.keyboard.type('Long ones');
     await editor.getByRole('tab', { name: 'Text' }).click();
@@ -214,10 +215,10 @@ test.describe('settings', () => {
 
   test('[UI-53] a refresh keeps a pending delete confirmation and a property name being typed', async ({ app: page }) => {
     await page.getByRole('button', { name: 'Settings' }).click();
-    const settings = page.getByRole('region', { name: 'Settings' });
-    await settings.getByRole('button', { name: 'Properties' }).click();
-    await settings.getByRole('navigation', { name: 'Properties' }).getByRole('button', { name: /Energy/ }).click();
-    const edit = settings.getByRole('region', { name: 'Edit property' });
+    const screen = settings(page);
+    await screen.getByRole('button', { name: 'Properties' }).click();
+    await screen.getByRole('navigation', { name: 'Properties' }).getByRole('button', { name: /Energy/ }).click();
+    const edit = screen.getByRole('region', { name: 'Edit property' });
     await edit.getByRole('button', { name: 'Delete…' }).click();
     await syncedChange(page);
     await expect(edit.getByRole('button', { name: 'Delete Energy' })).toBeVisible(); // still confirming
@@ -231,20 +232,20 @@ test.describe('settings', () => {
 
   test('[EXP-01] export downloads the data as JSON', async ({ app: page }) => {
     await page.keyboard.press(`${mod}+,`);
-    const settings = page.getByRole('region', { name: 'Settings' });
-    await settings.getByRole('button', { name: 'Data' }).click();
+    const screen = settings(page);
+    await screen.getByRole('button', { name: 'Data' }).click();
     const download = page.waitForEvent('download');
-    await settings.getByRole('button', { name: 'Export all data as JSON' }).click();
+    await screen.getByRole('button', { name: 'Export all data as JSON' }).click();
     const file = await download;
     expect(file.suggestedFilename()).toBe(`${APP_DISPLAY_NAME.toLowerCase().replace(/\s+/g, '-')}-export-${FIXTURE_TODAY}.json`);
   });
 
   test('[EXP-06] [EXP-07] importing into an empty account says how many tasks, views and properties came in; Undo takes them out', async ({ app: page, browser }) => {
     await page.keyboard.press(`${mod}+,`);
-    const settings = page.getByRole('region', { name: 'Settings' });
-    await settings.getByRole('button', { name: 'Data' }).click();
+    const screen = settings(page);
+    await screen.getByRole('button', { name: 'Data' }).click();
     const download = page.waitForEvent('download');
-    await settings.getByRole('button', { name: 'Export all data as JSON' }).click();
+    await screen.getByRole('button', { name: 'Export all data as JSON' }).click();
     const file = JSON.parse(await (await (await download).createReadStream()).toArray().then((c) => Buffer.concat(c).toString())) as {
       tables: Record<string, { isDeleted?: number }[]>;
     };
@@ -255,21 +256,21 @@ test.describe('settings', () => {
     await fresh.goto(EMPTY_APP);
     await expect(fresh.getByRole('button', { name: 'Inbox' })).toBeVisible();
     await fresh.keyboard.press(`${mod}+,`);
-    const target = fresh.getByRole('region', { name: 'Settings' });
+    const target = settings(fresh);
     await target.getByRole('button', { name: 'Data' }).click();
     // A real button (it looks and acts like one) opens the file chooser.
     const choose = target.getByRole('button', { name: 'Import into an empty account: choose a file' });
     await expect(choose).toHaveText('Choose file…');
     expect(await choose.evaluate((el) => getComputedStyle(el).cursor)).toBe('pointer');
     await importFile(fresh, file);
-    await expect(fresh.getByRole('status')).toContainText(`Imported ${live('task')} tasks, ${live('view')} views and ${live('property_def')} properties`);
-    await expect(fresh.getByRole('status')).not.toContainText('updated');
+    await expect(toast(fresh)).toContainText(`Imported ${live('task')} tasks, ${live('view')} views and ${live('property_def')} properties`);
+    await expect(toast(fresh)).not.toContainText('updated');
 
     // [EXP-07] Its Undo removes what it brought in, and the list shows it at once.
     await fresh.keyboard.press('Escape'); // back to the list
     await fresh.keyboard.press(`${mod}+4`); // Anytime: the fixture has tasks there
     await expect(fresh.getByRole('treeitem').first()).toBeVisible();
-    await fresh.getByRole('status').getByRole('button', { name: 'Undo' }).click();
+    await toast(fresh).getByRole('button', { name: 'Undo' }).click();
     await expect(fresh.getByRole('treeitem')).toHaveCount(0);
   });
 });

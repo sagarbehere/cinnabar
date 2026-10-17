@@ -36,14 +36,21 @@ const base = playwright.extend<{ page: Page }, { impactLines: WorkerCoverage }>(
 export const APP = `/?seed=fixture&today=${FIXTURE_TODAY}`;
 /** A new install: no seed, so only what the app makes for itself (the fixture's date still). */
 export const EMPTY_APP = `/?today=${FIXTURE_TODAY}`;
+/** The fixture on the app's own clock (no `?today=`), for a test that drives the time with Playwright's clock ([DATA-03]). */
+export const APP_OWN_CLOCK = '/?seed=fixture';
+
+/** Opens the app at `url` and waits for the list's first row (R-106: the one opener). */
+export async function goToApp(page: Page, url: string = APP): Promise<void> {
+  await page.goto(url);
+  await expect(page.getByRole('treeitem').first()).toBeVisible();
+}
 
 /**
  * The app with the fixture and, for tests that wait for them, shorter waits: `linger`, the countdowns
  * (`?linger=`); `dblclick`, the wait for a second click (`?dblclick=`).
  */
 export async function openApp(page: Page, o: { linger?: number; dblclick?: number } = {}): Promise<void> {
-  await page.goto(`${APP}${o.linger ? `&linger=${o.linger}` : ''}${o.dblclick ? `&dblclick=${o.dblclick}` : ''}`);
-  await expect(page.getByRole('treeitem').first()).toBeVisible();
+  await goToApp(page, `${APP}${o.linger ? `&linger=${o.linger}` : ''}${o.dblclick ? `&dblclick=${o.dblclick}` : ''}`);
 }
 
 /**
@@ -52,9 +59,7 @@ export async function openApp(page: Page, o: { linger?: number; dblclick?: numbe
  */
 export const test = base.extend<{ app: Page; keyboardOnly: Page }>({
   app: async ({ page }, use) => {
-    await page.goto(APP);
-    await expect(page.getByRole('tree')).toBeVisible();
-    await expect(page.getByRole('treeitem').first()).toBeVisible();
+    await goToApp(page);
     await use(page);
   },
   keyboardOnly: async ({ page }, use) => {
@@ -65,8 +70,7 @@ export const test = base.extend<{ app: Page; keyboardOnly: Page }>({
         window.addEventListener(type, (e) => e.isTrusted && w.__mouse.push(type), { capture: true });
       }
     });
-    await page.goto(APP);
-    await expect(page.getByRole('treeitem').first()).toBeVisible();
+    await goToApp(page);
     await use(page);
     expect(await page.evaluate(() => (window as unknown as { __mouse: string[] }).__mouse), 'the mouse was used').toEqual([]);
   },

@@ -4,10 +4,9 @@ import { pinAsView } from './support/entry';
 import { mod } from './support/keys';
 import { shownKeys } from './support/shown-keys';
 import { row } from './support/rows';
+import { sidebar, toast, trash } from './support/landmarks';
 
 const dialog = (page: Page) => page.getByRole('alertdialog');
-const toast = (page: Page) => page.getByRole('status');
-const sidebar = (page: Page) => page.getByRole('complementary', { name: 'Views' });
 const notice = (page: Page) => page.getByRole('region', { name: 'About this view' });
 
 const pin = (page: Page, title: string) => pinAsView(page, title, 'Projects');
@@ -94,9 +93,9 @@ test.describe('a view of a finished branch (ADR 044)', () => {
     await row(page, 'Evolu spike').click();
     await page.keyboard.press('Backspace');
     await sidebar(page).getByRole('button', { name: /^Trash/ }).click();
-    await page.getByRole('region', { name: 'Trash' }).getByRole('option').filter({ hasText: 'Evolu spike' }).click();
+    await trash(page).getByRole('option').filter({ hasText: 'Evolu spike' }).click();
     await page.keyboard.press('Backspace'); // delete forever
-    await expect(page.getByRole('region', { name: 'Trash' }).getByRole('option').filter({ hasText: 'Evolu spike' })).toHaveCount(0);
+    await expect(trash(page).getByRole('option').filter({ hasText: 'Evolu spike' })).toHaveCount(0);
     await expect(link.locator('.repair')).toHaveAttribute('title', 'Needs repair: The task this view showed was deleted forever.');
 
     await link.click();

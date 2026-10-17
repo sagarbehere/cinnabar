@@ -4,10 +4,11 @@ import { syncedChange } from './support/device';
 import { pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
+import { screenTitle, sidebar, toast, viewEditor } from './support/landmarks';
 
 test.describe('view editor', () => {
   test('[CMD-51] ⌘⏎ saves wherever the focus is while the editor is shown, after a click on plain text too', async ({ app: page }) => {
-    const editor = page.getByRole('form', { name: 'Edit view' });
+    const editor = viewEditor(page);
     await page.getByRole('button', { name: /^Upcoming/ }).click();
     await page.getByRole('button', { name: 'View options' }).click();
     await editor.getByRole('textbox', { name: 'View name' }).fill('Soon');
@@ -15,32 +16,32 @@ test.describe('view editor', () => {
     await expect(editor.getByRole('textbox', { name: 'View name' })).not.toBeFocused();
     await page.keyboard.press(`${mod}+Enter`);
     await expect(editor).toHaveCount(0);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Soon');
+    await expect(screenTitle(page)).toHaveText('Soon');
   });
 
   test('[VIEW-16] the editor’s "Pin to sidebar" switch takes the view out of the sidebar on Save, and puts it back', async ({ app: page }) => {
-    const sidebar = page.getByRole('complementary', { name: 'Views' });
-    const editor = page.getByRole('form', { name: 'Edit view' });
+    const views = sidebar(page);
+    const editor = viewEditor(page);
     const pin = editor.getByRole('switch', { name: 'Pin to sidebar' });
-    await sidebar.getByRole('button', { name: /^Upcoming/ }).click();
+    await views.getByRole('button', { name: /^Upcoming/ }).click();
     await page.getByRole('button', { name: 'View options' }).click();
     await expect(pin).toBeChecked();
     await pin.click();
     await expect(pin).not.toBeChecked();
     await page.keyboard.press(`${mod}+Enter`);
     await expect(editor).toHaveCount(0);
-    await expect(sidebar.getByRole('button', { name: /^Upcoming/ })).toHaveCount(0);
+    await expect(views.getByRole('button', { name: /^Upcoming/ })).toHaveCount(0);
 
     await page.getByRole('button', { name: 'View options' }).click(); // Upcoming is still the open view
     await pin.click();
     await page.keyboard.press(`${mod}+Enter`);
-    await expect(sidebar.getByRole('button', { name: /^Upcoming/ })).toBeVisible();
+    await expect(views.getByRole('button', { name: /^Upcoming/ })).toBeVisible();
   });
 
   test('[UI-20] [UI-21] the view options button opens the editor; Builder and Text edit the same filter; saving applies it', async ({ app: page }) => {
     await page.getByRole('button', { name: /^Upcoming/ }).click();
     await page.getByRole('button', { name: 'View options' }).click();
-    const editor = page.getByRole('form', { name: 'Edit view' });
+    const editor = viewEditor(page);
     await expect(editor).toBeVisible();
     await expect(editor.getByRole('textbox', { name: 'View name' })).toHaveValue('Upcoming');
 
@@ -79,13 +80,13 @@ test.describe('view editor', () => {
 
     await editor.getByRole('button', { name: 'Save view' }).click();
     await expect(editor).toBeHidden();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Upcoming');
+    await expect(screenTitle(page)).toHaveText('Upcoming');
     await expect(page.getByTitle(/^Filter:.*#work/)).toBeVisible();
   });
 
   test('[UI-21] [SYNC-03] a change from another device while the editor is open updates its preview (ADR 099)', async ({ app: page }) => {
     await page.getByRole('button', { name: 'New view' }).click(); // no rules: nothing else re-reads the schema
-    const editor = page.getByRole('form', { name: 'New view' });
+    const editor = viewEditor(page, 'new');
     await editor.getByRole('tab', { name: 'Text' }).click();
     await editor.getByRole('textbox', { name: 'Filter text' }).fill('#admin');
     const preview = editor.getByRole('region', { name: 'Live preview' });
@@ -96,7 +97,7 @@ test.describe('view editor', () => {
 
   test('[UI-20] [UI-41] [FILT-19] no SQL tab; Show SQL reveals the compiled SQL; sql:"…" in the text mixes with relative dates', async ({ app: page }) => {
     await page.keyboard.press('/');
-    const editor = page.getByRole('form', { name: 'Edit view' });
+    const editor = viewEditor(page);
     const text = editor.getByRole('textbox', { name: 'Filter text' });
     await expect(text).toBeFocused(); // `/` opens the Text tab
     await expect(editor.getByRole('tab')).toHaveText(['Builder', 'Text']); // [UI-20] (ADR 034)
@@ -130,7 +131,7 @@ test.describe('view editor', () => {
 
   test('[VIEW-05] [DROP-08] a new view: its rules are checked, and it lands in the sidebar', async ({ app: page }) => {
     await page.getByRole('button', { name: 'New view' }).click();
-    const editor = page.getByRole('form', { name: 'New view' });
+    const editor = viewEditor(page, 'new');
     await expect(editor.getByRole('textbox', { name: 'View name' })).toBeFocused();
     await page.keyboard.type('Deep work');
     await editor.getByRole('tab', { name: 'Text' }).click();
@@ -142,16 +143,16 @@ test.describe('view editor', () => {
     await rules.getByRole('button', { name: '+ Add rule' }).click();
     await rules.getByRole('combobox', { name: 'Rule field' }).selectOption('tags');
     await rules.getByRole('combobox', { name: 'Rule action' }).selectOption('clear');
-    await expect(rules.getByRole('status')).toContainText('don’t make the task match');
+    await expect(toast(rules)).toContainText('don’t make the task match');
     await expect(editor.getByRole('button', { name: 'Save view' })).toBeDisabled();
     await rules.getByRole('combobox', { name: 'Rule action' }).selectOption('add');
     await rules.getByRole('textbox', { name: 'Rule value' }).fill('deep');
-    await expect(rules.getByRole('status')).toContainText('will match');
+    await expect(toast(rules)).toContainText('will match');
 
     await page.keyboard.press(`${mod}+Enter`);
     await expect(editor).toBeHidden();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Deep work');
-    await expect(page.getByRole('complementary', { name: 'Views' }).getByText('Deep work')).toBeVisible();
+    await expect(screenTitle(page)).toHaveText('Deep work');
+    await expect(sidebar(page).getByText('Deep work')).toBeVisible();
   });
 
   test('[DROP-08] a pinned task’s view: the inferred rule names the parent by title and fits its box', async ({ app: page }) => {
@@ -160,12 +161,12 @@ test.describe('view editor', () => {
     await pickerOpen(page, 'Pin as view');
     await page.keyboard.type('Pinned');
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Send invoice');
+    await expect(screenTitle(page)).toHaveText('Send invoice');
     await page.getByRole('button', { name: 'View options' }).click();
-    const rules = page.getByRole('form', { name: 'Edit view' }).getByRole('region', { name: 'Drop rules' });
+    const rules = viewEditor(page).getByRole('region', { name: 'Drop rules' });
     const pills = rules.locator('.rule').first().locator('.static'); // an inferred rule's values, shown, not edited
     await expect(pills).toHaveText(['Parent', 'set to', 'Send invoice']);
-    await expect(rules.getByRole('status')).not.toContainText('nothing can be inferred');
+    await expect(toast(rules)).not.toContainText('nothing can be inferred');
     // A long value ends in "…" inside its box instead of running over the "inferred" tag.
     await expect(pills.last()).toHaveCSS('text-overflow', 'ellipsis');
     const [value, tag] = await Promise.all([pills.last().boundingBox(), rules.locator('.rule').first().locator('.tag').boundingBox()]);
@@ -186,9 +187,9 @@ test.describe('view editor', () => {
     await pickerOpen(page, 'Pin as view');
     await page.keyboard.type('Projects');
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Todo app');
+    await expect(screenTitle(page)).toHaveText('Todo app');
     await expect(page.getByTitle(/^Filter:/)).toHaveAttribute('title', /^Filter: open · under:"Todo app"/); // only open tasks
-    const nav = page.getByRole('complementary', { name: 'Views' });
+    const nav = sidebar(page);
     await expect(nav.getByText('Projects')).toBeVisible();
   });
 });

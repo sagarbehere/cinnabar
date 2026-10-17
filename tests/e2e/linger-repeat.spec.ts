@@ -7,6 +7,7 @@ import { pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { row, taskPane as pane } from './support/rows';
 import { lingerMs } from './support/timing';
+import { screenTitle } from './support/landmarks';
 
 const LINGER = lingerMs(1200);
 
@@ -28,15 +29,15 @@ test('[UI-46] [UI-17] edits linger every time: Anytime → Upcoming → clear �
   await page.goto(`${APP}&linger=${LINGER}`);
   await expect(page.getByRole('treeitem').first()).toBeVisible();
   await page.keyboard.press(`${mod}+4`);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anytime');
+  await expect(screenTitle(page)).toHaveText('Anytime');
   await setWhenAndLinger(page, 'Clean up photo library', /Tomorrow/);
 
   await page.keyboard.press(`${mod}+3`);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Upcoming');
+  await expect(screenTitle(page)).toHaveText('Upcoming');
   await setWhenAndLinger(page, 'Clean up photo library', /Clear/);
 
   await page.keyboard.press(`${mod}+4`);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anytime');
+  await expect(screenTitle(page)).toHaveText('Anytime');
   await setWhenAndLinger(page, 'File receipts', /Tomorrow/);
   await setWhenAndLinger(page, 'Clean up photo library', /Tomorrow/);
 });
@@ -45,7 +46,7 @@ test('[UI-17] a task whose date is cleared in Upcoming stays under its day headi
   await page.goto(`${APP}&linger=${lingerMs(5000)}`);
   await expect(page.getByRole('treeitem').first()).toBeVisible();
   await page.keyboard.press(`${mod}+3`);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Upcoming');
+  await expect(screenTitle(page)).toHaveText('Upcoming');
   const headingAbove = (title: string) =>
     page.evaluate((t) => {
       const slots = [...document.querySelectorAll('[role=tree] .slot')].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);

@@ -1,13 +1,12 @@
-import type { Page } from '@playwright/test';
 import { APP, expect, test } from './support/fixtures';
 import { mod } from './support/keys';
 import { holdQueue, queueIdle, releaseQueue } from './support/queue';
 import { syncedChange } from './support/device';
 import { row } from './support/rows';
+import { toast } from './support/landmarks';
 
 // [UI-72] Toasts (ADR 060). Timed parts run on Playwright's clock, so nothing really waits 6 s.
 
-const toast = (page: Page) => page.getByRole('status');
 
 test.describe('toasts', () => {
   test('[UI-72] after ⌘Z the toast goes, so its Undo can’t undo the action before', async ({ app: page }) => {

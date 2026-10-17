@@ -5,21 +5,17 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { mod } from './support/keys';
 import { activeTitle, row, taskPane } from './support/rows';
+import { help, screenTitle, settings, sidebar, viewEditor } from './support/landmarks';
 
-const sidebar = (page: Page) => page.getByRole('complementary', { name: 'Views' });
-const heading = (page: Page) => page.getByRole('heading', { level: 1 });
-const help = (page: Page) => page.getByRole('region', { name: 'Help', exact: true });
-const settings = (page: Page) => page.getByRole('region', { name: 'Settings' });
-const editor = (page: Page) => page.getByRole('form', { name: 'Edit view' });
 const question = (page: Page) => page.getByRole('alertdialog', { name: 'Unsaved changes' });
 const palette = (page: Page) => page.getByRole('dialog');
 
 async function editWithChanges(page: Page) {
   await page.keyboard.press('/'); // Today's editor, on the Text tab
-  const text = editor(page).getByRole('textbox', { name: 'Filter text' });
+  const text = viewEditor(page).getByRole('textbox', { name: 'Filter text' });
   await expect(text).toBeFocused();
   await text.fill('open & #calls');
-  await editor(page).locator('.eyebrow').click(); // the focus leaves the field
+  await viewEditor(page).locator('.eyebrow').click(); // the focus leaves the field
 }
 
 test.describe('keys on each screen', () => {
@@ -30,7 +26,7 @@ test.describe('keys on each screen', () => {
     await page.keyboard.press('Escape');
 
     await page.keyboard.press('?');
-    await expect(help(page).getByRole('heading', { level: 1 })).toHaveText('Keyboard shortcuts');
+    await expect(screenTitle(help(page))).toHaveText('Keyboard shortcuts');
     await page.keyboard.press(`${mod}+k`);
     await expect(palette(page).getByRole('option', { name: /^Settings/ })).toBeVisible();
     await expect(palette(page).getByRole('option', { name: /^Complete \/ reopen/ })).toHaveCount(0); // the list's selection is hidden
@@ -39,16 +35,16 @@ test.describe('keys on each screen', () => {
     await expect(help(page)).toBeVisible(); // Esc closed only the palette
 
     await page.keyboard.press(`${mod}+3`);
-    await expect(heading(page)).toHaveText('Upcoming');
+    await expect(screenTitle(page)).toHaveText('Upcoming');
 
     await page.keyboard.press(`${mod}+,`);
     await expect(settings(page)).toBeVisible();
     await page.keyboard.press(`${mod}+2`);
-    await expect(heading(page)).toHaveText('Today');
+    await expect(screenTitle(page)).toHaveText('Today');
     await expect(settings(page)).toHaveCount(0);
     await page.keyboard.press(`${mod}+,`);
     await page.keyboard.press('?');
-    await expect(help(page).getByRole('heading', { level: 1 })).toHaveText('Keyboard shortcuts');
+    await expect(screenTitle(help(page))).toHaveText('Keyboard shortcuts');
   });
 
   test('[CMD-51] a task picked in the palette on Settings, Help or the Trash shows it on the list, with its details', async ({ app: page }) => {
@@ -107,7 +103,7 @@ test.describe('keys on each screen', () => {
     await expect(question(page)).toContainText('Discard your changes to “Today”?');
     await page.keyboard.press('Escape'); // Keep editing
     await expect(question(page)).toHaveCount(0);
-    await expect(editor(page)).toBeVisible();
+    await expect(viewEditor(page)).toBeVisible();
 
     await page.keyboard.press(`${mod}+,`);
     await question(page).getByRole('button', { name: 'Discard' }).click();
@@ -129,24 +125,24 @@ test.describe('keys on each screen', () => {
     await palette(page).getByRole('option', { name: /^Upcoming/ }).click();
     await expect(question(page)).toBeVisible();
     await question(page).getByRole('button', { name: 'Discard' }).click();
-    await expect(heading(page)).toHaveText('Upcoming');
+    await expect(screenTitle(page)).toHaveText('Upcoming');
 
     await page.keyboard.press('/');
-    await expect(editor(page)).toBeVisible();
-    await editor(page).locator('.eyebrow').click();
+    await expect(viewEditor(page)).toBeVisible();
+    await viewEditor(page).locator('.eyebrow').click();
     await page.keyboard.press(`${mod}+3`);
-    await expect(editor(page)).toHaveCount(0);
-    await expect(heading(page)).toHaveText('Upcoming');
+    await expect(viewEditor(page)).toHaveCount(0);
+    await expect(screenTitle(page)).toHaveText('Upcoming');
   });
 
   test('[CMD-51] ⌘⏎ saves the view editor (ADR 102 decision 7)', async ({ app: page }) => {
     await page.keyboard.press('/');
-    const text = editor(page).getByRole('textbox', { name: 'Filter text' });
+    const text = viewEditor(page).getByRole('textbox', { name: 'Filter text' });
     await expect(text).toBeFocused();
     await text.fill('open & #calls');
     await page.keyboard.press(`${mod}+Enter`);
-    await expect(editor(page)).toHaveCount(0);
+    await expect(viewEditor(page)).toHaveCount(0);
     await page.keyboard.press('/');
-    await expect(editor(page).getByRole('textbox', { name: 'Filter text' })).toHaveValue('open & #calls');
+    await expect(viewEditor(page).getByRole('textbox', { name: 'Filter text' })).toHaveValue('open & #calls');
   });
 });

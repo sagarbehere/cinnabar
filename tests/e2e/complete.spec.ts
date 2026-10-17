@@ -5,6 +5,7 @@ import { mod } from './support/keys';
 import { queueIdle } from './support/queue';
 import { row } from './support/rows';
 import { pastClickGuard } from './support/timing';
+import { screenTitle, toast } from './support/landmarks';
 
 /** Countdowns long enough that a task gone within the expect timeout left at once, not when its ring ended. */
 const LONG_LINGER = 60_000;
@@ -23,20 +24,20 @@ test.describe('completing', () => {
     const task = row(page, 'Call electrician about the inverter');
     await task.getByRole('checkbox').click();
     await expect(task).toHaveCount(0); // no countdown, no strikethrough
-    await expect(page.getByRole('status')).toContainText('Completed “Call electrician about the inverter”');
-    await page.getByRole('status').getByRole('button', { name: 'Undo' }).click();
+    await expect(toast(page)).toContainText('Completed “Call electrician about the inverter”');
+    await toast(page).getByRole('button', { name: 'Undo' }).click();
     await expect(task).toBeVisible();
     await expect(task.getByRole('checkbox')).toHaveAttribute('aria-checked', 'false');
 
     // A parent: its open subtasks are completed with it, and the toast says so.
     await row(page, 'Evolu spike').getByRole('checkbox').click();
     await page.getByRole('alertdialog').getByRole('button', { name: /Complete all/ }).click(); // [TREE-11] it asks first
-    await expect(page.getByRole('status')).toContainText(/Completed “Evolu spike” and \d+ subtasks/);
+    await expect(toast(page)).toContainText(/Completed “Evolu spike” and \d+ subtasks/);
   });
 
   test('[CMD-33] a view that still lists done tasks keeps the task, checked; reopening is instant too', async ({ app: page }) => {
     await page.keyboard.press(`${mod}+7`); // All tasks
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('All tasks');
+    await expect(screenTitle(page)).toHaveText('All tasks');
     const task = row(page, 'Call electrician about the inverter');
     const box = task.getByRole('checkbox');
     await box.click();
@@ -45,7 +46,7 @@ test.describe('completing', () => {
     await page.waitForTimeout(pastClickGuard());
     await box.click();
     await expect(box).toHaveAttribute('aria-checked', 'false');
-    await expect(page.getByRole('status')).toContainText('Reopened “Call electrician about the inverter”');
+    await expect(toast(page)).toContainText('Reopened “Call electrician about the inverter”');
 
     await page.keyboard.press(`${mod}+6`); // Logbook: reopening takes a task out at once
     const done = page.locator('[role=treeitem]:not(.dimmed)').first(); // a done task, not a parent shown for context
@@ -61,13 +62,13 @@ test.describe('completing', () => {
     await editOut(page, 'Call electrician about the inverter');
     await page.keyboard.press('x');
     await expect(row(page, 'Call electrician about the inverter')).toHaveCount(0);
-    await expect(page.getByRole('status')).toContainText('Completed “Call electrician about the inverter”');
+    await expect(toast(page)).toContainText('Completed “Call electrician about the inverter”');
   });
 
   test('[UI-46] a done task edited out of a view that lists done tasks lingers like any other, not struck through', async ({ page }) => {
     await openApp(page, { linger: LONG_LINGER });
     await page.keyboard.press(`${mod}+7`); // All tasks lists done tasks too
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('All tasks');
+    await expect(screenTitle(page)).toHaveText('All tasks');
     const task = row(page, 'Call electrician about the inverter');
     await task.getByRole('checkbox').click();
     await expect(task.getByRole('checkbox')).toHaveAttribute('aria-checked', 'true');
@@ -111,7 +112,7 @@ test.describe('completing', () => {
     await expect(first).toHaveCount(0);
     await queueIdle(page); // an ignored click queued nothing
     await expect(below.getByRole('checkbox')).toHaveAttribute('aria-checked', 'false');
-    await expect(page.getByRole('status')).toContainText('Completed “Call electrician about the inverter”'); // only that one
+    await expect(toast(page)).toContainText('Completed “Call electrician about the inverter”'); // only that one
     // A deliberate click a moment later works as usual.
     await page.waitForTimeout(pastClickGuard());
     await below.getByRole('checkbox').click();

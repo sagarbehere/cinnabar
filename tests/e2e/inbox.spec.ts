@@ -4,6 +4,7 @@ import { enterTasks, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
 import { lingerMs } from './support/timing';
+import { screenTitle, viewEditor } from './support/landmarks';
 
 const LINGER = lingerMs(700);
 
@@ -14,7 +15,7 @@ test.describe('Inbox and leaving a view', () => {
   test('[DATA-28] [CMD-19] a task and the subtasks added to it in the Inbox stay there, nested', async ({ page }) => {
     await open(page);
     await page.keyboard.press(`${mod}+1`);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Inbox');
+    await expect(screenTitle(page)).toHaveText('Inbox');
     await expect(row(page, 'Buy printer paper')).toBeVisible(); // flagged in the fixture ([DATA-28])
     // [CMD-27] One entry: a task, then Tab for a subtask of it, then Tab again for one under that.
     await enterTasks(page, ['Plan the trip', 'Tab Book flights', 'Tab Pack'], 'n');
@@ -25,10 +26,10 @@ test.describe('Inbox and leaving a view', () => {
 
     // Undated, so in Anytime too ([VIEW-12], ADR 020); "Mark processed" (E) takes the branch out of the Inbox.
     await page.keyboard.press(`${mod}+4`);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anytime');
+    await expect(screenTitle(page)).toHaveText('Anytime');
     await expect(row(page, 'Book flights')).toBeVisible();
     await page.keyboard.press(`${mod}+1`);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Inbox');
+    await expect(screenTitle(page)).toHaveText('Inbox');
     await row(page, 'Plan the trip').click();
     await expect(row(page, 'Plan the trip')).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('e');
@@ -83,7 +84,7 @@ test.describe('Inbox and leaving a view', () => {
   test('[UI-46] a task edited so it no longer matches stays, marked with its destination, then leaves', async ({ page }) => {
     await open(page);
     await page.keyboard.press(`${mod}+1`);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Inbox');
+    await expect(screenTitle(page)).toHaveText('Inbox');
     const task = row(page, 'Buy printer paper');
     await task.click();
     await page.keyboard.press('d');
@@ -157,14 +158,14 @@ test.describe('Inbox and leaving a view', () => {
     await open(page);
     // A view that can't hold new tasks: it filters on title text.
     await page.getByRole('button', { name: 'New view' }).click();
-    const editor = page.getByRole('form', { name: 'New view' });
+    const editor = viewEditor(page, 'new');
     await expect(editor.getByRole('textbox', { name: 'View name' })).toBeFocused();
     await page.keyboard.type('Bank errands');
     await editor.getByRole('tab', { name: 'Text' }).click();
     // (It also matches "Renew car insurance", so there is another row to move to.)
     await editor.getByRole('textbox', { name: 'Filter text' }).fill('open & (title contains "bank" | title contains "insurance")');
     await page.keyboard.press(`${mod}+Enter`);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bank errands');
+    await expect(screenTitle(page)).toHaveText('Bank errands');
 
     await newTask(page, 'Call the plumber');
     const created = row(page, 'Call the plumber');
@@ -180,13 +181,13 @@ test.describe('Inbox and leaving a view', () => {
   test('[UI-42] undo during the countdown removes the new task at once', async ({ page }) => {
     await open(page);
     await page.getByRole('button', { name: 'New view' }).click();
-    const editor = page.getByRole('form', { name: 'New view' });
+    const editor = viewEditor(page, 'new');
     await expect(editor.getByRole('textbox', { name: 'View name' })).toBeFocused();
     await page.keyboard.type('Bank errands');
     await editor.getByRole('tab', { name: 'Text' }).click();
     await editor.getByRole('textbox', { name: 'Filter text' }).fill('open & title contains "bank"');
     await page.keyboard.press(`${mod}+Enter`);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bank errands');
+    await expect(screenTitle(page)).toHaveText('Bank errands');
     await newTask(page, 'Call the plumber');
     await page.keyboard.press(`${mod}+z`);
     await expect(row(page, 'Call the plumber')).toHaveCount(0);

@@ -3,12 +3,13 @@ import { expect, test } from './support/fixtures';
 import { pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { row, taskPane as pane } from './support/rows';
+import { screenTitle, toast } from './support/landmarks';
 
 const field = (page: Page, label: string) => pane(page).locator('.field', { has: page.locator('.label', { hasText: new RegExp(`^${label}$`) }) });
 
 async function selectTwo(page: Page) {
   await page.keyboard.press(`${mod}+7`); // All tasks: the tasks stay in view while we change them
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('All tasks');
+  await expect(screenTitle(page)).toHaveText('All tasks');
   await row(page, 'Pay property tax').click();
   await row(page, 'Send invoice').click({ modifiers: [mod] });
 }
@@ -96,7 +97,7 @@ test.describe('the pane for several tasks', () => {
     await page.keyboard.press('Space');
     await expect(pane(page)).toContainText('2 tasks selected');
     await pane(page).getByRole('button', { name: 'Delete 2 tasks' }).click();
-    await expect(page.getByRole('status')).toContainText('Deleted 2 tasks');
+    await expect(toast(page)).toContainText('Deleted 2 tasks');
     await expect(row(page, 'Send invoice')).toHaveCount(0);
     await expect(pane(page)).toHaveCount(0); // [UI-48] its tasks left the list
   });

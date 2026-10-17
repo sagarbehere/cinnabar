@@ -5,13 +5,11 @@ import { mod } from './support/keys';
 import { queueIdle } from './support/queue';
 import { row } from './support/rows';
 import { shownKeys } from './support/shown-keys';
+import { screenTitle, sidebar, toast, trash } from './support/landmarks';
 
 const k = (keys: string) => shownKeys(keys);
-const sidebar = (page: Page) => page.getByRole('complementary', { name: 'Views' });
 const trashIcon = (page: Page) => sidebar(page).getByRole('button', { name: /^Trash/ });
-const trash = (page: Page) => page.getByRole('region', { name: 'Trash' });
 const trashRow = (page: Page, title: string) => trash(page).getByRole('option').filter({ hasText: title });
-const toast = (page: Page) => page.getByRole('status');
 
 async function deleteTask(page: Page, title: string) {
   await row(page, title).click();
@@ -30,7 +28,7 @@ test.describe('trash', () => {
     await expect(sidebar(page).locator('.badge')).toHaveText('3');
 
     await trashIcon(page).click();
-    await expect(trash(page).getByRole('heading', { level: 1 })).toHaveText('Trash');
+    await expect(screenTitle(trash(page))).toHaveText('Trash');
     await expect(trash(page)).toContainText('3 items');
     await expect(trash(page).getByRole('option').locator('.task-title')).toHaveText(['Send invoice', 'Evolu spike', 'Old idea']); // newest first
     await expect(trashRow(page, 'Evolu spike')).toContainText('Evolu spike and 7 subtasks');
