@@ -27,4 +27,5 @@ Format: `- **B-nn** what — why it matters (source: finding or commit).`
 
 ## Carried notes
 
+- **B-14** The agent's guard (`scripts/review/guard.mjs`) refuses any `git config core.hooksPath …`, also one that sets another repository's own hooks (the Mycelium vault's `_meta/hooks`, 2026-10-18): it should refuse only turning this repo's hooks off. Lesson 8; a test for both forms.
 - **B-10** `docs:check`'s path rule skips an ADR whose Status says "partly superseded by" (ADRs 019, 027) as well as fully superseded ones; decide whether that is meant and pin it with a test (review of `1c71cc1`).
