@@ -51,10 +51,12 @@ describe('[UI-68] where the completion list goes', () => {
     expect(listPlacement({ anchorLeft: 1100, row: high, viewport, contentHeight: 100 }).left).toBe(1200 - 330);
   });
 
-  it('[UI-68] the room kept on the right is the list’s widest (EntryField’s max-width) and 10px', () => {
-    const css = readFileSync(new URL('../components/EntryField.vue', import.meta.url), 'utf8');
-    const rule = /\.qe-list \{[^}]*max-width: (\d+)px/.exec(css);
-    expect(rule, '.qe-list has a max-width in px').not.toBeNull();
-    expect(Number(rule?.[1]) + 10).toBe(LIST_RIGHT_ROOM);
+  it('[UI-68] the room kept on the right is the list’s widest (its token, which EntryField draws with) and 10px', () => {
+    const tokens = readFileSync(new URL('../../tokens.css', import.meta.url), 'utf8');
+    const widest = /--completion-max-width: (\d+)px;/.exec(tokens);
+    expect(widest, 'tokens.css names the list’s widest in px').not.toBeNull();
+    expect(Number(widest?.[1]) + 10).toBe(LIST_RIGHT_ROOM);
+    const list = readFileSync(new URL('../components/EntryField.vue', import.meta.url), 'utf8');
+    expect(list).toMatch(/\.qe-list \{[^}]*max-width: var\(--completion-max-width\);/);
   });
 });

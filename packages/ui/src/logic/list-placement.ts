@@ -8,7 +8,7 @@
 export const LIST_MAX_HEIGHT = 360;
 /** The least room between the list and any edge of the window. */
 const LIST_EDGE_MARGIN = 8;
-/** The room kept to the right of the list's left edge: its widest (`max-width: 320px` in `EntryField.vue`) and 10px to spare. */
+/** The room kept to the right of the list's left edge: its widest (`--completion-max-width` in tokens.css) and 10px to spare. */
 export const LIST_RIGHT_ROOM = 330;
 /** The gap between the list and the row. */
 const LIST_ROW_GAP = 4;

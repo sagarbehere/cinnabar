@@ -88,6 +88,8 @@
   --layer-under: -1; /* inside a component's own stacking context */
   --layer-over: 1;
   --indent: 28px;
+  --completion-min-width: 220px; /* [CMD-43] the completion list; its widest is the room `listPlacement` keeps (R-123) */
+  --completion-max-width: 320px;
 }
 
 [data-theme='dark'] {

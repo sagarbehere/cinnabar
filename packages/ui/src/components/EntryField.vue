@@ -461,8 +461,8 @@ defineExpose({ focus: () => input.value?.focus(), select: () => (input.value?.fo
 /* [CMD-43] The completion list. Not scoped: it is teleported to <body>. */
 .qe-list {
   position: fixed;
-  min-width: 220px;
-  max-width: 320px;
+  min-width: var(--completion-min-width);
+  max-width: var(--completion-max-width);
   overflow-y: auto;
   font-size: var(--text-ui);
 }

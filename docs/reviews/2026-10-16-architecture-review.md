@@ -888,7 +888,7 @@ The 2026-10-01 report's 50 findings were checked against the code at 24b0de5: 32
 - **Tests:** [PROP-03] the selection by id; [PROP-11] the question goes with the type change; `create` twice gives two keys (with R-78's).
 
 #### R-123 Colours are checked twice, and a length is written in a component (R-32's rest)
-- **Status:** open
+- **Status:** done (2026-10-17): `--completion-min-width` and `--completion-max-width` in `tokens.css`, which `EntryField.vue`'s `.qe-list` draws with; `list-placement.test.ts` reads the widest from `tokens.css` (and checks the list draws with the token) against `LIST_RIGHT_ROOM`. `design.test.ts`' colour scan reads only what stylelint can't (`.ts` modules, a `.vue` file without its `<style>` blocks; stylelint's `color-no-hex` checked first on a colour in a `.vue` style), with its own cases: a colour in a `.ts` module and in a template are found, one in a style block and an `href="#top"` aren't. Its stale `contrast.ts` exclusion (R-88 folded that file) is gone.
 - **Severity:** minor.
 - **Before Phase 4:** no.
 - **Evidence:** `packages/ui/src/logic/design.test.ts:55-70` scans `.vue` and `.css` by regex for colours, which stylelint already refuses there (R-32's Canonical: stylelint the one checker, the scan for `.ts` and templates). `.qe-list { max-width: 320px }` (`packages/ui/src/components/EntryField.vue:473`) is a size outside `tokens.css` (CLAUDE.md), and `list-placement.test.ts:56` reads it by regex over the CSS; review F1 of `803aa0a` deferred the token to R-32 (`e62c6c6`), and ADR 111 added none. stylelint's token rule doesn't cover widths.

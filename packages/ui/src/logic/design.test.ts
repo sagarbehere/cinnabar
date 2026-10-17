@@ -10,6 +10,13 @@ import { resolveTheme, startTheme, THEME_KEY, type ThemeHost } from './theme';
 
 const tokens = readThemes(readFileSync(new URL('../../tokens.css', import.meta.url), 'utf8'));
 
+
+/** The raw colours in a file's text, its `<style>` blocks left out of a `.vue` file (stylelint checks those, R-123). */
+function rawColours(text: string, file: string): string[] {
+  const src = file.endsWith('.vue') ? text.replace(/<style[^>]*>[\s\S]*?<\/style>/g, '') : text;
+  return [...src.matchAll(/#[0-9a-fA-F]{3,8}\b(?![\w-])|\b(?:rgba?|hsla?|oklch|oklab)\(/g)].map((m) => m[0]);
+}
+
 describe('design tokens', () => {
   it('[UI-33] text contrast is at least 4.5:1 in both themes', () => {
     const text = ['ink', 'mute', 'acc', 'red'];
@@ -108,21 +115,27 @@ describe('design tokens', () => {
     expect(widths.filter((w) => !w.endsWith(': 560'))).toEqual([]);
   });
 
-  it('[UI-01] no raw color values outside tokens.css', () => {
+  // R-123: stylelint is the one checker of CSS (`.css` files and `.vue` style blocks); this scan reads only what it
+  // can't: TypeScript modules and a component's template and script (an inline style, a colour passed as a prop).
+  it('[UI-01] no raw color values outside tokens.css, where stylelint doesn’t look', () => {
     const files: string[] = [];
     const walk = (dir: string) => {
       for (const name of readdirSync(dir)) {
         const p = join(dir, name);
         if (statSync(p).isDirectory()) walk(p);
-        else if (/\.(vue|css|ts)$/.test(p) && !p.endsWith('.test.ts') && !p.endsWith('contrast.ts')) files.push(p);
+        else if (/\.(vue|ts)$/.test(p) && !p.endsWith('.test.ts')) files.push(p);
       }
     };
     walk('packages/ui/src');
     walk('apps/app/src');
-    for (const f of files) {
-      const src = readFileSync(f, 'utf8');
-      expect(src, f).not.toMatch(/#[0-9a-fA-F]{3,8}\b(?![\w-])|\b(rgba?|hsla?|oklch|oklab)\(/);
-    }
+    expect(files.some((f) => f.endsWith('.ts')) && files.some((f) => f.endsWith('.vue'))).toBe(true);
+    for (const f of files) expect(rawColours(readFileSync(f, 'utf8'), f), f).toEqual([]);
+  });
+
+  it('[UI-01] the scan finds a raw colour in a module or a template, and leaves style blocks to stylelint (R-123)', () => {
+    expect(rawColours("export const ACCENT = '#ff6600';", 'x.ts')).toEqual(['#ff6600']);
+    expect(rawColours('<template><span :style="{ color: \'rgba(0, 0, 0, 0.5)\' }" /></template>\n<style scoped>\n.a { color: #fff; }\n</style>', 'x.vue')).toEqual(['rgba(']);
+    expect(rawColours('<template><a href="#top" /></template>', 'x.vue')).toEqual([]);
   });
 
   it('[UI-01] every size and radius role is a step of the scale, and the type steps are whole pixels, ascending (ADR 111)', () => {
