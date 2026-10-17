@@ -304,7 +304,7 @@ const hint = useKeyHint(); // [UI-61]
       />
       <div class="actions">
         <button type="button" class="button" :title="hint('Cancel', 'keys:Escape')" @click="emit('cancel')">Cancel</button>
-        <button type="button" class="button primary" :disabled="!canSave" :title="hint('Save view', 'keys:Mod+Enter')" @click="save">Save view</button>
+        <button type="button" class="button button-primary" :disabled="!canSave" :title="hint('Save view', 'keys:Mod+Enter')" @click="save">Save view</button>
       </div>
     </aside>
   </div>
@@ -715,21 +715,20 @@ const hint = useKeyHint(); // [UI-61]
 .button {
   height: 40px;
   padding: 0 20px;
-  border: 1px solid var(--line);
+  border-width: 1px;
+  border-style: solid; /* no shorthand: its colour would outrank .button-primary's */
   border-radius: var(--radius-control);
-  background: var(--bg);
-  color: var(--ink);
-  font: inherit;
-  font-size: var(--text-body);
+  font-size: var(--text-body); /* the reset gives a button the page's font: a `font` shorthand here would undo .button-primary's weight */
   cursor: pointer;
 }
 
-.button.primary {
-  border-color: var(--acc);
-  background: var(--acc);
-  color: var(--bg);
-  font-weight: 600;
+/* The plain ones; Save is the shared .button-primary, which a scoped rule would outrank. */
+.button:not(.button-primary) {
+  border-color: var(--line);
+  background: var(--bg);
+  color: var(--ink);
 }
+
 
 .button:disabled {
   opacity: 0.5;

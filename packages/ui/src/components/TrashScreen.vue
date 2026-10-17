@@ -155,9 +155,6 @@ watch(() => props.selected, (id) => nextTick(() => {
   font-size: var(--text-hint);
 }
 
-.act.danger {
-  color: var(--red);
-}
 
 .nothing {
   padding: 24px 12px;

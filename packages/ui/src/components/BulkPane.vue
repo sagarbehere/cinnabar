@@ -119,7 +119,4 @@ const emit = defineEmits<{
   cursor: pointer;
 }
 
-.action.danger {
-  color: var(--red);
-}
 </style>

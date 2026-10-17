@@ -36,5 +36,13 @@ function click(e: MouseEvent) {
 </script>
 
 <template>
-  <button type="button" :title="title" :class="{ danger: dangerOf(command) }" @pointerdown="(e) => (downAt = { x: e.clientX, y: e.clientY })" @click="click"><slot :keys="shownKey" /></button>
+  <button type="button" :title="title" :class="{ 'command-danger': dangerOf(command) }" @pointerdown="(e) => (downAt = { x: e.clientX, y: e.clientY })" @click="click"><slot :keys="shownKey" /></button>
 </template>
+
+<style scoped>
+/* A command that destroys something looks so (`danger`, ADR 104), drawn here and never by a parent
+   (ADR 132): `button.` so it outranks a parent's scoped rule for its own buttons' colour. */
+button.command-danger {
+  color: var(--red);
+}
+</style>

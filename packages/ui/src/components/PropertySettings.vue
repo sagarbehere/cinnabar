@@ -142,7 +142,7 @@ function onType(e: Event) {
           <small v-if="keyError" class="error">{{ keyError }}</small>
           <span v-if="keyConfirm" class="confirm" role="alert">
             {{ keyConfirm.text }}
-            <button type="button" class="primary" @click="emit('rename-confirm', keyConfirm.id, keyConfirm.newKey)">Rename anyway</button>
+            <button type="button" class="button-primary" @click="emit('rename-confirm', keyConfirm.id, keyConfirm.newKey)">Rename anyway</button>
             <button type="button" @click="key.reset(), emit('rename-cancel')">Cancel</button>
           </span>
           <small v-else-if="selected.problem" class="error">{{ RESERVED_KEY }}. {{ selected.problem }}</small>
@@ -163,7 +163,7 @@ function onType(e: Event) {
         </template>
         <p v-if="preview.rawSql">{{ preview.rawSql }}</p>
         <div class="convert-actions">
-          <button type="button" class="primary" @click="emit('change-type', selected.id, preview.type, !preview.safe)">{{ preview.safe ? 'Change type' : 'Convert values' }}</button>
+          <button type="button" class="button-primary" @click="emit('change-type', selected.id, preview.type, !preview.safe)">{{ preview.safe ? 'Change type' : 'Convert values' }}</button>
           <button type="button" @click="emit('preview-type', selected.id, selected.type)">Cancel</button>
         </div>
       </div>
@@ -339,18 +339,10 @@ function onType(e: Event) {
 .convert-actions button {
   height: 30px;
   padding: 0 12px;
-  border: 1px solid var(--line);
+  border-width: 1px;
+  border-style: solid; /* no shorthand: its colour would outrank .button-primary's */
   border-radius: var(--radius-control);
-  background: var(--pane);
-  color: var(--ink);
-  font: inherit;
-  cursor: pointer;
-}
-
-.convert-actions .primary {
-  background: var(--acc);
-  border-color: var(--acc);
-  color: var(--pane);
+  cursor: pointer; /* the reset gives a button the page's font: a `font` shorthand here would undo .button-primary's weight */
 }
 
 .hint {
@@ -445,4 +437,11 @@ function onType(e: Event) {
   margin-top: auto; /* at the panel's foot, as Views' and Tags' boxes */
 }
 
+/* The plain ones; the default is the shared .button-primary, which a scoped rule would outrank (last of
+   the button rules, for no-descending-specificity). */
+.convert-actions button:not(.button-primary) {
+  border-color: var(--line);
+  background: var(--pane);
+  color: var(--ink);
+}
 </style>

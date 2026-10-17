@@ -47,7 +47,7 @@ useKeymap({
     cancel: () => () => emit('cancel'),
     choose: () => {
       const at = document.activeElement;
-      return at instanceof HTMLButtonElement && at.closest('.cf-dialog') && !at.classList.contains('primary') ? undefined : answer(props.choices.find((c) => c.default));
+      return at instanceof HTMLButtonElement && at.closest('.cf-dialog') && !at.classList.contains('button-primary') ? undefined : answer(props.choices.find((c) => c.default));
     },
     letter: (keys) => answer(props.choices.find((c) => c.key === keyName(keys))),
   }),
@@ -70,7 +70,7 @@ useKeymap({
             ref="buttons"
             type="button"
             class="cf-button"
-            :class="{ primary: c.default, danger: c.danger }"
+            :class="{ 'button-primary': c.default, danger: c.danger }"
             :title="withKey(c.label, keyLabel(c))"
             @click="emit('choose', c.value)"
           >
@@ -122,12 +122,6 @@ useKeymap({
   cursor: pointer;
 }
 
-.cf-button.primary {
-  border-color: var(--acc);
-  background: var(--acc);
-  color: var(--bg);
-  font-weight: 600;
-}
 
 .cf-button.danger {
   border-color: var(--red);
