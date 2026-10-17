@@ -30,7 +30,7 @@
     "packages/storage/src/evolu/sql-parts.ts": 1
   },
   "eslint/max-lines": {
-    "packages/ui/src/components/ViewEditor.vue": 138
+    "packages/ui/src/components/ViewEditor.vue": 77
   },
   "eslint/max-lines-per-function": {
     "apps/app/src/store.ts": 83,
@@ -58,7 +58,7 @@
   "stylelint/no-descending-specificity": {
     "packages/ui/src/components/TaskList.vue": 3,
     "packages/ui/src/components/TaskRow.vue": 2,
-    "packages/ui/src/components/ViewEditor.vue": 4
+    "packages/ui/src/components/ViewEditor.vue": 2
   },
   "stylelint/no-duplicate-selectors": {
     "packages/ui/src/components/SidebarLink.vue": 1,

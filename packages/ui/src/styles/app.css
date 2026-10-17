@@ -171,6 +171,24 @@ button.button-primary {
   color: var(--mute);
 }
 
+/* A select or a text box in a form (ADR 132): the view editor's controls and the Builder's condition row
+   (ConditionRow). Each place sets its own width. */
+.form-control {
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-ui);
+}
+
+.form-control:focus {
+  outline: 2px solid var(--acc);
+  outline-offset: -2px; /* inside the border, so it never runs into the control next to it */
+}
+
 /* Text for screen readers only (ADR 132, R-65): out of sight, still read, and still announced in a live
    region. The one way; Reka's VisuallyHidden also sets aria-hidden, which would silence it. */
 .visually-hidden {

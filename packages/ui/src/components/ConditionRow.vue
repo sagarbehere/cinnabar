@@ -1,0 +1,65 @@
+<script setup lang="ts">
+// [UI-21] One condition of the view editor's Builder (ADR 132): its field, operator and value, or a
+// condition the Builder can't edit shown as text, and its ×. The editor draws it at the top level and in
+// a group, and lays the row out (`.cond`).
+import { findField, isSql, type Op, type SchemaContext } from '@cinnabar/filter';
+import { computed } from 'vue';
+import { opLabel, opsFor, type BuilderCondition, type BuilderCustom } from '../logic/builder';
+import { filterFields } from '../logic/editor';
+import Icon from './Icon.vue';
+
+const props = defineProps<{ item: BuilderCondition | BuilderCustom; ctx: SchemaContext }>();
+const emit = defineEmits<{ field: [c: BuilderCondition, field: string]; op: [c: BuilderCondition, op: Op]; value: [c: BuilderCondition, text: string]; remove: [] }>();
+
+const FILTER_FIELDS = computed(() => filterFields(props.ctx));
+/** The condition, when the Builder can edit it (a narrowed copy the template's loops keep). */
+const condition = computed(() => (props.item.kind === 'condition' ? props.item : null));
+const typeOf = (field: string) => findField(props.ctx, field)?.type ?? 'text';
+const isProperty = (field: string) => props.ctx.properties.some((p) => p.key === field);
+const needsValue = (op: Op) => op !== 'is_empty' && op !== 'not_empty';
+const valuePlaceholder = (c: BuilderCondition) =>
+  ({ date: 'today, this_week, next 7d…', tags: 'work, vps', select: 'P2', duration: '1h', number: '0', status: 'open' } as Record<string, string>)[typeOf(c.field)] ?? 'value';
+const selected = (ev: Event) => (ev.target as HTMLSelectElement).value;
+const typed = (ev: Event) => (ev.target as HTMLInputElement).value;
+</script>
+
+<template>
+  <div class="cond">
+    <template v-if="condition">
+      <select :value="condition.field" class="form-control" aria-label="Field" @change="emit('field', condition, selected($event))">
+        <option v-for="f in FILTER_FIELDS" :key="f.name" :value="f.name">{{ f.label }}</option>
+      </select>
+      <select :value="condition.op" class="form-control" aria-label="Operator" @change="emit('op', condition, selected($event) as Op)">
+        <option v-for="op in opsFor(ctx, condition.field)" :key="op" :value="op">{{ opLabel(typeOf(condition.field), op) }}</option>
+      </select>
+      <input v-if="needsValue(condition.op)" :value="condition.value" class="form-control value" aria-label="Value" :placeholder="valuePlaceholder(condition)" @input="emit('value', condition, typed($event))" />
+      <span v-if="isProperty(condition.field)" class="kind">custom · {{ typeOf(condition.field).replace('_', '-') }}</span>
+    </template>
+    <code v-else-if="item.kind === 'custom'" class="custom">{{ isSql(item.node) ? 'custom SQL: ' : '' }}{{ item.text }}</code>
+    <button type="button" class="icon-button remove" aria-label="Remove condition" @click="emit('remove')"><Icon name="close" :size="14" /></button>
+  </div>
+</template>
+
+<style scoped>
+.value {
+  width: 160px;
+}
+
+.kind {
+  font-size: var(--text-hint);
+  color: var(--mute);
+}
+
+.custom {
+  padding: 6px 10px;
+  border-radius: var(--radius-control);
+  background: var(--chip);
+  font-family: var(--font-mono);
+  font-size: var(--text-note);
+}
+
+.remove {
+  margin-left: auto;
+  padding: 4px;
+}
+</style>

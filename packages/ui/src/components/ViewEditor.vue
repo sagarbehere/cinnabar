@@ -6,12 +6,12 @@
 import { useKeyHint } from '../logic/key-hints';
 import { bindKeys, useKeymap } from '../logic/keymap';
 import { discardChangesQuestion, ruleActionLabel, ruleActions, ruleFields, taskCountText, VIEW_EDITOR_KEYS, type DropAction } from '@cinnabar/core';
-import { compileFilter, findField, formatFilter, isSql, type CompileContext, type Op, type SchemaContext } from '@cinnabar/filter';
+import { compileFilter, formatFilter, type CompileContext, type SchemaContext } from '@cinnabar/filter';
 import { computed, nextTick, onMounted, ref } from 'vue';
-import { opLabel, opsFor, type BuilderCondition, type BuilderCustom } from '../logic/builder';
-import { fieldLabel, filterFields, groupOption, groupOptions, sortableFields, sqlText } from '../logic/editor';
+import { fieldLabel, groupOption, groupOptions, sortableFields, sqlText } from '../logic/editor';
 import type { PreviewRow, RuleCheck, ViewEditorSession } from '../logic/view-editor';
 import ChipChooser from './ChipChooser.vue';
+import ConditionRow from './ConditionRow.vue';
 import ConfirmDialog, { type ConfirmChoice } from './ConfirmDialog.vue';
 import Icon from './Icon.vue';
 import Switch from './Switch.vue';
@@ -58,13 +58,7 @@ const compiledSql = computed(() => {
 });
 const filterText = computed(() => formatFilter(s.draft.filter, props.ctx));
 
-const FILTER_FIELDS = computed(() => filterFields(props.ctx));
-const typeOf = (field: string) => findField(props.ctx, field)?.type ?? 'text';
-const isCustomSql = (item: BuilderCustom) => isSql(item.node);
 const errorAt = (path: number[]) => (s.builderError && s.builderError.path.join('.') === path.join('.') ? s.builderError.error : null);
-const needsValue = (op: Op) => op !== 'is_empty' && op !== 'not_empty';
-const valuePlaceholder = (c: BuilderCondition) =>
-  ({ date: 'today, this_week, next 7d…', tags: 'work, vps', select: 'P2', duration: '1h', number: '0', status: 'open' } as Record<string, string>)[typeOf(c.field)] ?? 'value';
 const selected = (ev: Event) => (ev.target as HTMLSelectElement).value;
 const typed = (ev: Event) => (ev.target as HTMLInputElement | HTMLTextAreaElement).value;
 
@@ -129,50 +123,24 @@ const hint = useKeyHint(); // [UI-61]
         <template v-if="s.tab === 'builder'">
           <div class="line">
             Show tasks matching
-            <select :value="s.builder.mode" class="pill" aria-label="Match" @change="e.setMode(null, selected($event) as 'all' | 'any')"><option value="all">all</option><option value="any">any</option></select>
+            <select :value="s.builder.mode" class="form-control" aria-label="Match" @change="e.setMode(null, selected($event) as 'all' | 'any')"><option value="all">all</option><option value="any">any</option></select>
             of:
           </div>
           <template v-for="(item, i) in s.builder.items" :key="i">
             <div v-if="item.kind === 'group'" class="group">
               <div class="line">
-                <select :value="item.mode" class="pill" aria-label="Group match" @change="e.setMode(item, selected($event) as 'all' | 'any')"><option value="all">all</option><option value="any">any</option></select>
+                <select :value="item.mode" class="form-control" aria-label="Group match" @change="e.setMode(item, selected($event) as 'all' | 'any')"><option value="all">all</option><option value="any">any</option></select>
                 of:
-                <button type="button" class="x" aria-label="Remove group" @click="e.removeItem(i)"><Icon name="close" :size="14" /></button>
+                <button type="button" class="icon-button x" aria-label="Remove group" @click="e.removeItem(i)"><Icon name="close" :size="14" /></button>
               </div>
               <template v-for="(c, j) in item.items" :key="j">
-                <div class="cond">
-                  <template v-if="c.kind === 'condition'">
-                    <select :value="c.field" class="pill" aria-label="Field" @change="e.setField(c, selected($event))">
-                      <option v-for="f in FILTER_FIELDS" :key="f.name" :value="f.name">{{ f.label }}</option>
-                    </select>
-                    <select :value="c.op" class="pill" aria-label="Operator" @change="e.setOp(c, selected($event) as Op)">
-                      <option v-for="op in opsFor(ctx, c.field)" :key="op" :value="op">{{ opLabel(typeOf(c.field), op) }}</option>
-                    </select>
-                    <input v-if="needsValue(c.op)" :value="c.value" class="pill value" aria-label="Value" :placeholder="valuePlaceholder(c)" @input="e.setValue(c, typed($event))" />
-                    <span v-if="ctx.properties.some((p) => p.key === c.field)" class="kind">custom · {{ typeOf(c.field).replace('_', '-') }}</span>
-                  </template>
-                  <code v-else class="custom">{{ isCustomSql(c) ? 'custom SQL: ' : '' }}{{ c.text }}</code>
-                  <button type="button" class="x" aria-label="Remove condition" @click="e.removeItem(j, item)"><Icon name="close" :size="14" /></button>
-                </div>
+                <ConditionRow :item="c" :ctx="ctx" @field="e.setField" @op="e.setOp" @value="e.setValue" @remove="e.removeItem(j, item)" />
                 <div v-if="errorAt([i, j])" class="err" role="alert">{{ errorAt([i, j]) }}</div>
               </template>
               <button type="button" class="add" @click="e.addCondition(item)">+ Add condition</button>
             </div>
             <template v-else>
-              <div class="cond">
-                <template v-if="item.kind === 'condition'">
-                  <select :value="item.field" class="pill" aria-label="Field" @change="e.setField(item, selected($event))">
-                    <option v-for="f in FILTER_FIELDS" :key="f.name" :value="f.name">{{ f.label }}</option>
-                  </select>
-                  <select :value="item.op" class="pill" aria-label="Operator" @change="e.setOp(item, selected($event) as Op)">
-                    <option v-for="op in opsFor(ctx, item.field)" :key="op" :value="op">{{ opLabel(typeOf(item.field), op) }}</option>
-                  </select>
-                  <input v-if="needsValue(item.op)" :value="item.value" class="pill value" aria-label="Value" :placeholder="valuePlaceholder(item)" @input="e.setValue(item, typed($event))" />
-                  <span v-if="ctx.properties.some((p) => p.key === item.field)" class="kind">custom · {{ typeOf(item.field).replace('_', '-') }}</span>
-                </template>
-                <code v-else class="custom">{{ isCustomSql(item) ? 'custom SQL: ' : '' }}{{ item.text }}</code>
-                <button type="button" class="x" aria-label="Remove condition" @click="e.removeItem(i)"><Icon name="close" :size="14" /></button>
-              </div>
+              <ConditionRow :item="item" :ctx="ctx" @field="e.setField" @op="e.setOp" @value="e.setValue" @remove="e.removeItem(i)" />
               <div v-if="errorAt([i])" class="err" role="alert">{{ errorAt([i]) }}</div>
             </template>
           </template>
@@ -212,7 +180,7 @@ const hint = useKeyHint(); // [UI-61]
           </div>
           <label class="field">
             <span>Group by</span>
-            <select :value="groupValue" class="pill" aria-label="Group by" @change="e.setGroup(selected($event))">
+            <select :value="groupValue" class="form-control" aria-label="Group by" @change="e.setGroup(selected($event))">
               <option v-for="g in GROUPS" :key="g.value" :value="g.value">{{ g.label }}</option>
             </select>
           </label>
@@ -221,11 +189,11 @@ const hint = useKeyHint(); // [UI-61]
             <div class="sorts">
               <span v-if="!sortFields.length" class="mute">Manual</span>
               <span v-for="(sort, i) in sortFields" :key="i" class="sort">
-                <select :value="sort.field" class="pill" :aria-label="`Sort ${i + 1}`" @change="e.setSort(i, { field: selected($event) })">
+                <select :value="sort.field" class="form-control" :aria-label="`Sort ${i + 1}`" @change="e.setSort(i, { field: selected($event) })">
                   <option v-for="f in SORT_FIELDS" :key="f.name" :value="f.name">{{ f.label }}</option>
                 </select>
-                <button type="button" class="pill" :aria-label="`Sort ${i + 1} direction`" @click="e.setSort(i, { dir: sort.dir === 'asc' ? 'desc' : 'asc' })">{{ sort.dir === 'asc' ? '↑' : '↓' }}</button>
-                <button type="button" class="x" :aria-label="`Remove sort ${i + 1}`" @click="e.removeSort(i)"><Icon name="close" :size="12" /></button>
+                <button type="button" class="form-control" :aria-label="`Sort ${i + 1} direction`" @click="e.setSort(i, { dir: sort.dir === 'asc' ? 'desc' : 'asc' })">{{ sort.dir === 'asc' ? '↑' : '↓' }}</button>
+                <button type="button" class="icon-button x" :aria-label="`Remove sort ${i + 1}`" @click="e.removeSort(i)"><Icon name="close" :size="12" /></button>
               </span>
               <button type="button" class="add" @click="e.addSort(SORT_FIELDS)">+ Sort</button>
               <label v-if="sortFields.length" class="subtasks">
@@ -236,7 +204,7 @@ const hint = useKeyHint(); // [UI-61]
           </div>
           <label class="field">
             <span>Hierarchy</span>
-            <select :value="s.draft.hierarchy_mode" class="pill" aria-label="Hierarchy" @change="e.setHierarchy(selected($event) as 'context' | 'flat')">
+            <select :value="s.draft.hierarchy_mode" class="form-control" aria-label="Hierarchy" @change="e.setHierarchy(selected($event) as 'context' | 'flat')">
               <option value="context">Matches in context</option>
               <option value="flat">Flat list</option>
             </select>
@@ -264,22 +232,22 @@ const hint = useKeyHint(); // [UI-61]
         <div class="label section-label">When a task is added or dropped here</div>
         <template v-if="check">
           <div v-for="(r, i) in check.inferred ?? []" :key="`i${i}`" class="rule">
-            <span class="pill static">{{ ruleLabel(r.field) }}</span>
-            <span class="pill static">{{ ruleActionLabel(r.action) }}</span>
-            <span v-if="r.value" class="pill static" :title="r.value">{{ r.value }}</span>
+            <span class="form-control static">{{ ruleLabel(r.field) }}</span>
+            <span class="form-control static">{{ ruleActionLabel(r.action) }}</span>
+            <span v-if="r.value" class="form-control static" :title="r.value">{{ r.value }}</span>
             <span class="tag">inferred</span>
           </div>
         </template>
         <div v-for="(r, i) in s.rules" :key="`r${i}`" class="rule">
-          <select :value="r.field" class="pill" aria-label="Rule field" @change="e.setRuleField(r, selected($event))">
+          <select :value="r.field" class="form-control" aria-label="Rule field" @change="e.setRuleField(r, selected($event))">
             <option v-for="f in RULE_FIELDS" :key="f.name" :value="f.name">{{ f.label }}</option>
           </select>
-          <select :value="r.action" class="pill" aria-label="Rule action" @change="e.setRuleAction(r, selected($event) as DropAction)">
+          <select :value="r.action" class="form-control" aria-label="Rule action" @change="e.setRuleAction(r, selected($event) as DropAction)">
             <option v-for="a in ruleActions(e.ruleType(r.field))" :key="a" :value="a">{{ ruleActionLabel(a) }}</option>
           </select>
-          <input v-if="r.action !== 'clear'" :value="r.value" class="pill value" @input="e.setRuleValue(r, typed($event))" aria-label="Rule value" placeholder="today, end_of_week…" />
+          <input v-if="r.action !== 'clear'" :value="r.value" class="form-control value" @input="e.setRuleValue(r, typed($event))" aria-label="Rule value" placeholder="today, end_of_week…" />
           <span class="tag yours">yours</span>
-          <button type="button" class="x" aria-label="Remove rule" @click="e.removeRule(i)"><Icon name="close" :size="14" /></button>
+          <button type="button" class="icon-button x" aria-label="Remove rule" @click="e.removeRule(i)"><Icon name="close" :size="14" /></button>
         </div>
         <button type="button" class="add" @click="e.addRule()">+ Add rule</button>
         <div v-if="ruleError" class="err" role="alert">{{ ruleError.error }}</div>
@@ -456,23 +424,9 @@ const hint = useKeyHint(); // [UI-61]
   background: var(--chip);
 }
 
-.pill:focus {
-  outline: 2px solid var(--acc);
-  outline-offset: -2px; /* inside the border, so it never runs into the control next to it */
-}
 
-.pill {
-  height: 32px;
-  padding: 0 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  background: var(--bg);
-  color: var(--ink);
-  font: inherit;
-  font-size: var(--text-ui);
-}
 
-.pill.value {
+.form-control.value {
   width: 160px;
 }
 
@@ -481,7 +435,7 @@ const hint = useKeyHint(); // [UI-61]
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto auto;
 }
 
-.rule .pill {
+.rule .form-control {
   padding: 0 6px;
   min-width: 0;
   width: 100%;
@@ -496,7 +450,7 @@ const hint = useKeyHint(); // [UI-61]
   grid-column: 5;
 }
 
-.pill.static {
+.form-control.static {
   display: block;
   line-height: 30px;
   overflow: hidden;
@@ -504,36 +458,19 @@ const hint = useKeyHint(); // [UI-61]
   text-overflow: ellipsis;
 }
 
-.kind,
-.tag {
-  font-size: var(--text-hint);
-  color: var(--mute);
-}
-
 .tag {
   margin-left: auto;
+  font-size: var(--text-hint);
+  color: var(--mute);
 }
 
 .tag.yours {
   color: var(--acc);
 }
 
-.custom {
-  padding: 6px 10px;
-  border-radius: var(--radius-control);
-  background: var(--chip);
-  font-family: var(--font-mono);
-  font-size: var(--text-note);
-}
-
 .x {
-  display: flex;
   margin-left: auto;
   padding: 4px;
-  border: 0;
-  background: none;
-  color: var(--mute);
-  cursor: pointer;
 }
 
 .rule .x {
