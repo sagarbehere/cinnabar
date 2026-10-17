@@ -30,23 +30,27 @@ function propertyKeyProblem(key: string): string | null {
 }
 
 /**
- * What a property definition needs besides its key, or null ([DATA-11]): a name, one of the property
- * types, and a label on every option. Every write of a definition asks it of what it will store: creating
- * and importing one (through `propertyDefProblem`) and editing one (the definition as edited, R-94).
+ * What the parts of a property definition other than its key need, or null ([DATA-11]): a name, one of
+ * the property types, a label on every option. Only the parts given are checked, so every write asks it
+ * of exactly what it will store: creating and importing a definition (all of them, through
+ * `propertyDefProblem`) and an edit (what it changes, R-94), which so never refuses a value it leaves alone.
  */
-function propertyBodyProblem(def: { name: string; type: unknown; options: readonly { label: string }[] }): string | null {
-  if (!def.name.trim()) return 'A property needs a name.';
-  return propertyTypeProblem(def.type) ?? (def.options.some((o) => !o.label.trim()) ? 'Every option needs a label.' : null);
+function propertyPartsProblem(parts: { name?: string; type?: unknown; options?: readonly { label: string }[] }): string | null {
+  if (parts.name !== undefined && !parts.name.trim()) return 'A property needs a name.';
+  if (parts.type !== undefined) {
+    const problem = propertyTypeProblem(parts.type);
+    if (problem) return problem;
+  }
+  return parts.options?.some((o) => !o.label.trim()) ? 'Every option needs a label.' : null;
 }
 
 /**
  * What a property definition needs, or null ([DATA-11], [DATA-26]): a valid key, and what
- * `propertyBodyProblem` asks. Creating a property asks it, and an import of every property in the file
- * ([EXP-09], ADR 088); uniqueness of the key is the creation's ([DATA-39] repairs it after sync). An edit
- * never writes the key, so it asks only the rest: a property flagged for its key ([PROP-22]) stays editable.
+ * `propertyPartsProblem` asks of the rest. Creating a property asks it, and an import of every property in
+ * the file ([EXP-09], ADR 088); uniqueness of the key is the creation's ([DATA-39] repairs it after sync).
  */
 export function propertyDefProblem(def: { key: string; name: string; type: unknown; options: readonly { label: string }[] }): string | null {
-  return propertyKeyProblem(def.key) ?? propertyBodyProblem(def);
+  return propertyKeyProblem(def.key) ?? propertyPartsProblem(def);
 }
 
 function checkNewKey(schema: Schema, key: string): void {
@@ -130,7 +134,7 @@ export async function updateProperty(tx: Tx, ctx: CoreContext, schema: Schema, i
   const { edit } = input;
   const values: Record<string, string | number> = {};
   const options: SelectOptionDef[] | undefined = edit.options?.map((o) => ({ id: o.id ?? ctx.ids(), label: o.label.trim(), ...(o.color ? { color: o.color } : {}) }));
-  const problem = propertyBodyProblem({ name: edit.name ?? p.name, type: p.type, options: options ?? p.options });
+  const problem = propertyPartsProblem({ ...(edit.name !== undefined ? { name: edit.name } : {}), ...(options ? { options } : {}) });
   if (problem) throw new CoreError(problem);
   if (edit.name !== undefined) values.name = edit.name.trim();
   if (options) {
