@@ -1,6 +1,6 @@
 // Views, built-in seeds, and drop/add rules (docs/spec/views.md).
 import {
-  compileFilter, DATE_FIELDS, findField, FLAG_FIELDS, hasRawSql, MATCH_ALL,
+  builtinField, compileFilter, DATE_FIELDS, findField, FLAG_FIELDS, hasRawSql, MATCH_ALL,
   parseFilter, validateFilter, type Change, type Filter, type TaskRow,
 } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
@@ -388,8 +388,8 @@ export function viewProblems(schema: Schema, view: Pick<View, 'filter' | 'sort' 
   const problems = (view.unreadable ?? []).map((c) => `Its ${VIEW_JSON_WORDS[c]} isn’t readable.`); // ADR 124 decision 6
   problems.push(...validateFilter(view.filter, schema.filter).map((i) => i.message));
   for (const r of settingsFields(view)) if (!known(r)) problems.push(`Unknown field "${r}".`);
-  // [PROP-22] A key the app now reserves: say which, so the fix (a rename) is clear.
-  for (const f of new Set(viewFields(view))) if (schema.flagged.some((p) => p.key === f)) problems.push(`Uses “${f}”, a key the app now reserves: rename it in Settings → Properties.`);
+  // [PROP-22] A key the app now reserves: say which, so the fix (a rename) is clear. A built-in field's name means the built-in (Q65).
+  for (const f of new Set(viewFields(view))) if (!builtinField(f) && schema.flagged.some((p) => p.key === f)) problems.push(`Uses “${f}”, a key the app now reserves: rename it in Settings → Properties.`);
   problems.push(...sortProblems(view), ...groupingProblems(view), ...ruleProblems(schema.filter, view.drop_rules)); // [VIEW-11] [VIEW-18] [DROP-06]
   const branch = viewBranch(schema, view);
   if (branch?.state === 'gone') problems.push(`${branchStatusText({ state: branch.state, title: branch.title })}.`); // [VIEW-17]

@@ -907,7 +907,7 @@ The 2026-10-01 report's 50 findings were checked against the code at 24b0de5: 32
 - **Tests:** catch and let-through cases in `scripts/arch/arch.test.ts`.
 
 #### R-125 A hidden property keyed like a built-in field can't be told apart from it in a filter (R-06's known limit)
-- **Status:** open
+- **Status:** done (2026-10-17): [PROP-22] says the name means the built-in (Q65 (a)); `renamePropertyKey` rewrites no view for such a key, and `viewProblems` doesn't flag a view for naming it; a test holds both (and fails with either reverted).
 - **Severity:** minor in reach (only a key that arrived by sync or import, or was made before [DATA-26]), but its rename changes other views' data.
 - **Before Phase 4:** no.
 - **Evidence:** R-06's Status: "a flagged key equal to a built-in field's name (`title`) can't be told apart from that field in a stored filter; the view reads the built-in." No spec rule, ADR or question says so, and [PROP-12] says a view naming a key the app reserves needs repair. Worse, found in the audit: renaming such a property, the fix [PROP-22] offers, rewrites every view's references to the old key (`renameKeyInViews`, `packages/core/src/operations/properties.ts:83`): filters, sorts, groupings and drop rules on the built-in `title` become the new key, built-in views included, silently.

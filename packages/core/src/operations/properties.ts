@@ -2,7 +2,7 @@
 // transaction, so a command stays one undo step. The seed and the test core create properties
 // through `createProperty` too.
 import { sortingOf } from '../sorting';
-import { keyProblem, propertyTypeProblem, renameSqlKey } from '@cinnabar/filter';
+import { builtinField, keyProblem, propertyTypeProblem, renameSqlKey } from '@cinnabar/filter';
 import { CoreError, type CoreContext } from '../context';
 import { deleted, notDeleted, revived } from '../lifecycle';
 import { plural } from '../plural';
@@ -90,14 +90,17 @@ export async function renamePropertyKey(tx: Tx, ctx: CoreContext, schema: Schema
   const views = input.confirmed === true ? [] : await viewsTakingKey(ctx, input.key);
   if (views.length) return { needsConfirmation: { views } };
   await tx.update('property_def', p.id, { key: input.key });
-  await renameKeyInViews(tx, ctx, p.key, input.key);
+  // [PROP-22] A key that is a built-in field's name means the built-in in every view (Q65), so no view follows it.
+  if (!builtinField(p.key)) await renameKeyInViews(tx, ctx, p.key, input.key);
   return { renamed: true };
 }
 
 /**
  * Rewrites every view that names `oldKey`, writing only the columns the rename changes (§4 rule 1). Every
  * view, not only those that use it: a view on the default chips keeps its chosen list for switching back,
- * which uses nothing but must follow the rename ([PROP-14], ADR 100).
+ * which uses nothing but must follow the rename ([PROP-14], ADR 100). Each column is compared with its value
+ * as read, not left to `Tx`, which compares with the stored text: a column this version can't read reads as
+ * its default (ADR 124 decision 6), and a rename mustn't write that default over what another version stored.
  */
 async function renameKeyInViews(tx: Tx, ctx: CoreContext, oldKey: string, newKey: string): Promise<void> {
   const rename = (field: string) => (field === oldKey ? newKey : field);

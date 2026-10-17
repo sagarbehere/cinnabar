@@ -132,6 +132,26 @@ describe('a key the app now reserves ([PROP-22], ADR 069)', () => {
     expect(await getView(t.ctx, viewId)).toMatchObject({ chip_props: view.chip_props });
   });
 
+  it('[PROP-22] a flagged property keyed like a built-in field: the name means the built-in, and renaming the property rewrites no view (Q65)', async () => {
+    const t = createTestCore();
+    const p = await runOp(t, createProperty, { key: 'heading', name: 'Heading', type: 'text' });
+    const viewId = await runOp(t, createView, {
+      pinned: true, name: 'By title', filter: await parse(t, 'title contains "trip" & sql:"title IS NOT NULL"'), sort: { kind: 'fields', fields: [{ field: 'title', dir: 'asc' }] },
+      group_by: null, chip_props: ['title'], drop_rules: [],
+    });
+    await t.task({ title: 'Plan trip' });
+    await writtenElsewhere(t, [{ table: 'property_def', id: p, values: { key: 'title' } }]); // as an older device could store it
+    const views = await loadViews(t.ctx);
+    const s = await t.schema();
+    expect(s.flagged.map((x) => x.key)).toEqual(['title']);
+    expect(await titles(t, 'title contains "trip"')).toEqual(['Plan trip']); // the built-in
+    expect(viewNeedsRepair(s, await getView(t.ctx, viewId))).toBe(false); // nothing to repair: the name is the built-in's
+    await runOp(t, renamePropertyKey, { id: p, key: 'heading', confirmed: true });
+    expect((await t.schema()).flagged).toEqual([]);
+    expect(await loadViews(t.ctx)).toEqual(views);
+    expect((await getView(t.ctx, viewId)).sort).toEqual({ kind: 'fields', fields: [{ field: 'title', dir: 'asc' }] });
+  });
+
   it('[DATA-26] creating or renaming onto a reserved key is refused with why', async () => {
     const { t } = await setup();
     await expect(runOp(t, createProperty, { key: 'due_time', name: 'Due time', type: 'text' }))
