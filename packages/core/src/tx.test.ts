@@ -29,6 +29,29 @@ describe('Tx.upsertKnown (ADR 063)', () => {
   });
 });
 
+describe('an update needs its row (R-120, Q66, ADR 084)', () => {
+  it('an update of an id nothing wrote is refused and writes nothing, where storage would make a partial row', async () => {
+    const t = createTestCore();
+    const nowhere = t.storage.idFromString('tx nowhere');
+    await expect(inTx(t.ctx, (tx) => tx.update('task', nowhere, { title: 'Ghost' }))).rejects.toThrow('That doesn’t exist.');
+    expect(await storedRows(t, 'task', { id: nowhere })).toEqual([]);
+  });
+
+  it('a row inserted earlier in the same step, or deleted, can be updated', async () => {
+    const t = createTestCore();
+    let id = '';
+    await inTx(t.ctx, async (tx) => {
+      id = tx.insert('task', { title: 'New', status: 'open', order_key: 'a0' });
+      await tx.update('task', id, { title: 'Renamed' });
+    });
+    expect((await storedRows(t, 'task', { id }))[0]).toMatchObject({ title: 'Renamed' });
+    const gone = t.storage.idFromString('tx gone');
+    await writtenElsewhere(t, 'task', gone, { title: 'Gone', status: 'open', order_key: 'a1', isDeleted: 1 });
+    await inTx(t.ctx, (tx) => tx.update('task', gone, { title: 'Still there' }));
+    expect((await storedRows(t, 'task', { id: gone }))[0]).toMatchObject({ title: 'Still there' });
+  });
+});
+
 describe('a write writes only what it changes (ADR 084)', () => {
   const setup = async () => {
     const t = createTestCore();

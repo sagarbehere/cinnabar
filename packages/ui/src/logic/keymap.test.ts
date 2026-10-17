@@ -62,6 +62,12 @@ describe('[CMD-28] one dispatcher over a stack of scopes (ADR 102)', () => {
     expect(scopes.dispatch('Enter', { inField: false })).toBe('ran');
     await Promise.resolve();
     expect(reported).toEqual([new Error('no room')]);
+    // Any thenable, not only a Promise.
+    scopes.push(scope('field', ['Tab'], [], { run: (k) => (k === 'Tab' ? () => ({ then: (_: unknown, fail: (e: unknown) => void) => fail(new Error('later')) }) : undefined) }));
+    scopes.dispatch('Tab', { inField: false });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(reported).toEqual([new Error('no room'), new Error('later')]);
   });
 
   it('[CMD-28] in one layer, the scope pushed last is the innermost', () => {

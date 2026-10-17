@@ -858,7 +858,7 @@ The 2026-10-01 report's 50 findings were checked against the code at 24b0de5: 32
 - **Tests:** the derived lists pinned in `fields.test.ts`; the signature's catch and let-through cases in `scripts/arch/arch.test.ts`.
 
 #### R-120 `Tx.update` writes to a row that doesn't exist, and storage makes a partial row (R-20's deferred guard)
-- **Status:** open
+- **Status:** done (2026-10-17, Q66 (a)): `Tx.update` refuses an id neither stored nor written earlier in the same step (`CoreError`, "That doesn’t exist."), after the read `capture` already makes; no product write relied on creating (core's 777 tests and the rest pass unchanged). ADR 084's "Built later" says so. Tests: `tx.test.ts` (an unknown id is refused and nothing is stored; a row inserted earlier in the step, and a deleted one, can be updated).
 - **Severity:** structural (Phase 4's agent passes ids from outside).
 - **Before Phase 4:** yes, decided.
 - **Evidence:** review F2 of `b5c785c` deferred "`Tx.update` refuses a missing row" to R-20, which closed without it. `Tx.update` (`packages/core/src/tx.ts:79-82`) records `existed: false` and writes anyway; on both adapters an update of a missing row creates a row with only those columns (ADR 049 decision 2; `contract.test.ts`). Today core's writes read their row first (`liveTask` throws "That task doesn't exist."), so none is known to reach it; 28 `tx.update(` calls in core's product code would each have to keep doing so.

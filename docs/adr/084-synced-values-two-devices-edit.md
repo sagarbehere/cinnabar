@@ -47,3 +47,7 @@ Saves write fewer columns, so concurrent edits to different columns of one row b
 ## Revisit if
 
 The owner reads decisions 5 and 6 (then build them); or a write needs to restate an unchanged value on purpose (then it belongs in a column group).
+
+## Built later (R-120, 2026-10-17)
+
+`Tx.update` refuses a row it can't read (neither stored nor written earlier in the same step) with a `CoreError`, where storage would otherwise make a partial row of only the given columns; a write that may create a row uses `upsert`. The owner's Q66 (a) (`docs/reviews/2026-10-16-decisions.md`): `capture` already reads the row, so the check costs nothing, and Phase 4's agent passes ids from outside.

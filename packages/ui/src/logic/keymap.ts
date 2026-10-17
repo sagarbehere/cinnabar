@@ -108,6 +108,9 @@ export interface KeyScopes {
   dispatch(keys: string, press: { inField: boolean }): KeyOutcome;
 }
 
+/** Anything awaitable a handler returns (a promise, or another thenable: review F2 of `86824eb`). */
+const isThenable = (x: unknown): x is PromiseLike<unknown> => typeof (x as { then?: unknown } | null | undefined)?.then === 'function';
+
 /** `report`: told of a key's work that failed after the press (a handler that returns a promise which rejects; R-121). */
 export function createKeyScopes(report: (error: unknown) => void): KeyScopes {
   const stack: KeyScope[] = []; // in the order pushed; within a layer, the latest is innermost
@@ -124,7 +127,7 @@ export function createKeyScopes(report: (error: unknown) => void): KeyScopes {
       for (const scope of innermostFirst()) {
         const run = press.inField && !scope.inFields && keys !== ESCAPE ? undefined : scope.run(keys);
         const done = run?.();
-        if (done instanceof Promise) done.catch(report); // a key's work that goes on after the press is never dropped
+        if (isThenable(done)) Promise.resolve(done).catch(report); // a key's work that goes on after the press is never dropped
         if (run && done !== false) return 'ran';
         if (scope.modal) return 'kept';
       }
