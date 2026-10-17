@@ -3,12 +3,11 @@
 // devices writing different transitions end in one state, and every reader asks this module which
 // state a row is in, so a mix that slipped in reads the same everywhere (ADR 080, ADR 082).
 import type { Row, TableName } from '@cinnabar/storage/adapter';
+import { hasTrash } from './tables';
 
 /** Where a task is in its lifecycle. */
 export type Lifecycle = 'live' | 'trash' | 'gone';
 
-/** The tables whose rows have a Trash ([DATA-37]): the others have only `isDeleted`. */
-const WITH_TRASH: ReadonlySet<TableName> = new Set(['task']);
 
 /** [TREE-13] A task moved to the Trash at `at` (one `at` for a branch). */
 export const trashed = (at: string): Row => ({ isDeleted: 1, deleted_at: at, purged_at: null });
@@ -25,12 +24,12 @@ export const CREATION_UNDONE = 'creation_undone';
 
 /** A row gone for good at `at`, its creation undone: never shown, in the Trash or anywhere else (ADR 080). */
 export function removedForGood(table: TableName, at: string): Row {
-  return { ...(WITH_TRASH.has(table) ? purged(at, at) : { isDeleted: 1 }), [CREATION_UNDONE]: 1 };
+  return { ...(hasTrash(table) ? purged(at, at) : { isDeleted: 1 }), [CREATION_UNDONE]: 1 };
 }
 
 /** [TREE-16] A row live again, with nothing left of an earlier removal (a restore, a redone creation). */
 export function revived(table: TableName): Row {
-  return WITH_TRASH.has(table) ? { isDeleted: 0, deleted_at: null, purged_at: null } : { isDeleted: 0 };
+  return hasTrash(table) ? { isDeleted: 0, deleted_at: null, purged_at: null } : { isDeleted: 0 };
 }
 
 /** A row whose creation was undone, live again: a redo, or a merge import bringing it back ([EXP-05], ADR 080). */
@@ -73,7 +72,7 @@ export function taskIs(state: Lifecycle, alias?: string): string {
 export const notDeleted = (alias?: string): string => `${alias ? `${alias}.` : ''}isDeleted IS NOT 1`;
 
 /** Whether a row of `table` (as stored or exported) is live: a task by `lifecycleOf`, any other row by `isDeleted`. */
-export const isLiveRow = (table: TableName, row: Row): boolean => (WITH_TRASH.has(table) ? lifecycleOf(row) === 'live' : row.isDeleted !== 1);
+export const isLiveRow = (table: TableName, row: Row): boolean => (hasTrash(table) ? lifecycleOf(row) === 'live' : row.isDeleted !== 1);
 
 /**
  * [DATA-37] The SQL condition for a task row whose lifecycle columns disagree with the state it reads

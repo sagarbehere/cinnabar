@@ -3,7 +3,8 @@
 import { type Row, type TableName } from '@cinnabar/storage/adapter';
 import { EXPORT_FORMAT } from '../app-info';
 import { CoreError, type CoreContext } from '../context';
-import { SYNCED_TABLES, type ExportFile, type ImportResult } from '../export';
+import { type ExportFile, type ImportResult } from '../export';
+import { SYNCED_TABLES } from '../tables';
 import { creationUndone, isLiveRow, revivedCreation, taskIs } from '../lifecycle';
 import { loadProperties } from '../query';
 import type { Tx } from '../tx';

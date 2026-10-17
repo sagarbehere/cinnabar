@@ -5,8 +5,8 @@ import { APP_DISPLAY_NAME, EXPORT_FORMAT } from './app-info';
 import { CoreError, type CoreContext } from './context';
 import { taskIs } from './lifecycle';
 import { plural } from './plural';
+import { SYNCED_TABLES } from './tables';
 
-export const SYNCED_TABLES: readonly TableName[] = ['property_def', 'sidebar_group', 'view', 'setting', 'task', 'task_tag', 'task_prop', 'task_option'];
 
 export interface ExportFile {
   format: typeof EXPORT_FORMAT;

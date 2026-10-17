@@ -211,7 +211,7 @@ export const SIGNATURES: Signature[] = [
   {
     // [DATA-40] ADR 087 decision 6: a multi-select's value is its rows; one writer keeps them exact, and one reader per job.
     id: 'task-option-table', pattern: /\b(?:FROM|JOIN|INTO|UPDATE)\s+task_option\b|['"]task_option['"]/, scope: PRODUCT,
-    allowed: ['packages/core/src/task-options.ts', 'packages/core/src/tasks-view.ts', 'packages/core/src/export.ts', 'packages/storage/src/adapter.ts'],
+    allowed: ['packages/core/src/task-options.ts', 'packages/core/src/tasks-view.ts', 'packages/storage/src/adapter.ts'],
     owner: 'writeOptionRows, optionLists and deleteOptionRows in packages/core/src/task-options.ts; storedValues in packages/core/src/properties.ts for a task’s stored value',
   },
   { id: 'storage-outside-core', pattern: /\bstorage\??\.(query|mutate)\b/, scope: ['apps/*/src/**/*.{ts,vue}', 'packages/ui/src/**/*.{ts,vue}'], allowed: [], owner: 'a core function (the app and the UI never run SQL)' },

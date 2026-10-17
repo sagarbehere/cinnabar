@@ -595,7 +595,7 @@ describe('ownership signatures (ADR 046)', () => {
     for (const owner of ['packages/core/src/maintenance.ts', 'packages/core/src/cycles.ts', 'packages/core/src/repairs/keys.ts', 'packages/core/src/repairs/orphans.ts', 'packages/core/src/repairs/lifecycle-mixes.ts', 'packages/core/src/repairs/old-type-values.ts']) expect(signaturesFor(owner, sig)).toEqual([]);
   });
 
-  it('a multi-select’s rows are read and written only by their owner, the projection and the export ([DATA-40])', () => {
+  it('a multi-select’s rows are read and written only by their owner and the projection ([DATA-40]); the table catalogue names the table unquoted (R-58)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'task-option-table');
     const text = [
       "await tx.upsert('task_option', id, values);",
@@ -606,7 +606,7 @@ describe('ownership signatures (ADR 046)', () => {
     ].join('\n');
     expect(scanFile('packages/core/src/properties.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
     expect(scanFile('apps/app/src/store.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
-    for (const owner of ['packages/core/src/task-options.ts', 'packages/core/src/tasks-view.ts', 'packages/core/src/export.ts', 'packages/storage/src/adapter.ts']) expect(signaturesFor(owner, sig)).toEqual([]);
+    for (const owner of ['packages/core/src/task-options.ts', 'packages/core/src/tasks-view.ts', 'packages/storage/src/adapter.ts']) expect(signaturesFor(owner, sig)).toEqual([]);
   });
 
   it("count each tool's reasoned exceptions by the rule they set aside", () => {

@@ -4,11 +4,10 @@
 // kept as it is. Columns that move together are compared together (`docs/architecture.md` §4 rule 6).
 import type { MutationOp, Row, TableName } from '@cinnabar/storage/adapter';
 import type { CoreContext } from './context';
+import { isSigned } from './tables';
 import { removedForGood, revivedCreation, taskIs } from './lifecycle';
 import { BOOKKEEPING, COLUMN_GROUPS, sameValue, type ChangeSet, type RowChange } from './tx';
 
-/** Tables whose rows carry `updated_by` ([DATA-09]). */
-const SIGNED: ReadonlySet<TableName> = new Set(['task']);
 
 /** A row an undo put back, with the values it wrote there: what a redo must find before it re-applies the row. */
 export interface UndoneRow {
@@ -95,7 +94,7 @@ async function createdTasksToRemove(ctx: CoreContext, candidates: readonly strin
 function undoValues(ctx: CoreContext, r: RowChange, at: string): Row {
   const values: Row = r.created ? removedForGood(r.table, at) : {};
   if (!r.created) for (const c of Object.keys(r.after)) values[c] = r.original[c] ?? (c === 'isDeleted' ? 0 : null);
-  if (SIGNED.has(r.table)) values[BOOKKEEPING] = ctx.device;
+  if (isSigned(r.table)) values[BOOKKEEPING] = ctx.device;
   return values;
 }
 
@@ -147,7 +146,7 @@ export async function reapply(ctx: CoreContext, undone: readonly UndoneRow[]): P
       continue;
     }
     const values: Row = { ...(r.created ? revivedCreation(r.table) : {}), ...r.after };
-    if (SIGNED.has(r.table)) values[BOOKKEEPING] = ctx.device;
+    if (isSigned(r.table)) values[BOOKKEEPING] = ctx.device;
     ops.push({ type: r.created ? 'upsert' : 'update', table: r.table, id: r.id, values });
     applied.push(r);
   }
