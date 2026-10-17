@@ -1,6 +1,6 @@
 // Reading: property definitions, filter contexts and tasks_v queries.
 import {
-  compileFilter, findField, FLAG_FIELDS, keyProblem, MATCH_ALL, ownColumn, quoteIdent, rankColumn,
+  compileFilter, findField, FLAG_FIELDS, keyProblem, MATCH_ALL, ownColumn, quoteIdent, rankColumn, tasksViewColumns,
   type CompileContext, type DateField, type Filter, type FilterProperty, type InvertContext, type SchemaContext, type Status, type TaskRow,
 } from '@cinnabar/filter';
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
@@ -171,12 +171,10 @@ export const withTasksView = (ctx: CoreContext, schema: Schema) =>
 export function decodeTaskRow(row: Row, schema: Schema): TaskRow {
   const out: Record<string, unknown> = { ...row };
   out.status = statusOf(row.status); // tasks_v has read it already (ADR 113); the type follows
-  out.tags = decodeJson<string[]>(row.tags, []);
-  out.ancestor_ids = row.ancestor_ids === null ? undefined : decodeJson<string[]>(row.ancestor_ids, []);
-  for (const p of schema.properties) {
-    if (p.type !== 'multi_select') continue;
-    out[p.key] = decodeJson<string[] | null>(row[p.key], null);
-    out[ownColumn(p.key)] = decodeJson<string[] | null>(row[ownColumn(p.key)], null);
+  // The JSON columns are filter's list of them (tags, ancestors, each multi-select's value and own value; R-67).
+  for (const c of tasksViewColumns(schema.filter).json) {
+    if (c === 'ancestor_ids') out[c] = row[c] === null ? undefined : decodeJson<string[]>(row[c], []);
+    else out[c] = decodeJson<string[] | null>(row[c], c === 'tags' ? [] : null);
   }
   // [PROP-21] [DATA-31] Every yes/no is true or false (never empty); its own value true, false or not set (ADR 071, R-10).
   for (const f of [...FLAG_FIELDS, ...schema.properties.filter((p) => p.type === 'boolean').map((p) => p.key)]) {

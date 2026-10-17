@@ -76,7 +76,7 @@ test('[CMD-43] "/" opens the field menu, then the value list; the list takes Ent
   await page.keyboard.type('Fix the gutter /');
   await expect(list(page).getByRole('option')).toHaveText([
     'Do datedate', 'Due datedate', 'Deadlinedate', 'Tagstags', 'Inboxyes', 'Somedayyes',
-    'Priorityselect', 'Energyselect', 'Estimateduration', 'Contextmulti-select', 'Waiting ontext', 'Urgentyes/no',
+    'Priorityselect', 'Energyselect', 'Estimateduration', 'Contextmulti-select', 'Waiting ontext', 'Urgentyes / no',
   ]);
   await expect(list(page)).toContainText('Your properties');
   await page.keyboard.type('pr');

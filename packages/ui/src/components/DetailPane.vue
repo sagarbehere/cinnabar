@@ -106,7 +106,7 @@ useEnterKey(() => titleBox.value, () => title.save()); // the title is one line:
         </select>
         <InheritedFrom v-if="task.flags?.[f].own === null && task.flags[f].from" :name="task.flags[f].from" />
       </FieldRow>
-      <FieldRow label="Tags">
+      <FieldRow :label="paneText('tags').row">
         <!-- [UI-66] Each tag is a link to its tasks; "+" (or "Add tags") opens the tag picker. -->
         <span v-if="task.tags.length" class="tags">
           <button v-for="t in task.tags" :key="t" type="button" class="tag" :title="`Show tasks tagged #${t}`" @click="emit('tag', t)">#{{ t }}</button>
@@ -114,8 +114,8 @@ useEnterKey(() => titleBox.value, () => title.save()); // the title is one line:
             <Icon name="plus" :size="14" />
           </CommandButton>
         </span>
-        <CommandButton v-else command="task.setTags" label="Tags" class="value">
-          <span class="placeholder">Add tags</span>
+        <CommandButton v-else command="task.setTags" :label="paneText('tags').title" class="value">
+          <span class="placeholder">{{ paneText('tags').empty }}</span>
         </CommandButton>
       </FieldRow>
     </div>

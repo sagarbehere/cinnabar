@@ -5,8 +5,8 @@
 // [UI-70] [CMD-44] Editing a task in its row (ADR 040): the saved title stays text, and the task's own
 // fields are tints after the text, reached with ArrowRight and removed with Backspace or Delete.
 import { COMPLETION_KEYS, ESCAPE, FIELD_TINT_KEYS, KEEP_TEXT_KEYS, keyName, parseQuickEntry, TO_FIELDS_KEYS, previewRowEdit, type PropertyDef, type QuickEntry } from '@cinnabar/core';
-import { computed, nextTick, onMounted, ref, watch } from 'vue';
-import { clearOf, completionAt, quickSummary, type Completion, type CompletionItem, type OwnTint, type RowOwn } from '../logic/quick-entry';
+import { computed, nextTick, onMounted, ref, useId, watch } from 'vue';
+import { clearOf, completionAt, quickSummary, type CompletionList, type CompletionRow, type OwnTint, type RowOwn } from '../logic/quick-entry';
 import { bindKeys, chooseKeys, everyKey, firstOf, useFieldKeys } from '../logic/keymap';
 import { LIST_MAX_HEIGHT, listPlacement } from '../logic/list-placement';
 import QuickEntrySummary from './QuickEntrySummary.vue';
@@ -40,7 +40,7 @@ const input = ref<HTMLInputElement | null>(null);
 const mirror = ref<HTMLElement | null>(null);
 const scroll = ref(0);
 const caret = ref(0);
-const uid = `qe-${Math.random().toString(36).slice(2, 8)}`;
+const uid = useId(); // one per field: the ids of its list, items, summary and own fields
 
 // ---------------------------------------------------------------- parts kept as text ([CMD-41])
 
@@ -148,7 +148,7 @@ function keepAsText(span: { start: number; end: number }) {
 
 const dismissed = ref(false);
 const active = ref(0);
-const completion = computed<Completion | null>(() => {
+const completion = computed<CompletionList | null>(() => {
   if (dismissed.value || ownAt.value >= 0) return null;
   return completionAt(props.modelValue, caret.value, props.properties, props.tags, { today: props.today, weekStart: props.weekStart });
 });
@@ -174,7 +174,7 @@ watch([completion, scroll], async () => {
   });
 }, { flush: 'post' });
 
-function choose(item: CompletionItem) {
+function choose(item: CompletionRow) {
   const c = completion.value;
   if (!c) return;
   const text = props.modelValue;

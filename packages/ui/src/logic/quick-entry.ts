@@ -1,5 +1,5 @@
 // [UI-68] [CMD-43] Quick entry in the entry row: the summary line and the completion lists.
-import { completionItems, formatValue, inheritedLists, ownValues, quickFields, type CompletionItem as CoreCompletionItem, type OwnValues, type Schema, type PropertyDef, type QuickEntry, type QuickField, type QuickSpan, type QuickValues, type RowEdit } from '@cinnabar/core';
+import { completionItems, formatValue, inheritedLists, ownValues, quickFields, type CompletionItem, type OwnValues, type Schema, type PropertyDef, type QuickEntry, type QuickField, type QuickSpan, type QuickValues, type RowEdit } from '@cinnabar/core';
 import { builtinName, DATE_FIELDS, FLAG_FIELDS, typeLabel, type TaskRow } from '@cinnabar/filter';
 import { formatDayDate } from './format';
 
@@ -80,7 +80,7 @@ export function tintPieces(text: string, spans: readonly Pick<QuickSpan, 'start'
 }
 
 /** An item of a completion list. `insert` replaces the word being completed. */
-export interface CompletionItem {
+export interface CompletionRow {
   id: string;
   label: string;
   /** Shown on the right: the field's kind. */
@@ -90,11 +90,11 @@ export interface CompletionItem {
   group?: string;
 }
 
-export interface Completion {
+export interface CompletionList {
   /** The word being completed: [start, end) in the text. */
   start: number;
   end: number;
-  items: CompletionItem[];
+  items: CompletionRow[];
 }
 
 /** [CMD-43] [PROP-25] A field's kind as completion shows it: a type's hint; a built-in flag, which `/` only sets, "yes". */
@@ -118,11 +118,11 @@ type Dates = Pick<QuickContext, 'today' | 'weekStart'>;
  */
 export function completionAt(
   text: string, caret: number, properties: readonly PropertyDef[], tags: readonly string[], dates?: Dates,
-): Completion | null {
+): CompletionList | null {
   const c = completionItems(text, caret, { properties, tags, dates });
   if (!c) return null;
-  const hint = (i: CoreCompletionItem) => (i.kind === 'field' ? kindHint(i.field) : i.kind === 'date' && dates ? formatDayDate(i.date, dates.today) : undefined);
-  const items = c.items.slice(0, LIMIT).map((i): CompletionItem => {
+  const hint = (i: CompletionItem) => (i.kind === 'field' ? kindHint(i.field) : i.kind === 'date' && dates ? formatDayDate(i.date, dates.today) : undefined);
+  const items = c.items.slice(0, LIMIT).map((i): CompletionRow => {
     const h = hint(i);
     return { id: i.id, label: i.label, insert: i.insert, ...(h ? { hint: h } : {}), ...(i.group ? { group: i.group } : {}) };
   });
@@ -157,9 +157,9 @@ function ownDateTints(own: OwnValues, today: string): OwnTint[] {
  * order: tags, do date, due date, deadline, Someday, then properties in Settings order.
  */
 export function ownTints(own: OwnValues, properties: readonly PropertyDef[], today: string): OwnTint[] {
-  const out: OwnTint[] = own.tags.map((tag) => ({ id: `tag:${tag}`, field: 'tags', label: `#${tag}`, name: 'Tags', value: tag }));
+  const out: OwnTint[] = own.tags.map((tag) => ({ id: `tag:${tag}`, field: 'tags', label: `#${tag}`, name: builtinName('tags'), value: tag }));
   out.push(...ownDateTints(own, today));
-  if (own.someday === true) out.push({ id: 'someday', field: 'someday', label: 'someday', name: builtinName('someday'), value: true });
+  if (own.someday === true) out.push({ id: 'someday', field: 'someday', label: builtinName('someday', 'word'), name: builtinName('someday'), value: true });
   for (const f of quickFields(properties)) {
     const p = f.property;
     const value = p && own.props[p.key];

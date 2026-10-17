@@ -7,7 +7,7 @@ import { nextTick, ref, watch } from 'vue';
 import { useDraft } from '../logic/draft';
 import { useKeyHint } from '../logic/key-hints';
 import { bindKeys, useFieldKeys } from '../logic/keymap';
-import { THEME_CHOICES } from '../logic/theme';
+import { THEME_CHOICES, type ThemePreference } from '../logic/theme';
 import Icon from './Icon.vue';
 import TagSettings, { type SettingsTag } from './TagSettings.vue';
 import ViewSettings from './ViewSettings.vue';
@@ -25,7 +25,7 @@ const fileInputs: Partial<Record<'merge' | 'empty', HTMLInputElement | null>> = 
 const props = defineProps<{
   section: SettingsSection;
   weekStart: number;
-  theme: 'system' | 'light' | 'dark';
+  theme: ThemePreference;
   /** [UI-22] This device's name, why a typed one wasn't kept, and a request to focus its field ([CMD-48]): each new value but 0 focuses it. */
   deviceName: string;
   deviceError?: string | null | undefined;
@@ -43,7 +43,7 @@ const emit = defineEmits<{
   section: [section: SettingsSection];
   close: [];
   'week-start': [day: number];
-  theme: [theme: 'system' | 'light' | 'dark'];
+  theme: [theme: ThemePreference];
   'device-name': [name: string];
   'device-name-reset': [];
   export: [];
@@ -91,6 +91,12 @@ function resetName() {
   nameDraft.reset();
   emit('device-name-reset');
 }
+/** The theme menu's choice, read back through its choices (no cast). */
+function onTheme(e: Event) {
+  const value = (e.target as HTMLSelectElement).value;
+  const choice = THEME_CHOICES.find((c) => c.value === value); // the menu offers only these
+  if (choice) emit('theme', choice.value);
+}
 </script>
 
 <template>
@@ -129,7 +135,7 @@ function resetName() {
         <p class="note">Used by “this week”, “next week” and friends, on every device.</p>
         <label class="row">
           <span>Theme</span>
-          <select :value="theme" aria-label="Theme" @change="emit('theme', ($event.target as HTMLSelectElement).value as 'system' | 'light' | 'dark')">
+          <select :value="theme" aria-label="Theme" @change="onTheme">
             <option v-for="c in THEME_CHOICES" :key="c.value" :value="c.value">{{ c.label }}</option>
           </select>
         </label>

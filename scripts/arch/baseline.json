@@ -34,7 +34,7 @@
   },
   "eslint/max-lines-per-function": {
     "apps/app/src/store.ts": 83,
-    "packages/core/src/commands/defaults.ts": 216,
+    "packages/core/src/commands/defaults.ts": 215,
     "packages/core/src/quick-entry.ts": 142,
     "packages/filter/src/compile.ts": 6,
     "packages/storage/src/sqlite-adapter.ts": 3

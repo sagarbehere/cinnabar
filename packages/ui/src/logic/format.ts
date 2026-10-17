@@ -1,8 +1,7 @@
 // Presentation formats for rows and toasts (docs/spec/ui.md → Rows and chips). Pure functions.
-import { addDays, builtinName, formatFilter, weekday, WEEKDAY_NAMES, type Filter, type SchemaContext, type SelectOption } from '@cinnabar/filter';
+import { addDays, builtinName, formatFilter, shortWeekday, weekday, WEEKDAY_NAMES, type Filter, type SchemaContext, type SelectOption } from '@cinnabar/filter';
 import { dueState, formatValue, holdsOwn, needsRepairText, isOverdue, namesUnknownOption, localIsoDate, localTimeOfDay, plural, type GroupBy, type OwnValues, type PropertyDef } from '@cinnabar/core';
 
-const DAYS = WEEKDAY_NAMES.map((d) => d.slice(0, 3));
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const MONTHS = MONTH_NAMES.map((m) => m.slice(0, 3));
 /** The locale the date picker's calendar names months and weekdays in, as these formats do. */
@@ -10,13 +9,13 @@ export const DATE_LOCALE = 'en-GB';
 
 const parts = (d: string) => {
   const [y, m, day] = d.split('-').map(Number) as [number, number, number];
-  return { y, m, day, weekday: weekday(d) - 1 }; // 0 = Monday, for DAYS
+  return { y, m, day, weekday: weekday(d) - 1 }; // 0 = Monday, for WEEKDAY_NAMES
 };
 
 /** "Sat 3 Oct", with the year when it isn't the current one. */
 export function formatDayDate(date: string, today: string): string {
   const d = parts(date);
-  const base = `${DAYS[d.weekday]} ${d.day} ${MONTHS[d.m - 1]}`;
+  const base = `${shortWeekday(date)} ${d.day} ${MONTHS[d.m - 1]}`;
   return d.y === parts(today).y ? base : `${base} ${d.y}`;
 }
 
@@ -48,7 +47,7 @@ const withinNextSixDays = (date: string, today: string) => date >= today && date
 
 /** [UI-11] Deadline: always absolute on desktop; on phone the weekday only within six days ([UI-27]). */
 export function formatDeadline(date: string, today: string, device: 'desktop' | 'phone' = 'desktop'): string {
-  if (device === 'phone') return withinNextSixDays(date, today) ? (DAYS[parts(date).weekday] as string) : formatShortDate(date, today);
+  if (device === 'phone') return withinNextSixDays(date, today) ? shortWeekday(date) : formatShortDate(date, today);
   return formatDayDate(date, today);
 }
 
@@ -56,7 +55,7 @@ export function formatDeadline(date: string, today: string, device: 'desktop' | 
 export function formatDue(date: string, today: string): string {
   if (date === today) return 'Due Today';
   if (date === addDays(today, 1)) return 'Due Tomorrow';
-  if (withinNextSixDays(date, today)) return `Due ${DAYS[parts(date).weekday]}`;
+  if (withinNextSixDays(date, today)) return `Due ${shortWeekday(date)}`;
   return `Due ${formatShortDate(date, today)}`;
 }
 

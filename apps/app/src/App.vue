@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import {
-  AppShell, BulkPane, CommandButton, ConfirmDialog, CreatingTasksHelp, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, KEY_OF, DANGER_OF, PickerDialog, PropertySettings, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, TaskList, Toast, ViewEditor, ViewHeader, ViewNotice,
+  AppShell, BulkPane, CommandButton, ConfirmDialog, CreatingTasksHelp, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, KEY_OF, keyOfFor, DANGER_OF, PickerDialog, PropertySettings, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, TaskList, Toast, ViewEditor, ViewHeader, ViewNotice,
   bindKeys, browserThemeHost, CALLOUT_OFFSET, createKeyScopes, DOWNLOAD_URL_MS, holdScope, holdWhileShown, isTextField, keepsKeys, KEY_SCOPES, keyString, registryKeys, RUN_COMMAND, startTheme,
 } from '@cinnabar/ui';
-import { BANNER_TEXT, deviceLabel, DRAG_KEYS, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, formatKeys, platformName, type RowEdit } from '@cinnabar/core';
+import { BANNER_TEXT, deviceLabel, DRAG_KEYS, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, platformName, type RowEdit } from '@cinnabar/core';
 import { FAULT_LOG } from './fault-log';
 import type { StorageFault } from '@cinnabar/storage/adapter';
 import { nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue';
@@ -26,7 +26,7 @@ const list = ref<InstanceType<typeof TaskList>>();
 const trash = ref<InstanceType<typeof TrashScreen>>();
 const platform = /Mac|iPhone|iPad/.test(navigator.platform) ? 'mac' : 'other';
 // [UI-61] Tooltips show each control's key, from the command registry; a control runs its command here (ADR 101).
-provide(KEY_OF, (id) => (id.startsWith('keys:') ? formatKeys(id.slice(5), platform) : store.value?.keyOf(id)));
+provide(KEY_OF, keyOfFor((id) => store.value?.keyOf(id), platform));
 provide(RUN_COMMAND, (command, how) => store.value?.runControl(command, how));
 provide(DANGER_OF, (id) => store.value?.dangerOf(id) ?? false);
 

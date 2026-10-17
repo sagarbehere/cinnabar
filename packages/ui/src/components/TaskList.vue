@@ -2,7 +2,7 @@
 // The task list: a virtualized ([UI-29]) ARIA tree ([UI-30]). The tree element keeps focus and
 // points aria-activedescendant at the active row; keys are handled by the command registry.
 import { useVirtualizer } from '@tanstack/vue-virtual';
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue';
 import { domIdOfKey, taskOfKey, type ListRow, type RowData } from '../logic/rows';
 import { DOUBLE_CLICK_MS, DRAG_START_PX, LINGER_MS } from '../logic/timing';
 import { useKeyText } from '../logic/key-hints';
@@ -341,6 +341,8 @@ function onTreeContextMenu(e: MouseEvent) {
 }
 
 defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
+/** The entry row's hint's id, for its `aria-describedby` (one list, but never a fixed id). */
+const entryHintId = useId();
 </script>
 
 <template>
@@ -382,12 +384,12 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx });
             v-model="entryText"
             :placeholder="entry?.placeholder"
             :label="`${entry?.placeholder ?? 'New task'} title`"
-            :described-by="entryText.trim() ? 'entry-hint' : undefined"
+            :described-by="entryText.trim() ? entryHintId : undefined"
             v-bind="quick"
             @parsed="onParsed"
           />
           <!-- [UI-52] Once there's a title to save: which key finishes and which adds another (ADR 026). -->
-          <span v-if="entryText.trim()" id="entry-hint" class="entry-hint"><b>{{ keyText('Enter') }}</b> done <span class="sep">·</span> <b>{{ keyText('Shift+Enter') }}</b> add another</span>
+          <span v-if="entryText.trim()" :id="entryHintId" class="entry-hint"><b>{{ keyText('Enter') }}</b> done <span class="sep">·</span> <b>{{ keyText('Shift+Enter') }}</b> add another</span>
         </div>
         <TaskRow
           v-else-if="r.row.kind === 'task'"

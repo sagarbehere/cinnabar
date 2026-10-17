@@ -16,7 +16,7 @@ const emit = defineEmits<{ tag: [tag: string] }>();
   >
     {{ chip.text }}
   </button>
-  <span v-else-if="chip.kind === 'deadline'" class="deadline" :class="{ inherited: chip.inherited }" :title="chip.inherited ? 'Inherited from a parent task' : undefined">
+  <span v-else-if="chip.kind === 'deadline'" class="deadline" :class="{ inherited: chip.inherited }" :title="chipTitle(chip)">
     <Icon name="flag" :size="12" :stroke="2" />{{ chip.text }}
   </span>
   <span v-else class="chip" :class="{ red: chip.tone === 'red', muted: chip.tone === 'muted', inherited: chip.inherited }" :title="chipTitle(chip)">{{ chip.text }}</span>

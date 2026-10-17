@@ -5,6 +5,7 @@ import { ROW_EDITOR_KEYS, type RowEdit } from '@cinnabar/core';
 import type { Status } from '@cinnabar/filter';
 import { nextTick, ref, watch } from 'vue';
 import type { Chip as ChipData } from '../logic/format';
+import { domIdOfKey } from '../logic/rows';
 import { bindKeys, useFieldKeys } from '../logic/keymap';
 import { clearOf, rowEditOf, type QuickContext, type RowOwn } from '../logic/quick-entry';
 import Checkbox from './Checkbox.vue';
@@ -99,7 +100,7 @@ useFieldKeys('row-editor', () => field.value?.$el as Element | undefined, editKe
 
 <template>
   <div
-    :id="domId ?? `task-${id}`"
+    :id="domId ?? domIdOfKey(id)"
     role="treeitem"
     class="row"
     :class="{ selected, active, dimmed, leaving: linger !== undefined, 'join-above': joinAbove, 'join-below': joinBelow }"

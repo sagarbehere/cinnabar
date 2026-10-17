@@ -2,6 +2,7 @@
 import { needsRepairText } from '@cinnabar/core';
 import { computed } from 'vue';
 import type { IconName, ViewTone } from '../logic/icons';
+import { withKey } from '../logic/key-hints';
 import Icon from './Icon.vue';
 
 const props = defineProps<{
@@ -18,7 +19,7 @@ const props = defineProps<{
 }>();
 defineEmits<{ select: [] }>();
 
-const tooltip = computed(() => [props.keys ? `${props.name} (${props.keys})` : null, props.finished?.text].filter(Boolean).join(' · ') || undefined);
+const tooltip = computed(() => [props.keys ? withKey(props.name, props.keys) : null, props.finished?.text].filter(Boolean).join(' · ') || undefined);
 </script>
 
 <template>

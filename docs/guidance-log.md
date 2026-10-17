@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-17: R-62, a changed word still pinned by a spec (caught before a full run)
+
+- **Issue:** R-62 changed completion's hint for a yes/no from "yes/no" to "yes / no" ([PROP-25]); `quick-entry.spec.ts` pins the option texts, where the label and hint run together ("Urgentyes/no"). I had searched the tests for `'yes/no'` with its quotes, which that text doesn't have; it surfaced while running R-67's affected specs, before the next full run.
+  - **Class:** a search for changed shown text bounded by its quoting (the 2026-10-16 review's class (1), the search bounded by one form).
+  - **Guidance change:** none to the rules; the habit: when shown words change, search `tests/` for the bare words, unquoted and as a substring.
+- **Commit:** R-67's commit.
+
 ## 2026-10-17: the full run of `d1fe46b` failed: two specs found elements by a look's class
 
 - **Issue:** R-65 and R-64 renamed `.sr-only` (to `.visually-hidden`) and the view editor's `.pill` (to `.form-control`); `counts.spec.ts` and `view-editor.spec.ts` located elements by those classes, and failed in the full run on both browsers. verify:fast had left the whole suite to the full run (ADR 121), so this is the run doing its job, not an escape; the strict snapshots I ran after each look don't run the end-to-end specs.

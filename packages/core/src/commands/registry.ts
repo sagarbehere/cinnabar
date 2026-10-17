@@ -191,6 +191,11 @@ export class CommandRegistry {
     return k ? formatKeys(k.keys, platform) : undefined;
   }
 
+  /** [ADR 104] Whether a command destroys something, so its control looks so (`danger`). */
+  dangerOf(id: string): boolean {
+    return this.commands.get(id)?.danger === true;
+  }
+
   /** [CMD-03] What the palette offers right now. */
   available(ctx: CommandContext): AnyCommand[] {
     return this.all().filter((c) => offered(c, ctx));

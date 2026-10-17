@@ -233,7 +233,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★. With the seven f
 - **Tests:** a test that every `ViewTone` and option colour has its class in `app.css`.
 
 #### R-67 Second copies of one-line rules that have an owner
-- **Status:** open
+- **Status:** done (2026-10-17): every item: `shortWeekday` (and `weekday-names` catches `WEEKDAY_NAMES.map(`), `withKey` in `SidebarLink`, `chipTitle` for the deadline chip, core's `DATE_FIELD_COMMANDS` for the panes' date rows, one `keyOfFor` for `keys:` (the app and the stories) and `registry.dangerOf`, `ThemePreference` in Settings (read back through `THEME_CHOICES`, no cast), `useId()` for every component's ids and `domIdOfKey` for a row's, `builtinName` in the own tints, ui's `CompletionList`/`CompletionRow`; the carried two: `decodeTaskRow` reads filter's JSON columns, the detail pane's Tags row reads `paneText('tags')`.
 - **Severity:** minor.
 - **Evidence (copy → owner):**
   - short weekday: `packages/ui/src/logic/format.ts:5` → filter's `shortWeekday` (`packages/filter/src/dates.ts:49`);

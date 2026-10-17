@@ -2,7 +2,7 @@
 // Edits one custom property value, by type. Selects open the picker; others edit in place.
 import { formatValue, notAValueNote, parseValue } from '@cinnabar/core';
 import type { PropertyType } from '@cinnabar/filter';
-import { computed, ref, watch } from 'vue';
+import { computed, ref, useId, watch } from 'vue';
 import { useDraft } from '../logic/draft';
 import { useEnterKey } from '../logic/keymap';
 import CommandButton from './CommandButton.vue';
@@ -31,7 +31,7 @@ const emit = defineEmits<{ set: [value: unknown, subject: readonly string[]] }>(
 
 /** [PROP-20] Typed text that isn't a duration: kept, with a note, and nothing is saved. */
 const invalid = ref(false);
-const noteId = `prop-note-${Math.random().toString(36).slice(2, 8)}`;
+const noteId = useId();
 /**
  * [UI-53] A refresh or synced edit doesn't overwrite the text being typed; ADR 055: it is saved to the tasks it
  * was typed for, also when the pane moves to others meanwhile (`useDraft`, R-79). [PROP-20] The one reader for

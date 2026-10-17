@@ -12,7 +12,7 @@ import { builtinViewId } from '../ids';
 import { exportData } from '../export';
 import { startAccount } from '../maintenance';
 import { inTx, listTrash } from '../tasks';
-import { createDefaultRegistry, moveToTargets } from './defaults';
+import { createDefaultRegistry, DATE_FIELD_COMMANDS, moveToTargets } from './defaults';
 import { CommandRegistry, commandTitle, formatKeys, type CommandContext, type UiActions } from './registry';
 import { UNDO_DEPTH, UndoStack } from './undo';
 import { createView, pinTaskAsView } from '../operations/views';
@@ -541,6 +541,14 @@ describe('task commands', () => {
   it('the commands that delete something say so, and a control running them looks destructive (ADR 104)', () => {
     const danger = registry.all().filter((c) => c.danger).map((c) => c.id).sort();
     expect(danger).toEqual(['property.delete', 'tag.delete', 'task.delete', 'trash.empty', 'trash.purge', 'view.delete']);
+    expect(danger.every((id) => registry.dangerOf(id)) && !registry.dangerOf('task.rename')).toBe(true);
+  });
+
+  it('[CMD-07] [UI-61] each built-in date has its command and key, the table the panes\' date rows run (R-67)', () => {
+    for (const [field, { command, keys }] of Object.entries(DATE_FIELD_COMMANDS)) {
+      expect(registry.get(command)?.keys?.[0]?.keys, field).toBe(keys);
+    }
+    expect(Object.keys(DATE_FIELD_COMMANDS)).toEqual(['do_date', 'due_date', 'deadline']);
   });
 
   it('[CMD-07] P is offered only while a property is there for it: listed, keyed and run (ADR 108)', async () => {

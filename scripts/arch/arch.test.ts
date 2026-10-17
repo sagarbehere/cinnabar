@@ -285,11 +285,23 @@ describe('ownership signatures (ADR 046)', () => {
     const text = [
       "placeholder: prop.type === 'duration' ? '15m, 1h 30m…' : prop.name,",
       "{{ field.type === 'duration' ? 'Not a duration: 15m, 1h 30m…' : 'Not a number' }}",
-      "const label = `Not a ${kind}`;",
+      "const label = `Not a ${kind}`; const e = 'needs a duration such as 45m or 1h 30m';",
+      "const none = 'Not a value it can hold';",
       "placeholder: DURATION_EXAMPLE, note: notAValueNote(field.type), display: '1h 30m'",
     ].join('\n');
-    expect(scanFile('apps/app/src/state/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
+    expect(scanFile('apps/app/src/state/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
     expect(scanFile('packages/core/src/values.ts', text, sig).hits).toEqual([]);
+  });
+
+  it('weekday names are written only in filter’s dates: a list or a map over them is caught (R-67)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'weekday-names');
+    const text = [
+      "const DAYS = ['Mon', 'Tue', 'Wed'];",
+      'const DAYS = WEEKDAY_NAMES.map((d) => d.slice(0, 3));',
+      "const day = shortWeekday(date); const head = `${WEEKDAY_NAMES[i]}, ${d}`;",
+    ].join('\n');
+    expect(scanFile('packages/ui/src/logic/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
+    expect(scanFile('packages/filter/src/dates.ts', text, sig).hits).toEqual([]);
   });
 
   it('the app and ui never name a core write: called, with type arguments, optionally, imported or passed (ADR 075)', () => {

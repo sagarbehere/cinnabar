@@ -1,5 +1,5 @@
 // The default commands and keymap (docs/spec/commands.md → Default keymap, [CMD-07]).
-import { builtinName, type FlagField } from '@cinnabar/filter';
+import { builtinName, DATE_FIELDS, type DateField, type FlagField } from '@cinnabar/filter';
 import { plural } from '../plural';
 import { isManualSort } from '../sorting';
 import { getView, isDropTarget, loadViews, type View } from '../views';
@@ -63,6 +63,13 @@ export async function moveToTargets(ctx: CommandContext): Promise<{ tasks: { id:
   const views = (await loadViews(ctx.core)).filter((v) => isDropTarget(ctx.core, schema, v));
   return { tasks, views };
 }
+
+/** [CMD-07] [UI-61] The command that sets each built-in date and its key: the panes' date rows run it (R-67). */
+export const DATE_FIELD_COMMANDS: Readonly<Record<DateField, { command: string; keys: string }>> = {
+  do_date: { command: 'task.setDoDate', keys: 'D' },
+  due_date: { command: 'task.setDueDate', keys: 'Shift+D' },
+  deadline: { command: 'task.setDeadline', keys: 'Shift+L' },
+};
 
 export function createDefaultRegistry(): CommandRegistry {
   const r = new CommandRegistry();
@@ -229,9 +236,8 @@ export function createDefaultRegistry(): CommandRegistry {
     },
   });
 
-  for (const [id, keys, field] of [
-    ['task.setDoDate', 'D', 'do_date'], ['task.setDueDate', 'Shift+D', 'due_date'], ['task.setDeadline', 'Shift+L', 'deadline'],
-  ] as const) {
+  for (const field of DATE_FIELDS) {
+    const { command: id, keys } = DATE_FIELD_COMMANDS[field];
     const title = `Set ${builtinName(field).toLowerCase()}`;
     add<{ date: string | null } | undefined>({
       id, title, keys: [{ keys, when: notEditing }], when: hasSelection,

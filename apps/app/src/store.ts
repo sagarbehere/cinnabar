@@ -126,7 +126,7 @@ export async function createAppStore(o: AppOptions) {
   // ---------------------------------------------------------------- derived for rendering
 
   /** ADR 104: whether a command deletes something, for the look of a control that runs it. */
-  const dangerOf = (id: string): boolean => registry.get(id)?.danger === true;
+  const dangerOf = (id: string): boolean => registry.dangerOf(id);
 
   /** [CMD-45] The views as the sidebar shows them, top to bottom: ⌘1–9 count them. */
   const sidebarViews = computed(() => sidebarOrder(state.views, state.groups));
