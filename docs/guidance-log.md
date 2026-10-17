@@ -21,8 +21,9 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 - **Issue:** R-62 changed completion's hint for a yes/no from "yes/no" to "yes / no" ([PROP-25]); `quick-entry.spec.ts` pins the option texts, where the label and hint run together ("Urgentyes/no"). I had searched the tests for `'yes/no'` with its quotes, which that text doesn't have; it surfaced while running R-67's affected specs, before the next full run.
   - **Class:** a search for changed shown text bounded by its quoting (the 2026-10-16 review's class (1), the search bounded by one form).
-  - **Guidance change:** none to the rules; the habit: when shown words change, search `tests/` for the bare words, unquoted and as a substring.
-- **Commit:** R-67's commit.
+  - **Guidance change:** none to the rules; the habit: when shown words change, search `tests/` for the bare words, unquoted, as a substring and ignoring case (`rg -i`).
+  - It happened again: the full run of `406cf6b` failed on `help-creating.spec.ts`, which pins Help's "Yes/no"; my search for the unquoted words was case-sensitive and the test's starts with a capital. Fixed in the next commit; this entry's habit now says "ignoring case".
+- **Commit:** R-67's commit, and the fix after the full run of `406cf6b`.
 
 ## 2026-10-17: the full run of `d1fe46b` failed: two specs found elements by a look's class
 

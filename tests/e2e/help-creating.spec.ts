@@ -17,7 +17,7 @@ test('[UI-71] [UI-60] Help opens on Creating tasks at first, then on the page la
   await expect(content.locator('.qe-tint')).toHaveText(['#calls', 'tomorrow', 'due next fri']);
   await expect(content.locator('.qe-summary')).toContainText('Creates “Call mum about the insurance” · Do Mon 28 Sep · Due ');
   await expect(content.locator('h3')).toHaveText(['Quick entry', 'In a view', 'Values', 'Editing in the row']);
-  await expect(content.locator('.vrow .kind')).toHaveText(['Date', 'Duration', 'Number', 'Select, multi-select', 'Text', 'Yes/no', 'Tag']);
+  await expect(content.locator('.vrow .kind')).toHaveText(['Date', 'Duration', 'Number', 'Select, multi-select', 'Text', 'Yes / no', 'Tag']);
   await expect(content.locator('kbd').first()).toHaveText(shownKeys('Enter')); // ⏎ on macOS ([CMD-07], ADR 102)
 
   // Another page, closed and opened again: Help comes back on it.
