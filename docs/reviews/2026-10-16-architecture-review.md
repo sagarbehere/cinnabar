@@ -314,7 +314,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★. With the seven f
 ### Category 2: layering and boundaries
 
 #### R-74 The import file is parsed in the app, with words the spec doesn't have
-- **Status:** open
+- **Status:** done (2026-10-17): `data.import` and core's `importData` take the file's text (`{ text, mode }`); core reads it (`parsedFile` in `operations/import.ts`), and text that isn't JSON gets the refusal a file of another format already got, a `CoreError` (one message, `NOT_AN_EXPORT`, no new words); [EXP-08] says so. The app's `JSON.parse` in a `catch {}`, its unspecified toast and Settings' then unused `toast` dependency are gone. Tests: `export.test.ts` ([EXP-08], text that isn't JSON, nothing imported), the store's `settingsActions.importData` with a text file and with an export's text (fails on the old app code).
 - **Severity:** minor.
 - **Evidence:** `apps/app/src/state/settings.ts:125-134`: `JSON.parse` in a `catch {}` that toasts "That file isn’t JSON.", text in no spec ([EXP-01], [EXP-08], [EXP-09] word the import's refusals in core). §3: user-facing errors are `CoreError` in the spec's words.
 - **Canonical:** `data.import` takes the file's text, and core reads it with a `CoreError`.

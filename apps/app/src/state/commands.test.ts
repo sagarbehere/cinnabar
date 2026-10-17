@@ -108,6 +108,17 @@ describe('the command runner (ADR 112)', () => {
     expect(JSON.parse(files[0]!.text)).toMatchObject({ tables: expect.any(Object) });
   });
 
+  it('[EXP-08] a chosen file is handed to the import as its text: one that isn’t JSON is refused in core’s words (R-74)', async () => {
+    const { store } = await inboxSelected(['Plan trip']);
+    await store.settingsActions.importData(new File(['not an export'], 'notes.txt'), 'merge');
+    expect(store.state.toast?.message).toBe('This isn’t an export from this app (or it’s from a newer version).');
+    const files: string[] = [];
+    const { store: source } = await inboxSelected(['Book train'], { download: (_, text) => void files.push(text) });
+    await source.run('data.export');
+    await store.settingsActions.importData(new File([files[0]!], 'export.json'), 'merge');
+    expect(store.state.toast?.message).toMatch(/^Merged: 1 added/);
+  });
+
   it('[CMD-19] [CMD-27] a new task is selected, a collapsed parent opens to show it; one typed in the entry row isn’t selected', async () => {
     const { store, ids } = await inboxSelected(['Plan trip', 'Call mum']);
     await store.run('task.newSubtask', { title: 'Book train' });

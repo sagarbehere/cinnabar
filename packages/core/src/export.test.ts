@@ -21,12 +21,14 @@ const NOON = Date.parse(`${FIXTURE_TODAY}T12:00:00.000Z`);
 
 const registry = createDefaultRegistry();
 /** Imports through the `data.import` command, the one write path (ADR 063); resolves to what it reports. */
-async function importData(ctx: CoreContext, file: unknown, mode: 'empty' | 'merge', undo = new UndoStack()): Promise<ImportResult> {
-  const events = await registry.run('data.import', { core: ctx, undo, selection: [], editing: false, loaded: NOTHING_LOADED, schema: () => loadSchema(ctx) }, { file, mode });
+async function importText(ctx: CoreContext, text: string, mode: 'empty' | 'merge', undo = new UndoStack()): Promise<ImportResult> {
+  const events = await registry.run('data.import', { core: ctx, undo, selection: [], editing: false, loaded: NOTHING_LOADED, schema: () => loadSchema(ctx) }, { text, mode });
   const imported = events.find((e) => e.type === 'imported');
   if (imported?.type !== 'imported') throw new Error('the import reported nothing');
   return imported;
 }
+/** Imports `file` as the app hands it over: the file's text ([EXP-08], R-74). */
+const importData = (ctx: CoreContext, file: unknown, mode: 'empty' | 'merge', undo = new UndoStack()) => importText(ctx, JSON.stringify(file), mode, undo);
 const undoOn = (ctx: CoreContext, undo: UndoStack, id: 'edit.undo' | 'edit.redo') =>
   registry.run(id, { core: ctx, undo, selection: [], editing: false, loaded: NOTHING_LOADED, schema: () => loadSchema(ctx) }, undefined);
 const tasksIn = async (ctx: CoreContext) => (await queryTasks(ctx, await loadSchema(ctx))).map((r) => r.title).sort();
@@ -123,6 +125,12 @@ describe('export and import', () => {
     const r = { mode: 'empty' as const, inserted: 0, updated: 0, skipped: 0 };
     expect(importToastText({ ...r, counts: { tasks: 1, views: 0, properties: 0 } })).toBe('Imported 1 task');
     expect(importToastText({ ...r, counts: { tasks: 0, views: 1, properties: 1 } })).toBe('Imported 0 tasks, 1 view and 1 property');
+  });
+
+  it('[EXP-08] text that isn’t JSON is no export: refused in core’s words, and nothing is imported (R-74)', async () => {
+    const target = createTestCore();
+    await expect(importText(target.ctx, '{"format": "cinnabar', 'merge')).rejects.toThrow('This isn’t an export from this app (or it’s from a newer version).');
+    expect(await liveTasks(target)).toEqual([]);
   });
 
   it('[EXP-08] a file with a field this version doesn’t know is refused, and nothing is imported', async () => {

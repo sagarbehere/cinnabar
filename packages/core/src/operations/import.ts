@@ -27,13 +27,24 @@ function importedValues(ctx: CoreContext, r: Row): Row {
 type Mode = 'empty' | 'merge';
 type Tally = Pick<ImportResult, 'inserted' | 'updated' | 'skipped'>;
 
-/** The file, if it is an export this version reads; throws otherwise. */
-function exportFile(file: unknown): ExportFile {
-  const data = file as Partial<ExportFile> | null;
+const NOT_AN_EXPORT = 'This isn’t an export from this app (or it’s from a newer version).';
+
+/** The file's text read as JSON; text that isn't JSON is no export ([EXP-08], R-74). */
+function parsedFile(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new CoreError(NOT_AN_EXPORT);
+  }
+}
+
+/** The file, if it is an export this version reads; throws otherwise ([EXP-08]). */
+function exportFile(text: string): ExportFile {
+  const data = parsedFile(text) as Partial<ExportFile> | null;
   const format = String(data?.format);
   const known = format === EXPORT_FORMAT;
   if (!known || data?.version !== 1 || typeof data.tables !== 'object' || data.tables === null) {
-    throw new CoreError('This isn’t an export from this app (or it’s from a newer version).');
+    throw new CoreError(NOT_AN_EXPORT);
   }
   return data as ExportFile;
 }
@@ -78,9 +89,9 @@ async function importTable(tx: Tx, ctx: CoreContext, part: { table: TableName; r
  * account without live tasks ([EXP-02]); `merge` inserts missing rows and overwrites an existing row
  * only with a newer one ([EXP-03], [EXP-05]).
  */
-export async function importData(tx: Tx, ctx: CoreContext, input: { file: unknown; mode: Mode }): Promise<ImportResult> {
+export async function importData(tx: Tx, ctx: CoreContext, input: { text: string; mode: Mode }): Promise<ImportResult> {
   const { mode } = input;
-  const data = exportFile(input.file);
+  const data = exportFile(input.text);
   // [EXP-09] Every row through core's checks first; a file with any problem writes nothing (ADR 088).
   const problems = importProblems(data, await loadProperties(ctx), SYNCED_TABLES);
   if (problems.length) throw new CoreError(refusalText(problems));

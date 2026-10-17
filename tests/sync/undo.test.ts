@@ -85,12 +85,12 @@ describe('undo under sync', () => {
     // The file's tasks are new to the account: their ids are fresh.
     const file = { ...source, tables: { ...source.tables, task: (source.tables.task ?? []).map((r) => ({ ...r, id: phone.storage.createId(), title: 'From the file' })) } };
     const undo = new UndoStack();
-    await run(mac, undo, 'data.import', { file, mode: 'merge' });
+    await run(mac, undo, 'data.import', { text: JSON.stringify(file), mode: 'merge' });
     await run(mac, undo, 'edit.undo');
     await sync.settled();
     expect((await liveTasks(phone)).map((r) => r.title)).toEqual(['Plan trip']);
 
-    await run(phone, new UndoStack(), 'data.import', { file, mode: 'merge' });
+    await run(phone, new UndoStack(), 'data.import', { text: JSON.stringify(file), mode: 'merge' });
     await sync.settled();
     for (const t of [mac, phone]) expect((await liveTasks(t)).map((r) => r.title).sort()).toEqual(['From the file', 'Plan trip']);
   });

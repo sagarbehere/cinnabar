@@ -6,9 +6,9 @@ import type { Tx } from '../tx';
 import type { RunContext } from './registry';
 import { undoable } from './undoable';
 
-export async function runImport(ctx: RunContext, { file, mode }: { file: unknown; mode: 'empty' | 'merge' }): Promise<void> {
+export async function runImport(ctx: RunContext, { text, mode }: { text: string; mode: 'empty' | 'merge' }): Promise<void> {
   let result: ImportResult | undefined;
-  const work = async (tx: Tx) => void (result = await importData(tx, ctx.core, { file, mode }));
+  const work = async (tx: Tx) => void (result = await importData(tx, ctx.core, { text, mode }));
   await undoable(ctx, () => importToastText(result as ImportResult), work).catch((e: unknown) => Promise.reject(importProblem(e)));
   ctx.notify({ type: 'imported', ...(result as ImportResult) });
 }

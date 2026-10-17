@@ -25,7 +25,6 @@ export interface SettingsDeps extends SectionDeps {
   jumpKey: (id: string) => string | undefined;
   /** The one tag list (R-11): Settings → Tags loads it and moves through it. */
   tags: { load: () => Promise<void>; move: (delta: number) => Promise<void> };
-  toast: (message: string) => void;
 }
 
 /** [UI-58] Settings → Views: every view, its selection, and what its buttons run. */
@@ -121,16 +120,7 @@ export function createSettings(d: SettingsDeps) {
     deviceName: (label: string) => d.runThen('settings.renameDevice', { label }, { field: (problem) => (state.settings.deviceError = problem), after: () => (state.settings.deviceError = null) }),
     deviceNameReset: () => void (state.settings.deviceError = null),
     exportData: () => d.run('data.export'),
-    importData: async (file: File, mode: 'merge' | 'empty') => {
-      let data: unknown;
-      try {
-        data = JSON.parse(await file.text());
-      } catch {
-        d.toast('That file isn’t JSON.');
-        return;
-      }
-      await d.run('data.import', { file: data, mode });
-    },
+    importData: async (file: File, mode: 'merge' | 'empty') => d.run('data.import', { text: await file.text(), mode }), // [EXP-08] core reads it
   };
 
   return {

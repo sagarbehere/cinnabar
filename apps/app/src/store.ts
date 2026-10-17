@@ -267,7 +267,7 @@ export async function createAppStore(o: AppOptions) {
 
   /** [UI-22] [UI-58] [PROP-03] [UI-65] Settings (`state/settings.ts`). */
   const settings = createSettings({
-    state, core, schema: () => schema.value, showScreen, post, run, runThen, enqueue, listCursor, selectView, openViewEditor, jumpKey, toast: (m) => toasts.show(m),
+    state, core, schema: () => schema.value, showScreen, post, run, runThen, enqueue, listCursor, selectView, openViewEditor, jumpKey,
     runControl: (command, how) => runControl(command, how), tags: { load: loadTags, move: moveTag },
   });
 

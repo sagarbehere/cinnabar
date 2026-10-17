@@ -382,7 +382,7 @@ export function createDefaultRegistry(): CommandRegistry {
     title: 'Export all data (JSON)',
     run: async (ctx) => ctx.notify({ type: 'export', file: await exportData(ctx.core) }),
   });
-  add<{ file: unknown; mode: 'empty' | 'merge' }>({
+  add<{ text: string; mode: 'empty' | 'merge' }>({
     id: 'data.import',
     title: 'Import data (JSON)',
     palette: false,

@@ -26,7 +26,7 @@ async function file(): Promise<ExportFile> {
 const first = (f: ExportFile, table: keyof ExportFile['tables']) => (f.tables[table] as Row[])[0]!;
 const importing = async (f: ExportFile) => {
   const t = createTestCore();
-  const result = inTx(t.ctx, async (tx) => void (await importData(tx, t.ctx, { file: f, mode: 'empty' })));
+  const result = inTx(t.ctx, async (tx) => void (await importData(tx, t.ctx, { text: JSON.stringify(f), mode: 'empty' })));
   return { t, result };
 };
 
