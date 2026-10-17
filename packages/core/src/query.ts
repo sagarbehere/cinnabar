@@ -3,7 +3,7 @@ import {
   compileFilter, findField, FLAG_FIELDS, keyProblem, MATCH_ALL, ownColumn, quoteIdent, rankColumn, tasksViewColumns,
   type CompileContext, type DateField, type Filter, type FilterProperty, type InvertContext, type SchemaContext, type Status, type TaskRow,
 } from '@cinnabar/filter';
-import type { Row, SqlValue } from '@cinnabar/storage/adapter';
+import type { Row, SqlValue, TableName } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
 import { lifecycleOf, notDeleted, taskIs } from './lifecycle';
 import { compareOrder } from './ordering';
@@ -192,24 +192,49 @@ export interface TaskQuery {
 }
 
 /**
+ * How many ids one `IN (…)` read takes at most: an import's whole file, an undo's rows. A size chosen for
+ * imports (ADR 063), not a limit measured in Evolu's SQLite (whose own bound on variables is far higher).
+ */
+const IN_CHUNK = 500;
+
+/** `read` over `ids`, `IN_CHUNK` at a time, the results joined: every `IN (…)` read of a list that can be long (R-61). */
+export async function inChunks<T>(ids: readonly string[], read: (chunk: readonly string[], marks: string) => Promise<T[]>): Promise<T[]> {
+  const out: T[] = [];
+  for (let i = 0; i < ids.length; i += IN_CHUNK) {
+    const chunk = ids.slice(i, i + IN_CHUNK);
+    out.push(...(await read(chunk, chunk.map(() => '?').join(', '))));
+  }
+  return out;
+}
+
+/** The stored rows of `table` with these ids, deleted ones included: an import's and undo's read. */
+export const rowsWithIds = (ctx: CoreContext, table: TableName, ids: readonly string[]): Promise<Row[]> =>
+  inChunks(ids, (chunk, marks) => ctx.storage.query({ sql: `SELECT * FROM ${table} WHERE id IN (${marks})`, params: chunk }));
+
+/** ` AND id IN (…)` for a query restricted to these ids (none: no restriction; an empty list: nothing). */
+const idsIn = (ids: readonly string[] | undefined): string => (ids ? ` AND id IN (${ids.map(() => '?').join(', ') || 'NULL'})` : '');
+
+/**
+ * [UI-10] [TREE-11] `open_below(root, id)`: the live open tasks below each root (`roots`, a condition on `task`), at
+ * every level, walked on the raw table (cheaper than rebuilding tasks_v); UNION (not ALL) stops on a parent cycle
+ * not yet repaired. The count on each row and what completing a task asks about read this one walk (R-61).
+ */
+export const openBelowCte = (roots: string): string =>
+  `${walkDown('below', `SELECT id AS root, id FROM task WHERE ${roots}`, taskIs('live', 'c'))},
+  open_below AS (SELECT below.root AS root, below.id AS id FROM below JOIN task t ON t.id = below.id WHERE below.id <> below.root AND ${statusIs('open', 't')})`;
+
+/**
  * Tasks matching a filter, as decoded tasks_v rows, in sibling order. Each also carries
  * `open_descendant_count`: open tasks below it at every level ([UI-10]).
  */
 export async function queryTasks(ctx: CoreContext, schema: Schema, q: TaskQuery = {}): Promise<TaskRow[]> {
   const compiled = compileFilter(q.filter ?? MATCH_ALL, schema.compile);
-  const idList = q.ids ? q.ids.map(() => '?').join(', ') || 'NULL' : null;
-  const idClause = idList ? ` AND id IN (${idList})` : '';
   const rows = await ctx.storage.query({
-    sql: `${withTasksView(ctx, schema)} SELECT * FROM tasks_v WHERE ${compiled.sql}${idClause} ORDER BY order_key, id`,
+    sql: `${withTasksView(ctx, schema)} SELECT * FROM tasks_v WHERE ${compiled.sql}${idsIn(q.ids)} ORDER BY order_key, id`,
     params: [...compiled.params, ...(q.ids ?? [])],
   });
-  // Walk down from the rows asked for (the raw table: cheaper than rebuilding tasks_v) and count
-  // the open tasks below each one, at every level. UNION (not ALL) stops even if synced data has a
-  // parent cycle before it's repaired.
   const counts = await ctx.storage.query<{ id: string; n: number }>({
-    sql: `WITH RECURSIVE ${walkDown('below', `SELECT id AS root, id FROM task WHERE ${taskIs('live')}${idList ? ` AND id IN (${idList})` : ''}`, taskIs('live', 'c'))}
-      SELECT below.root AS id, count(*) AS n FROM below JOIN task t ON t.id = below.id
-      WHERE below.id <> below.root AND ${statusIs('open', 't')} GROUP BY below.root`,
+    sql: `WITH RECURSIVE ${openBelowCte(`${taskIs('live')}${idsIn(q.ids)}`)} SELECT root AS id, count(*) AS n FROM open_below GROUP BY root`,
     params: [...(q.ids ?? [])],
   });
   const open = new Map(counts.map((c) => [c.id, Number(c.n)]));
@@ -240,20 +265,22 @@ export interface OutlineRow {
  */
 export async function queryOutline(ctx: CoreContext, schema: Schema, q: TaskQuery = {}): Promise<OutlineRow[]> {
   const compiled = compileFilter(q.filter ?? MATCH_ALL, schema.compile);
-  const idClause = q.ids ? ` AND id IN (${q.ids.map(() => '?').join(', ') || 'NULL'})` : '';
   const rows = await ctx.storage.query({
-    sql: `${withTasksView(ctx, schema)} SELECT id, parent_id, order_key, status, depth, ancestor_ids FROM tasks_v WHERE ${compiled.sql}${idClause}`,
+    sql: `${withTasksView(ctx, schema)} SELECT id, parent_id, order_key, status, depth, ancestor_ids FROM tasks_v WHERE ${compiled.sql}${idsIn(q.ids)}`,
     params: [...compiled.params, ...(q.ids ?? [])],
   });
-  return rows.map((r) => ({
-    id: r.id as string,
-    parent_id: (r.parent_id as string | null) ?? null,
-    order_key: r.order_key as string,
-    status: statusOf(r.status),
-    depth: (r.depth as number | null) ?? null,
-    ...(r.ancestor_ids === null ? {} : { ancestor_ids: decodeJson<string[]>(r.ancestor_ids, []) }),
-  }));
+  return rows.map(decodeOutlineRow);
 }
+
+/** A `tasks_v` row's structure, as an outline holds it. */
+const decodeOutlineRow = (r: Row): OutlineRow => ({
+  id: r.id as string,
+  parent_id: (r.parent_id as string | null) ?? null,
+  order_key: r.order_key as string,
+  status: statusOf(r.status),
+  depth: (r.depth as number | null) ?? null,
+  ...(r.ancestor_ids === null ? {} : { ancestor_ids: decodeJson<string[]>(r.ancestor_ids, []) }),
+});
 
 /**
  * The outline of every task, each flagged with whether it matches `filter`: one query, from which
@@ -276,12 +303,7 @@ export async function queryOutlineMarked(
     params: compiled.params,
   });
   return rows.map((r) => ({
-    id: r.id as string,
-    parent_id: (r.parent_id as string | null) ?? null,
-    order_key: r.order_key as string,
-    status: statusOf(r.status),
-    depth: (r.depth as number | null) ?? null,
-    ...(r.ancestor_ids === null ? {} : { ancestor_ids: decodeJson<string[]>(r.ancestor_ids, []) }),
+    ...decodeOutlineRow(r),
     matched: r.matched === 1,
     ...(groupField ? { group_value: (r.group_value as string | null) ?? null } : {}),
     sort_values: sortFields.map((_, i) => r[`s${i}`] ?? null),

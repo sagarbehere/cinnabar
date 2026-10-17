@@ -7,8 +7,8 @@ import { undoable } from './undoable';
 
 export function addTrashAndHelp(add: Add): void {
   const trashed = (ctx: CommandContext) => ctx.trash?.selected ?? null;
-  const titleOf = async (ctx: CommandContext, id: string) =>
-    String((await ctx.core.storage.query<{ title: string }>({ sql: 'SELECT title FROM task WHERE id = ?', params: [id] }))[0]?.title ?? '');
+  /** A Trash row's title, from the schema's task lookup (R-61), which knows tasks in the Trash too. */
+  const titleOf = async (ctx: CommandContext, id: string) => (await ctx.schema()).taskState?.(id).title ?? '';
   add(stays(uiCommand('trash.open', 'Trash', undefined, (ctx) => ui(ctx).openTrash())));
   add({
     id: 'trash.restore',

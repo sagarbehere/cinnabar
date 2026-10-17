@@ -6,12 +6,12 @@ import { CoreError, type CoreContext } from './context';
 import { taskPropId, taskTagId } from './ids';
 import { deleted, notDeleted, revived, taskIs, trashed } from './lifecycle';
 import { appendKey, lastReadableKey, taskPositionKey, type Position } from './ordering';
-import { allProperties, descendantIds, propertyByKey, schemaProperties, type PropertyDef, type Schema } from './query';
+import { allProperties, descendantIds, openBelowCte, propertyByKey, schemaProperties, type PropertyDef, type Schema } from './query';
 import { inheritedFields } from './settings';
 import { topLevel, walkDown, walkUp } from './tree';
 import { writeOptionRows } from './task-options';
 import { Tx, type ChangeSet } from './tx';
-import { statusIs, statusOf } from './status';
+import { statusOf } from './status';
 
 /** The task columns `updateTaskTx` writes (filter's `PATCHED_FIELDS`). */
 export type TaskPatch = Partial<Record<PatchedField, string | null>>;
@@ -274,14 +274,9 @@ export async function openSubtasksBelow(ctx: CoreContext, completing: readonly s
   return [...new Set((await Promise.all(completing.map((id) => openDescendantIds(ctx, id)))).flat())].filter((id) => !among.has(id));
 }
 
-/** Open tasks below this one; the number in "Complete all N subtasks?" ([TREE-11]). */
+/** Open tasks below this one, at every level: what completing it asks about ([TREE-11]); `open_below`'s walk (R-61). */
 export async function openDescendantIds(ctx: CoreContext, id: string): Promise<string[]> {
-  const ids = await descendantIds(ctx, id);
-  if (ids.length === 0) return [];
-  const rows = (await ctx.storage.query({
-    sql: `SELECT id FROM task WHERE ${statusIs('open')} AND ${taskIs('live')} AND id IN (${ids.map(() => '?').join(', ')})`,
-    params: ids,
-  })) as { id: string }[];
+  const rows = await ctx.storage.query<{ id: string }>({ sql: `WITH RECURSIVE ${openBelowCte('id = ?')} SELECT id FROM open_below`, params: [id] });
   return rows.map((r) => r.id);
 }
 

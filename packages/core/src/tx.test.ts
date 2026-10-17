@@ -50,6 +50,19 @@ describe('an update needs its row (R-120, Q66, ADR 084)', () => {
     await inTx(t.ctx, (tx) => tx.update('task', gone, { title: 'Still there' }));
     expect((await storedRows(t, 'task', { id: gone }))[0]).toMatchObject({ title: 'Still there' });
   });
+
+  it('a row upserted earlier in the step can be updated; touching a row that isn’t there is refused (review F1 of 4cdd9ad)', async () => {
+    const t = createTestCore();
+    const setting = t.storage.idFromString('tx upserted');
+    await inTx(t.ctx, async (tx) => {
+      await tx.upsert('setting', setting, { key: 'week_start', value: '1' });
+      await tx.update('setting', setting, { value: '7' });
+    });
+    expect((await storedRows(t, 'setting', { id: setting }))[0]).toMatchObject({ value: '7' });
+    const nowhere = t.storage.idFromString('tx touched nowhere');
+    await expect(inTx(t.ctx, (tx) => tx.touch('task', nowhere))).rejects.toThrow('That doesn’t exist.');
+    expect(await storedRows(t, 'task', { id: nowhere })).toEqual([]);
+  });
 });
 
 describe('a write writes only what it changes (ADR 084)', () => {

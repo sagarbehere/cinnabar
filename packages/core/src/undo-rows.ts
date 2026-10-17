@@ -3,6 +3,7 @@
 // changed since, on another device, by a repair or by anything else this device has received, is
 // kept as it is. Columns that move together are compared together (`docs/architecture.md` §4 rule 6).
 import type { MutationOp, Row, TableName } from '@cinnabar/storage/adapter';
+import { inChunks, rowsWithIds } from './query';
 import type { CoreContext } from './context';
 import { isSigned } from './tables';
 import { removedForGood, revivedCreation, taskIs } from './lifecycle';
@@ -36,20 +37,13 @@ function comparedColumns(values: Row): string[] {
   return [...out];
 }
 
-/** Ids per query, as an import reads them (ADR 063). */
-const CHUNK = 500;
-
-/** The rows as stored now, by `table:id` (`CHUNK` ids per query). */
+/** The rows as stored now, by `table:id`. */
 async function storedNow(ctx: CoreContext, rows: readonly RowChange[]): Promise<Map<string, Row>> {
   const out = new Map<string, Row>();
   const byTable = new Map<TableName, string[]>();
   for (const r of rows) byTable.set(r.table, [...(byTable.get(r.table) ?? []), r.id]);
   for (const [table, ids] of byTable) {
-    for (let i = 0; i < ids.length; i += CHUNK) {
-      const chunk = ids.slice(i, i + CHUNK);
-      const found = await ctx.storage.query({ sql: `SELECT * FROM ${table} WHERE id IN (${chunk.map(() => '?').join(', ')})`, params: chunk });
-      for (const row of found) out.set(`${table}:${String(row.id)}`, row);
-    }
+    for (const row of await rowsWithIds(ctx, table, ids)) out.set(`${table}:${String(row.id)}`, row);
   }
   return out;
 }
@@ -69,14 +63,10 @@ function unchanged(ctx: CoreContext, r: RowChange, stored: Row | undefined, expe
 async function createdTasksToRemove(ctx: CoreContext, candidates: readonly string[]): Promise<Set<string>> {
   const removing = new Set(candidates);
   if (!removing.size) return removing;
-  const children: { id: string; parent_id: string }[] = [];
-  for (let i = 0; i < candidates.length; i += CHUNK) {
-    const chunk = candidates.slice(i, i + CHUNK);
-    children.push(...(await ctx.storage.query<{ id: string; parent_id: string }>({
-      sql: `SELECT id, parent_id FROM task WHERE parent_id IN (${chunk.map(() => '?').join(', ')}) AND ${taskIs('live')}`,
-      params: chunk,
-    })));
-  }
+  const children = await inChunks(candidates, (chunk, marks) => ctx.storage.query<{ id: string; parent_id: string }>({
+    sql: `SELECT id, parent_id FROM task WHERE parent_id IN (${marks}) AND ${taskIs('live')}`,
+    params: chunk,
+  }));
   for (let changed = true; changed; ) {
     changed = false;
     for (const c of children) {

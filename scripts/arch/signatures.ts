@@ -204,9 +204,10 @@ export const SIGNATURES: Signature[] = [
     scope: PRODUCT, allowed: ['packages/core/src/plural.ts'], owner: 'plural() in packages/core/src/plural.ts',
   },
   {
-    // R-09: a recursive walk of the task tree written by hand. Walks are built by walkDown/walkUp, or are tasks_v's.
+    // R-09: a recursive walk of the task tree written by hand. Walks are built by walkDown/walkUp (or openBelowCte, query.ts' open
+    // tasks below a root, built by walkDown; R-61), or are tasks_v's.
     id: 'tree-walk',
-    pattern: /WITH RECURSIVE(?!\s*\$\{(walkDown|walkUp|tasksViewCtes)\()|UNION(\s+ALL)?\s+SELECT.*parent_id/,
+    pattern: /WITH RECURSIVE(?!\s*\$\{(walkDown|walkUp|tasksViewCtes|openBelowCte)\()|UNION(\s+ALL)?\s+SELECT.*parent_id/,
     scope: PRODUCT, allowed: ['packages/core/src/tree.ts', 'packages/core/src/tasks-view.ts'],
     owner: 'walkDown/walkUp in packages/core/src/tree.ts (R-09)',
   },

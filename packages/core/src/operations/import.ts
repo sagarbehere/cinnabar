@@ -6,7 +6,7 @@ import { CoreError, type CoreContext } from '../context';
 import { type ExportFile, type ImportResult } from '../export';
 import { SYNCED_TABLES } from '../tables';
 import { creationUndone, isLiveRow, revivedCreation, taskIs } from '../lifecycle';
-import { loadProperties } from '../query';
+import { loadProperties, rowsWithIds } from '../query';
 import type { Tx } from '../tx';
 import { importProblems, refusalText } from './import-checks';
 
@@ -49,16 +49,9 @@ function exportFile(text: string): ExportFile {
   return data as ExportFile;
 }
 
-/** The rows of `table` this account already has with these ids, by id (500 ids per query). */
-async function existingRows(ctx: CoreContext, table: TableName, ids: readonly string[]): Promise<Map<string, Row>> {
-  const existing = new Map<string, Row>();
-  for (let i = 0; i < ids.length; i += 500) {
-    const chunk = ids.slice(i, i + 500);
-    const rows = await ctx.storage.query({ sql: `SELECT * FROM ${table} WHERE id IN (${chunk.map(() => '?').join(', ')})`, params: chunk });
-    for (const r of rows) existing.set(String(r.id), r);
-  }
-  return existing;
-}
+/** The rows of `table` this account already has with these ids, by id. */
+const existingRows = async (ctx: CoreContext, table: TableName, ids: readonly string[]): Promise<Map<string, Row>> =>
+  new Map((await rowsWithIds(ctx, table, ids)).map((r) => [String(r.id), r]));
 
 /** Writes one table's rows into `tx` and counts what happened to them. */
 async function importTable(tx: Tx, ctx: CoreContext, part: { table: TableName; rows: unknown; mode: Mode; tally: Tally }): Promise<void> {

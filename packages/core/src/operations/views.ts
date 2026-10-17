@@ -3,7 +3,8 @@
 // every writer: the app's editor and the agent pass through `checkView`, and an import through
 // `viewShapeProblem` (`import-checks.ts`).
 import { CoreError, type CoreContext } from '../context';
-import { deleted, notDeleted, taskIs } from '../lifecycle';
+import { deleted, notDeleted } from '../lifecycle';
+import { liveTask } from '../tasks';
 import { seedKeys } from '../ordering';
 import type { Schema } from '../query';
 import type { Tx } from '../tx';
@@ -148,10 +149,9 @@ export async function createSidebarGroup(tx: Tx, ctx: CoreContext, input: { name
 /** [VIEW-05] "Pin as view": a view of the open tasks in the task's subtree, named after it, in the chosen group, pinned. */
 export async function pinTaskAsView(tx: Tx, ctx: CoreContext, schema: Schema, input: { taskId: string; groupId: string | null }): Promise<string> {
   const { taskId, groupId } = input;
-  const [task] = await ctx.storage.query<{ title: string }>({ sql: `SELECT title FROM task WHERE id = ? AND ${taskIs('live')}`, params: [taskId] });
-  if (!task) throw new CoreError('That task doesn’t exist.');
+  const task = await liveTask(ctx, taskId);
   return createView(tx, ctx, schema, {
-    name: task.title,
+    name: String(task.title),
     icon: 'project',
     filter: { all: [fixedFilter('open'), { under: taskId }] },
     group_by: null,

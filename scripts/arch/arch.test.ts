@@ -247,6 +247,7 @@ describe('ownership signatures (ADR 046)', () => {
     const text = [
       "sql: `WITH RECURSIVE ${walkDown('sub', 'SELECT id AS root, id FROM task WHERE id = ?', live)}",
       'const sql = `WITH RECURSIVE ${tasksViewCtes(properties, options)}`;',
+      "sql: `WITH RECURSIVE ${openBelowCte('id = ?')} SELECT id FROM open_below`,",
       'SELECT t.id FROM task t LEFT JOIN task p ON p.id = t.parent_id',
       'UNION SELECT a, b FROM x',
       "sql: `WITH RECURSIVE sub(id) AS (SELECT id FROM task WHERE parent_id = ?",
@@ -254,7 +255,7 @@ describe('ownership signatures (ADR 046)', () => {
       'UNION ALL SELECT t.id, t.parent_id FROM up JOIN task t ON t.id = up.parent_id',
       'sql: `WITH RECURSIVE', // a walk laid out over the lines after it
     ].join('\n');
-    expect(scanFile('packages/core/src/x.ts', text, sig).hits.map((h) => h.line)).toEqual([5, 6, 7, 8]);
+    expect(scanFile('packages/core/src/x.ts', text, sig).hits.map((h) => h.line)).toEqual([6, 7, 8, 9]);
     expect(scanFile('packages/core/src/tree.ts', text, sig).hits).toEqual([]);
   });
 

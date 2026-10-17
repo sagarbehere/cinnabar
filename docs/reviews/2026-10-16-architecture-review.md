@@ -160,7 +160,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★. With the seven f
 - **Tests:** `display.test.ts` `[VIEW-18]`: a flat grouped view's groups come in date order, "no value" where the spec puts it.
 
 #### R-61 Small duplicate helpers in core's reads
-- **Status:** open
+- **Status:** done (2026-10-17): `decodeOutlineRow` and `idsIn` in `query.ts` (both outline reads, `queryTasks`' two queries); a live task by id is `liveTask` in `pinTaskAsView` too, and the Trash's titles come from the schema's `taskState` (it knows tasks in the Trash), not a raw query; `inChunks(ids, read)` with one named size, `IN_CHUNK` (its doc says it is ADR 063's choice, not a measured limit), under `rowsWithIds` (the import's and undo's row reads) and undo's read of children, which also chunked by hand; `openBelowCte` is the one walk for the open tasks below a task, read by `queryTasks`' count and `openDescendantIds` (which so loses its second, unchunked `IN` query). The other `IN (…)` lists (rows a view shows, `matchingIds`) stay unchunked: they are bounded by what a list holds, far under SQLite's own limit on variables. Tests: the existing ones (core's 780 pass unchanged), plus R-120's review note: an upsert then an update in one step, and `touch` on a missing row.
 - **Severity:** minor.
 - **Evidence and canonical, one per item:**
   - Outline rows decoded twice, the same six lines (`packages/core/src/query.ts:203-210`, `:233-239`), and the id clause built twice (`:155-156`, `:198`) → one `decodeOutlineRow`, one `idsClause(ids)`.
