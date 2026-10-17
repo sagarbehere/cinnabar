@@ -164,6 +164,13 @@ describe('moveTasks, moveToView and deleteTasks (ADR 077 unit c)', () => {
     const below = await titled('Hire a van', other);
     await runOp(t, moveToView, { ids: [other], viewId: logbook, subtasks: 'all' });
     expect([await status(other), await status(below)]).toEqual(['done', 'done']);
+    // Several dropped tasks ask once; a dropped subtask is no subtask to ask about (review F1 of a333215).
+    const a = await titled('Garden');
+    const [weed, mow] = [await titled('Weed', a), await titled('Mow', a)];
+    const b = await titled('Garage');
+    const sweep = await titled('Sweep', b);
+    expect(await runOp(t, moveToView, { ids: [a, b, mow], viewId: logbook })).toEqual({ needsChoice: { tasks: expect.arrayContaining([{ id: a, title: 'Garden' }, { id: b, title: 'Garage' }]), openSubtasks: expect.arrayContaining([weed, sweep]) } });
+    expect(((await runOp(t, moveToView, { ids: [a, b, mow], viewId: logbook })) as { needsChoice: { openSubtasks: string[] } }).needsChoice.openSubtasks).not.toContain(mow);
     const alone = await titled('Water plants'); // no open subtasks: no choice needed
     expect(await runOp(t, moveToView, { ids: [alone], viewId: logbook })).toMatchObject({ viewName: 'Logbook' });
     expect(await status(alone)).toBe('done');

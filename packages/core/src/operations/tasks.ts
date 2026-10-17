@@ -8,7 +8,7 @@ import { inheritedLists, ownValues } from '../own-values';
 import { previewRowEdit, type RowEdit } from '../row-edit';
 import { knownOptions } from '../values';
 import {
-  completeTaskTx, createTaskTx, deleteTaskTx, liveTask, moveTaskTx, normalizeTagOrThrow, openDescendantIds, planListDrop, reopenTaskTx, setFlagTx,
+  completeTaskTx, createTaskTx, deleteTaskTx, liveTask, moveTaskTx, normalizeTagOrThrow, openSubtasksBelow, planListDrop, reopenTaskTx, setFlagTx,
   setPropertyTx, setTagsTx, tagsOf, TASK_FIELDS, updateTaskTx, type CompletionChoice, type DropPlacement, type NewTask, type SubtaskChoice, type TaskPatch,
 } from '../tasks';
 export type { CompletionChoice, SubtaskChoice } from '../tasks';
@@ -72,8 +72,7 @@ export type Completed =
 export async function completeTasks(tx: Tx, ctx: CoreContext, schema: Schema, input: { ids: readonly string[]; subtasks?: SubtaskChoice | undefined }): Promise<Completed> {
   const rows = await Promise.all(input.ids.map((id) => getTask(ctx, schema, id)));
   const open = rows.flatMap((t) => (t?.status === 'open' ? [{ id: t.id, title: String(t.title) }] : []));
-  const chosen = new Set(input.ids);
-  const below = [...new Set((await Promise.all(open.map((t) => openDescendantIds(ctx, t.id)))).flat())].filter((id) => !chosen.has(id));
+  const below = await openSubtasksBelow(ctx, open.map((t) => t.id), input.ids);
   if (below.length && input.subtasks === undefined) return { needsChoice: { tasks: open, openSubtasks: below } };
   const subtasks = input.subtasks ?? 'only-this';
   for (const t of open) await completeTaskTx(tx, ctx, t.id, { subtasks });

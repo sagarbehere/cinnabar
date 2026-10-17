@@ -13,7 +13,7 @@ import { inheritedLists, ownValues, type OwnValues } from './own-values';
 import { afterRules } from './rule-changes';
 import { sameJson } from './json';
 import {
-  addTagTx, completeTaskTx, createTaskTx, moveTaskTx, openDescendantIds, removeTagTx, reopenTaskTx, setFlagTx, setPropertyTx, updateTaskTx,
+  addTagTx, completeTaskTx, createTaskTx, moveTaskTx, openSubtasksBelow, removeTagTx, reopenTaskTx, setFlagTx, setPropertyTx, updateTaskTx,
   type CompletionChoice, type NewTask, type SubtaskChoice, type TaskPatch,
 } from './tasks';
 import { groupingOf, groupingProblems, type GroupBy, type StoredGroupBy } from './grouping';
@@ -334,8 +334,7 @@ async function completionChoice(
     && p.plan.changes.some((c) => c.field === 'status' && c.action === 'set' && c.value === 'done');
   const completing = plans.filter(completes);
   if (!completing.length) return undefined;
-  const chosen = new Set(taskIds);
-  const below = [...new Set((await Promise.all(completing.map((c) => openDescendantIds(ctx, c.taskId)))).flat())].filter((id) => !chosen.has(id));
+  const below = await openSubtasksBelow(ctx, completing.map((c) => c.taskId), taskIds);
   return below.length ? { tasks: completing.map((c) => ({ id: c.taskId, title: String(c.row?.title) })), openSubtasks: below } : undefined;
 }
 

@@ -5,7 +5,7 @@ import { dropTasks, indentTasks, moveAmongSiblings, moveTasks, outdentTasks } fr
 import { queryTasks } from './query';
 import { addTagTx, completeTaskTx, deleteTaskTx, inTx, moveTaskTx, openDescendantIds, planListDrop, removeTagTx, setPropertyTx, setTagsTx, tagsOf, trashedBranch, updateTaskTx } from './tasks';
 import { taskPropId, taskTagId } from './ids';
-import { addMockProperties, childTitles, liveTasks, optionId, readTask, storedRows, testCore, writtenElsewhere } from './testing';
+import { addMockProperties, childTitles, liveTasks, optionId, readTask, runOp, storedRows, testCore, writtenElsewhere } from './testing';
 import { revert } from './undo-rows';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
@@ -259,6 +259,24 @@ describe('hierarchy', () => {
     const after = await keys();
     for (const id of ids) expect(after[id]).toBe(before[id]);
     expect(await children(t, null)).toEqual(['first', 'one', 'between', 'two', 'three']);
+  });
+
+  it('[TREE-15] [DATA-39] [PROP-22] a move to the top level writes inherited yes/no values only for the properties the schema shows: none for a flagged one or a key’s losing twin (R-73)', async () => {
+    const t = await testCore();
+    const shown = await runOp(t, createProperty, { key: 'urgent', name: 'Urgent', type: 'boolean' });
+    const twin = t.storage.idFromString('tasks-test twin'); // the higher id of a shared key: the schema hides it ([DATA-39])
+    const flagged = t.storage.idFromString('tasks-test flagged');
+    const shownId = shown < twin ? shown : twin;
+    await writtenElsewhere(t, [
+      { table: 'property_def', id: twin, values: { key: 'urgent', name: 'Urgent too', type: 'boolean', inherited: 1, options: '[]', order_key: 'a1', show_as_chip: 0, isDeleted: 0 } },
+      { table: 'property_def', id: flagged, values: { key: 'title', name: 'Title flag', type: 'boolean', inherited: 1, options: '[]', order_key: 'a2', show_as_chip: 0, isDeleted: 0 } }, // [PROP-22] a reserved key
+      { table: 'property_def', id: shown, values: { inherited: 1 } },
+    ]);
+    const parent = await t.task({ title: 'Parent' });
+    const child = await t.task({ title: 'Child', parentId: parent });
+    await inTx(t.ctx, (tx) => moveTaskTx(tx, t.ctx, child, null));
+    const props = (await storedRows(t, 'task_prop', { task_id: child })).map((r) => r.property_id);
+    expect(props).toEqual([shownId]); // the one the schema shows, and only it
   });
 
   it('[TREE-07] a task reparented without a position becomes the last child', async () => {

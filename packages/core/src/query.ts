@@ -97,12 +97,21 @@ export interface Schema {
 /** [VIEW-17] `gone`: deleted forever, or no such task. */
 export type TaskState = 'open' | 'done' | 'trash' | 'gone';
 
-export async function loadSchema(ctx: CoreContext): Promise<Schema> {
-  const all = await loadProperties(ctx);
+/**
+ * [DATA-39] [PROP-22] The properties the schema shows (the lowest id for a key, a valid key), and the flagged ones
+ * apart: what every reader of "which properties exist" asks, `loadSchema` and a move's inherited values alike (R-73).
+ */
+export async function schemaProperties(ctx: CoreContext): Promise<Pick<Schema, 'properties' | 'flagged'>> {
   // [PROP-22] Checked, not trusted: sync and import can store any key (ADR 069).
-  const checked = all.map((p) => ({ p, problem: keyProblem(p.key) }));
-  const properties = checked.flatMap(({ p, problem }) => (problem ? [] : [p]));
-  const flagged = checked.flatMap(({ p, problem }) => (problem ? [{ ...p, problem }] : []));
+  const checked = (await loadProperties(ctx)).map((p) => ({ p, problem: keyProblem(p.key) }));
+  return {
+    properties: checked.flatMap(({ p, problem }) => (problem ? [] : [p])),
+    flagged: checked.flatMap(({ p, problem }) => (problem ? [{ ...p, problem }] : [])),
+  };
+}
+
+export async function loadSchema(ctx: CoreContext): Promise<Schema> {
+  const { properties, flagged } = await schemaProperties(ctx);
   // One scan of every task row (R-09c): the states read every row, titles and ancestors the live ones.
   const rows = await ctx.storage.query<TaskScan>({ sql: 'SELECT id, title, parent_id, status, isDeleted, purged_at FROM task', params: [] });
   const live = rows.filter((t) => lifecycleOf(t) === 'live');

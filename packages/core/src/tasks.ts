@@ -6,7 +6,7 @@ import { CoreError, type CoreContext } from './context';
 import { taskPropId, taskTagId } from './ids';
 import { deleted, notDeleted, revived, taskIs, trashed } from './lifecycle';
 import { appendKey, lastReadableKey, taskPositionKey, type Position } from './ordering';
-import { allProperties, descendantIds, propertyByKey, type PropertyDef, type Schema } from './query';
+import { allProperties, descendantIds, propertyByKey, schemaProperties, type PropertyDef, type Schema } from './query';
 import { inheritedFields } from './settings';
 import { topLevel, walkDown, walkUp } from './tree';
 import { writeOptionRows } from './task-options';
@@ -214,14 +214,14 @@ export async function moveTaskTx(tx: Tx, ctx: CoreContext, id: string, parentId:
   }
 }
 
-/** The inherited yes/no fields: built-in ones switched on, and yes/no properties marked inherited. */
+/**
+ * The inherited yes/no fields: built-in ones switched on, and the yes/no properties the schema shows marked
+ * inherited, so a flagged one or the losing twin of a key gets no value no reader sees (R-73, [DATA-39], [PROP-22]).
+ */
 async function inheritedFlags(ctx: CoreContext): Promise<{ builtin: string[]; props: string[] }> {
   const builtin = (await inheritedFields(ctx)).filter(isFlagField);
-  const props = await ctx.storage.query<{ id: string }>({
-    sql: `SELECT id FROM property_def WHERE ${notDeleted()} AND type = 'boolean' AND inherited = 1`,
-    params: [],
-  });
-  return { builtin, props: props.map((p) => p.id) };
+  const { properties } = await schemaProperties(ctx);
+  return { builtin, props: properties.filter((p) => p.type === 'boolean' && p.inherited).map((p) => p.id) };
 }
 
 /**
@@ -266,6 +266,15 @@ export type SubtaskChoice = 'all' | 'only-this';
 export interface CompletionChoice {
   tasks: { id: string; title: string }[];
   openSubtasks: string[];
+}
+
+/**
+ * [TREE-11] The open subtasks below the tasks being completed that aren't among them: what completing must ask
+ * about, for `completeTasks` and a drop that completes (ADR 131), each once.
+ */
+export async function openSubtasksBelow(ctx: CoreContext, completing: readonly string[], chosen: readonly string[]): Promise<string[]> {
+  const among = new Set(chosen);
+  return [...new Set((await Promise.all(completing.map((id) => openDescendantIds(ctx, id)))).flat())].filter((id) => !among.has(id));
 }
 
 /** Open tasks below this one; the number in "Complete all N subtasks?" ([TREE-11]). */
