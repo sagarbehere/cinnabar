@@ -7,8 +7,8 @@ import { paneText } from '../logic/fields';
 import CommandButton from './CommandButton.vue';
 import DateFieldRow from './DateFieldRow.vue';
 import FieldRow from './FieldRow.vue';
-import Icon from './Icon.vue';
 import Pane from './Pane.vue';
+import PaneHeader from './PaneHeader.vue';
 import PropertyEditor, { type PropertyField } from './PropertyEditor.vue';
 
 /** A date the selected tasks share (or null when none has one), or "Mixed". */
@@ -41,10 +41,9 @@ const emit = defineEmits<{
 
 <template>
   <Pane class="pane" label="Task details">
-    <div class="top">
-      <h2 class="count">{{ selectedTasksText(count) }}</h2>
-      <CommandButton command="pane.close" label="Close" class="close" aria-label="Close details"><Icon name="close" :size="16" /></CommandButton>
-    </div>
+    <PaneHeader close-label="Close details">
+      <h2 class="count pane-title">{{ selectedTasksText(count) }}</h2>
+    </PaneHeader>
 
     <div class="fields">
       <DateFieldRow v-for="d in dates" :key="d.field" :field="d.field" :value="d.value" :mixed="d.mixed" :today="today" />
@@ -82,26 +81,8 @@ const emit = defineEmits<{
   gap: 18px;
 }
 
-.top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
 .count {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--text-pane-title);
-  font-weight: 500;
-}
-
-.close {
-  display: flex;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--mute);
-  cursor: pointer;
 }
 
 .value {

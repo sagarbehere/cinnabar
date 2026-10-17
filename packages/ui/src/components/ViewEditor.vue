@@ -104,7 +104,7 @@ const hint = useKeyHint(); // [UI-61]
         <div class="glyph"><Icon name="filter" :size="20" /></div>
         <div class="heading">
           <div class="eyebrow section-label">{{ mode === 'new' ? 'New view' : 'Edit view' }}</div>
-          <input :value="s.draft.name" class="name" @input="e.setName(typed($event))" aria-label="View name" placeholder="View name" />
+          <input :value="s.draft.name" class="name panel-title" @input="e.setName(typed($event))" aria-label="View name" placeholder="View name" />
         </div>
         <label class="pin">
           <span>Pin to sidebar</span>
@@ -370,9 +370,6 @@ const hint = useKeyHint(); // [UI-61]
   border: 0;
   background: none;
   color: var(--ink);
-  font-family: var(--font-display);
-  font-size: var(--text-panel-title);
-  font-weight: 500;
   outline: none;
 }
 

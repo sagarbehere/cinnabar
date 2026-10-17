@@ -54,9 +54,9 @@ const selected = computed(() => all.value.find((v) => v.id === props.selectedId)
     </SettingsList>
 
     <SettingsPanel v-if="selected" label="View" :eyebrow="selected.builtin ? 'Built-in view' : 'Your view'">
-      <h2 class="title">{{ selected.name }}</h2>
+      <h2 class="title panel-title">{{ selected.name }}</h2>
       <div>
-        <div class="label">Shows</div>
+        <div class="field-label">Shows</div>
         <div class="filter">{{ selected.summary }}</div>
       </div>
       <label class="pin">
@@ -119,12 +119,6 @@ const selected = computed(() => all.value.find((v) => v.id === props.selectedId)
   color: var(--acc);
   font: inherit;
   cursor: pointer;
-}
-
-.label {
-  margin-bottom: 8px;
-  font-size: var(--text-note);
-  color: var(--mute);
 }
 
 .filter {

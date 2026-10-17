@@ -9,7 +9,7 @@ import ThemePair from './ThemePair.vue';
       <ThemePair width="700px">
         <div style="display: flex">
           <SettingsPanel label="View" eyebrow="Your view">
-            <h2 class="title">Deep work</h2>
+            <h2 class="title panel-title">Deep work</h2>
             <p>Shows the tasks tagged #focus that are open.</p>
           </SettingsPanel>
         </div>

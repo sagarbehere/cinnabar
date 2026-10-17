@@ -61,13 +61,13 @@ function rename() {
     </SettingsList>
 
     <SettingsPanel v-if="current" label="Tag" eyebrow="Tag">
-      <h2 class="title">#{{ current.tag }}</h2>
+      <h2 class="title panel-title">#{{ current.tag }}</h2>
       <div class="usage">
         {{ tagUsageText(current) }}
         <button type="button" class="button" @click="emit('show', current.tag)"><Icon name="search" :size="14" />Show tasks</button>
       </div>
       <div>
-        <div class="label">Used in views</div>
+        <div class="field-label">Used in views</div>
         <div v-if="views.length" class="views">
           <span v-for="v in views" :key="v" class="view">{{ v }}</span>
         </div>
@@ -128,12 +128,6 @@ function rename() {
   align-items: center;
   gap: 16px;
   font-size: var(--text-body);
-}
-
-.label {
-  margin-bottom: 8px;
-  font-size: var(--text-note);
-  color: var(--mute);
 }
 
 .views {

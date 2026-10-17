@@ -24,11 +24,7 @@ defineProps<{ label?: string | undefined; eyebrow?: string | undefined }>();
   overflow-y: auto;
 }
 
-
 :slotted(.title) {
   margin: -12px 0 0;
-  font-family: var(--font-display);
-  font-size: var(--text-panel-title);
-  font-weight: 500;
 }
 </style>

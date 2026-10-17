@@ -13,6 +13,7 @@ import FieldRow from './FieldRow.vue';
 import Icon from './Icon.vue';
 import InheritedFrom from './InheritedFrom.vue';
 import Pane from './Pane.vue';
+import PaneHeader from './PaneHeader.vue';
 import PropertyEditor, { type PropertyField } from './PropertyEditor.vue';
 
 interface DetailTask {
@@ -60,19 +61,19 @@ useEnterKey(() => titleBox.value, () => title.save()); // the title is one line:
 
 <template>
   <Pane class="pane" label="Task details">
-    <div class="crumbs">
-      <template v-for="(c, i) in breadcrumb" :key="i">
-        <Icon v-if="i > 0" name="chevron-right" :size="11" :stroke="2" /><span>{{ c }}</span>
-      </template>
-      <span class="spacer" />
-      <CommandButton command="pane.close" label="Close" class="close" aria-label="Close details"><Icon name="close" :size="16" /></CommandButton>
-    </div>
+    <PaneHeader close-label="Close details">
+      <div class="crumbs">
+        <template v-for="(c, i) in breadcrumb" :key="i">
+          <Icon v-if="i > 0" name="chevron-right" :size="11" :stroke="2" /><span>{{ c }}</span>
+        </template>
+      </div>
+    </PaneHeader>
     <div class="head">
       <Checkbox :status="task.status" :label="`Complete ${task.title}`" />
       <textarea
         ref="titleBox"
         v-model="title.text.value"
-        class="title"
+        class="title pane-title"
         rows="1"
         aria-label="Title"
         @focus="title.start()"
@@ -158,19 +159,6 @@ useEnterKey(() => titleBox.value, () => title.save()); // the title is one line:
   color: var(--mute);
 }
 
-.spacer {
-  flex: 1;
-}
-
-.close {
-  display: flex;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--mute);
-  cursor: pointer;
-}
-
 .head {
   display: flex;
   align-items: flex-start;
@@ -187,9 +175,6 @@ useEnterKey(() => titleBox.value, () => title.save()); // the title is one line:
   border: 0;
   background: none;
   color: var(--ink);
-  font-family: var(--font-display);
-  font-size: var(--text-pane-title);
-  font-weight: 500;
   line-height: 1.2;
   field-sizing: content;
 }

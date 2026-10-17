@@ -99,14 +99,14 @@ function resetName() {
       <!-- [UI-64] Always "Settings", with the tabs on their own line: they never move. -->
       <div class="title-row">
         <h1 class="title screen-title">Settings</h1>
-        <button type="button" class="close" aria-label="Close settings" :title="hint('Close settings', 'keys:Escape')" @click="emit('close')"><Icon name="close" :size="18" /></button>
+        <button type="button" class="close icon-button" aria-label="Close settings" :title="hint('Close settings', 'keys:Escape')" @click="emit('close')"><Icon name="close" :size="18" /></button>
       </div>
       <nav class="tabs" aria-label="Settings sections">
         <button
           v-for="[k, label] in SECTIONS"
           :key="k"
           type="button"
-          class="tab"
+          class="tab nav-tab"
           :class="{ on: k === section }"
           :aria-current="k === section ? 'page' : undefined"
           @click="emit('section', k)"
@@ -217,30 +217,11 @@ function resetName() {
 }
 
 .tab {
-  height: 32px;
   padding: 0 14px;
-  border: 0;
-  border-radius: var(--radius-control);
-  background: none;
-  color: var(--mute);
-  font: inherit;
-  font-size: var(--text-ui);
-  cursor: pointer;
-}
-
-.tab.on {
-  background: var(--nav-sel);
-  color: var(--ink);
-  font-weight: 600;
 }
 
 .close {
-  display: flex;
   padding: 6px;
-  border: 0;
-  background: none;
-  color: var(--mute);
-  cursor: pointer;
 }
 
 .body {

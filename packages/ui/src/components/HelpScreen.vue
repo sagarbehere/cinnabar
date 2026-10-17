@@ -19,12 +19,12 @@ const hint = useKeyHint(); // [UI-61]
         <div class="eyebrow section-label">Help</div>
         <h1 class="title screen-title">{{ PAGES.find(([k]) => k === page)?.[1] }}</h1>
       </div>
-      <button type="button" class="close" aria-label="Close help" :title="hint('Close help', 'keys:Escape')" @click="emit('close')"><Icon name="close" :size="18" /></button>
+      <button type="button" class="close icon-button" aria-label="Close help" :title="hint('Close help', 'keys:Escape')" @click="emit('close')"><Icon name="close" :size="18" /></button>
     </header>
     <div class="body">
       <nav class="subnav" aria-label="Help pages">
         <button
-          v-for="[k, label] in PAGES" :key="k" type="button" class="subtab" :class="{ on: k === page }"
+          v-for="[k, label] in PAGES" :key="k" type="button" class="subtab nav-tab" :class="{ on: k === page }"
           :aria-current="k === page ? 'page' : undefined" @click="emit('page', k)"
         >
           {{ label }}
@@ -59,12 +59,7 @@ const hint = useKeyHint(); // [UI-61]
 }
 
 .close {
-  display: flex;
   padding: 6px;
-  border: 0;
-  background: none;
-  color: var(--mute);
-  cursor: pointer;
 }
 
 .body {
@@ -85,22 +80,8 @@ const hint = useKeyHint(); // [UI-61]
 }
 
 .subtab {
-  height: 32px;
   padding: 0 10px;
-  border: 0;
-  border-radius: var(--radius-control);
-  background: none;
-  color: var(--mute);
-  font: inherit;
-  font-size: var(--text-ui);
   text-align: left;
-  cursor: pointer;
-}
-
-.subtab.on {
-  background: var(--nav-sel);
-  color: var(--ink);
-  font-weight: 600;
 }
 
 .page {

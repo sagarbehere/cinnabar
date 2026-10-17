@@ -130,7 +130,7 @@ function onType(e: Event) {
 
     <SettingsPanel v-if="selected" label="Edit property" eyebrow="Edit property">
       <div class="head">
-        <h2 class="title">{{ selected.name }}</h2>
+        <h2 class="title panel-title">{{ selected.name }}</h2>
         <span v-if="usage" class="usage">Set on {{ plural(usage.tasks, 'task', 'tasks') }} · used in {{ plural(usage.views.length, 'view', 'views') }}</span>
       </div>
 

@@ -42,6 +42,58 @@
   color: var(--mute);
 }
 
+/* A muted label over a field or a list in a Settings panel (ADR 132): Settings → Views' "Shows",
+   Settings → Tags' "Used in views". */
+.field-label {
+  margin-bottom: 8px;
+  font-size: var(--text-note);
+  color: var(--mute);
+}
+
+/* A side pane's title (the task's, several tasks', a help page's) and a Settings panel's or the view
+   editor's title (ADR 132): the display serif at its role's size. Each keeps its own margins. */
+.pane-title,
+.panel-title {
+  font-family: var(--font-display);
+  font-weight: 500;
+}
+
+.pane-title {
+  font-size: var(--text-pane-title);
+}
+
+.panel-title {
+  font-size: var(--text-panel-title);
+}
+
+/* A control drawn as its icon alone: a pane's or a screen's × (ADR 132). A screen's adds its own padding;
+   a pane's has none (Q55). */
+.icon-button {
+  display: flex;
+  border: 0;
+  background: none;
+  color: var(--mute);
+  cursor: pointer;
+}
+
+/* A tab in a screen's navigation: Settings' sections, Help's pages (ADR 132). Each sets its padding. */
+.nav-tab {
+  height: 32px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--mute);
+  font: inherit;
+  font-size: var(--text-ui);
+  cursor: pointer;
+}
+
+.nav-tab.on {
+  background: var(--nav-sel);
+  color: var(--ink);
+  font-weight: 600;
+}
+
 /* Text for screen readers only (ADR 132, R-65): out of sight, still read, and still announced in a live
    region. The one way; Reka's VisuallyHidden also sets aria-hidden, which would silence it. */
 .visually-hidden {
