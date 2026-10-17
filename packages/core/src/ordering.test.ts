@@ -1,22 +1,17 @@
 import fc from 'fast-check';
 import { generateKeyBetween } from 'fractional-indexing';
 import { describe, expect, it } from 'vitest';
-import { appendKey, compareOrder, keyBetween, movingBlock, seedKeys, siblingsOf, taskPositionKey } from './ordering';
+import { appendKey, compareOrder, keyBetween, lastReadableKey, movingBlock, orderKeyProblem, readableKey, seedKeys, siblingsOf, taskPositionKey } from './ordering';
 import { inTx, moveTaskTx } from './tasks';
-import { childTitles, storedRows, testCore, type TestCore } from './testing';
+import { createProperty } from './operations/properties';
+import { createSidebarGroup, createView } from './operations/views';
+import { childTitles, runOp, storedRows, testCore, type TestCore, writtenElsewhere } from './testing';
 import { Tx } from './tx';
 
 // Order keys and sibling order ([TREE-05], ADR 081, Q26).
 
-/** A valid key: one the library accepts as a neighbour. */
-const isValidKey = (key: string) => {
-  try {
-    generateKeyBetween(key, null);
-    return true;
-  } catch {
-    return false;
-  }
-};
+/** A valid key: one the library accepts as a neighbour on either side (`orderKeyProblem`, Q44). */
+const isValidKey = (key: string) => orderKeyProblem(key) === null;
 
 /** Two distinct valid keys in order, made the way the app makes them. */
 const keyPair = fc.tuple(fc.array(fc.boolean(), { minLength: 1, maxLength: 12 }), fc.string({ minLength: 1, maxLength: 22 })).map(([steps, id]) => {
@@ -134,3 +129,51 @@ describe('movingBlock (ADR 081)', () => {
     expect(await movingBlock(t.ctx, [])).toEqual([]);
   });
 });
+
+describe('a key the library can’t read (Q44, ADR 124)', () => {
+  it('[TREE-05] orderKeyProblem refuses what the library refuses on either side, and passes every key the app makes', () => {
+    for (const bad of ['', 'a', '!x', 'a00', 'Zz0']) {
+      expect(orderKeyProblem(bad), bad).toMatch(/can’t be read/);
+      expect(() => [generateKeyBetween(bad, null), generateKeyBetween(null, bad)], bad).toThrow();
+    }
+    fc.assert(fc.property(keyPair, ([lo, hi]) => [lo, hi].every((k) => k === null || isValidKey(k))));
+    expect([...seedKeys(5), appendKey(null, 'x')].every(isValidKey)).toBe(true);
+    expect([readableKey('a'), readableKey(null), readableKey(5), readableKey('a0')]).toEqual([null, null, null, 'a0']);
+    expect(lastReadableKey(['a0', 'a1', 'zz~'])).toBe('a1');
+  });
+
+  it('[TREE-05] a sibling whose key doesn’t read counts as missing: a task still goes first, last and beside the others, and the key is kept', async () => {
+    const t = await testCore();
+    const parent = await t.task({ title: 'Trip' });
+    const a = await t.task({ title: 'Book', parentId: parent });
+    const odd = await t.task({ title: 'Odd', parentId: parent });
+    await writtenElsewhere(t, 'task', odd, { order_key: 'a' }); // another version's key
+    const first = await t.task({ title: 'First', parentId: parent, position: 'first' });
+    const last = await t.task({ title: 'Last', parentId: parent, position: 'last' });
+    const after = await t.task({ title: 'After Book', parentId: parent, position: { after: a } });
+    const beside = await t.task({ title: 'After Odd', parentId: parent, position: { after: odd } }); // it is still a sibling
+    const keys = new Map((await storedRows(t, 'task')).map((r) => [String(r.id), r.order_key]));
+    expect([first, last, after, beside].every((id) => isValidKey(String(keys.get(id))))).toBe(true);
+    expect(keys.get(odd)).toBe('a'); // never rewritten
+  });
+
+  it('[TREE-05] a new view, sidebar group or property goes after the last key that reads', async () => {
+    const t = await testCore();
+    const view = await runOp(t, createView, { pinned: true, name: 'Odd', filter: { all: [] } });
+    await writtenElsewhere(t, 'view', view, { order_key: 'zz~' });
+    let group = '';
+    await inTx(t.ctx, async (tx) => void (group = await createSidebarGroup(tx, t.ctx, { name: 'Odd' })));
+    await writtenElsewhere(t, 'sidebar_group', group, { order_key: 'zz~' });
+    const prop = await runOp(t, createProperty, { key: 'odd', name: 'Odd', type: 'text' });
+    await writtenElsewhere(t, 'property_def', prop, { order_key: 'zz~' });
+
+    await runOp(t, createView, { pinned: true, name: 'New', filter: { all: [] } });
+    await inTx(t.ctx, async (tx) => void (await createSidebarGroup(tx, t.ctx, { name: 'New' })));
+    await runOp(t, createProperty, { key: 'new', name: 'New', type: 'text' });
+    for (const table of ['view', 'sidebar_group', 'property_def'] as const) {
+      const made = (await storedRows(t, table)).find((r) => r.name === 'New');
+      expect(isValidKey(String(made?.order_key)), table).toBe(true);
+    }
+  });
+});
+

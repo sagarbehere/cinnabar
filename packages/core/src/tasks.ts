@@ -4,7 +4,7 @@ import type { Row, SqlValue } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
 import { taskPropId, taskTagId } from './ids';
 import { notDeleted, taskIs, trashed } from './lifecycle';
-import { appendKey, taskPositionKey, type Position } from './ordering';
+import { appendKey, lastReadableKey, taskPositionKey, type Position } from './ordering';
 import { allProperties, descendantIds, propertyByKey, type PropertyDef, type Schema } from './query';
 import { inheritedFields } from './settings';
 import { topLevel, walkDown, walkUp } from './tree';
@@ -336,7 +336,7 @@ export async function listTrash(ctx: CoreContext): Promise<TrashItem[]> {
 // Property definitions ([DATA-11], [DATA-12]); their writes are operations (`operations/properties.ts`).
 
 /** The order key of a new property `id`: after every other (ADR 081). */
-export const nextPropertyOrder = (schema: Schema, id: string): string => appendKey(allProperties(schema).at(-1)?.order_key ?? null, id);
+export const nextPropertyOrder = (schema: Schema, id: string): string => appendKey(lastReadableKey(allProperties(schema).map((p) => p.order_key)), id); // Q44
 
 /** Runs `fn` in a transaction and commits it as one change set. */
 export async function inTx(ctx: CoreContext, fn: (tx: Tx) => Promise<void>): Promise<ChangeSet> {

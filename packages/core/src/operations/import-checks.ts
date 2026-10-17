@@ -6,6 +6,7 @@ import { propertyTypeProblem } from '@cinnabar/filter';
 import type { Row, TableName } from '@cinnabar/storage/adapter';
 import type { ExportFile } from '../export';
 import { isLiveRow } from '../lifecycle';
+import { orderKeyProblem } from '../ordering';
 import { plural } from '../plural';
 import type { PropertyDef } from '../query';
 import { storedTagProblem, TASK_FIELDS, taskFieldProblem, valueProblem } from '../tasks';
@@ -45,9 +46,15 @@ function importedValueProblem(p: PropertyDef, value: unknown): string | null {
   return strings ? null : valueProblem(p, value);
 }
 
+/** [TREE-05] [EXP-09] An ordered row's key, if it has one: one the library can't read is refused (Q44). */
+const orderKeyProblems = (row: Row): string[] => {
+  const problem = row.order_key == null ? null : orderKeyProblem(String(row.order_key));
+  return problem ? [problem] : [];
+};
+
 /** One table's checks: each problem, said of the row it belongs to. */
 const CHECKS: Partial<Record<TableName, (row: Row, file: FileView) => string[]>> = {
-  task: (row) => [...TASK_FIELDS.flatMap((f) => taskFieldProblem(f, (row[f] as string | null | undefined) ?? null) ?? []), ...(row.created_at == null ? ['It has no creation time.'] : [])]
+  task: (row) => [...TASK_FIELDS.flatMap((f) => taskFieldProblem(f, (row[f] as string | null | undefined) ?? null) ?? []), ...(row.created_at == null ? ['It has no creation time.'] : []), ...orderKeyProblems(row)]
     .map((p) => `Task “${String(row.title ?? '')}”: ${p}`), // [DATA-35] every task records when it was made
   task_tag: (row, file) => [storedTagProblem(String(row.tag ?? ''))].flatMap((p) => (p ? [`Tag “${String(row.tag)}” on “${file.title(row.task_id)}”: ${p}`] : [])),
   task_prop: (row, file) => {
@@ -61,20 +68,20 @@ const CHECKS: Partial<Record<TableName, (row: Row, file: FileView) => string[]>>
     const options = readJson(row, 'options');
     if ('problem' in options) return [`Property “${String(row.name)}”: ${options.problem}`];
     const problem = propertyDefProblem({ key: String(row.key ?? ''), name: String(row.name ?? ''), type: row.type, options: (options.value ?? []) as { label: string }[] });
-    return problem ? [`Property “${String(row.name)}”: ${problem}`] : [];
+    return [...(problem ? [problem] : []), ...orderKeyProblems(row)].map((p) => `Property “${String(row.name)}”: ${p}`);
   },
   view: (row) => {
     const unreadable = VIEW_JSON.map((c) => readJson(row, c)).flatMap((r) => ('problem' in r ? [r.problem] : []));
     const opts = readJson(row, 'layout_opts');
     const shape = viewShapeProblem({ name: String(row.name ?? ''), layout: (row.layout as string | null) ?? undefined, layout_opts: 'value' in opts ? (opts.value as Record<string, unknown> | null) ?? {} : {} });
-    return [...unreadable, ...(shape ? [shape] : [])].map((p) => `View “${String(row.name ?? '')}”: ${p}`);
+    return [...unreadable, ...(shape ? [shape] : []), ...orderKeyProblems(row)].map((p) => `View “${String(row.name ?? '')}”: ${p}`);
   },
   setting: (row) => {
     const read = readJson(row, 'value');
     const problem = 'problem' in read ? read.problem : settingProblem(String(row.key), read.value);
     return problem ? [`Setting “${String(row.key)}”: ${problem}`] : [];
   },
-  sidebar_group: (row) => [groupNameProblem(String(row.name ?? ''))].flatMap((p) => (p ? [`Sidebar group “${String(row.name ?? '')}”: ${p}`] : [])),
+  sidebar_group: (row) => [groupNameProblem(String(row.name ?? '')), ...orderKeyProblems(row)].flatMap((p) => (p ? [`Sidebar group “${String(row.name ?? '')}”: ${p}`] : [])),
 };
 
 /**

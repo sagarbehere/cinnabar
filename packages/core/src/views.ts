@@ -13,7 +13,7 @@ import {
   addTagTx, createTaskTx, moveTaskTx, removeTagTx, setFlagTx, setPropertyTx, setTagsTx, updateTaskTx, type NewTask, type TaskField,
 } from './tasks';
 import { groupingOf, groupingProblems, type GroupBy, type StoredGroupBy } from './grouping';
-import { appendKey, seedKeys } from './ordering';
+import { appendKey, lastReadableKey, seedKeys } from './ordering';
 import type { Tx } from './tx';
 import { chipsModeOf, type ChipsMode } from './view-chips';
 import { settingsFields, viewFields } from './view-fields';
@@ -391,13 +391,13 @@ export const viewNeedsRepair = (schema: Schema, view: View) => viewProblems(sche
 
 /** The order key of a new view `id`: after every other (ADR 081). */
 export async function nextViewOrder(ctx: CoreContext, id: string): Promise<string> {
-  const [row] = await ctx.storage.query<{ k: string | null }>({ sql: `SELECT max(order_key) AS k FROM view WHERE ${notDeleted()}`, params: [] });
-  return appendKey(row?.k ?? null, id);
+  const rows = await ctx.storage.query<{ k: string | null }>({ sql: `SELECT order_key AS k FROM view WHERE ${notDeleted()} ORDER BY order_key`, params: [] });
+  return appendKey(lastReadableKey(rows.map((r) => r.k)), id); // Q44: after the last key that reads
 }
 
 /** The order key of a new sidebar group `id`: after every other (ADR 081). */
 export const nextSidebarGroupOrder = async (ctx: CoreContext, id: string): Promise<string> =>
-  appendKey((await loadSidebarGroups(ctx)).at(-1)?.order_key ?? null, id);
+  appendKey(lastReadableKey((await loadSidebarGroups(ctx)).map((g) => g.order_key)), id); // Q44
 
 export type SidebarGroupRow = { id: string; name: string; order_key: string } & Record<string, string>;
 

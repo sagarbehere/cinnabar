@@ -68,12 +68,11 @@ export function createTestCore(o: CoreOptions = {}): TestCore<SqliteAdapter> {
 /** The adapters a test can run on (ADR 049, decision 3). */
 export type TestAdapter = 'sqlite' | 'evolu';
 
-/** The Evolu databases this test file opened; `tests/setup/close-evolu.ts` closes them when the file ends (R-118). */
-const openedOnEvolu: (() => Promise<void>)[] = [];
-/** Closes every Evolu core this file opened (the Vitest setup file's `afterAll`). */
-export async function closeTestCores(): Promise<void> {
-  for (const dispose of openedOnEvolu.splice(0)) await dispose();
-}
+/**
+ * How each Evolu database this test file opened is closed, kept on the global (`Symbol.for('cinnabar.openedOnEvolu')`), so
+ * `tests/setup/close-evolu.ts` closes them when the file ends without loading this module into every file (R-118).
+ */
+const openedOnEvolu = ((globalThis as Record<symbol, unknown>)[Symbol.for('cinnabar.openedOnEvolu')] ??= []) as (() => Promise<void>)[];
 
 /** A core on the given adapter; Evolu runs in Node, in memory, with no relay. */
 export async function openTestCore(o: CoreOptions & { adapter?: TestAdapter } = {}): Promise<TestCore> {

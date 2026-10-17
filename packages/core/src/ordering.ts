@@ -53,6 +53,26 @@ export function keyBetween(prev: string | null, next: string | null, id: string)
   }
 }
 
+/**
+ * [TREE-05] [EXP-09] Why a stored key can't be used to make a key beside it, or null: the library is the judge,
+ * as a neighbour on either side (Q44). Sync, an import or another version can store anything (§4 rule 3).
+ */
+export function orderKeyProblem(key: string): string | null {
+  try {
+    generateKeyBetween(key, null);
+    generateKeyBetween(null, key);
+    return null;
+  } catch {
+    return `Its order key “${key}” can’t be read.`;
+  }
+}
+
+/** [TREE-05] A stored key to build beside, or null when it is missing or can't be read: either way, as if absent (Q44, ADR 124). */
+export const readableKey = (key: unknown): string | null => (typeof key === 'string' && orderKeyProblem(key) === null ? key : null);
+
+/** [TREE-05] The last of `keys` (in drawn order) that can be read: what a new row is appended after (Q44). */
+export const lastReadableKey = (keys: readonly unknown[]): string | null => keys.map(readableKey).findLast((k) => k !== null) ?? null;
+
 /** A key after `last` (null when there is nothing yet), for the row `id`. */
 export const appendKey = (last: string | null, id: string): string => keyBetween(last, null, id);
 
@@ -98,8 +118,9 @@ export interface TaskPlace {
 export async function taskPositionKey(tx: Tx, ctx: CoreContext, place: TaskPlace): Promise<string> {
   const sibs = (await siblingsOf(tx, ctx, place.parent)).filter((s) => s.id !== place.id);
   const at = insertionIndex(sibs, place.position);
-  const prev = sibs[at - 1]?.order_key ?? null;
-  const next = sibs[at]?.order_key ?? null;
+  // Q44: a neighbour whose key doesn't read counts as missing: the key is made between the readable ones around it.
+  const prev = lastReadableKey(sibs.slice(0, at).map((s) => s.order_key));
+  const next = readableKey(sibs.slice(at).find((s) => readableKey(s.order_key) !== null)?.order_key);
   if (prev !== null && prev === next) return keyBetween(prev, await rekeyTwins(tx, ctx, sibs, at), place.id);
   return keyBetween(prev, next, place.id);
 }
@@ -113,7 +134,7 @@ async function rekeyTwins(tx: Tx, ctx: CoreContext, sibs: readonly Ordered[], at
   const twin = (sibs[at] as Ordered).order_key;
   let end = at;
   while (sibs[end]?.order_key === twin) end++;
-  const upper = sibs[end]?.order_key ?? null;
+  const upper = readableKey(sibs.slice(end).find((s) => readableKey(s.order_key) !== null)?.order_key); // Q44
   const keys: string[] = [];
   for (const t of sibs.slice(at, end)) {
     keys.push(keyBetween(keys.at(-1) ?? twin, upper, t.id));

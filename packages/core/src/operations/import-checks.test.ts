@@ -49,6 +49,10 @@ describe('an import goes through core’s checks ([EXP-09])', () => {
     ['[DATA-31] an inherited field that isn’t yes or no', (f) => void (f.tables.setting as Row[]).push({ id: 'i1', key: 'inherited:do_date', value: JSON.stringify('often'), isDeleted: 0 }), 'Setting “inherited:do_date”: Whether do_date is inherited is yes or no.'],
     ['[DATA-40] an option row that names no option', (f) => void (f.tables.task_option as Row[]).push({ id: 'o1', task_id: String(first(f, 'task').id), property_id: 'p', option_id: null, isDeleted: 0 }), 'An option on “Plan trip”: It names no option.'],
     ['a property whose options aren’t readable', (f) => void (first(f, 'property_def').options = '[{'), 'Property “Est”: Its options isn’t readable.'],
+    ['[TREE-05] a task’s order key the library can’t read', (f) => void (first(f, 'task').order_key = 'a'), 'Task “Plan trip”: Its order key “a” can’t be read.'],
+    ['[TREE-05] a view’s order key the library can’t read', (f) => void ((f.tables.view as Row[]).find((r) => r.name === 'Work')!.order_key = '!x'), 'View “Work”: Its order key “!x” can’t be read.'],
+    ['[TREE-05] a sidebar group’s order key the library can’t read', (f) => void (first(f, 'sidebar_group').order_key = ''), 'Sidebar group “Projects”: Its order key “” can’t be read.'],
+    ['[TREE-05] a property’s order key the library can’t read', (f) => void (first(f, 'property_def').order_key = 'a00'), 'Property “Est”: Its order key “a00” can’t be read.'],
     ['[VIEW-07] a view that isn’t a list', (f) => void ((f.tables.view as Row[]).find((r) => r.name === 'Work')!.layout = 'board'), 'View “Work”: Only the list layout is available for now; board and calendar come later.'],
   ];
   for (const [name, edit, problem] of CASES) {
