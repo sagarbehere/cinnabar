@@ -86,9 +86,9 @@ export async function reopenTasks(tx: Tx, ctx: CoreContext, input: { ids: readon
 
 /**
  * Moves the tasks under `parent` (null: the top level), each to `position` (last when not given)
- * ([TREE-02]–[TREE-04]); `moveTaskTx` refuses a move into the task's own subtree ([TREE-07]). Several
- * tasks can't be chained one after another yet: a `Tx` doesn't see its own writes, so each position
- * is worked out from the stored rows (R-49 rewrites order keys).
+ * ([TREE-02]–[TREE-04]); `moveTaskTx` refuses a move into the task's own subtree ([TREE-07]). Several tasks
+ * move as one block, each placed after the one before (`siblingsOf` lays the step's own writes over the stored
+ * rows, ADR 081).
  */
 export async function moveTasks(tx: Tx, ctx: CoreContext, input: { ids: readonly string[]; parent: string | null; position?: Position | undefined }): Promise<void> {
   let at: Position = input.position ?? 'last';

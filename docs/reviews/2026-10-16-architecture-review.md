@@ -483,7 +483,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★. With the seven f
 - **Tests:** none beyond existing.
 
 #### R-89 Docs, comments and config that no longer describe the code
-- **Status:** open; in part, 2026-10-16 (ADR 117): `isValidPropertyKey` deleted and §1's row corrected (`cbf93e9`), `TODAY` gone (`342ad09`); the rest is open.
+- **Status:** done (2026-10-17; Q63 (b), Q64 (a), ADR 133, D12): the owner map's rows describe the code (the guide's status, `sqlUsesKey`, the combobox's popover, `IconName`, the test core's forms and helpers, `sqliteFunctions` and `filterBy`); §4 rule 2 names Q27 option C's exceptions; the move comment in `operations/tasks.ts`; ADR 084's Status line, decision 5 and index row; `tests/fixtures` and `packages/core/commands` corrected in the spec and `docs/README.md` (CLAUDE.md's line 25 is the owner's: proposed, not changed); `spikes/` gone from `lefthook.yml`, `eslint.config.js`, `scripts/lib/paths.ts` and `.gitignore`; the perf budget's comment (Q63 (b)); [FILT-12]'s manual check recorded (no platform can: Evolu reads and writes through one connection; [FILT-11]/[FILT-18] are the guard). The guard (Q64, ADR 133): `docs:check` refuses an ADR missing from the index, a missing back-link in a Status line or index row, and a path in §1 or an accepted ADR's "Where this lives" that doesn't exist (`scripts/docs-check/links.ts`, with tests); its first pass fixed 22 Status lines, 36 index rows, ADR 132's missing index row and three moved paths (ADRs 052, 056, 057).
 - **Severity:** minor.
 - **Before Phase 4:** the ADR 084 and [FILT-12] items only (Phase 4 starts by reading them).
 - **Evidence:**

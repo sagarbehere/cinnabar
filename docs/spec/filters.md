@@ -44,7 +44,7 @@ open & inbox & no do         # the Inbox
 
 ### Executable examples
 
-Each `filter-example` block is a filter followed by `→` and the ids of the tasks it matches in the fixture dataset (`tests/fixtures/dataset.ts`, today Sun 27 Sep 2026). A test runs every block, so these examples can't go stale.
+Each `filter-example` block is a filter followed by `→` and the ids of the tasks it matches in the fixture dataset (`seedFixture`, `packages/core/src/seed/`, today Sun 27 Sep 2026; the test is `tests/integration/docs-examples.test.ts`). A test runs every block, so these examples can't go stale.
 
 ```filter-example
 do <= today & open
@@ -96,7 +96,7 @@ context has_any [Laptop] & !done
 - **[FILT-19]** A raw `sql` fragment may use the named relative dates `:today`, `:tomorrow`, `:yesterday`, `:start_of_week`, `:end_of_week`, `:start_of_month` and `:end_of_month` (outside quotes). Each becomes a bound parameter holding that `YYYY-MM-DD` date, resolved when the filter runs, like [FILT-09]; any other parameter is rejected ([FILT-11]). (ADR 034) (phase 3)
 - **[FILT-20]** A duration in a filter is written `45m`, `2h`, `1h30m`, `1h 30m`, `1h30`, or a bare number of minutes; words (`1 hour`), `min`/`hr`, decimals and days are not accepted ("estimate needs a duration such as 45m or 1h 30m"). The app writes durations as `45m`, `2h`, `1h 30m`, the same as everywhere else ([UI-13], ADR 071). (phase 3)
 - **[FILT-21]** A yes/no field reads like `inbox`: a bare `urgent` means "urgent is yes" and `!urgent` "not yes"; `urgent = yes`, `= no`, `= true` and `= false` (any case) parse too. The app writes `urgent` for yes and `urgent = no` for no (ADR 071). (phase 3)
-- **[FILT-12]** Raw `sql` fragments run on a read-only connection where the platform allows it. (manual: on each platform, confirm the adapter opens a read-only connection or document why it can't)
+- **[FILT-12]** Raw `sql` fragments run on a read-only connection where the platform allows it. (manual: on each platform, confirm the adapter opens a read-only connection or document why it can't. Checked 2026-10-17: it can't on any platform today. Evolu's database worker reads and writes through one SQLite connection (`@evolu/common`'s `Sqlite.js` opens one driver per database), and the stand-in is one in-memory database; a fragment is read-only because [FILT-11]'s and [FILT-18]'s checks refuse anything else before it runs (R-89).)
 - **[FILT-13]** Compiling a filter and executing it against the fixture DB returns the same tasks as a reference evaluator over the same data. Covered by a property test.
 
 ## Hierarchy display

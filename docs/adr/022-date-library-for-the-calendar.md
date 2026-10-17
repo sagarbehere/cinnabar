@@ -1,6 +1,6 @@
 # 022. `@internationalized/date` for the date picker's calendar
 
-- Status: accepted (by owner, 2026-09-28)
+- Status: accepted (by owner, 2026-09-28); amended by ADR 072
 - Date: 2026-09-28
 
 ## Context

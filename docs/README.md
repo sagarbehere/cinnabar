@@ -60,7 +60,7 @@
 
 `npm run spec:check` fails when an ID from an *earlier* phase than the current one (from `status.json`) has no test, when a test references an unknown ID, or when an ID is duplicated. IDs of the current phase without tests are listed as a to-do count; later phases are just counted. `npm run phase:exit` is the gate for leaving a phase: it also requires a test for every ID of the current phase. The `commit-msg` hook requires spec and code to change together, or a `no-spec-change:` line (ADR 046).
 
-**Executable examples:** fenced blocks tagged `filter-example` in `spec/filters.md` list the expected matching task ids from `tests/fixtures`; a test runs them all.
+**Executable examples:** fenced blocks tagged `filter-example` in `spec/filters.md` list the expected matching task ids from the fixture dataset (`seedFixture`, `packages/core/src/seed/`); a test runs them all.
 
 ## Commands
 

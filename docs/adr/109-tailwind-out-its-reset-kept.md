@@ -1,6 +1,6 @@
 # 109. Tailwind out, its reset kept as our own (R-32, Q19, Q20)
 
-- Status: **accepted (by owner: Q19 and Q20 in `docs/reviews/2026-10-01-decisions.md`, 2026-10-01; the reset's two lint exemptions in conversation, 2026-10-14)**. Built (2026-10-14).
+- Status: **accepted (by owner: Q19 and Q20 in `docs/reviews/2026-10-01-decisions.md`, 2026-10-01; the reset's two lint exemptions in conversation, 2026-10-14)**. Built (2026-10-14).; amended by ADR 111
 - Date: 2026-10-14
 - Amends: ADR 018 (its build tools: Tailwind v4, `@vue/test-utils` and `happy-dom` leave)
 

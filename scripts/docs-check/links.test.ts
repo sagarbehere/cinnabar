@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest';
+import { backLinkProblems, checkedText, indexProblems, indexStatuses, pathProblems, readAdr, repoPaths } from './links';
+
+const adr = (number: string, status: string, header = '', where = '') =>
+  readAdr(number, `# ${number}. A decision\n\n- Status: ${status}\n- Date: 2026-10-17\n${header}\n\n## Decision\n\nText.\n\n## Where this lives\n\n${where}\n\n## Sync impact\n\nNone.\n`);
+
+describe('docs:check: ADR back-links (Q64, ADR 133)', () => {
+  const index = indexStatuses([
+    '| ADR | Title | Status |',
+    '|---|---|---|',
+    '| [046](046-a.md) | Guard rails | accepted; amended by 047, 133 |',
+    '| [084](084-b.md) | Synced values | accepted; amended by 087, 090, 126 |',
+    '| [133](133-c.md) | docs:check | accepted |',
+  ].join('\n'));
+
+  it('reads the index’s Status column by number', () => {
+    expect(index.get('084')).toBe('accepted; amended by 087, 090, 126');
+    expect(index.has('999')).toBe(false);
+  });
+
+  it('lets through an amendment named back in the Status line and the index, in any wording', () => {
+    const adrs = [adr('046', 'accepted; decision 8 amended by ADR 133 (the link checks)'), adr('133', 'accepted', '- Amends: ADR 046 (decision 8)')];
+    expect(backLinkProblems(adrs, index)).toEqual([]);
+  });
+
+  it('names a Status line or an index row that doesn’t name the ADR that changes it, and a header naming no ADR', () => {
+    const adrs = [adr('046', 'accepted'), adr('084', 'accepted; amended by ADR 126'), adr('133', 'accepted', '- Amends: ADR 046, ADR 084 decision 2\n- Supersedes: ADR 077')];
+    expect(backLinkProblems(adrs, index)).toEqual([
+      "ADR 046's Status line doesn't name ADR 133, which changes it",
+      "ADR 084's Status line doesn't name ADR 133, which changes it",
+      "the index's row for ADR 084 doesn't name ADR 133, which changes it",
+      "ADR 133 names ADR 077 in its header, which doesn't exist",
+    ]);
+  });
+
+  it('a number inside a longer one isn’t a back-link', () => {
+    const adrs = [adr('046', 'accepted; see ADR 1330'), adr('133', 'accepted', '- Amends: ADR 046')];
+    expect(backLinkProblems(adrs, index)).toEqual(["ADR 046's Status line doesn't name ADR 133, which changes it"]);
+  });
+
+  it('names an ADR the index has no row for', () => {
+    expect(indexProblems([adr('046', 'accepted'), adr('132', 'accepted')], index)).toEqual(['the index (docs/adr/README.md) has no row for ADR 132']);
+  });
+});
+
+describe('docs:check: the paths the docs name (Q64, ADR 133)', () => {
+  it('reads backticked repo paths, a line reference as its file; globs, placeholders and other names aren’t paths', () => {
+    expect(repoPaths('`packages/core/src/tx.ts`, `apps/app/src/state/` and `scripts/lib/git.ts:12-20`; not `packages/*/src/testing.ts`, `docs/adr/<n>.md`, `tx.ts`, `npm run x`'))
+      .toEqual(['packages/core/src/tx.ts', 'apps/app/src/state', 'scripts/lib/git.ts']);
+  });
+
+  it('checks the owner map’s §1 and the "Where this lives" of an accepted ADR, not a superseded or proposed one', () => {
+    const architecture = '# Guide\n\n## 1. Who owns what\n\n| x | `packages/gone.ts` |\n\n## 2. What each layer may contain\n\n`packages/also-gone.ts`\n';
+    const adrs = [
+      adr('100', 'accepted', '', '`packages/missing.ts`'),
+      adr('101', 'accepted; superseded by ADR 102', '', '`packages/old.ts`'),
+      adr('103', 'proposed', '', '`packages/planned.ts`'),
+    ];
+    expect(pathProblems(checkedText(architecture, adrs), () => false)).toEqual([
+      "docs/architecture.md §1 names `packages/gone.ts`, which doesn't exist",
+      "ADR 100 names `packages/missing.ts`, which doesn't exist",
+    ]);
+    expect(pathProblems(checkedText(architecture, adrs), () => true)).toEqual([]);
+  });
+});

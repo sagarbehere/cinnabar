@@ -1,0 +1,29 @@
+# 133. docs:check holds ADR back-links and the paths the docs name
+
+- Status: the guard is **accepted (by owner, 2026-10-16, in conversation)**: Q64 option 1 of `docs/reviews/2026-10-16-decisions.md`. Its details (what counts as a back-link, which paths are checked, where the rule lives) are **accepted (by owner's delegation, 2026-10-17)**: `docs/reviews/2026-10-17-delegated-decisions.md`, D12.
+- Date: 2026-10-17
+- Amends: ADR 046 (decision 8: a new guard rail, the owner's yes, Q64)
+
+## Context
+
+The ADR index's rule "Links both ways" (`docs/adr/README.md`) was kept by hand: R-89 found about 20 Status lines and 30 index rows without the back-link an amending ADR requires. The owner map named code that had gone (`ICON_NAMES`, `isValidPropertyKey`) and paths that had moved (`tests/fixtures`). Nothing checked either; each was found by a periodic review months later.
+
+## Decision
+
+1. **`npm run docs:check` refuses a missing back-link.** An ADR whose header names another in a `- Amends:` or `- Supersedes:` line ("ADR NNN") must be named back, by its number, in that ADR's `- Status:` line and in the index's Status column for it (`docs/adr/README.md`). A number written in the text of a status line counts ("amended by ADR 126", "amended by 087, 090, 126"); the check doesn't judge the wording.
+2. **`npm run docs:check` refuses a path that doesn't exist**, among the backticked repo paths (under `apps/`, `packages/`, `scripts/`, `tests/` or `docs/`) in `docs/architecture.md` §1 and in the "Where this lives" section of every accepted ADR not superseded. A glob or a placeholder (`*`, `<…>`, `{…}`, `…`) isn't a path; a line reference (`file.ts:12`) is checked as its file. A superseded or proposed ADR's paths are history and aren't checked.
+3. **Every ADR has a row in the index** (ADR 132 had none, found while building this).
+4. **The rules live in `scripts/docs-check/links.ts`**, pure functions with unit tests (§2's scripts rule); `scripts/docs-links.ts` only reads the files and prints. `docs:check` runs it after the generated docs' comparison, so the commit hook (`lefthook.yml`) and every run of `verify:fast` that checks docs apply it.
+
+## Where this lives
+
+`scripts/docs-check/links.ts` and its tests; `scripts/docs-links.ts`; `package.json`'s `docs:check`; `docs/adr/README.md` (the rule it holds).
+
+## Sync impact
+
+None.
+
+## Consequences
+
+- Every existing gap was fixed in the commit that turned the check on (R-89).
+- An ADR that names a code symbol rather than a path (a function's name) isn't checked; the owner map's symbols are left to the reviewer, as before. A check of symbols would need to know each package's exports; not worth its cost now.

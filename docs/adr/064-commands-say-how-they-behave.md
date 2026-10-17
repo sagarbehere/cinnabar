@@ -1,6 +1,6 @@
 # 064. Commands say how they behave on screen; the store reads that, not lists of ids (R-28 unit 4)
 
-- Status: accepted (by owner, 2026-10-10, in conversation: the names `screen` and `lingers`, and rule 3's pickers that remember their command)
+- Status: accepted (by owner, 2026-10-10, in conversation: the names `screen` and `lingers`, and rule 3's pickers that remember their command); amended by ADR 102
 - Date: 2026-10-10
 - Amends: ADR 013 (a command carries what the app needs to know about it beyond its keys)
 

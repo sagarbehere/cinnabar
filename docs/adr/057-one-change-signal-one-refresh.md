@@ -36,7 +36,7 @@ Settled with the owner in conversation, 2026-10-02:
 - `apps/app/src/changes.ts`: counting notifications and deciding when a job refreshes (unit tests); the store wires it.
 - `docs/architecture.md` §1: "Knowing that data changed", "Refreshing" and "Repairs after sync or import" become built; §4 rule 4 says that `maintenance()` is the one writer at start-up, and only to repair.
 - Spec: [SYNC-03] says the storage layer, not the app, tells that data changed, whatever the change's timestamp.
-- E2E: `syncedChange` in `tests/e2e/support.ts` stops calling `refresh()`. It writes, then waits for the app's queue to go idle (the refresh job the signal posted), so the subscription path is the one tested.
+- E2E: `syncedChange` in `tests/e2e/support/device.ts` (support.ts until ADR 058) stops calling `refresh()`. It writes, then waits for the app's queue to go idle (the refresh job the signal posted), so the subscription path is the one tested.
 - Searched for [SYNC-03] and [UI-53] in tests and code: the [UI-53] tests keep their assertions and go through the new `syncedChange`.
 
 ## Sync impact

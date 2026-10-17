@@ -1,6 +1,6 @@
 # 068. UI rules settled after the architecture review: field names, panes, ⌘ numbers, the new-task preview, list selection
 
-- Status: accepted (by owner: decisions 1–7 on 2026-10-01, in conversation, as Q8, Q10, Q12, Q15, Q16, N4 and N8 of `docs/reviews/2026-10-01-decisions.md`; decision 8, the three names of every built-in field and where each is shown, on 2026-10-11, in conversation, as proposed; two readings of decisions 6–7 on 2026-10-13, in conversation, see "Clarified when built")
+- Status: accepted (by owner: decisions 1–7 on 2026-10-01, in conversation, as Q8, Q10, Q12, Q15, Q16, N4 and N8 of `docs/reviews/2026-10-01-decisions.md`; decision 8, the three names of every built-in field and where each is shown, on 2026-10-11, in conversation, as proposed; two readings of decisions 6–7 on 2026-10-13, in conversation, see "Clarified when built"); amended by ADR 102
 - Date: 2026-10-11
 - Amends: [UI-58] (the panel's ⌘ number, N8), [UI-65] (selection after removal, Q16), [DROP-08] (the preview lists only what a new task gets, Q10)
 

@@ -1,6 +1,6 @@
 # 104. One two-step button, and a destructive command's look declared on the command (R-26)
 
-- Status: **accepted (by owner, 2026-10-14, in conversation)**. Settled first: the two-step button becomes one `ConfirmButton`, and the Trash's "danger" look by command id goes with it (R-26; the review note F1 of `9efd39a`). Then, shown this ADR as proposed: decision 2 as recommended (A), decisions 3–5, and P1 (nothing else changes). Built (2026-10-14).
+- Status: **accepted (by owner, 2026-10-14, in conversation)**. Settled first: the two-step button becomes one `ConfirmButton`, and the Trash's "danger" look by command id goes with it (R-26; the review note F1 of `9efd39a`). Then, shown this ADR as proposed: decision 2 as recommended (A), decisions 3–5, and P1 (nothing else changes). Built (2026-10-14).; amended by ADR 132
 - Date: 2026-10-14
 - Amends: ADR 101 (a `CommandButton`'s look follows its command, decision 3; the runner learns a view target, decision 2).
 

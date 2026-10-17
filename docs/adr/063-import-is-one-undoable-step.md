@@ -1,6 +1,6 @@
 # 063. An import is one undoable step (R-28 unit 3)
 
-- Status: accepted (by owner, 2026-10-01, Q17 of `docs/reviews/2026-10-01-decisions.md`; the order and the split with R-52 by owner, 2026-10-10, in conversation, ADR 060); amended by ADR 080 (an undone import's tasks are gone for good; rule 4 replaced by its decision 7, built 2026-10-12); amended by ADR 090 (no older export formats or files without `created_at`)
+- Status: accepted (by owner, 2026-10-01, Q17 of `docs/reviews/2026-10-01-decisions.md`; the order and the split with R-52 by owner, 2026-10-10, in conversation, ADR 060); amended by ADR 080 (an undone import's tasks are gone for good; rule 4 replaced by its decision 7, built 2026-10-12); amended by ADR 090 (no older export formats or files without `created_at`); amended by ADR 088
 - Date: 2026-10-10
 - Amends: [EXP-02] (which account counts as empty); adds [EXP-07]
 

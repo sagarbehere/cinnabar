@@ -1,6 +1,6 @@
 # 082. A task's lifecycle columns move together (R-48)
 
-- Status: accepted (by owner, 2026-10-12, in conversation, after reading the overnight summary; R-48's canonical fix from the architecture review)
+- Status: accepted (by owner, 2026-10-12, in conversation, after reading the overnight summary; R-48's canonical fix from the architecture review); amended by ADR 087
 - Date: 2026-10-12
 - Amends: [DATA-37] (the invariant, and which state wins in a mix)
 

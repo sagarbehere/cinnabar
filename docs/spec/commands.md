@@ -9,7 +9,7 @@ A single command registry drives shortcuts, the ⌘K palette, menus and context 
 
 ## Registry
 
-Every user action is a `Command { id, title, keys?, when(ctx), run(ctx, args) }` in `packages/core/commands`.
+Every user action is a `Command { id, title, keys?, when(ctx), run(ctx, args) }` in `packages/core/src/commands`.
 
 - **[CMD-01]** Every user action is registered as a command. The palette, menus, context menus and keyboard shortcuts are all built from the registry.
 - **[CMD-02]** No UI element calls a mutation directly; it dispatches a command. (manual: enforced by lint/dependency rules; review any new UI mutation path)

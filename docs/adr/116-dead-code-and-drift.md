@@ -1,6 +1,6 @@
 # 116. R-33: dead code and doc drift; every component drawn in a story; ui's exports held by knip
 
-- Status: **accepted (by owner, 2026-10-15, in conversation)**: decision 3 ("drawn by some story") and decision 4 ("trim and guard"), each chosen from three options as written there; decisions 1–2 are the review's own plan for R-33 ("Canonical": delete the dead code, fix the comments, correct the docs with ADR back-links), which the owner's rule of 2026-10-12 (every finding addressed) covers.
+- Status: **accepted (by owner, 2026-10-15, in conversation)**: decision 3 ("drawn by some story") and decision 4 ("trim and guard"), each chosen from three options as written there; decisions 1–2 are the review's own plan for R-33 ("Canonical": delete the dead code, fix the comments, correct the docs with ADR back-links), which the owner's rule of 2026-10-12 (every finding addressed) covers.; amended by ADR 117
 - Date: 2026-10-15
 - Amends: none
 

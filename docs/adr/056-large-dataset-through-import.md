@@ -24,11 +24,11 @@ Settled with the owner in conversation, 2026-10-02:
 
 ### What makes each rule true
 
-- Rule 1: the helper `largeExport(tasks)` in `tests/e2e/support.ts` is the only way an end-to-end test gets the large dataset, and it calls `seedLarge` and `exportData`: the data is what core writes. `importFile(page, file)` goes through the button, so the test also covers the import path at scale.
+- Rule 1: the helper `largeExport(tasks)` in `tests/e2e/support/dataset.ts` (support.ts until ADR 058 split it) is the only way an end-to-end test gets the large dataset, and it calls `seedLarge` and `exportData`: the data is what core writes. `importFile(page, file)` goes through the button, so the test also covers the import path at scale.
 
 ## Where this lives
 
-- `tests/e2e/support.ts`: `largeExport`, `importFile` (the "E2E helpers" row of `docs/architecture.md` §1).
+- `tests/e2e/support/dataset.ts`: `largeExport`; `tests/e2e/support/import.ts`: `importFile` (one support.ts until ADR 058) (the "E2E helpers" row of `docs/architecture.md` §1).
 - `tests/e2e/layout.spec.ts`: [UI-29] opens an empty app and imports.
 - Searched for [UI-29] in tests and code: only `layout.spec.ts` uses the large seed in the browser; `dev.ts` keeps `?seed=large` (600) for manual use, with its comment unchanged.
 

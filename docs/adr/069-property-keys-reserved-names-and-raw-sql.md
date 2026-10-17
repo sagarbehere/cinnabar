@@ -1,6 +1,6 @@
 # 069. Property keys: reserved names, a key the app now uses, and renames inside raw SQL
 
-- Status: accepted (by owner, 2026-10-01, in conversation: Q4, Q5, N6 and N7 of `docs/reviews/2026-10-01-decisions.md`, each as recommended or as decided there; recorded here before the code, ADR 046)
+- Status: accepted (by owner, 2026-10-01, in conversation: Q4, Q5, N6 and N7 of `docs/reviews/2026-10-01-decisions.md`, each as recommended or as decided there; recorded here before the code, ADR 046); amended by ADR 127
 - Date: 2026-10-11
 - Amends: [DATA-26], [PROP-06], [PROP-08], [PROP-09], [PROP-11], [PROP-12], [FILT-18]; adds [PROP-22] and [PROP-24]. ADR 035 (times of day) must keep its new column names inside the prefixes reserved here (decision 1).
 

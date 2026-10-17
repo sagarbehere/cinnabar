@@ -2,8 +2,8 @@ import { arch, platform } from 'node:os';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { measure, type PerfResult } from './measure';
 
-// The budgets are defined for an M-series Mac (docs/spec/ui.md). Elsewhere (e.g. CI on Linux)
-// the numbers are reported but not enforced; `npm run bench` warns on regressions. They run alone
+// The budgets are defined for an M-series Mac (docs/spec/ui.md). Elsewhere (e.g. the Linux VPS) they
+// are measured but not enforced, and nothing prints them (Q63 (b)); `npm run bench` warns on regressions. They run alone
 // (`npm run test:perf`, in the full run only, ADR 051): measured beside other tests, they measure the load.
 const onAppleSilicon = platform() === 'darwin' && arch() === 'arm64';
 

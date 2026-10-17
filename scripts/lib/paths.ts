@@ -91,7 +91,7 @@ const KINDS: readonly [RegExp, PathKind][] = [
   [/^apps\/app\/(vite\.config\.ts|index\.html|public\/.+)$|^packages\/storage\/src\/(schema|evolu\/schema)\.ts$|\.css$/, 'shared'],
   [/^(apps\/app|packages\/[^/]+)\/src\/.+\.(ts|vue|js)$/, 'app'],
   [/^apps\/app\/src-tauri\/|^apps\/(?!app\/)|^infra\//, 'not-in-e2e'],
-  [/^(scripts|spikes|\.github|\.claude)\/|^[^/]+\.(js|cjs|mjs|jsonc|yml|md)$|^[^/]+\.config\.d\.ts$|^vitest\.config\.ts$|^\.git(ignore|message)$|(^|\/)LICENSE$/, 'tooling'],
+  [/^(scripts|\.github|\.claude)\/|^[^/]+\.(js|cjs|mjs|jsonc|yml|md)$|^[^/]+\.config\.d\.ts$|^vitest\.config\.ts$|^\.git(ignore|message)$|(^|\/)LICENSE$/, 'tooling'],
 ];
 
 export function pathKind(path: string): PathKind {

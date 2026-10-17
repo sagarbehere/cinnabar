@@ -1,6 +1,6 @@
 # 029. The permanent identifiers are renamed to Cinnabar, once, before sync
 
-- Status: accepted
+- Status: accepted; amended by ADR 091
 - Date: 2026-09-28
 - Supersedes: the naming rules in `product.md` for these identifiers, and the last point of ADR 027's decision.
 

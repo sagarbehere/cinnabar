@@ -1,6 +1,6 @@
 # 040. Editing a task in its row: a second click, with quick entry and its fields as tints
 
-- Status: accepted (by owner, 2026-09-30)
+- Status: accepted (by owner, 2026-09-30); amended by ADR 072
 - Date: 2026-09-30
 - Amends: ADR 039 decision 1 (quick entry now also applies when editing a task in its row), [UI-06] (how the inline edit opens and what it shows)
 

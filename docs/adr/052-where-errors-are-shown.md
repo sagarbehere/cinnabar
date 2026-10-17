@@ -34,7 +34,7 @@ Accepted on 2026-10-02 (details the decisions file didn't settle):
 
 ## Where this lives
 
-- `report()`: the app (`apps/app/src/report.ts`, a new module with unit tests), the "Reporting errors" row of `docs/architecture.md` §1.
+- `report()`: the app (`apps/app/src/errors.ts`, `problemText` and `problemReporter`, with unit tests; planned as a module of its own, report.ts, and built in errors.ts), the "Reporting errors" row of `docs/architecture.md` §1.
   - **As built (2026-10-02, R-24):** `report()` became two pure functions in `apps/app/src/errors.ts`, with unit tests: `problemText(error, command, log)` (what a failed command says, for a toast or a field; the raw error to `log`) and `afterFault(problems, fault)` (the screen or the banner). The store's `problemOf` and `listProblem` call the first; `App.vue` the second. The decisions above are unchanged; only the module's name and shape differ.
   - **Accepted 2026-10-02 (owner, in conversation):** the wording for a database that couldn't be opened, which decision 1 didn't give: "<app name> couldn't open your data." and the reason ([UI-73]).
 - The error classification: `packages/storage` (the adapter), so Evolu's details stay behind it (§2).
