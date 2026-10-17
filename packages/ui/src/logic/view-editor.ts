@@ -2,7 +2,7 @@
 // text and the rule rows, made once per opening. The component binds to it and the store reads it,
 // so nothing keeps a copy: whether there are changes ([UI-67]) and the draft as it would be saved
 // are worked out here.
-import { groupingOf, NEW_VIEW, sameJson, ruleActions, ruleFields, sortingOf, sortsSubtasks as sortSortsSubtasks, type ChipsMode, type SortField, type DropAction, type DropRule, type GroupBy, type View, type ViewInput, type ViewPatch, type ViewSort } from '@cinnabar/core';
+import { groupingOf, NEW_VIEW, sameJson, ruleActions, ruleFields, sortingOf, sortsSubtasks as sortSortsSubtasks, type ChipsMode, type SortField, type DropAction, type DropRule, type GroupBy, type View, type ViewInput, type ViewPatch, type ViewRuleCheck, type ViewSort, viewShapeProblem } from '@cinnabar/core';
 import { formatFilter, parseFilter, type Filter, type Op, type SchemaContext } from '@cinnabar/filter';
 import { computed, reactive } from 'vue';
 import { fromBuilder, newCondition, toBuilder, type BuilderCondition, type BuilderGroup, type BuilderModel } from './builder';
@@ -73,14 +73,12 @@ export interface PreviewRow {
   context: boolean;
   meta: string;
 }
-/** [DROP-08] The drop rules' check, as the editor shows it. */
-export interface RuleCheck {
-  /** The inverter's changes for a new task, minus fields your rules handle. Null: none possible. */
-  inferred: readonly RuleRow[] | null;
-  /** A new task already matches: nothing needs changing. */
-  alreadyMatches: boolean;
-  problems: readonly string[];
-}
+/** [UI-21] How many matching tasks the preview counts but doesn't list (a dimmed context row isn't a match, [UI-43]). */
+export const previewMore = (preview: { count: number; rows: readonly PreviewRow[] }): number =>
+  Math.max(0, preview.count - preview.rows.filter((r) => !r.context).length);
+
+/** [DROP-08] The drop rules' check (core's `viewRuleCheck`), its inferred changes as the editor shows them. */
+export type RuleCheck = Omit<ViewRuleCheck, 'inferred'> & { inferred: readonly RuleRow[] | null };
 
 /** Drafts are plain JSON; copying through JSON also unwraps reactive proxies. */
 const copy = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
@@ -251,3 +249,10 @@ export function createViewEditor(initial: ViewDraft, ctx: Ctx, tab: EditorTab = 
 }
 
 export type ViewEditorSession = ReturnType<typeof createViewEditor>;
+
+/**
+ * [DROP-08] Whether Save may store the draft: it has a name, it reads, and the rules written for it work
+ * (`check.blocking`). The Save button and the store's `saveView` both ask it.
+ */
+export const canSave = (e: ViewEditorSession, check: RuleCheck | null): boolean =>
+  viewShapeProblem({ name: e.state.draft.name }) === null && e.validDraft.value !== null && !check?.blocking;

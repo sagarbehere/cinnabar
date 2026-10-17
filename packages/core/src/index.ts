@@ -76,7 +76,6 @@ export { tagChoices, tagUsage, type TagUsage, viewsMentioningTag } from './tags'
 export { type DropPlacement, listTrash, type TrashItem } from './tasks';
 export {
   BUILTIN_VIEWS,
-  dropRuleProblems,
   isDropTarget,
   loadSidebarGroups,
   loadViews,
@@ -89,16 +88,15 @@ export {
   viewProblems,
   viewRepairPatch,
 } from './views';
+export { dropRuleSamples, viewRuleCheck, type ViewRuleCheck } from './rule-check';
+export { viewShapeProblem } from './operations/views';
 export { isManualSort, sortingOf, type SortField, sortsSubtasks, type ViewSort } from './sorting';
 export { branchStatusText, viewBranch } from './view-branch';
 export { chipChoices, chipDefaultNote, type ChipsMode, viewChips } from './view-chips';
 export {
-  blankTaskRow,
   type DropAction,
   dropPreview,
   type DropRule,
-  dropRuleSamples,
-  newTaskRules,
   ruleActionLabel,
   ruleActions,
   ruleFields,

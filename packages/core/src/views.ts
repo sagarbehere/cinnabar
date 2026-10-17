@@ -1,13 +1,13 @@
 // Views, built-in seeds, and drop/add rules (docs/spec/views.md).
 import {
-  builtinField, compileFilter, DATE_FIELDS, findField, FLAG_FIELDS, hasRawSql, MATCH_ALL,
+  builtinField, compileFilter, DATE_FIELDS, findField, FLAG_FIELDS, MATCH_ALL,
   parseFilter, validateFilter, type Change, type Filter, type TaskRow,
 } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
 import { builtinViewId } from './ids';
 import { notDeleted, revived } from './lifecycle';
-import { blankTaskRow, dropPreview, newTaskPlan, planViewRules, ruleProblems, type DropRule } from './drop-rules';
+import { blankTaskRow, newTaskPlan, planViewRules, ruleProblems, type DropRule } from './drop-rules';
 import { decodeTaskRow, getTask, parsedJson, withTasksView, type Schema } from './query';
 import { inheritedLists, ownValues, type OwnValues } from './own-values';
 import { afterRules } from './rule-changes';
@@ -22,7 +22,7 @@ import { sortingOf, sortProblems, type StoredSort, type ViewSort } from './sorti
 import type { Tx } from './tx';
 import { chipsModeOf, type ChipsMode } from './view-chips';
 import { settingsFields, viewFields } from './view-fields';
-import { branchesOf, branchStatusText, viewBranch } from './view-branch';
+import { branchStatusText, viewBranch } from './view-branch';
 
 type Layout = 'list' | 'board' | 'calendar';
 
@@ -430,24 +430,4 @@ export type SidebarGroupRow = { id: string; name: string; order_key: string } & 
 
 export async function loadSidebarGroups(ctx: CoreContext): Promise<SidebarGroupRow[]> {
   return ctx.storage.query<SidebarGroupRow>({ sql: `SELECT id, name, order_key FROM sidebar_group WHERE ${notDeleted()} ORDER BY order_key, id`, params: [] });
-}
-
-/**
- * [DROP-08] The editor's check: the effective rules must make a blank task, and each sample task,
- * match the filter. Returns one problem per failing task (empty when the rules work).
- */
-export function dropRuleProblems(ctx: CoreContext, schema: Schema, view: View, samples: readonly TaskRow[]): string[] {
-  if (hasRawSql(view.filter)) return [];
-  // A branch's own task, and the tasks above it, can't move into the branch: the tree keeps them
-  // out, whatever the rules say.
-  const outside = new Set(branchesOf(view.filter).flatMap((id) => [id, ...(schema.invert.ancestorIdsOf(id) ?? [])]));
-  const problems: string[] = [];
-  for (const row of [blankTaskRow(ctx), ...samples.filter((r) => !outside.has(r.id))]) {
-    const plan = dropPreview(schema, view, row);
-    if (!plan.ok) {
-      problems.push(`${row.title ? `“${String(row.title)}”` : 'A new task'}: ${plan.reason}`);
-      if (row.title === '') break; // no rules at all: one message is enough
-    }
-  }
-  return problems;
 }

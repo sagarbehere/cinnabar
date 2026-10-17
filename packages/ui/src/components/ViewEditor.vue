@@ -6,10 +6,10 @@
 import { useKeyHint } from '../logic/key-hints';
 import { bindKeys, useKeymap } from '../logic/keymap';
 import { discardChangesQuestion, ruleActionLabel, ruleActions, ruleFields, taskCountText, VIEW_EDITOR_KEYS, type DropAction } from '@cinnabar/core';
-import { compileFilter, formatFilter, type CompileContext, type SchemaContext } from '@cinnabar/filter';
+import { formatFilter, type CompileContext, type SchemaContext } from '@cinnabar/filter';
 import { computed, nextTick, onMounted, ref } from 'vue';
-import { fieldLabel, groupOption, groupOptions, sortableFields, sqlText } from '../logic/editor';
-import type { PreviewRow, RuleCheck, ViewEditorSession } from '../logic/view-editor';
+import { fieldLabel, filterSql, groupOption, groupOptions, sortableFields } from '../logic/editor';
+import { canSave as mayStore, previewMore, type PreviewRow, type RuleCheck, type ViewEditorSession } from '../logic/view-editor';
 import ChipChooser from './ChipChooser.vue';
 import ConditionRow from './ConditionRow.vue';
 import ConfirmDialog, { type ConfirmChoice } from './ConfirmDialog.vue';
@@ -49,13 +49,7 @@ const { sortFields, sortsSubtasks, ruleError } = e;
 const showSql = ref(false);
 
 /** [UI-41] The filter as SQL, with today's values written in (read-only). */
-const compiledSql = computed(() => {
-  try {
-    return sqlText(compileFilter(s.draft.filter, props.compile));
-  } catch (err) {
-    return err instanceof Error ? err.message : String(err);
-  }
-});
+const compiledSql = computed(() => filterSql(s.draft.filter, props.compile));
 const filterText = computed(() => formatFilter(s.draft.filter, props.ctx));
 
 const errorAt = (path: number[]) => (s.builderError && s.builderError.path.join('.') === path.join('.') ? s.builderError.error : null);
@@ -69,15 +63,12 @@ const SORT_FIELDS = computed(() => sortableFields(props.ctx));
 const RULE_FIELDS = computed(() => ruleFields(props.ctx));
 const ruleLabel = (field: string) => RULE_FIELDS.value.find((f) => f.name === field)?.label ?? fieldLabel(props.ctx, field);
 
-/** [DROP-08] Rules you wrote must work; a view without rules that can't place tasks just isn't a drop target. */
-const blocking = computed(() => s.rules.length > 0 && (props.check?.problems.length ?? 0) > 0);
-const canSave = computed(() => s.draft.name.trim() !== '' && e.validDraft.value !== null && !blocking.value);
+/** [DROP-08] Whether Save may store the draft (the store asks it too). */
+const canSave = computed(() => mayStore(e, props.check));
 /** [UI-67] The question's one answer besides "Keep editing" (its cancel, which has the focus). */
 const DISCARD: readonly ConfirmChoice[] = [{ value: 'discard', label: 'Discard', danger: true }];
 
-function save() {
-  if (canSave.value) emit('save');
-}
+const save = () => emit('save'); // the store saves only what `canSave` allows
 const root = ref<HTMLElement>();
 // The editor's own keys (ADR 102): Mod+Enter saves (decision 7); Esc cancels. They work wherever the
 // focus is while the editor is shown ([CMD-51]): a click on a switch or a button leaves the focus on
@@ -87,7 +78,7 @@ onMounted(async () => {
   await nextTick();
   root.value?.querySelector<HTMLElement>(s.tab === 'text' ? 'textarea' : '.name')?.focus();
 });
-const moreCount = computed(() => (props.preview ? Math.max(0, props.preview.count - props.preview.rows.filter((r) => !r.context).length) : 0));
+const moreCount = computed(() => (props.preview ? previewMore(props.preview) : 0));
 const hint = useKeyHint(); // [UI-61]
 </script>
 
@@ -219,7 +210,7 @@ const hint = useKeyHint(); // [UI-61]
       <section class="preview" aria-label="Live preview">
         <div class="preview-head"><span class="label section-label">Live preview</span><span class="mute">{{ preview ? taskCountText(preview.count) : '…' }}</span></div>
         <template v-if="preview">
-          <div v-for="r in preview.rows" :key="r.id" class="prow" :class="{ context: r.context }" :style="{ paddingLeft: `${r.depth * 32}px` }">
+          <div v-for="r in preview.rows" :key="r.id" class="prow" :class="{ context: r.context }" :style="{ paddingLeft: `calc(${r.depth} * var(--indent))` }">
             <span class="circle" />
             <span class="ptitle">{{ r.title }}</span>
             <span class="meta">{{ r.meta }}</span>
@@ -252,8 +243,8 @@ const hint = useKeyHint(); // [UI-61]
         <button type="button" class="add" @click="e.addRule()">+ Add rule</button>
         <div v-if="ruleError" class="err" role="alert">{{ ruleError.error }}</div>
         <template v-else-if="check">
-          <div v-if="check.problems.length" :class="blocking ? 'err' : 'mute'" role="status">
-            <template v-if="blocking">{{ check.problems[0] }}</template>
+          <div v-if="check.problems.length" :class="check.blocking ? 'err' : 'mute'" role="status">
+            <template v-if="check.blocking">{{ check.problems[0] }}</template>
             <template v-else-if="check.inferred === null">Tasks can’t be added or dropped here (nothing can be inferred). Add a rule to make it a drop target.</template>
             <template v-else>{{ check.problems[0] }}</template>
           </div>

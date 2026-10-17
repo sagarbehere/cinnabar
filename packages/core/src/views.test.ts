@@ -7,8 +7,9 @@ import { groupFieldOf, groupingOf, type GroupBy } from './grouping';
 import { loadSchema, queryTasks } from './query';
 import { inTx, updateTaskTx } from './tasks';
 import { addMockProperties, createTestCore, optionId, readTask, type TestCore, writtenElsewhere, runOp } from './testing';
+import { dropRuleProblems } from './rule-check';
 import { revert } from './undo-rows';
-import { applyViewToTasksTx, BUILTIN_VIEWS, createTaskInViewTx, dropRuleProblems, seedNewAccount, getView, isDropTarget, loadViews, viewNeedsRepair, viewProblems, viewRepairPatch, type View, type ViewApplyResult, type ViewInput, NEW_VIEW, viewInputOf } from './views';
+import { applyViewToTasksTx, BUILTIN_VIEWS, createTaskInViewTx, seedNewAccount, getView, isDropTarget, loadViews, viewNeedsRepair, viewProblems, viewRepairPatch, type View, type ViewApplyResult, type ViewInput, NEW_VIEW, viewInputOf } from './views';
 import { builtinViewId } from './ids';
 import { createSidebarGroup, createView, deleteView, pinTaskAsView, resetView, restoreBuiltinViews, updateView, viewShapeProblem } from './operations/views';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
@@ -322,44 +323,6 @@ describe('views', () => {
     expect(titles(manual)).toEqual(['Parent', 'b-P3', 'a-none', 'c-P1', 'loose-P2']);
     const desc = await displayFilter(t.ctx, schema, { all: [] }, 'flat', { sort: { kind: 'fields', fields: [{ field: 'priority', dir: 'desc' }] } });
     expect(titles(desc).slice(0, 3)).toEqual(['b-P3', 'loose-P2', 'c-P1']);
-  });
-});
-
-describe('drop rule validation', () => {
-  it('[DROP-08] the effective rules must make a blank task and the sample tasks match the filter', async () => {
-    const t = createTestCore();
-    await seedNewAccount(t.ctx);
-    const s = await loadSchema(t.ctx);
-    const done = { ...blankTaskRow(t.ctx), id: 'd', title: 'Finished thing', status: 'done' as const };
-    const tagged = { ...blankTaskRow(t.ctx), id: 't', title: 'Tagged', tags: ['x'] };
-    // Built-in views pass.
-    for (const v of await loadViews(t.ctx)) expect(dropRuleProblems(t.ctx, s, v, [done, tagged]), v.name).toEqual([]);
-    // A filter the rules can't satisfy is reported.
-    const base = await getView(t.ctx, builtinViewId(t.ctx, 'inbox'));
-    const broken: View = { ...base, filter: await parse(t, 'open & (#a | #b)'), drop_rules: [] };
-    expect(dropRuleProblems(t.ctx, s, broken, [done])).toEqual([expect.stringMatching(/A new task: Several ways to match/)]);
-    const fixed: View = { ...broken, drop_rules: [{ field: 'tags', action: 'add', value: 'a' }] };
-    expect(dropRuleProblems(t.ctx, s, fixed, [done, tagged])).toEqual([]);
-    const wrong: View = { ...broken, drop_rules: [{ field: 'tags', action: 'add', value: 'c' }] };
-    expect(dropRuleProblems(t.ctx, s, wrong, [done])[0]).toMatch(/don’t make the task match/);
-  });
-
-  it('[DROP-08] a pinned task and the tasks above it are left out of the check: the tree keeps them out, not the rules', async () => {
-    const t = createTestCore();
-    await seedNewAccount(t.ctx);
-    const top = await t.task({ title: 'Home' });
-    const pinned = await t.task({ title: 'Garden', parentId: top });
-    const kid = await t.task({ title: 'Plant roses', parentId: pinned });
-    const other = await t.task({ title: 'Elsewhere' });
-    const s = await loadSchema(t.ctx);
-    let id = '';
-    await inTx(t.ctx, async (tx) => {
-      id = await pinTaskAsView(tx, t.ctx, s, { taskId: pinned, groupId: null });
-    });
-    const v = await getView(t.ctx, id);
-    const samples = await queryTasks(t.ctx, s, { ids: [top, pinned, kid, other] });
-    expect(dropRuleProblems(t.ctx, s, v, samples)).toEqual([]);
-    expect(dropRuleProblems(t.ctx, s, { ...v, filter: { all: [await parse(t, 'open'), { under: pinned }] } }, samples)).toEqual([]);
   });
 });
 

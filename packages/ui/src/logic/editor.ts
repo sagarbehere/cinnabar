@@ -1,6 +1,6 @@
 // View editor helpers: the SQL tab's text ([UI-41]) and drop/add rules as editable rows ([UI-21]).
 import {
-  BUILDER_FIELDS, builtinField, findOption, parseFilter, normalizeTag, scanSql, STATUS_VALUES, DATE_FIELDS, findField, isMultiValue, propertyField, formatConditionValue, quoteLiteral, readConditionValue, SORT_FIELDS, type Change, type CompiledSql, type FieldInfo, type Literal, type RelDate, type SchemaContext,
+  BUILDER_FIELDS, builtinField, compileFilter, findOption, parseFilter, normalizeTag, scanSql, STATUS_VALUES, DATE_FIELDS, findField, isMultiValue, propertyField, formatConditionValue, quoteLiteral, readConditionValue, SORT_FIELDS, validateFilter, type Change, type CompileContext, type CompiledSql, type FieldInfo, type Filter, type Literal, type RelDate, type SchemaContext,
 } from '@cinnabar/filter';
 import { DURATION_EXAMPLE, formatValue, parseValue, ruleActions, ruleProblem, type DropAction, type DropRule, type GroupBy } from '@cinnabar/core';
 
@@ -9,6 +9,15 @@ export function sqlText(c: CompiledSql): string {
   let i = 0;
   const literal = (v: unknown) => (typeof v === 'number' ? String(v) : v === null || v === undefined ? 'NULL' : quoteLiteral(String(v)));
   return scanSql(c.sql).map((t) => (t.kind === 'param' && t.text === '?' ? literal(c.params[i++]) : t.text)).join('');
+}
+
+/**
+ * [UI-41] The Text tab's SQL for a filter: compiled, its parameters written in. A filter that doesn't read
+ * (a view that needs repair, ADR 098) gives its problem in the validator's words, never an exception's.
+ */
+export function filterSql(filter: Filter, ctx: CompileContext): string {
+  const issue = validateFilter(filter, ctx)[0];
+  return issue ? issue.message : sqlText(compileFilter(filter, ctx));
 }
 
 export interface RuleRow {

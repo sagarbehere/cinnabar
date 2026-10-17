@@ -76,12 +76,32 @@ describe('the view editor (ADR 112)', () => {
     expect(store.state.views.find((v) => v.id === inbox.id)?.name).toBe('Capture');
   });
 
-  it('[UI-73] a new view whose save is refused keeps the editor open with the reason under its field', async () => {
-    const { store } = await inboxWith([]);
-    await store.openViewEditor(null, { draft: { ...draftOf(undefined), filter: { field: 'title', op: 'contains', value: 'trip' } } }); // no name
+  it('[UI-73] a new view whose save fails keeps the editor open with the reason under its field', async () => {
+    const failing = { on: false };
+    const { store } = await createTestStore({ failing });
+    await store.openViewEditor(null, { draft: { ...draftOf(undefined), name: 'Trips', filter: { field: 'title', op: 'contains', value: 'trip' } } });
+    failing.on = true;
     await store.saveView();
+    failing.on = false;
     expect(store.state.screen).toBe('editor');
     expect(store.state.editor?.error).toEqual(expect.any(String));
+  });
+
+  it('[DROP-08] Save stores nothing while the rules you wrote fail, or the view has no name: the button’s rule holds for every way to save', async () => {
+    const { store } = await inboxWith([]);
+    const views = store.state.views.length;
+    const either = { any: ['a', 'b'].map((tag) => ({ field: 'tags', op: 'has_any' as const, value: [tag] })) };
+    await store.openViewEditor(null, { draft: { ...draftOf(undefined), name: 'A or B', filter: either, drop_rules: [{ field: 'tags', action: 'add', value: 'c' }] } });
+    expect(store.state.editor?.check?.blocking).toBe(true);
+    await store.saveView();
+    expect([store.state.screen, store.state.views.length]).toEqual(['editor', views]);
+    store.editorSession.value!.setRuleValue(store.editorSession.value!.state.rules[0]!, 'a'); // rules that work
+    store.editorSession.value!.setName(' ');
+    await store.saveView();
+    expect([store.state.screen, store.state.views.length, store.state.editor?.error]).toEqual(['editor', views, null]);
+    store.editorSession.value!.setName('A or B');
+    await store.saveView();
+    expect([store.state.screen, store.state.views.length]).toEqual(['list', views + 1]);
   });
 
   it('[PROP-18] a view that needs repair opens on its text, whatever tab was asked for', async () => {

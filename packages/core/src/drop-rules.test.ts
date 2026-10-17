@@ -1,6 +1,6 @@
 import { parseFilter } from '@cinnabar/filter';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { blankTaskRow, dropPreview, dropRuleSamples, newTaskPlan, newTaskRules, ruleActions, ruleProblem, type DropRule } from './drop-rules';
+import { blankTaskRow, dropPreview, newTaskPlan, newTaskRules, ruleActions, ruleProblem, type DropRule } from './drop-rules';
 import { inTx } from './tasks';
 import { addMockProperties, createTestCore, optionId, type TestCore, writtenElsewhere } from './testing';
 import { createTaskInViewTx, seedNewAccount, getView, isDropTarget, loadViews, viewNeedsRepair, viewProblems, type View } from './views';
@@ -58,16 +58,6 @@ describe('[DROP-01] a drop’s preview', () => {
     const view = await viewOf('#work');
     expect(dropPreview(s, view, { ...blankTaskRow(t.ctx), tags: ['work'] })).toEqual({ ok: true, alreadyMatches: true, changes: [] });
     expect(dropPreview(s, view, blankTaskRow(t.ctx))).toEqual({ ok: true, alreadyMatches: false, changes: [{ field: 'tags', action: 'add', value: 'work' }] });
-  });
-});
-
-describe('[DROP-08] the editor’s sample tasks', () => {
-  it('[DROP-08] are open tasks, at most 20', async () => {
-    for (let i = 0; i < 22; i++) await t.task({ title: `Open ${i}` });
-    await t.task({ title: 'Done', status: 'done' });
-    const samples = await dropRuleSamples(t.ctx, await t.schema());
-    expect(samples).toHaveLength(20);
-    expect(samples.every((r) => r.status === 'open')).toBe(true);
   });
 });
 

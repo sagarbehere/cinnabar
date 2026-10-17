@@ -2,7 +2,7 @@ import { compileFilter, parseFilter, validateFilter } from '@cinnabar/filter';
 import { CREATING_HELP_VIEW, parseQuickEntry, parseValue, ruleActionLabel, ruleFields } from '@cinnabar/core';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { fieldLabel, filterFields, filterTextProblem, groupOption, groupingOfOption, groupOptions, ruleFromRow, ruleRow, sortableFields, sqlText } from './editor';
+import { fieldLabel, filterFields, filterSql, filterTextProblem, groupOption, groupingOfOption, groupOptions, ruleFromRow, ruleRow, sortableFields, sqlText } from './editor';
 import { typedValueItems } from './fields';
 import { EDITOR_CONTEXT } from '../testing';
 
@@ -46,6 +46,13 @@ describe('view editor SQL tab and rules', () => {
       expect(sql).not.toContain('?');
       expect(validateFilter({ sql }, ctx), `${text} → ${sql}`).toEqual([]);
     }
+  });
+
+  it('[UI-41] a filter that doesn’t read shows its problem in the SQL box in the validator’s words, never an exception’s', () => {
+    const gone = { field: 'energy', op: 'eq' as const, value: 'high' }; // a property deleted since (a view that needs repair)
+    expect(filterSql(gone, ctx)).toBe(validateFilter(gone, ctx)[0]?.message);
+    expect(filterSql(gone, ctx)).toBe('Unknown field "energy".');
+    expect(filterSql({ all: [] }, ctx)).toBe('1');
   });
 
   it('[UI-41] "Show SQL" fills in only real parameters: a ? inside a string or a quoted name stays (R-08)', () => {

@@ -4,7 +4,7 @@ import { dayStartIn } from '@cinnabar/core';
 import { formatFilter, type CompileContext } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import type { BuilderCondition } from './builder';
-import { changedFields, createViewEditor, draftAsView, draftOf, previewItems, toViewInput, type ViewDraft } from './view-editor';
+import { canSave, changedFields, createViewEditor, draftAsView, draftOf, previewItems, previewMore, toViewInput, type RuleCheck, type ViewDraft } from './view-editor';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
 const ctx: CompileContext = {
@@ -191,5 +191,33 @@ describe('what Save of an existing view sends (ADR 126)', () => {
   it('[UI-21] the session keeps the draft it opened with', () => {
     const session = createViewEditor(opened, () => ctx);
     expect(session.opened).toEqual(opened);
+  });
+});
+
+describe('[DROP-08] what Save may store', () => {
+  const check = (blocking: boolean): RuleCheck => ({ inferred: [], alreadyMatches: false, problems: blocking ? ['A new task: …'] : [], blocking });
+
+  it('[DROP-08] a named draft that reads, whose rules work, may be saved', () => {
+    expect(canSave(open(), check(false))).toBe(true);
+    expect(canSave(open(), null)).toBe(true); // no check yet: nothing blocks
+  });
+
+  it('[DROP-08] not while the rules you wrote fail, the name is blank or a rule doesn’t read', () => {
+    expect(canSave(open(), check(true))).toBe(false);
+    const unnamed = open();
+    unnamed.setName('  ');
+    expect(canSave(unnamed, check(false))).toBe(false);
+    const unread = open();
+    unread.setRuleValue(unread.state.rules[0]!, '');
+    expect(unread.validDraft.value).toBeNull();
+    expect(canSave(unread, check(false))).toBe(false);
+  });
+});
+
+describe('[UI-21] the preview’s count', () => {
+  it('[UI-21] [UI-43] “more” counts the matches not listed; a dimmed context row isn’t one', () => {
+    const row = (id: string, context: boolean) => ({ id, title: id, depth: 0, context, meta: '' });
+    expect(previewMore({ count: 14, rows: [row('a', true), row('b', false), row('c', false)] })).toBe(12);
+    expect(previewMore({ count: 2, rows: [row('b', false), row('c', false)] })).toBe(0);
   });
 });

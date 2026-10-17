@@ -5,9 +5,7 @@ import {
   type Change, type FieldInfo, type FieldType, type Filter, type Literal, type RelDate, type SchemaContext, type TaskRow,
 } from '@cinnabar/filter';
 import type { CoreContext } from './context';
-import { taskIs } from './lifecycle';
-import { queryTasks, type Schema } from './query';
-import { statusIs } from './status';
+import type { Schema } from './query';
 
 export type DropAction = 'set' | 'set_if_empty' | 'add' | 'remove' | 'clear';
 export interface DropRule {
@@ -152,13 +150,4 @@ export function blankTaskRow(ctx: CoreContext, parentId: string | null = null): 
     do_date: null, do_time: null, due_date: null, deadline: null, completed_at: null, created_by: ctx.device, updated_by: ctx.device,
     child_count: 0, open_child_count: 0,
   };
-}
-
-/** [DROP-08] How many tasks the editor checks a view's rules against. */
-const RULE_SAMPLES = 20;
-
-/** [DROP-08] The tasks the editor checks a view's rules against: up to `RULE_SAMPLES` open tasks (the lowest ids). */
-export async function dropRuleSamples(ctx: CoreContext, schema: Schema): Promise<TaskRow[]> {
-  const ids = await ctx.storage.query<{ id: string }>({ sql: `SELECT id FROM task WHERE ${taskIs('live')} AND ${statusIs('open')} ORDER BY id LIMIT ${RULE_SAMPLES}`, params: [] });
-  return queryTasks(ctx, schema, { ids: ids.map((r) => r.id) });
 }

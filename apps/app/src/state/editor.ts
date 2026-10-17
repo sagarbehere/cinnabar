@@ -1,11 +1,11 @@
 // The view editor's screen (ADR 112): opening it on a session (ADR 099), the preview and the rule
 // check that follow its draft ([UI-21], [DROP-08]), saving, and leaving it ([UI-67]).
 import {
-  blankTaskRow, chipChoices, displayOutline, dropRuleProblems, dropRuleSamples, newTaskRules, queryTasks, viewChips, viewNeedsRepair, viewRepairPatch,
+  chipChoices, displayOutline, dropRuleSamples, queryTasks, viewChips, viewNeedsRepair, viewRepairPatch, viewRuleCheck,
   type CoreContext, type Schema, type View,
 } from '@cinnabar/core';
 import { isIsoDate, type TaskRow } from '@cinnabar/filter';
-import { changedFields, changeRow, createViewEditor, draftAsView, draftOf, toViewInput, formatPaneDate, PREVIEW_DEBOUNCE_MS, previewItems, rowChips, type EditorTab, type RuleCheck, type RuleRow, type ViewDraft } from '@cinnabar/ui/logic';
+import { canSave, changedFields, changeRow, createViewEditor, draftAsView, draftOf, toViewInput, formatPaneDate, PREVIEW_DEBOUNCE_MS, previewItems, rowChips, type EditorTab, type RuleCheck, type RuleRow, type ViewDraft } from '@cinnabar/ui/logic';
 import { computed, markRaw, watch, type ShallowRef } from 'vue';
 import type { CommandJob, Runner } from '../runner';
 import { listFirst, type LeaveTo } from '../screen-keys';
@@ -42,13 +42,10 @@ function editorPreview(d: EditorDeps) {
     return isIsoDate(r.value) ? { ...r, value: formatPaneDate(r.value, state.today) } : r;
   };
 
-  /** [DROP-08] What a new task gets when added here, and whether the rules work for the sample tasks. */
+  /** [DROP-08] What a new task gets when added here, and whether the rules work for the sample tasks (core's check). */
   function ruleCheck(s: Schema, view: View): RuleCheck {
-    const { inferred, alreadyMatches } = newTaskRules(s, view, blankTaskRow(core));
-    return {
-      inferred: inferred?.map((c) => friendly(changeRow(s.filter, c))) ?? null, alreadyMatches,
-      problems: alreadyMatches && !view.drop_rules.length ? [] : dropRuleProblems(core, s, view, samples),
-    };
+    const check = viewRuleCheck(core, s, view, samples);
+    return { ...check, inferred: check.inferred?.map((c) => friendly(changeRow(s.filter, c))) ?? null };
   }
 
   /** [UI-21] The preview's rows: the first matches, each with its chips as one line. */
@@ -153,7 +150,7 @@ export function createEditor(d: EditorDeps) {
   async function saveView() {
     const ed = state.editor;
     const draft = ed?.session.validDraft.value;
-    if (!ed || !draft) return;
+    if (!ed || !draft || !canSave(ed.session, ed.check)) return; // [DROP-08] the button's rule, for every way to save
     // ADR 126: an existing view gets what this editor changed, over what saving repairs (ADR 124: a setting stored in a form this version can't use).
     const stored = ed.viewId ? state.views.find((v) => v.id === ed.viewId) : undefined;
     const args = ed.viewId ? { id: ed.viewId, view: { ...(stored ? viewRepairPatch(stored) : {}), ...changedFields(ed.session.opened, draft) } } : { view: toViewInput(draft, undefined) };

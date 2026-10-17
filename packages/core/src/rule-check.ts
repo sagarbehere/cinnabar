@@ -1,0 +1,59 @@
+// [DROP-08] The view editor's check of a view's add and drop rules: what a new task added there
+// gets, whether the rules work for a blank task and a sample of tasks, and whether that blocks Save.
+import { hasRawSql, type Change, type TaskRow } from '@cinnabar/filter';
+import type { CoreContext } from './context';
+import { blankTaskRow, dropPreview, newTaskRules } from './drop-rules';
+import { taskIs } from './lifecycle';
+import { queryTasks, type Schema } from './query';
+import { statusIs } from './status';
+import { branchesOf } from './view-branch';
+import type { View } from './views';
+
+/** [DROP-08] How many tasks the editor checks a view's rules against. */
+const RULE_SAMPLES = 20;
+
+/** [DROP-08] The tasks the editor checks a view's rules against: up to `RULE_SAMPLES` open tasks (the lowest ids). */
+export async function dropRuleSamples(ctx: CoreContext, schema: Schema): Promise<TaskRow[]> {
+  const ids = await ctx.storage.query<{ id: string }>({ sql: `SELECT id FROM task WHERE ${taskIs('live')} AND ${statusIs('open')} ORDER BY id LIMIT ${RULE_SAMPLES}`, params: [] });
+  return queryTasks(ctx, schema, { ids: ids.map((r) => r.id) });
+}
+
+/**
+ * [DROP-08] The effective rules must make a blank task, and each sample task, match the filter.
+ * Returns one problem per failing task (empty when the rules work).
+ */
+export function dropRuleProblems(ctx: CoreContext, schema: Schema, view: View, samples: readonly TaskRow[]): string[] {
+  if (hasRawSql(view.filter)) return [];
+  // A branch's own task, and the tasks above it, can't move into the branch: the tree keeps them
+  // out, whatever the rules say.
+  const outside = new Set(branchesOf(view.filter).flatMap((id) => [id, ...(schema.invert.ancestorIdsOf(id) ?? [])]));
+  const problems: string[] = [];
+  for (const row of [blankTaskRow(ctx), ...samples.filter((r) => !outside.has(r.id))]) {
+    const plan = dropPreview(schema, view, row);
+    if (!plan.ok) {
+      problems.push(`${row.title ? `“${String(row.title)}”` : 'A new task'}: ${plan.reason}`);
+      if (row.title === '') break; // no rules at all: one message is enough
+    }
+  }
+  return problems;
+}
+
+/** [DROP-08] The editor's check of a view's rules, as `viewRuleCheck` works it out. */
+export interface ViewRuleCheck {
+  /** The inferred changes for a new task, minus the fields the view's own rules set; null: nothing can be inferred. */
+  inferred: readonly Change[] | null;
+  /** A new task already matches the filter. */
+  alreadyMatches: boolean;
+  problems: readonly string[];
+  /** Rules you wrote must work, so their problems block Save; a view without rules that can't place tasks just isn't a drop target. */
+  blocking: boolean;
+}
+
+/** [DROP-08] The check of `view`'s rules against a blank task and `samples` (`dropRuleSamples`). */
+export function viewRuleCheck(ctx: CoreContext, schema: Schema, view: View, samples: readonly TaskRow[]): ViewRuleCheck {
+  const { inferred, alreadyMatches } = newTaskRules(schema, view, blankTaskRow(ctx));
+  const ruled = view.drop_rules.length > 0;
+  // A view a new task already matches needs no rules: until you write one there is nothing to check.
+  const problems = alreadyMatches && !ruled ? [] : dropRuleProblems(ctx, schema, view, samples);
+  return { inferred, alreadyMatches, problems, blocking: ruled && problems.length > 0 };
+}
