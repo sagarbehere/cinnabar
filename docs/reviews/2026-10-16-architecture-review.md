@@ -196,7 +196,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★. With the seven f
 - **Tests:** `values.test.ts` `[PROP-20]` per type; a signature: the literal `1h 30m` outside core and filter.
 
 #### R-64 One look drawn per component: ADR 111's shared-class rule was applied to two looks, and eleven more are copied (two have drifted)
-- **Status:** open
+- **Status:** done (2026-10-17, ADR 132): every look the review listed is one class in `app.css` (names in ADR 132 decision 1, with `.modal-overlay`/`.modal-dialog` and `.bare-button` in place of `.overlay`/`.dialog`/`.icon-button`, and `.nav-tab`, `.form-control` added), and `ScreenHeader`, `PaneHeader`, `SettingsItem`, `ConditionRow` own the repeated markup; the two drifts are the owner's Q55 choices, a third (Settings → Properties' default buttons) and the combobox's missing shadow are D7–D8. The guard is a fingerprint test in `design.test.ts`, which found seven more frameless buttons on its first run. Each commit's strict snapshots changed only the pictures the decisions name.
 - **Severity:** debt.
 - **Evidence (each a copy of the same declarations):**
   - small uppercase label (`--text-label`, 600, `0.07em`, uppercase, `--mute`): 14 copies (`BulkPane.vue:111`, `ChipChooser.vue:117`, `Combobox.vue:139`, `CreatingTasksHelp.vue:84`, `DetailPane.vue:286`, `DragOverlay.vue:100`, `EntryField.vue:496`, `HelpPage.vue:19`, `HelpPane.vue:30`, `HelpScreen.vue:56`, `SettingsList.vue:33`, `SettingsPanel.vue:27`, `Sidebar.vue:175`, `ViewEditor.vue:363`);

@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-17: R-64, a shared class outranked by the components it was meant to serve
+
+- **Issue:** folding copied looks into `app.css`, the strict snapshots caught three regressions in one unit: "Delete 3 tasks" lost its red (the parent's scoped colour for its buttons outranked a shared `.danger`-style class), the view editor's Save lost its bold and its accent border (the editor's own `font: inherit` and `border: 1px solid` shorthands, scoped, outranked `.button-primary`'s weight and border colour), and renaming the shared `.icon-button` to `.bare-button` collided with the sidebar's own scoped `.icon-button` rule, which then padded "New view". The loose comparison of `npm run visual` passed a corner change that the strict bound didn't count either (the confirmation dialog's 8 → 12px), so it was re-recorded by deleting it.
+  - **Class:** a global class assumed to win, where a component's scoped rule (class plus Vue's attribute, specificity 0,2,0) beats any single class; a shorthand that sets a property the shared class sets; a shared class named like a component's own.
+  - **Guidance change:** `docs/architecture.md`'s colours row says it (the `:not(.button-primary)` pattern, no shorthand that sets what a shared class sets, the component that applies a state draws it); `design.test.ts` fingerprints the shared classes. The habit: run the visual suite with every changed component's stories compared strictly (`VISUAL_STRICT_STORIES` from `strictStories`) after each look, and look at each diff; a change smaller than the strict bound is re-recorded by deleting its picture (pattern K).
+- **Commit:** this unit's commits (`f7a01b2`, `f52d689`).
+
 ## 2026-10-17: R-94, an edit's check that refused values it didn't write
 
 - **Issue:** R-94 made `updateProperty` ask the shared definition check of the definition as edited. Review F1 of `849ad9a` found that it then refused a chip toggle on a property whose stored name was blank (from sync or an import of an older file): the edit was checked on values it wasn't writing. I had seen the same trap for the key (a flagged key, [PROP-22]) and split it off, without asking the general question.
