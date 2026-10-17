@@ -57,7 +57,7 @@ function viewsPanel(d: SettingsDeps) {
       await d.selectView(id);
       await d.openViewEditor(id, { returnTo: 'settings' });
     }, 'view.edit'),
-    create: () => d.openViewEditor(null, { returnTo: 'settings' }), // "New view"
+    create: () => d.enqueue(() => d.openViewEditor(null, { returnTo: 'settings' }), 'view.new'), // "New view" (ADR 127)
     pin: (id: string, pinned: boolean) => d.runControl(pinned ? 'view.pin' : 'view.unpin', { view: id }), // as if that view were open
     restore: () => d.run('view.restoreBuiltins'), // [VIEW-02]
   };
@@ -136,6 +136,10 @@ export function createSettings(d: SettingsDeps) {
   return {
     open, reload, cursors, actions, settingsViews: views.settingsViews, viewActions: views.actions, viewTarget: views.viewTarget,
     editableProperties: properties.editableProperties, builtinInherited: properties.builtinInherited, selectedPropertyKey: properties.selectedPropertyKey,
+    /** Inside a job: [PROP-03] a property just made is selected while Settings → Properties shows (`property-created`, ADR 127). */
+    propertyCreated: async (id: string) => {
+      if (state.screen === 'settings' && state.settings.section === 'properties') await properties.panel.select(id);
+    },
     // Clicks in Settings' lists are queued (ADR 055): a pending rename's or delete's follow-up can't override them.
     selectView: (id: string) => d.post(() => void (state.settings.selectedViewId = id), 'Select a view'),
   };

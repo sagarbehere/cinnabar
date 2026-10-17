@@ -2,19 +2,26 @@
 import {
   changePropertyType, createProperty, deleteProperty, renamePropertyKey, updateProperty, type NewProperty, type PropertyEdit, type RenamedKey,
 } from '../operations/properties';
-import { keyTakeoverText } from '../properties';
+import { keyTakeoverText, newPropertyNames } from '../properties';
 import type { PropertyDef } from '../query';
 import { ui, type Add } from './kit';
 import { undoable } from './undoable';
 
 export function addPropertyCommands(add: Add): void {
-  add<NewProperty>({
+  // ADR 127: without a key, the command picks the next free one ([PROP-24]) in its transaction, so two quick
+  // "New property" clicks make two properties with two keys; the new one's id comes back as an event.
+  add<Omit<NewProperty, 'key' | 'name'> & Partial<Pick<NewProperty, 'key' | 'name'>>>({
     id: 'property.create',
     title: 'New property',
     palette: false,
     run: async (ctx, p) => {
       const schema = await ctx.schema();
-      await undoable(ctx, 'New property', async (tx) => void (await createProperty(tx, ctx.core, schema, p)));
+      let id = '';
+      await undoable(ctx, 'New property', async (tx) => {
+        const names = p.key === undefined ? await newPropertyNames(ctx.core, schema) : { key: p.key, name: p.name ?? p.key };
+        id = await createProperty(tx, ctx.core, schema, { ...p, ...names });
+      });
+      ctx.notify({ type: 'property-created', id });
     },
   });
   // ADR 125: a command on one definition takes its id; a key can change, or be shared until the repair runs.

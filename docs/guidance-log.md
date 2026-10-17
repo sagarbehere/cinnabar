@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-17: R-78, a test that waited less than the code it checked
+
+- **Issue:** R-78's store test held the queue, called each surface action and checked nothing had changed after one microtask. Undoing each wrap on its own showed four of eight still passing: `openViewEditor`, New view, Save as view and the type-change preview each await a storage read before they change anything, so one microtask was too short to see them run outside the queue. The test now waits a whole turn (the stand-in answers within one), and each wrap fails it when undone.
+  - **Class:** a guard test whose "nothing happened yet" wait is shorter than the work it watches (the known "a test that passes with the fix reverted", here hidden by a test covering eight changes at once, where reverting all of them made the first fail and looked like proof).
+  - **Guidance change:** when one test guards several changes, revert each alone (a script that undoes one at a time), not all together; and an "it hasn't happened" check waits at least as long as the code path's own reads.
+- **Commit:** this unit's commit.
+
 ## 2026-10-17: R-80, an empty menu that stayed open
 
 - **Issue:** R-80's review F1 made the sidebar's menu empty while the view editor asks, but `ContextMenu.vue` only hid its content for an empty list: Reka's root still opened, held the keys, and showed the menu later at the old pointer once items arrived, for the wrong view. Searching the component's three users found the same fault in the Trash (a right-click on its list off a row, with none selected).

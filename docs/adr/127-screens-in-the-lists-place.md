@@ -1,6 +1,6 @@
 # 127. Screens in the list's place, the sidebar's right-click, and screen switches in the queue
 
-- Status: **accepted (by owner, 2026-10-16, in conversation)**: the owner's answers to Q49 and Q50 in `docs/reviews/2026-10-16-decisions.md` (each the recommendation), with the mechanism the 2026-10-16 review's R-77, R-78 and R-80 set out. Built: decision 1 (R-77) and decision 2 (R-80), 2026-10-16; decisions 3–4 with R-78.
+- Status: **accepted (by owner, 2026-10-16, in conversation)**: the owner's answers to Q49 and Q50 in `docs/reviews/2026-10-16-decisions.md` (each the recommendation), with the mechanism the 2026-10-16 review's R-77, R-78 and R-80 set out. Built: decision 1 (R-77) and decision 2 (R-80), 2026-10-16; decisions 3–4 (R-78), 2026-10-17. OQ-23, raised by R-80's review, answered (a) by the owner, 2026-10-17.
 - Date: 2026-10-16
 - Amends: ADR 053 decision 5 (names screen switches and the reads behind them as list state that goes through the queue); [UI-57]; ADR 069 / [PROP-24] (`property.create` picks its own key)
 

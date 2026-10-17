@@ -23,7 +23,7 @@ import { createLingering } from './state/linger';
 import { closeInnermost } from './escape';
 import { takesKeyOn } from './screen-keys';
 import { controlRunner } from './controls';
-import { createRunner, StuckJobError } from './runner';
+import { createRunner, StuckJobError, type Runner } from './runner';
 import { onTrashRow, type Target } from './target';
 import { createAppState } from './state/app-state';
 import { createMenus } from './state/menus';
@@ -182,7 +182,7 @@ export async function createAppStore(o: AppOptions) {
   });
 
   const { now, on, context, run, runKey, runNow, runThen, idle, saveRowEdit, answerAsk } = createCommands({
-    state, core, registry, undo, schema, view, enqueue, changes, toasts, problemOf, download: o.download, textFocused: o.textFocused, ui: uiFor,
+    state, core, registry, undo, schema, view, enqueue, changes, propertyCreated: (id) => settings.propertyCreated(id), toasts, problemOf, download: o.download, textFocused: o.textFocused, ui: uiFor,
     paneShown: () => paneShown(), settingsList: () => settings.cursors[state.settings.section] !== undefined, quickFocus: () => quickFocus(), closeScreen,
     lingering: { lingers: (id, args) => lingers(id, args), matchedInView: () => matchedInView(), lingerIfLeft: (ids) => lingerIfLeft(ids), lingerIfElsewhere: (id, note) => lingerIfElsewhere(id, note) },
     followCreated: (id, entry) => followCreated(id, entry), selectView: (id) => selectView(id), selectNow: (key, mode) => selectNow(key, mode), loadRows, setExpanded,
@@ -280,8 +280,8 @@ export async function createAppStore(o: AppOptions) {
     state: readonly(state), core, schema, view, listRows, rowData, sidebar, header, detail, registry, run, on, runKey, takesKey: (keys: string) => takesKeyOn(registry, state.screen, keys, () => context(now())), idle, loadRows, select, openRow,
     saveRowEdit, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews: settings.settingsViews, weekStart: weekStartNow, viewActions: settings.viewActions, tagActions, quick, countText, bulk, entry, entryRow, quickEntry, onPick, runControl, focusMoved: syncLingerTimers, toastHold: toasts.hold,
     // R-19: `state` is read-only outside the store; UI state changes through these and commands. The editors' own objects (core's types) come apart from it.
-    cursorShown: (on: boolean) => void (state.showCursor = on), endRename: () => void (state.editingId = null), closePicker: () => void (state.picker = null), editorSession, editOwn: computed(() => state.editOwn), justShifted, answerAsk, viewNotice, openViewEditor, editorChange, openFromSidebar, editorLeave, saveView, closeScreen, openSettings: settings.open, openHelp, trashRows, trashCommands, trashActions, settingsActions: settings.actions,
-    themePreference: computed(() => o.theme.preference), // [UI-22] read from its host, never copied (R-11)
+    cursorShown: (on: boolean) => void (state.showCursor = on), endRename: () => void (state.editingId = null), closePicker: () => void (state.picker = null), editorSession, editOwn: computed(() => state.editOwn), justShifted, answerAsk, viewNotice, editorChange, openFromSidebar, editorLeave, saveView, trashRows, trashCommands, trashActions, settingsActions: settings.actions,
+    ...queuedScreens({ enqueue, openViewEditor, closeScreen, openSettings: settings.open, openHelp }), themePreference: computed(() => o.theme.preference), // [UI-22] read from its host, never copied (R-11)
     selectedPropertyKey: settings.selectedPropertyKey,
     selectSettingsView: settings.selectView,
     editableProperties: settings.editableProperties, chipOptions, builtinInherited: settings.builtinInherited, shortcutGroups, keyOf, dangerOf, lingerMs, doubleClickMs: o.timings?.doubleClickMs, dragView,
@@ -293,3 +293,22 @@ export async function createAppStore(o: AppOptions) {
 }
 
 export type AppStore = Awaited<ReturnType<typeof createAppStore>>;
+
+/**
+ * ADR 127 decision 3 (ADR 053 decision 5): the surface's screen switches and the reads behind them are jobs, so a
+ * key queued before a click acts on the screen it was pressed on; inside a job, the modules' own stay direct.
+ */
+function queuedScreens<E extends unknown[], S extends unknown[], H extends unknown[]>(d: {
+  enqueue: Runner['enqueue'];
+  openViewEditor: (...a: E) => Promise<void>;
+  closeScreen: () => void;
+  openSettings: (...a: S) => Promise<void>;
+  openHelp: (...a: H) => void;
+}) {
+  return {
+    openViewEditor: (...a: E) => d.enqueue(() => d.openViewEditor(...a), 'Open the view editor'),
+    closeScreen: () => d.enqueue(d.closeScreen, 'Close the screen'),
+    openSettings: (...a: S) => d.enqueue(() => d.openSettings(...a), 'Open Settings'),
+    openHelp: (...a: H) => d.enqueue(() => d.openHelp(...a), 'Open Help'),
+  };
+}

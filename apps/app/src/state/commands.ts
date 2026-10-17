@@ -33,6 +33,8 @@ export interface CommandDeps {
   view: ComputedRef<View | undefined>;
   enqueue: Runner['enqueue'];
   changes: Pick<ChangeTracker, 'catchUp' | 'upToDate'>;
+  /** [PROP-03] A property was made (`property.create`): Settings → Properties selects it (ADR 127). */
+  propertyCreated: (id: string) => Promise<void>;
   toasts: Pick<ReturnType<typeof createToasts>, 'show' | 'historyMoved'>;
   /** [UI-73] What a failed command says. */
   problemOf: (error: unknown, command: string) => string;
@@ -121,6 +123,14 @@ function running(d: CommandDeps, context: (t: Target, command?: string) => Comma
     await opened;
   }
 
+  /** After the refresh: a task made is shown ([UI-42]), a property made is selected in Settings (ADR 127). */
+  async function showMade(events: readonly CommandEvent[], fromEntry: boolean) {
+    const created = events.find((e) => e.type === 'created');
+    if (created?.type === 'created') await showCreated(created, fromEntry);
+    const property = events.find((e) => e.type === 'property-created');
+    if (property?.type === 'property-created') await d.propertyCreated(property.id);
+  }
+
   /**
    * Runs a command inside a job, on its pinned target (ADR 055); with `rethrow`, a form gets the error
    * instead of a toast. `entry`: the entry row as it was when the title was submitted ([CMD-27]).
@@ -139,7 +149,7 @@ function running(d: CommandDeps, context: (t: Target, command?: string) => Comma
       const created = events.find((e) => e.type === 'created');
       if (created?.type === 'created' && how.entry) d.followCreated(created.id, how.entry); // [CMD-29] before the refresh draws the new row
       await d.changes.catchUp(); // ADR 057: the command's own write was signalled before it resolved
-      if (created?.type === 'created') await showCreated(created, !!how.entry);
+      await showMade(events, !!how.entry);
     } catch (e) {
       if (how.rethrow) throw e;
       d.toasts.show(d.problemOf(e, id)); // [UI-73]

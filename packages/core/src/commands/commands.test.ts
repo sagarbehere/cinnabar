@@ -297,6 +297,19 @@ describe('renaming onto a key views still use (ADR 069)', () => {
   });
 });
 
+describe('a new property (ADR 127 decision 4)', () => {
+  it('[PROP-24] without a key, property.create picks the next free key and name itself and reports the new id', async () => {
+    const first = await run('property.create', { type: 'text' });
+    const second = await run('property.create', { type: 'text' });
+    const schema = await t.schema();
+    const made = [first, second].map((events) => {
+      const e = events.find((x) => x.type === 'property-created');
+      return e?.type === 'property-created' ? schema.properties.find((p) => p.id === e.id) : undefined;
+    });
+    expect(made.map((p) => [p?.key, p?.name])).toEqual([['property_1', 'Property 1'], ['property_2', 'Property 2']]);
+  });
+});
+
 describe('completing a task with open subtasks (ADR 044)', () => {
   it('[TREE-11] asks first, counting open subtasks once; plain tasks and reopening don\'t ask; with no UI, nothing completes without a choice', async () => {
     const trip = await t.task({ title: 'Plan trip' });

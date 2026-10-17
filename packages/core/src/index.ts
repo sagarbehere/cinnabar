@@ -69,7 +69,7 @@ export {
 } from './creating-help';
 export { quickFilterNote, readQuickFilter } from './quick-filter';
 export { BANNER_TEXT, couldNotFinish, FATAL_TEXT, type FatalProblem } from './problems';
-export { newPropertyNames, previewTypeChange, propertyUsage } from './properties';
+export { previewTypeChange, propertyUsage } from './properties';
 export { NOTHING_LOADED, propertyForP } from './property-for-p';
 export { formatValue, namesUnknownOption, parseValue } from './values';
 export { tagChoices, tagUsage, type TagUsage, viewsMentioningTag } from './tags';

@@ -83,6 +83,8 @@ export type CommandEvent =
   | { type: 'kept'; step: 'undo' | 'redo'; label: string; applied: boolean; tasks: number; other: boolean }
   | { type: 'drop'; viewName: string; results: ViewApplyResult[] }
   | { type: 'created'; id: string; note?: string }
+  /** A property definition made (ADR 127): Settings → Properties selects it. */
+  | { type: 'property-created'; id: string }
   | { type: 'export'; file: ExportFile }
   | ({ type: 'imported' } & ImportResult);
 

@@ -123,9 +123,9 @@ function download(name: string, text: string) {
   setTimeout(() => URL.revokeObjectURL(url), DOWNLOAD_URL_MS);
 }
 
-function closeScreen() {
-  store.value?.closeScreen();
-  void focusList();
+async function closeScreen() {
+  await store.value?.closeScreen(); // queued (ADR 127): the list takes the keys once it is back
+  await focusList();
 }
 
 // ---------------------------------------------------------------- dragging ([UI-18], [UI-19])

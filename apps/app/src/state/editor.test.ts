@@ -115,7 +115,7 @@ describe('the view editor (ADR 112)', () => {
     expect(store.state.screen).toBe('editor');
     expect(store.state.editor?.leaving).toBeTruthy(); // the question, as for a click
     expect(store.viewMenu.value).toEqual([]); // no menu for the view behind the question (OQ-23)
-    store.closeScreen();
+    await store.closeScreen();
     await store.openSettings('general');
     await store.onViewContext(second!.id);
     await store.idle();

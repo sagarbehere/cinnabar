@@ -83,7 +83,7 @@ describe('every screen ends what belongs to the list (Q49, ADR 127, R-77)', () =
       await store.idle();
       expect(store.state.screen, screen).toBe(screen);
       expect(listOpen(), screen).toEqual({ entry: null, editingId: null, detailOpen: false, helpPane: null, picker: null });
-      store.closeScreen();
+      await store.closeScreen();
       await store.idle();
     }
     expect(faults).toEqual([]);
@@ -97,7 +97,7 @@ describe('back from a screen (ADR 127, R-77)', () => {
     await store.viewActions.edit(store.state.views[0]!.id);
     await store.idle();
     expect(store.state.screen).toBe('editor');
-    store.closeScreen();
+    await store.closeScreen();
     expect([store.state.screen, store.state.settings.section]).toEqual(['settings', 'views']);
     const ids = [await core.task({ title: 'Old plan', inbox: true })];
     await store.idle();
@@ -106,7 +106,7 @@ describe('back from a screen (ADR 127, R-77)', () => {
     await store.trashActions.select(ids[0]!);
     await store.idle();
     expect(store.state.trash.selected).toBe(ids[0]);
-    store.closeScreen();
+    await store.closeScreen();
     expect([store.state.screen, store.state.trash.selected]).toEqual(['list', null]);
     expect(faults).toEqual([]);
   });

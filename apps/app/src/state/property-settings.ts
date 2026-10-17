@@ -2,7 +2,7 @@
 // type-change question ([PROP-09]) and a key takeover's question ([PROP-24]), and what its fields and
 // buttons run. The refresh reloads what it shows while it's open (ADR 057, R-11). The selection is the
 // property's id (§4 rule 5), so a rename, here or on another device, keeps it.
-import { allProperties, newPropertyNames, previewTypeChange, propertyUsage, type PropertyDef, type Schema } from '@cinnabar/core';
+import { allProperties, previewTypeChange, propertyUsage, type PropertyDef, type Schema } from '@cinnabar/core';
 import type { PropertyUsageInfo, TypePreview } from '@cinnabar/ui/logic';
 import type { SectionDeps } from '../runner';
 
@@ -17,6 +17,7 @@ interface PropertySettingsState {
 
 /** What Settings → Properties reads from the store, and the entry points it runs through (ADR 053). */
 interface PropertySettingsDeps extends SectionDeps {
+  enqueue: (job: () => Promise<void>, name: string) => Promise<void>;
   settings: PropertySettingsState;
   schema: () => Schema | null;
 }
@@ -73,13 +74,8 @@ export function propertySettings(d: PropertySettingsDeps) {
   const actions = {
     // A click: queued (ADR 055), so a pending command's follow-up can't override it ([CMD-47]).
     select: (id: string) => d.post(() => select(id), 'Select a property'),
-    create: async () => {
-      const schema = d.schema();
-      if (!schema) return;
-      const { key, name } = await newPropertyNames(d.core, schema); // [PROP-24] a key no view uses
-      const made = () => d.schema() && allProperties(d.schema()!).find((p) => p.key === key)?.id; // the new one, by the key just given
-      await d.runThen('property.create', { key, name, type: 'text' }, { after: async () => { const id = made(); if (id) await select(id); } });
-    },
+    // ADR 127: core picks the key in the command's own job ([PROP-24]); `propertyCreated` selects the new one.
+    create: () => d.run('property.create', { type: 'text' }),
     // ADR 125: each acts on the property by its id, whatever key it holds by the time the command runs.
     update: (id: string, edit: PropertyEdit) => d.run('property.update', { id, edit }),
     rename: (id: string, newKey: string, confirmed = false) => {
@@ -87,10 +83,11 @@ export function propertySettings(d: PropertySettingsDeps) {
       return d.runThen('property.rename', { id, newKey, confirmed }, { field: (problem) => (s.keyError = problem) });
     },
     cancelKeyTakeover: () => void (s.keyConfirm = null),
-    previewType: async (id: string, type: string) => {
+    // A read of storage: a job (ADR 127), so it reads the schema the commands before it left.
+    previewType: (id: string, type: string) => d.enqueue(async () => {
       const schema = d.schema();
       s.preview = schema ? await previewTypeChange(d.core, schema, id, type as PropertyDef['type']) : null;
-    },
+    }, 'Preview a type change'),
     changeType: (id: string, type: string, convert: boolean) => d.run('property.changeType', { id, type, convert }),
     setP: (id: string, on: boolean) => d.run('property.setP', { id, on }), // [PROP-23]
   };

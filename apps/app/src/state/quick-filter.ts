@@ -31,22 +31,20 @@ export function createQuickFilter(d: QuickFilterDeps) {
   }
 
   const quick = {
-    /** Reads the typed text; a half-typed filter keeps the last one that parsed. */
-    async type(text: string) {
+    /**
+     * Reads the typed text; a half-typed filter keeps the last one that parsed. One job with the reload (ADR 127):
+     * a job queued before the key still sees the filter its list was loaded with, and a fast ↓ after it the narrowed list.
+     */
+    type: (text: string) => d.enqueue(async () => {
       const q = state.quick;
       const s = d.schema.value;
       if (!q || !s) return;
       const r = readQuickFilter(text, s.filter);
       const applied = r.kind === 'empty' ? null : r.kind === 'incomplete' ? q.applied : r.filter;
-      const note = quickFilterNote(r);
       const changed = JSON.stringify(applied) !== JSON.stringify(q.applied);
-      const why = r.kind === 'incomplete' ? r.error : null;
-      state.quick = { ...q, text, applied, note, why };
-      // Queued, so a fast ↓ after typing acts on the narrowed list, not the one before it.
-      if (changed) {
-        await d.enqueue(() => d.loadOutline(), 'Show the list');
-      }
-    },
+      state.quick = { ...q, text, applied, note: quickFilterNote(r), why: r.kind === 'incomplete' ? r.error : null };
+      if (changed) await d.loadOutline();
+    }, 'Show the list'),
     close: () => d.enqueue(async () => { // ADR 053: after the keys before it, before the keys after it
       if (!state.quick) return;
       const had = state.quick.applied !== null;
@@ -54,12 +52,12 @@ export function createQuickFilter(d: QuickFilterDeps) {
       if (had) await d.loadOutline();
     }, 'Show the list'),
     /** A new view: this view's filter and the typed one, with this view's display settings. */
-    async save() {
+    save: () => d.enqueue(async () => { // ADR 127: the editor opens at its turn, on the view and text as they are then
       const v = d.view.value;
       const q = state.quick;
       if (!v || !q?.applied) return;
       await d.openViewEditor(null, { draft: { ...draftOf(v), name: `${v.name} · ${q.text.trim()}`, filter: { all: [v.filter, q.applied] }, drop_rules: [], pinned: true } });
-    },
+    }, 'Save as view'),
   };
 
   /** [UI-66] A tag's tasks: All tasks quick-filtered to the tag, or the open view when All tasks is gone. */
