@@ -108,7 +108,8 @@ export interface KeyScopes {
   dispatch(keys: string, press: { inField: boolean }): KeyOutcome;
 }
 
-export function createKeyScopes(): KeyScopes {
+/** `report`: told of a key's work that failed after the press (a handler that returns a promise which rejects; R-121). */
+export function createKeyScopes(report: (error: unknown) => void): KeyScopes {
   const stack: KeyScope[] = []; // in the order pushed; within a layer, the latest is innermost
   const innermostFirst = () => [...stack].reverse().sort((a, b) => KEY_LAYERS.indexOf(a.layer) - KEY_LAYERS.indexOf(b.layer));
   return {
@@ -122,7 +123,9 @@ export function createKeyScopes(): KeyScopes {
     dispatch(keys, press) {
       for (const scope of innermostFirst()) {
         const run = press.inField && !scope.inFields && keys !== ESCAPE ? undefined : scope.run(keys);
-        if (run && run() !== false) return 'ran';
+        const done = run?.();
+        if (done instanceof Promise) done.catch(report); // a key's work that goes on after the press is never dropped
+        if (run && done !== false) return 'ran';
         if (scope.modal) return 'kept';
       }
       return 'none';

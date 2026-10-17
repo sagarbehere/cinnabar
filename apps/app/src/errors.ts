@@ -37,6 +37,9 @@ export function problemText(error: unknown, command: string, log: (error: unknow
 }
 
 /** The store's text for a failed command or job, by the command's id or a phrase ("Show the list"). */
-export const problemReporter = (o: { titleOf: (id: string) => string; log: (error: unknown) => void }) => ({
-  problemOf: (error: unknown, id: string) => problemText(error, o.titleOf(id), o.log),
-});
+export function problemReporter(o: { titleOf: (id: string) => string; log: (error: unknown) => void; show: (text: string) => void }) {
+  const problemOf = (error: unknown, id: string) => problemText(error, o.titleOf(id), o.log);
+  /** Work that failed outside a job (the editor's preview, a key's or a drop's follow-up), shown (R-121). */
+  const showProblem = (error: unknown, id: string) => o.show(problemOf(error, id));
+  return { problemOf, showProblem };
+}

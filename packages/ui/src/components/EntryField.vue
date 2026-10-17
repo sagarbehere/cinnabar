@@ -96,7 +96,7 @@ function caretToEnd() {
   syncCaret();
 }
 /** [UI-70] Clicking a tint: it goes, and `/<field> ` at the end of the text opens that field's list. */
-function editOwn(i: number) {
+async function editOwn(i: number) {
   const t = ownLeft.value[i];
   if (!t) return;
   removeOwn(i);
@@ -104,7 +104,8 @@ function editOwn(i: number) {
   const text = props.modelValue;
   dismissed.value = false;
   emit('update:modelValue', `${text}${text === '' || text.endsWith(' ') ? '' : ' '}/${t.name} `);
-  void nextTick(caretToEnd);
+  await nextTick();
+  caretToEnd();
 }
 /** A click on the line's empty space puts the caret at the end of the text. */
 function onLinePointer(e: PointerEvent) {
@@ -119,7 +120,7 @@ function measure() {
   if (editing) textWidth.value = mirror.value ? mirror.value.scrollWidth + 2 : null;
 }
 onMounted(measure);
-watch(() => props.modelValue, () => void nextTick(measure));
+watch(() => props.modelValue, measure, { flush: 'post' }); // after the text is drawn
 
 const summary = computed(() => {
   if (!editing) return quickSummary(parsed.value, props.properties, props.today, kept.value);
@@ -174,17 +175,16 @@ watch([completion, scroll], async () => {
   });
 }, { flush: 'post' });
 
-function choose(item: CompletionRow) {
+async function choose(item: CompletionRow) {
   const c = completion.value;
   if (!c) return;
   const text = props.modelValue;
   const next = text.slice(0, c.start) + item.insert + text.slice(c.end).replace(/^ /, '');
   const at = c.start + item.insert.length;
   emit('update:modelValue', next);
-  void nextTick(() => {
-    input.value?.setSelectionRange(at, at);
-    syncCaret();
-  });
+  await nextTick();
+  input.value?.setSelectionRange(at, at);
+  syncCaret();
 }
 
 // ---------------------------------------------------------------- events
@@ -195,10 +195,11 @@ function syncCaret() {
   caret.value = el.selectionStart === el.selectionEnd ? (el.selectionStart ?? 0) : -1;
   scroll.value = el.scrollLeft;
 }
-function onInput(e: Event) {
+async function onInput(e: Event) {
   dismissed.value = false;
   emit('update:modelValue', (e.target as HTMLInputElement).value);
-  void nextTick(syncCaret);
+  await nextTick();
+  syncCaret();
 }
 /** [UI-70] While a tint is highlighted (`FIELD_TINT_KEYS`): Right and Left move, Backspace or Delete remove it. */
 const tintKeys = bindKeys(FIELD_TINT_KEYS, {
@@ -234,7 +235,7 @@ const toFieldKeys = bindKeys(TO_FIELDS_KEYS, {
 /** [CMD-43] The completion list's keys, while it is open. */
 const take = () => () => {
   const item = completion.value?.items[active.value];
-  if (item) choose(item);
+  return item ? choose(item) : undefined; // the dispatcher reports a failure after the press (R-121)
 };
 const moveActive = (by: number) => {
   const n = completion.value?.items.length ?? 1;

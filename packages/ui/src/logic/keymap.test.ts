@@ -39,10 +39,15 @@ describe('[CMD-07] the registry’s notation of a key press', () => {
   });
 });
 
+/** A key's failure a test doesn't expect fails it. */
+const fail = (error: unknown) => {
+  throw error;
+};
+
 describe('[CMD-28] one dispatcher over a stack of scopes (ADR 102)', () => {
   it('[CMD-28] offers a key innermost first, in [CMD-28]’s order whatever the order of pushing', () => {
     const ran: string[] = [];
-    const scopes = createKeyScopes();
+    const scopes = createKeyScopes(fail);
     scopes.push(scope('picker', ['Escape'], ran));
     scopes.push(scope('screen', ['Escape'], ran));
     scopes.push(scope('question', ['Escape'], ran));
@@ -50,9 +55,18 @@ describe('[CMD-28] one dispatcher over a stack of scopes (ADR 102)', () => {
     expect(ran).toEqual(['question:Escape']);
   });
 
+  it('[CMD-28] a key whose work goes on after the press and fails is reported, not dropped (R-121)', async () => {
+    const reported: unknown[] = [];
+    const scopes = createKeyScopes((e) => reported.push(e));
+    scopes.push(scope('field', ['Enter'], [], { run: (k) => (k === 'Enter' ? () => Promise.reject(new Error('no room')) : undefined) }));
+    expect(scopes.dispatch('Enter', { inField: false })).toBe('ran');
+    await Promise.resolve();
+    expect(reported).toEqual([new Error('no room')]);
+  });
+
   it('[CMD-28] in one layer, the scope pushed last is the innermost', () => {
     const ran: string[] = [];
-    const scopes = createKeyScopes();
+    const scopes = createKeyScopes(fail);
     scopes.push(scope('field', ['ArrowDown'], ran, { run: (k) => (k === 'ArrowDown' ? () => ran.push('first') : undefined) }));
     scopes.push(scope('field', ['ArrowDown'], ran, { run: (k) => (k === 'ArrowDown' ? () => ran.push('second') : undefined) }));
     scopes.dispatch('ArrowDown', { inField: false });
@@ -61,7 +75,7 @@ describe('[CMD-28] one dispatcher over a stack of scopes (ADR 102)', () => {
 
   it('[CMD-28] a key a scope doesn’t have goes on to the next; one no scope has is nobody’s', () => {
     const ran: string[] = [];
-    const scopes = createKeyScopes();
+    const scopes = createKeyScopes(fail);
     scopes.push(scope('screen', ['N'], ran));
     scopes.push(scope('entry', ['Enter'], ran));
     expect(scopes.dispatch('N', { inField: false })).toBe('ran');
@@ -71,7 +85,7 @@ describe('[CMD-28] one dispatcher over a stack of scopes (ADR 102)', () => {
 
   it('[CMD-28] a modal scope keeps a key it doesn’t run: nothing below sees it', () => {
     const ran: string[] = [];
-    const scopes = createKeyScopes();
+    const scopes = createKeyScopes(fail);
     scopes.push(scope('screen', ['N', 'Escape'], ran));
     scopes.push(keepsKeys('row-editor'));
     expect(scopes.dispatch('N', { inField: false })).toBe('kept');
@@ -81,7 +95,7 @@ describe('[CMD-28] one dispatcher over a stack of scopes (ADR 102)', () => {
 
   it('[CMD-28] a text field takes every key but Esc from a scope that doesn’t take keys in fields', () => {
     const ran: string[] = [];
-    const scopes = createKeyScopes();
+    const scopes = createKeyScopes(fail);
     scopes.push(scope('screen', ['N', 'Escape'], ran));
     expect(scopes.dispatch('N', { inField: true })).toBe('none');
     expect(scopes.dispatch('Escape', { inField: true })).toBe('ran');
@@ -92,7 +106,7 @@ describe('[CMD-28] one dispatcher over a stack of scopes (ADR 102)', () => {
 
   it('[UI-70] a handler that returns false does its part and passes the key on', () => {
     const ran: string[] = [];
-    const scopes = createKeyScopes();
+    const scopes = createKeyScopes(fail);
     scopes.push(scope('entry', ['Enter'], ran));
     scopes.push({ layer: 'entry-field', inFields: true, run: (k) => (k === 'Enter' ? () => (ran.push('tint closed'), false) : undefined) });
     expect(scopes.dispatch('Enter', { inField: true })).toBe('none'); // nobody used it up
@@ -104,7 +118,7 @@ describe('[CMD-28] one dispatcher over a stack of scopes (ADR 102)', () => {
 
   it('a scope taken off the stack sees nothing more', () => {
     const ran: string[] = [];
-    const scopes = createKeyScopes();
+    const scopes = createKeyScopes(fail);
     scopes.push(scope('screen', ['N'], ran));
     const pop = scopes.push(keepsKeys('dialog'));
     expect(scopes.dispatch('N', { inField: false })).toBe('kept');
@@ -113,7 +127,7 @@ describe('[CMD-28] one dispatcher over a stack of scopes (ADR 102)', () => {
   });
 
   it('holdScope keeps a scope on the stack exactly while it is active, and until its owner ends', async () => {
-    const scopes = createKeyScopes();
+    const scopes = createKeyScopes(fail);
     const ran: string[] = [];
     scopes.push(scope('screen', ['N'], ran));
     const open = ref(false);
@@ -177,13 +191,13 @@ describe('[CMD-28] a component’s keys come from a keymap declared in core (ADR
     // @ts-expect-error a keymap that isn't in SCOPED_KEYMAPS can't be bound (the sheet wouldn't show it)
     expect(bindKeys(unregistered, { a: none })).toBeTypeOf('function');
     // @ts-expect-error a scope held directly takes declared keys too (review F1 of acd645f)
-    expect(() => holdScope(createKeyScopes(), { layer: 'field', run: raw }, () => false)).not.toThrow();
+    expect(() => holdScope(createKeyScopes(fail), { layer: 'field', run: raw }, () => false)).not.toThrow();
     // @ts-expect-error `stop` has no handler
     expect(bindKeys(ENTRY_ROW_KEYS, { finish: none, another: none, indent: none, outdent: none })).toBeTypeOf('function');
   });
 
   it('[CMD-28] holdWhileShown holds a modal scope only while it is drawn, and closes one open but not drawn (ADR 108)', async () => {
-    const scopes = createKeyScopes();
+    const scopes = createKeyScopes(fail);
     const ran: string[] = [];
     scopes.push(scope('screen', ['N'], ran));
     const open = ref(false);

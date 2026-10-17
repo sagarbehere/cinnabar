@@ -5,13 +5,6 @@
     "ui/src/components/TagSettings.vue:css": 13,
     "ui/src/components/ViewSettings.vue:css": 13
   },
-  "eslint/@typescript-eslint/no-floating-promises": {
-    "apps/app/src/App.vue": 2,
-    "packages/storage/src/evolu/node.ts": 2,
-    "packages/ui/src/components/DatePicker.vue": 1,
-    "packages/ui/src/components/EntryField.vue": 4,
-    "packages/ui/src/components/QuickFilterBar.vue": 1
-  },
   "eslint/complexity": {
     "packages/core/src/properties.ts": 1,
     "packages/core/src/quick-entry.ts": 36,

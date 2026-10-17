@@ -84,6 +84,7 @@ function createNodeEvoluDeps(dir: string, o: { isolated?: boolean } = {}): Evolu
   };
   const createDbWorker: CreateDbWorker = (): DbWorker =>
     createWorker<DbWorkerInit>((self) => {
+      // eslint-disable-next-line @typescript-eslint/no-floating-promises -- Evolu's pattern for a Fiber whose outcome doesn't matter: its Run supervises it and reports a defect (Task.d.ts, "Do I have to await every Fiber?"; its own worker entries do the same)
       void createWorkerRun()(startDbWorker(self));
     });
   let sharedWorker: SharedWorker;
@@ -95,6 +96,7 @@ function createNodeEvoluDeps(dir: string, o: { isolated?: boolean } = {}): Evolu
   } else {
     sharedWorker = createSharedWorker<SharedWorkerInput, SharedWorkerOutput>((self) => {
       if (!o.isolated) sharedWorkerSelf = self;
+      // eslint-disable-next-line @typescript-eslint/no-floating-promises -- Evolu's pattern for a Fiber whose outcome doesn't matter: its Run supervises it and reports a defect (Task.d.ts, "Do I have to await every Fiber?"; its own worker entries do the same)
       void createWorkerRun()(async (run) => {
         await using _ = await run.ok(initSharedWorker(self));
         return await run(waitForAbort);

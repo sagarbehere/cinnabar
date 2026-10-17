@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-17: R-121, verify:fast refused a reasoned exception to a rule it doesn't run
+
+- **Issue:** R-121 left two `void run(...)` in storage's Node setup as reasoned `eslint-disable` exceptions (Evolu's documented pattern). verify:fast's pass leaves the type-aware `no-floating-promises` out (ADR 122), so ESLint reported each directive as unused, and the collector read that as a file it couldn't parse. No exception to that rule existed before, so the gap never showed.
+  - **Class:** a check that skips a rule in one tier but still judges the directives written for it (two tiers that disagree about which rules exist).
+  - **Guidance change:** `leftOutDirective` (`scripts/arch/collect.ts`) lets through, in the fast pass only, an unused directive that names a rule the pass leaves out; the full run checks it as any other. Tested in `arch.test.ts`. When a tier leaves something out, ask what else refers to it.
+- **Commit:** this unit's commit.
+
 ## 2026-10-17: R-106, a scripted rewrite of 44 specs replaced a choice made on purpose
 
 - **Issue:** moving the specs' landmark locators into `tests/e2e/support/landmarks.ts` by a script, three things went wrong, all caught before the commit: `sidebar-menu.spec.ts` found the title by its tag on purpose (an open menu hides the page from assistive tech, its comment said), and the role lookup failed there (the Chromium run); renaming locals that would have shadowed a helper changed the word inside a string ("Pin to sidebar" → "Pin to views") and a comment's command id; and a local `help` (Filter syntax's pane) captured a call meant for the Help screen.

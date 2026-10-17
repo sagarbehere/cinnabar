@@ -23,7 +23,7 @@ const props = defineProps<{
 const emit = defineEmits<{ input: [text: string]; save: []; close: []; down: [] }>();
 
 const field = ref<HTMLInputElement | null>(null);
-const focus = () => void nextTick(() => field.value?.focus());
+const focus = () => nextTick(() => field.value?.focus());
 onMounted(() => props.focusKey > 0 && focus());
 watch(() => props.focusKey, focus);
 

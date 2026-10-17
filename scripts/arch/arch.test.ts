@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { E2E_ONLY_RULE, FULL_RUN_ONLY, JSCPD_IGNORE, rulesLeftOut } from './collect';
+import { E2E_ONLY_RULE, FULL_RUN_ONLY, JSCPD_IGNORE, leftOutDirective, rulesLeftOut } from './collect';
 import { increases, keepRules, overBy, ratchet, summary, total, type Counts } from './baseline';
 import { exceptionsByRule, scanFile, signaturesFor, suppressions } from './scan';
 import { COMMAND_AREAS, SIGNATURES, type Signature } from './signatures';
@@ -203,6 +203,14 @@ describe('ownership signatures (ADR 046)', () => {
     ].join('\n');
     expect(scanFile('tests/e2e/support/queue.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
     expect(scanFile('apps/app/src/App.vue', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
+  });
+
+  it('verify:fast’s pass lets through only an unused directive for a rule it leaves out; the full run checks it (R-121)', () => {
+    const unused = (rule: string) => `Unused eslint-disable directive (no problems were reported from '${rule}').`;
+    expect(leftOutDirective(unused('@typescript-eslint/no-floating-promises'), true)).toBe(true);
+    expect(leftOutDirective(unused('@typescript-eslint/no-floating-promises'), false)).toBe(false);
+    expect(leftOutDirective(unused('no-empty'), true)).toBe(false);
+    expect(leftOutDirective('Parsing error: Unexpected token', true)).toBe(false);
   });
 
   it('dev-hook-by-cast names every hook DevHooks declares, so a new hook is covered (review F1 of cda347a)', () => {

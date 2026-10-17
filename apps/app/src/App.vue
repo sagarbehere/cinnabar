@@ -39,7 +39,7 @@ const focusList = async () => {
 // [CMD-28] ADR 102: the scopes that have the keyboard, innermost first by layer. Besides these, a
 // right-click menu holds its own while open. A dialog, picker or question handles its own keys, Esc
 // included: an Esc that closes a picker must not also close the pane behind it.
-const scopes = createKeyScopes();
+const scopes = createKeyScopes((error) => store.value?.showProblem(error, 'A key')); // [UI-73] R-121
 provide(KEY_SCOPES, scopes);
 holdScope(scopes, { layer: 'drag', modal: true, inFields: true, run: bindKeys(DRAG_KEYS, { cancel: () => () => stopDrag(false) }) }, () => !!store.value?.state.drag);
 holdScope(scopes, keepsKeys('question'), () => !!store.value?.state.ask); // [TREE-11]
@@ -105,7 +105,8 @@ const onFocusMoved = () => setTimeout(() => store.value?.focusMoved());
 watch(
   () => [store.value?.state.picker, store.value?.state.editingId, store.value?.state.viewId, store.value?.state.entry],
   ([picker, editing, , entry]) => {
-    if (!picker && !editing && !entry && !isTextField(document.activeElement)) void focusList();
+    if (!picker && !editing && !entry && !isTextField(document.activeElement)) return focusList();
+    return undefined;
   },
 );
 // [CMD-32] The Trash takes the keys once it opens, however it was opened.
@@ -154,10 +155,12 @@ function onDragMove(e: PointerEvent) {
   s.dragOver(e.clientX, e.clientY, hit ? { ...hit, indent: list.value!.indentPx() } : null);
 }
 
-const onDragUp = () => stopDrag(true);
-const onDragCancel = () => stopDrag(false);
+/** The pointer listeners' end of a drag: a failure is reported, since nothing awaits a DOM listener (R-121). */
+const dragProblem = (error: unknown) => store.value?.showProblem(error, 'Drop');
+const onDragUp = () => stopDrag(true).catch(dragProblem);
+const onDragCancel = () => stopDrag(false).catch(dragProblem);
 
-function stopDrag(drop: boolean) {
+async function stopDrag(drop: boolean): Promise<void> {
   window.removeEventListener('pointermove', onDragMove);
   window.removeEventListener('pointerup', onDragUp);
   window.removeEventListener('pointercancel', onDragCancel);
@@ -168,8 +171,9 @@ function stopDrag(drop: boolean) {
   setTimeout(() => window.removeEventListener('click', swallow, { capture: true }), 0);
   const s = store.value;
   if (!s) return;
-  if (drop) void s.endDrag().then(focusList);
-  else s.cancelDrag();
+  if (!drop) return s.cancelDrag();
+  await s.endDrag();
+  await focusList();
 }
 
 /** [CMD-44] The row editor's Enter, or a click elsewhere, with something changed. */

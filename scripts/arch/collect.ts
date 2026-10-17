@@ -24,6 +24,15 @@ import { TYPE_AWARE_ONLY } from '../../eslint.arch.config.js';
  */
 export const FULL_RUN_ONLY = TYPE_AWARE_ONLY.map((rule) => `eslint/${rule}`);
 
+/**
+ * A reasoned `eslint-disable` for a rule verify:fast's pass leaves out reads as unused there, since the rule didn't
+ * run (R-121's first exceptions to `no-floating-promises`); the full run checks the directive as any other.
+ */
+export function leftOutDirective(message: string, fast = process.env.ARCH_FAST === '1'): boolean {
+  const rule = /^Unused eslint-disable directive \(no problems were reported from '([^']+)'\)/.exec(message)?.[1];
+  return fast && rule !== undefined && TYPE_AWARE_ONLY.includes(rule);
+}
+
 export interface Collected {
   counts: Counts;
   exceptions: Hit[];
@@ -46,6 +55,7 @@ function eslint(repo: string, counts: Counts): void {
   );
   for (const f of report) {
     for (const m of f.messages) {
+      if (m.ruleId === null && leftOutDirective(m.message)) continue;
       if (m.ruleId === null) throw new Error(`arch:check: ESLint couldn't parse ${f.filePath}: ${m.message}`);
       add(counts, `eslint/${m.ruleId}`, rel(repo, f.filePath), overBy(m.message));
     }

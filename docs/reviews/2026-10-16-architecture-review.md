@@ -868,7 +868,7 @@ The 2026-10-01 report's 50 findings were checked against the code at 24b0de5: 32
 - **Tests:** `tx.test.ts`: an update of an id never written throws and writes nothing.
 
 #### R-121 Eleven floating promises left as baseline debt, and the git-failure test R-24 proposed (R-24's rest)
-- **Status:** open
+- **Status:** done (2026-10-17, Q67 (a); D11): the nine in ui and the app return or await their promise where something takes it: `EntryField.vue`'s three handlers are `async` and await `nextTick`, its text measure is a `flush: 'post'` watcher, `QuickFilterBar.vue`'s focus and App.vue's watcher return theirs to Vue, `DatePicker.vue`'s key handler and EntryField's completion key return theirs to the keymap's dispatcher, which now reports a rejected one (`createKeyScopes(report)`, the store's `showProblem`), and the drop's pointer listeners catch into the same. Storage's two Evolu fibers keep `void` as reasoned exceptions (Evolu's documented pattern). The git-failure case is in `scripts/lib/git.test.ts` (a failed call throws, `allowFail` gives null). Tests: `keymap.test.ts` (a rejected handler is reported), `git.test.ts`; the lint at zero but the two exceptions.
 - **Severity:** minor (one can drop a rejection).
 - **Before Phase 4:** no.
 - **Evidence:** `scripts/arch/baseline.json`, `no-floating-promises`: `App.vue` 3 (one is `void s.endDrag().then(focusList)`, whose rejection nothing handles), `EntryField.vue` 4 and `QuickFilterBar.vue` 1 (`void nextTick`), `DatePicker.vue` 1, `packages/storage/src/evolu/node.ts` 2. The owner's rule (2026-10-02): existing ones are removed as their code is touched. R-24's proposed test "a spec-check git failure is reported, not read as no change" doesn't exist (`scripts/lib/git.test.ts` tests renames).

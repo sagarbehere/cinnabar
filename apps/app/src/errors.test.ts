@@ -32,9 +32,12 @@ describe('where errors are shown (ADR 052)', () => {
 
   it('[UI-73] the store’s reporter: a command’s title from its id, or the phrase a job is named by', () => {
     const log = vi.fn();
-    const r = problemReporter({ titleOf: (id) => ({ 'view.save': 'Save view' })[id] ?? id, log });
+    const shown: string[] = [];
+    const r = problemReporter({ titleOf: (id) => ({ 'view.save': 'Save view' })[id] ?? id, log, show: (text) => shown.push(text) });
     expect(r.problemOf(new Error('x'), 'view.save')).toBe('Couldn’t finish “Save view”.');
     expect(r.problemOf(new Error('no such column'), 'Show the list')).toBe('Couldn’t finish “Show the list”.');
-    expect(log).toHaveBeenCalledTimes(2);
+    r.showProblem(new Error('lost focus'), 'A key'); // [UI-73] R-121: a key's or a drop's follow-up
+    expect(shown).toEqual(['Couldn’t finish “A key”.']);
+    expect(log).toHaveBeenCalledTimes(3);
   });
 });

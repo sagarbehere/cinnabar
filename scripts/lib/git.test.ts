@@ -54,3 +54,16 @@ describe('what changed between commits, in the index and in one commit (R-98)', 
     }
   });
 });
+
+describe('a git call that fails (R-24, R-121)', () => {
+  it('throws, so spec:check and the review gate never read a failure as "nothing changed"; allowFail says null', () => {
+    const notRepo = mkdtempSync(join(tmpdir(), 'git-none-'));
+    try {
+      expect(() => changesAgainstHead(notRepo)).toThrow(/^git .* failed/);
+      expect(() => changedPaths('HEAD~1', 'HEAD', notRepo)).toThrow(/^git diff .* failed/);
+      expect(git(['rev-parse', 'HEAD'], { cwd: notRepo, allowFail: true })).toBeNull();
+    } finally {
+      rmSync(notRepo, { recursive: true, force: true });
+    }
+  });
+});

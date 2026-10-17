@@ -109,7 +109,7 @@ export async function createAppStore(o: AppOptions) {
   const showRepairs = (r: MaintenanceReport) => { const text = repairToast(r); if (text) toasts.show(text); }; // [TREE-09] ADR 086: the repairing device says so
   showRepairs(await startAccount(core, { created: o.newAccount })); // ADR 083, ADR 057: seeds only a new account; repairs at start and after each change (`changes`), never in a refresh
   // [UI-73] What a failed command or list load says (ADR 052); never silent.
-  const { problemOf } = problemReporter({ titleOf, log: (e) => console.error(e) });
+  const { problemOf, showProblem } = problemReporter({ titleOf, log: (e) => console.error(e), show: (text) => toasts.show(text) });
   // ADR 053: everything that reads or changes list state runs in one serial queue, so a fast typist's
   // keys apply in order (e.g. switching view, then moving the selection in the new view). A job that
   // throws is toasted; one that never settles is a storage fault ([UI-73]) and the queue moves on.
@@ -214,7 +214,7 @@ export async function createAppStore(o: AppOptions) {
   // ---------------------------------------------------------------- view editor ([UI-20], [UI-21], [UI-67]; `state/editor.ts`)
 
   const { leaveEditor, openFromSidebar, editorLeave, openViewEditor, saveView, editorChange, chipOptions, editorSession } = createEditor({
-    state, core, schema, enqueue, runThen, closeScreen, showScreen, toList, openView, showProblem: (e, job) => toasts.show(problemOf(e, job)),
+    state, core, schema, enqueue, runThen, closeScreen, showScreen, toList, openView, showProblem,
   });
 
   // ---------------------------------------------------------------- quick filter ([UI-59], [UI-66], ADR 030; `state/quick-filter.ts`)
@@ -277,7 +277,7 @@ export async function createAppStore(o: AppOptions) {
     state: readonly(state), core, schema, view, listRows, rowData, sidebar, header, run, on, runKey, takesKey: (keys: string) => takesKeyOn(registry, state.screen, keys, () => context(now())), idle, loadRows, select, openRow,
     saveRowEdit, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, weekStart: weekStartNow, quick, countText, pane, entry, entryRow, quickEntry, onPick, runControl, focusMoved: syncLingerTimers, toastHold: toasts.hold,
     // R-19: `state` is read-only outside the store; UI state changes through these and commands. The editors' own objects (core's types) come apart from it.
-    cursorShown: (on: boolean) => void (state.showCursor = on), endRename: rowEditor.endRename, closePicker: () => void (state.picker = null), editorSession, editOwn: rowEditor.editOwn, justShifted, answerAsk, viewNotice, openFromSidebar, editorLeave, saveView, trashRows, trashCommands, trashActions,
+    showProblem, cursorShown: (on: boolean) => void (state.showCursor = on), endRename: rowEditor.endRename, closePicker: () => void (state.picker = null), editorSession, editOwn: rowEditor.editOwn, justShifted, answerAsk, viewNotice, openFromSidebar, editorLeave, saveView, trashRows, trashCommands, trashActions,
     ...queuedScreens({ enqueue, openViewEditor, closeScreen, openSettings: settings.open, openHelp }), themePreference: computed(() => o.theme.preference), // [UI-22] read from its host, never copied (R-11)
     // Settings: its actions, Settings → Views' rows and highlight, Tags' actions, Properties' list and selection (R-86).
     settings: {

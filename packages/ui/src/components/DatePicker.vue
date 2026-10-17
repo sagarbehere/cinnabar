@@ -49,7 +49,7 @@ function moveFrom(to: (from: DateValue) => DateValue) {
   return () => {
     const day = to(from);
     placeholder.value = day;
-    void nextTick(() => root.value?.$el.querySelector<HTMLElement>(`[data-value="${day.toString()}"]:not([data-outside-view])`)?.focus());
+    return nextTick(() => root.value?.$el.querySelector<HTMLElement>(`[data-value="${day.toString()}"]:not([data-outside-view])`)?.focus()); // a key's handler: its dispatcher reports a failure (R-121)
   };
 }
 // The calendar's own keys (ADR 102, `CALENDAR_KEYS`), on the focused day: in its picker's layer, inside it.
