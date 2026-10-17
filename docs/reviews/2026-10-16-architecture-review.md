@@ -822,7 +822,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★. With the seven f
 - **Tests:** an import with `order_key: "a"` is refused, naming the task ([EXP-09]); `orderKeyProblem` against the library's own validation; a two-replica test if a repair is chosen (§4 rule 10).
 
 #### R-117 The CSP fixes the relay's host at build time, while onboarding and Settings let the person type a relay URL
-- **Status:** open
+- **Status:** done, 2026-10-17, as far as it is before Phase 4 (the decision): ADR 130 (Q40 (a)) amends ADR 093; [SYNC-19] (the relay URL is the build's, its host named in `connect-src`, nothing wider; scheduled for Phase 4), [UI-23] (onboarding asks for no relay), [SYNC-15] and [SYNC-18] say so, and `phases.md`'s Settings shows the relay read-only. `tests/integration/tauri-config.test.ts` holds `connect-src` to exactly Tauri's IPC, so the relay's host is added on purpose. Left for Phase 4, held by [SYNC-19]: the build setting, the relay in the CSP and in `transports`, Settings' read-only row.
 - **Severity:** debt (a typed relay on another host fails silently in the built app; E2E can't see it, ADR 093 decision 3).
 - **Before Phase 4:** yes, the decision (it shapes onboarding).
 - **Evidence:** `APP_CSP`'s `connect-src 'self' ipc: http://ipc.localhost` (`scripts/lib/tauri-config.ts:13-25`); ADR 093's consequences: Phase 4 adds the relay's `wss://` host "when the relay URL is known"; `docs/architecture.md:115` "added here, by name". [UI-23] (`docs/spec/ui.md:92`) has onboarding ask for "the relay URL"; `docs/phases.md:58` has Settings show it; [SYNC-15] says "the configured relay URL(s)". No rule says the URL is fixed, or how the CSP follows it.

@@ -1,6 +1,6 @@
 # 093. R-55's rest: a deletion's time groups its branch, times may order rows, and the Mac app gets a strict CSP
 
-- Status: **accepted (by owner, 2026-10-12, in conversation)**: decisions 1 and 2 as reasoned closes, decision 3 now and without the relay; decision 3's policy and its development exemption as proposed (accepted the same day)
+- Status: **accepted (by owner, 2026-10-12, in conversation)**: decisions 1 and 2 as reasoned closes, decision 3 now and without the relay; decision 3's policy and its development exemption as proposed (accepted the same day); amended by [130](130-the-relay-belongs-to-the-build.md) (the relay's host comes from the build's own setting; onboarding asks for none)
 - Date: 2026-10-12
 - Amends: `docs/architecture.md` §4 rule 5 (two named cases); R-55 (closed); new [SYNC-18]
 

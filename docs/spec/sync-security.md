@@ -16,10 +16,11 @@ Sync uses Evolu (ADR 004). All Phase 0 spike gates passed (ADR 014), so the fall
 - **[SYNC-03]** The storage layer tells the app whenever data changes, whether the change is local or arrives by sync, and whatever time it was made (a change made earlier on another device, offline or with a clock behind, counts too). The app then refreshes what it shows once, never once per change in a batch (ADR 057). (phase 1)
 - **[SYNC-04]** With sync disabled by config, the app stores all data locally through the same adapter and makes no network connections. (phase 2)
 
-- **[SYNC-15]** The Evolu adapter always passes `transports` explicitly: the configured relay URL(s), or `[]` when sync is disabled. It never falls back to Evolu's default public relay. (phase 2)
+- **[SYNC-15]** The Evolu adapter always passes `transports` explicitly: the build's relay URL ([SYNC-19]), or `[]` when sync is disabled. It never falls back to Evolu's default public relay. (phase 2)
 - **[SYNC-16]** The main thread calls Evolu's `installPolyfills()` before any other Evolu code runs, in the app and in the agent. (phase 2)
 - **[SYNC-17]** In the Tauri desktop app, Evolu runs with its one-tab SharedWorker fallback (SharedWorker is removed before Evolu loads), because Evolu's SharedWorker does not start in WKWebView under `tauri://` (ADR 014). (phase 2)
-- **[SYNC-18]** The built desktop app runs under a strict Content-Security-Policy: it loads scripts, styles, fonts, images and workers only from itself, runs WebAssembly but no other generated code, and connects only to Tauri's own IPC (from Phase 4, also the relay). Nothing may frame it, and it submits no forms (ADR 093). (phase 3)
+- **[SYNC-18]** The built desktop app runs under a strict Content-Security-Policy: it loads scripts, styles, fonts, images and workers only from itself, runs WebAssembly but no other generated code, and connects only to Tauri's own IPC (from Phase 4, also the build's relay host, by name, [SYNC-19]). Nothing may frame it, and it submits no forms (ADR 093). (phase 3)
+- **[SYNC-19]** The relay URL is part of the build: one build setting names it, the app syncs through it, and the Content-Security-Policy's `connect-src` names its host and nothing wider. Onboarding doesn't ask for a relay ([UI-23]); Settings shows the one in use, read-only; another relay means another build (ADR 130). (phase 4)
 
 ## Merging
 
