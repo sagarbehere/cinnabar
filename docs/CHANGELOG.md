@@ -106,6 +106,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
+- An option coloured by another app or a newer version shows muted in Settings → Properties, where its dot showed no colour; an import whose options have a colour this version can't show is refused, naming it.
 - Dropping a task with open subtasks on the Logbook (or using Move to… on it, or any view whose rule completes tasks) now asks "Complete all … subtasks?" as completing does, instead of completing the task alone.
 - A view or a property stored in a form this version can't read no longer stops the app from loading. The view is marked as needing repair, naming what can't be read, and saving it repairs it. The property's options read as none, Settings → Properties says why, and editing its options repairs it.
 - A property value stored in a form this version can't read (from another version, or a bug) no longer stops every list from loading: it reads as not set, and a value inherited from the parent shows instead.

@@ -10,6 +10,13 @@ export interface SelectOption {
   label: string;
 }
 
+/** [DATA-12] The colours a select option may have, in the order Settings cycles through them (ADR 124 decision 4). */
+export const OPTION_COLORS = ['red', 'star', 'acc', 'ok', 'mute'] as const;
+export type OptionColor = (typeof OPTION_COLORS)[number];
+
+/** [DATA-12] An option's colour as drawn: none, or one this version doesn't know (another version's, another client's), reads as `mute`. */
+export const optionColor = (stored: unknown): OptionColor => OPTION_COLORS.find((c) => c === stored) ?? 'mute';
+
 /** The types a custom property can have (`docs/spec/properties.md`, "Types"): the one list, which writes and imports check against. */
 export const PROPERTY_TYPES = ['text', 'long_text', 'url', 'number', 'duration', 'date', 'boolean', 'select', 'multi_select'] as const satisfies readonly FieldType[];
 export type PropertyType = (typeof PROPERTY_TYPES)[number];

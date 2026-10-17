@@ -63,7 +63,7 @@ const CHECKS: Partial<Record<TableName, (row: Row, file: FileView) => string[]>>
   property_def: (row) => {
     const options = readJson(row, 'options');
     if ('problem' in options) return [`Property “${String(row.name)}”: ${options.problem}`];
-    const problem = propertyDefProblem({ key: String(row.key ?? ''), name: String(row.name ?? ''), type: row.type, options: (options.value ?? []) as { label: string }[] });
+    const problem = propertyDefProblem({ key: String(row.key ?? ''), name: String(row.name ?? ''), type: row.type, options: (options.value ?? []) as { label: string; color?: unknown }[] });
     return [...(problem ? [problem] : []), ...orderKeyProblems(row)].map((p) => `Property “${String(row.name)}”: ${p}`);
   },
   view: (row) => {

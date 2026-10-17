@@ -60,6 +60,17 @@ describe('updateProperty checks what it stores (R-94)', () => {
     expect(propertyDefProblem({ key: 'energy', name: ' ', type: 'select', options: [] })).toBe('A property needs a name.');
   });
 
+  it('[DATA-12] an option’s colour must be one this version draws; an edit that leaves the options alone isn’t refused for one stored', async () => {
+    const id = await idOf('energy');
+    await expect(runOp(t, updateProperty, { id, edit: { options: [{ label: 'High', color: 'purple' }] } })).rejects.toThrow('An option\'s colour must be one of red, star, acc, ok, mute; “High” has “purple”.');
+    expect(propertyDefProblem({ key: 'mood', name: 'Mood', type: 'select', options: [{ label: 'Calm', color: 'teal' }] })).toMatch(/colour must be one of/);
+    expect(propertyDefProblem({ key: 'mood', name: 'Mood', type: 'select', options: [{ label: 'Calm', color: 'ok' }, { label: 'Plain' }] })).toBeNull();
+    const [option] = (await t.schema()).properties.find((p) => p.id === id)!.options;
+    await writtenElsewhere(t, [{ table: 'property_def', id, values: { options: JSON.stringify([{ ...option, color: 'teal' }]) } }]); // another client's colour
+    await runOp(t, updateProperty, { id, edit: { name: 'Effort' } });
+    expect((await t.schema()).properties.find((p) => p.id === id)?.name).toBe('Effort');
+  });
+
   it('[PROP-22] [DATA-11] an edit checks only what it writes: a flagged key, or a stored blank name, doesn’t refuse a change to the rest', async () => {
     const id = await idOf('energy');
     await writtenElsewhere(t, [{ table: 'property_def', id, values: { key: 'deleted_at', name: '' } }]);

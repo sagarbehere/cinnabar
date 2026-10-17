@@ -59,6 +59,8 @@ export {
   isMultiValue,
   keyProblem,
   OPS_BY_TYPE,
+  OPTION_COLORS,
+  optionColor,
   ownColumn,
   PATCHED_FIELDS,
   type PatchedField,

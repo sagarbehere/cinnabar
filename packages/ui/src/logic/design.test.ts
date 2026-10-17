@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { computed } from 'vue';
+import { OPTION_COLORS } from '@cinnabar/filter';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { contrastRatio, readThemes } from '../testing';
 import { VIEW_TONES } from './icons';
@@ -44,6 +45,11 @@ describe('design tokens', () => {
   it('[VIEW-15] every view tone has its one class in app.css, and app.css has no other (ADR 132, R-66)', () => {
     const css = readFileSync(new URL('../styles/app.css', import.meta.url), 'utf8');
     expect([...css.matchAll(/^\.tone-([a-z-]+) \{/gm)].map((m) => m[1]).sort()).toEqual([...VIEW_TONES].sort());
+  });
+
+  it('[DATA-12] every option colour is drawn: Settings → Properties has a dot for each, and no other (R-66)', () => {
+    const css = readFileSync(new URL('../components/PropertySettings.vue', import.meta.url), 'utf8');
+    expect([...css.matchAll(/^\.dot\.([a-z]+) \{/gm)].map((m) => m[1]).sort()).toEqual([...OPTION_COLORS].sort());
   });
 
   it('[UI-01] a shared look is written only in app.css: no component rule repeats one (ADR 132, R-64)', () => {

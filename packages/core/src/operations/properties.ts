@@ -2,7 +2,7 @@
 // transaction, so a command stays one undo step. The seed and the test core create properties
 // through `createProperty` too.
 import { sortingOf } from '../sorting';
-import { builtinField, keyProblem, propertyTypeProblem, renameSqlKey } from '@cinnabar/filter';
+import { builtinField, keyProblem, OPTION_COLORS, propertyTypeProblem, renameSqlKey } from '@cinnabar/filter';
 import { CoreError, type CoreContext } from '../context';
 import { deleted, notDeleted, revived } from '../lifecycle';
 import { plural } from '../plural';
@@ -35,21 +35,27 @@ function propertyKeyProblem(key: string): string | null {
  * of exactly what it will store: creating and importing a definition (all of them, through
  * `propertyDefProblem`) and an edit (what it changes, R-94), which so never refuses a value it leaves alone.
  */
-function propertyPartsProblem(parts: { name?: string; type?: unknown; options?: readonly { label: string }[] }): string | null {
+function propertyPartsProblem(parts: { name?: string; type?: unknown; options?: readonly OptionPart[] }): string | null {
   if (parts.name !== undefined && !parts.name.trim()) return 'A property needs a name.';
   if (parts.type !== undefined) {
     const problem = propertyTypeProblem(parts.type);
     if (problem) return problem;
   }
-  return parts.options?.some((o) => !o.label.trim()) ? 'Every option needs a label.' : null;
+  if (parts.options?.some((o) => !o.label.trim())) return 'Every option needs a label.';
+  // [DATA-12] A colour this version can't draw is refused when written; one already stored reads as muted (`optionColor`).
+  const odd = parts.options?.find((o) => o.color !== undefined && !OPTION_COLORS.some((c) => c === o.color));
+  return odd ? `An option's colour must be one of ${OPTION_COLORS.join(', ')}; “${odd.label}” has “${String(odd.color)}”.` : null;
 }
+
+/** An option as a write or an import gives it: its colour unchecked until `propertyPartsProblem` asks. */
+type OptionPart = { label: string; color?: unknown };
 
 /**
  * What a property definition needs, or null ([DATA-11], [DATA-26]): a valid key, and what
  * `propertyPartsProblem` asks of the rest. Creating a property asks it, and an import of every property in
  * the file ([EXP-09], ADR 088); uniqueness of the key is the creation's ([DATA-39] repairs it after sync).
  */
-export function propertyDefProblem(def: { key: string; name: string; type: unknown; options: readonly { label: string }[] }): string | null {
+export function propertyDefProblem(def: { key: string; name: string; type: unknown; options: readonly OptionPart[] }): string | null {
   return propertyKeyProblem(def.key) ?? propertyPartsProblem(def);
 }
 

@@ -1,5 +1,6 @@
 // Settings → Properties: editing a select's options as a list ([PROP-02]). Each function returns the
 // new list, or null when nothing changes; the pane sends it as the property's options.
+import { OPTION_COLORS, optionColor } from '@cinnabar/filter';
 
 export interface OptionDraft {
   id?: string;
@@ -7,8 +8,6 @@ export interface OptionDraft {
   color?: string;
 }
 
-/** The colours an option cycles through, in order. */
-const COLORS = ['red', 'star', 'acc', 'ok', 'mute'];
 
 /** The option at `i` moved by `delta` places, or null at either end. */
 export function movedOption(opts: readonly OptionDraft[], i: number, delta: number): OptionDraft[] | null {
@@ -25,7 +24,7 @@ export const relabelledOption = (opts: readonly OptionDraft[], id: string, label
 
 /** The option at `i` with the next colour. */
 export const recoloredOption = (opts: readonly OptionDraft[], i: number): OptionDraft[] =>
-  opts.map((o, k) => (k === i ? { ...o, color: COLORS[(COLORS.indexOf(o.color ?? 'mute') + 1) % COLORS.length] as string } : o));
+  opts.map((o, k) => (k === i ? { ...o, color: OPTION_COLORS[(OPTION_COLORS.indexOf(optionColor(o.color)) + 1) % OPTION_COLORS.length] as string } : o));
 
 /** A new option at the end, "Option N". */
 export const withNewOption = (opts: readonly OptionDraft[]): OptionDraft[] => [...opts, { label: `Option ${opts.length + 1}` }];

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   BUILDER_FIELDS, BUILTIN_FIELDS, DATE_FIELDS, findField, FLAG_FIELDS, INHERITABLE_FIELDS, isDateField, isFlagField, KEYWORDS, keyProblem, PATCHED_FIELDS, QUICK_FIELDS, ROW_FIELDS, RULE_FIELDS,
-  PROPERTY_TYPES, SORT_FIELDS, STAMPED_FIELDS, TASKS_V_COLUMNS, typeLabel, type FieldType,
+  OPTION_COLORS, optionColor, PROPERTY_TYPES, SORT_FIELDS, STAMPED_FIELDS, TASKS_V_COLUMNS, typeLabel, type FieldType,
 } from './fields';
 
 // R-01: the lists of built-in fields by kind are derived from the one catalogue.
@@ -60,5 +60,12 @@ describe('the built-in field catalogue', () => {
     }
     for (const key of ['estimate', 'waiting_on', 'priority', 'energy', 'doing', 'dues', 'is_deleted', 'a_b']) expect(keyProblem(key), key).toBeNull();
     expect(keyProblem('due_time')).toBe('Keys starting with “due_” are kept for the app’s own date columns.');
+  });
+});
+
+describe('[DATA-12] an option’s colour (ADR 124 decision 4)', () => {
+  it('[DATA-12] a colour this version draws reads as itself; none, or one it doesn’t know, reads as muted', () => {
+    for (const c of OPTION_COLORS) expect(optionColor(c)).toBe(c);
+    for (const odd of [undefined, null, 'purple', 'RED', 3]) expect(optionColor(odd)).toBe('mute');
   });
 });
