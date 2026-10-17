@@ -1,3 +1,4 @@
+import { sortingOf } from './sorting';
 import { formatFilter, parseFilter } from '@cinnabar/filter';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { displayFilter } from './display';
@@ -7,7 +8,7 @@ import { loadSchema, queryTasks } from './query';
 import { inTx, updateTaskTx } from './tasks';
 import { addMockProperties, createTestCore, optionId, readTask, type TestCore, writtenElsewhere, runOp } from './testing';
 import { revert } from './undo-rows';
-import { applyViewToTasksTx, BUILTIN_VIEWS, createTaskInViewTx, dropRuleProblems, seedNewAccount, getView, isDropTarget, layoutProblem, loadViews, viewNeedsRepair, viewProblems, type View, type ViewInput, NEW_VIEW } from './views';
+import { applyViewToTasksTx, BUILTIN_VIEWS, createTaskInViewTx, dropRuleProblems, seedNewAccount, getView, isDropTarget, layoutProblem, loadViews, viewNeedsRepair, viewProblems, type View, type ViewInput, NEW_VIEW, viewInputOf } from './views';
 import { builtinViewId } from './ids';
 import { createSidebarGroup, createView, deleteView, pinTaskAsView, resetView, restoreBuiltinViews, updateView } from './operations/views';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
@@ -299,7 +300,7 @@ describe('views', () => {
     await expect(inTx(t.ctx, async (tx) => void (await createView(tx, t.ctx, s, { pinned: true, name: 'Board', filter: { all: [] }, layout: 'board', layout_opts: { column_prop: 'status' } })))).rejects.toThrow(/Only the list layout/);
     await seedNewAccount(t.ctx);
     const today = await getView(t.ctx, builtinViewId(t.ctx, 'today'));
-    await expect(inTx(t.ctx, (tx) => updateView(tx, t.ctx, s, { id: today.id, view: { ...today, group_by: groupingOf(today), layout: 'calendar', layout_opts: { date_field: 'do_date' } } }))).rejects.toThrow(/Only the list layout/);
+    await expect(inTx(t.ctx, (tx) => updateView(tx, t.ctx, s, { id: today.id, view: { ...viewInputOf(today), layout: 'calendar', layout_opts: { date_field: 'do_date' } } }))).rejects.toThrow(/Only the list layout/);
   });
 
   it('[VIEW-11] a view’s sort orders siblings (context) or all matches (flat); empty values last', async () => {
@@ -390,6 +391,16 @@ describe('[VIEW-18] what a view may be grouped by', () => {
     expect(viewNeedsRepair(s, stored)).toBe(true);
     expect(groupingOf(stored)).toBeNull();
     expect(groupFieldOf(stored)).toBeUndefined();
+  });
+
+  it('[VIEW-11] [PROP-12] a stored sort this version can’t read needs repair with its reason, and reads as manual; fields that aren’t a list don’t stop the check', async () => {
+    const upcoming = await builtin('upcoming');
+    for (const sort of [{ kind: 'smart' }, { kind: 'fields', fields: 'do_date' }]) {
+      await writtenElsewhere(t, 'view', upcoming.id, { sort: JSON.stringify(sort) });
+      const stored = await builtin('upcoming');
+      expect(viewProblems(await t.schema(), stored)).toEqual(['Views are sorted by hand or by fields.']);
+      expect(sortingOf(stored)).toEqual({ kind: 'manual' });
+    }
   });
 
   it('[VIEW-18] top-level task and the built-in dates are allowed', async () => {

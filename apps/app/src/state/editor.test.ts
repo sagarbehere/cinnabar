@@ -91,6 +91,35 @@ describe('the view editor (ADR 112)', () => {
     expect(store.editorSession.value?.state.tab).toBe('text');
   });
 
+  it('[VIEW-18] [PROP-12] saving a view whose grouping this version can’t read repairs it: the grouping it opened with, none, is stored', async () => {
+    const { store, core, faults } = await createTestStore();
+    await store.run('view.jump.1');
+    const id = store.view.value!.id;
+    await writtenElsewhere(core, 'view', id, { group_by: JSON.stringify({ by: 'field', field: 'energy' }) }); // a newer version's grouping
+    await store.idle();
+    await store.openViewEditor(id, { tab: 'text' });
+    store.state.editor!.session.setHierarchy('flat'); // any edit, so Save saves
+    await store.saveView();
+    await store.idle();
+    expect(store.state.views.find((v) => v.id === id)?.group_by).toBeNull();
+    expect(faults).toEqual([]);
+  });
+
+  it('[VIEW-11] saving a view whose sort this version can’t read repairs it: the sort it opened with, manual, is stored (R-72)', async () => {
+    const { store, core, faults } = await createTestStore();
+    await store.run('view.jump.1');
+    const id = store.view.value!.id;
+    await writtenElsewhere(core, 'view', id, { sort: JSON.stringify({ kind: 'smart' }) }); // a newer version's sort
+    await store.idle();
+    await store.openViewEditor(id, { tab: 'text' });
+    expect(store.state.editor!.session.state.draft.sort).toEqual({ kind: 'manual' });
+    store.state.editor!.session.setHierarchy('flat');
+    await store.saveView();
+    await store.idle();
+    expect(store.state.views.find((v) => v.id === id)?.sort).toEqual({ kind: 'manual' });
+    expect(faults).toEqual([]);
+  });
+
   it('[UI-21] [SYNC-06] Save of an existing view sends what this editor changed: a name changed on another device meanwhile stays (ADR 126)', async () => {
     const { store, core, faults } = await createTestStore();
     await store.run('view.jump.1');

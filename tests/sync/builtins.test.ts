@@ -2,9 +2,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { startAccount } from '../../packages/core/src/maintenance';
 import { deleteView, updateView } from '../../packages/core/src/operations/views';
 import { inTx } from '../../packages/core/src/tasks';
-import { getView, loadViews } from '../../packages/core/src/views';
+import { getView, loadViews, viewInputOf } from '../../packages/core/src/views';
 import { builtinViewId } from '../../packages/core/src/ids';
-import { groupingOf } from '../../packages/core/src/grouping';
 import { twoReplicas, type TwoReplicas } from './harness';
 
 // [VIEW-02] ADR 083 (R-45): built-in views are written only when an account is created, on real
@@ -23,7 +22,7 @@ describe('built-in views under sync', () => {
     const upcoming = builtinViewId(mac.ctx, 'upcoming');
     const schema = await mac.schema();
     const view = await getView(mac.ctx, today);
-    await inTx(mac.ctx, (tx) => updateView(tx, mac.ctx, schema, { id: today, view: { ...view, group_by: groupingOf(view), name: 'My day' } }));
+    await inTx(mac.ctx, (tx) => updateView(tx, mac.ctx, schema, { id: today, view: { ...viewInputOf(view), name: 'My day' } }));
     await inTx(mac.ctx, (tx) => deleteView(tx, mac.ctx, { id: upcoming }));
     await startAccount(phone.ctx, { created: false }); // the app's start on the phone: an account it didn't create
     sync.relay.release();

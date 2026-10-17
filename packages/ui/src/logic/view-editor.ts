@@ -2,7 +2,7 @@
 // text and the rule rows, made once per opening. The component binds to it and the store reads it,
 // so nothing keeps a copy: whether there are changes ([UI-67]) and the draft as it would be saved
 // are worked out here.
-import { groupingOf, NEW_VIEW, sameJson, ruleActions, ruleFields, type ChipsMode, type DropAction, type DropRule, type GroupBy, type View, type ViewInput, type ViewPatch, type ViewSort } from '@cinnabar/core';
+import { groupingOf, NEW_VIEW, sameJson, ruleActions, ruleFields, sortingOf, sortsSubtasks as sortSortsSubtasks, type ChipsMode, type SortField, type DropAction, type DropRule, type GroupBy, type StoredGroupBy, type StoredSort, type View, type ViewInput, type ViewPatch, type ViewSort } from '@cinnabar/core';
 import { formatFilter, parseFilter, type Filter, type Op, type SchemaContext } from '@cinnabar/filter';
 import { computed, reactive } from 'vue';
 import { fromBuilder, newCondition, toBuilder, type BuilderCondition, type BuilderGroup, type BuilderModel } from './builder';
@@ -27,6 +27,12 @@ export interface ViewDraft {
 }
 export type EditorTab = 'builder' | 'text';
 
+/**
+ * A view as stored, in a draft's shape: its sort and grouping as written, not as read. Save compares the draft
+ * with it (ADR 126), so one this version reads otherwise (needs repair) is sent, and saving repairs it ([VIEW-11], [VIEW-18]).
+ */
+export type StoredDraft = Omit<ViewDraft, 'sort' | 'group_by'> & { sort: StoredSort; group_by: StoredGroupBy };
+
 /** [UI-21] The editor's draft for a view, or a new view's (core's `NEW_VIEW`, R-68). */
 export function draftOf(v: View | undefined): ViewDraft {
   if (!v) {
@@ -34,7 +40,7 @@ export function draftOf(v: View | undefined): ViewDraft {
     return { name: '', filter: structuredClone(n.filter), sort: structuredClone(n.sort), group_by: n.group_by, hierarchy_mode: n.hierarchy_mode, drop_rules: [...n.drop_rules], pinned: n.pinned, chips: n.chips, chip_props: [...n.chip_props] };
   }
   return {
-    name: v.name, filter: v.filter, sort: v.sort, group_by: groupingOf(v), hierarchy_mode: v.hierarchy_mode, chips: v.chips, chip_props: [...v.chip_props],
+    name: v.name, filter: v.filter, sort: sortingOf(v), group_by: groupingOf(v), hierarchy_mode: v.hierarchy_mode, chips: v.chips, chip_props: [...v.chip_props],
     drop_rules: v.drop_rules as DropRule[], pinned: v.pinned,
   };
 }
@@ -45,12 +51,15 @@ export const toViewInput = (draft: ViewDraft, base: View | undefined): ViewInput
   drop_rules: draft.drop_rules, layout: NEW_VIEW.layout, layout_opts: base?.layout_opts ?? NEW_VIEW.layout_opts, pinned: draft.pinned,
 });
 
+/** The stored view as Save compares with it: `draftOf` with the sort and grouping as stored (`StoredDraft`). */
+export const storedDraftOf = (v: View): StoredDraft => ({ ...draftOf(v), sort: v.sort, group_by: v.group_by });
+
 /**
  * [UI-21] [UI-67] What Save of an existing view sends: the fields the draft changed since the editor
  * opened, and only those (ADR 126), so another device's change to another field survives the save; on
  * the same field, the later save wins. Compared by value.
  */
-export function changedFields(opened: ViewDraft, draft: ViewDraft): ViewPatch {
+export function changedFields(opened: ViewDraft | StoredDraft, draft: ViewDraft): ViewPatch {
   const out: Record<string, unknown> = {};
   for (const key of Object.keys(draft) as (keyof ViewDraft)[]) if (!sameJson(draft[key], opened[key])) out[key] = draft[key];
   return out as ViewPatch;
@@ -81,7 +90,6 @@ export interface RuleCheck {
   alreadyMatches: boolean;
   problems: readonly string[];
 }
-type SortField = { field: string; dir: 'asc' | 'desc' };
 
 /** Drafts are plain JSON; copying through JSON also unwraps reactive proxies. */
 const copy = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
@@ -147,7 +155,7 @@ function filterEdits(s: EditorState, ctx: Ctx) {
 function displayEdits(s: EditorState) {
   const sortFields = (): SortField[] => (s.draft.sort.kind === 'fields' ? s.draft.sort.fields : []);
   /** [VIEW-11] "Sort subtasks too" (on unless turned off), kept across edits to the sort fields. */
-  const sortsSubtasks = () => s.draft.sort.kind !== 'fields' || s.draft.sort.subtasks !== false;
+  const sortsSubtasks = () => sortSortsSubtasks(s.draft.sort);
   const setSorts = (fields: SortField[]) => void (s.draft.sort = { kind: 'fields', fields, ...(sortsSubtasks() ? {} : { subtasks: false as const }) });
   return {
     sortFields: computed(sortFields),
@@ -220,7 +228,7 @@ function ruleEdits(s: EditorState, ctx: Ctx) {
  * One opening of the editor on `initial`; `ctx` is read at each use, so a refreshed schema applies. `stored`:
  * the stored view's draft, when the editor opens on a view with a draft of its own; Save compares with it (ADR 126).
  */
-export function createViewEditor(initial: ViewDraft, ctx: Ctx, tab: EditorTab = 'builder', stored: ViewDraft = initial) {
+export function createViewEditor(initial: ViewDraft, ctx: Ctx, tab: EditorTab = 'builder', stored: ViewDraft | StoredDraft = initial) {
   const s = openState(initial, ctx, tab);
   const openedRules = copy(initial.drop_rules);
   const parsedRules = computed(() => s.rules.map((r) => ruleFromRow(ctx(), r)));

@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-17: R-72, saving stopped repairing a view (ADR 126's snapshot)
+
+- **Issue:** building R-72 (a sort this version can't read reads as manual and needs repair, "saving it repairs it" as [VIEW-18] says of a grouping), a store test showed that saving no longer repaired an unreadable grouping either: since R-110 the editor's Save sends what differs from its opened snapshot, and the snapshot was `draftOf(view)`, built through the tolerant readers, so the bad value read as the default on both sides and was never sent. On the same path, a key rename rebuilt a fields sort and dropped `subtasks: false`.
+  - **Class:** a "what changed" baseline taken from normalising readers instead of from what is stored (the snapshot must be the row as stored, or a repair is invisible to it); and an object rebuilt field by field where a spread keeps what the writer didn't name.
+  - **Guidance change:** `storedDraftOf` (ui logic) is the snapshot; ADR 126's "Built later" and the owner map say so. When an editor compares with what it opened with, open with the stored value, never the read one. A stored sort is `unknown` to the type checker, which is its guard. R-110's tests had no needs-repair case: when a change touches a field that has a tolerant reader, test the repair path too.
+- **Commit:** this unit's commit.
+
 ## 2026-10-17: the full run of `12632db` failed on three floating promises
 
 - **Issue:** R-80 made `onViewContext` return `openFromSidebar`'s promise; three tests (`menus.test.ts`, `selection.test.ts`, the test store's `openNorth` in `testing.ts`) called it without `await`. verify:fast leaves the type-aware rule to the full run (ADR 122), so the batch's full run found it, two units later, as that ADR expected (`cbfe978`).

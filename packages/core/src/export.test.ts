@@ -5,13 +5,12 @@ import { createDefaultRegistry } from './commands/defaults';
 import { UndoStack } from './commands/undo';
 import type { CoreContext } from './context';
 import { exportData, importToastText, type ImportResult } from './export';
-import { groupingOf } from './grouping';
 import { getTask, loadSchema, queryTasks } from './query';
 import { setWeekStart } from './operations/settings';
 import { addTagTx, inTx } from './tasks';
 import { revert } from './undo-rows';
 import { addMockProperties, createTestCore, liveTasks, optionId, storedRows, testClock, writtenElsewhere } from './testing';
-import { seedNewAccount, getView } from './views';
+import { seedNewAccount, getView, viewInputOf } from './views';
 import { builtinViewId, taskPropId } from './ids';
 import { maintenance } from './maintenance';
 import { updateView } from './operations/views';
@@ -97,7 +96,7 @@ describe('export and import', () => {
     const inbox = builtinViewId(source.ctx, 'inbox');
     const s = await source.schema();
     const view = (await getView(source.ctx, inbox))!;
-    await inTx(source.ctx, (tx) => updateView(tx, source.ctx, s, { id: inbox, view: { ...view, group_by: groupingOf(view), name: 'Capture' } }));
+    await inTx(source.ctx, (tx) => updateView(tx, source.ctx, s, { id: inbox, view: { ...viewInputOf(view), name: 'Capture' } }));
     await source.task({ title: 'Old task' });
     const file = await exportData(source.ctx);
 

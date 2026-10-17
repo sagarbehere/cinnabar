@@ -4,9 +4,8 @@ import { startAccount } from '../../packages/core/src/maintenance';
 import { deleteView, updateView } from '../../packages/core/src/operations/views';
 import { inTx } from '../../packages/core/src/tasks';
 import { storedRows, runOp } from '../../packages/core/src/testing';
-import { getView } from '../../packages/core/src/views';
+import { getView, viewInputOf } from '../../packages/core/src/views';
 import { builtinViewId } from '../../packages/core/src/ids';
-import { groupingOf } from '../../packages/core/src/grouping';
 import { twoReplicas, type TwoReplicas } from './harness';
 
 // [DATA-09] ADR 084 (Q27 B): a save writes only the columns it changes, on real Evolu replicas (ADR 049);
@@ -24,12 +23,12 @@ describe('view saves under sync', () => {
     const id = builtinViewId(mac.ctx, 'anytime');
     await sync.concurrently(async () => {
       const onMac = await getView(mac.ctx, id);
-      await runOp(mac, updateView, { id, view: { ...onMac, group_by: groupingOf(onMac), name: 'Whenever' } });
+      await runOp(mac, updateView, { id, view: { ...viewInputOf(onMac), name: 'Whenever' } });
       const onPhone = await getView(phone.ctx, id);
       const schema = await phone.schema();
       const parsed = parseFilter('open & no do & !someday & #home', schema.filter);
       if (!parsed.ok) throw new Error(parsed.error.message);
-      await inTx(phone.ctx, (tx) => updateView(tx, phone.ctx, schema, { id, view: { ...onPhone, group_by: groupingOf(onPhone), filter: parsed.filter } }));
+      await inTx(phone.ctx, (tx) => updateView(tx, phone.ctx, schema, { id, view: { ...viewInputOf(onPhone), filter: parsed.filter } }));
     });
     for (const t of [mac, phone]) {
       const v = await getView(t.ctx, id);
@@ -47,7 +46,7 @@ describe('view saves under sync', () => {
     await sync.concurrently(async () => {
       await inTx(mac.ctx, (tx) => deleteView(tx, mac.ctx, { id }));
       const onPhone = await getView(phone.ctx, id);
-      await runOp(phone, updateView, { id, view: { ...onPhone, group_by: groupingOf(onPhone), name: 'Whenever' } });
+      await runOp(phone, updateView, { id, view: { ...viewInputOf(onPhone), name: 'Whenever' } });
     });
     const [row] = await storedRows(mac, 'view', { id });
     expect(await storedRows(phone, 'view', { id })).toEqual([row]);

@@ -1,6 +1,6 @@
 # 124. Readers tolerate what they can't use: settings, sorts, order keys, option colours
 
-- Status: **accepted (by owner, 2026-10-16, in conversation)**: the owner's answers to Q42, Q44, Q45 and Q47 in `docs/reviews/2026-10-16-decisions.md`, each the recommendation. Built: decision 1 (R-111, 2026-10-16), decision 2 (R-116, 2026-10-17). Decisions 3–4 are built with R-72 and R-66, where the review's order of work places them.
+- Status: **accepted (by owner, 2026-10-16, in conversation)**: the owner's answers to Q42, Q44, Q45 and Q47 in `docs/reviews/2026-10-16-decisions.md`, each the recommendation. Built: decision 1 (R-111, 2026-10-16), decision 2 (R-116, 2026-10-17), decision 3 (R-72, 2026-10-17). Decision 4 is built with R-66, where the review's order of work places them.
 - Date: 2026-10-16
 - Amends: ADR 074's pattern (a tolerant reader for what another version stores) extended to settings, sorts, order keys and option colours; [DATA-27], [DATA-31] (decision 1); [TREE-05], [EXP-09] (decision 2); [VIEW-11] (decision 3); [PROP-02] (decision 4)
 

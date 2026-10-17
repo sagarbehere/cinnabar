@@ -1,6 +1,6 @@
 // Loading what the list shows (ADR 112): the one refresh (ADR 057), the open view's outline and the
 // rows drawn from it, the selection following rows that left ([UI-48]), and the rows the list draws.
-import { builtinViewId, displayOutline, groupFieldOf, groupingOf, loadSchema, loadSidebarGroups, loadViews, ownValues, queryTasks, viewChips, viewCounts, viewNeedsRepair, type Clock, type CoreContext, type Outline, type Schema, type View } from '@cinnabar/core';
+import { builtinViewId, displayOutline, groupFieldOf, groupingOf, loadSchema, loadSidebarGroups, loadViews, ownValues, queryTasks, viewChips, viewCounts, viewNeedsRepair, type Clock, type CoreContext, type Outline, type Schema, type View, sortingOf } from '@cinnabar/core';
 import type { Filter } from '@cinnabar/filter';
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { buildRows, CLICK_GUARD_MS, followRows, rowChips, timerNow, type ListRow, type RowData } from '@cinnabar/ui/logic';
@@ -69,7 +69,7 @@ function outlineLoader(d: LoadingDeps) {
     const outline: Outline = viewNeedsRepair(s, v) ? { items: [], count: 0 } : await displayOutline(d.core, s, shownFilter(v), v.hierarchy_mode, { // grouping never changes it ([FILT-15])
       lingering: new Set(state.lingering.keys()),
       lingeringGroups: new Map([...state.lingering].flatMap(([id, l]) => (l.group !== undefined ? [[id, l.group] as const] : []))),
-      sort: v.sort, // [VIEW-11]
+      sort: sortingOf(v), // [VIEW-11] R-72
       ...(groupField ? { groupField } : {}),
     });
     const before = navigable.value;

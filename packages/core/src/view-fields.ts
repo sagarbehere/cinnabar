@@ -2,11 +2,12 @@
 // question about a view's fields (which views use a property, what needs repair, a rename).
 import { filterLeaves, isCondition, isSql, mapFilterLeaves, sqlNamesKey, type Filter } from '@cinnabar/filter';
 import type { StoredGroupBy } from './grouping';
+import { sortingOf, type StoredSort } from './sorting';
 
 /** What these walks read of a view (`View` in views.ts has it all; named here so views.ts can use them). */
 interface ViewRefs {
   filter: Filter;
-  sort: { kind: 'manual' } | { kind: 'fields'; fields: readonly { field: string }[] };
+  sort: StoredSort;
   group_by: StoredGroupBy;
   /** [PROP-14] On the default chips, `chip_props` is only kept for switching back: it refers to nothing. */
   chips: 'default' | 'chosen';
@@ -25,8 +26,9 @@ const filterFields = (f: Filter): string[] => filterLeaves(f).flatMap((l) => (is
 
 /** The fields a view's settings name: sort, grouping, chosen chips, drop rules. */
 export function settingsFields(v: Omit<ViewRefs, 'filter'>): string[] {
+  const sort = sortingOf(v); // R-72: a sort that can't be read names no field (it is reported by `sortProblems`)
   return [
-    ...(v.sort.kind === 'fields' ? v.sort.fields.map((s) => s.field) : []),
+    ...(sort.kind === 'fields' ? sort.fields.map((s) => s.field) : []),
     ...(v.group_by?.by === 'field' ? [v.group_by.field] : []),
     ...(v.chips === 'chosen' ? v.chip_props : []),
     ...v.drop_rules.map((r) => r.field),

@@ -411,6 +411,8 @@ describe('task commands', () => {
     expect(registry.available({ ...manual, selection: [a, b] }).map((c) => c.id)).not.toContain('task.moveUp');
     await registry.run('task.moveUp', manual, undefined);
     expect((await liveTasks(t)).map((r) => r.id)).toEqual([b, a]);
+    // R-72: a sort this version can't read is manual for the keys as for drops and the entry row.
+    expect(registry.available({ ...sorted, view: { ...sorted.view, sort: { kind: 'smart' } } }).map((c) => c.id)).toContain('task.moveUp');
   });
 
   it('[CMD-10] new task in a view applies the view’s add rules', async () => {

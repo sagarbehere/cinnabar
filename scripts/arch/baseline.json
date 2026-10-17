@@ -17,7 +17,6 @@
     "packages/ui/src/components/QuickFilterBar.vue": 1
   },
   "eslint/complexity": {
-    "packages/core/src/display.ts": 1,
     "packages/core/src/properties.ts": 1,
     "packages/core/src/quick-entry.ts": 36,
     "packages/core/src/tasks.ts": 1,

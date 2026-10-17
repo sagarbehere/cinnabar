@@ -19,6 +19,12 @@ describe('where the entry row goes', () => {
     expect(entryPlacement(byFields('due_date', 'desc'), null, 'first')).toBe('last');
   });
 
+  it('[VIEW-11] a sort this version can’t read places the entry row as a manual one does (R-72)', () => {
+    const unknown = { sort: { kind: 'smart' }, hierarchy_mode: 'context' as const };
+    expect(levelSorted(unknown, null)).toBe(false);
+    expect(entryPlacement(unknown, null, { after: 't1' })).toEqual({ after: 't1' });
+  });
+
   it('[VIEW-11] subtasks are sorted unless "Sort subtasks too" is off, and always in a flat view', () => {
     expect(levelSorted(byFields('due_date', 'asc'), 'parent')).toBe(true);
     expect(levelSorted(byFields('due_date', 'asc', false), null)).toBe(true);

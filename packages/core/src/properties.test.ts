@@ -199,7 +199,7 @@ describe('rename migration', () => {
       viewId = await createView(tx, t.ctx, s, { pinned: true, 
         name: 'Quick wins',
         filter: await parse(t, 'open & estimate < 1h & priority >= P2'),
-        sort: { kind: 'fields', fields: [{ field: 'estimate', dir: 'asc' }] },
+        sort: { kind: 'fields', fields: [{ field: 'estimate', dir: 'asc' }], subtasks: false },
         group_by: null,
         chip_props: ['estimate', 'priority'],
         drop_rules: [{ field: 'estimate', action: 'set_if_empty', value: 15 }],
@@ -209,7 +209,7 @@ describe('rename migration', () => {
     const v = await getView(t.ctx, viewId);
     expect(JSON.stringify(v)).not.toContain('"estimate"');
     expect(v).toMatchObject({
-      sort: { kind: 'fields', fields: [{ field: 'effort', dir: 'asc' }] },
+      sort: { kind: 'fields', fields: [{ field: 'effort', dir: 'asc' }], subtasks: false }, // "Sort subtasks too" stays off (R-72)
       chip_props: ['effort', 'priority'],
       drop_rules: [{ field: 'effort', action: 'set_if_empty', value: 15 }],
     });

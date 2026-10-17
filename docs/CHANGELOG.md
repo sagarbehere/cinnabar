@@ -104,6 +104,8 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
+- Saving a view whose grouping or sort was set by a newer version (and so needs repair) repairs it again, as it did before edits started sending only what changed. A sort this version can't read now reads as "by hand" everywhere and marks the view as needing repair, as an unknown grouping does.
+- Renaming a property's key no longer turns "Sort subtasks too" back on in the views sorted by it.
 - In Settings → Properties, a name or key you were typing when another property got selected (by a change from another device) is now saved to the property you typed it for, instead of being lost.
 - Right-clicking a view in the sidebar opens it as a click does: it closes Settings, Help or the Trash, and asks first when the view editor has unsaved changes. While it asks, no menu appears, and none pops up later where you clicked (in the Trash either, after a right-click below its rows).
 - Opening Settings, Help or the view editor, closing a screen, typing in the quick filter, "Save as view" and the type-change preview now wait their turn behind keys pressed before them, so a key acts on the screen it was pressed on. Two quick clicks on "New property" make two properties with different keys.

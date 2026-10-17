@@ -28,3 +28,7 @@ The point of it: concurrent edits of different fields of one view or task both s
 
 - The view editor, the row editor and the detail pane follow one rule.
 - `task.setTags { set }` remains the one whole-list task write; no product path uses it.
+
+## Built later
+
+- 2026-10-17 (R-72): the view editor's opened snapshot was `draftOf(view)`, which reads the grouping and sort through their tolerant readers, so a grouping or sort that needs repair opened as the default in both the snapshot and the draft and Save never sent it: saving no longer repaired it, against [VIEW-18]. The snapshot is `storedDraftOf(view)` (the sort and grouping as stored), so what differs from the stored row is sent, a repair included. Decision 1 holds: Save sends what differs from what the editor opened with, which is the stored view.

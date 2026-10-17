@@ -1,6 +1,7 @@
 // The default commands and keymap (docs/spec/commands.md → Default keymap, [CMD-07]).
 import { builtinName, type FlagField } from '@cinnabar/filter';
 import { plural } from '../plural';
+import { isManualSort } from '../sorting';
 import { getView, isDropTarget, loadViews, type View } from '../views';
 import { createSidebarGroup, pinTaskAsView } from '../operations/views';
 import { exportData } from '../export';
@@ -33,7 +34,7 @@ const update = (ctx: RunContext, label: string, patch: TaskUpdate) => undoable(c
 });
 
 /** [CMD-09] Sibling reordering only in manually sorted views. */
-const manualSort = (ctx: CommandContext) => hasSelection(ctx) && ctx.view?.sort.kind === 'manual';
+const manualSort = (ctx: CommandContext) => hasSelection(ctx) && ctx.view !== undefined && isManualSort(ctx.view);
 /** [CMD-07] `P` is offered only while a property is there for it, sets that one, and is named after it (ADR 108). */
 const hasPProperty = (loaded: LoadedProperties) => propertyForP(loaded) !== undefined;
 const keyForP = (ctx: CommandContext) => propertyForP(ctx.loaded)?.key;
@@ -359,7 +360,7 @@ export function createDefaultRegistry(): CommandRegistry {
     title: 'Move by dragging',
     palette: false,
     run: (ctx, { taskIds, targetId, placement }) =>
-      undoable(ctx, 'Move', (tx) => dropTasks(tx, ctx.core, { ids: taskIds, target: targetId, placement, manualSort: ctx.view?.sort.kind !== 'fields' })), // [TREE-06]
+      undoable(ctx, 'Move', (tx) => dropTasks(tx, ctx.core, { ids: taskIds, target: targetId, placement, manualSort: !ctx.view || isManualSort(ctx.view) })), // [TREE-06]
   });
 
   addTagCommands(add); // in this place, so the palette's order stays

@@ -1,4 +1,5 @@
 // How a view's matches are laid out ([FILT-14], [FILT-15]).
+import { sortsSubtasks, type ViewSort } from './sorting';
 import type { DateField, Filter, TaskRow } from '@cinnabar/filter';
 import type { CoreContext } from './context';
 import { compareOrder } from './ordering';
@@ -26,8 +27,8 @@ export interface LayoutOptions {
   lingeringGroups?: ReadonlyMap<string, string | null>;
   /** Include each task's value of this field (for grouping by it). */
   groupField?: DateField;
-  /** [VIEW-11] The view's sort; `manual` (default) keeps sibling order. */
-  sort?: { kind: 'manual' } | { kind: 'fields'; fields: readonly { field: string; dir: 'asc' | 'desc' }[]; subtasks?: boolean };
+  /** [VIEW-11] The view's sort, as read (`sortingOf`); `manual` (default) keeps sibling order. */
+  sort?: ViewSort;
 }
 
 type Sortable = OutlineRow & { sort_values?: unknown[] };
@@ -98,9 +99,9 @@ function layoutOutline(
   const fieldOrder = byFields(options.sort);
   const order = (a: Sortable, b: Sortable) => fieldOrder(a, b) || compareOrder(a, b);
   // [VIEW-11] With "Sort subtasks too" off, only the top level is sorted by the fields.
-  const sortsSubtasks = options.sort?.kind !== 'fields' || options.sort.subtasks !== false;
+  const subtasksSorted = !options.sort || sortsSubtasks(options.sort);
   const visit = (parent: string | null, depth: number) => {
-    for (const row of (childrenOf.get(parent) ?? []).sort(depth === 0 || sortsSubtasks ? order : compareOrder)) {
+    for (const row of (childrenOf.get(parent) ?? []).sort(depth === 0 || subtasksSorted ? order : compareOrder)) {
       const isMatch = matched.has(row.id);
       items.push({ id: row.id, depth, matched: isMatch, dimmed: !isMatch && !lingering.has(row.id) });
       visit(row.id, depth + 1);

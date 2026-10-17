@@ -1,4 +1,5 @@
 // Where a new task's entry row goes on a level ([CMD-29], [VIEW-11]).
+import { sortingOf, sortsSubtasks } from './sorting';
 import type { View } from './views';
 
 /** A place on a level: its top, its end, or after a task. */
@@ -7,8 +8,9 @@ type Sorted = Pick<View, 'sort' | 'hierarchy_mode'>;
 
 /** [VIEW-11] Whether the view's sort orders this level (the top level, or subtasks too). */
 export function levelSorted(view: Sorted, parent: string | null): boolean {
-  if (view.sort.kind !== 'fields') return false;
-  return parent === null || view.hierarchy_mode === 'flat' || view.sort.subtasks !== false;
+  const sort = sortingOf(view);
+  if (sort.kind !== 'fields') return false;
+  return parent === null || view.hierarchy_mode === 'flat' || sortsSubtasks(sort);
 }
 
 /**
@@ -16,7 +18,8 @@ export function levelSorted(view: Sorted, parent: string | null): boolean {
  * sorts that level (the top for "created/updated, newest first", else the end), otherwise `manual`.
  */
 export function entryPlacement(view: Sorted, parent: string | null, manual: EntryPlace): EntryPlace {
-  if (view.sort.kind !== 'fields' || !levelSorted(view, parent)) return manual;
-  const first = view.sort.fields[0];
+  const sort = sortingOf(view);
+  if (sort.kind !== 'fields' || !levelSorted(view, parent)) return manual;
+  const first = sort.fields[0];
   return first && ['created_at', 'updated_at'].includes(first.field) && first.dir === 'desc' ? 'first' : 'last';
 }

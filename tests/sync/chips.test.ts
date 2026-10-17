@@ -1,3 +1,4 @@
+import { sortingOf } from '../../packages/core/src/sorting';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createProperty } from '../../packages/core/src/operations/properties';
 import { createView, updateView } from '../../packages/core/src/operations/views';
@@ -13,7 +14,7 @@ let sync: TwoReplicas;
 afterEach(() => sync?.close());
 
 const input = (v: View, change: Partial<ViewInput>): ViewInput => ({
-  name: v.name, filter: v.filter, sort: v.sort, group_by: null, hierarchy_mode: v.hierarchy_mode, chips: v.chips, chip_props: v.chip_props, drop_rules: v.drop_rules, ...change,
+  name: v.name, filter: v.filter, sort: sortingOf(v), group_by: null, hierarchy_mode: v.hierarchy_mode, chips: v.chips, chip_props: v.chip_props, drop_rules: v.drop_rules, ...change,
 });
 
 describe('a view’s chips on two devices', () => {

@@ -14,14 +14,13 @@ import {
 } from './tasks';
 import { groupingOf, groupingProblems, type GroupBy, type StoredGroupBy } from './grouping';
 import { appendKey, lastReadableKey, seedKeys } from './ordering';
+import { sortingOf, sortProblems, type StoredSort, type ViewSort } from './sorting';
 import type { Tx } from './tx';
 import { chipsModeOf, type ChipsMode } from './view-chips';
 import { settingsFields, viewFields } from './view-fields';
 import { branchesOf, branchStatusText, viewBranch } from './view-branch';
 import { knownOptions } from './values';
 
-/** [VIEW-11] `subtasks: false` ("Sort subtasks too" off): the fields order only top-level tasks. */
-export type ViewSort = { kind: 'manual' } | { kind: 'fields'; fields: { field: string; dir: 'asc' | 'desc' }[]; subtasks?: boolean };
 type Layout = 'list' | 'board' | 'calendar';
 
 export interface View {
@@ -32,7 +31,8 @@ export interface View {
   filter: Filter;
   layout: Layout;
   layout_opts: Record<string, unknown>;
-  sort: ViewSort;
+  /** [VIEW-11] As stored: read it through `sortingOf` (R-72). */
+  sort: StoredSort;
   group_by: StoredGroupBy;
   hierarchy_mode: 'context' | 'flat';
   /** [PROP-14] The default chips or the ones chosen for this view (`chip_props`); read by `viewChips`. */
@@ -111,7 +111,7 @@ export type ViewPatch = Partial<ViewInput>;
 
 /** A stored view as the input that would store it again: what an edit's patch is laid over (ADR 126). */
 export const viewInputOf = (v: View): ViewInput => ({
-  name: v.name, filter: v.filter, icon: v.icon, sort: v.sort, group_by: groupingOf(v), hierarchy_mode: v.hierarchy_mode, chips: v.chips, chip_props: [...v.chip_props],
+  name: v.name, filter: v.filter, icon: v.icon, sort: sortingOf(v), group_by: groupingOf(v), hierarchy_mode: v.hierarchy_mode, chips: v.chips, chip_props: [...v.chip_props],
   drop_rules: v.drop_rules as DropRule[], layout: v.layout, layout_opts: v.layout_opts, sidebar_group_id: v.sidebar_group_id, pinned: v.pinned,
 });
 
@@ -159,7 +159,7 @@ function decodeView(r: Row): View {
     filter: decodeJson<Filter>(r.filter, MATCH_ALL),
     layout: (r.layout as Layout | null) ?? NEW_VIEW.layout, // a column a write always sets: missing only in a row older than it
     layout_opts: decodeJson<Record<string, unknown>>(r.layout_opts, NEW_VIEW.layout_opts),
-    sort: decodeJson<ViewSort>(r.sort, NEW_VIEW.sort),
+    sort: decodeJson<StoredSort>(r.sort, NEW_VIEW.sort),
     group_by: decodeJson<StoredGroupBy>(r.group_by, NEW_VIEW.group_by),
     hierarchy_mode: r.hierarchy_mode === 'flat' ? 'flat' : NEW_VIEW.hierarchy_mode,
     chips: chipsModeOf(r.chips),
@@ -380,7 +380,7 @@ export function viewProblems(schema: Schema, view: Pick<View, 'filter' | 'sort' 
   for (const r of settingsFields(view)) if (!known(r)) problems.push(`Unknown field "${r}".`);
   // [PROP-22] A key the app now reserves: say which, so the fix (a rename) is clear.
   for (const f of new Set(viewFields(view))) if (schema.flagged.some((p) => p.key === f)) problems.push(`Uses “${f}”, a key the app now reserves: rename it in Settings → Properties.`);
-  problems.push(...groupingProblems(view), ...ruleProblems(schema.filter, view.drop_rules)); // [VIEW-18] [DROP-06]
+  problems.push(...sortProblems(view), ...groupingProblems(view), ...ruleProblems(schema.filter, view.drop_rules)); // [VIEW-11] [VIEW-18] [DROP-06]
   const branch = viewBranch(schema, view);
   if (branch?.state === 'gone') problems.push(`${branchStatusText({ state: branch.state, title: branch.title })}.`); // [VIEW-17]
   return [...new Set(problems)];
