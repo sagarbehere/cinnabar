@@ -19,6 +19,6 @@ export function budgetProblems(sizeOf: (path: string) => number | null, budgets:
   });
 }
 
-/** The documents docs:check holds whole to the repo's paths (ADR 134): the reading set but the owner map, whose §1 is checked
- * on its own, and the process and backlog. */
-export const WHOLE_DOCS: readonly string[] = [...Object.keys(DOC_BUDGETS_KB).filter((p) => p !== 'docs/architecture.md'), 'docs/backlog.md'];
+/** The documents docs:check holds whole to the repo's paths (ADR 134): the reading set but the owner map, which is checked
+ * on its own, the backlog and the reviewer's checklist. */
+export const WHOLE_DOCS: readonly string[] = [...Object.keys(DOC_BUDGETS_KB).filter((p) => p !== 'docs/architecture.md'), 'docs/backlog.md', 'docs/reviews/commit-review.md'];

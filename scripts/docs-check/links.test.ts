@@ -63,7 +63,7 @@ describe('docs:check: the paths the docs name (Q64, ADR 133)', () => {
       .toEqual(['packages/core/src/tx.ts', 'apps/app/src/state', 'scripts/lib/git.ts']);
   });
 
-  it('checks the owner map’s §1 and the "Where this lives" of an accepted ADR, not a superseded or proposed one', () => {
+  it('checks the whole owner map and the "Where this lives" of an accepted ADR, not a superseded or proposed one', () => {
     const architecture = '# Guide\n\n## 1. Who owns what\n\n| x | `packages/gone.ts` |\n\n## 2. What each layer may contain\n\n`packages/also-gone.ts`\n';
     const adrs = [
       adr('100', 'accepted', '', '`packages/missing.ts`'),
@@ -71,7 +71,8 @@ describe('docs:check: the paths the docs name (Q64, ADR 133)', () => {
       adr('103', 'proposed', '', '`packages/planned.ts`'),
     ];
     expect(pathProblems(checkedText(architecture, adrs), () => false)).toEqual([
-      "docs/architecture.md §1 names `packages/gone.ts`, which doesn't exist",
+      "docs/architecture.md names `packages/gone.ts`, which doesn't exist",
+      "docs/architecture.md names `packages/also-gone.ts`, which doesn't exist",
       "ADR 100 names `packages/missing.ts`, which doesn't exist",
     ]);
     expect(pathProblems(checkedText(architecture, adrs), () => true)).toEqual([]);
