@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatValue, parseValue } from './values';
+import { DURATION_EXAMPLE, formatValue, notAValue, notAValueNote, parseValue } from './values';
 
 // R-02, ADR 071: one codec; what it writes, it reads back.
 
@@ -33,5 +33,13 @@ describe('the value codec', () => {
     expect(formatValue(def('duration'), 90, 'chip')).toBe('1h 30m');
     expect(formatValue(def('number'), null, 'edit')).toBe('');
     expect(formatValue(def('boolean'), false)).toBe('no');
+  });
+});
+
+describe('text that is not a value (R-63)', () => {
+  it('[PROP-20] each type says so in its words: a duration with its example, a number, and the rest', () => {
+    expect(notAValue('duration')).toEqual({ text: 'Not a duration', example: DURATION_EXAMPLE });
+    expect([notAValueNote('duration'), notAValueNote('number'), notAValueNote('date')]).toEqual(['Not a duration: 15m, 1h 30m…', 'Not a number', 'Not a value it can hold']);
+    for (const t of ['text', 'long_text', 'url', 'boolean', 'select', 'multi_select'] as const) expect(notAValue(t)).toEqual({ text: 'Not a value it can hold' });
   });
 });

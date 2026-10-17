@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import PropertyEditor from '../components/PropertyEditor.vue';
+import PropertyEditor, { type PropertyField } from '../components/PropertyEditor.vue';
 import ThemePair from './ThemePair.vue';
 
 const fields = [
@@ -8,7 +8,7 @@ const fields = [
   { key: 'estimate', name: 'Estimate', type: 'duration', value: 90, display: '1h 30m' },
   { key: 'waiting_on', name: 'Waiting on', type: 'text', value: 'Accountant', display: 'Accountant' },
   { key: 'billable', name: 'Billable', type: 'boolean', value: true, display: 'billable' },
-];
+] satisfies PropertyField[];
 </script>
 
 <template>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { PropertyField } from '../components/PropertyEditor.vue';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import BulkPane from '../components/BulkPane.vue';
 import ThemePair from './ThemePair.vue';
@@ -15,7 +16,7 @@ const tags = { text: '#admin', mixed: false };
 const properties = [
   { key: 'priority', name: 'Priority', type: 'select', value: 'p1', display: 'P1', mixed: false, setWithP: true },
   { key: 'estimate', name: 'Estimate', type: 'duration', value: null, display: null, mixed: true },
-];
+] satisfies (PropertyField & { mixed: boolean })[];
 </script>
 
 <template>

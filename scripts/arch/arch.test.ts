@@ -280,6 +280,18 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('packages/filter/src/fields.ts', text, sig).hits).toEqual([]);
   });
 
+  it('the duration example and the “Not a …” words are written only in core’s values module (R-63)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'value-words');
+    const text = [
+      "placeholder: prop.type === 'duration' ? '15m, 1h 30m…' : prop.name,",
+      "{{ field.type === 'duration' ? 'Not a duration: 15m, 1h 30m…' : 'Not a number' }}",
+      "const label = `Not a ${kind}`;",
+      "placeholder: DURATION_EXAMPLE, note: notAValueNote(field.type), display: '1h 30m'",
+    ].join('\n');
+    expect(scanFile('apps/app/src/state/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
+    expect(scanFile('packages/core/src/values.ts', text, sig).hits).toEqual([]);
+  });
+
   it('the app and ui never name a core write: called, with type arguments, optionally, imported or passed (ADR 075)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'core-write-in-ui');
     const text = [

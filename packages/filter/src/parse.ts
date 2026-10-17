@@ -4,7 +4,7 @@ import { LIST_OPS, normalize, type Condition, type Filter, type Literal, type Op
 import { parse as peggyParse, SyntaxError as PeggySyntaxError, type PeggyLocation } from './generated/parser';
 import { findField, isTextType, STATUS_VALUES, type FieldInfo, type SchemaContext } from './fields';
 import type { RawNode, RawValue } from './raw';
-import { parseDuration } from './durations';
+import { DURATION_NEEDS, parseDuration } from './durations';
 import { findOption, normalizeTag } from './literals';
 import { validateFilter } from './validate';
 
@@ -175,7 +175,7 @@ function resolveLiteral(raw: RawValue, field: FieldInfo, loc: PeggyLocation): Li
     case 'number':
       return raw.kind === 'number' ? raw.v : fail('a number');
     case 'duration':
-      return minutesOf(raw) ?? fail('a duration such as 45m or 1h 30m');
+      return minutesOf(raw) ?? fail(DURATION_NEEDS);
     case 'date':
     case 'timestamp':
       return raw.kind === 'date' ? raw.v : fail('a date (YYYY-MM-DD) or a relative date');

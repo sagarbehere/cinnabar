@@ -4,6 +4,24 @@
 import { findOption, formatDuration, formatYesNo, isIsoDate, parseDuration, parseYesNo, type SelectOption } from '@cinnabar/filter';
 import type { PropertyDef } from './query';
 
+/** [PROP-20] The durations shown as examples wherever one is typed (the panes, the picker, a rule). */
+export const DURATION_EXAMPLE = '15m, 1h 30m…';
+
+/**
+ * [PROP-20] What typed text that isn't a value of the type is called, which never saves or clears the value:
+ * "Not a duration" (with its example), "Not a number", and "Not a value it can hold" for the rest.
+ */
+export function notAValue(type: PropertyDef['type']): { text: string; example?: string } {
+  if (type === 'duration') return { text: 'Not a duration', example: DURATION_EXAMPLE };
+  return { text: type === 'number' ? 'Not a number' : 'Not a value it can hold' };
+}
+
+/** [PROP-20] The panes' note under a field whose text isn't a value: "Not a duration: 15m, 1h 30m…". */
+export function notAValueNote(type: PropertyDef['type']): string {
+  const { text, example } = notAValue(type);
+  return example ? `${text}: ${example}` : text;
+}
+
 /** What the codec needs of a property: its type and, for selects, its options. */
 type Typed = { type: PropertyDef['type'] | string; options?: readonly SelectOption[] | undefined };
 

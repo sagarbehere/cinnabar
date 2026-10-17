@@ -1,6 +1,6 @@
 // The pickers (ADR 112): what each one lists, loaded when it opens and by the refresh while it is
 // open (R-11), and what a pick runs: the command that opened it, on the target it was opened for (ADR 055, ADR 064).
-import { moveToTargets, paletteTasks, parseDateInput, parseValue, SAVED_VIEWS, type CommandContext, type CommandRegistry, type CoreContext, type PropertyDef, type Schema } from '@cinnabar/core';
+import { DURATION_EXAMPLE, moveToTargets, paletteTasks, parseDateInput, parseValue, SAVED_VIEWS, type CommandContext, type CommandRegistry, type CoreContext, type PropertyDef, type Schema } from '@cinnabar/core';
 import { builtinName, isDateField, startOfNextWeek, type DateField, type TaskRow } from '@cinnabar/filter';
 import { formatDayDate, tagPickerItems, THEME_CHOICES, typedValueItems, type PickerItem, type ThemePreference } from '@cinnabar/ui/logic';
 import type { ComputedRef, ShallowRef } from 'vue';
@@ -125,7 +125,7 @@ function propertyValuePicker(d: PickerDeps, prop: PropertyDef, ids: readonly str
   // [PROP-21] Yes, No, Clear; no free text (ADR 071).
   if (prop.type === 'boolean') return { title: prop.name, placeholder: prop.name, items: ['Yes', 'No', 'Clear'].map((l) => ({ value: l === 'Clear' ? 'clear' : `set:${l}`, label: l })) };
   return {
-    title: prop.name, placeholder: prop.type === 'duration' ? '15m, 1h 30m…' : prop.name, items: [{ value: 'clear', label: 'Clear' }],
+    title: prop.name, placeholder: prop.type === 'duration' ? DURATION_EXAMPLE : prop.name, items: [{ value: 'clear', label: 'Clear' }],
     extra: (q: string): PickerItem[] => typedValueItems(prop, q), // [PROP-20] [PROP-21]
   };
 }

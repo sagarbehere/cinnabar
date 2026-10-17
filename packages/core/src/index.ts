@@ -71,7 +71,7 @@ export { quickFilterNote, readQuickFilter } from './quick-filter';
 export { BANNER_TEXT, couldNotFinish, FATAL_TEXT, type FatalProblem } from './problems';
 export { previewTypeChange, propertyUsage } from './properties';
 export { NOTHING_LOADED, propertyForP } from './property-for-p';
-export { formatValue, namesUnknownOption, parseValue } from './values';
+export { DURATION_EXAMPLE, formatValue, namesUnknownOption, notAValue, notAValueNote, parseValue } from './values';
 export { tagChoices, tagUsage, type TagUsage, viewsMentioningTag } from './tags';
 export { type DropPlacement, listTrash, type TrashItem } from './tasks';
 export {

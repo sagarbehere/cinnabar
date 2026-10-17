@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { PropertyField } from '../components/PropertyEditor.vue';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import DetailPane from '../components/DetailPane.vue';
 import ThemePair from './ThemePair.vue';
@@ -15,7 +16,7 @@ const properties = [
   { key: 'energy', name: 'Energy', type: 'select', value: 'high', display: 'High' },
   { key: 'estimate', name: 'Estimate', type: 'duration', value: 60, display: '1h' },
   { key: 'context', name: 'Context', type: 'multi_select', value: ['laptop'], display: 'Laptop' },
-];
+] satisfies PropertyField[];
 </script>
 
 <template>

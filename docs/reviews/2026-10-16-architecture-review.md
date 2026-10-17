@@ -187,7 +187,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★. With the seven f
 - **Tests:** every `FieldType` has a label in each form; a signature against an object literal with both `multi_select:` and `long_text:` keys outside the owner.
 
 #### R-63 [PROP-20]'s "not a value" words and the duration example are written in four places, one a component
-- **Status:** open
+- **Status:** done (2026-10-17): core's `notAValue`, `notAValueNote` and `DURATION_EXAMPLE` (`values.ts`) for the panes, the picker and its placeholder and the rule editor; the filter's short-form wording is one `DURATION_NEEDS` (`durations.ts`) for its two readers. `[PROP-20]` test in `values.test.ts`; signature `value-words`. The Builder's value placeholders are examples of filter text, left in `ConditionRow`.
 - **Severity:** debt.
 - **Evidence:** `packages/ui/src/components/PropertyEditor.vue:83` ("Not a duration: 15m, 1h 30m…" / "Not a number", in a template, and "Not a number" for every type but duration); `packages/ui/src/logic/fields.ts:26-27`; `packages/ui/src/logic/editor.ts:61` (`RULE_ERRORS`, other words); `apps/app/src/state/pickers.ts:127` (placeholder); `packages/filter/src/literals.ts:44` ("a duration such as 45m or 1h 30m").
 - **Canonical:** core's values module (`packages/core/src/values.ts`, the owner of `parseValue`) exports `valueProblemText(type)` and `DURATION_EXAMPLE`. §1 "Wording a spec ID defines": core, beside the reader; components keep only fixed labels.

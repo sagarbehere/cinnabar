@@ -2,7 +2,7 @@
 import {
   BUILDER_FIELDS, builtinField, findOption, parseFilter, normalizeTag, scanSql, STATUS_VALUES, DATE_FIELDS, findField, isMultiValue, propertyField, formatConditionValue, quoteLiteral, readConditionValue, SORT_FIELDS, type Change, type CompiledSql, type FieldInfo, type Literal, type RelDate, type SchemaContext,
 } from '@cinnabar/filter';
-import { formatValue, parseValue, ruleActions, ruleProblem, type DropAction, type DropRule, type GroupBy } from '@cinnabar/core';
+import { DURATION_EXAMPLE, formatValue, parseValue, ruleActions, ruleProblem, type DropAction, type DropRule, type GroupBy } from '@cinnabar/core';
 
 /** Compiled SQL with its parameters written in, for reading (and editing into a raw fragment). */
 export function sqlText(c: CompiledSql): string {
@@ -54,7 +54,7 @@ function ruleValueText(ctx: SchemaContext, r: DropRule): string {
 
 export type RuleParse = { ok: true; rule: DropRule } | { ok: false; error: string };
 
-const RULE_ERRORS: Record<string, string> = { number: 'Enter a number.', duration: 'Enter a duration: 15m, 1h 30m…', boolean: 'Enter yes or no.' };
+const RULE_ERRORS: Record<string, string> = { number: 'Enter a number.', duration: `Enter a duration: ${DURATION_EXAMPLE}`, boolean: 'Enter yes or no.' };
 
 /** The typed rule, or why core won't store it ([DROP-06], ADR 076: core decides what a rule may be). */
 function checked(ctx: SchemaContext, rule: DropRule): RuleParse {

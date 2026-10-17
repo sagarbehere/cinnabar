@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Edits one custom property value, by type. Selects open the picker; others edit in place.
-import { formatValue, parseValue } from '@cinnabar/core';
+import { formatValue, notAValueNote, parseValue } from '@cinnabar/core';
+import type { PropertyType } from '@cinnabar/filter';
 import { computed, ref, watch } from 'vue';
 import { useDraft } from '../logic/draft';
 import { useEnterKey } from '../logic/keymap';
@@ -9,7 +10,7 @@ import CommandButton from './CommandButton.vue';
 export interface PropertyField {
   key: string;
   name: string;
-  type: string;
+  type: PropertyType;
   value: unknown;
   /** The value as shown (option labels resolved). */
   display: string | null;
@@ -82,7 +83,7 @@ const isPriority = computed(() => props.field.setWithP === true);
     @focus="draft.start()"
     @blur="draft.end()"
   />
-  <span v-if="invalid" :id="noteId" class="invalid" role="status">{{ field.type === 'duration' ? 'Not a duration: 15m, 1h 30m…' : 'Not a number' }}</span>
+  <span v-if="invalid" :id="noteId" class="invalid" role="status">{{ notAValueNote(field.type) }}</span>
 </template>
 
 <style scoped>

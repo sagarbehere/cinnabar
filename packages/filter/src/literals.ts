@@ -2,6 +2,7 @@
 // type may be, and what a tag may be. Filter owns it because [DATA-38] defines tags by the filter
 // language (`#tag` stops at these characters); core wraps these to throw its own errors.
 import { isIsoDate } from './dates';
+import { DURATION_NEEDS } from './durations';
 import type { FieldType, SelectOption } from './fields';
 import { STATUS_VALUES } from './fields';
 
@@ -41,7 +42,7 @@ const isTimeOfDay = (v: unknown): v is string => typeof v === 'string' && /^([01
 
 /** What a value of each type needs, as the end of "<field> needs …". */
 const NEEDS: Partial<Record<FieldType, string>> = {
-  text: 'text', long_text: 'text', url: 'text', number: 'a number', duration: 'a duration such as 45m or 1h 30m',
+  text: 'text', long_text: 'text', url: 'text', number: 'a number', duration: DURATION_NEEDS,
   date: 'a date (YYYY-MM-DD)', timestamp: 'a date (YYYY-MM-DD)', time: 'a time (HH:MM)', boolean: 'yes or no',
   select: 'one of its options', multi_select: 'one of its options', status: 'open or done', tags: 'a tag, lowercase, without a leading "#"',
 };

@@ -2,6 +2,9 @@
 // shown `45m`, `2h`, `1h 30m`; typed with words in the panes, the picker and quick entry, in the
 // short forms only in filters (the grammar recognises the shapes, this gives the minutes).
 
+/** [FILT-20] What a duration needs, in the short forms a filter accepts ("estimate needs a duration such as 45m or 1h 30m"). */
+export const DURATION_NEEDS = 'a duration such as 45m or 1h 30m';
+
 const WITH_WORDS = /^(?:(\d+)\s*(?:h|hr|hrs|hour|hours))?\s*(?:(\d+)\s*(?:m|min|mins|minute|minutes)?)?$/;
 const SHORT = /^(?:(\d+)h)?\s*(?:(\d+)m?)?$/;
 

@@ -225,6 +225,11 @@ export const SIGNATURES: Signature[] = [
     id: 'type-word-list', pattern: /\bmulti_select:\s*['"]multi[- ]select|\bboolean:\s*['"](?:yes ?\/ ?no|checkbox)|\blong_text:\s*['"]long text/i, scope: PRODUCT, allowed: ['packages/filter/src/fields.ts'],
     owner: 'typeLabel(type, form) in packages/filter/src/fields.ts ([PROP-25])',
   },
+  {
+    // R-63: the duration example and "Not a …" words are core's (values.ts) and the filter's (durations.ts).
+    id: 'value-words', pattern: /15m, 1h 30m|['"`]Not a (?:duration|number)\b/, scope: PRODUCT, allowed: ['packages/core/src/values.ts', 'packages/filter/src/durations.ts'],
+    owner: 'DURATION_EXAMPLE, notAValue and notAValueNote in packages/core/src/values.ts ([PROP-20])',
+  },
   { id: 'weekday-names', pattern: /['"](Mon|Sun)(day)?['"]\s*,\s*['"](Tue|Mon)(sday|day)?['"]/, scope: PRODUCT, allowed: ['packages/filter/src/dates.ts'], owner: 'WEEKDAY_NAMES in packages/filter/src/dates.ts' },
   {
     id: 'default-chips', pattern: /\.(filter|some|find|every)\(\(?\w+\)?\s*=>\s*!?\w+\.show_as_chip\b/, scope: PRODUCT, allowed: ['packages/core/src/view-chips.ts'],

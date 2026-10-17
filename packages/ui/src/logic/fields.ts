@@ -1,6 +1,6 @@
 // How the panes and Settings name the built-in fields (ADR 068, Q12): every name comes from the
 // field catalogue (`BUILTIN_FIELDS` in packages/filter), never from a list kept here.
-import { parseValue, type PropertyDef } from '@cinnabar/core';
+import { notAValue, parseValue, type PropertyDef } from '@cinnabar/core';
 import { builtinField, builtinName, DATE_FIELDS, FLAG_FIELDS, formatDuration, typeLabel } from '@cinnabar/filter';
 import type { PickerItem } from './picker';
 
@@ -22,8 +22,8 @@ export function typedValueItems(p: Pick<PropertyDef, 'type' | 'options'>, text: 
   if (!t) return [];
   const v = parseValue(p, t);
   if (v === undefined) {
-    const kind = p.type === 'duration' ? 'duration' : p.type === 'number' ? 'number' : 'value it can hold';
-    return [{ value: 'invalid', label: `Not a ${kind}`, ...(p.type === 'duration' ? { hint: '15m, 1h 30m…' } : {}), disabled: true }];
+    const { text: label, example } = notAValue(p.type);
+    return [{ value: 'invalid', label, ...(example ? { hint: example } : {}), disabled: true }];
   }
   return [{ value: `set:${t}`, label: p.type === 'duration' ? `Set to ${formatDuration(v as number)}` : `Set to “${t}”` }];
 }
