@@ -47,4 +47,18 @@ describe('Settings (ADR 112)', () => {
     await store.run('selection.up');
     expect(store.state.settings.selectedViewId).toBe(ids[0]);
   });
+
+  it('[UI-58] [UI-74] after deleting the selected view, the one the panel shows next is the one the app holds as selected (R-107)', async () => {
+    const { store } = await createTestStore();
+    for (const name of ['Errands', 'Calls']) await store.run('view.save', { view: { name, filter: { field: 'tags', op: 'contains', value: name.toLowerCase() } } });
+    await store.openSettings('views');
+    const order = () => store.settings.views.value.flatMap((g) => g.views.map((v) => v.id));
+    const errands = store.state.views.find((v) => v.name === 'Errands')!.id;
+    const next = order()[order().indexOf(errands) + 1];
+    await store.settings.selectView(errands);
+    await store.runControl('view.delete', { view: errands });
+    await store.idle();
+    expect(order()).not.toContain(errands);
+    expect(store.state.settings.selectedViewId).toBe(next);
+  });
 });

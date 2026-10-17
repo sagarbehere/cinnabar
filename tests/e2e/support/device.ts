@@ -1,6 +1,8 @@
 // What the database holds and what happens to it from outside: another device's change, a storage fault, a stored task.
 import type { Page } from '@playwright/test';
 import type { StoredTask } from '../../../apps/app/src/dev';
+import type { Row, TableName } from '../../../packages/storage/src/adapter';
+import { withHooks } from './hooks';
 import { SCHEMA } from '../../../packages/storage/src/schema';
 
 /**
@@ -15,18 +17,17 @@ import { SCHEMA } from '../../../packages/storage/src/schema';
  * (ADR 120). Resolves once the app has refreshed, through the change signal alone (ADR 057). The one place
  * E2E tests write rows (ADR 049).
  */
-export async function syncedChange(page: Page, o: { title?: string; property?: string; setting?: string; tag?: string; value?: { title: string; property: string }; under?: string; values?: Record<string, unknown> } = {}) {
+export async function syncedChange(page: Page, o: { title?: string; property?: string; setting?: string; tag?: string; value?: { title: string; property: string }; under?: string; values?: Row } = {}) {
   // The tables whose rows carry a signer, from the schema (ADR 120).
   const signers = Object.keys(SCHEMA).filter((table) => 'updated_by' in SCHEMA[table as keyof typeof SCHEMA]);
-  await page.evaluate(async ({ title, property, setting, tag, value, under, values, signers }) => {
-    type Storage = { query(q: unknown): Promise<{ id: string }[]>; mutate(ops: unknown[]): Promise<void> };
-    const todos = (window as unknown as { __cinnabar: { core: { storage: Storage }; idle(): Promise<void> } }).__cinnabar;
+  await withHooks(page, async (h, { title, property, setting, tag, value, under, values, signers }) => {
+    const todos = h.__cinnabar;
     const storage = todos.core.storage;
-    const [table, column, name] = value ? ['task_prop', 'id', ''] : tag ? ['task_tag', 'tag', tag] : setting ? ['setting', 'key', setting] : property ? ['property_def', 'key', property] : ['task', 'title', title];
+    const [table, column, name]: [TableName, string, string] = value ? ['task_prop', 'id', ''] : tag ? ['task_tag', 'tag', tag] : setting ? ['setting', 'key', setting] : property ? ['property_def', 'key', property] : ['task', 'title', title];
     const [row] = value
-      ? await storage.query({ sql: 'SELECT tp.id FROM task_prop tp JOIN task t ON t.id = tp.task_id JOIN property_def p ON p.id = tp.property_id WHERE t.title = ? AND p.key = ?', params: [value.title, value.property] })
-      : await storage.query({ sql: `SELECT id FROM ${table} WHERE ${column} = ?`, params: [name] });
-    const [parent] = under === null ? [] : await storage.query({ sql: 'SELECT id FROM task WHERE title = ?', params: [under] });
+      ? await storage.query<{ id: string }>({ sql: 'SELECT tp.id FROM task_prop tp JOIN task t ON t.id = tp.task_id JOIN property_def p ON p.id = tp.property_id WHERE t.title = ? AND p.key = ?', params: [value.title, value.property] })
+      : await storage.query<{ id: string }>({ sql: `SELECT id FROM ${table} WHERE ${column} = ?`, params: [name] });
+    const [parent] = under === null ? [] : await storage.query<{ id: string }>({ sql: 'SELECT id FROM task WHERE title = ?', params: [under] });
     const signed = signers.includes(table) ? { updated_by: 'other-device' } : {};
     await storage.mutate([{ type: 'update', table, id: row!.id, values: { ...signed, ...(parent ? { parent_id: parent.id } : (values ?? { notes: `synced ${Date.now()}` })) } }]);
     await todos.idle(); // the refresh the change signal posted (ADR 057), never one started here
@@ -35,7 +36,7 @@ export async function syncedChange(page: Page, o: { title?: string; property?: s
 
 /** [UI-73] Raises a storage fault as the database would report it, or clears it (`null`): the dev hook in `dev.ts`. */
 export async function storageFault(page: Page, kind: 'needs-newer-version' | 'other-version-open' | 'runtime' | 'sync' | null) {
-  await page.evaluate((k) => (window as unknown as { __fault: (kind: string | null) => void }).__fault(k), kind);
+  await withHooks(page, (h, k) => h.__fault(k), kind);
 }
 
 /**
@@ -44,7 +45,7 @@ export async function storageFault(page: Page, kind: 'needs-newer-version' | 'ot
  * that title.
  */
 export async function storedTask(page: Page, title: string): Promise<StoredTask | null> {
-  return page.evaluate((t) => (window as unknown as { __reads: { storedTask(t: string): Promise<StoredTask | null> } }).__reads.storedTask(t), title);
+  return withHooks(page, (h, t) => h.__reads.storedTask(t), title);
 }
 
 /**
@@ -52,9 +53,5 @@ export async function storedTask(page: Page, title: string): Promise<StoredTask 
  * (`narg` below 0: any number). Read from `pragma_function_list`, a query that can't fail.
  */
 export async function sqliteFunctions(page: Page): Promise<{ name: string; narg: number }[]> {
-  return page.evaluate(() => {
-    type Storage = { query(q: unknown): Promise<{ name: string; narg: number }[]> };
-    const app = (window as unknown as { __cinnabar: { core: { storage: Storage } } }).__cinnabar;
-    return app.core.storage.query({ sql: 'SELECT name, narg FROM pragma_function_list', params: [] });
-  });
+  return withHooks(page, (h) => h.__cinnabar.core.storage.query<{ name: string; narg: number }>({ sql: 'SELECT name, narg FROM pragma_function_list', params: [] }));
 }

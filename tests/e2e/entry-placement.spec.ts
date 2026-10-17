@@ -2,7 +2,7 @@
 // the row was, and nothing else moves.
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
-import { ENTRY_ROW, enterTasks, entryOpen } from './support/entry';
+import { ENTRY_ROW_NAME, enterTasks, entryOpen } from './support/entry';
 import { mod } from './support/keys';
 import { row } from './support/rows';
 import { screenTitle, viewEditor } from './support/landmarks';
@@ -16,7 +16,7 @@ const drawn = (page: Page) =>
   page.evaluate(({ entry, input }) =>
     [...document.querySelectorAll('[role=tree] .slot')]
       .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)
-      .map((el) => (el.querySelector(input) ? entry : el.querySelector('.title')?.textContent?.trim() ?? '')), { entry: ENTRY, input: ENTRY_ROW });
+      .map((el) => ([...el.querySelectorAll('[role=combobox]')].some((c) => new RegExp(input).test(c.getAttribute('aria-label') ?? '')) ? entry : el.querySelector('.title')?.textContent?.trim() ?? '')), { entry: ENTRY, input: ENTRY_ROW_NAME });
 
 /**
  * Types a title and presses Enter; checks the task appears exactly where the entry row was (or, in a
@@ -34,13 +34,13 @@ async function enterInPlace(page: Page, title: string, { rowStays = false } = {}
     const tick = () => {
       const order = [...document.querySelectorAll('[role=tree] .slot')]
         .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)
-        .map((el) => (el.querySelector(input) ? entry : el.querySelector('.title')?.textContent?.trim() ?? ''));
+        .map((el) => ([...el.querySelectorAll('[role=combobox]')].some((c) => new RegExp(input).test(c.getAttribute('aria-label') ?? '')) ? entry : el.querySelector('.title')?.textContent?.trim() ?? ''));
       if (order.includes(t) && order.includes(entry)) w.__frames.push(order.indexOf(t) - order.indexOf(entry));
       if (performance.now() - t0 < ms) requestAnimationFrame(tick);
       else w.__watching = false;
     };
     requestAnimationFrame(tick);
-  }, { entry: ENTRY, input: ENTRY_ROW, t: title, ms: WATCH_MS });
+  }, { entry: ENTRY, input: ENTRY_ROW_NAME, t: title, ms: WATCH_MS });
   await page.keyboard.press('Shift+Enter'); // add it and keep adding (ADR 026)
   await expect(row(page, title)).toBeVisible();
   await entryOpen(page);

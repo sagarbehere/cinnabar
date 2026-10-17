@@ -5,6 +5,32 @@ import { clockOnDay, loadSchema, ownValues, queryTasks, systemClock, type Clock,
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { StorageFault } from '@cinnabar/storage/adapter';
 import { DEV_HOOK_FAULT } from './fault-log';
+import type { AppStore } from './store';
+
+/**
+ * Every hook a dev build puts on `window` for end-to-end tests (R-107): the app sets each through
+ * `devWindow()`, and the tests read them through `withHooks` (`tests/e2e/support/hooks.ts`), so both sides
+ * share this one shape and neither declares it by a cast of its own.
+ */
+export interface DevHooks {
+  /** The store (App.vue): its queue's `idle()`, its rows, its core. */
+  __cinnabar: AppStore;
+  /** Raises (or clears) a storage fault ([UI-73]). */
+  __fault: (kind: StorageFault['kind'] | null) => void;
+  /** Holds the serial queue until `__releaseQueue` (ADR 055). */
+  __holdQueue: () => Promise<void>;
+  __releaseQueue: () => void;
+  /** Reads through core (ADR 049). */
+  __reads: { storedTask: (title: string) => Promise<StoredTask | null> };
+}
+
+/** `window`, as the dev hooks are set on it. */
+const devWindow = (): Partial<DevHooks> => window as unknown as Partial<DevHooks>;
+
+/** `window.__cinnabar`: the store, for the end-to-end helpers (dev builds only). */
+export function exposeStore(store: AppStore): void {
+  if (import.meta.env.DEV) devWindow().__cinnabar = store;
+}
 
 export function devClock(): Clock {
   const today = import.meta.env.DEV ? new URLSearchParams(location.search).get('today') : null;
@@ -38,8 +64,7 @@ export async function devSeed(storage: StorageAdapter): Promise<void> {
 /** `window.__fault(kind | null)`: raises (or clears) a storage fault, as the database would ([UI-73]). */
 export function exposeFaultHook(onFault: (fault: StorageFault | null) => void): void {
   if (!import.meta.env.DEV) return;
-  (window as unknown as { __fault: (kind: StorageFault['kind'] | null) => void }).__fault = (kind) =>
-    onFault(kind ? { kind, detail: DEV_HOOK_FAULT } : null);
+  devWindow().__fault = (kind) => onFault(kind ? { kind, detail: DEV_HOOK_FAULT } : null);
 }
 
 /**
@@ -50,7 +75,7 @@ export function exposeFaultHook(onFault: (fault: StorageFault | null) => void): 
  */
 export function exposeQueueHold(post: (job: () => Promise<void>, name: string) => void): void {
   if (!import.meta.env.DEV) return;
-  const w = window as unknown as { __holdQueue: () => Promise<void>; __releaseQueue: () => void };
+  const w = devWindow();
   w.__holdQueue = () => new Promise<void>((held) => {
     post(() => new Promise<void>((release) => {
       w.__releaseQueue = release;
@@ -85,5 +110,5 @@ export function exposeTestReads(core: CoreContext): void {
     const own = ownValues(r, schema);
     return { do: own.do_date ?? null, due: own.due_date ?? null, deadline: own.deadline ?? null, someday: own.someday ?? null, tags: own.tags, props: own.props };
   };
-  (window as unknown as { __reads: { storedTask: typeof storedTask } }).__reads = { storedTask };
+  devWindow().__reads = { storedTask };
 }

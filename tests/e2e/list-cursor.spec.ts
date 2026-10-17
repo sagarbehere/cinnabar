@@ -5,7 +5,6 @@ import { expect, test } from './support/fixtures';
 import { pinAsView } from './support/entry';
 import { mod } from './support/keys';
 import { row } from './support/rows';
-import { selectedSettingsView } from './support/settings';
 import { settings, sidebar, toast, trash } from './support/landmarks';
 
 const list = (page: Page, name: string) => settings(page).getByRole('navigation', { name });
@@ -59,7 +58,7 @@ test.describe('the list cursor', () => {
     await expect(current(page, 'Tags')).toContainText('#sync');
   });
 
-  test('[UI-58] [UI-74] after deleting a view, the next one is selected, in the panel and in the app’s state alike', async ({ app: page }) => {
+  test('[UI-58] [UI-74] after deleting a view, the panel shows the next one (the app’s state: settings.test.ts)', async ({ app: page }) => {
     for (const title of ['Send invoice', 'Pay property tax']) {
       await pinAsView(page, title, 'Admin');
       await sidebar(page).getByRole('button', { name: /^Today/ }).click();
@@ -70,8 +69,7 @@ test.describe('the list cursor', () => {
     await panel.getByRole('button', { name: 'Delete…' }).click();
     await panel.getByRole('button', { name: 'Delete Send invoice' }).click();
     await expect(panel.getByRole('heading', { level: 2 })).toHaveText('Pay property tax');
-    const shown = await current(page, 'Views').getAttribute('data-id');
-    expect(await selectedSettingsView(page)).toBe(shown);
+    await expect(current(page, 'Views')).toContainText('Pay property tax');
   });
 
   test('[UI-63] [UI-74] restoring the Trash’s last row selects the one before it', async ({ app: page }) => {

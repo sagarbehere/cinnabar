@@ -190,6 +190,19 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('packages/core/src/app-info.ts', text, sig).hits).toEqual([]);
   });
 
+  it('dev-hook-by-cast: a dev hook typed by a cast of its own, in the app or a test helper, but not through DevHooks (R-107)', () => {
+    const sig = SIGNATURES.filter((x) => x.id === 'dev-hook-by-cast');
+    const text = [
+      "await page.evaluate(() => (window as unknown as { __holdQueue: () => Promise<void> }).__holdQueue());",
+      "(window as unknown as { __cinnabar: AppStore }).__cinnabar = store;",
+      "const w = window as unknown as { __mouse: string[] };",
+      "await withHooks(page, (h) => h.__holdQueue());",
+      "const devWindow = (): Partial<DevHooks> => window as unknown as Partial<DevHooks>;",
+    ].join('\n');
+    expect(scanFile('tests/e2e/support/queue.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
+    expect(scanFile('apps/app/src/App.vue', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
+  });
+
   it('e2e-landmark: a spec finds a landmark or the entry row through tests/e2e/support, never again by role or class (R-106)', () => {
     const sig = SIGNATURES.filter((x) => x.id === 'e2e-landmark');
     const text = [

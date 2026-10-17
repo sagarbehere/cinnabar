@@ -1,5 +1,6 @@
 // The list's rows and the task pane, as a test finds them.
 import type { Page } from '@playwright/test';
+import { withHooks } from './hooks';
 
 export const row = (page: Page, title: string) => page.getByRole('treeitem').filter({ hasText: title }).first();
 
@@ -15,4 +16,4 @@ export const taskPane = (page: Page) => page.getByRole('complementary', { name: 
 
 /** How many rows the list holds (drawn or not): the app's own count, through its dev-only handle. */
 export const listRowCount = (page: Page): Promise<number> =>
-  page.evaluate(() => (window as unknown as { __cinnabar: { listRows: { value: unknown[] } } }).__cinnabar.listRows.value.length);
+  withHooks(page, (h) => h.__cinnabar.listRows.value.length);

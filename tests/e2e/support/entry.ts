@@ -13,11 +13,11 @@ export async function filterBy(page: Page, text: string) {
   await page.keyboard.type(text);
 }
 
-/** [CMD-27] The entry row's text box, as a selector a script in the page can use ("New task title", "New subtask title"). */
-export const ENTRY_ROW = '[role="combobox"][aria-label^="New "][aria-label$=" title"]';
+/** [CMD-27] The entry row's name ("New task title", "New subtask title"), as a pattern's source a script in the page can use too. */
+export const ENTRY_ROW_NAME = '^New (sub)?task title$';
 
 /** [CMD-27] The entry row for new tasks, by role and name (R-106); none while it is closed. */
-export const entryRow = (page: Page) => page.getByRole('tree').getByRole('combobox', { name: /^New (sub)?task title$/ });
+export const entryRow = (page: Page) => page.getByRole('tree').getByRole('combobox', { name: new RegExp(ENTRY_ROW_NAME) });
 
 /** [CMD-27] The entry row for new tasks, once it's open and focused. */
 export async function entryOpen(page: Page) {
