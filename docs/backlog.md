@@ -20,6 +20,11 @@ Format: `- **B-nn** what — why it matters (source: finding or commit).`
 - **B-08** Mutation sampling (ADR 042 mechanism F): break core logic on purpose to check the tests catch it. After Phase 4.
 - **B-09** Faster large seed: `seedLarge` writes one transaction per task (ADR 081 decision 7).
 
+## For the open-source release
+
+- **B-12** A container image for the relay beside the systemd service: the same `relay.ts`, `settings.ts` and lockfile; a pinned `node:24` base, `better-sqlite3` compiled from source, a non-root user, a data volume, the settings as environment, the port published on `127.0.0.1` only or kept on the proxy's network (an amendment to ADR 135; the owner, 2026-10-17).
+- **B-13** A paid hosted relay, if the owner wants one: `relayGate`'s `isOwnerAllowed` (async) and `isOwnerWithinQuota` ask a subscription service instead of the settings file; owners are pseudonymous ids, data stays end-to-end encrypted (raised by the owner, 2026-10-17; nothing to build yet).
+
 ## Carried notes
 
 - **B-10** `docs:check`'s path rule skips an ADR whose Status says "partly superseded by" (ADRs 019, 027) as well as fully superseded ones; decide whether that is meant and pin it with a test (review of `1c71cc1`).
