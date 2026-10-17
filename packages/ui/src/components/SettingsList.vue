@@ -2,8 +2,8 @@
 // [UI-74] The list of a Settings list and panel (Views, Tags, Properties). ↑ ↓ and J K reach it from
 // anywhere on its tab as the app's `selection.up`/`selection.down` ([CMD-51], ADR 102); while the list
 // has the focus, the focus follows the selected item (the one marked `aria-current`). It also draws
-// the three lists alike (R-26): the column, its headings (`.section`), items (`.item`, `.active`) and
-// the empty note (`.empty`), given by each screen in the slot.
+// the three lists alike (R-26): the column, its headings (`.section`), items (`SettingsItem`, which owns
+// `aria-current`: `.item`, `.active`) and the empty note (`.empty`), given by each screen in the slot.
 import { nextTick, ref, watch } from 'vue';
 
 const props = defineProps<{ label: string; selected: string | null }>();

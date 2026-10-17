@@ -10,6 +10,7 @@ import ConfirmButton from './ConfirmButton.vue';
 import Icon from './Icon.vue';
 import OptionLabelField from './OptionLabelField.vue';
 import SettingsBox from './SettingsBox.vue';
+import SettingsItem from './SettingsItem.vue';
 import SettingsList from './SettingsList.vue';
 import SettingsPanel from './SettingsPanel.vue';
 import Switch from './Switch.vue';
@@ -108,15 +109,12 @@ function onType(e: Event) {
     <SettingsList label="Properties" :selected="selectedId">
       <!-- [PROP-19] Yours first, then the built-in fields, as in Settings → Views. -->
       <div class="section section-label">Yours</div>
-      <button
-        v-for="p in properties" :key="p.id" type="button" class="item" :class="{ active: p.id === selectedId }"
-        :aria-current="p.id === selectedId ? 'true' : undefined" @click="emit('select', p.id)"
-      >
+      <SettingsItem v-for="p in properties" :key="p.id" :active="p.id === selectedId" @click="emit('select', p.id)">
         <span>{{ p.name }}</span><span v-if="p.problem" class="error" role="img" :aria-label="RESERVED_KEY" :title="RESERVED_KEY">●</span><span class="type">{{ typeLabel(p.type).split(',')[0]?.toLowerCase() }}</span>
-      </button>
+      </SettingsItem>
       <button type="button" class="new" @click="emit('create')"><Icon name="plus" :size="16" />New property</button>
       <div class="section section-label">Built-in</div>
-      <div v-for="b in BUILTIN" :key="b.name" class="item locked" title="Built-in fields can’t be renamed, retyped or deleted">
+      <SettingsItem v-for="b in BUILTIN" :key="b.name" locked title="Built-in fields can’t be renamed, retyped or deleted">
         <span>{{ b.name }}</span>
         <span class="type">{{ b.type }}</span>
         <label v-if="b.field" class="inherit" title="Inherited by subtasks">
@@ -125,7 +123,7 @@ function onType(e: Event) {
             @change="emit('set-inherited', b.field, ($event.target as HTMLInputElement).checked)"
           />↳
         </label>
-      </div>
+      </SettingsItem>
     </SettingsList>
 
     <SettingsPanel v-if="selected" label="Edit property" eyebrow="Edit property">

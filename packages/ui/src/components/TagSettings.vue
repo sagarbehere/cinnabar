@@ -9,6 +9,7 @@ import ConfirmButton from './ConfirmButton.vue';
 import Icon from './Icon.vue';
 import SettingsBox from './SettingsBox.vue';
 import SettingsList from './SettingsList.vue';
+import SettingsItem from './SettingsItem.vue';
 import SettingsPanel from './SettingsPanel.vue';
 
 /** One tag: how many tasks outside the Trash have it, and how many of those are done. */
@@ -51,13 +52,10 @@ function rename() {
   <div class="settings-tags">
     <SettingsList label="Tags" :selected="current?.tag ?? null">
       <p v-if="!tags.length" class="empty">No tags yet. Select a task and press # to add one.</p>
-      <button
-        v-for="t in tags" :key="t.tag" type="button" class="item" :class="{ active: t.tag === current?.tag }" :data-tag="t.tag"
-        :aria-current="t.tag === current?.tag ? 'true' : undefined" @click="emit('select', t.tag)"
-      >
+      <SettingsItem v-for="t in tags" :key="t.tag" :active="t.tag === current?.tag" :data-tag="t.tag" @click="emit('select', t.tag)">
         <span class="name">#{{ t.tag }}</span>
         <span class="count">{{ t.tasks }}</span>
-      </button>
+      </SettingsItem>
     </SettingsList>
 
     <SettingsPanel v-if="current" label="Tag" eyebrow="Tag">
