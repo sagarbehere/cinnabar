@@ -93,8 +93,7 @@ function setOptions(edit: (opts: readonly OptionDraft[]) => OptionDraft[] | null
 /** [PROP-02] A label typed for an option: on the property and option it was typed for, by their ids. */
 function relabel(propertyId: string, optionId: string, label: string) {
   const p = byId(propertyId);
-  const i = p ? p.options.findIndex((o) => o.id === optionId) : -1;
-  const next = p && i >= 0 ? relabelledOption(p.options, i, label) : null;
+  const next = p && relabelledOption(p.options, optionId, label);
   if (p && next) emit('update', p.id, { options: next });
 }
 function onType(e: Event) {

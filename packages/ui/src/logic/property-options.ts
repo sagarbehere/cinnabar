@@ -19,9 +19,9 @@ export function movedOption(opts: readonly OptionDraft[], i: number, delta: numb
   return next;
 }
 
-/** The option at `i` relabelled, or null for a blank label (nothing to save yet). */
-export const relabelledOption = (opts: readonly OptionDraft[], i: number, label: string): OptionDraft[] | null =>
-  label.trim() ? opts.map((o, k) => (k === i ? { ...o, label } : o)) : null;
+/** The option with this id relabelled (a label is typed for an option, by id: R-79), or null for a blank label or an option gone. */
+export const relabelledOption = (opts: readonly OptionDraft[], id: string, label: string): OptionDraft[] | null =>
+  label.trim() && opts.some((o) => o.id === id) ? opts.map((o) => (o.id === id ? { ...o, label } : o)) : null;
 
 /** The option at `i` with the next colour. */
 export const recoloredOption = (opts: readonly OptionDraft[], i: number): OptionDraft[] =>

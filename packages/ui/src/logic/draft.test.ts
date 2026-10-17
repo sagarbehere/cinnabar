@@ -43,9 +43,9 @@ describe('a field’s draft (R-79)', () => {
     await nextTick();
     expect(saved).toEqual([['a', 'Alpha typed']]);
     expect(draft.text.value).toBe('Beta');
-    expect(draft.typing.value?.key).toBe('b'); // still typing, now for the shown key
+    draft.text.value = 'Beta typed'; // still typing, now for the shown key
     draft.end();
-    expect(saved).toEqual([['a', 'Alpha typed']]); // nothing typed for b
+    expect(saved).toEqual([['a', 'Alpha typed'], ['b', 'Beta typed']]);
   });
 
   it('[UI-53] saves only what changed: focus and blur without typing save nothing; the same text twice, once', () => {

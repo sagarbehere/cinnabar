@@ -6,8 +6,8 @@ import { ref, watch, type Ref } from 'vue';
 export interface DraftOptions<K> {
   /** The text as stored: what the field shows while it isn't typed in. */
   source: () => string;
-  /** What the text is typed for (an id, the ids). When it changes, the field starts again from its source. */
-  key: () => K;
+  /** What the text is typed for (an id, the ids). When it changes, the field starts again from its source. None: one thing, always (this device's name). */
+  key?: () => K;
   /**
    * Saves the text to the key it was typed for; `false` when it wasn't saved (text that doesn't read), so
    * the same text is offered again. With it, a new key saves what was typed to the old one first; without
@@ -20,10 +20,8 @@ export interface DraftOptions<K> {
   sameText?: (typed: string, stored: string) => boolean;
 }
 
-export interface Draft<K> {
+export interface Draft {
   text: Ref<string>;
-  /** Typing has begun (the field has the focus), and for which key. */
-  typing: Readonly<Ref<{ readonly key: K } | null>>;
   /** Focus: typing begins, for the key shown now. */
   start: () => void;
   /** Saves what was typed, if it changed since typing began or was last saved, to the key it was typed for. */
@@ -34,11 +32,12 @@ export interface Draft<K> {
   reset: () => void;
 }
 
-export function useDraft<K>(o: DraftOptions<K>): Draft<K> {
+export function useDraft<K>(o: DraftOptions<K>): Draft {
   const sameKey = o.sameKey ?? ((a: K, b: K) => a === b);
+  const keyOf = o.key ?? (() => undefined as K);
   const text = ref(o.source());
   const typing = ref<{ key: K; was: string } | null>(null) as Ref<{ key: K; was: string } | null>;
-  let shown = o.key();
+  let shown = keyOf();
 
   function save() {
     const t = typing.value;
@@ -46,7 +45,7 @@ export function useDraft<K>(o: DraftOptions<K>): Draft<K> {
     if (o.save(text.value, t.key) !== false) t.was = text.value;
   }
 
-  watch(o.key, (key) => {
+  watch(keyOf, (key) => {
     if (sameKey(key, shown)) return;
     shown = key;
     save(); // typed for the old key: saved there, whatever is shown now
@@ -59,8 +58,7 @@ export function useDraft<K>(o: DraftOptions<K>): Draft<K> {
 
   return {
     text,
-    typing,
-    start: () => void (typing.value = { key: o.key(), was: text.value }),
+    start: () => void (typing.value = { key: keyOf(), was: text.value }),
     save,
     end: () => {
       save();

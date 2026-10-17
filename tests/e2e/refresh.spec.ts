@@ -2,6 +2,7 @@
 // middle of something: each test checks that what the user was doing survives.
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
+import { queueIdle } from './support/queue';
 import { syncedChange } from './support/device';
 import { entryOpen, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
@@ -105,5 +106,10 @@ test.describe('a refresh while in the middle of something', () => {
     await option.fill('very high');
     await syncedChange(page);
     await expect(option).toHaveValue('very high');
+    await option.press('Enter');
+    await queueIdle(page); // saved and shown again, so only the field itself can bring the label back
+    await option.fill('');
+    await option.blur();
+    await expect(option).toHaveValue('very high'); // [PROP-02] an empty label isn't one: the saved label comes back
   });
 });

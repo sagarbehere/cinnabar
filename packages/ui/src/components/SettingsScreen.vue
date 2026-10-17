@@ -72,7 +72,6 @@ const hint = useKeyHint(); // [UI-61]
 const nameField = ref<HTMLInputElement | null>(null);
 const nameDraft = useDraft({
   source: () => props.deviceName,
-  key: () => 'this device',
   save: (text) => {
     if (text !== props.deviceName) emit('device-name', text);
   },
