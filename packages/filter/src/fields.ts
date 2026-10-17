@@ -47,30 +47,42 @@ export interface FieldInfo {
   settable: boolean;
   /** [DATA-31] Carried down a branch when switched on; `byDefault` is ADR 020's default ([PROP-17]). */
   inherit?: { byDefault: boolean };
+  /** [UI-21] Left out of the view editor's Builder (a filter's text can still name it). Absent: offered. */
+  inBuilder?: false;
+  /** [UI-21] [VIEW-11] Offered as a view's sort field, in this place among the built-ins (custom properties follow). */
+  sortRank?: number;
+  /** [DROP-06] Settable by inversion but not by a view's rule (ADR 076). Absent: a rule may set it when `settable`. */
+  inRules?: false;
+  /** [CMD-37] Set by quick entry; `aliases` are the words that name it after `/` besides its label. */
+  quick?: { aliases: readonly string[] };
+  /** [DATA-05] One of the task's own text columns a patch writes (`updateTaskTx`), each checked by `taskFieldProblem`. */
+  patched?: true;
+  /** [CMD-29] Holds the time of the write that made the task (or a later one), so sorted newest first a new task comes first. */
+  stampedNow?: true;
   property?: FilterProperty;
 }
 
 /** The built-in fields, the one list every other is derived from (R-01). */
 const CATALOGUE = [
-  { name: 'title', alias: 'title', label: 'Title', shortLabel: 'Title', word: 'title', type: 'text', settable: false },
-  { name: 'notes', alias: 'notes', label: 'Notes', shortLabel: 'Notes', word: 'notes', type: 'long_text', settable: false },
-  { name: 'status', alias: 'status', label: 'Status', shortLabel: 'Status', word: 'status', type: 'status', settable: true },
-  { name: 'completed_at', alias: 'completed', label: 'Completed', shortLabel: 'Completed', word: 'completed', type: 'timestamp', settable: false },
-  { name: 'do_date', alias: 'do', label: 'Do date', shortLabel: 'Do date', word: 'do', type: 'date', settable: true, inherit: { byDefault: false } },
-  { name: 'do_time', alias: 'do_time', label: 'Do time', shortLabel: 'Time', word: 'time', type: 'time', settable: true },
-  { name: 'due_date', alias: 'due', label: 'Due date', shortLabel: 'Due', word: 'due', type: 'date', settable: true, inherit: { byDefault: true } },
-  { name: 'deadline', alias: 'deadline', label: 'Deadline', shortLabel: 'Deadline', word: 'deadline', type: 'date', settable: true, inherit: { byDefault: true } },
-  { name: 'tags', alias: 'tags', label: 'Tags', shortLabel: 'Tags', word: 'tags', type: 'tags', settable: true },
-  { name: 'inbox', alias: 'inbox', label: 'Inbox', shortLabel: 'Inbox', word: 'inbox', type: 'boolean', settable: true, inherit: { byDefault: true } }, // [DATA-28]
-  { name: 'someday', alias: 'someday', label: 'Someday', shortLabel: 'Someday', word: 'someday', type: 'boolean', settable: true, inherit: { byDefault: true } }, // [DATA-30]
-  { name: 'parent_id', alias: 'parent', label: 'Parent', shortLabel: 'Parent', word: 'parent', type: 'parent', settable: true },
-  { name: 'created_at', alias: 'created', label: 'Created', shortLabel: 'Created', word: 'created', type: 'timestamp', settable: false },
-  { name: 'updated_at', alias: 'updated', label: 'Updated', shortLabel: 'Updated', word: 'updated', type: 'timestamp', settable: false },
-  { name: 'created_by', alias: 'created_by', label: 'Created by', shortLabel: 'Created by', word: 'created by', type: 'text', settable: false },
-  { name: 'updated_by', alias: 'updated_by', label: 'Updated by', shortLabel: 'Updated by', word: 'updated by', type: 'text', settable: false },
-  { name: 'depth', alias: 'depth', label: 'Depth', shortLabel: 'Depth', word: 'depth', type: 'number', settable: false },
+  { name: 'title', alias: 'title', label: 'Title', shortLabel: 'Title', word: 'title', type: 'text', settable: false, sortRank: 4, patched: true },
+  { name: 'notes', alias: 'notes', label: 'Notes', shortLabel: 'Notes', word: 'notes', type: 'long_text', settable: false, patched: true },
+  { name: 'status', alias: 'status', label: 'Status', shortLabel: 'Status', word: 'status', type: 'status', settable: true, sortRank: 5, patched: true },
+  { name: 'completed_at', alias: 'completed', label: 'Completed', shortLabel: 'Completed', word: 'completed', type: 'timestamp', settable: false, sortRank: 8 },
+  { name: 'do_date', alias: 'do', label: 'Do date', shortLabel: 'Do date', word: 'do', type: 'date', settable: true, inherit: { byDefault: false }, sortRank: 1, quick: { aliases: ['do'] }, patched: true },
+  { name: 'do_time', alias: 'do_time', label: 'Do time', shortLabel: 'Time', word: 'time', type: 'time', settable: true, inBuilder: false, inRules: false, patched: true },
+  { name: 'due_date', alias: 'due', label: 'Due date', shortLabel: 'Due', word: 'due', type: 'date', settable: true, inherit: { byDefault: true }, sortRank: 2, quick: { aliases: ['due'] }, patched: true },
+  { name: 'deadline', alias: 'deadline', label: 'Deadline', shortLabel: 'Deadline', word: 'deadline', type: 'date', settable: true, inherit: { byDefault: true }, sortRank: 3, quick: { aliases: [] }, patched: true },
+  { name: 'tags', alias: 'tags', label: 'Tags', shortLabel: 'Tags', word: 'tags', type: 'tags', settable: true, quick: { aliases: ['tag'] } },
+  { name: 'inbox', alias: 'inbox', label: 'Inbox', shortLabel: 'Inbox', word: 'inbox', type: 'boolean', settable: true, inherit: { byDefault: true }, quick: { aliases: [] } }, // [DATA-28]
+  { name: 'someday', alias: 'someday', label: 'Someday', shortLabel: 'Someday', word: 'someday', type: 'boolean', settable: true, inherit: { byDefault: true }, quick: { aliases: [] } }, // [DATA-30]
+  { name: 'parent_id', alias: 'parent', label: 'Parent', shortLabel: 'Parent', word: 'parent', type: 'parent', settable: true, inBuilder: false, inRules: false },
+  { name: 'created_at', alias: 'created', label: 'Created', shortLabel: 'Created', word: 'created', type: 'timestamp', settable: false, sortRank: 6, stampedNow: true },
+  { name: 'updated_at', alias: 'updated', label: 'Updated', shortLabel: 'Updated', word: 'updated', type: 'timestamp', settable: false, sortRank: 7, stampedNow: true },
+  { name: 'created_by', alias: 'created_by', label: 'Created by', shortLabel: 'Created by', word: 'created by', type: 'text', settable: false, inBuilder: false },
+  { name: 'updated_by', alias: 'updated_by', label: 'Updated by', shortLabel: 'Updated by', word: 'updated by', type: 'text', settable: false, inBuilder: false },
+  { name: 'depth', alias: 'depth', label: 'Depth', shortLabel: 'Depth', word: 'depth', type: 'number', settable: false, inBuilder: false },
   { name: 'child_count', alias: 'child_count', label: 'Subtasks', shortLabel: 'Subtasks', word: 'subtasks', type: 'number', settable: false },
-  { name: 'open_child_count', alias: 'open_child_count', label: 'Open subtasks', shortLabel: 'Open subtasks', word: 'open subtasks', type: 'number', settable: false },
+  { name: 'open_child_count', alias: 'open_child_count', label: 'Open subtasks', shortLabel: 'Open subtasks', word: 'open subtasks', type: 'number', settable: false, inBuilder: false },
 ] as const satisfies readonly FieldInfo[];
 type Builtin = (typeof CATALOGUE)[number];
 
@@ -86,6 +98,21 @@ export const DATE_FIELDS: readonly DateField[] = named((f) => f.type === 'date')
 export const FLAG_FIELDS: readonly FlagField[] = named((f) => f.type === 'boolean');
 /** [DATA-31] The built-in fields that can be inherited down a branch. */
 export const INHERITABLE_FIELDS: readonly InheritableField[] = named((f) => 'inherit' in f);
+
+/** [DATA-05] The task's own text columns a patch writes (`updateTaskTx`), each checked by `taskFieldProblem`. */
+export type PatchedField = Extract<Builtin, { patched: true }>['name'];
+export const PATCHED_FIELDS: readonly PatchedField[] = named((f) => 'patched' in f);
+/** [UI-21] The built-ins the view editor's Builder offers. */
+export const BUILDER_FIELDS: readonly FieldInfo[] = CATALOGUE.filter((f) => !('inBuilder' in f));
+/** [UI-21] [VIEW-11] The built-ins a view can be sorted by, in the order they are offered. */
+export const SORT_FIELDS: readonly FieldInfo[] = CATALOGUE.flatMap((f) => ('sortRank' in f ? [f] : [])).sort((a, b) => a.sortRank - b.sortRank);
+/** [DROP-06] The built-ins a view's rule may change: the settable ones, but those a rule leaves alone (ADR 076). */
+export const RULE_FIELDS: readonly FieldInfo[] = CATALOGUE.filter((f) => f.settable && !('inRules' in f));
+/** [CMD-37] A built-in quick entry sets: a date, the tags or a yes/no, with the words that name it after `/`. */
+export type QuickBuiltin = Extract<Builtin, { quick: object }>;
+export const QUICK_FIELDS: readonly QuickBuiltin[] = CATALOGUE.flatMap((f) => ('quick' in f ? [f] : []));
+/** [CMD-29] The built-ins that hold the time of the write that made a task (or a later one). */
+export const STAMPED_FIELDS: readonly string[] = named((f) => 'stampedNow' in f);
 
 export const isDateField = (name: string): name is DateField => (DATE_FIELDS as readonly string[]).includes(name);
 export const isFlagField = (name: string): name is FlagField => (FLAG_FIELDS as readonly string[]).includes(name);

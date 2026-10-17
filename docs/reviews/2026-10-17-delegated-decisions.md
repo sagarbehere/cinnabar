@@ -23,3 +23,9 @@ Each entry below is a question I would have asked. An ADR written for one says "
 - **Question:** the review said `updateProperty` should ask `propertyDefProblem` of the edited definition. That check starts with the key, so editing the name of a property flagged for its key ([PROP-22], editable today) would be refused.
 - **Options:** (a) split the check into the key's and the parts', the parts' checking only the parts given, and have an edit ask it of what it writes; (b) the whole check of the edited definition, refusing every edit of a flagged property (or one with a blank name from sync) until that is fixed; (c) keep the two hand-written checks.
 - **Picked (a):** each write checks exactly what it stores, through one shared rule per part, so a rule added to a part applies to create, import and edit alike, and an edit never refuses a value it leaves alone; (b) would change [PROP-22]'s behaviour for no gain (my first version checked the rest of the edited definition; the review caught that it refused a chip toggle on a blank-named property), (c) is the finding.
+
+## D4. R-119: the order of a view's sort fields
+
+- **Question:** the editor offered the sort fields in a hand-written order (the dates, then title, status, created, updated, completed). Derived from the catalogue, the order has to come from somewhere.
+- **Options:** (a) a `sortRank` on each sortable entry, keeping today's order; (b) "the dates first, then the catalogue's order", which moves "Completed" before "Created" and "Updated"; (c) reorder the catalogue, which also moves fields in the Builder's list.
+- **Picked (a):** the order is a presentation choice the owner made and saw; a rank says it once, in the catalogue, without changing what anyone sees. (b) and (c) would change two menus as a side effect of a refactor.

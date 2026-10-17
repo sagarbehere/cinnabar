@@ -1,6 +1,6 @@
 // View editor helpers: the SQL tab's text ([UI-41]) and drop/add rules as editable rows ([UI-21]).
 import {
-  BUILTIN_FIELDS, builtinField, findOption, parseFilter, normalizeTag, scanSql, STATUS_VALUES, DATE_FIELDS, findField, isMultiValue, propertyField, formatConditionValue, quoteLiteral, readConditionValue, type Change, type CompiledSql, type FieldInfo, type Literal, type RelDate, type SchemaContext,
+  BUILDER_FIELDS, builtinField, findOption, parseFilter, normalizeTag, scanSql, STATUS_VALUES, DATE_FIELDS, findField, isMultiValue, propertyField, formatConditionValue, quoteLiteral, readConditionValue, SORT_FIELDS, type Change, type CompiledSql, type FieldInfo, type Literal, type RelDate, type SchemaContext,
 } from '@cinnabar/filter';
 import { formatValue, parseValue, ruleActions, ruleProblem, type DropAction, type DropRule, type GroupBy } from '@cinnabar/core';
 
@@ -21,17 +21,15 @@ export interface RuleRow {
 /** A field as people read it: a built-in's label, a property's name (ADR 068, [UI-21]). */
 export const fieldLabel = (ctx: SchemaContext, name: string) => findField(ctx, name)?.label ?? name;
 
-const NOT_FILTERED: readonly string[] = ['do_time', 'parent_id', 'depth', 'created_by', 'updated_by', 'open_child_count'];
-const SORTED: readonly string[] = [...DATE_FIELDS, 'title', 'status', 'created_at', 'updated_at', 'completed_at'];
 const named = (fields: readonly FieldInfo[]) => fields.map((f) => ({ name: f.name, label: f.label }));
 
 /** [UI-21] The builder's fields: the built-ins a filter is written with, then every property by name. */
 export const filterFields = (ctx: SchemaContext) =>
-  named([...BUILTIN_FIELDS.filter((f) => !NOT_FILTERED.includes(f.name)), ...ctx.properties.map(propertyField)]);
+  named([...BUILDER_FIELDS, ...ctx.properties.map(propertyField)]);
 
 /** [UI-21] The fields a view sorts by: the dates, then a few others, then every property by name. */
 export const sortableFields = (ctx: SchemaContext) =>
-  named([...SORTED.flatMap((n) => builtinField(n) ?? []), ...ctx.properties.map(propertyField)]);
+  named([...SORT_FIELDS, ...ctx.properties.map(propertyField)]);
 
 /** [UI-21] What a view groups by: nothing, top-level tasks, or a built-in date (Q11). */
 export const groupOptions = (): { value: string; label: string }[] => [

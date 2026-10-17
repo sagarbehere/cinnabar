@@ -1,6 +1,6 @@
 // [CMD-36]–[CMD-40] Quick entry (ADR 039): tags, dates and properties typed or dictated with a new
 // task's title. Pure: text in, title + fields + spans out. One parser for every device.
-import { builtinName, isDateField, findOption, isFlagField, normalizeTag, parseYesNo, tagProblem } from '@cinnabar/filter';
+import { isDateField, findOption, isFlagField, normalizeTag, parseYesNo, QUICK_FIELDS, tagProblem, type QuickBuiltin } from '@cinnabar/filter';
 import { parseDatePhrase } from './dates';
 import { compareOrder } from './ordering';
 import type { PropertyDef } from './query';
@@ -19,11 +19,11 @@ export interface QuickField {
   property?: PropertyDef;
 }
 
-/** The built-ins quick entry sets, with its own words for them ([CMD-37]); their names are the catalogue's labels (ADR 068). */
-const BUILTINS: readonly QuickField[] = ([
-  ['do_date', ['do'], 'date'], ['due_date', ['due'], 'date'], ['deadline', [], 'date'],
-  ['tags', ['tag'], 'tags'], ['inbox', [], 'yes'], ['someday', [], 'yes'],
-] as const).map(([key, aliases, kind]) => ({ key, name: builtinName(key), aliases, kind }));
+/** [CMD-43] What a built-in holds, as the `/` menu shows it: a yes/no is "yes". */
+const quickKind = (type: QuickBuiltin['type']): QuickField['kind'] => (type === 'boolean' ? 'yes' : type);
+
+/** The built-ins quick entry sets, with its own words for them ([CMD-37]); names, words and kinds from the catalogue (ADR 068, R-119). */
+const BUILTINS: readonly QuickField[] = QUICK_FIELDS.map((f) => ({ key: f.name, name: f.label, aliases: f.quick.aliases, kind: quickKind(f.type) }));
 const builtin = (key: string) => BUILTINS.find((f) => f.key === key) as QuickField;
 
 /** [CMD-43] The fields in the `/` menu's order: built-ins, then properties in Settings order. */

@@ -847,7 +847,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★. With the seven f
 The 2026-10-01 report's 50 findings were checked against the code at 24b0de5: 32 done, 18 in part. What is left is carried by a finding here (ADR 065 counts only this report): most by findings above (a line "Carried from the 2026-10-01 audit" under R-67, R-76, R-86, R-106, R-118; the rest already named), and these seven.
 
 #### R-119 Built-in field lists still written by hand (R-01's rest)
-- **Status:** open
+- **Status:** done (2026-10-17): each catalogue entry says what each list asks (`inBuilder`, `sortRank`, `inRules`, `quick`, `stampedNow`, `patched`), and `BUILDER_FIELDS`, `SORT_FIELDS`, `RULE_FIELDS`, `QUICK_FIELDS`, `STAMPED_FIELDS`, `PATCHED_FIELDS` are derived from it, pinned in `fields.test.ts`; quick entry, the editor, `ruleFields`, `entryPlacement` (a fifth list, `['created_at', 'updated_at']`, found by the search) and the task patch read them; `TASK_FIELDS` is gone. `builtin-field-list` covers the tuple form, a `!==`/`&&` pair and nine more field names, each old list among its catch cases.
 - **Severity:** debt (ADR 035 adds date fields; each list must be found and changed).
 - **Before Phase 4:** no.
 - **Evidence:** quick entry's `BUILTINS` names six built-ins with their kinds as tuples (`packages/core/src/quick-entry.ts:23-26`); the editor's `NOT_FILTERED` and `SORTED` (`packages/ui/src/logic/editor.ts:24-25`); `ruleFields` leaves out `parent_id` and `do_time` by name (`packages/core/src/drop-rules.ts:32`); `TASK_FIELDS` (`packages/core/src/tasks.ts:16`), kept "for R-20", which closed without it. The signature `builtin-field-list` doesn't see a list of tuples.

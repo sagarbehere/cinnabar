@@ -1,7 +1,7 @@
 // Domain operations on tasks, addressed by id (ADR 077). Every rule about what a write does lives
 // here, so the app's commands and the agent's tools (Phase 4) get the same answer. Each runs
 // inside the caller's transaction, so a command stays one undo step.
-import { DATE_FIELDS, FLAG_FIELDS, isDateField, isFlagField, type Change, type FlagField } from '@cinnabar/filter';
+import { DATE_FIELDS, FLAG_FIELDS, isDateField, isFlagField, PATCHED_FIELDS, type Change, type FlagField } from '@cinnabar/filter';
 import { CoreError, type CoreContext } from '../context';
 import { descendantIds, getTask, propertyByKey, queryTasks, type Schema } from '../query';
 import { inheritedLists, ownValues } from '../own-values';
@@ -9,7 +9,7 @@ import { previewRowEdit, type RowEdit } from '../row-edit';
 import { knownOptions } from '../values';
 import {
   completeTaskTx, createTaskTx, deleteTaskTx, liveTask, moveTaskTx, normalizeTagOrThrow, openSubtasksBelow, planListDrop, reopenTaskTx, setFlagTx,
-  setPropertyTx, setTagsTx, tagsOf, TASK_FIELDS, updateTaskTx, type CompletionChoice, type DropPlacement, type NewTask, type SubtaskChoice, type TaskPatch,
+  setPropertyTx, setTagsTx, tagsOf, updateTaskTx, type CompletionChoice, type DropPlacement, type NewTask, type SubtaskChoice, type TaskPatch,
 } from '../tasks';
 export type { CompletionChoice, SubtaskChoice } from '../tasks';
 import { movingBlock, siblingsOf, type Position } from '../ordering';
@@ -24,8 +24,8 @@ export interface CreateTask extends NewTask {
 }
 
 /** The fields a task input may name: a new task's (`CreateTask`), and an update's (`TaskUpdate`). */
-const NEW_TASK_FIELDS: ReadonlySet<string> = new Set([...TASK_FIELDS, ...FLAG_FIELDS, 'parentId', 'position', 'tags', 'props', 'viewId', 'keepParent']);
-const UPDATE_FIELDS: ReadonlySet<string> = new Set([...TASK_FIELDS.filter((f) => f !== 'status'), ...FLAG_FIELDS, 'tags', 'props']);
+const NEW_PATCHED_FIELDS: ReadonlySet<string> = new Set([...PATCHED_FIELDS, ...FLAG_FIELDS, 'parentId', 'position', 'tags', 'props', 'viewId', 'keepParent']);
+const UPDATE_FIELDS: ReadonlySet<string> = new Set([...PATCHED_FIELDS.filter((f) => f !== 'status'), ...FLAG_FIELDS, 'tags', 'props']);
 
 /** [AGENT-10] [AGENT-12] One check of a task input's fields: one it doesn't know is refused before anything is written (ADR 129). */
 function refuseUnknownFields(input: object, known: ReadonlySet<string>, what: string): void {
@@ -47,7 +47,7 @@ export interface CreatedTask {
  * the Inbox, unless the input says `inbox: false`; a subtask inherits from its parent.
  */
 export async function createTask(tx: Tx, ctx: CoreContext, schema: Schema, input: CreateTask): Promise<CreatedTask> {
-  refuseUnknownFields(input, NEW_TASK_FIELDS, 'a new task can have'); // [AGENT-10] as an update refuses one (ADR 129)
+  refuseUnknownFields(input, NEW_PATCHED_FIELDS, 'a new task can have'); // [AGENT-10] as an update refuses one (ADR 129)
   const { viewId, keepParent, ...task } = input;
   const view = viewId === undefined ? undefined : await getView(ctx, viewId);
   if (view && isDropTarget(ctx, schema, view)) {

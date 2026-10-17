@@ -1,6 +1,6 @@
 // Task mutations. Each writes into a Tx so a command can combine several into one undo step.
 import { storedPropValue } from './tasks-view';
-import { DATE_FIELDS, isFlagField, isIsoDate, literalProblem, normalizeTag, STATUS_VALUES, tagProblem, type FlagField, type Status } from '@cinnabar/filter';
+import { isFlagField, isIsoDate, literalProblem, normalizeTag, PATCHED_FIELDS, STATUS_VALUES, tagProblem, type FlagField, type PatchedField, type Status } from '@cinnabar/filter';
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
 import { taskPropId, taskTagId } from './ids';
@@ -13,11 +13,8 @@ import { writeOptionRows } from './task-options';
 import { Tx, type ChangeSet } from './tx';
 import { statusIs, statusOf } from './status';
 
-/** The task's own fields a patch writes, each checked by `taskFieldProblem`. */
-export const TASK_FIELDS = ['title', 'notes', 'status', ...DATE_FIELDS, 'do_time'] as const;
-/** The task columns `updateTaskTx` writes. */
-export type TaskField = (typeof TASK_FIELDS)[number];
-export type TaskPatch = Partial<Record<TaskField, string | null>>;
+/** The task columns `updateTaskTx` writes (filter's `PATCHED_FIELDS`). */
+export type TaskPatch = Partial<Record<PatchedField, string | null>>;
 
 export interface NewTask extends TaskPatch {
   title: string;
@@ -39,7 +36,7 @@ export interface NewTask extends TaskPatch {
  * What a task field's value needs, or null when it can hold it ([DATA-05], [DATA-10]): the one check of
  * each field, for every write and for an import ([EXP-09], ADR 088). `v` is the value as stored.
  */
-export function taskFieldProblem(field: TaskField, v: string | null): string | null {
+export function taskFieldProblem(field: PatchedField, v: string | null): string | null {
   switch (field) {
     case 'title':
       return !v || !v.trim() ? 'A task needs a title.' : null;
@@ -58,7 +55,7 @@ export function taskFieldProblem(field: TaskField, v: string | null): string | n
 
 function validatePatch(patch: TaskPatch): Row {
   const out: Row = {};
-  for (const field of TASK_FIELDS) {
+  for (const field of PATCHED_FIELDS) {
     const raw = patch[field];
     if (raw === undefined) continue;
     const v = typeof raw === 'string' ? raw : null;

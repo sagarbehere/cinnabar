@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { BUILTIN_FIELDS, DATE_FIELDS, findField, FLAG_FIELDS, INHERITABLE_FIELDS, isDateField, isFlagField, KEYWORDS, keyProblem, ROW_FIELDS, TASKS_V_COLUMNS } from './fields';
+import {
+  BUILDER_FIELDS, BUILTIN_FIELDS, DATE_FIELDS, findField, FLAG_FIELDS, INHERITABLE_FIELDS, isDateField, isFlagField, KEYWORDS, keyProblem, PATCHED_FIELDS, QUICK_FIELDS, ROW_FIELDS, RULE_FIELDS,
+  SORT_FIELDS, STAMPED_FIELDS, TASKS_V_COLUMNS,
+} from './fields';
 
 // R-01: the lists of built-in fields by kind are derived from the one catalogue.
 
@@ -8,6 +11,16 @@ describe('the built-in field catalogue', () => {
     expect(DATE_FIELDS).toEqual(['do_date', 'due_date', 'deadline']); // do_time is a time, not a date
     expect(FLAG_FIELDS).toEqual(['inbox', 'someday']); // [DATA-28], [DATA-30]
     expect(INHERITABLE_FIELDS).toEqual(['do_date', 'due_date', 'deadline', 'inbox', 'someday']);
+  });
+
+  it('[UI-21] [VIEW-11] [DROP-06] [CMD-37] [CMD-29] [DATA-05] every other list of built-ins comes from the catalogue too (R-119)', () => {
+    const names = (fields: readonly { name: string }[]) => fields.map((f) => f.name);
+    expect(names(BUILDER_FIELDS)).toEqual(['title', 'notes', 'status', 'completed_at', 'do_date', 'due_date', 'deadline', 'tags', 'inbox', 'someday', 'created_at', 'updated_at', 'child_count']);
+    expect(names(SORT_FIELDS)).toEqual(['do_date', 'due_date', 'deadline', 'title', 'status', 'created_at', 'updated_at', 'completed_at']);
+    expect(names(RULE_FIELDS)).toEqual(['status', 'do_date', 'due_date', 'deadline', 'tags', 'inbox', 'someday']);
+    expect(QUICK_FIELDS.map((f) => [f.name, f.quick.aliases])).toEqual([['do_date', ['do']], ['due_date', ['due']], ['deadline', []], ['tags', ['tag']], ['inbox', []], ['someday', []]]);
+    expect(STAMPED_FIELDS).toEqual(['created_at', 'updated_at']);
+    expect(PATCHED_FIELDS).toEqual(['title', 'notes', 'status', 'do_date', 'do_time', 'due_date', 'deadline']);
   });
 
   it('the predicates agree with the lists, for every built-in field and for names that aren’t fields', () => {

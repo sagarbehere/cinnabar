@@ -335,8 +335,13 @@ describe('ownership signatures (ADR 046)', () => {
       "const FIELD_COMMAND = { do_date: 'task.setDoDate', due_date: 'task.setDueDate' };",
       "for (const f of DATE_FIELDS) out.push(builtinName(f));",
       "// a do_date, due_date or deadline in prose",
+      "  ['do_date', ['do'], 'date'], ['due_date', ['due'], 'date'],", // R-119: quick entry's old tuples
+      "BUILTIN_FIELDS.filter((f) => f.settable && f.name !== 'parent_id' && f.name !== 'do_time')", // R-119: ruleFields' old exclusions
+      "const NOT_FILTERED = ['do_time', 'parent_id', 'depth'];", // R-119: the editor's old list
+      "first && ['created_at', 'updated_at'].includes(first.field)", // R-119: placement's old list
+      "if (f.name === 'parent_id') return; const SECTIONS = [['tags', 'Tags'], ['views', 'Views']];",
     ].join('\n');
-    expect(scanFile('packages/core/src/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
+    expect(scanFile('packages/core/src/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 9, 10, 11, 12]);
     expect(scanFile('packages/filter/src/fields.ts', text, sig).hits).toEqual([]); // the owner
   });
 

@@ -2,14 +2,14 @@
 // the check of the write that makes such a row, from that check's owner; a file with any problem is
 // refused whole, before anything is written. What readers tolerate (a view that needs repair, a value
 // naming an option another device removed, two properties with one key) isn't a problem here.
-import { propertyTypeProblem } from '@cinnabar/filter';
+import { PATCHED_FIELDS, propertyTypeProblem } from '@cinnabar/filter';
 import type { Row, TableName } from '@cinnabar/storage/adapter';
 import type { ExportFile } from '../export';
 import { isLiveRow } from '../lifecycle';
 import { orderKeyProblem } from '../ordering';
 import { plural } from '../plural';
 import { parsedJson, type PropertyDef } from '../query';
-import { storedTagProblem, TASK_FIELDS, taskFieldProblem, valueProblem } from '../tasks';
+import { storedTagProblem, taskFieldProblem, valueProblem } from '../tasks';
 import { propertyDefProblem } from './properties';
 import { settingProblem } from '../settings';
 import { groupNameProblem, viewShapeProblem } from './views';
@@ -50,7 +50,7 @@ const orderKeyProblems = (row: Row): string[] => {
 
 /** One table's checks: each problem, said of the row it belongs to. */
 const CHECKS: Partial<Record<TableName, (row: Row, file: FileView) => string[]>> = {
-  task: (row) => [...TASK_FIELDS.flatMap((f) => taskFieldProblem(f, (row[f] as string | null | undefined) ?? null) ?? []), ...(row.created_at == null ? ['It has no creation time.'] : []), ...orderKeyProblems(row)]
+  task: (row) => [...PATCHED_FIELDS.flatMap((f) => taskFieldProblem(f, (row[f] as string | null | undefined) ?? null) ?? []), ...(row.created_at == null ? ['It has no creation time.'] : []), ...orderKeyProblems(row)]
     .map((p) => `Task “${String(row.title ?? '')}”: ${p}`), // [DATA-35] every task records when it was made
   task_tag: (row, file) => [storedTagProblem(String(row.tag ?? ''))].flatMap((p) => (p ? [`Tag “${String(row.tag)}” on “${file.title(row.task_id)}”: ${p}`] : [])),
   task_prop: (row, file) => {

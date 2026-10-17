@@ -1,7 +1,7 @@
 // What a view's drop and add rules do to a task ([DROP-01]–[DROP-08], [DROP-12]): one plan for a
 // drop, one for a new task, used by every caller (ADR 068 decision 3, Q10).
 import {
-  applyChanges, BUILTIN_FIELDS, evaluateFilter, findField, hasRawSql, invertFilter, isRelDate, isRelValue, literalProblem, propertyField, resolveRelDate,
+  applyChanges, evaluateFilter, findField, hasRawSql, invertFilter, isRelDate, isRelValue, literalProblem, propertyField, resolveRelDate, RULE_FIELDS,
   type Change, type FieldInfo, type FieldType, type Filter, type Literal, type RelDate, type SchemaContext, type TaskRow,
 } from '@cinnabar/filter';
 import type { CoreContext } from './context';
@@ -27,10 +27,8 @@ export function ruleActions(type: FieldType): DropAction[] {
   return type === 'status' ? ['set'] : type === 'boolean' ? ['set', 'clear'] : ['set', 'set_if_empty', 'clear'];
 }
 
-/** [DROP-06] The fields a rule may change: the settable built-ins but the parent and the time, and every property (ADR 076). */
-export const ruleFields = (ctx: SchemaContext): FieldInfo[] => [
-  ...BUILTIN_FIELDS.filter((f) => f.settable && f.name !== 'parent_id' && f.name !== 'do_time'), ...ctx.properties.map(propertyField),
-];
+/** [DROP-06] The fields a rule may change: the settable built-ins but the parent and the time (filter's `RULE_FIELDS`), and every property (ADR 076). */
+export const ruleFields = (ctx: SchemaContext): FieldInfo[] => [...RULE_FIELDS, ...ctx.properties.map(propertyField)];
 
 /** [DROP-06] Why a rule can't be stored, or null: its field, its action for that field's type, its value (ADR 076). */
 export function ruleProblem(ctx: SchemaContext, rule: DropRule): string | null {

@@ -39,6 +39,7 @@ export {
 export { formatDuration, parseDuration } from './durations';
 export { evaluateFilter, type TaskRow } from './evaluate';
 export {
+  BUILDER_FIELDS,
   BUILTIN_FIELDS,
   builtinField,
   builtinName,
@@ -59,13 +60,20 @@ export {
   keyProblem,
   OPS_BY_TYPE,
   ownColumn,
+  PATCHED_FIELDS,
+  type PatchedField,
   PROPERTY_TYPES,
   propertyField,
   propertyTypeProblem,
+  type QuickBuiltin,
+  QUICK_FIELDS,
   rankColumn,
   ROW_FIELDS,
+  RULE_FIELDS,
   type SchemaContext,
   type SelectOption,
+  SORT_FIELDS,
+  STAMPED_FIELDS,
   type Status,
   STATUS_VALUES,
   TASKS_V_COLUMNS,

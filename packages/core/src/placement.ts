@@ -1,4 +1,5 @@
 // Where a new task's entry row goes on a level ([CMD-29], [VIEW-11]).
+import { STAMPED_FIELDS } from '@cinnabar/filter';
 import { sortingOf, sortsSubtasks } from './sorting';
 import type { View } from './views';
 
@@ -21,5 +22,5 @@ export function entryPlacement(view: Sorted, parent: string | null, manual: Entr
   const sort = sortingOf(view);
   if (sort.kind !== 'fields' || !levelSorted(view, parent)) return manual;
   const first = sort.fields[0];
-  return first && ['created_at', 'updated_at'].includes(first.field) && first.dir === 'desc' ? 'first' : 'last';
+  return first && STAMPED_FIELDS.includes(first.field) && first.dir === 'desc' ? 'first' : 'last';
 }

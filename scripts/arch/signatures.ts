@@ -31,8 +31,8 @@ export const COMMAND_AREAS = ['task', 'view', 'trash', 'help', 'edit', 'selectio
 const E2E_HELPERS = 'tests/e2e/support/**';
 const EVERYTHING = [...PRODUCT, 'packages/*/src/**/*.css', 'scripts/**/*.{ts,mjs}', 'tests/**/*.ts'];
 
-/** The built-in fields whose kind or name used to be written out beside their uses (R-01). */
-const FIELD = '(do_date|due_date|deadline|inbox|someday)';
+/** The built-in fields whose kind or name used to be written out beside their uses (R-01, R-119): the names that are nothing else in code (`title`, `status` or `tags` would be). */
+const FIELD = '(do_date|do_time|due_date|deadline|inbox|someday|parent_id|completed_at|created_at|updated_at|created_by|updated_by|child_count|open_child_count)';
 
 /**
  * R-124: every repair, read from what its modules export (`packages/core/src/repairs/`, `cycles.ts`), so a
@@ -163,7 +163,8 @@ export const SIGNATURES: Signature[] = [
   {
     // R-01, ADR 068: which built-in fields are dates, flags or inheritable, and what they're called, come from the catalogue.
     id: 'builtin-field-list',
-    pattern: new RegExp(`'${FIELD}'\\s*(,|\\|\\|?)\\s*'${FIELD}'|=== '${FIELD}'\\s*\\|\\|\\s*[\\w.]+ === '${FIELD}'|\\b${FIELD}:\\s*'[A-Z]`),
+    // A list, a union, a test of two by `||` or `&&`, a tuple's first item (`['do_date', ['do'], 'date']`), a label map.
+    pattern: new RegExp(`'${FIELD}'\\s*(,|\\|\\|?)\\s*'${FIELD}'|[!=]== '${FIELD}'\\s*(\\|\\||&&)\\s*[\\w.]+ [!=]== '${FIELD}'|\\[\\s*'${FIELD}'\\s*,\\s*\\[|\\b${FIELD}:\\s*'[A-Z]`),
     scope: PRODUCT, allowed: ['packages/filter/src/fields.ts'],
     owner: 'the field catalogue in packages/filter/src/fields.ts (DATE_FIELDS, FLAG_FIELDS, INHERITABLE_FIELDS, builtinField(…).label)',
   },
