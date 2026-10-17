@@ -9,7 +9,7 @@ import { previewRowEdit, type RowEdit } from '../row-edit';
 import { knownOptions } from '../values';
 import {
   completeTaskTx, createTaskTx, deleteTaskTx, liveTask, moveTaskTx, normalizeTagOrThrow, openDescendantIds, planListDrop, reopenTaskTx, setFlagTx,
-  setPropertyTx, setTagsTx, tagsOf, updateTaskTx, type DropPlacement, type NewTask, type TaskPatch,
+  setPropertyTx, setTagsTx, tagsOf, TASK_FIELDS, updateTaskTx, type DropPlacement, type NewTask, type TaskPatch,
 } from '../tasks';
 import { movingBlock, siblingsOf, type Position } from '../ordering';
 import type { Tx } from '../tx';
@@ -20,6 +20,16 @@ export interface CreateTask extends NewTask {
   viewId?: string | undefined;
   /** [CMD-22] Keep `parentId` even when the view's rules would choose a parent (a task created below another). */
   keepParent?: boolean | undefined;
+}
+
+/** The fields a task input may name: a new task's (`CreateTask`), and an update's (`TaskUpdate`). */
+const NEW_TASK_FIELDS: ReadonlySet<string> = new Set([...TASK_FIELDS, ...FLAG_FIELDS, 'parentId', 'position', 'tags', 'props', 'viewId', 'keepParent']);
+const UPDATE_FIELDS: ReadonlySet<string> = new Set([...TASK_FIELDS.filter((f) => f !== 'status'), ...FLAG_FIELDS, 'tags', 'props']);
+
+/** [AGENT-10] [AGENT-12] One check of a task input's fields: one it doesn't know is refused before anything is written (ADR 129). */
+function refuseUnknownFields(input: object, known: ReadonlySet<string>, what: string): void {
+  const unknown = Object.entries(input).find(([k, v]) => v !== undefined && !known.has(k))?.[0];
+  if (unknown !== undefined) throw new CoreError(`“${unknown}” isn’t a field ${what}.`);
 }
 
 export interface CreatedTask {
@@ -36,6 +46,7 @@ export interface CreatedTask {
  * the Inbox, unless the input says `inbox: false`; a subtask inherits from its parent.
  */
 export async function createTask(tx: Tx, ctx: CoreContext, schema: Schema, input: CreateTask): Promise<CreatedTask> {
+  refuseUnknownFields(input, NEW_TASK_FIELDS, 'a new task can have'); // [AGENT-10] as an update refuses one (ADR 129)
   const { viewId, keepParent, ...task } = input;
   const view = viewId === undefined ? undefined : await getView(ctx, viewId);
   if (view && isDropTarget(ctx, schema, view)) {
@@ -56,7 +67,8 @@ export interface CompletionChoice {
 }
 
 export type Completed =
-  | { completed: string[]; subtasks: number }
+  /** [AGENT-11] Every id it completed: the open tasks asked for, and with `subtasks: 'all'` the open subtasks below them (ADR 129). */
+  | { completed: string[]; subtasks: string[] }
   /** Nothing was written: the tasks have open subtasks, and the caller must choose ([TREE-11], [AGENT-11]). */
   | { needsChoice: CompletionChoice };
 
@@ -73,7 +85,7 @@ export async function completeTasks(tx: Tx, ctx: CoreContext, schema: Schema, in
   if (below.length && input.subtasks === undefined) return { needsChoice: { tasks: open, openSubtasks: below } };
   const subtasks = input.subtasks ?? 'only-this';
   for (const t of open) await completeTaskTx(tx, ctx, t.id, { subtasks });
-  return { completed: open.map((t) => t.id), subtasks: subtasks === 'all' ? below.length : 0 };
+  return { completed: open.map((t) => t.id), subtasks: subtasks === 'all' ? below : [] };
 }
 
 /** Reopens the tasks; reopening never asks about subtasks ([TREE-11]). */
@@ -197,7 +209,31 @@ export async function changeOption(tx: Tx, ctx: CoreContext, schema: Schema, inp
  * What `updateTask` may change: the title, notes, dates and do time, the own Inbox and Someday
  * values (null inherits again, [DATA-31]) and custom properties by key. Never `status` ([AGENT-12]).
  */
-export type TaskUpdate = Omit<TaskPatch, 'status'> & Partial<Record<FlagField, boolean | null>> & { props?: Readonly<Record<string, unknown>> };
+export type TaskUpdate = Omit<TaskPatch, 'status'> & Partial<Record<FlagField, boolean | null>> & {
+  /** Custom property values by key; a multi-select's as `{ add, remove }` ([AGENT-16]). */
+  props?: Readonly<Record<string, unknown>>;
+  /** [AGENT-16] Tags added and removed, never a whole list (ADR 129). */
+  tags?: ListDelta;
+};
+
+/** [AGENT-16] A change to a list, as the app's commands make it: what to add and what to remove (§4 rule 2). */
+interface ListDelta {
+  add?: readonly string[];
+  remove?: readonly string[];
+}
+
+/** A delta as the operations take it: an `add` and a `remove`, each only when it names something. */
+const deltaChanges = (d: ListDelta): ListChange[] => [...(d.add?.length ? [{ add: d.add }] : []), ...(d.remove?.length ? [{ remove: d.remove }] : [])];
+
+/** A delta as written, or the refusal of a whole list ([AGENT-16]). */
+function listDelta(value: unknown, what: string): ListDelta {
+  const d = value as ListDelta | null;
+  const isList = (x: unknown) => x === undefined || (Array.isArray(x) && x.every((s) => typeof s === 'string'));
+  if (typeof d !== 'object' || d === null || Array.isArray(d) || !isList(d.add) || !isList(d.remove)) {
+    throw new CoreError(`Change ${what} with { add, remove }: a whole list would undo a change another device made meanwhile.`);
+  }
+  return d;
+}
 
 const isPatchField = (f: string): f is Exclude<keyof TaskPatch, 'status'> => f === 'title' || f === 'notes' || f === 'do_time' || isDateField(f);
 
@@ -207,19 +243,37 @@ const isPatchField = (f: string): f is Exclude<keyof TaskPatch, 'status'> => f =
  * stored as none.
  */
 export async function updateTask(tx: Tx, ctx: CoreContext, schema: Schema, input: { id: string; patch: TaskUpdate }): Promise<void> {
-  const { props, ...fields } = input.patch;
+  const u = readUpdate(schema, input.patch); // everything checked before anything is written
+  if (Object.keys(u.patch).length) await updateTaskTx(tx, ctx, input.id, u.patch);
+  for (const [f, v] of u.flags) await setFlagTx(tx, ctx, input.id, f, v);
+  for (const [key, value] of u.values) await setPropertyTx(tx, ctx, schema, input.id, key, value);
+  // [AGENT-16] Lists by delta, through the operations the app's commands call (ADR 129).
+  const ids = [input.id];
+  for (const [key, d] of u.options) for (const change of deltaChanges(d)) await changeOption(tx, ctx, schema, { ids, key, ...change });
+  for (const change of u.tags ? deltaChanges(u.tags) : []) await changeTags(tx, ctx, { ids, ...change });
+}
+
+/** An update's patch, read and checked: the task's own fields, its flags, plain values, and the list deltas (ADR 129). */
+function readUpdate(schema: Schema, update: TaskUpdate) {
+  // The agent's patch is whatever it sent: `status` and unknown fields are refused here, not by the type.
+  if ((update as { status?: unknown }).status !== undefined) throw new CoreError('A task’s status changes by completing or reopening it.');
+  refuseUnknownFields(update, UPDATE_FIELDS, 'a task update can change');
+  const { props, tags, ...fields } = update;
   const patch: TaskPatch = {};
   const flags: [FlagField, boolean | null][] = [];
   for (const [f, v] of Object.entries(fields) as [string, string | boolean | null | undefined][]) {
     if (v === undefined) continue;
-    if (f === 'status') throw new CoreError('A task’s status changes by completing or reopening it.');
     if (isFlagField(f)) flags.push([f, v as boolean | null]);
     else if (isPatchField(f)) patch[f] = f === 'notes' && v === '' ? null : (v as string | null);
-    else throw new CoreError(`“${f}” isn’t a field a task update can change.`);
   }
-  if (Object.keys(patch).length) await updateTaskTx(tx, ctx, input.id, patch);
-  for (const [f, v] of flags) await setFlagTx(tx, ctx, input.id, f, v);
-  for (const [key, value] of Object.entries(props ?? {})) await setPropertyTx(tx, ctx, schema, input.id, key, value);
+  const entries = Object.entries(props ?? {}).map(([key, value]) => [key, value, propertyByKey(schema, key, { flagged: false })] as const);
+  return {
+    patch,
+    flags,
+    values: entries.filter(([, , p]) => p.type !== 'multi_select').map(([key, value]) => [key, value] as const),
+    options: entries.filter(([, , p]) => p.type === 'multi_select').map(([key, value, p]) => [key, listDelta(value, p.name)] as const),
+    tags: tags === undefined ? undefined : listDelta(tags, 'tags'),
+  };
 }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);

@@ -78,7 +78,7 @@
 | [074](074-views-group-by-top-level-task-or-a-built-in-date.md) | Views group by top-level task or a built-in date; core enforces it | accepted; amended by 124 |
 | [075](075-what-may-live-in-ui-logic.md) | What may live in ui/logic: a test for core vs presentation, and the moves R-16 needs | accepted |
 | [076](076-core-checks-a-views-rules.md) | Core checks a view's rules; one way to change a view | accepted |
-| [077](077-domain-operations-by-id.md) | Domain operations by id | accepted; amended by 125 |
+| [077](077-domain-operations-by-id.md) | Domain operations by id | accepted; amended by 125, amended by 129 |
 | [078](078-the-full-run-keeps-traces-of-slower-webkit-tests.md) | The full run keeps the traces of WebKit tests that came out SLOWER | accepted |
 | [079](079-the-snapshot-run-is-parallel.md) | The snapshot run is parallel | accepted |
 | [080](080-undo-under-sync.md) | Undo under sync: undoing a creation removes it for good; undo skips what changed since (R-52) | accepted; amended by 089 |
@@ -130,6 +130,7 @@
 | [126](126-edits-send-what-changed.md) | Edits send what changed | accepted; built |
 | [127](127-screens-in-the-lists-place.md) | Screens in the list's place, the sidebar's right-click, and screen switches in the queue | accepted; built |
 | [128](128-the-home-time-zone.md) | The home time zone: one synced setting, the agent's "today", and every context given its clock | accepted |
+| [129](129-the-agents-tool-contract.md) | The agent's tools: list changes as deltas, unknown fields refused, ids everywhere, a SQL expression | accepted |
 
 ## Rules
 

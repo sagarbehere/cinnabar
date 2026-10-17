@@ -561,7 +561,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★. With the seven f
 - **Tests:** core: `moveToView` of a parent with open subtasks to the Logbook, with no choice, writes nothing and returns `needsChoice`; with `all`, the branch is done. One E2E for the drag's question.
 
 #### R-96 The agent spec has rules the operations and schema can't meet as written
-- **Status:** open
+- **Status:** done, 2026-10-17 (ADR 129, Q41): [AGENT-06] and [DATA-09] say `updated_by` is a task's (no other table has it); `run_view` takes the view's id and `list_views` gives ids; `query`'s `read_only_sql` is `sql_where`, one WHERE-expression over `tasks_v` ([AGENT-05]; the name the owner chose 2026-10-17); `completeTasks` returns every id it completed, the subtask ids with `subtasks: 'all'` (the app's toast counts them), [AGENT-11]. ADR 077's tool mapping points to ADR 129.
 - **Severity:** debt.
 - **Before Phase 4:** yes, the spec wording.
 - **Evidence:**
@@ -785,7 +785,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★. With the seven f
 - **Tests:** core: two live properties sharing a key, `property.delete { id: <higher> }` deletes that one ([DATA-39]); app state: a rename synced between select and delete still deletes the selected property; a two-replica rename-plus-takeover while the other replica's panel holds the old property.
 
 #### R-114 The agent API can change tags and multi-select options only by writing whole lists across tool calls; `create_task` ignores unknown fields
-- **Status:** open
+- **Status:** done, 2026-10-17 (ADR 129, Q38 (a)): [AGENT-16] (list changes are deltas) and the `update_task` row in `agent-api.md`; `updateTask` takes `tags: { add, remove }` and a multi-select's `props.<key>: { add, remove }`, handing them to `changeTags` and `changeOption`, and refuses a whole list for either before anything is written; `createTask` refuses a field it doesn't know through the same check `updateTask` uses (`refuseUnknownFields`, `operations/tasks.ts`), [AGENT-10]. Tests: `operations/tasks.test.ts` (each fails with its change undone), and the two-replica test in `tests/sync/options.test.ts` (the agent's replica adds an option and a tag by delta while the Mac removes an option: both survive). The tools themselves come with `apps/agent` in Phase 4.
 - **Severity:** structural (it blocks the Phase 4 agent).
 - **Before Phase 4:** yes, the spec decision; the code with the agent.
 - **Evidence:**

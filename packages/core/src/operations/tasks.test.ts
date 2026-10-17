@@ -3,7 +3,7 @@
 import { parseFilter } from '@cinnabar/filter';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { inTx } from '../tasks';
-import { addMockProperties, childTitles, createTestCore, optionId, readTask, type TestCore, runOp } from '../testing';
+import { addMockProperties, childTitles, createTestCore, liveTasks, optionId, readTask, type TestCore, runOp } from '../testing';
 import type { ChangeSet } from '../tx';
 import { seedNewAccount } from '../views';
 import { builtinViewId } from '../ids';
@@ -102,16 +102,17 @@ describe('completeTasks and reopenTasks (ADR 077, Q34)', () => {
 
   it('[TREE-11] [AGENT-11] "all" completes the open subtasks too; "only-this" only the task', async () => {
     const a = await trip();
-    expect(await complete([a.parent], 'all')).toEqual({ completed: [a.parent], subtasks: 2 });
+    expect(await complete([a.parent], 'all')).toEqual({ completed: [a.parent], subtasks: expect.arrayContaining(a.kids) }); // every id it completed (ADR 129)
+    expect(((await complete([a.parent], 'all')) as { subtasks: string[] }).subtasks).toEqual([]); // done now: nothing more
     expect(await Promise.all(a.kids.map(status))).toEqual(['done', 'done']);
     const b = await trip();
-    expect(await complete([b.parent], 'only-this')).toEqual({ completed: [b.parent], subtasks: 0 });
+    expect(await complete([b.parent], 'only-this')).toEqual({ completed: [b.parent], subtasks: [] });
     expect([await status(b.parent), ...(await Promise.all(b.kids.map(status)))]).toEqual(['done', 'open', 'open']);
   });
 
   it('[AGENT-11] [TREE-12] a task without open subtasks completes with no choice, and never its parent', async () => {
     const { parent, kids } = await trip();
-    expect(await complete(kids)).toEqual({ completed: kids, subtasks: 0 }); // both selected: nothing below them is left open
+    expect(await complete(kids)).toEqual({ completed: kids, subtasks: [] }); // both selected: nothing below them is left open
     expect(await status(parent)).toBe('open');
   });
 
@@ -119,7 +120,7 @@ describe('completeTasks and reopenTasks (ADR 077, Q34)', () => {
     const done = await t.task({ title: 'Already', status: 'done' });
     const before = (await readTask(t, done)).completed_at;
     const open = await t.task({ title: 'Open' });
-    expect(await complete([done, open])).toEqual({ completed: [open], subtasks: 0 });
+    expect(await complete([done, open])).toEqual({ completed: [open], subtasks: [] });
     expect((await readTask(t, done)).completed_at).toBe(before);
   });
 
@@ -234,5 +235,27 @@ describe('changeTags, changeOption and updateTask (ADR 077 unit d)', () => {
     await expect(bad({ title: 'b', status: 'done' })).rejects.toThrow('completing or reopening');
     await expect(bad({ title: 'b', priority: 'P1' })).rejects.toThrow('“priority” isn’t a field');
     expect(await readTask(t, id)).toMatchObject({ title: 'a', status: 'open' });
+  });
+
+  it('[AGENT-10] createTask refuses a field it doesn’t know, before writing anything, as updateTask does (ADR 129)', async () => {
+    const s = await t.schema();
+    const make = (input: Record<string, unknown>) => inTx(t.ctx, async (tx) => void (await createTask(tx, t.ctx, s, input as unknown as CreateTask))); // what the agent sends, unchecked by the type
+    await expect(make({ title: 'Pay rent', due: '2026-10-20' })).rejects.toThrow('“due” isn’t a field a new task can have.');
+    expect(await liveTasks(t)).toEqual([]);
+    await make({ title: 'Pay rent', due_date: '2026-10-20' });
+    expect((await liveTasks(t)).map((r) => r.due_date)).toEqual(['2026-10-20']);
+  });
+
+  it('[AGENT-16] updateTask changes tags and a multi-select by { add, remove }, through the app’s operations; a whole list is refused (ADR 129)', async () => {
+    await addMockProperties(t); // `context`, a multi-select
+    const s = await t.schema();
+    const [home, work] = ['Laptop', 'Phone'].map((label) => optionId(s, 'context', label));
+    const id = await t.task({ title: 'Fix the gate', tags: ['errand', 'old'], props: { context: [home] } });
+    const update = (patch: Record<string, unknown>) => inTx(t.ctx, (tx) => updateTask(tx, t.ctx, s, { id, patch: patch as TaskUpdate }));
+    await update({ tags: { add: ['diy'], remove: ['old'] }, props: { context: { add: [work] } } });
+    expect(await readTask(t, id)).toMatchObject({ tags: ['diy', 'errand'], context: [home, work] });
+    await expect(update({ tags: ['diy'] })).rejects.toThrow('Change tags with { add, remove }');
+    await expect(update({ title: 'Mend the gate', props: { context: [work] } })).rejects.toThrow('with { add, remove }');
+    expect(await readTask(t, id)).toMatchObject({ title: 'Fix the gate', context: [home, work] }); // refused before anything is written
   });
 });
