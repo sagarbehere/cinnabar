@@ -69,6 +69,10 @@ describe('updateProperty checks what it stores (R-94)', () => {
     await writtenElsewhere(t, [{ table: 'property_def', id, values: { options: JSON.stringify([{ ...option, color: 'teal' }]) } }]); // another client's colour
     await runOp(t, updateProperty, { id, edit: { name: 'Effort' } });
     expect((await t.schema()).properties.find((p) => p.id === id)?.name).toBe('Effort');
+    // Relabelling the options, as Settings sends them (each with its colour as stored), keeps that colour; changing it to another is refused.
+    await runOp(t, updateProperty, { id, edit: { options: [{ id: option!.id, label: 'Calm', color: 'teal' }, { label: 'Busy', color: '' }] } });
+    expect((await t.schema()).properties.find((p) => p.id === id)?.options).toEqual([{ id: option!.id, label: 'Calm', color: 'teal' }, { id: expect.any(String), label: 'Busy' }]);
+    await expect(runOp(t, updateProperty, { id, edit: { options: [{ id: option!.id, label: 'Calm', color: 'plum' }] } })).rejects.toThrow(/colour must be one of/);
   });
 
   it('[PROP-22] [DATA-11] an edit checks only what it writes: a flagged key, or a stored blank name, doesn’t refuse a change to the rest', async () => {

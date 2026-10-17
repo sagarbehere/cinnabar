@@ -43,7 +43,7 @@ function propertyPartsProblem(parts: { name?: string; type?: unknown; options?: 
   }
   if (parts.options?.some((o) => !o.label.trim())) return 'Every option needs a label.';
   // [DATA-12] A colour this version can't draw is refused when written; one already stored reads as muted (`optionColor`).
-  const odd = parts.options?.find((o) => o.color !== undefined && !OPTION_COLORS.some((c) => c === o.color));
+  const odd = parts.options?.find((o) => o.color && !OPTION_COLORS.some((c) => c === o.color)); // none ('' too, which the writers drop) is no colour
   return odd ? `An option's colour must be one of ${OPTION_COLORS.join(', ')}; “${odd.label}” has “${String(odd.color)}”.` : null;
 }
 
@@ -143,7 +143,10 @@ export async function updateProperty(tx: Tx, ctx: CoreContext, schema: Schema, i
   const { edit } = input;
   const values: Record<string, string | number> = {};
   const options: SelectOptionDef[] | undefined = edit.options?.map((o) => ({ id: o.id ?? ctx.ids(), label: o.label.trim(), ...(o.color ? { color: o.color } : {}) }));
-  const problem = propertyPartsProblem({ ...(edit.name !== undefined ? { name: edit.name } : {}), ...(options ? { options } : {}) });
+  // [DATA-12] An option's colour kept as stored (another client's included) isn't this edit's to refuse: it checks the ones it changes (R-94).
+  const storedColor = new Map(p.options.map((o) => [o.id, o.color]));
+  const changed = options?.map((o) => (o.color === storedColor.get(o.id) ? { label: o.label } : o));
+  const problem = propertyPartsProblem({ ...(edit.name !== undefined ? { name: edit.name } : {}), ...(changed ? { options: changed } : {}) });
   if (problem) throw new CoreError(problem);
   if (edit.name !== undefined) values.name = edit.name.trim();
   if (options) {

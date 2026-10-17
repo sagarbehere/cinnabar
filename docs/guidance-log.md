@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-17: R-66, an edit's check refused a colour it only carried (R-94's class again)
+
+- **Issue:** R-66 made core refuse an option colour this version can't draw. Review F1 of `ce5d17a` found that an options edit sends the whole list, each option with its stored colour, so relabelling a property that held another client's colour would be refused for a colour nobody changed. R-94's entry had the habit ("pass a check only the parts written"); I applied it to the property's parts, not to the items inside a list part.
+  - **Class:** a write's check applied to what the write carries rather than what it changes (§4 rule 3's other side), here one level down: a list sent whole.
+  - **Guidance change:** `updateProperty` checks only the colours that differ from the stored option's; a test relabels a property holding a foreign colour. The habit, widened: when a write sends a whole list, check only the items it changes; a stored value carried through is the reader's to tolerate.
+- **Commit:** this commit.
+
 ## 2026-10-17: R-62, a changed word still pinned by a spec (caught before a full run)
 
 - **Issue:** R-62 changed completion's hint for a yes/no from "yes/no" to "yes / no" ([PROP-25]); `quick-entry.spec.ts` pins the option texts, where the label and hint run together ("Urgentyes/no"). I had searched the tests for `'yes/no'` with its quotes, which that text doesn't have; it surfaced while running R-67's affected specs, before the next full run.
