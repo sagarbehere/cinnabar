@@ -83,8 +83,18 @@ export function createPanes(d: PaneDeps) {
   const bulk = bulkPane(d);
   const detail = detailPane(d);
 
-  /** [CMD-50] The side pane shows something: a task's details, several tasks, or Filter syntax. */
-  const paneShown = () => (state.detailOpen && (bulk.value ?? detail.value) !== null) || (state.helpPane === 'syntax' && state.screen === 'list');
+  /**
+   * [CMD-50] [UI-60] What the side pane shows: several tasks, one task's details, Filter syntax on the list,
+   * or nothing. The one place it is worked out: App.vue draws it, and `paneShown` asks it (R-69).
+   */
+  const pane = computed(() => {
+    if (state.detailOpen && bulk.value) return { kind: 'bulk' as const, bulk: bulk.value };
+    if (state.detailOpen && detail.value) return { kind: 'detail' as const, detail: detail.value };
+    return state.helpPane === 'syntax' && state.screen === 'list' ? { kind: 'syntax' as const } : null;
+  });
+
+  /** [CMD-50] The side pane shows something. */
+  const paneShown = () => pane.value !== null;
 
   // [UI-60] Opening a task's details replaces a help page in the pane.
   watch(() => state.detailOpen, (open) => {
@@ -103,5 +113,5 @@ export function createPanes(d: PaneDeps) {
     },
   };
 
-  return { bulk, detail, paneShown, actions };
+  return { bulk, detail, pane, paneShown, actions };
 }

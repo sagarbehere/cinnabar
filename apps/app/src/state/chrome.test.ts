@@ -25,6 +25,18 @@ describe('the sidebar, the header and the notice (ADR 112)', () => {
     expect(store.header.value).toMatchObject({ title: 'Today', tone: 'star', filled: true, subtitle: 'Sunday, 27 September · 0 tasks' });
   });
 
+  it('[UI-62] [UI-60] the sidebar marks the open view, none while the Trash or Help is open, and lights the footer icon of the screen open (R-69)', async () => {
+    const { store } = await inboxWith(['Plan trip']);
+    const inbox = builtin(store, 'Inbox')!.id;
+    expect([store.sidebar.value.activeId, store.sidebar.value.screen]).toEqual([inbox, null]);
+    await store.run('trash.open');
+    expect([store.sidebar.value.activeId, store.sidebar.value.screen]).toEqual([null, 'trash']);
+    await store.run('help.open');
+    expect([store.sidebar.value.activeId, store.sidebar.value.screen]).toEqual([null, 'help']);
+    await store.openSettings('general');
+    expect([store.sidebar.value.activeId, store.sidebar.value.screen]).toEqual([inbox, 'settings']);
+  });
+
   it('[CMD-45] [VIEW-15] [UI-61] the sidebar’s built-in views: counted only where they say so, with their ⌘ keys', async () => {
     const { store } = await pinnedTrip();
     expect(builtin(store, 'Inbox')).toMatchObject({ tone: 'acc', count: 2, keys: '⌘1', repairNote: undefined });

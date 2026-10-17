@@ -262,7 +262,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★. With the seven f
 - **Tests:** `view-editor.test.ts`: `toViewInput(draftOf(v))` round-trips every stored column; a core test that a new draft saved unchanged stores `viewColumns`' defaults.
 
 #### R-69 App.vue works out what the side pane shows a second time
-- **Status:** open
+- **Status:** done (2026-10-17): `panes.ts`' `pane` (`bulk`, `detail`, `syntax` with what each shows, or null) is what App.vue draws and what `paneShown` asks; the sidebar's `activeId` and `screen` are the chrome module's; tests for each. The detail pane's `update` → command mapping stays in App.vue: wiring an event to the command it names, as the other pane events do.
 - **Severity:** minor.
 - **Evidence:** `apps/app/src/state/panes.ts:84` `paneShown`; `App.vue:368`, `:378`, `:390` repeat its three conditions. Smaller derivations in App.vue: the Sidebar's `active-id` and `screen` (`App.vue:198`, `:203`), and which command the detail pane's `update` means (`:383`).
 - **Canonical:** `panes.ts` returns `pane: 'bulk' | 'detail' | 'syntax' | null`; `paneShown` is `pane !== null`; App.vue switches on it, so [CMD-50]'s "whether the pane shows anything" and what is drawn can't drift.

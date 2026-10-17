@@ -22,6 +22,9 @@ export interface ChromeDeps {
   titleOf: (id: string) => string;
 }
 
+/** The screens the sidebar's footer opens, its icon lit while one is open ([UI-60], [UI-62], [UI-64]). */
+const FOOTER_SCREENS = ['help', 'trash', 'settings'] as const;
+
 /** [CMD-45] [VIEW-16] The sidebar: the pinned views, built-ins first, each with its count, key and repair note. */
 function sidebarOf(d: ChromeDeps, builtinKey: (id: string) => string | undefined) {
   const { state } = d;
@@ -42,7 +45,12 @@ function sidebarOf(d: ChromeDeps, builtinKey: (id: string) => string | undefined
         keys: d.jumpKey(v.id),
       };
     };
-    return { builtin: builtin.map(builtinEntry), groups: sections.map((x) => ({ id: x.group ?? 'saved', name: x.name, views: x.views.map(entry) })) };
+    return {
+      builtin: builtin.map(builtinEntry), groups: sections.map((x) => ({ id: x.group ?? 'saved', name: x.name, views: x.views.map(entry) })),
+      // The open view is marked unless the Trash or Help is in the list's place (R-69: worked out here, not in App.vue).
+      activeId: state.screen === 'trash' || state.screen === 'help' ? null : state.viewId,
+      screen: FOOTER_SCREENS.find((x) => x === state.screen) ?? null,
+    };
   });
 }
 

@@ -148,6 +148,21 @@ describe('the side pane (ADR 112)', () => {
     expect(await offersClosePane(store)).toBe(true);
   });
 
+  it('[CMD-50] [UI-60] the pane says what it shows, the one answer the app draws: several tasks, one task, Filter syntax, nothing (R-69)', async () => {
+    const { store, train, hotel } = await tripTasks();
+    const kind = () => store.pane.value?.kind ?? null;
+    await selectOnly(store, train);
+    expect(kind()).toBeNull(); // selected, the pane closed
+    await store.run('detail.open');
+    expect([kind(), store.pane.value?.kind === 'detail' && store.pane.value.detail.task.id]).toEqual(['detail', train]);
+    await selectOnly(store, train, hotel);
+    expect([kind(), store.pane.value?.kind === 'bulk' && store.pane.value.bulk.count]).toEqual(['bulk', 2]);
+    await store.run('help.filterSyntax');
+    expect(kind()).toBe('syntax');
+    await store.run('trash.open'); // Filter syntax shows only on the list
+    expect(kind()).toBeNull();
+  });
+
   it('[CMD-50] the pane open with nothing selected shows nothing, and Filter syntax counts only on the list', async () => {
     const { store, train } = await tripTasks();
     await selectOnly(store, train);

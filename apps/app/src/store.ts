@@ -196,7 +196,7 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- the side pane ([UI-51], [CMD-50]; `state/panes.ts`)
 
-  const { bulk, detail, paneShown, actions: paneActions } = createPanes({ state, schema, clock: o.clock, detailTask, selectedRows });
+  const { bulk, detail, pane, paneShown, actions: paneActions } = createPanes({ state, schema, clock: o.clock, detailTask, selectedRows });
 
   // ---------------------------------------------------------------- continuous entry ([CMD-27], [UI-52]; `state/entry.ts`)
 
@@ -278,7 +278,7 @@ export async function createAppStore(o: AppOptions) {
   await refresh();
   return {
     state: readonly(state), core, schema, view, listRows, rowData, sidebar, header, detail, registry, run, on, runKey, takesKey: (keys: string) => takesKeyOn(registry, state.screen, keys, () => context(now())), idle, loadRows, select, openRow,
-    saveRowEdit, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews: settings.settingsViews, weekStart: weekStartNow, viewActions: settings.viewActions, tagActions, quick, countText, bulk, entry, entryRow, quickEntry, onPick, runControl, focusMoved: syncLingerTimers, toastHold: toasts.hold,
+    saveRowEdit, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews: settings.settingsViews, weekStart: weekStartNow, viewActions: settings.viewActions, tagActions, quick, countText, bulk, pane, entry, entryRow, quickEntry, onPick, runControl, focusMoved: syncLingerTimers, toastHold: toasts.hold,
     // R-19: `state` is read-only outside the store; UI state changes through these and commands. The editors' own objects (core's types) come apart from it.
     cursorShown: (on: boolean) => void (state.showCursor = on), endRename: () => void (state.editingId = null), closePicker: () => void (state.picker = null), editorSession, editOwn: computed(() => state.editOwn), justShifted, answerAsk, viewNotice, editorChange, openFromSidebar, editorLeave, saveView, trashRows, trashCommands, trashActions, settingsActions: settings.actions,
     ...queuedScreens({ enqueue, openViewEditor, closeScreen, openSettings: settings.open, openHelp }), themePreference: computed(() => o.theme.preference), // [UI-22] read from its host, never copied (R-11)

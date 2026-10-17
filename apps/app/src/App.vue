@@ -195,12 +195,12 @@ async function rename(id: string, edit: RowEdit) {
       <Sidebar
         :builtin="store.sidebar.value.builtin"
         :groups="store.sidebar.value.groups"
-        :active-id="store.state.screen === 'trash' || store.state.screen === 'help' ? null : store.state.viewId"
+        :active-id="store.sidebar.value.activeId"
         sync-label="Local only"
         :drop="store.dragView.value?.sidebar"
         @select="(id) => store!.openFromSidebar(id)"
         :trash-count="store.state.trash.items.length"
-        :screen="['help', 'trash', 'settings'].includes(store.state.screen) ? (store.state.screen as 'help' | 'trash' | 'settings') : null"
+        :screen="store.sidebar.value.screen"
         :menu="store.viewMenu.value"
         @context="(id) => store!.onViewContext(id)"
         @command="(id) => store!.run(id)"
@@ -362,21 +362,21 @@ async function rename(id: string, edit: RowEdit) {
 
     <template #detail>
       <BulkPane
-        v-if="store.state.detailOpen && store.bulk.value"
-        :count="store.bulk.value.count"
-        :dates="store.bulk.value.dates"
-        :tags="store.bulk.value.tags"
+        v-if="store.pane.value?.kind === 'bulk'"
+        :count="store.pane.value.bulk.count"
+        :dates="store.pane.value.bulk.dates"
+        :tags="store.pane.value.bulk.tags"
         :today="store.state.today"
-        :properties="store.bulk.value.properties"
-        :all-done="store.bulk.value.allDone"
-        :ids="store.bulk.value.ids"
+        :properties="store.pane.value.bulk.properties"
+        :all-done="store.pane.value.bulk.allDone"
+        :ids="store.pane.value.bulk.ids"
         @set-property="(ids, key, value) => store!.run('task.setProperty', { key, value }, store!.on(ids))"
       />
       <DetailPane
-        v-else-if="store.state.detailOpen && store.detail.value"
-        :task="store.detail.value.task"
-        :breadcrumb="store.detail.value.breadcrumb"
-        :properties="store.detail.value.properties"
+        v-else-if="store.pane.value?.kind === 'detail'"
+        :task="store.pane.value.detail.task"
+        :breadcrumb="store.pane.value.detail.breadcrumb"
+        :properties="store.pane.value.detail.properties"
         :today="store.state.today"
         @update="(id, field, value) => store!.run(field === 'title' ? 'task.rename' : 'task.setNotes', field === 'title' ? { title: value } : { notes: value }, store!.on([id]))"
         @set-property="(id, key, value) => store!.run('task.setProperty', { key, value }, store!.on([id]))"
@@ -385,7 +385,7 @@ async function rename(id: string, edit: RowEdit) {
         @tag="(t) => store!.run('tag.show', { tag: t })"
       />
       <HelpPane
-        v-else-if="store.state.helpPane === 'syntax' && store.state.screen === 'list'"
+        v-else-if="store.pane.value?.kind === 'syntax'"
         title="Filter syntax" lead="For view filters and the quick filter."
       >
         <FilterSyntaxHelp :sections="FILTER_HELP" :notes="FILTER_HELP_NOTES" />
