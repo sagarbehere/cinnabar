@@ -1,13 +1,13 @@
 // View editor helpers: the SQL tab's text ([UI-41]) and drop/add rules as editable rows ([UI-21]).
 import {
-  BUILTIN_FIELDS, builtinField, findOption, parseFilter, normalizeTag, scanSql, STATUS_VALUES, DATE_FIELDS, findField, isMultiValue, propertyField, formatConditionValue, readConditionValue, type Change, type CompiledSql, type FieldInfo, type Literal, type RelDate, type SchemaContext,
+  BUILTIN_FIELDS, builtinField, findOption, parseFilter, normalizeTag, scanSql, STATUS_VALUES, DATE_FIELDS, findField, isMultiValue, propertyField, formatConditionValue, quoteLiteral, readConditionValue, type Change, type CompiledSql, type FieldInfo, type Literal, type RelDate, type SchemaContext,
 } from '@cinnabar/filter';
 import { formatValue, parseValue, ruleActions, ruleProblem, type DropAction, type DropRule, type GroupBy } from '@cinnabar/core';
 
 /** Compiled SQL with its parameters written in, for reading (and editing into a raw fragment). */
 export function sqlText(c: CompiledSql): string {
   let i = 0;
-  const literal = (v: unknown) => (typeof v === 'number' ? String(v) : v === null || v === undefined ? 'NULL' : `'${String(v).replace(/'/g, "''")}'`);
+  const literal = (v: unknown) => (typeof v === 'number' ? String(v) : v === null || v === undefined ? 'NULL' : quoteLiteral(String(v)));
   return scanSql(c.sql).map((t) => (t.kind === 'param' && t.text === '?' ? literal(c.params[i++]) : t.text)).join('');
 }
 

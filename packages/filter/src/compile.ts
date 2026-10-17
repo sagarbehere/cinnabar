@@ -14,7 +14,11 @@ export interface CompiledSql {
 
 export type CompileContext = SchemaContext & TimeContext;
 
+/** A name as SQL writes it, quoted, so any text is one name (R-08; signature `sql-ident-quote`). */
 export const quoteIdent = (name: string) => `"${name.replace(/"/g, '""')}"`;
+
+/** Text as an SQL string literal, for SQL that can't take a bound parameter (a projection, Show SQL; R-71, signature `sql-literal-quote`). */
+export const quoteLiteral = (text: string) => `'${text.replace(/'/g, "''")}'`;
 
 /**
  * Compiles a filter to a boolean SQL expression over the columns of `tasks_v` (the view must be

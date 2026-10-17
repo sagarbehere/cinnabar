@@ -158,6 +158,20 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('packages/filter/src/compile.ts', quotes, quote).hits).toEqual([]);
   });
 
+  it('SQL names and string literals are quoted by one function each, by idiom or written into a template (R-71)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'sql-ident-quote' || s.id === 'sql-literal-quote');
+    const text = [
+      'const sql = `SELECT "${property.key}" FROM task_prop`;',
+      "const literal = (s: string) => `'${s.replace(/'/g, \"''\")}'`;",
+      "const sql = `WHERE property_id = '${id}'`;",
+      "const sql = `WHEN '${o.id}' THEN 1`; const list = `IN ('${a}', '${b}')`;",
+      "const q = quoteIdent(key); const v = quoteLiteral(id); const msg = `Unknown field \"${name}\".`;",
+      "const sql = `SELECT r.id, '[]'${extra(rows)}`; const t = `It's ${n} tasks`;",
+    ].join('\n');
+    expect(scanFile('packages/core/src/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
+    expect(scanFile('packages/filter/src/compile.ts', text, sig).hits).toEqual([]);
+  });
+
   it('a device label is never written out in product code: quoted, or as a device’s value (ADR 091)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'literal-device-label');
     const text = [

@@ -1,7 +1,7 @@
 import Database from 'better-sqlite3';
 import fc from 'fast-check';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { checkReadOnlySql, compileFilter, tasksViewColumns } from '../../packages/filter/src/index';
+import { checkReadOnlySql, compileFilter, quoteIdent, quoteLiteral, tasksViewColumns } from '../../packages/filter/src/index';
 import { SQL_FUNCTIONS } from '../../packages/filter/src/sql-functions';
 import { loadSchema, withTasksView, type Schema } from '../../packages/core/src/query';
 import { seedFixture } from '../../packages/core/src/seed/fixture';
@@ -155,5 +155,16 @@ describe('the fragment check and SQLite agree (ADR 094)', () => {
       expect(checkReadOnlySql(sql, tasksViewColumns(schema.filter)), sql).toBeNull();
       await run(sql);
     }
+  });
+});
+
+describe('quoting (R-08, R-71)', () => {
+  it('[FILT-18] any text quoted as a literal reads back as itself, and as a name names itself', () => {
+    const db = new Database(':memory:');
+    fc.assert(fc.property(fc.string({ unit: 'binary' }).filter((s) => !s.includes('\0')), (text) => {
+      expect(db.prepare(`SELECT ${quoteLiteral(text)} AS v`).get()).toEqual({ v: text });
+      expect(db.prepare(`SELECT 1 AS ${quoteIdent(text || 'x')}`).columns()[0]?.name).toBe(text || 'x');
+    }));
+    db.close();
   });
 });

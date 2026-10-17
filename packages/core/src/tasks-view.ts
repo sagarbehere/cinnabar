@@ -2,7 +2,7 @@
 // It's plain SQL (common table expressions), so every adapter can run it. Core owns it (ADR 059):
 // it decides values (inheritance, depth, cycles); the storage's own columns come from `columns`.
 
-import { fromColumn, INHERITABLE_FIELDS, isFlagField, ownColumn, quoteIdent, rankColumn } from '@cinnabar/filter';
+import { fromColumn, INHERITABLE_FIELDS, isFlagField, ownColumn, quoteIdent, quoteLiteral, rankColumn } from '@cinnabar/filter';
 import type { StorageColumns } from '@cinnabar/storage/adapter';
 import { notDeleted, taskIs } from './lifecycle';
 import { MAX_DEPTH, topLevel } from './tree';
@@ -18,7 +18,6 @@ export interface PropertyColumn {
   inherited?: boolean;
 }
 
-const literal = (s: string) => `'${s.replace(/'/g, "''")}'`;
 const col = (i: number) => `e${i}`;
 const src = (i: number) => `s${i}`;
 const extra = (vals: string[]) => (vals.length ? `, ${vals.join(', ')}` : '');
@@ -28,7 +27,7 @@ const extra = (vals: string[]) => (vals.length ? `, ${vals.join(', ')}` : '');
  * JSON (ADR 124 decision 5), so one that isn't reads as not set. `tasks_v`'s join of each property applies the same test.
  */
 export const storedPropValue = (propertyId: string, a: string) =>
-  `(SELECT v.value FROM task_prop v WHERE v.task_id = ${a}.id AND v.property_id = ${literal(propertyId)} AND ${notDeleted('v')} AND json_valid(v.value))`;
+  `(SELECT v.value FROM task_prop v WHERE v.task_id = ${a}.id AND v.property_id = ${quoteLiteral(propertyId)} AND ${notDeleted('v')} AND json_valid(v.value))`;
 /** A `task_prop` value of `p` on row `a`. */
 const propValue = (p: PropertyColumn, a: string) => storedPropValue(p.id, a);
 
@@ -38,10 +37,10 @@ const propValue = (p: PropertyColumn, a: string) => storedPropValue(p.id, a);
  * which `repairOldTypeValues` turns into rows, ADR 090).
  */
 function optionList(p: PropertyColumn, a: string): string {
-  const ranks = (p.options ?? []).map((o, i) => `WHEN ${literal(o.id)} THEN ${i}`).join(' ');
+  const ranks = (p.options ?? []).map((o, i) => `WHEN ${quoteLiteral(o.id)} THEN ${i}`).join(' ');
   const order = ranks ? `CASE o.option_id ${ranks} ELSE ${p.options?.length ?? 0} END, o.option_id` : 'o.option_id';
   const rows = `(SELECT json_group_array(option_id) FROM (SELECT o.option_id FROM task_option o
-      WHERE o.task_id = ${a}.id AND o.property_id = ${literal(p.id)} AND ${notDeleted('o')} ORDER BY ${order}) HAVING count(*) > 0)`;
+      WHERE o.task_id = ${a}.id AND o.property_id = ${quoteLiteral(p.id)} AND ${notDeleted('o')} ORDER BY ${order}) HAVING count(*) > 0)`;
   return rows;
 }
 
@@ -119,7 +118,7 @@ function propertyColumns(properties: readonly PropertyColumn[], carriedIndex: Re
     ];
     if (p.type === 'select') {
       // A select with no options (all removed, here or on another device) ranks nothing: `CASE x ELSE …` is SQL SQLite refuses.
-      const cases = (p.options ?? []).map((o, rank) => `WHEN ${literal(o.id)} THEN ${rank}`).join(' ');
+      const cases = (p.options ?? []).map((o, rank) => `WHEN ${quoteLiteral(o.id)} THEN ${rank}`).join(' ');
       cols.push(`${cases ? `CASE ${read(raw)} ${cases} ELSE NULL END` : 'NULL'} AS ${quoteIdent(rankColumn(p.key))}`);
     }
     return cols;
@@ -140,7 +139,7 @@ export function tasksViewCtes(properties: readonly PropertyColumn[], o: { inheri
   const carried = carriedFields(properties, o.inherited);
   const carriedIndex = new Map(carried.map((c, i) => [c.name, i]));
   const propJoins = properties.map(
-    (p, i) => `LEFT JOIN task_prop p${i} ON p${i}.task_id = t.id AND p${i}.property_id = ${literal(p.id)} AND ${notDeleted(`p${i}`)} AND json_valid(p${i}.value)`, // [DATA-15] ADR 124 decision 5
+    (p, i) => `LEFT JOIN task_prop p${i} ON p${i}.task_id = t.id AND p${i}.property_id = ${quoteLiteral(p.id)} AND ${notDeleted(`p${i}`)} AND json_valid(p${i}.value)`, // [DATA-15] ADR 124 decision 5
   );
   const props = propertyColumns(properties, carriedIndex);
   const { created, changed } = o.columns;

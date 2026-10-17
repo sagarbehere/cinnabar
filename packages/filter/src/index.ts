@@ -21,7 +21,7 @@ export {
   type Op,
   type RelDate,
 } from './ast';
-export { type CompileContext, type CompiledSql, compileFilter, quoteIdent } from './compile';
+export { type CompileContext, type CompiledSql, compileFilter, quoteIdent, quoteLiteral } from './compile';
 export {
   addDays,
   DEFAULT_WEEK_START,

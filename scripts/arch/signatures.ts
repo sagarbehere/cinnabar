@@ -268,7 +268,16 @@ export const SIGNATURES: Signature[] = [
     allowed: ['packages/filter/src/ast.ts', 'packages/filter/src/evaluate.ts', 'packages/filter/src/invert.ts', 'packages/filter/src/validate.ts'],
     owner: 'filterLeaves / mapFilterLeaves in packages/filter/src/ast.ts (R-08)',
   },
-  { id: 'sql-ident-quote', pattern: /replace\(\/"\/g,\s*'""'\)/, scope: PRODUCT, allowed: ['packages/filter/src/compile.ts'], owner: 'quoteIdent in packages/filter/src/compile.ts (R-08)' },
+  {
+    // R-71: the idiom, or a name written into SQL in plain double quotes after a keyword (`SELECT "${key}"`).
+    id: 'sql-ident-quote', pattern: /replace\(\/"\/g,\s*'""'\)|\b(?:SELECT|FROM|JOIN|BY|AS|ON|WHERE|AND|OR)\s+"\$\{/, scope: PRODUCT, allowed: ['packages/filter/src/compile.ts'],
+    owner: 'quoteIdent in packages/filter/src/compile.ts (R-08)',
+  },
+  {
+    // R-71: the idiom, or a value written into SQL in plain single quotes (`= '${id}'`, `IN ('${a}'`).
+    id: 'sql-literal-quote', pattern: /replace\(\/'\/g,\s*"''"\)|(?:=|\bIN\b|\bLIKE\b|\bWHEN\b|\bTHEN\b|[(,])\s*'\$\{/, scope: PRODUCT, allowed: ['packages/filter/src/compile.ts'],
+    owner: 'quoteLiteral in packages/filter/src/compile.ts, or a bound parameter where the SQL takes one (R-71)',
+  },
   { id: 'literal-property-key', pattern: /['"]priority['"]/, scope: PRODUCT, allowed: ['packages/core/src/property-for-p.ts'], owner: 'propertyForP (packages/core/src/property-for-p.ts): the property P sets (Q18), its read-time default the one place a key is named' },
   {
     // [DATA-09] ADR 091: this device's label is read from its LocalState (deviceLabel), the reserved ones are named in app-info.ts;
