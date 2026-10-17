@@ -1,7 +1,7 @@
 /**
  * The structural style rules (ADR 046), checked by `npm run arch:check` against its baseline:
  * the colour rules of stylelint.config.js, applied to Vue files too, plus radii, font sizes, font
- * families and shadows only from packages/ui/tokens.css.
+ * families, shadows and stacking layers only from packages/ui/tokens.css.
  */
 import base from './stylelint.config.js';
 
@@ -19,6 +19,7 @@ export default {
       'font-size': [role('text'), 'inherit', '100%'],
       'font-family': [TOKEN, 'inherit'],
       'box-shadow': [role('shadow', 'ring'), 'none'],
+      'z-index': [role('layer'), 'auto'], // ADR 132: the stacking order is named layers
     },
   },
   overrides: [

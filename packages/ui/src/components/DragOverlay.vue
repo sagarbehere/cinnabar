@@ -36,7 +36,7 @@ defineProps<{
 .overlay {
   position: fixed;
   inset: 0;
-  z-index: 70;
+  z-index: var(--layer-drag);
   pointer-events: none;
 }
 
@@ -113,7 +113,7 @@ defineProps<{
   position: fixed;
   bottom: 28px;
   left: 50%;
-  z-index: 71;
+  z-index: var(--layer-drag-callout);
   display: flex;
   gap: 10px;
   transform: translateX(-50%);

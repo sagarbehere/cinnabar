@@ -433,7 +433,7 @@ async function rename(id: string, edit: RowEdit) {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  z-index: 60;
+  z-index: var(--layer-banner);
 }
 
 .banner {

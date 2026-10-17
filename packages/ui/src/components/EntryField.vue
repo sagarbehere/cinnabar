@@ -391,7 +391,7 @@ defineExpose({ focus: () => input.value?.focus(), select: () => (input.value?.fo
 /* Above the input, so a selection's highlight (drawn by the input) doesn't hide the text. */
 .qe-mirror {
   position: absolute;
-  z-index: 1;
+  z-index: var(--layer-over);
   inset: 0;
   overflow: hidden;
   pointer-events: none;

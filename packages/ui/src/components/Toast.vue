@@ -40,7 +40,7 @@ defineEmits<{ hold: [kind: ToastHold, on: boolean] }>();
   background: var(--ink);
   color: var(--bg);
   font-size: var(--text-ui);
-  z-index: 50;
+  z-index: var(--layer-toast);
 }
 
 .action {

@@ -42,7 +42,7 @@
   border-radius: var(--radius-control);
   box-shadow: var(--shadow-popover);
   font-family: var(--font-body);
-  z-index: 50;
+  z-index: var(--layer-popover);
 }
 
 /* A screen's title (ADR 111): the list's view header, Help, Settings and the Trash; each screen sets its

@@ -426,7 +426,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★. With the seven f
 - **Tests:** E2E `[UI-63]`: after ↓, the listbox's `aria-activedescendant` names the selected row.
 
 #### R-83 The stacking order is magic numbers in six files
-- **Status:** open
+- **Status:** done (2026-10-17, ADR 132): named layers in `tokens.css` in [CMD-28]'s order, the toast now below a modal (Q56, [UI-72]), the combobox's popover on the popover layer (it was on the dialog's); stylelint takes a `z-index` only from a layer; `design.test.ts` holds the order.
 - **Severity:** minor.
 - **Evidence:** `z-index` 1 (`EntryField.vue:394`), 40/41 (`ConfirmDialog.vue:91`, `:106`; `PickerDialog.vue:88`, `:102`; `Combobox.vue:109`), 50 (`app.css:45`, `Toast.vue:43`), 60 (`App.vue:435`), 70/71 (`DragOverlay.vue:39`, `:116`). **Suspicion:** the toast (50) draws above the modal question and pickers (41), so its Undo can be clicked while a modal holds every key ([CMD-28]).
 - **Canonical:** named layers in `tokens.css` (`--layer-dialog`, `--layer-popover`, `--layer-toast`, `--layer-drag`) in the order [CMD-28] gives the keys; stylelint's token rule extended to `z-index`.

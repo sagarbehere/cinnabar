@@ -24,7 +24,7 @@ export interface CreateTask extends NewTask {
 }
 
 /** The fields a task input may name: a new task's (`CreateTask`), and an update's (`TaskUpdate`). */
-const NEW_PATCHED_FIELDS: ReadonlySet<string> = new Set([...PATCHED_FIELDS, ...FLAG_FIELDS, 'parentId', 'position', 'tags', 'props', 'viewId', 'keepParent']);
+const NEW_TASK_FIELDS: ReadonlySet<string> = new Set([...PATCHED_FIELDS, ...FLAG_FIELDS, 'parentId', 'position', 'tags', 'props', 'viewId', 'keepParent']);
 const UPDATE_FIELDS: ReadonlySet<string> = new Set([...PATCHED_FIELDS.filter((f) => f !== 'status'), ...FLAG_FIELDS, 'tags', 'props']);
 
 /** [AGENT-10] [AGENT-12] One check of a task input's fields: one it doesn't know is refused before anything is written (ADR 129). */
@@ -47,7 +47,7 @@ export interface CreatedTask {
  * the Inbox, unless the input says `inbox: false`; a subtask inherits from its parent.
  */
 export async function createTask(tx: Tx, ctx: CoreContext, schema: Schema, input: CreateTask): Promise<CreatedTask> {
-  refuseUnknownFields(input, NEW_PATCHED_FIELDS, 'a new task can have'); // [AGENT-10] as an update refuses one (ADR 129)
+  refuseUnknownFields(input, NEW_TASK_FIELDS, 'a new task can have'); // [AGENT-10] as an update refuses one (ADR 129)
   const { viewId, keepParent, ...task } = input;
   const view = viewId === undefined ? undefined : await getView(ctx, viewId);
   if (view && isDropTarget(ctx, schema, view)) {

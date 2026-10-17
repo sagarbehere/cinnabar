@@ -76,6 +76,17 @@
   --ring-suggested: inset 0 0 0 1px var(--acc); /* a date picker's suggested day */
   --ring-focus: inset 0 0 0 2px var(--acc); /* a date picker's focused day */
   --ring-cutout: 0 0 0 2px var(--side); /* a badge cut out of its icon */
+
+  /* The stacking order, lowest first, in [CMD-28]'s order (ADR 132): a modal holds every key, so it is above a toast. */
+  --layer-popover: 10; /* a right-click menu, the completion list, the combobox's popover */
+  --layer-toast: 20;
+  --layer-overlay: 30; /* a modal's backdrop: the question, a picker */
+  --layer-dialog: 31; /* a modal's surface */
+  --layer-banner: 40; /* a storage fault, above everything the person can act on */
+  --layer-drag: 50; /* the dragged rows: nothing else is open while dragging */
+  --layer-drag-callout: 51;
+  --layer-under: -1; /* inside a component's own stacking context */
+  --layer-over: 1;
   --indent: 28px;
 }
 

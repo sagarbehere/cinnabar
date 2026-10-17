@@ -85,7 +85,7 @@ const combobox = ref<{ pick: (value: unknown) => void }>();
   inset: 0;
   background: var(--ink);
   opacity: 0.18;
-  z-index: 40;
+  z-index: var(--layer-overlay);
 }
 
 .pk-dialog {
@@ -99,7 +99,7 @@ const combobox = ref<{ pick: (value: unknown) => void }>();
   border: 1px solid var(--line);
   border-radius: var(--radius-box);
   box-shadow: var(--shadow-dialog);
-  z-index: 41;
+  z-index: var(--layer-dialog);
   overflow: hidden;
 }
 </style>

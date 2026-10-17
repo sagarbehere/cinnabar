@@ -88,7 +88,7 @@ useKeymap({
   inset: 0;
   background: var(--ink);
   opacity: 0.18;
-  z-index: 40;
+  z-index: var(--layer-overlay);
 }
 
 .cf-dialog {
@@ -103,7 +103,7 @@ useKeymap({
   border: 1px solid var(--line);
   border-radius: var(--radius-row);
   box-shadow: var(--shadow-dialog);
-  z-index: 41;
+  z-index: var(--layer-dialog);
 }
 
 .cf-message {

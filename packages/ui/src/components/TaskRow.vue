@@ -169,7 +169,7 @@ useFieldKeys('row-editor', () => field.value?.$el as Element | undefined, editKe
   content: '';
   position: absolute;
   inset: 0;
-  z-index: -1;
+  z-index: var(--layer-under);
   border-radius: var(--radius-row);
   background: var(--row-sel);
 }

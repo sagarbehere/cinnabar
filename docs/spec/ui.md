@@ -99,7 +99,7 @@ A view shows exactly what its filter matches. UI-14, UI-15 and UI-16 (the "Show 
 
 ## Toasts
 
-- **[UI-72]** Toasts (ADR 060). After an action, a toast at the bottom says what happened, often with Undo. It stays 6 seconds. While the pointer is over it or keyboard focus is inside it, it stays; when both have left, it stays another 6 seconds from then. A new toast replaces the current one. A toast's Undo undoes the action the toast names: as soon as the undo history moves on (anything undone or redone, by ⌘Z or otherwise, or another action recorded), the toast goes, so its Undo can never undo a different action. ⌘Z undoes whether or not a toast is showing. The toast's text appears in a status region that is always present, so screen readers announce it.
+- **[UI-72]** Toasts (ADR 060). After an action, a toast at the bottom says what happened, often with Undo. It stays 6 seconds. While the pointer is over it or keyboard focus is inside it, it stays; when both have left, it stays another 6 seconds from then. A new toast replaces the current one. A toast's Undo undoes the action the toast names: as soon as the undo history moves on (anything undone or redone, by ⌘Z or otherwise, or another action recorded), the toast goes, so its Undo can never undo a different action. ⌘Z undoes whether or not a toast is showing. The toast's text appears in a status region that is always present, so screen readers announce it. A toast draws below an open question or picker: a modal holds every key ([CMD-28]), and the pointer too, so a toast's Undo can't be clicked behind it (Q56, ADR 132).
 
 ## When storage fails
 

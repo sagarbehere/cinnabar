@@ -25,6 +25,11 @@ describe('design tokens', () => {
     }
   });
 
+  it('[CMD-28] [UI-72] the layers stack in the order keys go: a modal above a toast, above a popover (ADR 132, Q56)', () => {
+    const order = ['popover', 'toast', 'overlay', 'dialog', 'banner', 'drag', 'drag-callout'].map((l) => Number(tokens.light[`layer-${l}`]));
+    expect(order.every((z, i) => Number.isInteger(z) && (i === 0 || z > (order[i - 1] as number))), order.join(' < ')).toBe(true);
+  });
+
   it('[UI-17] the linger time is defined once, in logic/timing.ts', () => {
     // Anything like `lingerMs ?? 10_000` or `durationMs: 5000` elsewhere would be a second definition.
     const literal = /(linger|duration)Ms\s*(\?\?|:|=)\s*[\d_]+/i;

@@ -106,7 +106,7 @@ defineExpose({ pick: onPick });
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
   overflow: hidden;
-  z-index: 41;
+  z-index: var(--layer-popover);
 }
 
 /* Not scoped: a picker's combobox is teleported to <body> with its dialog or popover. Classes are prefixed pk-. */
