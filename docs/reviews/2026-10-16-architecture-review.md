@@ -464,6 +464,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★. With the seven f
 - **Tests:** the type checker.
 - **Carried from the 2026-10-01 audit (2026-10-16):** review F1 of `4856e18` (deferred to R-30): the schema's presence is asked once per row (`apps/app/src/state/loading.ts:125`, `own: d.schema.value ? ownValues(…) : undefined`); ask it once, outside the loop.
 
+- **Carried (2026-10-17, review F1 of `455cc7a`):** `store.bulk` and `store.detail` are on the store's surface for two state tests only, now that App.vue draws `store.pane`; drop them and have `panes.test.ts` and `selection.test.ts` read `pane`.
 #### R-87 Core accretion: unreachable layouts, a borrowed seed helper, and a report listed by hand five times
 - **Status:** done (2026-10-17): `layoutProblem` is gone (only a list can be written; [VIEW-06] says a later layout brings its own check); `fixedFilter(text)` reads a filter written in core's code, for the built-in views and "Pin as view"; `REPAIRS` in `maintenance.ts` is the one list of repairs, in pass order, and the report's type, `NO_REPAIRS`, a pass and the sum of passes are worked out from it (`repairToast` names only the three that speak).
 - **Severity:** minor.
