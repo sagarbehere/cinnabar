@@ -84,10 +84,10 @@ defineExpose({ pick: onPick });
         <ComboboxEmpty class="pk-empty">No matches</ComboboxEmpty>
         <ComboboxGroup v-for="g in groups" :key="g.name">
           <ComboboxLabel v-if="g.name" class="pk-group section-label">{{ g.name }}</ComboboxLabel>
-          <ComboboxItem v-for="item in g.items" :key="item.value" :value="item.value" :disabled="item.disabled === true" class="pk-item" :class="{ disabled: item.disabled }">
+          <ComboboxItem v-for="item in g.items" :key="item.value" :value="item.value" :disabled="item.disabled === true" class="pk-item list-item" :class="{ disabled: item.disabled }">
             <span class="pk-check" :class="{ on: item.checked }"><Icon v-if="item.checked" name="tick" :size="12" :stroke="3" /></span>
             <span class="pk-label">{{ item.label }}</span>
-            <span v-if="item.hint" class="pk-hint">{{ item.hint }}</span>
+            <span v-if="item.hint" class="list-hint">{{ item.hint }}</span>
           </ComboboxItem>
         </ComboboxGroup>
       </ComboboxViewport>
@@ -143,14 +143,10 @@ defineExpose({ pick: onPick });
   gap: 10px;
   height: 36px;
   padding: 0 10px;
-  border-radius: var(--radius-control);
   font-size: var(--text-ui);
   cursor: pointer;
 }
 
-.pk-item[data-highlighted] {
-  background: var(--row-sel);
-}
 
 .pk-item.disabled {
   color: var(--red);
@@ -170,10 +166,6 @@ defineExpose({ pick: onPick });
   white-space: nowrap;
 }
 
-.pk-hint {
-  font-size: var(--text-hint);
-  color: var(--mute);
-}
 
 .pk-empty {
   padding: 16px 10px;

@@ -350,14 +350,14 @@ defineExpose({ focus: () => input.value?.focus(), select: () => (input.value?.fo
           <div v-if="item.group" class="qe-group section-label" role="presentation">{{ item.group }}</div>
           <div
             :id="`${uid}-item-${i}`"
-            class="qe-item"
+            class="qe-item list-item"
             :class="{ on: i === active }"
             role="option"
             :aria-selected="i === active"
             @mousemove="active = i"
             @click="choose(item)"
           >
-            {{ item.label }}<span v-if="item.hint" class="qe-hint">{{ item.hint }}</span>
+            {{ item.label }}<span v-if="item.hint" class="list-hint">{{ item.hint }}</span>
           </div>
         </template>
       </div>
@@ -472,17 +472,7 @@ defineExpose({ focus: () => input.value?.focus(), select: () => (input.value?.fo
   justify-content: space-between;
   gap: 16px;
   padding: 6px 10px;
-  border-radius: var(--radius-control);
   cursor: default;
-}
-
-.qe-item.on {
-  background: var(--row-sel);
-}
-
-.qe-hint {
-  color: var(--mute);
-  font-size: var(--text-hint);
 }
 
 .qe-group {

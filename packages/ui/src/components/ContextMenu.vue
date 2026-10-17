@@ -43,7 +43,7 @@ const ClosedWhenEmpty = defineComponent(() => {
       <ContextMenuContent v-if="items.length" class="cm-menu popover" :aria-label="label" @close-auto-focus.prevent="emit('closed')">
         <template v-for="item in items" :key="item.id">
           <ContextMenuSeparator v-if="item.separator" class="cm-separator" />
-          <ContextMenuItem class="cm-item" @select="emit('select', item.id)">
+          <ContextMenuItem class="cm-item list-item" @select="emit('select', item.id)">
             <span>{{ item.label }}</span><span v-if="item.keys" class="cm-keys">{{ item.keys }}</span>
           </ContextMenuItem>
         </template>
@@ -66,14 +66,10 @@ const ClosedWhenEmpty = defineComponent(() => {
   gap: 24px;
   height: 30px;
   padding: 0 10px;
-  border-radius: var(--radius-control);
   cursor: default;
   outline: none;
 }
 
-.cm-item[data-highlighted] {
-  background: var(--row-sel);
-}
 
 .cm-keys {
   color: var(--mute);
