@@ -1,6 +1,6 @@
 # 118. The agent's guard refuses a word boundary in an extended-regex grep
 
-- Status: **accepted (by owner, 2026-10-15, in conversation)**: the proposal in the guidance log (R-33, ui's barrels): "yes, add it".
+- Status: **accepted (by owner, 2026-10-15, in conversation)**: the proposal in the guidance log (R-33, ui's barrels): "yes, add it".; superseded by ADR 134 (the process is in `docs/process.md`)
 - Date: 2026-10-15
 - Amends: none (extends ADR 046's agent guard, as ADR 114 did)
 

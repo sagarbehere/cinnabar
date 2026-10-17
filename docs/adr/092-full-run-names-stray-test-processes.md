@@ -1,6 +1,6 @@
 # 092. The full run names test processes left running from before it started
 
-- Status: **accepted (by owner, 2026-10-12, in conversation)**: the proposal in `docs/guidance-log.md` (2026-10-12, "the full run grew from 5.7 to 8.0 min"): `verify:commit` names, and doesn't kill, Vitest or Playwright processes from either checkout that are older than its own start, beside its timing
+- Status: **accepted (by owner, 2026-10-12, in conversation)**: the proposal in `docs/guidance-log.md` (2026-10-12, "the full run grew from 5.7 to 8.0 min"): `verify:commit` names, and doesn't kill, Vitest or Playwright processes from either checkout that are older than its own start, beside its timing; superseded by ADR 134 (the process is in `docs/process.md`)
 - Date: 2026-10-12
 - Amends: none (adds a line to `verify:commit`'s report, ADR 042)
 

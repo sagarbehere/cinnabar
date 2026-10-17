@@ -5,6 +5,7 @@
  * itself or the line above.
  */
 import { readdirSync, readFileSync } from 'node:fs';
+import { BUILTIN_FIELDS } from '../../packages/filter/src/fields';
 
 export interface Signature {
   id: string;
@@ -31,8 +32,17 @@ export const COMMAND_AREAS = ['task', 'view', 'trash', 'help', 'edit', 'selectio
 const E2E_HELPERS = 'tests/e2e/support/**';
 const EVERYTHING = [...PRODUCT, 'packages/*/src/**/*.css', 'scripts/**/*.{ts,mjs}', 'tests/**/*.ts'];
 
-/** The built-in fields whose kind or name used to be written out beside their uses (R-01, R-119): the names that are nothing else in code (`title`, `status` or `tags` would be). */
-const FIELD = '(do_date|do_time|due_date|deadline|inbox|someday|parent_id|completed_at|created_at|updated_at|created_by|updated_by|child_count|open_child_count)';
+/**
+ * Built-in field names that are also ordinary words in code (`title`, `notes`, `status`, `tags`, `depth`: a
+ * DOM title, a tree's depth, a task's status in a union of states), so a list of them is no list of fields.
+ */
+const COMMON_WORD_FIELDS = new Set(['title', 'notes', 'status', 'tags', 'depth']);
+
+/**
+ * R-01, R-119, ADR 134: the built-in fields, read from the catalogue at check time (`BUILTIN_FIELDS`), so a field
+ * added later is guarded from its first line; less the ones above.
+ */
+const FIELD = `(${BUILTIN_FIELDS.map((f) => f.name).filter((n) => !COMMON_WORD_FIELDS.has(n)).join('|')})`;
 
 /**
  * R-124: every repair, read from what its modules export (`packages/core/src/repairs/`, `cycles.ts`), so a
@@ -144,6 +154,38 @@ function dangerByHand(lines: readonly string[], i: number): boolean {
   return /<(?:CommandButton|ConfirmButton)\b[^<>]*$/.test(before.slice(before.lastIndexOf('<')));
 }
 
+/** The first part of a command id, as a regex group (`(?:task|view|…)\.`). */
+const COMMAND_ID = `(?:${COMMAND_AREAS.join('|')})\\.`;
+
+/** `catch-to-fallback`: a `.catch(` given an arrow function (its parameter, if any, in group 1). */
+const CATCH_ARROW = /\.catch\(\s*(?:async\s+)?(?:\(\s*([A-Za-z_$][\w$]*)?\s*(?::[^)]*)?\)|([A-Za-z_$][\w$]*))\s*=>/;
+
+/** Lines read for a handler's body: a longer one should be a named function. */
+const CATCH_BODY_LINES = 15;
+
+/**
+ * `catch-to-fallback`: the handler drops the error: no parameter, or one its body never names. The body is read
+ * from the arrow to the `.catch(`'s closing parenthesis (up to `CATCH_BODY_LINES` lines on).
+ */
+function catchDropsError(lines: readonly string[], i: number): boolean {
+  const line = lines[i] as string;
+  const m = CATCH_ARROW.exec(line);
+  if (m === null) return false;
+  const param = m[1] ?? m[2];
+  if (param === undefined) return true;
+  const text = [line.slice(m.index + m[0].length), ...lines.slice(i + 1, i + 1 + CATCH_BODY_LINES)].join('\n');
+  let depth = 1;
+  let end = text.length;
+  for (let k = 0; k < text.length; k++) {
+    if (text[k] === '(') depth++;
+    else if (text[k] === ')' && --depth === 0) {
+      end = k;
+      break;
+    }
+  }
+  return !new RegExp(`(?<![\\w$.])${param.replace(/\$/g, '\\$')}(?![\\w$])`).test(text.slice(0, end));
+}
+
 /** Whether the comment ending on line `end` opens the file: nothing but it before line `end`, starting at the first non-blank line. */
 function isFileHeader(lines: readonly string[], end: number): boolean {
   const first = lines.findIndex((l) => l.trim() !== '');
@@ -153,7 +195,15 @@ function isFileHeader(lines: readonly string[], end: number): boolean {
 export const SIGNATURES: Signature[] = [
   { id: 'locale-date-format', pattern: /\.toLocale(Date|Time)?String\(/, scope: PRODUCT, allowed: [], owner: 'the date formatters in packages/ui/src/logic/format.ts' },
   // ADR 053: one serial queue. A promise chain reassigned to itself (`queue = queue.then(…)`) is a second one.
-  { id: 'hand-made-queue', pattern: /\b([A-Za-z_$][\w$]*)\s*=\s*\1\.then\(/, scope: PRODUCT, allowed: ['apps/app/src/runner.ts'], owner: 'enqueue() in apps/app/src/runner.ts (ADR 053)' },
+  { id: 'hand-made-queue', pattern: /(?<![\w$.])([A-Za-z_$][\w$]*(?:\??\.[A-Za-z_$][\w$]*)*)\s*=\s*\1\.then\(/, scope: PRODUCT, allowed: ['apps/app/src/runner.ts'], owner: 'enqueue() in apps/app/src/runner.ts (ADR 053)' },
+  {
+    // ADR 134 (R-04): an instant read, or a time zone asked of the host, outside the Clock and the date formatters.
+    id: 'clock-zone', pattern: /\bIntl\.DateTimeFormat\b|\bDate\.parse\(|\.getTimezoneOffset\(/, scope: PRODUCT,
+    allowed: ['packages/core/src/clock.ts', 'packages/ui/src/logic/format.ts'],
+    owner: 'ctx.clock, localIsoDate / localTimeOfDay / dayStartIn in packages/core/src/clock.ts; formatAgo and the formatters in packages/ui/src/logic/format.ts',
+  },
+  // §3, ADR 134: text compares in plain character order, as SQLite does; `localeCompare` orders by the host's locale.
+  { id: 'locale-compare', pattern: /\.localeCompare\(/, scope: PRODUCT, allowed: [], owner: 'ordinal(a, b) in packages/filter/src/text-order.ts (R-60)' },
   { id: 'clock-now', pattern: /\bDate\.now\(\)/, scope: PRODUCT, allowed: ['packages/core/src/clock.ts', 'packages/ui/src/logic/timing.ts'], owner: 'ctx.clock (core Clock) or a timing.ts helper' },
   {
     id: 'clock-new-date', pattern: /\bnew Date\(/, scope: PRODUCT,
@@ -163,8 +213,15 @@ export const SIGNATURES: Signature[] = [
   {
     // R-01, ADR 068: which built-in fields are dates, flags or inheritable, and what they're called, come from the catalogue.
     id: 'builtin-field-list',
-    // A list, a union, a test of two by `||` or `&&`, a tuple's first item (`['do_date', ['do'], 'date']`), a label map.
-    pattern: new RegExp(`'${FIELD}'\\s*(,|\\|\\|?)\\s*'${FIELD}'|[!=]== '${FIELD}'\\s*(\\|\\||&&)\\s*[\\w.]+ [!=]== '${FIELD}'|\\[\\s*'${FIELD}'\\s*,\\s*\\[|\\b${FIELD}:\\s*'[A-Z]`),
+    // A list, a union, a test of two by `||` or `&&`, a tuple's first item (`['do_date', ['do'], 'date']`), a label map,
+    // a labelled tuple (`['do_date', 'Do date']`), a list of tuples (`['do_date', 'do'], ['due_date', 'due']`).
+    pattern: new RegExp([
+      `'${FIELD}'\\s*(,|\\|\\|?)\\s*'${FIELD}'`,
+      `[!=]== '${FIELD}'\\s*(\\|\\||&&)\\s*[\\w.]+ [!=]== '${FIELD}'`,
+      `\\[\\s*'${FIELD}'\\s*,\\s*(\\[|'[A-Z])`,
+      `\\[\\s*'${FIELD}'\\s*,[^\\]]*\\]\\s*,\\s*\\[\\s*'${FIELD}'`,
+      `\\b${FIELD}:\\s*'[A-Z]`,
+    ].join('|')),
     scope: PRODUCT, allowed: ['packages/filter/src/fields.ts'],
     owner: 'the field catalogue in packages/filter/src/fields.ts (DATE_FIELDS, FLAG_FIELDS, INHERITABLE_FIELDS, builtinField(…).label)',
   },
@@ -310,10 +367,17 @@ export const SIGNATURES: Signature[] = [
   },
   { id: 'literal-key-glyph', pattern: /[⌘⇧⌥⏎⌫⎋]/, scope: COMPONENTS, allowed: [], owner: 'formatKeys / the key-hint helper, from the command registry' },
   { id: 'timer-literal', pattern: /\bset(?:Timeout|Interval)\(.*,\s*[1-9][\d_]*\s*\)|^\s*\}\)?\s*,\s*[1-9][\d_]*\s*\);?\s*$/, context: timerDelay, scope: PRODUCT, allowed: ['packages/ui/src/logic/timing.ts'], owner: 'a named constant in packages/ui/src/logic/timing.ts' },
-  { id: 'catch-to-fallback', pattern: /\.catch\(\s*\(\s*\)\s*=>/, scope: PRODUCT, allowed: [], owner: 'report() for errors; an explicit check (e.g. viewNeedsRepair) for expected cases' },
+  // ADR 052, ADR 134: a `.catch` whose handler drops the error (no parameter, or one the handler never reads) hides it.
+  { id: 'catch-to-fallback', pattern: CATCH_ARROW, context: catchDropsError, scope: PRODUCT, allowed: [], owner: 'report() for errors; an explicit check (e.g. viewNeedsRepair) for expected cases' },
   {
-    id: 'command-id-list', pattern: new RegExp(`(?:new Set\\(\\[|\\.includes\\(|\\[)\\s*'(?:${COMMAND_AREAS.join('|')})\\.[\\w.]+'\\s*,\\s*'(?:${COMMAND_AREAS.join('|')})\\.`),
-    scope: ['apps/*/src/**/*.{ts,vue}', 'packages/ui/src/**/*.{ts,vue}'], allowed: [],
+    // A list of ids, or (ADR 134) one id compared (`id === 'task.delete'`, either side): behaviour keyed by a command's id.
+    id: 'command-id-list', pattern: new RegExp([
+      `(?:new Set\\(\\[|\\.includes\\(|\\[)\\s*'${COMMAND_ID}[\\w.]+'\\s*,\\s*'${COMMAND_ID}`,
+      `[!=]==?\\s*(['"])${COMMAND_ID}[A-Za-z][\\w.]*\\1`,
+      `(['"])${COMMAND_ID}[A-Za-z][\\w.]*\\2\\s*[!=]==?`,
+    ].join('|')),
+    // Product code but the registry's own folder (packages/core/src/commands/), where a command's metadata is defined.
+    scope: ['apps/*/src/**/*.{ts,vue}', 'packages/!(core)/src/**/*.{ts,vue}', 'packages/core/src/*.ts', 'packages/core/src/!(commands)/**/*.ts'], allowed: [],
     owner: "the command's own metadata (screen, lingers) in packages/core/src/commands/defaults.ts (ADR 064)",
   },
   {

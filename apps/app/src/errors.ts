@@ -12,6 +12,9 @@ export interface Problems {
 
 export const NO_PROBLEMS: Problems = { fatal: null, banner: false };
 
+/** [UI-73] The raw error, for the console only (ADR 052): the one place product code writes to the console (`no-console`, ADR 134). */
+export const logRaw = (...parts: unknown[]): void => console.error(...parts);
+
 /** The problems after a storage fault, or after Evolu cleared its error (`null`). */
 export function afterFault(p: Problems, fault: StorageFault | null): Problems {
   if (fault === null) return p.fatal?.kind === 'other-version-open' ? { ...p, fatal: null } : p; // the wait is over

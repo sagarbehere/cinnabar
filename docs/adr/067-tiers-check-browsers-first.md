@@ -1,6 +1,6 @@
 # 067. Both test tiers check that Playwright's browsers launch before their end-to-end steps
 
-- Status: accepted (by owner, 2026-10-10, in conversation: the principle first, then the mechanism as written: a launch rather than a folder check, a step named `browsers`, the other steps still run, no escape analysis)
+- Status: accepted (by owner, 2026-10-10, in conversation: the principle first, then the mechanism as written: a launch rather than a folder check, a step named `browsers`, the other steps still run, no escape analysis); superseded by ADR 134 (the process is in `docs/process.md`)
 - Date: 2026-10-10
 - Amends: ADR 042 (what the tiers run and report), ADR 048 (the full run's steps and their names)
 

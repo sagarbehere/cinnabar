@@ -1,0 +1,25 @@
+# Backlog
+
+The one place for work that is known and not yet done (ADR 134 decision 5): deferred review findings, guards to build, and the owner's deferred features. A `review-deferred:` line names its entry here. An entry leaves only with the commit that does it (named in that commit's message). The periodic review reads this file first.
+
+Format: `- **B-nn** what — why it matters (source: finding or commit).`
+
+## Guards to build (ADR 134 decision 8, in order)
+
+- **B-01** Distinct `PropertyId` and property-key types, so a key can't be passed where an id is meant — lesson 5 (R-113).
+- **B-02** A `Changed<T>` patch type that only `changedFields` and `rowEditOf` make, so an editor can't send its whole draft — lesson 4 (R-110).
+- **B-03** An allowlist test over storage's `SCHEMA`: every JSON or list column is either one row per value or on the owner-approved whole-value list (a property's options; a view's filter, sort, grouping, chips, drop rules) — §4 rule 2 (R-50).
+- **B-04** Tolerant readers per stored value: a registry test that each write check (`…Problem`) names its reader, and a property test that the reader turns refused values into "unset" or "needs repair" without throwing — lesson 6 (R-111, R-116).
+- **B-11** Two-replica tests for the operations `tests/sync/operations.test.ts` lists as not yet covered (`createTask`, `createView`, `createSidebarGroup`, `editTaskInRow`, `setPProperty`, `importData`, `reopenTasks`, `dropTasks`, `moveAmongSiblings`, `setWeekStart`, `setViewPinned`, `resetView`, `restoreBuiltinViews`, `pinTaskAsView`) — §4 rule 10; each leaves the exempt list with its test.
+
+## Deferred features (the owner's)
+
+- **B-05** Export encryption, documented format, save dialog (ADR 043, proposed; three open points to settle first).
+- **B-06** Floating "New task" button: revisit with the phone work (Phase 5); the rejected placements are in `docs/archive/progress-2026-10.md`.
+- **B-07** A small local AI model for typed input (OQ-18): after Phase 4.
+- **B-08** Mutation sampling (ADR 042 mechanism F): break core logic on purpose to check the tests catch it. After Phase 4.
+- **B-09** Faster large seed: `seedLarge` writes one transaction per task (ADR 081 decision 7).
+
+## Carried notes
+
+- **B-10** `docs:check`'s path rule skips an ADR whose Status says "partly superseded by" (ADRs 019, 027) as well as fully superseded ones; decide whether that is meant and pin it with a test (review of `1c71cc1`).

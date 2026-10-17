@@ -1,6 +1,6 @@
 # 103. A changed component's snapshots are compared strictly before a commit
 
-- Status: **accepted (by owner, 2026-10-13, in conversation)**. The owner accepted the guard ("a commit that changes a component is refused unless the snapshots of the stories that show it were re-recorded"), then, shown the measurement, this mechanism as written: re-record and compare strictly, no escape line. Built as the same check without re-recording ("Clarified when built"), reported to the owner in the session's summary, 2026-10-13 (review note of `a34e3ae`); amended by ADR 110 (`npm run visual -- --update` compares the same stories strictly, so it rewrites a change to them).
+- Status: **accepted (by owner, 2026-10-13, in conversation)**. The owner accepted the guard ("a commit that changes a component is refused unless the snapshots of the stories that show it were re-recorded"), then, shown the measurement, this mechanism as written: re-record and compare strictly, no escape line. Built as the same check without re-recording ("Clarified when built"), reported to the owner in the session's summary, 2026-10-13 (review note of `a34e3ae`); amended by ADR 110 (`npm run visual -- --update` compares the same stories strictly, so it rewrites a change to them).; superseded by ADR 134 (the process is in `docs/process.md`)
 - Date: 2026-10-13
 - Amends: ADR 048 (the snapshot step of `verify:fast`), guidance log pattern K (the habit becomes a check).
 

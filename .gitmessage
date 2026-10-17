@@ -10,4 +10,5 @@
 #  - snapshots reviewed; if updated, a line: visual-change: <what and why>
 #  - before pushing a unit of work: a fresh-context review recorded for the unpushed diff
 #    (docs/reviews/commit-review.md, ADR 047); deferred findings as lines: review-deferred: <id> — <reason>
-#  - an issue fixed or found? an entry in docs/guidance-log.md
+#  - a class fixed, an owner built or a contract changed? a Sweep: block (docs/process.md)
+#  - review findings deferred? to docs/backlog.md: review-deferred: <F-id> — B-nn: <reason>

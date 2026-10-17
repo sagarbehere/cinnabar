@@ -15,7 +15,7 @@ The owner wants what is architecturally correct and clean, not the lowest-effort
 not soften a recommendation because the change would be large.
 
 ## Before you start
-Read CLAUDE.md, docs/README.md, docs/progress.md, docs/spec/*, and the ADRs in docs/adr/.
+Read docs/backlog.md first (known work not yet done: check each entry is still open, and report any that was closed without its commit), then CLAUDE.md, docs/README.md, docs/progress.md, docs/architecture.md, docs/lessons.md, docs/spec/*, and the ADRs in docs/adr/.
 The intended architecture is:
 - Layers: `filter` depends on nothing. `core` depends only on `filter` and the
   StorageAdapter interface. `ui` depends on `core` and `filter`. `apps/*` wire them
@@ -85,7 +85,8 @@ Write the report to `docs/reviews/YYYY-MM-DD-architecture-review.md` (today's da
    - the canonical approach you recommend;
    - the steps to migrate to it;
    - whether it needs a spec change or an ADR;
-   - the tests that would guard it.
+   - the guard that would stop it coming back: a type, a test built from the real catalogue, or a signature, in that order; only a reviewer item when no check can see it;
+   - for a finding that a lesson in docs/lessons.md already names: why that lesson's guard didn't hold.
 3. Open questions for the owner.
 4. A suggested order of work. Note which findings depend on others, and mark anything
    that should be done before the next phase starts.

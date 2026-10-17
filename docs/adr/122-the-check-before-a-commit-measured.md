@@ -1,6 +1,6 @@
 # 122. The check before a commit, measured: no fixed 90 s budget, one structural check per commit, the type-aware lint in the full run, no repeats between full runs
 
-- Status: **accepted (by owner, 2026-10-16, in conversation)**: decisions 1–4 as proposed.
+- Status: **accepted (by owner, 2026-10-16, in conversation)**: decisions 1–4 as proposed.; superseded by ADR 134 (the process is in `docs/process.md`)
 - Date: 2026-10-16
 - Amends: ADR 042 mechanism E and ADR 045 decision 3 (the `verify:fast` budget); ADR 054 (what the `pre-commit` hook runs); ADR 046 (where `arch:check`'s type-aware rule runs); ADR 097 (`no-floating-promises` on every test file, kept, run in the full run)
 

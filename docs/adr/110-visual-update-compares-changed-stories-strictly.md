@@ -1,6 +1,6 @@
 # 110. `npm run visual -- --update` compares a changed component's stories strictly
 
-- Status: **accepted (by owner, 2026-10-14, in conversation)**. The owner accepted the proposal (guidance log, R-31's rest: `--update` re-records the stories ADR 103 compares strictly); shown the measurement below, the owner chose this mechanism (a strict comparison in update mode) over the one first described (`--update-snapshots=all` for those stories).
+- Status: **accepted (by owner, 2026-10-14, in conversation)**. The owner accepted the proposal (guidance log, R-31's rest: `--update` re-records the stories ADR 103 compares strictly); shown the measurement below, the owner chose this mechanism (a strict comparison in update mode) over the one first described (`--update-snapshots=all` for those stories).; superseded by ADR 134 (the process is in `docs/process.md`)
 - Date: 2026-10-14
 - Amends: ADR 103 (its "Clarified when built" tells the author to keep a change with `npm run visual -- --update`, which could keep a changed picture stale)
 

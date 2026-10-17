@@ -1,6 +1,6 @@
 # 078. The full run keeps the traces of WebKit tests that came out SLOWER
 
-- Status: accepted (by owner, 2026-10-11, in conversation: the proposal in `docs/progress.md` as written, to record WebKit traces in the full run, keep only those of tests that come out SLOWER, and measure the cost)
+- Status: accepted (by owner, 2026-10-11, in conversation: the proposal in `docs/progress.md` as written, to record WebKit traces in the full run, keep only those of tests that come out SLOWER, and measure the cost); superseded by ADR 134 (the process is in `docs/process.md`)
 - Date: 2026-10-11
 - Amends: ADR 066 (what the full run reports beside a SLOWER line)
 

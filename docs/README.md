@@ -21,25 +21,19 @@
 | [design/](design/README.md) | Exported mock PNGs and reference HTML |
 | [generated/](generated/) | `keyboard.md`, `agent-tools.md`, `filter-grammar.md` — **never hand-edit** |
 | [architecture.md](architecture.md) | **Where things live and how they're done:** who owns each concept, what each layer may contain, one way per job, rules for every write, recipes (ADR 046; binding, like the spec) |
-| [guidance-log.md](guidance-log.md) | Lessons: every discovered issue and how the guidance changed to prevent it (ADR 046) |
+| [lessons.md](lessons.md) | The mistakes that keep happening: how to spot each, what to do, what guards it (ADR 134) |
+| [process.md](process.md) | How work is done: units, the sweep, tests, review, checks, hooks, the periodic review (ADR 134) |
+| [backlog.md](backlog.md) | Known work not yet done: deferred findings, guards to build, deferred features |
 | [reviews/](reviews/prompt.md) | The periodic architecture review prompt and its reports; the review checklist used before each push ([commit-review.md](reviews/commit-review.md), ADR 047); decisions on review questions |
 | [open-questions.md](open-questions.md) | Unresolved and resolved questions |
 | [CHANGELOG.md](CHANGELOG.md) | User-visible changes |
 | [status.json](status.json) | Current phase: `{"phase": N}` |
 | [progress.md](progress.md) | **Where we are:** what's done, what waits on the owner, what to do next. Read at the start of a session; update at the end |
-| [archive/](archive/) | The original implementation brief (frozen) |
+| [archive/](archive/) | History, not required reading: the original brief, the guidance log and progress to 2026-10-17 |
 
 ## How to change things (every task)
 
-1. Read `CLAUDE.md`, `architecture.md` and `guidance-log.md`, then the relevant `spec/*` files and ADRs.
-2. If behavior changes: **edit the spec first** (add or modify IDs), then tests, then code — all in the same commit. If a decision changes: an ADR first, including "Where this lives" and "Sync impact".
-3. Write the code where `architecture.md` says it belongs, extending the owner of each concept.
-4. Run `npm run verify:fast` (it includes `npm run arch:check`, the structural checks against the ratchet baseline). It must pass. If you fixed violations, `npm run arch:ratchet` and commit the lower baseline.
-5. Update `CHANGELOG.md` (user-visible changes) and any "Deviation" notes in `spec/ui.md`.
-6. Commit message lists the spec IDs touched: `feat(drop): ... [DROP-04, DROP-07]`. If code (`packages/*`, `apps/*`) changed without a spec or ADR change, add `no-spec-change: <reason>`; the `commit-msg` hook checks it. Commit as often as the work suggests.
-7. At the end of a unit of work (one finding, feature or fix): run the fresh-context reviewer on everything not yet pushed (`reviews/commit-review.md`), fix or defer its findings (`review-deferred: <id> — <reason>` in a commit message), review again after fixes, `npm run review:record -- <result.json>`, then push. The `pre-push` hook checks it when product code changed (ADR 047). Then `npm run verify:commit` in the background.
-8. An issue fixed or found: an entry in `guidance-log.md` saying how the guidance changed to prevent it.
-9. Decisions go in a new ADR with status `proposed`. Unsure? Add to `open-questions.md` and ask; never invent behavior.
+Read `CLAUDE.md` first; the rules are there, and how work is done step by step is [process.md](process.md).
 
 ## Spec IDs
 

@@ -1,6 +1,6 @@
 # 058. End-to-end helpers by job; the chooser follows what a spec loads in Node
 
-- Status: accepted (by owner, 2026-10-02, in conversation: decisions 1–4, and option A for code the helpers run in Node)
+- Status: accepted (by owner, 2026-10-02, in conversation: decisions 1–4, and option A for code the helpers run in Node); superseded by ADR 134 (the process is in `docs/process.md`)
 - Date: 2026-10-02
 - Amends: ADR 042 decision 2 (`tests/e2e/support.ts` is no longer shared ground); ADR 048 decision 4 (end-to-end support is a kind of its own, chosen by import, not shared)
 

@@ -1,6 +1,6 @@
 # 045. No total time budget for the full run; tests that get slower are reported instead
 
-- Status: accepted (by owner, 2026-10-01, in conversation); amended by ADR 066 (WebKit's own faults are reported beside SLOWER lines); amended by ADR 122 (`verify:fast` loses its budget too: decision 3 replaced by a trend per kind of choice)
+- Status: accepted (by owner, 2026-10-01, in conversation); amended by ADR 066 (WebKit's own faults are reported beside SLOWER lines); amended by ADR 122 (`verify:fast` loses its budget too: decision 3 replaced by a trend per kind of choice); superseded by ADR 134 (the process is in `docs/process.md`)
 - Date: 2026-10-01
 - Amends: ADR 042 mechanism E (time budgets)
 

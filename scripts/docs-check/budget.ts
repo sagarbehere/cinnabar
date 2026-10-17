@@ -1,0 +1,20 @@
+// docs:check's size budget (ADR 134 decision 1): the reading set an agent reads at session start stays small. A file
+// over its budget is split or moved to docs/archive/, never compressed (decision 7). Pure: the entry point reads the sizes.
+
+/** The budget of each file in the reading set, in KB (1024 bytes). */
+export const DOC_BUDGETS_KB: Readonly<Record<string, number>> = {
+  'CLAUDE.md': 8,
+  'docs/architecture.md': 24,
+  'docs/lessons.md': 8,
+  'docs/progress.md': 6,
+  'docs/process.md': 12,
+};
+
+/** What is wrong with the reading set's sizes, given each file's size in bytes (`null`: the file is missing). */
+export function budgetProblems(sizeOf: (path: string) => number | null, budgets: Readonly<Record<string, number>> = DOC_BUDGETS_KB): string[] {
+  return Object.entries(budgets).flatMap(([path, kb]) => {
+    const size = sizeOf(path);
+    if (size === null) return [`${path} is missing: it is in the reading set (ADR 134)`];
+    return size > kb * 1024 ? [`${path} is ${(size / 1024).toFixed(1)} KB, over its budget of ${kb} KB (ADR 134): split it or move history to docs/archive/`] : [];
+  });
+}

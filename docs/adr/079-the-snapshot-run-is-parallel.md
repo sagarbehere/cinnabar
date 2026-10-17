@@ -1,6 +1,6 @@
 # 079. The snapshot run is parallel
 
-- Status: accepted (by owner, 2026-10-11, in conversation: "feel free to go ahead with any test improvements, especially if it reduces the testing time without sacrificing testing effectiveness"; this ADR is that case, measured below)
+- Status: accepted (by owner, 2026-10-11, in conversation: "feel free to go ahead with any test improvements, especially if it reduces the testing time without sacrificing testing effectiveness"; this ADR is that case, measured below); superseded by ADR 134 (the process is in `docs/process.md`)
 - Date: 2026-10-11
 
 ## Context

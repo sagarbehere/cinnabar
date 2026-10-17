@@ -43,35 +43,35 @@
 | [039](039-quick-entry.md) | Quick entry: tags, dates and properties typed or dictated with the title | accepted; amended by 040 |
 | [040](040-edit-in-the-row.md) | Editing a task in its row: a second click, with quick entry and its fields as tints | accepted; amended by 072 |
 | [041](041-help-creating-tasks.md) | A "Creating tasks" Help page: quick entry, the values each type accepts, editing in the row | accepted |
-| [042](042-test-tiers-and-impact-analysis.md) | Tests in two tiers: affected tests before a commit, everything after; tests chosen by recorded coverage | accepted; amended by 045, 048, 051, 054, 058, 062, 065, 067, 070, 121, 122 |
+| [042](042-test-tiers-and-impact-analysis.md) | Tests in two tiers: affected tests before a commit, everything after; tests chosen by recorded coverage | accepted; amended by 045, 048, 051, 054, 058, 062, 065, 067, 070, 121, 122; superseded by 134 |
 | [043](043-export-encryption-and-format.md) | Exports: optional encryption with age, a documented format, and a save dialog | proposed; implementation deferred |
 | [044](044-completing-asks-about-subtasks-and-finished-branch-views.md) | Completing a parent asks about its subtasks; a view of a finished branch says so | accepted; amended by 077, amended by 131 |
-| [045](045-no-total-time-budget-for-the-full-run.md) | No total time budget for the full run; tests that get slower are reported instead | accepted; amended by 066, 122 |
-| [046](046-architecture-rules-guard-rails-and-review.md) | Architecture rules, mechanical guard rails with a ratchet, and a review of every commit | accepted; decision 4 amended by 047, decision 5 by 065, 122, 123; amended by 133 |
-| [047](047-review-each-unit-of-work-before-push.md) | Review each unit of work before it is pushed, not each commit | accepted; amended by 070, 121, 123 |
-| [048](048-what-the-test-tiers-run.md) | What the test tiers run: the chooser's holes, docs-only runs, and retries | accepted; amended by 058, 067; amended by 103 |
+| [045](045-no-total-time-budget-for-the-full-run.md) | No total time budget for the full run; tests that get slower are reported instead | accepted; amended by 066, 122; superseded by 134 |
+| [046](046-architecture-rules-guard-rails-and-review.md) | Architecture rules, mechanical guard rails with a ratchet, and a review of every commit | accepted; decision 4 amended by 047, decision 5 by 065, 122, 123; amended by 133; superseded by 134 |
+| [047](047-review-each-unit-of-work-before-push.md) | Review each unit of work before it is pushed, not each commit | accepted; amended by 070, 121, 123; superseded by 134 |
+| [048](048-what-the-test-tiers-run.md) | What the test tiers run: the chooser's holes, docs-only runs, and retries | accepted; amended by 058, 067; amended by 103; superseded by 134 |
 | [049](049-sync-test-harness-and-adapter-contract.md) | Testing on Evolu: an adapter contract, two-replica sync tests, and tests that read through core | accepted; amended by 096, 120, 123 |
 | [050](050-seed-datasets-live-in-core.md) | Seed datasets live in core and are built through its Tx functions | accepted; amended by 056 |
 | [051](051-performance-budget-runs-alone.md) | The performance budget runs alone in the full run, and opening a view gets 150 ms | accepted |
 | [052](052-where-errors-are-shown.md) | Where errors are shown: a screen only without a database, a banner for storage faults, `report()` for the rest | accepted |
 | [053](053-one-serial-queue.md) | Input and commands run through one serial queue | accepted; amended by 055, 057, 127 |
-| [054](054-the-commit-hook-checks-verify-fast.md) | The commit hook checks that `verify:fast` passed on what is committed | accepted; amended by 122 |
+| [054](054-the-commit-hook-checks-verify-fast.md) | The commit hook checks that `verify:fast` passed on what is committed | accepted; amended by 122; superseded by 134 |
 | [055](055-pinned-targets.md) | A command acts on the target pinned when it was queued | accepted |
 | [056](056-large-dataset-through-import.md) | The browser gets the large dataset through import | accepted; amended by 060 |
 | [057](057-one-change-signal-one-refresh.md) | One change signal from the adapter, one refresh, repairs in their own job | accepted |
-| [058](058-e2e-helpers-by-job-chooser-follows-imports.md) | End-to-end helpers by job; the chooser follows what a spec loads in Node | accepted |
+| [058](058-e2e-helpers-by-job-chooser-follows-imports.md) | End-to-end helpers by job; the chooser follows what a spec loads in Node | accepted; superseded by 134 |
 | [059](059-tasks-view-in-core-adapter-interface-trimmed.md) | The `tasks_v` projection lives in core; the adapter interface holds only adapter concerns | accepted |
 | [060](060-undo-bookkeeping-and-toasts.md) | Undo bookkeeping (R-28): the plan, and the toast's Undo follows the undo history | accepted; amended by 101 |
 | [061](061-commands-return-their-events.md) | Commands return their events; one function in core words the toast (R-28 unit 2) | accepted |
-| [062](062-removed-text-looks-like-shown-words.md) | The chooser's removed-text rule takes only words a person could see, matched as words | accepted |
+| [062](062-removed-text-looks-like-shown-words.md) | The chooser's removed-text rule takes only words a person could see, matched as words | accepted; superseded by 134 |
 | [063](063-import-is-one-undoable-step.md) | An import is one undoable step (R-28 unit 3) | accepted; amended by 080; amended by 090; amended by 088 |
 | [064](064-commands-say-how-they-behave.md) | Commands say how they behave on screen; the store reads that, not lists of ids (R-28 unit 4) | accepted; amended by 102 |
-| [065](065-test-tiers-lock-and-review-pause.md) | The test tiers never run at once on a machine; the periodic review waits for the last one's findings | accepted; amended by 085 |
-| [066](066-webkit-faults-explain-slower-tests.md) | The full run says when WebKit logged its own faults, so a SLOWER WebKit test explains itself | accepted; amended by 078 |
-| [067](067-tiers-check-browsers-first.md) | Both test tiers check that Playwright's browsers launch before their end-to-end steps | accepted |
+| [065](065-test-tiers-lock-and-review-pause.md) | The test tiers never run at once on a machine; the periodic review waits for the last one's findings | accepted; amended by 085; superseded by 134 |
+| [066](066-webkit-faults-explain-slower-tests.md) | The full run says when WebKit logged its own faults, so a SLOWER WebKit test explains itself | accepted; amended by 078; superseded by 134 |
+| [067](067-tiers-check-browsers-first.md) | Both test tiers check that Playwright's browsers launch before their end-to-end steps | accepted; superseded by 134 |
 | [068](068-ui-rules-after-the-architecture-review.md) | UI rules settled after the architecture review: field names, panes, ⌘ numbers, the new-task preview, list selection | accepted; amended by 102 |
 | [069](069-property-keys-reserved-names-and-raw-sql.md) | Property keys: reserved names, a key the app now uses, and renames inside raw SQL | accepted; amended by 127 |
-| [070](070-review-head-and-tests-that-never-started.md) | A review is recorded only for the commit it read; a test that never started isn't counted | accepted |
+| [070](070-review-head-and-tests-that-never-started.md) | A review is recorded only for the commit it read; a test that never started isn't counted | accepted; superseded by 134 |
 | [071](071-values-written-and-read-the-same-way.md) | Values are written and read the same way everywhere: yes/no, durations, one codec | accepted |
 | [072](072-next-week-follows-the-week-start.md) | "Next week" follows the week start: the pickers, the completion list, typed text and the filter | accepted |
 | [073](073-one-clock-for-today.md) | One clock for now, today and the start of a day; today advances on its own | accepted, amended by 128 |
@@ -79,51 +79,51 @@
 | [075](075-what-may-live-in-ui-logic.md) | What may live in ui/logic: a test for core vs presentation, and the moves R-16 needs | accepted |
 | [076](076-core-checks-a-views-rules.md) | Core checks a view's rules; one way to change a view | accepted |
 | [077](077-domain-operations-by-id.md) | Domain operations by id | accepted; amended by 125, amended by 129 |
-| [078](078-the-full-run-keeps-traces-of-slower-webkit-tests.md) | The full run keeps the traces of WebKit tests that came out SLOWER | accepted |
-| [079](079-the-snapshot-run-is-parallel.md) | The snapshot run is parallel | accepted |
+| [078](078-the-full-run-keeps-traces-of-slower-webkit-tests.md) | The full run keeps the traces of WebKit tests that came out SLOWER | accepted; superseded by 134 |
+| [079](079-the-snapshot-run-is-parallel.md) | The snapshot run is parallel | accepted; superseded by 134 |
 | [080](080-undo-under-sync.md) | Undo under sync: undoing a creation removes it for good; undo skips what changed since (R-52) | accepted; amended by 089 |
 | [081](081-order-keys-under-sync.md) | Order keys under sync: no twins, twins re-keyed, several tasks move as one block in order (R-49, OQ-20) | accepted |
 | [082](082-lifecycle-columns-move-together.md) | A task's lifecycle columns move together; one precedence for readers (R-48) | accepted; amended by 087 |
 | [083](083-built-ins-seeded-when-an-account-is-created.md) | Built-in views are seeded when an account is created; only listed ones retire (R-45) | accepted |
 | [084](084-synced-values-two-devices-edit.md) | Synced values two devices edit: changed columns only; adding an option adds to what is shown; rows per value (R-50) | accepted; amended by 087, 090, 126 |
-| [085](085-checks-started-by-hand-wait-for-the-full-run.md) | Checks started by hand wait for the full run; a test name's straight apostrophe is named before the type checker | accepted |
+| [085](085-checks-started-by-hand-wait-for-the-full-run.md) | Checks started by hand wait for the full run; a test name's straight apostrophe is named before the type checker | accepted; superseded by 134 |
 | [086](086-a-cycle-repairs-to-the-top-level.md) | A parent cycle is repaired by moving the lowest-id task to the top level, with a toast (R-47) | accepted; amended by 087 |
 | [087](087-invariants-under-sync.md) | Invariants under sync: deterministic repairs, signed `repair` (R-51, R-54, N2) | accepted; amended by 090; amended by 088 |
 | [088](088-values-of-an-old-type-and-checked-imports.md) | Values of an old type after a type change, and imports through core's checks (R-51, ADR 087 decision 7) | accepted |
 | [089](089-bringing-a-row-back-clears-the-undone-mark.md) | Bringing a row back clears the "creation undone" mark | accepted |
 | [090](090-no-code-kept-only-for-old-data.md) | No code kept only for data or files from older versions | accepted |
 | [091](091-device-label.md) | The device label: chosen per device, stored on it, never an identity (R-53, Q31, N1) | accepted; amended by 095 |
-| [092](092-full-run-names-stray-test-processes.md) | The full run names test processes left running from before it started | accepted |
+| [092](092-full-run-names-stray-test-processes.md) | The full run names test processes left running from before it started | accepted; superseded by 134 |
 | [093](093-times-order-never-identify-and-a-csp.md) | R-55's rest: a deletion's time groups its branch, times may order rows, a strict CSP for the Mac app | accepted, amended by 130 |
 | [094](094-sql-that-cannot-run.md) | No SQL that SQLite may refuse ever reaches the database (R-24's rest) | accepted |
 | [095](095-android-platform-name.md) | "Android" is a platform's name (ADR 091's question) | accepted |
 | [096](096-failing-query-contract.md) | The adapter contract covers a failing query; Evolu's case runs apart until #734 is fixed | accepted |
-| [097](097-tests-type-checked-and-linted.md) | Every test file is type-checked, and no test leaves a promise floating | accepted; amended by 122 |
+| [097](097-tests-type-checked-and-linted.md) | Every test file is type-checked, and no test leaves a promise floating | accepted; amended by 122; superseded by 134 |
 | [098](098-a-view-that-needs-repair-shows-its-problem.md) | A view that needs repair shows its problem, and opens in the editor to be fixed | accepted |
 | [099](099-the-view-editor-owns-its-draft.md) | The view editor's draft lives in one state module (R-11 d) | accepted; amended by 126 |
 | [100](100-a-view-shows-default-or-chosen-chips.md) | A view shows the default chips or its own (R-11 e) | accepted |
 | [101](101-one-command-per-control.md) | One command per control; commands for the theme and for closing the pane (R-19) | accepted; amended by 104; amended by 132 |
 | [102](102-keyboard-scopes.md) | Keyboard scopes: one dispatcher, a stack of scopes, every key in the registry's notation (R-25) | accepted; amended by 105 |
-| [103](103-changed-components-snapshots-rerecorded.md) | A changed component's snapshots are compared strictly before a commit | accepted; amended by 110 |
+| [103](103-changed-components-snapshots-rerecorded.md) | A changed component's snapshots are compared strictly before a commit | accepted; amended by 110; superseded by 134 |
 | [104](104-confirm-button-and-danger-commands.md) | One two-step button, and a destructive command's look declared on the command (R-26) | accepted; amended by 132 |
 | [105](105-the-view-editors-question-in-confirm-dialog.md) | The view editor's question is drawn by ConfirmDialog, over the editor (R-26) | accepted |
 | [106](106-settings-panels-alike.md) | The Settings panels are spaced alike (R-26) | accepted |
 | [107](107-the-entry-rows-completion-list.md) | The entry row's completion list keeps its own keys (R-26) | accepted |
 | [108](108-the-p-key.md) | The `P` key sets one property, chosen by id (R-31, Q18) | accepted |
 | [109](109-tailwind-out-its-reset-kept.md) | Tailwind out, its reset kept as our own (R-32, Q19, Q20) | accepted |
-| [110](110-visual-update-compares-changed-stories-strictly.md) | `npm run visual -- --update` compares a changed component's stories strictly | accepted |
+| [110](110-visual-update-compares-changed-stories-strictly.md) | `npm run visual -- --update` compares a changed component's stories strictly | accepted; superseded by 134 |
 | [111](111-type-scale-radii-shadows.md) | One type scale, a few radii, named shadows (R-32's rest) | accepted; amended by 132 |
 | [112](112-app-state-in-modules.md) | The app's state in modules, each tested in Vitest (R-30) | accepted; amended by ADR 113 (unit 4's status typing) |
 | [113](113-one-reading-of-status.md) | One reading of a task's status, typed, with a repair (R-07's last part) | accepted |
-| [114](114-no-test-tools-beside-a-full-run.md) | The agent's hook refuses test tools while a full run goes | accepted |
-| [115](115-ratchet-names-spec-ids.md) | The ratchet names the spec IDs it takes off the e2e-only list | accepted |
+| [114](114-no-test-tools-beside-a-full-run.md) | The agent's hook refuses test tools while a full run goes | accepted; superseded by 134 |
+| [115](115-ratchet-names-spec-ids.md) | The ratchet names the spec IDs it takes off the e2e-only list | accepted; superseded by 134 |
 | [116](116-dead-code-and-drift.md) | R-33: dead code, doc drift, every component drawn in a story, ui's exports held by knip | accepted |
 | [117](117-knip-holds-every-package-barrel.md) | knip holds core's, filter's and storage's exports, as it holds ui's | accepted |
-| [118](118-guard-refuses-ere-word-boundary.md) | The agent's guard refuses a word boundary in an extended-regex grep | accepted |
+| [118](118-guard-refuses-ere-word-boundary.md) | The agent's guard refuses a word boundary in an extended-regex grep | accepted; superseded by 134 |
 | [119](119-filter-text-has-one-writer.md) | Filter text has one writer: the Builder edits values through filter | accepted |
 | [120](120-tests-write-from-elsewhere-through-one-helper.md) | Tests write "from elsewhere" through one helper, signed by another device | accepted |
-| [121](121-testing-calibrated-to-what-it-catches.md) | Testing calibrated to what it catches: no second whole suite before a commit, a full run per batch, a second review only after a code fix | accepted |
-| [122](122-the-check-before-a-commit-measured.md) | The check before a commit, measured: no fixed 90 s budget, one structural check per commit, the type-aware lint in the full run, no repeats between full runs | accepted |
+| [121](121-testing-calibrated-to-what-it-catches.md) | Testing calibrated to what it catches: no second whole suite before a commit, a full run per batch, a second review only after a code fix | accepted; superseded by 134 |
+| [122](122-the-check-before-a-commit-measured.md) | The check before a commit, measured: no fixed 90 s budget, one structural check per commit, the type-aware lint in the full run, no repeats between full runs | accepted; superseded by 134 |
 | [123](123-test-helpers-duplicates-and-evolu-failures.md) | Test helpers, duplicates and failures only Evolu finds | accepted (1–3); 4 proposed |
 | [124](124-readers-tolerate-what-they-cant-use.md) | Readers tolerate what they can't use: settings, sorts, order keys, option colours | accepted; decision 1 built |
 | [125](125-property-commands-by-id.md) | Property commands are addressed by id | accepted; built |
@@ -134,7 +134,8 @@
 | [130](130-the-relay-belongs-to-the-build.md) | The relay belongs to the build: onboarding doesn't ask for one, and the CSP names its host | accepted |
 | [131](131-a-drop-that-completes-asks.md) | A drop or "Move to…" that completes tasks asks about their open subtasks, as completing does | accepted |
 | [132](132-shared-looks-layers-and-the-command-control.md) | Shared looks are one class, the stacking order is named layers, one way to hide text, and every command control a `CommandButton` (R-64, R-65, R-81, R-83) | accepted (Q53–Q56 by owner; the rest by owner's delegation, D5; decision 3's reversal of Q54 confirmed by owner, D6) |
-| [133](133-docs-check-holds-links-and-paths.md) | docs:check holds ADR back-links and the paths the docs name (Q64, R-89) | accepted (Q64 by owner; details by owner's delegation, D12) |
+| [133](133-docs-check-holds-links-and-paths.md) | docs:check holds ADR back-links and the paths the docs name (Q64, R-89) | accepted (Q64 by owner; details by owner's delegation, D12); superseded by 134 |
+| [134](134-lean-steering.md) | Lean steering: a small reading set, checks over habits, and the class fixed in one unit | accepted |
 
 ## Rules
 

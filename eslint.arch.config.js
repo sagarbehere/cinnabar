@@ -40,6 +40,13 @@ const config = tseslint.config(
     languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname, extraFileExtensions: ['.vue'] } },
     rules: { '@typescript-eslint/no-floating-promises': ['error', { ignoreVoid: false, ignoreIIFE: false }] },
   },
+  // ADR 134: product code writes to the console only through the error owner's `logRaw` (apps/app/src/errors.ts,
+  // ADR 052), so a raw error is never logged in place of being shown.
+  {
+    files: PRODUCT,
+    ignores: [...NOT_TESTS, 'apps/app/src/errors.ts'],
+    rules: { 'no-console': 'error' },
+  },
   // ADR 112: the app's state reads no `document` or `window`; what it needs from them is injected (`textFocused`, `watchDay`).
   {
     files: ['apps/app/src/state/**/*.ts', 'apps/app/src/store.ts'],

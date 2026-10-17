@@ -1,9 +1,10 @@
 /**
- * docs:check's link rules (Q64, ADR 133): ADR back-links and the paths the owner map and ADRs name.
- * Wiring only: the rules are scripts/docs-check/links.ts.
+ * docs:check's link rules (Q64, ADR 133): ADR back-links and the paths the owner map and ADRs name; and the reading
+ * set's size budget (ADR 134). Wiring only: the rules are scripts/docs-check/links.ts and budget.ts.
  */
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { budgetProblems } from './docs-check/budget';
 import { backLinkProblems, checkedText, indexProblems, indexStatuses, pathProblems, readAdr } from './docs-check/links';
 
 const ADR_DIR = 'docs/adr';
@@ -14,8 +15,11 @@ const problems = [
   ...backLinkProblems(adrs, index),
   ...pathProblems(checkedText(readFileSync('docs/architecture.md', 'utf8'), adrs), (p) => existsSync(p)),
 ];
+const budget = budgetProblems((p) => (existsSync(p) ? statSync(p).size : null));
 for (const p of problems) console.error(`docs:check: ${p}`);
+for (const p of budget) console.error(`docs:check: ${p}`);
 if (problems.length) {
   console.error(`docs:check failed: ${problems.length} link problem(s). An ADR that changes another is named back in its Status line and index row (docs/adr/README.md); a path the docs name exists.`);
-  process.exit(1);
 }
+if (budget.length) console.error(`docs:check failed: ${budget.length} file(s) of the reading set over budget or missing (ADR 134).`);
+if (problems.length || budget.length) process.exit(1);

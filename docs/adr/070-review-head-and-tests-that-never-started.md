@@ -1,6 +1,6 @@
 # 070. A review is recorded only for the commit it read; a test that never started isn't counted
 
-- Status: accepted (by owner, 2026-10-11, in conversation: both proposals of the guidance log, the second with the zero-duration rule instead of naming one run)
+- Status: accepted (by owner, 2026-10-11, in conversation: both proposals of the guidance log, the second with the zero-duration rule instead of naming one run); superseded by ADR 134 (the process is in `docs/process.md`)
 - Date: 2026-10-11
 - Amends: ADR 047 (what a recorded review must say), ADR 042 (what counts as an escape or a flaky test)
 

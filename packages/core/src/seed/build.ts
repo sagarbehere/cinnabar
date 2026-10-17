@@ -116,6 +116,7 @@ export function createSeeder(storage: StorageAdapter, dataset: string): Seeder {
       byId.set(id, t.name);
       if (t.completedAt) {
         const made = at;
+        // arch-exception(clock-zone): `at` is the seed's settable Clock (above), so a fixture instant is read into it here
         at = Date.parse(t.completedAt);
         await inTx(ctx, (tx) => completeTaskTx(tx, ctx, id, { subtasks: 'only-this' }));
         at = made;

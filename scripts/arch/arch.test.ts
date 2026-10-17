@@ -432,8 +432,15 @@ describe('ownership signatures (ADR 046)', () => {
       "run('task.rename', edit);",
       "const FIELD_COMMAND = { do_date: 'task.setDoDate', due_date: 'task.setDueDate' };",
       "return [item('task.moveTo'), item('task.delete')];",
+      "if (id === 'task.delete') return;", // caught (ADR 134): one id compared
+      "const stays = cmd.id !== \"palette.open\";", // caught
+      "if ('edit.undo' == id) undo();", // caught: the id on the left
+      "if (kind === 'task' || mode === 'view') return;", // an area alone, no command id: let through
+      "if (key === 'tasks.x') return;", // no command area: let through
     ].join('\n');
-    expect(scanFile('apps/app/src/store.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
+    expect(scanFile('apps/app/src/store.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 6, 7, 8]);
+    expect(scanFile('packages/core/src/view-chips.ts', "if (id === 'view.edit') return;", sig).hits).toHaveLength(1); // core outside the registry too
+    expect(signaturesFor('packages/core/src/commands/registry.ts', sig)).toEqual([]);
   });
 
   it('a literal list, union or label map of built-in fields is flagged; one field, a command map or the catalogue’s helpers are not (R-01, ADR 068)', () => {
@@ -452,9 +459,56 @@ describe('ownership signatures (ADR 046)', () => {
       "const NOT_FILTERED = ['do_time', 'parent_id', 'depth'];", // R-119: the editor's old list
       "first && ['created_at', 'updated_at'].includes(first.field)", // R-119: placement's old list
       "if (f.name === 'parent_id') return; const SECTIONS = [['tags', 'Tags'], ['views', 'Views']];",
+      "const LABELS = [['do_date', 'Do date']];", // ADR 134: a labelled tuple
+      "const ALIASES = [['inbox', 'in'], ['someday', 'later']];", // ADR 134: a list of tuples
+      "const pair = ['parent_id', id];", // one field and a value: let through
     ].join('\n');
-    expect(scanFile('packages/core/src/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 9, 10, 11, 12]);
+    expect(scanFile('packages/core/src/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 9, 10, 11, 12, 14, 15]);
     expect(scanFile('packages/filter/src/fields.ts', text, sig).hits).toEqual([]); // the owner
+  });
+
+  it('builtin-field-list knows every built-in field the catalogue has, but the ones that are ordinary words (ADR 134)', async () => {
+    const { BUILTIN_FIELDS } = await import('../../packages/filter/src/fields');
+    const sig = SIGNATURES.filter((s) => s.id === 'builtin-field-list');
+    const commonWords = ['title', 'notes', 'status', 'tags', 'depth']; // a DOM title, a tree's depth…: no list of fields
+    const names = BUILTIN_FIELDS.map((f) => f.name);
+    const caught = names.filter((n) => scanFile('packages/core/src/x.ts', `const xs = ['${n}', '${n}'];`, sig).hits.length > 0);
+    expect(caught).toEqual(names.filter((n) => !commonWords.includes(n)));
+  });
+
+  it('a .catch handler that drops its error is flagged; one that reads it is not (ADR 052, ADR 134)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'catch-to-fallback');
+    const text = [
+      'load().catch(() => null);', // caught: no parameter
+      'load().catch((e) => fallback);', // caught (ADR 134): a parameter never read
+      'load().catch(e => []);', // caught
+      'load().catch(async (_e: unknown) => {', '  state.x = null;', '});', // caught (line 4): unread over lines
+      'load().catch((e: unknown) => Promise.reject(problem(e)));', // the error passed on: let through
+      'load().catch((e: unknown) => {', '  if (alive) show(e);', '});', // read in a body over lines: let through
+      'load().catch(report);', // a named handler: let through
+      'load().catch((err) => log(errors));', // caught: `errors` isn't `err`
+    ].join('\n');
+    expect(scanFile('apps/app/src/store.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 12]);
+  });
+
+  it('instants are read and zones asked only in the Clock and the date formatters (R-04, ADR 134)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'clock-zone');
+    const text = [
+      'const ms = Date.parse(task.completed_at);', 'const f = new Intl.DateTimeFormat(undefined, { weekday: "short" });', 'const off = d.getTimezoneOffset();', // caught
+      'const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;', // caught
+      'const day = localIsoDate(now, ctx.clock.timeZone);', 'const n = Intl.NumberFormat();', // let through
+    ].join('\n');
+    expect(scanFile('packages/core/src/tasks.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
+    expect(signaturesFor('packages/core/src/clock.ts', sig)).toEqual([]);
+    expect(signaturesFor('packages/ui/src/logic/format.ts', sig)).toEqual([]);
+  });
+
+  it('text never compares by locale in product code (§3, ADR 134)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'locale-compare');
+    const text = 'names.sort((a, b) => a.localeCompare(b));\nnames.sort(ordinal);';
+    expect(scanFile('packages/core/src/tags.ts', text, sig).hits.map((h) => h.line)).toEqual([1]);
+    expect(scanFile('packages/filter/src/text-order.ts', text, sig).hits.map((h) => h.line)).toEqual([1]); // allowed nowhere
+    expect(signaturesFor('packages/core/src/tags.test.ts', sig)).toEqual([]); // tests may
   });
 
   it('a hand-written SQL quote scanner is flagged outside the scanner and storage’s splitter (R-08)', () => {
@@ -732,8 +786,12 @@ describe('ownership signatures (ADR 046)', () => {
       'queue = other.then(() => x);', // a different chain: let through
       'p.then((v) => (state.tags = v));', // an ordinary .then
       'requeue = queue.then(f);', // a longer name that only ends the same: let through
+      'this.q = this.q.then(() => step());', // caught (ADR 134): a member's chain
+      'state.io.tail = state.io.tail.then(run);', // caught
+      'this.q = other.q.then(f);', // a different chain: let through
+      'x.queue = queue.then(f);', // a different chain: let through
     ].join('\n');
-    expect(scanFile('apps/app/src/store.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
+    expect(scanFile('apps/app/src/store.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 7, 8]);
     expect(signaturesFor('apps/app/src/runner.ts', sig)).toEqual([]);
   });
 

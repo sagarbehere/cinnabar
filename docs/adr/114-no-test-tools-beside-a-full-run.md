@@ -1,6 +1,6 @@
 # 114. The agent's hook refuses test tools while a full run goes
 
-- Status: **accepted (by owner, 2026-10-15, in conversation)**: the hook refuses `npx`, `tsc`, `vitest` and `playwright` while a live full run holds its lock; `npm run` scripts keep ADR 085's wait. Corrected 2026-10-16 (R-97): when this was accepted only `test`, `typecheck`, `arch:check` and `verify:fast` waited, not every `npm run` script; since Q61 (ADR 085's amendment) every one that starts a test or check tool does, so letting `npm run` through holds.
+- Status: **accepted (by owner, 2026-10-15, in conversation)**: the hook refuses `npx`, `tsc`, `vitest` and `playwright` while a live full run holds its lock; `npm run` scripts keep ADR 085's wait. Corrected 2026-10-16 (R-97): when this was accepted only `test`, `typecheck`, `arch:check` and `verify:fast` waited, not every `npm run` script; since Q61 (ADR 085's amendment) every one that starts a test or check tool does, so letting `npm run` through holds.; superseded by ADR 134 (the process is in `docs/process.md`)
 - Date: 2026-10-15
 - Amends: none (extends ADR 046's agent guard and ADR 085)
 

@@ -1,6 +1,6 @@
 # 133. docs:check holds ADR back-links and the paths the docs name
 
-- Status: the guard is **accepted (by owner, 2026-10-16, in conversation)**: Q64 option 1 of `docs/reviews/2026-10-16-decisions.md`. Its details (what counts as a back-link, which paths are checked, where the rule lives) are **accepted (by owner's delegation, 2026-10-17)**: `docs/reviews/2026-10-17-delegated-decisions.md`, D12.
+- Status: the guard is **accepted (by owner, 2026-10-16, in conversation)**: Q64 option 1 of `docs/reviews/2026-10-16-decisions.md`. Its details (what counts as a back-link, which paths are checked, where the rule lives) are **accepted (by owner's delegation, 2026-10-17)**: `docs/reviews/2026-10-17-delegated-decisions.md`, D12.; superseded by ADR 134 (the process is in `docs/process.md`)
 - Date: 2026-10-17
 - Amends: ADR 046 (decision 8: a new guard rail, the owner's yes, Q64)
 

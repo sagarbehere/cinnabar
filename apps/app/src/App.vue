@@ -8,7 +8,7 @@ import { FAULT_LOG } from './fault-log';
 import type { StorageFault } from '@cinnabar/storage/adapter';
 import { nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue';
 import { devClock, devSeed, devTimings, exposeFaultHook, exposeQueueHold, exposeStore, exposeTestReads } from './dev';
-import { afterFault, NO_PROBLEMS, type Problems } from './errors';
+import { afterFault, logRaw, NO_PROBLEMS, type Problems } from './errors';
 import { openStorage } from './storage';
 import { createAppStore, type AppStore } from './store';
 import { watchToday } from './today';
@@ -17,7 +17,7 @@ const store = shallowRef<AppStore | null>(null);
 /** [UI-73] No database to use, or a storage error while running (ADR 052). */
 const problems = ref<Problems>(NO_PROBLEMS);
 function onFault(fault: StorageFault | null) {
-  if (fault) console.error(FAULT_LOG, fault.kind, fault.detail); // the raw error, for the console only
+  if (fault) logRaw(FAULT_LOG, fault.kind, fault.detail); // the raw error, for the console only
   problems.value = afterFault(problems.value, fault);
 }
 /** The browser gave no persistent storage (e.g. a private window): data lives only in memory. */
@@ -89,7 +89,7 @@ onMounted(async () => {
     document.addEventListener('focusout', onFocusMoved);
     await focusList();
   } catch (e) {
-    console.error('opening failed', e);
+    logRaw('opening failed', e);
     problems.value = { ...problems.value, fatal: { kind: 'cannot-open', reason: e instanceof Error ? e.message : String(e) } };
   }
 });
