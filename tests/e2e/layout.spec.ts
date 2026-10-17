@@ -24,12 +24,12 @@ test.describe('layout', () => {
   test('[UI-03] [UI-62] the sidebar is 248px: quick find, built-in views, groups, then new view, sync status and the Help, Trash and Settings icons', async ({ app: page }) => {
     const sidebar = page.getByRole('complementary', { name: 'Views' });
     expect((await box(sidebar)).width).toBe(248);
-    const labels = await sidebar.locator('button:not(.icon-button), .sync').allInnerTexts();
+    const labels = await sidebar.locator('button:not(.footer-icon), .sync').allInnerTexts();
     expect(labels.map((l) => l.replace(/\s+\d+$/, '').trim()).filter(Boolean)).toEqual([
       expect.stringContaining('Quick find'), 'Inbox', 'Today', 'Upcoming', 'Anytime', 'Someday', 'Logbook', 'All tasks', 'New view', 'Local only',
     ]);
     // [UI-62] After the sync status: Help, Trash and Settings (not in the mock).
-    expect(await sidebar.locator('.sync .icon-button').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))).toEqual(['Help', 'Trash, 1 item', 'Settings']);
+    expect(await sidebar.locator('.sync .footer-icon').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))).toEqual(['Help', 'Trash, 1 item', 'Settings']);
   });
 
   test('[UI-04] the header shows the title in the serif at 38px, a date, the filter pill and view options', async ({ app: page }) => {

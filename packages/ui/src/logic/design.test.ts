@@ -46,6 +46,33 @@ describe('design tokens', () => {
     expect([...css.matchAll(/^\.tone-([a-z-]+) \{/gm)].map((m) => m[1]).sort()).toEqual([...VIEW_TONES].sort());
   });
 
+  it('[UI-01] a shared look is written only in app.css: no component rule repeats one (ADR 132, R-64)', () => {
+    // A rule's declarations, comments left out. A shared class is fingerprinted by its declarations when it
+    // has three or more; a component rule holding all of them is a copy.
+    const rules = (css: string) =>
+      [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
+        selector: (m[1] as string).trim(),
+        decls: new Set((m[2] as string).split(';').map((d) => d.trim().replace(/\s+/g, ' ')).filter(Boolean)),
+      }));
+    const copies = (shared: string, component: string) => {
+      const looks = rules(shared).filter((r) => r.decls.size >= 3);
+      return rules(component).flatMap((r) => looks.filter((l) => [...l.decls].every((d) => r.decls.has(d))).map((l) => `${r.selector} repeats ${l.selector}`));
+    };
+    // The guard itself: a copy is caught, a rule with only some of the look is not.
+    const sample = '.look { color: red; font-weight: 600; letter-spacing: 1px; }';
+    expect(copies(sample, '.mine { margin: 0; color: red; font-weight: 600; letter-spacing: 1px; }')).toEqual(['.mine repeats .look']);
+    expect(copies(sample, '.mine { color: red; font-weight: 600; }')).toEqual([]);
+
+    const app = readFileSync(new URL('../styles/app.css', import.meta.url), 'utf8');
+    const dir = new URL('../components/', import.meta.url);
+    const found = readdirSync(dir).filter((f) => f.endsWith('.vue')).flatMap((f) => {
+      const text = readFileSync(new URL(f, dir), 'utf8');
+      const style = [...text.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
+      return copies(app, style).map((c) => `${f}: ${c}`);
+    });
+    expect(found).toEqual([]);
+  });
+
   it('[UI-17] the linger time is defined once, in logic/timing.ts', () => {
     // Anything like `lingerMs ?? 10_000` or `durationMs: 5000` elsewhere would be a second definition.
     const literal = /(linger|duration)Ms\s*(\?\?|:|=)\s*[\d_]+/i;

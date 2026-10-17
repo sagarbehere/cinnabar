@@ -110,7 +110,7 @@ useEnterKey(() => titleBox.value, () => title.save()); // the title is one line:
         <!-- [UI-66] Each tag is a link to its tasks; "+" (or "Add tags") opens the tag picker. -->
         <span v-if="task.tags.length" class="tags">
           <button v-for="t in task.tags" :key="t" type="button" class="tag" :title="`Show tasks tagged #${t}`" @click="emit('tag', t)">#{{ t }}</button>
-          <CommandButton command="task.setTags" label="Add or remove tags" class="add-tag" aria-label="Add or remove tags">
+          <CommandButton command="task.setTags" label="Add or remove tags" class="add-tag bare-button" aria-label="Add or remove tags">
             <Icon name="plus" :size="14" />
           </CommandButton>
         </span>
@@ -234,13 +234,8 @@ useEnterKey(() => titleBox.value, () => title.save()); // the title is one line:
 }
 
 .add-tag {
-  display: flex;
   padding: 2px;
-  border: 0;
   border-radius: var(--radius-control);
-  background: none;
-  color: var(--mute);
-  cursor: pointer;
 }
 
 .add-tag:hover {

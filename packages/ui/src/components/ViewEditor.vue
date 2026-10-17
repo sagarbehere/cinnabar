@@ -131,7 +131,7 @@ const hint = useKeyHint(); // [UI-61]
               <div class="line">
                 <select :value="item.mode" class="form-control" aria-label="Group match" @change="e.setMode(item, selected($event) as 'all' | 'any')"><option value="all">all</option><option value="any">any</option></select>
                 of:
-                <button type="button" class="icon-button x" aria-label="Remove group" @click="e.removeItem(i)"><Icon name="close" :size="14" /></button>
+                <button type="button" class="bare-button x" aria-label="Remove group" @click="e.removeItem(i)"><Icon name="close" :size="14" /></button>
               </div>
               <template v-for="(c, j) in item.items" :key="j">
                 <ConditionRow :item="c" :ctx="ctx" @field="e.setField" @op="e.setOp" @value="e.setValue" @remove="e.removeItem(j, item)" />
@@ -193,7 +193,7 @@ const hint = useKeyHint(); // [UI-61]
                   <option v-for="f in SORT_FIELDS" :key="f.name" :value="f.name">{{ f.label }}</option>
                 </select>
                 <button type="button" class="form-control" :aria-label="`Sort ${i + 1} direction`" @click="e.setSort(i, { dir: sort.dir === 'asc' ? 'desc' : 'asc' })">{{ sort.dir === 'asc' ? '↑' : '↓' }}</button>
-                <button type="button" class="icon-button x" :aria-label="`Remove sort ${i + 1}`" @click="e.removeSort(i)"><Icon name="close" :size="12" /></button>
+                <button type="button" class="bare-button x" :aria-label="`Remove sort ${i + 1}`" @click="e.removeSort(i)"><Icon name="close" :size="12" /></button>
               </span>
               <button type="button" class="add" @click="e.addSort(SORT_FIELDS)">+ Sort</button>
               <label v-if="sortFields.length" class="subtasks">
@@ -247,7 +247,7 @@ const hint = useKeyHint(); // [UI-61]
           </select>
           <input v-if="r.action !== 'clear'" :value="r.value" class="form-control value" @input="e.setRuleValue(r, typed($event))" aria-label="Rule value" placeholder="today, end_of_week…" />
           <span class="tag yours">yours</span>
-          <button type="button" class="icon-button x" aria-label="Remove rule" @click="e.removeRule(i)"><Icon name="close" :size="14" /></button>
+          <button type="button" class="bare-button x" aria-label="Remove rule" @click="e.removeRule(i)"><Icon name="close" :size="14" /></button>
         </div>
         <button type="button" class="add" @click="e.addRule()">+ Add rule</button>
         <div v-if="ruleError" class="err" role="alert">{{ ruleError.error }}</div>

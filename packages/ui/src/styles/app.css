@@ -66,9 +66,10 @@
   font-size: var(--text-panel-title);
 }
 
-/* A control drawn as its icon alone: a pane's or a screen's × (ADR 132). A screen's adds its own padding;
-   a pane's has none (Q55). */
-.icon-button {
+/* A control with no frame of its own, muted: a pane's or a screen's ×, the view's header buttons, the
+   sidebar's footer and "New view", a disclosure chevron, the date picker's arrows, a row's × or ↑ ↓
+   (ADR 132). Each sets its own padding (a pane's × has none, Q55), size and states. */
+.bare-button {
   display: flex;
   border: 0;
   background: none;

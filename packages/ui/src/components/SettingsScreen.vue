@@ -99,7 +99,7 @@ function resetName() {
       <!-- [UI-64] Always "Settings", with the tabs on their own line: they never move. -->
       <div class="title-row">
         <h1 class="title screen-title">Settings</h1>
-        <button type="button" class="close icon-button" aria-label="Close settings" :title="hint('Close settings', 'keys:Escape')" @click="emit('close')"><Icon name="close" :size="18" /></button>
+        <button type="button" class="close bare-button" aria-label="Close settings" :title="hint('Close settings', 'keys:Escape')" @click="emit('close')"><Icon name="close" :size="18" /></button>
       </div>
       <nav class="tabs" aria-label="Settings sections">
         <button

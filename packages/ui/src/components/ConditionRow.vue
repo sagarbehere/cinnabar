@@ -36,7 +36,7 @@ const typed = (ev: Event) => (ev.target as HTMLInputElement).value;
       <span v-if="isProperty(condition.field)" class="kind">custom · {{ typeOf(condition.field).replace('_', '-') }}</span>
     </template>
     <code v-else-if="item.kind === 'custom'" class="custom">{{ isSql(item.node) ? 'custom SQL: ' : '' }}{{ item.text }}</code>
-    <button type="button" class="icon-button remove" aria-label="Remove condition" @click="emit('remove')"><Icon name="close" :size="14" /></button>
+    <button type="button" class="bare-button remove" aria-label="Remove condition" @click="emit('remove')"><Icon name="close" :size="14" /></button>
   </div>
 </template>
 

@@ -10,7 +10,7 @@ defineProps<{ closeLabel: string }>();
 <template>
   <div class="pane-header">
     <slot />
-    <CommandButton command="pane.close" label="Close" class="icon-button" :aria-label="closeLabel"><Icon name="close" :size="16" /></CommandButton>
+    <CommandButton command="pane.close" label="Close" class="bare-button" :aria-label="closeLabel"><Icon name="close" :size="16" /></CommandButton>
   </div>
 </template>
 

@@ -48,7 +48,7 @@ const hint = useKeyHint(); // [UI-61]
     <button v-if="why" type="button" class="save" @click="emit('syntax')">Syntax</button>
     <span class="count">{{ count }}</span>
     <button type="button" class="save" :disabled="!canSave" @click="emit('save')">Save as view</button>
-    <button type="button" class="close" aria-label="Close quick filter" :title="hint('Close', 'keys:Escape')" @click="emit('close')"><Icon name="close" :size="15" /></button>
+    <button type="button" class="close bare-button" aria-label="Close quick filter" :title="hint('Close', 'keys:Escape')" @click="emit('close')"><Icon name="close" :size="15" /></button>
   </div>
 </template>
 
@@ -127,11 +127,6 @@ const hint = useKeyHint(); // [UI-61]
 
 .close {
   flex: none;
-  display: flex;
   padding: 4px;
-  border: 0;
-  background: none;
-  color: var(--mute);
-  cursor: pointer;
 }
 </style>

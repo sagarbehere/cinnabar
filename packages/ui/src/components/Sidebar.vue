@@ -105,20 +105,20 @@ function onContextMenu(e: MouseEvent) {
     </nav>
     </ContextMenu>
     <div class="footer">
-      <CommandButton command="view.new" label="New view" class="new-view"><Icon name="plus" :size="15" />New view</CommandButton>
+      <CommandButton command="view.new" label="New view" class="new-view bare-button"><Icon name="plus" :size="15" />New view</CommandButton>
       <div class="sync">
         <span class="dot" />{{ syncLabel }}
         <span class="icons">
-          <CommandButton command="help.open" label="Help" class="icon-button" :class="{ on: screen === 'help' }" aria-label="Help">
+          <CommandButton command="help.open" label="Help" class="footer-icon bare-button" :class="{ on: screen === 'help' }" aria-label="Help">
             <Icon name="help" :size="15" />
           </CommandButton>
           <CommandButton
-            command="trash.open" label="Trash" class="icon-button" :class="{ on: screen === 'trash' }" :aria-label="trashCount ? `Trash, ${trashCountText(trashCount)}` : 'Trash'"
+            command="trash.open" label="Trash" class="footer-icon bare-button" :class="{ on: screen === 'trash' }" :aria-label="trashCount ? `Trash, ${trashCountText(trashCount)}` : 'Trash'"
           >
             <Icon name="trash" :size="15" />
             <span v-if="trashCount" class="badge" aria-hidden="true">{{ badge(trashCount) }}</span>
           </CommandButton>
-          <CommandButton command="settings.open" label="Settings" class="icon-button" :class="{ on: screen === 'settings' }" aria-label="Settings">
+          <CommandButton command="settings.open" label="Settings" class="footer-icon bare-button" :class="{ on: screen === 'settings' }" aria-label="Settings">
             <Icon name="settings" :size="15" />
           </CommandButton>
         </span>
@@ -186,16 +186,11 @@ function onContextMenu(e: MouseEvent) {
 }
 
 .new-view {
-  display: flex;
   align-items: center;
   gap: 8px;
   padding: 0;
-  border: 0;
-  background: none;
-  color: var(--mute);
   font: inherit;
   font-size: var(--text-note);
-  cursor: pointer;
 }
 
 .sync {
@@ -212,18 +207,13 @@ function onContextMenu(e: MouseEvent) {
   margin-left: auto;
 }
 
-.icon-button {
+.footer-icon {
   position: relative;
-  display: flex;
   padding: 3px;
-  border: 0;
   border-radius: var(--radius-control);
-  background: none;
-  color: var(--mute);
-  cursor: pointer;
 }
 
-.icon-button.on {
+.footer-icon.on {
   background: var(--nav-sel);
   color: var(--ink);
 }

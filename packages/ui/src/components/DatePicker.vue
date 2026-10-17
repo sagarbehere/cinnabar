@@ -82,9 +82,9 @@ useFieldKeys('picker', () => root.value?.$el, bindKeys(CALENDAR_KEYS, {
     @update:model-value="onPick"
   >
     <CalendarHeader class="dp-header">
-      <CalendarPrev class="dp-nav" aria-label="Previous month" tabindex="-1"><Icon name="chevron-left" :size="15" /></CalendarPrev>
+      <CalendarPrev class="dp-nav bare-button" aria-label="Previous month" tabindex="-1"><Icon name="chevron-left" :size="15" /></CalendarPrev>
       <CalendarHeading class="dp-heading" />
-      <CalendarNext class="dp-nav" aria-label="Next month" tabindex="-1"><Icon name="chevron-right" :size="15" /></CalendarNext>
+      <CalendarNext class="dp-nav bare-button" aria-label="Next month" tabindex="-1"><Icon name="chevron-right" :size="15" /></CalendarNext>
     </CalendarHeader>
     <CalendarGrid v-for="month in grid" :key="month.value.toString()" class="dp-grid">
       <CalendarGridHead>
@@ -128,16 +128,11 @@ useFieldKeys('picker', () => root.value?.$el, bindKeys(CALENDAR_KEYS, {
 }
 
 .dp-nav {
-  display: flex;
   align-items: center;
   justify-content: center;
   width: 26px;
   height: 26px;
-  border: 0;
   border-radius: var(--radius-control);
-  background: none;
-  color: var(--mute);
-  cursor: pointer;
 }
 
 .dp-nav:hover {

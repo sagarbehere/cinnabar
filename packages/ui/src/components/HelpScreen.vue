@@ -19,7 +19,7 @@ const hint = useKeyHint(); // [UI-61]
         <div class="eyebrow section-label">Help</div>
         <h1 class="title screen-title">{{ PAGES.find(([k]) => k === page)?.[1] }}</h1>
       </div>
-      <button type="button" class="close icon-button" aria-label="Close help" :title="hint('Close help', 'keys:Escape')" @click="emit('close')"><Icon name="close" :size="18" /></button>
+      <button type="button" class="close bare-button" aria-label="Close help" :title="hint('Close help', 'keys:Escape')" @click="emit('close')"><Icon name="close" :size="18" /></button>
     </header>
     <div class="body">
       <nav class="subnav" aria-label="Help pages">

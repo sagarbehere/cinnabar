@@ -9,7 +9,7 @@ defineProps<{ expanded: boolean; label: string; row: string }>();
 <template>
   <CommandButton
     :command="expanded ? 'tree.collapse' : 'tree.expand'" :label="expanded ? 'Collapse' : 'Expand'" :row="row"
-    tabindex="-1" class="chevron" :aria-label="label" @click.stop
+    tabindex="-1" class="chevron bare-button" :aria-label="label" @click.stop
   >
     <Icon :name="expanded ? 'chevron-down' : 'chevron-right'" :size="12" :stroke="2.25" />
   </CommandButton>
@@ -19,13 +19,8 @@ defineProps<{ expanded: boolean; label: string; row: string }>();
 .chevron {
   width: 16px;
   height: 16px;
-  display: flex;
   align-items: center;
   justify-content: center;
   padding: 0;
-  border: 0;
-  background: none;
-  color: var(--mute);
-  cursor: pointer;
 }
 </style>
