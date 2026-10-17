@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { E2E_ONLY_RULE, FULL_RUN_ONLY, JSCPD_IGNORE, rulesLeftOut } from './collect';
 import { increases, keepRules, overBy, ratchet, summary, total, type Counts } from './baseline';
@@ -201,6 +203,15 @@ describe('ownership signatures (ADR 046)', () => {
     ].join('\n');
     expect(scanFile('tests/e2e/support/queue.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
     expect(scanFile('apps/app/src/App.vue', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
+  });
+
+  it('dev-hook-by-cast names every hook DevHooks declares, so a new hook is covered (review F1 of cda347a)', () => {
+    const dev = readFileSync(join(process.cwd(), 'apps/app/src/dev.ts'), 'utf8');
+    const block = /export interface DevHooks \{([\s\S]*?)\n\}/.exec(dev)?.[1] ?? '';
+    const hooks = [...block.matchAll(/^\s+(__\w+):/gm)].map((m) => m[1]);
+    expect(hooks.length).toBeGreaterThan(0);
+    const sig = SIGNATURES.find((x) => x.id === 'dev-hook-by-cast')!;
+    for (const hook of hooks) expect(sig.pattern.test(`window as unknown as { ${hook}: unknown }`), hook).toBe(true);
   });
 
   it('e2e-landmark: a spec finds a landmark or the entry row through tests/e2e/support, never again by role or class (R-106)', () => {

@@ -700,7 +700,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★. With the seven f
 - **Tests:** the type checker (`tsconfig.e2e.json`); the moved unit test ([UI-58], [UI-74]).
 
 #### R-108 Story sample chips are hand-written text, not made by the chip formatter
-- **Status:** open
+- **Status:** done (2026-10-17): `packages/ui/src/stories/sample.ts` makes each sample row's chips with `rowChips` from a task record on `FIXTURE_TODAY`, with the fixture's default chips (Priority, Estimate) as `chipProps`; the chips came out the same as the hand-written ones, so no picture changed (strict comparison of TaskRow, TaskList and DragOverlay). A change to chip wording now changes the snapshots.
 - **Severity:** minor.
 - **Evidence:** `packages/ui/src/stories/sample.ts:4-20` writes chip text by hand (`'Sat 3 Oct'`, `'Due Wed'`, `'Overdue'`, …), feeding `TaskList.story.vue:21-23` and `DragOverlay.story.vue:36`. The app makes chips with `rowChips()` (`packages/ui/src/logic/format.ts:89`). A change to chip wording leaves the snapshots green with the old words.
 - **Canonical:** stories build chips with `rowChips()` from records on `FIXTURE_TODAY`.

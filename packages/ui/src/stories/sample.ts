@@ -1,20 +1,18 @@
-// Sample data for stories.
-import type { Chip } from '../logic/format';
+// Sample data for stories: rows' chips made as the app makes them, by `rowChips` from task records on the
+// fixture's day (R-108), so a change to a chip's wording shows in the snapshots.
+import { FIXTURE_PROPERTIES, FIXTURE_TODAY, fixtureOptionId } from '@cinnabar/filter/testing';
+import { rowChips, type Chip, type ChipProperty } from '../logic/format';
+
+/** The fixture's default chips ([PROP-14]: the properties shown as a chip by default), Priority and Estimate. */
+const chipProps: ChipProperty[] = FIXTURE_PROPERTIES.filter((p) => p.showAsChip).map((p) => ({
+  key: p.key, name: p.name, type: p.type, ...(p.options ? { options: p.options.map((label) => ({ id: fixtureOptionId(label), label })) } : {}),
+}));
+
+/** The chips of an open task with these values. */
+const chipsOf = (task: Record<string, unknown>): Chip[] => rowChips({ status: 'open', ...task }, { today: FIXTURE_TODAY, chipProps });
 
 export const chips = {
-  spike: [
-    { kind: 'open', text: '4', tone: 'plain', label: '4 open subtasks, at all levels' },
-    { kind: 'prop', text: 'P1', tone: 'plain' },
-    { kind: 'deadline', text: 'Sat 3 Oct', tone: 'red' },
-  ],
-  sql: [
-    { kind: 'tag', text: '#sync', tone: 'accent' },
-    { kind: 'prop', text: 'P1', tone: 'plain' },
-    { kind: 'prop', text: '1h', tone: 'plain' },
-  ],
-  invoice: [
-    { kind: 'overdue', text: 'Overdue', tone: 'red' },
-    { kind: 'prop', text: 'P1', tone: 'plain' },
-    { kind: 'due', text: 'Due Wed', tone: 'plain' },
-  ],
+  spike: chipsOf({ open_descendant_count: 4, priority: fixtureOptionId('P1'), deadline: '2026-10-03' }),
+  sql: chipsOf({ tags: ['sync'], priority: fixtureOptionId('P1'), estimate: 60 }),
+  invoice: chipsOf({ do_date: '2026-09-25', priority: fixtureOptionId('P1'), due_date: '2026-09-30' }),
 } satisfies Record<string, Chip[]>;
