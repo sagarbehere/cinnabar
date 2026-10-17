@@ -32,19 +32,24 @@ export function createQuickFilter(d: QuickFilterDeps) {
 
   const quick = {
     /**
-     * Reads the typed text; a half-typed filter keeps the last one that parsed. One job with the reload (ADR 127):
-     * a job queued before the key still sees the filter its list was loaded with, and a fast ↓ after it the narrowed list.
+     * The typed text, at once: it is the field's own (an input bound to text set later would be put back on a
+     * re-render). Reading it as a filter and the reload are one job (ADR 127): a job queued before the key sees
+     * the filter its list was loaded with, and a fast ↓ after it the narrowed list. A half-typed filter keeps the last one that parsed.
      */
-    type: (text: string) => d.enqueue(async () => {
-      const q = state.quick;
-      const s = d.schema.value;
-      if (!q || !s) return;
-      const r = readQuickFilter(text, s.filter);
-      const applied = r.kind === 'empty' ? null : r.kind === 'incomplete' ? q.applied : r.filter;
-      const changed = JSON.stringify(applied) !== JSON.stringify(q.applied);
-      state.quick = { ...q, text, applied, note: quickFilterNote(r), why: r.kind === 'incomplete' ? r.error : null };
-      if (changed) await d.loadOutline();
-    }, 'Show the list'),
+    type: (text: string) => {
+      if (!state.quick) return Promise.resolve();
+      state.quick = { ...state.quick, text };
+      return d.enqueue(async () => {
+        const q = state.quick;
+        const s = d.schema.value;
+        if (!q || !s) return;
+        const r = readQuickFilter(text, s.filter);
+        const applied = r.kind === 'empty' ? null : r.kind === 'incomplete' ? q.applied : r.filter;
+        const changed = JSON.stringify(applied) !== JSON.stringify(q.applied);
+        state.quick = { ...q, applied, note: quickFilterNote(r), why: r.kind === 'incomplete' ? r.error : null };
+        if (changed) await d.loadOutline();
+      }, 'Show the list');
+    },
     close: () => d.enqueue(async () => { // ADR 053: after the keys before it, before the keys after it
       if (!state.quick) return;
       const had = state.quick.applied !== null;

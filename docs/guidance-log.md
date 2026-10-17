@@ -21,6 +21,7 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 - **Issue:** R-78's store test held the queue, called each surface action and checked nothing had changed after one microtask. Undoing each wrap on its own showed four of eight still passing: `openViewEditor`, New view, Save as view and the type-change preview each await a storage read before they change anything, so one microtask was too short to see them run outside the queue. The test now waits a whole turn (the stand-in answers within one), and each wrap fails it when undone.
   - **Class:** a guard test whose "nothing happened yet" wait is shorter than the work it watches (the known "a test that passes with the fix reverted", here hidden by a test covering eight changes at once, where reverting all of them made the first fail and looked like proof).
+  - Review of `fd47631`, F1 (should-fix): the quick filter's text went into the job too, but the bar's input binds `:value="text"` and Vue re-patches an input's value on every render, so a re-render while the queue is busy would put back the old text. Class: queuing a field's own text with the state the jobs read; the text is the field's, the reading of it is list state.
   - **Guidance change:** when one test guards several changes, revert each alone (a script that undoes one at a time), not all together; and an "it hasn't happened" check waits at least as long as the code path's own reads.
 - **Commit:** this unit's commit.
 
