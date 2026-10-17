@@ -1,35 +1,46 @@
-# The relay on the VPS
+# Running a Cinnabar sync relay
 
-The Cinnabar sync relay (ADR 135, [SYNC-10], [SYNC-20]): Evolu's relay with our owner allowlist and quota, run by systemd as the `cinnabar-relay` user, reachable only from the VPS itself.
+Cinnabar's devices sync through an [Evolu](https://evolu.dev) relay, which stores only encrypted data and merges nothing (ADR 135, [SYNC-10], [SYNC-20]). This folder runs one on any Linux server with systemd (x86_64 or arm64): Evolu's relay with an owner allowlist and a quota, as a sandboxed service under its own user, reachable only from the server itself. Something in front of it gives it a public `wss://` address: a Cloudflare tunnel or a TLS reverse proxy (below).
 
 | What | Where |
 |---|---|
 | Node 24 and the relay (root-owned, read-only to the service) | `/opt/cinnabar-relay/node`, `/opt/cinnabar-relay/app` |
-| The relay's database (0700, `cinnabar-relay`) | `/var/lib/cinnabar-relay` |
-| Settings: the admitted owner ids, the quota | `/etc/cinnabar-relay/env` (0640, `root:cinnabar-relay`) |
-| The service | `/etc/systemd/system/cinnabar-relay.service`, port 4000 |
+| The relay's database (0700, user `cinnabar-relay`) | `/var/lib/cinnabar-relay` |
+| Settings: the admitted owners, the quota, the port | `/etc/cinnabar-relay/env` (0600, root) |
+| The service | `cinnabar-relay.service`, on `127.0.0.1:4000` |
 
 ## Install or update
 
-From the repo, on the Mac:
+Needs `curl`, `g++`, `make` and `python3` on the server (`better-sqlite3` is compiled from its source, so no prebuilt binary is downloaded). From a checkout of this repo:
 ```sh
-rsync -a --delete --exclude node --exclude app infra/relay/ sagar@100.80.38.113:cinnabar-relay/
-ssh sagar@100.80.38.113 'bash ~/cinnabar-relay/stage.sh'          # as sagar: Node checked by checksum, npm ci unprivileged
-ssh -t sagar@100.80.38.113 'sudo bash ~/cinnabar-relay/install.sh' # the one root step; idempotent
+rsync -a --delete --exclude /node --exclude /app infra/relay/ <you>@<server>:cinnabar-relay/
+ssh <you>@<server> 'bash ~/cinnabar-relay/stage.sh'            # as you: Node checked by its pinned hash, packages by the lockfile's
+ssh -t <you>@<server> 'sudo bash ~/cinnabar-relay/install.sh'  # the one root step; idempotent
 ```
-An Evolu upgrade changes `package.json` here in the same unit as the app (ADR 135 decision 6): the `@evolu/nodejs` whose `@evolu/common` range takes the app's version, then `npm install --package-lock-only` here.
+`install.sh` creates the user, copies what `stage.sh` staged into `/opt`, writes the settings file if there is none (admitting no owner), and starts the service. Run both again to update.
+
+The relay must speak the same Evolu protocol as the app: `package.json` here pins the app's `@evolu/common` and the `@evolu/nodejs` whose range takes it, and a test holds the two together. An Evolu upgrade of the app changes them in the same commit (`npm install --package-lock-only` here).
 
 ## Admit an owner
 
-Add the owner id (Phase 4's onboarding shows it) to `CINNABAR_RELAY_OWNERS` in `/etc/cinnabar-relay/env`, then `sudo systemctl restart cinnabar-relay`. A client connects to `wss://<host>?ownerId=<id>`; an owner not listed gets 401.
+Add your owner id (shown by the app when sync is turned on) to `CINNABAR_RELAY_OWNERS` in `/etc/cinnabar-relay/env`, comma-separated for several, then `sudo systemctl restart cinnabar-relay`. A client connects to `wss://<host>?ownerId=<id>`; an owner not listed gets 401. Settings that don't read stop the service with their reason (`journalctl -u cinnabar-relay`).
+
+| Setting | Default |
+|---|---|
+| `CINNABAR_RELAY_OWNERS` | none: every owner refused |
+| `CINNABAR_RELAY_MAX_OWNER_BYTES` | 104857600 (100 MB) |
+| `CINNABAR_RELAY_PORT` | 4000 |
+
+## A public address
+
+The relay listens only for connections from the server itself, so one of these sits in front of it:
+- **A Cloudflare tunnel** (needs no open port): create a tunnel in the Cloudflare dashboard (Zero Trust → Networks → Tunnels) with a public hostname, e.g. `sync.<your domain>` → `http://127.0.0.1:4000`; run `cloudflared` as a system service with its token (`sudo cloudflared service install <token>`); add a rate-limit rule for the hostname. If the hostname sits behind Cloudflare Access, give it a Bypass policy: the app's WebSocket can't log in.
+- **A TLS reverse proxy** on the server, e.g. Caddy (`sync.<your domain> { reverse_proxy 127.0.0.1:4000 }`, certificates automatic), with a firewall allowing only 443, 80 and SSH.
 
 ## Checks
 
-- `systemctl status cinnabar-relay` is active, and its log's first line counts the admitted owners: `journalctl -u cinnabar-relay`.
-- From another machine, `nc -vz -w 5 <vps ip> 4000` times out. On the VPS, a WebSocket to `ws://127.0.0.1:4000?ownerId=x` is answered 400 (a plain HTTP request gets no answer: the relay answers only upgrades), and one to the VPS's own tailnet address gets none:
+- `systemctl status cinnabar-relay` is active; its log's first line counts the admitted owners.
+- From another machine, `nc -vz -w 5 <server> 4000` gets no connection.
+- On the server, a WebSocket to `ws://127.0.0.1:4000?ownerId=x` is answered 400 (a plain HTTP request gets no answer: the relay answers only upgrades):
   `cd ~/cinnabar-relay/app && timeout 8 ../node/bin/node -e 'const {WebSocket}=require("ws"); new WebSocket("ws://127.0.0.1:4000?ownerId=x").on("unexpected-response",(q,r)=>{console.log(r.statusCode);process.exit(0)})'`
-- `systemd-analyze security cinnabar-relay` rates the sandbox (1.1, "OK", when installed on 2026-10-17).
-
-## The tunnel (when the hostname is chosen)
-
-In the Cloudflare dashboard (Zero Trust → Networks → Tunnels): create a tunnel named `cinnabar`; its public hostname `sync.<domain>` → `http://127.0.0.1:4000`; an Access application for that hostname with a **Bypass** policy; a WAF rate-limit rule for it ([SYNC-11]). On the VPS, install `cloudflared` from Cloudflare's apt repository and run it as a system service with the tunnel's token: `sudo cloudflared service install <token>`. It is separate from the `hermes-webui` tunnel, which `hermes` runs.
+- `systemd-analyze security cinnabar-relay` rates the sandbox (1.1, "OK", on Ubuntu 24.04).

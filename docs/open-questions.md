@@ -51,9 +51,9 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
 
 ## OQ-08 Docker for spike gate G4
 
-- Status: resolved (2026-09-27): the relay ran as a plain Node process for G4 (ADR 014). The VPS uses Docker Engine.
+- Status: resolved (2026-09-27): the relay ran as a plain Node process for G4 (ADR 014). The VPS was to use Docker Engine; since ADR 135 (2026-10-17) the relay runs under systemd instead.
 - Raised: 2026-09-27.
-- Notes: Docker Desktop is not installed and is not required: on the Mac the relay can run as a plain Node process for the localhost spike (or under free Docker alternatives such as Colima). Verify against Evolu's current docs and record in ADR 014. Production relay on the VPS still uses Docker.
+- Notes: Docker Desktop is not installed and is not required: on the Mac the relay can run as a plain Node process for the localhost spike (or under free Docker alternatives such as Colima). Verify against Evolu's current docs and record in ADR 014. (Superseded for production by ADR 135: systemd, not Docker.)
 
 ## OQ-09 Per-property merge
 
@@ -198,3 +198,9 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
 - Options: (a) the menu has nothing in it while the question is asked; the person answers, and right-clicks again; (b) the menu waits and shows for the right-clicked view once "Discard" opens it; (c) the menu acts on the right-clicked view even before it opens.
 - Recommendation: (a): no command can act on a view the person didn't mean, and it needs no new UI. Built so in `menus.ts` (`viewMenu` is empty while `editor.leaving` is set), [UI-57] says so, and `editor.test.ts` checks it; `ContextMenu.vue` closes its root whenever it is open with no items, so the empty menu neither holds the keys nor appears after the answer (`tests/e2e/sidebar-menu.spec.ts`).
 
+
+## OQ-24 Choosing a relay when others run Cinnabar
+
+- Status: answered by the owner (2026-10-17): (b), the relay is a setting in the app. Its ADR comes before Phase 4's onboarding: the setting is per device (`LocalState`: a new device needs the relay before anything syncs, so it is entered with the recovery phrase); none set means local-only; a build may give a default (the owner's build its relay, a public release none); the Mac app's CSP allows `wss:` to any host; it reverses ADR 130 and changes [SYNC-19] and [UI-23].
+- Raised: 2026-10-17, by the owner: Cinnabar will be open source, for others to use as well.
+- Question: today the relay URL is part of the build ([SYNC-19], ADR 130): one build setting names it, and the Mac app's Content-Security-Policy allows only that host. That works when everyone builds their own app; it doesn't when people install a released build, which would sync through the build's relay (and `infra/relay` admits only the owners it lists). Options: (a) keep it in the build: anyone who syncs builds the app with their relay (simplest, the CSP stays exact); (b) the person enters their relay in onboarding or Settings, and the CSP allows `wss:` to any host (a released build works with any relay; the CSP is wider; onboarding asks one more thing, against ADR 130); (c) a released build lets the person choose, a self-built one keeps (a). Decide before Phase 4's onboarding is built.

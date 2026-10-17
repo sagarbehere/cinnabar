@@ -24,6 +24,7 @@ Local-first E2EE todo app (Tauri 2 + Vue 3, SQLite, Evolu sync). `docs/` is the 
 - No colours, fonts, radii, sizes or shadows outside `packages/ui/tokens.css`.
 - Every user action has a command and a keyboard path.
 - The display name appears only in `packages/core/src/app-info.ts`.
+- Cinnabar will be open source, for anyone to run (the owner, 2026-10-17): code, `infra/` and their docs work for any setup and name none of the owner's machines, addresses or accounts. Those belong in `docs/progress.md`, `docs/process.md` and the ADRs' context only.
 
 ## Testing (`docs/process.md`)
 Before each commit: `npm run verify:fast` (the `pre-commit` hook refuses a tree it hasn't passed on). After every 2–4 units that changed product code, and before a session ends: `npm run verify:commit` in the background. Report a failure, an ESCAPE or a FLAKY line at once and fix it next. A session ends only when a full run has passed on its last commit that changed more than `docs/`.

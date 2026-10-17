@@ -24,8 +24,12 @@ Found while planning (2026-10-17):
 
 ## Where this lives
 
-- `infra/relay/`: the entry point, its settings rule (`infra/relay/settings.ts`, tested by `tests/integration/relay-settings.test.ts`), `package.json` and lockfile, the systemd unit, and `install.sh` (idempotent: creates the user and folders, installs Node and the relay, writes the unit, leaves an existing env file alone).
+- `infra/relay/`: the entry point, its settings rule (`infra/relay/settings.ts`, tested by `tests/integration/relay-settings.test.ts`), `package.json` and lockfile, the systemd unit, and `install.sh` and `stage.sh` (`stage.sh` as an ordinary user fetches the pinned Node, checked by its hash, and builds the relay from the lockfile; `install.sh` as root, idempotent, creates the user and folders, copies them in, writes the unit, and leaves an existing settings file alone, 0600 root).
 - [SYNC-10] changes from Docker Engine to this service; [SYNC-11]'s tunnel is named. A new row in `docs/architecture.md` §1 for the relay.
+
+## For anyone running Cinnabar
+
+Cinnabar will be open source (the owner, 2026-10-17), so nothing in `infra/relay/` depends on the owner's machines: any Linux server with systemd, x86_64 or arm64, and either a Cloudflare tunnel or a TLS reverse proxy in front (`infra/relay/README.md`). The names here (the owner's VPS, its other users) are this deployment's.
 
 ## Sync impact
 

@@ -9,23 +9,31 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 PREFIX=/opt/cinnabar-relay
 [ "$(id -u)" = 0 ] || { echo "install.sh: run as root (sudo)" >&2; exit 1; }
 [ -x "$HERE/node/bin/node" ] && [ -d "$HERE/app/node_modules" ] || { echo "install.sh: run stage.sh first" >&2; exit 1; }
+# What is copied in as root must be the invoking user's alone (review F7 of 62fa687).
+owner="${SUDO_USER:-root}"
+bad="$(find "$HERE" \( ! -user "$owner" -o -perm /022 \) ! -type l -print -quit)"
+[ -z "$bad" ] || { echo "install.sh: $bad is not $owner's alone (owner, or writable by group or others); refusing" >&2; exit 1; }
 
 id cinnabar-relay >/dev/null 2>&1 ||
   useradd --system --user-group --no-create-home --home-dir /var/lib/cinnabar-relay --shell /usr/sbin/nologin cinnabar-relay
 
+# The new tree is complete before the old one moves aside, and the old one is removed only once the new one is in.
 install -d -m 0755 -o root -g root "$PREFIX"
-rm -rf "$PREFIX/node.new" "$PREFIX/app.new"
+rm -rf "$PREFIX/node.new" "$PREFIX/app.new" "$PREFIX/node.old" "$PREFIX/app.old"
 cp -a "$HERE/node" "$PREFIX/node.new"
 cp -a "$HERE/app" "$PREFIX/app.new"
 chown -R root:root "$PREFIX/node.new" "$PREFIX/app.new"
 chmod -R go-w "$PREFIX/node.new" "$PREFIX/app.new"
-rm -rf "$PREFIX/node" "$PREFIX/app"
-mv "$PREFIX/node.new" "$PREFIX/node"
-mv "$PREFIX/app.new" "$PREFIX/app"
+for part in node app; do
+  [ ! -e "$PREFIX/$part" ] || mv "$PREFIX/$part" "$PREFIX/$part.old"
+  mv "$PREFIX/$part.new" "$PREFIX/$part"
+done
+rm -rf "$PREFIX/node.old" "$PREFIX/app.old"
 
-install -d -m 0750 -o root -g cinnabar-relay /etc/cinnabar-relay
+# The settings: read by systemd as root, so root's alone (0600).
+install -d -m 0700 -o root -g root /etc/cinnabar-relay
 if [ ! -e /etc/cinnabar-relay/env ]; then
-  install -m 0640 -o root -g cinnabar-relay /dev/null /etc/cinnabar-relay/env
+  install -m 0600 -o root -g root /dev/null /etc/cinnabar-relay/env
   cat > /etc/cinnabar-relay/env <<'EOF'
 # The Cinnabar relay's settings (ADR 135). After a change: sudo systemctl restart cinnabar-relay
 # The owner ids the relay admits, comma-separated. None listed: the relay refuses every owner.
@@ -34,6 +42,9 @@ CINNABAR_RELAY_OWNERS=
 CINNABAR_RELAY_MAX_OWNER_BYTES=104857600
 EOF
 fi
+chown root:root /etc/cinnabar-relay /etc/cinnabar-relay/env
+chmod 0700 /etc/cinnabar-relay
+chmod 0600 /etc/cinnabar-relay/env
 
 install -m 0644 -o root -g root "$HERE/cinnabar-relay.service" /etc/systemd/system/cinnabar-relay.service
 systemctl daemon-reload

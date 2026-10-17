@@ -16,7 +16,11 @@ _Last updated: 2026-10-17, the thirty-sixth session._
 - **Both architecture reviews are done:** 2026-10-01 (R-01…R-55) and 2026-10-16 (R-56…R-125), in `docs/reviews/`. The next periodic review comes at Phase 4's exit, or 7 days of active work after 2026-10-16, whichever is first (`docs/process.md`).
 - **The steering was rebuilt this session (ADR 134):** a small reading set held to budgets by `docs:check`; `docs/lessons.md` (15 classes) in place of the guidance log; `docs/process.md` in place of 25 process ADRs; `docs/backlog.md` as the one place for deferred work; the `Sweep:` block for class fixes; the reviewer reruns the sweep, on Opus when a unit has one. New checks: see the session's commits.
 
+- **The relay is installed on the VPS** (ADR 135, `infra/relay/`): `cinnabar-relay.service`, admitting no owner yet; the tunnel waits for the hostname. Admit the owner's id when Phase 4 first turns sync on.
+
 ## Waiting on the owner
+
+- The relay's hostname, and its Cloudflare tunnel (`infra/relay/README.md`, "A public address").
 
 - D10–D12 in `docs/reviews/2026-10-17-delegated-decisions.md`, to read when convenient (built as recommended; any can be reopened).
 
@@ -24,7 +28,8 @@ _Last updated: 2026-10-17, the thirty-sixth session._
 
 1. **Start:** `git pull`; read `CLAUDE.md`, this file, `docs/architecture.md`, `docs/lessons.md`; `npm run test:report`.
 2. **Phase 4** by `docs/phases.md`: the relay and the Hermes agent. Before writing its first operation, read §4 of `docs/architecture.md`; each new write path gets its two-replica test.
-3. **The guards in `docs/backlog.md`** (B-01…B-04) when the code they guard is next touched, or before Phase 4's first sync write if sooner.
+3. **The relay setting's ADR** (OQ-24, answered: a per-device setting in the app), before Phase 4's onboarding.
+4. **The guards in `docs/backlog.md`** (B-01…B-04) when the code they guard is next touched, or before Phase 4's first sync write if sooner.
 
 ## Things to watch in daily use
 
@@ -39,7 +44,7 @@ Known consequences of the design, likely sources of the next feedback:
 ## Resuming on a machine
 
 - **The Mac** (`~/experiments/cinnabar`): builds the app (`cd apps/app && PATH="$HOME/.cargo/bin:$PATH" npx tauri build --debug --bundles app`) and runs the visual snapshots.
-- **The VPS** (`~/cinnabar`, user `dev`): Node from nvm; `E2E_WORKERS=2`, `E2E_SLOW_MACHINE=1` in `~/.profile`. Its coverage map is its own (`~/.cache/cinnabar/test-impact/`); a layout change gets its snapshot check on the Mac. Setup notes in the owner's Mycelium wiki (`references/procedures/vps-development-environment.md`).
+- **The VPS** (`~/cinnabar`, user `dev`; the owner reaches it as `sagar` over the tailnet for admin, which has sudo; the relay is deployed from the Mac with `infra/relay/README.md`'s commands): Node from nvm; `E2E_WORKERS=2`, `E2E_SLOW_MACHINE=1` in `~/.profile`. Its coverage map is its own (`~/.cache/cinnabar/test-impact/`); a layout change gets its snapshot check on the Mac. Setup notes in the owner's Mycelium wiki (`references/procedures/vps-development-environment.md`).
 - **Remote:** `origin` = `git@github.com:sagarbehere/cinnabar.git`, both machines on `main`.
 - **Standing decisions:** npm, TypeScript 7; no Xcode or Docker Desktop; the iPhone as a PWA; AGPL for the app, MIT for `packages/filter`; leave `~/experiments/finzytrack` alone; user-changeable defaults over locked behaviour; say task / subtask / parent / branch, never "project".
 - **Upgrading Evolu:** read evoluhq/evolu#734 first (ADR 096).

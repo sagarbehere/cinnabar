@@ -3,6 +3,9 @@
 Description=Cinnabar sync relay (Evolu)
 After=network-online.target
 Wants=network-online.target
+# A setting that doesn't read stops the relay; after five failed starts in five minutes, systemd stops retrying.
+StartLimitIntervalSec=300
+StartLimitBurst=5
 
 [Service]
 Type=simple
