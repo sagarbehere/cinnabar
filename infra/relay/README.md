@@ -11,7 +11,7 @@ Cinnabar's devices sync through an [Evolu](https://evolu.dev) relay, which store
 
 ## Install or update
 
-Needs `curl`, `g++`, `make` and `python3` on the server (`better-sqlite3` is compiled from its source, so no prebuilt binary is downloaded). From a checkout of this repo:
+Needs bash 4 or later, `curl`, `xz-utils`, `rsync`, `g++`, `make` and `python3` on the server (`better-sqlite3` is compiled from its source, so no prebuilt binary is downloaded). From a checkout of this repo:
 ```sh
 rsync -a --delete --exclude /node --exclude /app infra/relay/ <you>@<server>:cinnabar-relay/
 ssh <you>@<server> 'bash ~/cinnabar-relay/stage.sh'            # as you: Node checked by its pinned hash, packages by the lockfile's
@@ -33,7 +33,7 @@ Add your owner id (shown by the app when sync is turned on) to `CINNABAR_RELAY_O
 
 ## A public address
 
-The relay listens only for connections from the server itself, so one of these sits in front of it:
+The relay listens only for connections from the server itself. Every local account can reach it, so on a shared server the owner allowlist is what keeps others out. One of these sits in front of it:
 - **A Cloudflare tunnel** (needs no open port): create a tunnel in the Cloudflare dashboard (Zero Trust → Networks → Tunnels) with a public hostname, e.g. `sync.<your domain>` → `http://127.0.0.1:4000`; run `cloudflared` as a system service with its token (`sudo cloudflared service install <token>`); add a rate-limit rule for the hostname. If the hostname sits behind Cloudflare Access, give it a Bypass policy: the app's WebSocket can't log in.
 - **A TLS reverse proxy** on the server, e.g. Caddy (`sync.<your domain> { reverse_proxy 127.0.0.1:4000 }`, certificates automatic), with a firewall allowing only 443, 80 and SSH.
 

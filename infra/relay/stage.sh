@@ -4,6 +4,8 @@
 # compiled from its source against the pinned Node's own headers, so nothing unpinned is downloaded (review F3 of
 # 62fa687). Then install.sh, as root, copies what is staged into place. Idempotent.
 set -euo pipefail
+# install.sh refuses anything group- or world-writable, and Ubuntu's default umask is 002 (review F1 of a727586).
+umask 022
 NODE_VERSION=24.21.0
 # node-v24.21.0-linux-<arch>.tar.xz, from nodejs.org's SHASUMS256.txt; a Node upgrade changes the version and both hashes.
 declare -A NODE_SHA256=(
@@ -26,4 +28,6 @@ fi
 rm -rf "$HERE/app" && mkdir "$HERE/app"
 cp "$HERE/package.json" "$HERE/package-lock.json" "$HERE/.npmrc" "$HERE/relay.ts" "$HERE/settings.ts" "$HERE/app/"
 (cd "$HERE/app" && PATH="$HERE/node/bin:$PATH" npm_config_build_from_source=true npm_config_nodedir="$HERE/node" npm ci --omit=dev --no-audit --no-fund)
+# npm runs build scripts with umask 0, so the compiler leaves group-writable files; install.sh refuses those.
+chmod -R go-w "$HERE/node" "$HERE/app"
 echo "stage.sh: staged Node $("$HERE/node/bin/node" --version) and the relay in $HERE; next: sudo bash $HERE/install.sh"

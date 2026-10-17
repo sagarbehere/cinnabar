@@ -8,7 +8,7 @@ const ownerId = () => createAppOwner(createOwnerSecret({ randomBytes: createRand
 const signal = new AbortController().signal;
 const json = (path: string) => JSON.parse(readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8'));
 
-describe('the relay on the VPS (ADR 135)', () => {
+describe('the sync relay (ADR 135)', () => {
   it('[SYNC-20] admits only the listed owners, none when none are listed', async () => {
     const [a, b, other] = [ownerId(), ownerId(), ownerId()];
     expect(await relayGate(relaySettings({})).isOwnerAllowed(a, { signal })).toBe(false);

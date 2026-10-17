@@ -1,7 +1,7 @@
 {
   "name": "cinnabar-relay",
   "private": true,
-  "description": "The Cinnabar sync relay on the VPS (ADR 135). @evolu/nodejs is the version whose @evolu/common range takes the app's; they move together.",
+  "description": "The Cinnabar sync relay (ADR 135). @evolu/nodejs is the version whose @evolu/common range takes the app's; they move together.",
   "type": "module",
   "engines": {
     "node": ">=24.20.0"

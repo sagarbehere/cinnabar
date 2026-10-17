@@ -12,6 +12,10 @@ PREFIX=/opt/cinnabar-relay
 # What is copied in as root must be the invoking user's alone (review F7 of 62fa687).
 owner="${SUDO_USER:-root}"
 bad="$(find "$HERE" \( ! -user "$owner" -o -perm /022 \) ! -type l -print -quit)"
+for dir in "$(dirname "$HERE")" "$(dirname "$(dirname "$HERE")")"; do
+  [ -n "$bad" ] || [ "$(stat -c %u "$dir")" = 0 ] || [ "$(stat -c %U "$dir")" = "$owner" ] || bad="$dir"
+  [ -n "$bad" ] || [ $(( 0$(stat -c %a "$dir") & 022 )) = 0 ] || bad="$dir"
+done
 [ -z "$bad" ] || { echo "install.sh: $bad is not $owner's alone (owner, or writable by group or others); refusing" >&2; exit 1; }
 
 id cinnabar-relay >/dev/null 2>&1 ||
