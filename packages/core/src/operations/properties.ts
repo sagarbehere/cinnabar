@@ -4,7 +4,7 @@
 import { sortingOf } from '../sorting';
 import { keyProblem, propertyTypeProblem, renameSqlKey } from '@cinnabar/filter';
 import { CoreError, type CoreContext } from '../context';
-import { notDeleted } from '../lifecycle';
+import { deleted, notDeleted, revived } from '../lifecycle';
 import { plural } from '../plural';
 import { taskPropId } from '../ids';
 import { convertValue, isSafeTypeChange, optionUsers, storedValues, viewsTakingKey } from '../properties';
@@ -174,7 +174,7 @@ export async function writeInForm(
   await writeOptionRows(tx, ctx, { ...slot, options: [] });
   const value = c.next === undefined || c.next === null ? null : JSON.stringify(c.next);
   await tx.upsert('task_prop', taskPropId(ctx, c.taskId, c.propertyId), {
-    task_id: c.taskId, property_id: c.propertyId, value, ...(c.next === undefined ? { orphaned: JSON.stringify(c.original) } : {}), isDeleted: 0,
+    task_id: c.taskId, property_id: c.propertyId, value, ...(c.next === undefined ? { orphaned: JSON.stringify(c.original) } : {}), ...revived('task_prop'),
   });
 }
 
@@ -182,7 +182,7 @@ export async function writeInForm(
 export async function deleteProperty(tx: Tx, ctx: CoreContext, schema: Schema, input: { id: string }): Promise<void> {
   const p = propertyById(schema, input.id);
   const rows = await ctx.storage.query<{ id: string }>({ sql: `SELECT id FROM task_prop WHERE property_id = ? AND ${notDeleted()}`, params: [p.id] });
-  for (const r of rows) await tx.update('task_prop', r.id, { isDeleted: 1 });
+  for (const r of rows) await tx.update('task_prop', r.id, deleted('task_prop'));
   await deleteOptionRows(tx, ctx, p.id); // [DATA-40]
-  await tx.update('property_def', p.id, { isDeleted: 1 });
+  await tx.update('property_def', p.id, deleted('property_def'));
 }

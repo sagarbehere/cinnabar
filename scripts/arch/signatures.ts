@@ -176,8 +176,9 @@ export const SIGNATURES: Signature[] = [
   { id: 'order-key-generation', pattern: /\bgenerate(N)?Keys?Between\b/, scope: PRODUCT, allowed: ['packages/core/src/ordering.ts'], owner: 'keyBetween / appendKey in packages/core/src/ordering.ts' },
   {
     // ADR 082: a task's lifecycle columns are written as one set, and read with one precedence, both in lifecycle.ts.
-    id: 'lifecycle-write', pattern: /\b(deleted_at|purged_at)\s*:(?!\s*string\b)/, scope: ['packages/core/src/**/*.ts', 'apps/*/src/**/*.{ts,vue}'],
-    allowed: ['packages/core/src/lifecycle.ts'], owner: 'trashed / purged / revived / removedForGood in packages/core/src/lifecycle.ts',
+    // R-84: `isDeleted` too, for the tables without a Trash (`deleted`, `revived`); `Tx` writes it on an insert.
+    id: 'lifecycle-write', pattern: /\b(deleted_at|purged_at)\s*:(?!\s*string\b)|\bisDeleted\s*:(?!\s*(?:number|boolean)\b)/, scope: ['packages/core/src/**/*.ts', 'apps/*/src/**/*.{ts,vue}'],
+    allowed: ['packages/core/src/lifecycle.ts', 'packages/core/src/tx.ts'], owner: 'trashed / purged / deleted / revived / removedForGood in packages/core/src/lifecycle.ts',
   },
   {
     id: 'status-read', pattern: /\bstatus\s*(?:=\s*'|<>|IS\b|(?:NOT\s+)?IN\s*\()/, scope: ['packages/core/src/**/*.ts', 'packages/storage/src/**/*.ts', 'apps/*/src/**/*.{ts,vue}'],

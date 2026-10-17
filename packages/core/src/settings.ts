@@ -3,7 +3,7 @@
 import { BUILTIN_FIELDS, DEFAULT_WEEK_START } from '@cinnabar/filter';
 import type { CoreContext } from './context';
 import { settingId } from './ids';
-import { notDeleted } from './lifecycle';
+import { notDeleted, revived } from './lifecycle';
 import type { Tx } from './tx';
 
 /** [DATA-27] The week start's setting key. */
@@ -38,7 +38,7 @@ export async function readSetting<T>(ctx: CoreContext, key: string): Promise<T |
 }
 
 export async function setSettingTx(tx: Tx, ctx: CoreContext, key: string, value: unknown): Promise<void> {
-  await tx.upsert('setting', settingId(ctx, key), { key, value: JSON.stringify(value), isDeleted: 0 });
+  await tx.upsert('setting', settingId(ctx, key), { key, value: JSON.stringify(value), ...revived('setting') });
 }
 
 /** [DATA-27] 1 = Monday … 7 = Sunday; the synced value, else `DEFAULT_WEEK_START` (Monday). */

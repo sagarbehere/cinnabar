@@ -2,9 +2,10 @@
 // adding and removing different options of one task at once both keep their edits (ADR 084 decision 6,
 // ADR 087 decision 6). The only module that reads or writes the table, besides the `tasks_v` projection
 // and the export.
+import type { Row } from '@cinnabar/storage/adapter';
 import type { CoreContext } from './context';
 import { taskOptionId, taskPropId } from './ids';
-import { isLiveRow, notDeleted } from './lifecycle';
+import { deleted, isLiveRow, notDeleted, revived } from './lifecycle';
 import type { Tx } from './tx';
 
 /** One property of one task. */
@@ -41,9 +42,9 @@ async function liveOptions(tx: Tx, ctx: CoreContext, s: Slot): Promise<Set<strin
 export async function writeOptionRows(tx: Tx, ctx: CoreContext, s: Slot & { options: readonly string[] }): Promise<void> {
   const next = new Set(s.options);
   const current = await liveOptions(tx, ctx, s);
-  const row = (option: string, isDeleted: number) => ({ task_id: s.taskId, property_id: s.propertyId, option_id: option, isDeleted });
-  for (const o of next) if (!current.has(o)) await tx.upsert('task_option', taskOptionId(ctx, s.taskId, s.propertyId, o), row(o, 0));
-  for (const o of current) if (!next.has(o)) await tx.upsert('task_option', taskOptionId(ctx, s.taskId, s.propertyId, o), row(o, 1));
+  const row = (option: string, lifecycle: Row) => ({ task_id: s.taskId, property_id: s.propertyId, option_id: option, ...lifecycle });
+  for (const o of next) if (!current.has(o)) await tx.upsert('task_option', taskOptionId(ctx, s.taskId, s.propertyId, o), row(o, revived('task_option')));
+  for (const o of current) if (!next.has(o)) await tx.upsert('task_option', taskOptionId(ctx, s.taskId, s.propertyId, o), row(o, deleted('task_option')));
   await clearPropValue(tx, ctx, s);
 }
 
@@ -78,5 +79,5 @@ export async function optionLists(
 /** [PROP-12] Deletes every row of the property's values, as deleting the property does. */
 export async function deleteOptionRows(tx: Tx, ctx: CoreContext, propertyId: string): Promise<void> {
   const rows = await ctx.storage.query<{ id: string }>({ sql: `SELECT id FROM task_option WHERE property_id = ? AND ${notDeleted()} ORDER BY id`, params: [propertyId] });
-  for (const r of rows) await tx.update('task_option', r.id, { isDeleted: 1 });
+  for (const r of rows) await tx.update('task_option', r.id, deleted('task_option'));
 }

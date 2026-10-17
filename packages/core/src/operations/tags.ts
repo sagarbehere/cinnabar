@@ -2,8 +2,7 @@
 // every task that has it. Each runs inside the caller's transaction, so a command stays one undo step.
 import type { CoreContext } from '../context';
 import { tagUsage, tasksWithTag } from '../tags';
-import { addTagTx, normalizeTagOrThrow } from '../tasks';
-import { taskTagId } from '../ids';
+import { addTagTx, normalizeTagOrThrow, removeTagRowTx } from '../tasks';
 import type { Tx } from '../tx';
 
 export type RenamedTag =
@@ -25,7 +24,8 @@ export async function renameTag(tx: Tx, ctx: CoreContext, input: { from: string;
   if (into && input.merge !== true) return { needsConfirmation: { into: next, tasks: into.tasks } };
   for (const id of await tasksWithTag(ctx, input.from)) {
     await addTagTx(tx, ctx, id, next); // [DATA-38] checked there
-    await tx.upsert('task_tag', taskTagId(ctx, id, input.from), { task_id: id, tag: input.from, isDeleted: 1 });
+    await removeTagRowTx(tx, ctx, id, input.from);
+    await tx.touch('task', id);
   }
   return { renamed: true };
 }
@@ -33,7 +33,7 @@ export async function renameTag(tx: Tx, ctx: CoreContext, input: { from: string;
 /** [UI-65] Removes a tag from every task that has it, those in the Trash included. */
 export async function deleteTag(tx: Tx, ctx: CoreContext, input: { tag: string }): Promise<void> {
   for (const id of await tasksWithTag(ctx, input.tag)) {
-    await tx.upsert('task_tag', taskTagId(ctx, id, input.tag), { task_id: id, tag: input.tag, isDeleted: 1 });
+    await removeTagRowTx(tx, ctx, id, input.tag);
     await tx.touch('task', id);
   }
 }

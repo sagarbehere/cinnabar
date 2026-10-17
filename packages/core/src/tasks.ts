@@ -4,7 +4,7 @@ import { DATE_FIELDS, isFlagField, isIsoDate, literalProblem, normalizeTag, STAT
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
 import { taskPropId, taskTagId } from './ids';
-import { notDeleted, taskIs, trashed } from './lifecycle';
+import { deleted, notDeleted, revived, taskIs, trashed } from './lifecycle';
 import { appendKey, lastReadableKey, taskPositionKey, type Position } from './ordering';
 import { allProperties, descendantIds, propertyByKey, type PropertyDef, type Schema } from './query';
 import { inheritedFields } from './settings';
@@ -136,14 +136,18 @@ export async function addTagTx(tx: Tx, ctx: CoreContext, taskId: string, tag: st
   const t = normalizeTagOrThrow(tag);
   const problem = tagProblem(t); // [DATA-38] one word
   if (problem) throw new CoreError(`A tag can’t contain ${problem}.`);
-  await tx.upsert('task_tag', taskTagId(ctx, taskId, t), { task_id: taskId, tag: t, isDeleted: 0 });
+  await tx.upsert('task_tag', taskTagId(ctx, taskId, t), { task_id: taskId, tag: t, ...revived('task_tag') });
   if (o.touch) await tx.touch('task', taskId);
 }
 
 export async function removeTagTx(tx: Tx, ctx: CoreContext, taskId: string, tag: string): Promise<void> {
-  const t = normalizeTagOrThrow(tag);
-  await tx.upsert('task_tag', taskTagId(ctx, taskId, t), { task_id: taskId, tag: t, isDeleted: 1 });
+  await removeTagRowTx(tx, ctx, taskId, normalizeTagOrThrow(tag));
   await tx.touch('task', taskId);
+}
+
+/** [DATA-24] A task's row for `tag` (already normalised), deleted: the one way a tag row goes (R-84). The caller signs the task. */
+export async function removeTagRowTx(tx: Tx, ctx: CoreContext, taskId: string, tag: string): Promise<void> {
+  await tx.upsert('task_tag', taskTagId(ctx, taskId, tag), { task_id: taskId, tag, ...deleted('task_tag') });
 }
 
 export async function tagsOf(ctx: CoreContext, taskId: string): Promise<string[]> {
@@ -158,7 +162,7 @@ export async function setTagsTx(tx: Tx, ctx: CoreContext, taskId: string, tags: 
   const next = new Set(tags.map(normalizeTagOrThrow));
   const current = new Set(await tagsOf(ctx, taskId));
   for (const t of next) if (!current.has(t)) await addTagTx(tx, ctx, taskId, t, { touch: false });
-  for (const t of current) if (!next.has(t)) await tx.upsert('task_tag', taskTagId(ctx, taskId, t), { task_id: taskId, tag: t, isDeleted: 1 });
+  for (const t of current) if (!next.has(t)) await removeTagRowTx(tx, ctx, taskId, t);
   await tx.touch('task', taskId);
 }
 
@@ -189,7 +193,7 @@ export async function setPropertyTx(
   const encoded = encodePropertyValue(p, value);
   // [DATA-40] a multi-select is stored as one row per chosen option (ADR 087)
   if (p.type === 'multi_select') await writeOptionRows(tx, ctx, { taskId, propertyId: p.id, options: (value ?? []) as string[] });
-  else await tx.upsert('task_prop', taskPropId(ctx, taskId, p.id), { task_id: taskId, property_id: p.id, value: encoded, isDeleted: 0 });
+  else await tx.upsert('task_prop', taskPropId(ctx, taskId, p.id), { task_id: taskId, property_id: p.id, value: encoded, ...revived('task_prop') });
   if (o.touch) await tx.touch('task', taskId);
 }
 
@@ -206,7 +210,7 @@ export async function moveTaskTx(tx: Tx, ctx: CoreContext, id: string, parentId:
   const flags = moved ? await rebasedFlags(ctx, id, parentId) : null;
   await tx.update('task', id, { parent_id: parentId, order_key: await taskPositionKey(tx, ctx, { parent: parentId, position, id }), ...flags?.task });
   for (const [propertyId, value] of flags?.props ?? []) {
-    await tx.upsert('task_prop', taskPropId(ctx, id, propertyId), { task_id: id, property_id: propertyId, value, isDeleted: 0 });
+    await tx.upsert('task_prop', taskPropId(ctx, id, propertyId), { task_id: id, property_id: propertyId, value, ...revived('task_prop') });
   }
 }
 

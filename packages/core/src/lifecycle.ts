@@ -26,6 +26,9 @@ export function removedForGood(table: TableName, at: string): Row {
   return { ...(hasTrash(table) ? purged(at, at) : { isDeleted: 1 }), [CREATION_UNDONE]: 1 };
 }
 
+/** A row of a table without a Trash, deleted ([DATA-04]): a task goes to the Trash instead (`trashed`, `purged`), so its type refuses `task` (R-84). */
+export const deleted = (_table: Exclude<TableName, 'task'>): Row => ({ isDeleted: 1 });
+
 /** [TREE-16] A row live again, with nothing left of an earlier removal (a restore, a redone creation). */
 export function revived(table: TableName): Row {
   return hasTrash(table) ? { isDeleted: 0, deleted_at: null, purged_at: null } : { isDeleted: 0 };

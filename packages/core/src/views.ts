@@ -6,7 +6,7 @@ import {
 import type { Row } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
 import { builtinViewId } from './ids';
-import { notDeleted } from './lifecycle';
+import { notDeleted, revived } from './lifecycle';
 import { blankTaskRow, dropPreview, newTaskPlan, planViewRules, ruleProblems, type DropRule } from './drop-rules';
 import { decodeJson, decodeTaskRow, parsedJson, withTasksView, type Schema } from './query';
 import {
@@ -140,7 +140,7 @@ export function seedSettings(seed: Seed): Row {
 export function builtinViewRow(seed: Seed, i: number, keys: readonly string[]): Row {
   return {
     name: seed.name, icon: seed.icon, color: null, ...seedSettings(seed), pinned: 1, sidebar_group_id: null,
-    order_key: keys[i] as string, is_builtin: 1, isDeleted: 0,
+    order_key: keys[i] as string, is_builtin: 1, ...revived('view'),
   };
 }
 

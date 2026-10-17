@@ -3,7 +3,7 @@
 // every writer: the app's editor and the agent pass through `checkView`, and an import through
 // `viewShapeProblem` (`import-checks.ts`).
 import { CoreError, type CoreContext } from '../context';
-import { notDeleted, taskIs } from '../lifecycle';
+import { deleted, notDeleted, taskIs } from '../lifecycle';
 import { seedKeys } from '../ordering';
 import type { Schema } from '../query';
 import type { Tx } from '../tx';
@@ -101,7 +101,7 @@ export async function updateView(tx: Tx, ctx: CoreContext, schema: Schema, input
 /** [VIEW-02] Any view can be deleted, built-in ones too (ADR 032); "Restore built-in views" brings those back. */
 export async function deleteView(tx: Tx, ctx: CoreContext, input: { id: string }): Promise<void> {
   await getView(ctx, input.id); // throws if it doesn't exist
-  await tx.update('view', input.id, { isDeleted: 1 });
+  await tx.update('view', input.id, deleted('view'));
 }
 
 /** [VIEW-16] Puts a view in the sidebar, or takes it out; built-in views too. */
