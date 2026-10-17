@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 import type { MutationOp, Row, StorageAdapter, TableName } from './adapter';
 import { openEvoluNode } from './evolu/node';
 import { SCHEMA } from './schema';
@@ -27,7 +27,11 @@ it('every member of the contract is required, so both adapters have it (ADR 086)
 
 const ADAPTERS: [string, () => Promise<StorageAdapter>][] = [
   ['SQLite stand-in', async () => createSqliteAdapter()],
-  ['Evolu', async () => (await openEvoluNode({ appName: 'contract', relays: [], dir: tmpdir(), memoryOnly: true })).adapter],
+  ['Evolu', async () => {
+    const opened = await openEvoluNode({ appName: 'contract', relays: [], dir: tmpdir(), memoryOnly: true });
+    onTestFinished(opened.dispose); // R-118: each test's database is closed after it
+    return opened.adapter;
+  }],
 ];
 
 const tick = () => new Promise((r) => setTimeout(r, 5)); // so updatedAt can differ from createdAt

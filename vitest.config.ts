@@ -20,6 +20,7 @@ if (missing.length) throw new Error(`vitest.config.ts lists test files that don'
 
 export default defineConfig({
   test: {
+    setupFiles: ['tests/setup/close-evolu.ts'],
     projects: [
       { extends: true, test: { name: 'unit', include: UNIT_TEST_GLOBS, exclude: [...configDefaults.exclude, ...PERF_TEST_GLOBS] } },
       // ADR 051: a time budget measured beside other tests measures the load, so it runs alone (`npm run test:perf`).

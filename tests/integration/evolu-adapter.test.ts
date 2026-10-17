@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { CoreContext } from '../../packages/core/src/context';
 import { coreOn } from '../../packages/core/src/testing';
 import { displayFilter } from '../../packages/core/src/display';
@@ -20,6 +20,7 @@ import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
 let adapter: StorageAdapter;
 let localState: LocalState;
+let dispose: () => Promise<void>;
 let ctx: CoreContext;
 let sockets = 0;
 const errors: unknown[] = [];
@@ -32,20 +33,22 @@ beforeAll(async () => {
       super(...args);
     }
   } as typeof WebSocket;
-  ({ adapter, localState } = await openEvoluNode({
+  ({ adapter, localState, dispose } = await openEvoluNode({
     // A query failing at run time would wedge Evolu; FILT-18 keeps such queries out, so any error here is a bug.
     appName: 'todos-test', relays: [], dir: tmpdir(), memoryOnly: true, onFault: (f) => void (f && errors.push(f.detail)),
   }));
   ctx = coreOn(adapter, {}).ctx; // core's stamps come from the test clock; Evolu's own (createdAt, updatedAt) from the wall clock, as in the app
 });
 
+afterAll(() => dispose()); // R-118
+
 describe('Evolu adapter', () => {
   it('[SYNC-15] passes transports explicitly: [] when sync is off, never the default relay', () => {
     expect(evoluTransports([])).toEqual([]);
     expect(evoluTransports(['wss://sync.example.com'])).toEqual([{ type: 'WebSocket', url: 'wss://sync.example.com' }]);
-    const web = readFileSync('packages/storage/src/evolu/web.ts', 'utf8');
-    const node = readFileSync('packages/storage/src/evolu/node.ts', 'utf8');
-    for (const src of [web, node]) expect(src).toMatch(/transports: evoluTransports\(o\.relays\)/);
+    // R-118: one opener sets them, and both platforms open through it.
+    expect(readFileSync('packages/storage/src/evolu/open.ts', 'utf8')).toMatch(/transports: evoluTransports\(o\.relays\)/);
+    for (const platform of ['web', 'node']) expect(readFileSync(`packages/storage/src/evolu/${platform}.ts`, 'utf8')).toMatch(/return openEvolu\(|=>\s*openEvolu\(/);
   });
 
   it('[SYNC-04] with sync disabled, data is stored locally and no network connection is made', async () => {
@@ -121,6 +124,6 @@ describe('app bootstrap', () => {
     expect(imports[0]).toBe('./platform');
     expect(readFileSync('apps/app/src/platform.ts', 'utf8')).toMatch(/prepareEvoluPlatform\(window/);
     const node = readFileSync('packages/storage/src/evolu/node.ts', 'utf8');
-    expect(node.indexOf('prepareEvoluPlatform(')).toBeLessThan(node.indexOf('createEvolu(EVOLU_SCHEMA'));
+    expect(node.indexOf('prepareEvoluPlatform(')).toBeLessThan(node.indexOf('return openEvolu(')); // R-118: openEvolu creates it
   });
 });

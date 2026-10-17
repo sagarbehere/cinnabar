@@ -3,24 +3,21 @@
 // that package because its optional peer dependencies can't be resolved by npm. The platform deps
 // follow @evolu/react-native's in-process createEvoluDeps (ADR 014).
 import * as Evolu from '@evolu/common';
-import type { StorageFault } from '../adapter';
-import { forwardFaults } from './faults';
 import {
   assertNonNullable, constVoid, createBroadcastChannel, createConsole, createConsoleStoreOutput, createMessageChannel,
   createMessagePort, createPreparedStatementsCache, createRun, createSharedWorker, createWebSocket, createWorker, ok,
   waitForAbort, type CreateSqliteDriver, type SharedWorkerSelf, type SqliteRow,
 } from '@evolu/common';
 import {
-  createEvolu, createEvoluDeps as createCommonEvoluDeps, initSharedWorker, startDbWorker,
+  createEvoluDeps as createCommonEvoluDeps, initSharedWorker, startDbWorker,
   type CreateDbWorker, type DbWorker, type DbWorkerInit, type EvoluDeps, type SharedWorker, type SharedWorkerInput,
   type SharedWorkerOutput,
 } from '@evolu/common/local-first';
 import BetterSqlite, { type Statement } from 'better-sqlite3';
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { createEvoluStorage, evoluTransports } from './adapter';
+import { openEvolu, type OpenEvoluOptions, type OpenedEvolu } from './open';
 import { prepareEvoluPlatform } from './platform';
-import { EVOLU_SCHEMA } from './schema';
 
 /** better-sqlite3 as an Evolu SQLite driver. Files go in `dir`; memory mode keeps nothing on disk. */
 export const createNodeSqliteDriver =
@@ -107,35 +104,16 @@ function createNodeEvoluDeps(dir: string, o: { isolated?: boolean } = {}): Evolu
   return createCommonEvoluDeps({ createDbWorker, createBroadcastChannel: broadcastChannel, createMessageChannel, lockManager, reloadApp: () => {}, sharedWorker });
 }
 
-export interface OpenEvoluNodeOptions {
-  appName: string;
-  mnemonic?: string;
-  relays: readonly string[];
+export interface OpenEvoluNodeOptions extends OpenEvoluOptions {
   /** Directory for the database file. */
   dir: string;
   /** Keep the database in memory (tests). */
   memoryOnly?: boolean;
-  /** [UI-73] Storage faults, classified (ADR 052); `null` when Evolu clears its error. */
-  onFault?: (fault: StorageFault | null) => void;
   /** Its own shared worker: another device, not another tab of this process (sync tests). */
   isolated?: boolean;
 }
 
-export async function openEvoluNode(o: OpenEvoluNodeOptions) {
+export function openEvoluNode(o: OpenEvoluNodeOptions): Promise<OpenedEvolu> {
   prepareEvoluPlatform(globalThis as { SharedWorker?: unknown }, { isTauri: false });
-  const secret = o.mnemonic
-    ? Evolu.mnemonicToOwnerSecret(Evolu.Mnemonic.orThrow(o.mnemonic))
-    : Evolu.createOwnerSecret({ randomBytes: Evolu.createRandomBytes() });
-  const appOwner = Evolu.createAppOwner(secret);
-  const run = createRun(createNodeEvoluDeps(o.dir, { isolated: o.isolated ?? false }));
-  if (o.onFault) forwardFaults(run.deps.evoluError, o.onFault);
-  const evolu = await run.ok(
-    createEvolu(EVOLU_SCHEMA, {
-      appName: Evolu.AppName.orThrow(o.appName),
-      appOwner,
-      transports: evoluTransports(o.relays),
-      ...(o.memoryOnly ? { memoryOnly: true } : {}),
-    }),
-  );
-  return { ...createEvoluStorage(evolu), mnemonic: appOwner.mnemonic ?? '' };
+  return openEvolu(createRun(createNodeEvoluDeps(o.dir, { isolated: o.isolated ?? false })), o);
 }

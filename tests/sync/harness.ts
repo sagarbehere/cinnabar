@@ -43,14 +43,16 @@ async function createReplicas(names: readonly string[]): Promise<Replicas> {
   const devices: Record<string, TestCore> = {};
   const errors: string[] = [];
   let mnemonic: string | undefined;
+  const opened: { dispose: () => Promise<void> }[] = [];
   for (const name of names) {
-    const opened = await openEvoluNode({
+    const replica = await openEvoluNode({
       appName: `sync-${name}`, relays: [relay.url], dir: tmpdir(), memoryOnly: true, isolated: true,
       ...(mnemonic ? { mnemonic } : {}),
       onFault: (f) => void (f && errors.push(`${name}: ${JSON.stringify(f.detail)}`)),
     });
-    mnemonic ??= opened.mnemonic;
-    devices[name] = coreOn(opened.adapter, { device: name }, clock);
+    opened.push(replica);
+    mnemonic ??= replica.mnemonic;
+    devices[name] = coreOn(replica.adapter, { device: name }, clock);
   }
 
   /** A relay error fails the test that caused it: at its next `settled()`, else at teardown (review F1). */
@@ -97,6 +99,7 @@ async function createReplicas(names: readonly string[]): Promise<Replicas> {
       await settled();
     },
     close: async () => {
+      for (const replica of opened) await replica.dispose(); // R-118: each device's database and run
       await relay.close();
       throwRelayErrors();
     },
