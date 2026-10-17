@@ -81,6 +81,28 @@ function step(st: CommentState, line: string, j: number, k: number): number {
   return 1;
 }
 
+/** The comments above line `i`: the last one closed, and whether one is still open. */
+function commentsAbove(lines: readonly string[], i: number): CommentState {
+  const st: CommentState = { open: null, closed: null, quote: null };
+  for (let j = 0; j < i; j++) {
+    const line = lines[j] as string;
+    st.quote = null;
+    for (let k = 0; k < line.length; ) k += step(st, line, j, k);
+  }
+  return st;
+}
+
+/**
+ * `detached-doc-comment`: code after a doc comment with only blank lines between, unless that comment is the
+ * file's header: the comment of a declaration removed or replaced, left above the next one (four times on
+ * 2026-10-17; `stacked-doc-comment` sees it only when the next declaration has a comment of its own).
+ */
+function afterDetachedDocComment(lines: readonly string[], i: number): boolean {
+  const st = commentsAbove(lines, i);
+  if (st.closed === null || !st.closed.doc || st.open !== null || st.closed.line >= i - 1) return false;
+  return lines.slice(st.closed.line + 1, i).every((l) => l.trim() === '') && !isFileHeader(lines, st.closed.line);
+}
+
 /**
  * Whether line `i` comes straight after a doc comment: reading the file forward (skipping strings and
  * line comments), the comment that closes on the line before was opened by a doc-comment opener at
@@ -88,12 +110,7 @@ function step(st: CommentState, line: string, j: number, k: number): number {
  * banners and comments after code don't count.
  */
 function afterDocComment(lines: readonly string[], i: number): boolean {
-  const st: CommentState = { open: null, closed: null, quote: null };
-  for (let j = 0; j < i; j++) {
-    const line = lines[j] as string;
-    st.quote = null;
-    for (let k = 0; k < line.length; ) k += step(st, line, j, k);
-  }
+  const st = commentsAbove(lines, i);
   if (st.closed === null || !st.closed.doc || st.open !== null) return false;
   if (st.closed.line === i - 1) return true;
   // With only blank lines between: an orphan left by a deletion (found 2026-10-11), unless the earlier one is
@@ -339,6 +356,10 @@ export const SIGNATURES: Signature[] = [
   {
     id: 'stacked-doc-comment', pattern: /^\s*\/\*\*(?![*/])/, context: afterDocComment, scope: EVERYTHING, allowed: [], includeTests: true,
     owner: 'one doc comment per declaration: merge them, or move the code that came between them',
+  },
+  {
+    id: 'detached-doc-comment', pattern: /^\s*[^\s/*]/, context: afterDetachedDocComment, scope: EVERYTHING, allowed: [], includeTests: true,
+    owner: 'a doc comment directly above the declaration it describes: delete one left by a removed declaration, or close the gap',
   },
   { id: 'suppression-without-reason', pattern: /(eslint|stylelint)-disable(-next-line|-line)?(?![^\n]*\s--\s+\S)|jscpd:ignore-start(?![^\n]*\s--\s+\S)/, scope: EVERYTHING, allowed: CHECKER, owner: 'a reason after " -- " (docs/architecture.md §7)', includeTests: true },
   { id: 'exception-without-reason', pattern: /arch-exception\([^)]*\)\s*:?\s*(\*\/)?\s*$/, scope: EVERYTHING, allowed: CHECKER, owner: 'a reason after the colon (docs/architecture.md §7)', includeTests: true },

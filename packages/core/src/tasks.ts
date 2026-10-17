@@ -100,8 +100,6 @@ export async function liveTask(ctx: CoreContext, id: string): Promise<Row & { st
   return { ...row, status: statusOf(row.status) };
 }
 
-/** [DATA-09] records who changed the task. */
-
 export async function createTaskTx(tx: Tx, ctx: CoreContext, schema: Schema, input: NewTask): Promise<string> {
   const parentId = input.parentId ?? null;
   if (parentId !== null) await liveTask(ctx, parentId);

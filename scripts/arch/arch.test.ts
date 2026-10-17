@@ -92,9 +92,9 @@ describe('ownership signatures (ADR 046)', () => {
     expect(r.exceptions.map((h) => h.line)).toEqual([3]);
   });
 
-  it('look in core test files only for the suppression rules, storage, the fixture date, stacked doc comments and test names', () => {
+  it('look in core test files only for the suppression rules, storage, the fixture date, stacked and detached doc comments and test names', () => {
     const ids = signaturesFor('packages/core/src/x.test.ts', SIGNATURES).map((s) => s.id);
-    expect(ids.sort()).toEqual(['exception-without-reason', 'fixture-date-literal', 'stacked-doc-comment', 'suppression-without-reason', 'test-name-apostrophe', 'test-storage']);
+    expect(ids.sort()).toEqual(['detached-doc-comment', 'exception-without-reason', 'fixture-date-literal', 'stacked-doc-comment', 'suppression-without-reason', 'test-name-apostrophe', 'test-storage']);
   });
 
   it('the app and ui never call storage.query or storage.mutate, with or without type arguments (R-15)', () => {
@@ -448,6 +448,20 @@ describe('ownership signatures (ADR 046)', () => {
     for (const line of allowed) expect(scanFile('packages/core/src/x.test.ts', line, sig).hits, line).toEqual([]);
     // Only test files: product code may call a function named `test`.
     expect(scanFile('packages/core/src/x.ts', caught[0] as string, sig).hits).toEqual([]);
+  });
+
+  it('code after a doc comment with only blank lines between is flagged: the comment lost its declaration (four times on 2026-10-17)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'detached-doc-comment');
+    const caught = ['const a = 1;', '/** [DATA-09] records who changed the task. */', '', 'export async function createTaskTx() {}', '', '/**', ' * Two lines.', ' */', '', '', 'const b = 2;'].join('\n');
+    expect(scanFile('packages/core/src/x.ts', caught, sig).hits.map((h) => h.line)).toEqual([4, 11]);
+    const allowed = [
+      ['/** A file header: the first thing in the file. */', '', 'import { x } from "y";'], // a file's header, then the code
+      ['/** Doc. */', 'const a = 1;'], // right above its declaration
+      ['/* A plain block. */', '', 'const a = 1;'], // not a doc comment
+      ['/** Doc. */', 'const a = 1;', '', 'const b = 2;'], // the blank line is after the declaration
+      ['const a = 1; /** inline */', '', 'const b = 2;'],
+    ];
+    for (const lines of allowed) expect(scanFile('packages/core/src/x.ts', lines.join('\n'), sig).hits, lines.join(' | ')).toEqual([]);
   });
 
   it('a doc comment right after another is flagged: one has lost its declaration (found three times on 2026-10-02)', () => {

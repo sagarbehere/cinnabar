@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-17: a doc comment left above the wrong declaration, five times in a day
+
+- **Issue:** scripted edits that replaced or removed a declaration left its doc comment behind, five times today: twice caught by `stacked-doc-comment` (the next declaration had its own comment), once in `tasks-view.ts`, once in `signatures.ts` while writing this guard, and once missed (`tasks.ts`'s `touch`, review F1 of `d490125`), because the next declaration had no comment of its own.
+  - **Class:** a scripted edit whose old text starts at a declaration and not at its comment; and a guard that saw only one shape of the leftover (two comments in a row), not the other (a comment, a gap, then code).
+  - **Guidance change:** the signature `detached-doc-comment` (code after a doc comment with only blank lines between, unless it is the file's header), with its catch and let-through cases in `arch.test.ts`; it found the one leftover in the tree. The habit stays: take a declaration's doc comment into the old text of a scripted edit.
+- **Commit:** this commit.
+
 ## 2026-10-17: R-114, a stricter input that refused an app path
 
 - **Issue:** ADR 129 made `updateTask` take a multi-select's change only as `{ add, remove }`, for the agent. Review F1 of `61f9ba0` found that the app's picker Clear reaches the same operation with `null` (`task.setProperty`), which the new check refused, so Clear threw. I had checked that every caller passed known *fields*, not what *values* each sends.
