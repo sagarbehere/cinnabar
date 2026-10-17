@@ -1,5 +1,5 @@
 import { sortingOf } from './sorting';
-import { formatFilter, parseFilter } from '@cinnabar/filter';
+import { formatFilter, parseFilter, MATCH_ALL } from '@cinnabar/filter';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { displayFilter } from './display';
 import { blankTaskRow, planViewRules } from './drop-rules';
@@ -8,7 +8,7 @@ import { loadSchema, queryTasks } from './query';
 import { inTx, updateTaskTx } from './tasks';
 import { addMockProperties, createTestCore, optionId, readTask, type TestCore, writtenElsewhere, runOp } from './testing';
 import { revert } from './undo-rows';
-import { applyViewToTasksTx, BUILTIN_VIEWS, createTaskInViewTx, dropRuleProblems, seedNewAccount, getView, isDropTarget, layoutProblem, loadViews, viewNeedsRepair, viewProblems, type View, type ViewInput, NEW_VIEW, viewInputOf } from './views';
+import { applyViewToTasksTx, BUILTIN_VIEWS, createTaskInViewTx, dropRuleProblems, seedNewAccount, getView, isDropTarget, layoutProblem, loadViews, viewNeedsRepair, viewProblems, viewRepairPatch, type View, type ViewInput, NEW_VIEW, viewInputOf } from './views';
 import { builtinViewId } from './ids';
 import { createSidebarGroup, createView, deleteView, pinTaskAsView, resetView, restoreBuiltinViews, updateView } from './operations/views';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
@@ -401,6 +401,15 @@ describe('[VIEW-18] what a view may be grouped by', () => {
       expect(viewProblems(await t.schema(), stored)).toEqual(['Views are sorted by hand or by fields.']);
       expect(sortingOf(stored)).toEqual({ kind: 'manual' });
     }
+  });
+
+  it('[PROP-12] a view whose stored JSON doesn’t parse still loads: each such column reads as its default, is named, and saving writes it as read (ADR 124 decision 6)', async () => {
+    const upcoming = await builtin('upcoming');
+    await writtenElsewhere(t, 'view', upcoming.id, { filter: '{', sort: 'by hand', chip_props: '[', drop_rules: '?' });
+    const stored = await builtin('upcoming'); // loadViews reads it, where it used to throw
+    expect(viewProblems(await t.schema(), stored)).toEqual(['Its filter isn’t readable.', 'Its sort isn’t readable.', 'Its chips isn’t readable.', 'Its drop rules isn’t readable.']);
+    expect(viewRepairPatch(stored)).toEqual({ filter: MATCH_ALL, sort: { kind: 'manual' }, chip_props: [], drop_rules: [] });
+    expect(viewRepairPatch(await builtin('today'))).toEqual({}); // a sound view: nothing to repair
   });
 
   it('[VIEW-18] top-level task and the built-in dates are allowed', async () => {

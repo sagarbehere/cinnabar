@@ -8,7 +8,7 @@ import { CoreError, type CoreContext } from './context';
 import { builtinViewId } from './ids';
 import { notDeleted } from './lifecycle';
 import { blankTaskRow, dropPreview, newTaskPlan, planViewRules, ruleProblems, type DropRule } from './drop-rules';
-import { decodeJson, decodeTaskRow, withTasksView, type Schema } from './query';
+import { decodeJson, decodeTaskRow, parsedJson, withTasksView, type Schema } from './query';
 import {
   addTagTx, createTaskTx, moveTaskTx, removeTagTx, setFlagTx, setPropertyTx, setTagsTx, updateTaskTx, type NewTask, type TaskField,
 } from './tasks';
@@ -43,7 +43,13 @@ export interface View {
   sidebar_group_id: string | null;
   order_key: string;
   is_builtin: boolean;
+  /** [PROP-12] The stored JSON columns this version couldn't read, each read as its default (ADR 124 decision 6). */
+  unreadable?: readonly ViewJsonColumn[];
 }
+
+/** A view's JSON columns, with the words a problem names each by. */
+const VIEW_JSON_WORDS = { filter: 'filter', layout_opts: 'layout options', sort: 'sort', group_by: 'grouping', chip_props: 'chips', drop_rules: 'drop rules' } as const;
+type ViewJsonColumn = keyof typeof VIEW_JSON_WORDS;
 
 // ---------------------------------------------------------------------------
 // Built-in views ([VIEW-01], [VIEW-08]). Defined only through the filter language.
@@ -151,25 +157,36 @@ export async function seedNewAccount(ctx: CoreContext): Promise<void> {
 }
 
 function decodeView(r: Row): View {
-  return {
+  const unreadable: ViewJsonColumn[] = [];
+  /** ADR 124 decision 6: a column that isn't JSON reads as its default, and the view needs repair. */
+  const json = <T>(column: ViewJsonColumn, fallback: T): T => {
+    const raw = r[column];
+    if (typeof raw !== 'string' || raw === '') return fallback;
+    const read = parsedJson(raw);
+    if (read) return read.value as T;
+    unreadable.push(column);
+    return fallback;
+  };
+  const view: View = {
     id: r.id as string,
     name: r.name as string,
     icon: (r.icon as string | null) ?? null,
     color: (r.color as string | null) ?? null,
-    filter: decodeJson<Filter>(r.filter, MATCH_ALL),
+    filter: json<Filter>('filter', MATCH_ALL),
     layout: (r.layout as Layout | null) ?? NEW_VIEW.layout, // a column a write always sets: missing only in a row older than it
-    layout_opts: decodeJson<Record<string, unknown>>(r.layout_opts, NEW_VIEW.layout_opts),
-    sort: decodeJson<StoredSort>(r.sort, NEW_VIEW.sort),
-    group_by: decodeJson<StoredGroupBy>(r.group_by, NEW_VIEW.group_by),
+    layout_opts: json<Record<string, unknown>>('layout_opts', NEW_VIEW.layout_opts),
+    sort: json<StoredSort>('sort', NEW_VIEW.sort),
+    group_by: json<StoredGroupBy>('group_by', NEW_VIEW.group_by),
     hierarchy_mode: r.hierarchy_mode === 'flat' ? 'flat' : NEW_VIEW.hierarchy_mode,
     chips: chipsModeOf(r.chips),
-    chip_props: decodeJson<string[]>(r.chip_props, [...NEW_VIEW.chip_props]),
-    drop_rules: decodeJson<DropRule[]>(r.drop_rules, [...NEW_VIEW.drop_rules]),
+    chip_props: json<string[]>('chip_props', [...NEW_VIEW.chip_props]),
+    drop_rules: json<DropRule[]>('drop_rules', [...NEW_VIEW.drop_rules]),
     pinned: r.pinned === 1,
     sidebar_group_id: (r.sidebar_group_id as string | null) ?? null,
     order_key: r.order_key as string,
     is_builtin: r.is_builtin === 1,
   };
+  return unreadable.length ? { ...view, unreadable } : view;
 }
 
 export async function loadViews(ctx: CoreContext): Promise<View[]> {
@@ -374,9 +391,10 @@ export interface ViewInput {
 }
 
 /** A view's fields that point at nothing: a deleted property, say ([PROP-12]). */
-export function viewProblems(schema: Schema, view: Pick<View, 'filter' | 'sort' | 'group_by' | 'chips' | 'chip_props' | 'drop_rules'>): string[] {
+export function viewProblems(schema: Schema, view: Pick<View, 'filter' | 'sort' | 'group_by' | 'chips' | 'chip_props' | 'drop_rules' | 'unreadable'>): string[] {
   const known = (field: string) => findField(schema.filter, field) !== undefined;
-  const problems = validateFilter(view.filter, schema.filter).map((i) => i.message);
+  const problems = (view.unreadable ?? []).map((c) => `Its ${VIEW_JSON_WORDS[c]} isn’t readable.`); // ADR 124 decision 6
+  problems.push(...validateFilter(view.filter, schema.filter).map((i) => i.message));
   for (const r of settingsFields(view)) if (!known(r)) problems.push(`Unknown field "${r}".`);
   // [PROP-22] A key the app now reserves: say which, so the fix (a rename) is clear.
   for (const f of new Set(viewFields(view))) if (schema.flagged.some((p) => p.key === f)) problems.push(`Uses “${f}”, a key the app now reserves: rename it in Settings → Properties.`);
@@ -384,6 +402,23 @@ export function viewProblems(schema: Schema, view: Pick<View, 'filter' | 'sort' 
   const branch = viewBranch(schema, view);
   if (branch?.state === 'gone') problems.push(`${branchStatusText({ state: branch.state, title: branch.title })}.`); // [VIEW-17]
   return [...new Set(problems)];
+}
+
+/**
+ * [PROP-12] [VIEW-11] [VIEW-18] What saving a view writes besides the person's changes, so a stored setting this
+ * version reads otherwise is written as read: a sort or grouping it can't use, a JSON column it can't parse (ADR 124).
+ * The editor's Save lays the changes over it, so a view that needs repair for one of these is repaired by any save.
+ */
+export function viewRepairPatch(v: View): ViewPatch {
+  const unreadable = new Set(v.unreadable ?? []);
+  return {
+    ...(unreadable.has('filter') ? { filter: v.filter } : {}),
+    ...(unreadable.has('layout_opts') ? { layout_opts: v.layout_opts } : {}),
+    ...(unreadable.has('sort') || sortProblems(v).length ? { sort: sortingOf(v) } : {}),
+    ...(unreadable.has('group_by') || groupingProblems(v).length ? { group_by: groupingOf(v) } : {}),
+    ...(unreadable.has('chip_props') ? { chip_props: [...v.chip_props] } : {}),
+    ...(unreadable.has('drop_rules') ? { drop_rules: [...v.drop_rules] } : {}),
+  };
 }
 
 /** [PROP-12] Views that refer to something that no longer exists are flagged, not changed. */

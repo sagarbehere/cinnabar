@@ -40,6 +40,8 @@ export interface EditableProperty {
   setWithP: boolean;
   /** [PROP-22] Set when the key breaks [DATA-26]: why, and that a rename fixes it. */
   problem?: string;
+  /** [DATA-12] Why its stored options or default value can't be read (ADR 124 decision 7); editing its options writes them again. */
+  unreadable?: string;
 }
 export interface PropertyUsageInfo {
   tasks: number;

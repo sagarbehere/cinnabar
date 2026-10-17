@@ -1,11 +1,11 @@
 // The view editor's screen (ADR 112): opening it on a session (ADR 099), the preview and the rule
 // check that follow its draft ([UI-21], [DROP-08]), saving, and leaving it ([UI-67]).
 import {
-  blankTaskRow, chipChoices, displayOutline, dropRuleProblems, dropRuleSamples, newTaskRules, queryTasks, viewChips, viewNeedsRepair,
+  blankTaskRow, chipChoices, displayOutline, dropRuleProblems, dropRuleSamples, newTaskRules, queryTasks, viewChips, viewNeedsRepair, viewRepairPatch,
   type CoreContext, type Schema, type View,
 } from '@cinnabar/core';
 import { isIsoDate, type TaskRow } from '@cinnabar/filter';
-import { changedFields, changeRow, createViewEditor, draftAsView, draftOf, toViewInput, formatPaneDate, PREVIEW_DEBOUNCE_MS, previewItems, rowChips, type EditorTab, type RuleCheck, type RuleRow, type ViewDraft, storedDraftOf } from '@cinnabar/ui/logic';
+import { changedFields, changeRow, createViewEditor, draftAsView, draftOf, toViewInput, formatPaneDate, PREVIEW_DEBOUNCE_MS, previewItems, rowChips, type EditorTab, type RuleCheck, type RuleRow, type ViewDraft } from '@cinnabar/ui/logic';
 import { computed, markRaw, watch, type ShallowRef } from 'vue';
 import type { CommandJob, Runner } from '../runner';
 import { listFirst, type LeaveTo } from '../screen-keys';
@@ -142,7 +142,7 @@ export function createEditor(d: EditorDeps) {
     const v = viewId ? state.views.find((x) => x.id === viewId) : undefined;
     await preview.loadSamples(s);
     d.showScreen('editor'); // [CMD-51] what belongs to the list goes, as for every screen (Q49)
-    const session = markRaw(createViewEditor(o.draft ?? draftOf(v), () => d.schema.value?.filter ?? s.filter, v && viewNeedsRepair(s, v) ? 'text' : o.tab, v ? storedDraftOf(v) : draftOf(v))); // a view that needs repair opens on its text (ADR 098)
+    const session = markRaw(createViewEditor(o.draft ?? draftOf(v), () => d.schema.value?.filter ?? s.filter, v && viewNeedsRepair(s, v) ? 'text' : o.tab, draftOf(v))); // a view that needs repair opens on its text (ADR 098)
     state.editor = { viewId: v?.id ?? null, session, preview: null, check: null, error: null, key: ++editorKey, ...(o.returnTo ? { returnTo: o.returnTo } : {}) };
   }
   // [DROP-08] [UI-21] The preview and the rule check follow the draft as Save would store it. Watched by its
@@ -154,8 +154,9 @@ export function createEditor(d: EditorDeps) {
     const ed = state.editor;
     const draft = ed?.session.validDraft.value;
     if (!ed || !draft) return;
-    // ADR 126: an existing view gets only what this editor changed; a new one, everything.
-    const args = ed.viewId ? { id: ed.viewId, view: changedFields(ed.session.opened, draft) } : { view: toViewInput(draft, undefined) };
+    // ADR 126: an existing view gets what this editor changed, over what saving repairs (ADR 124: a setting stored in a form this version can't use).
+    const stored = ed.viewId ? state.views.find((v) => v.id === ed.viewId) : undefined;
+    const args = ed.viewId ? { id: ed.viewId, view: { ...(stored ? viewRepairPatch(stored) : {}), ...changedFields(ed.session.opened, draft) } } : { view: toViewInput(draft, undefined) };
     await d.runThen('view.save', args, {
       field: (problem) => (ed.error = problem),
       after: async () => {

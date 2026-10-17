@@ -1,5 +1,6 @@
 import { draftOf } from '@cinnabar/ui/logic';
 import { propertyIdOf, writtenElsewhere } from '@cinnabar/core/testing';
+import { MATCH_ALL } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { createTestStore, inboxWith, northView } from './testing';
 
@@ -134,6 +135,23 @@ describe('the view editor (ADR 112)', () => {
     await store.saveView();
     await store.idle();
     expect(store.state.views.find((v) => v.id === id)?.sort).toEqual(elsewhere);
+    expect(faults).toEqual([]);
+  });
+
+  it('[PROP-12] saving a view whose filter isn’t JSON repairs it: the filter as typed is written, and the view no longer needs repair (ADR 124 decision 6)', async () => {
+    const { store, core, faults } = await createTestStore();
+    await store.run('view.jump.1');
+    const id = store.view.value!.id;
+    await writtenElsewhere(core, 'view', id, { filter: '{', sort: 'by hand' });
+    await store.idle();
+    await store.openViewEditor(id, { tab: 'text' });
+    store.state.editor!.session.setText('open');
+    await store.saveView();
+    await store.idle();
+    const saved = store.state.views.find((v) => v.id === id)!;
+    expect(saved.unreadable).toBeUndefined(); // both columns written again, as read or as typed
+    expect(saved.sort).toEqual({ kind: 'manual' });
+    expect(saved.filter).not.toEqual(MATCH_ALL); // the typed `open`, not the default it read as
     expect(faults).toEqual([]);
   });
 

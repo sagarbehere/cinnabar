@@ -104,6 +104,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
+- A view or a property stored in a form this version can't read no longer stops the app from loading. The view is marked as needing repair, naming what can't be read, and saving it repairs it. The property's options read as none, Settings → Properties says why, and editing its options repairs it.
 - A property value stored in a form this version can't read (from another version, or a bug) no longer stops every list from loading: it reads as not set, and a value inherited from the parent shows instead.
 - Saving a view whose grouping or sort was set by a newer version (and so needs repair) repairs it again, as it did before edits started sending only what changed. A sort this version can't read now reads as "by hand" everywhere and marks the view as needing repair, as an unknown grouping does.
 - Renaming a property's key no longer turns "Sort subtasks too" back on in the views sorted by it.

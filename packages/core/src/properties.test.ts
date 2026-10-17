@@ -42,6 +42,18 @@ describe('select options', () => {
     expect(await titles(t, 'priority >= P2')).toEqual(['b', 'c']);
   });
 
+  it('[DATA-12] options that aren’t JSON read as none and say why; the schema still loads; editing the options writes them again (ADR 124 decision 7)', async () => {
+    const { t } = await setup();
+    const id = await propertyIdOf(t, 'priority');
+    await writtenElsewhere(t, 'property_def', id, { options: '[{' });
+    const s = await t.schema(); // loadSchema used to throw here
+    const p = s.properties.find((x) => x.id === id)!;
+    expect(p).toMatchObject({ options: [], unreadable: 'Its options aren’t readable.' });
+    expect(await titles(t, 'no priority')).not.toContain('a'); // its values name options it no longer reads: unknown, never empty ([DATA-12])
+    await inTx(t.ctx, (tx) => updateProperty(tx, t.ctx, s, { id, edit: { options: [{ label: 'P1' }] } }));
+    expect((await t.schema()).properties.find((x) => x.id === id)).not.toHaveProperty('unreadable');
+  });
+
   it('[PROP-02] renaming an option label changes no task value', async () => {
     const { t, a, p1 } = await setup();
     const s = await t.schema();

@@ -27,9 +27,11 @@ export interface PropertyDef extends FilterProperty {
   /** [PROP-17] Inherited by subtasks. */
   inherited: boolean;
   order_key: string;
+  /** [DATA-12] Why its stored options or default value can't be read: they read as none (ADR 124 decision 7). */
+  unreadable?: string;
 }
 
-/** A JSON column's value (R-10: the one decoder for tasks_v and view columns). */
+/** A JSON column of `tasks_v`, which the projection builds itself (R-10). A stored column goes through `parsedJson`, which tolerates text that isn't JSON (ADR 124). */
 export const decodeJson = <T>(v: unknown, fallback: T): T => (typeof v === 'string' && v !== '' ? (JSON.parse(v) as T) : fallback);
 
 /** A stored JSON text as its value, or null when it doesn't parse (ADR 124: a reader that can't use it treats it as absent). */
@@ -53,17 +55,26 @@ export async function loadProperties(ctx: CoreContext): Promise<PropertyDef[]> {
     const [key, id] = [r.key as string, r.id as string];
     if (!owner.has(key) || id < (owner.get(key) as string)) owner.set(key, id);
   }
-  return rows.filter((r) => owner.get(r.key as string) === r.id).map((r) => ({
+  return rows.filter((r) => owner.get(r.key as string) === r.id).map(decodeProperty);
+}
+
+/** ADR 124 decision 7: options or a default value that aren't JSON read as none, and the property says why. */
+function decodeProperty(r: Row): PropertyDef {
+  const read = (column: 'options' | 'default_value') => (typeof r[column] === 'string' && r[column] !== '' ? parsedJson(r[column] as string) : { value: null });
+  const [options, fallback] = [read('options'), read('default_value')];
+  const unreadable = !options ? 'Its options aren’t readable.' : !fallback ? 'Its default value isn’t readable.' : null;
+  return {
     id: r.id as string,
     key: r.key as string,
     name: r.name as string,
     type: r.type as PropertyDef['type'],
-    options: decodeJson<SelectOptionDef[]>(r.options, []),
-    default_value: decodeJson<unknown>(r.default_value, null),
+    options: (options?.value ?? []) as SelectOptionDef[],
+    default_value: fallback?.value ?? null,
     show_as_chip: r.show_as_chip === 1,
     inherited: r.inherited === 1,
     order_key: r.order_key as string,
-  }));
+    ...(unreadable ? { unreadable } : {}),
+  };
 }
 
 /** Everything needed to parse, format, compile and invert filters against current data. */

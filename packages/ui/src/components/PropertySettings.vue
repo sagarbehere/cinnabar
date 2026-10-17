@@ -168,6 +168,7 @@ function onType(e: Event) {
         </div>
       </div>
 
+      <small v-if="selected.unreadable" class="error">{{ selected.unreadable }}</small>
       <template v-if="isSelect">
         <p class="hint">Options, highest first. Order is what makes <code>{{ selected.key }} >= {{ selected.options[1]?.label ?? '…' }}</code> work.</p>
         <ol class="options">

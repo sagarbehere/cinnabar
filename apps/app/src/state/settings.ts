@@ -71,7 +71,7 @@ function propertiesPanel(d: SettingsDeps) {
   const editableProperties = computed<EditableProperty[]>(() => {
     const s = d.schema();
     return (s ? allProperties(s) : []).map((p): EditableProperty => ({
-      id: p.id, key: p.key, name: p.name, type: p.type, show_as_chip: p.show_as_chip, chipNote: chipDefaultNote(p, chosenChipViews.value), inherited: p.inherited, setWithP: !!s && propertyForP(s)?.id === p.id, ...(p.problem ? { problem: p.problem } : {}),
+      id: p.id, key: p.key, name: p.name, type: p.type, show_as_chip: p.show_as_chip, chipNote: chipDefaultNote(p, chosenChipViews.value), inherited: p.inherited, setWithP: !!s && propertyForP(s)?.id === p.id, ...(p.problem ? { problem: p.problem } : {}), ...(p.unreadable ? { unreadable: p.unreadable } : {}),
       options: p.options.map((x) => ({ id: x.id, label: x.label, ...(x.color ? { color: x.color } : {}) })),
     }));
   });
