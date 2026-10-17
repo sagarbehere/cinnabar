@@ -57,9 +57,9 @@ useKeymap({
 <template>
   <AlertDialogRoot :open="true">
     <AlertDialogPortal>
-      <AlertDialogOverlay class="cf-overlay" />
+      <AlertDialogOverlay class="modal-overlay" />
       <!-- Focus goes to the default answer, not (as reka would) to the first button, Cancel. -->
-      <AlertDialogContent class="cf-dialog" @escape-key-down.prevent @open-auto-focus.prevent="focusDefault">
+      <AlertDialogContent class="cf-dialog modal-dialog" @escape-key-down.prevent @open-auto-focus.prevent="focusDefault">
         <AlertDialogTitle class="visually-hidden">{{ title }}</AlertDialogTitle>
         <AlertDialogDescription class="cf-message">{{ message }}</AlertDialogDescription>
         <div class="cf-actions">
@@ -83,13 +83,6 @@ useKeymap({
 </template>
 
 <style>
-.cf-overlay {
-  position: fixed;
-  inset: 0;
-  background: var(--ink);
-  opacity: 0.18;
-  z-index: var(--layer-overlay);
-}
 
 .cf-dialog {
   position: fixed;
@@ -98,12 +91,6 @@ useKeymap({
   transform: translateX(-50%);
   width: min(440px, 92vw);
   padding: 20px;
-  background: var(--pane);
-  color: var(--ink);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-row);
-  box-shadow: var(--shadow-dialog);
-  z-index: var(--layer-dialog);
 }
 
 .cf-message {

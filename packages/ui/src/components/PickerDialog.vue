@@ -48,8 +48,8 @@ const combobox = ref<{ pick: (value: unknown) => void }>();
 <template>
   <DialogRoot v-model:open="open">
     <DialogPortal>
-      <DialogOverlay class="pk-overlay" />
-      <DialogContent class="pk-dialog" :aria-describedby="undefined">
+      <DialogOverlay class="modal-overlay" />
+      <DialogContent class="pk-dialog modal-dialog" :aria-describedby="undefined">
         <DialogTitle class="visually-hidden">{{ title }}</DialogTitle><DialogDescription class="visually-hidden">{{ placeholder }}</DialogDescription>
         <Combobox
           ref="combobox"
@@ -80,13 +80,6 @@ const combobox = ref<{ pick: (value: unknown) => void }>();
 
 <style>
 /* Not scoped: the dialog is teleported to <body>, outside this component. Classes are prefixed pk-. */
-.pk-overlay {
-  position: fixed;
-  inset: 0;
-  background: var(--ink);
-  opacity: 0.18;
-  z-index: var(--layer-overlay);
-}
 
 .pk-dialog {
   position: fixed;
@@ -94,12 +87,6 @@ const combobox = ref<{ pick: (value: unknown) => void }>();
   left: 50%;
   transform: translateX(-50%);
   width: min(560px, 92vw);
-  background: var(--pane);
-  color: var(--ink);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-box);
-  box-shadow: var(--shadow-dialog);
-  z-index: var(--layer-dialog);
   overflow: hidden;
 }
 </style>

@@ -124,6 +124,25 @@
   color: var(--icon-logbook);
 }
 
+/* A modal's backdrop and surface: the question (ConfirmDialog) and a picker (PickerDialog) (ADR 132). Each
+   sets its own place, width and padding; the surface's corner is a box's (Q55). */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--ink);
+  opacity: 0.18;
+  z-index: var(--layer-overlay);
+}
+
+.modal-dialog {
+  background: var(--pane);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-box);
+  box-shadow: var(--shadow-dialog);
+  z-index: var(--layer-dialog);
+}
+
 /* Text for screen readers only (ADR 132, R-65): out of sight, still read, and still announced in a live
    region. The one way; Reka's VisuallyHidden also sets aria-hidden, which would silence it. */
 .visually-hidden {
@@ -138,8 +157,9 @@
   white-space: nowrap;
 }
 
-/* A popover's surface (ADR 111): the right-click menu (ContextMenu) and the entry row's completion list
-   (EntryField) float over the page alike; each sets its own width, place and text size. */
+/* A popover's surface (ADR 111, ADR 132): the right-click menu (ContextMenu), the entry row's completion
+   list (EntryField) and the view editor's "+ Add" (the combobox's popover) float over the page alike; each
+   sets its own width, place, padding and text size. */
 .popover {
   padding: 4px;
   background: var(--pane);

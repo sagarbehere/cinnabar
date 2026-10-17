@@ -32,8 +32,13 @@ describe('design tokens', () => {
     // Each part is on its layer (review F1 of 8304346): the toast, and both modals' backdrop and surface.
     const layersOf = (file: string) => [...readFileSync(new URL(`../components/${file}`, import.meta.url), 'utf8').matchAll(/z-index:\s*var\(--layer-([a-z-]+)\)/g)].map((m) => m[1]);
     expect(layersOf('Toast.vue')).toEqual(['toast']);
-    expect(layersOf('ConfirmDialog.vue')).toEqual(['overlay', 'dialog']);
-    expect(layersOf('PickerDialog.vue')).toEqual(['overlay', 'dialog']);
+    const css = readFileSync(new URL('../styles/app.css', import.meta.url), 'utf8');
+    const layerOfClass = (name: string) => new RegExp(`^\\.${name} \\{[^}]*z-index:\\s*var\\(--layer-([a-z-]+)\\)`, 'm').exec(css)?.[1];
+    expect([layerOfClass('modal-overlay'), layerOfClass('modal-dialog')]).toEqual(['overlay', 'dialog']);
+    for (const file of ['ConfirmDialog.vue', 'PickerDialog.vue']) {
+      const text = readFileSync(new URL(`../components/${file}`, import.meta.url), 'utf8');
+      expect([text.includes('class="modal-overlay"'), /class="[^"]*\bmodal-dialog\b/.test(text), layersOf(file)], file).toEqual([true, true, []]);
+    }
   });
 
   it('[VIEW-15] every view tone has its one class in app.css, and app.css has no other (ADR 132, R-66)', () => {

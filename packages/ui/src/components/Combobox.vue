@@ -98,15 +98,12 @@ defineExpose({ pick: onPick });
 </template>
 
 <style>
-/* A combobox in a popover (the view editor's "+ Add", ADR 100): the popover's frame. */
-.pk-popover {
+/* A combobox in a popover (the view editor's "+ Add", ADR 100): the shared .popover with its own width, and
+   no padding, since the combobox fills it (both classes, so it wins whatever order the sheets load in). */
+.popover.pk-popover {
   width: 280px;
-  background: var(--pane);
-  color: var(--ink);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
+  padding: 0;
   overflow: hidden;
-  z-index: var(--layer-popover);
 }
 
 /* Not scoped: a picker's combobox is teleported to <body> with its dialog or popover. Classes are prefixed pk-. */

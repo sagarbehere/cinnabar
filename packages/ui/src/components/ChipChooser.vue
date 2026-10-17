@@ -104,7 +104,7 @@ useFieldKeys('field', () => root.value, bindKeys(CHIP_KEYS, {
       <PopoverRoot v-model:open="adding">
         <PopoverTrigger class="add" :disabled="!addable.length">+ Add</PopoverTrigger>
         <PopoverPortal>
-          <PopoverContent class="pk-popover" align="start" :side-offset="6">
+          <PopoverContent class="popover pk-popover" align="start" :side-offset="6">
             <Combobox label="Add a chip" placeholder="Find a property" :items="addable" @pick="addChip" @escape="adding = false" />
           </PopoverContent>
         </PopoverPortal>
