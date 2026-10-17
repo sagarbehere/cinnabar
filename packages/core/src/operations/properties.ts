@@ -1,7 +1,7 @@
 // Domain operations on properties, addressed by id (ADR 077). Each runs inside the caller's
 // transaction, so a command stays one undo step. The seed and the test core create properties
 // through `createProperty` too.
-import { sortingOf, sortProblems } from '../sorting';
+import { sortingOf } from '../sorting';
 import { keyProblem, propertyTypeProblem, renameSqlKey } from '@cinnabar/filter';
 import { CoreError, type CoreContext } from '../context';
 import { notDeleted } from '../lifecycle';
@@ -84,10 +84,10 @@ export async function renamePropertyKey(tx: Tx, ctx: CoreContext, schema: Schema
 async function renameKeyInViews(tx: Tx, ctx: CoreContext, oldKey: string, newKey: string): Promise<void> {
   const rename = (field: string) => (field === oldKey ? newKey : field);
   for (const v of await loadViews(ctx)) {
-    const sort = sortingOf(v); // R-72: one this version can't read is kept as stored
+    const sort = sortingOf(v); // R-72: one this version can't read reads as manual, so it is kept as stored
     const next: Record<string, string> = {
       filter: JSON.stringify(mapFilterFields(v.filter, rename, (s) => renameSqlKey(s, oldKey, newKey))),
-      sort: JSON.stringify(sort.kind === 'fields' && !sortProblems(v).length ? { ...sort, fields: sort.fields.map((s) => ({ ...s, field: rename(s.field) })) } : v.sort),
+      sort: JSON.stringify(sort.kind === 'fields' ? { ...sort, fields: sort.fields.map((s) => ({ ...s, field: rename(s.field) })) } : v.sort),
       group_by: JSON.stringify(v.group_by?.by === 'field' ? { by: 'field', field: rename(v.group_by.field) } : v.group_by),
       chip_props: JSON.stringify(v.chip_props.map(rename)),
       drop_rules: JSON.stringify(v.drop_rules.map((r) => ({ ...r, field: rename(r.field) }))),

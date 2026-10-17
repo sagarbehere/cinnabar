@@ -2,7 +2,7 @@
 // text and the rule rows, made once per opening. The component binds to it and the store reads it,
 // so nothing keeps a copy: whether there are changes ([UI-67]) and the draft as it would be saved
 // are worked out here.
-import { groupingOf, NEW_VIEW, sameJson, ruleActions, ruleFields, sortingOf, sortsSubtasks as sortSortsSubtasks, type ChipsMode, type SortField, type DropAction, type DropRule, type GroupBy, type StoredGroupBy, type StoredSort, type View, type ViewInput, type ViewPatch, type ViewSort } from '@cinnabar/core';
+import { groupingOf, groupingProblems, NEW_VIEW, sameJson, sortProblems, ruleActions, ruleFields, sortingOf, sortsSubtasks as sortSortsSubtasks, type ChipsMode, type SortField, type DropAction, type DropRule, type GroupBy, type StoredGroupBy, type StoredSort, type View, type ViewInput, type ViewPatch, type ViewSort } from '@cinnabar/core';
 import { formatFilter, parseFilter, type Filter, type Op, type SchemaContext } from '@cinnabar/filter';
 import { computed, reactive } from 'vue';
 import { fromBuilder, newCondition, toBuilder, type BuilderCondition, type BuilderGroup, type BuilderModel } from './builder';
@@ -51,8 +51,16 @@ export const toViewInput = (draft: ViewDraft, base: View | undefined): ViewInput
   drop_rules: draft.drop_rules, layout: NEW_VIEW.layout, layout_opts: base?.layout_opts ?? NEW_VIEW.layout_opts, pinned: draft.pinned,
 });
 
-/** The stored view as Save compares with it: `draftOf` with the sort and grouping as stored (`StoredDraft`). */
-export const storedDraftOf = (v: View): StoredDraft => ({ ...draftOf(v), sort: v.sort, group_by: v.group_by });
+/**
+ * The stored view as Save compares with it: `draftOf`, with the sort or grouping as stored when this version can't
+ * read it (`StoredDraft`), so saving repairs it. One that reads stays in its read form, so a Save that didn't touch it
+ * sends nothing for it, whatever spelling another device stored (R-72 review F2).
+ */
+export const storedDraftOf = (v: View): StoredDraft => ({
+  ...draftOf(v),
+  ...(sortProblems(v).length ? { sort: v.sort } : {}),
+  ...(groupingProblems(v).length ? { group_by: v.group_by } : {}),
+});
 
 /**
  * [UI-21] [UI-67] What Save of an existing view sends: the fields the draft changed since the editor

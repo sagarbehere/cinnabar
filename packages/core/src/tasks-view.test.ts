@@ -4,7 +4,9 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { createProperty } from './operations/properties';
 import { inTx } from './tasks';
 import { queryTasks } from './query';
-import { liveTasks, optionId, testCore, writtenElsewhere, type ElsewhereWrite, type TestCore, runOp } from './testing';
+import { maintenance } from './maintenance';
+import { propertyUsage } from './properties';
+import { liveTasks, optionId, storedRows, testCore, writtenElsewhere, type ElsewhereWrite, type TestCore, runOp } from './testing';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
 // The tasks_v projection (ADR 059), on rows as a sync could leave them (written directly, as other
@@ -114,6 +116,24 @@ describe('tasks_v', () => {
     const rows = await byTitle();
     expect(rows.a).toMatchObject({ priority: p1, priority__rank: null });
     expect((await queryTasks(t.ctx, await t.schema(), { filter: { field: 'priority', op: 'not_empty' } })).map((r) => r.title)).toEqual(['a']);
+  });
+
+  it('[DATA-15] a stored value that isn’t JSON reads as not set: every task query still runs, an inherited value shows through, usage and maintenance skip it (ADR 124 decision 5)', async () => {
+    const zone = await runOp(t, createProperty, { key: 'zone', name: 'Zone', type: 'text' });
+    await writtenElsewhere(t, [{ table: 'property_def', id: zone, values: { inherited: 1 } }]);
+    await writtenElsewhere(t, [task('parent'), task('child', { parent_id: id('parent') }), task('alone')]);
+    await writtenElsewhere(t, [
+      { table: 'task_prop', values: { task_id: id('parent'), property_id: zone, value: JSON.stringify('north') } },
+      { table: 'task_prop', values: { task_id: id('child'), property_id: zone, value: 'north' } }, // not JSON: another version's, or a bug's
+      { table: 'task_prop', values: { task_id: id('alone'), property_id: zone, value: '{' } },
+    ]);
+    const rows = await byTitle();
+    expect(rows.child).toMatchObject({ zone: 'north', zone__own: null, zone__from: id('parent') });
+    expect(rows.alone).toMatchObject({ zone: null, zone__own: null });
+    expect((await queryTasks(t.ctx, await t.schema(), { filter: { field: 'zone', op: 'is_empty' } })).map((r) => r.title)).toEqual(['alone']);
+    expect((await propertyUsage(t.ctx, await t.schema(), zone)).tasks).toBe(1);
+    await maintenance(t.ctx); // the old-type repair reads values too: it runs, and leaves the row
+    expect((await storedRows(t, 'task_prop')).filter((r) => r.task_id === id('alone')).map((r) => r.value)).toEqual(['{']);
   });
 
   it('[DATA-12] the projection runs with a property of every type and no options (the class of the test above: SQL built from a list that can be empty)', async () => {

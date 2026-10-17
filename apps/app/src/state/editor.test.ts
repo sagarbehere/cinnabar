@@ -120,6 +120,23 @@ describe('the view editor (ADR 112)', () => {
     expect(faults).toEqual([]);
   });
 
+  it('[UI-21] [SYNC-06] a sort that reads, stored in another spelling, isn’t sent by a Save that didn’t touch it: a sort changed elsewhere meanwhile stays (R-72 review F2)', async () => {
+    const { store, core, faults } = await createTestStore();
+    await store.run('view.jump.1');
+    const id = store.view.value!.id;
+    await writtenElsewhere(core, 'view', id, { sort: JSON.stringify({ kind: 'fields', fields: [{ field: 'do_date', dir: 'asc' }], subtasks: true }) });
+    await store.idle();
+    await store.openViewEditor(id, { tab: 'text' });
+    const elsewhere = { kind: 'fields', fields: [{ field: 'due_date', dir: 'desc' }] };
+    await writtenElsewhere(core, 'view', id, { sort: JSON.stringify(elsewhere) }); // arrives while the editor is open
+    await store.idle();
+    store.state.editor!.session.setHierarchy('flat');
+    await store.saveView();
+    await store.idle();
+    expect(store.state.views.find((v) => v.id === id)?.sort).toEqual(elsewhere);
+    expect(faults).toEqual([]);
+  });
+
   it('[UI-21] [SYNC-06] Save of an existing view sends what this editor changed: a name changed on another device meanwhile stays (ADR 126)', async () => {
     const { store, core, faults } = await createTestStore();
     await store.run('view.jump.1');

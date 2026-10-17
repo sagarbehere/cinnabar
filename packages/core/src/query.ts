@@ -32,6 +32,15 @@ export interface PropertyDef extends FilterProperty {
 /** A JSON column's value (R-10: the one decoder for tasks_v and view columns). */
 export const decodeJson = <T>(v: unknown, fallback: T): T => (typeof v === 'string' && v !== '' ? (JSON.parse(v) as T) : fallback);
 
+/** A stored JSON text as its value, or null when it doesn't parse (ADR 124: a reader that can't use it treats it as absent). */
+export function parsedJson(raw: string): { value: unknown } | null {
+  try {
+    return { value: JSON.parse(raw) as unknown };
+  } catch {
+    return null;
+  }
+}
+
 export async function loadProperties(ctx: CoreContext): Promise<PropertyDef[]> {
   const rows = await ctx.storage.query({
     sql: `SELECT * FROM property_def WHERE ${notDeleted()} ORDER BY order_key, id`,

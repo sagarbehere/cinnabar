@@ -6,7 +6,7 @@ import { plural, pluralForm } from './plural';
 import { optionLists } from './task-options';
 import { formatValue, namesUnknownOption, parseValue } from './values';
 import { sqlUsesKey, viewUsesKey } from './view-fields';
-import { allProperties, propertyById, type PropertyDef, type Schema } from './query';
+import { allProperties, parsedJson, propertyById, type PropertyDef, type Schema } from './query';
 import { loadViews, type View } from './views';
 
 
@@ -66,7 +66,10 @@ export async function storedValues(ctx: CoreContext, p: PropertyDef, o: { liveTa
   const props = (await ctx.storage.query<{ task_id: string; value: string }>({
     sql: `SELECT task_id, value FROM task_prop WHERE property_id = ? AND ${notDeleted()} AND value IS NOT NULL ${live} ORDER BY task_id`,
     params: [p.id],
-  })).map((r) => ({ task: r.task_id, value: JSON.parse(r.value) as unknown }));
+  })).flatMap((r) => { // [DATA-15] a value that isn't JSON reads as not set (ADR 124 decision 5)
+    const read = parsedJson(r.value);
+    return read ? [{ task: r.task_id, value: read.value }] : [];
+  });
   if (p.type !== 'multi_select') return props;
   return [...(await optionLists(ctx, p, { where: live }))].map(([task, value]) => ({ task, value }));
 }

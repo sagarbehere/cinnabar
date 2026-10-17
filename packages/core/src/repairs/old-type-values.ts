@@ -3,7 +3,7 @@
 import { formatYesNo, literalProblem } from '@cinnabar/filter';
 import type { CoreContext } from '../context';
 import { notDeleted } from '../lifecycle';
-import { loadProperties, type PropertyDef } from '../query';
+import { loadProperties, parsedJson, type PropertyDef } from '../query';
 import { writeInForm } from '../operations/properties';
 import { optionLists } from '../task-options';
 import { inTx } from '../tasks';
@@ -84,7 +84,10 @@ async function lateValues(ctx: CoreContext, p: PropertyDef): Promise<Late[]> {
     sql: `SELECT task_id, value FROM task_prop WHERE property_id = ? AND ${notDeleted()} AND value IS NOT NULL ORDER BY task_id`,
     params: [p.id],
   });
-  const stored = rows.map((r) => ({ task: r.task_id, value: JSON.parse(r.value) as unknown }));
+  const stored = rows.flatMap((r) => { // [DATA-15] one that isn't JSON is no old type's value: left as it is (ADR 124 decision 5)
+    const read = parsedJson(r.value);
+    return read ? [{ task: r.task_id, value: read.value }] : [];
+  });
   // [DATA-40] A multi-select's value is its rows, so anything in its `task_prop` row is in the wrong form.
   const late = p.type === 'multi_select' ? stored : stored.filter((r) => !fits(p, r.value));
   if (p.type !== 'multi_select') for (const [task, value] of await optionLists(ctx, p)) late.push({ task, value });

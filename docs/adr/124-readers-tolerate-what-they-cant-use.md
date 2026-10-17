@@ -1,6 +1,6 @@
 # 124. Readers tolerate what they can't use: settings, sorts, order keys, option colours
 
-- Status: **accepted (by owner, 2026-10-16, in conversation)**: the owner's answers to Q42, Q44, Q45 and Q47 in `docs/reviews/2026-10-16-decisions.md`, each the recommendation. Built: decision 1 (R-111, 2026-10-16), decision 2 (R-116, 2026-10-17), decision 3 (R-72, 2026-10-17). Decision 4 is built with R-66, where the review's order of work places them.
+- Status: **accepted (by owner, 2026-10-16, in conversation)**: the owner's answers to Q42, Q44, Q45 and Q47 in `docs/reviews/2026-10-16-decisions.md`, each the recommendation. Built: decision 1 (R-111, 2026-10-16), decision 2 (R-116, 2026-10-17), decision 3 (R-72, 2026-10-17), decision 5 (2026-10-17). Decision 4 is built with R-66, where the review's order of work places them.
 - Date: 2026-10-16
 - Amends: ADR 074's pattern (a tolerant reader for what another version stores) extended to settings, sorts, order keys and option colours; [DATA-27], [DATA-31] (decision 1); [TREE-05], [EXP-09] (decision 2); [VIEW-11] (decision 3); [PROP-02] (decision 4)
 
@@ -14,6 +14,9 @@ Every write of a synced value is checked, but some readers trust what is stored.
 2. **An order key that doesn't read (Q44 (a)).** The import refuses a key the ordering library can't read, and readers treat such a key as missing; no repair re-keys it.
 3. **A view sort this version can't read (Q45 (a)).** It reads as manual, and the view editor says it needs repair, like [VIEW-18]'s grouping.
 4. **The colours a select option may have (Q47 (a)).** A synced-data rule: listed in filter, checked by core when an option is written or imported; an unknown colour reads as muted.
+5. **A property value that isn't JSON reads as not set; the row is left (accepted by owner, 2026-10-17, in conversation: the recommendation).** Found while building decision 1: `tasks_v` read each value with `json_extract`, so one such value made every task query fail. The projection takes a stored value only when `json_valid` holds (the tree walk's own values and the per-property join alike), so an inherited value shows through; the code readers (`storedValues`, the old-type repair's `lateValues`) skip it through one `parsedJson`. Nothing rewrites it; the next write of that value replaces it. [DATA-15] says so.
+6. **A view column that isn't JSON makes the view need repair (accepted by owner, 2026-10-17, in conversation: the recommendation).** Its filter, sort, grouping, chips, drop rules or layout options, when the stored text doesn't parse, read as the column's default, and `viewProblems` names it ("Its filter isn't readable."), so the view shows no list ([PROP-18]) and the editor opens it on its text; saving it writes the column again, which repairs it. Until then the row is left as it is. Before, one such column made `loadViews` throw, so every refresh failed.
+7. **A property whose options or default value aren't JSON reads them as none and is marked (accepted by owner, 2026-10-17, in conversation: the recommendation).** Values naming its options then show as unknown options ([DATA-12]), and Settings → Properties shows the reason; editing its options writes them again. Until then the row is left. Before, one such property made `loadSchema` throw.
 
 ## Where this lives
 
@@ -26,4 +29,4 @@ Readers only: no new writes, no repair. Two devices may read different week star
 ## Consequences
 
 - A bad setting can no longer stop every refresh (`loadSchema` read it) or silently shift the week.
-- Found while building decision 1, and asked of the owner rather than decided here: a property value that isn't JSON makes the task projection's `json_extract` fail, so no task query loads. ADR 088 judged an import its only source, and imports are now checked; a bug or a newer version could still leave one.
+- Found while building decision 1 and asked of the owner: a property value that isn't JSON made the task projection's `json_extract` fail, so no task query loaded; decision 5 is the answer.

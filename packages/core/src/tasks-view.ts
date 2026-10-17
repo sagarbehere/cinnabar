@@ -25,7 +25,7 @@ const extra = (vals: string[]) => (vals.length ? `, ${vals.join(', ')}` : '');
 
 /** A `task_prop` value of `p` on row `a`. */
 const propValue = (p: PropertyColumn, a: string) =>
-  `(SELECT v.value FROM task_prop v WHERE v.task_id = ${a}.id AND v.property_id = ${literal(p.id)} AND ${notDeleted('v')})`;
+  `(SELECT v.value FROM task_prop v WHERE v.task_id = ${a}.id AND v.property_id = ${literal(p.id)} AND ${notDeleted('v')} AND json_valid(v.value))`; // ADR 124 decision 5
 
 /**
  * [DATA-40] A multi-select's own value on row `a`: its live `task_option` rows as a JSON list in the
@@ -135,7 +135,7 @@ export function tasksViewCtes(properties: readonly PropertyColumn[], o: { inheri
   const carried = carriedFields(properties, o.inherited);
   const carriedIndex = new Map(carried.map((c, i) => [c.name, i]));
   const propJoins = properties.map(
-    (p, i) => `LEFT JOIN task_prop p${i} ON p${i}.task_id = t.id AND p${i}.property_id = ${literal(p.id)} AND ${notDeleted(`p${i}`)}`,
+    (p, i) => `LEFT JOIN task_prop p${i} ON p${i}.task_id = t.id AND p${i}.property_id = ${literal(p.id)} AND ${notDeleted(`p${i}`)} AND json_valid(p${i}.value)`, // [DATA-15] ADR 124 decision 5
   );
   const props = propertyColumns(properties, carriedIndex);
   const { created, changed } = o.columns;

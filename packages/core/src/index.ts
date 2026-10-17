@@ -88,7 +88,7 @@ export {
   viewNeedsRepair,
   viewProblems,
 } from './views';
-export { isManualSort, sortingOf, type SortField, sortsSubtasks, type StoredSort, type ViewSort } from './sorting';
+export { isManualSort, sortingOf, type SortField, sortProblems, sortsSubtasks, type StoredSort, type ViewSort } from './sorting';
 export { branchStatusText, viewBranch } from './view-branch';
 export { chipChoices, chipDefaultNote, type ChipsMode, viewChips } from './view-chips';
 export {
@@ -107,5 +107,5 @@ export { taskCountText, viewCounts } from './view-counts';
 export { jumpNumber, SAVED_VIEWS, sidebarOrder, type ViewLayout, viewPlaceText, viewSections } from './sidebar-order';
 export { type EntryPlace, entryPlacement } from './placement';
 export { addedToText, type Destination, destinationsOf, destinationText } from './destinations';
-export { type GroupBy, groupFieldOf, groupingOf, type StoredGroupBy } from './grouping';
+export { type GroupBy, groupFieldOf, groupingOf, groupingProblems, type StoredGroupBy } from './grouping';
 export { sameJson } from './json';

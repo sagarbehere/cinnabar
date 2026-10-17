@@ -145,7 +145,7 @@ UI state: expanded nodes, pane width, last view, theme override.
 Plain SQL common table expressions built from the current property definitions (ADR 017), so every adapter runs the same projection. Filters compile against it and raw SQL views query it. Tasks whose parent chain loops are listed with NULL `depth`, `root_id` and `ancestor_ids`.
 
 - **[DATA-14]** `tasks_v` exposes every `task` column, plus `tags` as a JSON array of the task's non-deleted `task_tag` values, sorted, and each multi-select property as a JSON array of its live `task_option` values, in the order of the property's options ([DATA-40]).
-- **[DATA-15]** `tasks_v` exposes one typed column per non-deleted `property_def`, taken from its `task_prop` rows. For `select` properties it also exposes a sibling `<key>__rank` column holding the option's position, for ordering and comparison.
+- **[DATA-15]** `tasks_v` exposes one typed column per non-deleted `property_def`, taken from its `task_prop` rows. For `select` properties it also exposes a sibling `<key>__rank` column holding the option's position, for ordering and comparison. A stored value that isn't JSON (written by another version or a bug; an import refuses one, [EXP-09]) reads as not set wherever values are read: the task shows no value of its own (an inherited one shows through), filters see it as empty, and the row is left as it is until the next write of that value replaces it (ADR 124).
 - **[DATA-16]** `tasks_v` exposes `depth`, `root_id`, `ancestor_ids`, `child_count`, `open_child_count` and `is_leaf`, computed with a recursive CTE.
 
 ## Export and import
