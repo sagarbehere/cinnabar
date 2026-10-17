@@ -10,7 +10,7 @@ The 2026-10-16 review found the agent's tool contract out of step with core (R-1
 
 ## Decision
 
-1. **List changes are deltas (Q38 (a)).** `update_task`'s patch takes `tags: { add?, remove? }` and, for a multi-select property, `props.<key>: { add?, remove? }`, which `updateTask` hands to `changeTags` and `changeOption`, the operations the app's commands call ([CMD-25], [CMD-34]). A whole list for either is refused, naming the delta form. `create_task` still takes lists: a new task has nothing to lose.
+1. **List changes are deltas (Q38 (a)).** `update_task`'s patch takes `tags: { add?, remove? }` and, for a multi-select property, `props.<key>: { add?, remove? }`, which `updateTask` hands to `changeTags` and `changeOption`, the operations the app's commands call ([CMD-25], [CMD-34]). A whole list for either is refused, naming the delta form; `null` clears it (as built: the app's Clear for a multi-select sends `null` through the same operation, review F1 of `61f9ba0`), removing the rows this device has, so one another device added meanwhile stays. `create_task` still takes lists: a new task has nothing to lose.
 2. **`create_task` refuses a field it doesn't know (Q38),** as `update_task` does, through one check of a task input's fields in core.
 3. **[AGENT-06] means every task the agent creates or changes (Q41 (i)):** `updated_by = "hermes"`, and `created_by` on creation; other tables have no `updated_by` ([DATA-09] says the same).
 4. **`run_view` takes a view's id (Q41 (ii));** `list_views` gives each view's id.

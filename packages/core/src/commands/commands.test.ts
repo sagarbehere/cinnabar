@@ -585,6 +585,14 @@ describe('task commands', () => {
     expect(events).toEqual([]); // nothing was written
   });
 
+  it('[CMD-25] the picker’s Clear for a multi-select (`value: null`) clears it (review F1 of 61f9ba0, ADR 129)', async () => {
+    await addMockProperties(t);
+    const s = await t.schema();
+    const a = await t.task({ title: 'a', props: { context: [optionId(s, 'context', 'Laptop')] } });
+    await run('task.setProperty', { key: 'context', value: null }, { selection: [a] });
+    expect((await readTask(t, a)).context).toBeNull();
+  });
+
   it('a command resolves to the events it emitted, in order (ADR 061)', async () => {
     const events = await run('task.new', { title: 'Buy milk' });
     const milk = await taskByTitle(t, 'Buy milk');

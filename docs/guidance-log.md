@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-17: R-114, a stricter input that refused an app path
+
+- **Issue:** ADR 129 made `updateTask` take a multi-select's change only as `{ add, remove }`, for the agent. Review F1 of `61f9ba0` found that the app's picker Clear reaches the same operation with `null` (`task.setProperty`), which the new check refused, so Clear threw. I had checked that every caller passed known *fields*, not what *values* each sends.
+  - **Class:** an operation's input made stricter for one caller (the agent) without reading what each other caller sends through it (the known class of "a function that starts returning a promise", on the input side).
+  - **Guidance change:** `null` clears (the spec and ADR 129 say so), with a test at the command the picker runs. When narrowing what an operation accepts, list its callers and the values each passes (`git grep` the operation, then each command's args), and test the narrowest one at its own layer.
+- **Commit:** this unit's commit.
+
 ## 2026-10-17: ADR 124 decision 5, a stored value read by a second SQL fragment
 
 - **Issue:** decision 5 guarded `tasks_v`'s reads of a property value with `json_valid`; review F1 of `676d002` found `rebasedFlags` (a task moved to the top level copies the values it inherited) reading the same value with its own `SELECT … FROM task_prop`, unguarded. My search had looked for the parse (`JSON.parse`, `json_extract`), not for the read.

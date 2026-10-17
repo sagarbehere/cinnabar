@@ -103,7 +103,8 @@ describe('completeTasks and reopenTasks (ADR 077, Q34)', () => {
   it('[TREE-11] [AGENT-11] "all" completes the open subtasks too; "only-this" only the task', async () => {
     const a = await trip();
     expect(await complete([a.parent], 'all')).toEqual({ completed: [a.parent], subtasks: expect.arrayContaining(a.kids) }); // every id it completed (ADR 129)
-    expect(((await complete([a.parent], 'all')) as { subtasks: string[] }).subtasks).toEqual([]); // done now: nothing more
+    const again = (await complete([a.parent], 'all')) as { subtasks: string[] };
+    expect(again.subtasks).toEqual([]); // done now: nothing more
     expect(await Promise.all(a.kids.map(status))).toEqual(['done', 'done']);
     const b = await trip();
     expect(await complete([b.parent], 'only-this')).toEqual({ completed: [b.parent], subtasks: [] });
@@ -257,5 +258,7 @@ describe('changeTags, changeOption and updateTask (ADR 077 unit d)', () => {
     await expect(update({ tags: ['diy'] })).rejects.toThrow('Change tags with { add, remove }');
     await expect(update({ title: 'Mend the gate', props: { context: [work] } })).rejects.toThrow('with { add, remove }');
     expect(await readTask(t, id)).toMatchObject({ title: 'Fix the gate', context: [home, work] }); // refused before anything is written
+    await update({ tags: null, props: { context: null } }); // a clear: the picker's Clear sends `null` (review F1 of 61f9ba0)
+    expect(await readTask(t, id)).toMatchObject({ tags: [], context: null });
   });
 });

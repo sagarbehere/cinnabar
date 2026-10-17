@@ -212,8 +212,8 @@ export async function changeOption(tx: Tx, ctx: CoreContext, schema: Schema, inp
 export type TaskUpdate = Omit<TaskPatch, 'status'> & Partial<Record<FlagField, boolean | null>> & {
   /** Custom property values by key; a multi-select's as `{ add, remove }` ([AGENT-16]). */
   props?: Readonly<Record<string, unknown>>;
-  /** [AGENT-16] Tags added and removed, never a whole list (ADR 129). */
-  tags?: ListDelta;
+  /** [AGENT-16] Tags added and removed, never a whole list; `null` clears them (ADR 129). */
+  tags?: ListDelta | null;
 };
 
 /** [AGENT-16] A change to a list, as the app's commands make it: what to add and what to remove (§4 rule 2). */
@@ -250,6 +250,7 @@ export async function updateTask(tx: Tx, ctx: CoreContext, schema: Schema, input
   // [AGENT-16] Lists by delta, through the operations the app's commands call (ADR 129).
   const ids = [input.id];
   for (const [key, d] of u.options) for (const change of deltaChanges(d)) await changeOption(tx, ctx, schema, { ids, key, ...change });
+  if (u.tags === null) await changeTags(tx, ctx, { ids, set: [] });
   for (const change of u.tags ? deltaChanges(u.tags) : []) await changeTags(tx, ctx, { ids, ...change });
 }
 
@@ -267,12 +268,14 @@ function readUpdate(schema: Schema, update: TaskUpdate) {
     else if (isPatchField(f)) patch[f] = f === 'notes' && v === '' ? null : (v as string | null);
   }
   const entries = Object.entries(props ?? {}).map(([key, value]) => [key, value, propertyByKey(schema, key, { flagged: false })] as const);
+  // [AGENT-16] `null` clears a list (the picker's Clear, ADR 129): the rows this device has go, one added elsewhere meanwhile stays.
+  const isDelta = ([, value, p]: (typeof entries)[number]) => p.type === 'multi_select' && value !== null;
   return {
     patch,
     flags,
-    values: entries.filter(([, , p]) => p.type !== 'multi_select').map(([key, value]) => [key, value] as const),
-    options: entries.filter(([, , p]) => p.type === 'multi_select').map(([key, value, p]) => [key, listDelta(value, p.name)] as const),
-    tags: tags === undefined ? undefined : listDelta(tags, 'tags'),
+    values: entries.filter((e) => !isDelta(e)).map(([key, value]) => [key, value] as const),
+    options: entries.filter(isDelta).map(([key, value, p]) => [key, listDelta(value, p.name)] as const),
+    tags: tags === undefined ? undefined : tags === null ? null : listDelta(tags, 'tags'),
   };
 }
 
