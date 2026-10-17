@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-17: R-80, an empty menu that stayed open
+
+- **Issue:** R-80's review F1 made the sidebar's menu empty while the view editor asks, but `ContextMenu.vue` only hid its content for an empty list: Reka's root still opened, held the keys, and showed the menu later at the old pointer once items arrived, for the wrong view. Searching the component's three users found the same fault in the Trash (a right-click on its list off a row, with none selected).
+  - **Class:** a fix that sets a caller's value (an empty list) without reading what the component does with it; a library part with internal state ("open") that the wrapper assumed it controlled.
+  - **Guidance change:** the component closes its root whenever it is open with no items (`docs/architecture.md`'s Context menus row); two end-to-end tests, each failing with the old component. Before relying on "empty means nothing shows", read how the component handles empty, and for a library widget, whether its state can be held at all (Reka's context-menu root can't).
+- **Commit:** `275c7da` and this one.
+
 ## 2026-10-16: R-110, an editor saved its opening snapshot
 
 - **Issue:** the view editor's Save sent its whole draft and the row editor always sent the title it opened with, so a field another device changed while the editor was open was written back (R-110, ADR 126). Review of `c01bdc9`: F1 (should-fix) the two places the fix applies, the app's `saveView` and the row editor's `edit()`, were untested, so reverting either left every test green; F2 (should-fix) `changedFields` compared by `JSON.stringify`, so a filter or rule rebuilt in another key order read as changed and would overwrite a concurrent edit.
