@@ -68,7 +68,7 @@ useFieldKeys('field', () => root.value, bindKeys(CHIP_KEYS, {
 
 <template>
   <section ref="root" aria-label="Show on each row">
-    <div class="label">Show on each row</div>
+    <div class="label section-label">Show on each row</div>
     <div class="chip-modes" role="radiogroup" aria-label="Chips">
       <label class="check"><input type="radio" :name="radios" :checked="s.draft.chips === 'default'" @change="e.setChips('default', defaultKeys)" />Default chips</label>
       <label class="check"><input type="radio" :name="radios" :checked="s.draft.chips === 'chosen'" @change="e.setChips('chosen', defaultKeys)" />Chosen for this view</label>
@@ -116,11 +116,6 @@ useFieldKeys('field', () => root.value, bindKeys(CHIP_KEYS, {
 <style scoped>
 .label {
   margin-bottom: 12px;
-  font-size: var(--text-label);
-  font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--mute);
 }
 
 .mute {

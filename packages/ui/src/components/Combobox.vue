@@ -83,7 +83,7 @@ defineExpose({ pick: onPick });
       <ComboboxViewport class="pk-viewport">
         <ComboboxEmpty class="pk-empty">No matches</ComboboxEmpty>
         <ComboboxGroup v-for="g in groups" :key="g.name">
-          <ComboboxLabel v-if="g.name" class="pk-group">{{ g.name }}</ComboboxLabel>
+          <ComboboxLabel v-if="g.name" class="pk-group section-label">{{ g.name }}</ComboboxLabel>
           <ComboboxItem v-for="item in g.items" :key="item.value" :value="item.value" :disabled="item.disabled === true" class="pk-item" :class="{ disabled: item.disabled }">
             <span class="pk-check" :class="{ on: item.checked }"><Icon v-if="item.checked" name="tick" :size="12" :stroke="3" /></span>
             <span class="pk-label">{{ item.label }}</span>
@@ -138,11 +138,6 @@ defineExpose({ pick: onPick });
 
 .pk-group {
   padding: 10px 10px 4px;
-  font-size: var(--text-label);
-  font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--mute);
 }
 
 .pk-item {

@@ -85,7 +85,7 @@ function onContextMenu(e: MouseEvent) {
         @select="emit('select', v.id)"
       />
       <template v-for="g in groups" :key="g.id">
-        <div class="section">{{ g.name }}</div>
+        <div class="section section-label">{{ g.name }}</div>
         <SidebarLink
           v-for="v in g.views"
           :key="v.id"
@@ -174,11 +174,6 @@ function onContextMenu(e: MouseEvent) {
 
 .section {
   padding: 20px 10px 6px;
-  font-size: var(--text-label);
-  font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--mute);
 }
 
 .footer {

@@ -18,11 +18,6 @@ defineProps<{ label: string }>();
 
 .help h3 {
   margin: 22px 0 6px;
-  font-size: var(--text-label);
-  font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--mute);
 }
 
 .help .intro {

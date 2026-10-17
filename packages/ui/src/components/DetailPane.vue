@@ -119,7 +119,7 @@ useEnterKey(() => titleBox.value, () => title.save()); // the title is one line:
       </FieldRow>
     </div>
 
-    <div class="section">
+    <div class="section section-label">
       <span>Properties</span>
       <button type="button" class="link" @click="emit('edit-fields')">Edit fields</button>
     </div>
@@ -269,11 +269,6 @@ useEnterKey(() => titleBox.value, () => title.save()); // the title is one line:
   justify-content: space-between;
   margin-top: 4px;
   margin-bottom: -10px;
-  font-size: var(--text-label);
-  font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--mute);
 }
 
 .link {

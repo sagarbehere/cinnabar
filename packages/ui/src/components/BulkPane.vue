@@ -55,7 +55,7 @@ const emit = defineEmits<{
       </FieldRow>
     </div>
 
-    <div v-if="properties.length" class="section">Properties</div>
+    <div v-if="properties.length" class="section section-label">Properties</div>
     <div class="fields">
       <FieldRow v-for="p in properties" :key="p.key" :label="p.name">
         <PropertyEditor
@@ -118,13 +118,6 @@ const emit = defineEmits<{
   color: var(--mute);
 }
 
-.section {
-  font-size: var(--text-label);
-  font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--mute);
-}
 
 .actions {
   display: flex;

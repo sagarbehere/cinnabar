@@ -107,7 +107,7 @@ function onType(e: Event) {
   <div class="settings-props">
     <SettingsList label="Properties" :selected="selectedId">
       <!-- [PROP-19] Yours first, then the built-in fields, as in Settings → Views. -->
-      <div class="section">Yours</div>
+      <div class="section section-label">Yours</div>
       <button
         v-for="p in properties" :key="p.id" type="button" class="item" :class="{ active: p.id === selectedId }"
         :aria-current="p.id === selectedId ? 'true' : undefined" @click="emit('select', p.id)"
@@ -115,7 +115,7 @@ function onType(e: Event) {
         <span>{{ p.name }}</span><span v-if="p.problem" class="error" role="img" :aria-label="RESERVED_KEY" :title="RESERVED_KEY">●</span><span class="type">{{ typeLabel(p.type).split(',')[0]?.toLowerCase() }}</span>
       </button>
       <button type="button" class="new" @click="emit('create')"><Icon name="plus" :size="16" />New property</button>
-      <div class="section">Built-in</div>
+      <div class="section section-label">Built-in</div>
       <div v-for="b in BUILTIN" :key="b.name" class="item locked" title="Built-in fields can’t be renamed, retyped or deleted">
         <span>{{ b.name }}</span>
         <span class="type">{{ b.type }}</span>

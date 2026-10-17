@@ -6,7 +6,7 @@ defineProps<{ label?: string | undefined; eyebrow?: string | undefined }>();
 
 <template>
   <section class="settings-panel" :aria-label="label">
-    <div v-if="eyebrow" class="eyebrow">{{ eyebrow }}</div>
+    <div v-if="eyebrow" class="eyebrow section-label">{{ eyebrow }}</div>
     <slot />
   </section>
 </template>
@@ -24,13 +24,6 @@ defineProps<{ label?: string | undefined; eyebrow?: string | undefined }>();
   overflow-y: auto;
 }
 
-.eyebrow {
-  font-size: var(--text-label);
-  font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--mute);
-}
 
 :slotted(.title) {
   margin: -12px 0 0;

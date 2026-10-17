@@ -347,7 +347,7 @@ defineExpose({ focus: () => input.value?.focus(), select: () => (input.value?.fo
         @pointerdown.prevent
       >
         <template v-for="(item, i) in completion.items" :key="item.id">
-          <div v-if="item.group" class="qe-group" role="presentation">{{ item.group }}</div>
+          <div v-if="item.group" class="qe-group section-label" role="presentation">{{ item.group }}</div>
           <div
             :id="`${uid}-item-${i}`"
             class="qe-item"
@@ -487,10 +487,5 @@ defineExpose({ focus: () => input.value?.focus(), select: () => (input.value?.fo
 
 .qe-group {
   padding: 8px 10px 4px;
-  font-size: var(--text-label);
-  font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--mute);
 }
 </style>

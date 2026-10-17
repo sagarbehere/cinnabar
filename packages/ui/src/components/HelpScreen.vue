@@ -16,7 +16,7 @@ const hint = useKeyHint(); // [UI-61]
   <div class="help" role="region" aria-label="Help">
     <header class="top">
       <div>
-        <div class="eyebrow">Help</div>
+        <div class="eyebrow section-label">Help</div>
         <h1 class="title screen-title">{{ PAGES.find(([k]) => k === page)?.[1] }}</h1>
       </div>
       <button type="button" class="close" aria-label="Close help" :title="hint('Close help', 'keys:Escape')" @click="emit('close')"><Icon name="close" :size="18" /></button>
@@ -53,13 +53,6 @@ const hint = useKeyHint(); // [UI-61]
   border-bottom: 1px solid var(--line);
 }
 
-.eyebrow {
-  font-size: var(--text-label);
-  font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--mute);
-}
 
 .title {
   margin: 4px 0 0;

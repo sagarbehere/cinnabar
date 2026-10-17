@@ -103,7 +103,7 @@ const hint = useKeyHint(); // [UI-61]
       <header class="top">
         <div class="glyph"><Icon name="filter" :size="20" /></div>
         <div class="heading">
-          <div class="eyebrow">{{ mode === 'new' ? 'New view' : 'Edit view' }}</div>
+          <div class="eyebrow section-label">{{ mode === 'new' ? 'New view' : 'Edit view' }}</div>
           <input :value="s.draft.name" class="name" @input="e.setName(typed($event))" aria-label="View name" placeholder="View name" />
         </div>
         <label class="pin">
@@ -124,7 +124,7 @@ const hint = useKeyHint(); // [UI-61]
       </div>
 
       <section class="card" aria-label="Filter">
-        <div class="label">Filter</div>
+        <div class="label section-label">Filter</div>
 
         <template v-if="s.tab === 'builder'">
           <div class="line">
@@ -195,13 +195,13 @@ const hint = useKeyHint(); // [UI-61]
       </section>
 
       <section v-if="s.tab === 'builder'" aria-label="As text">
-        <div class="label">As text</div>
+        <div class="label section-label">As text</div>
         <code class="code as-text">{{ filterText || 'All tasks' }}</code>
       </section>
 
       <div class="columns">
         <section aria-label="Layout">
-          <div class="label">Layout</div>
+          <div class="label section-label">Layout</div>
           <div class="field">
             <span>Show as</span>
             <div class="seg">
@@ -249,7 +249,7 @@ const hint = useKeyHint(); // [UI-61]
 
     <aside class="side">
       <section class="preview" aria-label="Live preview">
-        <div class="preview-head"><span class="label">Live preview</span><span class="mute">{{ preview ? taskCountText(preview.count) : '…' }}</span></div>
+        <div class="preview-head"><span class="label section-label">Live preview</span><span class="mute">{{ preview ? taskCountText(preview.count) : '…' }}</span></div>
         <template v-if="preview">
           <div v-for="r in preview.rows" :key="r.id" class="prow" :class="{ context: r.context }" :style="{ paddingLeft: `${r.depth * 32}px` }">
             <span class="circle" />
@@ -261,7 +261,7 @@ const hint = useKeyHint(); // [UI-61]
       </section>
 
       <section class="rules" aria-label="Drop rules">
-        <div class="label">When a task is added or dropped here</div>
+        <div class="label section-label">When a task is added or dropped here</div>
         <template v-if="check">
           <div v-for="(r, i) in check.inferred ?? []" :key="`i${i}`" class="rule">
             <span class="pill static">{{ ruleLabel(r.field) }}</span>
@@ -358,15 +358,6 @@ const hint = useKeyHint(); // [UI-61]
 .heading {
   flex: 1;
   min-width: 0;
-}
-
-.eyebrow,
-.label {
-  font-size: var(--text-label);
-  font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--mute);
 }
 
 .label {

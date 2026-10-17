@@ -11,7 +11,7 @@ defineProps<{ title: string; lead?: string | undefined }>();
 <template>
   <Pane :label="`Help: ${title}`">
     <div class="head">
-      <span class="eyebrow">Help</span>
+      <span class="eyebrow section-label">Help</span>
       <CommandButton command="pane.close" label="Close" class="close" aria-label="Close help"><Icon name="close" :size="16" /></CommandButton>
     </div>
     <h2 class="title">{{ title }}</h2>
@@ -27,13 +27,6 @@ defineProps<{ title: string; lead?: string | undefined }>();
   justify-content: space-between;
 }
 
-.eyebrow {
-  font-size: var(--text-label);
-  font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--mute);
-}
 
 .close {
   display: flex;

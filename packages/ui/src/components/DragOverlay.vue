@@ -21,7 +21,7 @@ defineProps<{
       <span class="chips"><Chip v-for="(c, i) in ghost.chips" :key="i" :chip="c" /></span>
     </div>
     <div v-if="callout" class="callout" :style="{ left: `${callout.x}px`, top: `${callout.y}px` }">
-      <span class="callout-title">Drop to apply</span>
+      <span class="callout-title section-label">Drop to apply</span>
       <span class="callout-text">{{ callout.text }}</span>
     </div>
   </div>
@@ -97,13 +97,6 @@ defineProps<{
   box-shadow: var(--shadow-callout);
 }
 
-.callout-title {
-  font-size: var(--text-label);
-  font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--mute);
-}
 
 .callout-text {
   font-size: var(--text-ui);

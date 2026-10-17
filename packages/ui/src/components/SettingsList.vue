@@ -32,11 +32,6 @@ watch(() => props.selected, async () => {
 
 :slotted(.section) {
   padding: 18px 12px 8px;
-  font-size: var(--text-label);
-  font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--mute);
 }
 
 :slotted(.item) {

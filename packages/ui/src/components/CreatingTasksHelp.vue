@@ -26,7 +26,7 @@ const sections: HelpSection[] = [CREATING_HELP_ENTRY, CREATING_HELP_VIEW];
     <QuickEntrySummary v-if="summary" :summary="summary" />
 
     <section v-for="s in sections" :key="s.heading">
-      <h3>{{ s.heading }}</h3>
+      <h3 class="section-label">{{ s.heading }}</h3>
       <div v-for="(r, i) in s.rows" :key="i" class="row" :class="{ prose: r.codes.length === 0 }">
         <span v-if="r.codes.length" class="codes"><template v-for="(c, j) in r.codes" :key="c"><template v-if="j"> · </template><code class="help-code">{{ c }}</code></template></span>
         <span class="meaning"><HelpText :text="r.meaning" /></span>
@@ -34,8 +34,8 @@ const sections: HelpSection[] = [CREATING_HELP_ENTRY, CREATING_HELP_VIEW];
     </section>
 
     <section>
-      <h3>Values</h3>
-      <div class="vrow vhead" aria-hidden="true"><span>Kind</span><span>Works</span><span>Doesn’t (yet)</span></div>
+      <h3 class="section-label">Values</h3>
+      <div class="vrow vhead section-label" aria-hidden="true"><span>Kind</span><span>Works</span><span>Doesn’t (yet)</span></div>
       <div v-for="v in CREATING_HELP_VALUES" :key="v.kind" class="vrow">
         <span class="kind">{{ v.label }}</span>
         <span><HelpText :text="v.works" /></span>
@@ -44,7 +44,7 @@ const sections: HelpSection[] = [CREATING_HELP_ENTRY, CREATING_HELP_VIEW];
     </section>
 
     <section>
-      <h3>{{ CREATING_HELP_EDITING.heading }}</h3>
+      <h3 class="section-label">{{ CREATING_HELP_EDITING.heading }}</h3>
       <div v-for="(r, i) in CREATING_HELP_EDITING.rows" :key="i" class="row prose"><span><HelpText :text="r.meaning" /></span></div>
     </section>
   </HelpPage>
@@ -83,11 +83,6 @@ const sections: HelpSection[] = [CREATING_HELP_ENTRY, CREATING_HELP_VIEW];
 
 .vhead {
   padding: 4px 0;
-  font-size: var(--text-label);
-  font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--mute);
 }
 
 .kind {

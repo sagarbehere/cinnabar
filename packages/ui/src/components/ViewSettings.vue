@@ -30,7 +30,7 @@ const selected = computed(() => all.value.find((v) => v.id === props.selectedId)
 <template>
   <div class="settings-views">
     <SettingsList label="Views" :selected="selected?.id ?? null">
-      <div class="section">Yours</div>
+      <div class="section section-label">Yours</div>
       <p v-if="!yours.length" class="empty">Views you make appear here: “New view” in the sidebar, or “Pin as view” on a task.</p>
       <template v-for="g in yours" :key="g.name">
         <div class="sub">{{ g.name }}</div>
@@ -42,7 +42,7 @@ const selected = computed(() => all.value.find((v) => v.id === props.selectedId)
         </button>
       </template>
       <button type="button" class="link" @click="emit('new')"><Icon name="plus" :size="16" />New view</button>
-      <div class="section">Built-in</div>
+      <div class="section section-label">Built-in</div>
       <button
         v-for="v in builtins" :key="v.id" type="button" class="item" :class="{ active: v.id === selected?.id }" :data-id="v.id"
         :aria-current="v.id === selected?.id ? 'true' : undefined" @click="emit('select', v.id)"
