@@ -6,7 +6,7 @@ import {
 import type { CompileContext } from './compile';
 import { resolveRelDate, resolveRelRange } from './dates';
 import { evaluateFilter, type TaskRow } from './evaluate';
-import { findField, isMultiValue, type FieldInfo } from './fields';
+import { findField, isMultiValue, rankColumn, type FieldInfo } from './fields';
 import { optionRank } from './resolve';
 
 /** One change to a task. Values are resolved (relative dates are already concrete dates). */
@@ -193,7 +193,7 @@ export function applyChanges(row: TaskRow, changes: readonly Change[], ctx: Inve
       next[c.field] = c.action === 'add' ? (items.includes(c.value) ? items : [...items, c.value].sort()) : items.filter((v) => v !== c.value);
     }
     if (field?.type === 'select') {
-      next[`${field.name}__rank`] = c.action === 'set' ? optionRank(field, c.value) : null;
+      next[rankColumn(field.name)] = c.action === 'set' ? optionRank(field, c.value) : null;
     }
   }
   return next;

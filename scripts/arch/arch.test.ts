@@ -212,17 +212,19 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('packages/core/src/plural.ts', text, sig).hits).toEqual([]);
   });
 
-  it('the app and ui never read an own column: by name, built, or quoted (ADR 075)', () => {
+  it('the app and ui never read an own or source column: by name, built, quoted, or through filter’s column names (ADR 075, R-59)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'own-column-in-ui');
     const text = [
       'if (task.someday__own === true) on();',
       'const d = task[`${key}__own`];',
       "const v = row['priority__own'];",
-      'const own = ownValues(task, schema);',
-      'if (holdsOwn(own, field)) keep(); const owner = 1; const __ownerId = 2;',
+      'const from = t[`${f}__from`];',
+      'const from = t[fromColumn(f)]; const own = t[ownColumn(f)];',
+      'const own = ownValues(task, schema); const { fields } = inheritedFrom(task, schema);',
+      'if (holdsOwn(own, field)) keep(); const owner = 1; const __ownerId = 2; const fromDate = 3; const __fromX = 4;',
     ].join('\n');
-    expect(scanFile('packages/ui/src/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3]);
-    expect(scanFile('apps/app/src/x.vue', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3]);
+    expect(scanFile('packages/ui/src/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5]);
+    expect(scanFile('apps/app/src/x.vue', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5]);
     expect(scanFile('packages/core/src/x.ts', text, sig).hits).toEqual([]);
   });
 

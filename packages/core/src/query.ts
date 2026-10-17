@@ -1,6 +1,6 @@
 // Reading: property definitions, filter contexts and tasks_v queries.
 import {
-  compileFilter, findField, FLAG_FIELDS, keyProblem, MATCH_ALL, quoteIdent,
+  compileFilter, findField, FLAG_FIELDS, keyProblem, MATCH_ALL, ownColumn, quoteIdent, rankColumn,
   type CompileContext, type DateField, type Filter, type FilterProperty, type InvertContext, type SchemaContext, type Status, type TaskRow,
 } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
@@ -176,13 +176,13 @@ export function decodeTaskRow(row: Row, schema: Schema): TaskRow {
   for (const p of schema.properties) {
     if (p.type !== 'multi_select') continue;
     out[p.key] = decodeJson<string[] | null>(row[p.key], null);
-    out[`${p.key}__own`] = decodeJson<string[] | null>(row[`${p.key}__own`], null);
+    out[ownColumn(p.key)] = decodeJson<string[] | null>(row[ownColumn(p.key)], null);
   }
   // [PROP-21] [DATA-31] Every yes/no is true or false (never empty); its own value true, false or not set (ADR 071, R-10).
   for (const f of [...FLAG_FIELDS, ...schema.properties.filter((p) => p.type === 'boolean').map((p) => p.key)]) {
     if (f in row) out[f] = row[f] === 1;
-    const own = row[`${f}__own`];
-    if (`${f}__own` in row) out[`${f}__own`] = own === null || own === undefined ? null : own === 1;
+    const own = row[ownColumn(f)];
+    if (ownColumn(f) in row) out[ownColumn(f)] = own === null || own === undefined ? null : own === 1;
   }
   return out as TaskRow;
 }
@@ -266,11 +266,11 @@ export async function queryOutlineMarked(
 ): Promise<(OutlineRow & { matched: boolean; group_value?: string | null; sort_values: unknown[] })[]> {
   const compiled = compileFilter(filter, schema.compile);
   const group = groupField ? `, ${groupField} AS group_value` : '';
-  // Sort columns: a select sorts by its option order (the __rank column).
+  // Sort columns: a select sorts by its option order (its rank column).
   const sortCols = sortFields.map((f, i) => {
     const field = findField(schema.filter, f);
     if (!field) throw new CoreError(`Unknown sort field "${f}".`);
-    const col = field.type === 'select' ? `${field.name}__rank` : field.name;
+    const col = field.type === 'select' ? rankColumn(field.name) : field.name;
     return `, ${quoteIdent(col)} AS s${i}`;
   }).join('');
   const rows = await ctx.storage.query({

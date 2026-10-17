@@ -57,7 +57,7 @@ export { allProperties, loadSchema, paletteTasks, type PropertyDef, queryTasks, 
 export { parseQuickEntry, type QuickEntry, type QuickField, quickFields, type QuickSpan, type QuickValues } from './quick-entry';
 export { type CompletionItem, completionItems } from './completion';
 export { previewRowEdit, type RowEdit } from './row-edit';
-export { holdsOwn, inheritedLists, ownValues, type OwnValues } from './own-values';
+export { holdsOwn, inheritedFrom, inheritedLists, ownValues, type OwnValues } from './own-values';
 export { dueState, isOverdue } from './overdue';
 export {
   CREATING_HELP_EDITING,

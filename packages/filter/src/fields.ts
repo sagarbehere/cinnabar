@@ -101,6 +101,15 @@ export const KEYWORDS = [
   'end_of_month', 'this_week', 'next_week', 'this_month', 'next', 'past', 'under', 'under_or_self', 'sql', 'id', 'inbox', 'someday',
 ] as const;
 
+/** [DATA-31] The column of `tasks_v` with a field's or a property's own value (R-59). */
+export const ownColumn = (name: string): string => `${name}__own`;
+
+/** [DATA-31] The column of `tasks_v` with the id of the task a field's value comes from (R-59). */
+export const fromColumn = (name: string): string => `${name}__from`;
+
+/** [FILT-03] The column of `tasks_v` with a select's option rank (R-59). */
+export const rankColumn = (name: string): string => `${name}__rank`;
+
 /** `tasks_v`'s columns that no filter names as a field ([DATA-14], [DATA-16]). */
 const OTHER_COLUMNS = ['id', 'order_key', 'recurrence', 'deleted_at', 'purged_at', 'creation_undone', 'root_id', 'ancestor_ids', 'is_leaf'];
 
@@ -109,7 +118,7 @@ const OTHER_COLUMNS = ['id', 'order_key', 'recurrence', 'deleted_at', 'purged_at
  * own values and sources ([DATA-31]). Core's projection test checks it against the real projection.
  */
 export const TASKS_V_COLUMNS: ReadonlySet<string> = new Set([
-  ...OTHER_COLUMNS, ...BUILTIN_FIELDS.map((f) => f.name), ...INHERITABLE_FIELDS.flatMap((f) => [`${f}__own`, `${f}__from`]),
+  ...OTHER_COLUMNS, ...BUILTIN_FIELDS.map((f) => f.name), ...INHERITABLE_FIELDS.flatMap((f) => [ownColumn(f), fromColumn(f)]),
 ]);
 
 /** Fields core adds to task rows after the query ([UI-10]). */
@@ -187,10 +196,10 @@ export function tasksViewColumns(ctx: SchemaContext): { columns: ReadonlySet<str
   const columns = new Set([
     ...TASKS_V_COLUMNS,
     // [DATA-31] every property's own value and its source.
-    ...ctx.properties.flatMap((p) => [p.key, `${p.key}__own`, `${p.key}__from`, ...(p.type === 'select' ? [`${p.key}__rank`] : [])]),
+    ...ctx.properties.flatMap((p) => [p.key, ownColumn(p.key), fromColumn(p.key), ...(p.type === 'select' ? [rankColumn(p.key)] : [])]),
   ].map((c) => c.toLowerCase()));
   // ADR 094: the columns that always hold JSON (or nothing), the only ones a JSON function may read.
-  const json = new Set(['tags', 'ancestor_ids', ...ctx.properties.filter((p) => p.type === 'multi_select').flatMap((p) => [p.key, `${p.key}__own`])]);
+  const json = new Set(['tags', 'ancestor_ids', ...ctx.properties.filter((p) => p.type === 'multi_select').flatMap((p) => [p.key, ownColumn(p.key)])]);
   return { columns, json };
 }
 

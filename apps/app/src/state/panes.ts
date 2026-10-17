@@ -1,6 +1,6 @@
 // The side pane (ADR 112): what it shows for one task ([UI-05], [UI-44]) or several ([UI-51]), whether it
 // shows anything ([CMD-50]), opening and closing it, and Filter syntax in its place ([UI-60]).
-import { formatValue, localIsoDate, namesUnknownOption, ownValues, propertyForP, updatedByText, type Clock, type Schema } from '@cinnabar/core';
+import { formatValue, inheritedFrom, localIsoDate, namesUnknownOption, ownValues, propertyForP, updatedByText, type Clock, type Schema } from '@cinnabar/core';
 import { DATE_FIELDS, FLAG_FIELDS, type DateField, type FlagField, type TaskRow } from '@cinnabar/filter';
 import { formatAgo, formatShortDate } from '@cinnabar/ui/logic';
 import { computed, watch, type ComputedRef, type ShallowRef } from 'vue';
@@ -53,6 +53,12 @@ function detailPane(d: PaneDeps) {
     const t = d.detailTask.value;
     const s = d.schema.value;
     if (!t || !s) return null;
+    const own = ownValues(t, s);
+    const { fields: sources } = inheritedFrom(t, s);
+    const sourceTitle = (f: DateField | FlagField) => {
+      const from = sources[f];
+      return from && (s.filter.tasks?.titleOf(from) ?? 'a parent task');
+    };
     return {
       task: {
         id: t.id, title: String(t.title), notes: (t.notes as string | null) ?? null, status: t.status, do_date: (t.do_date as string | null) ?? null,
@@ -61,14 +67,10 @@ function detailPane(d: PaneDeps) {
         footer: `Created ${formatShortDate(localIsoDate(String(t.created_at), d.clock.timeZone), state.today)} · ${updatedByText(String(t.updated_by ?? ''))} ${formatAgo(String(t.updated_at), d.clock.now())}`,
         // [UI-44] where inherited values come from
         inherited: Object.fromEntries(DATE_FIELDS.flatMap((f) => {
-          const from = t[`${f}__from`] as string | null | undefined;
-          return from && from !== t.id ? [[f, s.filter.tasks?.titleOf(from) ?? 'a parent task']] : [];
+          const from = sourceTitle(f);
+          return from ? [[f, from]] : [];
         })),
-        flags: Object.fromEntries(FLAG_FIELDS.map((f) => {
-          const own = ownValues(t, s)[f];
-          const from = t[`${f}__from`] as string | null | undefined;
-          return [f, { own: own ?? null, effective: t[f] === true, from: from && from !== t.id ? (s.filter.tasks?.titleOf(from) ?? 'a parent task') : undefined }];
-        })) as Record<FlagField, { own: boolean | null; effective: boolean; from?: string }>,
+        flags: Object.fromEntries(FLAG_FIELDS.map((f) => [f, { own: own[f] ?? null, effective: t[f] === true, from: sourceTitle(f) }])) as Record<FlagField, { own: boolean | null; effective: boolean; from?: string }>,
       },
       breadcrumb: [...(t.ancestor_ids ?? [])].reverse().map((id) => s.filter.tasks?.titleOf(id) ?? ''),
       properties: s.properties.map((p) => ({ key: p.key, name: p.name, type: p.type, value: t[p.key], display: formatValue(p, t[p.key], 'chip'), unknown: namesUnknownOption(p, t[p.key]), setWithP: p === propertyForP(s) })),

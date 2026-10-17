@@ -3,6 +3,7 @@
 // these tokens, so they can't disagree about what is a string, a name, a parameter or a comment.
 // Storage keeps its own placeholder splitter (it can't import filter) and checks it against the same
 // corpus (`tests/integration/sql-scanners.test.ts`).
+import { fromColumn, ownColumn, rankColumn } from './fields';
 
 /** One piece of a fragment; `text` is exactly `sql.slice(start, end)`, so the tokens rebuild the fragment. */
 export type SqlToken =
@@ -137,18 +138,18 @@ function sqlNames(tokens: readonly SqlToken[]): { names: SqlName[]; aliases: Set
   return { names, aliases };
 }
 
-/** The suffixes of the columns derived from a property's key ([DATA-26]). */
-const DERIVED = ['', '__own', '__from', '__rank'];
+/** The columns derived from a property's key, the key itself first ([DATA-26]). */
+const DERIVED: readonly ((key: string) => string)[] = [(key) => key, ownColumn, fromColumn, rankColumn];
 
-/** The suffix by which a column name refers to `key` ('' for the key itself), or undefined. */
-const suffixFor = (name: string, key: string) => DERIVED.find((s) => name.toLowerCase() === `${key}${s}`.toLowerCase());
+/** How a column name is derived from `key` (the key itself included), or undefined. */
+const derivationOf = (name: string, key: string) => DERIVED.find((column) => name.toLowerCase() === column(key).toLowerCase());
 
-/** The names in a fragment that refer to `key` as a column (not calls, not uses of an alias it declares), with their suffix. */
-function keyColumns(tokens: readonly SqlToken[], key: string): { at: number; suffix: string }[] {
+/** The names in a fragment that refer to `key` as a column (not calls, not uses of an alias it declares), with how each is derived. */
+function keyColumns(tokens: readonly SqlToken[], key: string): { at: number; column: (key: string) => string }[] {
   const { names, aliases } = sqlNames(tokens);
   return names.flatMap((n) => {
-    const suffix = n.isCall || aliases.has(n.name.toLowerCase()) ? undefined : suffixFor(n.name, key);
-    return suffix === undefined ? [] : [{ at: n.at, suffix }];
+    const column = n.isCall || aliases.has(n.name.toLowerCase()) ? undefined : derivationOf(n.name, key);
+    return column === undefined ? [] : [{ at: n.at, column }];
   });
 }
 
@@ -163,9 +164,9 @@ function requote(text: string, name: string): string {
   return q === '[' ? `[${name}]` : `${q}${name.split(q).join(q + q)}${q}`;
 }
 
-/** [PROP-06] The fragment with every column name that refers to `oldKey` (or a derived column) renamed to `newKey`, quoting and suffix kept. */
+/** [PROP-06] The fragment with every column name that refers to `oldKey` (or a derived column) renamed to `newKey`, quoting and derivation kept. */
 export function renameSqlKey(sql: string, oldKey: string, newKey: string): string {
   const tokens = scanSql(sql);
-  const renamed = new Map(keyColumns(tokens, oldKey).map(({ at, suffix }) => [at, requote(tokens[at]?.text ?? '', `${newKey}${suffix}`)]));
+  const renamed = new Map(keyColumns(tokens, oldKey).map(({ at, column }) => [at, requote(tokens[at]?.text ?? '', column(newKey))]));
   return tokens.map((t, i) => renamed.get(i) ?? t.text).join('');
 }

@@ -1,7 +1,7 @@
 // AST → parameterized WHERE clause over tasks_v ([FILT-08], [FILT-09], [FILT-10], [FILT-16]).
 import { isAll, isAny, isCondition, isNot, isSql, isUnder, type Condition, type Filter, type Literal, type NamedRelDate } from './ast';
 import { resolveRelDate, type TimeContext } from './dates';
-import { findField, isMultiValue, isTextType, tasksViewColumns, type FieldInfo, type SchemaContext } from './fields';
+import { findField, isMultiValue, isTextType, rankColumn, tasksViewColumns, type FieldInfo, type SchemaContext } from './fields';
 import { dateBounds, optionRank } from './resolve';
 import { scanSql } from './sql';
 import { checkReadOnlySql } from './validate';
@@ -113,7 +113,7 @@ function leaf(c: Condition, field: FieldInfo, ctx: CompileContext, bind: Bind): 
 
   if (field.type === 'select' && ['lt', 'lte', 'gt', 'gte'].includes(c.op)) {
     // Options are listed highest first: "priority >= P2" means rank <= rank(P2) ([FILT-03]).
-    const rank = quoteIdent(`${field.name}__rank`);
+    const rank = quoteIdent(rankColumn(field.name));
     const r = bind(optionRank(field, c.value as Literal));
     const op = { gte: '<=', gt: '<', lte: '>=', lt: '>' }[c.op as 'lt' | 'lte' | 'gt' | 'gte'];
     return `(${rank} IS NOT NULL AND ${rank} ${op} ${r})`;

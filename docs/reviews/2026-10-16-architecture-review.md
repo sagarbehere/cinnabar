@@ -139,7 +139,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★. With the seven f
 - **Tests:** type-level; `export.test.ts` `[EXP-01]`: every `TableName` is exported.
 
 #### R-59 Where an inherited value comes from is decoded in the app; derived column names are spelt in seven files
-- **Status:** open
+- **Status:** done (2026-10-17): filter's `ownColumn`, `fromColumn`, `rankColumn` name the derived columns everywhere (the SQL rename's `DERIVED` is built from them); core's `inheritedFrom(task, schema)` with tests (a parent, a grandparent, a property, an own value, a cycle); the pane maps its ids to titles, with one fallback; the signature `own-column-in-ui` covers `__from` and the two name functions.
 - **Severity:** debt.
 - **Evidence:**
   - `apps/app/src/state/panes.ts:62-70` reads `` t[`${f}__from`] `` and decides "inherited when `from !== t.id`". That is what a stored value means, which §2 puts in core. The fallback `'a parent task'` is written twice. `ownValues(t, s)` is recomputed per flag inside the same map (`:67`).

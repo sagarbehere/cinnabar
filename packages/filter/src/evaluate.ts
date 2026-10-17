@@ -2,7 +2,7 @@
 // Used to check the compiler ([FILT-13]) and by the inverter ([INV-01], [INV-24]).
 import { isAll, isAny, isCondition, isNot, isSql, isUnder, type Condition, type Filter, type Literal } from './ast';
 import type { CompileContext } from './compile';
-import { findField, isMultiValue, isTextType, type FieldInfo, type Status } from './fields';
+import { findField, isMultiValue, isTextType, rankColumn, type FieldInfo, type Status } from './fields';
 import { asciiLower, dateBounds, optionRank } from './resolve';
 
 /**
@@ -63,7 +63,7 @@ function leaf(c: Condition, field: FieldInfo, row: TaskRow, ctx: CompileContext)
   }
 
   if (field.type === 'select' && ['lt', 'lte', 'gt', 'gte'].includes(c.op)) {
-    const rank = row[`${field.name}__rank`];
+    const rank = row[rankColumn(field.name)];
     if (isEmptyValue(rank)) return false;
     const r = optionRank(field, c.value as Literal);
     const x = rank as number;

@@ -2,7 +2,7 @@
 // It's plain SQL (common table expressions), so every adapter can run it. Core owns it (ADR 059):
 // it decides values (inheritance, depth, cycles); the storage's own columns come from `columns`.
 
-import { INHERITABLE_FIELDS, isFlagField, quoteIdent } from '@cinnabar/filter';
+import { fromColumn, INHERITABLE_FIELDS, isFlagField, ownColumn, quoteIdent, rankColumn } from '@cinnabar/filter';
 import type { StorageColumns } from '@cinnabar/storage/adapter';
 import { notDeleted, taskIs } from './lifecycle';
 import { MAX_DEPTH, topLevel } from './tree';
@@ -99,8 +99,8 @@ function builtinColumns(carriedIndex: ReadonlyMap<string, number>): string[] {
     const from = i === undefined ? `CASE WHEN t.${f} IS NOT NULL THEN t.id END` : `CASE WHEN t.${f} IS NOT NULL THEN t.id ELSE tr.${src(i)} END`;
     return [
       `${isFlagField(f) ? `coalesce(${effective}, 0)` : effective} AS ${f}`,
-      `t.${f} AS ${f}__own`,
-      `${from} AS ${f}__from`,
+      `t.${f} AS ${ownColumn(f)}`,
+      `${from} AS ${fromColumn(f)}`,
     ];
   });
 }
@@ -114,13 +114,13 @@ function propertyColumns(properties: readonly PropertyColumn[], carriedIndex: Re
     const read = (v: string) => (p.type === 'multi_select' ? v : `json_extract(${v}, '$')`);
     const cols = [
       `${p.type === 'boolean' ? `coalesce(${read(raw)}, 0)` : read(raw)} AS ${quoteIdent(p.key)}`, // [DATA-31] a yes/no is never empty
-      `${read(own)} AS ${quoteIdent(`${p.key}__own`)}`,
-      `${k === undefined ? `CASE WHEN ${own} IS NOT NULL THEN t.id END` : `CASE WHEN ${own} IS NOT NULL THEN t.id ELSE tr.${src(k)} END`} AS ${quoteIdent(`${p.key}__from`)}`,
+      `${read(own)} AS ${quoteIdent(ownColumn(p.key))}`,
+      `${k === undefined ? `CASE WHEN ${own} IS NOT NULL THEN t.id END` : `CASE WHEN ${own} IS NOT NULL THEN t.id ELSE tr.${src(k)} END`} AS ${quoteIdent(fromColumn(p.key))}`,
     ];
     if (p.type === 'select') {
       // A select with no options (all removed, here or on another device) ranks nothing: `CASE x ELSE …` is SQL SQLite refuses.
       const cases = (p.options ?? []).map((o, rank) => `WHEN ${literal(o.id)} THEN ${rank}`).join(' ');
-      cols.push(`${cases ? `CASE ${read(raw)} ${cases} ELSE NULL END` : 'NULL'} AS ${quoteIdent(`${p.key}__rank`)}`);
+      cols.push(`${cases ? `CASE ${read(raw)} ${cases} ELSE NULL END` : 'NULL'} AS ${quoteIdent(rankColumn(p.key))}`);
     }
     return cols;
   });
