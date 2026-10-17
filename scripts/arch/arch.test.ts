@@ -304,6 +304,17 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('packages/filter/src/dates.ts', text, sig).hits).toEqual([]);
   });
 
+  it('a written-out key and a destroying command are read by their one owner each (R-67)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'key-or-danger-by-hand');
+    const text = [
+      "provide(KEY_OF, (id) => (id.startsWith('keys:') ? formatKeys(id.slice(5), p) : keyOf(id)));",
+      "app.provide(DANGER_OF, (id: string) => registry.get(id)?.danger === true);",
+      "provide(KEY_OF, keyOfFor((id) => store.keyOf(id), platform)); const red = registry.dangerOf(id); const d = { danger: true };",
+    ].join('\n');
+    expect(scanFile('apps/app/src/App.vue', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
+    expect(scanFile('packages/ui/src/logic/key-hints.ts', text.split('\n')[0] as string, sig).hits).toEqual([]);
+  });
+
   it('the app and ui never name a core write: called, with type arguments, optionally, imported or passed (ADR 075)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'core-write-in-ui');
     const text = [

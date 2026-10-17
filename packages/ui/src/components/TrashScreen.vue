@@ -2,7 +2,7 @@
 // [UI-63] The Trash (ADR 033): deleted branches, newest first, with Restore and Delete forever.
 // Keys ([CMD-32]) come from the command registry through the app, like the list's.
 import { trashCountText, trashSubtasksText } from '@cinnabar/core';
-import { nextTick, ref, watch } from 'vue';
+import { nextTick, ref, useId, watch } from 'vue';
 import { useCommand } from '../logic/key-hints';
 import type { MenuItem } from '../logic/menu';
 import CommandButton from './CommandButton.vue';
@@ -38,6 +38,11 @@ defineExpose({ focus });
 /** Text that follows the title on the same line, after a space; nothing stays nothing. */
 const spaced = (text: string) => (text ? ` ${text}` : '');
 
+// [UI-63] The listbox keeps the focus and points at the selected row, so a screen reader announces each
+// row as ↑ ↓ reach it (R-82, as the task list does with its tree).
+const listId = useId();
+const rowId = (id: string) => `${listId}-row-${id}`;
+
 // Keep the selected row in sight when the keys move it.
 watch(() => props.selected, (id) => nextTick(() => {
   if (id) list.value?.querySelector(`[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' });
@@ -53,10 +58,11 @@ watch(() => props.selected, (id) => nextTick(() => {
     </ScreenHeader>
 
     <ContextMenu label="Deleted task actions" :items="selected ? commands : []" @select="(id) => selected && run(id, { row: selected })" @closed="focus()">
-        <div ref="list" class="rows" role="listbox" aria-label="Deleted tasks" tabindex="0">
+        <div ref="list" class="rows" role="listbox" aria-label="Deleted tasks" tabindex="0" :aria-activedescendant="selected ? rowId(selected) : undefined">
           <div
             v-for="r in rows"
             :key="r.id"
+            :id="rowId(r.id)"
             :data-id="r.id"
             class="row"
             role="option"

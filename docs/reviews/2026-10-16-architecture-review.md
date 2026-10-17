@@ -417,7 +417,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★. With the seven f
 - **Tests:** `commands.test.ts`' list of danger commands; a signature for a component event wired in App.vue to `store.run(`.
 
 #### R-82 Keyboard lists use three ARIA patterns; the Trash announces nothing as ↑↓ move
-- **Status:** open
+- **Status:** done (2026-10-17): the Trash's listbox keeps the focus and sets `aria-activedescendant` to the selected row, each row with an id from `useId()` ([UI-63] says so; an E2E test over ↓ ↓ ↑). Settings lists keep focus on their buttons (they are buttons that act on a click; `SettingsItem` owns `aria-current`), a pattern that announces as well, so they stay.
 - **Severity:** minor.
 - **Evidence:** the task list: `role=tree` with `aria-activedescendant` (`TaskList.vue:351-356`, `rows.ts:38`); the completion list the same (`EntryField.vue:310`); Settings lists: buttons that take focus (`SettingsList.vue:12-16`); the Trash: `role=listbox` with `aria-selected` options but no `aria-activedescendant`, and options never take focus (`TrashScreen.vue:62-70`).
 - **Canonical:** focus on the container, pointing at the selected item with `aria-activedescendant` (the tree's way), item ids from one helper like `domIdOfKey`. At least the Trash takes it.

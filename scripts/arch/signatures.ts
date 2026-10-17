@@ -230,6 +230,12 @@ export const SIGNATURES: Signature[] = [
     id: 'value-words', pattern: /15m, 1h 30m|such as 45m|['"`]Not a (?:duration|number|value it can hold)\b/, scope: PRODUCT, allowed: ['packages/core/src/values.ts', 'packages/filter/src/durations.ts'],
     owner: 'DURATION_EXAMPLE, notAValue and notAValueNote in packages/core/src/values.ts ([PROP-20])',
   },
+  {
+    // R-67: a written-out key is decoded by keyOfFor alone; whether a command destroys, by the registry alone.
+    id: 'key-or-danger-by-hand', pattern: /startsWith\(\s*['"]keys:['"]\s*\)|\?\.danger\s*===\s*true/, scope: PRODUCT,
+    allowed: ['packages/ui/src/logic/key-hints.ts', 'packages/core/src/commands/registry.ts'],
+    owner: 'keyOfFor in packages/ui/src/logic/key-hints.ts; registry.dangerOf in packages/core/src/commands/registry.ts',
+  },
   { id: 'weekday-names', pattern: /['"](Mon|Sun)(day)?['"]\s*,\s*['"](Tue|Mon)(sday|day)?['"]|WEEKDAY_NAMES\.map\(/, scope: PRODUCT, allowed: ['packages/filter/src/dates.ts'], owner: 'WEEKDAY_NAMES in packages/filter/src/dates.ts' },
   {
     id: 'default-chips', pattern: /\.(filter|some|find|every)\(\(?\w+\)?\s*=>\s*!?\w+\.show_as_chip\b/, scope: PRODUCT, allowed: ['packages/core/src/view-chips.ts'],

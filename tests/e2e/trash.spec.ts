@@ -48,6 +48,19 @@ test.describe('trash', () => {
     await expect(trash(page).getByRole('option').locator('.task-title')).toHaveText(['Old idea']);
   });
 
+  test('[UI-63] the rows keep the focus and name the selected one as active, as ↓ and ↑ move (R-82)', async ({ app: page }) => {
+    await deleteTask(page, 'Evolu spike');
+    await deleteTask(page, 'Send invoice');
+    await trashIcon(page).click();
+    const list = trash(page).getByRole('listbox', { name: 'Deleted tasks' });
+    for (const [key, title] of [['ArrowDown', 'Send invoice'], ['ArrowDown', 'Evolu spike'], ['ArrowUp', 'Send invoice']] as const) {
+      await page.keyboard.press(key);
+      await expect(trashRow(page, title)).toHaveAttribute('aria-selected', 'true');
+      await expect(list).toHaveAttribute('aria-activedescendant', (await trashRow(page, title).getAttribute('id')) ?? 'no id');
+    }
+    await expect(list).toBeFocused();
+  });
+
   test('[CMD-32] [TREE-16] [TREE-17] ↓, R restores and ⌫ deletes forever, with Undo; Esc goes back', async ({ app: page }) => {
     await deleteTask(page, 'Evolu spike');
     await deleteTask(page, 'Send invoice');
