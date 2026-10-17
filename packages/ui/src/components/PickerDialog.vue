@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // A keyboard-first picker ([CMD-13]): the shared combobox in a modal dialog. Esc closes it. The date,
 // tag, move and property pickers and the command palette use it.
-import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle, VisuallyHidden } from 'reka-ui';
+import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
 import { isIsoDate } from '@cinnabar/filter';
 import type { PickerItem } from '../logic/picker';
 import { computed, ref, watch } from 'vue';
@@ -50,7 +50,7 @@ const combobox = ref<{ pick: (value: unknown) => void }>();
     <DialogPortal>
       <DialogOverlay class="pk-overlay" />
       <DialogContent class="pk-dialog" :aria-describedby="undefined">
-        <VisuallyHidden><DialogTitle>{{ title }}</DialogTitle><DialogDescription>{{ placeholder }}</DialogDescription></VisuallyHidden>
+        <DialogTitle class="visually-hidden">{{ title }}</DialogTitle><DialogDescription class="visually-hidden">{{ placeholder }}</DialogDescription>
         <Combobox
           ref="combobox"
           v-model:query="query"

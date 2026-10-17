@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // A small modal question with a few answers, each with its key ([TREE-11], ADR 044; [UI-67], ADR 105): Enter
 // picks the default one, or with none the focused answer; a letter picks its answer, Esc cancels.
-import { AlertDialogContent, AlertDialogDescription, AlertDialogOverlay, AlertDialogPortal, AlertDialogRoot, AlertDialogTitle, VisuallyHidden } from 'reka-ui';
+import { AlertDialogContent, AlertDialogDescription, AlertDialogOverlay, AlertDialogPortal, AlertDialogRoot, AlertDialogTitle } from 'reka-ui';
 import { onMounted, ref } from 'vue';
 import { ESCAPE, keyName, QUESTION_KEYS, type AnswerLetter } from '@cinnabar/core';
 import { useKeyText, withKey } from '../logic/key-hints';
@@ -60,7 +60,7 @@ useKeymap({
       <AlertDialogOverlay class="cf-overlay" />
       <!-- Focus goes to the default answer, not (as reka would) to the first button, Cancel. -->
       <AlertDialogContent class="cf-dialog" @escape-key-down.prevent @open-auto-focus.prevent="focusDefault">
-        <VisuallyHidden><AlertDialogTitle>{{ title }}</AlertDialogTitle></VisuallyHidden>
+        <AlertDialogTitle class="visually-hidden">{{ title }}</AlertDialogTitle>
         <AlertDialogDescription class="cf-message">{{ message }}</AlertDialogDescription>
         <div class="cf-actions">
           <button ref="cancelButton" type="button" class="cf-button" :title="withKey(cancelLabel ?? 'Cancel', escape)" @click="emit('cancel')">{{ cancelLabel ?? 'Cancel' }} <kbd>{{ escape }}</kbd></button>

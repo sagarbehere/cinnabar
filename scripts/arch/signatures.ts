@@ -215,6 +215,11 @@ export const SIGNATURES: Signature[] = [
     id: 'hand-written-ordinal', pattern: /[<>]\s*[\w.$'"\])]+\s*\?\s*(?:-1(?!\d)|1\s*:\s*-1(?!\d))|^\s*\?\s*-1(?!\d)/, scope: PRODUCT, allowed: ['packages/filter/src/text-order.ts'],
     owner: 'ordinal in packages/filter/src/text-order.ts (plain order, as SQLite compares values of one type; R-60)',
   },
+  {
+    // R-65, ADR 132: one way to keep text for screen readers only; Reka's VisuallyHidden sets aria-hidden, which silences it.
+    id: 'visually-hidden-by-hand', pattern: /clip-path:\s*inset\(50%\)|\bclip:\s*rect\(|\bVisuallyHidden\b/, scope: PRODUCT, allowed: [],
+    owner: 'the .visually-hidden class in packages/ui/src/styles/app.css',
+  },
   { id: 'weekday-names', pattern: /['"](Mon|Sun)(day)?['"]\s*,\s*['"](Tue|Mon)(sday|day)?['"]/, scope: PRODUCT, allowed: ['packages/filter/src/dates.ts'], owner: 'WEEKDAY_NAMES in packages/filter/src/dates.ts' },
   {
     id: 'default-chips', pattern: /\.(filter|some|find|every)\(\(?\w+\)?\s*=>\s*!?\w+\.show_as_chip\b/, scope: PRODUCT, allowed: ['packages/core/src/view-chips.ts'],

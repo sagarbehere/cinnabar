@@ -28,6 +28,11 @@ describe('design tokens', () => {
   it('[CMD-28] [UI-72] the layers stack in the order keys go: a modal above a toast, above a popover (ADR 132, Q56)', () => {
     const order = ['popover', 'toast', 'overlay', 'dialog', 'banner', 'drag', 'drag-callout'].map((l) => Number(tokens.light[`layer-${l}`]));
     expect(order.every((z, i) => Number.isInteger(z) && (i === 0 || z > (order[i - 1] as number))), order.join(' < ')).toBe(true);
+    // Each part is on its layer (review F1 of 8304346): the toast, and both modals' backdrop and surface.
+    const layersOf = (file: string) => [...readFileSync(new URL(`../components/${file}`, import.meta.url), 'utf8').matchAll(/z-index:\s*var\(--layer-([a-z-]+)\)/g)].map((m) => m[1]);
+    expect(layersOf('Toast.vue')).toEqual(['toast']);
+    expect(layersOf('ConfirmDialog.vue')).toEqual(['overlay', 'dialog']);
+    expect(layersOf('PickerDialog.vue')).toEqual(['overlay', 'dialog']);
   });
 
   it('[UI-17] the linger time is defined once, in logic/timing.ts', () => {

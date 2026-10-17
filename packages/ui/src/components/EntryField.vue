@@ -331,8 +331,8 @@ defineExpose({ focus: () => input.value?.focus(), select: () => (input.value?.fo
           @click="editOwn(i)"
         >{{ t.label }}</span>
       </span>
-      <span v-if="editing" :id="ownId" class="qe-live">{{ ownLeft.length ? `Fields: ${ownLeft.map((t) => t.label).join(', ')}. Right arrow at the end reaches them.` : '' }}</span>
-      <span v-if="editing" class="qe-live" aria-live="polite">{{ ownAnnouncement }}</span>
+      <span v-if="editing" :id="ownId" class="visually-hidden">{{ ownLeft.length ? `Fields: ${ownLeft.map((t) => t.label).join(', ')}. Right arrow at the end reaches them.` : '' }}</span>
+      <span v-if="editing" class="visually-hidden" aria-live="polite">{{ ownAnnouncement }}</span>
 </div>
     <QuickEntrySummary v-if="summary" :id="summaryId" :summary="summary" :editing="editing" />
     <Teleport to="body">
@@ -453,14 +453,6 @@ defineExpose({ focus: () => input.value?.focus(), select: () => (input.value?.fo
 .qe-own-tint.gone {
   text-decoration: line-through;
   opacity: 0.6;
-}
-
-.qe-live {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
 }
 
 </style>

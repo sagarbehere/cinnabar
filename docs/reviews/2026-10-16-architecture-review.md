@@ -215,7 +215,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★. With the seven f
 - **Tests:** a `design.test.ts` case (or signature `shared-look`) that fails on a component `<style>` block matching a shared class's fingerprint outside `app.css`.
 
 #### R-65 "Visually hidden" is done three ways
-- **Status:** open
+- **Status:** done (2026-10-17, ADR 132 decision 3 as amended, D6): one `.visually-hidden` class in `app.css` for Chip's count, the entry row's live regions and the dialogs' titles (not Reka's `VisuallyHidden`, which sets `aria-hidden`); the signature `visually-hidden-by-hand`.
 - **Severity:** minor.
 - **Evidence:** `Chip.vue:35-45` (`.sr-only`, seven declarations); `EntryField.vue:458-464` (`.qe-live`, four, without `margin: -1px` or `white-space: nowrap`; a different reading in some screen readers is a **suspicion**); Reka's `<VisuallyHidden>` in `ConfirmDialog.vue:63` and `PickerDialog.vue:53`. Known in `docs/progress.md:216`.
 - **Canonical:** one of the two (Q54); the recommendation is Reka's `VisuallyHidden`, already a dependency.

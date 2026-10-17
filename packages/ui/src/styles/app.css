@@ -32,6 +32,20 @@
   }
 }
 
+/* Text for screen readers only (ADR 132, R-65): out of sight, still read, and still announced in a live
+   region. The one way; Reka's VisuallyHidden also sets aria-hidden, which would silence it. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border-width: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* A popover's surface (ADR 111): the right-click menu (ContextMenu) and the entry row's completion list
    (EntryField) float over the page alike; each sets its own width, place and text size. */
 .popover {

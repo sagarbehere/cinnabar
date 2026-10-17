@@ -256,6 +256,17 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('packages/filter/src/text-order.ts', text, sig).hits).toEqual([]);
   });
 
+  it('text for screen readers only is the one class: a hand-written rule or Reka’s VisuallyHidden is caught (R-65)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'visually-hidden-by-hand');
+    const text = [
+      '.sr-only { position: absolute; clip-path: inset(50%); }',
+      '.hidden { clip: rect(0 0 0 0); }',
+      "import { DialogTitle, VisuallyHidden } from 'reka-ui';",
+      '<span class="visually-hidden">{{ label }}</span> <img style="clip-path: inset(10%)">',
+    ].join('\n');
+    expect(scanFile('packages/ui/src/components/X.vue', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3]);
+  });
+
   it('the app and ui never name a core write: called, with type arguments, optionally, imported or passed (ADR 075)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'core-write-in-ui');
     const text = [

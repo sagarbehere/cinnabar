@@ -8,7 +8,7 @@ const emit = defineEmits<{ tag: [tag: string] }>();
 
 <template>
   <!-- [UI-10] Open subtasks at all levels: a plain number; the full meaning is in the tooltip and for screen readers. -->
-  <span v-if="chip.kind === 'open'" class="count" :title="chip.label"><span aria-hidden="true">{{ chip.text }}</span><span class="sr-only">{{ chip.label }}</span></span>
+  <span v-if="chip.kind === 'open'" class="count" :title="chip.label"><span aria-hidden="true">{{ chip.text }}</span><span class="visually-hidden">{{ chip.label }}</span></span>
   <!-- [UI-66] A link to the tag's tasks. The click stops here: it doesn't select the row or open the task. -->
   <button
     v-else-if="chip.kind === 'tag'" type="button" tabindex="-1" class="tag" :title="`Show tasks tagged ${chip.text}`"
@@ -29,18 +29,6 @@ const emit = defineEmits<{ tag: [tag: string] }>();
   font-variant-numeric: tabular-nums;
   text-align: right;
   color: var(--mute);
-  white-space: nowrap;
-}
-
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px; /* these three came from Tailwind's own `sr-only` until R-32 removed it */
-  padding: 0;
-  border-width: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
   white-space: nowrap;
 }
 
