@@ -133,7 +133,7 @@
 | [129](129-the-agents-tool-contract.md) | The agent's tools: list changes as deltas, unknown fields refused, ids everywhere, a SQL expression | accepted |
 | [130](130-the-relay-belongs-to-the-build.md) | The relay belongs to the build: onboarding doesn't ask for one, and the CSP names its host | accepted |
 | [131](131-a-drop-that-completes-asks.md) | A drop or "Move to…" that completes tasks asks about their open subtasks, as completing does | accepted |
-| [132](132-shared-looks-layers-and-the-command-control.md) | Shared looks are one class, the stacking order is named layers, one way to hide text, and every command control a `CommandButton` (R-64, R-65, R-81, R-83) | accepted (Q53–Q56 by owner; the rest by owner's delegation, D5; decision 3's reversal of Q54 pending the owner, D6) |
+| [132](132-shared-looks-layers-and-the-command-control.md) | Shared looks are one class, the stacking order is named layers, one way to hide text, and every command control a `CommandButton` (R-64, R-65, R-81, R-83) | accepted (Q53–Q56 by owner; the rest by owner's delegation, D5; decision 3's reversal of Q54 confirmed by owner, D6) |
 | [133](133-docs-check-holds-links-and-paths.md) | docs:check holds ADR back-links and the paths the docs name (Q64, R-89) | accepted (Q64 by owner; details by owner's delegation, D12) |
 
 ## Rules
