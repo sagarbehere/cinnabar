@@ -1,9 +1,11 @@
+import { taskPropId } from './ids';
+import { createProperty } from './operations/properties';
 import { describe, expect, it } from 'vitest';
 import { movingBlock } from './ordering';
 import { descendantIds, queryTasks } from './query';
 import { deleteTaskTx, inTx, listTrash, moveTaskTx, trashedBranch } from './tasks';
 import { trashed } from './lifecycle';
-import { createTestCore, readTask, type TestCore, writtenElsewhere } from './testing';
+import { createTestCore, readTask, type TestCore, writtenElsewhere, runOp } from './testing';
 import { MAX_DEPTH } from './tree';
 
 // Walks of the stored tree (R-09): each ends on a parent cycle that sync made, before maintenance() repairs it.
@@ -111,6 +113,19 @@ describe('walking the task tree', () => {
       deep = await t.task({ title: 'Level 1', parentId: deep, someday: true });
       for (let i = 2; i <= MAX_DEPTH + 1; i++) deep = await t.task({ title: `Level ${i}`, parentId: deep });
       expect(await moveToTop(t, deep)).toEqual({ before: false, after: false });
+    });
+
+    it('[DATA-15] a value above it that isn’t JSON reads as not set, so the one tasks_v shows from further up becomes its own (ADR 124 decision 5)', async () => {
+      const t = createTestCore();
+      const urgent = await runOp(t, createProperty, { key: 'urgent', name: 'Urgent', type: 'boolean' });
+      await writtenElsewhere(t, 'property_def', urgent, { inherited: 1 });
+      const a = await t.task({ title: 'A', props: { urgent: true } });
+      const b = await t.task({ title: 'B', parentId: a });
+      const c = await t.task({ title: 'C', parentId: b });
+      await writtenElsewhere(t, 'task_prop', taskPropId(t.ctx, b, urgent), { task_id: b, property_id: urgent, value: 'yes', isDeleted: 0 }); // not JSON
+      expect((await readTask(t, c))?.urgent).toBe(true);
+      await inTx(t.ctx, (tx) => moveTaskTx(tx, t.ctx, c, null));
+      expect((await readTask(t, c))?.urgent).toBe(true);
     });
 
     it('in a sound branch: its nearest ancestor’s value becomes its own', async () => {

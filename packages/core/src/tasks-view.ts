@@ -23,9 +23,14 @@ const col = (i: number) => `e${i}`;
 const src = (i: number) => `s${i}`;
 const extra = (vals: string[]) => (vals.length ? `, ${vals.join(', ')}` : '');
 
+/**
+ * [DATA-15] A property's own stored value on row `a`, as every SQL read of one takes it: live, and only when it is
+ * JSON (ADR 124 decision 5), so one that isn't reads as not set. `tasks_v`'s join of each property applies the same test.
+ */
+export const storedPropValue = (propertyId: string, a: string) =>
+  `(SELECT v.value FROM task_prop v WHERE v.task_id = ${a}.id AND v.property_id = ${literal(propertyId)} AND ${notDeleted('v')} AND json_valid(v.value))`;
 /** A `task_prop` value of `p` on row `a`. */
-const propValue = (p: PropertyColumn, a: string) =>
-  `(SELECT v.value FROM task_prop v WHERE v.task_id = ${a}.id AND v.property_id = ${literal(p.id)} AND ${notDeleted('v')} AND json_valid(v.value))`; // ADR 124 decision 5
+const propValue = (p: PropertyColumn, a: string) => storedPropValue(p.id, a);
 
 /**
  * [DATA-40] A multi-select's own value on row `a`: its live `task_option` rows as a JSON list in the

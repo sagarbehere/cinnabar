@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-17: ADR 124 decision 5, a stored value read by a second SQL fragment
+
+- **Issue:** decision 5 guarded `tasks_v`'s reads of a property value with `json_valid`; review F1 of `676d002` found `rebasedFlags` (a task moved to the top level copies the values it inherited) reading the same value with its own `SELECT … FROM task_prop`, unguarded. My search had looked for the parse (`JSON.parse`, `json_extract`), not for the read.
+  - **Class:** a guard added at the readers found by how they decode, when the concept is the read itself (the 2026-10-16 review's class (1): the search bounded by one form). And three times this session, a replaced declaration left its doc comment above the new code (caught by `stacked-doc-comment` each time).
+  - **Guidance change:** one fragment, `storedPropValue`, for every SQL read of a task's own value (the owner map says so); a signature was considered and not added, since three legitimate code readers select the column for other jobs (usage, the old-type repair, clearing it). Search by the table and column read, not by the parse. When replacing a declaration in a scripted edit, take its doc comment into the old text.
+- **Commit:** this unit's commit.
+
 ## 2026-10-17: R-72, saving stopped repairing a view (ADR 126's snapshot)
 
 - **Issue:** building R-72 (a sort this version can't read reads as manual and needs repair, "saving it repairs it" as [VIEW-18] says of a grouping), a store test showed that saving no longer repaired an unreadable grouping either: since R-110 the editor's Save sends what differs from its opened snapshot, and the snapshot was `draftOf(view)`, built through the tolerant readers, so the bad value read as the default on both sides and was never sent. On the same path, a key rename rebuilt a fields sort and dropped `subtasks: false`.

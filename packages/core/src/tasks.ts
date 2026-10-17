@@ -1,4 +1,5 @@
 // Task mutations. Each writes into a Tx so a command can combine several into one undo step.
+import { storedPropValue } from './tasks-view';
 import { DATE_FIELDS, isFlagField, isIsoDate, literalProblem, normalizeTag, STATUS_VALUES, tagProblem, type FlagField, type Status } from '@cinnabar/filter';
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
@@ -247,9 +248,8 @@ async function rebasedFlags(ctx: CoreContext, id: string, parentId: string | nul
   const { builtin, props } = await inheritedFlags(ctx);
   const task: Row = {};
   const propValues: [string, SqlValue][] = [];
-  const propOwn = (propertyId: string) => `(SELECT v.value FROM task_prop v WHERE v.task_id = t.id AND v.property_id = '${propertyId.replace(/'/g, "''")}' AND ${notDeleted('v')})`;
   for (const f of builtin) task[f] = parentId === null ? await inheritedValue(ctx, id, `t.${f}`) : null;
-  for (const p of props) propValues.push([p, parentId === null ? await inheritedValue(ctx, id, propOwn(p)) : null]);
+  for (const p of props) propValues.push([p, parentId === null ? await inheritedValue(ctx, id, storedPropValue(p, 't')) : null]);
   return { task, props: propValues };
 }
 
