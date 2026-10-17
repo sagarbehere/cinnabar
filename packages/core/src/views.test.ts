@@ -8,7 +8,7 @@ import { loadSchema, queryTasks } from './query';
 import { inTx, updateTaskTx } from './tasks';
 import { addMockProperties, createTestCore, optionId, readTask, type TestCore, writtenElsewhere, runOp } from './testing';
 import { revert } from './undo-rows';
-import { applyViewToTasksTx, BUILTIN_VIEWS, createTaskInViewTx, dropRuleProblems, seedNewAccount, getView, isDropTarget, layoutProblem, loadViews, viewNeedsRepair, viewProblems, viewRepairPatch, type View, type ViewInput, NEW_VIEW, viewInputOf } from './views';
+import { applyViewToTasksTx, BUILTIN_VIEWS, createTaskInViewTx, dropRuleProblems, seedNewAccount, getView, isDropTarget, layoutProblem, loadViews, viewNeedsRepair, viewProblems, viewRepairPatch, type View, type ViewApplyResult, type ViewInput, NEW_VIEW, viewInputOf } from './views';
 import { builtinViewId } from './ids';
 import { createSidebarGroup, createView, deleteView, pinTaskAsView, resetView, restoreBuiltinViews, updateView } from './operations/views';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
@@ -22,9 +22,9 @@ beforeEach(async () => {
 const builtin = (key: string) => getView(t.ctx, builtinViewId(t.ctx, key));
 const drop = async (view: View, ids: string[]) => {
   const schema = await t.schema();
-  let results: Awaited<ReturnType<typeof applyViewToTasksTx>> = [];
+  let results: ViewApplyResult[] = [];
   const set = await inTx(t.ctx, async (tx) => {
-    results = await applyViewToTasksTx(tx, t.ctx, schema, view, ids);
+    results = await applyViewToTasksTx(tx, t.ctx, schema, { view, ids }) as ViewApplyResult[]; // no rule here completes
   });
   return { results, set };
 };
@@ -266,7 +266,7 @@ describe('drop and add rules', () => {
     const loose = await t.task({ title: 'loose' });
     const schema = await loadSchema(t.ctx);
     const view = { ...customView('open'), filter: { all: [{ under: project }, { not: { field: 'status', op: 'eq' as const, value: 'done' } }] } };
-    await inTx(t.ctx, async (tx) => void (await applyViewToTasksTx(tx, t.ctx, schema, view, [loose])));
+    await inTx(t.ctx, async (tx) => void (await applyViewToTasksTx(tx, t.ctx, schema, { view, ids: [loose] })));
     expect((await task(loose)).parent_id).toBe(project);
     await inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, loose, { status: 'done' }));
   });

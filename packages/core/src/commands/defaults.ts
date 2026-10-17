@@ -8,7 +8,7 @@ import { exportData } from '../export';
 import {
   changeOption, changeTags, completeTasks, createTask, deleteTasks, dropTasks, editTaskInRow, indentTasks, moveAmongSiblings, moveTasks, moveToView, outdentTasks,
   reopenTasks, updateTask,
-  type Completed, type CreateTask, type CreatedTask, type TaskUpdate,
+  type Completed, type CreateTask, type CreatedTask, type SubtaskChoice, type TaskUpdate,
 } from '../operations/tasks';
 import type { DropPlacement } from '../tasks';
 import { getTask, queryTasks } from '../query';
@@ -210,7 +210,7 @@ export function createDefaultRegistry(): CommandRegistry {
     },
   });
 
-  add<{ task: string | null } | { view: string } | undefined>({
+  add<{ task: string | null } | { view: string; subtasks?: SubtaskChoice } | undefined>({
     id: 'task.moveTo',
     lingers: (args) => !(typeof args === 'object' && args !== null && 'view' in args), // a move to a view leaves it, and the drop's toast says so
     title: 'Move to…',
@@ -220,10 +220,11 @@ export function createDefaultRegistry(): CommandRegistry {
     run: async (ctx, target) => {
       if (!target) return ui(ctx).openPicker('move');
       if ('task' in target) return undoable(ctx, 'Move', (tx) => moveTasks(tx, ctx.core, { ids: ctx.selection, parent: target.task }));
-      const schema = await ctx.schema();
-      const view = await getView(ctx.core, target.view);
-      let moved: Awaited<ReturnType<typeof moveToView>> = { viewName: view.name, results: [] };
-      await undoable(ctx, `Move to ${view.name}`, async (tx) => void (moved = await moveToView(tx, ctx.core, schema, { ids: ctx.selection, viewId: view.id })));
+      const [schema, view] = await Promise.all([ctx.schema(), getView(ctx.core, target.view)]);
+      let moved = { viewName: view.name, results: [] } as Awaited<ReturnType<typeof moveToView>>; // set inside the transaction
+      await undoable(ctx, `Move to ${view.name}`, async (tx) => void (moved = await moveToView(tx, ctx.core, schema, { ids: ctx.selection, viewId: view.id, subtasks: target.subtasks })));
+      // [TREE-11] A view whose rule completes them asks about their open subtasks, as completing does; the answer drops them again (ADR 131).
+      if ('needsChoice' in moved) return ui(ctx).askCompleteSubtasks({ ...completeSubtasksQuestion(moved.needsChoice), again: { command: 'task.moveTo', args: { view: view.id } } });
       ctx.notify({ type: 'drop', ...moved }); // [DROP-09]
     },
   });

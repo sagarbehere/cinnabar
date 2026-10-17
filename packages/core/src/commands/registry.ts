@@ -66,10 +66,11 @@ export interface UiActions {
   /** [UI-63] Open the Trash. */
   openTrash(): void | Promise<void>;
   /**
-   * [TREE-11] Ask whether completing the selection completes its open subtasks too; the answer runs
-   * task.toggleComplete again with `subtasks`. Core words the question (`completeSubtasksQuestion`).
+   * [TREE-11] Ask whether completing the selection completes its open subtasks too; the answer runs the
+   * command that asked again with `subtasks`: `again`, or task.toggleComplete (a drop that completes, ADR 131).
+   * Core words the question (`completeSubtasksQuestion`).
    */
-  askCompleteSubtasks(question: { message: string; only: string }): void | Promise<void>;
+  askCompleteSubtasks(question: { message: string; only: string; again?: { command: string; args: Record<string, unknown> } }): void | Promise<void>;
   /** [PROP-24] Ask before renaming a property onto a key views still use (`text` says which); the answer runs property.rename again with `confirmed`. */
   confirmKeyTakeover(question: { id: string; newKey: string; text: string }): void | Promise<void>;
   /** [UI-60] Open the Help screen, optionally on one page. */

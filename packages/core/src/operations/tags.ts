@@ -23,9 +23,8 @@ export async function renameTag(tx: Tx, ctx: CoreContext, input: { from: string;
   const into = (await tagUsage(ctx)).find((u) => u.tag === next);
   if (into && input.merge !== true) return { needsConfirmation: { into: next, tasks: into.tasks } };
   for (const id of await tasksWithTag(ctx, input.from)) {
-    await addTagTx(tx, ctx, id, next); // [DATA-38] checked there
+    await addTagTx(tx, ctx, id, next); // [DATA-38] checked there; it signs the task
     await removeTagRowTx(tx, ctx, id, input.from);
-    await tx.touch('task', id);
   }
   return { renamed: true };
 }

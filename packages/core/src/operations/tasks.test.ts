@@ -151,12 +151,30 @@ describe('moveTasks, moveToView and deleteTasks (ADR 077 unit c)', () => {
     await expect(inTx(t.ctx, (tx) => moveTasks(tx, t.ctx, { ids: [parent], parent: child }))).rejects.toThrow('own subtree');
   });
 
+  it('[TREE-11] [DROP-01] moving a task with open subtasks to the Logbook asks first: no choice writes nothing; "all" completes the branch, "only-this" the task (ADR 131)', async () => {
+    const parent = await titled('Plan trip');
+    const kids = [await titled('Book flights', parent), await titled('Pack', parent)];
+    const logbook = builtinViewId(t.ctx, 'logbook');
+    const status = async (id: string) => (await readTask(t, id)).status;
+    expect(await runOp(t, moveToView, { ids: [parent], viewId: logbook })).toEqual({ needsChoice: { tasks: [{ id: parent, title: 'Plan trip' }], openSubtasks: expect.arrayContaining(kids) } });
+    expect([await status(parent), ...(await Promise.all(kids.map(status)))]).toEqual(['open', 'open', 'open']);
+    await runOp(t, moveToView, { ids: [parent], viewId: logbook, subtasks: 'only-this' });
+    expect([await status(parent), ...(await Promise.all(kids.map(status)))]).toEqual(['done', 'open', 'open']);
+    const other = await titled('Move house');
+    const below = await titled('Hire a van', other);
+    await runOp(t, moveToView, { ids: [other], viewId: logbook, subtasks: 'all' });
+    expect([await status(other), await status(below)]).toEqual(['done', 'done']);
+    const alone = await titled('Water plants'); // no open subtasks: no choice needed
+    expect(await runOp(t, moveToView, { ids: [alone], viewId: logbook })).toMatchObject({ viewName: 'Logbook' });
+    expect(await status(alone)).toBe('done');
+  });
+
   it('[CMD-11] [DROP-07] moving to a view applies its rules; a view that can’t take tasks is refused before anything is written', async () => {
     const task = await titled('Water plants');
     const s = await t.schema();
     let moved: Awaited<ReturnType<typeof moveToView>> | undefined;
     await inTx(t.ctx, async (tx) => void (moved = await moveToView(tx, t.ctx, s, { ids: [task], viewId: builtinViewId(t.ctx, 'today') })));
-    expect(moved?.viewName).toBe('Today');
+    expect(moved && 'viewName' in moved ? moved.viewName : undefined).toBe('Today');
     expect(await readTask(t, task)).toMatchObject({ do_date: FIXTURE_TODAY });
     const view = await byTitle();
     await expect(runOp(t, moveToView, { ids: [task], viewId: view })).rejects.toThrow('Tasks can’t be moved to “Mentions the bank”.');

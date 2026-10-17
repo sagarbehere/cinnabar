@@ -66,4 +66,16 @@ test.describe('drag and drop', () => {
     await expect(row(page, 'Call electrician about the inverter')).toBeHidden(); // no longer in Today
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Today');
   });
+
+  test('[TREE-11] [DROP-01] dropping a task with open subtasks on the Logbook asks first; Complete all completes the branch (ADR 131)', async ({ app: page }) => {
+    await pickUp(page, 'iOS persistence test');
+    const logbook = page.getByRole('complementary', { name: 'Views' }).getByRole('button', { name: /^Logbook/ });
+    const box = (await logbook.boundingBox())!;
+    await page.mouse.move(box.x + 40, box.y + box.height / 2, { steps: 8 });
+    await page.mouse.up();
+    const question = page.getByRole('alertdialog');
+    await expect(question).toContainText('iOS persistence test');
+    await question.getByRole('button', { name: /Complete all/ }).click();
+    for (const title of ['iOS persistence test', 'Force-quit and reopen', 'Simulate storage pressure']) await expect(row(page, title)).toBeHidden();
+  });
 });

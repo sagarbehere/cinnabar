@@ -41,11 +41,19 @@ describe('a drop writes what the rules predict (R-56)', () => {
       const id = await t.task({ title: 'Task', tags: init.tags, ...(init.do_date ? { do_date: init.do_date } : {}), props: init.context.length ? { context: init.context } : {} });
       const before = await readTask(t, id);
       const predicted = applyChanges(before, changes, (await t.schema()).invert);
-      await inTx(t.ctx, (tx) => applyChangesTx(tx, t.ctx, s, id, changes));
+      await inTx(t.ctx, (tx) => applyChangesTx(tx, t.ctx, s, { taskId: id, changes: changes }));
       const after = await readTask(t, id);
       // A cleared multi-select reads as none; the prediction's empty list says the same.
       const norm = (r: Record<string, unknown>) => ({ ...comparable(r), context: (r.context as string[] | null)?.length ? comparable(r).context : null, tags: comparable(r).tags ?? [] });
       expect(norm(after)).toEqual(norm(predicted));
     }), { numRuns: 60 });
+  });
+
+  it('[DATA-08] a rule’s tag is compared as stored: `Home` removes `home` (review F3 of 8100651)', async () => {
+    const t = createTestCore();
+    const id = await t.task({ title: 'Task', tags: ['home', 'work'] });
+    const s = await t.schema();
+    await inTx(t.ctx, (tx) => applyChangesTx(tx, t.ctx, s, { taskId: id, changes: [{ field: 'tags', action: 'remove', value: 'Home' }] }));
+    expect((await readTask(t, id)).tags).toEqual(['work']);
   });
 });

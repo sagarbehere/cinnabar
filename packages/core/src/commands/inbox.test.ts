@@ -105,7 +105,7 @@ describe('inherited fields', () => {
     const child = await t.task({ title: 'Child', parentId: parent, someday: false });
     expect(await get(child)).toMatchObject({ someday: false, someday__own: false });
     const schema = await t.schema();
-    await inTx(t.ctx, (tx) => applyChangesTx(tx, t.ctx, schema, child, [{ field: 'someday', action: 'clear' }]));
+    await inTx(t.ctx, (tx) => applyChangesTx(tx, t.ctx, schema, { taskId: child, changes: [{ field: 'someday', action: 'clear' }] }));
     expect(await get(child)).toMatchObject({ someday: true, someday__own: null, someday__from: parent });
   });
 });

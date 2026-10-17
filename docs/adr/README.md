@@ -45,7 +45,7 @@
 | [041](041-help-creating-tasks.md) | A "Creating tasks" Help page: quick entry, the values each type accepts, editing in the row | accepted |
 | [042](042-test-tiers-and-impact-analysis.md) | Tests in two tiers: affected tests before a commit, everything after; tests chosen by recorded coverage | accepted; amended by 045, 048, 051, 054, 058, 062, 065, 067, 070, 121, 122 |
 | [043](043-export-encryption-and-format.md) | Exports: optional encryption with age, a documented format, and a save dialog | proposed; implementation deferred |
-| [044](044-completing-asks-about-subtasks-and-finished-branch-views.md) | Completing a parent asks about its subtasks; a view of a finished branch says so | accepted; amended by 077 |
+| [044](044-completing-asks-about-subtasks-and-finished-branch-views.md) | Completing a parent asks about its subtasks; a view of a finished branch says so | accepted; amended by 077, amended by 131 |
 | [045](045-no-total-time-budget-for-the-full-run.md) | No total time budget for the full run; tests that get slower are reported instead | accepted; amended by 066, 122 |
 | [046](046-architecture-rules-guard-rails-and-review.md) | Architecture rules, mechanical guard rails with a ratchet, and a review of every commit | accepted; decision 4 amended by 047, decision 5 by 065, 122, 123 |
 | [047](047-review-each-unit-of-work-before-push.md) | Review each unit of work before it is pushed, not each commit | accepted; amended by 070, 121, 123 |
@@ -132,6 +132,7 @@
 | [128](128-the-home-time-zone.md) | The home time zone: one synced setting, the agent's "today", and every context given its clock | accepted |
 | [129](129-the-agents-tool-contract.md) | The agent's tools: list changes as deltas, unknown fields refused, ids everywhere, a SQL expression | accepted |
 | [130](130-the-relay-belongs-to-the-build.md) | The relay belongs to the build: onboarding doesn't ask for one, and the CSP names its host | accepted |
+| [131](131-a-drop-that-completes-asks.md) | A drop or "Move to…" that completes tasks asks about their open subtasks, as completing does | accepted |
 
 ## Rules
 

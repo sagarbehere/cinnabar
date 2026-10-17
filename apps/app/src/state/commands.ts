@@ -198,7 +198,8 @@ export function createCommands(d: CommandDeps) {
     const asked = state.ask;
     state.ask = null;
     // ADR 055: on the tasks the question was about, whatever is selected by now
-    return subtasks && asked ? run('task.toggleComplete', { subtasks }, asked.target) : Promise.resolve();
+    if (!subtasks || !asked) return Promise.resolve();
+    return run(asked.again?.command ?? 'task.toggleComplete', { ...asked.again?.args, subtasks }, asked.target); // ADR 131: a drop asks too
   }
 
   return { now, on, context, run, runKey, runNow, runThen, idle, saveRowEdit, answerAsk };

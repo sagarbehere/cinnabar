@@ -47,7 +47,7 @@
     "packages/core/src/display.ts": 2,
     "packages/core/src/query.ts": 1,
     "packages/core/src/tasks.ts": 6,
-    "packages/core/src/views.ts": 4,
+    "packages/core/src/views.ts": 3,
     "packages/ui/src/logic/quick-entry.ts": 2
   },
   "owner/clock-new-date": {

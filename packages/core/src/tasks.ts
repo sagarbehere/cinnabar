@@ -259,6 +259,15 @@ export async function setFlagTx(tx: Tx, ctx: CoreContext, id: string, field: Fla
   await tx.update('task', id, { [field]: value === null ? null : value ? 1 : 0 });
 }
 
+/** [TREE-11] What happens to the open subtasks of the tasks being completed. */
+export type SubtaskChoice = 'all' | 'only-this';
+
+/** The open tasks being completed and the open subtasks below them, which the caller must choose about. */
+export interface CompletionChoice {
+  tasks: { id: string; title: string }[];
+  openSubtasks: string[];
+}
+
 /** Open tasks below this one; the number in "Complete all N subtasks?" ([TREE-11]). */
 export async function openDescendantIds(ctx: CoreContext, id: string): Promise<string[]> {
   const ids = await descendantIds(ctx, id);

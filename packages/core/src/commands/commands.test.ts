@@ -52,7 +52,7 @@ const ui: UiActions = {
   openTrash: () => void uiCalls.push('trash'),
   openHelp: (p) => void uiCalls.push(`help ${p ?? ''}`),
   showTag: (tag) => void uiCalls.push(`tag ${tag}`),
-  askCompleteSubtasks: (q) => void uiCalls.push(`ask ${q.message} / ${q.only}`),
+  askCompleteSubtasks: (q) => void uiCalls.push(`ask ${q.message} / ${q.only}${q.again ? ` / again ${q.again.command} ${JSON.stringify(q.again.args)}` : ''}`),
   confirmKeyTakeover: (q) => void uiCalls.push(`takeover ${q.newKey}: ${q.text}`),
 };
 
@@ -399,6 +399,17 @@ describe('trash commands', () => {
 });
 
 describe('task commands', () => {
+  it('[TREE-11] [DROP-01] Move to… the Logbook with open subtasks asks, as completing does, and the answer drops them again (ADR 131)', async () => {
+    const trip = await t.task({ title: 'Plan trip' });
+    await t.task({ title: 'Pack', parentId: trip });
+    const logbook = builtinViewId(t.ctx, 'logbook');
+    await run('task.moveTo', { view: logbook }, { selection: [trip] });
+    expect(uiCalls.at(-1)).toMatch(new RegExp(`^ask .*Plan trip.* / .* / again task\\.moveTo \\{"view":"${logbook}"\\}$`));
+    expect((await readTask(t, trip)).status).toBe('open'); // nothing written
+    await run('task.moveTo', { view: logbook, subtasks: 'all' }, { selection: [trip] }); // the answer
+    expect((await liveTasks(t)).map((r) => r.status)).toEqual(['done', 'done']);
+  });
+
   it('[CMD-09] moving among siblings is only available in manually sorted views', async () => {
     const a = await t.task({ title: 'a' });
     const b = await t.task({ title: 'b' });

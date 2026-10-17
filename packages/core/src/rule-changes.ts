@@ -1,7 +1,7 @@
 // What a view's rules make of a task ([DROP-01], R-56): the one interpreter of a `Change` list in core, for
 // both writers (a task created in a view, and a drop or "Move to…"), so the two can't differ. Filter's
 // `applyChanges` stays the prediction the plans are judged by; this decides what is stored (§2).
-import { isDateField, isFlagField, type Change } from '@cinnabar/filter';
+import { isDateField, isFlagField, normalizeTag, type Change } from '@cinnabar/filter';
 import type { OwnValues } from './own-values';
 import type { PropertyDef, Schema } from './query';
 import { knownOptions } from './values';
@@ -35,7 +35,7 @@ function applyChange(next: AfterRules, c: Change, property: PropertyDef | undefi
     // [INV-25] a flag set on or off; a date as text; cleared, either inherits again.
     if (c.action === 'set') o[field] = isFlagField(field) ? c.value === true : String(c.value);
     else if (c.action === 'clear') delete o[field];
-  } else if (c.field === 'tags') next.own.tags = listAfter(next.own.tags, c);
+  } else if (c.field === 'tags') next.own.tags = listAfter(next.own.tags, c.action === 'add' || c.action === 'remove' ? { ...c, value: normalizeTag(c.value) } : c); // [DATA-08] as stored
   else if (property) next.own.props[c.field] = propertyAfter(next.own.props[c.field], c, property, inherited[c.field]);
   else next.fields[c.field] = c.action === 'set' ? String(c.value) : null;
 }

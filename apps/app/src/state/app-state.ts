@@ -107,8 +107,8 @@ export function createAppState(o: AppStateStart) {
       /** [UI-22] [CMD-48] This device's name, why a typed one wasn't kept, and a request to focus its field (rises with each; 0 for none). */
       device: o.device, deviceError: null as string | null, deviceFocus: 0,
     },
-    /** [TREE-11] The question "Complete … and its N open subtasks?", while it's open. */
-    ask: null as null | { message: string; only: string; target: Target },
+    /** [TREE-11] The question "Complete … and its N open subtasks?", while it's open; `again`: the command that asked, when not task.toggleComplete (a drop, ADR 131). */
+    ask: null as null | { message: string; only: string; again?: { command: string; args: Record<string, unknown> }; target: Target },
     drag: null as null | DragState,
   });
 }

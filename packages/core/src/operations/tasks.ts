@@ -9,8 +9,9 @@ import { previewRowEdit, type RowEdit } from '../row-edit';
 import { knownOptions } from '../values';
 import {
   completeTaskTx, createTaskTx, deleteTaskTx, liveTask, moveTaskTx, normalizeTagOrThrow, openDescendantIds, planListDrop, reopenTaskTx, setFlagTx,
-  setPropertyTx, setTagsTx, tagsOf, TASK_FIELDS, updateTaskTx, type DropPlacement, type NewTask, type TaskPatch,
+  setPropertyTx, setTagsTx, tagsOf, TASK_FIELDS, updateTaskTx, type CompletionChoice, type DropPlacement, type NewTask, type SubtaskChoice, type TaskPatch,
 } from '../tasks';
+export type { CompletionChoice, SubtaskChoice } from '../tasks';
 import { movingBlock, siblingsOf, type Position } from '../ordering';
 import type { Tx } from '../tx';
 import { applyViewToTasksTx, createTaskInViewTx, getView, isDropTarget, type ViewApplyResult } from '../views';
@@ -55,15 +56,6 @@ export async function createTask(tx: Tx, ctx: CoreContext, schema: Schema, input
   const topLevel = (task.parentId ?? null) === null;
   const id = await createTaskTx(tx, ctx, schema, topLevel ? { ...task, inbox: task.inbox ?? true } : task);
   return { id, changes: [], inboxInstead: view !== undefined && topLevel };
-}
-
-/** [TREE-11] What happens to the open subtasks of the tasks being completed. */
-export type SubtaskChoice = 'all' | 'only-this';
-
-/** The open tasks being completed and the open subtasks below them, which the caller must choose about. */
-export interface CompletionChoice {
-  tasks: { id: string; title: string }[];
-  openSubtasks: string[];
 }
 
 export type Completed =
@@ -130,10 +122,13 @@ export async function moveAmongSiblings(tx: Tx, ctx: CoreContext, input: { id: s
  * Applies a view's rules to the tasks, as a drop on it does ([CMD-11], [DROP-01]). A view that can't
  * take tasks is refused before anything is written ([DROP-07], [PROP-18]).
  */
-export async function moveToView(tx: Tx, ctx: CoreContext, schema: Schema, input: { ids: readonly string[]; viewId: string }): Promise<{ viewName: string; results: ViewApplyResult[] }> {
+export async function moveToView(
+  tx: Tx, ctx: CoreContext, schema: Schema, input: { ids: readonly string[]; viewId: string; subtasks?: SubtaskChoice | undefined },
+): Promise<{ viewName: string; results: ViewApplyResult[] } | { needsChoice: CompletionChoice }> {
   const view = await getView(ctx, input.viewId);
   if (!isDropTarget(ctx, schema, view)) throw new CoreError(`Tasks can’t be moved to “${view.name}”.`);
-  return { viewName: view.name, results: await applyViewToTasksTx(tx, ctx, schema, view, input.ids) };
+  const applied = await applyViewToTasksTx(tx, ctx, schema, { view, ids: input.ids, subtasks: input.subtasks }); // [TREE-11] a rule that completes asks (ADR 131)
+  return 'needsChoice' in applied ? applied : { viewName: view.name, results: applied };
 }
 
 /**

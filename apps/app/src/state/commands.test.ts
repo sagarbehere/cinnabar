@@ -158,6 +158,20 @@ describe('the command runner (ADR 112)', () => {
     await store.answerAsk('all');
     expect([store.state.ask, (await readTask(core, ids[0]!)).status, (await readTask(core, sub)).status, (await readTask(core, ids[1]!)).status]).toEqual([null, 'done', 'done', 'open']);
   });
+  it('[TREE-11] [DROP-01] a drop onto the Logbook asks the same question, and the answer drops the same tasks again (ADR 131)', async () => {
+    const { store, core, ids } = await inboxSelected(['Plan trip', 'Call mum']);
+    const sub = await core.task({ title: 'Book train', parentId: ids[0]! });
+    await store.idle();
+    const logbook = store.state.views.find((v) => v.name === 'Logbook')!.id;
+    await store.run('task.moveTo', { view: logbook }, store.on([ids[0]!])); // as a drag runs it
+    expect(store.state.ask).toMatchObject({ again: { command: 'task.moveTo', args: { view: logbook } } });
+    expect((await readTask(core, ids[0]!)).status).toBe('open');
+    store.select(ids[1]!, 'replace');
+    await store.idle();
+    await store.answerAsk('all');
+    expect([(await readTask(core, ids[0]!)).status, (await readTask(core, sub)).status, (await readTask(core, ids[1]!)).status]).toEqual(['done', 'done', 'open']);
+    expect(store.state.toast?.message).toBe('status → done'); // the drop's toast ([DROP-09]), not completing's: the drop ran again
+  });
 });
 
 describe('the schema a command reads (R-112)', () => {

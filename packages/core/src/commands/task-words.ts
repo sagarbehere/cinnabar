@@ -1,6 +1,6 @@
 // What the task commands say that a spec ID words (R-13): a question one asks, and a title that
 // counts the selection. Here rather than in each screen, so the phone and the agent say the same.
-import type { CompletionChoice } from '../operations/tasks';
+import type { CompletionChoice } from '../tasks';
 import { plural } from '../plural';
 
 /**
