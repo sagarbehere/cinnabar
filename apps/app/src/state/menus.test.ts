@@ -48,7 +48,7 @@ describe('the right-click menus (R-26, ADR 112)', () => {
     await store.run('task.pinAsView', { groupId: null }, store.on(ids)); // as a pick of "No group" runs it
     const own = store.state.views.find((v) => v.name === 'Plan trip');
     expect(own).toBeDefined();
-    store.onViewContext(own!.id);
+    await store.onViewContext(own!.id);
     await store.idle();
     expect(store.view.value?.id).toBe(own!.id);
     expect(shown(store.viewMenu.value)).toEqual([['Edit view…', null, false], ['Unpin from sidebar', null, false], ['Delete view', null, true]]);

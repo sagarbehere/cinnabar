@@ -78,7 +78,7 @@ describe('the selection (ADR 112)', () => {
     await store.run('view.quickFilter');
     expect(store.state.quick).not.toBeNull();
 
-    store.onViewContext(store.state.views.find((v) => v.name === 'Anytime')!.id);
+    await store.onViewContext(store.state.views.find((v) => v.name === 'Anytime')!.id);
     await store.idle();
     expect(store.view.value?.name).toBe('Anytime');
     expect([store.state.selection, store.state.activeId, store.state.anchor, store.state.quick]).toEqual([[], null, null, null]);

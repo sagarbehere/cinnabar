@@ -99,7 +99,7 @@ export async function northView(options: { open?: boolean } = {}): Promise<TestS
   await t.store.idle();
   const north = t.store.state.views.find((v) => v.name === 'North')!.id;
   if (options.open) {
-    t.store.onViewContext(north);
+    await t.store.onViewContext(north);
     await t.store.idle();
   }
   return { ...t, north };
