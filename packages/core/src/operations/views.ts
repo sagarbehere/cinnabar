@@ -7,20 +7,19 @@ import { deleted, notDeleted, taskIs } from '../lifecycle';
 import { seedKeys } from '../ordering';
 import type { Schema } from '../query';
 import type { Tx } from '../tx';
-import { BUILTIN_VIEWS, builtinViewRow, getView, layoutProblem, NEW_VIEW, viewInputOf, type ViewPatch, nextSidebarGroupOrder, nextViewOrder, seedFilter, seedSettings, viewProblems, type ViewInput } from '../views';
+import { BUILTIN_VIEWS, builtinViewRow, fixedFilter, getView, NEW_VIEW, viewInputOf, type ViewPatch, nextSidebarGroupOrder, nextViewOrder, seedSettings, viewProblems, type ViewInput } from '../views';
 import { builtinViewId } from '../ids';
 
 /**
  * What a view's name and layout need, or null ([VIEW-06], [VIEW-07]): every write of a view asks it, and
- * an import of every view in the file ([EXP-09], ADR 088). Its rules and fields are `viewProblems`'s:
- * a view that refers to something gone is kept and shown as needing repair ([PROP-18]), so an import
- * doesn't refuse it.
+ * an import of every view in the file ([EXP-09], ADR 088). Only the list layout exists, and it needs no
+ * options; a later layout brings its options' check with it (R-87). Its rules and fields are
+ * `viewProblems`'s: a view that refers to something gone is kept and shown as needing repair ([PROP-18]),
+ * so an import doesn't refuse it.
  */
-export function viewShapeProblem(v: { name: string; layout?: string | undefined; layout_opts?: Record<string, unknown> | undefined }): string | null {
+export function viewShapeProblem(v: { name: string; layout?: string | undefined }): string | null {
   if (!v.name.trim()) return 'A view needs a name.';
-  const layout = v.layout ?? NEW_VIEW.layout;
-  if (layout !== 'list') return 'Only the list layout is available for now; board and calendar come later.';
-  return layoutProblem(layout, v.layout_opts ?? NEW_VIEW.layout_opts);
+  return (v.layout ?? NEW_VIEW.layout) === 'list' ? null : 'Only the list layout is available for now; board and calendar come later.';
 }
 
 /** What a sidebar group's name needs, or null: for creating one and for an import ([EXP-09]). */
@@ -154,7 +153,7 @@ export async function pinTaskAsView(tx: Tx, ctx: CoreContext, schema: Schema, in
   return createView(tx, ctx, schema, {
     name: task.title,
     icon: 'project',
-    filter: { all: [seedFilter({ key: 'pinned', filter: 'open' }), { under: taskId }] },
+    filter: { all: [fixedFilter('open'), { under: taskId }] },
     group_by: null,
     sidebar_group_id: groupId,
     pinned: true,

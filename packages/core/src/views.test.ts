@@ -8,9 +8,9 @@ import { loadSchema, queryTasks } from './query';
 import { inTx, updateTaskTx } from './tasks';
 import { addMockProperties, createTestCore, optionId, readTask, type TestCore, writtenElsewhere, runOp } from './testing';
 import { revert } from './undo-rows';
-import { applyViewToTasksTx, BUILTIN_VIEWS, createTaskInViewTx, dropRuleProblems, seedNewAccount, getView, isDropTarget, layoutProblem, loadViews, viewNeedsRepair, viewProblems, viewRepairPatch, type View, type ViewApplyResult, type ViewInput, NEW_VIEW, viewInputOf } from './views';
+import { applyViewToTasksTx, BUILTIN_VIEWS, createTaskInViewTx, dropRuleProblems, seedNewAccount, getView, isDropTarget, loadViews, viewNeedsRepair, viewProblems, viewRepairPatch, type View, type ViewApplyResult, type ViewInput, NEW_VIEW, viewInputOf } from './views';
 import { builtinViewId } from './ids';
-import { createSidebarGroup, createView, deleteView, pinTaskAsView, resetView, restoreBuiltinViews, updateView } from './operations/views';
+import { createSidebarGroup, createView, deleteView, pinTaskAsView, resetView, restoreBuiltinViews, updateView, viewShapeProblem } from './operations/views';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
 let t: TestCore;
@@ -113,13 +113,10 @@ describe('built-in views', () => {
     await expect(inTx(t.ctx, (tx) => resetView(tx, t.ctx, { id: 'not-builtin' }))).rejects.toThrow(/Only built-in views/);
   });
 
-  it('[VIEW-06] layout options are validated against the layout', () => {
-    expect(layoutProblem('list', {})).toBeNull();
-    expect(layoutProblem('board', {})).toMatch(/column property/);
-    expect(layoutProblem('board', { column_prop: 'status' })).toBeNull();
-    expect(layoutProblem('calendar', { column_prop: 'x' })).toMatch(/date field/);
-    expect(layoutProblem('calendar', { date_field: 'do_date' })).toBeNull();
-    expect(layoutProblem('gantt', {})).toMatch(/Unknown layout/);
+  it('[VIEW-06] [VIEW-07] a list needs no layout options; another layout is refused, whatever its options', () => {
+    expect(viewShapeProblem({ name: 'A' })).toBeNull();
+    expect(viewShapeProblem({ name: 'A', layout: 'list' })).toBeNull();
+    for (const layout of ['board', 'calendar', 'gantt']) expect(viewShapeProblem({ name: 'A', layout })).toBe('Only the list layout is available for now; board and calendar come later.');
   });
 });
 

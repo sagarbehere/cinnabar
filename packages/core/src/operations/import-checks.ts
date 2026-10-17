@@ -68,8 +68,7 @@ const CHECKS: Partial<Record<TableName, (row: Row, file: FileView) => string[]>>
   },
   view: (row) => {
     const unreadable = VIEW_JSON.map((c) => readJson(row, c)).flatMap((r) => ('problem' in r ? [r.problem] : []));
-    const opts = readJson(row, 'layout_opts');
-    const shape = viewShapeProblem({ name: String(row.name ?? ''), layout: (row.layout as string | null) ?? undefined, layout_opts: 'value' in opts ? (opts.value as Record<string, unknown> | null) ?? {} : {} });
+    const shape = viewShapeProblem({ name: String(row.name ?? ''), layout: (row.layout as string | null) ?? undefined });
     return [...unreadable, ...(shape ? [shape] : []), ...orderKeyProblems(row)].map((p) => `View “${String(row.name ?? '')}”: ${p}`);
   },
   setting: (row) => {

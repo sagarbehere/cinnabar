@@ -99,9 +99,10 @@ export const BUILTIN_VIEWS: readonly Seed[] = [
 
 ];
 
-export function seedFilter(seed: Pick<Seed, 'key' | 'filter'>): Filter {
-  const r = parseFilter(seed.filter, { properties: [] });
-  if (!r.ok) throw new Error(`built-in view ${seed.key}: ${r.error.message}`);
+/** A filter written in core's code (a built-in view's, "Pin as view"'s `open`), which names no property and must read. */
+export function fixedFilter(text: string): Filter {
+  const r = parseFilter(text, { properties: [] });
+  if (!r.ok) throw new Error(`The filter “${text}” written in core doesn’t read: ${r.error.message}`);
   return r.filter;
 }
 
@@ -127,7 +128,7 @@ export const viewInputOf = (v: View): ViewInput => ({
 /** The seed values for filter, display settings and drop rules ([VIEW-03]). */
 export function seedSettings(seed: Seed): Row {
   return {
-    filter: JSON.stringify(seedFilter(seed)),
+    filter: JSON.stringify(fixedFilter(seed.filter)),
     layout: NEW_VIEW.layout,
     layout_opts: JSON.stringify(NEW_VIEW.layout_opts),
     sort: JSON.stringify(seed.sort),
@@ -201,20 +202,6 @@ export async function getView(ctx: CoreContext, id: string): Promise<View> {
   const [row] = await ctx.storage.query({ sql: `SELECT * FROM view WHERE id = ? AND ${notDeleted()}`, params: [id] });
   if (!row) throw new CoreError('That view doesn’t exist.');
   return decodeView(row);
-}
-
-/** [VIEW-06] Checks layout options against the layout. Returns a problem, or null. */
-export function layoutProblem(layout: string, opts: Record<string, unknown>): string | null {
-  switch (layout) {
-    case 'list':
-      return null;
-    case 'board':
-      return typeof opts.column_prop === 'string' && opts.column_prop ? null : 'A board needs a column property (column_prop).';
-    case 'calendar':
-      return typeof opts.date_field === 'string' && opts.date_field ? null : 'A calendar needs a date field (date_field).';
-    default:
-      return `Unknown layout "${layout}".`;
-  }
 }
 
 // ---------------------------------------------------------------------------

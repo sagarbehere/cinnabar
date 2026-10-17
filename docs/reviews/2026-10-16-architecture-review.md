@@ -465,7 +465,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★. With the seven f
 - **Carried from the 2026-10-01 audit (2026-10-16):** review F1 of `4856e18` (deferred to R-30): the schema's presence is asked once per row (`apps/app/src/state/loading.ts:125`, `own: d.schema.value ? ownValues(…) : undefined`); ask it once, outside the loop.
 
 #### R-87 Core accretion: unreachable layouts, a borrowed seed helper, and a report listed by hand five times
-- **Status:** open
+- **Status:** done (2026-10-17): `layoutProblem` is gone (only a list can be written; [VIEW-06] says a later layout brings its own check); `fixedFilter(text)` reads a filter written in core's code, for the built-in views and "Pin as view"; `REPAIRS` in `maintenance.ts` is the one list of repairs, in pass order, and the report's type, `NO_REPAIRS`, a pass and the sum of passes are worked out from it (`repairToast` names only the three that speak).
 - **Severity:** minor.
 - **Evidence:** `layoutProblem`'s `board`/`calendar` branches (`packages/core/src/views.ts:172-175`) can't be reached from a write: `viewShapeProblem` refuses every layout but `list` first (`operations/views.ts:21-22`), and only `views.test.ts:118-123` reaches them. `pinTaskAsView` parses `open` through `seedFilter({ key: 'pinned', … })` (`operations/views.ts:148`), a built-in-view helper given a made-up key. Every repair kind is listed by hand in `MaintenanceReport` (`maintenance.ts:14-27`), `NOTHING` (`:32`), `wrote` (`:33`), the merge (`:64-71`) and `everyRepair` (`:42-51`).
 - **Canonical:** delete the unreachable branches (Phase 5's layouts bring their own check); a `parseFilterText` (or a constant) for the pin; the report a record keyed by repair, with the rest derived.

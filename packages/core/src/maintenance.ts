@@ -3,34 +3,51 @@
 // deterministically, so every device computes the same result. Never called from a refresh.
 import { REPAIR_DEVICE } from './app-info';
 import type { CoreContext } from './context';
-import { cycleRepairText, repairCycles, type CycleRepair } from './cycles';
-import { keyRepairText, repairDuplicateKeys, type KeyRepair } from './repairs/keys';
+import { cycleRepairText, repairCycles } from './cycles';
+import { keyRepairText, repairDuplicateKeys } from './repairs/keys';
 import { repairLifecycleMixes } from './repairs/lifecycle-mixes';
-import { repairOldTypeValues, type OldTypeRepair } from './repairs/old-type-values';
-import { orphanRepairText, repairOrphans, type OrphanRepair } from './repairs/orphans';
+import { repairOldTypeValues } from './repairs/old-type-values';
+import { orphanRepairText, repairOrphans } from './repairs/orphans';
 import { repairStatuses } from './repairs/statuses';
 import { seedNewAccount } from './views';
 
-export interface MaintenanceReport {
+/**
+ * Every repair, in the order a pass runs them: the one list the report's shape, the empty report, a
+ * pass and the sum of passes are worked out from (R-87).
+ */
+const REPAIRS = {
   /** [TREE-09] Parent cycles broken. */
-  cycles: CycleRepair[];
+  cycles: repairCycles,
   /** [DATA-39] Property keys several live properties shared. */
-  keys: KeyRepair[];
+  keys: repairDuplicateKeys,
+  /** [DATA-37] Task rows whose lifecycle columns disagreed, settled as they read (no toast); a row in the Trash without a time gets one before an orphan repair copies it ([TREE-18]). */
+  lifecycleMixes: repairLifecycleMixes,
   /** [TREE-18] Live tasks moved to the Trash with their deleted parents. */
-  orphans: OrphanRepair[];
-  /** [DATA-37] Task rows whose lifecycle columns disagreed, settled as they read (no toast). */
-  lifecycleMixes: string[];
+  orphans: repairOrphans,
   /** [DATA-41] Values of a property's old type, converted or set aside (no toast). */
-  oldTypeValues: OldTypeRepair[];
+  oldTypeValues: repairOldTypeValues,
   /** [DATA-06] Task rows with a status neither open nor done, written open as they read (no toast, ADR 113). */
-  statuses: string[];
-}
+  statuses: repairStatuses,
+} satisfies Record<string, (ctx: CoreContext) => Promise<readonly unknown[]>>;
+
+type RepairKind = keyof typeof REPAIRS;
+
+/** What each repair did, by kind (`REPAIRS`). */
+export type MaintenanceReport = { [K in RepairKind]: Awaited<ReturnType<(typeof REPAIRS)[K]>> };
+
+/** The kinds in the order a pass runs them (an object's own keys keep the order they were written in). */
+const KINDS = Object.keys(REPAIRS) as RepairKind[];
+
+/** A report from one list per kind, in `KINDS`' order (a mapped type the checker can't build in a loop). */
+const reportOf = (lists: readonly (readonly unknown[])[]): MaintenanceReport => Object.fromEntries(KINDS.map((k, i) => [k, lists[i]])) as MaintenanceReport;
+
+/** A report of nothing repaired. */
+export const NO_REPAIRS: MaintenanceReport = reportOf(KINDS.map(() => []));
+
+const wrote = (r: MaintenanceReport) => KINDS.some((k) => r[k].length > 0);
 
 /** Passes after which a repair is taken to be undoing another's work: the pass stops and logs it (ADR 087). */
 export const MAX_REPAIR_PASSES = 5;
-
-const NOTHING: MaintenanceReport = { cycles: [], keys: [], orphans: [], lifecycleMixes: [], oldTypeValues: [], statuses: [] };
-const wrote = (r: MaintenanceReport) => [r.cycles, r.keys, r.orphans, r.lifecycleMixes, r.oldTypeValues, r.statuses].some((list) => list.length > 0);
 
 /**
  * [DATA-09] The context every repair writes through: signed `repair`, so every device writes the same
@@ -40,15 +57,9 @@ const repairContext = (ctx: CoreContext): CoreContext => ({ ...ctx, device: REPA
 
 /** One pass of every repair, in order. */
 async function everyRepair(ctx: CoreContext): Promise<MaintenanceReport> {
-  return {
-    cycles: await repairCycles(ctx),
-    keys: await repairDuplicateKeys(ctx),
-    // A row in the Trash without a time gets one before an orphan repair copies it ([TREE-18]).
-    lifecycleMixes: await repairLifecycleMixes(ctx),
-    orphans: await repairOrphans(ctx),
-    oldTypeValues: await repairOldTypeValues(ctx),
-    statuses: await repairStatuses(ctx),
-  };
+  const lists: (readonly unknown[])[] = [];
+  for (const kind of KINDS) lists.push(await REPAIRS[kind](ctx));
+  return reportOf(lists);
 }
 
 /**
@@ -57,18 +68,12 @@ async function everyRepair(ctx: CoreContext): Promise<MaintenanceReport> {
  * every repair shrinks what is left, so the cap is reached only by a bug, which is logged (ADR 087).
  */
 export async function repeatPasses(ctx: CoreContext, pass: (ctx: CoreContext) => Promise<MaintenanceReport>): Promise<MaintenanceReport> {
-  let total = NOTHING;
+  let total = NO_REPAIRS;
   for (let n = 0; n < MAX_REPAIR_PASSES; n++) {
     const r = await pass(ctx);
     if (!wrote(r)) return total;
-    total = {
-      cycles: [...total.cycles, ...r.cycles],
-      keys: [...total.keys, ...r.keys],
-      orphans: [...total.orphans, ...r.orphans],
-      lifecycleMixes: [...total.lifecycleMixes, ...r.lifecycleMixes],
-      oldTypeValues: [...total.oldTypeValues, ...r.oldTypeValues],
-      statuses: [...total.statuses, ...r.statuses],
-    };
+    const sum = total;
+    total = reportOf(KINDS.map((k) => [...sum[k], ...r[k]]));
   }
   ctx.logger.warn(`Repairs still writing after ${MAX_REPAIR_PASSES} passes: one may be undoing another's work.`, total);
   return total;

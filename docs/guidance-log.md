@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-17: R-94, an edit's check that refused values it didn't write
+
+- **Issue:** R-94 made `updateProperty` ask the shared definition check of the definition as edited. Review F1 of `849ad9a` found that it then refused a chip toggle on a property whose stored name was blank (from sync or an import of an older file): the edit was checked on values it wasn't writing. I had seen the same trap for the key (a flagged key, [PROP-22]) and split it off, without asking the general question.
+  - **Class:** a write's check applied to the whole record, not to what the write stores (§4 rule 3's other side: what sync stored is the reader's to tolerate and a repair's to fix, never a reason to refuse an unrelated write).
+  - **Guidance change:** `propertyPartsProblem` checks only the parts given, and every write asks it of exactly what it stores; a test edits a property stored with a flagged key and a blank name. The habit: when one check moves to a write that changes part of a row, pass it only the parts written.
+- **Commit:** `f89e3a4`.
+
 ## 2026-10-17: a doc comment left above the wrong declaration, five times in a day
 
 - **Issue:** scripted edits that replaced or removed a declaration left its doc comment behind, five times today: twice caught by `stacked-doc-comment` (the next declaration had its own comment), once in `tasks-view.ts`, once in `signatures.ts` while writing this guard, and once missed (`tasks.ts`'s `touch`, review F1 of `d490125`), because the next declaration had no comment of its own.
