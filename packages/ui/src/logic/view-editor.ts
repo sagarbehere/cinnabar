@@ -27,7 +27,6 @@ export interface ViewDraft {
 }
 export type EditorTab = 'builder' | 'text';
 
-
 /** [UI-21] The editor's draft for a view, or a new view's (core's `NEW_VIEW`, R-68). */
 export function draftOf(v: View | undefined): ViewDraft {
   if (!v) {

@@ -58,11 +58,11 @@ export async function loadProperties(ctx: CoreContext): Promise<PropertyDef[]> {
   return rows.filter((r) => owner.get(r.key as string) === r.id).map(decodeProperty);
 }
 
-/** ADR 124 decision 7: options or a default value that aren't JSON read as none, and the property says why. */
+/** ADR 124 decision 7: options that aren't JSON read as none, and the property says why; a default value that isn't reads as none (nothing reads it yet, so nothing to mark). */
 function decodeProperty(r: Row): PropertyDef {
   const read = (column: 'options' | 'default_value') => (typeof r[column] === 'string' && r[column] !== '' ? parsedJson(r[column] as string) : { value: null });
   const [options, fallback] = [read('options'), read('default_value')];
-  const unreadable = !options ? 'Its options aren’t readable.' : !fallback ? 'Its default value isn’t readable.' : null;
+  const unreadable = options ? null : 'Its options aren’t readable.';
   return {
     id: r.id as string,
     key: r.key as string,

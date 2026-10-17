@@ -410,6 +410,11 @@ describe('[VIEW-18] what a view may be grouped by', () => {
     expect(viewProblems(await t.schema(), stored)).toEqual(['Its filter isn’t readable.', 'Its sort isn’t readable.', 'Its chips isn’t readable.', 'Its drop rules isn’t readable.']);
     expect(viewRepairPatch(stored)).toEqual({ filter: MATCH_ALL, sort: { kind: 'manual' }, chip_props: [], drop_rules: [] });
     expect(viewRepairPatch(await builtin('today'))).toEqual({}); // a sound view: nothing to repair
+    const anytime = await builtin('anytime');
+    await writtenElsewhere(t, 'view', anytime.id, { group_by: '{by', layout_opts: 'x' });
+    const other = await builtin('anytime');
+    expect(viewProblems(await t.schema(), other)).toEqual(['Its layout options isn’t readable.', 'Its grouping isn’t readable.']);
+    expect(viewRepairPatch(other)).toEqual({ layout_opts: NEW_VIEW.layout_opts, group_by: null });
   });
 
   it('[VIEW-18] top-level task and the built-in dates are allowed', async () => {
