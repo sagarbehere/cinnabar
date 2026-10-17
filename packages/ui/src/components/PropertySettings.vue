@@ -1,12 +1,14 @@
 <script setup lang="ts">
 // Settings → Properties (mock: paper-properties). Built-in fields are listed but locked ([PROP-04]).
-import { computed, ref, watch } from 'vue';
+import { computed, ref } from 'vue';
 import { plural } from '@cinnabar/core';
 import { builtinPropertyRows } from '../logic/fields';
+import { useDraft } from '../logic/draft';
 import { useEnterKey } from '../logic/keymap';
 import { movedOption, recoloredOption, relabelledOption, withNewOption, withoutOption, type OptionDraft } from '../logic/property-options';
 import ConfirmButton from './ConfirmButton.vue';
 import Icon from './Icon.vue';
+import OptionLabelField from './OptionLabelField.vue';
 import SettingsBox from './SettingsBox.vue';
 import SettingsList from './SettingsList.vue';
 import SettingsPanel from './SettingsPanel.vue';
@@ -53,25 +55,27 @@ const emit = defineEmits<{
 }>();
 
 const selected = computed(() => props.properties.find((p) => p.id === props.selectedId) ?? null);
-const name = ref('');
-const key = ref('');
-/** The field being typed in: a change from elsewhere (a refresh, a synced edit) mustn't overwrite it. */
-const typing = ref<'name' | 'key' | null>(null);
-// Reset the drafts only when another property is selected. A refresh
-// replaces the property object (after a save, or when a synced change arrives) and must not wipe them.
-watch(
-  () => selected.value?.id,
-  () => {
-    name.value = selected.value?.name ?? '';
-    key.value = selected.value?.key ?? '';
+const byId = (id: string | undefined) => props.properties.find((p) => p.id === id);
+/**
+ * [UI-53] The name and key being typed: a refresh or a synced edit doesn't overwrite them, and what was typed is
+ * saved to the property it was typed for, also when another is selected meanwhile (`useDraft`, R-79; ADR 125).
+ */
+const name = useDraft({
+  source: () => selected.value?.name ?? '',
+  key: () => selected.value?.id,
+  save: (text, id) => {
+    const p = byId(id);
+    if (p && text.trim() && text !== p.name) emit('update', p.id, { name: text });
   },
-  { immediate: true },
-);
-watch(() => selected.value?.name, (n) => {
-  if (typing.value !== 'name') name.value = n ?? '';
 });
-watch(() => selected.value?.key, (k) => {
-  if (typing.value !== 'key') key.value = k ?? '';
+const key = useDraft({
+  source: () => selected.value?.key ?? '',
+  key: () => selected.value?.id,
+  save: (text, id) => {
+    const p = byId(id);
+    if (props.keyConfirm && text !== props.keyConfirm.newKey) emit('rename-cancel'); // [PROP-24] a new key withdraws the question
+    if (p && text !== p.key && text !== props.keyConfirm?.newKey) emit('rename', p.id, text);
+  },
 });
 
 const isSelect = computed(() => selected.value?.type === 'select' || selected.value?.type === 'multi_select');
@@ -79,24 +83,20 @@ const typeLabel = (t: string) => TYPES.find(([k]) => k === t)?.[1] ?? t;
 
 const nameBox = ref<HTMLInputElement>();
 const keyBox = ref<HTMLInputElement>();
-useEnterKey(() => nameBox.value, commitName);
-useEnterKey(() => keyBox.value, commitKey);
-function commitName() {
-  const p = selected.value;
-  if (p && name.value.trim() && name.value !== p.name) emit('update', p.id, { name: name.value });
-}
-function commitKey() {
-  const p = selected.value;
-  if (props.keyConfirm && key.value !== props.keyConfirm.newKey) emit('rename-cancel'); // [PROP-24] a new key withdraws the question
-  if (p && key.value !== p.key && key.value !== props.keyConfirm?.newKey) emit('rename', p.id, key.value);
-}
+useEnterKey(() => nameBox.value, name.save);
+useEnterKey(() => keyBox.value, key.save);
 /** [PROP-02] Sends an edited option list, unless the edit changed nothing (`property-options.ts`). */
 function setOptions(edit: (opts: readonly OptionDraft[]) => OptionDraft[] | null) {
   const next = selected.value && edit(selected.value.options);
   if (selected.value && next) emit('update', selected.value.id, { options: next });
 }
-/** [UI-53] Option labels being typed, by option id: a re-render mustn't reset them. */
-const labelDrafts = ref<Record<string, string>>({});
+/** [PROP-02] A label typed for an option: on the property and option it was typed for, by their ids. */
+function relabel(propertyId: string, optionId: string, label: string) {
+  const p = byId(propertyId);
+  const i = p ? p.options.findIndex((o) => o.id === optionId) : -1;
+  const next = p && i >= 0 ? relabelledOption(p.options, i, label) : null;
+  if (p && next) emit('update', p.id, { options: next });
+}
 function onType(e: Event) {
   const p = selected.value;
   const type = (e.target as HTMLSelectElement).value;
@@ -136,15 +136,15 @@ function onType(e: Event) {
       </div>
 
       <div class="fields">
-        <label class="field"><span>Name</span><input v-model="name" @focus="typing = 'name'" @blur="(typing = null), commitName()" ref="nameBox" /></label>
+        <label class="field"><span>Name</span><input v-model="name.text.value" @focus="name.start()" @blur="name.end()" ref="nameBox" /></label>
         <label class="field">
           <span>Key in filters</span>
-          <input v-model="key" class="mono" @focus="typing = 'key'" @blur="(typing = null), commitKey()" ref="keyBox" />
+          <input v-model="key.text.value" class="mono" @focus="key.start()" @blur="key.end()" ref="keyBox" />
           <small v-if="keyError" class="error">{{ keyError }}</small>
           <span v-if="keyConfirm" class="confirm" role="alert">
             {{ keyConfirm.text }}
             <button type="button" class="primary" @click="emit('rename-confirm', keyConfirm.id, keyConfirm.newKey)">Rename anyway</button>
-            <button type="button" @click="(key = selected.key), emit('rename-cancel')">Cancel</button>
+            <button type="button" @click="key.reset(), emit('rename-cancel')">Cancel</button>
           </span>
           <small v-else-if="selected.problem" class="error">{{ RESERVED_KEY }}. {{ selected.problem }}</small>
         </label>
@@ -178,14 +178,7 @@ function onType(e: Event) {
               <button type="button" :aria-label="`Move ${o.label} down`" :disabled="i === selected.options.length - 1" @click="setOptions((list) => movedOption(list, i, 1))"><Icon name="chevron-down" :size="13" /></button>
             </span>
             <button type="button" class="dot" :class="o.color ?? 'mute'" :aria-label="`Colour of ${o.label}`" @click="setOptions((list) => recoloredOption(list, i))" />
-            <input
-              class="label"
-              :value="labelDrafts[o.id] ?? o.label"
-              :aria-label="`Option ${i + 1}`"
-              @input="labelDrafts[o.id] = ($event.target as HTMLInputElement).value"
-              @change="setOptions((list) => relabelledOption(list, i, ($event.target as HTMLInputElement).value))"
-              @blur="delete labelDrafts[o.id]"
-            />
+            <OptionLabelField :label="o.label" :property="selected.id" :option="o.id" :place="i + 1" @relabel="relabel" />
             <span class="count">{{ plural(usage?.optionCounts[o.id] ?? 0, 'task', 'tasks') }}</span>
             <button type="button" class="remove" :aria-label="`Remove ${o.label}`" :disabled="(usage?.optionCounts[o.id] ?? 0) > 0" @click="setOptions((list) => withoutOption(list, i))"><Icon name="close" :size="14" /></button>
           </li>
@@ -427,15 +420,6 @@ function onType(e: Event) {
 .dot.acc { background: var(--acc); }
 .dot.ok { background: var(--ok); }
 .dot.mute { background: var(--line); }
-
-.label {
-  flex: 1;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  font-size: var(--text-body);
-}
 
 .count {
   font-size: var(--text-note);

@@ -10,7 +10,7 @@
     "ui/src/components/ViewSettings.vue:css": 13
   },
   "eslint/@typescript-eslint/no-floating-promises": {
-    "apps/app/src/App.vue": 3,
+    "apps/app/src/App.vue": 2,
     "packages/storage/src/evolu/node.ts": 2,
     "packages/ui/src/components/DatePicker.vue": 1,
     "packages/ui/src/components/EntryField.vue": 4,
@@ -83,7 +83,7 @@
   "tests/e2e-only-spec-id": {
     "docs/spec/commands.md": 1,
     "docs/spec/properties.md": 1,
-    "docs/spec/ui.md": 12
+    "docs/spec/ui.md": 11
   },
   "unused/dependencies": {
     "apps/app/package.json": 1

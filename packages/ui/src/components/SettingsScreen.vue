@@ -4,6 +4,7 @@
 import { DEVICE_NAME_KEYS } from '@cinnabar/core';
 import { WEEKDAY_NAMES } from '@cinnabar/filter';
 import { nextTick, ref, watch } from 'vue';
+import { useDraft } from '../logic/draft';
 import { useKeyHint } from '../logic/key-hints';
 import { bindKeys, useFieldKeys } from '../logic/keymap';
 import { THEME_CHOICES } from '../logic/theme';
@@ -66,27 +67,29 @@ function onImport(e: Event, mode: 'merge' | 'empty') {
 }
 const hint = useKeyHint(); // [UI-61]
 
-// [UI-22] The name's draft follows the saved name, except while it is being typed ([UI-53]).
+// [UI-22] [UI-53] The name's draft follows the saved name, except while it is being typed, when a saved name
+// that says the same (the typed one, trimmed) still replaces it (`useDraft`, R-79).
 const nameField = ref<HTMLInputElement | null>(null);
-// [CMD-48] The name field's keys (ADR 102): Enter keeps the name, Esc puts back the saved one.
-useFieldKeys('field', () => nameField.value, bindKeys(DEVICE_NAME_KEYS, { keep: () => saveName, putBack: () => resetName }));
-const nameDraft = ref(props.deviceName);
-watch(() => props.deviceName, (name) => {
-  if (document.activeElement !== nameField.value || nameDraft.value.trim() === name) nameDraft.value = name;
+const nameDraft = useDraft({
+  source: () => props.deviceName,
+  key: () => 'this device',
+  save: (text) => {
+    if (text !== props.deviceName) emit('device-name', text);
+  },
+  sameText: (typed, stored) => typed.trim() === stored,
 });
+// [CMD-48] The name field's keys (ADR 102): Enter keeps the name, Esc puts back the saved one.
+useFieldKeys('field', () => nameField.value, bindKeys(DEVICE_NAME_KEYS, { keep: () => nameDraft.save, putBack: () => resetName }));
 watch(() => props.deviceFocus, async (request) => {
   if (!request) return;
   await nextTick();
   nameField.value?.focus();
   nameField.value?.select();
 }, { immediate: true });
-function saveName() {
-  if (nameDraft.value !== props.deviceName) emit('device-name', nameDraft.value);
-}
 /** `Esc` puts back the saved name; with nothing to put back, it goes on and closes Settings as anywhere else ([CMD-28]). */
 function resetName() {
-  if (nameDraft.value === props.deviceName && !props.deviceError) return false;
-  nameDraft.value = props.deviceName;
+  if (nameDraft.text.value === props.deviceName && !props.deviceError) return false;
+  nameDraft.reset();
   emit('device-name-reset');
 }
 </script>
@@ -135,8 +138,9 @@ function resetName() {
         <label class="row">
           <span>This device’s name</span>
           <input
-            ref="nameField" v-model="nameDraft" class="name" aria-label="This device’s name" spellcheck="false" autocomplete="off"
-            @blur="saveName"
+            ref="nameField" v-model="nameDraft.text.value" class="name" aria-label="This device’s name" spellcheck="false" autocomplete="off"
+            @focus="nameDraft.start()"
+            @blur="nameDraft.end()"
           />
         </label>
         <p v-if="deviceError" class="note error" role="alert">{{ deviceError }}</p>

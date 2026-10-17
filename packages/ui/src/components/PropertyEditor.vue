@@ -2,6 +2,7 @@
 // Edits one custom property value, by type. Selects open the picker; others edit in place.
 import { formatValue, parseValue } from '@cinnabar/core';
 import { computed, ref, watch } from 'vue';
+import { useDraft } from '../logic/draft';
 import { useEnterKey } from '../logic/keymap';
 import CommandButton from './CommandButton.vue';
 
@@ -27,51 +28,32 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ set: [value: unknown, subject: readonly string[]] }>();
 
-const shown = () => formatValue(props.field, props.field.value, 'edit') ?? '';
-const draft = ref('');
-/**
- * [UI-53] While typing, a refresh or synced edit doesn't overwrite the text. ADR 055: the tasks it is
- * typed for, with the text when typing began, so it is saved to them whatever the pane shows by then.
- */
-const typing = ref<{ subject: readonly string[]; was: string } | null>(null);
-watch(
-  () => props.field.value,
-  () => {
-    if (!typing.value) draft.value = shown();
-  },
-  { immediate: true },
-);
-// The pane moved to other tasks while the field was typed in: the text goes to the ones it was typed for.
-watch(
-  () => props.subject.join(' '),
-  () => {
-    if (!typing.value) return;
-    commit();
-    draft.value = shown();
-    typing.value = { subject: props.subject, was: draft.value };
-  },
-);
-
 /** [PROP-20] Typed text that isn't a duration: kept, with a note, and nothing is saved. */
 const invalid = ref(false);
 const noteId = `prop-note-${Math.random().toString(36).slice(2, 8)}`;
-watch(draft, () => (invalid.value = false));
+/**
+ * [UI-53] A refresh or synced edit doesn't overwrite the text being typed; ADR 055: it is saved to the tasks it
+ * was typed for, also when the pane moves to others meanwhile (`useDraft`, R-79). [PROP-20] The one reader for
+ * every type: empty clears; text that isn't a value of the type is kept, with a note.
+ */
+const draft = useDraft({
+  source: () => formatValue(props.field, props.field.value, 'edit') ?? '',
+  key: () => props.subject,
+  sameKey: (a, b) => a.join(' ') === b.join(' '),
+  save: (typed, subject) => {
+    const v = typed.trim() === '' ? null : parseValue(props.field, typed);
+    if (v === undefined) {
+      invalid.value = true;
+      return false;
+    }
+    emit('set', v, subject);
+  },
+});
+watch(draft.text, () => (invalid.value = false));
 
-/** [PROP-20] The one reader for every type: empty clears; text that isn't a value of the type is kept, with a note. */
-function commit() {
-  const t = typing.value;
-  if (!t || draft.value === t.was) return;
-  const text = draft.value.trim();
-  const v = text === '' ? null : parseValue(props.field, draft.value);
-  if (v === undefined) invalid.value = true;
-  else {
-    emit('set', v, t.subject);
-    t.was = draft.value;
-  }
-}
 // [UI-61] A select, multi-select or date opens its picker; the property `P` sets has its own command and key.
 const box = ref<HTMLInputElement>();
-useEnterKey(() => box.value, commit);
+useEnterKey(() => box.value, draft.save);
 const isPriority = computed(() => props.field.setWithP === true);
 </script>
 
@@ -91,14 +73,14 @@ const isPriority = computed(() => props.field.setWithP === true);
   <input
     v-else
     ref="box"
-    v-model="draft"
+    v-model="draft.text.value"
     class="text"
     :aria-invalid="invalid ? 'true' : undefined"
     :aria-describedby="invalid ? noteId : undefined"
     :aria-label="field.name"
     :placeholder="mixed ? 'Mixed' : `Add ${field.name.toLowerCase()}`"
-    @focus="typing = { subject, was: draft }"
-    @blur="commit(), (typing = null)"
+    @focus="draft.start()"
+    @blur="draft.end()"
   />
   <span v-if="invalid" :id="noteId" class="invalid" role="status">{{ field.type === 'duration' ? 'Not a duration: 15m, 1h 30m…' : 'Not a number' }}</span>
 </template>

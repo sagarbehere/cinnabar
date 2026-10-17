@@ -3,7 +3,8 @@
 // ([UI-58]). Rename (into an existing tag: merge), delete, and show its tasks (ADR 038).
 import { deleteTagTitle, tagUsageText } from '@cinnabar/core';
 import { normalizeTag } from '@cinnabar/filter';
-import { computed, ref, watch } from 'vue';
+import { computed } from 'vue';
+import { useDraft } from '../logic/draft';
 import ConfirmButton from './ConfirmButton.vue';
 import Icon from './Icon.vue';
 import SettingsBox from './SettingsBox.vue';
@@ -34,17 +35,15 @@ const emit = defineEmits<{
 
 const current = computed(() => props.tags.find((t) => t.tag === props.selected) ?? null); // [UI-74] the app keeps it on the list
 
-// The rename field starts with the name; choosing another tag resets it.
-const draft = ref('');
-watch(() => current.value?.tag, (t) => {
-  draft.value = t ?? '';
-}, { immediate: true });
-const target = computed(() => normalizeTag(draft.value));
+// The rename field starts with the name; choosing another tag starts it again, dropping what was typed: Rename
+// saves it, never a change of tag (`useDraft` without a save, R-79).
+const draft = useDraft({ source: () => current.value?.tag ?? '', key: () => current.value?.tag });
+const target = computed(() => normalizeTag(draft.text.value));
 /** Renaming into another existing tag merges them. */
 const mergesInto = computed(() => (target.value !== current.value?.tag && props.tags.some((t) => t.tag === target.value) ? target.value : null));
 const canRename = computed(() => target.value !== '' && target.value !== current.value?.tag);
 function rename() {
-  if (current.value && canRename.value) emit('rename', current.value.tag, draft.value, mergesInto.value !== null);
+  if (current.value && canRename.value) emit('rename', current.value.tag, draft.text.value, mergesInto.value !== null);
 }
 </script>
 
@@ -80,7 +79,7 @@ function rename() {
           <p>On every task that has it, the Trash included. Views keep the old name<template v-if="views.length">: edit them afterwards</template>.</p>
           <form class="rename" @submit.prevent="rename">
             <span class="hash">#</span>
-            <input v-model="draft" class="field" aria-label="New name" spellcheck="false" autocomplete="off" />
+            <input v-model="draft.text.value" class="field" aria-label="New name" spellcheck="false" autocomplete="off" />
             <button type="submit" class="button strong" :disabled="!canRename">{{ mergesInto ? `Merge into #${mergesInto}` : 'Rename' }}</button>
           </form>
           <p v-if="error" class="error" role="alert">{{ error }}</p>

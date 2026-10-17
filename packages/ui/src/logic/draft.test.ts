@@ -1,0 +1,113 @@
+import { describe, expect, it } from 'vitest';
+import { nextTick, ref } from 'vue';
+import { useDraft } from './draft';
+
+/** A field over a store of texts by key, showing `key`'s; `saved` records each save. */
+function field(o: { save?: boolean; sameText?: (a: string, b: string) => boolean } = {}) {
+  const stored = ref<Record<string, string>>({ a: 'Alpha', b: 'Beta' });
+  const key = ref('a');
+  const saved: [string, string][] = [];
+  const draft = useDraft({
+    source: () => stored.value[key.value] ?? '',
+    key: () => key.value,
+    ...(o.save === false ? {} : { save: (text: string, k: string) => void saved.push([k, text]) }),
+    ...(o.sameText ? { sameText: o.sameText } : {}),
+  });
+  return { stored, key, saved, draft };
+}
+
+describe('a field’s draft (R-79)', () => {
+  it('[UI-53] follows what is stored, except while typed in: a refresh then keeps the text', async () => {
+    const { stored, draft } = field();
+    expect(draft.text.value).toBe('Alpha');
+    stored.value = { ...stored.value, a: 'Alpha 2' };
+    await nextTick();
+    expect(draft.text.value).toBe('Alpha 2');
+
+    draft.start();
+    draft.text.value = 'Typed';
+    stored.value = { ...stored.value, a: 'From the phone' };
+    await nextTick();
+    expect(draft.text.value).toBe('Typed');
+    draft.end();
+    stored.value = { ...stored.value, a: 'Typed' };
+    await nextTick();
+    expect(draft.text.value).toBe('Typed');
+  });
+
+  it('[CMD-44] saves to the key it was typed for: a new key saves the old one’s text there first, and shows its own', async () => {
+    const { key, saved, draft } = field();
+    draft.start();
+    draft.text.value = 'Alpha typed';
+    key.value = 'b';
+    await nextTick();
+    expect(saved).toEqual([['a', 'Alpha typed']]);
+    expect(draft.text.value).toBe('Beta');
+    expect(draft.typing.value?.key).toBe('b'); // still typing, now for the shown key
+    draft.end();
+    expect(saved).toEqual([['a', 'Alpha typed']]); // nothing typed for b
+  });
+
+  it('[UI-53] saves only what changed: focus and blur without typing save nothing; the same text twice, once', () => {
+    const { saved, draft } = field();
+    draft.start();
+    draft.end();
+    expect(saved).toEqual([]);
+    draft.start();
+    draft.text.value = 'Alpha!';
+    draft.save(); // Enter
+    draft.end(); // then blur
+    expect(saved).toEqual([['a', 'Alpha!']]);
+  });
+
+  it('a save that returns false keeps the text offered again', () => {
+    const stored = ref('5');
+    const tries: string[] = [];
+    const draft = useDraft({ source: () => stored.value, key: () => 't', save: (text) => (tries.push(text), false) });
+    draft.start();
+    draft.text.value = 'soon';
+    draft.save();
+    draft.save();
+    expect(tries).toEqual(['soon', 'soon']);
+  });
+
+  it('without a save, a new key drops what was typed (a rename form saves by its button)', async () => {
+    const { key, saved, draft } = field({ save: false });
+    draft.start();
+    draft.text.value = 'Half typed';
+    key.value = 'b';
+    await nextTick();
+    expect(saved).toEqual([]);
+    expect(draft.text.value).toBe('Beta');
+  });
+
+  it('`reset` puts back the stored text; `sameText` lets a stored text that says the same replace the typed one', async () => {
+    const { stored, draft } = field({ sameText: (a, b) => a.trim() === b.trim() });
+    draft.start();
+    draft.text.value = ' Alpha 2 ';
+    draft.save(); // saved, and stored trimmed
+    stored.value = { ...stored.value, a: 'Alpha 2' };
+    await nextTick();
+    expect(draft.text.value).toBe('Alpha 2');
+    stored.value = { ...stored.value, a: 'From the phone' }; // says something else: the typed text stays
+    await nextTick();
+    expect(draft.text.value).toBe('Alpha 2');
+    draft.text.value = 'Other';
+    draft.reset();
+    expect(draft.text.value).toBe('From the phone');
+  });
+
+  it('a list of ids as the key compares by its ids', async () => {
+    const ids = ref<readonly string[]>(['a', 'b']);
+    const saved: (readonly string[])[] = [];
+    const draft = useDraft({ source: () => '', key: () => ids.value, save: (_t, k) => void saved.push(k), sameKey: (x, y) => x.join() === y.join() });
+    draft.start();
+    draft.text.value = 'x';
+    ids.value = ['a', 'b']; // a new list, the same tasks
+    await nextTick();
+    expect(saved).toEqual([]);
+    ids.value = ['c'];
+    await nextTick();
+    expect(saved).toEqual([['a', 'b']]);
+  });
+});

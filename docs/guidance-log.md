@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-17: the full run of `12632db` failed on three floating promises
+
+- **Issue:** R-80 made `onViewContext` return `openFromSidebar`'s promise; three tests (`menus.test.ts`, `selection.test.ts`, the test store's `openNorth` in `testing.ts`) called it without `await`. verify:fast leaves the type-aware rule to the full run (ADR 122), so the batch's full run found it, two units later, as that ADR expected (`cbfe978`).
+  - **Class:** a function that starts returning a promise, its callers not read (R-78's `closeScreen` had the same change and its callers were awaited because its tests failed; `onViewContext`'s didn't fail, since nothing waited on what it did).
+  - **Guidance change:** none to the rules (ADR 122 accepted the cost). The habit: when a function's return type becomes a promise, grep its callers (`name(` across `apps/` and `packages/`, tests included) and await each in the same commit.
+- **Commit:** `cbfe978` and this unit's.
+
 ## 2026-10-17: R-78, a test that waited less than the code it checked
 
 - **Issue:** R-78's store test held the queue, called each surface action and checked nothing had changed after one microtask. Undoing each wrap on its own showed four of eight still passing: `openViewEditor`, New view, Save as view and the type-change preview each await a storage read before they change anything, so one microtask was too short to see them run outside the queue. The test now waits a whole turn (the stand-in answers within one), and each wrap fails it when undone.

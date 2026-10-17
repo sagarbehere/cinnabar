@@ -2,7 +2,8 @@
 // [UI-05] 408px, collapsible: breadcrumb, serif title (26px), notes, Do date/Due/Deadline/Tags,
 // Properties with "Edit fields", and a footer naming the last editor.
 import { DATE_FIELDS, FLAG_FIELDS, type DateField, type FlagField, type Status } from '@cinnabar/filter';
-import { ref, watch } from 'vue';
+import { ref } from 'vue';
+import { useDraft } from '../logic/draft';
 import { paneText } from '../logic/fields';
 import { useEnterKey } from '../logic/keymap';
 import Checkbox from './Checkbox.vue';
@@ -42,40 +43,19 @@ const emit = defineEmits<{
   tag: [tag: string];
 }>();
 
-const title = ref('');
-const notes = ref('');
 /**
- * [UI-53] The field being typed in: a refresh or a synced edit mustn't overwrite it. ADR 055: and the
- * task it is typed for, with its text when typing began, so the text is saved to that task.
+ * [UI-53] A refresh or a synced edit doesn't overwrite a field being typed in; ADR 055: what was typed is saved
+ * to the task it was typed for, also when the pane moves to another task meanwhile (`useDraft`, R-79).
  */
-const typing = ref<{ field: 'title' | 'notes'; id: string; was: string } | null>(null);
+const fieldDraft = (field: 'title' | 'notes') => useDraft({
+  source: () => (field === 'title' ? props.task.title : props.task.notes ?? ''),
+  key: () => props.task.id,
+  save: (text, id) => emit('update', id, field, text),
+});
+const title = fieldDraft('title');
+const notes = fieldDraft('notes');
 const titleBox = ref<HTMLTextAreaElement>();
-useEnterKey(() => titleBox.value, () => save()); // the title is one line: Enter saves it
-const typed = (field: 'title' | 'notes') => (field === 'title' ? title.value : notes.value);
-const startTyping = (field: 'title' | 'notes') => (typing.value = { field, id: props.task.id, was: typed(field) });
-/** Saves what was typed, if it changed, to the task it was typed for. */
-function save() {
-  const t = typing.value;
-  if (!t || typed(t.field) === t.was) return;
-  emit('update', t.id, t.field, typed(t.field));
-  t.was = typed(t.field);
-}
-watch(
-  () => props.task.id,
-  () => {
-    save(); // the pane moved to another task while a field was typed in: the text stays with its own task
-    title.value = props.task.title;
-    notes.value = props.task.notes ?? '';
-    if (typing.value) startTyping(typing.value.field);
-  },
-  { immediate: true },
-);
-watch(() => props.task.title, (t) => {
-  if (typing.value?.field !== 'title') title.value = t;
-});
-watch(() => props.task.notes, (n) => {
-  if (typing.value?.field !== 'notes') notes.value = n ?? '';
-});
+useEnterKey(() => titleBox.value, () => title.save()); // the title is one line: Enter saves it
 </script>
 
 <template>
@@ -91,22 +71,22 @@ watch(() => props.task.notes, (n) => {
       <Checkbox :status="task.status" :label="`Complete ${task.title}`" />
       <textarea
         ref="titleBox"
-        v-model="title"
+        v-model="title.text.value"
         class="title"
         rows="1"
         aria-label="Title"
-        @focus="startTyping('title')"
-        @blur="save(), (typing = null)"
+        @focus="title.start()"
+        @blur="title.end()"
       />
     </div>
     <textarea
-      v-model="notes"
+      v-model="notes.text.value"
       class="notes"
       rows="3"
       placeholder="Notes"
       aria-label="Notes"
-      @focus="startTyping('notes')"
-      @blur="save(), (typing = null)"
+      @focus="notes.start()"
+      @blur="notes.end()"
     />
 
     <div class="fields">
