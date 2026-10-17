@@ -1,8 +1,8 @@
 # 035. Dates can carry a time of day: floating for do, fixed to a timezone for due and deadline; a synced home timezone
 
-- Status: accepted (by owner, 2026-09-30, with the suggested answers to the open decisions); amended by ADR 069 (its new columns are named inside the prefixes `do_`, `due_`, `deadline_`, and `now` is a reserved key)
+- Status: accepted (by owner, 2026-09-30, with the suggested answers to the open decisions); amended by ADR 069 (its new columns are named inside the prefixes `do_`, `due_`, `deadline_`, and `now` is a reserved key); amended by ADR 128 (only decision 3, the home time zone, is Phase 4's; the rest waits)
 - Date: 2026-09-30
-- Scheduled: Phase 4 (owner's choice), alongside sync and the agent.
+- Scheduled: Phase 4 (owner's choice), alongside sync and the agent; since ADR 128 (Q39 (b)), only decision 3 is Phase 4's.
 - Amends: [DATA-02] (date fields stay floating dates, now with an optional time), [DATA-10] (`do_time`), [CMD-21] (typed times are kept, not dropped), [FILT-09] (relative values include `now` and hours). Prepares Phase 6 (recurrence, notifications).
 
 ## Context

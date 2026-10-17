@@ -55,7 +55,7 @@ The same rules apply to (a) a task dropped onto a sidebar view, (b) a task creat
 A rule is `{ field, action, value }` with `action ∈ set | set_if_empty | add | remove | clear`. `value` may be relative (`end_of_week`, `{offsetDays: 3}`) and is resolved at drop time.
 
 - **[DROP-01]** Drop, add-while-open and "Move to…" targeting a view all apply the same effective rules through one code path.
-- **[DROP-02]** Relative rule values are resolved at the moment of the drop, in the local timezone.
+- **[DROP-02]** Relative rule values are resolved at the moment of the drop, in the clock's zone: the device's own, or the home time zone for a replica with no device of its own ([DATA-42]).
 - **[DROP-03]** Effective rules = the inverter's output ([filters.md](filters.md)), overridden or extended by the view's explicit `drop_rules`. The explicit rules are applied first and the inverter then infers what the filter still needs, so an explicit rule can settle a choice the inverter can't make: Today's `do → today` satisfies its `any`, and the inverter still adds status → open.
 - **[DROP-04]** Explicit rules override inferred rules that touch the same field.
 - **[DROP-05]** If the task already matches the view's filter, the drop, add or "Move to…" is a no-op: no rules (inferred or explicit) are applied, and the toast says "Already in <View>".

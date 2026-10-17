@@ -54,6 +54,15 @@ describe('select options', () => {
     expect((await t.schema()).properties.find((x) => x.id === id)).not.toHaveProperty('unreadable');
   });
 
+  it('[DATA-12] a default value that isn’t JSON reads as none, unmarked: nothing reads or edits it yet (ADR 124 decision 7, as built)', async () => {
+    const { t } = await setup();
+    const id = await propertyIdOf(t, 'priority');
+    await writtenElsewhere(t, 'property_def', id, { default_value: '{' });
+    const p = (await t.schema()).properties.find((x) => x.id === id)!;
+    expect(p.default_value).toBeNull();
+    expect(p).not.toHaveProperty('unreadable');
+  });
+
   it('[PROP-02] renaming an option label changes no task value', async () => {
     const { t, a, p1 } = await setup();
     const s = await t.schema();

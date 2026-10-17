@@ -1,6 +1,6 @@
 // What every core operation runs against: storage, this device's label, a clock and settings.
 import type { StorageAdapter } from '@cinnabar/storage/adapter';
-import { systemClock, type Clock } from './clock';
+import type { Clock } from './clock';
 
 interface Logger {
   warn(message: string, data?: unknown): void;
@@ -23,7 +23,8 @@ const defaultLogger: Logger = { warn: (message, data) => hostConsole?.warn(messa
 export interface CoreOptions {
   storage: StorageAdapter;
   device: string;
-  clock?: Clock;
+  /** [DATA-03] Required, with no default to the host's zone (ADR 128): the agent's is the home time zone's, a device's its own. */
+  clock: Clock;
   logger?: Logger;
   ids?: () => string;
 }
@@ -31,7 +32,7 @@ export interface CoreOptions {
 export const createContext = (o: CoreOptions): CoreContext => ({
   storage: o.storage,
   device: o.device,
-  clock: o.clock ?? systemClock,
+  clock: o.clock,
   logger: o.logger ?? defaultLogger,
   ids: o.ids ?? (() => o.storage.createId()),
 });

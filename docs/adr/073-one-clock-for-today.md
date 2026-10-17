@@ -1,6 +1,6 @@
 # 073. One clock for now, today and the start of a day; today advances on its own
 
-- Status: accepted (by owner: decisions 1–5 on 2026-10-01, in conversation, as R-04's canonical owners and migration with the review's recommendations; decisions 6–9 on 2026-10-11, in conversation)
+- Status: accepted (by owner: decisions 1–5 on 2026-10-01, in conversation, as R-04's canonical owners and migration with the review's recommendations; decisions 6–9 on 2026-10-11, in conversation); amended by ADR 128 (`createContext` takes its clock, with no default; a replica with no device of its own uses the home time zone)
 - Date: 2026-10-11
 - Implements: ADR 035 decisions 3 (in part: the clock carries a time zone; the synced home time zone itself stays in Phase 4), 5 (in part: today advances without a data change) and 9 (tests under several time zones)
 - Amends: [DATA-03], [DATA-27]

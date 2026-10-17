@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { clockOnDay, dayStartIn, localIsoDate, localTimeOfDay, zonedClock } from './clock';
+import { describe, expect, expectTypeOf, it } from 'vitest';
+import { clockOnDay, dayStartIn, localIsoDate, localTimeOfDay, zonedClock, type Clock } from './clock';
+import type { CoreOptions } from './context';
 
 describe('the clock (ADR 073)', () => {
   it('[DATA-03] runs under the time zone this test project asked for', () => {
@@ -62,5 +63,11 @@ describe('the clock (ADR 073)', () => {
     expect(localIsoDate(day.now(), day.timeZone)).toBe('2026-09-27');
     now = '2026-10-11T07:16:00.000Z';
     expect(day.now()).toBe('2026-09-27T07:16:00.000Z');
+  });
+});
+
+describe('a context’s clock (ADR 128)', () => {
+  it('[DATA-03] a context is given its clock: there is no default to the host’s zone, which for the agent is the VPS’s', () => {
+    expectTypeOf<Pick<CoreOptions, 'clock'>>().toEqualTypeOf<{ clock: Clock }>(); // required, so a caller that forgets it doesn't compile
   });
 });

@@ -798,7 +798,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★. With the seven f
 - **Tests:** core: `createTask` refuses an unknown field ([AGENT-10]); a two-replica test where the agent replica adds an option while the Mac removes another, both survive (as `tests/sync/options.test.ts:31` does for the app).
 
 #### R-115 ADR 035 (the synced home time zone) is in Phase 4's scope but has no spec, and the spec's "today" rules assume a device
-- **Status:** open
+- **Status:** done, 2026-10-17, as far as it is before Phase 4 (the spec, by the spec-first rule): ADR 128 (Q39 (b); decisions 5–6, the unset zone and how it is chosen, the owner's answers 2026-10-17) amends ADR 035's schedule; [DATA-42] (the home time zone setting) and [AGENT-15] (the agent's clock, and its refusal with no zone set) are new and scheduled for Phase 4; [DATA-03], [FILT-09] and [DROP-02] say "the clock's zone: the device's own, or the home time zone for a replica with no device of its own"; `phases.md` says only ADR 035 decision 3 is Phase 4's. `createContext` requires its clock (`CoreOptions.clock`, a type test in `clock.test.ts`), so no caller gets the host's zone silently. Left for Phase 4, held by the two scheduled spec IDs: the setting's key, check and reader in `settings.ts`, its command and Settings row, the write when an account is created, and the agent's `zonedClock(homeZone)`.
 - **Severity:** structural (Phase 4's exit needs Hermes to run `run_view("Today")`).
 - **Before Phase 4:** yes, the spec (it is Phase 4's first unit by the spec-first rule).
 - **Evidence:**
