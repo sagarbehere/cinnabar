@@ -280,7 +280,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★. With the seven f
 - **Tests:** `quick-entry.test.ts` `[CMD-44]`: for kept-as-text only, `rowEditOf` and the summary agree.
 
 #### R-71 SQL quoting outside its owner: three string-literal quoters, and an identifier quoted by hand
-- **Status:** open
+- **Status:** open; in part, 2026-10-17: the hand-quoted identifier in `views.ts` (`SELECT "${property.key}"`) went with R-56, and `tasks.ts`' inline literal with ADR 124 decision 5's `storedPropValue`; `tasks-view.ts`' `literal` and ui's Show SQL quoter remain, for `quoteLiteral`.
 - **Severity:** minor.
 - **Evidence:** literals: `packages/core/src/tasks-view.ts:21` (`literal`), `packages/core/src/tasks.ts:250` (inline in `propOwn`), `packages/ui/src/logic/editor.ts:10` (Show SQL). Identifier: `packages/core/src/views.ts:235` writes `SELECT "${property.key}"` without escaping (keys are validated, so not exploitable today). The `sql-ident-quote` signature (`scripts/arch/signatures.ts:238`) matches only the `replace(/"/g, '""')` idiom.
 - **Canonical:** `quoteLiteral` beside `quoteIdent` in `packages/filter/src/compile.ts`, or a bound parameter where one fits (`propOwn`'s id). `views.ts:235` goes away with R-56.
