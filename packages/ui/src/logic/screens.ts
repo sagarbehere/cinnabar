@@ -1,4 +1,5 @@
 // The shapes the Settings and Help screens are drawn from: the app builds them, the components bind them.
+import type { PropertyType } from '@cinnabar/filter';
 
 /** [UI-64] Settings' sections, in their tabs' order. */
 export type SettingsSection = 'general' | 'views' | 'properties' | 'tags' | 'data';
@@ -30,7 +31,7 @@ export interface EditableProperty {
   id: string;
   key: string;
   name: string;
-  type: string;
+  type: PropertyType;
   options: { id: string; label: string; color?: string }[];
   show_as_chip: boolean;
   /** [PROP-13] What "Show as a chip by default" does, naming the views that choose their own (core's `chipDefaultNote`). */
@@ -50,7 +51,7 @@ export interface PropertyUsageInfo {
   optionCounts: Record<string, number>;
 }
 export interface TypePreview {
-  type: string;
+  type: PropertyType;
   values: number;
   failures: number;
   safe: boolean;

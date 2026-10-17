@@ -63,6 +63,7 @@ export {
   PATCHED_FIELDS,
   type PatchedField,
   PROPERTY_TYPES,
+  type PropertyType,
   propertyField,
   propertyTypeProblem,
   type QuickBuiltin,
@@ -78,6 +79,7 @@ export {
   STATUS_VALUES,
   TASKS_V_COLUMNS,
   tasksViewColumns,
+  typeLabel,
 } from './fields';
 export { findOption, formatYesNo, literalProblem, normalizeTag, parseYesNo, tagProblem } from './literals';
 export { formatConditionValue, formatFilter } from './format';

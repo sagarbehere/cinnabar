@@ -220,6 +220,11 @@ export const SIGNATURES: Signature[] = [
     id: 'visually-hidden-by-hand', pattern: /clip-path:\s*inset\(50%\)|\bclip:\s*rect\(|\bVisuallyHidden\b/, scope: PRODUCT, allowed: [],
     owner: 'the .visually-hidden class in packages/ui/src/styles/app.css',
   },
+  {
+    // R-62: a type's words are one list (Q52); another map writes a type's name as a type's value, on any line of it.
+    id: 'type-word-list', pattern: /\bmulti_select:\s*['"]multi[- ]select|\bboolean:\s*['"](?:yes ?\/ ?no|checkbox)|\blong_text:\s*['"]long text/i, scope: PRODUCT, allowed: ['packages/filter/src/fields.ts'],
+    owner: 'typeLabel(type, form) in packages/filter/src/fields.ts ([PROP-25])',
+  },
   { id: 'weekday-names', pattern: /['"](Mon|Sun)(day)?['"]\s*,\s*['"](Tue|Mon)(sday|day)?['"]/, scope: PRODUCT, allowed: ['packages/filter/src/dates.ts'], owner: 'WEEKDAY_NAMES in packages/filter/src/dates.ts' },
   {
     id: 'default-chips', pattern: /\.(filter|some|find|every)\(\(?\w+\)?\s*=>\s*!?\w+\.show_as_chip\b/, scope: PRODUCT, allowed: ['packages/core/src/view-chips.ts'],

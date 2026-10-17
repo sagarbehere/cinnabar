@@ -12,10 +12,34 @@ export interface SelectOption {
 
 /** The types a custom property can have (`docs/spec/properties.md`, "Types"): the one list, which writes and imports check against. */
 export const PROPERTY_TYPES = ['text', 'long_text', 'url', 'number', 'duration', 'date', 'boolean', 'select', 'multi_select'] as const satisfies readonly FieldType[];
-type PropertyType = (typeof PROPERTY_TYPES)[number];
+export type PropertyType = (typeof PROPERTY_TYPES)[number];
 
 /** Types whose value is free text: compared by words, typed in the value box as written (ADR 119). */
 export const isTextType = (type: string): boolean => type === 'text' || type === 'long_text' || type === 'url';
+
+/**
+ * [PROP-25] A type's name as people read it, one list for built-in fields and custom properties (Q52):
+ * `name` in Settings' type menu and sentences ("Yes / no"), `hint` in lists and hints ("yes / no").
+ */
+const TYPE_WORDS: Readonly<Record<FieldType, { name: string; hint: string }>> = {
+  text: { name: 'Text', hint: 'text' },
+  long_text: { name: 'Long text', hint: 'long text' },
+  url: { name: 'URL', hint: 'url' },
+  number: { name: 'Number', hint: 'number' },
+  duration: { name: 'Duration', hint: 'duration' },
+  date: { name: 'Date', hint: 'date' },
+  time: { name: 'Time', hint: 'time' },
+  timestamp: { name: 'Date and time', hint: 'date and time' },
+  boolean: { name: 'Yes / no', hint: 'yes / no' },
+  select: { name: 'Select', hint: 'select' },
+  multi_select: { name: 'Multi-select', hint: 'multi-select' },
+  tags: { name: 'Tags', hint: 'tags' },
+  status: { name: 'Status', hint: 'open / done' },
+  parent: { name: 'Parent', hint: 'task' },
+};
+
+/** [PROP-25] A type's name in a form (`name` by default), like `builtinName` for a field (ADR 068). */
+export const typeLabel = (type: FieldType, form: 'name' | 'hint' = 'name'): string => TYPE_WORDS[type][form];
 
 /** What a property's type needs, or null when it is one of `PROPERTY_TYPES`. */
 export const propertyTypeProblem = (type: unknown): string | null =>

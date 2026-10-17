@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   BUILDER_FIELDS, BUILTIN_FIELDS, DATE_FIELDS, findField, FLAG_FIELDS, INHERITABLE_FIELDS, isDateField, isFlagField, KEYWORDS, keyProblem, PATCHED_FIELDS, QUICK_FIELDS, ROW_FIELDS, RULE_FIELDS,
-  SORT_FIELDS, STAMPED_FIELDS, TASKS_V_COLUMNS,
+  PROPERTY_TYPES, SORT_FIELDS, STAMPED_FIELDS, TASKS_V_COLUMNS, typeLabel, type FieldType,
 } from './fields';
 
 // R-01: the lists of built-in fields by kind are derived from the one catalogue.
@@ -11,6 +11,13 @@ describe('the built-in field catalogue', () => {
     expect(DATE_FIELDS).toEqual(['do_date', 'due_date', 'deadline']); // do_time is a time, not a date
     expect(FLAG_FIELDS).toEqual(['inbox', 'someday']); // [DATA-28], [DATA-30]
     expect(INHERITABLE_FIELDS).toEqual(['do_date', 'due_date', 'deadline', 'inbox', 'someday']);
+  });
+
+  it('[PROP-25] every type has a name and a hint; a custom property’s type is worded as a built-in’s (Q52)', () => {
+    const types = [...new Set<FieldType>([...BUILTIN_FIELDS.map((f) => f.type), ...PROPERTY_TYPES])];
+    for (const t of types) for (const form of ['name', 'hint'] as const) expect(typeLabel(t, form), `${t} ${form}`).toMatch(/\S/);
+    expect(PROPERTY_TYPES.map((t) => typeLabel(t))).toEqual(['Text', 'Long text', 'URL', 'Number', 'Duration', 'Date', 'Yes / no', 'Select', 'Multi-select']);
+    expect([typeLabel('boolean', 'hint'), typeLabel('status', 'hint'), typeLabel('multi_select', 'hint')]).toEqual(['yes / no', 'open / done', 'multi-select']);
   });
 
   it('[UI-21] [VIEW-11] [DROP-06] [CMD-37] [CMD-29] [DATA-05] every other list of built-ins comes from the catalogue too (R-119)', () => {

@@ -1,6 +1,6 @@
 // [UI-68] [CMD-43] Quick entry in the entry row: the summary line and the completion lists.
 import { completionItems, formatValue, inheritedLists, ownValues, quickFields, type CompletionItem as CoreCompletionItem, type OwnValues, type Schema, type PropertyDef, type QuickEntry, type QuickField, type QuickSpan, type QuickValues, type RowEdit } from '@cinnabar/core';
-import { builtinName, DATE_FIELDS, FLAG_FIELDS, type TaskRow } from '@cinnabar/filter';
+import { builtinName, DATE_FIELDS, FLAG_FIELDS, typeLabel, type TaskRow } from '@cinnabar/filter';
 import { formatDayDate } from './format';
 
 const capitalised = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -97,10 +97,8 @@ export interface Completion {
   items: CompletionItem[];
 }
 
-const KIND: Record<QuickField['kind'], string> = {
-  date: 'date', tags: 'tags', yes: 'yes', boolean: 'yes/no', select: 'select', multi_select: 'multi-select',
-  number: 'number', duration: 'duration', text: 'text', long_text: 'text', url: 'url',
-};
+/** [CMD-43] [PROP-25] A field's kind as completion shows it: a type's hint; a built-in flag, which `/` only sets, "yes". */
+const kindHint = (kind: QuickField['kind']) => (kind === 'yes' ? 'yes' : typeLabel(kind, 'hint'));
 const LIMIT = 12;
 
 /** [CMD-36] What quick entry needs from the app: the properties, existing tags, today and the week start. */
@@ -123,7 +121,7 @@ export function completionAt(
 ): Completion | null {
   const c = completionItems(text, caret, { properties, tags, dates });
   if (!c) return null;
-  const hint = (i: CoreCompletionItem) => (i.kind === 'field' ? KIND[i.field] : i.kind === 'date' && dates ? formatDayDate(i.date, dates.today) : undefined);
+  const hint = (i: CoreCompletionItem) => (i.kind === 'field' ? kindHint(i.field) : i.kind === 'date' && dates ? formatDayDate(i.date, dates.today) : undefined);
   const items = c.items.slice(0, LIMIT).map((i): CompletionItem => {
     const h = hint(i);
     return { id: i.id, label: i.label, insert: i.insert, ...(h ? { hint: h } : {}), ...(i.group ? { group: i.group } : {}) };

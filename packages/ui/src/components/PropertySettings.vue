@@ -2,6 +2,7 @@
 // Settings → Properties (mock: paper-properties). Built-in fields are listed but locked ([PROP-04]).
 import { computed, ref } from 'vue';
 import { plural } from '@cinnabar/core';
+import { PROPERTY_TYPES, typeLabel, type PropertyType } from '@cinnabar/filter';
 import { builtinPropertyRows } from '../logic/fields';
 import { useDraft } from '../logic/draft';
 import { useEnterKey } from '../logic/keymap';
@@ -21,10 +22,8 @@ import type { EditableProperty, PropertyUsageInfo, TypePreview } from '../logic/
 const BUILTIN = builtinPropertyRows();
 /** [PROP-22] */
 const RESERVED_KEY = 'The app now uses this key; give it a new one';
-const TYPES: [string, string][] = [
-  ['text', 'Text'], ['long_text', 'Long text'], ['number', 'Number'], ['duration', 'Duration'], ['date', 'Date'],
-  ['boolean', 'Checkbox'], ['select', 'Select, ordered'], ['multi_select', 'Multi-select'], ['url', 'Link'],
-];
+/** [PROP-25] The type menu: every property type by its one name (Q52). */
+const TYPES = PROPERTY_TYPES.map((t) => [t, typeLabel(t)] as const);
 
 const props = defineProps<{
   properties: EditableProperty[];
@@ -47,10 +46,10 @@ const emit = defineEmits<{
   /** [PROP-17] A built-in field's "Inherited by subtasks" setting. */
   'set-inherited': [field: string, inherited: boolean];
   rename: [id: string, newKey: string];
-  'preview-type': [id: string, type: string];
+  'preview-type': [id: string, type: PropertyType];
   'rename-confirm': [id: string, newKey: string];
   'rename-cancel': [];
-  'change-type': [id: string, type: string, convert: boolean];
+  'change-type': [id: string, type: PropertyType, convert: boolean];
   /** [PROP-23] "Set with P" switched on or off. */
   'set-p': [id: string, on: boolean];
 }>();
@@ -80,7 +79,6 @@ const key = useDraft({
 });
 
 const isSelect = computed(() => selected.value?.type === 'select' || selected.value?.type === 'multi_select');
-const typeLabel = (t: string) => TYPES.find(([k]) => k === t)?.[1] ?? t;
 
 const nameBox = ref<HTMLInputElement>();
 const keyBox = ref<HTMLInputElement>();
@@ -99,8 +97,9 @@ function relabel(propertyId: string, optionId: string, label: string) {
 }
 function onType(e: Event) {
   const p = selected.value;
-  const type = (e.target as HTMLSelectElement).value;
-  if (p && type !== p.type) emit('preview-type', p.id, type);
+  const value = (e.target as HTMLSelectElement).value;
+  const type = PROPERTY_TYPES.find((t) => t === value); // the menu offers only these
+  if (p && type && type !== p.type) emit('preview-type', p.id, type);
 }
 </script>
 
@@ -110,7 +109,7 @@ function onType(e: Event) {
       <!-- [PROP-19] Yours first, then the built-in fields, as in Settings → Views. -->
       <div class="section section-label">Yours</div>
       <SettingsItem v-for="p in properties" :key="p.id" :active="p.id === selectedId" @click="emit('select', p.id)">
-        <span>{{ p.name }}</span><span v-if="p.problem" class="error" role="img" :aria-label="RESERVED_KEY" :title="RESERVED_KEY">●</span><span class="type">{{ typeLabel(p.type).split(',')[0]?.toLowerCase() }}</span>
+        <span>{{ p.name }}</span><span v-if="p.problem" class="error" role="img" :aria-label="RESERVED_KEY" :title="RESERVED_KEY">●</span><span class="type">{{ typeLabel(p.type, 'hint') }}</span>
       </SettingsItem>
       <button type="button" class="new" @click="emit('create')"><Icon name="plus" :size="16" />New property</button>
       <div class="section section-label">Built-in</div>

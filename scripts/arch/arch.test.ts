@@ -267,6 +267,19 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('packages/ui/src/components/X.vue', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3]);
   });
 
+  it('a type’s words are one list: another map writing a type’s name is caught, other per-type words are not (R-62)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'type-word-list');
+    const text = [
+      "  date: 'date', tags: 'tags', yes: 'yes', boolean: 'yes/no', select: 'select', multi_select: 'multi-select',", // quick entry's old KIND
+      "  number: 'number', duration: 'duration', text: 'text', long_text: 'text', url: 'url',",
+      "const TYPES = { boolean: 'Checkbox', long_text: 'Long text' };",
+      "  select: 'one of its options', multi_select: 'one of its options', boolean: 'yes or no',", // what a value needs: other words
+      "if (type === 'multi_select' || type === 'long_text') wide(); const label = typeLabel(p.type, 'hint');",
+    ].join('\n');
+    expect(scanFile('packages/ui/src/logic/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 3]);
+    expect(scanFile('packages/filter/src/fields.ts', text, sig).hits).toEqual([]);
+  });
+
   it('the app and ui never name a core write: called, with type arguments, optionally, imported or passed (ADR 075)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'core-write-in-ui');
     const text = [

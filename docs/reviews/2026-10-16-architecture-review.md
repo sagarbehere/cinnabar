@@ -173,7 +173,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★. With the seven f
 - **Tests:** existing.
 
 #### R-62 A property type's name has five word lists; Settings → Properties shows two names for yes/no in one list
-- **Status:** open
+- **Status:** done (2026-10-17): [PROP-25] (Q52 (a): "Yes / no", "Select", "URL"); filter's `typeLabel(type, form)` with a test over every type; Settings → Properties' menu, list and sentences, its built-in rows, completion's hints, the Builder's condition and Help's Values table read it; signature `type-word-list`. The Builder's value placeholders stay with R-63 (examples, not names).
 - **Severity:** debt.
 - **Evidence:**
   - `packages/ui/src/components/PropertySettings.vue:21-24` (`TYPES`: boolean "Checkbox", select "Select, ordered", url "Link"), used for the type menu and, by string surgery, for the list (`:115`, `typeLabel(p.type).split(',')[0]?.toLowerCase()`).

@@ -1,6 +1,7 @@
 // [UI-71] Help → Creating tasks (ADR 041): quick entry, the values each kind accepts, editing in
 // the row. A read-only page whose examples are all checked by creating-help.test.ts against the
 // real readers, so it can't promise what the app doesn't do.
+import { typeLabel } from '@cinnabar/filter';
 import type { HelpSection } from './filter-help';
 
 /** [UI-71] The live example at the top of the page, read by quick entry as the entry row would. */
@@ -53,23 +54,23 @@ export interface ValueHelpRow {
 
 export const CREATING_HELP_VALUES: readonly ValueHelpRow[] = [
   {
-    kind: 'date', label: 'Date',
+    kind: 'date', label: typeLabel('date'),
     works: '`today` · `tmrw` · `fri` · `next fri` · `oct 5` · `5 oct` · `in 3 days` · `day after tomorrow` · `last fri` · `2026-10-05`',
     doesnt: 'Times (`5pm`), repeats (`every monday`). A weekday means the next one.',
   },
   {
-    kind: 'duration', label: 'Duration',
+    kind: 'duration', label: typeLabel('duration'),
     works: '`15m` · `90` · `1h 30m` · `45 min` · `1 hour 30 minutes`',
     doesnt: 'Days (`2 days`), decimals (`1.5h`), `half an hour`. A bare number is minutes.',
   },
-  { kind: 'number', label: 'Number', works: '`3` · `2.5` · `-1`', doesnt: 'Words (`three`).' },
+  { kind: 'number', label: typeLabel('number'), works: '`3` · `2.5` · `-1`', doesnt: 'Words (`three`).' },
   {
-    kind: 'select', label: 'Select, multi-select',
+    kind: 'select', label: `${typeLabel('select')}, ${typeLabel('multi_select', 'hint')}`,
     works: 'An option’s label, any case: `P1` · `p2`',
     doesnt: 'Options that don’t exist yet: add them in Settings → Properties.',
   },
-  { kind: 'text', label: 'Text', works: 'One word: `Ravi`, or several in quotes: `"Ravi and Sue"`', doesnt: 'Several words without quotes.' },
-  { kind: 'boolean', label: 'Yes/no', works: '`yes` · `no` · `true` · `false`; `/urgent` alone is yes', doesnt: '—' },
+  { kind: 'text', label: typeLabel('text'), works: 'One word: `Ravi`, or several in quotes: `"Ravi and Sue"`', doesnt: 'Several words without quotes.' },
+  { kind: 'boolean', label: typeLabel('boolean'), works: '`yes` · `no` · `true` · `false`; `/urgent` alone is yes', doesnt: '—' },
   { kind: 'tag', label: 'Tag', works: 'One word: `home` · `deep-work` · `q4_review`', doesnt: 'Spaces, or any of `, ( ) & | ! # [ ] "`' },
 ];
 

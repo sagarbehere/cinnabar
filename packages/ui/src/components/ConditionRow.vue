@@ -2,7 +2,7 @@
 // [UI-21] One condition of the view editor's Builder (ADR 132): its field, operator and value, or a
 // condition the Builder can't edit shown as text, and its ×. The editor draws it at the top level and in
 // a group, and lays the row out (`.cond`).
-import { findField, isSql, type Op, type SchemaContext } from '@cinnabar/filter';
+import { findField, isSql, typeLabel, type Op, type SchemaContext } from '@cinnabar/filter';
 import { computed } from 'vue';
 import { opLabel, opsFor, type BuilderCondition, type BuilderCustom } from '../logic/builder';
 import { filterFields } from '../logic/editor';
@@ -33,7 +33,7 @@ const typed = (ev: Event) => (ev.target as HTMLInputElement).value;
         <option v-for="op in opsFor(ctx, condition.field)" :key="op" :value="op">{{ opLabel(typeOf(condition.field), op) }}</option>
       </select>
       <input v-if="needsValue(condition.op)" :value="condition.value" class="form-control value" aria-label="Value" :placeholder="valuePlaceholder(condition)" @input="emit('value', condition, typed($event))" />
-      <span v-if="isProperty(condition.field)" class="kind">custom · {{ typeOf(condition.field).replace('_', '-') }}</span>
+      <span v-if="isProperty(condition.field)" class="kind">custom · {{ typeLabel(typeOf(condition.field), 'hint') }}</span>
     </template>
     <code v-else-if="item.kind === 'custom'" class="custom">{{ isSql(item.node) ? 'custom SQL: ' : '' }}{{ item.text }}</code>
     <button type="button" class="bare-button remove" aria-label="Remove condition" @click="emit('remove')"><Icon name="close" :size="14" /></button>
