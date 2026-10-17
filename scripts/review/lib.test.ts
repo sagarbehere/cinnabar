@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { deferrals, gateProblems, KINDS, pushedRanges, resultProblems, type Finding, type ReviewResult, headProblem, recordProblems } from './lib';
+import { deferralProblem, deferrals, gateProblems, KINDS, pushedRanges, resultProblems, type Finding, type ReviewResult, headProblem, recordProblems } from './lib';
 
 const finding = (id: string, severity: Finding['severity']): Finding => ({ id, kind: 'owner', severity, file: 'a.ts', line: 1, finding: 'x', fix: 'y' });
 const HEAD = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 const review = (findings: Finding[]): ReviewResult => ({ head: HEAD, verdict: findings.some((f) => f.severity !== 'note') ? 'findings' : 'clean', summary: 's', findings });
-const gate = (o: Partial<Parameters<typeof gateProblems>[0]>) => gateProblems({ paths: ['packages/core/src/a.ts'], messages: 'feat: x', review: null, ...o });
+const gate = (o: Partial<Parameters<typeof gateProblems>[0]>) => gateProblems({ paths: ['packages/core/src/a.ts'], messages: 'feat: x', review: null, backlog: '- **B-03** a guard', ...o });
 
 describe('the review gate before a push (ADR 046, ADR 047)', () => {
   it('needs a review recorded for the pushed diff when product code changes', () => {
@@ -23,8 +23,19 @@ describe('the review gate before a push (ADR 046, ADR 047)', () => {
   it('refuses a blocker; a should-fix must be fixed or deferred in a commit message of the range; notes pass', () => {
     expect(gate({ review: review([finding('F1', 'blocker')]) })[0]).toMatch(/F1 is a blocker/);
     expect(gate({ review: review([finding('F2', 'should-fix')]) })[0]).toMatch(/F2 .* neither fixed nor deferred/);
-    expect(gate({ review: review([finding('F2', 'should-fix')]), messages: 'feat: x\n\nfix: y\n\nreview-deferred: F2 — covered by R-15' })).toEqual([]);
+    expect(gate({ review: review([finding('F2', 'should-fix')]), messages: 'feat: x\n\nfix: y\n\nreview-deferred: F2 — B-03: the guard there' })).toEqual([]);
+    expect(gate({ review: review([finding('F2', 'should-fix')]), messages: 'review-deferred: F2 — not a problem because x' })).toEqual([]);
+    expect(gate({ review: review([finding('F2', 'should-fix')]), messages: 'review-deferred: F2 — covered by R-15' })[0]).toMatch(/F2's deferral names no docs\/backlog.md entry/);
+    expect(gate({ review: review([finding('F2', 'should-fix')]), messages: 'review-deferred: F2 — B-99: later' })[0]).toMatch(/names B-99, which docs\/backlog.md doesn't have/);
     expect(gate({ review: review([finding('F3', 'note')]) })).toEqual([]);
+  });
+
+  it('a deferral names a backlog entry that exists, or disagrees (ADR 134 decision 5)', () => {
+    expect(deferralProblem('B-3: x', '**B-3** y')).toBeNull();
+    expect(deferralProblem('Not a problem because the caller checks', '')).toBeNull();
+    expect(deferralProblem('B-1 and B-2', '**B-1** a')).toBe("names B-2, which docs/backlog.md doesn't have");
+    expect(deferralProblem('B-10: x', '**B-1** a')).toBe("names B-10, which docs/backlog.md doesn't have"); // B-1 is not B-10
+    expect(deferralProblem('later, with R-15', '**B-1** a')).toMatch(/names no docs\/backlog.md entry/);
   });
 
   it('reads deferrals with an em dash, a hyphen or a colon, and needs a reason', () => {

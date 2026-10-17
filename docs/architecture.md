@@ -56,7 +56,7 @@ Every concept has one owner. Before writing code: find the concept here, search 
 | The app's state and actions | `apps/app/src/state/` (one module per section), composed by `apps/app/src/store.ts` | `createAppState`, `createX(deps)`; state is `readonly` outside the store; tests `createTestStore` | the type, `no-restricted-globals` |
 | Running work in order; what a job acts on | `apps/app/src/runner.ts`, `apps/app/src/target.ts`, `apps/app/src/state/commands.ts` | `enqueue`, `post`, `run(id, args, target)`, `on(ids)`; only a key resolves its target at its turn | `hand-made-queue` |
 | Knowing that data changed; refreshing | `StorageAdapter.onChange`; `apps/app/src/changes.ts`, `apps/app/src/state/loading.ts` | `trackChanges`, `refresh`, `reloadScreen` | — |
-| Reporting errors | `apps/app/src/errors.ts`; words in `packages/core/src/problems.ts` | `afterFault`, `problemText`, `CoreError`, `logRaw` (the one `console` use) | `catch-to-fallback`, `no-console` |
+| Reporting errors | `apps/app/src/errors.ts`; words in `packages/core/src/problems.ts` | `afterFault`, `problemText`, `CoreError`; the console only through `logRaw` (the app) and core's default `Logger` (`packages/core/src/context.ts`, `ctx.log`) | `catch-to-fallback`, `no-console` |
 | Esc and queued keys | `apps/app/src/escape.ts` | `closeInnermost`, `runsAtItsTurn` | — |
 | Keyboard | `packages/ui/src/logic/keymap.ts`; scopes declared in `packages/core/src/commands/keymaps.ts` | `dispatch` (the window's one listener in `apps/app/src/App.vue`), `useKeymap`, `bindKeys`, `useFieldKeys`, `formatKeys`; a written-out key decoded by `packages/ui/src/logic/key-hints.ts` | `key-handler`, `literal-key-glyph` |
 | A control that runs a command | `packages/ui/src/components/CommandButton.vue`, `packages/ui/src/components/ConfirmButton.vue` | `<CommandButton command …>`; `danger` from the command | `hint-with-command`, `danger-by-hand` |
@@ -94,7 +94,7 @@ Imports are checked by dependency-cruiser; these contracts say what a layer's co
 - **Components (`.vue`):** bind props, emit events, run commands; UI state of their own only. Logic beyond a few lines goes to a tested `.ts` module. Behaviour is tested end to end, looks by snapshots.
 - **The app (`apps/*/src`):** UI state, wiring, calls into core. No SQL, no domain decisions, no writes but through commands and `maintenance()`, no `document` or `window` in the state. Its `.ts` modules take ui only from `@cinnabar/ui/logic`.
 - **Scripts:** an entry point only wires; every rule lives in a tested module beside it.
-- **Tests:** behaviour through public APIs (core's reads, `testing.ts`, the UI end to end). Rows only through `storedRows`, `writtenElsewhere`, `storedAs`; end to end through `storedTask`, `syncedChange`. Every spec rule has a unit test at the layer that owns it; an end-to-end test proves the wiring and never stands alone.
+- **Tests:** behaviour through public APIs (core's reads, `testing.ts`, the UI end to end). They read rows through `storedRows` only for rules about rows themselves (the §4 rules, [DATA-20]–[DATA-25], columns no read exposes; ADR 049), and write a row only as it arrives from elsewhere (`writtenElsewhere`, `storedAs`); end to end through `storedTask`, `syncedChange`. A spec ID named only in a `scripts/` test counts for nothing (`spec:check` reads `packages/`, `apps/`, `tests/`): such a rule's test goes in `tests/integration/`. Every spec rule has a unit test at the layer that owns it; an end-to-end test proves the wiring and never stands alone.
 
 ## 3. One way per job
 
@@ -102,15 +102,16 @@ Imports are checked by dependency-cruiser; these contracts say what a layer's co
 |---|---|---|
 | Change data | a command calling a core operation inside `undoable()` | a `…Tx` or `storage.mutate` from the app or UI |
 | Change UI state | a store action, or a `ui.*` command | assigning to `store.state` |
-| Run work that reads or changes list state | `enqueue`/`post` at the store's entry points, the target pinned when queued | `queue.then(…)` by hand; `enqueue` inside a job; reading the selection inside a job |
+| Run work that reads or changes list state | `enqueue`/`post` at the store's entry points, the target pinned when queued | `queue.then(…)` by hand; `enqueue` inside a job; reading `state.selection`, `state.activeId` or the open view, or calling `now()`, inside a job |
 | React to data changes | `onChange` → `trackChanges` → `refresh`; a new day | an extra refresh after a command; a repair in `refresh` |
-| Report a problem | `problemText`, `afterFault`, `CoreError` | `catch {}`, a fallback that hides an error, `console.*` |
+| Report a problem | `problemText`, `afterFault`, `CoreError` | `catch {}`, a fallback that hides an error, `console.*`, raw error text on screen |
 | Handle or show a key | a registry command with `keys`; declared scopes with `bindKeys`; `formatKeys` | `@keydown`; a literal glyph |
 | Menus, confirmations, pick lists | `ContextMenu`, `ConfirmDialog`/`ConfirmButton`, the combobox | a new hand-rolled one |
 | Spec-worded text | core, beside its command; `plural()` | text built in the store or a component |
 | Wait or time | a named constant in `timing.ts` | a number in `setTimeout` or a test wait |
 | Style | tokens and shared classes | a literal colour, size, radius, shadow or `z-index` |
-| Read data in the app | a core function | `storage.query` outside core and storage |
+| Decide which tasks a view shows | `compileFilter`/`evaluateFilter` and core's view functions | a query or check written in the app |
+| Read data in the app | a core function | `storage.query` outside core and storage; naming `inTx` or a `…Tx` in the app or ui (`core-write-in-ui`) |
 | Compare text or positions | `ordinal`; (`order_key`, id) | `localeCompare`; creation order |
 | Tell whether something changed | a counter or an identity | comparing values that can repeat |
 
@@ -120,10 +121,10 @@ Every device writes independently; Evolu merges column by column, the later writ
 1. **Write only the columns that changed.** An editor sends only what the person changed since it opened, never its whole draft. *Guard:* `Tx.changed`; `changedFields`, `rowEditOf`.
 2. **Never read, change and write back a value two devices could edit independently.** One row per independent value (a setting, a chosen option, a tag). Owner-approved whole values: a property's options; a view's filter, sort, grouping, chips, drop rules. *Guard:* — (B-03).
 3. **A rule enforced only by the writer isn't enforced.** Every stored value is read by a reader that tolerates what its check refuses, and an invariant has a deterministic repair in `maintenance()` (lowest id wins, by id, signed `repair`). *Guard:* the import checks; readers in §1 (B-04).
-4. **Nothing writes synced data at start-up or on refresh.** Seeding happens when an account is created. *Guard:* `apps/app/src/state/second-start.test.ts`.
-5. **Identity is an id or a counter**, never a label, a key, a value that can repeat, or a device clock. A time may order rows, with (`order_key`, id) breaking ties. *Guard:* `property-command-by-key` (B-01).
+4. **Nothing writes synced data at start-up or on refresh**, but repairs. Seeding happens only when this device creates the account (`startAccount`); repairs run in `maintenance()` at start and in the job each change posts, never in the read path, and write only what needs repair (ADR 057). *Guard:* `apps/app/src/state/second-start.test.ts` (a second start of a sound account writes nothing).
+5. **Identity is an id or a counter**, never a label, a key, a value that can repeat, or a device clock. A time may order rows, with (`order_key`, id) breaking ties. The one named exception: a deletion's `deleted_at` groups a deleted branch in the Trash, since one transaction writes it to the whole branch (ADR 093). *Guard:* `property-command-by-key` (B-01).
 6. **Lifecycle columns move together:** `isDeleted`/`deleted_at`/`purged_at`; `status`/`completed_at`; `parent_id`/`order_key`. *Guard:* `lifecycle-write`, `COLUMN_GROUPS`.
-7. **Positions are (`order_key`, id)**, new keys from `keyBetween`. *Guard:* `order-key-generation`.
+7. **Positions are (`order_key`, id)**, new keys from `keyBetween`, which adds jitter, so two devices appending offline don't make twins. *Guard:* `order-key-generation`.
 8. **Deterministic ids are permanent** once synced. *Guard:* `ids.test.ts`.
 9. **Undo is a write like any other:** it reverts only rows that still hold what the command left, signed by this device. *Guard:* `revert`/`reapply`.
 10. **Every write path has a two-replica test** on the sync harness. *Guard:* `tests/sync/operations.test.ts` (every exported operation driven inside `concurrently()`, or exempt with a reason).

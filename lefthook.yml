@@ -1,5 +1,5 @@
-# Git hooks (docs/README.md). Install: `npm install` runs `lefthook install`.
-# Never bypass them with --no-verify (ADR 046): fix the cause, or record a reasoned exception.
+# Git hooks (docs/process.md). Install: `npm install` runs `lefthook install`.
+# Never bypass them with --no-verify (CLAUDE.md rule 7): fix the cause, or record a reasoned exception.
 pre-commit:
   parallel: true
   commands:

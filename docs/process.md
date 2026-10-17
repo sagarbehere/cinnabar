@@ -23,9 +23,9 @@ One finding, one feature, or one fix with its guard. Commit as often as the work
    ```
    A contract change moves every layer and caller in the same unit, or changes the type so old callers don't compile.
 5. **Tests** name the spec IDs they cover (`it('[DROP-04] …')`), at the layer that owns the rule; a bug fix's test fails with the fix reverted (lesson 9).
-6. **Before each commit:** `npm run verify:fast`. The `pre-commit` hook refuses a tree it hasn't passed on. It runs the checks (types, lint, `arch:check`, spec and docs checks), every unit test, and the end-to-end tests the change affects in Chromium, chosen from the recorded coverage map (`scripts/test-impact/choose.ts`); when that would be the whole suite it leaves the end-to-end tests to the full run. Only the docs and spec checks run when only docs changed. It says what it chose and why.
+6. **Before each commit:** `npm run verify:fast`. The `pre-commit` hook refuses a tree it hasn't passed on. It runs the checks (types, lint, `arch:check`, spec and docs checks), every unit test, and the end-to-end tests the change affects in Chromium, chosen from the recorded coverage map (`scripts/test-impact/choose.ts`); when that would be the whole suite it leaves the end-to-end tests to the full run. It runs the visual snapshots when a story can see the change, comparing the stories of each changed component strictly (`strictStories`; `npm run visual -- --update` does the same). Only the docs and spec checks run when only docs changed (`arch:spec` too when a spec file changed). It skips files whose content its last pass against the same map already tested, and says what it chose and why. How the chooser maps a change: lines through the coverage map; a file a spec loads in Node runs that spec; removed shown text runs the specs that mention it as a whole word; an unknown path runs everything. An updated snapshot needs a `visual-change: <what and why>` line in the commit message.
 7. **Review**, then push (below).
-8. **After every 2–4 units that changed product code**, and before the session ends: `npm run verify:commit` in the background (the full `npm run verify` on that commit in `~/cinnabar-verify`; it records the coverage map). A failure, an ESCAPE (a failing test the chooser didn't pick: fix `choose.ts`, with a test) or a FLAKY line is reported at once and fixed next. Docs-only commits skip it.
+8. **After every 2–4 units that changed product code**, and before the session ends: `npm run verify:commit` in the background (the full `npm run verify` on that commit in `~/cinnabar-verify`; it records the coverage map). A failure, an ESCAPE (a failing test the chooser didn't pick: fix `choose.ts`, with a test) or a FLAKY line is reported at once and fixed next. Docs-only commits skip it. Each tier first checks that Playwright's browsers launch (a failure is a `browsers` step, not escapes); a test that failed in 0 ms never started and is neither an escape nor flaky; the full run names Vitest or Playwright processes already running when it started. There is no total time budget: tests that got slower are reported (SLOWER), with WebKit's own faults beside them and the traces of SLOWER WebKit tests kept. The snapshot run is parallel.
 
 ## Review before a push
 
@@ -34,7 +34,8 @@ Every unit that changes product code (`isCode`, `scripts/lib/paths.ts`) is revie
 - **Model:** a fresh-context subagent on `sonnet`; on `opus` when the unit has a `Sweep:` block.
 - **Every pass reruns the sweep across the repo**, a second pass included. A second pass happens only after a blocker or should-fix was fixed in code.
 - **A finding is fixed in the unit, or deferred** to `docs/backlog.md` with a `review-deferred: <F-id> — B-nn: <reason>` line in a commit message of the range. Disagreeing is allowed the same way (`review-deferred: F2 — not a problem because …`).
-- **Record every pass:** `npm run -s review:record -- <result.json>`. The author never edits a result.
+- **Record every pass:** `npm run -s review:record -- <result.json>`; it refuses a result whose `head` isn't `HEAD`, so start the reviewer after the commit. The author never edits a result.
+- **Merges between the machines** carry reviewed work; a conflict resolution is part of the next push's diff, so the next review sees it.
 
 ## The checks
 
@@ -49,12 +50,13 @@ Every unit that changes product code (`isCode`, `scripts/lib/paths.ts`) is revie
 | spec:check | every spec ID of an earlier phase has a test; spec and code change together | `scripts/spec-check.ts` |
 | docs:check | generated docs current; ADR back-links; paths the docs name exist; the reading set within budget | `scripts/docs-links.ts` |
 
-`arch:check` compares counts per rule and file with `scripts/arch/baseline.json`. A count may only fall: after a fix, `npm run arch:ratchet` and commit the lower baseline. A new file meets every rule. Raising a count needs an ADR the owner accepted that names the rule (`npm run arch:check -- --raise <rule> --adr <NNN>`). A size limit is met by splitting code, never by compressing it. A rule that gives a worse result in one case gets a reasoned local exception (`docs/architecture.md` §7); three exceptions to one rule mean the rule should change.
+`arch:check` compares counts per rule and file with `scripts/arch/baseline.json`. A count may only fall: after a fix, `npm run arch:ratchet` and commit the lower baseline. A new file meets every rule. Raising a count needs an ADR the owner accepted that names the rule (`npm run arch:check -- --raise <rule> --adr <NNN>`). A size limit is met by splitting code, never by compressing it. verify:fast's `arch:check` leaves out the type-aware `no-floating-promises` (the full run checks it), keeping the baseline's counts for it. When a count falls, the ratchet names each spec ID that is no longer tested only end to end: read those tests against their rules. A merge conflict in the baseline: take either side, then `npm run arch:ratchet` (if the other side recorded a raise in `scripts/arch/raises.json`, take its side). A rule that gives a worse result in one case gets a reasoned local exception (`docs/architecture.md` §7); three exceptions to one rule mean the rule should change.
 
 ## Hooks and guards
 
 - `pre-commit`: types, lint and stylelint on staged files, `spec:check`, `docs:check`, and the `verify:fast` pass (`scripts/commit-gate.ts`). `commit-msg`: spec and code together. `pre-push`: the review (`scripts/review/check.ts`). Never `--no-verify`.
 - The agent's `PreToolUse` hook (`scripts/review/guard.mjs`): no skipped git hooks, no hand edit of the baseline, no test tool started beside a full run, no `\b` in a `grep -E`. Its `Stop` hook runs `spec:check` and `docs:check`.
+- Every test file is type-checked (a `.ts` file under `tests/` that no project includes fails `scripts/lib/paths.test.ts`), and a test name's straight apostrophe is named before the type checker runs.
 - The full run holds a lock; `verify:fast`, another full run and every npm script that starts a test tool wait for it (`scripts/test-impact/tier-lock.ts`). Don't load the machine during one.
 
 ## The periodic review
@@ -63,7 +65,7 @@ The whole-repo architecture review (`docs/reviews/prompt.md`, the strongest mode
 
 ## Test health
 
-`npm run test:report`: the full run's time and trend, tests that got slower, escapes, flaky tests, the slowest tests, review cost. The performance budget runs alone in the full run (ADR 051). WebKit traces are kept for tests that got slower.
+`npm run test:report`: verify:fast's median time per kind of choice (flagged when the last week is over 1.25× it), the full run's time and trend, tests that got slower, escapes, flaky tests, the slowest tests, review cost. The performance budget runs alone in the full run (ADR 051). WebKit traces are kept for tests that got slower.
 
 ## What this replaces
 

@@ -75,6 +75,10 @@ describe('docs:check: the paths the docs name (Q64, ADR 133)', () => {
       "ADR 100 names `packages/missing.ts`, which doesn't exist",
     ]);
     expect(pathProblems(checkedText(architecture, adrs), () => true)).toEqual([]);
+    // A document checked whole: every path in it, not only one section (ADR 134).
+    expect(pathProblems(checkedText('', [], [{ source: 'docs/process.md', text: 'a `scripts/gone.ts` and `docs/spec/*`' }]), () => false)).toEqual([
+      "docs/process.md names `scripts/gone.ts`, which doesn't exist",
+    ]);
     // However its acceptance is written: in bold, or after a few words (review F1 of b17f0d9).
     const written = [adr('104', '**accepted (by owner, 2026-10-17)**', '', '`packages/bold.ts`'), adr('105', 'the guard is **accepted (by owner)**; the rest proposed', '', '`packages/later.ts`')];
     expect(pathProblems(checkedText('', written), () => false)).toEqual(["ADR 104 names `packages/bold.ts`, which doesn't exist", "ADR 105 names `packages/later.ts`, which doesn't exist"]);

@@ -4,7 +4,7 @@
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { budgetProblems } from './docs-check/budget';
+import { budgetProblems, WHOLE_DOCS } from './docs-check/budget';
 import { backLinkProblems, checkedText, indexProblems, indexStatuses, pathProblems, readAdr } from './docs-check/links';
 
 const ADR_DIR = 'docs/adr';
@@ -13,7 +13,10 @@ const index = indexStatuses(readFileSync(join(ADR_DIR, 'README.md'), 'utf8'));
 const problems = [
   ...indexProblems(adrs, index),
   ...backLinkProblems(adrs, index),
-  ...pathProblems(checkedText(readFileSync('docs/architecture.md', 'utf8'), adrs), (p) => existsSync(p)),
+  ...pathProblems(
+    checkedText(readFileSync('docs/architecture.md', 'utf8'), adrs, WHOLE_DOCS.filter((p) => existsSync(p)).map((p) => ({ source: p, text: readFileSync(p, 'utf8') }))),
+    (p) => existsSync(p),
+  ),
 ];
 const budget = budgetProblems((p) => (existsSync(p) ? statSync(p).size : null));
 for (const p of problems) console.error(`docs:check: ${p}`);

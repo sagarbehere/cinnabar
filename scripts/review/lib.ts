@@ -74,6 +74,17 @@ export interface Gate {
   messages: string;
   /** The review recorded for exactly this range's diff, if any. */
   review: ReviewResult | null;
+  /** `docs/backlog.md` at the range's head: where a deferred finding goes (ADR 134 decision 5). */
+  backlog: string;
+}
+
+/** Why a deferral's reason doesn't hold: it names no backlog entry that exists, and isn't a disagreement (ADR 134 decision 5). */
+export function deferralProblem(reason: string, backlog: string): string | null {
+  if (/^not a problem\b/i.test(reason)) return null;
+  const named = [...reason.matchAll(/\bB-(\d+)\b/g)].map((m) => `B-${m[1]}`);
+  if (!named.length) return "names no docs/backlog.md entry (`B-nn: <reason>`), and isn't a disagreement (`not a problem because …`)";
+  const missing = named.filter((b) => !backlog.includes(`**${b}**`));
+  return missing.length ? `names ${missing.join(', ')}, which docs/backlog.md doesn't have` : null;
 }
 
 /** Why the push may not go ahead; empty when it may. Only product code needs a review (ADR 047). */
@@ -86,8 +97,11 @@ export function gateProblems(g: Gate): string[] {
   const problems: string[] = [];
   for (const f of g.review.findings) {
     if (f.severity === 'blocker') problems.push(`${f.id} is a blocker (${f.file}:${f.line}): fix it, or ask the owner.`);
-    else if (f.severity === 'should-fix' && !deferred.has(f.id)) {
-      problems.push(`${f.id} (${f.file}:${f.line}) is neither fixed nor deferred: fix it and review again, or commit a line \`review-deferred: ${f.id} — <reason>\` (an empty commit is fine).`);
+    else if (f.severity === 'should-fix') {
+      const reason = deferred.get(f.id);
+      const wrong = reason === undefined ? null : deferralProblem(reason, g.backlog);
+      if (reason === undefined) problems.push(`${f.id} (${f.file}:${f.line}) is neither fixed nor deferred: fix it and review again, or add it to docs/backlog.md and commit a line \`review-deferred: ${f.id} — B-nn: <reason>\` (an empty commit is fine).`);
+      else if (wrong) problems.push(`${f.id}'s deferral ${wrong}.`);
     }
   }
   return problems;

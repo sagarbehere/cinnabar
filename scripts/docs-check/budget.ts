@@ -18,3 +18,7 @@ export function budgetProblems(sizeOf: (path: string) => number | null, budgets:
     return size > kb * 1024 ? [`${path} is ${(size / 1024).toFixed(1)} KB, over its budget of ${kb} KB (ADR 134): split it or move history to docs/archive/`] : [];
   });
 }
+
+/** The documents docs:check holds whole to the repo's paths (ADR 134): the reading set but the owner map, whose §1 is checked
+ * on its own, and the process and backlog. */
+export const WHOLE_DOCS: readonly string[] = [...Object.keys(DOC_BUDGETS_KB).filter((p) => p !== 'docs/architecture.md'), 'docs/backlog.md'];

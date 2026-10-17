@@ -70,15 +70,19 @@ export function repoPaths(text: string): string[] {
   return [...out];
 }
 
-/** The text docs:check holds to the repo's paths: the owner map's §1, and each accepted ADR's "Where this lives". */
-export function checkedText(architecture: string, adrs: readonly AdrDoc[]): { source: string; text: string }[] {
+/**
+ * The text docs:check holds to the repo's paths: the owner map's §1, each accepted ADR's "Where this lives", and the
+ * documents checked whole (the rest of the reading set, `docs/process.md`, `docs/backlog.md`; ADR 134), which now
+ * describe what the superseded process ADRs did, so their paths stay checked (review F5 of `c72d86a`).
+ */
+export function checkedText(architecture: string, adrs: readonly AdrDoc[], whole: readonly { source: string; text: string }[] = []): { source: string; text: string }[] {
   const owners = /## 1\. Who owns what([\s\S]*?)\n## 2\./.exec(architecture)?.[1] ?? '';
   // Accepted, however it is written ("**accepted (by owner …)**", "the guard is accepted"), and not superseded (review F1 of `b17f0d9`).
   const live = (status: string) => /\baccepted\b/i.test(status) && !/superseded by/i.test(status);
   const where = adrs
     .filter((a) => live(a.status))
     .map((a) => ({ source: `ADR ${a.number}`, text: /## Where this lives\n([\s\S]*?)(?=\n## |$)/.exec(a.text)?.[1] ?? '' }));
-  return [{ source: 'docs/architecture.md §1', text: owners }, ...where];
+  return [{ source: 'docs/architecture.md §1', text: owners }, ...where, ...whole];
 }
 
 /** Every checked path that doesn't exist (`exists` asks the file system). */
