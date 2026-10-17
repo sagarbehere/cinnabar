@@ -67,6 +67,16 @@ describe('hierarchy display', () => {
     expect(again.items.filter((i) => i.task.title === 'Plan trip').map((i) => [i.groupValue, i.dimmed])).toEqual([[FIXTURE_TODAY, true], ['2026-10-10', false]]);
   });
 
+  it('[VIEW-18] [FILT-15] a flat view grouped by a date comes in group order, no value first, tree order within a group (R-60)', async () => {
+    const { t, schema } = await setup();
+    const open = parseFilter('open', schema.filter);
+    if (!open.ok) throw new Error(open.error.message);
+    const d = await displayFilter(t.ctx, schema, open.filter, 'flat', { groupField: 'do_date' });
+    expect(d.items.map((i) => `${i.groupValue} ${i.task.title}`)).toEqual([
+      'null Todo app', 'null Evolu spike', '2026-09-26 Call electrician', `${FIXTURE_TODAY} Raw SQL WHERE`, `${FIXTURE_TODAY} Relay`, '2026-10-10 Later',
+    ]);
+  });
+
   it('[FILT-15] flat mode shows only matches; each knows its ancestors (for the parent hint)', async () => {
     const { t, schema, filter } = await setup();
     const d = await displayFilter(t.ctx, schema, filter, 'flat');

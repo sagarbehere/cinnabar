@@ -46,6 +46,12 @@ describe('list rows', () => {
     expect(domIdOfKey('app')).toBe('task-app');
   });
 
+  it('[VIEW-18] draws the groups in the order core gives them, never re-sorting (R-60)', () => {
+    const at = (item: OutlineItem, groupValue: string | null): OutlineItem => ({ ...item, groupValue });
+    const rows = buildRows([at(task('call', 0), '2026-09-30'), at(task('loose', 0), null)], { ...base, groupBy: { by: 'field', field: 'do_date' } });
+    expect(show(rows)).toEqual(['# Wed 30 Sep', 'call', '# No value', 'loose']);
+  });
+
   it('[FILT-15] a flat row with a parent carries the parent\'s title for the hint', () => {
     const flat: OutlineItem[] = [{ ...task('sql', 0), breadcrumbIds: ['app', 'spike'] }, { ...task('loose', 0), breadcrumbIds: [] }];
     const rows = buildRows(flat, { ...base, groupBy: null });

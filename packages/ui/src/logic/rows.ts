@@ -75,14 +75,14 @@ function treeRows(items: readonly OutlineItem[], o: RowOptions, byRoot: boolean,
 }
 
 function groupByDate(items: readonly OutlineItem[], o: RowOptions): ListRow[] {
-  // Items come in tree order; in context mode a group's parents come with it ([FILT-14]).
+  // Items come in group order, each group in tree order (core's displayOutline, [VIEW-18]); in context mode a group's parents come with it ([FILT-14]).
   const groups = new Map<string, OutlineItem[]>();
   for (const item of items) {
     const value = item.groupValue ?? '';
     groups.set(value, [...(groups.get(value) ?? []), item]);
   }
   const rows: ListRow[] = [];
-  for (const [value, members] of [...groups].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
+  for (const [value, members] of groups) {
     const title = isIsoDate(value) ? formatDayDate(value, o.today) : value || 'No value';
     rows.push({ kind: 'heading', key: `h:${value}`, title });
     rows.push(...treeRows(members, o, false, value));

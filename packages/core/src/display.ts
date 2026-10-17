@@ -1,6 +1,7 @@
 // How a view's matches are laid out ([FILT-14], [FILT-15]).
 import { sortsSubtasks, type ViewSort } from './sorting';
-import type { DateField, Filter, TaskRow } from '@cinnabar/filter';
+import { ordinal, type DateField, type Filter, type TaskRow } from '@cinnabar/filter';
+import type { SqlValue } from '@cinnabar/storage/adapter';
 import type { CoreContext } from './context';
 import { compareOrder } from './ordering';
 import { queryOutlineMarked, queryTasks, type OutlineRow, type Schema } from './query';
@@ -31,7 +32,7 @@ export interface LayoutOptions {
   sort?: ViewSort;
 }
 
-type Sortable = OutlineRow & { sort_values?: unknown[] };
+type Sortable = OutlineRow & { sort_values?: SqlValue[] };
 
 /** Compares by the sort's fields, empty values last; 0 on a tie ([VIEW-11]). */
 function byFields(sort: LayoutOptions['sort']): (a: Sortable, b: Sortable) => number {
@@ -43,7 +44,7 @@ function byFields(sort: LayoutOptions['sort']): (a: Sortable, b: Sortable) => nu
       if (x === y) continue;
       if (x === null) return 1;
       if (y === null) return -1;
-      return (x < y ? -1 : 1) * (f.dir === 'desc' ? -1 : 1);
+      return ordinal(x, y) * (f.dir === 'desc' ? -1 : 1);
     }
     return 0;
   };
@@ -65,8 +66,8 @@ function shownBelow(matches: readonly OutlineRow[]): Record<string, number> {
 }
 
 
-/** Group values (ISO dates, ids) in plain character order, as SQLite compares text. */
-const textOrder = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+/** [VIEW-18] Groups in date order, the group with no value first; both modes ask it (R-60). */
+const groupOrder = (a: string | null | undefined, b: string | null | undefined) => ordinal(a ?? '', b ?? '');
 
 /**
  * `context`: matches appear under their ancestors; ancestors that don't match are dimmed and not
@@ -140,6 +141,7 @@ export async function displayOutline(ctx: CoreContext, schema: Schema, filter: F
     for (const item of outline.items) {
       item.groupValue = options.lingeringGroups?.has(item.id) ? (options.lingeringGroups.get(item.id) ?? null) : (rowsById.get(item.id)?.group_value ?? null);
     }
+    outline.items.sort((a, b) => groupOrder(a.groupValue, b.groupValue)); // stable: the layout's order within a group
   }
   return { ...outline, shownBelow: below };
 }
@@ -157,7 +159,7 @@ function groupedContext(matches: readonly (OutlineRow & { group_value?: string |
     groups.set(g, [...(groups.get(g) ?? []), m]);
   }
   const items: OutlineItem[] = [];
-  for (const [g, members] of [...groups].sort(([a], [b]) => textOrder(a, b))) {
+  for (const [g, members] of [...groups].sort(([a], [b]) => groupOrder(a, b))) {
     const layout = layoutOutline(members, rowsById, 'context', options);
     for (const item of layout.items) items.push({ ...item, groupValue: g || null });
   }

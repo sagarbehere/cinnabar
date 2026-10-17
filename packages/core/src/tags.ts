@@ -1,7 +1,7 @@
 // Tags as a set: what a tag may contain, ranking, usage and the views that mention one (ADR 038).
 // Renaming, merging and deleting a tag on every task are operations (`operations/tags.ts`, ADR 077);
 // adding and removing a tag on one task is in tasks.ts.
-import { filterLeaves, isCondition, type Filter, normalizeTag, tagProblem } from '@cinnabar/filter';
+import { filterLeaves, isCondition, type Filter, normalizeTag, ordinal, tagProblem } from '@cinnabar/filter';
 import type { CoreContext } from './context';
 import { notDeleted, taskIs } from './lifecycle';
 import { loadViews, type View } from './views';
@@ -15,7 +15,7 @@ export function splitTags(text: string): string[] {
 /** [CMD-34] The existing tags that contain a word: spelt exactly so, then starting with it, then the rest (ADR 038). */
 export function rankTags(word: string, tags: readonly string[]): string[] {
   const rank = (t: string) => (t === word ? 0 : t.startsWith(word) ? 1 : 2);
-  return tags.filter((t) => t.includes(word)).sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0));
+  return tags.filter((t) => t.includes(word)).sort((a, b) => rank(a) - rank(b) || ordinal(a, b));
 }
 
 /** [CMD-34] What several typed words add: each one's best existing tag, else the word itself; the first word that can't be a tag stops it. */

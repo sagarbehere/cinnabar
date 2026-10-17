@@ -1,6 +1,6 @@
 // [DATA-41] A value of a property's old type, written by a device that hadn't yet seen the type change
 // (ADR 088 decision 1): finished as the type change would have finished it.
-import { formatYesNo, literalProblem } from '@cinnabar/filter';
+import { formatYesNo, literalProblem, ordinal } from '@cinnabar/filter';
 import type { CoreContext } from '../context';
 import { notDeleted } from '../lifecycle';
 import { loadProperties, parsedJson, type PropertyDef } from '../query';
@@ -91,7 +91,7 @@ async function lateValues(ctx: CoreContext, p: PropertyDef): Promise<Late[]> {
   // [DATA-40] A multi-select's value is its rows, so anything in its `task_prop` row is in the wrong form.
   const late = p.type === 'multi_select' ? stored : stored.filter((r) => !fits(p, r.value));
   if (p.type !== 'multi_select') for (const [task, value] of await optionLists(ctx, p)) late.push({ task, value });
-  return late.sort((a, b) => (a.task < b.task ? -1 : a.task > b.task ? 1 : 0));
+  return late.sort((a, b) => ordinal(a.task, b.task));
 }
 
 /**
@@ -102,7 +102,7 @@ async function lateValues(ctx: CoreContext, p: PropertyDef): Promise<Late[]> {
 export async function repairOldTypeValues(ctx: CoreContext): Promise<OldTypeRepair[]> {
   // Every live property, flagged keys too; a duplicate key's twin waits for `repairDuplicateKeys`, earlier in the pass.
   const found: [PropertyDef, Late][] = [];
-  for (const p of (await loadProperties(ctx)).sort((a, b) => (a.id < b.id ? -1 : 1))) for (const late of await lateValues(ctx, p)) found.push([p, late]);
+  for (const p of (await loadProperties(ctx)).sort((a, b) => ordinal(a.id, b.id))) for (const late of await lateValues(ctx, p)) found.push([p, late]);
   if (!found.length) return [];
   const repairs: OldTypeRepair[] = [];
   await inTx(ctx, async (tx) => {

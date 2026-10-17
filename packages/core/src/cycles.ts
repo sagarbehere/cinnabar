@@ -1,6 +1,7 @@
 // Parent cycles created by concurrent moves on two devices ([TREE-08]–[TREE-10], ADR 086).
 import type { CoreContext } from './context';
 import { taskIs } from './lifecycle';
+import { ordinal } from '@cinnabar/filter';
 import { taskPositionKey } from './ordering';
 import { plural } from './plural';
 import { inTx } from './tasks';
@@ -31,7 +32,7 @@ export async function repairCycles(ctx: CoreContext): Promise<CycleRepair[]> {
       const task = [...cycle].sort()[0] as string;
       return { cycle, task, title: titleOf.get(task) as string, from: parentOf.get(task) ?? null };
     })
-    .sort((a, b) => (a.task < b.task ? -1 : 1));
+    .sort((a, b) => ordinal(a.task, b.task));
   if (!repairs.length) return repairs;
   await inTx(ctx, async (tx) => {
     for (const r of repairs) {

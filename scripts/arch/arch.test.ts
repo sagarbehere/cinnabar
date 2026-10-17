@@ -228,6 +228,20 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('packages/core/src/x.ts', text, sig).hits).toEqual([]);
   });
 
+  it('plain character order is written only by ordinal: a comparator by hand is caught, a sort through it or a numeric one is not (R-60)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'hand-written-ordinal');
+    const text = [
+      'items.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));',
+      'rows.sort((a, b) => (a.id < b.id ? -1 : 1));',
+      'const c = a.task < b.task\n  ? -1\n  : 1;',
+      'items.sort((a, b) => ordinal(a.id, b.id));',
+      'items.sort((a, b) => a.rank - b.rank); const i = list.indexOf(x) === -1 ? 0 : 1;',
+      'const j = at === null ? -1 : items.indexOf(at); const d = (next?.depth ?? -1) > depth; const s = desc ? -1 : 1;',
+    ].join('\n');
+    expect(scanFile('packages/core/src/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 4]);
+    expect(scanFile('packages/filter/src/text-order.ts', text, sig).hits).toEqual([]);
+  });
+
   it('the app and ui never name a core write: called, with type arguments, optionally, imported or passed (ADR 075)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'core-write-in-ui');
     const text = [

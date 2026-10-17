@@ -151,7 +151,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★. With the seven f
 - **Tests:** `own-values.test.ts` `[UI-44]`: own, inherited from a parent, from a grandparent, and in a cycle (no source). The widened signature.
 
 #### R-60 The order of a date-grouped list is decided in core and again in ui; plain character order is written four times
-- **Status:** open
+- **Status:** done (2026-10-17): `displayOutline` gives a date grouping's items in group order in both modes (one `groupOrder`), and ui's `buildRows` draws them as given; [VIEW-18] says where "No value" goes. Plain character order is filter's `ordinal` (`packages/filter/src/text-order.ts`, not `ordering.ts` as proposed: `json.ts` needs it and `ordering.ts` → `tx.ts` → `json.ts` would be a cycle); eight copies replaced (the four named, and `canonicalJson`, `repairCycles`, `repairOldTypeValues` twice); the signature `hand-written-ordinal`.
 - **Severity:** minor.
 - **Evidence:** core sorts groups in context mode (`packages/core/src/display.ts:159`) and only labels items in flat mode (`:138-142`); `packages/ui/src/logic/rows.ts:78-89` (`groupByDate`) regroups and sorts again, so in flat mode ui alone decides. Plain character order: `packages/core/src/ordering.ts:21` (`ordinal`, private), `display.ts:68` (`textOrder`), `packages/core/src/tags.ts:18`, `packages/ui/src/logic/rows.ts:85`.
 - **Canonical:** core's `Outline` carries groups in order for both modes (the agent and a phone need the same order); ui only draws headings. `ordering.ts` exports `ordinal`, the one place that says why `localeCompare` is wrong, and the copies use it.

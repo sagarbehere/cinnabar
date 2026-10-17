@@ -3,7 +3,7 @@ import {
   compileFilter, findField, FLAG_FIELDS, keyProblem, MATCH_ALL, ownColumn, quoteIdent, rankColumn,
   type CompileContext, type DateField, type Filter, type FilterProperty, type InvertContext, type SchemaContext, type Status, type TaskRow,
 } from '@cinnabar/filter';
-import type { Row } from '@cinnabar/storage/adapter';
+import type { Row, SqlValue } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
 import { lifecycleOf, notDeleted, taskIs } from './lifecycle';
 import { compareOrder } from './ordering';
@@ -263,7 +263,7 @@ export async function queryOutline(ctx: CoreContext, schema: Schema, q: TaskQuer
  */
 export async function queryOutlineMarked(
   ctx: CoreContext, schema: Schema, filter: Filter, groupField?: DateField, sortFields: readonly string[] = [],
-): Promise<(OutlineRow & { matched: boolean; group_value?: string | null; sort_values: unknown[] })[]> {
+): Promise<(OutlineRow & { matched: boolean; group_value?: string | null; sort_values: SqlValue[] })[]> {
   const compiled = compileFilter(filter, schema.compile);
   const group = groupField ? `, ${groupField} AS group_value` : '';
   // Sort columns: a select sorts by its option order (its rank column).

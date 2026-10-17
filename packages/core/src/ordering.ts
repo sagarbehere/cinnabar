@@ -2,6 +2,7 @@
 // keys are made and compared. A position is (key, id); new keys carry a suffix from their row's id,
 // so two devices adding at the same spot don't make twins, and twins that exist are re-keyed before
 // anything is inserted between them.
+import { ordinal } from '@cinnabar/filter';
 import { generateKeyBetween, generateNKeysBetween } from 'fractional-indexing';
 import { CoreError, type CoreContext } from './context';
 import { lifecycleOf, taskIs } from './lifecycle';
@@ -16,9 +17,6 @@ export interface Ordered {
   id: string;
   order_key: string;
 }
-
-/** Plain character order, as SQLite compares text ("Zz" before "a0"; localeCompare gets that wrong). */
-const ordinal = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 /** [TREE-05] Drawn order: by key, then by id for twins. */
 export const compareOrder = (a: Ordered, b: Ordered): number => ordinal(a.order_key, b.order_key) || ordinal(a.id, b.id);
