@@ -24,7 +24,7 @@ const props = defineProps<{
   /** [UI-63] A row's commands with their keys, from the registry: its buttons and, for the selected row, the right-click menu (R-26). */
   commands: readonly MenuItem[];
 }>();
-const emit = defineEmits<{ select: [id: string]; empty: [] }>();
+const emit = defineEmits<{ select: [id: string] }>();
 // [UI-61] A row's buttons and its menu run the command their key belongs to, on that row (ADR 101).
 const { run } = useCommand();
 
@@ -49,7 +49,7 @@ watch(() => props.selected, (id) => nextTick(() => {
   <section class="trash" aria-label="Trash">
     <ScreenHeader title="Trash" icon="trash">
       <template #subtitle>{{ trashCountText(rows.length) }}</template>
-      <template #actions><button v-if="rows.length" type="button" class="empty-button" @click="emit('empty')">Empty trash</button></template>
+      <template #actions><CommandButton v-if="rows.length" command="trash.empty" label="Empty trash" class="empty-button">Empty trash</CommandButton></template>
     </ScreenHeader>
 
     <ContextMenu label="Deleted task actions" :items="selected ? commands : []" @select="(id) => selected && run(id, { row: selected })" @closed="focus()">
@@ -154,7 +154,6 @@ watch(() => props.selected, (id) => nextTick(() => {
   padding: 0 10px;
   font-size: var(--text-hint);
 }
-
 
 .nothing {
   padding: 24px 12px;

@@ -85,7 +85,7 @@ export async function createAppStore(o: AppOptions) {
   // ---------------------------------------------------------------- the screens in the list's place (`state/screens.ts`)
 
   const { showScreen, toList, closeScreen, loadTrash, openTrash, openHelp, moveInTrash, trashRows, trashActions } = createScreens({
-    state, core, timeZone: o.clock.timeZone, post: (job, name) => post(job, name), run: (id) => run(id),
+    state, core, timeZone: o.clock.timeZone, post: (job, name) => post(job, name),
   });
 
   // ---------------------------------------------------------------- loading (`state/loading.ts`)

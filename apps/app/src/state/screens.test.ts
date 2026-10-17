@@ -45,7 +45,7 @@ describe('the screens in the list’s place (ADR 112)', () => {
     store.trashActions.select(last);
     await store.idle();
     expect(store.state.trash.selected).toBe(last);
-    await store.trashActions.empty();
+    await store.runControl('trash.empty', {});
     expect([store.state.trash.items, store.state.trash.selected]).toEqual([[], null]);
   });
 

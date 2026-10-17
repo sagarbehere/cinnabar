@@ -45,6 +45,7 @@ export function addTrashAndHelp(add: Add): void {
   });
   add({
     id: 'trash.empty',
+    danger: true, // it deletes every row in the Trash forever (Q53, ADR 132)
     screen: 'stays',
     title: 'Empty trash',
     when: (ctx) => ctx.trash !== undefined,

@@ -4,6 +4,7 @@ import { useKeyHint } from '../logic/key-hints';
 import { QUICK_FILTER_KEYS } from '@cinnabar/core';
 import { bindKeys, useFieldKeys } from '../logic/keymap';
 import { nextTick, onMounted, ref, watch } from 'vue';
+import CommandButton from './CommandButton.vue';
 import Icon from './Icon.vue';
 
 const props = defineProps<{
@@ -19,7 +20,7 @@ const props = defineProps<{
   /** Changes when the field should take the focus again (`F` while it's open); 0: opened without taking it ([UI-66]). */
   focusKey: number;
 }>();
-const emit = defineEmits<{ input: [text: string]; save: []; close: []; down: []; syntax: [] }>();
+const emit = defineEmits<{ input: [text: string]; save: []; close: []; down: [] }>();
 
 const field = ref<HTMLInputElement | null>(null);
 const focus = () => void nextTick(() => field.value?.focus());
@@ -45,7 +46,7 @@ const hint = useKeyHint(); // [UI-61]
       @input="emit('input', ($event.target as HTMLInputElement).value)"
     />
     <span v-if="note" class="note" :class="{ why }" :title="why ?? undefined">{{ note }}</span>
-    <button v-if="why" type="button" class="save" @click="emit('syntax')">Syntax</button>
+    <CommandButton v-if="why" command="help.filterSyntax" label="Filter syntax" class="save">Syntax</CommandButton>
     <span class="count">{{ count }}</span>
     <button type="button" class="save" :disabled="!canSave" @click="emit('save')">Save as view</button>
     <button type="button" class="close bare-button" aria-label="Close quick filter" :title="hint('Close', 'keys:Escape')" @click="emit('close')"><Icon name="close" :size="15" /></button>

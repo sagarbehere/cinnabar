@@ -408,7 +408,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★. With the seven f
 - **Tests:** `editor.test.ts`: right-clicking a view with changes in the editor sets `editor.leaving` and keeps the session; in Settings, it closes Settings.
 
 #### R-81 Controls that run a command take two paths; `trash.empty` isn't marked as destroying
-- **Status:** open
+- **Status:** done (2026-10-17, ADR 132 decision 4): the view's notice, the quick filter's "Syntax" and "Empty trash" are `CommandButton`s (their `App.vue` handlers and the Trash's `empty` action are gone); `trash.empty` is `danger` (Q53), so it and any destroying notice action draw red; [UI-63] says so. No signature (D9).
 - **Severity:** minor.
 - **Evidence:** `ViewNotice.vue:16` (emits an id; `App.vue:310` runs it), `QuickFilterBar.vue:48` ("Syntax"; `App.vue:322`), `TrashScreen.vue:58` ("Empty trash"; `apps/app/src/state/screens.ts:77`). `trash.empty` (`packages/core/src/commands/trash.ts:46-51`) deletes every Trash row forever with no `danger: true`; `trash.purge` (one row) has it (`:35-36`).
 - **Canonical:** every control that runs one command is a `CommandButton` (ADR 101 decision 1 widened from "a control that shows a key"), so its tooltip, look and run come from one id.

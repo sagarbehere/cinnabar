@@ -290,7 +290,6 @@ async function rename(id: string, edit: RowEdit) {
       :selected="store.state.trash.selected"
       :commands="store.trashCommands.value"
       @select="(id) => store!.trashActions.select(id)"
-      @empty="store.trashActions.empty()"
     />
     <template v-else>
     <ViewHeader
@@ -307,7 +306,6 @@ async function rename(id: string, edit: RowEdit) {
     <ViewNotice
       v-if="store.viewNotice.value"
       v-bind="store.viewNotice.value"
-      @action="(id) => store!.run(id)"
     />
     <QuickFilterBar
       v-if="store.state.quick"
@@ -319,7 +317,6 @@ async function rename(id: string, edit: RowEdit) {
       :focus-key="store.state.quick.focus"
       @input="(t) => store!.quick.type(t)"
       @save="store.quick.save()"
-      @syntax="store.run('help.filterSyntax')"
       @close="store.quick.close().then(() => list?.focus())"
       @down="list?.focus(), store.run('selection.down')"
     />

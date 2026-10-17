@@ -12,7 +12,6 @@ export interface ScreenDeps {
   /** The clock's time zone: when a row was deleted, as the Trash shows it. */
   timeZone: string;
   post: Runner['post'];
-  run: (id: string) => Promise<void>;
 }
 
 export function createScreens(d: ScreenDeps) {
@@ -81,11 +80,10 @@ export function createScreens(d: ScreenDeps) {
 
   const trashRows = computed(() => state.trash.items.map((i) => ({ id: i.id, title: i.title, subtasks: i.subtasks, when: formatDeletedAt(i.deletedAt, state.today, d.timeZone) })));
 
-  /** The Trash's buttons and menu run the same commands as its keys, on the row they belong to. */
+  /** A click on a Trash row selects it; its buttons and menu, and Empty trash, are CommandButtons (ADR 132). */
   const trashActions = {
     // A click that selects joins the queue (ADR 055); a button acts on its own row.
     select: (id: string) => d.post(() => (state.trash.selected = id), 'Select'),
-    empty: () => d.run('trash.empty'),
   };
 
   return { showScreen, toList, closeScreen, loadTrash, openTrash, openHelp, moveInTrash, trashRows, trashActions };

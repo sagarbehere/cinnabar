@@ -540,7 +540,7 @@ describe('task commands', () => {
 
   it('the commands that delete something say so, and a control running them looks destructive (ADR 104)', () => {
     const danger = registry.all().filter((c) => c.danger).map((c) => c.id).sort();
-    expect(danger).toEqual(['property.delete', 'tag.delete', 'task.delete', 'trash.purge', 'view.delete']);
+    expect(danger).toEqual(['property.delete', 'tag.delete', 'task.delete', 'trash.empty', 'trash.purge', 'view.delete']);
   });
 
   it('[CMD-07] P is offered only while a property is there for it: listed, keyed and run (ADR 108)', async () => {
