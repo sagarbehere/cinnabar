@@ -8,7 +8,6 @@ import { hasTrash } from './tables';
 /** Where a task is in its lifecycle. */
 export type Lifecycle = 'live' | 'trash' | 'gone';
 
-
 /** [TREE-13] A task moved to the Trash at `at` (one `at` for a branch). */
 export const trashed = (at: string): Row => ({ isDeleted: 1, deleted_at: at, purged_at: null });
 

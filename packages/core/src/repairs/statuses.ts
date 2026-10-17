@@ -13,7 +13,7 @@ export async function repairStatuses(ctx: CoreContext): Promise<string[]> {
   const rows = await ctx.storage.query<{ id: string }>({ sql: `SELECT id FROM task WHERE ${strayStatus()} ORDER BY id`, params: [] });
   if (!rows.length) return [];
   await inTx(ctx, async (tx) => {
-    for (const r of rows) await tx.update('task', r.id, { status: 'open', completed_at: null, updated_by: ctx.device });
+    for (const r of rows) await tx.update('task', r.id, { status: 'open', completed_at: null });
   });
   ctx.logger.warn(`Read ${plural(rows.length, 'task row', 'task rows')} with an unknown status as open, and wrote it so.`, rows.map((r) => r.id));
   return rows.map((r) => r.id);

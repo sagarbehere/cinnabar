@@ -1,7 +1,7 @@
 // Test support for core (not exported from index.ts): an in-memory SQLite adapter with a fixed clock.
+import { isSigned } from './tables';
 import type { TaskRow } from '@cinnabar/filter';
 import { FIXTURE_PROPERTIES, FIXTURE_TODAY, fixtureOptionId } from '@cinnabar/filter/testing';
-import { SCHEMA } from '@cinnabar/storage';
 import type { Row, StorageAdapter, TableName } from '@cinnabar/storage/adapter';
 import { openEvoluNode } from '@cinnabar/storage/evolu/node';
 import { createSqliteAdapter, type SqliteAdapter } from '@cinnabar/storage/sqlite';
@@ -179,7 +179,7 @@ export async function writtenElsewhere(t: Pick<TestCore, 'storage'>, rows: Table
     ? [[{ table: rows, id: rest[0] as string, values: rest[1] as Row }], rest[2] as ElsewhereOptions | undefined]
     : [rows, rest[0] as ElsewhereOptions | undefined];
   const device = o?.device ?? OTHER_DEVICE;
-  const signed = (table: TableName): Row => (BOOKKEEPING in SCHEMA[table] ? { [BOOKKEEPING]: device } : {});
+  const signed = (table: TableName): Row => (isSigned(table) ? { [BOOKKEEPING]: device } : {}); // the catalogue's fact (R-58 review F1)
   await t.storage.mutate(writes.map((w) => ({ type: 'upsert', table: w.table, id: w.id ?? t.storage.createId(), values: { ...signed(w.table), ...w.values } })));
 }
 

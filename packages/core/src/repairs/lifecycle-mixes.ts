@@ -19,7 +19,7 @@ export async function repairLifecycleMixes(ctx: CoreContext): Promise<string[]> 
   await inTx(ctx, async (tx) => {
     for (const r of rows) {
       const settled = settledLifecycle(r, at);
-      if (settled) await tx.update('task', r.id, { ...settled, updated_by: ctx.device });
+      if (settled) await tx.update('task', r.id, settled);
     }
   });
   ctx.logger.warn(`Settled ${plural(rows.length, 'task row', 'task rows')} whose lifecycle columns disagreed.`, rows.map((r) => r.id));

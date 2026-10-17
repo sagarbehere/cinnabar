@@ -35,7 +35,7 @@ export async function repairCycles(ctx: CoreContext): Promise<CycleRepair[]> {
   if (!repairs.length) return repairs;
   await inTx(ctx, async (tx) => {
     for (const r of repairs) {
-      await tx.update('task', r.task, { parent_id: null, order_key: await taskPositionKey(tx, ctx, { parent: null, position: 'last', id: r.task }), updated_by: ctx.device });
+      await tx.update('task', r.task, { parent_id: null, order_key: await taskPositionKey(tx, ctx, { parent: null, position: 'last', id: r.task }) });
       ctx.logger.warn(`Repaired a parent cycle (${r.cycle.join(' → ')}): moved ${r.task} to the top level.`, { cycle: r.cycle, task: r.task });
     }
   });

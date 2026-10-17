@@ -34,6 +34,6 @@ export async function renameTag(tx: Tx, ctx: CoreContext, input: { from: string;
 export async function deleteTag(tx: Tx, ctx: CoreContext, input: { tag: string }): Promise<void> {
   for (const id of await tasksWithTag(ctx, input.tag)) {
     await tx.upsert('task_tag', taskTagId(ctx, id, input.tag), { task_id: id, tag: input.tag, isDeleted: 1 });
-    await tx.update('task', id, { updated_by: ctx.device });
+    await tx.touch('task', id);
   }
 }

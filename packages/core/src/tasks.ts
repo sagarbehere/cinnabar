@@ -101,7 +101,6 @@ export async function liveTask(ctx: CoreContext, id: string): Promise<Row & { st
 }
 
 /** [DATA-09] records who changed the task. */
-const touch = (tx: Tx, ctx: CoreContext, id: string) => tx.update('task', id, { updated_by: ctx.device });
 
 export async function createTaskTx(tx: Tx, ctx: CoreContext, schema: Schema, input: NewTask): Promise<string> {
   const parentId = input.parentId ?? null;
@@ -118,7 +117,6 @@ export async function createTaskTx(tx: Tx, ctx: CoreContext, schema: Schema, inp
     ...fields,
     created_at: ctx.clock.now(), // [DATA-35]
     created_by: ctx.device,
-    updated_by: ctx.device,
   }, id);
   for (const tag of input.tags ?? []) await addTagTx(tx, ctx, id, tag, { touch: false });
   for (const [key, value] of Object.entries(input.props ?? {})) await setPropertyTx(tx, ctx, schema, id, key, value, { touch: false });
@@ -133,7 +131,7 @@ export async function updateTaskTx(tx: Tx, ctx: CoreContext, id: string, patch: 
     if (fields.status === 'open') fields.completed_at = null;
     else if (current.status === 'open') fields.completed_at = ctx.clock.now();
   }
-  await tx.update('task', id, { ...fields, updated_by: ctx.device });
+  await tx.update('task', id, fields);
 }
 
 export async function addTagTx(tx: Tx, ctx: CoreContext, taskId: string, tag: string, o = { touch: true }): Promise<void> {
@@ -141,13 +139,13 @@ export async function addTagTx(tx: Tx, ctx: CoreContext, taskId: string, tag: st
   const problem = tagProblem(t); // [DATA-38] one word
   if (problem) throw new CoreError(`A tag can’t contain ${problem}.`);
   await tx.upsert('task_tag', taskTagId(ctx, taskId, t), { task_id: taskId, tag: t, isDeleted: 0 });
-  if (o.touch) await touch(tx, ctx, taskId);
+  if (o.touch) await tx.touch('task', taskId);
 }
 
 export async function removeTagTx(tx: Tx, ctx: CoreContext, taskId: string, tag: string): Promise<void> {
   const t = normalizeTagOrThrow(tag);
   await tx.upsert('task_tag', taskTagId(ctx, taskId, t), { task_id: taskId, tag: t, isDeleted: 1 });
-  await touch(tx, ctx, taskId);
+  await tx.touch('task', taskId);
 }
 
 export async function tagsOf(ctx: CoreContext, taskId: string): Promise<string[]> {
@@ -163,7 +161,7 @@ export async function setTagsTx(tx: Tx, ctx: CoreContext, taskId: string, tags: 
   const current = new Set(await tagsOf(ctx, taskId));
   for (const t of next) if (!current.has(t)) await addTagTx(tx, ctx, taskId, t, { touch: false });
   for (const t of current) if (!next.has(t)) await tx.upsert('task_tag', taskTagId(ctx, taskId, t), { task_id: taskId, tag: t, isDeleted: 1 });
-  await touch(tx, ctx, taskId);
+  await tx.touch('task', taskId);
 }
 
 /**
@@ -194,7 +192,7 @@ export async function setPropertyTx(
   // [DATA-40] a multi-select is stored as one row per chosen option (ADR 087)
   if (p.type === 'multi_select') await writeOptionRows(tx, ctx, { taskId, propertyId: p.id, options: (value ?? []) as string[] });
   else await tx.upsert('task_prop', taskPropId(ctx, taskId, p.id), { task_id: taskId, property_id: p.id, value: encoded, isDeleted: 0 });
-  if (o.touch) await touch(tx, ctx, taskId);
+  if (o.touch) await tx.touch('task', taskId);
 }
 
 /** [TREE-02], [TREE-03], [TREE-04], [TREE-07] */
@@ -208,7 +206,7 @@ export async function moveTaskTx(tx: Tx, ctx: CoreContext, id: string, parentId:
   }
   const moved = ((current.parent_id as string | null) ?? null) !== parentId;
   const flags = moved ? await rebasedFlags(ctx, id, parentId) : null;
-  await tx.update('task', id, { parent_id: parentId, order_key: await taskPositionKey(tx, ctx, { parent: parentId, position, id }), updated_by: ctx.device, ...flags?.task });
+  await tx.update('task', id, { parent_id: parentId, order_key: await taskPositionKey(tx, ctx, { parent: parentId, position, id }), ...flags?.task });
   for (const [propertyId, value] of flags?.props ?? []) {
     await tx.upsert('task_prop', taskPropId(ctx, id, propertyId), { task_id: id, property_id: propertyId, value, isDeleted: 0 });
   }
@@ -256,7 +254,7 @@ async function rebasedFlags(ctx: CoreContext, id: string, parentId: string | nul
 /** Sets a task's own value for a built-in yes/no field (`inbox`, `someday`); null inherits again. */
 export async function setFlagTx(tx: Tx, ctx: CoreContext, id: string, field: FlagField, value: boolean | null): Promise<void> {
   await liveTask(ctx, id);
-  await tx.update('task', id, { [field]: value === null ? null : value ? 1 : 0, updated_by: ctx.device });
+  await tx.update('task', id, { [field]: value === null ? null : value ? 1 : 0 });
 }
 
 /** Open tasks below this one; the number in "Complete all N subtasks?" ([TREE-11]). */
@@ -287,7 +285,7 @@ export const reopenTaskTx = (tx: Tx, ctx: CoreContext, id: string) => updateTask
 export async function deleteTaskTx(tx: Tx, ctx: CoreContext, id: string): Promise<void> {
   await liveTask(ctx, id);
   const deletedAt = ctx.clock.now();
-  for (const t of [id, ...(await descendantIds(ctx, id))]) await tx.update('task', t, { ...trashed(deletedAt), updated_by: ctx.device });
+  for (const t of [id, ...(await descendantIds(ctx, id))]) await tx.update('task', t, trashed(deletedAt));
 }
 
 /**

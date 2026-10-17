@@ -209,6 +209,11 @@ export const SIGNATURES: Signature[] = [
     owner: 'maintenance() in packages/core/src/maintenance.ts (ADR 057: never inside a refresh)',
   },
   {
+    // R-85 (Q46): `Tx` signs every write to a signed table with the context's device, so no call site writes it.
+    id: 'hand-signed-write', pattern: /\bupdated_by\s*:/, scope: ['packages/core/src/**/*.ts', 'apps/*/src/**/*.{ts,vue}'],
+    allowed: ['packages/core/src/tx.ts'], owner: '`Tx` (packages/core/src/tx.ts): `signed` on every write, `touch` for a row signed alone',
+  },
+  {
     // [DATA-40] ADR 087 decision 6: a multi-select's value is its rows; one writer keeps them exact, and one reader per job.
     id: 'task-option-table', pattern: /\b(?:FROM|JOIN|INTO|UPDATE)\s+task_option\b|['"]task_option['"]/, scope: PRODUCT,
     allowed: ['packages/core/src/task-options.ts', 'packages/core/src/tasks-view.ts', 'packages/storage/src/adapter.ts'],

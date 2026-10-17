@@ -56,7 +56,21 @@ describe('a write writes only what it changes (ADR 084)', () => {
     const { t, id } = await setup();
     const tx = new Tx(t.ctx);
     await tx.update('task', id, { status: 'done', completed_at: '2026-09-27T10:00:00.000Z' });
-    expect((await tx.commit()).forward.map((op) => op.values)).toEqual([{ status: 'done', completed_at: '2026-09-27T10:00:00.000Z' }]);
+    expect((await tx.commit()).forward.map((op) => op.values)).toEqual([{ status: 'done', completed_at: '2026-09-27T10:00:00.000Z', updated_by: t.ctx.device }]); // signed by Tx (R-85)
+  });
+
+  it('[DATA-09] Tx signs every write to a task with the context’s device, only along with a change; a write that names its signer keeps it; other tables aren’t signed (R-85)', async () => {
+    const { t, id } = await setup();
+    const tx = new Tx({ ...t.ctx, device: 'iPhone' });
+    await tx.update('task', id, { title: 'A' }); // what it holds: nothing to write, so nothing signed
+    await tx.update('task', id, { notes: 'x' });
+    const other = tx.insert('sidebar_group', { name: 'Work', order_key: 'a0' });
+    const { forward } = await tx.commit();
+    expect(forward.map((op) => op.values)).toEqual([{ notes: 'x', updated_by: 'iPhone' }, { name: 'Work', order_key: 'a0', isDeleted: 0 }]);
+    expect(forward.map((op) => ('id' in op ? op.id : null))).toEqual([id, other]);
+    const undo = new Tx(t.ctx);
+    await undo.update('task', id, { notes: null, updated_by: 'Mac' }); // as undo signs: its own value kept
+    expect((await undo.commit()).forward.map((op) => op.values)).toEqual([{ notes: null, updated_by: 'Mac' }]);
   });
 
   it('[DATA-09] a value changed and changed back within one step is written back', async () => {
@@ -84,7 +98,7 @@ describe('a write writes only what it changes (ADR 084)', () => {
     expect((await same.commit()).forward).toEqual([]);
     const revive = new Tx(t.ctx);
     await revive.upsert('task', tag, { title: 'A', isDeleted: 0, deleted_at: null, purged_at: null });
-    expect((await revive.commit()).forward.map((op) => op.values)).toEqual([{ isDeleted: 0, deleted_at: null, purged_at: null }]);
+    expect((await revive.commit()).forward.map((op) => op.values)).toEqual([{ isDeleted: 0, deleted_at: null, purged_at: null, updated_by: t.ctx.device }]); // signed by Tx (R-85)
   });
 
   it('[DATA-09] upsertKnown compares with the row the caller read, as an import does', async () => {

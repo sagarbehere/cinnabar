@@ -30,6 +30,8 @@ R-50, Q27, Q28. Evolu merges column by column, the later write winning. Read in 
 
 ## Where this lives
 
+- Since R-85 (2026-10-17, Q46, the owner's option 1): `Tx` signs every write to a signed table itself (`signed`, from the table catalogue's `isSigned`), and `tx.touch` signs a row alone; no call site writes `updated_by` (signature `hand-signed-write`).
+
 - `packages/core/src/tx.ts` (`COLUMN_GROUPS`, `changed`), `packages/core/src/undo-rows.ts` (imports the groups), `packages/core/src/own-values.ts` (`inheritedLists`), `packages/core/src/row-edit.ts`, `packages/core/src/views.ts` (`createTaskInViewTx`; a rule's flag write through `setFlagTx`), `packages/ui/src/logic/quick-entry.ts` (`RowOwn.inherited`). Core (§2), and ui passing core's value through.
 - Spec: [CMD-44] (`docs/spec/commands.md`), [DATA-31] (`docs/spec/data-model.md`). Searched for [CMD-44] and [DATA-31] in tests: the row-edit tests that added to the own value with an inherited one present change to the new rule.
 

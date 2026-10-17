@@ -138,7 +138,7 @@ async function rekeyTwins(tx: Tx, ctx: CoreContext, sibs: readonly Ordered[], at
   const keys: string[] = [];
   for (const t of sibs.slice(at, end)) {
     keys.push(keyBetween(keys.at(-1) ?? twin, upper, t.id));
-    await tx.update('task', t.id, { order_key: keys.at(-1) as string, updated_by: ctx.device });
+    await tx.update('task', t.id, { order_key: keys.at(-1) as string });
   }
   return keys[0] as string;
 }

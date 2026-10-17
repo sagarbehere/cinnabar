@@ -1,6 +1,7 @@
 // Records a set of writes and what they changed, then applies them in one storage transaction.
 // Undo and redo work out their writes from that record when they run (`undo-rows.ts`; [CMD-15],
 // [CMD-16], ADR 080).
+import { isSigned } from './tables';
 import type { MutationOp, Row, SqlValue, TableName } from '@cinnabar/storage/adapter';
 import type { CoreContext } from './context';
 import { canonicalJson } from './json';
@@ -90,20 +91,33 @@ export class Tx {
   insert(table: TableName, values: Row, id = this.ctx.ids()): string {
     const key = `${table}:${id}`;
     if (!this.originals.has(key)) this.originals.set(key, { table, id, existed: false, values: {} });
-    this.write({ type: 'upsert', table, id, values: { ...values, isDeleted: 0 } });
+    this.write({ type: 'upsert', table, id, values: { ...this.signed(table, values), isDeleted: 0 } });
     return id;
   }
 
   /** Updates columns of an existing row. */
   async update(table: TableName, id: string, values: Row): Promise<void> {
     await this.capture(table, id, Object.keys(values));
-    this.write({ type: 'update', table, id, values: this.changed(table, id, values) });
+    this.write({ type: 'update', table, id, values: this.changed(table, id, this.signed(table, values)) });
+  }
+
+  /** [DATA-09] Signs a row of a signed table alone: a task whose tags or values changed, in rows of their own. */
+  async touch(table: TableName, id: string): Promise<void> {
+    await this.update(table, id, { [BOOKKEEPING]: this.ctx.device });
   }
 
   /** Inserts or updates a row whose id is deterministic ([DATA-21], [DATA-25]). */
   async upsert(table: TableName, id: string, values: Row): Promise<void> {
     await this.capture(table, id, [...Object.keys(values), 'isDeleted']);
-    this.write({ type: 'upsert', table, id, values: this.changed(table, id, values) });
+    this.write({ type: 'upsert', table, id, values: this.changed(table, id, this.signed(table, values)) });
+  }
+
+  /**
+   * [DATA-09] A write to a signed table carries this context's device (a repair's is `repair`, ADR 087), unless it
+   * names `updated_by` itself (undo, an import); `changed` keeps it only along with a change (R-85, Q46).
+   */
+  private signed(table: TableName, values: Row): Row {
+    return isSigned(table) && !(BOOKKEEPING in values) ? { ...values, [BOOKKEEPING]: this.ctx.device } : values;
   }
 
   /**
@@ -112,7 +126,7 @@ export class Tx {
    */
   upsertKnown(table: TableName, id: string, values: Row, current: Row | undefined): void {
     this.remember(table, id, current, [...Object.keys(values), 'isDeleted']);
-    this.write({ type: 'upsert', table, id, values: this.changed(table, id, values) });
+    this.write({ type: 'upsert', table, id, values: this.changed(table, id, this.signed(table, values)) });
   }
 
   /**

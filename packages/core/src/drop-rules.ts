@@ -150,6 +150,7 @@ export function newTaskRules(schema: Schema, view: RuledView, row: TaskRow): { i
 export function blankTaskRow(ctx: CoreContext, parentId: string | null = null): TaskRow {
   return {
     id: '(new task)', title: '', notes: null, status: 'open', parent_id: parentId, ancestor_ids: [], depth: 0, tags: [],
+    // arch-exception(hand-signed-write): a row for a preview, never written: it reads as the task this device would make
     do_date: null, do_time: null, due_date: null, deadline: null, completed_at: null, created_by: ctx.device, updated_by: ctx.device,
     child_count: 0, open_child_count: 0,
   };

@@ -595,6 +595,16 @@ describe('ownership signatures (ADR 046)', () => {
     for (const owner of ['packages/core/src/maintenance.ts', 'packages/core/src/cycles.ts', 'packages/core/src/repairs/keys.ts', 'packages/core/src/repairs/orphans.ts', 'packages/core/src/repairs/lifecycle-mixes.ts', 'packages/core/src/repairs/old-type-values.ts']) expect(signaturesFor(owner, sig)).toEqual([]);
   });
 
+  it('a task write is signed by `Tx`, never by its call site (R-85)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'hand-signed-write');
+    const text = [
+      "await tx.update('task', id, { title, updated_by: ctx.device });", "const back = { ...revived('task'), updated_by: ctx.device };", "{ updated_by : 'repair' }", // caught
+      "await tx.touch('task', id);", "t.updated_by AS updated_by", "values[BOOKKEEPING] = ctx.device;", // let through
+    ].join('\n');
+    expect(scanFile('packages/core/src/tasks.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3]);
+    expect(signaturesFor('packages/core/src/tx.ts', sig)).toEqual([]);
+  });
+
   it('a multi-select’s rows are read and written only by their owner and the projection ([DATA-40]); the table catalogue names the table unquoted (R-58)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'task-option-table');
     const text = [

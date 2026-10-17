@@ -8,7 +8,6 @@ import { isSigned } from './tables';
 import { removedForGood, revivedCreation, taskIs } from './lifecycle';
 import { BOOKKEEPING, COLUMN_GROUPS, sameValue, type ChangeSet, type RowChange } from './tx';
 
-
 /** A row an undo put back, with the values it wrote there: what a redo must find before it re-applies the row. */
 export interface UndoneRow {
   change: RowChange;

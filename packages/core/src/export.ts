@@ -7,7 +7,6 @@ import { taskIs } from './lifecycle';
 import { plural } from './plural';
 import { SYNCED_TABLES } from './tables';
 
-
 export interface ExportFile {
   format: typeof EXPORT_FORMAT;
   version: 1;
