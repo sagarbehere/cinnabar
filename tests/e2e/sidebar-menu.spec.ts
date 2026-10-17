@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { pickerOpen, pinAsView } from './support/entry';
 import { mod } from './support/keys';
+import { queueIdle } from './support/queue';
 import { row } from './support/rows';
 
 const menu = (page: Page) => page.getByRole('menu', { name: 'View actions' });
@@ -61,5 +62,35 @@ test.describe('sidebar menu', () => {
     await expect(menu(page)).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(menu(page)).toHaveCount(0);
+  });
+
+  test('[UI-57] [UI-67] a right-click while the view editor holds changes asks first and shows no menu, after Keep editing or Discard either (OQ-23)', async ({ app: page }) => {
+    await page.keyboard.press('/'); // Today's editor
+    const text = page.getByRole('form', { name: 'Edit view' }).getByRole('textbox', { name: 'Filter text' });
+    await text.fill('open & #calls');
+    const question = page.getByRole('alertdialog', { name: 'Unsaved changes' });
+    const upcoming = sidebar(page).getByRole('button', { name: /^Upcoming/ });
+
+    await upcoming.click({ button: 'right' });
+    await expect(question).toBeVisible();
+    await expect(menu(page)).toHaveCount(0);
+    await question.getByRole('button', { name: 'Keep editing' }).click();
+    await queueIdle(page);
+    await expect(menu(page)).toHaveCount(0);
+    await text.press('End');
+    await page.keyboard.type(' & open'); // the keys reach the field: no menu holds them
+    await expect(text).toHaveValue('open & #calls & open');
+
+    await upcoming.click({ button: 'right' });
+    await question.getByRole('button', { name: 'Discard' }).click();
+    await expect(heading(page)).toHaveText('Upcoming');
+    await queueIdle(page);
+    await expect(menu(page)).toHaveCount(0);
+    await page.keyboard.press(`${mod}+k`);
+    await pickerOpen(page);
+    await page.keyboard.press('Escape');
+
+    await upcoming.click({ button: 'right' }); // with the question answered, the menu is the view's again
+    await expect(menu(page).getByRole('menuitem')).toHaveText(['Edit view…', 'Reset view to default', 'Unpin from sidebar', 'Delete view']);
   });
 });

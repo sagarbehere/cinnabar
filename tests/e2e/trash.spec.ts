@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { enterTasks } from './support/entry';
 import { mod } from './support/keys';
+import { queueIdle } from './support/queue';
 import { row } from './support/rows';
 import { shownKeys } from './support/shown-keys';
 
@@ -95,4 +96,18 @@ test.describe('trash', () => {
     await expect(sidebar(page).locator('.badge')).toHaveCount(0); // an empty Trash has no badge
     await expect(trashIcon(page)).toHaveAccessibleName('Trash');
   });
+
+  test('[UI-63] a right-click in the list but on no row opens nothing, and no menu appears once a row is selected (OQ-23)', async ({ app: page }) => {
+    await trashIcon(page).click();
+    const list = trash(page).getByRole('listbox', { name: 'Deleted tasks' });
+    const box = await list.boundingBox();
+    if (!box) throw new Error('the Trash list is not drawn');
+    await list.click({ button: 'right', position: { x: box.width / 2, y: box.height - 8 } }); // below the one row
+    await trashRow(page, 'Old idea').click();
+    await queueIdle(page);
+    await expect(page.getByRole('menu', { name: 'Deleted task actions' })).toHaveCount(0);
+    await page.keyboard.press('r'); // [CMD-32] the keys reach the Trash
+    await expect(trashRow(page, 'Old idea')).toHaveCount(0);
+  });
 });
+

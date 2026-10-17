@@ -192,9 +192,9 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
 
 ## OQ-23 A right-click on another view while the view editor asks about its changes
 
-- Status: open (built as recommended, 2026-10-16, so nothing acts on the wrong view meanwhile; the owner to confirm)
+- Status: resolved, 2026-10-17: the owner chose (a), the recommendation.
 - Raised: 2026-10-16, by review F1 of `bfc2bbc` (R-80, ADR 127 decision 2).
 - Notes: a right-click on a sidebar view now opens it as a click does (Q50), so with unsaved changes in the view editor it asks first and the open view stays. The menu the right-click shows is built from the open view, so its Delete, Unpin and Reset would act on the view behind the question, not the one right-clicked.
 - Options: (a) the menu has nothing in it while the question is asked; the person answers, and right-clicks again; (b) the menu waits and shows for the right-clicked view once "Discard" opens it; (c) the menu acts on the right-clicked view even before it opens.
-- Recommendation: (a): no command can act on a view the person didn't mean, and it needs no new UI. Built so in `menus.ts` (`viewMenu` is empty while `editor.leaving` is set), [UI-57] says so, and `editor.test.ts` checks it.
+- Recommendation: (a): no command can act on a view the person didn't mean, and it needs no new UI. Built so in `menus.ts` (`viewMenu` is empty while `editor.leaving` is set), [UI-57] says so, and `editor.test.ts` checks it; `ContextMenu.vue` closes its root whenever it is open with no items, so the empty menu neither holds the keys nor appears after the answer (`tests/e2e/sidebar-menu.spec.ts`).
 

@@ -2,11 +2,12 @@
 // [UI-50] [UI-57] [UI-63] [CMD-01] The one right-click menu (R-26): items from the command registry,
 // each with its key where it has one ([UI-61]), built by the store; it holds the keys while open
 // (ADR 102). The trigger is the slot: what a right-click opens it on.
-import { ContextMenuContent, ContextMenuItem, ContextMenuPortal, ContextMenuRoot, ContextMenuSeparator, ContextMenuTrigger } from 'reka-ui';
+import { ContextMenuContent, ContextMenuItem, ContextMenuPortal, ContextMenuRoot, ContextMenuSeparator, ContextMenuTrigger, injectContextMenuRootContext } from 'reka-ui';
+import { defineComponent, watchEffect } from 'vue';
 import { useMenuKeys } from '../logic/keymap';
 import type { MenuItem } from '../logic/menu';
 
-defineProps<{
+const props = defineProps<{
   /** The menu's accessible name ("Task actions"). */
   label: string;
   /** Its items, in order; none: right-clicking opens nothing. */
@@ -19,10 +20,24 @@ const emit = defineEmits<{
   closed: [];
 }>();
 const menuOpened = useMenuKeys();
+
+/**
+ * The root is open only while it has items: Reka's root can't be held closed, so this closes it at once when
+ * it opens with none or its items go (OQ-23: the sidebar's has none while the view editor asks about its
+ * changes). Otherwise an empty menu holds the keys and shows later at the old pointer, for another view.
+ */
+const ClosedWhenEmpty = defineComponent(() => {
+  const root = injectContextMenuRootContext();
+  watchEffect(() => {
+    if (root.open.value && !props.items.length) root.onOpenChange(false);
+  });
+  return () => null;
+});
 </script>
 
 <template>
   <ContextMenuRoot @update:open="menuOpened">
+    <ClosedWhenEmpty />
     <ContextMenuTrigger as-child><slot /></ContextMenuTrigger>
     <ContextMenuPortal>
       <ContextMenuContent v-if="items.length" class="cm-menu popover" :aria-label="label" @close-auto-focus.prevent="emit('closed')">
