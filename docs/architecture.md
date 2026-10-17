@@ -43,6 +43,7 @@ Every concept has one owner. Before writing code: find the concept here, search 
 | A row's lifecycle | `packages/core/src/lifecycle.ts` | `trashed`, `purged`, `revived`, `removedForGood`, `taskIs`, `lifecycleOf`, `notDeleted` | `lifecycle-write`, `lifecycle-read` |
 | Synced settings; the `P` key | `packages/core/src/settings.ts`; `packages/core/src/property-for-p.ts` | `readSetting`, `settingProblem`, `setSettingTx`, `weekStart`; `propertyForP` | `literal-property-key` |
 | Opening Evolu | `packages/storage/src/evolu/open.ts` | `openEvolu` | — |
+| The relay on the VPS | `infra/relay/` (ADR 135) | `relaySettings` (the admitted owners, the quota); its `@evolu/nodejs` moves with the app's `@evolu/common` | `relay-settings.test.ts` |
 | State on one device only | `LocalState` (`packages/storage/src/adapter.ts`) | `localState.get/set`; the theme in `packages/ui/src/logic/theme.ts` | — |
 | Wording the spec defines; plurals | core, beside its command (`packages/core/src/commands/toasts.ts`, `packages/core/src/commands/task-words.ts`, …); `packages/core/src/plural.ts` | `toastFor`, `plural` | `hand-written-plural` |
 | Repairs; opening an account | `packages/core/src/maintenance.ts`, `packages/core/src/repairs/` | `startAccount`, `maintenance`, `REPAIRS`, `repairToast`; cycles in `packages/core/src/cycles.ts`, the rest one module each in `packages/core/src/repairs/**` | `repair-outside-maintenance` |

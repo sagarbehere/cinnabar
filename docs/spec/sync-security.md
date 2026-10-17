@@ -37,8 +37,9 @@ Encryption, key derivation and the mnemonic are Evolu's.
 
 ## Relay
 
-- **[SYNC-10]** The relay is self-hosted on the VPS with Docker Engine, following Evolu's relay docs. (manual: deployment checklist in infra/relay)
-- **[SYNC-11]** The relay is reachable at `sync.<domain>` through the Cloudflare tunnel with an Access **Bypass** policy and a WAF rate limit; everything else on the VPS stays behind Access (ADR 011). (manual: verify Access policies and rate limit in the Cloudflare dashboard)
+- **[SYNC-10]** The relay is self-hosted on the VPS as the systemd service `cinnabar-relay`, under its own system user, sandboxed, and reachable only from the VPS itself (the tunnel connects over localhost) (ADR 135). (manual: `infra/relay/README.md`'s checks: `systemctl status cinnabar-relay`, a connection to port 4000 from another machine refused)
+- **[SYNC-20]** The relay admits only the owners listed in its settings, none when none are listed, and at most a set number of bytes per owner; a setting that doesn't read stops it with its reason (ADR 135).
+- **[SYNC-11]** The relay is reachable at `sync.<domain>` through its own Cloudflare tunnel, `cinnabar`, with an Access **Bypass** policy and a WAF rate limit; everything else on the VPS stays behind Access (ADR 011). (manual: verify Access policies and rate limit in the Cloudflare dashboard)
 - **[SYNC-12]** The client keeps the WebSocket alive or reconnects, so sync survives Cloudflare dropping idle connections (~100s). Verified with 10+ minutes idle. (manual: leave the app idle ≥10 minutes, then edit on another device and confirm it syncs)
 
 ## Web app host

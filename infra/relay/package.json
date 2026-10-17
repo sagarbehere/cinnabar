@@ -1,0 +1,19 @@
+{
+  "name": "cinnabar-relay",
+  "private": true,
+  "description": "The Cinnabar sync relay on the VPS (ADR 135). @evolu/nodejs is the version whose @evolu/common range takes the app's; they move together.",
+  "type": "module",
+  "engines": {
+    "node": ">=24.20.0"
+  },
+  "dependencies": {
+    "@evolu/common": "8.11.0",
+    "@evolu/nodejs": "4.1.0"
+  },
+  "overrides": {
+    "better-sqlite3": "12.11.1"
+  },
+  "allowScripts": {
+    "better-sqlite3@12.11.1": true
+  }
+}

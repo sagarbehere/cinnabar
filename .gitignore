@@ -16,3 +16,7 @@ test-results/
 /test-results/
 /playwright-report/
 .histoire/
+
+# The relay staged by infra/relay/stage.sh (ADR 135)
+infra/relay/node/
+infra/relay/app/

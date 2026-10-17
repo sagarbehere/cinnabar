@@ -15,7 +15,7 @@
 | [011](011-relay-behind-cloudflare-bypass.md) | Relay on its own hostname with a Cloudflare Access Bypass policy | accepted |
 | [012](012-paper-visual-direction.md) | Visual direction "Paper" | accepted |
 | [013](013-command-registry.md) | Keyboard: a single command registry | accepted; amended by 061, 064; amended by 080; amended by 102 |
-| [014](014-evolu-spike-results.md) | Evolu spike results (gates G1–G6) | accepted; amended by 049; amended by 084 |
+| [014](014-evolu-spike-results.md) | Evolu spike results (gates G1–G6) | accepted; amended by 049; amended by 084; amended by 135 |
 | [015](015-npm-workspaces-instead-of-pnpm.md) | npm workspaces instead of pnpm | accepted |
 | [016](016-iphone-as-pwa.md) | iPhone ships as a PWA, not a Tauri iOS app (amends 001) | accepted |
 | [017](017-phase-1-storage-and-dependencies.md) | Phase 1 storage: plain-SQL tasks_v, runtime dependencies | accepted; amended by 059 |
@@ -136,6 +136,7 @@
 | [132](132-shared-looks-layers-and-the-command-control.md) | Shared looks are one class, the stacking order is named layers, one way to hide text, and every command control a `CommandButton` (R-64, R-65, R-81, R-83) | accepted (Q53–Q56 by owner; the rest by owner's delegation, D5; decision 3's reversal of Q54 confirmed by owner, D6) |
 | [133](133-docs-check-holds-links-and-paths.md) | docs:check holds ADR back-links and the paths the docs name (Q64, R-89) | accepted (Q64 by owner; details by owner's delegation, D12); superseded by 134 |
 | [134](134-lean-steering.md) | Lean steering: a small reading set, checks over habits, and the class fixed in one unit | accepted |
+| [135](135-the-relay-on-the-vps.md) | The relay on the VPS: its own user, a systemd service, a tunnel, and only our owner | accepted |
 
 ## Rules
 
