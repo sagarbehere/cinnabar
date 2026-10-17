@@ -305,6 +305,21 @@ describe('hierarchy', () => {
     await expect(inTx(t.ctx, (tx) => outdentTasks(tx, t.ctx, { ids: [a] }))).rejects.toThrow(/already at the top level/);
   });
 
+  it('[TREE-11] [UI-10] the open tasks below stop at one in the Trash, and a parent cycle not yet repaired ends the walk (review F1 of 25276cc)', async () => {
+    const t = await testCore();
+    const top = await t.task({ title: 'Top' });
+    const mid = await t.task({ title: 'Mid', parentId: top });
+    await t.task({ title: 'Low', parentId: mid });
+    await writtenElsewhere(t, 'task', mid, { isDeleted: 1, deleted_at: `${FIXTURE_TODAY}T09:00:00.000Z` }); // trashed on another device, its subtask not yet
+    expect(await openDescendantIds(t.ctx, top)).toEqual([]);
+    expect((await queryTasks(t.ctx, await t.schema(), { ids: [top] }))[0]?.open_descendant_count).toBe(0);
+
+    const a = await t.task({ title: 'A' });
+    const b = await t.task({ title: 'B', parentId: a });
+    await writtenElsewhere(t, 'task', a, { parent_id: b }); // a loop: A under B, B under A
+    expect(await openDescendantIds(t.ctx, a)).toEqual([b]);
+  });
+
   it('[TREE-11] completing a task with open subtasks completes them by default, or only it', async () => {
     const t = await testCore();
     const p = await t.task({ title: 'P' });

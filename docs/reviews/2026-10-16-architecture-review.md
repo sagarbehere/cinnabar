@@ -271,7 +271,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★. With the seven f
 - **Tests:** `panes.test.ts` asserts `pane` for each case `paneShown` has.
 
 #### R-70 "What Enter saves" in the row editor is worked out twice in components, with different "changed" rules
-- **Status:** open
+- **Status:** done (2026-10-17): `rowEditOf` (built with R-110) is computed once, in `EntryField.vue` (`rowEdit`): its summary line says "changed" exactly when that is a save, and TaskRow's Enter reads it (`defineExpose`), so the line can't promise a save Enter cancels; `followKept` (was `followEdit`, untested) and `entryTaskOf` (was TaskList's `entryTask`) are in `packages/ui/src/logic/quick-entry.ts`. Tests: `quick-entry.test.ts` ([CMD-41] kept parts moved, kept, dropped; [CMD-44] text kept as text is a save; [CMD-27] [CMD-36] the entry row's task).
 - **Severity:** minor.
 - **Evidence:** `EntryField.vue:129-134` (the summary; "changed" counts removed tints, read spans, kept parts, an empty title) and `TaskRow.vue:74-87` (`edit()`; counts the title, read spans and `clearOf`, not kept parts); `TaskList.vue:282-287` (`entryTask`). `followEdit` (`EntryField.vue:57-66`) has no unit test.
 - **Canonical:** `packages/ui/src/logic/quick-entry.ts` gets `rowEditOf(…)`, `entryTaskOf(…)` and `followKept(…)`; the summary and Enter both call `rowEditOf`, so the line can't promise a save that Enter cancels. Core's `previewRowEdit` stays the rule for values. Note R-110 changes what `edit()` sends for the title.

@@ -207,3 +207,33 @@ export function clearOf(own: readonly OwnTint[], left: readonly OwnTint[]): RowE
   return { tags: gone.filter((t) => t.field === 'tags').map((t) => String(t.value)), fields: gone.filter((t) => t.field !== 'tags').map((t) => t.field) };
 }
 
+/**
+ * [CMD-41] A part kept as text, with its words: it stays kept only while they're unchanged. `saved`: a word
+ * of the saved title ([CMD-44]), not something the person chose to keep.
+ */
+export interface KeptPart {
+  start: number;
+  end: number;
+  text: string;
+  saved?: boolean;
+}
+
+/** [CMD-41] The kept parts after an edit from `before` to `after`: moved along with it, and dropped where their words changed (R-70). */
+export function followKept(kept: readonly KeptPart[], before: string, after: string): KeptPart[] {
+  let p = 0;
+  while (p < before.length && p < after.length && before[p] === after[p]) p++;
+  let s = 0;
+  while (s < before.length - p && s < after.length - p && before[before.length - 1 - s] === after[after.length - 1 - s]) s++;
+  const delta = after.length - before.length;
+  const word = (i: number) => /\S/.test(after[i] ?? '');
+  return kept
+    .map((l) => (l.start >= before.length - s ? { ...l, start: l.start + delta, end: l.end + delta } : l))
+    .filter((l) => after.slice(l.start, l.end) === l.text && !word(l.start - 1) && !word(l.end));
+}
+
+/** [CMD-27] [CMD-36] The task the entry row's text makes, or null: none for empty text, nor for text that leaves nothing for a title (R-70). */
+export function entryTaskOf(q: QuickEntry | null | undefined, text: string): { title: string; values: QuickValues } | null {
+  if (!q || !text.trim()) return null;
+  return q.title ? { title: q.title, values: q.values } : null;
+}
+

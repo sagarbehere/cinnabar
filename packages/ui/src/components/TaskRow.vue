@@ -7,7 +7,7 @@ import { nextTick, ref, watch } from 'vue';
 import type { Chip as ChipData } from '../logic/format';
 import { domIdOfKey } from '../logic/rows';
 import { bindKeys, useFieldKeys } from '../logic/keymap';
-import { clearOf, rowEditOf, type QuickContext, type RowOwn } from '../logic/quick-entry';
+import type { QuickContext, RowOwn } from '../logic/quick-entry';
 import Checkbox from './Checkbox.vue';
 import Chip from './Chip.vue';
 import DisclosureChevron from './DisclosureChevron.vue';
@@ -72,12 +72,7 @@ watch(
   { immediate: true },
 );
 /** [CMD-44] What Enter saves, or null when nothing changed; 'no title' when nothing is left for one. */
-function edit(): RowEdit | null | 'no title' {
-  const f = field.value;
-  if (!f) return null;
-  const q = f.parsed;
-  return rowEditOf({ saved: saved.value, draft: draft.value, parsed: { title: q.title, values: q.values, typed: q.spans.some((x) => x.counts) }, clear: clearOf(props.own?.tints ?? [], f.ownLeft) });
-}
+const edit = (): RowEdit | null | 'no title' => field.value?.rowEdit ?? null; // the summary line's own (R-70)
 /** Enter saves (or does nothing without a title); a click elsewhere saves or, without a title, cancels. */
 function finish(how: 'enter' | 'blur') {
   if (done) return;

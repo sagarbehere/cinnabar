@@ -1,6 +1,8 @@
+import { parseQuickEntry } from '@cinnabar/core';
 import { propertyDef as prop } from '@cinnabar/core/testing';
+import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { describe, expect, it } from 'vitest';
-import { clearOf, completionAt, ownTints, rowEditOf, tintPieces } from './quick-entry';
+import { clearOf, completionAt, entryTaskOf, followKept, ownTints, rowEditOf, tintPieces } from './quick-entry';
 
 const properties = [
   prop('priority', 'Priority', 'select', ['P1', 'P2'], 'a'),
@@ -66,5 +68,28 @@ describe('what Enter saves from the row editor (R-70, ADR 126)', () => {
     expect(rowEditOf({ saved: 'Plan trip', draft: 'Plan the trip', parsed: parsed('Plan the trip'), clear: undefined })).toEqual({ title: 'Plan the trip' });
     expect(rowEditOf({ saved: 'Plan trip', draft: 'Plan trip', parsed: parsed('Plan trip'), clear: undefined })).toBeNull();
     expect(rowEditOf({ saved: 'Plan trip', draft: '  ', parsed: parsed(''), clear: undefined })).toBe('no title');
+  });
+});
+
+describe('parts kept as text, and the entry row\'s task (R-70)', () => {
+  const tmrw = { start: 10, end: 14, text: 'tmrw' };
+  it('[CMD-41] a kept part moves with an edit before it, stays with one after it, and goes when its words change', () => {
+    expect(followKept([tmrw], 'Plan trip tmrw', 'Plan a trip tmrw')).toEqual([{ start: 12, end: 16, text: 'tmrw' }]);
+    expect(followKept([tmrw], 'Plan trip tmrw', 'Plan trip tmrw!')).toEqual([]); // a character joined to its word
+    expect(followKept([tmrw], 'Plan trip tmrw', 'Plan trip tmrw again')).toEqual([tmrw]);
+    expect(followKept([tmrw], 'Plan trip tmrw', 'Plan trip tomorrow')).toEqual([]);
+  });
+
+  it('[CMD-44] text kept as text that changes the title is a save, so the summary says "changed" exactly when Enter saves', () => {
+    const kept = rowEditOf({ saved: 'Plan trip', draft: 'Plan trip tmrw', parsed: { title: 'Plan trip tmrw', values: { tags: [], props: {} }, typed: false }, clear: undefined });
+    expect(kept).toEqual({ title: 'Plan trip tmrw' });
+  });
+
+  it('[CMD-27] [CMD-36] the entry row makes a task only from text that leaves a title', () => {
+    const task = (text: string) => entryTaskOf(parseQuickEntry(text, { properties, today: FIXTURE_TODAY, weekStart: 1 }), text);
+    expect(task('Call mum #calls')).toMatchObject({ title: 'Call mum', values: { tags: ['calls'] } });
+    expect(task('#calls')).toBeNull(); // nothing left for a title ([CMD-36])
+    expect(task('   ')).toBeNull();
+    expect(entryTaskOf(undefined, 'Call mum')).toBeNull();
   });
 });

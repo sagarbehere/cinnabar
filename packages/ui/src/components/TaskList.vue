@@ -8,7 +8,7 @@ import { DOUBLE_CLICK_MS, DRAG_START_PX, LINGER_MS } from '../logic/timing';
 import { useKeyText } from '../logic/key-hints';
 import { bindKeys, everyKey, useFieldKeys } from '../logic/keymap';
 import type { MenuItem } from '../logic/menu';
-import type { QuickContext, RowOwn } from '../logic/quick-entry';
+import { entryTaskOf, type QuickContext, type RowOwn } from '../logic/quick-entry';
 import { ENTRY_ROW_KEYS, type QuickEntry, type QuickValues, type RowEdit } from '@cinnabar/core';
 import ContextMenu from './ContextMenu.vue';
 import EntryField from './EntryField.vue';
@@ -270,11 +270,7 @@ const entryText = ref('');
 let entryParsed: QuickEntry | null = null;
 const onParsed = (q: QuickEntry) => (entryParsed = q);
 /** What Enter creates: the title and fields, or null when nothing is left for the title. */
-function entryTask(): { title: string; values: QuickValues } | null {
-  const q = entryParsed;
-  if (!q || !entryText.value.trim()) return null;
-  return q.title ? { title: q.title, values: q.values } : null;
-}
+const entryTask = () => entryTaskOf(entryParsed, entryText.value);
 /** Keep the entry row focused and in view as it moves (after each new task, Tab, Shift+Tab). */
 watch(
   () => (props.entry ? `${props.entry.anchorKey}|${props.entry.depth}|${props.rows.length}` : null),

@@ -6,7 +6,7 @@
 // fields are tints after the text, reached with ArrowRight and removed with Backspace or Delete.
 import { COMPLETION_KEYS, ESCAPE, FIELD_TINT_KEYS, KEEP_TEXT_KEYS, keyName, parseQuickEntry, TO_FIELDS_KEYS, previewRowEdit, type PropertyDef, type QuickEntry } from '@cinnabar/core';
 import { computed, nextTick, onMounted, ref, useId, watch } from 'vue';
-import { clearOf, completionAt, quickSummary, type CompletionList, type CompletionRow, type OwnTint, type RowOwn } from '../logic/quick-entry';
+import { clearOf, completionAt, followKept, quickSummary, rowEditOf, type CompletionList, type CompletionRow, type KeptPart, type OwnTint, type RowOwn } from '../logic/quick-entry';
 import { bindKeys, chooseKeys, everyKey, firstOf, useFieldKeys } from '../logic/keymap';
 import { LIST_MAX_HEIGHT, listPlacement } from '../logic/list-placement';
 import QuickEntrySummary from './QuickEntrySummary.vue';
@@ -44,32 +44,16 @@ const uid = useId(); // one per field: the ids of its list, items, summary and o
 
 // ---------------------------------------------------------------- parts kept as text ([CMD-41])
 
-/**
- * A part kept as text, with its words: it stays kept only while they're unchanged. `saved`: a word
- * of the saved title ([CMD-44]), not something the user chose to keep.
- */
-const literal = ref<{ start: number; end: number; text: string; saved?: boolean }[]>([]);
+/** The parts kept as text ([CMD-41], `KeptPart`). */
+const literal = ref<KeptPart[]>([]);
 if (props.saved) {
   for (const m of props.saved.matchAll(/\S+/g)) literal.value.push({ start: m.index, end: m.index + m[0].length, text: m[0], saved: true });
-}
-/** Moves the kept parts along with an edit; drops those whose words changed. */
-function followEdit(before: string, after: string) {
-  let p = 0;
-  while (p < before.length && p < after.length && before[p] === after[p]) p++;
-  let s = 0;
-  while (s < before.length - p && s < after.length - p && before[before.length - 1 - s] === after[after.length - 1 - s]) s++;
-  const delta = after.length - before.length;
-  const word = (i: number) => /\S/.test(after[i] ?? '');
-  literal.value = literal.value
-    .map((l) => (l.start >= before.length - s ? { ...l, start: l.start + delta, end: l.end + delta } : l))
-    .filter((l) => after.slice(l.start, l.end) === l.text && !word(l.start - 1) && !word(l.end));
 }
 
 const parsed = computed(() => parseQuickEntry(props.modelValue, { properties: props.properties, today: props.today, weekStart: props.weekStart, literal: literal.value }));
 watch(parsed, (q) => emit('parsed', q), { immediate: true });
 watch(() => props.modelValue, (now, was) => {
-  if (now === '') literal.value = [];
-  else followEdit(was ?? '', now);
+  literal.value = now === '' ? [] : followKept(literal.value, was ?? '', now);
 }, { flush: 'sync' });
 
 const kept = computed(() => literal.value.filter((l) => !l.saved).map((l) => l.text));
@@ -81,9 +65,17 @@ const editing = props.saved !== undefined;
 const ownLeft = ref<OwnTint[]>([...(props.own?.tints ?? [])]);
 /** The highlighted tint (→ from the end of the text), or -1: the caret is in the text. */
 const ownAt = ref(-1);
-const removedAny = computed(() => ownLeft.value.length < (props.own?.tints.length ?? 0));
 /** [CMD-44] What Enter will save, by core's rule, and which tints a typed value replaces. */
 const preview = computed(() => previewRowEdit({ own: props.own?.values ?? { tags: [], props: {} }, inherited: props.own?.inherited ?? {} }, { values: parsed.value.values, clear: clearOf(props.own?.tints ?? [], ownLeft.value) }, props.properties));
+/**
+ * [CMD-44] What Enter saves from the row editor (`rowEditOf`), worked out once: the summary line says "changed"
+ * exactly when it is a save, and TaskRow's Enter reads it (R-70). Null outside the row editor.
+ */
+const rowEdit = computed(() => (props.saved === undefined ? null : rowEditOf({
+  saved: props.saved, draft: props.modelValue,
+  parsed: { title: parsed.value.title, values: parsed.value.values, typed: parsed.value.spans.some((x) => x.counts) },
+  clear: clearOf(props.own?.tints ?? [], ownLeft.value),
+})));
 const superseded = computed(() => new Set(ownLeft.value.filter((t) => preview.value.replaced.has(t.field)).map((t) => t.id)));
 function removeOwn(i: number) {
   ownLeft.value = ownLeft.value.filter((_, k) => k !== i);
@@ -126,8 +118,7 @@ const summary = computed(() => {
   if (!editing) return quickSummary(parsed.value, props.properties, props.today, kept.value);
   const q = parsed.value;
   const title = props.modelValue === props.saved ? props.saved : q.title;
-  const changed = removedAny.value || q.spans.some((x) => x.counts) || kept.value.length > 0 || title.trim() === '';
-  return quickSummary({ ...q, title, values: preview.value.values }, props.properties, props.today, kept.value, changed);
+  return quickSummary({ ...q, title, values: preview.value.values }, props.properties, props.today, kept.value, rowEdit.value !== null);
 });
 const ownAnnouncement = computed(() => {
   const t = ownLeft.value[ownAt.value];
@@ -285,7 +276,7 @@ const summaryId = `${uid}-summary`;
 const ownId = `${uid}-own`;
 const describedBy = computed(() => [props.describedBy, summary.value ? summaryId : undefined, editing && ownLeft.value.length ? ownId : undefined].filter(Boolean).join(' ') || undefined);
 
-defineExpose({ focus: () => input.value?.focus(), select: () => (input.value?.focus(), input.value?.select(), syncCaret()), parsed, ownLeft });
+defineExpose({ focus: () => input.value?.focus(), select: () => (input.value?.focus(), input.value?.select(), syncCaret()), parsed, rowEdit });
 </script>
 
 <template>
