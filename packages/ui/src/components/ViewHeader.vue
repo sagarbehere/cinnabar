@@ -2,11 +2,12 @@
 // [UI-04] View title in the display serif at 38px, a date subtitle, the filter pill, the quick filter ([UI-59]) and view options.
 import CommandButton from './CommandButton.vue';
 import FilterPill from './FilterPill.vue';
-import type { IconName } from '../logic/icons';
+import type { IconName, ViewTone } from '../logic/icons';
 import Icon from './Icon.vue';
+import ScreenHeader from './ScreenHeader.vue';
 
 defineProps<{
-  title: string; icon: IconName; tone?: string | undefined; filled?: boolean | undefined; subtitle: string; filterSummary: string;
+  title: string; icon: IconName; tone?: ViewTone | undefined; filled?: boolean | undefined; subtitle: string; filterSummary: string;
   /** [UI-49] How many tasks are selected (shown from two up, as a button that opens the pane). */
   selected?: number | undefined;
   /** [UI-59] The quick filter is open. */
@@ -16,72 +17,22 @@ defineProps<{
 </script>
 
 <template>
-  <header class="header">
-    <div class="titles">
-      <div class="title-row">
-        <span class="glyph" :class="tone"><Icon :name="icon" :size="26" :filled="filled" :stroke="1.5" /></span>
-        <h1 class="title screen-title">{{ title }}</h1>
-      </div>
-      <div class="subtitle">
-        {{ subtitle }}<template v-if="(selected ?? 0) > 1"> · <CommandButton command="detail.open" label="Open details" class="selected">{{ selected }} selected</CommandButton></template>
-      </div>
-    </div>
+  <ScreenHeader :title="title" :icon="icon" :tone="tone" :filled="filled">
+    <template #subtitle>
+      {{ subtitle }}<template v-if="(selected ?? 0) > 1"> · <CommandButton command="detail.open" label="Open details" class="selected">{{ selected }} selected</CommandButton></template>
+    </template>
     <!-- When the list is narrow, these wrap onto their own line under the title ([UI-04]). -->
-    <div class="actions">
+    <template #actions>
       <FilterPill :summary="filterSummary" />
       <CommandButton command="view.quickFilter" label="Quick filter" class="options" :class="{ on: quickOn }" aria-label="Quick filter" :aria-pressed="quickOn ? 'true' : 'false'">
         <Icon name="list-filter" :size="17" />
       </CommandButton>
       <CommandButton command="view.edit" label="View options" class="options" aria-label="View options"><Icon name="options" :size="17" /></CommandButton>
-    </div>
-  </header>
+    </template>
+  </ScreenHeader>
 </template>
 
 <style scoped>
-.header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 10px 12px;
-  padding: 44px 48px 8px;
-}
-
-.titles {
-  flex: 1 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.title-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.title {
-  margin: 0;
-}
-
-.subtitle {
-  padding-left: 38px;
-  white-space: nowrap;
-  font-size: var(--text-ui);
-  color: var(--mute);
-}
-
-.actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  margin-left: auto;
-}
-
-.actions > :first-child {
-  min-width: 0;
-}
-
 .selected {
   padding: 0;
   border: 0;
@@ -108,13 +59,4 @@ defineProps<{
 .options.on {
   color: var(--acc);
 }
-
-.glyph { display: flex; color: var(--mute); }
-.glyph.acc { color: var(--acc); }
-.glyph.star { color: var(--star); }
-.glyph.red { color: var(--red); }
-.glyph.ok { color: var(--ok); }
-.glyph.anytime { color: var(--icon-anytime); }
-.glyph.someday { color: var(--icon-someday); }
-.glyph.logbook { color: var(--icon-logbook); }
 </style>

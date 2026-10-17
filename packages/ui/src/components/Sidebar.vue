@@ -5,7 +5,7 @@ import { trashCountText } from '@cinnabar/core';
 import type { MenuItem } from '../logic/menu';
 import CommandButton from './CommandButton.vue';
 import ContextMenu from './ContextMenu.vue';
-import type { IconName } from '../logic/icons';
+import type { IconName, ViewTone } from '../logic/icons';
 import Icon from './Icon.vue';
 import SidebarLink from './SidebarLink.vue';
 
@@ -13,7 +13,7 @@ interface SidebarView {
   id: string;
   name: string;
   icon: IconName;
-  tone?: string | undefined;
+  tone?: ViewTone | undefined;
   filled?: boolean | undefined;
   count?: number | undefined;
   /** [PROP-12] Why the view needs repair; only when it does. */

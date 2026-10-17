@@ -6,7 +6,7 @@ export { CALLOUT_OFFSET, draggedSubtree, GHOST_OFFSET, listDropAt, type ListDrop
 export { changeRow, type RuleRow } from './editor';
 export { typedValueItems } from './fields';
 export { formatAgo, formatDayDate, formatDeletedAt, formatHeaderDate, formatPaneDate, formatShortDate, rowChips, viewSummary } from './format';
-export type { IconName } from './icons';
+export type { IconName, ViewTone } from './icons';
 export { DANGER_OF, KEY_OF, RUN_COMMAND, type ControlRun, type RunCommand } from './key-hints';
 export { bindKeys, createKeyScopes, holdScope, holdWhileShown, isTextField, keepsKeys, KEY_SCOPES, keyString, registryKeys } from './keymap';
 export { extendRange, followRows, listCursor, moveCursor, reconcile } from './list-cursor';

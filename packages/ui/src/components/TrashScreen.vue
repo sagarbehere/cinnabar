@@ -7,7 +7,7 @@ import { useCommand } from '../logic/key-hints';
 import type { MenuItem } from '../logic/menu';
 import CommandButton from './CommandButton.vue';
 import ContextMenu from './ContextMenu.vue';
-import Icon from './Icon.vue';
+import ScreenHeader from './ScreenHeader.vue';
 
 export interface TrashRow {
   id: string;
@@ -47,16 +47,10 @@ watch(() => props.selected, (id) => nextTick(() => {
 
 <template>
   <section class="trash" aria-label="Trash">
-    <header class="header">
-      <div class="titles">
-        <div class="title-row">
-          <span class="glyph"><Icon name="trash" :size="26" :stroke="1.5" /></span>
-          <h1 class="title screen-title">Trash</h1>
-        </div>
-        <div class="subtitle">{{ trashCountText(rows.length) }}</div>
-      </div>
-      <button v-if="rows.length" type="button" class="empty-button" @click="emit('empty')">Empty trash</button>
-    </header>
+    <ScreenHeader title="Trash" icon="trash">
+      <template #subtitle>{{ trashCountText(rows.length) }}</template>
+      <template #actions><button v-if="rows.length" type="button" class="empty-button" @click="emit('empty')">Empty trash</button></template>
+    </ScreenHeader>
 
     <ContextMenu label="Deleted task actions" :items="selected ? commands : []" @select="(id) => selected && run(id, { row: selected })" @closed="focus()">
         <div ref="list" class="rows" role="listbox" aria-label="Deleted tasks" tabindex="0">
@@ -88,41 +82,6 @@ watch(() => props.selected, (id) => nextTick(() => {
   flex-direction: column;
   flex: 1;
   min-height: 0;
-}
-
-.header {
-  display: flex;
-  align-items: flex-end;
-  gap: 12px;
-  padding: 44px 48px 8px;
-}
-
-.titles {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.title-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.glyph {
-  display: flex;
-  color: var(--mute);
-}
-
-.title {
-  margin: 0;
-}
-
-.subtitle {
-  padding-left: 38px;
-  font-size: var(--text-ui);
-  color: var(--mute);
 }
 
 .empty-button,

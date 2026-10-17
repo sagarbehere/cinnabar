@@ -5,9 +5,9 @@ import ThemePair from './ThemePair.vue';
 import { chips } from './sample';
 
 const builtin = [
-  { id: 'inbox', name: 'Inbox', icon: 'inbox' as const, tone: 'acc', count: 3 },
-  { id: 'today', name: 'Today', icon: 'star' as const, tone: 'star', filled: true, count: 11 },
-  { id: 'anytime', name: 'Anytime', icon: 'layers' as const, tone: 'anytime' },
+  { id: 'inbox', name: 'Inbox', icon: 'inbox' as const, tone: 'acc' as const, count: 3 },
+  { id: 'today', name: 'Today', icon: 'star' as const, tone: 'star' as const, filled: true, count: 11 },
+  { id: 'anytime', name: 'Anytime', icon: 'layers' as const, tone: 'anytime' as const },
 ];
 const groups = [{ id: 'saved', name: 'Saved views', views: [
   { id: 'deadlines', name: 'Deadlines ≤ 7 days', icon: 'filter' as const, count: 4 },

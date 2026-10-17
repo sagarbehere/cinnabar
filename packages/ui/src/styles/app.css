@@ -94,6 +94,36 @@
   font-weight: 600;
 }
 
+/* A view's glyph in its tone (ADR 132, R-66): the sidebar's links and a screen's header. One class per
+   `ViewTone` (`packages/ui/src/logic/icons.ts`). */
+.tone-mute {
+  color: var(--mute);
+}
+
+.tone-acc {
+  color: var(--acc);
+}
+
+.tone-star {
+  color: var(--star);
+}
+
+.tone-red {
+  color: var(--red);
+}
+
+.tone-anytime {
+  color: var(--icon-anytime);
+}
+
+.tone-someday {
+  color: var(--icon-someday);
+}
+
+.tone-logbook {
+  color: var(--icon-logbook);
+}
+
 /* Text for screen readers only (ADR 132, R-65): out of sight, still read, and still announced in a live
    region. The one way; Reka's VisuallyHidden also sets aria-hidden, which would silence it. */
 .visually-hidden {

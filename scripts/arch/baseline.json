@@ -4,9 +4,7 @@
     "e2e/inbox.spec.ts": 18,
     "ui/src/components/PropertySettings.vue:css": 11,
     "ui/src/components/SettingsScreen.vue:css": 11,
-    "ui/src/components/SidebarLink.vue:css": 15,
     "ui/src/components/TagSettings.vue:css": 13,
-    "ui/src/components/ViewHeader.vue:css": 11,
     "ui/src/components/ViewSettings.vue:css": 13
   },
   "eslint/@typescript-eslint/no-floating-promises": {
@@ -55,9 +53,6 @@
   },
   "owner/suppression-without-reason": {
     "packages/core/src/commands/registry.ts": 1
-  },
-  "stylelint/declaration-block-single-line-max-declarations": {
-    "packages/ui/src/components/ViewHeader.vue": 1
   },
   "stylelint/declaration-property-value-keyword-no-deprecated": {
     "packages/ui/src/components/ViewEditor.vue": 1

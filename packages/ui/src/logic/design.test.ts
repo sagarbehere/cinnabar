@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { computed } from 'vue';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { contrastRatio, readThemes } from './contrast';
+import { VIEW_TONES } from './icons';
 import { resolveTheme, startTheme, THEME_KEY, type ThemeHost } from './theme';
 
 const tokens = readThemes(readFileSync(new URL('../../tokens.css', import.meta.url), 'utf8'));
@@ -33,6 +34,11 @@ describe('design tokens', () => {
     expect(layersOf('Toast.vue')).toEqual(['toast']);
     expect(layersOf('ConfirmDialog.vue')).toEqual(['overlay', 'dialog']);
     expect(layersOf('PickerDialog.vue')).toEqual(['overlay', 'dialog']);
+  });
+
+  it('[VIEW-15] every view tone has its one class in app.css, and app.css has no other (ADR 132, R-66)', () => {
+    const css = readFileSync(new URL('../styles/app.css', import.meta.url), 'utf8');
+    expect([...css.matchAll(/^\.tone-([a-z-]+) \{/gm)].map((m) => m[1]).sort()).toEqual([...VIEW_TONES].sort());
   });
 
   it('[UI-17] the linger time is defined once, in logic/timing.ts', () => {
