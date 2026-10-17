@@ -3,7 +3,7 @@
 ## What this is
 Local-first E2EE todo app (Tauri 2 + Vue 3, SQLite, Evolu sync). `docs/` is the source of truth; start at `docs/README.md`. Current phase: `docs/status.json`; phase gates: `docs/phases.md`.
 
-**Read at the start of every session** (the reading set, kept small by `docs:check`, ADR 134): this file, `docs/progress.md` (where we are, what's next), `docs/architecture.md` (who owns what, the layer rules, the write rules), `docs/lessons.md` (the mistakes that keep happening). How work is done: `docs/process.md`. Known work not yet done: `docs/backlog.md`. Nothing in `docs/archive/` is required reading.
+**Read at the start of every session** (the reading set, kept small by `docs:check`, ADR 134): this file, `docs/progress.md` (where we are, what's next), `docs/architecture.md` (who owns what, the layer rules, the write rules), `docs/lessons.md` (the mistakes that keep happening). How work is done: `docs/process.md` (also how to run and debug the sync relay and tunnel on the VPS). Known work not yet done: `docs/backlog.md`. Nothing in `docs/archive/` is required reading.
 
 ## Rules (each names what enforces it)
 1. **Owner first.** Find the concept in `docs/architecture.md` §1 and in the code; extend its owner, never copy it; a concept with no owner gets a row. *(ownership signatures, jscpd, the reviewer)*

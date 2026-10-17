@@ -63,6 +63,15 @@ Every unit that changes product code (`isCode`, `scripts/lib/paths.ts`) is revie
 
 The whole-repo architecture review (`docs/reviews/prompt.md`, the strongest model, five read-only reviewers) runs at every phase exit, and every 7 days of active work once the last review's findings are all done. It reads `docs/backlog.md` first. Its findings are fixed in its order of work, each a unit with its sweep; until they are done, no new periodic review.
 
+## The relay on the VPS (this deployment)
+
+How to run, update and debug the sync relay that serves the owner's devices (ADR 135). The generic how-to and checks are `infra/relay/README.md`.
+- **Access:** `ssh sagar@100.80.38.113` (the tailnet; key login). `sudo` asks for the owner's password, so a session can't run it: it prepares the step and the owner runs `ssh -t sagar@100.80.38.113 'sudo …'`. Reading the logs needs `sudo` too, until `sagar` is in the `systemd-journal` group (the owner, once: `sudo usermod -aG systemd-journal sagar`).
+- **What runs:** `cinnabar-relay.service` (user `cinnabar-relay`, `127.0.0.1:4000`, data `/var/lib/cinnabar-relay`, settings `/etc/cinnabar-relay/env`) and `cinnabar-tunnel.service` (user `cinnabar-tunnel`, the locally managed tunnel `cinnabar`, id in `/etc/cinnabar-tunnel/id`, config `/etc/cinnabar-tunnel/config.yml`, credentials root-only). Public address `wss://sync.cinnabar.app`; the domain `cinnabar.app` is on Cloudflare's free plan, in the account that also holds `hermes`'s own tunnel `hermes-webui`. The staged copy is `~sagar/cinnabar-relay`.
+- **First looks:** `systemctl status cinnabar-relay cinnabar-tunnel`; `journalctl -u cinnabar-relay -u cinnabar-tunnel -n 50`; from the Mac, a WebSocket to `wss://sync.cinnabar.app?ownerId=x` should get 400 and an unlisted owner 401 (`infra/relay/README.md`, Checks).
+- **Known faults:** a client refused with 401: its owner id isn't in `CINNABAR_RELAY_OWNERS` (then `sudo systemctl restart cinnabar-relay`). The relay stopped after five failed starts: a setting doesn't read, the log names it. 1033 or 530 from Cloudflare: the tunnel isn't connected (`cinnabar-tunnel`'s log; `cloudflared tunnel list` needs a fresh `cloudflared tunnel login` as `sagar`, whose certificate is removed afterwards). `install.sh` refusing the staging: something there is group-writable or not `sagar`'s (rerun `stage.sh`). A client that connects but never syncs: the app's and the relay's `@evolu/common` differ (the test in `tests/integration/relay-settings.test.ts`).
+- **Update:** the README's three commands (rsync, `stage.sh`, then `install.sh` by the owner); the tunnel's script is `tunnel.sh`.
+
 ## Test health
 
 `npm run test:report`: verify:fast's median time per kind of choice (flagged when the last week is over 1.25× it), the full run's time and trend, tests that got slower, escapes, flaky tests, the slowest tests, review cost. The performance budget runs alone in the full run (ADR 051). WebKit traces are kept for tests that got slower.

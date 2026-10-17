@@ -16,11 +16,11 @@ _Last updated: 2026-10-17, the thirty-sixth session._
 - **Both architecture reviews are done:** 2026-10-01 (R-01…R-55) and 2026-10-16 (R-56…R-125), in `docs/reviews/`. The next periodic review comes at Phase 4's exit, or 7 days of active work after 2026-10-16, whichever is first (`docs/process.md`).
 - **The steering was rebuilt this session (ADR 134):** a small reading set held to budgets by `docs:check`; `docs/lessons.md` (15 classes) in place of the guidance log; `docs/process.md` in place of 25 process ADRs; `docs/backlog.md` as the one place for deferred work; the `Sweep:` block for class fixes; the reviewer reruns the sweep, on Opus when a unit has one. New checks: see the session's commits.
 
-- **The relay is installed on the VPS** (ADR 135, `infra/relay/`): `cinnabar-relay.service`, admitting no owner yet; the tunnel waits for the hostname. Admit the owner's id when Phase 4 first turns sync on.
+- **The relay is live at `wss://sync.cinnabar.app`** (ADR 135, `infra/relay/`): `cinnabar-relay.service` behind the locally managed tunnel `cinnabar` (`cinnabar-tunnel.service`), admitting no owner yet (an unlisted owner gets 401). Admit the owner's id when Phase 4 first turns sync on. Hostnames: `cinnabar.app` the website, `app.cinnabar.app` the web app and PWA (its origin is permanent), `sync.cinnabar.app` the relay; the domain is on Cloudflare's free plan.
 
 ## Waiting on the owner
 
-- The relay's hostname, and its Cloudflare tunnel (`infra/relay/README.md`, "A public address").
+- A WAF rate-limit rule for `sync.cinnabar.app` (Security → WAF), if not added yet.
 
 - D10–D12 in `docs/reviews/2026-10-17-delegated-decisions.md`, to read when convenient (built as recommended; any can be reopened).
 
