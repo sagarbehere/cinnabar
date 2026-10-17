@@ -113,5 +113,5 @@ export function createPanes(d: PaneDeps) {
     },
   };
 
-  return { bulk, detail, pane, paneShown, actions };
+  return { pane, paneShown, actions };
 }

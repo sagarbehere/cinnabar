@@ -37,7 +37,7 @@ export interface PickerDeps {
   runNow: (id: string, how: { target: Target; by: RunBy }) => Promise<void>;
   leaveEditor: (go: LeaveTo) => Promise<void> | void;
   closeScreen: () => void;
-  selectView: (id: string) => Promise<void>;
+  openView: (id: string) => Promise<void>;
   loadRows: (ids: readonly string[]) => Promise<void>;
   /** Selects a task alone and opens its detail pane (`selection.ts`, R-77). */
   openTaskNow: (idOrKey: string) => void;
@@ -167,7 +167,7 @@ function pickHandlers(d: PickerDeps) {
   async function palettePick(kind: string | undefined, arg: string, target: Target) {
     if (kind === 'cmd') return d.runNow(arg, { target, by: 'palette' });
     if (listFirst(state.screen, undefined, 'palette')) d.closeScreen();
-    if (kind === 'view') return d.selectView(arg);
+    if (kind === 'view') return d.openView(arg);
     await d.loadRows([arg]);
     d.openTaskNow(arg);
   }

@@ -23,7 +23,7 @@ export interface EditorDeps {
   /** [CMD-51] A screen in the list's place, and back to the list (`screens.ts`, ADR 127). */
   showScreen: (screen: 'editor') => void;
   toList: () => void;
-  selectView: (id: string) => Promise<void>;
+  openView: (id: string) => Promise<void>;
   /** [UI-73] Reports a problem as a toast, for a job's name. */
   showProblem: (error: unknown, job: string) => void;
 }
@@ -108,7 +108,7 @@ function editorLeaving(d: EditorDeps) {
   /** [UI-67] A view clicked in the sidebar: its list, in place of any open screen. */
   const openFromSidebar = (id: string) => d.enqueue(() => leaveEditor(async () => { // ADR 053: a key pressed after it acts on the new view
     if (listFirst(state.screen, undefined, 'sidebar')) d.closeScreen(); // [CMD-51] Settings, Help or the Trash (the editor has gone)
-    await d.selectView(id);
+    await d.openView(id);
   }), 'Open the view');
 
   /** [UI-67] The editor's answer to "Discard your changes?". */

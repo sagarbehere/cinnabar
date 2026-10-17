@@ -61,7 +61,7 @@ export interface CommandDeps {
   };
   /** [CMD-29] The entry row's step after its task is created. */
   followCreated: (id: string, entry: EntryRow) => void;
-  selectView: (id: string) => Promise<void>;
+  openView: (id: string) => Promise<void>;
   selectNow: (idOrKey: string, mode: 'replace' | 'extend' | 'toggle') => void;
   loadRows: (ids: readonly string[]) => Promise<void>;
   setExpanded: (id: string, expanded: boolean) => Promise<void> | undefined;
@@ -113,7 +113,7 @@ function running(d: CommandDeps, context: (t: Target, command?: string) => Comma
 
   /** After a task or view was created: open the view, or show and select the task (not one typed in the entry row, [CMD-27]). */
   async function showCreated(created: { id: string; note?: string }, fromEntry: boolean) {
-    if (state.views.some((v) => v.id === created.id)) return d.selectView(created.id); // a new or pinned view
+    if (state.views.some((v) => v.id === created.id)) return d.openView(created.id); // a new or pinned view
     await d.lingering.lingerIfElsewhere(created.id, created.note);
     await d.loadRows([created.id]);
     // [CMD-19] A collapsed parent opens to show its new subtask.

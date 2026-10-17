@@ -10,11 +10,11 @@ describe('Settings (ADR 112)', () => {
     await store.idle();
 
     await store.openSettings('properties');
-    expect(store.selectedPropertyKey.value).toBe('area'); // a tab opens on its first item
+    expect(store.settings.selectedPropertyKey.value).toBe('area'); // a tab opens on its first item
     expect(store.state.settings.usage?.tasks).toBe(0);
 
     await store.run('selection.down');
-    expect(store.selectedPropertyKey.value).toBe('zone');
+    expect(store.settings.selectedPropertyKey.value).toBe('zone');
     expect(store.state.settings.usage?.tasks).toBe(1); // its usage, loaded before the key's job ended
     expect(faults).toEqual([]);
   });
@@ -38,7 +38,7 @@ describe('Settings (ADR 112)', () => {
   it('[UI-74] [UI-58] Settings → Views opens on its first view; ↓ and ↑ move one at a time and stop at the ends', async () => {
     const { store } = await createTestStore();
     await store.openSettings('views');
-    const ids = store.settingsViews.value.flatMap((g) => g.views.map((v) => v.id));
+    const ids = store.settings.views.value.flatMap((g) => g.views.map((v) => v.id));
     expect(store.state.settings.selectedViewId).toBe(ids[0]);
 
     await store.run('selection.down');

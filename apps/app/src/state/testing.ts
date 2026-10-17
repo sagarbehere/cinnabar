@@ -14,6 +14,16 @@ export interface TestStore {
   faults: StorageFault[];
 }
 
+/** One task's pane as the side pane shows it, or null when it shows something else (R-86: tests read `pane`, as App.vue draws it). */
+export function detailShown({ pane }: AppStore) {
+  return pane.value?.kind === 'detail' ? pane.value.detail : null;
+}
+
+/** The pane for several tasks as the side pane shows it, or null. */
+export function bulkShown({ pane }: AppStore) {
+  return pane.value?.kind === 'bulk' ? pane.value.bulk : null;
+}
+
 /** A theme host in memory ([UI-22]). */
 function memoryTheme(start: ThemePreference = 'system'): AppOptions['theme'] {
   let preference = start;

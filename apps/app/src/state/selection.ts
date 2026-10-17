@@ -77,7 +77,7 @@ export function createSelection(d: SelectionDeps) {
    * Opens a view, without the quick filter or a selection. A screen in the list's place is its caller's to close
    * first (a key or the palette through `listFirst`, the sidebar through `openFromSidebar`; ADR 127, R-80).
    */
-  async function selectView(id: string) {
+  async function openView(id: string) {
     state.quick = null; // [UI-59] leaving the view clears the quick filter
     state.viewId = id;
     state.selection = [];
@@ -94,5 +94,5 @@ export function createSelection(d: SelectionDeps) {
   const detailTask = computed(() => oneTask(state.selection));
   const selectedRows = computed(() => rowsOf(state.selection));
 
-  return { keyFor, selectNow, openTaskNow, select, openRow, onRowContext, selectTasks, moveSelection, selectAll, selectView, oneTask, rowsOf, detailTask, selectedRows };
+  return { keyFor, selectNow, openTaskNow, select, openRow, onRowContext, selectTasks, moveSelection, selectAll, openView, oneTask, rowsOf, detailTask, selectedRows };
 }

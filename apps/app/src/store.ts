@@ -11,7 +11,7 @@ import {
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
 import {
-  SAME_SPOT_PX, rowOwn, LINGER_MS, taskOfKey, listCursor, QUEUE_WATCHDOG_MS, createToasts, windowTimers,
+  SAME_SPOT_PX, LINGER_MS, taskOfKey, listCursor, QUEUE_WATCHDOG_MS, createToasts, windowTimers,
   type ThemePreference,
 } from '@cinnabar/ui/logic';
 import { computed, readonly, shallowRef } from 'vue';
@@ -38,6 +38,7 @@ import { createQuickFilter } from './state/quick-filter';
 import { createPanes } from './state/panes';
 import { createCommands } from './state/commands';
 import { createChrome } from './state/chrome';
+import { createRowEditor } from './state/row-editor';
 
 export interface AppOptions {
   storage: StorageAdapter;
@@ -139,6 +140,9 @@ export async function createAppStore(o: AppOptions) {
   /** [UI-04] [CMD-45] [VIEW-17] The sidebar, the list's header and the notice above it (`state/chrome.ts`). */
   const { sidebar, viewNotice, countText, header } = createChrome({ state, core, schema, view, sidebarViews, jumpKey, titleOf });
 
+  /** [UI-69] The row editor (`state/row-editor.ts`). */
+  const rowEditor = createRowEditor({ state, schema, loadTags: () => loadTags() });
+
   // ---------------------------------------------------------------- commands
 
   /** The UI actions a command calls, for its pinned target (ADR 055): none of them reads the live selection. */
@@ -152,20 +156,13 @@ export async function createAppStore(o: AppOptions) {
     selectAll,
     openQuickFilter,
     setExpanded: (expanded) => (t.active ? setExpanded(taskOfKey(t.active), expanded) : undefined),
-    // [UI-69] The row editor, with the task's own fields as tints ([UI-70]).
-    startRename: async () => {
-      const id = t.selection[0] ?? null;
-      const row = id ? state.rows.get(id) : undefined;
-      state.editOwn = row && schema.value ? rowOwn(row, schema.value, state.today) : undefined;
-      state.editingId = id;
-      await loadTags(); // [CMD-43] for completing `#`
-    },
+    startRename: () => rowEditor.startRename(t.selection[0] ?? null), // [UI-69]
     // P (priority) arrives with a fixed property: go straight to its values.
     openPicker: (kind, key) => (kind === 'property' && key ? openPicker('property-value', t, { key, command }) : openPicker(kind, t, { command })),
     editFilter: () => openViewEditor(state.viewId, { tab: 'text' }), // `/`: the filter as text
     jumpToPinnedView: (n) => leaveEditor(async () => {
       const v = sidebarViews.value.inOrder[n - 1]; // [CMD-45]
-      if (v) await selectView(v.id);
+      if (v) await openView(v.id);
     }),
     showShortcuts: () => leaveEditor(() => openHelp('keys')), // [UI-60]
     openHelp: (page) => leaveEditor(() => openHelp(page)),
@@ -185,18 +182,18 @@ export async function createAppStore(o: AppOptions) {
     state, core, registry, undo, schema, view, enqueue, changes, propertyCreated: (id) => settings.propertyCreated(id), toasts, problemOf, download: o.download, textFocused: o.textFocused, ui: uiFor,
     paneShown: () => paneShown(), settingsList: () => settings.cursors[state.settings.section] !== undefined, quickFocus: () => quickFocus(), closeScreen,
     lingering: { lingers: (id, args) => lingers(id, args), matchedInView: () => matchedInView(), lingerIfLeft: (ids) => lingerIfLeft(ids), lingerIfElsewhere: (id, note) => lingerIfElsewhere(id, note) },
-    followCreated: (id, entry) => followCreated(id, entry), selectView: (id) => selectView(id), selectNow: (key, mode) => selectNow(key, mode), loadRows, setExpanded,
+    followCreated: (id, entry) => followCreated(id, entry), openView: (id) => openView(id), selectNow: (key, mode) => selectNow(key, mode), loadRows, setExpanded,
   });
 
   // ---------------------------------------------------------------- selection and view (`state/selection.ts`)
 
-  const { keyFor, selectNow, openTaskNow, select, openRow, onRowContext, selectTasks, moveSelection, selectAll, selectView, oneTask, rowsOf, detailTask, selectedRows } = createSelection({
+  const { keyFor, selectNow, openTaskNow, select, openRow, onRowContext, selectTasks, moveSelection, selectAll, openView, oneTask, rowsOf, detailTask, selectedRows } = createSelection({
     state, navigable, post, localState: o.localState, loadOutline, stopCountdowns: () => stopCountdowns(),
   });
 
   // ---------------------------------------------------------------- the side pane ([UI-51], [CMD-50]; `state/panes.ts`)
 
-  const { bulk, detail, pane, paneShown, actions: paneActions } = createPanes({ state, schema, clock: o.clock, detailTask, selectedRows });
+  const { pane, paneShown, actions: paneActions } = createPanes({ state, schema, clock: o.clock, detailTask, selectedRows });
 
   // ---------------------------------------------------------------- continuous entry ([CMD-27], [UI-52]; `state/entry.ts`)
 
@@ -217,20 +214,20 @@ export async function createAppStore(o: AppOptions) {
   // ---------------------------------------------------------------- view editor ([UI-20], [UI-21], [UI-67]; `state/editor.ts`)
 
   const { leaveEditor, openFromSidebar, editorLeave, openViewEditor, saveView, editorChange, chipOptions, editorSession } = createEditor({
-    state, core, schema, enqueue, runThen, closeScreen, showScreen, toList, selectView, showProblem: (e, job) => toasts.show(problemOf(e, job)),
+    state, core, schema, enqueue, runThen, closeScreen, showScreen, toList, openView, showProblem: (e, job) => toasts.show(problemOf(e, job)),
   });
 
   // ---------------------------------------------------------------- quick filter ([UI-59], [UI-66], ADR 030; `state/quick-filter.ts`)
 
   const { quick, open: openQuickFilter, focusRequests: quickFocus, showTag } = createQuickFilter({
-    state, core, schema, view, enqueue, loadOutline, toList, selectView, openViewEditor,
+    state, core, schema, view, enqueue, loadOutline, toList, openView, openViewEditor,
   });
 
   // ---------------------------------------------------------------- pickers (`state/pickers.ts`)
 
   const { loadPickerLists, openPicker, pickerProps, onPick } = createPickers({
     state, core, schema, weekStart: weekStartNow, tagNames, registry, context, titleOf, keyOf, jumpKey, themePreference: () => o.theme.preference,
-    loadTags: () => loadTags(), oneTask, rowsOf, enqueue, run, runNow, leaveEditor, closeScreen, selectView, loadRows, openTaskNow,
+    loadTags: () => loadTags(), oneTask, rowsOf, enqueue, run, runNow, leaveEditor, closeScreen, openView, loadRows, openTaskNow,
   });
 
   // ---------------------------------------------------------------- tasks that stop matching ([UI-17], [UI-42]; `state/linger.ts`)
@@ -267,7 +264,7 @@ export async function createAppStore(o: AppOptions) {
 
   /** [UI-22] [UI-58] [PROP-03] [UI-65] Settings (`state/settings.ts`). */
   const settings = createSettings({
-    state, core, schema: () => schema.value, showScreen, post, run, runThen, enqueue, listCursor, selectView, openViewEditor, jumpKey,
+    state, core, schema: () => schema.value, showScreen, post, run, runThen, enqueue, listCursor, openView, openViewEditor, jumpKey,
     runControl: (command, how) => runControl(command, how), tags: { load: loadTags, move: moveTag },
   });
 
@@ -277,14 +274,17 @@ export async function createAppStore(o: AppOptions) {
 
   await refresh();
   return {
-    state: readonly(state), core, schema, view, listRows, rowData, sidebar, header, detail, registry, run, on, runKey, takesKey: (keys: string) => takesKeyOn(registry, state.screen, keys, () => context(now())), idle, loadRows, select, openRow,
-    saveRowEdit, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, settingsViews: settings.settingsViews, weekStart: weekStartNow, viewActions: settings.viewActions, tagActions, quick, countText, bulk, pane, entry, entryRow, quickEntry, onPick, runControl, focusMoved: syncLingerTimers, toastHold: toasts.hold,
+    state: readonly(state), core, schema, view, listRows, rowData, sidebar, header, run, on, runKey, takesKey: (keys: string) => takesKeyOn(registry, state.screen, keys, () => context(now())), idle, loadRows, select, openRow,
+    saveRowEdit, pickerProps, contextMenu, onRowContext, viewMenu, onViewContext, weekStart: weekStartNow, quick, countText, pane, entry, entryRow, quickEntry, onPick, runControl, focusMoved: syncLingerTimers, toastHold: toasts.hold,
     // R-19: `state` is read-only outside the store; UI state changes through these and commands. The editors' own objects (core's types) come apart from it.
-    cursorShown: (on: boolean) => void (state.showCursor = on), endRename: () => void (state.editingId = null), closePicker: () => void (state.picker = null), editorSession, editOwn: computed(() => state.editOwn), justShifted, answerAsk, viewNotice, editorChange, openFromSidebar, editorLeave, saveView, trashRows, trashCommands, trashActions, settingsActions: settings.actions,
+    cursorShown: (on: boolean) => void (state.showCursor = on), endRename: rowEditor.endRename, closePicker: () => void (state.picker = null), editorSession, editOwn: rowEditor.editOwn, justShifted, answerAsk, viewNotice, openFromSidebar, editorLeave, saveView, trashRows, trashCommands, trashActions,
     ...queuedScreens({ enqueue, openViewEditor, closeScreen, openSettings: settings.open, openHelp }), themePreference: computed(() => o.theme.preference), // [UI-22] read from its host, never copied (R-11)
-    selectedPropertyKey: settings.selectedPropertyKey,
-    selectSettingsView: settings.selectView,
-    editableProperties: settings.editableProperties, chipOptions, builtinInherited: settings.builtinInherited, shortcutGroups, keyOf, dangerOf, lingerMs, doubleClickMs: o.timings?.doubleClickMs, dragView,
+    // Settings: its actions, Settings → Views' rows and highlight, Tags' actions, Properties' list and selection (R-86).
+    settings: {
+      actions: settings.actions, views: settings.settingsViews, viewActions: settings.viewActions, selectView: settings.selectView, tagActions,
+      editableProperties: settings.editableProperties, selectedPropertyKey: settings.selectedPropertyKey, builtinInherited: settings.builtinInherited,
+    },
+    chipOptions, shortcutGroups, keyOf, dangerOf, lingerMs, doubleClickMs: o.timings?.doubleClickMs, dragView,
     startDrag: (id: string, x: number, y: number) => startDrag(drag, id, x, y),
     dragOver: (x: number, y: number, target: DragPoint) => dragOver(drag, x, y, target),
     endDrag: () => endDrag(drag),

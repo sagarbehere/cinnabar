@@ -17,7 +17,7 @@ export interface SettingsDeps extends SectionDeps {
   showScreen: (screen: 'settings') => void;
   enqueue: (job: () => Promise<void>, name: string) => Promise<void>;
   /** Opens a view in the list, and the view editor on one (`returnTo: 'settings'` comes back here, [UI-58]). */
-  selectView: (id: string) => Promise<void>;
+  openView: (id: string) => Promise<void>;
   openViewEditor: (viewId: string | null, o: { returnTo: 'settings' }) => Promise<void>;
   /** A control's click (ADR 101): Settings → Views runs a view's command as if that view were open (ADR 104). */
   runControl: RunCommand;
@@ -53,7 +53,7 @@ function viewsPanel(d: SettingsDeps) {
   };
   const actions = {
     edit: (id: string) => d.enqueue(async () => {
-      await d.selectView(id);
+      await d.openView(id);
       await d.openViewEditor(id, { returnTo: 'settings' });
     }, 'view.edit'),
     create: () => d.enqueue(() => d.openViewEditor(null, { returnTo: 'settings' }), 'view.new'), // "New view" (ADR 127)

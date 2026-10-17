@@ -16,7 +16,7 @@ export interface QuickFilterDeps {
   loadOutline: () => Promise<void>;
   /** Back to the list, what belonged to it gone (`screens.ts`, ADR 127). */
   toList: () => void;
-  selectView: (id: string) => Promise<void>;
+  openView: (id: string) => Promise<void>;
   openViewEditor: (viewId: string | null, o?: { tab?: EditorTab; draft?: ViewDraft }) => Promise<void>;
 }
 
@@ -71,7 +71,7 @@ export function createQuickFilter(d: QuickFilterDeps) {
     if (!s) return;
     d.toList(); // Settings → Tags' Show runs in place ([CMD-51]); what belonged to the list goes
     const all = builtinViewId(d.core, 'all');
-    if (state.views.some((v) => v.id === all) && state.viewId !== all) await d.selectView(all);
+    if (state.views.some((v) => v.id === all) && state.viewId !== all) await d.openView(all);
     // Set directly, not through quick.type: this runs inside a command's job, and code inside a job never enqueues (ADR 053).
     const applied: Filter = { field: 'tags', op: 'contains', value: tag };
     // The keys stay with the list: the field doesn't take the focus (0).

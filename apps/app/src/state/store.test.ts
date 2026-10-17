@@ -64,7 +64,7 @@ describe('the surface waits its turn (ADR 127 decision 3, R-78)', () => {
     };
     const screen = () => store.state.screen;
     await atItsTurn(() => store.openSettings('views'), screen, 'settings');
-    await atItsTurn(() => store.viewActions.create(), screen, 'editor'); // "New view"
+    await atItsTurn(() => store.settings.viewActions.create(), screen, 'editor'); // "New view"
     await atItsTurn(() => store.closeScreen(), screen, 'settings');
     await atItsTurn(() => store.openHelp('keys'), screen, 'help');
     await atItsTurn(() => store.closeScreen(), screen, 'list');
@@ -83,20 +83,20 @@ describe('the surface waits its turn (ADR 127 decision 3, R-78)', () => {
   it('[PROP-09] [PROP-24] the type-change preview reads at its turn; two quick New property clicks make two properties with two keys', async () => {
     const { store, faults, hold } = await heldStore();
     await store.openSettings('properties');
-    const before = store.editableProperties.value.map((p) => p.id);
+    const before = store.settings.editableProperties.value.map((p) => p.id);
 
     const release = hold();
-    const made = [store.settingsActions.create(), store.settingsActions.create()];
+    const made = [store.settings.actions.create(), store.settings.actions.create()];
     release();
     await Promise.all(made);
     await store.idle();
-    const added = store.editableProperties.value.filter((p) => !before.includes(p.id));
+    const added = store.settings.editableProperties.value.filter((p) => !before.includes(p.id));
     expect(added).toHaveLength(2);
     expect(new Set(added.map((p) => p.key)).size).toBe(2);
     expect(store.state.settings.selectedProperty).toBe(added.at(-1)!.id); // [PROP-03] the new one, selected
 
     const releasePreview = hold();
-    const preview = store.settingsActions.previewType(added[0]!.id, 'number');
+    const preview = store.settings.actions.previewType(added[0]!.id, 'number');
     await aTurn();
     expect(store.state.settings.preview).toBeNull();
     releasePreview();

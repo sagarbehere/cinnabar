@@ -94,7 +94,7 @@ describe('back from a screen (ADR 127, R-77)', () => {
   it('[CMD-51] [UI-58] the view editor opened from Settings → Views comes back there; closing the Trash clears its selection', async () => {
     const { store, core, faults } = await createTestStore();
     await store.openSettings('views');
-    await store.viewActions.edit(store.state.views[0]!.id);
+    await store.settings.viewActions.edit(store.state.views[0]!.id);
     await store.idle();
     expect(store.state.screen).toBe('editor');
     await store.closeScreen();

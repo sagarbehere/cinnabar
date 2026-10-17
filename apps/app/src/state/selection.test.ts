@@ -1,6 +1,6 @@
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { describe, expect, it } from 'vitest';
-import { createTestStore, inboxWith } from './testing';
+import { bulkShown, createTestStore, detailShown, inboxWith } from './testing';
 
 /** `inboxWith`, keeping this device's state and the order the tasks show in. */
 async function inboxShown(...titles: string[]) {
@@ -62,12 +62,12 @@ describe('the selection (ADR 112)', () => {
     store.openRow(shown[1]!);
     await store.idle();
     expect(store.state.detailOpen).toBe(true);
-    expect(store.detail.value?.task.title).toBe('Book hotel');
-    expect(store.bulk.value).toBeNull();
+    expect(detailShown(store)?.task.title).toBe('Book hotel');
+    expect(bulkShown(store)).toBeNull();
 
     await store.run('selection.all');
-    expect(store.detail.value).toBeNull();
-    expect(store.bulk.value?.count).toBe(2);
+    expect(detailShown(store)).toBeNull();
+    expect(bulkShown(store)?.count).toBe(2);
   });
 
   it('[UI-59] [UI-17] opening another view starts it with nothing selected, no quick filter and no countdowns, and remembers it on this device', async () => {
