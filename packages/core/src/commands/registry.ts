@@ -6,6 +6,7 @@ import type { LoadedProperties } from '../property-for-p';
 import type { Schema } from '../query';
 import type { ExportFile, ImportResult } from '../export';
 import type { View, ViewApplyResult } from '../views';
+import type { SubtasksQuestion } from './task-words';
 import type { UndoStack } from './undo';
 
 /**
@@ -70,7 +71,7 @@ export interface UiActions {
    * command that asked again with `subtasks`: `again`, or task.toggleComplete (a drop that completes, ADR 131).
    * Core words the question (`completeSubtasksQuestion`).
    */
-  askCompleteSubtasks(question: { message: string; only: string; again?: { command: string; args: Record<string, unknown> } }): void | Promise<void>;
+  askCompleteSubtasks(question: SubtasksQuestion & { again?: { command: string; args: Record<string, unknown> } }): void | Promise<void>;
   /** [PROP-24] Ask before renaming a property onto a key views still use (`text` says which); the answer runs property.rename again with `confirmed`. */
   confirmKeyTakeover(question: { id: string; newKey: string; text: string }): void | Promise<void>;
   /** [UI-60] Open the Help screen, optionally on one page. */

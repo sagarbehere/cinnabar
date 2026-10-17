@@ -21,7 +21,7 @@ describe('the screens’ counts and questions', () => {
   });
 
   it('[UI-67] leaving the view editor with changes unsaved asks first', () => {
-    expect(discardChangesQuestion('Today')).toBe('Discard your changes to “Today”?');
-    expect(discardChangesQuestion(null)).toBe('Discard this new view?');
+    expect(discardChangesQuestion('Today')).toEqual({ title: 'Unsaved changes', message: 'Discard your changes to “Today”?', discard: 'Discard', stay: 'Keep editing' });
+    expect(discardChangesQuestion(null).message).toBe('Discard this new view?');
   });
 });

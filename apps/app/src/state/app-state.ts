@@ -1,6 +1,6 @@
 // The app's shared state (ADR 112): one reactive object, made once by the store and passed to each state
 // module. Outside the store it is read-only (R-19): components change it through store actions and commands.
-import type { EntryPlace, OutlineItem, TagUsage, TrashItem, View } from '@cinnabar/core';
+import type { EntryPlace, OutlineItem, SubtasksQuestion, TagUsage, TrashItem, View } from '@cinnabar/core';
 import type { DateField, Filter, Status, TaskRow } from '@cinnabar/filter';
 import type {
   HelpPageKey, PreviewRow, PropertyUsageInfo, RowOwn, RuleCheck, SettingsSection, ToastState, TypePreview, ViewEditorSession,
@@ -108,7 +108,7 @@ export function createAppState(o: AppStateStart) {
       device: o.device, deviceError: null as string | null, deviceFocus: 0,
     },
     /** [TREE-11] The question "Complete … and its N open subtasks?", while it's open; `again`: the command that asked, when not task.toggleComplete (a drop, ADR 131). */
-    ask: null as null | { message: string; only: string; again?: { command: string; args: Record<string, unknown> }; target: Target },
+    ask: null as null | (SubtasksQuestion & { again?: { command: string; args: Record<string, unknown> }; target: Target }),
     drag: null as null | DragState,
   });
 }

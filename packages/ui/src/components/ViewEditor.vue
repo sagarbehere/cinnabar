@@ -12,7 +12,7 @@ import { fieldLabel, filterSql, groupOption, groupOptions, sortableFields } from
 import { canSave as mayStore, previewMore, type PreviewRow, type RuleCheck, type ViewEditorSession } from '../logic/view-editor';
 import ChipChooser from './ChipChooser.vue';
 import ConditionRow from './ConditionRow.vue';
-import ConfirmDialog, { type ConfirmChoice } from './ConfirmDialog.vue';
+import ConfirmDialog from './ConfirmDialog.vue';
 import Icon from './Icon.vue';
 import Switch from './Switch.vue';
 
@@ -65,8 +65,8 @@ const ruleLabel = (field: string) => RULE_FIELDS.value.find((f) => f.name === fi
 
 /** [DROP-08] Whether Save may store the draft (the store asks it too). */
 const canSave = computed(() => mayStore(e, props.check));
-/** [UI-67] The question's one answer besides "Keep editing" (its cancel, which has the focus). */
-const DISCARD: readonly ConfirmChoice[] = [{ value: 'discard', label: 'Discard', danger: true }];
+/** [UI-67] The question's words, and its one answer besides keeping on editing (its cancel, which has the focus). */
+const discarding = computed(() => discardChangesQuestion(props.mode === 'new' ? null : (props.leaving ?? null)));
 
 const save = () => emit('save'); // the store saves only what `canSave` allows
 const root = ref<HTMLElement>();
@@ -258,8 +258,8 @@ const hint = useKeyHint(); // [UI-61]
       <div v-if="error" class="err" role="alert">{{ error }}</div>
       <!-- [UI-67] A way out was asked for: ask before dropping the changes, over the editor (ADR 105). -->
       <ConfirmDialog
-        v-if="leaving != null" title="Unsaved changes" :message="discardChangesQuestion(mode === 'new' ? null : leaving)" cancel-label="Keep editing"
-        :choices="DISCARD" @choose="emit('discard')" @cancel="emit('stay')"
+        v-if="leaving != null" :title="discarding.title" :message="discarding.message" :cancel-label="discarding.stay"
+        :choices="[{ value: 'discard', label: discarding.discard, danger: true }]" @choose="emit('discard')" @cancel="emit('stay')"
       />
       <div class="actions">
         <button type="button" class="button" :title="hint('Cancel', 'keys:Escape')" @click="emit('cancel')">Cancel</button>

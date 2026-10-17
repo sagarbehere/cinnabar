@@ -37,7 +37,7 @@ export {
   type UiActions,
 } from './commands/registry';
 export { type ShortcutGroup, shortcutSheet } from './commands/shortcut-sheet';
-export { completeTasksTitle, deleteTasksTitle, selectedTasksText } from './commands/task-words';
+export { completeSubtasksQuestion, completeTasksTitle, deleteTasksTitle, selectedTasksText, type SubtasksQuestion } from './commands/task-words';
 export { deleteTagTitle, tagUsageText } from './commands/tags';
 export { trashCountText, trashSubtasksText } from './commands/trash';
 export { discardChangesQuestion, needsRepairText } from './commands/view-words';

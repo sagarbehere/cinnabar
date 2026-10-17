@@ -323,7 +323,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★. With the seven f
 - **Tests:** a core command test for non-JSON text.
 
 #### R-75 [TREE-11]'s question is worded half in core, half in App.vue
-- **Status:** open
+- **Status:** done (2026-10-17): `completeSubtasksQuestion` returns `SubtasksQuestion` (title, message, `all`, `only`), the type the registry's `askCompleteSubtasks` and the app's `state.ask` take, and App.vue binds every word. The class searched (a `ConfirmDialog` whose words are half core's): the view editor's [UI-67] question wrote its title, "Discard" and "Keep editing" in the component; `discardChangesQuestion` now returns all four, and ConfirmDialog's story draws both questions from core. Tests: `task-words.test.ts` (the title and "Complete all"), `words.test.ts` ([UI-67]'s four words).
 - **Severity:** minor.
 - **Evidence:** `packages/core/src/commands/task-words.ts:11-15` builds the message and the "only" label; `App.vue:408` ("Complete subtasks?") and `:412` ("Complete all", spec text) write the rest.
 - **Canonical:** `completeSubtasksQuestion` returns the title and both labels; App.vue binds them.

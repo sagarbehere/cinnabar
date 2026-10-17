@@ -403,11 +403,11 @@ async function rename(id: string, edit: RowEdit) {
   </template>
   <ConfirmDialog
     v-if="store?.state.ask"
-    title="Complete subtasks?"
+    :title="store.state.ask.title"
     :message="store.state.ask.message"
     :choices="[
       { value: 'only-this', label: store.state.ask.only, key: 'O' },
-      { value: 'all', label: 'Complete all', default: true },
+      { value: 'all', label: store.state.ask.all, default: true },
     ]"
     @choose="(v) => store!.answerAsk(v as 'all' | 'only-this').then(focusList)"
     @cancel="store!.answerAsk(null).then(focusList)"
