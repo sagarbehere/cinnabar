@@ -70,7 +70,6 @@ const ClosedWhenEmpty = defineComponent(() => {
   outline: none;
 }
 
-
 .cm-keys {
   color: var(--mute);
   font-size: var(--text-key);

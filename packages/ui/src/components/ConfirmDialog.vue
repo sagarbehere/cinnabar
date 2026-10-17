@@ -28,8 +28,10 @@ const emit = defineEmits<{ choose: [value: string]; cancel: [] }>();
 
 const buttons = ref<HTMLButtonElement[]>([]);
 const cancelButton = ref<HTMLButtonElement>();
+/** The default answer's button, found by its value (Vue doesn't promise a `v-for` ref list's order). */
+const defaultButton = () => buttons.value.find((b) => b.dataset.value === props.choices.find((c) => c.default)?.value);
 // The default answer has the focus; with none, cancelling does (the editor's "Keep editing", [UI-67]).
-const focusDefault = () => (buttons.value[props.choices.findIndex((c) => c.default)] ?? cancelButton.value)?.focus();
+const focusDefault = () => (defaultButton() ?? cancelButton.value)?.focus();
 onMounted(focusDefault);
 
 // [CMD-07] Each key as this platform shows it (ADR 102 decision 5).
@@ -47,7 +49,8 @@ useKeymap({
     cancel: () => () => emit('cancel'),
     choose: () => {
       const at = document.activeElement;
-      return at instanceof HTMLButtonElement && at.closest('.cf-dialog') && !at.classList.contains('button-primary') ? undefined : answer(props.choices.find((c) => c.default));
+      // Another of its buttons moved to with Tab presses itself; else Enter is the default answer (review F1 of d1fe46b: not by a look's class).
+      return at instanceof HTMLButtonElement && at.closest('.cf-dialog') && at !== defaultButton() ? undefined : answer(props.choices.find((c) => c.default));
     },
     letter: (keys) => answer(props.choices.find((c) => c.key === keyName(keys))),
   }),
@@ -68,6 +71,7 @@ useKeymap({
             v-for="c in choices"
             :key="c.value"
             ref="buttons"
+            :data-value="c.value"
             type="button"
             class="cf-button"
             :class="{ 'button-primary': c.default, danger: c.danger }"
@@ -121,7 +125,6 @@ useKeymap({
   font-size: var(--text-ui);
   cursor: pointer;
 }
-
 
 .cf-button.danger {
   border-color: var(--red);

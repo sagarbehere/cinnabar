@@ -424,8 +424,6 @@ const hint = useKeyHint(); // [UI-61]
   background: var(--chip);
 }
 
-
-
 .form-control.value {
   width: 160px;
 }
@@ -665,7 +663,6 @@ const hint = useKeyHint(); // [UI-61]
   background: var(--bg);
   color: var(--ink);
 }
-
 
 .button:disabled {
   opacity: 0.5;

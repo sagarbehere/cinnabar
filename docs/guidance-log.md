@@ -17,6 +17,13 @@ Read this file when a session starts. The reviewer before each push checks that 
 
 ---
 
+## 2026-10-17: the full run of `d1fe46b` failed: two specs found elements by a look's class
+
+- **Issue:** R-65 and R-64 renamed `.sr-only` (to `.visually-hidden`) and the view editor's `.pill` (to `.form-control`); `counts.spec.ts` and `view-editor.spec.ts` located elements by those classes, and failed in the full run on both browsers. verify:fast had left the whole suite to the full run (ADR 121), so this is the run doing its job, not an escape; the strict snapshots I ran after each look don't run the end-to-end specs.
+  - **Class:** a test hooked to a styling class, which a refactor of looks is free to rename (R-106's class: specs finding elements by CSS).
+  - **Guidance change:** the two specs find the screen-reader text by its words and an inferred rule's values by `.static` (what they are, not how they look); R-106 takes on the rest. The habit: when a CSS class is renamed or removed, search `tests/` for it in the same commit.
+- **Commit:** this commit.
+
 ## 2026-10-17: R-64, a shared class outranked by the components it was meant to serve
 
 - **Issue:** folding copied looks into `app.css`, the strict snapshots caught three regressions in one unit: "Delete 3 tasks" lost its red (the parent's scoped colour for its buttons outranked a shared `.danger`-style class), the view editor's Save lost its bold and its accent border (the editor's own `font: inherit` and `border: 1px solid` shorthands, scoped, outranked `.button-primary`'s weight and border colour), and renaming the shared `.icon-button` to `.bare-button` collided with the sidebar's own scoped `.icon-button` rule, which then padded "New view". The loose comparison of `npm run visual` passed a corner change that the strict bound didn't count either (the confirmation dialog's 8 → 12px), so it was re-recorded by deleting it.

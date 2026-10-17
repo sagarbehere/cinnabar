@@ -147,7 +147,6 @@ defineExpose({ pick: onPick });
   cursor: pointer;
 }
 
-
 .pk-item.disabled {
   color: var(--red);
   cursor: default;
@@ -165,7 +164,6 @@ defineExpose({ pick: onPick });
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
 
 .pk-empty {
   padding: 16px 10px;

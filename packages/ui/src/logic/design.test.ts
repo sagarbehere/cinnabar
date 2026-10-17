@@ -48,7 +48,9 @@ describe('design tokens', () => {
 
   it('[UI-01] a shared look is written only in app.css: no component rule repeats one (ADR 132, R-64)', () => {
     // A rule's declarations, comments left out. A shared class is fingerprinted by its declarations when it
-    // has three or more; a component rule holding all of them is a copy.
+    // has three or more; a component rule holding all of them is a copy. Its limit, on purpose: a copy that
+    // changed one declaration, or a two-declaration look, passes (a looser match flags every rule that
+    // happens to share a colour and a size; the review checklist's "owner" item covers those).
     const rules = (css: string) =>
       [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
         selector: (m[1] as string).trim(),

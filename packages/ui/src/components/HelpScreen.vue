@@ -53,7 +53,6 @@ const hint = useKeyHint(); // [UI-61]
   border-bottom: 1px solid var(--line);
 }
 
-
 .title {
   margin: 4px 0 0;
 }

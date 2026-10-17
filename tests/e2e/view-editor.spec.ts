@@ -163,7 +163,7 @@ test.describe('view editor', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Send invoice');
     await page.getByRole('button', { name: 'View options' }).click();
     const rules = page.getByRole('form', { name: 'Edit view' }).getByRole('region', { name: 'Drop rules' });
-    const pills = rules.locator('.rule').first().locator('.pill');
+    const pills = rules.locator('.rule').first().locator('.static'); // an inferred rule's values, shown, not edited
     await expect(pills).toHaveText(['Parent', 'set to', 'Send invoice']);
     await expect(rules.getByRole('status')).not.toContainText('nothing can be inferred');
     // A long value ends in "…" inside its box instead of running over the "inferred" tag.

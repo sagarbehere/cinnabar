@@ -11,7 +11,7 @@ test.describe('counts (ADR 023)', () => {
     const n = 7;
     await expect(count.locator('[aria-hidden=true]')).toHaveText(String(n));
     await expect(count).toHaveAttribute('title', `${n} open subtasks, at all levels`);
-    await expect(count.locator('.sr-only')).toHaveText(`${n} open subtasks, at all levels`);
+    await expect(count.getByText(`${n} open subtasks, at all levels`, { exact: true })).toBeAttached(); // read, not shown
     // More than the subtasks Today shows under it: the count is about the task, not the view.
     expect(n).toBeGreaterThan(await page.getByRole('treeitem').filter({ has: page.locator('.title', { hasText: 'Evolu spike' }) }).count());
     await page.keyboard.press(`${mod}+7`); // All tasks
@@ -29,7 +29,7 @@ test.describe('counts (ADR 023)', () => {
     await page.keyboard.press('Enter');
     await expect(count.locator('[aria-hidden=true]')).toHaveText(String(n));
     await expect(count).toHaveAttribute('title', `${n} open subtasks, at all levels · ${n - 1} in this view`);
-    await expect(count.locator('.sr-only')).toHaveText(`${n} open subtasks, at all levels · ${n - 1} in this view`);
+    await expect(count.getByText(`${n} open subtasks, at all levels · ${n - 1} in this view`, { exact: true })).toBeAttached();
   });
 
   test('[UI-04] [CMD-33] the header counts the view\'s tasks; completed subtasks don\'t appear, and a completed task leaves at once', async ({ page }) => {

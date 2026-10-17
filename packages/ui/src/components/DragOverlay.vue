@@ -97,7 +97,6 @@ defineProps<{
   box-shadow: var(--shadow-callout);
 }
 
-
 .callout-text {
   font-size: var(--text-ui);
 }

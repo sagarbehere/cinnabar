@@ -99,7 +99,6 @@ const emit = defineEmits<{
   color: var(--mute);
 }
 
-
 .actions {
   display: flex;
   flex-direction: column;
