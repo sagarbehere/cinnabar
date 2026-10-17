@@ -543,7 +543,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★. With the seven f
 - **Tests:** `tasks.test.ts` `[DATA-06]` `[DATA-07]`: a row stored with `status: NULL`, completed, gets `completed_at`. (Related: R-95 also touches `updateTaskTx`'s status path.)
 
 #### R-94 `updateProperty` re-checks a definition by hand instead of asking `propertyDefProblem`
-- **Status:** open
+- **Status:** done (2026-10-17): `propertyDefProblem` is the key's check (`propertyKeyProblem`, which `checkNewKey` asks too) and the rest (`propertyBodyProblem`); `updateProperty` asks the rest of the definition as edited. Not the whole check: an edit never writes the key, and a property flagged for its key ([PROP-22]) must stay editable, which a test holds.
 - **Severity:** minor.
 - **Evidence:** `propertyDefProblem` (`packages/core/src/operations/properties.ts:30-35`) is the check for create and import; `updateProperty` writes its own copy of two of its rules, same messages (`:117`, `:122`). A rule added to `propertyDefProblem` wouldn't apply to an edit.
 - **Canonical:** `updateProperty` builds the edited definition and asks `propertyDefProblem` (ADR 088: every write and the import share one check).

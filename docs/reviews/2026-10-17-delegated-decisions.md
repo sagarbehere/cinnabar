@@ -17,3 +17,9 @@ Each entry below is a question I would have asked. An ADR written for one says "
 - **Question:** [VIEW-18] didn't say where the group of tasks without the date goes; both code paths put it first.
 - **Options:** (a) first, as built; (b) last.
 - **Picked (a):** it is what every user has seen so far; changing it is a visible design choice for the owner, not part of a refactor. The spec now says it.
+
+## D3. R-94: does an edit check the key too?
+
+- **Question:** the review said `updateProperty` should ask `propertyDefProblem` of the edited definition. That check starts with the key, so editing the name of a property flagged for its key ([PROP-22], editable today) would be refused.
+- **Options:** (a) split the check into the key's part and the rest, and have an edit ask the rest of the definition as edited; (b) the whole check, refusing every edit of a flagged property until its key is renamed; (c) keep the two hand-written checks.
+- **Picked (a):** each write checks what it stores, through one shared rule per part, so a rule added to the body applies to create, import and edit alike; (b) would change [PROP-22]'s behaviour for no gain, (c) is the finding.

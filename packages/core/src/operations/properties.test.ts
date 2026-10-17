@@ -1,10 +1,10 @@
 // Property operations with no command and no UI (ADR 077 unit e): what the agent and Settings → Properties both call.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { inTx } from '../tasks';
-import { addMockProperties, createTestCore, type TestCore, runOp } from '../testing';
+import { addMockProperties, createTestCore, type TestCore, runOp, writtenElsewhere } from '../testing';
 import { propertyByKey } from '../query';
 import { getView, viewNeedsRepair } from '../views';
-import { deleteProperty, renamePropertyKey, type RenamedKey } from './properties';
+import { deleteProperty, propertyDefProblem, renamePropertyKey, updateProperty, type RenamedKey } from './properties';
 import { createView } from './views';
 
 let t: TestCore;
@@ -47,5 +47,24 @@ describe('creating a view (N3, ADR 077 unit e)', () => {
       return (await getView(t.ctx, id)).pinned;
     };
     expect([await make('Pinned', true), await make('Not pinned', false)]).toEqual([true, false]);
+  });
+});
+
+describe('updateProperty checks what it stores (R-94)', () => {
+  const idOf = async (key: string) => propertyByKey(await t.schema(), key, { flagged: true }).id;
+  const def = { key: 'energy', name: 'Energy', type: 'select', options: [{ label: 'High' }] };
+
+  it('[DATA-11] an edit to an empty name or an option without a label is refused in the definition check’s words', async () => {
+    const id = await idOf('energy');
+    await expect(runOp(t, updateProperty, { id, edit: { name: '  ' } })).rejects.toThrow(propertyDefProblem({ ...def, name: '  ' }) as string);
+    await expect(runOp(t, updateProperty, { id, edit: { options: [{ label: 'High' }, { label: ' ' }] } }))
+      .rejects.toThrow(propertyDefProblem({ ...def, options: [{ label: ' ' }] }) as string);
+  });
+
+  it('[PROP-22] [DATA-11] a property flagged for its key can still be renamed and given options: an edit never writes the key', async () => {
+    const id = await idOf('energy');
+    await writtenElsewhere(t, [{ table: 'property_def', id, values: { key: 'deleted_at' } }]);
+    await runOp(t, updateProperty, { id, edit: { name: 'Effort' } });
+    expect((await t.schema()).flagged).toEqual([expect.objectContaining({ key: 'deleted_at', name: 'Effort' })]);
   });
 });

@@ -234,11 +234,11 @@ describe('ownership signatures (ADR 046)', () => {
       'items.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));',
       'rows.sort((a, b) => (a.id < b.id ? -1 : 1));',
       'const c = a.task < b.task\n  ? -1\n  : 1;',
-      'items.sort((a, b) => ordinal(a.id, b.id));',
+      'items.sort((a, b) => ordinal(a.id, b.id)); items.sort((a, b) => (a.id > b.id ? 1 : -1));',
       'items.sort((a, b) => a.rank - b.rank); const i = list.indexOf(x) === -1 ? 0 : 1;',
       'const j = at === null ? -1 : items.indexOf(at); const d = (next?.depth ?? -1) > depth; const s = desc ? -1 : 1;',
     ].join('\n');
-    expect(scanFile('packages/core/src/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 4]);
+    expect(scanFile('packages/core/src/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 4, 6]);
     expect(scanFile('packages/filter/src/text-order.ts', text, sig).hits).toEqual([]);
   });
 

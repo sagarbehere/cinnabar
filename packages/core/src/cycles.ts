@@ -1,7 +1,7 @@
 // Parent cycles created by concurrent moves on two devices ([TREE-08]–[TREE-10], ADR 086).
+import { ordinal } from '@cinnabar/filter';
 import type { CoreContext } from './context';
 import { taskIs } from './lifecycle';
-import { ordinal } from '@cinnabar/filter';
 import { taskPositionKey } from './ordering';
 import { plural } from './plural';
 import { inTx } from './tasks';

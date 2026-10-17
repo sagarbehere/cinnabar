@@ -23,21 +23,35 @@ export interface NewProperty {
   showAsChip?: boolean;
 }
 
+/** [DATA-26] Why a key can't be a property's key, in a write's words, or null. */
+function propertyKeyProblem(key: string): string | null {
+  const problem = keyProblem(key);
+  return problem ? `“${key}” can’t be a property key. ${problem}` : null;
+}
+
 /**
- * What a property definition needs, or null ([DATA-11], [DATA-26]): a valid key, a name, one of the
- * property types, and a label on every option. Creating a property asks it, and an import of every
- * property in the file ([EXP-09], ADR 088); uniqueness of the key is the creation's ([DATA-39] repairs it after sync).
+ * What a property definition needs besides its key, or null ([DATA-11]): a name, one of the property
+ * types, and a label on every option. Every write of a definition asks it of what it will store: creating
+ * and importing one (through `propertyDefProblem`) and editing one (the definition as edited, R-94).
  */
-export function propertyDefProblem(def: { key: string; name: string; type: unknown; options: readonly { label: string }[] }): string | null {
-  const problem = keyProblem(def.key);
-  if (problem) return `“${def.key}” can’t be a property key. ${problem}`;
+function propertyBodyProblem(def: { name: string; type: unknown; options: readonly { label: string }[] }): string | null {
   if (!def.name.trim()) return 'A property needs a name.';
   return propertyTypeProblem(def.type) ?? (def.options.some((o) => !o.label.trim()) ? 'Every option needs a label.' : null);
 }
 
+/**
+ * What a property definition needs, or null ([DATA-11], [DATA-26]): a valid key, and what
+ * `propertyBodyProblem` asks. Creating a property asks it, and an import of every property in the file
+ * ([EXP-09], ADR 088); uniqueness of the key is the creation's ([DATA-39] repairs it after sync). An edit
+ * never writes the key, so it asks only the rest: a property flagged for its key ([PROP-22]) stays editable.
+ */
+export function propertyDefProblem(def: { key: string; name: string; type: unknown; options: readonly { label: string }[] }): string | null {
+  return propertyKeyProblem(def.key) ?? propertyBodyProblem(def);
+}
+
 function checkNewKey(schema: Schema, key: string): void {
-  const problem = keyProblem(key); // [DATA-26]
-  if (problem) throw new CoreError(`“${key}” can’t be a property key. ${problem}`);
+  const problem = propertyKeyProblem(key); // [DATA-26]
+  if (problem) throw new CoreError(problem);
   if (allProperties(schema).some((x) => x.key === key)) throw new CoreError(`A property with key "${key}" already exists.`);
 }
 
@@ -115,13 +129,11 @@ export async function updateProperty(tx: Tx, ctx: CoreContext, schema: Schema, i
   const p = propertyById(schema, input.id);
   const { edit } = input;
   const values: Record<string, string | number> = {};
-  if (edit.name !== undefined) {
-    if (!edit.name.trim()) throw new CoreError('A property needs a name.');
-    values.name = edit.name.trim();
-  }
-  if (edit.options) {
-    const options: SelectOptionDef[] = edit.options.map((o) => ({ id: o.id ?? ctx.ids(), label: o.label.trim(), ...(o.color ? { color: o.color } : {}) }));
-    if (options.some((o) => !o.label)) throw new CoreError('Every option needs a label.');
+  const options: SelectOptionDef[] | undefined = edit.options?.map((o) => ({ id: o.id ?? ctx.ids(), label: o.label.trim(), ...(o.color ? { color: o.color } : {}) }));
+  const problem = propertyBodyProblem({ name: edit.name ?? p.name, type: p.type, options: options ?? p.options });
+  if (problem) throw new CoreError(problem);
+  if (edit.name !== undefined) values.name = edit.name.trim();
+  if (options) {
     const kept = new Set(options.map((o) => o.id));
     for (const removed of p.options.filter((o) => !kept.has(o.id))) {
       const users = await optionUsers(ctx, p, removed.id);
