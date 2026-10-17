@@ -3,7 +3,7 @@
 // `YYYY-MM-DD` text outside this component. Tab from the picker's text box lands on the typed
 // date, the current date or today. Reka handles the arrows and Enter/Space; PageUp/PageDown (a
 // month) and Home/End (the week's first and last day) are added here.
-import { endOfWeek, startOfWeek } from '@cinnabar/filter';
+import { endOfWeek, isIsoDate, startOfWeek } from '@cinnabar/filter';
 import { type DateValue, parseDate } from '@internationalized/date';
 import {
   CalendarCell, CalendarCellTrigger, CalendarGrid, CalendarGridBody, CalendarGridHead, CalendarGridRow, CalendarHeadCell,
@@ -26,13 +26,8 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ pick: [date: string] }>();
 
-const toDate = (iso: string | null | undefined): DateValue | undefined => {
-  try {
-    return iso ? parseDate(iso) : undefined;
-  } catch {
-    return undefined;
-  }
-};
+/** A date the calendar can show, when `iso` is one (filter's `isIsoDate`; never a caught exception, R-88). */
+const toDate = (iso: string | null | undefined): DateValue | undefined => (iso && isIsoDate(iso) ? parseDate(iso) : undefined);
 
 const model = computed(() => toDate(props.value) ?? null);
 const placeholder = shallowRef<DateValue>(toDate(props.suggested) ?? model.value ?? (toDate(props.today) as DateValue));

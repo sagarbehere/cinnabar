@@ -59,3 +59,10 @@ Each entry below is a question I would have asked. An ADR written for one says "
 - **Question:** the review proposed "a signature for a component event wired in App.vue to `store.run(`". After the three controls became `CommandButton`s, what is left in `App.vue` with a bare command id is two right-click menus (`@command`, the item a `ContextMenu` chose) and a gesture (`@open-selection`, a double-click while several rows are selected); the rest pass arguments an editor typed.
 - **Options:** (a) no signature: the rule lives in the owner map (ADR 101 decision 1, widened) and the review checklist's "one way per job"; (b) a signature with exceptions for the menus and the gesture.
 - **Picked (a):** a pattern that needs three of its five hits excused is the wrong rule (ADR 046's "three exceptions" sign); what makes a control is the component, which the `CommandButton` rule names.
+
+## D10. R-88: where ui's two test-only modules go
+
+- **Question:** `packages/ui/src/logic/contrast.ts` and `fake-timers.ts` are loaded only by tests but sit among product modules, so the layer rules count them as product code. The review proposed naming test helpers `*.testing.ts` and teaching the rules that name.
+- **Options:** (a) fold both into ui's existing `packages/ui/src/testing.ts`, which `TEST_SUPPORT` already names (`packages/*/src/testing.ts`), as core's and filter's are; (b) a new pattern `**/*.testing.ts` in `TEST_SUPPORT` and two renamed files.
+- **Picked (a):** one test-support module per package is the shape the other packages have, and it needs no new rule; (b) adds a second naming convention for the same thing. Both helpers are pure (no Node imports), so the story that loads `testing.ts` still builds.
+

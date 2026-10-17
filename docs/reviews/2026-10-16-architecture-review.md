@@ -475,7 +475,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★. With the seven f
 - **Tests:** existing `maintenance.test.ts`; the board/calendar assertions go.
 
 #### R-88 Stale and dead paths in ui
-- **Status:** open
+- **Status:** done (2026-10-17): `formatDeadline` has no phone branch (Phase 5's [UI-27] brings it with its caller and tests); `ToastState.action` is gone (an Undo toast is one with `undoVersion`); `DatePicker.vue` asks `isIsoDate` before `parseDate`, no `try`/`catch`; `contrast.ts` and `fake-timers.ts` are folded into ui's `testing.ts`, already test support (D10 in `docs/reviews/2026-10-17-delegated-decisions.md`, not a new `*.testing.ts` name). Tests: the existing ones, on the new names.
 - **Severity:** minor.
 - **Evidence:** `packages/ui/src/logic/format.ts:50-51` `formatDeadline`'s `device: 'phone'` branch ([UI-27], Phase 5) has no caller and no test; `packages/ui/src/logic/toast.ts:7` `ToastState.action` repeats `undoVersion`, read only by a test (`apps/app/src/state/commands.test.ts:99`); `DatePicker.vue:29-35` catches `parseDate`'s exception to mean "not a date" instead of asking `isIsoDate`; `packages/ui/src/logic/contrast.ts` and `fake-timers.ts` are test-only modules among product modules.
 - **Canonical:** drop the phone branch until Phase 5 (or test it); drop `action`; `isIsoDate(iso) ? parseDate(iso) : undefined`; test helpers named `*.testing.ts` so the layer rule sees them (with R-99).

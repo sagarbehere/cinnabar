@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { computed } from 'vue';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
-import { contrastRatio, readThemes } from './contrast';
+import { contrastRatio, readThemes } from '../testing';
 import { VIEW_TONES } from './icons';
 import { resolveTheme, startTheme, THEME_KEY, type ThemeHost } from './theme';
 

@@ -4,7 +4,6 @@ import { TOAST_MS, type Timers } from './timing';
 
 export interface ToastState {
   message: string;
-  action?: 'Undo';
   /** The undo history's version the Undo is for (`UndoStack.version` when the toast was shown). */
   undoVersion?: number;
 }
@@ -41,7 +40,7 @@ export function createToasts(o: { timers: Timers; version: () => number; changed
     },
     /** Shows a toast, replacing any; with Undo, for the history as it is now. */
     show(message: string, action?: 'Undo'): void {
-      replace(action ? { message, action, undoVersion: o.version() } : { message });
+      replace(action ? { message, undoVersion: o.version() } : { message });
       countDown();
     },
     /** The pointer or focus entered (`true`) or left the toast: held while either is in, a fresh 6 s once both are out. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fakeTimers } from './fake-timers';
+import { fakeTimers } from '../testing';
 import { TOAST_MS } from './timing';
 import { createToasts, type ToastState } from './toast';
 
@@ -54,7 +54,7 @@ describe('toasts (ADR 060)', () => {
     history.version = 4;
     toasts.show('Completed “Plan trip”', 'Undo');
     toasts.historyMoved(); // the command that made it: same version
-    expect(toasts.current).toEqual({ message: 'Completed “Plan trip”', action: 'Undo', undoVersion: 4 });
+    expect(toasts.current).toEqual({ message: 'Completed “Plan trip”', undoVersion: 4 });
     history.version = 5; // ⌘Z
     toasts.historyMoved();
     expect(toasts.current).toBeNull();

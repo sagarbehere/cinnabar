@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fakeTimers } from './fake-timers';
+import { fakeTimers } from '../testing';
 import { createTodayTick, TODAY_CHECK_MS } from './timing';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 

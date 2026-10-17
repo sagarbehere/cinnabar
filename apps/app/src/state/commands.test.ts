@@ -95,7 +95,7 @@ describe('the command runner (ADR 112)', () => {
   it('[UI-72] a change says what it did with Undo; ⌘Z, which shows nothing of its own, takes that Undo away', async () => {
     const { store } = await inboxSelected(['Plan trip']);
     await store.run('task.toggleComplete');
-    expect(store.state.toast).toMatchObject({ action: 'Undo' });
+    expect(store.state.toast?.undoVersion).toEqual(expect.any(Number)); // an Undo toast
     await store.run('edit.undo');
     expect(store.state.toast).toBeNull();
   });

@@ -45,11 +45,8 @@ export function formatAgo(instant: string, now: string): string {
 
 const withinNextSixDays = (date: string, today: string) => date >= today && date <= addDays(today, 6);
 
-/** [UI-11] Deadline: always absolute on desktop; on phone the weekday only within six days ([UI-27]). */
-export function formatDeadline(date: string, today: string, device: 'desktop' | 'phone' = 'desktop'): string {
-  if (device === 'phone') return withinNextSixDays(date, today) ? shortWeekday(date) : formatShortDate(date, today);
-  return formatDayDate(date, today);
-}
+/** [UI-11] Deadline: always absolute on desktop (the phone's form, [UI-27], comes with Phase 5). */
+export const formatDeadline = (date: string, today: string): string => formatDayDate(date, today);
 
 /** [UI-12] Due: relative within six days, otherwise a short date. Whether it's overdue is core's `dueState`. */
 export function formatDue(date: string, today: string): string {
