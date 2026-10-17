@@ -157,6 +157,19 @@ describe('a key the library can’t read (Q44, ADR 124)', () => {
     expect(keys.get(odd)).toBe('a'); // never rewritten
   });
 
+  it('[TREE-05] [TREE-07] twins with an unreadable key after them: the re-key goes up to the end, not to the unreadable key', async () => {
+    const t = await testCore();
+    const parent = await t.task({ title: 'Trip' });
+    const [a, b, odd] = [await t.task({ title: 'A', parentId: parent }), await t.task({ title: 'B', parentId: parent }), await t.task({ title: 'Odd', parentId: parent })];
+    await writtenElsewhere(t, 'task', a, { order_key: 'a0' });
+    await writtenElsewhere(t, 'task', b, { order_key: 'a0' }); // twins, as two devices can make
+    await writtenElsewhere(t, 'task', odd, { order_key: 'zz~' }); // after them, unreadable
+    const between = await t.task({ title: 'Between', parentId: parent, position: { after: [a, b].sort()[0]! } });
+    const keys = new Map((await storedRows(t, 'task')).map((r) => [String(r.id), String(r.order_key)]));
+    expect([between, a, b].every((id) => isValidKey(keys.get(id)!))).toBe(true);
+    expect(keys.get(odd)).toBe('zz~');
+  });
+
   it('[TREE-05] a new view, sidebar group or property goes after the last key that reads', async () => {
     const t = await testCore();
     const view = await runOp(t, createView, { pinned: true, name: 'Odd', filter: { all: [] } });
