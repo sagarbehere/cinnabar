@@ -32,7 +32,7 @@ export interface PropertyDef extends FilterProperty {
 }
 
 /** A JSON column of `tasks_v`, which the projection builds itself (R-10). A stored column goes through `parsedJson`, which tolerates text that isn't JSON (ADR 124). */
-export const decodeJson = <T>(v: unknown, fallback: T): T => (typeof v === 'string' && v !== '' ? (JSON.parse(v) as T) : fallback);
+const decodeJson = <T>(v: unknown, fallback: T): T => (typeof v === 'string' && v !== '' ? (JSON.parse(v) as T) : fallback);
 
 /** A stored JSON text as its value, or null when it doesn't parse (ADR 124: a reader that can't use it treats it as absent). */
 export function parsedJson(raw: string): { value: unknown } | null {

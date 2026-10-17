@@ -65,6 +65,8 @@ The architecture review found field names written about ten ways ("Do date", "do
 
 ## Where this lives
 
+- Since R-56 (2026-10-17): a view's rule changes are carried out once, by `afterRules` (`packages/core/src/rule-changes.ts`), for a task created in a view and for a drop or "Move to…" (`createTaskInViewTx`, `applyChangesTx` in `views.ts`, which writes the difference from the task's own values); filter's `applyChanges` stays the prediction, held to it by a property test (`rule-changes.test.ts`).
+
 The "Built-in fields" row of `docs/architecture.md` §1 (names in the catalogue); "Sidebar order and ⌘ numbers" (`sidebarOrder`); "View membership … what a new task gets" (`newTaskPlan`); "List selection" (`ListCursor`); "Side panes" (`Pane.vue`). Spec: [CMD-45], [UI-58], [UI-74], [DROP-08], [UI-05], a Deviations entry (N4). Decision 8 changes no spec text: [UI-05] and [UI-51] already name the rows "Do date", "Due", "Deadline".
 
 **Decisions 4–5 built (2026-10-14, R-34):** `packages/ui/src/components/DateFieldRow.vue` draws a date field's row in both task panes (the short name, "Today" with the star, a deadline in red, "Mixed", "Add …", where an inherited value comes from); `packages/ui/src/components/Pane.vue` is the `complementary` frame, 408px, of the detail, bulk and help panes; the end-to-end tests find a task pane one way (`taskPane`, by that landmark). Tests: the panes' stories (`DetailPane.story.vue`, `BulkPane.story.vue`, the same dates) and every pane test through `taskPane`.

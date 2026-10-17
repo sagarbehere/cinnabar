@@ -88,7 +88,7 @@ Counts: **8 structural, 24 debt, 31 minor**. 15 are marked ★. With the seven f
 ### Category 1: duplicate sources of truth
 
 #### R-56 A `Change` list is carried out three times, and "add or remove an item of a list" is written four times
-- **Status:** open
+- **Status:** done, 2026-10-17: `afterRules(own, inherited, changes, schema)` (`packages/core/src/rule-changes.ts`) is core's one interpreter of a `Change` list: a task's own values after the rules (an added option adds to what the task shows, `inheritedLists`, ADR 084; an unknown option dropped, ADR 087), plus the parent and the other task fields `OwnValues` doesn't hold, so the Canonical's `OwnValues`-only shape was widened. `createTaskInViewTx` builds the new task from it (typed values win, a cleared tag list keeps the typed tags, [CMD-42]); `applyChangesTx` writes its difference from the task's own values through the task's writers, and its own `tasks_v` query per multi-select change is gone (and with it R-71's hand-quoted identifier, `SELECT "${property.key}"`). Test: a property test, `rule-changes.test.ts` (random changes on random top-level tasks, written and read back, equal to filter's `applyChanges` on tags, dates, a flag, a multi-select and a duration; it fails when the interpreter drops a remove or writes a wrong date). Not folded: `operations/tasks.ts`' `listAfter`, the commands' list rule, which toggles over several tasks ([CMD-25]), a different job. The [DROP-*], [CMD-25] tests pass unchanged.
 - **Severity:** debt.
 - **Evidence:**
   - `packages/filter/src/invert.ts:177-199` `applyChanges(row, changes, ctx)`: the pure interpreter every plan is judged by (`drop-rules.ts:113`, `:118`).

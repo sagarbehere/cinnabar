@@ -1,6 +1,6 @@
 // Views, built-in seeds, and drop/add rules (docs/spec/views.md).
 import {
-  compileFilter, findField, hasRawSql, isFlagField, isMultiValue, MATCH_ALL,
+  compileFilter, DATE_FIELDS, findField, FLAG_FIELDS, hasRawSql, MATCH_ALL,
   parseFilter, validateFilter, type Change, type Filter, type TaskRow,
 } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
@@ -8,9 +8,12 @@ import { CoreError, type CoreContext } from './context';
 import { builtinViewId } from './ids';
 import { notDeleted, revived } from './lifecycle';
 import { blankTaskRow, dropPreview, newTaskPlan, planViewRules, ruleProblems, type DropRule } from './drop-rules';
-import { decodeJson, decodeTaskRow, parsedJson, withTasksView, type Schema } from './query';
+import { decodeTaskRow, getTask, parsedJson, withTasksView, type Schema } from './query';
+import { inheritedLists, ownValues, type OwnValues } from './own-values';
+import { afterRules } from './rule-changes';
+import { sameJson } from './json';
 import {
-  addTagTx, createTaskTx, moveTaskTx, removeTagTx, setFlagTx, setPropertyTx, setTagsTx, updateTaskTx, type NewTask, type TaskField,
+  addTagTx, createTaskTx, moveTaskTx, removeTagTx, setFlagTx, setPropertyTx, updateTaskTx, type NewTask, type TaskPatch,
 } from './tasks';
 import { groupingOf, groupingProblems, type GroupBy, type StoredGroupBy } from './grouping';
 import { appendKey, lastReadableKey, seedKeys } from './ordering';
@@ -19,7 +22,6 @@ import type { Tx } from './tx';
 import { chipsModeOf, type ChipsMode } from './view-chips';
 import { settingsFields, viewFields } from './view-fields';
 import { branchesOf, branchStatusText, viewBranch } from './view-branch';
-import { knownOptions } from './values';
 
 type Layout = 'list' | 'board' | 'calendar';
 
@@ -245,41 +247,27 @@ export async function matchingIds(ctx: CoreContext, schema: Schema, filter: Filt
   return new Set(rows.map((r) => r.id));
 }
 
-/** Writes inverter/rule changes to a task. */
+/**
+ * [DROP-01] Writes a view's rule changes to a task: what `afterRules` makes of its own values, written as the
+ * difference from them through the task's own writers (R-56), as `editTaskInRow` writes a row edit.
+ */
 export async function applyChangesTx(tx: Tx, ctx: CoreContext, schema: Schema, taskId: string, changes: readonly Change[]): Promise<void> {
-  for (const c of changes) {
-    if (c.field === 'parent_id') {
-      await moveTaskTx(tx, ctx, taskId, c.action === 'set' ? (c.value as string) : null); // appended last ([INV-11])
-      continue;
-    }
-    if (isFlagField(c.field)) {
-      // [INV-25], [INV-26] the task's own value; clear inherits again. One writer of a flag (R-50).
-      await setFlagTx(tx, ctx, taskId, c.field, c.action === 'clear' ? null : c.action === 'set' && c.value === true);
-      continue;
-    }
-    if (c.field === 'tags') {
-      if (c.action === 'add') await addTagTx(tx, ctx, taskId, c.value);
-      else if (c.action === 'remove') await removeTagTx(tx, ctx, taskId, c.value);
-      else if (c.action === 'clear') await setTagsTx(tx, ctx, taskId, []);
-      continue;
-    }
-    const property = schema.properties.find((p) => p.key === c.field);
-    if (property) {
-      const field = findField(schema.filter, c.field);
-      if (field && isMultiValue(field.type) && (c.action === 'add' || c.action === 'remove')) {
-        const [row] = await ctx.storage.query({
-          sql: `${withTasksView(ctx, schema)} SELECT "${property.key}" AS v FROM tasks_v WHERE id = ?`,
-          params: [taskId],
-        });
-        const current = knownOptions(property, decodeJson<string[]>(row?.v, [])); // [DATA-12] an unknown option is replaced (ADR 087)
-        const next = c.action === 'add' ? [...new Set([...current, c.value])] : current.filter((v) => v !== c.value);
-        await setPropertyTx(tx, ctx, schema, taskId, property.key, next);
-      } else {
-        await setPropertyTx(tx, ctx, schema, taskId, property.key, c.action === 'set' ? c.value : null);
-      }
-      continue;
-    }
-    await updateTaskTx(tx, ctx, taskId, { [c.field as TaskField]: c.action === 'set' ? String(c.value) : null });
+  const row = await getTask(ctx, schema, taskId);
+  if (!row) throw new CoreError('That task doesn’t exist.');
+  const own = ownValues(row, schema);
+  const next = afterRules(own, inheritedLists(row, schema), changes, schema);
+  if (next.parent !== undefined) await moveTaskTx(tx, ctx, taskId, next.parent); // appended last ([INV-11])
+  const was = own as OwnValues & Record<string, unknown>;
+  const now = next.own as OwnValues & Record<string, unknown>;
+  // [INV-25], [INV-26] the task's own value; cleared, it inherits again. One writer of a flag (R-50).
+  for (const f of FLAG_FIELDS) if (was[f] !== now[f]) await setFlagTx(tx, ctx, taskId, f, (now[f] as boolean | undefined) ?? null);
+  const dates = Object.fromEntries(DATE_FIELDS.filter((f) => was[f] !== now[f]).map((f) => [f, (now[f] as string | undefined) ?? null]));
+  const fields = { ...dates, ...next.fields } as TaskPatch;
+  if (Object.keys(fields).length) await updateTaskTx(tx, ctx, taskId, fields);
+  for (const t of next.own.tags) if (!own.tags.includes(t)) await addTagTx(tx, ctx, taskId, t);
+  for (const t of own.tags) if (!next.own.tags.includes(t)) await removeTagTx(tx, ctx, taskId, t);
+  for (const [key, value] of Object.entries(next.own.props)) {
+    if (!sameJson(value ?? null, own.props[key] ?? null)) await setPropertyTx(tx, ctx, schema, taskId, key, value);
   }
 }
 
@@ -346,27 +334,18 @@ export async function createTaskInViewTx(
     .filter((c) => (parentId === null && !opts.keepParent) || c.field !== 'parent_id')
     .filter((c) => c.field === 'tags' || c.field === 'parent_id' || !typed.has(c.field))
     .filter((c) => c.field !== 'tags' || c.action !== 'remove' || !typedTags.has(c.value as string));
-  const task: NewTask = { ...input, tags: [...(input.tags ?? [])], props: { ...(input.props ?? {}) } };
-  for (const c of changes) {
-    if (c.field === 'parent_id') task.parentId = c.action === 'set' ? (c.value as string) : null;
-    else if (isFlagField(c.field)) {
-      if (c.action === 'set') task[c.field] = c.value === true; // [INV-25]
-    }
-    else if (c.field === 'tags') {
-      if (c.action === 'add') (task.tags as string[]).push(c.value);
-      if (c.action === 'remove' || c.action === 'clear') task.tags = (task.tags as string[]).filter((t) => (c.action === 'clear' ? typedTags.has(t) : t !== c.value));
-    } else if (schema.properties.some((p) => p.key === c.field)) {
-      const props = task.props as Record<string, unknown>;
-      if (c.action === 'set') props[c.field] = c.value;
-      else if (c.action === 'clear') props[c.field] = null;
-      else {
-        // [DATA-31] An added option adds to what the new task would show: its typed value, else what it inherits (ADR 084).
-        const shown = props[c.field] ?? blank[c.field];
-        const current = Array.isArray(shown) ? knownOptions(schema.properties.find((p) => p.key === c.field)!, shown as string[]) : [];
-        props[c.field] = c.action === 'add' ? [...new Set([...current, c.value])] : current.filter((v) => v !== c.value);
-      }
-    } else (task as unknown as Record<string, unknown>)[c.field] = c.action === 'set' ? String(c.value) : null;
-  }
+  // [CMD-42] What the input typed is the task's own values to start from; an added option adds to what the new
+  // task would show, its typed value else what it inherits (ADR 084); a cleared list keeps the tags typed.
+  const typedOwn: OwnValues = { tags: [...(input.tags ?? [])], props: { ...(input.props ?? {}) } };
+  const next = afterRules(typedOwn, inheritedLists(blank, schema), changes, schema);
+  const flags = Object.fromEntries(FLAG_FIELDS.flatMap((f) => (next.own[f] === undefined ? [] : [[f, next.own[f]]])));
+  const dates = Object.fromEntries(DATE_FIELDS.flatMap((f) => (next.own[f] === undefined ? [] : [[f, next.own[f]]])));
+  const task: NewTask = {
+    ...input, ...dates, ...flags, ...next.fields,
+    ...(next.parent !== undefined ? { parentId: next.parent } : {}),
+    tags: [...new Set([...typedTags, ...next.own.tags])],
+    props: next.own.props,
+  };
   const id = await createTaskTx(tx, ctx, schema, task);
   return { id, changes };
 }

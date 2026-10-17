@@ -20,7 +20,6 @@
     "packages/core/src/properties.ts": 1,
     "packages/core/src/quick-entry.ts": 36,
     "packages/core/src/tasks.ts": 1,
-    "packages/core/src/views.ts": 17,
     "packages/filter/src/compile.ts": 17,
     "packages/filter/src/evaluate.ts": 32,
     "packages/filter/src/invert.ts": 20,
