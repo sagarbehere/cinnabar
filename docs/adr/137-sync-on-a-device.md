@@ -1,6 +1,6 @@
 # 137. Sync on a device: the account, the relay setting, adding a device, status, pausing and deleting
 
-- Status: proposed (2026-10-18). Settled in conversation: the relay is a per-device setting (OQ-24); the recovery phrase links devices and a sync code pays for the hosted relay, once per account; a status dot; pausing; deleting the data from the relay. The details below, and the three open points, are for the owner.
+- Status: **accepted (by owner, 2026-10-18, in conversation)**: the split, the flows and the three open points as proposed (A, B, C).
 - Date: 2026-10-18
 - Supersedes: ADR 130 (the relay belonged to the build, and onboarding didn't ask for one)
 
@@ -19,21 +19,20 @@ What Evolu gives (`@evolu/common` 8.11):
 1. **Three things, kept apart.**
    - **The account** is the recovery phrase: it holds the keys, so every device that syncs needs it, and it never leaves the owner's devices.
    - **The owner id** names the account to a relay, and reveals nothing of the phrase.
-   - **The sync code** is a random credential bought for the hosted relay. It has no link to the other two, except the hosted service's record that a code admits an owner id. It is entered once per account, never per device, and never needed for a self-hosted relay.
+   - **The write key**, derived from the phrase too, is sent with every write; the relay keeps the first one it sees for an owner and checks later writes against it. It allows writing to the relay, never reading: the relay holds it, the owner id and ciphertext, and still reads nothing.
+   - **The sync code** is a random credential bought for the hosted relay. It has no link to the others, except the hosted service's record that a code admits an owner id (kept as the code's hash, the plan and its end). It is sent once, to activate, by one device; after that the relay's gate (`isOwnerAllowed`) asks whether the owner id is admitted and paid up, and no device sends the code again. It is never needed for a self-hosted relay.
 2. **The relay is a setting on each device** (`LocalState`, [DATA-13]): a new device needs the relay before anything syncs, so the relay can't itself sync. With none set, a device is local-only. A build may name a default, offered when sync is turned on.
 3. **Starting** ([UI-23], changed): the first launch offers *Start using Cinnabar*, which creates an account on the device with no sync, or *I already use Cinnabar*, which joins an account by scanning a code from another device or typing the phrase, plus the relay. Joining replaces the device's own empty account; a device that already holds tasks is told so and offered an export first. Onboarding says, once, that the phrase is the only way back to the data: lose every device and the phrase, and nobody can recover it.
 4. **Turning sync on**, Settings → Sync: choose a relay (the build's default, or a URL); for a relay that wants activation, enter the sync code; for one with an allowlist, the screen shows the owner id to add. Phase 4 builds the allowlist path, which the owner's relay uses; the sync-code path comes with a hosted service.
 5. **Adding a device**, Settings → Sync → *Add a device*: a QR code holding the phrase and the relay, shown only after a warning that it is the key to all the data, and hidden again after a minute or on leaving the screen. Typing the 24 words stays possible.
 6. **The status dot** in the sidebar's footer: synced, syncing, offline or paused, or needs attention, each with words (on hover, on tap, and to a screen reader), never colour alone; the words name the cause ("The relay refused this account", "Over this account's storage", "Synced 2 min ago"). It reads Evolu's per-owner status.
 7. **Pausing and stopping, on one device:** *Pause sync* stops connecting until resumed, edits kept and sent later; *Stop syncing on this device* forgets the relay, the data stays.
-8. **Deleting the data from the relay**, Settings → Sync → *Delete my data from the relay and stop syncing*: the device proves it holds the write key, the relay deletes everything it keeps for the owner and then refuses that owner until sync is turned on again, so a device still connected doesn't upload it all again; such a device shows that sync was stopped elsewhere and keeps its data. Our relay adds this request (`infra/relay`), and it is proposed to Evolu.
+8. **Deleting the data from the relay**, Settings → Sync → *Delete my data from the relay and stop syncing*: the device proves it holds the write key, the relay deletes everything it keeps for the owner and then refuses that owner until sync is turned on again, so a device still connected doesn't upload it all again; such a device shows that sync was stopped elsewhere and keeps its data. The refusal keeps the owner's write key, so that turning sync on again (decision 10) can be checked against it. Our relay adds this request (`infra/relay`), and it is proposed to Evolu.
 9. **The Content-Security-Policy** of the Mac app and the web build allows `wss:` to any host (it named the build's relay, [SYNC-19]): the person chooses the relay. Every other source stays as strict as now.
 
-## Open points for the owner
-
-- **A. After deleting, how sync comes back.** Proposed: turning sync on again from any device lifts the refusal (it proves the write key, as the deletion did). Or: only with a fresh sync code (hosted) or the relay's admin (self-hosted).
-- **B. The QR code carries the phrase.** Proposed as above. The alternative, pairing through the relay with a short code shown on both devices, keeps the phrase off the screen but needs a pairing service.
-- **C. The release build's default relay.** `wss://sync.cinnabar.app` once a hosted service exists; until then, none (proposed): a default that refuses everyone, as the owner's does, would only confuse.
+10. **After a deletion, sync comes back** when it is turned on again from any device of the account: the device proves the write key the refusal kept, as the deletion did (open point A).
+11. **The QR code carries the phrase** (decision 5), rather than pairing through the relay with a short code, which would need a pairing service (open point B).
+12. **The release build's default relay** is none until a hosted service exists, then `wss://sync.cinnabar.app`: a default that refuses everyone would only confuse (open point C).
 
 ## Where this lives
 

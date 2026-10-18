@@ -1,6 +1,6 @@
 # 130. The relay belongs to the build: onboarding doesn't ask for one, and the CSP names its host
 
-- Status: **accepted (by owner, 2026-10-16, in conversation)**: Q40 (a) of `docs/reviews/2026-10-16-decisions.md` (the recommendation).; superseded by ADR 137 (proposed: the relay becomes a setting on each device)
+- Status: **accepted (by owner, 2026-10-16, in conversation)**: Q40 (a) of `docs/reviews/2026-10-16-decisions.md` (the recommendation).; superseded by ADR 137 (the relay becomes a setting on each device)
 - Date: 2026-10-17
 - Amends: ADR 093 (the relay's host joins `connect-src` from the build's own setting, never from a URL typed at run time); [UI-23], [SYNC-15], [SYNC-18]
 

@@ -27,7 +27,7 @@ _Last updated: 2026-10-17, the thirty-sixth session._
 ## Next
 
 1. **Start:** `git pull`; read `CLAUDE.md`, this file, `docs/architecture.md`, `docs/lessons.md`; `npm run test:report`.
-2. **Phase 4** by `docs/phases.md` (ADR 136): first the relay setting's ADR (OQ-24, answered: a per-device setting in the app), then onboarding, Settings → Sync and the web app on Cloudflare Pages at `app.cinnabar.app`. Before writing its first synced write, read §4 of `docs/architecture.md`; each new write path gets its two-replica test.
+2. **Phase 4** by `docs/phases.md` (ADR 136): ADR 137 (accepted): the data guards in `docs/backlog.md` first, then the relay setting, onboarding, Settings → Sync and the web app on Cloudflare Pages at `app.cinnabar.app`. Before writing its first synced write, read §4 of `docs/architecture.md`; each new write path gets its two-replica test.
 3. **The owner's extended testing** runs alongside Phase 4: the Mac app against the browser.
 4. **The guards in `docs/backlog.md`** (B-01…B-04) when the code they guard is next touched, or before Phase 4's first sync write if sooner.
 
