@@ -89,8 +89,8 @@ export function importProblems(file: ExportFile, properties: readonly PropertyDe
   const defs = new Map<string, PropertyDef>(properties.map((p) => [p.id, p]));
   // A definition whose type isn't one is reported by its own check; no value is checked against it.
   for (const r of rows('property_def').filter((d) => propertyTypeProblem(d.type) === null)) {
-    const options = readJson(r, 'options');
-    defs.set(String(r.id), { id: String(r.id), key: String(r.key), name: String(r.name), type: r.type as PropertyDef['type'], options: 'value' in options ? ((options.value ?? []) as PropertyDef['options']) : [] } as PropertyDef);
+    const options = r.options == null ? { value: [] } : readOptions(String(r.options)); // unreadable ones: reported by the definition's check
+    defs.set(String(r.id), { id: String(r.id), key: String(r.key), name: String(r.name), type: r.type as PropertyDef['type'], options: 'value' in options ? options.value : [] } as PropertyDef);
   }
   const view: FileView = { rows, title: (id) => titles.get(String(id)) ?? 'a task', property: (id) => defs.get(String(id)) };
   return tables.flatMap((table) => rows(table).flatMap((r) => CHECKS[table]?.(r, view) ?? []));

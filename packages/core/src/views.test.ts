@@ -22,6 +22,12 @@ beforeEach(async () => {
 });
 
 const builtin = (key: string) => getView(t.ctx, builtinViewId(t.ctx, key));
+
+it('[PROP-12] [VIEW-01] every built-in view’s stored settings have their form: none reads as unreadable (B-04 review F1)', async () => {
+  const views = await loadViews(t.ctx);
+  expect(views.filter((v) => v.is_builtin)).toHaveLength(BUILTIN_VIEWS.length);
+  expect(views.filter((v) => v.unreadable).map((v) => v.name)).toEqual([]);
+});
 const drop = async (view: View, ids: string[]) => {
   const schema = await t.schema();
   let results: ViewApplyResult[] = [];

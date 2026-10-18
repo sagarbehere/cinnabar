@@ -49,7 +49,12 @@ export const isUnder = (f: Filter): f is { under: TaskId; includeSelf?: boolean 
 export const isSql = (f: Filter): f is { sql: string } => 'sql' in f;
 export const isCondition = (f: Filter): f is Condition => 'field' in f;
 
-const OPS: readonly Op[] = ['eq', 'neq', 'lt', 'lte', 'gt', 'gte', 'in', 'nin', 'contains', 'has_any', 'has_all', 'has_none', 'is_empty', 'not_empty', 'within'] satisfies readonly Op[];
+/** Every operator, once: the type holds it to the `Op` union, so an operator added there is added here too. */
+const OP_SET = {
+  eq: true, neq: true, lt: true, lte: true, gt: true, gte: true, in: true, nin: true, contains: true,
+  has_any: true, has_all: true, has_none: true, is_empty: true, not_empty: true, within: true,
+} as const satisfies Record<Op, true>;
+const OPS: readonly string[] = Object.keys(OP_SET);
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isLiteral = (v: unknown): v is Literal => typeof v === 'string' || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v));
 const isValue = (v: unknown): v is Value =>
@@ -65,7 +70,7 @@ export function isFilter(v: unknown): v is Filter {
   const one = ONE_KEY_FORMS.find(([key]) => key in v);
   if (one) return isCount(v, 1) && one[1](v[one[0]]);
   if ('under' in v) return typeof v.under === 'string' && (v.includeSelf === undefined || typeof v.includeSelf === 'boolean');
-  return typeof v.field === 'string' && (OPS as readonly unknown[]).includes(v.op) && (v.value === undefined || isValue(v.value));
+  return typeof v.field === 'string' && typeof v.op === 'string' && OPS.includes(v.op) && (v.value === undefined || isValue(v.value));
 }
 /** The forms that are one key: a group, a negation, raw SQL. */
 const ONE_KEY_FORMS: readonly (readonly [string, (v: unknown) => boolean])[] = [

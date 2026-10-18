@@ -128,7 +128,7 @@ const STORED: Record<string, Entry> = {
     expect(p?.unreadable).toBe('Its options aren’t readable.'); // [DATA-12]
   }),
   'view.name': viewText('name', blank),
-  'view.layout': viewText('layout', fc.string()),
+  'view.layout': viewText('layout', fc.string()), // read as stored: only the list layout exists, and nothing reads a view's layout yet
   'view.order_key': viewText('order_key', fc.oneof(fc.string(), fc.constant(null)), ['orderKeyProblem']),
   'property_def.order_key': propertyColumn('order_key', fc.oneof(fc.string(), fc.constant(null)), ['orderKeyProblem']),
   'view.filter': viewColumn('filter'),
@@ -171,7 +171,7 @@ async function writeChecks(): Promise<string[]> {
 
 describe('stored values a write check refuses (B-04, lesson 6)', () => {
   for (const [value, entry] of Object.entries(STORED)) {
-    it(`[DATA-12] [DATA-15] [DATA-43] [PROP-12] ${value}: its readers take it without throwing, and read it as unset or as needing repair`, async () => {
+    it(`[DATA-12] [DATA-15] [DATA-43] [PROP-12] ${value}: its readers take it without throwing, and read it as the entry says`, async () => {
       await fc.assert(fc.asyncProperty(entry.refused, async (v) => {
         const t = createTestCore();
         const reads = await entry.store(t, v);

@@ -22,6 +22,8 @@ Every write of a synced value is checked, but some readers trust what is stored.
 
 - Decision 1: `packages/core/src/settings.ts` (`readSetting`, `settingProblem`, `WEEK_START_SETTING`); writers in `operations/settings.ts` and the import's checks (`operations/import-checks.ts`) call the same `settingProblem`. Tests: `packages/core/src/settings.test.ts`.
 
+- As built (B-04, 2026-10-18): decisions 6 and 7 also cover JSON that parses but isn't of its column's form (a view's filter that is no filter, chips or drop rules that aren't lists of them, layout options that aren't a map; options that aren't a list of options): `readViewJson` (`packages/core/src/views.ts`, with filter's `isFilter`) and `readOptions` (`packages/core/src/query.ts`), which the readers and the import's checks both ask. [DATA-43] reads a stored date or do time that isn't one as not set, as decision 5 reads a value that isn't JSON (OQ-25). `packages/core/src/stored-readers.test.ts` holds every write check to a reader test.
+
 ## Sync impact
 
 Readers only: no new writes, no repair. Two devices may read different week starts while one holds a value only the other's version understands, until the setting is next written.

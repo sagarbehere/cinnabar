@@ -1,4 +1,5 @@
-import { INHERITABLE_FIELDS, PROPERTY_TYPES, ROW_FIELDS, TASKS_V_COLUMNS, type Filter } from '@cinnabar/filter';
+import { INHERITABLE_FIELDS, isIsoDate, literalProblem, PROPERTY_TYPES, ROW_FIELDS, TASKS_V_COLUMNS, type Filter } from '@cinnabar/filter';
+import fc from 'fast-check';
 import { SCHEMA, type Row } from '@cinnabar/storage';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createProperty } from './operations/properties';
@@ -150,6 +151,22 @@ describe('tasks_v', () => {
     expect(await titles({ field: 'do_date', op: 'gt', value: '2026-10-05' })).toEqual([]); // and "soon" after
     expect(await titles({ field: 'do_date', op: 'is_empty' })).toEqual(['child', 'parent', 'soon']);
     expect((await storedRows(t, 'task')).find((r) => r.id === id('soon'))).toMatchObject({ do_date: 'soon', do_time: '9:00' });
+  });
+
+  it('[DATA-43] the projection keeps exactly the dates and times the write checks take (isIsoDate, HH:MM), near misses included (review F4)', async () => {
+    const digits = (n: number) => fc.integer({ min: 0, max: 10 ** n - 1 }).map((v) => String(v).padStart(n, '0'));
+    const date = fc.oneof(
+      fc.tuple(digits(4), digits(2), digits(2)).map(([y, m, d]) => `${y}-${m}-${d}`), // any month and day, 0000–9999
+      fc.tuple(fc.integer({ min: 0, max: 200 }), fc.integer({ min: 1, max: 12 }), fc.integer({ min: 28, max: 31 })).map(([y, m, d]) => `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${d}`),
+      fc.constantFrom('2026-02-29', '2028-02-29', '2026-02-30', '2026-1-05', '2026-10-05 ', '2026-10-05T00:00', '', 'soon'),
+    );
+    const time = fc.oneof(fc.tuple(digits(2), digits(2)).map(([h, m]) => `${h}:${m}`), fc.constantFrom('9:00', '24:00', '23:59', '00:00', '12:60', '12:5', ''));
+    await writtenElsewhere(t, [task('one')]);
+    await fc.assert(fc.asyncProperty(date, time, async (d, tm) => {
+      await writtenElsewhere(t, [{ table: 'task', id: id('one'), values: { do_date: d, do_time: tm } }]);
+      const row = (await byTitle()).one;
+      expect([row?.do_date, row?.do_time]).toEqual([isIsoDate(d) ? d : null, literalProblem('time', tm) === null ? tm : null]);
+    }), { numRuns: 300 });
   });
 
   it('[DATA-12] the projection runs with a property of every type and no options (the class of the test above: SQL built from a list that can be empty)', async () => {
