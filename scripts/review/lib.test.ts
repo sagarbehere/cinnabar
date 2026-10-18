@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { deferralProblem, deferrals, gateProblems, KINDS, pushedRanges, resultProblems, type Finding, type ReviewResult, headProblem, recordProblems } from './lib';
+import { coveringHeads, deferralProblem, deferrals, gateProblems, laterFixes, KINDS, pushedRanges, resultProblems, type Finding, type ReviewResult, headProblem, recordProblems } from './lib';
 
 const finding = (id: string, severity: Finding['severity']): Finding => ({ id, kind: 'owner', severity, file: 'a.ts', line: 1, finding: 'x', fix: 'y' });
 const HEAD = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
@@ -28,6 +28,24 @@ describe('the review gate before a push (ADR 046, ADR 047)', () => {
     expect(gate({ review: review([finding('F2', 'should-fix')]), messages: 'review-deferred: F2 — covered by R-15' })[0]).toMatch(/F2's deferral names no docs\/backlog.md entry/);
     expect(gate({ review: review([finding('F2', 'should-fix')]), messages: 'review-deferred: F2 — B-99: later' })[0]).toMatch(/names B-99, which docs\/backlog.md doesn't have/);
     expect(gate({ review: review([finding('F3', 'note')]) })).toEqual([]);
+  });
+
+  it('a review also covers the commits after it that change no product code; one that does needs a new review (the owner, 2026-10-18)', () => {
+    const docs = { sha: 'd', paths: ['docs/adr/094.md'] };
+    const test = { sha: 't', paths: ['packages/core/src/x.test.ts', 'scripts/review/lib.ts'] };
+    const code = { sha: 'c', paths: ['packages/core/src/x.ts', 'docs/y.md'] };
+    const older = { sha: 'o', paths: ['apps/app/src/store.ts'] };
+    expect(coveringHeads([docs, test, code, older])).toEqual(['d', 't', 'c']); // a review of c, t or d covers the push
+    expect(coveringHeads([code, docs, older])).toEqual(['c']); // only a review of the head itself
+    expect(coveringHeads([docs])).toEqual(['d']);
+    expect(coveringHeads([])).toEqual([]);
+  });
+
+  it('a should-fix fixed after the review, in a commit that changes no product code, is named so; a blocker still needs a new review', () => {
+    expect(laterFixes('docs(adr): fix the line\n\nreview-fixed: F1\nreview-fixed: F3 — the comment')).toEqual(new Set(['F1', 'F3']));
+    expect(gate({ review: review([finding('F1', 'should-fix')]), laterMessages: 'docs: x\n\nreview-fixed: F1' })).toEqual([]);
+    expect(gate({ review: review([finding('F1', 'should-fix')]), messages: 'review-fixed: F1' })[0]).toMatch(/F1 .* neither fixed nor deferred/); // only after the review counts
+    expect(gate({ review: review([finding('F1', 'blocker')]), laterMessages: 'review-fixed: F1' })[0]).toMatch(/F1 is a blocker/);
   });
 
   it('a deferral names a backlog entry that exists, or disagrees (ADR 134 decision 5)', () => {

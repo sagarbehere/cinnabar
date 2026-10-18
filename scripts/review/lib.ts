@@ -72,8 +72,10 @@ export interface Gate {
   paths: string[];
   /** The commit messages in the pushed range (where deferrals are written). */
   messages: string;
-  /** The review recorded for exactly this range's diff, if any. */
+  /** The review that covers this range, if any (`coveringHeads`), and the messages of the commits after the one it read. */
   review: ReviewResult | null;
+  /** Messages of the commits after the reviewed one, none of which changes product code: where `review-fixed:` lines count. */
+  laterMessages?: string;
   /** `docs/backlog.md` at the range's head: where a deferred finding goes (ADR 134 decision 5). */
   backlog: string;
 }
@@ -87,6 +89,23 @@ export function deferralProblem(reason: string, backlog: string): string | null 
   return missing.length ? `names ${missing.join(', ')}, which docs/backlog.md doesn't have` : null;
 }
 
+/**
+ * The heads a recorded review may be for, newest first: the pushed head, then each commit before it while every
+ * commit after that one changes no product code (`isCode`; the owner, 2026-10-18). `commits`: the range's, newest
+ * first, with the paths each changes. A fix to a review's finding in docs then needs no new pass.
+ */
+export function coveringHeads(commits: readonly { sha: string; paths: readonly string[] }[]): string[] {
+  const heads: string[] = [];
+  for (const c of commits) {
+    heads.push(c.sha);
+    if (c.paths.some(isCode)) break;
+  }
+  return heads;
+}
+
+/** `review-fixed: F1` lines: findings a later commit that changes no product code fixed (a docs fix). */
+export const laterFixes = (messages: string): Set<string> => new Set([...messages.matchAll(/^review-fixed:\s*([\w-]+)\b/gm)].map((m) => m[1] as string));
+
 /** Why the push may not go ahead; empty when it may. Only product code needs a review (ADR 047). */
 export function gateProblems(g: Gate): string[] {
   if (!g.paths.some(isCode)) return [];
@@ -94,8 +113,10 @@ export function gateProblems(g: Gate): string[] {
     return ['this push changes product code and has no review of its exact diff. Run the reviewer (docs/reviews/commit-review.md), then `npm run -s review:record -- <result.json>`.'];
   }
   const deferred = deferrals(g.messages);
+  const fixed = laterFixes(g.laterMessages ?? '');
   const problems: string[] = [];
   for (const f of g.review.findings) {
+    if (fixed.has(f.id) && f.severity !== 'blocker') continue;
     if (f.severity === 'blocker') problems.push(`${f.id} is a blocker (${f.file}:${f.line}): fix it, or ask the owner.`);
     else if (f.severity === 'should-fix') {
       const reason = deferred.get(f.id);

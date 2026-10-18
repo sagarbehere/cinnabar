@@ -29,11 +29,11 @@ One finding, one feature, or one fix with its guard. Commit as often as the work
 
 ## Review before a push
 
-Every unit that changes product code (`isCode`, `scripts/lib/paths.ts`) is reviewed before it is pushed; the `pre-push` hook refuses the push unless a review is recorded for exactly the unpushed diff (remote to `HEAD`). How to run it, and the reviewer's checklist: `docs/reviews/commit-review.md`.
+Every unit that changes product code (`isCode`, `scripts/lib/paths.ts`) is reviewed before it is pushed; the `pre-push` hook refuses the push unless a review is recorded for exactly the unpushed diff (remote to `HEAD`), or for a commit in it after which no commit changes product code. How to run it, and the reviewer's checklist: `docs/reviews/commit-review.md`.
 
-- **Model:** a fresh-context subagent on `sonnet`; on `opus` when the unit has a `Sweep:` block.
-- **Every pass reruns the sweep across the repo**, a second pass included. A second pass happens only after a blocker or should-fix was fixed in code.
-- **A finding is fixed in the unit, or deferred** to `docs/backlog.md` with a `review-deferred: <F-id> — B-nn: <reason>` line in a commit message of the range. Disagreeing is allowed the same way (`review-deferred: F2 — not a problem because …`).
+- **Model:** a fresh-context subagent on `sonnet`; on `opus` when the commits it reads have a `Sweep:` block.
+- **A first pass reads the whole unpushed range. A follow-up pass** (only after a blocker or should-fix was fixed in code) reads the previous findings and the commits since the last pass, not the ones already reviewed; it is on `opus` only when those new commits have a `Sweep:` block. **Every pass reruns the sweep across the repo.**
+- **A finding is fixed in the unit, or deferred.** A should-fix fixed after the review by a commit that changes no product code says so in that commit's message: `review-fixed: <F-id>`; a blocker always gets a new pass. A finding is otherwise deferred to `docs/backlog.md` with a `review-deferred: <F-id> — B-nn: <reason>` line in a commit message of the range. Disagreeing is allowed the same way (`review-deferred: F2 — not a problem because …`).
 - **Record every pass:** `npm run -s review:record -- <result.json>`; it refuses a result whose `head` isn't `HEAD`, so start the reviewer after the commit. The author never edits a result.
 - **Merges between the machines** carry reviewed work; a conflict resolution is part of the next push's diff, so the next review sees it.
 
@@ -42,7 +42,7 @@ Every unit that changes product code (`isCode`, `scripts/lib/paths.ts`) is revie
 | Check | What it holds | Where |
 |---|---|---|
 | Types | every package, app, script and test (`tsc`, TS 7) | `npm run typecheck` |
-| ESLint | size limits (400 lines per `.ts`, 500 per `.vue`, 60 per function, 4 parameters, complexity 15, depth 4), `no-floating-promises` (full run), no empty `catch`, no `console` in product code, no `document`/`window` in app state | `eslint.arch.config.js` |
+| ESLint | size limits (400 lines per `.ts`, 500 per `.vue`, 60 per function, 4 parameters, complexity 15, depth 4), `no-floating-promises` (full run), `method-signature-style: property` (a method's parameters are checked both ways, ADR 138), no empty `catch`, no `console` in product code, no `document`/`window` in app state | `eslint.arch.config.js` |
 | stylelint | colours, fonts, radii, sizes, shadows and layers only from `packages/ui/tokens.css` | `stylelint.arch.config.js` |
 | dependency-cruiser | the layer imports | `.dependency-cruiser.arch.mjs` |
 | Ownership signatures | a concept's pattern only in its owner | `scripts/arch/signatures.ts` |

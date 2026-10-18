@@ -1,6 +1,6 @@
 # Review before a push
 
-Every unit of work that changes product code is reviewed before it is pushed (`docs/process.md`). The `pre-push` hook refuses the push unless a review is recorded for exactly the unpushed diff.
+Every unit of work that changes product code is reviewed before it is pushed (`docs/process.md`). The `pre-push` hook refuses the push unless a review is recorded for exactly the unpushed diff, or for a commit in it after which no commit changes product code.
 
 ## How the author runs it
 
@@ -8,8 +8,8 @@ Every unit of work that changes product code is reviewed before it is pushed (`d
 2. Start a **fresh-context reviewer subagent** (not a fork) on **`sonnet`**, or **`opus`** when a commit in the range has a `Sweep:` block. Start it after `git log` shows the last commit. Prompt:
    > Review the unpushed work in <repo>, following `docs/reviews/commit-review.md`, section "The reviewer". Write your result to `<scratch>/review.json`.
 
-   On a second pass add: "The previous findings are in `<scratch>/review-1.json`. Check each, and rerun the sweep."
-3. Fix each blocker and should-fix in new commits, then review again. Or defer it to `docs/backlog.md` with `review-deferred: <F-id> — B-nn: <reason>` in a commit message (disagreeing the same way: `review-deferred: F2 — not a problem because …`). A note is fixed in the next unit or answered so; it doesn't start another pass.
+   On a follow-up pass add: "The previous findings are in `<scratch>/review-N.json`. Check each against the commits since `<last reviewed commit>` (`git diff <it>..HEAD`): read those, not the commits already reviewed. Rerun the sweep." Run it on `sonnet` unless those new commits have a `Sweep:` block.
+3. Fix each blocker and should-fix in new commits, then review again; a should-fix fixed by a commit that changes no product code (a docs fix) needs no new pass if that commit's message says `review-fixed: <F-id>`. Or defer it to `docs/backlog.md` with `review-deferred: <F-id> — B-nn: <reason>` in a commit message (disagreeing the same way: `review-deferred: F2 — not a problem because …`). A note is fixed in the next unit or answered so; it doesn't start another pass.
 4. Record every pass: `npm run -s review:record -- <scratch>/review-N.json`. The last record must match the final diff. Then push.
 5. The author never edits a result. If `review:record` refuses one, ask the reviewer to rewrite it.
 
@@ -17,7 +17,7 @@ Every unit of work that changes product code is reviewed before it is pushed (`d
 
 You review one unit of work for **structure and correctness**. Formatting, lint, types, layer imports and the ownership signatures are already checked mechanically: don't repeat them.
 
-**Read:** the diff (`git diff @{u}..HEAD`, or `origin/main..HEAD`; `git log` for the messages), `docs/architecture.md`, `docs/lessons.md`, and the spec sections and ADRs the change touches. Read the code around the diff too: most problems are only visible from outside the changed lines.
+**Read:** the diff (`git diff @{u}..HEAD`, or `origin/main..HEAD`; on a follow-up pass, only the commits since the last reviewed one; `git log` for the messages), `docs/architecture.md`, `docs/lessons.md`, and the spec sections and ADRs the change touches. Read the code around the diff too: most problems are only visible from outside the changed lines.
 
 **First, the sweep.** Name each concept the change touches, fixes or builds. For each, search the whole repo yourself, in every form it is written (its name, its regex, its SQL, a literal list, another layer's copy), and list the commands and counts in `summary`. If a commit has a `Sweep:` block, rerun it and look for forms it missed. A copy outside the diff, an instance left unfixed, or a caller still on the old contract is a finding.
 
