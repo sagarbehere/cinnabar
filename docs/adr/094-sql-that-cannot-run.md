@@ -52,7 +52,7 @@ None of these changes a decision; each follows from "no SQL SQLite may refuse re
 - **Decision 2, for an import:** ADR 088 lets an imported view that needs repair through, since readers keep it from running; a view with a refused fragment is such a view (decision 4), so an import keeps it as needing repair rather than refusing the file. Saving one in the app is refused.
 - **Decision 3:** `parseFilter` already validates, so the editor shows the parser's message under the field and never previews a refused filter. A preview that still fails is a real fault and goes through `problemOf` as a toast, like any job (ADR 052), not to the console alone.
 - **Decision 5's test:** the compiler's own SQL is already run by `packages/filter/src/compile.test.ts` (2,000 random filters on better-sqlite3) and by core's tests on Evolu (`npm run test:evolu`); no separate test was added.
-- **The table may be stricter than SQLite, never looser.** better-sqlite3 has SQLite 3.53.2 and the app's Evolu build 3.50.4; the integration test checks every allowed argument count runs on the first, the end-to-end test that the second has each function with those counts (`pragma_function_list`).
+- **The table may be stricter than SQLite, never looser.** better-sqlite3 has SQLite 3.53.2 and the app's Evolu build 3.54.0 (since @evolu/web 3.6); the integration test checks every allowed argument count runs on the first, the end-to-end test that the second prepares each function with those counts (`sqliteRefusedCalls` in `tests/e2e/support/device.ts`; Evolu's build has no `pragma_function_list`).
 
 ## Sync impact
 
