@@ -43,8 +43,8 @@ export const TOAST_MS = 6_000;
 
 /** Timers that can be injected: the browser's in the app, fake ones in tests. */
 export interface Timers {
-  set(fn: () => void, ms: number): unknown;
-  clear(handle: unknown): void;
+  set: (fn: () => void, ms: number) => unknown;
+  clear: (handle: unknown) => void;
 }
 
 /** The browser's timers, for the app; tests pass fake ones. */

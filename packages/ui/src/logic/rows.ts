@@ -23,7 +23,7 @@ export interface RowOptions {
   groupBy: GroupBy;
   /** Tasks whose subtree is collapsed (local-only UI state). */
   collapsed: ReadonlySet<string>;
-  titleOf(id: string): string;
+  titleOf: (id: string) => string;
   today: string;
 }
 

@@ -19,7 +19,7 @@ export type InvertResult = { ok: true; changes: Change[] } | { ok: false; reason
 
 export interface InvertContext extends CompileContext {
   /** Ancestors of a task, nearest first; used for reparenting and cycle checks. */
-  ancestorIdsOf(id: string): readonly string[] | undefined;
+  ancestorIdsOf: (id: string) => readonly string[] | undefined;
 }
 
 class Uninvertible extends Error {}

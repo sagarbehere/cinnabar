@@ -18,12 +18,12 @@ interface Replicas {
    * Resolves once every replica holds the same rows in every table and the relay has been quiet for a
    * while, so no message is still on its way; fails after `timeoutMs`, or on any Evolu error.
    */
-  settled(timeoutMs?: number): Promise<void>;
+  settled: (timeoutMs?: number) => Promise<void>;
   /** Runs `edits` with the relay holding every message, so the changes made are concurrent; then settles. */
-  concurrently(edits: () => Promise<void>): Promise<void>;
+  concurrently: (edits: () => Promise<void>) => Promise<void>;
   /** Every device's maintenance (its repairs, as after a sync) at once, then settles (R-100). */
-  maintainAll(): Promise<void>;
-  close(): Promise<void>;
+  maintainAll: () => Promise<void>;
+  close: () => Promise<void>;
 }
 
 const TABLES = Object.keys(SCHEMA) as TableName[];

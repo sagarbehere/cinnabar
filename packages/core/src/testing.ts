@@ -28,9 +28,9 @@ export interface TestCore<S extends StorageAdapter = StorageAdapter> {
   ctx: CoreContext;
   storage: S;
   warnings: string[];
-  schema(): Promise<Schema>;
+  schema: () => Promise<Schema>;
   /** Creates a task and returns its id. */
-  task(input: NewTask): Promise<string>;
+  task: (input: NewTask) => Promise<string>;
 }
 
 interface CoreOptions {

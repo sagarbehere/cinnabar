@@ -1,6 +1,5 @@
 // App state: wires core, storage and the UI. Components render it; every change goes through
 // a command ([CMD-02]).
-import type { CommandId } from '@cinnabar/core';
 import {
   createContext, createDefaultRegistry, startAccount, repairToast, type MaintenanceReport,
   maintenance, shortcutSheet,
@@ -48,7 +47,7 @@ export interface AppOptions {
   device: string;
   platform: 'mac' | 'other';
   /** The device's theme preference ([UI-02], [UI-22]). */
-  theme: { readonly preference: ThemePreference; set(next: ThemePreference): Promise<void> };
+  theme: { readonly preference: ThemePreference; set: (next: ThemePreference) => Promise<void> };
   /** Saves a file for the user (the JSON export). */
   download?: (name: string, text: string) => void;
   /** [VIEW-02] This device has just created the account: its built-in views are written now, once (ADR 083). */
@@ -147,7 +146,7 @@ export async function createAppStore(o: AppOptions) {
   // ---------------------------------------------------------------- commands
 
   /** The UI actions a command calls, for its pinned target (ADR 055): none of them reads the live selection. */
-  const uiFor = (t: Target, command?: CommandId): UiActions => ({
+  const uiFor = (t: Target): UiActions => ({
     ...paneActions,
     openPalette: () => openPicker('palette', t),
     // [UI-74] the list on screen; a Settings list's move is returned, so the queue waits and reports an error
@@ -159,7 +158,7 @@ export async function createAppStore(o: AppOptions) {
     setExpanded: (expanded) => (t.active ? setExpanded(taskOfKey(t.active), expanded) : undefined),
     startRename: () => rowEditor.startRename(t.selection[0] ?? null), // [UI-69]
     // P (priority) arrives with a fixed property: go straight to its values.
-    openPicker: (kind, key) => (kind === 'property' && key ? openPicker('property-value', t, { key, command }) : openPicker(kind, t, { command })),
+    openPicker: (kind, key, opener) => openFor(kind, t, key, opener),
     editFilter: () => openViewEditor(state.viewId, { tab: 'text' }), // `/`: the filter as text
     jumpToPinnedView: (n) => leaveEditor(async () => {
       const v = sidebarViews.value.inOrder[n - 1]; // [CMD-45]
@@ -173,7 +172,7 @@ export async function createAppStore(o: AppOptions) {
     openSettings: (section, focus) => leaveEditor(() => settings.open(section, focus)),
     renameDevice: async (label) => void (state.settings.device = await renameDevice(o.localState, core, label)),
     setTheme: (theme) => o.theme.set(theme), // [CMD-49]
-    pickSidebarGroup: () => openPicker('pin-group', t, { command }),
+    pickSidebarGroup: () => openPicker('pin-group', t),
     showTag,
     askCompleteSubtasks: (question) => void (state.ask = { ...question, target: t }),
     confirmKeyTakeover: (question) => void (state.settings.keyConfirm = question),
@@ -226,7 +225,7 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- pickers (`state/pickers.ts`)
 
-  const { loadPickerLists, openPicker, pickerProps, onPick } = createPickers({
+  const { loadPickerLists, openPicker, openFor, pickerProps, onPick } = createPickers({
     state, core, schema, weekStart: weekStartNow, tagNames, registry, context, titleOf, keyOf, jumpKey, themePreference: () => o.theme.preference,
     loadTags: () => loadTags(), oneTask, rowsOf, enqueue, run, runNow, leaveEditor, closeScreen, openView, loadRows, openTaskNow,
   });
@@ -252,8 +251,6 @@ export async function createAppStore(o: AppOptions) {
 
   /** [UI-61] A control's click (ADR 101): its command, on its row when it has one (a list row, or the Trash's). */
   const runControl = controlRunner<Target>({
-    // A control may leave out arguments its command needs (a prop can't be optional by command): the command then
-    // runs without them, as its key would, and refuses them itself.
     run: (command, args, target) => run(command, ...([args, target] as RunRest<typeof command>)), inTrash: () => state.screen === 'trash', justShifted, sameSpotPx: SAME_SPOT_PX,
     list: { select: (row) => select(row, 'replace'), target: (row) => on([row]) },
     trash: { select: trashActions.select, target: (row) => onTrashRow(now(), row) },

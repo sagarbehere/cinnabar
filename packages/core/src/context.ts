@@ -3,7 +3,7 @@ import type { StorageAdapter } from '@cinnabar/storage/adapter';
 import type { Clock } from './clock';
 
 interface Logger {
-  warn(message: string, data?: unknown): void;
+  warn: (message: string, data?: unknown) => void;
 }
 
 export interface CoreContext {
@@ -17,7 +17,7 @@ export interface CoreContext {
 }
 
 // core has no DOM or Node types; reach the host's console without them.
-const hostConsole = (globalThis as { console?: { warn(...args: unknown[]): void } }).console;
+const hostConsole = (globalThis as { console?: { warn: (...args: unknown[]) => void } }).console;
 const defaultLogger: Logger = { warn: (message, data) => hostConsole?.warn(message, data ?? '') };
 
 export interface CoreOptions {

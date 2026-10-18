@@ -5,13 +5,13 @@ import type { IsoDate } from '@cinnabar/filter';
 
 export interface Clock {
   /** Current instant, ISO 8601 UTC. */
-  now(): string;
+  now: () => string;
   /** Today in the clock's time zone ([DATA-03]). */
-  today(): IsoDate;
+  today: () => IsoDate;
   /** IANA time zone, e.g. `Asia/Kolkata`: the device's own. */
   timeZone: string;
   /** The instant (ISO 8601 UTC) at which a date starts in the clock's zone. */
-  dayStart(date: IsoDate): string;
+  dayStart: (date: IsoDate) => string;
 }
 
 const formatters = new Map<string, Intl.DateTimeFormat>();

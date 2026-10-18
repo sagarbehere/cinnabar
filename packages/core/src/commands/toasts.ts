@@ -9,9 +9,9 @@ import type { CommandEvent } from './registry';
 
 /** How the caller shows what the words name. */
 export interface ToastWords {
-  formatDate(date: string): string;
-  titleOf(id: string): string | undefined;
-  labelOf(field: string, value: unknown): string | undefined;
+  formatDate: (date: string) => string;
+  titleOf: (id: string) => string | undefined;
+  labelOf: (field: string, value: unknown) => string | undefined;
 }
 
 export interface CommandToast {

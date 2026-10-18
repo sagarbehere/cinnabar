@@ -33,15 +33,15 @@ export interface SeedTask {
 
 /** What a seeding returns: the readable names and the ids they were given. */
 export interface Seeded {
-  idOf(name: string): string;
-  nameOf(id: string): string | undefined;
+  idOf: (name: string) => string;
+  nameOf: (id: string) => string | undefined;
 }
 
 export interface Seeder extends Seeded {
   /** Creates the fixture's properties (Priority, Energy, Estimate, Context, Waiting on). */
-  properties(): Promise<void>;
+  properties: () => Promise<void>;
   /** Creates one task, then completes or deletes it if it says so. */
-  task(t: SeedTask): Promise<string>;
+  task: (t: SeedTask) => Promise<string>;
 }
 
 /** Whether the database holds any task: a dev seed fills only an empty one (ADR 050). */

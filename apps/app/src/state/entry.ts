@@ -3,7 +3,7 @@
 import { entryPlacement, type EntryPlace, type QuickValues, type Schema, type View } from '@cinnabar/core';
 import type { ListRow } from '@cinnabar/ui/logic';
 import { computed, type ComputedRef, type ShallowRef } from 'vue';
-import type { RunCommandNow, Runner } from '../runner';
+import type { JobRun, Runner } from '../runner';
 import type { Target } from '../target';
 import type { AppState } from './app-state';
 
@@ -23,7 +23,7 @@ export interface EntryDeps {
   setExpanded: (id: string, expanded: boolean) => Promise<void>;
   enqueue: Runner['enqueue'];
   /** Runs a command inside a job, with the entry row as it was when the title was submitted. */
-  runNow: RunCommandNow;
+  runNow: JobRun;
   on: (ids: string[]) => Target;
   /** [CMD-43] The existing tags, for completing `#`. */
   loadTags: () => Promise<void>;

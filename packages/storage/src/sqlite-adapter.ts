@@ -23,7 +23,7 @@ export interface SqliteAdapterOptions {
 
 export interface SqliteAdapter extends StorageAdapter {
   readonly db: Database.Database;
-  close(): void;
+  close: () => void;
 }
 
 export function createSqliteAdapter(options: SqliteAdapterOptions = {}): SqliteAdapter {

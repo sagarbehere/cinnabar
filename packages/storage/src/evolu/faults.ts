@@ -19,7 +19,7 @@ export function storageFault(error: unknown): StorageFault {
  * Forwards Evolu's error store as faults, and `null` when Evolu clears it: an "other version open"
  * wait ends that way, and the app must hear it (bug 5 of the 2026-10-01 decisions).
  */
-export function forwardFaults(store: { get(): unknown; subscribe(listener: () => void): unknown }, onFault: (fault: StorageFault | null) => void): void {
+export function forwardFaults(store: { get: () => unknown; subscribe: (listener: () => void) => unknown }, onFault: (fault: StorageFault | null) => void): void {
   store.subscribe(() => {
     const error = store.get();
     onFault(error ? storageFault(error) : null);

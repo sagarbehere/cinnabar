@@ -22,14 +22,14 @@ export interface TestRelay {
   /** `ws://localhost:<port>`, for the replicas' `relays`. */
   url: string;
   /** Holds every reply and broadcast until `release()`. */
-  hold(): void;
+  hold: () => void;
   /** Sends what was held, in order. */
-  release(): void;
+  release: () => void;
   /** Nothing held, nothing being processed, and no message received or sent for `ms`. */
-  quiet(ms: number): boolean;
+  quiet: (ms: number) => boolean;
   /** What went wrong handling frames since the last call, for the harness to fail the test with (ADR 097: never a floating rejection). */
-  takeErrors(): string[];
-  close(): Promise<void>;
+  takeErrors: () => string[];
+  close: () => Promise<void>;
 }
 
 export async function startTestRelay(): Promise<TestRelay> {

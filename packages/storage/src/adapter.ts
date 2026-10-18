@@ -60,27 +60,27 @@ export interface MutationResult {
 
 export interface StorageAdapter {
   /** A random id in the storage layer's format. */
-  createId(): string;
+  createId: () => string;
   /** A deterministic id derived from a string ([DATA-21], [DATA-25]). */
-  idFromString(key: string): string;
+  idFromString: (key: string) => string;
   /** Runs a read-only query. */
-  query<R extends Row = Row>(q: SqlQuery): Promise<R[]>;
+  query: <R extends Row = Row>(q: SqlQuery) => Promise<R[]>;
   /**
    * [SYNC-03] Calls `listener` whenever data changes, locally or by sync, whatever time the change
    * was made (ADR 057): driven by a counter of applied changes, never by compared values. For this
    * device's own writes it fires before `mutate` resolves. Returns an unsubscribe function.
    */
-  onChange(listener: () => void): () => void;
+  onChange: (listener: () => void) => () => void;
   /** The storage's own columns, so core never names them (ADR 057). */
   readonly columns: StorageColumns;
   /** Whether a column holds JSON text: two values of it are the same when they parse the same (ADR 126). */
-  isJson(table: TableName, column: string): boolean;
+  isJson: (table: TableName, column: string) => boolean;
   /** Applies all ops in one transaction: all persist or none do ([SYNC-02]). */
-  mutate(ops: readonly MutationOp[]): Promise<MutationResult>;
+  mutate: (ops: readonly MutationOp[]) => Promise<MutationResult>;
 }
 
 /** Local-only UI state (expanded rows, pane width, last view, theme override). Never synced ([DATA-13]). */
 export interface LocalState {
-  get<T>(key: string): Promise<T | undefined>;
-  set(key: string, value: unknown): Promise<void>;
+  get: <T>(key: string) => Promise<T | undefined>;
+  set: (key: string, value: unknown) => Promise<void>;
 }

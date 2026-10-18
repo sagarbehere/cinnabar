@@ -11,8 +11,10 @@ import type { ThemePreference } from './theme';
 
 /** Setting a date field: the date (null clears it), or none to open its picker. */
 type DateArgs = { date: string | null } | undefined;
-/** Setting a property: a value, or a toggled option, by its key; the key alone opens its values' picker, none the properties'. */
-type PropertyArgs = { key?: string; value: unknown } | { key?: string; toggle: string } | { key: string } | undefined;
+/** [CMD-07] `P`'s property: a value, or a toggled option; none opens its values' picker. */
+type PriorityArgs = { value: unknown } | { toggle: string } | undefined;
+/** Setting a property by its key: a value or a toggled option; the key alone opens its values' picker, none the properties'. */
+type PropertyArgs = { key: string; value: unknown } | { key: string; toggle: string } | { key: string } | undefined;
 
 export interface CommandArgs {
   'palette.open': undefined;
@@ -39,7 +41,7 @@ export interface CommandArgs {
   'task.setDueDate': DateArgs;
   'task.setDeadline': DateArgs;
   'task.setTags': { tags: readonly string[] } | { toggle: string } | { add: readonly string[] } | undefined;
-  'task.setPriority': PropertyArgs;
+  'task.setPriority': PriorityArgs;
   'task.setProperty': PropertyArgs;
   'task.setNotes': { notes: string };
   'task.delete': undefined;
@@ -97,7 +99,19 @@ export interface CommandArgs {
 }
 
 export type CommandId = keyof CommandArgs;
+/**
+ * The commands that can run without arguments: what a key, the palette, a menu item or a control with no arguments
+ * may name (decision 4). `Add` keeps keys and the palette to these.
+ */
+export type BareCommandId = { [K in CommandId]: undefined extends CommandArgs[K] ? K : never }[CommandId];
+/** The commands that open the property pickers, `P`'s and "Set property…": the one picker two commands share (ADR 138). */
+export type PropertyCommand = 'task.setPriority' | 'task.setProperty';
 /** [TREE-11] ADR 131: a drop into a view that completes asks about open subtasks; the answer runs it again with them. */
 export type CompleteAgain = { command: 'task.moveTo'; args: { view: string } };
-/** What a call passes after the id: the arguments, which may be left out when the command runs without. */
-export type ArgsOf<K extends CommandId> = undefined extends CommandArgs[K] ? [args?: CommandArgs[K]] : [args: CommandArgs[K]];
+/**
+ * What a call passes after the id: the arguments, which may be left out only when every command `K` names runs
+ * without (`[K]`: a union of ids isn't split, so one command that needs its arguments makes them needed).
+ */
+export type ArgsOf<K extends CommandId> = [K] extends [BareCommandId] ? [args?: CommandArgs[K]] : [args: CommandArgs[K]];
+/** `ArgsOf`, then one more optional parameter of a caller's own (the app's target, a test's context). */
+export type ArgsThen<K extends CommandId, T> = [K] extends [BareCommandId] ? [args?: CommandArgs[K], then?: T] : [args: CommandArgs[K], then?: T];

@@ -40,9 +40,9 @@ export interface MapContext {
   /** The repo's root, absolute. */
   repoRoot: string;
   /** The file a script URL was served from (for resolving its map's relative sources), or null to skip it. */
-  fileOfUrl(url: string): string | null;
+  fileOfUrl: (url: string) => string | null;
   /** Loads a source map that the script names by URL (a build); null if it can't. */
-  loadMap(url: string): Promise<string | null>;
+  loadMap: (url: string) => Promise<string | null>;
 }
 
 /** A source map's source, as a repo-relative path, or null when it's outside the repo or a dependency. */

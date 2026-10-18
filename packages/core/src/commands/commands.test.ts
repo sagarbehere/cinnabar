@@ -1,4 +1,4 @@
-import type { ArgsOf, CommandArgs, CommandId } from './args';
+import type { ArgsOf, ArgsThen, CommandId } from './args';
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CoreError } from '../context';
@@ -64,7 +64,7 @@ beforeEach(async () => {
   ctx = { core: t.ctx, undo: new UndoStack(), selection: [], editing: false, ui, loaded: NOTHING_LOADED, schema: () => loadSchema(t.ctx) };
 });
 
-const run = <K extends CommandId>(id: K, args?: CommandArgs[K], over: Partial<CommandContext> = {}) => registry.run(id, { ...ctx, ...over }, ...([args] as ArgsOf<K>));
+const run = <K extends CommandId>(id: K, ...[args, over = {}]: ArgsThen<K, Partial<CommandContext>>) => registry.run(id, { ...ctx, ...over }, ...([args] as ArgsOf<K>)); // `args` is typed by `ArgsThen`
 const title = async (id: string) => (await getTask(t.ctx, await t.schema(), id))?.title;
 const view = (key: string) => getView(t.ctx, builtinViewId(t.ctx, key));
 

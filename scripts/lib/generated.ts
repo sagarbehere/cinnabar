@@ -9,7 +9,7 @@ import { basename, dirname, join } from 'node:path';
 
 export interface Artifact {
   path: string;
-  render(): string | Promise<string>;
+  render: () => string | Promise<string>;
 }
 
 export interface Regenerated {

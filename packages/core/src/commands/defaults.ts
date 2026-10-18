@@ -1,4 +1,5 @@
 // The default commands and keymap (docs/spec/commands.md → Default keymap, [CMD-07]).
+import type { CommandArgs } from './args';
 import { builtinName, DATE_FIELDS, type DateField } from '@cinnabar/filter';
 import { plural } from '../plural';
 import { isManualSort } from '../sorting';
@@ -37,7 +38,7 @@ const hasPProperty = (loaded: LoadedProperties) => propertyForP(loaded) !== unde
 const keyForP = (ctx: CommandContext) => propertyForP(ctx.loaded)?.key;
 const titleForP = (loaded: LoadedProperties) => propertyForP(loaded)?.name ?? 'Set the property P sets';
 /** `.` sets the property its args name (a pane's field), or asks which. */
-const keyFromArgs = (_ctx: CommandContext, args?: { key?: string }) => args?.key;
+const keyFromArgs = (_ctx: CommandContext, args: CommandArgs['task.setPriority' | 'task.setProperty']) => (args && 'key' in args ? args.key : undefined);
 
 /**
  * [CMD-44] Saves the row editor's edit of one task: the title alone as a rename; otherwise the fields, and
@@ -67,6 +68,9 @@ export const DATE_FIELD_COMMANDS: Readonly<Record<DateField, { command: 'task.se
   due_date: { command: 'task.setDueDate', keys: 'Shift+D' },
   deadline: { command: 'task.setDeadline', keys: 'Shift+L' },
 };
+
+/** [CMD-02] ⌘1–⌘9: the pinned views' numbers, each a command `view.jump.<n>`. */
+export const JUMP_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
 
 export function createDefaultRegistry(): CommandRegistry {
   const r = new CommandRegistry();
@@ -270,7 +274,7 @@ export function createDefaultRegistry(): CommandRegistry {
       run: async (ctx, args) => {
         const key = keyOf(ctx, args);
         // Without a value, the picker: of the property's values when the key is known (a pane's field), else of properties.
-        if (args === undefined || key === undefined || !('value' in args || 'toggle' in args)) return ui(ctx).openPicker('property', key);
+        if (args === undefined || key === undefined || !('value' in args || 'toggle' in args)) return ui(ctx).openPicker('property', key, id);
         const schema = await ctx.schema();
         // [CMD-25] A multi-select option: added to all, or removed from all when every one has it.
         if ('toggle' in args) return undoable(ctx, `Set ${key}`, (tx) => changeOption(tx, ctx.core, schema, { ids: ctx.selection, key, toggle: args.toggle }));
@@ -329,7 +333,7 @@ export function createDefaultRegistry(): CommandRegistry {
     // [DATA-31] The task's own value; null inherits from the parent again ([UI-44]).
     run: (ctx, { field, value }) => update(ctx, builtinName(field), { [field]: value }),
   });
-  for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9] as const) {
+  for (const n of JUMP_NUMBERS) {
     add(goes(keyOnly(uiCommand(`view.jump.${n}` as const, `Jump to pinned view ${n}`, [{ keys: `Mod+${n}` }], (ctx) => ui(ctx).jumpToPinnedView(n)))));
   }
 

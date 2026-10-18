@@ -61,7 +61,7 @@ export interface KeyScope {
    * What the key does in this scope now, or nothing when it isn't one of its keys. A handler that
    * returns `false` did its part and passes the key on (no scope used it up, and it isn't prevented).
    */
-  run(keys: string): (() => unknown) | undefined;
+  run: (keys: string) => (() => unknown) | undefined;
   /** Keeps every key it doesn't run, so no scope below sees it (a dialog, a picker, the row editor). */
   modal?: boolean;
   /** Takes keys typed in a text field; a scope that doesn't sees only `Esc` from one. */
@@ -103,9 +103,9 @@ type KeyOutcome = 'ran' | 'kept' | 'none';
 
 export interface KeyScopes {
   /** Puts a scope on the stack; the function returned takes it off. */
-  push(scope: KeyScope): () => void;
+  push: (scope: KeyScope) => () => void;
   /** Offers a key to the scopes, innermost first. `inField`: a text field has the focus. */
-  dispatch(keys: string, press: { inField: boolean }): KeyOutcome;
+  dispatch: (keys: string, press: { inField: boolean }) => KeyOutcome;
 }
 
 /** Anything awaitable a handler returns (a promise, or another thenable: review F2 of `86824eb`). */

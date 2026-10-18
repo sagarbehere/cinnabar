@@ -197,7 +197,7 @@ const PASSED_LOOKBACK = 20;
  * `PASSED_LOOKBACK` passed runs): nothing when that is `sha` itself or only docs changed since; the unit
  * tests and the docs checks when docs/spec is among them; else everything (R-90: out of verify-commit.ts).
  */
-export function fullRunPlanFor(sha: string, passed: readonly string[], git: { isAncestor(a: string): boolean; pathsSince(a: string): string[] }): { plan: 'skip' | 'unit' | 'full'; since: string | null } {
+export function fullRunPlanFor(sha: string, passed: readonly string[], git: { isAncestor: (a: string) => boolean; pathsSince: (a: string) => string[] }): { plan: 'skip' | 'unit' | 'full'; since: string | null } {
   for (const ancestor of passed.slice(0, PASSED_LOOKBACK)) {
     if (!git.isAncestor(ancestor)) continue;
     return { plan: ancestor === sha ? 'skip' : fullRunPlan(git.pathsSince(ancestor)), since: ancestor };

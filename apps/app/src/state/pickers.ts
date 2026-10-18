@@ -1,20 +1,18 @@
 // The pickers (ADR 112): what each one lists, loaded when it opens and by the refresh while it is
 // open (R-11), and what a pick runs: the command that opened it, on the target it was opened for (ADR 055, ADR 064).
-import type { CommandArgs, CommandId } from '@cinnabar/core';
-import { DURATION_EXAMPLE, moveToTargets, paletteTasks, parseDateInput, parseValue, SAVED_VIEWS, type CommandContext, type CommandRegistry, type CoreContext, type PropertyDef, type Schema } from '@cinnabar/core';
+import { DATE_FIELD_COMMANDS, DURATION_EXAMPLE, type PropertyCommand, moveToTargets, paletteTasks, parseDateInput, parseValue, SAVED_VIEWS, type CommandContext, type CommandRegistry, type CoreContext, type PropertyDef, type Schema } from '@cinnabar/core';
 import { builtinName, isDateField, startOfNextWeek, type DateField, type TaskRow } from '@cinnabar/filter';
 import { formatDayDate, tagPickerItems, THEME_CHOICES, typedValueItems, type PickerItem, type ThemePreference } from '@cinnabar/ui/logic';
 import type { ComputedRef, ShallowRef } from 'vue';
-import type { RunCommand, RunCommandNow, Runner } from '../runner';
+import type { QueueRun, JobRun, Runner } from '../runner';
 import { listFirst, type LeaveTo } from '../screen-keys';
 import type { Target } from '../target';
 import type { AppState, PickerKind } from './app-state';
 
-/** Pickers whose pick is their command's one argument, by name ([CMD-35], [CMD-49]). */
-const PICKED_ARG = { 'show-tag': 'tag', theme: 'theme' } as const;
-const picksArgument = (kind: PickerKind): kind is keyof typeof PICKED_ARG => kind in PICKED_ARG;
-/** The pickers that close on a pick and run their command with arguments `argsOf` builds. */
+/** The pickers that close on a pick and run their one command (`runClosing`). */
 type ClosingPicker = DateField | 'pin-group' | 'move';
+/** A pick: its kind (`opt`, `view`, `new`, …), what follows the kind, and the whole value. */
+type Pick = { kind: string | undefined; arg: string; value: string };
 
 export interface PickerDeps {
   state: AppState;
@@ -34,8 +32,8 @@ export interface PickerDeps {
   oneTask: (ids: readonly string[]) => TaskRow | undefined;
   rowsOf: (ids: readonly string[]) => TaskRow[];
   enqueue: Runner['enqueue'];
-  run: RunCommand;
-  runNow: RunCommandNow;
+  run: QueueRun;
+  runNow: JobRun;
   leaveEditor: (go: LeaveTo) => Promise<void> | void;
   closeScreen: () => void;
   openView: (id: string) => Promise<void>;
@@ -166,15 +164,18 @@ function pickHandlers(d: PickerDeps) {
 
   /** [CMD-51] The palette's pick, at its turn, on what it was opened for (ADR 055): the list's, so a screen in its place goes first. */
   async function palettePick(kind: string | undefined, arg: string, target: Target) {
-    if (kind === 'cmd') return d.runNow(d.registry.idOf(arg), { target, by: 'palette' });
+    if (kind === 'cmd') return d.runNow(d.registry.paletteIdOf(arg), { target, by: 'palette' });
     if (listFirst(state.screen, undefined, 'palette')) d.closeScreen();
     if (kind === 'view') return d.openView(arg);
     await d.loadRows([arg]);
     d.openTaskNow(arg);
   }
 
-  /** [PROP-20] [PROP-21] A property's value picked or typed. */
-  async function pickPropertyValue(p: OpenPicker, prop: PropertyDef, value: string, command: CommandId) {
+  /**
+   * [PROP-20] [PROP-21] A property's value picked or typed, run by the command that opened the picker, with the key:
+   * `P`'s takes none and sets its own property, so the key is the one it shows (ADR 138: two commands share this picker).
+   */
+  async function pickPropertyValue(p: OpenPicker, prop: PropertyDef, value: string, command: PropertyCommand) {
     const [kind, ...rest] = value.split(':');
     const arg = rest.join(':');
     let next: unknown;
@@ -192,14 +193,21 @@ function pickHandlers(d: PickerDeps) {
     await d.run(command, { key: prop.key, value: next }, p.target);
   }
 
-  /** The command's arguments for the pickers left once the others are handled: a date, a sidebar group, Move to…. */
-  function argsOf(picker: ClosingPicker, kind: string | undefined, arg: string, value: string): CommandArgs['task.pinAsView' | 'task.moveTo' | 'task.setDoDate'] {
-    if (picker === 'pin-group') return kind === 'new' ? { newGroup: arg } : { groupId: arg || null };
-    if (picker === 'move') return kind === 'view' ? { view: arg } : kind === 'top' ? { task: null } : { task: arg };
-    return { date: value === 'clear' ? null : value };
+  /** The pickers left once the others are handled run their one command (ADR 064): a date, a sidebar group, Move to…. */
+  function runClosing(picker: ClosingPicker, { kind, arg, value }: Pick, target: Target) {
+    if (picker === 'pin-group') return d.run('task.pinAsView', kind === 'new' ? { newGroup: arg } : { groupId: arg || null }, target);
+    if (picker === 'move') return d.run('task.moveTo', kind === 'view' ? { view: arg } : kind === 'top' ? { task: null } : { task: arg }, target);
+    return d.run(DATE_FIELD_COMMANDS[picker].command, { date: value === 'clear' ? null : value }, target);
   }
 
-  return { palettePick, pickPropertyValue, argsOf };
+  /** [CMD-35] [CMD-49] The pickers whose pick is their command's one argument. */
+  function runArgument(picker: 'show-tag' | 'theme', value: string, target: Target) {
+    if (picker === 'show-tag') return d.run('tag.show', { tag: value }, target);
+    const theme = THEME_CHOICES.find((c) => c.value === value)?.value;
+    return theme ? d.run('settings.setTheme', { theme }, target) : undefined;
+  }
+
+  return { palettePick, pickPropertyValue, runClosing, runArgument };
 }
 
 export function createPickers(d: PickerDeps) {
@@ -213,7 +221,7 @@ export function createPickers(d: PickerDeps) {
   }
 
   /** Opens a picker for a target: what is picked acts on it (ADR 055). */
-  async function openPicker(kind: PickerKind, target: Target, how: { key?: string; command?: CommandId | undefined } = {}) {
+  async function openPicker(kind: PickerKind, target: Target, how: { key?: string; command?: PropertyCommand | undefined } = {}) {
     await loadPickerLists(kind, target);
     if (kind === 'tags' || kind === 'show-tag') await d.loadTags(); // [CMD-34] [CMD-35]
     state.picker = { kind, target, ...(how.key ? { key: how.key } : {}), ...(how.command ? { command: how.command } : {}) };
@@ -225,35 +233,43 @@ export function createPickers(d: PickerDeps) {
     if (!p || !s) return;
     const [kind, ...rest] = value.split(':');
     const arg = rest.join(':');
-    // Every picker but the palette was opened by a command, which the pick runs (ADR 064). ADR 138: its arguments are
-    // checked against every picker command's, since the picker's kind, not its type, says which command opened it.
-    const command = p.command as CommandId;
+    // Every picker but the palette runs the command that opened it (ADR 064), which its kind names; only the property
+    // pickers, shared by `P` and "Set property…", keep which one (ADR 138).
     const picker = p.kind;
-    if (picksArgument(picker)) { // [CMD-35] [CMD-49] the pick is the command's one argument
-      state.picker = null;
-      return d.run(command, { [PICKED_ARG[picker]]: value }, p.target);
-    }
     switch (picker) {
+      case 'show-tag':
+      case 'theme':
+        state.picker = null;
+        return pick.runArgument(picker, value, p.target);
       case 'palette':
         state.picker = null;
         return d.enqueue(() => (kind === 'cmd' && d.registry.get(arg)?.screen === 'stays' ? pick.palettePick(kind, arg, p.target) : d.leaveEditor(() => pick.palettePick(kind, arg, p.target))), `Palette ${kind}`);
       case 'tags':
-        if (kind === 'tag') await d.run(command, { toggle: arg }, p.target); // [CMD-25] for one task or several
-        else if (kind === 'add') await d.run(command, { add: JSON.parse(arg) as string[] }, p.target); // [CMD-34]
+        if (kind === 'tag') await d.run('task.setTags', { toggle: arg }, p.target); // [CMD-25] for one task or several
+        else if (kind === 'add') await d.run('task.setTags', { add: JSON.parse(arg) as string[] }, p.target); // [CMD-34]
         return;
       case 'property':
-        state.picker = { kind: 'property-value', key: value, target: p.target, command };
+        state.picker = { kind: 'property-value', key: value, target: p.target, ...(p.command ? { command: p.command } : {}) };
         return;
       case 'property-value': {
         const prop = s.properties.find((x) => x.key === p.key);
-        if (prop) await pick.pickPropertyValue(p, prop, value, command);
+        if (prop && p.command) await pick.pickPropertyValue(p, prop, value, p.command);
         return;
       }
       default: // a date, a sidebar group, Move to…: a new kind doesn't type-check here until it has its case
         state.picker = null;
-        await d.run(command, pick.argsOf(picker, kind, arg, value), p.target);
+        await pick.runClosing(picker, { kind, arg, value }, p.target);
     }
   }
 
-  return { loadPickerLists, openPicker, pickerProps: () => pickerProps(d), onPick };
+  /**
+   * A command's picker: the property pickers keep the command that opened them (`P`'s and "Set property…" share them);
+   * the others' kind names their one command. A key goes straight to that property's values.
+   */
+  function openFor(kind: PickerKind | 'property', target: Target, key?: string, opener?: PropertyCommand) {
+    const shared = opener ? { command: opener } : {};
+    return kind === 'property' && key ? openPicker('property-value', target, { key, ...shared }) : openPicker(kind, target, shared);
+  }
+
+  return { loadPickerLists, openPicker, openFor, pickerProps: () => pickerProps(d), onPick };
 }

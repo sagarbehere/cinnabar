@@ -219,8 +219,8 @@ export interface SchemaContext {
   properties: readonly FilterProperty[];
   /** Resolves `under:"Title"` in text. Optional: without it, only `under:id:"…"` works. */
   tasks?: {
-    idsByTitle(title: string): readonly string[];
-    titleOf(id: string): string | undefined;
+    idsByTitle: (title: string) => readonly string[];
+    titleOf: (id: string) => string | undefined;
   };
 }
 

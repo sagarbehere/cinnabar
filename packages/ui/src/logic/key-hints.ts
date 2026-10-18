@@ -18,7 +18,7 @@ export const keyOfFor = (commandKey: KeyOf, platform: 'mac' | 'other'): KeyOf =>
 
 /** How a control runs its command (ADR 101). */
 export interface ControlRun<K extends CommandId = CommandId> {
-  /** ADR 138: the command's arguments; a control can't leave out ones its command needs (its key runs it without). */
+  /** ADR 138: the command's arguments, typed by it. A control may leave out ones its command needs (a prop can't be optional by command): the command then fails, and the queue reports it like any failed command. */
   args?: CommandArgs[K];
   /** The row the control belongs to (a list row, a Trash row): selected, and the command runs on it. */
   row?: string;

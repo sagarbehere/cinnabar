@@ -44,7 +44,7 @@ export interface CommandDeps {
   /** [CMD-28] Whether a text field has the focus. */
   textFocused: () => boolean;
   /** The UI actions a command calls, for its pinned target (ADR 055). */
-  ui: (t: Target, command?: CommandId) => UiActions;
+  ui: (t: Target) => UiActions;
   /** [CMD-50] Whether the side pane shows something. */
   paneShown: () => boolean;
   /** [UI-74] Whether the open Settings section is a list with a cursor. */
@@ -79,7 +79,7 @@ function targets(d: CommandDeps) {
   const isEditing = () => state.editingId !== null || d.textFocused();
 
   /** A command's context, from its pinned target only (ADR 055); `command`: the one running, for the pickers it opens (ADR 064). */
-  const context = (t: Target, command?: CommandId): CommandContext => {
+  const context = (t: Target): CommandContext => {
     const branch = t.view && d.schema.value ? viewBranch(d.schema.value, t.view) : null; // [VIEW-17]
     return {
       core: d.core,
@@ -91,7 +91,7 @@ function targets(d: CommandDeps) {
       pane: d.paneShown(), // [CMD-50]
       list: state.screen === 'list' || state.screen === 'trash' || (state.screen === 'settings' && d.settingsList()), // [UI-74] [CMD-51]
       ...(t.trash ? { trash: t.trash } : {}), // [CMD-32]
-      ui: d.ui(t, command),
+      ui: d.ui(t),
       loaded: d.schema.value ?? NOTHING_LOADED, // [CMD-07] `P` is offered only for a loaded property
       schema: () => currentSchema(d.changes, d.schema.value, () => loadSchema(d.core)),
     };
@@ -100,7 +100,7 @@ function targets(d: CommandDeps) {
 }
 
 /** Running one command inside a job: its toast or file, its lingering tasks, the task or view it created. */
-function running(d: CommandDeps, context: (t: Target, command?: CommandId) => CommandContext) {
+function running(d: CommandDeps, context: (t: Target) => CommandContext) {
   const { state } = d;
 
   /** What a command's events show: its toast, and the file for an export ([EXP-01]). */
@@ -142,7 +142,7 @@ function running(d: CommandDeps, context: (t: Target, command?: CommandId) => Co
     const viewBefore = state.viewId;
     try {
       const before = d.undo.version; // not nextUndo: two commands in a row can share a label
-      const events = await d.registry.run(id, context(target, id), ...([args] as ArgsOf<K>)); // `how.args` is typed by `run`, `runThen` and `runKey`
+      const events = await d.registry.run(id, context(target), ...([args] as ArgsOf<K>)); // `how.args` is typed by `run`, `runThen` and `runKey`
       showEvents(events);
       d.toasts.historyMoved(); // [UI-72] a toast whose Undo no longer applies goes
       if (matchedBefore.length && state.viewId === viewBefore && d.undo.version !== before) await d.lingering.lingerIfLeft(matchedBefore); // [UI-46]
@@ -164,7 +164,8 @@ export function createCommands(d: CommandDeps) {
   const { runNow } = running(d, context);
 
   // ADR 055: the target is pinned here, when the job is queued, unless the caller gives its own.
-  const run = <K extends CommandId>(id: K, ...[args, target = now()]: RunRest<K>): Promise<void> => d.enqueue(() => runNow(id, { ...(args === undefined ? {} : { args }), target }), id);
+  const run = <K extends CommandId>(id: K, ...[args, target = now()]: RunRest<K>): Promise<void> =>
+    d.enqueue(() => runNow(id, { ...(args === undefined ? {} : { args }), target } as RunHow<K>), id); // `args` is typed by `RunRest`, which TypeScript can't relate to `RunHow`
 
   /**
    * Queues a key press. It is resolved to a command when its turn comes, against the state the

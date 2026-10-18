@@ -37,6 +37,9 @@ export default tseslint.config(
       'import-x/no-extraneous-dependencies': 'error',
       '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_', ignoreRestSiblings: true }],
+      // ADR 138 (review F3, F10 of 240f63db): a method signature's parameters are checked both ways, which let an untyped
+      // run(command: string, args: unknown) accept a typed one; a property's are checked one way (the owner, 2026-10-18).
+      '@typescript-eslint/method-signature-style': ['error', 'property'],
     },
   },
   {

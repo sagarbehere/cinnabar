@@ -6,17 +6,20 @@ import type { CommandArgs, CommandId } from '@cinnabar/core';
 import type { ControlRun } from '@cinnabar/ui/logic';
 
 export function controlRunner<T>(o: {
-  /** Runs the command; on what is selected, without a target. */
+  /**
+   * Runs the command; on what is selected, without a target. A control may leave out arguments its command needs (a
+   * prop can't be optional by command, ADR 138): the command then fails, and the queue reports it like any failed command.
+   */
   run: <K extends CommandId>(command: K, args: CommandArgs[K] | undefined, target?: T) => Promise<void>;
   /** Whether the Trash is open: a row is then one of its rows. */
-  inTrash(): boolean;
+  inTrash: () => boolean;
   /** Selecting a row (queued, so before the command), and the target that is that row. */
-  list: { select(row: string): unknown; target(row: string): T };
-  trash: { select(row: string): unknown; target(row: string): T };
+  list: { select: (row: string) => unknown; target: (row: string) => T };
+  trash: { select: (row: string) => unknown; target: (row: string) => T };
   /** The target that is a view, as if it were open; none when that view is gone. */
-  view(id: string): T | undefined;
+  view: (id: string) => T | undefined;
   /** [CMD-33] A row left the list within `CLICK_GUARD_MS`. */
-  justShifted(): boolean;
+  justShifted: () => boolean;
   /** `SAME_SPOT_PX`. */
   sameSpotPx: number;
 }): <K extends CommandId>(command: K, how: ControlRun<K>) => Promise<void> | undefined {

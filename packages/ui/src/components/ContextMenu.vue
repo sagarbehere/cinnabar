@@ -5,7 +5,7 @@
 import { ContextMenuContent, ContextMenuItem, ContextMenuPortal, ContextMenuRoot, ContextMenuSeparator, ContextMenuTrigger, injectContextMenuRootContext } from 'reka-ui';
 import { defineComponent, watchEffect } from 'vue';
 import { useMenuKeys } from '../logic/keymap';
-import type { CommandId } from '@cinnabar/core';
+import type { BareCommandId } from '@cinnabar/core';
 import type { MenuItem } from '../logic/menu';
 
 const props = defineProps<{
@@ -16,7 +16,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   /** A command was chosen, by id. */
-  select: [id: CommandId];
+  select: [id: BareCommandId];
   /** The menu closed: where the focus goes is the caller's (a chosen item may open a picker). */
   closed: [];
 }>();

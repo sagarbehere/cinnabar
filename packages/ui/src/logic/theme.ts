@@ -5,8 +5,8 @@ import { shallowRef } from 'vue';
 
 /** What the theme needs of the local-only state (storage's `LocalState` has it; ui doesn't import storage, ADR 059). */
 export interface ThemeStore {
-  get<T>(key: string): Promise<T | undefined>;
-  set(key: string, value: unknown): Promise<void>;
+  get: <T>(key: string) => Promise<T | undefined>;
+  set: (key: string, value: unknown) => Promise<void>;
 }
 
 export type { ThemePreference };
@@ -24,10 +24,10 @@ export const resolveTheme = (preference: ThemePreference, systemDark: boolean): 
 
 export interface ThemeHost {
   /** Sets `data-theme` on the document element. */
-  setTheme(theme: 'light' | 'dark'): void;
+  setTheme: (theme: 'light' | 'dark') => void;
   /** Whether the system prefers dark, and a way to hear when that changes. */
-  systemDark(): boolean;
-  onSystemChange(listener: () => void): () => void;
+  systemDark: () => boolean;
+  onSystemChange: (listener: () => void) => () => void;
 }
 
 /** Applies the stored preference now and whenever the system setting changes. Returns a setter. */

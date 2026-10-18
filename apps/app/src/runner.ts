@@ -1,7 +1,7 @@
 // Everything that reads or changes list state runs through one serial queue (ADR 053), so a fast
 // typist's keys apply in order (bug pattern D). Only the store's entry points enqueue; code inside a
 // job calls the store's internal functions directly.
-import type { CommandArgs, CommandId, CoreContext } from '@cinnabar/core';
+import type { ArgsThen, BareCommandId, CommandArgs, CommandId, CoreContext } from '@cinnabar/core';
 import type { RunBy } from './screen-keys';
 import type { AppState } from './state/app-state';
 import type { listCursor } from '@cinnabar/ui/logic';
@@ -21,9 +21,9 @@ export interface Runner {
    * phrase). A job that fails is reported and its promise resolves to `undefined`, so no caller leaves
    * an unhandled rejection; a caller that needs the error (a form) catches it inside its job.
    */
-  enqueue<T>(job: () => T | Promise<T>, name?: string): Promise<T | undefined>;
+  enqueue: <T>(job: () => T | Promise<T>, name?: string) => Promise<T | undefined>;
   /** Queues `job` for a caller that doesn't wait for it (a click, a timer); a failure is reported as above. */
-  post(job: () => unknown, name?: string): void;
+  post: (job: () => unknown, name?: string) => void;
 }
 
 export function createRunner(o: { report: (error: unknown, job: string) => void; timeoutMs: number }): Runner {
@@ -69,23 +69,23 @@ export interface CommandJob {
   always?: () => unknown;
 }
 
-/** ADR 138: a call's arguments, which may be left out only when the command runs without; then its target. */
-export type RunRest<K extends CommandId> = undefined extends CommandArgs[K] ? [args?: CommandArgs[K], target?: Target] : [args: CommandArgs[K], target?: Target];
+/** ADR 138: a call's arguments, which may be left out only when every command `K` names runs without; then its target. */
+export type RunRest<K extends CommandId> = ArgsThen<K, Target>;
 /** Queues a command on its target (`run` in `state/commands.ts`). */
-export type RunCommand = <K extends CommandId>(id: K, ...rest: RunRest<K>) => Promise<void>;
+export type QueueRun = <K extends CommandId>(id: K, ...rest: RunRest<K>) => Promise<void>;
 /** A command and what follows it in one job (`runThen`). */
-export type RunCommandThen = <K extends CommandId>(id: K, args: CommandArgs[K], o: Omit<CommandJob, 'run' | 'problem'>, target?: Target) => Promise<void>;
+export type QueueRunThen = <K extends CommandId>(id: K, args: CommandArgs[K], o: Omit<CommandJob, 'run' | 'problem'>, target?: Target) => Promise<void>;
 /** How `runNow` runs a command: its arguments and target; a form's (`rethrow`); the entry row's; what ran it. */
-export type RunHow<K extends CommandId> = { args?: CommandArgs[K]; target: Target; rethrow?: boolean; entry?: NonNullable<AppState['entry']>; by?: RunBy };
+export type RunHow<K extends CommandId> = { target: Target; rethrow?: boolean; entry?: NonNullable<AppState['entry']>; by?: RunBy } & ([K] extends [BareCommandId] ? { args?: CommandArgs[K] } : { args: CommandArgs[K] });
 /** Runs a command inside the current job (`runNow`). */
-export type RunCommandNow = <K extends CommandId>(id: K, how: RunHow<K>) => Promise<void>;
+export type JobRun = <K extends CommandId>(id: K, how: RunHow<K>) => Promise<void>;
 
 /** What a Settings section's module (`tag-list.ts`, `property-settings.ts`) reads and runs through (ADR 053). */
 export interface SectionDeps {
   core: CoreContext;
   post: (job: () => unknown, name?: string) => void;
-  run: RunCommand;
-  runThen: RunCommandThen;
+  run: QueueRun;
+  runThen: QueueRunThen;
   /** ui's list cursor, injected. */
   listCursor: typeof listCursor;
 }

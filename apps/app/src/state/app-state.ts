@@ -1,7 +1,7 @@
 // The app's shared state (ADR 112): one reactive object, made once by the store and passed to each state
 // module. Outside the store it is read-only (R-19): components change it through store actions and commands.
 import type { PropId } from '@cinnabar/filter';
-import type { CommandId, CompleteAgain, EntryPlace, OutlineItem, SubtasksQuestion, TagUsage, TrashItem, View } from '@cinnabar/core';
+import type { CompleteAgain, EntryPlace, PropertyCommand, OutlineItem, SubtasksQuestion, TagUsage, TrashItem, View } from '@cinnabar/core';
 import type { DateField, Filter, Status, TaskRow } from '@cinnabar/filter';
 import type {
   HelpPageKey, PreviewRow, PropertyUsageInfo, RowOwn, RuleCheck, SettingsSection, ToastState, TypePreview, ViewEditorSession,
@@ -69,7 +69,7 @@ export function createAppState(o: AppStateStart) {
      * An open picker, the target it was opened for (what is picked acts on that, ADR 055), and the
      * command that opened it, which a pick runs (ADR 064); the palette runs the command picked.
      */
-    picker: null as { kind: PickerKind; key?: string; target: Target; command?: CommandId } | null,
+    picker: null as { kind: PickerKind; key?: string; target: Target; command?: PropertyCommand } | null,
     pickerTasks: [] as { id: string; title: string }[],
     pickerViews: [] as View[],
     /** R-11 The one tag list (`tag-list.ts`). */

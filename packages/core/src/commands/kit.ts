@@ -1,15 +1,15 @@
 // What every command definition uses (ADR 064): the conditions, the label wording, the UI it calls,
 // and where it acts.
 import { CoreError } from '../context';
-import type { CommandArgs, CommandId } from './args';
+import type { BareCommandId, CommandArgs, CommandId } from './args';
 import type { Command, CommandContext } from './registry';
 
 /**
  * Registers a command, its arguments those `CommandArgs` names for its id (ADR 138); [CMD-31] one that can't run
- * without arguments must stay out of the palette.
+ * without arguments must stay out of the palette, and has no key (a key passes none).
  */
 export type Add = <K extends CommandId>(
-  c: Command<CommandArgs[K]> & { id: K } & ([undefined] extends [CommandArgs[K]] ? unknown : { palette: false }),
+  c: Command<CommandArgs[K]> & { id: K } & ([K] extends [BareCommandId] ? unknown : { palette: false; keys?: never }),
 ) => void;
 
 export const notEditing = (ctx: CommandContext) => !ctx.editing;

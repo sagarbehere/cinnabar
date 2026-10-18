@@ -9,7 +9,7 @@ import type { ExportFile, ImportResult } from '../export';
 import type { View, ViewApplyResult } from '../views';
 import type { SubtasksQuestion } from './task-words';
 import type { UndoStack } from './undo';
-import type { ArgsOf, CommandId, CompleteAgain } from './args';
+import type { ArgsOf, BareCommandId, CommandId, CompleteAgain, PropertyCommand } from './args';
 import type { ThemePreference } from './theme';
 
 export type { ThemePreference } from './theme';
@@ -35,50 +35,51 @@ export const keyModifiers = (keys: string): string[] => keys.split(/\+(?!$)/).sl
 
 /** Actions only the UI can perform (moving the selection, opening pickers…). Commands await them. */
 export interface UiActions {
-  openPalette(): void | Promise<void>;
-  moveSelection(delta: number, extend: boolean): void | Promise<void>;
-  openDetail(): void | Promise<void>;
-  closeDetail(): void | Promise<void>;
+  openPalette: () => void | Promise<void>;
+  moveSelection: (delta: number, extend: boolean) => void | Promise<void>;
+  openDetail: () => void | Promise<void>;
+  closeDetail: () => void | Promise<void>;
   /** [CMD-50] Close the side pane (task details, several tasks, Filter syntax) and nothing else. */
-  closePane(): void | Promise<void>;
-  setExpanded(expanded: boolean): void | Promise<void>;
-  startRename(): void | Promise<void>;
-  openPicker(kind: DateField | 'tags' | 'property' | 'move' | 'show-tag' | 'theme', propertyKey?: string): void | Promise<void>;
+  closePane: () => void | Promise<void>;
+  setExpanded: (expanded: boolean) => void | Promise<void>;
+  startRename: () => void | Promise<void>;
+  /** `opener`: which of the two commands that share the property pickers opened one, so its pick runs it (ADR 138). */
+  openPicker: (kind: DateField | 'tags' | 'property' | 'move' | 'show-tag' | 'theme', propertyKey?: string, opener?: PropertyCommand) => void | Promise<void>;
   /** [UI-66] A tag's tasks: All tasks (or the open view) quick-filtered to it. */
-  showTag(tag: string): void | Promise<void>;
-  editFilter(): void | Promise<void>;
-  jumpToPinnedView(index: number): void | Promise<void>;
-  showShortcuts(): void | Promise<void>;
+  showTag: (tag: string) => void | Promise<void>;
+  editFilter: () => void | Promise<void>;
+  jumpToPinnedView: (index: number) => void | Promise<void>;
+  showShortcuts: () => void | Promise<void>;
   /** [UI-60] The filter syntax sheet. */
-  showFilterSyntax(): void | Promise<void>;
+  showFilterSyntax: () => void | Promise<void>;
   /** Ask for a new task's title, then run task.new / task.newBelow / task.newSubtask with it. */
-  promptNewTask(kind: 'task' | 'below' | 'subtask'): void | Promise<void>;
+  promptNewTask: (kind: 'task' | 'below' | 'subtask') => void | Promise<void>;
   /** [CMD-24] Select every task the view shows. */
-  selectAll(): void | Promise<void>;
+  selectAll: () => void | Promise<void>;
   /** [UI-59] Open the quick filter for the open view. */
-  openQuickFilter(): void | Promise<void>;
+  openQuickFilter: () => void | Promise<void>;
   /** Open the view editor on a view (or a new one), optionally on one tab. */
-  openViewEditor(viewId: string | null, tab?: 'builder' | 'text'): void | Promise<void>;
+  openViewEditor: (viewId: string | null, tab?: 'builder' | 'text') => void | Promise<void>;
   /** Open Settings, optionally on one section, and with a field focused ([CMD-48]: this device's name). */
-  openSettings(section?: 'general' | 'views' | 'properties' | 'tags' | 'data', focus?: 'device-name'): void | Promise<void>;
+  openSettings: (section?: 'general' | 'views' | 'properties' | 'tags' | 'data', focus?: 'device-name') => void | Promise<void>;
   /** [CMD-49] Set this device's theme. */
-  setTheme(theme: ThemePreference): void | Promise<void>;
+  setTheme: (theme: ThemePreference) => void | Promise<void>;
   /** [CMD-48] Name this device (`renameDevice`, which refuses a name the rule doesn't allow). */
-  renameDevice(label: string): void | Promise<void>;
+  renameDevice: (label: string) => void | Promise<void>;
   /** Choose the sidebar group for "Pin as view". */
-  pickSidebarGroup(): void | Promise<void>;
+  pickSidebarGroup: () => void | Promise<void>;
   /** [UI-63] Open the Trash. */
-  openTrash(): void | Promise<void>;
+  openTrash: () => void | Promise<void>;
   /**
    * [TREE-11] Ask whether completing the selection completes its open subtasks too; the answer runs the
    * command that asked again with `subtasks`: `again`, or task.toggleComplete (a drop that completes, ADR 131).
    * Core words the question (`completeSubtasksQuestion`).
    */
-  askCompleteSubtasks(question: SubtasksQuestion & { again?: CompleteAgain }): void | Promise<void>;
+  askCompleteSubtasks: (question: SubtasksQuestion & { again?: CompleteAgain }) => void | Promise<void>;
   /** [PROP-24] Ask before renaming a property onto a key views still use (`text` says which); the answer runs property.rename again with `confirmed`. */
-  confirmKeyTakeover(question: { id: PropId; newKey: string; text: string }): void | Promise<void>;
+  confirmKeyTakeover: (question: { id: PropId; newKey: string; text: string }) => void | Promise<void>;
   /** [UI-60] Open the Help screen, optionally on one page. */
-  openHelp(page?: 'creating' | 'syntax' | 'keys'): void | Promise<void>;
+  openHelp: (page?: 'creating' | 'syntax' | 'keys') => void | Promise<void>;
 }
 
 /** What a command tells the app after it ran (for toasts and selection). */
@@ -114,12 +115,12 @@ export interface CommandContext {
   /** The live properties and `P`'s binding as the screen last loaded them: what `needs` and a title ask ([CMD-07], [PROP-23]). */
   loaded: LoadedProperties;
   /** Loads the current schema (properties, titles); commands call it when they need it. */
-  schema(): Promise<Schema>;
+  schema: () => Promise<Schema>;
 }
 
 /** What a command runs with: the caller's context, and `notify` for its events, which `registry.run` returns (ADR 061). */
 export interface RunContext extends CommandContext {
-  notify(event: CommandEvent): void;
+  notify: (event: CommandEvent) => void;
 }
 
 export interface Command<Args = undefined> {
@@ -146,7 +147,8 @@ export interface Command<Args = undefined> {
   lingers?: boolean | ((args: Args) => boolean);
   /** It deletes something (ADR 104): a control that runs it looks destructive (`CommandButton`, `ConfirmButton`). */
   danger?: true;
-  run(ctx: RunContext, args: Args): Promise<void>;
+  /** Property syntax, not a method's: a method's parameters are checked both ways, so `add` couldn't hold `args` to `CommandArgs` (ADR 138, review F3). */
+  run: (ctx: RunContext, args: Args) => Promise<void>;
 }
 
 // Commands with different argument types live in one registry.
@@ -179,11 +181,18 @@ export class CommandRegistry {
     return this.commands.get(id);
   }
 
-  /** ADR 138: a command's id from text (a palette pick, a menu item, a control's event); throws for one no command has. */
+  /** ADR 138: a command's id from text; throws for one no command has. */
   idOf(text: string): CommandId {
     const command = this.commands.get(text);
     if (!command) throw new CommandError(`Unknown command "${text}".`);
     return command.id;
+  }
+
+  /** [CMD-31] The palette's pick: the id of a command the palette offers, which runs without arguments (`Add` keeps it so). */
+  paletteIdOf(text: string): BareCommandId {
+    const command = this.commands.get(text);
+    if (!command || command.palette === false) throw new CommandError(`The palette has no command "${text}".`);
+    return command.id as BareCommandId; // `Add` gives `palette: false` to every command that needs arguments
   }
 
   all(): AnyCommand[] {
@@ -233,8 +242,9 @@ export class CommandRegistry {
   }
 
   /** The command a key press triggers, honouring each binding's own condition; `takes`: the commands the screen's keys reach ([CMD-51]). */
-  commandForKeys(keys: string, ctx: CommandContext, takes: (c: AnyCommand) => boolean = () => true): AnyCommand | undefined {
-    return this.available(ctx).find((c) => takes(c) && c.keys?.some((k) => k.keys === keys && (k.when?.(ctx) ?? true)));
+  commandForKeys(keys: string, ctx: CommandContext, takes: (c: AnyCommand) => boolean = () => true): (AnyCommand & { id: BareCommandId }) | undefined {
+    const command = this.available(ctx).find((c) => takes(c) && c.keys?.some((k) => k.keys === keys && (k.when?.(ctx) ?? true)));
+    return command as (AnyCommand & { id: BareCommandId }) | undefined; // a key passes no arguments, and `Add` gives keys only to commands that run without
   }
 }
 

@@ -1,6 +1,6 @@
 // The whole store for unit tests (ADR 112): over the SQLite stand-in, with a fixed clock and this
 // device's state in memory. Only test files import it (a dependency rule).
-import { createDefaultRegistry, type CommandId } from '@cinnabar/core';
+import { JUMP_NUMBERS } from '@cinnabar/core';
 import { fixedClock, openTestCore, type TestCore } from '@cinnabar/core/testing';
 import type { StorageAdapter, StorageFault } from '@cinnabar/storage/adapter';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
@@ -116,7 +116,11 @@ export async function northView(options: { open?: boolean } = {}): Promise<TestS
   return { ...t, north };
 }
 
-/** ⌘n's command for a number a test works out (ADR 138: resolved by the registry, which refuses one it doesn't have). */
-export const jumpCommand = (n: number): CommandId => createDefaultRegistry().idOf(`view.jump.${n}`);
+/** ⌘n's command for a number a test works out ([CMD-02]: 1–9). */
+export function jumpCommand(n: number) {
+  const jump = JUMP_NUMBERS.find((j) => j === n);
+  if (jump === undefined) throw new Error(`No pinned view has the number ${n}.`);
+  return `view.jump.${jump}` as const;
+}
 /** Jumps to a built-in sidebar view by its name, with its ⌘ number. */
 export const jumpTo = (store: AppStore, name: string) => store.run(jumpCommand(store.sidebar.value.builtin.findIndex((v) => v.name === name) + 1));

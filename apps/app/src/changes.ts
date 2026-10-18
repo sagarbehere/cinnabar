@@ -5,14 +5,14 @@
 
 export interface ChangeTracker {
   /** For the adapter's `onChange`: counts the change, and posts a catch-up job unless one is waiting. */
-  changed(): void;
+  changed: () => void;
   /** Refreshes if a change came since the last refresh started; called at the end of a job that may have written. */
-  catchUp(): Promise<void>;
+  catchUp: () => Promise<void>;
   /**
    * R-112: whether what the last finished refresh loaded is current: no change has come since the
    * refresh that loaded it started. False while a refresh started after a change is still running.
    */
-  upToDate(): boolean;
+  upToDate: () => boolean;
 }
 
 export function trackChanges(o: {
