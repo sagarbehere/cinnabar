@@ -1,3 +1,4 @@
+import { createAppOwner, createOwnerSecret, createRandomBytes } from '@evolu/common';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import { findCycles, repairCycles } from '../../packages/core/src/cycles';
@@ -14,6 +15,8 @@ import { twoReplicas, type TwoReplicas } from './harness';
 const UNHELD_MS = 200;
 /** Silence after a bad frame long enough that the relay has answered it (it answers within milliseconds). */
 const QUIET_FOR_ERROR_MS = 50;
+/** A socket of the test's own names an owner, as every connection must ([SYNC-15]); which one doesn't matter. */
+const ANY_OWNER = createAppOwner(createOwnerSecret({ randomBytes: createRandomBytes() })).id;
 
 let sync: TwoReplicas;
 afterEach(() => sync?.close());
@@ -33,7 +36,7 @@ describe('two replicas (the sync harness)', () => {
 
   it('a frame the relay can’t handle fails settled(), not a later test (ADR 097)', async () => {
     sync = await twoReplicas();
-    const client = new WebSocket(sync.relay.url);
+    const client = new WebSocket(`${sync.relay.url}?ownerId=${ANY_OWNER}`);
     try {
       await new Promise((resolve) => client.once('open', resolve));
       client.send(new Uint8Array([1, 2, 3]), { binary: true });
@@ -45,7 +48,7 @@ describe('two replicas (the sync harness)', () => {
 
   it('a relay error after the last settled() fails the test at teardown (ADR 097, review F1)', async () => {
     sync = await twoReplicas();
-    const client = new WebSocket(sync.relay.url);
+    const client = new WebSocket(`${sync.relay.url}?ownerId=${ANY_OWNER}`);
     try {
       await new Promise((resolve) => client.once('open', resolve));
       client.send(new Uint8Array([1, 2, 3]), { binary: true });

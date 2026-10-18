@@ -1,11 +1,13 @@
 // An Evolu relay inside the test process (ADR 049, decision 4): the same protocol and storage
 // functions the real relay runs, from @evolu/common, behind a `ws` WebSocket server on a random
 // localhost port. Adapted from @evolu/nodejs's createRelay (MIT, github.com/evoluhq/evolu), without
-// authorization, quotas and pings, and with `hold()`: replies and broadcasts wait until `release()`,
-// so writes made meanwhile on several replicas are concurrent.
+// an allowlist, quotas and pings, though a connection must name an owner as the real relay asks
+// ([SYNC-15]); and with `hold()`: replies and broadcasts wait until `release()`, so writes made
+// meanwhile on several replicas are concurrent.
 import { createRandom, createRelation, createRun, createSqlite, Name, Uint8Array as EvoluBytes } from '@evolu/common';
 import {
-  applyProtocolMessageAsRelay, createBaseSqliteStorageTables, createRelaySqliteStorage, createRelayStorageTables, type ProtocolMessage,
+  applyProtocolMessageAsRelay, createBaseSqliteStorageTables, createRelaySqliteStorage, createRelayStorageTables, parseOwnerIdFromOwnerWebSocketTransportUrl,
+  type ProtocolMessage,
 } from '@evolu/common/local-first';
 import { timingSafeEqual } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -58,7 +60,14 @@ export async function startTestRelay(): Promise<TestRelay> {
   };
 
   const server: Server = createServer();
-  const wss = new WebSocketServer({ server });
+  const wss = new WebSocketServer({
+    server,
+    verifyClient: ({ req }, done) => {
+      const named = parseOwnerIdFromOwnerWebSocketTransportUrl(req.url ?? '') !== null;
+      if (!named) errors.push(`relay: a connection that names no owner (${req.url ?? ''}), which the real relay answers 400`);
+      done(named, 400);
+    },
+  });
   const owners = createRelation<string, WebSocket>();
   wss.on('connection', (ws) => {
     const options = {

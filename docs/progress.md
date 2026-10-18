@@ -22,7 +22,7 @@ _Last updated: 2026-10-18, end of the thirty-sixth session._
 
 ## Next: Phase 4, in this order
 
-0. **Evolu is 8.23.2** (done 2026-10-18; the relay's `@evolu/nodejs` 4.3.4, better-sqlite3 13 prebuilt): restage and reinstall the relay on the VPS (`infra/relay/README.md`). Next unit: the app's transports carry no `?ownerId=`, so the relay would refuse them (`evoluTransports`; the test relay should refuse them too).
+0. **Done 2026-10-18:** Evolu 8.23.2 in the app and the relay (`@evolu/nodejs` 4.3.4, better-sqlite3 13 prebuilt), installed on the VPS; the app's transports name the owner (`?ownerId=`), and the test relay refuses a connection that doesn't.
 1. **The data guards** (`docs/backlog.md`, before the first synced write): B-01 distinct property-id and key types; B-02 a `Changed<T>` patch type; B-03 the whole-value JSON column allowlist; B-04 tolerant readers per stored value; B-11 two-replica tests for the 14 uncovered operations.
 2. **The relay setting and starting** (ADR 137 decisions 2–3): the relay in `LocalState`; [SYNC-19] and [UI-23] rewritten first (spec before code); *Start using Cinnabar* / *I already use Cinnabar*; the CSP allows `wss:` to any host (decision 9).
 3. **Settings → Sync** (decisions 4–7): turning sync on (the allowlist path; the owner id shown), *Add a device* (the QR code), the status dot, pause and stop.

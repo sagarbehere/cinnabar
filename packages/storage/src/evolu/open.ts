@@ -37,7 +37,7 @@ export async function openEvolu(run: Evolu.DisposableRun<EvoluDeps>, o: OpenEvol
     createEvolu(EVOLU_SCHEMA, {
       appName: Evolu.AppName.orThrow(o.appName),
       appOwner,
-      transports: evoluTransports(o.relays),
+      transports: evoluTransports(o.relays, appOwner.id),
       ...(o.memoryOnly ? { memoryOnly: true } : {}),
     }),
   );

@@ -1,3 +1,4 @@
+import { createAppOwner, createOwnerSecret, createRandomBytes } from '@evolu/common';
 import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -43,11 +44,12 @@ beforeAll(async () => {
 afterAll(() => dispose()); // R-118
 
 describe('Evolu adapter', () => {
-  it('[SYNC-15] passes transports explicitly: [] when sync is off, never the default relay', () => {
-    expect(evoluTransports([])).toEqual([]);
-    expect(evoluTransports(['wss://sync.example.com'])).toEqual([{ type: 'WebSocket', url: 'wss://sync.example.com' }]);
+  it('[SYNC-15] passes transports explicitly, each naming the owner: [] when sync is off, never the default relay', () => {
+    const owner = createAppOwner(createOwnerSecret({ randomBytes: createRandomBytes() })).id;
+    expect(evoluTransports([], owner)).toEqual([]);
+    expect(evoluTransports(['wss://sync.example.com'], owner)).toEqual([{ type: 'WebSocket', url: `wss://sync.example.com?ownerId=${owner}` }]);
     // R-118: one opener sets them, and both platforms open through it.
-    expect(readFileSync('packages/storage/src/evolu/open.ts', 'utf8')).toMatch(/transports: evoluTransports\(o\.relays\)/);
+    expect(readFileSync('packages/storage/src/evolu/open.ts', 'utf8')).toMatch(/transports: evoluTransports\(o\.relays, appOwner\.id\)/);
     for (const platform of ['web', 'node']) expect(readFileSync(`packages/storage/src/evolu/${platform}.ts`, 'utf8')).toMatch(/return openEvolu\(|=>\s*openEvolu\(/);
   });
 
