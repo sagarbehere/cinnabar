@@ -27,5 +27,6 @@ Format: `- **B-nn** what — why it matters (source: finding or commit).`
 
 ## Carried notes
 
+- **B-15** Through the Cloudflare tunnel, most of the relay's refusals (401 for an owner not listed, 400 without an id) reach the client as 502 (2026-10-18: 28 of 41, also spaced 3 s apart; directly on the VPS always 401, and the tunnel logs nothing). Evolu's `respondAndDestroy` (`@evolu/nodejs` Relay.js, unchanged in 4.3.4) writes a bare status line and destroys the socket, with no `Content-Length` or `Connection: close`. Admitted owners upgrade normally and aren't affected, but ADR 137's status can't tell "refused" from "relay down" until fixed. Fix in our relay entry (answer refusals properly before Evolu's handler) and propose it to Evolu; a test through a real tunnel or `cloudflared` locally. Before Phase 4's status dot (ADR 137 decision 6).
 - **B-14** The agent's guard (`scripts/review/guard.mjs`) refuses any `git config core.hooksPath …`, also one that sets another repository's own hooks (the Mycelium vault's `_meta/hooks`, 2026-10-18): it should refuse only turning this repo's hooks off. Lesson 8; a test for both forms.
 - **B-10** `docs:check`'s path rule skips an ADR whose Status says "partly superseded by" (ADRs 019, 027) as well as fully superseded ones; decide whether that is meant and pin it with a test (review of `1c71cc1`).
