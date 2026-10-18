@@ -1,6 +1,6 @@
 # 137. Sync on a device: the account, the relay setting, adding a device, status, pausing and deleting
 
-- Status: **accepted (by owner, 2026-10-18, in conversation)**: the split, the flows and the three open points as proposed (A, B, C).
+- Status: **accepted (by owner, 2026-10-18, in conversation)**: the split, the flows and the three open points as proposed (A, B, C); then decision 10 with a hash of the write key and a 90-day limit.
 - Date: 2026-10-18
 - Supersedes: ADR 130 (the relay belonged to the build, and onboarding didn't ask for one)
 
@@ -27,10 +27,10 @@ What Evolu gives (`@evolu/common` 8.11):
 5. **Adding a device**, Settings → Sync → *Add a device*: a QR code holding the phrase and the relay, shown only after a warning that it is the key to all the data, and hidden again after a minute or on leaving the screen. Typing the 24 words stays possible.
 6. **The status dot** in the sidebar's footer: synced, syncing, offline or paused, or needs attention, each with words (on hover, on tap, and to a screen reader), never colour alone; the words name the cause ("The relay refused this account", "Over this account's storage", "Synced 2 min ago"). It reads Evolu's per-owner status.
 7. **Pausing and stopping, on one device:** *Pause sync* stops connecting until resumed, edits kept and sent later; *Stop syncing on this device* forgets the relay, the data stays.
-8. **Deleting the data from the relay**, Settings → Sync → *Delete my data from the relay and stop syncing*: the device proves it holds the write key, the relay deletes everything it keeps for the owner and then refuses that owner until sync is turned on again, so a device still connected doesn't upload it all again; such a device shows that sync was stopped elsewhere and keeps its data. The refusal keeps the owner's write key, so that turning sync on again (decision 10) can be checked against it. Our relay adds this request (`infra/relay`), and it is proposed to Evolu.
+8. **Deleting the data from the relay**, Settings → Sync → *Delete my data from the relay and stop syncing*: the device proves it holds the write key, the relay deletes everything it keeps for the owner and then refuses that owner until sync is turned on again, so a device still connected doesn't upload it all again; such a device shows that sync was stopped elsewhere and keeps its data. The refusal keeps a hash of the owner's write key, never the key, so that turning sync on again (decision 10) can be checked against it. Our relay adds this request (`infra/relay`), and it is proposed to Evolu.
 9. **The Content-Security-Policy** of the Mac app and the web build allows `wss:` to any host (it named the build's relay, [SYNC-19]): the person chooses the relay. Every other source stays as strict as now.
 
-10. **After a deletion, sync comes back** when it is turned on again from any device of the account: the device proves the write key the refusal kept, as the deletion did (open point A).
+10. **After a deletion, sync comes back** when it is turned on again from any device of the account: the device sends the write key, and the relay checks it against the hash the refusal kept (open point A). The refusal holds only the owner id, that hash and the date, and is removed after 90 days; after that, turning sync on starts as a new account on that relay. A leaked refusal can't be used: the relay asks for the key, not the hash. (Changed 2026-10-18 in conversation from keeping the key itself.)
 11. **The QR code carries the phrase** (decision 5), rather than pairing through the relay with a short code, which would need a pairing service (open point B).
 12. **The release build's default relay** is none until a hosted service exists, then `wss://sync.cinnabar.app`: a default that refuses everyone would only confuse (open point C).
 
