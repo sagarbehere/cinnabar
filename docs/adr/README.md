@@ -139,6 +139,7 @@
 | [135](135-the-relay-on-the-vps.md) | The relay on the VPS: its own user, a systemd service, a tunnel, and only our owner | accepted |
 | [136](136-phones-before-the-agent.md) | The phone before the agent; the web app on Cloudflare Pages | accepted |
 | [137](137-sync-on-a-device.md) | Sync on a device: the account, the relay setting, adding a device, status, pausing and deleting | accepted |
+| [138](138-typed-command-arguments-and-changed-patches.md) | Typed command arguments, then patches only a diff can make (`Changed<T>`) | accepted |
 
 ## Rules
 

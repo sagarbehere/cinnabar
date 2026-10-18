@@ -1,0 +1,42 @@
+# 138. Typed command arguments, then patches only a diff can make (`Changed<T>`)
+
+- Status: **accepted (by owner, 2026-10-18, in conversation)**: option A, typed command arguments first, then `Changed<T>`; then the three open points, each as recommended (decisions 4–6)
+- Date: 2026-10-18
+- Builds: B-02 (`docs/backlog.md`), ADR 134 decision 8's guard for lesson 4
+
+## Context
+
+Lesson 4: an editor saves what it opened with. R-110 found the view editor sending every column of its draft, so a rename made on another device while the editor was open was written back. ADR 126 fixed it by hand: the view editor sends `changedFields(opened, draft)` and the row editor `rowEditOf(…)`; `Tx` also writes only what differs from the stored row (ADR 084). B-02 asked for the guard: a `Changed<T>` patch type that only those two functions make, so an editor can't send its whole draft.
+
+Reading the code (2026-10-18) found why a type alone can't hold it. Commands receive their arguments untyped: `run(id: string, args?: unknown)` in the app's runner (`apps/app/src/runner.ts`, `apps/app/src/state/commands.ts`). A command declares its arguments with `add<A>({ … run: (ctx, args: A) })`, but no caller is checked against `A`. A `Changed<ViewPatch>` made by `changedFields` would lose its type at `run('view.save', …)`, and anything else could pass a whole draft. The same gap means `add<{ id: PropId }>` (B-01) isn't checked where it's called.
+
+Measured: 43 commands, 29 with declared arguments; 32 `run`/`runThen` calls with a literal id in product code and 333 in tests; 42 calls whose id is a variable (keys, menus, the palette, buttons by command id).
+
+The owner chose between: A, typed command arguments, then `Changed<T>`; B, `Changed<T>` only inside ui and the app (the `run` boundary stays open); C, no new type, a two-replica test per editor instead. The owner chose A (2026-10-18).
+
+## Decision
+
+1. **Typed command arguments.** One interface, `CommandArgs` in `packages/core/src/commands/`, maps each command id to its arguments (`undefined` for none). `add` takes the id as a key of it and its `run` gets that type; the app's `run`, `runThen` and `runNow`, and the test store's, take `<K extends keyof CommandArgs>(id: K, args: CommandArgs[K])`. A command id that isn't a key, or arguments of the wrong shape, don't compile.
+2. **`Changed<T>`.** A branded patch type in core. Core's operations that apply an editor's save take it: `updateView` (through `view.save` with an id) takes `Changed<ViewPatch>`, the row edit's save takes `Changed<RowEdit>`. Only `changedFields` (`packages/ui/src/logic/view-editor.ts`) and `rowEditOf` (`packages/ui/src/logic/quick-entry.ts`) make one, through one function core exports, and an ownership signature limits that function to those files (and tests).
+3. **Two units,** in this order, each reviewed: decision 1 (it changes every command and caller and nothing else), then decision 2.
+
+4. **Calls by a variable id** (keys, menus, the palette, `CommandButton`) are typed too: the id is a `keyof CommandArgs`, and such a call compiles only for a command whose arguments may be `undefined`. Every path is checked (the owner, 2026-10-18).
+5. **The view save's repair patch** (`viewRepairPatch`, ADR 124) goes in `changedFields`: it takes the stored view as well and lays what saving repairs under the person's changes, so one function still makes a view's `Changed` patch (the owner, 2026-10-18).
+6. **Only the two editors** that hold a draft of several fields take `Changed<T>`: the view editor and the row editor. A save of one field (a view's pin, a property's name in its panel, a field of the detail pane) sends that field by construction, and `Tx` writes only what differs (the owner, 2026-10-18).
+
+## What makes each rule true
+
+- Decision 1: the type checker, on every call in product code and tests; a test with `@ts-expect-error` for an unknown id and for wrong arguments.
+- Decision 2: the type checker; the signature (tested for what it catches and lets through); a `@ts-expect-error` test that a draft passed as a patch doesn't compile. `tests/sync/edits.test.ts` keeps its two-replica tests of the real flow (open, edit elsewhere, save).
+
+## Sync impact
+
+None directly: no stored data changes. It keeps saves from writing back what another device changed (§4 rule 1).
+
+## Consequences
+
+Every command and every call of one changes once; tests that call commands with wrong or missing arguments stop compiling and are fixed. A new command declares its arguments in one place.
+
+## Revisit if
+
+A command needs arguments whose type depends on more than its id.
