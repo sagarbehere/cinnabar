@@ -2,36 +2,35 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". Rewrite it at the end of a session that changed the state; keep it under its budget (6 KB, `docs:check`). History is in `git log` and `docs/archive/progress-2026-10.md`.
 
-_Last updated: 2026-10-18, end of the thirty-seventh session._
+_Last updated: 2026-10-18, end of the thirty-eighth session._
 
 ## Where we are
 
 | Phase (ADR 136) | State |
 |---|---|
 | 0–3 | Done. Phase 3 in the owner's daily use; `docs/status.json` = `{"phase": 3}`. |
-| **4 — sync on: the Mac app and the browser** | **In progress:** data guards first. Designed (ADR 137); the relay is live. |
+| **4 — sync on: the Mac app and the browser** | **In progress:** the data guards are done; the relay is a setting. Designed (ADR 137); the relay is live. |
 | 5 — the iPhone · 6 — the Hermes agent · 7 — recurrence and notifications | Not started. |
 
-**Done in the thirty-seventh session** (all pushed; details in `git log`):
-- **Evolu 8.23.2** in the app and the relay (`@evolu/nodejs` 4.3.4, better-sqlite3 13 prebuilt, no compiler on the server), installed on the VPS; `/health` answers. #734 fixed upstream (ADR 096, 094 revisited). A change over 640,000 bytes is refused whole ([SYNC-02]). The app's transports name the owner (`?ownerId=`, [SYNC-15]); the test relay refuses one that doesn't.
-- **B-01:** `PropId`/`PropKey` distinct types (signature `prop-brand`).
-- **ADR 138 (accepted), unit 1:** every command call is typed by `CommandArgs` (`packages/core/src/commands/args.ts`); `BareCommandId`, `ArgsOf`/`ArgsThen`/`ArgsFor` refuse a union of commands whose arguments differ. `P` only opens its property's values; the pick sets them with `task.setProperty`. ESLint `method-signature-style: property` (a method's parameters are checked both ways).
-- **Process (the owner's yes):** a review also covers later commits that change no product code (`review-fixed: <F-id>` for a docs fix); a follow-up pass reads only the previous findings and the new commits, on sonnet unless they have a `Sweep:` block.
+**Done in the thirty-eighth session** (all pushed; details in `git log`):
+- **ADR 138 unit 2 (B-02):** an editor's save takes only a `Changed<T>` (`packages/core/src/changed.ts`), made only by `changedFields` (which lays the repair patch under the changes) and `rowEditOf`; read-only, and a spread drops it. Signature `changed-brand`. B-19: the two diffs stay in ui until a second client needs them.
+- **B-03:** every JSON column classified (`tests/integration/json-columns.test.ts`); a setting holds one scalar.
+- **B-04:** each setting's reader is its write check (`SETTINGS`, typed by `SettingKey`); `stored-readers.test.ts` holds every `…Problem` check to a reader property test. It found three readers that threw (a view's JSON of the wrong form, options that aren't a list, a property without a key), fixed with `readViewJson`, `isFilter`, `readOptions`, which the import asks too. **[DATA-43]** (OQ-25, the owner: (a)): a stored date or time that isn't one reads as not set. B-20: entries derived from `SCHEMA`.
+- **B-11:** the 14 operations without a two-replica test have one (`tests/sync/more-operations.test.ts`).
+- **ADR 139 (accepted):** sync is set up in a dialog, not a first-launch flow.
+- **The relay setting** (ADR 137 decisions 2, 9; B-18): `packages/core/src/relay.ts` in LocalState; Evolu opens local-only and `syncThrough(relay)` starts sync (the harness too); the CSP allows `wss:` anywhere, `ws:` on loopback. [SYNC-19], [SYNC-15], [SYNC-18], [UI-23] rewritten.
 
 ## Next: Phase 4, in this order
 
-1. **The data guards** (before the first synced write):
-   - **ADR 138 unit 2, `Changed<T>` (B-02)** — designed, not started: a new core module `changed.ts` (`Changed<T>`, `asChanged`; signature `changed-brand` allows it only in `changedFields` and `rowEditOf`). `changedFields(opened, draft, stored)` lays `viewRepairPatch(stored)` under the changes (decision 5, moved from `apps/app/src/state/editor.ts`) and returns `Changed<ViewPatch>`; `rowEditOf` returns `Changed<RowEdit>`. `CommandArgs['view.save']` with an id takes `Changed<ViewPatch>`; `'task.rename'` takes `Changed<RowEdit> | { title: string }` (the detail pane's title alone, decision 6); `updateView`, `saveRowEdit` and `editTaskInRow` take the same. Write the `@ts-expect-error` tests first (a plain `ViewPatch`, a hand-built `RowEdit`).
-   - **B-03** the whole-value JSON column allowlist (classify every `json` column of `SCHEMA`: one value per row, or ADR 084 decision 2's whole values; `task.recurrence` is unwritten until Phase 7); **B-04** tolerant readers per stored value (`readSetting<T>` casts today); **B-11** two-replica tests for the 14 uncovered operations.
-2. **The relay setting and starting** (ADR 137 decisions 2–3): the relay in `LocalState`; [SYNC-19] and [UI-23] rewritten first; *Start using Cinnabar* / *I already use Cinnabar*; the CSP allows `wss:` to any host (decision 9). The setting's reader refuses a URL with a query (B-18).
-3. **Settings → Sync** (decisions 4–7), reading Evolu's sync state (sync errors are no longer storage faults); B-15 before the status dot.
-4. **The web app on Cloudflare Pages** at `app.cinnabar.app` ([SYNC-14]) with the PWA basics ([UI-39], [UI-40]); B-16 (Firefox's storage prompt) first.
-5. **Turn sync on for the owner:** export a backup first; the Mac's owner id into `CINNABAR_RELAY_OWNERS` (`docs/process.md`).
-6. **Deleting from the relay** (decisions 8, 10). 7. **Phase 4's exit:** conflict, reparent-race and chaos tests, 10+ minutes idle ([SYNC-12]); CI back on.
+1. **The sync dialog** (ADR 139, accepted; it replaces ADR 137 decision 3's first-launch flow): no first-launch flow; Settings → Sync and ⌘K *Set up sync…* open one dialog, *Sync this account* (the relay, then the phrase and its warning) or *Join an account I use on another device* (the phrase and the relay; a device holding tasks offers *Export first*, then replaces its account); a one-line hint on an empty first list. [UI-23] rewritten in the commit that builds it. **First render two or three layouts and open them for the owner** (memory: show visuals). `setRelay`/`relayProblem` get exported then; the phrase leaves `localStorage` (`apps/app/src/storage.ts`).
+2. **Settings → Sync** (ADR 137 decisions 4–7), reading Evolu's sync state (sync errors are no longer storage faults); B-15 before the status dot.
+3. **The web app on Cloudflare Pages** at `app.cinnabar.app` ([SYNC-14]) with the PWA basics ([UI-39], [UI-40]); B-16 (Firefox's storage prompt) first.
+4. **Turn sync on for the owner:** export a backup first; the Mac's owner id into `CINNABAR_RELAY_OWNERS` (`docs/process.md`).
+5. **Deleting from the relay** (decisions 8, 10). 6. **Phase 4's exit:** conflict, reparent-race and chaos tests, 10+ minutes idle ([SYNC-12]); CI back on.
 
 ## Waiting on the owner
 
-- D10–D12 in `docs/reviews/2026-10-17-delegated-decisions.md`, to read.
+- Nothing (D10–D12 read and fine, 2026-10-18).
 
 ## Also due
 

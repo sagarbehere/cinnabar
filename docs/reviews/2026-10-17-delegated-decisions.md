@@ -4,6 +4,8 @@ On 2026-10-17 the owner asked me to finish the 2026-10-16 review's findings on m
 
 Each entry below is a question I would have asked. An ADR written for one says "accepted (by owner's delegation, 2026-10-17)" and points here. The owner reviews them later; any of them can be reopened.
 
+Read by the owner: D10–D12 on 2026-10-18 ("D10–D12 are fine").
+
 ---
 
 ## D1. R-60: where plain character order lives

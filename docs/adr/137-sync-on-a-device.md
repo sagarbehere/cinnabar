@@ -1,6 +1,6 @@
 # 137. Sync on a device: the account, the relay setting, adding a device, status, pausing and deleting
 
-- Status: **accepted (by owner, 2026-10-18, in conversation)**: the split, the flows and the three open points as proposed (A, B, C); then decision 10 with a hash of the write key and a 90-day limit; then decisions 1 and 4: subscribing hands the owner id to the checkout, and a sync code is optional.
+- Status: **accepted (by owner, 2026-10-18, in conversation)**: the split, the flows and the three open points as proposed (A, B, C); then decision 10 with a hash of the write key and a 90-day limit; then decisions 1 and 4: subscribing hands the owner id to the checkout, and a sync code is optional. Decision 3 amended by ADR 139 (a dialog in Settings → Sync instead of a first-launch flow).
 - Date: 2026-10-18
 - Supersedes: ADR 130 (the relay belonged to the build, and onboarding didn't ask for one)
 
@@ -41,7 +41,7 @@ What Evolu gives (`@evolu/common` 8.11):
 - The CSP: `scripts/lib/tauri-config.ts` and the web build's headers.
 - Spec: [SYNC-19] rewritten (the relay is the person's setting), [UI-23] rewritten (starting and joining); new IDs for adding a device, the status, pausing, stopping and deleting, written with their code.
 
-- Built, decisions 2 and 9 (2026-10-18): `packages/core/src/relay.ts` (`relayProblem`, `readRelay`, `setRelay`, in LocalState; it refuses an address with a query, a fragment or a user, B-18); Evolu opens local-only (`transports: []`) and `syncThrough(relay)` (`packages/storage/src/evolu/open.ts`, `useOwner`) starts syncing once the device's relay is read (`apps/app/src/storage.ts`); the sync tests' replicas start the same way (`tests/sync/harness.ts`). The Mac app's CSP `connect-src` has `wss:` and `ws:` to `localhost` and `127.0.0.1` (`scripts/lib/tauri-config.ts`); the web build's half of decision 9 comes with its headers ([SYNC-14]). Decision 3's screens come next: the relay lives in the account's own LocalState (Evolu's database is per owner), so joining an account sets the relay in the joined account once it is open.
+- Built, decisions 2 and 9 (2026-10-18): `packages/core/src/relay.ts` (`relayProblem`, `readRelay`, `setRelay`, in LocalState; it refuses an address with a query, a fragment, an `=` or a user, B-18); Evolu opens local-only (`transports: []`) and `syncThrough(relay)` (`packages/storage/src/evolu/open.ts`, `useOwner`) starts syncing once the device's relay is read (`apps/app/src/storage.ts`); the sync tests' replicas start the same way (`tests/sync/harness.ts`). The Mac app's CSP `connect-src` has `wss:` and `ws:` to `localhost` and `127.0.0.1` (`scripts/lib/tauri-config.ts`); the web build's half of decision 9 comes with its headers ([SYNC-14]). Decision 3's screens come next: the relay lives in the account's own LocalState (Evolu's database is per owner), so joining an account sets the relay in the joined account once it is open.
 
 ## Sync impact
 
