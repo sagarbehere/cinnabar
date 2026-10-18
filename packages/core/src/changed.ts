@@ -4,15 +4,19 @@
 
 /**
  * The brand. A private name makes it nominal (a plain object never has it), and a spread drops it, so a
- * changed patch with more fields laid over or under it is a plain patch again.
+ * changed patch with more fields spread over or under it is a plain patch again.
  */
 declare class ChangedBrand {
   // eslint-disable-next-line no-unused-private-class-members -- a brand only types read, never code
   #changed: true;
 }
 
-/** A patch a diff made: what an editor's draft changed since it opened, and nothing else. */
-export type Changed<T> = T & ChangedBrand;
+/**
+ * A patch a diff made: what an editor's draft changed since it opened, and nothing else. Read-only, so a field
+ * can't be set on it afterwards. Blind spot: `Object.assign(patch, draft)`, which TypeScript lets write a
+ * read-only object.
+ */
+export type Changed<T> = Readonly<T> & ChangedBrand;
 
 /** Marks a diff's result as one. Only the diffs call it (`changed-brand`); tests may, to build a save's input. */
 export const asChanged = <T>(patch: T): Changed<T> => patch as Changed<T>;

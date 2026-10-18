@@ -461,9 +461,10 @@ export const SIGNATURES: Signature[] = [
   },
   {
     // ADR 138 decision 2 (lesson 4): an editor's save takes a `Changed` patch, which only the two diffs make. Every form
-    // that makes one: a call (`asChanged(x)`, `.map(asChanged)`), a cast (`as Changed<…>`), a call's type argument
-    // (`read<Changed<…>>(`). Blind spot: a cast through `never` or `any`, which no brand survives.
-    id: 'changed-brand', pattern: /\basChanged\s*[()<]|\bas\s+Changed\b|<\s*Changed\b[^>]*>+\s*\(/, scope: PRODUCT,
+    // that makes one: `asChanged` named at all (a call, `.map(asChanged)`, an import, an alias, a reference), a cast
+    // (`as Changed<…>`, `<Changed<…>>x`), a call's type argument (`read<Changed<…>>(`). Blind spot: a cast through
+    // `never` or `any`, which no brand survives.
+    id: 'changed-brand', pattern: /\basChanged\b|\bas\s+Changed\b|(?<![\w$])<\s*Changed\b|<\s*Changed\b[^>]*>+\s*\(/, scope: PRODUCT,
     allowed: ['packages/core/src/changed.ts', 'packages/ui/src/logic/view-editor.ts', 'packages/ui/src/logic/quick-entry.ts'],
     owner: 'changedFields in packages/ui/src/logic/view-editor.ts (a view\'s save), rowEditOf in packages/ui/src/logic/quick-entry.ts (a row edit\'s save)',
   },

@@ -200,14 +200,19 @@ describe('ownership signatures (ADR 046)', () => {
       'const view = draft as Changed<ViewPatch>;',
       'const edit = read<Changed<RowEdit>>(text);',
       "return asChanged<RowEdit>({ title });",
-      "import { asChanged, type Changed } from '@cinnabar/core';",
+      "import { asChanged as mark, type Changed } from '@cinnabar/core';",
+      'const make = asChanged;',
+      'const view = <Changed<ViewPatch>>draft;',
       'const saveRowEdit = (id: string, edit: Changed<RowEdit>): Promise<void> => run(id, edit);',
       'const edit = (): Changed<RowEdit> | null => field.value?.rowEdit ?? null;',
+      'async function f(): Promise<Changed<RowEdit>> { return e; } const r = ref<Changed<RowEdit> | null>(null);',
+      "import { type Changed } from '@cinnabar/core'; type S = [edit: Changed<RowEdit>];",
       'export const hasChanged = 1; const x = wasChanged(y);',
     ].join('\n');
-    expect(scanFile('apps/app/src/state/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5]);
-    expect(scanFile('packages/ui/src/components/X.vue', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5]);
-    expect(scanFile('packages/core/src/commands/defaults.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5]);
+    const caught = [1, 2, 3, 4, 5, 6, 7, 8];
+    expect(scanFile('apps/app/src/state/x.ts', text, sig).hits.map((h) => h.line)).toEqual(caught);
+    expect(scanFile('packages/ui/src/components/X.vue', text, sig).hits.map((h) => h.line)).toEqual(caught);
+    expect(scanFile('packages/core/src/commands/defaults.ts', text, sig).hits.map((h) => h.line)).toEqual(caught);
     expect(scanFile('packages/ui/src/logic/view-editor.ts', text, sig).hits).toEqual([]);
     expect(scanFile('packages/core/src/x.test.ts', text, sig).hits).toEqual([]);
   });

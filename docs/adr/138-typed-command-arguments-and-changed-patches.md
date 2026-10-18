@@ -35,10 +35,10 @@ The owner chose between: A, typed command arguments, then `Changed<T>`; B, `Chan
 
 ## Where this lives (decision 2 built, 2026-10-18)
 
-- `packages/core/src/changed.ts`: `Changed<T>` (`T` and a brand with a private name: a plain object never has it, and a spread drops it, so a changed patch with more fields laid over or under it is a plain patch again) and `asChanged`. Signature `changed-brand` (calls, casts, type arguments) allows `asChanged` only in `changed.ts`, `packages/ui/src/logic/view-editor.ts` (`changedFields`) and `packages/ui/src/logic/quick-entry.ts` (`rowEditOf`); tests may call it to build a save's input.
+- `packages/core/src/changed.ts`: `Changed<T>` (`Readonly<T>` and a brand with a private name: a plain object never has it, a spread drops it, so a changed patch with more fields spread over or under it is a plain patch again, and a field can't be set on it afterwards; the one gap is `Object.assign`, which TypeScript lets write a read-only object) and `asChanged`. Signature `changed-brand` (`asChanged` named at all, casts of both forms, type arguments) allows `asChanged` only in `changed.ts`, `packages/ui/src/logic/view-editor.ts` (`changedFields`) and `packages/ui/src/logic/quick-entry.ts` (`rowEditOf`); tests may call it to build a save's input.
 - `changedFields(opened, draft, stored)` lays `viewRepairPatch(stored)` under the changes (decision 5; it was in the app's `saveView`).
 - `CommandArgs['view.save']` with an id takes `Changed<ViewPatch>`, as `updateView` does. `CommandArgs['task.rename']` takes `RowSave`: `Changed<RowEdit>`, or `{ title }` that can carry nothing else (the detail pane's, decision 6). `editTaskInRow` takes `{ id, edit: Changed<RowEdit> }` (the edit no longer spread with the id, which would drop the brand). The row editor's emits and the store's `saveRowEdit` carry `Changed<RowEdit>`.
-- `packages/core/src/changed.test.ts` names each form that must not compile: a literal or a variable patch, a whole view with an id, an id that may be missing, a spread over or under a changed patch, a `Partial` of one, a union with a plain member, a type parameter bounded by the plain type.
+- `packages/core/src/changed.test.ts` names each form that must not compile: a literal or a variable patch, a whole view with an id, an id that may be missing, a spread over or under a changed patch, a field set on one, a `Partial` of one, a union with a plain member, a type parameter bounded by the plain type.
 
 ## What makes each rule true
 

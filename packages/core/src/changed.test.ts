@@ -27,6 +27,8 @@ describe('Changed<T>: patches only a diff makes', () => {
     // @ts-expect-error the operation, called directly
     const direct: ViewSave = { id: 'v', view: patch };
     const changed = asChanged(patch);
+    // @ts-expect-error a field set on a changed patch afterwards (review F2)
+    changed.filter = { all: [] };
     // @ts-expect-error a changed patch spread with more fields is a plain patch again
     call('view.save', { id: 'v', view: { ...changed, filter: { all: [] } } });
     // @ts-expect-error and a draft spread over it

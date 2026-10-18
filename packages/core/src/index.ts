@@ -3,7 +3,7 @@
 // Named, not `export *`: only what other workspaces import (ADR 117); knip counts an export nothing uses.
 export { APP_DISPLAY_NAME } from './app-info';
 export type { ArgsFor, ArgsOf, ArgsThen, BareCommandId, CommandArgs, CommandId, CompleteAgain } from './commands/args';
-export { asChanged, type Changed } from './changed';
+export { asChanged, type Changed } from './changed'; // arch-exception(changed-brand): the package's export, which makes none
 export { createDefaultRegistry, DATE_FIELD_COMMANDS, JUMP_NUMBERS, moveToTargets } from './commands/defaults';
 export {
   type AnswerLetter,
