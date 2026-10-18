@@ -44,7 +44,7 @@ test.describe('the sync status', () => {
 
     const ownerId = settings(page).getByText(/^[\w-]{22}$/);
     await expect(ownerId).toBeVisible();
-    await palette(page, 'Copy owner id');
+    await page.keyboard.press(`${mod}+c`); // on Settings → Sync, with nothing selected
     await expect(toast(page)).toHaveText(/Owner id copied\./);
     if (browserName === 'chromium') expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await ownerId.textContent());
   });

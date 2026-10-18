@@ -30,20 +30,24 @@ describe('what the sync status says (ADR 143)', () => {
     expect(syncTitle(shown(lost, { now: NOW + 60_001 }))).toBe('Can’t reach the relay, or it refused this account. Last synced 120m ago.');
   });
 
-  it('[UI-76] a problem is named, in short beside the dot and in full; any other names its type', () => {
+  it('[UI-76] a problem is named, in short beside the dot and in full; any other names its type; a skipped change says the rest syncs', () => {
     const failed = (problem: Extract<SyncStatus, { state: 'failed' }>['problem'], detail = 'X') => shown({ state: 'failed', problem, detail, syncedAt: null });
     expect(failed('quota')).toMatchObject({ tone: 'attention', short: 'Relay full', words: 'The relay holds as much as it allows for this account.' });
     expect(failed('version').short).toBe('Update needed');
     expect(failed('write-key').short).toBe('Changes refused');
-    expect(failed('device-storage').short).toBe('Disk full');
+    expect(failed('device-storage').short).toBe('Can’t store data');
     expect(failed('other', 'SyncFailed')).toMatchObject({ short: 'Sync problem', words: 'Sync stopped with an error: SyncFailed.' });
     expect(syncTitle(failed('quota'))).toBe('The relay holds as much as it allows for this account.');
+    expect(shown({ state: 'skipped', detail: 'ProtocolChangeTooLargeError', syncedAt: NOW - 60_000 })).toMatchObject({
+      tone: 'attention', short: 'Change skipped', words: 'One change couldn’t sync (ProtocolChangeTooLargeError); everything else does.', lastSynced: 'Last synced 1m ago.',
+    });
   });
 
   it('[UI-76] every short form fits beside the footer\u2019s icons: 17 characters, about 91 of the 95 pixels there (ADR 143)', () => {
     const statuses: SyncStatus[] = [
       { state: 'lost', since: 0, syncedAt: null },
       ...(['quota', 'version', 'write-key', 'device-storage', 'other'] as const).map((problem): SyncStatus => ({ state: 'failed', problem, detail: 'SomeLongErrorTypeName', syncedAt: null })),
+      { state: 'skipped', detail: 'SomeLongErrorTypeName', syncedAt: null },
     ];
     for (const status of statuses) expect(shown(status, { now: NOW + LOST_GRACE_MS }).short?.length).toBeLessThanOrEqual(17);
   });

@@ -1,12 +1,12 @@
 <script setup lang="ts">
 // Settings: General ([UI-22]), Views ([UI-58]), Properties ([PROP-03], [PROP-04]), Tags ([UI-65]), Data (export/import) and Sync ([UI-23], [UI-77]). Only
 // preferences: Help and the Trash have their own screens (ADR 033).
-import { DEVICE_NAME_KEYS, OWNER_ID_NOTE, type SyncShown } from '@cinnabar/core';
+import { DEVICE_NAME_KEYS, OWNER_ID_NOTE, SYNC_SETTINGS_KEYS, type SyncShown } from '@cinnabar/core';
 import { WEEKDAY_NAMES } from '@cinnabar/filter';
 import { nextTick, ref, watch } from 'vue';
 import { useDraft } from '../logic/draft';
-import { useKeyHint } from '../logic/key-hints';
-import { bindKeys, useFieldKeys } from '../logic/keymap';
+import { useKeyHint, useKeyText, withKey } from '../logic/key-hints';
+import { bindKeys, useFieldKeys, useKeymap } from '../logic/keymap';
 import { THEME_CHOICES, type ThemePreference } from '../logic/theme';
 import CommandButton from './CommandButton.vue';
 import Icon from './Icon.vue';
@@ -64,6 +64,8 @@ const emit = defineEmits<{
   'tag-select': [tag: string];
   'tag-rename': [from: string, to: string, merge: boolean];
   'tag-show': [tag: string];
+  /** [UI-77] *Copy* beside the owner id, or its key (`SYNC_SETTINGS_KEYS`). */
+  'copy-owner-id': [];
 }>();
 
 function onImport(e: Event, mode: 'merge' | 'empty') {
@@ -73,6 +75,16 @@ function onImport(e: Event, mode: 'merge' | 'empty') {
   input.value = '';
 }
 const hint = useKeyHint(); // [UI-61]
+const keyText = useKeyText();
+/** [UI-61] [UI-77] *Copy*'s tooltip, with its key. */
+const copyTitle = withKey('Copy owner id', keyText(SYNC_SETTINGS_KEYS.copyOwnerId.keys[0]));
+
+// [UI-77] Its key (Mod+C) copies the owner id on Settings → Sync, while no text is selected (then it copies that, as anywhere).
+// The copy starts in the key's own handler: a browser allows it only while the key or click is being handled.
+useKeymap(
+  { layer: 'screen', run: bindKeys(SYNC_SETTINGS_KEYS, { copyOwnerId: () => (document.getSelection()?.isCollapsed === false ? undefined : () => emit('copy-owner-id')) }) },
+  () => props.section === 'sync' && Boolean(props.relay),
+);
 
 // [UI-22] [UI-53] The name's draft follows the saved name, except while it is being typed, when a saved name
 // that says the same (the typed one, trimmed) still replaces it (`useDraft`, R-79).
@@ -204,7 +216,7 @@ function onTheme(e: Event) {
           <p class="note">This device syncs through it. Each device keeps its own relay.</p>
           <div class="row">
             <span>Owner id</span>
-            <span class="value"><code class="relay">{{ accountId }}</code><CommandButton command="sync.copyOwnerId" label="Copy owner id" class="button">Copy</CommandButton></span>
+            <span class="value"><code class="relay">{{ accountId }}</code><button type="button" class="button" :title="copyTitle" @click="emit('copy-owner-id')">Copy</button></span>
           </div>
           <p class="note">{{ OWNER_ID_NOTE }}</p>
         </template>

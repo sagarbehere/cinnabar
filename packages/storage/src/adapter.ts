@@ -44,14 +44,15 @@ export interface StorageFault {
 
 /**
  * [UI-76] This account's sync, as storage reads it from the sync engine (ADR 143), so the app never reads Evolu's
- * own types: nothing syncs it (`none`), `syncing`, `synced`, every connection `lost` (since `since`, ms), or
- * `failed` with its cause. `syncedAt` is when it last finished syncing (ms), or null when it hasn't this launch.
+ * own types: nothing syncs it (`none`), `syncing`, `synced`, every connection `lost` (since `since`, ms), `failed`
+ * with its cause, or one change `skipped` (it couldn't be read or sent; everything else syncs; `detail` its type). `syncedAt` is when it last finished syncing (ms), or null when it hasn't this launch.
  */
 export type SyncStatus =
   | { state: 'none' }
   | { state: 'syncing' | 'synced'; syncedAt: number | null }
   | { state: 'lost'; since: number; syncedAt: number | null }
-  | { state: 'failed'; problem: SyncProblem; detail: string; syncedAt: number | null };
+  | { state: 'failed'; problem: SyncProblem; detail: string; syncedAt: number | null }
+  | { state: 'skipped'; detail: string; syncedAt: number | null };
 
 /**
  * [UI-76] What stopped syncing: the relay holds all it allows (`quota`), the two sides speak different versions,

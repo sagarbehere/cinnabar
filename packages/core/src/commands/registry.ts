@@ -65,8 +65,6 @@ export interface UiActions {
   openSyncSetup: () => void | Promise<void>;
   /** [UI-23] [SYNC-19] Keep this relay on this device and sync through it. */
   startSync: (relay: string) => void | Promise<void>;
-  /** [UI-77] Put this account's owner id on the clipboard, and say so. */
-  copyOwnerId: () => void | Promise<void>;
   /** [UI-23] ADR 140: join the account this phrase opens, through this relay, replacing this device's. */
   joinAccount: (phrase: string, relay: string) => void | Promise<void>;
   /** [CMD-49] Set this device's theme. */

@@ -101,13 +101,15 @@ describe('the sync status (ADR 143)', () => {
 
   it('[UI-76] local only while this device has no relay, whatever storage says', async () => {
     const { store, account } = await dialogStore();
-    account.report({ state: 'none' });
-    expect(store.sync.shown.value).toMatchObject({ tone: 'off', short: null });
+    for (const status of [{ state: 'none' }, { state: 'synced', syncedAt: 0 }, { state: 'lost', since: 0, syncedAt: null }] as const) {
+      account.report(status);
+      expect(store.sync.shown.value).toMatchObject({ tone: 'off', short: null });
+    }
   });
 
-  it('[UI-77] Copy owner id puts the id on the clipboard and says so', async () => {
+  it('[UI-77] Copy puts the owner id on the clipboard and says so', async () => {
     const { store, account } = await dialogStore({ relay: 'wss://sync.example.com' });
-    await store.run('sync.copyOwnerId');
+    store.sync.actions.copyOwnerId(); // the button's click, or ⌘C: the copy starts in that handler
     await store.idle();
     expect([account.calls, store.state.toast?.message]).toEqual([['copy test-owner-id'], 'Owner id copied.']);
   });

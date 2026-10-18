@@ -26,10 +26,12 @@ test.describe('layout', () => {
   test('[UI-03] [UI-62] the sidebar is 248px: quick find, built-in views, groups, then new view, sync status and the Help, Trash and Settings icons', async ({ app: page }) => {
     const views = sidebar(page);
     expect((await box(views)).width).toBe(248);
-    const labels = await views.locator('button:not(.footer-icon), .sync').allInnerTexts();
+    const labels = await views.locator('button:not(.footer-icon)').allInnerTexts(); // the sync status's dot has no text while local only
     expect(labels.map((l) => l.replace(/\s+\d+$/, '').trim()).filter(Boolean)).toEqual([
-      expect.stringContaining('Quick find'), 'Inbox', 'Today', 'Upcoming', 'Anytime', 'Someday', 'Logbook', 'All tasks', 'New view', 'Local only',
+      expect.stringContaining('Quick find'), 'Inbox', 'Today', 'Upcoming', 'Anytime', 'Someday', 'Logbook', 'All tasks', 'New view',
     ]);
+    // [UI-76] Then the sync status: a dot, quiet while local only, its words its name.
+    await expect(views.getByRole('button', { name: 'Sync is off: this device keeps its data to itself.' })).toBeVisible();
     // [UI-62] After the sync status: Help, Trash and Settings (not in the mock).
     expect(await views.locator('.sync .footer-icon').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))).toEqual(['Help', 'Trash, 1 item', 'Settings']);
   });

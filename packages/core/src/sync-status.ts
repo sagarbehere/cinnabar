@@ -29,7 +29,7 @@ const PROBLEMS: Record<Exclude<SyncProblem, 'other'>, { short: string; words: st
   quota: { short: 'Relay full', words: 'The relay holds as much as it allows for this account.' },
   version: { short: 'Update needed', words: 'This app and the relay sync differently: update whichever is older.' },
   'write-key': { short: 'Changes refused', words: 'The relay refused this device’s changes: it holds another key for this account.' },
-  'device-storage': { short: 'Disk full', words: 'Couldn’t store the changes from the relay: this device may be out of space.' },
+  'device-storage': { short: 'Can’t store data', words: 'Couldn’t store the changes from the relay: this device may be out of space.' },
 };
 const problemWords = (problem: SyncProblem, detail: string) =>
   problem === 'other' ? { short: 'Sync problem', words: `Sync stopped with an error: ${detail}.` } : PROBLEMS[problem];
@@ -37,7 +37,7 @@ const problemWords = (problem: SyncProblem, detail: string) =>
 /**
  * [UI-76] What the status shows: local only with no relay; syncing while it connects or before Evolu reports it
  * (`none` with a relay), and while a lost connection is younger than `LOST_GRACE_MS`; synced; can't reach the relay
- * (lost, refused or offline alike, ADR 142, ADR 143); or the problem that stopped it.
+ * (lost, refused or offline alike, ADR 142, ADR 143); the problem that stopped it; or a change skipped.
  */
 export function syncShown(o: { relay: string | null; status: SyncStatus; now: number; ago: (at: number) => string }): SyncShown {
   const shown = (tone: SyncTone, words: string, more: Partial<SyncShown> = {}): SyncShown =>
@@ -56,6 +56,8 @@ export function syncShown(o: { relay: string | null; status: SyncStatus; now: nu
       if (o.now < showsAt) return shown('syncing', 'Syncing…', { lastSynced, changesAt: showsAt });
       return shown('attention', LOST.words, { short: LOST.short, lastSynced, hint: LOST_HINT });
     }
+    case 'skipped':
+      return shown('attention', `One change couldn’t sync (${status.detail}); everything else does.`, { short: 'Change skipped', lastSynced });
     case 'failed': {
       const { short, words } = problemWords(status.problem, status.detail);
       return shown('attention', words, { short, lastSynced });

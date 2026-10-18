@@ -265,6 +265,7 @@ async function rename(id: string, edit: Changed<RowEdit>) {
       :relay="store.state.sync.relay"
       :sync="store.sync.shown.value"
       :account-id="store.sync.accountId"
+      @copy-owner-id="store.sync.actions.copyOwnerId()"
       @tag-select="(t) => store!.settings.tagActions.select(t)"
       @tag-rename="(f, t, m) => store!.settings.tagActions.rename(f, t, m)"
       @tag-show="(t) => store!.settings.tagActions.show(t)"

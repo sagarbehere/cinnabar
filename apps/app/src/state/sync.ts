@@ -62,6 +62,8 @@ export function createSync(d: SyncDeps) {
     join: (phrase: string, relay: string) => d.runThen('sync.join', { phrase, relay }, { field: setError }),
     exportFirst: () => d.run('data.export'), // [EXP-01]
     copyPhrase: () => copyNow(d.account.phrase, PHRASE_COPIED, 'Copy the recovery phrase'),
+    /** [UI-77] Settings → Sync's *Copy* and its ⌘C. */
+    copyOwnerId: () => copyNow(d.account.accountId, OWNER_ID_COPIED, 'Copy the owner id'),
   };
 
   /** Starts the copy while the key or click is being handled (a browser allows it only then), then says so in turn. */
@@ -87,8 +89,6 @@ export function createSync(d: SyncDeps) {
       state.sync.dialog = null;
     },
     joinAccount: (phrase: string, relay: string) => d.account.join(phrase, relay),
-    /** [UI-77] Inside its command's job, so the copy starts there; the toast follows in turn. */
-    copyOwnerId: () => copyNow(d.account.accountId, OWNER_ID_COPIED, 'Copy the owner id'),
   };
 
   /** ADR 057: a step of the one refresh: whether the account holds a task, for the empty list's hint (none while it syncs). */

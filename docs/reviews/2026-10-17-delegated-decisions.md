@@ -80,3 +80,15 @@ Read by the owner: D10–D12 on 2026-10-18 ("D10–D12 are fine").
 - **Options:** (a) a back-link is the amending ADR's number anywhere in the Status line and the index row's Status column; paths are backticked repo paths in §1 and in the "Where this lives" of accepted, not superseded ADRs; globs and placeholders skipped; (b) a back-link only in the exact form "amended by ADR NNN"; (c) every path in every ADR.
 - **Picked (a):** it holds the README's rule as people write it (several forms are in use, "amended by 087, 090, 126" in the index), without rewording a hundred lines; (b) would fail on wording, not on a missing link. A superseded or proposed ADR's paths are its history; checking them, (c), would make the guard rewrite history.
 
+
+## D13. Review F2 of e9582b0: copying the owner id from a command
+
+- **Question:** *Copy owner id* was a palette command; a command runs as a queued job, after the key or click that asked for it, and WebKit (Safari, the Mac app's webview) refuses a clipboard write outside that handler.
+- **Options:** (a) no palette command: *Copy* and a declared key on Settings → Sync (`SYNC_SETTINGS_KEYS`, Mod+C while no text is selected) start the copy in their own handler, as the sync dialog's Copy does; (b) keep the command and special-case it in the runner; (c) keep it and accept that it may fail in WebKit.
+- **Picked (a):** the one way that works everywhere, already used for the recovery phrase; the keyboard path is the declared key, listed in Help.
+
+## D14. Review F3 of e9582b0: a skipped change isn't sync stopping
+
+- **Question:** Evolu reports a change it skipped (one not made with this account's key, or too large to send) with the same `Error` status as a failure, though everything else keeps syncing.
+- **Options:** (a) its own status, "Change skipped" ("One change couldn’t sync (<type>); everything else does."), amber, shown only while nothing has failed; (b) show nothing for it; (c) read it as a failure, as before.
+- **Picked (a):** it is true and it recurs (the relay offers it every round), so the person should be able to see it; it must not claim that sync stopped.

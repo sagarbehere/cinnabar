@@ -16,8 +16,8 @@ const latest = (times: readonly (number | null)[]): number | null =>
 
 /**
  * [UI-76] This owner's status in the database `name`, from a snapshot of Evolu's sync state (null before the first):
- * Evolu's own reading (`syncStateToOwnerSyncStatus`), with when a relay last finished syncing it, and, when every
- * connection is lost, since when (the last to go).
+ * Evolu's own reading (`syncStateToOwnerSyncStatus`), with when a relay last finished syncing it, when every
+ * connection is lost, since when (the last to go), and whether its error stopped syncing or only skipped a change.
  */
 export function readSyncStatus(...[state, name, ownerId]: Parameters<typeof syncStateToOwnerSyncStatus>): SyncStatus {
   const status = syncStateToOwnerSyncStatus(state, name, ownerId);
@@ -36,6 +36,8 @@ export function readSyncStatus(...[state, name, ownerId]: Parameters<typeof sync
       return { state: 'lost', since: Math.max(...lost), syncedAt };
     }
     case 'Error':
+      // Evolu's error is the newest failure, or with none, the newest change skipped while the rest syncs.
+      if (!relays.some(({ route }) => route.type === 'Pending' && route.failure !== null)) return { state: 'skipped', detail: status.error.type, syncedAt };
       return { state: 'failed', problem: PROBLEMS[status.error.type] ?? 'other', detail: status.error.type, syncedAt };
   }
 }
