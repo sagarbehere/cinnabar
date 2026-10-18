@@ -23,7 +23,7 @@ Format: `- **B-nn** what — why it matters (source: finding or commit).`
 ## For the open-source release
 
 - **B-12** A container image for the relay beside the systemd service: the same `relay.ts`, `settings.ts` and lockfile; a pinned `node:24` base, `better-sqlite3` compiled from source, a non-root user, a data volume, the settings as environment, the port published on `127.0.0.1` only or kept on the proxy's network (an amendment to ADR 135; the owner, 2026-10-17).
-- **B-13** A paid hosted relay, if the owner wants one: `relayGate`'s `isOwnerAllowed` (async) and `isOwnerWithinQuota` ask a subscription service instead of the settings file; owners are pseudonymous ids, data stays end-to-end encrypted (raised by the owner, 2026-10-17; nothing to build yet).
+- **B-13** A paid hosted relay, if the owner wants one: `relayGate`'s `isOwnerAllowed` (async) and `isOwnerWithinQuota` ask a subscription service (owner id → subscription → paid until) instead of the settings file; subscribing from the app hands it the owner id, sync codes optional (ADR 137 decisions 1, 4); it closes an owner's open connections when the subscription ends; owners are pseudonymous ids, data stays end-to-end encrypted (raised by the owner, 2026-10-17; nothing to build yet).
 
 ## Carried notes
 
