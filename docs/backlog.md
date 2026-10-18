@@ -22,6 +22,7 @@ Format: `- **B-nn** what — why it matters (source: finding or commit).`
 
 ## Carried notes
 
+- **B-21** Joining another account ([UI-23], ADR 140 decision 3) leaves the replaced account's database on disk, unreachable, since Evolu's `deleteDatabase` is a stub (8.23). Once Evolu implements it, the join deletes the replaced database after the joined account's phrase is kept.
 - **B-20** `stored-readers.test.ts` holds the values a named `…Problem` check guards; values checked only by a type (a view's `chips`, `hierarchy_mode`, `icon`, `color`; a property's `show_as_chip`, `inherited`) have no entry, though their readers are tolerant today. Derive the entries from `SCHEMA`'s columns, so every stored value has one (review F8 of 1da3e94).
 - **B-19** `changedFields` and `rowEditOf` decide what a save writes but live in `packages/ui/src/logic` (ADR 138 decisions 2 and 5 put them there, beside their editors), against §2's rule that a decision on a stored value is core's. Move them to core when a second client (the phone's own editor, the agent) needs them, and `changed-brand`'s allowed files with them (review F3 of d9aa0e5).
 - **B-17** A change too big to sync ([SYNC-02], over 640,000 bytes) is refused with a plain `Error`, so a pasted note that large shows only "Couldn’t finish “…”" and an import holding one is refused without naming the task. Give it its own error class beside `UnknownColumnError` (`packages/storage/src/adapter.ts`), and words in the spec for the note field and the import, when it first matters (review F2 of b9d7e14).

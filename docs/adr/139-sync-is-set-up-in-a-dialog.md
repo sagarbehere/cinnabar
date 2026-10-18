@@ -1,6 +1,6 @@
 # 139. Sync is set up in a dialog, not a first-launch flow
 
-- Status: **accepted (by owner, 2026-10-18, in conversation)**: decisions 1–5 as written
+- Status: **accepted (by owner, 2026-10-18, in conversation)**: decisions 1–5 as written; decision 3 amended by ADR 140 (the replaced account's database stays on disk)
 - Date: 2026-10-18
 - Amends: ADR 137 decision 3 (starting); [UI-23]
 

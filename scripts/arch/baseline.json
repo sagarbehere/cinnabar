@@ -68,14 +68,10 @@
     "docs/spec/properties.md": 1,
     "docs/spec/ui.md": 10
   },
-  "unused/dependencies": {
-    "apps/app/package.json": 1
-  },
   "unused/devDependencies": {
     "package.json": 1
   },
   "unused/exports": {
-    "apps/app/src/platform.ts": 1,
     "scripts/test-impact/gather.ts": 1
   },
   "unused/unlisted": {

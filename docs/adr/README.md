@@ -140,7 +140,8 @@
 | [136](136-phones-before-the-agent.md) | The phone before the agent; the web app on Cloudflare Pages | accepted |
 | [137](137-sync-on-a-device.md) | Sync on a device: the account, the relay setting, adding a device, status, pausing and deleting | accepted; decision 3 amended by 139 |
 | [138](138-typed-command-arguments-and-changed-patches.md) | Typed command arguments, then patches only a diff can make (`Changed<T>`) | accepted |
-| [139](139-sync-is-set-up-in-a-dialog.md) | Sync is set up in a dialog, not a first-launch flow | accepted |
+| [139](139-sync-is-set-up-in-a-dialog.md) | Sync is set up in a dialog, not a first-launch flow | accepted; decision 3 amended by 140 |
+| [140](140-where-the-recovery-phrase-is-kept.md) | Where the recovery phrase is kept, and what joining leaves behind | accepted |
 
 ## Rules
 

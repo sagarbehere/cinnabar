@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { browserPhrases } from './account-key';
 
 // [VIEW-02] ADR 083: a new account's recovery phrase is kept only once the account is set up.
 
@@ -11,25 +12,24 @@ vi.mock('@cinnabar/storage/evolu/web', () => ({
 }));
 
 const stored = new Map<string, string>();
+const phrases = browserPhrases({ getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => void stored.set(k, v) });
 beforeEach(() => {
   stored.clear();
   synced.length = 0;
   relay = undefined;
-  vi.stubGlobal('localStorage', { getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => void stored.set(k, v) });
 });
-afterEach(() => vi.unstubAllGlobals());
 
 describe('opening the account (ADR 083)', () => {
   it('[VIEW-02] a new account is created, but its phrase is kept only by keep(): a first launch that stops before then starts again as new', async () => {
     const { openStorage } = await import('./storage');
-    const first = await openStorage(() => {});
+    const first = await openStorage(() => {}, phrases);
     expect(first.created).toBe(true);
     expect(stored.size).toBe(0); // interrupted here: nothing kept
-    expect((await openStorage(() => {})).created).toBe(true);
-    first.keep();
-    const again = await openStorage(() => {});
+    expect((await openStorage(() => {}, phrases)).created).toBe(true);
+    await first.keep();
+    const again = await openStorage(() => {}, phrases);
     expect([again.created, again.mnemonic]).toEqual([false, 'new phrase']);
-    again.keep(); // keeping an account that was opened changes nothing
+    await again.keep(); // keeping an account that was opened changes nothing
     expect([...stored.values()]).toEqual(['new phrase']);
   });
 });
@@ -37,12 +37,12 @@ describe('opening the account (ADR 083)', () => {
 describe('syncing (ADR 137 decision 2)', () => {
   it('[SYNC-15] [SYNC-19] [SYNC-04] the account syncs through this device’s relay; with none set, or one that isn’t a relay, it stays local-only', async () => {
     const { openStorage } = await import('./storage');
-    await openStorage(() => {});
+    await openStorage(() => {}, phrases);
     relay = 'ws://sync.example.com'; // stored by another version: not one
-    await openStorage(() => {});
+    await openStorage(() => {}, phrases);
     expect(synced).toEqual([]);
     relay = 'wss://sync.example.com';
-    await openStorage(() => {});
+    await openStorage(() => {}, phrases);
     expect(synced).toEqual(['wss://sync.example.com']);
   });
 });

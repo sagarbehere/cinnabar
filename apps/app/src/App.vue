@@ -9,6 +9,8 @@ import type { StorageFault } from '@cinnabar/storage/adapter';
 import { nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue';
 import { devClock, devSeed, devTimings, exposeFaultHook, exposeQueueHold, exposeStore, exposeTestReads } from './dev';
 import { afterFault, logRaw, NO_PROBLEMS, type Problems } from './errors';
+import { devicePhrases } from './account-key';
+import { isTauri } from './platform';
 import { openStorage } from './storage';
 import { createAppStore, type AppStore } from './store';
 import { watchToday } from './today';
@@ -72,7 +74,7 @@ function onKey(e: KeyboardEvent) {
 onMounted(async () => {
   try {
     exposeFaultHook(onFault);
-    const opened = await openStorage(onFault);
+    const opened = await openStorage(onFault, devicePhrases({ tauri: isTauri, mac: platform === 'mac' })); // [SYNC-21]
     volatile.value = !opened.lastingStorage;
     await devSeed(opened.adapter);
     const theme = await startTheme(browserThemeHost(document, window), opened.localState);
@@ -82,7 +84,7 @@ onMounted(async () => {
       storage: opened.adapter, localState: opened.localState, newAccount: opened.created, clock, device, platform, theme, download, onFault,
       textFocused: () => isTextField(document.activeElement), timings: devTimings(), watchDay: (newDay) => watchToday(clock, newDay), exposeQueue: exposeQueueHold,
     });
-    opened.keep(); // ADR 083: the account is set up (seeded if new), so this device keeps it
+    await opened.keep(); // ADR 083: the account is set up (seeded if new), so this device keeps it
     exposeStore(store.value);
     exposeTestReads(store.value.core);
     window.addEventListener('keydown', onKey);

@@ -1,7 +1,34 @@
-// The desktop shell: one window hosting the web UI. All app logic lives in the TypeScript packages.
+// The desktop shell: one window hosting the web UI. All app logic lives in the TypeScript packages; the shell
+// adds only what a webview can't do: on macOS, keeping the account's recovery phrase in the Keychain ([SYNC-21], ADR 140).
+#[cfg(target_os = "macos")]
+mod phrase {
+  /// The Keychain item: the app's bundle identifier as its service, and this name.
+  const ITEM: &str = "recovery-phrase";
+
+  fn entry(app: &tauri::AppHandle) -> Result<keyring::Entry, String> {
+    keyring::Entry::new(&app.config().identifier, ITEM).map_err(|e| e.to_string())
+  }
+
+  /// The kept phrase, or none when the Keychain holds none; any other failure (access denied) is an error, never none.
+  #[tauri::command]
+  pub fn read_phrase(app: tauri::AppHandle) -> Result<Option<String>, String> {
+    match entry(&app)?.get_password() {
+      Ok(phrase) => Ok(Some(phrase)),
+      Err(keyring::Error::NoEntry) => Ok(None),
+      Err(e) => Err(e.to_string()),
+    }
+  }
+
+  #[tauri::command]
+  pub fn keep_phrase(app: tauri::AppHandle, phrase: String) -> Result<(), String> {
+    entry(&app)?.set_password(&phrase).map_err(|e| e.to_string())
+  }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-  tauri::Builder::default()
-    .run(tauri::generate_context!())
-    .expect("error while running the app");
+  let builder = tauri::Builder::default();
+  #[cfg(target_os = "macos")]
+  let builder = builder.invoke_handler(tauri::generate_handler![phrase::read_phrase, phrase::keep_phrase]);
+  builder.run(tauri::generate_context!()).expect("error while running the app");
 }
