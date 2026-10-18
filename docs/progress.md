@@ -15,13 +15,14 @@ _Last updated: 2026-10-18, end of the thirty-sixth session._
 | 7 — recurrence and notifications | Not started. |
 
 **Done in the thirty-sixth session:**
-- **The steering rebuilt (ADR 134):** a small reading set held to size budgets; `docs/lessons.md`; `docs/process.md` (replaces 25 process ADRs); `docs/backlog.md`, the one place for deferred work; the `Sweep:` block; new checks.
+- **The steering rebuilt (ADR 134):** `docs/lessons.md`, `docs/process.md`, `docs/backlog.md`, size budgets, the `Sweep:` block.
 - **The relay is live at `wss://sync.cinnabar.app`** (ADR 135, `infra/relay/`): `cinnabar-relay.service` behind the locally managed Cloudflare tunnel `cinnabar`, admitting **no owner yet** (an unlisted owner gets 401). Runbook: `docs/process.md`, "The relay on the VPS".
 - **Sync on a device designed (ADR 137, accepted):** the recovery phrase is the account and links devices (a QR code to add one); the owner id names it to a relay; the write key lets a device write; a subscription to the hosted relay attaches to the owner id (subscribing from the app; a sync code only for gifts, prepaid or moving). The relay is a setting on each device, with a status dot, pause, stop, and "delete my data from the relay" (the refusal after it keeps a hash of the write key, for 90 days).
 - **Hostnames:** `cinnabar.app` the website; `app.cinnabar.app` the web app and PWA on Cloudflare Pages (its origin must never change); `sync.cinnabar.app` the relay. Cinnabar will be open source; paid hosted sync is possible later (B-13).
 
 ## Next: Phase 4, in this order
 
+0. **Upgrade Evolu** (8.11 → the latest 8.x) in one unit: the app's `@evolu/common` and `@evolu/web`, the relay's `@evolu/nodejs` (`infra/relay/README.md`), and evoluhq/evolu#734's case, fixed upstream on 2026-10-12, which ADR 096's contract test then turns into the ordinary case; then restage and reinstall the relay. Cheapest before real data syncs.
 1. **The data guards** (`docs/backlog.md`, before the first synced write): B-01 distinct property-id and key types; B-02 a `Changed<T>` patch type; B-03 the whole-value JSON column allowlist; B-04 tolerant readers per stored value; B-11 two-replica tests for the 14 uncovered operations.
 2. **The relay setting and starting** (ADR 137 decisions 2–3): the relay in `LocalState`; [SYNC-19] and [UI-23] rewritten first (spec before code); *Start using Cinnabar* / *I already use Cinnabar*; the CSP allows `wss:` to any host (decision 9).
 3. **Settings → Sync** (decisions 4–7): turning sync on (the allowlist path; the owner id shown), *Add a device* (the QR code), the status dot, pause and stop.
@@ -35,12 +36,12 @@ The owner's extended testing runs alongside: the Mac app against the browser onc
 ## Waiting on the owner
 
 - A WAF rate-limit rule for `sync.cinnabar.app` (Cloudflare → `cinnabar.app` → Security → WAF), if not added yet.
-- D10–D12 in `docs/reviews/2026-10-17-delegated-decisions.md`, to read when convenient.
+- D10–D12 in `docs/reviews/2026-10-17-delegated-decisions.md`, to read.
 
 ## Also due
 
 - **The periodic architecture review:** 7 days of active work after 2026-10-16, or Phase 4's exit, whichever is first (`docs/reviews/prompt.md`; it reads `docs/backlog.md` first).
-- **Backlog items to fold in when their code is touched:** B-10 (docs:check and "partly superseded"), B-14 (the agent guard's false positive on another repo's `core.hooksPath`).
+- **Small backlog items** (B-10, B-14) when their code is touched.
 
 ## Resuming on a machine
 
@@ -48,13 +49,13 @@ The owner's extended testing runs alongside: the Mac app against the browser onc
 - **The Mac** (`~/experiments/cinnabar`): builds the app (`cd apps/app && PATH="$HOME/.cargo/bin:$PATH" npx tauri build --debug --bundles app`) and runs the visual snapshots.
 - **The VPS** (`~/cinnabar`, user `dev`; admin as `sagar` over the tailnet, `ssh sagar@100.80.38.113`, whose `sudo` needs the owner's password): Node from nvm; `E2E_WORKERS=2`, `E2E_SLOW_MACHINE=1`. Its coverage map is its own; layout changes get their snapshot check on the Mac. Setup records in the owner's Mycelium wiki (`vps-development-environment`, `cinnabar-sync-relay`).
 - **Remote:** `origin` = `git@github.com:sagarbehere/cinnabar.git`, both machines on `main`.
-- **Standing decisions:** npm, TypeScript 7; no Xcode or Docker Desktop; the iPhone as a PWA; AGPL for the app, MIT for `packages/filter`; leave `~/experiments/finzytrack` alone; user-changeable defaults over locked behaviour; say task / subtask / parent / branch, never "project".
+- **Others on the owner's relay** (family, friends): each their own account; add their owner ids to `CINNABAR_RELAY_OWNERS`.
+- **Standing decisions:** npm, TypeScript 7; no Xcode or Docker Desktop; the iPhone as a PWA; AGPL for the app, MIT for `packages/filter`; leave `~/experiments/finzytrack` alone; say task / subtask / parent / branch, never "project".
 - **Upgrading Evolu:** read evoluhq/evolu#734 first (ADR 096); the relay's `@evolu/nodejs` moves with the app's `@evolu/common` (`infra/relay/README.md`).
 
 ## Things to watch in daily use
 
-- An edit that takes a task out of the view keeps it in place for 5 seconds ([UI-46]); completing is instant, with Undo in the toast (ADR 036).
-- Subtasks inherit a parent's due date and deadline, so on the parent's due day the open branch shows in Today.
-- Removing a task's only date or tag sends it back to the Inbox if it was never marked processed; dropping a tagged or dated task on the Inbox clears them.
-- A click inside a multi-selection waits 0.3 s for a double-click ([UI-55]); a second click at the same spot within 0.5 s of a row leaving is ignored ([CMD-33]).
-- Deleting a built-in view deletes no tasks; "Restore built-in views" brings it back (ADR 032).
+- An edit that takes a task out of the view keeps it there for 5 s ([UI-46]); completing is instant, Undo in the toast (ADR 036).
+- Subtasks inherit a parent's due date and deadline, so on that day the open branch shows in Today.
+- Removing a task's only date or tag sends it back to the Inbox if never processed; a drop on the Inbox clears them.
+- A click in a multi-selection waits 0.3 s for a double-click ([UI-55]); a second click at a row that just left is ignored for 0.5 s ([CMD-33]).
