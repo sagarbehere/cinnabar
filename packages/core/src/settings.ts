@@ -9,13 +9,45 @@ import type { Tx } from './tx';
 
 /** [DATA-27] The week start's setting key. */
 export const WEEK_START_SETTING = 'week_start';
+/** [PROP-23] The synced setting naming the property `P` sets (ADR 108); its value is a property id, or `UNBOUND`. */
+export const P_PROPERTY_SETTING = 'p_property';
+
+/**
+ * A synced setting's reader (B-04, lesson 6): its value as this version can use it, else undefined, and what
+ * a value it refuses needs. The write check (`settingProblem`) is the same function, so the two can't differ.
+ * A setting holds one value, never a list or a map, which two devices would read, change and write back (§4 rule 2).
+ */
+interface SettingCodec<T extends string | number | boolean> {
+  read: (stored: unknown) => T | undefined;
+  needs: string;
+}
+const isDay = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 7;
+const yesNo = (needs: string): SettingCodec<boolean> => ({ read: (v) => (typeof v === 'boolean' ? v : undefined), needs });
+/** The settings with a key of their own; each built-in field's inherited row is `inheritedKey(field)`. */
+const SETTINGS = {
+  [WEEK_START_SETTING]: { read: (v) => (isDay(v) ? v : undefined), needs: 'Week start is a day from 1 (Monday) to 7 (Sunday).' } satisfies SettingCodec<number>,
+  // One naming no property this account has is no problem: `P` is then unbound, as after a deletion.
+  [P_PROPERTY_SETTING]: { read: (v) => (typeof v === 'string' ? v : undefined), needs: 'The property set with P is named by its id.' } satisfies SettingCodec<string>,
+};
+type OwnKey = keyof typeof SETTINGS;
+/** A synced setting's key: one of `SETTINGS`, or a built-in field's inherited row. */
+export type SettingKey = OwnKey | ReturnType<typeof inheritedKey>;
+/** What a setting holds. */
+export type SettingValueOf<K extends SettingKey> = K extends OwnKey ? NonNullable<ReturnType<(typeof SETTINGS)[K]['read']>> : boolean;
+
+/** The reader of a stored setting `key`; none for a key this version doesn't know (no reader reads it). */
+function codecOf(key: string): SettingCodec<string | number | boolean> | undefined {
+  if (Object.hasOwn(SETTINGS, key)) return SETTINGS[key as OwnKey];
+  const field = Object.keys(DEFAULT_INHERITED).find((f) => inheritedKey(f) === key);
+  return field ? yesNo(`Whether ${field} is inherited is yes or no.`) : undefined;
+}
 
 /**
  * [ADR 124, Q42] A stored setting's value as this version can use it, else undefined: one that doesn't
- * parse, or that `settingProblem` refuses (left by sync, an import or a newer version), reads as never
+ * parse, or that its reader refuses (left by sync, an import or a newer version), reads as never
  * set, so the reader's default applies; the row is left as it is, and a warning names it.
  */
-function usable(ctx: CoreContext, key: string, stored: string | null | undefined): unknown {
+function usable(ctx: CoreContext, key: string, stored: string | null | undefined): string | number | boolean | undefined {
   if (stored == null) return undefined;
   let value: unknown;
   try {
@@ -24,41 +56,37 @@ function usable(ctx: CoreContext, key: string, stored: string | null | undefined
     ctx.logger.warn(`setting ${key}: the stored value isn't readable; the default is used (ADR 124)`);
     return undefined;
   }
-  const problem = settingProblem(key, value);
-  if (problem) ctx.logger.warn(`setting ${key}: ${problem} The stored value is left, and the default is used (ADR 124).`);
-  return problem ? undefined : value;
+  const codec = codecOf(key);
+  const read = codec?.read(value);
+  if (codec && read === undefined) ctx.logger.warn(`setting ${key}: ${codec.needs} The stored value is left, and the default is used (ADR 124).`);
+  return read;
 }
 
 /** A synced setting as this version can use it, or undefined when never set or not usable (ADR 124). */
-export async function readSetting<T>(ctx: CoreContext, key: string): Promise<T | undefined> {
+export async function readSetting<K extends SettingKey>(ctx: CoreContext, key: K): Promise<SettingValueOf<K> | undefined> {
   const [row] = await ctx.storage.query<{ value: string | null }>({
     sql: `SELECT value FROM setting WHERE id = ? AND ${notDeleted()}`,
     params: [settingId(ctx, key)],
   });
-  return usable(ctx, key, row?.value) as T | undefined;
+  return usable(ctx, key, row?.value) as SettingValueOf<K> | undefined; // the key's own reader read it
 }
 
-/** A setting holds one value, never a list or a map, which two devices would read, change and write back (§4 rule 2). */
-type SettingValue = string | number | boolean;
-
-export async function setSettingTx(tx: Tx, ctx: CoreContext, key: string, value: SettingValue): Promise<void> {
+export async function setSettingTx<K extends SettingKey>(tx: Tx, ctx: CoreContext, key: K, value: SettingValueOf<K>): Promise<void> {
   await tx.upsert('setting', settingId(ctx, key), { key, value: JSON.stringify(value), ...revived('setting') });
 }
 
 /** [DATA-27] 1 = Monday … 7 = Sunday; the synced value, else `DEFAULT_WEEK_START` (Monday). */
 export async function weekStart(ctx: CoreContext): Promise<number> {
-  return (await readSetting<number>(ctx, WEEK_START_SETTING)) ?? DEFAULT_WEEK_START;
+  return (await readSetting(ctx, WEEK_START_SETTING)) ?? DEFAULT_WEEK_START;
 }
 
-/** [PROP-23] The synced setting naming the property `P` sets (ADR 108); its value is a property id, or `UNBOUND`. */
-export const P_PROPERTY_SETTING = 'p_property';
 /** [PROP-23] Stored when `P` is switched off: an explicit "no property", unlike never set. */
 export const UNBOUND = '' as const;
 /** What it holds: a property id, `UNBOUND`, or `undefined` when never set (then `propertyForP` works out the default). */
 export type PBinding = PropId | typeof UNBOUND | undefined;
 /** [PROP-23] The binding as stored. */
 export async function readPBinding(ctx: CoreContext): Promise<PBinding> {
-  const stored = await readSetting<string>(ctx, P_PROPERTY_SETTING);
+  const stored = await readSetting(ctx, P_PROPERTY_SETTING);
   return stored === undefined || stored === UNBOUND ? stored : asPropId(stored); // a stored property's id
 }
 
@@ -68,7 +96,7 @@ export const DEFAULT_INHERITED: Readonly<Record<string, boolean>> = Object.fromE
 );
 
 /** [DATA-31] A built-in field's own setting row: one per field, so two devices switching different fields both keep theirs (ADR 084, Q27). */
-export const inheritedKey = (field: string) => `inherited:${field}`;
+export const inheritedKey = (field: string) => `inherited:${field}` as const;
 /** [DATA-31] The built-in fields inherited down a branch: each field's row, else its default. */
 export async function inheritedFields(ctx: CoreContext): Promise<string[]> {
   const fields = Object.keys(DEFAULT_INHERITED);
@@ -77,20 +105,18 @@ export async function inheritedFields(ctx: CoreContext): Promise<string[]> {
     sql: `SELECT key, value FROM setting WHERE id IN (${keys.map(() => '?').join(', ')}) AND ${notDeleted()}`,
     params: keys.map((k) => settingId(ctx, k)),
   });
-  const stored = new Map(rows.map((r) => [r.key, usable(ctx, r.key, r.value) as boolean | undefined]));
+  const stored = new Map(rows.map((r) => [r.key, usable(ctx, r.key, r.value)]));
   return fields.filter((f) => stored.get(inheritedKey(f)) ?? DEFAULT_INHERITED[f]);
 }
 
 /**
- * What a synced setting's value needs, or null ([DATA-27], [DATA-31], [PROP-23]): the week start a day
- * 1–7, an inherited field's row a yes/no, `P`'s property an id or the empty text (one naming no property
- * this account has is no problem: `P` is then unbound, as after a deletion). Every write asks it, an
- * import of every setting in the file ([EXP-09], ADR 088), and every reader (`readSetting`, ADR 124). A key no reader knows is no problem: no reader reads it (a field a later version
- * lets inherit, in a file from that version, is one; `setInherited` refuses such a field itself).
+ * What a synced setting's value needs, or null ([DATA-27], [DATA-31], [PROP-23]): what its reader refuses
+ * (`SETTINGS`; the week start a day 1–7, an inherited field's row a yes/no, `P`'s property an id or the empty
+ * text). Every write asks it, and an import of every setting in the file ([EXP-09], ADR 088). A key no reader
+ * knows is no problem: no reader reads it (a field a later version lets inherit, in a file from that version,
+ * is one; `setInherited` refuses such a field itself).
  */
 export function settingProblem(key: string, value: unknown): string | null {
-  if (key === P_PROPERTY_SETTING) return typeof value === 'string' ? null : 'The property set with P is named by its id.';
-  if (key === WEEK_START_SETTING) return Number.isInteger(value) && (value as number) >= 1 && (value as number) <= 7 ? null : 'Week start is a day from 1 (Monday) to 7 (Sunday).';
-  const field = Object.keys(DEFAULT_INHERITED).find((f) => inheritedKey(f) === key);
-  return field && typeof value !== 'boolean' ? `Whether ${field} is inherited is yes or no.` : null;
+  const codec = codecOf(key);
+  return codec && codec.read(value) === undefined ? codec.needs : null;
 }

@@ -70,7 +70,7 @@ Build `apps/agent` with its MCP tools, audit log and systemd unit, running as a 
 
 ## Phase 7 — Recurrence and notifications
 
-Recurrence ([spec/data-model.md](spec/data-model.md)) and local notifications ([spec/ui.md](spec/ui.md)).
+Recurrence ([spec/data-model.md](spec/data-model.md)) and local notifications ([spec/ui.md](spec/ui.md)). The first operation that writes `task.recurrence` classifies the column again in `tests/integration/json-columns.test.ts` (§4 rule 2, review F2 of 8e46d91).
 
 ## Quality gates
 

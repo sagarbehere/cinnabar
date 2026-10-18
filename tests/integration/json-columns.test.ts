@@ -4,7 +4,8 @@ import { SCHEMA } from '../../packages/storage/src/schema';
 // docs/architecture.md §4 rule 2 (R-50, B-03): a value two devices can edit independently is never read, changed and
 // written back whole, since Evolu keeps the later write of a column. So every JSON column of the synced schema is
 // either one value per row (a later write replaces one value, nothing else), or a whole value the owner approved
-// (ADR 084 decision 2: one editor edits it as one thing, the later edit winning), or edited by nothing yet. A new
+// (ADR 084 decision 2: one editor edits it as one thing, the later edit winning; a property's rename also rewrites a
+// view's filter, sort, grouping, chips and drop rules whole, ADR 069), or edited by nothing yet. A new
 // JSON column fails here until it is classified; the unit that first edits an unwritten one classifies it again.
 const JSON_COLUMNS = {
   'task.recurrence': { kind: 'unwritten', why: 'recurrence is Phase 7: a task is created with none, and nothing writes it' },
@@ -12,7 +13,7 @@ const JSON_COLUMNS = {
   'task_prop.orphaned': { kind: 'one value per row', why: '[PROP-10] the one value a type change set aside, on its task and property’s row' },
   'property_def.options': { kind: 'whole value', why: 'ADR 084 decision 2: a property’s options, edited in its panel' },
   'property_def.default_value': { kind: 'unwritten', why: 'nothing reads or edits it yet: a property is created with none (ADR 124 decision 7)' },
-  'view.filter': { kind: 'whole value', why: 'ADR 084 decision 2: a view’s filter, edited in the view editor' },
+  'view.filter': { kind: 'whole value', why: 'ADR 084 decision 2: a view’s filter, edited in the view editor; a property’s rename rewrites it too (ADR 069)' },
   'view.layout_opts': { kind: 'whole value', why: 'ADR 084 decision 2: a view’s settings (only the list layout exists, so none edits it yet)' },
   'view.sort': { kind: 'whole value', why: 'ADR 084 decision 2: a view’s settings' },
   'view.group_by': { kind: 'whole value', why: 'ADR 084 decision 2: a view’s settings' },

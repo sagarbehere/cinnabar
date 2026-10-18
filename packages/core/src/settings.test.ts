@@ -1,8 +1,9 @@
 import { asPropId } from '@cinnabar/filter';
 import { INHERITABLE_FIELDS, parseFilter } from '@cinnabar/filter';
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { loadSchema, queryTasks } from './query';
-import { DEFAULT_INHERITED, inheritedFields, inheritedKey, P_PROPERTY_SETTING, readSetting, settingProblem, UNBOUND, weekStart, WEEK_START_SETTING } from './settings';
+import { DEFAULT_INHERITED, inheritedFields, inheritedKey, P_PROPERTY_SETTING, readSetting, setSettingTx, settingProblem, UNBOUND, weekStart, WEEK_START_SETTING, type SettingKey } from './settings';
 import { setInherited, setPProperty, setWeekStart } from './operations/settings';
 import { renamePropertyKey, deleteProperty } from './operations/properties';
 import { propertyForP } from './property-for-p';
@@ -146,5 +147,32 @@ describe('a synced setting this version can’t use (ADR 124, Q42, R-111)', () =
     const t = createTestCore();
     await stored(t, P_PROPERTY_SETTING, '3');
     expect(await readSetting(t.ctx, P_PROPERTY_SETTING)).toBeUndefined();
+  });
+
+  it('[DATA-27] [DATA-31] [PROP-23] whatever a setting row holds, its reader never throws, and reads only what the write check lets through (B-04)', async () => {
+    const keys: SettingKey[] = [WEEK_START_SETTING, P_PROPERTY_SETTING, ...Object.keys(DEFAULT_INHERITED).map(inheritedKey)];
+    const text = fc.oneof(fc.string(), fc.jsonValue().map((v) => JSON.stringify(v)), fc.constantFrom('1', '7', 'true', '"p1"', '""'));
+    await fc.assert(fc.asyncProperty(fc.constantFrom(...keys), text, async (key, value) => {
+      const t = createTestCore();
+      await stored(t, key, value);
+      const read = await readSetting(t.ctx, key);
+      if (read !== undefined) expect([read, settingProblem(key, read)]).toEqual([JSON.parse(value), null]);
+    }), { numRuns: 200 });
+  });
+
+  it('a setting is read and written as its own type: another doesn’t compile (B-04)', () => {
+    const write = (tx: Parameters<typeof setSettingTx>[0], t: TestCore) => [
+      // @ts-expect-error the week start is a day number
+      setSettingTx(tx, t.ctx, WEEK_START_SETTING, '1'),
+      // @ts-expect-error an inherited field's row is a yes/no
+      setSettingTx(tx, t.ctx, inheritedKey('inbox'), 'false'),
+      // @ts-expect-error no list: a setting holds one value (§4 rule 2)
+      setSettingTx(tx, t.ctx, P_PROPERTY_SETTING, ['p1']),
+      // @ts-expect-error a key no setting has
+      setSettingTx(tx, t.ctx, 'week_starts', 1),
+      setSettingTx(tx, t.ctx, WEEK_START_SETTING, 1),
+    ];
+    const read = async (t: TestCore): Promise<number | undefined> => readSetting(t.ctx, WEEK_START_SETTING); // a number, without a cast
+    expect([typeof write, typeof read]).toEqual(['function', 'function']);
   });
 });
