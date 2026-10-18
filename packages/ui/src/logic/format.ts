@@ -35,9 +35,11 @@ export function formatHeaderDate(today: string): string {
   return `${WEEKDAY_NAMES[d.weekday]}, ${d.day} ${MONTH_NAMES[d.m - 1]}`;
 }
 
-/** [UI-05] How long ago an instant was, from now: "just now", "5m ago", "2h ago", "3d ago". */
-export function formatAgo(instant: string, now: string): string {
-  const mins = Math.max(0, Math.round((Date.parse(now) - Date.parse(instant)) / 60000));
+const msOf = (t: string | number) => (typeof t === 'number' ? t : Date.parse(t));
+
+/** [UI-05] [UI-76] How long ago an instant was (ISO, or ms), from now: "just now", "5m ago", "2h ago", "3d ago". */
+export function formatAgo(instant: string | number, now: string | number): string {
+  const mins = Math.max(0, Math.round((msOf(now) - msOf(instant)) / 60000));
   if (mins < 1) return 'just now';
   if (mins < 60) return `${mins}m ago`;
   return mins < 1440 ? `${Math.round(mins / 60)}h ago` : `${Math.round(mins / 1440)}d ago`;

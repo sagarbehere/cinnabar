@@ -55,6 +55,7 @@ export { updatedByText } from './updated-by';
 export { DEVICE_STATE_KEYS, deviceLabel, platformName, type PlatformName, renameDevice } from './device';
 export { readRelay, relayProblem, setRelay } from './relay';
 export { heldTaskCount, joinPlan, joinReplacesText, JOIN_HINT, PHRASE_COPIED, PHRASE_WARNING } from './account';
+export { OWNER_ID_COPIED, OWNER_ID_NOTE, syncShown, syncTitle, type SyncShown, type SyncTone } from './sync-status';
 export { parseDateInput } from './dates';
 export { displayOutline, type Outline, type OutlineItem } from './display';
 export { FILTER_HELP, FILTER_HELP_NOTES, type HelpSection } from './filter-help';

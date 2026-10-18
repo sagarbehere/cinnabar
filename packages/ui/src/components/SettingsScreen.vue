@@ -1,7 +1,7 @@
 <script setup lang="ts">
-// Settings: General ([UI-22]), Views ([UI-58]), Properties ([PROP-03], [PROP-04]), Tags ([UI-65]), Data (export/import) and Sync ([UI-23]). Only
+// Settings: General ([UI-22]), Views ([UI-58]), Properties ([PROP-03], [PROP-04]), Tags ([UI-65]), Data (export/import) and Sync ([UI-23], [UI-77]). Only
 // preferences: Help and the Trash have their own screens (ADR 033).
-import { DEVICE_NAME_KEYS } from '@cinnabar/core';
+import { DEVICE_NAME_KEYS, OWNER_ID_NOTE, type SyncShown } from '@cinnabar/core';
 import { WEEKDAY_NAMES } from '@cinnabar/filter';
 import { nextTick, ref, watch } from 'vue';
 import { useDraft } from '../logic/draft';
@@ -10,6 +10,7 @@ import { bindKeys, useFieldKeys } from '../logic/keymap';
 import { THEME_CHOICES, type ThemePreference } from '../logic/theme';
 import CommandButton from './CommandButton.vue';
 import Icon from './Icon.vue';
+import SyncDot from './SyncDot.vue';
 import TagSettings, { type SettingsTag } from './TagSettings.vue';
 import ViewSettings from './ViewSettings.vue';
 import type { SettingsSection, SettingsViewGroup } from '../logic/screens';
@@ -41,6 +42,9 @@ const props = defineProps<{
   tagError?: string | null | undefined;
   /** [UI-23] [SYNC-19] Settings → Sync: this device's relay; null, local-only. */
   relay?: string | null | undefined;
+  /** [UI-77] While it syncs: its status, as core words it ([UI-76]), and this account's id, the relay's owner id. */
+  sync?: SyncShown | undefined;
+  accountId?: string | undefined;
 }>();
 const emit = defineEmits<{
   section: [section: SettingsSection];
@@ -191,8 +195,18 @@ function onTheme(e: Event) {
 
       <div v-else-if="section === 'sync'" class="panel">
         <template v-if="relay">
+          <div class="row">
+            <span>Status</span>
+            <span class="value"><SyncDot v-if="sync" :tone="sync.tone" />{{ sync?.words }}</span>
+          </div>
+          <p v-if="sync?.lastSynced || sync?.hint" class="note">{{ [sync.lastSynced, sync.hint].filter(Boolean).join(' ') }}</p>
           <div class="row"><span>Relay</span><code class="relay">{{ relay }}</code></div>
           <p class="note">This device syncs through it. Each device keeps its own relay.</p>
+          <div class="row">
+            <span>Owner id</span>
+            <span class="value"><code class="relay">{{ accountId }}</code><CommandButton command="sync.copyOwnerId" label="Copy owner id" class="button">Copy</CommandButton></span>
+          </div>
+          <p class="note">{{ OWNER_ID_NOTE }}</p>
         </template>
         <template v-else>
           <div class="row">
@@ -283,6 +297,12 @@ function onTheme(e: Event) {
 
 .file {
   display: none;
+}
+
+.value {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .relay {

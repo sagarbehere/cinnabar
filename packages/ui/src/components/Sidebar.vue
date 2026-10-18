@@ -1,14 +1,15 @@
 <script setup lang="ts">
-// [UI-03] 248px: Quick find, built-in views, user sidebar groups, then "New view", sync status and the
+// [UI-03] 248px: Quick find, built-in views, user sidebar groups, then "New view", sync status ([UI-76]) and the
 // Help, Trash and Settings icons ([UI-62]). Only the views scroll.
-import type { BareCommandId } from '@cinnabar/core';
-import { trashCountText } from '@cinnabar/core';
+import type { BareCommandId, SyncShown } from '@cinnabar/core';
+import { syncTitle, trashCountText } from '@cinnabar/core';
 import type { MenuItem } from '../logic/menu';
 import CommandButton from './CommandButton.vue';
 import ContextMenu from './ContextMenu.vue';
 import type { IconName, ViewTone } from '../logic/icons';
 import Icon from './Icon.vue';
 import SidebarLink from './SidebarLink.vue';
+import SyncDot from './SyncDot.vue';
 
 interface SidebarView {
   id: string;
@@ -37,7 +38,9 @@ interface SidebarDrop {
 }
 
 const props = defineProps<{
-  builtin: SidebarView[]; groups: SidebarGroup[]; activeId: string | null; syncLabel: string;
+  builtin: SidebarView[]; groups: SidebarGroup[]; activeId: string | null;
+  /** [UI-76] The sync status, as core words it. */
+  sync: SyncShown;
   drop?: SidebarDrop | null | undefined;
   /** [UI-57] The right-click menu for the view right-clicked last (a separator before an item if set). */
   menu?: readonly MenuItem[] | undefined;
@@ -108,7 +111,11 @@ function onContextMenu(e: MouseEvent) {
     <div class="footer">
       <CommandButton command="view.new" label="New view" class="new-view bare-button"><Icon name="plus" :size="15" />New view</CommandButton>
       <div class="sync">
-        <span class="dot" />{{ syncLabel }}
+        <!-- [UI-76] Its full words are its name and tooltip; the short ones also go to a live region that stays in place, so they're announced. -->
+        <CommandButton command="sync.status" :label="syncTitle(sync)" class="sync-status bare-button" :aria-label="syncTitle(sync)">
+          <SyncDot :tone="sync.tone" /><span v-if="sync.short" class="sync-short">{{ sync.short }}</span>
+        </CommandButton>
+        <span class="visually-hidden" aria-live="polite">{{ sync.short ?? '' }}</span>
         <span class="icons">
           <CommandButton command="help.open" label="Help" class="footer-icon bare-button" :class="{ on: screen === 'help' }" aria-label="Help">
             <Icon name="help" :size="15" />
@@ -238,10 +245,22 @@ function onContextMenu(e: MouseEvent) {
   text-align: center;
 }
 
-.dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--sync-ok);
+.sync-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin-left: -4px; /* the dot lines up with New view's icon; the padding makes it easy to hit */
+  padding: 4px;
+  border-radius: var(--radius-control);
+  font: inherit;
+  color: inherit;
+}
+
+.sync-short {
+  overflow: hidden;
+  color: var(--ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 </style>

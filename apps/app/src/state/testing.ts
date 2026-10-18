@@ -2,7 +2,7 @@
 // device's state in memory. Only test files import it (a dependency rule).
 import { JUMP_NUMBERS } from '@cinnabar/core';
 import { fixedClock, openTestCore, type TestCore } from '@cinnabar/core/testing';
-import type { StorageAdapter, StorageFault } from '@cinnabar/storage/adapter';
+import type { StorageAdapter, StorageFault, SyncStatus } from '@cinnabar/storage/adapter';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import type { ThemePreference } from '@cinnabar/ui/logic';
 import { createAppStore, type AppOptions, type AppStore } from '../store';
@@ -68,11 +68,20 @@ const reporting = (storage: StorageAdapter, on: StorageEvents): StorageAdapter =
 /** [UI-23] This device's account for a store under test: local-only, its sync, joins and copies recorded in `calls`. */
 export function testAccount(o: { relay?: string | null; join?: (phrase: string, relay: string) => Promise<void> } = {}) {
   const calls: string[] = [];
+  const listeners: ((status: SyncStatus) => void)[] = [];
   return {
     phrase: 'test words', relay: o.relay ?? null, calls,
     syncThrough: (relay: string) => void calls.push(`sync ${relay}`),
     join: o.join ?? (async (phrase: string, relay: string) => void calls.push(`join ${phrase} ${relay}`)),
     copy: async (text: string) => void calls.push(`copy ${text}`),
+    accountId: 'test-owner-id',
+    /** [UI-76] Reports `none` at once; `report` sends what storage would next. */
+    watchSyncStatus: (listener: (status: SyncStatus) => void) => {
+      listeners.push(listener);
+      listener({ state: 'none' });
+      return () => undefined;
+    },
+    report: (status: SyncStatus) => listeners.forEach((listener) => listener(status)),
   };
 }
 

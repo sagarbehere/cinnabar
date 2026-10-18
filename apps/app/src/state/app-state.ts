@@ -6,6 +6,7 @@ import type { DateField, Filter, Status, TaskRow } from '@cinnabar/filter';
 import type {
   HelpPageKey, PreviewRow, PropertyUsageInfo, RowOwn, RuleCheck, SettingsSection, SyncPage, ToastState, TypePreview, ViewEditorSession,
 } from '@cinnabar/ui/logic';
+import type { SyncStatus } from '@cinnabar/storage/adapter';
 import { reactive, type Raw } from 'vue';
 import type { DragState } from '../drag';
 import type { LeaveTo, Screen } from '../screen-keys';
@@ -115,8 +116,9 @@ export function createAppState(o: AppStateStart) {
     /**
      * [UI-23] Sync on this device: its relay ([SYNC-19]; null, local-only), whether the account holds any task (the
      * empty list's hint), and the sync dialog while it's open (ADR 139): its page, the tasks joining would replace, an error.
+     * [UI-76] The account's sync status as storage last reported it.
      */
-    sync: { relay: o.relay, holdsTasks: true, dialog: null as null | { page: SyncPage; tasks: number; error: string | null } },
+    sync: { relay: o.relay, holdsTasks: true, dialog: null as null | { page: SyncPage; tasks: number; error: string | null }, status: { state: 'none' } as SyncStatus },
     drag: null as null | DragState,
   });
 }

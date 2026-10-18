@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import Sidebar from '../components/Sidebar.vue';
 import ThemePair from './ThemePair.vue';
+import { SYNC_LOCAL as LOCAL, SYNC_LOST, SYNC_SYNCED } from './sample';
 
 const builtin = [
   { id: 'inbox', name: 'Inbox', icon: 'inbox', tone: 'acc', count: 3 },
@@ -16,10 +17,14 @@ const groups = [{ id: 'saved', name: 'Saved views', views: [{ id: 's1', name: 'D
 <template>
   <Story title="Sidebar" group="navigation">
     <Variant title="with saved views">
-      <ThemePair height="620px"><Sidebar :builtin="[...builtin]" :groups="groups" active-id="today" sync-label="Local only" style="height: 100%" /></ThemePair>
+      <ThemePair height="620px"><Sidebar :builtin="[...builtin]" :groups="groups" active-id="today" :sync="LOCAL" style="height: 100%" /></ThemePair>
+    </Variant>
+    <Variant title="sync: synced, and the relay out of reach">
+      <ThemePair height="160px"><Sidebar :builtin="[]" :groups="[]" active-id="today" :sync="SYNC_SYNCED" style="height: 100%" /></ThemePair>
+      <ThemePair height="160px"><Sidebar :builtin="[]" :groups="[]" active-id="today" :sync="SYNC_LOST" style="height: 100%" /></ThemePair>
     </Variant>
     <Variant title="trash open, with a count">
-      <ThemePair height="620px"><Sidebar :builtin="[...builtin]" :groups="groups" :active-id="null" sync-label="Local only" :trash-count="12" screen="trash" style="height: 100%" /></ThemePair>
+      <ThemePair height="620px"><Sidebar :builtin="[...builtin]" :groups="groups" :active-id="null" :sync="LOCAL" :trash-count="12" screen="trash" style="height: 100%" /></ThemePair>
     </Variant>
   </Story>
 </template>

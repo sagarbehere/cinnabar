@@ -1,0 +1,41 @@
+// [UI-76] Evolu's sync state as storage's `SyncStatus` (ADR 143): Evolu's types stay behind the adapter.
+import { syncStateToOwnerSyncStatus, syncStateToRelaySyncStates, type SyncRouteError } from '@evolu/common/local-first';
+import type { SyncProblem, SyncStatus } from '../adapter';
+
+// Typed by Evolu's own errors, so an upgrade that drops or renames one stops this compiling. Anything else is `other`.
+const PROBLEMS: Partial<Record<SyncRouteError['type'], SyncProblem>> = {
+  ProtocolQuotaError: 'quota',
+  ProtocolVersionError: 'version',
+  ProtocolWriteKeyError: 'write-key',
+  StorageQuotaError: 'device-storage',
+  UnknownError: 'device-storage', // this device couldn't store what the relay sent, e.g. a full disk
+};
+
+const latest = (times: readonly (number | null)[]): number | null =>
+  times.reduce<number | null>((max, t) => (t !== null && (max === null || t > max) ? t : max), null);
+
+/**
+ * [UI-76] This owner's status in the database `name`, from a snapshot of Evolu's sync state (null before the first):
+ * Evolu's own reading (`syncStateToOwnerSyncStatus`), with when a relay last finished syncing it, and, when every
+ * connection is lost, since when (the last to go).
+ */
+export function readSyncStatus(...[state, name, ownerId]: Parameters<typeof syncStateToOwnerSyncStatus>): SyncStatus {
+  const status = syncStateToOwnerSyncStatus(state, name, ownerId);
+  const relays = syncStateToRelaySyncStates(state, name, ownerId);
+  const syncedAt = latest(relays.map(({ route }) => route.completeAt));
+  switch (status.type) {
+    case 'NoRelays':
+      return { state: 'none' };
+    case 'Syncing':
+      return { state: 'syncing', syncedAt };
+    case 'Synced':
+      return { state: 'synced', syncedAt };
+    case 'Offline': {
+      // Evolu reads `Offline` only when every relay's connection is `Disconnected`, so each has a time.
+      const lost = relays.flatMap(({ transport: { connection } }) => (connection.type === 'Disconnected' ? [connection.disconnectedAt] : []));
+      return { state: 'lost', since: Math.max(...lost), syncedAt };
+    }
+    case 'Error':
+      return { state: 'failed', problem: PROBLEMS[status.error.type] ?? 'other', detail: status.error.type, syncedAt };
+  }
+}

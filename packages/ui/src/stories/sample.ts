@@ -1,5 +1,6 @@
 // Sample data for stories: rows' chips made as the app makes them, by `rowChips` from task records on the
 // fixture's day (R-108), so a change to a chip's wording shows in the snapshots.
+import { syncShown } from '@cinnabar/core';
 import { asPropKey } from '@cinnabar/filter';
 import { FIXTURE_PROPERTIES, FIXTURE_TODAY, fixtureOptionId } from '@cinnabar/filter/testing';
 import { rowChips, type Chip, type ChipProperty } from '../logic/format';
@@ -17,3 +18,15 @@ export const chips = {
   sql: chipsOf({ tags: ['sync'], priority: fixtureOptionId('P1'), estimate: 60 }),
   invoice: chipsOf({ do_date: '2026-09-25', priority: fixtureOptionId('P1'), due_date: '2026-09-30' }),
 } satisfies Record<string, Chip[]>;
+
+/** [UI-76] The sync status of a device with no relay, as core words it. */
+export const SYNC_LOCAL = syncShown({ relay: null, status: { state: 'none' }, now: 0, ago: String });
+
+/** [UI-76] [UI-77] A device whose relay is out of reach, last synced two hours ago. */
+export const SYNC_LOST = syncShown({ relay: 'wss://sync.example.com', status: { state: 'lost', since: 0, syncedAt: 0 }, now: 60_000, ago: () => '2h ago' });
+
+/** [UI-76] A device in sync. */
+export const SYNC_SYNCED = syncShown({ relay: 'wss://sync.example.com', status: { state: 'synced', syncedAt: 0 }, now: 0, ago: () => '5m ago' });
+
+/** [UI-77] An owner id as Evolu makes one. */
+export const OWNER_ID = 'bZz9p1fH3m-4XaQc2kR0Lw';

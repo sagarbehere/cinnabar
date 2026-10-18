@@ -20,6 +20,8 @@
   --icon-someday: #9a7b3f;
   --icon-logbook: #4e8a3e;
   --sync-ok: #3e8e5a;
+  --sync-busy: var(--acc); /* [UI-76] connecting or exchanging changes */
+  --sync-attention: var(--star); /* [UI-76] the person needs to know: the relay out of reach, a problem */
   --font-display: 'Newsreader', georgia, serif;
   --font-body: 'Instrument Sans', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;

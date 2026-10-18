@@ -2,7 +2,7 @@
 import DragOverlay from '../components/DragOverlay.vue';
 import Sidebar from '../components/Sidebar.vue';
 import ThemePair from './ThemePair.vue';
-import { chips } from './sample';
+import { chips, SYNC_LOCAL as LOCAL } from './sample';
 
 const builtin = [
   { id: 'inbox', name: 'Inbox', icon: 'inbox' as const, tone: 'acc' as const, count: 3 },
@@ -21,7 +21,7 @@ const drop = { targets: { inbox: true, today: true, anytime: true, deadlines: fa
     <Variant title="over a sidebar view">
       <ThemePair width="860px" height="480px">
         <div style="display: flex; height: 100%">
-          <Sidebar :builtin="builtin" :groups="groups" active-id="today" sync-label="Local only" platform="mac" :drop="drop" />
+          <Sidebar :builtin="builtin" :groups="groups" active-id="today" :sync="LOCAL" platform="mac" :drop="drop" />
           <DragOverlay
             :ghost="{ title: 'Call electrician about the inverter', chips: [{ kind: 'tag', text: '#calls', tone: 'accent' }], count: 1, x: 200, y: 110 }"
             :callout="{ text: 'do → Today', x: 264, y: 104 }"

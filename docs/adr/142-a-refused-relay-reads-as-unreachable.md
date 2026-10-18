@@ -1,6 +1,6 @@
 # 142. A refused account and an unreachable relay are one status, for now
 
-- Status: **accepted (by owner, 2026-10-18, in conversation)**: one honest message, of the two shown (one message; the relay accepting and then closing)
+- Status: **accepted (by owner, 2026-10-18, in conversation)**: one honest message, of the two shown (one message; the relay accepting and then closing); decision 1 amended by ADR 143 (being offline is the same status)
 - Date: 2026-10-18
 - Amends: ADR 137 decision 6 (the status's words name the cause)
 

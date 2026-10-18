@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CoreError, readRelay } from '@cinnabar/core';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { createTestStore, testAccount } from './testing';
@@ -77,5 +77,38 @@ describe('the sync dialog (ADR 139)', () => {
     expect(store.state.sync.holdsTasks).toBe(true);
     await store.run('sync.setUp');
     expect(store.state.sync.dialog?.tasks).toBe(1);
+  });
+});
+
+describe('the sync status (ADR 143)', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('[UI-76] follows what storage reports; a lost connection shows only once its 5 seconds have passed, and times move on', async () => {
+    vi.useFakeTimers({ now: 10_000_000 });
+    const { store, account } = await dialogStore({ relay: 'wss://sync.example.com' });
+    const shown = () => store.sync.shown.value;
+    expect(shown()).toMatchObject({ tone: 'syncing', short: null }); // a relay, and nothing reported yet
+    account.report({ state: 'synced', syncedAt: Date.now() });
+    expect(shown().words).toBe('Synced just now');
+    vi.advanceTimersByTime(2 * 60_000);
+    expect(shown().words).toBe('Synced 2m ago');
+
+    account.report({ state: 'lost', since: Date.now(), syncedAt: Date.now() - 2 * 60_000 });
+    expect(shown()).toMatchObject({ tone: 'syncing', short: null });
+    vi.advanceTimersByTime(5_000);
+    expect(shown()).toMatchObject({ tone: 'attention', short: 'Can’t reach relay', lastSynced: 'Last synced 2m ago.' });
+  });
+
+  it('[UI-76] local only while this device has no relay, whatever storage says', async () => {
+    const { store, account } = await dialogStore();
+    account.report({ state: 'none' });
+    expect(store.sync.shown.value).toMatchObject({ tone: 'off', short: null });
+  });
+
+  it('[UI-77] Copy owner id puts the id on the clipboard and says so', async () => {
+    const { store, account } = await dialogStore({ relay: 'wss://sync.example.com' });
+    await store.run('sync.copyOwnerId');
+    await store.idle();
+    expect([account.calls, store.state.toast?.message]).toEqual([['copy test-owner-id'], 'Owner id copied.']);
   });
 });

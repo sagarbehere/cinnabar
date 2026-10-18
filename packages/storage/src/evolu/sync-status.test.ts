@@ -1,0 +1,51 @@
+import { createId, createUnknownError, Millis, NonNegativeInt, testCreateDeps, testName } from '@evolu/common';
+import { testAppOwner, type PendingSyncRoute, type SyncConnection, type SyncRoute, type SyncState, type SyncTransportId } from '@evolu/common/local-first';
+import { describe, expect, it } from 'vitest';
+import { readSyncStatus } from './sync-status';
+
+// Snapshots as Evolu's shared worker sends them, one route per relay (the shapes of Evolu's own examples).
+const deps = testCreateDeps();
+const primary = createId<'SyncTransport'>(deps);
+const backup = createId<'SyncTransport'>(deps);
+const at = (ms: number) => Millis.orThrow(ms);
+
+const stateOf = (connections: readonly SyncConnection[], routes: readonly SyncRoute[]): SyncState => ({
+  transports: connections.map((connection, i) => ({ type: 'WebSocket', id: i === 0 ? primary : backup, label: 'wss://relay.example', connection })),
+  tenants: [{ type: 'Active', name: testName, owners: [{ type: 'Writable', ownerId: testAppOwner.id, routes }] }],
+});
+const pending = (transportId: SyncTransportId, completeAt: number | null = null): PendingSyncRoute => ({
+  type: 'Pending', transportId, failure: null, skippedError: null, completeAt: completeAt === null ? null : at(completeAt), lastSentAt: null, lastReceivedAt: null,
+});
+const complete = (transportId: SyncTransportId, completeAt: number): SyncRoute => ({ type: 'Complete', transportId, completeAt: at(completeAt), lastSentAt: at(completeAt), lastReceivedAt: null });
+const open: SyncConnection = { type: 'Open', openedAt: at(1000), error: null };
+const lost = (disconnectedAt: number): SyncConnection => ({ type: 'Disconnected', disconnectedAt: at(disconnectedAt), openedAt: null, error: { type: 'WebSocketConnectError', at: at(disconnectedAt) } });
+const statusOf = (state: SyncState | null) => readSyncStatus(state, testName, testAppOwner.id);
+
+describe('the sync status as storage reads it (ADR 143)', () => {
+  it('[UI-76] nothing syncs the owner before the first snapshot, or with no relay', () => {
+    expect(statusOf(null)).toEqual({ state: 'none' });
+    expect(statusOf(stateOf([], []))).toEqual({ state: 'none' });
+  });
+
+  it('[UI-76] syncing and synced, with when a relay last finished: the latest of them', () => {
+    expect(statusOf(stateOf([{ type: 'Connecting' }], [pending(primary)]))).toEqual({ state: 'syncing', syncedAt: null });
+    expect(statusOf(stateOf([open], [pending(primary, 4000)]))).toEqual({ state: 'syncing', syncedAt: 4000 });
+    expect(statusOf(stateOf([open, open], [complete(primary, 5000), complete(backup, 7000)]))).toEqual({ state: 'synced', syncedAt: 7000 });
+  });
+
+  it('[UI-76] every connection lost, since the last went; refused and unreachable are the same (ADR 142)', () => {
+    expect(statusOf(stateOf([lost(3000), lost(6000)], [pending(primary, 2000), pending(backup)]))).toEqual({ state: 'lost', since: 6000, syncedAt: 2000 });
+    const closed: SyncConnection = { type: 'Disconnected', disconnectedAt: at(8000), openedAt: at(1000), error: null };
+    expect(statusOf(stateOf([closed], [pending(primary)]))).toEqual({ state: 'lost', since: 8000, syncedAt: null });
+  });
+
+  it('[UI-76] a failure names its cause, by Evolu’s error type; anything else is `other`, with its type', () => {
+    const failed = (failure: PendingSyncRoute['failure']) => statusOf(stateOf([open], [{ ...pending(primary, 1500), failure }]));
+    const owner = { ownerId: testAppOwner.id, at: at(2000) };
+    expect(failed({ type: 'ProtocolQuotaError', ...owner })).toEqual({ state: 'failed', problem: 'quota', detail: 'ProtocolQuotaError', syncedAt: 1500 });
+    expect(failed({ type: 'ProtocolVersionError', version: NonNegativeInt.orThrow(0), isInitiator: false, ...owner })).toMatchObject({ problem: 'version' });
+    expect(failed({ type: 'ProtocolWriteKeyError', ...owner })).toMatchObject({ problem: 'write-key' });
+    expect(failed({ ...createUnknownError(new Error('disk full')), at: at(2000) })).toMatchObject({ problem: 'device-storage' });
+    expect(failed({ type: 'SyncFailed', at: at(2000) })).toEqual({ state: 'failed', problem: 'other', detail: 'SyncFailed', syncedAt: 1500 });
+  });
+});

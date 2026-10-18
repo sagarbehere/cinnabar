@@ -2,10 +2,11 @@
 // forwarded, the database created; the platform files build only their run (`web.ts`, `node.ts`).
 import * as Evolu from '@evolu/common';
 import { createEvolu, type EvoluDeps } from '@evolu/common/local-first';
-import type { StorageFault } from '../adapter';
+import type { StorageFault, SyncStatus } from '../adapter';
 import { createEvoluStorage, evoluTransport, type EvoluStorage } from './adapter';
 import { forwardFaults } from './faults';
 import { EVOLU_SCHEMA } from './schema';
+import { readSyncStatus } from './sync-status';
 
 export interface OpenEvoluOptions {
   /** Database name, e.g. `todos` (STORAGE_NAME). */
@@ -26,6 +27,10 @@ export interface OpenedEvolu extends EvoluStorage {
    * syncs once the device's relay is read ([SYNC-04]). Returns how to stop.
    */
   syncThrough: (relay: string) => () => void;
+  /** [UI-77] This account's id, which the relay sees as its owner id ([SYNC-15]). */
+  accountId: string;
+  /** [UI-76] Calls `listener` with this account's sync status now and whenever it changes. Returns how to stop. */
+  watchSyncStatus: (listener: (status: SyncStatus) => void) => () => void;
   /** Closes the database and the run behind it (a test that opens one closes it). */
   dispose: () => Promise<void>;
 }
@@ -50,7 +55,14 @@ export async function openEvolu(run: Evolu.DisposableRun<EvoluDeps>, o: OpenEvol
   return {
     ...createEvoluStorage(evolu),
     mnemonic: appOwner.mnemonic,
+    accountId: appOwner.id,
     syncThrough: (relay) => evolu.useOwner(appOwner, [evoluTransport(relay, appOwner.id)]),
+    watchSyncStatus: (listener) => {
+      const { syncState } = run.deps;
+      const report = () => listener(readSyncStatus(syncState.get(), evolu.name, appOwner.id));
+      report();
+      return syncState.subscribe(report);
+    },
     lastingStorage: (await evolu.devicePersistence) !== 'NotPersisted', // `Unknown` is kept, though a browser may clear it later
     dispose: async () => {
       await evolu[Symbol.asyncDispose]();

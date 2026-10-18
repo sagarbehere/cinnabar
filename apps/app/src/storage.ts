@@ -48,7 +48,7 @@ export async function joinAccount(typed: { phrase: string; relay: string }, o: {
 /** [UI-23] The account as the sync dialog uses it (`SyncAccount`): its phrase and relay, syncing, joining then reloading. */
 export function syncAccount(opened: Awaited<ReturnType<typeof openStorage>>, phrases: PhraseStore, host: { copy: (text: string) => Promise<void>; reload: () => void }): SyncAccount & { relay: string | null } {
   return {
-    phrase: opened.mnemonic, relay: opened.relay, copy: host.copy,
+    phrase: opened.mnemonic, relay: opened.relay, copy: host.copy, accountId: opened.accountId, watchSyncStatus: opened.watchSyncStatus,
     syncThrough: (relay) => void opened.syncThrough(relay),
     join: async (phrase, relay) => {
       await joinAccount({ phrase, relay }, { current: opened.mnemonic, phrases, local: opened.localState });
