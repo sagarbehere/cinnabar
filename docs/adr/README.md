@@ -17,7 +17,7 @@
 | [013](013-command-registry.md) | Keyboard: a single command registry | accepted; amended by 061, 064; amended by 080; amended by 102 |
 | [014](014-evolu-spike-results.md) | Evolu spike results (gates G1–G6) | accepted; amended by 049; amended by 084; amended by 135 |
 | [015](015-npm-workspaces-instead-of-pnpm.md) | npm workspaces instead of pnpm | accepted |
-| [016](016-iphone-as-pwa.md) | iPhone ships as a PWA, not a Tauri iOS app (amends 001) | accepted |
+| [016](016-iphone-as-pwa.md) | iPhone ships as a PWA, not a Tauri iOS app (amends 001) | accepted; amended by 136 |
 | [017](017-phase-1-storage-and-dependencies.md) | Phase 1 storage: plain-SQL tasks_v, runtime dependencies | accepted; amended by 059 |
 | [018](018-phase-2-ui-dependencies.md) | Phase 2 UI stack and dependencies (Vite 7 for Histoire) | accepted; amended by 109 |
 | [019](019-inbox-flag-and-view-membership.md) | The Inbox is an explicit flag; Today includes due and deadline; leaving tasks linger with a countdown | accepted; partly superseded by 020, amended by 021, 025, 036 and 037 |
@@ -137,6 +137,7 @@
 | [133](133-docs-check-holds-links-and-paths.md) | docs:check holds ADR back-links and the paths the docs name (Q64, R-89) | accepted (Q64 by owner; details by owner's delegation, D12); superseded by 134 |
 | [134](134-lean-steering.md) | Lean steering: a small reading set, checks over habits, and the class fixed in one unit | accepted |
 | [135](135-the-relay-on-the-vps.md) | The relay on the VPS: its own user, a systemd service, a tunnel, and only our owner | accepted |
+| [136](136-phones-before-the-agent.md) | The phone before the agent; the web app on Cloudflare Pages | accepted |
 
 ## Rules
 

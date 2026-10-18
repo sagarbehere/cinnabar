@@ -1,6 +1,6 @@
 # 016. iPhone ships as a PWA, not a Tauri iOS app
 
-- Status: accepted (by owner, 2026-09-27)
+- Status: accepted (by owner, 2026-09-27); amended by ADR 136 (the static host is Cloudflare Pages)
 - Date: 2026-09-27
 - Amends: ADR 001 (the iPhone app is a PWA, not Tauri iOS).
 

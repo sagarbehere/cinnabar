@@ -29,7 +29,7 @@ All synced tables live in the storage layer (`packages/storage`). `core` sees th
 | do_time | `HH:MM` \| null | optional |
 | due_date | date \| null | soft target |
 | deadline | date \| null | hard; shown in red |
-| recurrence | JSON \| null | RRULE + mode (see Recurrence). Phase 6 |
+| recurrence | JSON \| null | RRULE + mode (see Recurrence). Phase 7 |
 | created_at | timestamp | set at creation; its own column since [DATA-35] (ADR 028) |
 | updated_at | timestamp | Evolu's `updatedAt` |
 | created_by, updated_by | text | device label ([DATA-09]), e.g. `Mac`, `iPhone`, `hermes` |
@@ -125,7 +125,7 @@ One row per (task, multi-select property, chosen option) (ADR 084 decision 6, AD
 `id, key, value (JSON), is_deleted`. Synced preferences that change what filters mean on every device (including the agent).
 
 - **[DATA-27]** Week start is a synced setting (`week_start`, 1 = Monday … 7 = Sunday, default 1), stored in a `setting` row whose id is derived from its key, so every device reads the same value. Everything that depends on the week (filters, "next week", the calendar) reads this setting, or the one default when it was never set; nothing assumes Monday on its own (ADR 073). A stored value this version can't use (not a whole number from 1 to 7, or not readable at all), which sync, an import or a newer version can leave, reads as the default; the row is left as it is, so a newer version's choice survives, and the next time the week start is set it is replaced (ADR 124, Q42). The theme override stays local-only ([UI-02]). (phase 3)
-- **[DATA-42]** The home time zone is a synced setting (`home_time_zone`, an IANA zone such as `Asia/Kolkata`), in a `setting` row whose id is derived from its key, checked like every setting (a zone the platform knows, [DATA-27]'s pattern; one it doesn't reads as never set). It is the zone of anything with no device of its own: the agent's "today" ([AGENT-15]). A device keeps its own zone for its own "today". It is written once, as the device's zone, when a device creates an account, and a restored or new device keeps it; an account made before it existed has none until the person chooses one. Settings → General shows "Home time zone": a picker of the platform's zones with this device's first (with none set it says so and offers this device's), also "Set home time zone…" in the palette ([CMD-01]), one undo step (ADR 128, ADR 035). (phase 4)
+- **[DATA-42]** The home time zone is a synced setting (`home_time_zone`, an IANA zone such as `Asia/Kolkata`), in a `setting` row whose id is derived from its key, checked like every setting (a zone the platform knows, [DATA-27]'s pattern; one it doesn't reads as never set). It is the zone of anything with no device of its own: the agent's "today" ([AGENT-15]). A device keeps its own zone for its own "today". It is written once, as the device's zone, when a device creates an account, and a restored or new device keeps it; an account made before it existed has none until the person chooses one. Settings → General shows "Home time zone": a picker of the platform's zones with this device's first (with none set it says so and offers this device's), also "Set home time zone…" in the palette ([CMD-01]), one undo step (ADR 128, ADR 035). (phase 6)
 
 ## Schema evolution
 
@@ -163,10 +163,10 @@ Plain SQL common table expressions built from the current property definitions (
 
 Export is the backup story alongside the relay. Deleted tasks can be restored from the Trash ([TREE-16]).
 
-## Recurrence (Phase 6)
+## Recurrence (Phase 7)
 
 `recurrence = { rrule: <RFC 5545 string>, mode: "fixed" | "after_completion", anchor: "do" | "due" | "deadline" }`, evaluated with `rrule` (rrule.js).
 
-- **[DATA-17]** Completing a recurring task creates the next instance: a new task copying title, notes, tags, custom property values and the subtree template, with anchor dates shifted per the rule and mode. (phase 6)
-- **[DATA-18]** The completed instance stays in the Logbook unchanged. (phase 6)
-- **[DATA-19]** A series is never pre-generated: the next instance is created only when the current one is completed. (phase 6)
+- **[DATA-17]** Completing a recurring task creates the next instance: a new task copying title, notes, tags, custom property values and the subtree template, with anchor dates shifted per the rule and mode. (phase 7)
+- **[DATA-18]** The completed instance stays in the Logbook unchanged. (phase 7)
+- **[DATA-19]** A series is never pre-generated: the next instance is created only when the current one is completed. (phase 7)

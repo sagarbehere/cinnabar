@@ -53,17 +53,22 @@ Tauri shell, tokens, AppShell, Sidebar, TaskList (virtualized, tree, context and
 View editor (Builder / Text / SQL), Pin as view, sidebar groups, drag to re-nest, drop onto views with a callout and fading, Move to…, Settings → Properties including rename, type change and delete flows.
 **Exit:** all VIEW, DROP and PROP IDs tested; drag E2E passes; drop behavior matches the mocks. JSON export/import works. **The owner uses the macOS app daily for two weeks before Phase 4 starts.** **State (2026-09-27): code complete and `phase:exit` passes; the two weeks of daily use started 2026-09-27; the owner confirmed drop behavior matches the mocks on 2026-09-29. See [progress.md](progress.md).**
 
-## Phase 4 — Linux VPS: relay and Hermes agent
+## Phase 4 — Sync on: the Mac and the browser
 
-Enable sync in the app: onboarding, the sync part of Settings (this device's name, the recovery phrase, the relay in use, read-only, and sync status; no device list, ADR 091); the relay URL is the build's, with its host in the Mac app's CSP (`connect-src` in `scripts/lib/tauri-config.ts`, ADR 093, ADR 130, [SYNC-19]). Deploy the relay on the VPS behind the Cloudflare tunnel (bypassed hostname, WAF rate limit, keepalive verified with 10+ minutes idle). Build `apps/agent` with its MCP tools, audit log and systemd unit, running as a dedicated user. Add conflict and reparent-race integration tests. The synced home time zone (ADR 035 decision 3, ADR 128, [DATA-42]): the agent works out "today" in it; times of day, fixed due and deadline times and `now` (ADR 035's other decisions) come later.
-**Exit:** Mac plus agent converge under a scripted chaos test (random offline periods, concurrent edits). Hermes can run `run_view("Today")`, `create_task` and `move_task` end to end.
+The order of Phases 4–7 is ADR 136's. Enable sync: the relay as a per-device setting (OQ-24, its ADR first), onboarding ([UI-23]), the sync part of Settings (this device's name, the recovery phrase, the relay, and sync status; no device list, ADR 091). The relay runs on the VPS behind its Cloudflare tunnel (ADR 135, done). The web build is served by Cloudflare Pages at `app.cinnabar.app` ([SYNC-14]), with the PWA basics ([UI-39], [UI-40]). The data guards in `docs/backlog.md` come before the first synced write; conflict and reparent-race integration tests; CI back on (see Enforcement).
+**Exit:** the Mac app and the browser converge under a scripted chaos test (random offline periods, concurrent edits); sync survives 10+ minutes idle ([SYNC-12]).
 
 ## Phase 5 — iPhone
 
-Phone layouts, quick-add parser, swipe actions, long-press drag, and the PWA: web manifest, service worker, persistent-storage request, and the static host on the VPS (ADR 016). Run the storage-pressure check deferred from G3.
-**Exit:** daily use on the owner's iPhone for a week alongside the Mac and Hermes, without data loss. Android is not planned.
+Phone layouts, quick-add parser, swipe actions, long-press drag ([UI-24]–[UI-27], [UI-32]); the storage-pressure check deferred from G3.
+**Exit:** daily use on the owner's Mac, browser and iPhone for a week, without data loss. Android is not planned.
 
-## Phase 6 — Recurrence and notifications
+## Phase 6 — The Hermes agent
+
+Build `apps/agent` with its MCP tools, audit log and systemd unit, running as a dedicated user ([spec/agent-api.md](spec/agent-api.md), [SYNC-09], [SYNC-13]). The synced home time zone (ADR 035 decision 3, ADR 128, [DATA-42]): the agent works out "today" in it; times of day, fixed due and deadline times and `now` (ADR 035's other decisions) come later.
+**Exit:** the Mac, the phone and the agent converge under the chaos test. Hermes can run `run_view("Today")`, `create_task` and `move_task` end to end.
+
+## Phase 7 — Recurrence and notifications
 
 Recurrence ([spec/data-model.md](spec/data-model.md)) and local notifications ([spec/ui.md](spec/ui.md)).
 

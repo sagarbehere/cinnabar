@@ -93,8 +93,8 @@ A view shows exactly what its filter matches. UI-14, UI-15 and UI-16 (the "Show 
 - **[UI-24]** Phone: a view list screen; a view screen with a large serif title, 46px rows and a floating + button; task detail full screen. (phase 5)
 - **[UI-25]** Phone quick-add sheet reads its text with the same quick entry as the desktop's entry row ([CMD-36]–[CMD-43], [UI-68]), e.g. `Call mum tomorrow #calls priority P2` (ADR 039; the `!p2 ~15m` syntax planned before is dropped). (phase 5)
 - **[UI-26]** Phone gestures: swipe right completes, swipe left opens "Move to…", long-press starts a drag. (phase 5)
-- **[UI-39]** The iPhone app is the web build installed from Safari as a PWA: a web manifest (name from `APP_DISPLAY_NAME`, icons, standalone display) and a service worker that caches the app shell, so the app launches offline after the first visit (ADR 016). (phase 5)
-- **[UI-40]** The web build requests persistent storage (`navigator.storage.persist()`) on first launch and shows in Settings whether it was granted. (phase 5)
+- **[UI-39]** The iPhone app is the web build installed from Safari as a PWA: a web manifest (name from `APP_DISPLAY_NAME`, icons, standalone display) and a service worker that caches the app shell, so the app launches offline after the first visit (ADR 016). (phase 4)
+- **[UI-40]** The web build requests persistent storage (`navigator.storage.persist()`) on first launch and shows in Settings whether it was granted. (phase 4)
 - **[UI-27]** On phone the deadline chip shows the weekday only (e.g. "Sat") when within the next 6 days, else `D Mon`. (phase 5)
 
 ## Toasts
@@ -119,10 +119,10 @@ The components are the `.vue` files in `packages/ui/src/components/`; `docs/arch
 - **[UI-32]** Touch hit targets are at least 44px. (phase 5)
 - **[UI-33]** Text contrast is at least 4.5:1 in both themes.
 
-## Notifications (Phase 6, nice to have)
+## Notifications (Phase 7, nice to have)
 
-- **[UI-34]** Local notifications only (`tauri-plugin-notification`), scheduled from `do_date + do_time` and from deadlines (morning of). (phase 6)
-- **[UI-35]** Notifications are rescheduled on app start and after sync. (phase 6)
+- **[UI-34]** Local notifications only (`tauri-plugin-notification`), scheduled from `do_date + do_time` and from deadlines (morning of). (phase 7)
+- **[UI-35]** Notifications are rescheduled on app start and after sync. (phase 7)
 
 - **[UI-38]** The iPhone PWA shows no notifications in v1: iOS web apps can't schedule local notifications, and there is no push server (ADR 016). The user-facing docs say so. (manual: confirm the user docs state it)
 

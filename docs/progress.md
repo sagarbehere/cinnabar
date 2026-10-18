@@ -10,8 +10,8 @@ _Last updated: 2026-10-17, the thirty-sixth session._
 |---|---|
 | 0–2 | Done. |
 | 3 — views, drag and drop, properties settings | Code complete; daily use by the owner. `docs/status.json` = `{"phase": 3}`. |
-| 4 — VPS relay and Hermes agent | Not started. **Next.** |
-| 5 — iPhone (PWA) · 6 — recurrence and notifications | Not started. |
+| 4 — sync on: the Mac and the browser (ADR 136) | The relay is live; the rest not started. **Next.** |
+| 5 — the iPhone, fully · 6 — the Hermes agent · 7 — recurrence and notifications | Not started. |
 
 - **Both architecture reviews are done:** 2026-10-01 (R-01…R-55) and 2026-10-16 (R-56…R-125), in `docs/reviews/`. The next periodic review comes at Phase 4's exit, or 7 days of active work after 2026-10-16, whichever is first (`docs/process.md`).
 - **The steering was rebuilt this session (ADR 134):** a small reading set held to budgets by `docs:check`; `docs/lessons.md` (15 classes) in place of the guidance log; `docs/process.md` in place of 25 process ADRs; `docs/backlog.md` as the one place for deferred work; the `Sweep:` block for class fixes; the reviewer reruns the sweep, on Opus when a unit has one. New checks: see the session's commits.
@@ -27,8 +27,8 @@ _Last updated: 2026-10-17, the thirty-sixth session._
 ## Next
 
 1. **Start:** `git pull`; read `CLAUDE.md`, this file, `docs/architecture.md`, `docs/lessons.md`; `npm run test:report`.
-2. **Phase 4** by `docs/phases.md`: the relay and the Hermes agent. Before writing its first operation, read §4 of `docs/architecture.md`; each new write path gets its two-replica test.
-3. **The relay setting's ADR** (OQ-24, answered: a per-device setting in the app), before Phase 4's onboarding.
+2. **Phase 4** by `docs/phases.md` (ADR 136): first the relay setting's ADR (OQ-24, answered: a per-device setting in the app), then onboarding, Settings → Sync and the web app on Cloudflare Pages at `app.cinnabar.app`. Before writing its first synced write, read §4 of `docs/architecture.md`; each new write path gets its two-replica test.
+3. **The owner's extended testing** runs alongside Phase 4: the Mac app against the browser.
 4. **The guards in `docs/backlog.md`** (B-01…B-04) when the code they guard is next touched, or before Phase 4's first sync write if sooner.
 
 ## Things to watch in daily use
