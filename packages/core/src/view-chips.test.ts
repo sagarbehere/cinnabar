@@ -1,10 +1,11 @@
+import { asPropKey } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { chipChoices, chipDefaultNote, chipsModeOf, viewChips } from './view-chips';
 
 const props = [
-  { key: 'priority', show_as_chip: true },
-  { key: 'estimate', show_as_chip: false },
-  { key: 'energy', show_as_chip: true },
+  { key: asPropKey('priority'), show_as_chip: true },
+  { key: asPropKey('estimate'), show_as_chip: false },
+  { key: asPropKey('energy'), show_as_chip: true },
 ];
 const keys = (ps: readonly { key: string }[]) => ps.map((p) => p.key);
 

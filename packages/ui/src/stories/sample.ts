@@ -1,11 +1,12 @@
 // Sample data for stories: rows' chips made as the app makes them, by `rowChips` from task records on the
 // fixture's day (R-108), so a change to a chip's wording shows in the snapshots.
+import { asPropKey } from '@cinnabar/filter';
 import { FIXTURE_PROPERTIES, FIXTURE_TODAY, fixtureOptionId } from '@cinnabar/filter/testing';
 import { rowChips, type Chip, type ChipProperty } from '../logic/format';
 
 /** The fixture's default chips ([PROP-14]: the properties shown as a chip by default), Priority and Estimate. */
 const chipProps: ChipProperty[] = FIXTURE_PROPERTIES.filter((p) => p.showAsChip).map((p) => ({
-  key: p.key, name: p.name, type: p.type, ...(p.options ? { options: p.options.map((label) => ({ id: fixtureOptionId(label), label })) } : {}),
+  key: asPropKey(p.key), name: p.name, type: p.type, ...(p.options ? { options: p.options.map((label) => ({ id: fixtureOptionId(label), label })) } : {}),
 }));
 
 /** The chips of an open task with these values. */

@@ -2,7 +2,7 @@
 // Settings → Properties (mock: paper-properties). Built-in fields are listed but locked ([PROP-04]).
 import { computed, ref } from 'vue';
 import { plural } from '@cinnabar/core';
-import { optionColor, PROPERTY_TYPES, typeLabel, type PropertyType } from '@cinnabar/filter';
+import { optionColor, PROPERTY_TYPES, typeLabel, type PropId, type PropertyType } from '@cinnabar/filter';
 import { builtinPropertyRows } from '../logic/fields';
 import { useDraft } from '../logic/draft';
 import { useEnterKey } from '../logic/keymap';
@@ -28,30 +28,30 @@ const TYPES = PROPERTY_TYPES.map((t) => [t, typeLabel(t)] as const);
 const props = defineProps<{
   properties: EditableProperty[];
   /** The selected property's id (ADR 125: the panel names properties by id). */
-  selectedId: string | null;
+  selectedId: PropId | null;
   usage: PropertyUsageInfo | null;
   preview: TypePreview | null;
   /** A message to show next to the key field (e.g. a rename that was refused). */
   keyError?: string | null;
   /** [PROP-24] The rename asks first: views still use the new key. */
-  keyConfirm?: { id: string; newKey: string; text: string } | null;
+  keyConfirm?: { id: PropId; newKey: string; text: string } | null;
   /** [PROP-17] Which built-in fields are inherited by subtasks. */
   builtinInherited?: Readonly<Record<string, boolean>> | undefined;
 }>();
 const emit = defineEmits<{
-  select: [id: string];
+  select: [id: PropId];
   create: [];
   /** Options without an id are new; core assigns one. */
-  update: [id: string, edit: { name?: string; options?: { id?: string; label: string; color?: string }[]; showAsChip?: boolean; inherited?: boolean }];
+  update: [id: PropId, edit: { name?: string; options?: { id?: string; label: string; color?: string }[]; showAsChip?: boolean; inherited?: boolean }];
   /** [PROP-17] A built-in field's "Inherited by subtasks" setting. */
   'set-inherited': [field: string, inherited: boolean];
-  rename: [id: string, newKey: string];
-  'preview-type': [id: string, type: PropertyType];
-  'rename-confirm': [id: string, newKey: string];
+  rename: [id: PropId, newKey: string];
+  'preview-type': [id: PropId, type: PropertyType];
+  'rename-confirm': [id: PropId, newKey: string];
   'rename-cancel': [];
-  'change-type': [id: string, type: PropertyType, convert: boolean];
+  'change-type': [id: PropId, type: PropertyType, convert: boolean];
   /** [PROP-23] "Set with P" switched on or off. */
-  'set-p': [id: string, on: boolean];
+  'set-p': [id: PropId, on: boolean];
 }>();
 
 const selected = computed(() => props.properties.find((p) => p.id === props.selectedId) ?? null);
@@ -90,7 +90,7 @@ function setOptions(edit: (opts: readonly OptionDraft[]) => OptionDraft[] | null
   if (selected.value && next) emit('update', selected.value.id, { options: next });
 }
 /** [PROP-02] A label typed for an option: on the property and option it was typed for, by their ids. */
-function relabel(propertyId: string, optionId: string, label: string) {
+function relabel(propertyId: PropId, optionId: string, label: string) {
   const p = byId(propertyId);
   const next = p && relabelledOption(p.options, optionId, label);
   if (p && next) emit('update', p.id, { options: next });

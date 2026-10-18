@@ -1,3 +1,4 @@
+import { asPropId, asPropKey } from '@cinnabar/filter';
 import { compileFilter, parseFilter, validateFilter } from '@cinnabar/filter';
 import { CREATING_HELP_VIEW, parseQuickEntry, parseValue, ruleActionLabel, ruleFields } from '@cinnabar/core';
 import { readFileSync } from 'node:fs';
@@ -9,7 +10,7 @@ import { EDITOR_CONTEXT } from '../testing';
 const ctx = EDITOR_CONTEXT;
 
 describe('the view editor’s field lists (ADR 068)', () => {
-  const named = { properties: [{ id: 'w', key: 'waiting_on', name: 'Waiting on', type: 'text' as const }] };
+  const named = { properties: [{ id: asPropId('w'), key: asPropKey('waiting_on'), name: 'Waiting on', type: 'text' as const }] };
 
   it('[UI-21] filters, sorts and rules list the built-ins by label and properties by name, storing the key', () => {
     const label = (list: { name: string; label: string }[], name: string) => list.find((f) => f.name === name)?.label;
@@ -61,12 +62,12 @@ describe('view editor SQL tab and rules', () => {
   });
 
   it('[PROP-21] a yes/no rule reads yes/no/true/false and shows yes/no (ADR 071)', () => {
-    const bctx = { ...ctx, properties: [...ctx.properties, { id: 'u', key: 'urgent', type: 'boolean' as const }] };
+    const bctx = { ...ctx, properties: [...ctx.properties, { id: asPropId('u'), key: asPropKey('urgent'), type: 'boolean' as const }] };
     expect(ruleFromRow(bctx, { field: 'urgent', action: 'set', value: 'Yes' })).toEqual({ ok: true, rule: { field: 'urgent', action: 'set', value: true } });
     expect(ruleFromRow(bctx, { field: 'urgent', action: 'set', value: 'false' })).toEqual({ ok: true, rule: { field: 'urgent', action: 'set', value: false } });
     expect(ruleRow(bctx, { field: 'urgent', action: 'set', value: false }).value).toBe('no');
     // A multi-select rule holds one option (review F1: showing it threw).
-    const mctx = { ...ctx, properties: [...ctx.properties, { id: 'c', key: 'context', type: 'multi_select' as const, options: [{ id: 'o-phone', label: 'Phone' }] }] };
+    const mctx = { ...ctx, properties: [...ctx.properties, { id: asPropId('c'), key: asPropKey('context'), type: 'multi_select' as const, options: [{ id: 'o-phone', label: 'Phone' }] }] };
     expect(ruleRow(mctx, { field: 'context', action: 'add', value: 'o-phone' }).value).toBe('Phone');
   });
 
@@ -81,10 +82,10 @@ describe('view editor SQL tab and rules', () => {
 
   it('[PROP-20] every entry point reads the same text to the same value: the codec, quick entry, the rule editor, the picker (R-02)', () => {
     const props = [
-      { id: 'n', key: 'points', name: 'Points', type: 'number' as const, options: [] },
-      { id: 'd', key: 'estimate', name: 'Estimate', type: 'duration' as const, options: [] },
-      { id: 'b', key: 'urgent', name: 'Urgent', type: 'boolean' as const, options: [] },
-      { id: 's', key: 'energy', name: 'Energy', type: 'select' as const, options: [{ id: 'o-high', label: 'High' }] },
+      { id: asPropId('n'), key: asPropKey('points'), name: 'Points', type: 'number' as const, options: [] },
+      { id: asPropId('d'), key: asPropKey('estimate'), name: 'Estimate', type: 'duration' as const, options: [] },
+      { id: asPropId('b'), key: asPropKey('urgent'), name: 'Urgent', type: 'boolean' as const, options: [] },
+      { id: asPropId('s'), key: asPropKey('energy'), name: 'Energy', type: 'select' as const, options: [{ id: 'o-high', label: 'High' }] },
     ].map((p, i) => ({ ...p, default_value: null, show_as_chip: false, inherited: false, order_key: `a${i}` }));
     const rctx = { properties: props.map((p) => ({ id: p.id, key: p.key, name: p.name, type: p.type, options: p.options })) };
     for (const [key, text, value] of [['points', '3', 3], ['estimate', '1h 30m', 90], ['urgent', 'Yes', true], ['energy', 'high', 'o-high']] as const) {

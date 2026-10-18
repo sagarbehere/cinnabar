@@ -1,3 +1,4 @@
+import type { PropId } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { createDefaultRegistry } from '../commands/defaults';
 import { UndoStack } from '../commands/undo';
@@ -14,14 +15,14 @@ import { NOTHING_LOADED } from '../property-for-p';
 
 /** A property made here, then given `key` as another device's sync would: no check runs. */
 let made = 0;
-async function twin(t: TestCore, key: string, type: 'text' | 'number', name: string): Promise<string> {
+async function twin(t: TestCore, key: string, type: 'text' | 'number', name: string): Promise<PropId> {
   const id = await runOp(t, createProperty, { key: `made_${made++}`, name, type });
   await writtenElsewhere(t, 'property_def', id, { key });
   return id;
 }
 
 /** A task's stored value for a property, as sync writes it. */
-const setValue = (t: TestCore, task: string, property: string, value: unknown) =>
+const setValue = (t: TestCore, task: string, property: PropId, value: unknown) =>
   writtenElsewhere(t, 'task_prop', taskPropId(t.ctx, task, property), { task_id: task, property_id: property, value: JSON.stringify(value), isDeleted: 0 });
 
 const live = async (t: TestCore) => (await storedRows(t, 'property_def')).filter((r) => r.isDeleted !== 1).map((r) => ({ id: r.id, key: r.key, name: r.name }));

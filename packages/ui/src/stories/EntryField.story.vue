@@ -1,11 +1,12 @@
 <script setup lang="ts">
 // [UI-68] Quick entry in the entry row: tints, the summary line, a part kept as text.
 import type { PropertyDef } from '@cinnabar/core';
+import { asPropId, asPropKey } from '@cinnabar/filter';
 import EntryField from '../components/EntryField.vue';
 import ThemePair from './ThemePair.vue';
 
 const prop = (key: string, name: string, type: PropertyDef['type'], options: string[] = []): PropertyDef => ({
-  id: key, key, name, type, options: options.map((label) => ({ id: `${key}-${label}`, label })),
+  id: asPropId(key), key: asPropKey(key), name, type, options: options.map((label) => ({ id: `${key}-${label}`, label })),
   default_value: null, show_as_chip: true, inherited: false, order_key: key,
 });
 const properties = [prop('a-priority', 'Priority', 'select', ['P1', 'P2', 'P3', 'P4']), prop('b-estimate', 'Estimate', 'duration')];

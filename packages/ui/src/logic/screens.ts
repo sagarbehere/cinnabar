@@ -1,4 +1,5 @@
 // The shapes the Settings and Help screens are drawn from: the app builds them, the components bind them.
+import type { PropId, PropKey } from '@cinnabar/filter';
 import type { PropertyType } from '@cinnabar/filter';
 
 /** [UI-64] Settings' sections, in their tabs' order. */
@@ -28,8 +29,8 @@ export interface SettingsViewGroup {
 
 /** [PROP-03] A property in Settings → Properties. */
 export interface EditableProperty {
-  id: string;
-  key: string;
+  id: PropId;
+  key: PropKey;
   name: string;
   type: PropertyType;
   options: { id: string; label: string; color?: string }[];

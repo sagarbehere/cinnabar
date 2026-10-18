@@ -1,6 +1,6 @@
 // Reading: property definitions, filter contexts and tasks_v queries.
 import {
-  compileFilter, findField, FLAG_FIELDS, keyProblem, MATCH_ALL, ownColumn, quoteIdent, rankColumn, tasksViewColumns,
+  asPropId, asPropKey, compileFilter, type PropId, findField, FLAG_FIELDS, keyProblem, MATCH_ALL, ownColumn, quoteIdent, rankColumn, tasksViewColumns,
   type CompileContext, type DateField, type Filter, type FilterProperty, type InvertContext, type SchemaContext, type Status, type TaskRow,
 } from '@cinnabar/filter';
 import type { Row, SqlValue, TableName } from '@cinnabar/storage/adapter';
@@ -64,8 +64,8 @@ function decodeProperty(r: Row): PropertyDef {
   const [options, fallback] = [read('options'), read('default_value')];
   const unreadable = options ? null : 'Its options aren’t readable.';
   return {
-    id: r.id as string,
-    key: r.key as string,
+    id: asPropId(r.id as string),
+    key: asPropKey(r.key as string),
     name: r.name as string,
     type: r.type as PropertyDef['type'],
     options: (options?.value ?? []) as SelectOptionDef[],
@@ -158,7 +158,7 @@ export const propertyByKey = (schema: Schema, key: string, o: { flagged: boolean
 };
 
 /** The property with this id, flagged ones included ([PROP-22]); throws when there is none. */
-export const propertyById = (schema: Schema, id: string) => {
+export const propertyById = (schema: Schema, id: PropId) => {
   const p = allProperties(schema).find((x) => x.id === id);
   if (!p) throw new CoreError('That property doesn’t exist.');
   return p;

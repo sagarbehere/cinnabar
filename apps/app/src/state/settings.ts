@@ -1,6 +1,7 @@
 // Settings ([UI-22], [UI-58], [PROP-03], [PROP-04], [UI-65]; ADR 112): opening it, each list's selection
 // and keys ([UI-74]), and what its panels' fields and buttons run. Settings → Properties is
 // `property-settings.ts`; the tag list, which more than Settings shows, is `tag-list.ts`, passed in.
+import type { PropId } from '@cinnabar/filter';
 import { allProperties, chipDefaultNote, groupingOf, propertyForP, viewPlaceText, viewProblems, viewSections, type Schema, type View } from '@cinnabar/core';
 import { INHERITABLE_FIELDS } from '@cinnabar/filter';
 import { viewSummary, type EditableProperty, type RunCommand, type SettingsSection, type SettingsView, type SettingsViewGroup } from '@cinnabar/ui/logic';
@@ -127,7 +128,7 @@ export function createSettings(d: SettingsDeps) {
     open, reload, cursors, actions, settingsViews: views.settingsViews, viewActions: views.actions, viewTarget: views.viewTarget,
     editableProperties: properties.editableProperties, builtinInherited: properties.builtinInherited, selectedPropertyKey: properties.selectedPropertyKey,
     /** Inside a job: [PROP-03] a property just made is selected while Settings → Properties shows (`property-created`, ADR 127). */
-    propertyCreated: async (id: string) => {
+    propertyCreated: async (id: PropId) => {
       if (state.screen === 'settings' && state.settings.section === 'properties') await properties.panel.select(id);
     },
     // Clicks in Settings' lists are queued (ADR 055): a pending rename's or delete's follow-up can't override them.

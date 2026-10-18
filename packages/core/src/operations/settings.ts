@@ -1,5 +1,6 @@
 // Domain operations on synced settings ([DATA-27], ADR 077). Each runs inside the caller's
 // transaction, so a command stays one undo step.
+import type { PropId } from '@cinnabar/filter';
 import { CoreError, type CoreContext } from '../context';
 import { propertyForP } from '../property-for-p';
 import type { Schema } from '../query';
@@ -26,7 +27,7 @@ export async function setInherited(tx: Tx, ctx: CoreContext, input: { field: str
  * [PROP-23] "Set with P": on binds `P` to the property, by id, moving it from any other; off unbinds it
  * when `P` sets this property, and changes nothing when it sets another (the switch was off already).
  */
-export async function setPProperty(tx: Tx, ctx: CoreContext, schema: Schema, input: { id: string; on: boolean }): Promise<void> {
+export async function setPProperty(tx: Tx, ctx: CoreContext, schema: Schema, input: { id: PropId; on: boolean }): Promise<void> {
   const { id, on } = input;
   if (on && !schema.properties.some((x) => x.id === id)) throw new CoreError('Only a property with a valid key can be set with P.'); // a flagged one ([PROP-22]) is in no task's columns
   if (!on && propertyForP(schema)?.id !== id) return;

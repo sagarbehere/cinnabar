@@ -2,6 +2,7 @@
 // It's plain SQL (common table expressions), so every adapter can run it. Core owns it (ADR 059):
 // it decides values (inheritance, depth, cycles); the storage's own columns come from `columns`.
 
+import type { PropId, PropKey } from '@cinnabar/filter';
 import { fromColumn, INHERITABLE_FIELDS, isFlagField, ownColumn, quoteIdent, quoteLiteral, rankColumn } from '@cinnabar/filter';
 import type { StorageColumns } from '@cinnabar/storage/adapter';
 import { notDeleted, taskIs } from './lifecycle';
@@ -10,8 +11,8 @@ import { readStatus, statusIs } from './status';
 
 /** What the projection needs to know about a custom property. */
 export interface PropertyColumn {
-  id: string;
-  key: string;
+  id: PropId;
+  key: PropKey;
   type: string;
   options?: readonly { id: string }[];
   /** [PROP-17] Inherited by subtasks. */
@@ -26,7 +27,7 @@ const extra = (vals: string[]) => (vals.length ? `, ${vals.join(', ')}` : '');
  * [DATA-15] A property's own stored value on row `a`, as every SQL read of one takes it: live, and only when it is
  * JSON (ADR 124 decision 5), so one that isn't reads as not set. `tasks_v`'s join of each property applies the same test.
  */
-export const storedPropValue = (propertyId: string, a: string) =>
+export const storedPropValue = (propertyId: PropId, a: string) =>
   `(SELECT v.value FROM task_prop v WHERE v.task_id = ${a}.id AND v.property_id = ${quoteLiteral(propertyId)} AND ${notDeleted('v')} AND json_valid(v.value))`;
 /** A `task_prop` value of `p` on row `a`. */
 const propValue = (p: PropertyColumn, a: string) => storedPropValue(p.id, a);

@@ -52,10 +52,25 @@ export const typeLabel = (type: FieldType, form: 'name' | 'hint' = 'name'): stri
 export const propertyTypeProblem = (type: unknown): string | null =>
   (PROPERTY_TYPES as readonly unknown[]).includes(type) ? null : `“${String(type)}” isn’t a property type.`;
 
+/**
+ * A property's id and its key, as distinct types (B-01, lesson 5): the id names a property for good, while a
+ * key can change and repeat, so a key is resolved to an id only where a person types one.
+ */
+export type PropId = string & { readonly __brand: 'PropId' };
+export type PropKey = string & { readonly __brand: 'PropKey' };
+
+/**
+ * The one way a string becomes a property's id or key: where a property is decoded from storage or created, and in
+ * tests (signature `prop-brand`). Text a person types stays a string and reaches a property
+ * through `propertyByKey`. A key so made may still be one `keyProblem` refuses (a flagged property, [PROP-22]).
+ */
+export const asPropId = (stored: string): PropId => stored as PropId;
+export const asPropKey = (stored: string): PropKey => stored as PropKey;
+
 /** What the filter package needs to know about a custom property. */
 export interface FilterProperty {
-  id: string;
-  key: string;
+  id: PropId;
+  key: PropKey;
   /** The name people see (e.g. "Waiting on"); filters use the key. */
   name?: string;
   type: PropertyType;

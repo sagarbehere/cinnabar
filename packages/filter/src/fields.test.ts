@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  asPropId,
+  asPropKey,
   BUILDER_FIELDS, BUILTIN_FIELDS, DATE_FIELDS, findField, FLAG_FIELDS, INHERITABLE_FIELDS, isDateField, isFlagField, KEYWORDS, keyProblem, PATCHED_FIELDS, QUICK_FIELDS, ROW_FIELDS, RULE_FIELDS,
   OPTION_COLORS, optionColor, PROPERTY_TYPES, SORT_FIELDS, STAMPED_FIELDS, TASKS_V_COLUMNS, typeLabel, type FieldType,
 } from './fields';
@@ -46,9 +48,9 @@ describe('the built-in field catalogue', () => {
       expect(f.word, f.name).toMatch(/^[a-z]/);
     }
     expect(findField({ properties: [] }, 'due_date')).toMatchObject({ label: 'Due date', shortLabel: 'Due', word: 'due' });
-    const ctx = { properties: [{ id: 'w', key: 'waiting_on', name: 'Waiting on', type: 'text' as const }] };
+    const ctx = { properties: [{ id: asPropId('w'), key: asPropKey('waiting_on'), name: 'Waiting on', type: 'text' as const }] };
     expect(findField(ctx, 'waiting_on')).toMatchObject({ name: 'waiting_on', label: 'Waiting on', shortLabel: 'Waiting on', word: 'Waiting on' });
-    expect(findField({ properties: [{ id: 'k', key: 'kind', type: 'text' }] }, 'kind')?.label).toBe('kind'); // no name: the key
+    expect(findField({ properties: [{ id: asPropId('k'), key: asPropKey('kind'), type: 'text' }] }, 'kind')?.label).toBe('kind'); // no name: the key
   });
 
   it('[DATA-26] a key may not be a column, a field core adds, a text name or keyword, contain "__", or take a reserved date prefix (ADR 069)', () => {

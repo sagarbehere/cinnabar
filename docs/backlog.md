@@ -6,7 +6,6 @@ Format: `- **B-nn** what — why it matters (source: finding or commit).`
 
 ## Guards to build (ADR 134 decision 8, in order)
 
-- **B-01** Distinct `PropertyId` and property-key types, so a key can't be passed where an id is meant — lesson 5 (R-113).
 - **B-02** A `Changed<T>` patch type that only `changedFields` and `rowEditOf` make, so an editor can't send its whole draft — lesson 4 (R-110).
 - **B-03** An allowlist test over storage's `SCHEMA`: every JSON or list column is either one row per value or on the owner-approved whole-value list (a property's options; a view's filter, sort, grouping, chips, drop rules) — §4 rule 2 (R-50).
 - **B-04** Tolerant readers per stored value: a registry test that each write check (`…Problem`) names its reader, and a property test that the reader turns refused values into "unset" or "needs repair" without throwing — lesson 6 (R-111, R-116).

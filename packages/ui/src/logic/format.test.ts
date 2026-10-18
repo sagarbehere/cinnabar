@@ -1,3 +1,4 @@
+import { asPropKey } from '@cinnabar/filter';
 import { parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { chipTitle, filterSummary, viewSummary, formatAgo, formatDeadline, formatDue, formatHeaderDate, formatPaneDate, formatShortDate, rowChips, formatDeletedAt, type ChipProperty } from './format';
@@ -42,7 +43,7 @@ describe('chips', () => {
 
   it('[UI-44] a value the task doesn’t hold itself is muted; without its own values, nothing is', () => {
     const task = { priority: 'p1', due_date: '2026-09-30', deadline: '2026-10-03' };
-    const chipProps: ChipProperty[] = [{ key: 'priority', name: 'Priority', type: 'select', options: [{ id: 'p1', label: 'P1' }] }];
+    const chipProps: ChipProperty[] = [{ key: asPropKey('priority'), name: 'Priority', type: 'select', options: [{ id: 'p1', label: 'P1' }] }];
     const muted = (own?: Parameters<typeof rowChips>[1]['own']) =>
       rowChips(task, { today: TODAY, chipProps, own }).map((c) => `${c.kind}${c.inherited ? ' inherited' : ''}`);
     expect(muted({ tags: [], due_date: '2026-09-30', props: {} })).toEqual(['prop inherited', 'due', 'deadline inherited']);
@@ -56,8 +57,8 @@ describe('chips', () => {
       priority: 'p1', estimate: 60, due_date: '2026-09-30', deadline: '2026-10-03',
     };
     const chipProps: ChipProperty[] = [
-      { key: 'priority', name: 'Priority', type: 'select', options: [{ id: 'p1', label: 'P1' }] },
-      { key: 'estimate', name: 'Estimate', type: 'duration' },
+      { key: asPropKey('priority'), name: 'Priority', type: 'select', options: [{ id: 'p1', label: 'P1' }] },
+      { key: asPropKey('estimate'), name: 'Estimate', type: 'duration' },
     ];
     expect(rowChips(task, { today: TODAY, chipProps }).map((c) => [c.kind, c.text])).toEqual([
       ['overdue', 'Overdue'], ['open', '2'], ['tag', '#vps'], ['prop', 'P1'], ['prop', '1h'], ['due', 'Due Wed'], ['deadline', 'Sat 3 Oct'],
@@ -71,7 +72,7 @@ describe('chips', () => {
   });
 
   it('[UI-75] a yes/no chip shows the property’s name when yes, and nothing when no (ADR 071)', () => {
-    const chipProps: ChipProperty[] = [{ key: 'urgent', name: 'Urgent', type: 'boolean' }];
+    const chipProps: ChipProperty[] = [{ key: asPropKey('urgent'), name: 'Urgent', type: 'boolean' }];
     const props = (urgent: unknown) => rowChips({ status: 'open', urgent }, { today: TODAY, chipProps }).filter((c) => c.kind === 'prop').map((c) => c.text);
     expect(props(true)).toEqual(['Urgent']);
     expect(props(false)).toEqual([]);
@@ -139,7 +140,7 @@ describe('dates in the panes and the header (ADR 073)', () => {
 
 describe('a chip naming an option removed on another device', () => {
   it('[DATA-12] reads “Unknown option”, muted, and its tooltip says why (ADR 087)', () => {
-    const priority: ChipProperty = { key: 'priority', name: 'Priority', type: 'select', options: [{ id: 'o-p1', label: 'P1' }] };
+    const priority: ChipProperty = { key: asPropKey('priority'), name: 'Priority', type: 'select', options: [{ id: 'o-p1', label: 'P1' }] };
     const [chip] = rowChips({ priority: 'gone' }, { today: TODAY, chipProps: [priority] });
     expect(chip).toEqual({ kind: 'prop', text: 'Unknown option', tone: 'muted' });
     expect(chipTitle(chip!)).toBe('An option removed on another device');

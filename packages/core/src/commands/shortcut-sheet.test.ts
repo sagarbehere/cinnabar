@@ -4,9 +4,10 @@ import { SCOPED_KEYMAPS } from './keymaps';
 import { commandTitle, formatKeys } from './registry';
 import { SHEET_GROUPS, shortcutSheet } from './shortcut-sheet';
 import { NOTHING_LOADED } from '../property-for-p';
+import type { PBinding } from '../settings';
 import { fixtureDefs } from '../testing';
 
-const loaded = (pBinding?: string) => ({ properties: fixtureDefs(), pBinding });
+const loaded = (pBinding?: PBinding) => ({ properties: fixtureDefs(), pBinding });
 
 describe('Help → Keyboard shortcuts', () => {
   const registry = createDefaultRegistry();

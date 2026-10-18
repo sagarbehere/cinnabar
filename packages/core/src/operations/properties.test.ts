@@ -15,7 +15,7 @@ beforeEach(async () => {
 
 const rename = async (key: string, newKey: string, confirmed?: boolean) => {
   const s = await t.schema();
-  const id = s.properties.find((p) => p.key === key)?.id as string;
+  const id = s.properties.find((p) => p.key === key)!.id;
   let result: RenamedKey | undefined;
   await inTx(t.ctx, async (tx) => void (result = await renamePropertyKey(tx, t.ctx, s, { id, key: newKey, confirmed })));
   return result;

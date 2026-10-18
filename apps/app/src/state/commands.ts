@@ -1,6 +1,7 @@
 // The command runner (ADR 112): what a command acts on (ADR 055) and the context it gets, running one
 // inside a job, and the entry points that queue one: a click's or a control's, a key's ([CMD-28],
 // [CMD-51]), a form's (ADR 053).
+import type { PropId } from '@cinnabar/filter';
 import {
   APP_DISPLAY_NAME, loadSchema, NOTHING_LOADED, toastFor, viewBranch,
   type CommandContext, type CommandEvent, type CommandRegistry, type CoreContext, type RowEdit, type Schema, type UiActions, type UndoStack, type View,
@@ -34,7 +35,7 @@ export interface CommandDeps {
   enqueue: Runner['enqueue'];
   changes: Pick<ChangeTracker, 'catchUp' | 'upToDate'>;
   /** [PROP-03] A property was made (`property.create`): Settings → Properties selects it (ADR 127). */
-  propertyCreated: (id: string) => Promise<void>;
+  propertyCreated: (id: PropId) => Promise<void>;
   toasts: Pick<ReturnType<typeof createToasts>, 'show' | 'historyMoved'>;
   /** [UI-73] What a failed command says. */
   problemOf: (error: unknown, command: string) => string;

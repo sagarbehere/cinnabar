@@ -1,5 +1,6 @@
 // The command registry: every user action is a command; shortcuts, the palette, menus and
 // context menus are all built from it ([CMD-01], [CMD-03], [CMD-04], ADR 013).
+import type { PropId } from '@cinnabar/filter';
 import type { DateField } from '@cinnabar/filter';
 import type { CoreContext } from '../context';
 import type { LoadedProperties } from '../property-for-p';
@@ -73,7 +74,7 @@ export interface UiActions {
    */
   askCompleteSubtasks(question: SubtasksQuestion & { again?: { command: string; args: Record<string, unknown> } }): void | Promise<void>;
   /** [PROP-24] Ask before renaming a property onto a key views still use (`text` says which); the answer runs property.rename again with `confirmed`. */
-  confirmKeyTakeover(question: { id: string; newKey: string; text: string }): void | Promise<void>;
+  confirmKeyTakeover(question: { id: PropId; newKey: string; text: string }): void | Promise<void>;
   /** [UI-60] Open the Help screen, optionally on one page. */
   openHelp(page?: 'creating' | 'syntax' | 'keys'): void | Promise<void>;
 }
@@ -86,7 +87,7 @@ export type CommandEvent =
   | { type: 'drop'; viewName: string; results: ViewApplyResult[] }
   | { type: 'created'; id: string; note?: string }
   /** A property definition made (ADR 127): Settings → Properties selects it. */
-  | { type: 'property-created'; id: string }
+  | { type: 'property-created'; id: PropId }
   | { type: 'export'; file: ExportFile }
   | ({ type: 'imported' } & ImportResult);
 

@@ -1,18 +1,19 @@
 <script setup lang="ts">
 // [PROP-02] [UI-53] An option's label in Settings → Properties (R-79): a refresh doesn't overwrite it while it
 // is typed in, and what was typed goes to the property and option it was typed for (`useDraft`; ADR 125).
+import type { PropId } from '@cinnabar/filter';
 import { ref } from 'vue';
 import { useDraft } from '../logic/draft';
 import { useEnterKey } from '../logic/keymap';
 
 const props = defineProps<{
   label: string;
-  property: string;
+  property: PropId;
   option: string;
   /** Its place in the list, from 1: "Option 2". */
   place: number;
 }>();
-const emit = defineEmits<{ relabel: [property: string, option: string, label: string] }>();
+const emit = defineEmits<{ relabel: [property: PropId, option: string, label: string] }>();
 
 const draft = useDraft({
   source: () => props.label,

@@ -192,6 +192,21 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('packages/core/src/app-info.ts', text, sig).hits).toEqual([]);
   });
 
+  it('prop-brand: a property id or key made from a string outside decoding and creation (B-01)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'prop-brand');
+    const text = [
+      'const p = propertyById(schema, asPropId(input.key));',
+      'await run(\'property.update\', { id: asPropKey(text), edit });',
+      "import { asPropId, asPropKey, type PropId } from '@cinnabar/filter';",
+      'const p = propertyById(schema, props.selectedId);',
+      'export const asPropIdish = 1; const x = hasPropId(y);',
+    ].join('\n');
+    expect(scanFile('apps/app/src/state/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
+    expect(scanFile('packages/ui/src/components/X.vue', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
+    expect(scanFile('packages/core/src/query.ts', text, sig).hits).toEqual([]);
+    expect(scanFile('packages/core/src/x.test.ts', text, sig).hits).toEqual([]);
+  });
+
   it('dev-hook-by-cast: a dev hook typed by a cast of its own, in the app or a test helper, but not through DevHooks (R-107)', () => {
     const sig = SIGNATURES.filter((x) => x.id === 'dev-hook-by-cast');
     const text = [

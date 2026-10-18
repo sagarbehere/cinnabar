@@ -1,6 +1,7 @@
 // Domain operations on properties, addressed by id (ADR 077). Each runs inside the caller's
 // transaction, so a command stays one undo step. The seed and the test core create properties
 // through `createProperty` too.
+import { asPropId, type PropId } from '@cinnabar/filter';
 import { sortingOf } from '../sorting';
 import { builtinField, keyProblem, OPTION_COLORS, propertyTypeProblem, renameSqlKey } from '@cinnabar/filter';
 import { CoreError, type CoreContext } from '../context';
@@ -66,16 +67,17 @@ function checkNewKey(schema: Schema, key: string): void {
 }
 
 /** [DATA-11] [DATA-12] Creates a property after every other; returns its id. */
-export async function createProperty(tx: Tx, ctx: CoreContext, schema: Schema, input: NewProperty): Promise<string> {
+export async function createProperty(tx: Tx, ctx: CoreContext, schema: Schema, input: NewProperty): Promise<PropId> {
   const problem = propertyDefProblem({ ...input, options: input.options ?? [] });
   if (problem) throw new CoreError(problem);
   checkNewKey(schema, input.key);
   const options = (input.options ?? []).map((o) => ({ id: ctx.ids(), label: o.label, ...(o.color ? { color: o.color } : {}) }));
-  const id = ctx.ids();
-  return tx.insert('property_def', {
+  const id = asPropId(ctx.ids()); // a new property's id
+  await tx.insert('property_def', {
     key: input.key, name: input.name, type: input.type, options: JSON.stringify(options), default_value: null,
     show_as_chip: input.showAsChip ? 1 : 0, order_key: nextPropertyOrder(schema, id),
   }, id);
+  return id;
 }
 
 export type RenamedKey =
@@ -89,7 +91,7 @@ export type RenamedKey =
  * new key, they would start reading this property: unless `confirmed`, nothing is written and the
  * result names them, so the app asks and the agent can say so ([PROP-24], ADR 069).
  */
-export async function renamePropertyKey(tx: Tx, ctx: CoreContext, schema: Schema, input: { id: string; key: string; confirmed?: boolean | undefined }): Promise<RenamedKey> {
+export async function renamePropertyKey(tx: Tx, ctx: CoreContext, schema: Schema, input: { id: PropId; key: string; confirmed?: boolean | undefined }): Promise<RenamedKey> {
   const p = propertyById(schema, input.id); // [PROP-22] a flagged key is renamed to fix it
   if (input.key === p.key) return { renamed: true };
   checkNewKey(schema, input.key);
@@ -138,7 +140,7 @@ export interface PropertyEdit {
 }
 
 /** [PROP-02] Relabelling or reordering options keeps their ids, so no task value changes. An option still set on a task can't be removed. */
-export async function updateProperty(tx: Tx, ctx: CoreContext, schema: Schema, input: { id: string; edit: PropertyEdit }): Promise<void> {
+export async function updateProperty(tx: Tx, ctx: CoreContext, schema: Schema, input: { id: PropId; edit: PropertyEdit }): Promise<void> {
   const p = propertyById(schema, input.id);
   const { edit } = input;
   const values: Record<string, string | number> = {};
@@ -168,7 +170,7 @@ export async function updateProperty(tx: Tx, ctx: CoreContext, schema: Schema, i
  * moves between a multi-select's rows and a `task_prop` row as the type's form needs ([PROP-08]).
  */
 export async function changePropertyType(
-  tx: Tx, ctx: CoreContext, schema: Schema, input: { id: string; type: PropertyDef['type']; convert?: boolean | undefined },
+  tx: Tx, ctx: CoreContext, schema: Schema, input: { id: PropId; type: PropertyDef['type']; convert?: boolean | undefined },
 ): Promise<{ converted: number; orphaned: number }> {
   const p = propertyById(schema, input.id);
   const to = input.type;
@@ -195,7 +197,7 @@ export async function changePropertyType(
  * been replaced too). The type change and the repair of a late value both write through it ([DATA-41]).
  */
 export async function writeInForm(
-  tx: Tx, ctx: CoreContext, c: { taskId: string; propertyId: string; type: PropertyDef['type']; next: unknown; original: unknown },
+  tx: Tx, ctx: CoreContext, c: { taskId: string; propertyId: PropId; type: PropertyDef['type']; next: unknown; original: unknown },
 ): Promise<void> {
   const slot = { taskId: c.taskId, propertyId: c.propertyId };
   if (c.type === 'multi_select' && c.next !== undefined) return writeOptionRows(tx, ctx, { ...slot, options: (c.next ?? []) as string[] });
@@ -207,7 +209,7 @@ export async function writeInForm(
 }
 
 /** [PROP-12] [PROP-16] Soft-deletes the property and clears its values. Views that use it are left for repair. */
-export async function deleteProperty(tx: Tx, ctx: CoreContext, schema: Schema, input: { id: string }): Promise<void> {
+export async function deleteProperty(tx: Tx, ctx: CoreContext, schema: Schema, input: { id: PropId }): Promise<void> {
   const p = propertyById(schema, input.id);
   const rows = await ctx.storage.query<{ id: string }>({ sql: `SELECT id FROM task_prop WHERE property_id = ? AND ${notDeleted()}`, params: [p.id] });
   for (const r of rows) await tx.update('task_prop', r.id, deleted('task_prop'));

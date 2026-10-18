@@ -1,5 +1,6 @@
 // Reading custom properties: usage, new names, values and type-change previews (docs/spec/properties.md).
 // Their writes are operations (`operations/properties.ts`, ADR 077).
+import type { PropId } from '@cinnabar/filter';
 import type { CoreContext } from './context';
 import { notDeleted, taskIs } from './lifecycle';
 import { plural, pluralForm } from './plural';
@@ -19,7 +20,7 @@ async function viewsUsing(ctx: CoreContext, key: string): Promise<View[]> {
 
 /** [PROP-11] What deleting a property would affect: the live tasks with a value (and per option), and the views that use it. */
 export async function propertyUsage(
-  ctx: CoreContext, schema: Schema, id: string,
+  ctx: CoreContext, schema: Schema, id: PropId,
 ): Promise<{ tasks: number; views: View[]; optionCounts: Record<string, number> }> {
   const p = propertyById(schema, id); // ADR 125
   const { key } = p;
@@ -33,7 +34,7 @@ export async function propertyUsage(
 
 /** [PROP-24] A new property's key and name, `property_N` / "Property N": no property has the key and no view uses it, so creating revives nothing. */
 export async function newPropertyNames(ctx: CoreContext, schema: Schema): Promise<{ key: string; name: string }> {
-  const taken = new Set(allProperties(schema).map((p) => p.key));
+  const taken = new Set<string>(allProperties(schema).map((p) => p.key));
   const views = await loadViews(ctx);
   let n = 1;
   while (taken.has(`property_${n}`) || views.some((v) => viewUsesKey(v, `property_${n}`))) n++;
@@ -112,7 +113,7 @@ function convertKnown(p: PropertyDef, to: PropertyDef['type'], v: unknown): unkn
  * [PROP-09] Before converting: how many values there are and how many would fail; [PROP-08] the views
  * whose raw SQL may change meaning. Null when the type doesn't change (nothing to preview).
  */
-export async function previewTypeChange(ctx: CoreContext, schema: Schema, id: string, to: PropertyDef['type']) {
+export async function previewTypeChange(ctx: CoreContext, schema: Schema, id: PropId, to: PropertyDef['type']) {
   const p = propertyById(schema, id); // ADR 125
   const { key } = p;
   if (p.type === to) return null;

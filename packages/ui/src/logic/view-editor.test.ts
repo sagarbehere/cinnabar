@@ -1,3 +1,4 @@
+import { asPropId, asPropKey } from '@cinnabar/filter';
 import { NEW_VIEW, type View } from '@cinnabar/core';
 import { fixtureOptionId } from '@cinnabar/filter/testing';
 import { dayStartIn } from '@cinnabar/core';
@@ -8,7 +9,7 @@ import { canSave, changedFields, createViewEditor, draftAsView, draftOf, preview
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
 const ctx: CompileContext = {
-  properties: [{ id: 'p', key: 'priority', type: 'select', options: ['P1', 'P2'].map((l) => ({ id: fixtureOptionId(l), label: l })) }],
+  properties: [{ id: asPropId('p'), key: asPropKey('priority'), type: 'select', options: ['P1', 'P2'].map((l) => ({ id: fixtureOptionId(l), label: l })) }],
   today: FIXTURE_TODAY,
   weekStart: 1,
   dayStart: (d) => dayStartIn(d, 'UTC'),

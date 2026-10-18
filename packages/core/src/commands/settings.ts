@@ -1,4 +1,5 @@
 // Settings' commands ([UI-22], [PROP-17], [PROP-23], [CMD-48], [CMD-49]): opening it, the synced settings, this device's name and theme.
+import type { PropId } from '@cinnabar/filter';
 import { setInherited, setPProperty, setWeekStart } from '../operations/settings';
 import { propertyById } from '../query';
 import { goes, stays, ui, uiCommand, type Add } from './kit';
@@ -14,7 +15,7 @@ export function addSettingsCommands(add: Add): void {
     // [PROP-17] Built-in fields; properties use property.update.
     run: (ctx, { field, inherited }) => undoable(ctx, 'Inherited by subtasks', (tx) => setInherited(tx, ctx.core, { field, inherited })),
   });
-  add<{ id: string; on: boolean }>({
+  add<{ id: PropId; on: boolean }>({
     id: 'property.setP',
     title: 'Set with P',
     palette: false,

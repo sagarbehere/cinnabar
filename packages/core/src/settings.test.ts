@@ -1,3 +1,4 @@
+import { asPropId } from '@cinnabar/filter';
 import { INHERITABLE_FIELDS, parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { loadSchema, queryTasks } from './query';
@@ -95,7 +96,7 @@ describe('[PROP-23] the property P sets (ADR 108)', () => {
   it('[PROP-23] [PROP-22] only a property with a valid key can take P', async () => {
     const t = createTestCore();
     const schema = await t.schema();
-    await expect(inTx(t.ctx, (tx) => setPProperty(tx, t.ctx, schema, { id: 'nothing', on: true }))).rejects.toThrow(/valid key/);
+    await expect(inTx(t.ctx, (tx) => setPProperty(tx, t.ctx, schema, { id: asPropId('nothing'), on: true }))).rejects.toThrow(/valid key/);
   });
 
   it('[PROP-23] [EXP-09] the setting holds an id or the empty text: anything else is a problem', () => {

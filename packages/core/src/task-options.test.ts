@@ -1,3 +1,4 @@
+import type { PropId } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { taskOptionId, taskPropId } from './ids';
 import { maintenance } from './maintenance';
@@ -25,14 +26,14 @@ async function setUp() {
 }
 
 /** The task's rows for the property: [option, deleted], by option. */
-const rows = async (t: TestCore, task: string, property: string) =>
+const rows = async (t: TestCore, task: string, property: PropId) =>
   (await storedRows(t, 'task_option', { task_id: task, property_id: property })).map((r) => [r.option_id, r.isDeleted === 1]).sort();
 
 /** A JSON list in the task's `task_prop` row, a multi-select's value in the wrong form (no check runs). */
-const wrongForm = (t: TestCore, task: string, property: string, list: readonly string[]) =>
+const wrongForm = (t: TestCore, task: string, property: PropId, list: readonly string[]) =>
   writtenElsewhere(t, 'task_prop', taskPropId(t.ctx, task, property), { task_id: task, property_id: property, value: JSON.stringify(list), isDeleted: 0 });
 
-const propValue = async (t: TestCore, task: string, property: string) => (await storedRows(t, 'task_prop', { task_id: task, property_id: property }))[0]?.value ?? null;
+const propValue = async (t: TestCore, task: string, property: PropId) => (await storedRows(t, 'task_prop', { task_id: task, property_id: property }))[0]?.value ?? null;
 
 const set = (t: TestCore, s: Schema, task: string, add: readonly string[]) => inTx(t.ctx, (tx) => changeOption(tx, t.ctx, s, { ids: [task], key: 'context', add }));
 const unset = (t: TestCore, s: Schema, task: string, remove: readonly string[]) => inTx(t.ctx, (tx) => changeOption(tx, t.ctx, s, { ids: [task], key: 'context', remove }));

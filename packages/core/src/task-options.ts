@@ -2,6 +2,7 @@
 // adding and removing different options of one task at once both keep their edits (ADR 084 decision 6,
 // ADR 087 decision 6). The only module that reads or writes the table, besides the `tasks_v` projection
 // and the export.
+import type { PropId } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
 import type { CoreContext } from './context';
 import { taskOptionId, taskPropId } from './ids';
@@ -11,7 +12,7 @@ import type { Tx } from './tx';
 /** One property of one task. */
 interface Slot {
   taskId: string;
-  propertyId: string;
+  propertyId: PropId;
 }
 
 /**
@@ -77,7 +78,7 @@ export async function optionLists(
 }
 
 /** [PROP-12] Deletes every row of the property's values, as deleting the property does. */
-export async function deleteOptionRows(tx: Tx, ctx: CoreContext, propertyId: string): Promise<void> {
+export async function deleteOptionRows(tx: Tx, ctx: CoreContext, propertyId: PropId): Promise<void> {
   const rows = await ctx.storage.query<{ id: string }>({ sql: `SELECT id FROM task_option WHERE property_id = ? AND ${notDeleted()} ORDER BY id`, params: [propertyId] });
   for (const r of rows) await tx.update('task_option', r.id, deleted('task_option'));
 }

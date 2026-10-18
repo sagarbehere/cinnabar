@@ -1,4 +1,5 @@
 // Task mutations. Each writes into a Tx so a command can combine several into one undo step.
+import type { PropId } from '@cinnabar/filter';
 import { storedPropValue } from './tasks-view';
 import { isFlagField, isIsoDate, literalProblem, normalizeTag, PATCHED_FIELDS, STATUS_VALUES, tagProblem, type FlagField, type PatchedField, type Status } from '@cinnabar/filter';
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
@@ -215,7 +216,7 @@ export async function moveTaskTx(tx: Tx, ctx: CoreContext, id: string, parentId:
  * The inherited yes/no fields: built-in ones switched on, and the yes/no properties the schema shows marked
  * inherited, so a flagged one or the losing twin of a key gets no value no reader sees (R-73, [DATA-39], [PROP-22]).
  */
-async function inheritedFlags(ctx: CoreContext): Promise<{ builtin: string[]; props: string[] }> {
+async function inheritedFlags(ctx: CoreContext): Promise<{ builtin: string[]; props: PropId[] }> {
   const builtin = (await inheritedFields(ctx)).filter(isFlagField);
   const { properties } = await schemaProperties(ctx);
   return { builtin, props: properties.filter((p) => p.type === 'boolean' && p.inherited).map((p) => p.id) };
@@ -244,7 +245,7 @@ async function inheritedValue(ctx: CoreContext, id: string, own: string): Promis
 async function rebasedFlags(ctx: CoreContext, id: string, parentId: string | null) {
   const { builtin, props } = await inheritedFlags(ctx);
   const task: Row = {};
-  const propValues: [string, SqlValue][] = [];
+  const propValues: [PropId, SqlValue][] = [];
   for (const f of builtin) task[f] = parentId === null ? await inheritedValue(ctx, id, `t.${f}`) : null;
   for (const p of props) propValues.push([p, parentId === null ? await inheritedValue(ctx, id, storedPropValue(p, 't')) : null]);
   return { task, props: propValues };

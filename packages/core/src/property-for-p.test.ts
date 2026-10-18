@@ -1,3 +1,4 @@
+import { asPropKey } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { propertyForP } from './property-for-p';
 import { UNBOUND } from './settings';
@@ -12,13 +13,13 @@ describe('[CMD-07] [PROP-23] which property P sets (ADR 108)', () => {
 
   it('[CMD-07] never set, none when no live property has that key (a new install, or the key renamed or deleted)', () => {
     expect(propertyForP({ properties: [], pBinding: undefined })).toBeUndefined();
-    const renamed = fixtureDefs().map((p) => (p.key === 'priority' ? { ...p, key: 'urgency' } : p));
+    const renamed = fixtureDefs().map((p) => (p.key === 'priority' ? { ...p, key: asPropKey('urgency') } : p));
     expect(propertyForP({ properties: renamed, pBinding: undefined })).toBeUndefined();
   });
 
   it('[PROP-23] bound, the property with that id, whatever its key', () => {
     expect(propertyForP({ properties: fixtureDefs(), pBinding: energy().id })?.key).toBe('energy');
-    const renamed = fixtureDefs().map((p) => (p.key === 'energy' ? { ...p, key: 'oomph' } : p));
+    const renamed = fixtureDefs().map((p) => (p.key === 'energy' ? { ...p, key: asPropKey('oomph') } : p));
     expect(propertyForP({ properties: renamed, pBinding: energy().id })?.key).toBe('oomph');
   });
 

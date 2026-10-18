@@ -1,7 +1,7 @@
 // Shared test context for the filter package's tests (not exported from index.ts).
 import { addDays, type IsoDate } from './dates';
 import type { CompileContext } from './compile';
-import type { FilterProperty, SchemaContext } from './fields';
+import { asPropId, asPropKey, type FilterProperty, type SchemaContext } from './fields';
 import type { InvertContext } from './invert';
 
 /** The reference date of the spec and of every test and seed: Sunday 27 September 2026, weeks from Monday. */
@@ -33,21 +33,21 @@ export const FIXTURE_PROPERTIES: readonly FixtureProperty[] = [
 export const fixtureOptionId = (label: string): string => `o-${label.toLowerCase()}`;
 
 /** Readable ids for filter's tests: `p-<key>`, and `fixtureOptionId` for options. */
-const withIds = (p: FixtureProperty): FilterProperty => ({
-  id: `p-${p.key}`, key: p.key, type: p.type,
+const withIds = (p: Pick<FixtureProperty, 'key' | 'type' | 'options'>): FilterProperty => ({
+  id: asPropId(`p-${p.key}`), key: asPropKey(p.key), type: p.type,
   ...(p.options ? { options: p.options.map((label) => ({ id: fixtureOptionId(label), label })) } : {}),
 });
 
 /** The fixture's properties, plus types and awkward labels only filter's own tests need. */
 export const PROPERTIES: FilterProperty[] = [
   ...FIXTURE_PROPERTIES.map(withIds),
-  { id: 'p-points', key: 'points', type: 'number' },
-  { id: 'p-billable', key: 'billable', type: 'boolean' },
-  { id: 'p-link', key: 'link', type: 'url' },
-  { id: 'p-started', key: 'started', type: 'date' },
+  withIds({ key: 'points', type: 'number' }),
+  withIds({ key: 'billable', type: 'boolean' }),
+  withIds({ key: 'link', type: 'url' }),
+  withIds({ key: 'started', type: 'date' }),
   {
     // Awkward labels exercise quoting: a keyword, a duration look-alike, spaces, an id: prefix, and a case-duplicate pair.
-    id: 'p-stage', key: 'stage', type: 'select',
+    id: asPropId('p-stage'), key: asPropKey('stage'), type: 'select',
     options: [
       { id: 'o-s-done', label: 'done' }, { id: 'o-s-60m', label: '60m' }, { id: 'o-s-prog', label: 'In progress' },
       { id: 'o-s-id', label: 'id:x' }, { id: 'o-s-a', label: 'Alpha' }, { id: 'o-s-b', label: 'alpha' },

@@ -3,17 +3,17 @@
 // buttons run. The refresh reloads what it shows while it's open (ADR 057, R-11). The selection is the
 // property's id (§4 rule 5), so a rename, here or on another device, keeps it.
 import { allProperties, previewTypeChange, propertyUsage, type PropertyDef, type Schema } from '@cinnabar/core';
-import type { PropertyType } from '@cinnabar/filter';
+import type { PropertyType, PropId } from '@cinnabar/filter';
 import type { PropertyUsageInfo, TypePreview } from '@cinnabar/ui/logic';
 import type { SectionDeps } from '../runner';
 
 interface PropertySettingsState {
   /** The selected property's id. */
-  selectedProperty: string | null;
+  selectedProperty: PropId | null;
   usage: PropertyUsageInfo | null;
   preview: TypePreview | null;
   keyError: string | null;
-  keyConfirm: { id: string; newKey: string; text: string } | null;
+  keyConfirm: { id: PropId; newKey: string; text: string } | null;
 }
 
 /** What Settings → Properties reads from the store, and the entry points it runs through (ADR 053). */
@@ -26,17 +26,17 @@ interface PropertySettingsDeps extends SectionDeps {
 type PropertyEdit = { name?: string; options?: { id?: string; label: string; color?: string }[]; showAsChip?: boolean };
 
 /** The selected property's key, if it is still there. */
-export const selectedKey = (schema: Schema | null, id: string | null) => (schema && id ? allProperties(schema).find((p) => p.id === id)?.key ?? null : null);
+export const selectedKey = (schema: Schema | null, id: PropId | null) => (schema && id ? allProperties(schema).find((p) => p.id === id)?.key ?? null : null);
 
 export function propertySettings(d: PropertySettingsDeps) {
   const s = d.settings;
-  const usageOf = async (schema: Schema, id: string): Promise<PropertyUsageInfo> => {
+  const usageOf = async (schema: Schema, id: PropId): Promise<PropertyUsageInfo> => {
     const usage = await propertyUsage(d.core, schema, id);
     return { tasks: usage.tasks, views: usage.views.map((v) => v.name), optionCounts: usage.optionCounts };
   };
 
   /** Selects a property by id (ADR 125: the panel names properties by id). */
-  async function select(id: string) {
+  async function select(id: PropId) {
     const schema = d.schema();
     const p = schema && allProperties(schema).find((x) => x.id === id);
     if (!schema || !p) return;
@@ -52,7 +52,10 @@ export function propertySettings(d: PropertySettingsDeps) {
     },
     selected: () => s.selectedProperty,
     choose: async (id) => {
-      if (id && selectedKey(d.schema(), id)) await select(id);
+      // The cursor's ids are plain text: resolved back to the property, not cast.
+      const schema = d.schema();
+      const p = schema && id !== null ? allProperties(schema).find((x) => x.id === id) : undefined;
+      if (p) await select(p.id);
       else Object.assign(s, { selectedProperty: null, usage: null, preview: null });
     },
   });
@@ -74,23 +77,23 @@ export function propertySettings(d: PropertySettingsDeps) {
 
   const actions = {
     // A click: queued (ADR 055), so a pending command's follow-up can't override it ([CMD-47]).
-    select: (id: string) => d.post(() => select(id), 'Select a property'),
+    select: (id: PropId) => d.post(() => select(id), 'Select a property'),
     // ADR 127: core picks the key in the command's own job ([PROP-24]); `propertyCreated` selects the new one.
     create: () => d.run('property.create', { type: 'text' }),
     // ADR 125: each acts on the property by its id, whatever key it holds by the time the command runs.
-    update: (id: string, edit: PropertyEdit) => d.run('property.update', { id, edit }),
-    rename: (id: string, newKey: string, confirmed = false) => {
+    update: (id: PropId, edit: PropertyEdit) => d.run('property.update', { id, edit }),
+    rename: (id: PropId, newKey: string, confirmed = false) => {
       s.keyConfirm = null;
       return d.runThen('property.rename', { id, newKey, confirmed }, { field: (problem) => (s.keyError = problem) });
     },
     cancelKeyTakeover: () => void (s.keyConfirm = null),
     // A read of storage: a job (ADR 127), so it reads the schema the commands before it left.
-    previewType: (id: string, type: PropertyType) => d.enqueue(async () => {
+    previewType: (id: PropId, type: PropertyType) => d.enqueue(async () => {
       const schema = d.schema();
       s.preview = schema ? await previewTypeChange(d.core, schema, id, type) : null;
     }, 'Preview a type change'),
-    changeType: (id: string, type: PropertyType, convert: boolean) => d.run('property.changeType', { id, type, convert }),
-    setP: (id: string, on: boolean) => d.run('property.setP', { id, on }), // [PROP-23]
+    changeType: (id: PropId, type: PropertyType, convert: boolean) => d.run('property.changeType', { id, type, convert }),
+    setP: (id: PropId, on: boolean) => d.run('property.setP', { id, on }), // [PROP-23]
   };
   return { select, reload, move: (delta: number) => cursor.move(delta), actions };
 }

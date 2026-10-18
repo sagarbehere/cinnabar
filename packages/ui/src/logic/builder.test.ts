@@ -1,3 +1,4 @@
+import { asPropId, asPropKey } from '@cinnabar/filter';
 import { fixtureOptionId } from '@cinnabar/filter/testing';
 import { parseFilter, type SchemaContext } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
@@ -5,9 +6,9 @@ import { fromBuilder, opLabel, toBuilder, type BuilderCondition } from './builde
 
 const ctx: SchemaContext = {
   properties: [
-    { id: 'p', key: 'priority', type: 'select', options: ['P1', 'P2', 'P3'].map((l) => ({ id: fixtureOptionId(l), label: l })) },
-    { id: 'e', key: 'estimate', type: 'duration' },
-    { id: 'w', key: 'waiting_on', type: 'text' },
+    { id: asPropId('p'), key: asPropKey('priority'), type: 'select', options: ['P1', 'P2', 'P3'].map((l) => ({ id: fixtureOptionId(l), label: l })) },
+    { id: asPropId('e'), key: asPropKey('estimate'), type: 'duration' },
+    { id: asPropId('w'), key: asPropKey('waiting_on'), type: 'text' },
   ],
   tasks: { idsByTitle: (t) => (t === 'Todo app' ? ['t1'] : []), titleOf: (id) => (id === 't1' ? 'Todo app' : undefined) },
 };

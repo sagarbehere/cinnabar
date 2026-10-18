@@ -1,3 +1,4 @@
+import { asPropId, asPropKey } from './fields';
 import { describe, expect, it } from 'vitest';
 import { formatDuration, parseDuration } from './durations';
 import { parseFilter } from './parse';
@@ -5,7 +6,7 @@ import { formatFilter } from './format';
 
 // ADR 071 (Q2): one reader and one writer of durations.
 
-const ctx = { properties: [{ id: 'e', key: 'estimate', type: 'duration' as const }] };
+const ctx = { properties: [{ id: asPropId('e'), key: asPropKey('estimate'), type: 'duration' as const }] };
 
 describe('durations', () => {
   it('[PROP-20] [CMD-39] typed anywhere: the short forms and words', () => {

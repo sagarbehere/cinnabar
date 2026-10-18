@@ -2,17 +2,18 @@
 // same id, from the same inputs. Each formula is permanent once synced: changing one splits a row
 // into two across devices, so `ids.test.ts` pins every formula to fixed ids. Nothing else derives an
 // id from a string (signature `id-formula`).
+import type { PropId } from '@cinnabar/filter';
 import type { StorageAdapter } from '@cinnabar/storage/adapter';
 import type { CoreContext } from './context';
 
 /** [DATA-21] A task's value for one property: one row per (task, property). */
-export const taskPropId = (ctx: CoreContext, taskId: string, propertyId: string) => ctx.storage.idFromString(`task_prop:${taskId}:${propertyId}`);
+export const taskPropId = (ctx: CoreContext, taskId: string, propertyId: PropId) => ctx.storage.idFromString(`task_prop:${taskId}:${propertyId}`);
 
 /** [DATA-25] One tag on a task: one row per (task, tag). */
 export const taskTagId = (ctx: CoreContext, taskId: string, tag: string) => ctx.storage.idFromString(`task_tag:${taskId}:${tag}`);
 
 /** [DATA-40] One chosen option of a multi-select on a task: one row per (task, property, option). */
-export const taskOptionId = (ctx: CoreContext, taskId: string, propertyId: string, optionId: string) =>
+export const taskOptionId = (ctx: CoreContext, taskId: string, propertyId: PropId, optionId: string) =>
   ctx.storage.idFromString(`task_option:${taskId}:${propertyId}:${optionId}`);
 
 /** [DATA-27] A synced setting: one row per key. */

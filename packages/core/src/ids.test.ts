@@ -1,3 +1,4 @@
+import { asPropId } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { builtinViewId, seedRowId, settingId, taskOptionId, taskPropId, taskTagId } from './ids';
 import { testCore } from './testing';
@@ -9,7 +10,7 @@ import { testCore } from './testing';
 describe('deterministic ids are permanent (R-55)', () => {
   it('[DATA-21] a task’s value for a property', async () => {
     const t = await testCore();
-    expect(taskPropId(t.ctx, 'task-1', 'prop-1')).toBe('D8wPYbfS93MgklzaxzuZLg');
+    expect(taskPropId(t.ctx, 'task-1', asPropId('prop-1'))).toBe('D8wPYbfS93MgklzaxzuZLg');
   });
 
   it('[DATA-25] a tag on a task', async () => {
@@ -19,7 +20,7 @@ describe('deterministic ids are permanent (R-55)', () => {
 
   it('[DATA-40] a chosen option of a multi-select', async () => {
     const t = await testCore();
-    expect(taskOptionId(t.ctx, 'task-1', 'prop-1', 'opt-1')).toBe('qJAxhu0Re9STHfNMtiYCgQ');
+    expect(taskOptionId(t.ctx, 'task-1', asPropId('prop-1'), 'opt-1')).toBe('qJAxhu0Re9STHfNMtiYCgQ');
   });
 
   it('[DATA-27] a synced setting', async () => {

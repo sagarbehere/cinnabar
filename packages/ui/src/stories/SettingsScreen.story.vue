@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { chipDefaultNote } from '@cinnabar/core';
+import { asPropId, asPropKey } from '@cinnabar/filter';
 import PropertySettings from '../components/PropertySettings.vue';
 import type { EditableProperty, SettingsViewGroup } from '../logic/screens';
 import SettingsScreen from '../components/SettingsScreen.vue';
@@ -9,11 +10,11 @@ import ThemePair from './ThemePair.vue';
 // [PROP-13] Two views choose their own chips.
 const note = (name: string, on: boolean) => chipDefaultNote({ name, show_as_chip: on }, ['Deep work', 'Errands']);
 const properties: EditableProperty[] = [
-  { id: 'p', key: 'priority', name: 'Priority', type: 'select', show_as_chip: true, chipNote: note('Priority', true), inherited: false, setWithP: true, options: [
+  { id: asPropId('p'), key: asPropKey('priority'), name: 'Priority', type: 'select', show_as_chip: true, chipNote: note('Priority', true), inherited: false, setWithP: true, options: [
     { id: 'p1', label: 'P1', color: 'red' }, { id: 'p2', label: 'P2', color: 'star' }, { id: 'p3', label: 'P3', color: 'acc' },
   ] },
-  { id: 'e', key: 'estimate', name: 'Estimate', type: 'duration', show_as_chip: true, chipNote: note('Estimate', true), inherited: false, setWithP: false, options: [] },
-  { id: 'w', key: 'waiting_on', name: 'Waiting on', type: 'text', show_as_chip: false, chipNote: note('Waiting on', false), inherited: true, setWithP: false, options: [] },
+  { id: asPropId('e'), key: asPropKey('estimate'), name: 'Estimate', type: 'duration', show_as_chip: true, chipNote: note('Estimate', true), inherited: false, setWithP: false, options: [] },
+  { id: asPropId('w'), key: asPropKey('waiting_on'), name: 'Waiting on', type: 'text', show_as_chip: false, chipNote: note('Waiting on', false), inherited: true, setWithP: false, options: [] },
 ];
 const usage = { tasks: 7, views: ['This week'], optionCounts: { p1: 4, p2: 2, p3: 0 } };
 const views: SettingsViewGroup[] = [
@@ -56,7 +57,7 @@ const tags: SettingsTag[] = [
       <ThemePair width="1200px" height="820px">
         <SettingsScreen section="properties" :week-start="1" theme="system" device-name="Mac">
           <template #properties>
-            <PropertySettings :properties="properties" selected-id="p" :usage="usage" :preview="null" :builtin-inherited="{ inbox: true, someday: true, do_date: false, due_date: true, deadline: true }" />
+            <PropertySettings :properties="properties" :selected-id="asPropId('p')" :usage="usage" :preview="null" :builtin-inherited="{ inbox: true, someday: true, do_date: false, due_date: true, deadline: true }" />
           </template>
         </SettingsScreen>
       </ThemePair>
@@ -66,7 +67,7 @@ const tags: SettingsTag[] = [
         <SettingsScreen section="properties" :week-start="1" theme="system" device-name="Mac">
           <template #properties>
             <PropertySettings
-              :properties="properties" selected-id="w" :usage="{ tasks: 3, views: [], optionCounts: {} }"
+              :properties="properties" :selected-id="asPropId('w')" :usage="{ tasks: 3, views: [], optionCounts: {} }"
               :preview="{ type: 'number', values: 3, failures: 2, safe: false, rawSql: null }"
             />
           </template>
