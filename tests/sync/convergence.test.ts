@@ -34,6 +34,15 @@ describe('two replicas (the sync harness)', () => {
     expect((await readTask(phone, id)).title).toBe('Buy milk');
   });
 
+  it('[SYNC-15] the test relay, like the real one, answers 400 to a connection that names no owner, and the test fails', async () => {
+    sync = await twoReplicas();
+    const client = new WebSocket(sync.relay.url);
+    // With this listener, ws leaves the refused request to us to end (no terminate(): it never opened).
+    const status = await new Promise<number | undefined>((resolve) => client.once('unexpected-response', (req, res) => (req.destroy(), resolve(res.statusCode))));
+    expect(status).toBe(400);
+    await expect(sync.settled()).rejects.toThrow(/The relay reported: relay: a connection that names no owner/);
+  });
+
   it('a frame the relay can’t handle fails settled(), not a later test (ADR 097)', async () => {
     sync = await twoReplicas();
     const client = new WebSocket(`${sync.relay.url}?ownerId=${ANY_OWNER}`);
