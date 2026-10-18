@@ -1,5 +1,5 @@
 // The views' commands ([VIEW-05], [VIEW-16], [VIEW-02], [UI-57], [UI-58]): editing, saving, deleting, resetting and pinning a view.
-import type { View, ViewInput, ViewPatch } from '../views';
+import type { View } from '../views';
 import { createView, deleteView, resetView, restoreBuiltinViews, setViewPinned, updateView } from '../operations/views';
 import { onlyWhen, ui, uiCommand, type Add } from './kit';
 import { undoable } from './undoable';
@@ -8,7 +8,7 @@ export function addViewCommands(add: Add): void {
   add(onlyWhen((ctx) => ctx.view !== undefined, uiCommand('view.edit', 'Edit view…', undefined, (ctx) => ui(ctx).openViewEditor(ctx.view?.id ?? null))));
   add(uiCommand('view.new', 'New view…', undefined, (ctx) => ui(ctx).openViewEditor(null)));
   // ADR 126: with an id, `view` is what the editor changed (a patch); without, the whole new view.
-  add<{ id: string; view: ViewPatch } | { id?: undefined; view: ViewInput }>({
+  add({
     id: 'view.save',
     title: 'Save view',
     palette: false,

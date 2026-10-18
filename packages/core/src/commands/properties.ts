@@ -1,9 +1,8 @@
 // Settings → Properties' commands ([PROP-01]–[PROP-24]): create, edit, rename (ADR 069 asks first when views still use the new key), change type, delete ("Set with P" is a synced setting: `commands/settings.ts`).
 import {
-  changePropertyType, createProperty, deleteProperty, renamePropertyKey, updateProperty, type NewProperty, type PropertyEdit, type RenamedKey,
+  changePropertyType, createProperty, deleteProperty, renamePropertyKey, updateProperty, type RenamedKey,
 } from '../operations/properties';
 import { keyTakeoverText, newPropertyNames } from '../properties';
-import type { PropertyDef } from '../query';
 import type { PropId } from '@cinnabar/filter';
 import { ui, type Add } from './kit';
 import { undoable } from './undoable';
@@ -11,7 +10,7 @@ import { undoable } from './undoable';
 export function addPropertyCommands(add: Add): void {
   // ADR 127: without a key, the command picks the next free one ([PROP-24]) in its transaction, so two quick
   // "New property" clicks make two properties with two keys; the new one's id comes back as an event.
-  add<Omit<NewProperty, 'key' | 'name'> & Partial<Pick<NewProperty, 'key' | 'name'>>>({
+  add({
     id: 'property.create',
     title: 'New property',
     palette: false,
@@ -26,7 +25,7 @@ export function addPropertyCommands(add: Add): void {
     },
   });
   // ADR 125: a command on one definition takes its id; a key can change, or be shared until the repair runs.
-  add<{ id: PropId; edit: PropertyEdit }>({
+  add({
     id: 'property.update',
     title: 'Edit property',
     palette: false,
@@ -35,7 +34,7 @@ export function addPropertyCommands(add: Add): void {
       await undoable(ctx, 'Edit property', (tx) => updateProperty(tx, ctx.core, schema, { id, edit }));
     },
   });
-  add<{ id: PropId; newKey: string; confirmed?: boolean }>({
+  add({
     id: 'property.rename',
     title: 'Rename property key',
     palette: false,
@@ -47,7 +46,7 @@ export function addPropertyCommands(add: Add): void {
       if ('needsConfirmation' in result) return ui(ctx).confirmKeyTakeover({ id, newKey, text: keyTakeoverText(newKey, result.needsConfirmation.views) });
     },
   });
-  add<{ id: PropId; type: PropertyDef['type']; convert?: boolean }>({
+  add({
     id: 'property.changeType',
     title: 'Change property type',
     palette: false,
@@ -56,7 +55,7 @@ export function addPropertyCommands(add: Add): void {
       await undoable(ctx, 'Change type', async (tx) => void (await changePropertyType(tx, ctx.core, schema, { id, type, convert })));
     },
   });
-  add<{ id: PropId }>({
+  add({
     id: 'property.delete',
     danger: true,
     title: 'Delete property',

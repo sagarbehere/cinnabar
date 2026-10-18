@@ -4,14 +4,14 @@
 import type { PropId } from '@cinnabar/filter';
 import {
   APP_DISPLAY_NAME, loadSchema, NOTHING_LOADED, toastFor, viewBranch,
-  type CommandContext, type CommandEvent, type CommandRegistry, type CoreContext, type RowEdit, type Schema, type UiActions, type UndoStack, type View,
+  type ArgsOf, type CommandArgs, type CommandId, type CommandContext, type CommandEvent, type CommandRegistry, type CoreContext, type RowEdit, type Schema, type UiActions, type UndoStack, type View,
 } from '@cinnabar/core';
 import { taskOfKey, type createToasts } from '@cinnabar/ui/logic';
 import type { ComputedRef, ShallowRef } from 'vue';
 import type { ChangeTracker } from '../changes';
 import { runsAtItsTurn } from '../escape';
-import { commandJob, type CommandJob, type Runner } from '../runner';
-import { listFirst, screenTakes, type RunBy } from '../screen-keys';
+import { commandJob, type CommandJob, type RunHow, type RunRest, type Runner } from '../runner';
+import { listFirst, screenTakes } from '../screen-keys';
 import { onRows, pinTarget, type Target } from '../target';
 import { toastWordsFor } from '../toast-words';
 import type { AppState } from './app-state';
@@ -44,7 +44,7 @@ export interface CommandDeps {
   /** [CMD-28] Whether a text field has the focus. */
   textFocused: () => boolean;
   /** The UI actions a command calls, for its pinned target (ADR 055). */
-  ui: (t: Target, command?: string) => UiActions;
+  ui: (t: Target, command?: CommandId) => UiActions;
   /** [CMD-50] Whether the side pane shows something. */
   paneShown: () => boolean;
   /** [UI-74] Whether the open Settings section is a list with a cursor. */
@@ -68,7 +68,6 @@ export interface CommandDeps {
   setExpanded: (id: string, expanded: boolean) => Promise<void> | undefined;
 }
 
-type Run = { args?: unknown; target: Target; rethrow?: boolean; entry?: EntryRow; by?: RunBy };
 
 /** What a command acts on (ADR 055), and the context it gets from that target only. */
 function targets(d: CommandDeps) {
@@ -80,7 +79,7 @@ function targets(d: CommandDeps) {
   const isEditing = () => state.editingId !== null || d.textFocused();
 
   /** A command's context, from its pinned target only (ADR 055); `command`: the one running, for the pickers it opens (ADR 064). */
-  const context = (t: Target, command?: string): CommandContext => {
+  const context = (t: Target, command?: CommandId): CommandContext => {
     const branch = t.view && d.schema.value ? viewBranch(d.schema.value, t.view) : null; // [VIEW-17]
     return {
       core: d.core,
@@ -101,7 +100,7 @@ function targets(d: CommandDeps) {
 }
 
 /** Running one command inside a job: its toast or file, its lingering tasks, the task or view it created. */
-function running(d: CommandDeps, context: (t: Target, command?: string) => CommandContext) {
+function running(d: CommandDeps, context: (t: Target, command?: CommandId) => CommandContext) {
   const { state } = d;
 
   /** What a command's events show: its toast, and the file for an export ([EXP-01]). */
@@ -136,14 +135,14 @@ function running(d: CommandDeps, context: (t: Target, command?: string) => Comma
    * Runs a command inside a job, on its pinned target (ADR 055); with `rethrow`, a form gets the error
    * instead of a toast. `entry`: the entry row as it was when the title was submitted ([CMD-27]).
    */
-  async function runNow(id: string, how: Run) {
+  async function runNow<K extends CommandId>(id: K, how: RunHow<K>) {
     const { args, target } = how;
     if (listFirst(state.screen, d.registry.get(id), how.by ?? 'control')) d.closeScreen(); // [CMD-51] a command for the list shows it first
     const matchedBefore = d.lingering.lingers(id, args) ? d.lingering.matchedInView() : [];
     const viewBefore = state.viewId;
     try {
       const before = d.undo.version; // not nextUndo: two commands in a row can share a label
-      const events = await d.registry.run(id, context(target, id), args);
+      const events = await d.registry.run(id, context(target, id), ...([args] as ArgsOf<K>)); // `how.args` is typed by `run`, `runThen` and `runKey`
       showEvents(events);
       d.toasts.historyMoved(); // [UI-72] a toast whose Undo no longer applies goes
       if (matchedBefore.length && state.viewId === viewBefore && d.undo.version !== before) await d.lingering.lingerIfLeft(matchedBefore); // [UI-46]
@@ -165,7 +164,7 @@ export function createCommands(d: CommandDeps) {
   const { runNow } = running(d, context);
 
   // ADR 055: the target is pinned here, when the job is queued, unless the caller gives its own.
-  const run = (id: string, args?: unknown, target: Target = now()): Promise<void> => d.enqueue(() => runNow(id, { args, target }), id);
+  const run = <K extends CommandId>(id: K, ...[args, target = now()]: RunRest<K>): Promise<void> => d.enqueue(() => runNow(id, { ...(args === undefined ? {} : { args }), target }), id);
 
   /**
    * Queues a key press. It is resolved to a command when its turn comes, against the state the
@@ -185,7 +184,7 @@ export function createCommands(d: CommandDeps) {
    * ADR 053: a command and what follows it (`after`, on success) in one job, so no key runs between
    * them. With `field`, a form shows the command's error under its field (null when it ran), not a toast.
    */
-  const runThen = (id: string, args: unknown, o: Omit<CommandJob, 'run' | 'problem'>, target = now()): Promise<void> =>
+  const runThen = <K extends CommandId>(id: K, args: CommandArgs[K], o: Omit<CommandJob, 'run' | 'problem'>, target = now()): Promise<void> =>
     d.enqueue(commandJob({ ...o, run: () => runNow(id, { args, target, rethrow: o.field !== undefined }), problem: (e) => d.problemOf(e, id) }), id);
 
   /** Resolves once every job queued so far has run (end-to-end tests wait for the refresh a change posted). */
@@ -200,7 +199,8 @@ export function createCommands(d: CommandDeps) {
     state.ask = null;
     // ADR 055: on the tasks the question was about, whatever is selected by now
     if (!subtasks || !asked) return Promise.resolve();
-    return run(asked.again?.command ?? 'task.toggleComplete', { ...asked.again?.args, subtasks }, asked.target); // ADR 131: a drop asks too
+    if (asked.again) return run(asked.again.command, { ...asked.again.args, subtasks }, asked.target); // ADR 131: a drop asks too
+    return run('task.toggleComplete', { subtasks }, asked.target);
   }
 
   return { now, on, context, run, runKey, runNow, runThen, idle, saveRowEdit, answerAsk };

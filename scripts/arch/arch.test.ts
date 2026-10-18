@@ -207,9 +207,10 @@ describe('ownership signatures (ADR 046)', () => {
       'async function f(): Promise<PropId> { return p.id; }',
       'const props: PropId[] = []; let id!: PropId; type B = PropId | undefined;',
       'const state = { selectedProperty: null as PropId | null };',
+      'const p = null as PropId;',
     ].join('\n');
-    expect(scanFile('apps/app/src/state/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5, 6]);
-    expect(scanFile('packages/ui/src/components/X.vue', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(scanFile('apps/app/src/state/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5, 6, 13]);
+    expect(scanFile('packages/ui/src/components/X.vue', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5, 6, 13]);
     expect(scanFile('packages/core/src/query.ts', text, sig).hits).toEqual([]);
     expect(scanFile('packages/core/src/x.test.ts', text, sig).hits).toEqual([]);
   });

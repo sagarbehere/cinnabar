@@ -7,7 +7,7 @@ import {
 import { isIsoDate, type TaskRow } from '@cinnabar/filter';
 import { canSave, changedFields, changeRow, createViewEditor, draftAsView, draftOf, toViewInput, formatPaneDate, PREVIEW_DEBOUNCE_MS, previewItems, rowChips, type EditorTab, type RuleCheck, type RuleRow, type ViewDraft } from '@cinnabar/ui/logic';
 import { computed, markRaw, watch, type ShallowRef } from 'vue';
-import type { CommandJob, Runner } from '../runner';
+import type { RunCommandThen, Runner } from '../runner';
 import { listFirst, type LeaveTo } from '../screen-keys';
 import type { AppState } from './app-state';
 
@@ -17,7 +17,7 @@ export interface EditorDeps {
   schema: ShallowRef<Schema | null>;
   enqueue: Runner['enqueue'];
   /** A command and what follows it in one job; a form shows its error under the field (ADR 053). */
-  runThen: (id: string, args: unknown, o: Omit<CommandJob, 'run' | 'problem'>) => Promise<void>;
+  runThen: RunCommandThen;
   /** [UI-58] Closes the screen in the list's place (back to Settings → Views when opened from there). */
   closeScreen: () => void;
   /** [CMD-51] A screen in the list's place, and back to the list (`screens.ts`, ADR 127). */

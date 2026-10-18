@@ -1,3 +1,4 @@
+import type { ArgsOf, CommandArgs, CommandId } from './args';
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CoreError } from '../context';
@@ -63,7 +64,7 @@ beforeEach(async () => {
   ctx = { core: t.ctx, undo: new UndoStack(), selection: [], editing: false, ui, loaded: NOTHING_LOADED, schema: () => loadSchema(t.ctx) };
 });
 
-const run = (id: string, args?: unknown, over: Partial<CommandContext> = {}) => registry.run(id, { ...ctx, ...over }, args);
+const run = <K extends CommandId>(id: K, args?: CommandArgs[K], over: Partial<CommandContext> = {}) => registry.run(id, { ...ctx, ...over }, ...([args] as ArgsOf<K>));
 const title = async (id: string) => (await getTask(t.ctx, await t.schema(), id))?.title;
 const view = (key: string) => getView(t.ctx, builtinViewId(t.ctx, key));
 
@@ -123,8 +124,8 @@ describe('registry', () => {
 
   it('[CMD-04] registering a duplicate id fails', () => {
     const r = new CommandRegistry();
-    r.register({ id: 'x', title: 'X', run: async () => {} });
-    expect(() => r.register({ id: 'x', title: 'X again', run: async () => {} })).toThrow('A command with id "x" is already registered.');
+    r.register({ id: 'help.open', title: 'X', run: async () => {} });
+    expect(() => r.register({ id: 'help.open', title: 'X again', run: async () => {} })).toThrow('A command with id "help.open" is already registered.');
   });
 
   it('[CMD-07] the default keymap binds the spec’s keys; Ctrl replaces ⌘ off macOS', () => {

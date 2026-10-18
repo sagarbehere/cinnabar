@@ -24,7 +24,7 @@ describe('nothing writes synced data at start-up or on refresh (docs/architectur
     let newDay = (): void => undefined;
     const again = await createTestStore({ storage, newAccount: false, device: first.core.ctx.device, clock: first.core.ctx.clock, watchDay: (f) => (newDay = f) });
     await again.store.idle();
-    for (const command of ['view.jump.1', 'view.jump.2', 'view.jump.3', 'trash.open', 'settings.open', 'help.open', 'view.jump.1']) {
+    for (const command of ['view.jump.1', 'view.jump.2', 'view.jump.3', 'trash.open', 'settings.open', 'help.open', 'view.jump.1'] as const) {
       await again.store.run(command);
       await again.store.idle();
     }

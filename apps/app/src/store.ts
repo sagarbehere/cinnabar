@@ -1,5 +1,6 @@
 // App state: wires core, storage and the UI. Components render it; every change goes through
 // a command ([CMD-02]).
+import type { CommandId } from '@cinnabar/core';
 import {
   createContext, createDefaultRegistry, startAccount, repairToast, type MaintenanceReport,
   maintenance, shortcutSheet,
@@ -23,7 +24,7 @@ import { createLingering } from './state/linger';
 import { closeInnermost } from './escape';
 import { takesKeyOn } from './screen-keys';
 import { controlRunner } from './controls';
-import { createRunner, StuckJobError, type Runner } from './runner';
+import { createRunner, StuckJobError, type RunRest, type Runner } from './runner';
 import { onTrashRow, type Target } from './target';
 import { createAppState } from './state/app-state';
 import { createMenus } from './state/menus';
@@ -146,7 +147,7 @@ export async function createAppStore(o: AppOptions) {
   // ---------------------------------------------------------------- commands
 
   /** The UI actions a command calls, for its pinned target (ADR 055): none of them reads the live selection. */
-  const uiFor = (t: Target, command?: string): UiActions => ({
+  const uiFor = (t: Target, command?: CommandId): UiActions => ({
     ...paneActions,
     openPalette: () => openPicker('palette', t),
     // [UI-74] the list on screen; a Settings list's move is returned, so the queue waits and reports an error
@@ -251,7 +252,9 @@ export async function createAppStore(o: AppOptions) {
 
   /** [UI-61] A control's click (ADR 101): its command, on its row when it has one (a list row, or the Trash's). */
   const runControl = controlRunner<Target>({
-    run, inTrash: () => state.screen === 'trash', justShifted, sameSpotPx: SAME_SPOT_PX,
+    // A control may leave out arguments its command needs (a prop can't be optional by command): the command then
+    // runs without them, as its key would, and refuses them itself.
+    run: (command, args, target) => run(command, ...([args, target] as RunRest<typeof command>)), inTrash: () => state.screen === 'trash', justShifted, sameSpotPx: SAME_SPOT_PX,
     list: { select: (row) => select(row, 'replace'), target: (row) => on([row]) },
     trash: { select: trashActions.select, target: (row) => onTrashRow(now(), row) },
     view: (id) => settings.viewTarget(id), // [UI-58] ADR 104

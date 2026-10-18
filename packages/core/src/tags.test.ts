@@ -1,3 +1,4 @@
+import type { ArgsOf, CommandArgs, CommandId } from './commands/args';
 import { parseFilter, type Filter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { createDefaultRegistry } from './commands/defaults';
@@ -20,7 +21,7 @@ function commands(t: TestCore) {
     core: t.ctx, undo, selection, editing: false, loaded: NOTHING_LOADED, schema: () => loadSchema(t.ctx),
   });
   const labels = () => events.flatMap((e) => (e.type === 'undoable' ? [e.label] : []));
-  const run = async (id: string, args: unknown, selection?: string[]) => events.push(...(await registry.run(id, ctx(selection), args)));
+  const run = async <K extends CommandId>(id: K, args: CommandArgs[K], selection?: string[]) => events.push(...(await registry.run(id, ctx(selection), ...([args] as ArgsOf<K>))));
   return { run, undo, labels };
 }
 

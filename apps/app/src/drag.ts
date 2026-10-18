@@ -1,5 +1,6 @@
 // Dragging tasks ([UI-18], [UI-19]): onto other rows to move them, onto a sidebar view to make them
 // match it ([DROP-01]). The dragged tasks are pinned when the drag starts (ADR 055).
+import type { CommandArgs, CommandId } from '@cinnabar/core';
 import { dropPreview, dropPreviewText, ESCAPE, formatKeys, isDropTarget, type CommandRegistry, type CoreContext, type Schema, type View, isManualSort } from '@cinnabar/core';
 import type { TaskRow } from '@cinnabar/filter';
 import { draggedSubtree, GHOST_OFFSET, listDropAt, taskOfKey, type ListDrop, type ListRow, type RowData } from '@cinnabar/ui/logic';
@@ -30,7 +31,7 @@ export interface DragDeps {
   /** The queued selection change (ADR 055). */
   select: (key: string, mode: 'replace') => void;
   /** Runs a command on the dragged tasks, queued with them as its target. */
-  run: (id: string, args: unknown, ids: string[]) => Promise<void>;
+  run: <K extends CommandId>(id: K, args: CommandArgs[K], ids: string[]) => Promise<void>;
   /** Queues setting the selection to the dropped tasks. */
   selectTasks: (ids: string[]) => void;
 }

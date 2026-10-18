@@ -1,11 +1,12 @@
 // The pickers (ADR 112): what each one lists, loaded when it opens and by the refresh while it is
 // open (R-11), and what a pick runs: the command that opened it, on the target it was opened for (ADR 055, ADR 064).
+import type { CommandArgs, CommandId } from '@cinnabar/core';
 import { DURATION_EXAMPLE, moveToTargets, paletteTasks, parseDateInput, parseValue, SAVED_VIEWS, type CommandContext, type CommandRegistry, type CoreContext, type PropertyDef, type Schema } from '@cinnabar/core';
 import { builtinName, isDateField, startOfNextWeek, type DateField, type TaskRow } from '@cinnabar/filter';
 import { formatDayDate, tagPickerItems, THEME_CHOICES, typedValueItems, type PickerItem, type ThemePreference } from '@cinnabar/ui/logic';
 import type { ComputedRef, ShallowRef } from 'vue';
-import type { Runner } from '../runner';
-import { listFirst, type LeaveTo, type RunBy } from '../screen-keys';
+import type { RunCommand, RunCommandNow, Runner } from '../runner';
+import { listFirst, type LeaveTo } from '../screen-keys';
 import type { Target } from '../target';
 import type { AppState, PickerKind } from './app-state';
 
@@ -33,8 +34,8 @@ export interface PickerDeps {
   oneTask: (ids: readonly string[]) => TaskRow | undefined;
   rowsOf: (ids: readonly string[]) => TaskRow[];
   enqueue: Runner['enqueue'];
-  run: (id: string, args: unknown, target: Target) => Promise<void>;
-  runNow: (id: string, how: { target: Target; by: RunBy }) => Promise<void>;
+  run: RunCommand;
+  runNow: RunCommandNow;
   leaveEditor: (go: LeaveTo) => Promise<void> | void;
   closeScreen: () => void;
   openView: (id: string) => Promise<void>;
@@ -165,7 +166,7 @@ function pickHandlers(d: PickerDeps) {
 
   /** [CMD-51] The palette's pick, at its turn, on what it was opened for (ADR 055): the list's, so a screen in its place goes first. */
   async function palettePick(kind: string | undefined, arg: string, target: Target) {
-    if (kind === 'cmd') return d.runNow(arg, { target, by: 'palette' });
+    if (kind === 'cmd') return d.runNow(d.registry.idOf(arg), { target, by: 'palette' });
     if (listFirst(state.screen, undefined, 'palette')) d.closeScreen();
     if (kind === 'view') return d.openView(arg);
     await d.loadRows([arg]);
@@ -173,7 +174,7 @@ function pickHandlers(d: PickerDeps) {
   }
 
   /** [PROP-20] [PROP-21] A property's value picked or typed. */
-  async function pickPropertyValue(p: OpenPicker, prop: PropertyDef, value: string, command: string) {
+  async function pickPropertyValue(p: OpenPicker, prop: PropertyDef, value: string, command: CommandId) {
     const [kind, ...rest] = value.split(':');
     const arg = rest.join(':');
     let next: unknown;
@@ -192,7 +193,7 @@ function pickHandlers(d: PickerDeps) {
   }
 
   /** The command's arguments for the pickers left once the others are handled: a date, a sidebar group, Move to…. */
-  function argsOf(picker: ClosingPicker, kind: string | undefined, arg: string, value: string): unknown {
+  function argsOf(picker: ClosingPicker, kind: string | undefined, arg: string, value: string): CommandArgs['task.pinAsView' | 'task.moveTo' | 'task.setDoDate'] {
     if (picker === 'pin-group') return kind === 'new' ? { newGroup: arg } : { groupId: arg || null };
     if (picker === 'move') return kind === 'view' ? { view: arg } : kind === 'top' ? { task: null } : { task: arg };
     return { date: value === 'clear' ? null : value };
@@ -212,7 +213,7 @@ export function createPickers(d: PickerDeps) {
   }
 
   /** Opens a picker for a target: what is picked acts on it (ADR 055). */
-  async function openPicker(kind: PickerKind, target: Target, how: { key?: string; command?: string | undefined } = {}) {
+  async function openPicker(kind: PickerKind, target: Target, how: { key?: string; command?: CommandId | undefined } = {}) {
     await loadPickerLists(kind, target);
     if (kind === 'tags' || kind === 'show-tag') await d.loadTags(); // [CMD-34] [CMD-35]
     state.picker = { kind, target, ...(how.key ? { key: how.key } : {}), ...(how.command ? { command: how.command } : {}) };
@@ -224,7 +225,9 @@ export function createPickers(d: PickerDeps) {
     if (!p || !s) return;
     const [kind, ...rest] = value.split(':');
     const arg = rest.join(':');
-    const command = p.command as string; // every picker but the palette was opened by a command, which the pick runs (ADR 064)
+    // Every picker but the palette was opened by a command, which the pick runs (ADR 064). ADR 138: its arguments are
+    // checked against every picker command's, since the picker's kind, not its type, says which command opened it.
+    const command = p.command as CommandId;
     const picker = p.kind;
     if (picksArgument(picker)) { // [CMD-35] [CMD-49] the pick is the command's one argument
       state.picker = null;

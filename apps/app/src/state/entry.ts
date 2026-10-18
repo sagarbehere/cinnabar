@@ -3,7 +3,7 @@
 import { entryPlacement, type EntryPlace, type QuickValues, type Schema, type View } from '@cinnabar/core';
 import type { ListRow } from '@cinnabar/ui/logic';
 import { computed, type ComputedRef, type ShallowRef } from 'vue';
-import type { Runner } from '../runner';
+import type { RunCommandNow, Runner } from '../runner';
 import type { Target } from '../target';
 import type { AppState } from './app-state';
 
@@ -23,7 +23,7 @@ export interface EntryDeps {
   setExpanded: (id: string, expanded: boolean) => Promise<void>;
   enqueue: Runner['enqueue'];
   /** Runs a command inside a job, with the entry row as it was when the title was submitted. */
-  runNow: (id: string, how: { args: unknown; target: Target; entry: EntryRow }) => Promise<void>;
+  runNow: RunCommandNow;
   on: (ids: string[]) => Target;
   /** [CMD-43] The existing tags, for completing `#`. */
   loadTags: () => Promise<void>;
@@ -103,7 +103,7 @@ function entryKeys(d: EntryDeps, place: ReturnType<typeof entryPlace>) {
         const e = state.entry;
         if (!e) return;
         // ADR 055: like a key, the entry row acts on where the keys before it left the row
-        const pin = (ids: string[], args: unknown) => ({ args, target: d.on(ids), entry: e });
+        const pin = <A>(ids: string[], args: A) => ({ args, target: d.on(ids), entry: e });
         if (typeof e.place === 'object') return d.runNow('task.newBelow', pin([e.place.after], { title: t, ...typed }));
         if (e.parent !== null) return d.runNow('task.newSubtask', pin([e.parent], { title: t, position: e.place, ...typed }));
         return d.runNow('task.new', pin([], { title: t, position: e.place, ...typed }));

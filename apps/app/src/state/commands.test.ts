@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import type { Schema } from '@cinnabar/core';
 import { currentSchema } from './commands';
-import { createTestStore, inboxWith, type TestStore } from './testing';
+import { createTestStore, inboxWith, jumpCommand, type TestStore } from './testing';
 
 type Store = TestStore['store'];
 type Options = Parameters<typeof inboxWith>[1];
@@ -80,7 +80,7 @@ describe('the command runner (ADR 112)', () => {
     expect(await offers(store, 'view.restoreTask')).toBe(false);
     await store.run('view.jump.1');
     await store.run('task.delete', undefined, store.on([ids[0]!]));
-    await store.run(`view.jump.${store.sidebar.value.builtin.length + 1}`);
+    await store.run(jumpCommand(store.sidebar.value.builtin.length + 1));
     expect(store.view.value?.id).toBe(pinned);
     expect(await offers(store, 'view.restoreTask')).toBe(true);
   });

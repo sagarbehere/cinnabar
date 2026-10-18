@@ -1,0 +1,103 @@
+// ADR 138: each command's arguments, by its id: the one list `add`, the registry's `run` and the app's `run`
+// are typed from. `undefined` among them: the command can run without (a key, the palette, a menu; [CMD-31]).
+import type { FlagField, PropId } from '@cinnabar/filter';
+import type { NewProperty, PropertyEdit } from '../operations/properties';
+import type { PropertyDef } from '../query';
+import type { QuickValues } from '../quick-entry';
+import type { RowEdit } from '../row-edit';
+import type { DropPlacement, SubtaskChoice } from '../tasks';
+import type { ViewInput, ViewPatch } from '../views';
+import type { ThemePreference } from './theme';
+
+/** Setting a date field: the date (null clears it), or none to open its picker. */
+type DateArgs = { date: string | null } | undefined;
+/** Setting a property: a value, or a toggled option, by its key; the key alone opens its values' picker, none the properties'. */
+type PropertyArgs = { key?: string; value: unknown } | { key?: string; toggle: string } | { key: string } | undefined;
+
+export interface CommandArgs {
+  'palette.open': undefined;
+  'task.new': { title: string; position?: 'first' | 'last'; values?: QuickValues } | undefined;
+  'task.newBelow': { title: string; values?: QuickValues } | undefined;
+  'task.newSubtask': { title: string; position?: 'first' | 'last'; values?: QuickValues } | undefined;
+  'selection.down': undefined;
+  'selection.up': undefined;
+  'selection.extendDown': undefined;
+  'selection.extendUp': undefined;
+  'task.rename': RowEdit | undefined;
+  'detail.open': undefined;
+  'detail.close': undefined;
+  'pane.close': undefined;
+  'task.indent': undefined;
+  'task.outdent': undefined;
+  'task.moveUp': undefined;
+  'task.moveDown': undefined;
+  'tree.expand': undefined;
+  'tree.collapse': undefined;
+  'task.toggleComplete': { subtasks?: SubtaskChoice } | undefined;
+  'task.moveTo': { task: string | null } | { view: string; subtasks?: SubtaskChoice } | undefined;
+  'task.setDoDate': DateArgs;
+  'task.setDueDate': DateArgs;
+  'task.setDeadline': DateArgs;
+  'task.setTags': { tags: readonly string[] } | { toggle: string } | { add: readonly string[] } | undefined;
+  'task.setPriority': PropertyArgs;
+  'task.setProperty': PropertyArgs;
+  'task.setNotes': { notes: string };
+  'task.delete': undefined;
+  'selection.all': undefined;
+  'view.editFilter': undefined;
+  'view.quickFilter': undefined;
+  'task.markProcessed': undefined;
+  'task.setFlag': { field: FlagField; value: boolean | null };
+  'view.jump.1': undefined;
+  'view.jump.2': undefined;
+  'view.jump.3': undefined;
+  'view.jump.4': undefined;
+  'view.jump.5': undefined;
+  'view.jump.6': undefined;
+  'view.jump.7': undefined;
+  'view.jump.8': undefined;
+  'view.jump.9': undefined;
+  'view.edit': undefined;
+  'view.new': undefined;
+  'view.save': { id: string; view: ViewPatch } | { id?: undefined; view: ViewInput };
+  'view.delete': undefined;
+  'view.reset': undefined;
+  'view.restoreBuiltins': undefined;
+  'view.unpin': undefined;
+  'view.pin': undefined;
+  'task.pinAsView': { groupId: string | null } | { newGroup: string } | undefined;
+  'group.create': { name: string };
+  'task.dropOnTask': { taskIds: string[]; targetId: string; placement: DropPlacement };
+  'tag.show': { tag: string } | undefined;
+  'tag.rename': { from: string; to: string; merge?: boolean };
+  'tag.delete': { tag: string };
+  'settings.open': undefined;
+  'settings.setInherited': { field: string; inherited: boolean };
+  'property.setP': { id: PropId; on: boolean };
+  'settings.setWeekStart': { day: number };
+  'settings.setTheme': { theme: ThemePreference } | undefined;
+  'settings.renameDevice': { label: string } | undefined;
+  'data.export': undefined;
+  'data.import': { text: string; mode: 'empty' | 'merge' };
+  'edit.undo': { version: number } | undefined;
+  'edit.redo': undefined;
+  'trash.open': undefined;
+  'trash.restore': undefined;
+  'view.restoreTask': undefined;
+  'trash.purge': undefined;
+  'trash.empty': undefined;
+  'help.open': undefined;
+  'help.shortcuts': undefined;
+  'help.filterSyntax': undefined;
+  'property.create': Omit<NewProperty, 'key' | 'name'> & Partial<Pick<NewProperty, 'key' | 'name'>>;
+  'property.update': { id: PropId; edit: PropertyEdit };
+  'property.rename': { id: PropId; newKey: string; confirmed?: boolean };
+  'property.changeType': { id: PropId; type: PropertyDef['type']; convert?: boolean };
+  'property.delete': { id: PropId };
+}
+
+export type CommandId = keyof CommandArgs;
+/** [TREE-11] ADR 131: a drop into a view that completes asks about open subtasks; the answer runs it again with them. */
+export type CompleteAgain = { command: 'task.moveTo'; args: { view: string } };
+/** What a call passes after the id: the arguments, which may be left out when the command runs without. */
+export type ArgsOf<K extends CommandId> = undefined extends CommandArgs[K] ? [args?: CommandArgs[K]] : [args: CommandArgs[K]];

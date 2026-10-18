@@ -2,11 +2,12 @@
 // that command here, on the control's row if it has one, so a tooltip's command is always the click's.
 // [CMD-33] The list checkbox asks for the guard: a click at the same spot as the last one, right after
 // a row left the list, is the row below sliding under a pointer that didn't move, and is ignored.
+import type { CommandArgs, CommandId } from '@cinnabar/core';
 import type { ControlRun } from '@cinnabar/ui/logic';
 
 export function controlRunner<T>(o: {
   /** Runs the command; on what is selected, without a target. */
-  run(command: string, args: unknown, target?: T): Promise<void>;
+  run: <K extends CommandId>(command: K, args: CommandArgs[K] | undefined, target?: T) => Promise<void>;
   /** Whether the Trash is open: a row is then one of its rows. */
   inTrash(): boolean;
   /** Selecting a row (queued, so before the command), and the target that is that row. */
@@ -18,7 +19,7 @@ export function controlRunner<T>(o: {
   justShifted(): boolean;
   /** `SAME_SPOT_PX`. */
   sameSpotPx: number;
-}): (command: string, how: ControlRun) => Promise<void> | undefined {
+}): <K extends CommandId>(command: K, how: ControlRun<K>) => Promise<void> | undefined {
   let last = { x: -100, y: -100 };
   const guarded = (at: { x: number; y: number }) => {
     const sameSpot = Math.hypot(at.x - last.x, at.y - last.y) < o.sameSpotPx;

@@ -1,7 +1,7 @@
 // The app's shared state (ADR 112): one reactive object, made once by the store and passed to each state
 // module. Outside the store it is read-only (R-19): components change it through store actions and commands.
 import type { PropId } from '@cinnabar/filter';
-import type { EntryPlace, OutlineItem, SubtasksQuestion, TagUsage, TrashItem, View } from '@cinnabar/core';
+import type { CommandId, CompleteAgain, EntryPlace, OutlineItem, SubtasksQuestion, TagUsage, TrashItem, View } from '@cinnabar/core';
 import type { DateField, Filter, Status, TaskRow } from '@cinnabar/filter';
 import type {
   HelpPageKey, PreviewRow, PropertyUsageInfo, RowOwn, RuleCheck, SettingsSection, ToastState, TypePreview, ViewEditorSession,
@@ -69,7 +69,7 @@ export function createAppState(o: AppStateStart) {
      * An open picker, the target it was opened for (what is picked acts on that, ADR 055), and the
      * command that opened it, which a pick runs (ADR 064); the palette runs the command picked.
      */
-    picker: null as { kind: PickerKind; key?: string; target: Target; command?: string } | null,
+    picker: null as { kind: PickerKind; key?: string; target: Target; command?: CommandId } | null,
     pickerTasks: [] as { id: string; title: string }[],
     pickerViews: [] as View[],
     /** R-11 The one tag list (`tag-list.ts`). */
@@ -109,7 +109,7 @@ export function createAppState(o: AppStateStart) {
       device: o.device, deviceError: null as string | null, deviceFocus: 0,
     },
     /** [TREE-11] The question "Complete … and its N open subtasks?", while it's open; `again`: the command that asked, when not task.toggleComplete (a drop, ADR 131). */
-    ask: null as null | (SubtasksQuestion & { again?: { command: string; args: Record<string, unknown> }; target: Target }),
+    ask: null as null | (SubtasksQuestion & { again?: CompleteAgain; target: Target }),
     drag: null as null | DragState,
   });
 }

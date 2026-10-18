@@ -24,6 +24,13 @@ The owner chose between: A, typed command arguments, then `Changed<T>`; B, `Chan
 5. **The view save's repair patch** (`viewRepairPatch`, ADR 124) goes in `changedFields`: it takes the stored view as well and lays what saving repairs under the person's changes, so one function still makes a view's `Changed` patch (the owner, 2026-10-18).
 6. **Only the two editors** that hold a draft of several fields take `Changed<T>`: the view editor and the row editor. A save of one field (a view's pin, a property's name in its panel, a field of the detail pane) sends that field by construction, and `Tx` writes only what differs (the owner, 2026-10-18).
 
+## Where this lives (decision 1 built, 2026-10-18)
+
+- `packages/core/src/commands/args.ts`: `CommandArgs`, one entry per command, `undefined` among an entry's types when it can run without; `CommandId`, `ArgsOf<K>`, `CompleteAgain` (the one command a question runs again, `task.moveTo` with a view, ADR 131). `Add` (`kit.ts`) ties a command's `id` to its entry; `CommandRegistry.run` takes `ArgsOf<K>`; `registry.idOf(text)` is the one way text becomes an id (a palette pick), and refuses one no command has.
+- The app: `run`, `runThen` and `runNow` (`apps/app/src/state/commands.ts`, their types `RunCommand`, `RunCommandThen`, `RunCommandNow` in `apps/app/src/runner.ts`), the store, menus (`MenuItem.id`), the Sidebar's, TaskList's and ContextMenu's events, `CommandButton` and `ConfirmButton` (generic components, `args` typed by `command`), `ViewNotice`'s actions, `controlRunner`.
+- Typing them found arguments no declaration had: `edit.undo`'s `{ version }` (a toast's Undo) and a property command's `{ key }` alone (a pane's field opening that property's values). Both are in `CommandArgs` now.
+- Two places stay looser than the rest, each with its reason in the code: a picker runs the command that opened it, whose id the picker's state holds as `CommandId`, so its arguments are checked against every picker command's (the kind, not the type, says which); and a control may leave out arguments its command needs (a component's prop can't be optional by command), so `controlRunner` passes what it has, as the command's key would.
+
 ## What makes each rule true
 
 - Decision 1: the type checker, on every call in product code and tests; a test with `@ts-expect-error` for an unknown id and for wrong arguments.

@@ -14,13 +14,13 @@ export function addTagCommands(add: Add): void {
     const n = (await tagUsage(ctx.core)).find((u) => u.tag === tag)?.tasks ?? 0;
     return plural(n, 'task', 'tasks');
   };
-  add<{ tag: string } | undefined>({
+  add({
     id: 'tag.show',
     title: 'Show tag…',
     // [CMD-35] [UI-66] Its tasks: All tasks, quick-filtered to the tag.
     run: async (ctx, args) => (args === undefined ? ui(ctx).openPicker('show-tag') : ui(ctx).showTag(args.tag)),
   });
-  add<{ from: string; to: string; merge?: boolean }>({
+  add({
     id: 'tag.rename',
     title: 'Rename tag',
     palette: false,
@@ -33,7 +33,7 @@ export function addTagCommands(add: Add): void {
       if ('needsConfirmation' in result) throw new CoreError(`#${result.needsConfirmation.into} exists now. Press Merge to merge into it.`);
     },
   });
-  add<{ tag: string }>({
+  add({
     id: 'tag.delete',
     danger: true,
     title: 'Delete tag',

@@ -1,10 +1,16 @@
 // What every command definition uses (ADR 064): the conditions, the label wording, the UI it calls,
 // and where it acts.
 import { CoreError } from '../context';
+import type { CommandArgs, CommandId } from './args';
 import type { Command, CommandContext } from './registry';
 
-/** Registers a command; [CMD-31] one that can't run without arguments must stay out of the palette. */
-export type Add = <A>(c: Command<A> & ([undefined] extends [A] ? unknown : { palette: false })) => void;
+/**
+ * Registers a command, its arguments those `CommandArgs` names for its id (ADR 138); [CMD-31] one that can't run
+ * without arguments must stay out of the palette.
+ */
+export type Add = <K extends CommandId>(
+  c: Command<CommandArgs[K]> & { id: K } & ([undefined] extends [CommandArgs[K]] ? unknown : { palette: false }),
+) => void;
 
 export const notEditing = (ctx: CommandContext) => !ctx.editing;
 export const hasSelection = (ctx: CommandContext) => ctx.selection.length > 0;
@@ -25,7 +31,7 @@ export const stays = <C extends Command<never>>(c: C): C => ({ ...c, screen: 'st
 export const goes = <C extends Command<never>>(c: C): C => ({ ...c, screen: 'goes' });
 
 /** A command that only calls the app's UI. */
-export function uiCommand(id: string, title: string, keys: Command['keys'], run: (ctx: CommandContext) => void | Promise<void>): Command {
+export function uiCommand<K extends CommandId>(id: K, title: string, keys: Command['keys'], run: (ctx: CommandContext) => void | Promise<void>): Command & { id: K } {
   return { id, title, ...(keys ? { keys } : {}), run: async (ctx) => { await run(ctx); } };
 }
 

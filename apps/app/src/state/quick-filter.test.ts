@@ -1,13 +1,9 @@
 import { readTask } from '@cinnabar/core/testing';
 import { describe, expect, it } from 'vitest';
-import { createTestStore, type TestStore } from './testing';
+import { createTestStore, jumpTo } from './testing';
 
-type Store = TestStore['store'];
 
 const TASKS = [{ title: 'Plan trip', tags: ['travel'] }, { title: 'Call mum' }];
-/** A sidebar view's ⌘ number. */
-const jumpTo = (store: Store, name: string) => store.run(`view.jump.${store.sidebar.value.builtin.findIndex((v) => v.name === name) + 1}`);
-
 /** All tasks (the Inbox leaves out tagged tasks), with "Plan trip" tagged #travel and "Call mum". */
 async function allTasks(options: { answersLater?: boolean } = {}) {
   const t = await createTestStore(options);

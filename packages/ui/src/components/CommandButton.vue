@@ -1,15 +1,16 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="K extends CommandId">
 // [UI-61] The one way a control pairs a tooltip with a command (ADR 101): its tooltip is the label
 // and the command's key from the registry, and its click runs that same command through the app's
 // runner, so the two can't name different commands. A command that deletes looks so (`danger`, ADR 104).
+import type { CommandArgs, CommandId } from '@cinnabar/core';
 import { computed } from 'vue';
 import { useCommand, withKey } from '../logic/key-hints';
 
 const props = defineProps<{
-  command: string;
+  command: K;
   /** The tooltip's name, before the key. */
   label: string;
-  args?: unknown;
+  args?: CommandArgs[K];
   /** The row it belongs to: the command runs on that row, and the click doesn't reach the row. */
   row?: string | undefined;
   /** [CMD-33] The list checkbox's guard (the app ignores a same-spot click right after a row left). */

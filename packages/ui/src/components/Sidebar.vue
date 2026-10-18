@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // [UI-03] 248px: Quick find, built-in views, user sidebar groups, then "New view", sync status and the
 // Help, Trash and Settings icons ([UI-62]). Only the views scroll.
+import type { CommandId } from '@cinnabar/core';
 import { trashCountText } from '@cinnabar/core';
 import type { MenuItem } from '../logic/menu';
 import CommandButton from './CommandButton.vue';
@@ -49,7 +50,7 @@ const badge = (n: number) => (n > 99 ? '99+' : String(n));
 const dropOf = (id: string) =>
   !props.drop ? undefined : props.drop.overId === id && props.drop.targets[id] ? 'over' : props.drop.targets[id] ? 'target' : 'blocked';
 // [UI-61] [UI-62] Quick find, New view and the footer's icons run the command their tooltip names (ADR 101).
-const emit = defineEmits<{ select: [id: string]; context: [id: string]; command: [id: string] }>();
+const emit = defineEmits<{ select: [id: string]; context: [id: string]; command: [id: CommandId] }>();
 
 // [UI-57] Only a right-click on a view opens the menu, and it opens that view first.
 function onContextMenu(e: MouseEvent) {

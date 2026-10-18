@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The task list: a virtualized ([UI-29]) ARIA tree ([UI-30]). The tree element keeps focus and
 // points aria-activedescendant at the active row; keys are handled by the command registry.
+import type { CommandId } from '@cinnabar/core';
 import { useVirtualizer } from '@tanstack/vue-virtual';
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue';
 import { domIdOfKey, taskOfKey, type ListRow, type RowData } from '../logic/rows';
@@ -68,7 +69,7 @@ const emit = defineEmits<{
   /** [UI-50] A row was right-clicked (its key): select it unless it's already in the selection. */
   context: [key: string];
   /** [UI-50] A menu item was chosen: its command id. */
-  command: [id: string];
+  command: [id: CommandId];
   /** A task row was dragged past the threshold; the app follows the pointer from here. */
   'drag-start': [id: string, event: PointerEvent];
   /** [UI-66] A tag chip was clicked. */

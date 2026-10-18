@@ -1,5 +1,6 @@
 // The right-click menus' items (R-26, ADR 112): each item is a command, shown with its title and its key
 // from the registry ([UI-61]); `ContextMenu.vue` draws them and runs the picked command.
+import type { CommandId } from '@cinnabar/core';
 import { deleteTasksTitle } from '@cinnabar/core';
 import type { MenuItem } from '@cinnabar/ui/logic';
 import { computed } from 'vue';
@@ -11,12 +12,12 @@ export interface MenuDeps {
   titleOf: (id: string) => string;
   keyOf: (id: string) => string | undefined;
   /** The ids of the commands available for the open view, with nothing selected ([UI-57]). */
-  viewCommands: () => readonly string[];
+  viewCommands: () => readonly CommandId[];
 }
 
 export function createMenus(d: MenuDeps) {
   /** [UI-50] [UI-57] [UI-63] A menu's item: the command's title, or `label`, and its key. */
-  const menuItem = (id: string, label?: string, separator = false): MenuItem => {
+  const menuItem = (id: CommandId, label?: string, separator = false): MenuItem => {
     const keys = d.keyOf(id);
     return { id, label: label ?? d.titleOf(id), ...(keys ? { keys } : {}), ...(separator ? { separator } : {}) };
   };
@@ -38,13 +39,13 @@ export function createMenus(d: MenuDeps) {
     if (d.state.editor?.leaving) return [];
     const ids = d.viewCommands();
     // arch-exception(command-id-list): the menu's items, in order ([UI-57]): which commands to show, not behaviour keyed by id
-    const items = ['view.edit', 'view.reset', 'view.unpin'].filter((id) => ids.includes(id)).map((id) => menuItem(id));
+    const items = (['view.edit', 'view.reset', 'view.unpin'] as const).filter((id) => ids.includes(id)).map((id) => menuItem(id));
     return ids.includes('view.delete') ? [...items, menuItem('view.delete', undefined, true)] : items;
   });
 
   /** [UI-63] A Trash row's commands: its buttons' and its right-click menu's ([CMD-32]). */
   // arch-exception(command-id-list): the row's commands, in order ([UI-63]): which commands to show, not behaviour keyed by id
-  const trashCommands = computed(() => ['trash.restore', 'trash.purge'].map((id) => menuItem(id)));
+  const trashCommands = computed(() => (['trash.restore', 'trash.purge'] as const).map((id) => menuItem(id)));
 
   return { contextMenu, viewMenu, trashCommands };
 }

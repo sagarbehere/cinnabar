@@ -1,6 +1,7 @@
 // [UI-61] Key hints in tooltips: "Delete task (⌫)". The app provides the keys from the command
 // registry, so a hint can't disagree with the key that works. A control that runs a command is a
 // `CommandButton`, which reads its tooltip's key and runs its click from the one id (ADR 101).
+import type { CommandArgs, CommandId } from '@cinnabar/core';
 import { formatKeys } from '@cinnabar/core';
 import { inject, type InjectionKey } from 'vue';
 
@@ -16,8 +17,9 @@ export const KEY_OF: InjectionKey<KeyOf> = Symbol('key of');
 export const keyOfFor = (commandKey: KeyOf, platform: 'mac' | 'other'): KeyOf => (id) => (id.startsWith('keys:') ? formatKeys(id.slice(5), platform) : commandKey(id));
 
 /** How a control runs its command (ADR 101). */
-export interface ControlRun {
-  args?: unknown;
+export interface ControlRun<K extends CommandId = CommandId> {
+  /** ADR 138: the command's arguments; a control can't leave out ones its command needs (its key runs it without). */
+  args?: CommandArgs[K];
   /** The row the control belongs to (a list row, a Trash row): selected, and the command runs on it. */
   row?: string;
   /** The view it acts on, as if that view were open (Settings → Views, ADR 104). */
@@ -27,7 +29,7 @@ export interface ControlRun {
 }
 
 /** Runs a command by id for a control; the app provides it (its queue reports a failure, ADR 053). */
-export type RunCommand = (command: string, how: ControlRun) => unknown;
+export type RunCommand = <K extends CommandId>(command: K, how: ControlRun<K>) => unknown;
 
 export const RUN_COMMAND: InjectionKey<RunCommand> = Symbol('run command');
 

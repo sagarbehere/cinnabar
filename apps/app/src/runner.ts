@@ -1,8 +1,11 @@
 // Everything that reads or changes list state runs through one serial queue (ADR 053), so a fast
 // typist's keys apply in order (bug pattern D). Only the store's entry points enqueue; code inside a
 // job calls the store's internal functions directly.
-import type { CoreContext } from '@cinnabar/core';
+import type { CommandArgs, CommandId, CoreContext } from '@cinnabar/core';
+import type { RunBy } from './screen-keys';
+import type { AppState } from './state/app-state';
 import type { listCursor } from '@cinnabar/ui/logic';
+import type { Target } from './target';
 
 /** A job the watchdog released after `timeoutMs`: only storage can leave one hanging that long. */
 export class StuckJobError extends Error {
@@ -66,12 +69,23 @@ export interface CommandJob {
   always?: () => unknown;
 }
 
+/** ADR 138: a call's arguments, which may be left out only when the command runs without; then its target. */
+export type RunRest<K extends CommandId> = undefined extends CommandArgs[K] ? [args?: CommandArgs[K], target?: Target] : [args: CommandArgs[K], target?: Target];
+/** Queues a command on its target (`run` in `state/commands.ts`). */
+export type RunCommand = <K extends CommandId>(id: K, ...rest: RunRest<K>) => Promise<void>;
+/** A command and what follows it in one job (`runThen`). */
+export type RunCommandThen = <K extends CommandId>(id: K, args: CommandArgs[K], o: Omit<CommandJob, 'run' | 'problem'>, target?: Target) => Promise<void>;
+/** How `runNow` runs a command: its arguments and target; a form's (`rethrow`); the entry row's; what ran it. */
+export type RunHow<K extends CommandId> = { args?: CommandArgs[K]; target: Target; rethrow?: boolean; entry?: NonNullable<AppState['entry']>; by?: RunBy };
+/** Runs a command inside the current job (`runNow`). */
+export type RunCommandNow = <K extends CommandId>(id: K, how: RunHow<K>) => Promise<void>;
+
 /** What a Settings section's module (`tag-list.ts`, `property-settings.ts`) reads and runs through (ADR 053). */
 export interface SectionDeps {
   core: CoreContext;
   post: (job: () => unknown, name?: string) => void;
-  run: (id: string, args?: unknown) => Promise<void>;
-  runThen: (id: string, args: unknown, o: Omit<CommandJob, 'run' | 'problem'>) => Promise<void>;
+  run: RunCommand;
+  runThen: RunCommandThen;
   /** ui's list cursor, injected. */
   listCursor: typeof listCursor;
 }

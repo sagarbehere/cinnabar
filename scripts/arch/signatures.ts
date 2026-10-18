@@ -453,9 +453,9 @@ export const SIGNATURES: Signature[] = [
   {
     // B-01 (lesson 5): a string becomes a property's id or key only where one is decoded or created; elsewhere it
     // comes from a property (`p.id`, `p.key`), and text a person types reaches one through `propertyByKey`.
-    // Every form that makes one: a call (`asPropId(x)`, `.map(asPropId)`), a cast (`as PropId`; `null as PropId | null`
-    // only types an empty start), a call's type argument (`read<PropId>(`).
-    id: 'prop-brand', pattern: /\basProp(?:Id|Key)\s*[()]|(?<!\bnull\s)\bas\s+Prop(?:Id|Key)\b|<\s*Prop(?:Id|Key)\b[^>]*>\s*\(/, scope: PRODUCT,
+    // Every form that makes one: a call (`asPropId(x)`, `.map(asPropId)`), a cast (`as PropId`; only `null as PropId | null`,
+    // which types an empty start, is let through), a call's type argument (`read<PropId>(`).
+    id: 'prop-brand', pattern: /\basProp(?:Id|Key)\s*[()]|\bas\s+Prop(?:Id|Key)\b(?<!\bnull\s+as\s+Prop(?:Id|Key)(?=\s*\|\s*null\b))|<\s*Prop(?:Id|Key)\b[^>]*>\s*\(/, scope: PRODUCT,
     allowed: ['packages/filter/src/fields.ts', 'packages/core/src/query.ts', 'packages/core/src/operations/properties.ts', 'packages/core/src/settings.ts'],
     owner: 'decodeProperty in packages/core/src/query.ts (a stored row), createProperty in packages/core/src/operations/properties.ts (a new id), readPBinding in packages/core/src/settings.ts (a stored setting)',
   },

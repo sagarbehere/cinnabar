@@ -1,16 +1,13 @@
 // The default commands and keymap (docs/spec/commands.md → Default keymap, [CMD-07]).
-import { builtinName, DATE_FIELDS, type DateField, type FlagField } from '@cinnabar/filter';
+import { builtinName, DATE_FIELDS, type DateField } from '@cinnabar/filter';
 import { plural } from '../plural';
 import { isManualSort } from '../sorting';
 import { getView, isDropTarget, loadViews, type View } from '../views';
 import { createSidebarGroup, pinTaskAsView } from '../operations/views';
 import { exportData } from '../export';
 import {
-  changeOption, changeTags, completeTasks, createTask, deleteTasks, dropTasks, editTaskInRow, indentTasks, moveAmongSiblings, moveTasks, moveToView, outdentTasks,
-  reopenTasks, updateTask,
-  type Completed, type CreateTask, type CreatedTask, type SubtaskChoice, type TaskUpdate,
+  changeOption, changeTags, completeTasks, createTask, deleteTasks, dropTasks, editTaskInRow, indentTasks, moveAmongSiblings, moveTasks, moveToView, outdentTasks, reopenTasks, updateTask, type Completed, type CreateTask, type CreatedTask, type TaskUpdate,
 } from '../operations/tasks';
-import type { DropPlacement } from '../tasks';
 import { getTask, queryTasks } from '../query';
 import { propertyForP, type LoadedProperties } from '../property-for-p';
 import { quickTaskFields, type QuickValues } from '../quick-entry';
@@ -65,7 +62,7 @@ export async function moveToTargets(ctx: CommandContext): Promise<{ tasks: { id:
 }
 
 /** [CMD-07] [UI-61] The command that sets each built-in date and its key: the panes' date rows run it (R-67). */
-export const DATE_FIELD_COMMANDS: Readonly<Record<DateField, { command: string; keys: string }>> = {
+export const DATE_FIELD_COMMANDS: Readonly<Record<DateField, { command: 'task.setDoDate' | 'task.setDueDate' | 'task.setDeadline'; keys: string }>> = {
   do_date: { command: 'task.setDoDate', keys: 'D' },
   due_date: { command: 'task.setDueDate', keys: 'Shift+D' },
   deadline: { command: 'task.setDeadline', keys: 'Shift+L' },
@@ -76,7 +73,7 @@ export function createDefaultRegistry(): CommandRegistry {
   // [CMD-31] A command that can't run without arguments can't be offered in the palette.
   const add: Add = (c) => r.register(c);
   /** [CMD-31] Plain navigation keys stay out of the palette. */
-  const keyOnly = (c: Command): Command => ({ ...c, palette: false });
+  const keyOnly = <C extends Command>(c: C): C => ({ ...c, palette: false });
 
   add(stays(uiCommand('palette.open', 'Command palette / quick find', [{ keys: 'Mod+K' }], (ctx) => ui(ctx).openPalette())));
 
@@ -93,14 +90,14 @@ export function createDefaultRegistry(): CommandRegistry {
   /** `position`: first or last among the top-level tasks ([CMD-29]); last when not given. */
   const newTopLevel = (ctx: RunContext, title: string, position?: 'first' | 'last', values?: QuickValues) =>
     newTask(ctx, 'New task', { title, ...quickTaskFields(values), ...(position ? { position } : {}) });
-  add<{ title: string; position?: 'first' | 'last'; values?: QuickValues } | undefined>({
+  add({
     id: 'task.new',
     lingers: false,
     title: 'New task',
     keys: [{ keys: 'Mod+N' }],
     run: async (ctx, args) => (args?.title ? newTopLevel(ctx, args.title, args.position, args.values) : ui(ctx).promptNewTask('task')),
   });
-  add<{ title: string; values?: QuickValues } | undefined>({
+  add({
     id: 'task.newBelow',
     lingers: false,
     title: 'New task at this level',
@@ -115,7 +112,7 @@ export function createDefaultRegistry(): CommandRegistry {
       return newTask(ctx, 'New task', { title: args.title, ...quickTaskFields(args.values), parentId, position: { after: one }, keepParent: true });
     },
   });
-  add<{ title: string; position?: 'first' | 'last'; values?: QuickValues } | undefined>({
+  add({
     id: 'task.newSubtask',
     lingers: false,
     title: 'New subtask',
@@ -133,7 +130,7 @@ export function createDefaultRegistry(): CommandRegistry {
   add(keyOnly(uiCommand('selection.extendDown', 'Extend selection down', [{ keys: 'Shift+ArrowDown' }], (ctx) => ui(ctx).moveSelection(1, true))));
   add(keyOnly(uiCommand('selection.extendUp', 'Extend selection up', [{ keys: 'Shift+ArrowUp' }], (ctx) => ui(ctx).moveSelection(-1, true))));
 
-  add<RowEdit | undefined>({
+  add({
     id: 'task.rename',
     lingers: true,
     title: 'Edit in the row',
@@ -185,7 +182,7 @@ export function createDefaultRegistry(): CommandRegistry {
   add(keyOnly(onlyWhen(hasSelection, uiCommand('tree.expand', 'Expand', [{ keys: 'ArrowRight', when: notEditing }], (ctx) => ui(ctx).setExpanded(true)))));
   add(keyOnly(onlyWhen(hasSelection, uiCommand('tree.collapse', 'Collapse', [{ keys: 'ArrowLeft', when: notEditing }], (ctx) => ui(ctx).setExpanded(false)))));
 
-  add<{ subtasks?: 'all' | 'only-this' } | undefined>({
+  add({
     id: 'task.toggleComplete',
     lingers: false,
     title: 'Complete / reopen',
@@ -217,7 +214,7 @@ export function createDefaultRegistry(): CommandRegistry {
     },
   });
 
-  add<{ task: string | null } | { view: string; subtasks?: SubtaskChoice } | undefined>({
+  add({
     id: 'task.moveTo',
     lingers: (args) => !(typeof args === 'object' && args !== null && 'view' in args), // a move to a view leaves it, and the drop's toast says so
     title: 'Move to…',
@@ -239,7 +236,7 @@ export function createDefaultRegistry(): CommandRegistry {
   for (const field of DATE_FIELDS) {
     const { command: id, keys } = DATE_FIELD_COMMANDS[field];
     const title = `Set ${builtinName(field).toLowerCase()}`;
-    add<{ date: string | null } | undefined>({
+    add({
       id, title, keys: [{ keys, when: notEditing }], when: hasSelection,
       lingers: true,
       run: async (ctx, args) => {
@@ -249,7 +246,7 @@ export function createDefaultRegistry(): CommandRegistry {
     });
   }
 
-  add<{ tags: readonly string[] } | { toggle: string } | { add: readonly string[] } | undefined>({
+  add({
     id: 'task.setTags',
     lingers: true,
     title: 'Tags',
@@ -267,7 +264,7 @@ export function createDefaultRegistry(): CommandRegistry {
     ['task.setPriority', titleForP, 'P', hasPProperty, keyForP],
     ['task.setProperty', 'Set property…', '.', undefined, keyFromArgs],
   ] as const) {
-    add<{ key?: string; value: unknown } | { key?: string; toggle: string } | undefined>({
+    add({
       id, title, keys: [{ keys, when: notEditing }], when: hasSelection, ...(needs ? { needs } : {}),
       lingers: true,
       run: async (ctx, args) => {
@@ -282,7 +279,7 @@ export function createDefaultRegistry(): CommandRegistry {
     });
   }
 
-  add<{ notes: string }>({
+  add({
     id: 'task.setNotes',
     lingers: true,
     title: 'Edit notes',
@@ -323,7 +320,7 @@ export function createDefaultRegistry(): CommandRegistry {
     // [CMD-18] Its own inbox → no; subtasks that don't set their own follow ([DATA-31]).
     run: (ctx) => update(ctx, 'Mark processed', { inbox: false }),
   });
-  add<{ field: FlagField; value: boolean | null }>({
+  add({
     id: 'task.setFlag',
     lingers: true,
     title: 'Set Inbox or Someday',
@@ -332,14 +329,14 @@ export function createDefaultRegistry(): CommandRegistry {
     // [DATA-31] The task's own value; null inherits from the parent again ([UI-44]).
     run: (ctx, { field, value }) => update(ctx, builtinName(field), { [field]: value }),
   });
-  for (let n = 1; n <= 9; n++) {
-    add(goes(keyOnly(uiCommand(`view.jump.${n}`, `Jump to pinned view ${n}`, [{ keys: `Mod+${n}` }], (ctx) => ui(ctx).jumpToPinnedView(n)))));
+  for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9] as const) {
+    add(goes(keyOnly(uiCommand(`view.jump.${n}` as const, `Jump to pinned view ${n}`, [{ keys: `Mod+${n}` }], (ctx) => ui(ctx).jumpToPinnedView(n)))));
   }
 
   // ---------------------------------------------------------------- views ([VIEW-05], Phase 3)
 
   addViewCommands(add); // in this place, so the palette's order stays
-  add<{ groupId: string | null } | { newGroup: string } | undefined>({
+  add({
     id: 'task.pinAsView',
     lingers: false,
     title: 'Pin as view',
@@ -355,13 +352,13 @@ export function createDefaultRegistry(): CommandRegistry {
       ctx.notify({ type: 'created', id });
     },
   });
-  add<{ name: string }>({
+  add({
     id: 'group.create',
     title: 'New sidebar group',
     palette: false,
     run: (ctx, { name }) => undoable(ctx, 'New group', async (tx) => void (await createSidebarGroup(tx, ctx.core, { name }))),
   });
-  add<{ taskIds: string[]; targetId: string; placement: DropPlacement }>({
+  add({
     id: 'task.dropOnTask',
     lingers: true,
     title: 'Move by dragging',
@@ -382,7 +379,7 @@ export function createDefaultRegistry(): CommandRegistry {
     title: 'Export all data (JSON)',
     run: async (ctx) => ctx.notify({ type: 'export', file: await exportData(ctx.core) }),
   });
-  add<{ text: string; mode: 'empty' | 'merge' }>({
+  add({
     id: 'data.import',
     title: 'Import data (JSON)',
     palette: false,

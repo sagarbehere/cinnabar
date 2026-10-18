@@ -16,7 +16,7 @@ export function addHistoryCommands(add: Add): void {
     keys: [{ keys: 'Mod+Z' }],
     when: (ctx) => ctx.undo.canUndo,
     // [UI-72] A toast's Undo names the history's version it was shown for: nothing, once the history has moved on (ADR 101).
-    run: async (ctx, args?: { version: number }) => {
+    run: async (ctx, args) => {
       if (args && args.version !== ctx.undo.version) return;
       reportKept(ctx, 'undo', await ctx.undo.undo(ctx.core));
     },

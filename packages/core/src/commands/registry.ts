@@ -9,6 +9,10 @@ import type { ExportFile, ImportResult } from '../export';
 import type { View, ViewApplyResult } from '../views';
 import type { SubtasksQuestion } from './task-words';
 import type { UndoStack } from './undo';
+import type { ArgsOf, CommandId, CompleteAgain } from './args';
+import type { ThemePreference } from './theme';
+
+export type { ThemePreference } from './theme';
 
 /**
  * Keys in a platform-neutral notation: modifiers joined with "+", then the key. `Mod` is ⌘ on
@@ -28,8 +32,6 @@ export const keyName = (keys: string): string => keys.slice(keys.lastIndexOf('+'
 /** [CMD-07] A key's modifiers, as written: "Shift+Mod+Z" → ["Shift", "Mod"]. */
 export const keyModifiers = (keys: string): string[] => keys.split(/\+(?!$)/).slice(0, -1);
 
-/** [UI-02] [CMD-49] This device's theme: one of these, kept only on the device ([DATA-13]). */
-export type ThemePreference = 'system' | 'light' | 'dark';
 
 /** Actions only the UI can perform (moving the selection, opening pickers…). Commands await them. */
 export interface UiActions {
@@ -72,7 +74,7 @@ export interface UiActions {
    * command that asked again with `subtasks`: `again`, or task.toggleComplete (a drop that completes, ADR 131).
    * Core words the question (`completeSubtasksQuestion`).
    */
-  askCompleteSubtasks(question: SubtasksQuestion & { again?: { command: string; args: Record<string, unknown> } }): void | Promise<void>;
+  askCompleteSubtasks(question: SubtasksQuestion & { again?: CompleteAgain }): void | Promise<void>;
   /** [PROP-24] Ask before renaming a property onto a key views still use (`text` says which); the answer runs property.rename again with `confirmed`. */
   confirmKeyTakeover(question: { id: PropId; newKey: string; text: string }): void | Promise<void>;
   /** [UI-60] Open the Help screen, optionally on one page. */
@@ -120,8 +122,8 @@ export interface RunContext extends CommandContext {
   notify(event: CommandEvent): void;
 }
 
-export interface Command<Args = void> {
-  id: string;
+export interface Command<Args = undefined> {
+  id: CommandId;
   /** Its name; worked out from the loaded properties when it names one (`P`'s, ADR 108): read it with `commandTitle`. */
   title: string | ((loaded: LoadedProperties) => string);
   keys?: readonly KeyBinding[];
@@ -177,6 +179,13 @@ export class CommandRegistry {
     return this.commands.get(id);
   }
 
+  /** ADR 138: a command's id from text (a palette pick, a menu item, a control's event); throws for one no command has. */
+  idOf(text: string): CommandId {
+    const command = this.commands.get(text);
+    if (!command) throw new CommandError(`Unknown command "${text}".`);
+    return command.id;
+  }
+
   all(): AnyCommand[] {
     return [...this.commands.values()];
   }
@@ -209,9 +218,9 @@ export class CommandRegistry {
   }
 
   /** [CMD-03] Runs a command, refusing when its `when` is false; resolves to the events it emitted, in order (ADR 061). */
-  async run<Args>(id: string, ctx: CommandContext, args: Args): Promise<CommandEvent[]> {
+  async run<K extends CommandId>(id: K, ctx: CommandContext, ...[args]: ArgsOf<K>): Promise<CommandEvent[]> {
     const command = this.commands.get(id);
-    if (!command) throw new CommandError(`Unknown command "${id}".`);
+    if (!command) throw new CommandError(`Unknown command "${id}".`); // a key of CommandArgs that no module registered
     if (!offered(command, ctx)) throw new CommandError(`“${commandTitle(command, ctx.loaded)}” isn’t available right now.`);
     const events: CommandEvent[] = [];
     await command.run({ ...ctx, notify: (e) => void events.push(e) }, args);

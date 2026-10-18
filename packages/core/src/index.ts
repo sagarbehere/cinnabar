@@ -2,6 +2,7 @@
 // See docs/spec/. Storage is reached only through the StorageAdapter interface.
 // Named, not `export *`: only what other workspaces import (ADR 117); knip counts an export nothing uses.
 export { APP_DISPLAY_NAME } from './app-info';
+export type { ArgsOf, CommandArgs, CommandId, CompleteAgain } from './commands/args';
 export { createDefaultRegistry, DATE_FIELD_COMMANDS, moveToTargets } from './commands/defaults';
 export {
   type AnswerLetter,

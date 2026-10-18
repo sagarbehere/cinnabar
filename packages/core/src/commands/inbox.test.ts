@@ -1,5 +1,6 @@
 // The Inbox, Someday and inherited fields (ADR 019, ADR 020): how tasks enter and leave views
 // through their fields, how branches follow their parent, and how new tasks are placed.
+import type { ArgsOf, CommandArgs, CommandId } from './args';
 import { parseFilter } from '@cinnabar/filter';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { loadSchema, queryTasks } from '../query';
@@ -33,8 +34,8 @@ function parseText(text: string) {
   if (!r.ok) throw new Error(r.error.message);
   return r.filter;
 }
-const run = async (id: string, args?: unknown, over: Partial<CommandContext> = {}) => {
-  const emitted = await registry.run(id, { ...ctx, ...over }, args);
+const run = async <K extends CommandId>(id: K, args?: CommandArgs[K], over: Partial<CommandContext> = {}) => {
+  const emitted = await registry.run(id, { ...ctx, ...over }, ...([args] as ArgsOf<K>));
   events.push(...emitted);
   return emitted;
 };

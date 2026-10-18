@@ -1,5 +1,6 @@
 // The sidebar, the list's header and the notice above it (ADR 112): what each shows of the views,
 // their counts and keys ([UI-04], [CMD-45], [VIEW-15], [VIEW-17], [PROP-12]).
+import type { CommandId } from '@cinnabar/core';
 import {
   branchStatusText, builtinViewId, groupingOf, taskCountText, viewBranch, viewProblems,
   type CoreContext, type Schema, type View, type ViewLayout,
@@ -66,7 +67,7 @@ export function createChrome(d: ChromeDeps) {
     const b = s && v && state.screen === 'list' ? viewBranch(s, v) : null;
     if (!b || b.state === 'open') return null;
     const message = `${branchStatusText({ state: b.state, title: b.title })}.`;
-    const ids = b.state === 'gone' ? ['view.delete'] : [...(b.state === 'trash' ? ['view.restoreTask'] : []), ...(v!.pinned ? ['view.unpin'] : []), 'view.delete'];
+    const ids: CommandId[] = b.state === 'gone' ? ['view.delete'] : [...(b.state === 'trash' ? ['view.restoreTask' as const] : []), ...(v!.pinned ? ['view.unpin' as const] : []), 'view.delete'];
     const icon: IconName = b.state === 'done' ? 'check' : b.state === 'trash' ? 'trash' : 'blocked';
     return { message, icon, actions: ids.map((id) => ({ id, label: d.titleOf(id) })) };
   });
