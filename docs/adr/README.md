@@ -97,7 +97,7 @@
 | [093](093-times-order-never-identify-and-a-csp.md) | R-55's rest: a deletion's time groups its branch, times may order rows, a strict CSP for the Mac app | accepted, amended by 130 |
 | [094](094-sql-that-cannot-run.md) | No SQL that SQLite may refuse ever reaches the database (R-24's rest) | accepted |
 | [095](095-android-platform-name.md) | "Android" is a platform's name (ADR 091's question) | accepted |
-| [096](096-failing-query-contract.md) | The adapter contract covers a failing query; Evolu's case runs apart until #734 is fixed | accepted |
+| [096](096-failing-query-contract.md) | The adapter contract covers a failing query; Evolu's case runs apart until #734 is fixed | accepted; revisited 2026-10-18 (#734 fixed) |
 | [097](097-tests-type-checked-and-linted.md) | Every test file is type-checked, and no test leaves a promise floating | accepted; amended by 122; superseded by 134 |
 | [098](098-a-view-that-needs-repair-shows-its-problem.md) | A view that needs repair shows its problem, and opens in the editor to be fixed | accepted |
 | [099](099-the-view-editor-owns-its-draft.md) | The view editor's draft lives in one state module (R-11 d) | accepted; amended by 126 |

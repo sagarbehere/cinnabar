@@ -4,9 +4,7 @@ import type { StorageFault } from '../adapter';
 const KINDS: Record<string, StorageFault['kind']> = {
   UnsupportedDbVersionError: 'needs-newer-version',
   OtherBuildRunningError: 'other-version-open',
-  ProtocolError: 'sync',
-  DecryptWithXChaCha20Poly1305Error: 'sync',
-  StorageQuotaError: 'sync', // the relay's quota
+  DatabaseHeldError: 'held-elsewhere',
 };
 
 /** Which fault an Evolu error is; anything unrecognised (`UnknownError` included) is a runtime fault. */

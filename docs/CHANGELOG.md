@@ -106,6 +106,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
+- When another window or tab of the app keeps holding your data, as a browser can until it restarts, the window now says so and what to do (close it, or restart the browser), instead of a banner saying that something went wrong saving. A query the database refuses no longer stops later changes from being saved (the storage library's fix, evoluhq/evolu#734).
 - An option coloured by another app or a newer version shows muted in Settings → Properties, where its dot showed no colour; an import whose options have a colour this version can't show is refused, naming it.
 - Dropping a task with open subtasks on the Logbook (or using Move to… on it, or any view whose rule completes tasks) now asks "Complete all … subtasks?" as completing does, instead of completing the task alone.
 - A view or a property stored in a form this version can't read no longer stops the app from loading. The view is marked as needing repair, naming what can't be read, and saving it repairs it. The property's options read as none, Settings → Properties says why, and editing its options repairs it.

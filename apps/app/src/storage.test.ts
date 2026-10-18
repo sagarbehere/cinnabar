@@ -16,12 +16,12 @@ afterEach(() => vi.unstubAllGlobals());
 describe('opening the account (ADR 083)', () => {
   it('[VIEW-02] a new account is created, but its phrase is kept only by keep(): a first launch that stops before then starts again as new', async () => {
     const { openStorage } = await import('./storage');
-    const first = await openStorage(() => {}, () => {});
+    const first = await openStorage(() => {});
     expect(first.created).toBe(true);
     expect(stored.size).toBe(0); // interrupted here: nothing kept
-    expect((await openStorage(() => {}, () => {})).created).toBe(true);
+    expect((await openStorage(() => {})).created).toBe(true);
     first.keep();
-    const again = await openStorage(() => {}, () => {});
+    const again = await openStorage(() => {});
     expect([again.created, again.mnemonic]).toEqual([false, 'new phrase']);
     again.keep(); // keeping an account that was opened changes nothing
     expect([...stored.values()]).toEqual(['new phrase']);

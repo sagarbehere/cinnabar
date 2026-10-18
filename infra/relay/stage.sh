@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Stages the Cinnabar relay in this folder (ADR 135), as an ordinary user: the pinned Node, checked against the hash
-# written here, and the relay's packages from the lockfile (each checked by its integrity hash), with better-sqlite3
-# compiled from its source against the pinned Node's own headers, so nothing unpinned is downloaded (review F3 of
-# 62fa687). Then install.sh, as root, copies what is staged into place. Idempotent.
+# written here, and the relay's packages from the lockfile, each checked by its integrity hash: better-sqlite3's
+# native binary is in its package (13+, which has no install script), so nothing unpinned is downloaded (review F3
+# of 62fa687). Then install.sh, as root, copies what is staged into place. Idempotent.
 set -euo pipefail
 # install.sh refuses anything group- or world-writable, and Ubuntu's default umask is 002 (review F1 of a727586).
 umask 022
@@ -27,7 +27,7 @@ fi
 
 rm -rf "$HERE/app" && mkdir "$HERE/app"
 cp "$HERE/package.json" "$HERE/package-lock.json" "$HERE/.npmrc" "$HERE/relay.ts" "$HERE/settings.ts" "$HERE/app/"
-(cd "$HERE/app" && PATH="$HERE/node/bin:$PATH" npm_config_build_from_source=true npm_config_nodedir="$HERE/node" npm ci --omit=dev --no-audit --no-fund)
-# npm runs build scripts with umask 0, so the compiler leaves group-writable files; install.sh refuses those.
+(cd "$HERE/app" && PATH="$HERE/node/bin:$PATH" npm ci --omit=dev --no-audit --no-fund)
+# Anything group-writable, whatever left it, is refused by install.sh.
 chmod -R go-w "$HERE/node" "$HERE/app"
 echo "stage.sh: staged Node $("$HERE/node/bin/node" --version) and the relay in $HERE; next: sudo bash $HERE/install.sh"

@@ -21,6 +21,8 @@ export interface OpenEvoluOptions {
 export interface OpenedEvolu extends EvoluStorage {
   /** The owner's mnemonic, to persist and to show when setting up sync. */
   mnemonic: string;
+  /** [UI-73] False when the platform keeps no data once the database closes (a private window). */
+  lastingStorage: boolean;
   /** Closes the database and the run behind it (a test that opens one closes it). */
   dispose: () => Promise<void>;
 }
@@ -42,6 +44,7 @@ export async function openEvolu(run: Evolu.DisposableRun<EvoluDeps>, o: OpenEvol
   return {
     ...createEvoluStorage(evolu),
     mnemonic: appOwner.mnemonic,
+    lastingStorage: (await evolu.devicePersistence) !== 'NotPersisted', // `Unknown` is kept, though a browser may clear it later
     dispose: async () => {
       await evolu[Symbol.asyncDispose]();
       await run[Symbol.asyncDispose]();

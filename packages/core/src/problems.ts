@@ -2,12 +2,13 @@
 import { APP_DISPLAY_NAME } from './app-info';
 
 /** Why there is no database to use: the window shows only this. */
-export type FatalProblem = 'cannot-open' | 'needs-newer-version' | 'other-version-open';
+export type FatalProblem = 'cannot-open' | 'needs-newer-version' | 'other-version-open' | 'held-elsewhere';
 
 export const FATAL_TEXT: Record<FatalProblem, string> = {
   'cannot-open': `${APP_DISPLAY_NAME} couldn’t open your data.`,
   'needs-newer-version': `Your data needs a newer version of ${APP_DISPLAY_NAME}.`,
   'other-version-open': `Another version of ${APP_DISPLAY_NAME} has this data open. Close it to continue.`,
+  'held-elsewhere': `Another window of ${APP_DISPLAY_NAME} is holding your data. Close it, or restart the browser, then reopen ${APP_DISPLAY_NAME}.`,
 };
 
 /** The banners: a storage error while running, and a browser that gives no lasting storage. */

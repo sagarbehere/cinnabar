@@ -123,8 +123,8 @@ export function createTablesSql(): string {
     const cols = [
       'id TEXT PRIMARY KEY',
       ...Object.entries(columns).map(([name, type]) => `${name} ${SQL_TYPE[type]}`),
-      'createdAt TEXT', // null for a row first written by an update or by sync, as in Evolu (ADR 049)
-      'updatedAt TEXT', // null until the first update, as in Evolu
+      'createdAt TEXT', // the time of the row's first change, as in Evolu (ADR 049)
+      'updatedAt TEXT', // null until its second change, as in Evolu
       'isDeleted INTEGER', // null unless written, as in Evolu: readers test `isDeleted IS NOT 1`
     ];
     return `CREATE TABLE IF NOT EXISTS ${table} (${cols.join(', ')});`;

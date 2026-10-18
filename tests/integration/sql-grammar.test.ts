@@ -7,9 +7,9 @@ import { loadSchema, withTasksView, type Schema } from '../../packages/core/src/
 import { seedFixture } from '../../packages/core/src/seed/fixture';
 import { createTestCore, type TestCore } from '../../packages/core/src/testing';
 
-// ADR 094: on Evolu a query SQLite refuses, while preparing it or while running it, stops every later
-// write (evoluhq/evolu#734), so the fragment check must accept only what SQLite runs. These tests hold it
-// to SQLite (better-sqlite3, the stand-in's engine, on which a failing query just rejects): every
+// ADR 094: a query SQLite refuses, while preparing it or while running it, fails its view (and before
+// Evolu 8.22.1 stopped every later write, evoluhq/evolu#734), so the fragment check must accept only what
+// SQLite runs. These tests hold it to SQLite (better-sqlite3, the stand-in's engine): every
 // fragment the check accepts runs over the fixture's rows through core's real tasks_v.
 
 let t: TestCore;

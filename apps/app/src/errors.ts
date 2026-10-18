@@ -21,11 +21,10 @@ export function afterFault(p: Problems, fault: StorageFault | null): Problems {
   switch (fault.kind) {
     case 'needs-newer-version':
     case 'other-version-open':
+    case 'held-elsewhere':
       return { ...p, fatal: { kind: fault.kind } };
     case 'runtime':
       return { ...p, banner: true };
-    case 'sync':
-      return p; // the sync status shows these, from Phase 4 ([UI-03])
   }
 }
 

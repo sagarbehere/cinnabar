@@ -49,14 +49,13 @@ export function createSqliteAdapter(options: SqliteAdapterOptions = {}): SqliteA
   const rowExists = (table: TableName, id: string) => prepare(`SELECT 1 FROM ${table} WHERE id = ?`).get(id) !== undefined;
 
   /**
-   * A new row. Like Evolu (ADR 049): an insert sets createdAt and leaves updatedAt null; a write to a
-   * row that isn't there (an update, or a synced change) creates it with no createdAt.
+   * A new row. Like Evolu 8.23 (ADR 049): createdAt is the time of the row's first change, whichever
+   * op made it (an update or a synced change too), and updatedAt stays null until its second.
    */
-  function insertRow(table: TableName, id: string, values: Row, stamps: { createdAt: string | null; updatedAt: string | null }) {
+  function insertRow(table: TableName, id: string, values: Row, createdAt: string) {
     const cols = Object.keys(values).filter((c) => c !== 'id');
-    prepare(
-      `INSERT INTO ${table} (${['id', ...cols, 'createdAt', 'updatedAt'].join(', ')}) VALUES (${['id', ...cols, 'c', 'u'].map(() => '?').join(', ')})`,
-    ).run(id, ...cols.map((c) => values[c]), stamps.createdAt, stamps.updatedAt);
+    const names = ['id', ...cols, 'createdAt'];
+    prepare(`INSERT INTO ${table} (${names.join(', ')}) VALUES (${names.map(() => '?').join(', ')})`).run(id, ...cols.map((c) => values[c]), createdAt);
   }
   function updateRow(table: TableName, id: string, values: Row, stamp: string) {
     const cols = Object.keys(values).filter((c) => c !== 'id');
@@ -75,10 +74,9 @@ export function createSqliteAdapter(options: SqliteAdapterOptions = {}): SqliteA
       const id = op.type === 'insert' ? ((op.values.id as string | undefined) ?? createRandomId()) : op.id;
       const values: Row = { ...op.values };
       delete values.id;
-      // Like Evolu (ADR 049): every op is an upsert; only an insert or upsert stamps createdAt.
+      // Like Evolu (ADR 049): every op is an upsert.
       if (rowExists(op.table, id)) updateRow(op.table, id, values, stamp);
-      else if (op.type === 'update') insertRow(op.table, id, values, { createdAt: null, updatedAt: stamp });
-      else insertRow(op.table, id, values, { createdAt: stamp, updatedAt: null });
+      else insertRow(op.table, id, values, stamp);
       return id;
     });
   });

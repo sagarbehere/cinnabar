@@ -1,6 +1,6 @@
 # 096. The adapter contract covers a failing query; Evolu's case runs apart until #734 is fixed
 
-- Status: **accepted (by owner, 2026-10-12, in conversation)**: the guidance log's proposal of the ADR 094 entry, with the mechanism changed after measuring (a child process for Evolu); following evoluhq/evolu#734 at each Evolu upgrade
+- Status: **accepted (by owner, 2026-10-12, in conversation)**: the guidance log's proposal of the ADR 094 entry, with the mechanism changed after measuring (a child process for Evolu); following evoluhq/evolu#734 at each Evolu upgrade. **Revisited 2026-10-18** (Evolu 8.23.2): #734 is fixed, the case is ordinary on both adapters (below)
 - Date: 2026-10-12
 - Amends: ADR 049 decision 2 (what the contract suite covers: a failing query too)
 
@@ -36,3 +36,10 @@ About 2 s more in `npm test` (the child starts Node and Evolu). An Evolu upgrade
 ## Revisit if
 
 Evolu fixes #734: the case becomes ordinary on both adapters, and this ADR is amended.
+
+## Revisited, 2026-10-18: #734 fixed
+
+Evolu fixed #734 in `@evolu/common` 8.22.1 (the issue closed 2026-10-12). The app moved from 8.11.0 to 8.23.2, and the Evolu probe failed as planned. Now a query SQLite refuses rejects with Evolu's `UnknownError`, other queries still load, later writes are stored, and a Node process running the worker in-process no longer crashes. So the case runs in the suite on both adapters, like every other case, and the child process is gone (decision 2 is retired). Decision 3 stands: ADR 094's check still keeps such SQL from ever reaching the database, because a refused query fails its view.
+
+The same upgrade changed two other facts the contract suite holds (ADR 049, measured 2026-10-02 on 8.11). An update of a row that isn't there now creates it with `createdAt` set to that update's time. `updatedAt` stays null until the row's second change (8.23.1). The stand-in does the same.
+

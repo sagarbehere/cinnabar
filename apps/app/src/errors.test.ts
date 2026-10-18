@@ -1,15 +1,16 @@
 import { CoreError } from '@cinnabar/core';
+import type { StorageFault } from '@cinnabar/storage/adapter';
 import { describe, expect, it, vi } from 'vitest';
 import { afterFault, NO_PROBLEMS, problemReporter, problemText } from './errors';
 
-const fault = (kind: 'needs-newer-version' | 'other-version-open' | 'runtime' | 'sync') => ({ kind, detail: { type: kind } });
+const fault = (kind: StorageFault['kind']) => ({ kind, detail: { type: kind } });
 
 describe('where errors are shown (ADR 052)', () => {
   it('[UI-73] no database to use replaces the window; a runtime error shows the banner and keeps the list', () => {
     expect(afterFault(NO_PROBLEMS, fault('needs-newer-version'))).toEqual({ fatal: { kind: 'needs-newer-version' }, banner: false });
     expect(afterFault(NO_PROBLEMS, fault('other-version-open')).fatal?.kind).toBe('other-version-open');
     expect(afterFault(NO_PROBLEMS, fault('runtime'))).toEqual({ fatal: null, banner: true });
-    expect(afterFault(NO_PROBLEMS, fault('sync'))).toEqual(NO_PROBLEMS); // Phase 4's sync status
+    expect(afterFault(NO_PROBLEMS, fault('held-elsewhere')).fatal?.kind).toBe('held-elsewhere');
   });
 
   it('[UI-73] the wait for another version ends when the error clears; the banner stays until restart', () => {

@@ -1,7 +1,7 @@
 // What the database holds and what happens to it from outside: another device's change, a storage fault, a stored task.
 import type { Page } from '@playwright/test';
 import type { StoredTask } from '../../../apps/app/src/dev';
-import type { Row, TableName } from '../../../packages/storage/src/adapter';
+import type { Row, StorageFault, TableName } from '../../../packages/storage/src/adapter';
 import { withHooks } from './hooks';
 import { SCHEMA } from '../../../packages/storage/src/schema';
 
@@ -35,7 +35,7 @@ export async function syncedChange(page: Page, o: { title?: string; property?: s
 }
 
 /** [UI-73] Raises a storage fault as the database would report it, or clears it (`null`): the dev hook in `dev.ts`. */
-export async function storageFault(page: Page, kind: 'needs-newer-version' | 'other-version-open' | 'runtime' | 'sync' | null) {
+export async function storageFault(page: Page, kind: StorageFault['kind'] | null) {
   await withHooks(page, (h, k) => h.__fault(k), kind);
 }
 

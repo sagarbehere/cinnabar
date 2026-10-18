@@ -11,7 +11,7 @@ Cinnabar's devices sync through an [Evolu](https://evolu.dev) relay, which store
 
 ## Install or update
 
-Needs bash 4 or later, `curl`, `xz-utils`, `rsync`, `g++`, `make` and `python3` on the server (`better-sqlite3` is compiled from its source, so no prebuilt binary is downloaded). From a checkout of this repo:
+Needs bash 4 or later, `curl`, `xz-utils` and `rsync` on the server. Nothing is compiled: `better-sqlite3`'s native binary comes inside its package, checked by the lockfile's hash like every other file. From a checkout of this repo:
 ```sh
 rsync -a --delete --exclude /node --exclude /app infra/relay/ <you>@<server>:cinnabar-relay/
 ssh <you>@<server> 'bash ~/cinnabar-relay/stage.sh'            # as you: Node checked by its pinned hash, packages by the lockfile's
@@ -41,6 +41,7 @@ The relay listens only for connections from the server itself. Every local accou
 
 - `systemctl status cinnabar-relay` is active; its log's first line counts the admitted owners.
 - From another machine, `nc -vz -w 5 <server> 4000` gets no connection.
-- On the server, a WebSocket to `ws://127.0.0.1:4000?ownerId=x` is answered 400 (a plain HTTP request gets no answer: the relay answers only upgrades):
+- On the server, `curl -s 127.0.0.1:4000/health` answers `{"status":"ok"}` while the relay's database answers (also from outside, through the public address). Any other plain HTTP request gets no answer.
+- On the server, a WebSocket to `ws://127.0.0.1:4000?ownerId=x` is answered 400:
   `cd ~/cinnabar-relay/app && timeout 8 ../node/bin/node -e 'const {WebSocket}=require("ws"); new WebSocket("ws://127.0.0.1:4000?ownerId=x").on("unexpected-response",(q,r)=>{console.log(r.statusCode);process.exit(0)})'`
 - `systemd-analyze security cinnabar-relay` rates the sandbox (1.1, "OK", on Ubuntu 24.04).

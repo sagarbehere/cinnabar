@@ -13,9 +13,9 @@ const OWNER_KEY = 'cinnabar:owner';
  * kept only by `keep()`, called once the account is set up: a first launch that stops before then
  * starts again as a new account, rather than leaving one that was never seeded.
  */
-export async function openStorage(onFault: (fault: StorageFault | null) => void, onStorageUnavailable: () => void) {
+export async function openStorage(onFault: (fault: StorageFault | null) => void) {
   const mnemonic = localStorage.getItem(OWNER_KEY) ?? undefined;
-  const opened = await openEvoluWeb({ appName: STORAGE_NAME, relays: [], onFault, onStorageUnavailable, ...(mnemonic ? { mnemonic } : {}) });
+  const opened = await openEvoluWeb({ appName: STORAGE_NAME, relays: [], onFault, ...(mnemonic ? { mnemonic } : {}) });
   const keep = () => {
     if (!mnemonic) localStorage.setItem(OWNER_KEY, opened.mnemonic);
   };

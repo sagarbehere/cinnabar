@@ -6,7 +6,7 @@ describe('storage faults (ADR 052)', () => {
   it('[UI-73] Evolu errors are classified; anything unrecognised is a runtime fault', () => {
     expect(storageFault({ type: 'UnsupportedDbVersionError', storedVersion: 2, supportedVersion: 1 }).kind).toBe('needs-newer-version');
     expect(storageFault({ type: 'OtherBuildRunningError' }).kind).toBe('other-version-open');
-    expect(storageFault({ type: 'StorageQuotaError' }).kind).toBe('sync');
+    expect(storageFault({ type: 'DatabaseHeldError' }).kind).toBe('held-elsewhere');
     expect(storageFault({ type: 'UnknownError', error: 'x' }).kind).toBe('runtime');
     expect(storageFault(new Error('boom')).kind).toBe('runtime');
     expect(storageFault('text').kind).toBe('runtime');

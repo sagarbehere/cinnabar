@@ -72,7 +72,8 @@ function onKey(e: KeyboardEvent) {
 onMounted(async () => {
   try {
     exposeFaultHook(onFault);
-    const opened = await openStorage(onFault, () => (volatile.value = true));
+    const opened = await openStorage(onFault);
+    volatile.value = !opened.lastingStorage;
     await devSeed(opened.adapter);
     const theme = await startTheme(browserThemeHost(document, window), opened.localState);
     const device = await deviceLabel(opened.localState, platformName(navigator.userAgent, navigator.maxTouchPoints)); // [DATA-09] ADR 091

@@ -7,13 +7,10 @@
     "node": ">=24.20.0"
   },
   "dependencies": {
-    "@evolu/common": "8.11.0",
-    "@evolu/nodejs": "4.1.0"
-  },
-  "overrides": {
-    "better-sqlite3": "12.11.1"
+    "@evolu/common": "8.23.2",
+    "@evolu/nodejs": "4.3.4"
   },
   "allowScripts": {
-    "better-sqlite3@12.11.1": true
+    "better-sqlite3": false
   }
 }

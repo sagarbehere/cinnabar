@@ -40,6 +40,10 @@ export const createNodeSqliteDriver =
         }
         return { rows: [], changes: prepared.run(query.parameters).changes };
       },
+      iterate: (query, onRow) => {
+        // Its own statement: onRow may run queries, which could reuse a cached one while it's busy.
+        for (const row of db.prepare(query.sql).iterate(query.parameters)) if (!onRow(row as SqliteRow)) break;
+      },
       export: () => {
         const file = db.serialize();
         return file.buffer instanceof ArrayBuffer ? new Uint8Array(file.buffer, file.byteOffset, file.byteLength) : new Uint8Array(file);
@@ -78,6 +82,7 @@ function createNodeEvoluDeps(dir: string, o: { isolated?: boolean } = {}): Evolu
       createMessagePort,
       createWebSocket,
       createSqliteDriver: createNodeSqliteDriver(dir),
+      getDevicePersistence: () => Promise.resolve('Persisted' as const), // a file on disk; Evolu says NotPersisted for memory only
       lockManager,
       randomBytes: Evolu.createRandomBytes(),
     });

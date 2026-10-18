@@ -1,6 +1,6 @@
 // [FILT-11] [FILT-18] Whether SQLite can run a raw `sql` fragment, decided without running it (ADR 094).
-// On Evolu a query that fails, while it is prepared or while it runs, stops every later write
-// (evoluhq/evolu#734), so nothing SQLite may refuse is ever sent. This parser accepts a subset of
+// A query that fails, while it is prepared or while it runs, fails its view (and before Evolu 8.22.1
+// stopped every later write, evoluhq/evolu#734), so nothing SQLite may refuse is ever sent. This parser accepts a subset of
 // SQLite's expression grammar and refuses everything else: refusing a fragment SQLite would run costs
 // a rewrite; accepting one it refuses costs data. `tests/integration/sql-grammar.test.ts` holds it to
 // SQLite: what it accepts, SQLite runs over real rows.

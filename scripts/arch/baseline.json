@@ -29,7 +29,7 @@
     "packages/core/src/commands/defaults.ts": 215,
     "packages/core/src/quick-entry.ts": 142,
     "packages/filter/src/compile.ts": 6,
-    "packages/storage/src/sqlite-adapter.ts": 3
+    "packages/storage/src/sqlite-adapter.ts": 1
   },
   "eslint/max-params": {
     "packages/core/src/display.ts": 2,
