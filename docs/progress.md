@@ -2,36 +2,32 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". Rewrite it at the end of a session that changed the state; keep it under its budget (6 KB, `docs:check`). History is in `git log` and `docs/archive/progress-2026-10.md`.
 
-_Last updated: 2026-10-18, the thirty-seventh session (the Evolu upgrade; the WAF rule is in place)._
+_Last updated: 2026-10-18, end of the thirty-seventh session._
 
 ## Where we are
 
 | Phase (ADR 136) | State |
 |---|---|
-| 0–3 | Done. Phase 3 (views, drag and drop, properties) in the owner's daily use; `docs/status.json` = `{"phase": 3}`. |
-| **4 — sync on: the Mac app and the browser** | **Next.** Designed (ADR 137); the relay is live; no app code yet. |
-| 5 — the iPhone, fully | Not started. |
-| 6 — the Hermes agent | Not started (after the phone, by the owner's choice). |
-| 7 — recurrence and notifications | Not started. |
+| 0–3 | Done. Phase 3 in the owner's daily use; `docs/status.json` = `{"phase": 3}`. |
+| **4 — sync on: the Mac app and the browser** | **In progress:** data guards first. Designed (ADR 137); the relay is live. |
+| 5 — the iPhone · 6 — the Hermes agent · 7 — recurrence and notifications | Not started. |
 
-**Done in the thirty-sixth session:**
-- **The steering rebuilt (ADR 134):** `docs/lessons.md`, `docs/process.md`, `docs/backlog.md`, size budgets, the `Sweep:` block.
-- **The relay is live at `wss://sync.cinnabar.app`** (ADR 135, `infra/relay/`): `cinnabar-relay.service` behind the locally managed Cloudflare tunnel `cinnabar`, admitting **no owner yet** (an unlisted owner gets 401). Runbook: `docs/process.md`, "The relay on the VPS".
-- **Sync on a device designed (ADR 137, accepted):** the recovery phrase is the account and links devices (a QR code to add one); the owner id names it to a relay; the write key lets a device write; a subscription to the hosted relay attaches to the owner id (subscribing from the app; a sync code only for gifts, prepaid or moving). The relay is a setting on each device, with a status dot, pause, stop, and "delete my data from the relay" (the refusal after it keeps a hash of the write key, for 90 days).
-- **Hostnames:** `cinnabar.app` the website; `app.cinnabar.app` the web app and PWA on Cloudflare Pages (its origin must never change); `sync.cinnabar.app` the relay. Cinnabar will be open source; paid hosted sync is possible later (B-13).
+**Done in the thirty-seventh session** (all pushed; details in `git log`):
+- **Evolu 8.23.2** in the app and the relay (`@evolu/nodejs` 4.3.4, better-sqlite3 13 prebuilt, no compiler on the server), installed on the VPS; `/health` answers. #734 fixed upstream (ADR 096, 094 revisited). A change over 640,000 bytes is refused whole ([SYNC-02]). The app's transports name the owner (`?ownerId=`, [SYNC-15]); the test relay refuses one that doesn't.
+- **B-01:** `PropId`/`PropKey` distinct types (signature `prop-brand`).
+- **ADR 138 (accepted), unit 1:** every command call is typed by `CommandArgs` (`packages/core/src/commands/args.ts`); `BareCommandId`, `ArgsOf`/`ArgsThen`/`ArgsFor` refuse a union of commands whose arguments differ. `P` only opens its property's values; the pick sets them with `task.setProperty`. ESLint `method-signature-style: property` (a method's parameters are checked both ways).
+- **Process (the owner's yes):** a review also covers later commits that change no product code (`review-fixed: <F-id>` for a docs fix); a follow-up pass reads only the previous findings and the new commits, on sonnet unless they have a `Sweep:` block.
 
 ## Next: Phase 4, in this order
 
-0. **Done 2026-10-18:** Evolu 8.23.2 in the app and the relay (`@evolu/nodejs` 4.3.4, better-sqlite3 13 prebuilt), installed on the VPS; the app's transports name the owner (`?ownerId=`), and the test relay refuses a connection that doesn't.
-1. **The data guards** (`docs/backlog.md`, before the first synced write): B-01 distinct property-id and key types; B-02 a `Changed<T>` patch type; B-03 the whole-value JSON column allowlist; B-04 tolerant readers per stored value; B-11 two-replica tests for the 14 uncovered operations.
-2. **The relay setting and starting** (ADR 137 decisions 2–3): the relay in `LocalState`; [SYNC-19] and [UI-23] rewritten first (spec before code); *Start using Cinnabar* / *I already use Cinnabar*; the CSP allows `wss:` to any host (decision 9).
-3. **Settings → Sync** (decisions 4–7): turning sync on (the allowlist path; the owner id shown), *Add a device* (the QR code), the status dot, pause and stop.
-4. **The web app on Cloudflare Pages** at `app.cinnabar.app` ([SYNC-14]) with the PWA basics ([UI-39], [UI-40]), so the owner can test the Mac app against the browser.
-5. **Turn sync on for the owner:** export a backup first; the owner's Mac keeps its own account; put its owner id in `CINNABAR_RELAY_OWNERS` on the VPS (`docs/process.md`).
-6. **Deleting from the relay** (decisions 8, 10): the request in `infra/relay` and its button.
-7. **Phase 4's exit:** conflict and reparent-race tests, the scripted chaos test on two replicas, 10+ minutes idle ([SYNC-12]); CI back on (`docs/phases.md`, Enforcement).
-
-The owner's extended testing runs alongside: the Mac app against the browser once item 4 is done.
+1. **The data guards** (before the first synced write):
+   - **ADR 138 unit 2, `Changed<T>` (B-02)** — designed, not started: a new core module `changed.ts` (`Changed<T>`, `asChanged`; signature `changed-brand` allows it only in `changedFields` and `rowEditOf`). `changedFields(opened, draft, stored)` lays `viewRepairPatch(stored)` under the changes (decision 5, moved from `apps/app/src/state/editor.ts`) and returns `Changed<ViewPatch>`; `rowEditOf` returns `Changed<RowEdit>`. `CommandArgs['view.save']` with an id takes `Changed<ViewPatch>`; `'task.rename'` takes `Changed<RowEdit> | { title: string }` (the detail pane's title alone, decision 6); `updateView`, `saveRowEdit` and `editTaskInRow` take the same. Write the `@ts-expect-error` tests first (a plain `ViewPatch`, a hand-built `RowEdit`).
+   - **B-03** the whole-value JSON column allowlist (classify every `json` column of `SCHEMA`: one value per row, or ADR 084 decision 2's whole values; `task.recurrence` is unwritten until Phase 7); **B-04** tolerant readers per stored value (`readSetting<T>` casts today); **B-11** two-replica tests for the 14 uncovered operations.
+2. **The relay setting and starting** (ADR 137 decisions 2–3): the relay in `LocalState`; [SYNC-19] and [UI-23] rewritten first; *Start using Cinnabar* / *I already use Cinnabar*; the CSP allows `wss:` to any host (decision 9). The setting's reader refuses a URL with a query (B-18).
+3. **Settings → Sync** (decisions 4–7), reading Evolu's sync state (sync errors are no longer storage faults); B-15 before the status dot.
+4. **The web app on Cloudflare Pages** at `app.cinnabar.app` ([SYNC-14]) with the PWA basics ([UI-39], [UI-40]); B-16 (Firefox's storage prompt) first.
+5. **Turn sync on for the owner:** export a backup first; the Mac's owner id into `CINNABAR_RELAY_OWNERS` (`docs/process.md`).
+6. **Deleting from the relay** (decisions 8, 10). 7. **Phase 4's exit:** conflict, reparent-race and chaos tests, 10+ minutes idle ([SYNC-12]); CI back on.
 
 ## Waiting on the owner
 
@@ -40,7 +36,7 @@ The owner's extended testing runs alongside: the Mac app against the browser onc
 ## Also due
 
 - **The periodic architecture review:** 7 days of active work after 2026-10-16, or Phase 4's exit, whichever is first (`docs/reviews/prompt.md`; it reads `docs/backlog.md` first).
-- **Small backlog items** (B-10, B-14) when their code is touched.
+- **Small backlog items** (B-10, B-14, B-17) when their code is touched.
 
 ## Resuming on a machine
 
