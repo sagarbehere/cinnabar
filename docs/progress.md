@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". Rewrite it at the end of a session that changed the state; keep it under its budget (6 KB, `docs:check`). History is in `git log` and `docs/archive/progress-2026-10.md`.
 
-_Last updated: 2026-10-18, end of the thirty-sixth session._
+_Last updated: 2026-10-18, the thirty-seventh session (the Evolu upgrade; the WAF rule is in place)._
 
 ## Where we are
 
@@ -35,7 +35,6 @@ The owner's extended testing runs alongside: the Mac app against the browser onc
 
 ## Waiting on the owner
 
-- A WAF rate-limit rule for `sync.cinnabar.app` (Cloudflare → `cinnabar.app` → Security → WAF), if not added yet.
 - D10–D12 in `docs/reviews/2026-10-17-delegated-decisions.md`, to read.
 
 ## Also due
