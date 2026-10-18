@@ -3,6 +3,7 @@
 // each replica, and wait for `settled()` instead of sleeping.
 import { tmpdir } from 'node:os';
 import { maintenance } from '../../packages/core/src/maintenance';
+import { relayProblem } from '../../packages/core/src/relay';
 import type { Schema } from '../../packages/core/src/query';
 import { addMockProperties, coreOn, storedRows, testClock, type TestCore } from '../../packages/core/src/testing';
 import type { TableName } from '../../packages/storage/src/adapter';
@@ -39,6 +40,8 @@ async function snapshot(t: TestCore): Promise<string> {
 
 async function createReplicas(names: readonly string[]): Promise<Replicas> {
   const relay = await startTestRelay();
+  const problem = relayProblem(relay.url); // the address a device could have set ([SYNC-19], review F6)
+  if (problem) throw new Error(`The test relay's address isn't one a device could set: ${problem}`);
   const clock = testClock();
   const devices: Record<string, TestCore> = {};
   const errors: string[] = [];
@@ -50,7 +53,7 @@ async function createReplicas(names: readonly string[]): Promise<Replicas> {
       ...(mnemonic ? { mnemonic } : {}),
       onFault: (f) => void (f && errors.push(`${name}: ${JSON.stringify(f.detail)}`)),
     });
-    replica.syncThrough(relay.url); // as the app does once it has read the device's relay ([SYNC-15])
+    replica.syncThrough(relay.url); // as the app does once it has read the device's relay ([SYNC-15]), which relayProblem took
     opened.push(replica);
     mnemonic ??= replica.mnemonic;
     devices[name] = coreOn(replica.adapter, { device: name }, clock);

@@ -5,7 +5,7 @@ import { readRelay, relayProblem, setRelay } from './relay';
 
 describe('this device’s relay ([SYNC-19], ADR 137 decision 2)', () => {
   it('[SYNC-19] takes a wss:// address with a host, or ws:// to this machine', () => {
-    for (const ok of ['wss://sync.example.com', 'wss://sync.example.com:8443/relay', ' wss://sync.example.com ', 'ws://localhost:4000', 'ws://127.0.0.1:4000', 'ws://[::1]:4000']) {
+    for (const ok of ['wss://sync.example.com', 'wss://sync.example.com:8443/relay', ' wss://sync.example.com ', 'ws://localhost:4000', 'ws://127.0.0.1:4000']) {
       expect(relayProblem(ok), ok).toBeNull();
     }
   });
@@ -14,8 +14,9 @@ describe('this device’s relay ([SYNC-19], ADR 137 decision 2)', () => {
     expect(relayProblem('sync.example.com')).toMatch(/wss:\/\/sync.example.com/);
     expect(relayProblem('https://sync.example.com')).toMatch(/starts with wss/);
     expect(relayProblem('ws://sync.example.com')).toMatch(/needs wss/);
-    for (const text of ['wss://sync.example.com?ownerId=x', 'wss://sync.example.com?', 'wss://sync.example.com/#top', 'wss://me@sync.example.com', 'wss://me:pw@sync.example.com']) {
-      expect(relayProblem(text), text).toMatch(/no \?, # or user/);
+    expect(relayProblem('ws://[::1]:4000')).toMatch(/needs wss/); // a CSP source can't name it (review F2)
+    for (const text of ['wss://sync.example.com?ownerId=x', 'wss://sync.example.com?', 'wss://sync.example.com/#top', 'wss://sync.example.com/sync=1', 'wss://me@sync.example.com', 'wss://me:pw@sync.example.com']) {
+      expect(relayProblem(text), text).toMatch(/no \?, #, = or user/);
     }
   });
 

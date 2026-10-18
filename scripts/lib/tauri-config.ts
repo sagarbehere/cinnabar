@@ -16,7 +16,7 @@ export const APP_CSP = [
   "font-src 'self'",
   "img-src 'self' data:",
   "worker-src 'self'",
-  "connect-src 'self' ipc: http://ipc.localhost wss: ws://localhost:* ws://127.0.0.1:* ws://[::1]:*",
+  "connect-src 'self' ipc: http://ipc.localhost wss: ws://localhost:* ws://127.0.0.1:*",
   "object-src 'none'",
   "base-uri 'none'",
   "form-action 'none'",

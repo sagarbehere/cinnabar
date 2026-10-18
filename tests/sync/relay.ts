@@ -19,7 +19,7 @@ import { WebSocket, WebSocketServer } from 'ws';
 import { createNodeSqliteDriver } from '../../packages/storage/src/evolu/node';
 
 export interface TestRelay {
-  /** `ws://localhost:<port>`, for the replicas' `relays`. */
+  /** `ws://localhost:<port>`: each replica syncs through it (`syncThrough`). */
   url: string;
   /** Holds every reply and broadcast until `release()`. */
   hold: () => void;

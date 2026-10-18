@@ -5,13 +5,16 @@ import { CoreError } from './context';
 
 /** The LocalState key the relay is kept under. */
 const RELAY_KEY = 'relay';
-/** The hosts a `ws://` relay may name: this machine only; anywhere else the connection is encrypted (`wss://`). */
-const THIS_MACHINE = new Set(['localhost', '127.0.0.1', '[::1]']);
+/**
+ * The hosts a `ws://` relay may name: this machine only; anywhere else the connection is encrypted (`wss://`). Not
+ * `[::1]`: a CSP source can't name an IPv6 address, and `localhost` reaches it too.
+ */
+const THIS_MACHINE = new Set(['localhost', '127.0.0.1']);
 
 /**
  * [SYNC-19] Why `text` can't be this device's relay, or null: a `wss://` address (or `ws://` to this
- * machine), and no query, fragment, user or password, since the app adds the owner id as the query and the relay
- * reads it from there (B-18).
+ * machine), and no query, fragment, `=`, user or password, since the app adds the owner id as the query and the
+ * relay reads it as what follows the first `=` (B-18).
  */
 export function relayProblem(text: string): string | null {
   let url: URL;
@@ -22,7 +25,7 @@ export function relayProblem(text: string): string | null {
   }
   if (url.protocol === 'ws:' && !THIS_MACHINE.has(url.hostname)) return 'A relay on another machine needs wss://, which is encrypted.';
   if (url.protocol !== 'wss:' && url.protocol !== 'ws:') return 'A relay’s address starts with wss://.';
-  if (/[?#@]/.test(text) || url.username || url.password) return 'A relay’s address has no ?, # or user name: the app adds what the relay needs.';
+  if (/[?#@=]/.test(text) || url.username || url.password) return 'A relay’s address has no ?, #, = or user name: the app adds what the relay needs.';
   return null;
 }
 
