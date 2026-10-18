@@ -38,14 +38,14 @@ export function relaySettings(env: Readonly<Record<string, string | undefined>>)
   };
 }
 
+/** [SYNC-20] Whether the relay admits this owner: the one rule `relayGate` and `upgradeCheck` both ask. */
+const admits = (s: RelaySettings, ownerId: string): boolean => s.owners.has(ownerId);
+
 /**
  * What `createRelay` asks before it accepts an owner: only the listed owners connect (checked before the WebSocket
  * upgrade: 401 otherwise), and a write is taken only while the owner's stored total, `requiredBytes` (what it holds
  * with the write), stays within the quota.
  */
-/** [SYNC-20] Whether the relay admits this owner: the one rule `relayGate` and `upgradeCheck` both ask. */
-const admits = (s: RelaySettings, ownerId: string): boolean => s.owners.has(ownerId);
-
 export const relayGate = (s: RelaySettings): Required<Pick<RelayConfig, 'isOwnerAllowed' | 'isOwnerWithinQuota'>> => ({
   isOwnerAllowed: (ownerId) => admits(s, ownerId),
   isOwnerWithinQuota: (_ownerId, requiredBytes) => requiredBytes <= s.maxOwnerBytes,

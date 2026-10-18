@@ -14,8 +14,16 @@ import { relayGate, relaySettings, upgradeCheck } from './settings.ts';
 installPolyfills();
 
 const settings = relaySettings(process.env);
-gateEveryServer(upgradeCheck(settings)); // B-15: refusals answered whole, before Evolu's handler (refusals.ts)
 const deps = { ...createRelayDeps(), console: createConsole({ formatter: createConsoleFormatter()({ timestampFormat: 'relative' }) }) };
+// B-15: refusals answered whole, before Evolu's handler (refusals.ts); a relay whose server it can't reach doesn't start.
+gateEveryServer({
+  check: upgradeCheck(settings),
+  log: (message, error) => deps.console.debug(message, error),
+  ungated: () => {
+    deps.console.error('cinnabar-relay: the upgrade gate reached no listener; @evolu/nodejs changed how it serves (refusals.ts)');
+    process.exit(1);
+  },
+});
 deps.console.info(`cinnabar-relay: ${settings.owners.size} owner(s) admitted, at most ${settings.maxOwnerBytes} bytes each, port ${settings.port}`);
 
 await runMain(deps)((run) => run(createRelay({ port: Port.orThrow(settings.port), ...relayGate(settings) })));
