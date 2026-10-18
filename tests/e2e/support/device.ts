@@ -49,9 +49,15 @@ export async function storedTask(page: Page, title: string): Promise<StoredTask 
 }
 
 /**
- * ADR 094: the functions the app's own SQLite (Evolu's build) has, with how many arguments each takes
- * (`narg` below 0: any number). Read from `pragma_function_list`, a query that can't fail.
+ * ADR 094: which of these calls (`name(NULL, …)` with `args` arguments) the app's own SQLite (Evolu's
+ * build) refuses, with its reason. Each is prepared, never run (`WHERE 0`), so only an unknown function
+ * or a wrong number of arguments is refused. Evolu's build leaves out `pragma_function_list`
+ * (OMIT_INTROSPECTION_PRAGMAS, @evolu/web 3.5); a refused query only rejects since Evolu 8.22.1 (#734).
  */
-export async function sqliteFunctions(page: Page): Promise<{ name: string; narg: number }[]> {
-  return withHooks(page, (h) => h.__cinnabar.core.storage.query<{ name: string; narg: number }>({ sql: 'SELECT name, narg FROM pragma_function_list', params: [] }));
+export async function sqliteRefusedCalls(page: Page, calls: readonly { name: string; args: number }[]): Promise<string[]> {
+  return withHooks(page, async (h, all) => {
+    const tried = await Promise.allSettled(all.map(({ name, args }) =>
+      h.__cinnabar.core.storage.query({ sql: `SELECT ${name}(${Array(args).fill('NULL').join(', ')}) WHERE 0`, params: [] })));
+    return tried.flatMap((t, i) => (t.status === 'rejected' ? [`${all[i]!.name} with ${all[i]!.args}: ${String((t.reason as { error?: { message?: string } }).error?.message ?? t.reason)}`] : []));
+  }, calls);
 }

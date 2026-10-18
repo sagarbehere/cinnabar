@@ -2,7 +2,7 @@
 // A call SQLite would refuse, or that can fail while the query runs, must never reach the database: the
 // view would fail to load (and before Evolu 8.22.1 every later write stopped, evoluhq/evolu#734). The table is held to SQLite by
 // `tests/integration/sql-grammar.test.ts` (better-sqlite3) and to the app's own SQLite by an end-to-end
-// test (`pragma_function_list`).
+// test (`sqliteRefusedCalls`, each call prepared there).
 import { Refused } from './sql-lex';
 
 export interface SqlFunction {
