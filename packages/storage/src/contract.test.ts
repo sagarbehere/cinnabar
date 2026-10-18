@@ -106,10 +106,10 @@ describe.each(ADAPTERS)('storage contract: %s', (_name, open) => {
   it('[SYNC-02] a change too big to sync is refused before anything is written (Evolu 8.12’s limit)', async () => {
     const a = await open();
     const ok = a.createId();
-    const big = '漢'.repeat(700_000); // not base64url characters, which sync packs into fewer bytes: repeated 'x' would fit
+    const big = '!'.repeat(700_000); // 700,050 bytes; not a base64url character, which sync packs smaller ('x' would be 525,050)
     await expect(a.mutate([insert(ok), { type: 'update', table: 'task', id: ok, values: { notes: big } }])).rejects.toThrow(/can’t store a change of \d+ bytes/);
     expect(await read(a, ok)).toBeUndefined();
-    await a.mutate([insert(ok, { notes: '漢'.repeat(100_000) })]); // well under it
+    await a.mutate([insert(ok, { notes: '!'.repeat(100_000) })]); // well under it
     expect(await read(a, ok)).toMatchObject({ title: ok });
   });
 
