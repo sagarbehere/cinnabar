@@ -1,5 +1,4 @@
 // The default commands and keymap (docs/spec/commands.md → Default keymap, [CMD-07]).
-import type { CommandArgs } from './args';
 import { builtinName, DATE_FIELDS, type DateField } from '@cinnabar/filter';
 import { plural } from '../plural';
 import { isManualSort } from '../sorting';
@@ -37,8 +36,6 @@ const manualSort = (ctx: CommandContext) => hasSelection(ctx) && ctx.view !== un
 const hasPProperty = (loaded: LoadedProperties) => propertyForP(loaded) !== undefined;
 const keyForP = (ctx: CommandContext) => propertyForP(ctx.loaded)?.key;
 const titleForP = (loaded: LoadedProperties) => propertyForP(loaded)?.name ?? 'Set the property P sets';
-/** `.` sets the property its args name (a pane's field), or asks which. */
-const keyFromArgs = (_ctx: CommandContext, args: CommandArgs['task.setPriority' | 'task.setProperty']) => (args && 'key' in args ? args.key : undefined);
 
 /**
  * [CMD-44] Saves the row editor's edit of one task: the title alone as a rename; otherwise the fields, and
@@ -264,24 +261,23 @@ export function createDefaultRegistry(): CommandRegistry {
     },
   });
 
-  for (const [id, title, keys, needs, keyOf] of [
-    ['task.setPriority', titleForP, 'P', hasPProperty, keyForP],
-    ['task.setProperty', 'Set property…', '.', undefined, keyFromArgs],
-  ] as const) {
-    add({
-      id, title, keys: [{ keys, when: notEditing }], when: hasSelection, ...(needs ? { needs } : {}),
-      lingers: true,
-      run: async (ctx, args) => {
-        const key = keyOf(ctx, args);
-        // Without a value, the picker: of the property's values when the key is known (a pane's field), else of properties.
-        if (args === undefined || key === undefined || !('value' in args || 'toggle' in args)) return ui(ctx).openPicker('property', key);
-        const schema = await ctx.schema();
-        // [CMD-25] A multi-select option: added to all, or removed from all when every one has it.
-        if ('toggle' in args) return undoable(ctx, `Set ${key}`, (tx) => changeOption(tx, ctx.core, schema, { ids: ctx.selection, key, toggle: args.toggle }));
-        await update(ctx, `Set ${key}`, { props: { [key]: args.value } });
-      },
-    });
-  }
+  // [CMD-07] `P` opens the values of the property it sets (ADR 108); the pick sets them on that property by its key
+  // (`task.setProperty`), so a `P` moved while the picker is open doesn't change where they go (ADR 138).
+  add({
+    id: 'task.setPriority', title: titleForP, keys: [{ keys: 'P', when: notEditing }], when: hasSelection, needs: hasPProperty, lingers: true,
+    run: async (ctx) => ui(ctx).openPicker('property', keyForP(ctx)),
+  });
+  add({
+    id: 'task.setProperty', title: 'Set property…', keys: [{ keys: '.', when: notEditing }], when: hasSelection, lingers: true,
+    run: async (ctx, args) => {
+      // Without a value, the picker: of the property's values when the key is known (a pane's field), else of properties.
+      if (args === undefined || !('value' in args || 'toggle' in args)) return ui(ctx).openPicker('property', args?.key);
+      const schema = await ctx.schema();
+      // [CMD-25] A multi-select option: added to all, or removed from all when every one has it.
+      if ('toggle' in args) return undoable(ctx, `Set ${args.key}`, (tx) => changeOption(tx, ctx.core, schema, { ids: ctx.selection, key: args.key, toggle: args.toggle }));
+      await update(ctx, `Set ${args.key}`, { props: { [args.key]: args.value } });
+    },
+  });
 
   add({
     id: 'task.setNotes',

@@ -1,7 +1,7 @@
 // Everything that reads or changes list state runs through one serial queue (ADR 053), so a fast
 // typist's keys apply in order (bug pattern D). Only the store's entry points enqueue; code inside a
 // job calls the store's internal functions directly.
-import type { ArgsThen, BareCommandId, CommandArgs, CommandId, CoreContext } from '@cinnabar/core';
+import type { ArgsFor, ArgsThen, BareCommandId, CommandId, CoreContext } from '@cinnabar/core';
 import type { RunBy } from './screen-keys';
 import type { AppState } from './state/app-state';
 import type { listCursor } from '@cinnabar/ui/logic';
@@ -74,9 +74,9 @@ export type RunRest<K extends CommandId> = ArgsThen<K, Target>;
 /** Queues a command on its target (`run` in `state/commands.ts`). */
 export type QueueRun = <K extends CommandId>(id: K, ...rest: RunRest<K>) => Promise<void>;
 /** A command and what follows it in one job (`runThen`). */
-export type QueueRunThen = <K extends CommandId>(id: K, args: CommandArgs[K], o: Omit<CommandJob, 'run' | 'problem'>, target?: Target) => Promise<void>;
+export type QueueRunThen = <K extends CommandId>(id: K, args: ArgsFor<K>, o: Omit<CommandJob, 'run' | 'problem'>, target?: Target) => Promise<void>;
 /** How `runNow` runs a command: its arguments and target; a form's (`rethrow`); the entry row's; what ran it. */
-export type RunHow<K extends CommandId> = { target: Target; rethrow?: boolean; entry?: NonNullable<AppState['entry']>; by?: RunBy } & ([K] extends [BareCommandId] ? { args?: CommandArgs[K] } : { args: CommandArgs[K] });
+export type RunHow<K extends CommandId> = { target: Target; rethrow?: boolean; entry?: NonNullable<AppState['entry']>; by?: RunBy } & ([K] extends [BareCommandId] ? { args?: ArgsFor<K> } : { args: ArgsFor<K> });
 /** Runs a command inside the current job (`runNow`). */
 export type JobRun = <K extends CommandId>(id: K, how: RunHow<K>) => Promise<void>;
 

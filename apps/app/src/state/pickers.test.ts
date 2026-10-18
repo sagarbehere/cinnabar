@@ -1,4 +1,4 @@
-import { childTitles, readTask } from '@cinnabar/core/testing';
+import { childTitles, propertyIdOf, readTask } from '@cinnabar/core/testing';
 import type { PickerItem } from '@cinnabar/ui/logic';
 import { describe, expect, it } from 'vitest';
 import { inboxWith, type TestStore } from './testing';
@@ -76,6 +76,20 @@ describe('the pickers (ADR 112)', () => {
     await store.onPick('tag:travel');
     expect(store.state.picker).not.toBeNull();
     expect((await readTask(core, ids[1]!)).tags).toEqual([]);
+  });
+
+  it('[CMD-07] [PROP-23] a value picked in P’s picker goes to the property the picker shows, even when P moves meanwhile (ADR 138)', async () => {
+    const t = await inboxWith(['Plan trip']);
+    await t.store.run('property.create', { key: 'priority', name: 'Priority', type: 'select', options: [{ label: 'P1' }] });
+    await t.store.run('property.create', { key: 'energy', name: 'Energy', type: 'select', options: [{ label: 'High' }] });
+    await selectTasks(t.store, t.ids);
+    await t.store.run('task.setPriority');
+    expect(labels(t.store)).toEqual(['P1', 'Clear']);
+    const p1 = t.store.pickerProps()!.items.find((i) => i.label === 'P1')!.value;
+    await t.store.run('property.setP', { id: await propertyIdOf(t.core, 'energy'), on: true }); // P moves to Energy
+    await t.store.onPick(p1);
+    const task = await readTask(t.core, t.ids[0]!);
+    expect([task.priority, task.energy ?? null]).toEqual([p1.slice('opt:'.length), null]);
   });
 
   it('[CMD-35] [CMD-49] a pick that is its command’s one argument: Show tag… filters by it, Theme sets it, each closes', async () => {

@@ -11,8 +11,6 @@ import type { ThemePreference } from './theme';
 
 /** Setting a date field: the date (null clears it), or none to open its picker. */
 type DateArgs = { date: string | null } | undefined;
-/** [CMD-07] `P`'s property: a value, or a toggled option; none opens its values' picker. */
-type PriorityArgs = { value: unknown } | { toggle: string } | undefined;
 /** Setting a property by its key: a value or a toggled option; the key alone opens its values' picker, none the properties'. */
 type PropertyArgs = { key: string; value: unknown } | { key: string; toggle: string } | { key: string } | undefined;
 
@@ -41,7 +39,7 @@ export interface CommandArgs {
   'task.setDueDate': DateArgs;
   'task.setDeadline': DateArgs;
   'task.setTags': { tags: readonly string[] } | { toggle: string } | { add: readonly string[] } | undefined;
-  'task.setPriority': PriorityArgs;
+  'task.setPriority': undefined; // [CMD-07] opens its property's values; the pick sets them by key (`task.setProperty`)
   'task.setProperty': PropertyArgs;
   'task.setNotes': { notes: string };
   'task.delete': undefined;
@@ -118,6 +116,8 @@ export type ArgsOf<K extends CommandId> = [K] extends [BareCommandId]
  * arguments differ can't be passed together with another's: a call names one command, or several alike (review F1).
  */
 type SameArgs<K extends CommandId> = false extends { [M in K]: [CommandArgs[K]] extends [CommandArgs[M]] ? true : false }[K] ? false : true;
+/** The arguments a call naming `K` may pass: `K`'s, when every command it names takes the same; else none (a bare union) or nothing. */
+export type ArgsFor<K extends CommandId> = SameArgs<K> extends true ? CommandArgs[K] : [K] extends [BareCommandId] ? undefined : never;
 /** `ArgsOf`, then one more optional parameter of a caller's own (the app's target, a test's context). */
 export type ArgsThen<K extends CommandId, T> = [K] extends [BareCommandId]
   ? SameArgs<K> extends true ? [args?: CommandArgs[K], then?: T] : [args?: undefined, then?: T]

@@ -10,6 +10,7 @@ const props = defineProps<{
   command: K;
   /** The tooltip's name, before the key. */
   label: string;
+  /** ADR 138: typed by `command`; optional even when it needs them, and with a union of commands checked against them all (a prop can't be either by command; `controlRunner`). */
   args?: CommandArgs[K];
   /** The row it belongs to: the command runs on that row, and the click doesn't reach the row. */
   row?: string | undefined;

@@ -4,7 +4,7 @@
 import type { PropId } from '@cinnabar/filter';
 import {
   APP_DISPLAY_NAME, loadSchema, NOTHING_LOADED, toastFor, viewBranch,
-  type ArgsOf, type CommandArgs, type CommandId, type CommandContext, type CommandEvent, type CommandRegistry, type CoreContext, type RowEdit, type Schema, type UiActions, type UndoStack, type View,
+  type ArgsFor, type ArgsOf, type CommandId, type CommandContext, type CommandEvent, type CommandRegistry, type CoreContext, type RowEdit, type Schema, type UiActions, type UndoStack, type View,
 } from '@cinnabar/core';
 import { taskOfKey, type createToasts } from '@cinnabar/ui/logic';
 import type { ComputedRef, ShallowRef } from 'vue';
@@ -185,7 +185,7 @@ export function createCommands(d: CommandDeps) {
    * ADR 053: a command and what follows it (`after`, on success) in one job, so no key runs between
    * them. With `field`, a form shows the command's error under its field (null when it ran), not a toast.
    */
-  const runThen = <K extends CommandId>(id: K, args: CommandArgs[K], o: Omit<CommandJob, 'run' | 'problem'>, target = now()): Promise<void> =>
+  const runThen = <K extends CommandId>(id: K, args: ArgsFor<K>, o: Omit<CommandJob, 'run' | 'problem'>, target = now()): Promise<void> =>
     d.enqueue(commandJob({ ...o, run: () => runNow(id, { args, target, rethrow: o.field !== undefined }), problem: (e) => d.problemOf(e, id) }), id);
 
   /** Resolves once every job queued so far has run (end-to-end tests wait for the refresh a change posted). */

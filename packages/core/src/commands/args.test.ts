@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ArgsOf, CommandId } from './args';
+import type { ArgsFor, ArgsOf, CommandId } from './args';
 import { createDefaultRegistry } from './defaults';
 import type { Add } from './kit';
 import type { CommandContext } from './registry';
@@ -37,6 +37,10 @@ describe('command arguments', () => {
     expect(typeof call(bare)).toBe('function');
     // @ts-expect-error and not one command's arguments for another
     call(bare, { tag: 'home' });
+    const then = <K extends CommandId>(_id: K, _args: ArgsFor<K>) => undefined; // `runThen`'s and `runNow`'s arguments (review F2)
+    // @ts-expect-error the same for a call that passes them as a value
+    then(bare, { tag: 'home' });
+    then(date, { date: null });
     // @ts-expect-error task.setPriority takes no key: it acts on P's property (review F5)
     call('task.setPriority', { key: 'energy', value: 'High' });
     // @ts-expect-error task.setProperty needs the key
