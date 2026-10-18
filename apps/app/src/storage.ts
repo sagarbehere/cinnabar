@@ -1,4 +1,5 @@
-// Opens the local database. Phase 2 runs local-only: no relays, so no network ([SYNC-04]).
+// Opens the local database, local-only; then syncs through this device's relay when one is set ([SYNC-15], [SYNC-19]).
+import { readRelay } from '@cinnabar/core';
 import { STORAGE_NAME } from '@cinnabar/core/app-info';
 import type { StorageFault } from '@cinnabar/storage/adapter';
 import { openEvoluWeb } from '@cinnabar/storage/evolu/web';
@@ -15,7 +16,9 @@ const OWNER_KEY = 'cinnabar:owner';
  */
 export async function openStorage(onFault: (fault: StorageFault | null) => void) {
   const mnemonic = localStorage.getItem(OWNER_KEY) ?? undefined;
-  const opened = await openEvoluWeb({ appName: STORAGE_NAME, relays: [], onFault, ...(mnemonic ? { mnemonic } : {}) });
+  const opened = await openEvoluWeb({ appName: STORAGE_NAME, onFault, ...(mnemonic ? { mnemonic } : {}) });
+  const relay = await readRelay(opened.localState);
+  if (relay) opened.syncThrough(relay); // none: local-only, no connection ([SYNC-04])
   const keep = () => {
     if (!mnemonic) localStorage.setItem(OWNER_KEY, opened.mnemonic);
   };

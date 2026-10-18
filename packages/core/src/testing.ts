@@ -78,7 +78,7 @@ const openedOnEvolu = ((globalThis as Record<symbol, unknown>)[Symbol.for('cinna
 export async function openTestCore(o: CoreOptions & { adapter?: TestAdapter } = {}): Promise<TestCore> {
   const clock = o.clock ?? testClock();
   if (o.adapter !== 'evolu') return createTestCore(o);
-  const { adapter, dispose } = await openEvoluNode({ appName: 'core-test', relays: [], dir: tmpdir(), memoryOnly: true });
+  const { adapter, dispose } = await openEvoluNode({ appName: 'core-test', dir: tmpdir(), memoryOnly: true });
   openedOnEvolu.push(dispose);
   return coreOn(adapter, o, clock);
 }

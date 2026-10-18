@@ -12,12 +12,9 @@ import { splitAtPlaceholders } from './sql-parts';
 const createQuery = Evolu.createQueryBuilder(EVOLU_SCHEMA);
 const randomBytes = Evolu.createRandomBytes();
 
-/**
- * A relay URL list becomes Evolu transports, each naming the account's owner id, by which a relay
- * admits it ([SYNC-20]). Always explicit: [] means local-only ([SYNC-15]).
- */
-export const evoluTransports = (relays: readonly string[], ownerId: Evolu.OwnerId): Evolu.OwnerWebSocketTransport[] =>
-  relays.map((url) => Evolu.createOwnerWebSocketTransport({ url, ownerId }));
+/** [SYNC-15] The device's relay as an Evolu transport, naming the account's owner id, by which a relay admits it ([SYNC-20]). */
+export const evoluTransport = (relay: string, ownerId: Evolu.OwnerId): Evolu.OwnerWebSocketTransport =>
+  Evolu.createOwnerWebSocketTransport({ url: relay, ownerId });
 
 /** Our SQL (with `?` placeholders) as an Evolu query: a Kysely subquery with bound values. */
 export function toEvoluQuery(q: SqlQuery) {

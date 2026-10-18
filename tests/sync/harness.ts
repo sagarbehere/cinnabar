@@ -46,10 +46,11 @@ async function createReplicas(names: readonly string[]): Promise<Replicas> {
   const opened: { dispose: () => Promise<void> }[] = [];
   for (const name of names) {
     const replica = await openEvoluNode({
-      appName: `sync-${name}`, relays: [relay.url], dir: tmpdir(), memoryOnly: true, isolated: true,
+      appName: `sync-${name}`, dir: tmpdir(), memoryOnly: true, isolated: true,
       ...(mnemonic ? { mnemonic } : {}),
       onFault: (f) => void (f && errors.push(`${name}: ${JSON.stringify(f.detail)}`)),
     });
+    replica.syncThrough(relay.url); // as the app does once it has read the device's relay ([SYNC-15])
     opened.push(replica);
     mnemonic ??= replica.mnemonic;
     devices[name] = coreOn(replica.adapter, { device: name }, clock);

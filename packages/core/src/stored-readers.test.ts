@@ -150,6 +150,7 @@ const STORED: Record<string, Entry> = {
 /** Checks no entry stands for, each with its reason. A check leaves when an entry names it. */
 const EXEMPT: Readonly<Record<string, string>> = {
   settingProblem: 'its reader is the check itself (`SETTINGS`), with its own property test in settings.test.ts',
+  relayProblem: 'the relay is kept on one device (LocalState); `readRelay` has its own property test in relay.test.ts',
   labelProblem: 'the device label is kept on one device (LocalState); a synced `updated_by` is only shown, as text',
   importProblem: 'a check of a file being imported, not of a stored value',
   importProblems: 'a check of a file being imported: it asks the checks above of each row',

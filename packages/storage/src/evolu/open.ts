@@ -3,7 +3,7 @@
 import * as Evolu from '@evolu/common';
 import { createEvolu, type EvoluDeps } from '@evolu/common/local-first';
 import type { StorageFault } from '../adapter';
-import { createEvoluStorage, evoluTransports, type EvoluStorage } from './adapter';
+import { createEvoluStorage, evoluTransport, type EvoluStorage } from './adapter';
 import { forwardFaults } from './faults';
 import { EVOLU_SCHEMA } from './schema';
 
@@ -12,8 +12,6 @@ export interface OpenEvoluOptions {
   appName: string;
   /** Restores this owner; without it a new owner is created. */
   mnemonic?: string;
-  /** Relay URLs. Empty means local-only: no network connections ([SYNC-04], [SYNC-15]). */
-  relays: readonly string[];
   /** [UI-73] Storage faults, classified (ADR 052); `null` when Evolu clears its error. */
   onFault?: (fault: StorageFault | null) => void;
 }
@@ -23,6 +21,11 @@ export interface OpenedEvolu extends EvoluStorage {
   mnemonic: string;
   /** [UI-73] False when the platform keeps no data once the database closes (a private window). */
   lastingStorage: boolean;
+  /**
+   * [SYNC-15] [SYNC-19] Starts syncing the account through the relay: it opens local-only, with no connection, and
+   * syncs once the device's relay is read ([SYNC-04]). Returns how to stop.
+   */
+  syncThrough: (relay: string) => () => void;
   /** Closes the database and the run behind it (a test that opens one closes it). */
   dispose: () => Promise<void>;
 }
@@ -37,13 +40,14 @@ export async function openEvolu(run: Evolu.DisposableRun<EvoluDeps>, o: OpenEvol
     createEvolu(EVOLU_SCHEMA, {
       appName: Evolu.AppName.orThrow(o.appName),
       appOwner,
-      transports: evoluTransports(o.relays, appOwner.id),
+      transports: [], // [SYNC-15] never Evolu's default relay; `syncThrough` names the device's own
       ...(o.memoryOnly ? { memoryOnly: true } : {}),
     }),
   );
   return {
     ...createEvoluStorage(evolu),
     mnemonic: appOwner.mnemonic,
+    syncThrough: (relay) => evolu.useOwner(appOwner, [evoluTransport(relay, appOwner.id)]),
     lastingStorage: (await evolu.devicePersistence) !== 'NotPersisted', // `Unknown` is kept, though a browser may clear it later
     dispose: async () => {
       await evolu[Symbol.asyncDispose]();

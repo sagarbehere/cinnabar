@@ -10,7 +10,7 @@ import { completeTaskTx, createTaskTx, inTx } from '../../packages/core/src/task
 import { seedNewAccount, getView } from '../../packages/core/src/views';
 import { builtinViewId } from '../../packages/core/src/ids';
 import type { StorageAdapter } from '../../packages/storage/src/adapter';
-import { evoluTransports, toEvoluQuery } from '../../packages/storage/src/evolu/adapter';
+import { evoluTransport, toEvoluQuery } from '../../packages/storage/src/evolu/adapter';
 import { openEvoluNode } from '../../packages/storage/src/evolu/node';
 import { prepareEvoluPlatform } from '../../packages/storage/src/evolu/platform';
 import { EVOLU_SCHEMA } from '../../packages/storage/src/evolu/schema';
@@ -36,7 +36,7 @@ beforeAll(async () => {
   } as typeof WebSocket;
   ({ adapter, localState, dispose } = await openEvoluNode({
     // A query failing at run time would wedge Evolu; FILT-18 keeps such queries out, so any error here is a bug.
-    appName: 'todos-test', relays: [], dir: tmpdir(), memoryOnly: true, onFault: (f) => void (f && errors.push(f.detail)),
+    appName: 'todos-test', dir: tmpdir(), memoryOnly: true, onFault: (f) => void (f && errors.push(f.detail)),
   }));
   ctx = coreOn(adapter, {}).ctx; // core's stamps come from the test clock; Evolu's own (createdAt, updatedAt) from the wall clock, as in the app
 });
@@ -44,12 +44,11 @@ beforeAll(async () => {
 afterAll(() => dispose()); // R-118
 
 describe('Evolu adapter', () => {
-  it('[SYNC-15] passes transports explicitly, each naming the owner: [] when sync is off, never the default relay', () => {
+  it('[SYNC-15] passes transports explicitly: [] when it opens, never the default relay; the device’s relay names the owner', () => {
     const owner = createAppOwner(createOwnerSecret({ randomBytes: createRandomBytes() })).id;
-    expect(evoluTransports([], owner)).toEqual([]);
-    expect(evoluTransports(['wss://sync.example.com'], owner)).toEqual([{ type: 'WebSocket', url: `wss://sync.example.com?ownerId=${owner}` }]);
+    expect(evoluTransport('wss://sync.example.com', owner)).toEqual({ type: 'WebSocket', url: `wss://sync.example.com?ownerId=${owner}` });
     // R-118: one opener sets them, and both platforms open through it.
-    expect(readFileSync('packages/storage/src/evolu/open.ts', 'utf8')).toMatch(/transports: evoluTransports\(o\.relays, appOwner\.id\)/);
+    expect(readFileSync('packages/storage/src/evolu/open.ts', 'utf8')).toMatch(/transports: \[\],/); // opened local-only; synced through `syncThrough`
     for (const platform of ['web', 'node']) expect(readFileSync(`packages/storage/src/evolu/${platform}.ts`, 'utf8')).toMatch(/return openEvolu\(|=>\s*openEvolu\(/);
   });
 

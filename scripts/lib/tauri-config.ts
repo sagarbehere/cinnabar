@@ -4,8 +4,9 @@ import { APP_DISPLAY_NAME, BUNDLE_ID } from '../../packages/core/src/app-info';
 
 /**
  * ADR 093: the built app's Content-Security-Policy. The fonts are bundled, SQLite runs as WebAssembly in
- * a same-origin worker, Tauri's commands go over `ipc:`, and nothing is loaded from anywhere else. Phase 4
- * adds the relay's host to `connect-src`. Only the built app: `tauri dev` serves Vite's development
+ * a same-origin worker, Tauri's commands go over `ipc:`, and nothing is loaded from anywhere else. It connects to
+ * the person's relay, which may be any host ([SYNC-19], ADR 137 decision 9): `wss:`, or `ws:` to this machine.
+ * Only the built app: `tauri dev` serves Vite's development
  * server (`devCsp: null`), and the end-to-end tests run in a browser.
  */
 export const APP_CSP = [
@@ -15,7 +16,7 @@ export const APP_CSP = [
   "font-src 'self'",
   "img-src 'self' data:",
   "worker-src 'self'",
-  "connect-src 'self' ipc: http://ipc.localhost",
+  "connect-src 'self' ipc: http://ipc.localhost wss: ws://localhost:* ws://127.0.0.1:* ws://[::1]:*",
   "object-src 'none'",
   "base-uri 'none'",
   "form-action 'none'",

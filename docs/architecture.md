@@ -50,6 +50,7 @@ Every concept has one owner. Before writing code: find the concept here, search 
 | Wording the spec defines; plurals | core, beside its command (`packages/core/src/commands/toasts.ts`, `packages/core/src/commands/task-words.ts`, …); `packages/core/src/plural.ts` | `toastFor`, `plural` | `hand-written-plural` |
 | Repairs; opening an account | `packages/core/src/maintenance.ts`, `packages/core/src/repairs/` | `startAccount`, `maintenance`, `REPAIRS`, `repairToast`; cycles in `packages/core/src/cycles.ts`, the rest one module each in `packages/core/src/repairs/**` | `repair-outside-maintenance` |
 | Synced tables; deterministic ids | `packages/core/src/tables.ts`; `packages/core/src/ids.ts` | `SYNCED_TABLES`, `hasTrash`, `isSigned`; `taskPropId`, `settingId`, `builtinViewId`, …; the derivation is the adapter's `idFromString` (`packages/storage/src/sqlite-adapter.ts`, `packages/storage/src/evolu/adapter.ts`) | `Record<TableName,…>`, `id-formula` |
+| This device's relay ([SYNC-19], ADR 137) | `packages/core/src/relay.ts`; the account syncs through it from `apps/app/src/storage.ts` | `relayProblem`, `readRelay`, `setRelay` (LocalState); storage's `syncThrough` (`packages/storage/src/evolu/open.ts`), which opens local-only first | — |
 | This device's label; the display name | `packages/core/src/device.ts`; `packages/core/src/app-info.ts` | `deviceLabel`, `renameDevice`; `APP_DISPLAY_NAME`, `AGENT_DEVICE`, `REPAIR_DEVICE` | `literal-device-label` |
 
 ### App and UI

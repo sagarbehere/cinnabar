@@ -25,7 +25,7 @@ it('every member of the contract is required, so both adapters have it (ADR 086)
 const ADAPTERS: [string, () => Promise<StorageAdapter>][] = [
   ['SQLite stand-in', async () => createSqliteAdapter()],
   ['Evolu', async () => {
-    const opened = await openEvoluNode({ appName: 'contract', relays: [], dir: tmpdir(), memoryOnly: true });
+    const opened = await openEvoluNode({ appName: 'contract', dir: tmpdir(), memoryOnly: true });
     onTestFinished(opened.dispose); // R-118: each test's database is closed after it
     return opened.adapter;
   }],
