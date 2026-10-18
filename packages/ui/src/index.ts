@@ -21,6 +21,8 @@ export { default as CreatingTasksHelp } from './components/CreatingTasksHelp.vue
 export { default as ShortcutsHelp } from './components/ShortcutsHelp.vue';
 export { default as PropertySettings } from './components/PropertySettings.vue';
 export { default as SettingsScreen } from './components/SettingsScreen.vue';
+export { default as SyncDialog } from './components/SyncDialog.vue';
+export { default as JoinHint } from './components/JoinHint.vue';
 export { default as HelpScreen } from './components/HelpScreen.vue';
 export { default as TrashScreen } from './components/TrashScreen.vue';
 export { default as ViewEditor } from './components/ViewEditor.vue';

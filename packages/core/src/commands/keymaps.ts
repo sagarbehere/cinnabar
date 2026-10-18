@@ -126,6 +126,18 @@ export const DEVICE_NAME_KEYS = {
   putBack: { title: 'This device’s name: put back the saved one', keys: [ESCAPE], match: 'any' },
 } as const satisfies Keymap;
 
+/** [UI-23] The sync dialog (ADR 139): a page's main action, back a page (closing it from the first), the two ways by number, and a page's other actions. */
+export const SYNC_DIALOG_KEYS = {
+  next: { title: 'Continue · the page’s main action', keys: [ENTER], match: 'any' },
+  back: { title: 'Back a page · close it from the first', keys: [ESCAPE], match: 'any' },
+  down: { title: 'The next · previous way', keys: ['ArrowDown'] },
+  up: { title: 'The next · previous way', keys: ['ArrowUp'] },
+  first: { title: 'A way by its number', keys: ['1'] },
+  second: { title: 'A way by its number', keys: ['2'] },
+  copy: { title: 'Copy the recovery phrase', keys: ['Mod+C'] },
+  exportFirst: { title: 'Export first (when joining)', keys: ['Mod+E'] },
+} as const satisfies Keymap;
+
 /** [UI-19] While a task is dragged. */
 export const DRAG_KEYS = {
   cancel: { title: 'While dragging a task: cancel', keys: [ESCAPE] },
@@ -134,7 +146,7 @@ export const DRAG_KEYS = {
 /** Every declared keymap, by name: the shortcut sheet places each once, and only these can be bound (`ScopedKeymap`; tests check both). */
 export const SCOPED_KEYMAPS = {
   ENTRY_ROW_KEYS, COMPLETION_KEYS, KEEP_TEXT_KEYS, ROW_EDITOR_KEYS, TO_FIELDS_KEYS, FIELD_TINT_KEYS, VIEW_EDITOR_KEYS,
-  CALENDAR_KEYS, CHIP_KEYS, PICKER_KEYS, QUESTION_KEYS, QUICK_FILTER_KEYS, TEXT_BOX_KEYS, DEVICE_NAME_KEYS, DRAG_KEYS,
+  CALENDAR_KEYS, CHIP_KEYS, PICKER_KEYS, QUESTION_KEYS, QUICK_FILTER_KEYS, TEXT_BOX_KEYS, DEVICE_NAME_KEYS, SYNC_DIALOG_KEYS, DRAG_KEYS,
 } as const;
 /** A keymap a component may bind: one listed in `SCOPED_KEYMAPS`, so the sheet shows it. */
 export type ScopedKeymap = (typeof SCOPED_KEYMAPS)[keyof typeof SCOPED_KEYMAPS];

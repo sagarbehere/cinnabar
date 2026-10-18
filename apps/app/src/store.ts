@@ -6,7 +6,6 @@ import {
   UndoStack,
   renameDevice, NOTHING_LOADED,
   type Clock, type Schema, type UiActions,
-  jumpNumber, sidebarOrder,
 } from '@cinnabar/core';
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
@@ -37,8 +36,9 @@ import { createScreens } from './state/screens';
 import { createQuickFilter } from './state/quick-filter';
 import { createPanes } from './state/panes';
 import { createCommands } from './state/commands';
-import { createChrome } from './state/chrome';
+import { createChrome, sidebarJumps } from './state/chrome';
 import { createRowEditor } from './state/row-editor';
+import { createSync, type SyncAccount } from './state/sync';
 
 export interface AppOptions {
   storage: StorageAdapter;
@@ -52,6 +52,8 @@ export interface AppOptions {
   download?: (name: string, text: string) => void;
   /** [VIEW-02] This device has just created the account: its built-in views are written now, once (ADR 083). */
   newAccount: boolean;
+  /** [UI-23] This device's account: its phrase, its relay as opened, and how it syncs and joins (`storage.ts`). */
+  account: SyncAccount & { relay: string | null };
   /** [UI-73] A storage fault the store found itself: a queued job that never settled (ADR 053). Required, so none is dropped. */
   onFault: (fault: StorageFault) => void;
   /** [CMD-28] Whether a text field has the focus (`isTextField`, ADR 102): `editing`, and the countdown's pause ([UI-17]). */
@@ -79,7 +81,7 @@ export async function createAppStore(o: AppOptions) {
   const titleOf = (id: string): string => registry.titleOf(id, schema.value ?? NOTHING_LOADED);
   /** [UI-61] A command's key as shown (tooltips, menus, the palette), from the registry. */
   const keyOf = (id: string): string | undefined => registry.keyOf(id, o.platform);
-  const state = createAppState({ collapsed: (await o.localState.get<string[]>('collapsed')) ?? [], today: o.clock.today(), device: o.device });
+  const state = createAppState({ collapsed: (await o.localState.get<string[]>('collapsed')) ?? [], today: o.clock.today(), device: o.device, relay: o.account.relay });
 
   const view = computed(() => state.views.find((v) => v.id === state.viewId));
 
@@ -101,6 +103,7 @@ export async function createAppStore(o: AppOptions) {
     if (state.picker) await loadPickerLists(state.picker.kind, state.picker.target);
     if (showsTags(state)) await loadTags(); // R-11
     await settings.reload(); // R-11 [UI-74]
+    await sync.reload(); // [UI-23] the empty list's hint
   }
   const tagNames = computed(() => state.tags.map((u) => u.tag));
 
@@ -129,13 +132,8 @@ export async function createAppStore(o: AppOptions) {
   /** ADR 104: whether a command deletes something, for the look of a control that runs it. */
   const dangerOf = (id: string): boolean => registry.dangerOf(id);
 
-  /** [CMD-45] The views as the sidebar shows them, top to bottom: ⌘1–9 count them. */
-  const sidebarViews = computed(() => sidebarOrder(state.views, state.groups));
-  /** [UI-61] [CMD-45] A view's ⌘1–9 key, as its tooltip, the palette and Settings show it. */
-  const jumpKey = (id: string) => {
-    const n = jumpNumber(sidebarViews.value, id);
-    return n ? keyOf(`view.jump.${n}`) : undefined;
-  };
+  /** [CMD-45] The views as the sidebar shows them, and a view's ⌘1–9 key (`state/chrome.ts`). */
+  const { sidebarViews, jumpKey } = sidebarJumps(state, keyOf);
 
   /** [UI-04] [CMD-45] [VIEW-17] The sidebar, the list's header and the notice above it (`state/chrome.ts`). */
   const { sidebar, viewNotice, countText, header } = createChrome({ state, core, schema, view, sidebarViews, jumpKey, titleOf });
@@ -176,6 +174,7 @@ export async function createAppStore(o: AppOptions) {
     showTag,
     askCompleteSubtasks: (question) => void (state.ask = { ...question, target: t }),
     confirmKeyTakeover: (question) => void (state.settings.keyConfirm = question),
+    ...sync.ui, // [UI-23]
   });
 
   const { now, on, context, run, runKey, runNow, runThen, idle, saveRowEdit, answerAsk } = createCommands({
@@ -268,6 +267,9 @@ export async function createAppStore(o: AppOptions) {
     runControl: (command, how) => runControl(command, how), tags: { load: loadTags, move: moveTag },
   });
 
+  /** [UI-23] The sync dialog and the empty list's hint (`state/sync.ts`, ADR 139). */
+  const sync = createSync({ state, core, post, run, runThen, localState: o.localState, account: o.account, toast: (text) => toasts.show(text), openSettings: settings.open });
+
   /** [UI-60] Help → Keyboard shortcuts. */
   const shortcutGroups = computed(() => shortcutSheet(registry, o.platform, schema.value ?? NOTHING_LOADED));
 
@@ -284,6 +286,7 @@ export async function createAppStore(o: AppOptions) {
       actions: settings.actions, views: settings.settingsViews, viewActions: settings.viewActions, selectView: settings.selectView, tagActions,
       editableProperties: settings.editableProperties, selectedPropertyKey: settings.selectedPropertyKey, builtinInherited: settings.builtinInherited,
     },
+    sync: { actions: sync.actions, phrase: sync.phrase }, // [UI-23]
     chipOptions, shortcutGroups, keyOf, dangerOf, lingerMs, doubleClickMs: o.timings?.doubleClickMs, dragView,
     startDrag: (id: string, x: number, y: number) => startDrag(drag, id, x, y),
     dragOver: (x: number, y: number, target: DragPoint) => dragOver(drag, x, y, target),

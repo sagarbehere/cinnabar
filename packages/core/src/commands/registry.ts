@@ -60,7 +60,13 @@ export interface UiActions {
   /** Open the view editor on a view (or a new one), optionally on one tab. */
   openViewEditor: (viewId: string | null, tab?: 'builder' | 'text') => void | Promise<void>;
   /** Open Settings, optionally on one section, and with a field focused ([CMD-48]: this device's name). */
-  openSettings: (section?: 'general' | 'views' | 'properties' | 'tags' | 'data', focus?: 'device-name') => void | Promise<void>;
+  openSettings: (section?: 'general' | 'views' | 'properties' | 'tags' | 'data' | 'sync', focus?: 'device-name') => void | Promise<void>;
+  /** [UI-23] Open the sync dialog, over Settings → Sync (ADR 139). */
+  openSyncSetup: () => void | Promise<void>;
+  /** [UI-23] [SYNC-19] Keep this relay on this device and sync through it. */
+  startSync: (relay: string) => void | Promise<void>;
+  /** [UI-23] ADR 140: join the account this phrase opens, through this relay, replacing this device's. */
+  joinAccount: (phrase: string, relay: string) => void | Promise<void>;
   /** [CMD-49] Set this device's theme. */
   setTheme: (theme: ThemePreference) => void | Promise<void>;
   /** [CMD-48] Name this device (`renameDevice`, which refuses a name the rule doesn't allow). */
@@ -110,6 +116,8 @@ export interface CommandContext {
   trash?: { selected: string | null };
   /** [UI-74] [CMD-51] `false` when the screen shows no list for ↑ ↓ to move in (Help, the view editor, Settings → General and Data). */
   list?: boolean;
+  /** [UI-23] This device syncs: it has a relay ([SYNC-19]). */
+  syncing?: boolean;
   ui?: UiActions;
   /** The live properties and `P`'s binding as the screen last loaded them: what `needs` and a title ask ([CMD-07], [PROP-23]). */
   loaded: LoadedProperties;

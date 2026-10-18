@@ -84,6 +84,9 @@ export interface CommandArgs {
   'settings.setTheme': { theme: ThemePreference } | undefined;
   'settings.renameDevice': { label: string } | undefined;
   'data.export': undefined;
+  'sync.setUp': undefined;
+  'sync.start': { relay: string };
+  'sync.join': { phrase: string; relay: string };
   'data.import': { text: string; mode: 'empty' | 'merge' };
   'edit.undo': { version: number } | undefined;
   'edit.redo': undefined;

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {
-  AppShell, BulkPane, CommandButton, ConfirmDialog, CreatingTasksHelp, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, KEY_OF, keyOfFor, DANGER_OF, PickerDialog, PropertySettings, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, TaskList, Toast, ViewEditor, ViewHeader, ViewNotice,
+  AppShell, BulkPane, CommandButton, ConfirmDialog, CreatingTasksHelp, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, KEY_OF, keyOfFor, DANGER_OF, PickerDialog, PropertySettings, JoinHint, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, SyncDialog, TaskList, Toast, ViewEditor, ViewHeader, ViewNotice,
   bindKeys, browserThemeHost, CALLOUT_OFFSET, createKeyScopes, DOWNLOAD_URL_MS, holdScope, holdWhileShown, isTextField, keepsKeys, KEY_SCOPES, keyString, registryKeys, RUN_COMMAND, startTheme,
 } from '@cinnabar/ui';
 import { BANNER_TEXT, deviceLabel, DRAG_KEYS, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, platformName, type Changed, type RowEdit } from '@cinnabar/core';
@@ -11,7 +11,7 @@ import { devClock, devSeed, devTimings, exposeFaultHook, exposeQueueHold, expose
 import { afterFault, logRaw, NO_PROBLEMS, type Problems } from './errors';
 import { devicePhrases } from './account-key';
 import { isTauri } from './platform';
-import { openStorage } from './storage';
+import { openStorage, syncAccount } from './storage';
 import { createAppStore, type AppStore } from './store';
 import { watchToday } from './today';
 
@@ -45,6 +45,7 @@ const scopes = createKeyScopes((error) => store.value?.showProblem(error, 'A key
 provide(KEY_SCOPES, scopes);
 holdScope(scopes, { layer: 'drag', modal: true, inFields: true, run: bindKeys(DRAG_KEYS, { cancel: () => () => stopDrag(false) }) }, () => !!store.value?.state.drag);
 holdScope(scopes, keepsKeys('question'), () => !!store.value?.state.ask); // [TREE-11]
+holdScope(scopes, keepsKeys('dialog'), () => !!store.value?.state.sync.dialog); // [UI-23]
 // A picker holds the keys only while it is drawn; one with nothing to show (its property gone, or
 // none for `P`) closes, so it never holds them unseen (ADR 108; Q18's bug: every key lost until a click).
 holdWhileShown(scopes, keepsKeys('picker'), { open: () => !!store.value?.state.picker, shown: () => !!store.value?.pickerProps(), close: () => store.value?.closePicker() });
@@ -75,13 +76,15 @@ onMounted(async () => {
   try {
     exposeFaultHook(onFault);
     const thisPlatform = platformName(navigator.userAgent, navigator.maxTouchPoints);
-    const opened = await openStorage(onFault, devicePhrases({ tauri: isTauri, platform: thisPlatform, origin: location.origin })); // [SYNC-21]
+    const phrases = devicePhrases({ tauri: isTauri, platform: thisPlatform, origin: location.origin }); // [SYNC-21]
+    const opened = await openStorage(onFault, phrases);
     volatile.value = !opened.lastingStorage;
     await devSeed(opened.adapter);
     const theme = await startTheme(browserThemeHost(document, window), opened.localState);
     const device = await deviceLabel(opened.localState, thisPlatform); // [DATA-09] ADR 091
     const clock = devClock();
     store.value = await createAppStore({
+      account: syncAccount(opened, phrases, { copy: (text) => navigator.clipboard.writeText(text), reload: () => location.reload() }), // [UI-23]
       storage: opened.adapter, localState: opened.localState, newAccount: opened.created, clock, device, platform, theme, download, onFault,
       textFocused: () => isTextField(document.activeElement), timings: devTimings(), watchDay: (newDay) => watchToday(clock, newDay), exposeQueue: exposeQueueHold,
     });
@@ -259,6 +262,7 @@ async function rename(id: string, edit: Changed<RowEdit>) {
       :selected-tag="store.state.settings.selectedTag"
       :tag-views="store.state.settings.tagViews"
       :tag-error="store.state.settings.tagError"
+      :relay="store.state.sync.relay"
       @tag-select="(t) => store!.settings.tagActions.select(t)"
       @tag-rename="(f, t, m) => store!.settings.tagActions.rename(f, t, m)"
       @tag-show="(t) => store!.settings.tagActions.show(t)"
@@ -364,6 +368,8 @@ async function rename(id: string, edit: Changed<RowEdit>) {
     >
       <template #after>
         <CommandButton command="task.new" label="New task" class="new-task"><Icon name="plus" :size="16" />New task</CommandButton>
+        <!-- [UI-23] ADR 139 decision 5: while the account holds no tasks and this device doesn't sync. -->
+        <JoinHint v-if="!store.state.sync.holdsTasks && !store.state.sync.relay" />
       </template>
     </TaskList>
     </template>
@@ -419,6 +425,13 @@ async function rename(id: string, edit: Changed<RowEdit>) {
     ]"
     @choose="(v) => store!.answerAsk(v as 'all' | 'only-this').then(focusList)"
     @cancel="store!.answerAsk(null).then(focusList)"
+  />
+  <SyncDialog
+    v-if="store?.state.sync.dialog"
+    :page="store.state.sync.dialog.page" :phrase="store.sync.phrase" :tasks="store.state.sync.dialog.tasks" :error="store.state.sync.dialog.error"
+    @choose="(way) => store!.sync.actions.choose(way)" @back="store!.sync.actions.back()" @continue="(relay) => store!.sync.actions.checkRelay(relay)"
+    @start="(relay) => store!.sync.actions.start(relay)" @join="(phrase, relay) => store!.sync.actions.join(phrase, relay)"
+    @export-first="store!.sync.actions.exportFirst()" @copy="store!.sync.actions.copyPhrase()"
   />
   <DragOverlay v-if="store?.dragView.value" :ghost="store.dragView.value.ghost" :callout="store.dragView.value.callout" :hint="store.dragView.value.hint" />
   <Toast

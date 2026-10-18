@@ -4,7 +4,7 @@ import type { PropId } from '@cinnabar/filter';
 import type { CompleteAgain, EntryPlace, OutlineItem, SubtasksQuestion, TagUsage, TrashItem, View } from '@cinnabar/core';
 import type { DateField, Filter, Status, TaskRow } from '@cinnabar/filter';
 import type {
-  HelpPageKey, PreviewRow, PropertyUsageInfo, RowOwn, RuleCheck, SettingsSection, ToastState, TypePreview, ViewEditorSession,
+  HelpPageKey, PreviewRow, PropertyUsageInfo, RowOwn, RuleCheck, SettingsSection, SyncPage, ToastState, TypePreview, ViewEditorSession,
 } from '@cinnabar/ui/logic';
 import { reactive, type Raw } from 'vue';
 import type { DragState } from '../drag';
@@ -36,6 +36,8 @@ interface AppStateStart {
   today: string;
   /** [UI-22] This device's name. */
   device: string;
+  /** [SYNC-19] This device's relay, as the account opened; null: local-only. */
+  relay: string | null;
 }
 
 export function createAppState(o: AppStateStart) {
@@ -110,6 +112,11 @@ export function createAppState(o: AppStateStart) {
     },
     /** [TREE-11] The question "Complete … and its N open subtasks?", while it's open; `again`: the command that asked, when not task.toggleComplete (a drop, ADR 131). */
     ask: null as null | (SubtasksQuestion & { again?: CompleteAgain; target: Target }),
+    /**
+     * [UI-23] Sync on this device: its relay ([SYNC-19]; null, local-only), whether the account holds any task (the
+     * empty list's hint), and the sync dialog while it's open (ADR 139): its page, the tasks joining would replace, an error.
+     */
+    sync: { relay: o.relay, holdsTasks: true, dialog: null as null | { page: SyncPage; tasks: number; error: string | null } },
     drag: null as null | DragState,
   });
 }

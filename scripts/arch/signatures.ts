@@ -27,7 +27,7 @@ const PRODUCT = ['packages/*/src/**/*.{ts,vue}', 'apps/*/src/**/*.{ts,vue}'];
 const COMPONENTS = ['packages/ui/src/components/**/*.vue', 'apps/*/src/**/*.vue'];
 const E2E_SPECS = ['tests/e2e/**/*.spec.ts'];
 /** The first part of every command id (a test checks it against the registry, so a new area is covered). */
-export const COMMAND_AREAS = ['task', 'view', 'trash', 'help', 'edit', 'selection', 'settings', 'palette', 'detail', 'pane', 'tag', 'tree', 'data', 'property', 'group'];
+export const COMMAND_AREAS = ['task', 'view', 'trash', 'help', 'edit', 'selection', 'settings', 'palette', 'detail', 'pane', 'tag', 'tree', 'data', 'property', 'group', 'sync'];
 /** The end-to-end helpers, one module per job (ADR 058). */
 const E2E_HELPERS = 'tests/e2e/support/**';
 const EVERYTHING = [...PRODUCT, 'packages/*/src/**/*.css', 'scripts/**/*.{ts,mjs}', 'tests/**/*.ts'];

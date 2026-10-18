@@ -65,6 +65,17 @@ const reporting = (storage: StorageAdapter, on: StorageEvents): StorageAdapter =
     },
   });
 
+/** [UI-23] This device's account for a store under test: local-only, its sync, joins and copies recorded in `calls`. */
+export function testAccount(o: { relay?: string | null; join?: (phrase: string, relay: string) => Promise<void> } = {}) {
+  const calls: string[] = [];
+  return {
+    phrase: 'test words', relay: o.relay ?? null, calls,
+    syncThrough: (relay: string) => void calls.push(`sync ${relay}`),
+    join: o.join ?? (async (phrase: string, relay: string) => void calls.push(`join ${phrase} ${relay}`)),
+    copy: async (text: string) => void calls.push(`copy ${text}`),
+  };
+}
+
 /**
  * Opens the store as the app does, on a new account (its built-in views written, ADR 083); `options`
  * replace the defaults. `answersLater`: the store's queries are answered a turn later (`answeringLater`);
@@ -76,7 +87,7 @@ export async function createTestStore(options: Partial<AppOptions> & { answersLa
   const faults: StorageFault[] = [];
   const store = await createAppStore({
     storage: [answersLater ? answeringLater : null, failing ? (s: StorageAdapter) => failingWhen(s, failing) : null, onStorage ? (s: StorageAdapter) => reporting(s, onStorage) : null].reduce((s, wrap) => (wrap ? wrap(s) : s), core.storage), localState: createMemoryLocalState(), clock: core.ctx.clock, device: core.ctx.device, platform: 'mac',
-    theme: memoryTheme(), newAccount: true, onFault: (fault) => void faults.push(fault), textFocused: () => false, watchDay: () => undefined,
+    theme: memoryTheme(), account: testAccount(), newAccount: true, onFault: (fault) => void faults.push(fault), textFocused: () => false, watchDay: () => undefined,
     ...replaced,
   });
   return { store, core, faults };

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import {
   Archive, Ban, Bot, Calendar, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CircleCheck, CircleDashed, CornerDownLeft,
-  CircleHelp, Ellipsis, Flag, Funnel, GripVertical, Inbox, Layers, List, ListFilter, Plus, Search, Settings, SlidersHorizontal, Star, Trash2, X,
+  CircleHelp, Ellipsis, Flag, Funnel, GripVertical, Inbox, Info, Layers, List, ListFilter, MonitorSmartphone, Plus, RefreshCw, Search, Settings, SlidersHorizontal, Star, Trash2,
+  TriangleAlert, X,
 } from '@lucide/vue';
 import type { Component } from 'vue';
 import type { IconName } from '../logic/icons';
@@ -11,7 +12,7 @@ const ICONS = {
   search: Search, plus: Plus, filter: Funnel, options: SlidersHorizontal, 'chevron-down': ChevronDown,
   'chevron-left': ChevronLeft, 'chevron-right': ChevronRight, flag: Flag, tick: Check, more: Ellipsis, bot: Bot, close: X, enter: CornerDownLeft,
   project: CircleDashed, blocked: Ban, grip: GripVertical, settings: Settings, trash: Trash2, 'chevron-up': ChevronUp,
-  list: List, 'list-filter': ListFilter, help: CircleHelp,
+  list: List, 'list-filter': ListFilter, help: CircleHelp, sync: RefreshCw, devices: MonitorSmartphone, warning: TriangleAlert, info: Info,
 } as const satisfies Record<IconName, Component>;
 
 withDefaults(defineProps<{ name: IconName; size?: number; filled?: boolean; stroke?: number }>(), { size: 16, filled: false, stroke: 1.75 });

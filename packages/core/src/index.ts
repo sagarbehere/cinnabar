@@ -22,6 +22,7 @@ export {
   QUICK_FILTER_KEYS,
   ROW_EDITOR_KEYS,
   type ScopedKeymap,
+  SYNC_DIALOG_KEYS,
   TEXT_BOX_KEYS,
   TO_FIELDS_KEYS,
   VIEW_EDITOR_KEYS,
@@ -51,7 +52,8 @@ export { builtinViewId } from './ids';
 export { maintenance, type MaintenanceReport, repairToast, startAccount } from './maintenance';
 export { updatedByText } from './updated-by';
 export { deviceLabel, platformName, type PlatformName, renameDevice } from './device';
-export { readRelay } from './relay'; // setRelay and relayProblem with the screens that set it (ADR 137 decision 3)
+export { readRelay, relayProblem, setRelay } from './relay';
+export { heldTaskCount, joinPlan, joinReplacesText, JOIN_HINT, PHRASE_COPIED, PHRASE_WARNING } from './account';
 export { parseDateInput } from './dates';
 export { displayOutline, type Outline, type OutlineItem } from './display';
 export { FILTER_HELP, FILTER_HELP_NOTES, type HelpSection } from './filter-help';

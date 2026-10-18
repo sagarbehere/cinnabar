@@ -5,10 +5,17 @@ import { browserPhrases } from './account-key';
 
 const synced: string[] = [];
 let relay: unknown;
+const opens: string[] = [];
 vi.mock('@cinnabar/storage/evolu/web', () => ({
-  openEvoluWeb: vi.fn(async (o: { mnemonic?: string }) => ({
-    adapter: {}, localState: { get: async () => relay, set: async () => {} }, mnemonic: o.mnemonic ?? 'new phrase', syncThrough: (url: string) => void synced.push(url),
-  })),
+  isRecoveryPhrase: (p: string) => p.startsWith('joined'),
+  openEvoluWeb: vi.fn(async (o: { mnemonic?: string }) => {
+    const name = o.mnemonic ?? 'new phrase';
+    opens.push(`open ${name}`);
+    return {
+      adapter: {}, localState: { get: async () => relay, set: async (k: string, v: unknown) => void opens.push(`${name}: ${k} = ${String(v)}`) },
+      mnemonic: name, syncThrough: (url: string) => void synced.push(url), dispose: async () => void opens.push(`close ${name}`),
+    };
+  }),
 }));
 
 const stored = new Map<string, string>();
@@ -17,6 +24,7 @@ beforeEach(() => {
   stored.clear();
   synced.length = 0;
   relay = undefined;
+  opens.length = 0;
 });
 
 describe('opening the account (ADR 083)', () => {
@@ -44,5 +52,22 @@ describe('syncing (ADR 137 decision 2)', () => {
     relay = 'wss://sync.example.com';
     await openStorage(() => {}, phrases);
     expect(synced).toEqual(['wss://sync.example.com']);
+  });
+});
+
+describe('joining (ADR 140)', () => {
+  it('[UI-23] [SYNC-19] [SYNC-21] opens the joined account, sets the relay in it, closes it, then keeps its phrase', async () => {
+    const { joinAccount } = await import('./storage');
+    stored.set('cinnabar:owner', 'this device');
+    await joinAccount({ phrase: ' Joined Words ', relay: 'wss://sync.example.com' }, { current: 'this device', phrases });
+    expect(opens).toEqual(['open joined words', 'joined words: relay = wss://sync.example.com', 'close joined words']);
+    expect(stored.get('cinnabar:owner')).toBe('joined words');
+  });
+
+  it('[UI-23] refuses words that aren’t a phrase, or a relay that isn’t one, before opening or keeping anything', async () => {
+    const { joinAccount } = await import('./storage');
+    await expect(joinAccount({ phrase: 'other words', relay: 'wss://sync.example.com' }, { current: 'x', phrases })).rejects.toThrow('That isn’t a recovery phrase');
+    await expect(joinAccount({ phrase: 'joined words', relay: 'sync.example.com' }, { current: 'x', phrases })).rejects.toThrow('wss://');
+    expect([opens, stored.size]).toEqual([[], 0]);
   });
 });

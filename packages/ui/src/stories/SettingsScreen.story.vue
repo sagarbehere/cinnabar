@@ -79,6 +79,16 @@ const tags: SettingsTag[] = [
         <SettingsScreen section="data" :week-start="1" theme="system" device-name="Mac" />
       </ThemePair>
     </Variant>
+    <Variant title="sync: off">
+      <ThemePair width="900px" height="360px">
+        <SettingsScreen section="sync" :week-start="1" theme="system" device-name="Mac" :relay="null" />
+      </ThemePair>
+    </Variant>
+    <Variant title="sync: through a relay">
+      <ThemePair width="900px" height="360px">
+        <SettingsScreen section="sync" :week-start="1" theme="system" device-name="Mac" relay="wss://sync.example.com" />
+      </ThemePair>
+    </Variant>
     <Variant title="views: one of yours selected">
       <ThemePair width="1100px" height="720px">
         <SettingsScreen section="views" :week-start="1" theme="system" device-name="Mac" :views="views" selected-view-id="a" />

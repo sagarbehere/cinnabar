@@ -2,7 +2,7 @@
 // their counts and keys ([UI-04], [CMD-45], [VIEW-15], [VIEW-17], [PROP-12]).
 import type { BareCommandId } from '@cinnabar/core';
 import {
-  branchStatusText, builtinViewId, groupingOf, taskCountText, viewBranch, viewProblems,
+  branchStatusText, builtinViewId, groupingOf, jumpNumber, sidebarOrder, taskCountText, viewBranch, viewProblems,
   type CoreContext, type Schema, type View, type ViewLayout,
 } from '@cinnabar/core';
 import { formatHeaderDate, viewSummary, type IconName } from '@cinnabar/ui/logic';
@@ -53,6 +53,16 @@ function sidebarOf(d: ChromeDeps, builtinKey: (id: string) => string | undefined
       screen: FOOTER_SCREENS.find((x) => x === state.screen) ?? null,
     };
   });
+}
+
+/** [CMD-45] The views as the sidebar shows them, top to bottom (⌘1–9 count them), and [UI-61] a view's ⌘1–9 key, as its tooltip, the palette and Settings show it. */
+export function sidebarJumps(state: Pick<AppState, 'views' | 'groups'>, keyOf: (id: string) => string | undefined) {
+  const sidebarViews = computed(() => sidebarOrder(state.views, state.groups));
+  const jumpKey = (id: string) => {
+    const n = jumpNumber(sidebarViews.value, id);
+    return n ? keyOf(`view.jump.${n}`) : undefined;
+  };
+  return { sidebarViews, jumpKey };
 }
 
 export function createChrome(d: ChromeDeps) {

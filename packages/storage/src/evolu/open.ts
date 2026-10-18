@@ -30,6 +30,9 @@ export interface OpenedEvolu extends EvoluStorage {
   dispose: () => Promise<void>;
 }
 
+/** [UI-23] Whether words (in core's kept form, `normalizePhrase`) are a recovery phrase Evolu can open: BIP-39's English words, with their checksum. */
+export const isRecoveryPhrase = (phrase: string): boolean => Evolu.Mnemonic.is(phrase);
+
 export async function openEvolu(run: Evolu.DisposableRun<EvoluDeps>, o: OpenEvoluOptions & { memoryOnly?: boolean }): Promise<OpenedEvolu> {
   const secret = o.mnemonic
     ? Evolu.mnemonicToOwnerSecret(Evolu.Mnemonic.orThrow(o.mnemonic))

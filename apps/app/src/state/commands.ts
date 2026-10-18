@@ -89,6 +89,7 @@ function targets(d: CommandDeps) {
       ...(branch ? { branch } : {}),
       editing: isEditing(),
       pane: d.paneShown(), // [CMD-50]
+      syncing: state.sync.relay !== null, // [UI-23]
       list: state.screen === 'list' || state.screen === 'trash' || (state.screen === 'settings' && d.settingsList()), // [UI-74] [CMD-51]
       ...(t.trash ? { trash: t.trash } : {}), // [CMD-32]
       ui: d.ui(t),

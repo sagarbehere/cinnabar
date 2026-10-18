@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Settings: General ([UI-22]), Views ([UI-58]), Properties ([PROP-03], [PROP-04]), Tags ([UI-65]) and Data (export/import). Only
+// Settings: General ([UI-22]), Views ([UI-58]), Properties ([PROP-03], [PROP-04]), Tags ([UI-65]), Data (export/import) and Sync ([UI-23]). Only
 // preferences: Help and the Trash have their own screens (ADR 033).
 import { DEVICE_NAME_KEYS } from '@cinnabar/core';
 import { WEEKDAY_NAMES } from '@cinnabar/filter';
@@ -8,12 +8,13 @@ import { useDraft } from '../logic/draft';
 import { useKeyHint } from '../logic/key-hints';
 import { bindKeys, useFieldKeys } from '../logic/keymap';
 import { THEME_CHOICES, type ThemePreference } from '../logic/theme';
+import CommandButton from './CommandButton.vue';
 import Icon from './Icon.vue';
 import TagSettings, { type SettingsTag } from './TagSettings.vue';
 import ViewSettings from './ViewSettings.vue';
 import type { SettingsSection, SettingsViewGroup } from '../logic/screens';
 
-const SECTIONS: [SettingsSection, string][] = [['general', 'General'], ['views', 'Views'], ['properties', 'Properties'], ['tags', 'Tags'], ['data', 'Data']];
+const SECTIONS: [SettingsSection, string][] = [['general', 'General'], ['views', 'Views'], ['properties', 'Properties'], ['tags', 'Tags'], ['data', 'Data'], ['sync', 'Sync']];
 
 /** The two ways to import, each with a button that opens a file chooser. */
 const IMPORTS: ['merge' | 'empty', string, string][] = [
@@ -38,6 +39,8 @@ const props = defineProps<{
   selectedTag?: string | null | undefined;
   tagViews?: readonly string[] | undefined;
   tagError?: string | null | undefined;
+  /** [UI-23] [SYNC-19] Settings → Sync: this device's relay; null, local-only. */
+  relay?: string | null | undefined;
 }>();
 const emit = defineEmits<{
   section: [section: SettingsSection];
@@ -185,6 +188,20 @@ function onTheme(e: Event) {
           <p v-if="note" class="note">{{ note }}</p>
         </div>
       </div>
+
+      <div v-else-if="section === 'sync'" class="panel">
+        <template v-if="relay">
+          <div class="row"><span>Relay</span><code class="relay">{{ relay }}</code></div>
+          <p class="note">This device syncs through it. Each device keeps its own relay.</p>
+        </template>
+        <template v-else>
+          <div class="row">
+            <span>Sync is off</span>
+            <CommandButton command="sync.setUp" label="Set up sync…" class="button">Set up sync…</CommandButton>
+          </div>
+          <p class="note">This device keeps its data to itself. Sync this account to your other devices, or join an account you use on another device.</p>
+        </template>
+      </div>
     </div>
   </div>
 </template>
@@ -266,6 +283,11 @@ function onTheme(e: Event) {
 
 .file {
   display: none;
+}
+
+.relay {
+  font-family: var(--font-mono);
+  font-size: var(--text-note);
 }
 
 .name {

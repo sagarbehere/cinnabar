@@ -53,26 +53,39 @@ export async function openApp(page: Page, o: { linger?: number; dblclick?: numbe
   await goToApp(page, `${APP}${o.linger ? `&linger=${o.linger}` : ''}${o.dblclick ? `&dblclick=${o.dblclick}` : ''}`);
 }
 
+/** [CMD-06] Watches for trusted mouse and pointer events, from the page's first script; `mouseUsed` reads them. */
+async function watchMouse(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __mouse: string[] };
+    w.__mouse = [];
+    for (const type of ['mousedown', 'mouseup', 'click', 'dblclick', 'pointerdown', 'contextmenu', 'wheel']) {
+      window.addEventListener(type, (e) => e.isTrusted && w.__mouse.push(type), { capture: true });
+    }
+  });
+}
+const mouseUsed = (page: Page) => page.evaluate(() => (window as unknown as { __mouse: string[] }).__mouse);
+
 /**
  * [CMD-06] A page that must be driven by keyboard alone: any trusted mouse or pointer event fails
- * the test.
+ * the test. `keyboardOnlyEmpty`: the same on a new install (`EMPTY_APP`), whose list starts empty.
  */
-export const test = base.extend<{ app: Page; keyboardOnly: Page }>({
+export const test = base.extend<{ app: Page; keyboardOnly: Page; keyboardOnlyEmpty: Page }>({
   app: async ({ page }, use) => {
     await goToApp(page);
     await use(page);
   },
   keyboardOnly: async ({ page }, use) => {
-    await page.addInitScript(() => {
-      const w = window as unknown as { __mouse: string[] };
-      w.__mouse = [];
-      for (const type of ['mousedown', 'mouseup', 'click', 'dblclick', 'pointerdown', 'contextmenu', 'wheel']) {
-        window.addEventListener(type, (e) => e.isTrusted && w.__mouse.push(type), { capture: true });
-      }
-    });
+    await watchMouse(page);
     await goToApp(page);
     await use(page);
-    expect(await page.evaluate(() => (window as unknown as { __mouse: string[] }).__mouse), 'the mouse was used').toEqual([]);
+    expect(await mouseUsed(page), 'the mouse was used').toEqual([]);
+  },
+  keyboardOnlyEmpty: async ({ page }, use) => {
+    await watchMouse(page);
+    await page.goto(EMPTY_APP);
+    await expect(page.getByRole('tree')).toBeFocused(); // started: the list has the keys
+    await use(page);
+    expect(await mouseUsed(page), 'the mouse was used').toEqual([]);
   },
 });
 export { expect };

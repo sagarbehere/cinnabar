@@ -25,6 +25,10 @@ Today the app needs no flow: the first launch creates a local account quietly (`
 - **The layout** (A of three shown): a 440px dialog like the question; a first page with the two ways as rows (↑ ↓ and Enter, or 1 and 2); then each way page by page, Esc going back a page and closing from the first.
 - **The phrase page** has a *Copy* button (⌘C); *Start syncing* asks for no "I've written it down" check: the warning is enough.
 
+## Built (2026-10-18)
+
+The dialog `packages/ui/src/components/SyncDialog.vue` (its keys `SYNC_DIALOG_KEYS`), its state `apps/app/src/state/sync.ts`, the commands `sync.setUp`, `sync.start` and `sync.join` (`packages/core/src/commands/sync.ts`), the checks and words in `packages/core/src/account.ts`, Settings → Sync showing the relay or *Set up sync…*, and the hint `JoinHint.vue`. A device that syncs isn't offered *Set up sync…* again until stopping sync exists (ADR 137 decision 7). Tested end to end by keyboard (`tests/e2e/sync-setup.spec.ts`).
+
 ## Spec
 
 [UI-23] is rewritten to say this when it is accepted, in the commit that builds it.

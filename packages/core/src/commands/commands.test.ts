@@ -56,6 +56,9 @@ const ui: UiActions = {
   showTag: (tag) => void uiCalls.push(`tag ${tag}`),
   askCompleteSubtasks: (q) => void uiCalls.push(`ask ${q.message} / ${q.only}${q.again ? ` / again ${q.again.command} ${JSON.stringify(q.again.args)}` : ''}`),
   confirmKeyTakeover: (q) => void uiCalls.push(`takeover ${q.newKey}: ${q.text}`),
+  openSyncSetup: () => void uiCalls.push('sync setup'),
+  startSync: (relay) => void uiCalls.push(`sync ${relay}`),
+  joinAccount: (phrase, relay) => void uiCalls.push(`join ${phrase} ${relay}`),
 };
 
 beforeEach(async () => {
@@ -536,8 +539,8 @@ describe('task commands', () => {
 
   it('[CMD-32] commands say where they act: on their own screen, elsewhere, or on the list (ADR 064)', () => {
     const on = (screen: string | undefined) => registry.all().filter((c) => c.screen === screen).map((c) => c.id).sort();
-    expect(on('stays')).toEqual(['detail.close', 'edit.redo', 'edit.undo', 'help.filterSyntax', 'help.open', 'help.shortcuts', 'palette.open', 'selection.down', 'selection.up', 'settings.setTheme', 'trash.empty', 'trash.open', 'trash.purge', 'trash.restore']);
-    expect(on('goes')).toEqual(['settings.open', 'settings.renameDevice', ...Array.from({ length: 9 }, (_, i) => `view.jump.${i + 1}`)]);
+    expect(on('stays')).toEqual(['detail.close', 'edit.redo', 'edit.undo', 'help.filterSyntax', 'help.open', 'help.shortcuts', 'palette.open', 'selection.down', 'selection.up', 'settings.setTheme', 'sync.join', 'sync.start', 'trash.empty', 'trash.open', 'trash.purge', 'trash.restore']);
+    expect(on('goes')).toEqual(['settings.open', 'settings.renameDevice', 'sync.setUp', ...Array.from({ length: 9 }, (_, i) => `view.jump.${i + 1}`)]);
   });
 
   it('the commands that delete something say so, and a control running them looks destructive (ADR 104)', () => {

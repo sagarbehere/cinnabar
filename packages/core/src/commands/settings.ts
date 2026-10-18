@@ -1,7 +1,8 @@
-// Settings' commands ([UI-22], [PROP-17], [PROP-23], [CMD-48], [CMD-49]): opening it, the synced settings, this device's name and theme.
+// Settings' commands ([UI-22], [PROP-17], [PROP-23], [CMD-48], [CMD-49], [UI-23]): opening it, the synced settings, this device's name and theme, and Settings → Sync's.
 import { setInherited, setPProperty, setWeekStart } from '../operations/settings';
 import { propertyById } from '../query';
 import { goes, ui, uiCommand, type Add } from './kit';
+import { addSyncCommands } from './sync';
 import { undoable } from './undoable';
 
 export function addSettingsCommands(add: Add): void {
@@ -45,4 +46,5 @@ export function addSettingsCommands(add: Add): void {
     // (renameDevice in device.ts); local, so no undo step.
     run: async (ctx, args) => (args === undefined ? ui(ctx).openSettings('general', 'device-name') : ui(ctx).renameDevice(args.label)),
   });
+  addSyncCommands(add); // [UI-23] Settings → Sync
 }

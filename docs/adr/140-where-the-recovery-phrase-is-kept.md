@@ -23,7 +23,7 @@ Joining another account (ADR 139 decision 2) opens that account's own database. 
 
 - The phrase's place: `apps/app/src/account-key.ts` (the Keychain in the Mac app, `localStorage` in a browser), used only by `apps/app/src/storage.ts`; the Keychain's two commands in `apps/app/src-tauri/src/lib.rs`. A new row in `docs/architecture.md` §1.
 - Built with this ADR: the Keychain and the move ([SYNC-21], new; signature `phrase-store`).
-- To build with the dialog (ADR 139): joining in `apps/app/src/storage.ts` (open the joined account, set its relay in that account's LocalState, [SYNC-19], keep its phrase, then reload onto it), and [UI-23] rewritten.
+- Built with the dialog (ADR 139): joining in `apps/app/src/storage.ts` (`joinAccount`: core's `joinPlan` checks first; it opens the joined account, sets its relay in that account's LocalState, [SYNC-19], closes it, keeps its phrase, then the window reloads onto it), and [UI-23] rewritten.
 
 ## Sync impact
 

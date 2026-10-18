@@ -3,6 +3,7 @@
 // data is what the app itself would have written.
 import { FIXTURE_PROPERTIES, FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import type { StorageAdapter } from '@cinnabar/storage/adapter';
+import { heldTaskCount } from '../account';
 import { zonedClock } from '../clock';
 import { createContext, type CoreContext } from '../context';
 import { seedRowId } from '../ids';
@@ -44,10 +45,9 @@ export interface Seeder extends Seeded {
   task: (t: SeedTask) => Promise<string>;
 }
 
-/** Whether the database holds any task: a dev seed fills only an empty one (ADR 050). */
+/** Whether the database holds any task, as joining counts them ([UI-23]): a dev seed fills only an empty one (ADR 050). */
 export async function hasTasks(storage: StorageAdapter): Promise<boolean> {
-  const [row] = await storage.query<{ n: number }>({ sql: 'SELECT count(*) AS n FROM task', params: [] });
-  return Number(row?.n ?? 0) > 0;
+  return (await heldTaskCount({ storage })) > 0;
 }
 
 /** Tasks are made a second apart from here: before every completion and deletion in the datasets. */

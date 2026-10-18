@@ -39,6 +39,8 @@ export async function readRelay(local: Pick<LocalState, 'get'>): Promise<string 
 }
 
 /** [SYNC-19] Sets this device's relay, or clears it (`null`: local-only). Returns what is kept. */
+export async function setRelay(local: Pick<LocalState, 'set'>, text: string): Promise<string>;
+export async function setRelay(local: Pick<LocalState, 'set'>, text: null): Promise<null>;
 export async function setRelay(local: Pick<LocalState, 'set'>, text: string | null): Promise<string | null> {
   if (text === null) {
     await local.set(RELAY_KEY, null);

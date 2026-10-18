@@ -3,7 +3,10 @@ import type { PropId, PropKey } from '@cinnabar/filter';
 import type { PropertyType } from '@cinnabar/filter';
 
 /** [UI-64] Settings' sections, in their tabs' order. */
-export type SettingsSection = 'general' | 'views' | 'properties' | 'tags' | 'data';
+export type SettingsSection = 'general' | 'views' | 'properties' | 'tags' | 'data' | 'sync';
+
+/** [UI-23] The sync dialog's pages (ADR 139): the two ways, then the relay and the phrase, or the join page. */
+export type SyncPage = 'choose' | 'relay' | 'phrase' | 'join';
 
 /** [UI-60] Help's pages. */
 export type HelpPageKey = 'creating' | 'syntax' | 'keys';
