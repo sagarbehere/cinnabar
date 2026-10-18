@@ -40,6 +40,7 @@ The relay listens only for connections from the server itself. Every local accou
 ## Checks
 
 - `systemctl status cinnabar-relay` is active; its log's first line counts the admitted owners.
+- Through the public address, refusals arrive as sent: a WebSocket to `wss://sync.<your domain>?ownerId=x` gets 400 and one with an owner id not listed gets 401, every time (B-15: a 5xx means the relay answered a refusal incompletely, or is down).
 - From another machine, `nc -vz -w 5 <server> 4000` gets no connection.
 - On the server, `curl -s 127.0.0.1:4000/health` answers `{"status":"ok"}` while the relay's database answers (also from outside, through the public address). Any other plain HTTP request gets no answer.
 - On the server, a WebSocket to `ws://127.0.0.1:4000?ownerId=x` is answered 400:

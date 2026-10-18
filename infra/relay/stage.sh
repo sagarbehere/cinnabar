@@ -26,7 +26,7 @@ if [ "$("$HERE/node/bin/node" --version 2>/dev/null || true)" != "v$NODE_VERSION
 fi
 
 rm -rf "$HERE/app" && mkdir "$HERE/app"
-cp "$HERE/package.json" "$HERE/package-lock.json" "$HERE/.npmrc" "$HERE/relay.ts" "$HERE/settings.ts" "$HERE/app/"
+cp "$HERE/package.json" "$HERE/package-lock.json" "$HERE/.npmrc" "$HERE/relay.ts" "$HERE/settings.ts" "$HERE/refusals.ts" "$HERE/app/"
 (cd "$HERE/app" && PATH="$HERE/node/bin:$PATH" npm ci --omit=dev --no-audit --no-fund)
 # Anything group-writable, whatever left it, is refused by install.sh.
 chmod -R go-w "$HERE/node" "$HERE/app"

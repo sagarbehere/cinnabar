@@ -147,7 +147,7 @@
 /* The default answer or action, filled in the accent (ADR 132): the question's default, the view editor's
    Save, Settings → Properties' "Rename anyway" and "Change type". Each button sets its own shape; a
    component's scoped rule for its plain buttons leaves this one out (`:not(.button-primary)`), since a
-   scoped rule outranks any shared class. `button.` so it outranks an unscoped `.cf-button` too. */
+   scoped rule outranks any shared class. `button.` so it outranks an unscoped `.dialog-button` too. */
 button.button-primary {
   border-color: var(--acc);
   background: var(--acc);

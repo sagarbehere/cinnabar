@@ -4,7 +4,8 @@
 // relay.ts only wires `relayGate` into `createRelay`, which admits every owner when `isOwnerAllowed` is missing, so the
 // gate is built and tested here (review F1 of 62fa687).
 import { OwnerId } from '@evolu/common';
-import type { RelayConfig } from '@evolu/common/local-first';
+import { parseOwnerIdFromOwnerWebSocketTransportUrl, type RelayConfig } from '@evolu/common/local-first';
+import type { UpgradeCheck } from './refusals.ts';
 
 export interface RelaySettings {
   /** The owners the relay admits; none listed, none admitted. */
@@ -42,7 +43,20 @@ export function relaySettings(env: Readonly<Record<string, string | undefined>>)
  * upgrade: 401 otherwise), and a write is taken only while the owner's stored total, `requiredBytes` (what it holds
  * with the write), stays within the quota.
  */
+/** [SYNC-20] Whether the relay admits this owner: the one rule `relayGate` and `upgradeCheck` both ask. */
+const admits = (s: RelaySettings, ownerId: string): boolean => s.owners.has(ownerId);
+
 export const relayGate = (s: RelaySettings): Required<Pick<RelayConfig, 'isOwnerAllowed' | 'isOwnerWithinQuota'>> => ({
-  isOwnerAllowed: (ownerId) => s.owners.has(ownerId),
+  isOwnerAllowed: (ownerId) => admits(s, ownerId),
   isOwnerWithinQuota: (_ownerId, requiredBytes) => requiredBytes <= s.maxOwnerBytes,
 });
+
+/**
+ * [SYNC-20] B-15: the gate as `refusals.ts` asks it, before Evolu's handler: 400 for a URL without an owner id (read as
+ * Evolu reads it), 401 for an owner not listed, null to let it through.
+ */
+export const upgradeCheck = (s: RelaySettings): UpgradeCheck => (url) => {
+  const ownerId = url ? parseOwnerIdFromOwnerWebSocketTransportUrl(url) : null;
+  if (!ownerId) return 400;
+  return admits(s, ownerId) ? null : 401;
+};

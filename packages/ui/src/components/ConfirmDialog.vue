@@ -84,7 +84,6 @@ useKeymap({
 </template>
 
 <style>
-
 .cf-dialog {
   position: fixed;
   top: 22vh;
@@ -107,6 +106,5 @@ useKeymap({
   gap: 8px;
   flex-wrap: wrap;
 }
-
 
 </style>
