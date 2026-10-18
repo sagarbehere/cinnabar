@@ -20,6 +20,11 @@ Today the app needs no flow: the first launch creates a local account quietly (`
 4. **The phrase warning** is shown where the phrase starts to matter: when sync is set up (2), and in *Add a device* (ADR 137 decision 5). Not on the first launch.
 5. **A hint on an empty first list,** one line, says that someone who already uses Cinnabar elsewhere joins from Settings → Sync.
 
+## Settled while building (the owner, 2026-10-18, in conversation)
+
+- **The layout** (A of three shown): a 440px dialog like the question; a first page with the two ways as rows (↑ ↓ and Enter, or 1 and 2); then each way page by page, Esc going back a page and closing from the first.
+- **The phrase page** has a *Copy* button (⌘C); *Start syncing* asks for no "I've written it down" check: the warning is enough.
+
 ## Spec
 
 [UI-23] is rewritten to say this when it is accepted, in the commit that builds it.

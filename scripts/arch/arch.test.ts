@@ -192,6 +192,19 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('packages/core/src/app-info.ts', text, sig).hits).toEqual([]);
   });
 
+  it('phrase-store: the recovery phrase is read or kept only in account-key.ts (ADR 140)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'phrase-store');
+    const text = [
+      "const mnemonic = localStorage.getItem('cinnabar:owner');",
+      "await invoke('read_phrase', { origin });",
+      'await invoke(`keep_phrase`, { origin, phrase });',
+      "const phrase = await phrases.read(); localStorage.getItem('cinnabar:theme');",
+      "const readPhrase = () => opened.mnemonic; // read_phrase is the shell's",
+    ].join('\n');
+    expect(scanFile('apps/app/src/storage.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3]);
+    expect(scanFile('apps/app/src/account-key.ts', text, sig).hits).toEqual([]);
+  });
+
   it('changed-brand: a save\'s patch made anywhere but the two diffs (ADR 138 decision 2)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'changed-brand');
     const text = [

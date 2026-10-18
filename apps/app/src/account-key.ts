@@ -1,6 +1,7 @@
 // [SYNC-21] ADR 140: where this device keeps its account's recovery phrase. The Mac app: the macOS Keychain,
 // through the shell's two commands (`src-tauri/src/lib.rs`); a browser, and any other build: localStorage,
 // beside the database in the origin's storage. Only `storage.ts` reads or keeps it.
+import type { PlatformName } from '@cinnabar/core';
 import { invoke } from '@tauri-apps/api/core';
 
 /** Where versions before ADR 140 kept the phrase, and where a browser still does. */
@@ -27,19 +28,21 @@ class KeychainError extends Error {
 }
 
 /**
- * The Keychain, and the move out of `localStorage` (`earlier`): a phrase found there is kept in the Keychain, and
- * removed from `localStorage` only once the Keychain returns it. One left there beside the same in the Keychain (a
- * launch stopped between the two) is removed too; a different one is left alone.
+ * The Keychain, one item per `origin` (each origin has its own database: the built app's, `tauri dev`'s), and the
+ * move out of `localStorage` (`earlier`): a phrase found there is kept in the Keychain, and removed from
+ * `localStorage` only once the Keychain returns it. One left there beside the same in the Keychain (a launch stopped
+ * between the two) is removed too; a different one is an error, since either may be the account the database holds.
  */
-export function keychainPhrases(call: ShellCall, earlier: Pick<Storage, 'getItem' | 'removeItem'>): PhraseStore {
-  const readKept = async () => (await call<string | null>('read_phrase')) ?? undefined;
-  const keep = (phrase: string) => call<void>('keep_phrase', { phrase });
+export function keychainPhrases(call: ShellCall, earlier: Pick<Storage, 'getItem' | 'removeItem'>, origin: string): PhraseStore {
+  const readKept = async () => (await call<string | null>('read_phrase', { origin })) ?? undefined;
+  const keep = (phrase: string) => call<void>('keep_phrase', { origin, phrase });
   return {
     read: async () => {
       const kept = await readKept();
       const old = earlier.getItem(OWNER_KEY);
       if (kept) {
-        if (old === kept) earlier.removeItem(OWNER_KEY);
+        if (old && old !== kept) throw new KeychainError('The Keychain and this app’s storage hold different recovery phrases.');
+        if (old) earlier.removeItem(OWNER_KEY);
         return kept;
       }
       if (!old) return undefined;
@@ -52,5 +55,9 @@ export function keychainPhrases(call: ShellCall, earlier: Pick<Storage, 'getItem
   };
 }
 
-/** This build's place for the phrase: the Keychain in the Mac app, else `localStorage`. */
-export const devicePhrases = (o: { tauri: boolean; mac: boolean }): PhraseStore => (o.tauri && o.mac ? keychainPhrases(invoke, localStorage) : browserPhrases(localStorage));
+/**
+ * This build's place for the phrase: the Keychain in the Mac app (the shell has its commands only on macOS, and
+ * `platformName` tells a Mac from an iPad, which also says "Macintosh"), else `localStorage`.
+ */
+export const devicePhrases = (o: { tauri: boolean; platform: PlatformName; origin: string }): PhraseStore =>
+  o.tauri && o.platform === 'Mac' ? keychainPhrases(invoke, localStorage, o.origin) : browserPhrases(localStorage);

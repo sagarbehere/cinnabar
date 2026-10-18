@@ -74,11 +74,12 @@ function onKey(e: KeyboardEvent) {
 onMounted(async () => {
   try {
     exposeFaultHook(onFault);
-    const opened = await openStorage(onFault, devicePhrases({ tauri: isTauri, mac: platform === 'mac' })); // [SYNC-21]
+    const thisPlatform = platformName(navigator.userAgent, navigator.maxTouchPoints);
+    const opened = await openStorage(onFault, devicePhrases({ tauri: isTauri, platform: thisPlatform, origin: location.origin })); // [SYNC-21]
     volatile.value = !opened.lastingStorage;
     await devSeed(opened.adapter);
     const theme = await startTheme(browserThemeHost(document, window), opened.localState);
-    const device = await deviceLabel(opened.localState, platformName(navigator.userAgent, navigator.maxTouchPoints)); // [DATA-09] ADR 091
+    const device = await deviceLabel(opened.localState, thisPlatform); // [DATA-09] ADR 091
     const clock = devClock();
     store.value = await createAppStore({
       storage: opened.adapter, localState: opened.localState, newAccount: opened.created, clock, device, platform, theme, download, onFault,

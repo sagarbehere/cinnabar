@@ -50,7 +50,7 @@ export { type CoreContext, CoreError, createContext } from './context';
 export { builtinViewId } from './ids';
 export { maintenance, type MaintenanceReport, repairToast, startAccount } from './maintenance';
 export { updatedByText } from './updated-by';
-export { deviceLabel, platformName, renameDevice } from './device';
+export { deviceLabel, platformName, type PlatformName, renameDevice } from './device';
 export { readRelay } from './relay'; // setRelay and relayProblem with the screens that set it (ADR 137 decision 3)
 export { parseDateInput } from './dates';
 export { displayOutline, type Outline, type OutlineItem } from './display';

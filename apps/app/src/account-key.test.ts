@@ -10,11 +10,12 @@ function setUp(o: { keychain?: string; local?: string; keeps?: boolean; denied?:
   const local = new Map<string, string>(o.local ? [[OLD, o.local]] : []);
   const call: ShellCall = async <T>(command: string, args?: Record<string, unknown>) => {
     if (o.denied) throw new Error('User canceled the operation.');
+    expect(args?.['origin']).toBe('tauri://localhost'); // one item per origin, each with its own database
     if (command === 'keep_phrase' && o.keeps !== false) keychain = String(args?.['phrase']);
     return (command === 'read_phrase' ? keychain : undefined) as T;
   };
   const earlier = { getItem: (k: string) => local.get(k) ?? null, removeItem: (k: string) => void local.delete(k) };
-  return { store: keychainPhrases(call, earlier), keychain: () => keychain, local: () => local.get(OLD) };
+  return { store: keychainPhrases(call, earlier, 'tauri://localhost'), keychain: () => keychain, local: () => local.get(OLD) };
 }
 
 describe('the recovery phrase in the Keychain (ADR 140)', () => {
@@ -35,11 +36,12 @@ describe('the recovery phrase in the Keychain (ADR 140)', () => {
     expect(lost.local()).toBe('old phrase');
   });
 
-  it('[SYNC-21] a copy left in localStorage beside the same phrase in the Keychain goes; a different one stays', async () => {
+  it('[SYNC-21] a copy left in localStorage beside the same phrase in the Keychain goes; a different one is an error, and both stay', async () => {
     const same = setUp({ keychain: 'kept', local: 'kept' });
     expect([await same.store.read(), same.local()]).toEqual(['kept', undefined]);
     const other = setUp({ keychain: 'kept', local: 'another' });
-    expect([await other.store.read(), other.local()]).toEqual(['kept', 'another']);
+    await expect(other.store.read()).rejects.toThrow('The Keychain and this app’s storage hold different recovery phrases.');
+    expect([other.keychain(), other.local()]).toEqual(['kept', 'another']);
   });
 
   it('[SYNC-21] a Keychain that refuses is an error, never "no phrase": that would open a new account', async () => {

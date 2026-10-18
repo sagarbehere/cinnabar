@@ -2,17 +2,16 @@
 // adds only what a webview can't do: on macOS, keeping the account's recovery phrase in the Keychain ([SYNC-21], ADR 140).
 #[cfg(target_os = "macos")]
 mod phrase {
-  /// The Keychain item: the app's bundle identifier as its service, and this name.
-  const ITEM: &str = "recovery-phrase";
-
-  fn entry(app: &tauri::AppHandle) -> Result<keyring::Entry, String> {
-    keyring::Entry::new(&app.config().identifier, ITEM).map_err(|e| e.to_string())
+  /// The Keychain item: the app's bundle identifier as its service, and one name per origin of the webview,
+  /// since each origin has its own database (the built app's `tauri://localhost`, `tauri dev`'s server).
+  fn entry(app: &tauri::AppHandle, origin: &str) -> Result<keyring::Entry, String> {
+    keyring::Entry::new(&app.config().identifier, &format!("recovery-phrase {origin}")).map_err(|e| e.to_string())
   }
 
   /// The kept phrase, or none when the Keychain holds none; any other failure (access denied) is an error, never none.
   #[tauri::command]
-  pub fn read_phrase(app: tauri::AppHandle) -> Result<Option<String>, String> {
-    match entry(&app)?.get_password() {
+  pub fn read_phrase(app: tauri::AppHandle, origin: String) -> Result<Option<String>, String> {
+    match entry(&app, &origin)?.get_password() {
       Ok(phrase) => Ok(Some(phrase)),
       Err(keyring::Error::NoEntry) => Ok(None),
       Err(e) => Err(e.to_string()),
@@ -20,8 +19,8 @@ mod phrase {
   }
 
   #[tauri::command]
-  pub fn keep_phrase(app: tauri::AppHandle, phrase: String) -> Result<(), String> {
-    entry(&app)?.set_password(&phrase).map_err(|e| e.to_string())
+  pub fn keep_phrase(app: tauri::AppHandle, origin: String, phrase: String) -> Result<(), String> {
+    entry(&app, &origin)?.set_password(&phrase).map_err(|e| e.to_string())
   }
 }
 

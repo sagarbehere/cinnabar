@@ -1,6 +1,6 @@
 # 140. Where the recovery phrase is kept, and what joining leaves behind
 
-- Status: **accepted (by owner, 2026-10-18, in conversation)**: decisions 1–3 as written; the dialog's layout (A), a Copy button and no "written it down" check, in [UI-23]
+- Status: **accepted (by owner, 2026-10-18, in conversation)**: decisions 1–4 as written; after review F1 of d7a23543, one Keychain item per origin and decision 4 (also the owner's, in conversation)
 - Date: 2026-10-18
 - Amends: ADR 139 decision 3 (joining replaces this device's account, whose database stays on disk until Evolu can delete it)
 
@@ -14,15 +14,16 @@ Joining another account (ADR 139 decision 2) opens that account's own database. 
 
 ## Decision
 
-1. **The Mac app keeps the phrase in the macOS Keychain**, one item under the bundle identifier, through two commands of the app's own (`keyring` crate). On the first launch of a build with the Keychain, a phrase in `localStorage` moves to the Keychain and is removed from `localStorage` only after the Keychain returns it.
+1. **The Mac app keeps the phrase in the macOS Keychain**, through two commands of the app's own (`keyring` crate): one item per origin of the webview under the bundle identifier, since each origin has its own database (the built app's `tauri://localhost`, `tauri dev`'s server). On the first launch of a build with the Keychain, a phrase in `localStorage` moves to the Keychain and is removed from `localStorage` only after the Keychain returns it; a phrase there that differs from the Keychain's is an error at launch, never one silently chosen.
 2. **The web build keeps it in `localStorage`**, as now.
 3. **Joining replaces this device's account; its database stays on disk, unreachable** (its phrase is forgotten) until Evolu can delete a database (B-21). *Export first* (ADR 139 decision 3) is the way to keep its tasks.
+4. **The webview's data cleared, the Keychain item kept:** the app opens that account on an empty database, as a device that joined does before its first sync: with sync on, the relay sends everything back; without, the account is empty, with no built-in views until B-22.
 
 ## Where this lives
 
 - The phrase's place: `apps/app/src/account-key.ts` (the Keychain in the Mac app, `localStorage` in a browser), used only by `apps/app/src/storage.ts`; the Keychain's two commands in `apps/app/src-tauri/src/lib.rs`. A new row in `docs/architecture.md` §1.
-- Joining (`apps/app/src/storage.ts`): opens the joined account, sets its relay in that account's LocalState ([SYNC-19]), keeps its phrase, then the window reloads onto it.
-- Spec: [SYNC-21] (new), [UI-23] (rewritten with the dialog).
+- Built with this ADR: the Keychain and the move ([SYNC-21], new; signature `phrase-store`).
+- To build with the dialog (ADR 139): joining in `apps/app/src/storage.ts` (open the joined account, set its relay in that account's LocalState, [SYNC-19], keep its phrase, then reload onto it), and [UI-23] rewritten.
 
 ## Sync impact
 
