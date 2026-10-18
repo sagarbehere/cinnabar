@@ -1,8 +1,8 @@
 // Opens the local database, local-only; then syncs through this device's relay when one is set ([SYNC-15], [SYNC-19]).
 // Joining another account replaces it ([UI-23], ADR 140).
-import { joinPlan, readRelay, setRelay } from '@cinnabar/core';
+import { DEVICE_STATE_KEYS, joinPlan, readRelay, setRelay } from '@cinnabar/core';
 import { STORAGE_NAME } from '@cinnabar/core/app-info';
-import type { StorageFault } from '@cinnabar/storage/adapter';
+import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
 import { isRecoveryPhrase, openEvoluWeb } from '@cinnabar/storage/evolu/web';
 import type { PhraseStore } from './account-key';
 import type { SyncAccount } from './state/sync';
@@ -26,13 +26,18 @@ export async function openStorage(onFault: (fault: StorageFault | null) => void,
 
 /**
  * [UI-23] ADR 140: joins the account `phrase` opens, replacing this device's (`current`), once core's `joinPlan`
- * accepts both: opens it, sets the relay in its own LocalState ([SYNC-19]), closes it, then keeps its phrase. The
- * caller then reloads onto it; this device's own database stays on disk (B-21).
+ * accepts both: opens it, sets the relay in its own LocalState ([SYNC-19]) and carries this device's own state there
+ * from `local` (its name and theme, `DEVICE_STATE_KEYS`), closes it, then keeps its phrase. The caller then reloads
+ * onto it; this device's own database stays on disk (B-21).
  */
-export async function joinAccount(typed: { phrase: string; relay: string }, o: { current: string; phrases: PhraseStore }): Promise<void> {
+export async function joinAccount(typed: { phrase: string; relay: string }, o: { current: string; phrases: PhraseStore; local: Pick<LocalState, 'get'> }): Promise<void> {
   const plan = joinPlan({ ...typed, current: o.current }, isRecoveryPhrase);
   const joined = await openEvoluWeb({ appName: STORAGE_NAME, mnemonic: plan.phrase });
   try {
+    for (const key of DEVICE_STATE_KEYS) {
+      const value = await o.local.get<unknown>(key);
+      if (value !== undefined) await joined.localState.set(key, value); // none set: the joined account's default, as here
+    }
     await setRelay(joined.localState, plan.relay);
   } finally {
     await joined.dispose();
@@ -46,7 +51,7 @@ export function syncAccount(opened: Awaited<ReturnType<typeof openStorage>>, phr
     phrase: opened.mnemonic, relay: opened.relay, copy: host.copy,
     syncThrough: (relay) => void opened.syncThrough(relay),
     join: async (phrase, relay) => {
-      await joinAccount({ phrase, relay }, { current: opened.mnemonic, phrases });
+      await joinAccount({ phrase, relay }, { current: opened.mnemonic, phrases, local: opened.localState });
       host.reload();
     },
   };

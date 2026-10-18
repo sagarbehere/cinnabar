@@ -6,7 +6,7 @@ import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRo
 import { ESCAPE, joinReplacesText, PHRASE_WARNING, SYNC_DIALOG_KEYS } from '@cinnabar/core';
 import { computed, nextTick, ref, watch } from 'vue';
 import { useKeyText, withKey } from '../logic/key-hints';
-import { bindKeys, useKeymap } from '../logic/keymap';
+import { bindKeys, enterRunsDefault, useKeymap } from '../logic/keymap';
 import type { SyncPage } from '../logic/screens';
 import Icon from './Icon.vue';
 
@@ -56,7 +56,7 @@ const on = (page: SyncPage, act: () => unknown) => () => (props.page === page ? 
 useKeymap({
   layer: 'dialog', modal: true, inFields: true,
   run: bindKeys(SYNC_DIALOG_KEYS, {
-    next: () => next,
+    next: () => (enterRunsDefault(content.value?.$el, mainButton.value) ? next : undefined), // a way's row or another button: its own Enter
     back: () => () => emit('back'),
     down: on('choose', () => (highlighted.value = 'join')),
     up: on('choose', () => (highlighted.value = 'sync')),
@@ -75,6 +75,7 @@ const mainLabel = computed(() => ({ choose: 'Continue', relay: 'Continue', phras
 
 // Each page's field has the focus when it opens; the first page, the dialog itself (its rows answer ↑ ↓).
 const content = ref<{ $el: HTMLElement }>();
+const mainButton = ref<HTMLButtonElement>();
 const relayField = ref<HTMLInputElement>();
 const phraseField = ref<HTMLTextAreaElement>();
 watch(() => props.page, async (page) => {
@@ -135,7 +136,7 @@ watch(() => props.page, async (page) => {
           <button v-if="page === 'phrase'" type="button" class="sd-button sd-left" :title="withKey('Copy', keyText('Mod+C'))" @click="emit('copy')">Copy <kbd>{{ keyText('Mod+C') }}</kbd></button>
           <button v-if="page === 'join' && replaces" type="button" class="sd-button sd-left" :title="withKey('Export first', keyText('Mod+E'))" @click="emit('export-first')">Export first <kbd>{{ keyText('Mod+E') }}</kbd></button>
           <button type="button" class="sd-button" :title="withKey(backLabel, escape)" @click="emit('back')">{{ backLabel }} <kbd>{{ escape }}</kbd></button>
-          <button type="button" class="sd-button" :class="page === 'join' && replaces ? 'sd-danger' : 'button-primary'" :title="withKey(mainLabel, enter)" @click="next">{{ mainLabel }} <kbd>{{ enter }}</kbd></button>
+          <button ref="mainButton" type="button" class="sd-button" :class="page === 'join' && replaces ? 'button-danger' : 'button-primary'" :title="withKey(mainLabel, enter)" @click="next">{{ mainLabel }} <kbd>{{ enter }}</kbd></button>
         </div>
       </DialogContent>
     </DialogPortal>
@@ -326,22 +327,17 @@ kbd {
   gap: 8px;
   height: 32px;
   padding: 0 12px;
+  border-width: 1px;
+  border-style: solid; /* its colour: the shared looks', or the plain one below */
   border-radius: var(--radius-control);
   font: inherit;
   font-size: var(--text-ui);
   cursor: pointer;
 }
 
-.sd-button:not(.button-primary, .sd-danger) {
-  border: 1px solid var(--line);
+.sd-button:not(.button-primary, .button-danger) {
+  border-color: var(--line);
   background: var(--pane);
   color: var(--ink);
-}
-
-.sd-danger {
-  border: 1px solid var(--red);
-  background: var(--red);
-  color: var(--pane);
-  font-weight: 600;
 }
 </style>

@@ -5,7 +5,7 @@ import { AlertDialogContent, AlertDialogDescription, AlertDialogOverlay, AlertDi
 import { onMounted, ref } from 'vue';
 import { ESCAPE, keyName, QUESTION_KEYS, type AnswerLetter } from '@cinnabar/core';
 import { useKeyText, withKey } from '../logic/key-hints';
-import { bindKeys, useKeymap } from '../logic/keymap';
+import { bindKeys, enterRunsDefault, useKeymap } from '../logic/keymap';
 
 export interface ConfirmChoice {
   value: string;
@@ -47,11 +47,8 @@ useKeymap({
   layer: 'dialog', modal: true, inFields: true,
   run: bindKeys(QUESTION_KEYS, {
     cancel: () => () => emit('cancel'),
-    choose: () => {
-      const at = document.activeElement;
-      // Another of its buttons moved to with Tab presses itself; else Enter is the default answer (review F1 of d1fe46b: not by a look's class).
-      return at instanceof HTMLButtonElement && at.closest('.cf-dialog') && at !== defaultButton() ? undefined : answer(props.choices.find((c) => c.default));
-    },
+    // Another of its buttons moved to with Tab presses itself; else Enter is the default answer (review F1 of d1fe46b).
+    choose: () => (enterRunsDefault(document.activeElement?.closest('.cf-dialog'), defaultButton()) ? answer(props.choices.find((c) => c.default)) : undefined),
     letter: (keys) => answer(props.choices.find((c) => c.key === keyName(keys))),
   }),
 });
@@ -74,7 +71,7 @@ useKeymap({
             :data-value="c.value"
             type="button"
             class="cf-button"
-            :class="{ 'button-primary': c.default, danger: c.danger }"
+            :class="{ 'button-primary': c.default && !c.danger, 'button-danger': c.danger }"
             :title="withKey(c.label, keyLabel(c))"
             @click="emit('choose', c.value)"
           >
@@ -124,13 +121,6 @@ useKeymap({
   font: inherit;
   font-size: var(--text-ui);
   cursor: pointer;
-}
-
-.cf-button.danger {
-  border-color: var(--red);
-  background: var(--red);
-  color: var(--pane);
-  font-weight: 600;
 }
 
 .cf-button kbd {

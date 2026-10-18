@@ -190,3 +190,13 @@ export function useFieldKeys(layer: KeyLayer, el: () => Element | null | undefin
 export function useEnterKey(el: () => Element | null | undefined, enter: () => unknown): void {
   useFieldKeys('field', el, bindKeys(TEXT_BOX_KEYS, { keep: () => enter }));
 }
+
+/**
+ * Enter in a dialog with a main action (the question, the sync dialog; ADR 102): another of its buttons, moved to
+ * with Tab, presses itself (a button's own Enter); otherwise Enter runs the main action. Asked by the element with
+ * the focus, never by a look's class (review F1 of d1fe46b).
+ */
+export function enterRunsDefault(dialog: Element | null | undefined, main: Element | null | undefined): boolean {
+  const at = document.activeElement;
+  return !(at instanceof HTMLButtonElement && !!dialog?.contains(at) && at !== main);
+}

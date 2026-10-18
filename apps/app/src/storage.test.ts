@@ -56,18 +56,21 @@ describe('syncing (ADR 137 decision 2)', () => {
 });
 
 describe('joining (ADR 140)', () => {
-  it('[UI-23] [SYNC-19] [SYNC-21] opens the joined account, sets the relay in it, closes it, then keeps its phrase', async () => {
+  it('[UI-23] [SYNC-19] [SYNC-21] [DATA-09] opens the joined account, carries this device’s name and theme and sets the relay in it, closes it, then keeps its phrase', async () => {
     const { joinAccount } = await import('./storage');
     stored.set('cinnabar:owner', 'this device');
-    await joinAccount({ phrase: ' Joined Words ', relay: 'wss://sync.example.com' }, { current: 'this device', phrases });
-    expect(opens).toEqual(['open joined words', 'joined words: relay = wss://sync.example.com', 'close joined words']);
+    const here = new Map<string, unknown>([['device_label', 'Studio'], ['theme', 'dark'], ['collapsed', ['a']]]);
+    await joinAccount({ phrase: ' Joined Words ', relay: 'wss://sync.example.com' }, { current: 'this device', phrases, local: { get: async <T>(k: string) => here.get(k) as T } });
+    expect(opens).toEqual([ // this device's name and theme come along; what is collapsed is the account's
+      'open joined words', 'joined words: device_label = Studio', 'joined words: theme = dark', 'joined words: relay = wss://sync.example.com', 'close joined words',
+    ]);
     expect(stored.get('cinnabar:owner')).toBe('joined words');
   });
 
   it('[UI-23] refuses words that aren’t a phrase, or a relay that isn’t one, before opening or keeping anything', async () => {
     const { joinAccount } = await import('./storage');
-    await expect(joinAccount({ phrase: 'other words', relay: 'wss://sync.example.com' }, { current: 'x', phrases })).rejects.toThrow('That isn’t a recovery phrase');
-    await expect(joinAccount({ phrase: 'joined words', relay: 'sync.example.com' }, { current: 'x', phrases })).rejects.toThrow('wss://');
+    await expect(joinAccount({ phrase: 'other words', relay: 'wss://sync.example.com' }, { current: 'x', phrases, local: { get: async () => undefined } })).rejects.toThrow('That isn’t a recovery phrase');
+    await expect(joinAccount({ phrase: 'joined words', relay: 'sync.example.com' }, { current: 'x', phrases, local: { get: async () => undefined } })).rejects.toThrow('wss://');
     expect([opens, stored.size]).toEqual([[], 0]);
   });
 });

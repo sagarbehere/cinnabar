@@ -40,6 +40,7 @@ export {
   type UiActions,
 } from './commands/registry';
 export { type ShortcutGroup, shortcutSheet } from './commands/shortcut-sheet';
+export { THEME_KEY } from './commands/theme';
 export { completeSubtasksQuestion, completeTasksTitle, deleteTasksTitle, selectedTasksText, type SubtasksQuestion } from './commands/task-words';
 export { deleteTagTitle, tagUsageText } from './commands/tags';
 export { trashCountText, trashSubtasksText } from './commands/trash';
@@ -51,7 +52,7 @@ export { type CoreContext, CoreError, createContext } from './context';
 export { builtinViewId } from './ids';
 export { maintenance, type MaintenanceReport, repairToast, startAccount } from './maintenance';
 export { updatedByText } from './updated-by';
-export { deviceLabel, platformName, type PlatformName, renameDevice } from './device';
+export { DEVICE_STATE_KEYS, deviceLabel, platformName, type PlatformName, renameDevice } from './device';
 export { readRelay, relayProblem, setRelay } from './relay';
 export { heldTaskCount, joinPlan, joinReplacesText, JOIN_HINT, PHRASE_COPIED, PHRASE_WARNING } from './account';
 export { parseDateInput } from './dates';

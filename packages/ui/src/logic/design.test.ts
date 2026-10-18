@@ -6,7 +6,8 @@ import { OPTION_COLORS } from '@cinnabar/filter';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { contrastRatio, readThemes } from '../testing';
 import { VIEW_TONES } from './icons';
-import { resolveTheme, startTheme, THEME_KEY, type ThemeHost } from './theme';
+import { THEME_KEY } from '@cinnabar/core';
+import { resolveTheme, startTheme, type ThemeHost } from './theme';
 
 const tokens = readThemes(readFileSync(new URL('../../tokens.css', import.meta.url), 'utf8'));
 

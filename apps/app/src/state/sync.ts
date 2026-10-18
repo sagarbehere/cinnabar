@@ -82,9 +82,9 @@ export function createSync(d: SyncDeps) {
     joinAccount: (phrase: string, relay: string) => d.account.join(phrase, relay),
   };
 
-  /** ADR 057: a step of the one refresh: whether the account holds a task, for the empty list's hint. */
+  /** ADR 057: a step of the one refresh: whether the account holds a task, for the empty list's hint (none while it syncs). */
   async function reload() {
-    state.sync.holdsTasks = (await heldTaskCount(d.core)) > 0;
+    if (state.sync.relay === null) state.sync.holdsTasks = (await heldTaskCount(d.core)) > 0;
   }
 
   return { actions, ui, reload, phrase: d.account.phrase };

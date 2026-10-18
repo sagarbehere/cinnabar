@@ -114,7 +114,7 @@ export interface CommandContext {
   pane?: boolean;
   /** [CMD-32] Present while the Trash is open: the task of its selected row, if any. */
   trash?: { selected: string | null };
-  /** [UI-74] [CMD-51] `false` when the screen shows no list for ↑ ↓ to move in (Help, the view editor, Settings → General and Data). */
+  /** [UI-74] [CMD-51] `false` when the screen shows no list for ↑ ↓ to move in (Help, the view editor, Settings → General, Data and Sync). */
   list?: boolean;
   /** [UI-23] This device syncs: it has a relay ([SYNC-19]). */
   syncing?: boolean;

@@ -155,6 +155,15 @@ button.button-primary {
   font-weight: 600;
 }
 
+/* The default action when it throws something away (ADR 104): the question's "Discard", the sync dialog's
+   "Join and replace". Filled in red; `button.` for the same reason as `.button-primary`. */
+button.button-danger {
+  border-color: var(--red);
+  background: var(--red);
+  color: var(--pane);
+  font-weight: 600;
+}
+
 /* An item of a list a key or the pointer moves through: a picker's, the completion list's, a right-click
    menu's (ADR 132); highlighted as Reka marks it (`data-highlighted`) or as the completion list does
    (`.on`). Each sets its own height and spacing. Its hint beside it: `.list-hint`. */

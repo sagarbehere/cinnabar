@@ -78,7 +78,9 @@ test.describe('setting sync up', () => {
     await expect(hint(page)).toBeHidden();
 
     await setUpSync(page);
-    await page.keyboard.press('2');
+    await page.keyboard.press('ArrowDown'); // the highlighted way is the one Enter takes
+    await expect(dialog(page).getByRole('radio', { name: /Join an account/ })).toHaveAttribute('aria-checked', 'true');
+    await page.keyboard.press('Enter');
     await expect(dialog(page).getByRole('note')).toHaveText('This device holds 1 task. Joining replaces it with that account’s. Export it first to keep a copy.');
     const download = page.waitForEvent('download');
     await page.keyboard.press(`${mod}+e`);
@@ -90,6 +92,13 @@ test.describe('setting sync up', () => {
     await page.keyboard.type(RELAY);
     await page.keyboard.press('Enter');
     await expect(dialog(page).getByRole('alert')).toHaveText('That isn’t a recovery phrase: type its words as the other device shows them.');
+    const again = page.waitForEvent('download');
+    await page.keyboard.press('Tab'); // to Export first: Enter presses the button with the focus, never Join and replace
+    await expect(dialog(page).getByRole('button', { name: /Export first/ })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await again;
+    await expect(dialog(page).getByRole('heading', { name: 'Join an account' })).toBeVisible();
+    await page.keyboard.press('Shift+Tab'); // back to the relay
 
     await page.keyboard.press('Shift+Tab');
     await page.keyboard.press(`${mod}+a`);

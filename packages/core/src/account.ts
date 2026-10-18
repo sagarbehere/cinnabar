@@ -37,7 +37,7 @@ export function joinPlan(o: { phrase: string; relay: string; current: string }, 
 }
 
 /** [UI-23] ADR 139 decision 3: the tasks joining would replace, in the list or the Trash (what an export carries). */
-export async function heldTaskCount(ctx: Pick<CoreContext, 'storage'>): Promise<number> {
+export async function heldTaskCount(ctx: CoreContext): Promise<number> {
   const [row] = await ctx.storage.query<{ n: number }>({ sql: `SELECT count(*) AS n FROM task WHERE NOT (${taskIs('gone')})`, params: [] });
   return Number(row?.n ?? 0);
 }
