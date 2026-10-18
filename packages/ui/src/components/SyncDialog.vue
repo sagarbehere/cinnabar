@@ -133,10 +133,10 @@ watch(() => props.page, async (page) => {
         <p v-if="error" class="sd-error" role="alert">{{ error }}</p>
 
         <div class="sd-actions">
-          <button v-if="page === 'phrase'" type="button" class="sd-button sd-left" :title="withKey('Copy', keyText('Mod+C'))" @click="emit('copy')">Copy <kbd>{{ keyText('Mod+C') }}</kbd></button>
-          <button v-if="page === 'join' && replaces" type="button" class="sd-button sd-left" :title="withKey('Export first', keyText('Mod+E'))" @click="emit('export-first')">Export first <kbd>{{ keyText('Mod+E') }}</kbd></button>
-          <button type="button" class="sd-button" :title="withKey(backLabel, escape)" @click="emit('back')">{{ backLabel }} <kbd>{{ escape }}</kbd></button>
-          <button ref="mainButton" type="button" class="sd-button" :class="page === 'join' && replaces ? 'button-danger' : 'button-primary'" :title="withKey(mainLabel, enter)" @click="next">{{ mainLabel }} <kbd>{{ enter }}</kbd></button>
+          <button v-if="page === 'phrase'" type="button" class="dialog-button sd-left" :title="withKey('Copy', keyText('Mod+C'))" @click="emit('copy')">Copy <kbd>{{ keyText('Mod+C') }}</kbd></button>
+          <button v-if="page === 'join' && replaces" type="button" class="dialog-button sd-left" :title="withKey('Export first', keyText('Mod+E'))" @click="emit('export-first')">Export first <kbd>{{ keyText('Mod+E') }}</kbd></button>
+          <button type="button" class="dialog-button" :title="withKey(backLabel, escape)" @click="emit('back')">{{ backLabel }} <kbd>{{ escape }}</kbd></button>
+          <button ref="mainButton" type="button" class="dialog-button" :class="page === 'join' && replaces ? 'button-danger' : 'button-primary'" :title="withKey(mainLabel, enter)" @click="next">{{ mainLabel }} <kbd>{{ enter }}</kbd></button>
         </div>
       </DialogContent>
     </DialogPortal>
@@ -144,11 +144,6 @@ watch(() => props.page, async (page) => {
 </template>
 
 <style scoped>
-kbd {
-  font-family: var(--font-body);
-  font-size: var(--text-key);
-  opacity: 0.75;
-}
 
 .sd-dialog {
   position: fixed;
@@ -321,23 +316,5 @@ kbd {
   margin-right: 0;
 }
 
-.sd-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 32px;
-  padding: 0 12px;
-  border-width: 1px;
-  border-style: solid; /* its colour: the shared looks', or the plain one below */
-  border-radius: var(--radius-control);
-  font: inherit;
-  font-size: var(--text-ui);
-  cursor: pointer;
-}
 
-.sd-button:not(.button-primary, .button-danger) {
-  border-color: var(--line);
-  background: var(--pane);
-  color: var(--ink);
-}
 </style>

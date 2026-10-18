@@ -84,7 +84,7 @@ export function createSelection(d: SelectionDeps) {
     state.activeId = null;
     state.anchor = null;
     d.stopCountdowns(); // [UI-17] leaving the view ends every countdown
-    await Promise.all([d.localState.set('lastView', id), d.loadOutline()]); // the last view (this device's), written beside the load as before; a failed write reaches the queue
+    await Promise.all([d.localState.set('lastView', id), d.loadOutline()]); // the last view (the account's local state, not carried by a join), written beside the load as before; a failed write reaches the queue
   }
 
   /** The one task these ids are (the detail pane's), if they are one loaded task. */

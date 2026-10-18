@@ -63,14 +63,14 @@ useKeymap({
         <AlertDialogTitle class="visually-hidden">{{ title }}</AlertDialogTitle>
         <AlertDialogDescription class="cf-message">{{ message }}</AlertDialogDescription>
         <div class="cf-actions">
-          <button ref="cancelButton" type="button" class="cf-button" :title="withKey(cancelLabel ?? 'Cancel', escape)" @click="emit('cancel')">{{ cancelLabel ?? 'Cancel' }} <kbd>{{ escape }}</kbd></button>
+          <button ref="cancelButton" type="button" class="dialog-button" :title="withKey(cancelLabel ?? 'Cancel', escape)" @click="emit('cancel')">{{ cancelLabel ?? 'Cancel' }} <kbd>{{ escape }}</kbd></button>
           <button
             v-for="c in choices"
             :key="c.value"
             ref="buttons"
             :data-value="c.value"
             type="button"
-            class="cf-button"
+            class="dialog-button"
             :class="{ 'button-primary': c.default && !c.danger, 'button-danger': c.danger }"
             :title="withKey(c.label, keyLabel(c))"
             @click="emit('choose', c.value)"
@@ -108,24 +108,5 @@ useKeymap({
   flex-wrap: wrap;
 }
 
-.cf-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  background: var(--pane);
-  color: var(--ink);
-  font: inherit;
-  font-size: var(--text-ui);
-  cursor: pointer;
-}
 
-.cf-button kbd {
-  font-family: var(--font-body);
-  font-size: var(--text-key);
-  opacity: 0.75;
-}
 </style>

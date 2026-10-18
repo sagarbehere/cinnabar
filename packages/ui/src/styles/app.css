@@ -155,6 +155,31 @@ button.button-primary {
   font-weight: 600;
 }
 
+/* A dialog's button, with its key beside its label: the question's answers, the sync dialog's actions (ADR 132).
+   Unscoped and one class, so `.button-primary` and `.button-danger` (`button.`) outrank it; no `font` shorthand,
+   which would undo their weight. */
+.dialog-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--pane);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: var(--text-ui);
+  cursor: pointer;
+}
+
+/* A key shown in a modal dialog: beside a button's label, on the sync dialog's ways. */
+.modal-dialog kbd {
+  font-family: var(--font-body);
+  font-size: var(--text-key);
+  opacity: 0.75;
+}
+
 /* The default action when it throws something away (ADR 104): the question's "Discard", the sync dialog's
    "Join and replace". Filled in red; `button.` for the same reason as `.button-primary`. */
 button.button-danger {
