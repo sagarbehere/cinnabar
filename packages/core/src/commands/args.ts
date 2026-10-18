@@ -104,14 +104,21 @@ export type CommandId = keyof CommandArgs;
  * may name (decision 4). `Add` keeps keys and the palette to these.
  */
 export type BareCommandId = { [K in CommandId]: undefined extends CommandArgs[K] ? K : never }[CommandId];
-/** The commands that open the property pickers, `P`'s and "Set property…": the one picker two commands share (ADR 138). */
-export type PropertyCommand = 'task.setPriority' | 'task.setProperty';
 /** [TREE-11] ADR 131: a drop into a view that completes asks about open subtasks; the answer runs it again with them. */
 export type CompleteAgain = { command: 'task.moveTo'; args: { view: string } };
 /**
  * What a call passes after the id: the arguments, which may be left out only when every command `K` names runs
  * without (`[K]`: a union of ids isn't split, so one command that needs its arguments makes them needed).
  */
-export type ArgsOf<K extends CommandId> = [K] extends [BareCommandId] ? [args?: CommandArgs[K]] : [args: CommandArgs[K]];
+export type ArgsOf<K extends CommandId> = [K] extends [BareCommandId]
+  ? SameArgs<K> extends true ? [args?: CommandArgs[K]] : [args?: undefined] // ids alike, or run with none
+  : SameArgs<K> extends true ? [args: CommandArgs[K]] : never;
+/**
+ * Whether every command `K` names takes the same arguments (a union of ids: the three date commands do). One whose
+ * arguments differ can't be passed together with another's: a call names one command, or several alike (review F1).
+ */
+type SameArgs<K extends CommandId> = false extends { [M in K]: [CommandArgs[K]] extends [CommandArgs[M]] ? true : false }[K] ? false : true;
 /** `ArgsOf`, then one more optional parameter of a caller's own (the app's target, a test's context). */
-export type ArgsThen<K extends CommandId, T> = [K] extends [BareCommandId] ? [args?: CommandArgs[K], then?: T] : [args: CommandArgs[K], then?: T];
+export type ArgsThen<K extends CommandId, T> = [K] extends [BareCommandId]
+  ? SameArgs<K> extends true ? [args?: CommandArgs[K], then?: T] : [args?: undefined, then?: T]
+  : SameArgs<K> extends true ? [args: CommandArgs[K], then?: T] : never;

@@ -6,7 +6,7 @@ function setup() {
   let shifted = false;
   let trashOpen = false;
   const runner = controlRunner<string>({
-    run: async (command, args, target) => void ran.push(`${command} ${JSON.stringify(args)}${target ? ` on ${target}` : ''}`),
+    run: async (command, ...[args, target]) => void ran.push(`${command} ${JSON.stringify(args)}${target ? ` on ${target}` : ''}`),
     inTrash: () => trashOpen,
     list: { select: (row) => ran.push(`select ${row}`), target: (row) => `row ${row}` },
     trash: { select: (row) => ran.push(`select trash ${row}`), target: (row) => `trash row ${row}` },

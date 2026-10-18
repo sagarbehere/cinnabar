@@ -1,6 +1,6 @@
 // The pickers (ADR 112): what each one lists, loaded when it opens and by the refresh while it is
-// open (R-11), and what a pick runs: the command that opened it, on the target it was opened for (ADR 055, ADR 064).
-import { DATE_FIELD_COMMANDS, DURATION_EXAMPLE, type PropertyCommand, moveToTargets, paletteTasks, parseDateInput, parseValue, SAVED_VIEWS, type CommandContext, type CommandRegistry, type CoreContext, type PropertyDef, type Schema } from '@cinnabar/core';
+// open (R-11), and what a pick runs: the command its kind names, on the target it was opened for (ADR 055, ADR 064).
+import { DATE_FIELD_COMMANDS, DURATION_EXAMPLE, moveToTargets, paletteTasks, parseDateInput, parseValue, SAVED_VIEWS, type CommandContext, type CommandRegistry, type CoreContext, type PropertyDef, type Schema } from '@cinnabar/core';
 import { builtinName, isDateField, startOfNextWeek, type DateField, type TaskRow } from '@cinnabar/filter';
 import { formatDayDate, tagPickerItems, THEME_CHOICES, typedValueItems, type PickerItem, type ThemePreference } from '@cinnabar/ui/logic';
 import type { ComputedRef, ShallowRef } from 'vue';
@@ -172,16 +172,16 @@ function pickHandlers(d: PickerDeps) {
   }
 
   /**
-   * [PROP-20] [PROP-21] A property's value picked or typed, run by the command that opened the picker, with the key:
-   * `P`'s takes none and sets its own property, so the key is the one it shows (ADR 138: two commands share this picker).
+   * [PROP-20] [PROP-21] A property's value picked or typed: set on the property the picker shows, by its key, whichever
+   * command opened it (`P`'s too: its property could change while the picker is open; ADR 138).
    */
-  async function pickPropertyValue(p: OpenPicker, prop: PropertyDef, value: string, command: PropertyCommand) {
+  async function pickPropertyValue(p: OpenPicker, prop: PropertyDef, value: string) {
     const [kind, ...rest] = value.split(':');
     const arg = rest.join(':');
     let next: unknown;
     if (value === 'clear') next = null;
     else if (kind === 'opt' && prop.type === 'multi_select') {
-      await d.run(command, { key: prop.key, toggle: arg }, p.target); // [CMD-25]
+      await d.run('task.setProperty', { key: prop.key, toggle: arg }, p.target); // [CMD-25]
       return;
     } else if (kind === 'opt') next = arg;
     else if (prop.type === 'date') next = value;
@@ -190,7 +190,7 @@ function pickHandlers(d: PickerDeps) {
       if (next === undefined) return;
     }
     if (prop.type !== 'multi_select') state.picker = null;
-    await d.run(command, { key: prop.key, value: next }, p.target);
+    await d.run('task.setProperty', { key: prop.key, value: next }, p.target);
   }
 
   /** The pickers left once the others are handled run their one command (ADR 064): a date, a sidebar group, Move to…. */
@@ -204,7 +204,8 @@ function pickHandlers(d: PickerDeps) {
   function runArgument(picker: 'show-tag' | 'theme', value: string, target: Target) {
     if (picker === 'show-tag') return d.run('tag.show', { tag: value }, target);
     const theme = THEME_CHOICES.find((c) => c.value === value)?.value;
-    return theme ? d.run('settings.setTheme', { theme }, target) : undefined;
+    if (!theme) throw new Error(`No theme "${value}".`); // the picker lists only THEME_CHOICES
+    return d.run('settings.setTheme', { theme }, target);
   }
 
   return { palettePick, pickPropertyValue, runClosing, runArgument };
@@ -221,10 +222,10 @@ export function createPickers(d: PickerDeps) {
   }
 
   /** Opens a picker for a target: what is picked acts on it (ADR 055). */
-  async function openPicker(kind: PickerKind, target: Target, how: { key?: string; command?: PropertyCommand | undefined } = {}) {
+  async function openPicker(kind: PickerKind, target: Target, how: { key?: string } = {}) {
     await loadPickerLists(kind, target);
     if (kind === 'tags' || kind === 'show-tag') await d.loadTags(); // [CMD-34] [CMD-35]
-    state.picker = { kind, target, ...(how.key ? { key: how.key } : {}), ...(how.command ? { command: how.command } : {}) };
+    state.picker = { kind, target, ...(how.key ? { key: how.key } : {}) };
   }
 
   async function onPick(value: string) {
@@ -233,8 +234,7 @@ export function createPickers(d: PickerDeps) {
     if (!p || !s) return;
     const [kind, ...rest] = value.split(':');
     const arg = rest.join(':');
-    // Every picker but the palette runs the command that opened it (ADR 064), which its kind names; only the property
-    // pickers, shared by `P` and "Set property…", keep which one (ADR 138).
+    // Every picker but the palette runs the command its kind names (ADR 064, ADR 138).
     const picker = p.kind;
     switch (picker) {
       case 'show-tag':
@@ -249,11 +249,11 @@ export function createPickers(d: PickerDeps) {
         else if (kind === 'add') await d.run('task.setTags', { add: JSON.parse(arg) as string[] }, p.target); // [CMD-34]
         return;
       case 'property':
-        state.picker = { kind: 'property-value', key: value, target: p.target, ...(p.command ? { command: p.command } : {}) };
+        state.picker = { kind: 'property-value', key: value, target: p.target };
         return;
       case 'property-value': {
         const prop = s.properties.find((x) => x.key === p.key);
-        if (prop && p.command) await pick.pickPropertyValue(p, prop, value, p.command);
+        if (prop) await pick.pickPropertyValue(p, prop, value);
         return;
       }
       default: // a date, a sidebar group, Move to…: a new kind doesn't type-check here until it has its case
@@ -262,13 +262,9 @@ export function createPickers(d: PickerDeps) {
     }
   }
 
-  /**
-   * A command's picker: the property pickers keep the command that opened them (`P`'s and "Set property…" share them);
-   * the others' kind names their one command. A key goes straight to that property's values.
-   */
-  function openFor(kind: PickerKind | 'property', target: Target, key?: string, opener?: PropertyCommand) {
-    const shared = opener ? { command: opener } : {};
-    return kind === 'property' && key ? openPicker('property-value', target, { key, ...shared }) : openPicker(kind, target, shared);
+  /** A command's picker, whose kind names what its pick runs (ADR 064); a key goes straight to that property's values. */
+  function openFor(kind: PickerKind, target: Target, key?: string) {
+    return kind === 'property' && key ? openPicker('property-value', target, { key }) : openPicker(kind, target);
   }
 
   return { loadPickerLists, openPicker, openFor, pickerProps: () => pickerProps(d), onPick };

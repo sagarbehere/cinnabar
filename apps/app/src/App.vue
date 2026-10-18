@@ -383,7 +383,7 @@ async function rename(id: string, edit: RowEdit) {
         :breadcrumb="store.pane.value.detail.breadcrumb"
         :properties="store.pane.value.detail.properties"
         :today="store.state.today"
-        @update="(id, field, value) => store!.run(field === 'title' ? 'task.rename' : 'task.setNotes', field === 'title' ? { title: value } : { notes: value }, store!.on([id]))"
+        @update="(id, field, value) => (field === 'title' ? store!.run('task.rename', { title: value }, store!.on([id])) : store!.run('task.setNotes', { notes: value }, store!.on([id])))"
         @set-property="(id, key, value) => store!.run('task.setProperty', { key, value }, store!.on([id]))"
         @set-flag="(id, f, v) => store!.run('task.setFlag', { field: f, value: v }, store!.on([id]))"
         @edit-fields="store.openSettings('properties')"

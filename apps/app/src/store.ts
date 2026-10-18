@@ -23,7 +23,7 @@ import { createLingering } from './state/linger';
 import { closeInnermost } from './escape';
 import { takesKeyOn } from './screen-keys';
 import { controlRunner } from './controls';
-import { createRunner, StuckJobError, type RunRest, type Runner } from './runner';
+import { createRunner, StuckJobError, type Runner } from './runner';
 import { onTrashRow, type Target } from './target';
 import { createAppState } from './state/app-state';
 import { createMenus } from './state/menus';
@@ -158,7 +158,7 @@ export async function createAppStore(o: AppOptions) {
     setExpanded: (expanded) => (t.active ? setExpanded(taskOfKey(t.active), expanded) : undefined),
     startRename: () => rowEditor.startRename(t.selection[0] ?? null), // [UI-69]
     // P (priority) arrives with a fixed property: go straight to its values.
-    openPicker: (kind, key, opener) => openFor(kind, t, key, opener),
+    openPicker: (kind, key) => openFor(kind, t, key),
     editFilter: () => openViewEditor(state.viewId, { tab: 'text' }), // `/`: the filter as text
     jumpToPinnedView: (n) => leaveEditor(async () => {
       const v = sidebarViews.value.inOrder[n - 1]; // [CMD-45]
@@ -242,7 +242,7 @@ export async function createAppStore(o: AppOptions) {
   const drag: DragDeps = {
     state, core, registry, platform: o.platform, schema: () => schema.value, view: () => view.value, listRows: () => listRows.value,
     navigable: () => navigable.value, rowData: () => rowData.value, select,
-    run: (id, args, ids) => run(id, args, on(ids)), // ADR 055: on the dragged tasks
+    run, on,
     selectTasks,
   };
   const dragView = computed(() => drawDrag(drag));
@@ -251,7 +251,7 @@ export async function createAppStore(o: AppOptions) {
 
   /** [UI-61] A control's click (ADR 101): its command, on its row when it has one (a list row, or the Trash's). */
   const runControl = controlRunner<Target>({
-    run: (command, args, target) => run(command, ...([args, target] as RunRest<typeof command>)), inTrash: () => state.screen === 'trash', justShifted, sameSpotPx: SAME_SPOT_PX,
+    run, inTrash: () => state.screen === 'trash', justShifted, sameSpotPx: SAME_SPOT_PX,
     list: { select: (row) => select(row, 'replace'), target: (row) => on([row]) },
     trash: { select: trashActions.select, target: (row) => onTrashRow(now(), row) },
     view: (id) => settings.viewTarget(id), // [UI-58] ADR 104

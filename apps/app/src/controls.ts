@@ -2,15 +2,12 @@
 // that command here, on the control's row if it has one, so a tooltip's command is always the click's.
 // [CMD-33] The list checkbox asks for the guard: a click at the same spot as the last one, right after
 // a row left the list, is the row below sliding under a pointer that didn't move, and is ignored.
-import type { CommandArgs, CommandId } from '@cinnabar/core';
+import type { ArgsThen, CommandArgs, CommandId } from '@cinnabar/core';
 import type { ControlRun } from '@cinnabar/ui/logic';
 
 export function controlRunner<T>(o: {
-  /**
-   * Runs the command; on what is selected, without a target. A control may leave out arguments its command needs (a
-   * prop can't be optional by command, ADR 138): the command then fails, and the queue reports it like any failed command.
-   */
-  run: <K extends CommandId>(command: K, args: CommandArgs[K] | undefined, target?: T) => Promise<void>;
+  /** The store's `run`: on what is selected, without a target. */
+  run: <K extends CommandId>(command: K, ...rest: ArgsThen<K, T>) => Promise<void>;
   /** Whether the Trash is open: a row is then one of its rows. */
   inTrash: () => boolean;
   /** Selecting a row (queued, so before the command), and the target that is that row. */
@@ -30,15 +27,19 @@ export function controlRunner<T>(o: {
     last = at;
     return false;
   };
+  // ADR 138: a control may leave out arguments its command needs (a prop can't be optional by command), so no type can
+  // say `args` suit `command` here; `CommandButton`'s props check what it is given. The command then fails, and the
+  // queue reports it like any failed command.
+  const run = <K extends CommandId>(command: K, args: CommandArgs[K] | undefined, target?: T) => o.run(command, ...([args, target] as unknown as ArgsThen<K, T>));
   return (command, { args, row, view, guardAt }) => {
     if (guardAt && guarded(guardAt)) return undefined;
     if (view !== undefined) {
       const target = o.view(view);
-      return target === undefined ? undefined : o.run(command, args, target);
+      return target === undefined ? undefined : run(command, args, target);
     }
-    if (row === undefined) return o.run(command, args);
+    if (row === undefined) return run(command, args);
     const rows = o.inTrash() ? o.trash : o.list;
     rows.select(row);
-    return o.run(command, args, rows.target(row));
+    return run(command, args, rows.target(row));
   };
 }

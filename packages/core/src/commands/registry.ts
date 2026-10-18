@@ -9,7 +9,7 @@ import type { ExportFile, ImportResult } from '../export';
 import type { View, ViewApplyResult } from '../views';
 import type { SubtasksQuestion } from './task-words';
 import type { UndoStack } from './undo';
-import type { ArgsOf, BareCommandId, CommandId, CompleteAgain, PropertyCommand } from './args';
+import type { ArgsOf, BareCommandId, CommandId, CompleteAgain } from './args';
 import type { ThemePreference } from './theme';
 
 export type { ThemePreference } from './theme';
@@ -43,8 +43,7 @@ export interface UiActions {
   closePane: () => void | Promise<void>;
   setExpanded: (expanded: boolean) => void | Promise<void>;
   startRename: () => void | Promise<void>;
-  /** `opener`: which of the two commands that share the property pickers opened one, so its pick runs it (ADR 138). */
-  openPicker: (kind: DateField | 'tags' | 'property' | 'move' | 'show-tag' | 'theme', propertyKey?: string, opener?: PropertyCommand) => void | Promise<void>;
+  openPicker: (kind: DateField | 'tags' | 'property' | 'move' | 'show-tag' | 'theme', propertyKey?: string) => void | Promise<void>;
   /** [UI-66] A tag's tasks: All tasks (or the open view) quick-filtered to it. */
   showTag: (tag: string) => void | Promise<void>;
   editFilter: () => void | Promise<void>;
@@ -181,13 +180,6 @@ export class CommandRegistry {
     return this.commands.get(id);
   }
 
-  /** ADR 138: a command's id from text; throws for one no command has. */
-  idOf(text: string): CommandId {
-    const command = this.commands.get(text);
-    if (!command) throw new CommandError(`Unknown command "${text}".`);
-    return command.id;
-  }
-
   /** [CMD-31] The palette's pick: the id of a command the palette offers, which runs without arguments (`Add` keeps it so). */
   paletteIdOf(text: string): BareCommandId {
     const command = this.commands.get(text);
@@ -222,8 +214,9 @@ export class CommandRegistry {
   }
 
   /** [CMD-31] The commands the palette lists right now. */
-  forPalette(ctx: CommandContext): AnyCommand[] {
-    return this.available(ctx).filter((c) => c.palette !== false && c.id !== 'palette.open');
+  forPalette(ctx: CommandContext): (AnyCommand & { id: BareCommandId })[] {
+    const listed = this.available(ctx).filter((c) => c.palette !== false && c.id !== 'palette.open');
+    return listed as (AnyCommand & { id: BareCommandId })[]; // `Add` gives `palette: false` to every command that needs arguments
   }
 
   /** [CMD-03] Runs a command, refusing when its `when` is false; resolves to the events it emitted, in order (ADR 061). */

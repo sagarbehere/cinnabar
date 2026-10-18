@@ -78,7 +78,7 @@ function targets(d: CommandDeps) {
   const on = (keys: readonly string[]): Target => onRows(now(), keys, taskOfKey);
   const isEditing = () => state.editingId !== null || d.textFocused();
 
-  /** A command's context, from its pinned target only (ADR 055); `command`: the one running, for the pickers it opens (ADR 064). */
+  /** A command's context, from its pinned target only (ADR 055). */
   const context = (t: Target): CommandContext => {
     const branch = t.view && d.schema.value ? viewBranch(d.schema.value, t.view) : null; // [VIEW-17]
     return {
@@ -142,7 +142,7 @@ function running(d: CommandDeps, context: (t: Target) => CommandContext) {
     const viewBefore = state.viewId;
     try {
       const before = d.undo.version; // not nextUndo: two commands in a row can share a label
-      const events = await d.registry.run(id, context(target), ...([args] as ArgsOf<K>)); // `how.args` is typed by `run`, `runThen` and `runKey`
+      const events = await d.registry.run(id, context(target), ...([args] as ArgsOf<K>)); // `how.args` is typed by `RunHow<K>`, which TypeScript can't relate to `ArgsOf<K>`
       showEvents(events);
       d.toasts.historyMoved(); // [UI-72] a toast whose Undo no longer applies goes
       if (matchedBefore.length && state.viewId === viewBefore && d.undo.version !== before) await d.lingering.lingerIfLeft(matchedBefore); // [UI-46]

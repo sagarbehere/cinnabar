@@ -1,9 +1,10 @@
 // Dragging tasks ([UI-18], [UI-19]): onto other rows to move them, onto a sidebar view to make them
 // match it ([DROP-01]). The dragged tasks are pinned when the drag starts (ADR 055).
-import type { CommandArgs, CommandId } from '@cinnabar/core';
+import type { ArgsThen, CommandId } from '@cinnabar/core';
 import { dropPreview, dropPreviewText, ESCAPE, formatKeys, isDropTarget, type CommandRegistry, type CoreContext, type Schema, type View, isManualSort } from '@cinnabar/core';
 import type { TaskRow } from '@cinnabar/filter';
 import { draggedSubtree, GHOST_OFFSET, listDropAt, taskOfKey, type ListDrop, type ListRow, type RowData } from '@cinnabar/ui/logic';
+import type { Target } from './target';
 import { toastWordsFor } from './toast-words';
 
 export interface DragState {
@@ -30,8 +31,9 @@ export interface DragDeps {
   rowData: () => Map<string, RowData>;
   /** The queued selection change (ADR 055). */
   select: (key: string, mode: 'replace') => void;
-  /** Runs a command on the dragged tasks, queued with them as its target. */
-  run: <K extends CommandId>(id: K, args: CommandArgs[K], ids: string[]) => Promise<void>;
+  /** Queues a command (`run` in `state/commands.ts`); `on(ids)`: the dragged tasks as its target (ADR 055). */
+  run: <K extends CommandId>(id: K, ...rest: ArgsThen<K, Target>) => Promise<void>;
+  on: (ids: readonly string[]) => Target;
   /** Queues setting the selection to the dropped tasks. */
   selectTasks: (ids: string[]) => void;
 }
@@ -100,10 +102,10 @@ export function endDrag(d: DragDeps): Promise<void> {
   if (!drag?.over) return Promise.resolve();
   if (drag.over.kind === 'list') {
     const { targetId, placement } = drag.over.drop;
-    return d.run('task.dropOnTask', { taskIds: drag.ids, targetId, placement }, drag.ids);
+    return d.run('task.dropOnTask', { taskIds: drag.ids, targetId, placement }, d.on(drag.ids));
   }
   d.selectTasks(drag.ids);
-  return d.run('task.moveTo', { view: drag.over.viewId }, drag.ids);
+  return d.run('task.moveTo', { view: drag.over.viewId }, d.on(drag.ids));
 }
 
 function dragHint(d: DragDeps, over: DragState['over']) {

@@ -274,7 +274,7 @@ export function createDefaultRegistry(): CommandRegistry {
       run: async (ctx, args) => {
         const key = keyOf(ctx, args);
         // Without a value, the picker: of the property's values when the key is known (a pane's field), else of properties.
-        if (args === undefined || key === undefined || !('value' in args || 'toggle' in args)) return ui(ctx).openPicker('property', key, id);
+        if (args === undefined || key === undefined || !('value' in args || 'toggle' in args)) return ui(ctx).openPicker('property', key);
         const schema = await ctx.schema();
         // [CMD-25] A multi-select option: added to all, or removed from all when every one has it.
         if ('toggle' in args) return undoable(ctx, `Set ${key}`, (tx) => changeOption(tx, ctx.core, schema, { ids: ctx.selection, key, toggle: args.toggle }));
