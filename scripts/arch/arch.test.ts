@@ -197,12 +197,19 @@ describe('ownership signatures (ADR 046)', () => {
     const text = [
       'const p = propertyById(schema, asPropId(input.key));',
       'await run(\'property.update\', { id: asPropKey(text), edit });',
+      'const ids = rows.map(asPropId);',
+      'const id = text as PropId;',
+      'const p = await readSetting<PropId | typeof UNBOUND>(ctx, KEY);',
+      'const keys = new Set<PropKey>(typed);',
       "import { asPropId, asPropKey, type PropId } from '@cinnabar/filter';",
       'const p = propertyById(schema, props.selectedId);',
       'export const asPropIdish = 1; const x = hasPropId(y);',
+      'async function f(): Promise<PropId> { return p.id; }',
+      'const props: PropId[] = []; let id!: PropId; type B = PropId | undefined;',
+      'const state = { selectedProperty: null as PropId | null };',
     ].join('\n');
-    expect(scanFile('apps/app/src/state/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
-    expect(scanFile('packages/ui/src/components/X.vue', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
+    expect(scanFile('apps/app/src/state/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(scanFile('packages/ui/src/components/X.vue', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5, 6]);
     expect(scanFile('packages/core/src/query.ts', text, sig).hits).toEqual([]);
     expect(scanFile('packages/core/src/x.test.ts', text, sig).hits).toEqual([]);
   });

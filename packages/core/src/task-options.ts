@@ -64,7 +64,7 @@ async function clearPropValue(tx: Tx, ctx: CoreContext, s: Slot): Promise<void> 
  * narrows the rows by their `task_id` (the caller's SQL condition, such as live tasks only).
  */
 export async function optionLists(
-  ctx: CoreContext, p: { id: string; options: readonly { id: string }[] }, o: { where?: string } = {},
+  ctx: CoreContext, p: { id: PropId; options: readonly { id: string }[] }, o: { where?: string } = {},
 ): Promise<Map<string, string[]>> {
   const rows = await ctx.storage.query<{ task_id: string; option_id: string }>({
     sql: `SELECT task_id, option_id FROM task_option WHERE property_id = ? AND ${notDeleted()} ${o.where ?? ''} ORDER BY task_id, option_id`,

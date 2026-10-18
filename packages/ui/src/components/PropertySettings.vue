@@ -55,7 +55,7 @@ const emit = defineEmits<{
 }>();
 
 const selected = computed(() => props.properties.find((p) => p.id === props.selectedId) ?? null);
-const byId = (id: string | undefined) => props.properties.find((p) => p.id === id);
+const byId = (id: PropId | undefined) => props.properties.find((p) => p.id === id);
 /**
  * [UI-53] The name and key being typed: a refresh or a synced edit doesn't overwrite them, and what was typed is
  * saved to the property it was typed for, also when another is selected meanwhile (`useDraft`, R-79; ADR 125).

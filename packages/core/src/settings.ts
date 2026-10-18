@@ -1,6 +1,6 @@
 // Synced settings ([DATA-27]): preferences that change what filters mean on every device. Changing
 // one is an operation (`operations/settings.ts`, ADR 077).
-import type { PropId } from '@cinnabar/filter';
+import { asPropId, type PropId } from '@cinnabar/filter';
 import { BUILTIN_FIELDS, DEFAULT_WEEK_START } from '@cinnabar/filter';
 import type { CoreContext } from './context';
 import { settingId } from './ids';
@@ -54,7 +54,10 @@ export const UNBOUND = '' as const;
 /** What it holds: a property id, `UNBOUND`, or `undefined` when never set (then `propertyForP` works out the default). */
 export type PBinding = PropId | typeof UNBOUND | undefined;
 /** [PROP-23] The binding as stored. */
-export const readPBinding = (ctx: CoreContext): Promise<PBinding> => readSetting<PropId | typeof UNBOUND>(ctx, P_PROPERTY_SETTING);
+export async function readPBinding(ctx: CoreContext): Promise<PBinding> {
+  const stored = await readSetting<string>(ctx, P_PROPERTY_SETTING);
+  return stored === undefined || stored === UNBOUND ? stored : asPropId(stored); // a stored property's id
+}
 
 /** [PROP-17] Built-in fields that can be inherited, and whether they are by default (ADR 020). */
 export const DEFAULT_INHERITED: Readonly<Record<string, boolean>> = Object.fromEntries(

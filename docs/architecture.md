@@ -13,7 +13,7 @@ Every concept has one owner. Before writing code: find the concept here, search 
 | Concept | Owner | Entry points | Guard |
 |---|---|---|---|
 | Built-in fields: names, labels, kinds, inheritance, which lists they appear in | `packages/filter/src/fields.ts` | `BUILTIN_FIELDS` and the lists derived from it (`DATE_FIELDS`, `FLAG_FIELDS`, `BUILDER_FIELDS`, `SORT_FIELDS`, `RULE_FIELDS`, …), `builtinName`, `propertyField` | `builtin-field-list` |
-| A property's id and its key, as distinct types | `packages/filter/src/fields.ts` | `PropId`, `PropKey`; made from a string only by `asPropId`/`asPropKey` where a property is decoded (`packages/core/src/query.ts`) or created (`packages/core/src/operations/properties.ts`); text a person types reaches one through `propertyByKey` | the types, `prop-brand` |
+| A property's id and its key, as distinct types (a key can't be passed for an id; a function that looks up by key takes typed text, `string`) | `packages/filter/src/fields.ts` | `PropId`, `PropKey`; made from a string only by `asPropId`/`asPropKey` where a property is decoded (`packages/core/src/query.ts`) or created (`packages/core/src/operations/properties.ts`); text a person types reaches one through `propertyByKey` | the types, `prop-brand` |
 | `tasks_v` columns, reserved names, property keys | `packages/filter/src/fields.ts` | `TASKS_V_COLUMNS`, `ownColumn`/`fromColumn`/`rankColumn`, `RESERVED_NAMES`, `keyProblem` | projection test |
 | A type's name; a select option's colour | `packages/filter/src/fields.ts` | `typeLabel`, `OPTION_COLORS`, `optionColor` | `type-word-list` |
 | A value as text and text as a value | `packages/core/src/values.ts` | `parseValue`, `formatValue`, `notAValue`, `knownOptions` | `value-words` |

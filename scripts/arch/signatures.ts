@@ -453,9 +453,11 @@ export const SIGNATURES: Signature[] = [
   {
     // B-01 (lesson 5): a string becomes a property's id or key only where one is decoded or created; elsewhere it
     // comes from a property (`p.id`, `p.key`), and text a person types reaches one through `propertyByKey`.
-    id: 'prop-brand', pattern: /\basProp(?:Id|Key)\(/, scope: PRODUCT,
-    allowed: ['packages/filter/src/fields.ts', 'packages/core/src/query.ts', 'packages/core/src/operations/properties.ts'],
-    owner: 'decodeProperty in packages/core/src/query.ts (a stored row) and createProperty in packages/core/src/operations/properties.ts (a new id)',
+    // Every form that makes one: a call (`asPropId(x)`, `.map(asPropId)`), a cast (`as PropId`; `null as PropId | null`
+    // only types an empty start), a call's type argument (`read<PropId>(`).
+    id: 'prop-brand', pattern: /\basProp(?:Id|Key)\s*[()]|(?<!\bnull\s)\bas\s+Prop(?:Id|Key)\b|<\s*Prop(?:Id|Key)\b[^>]*>\s*\(/, scope: PRODUCT,
+    allowed: ['packages/filter/src/fields.ts', 'packages/core/src/query.ts', 'packages/core/src/operations/properties.ts', 'packages/core/src/settings.ts'],
+    owner: 'decodeProperty in packages/core/src/query.ts (a stored row), createProperty in packages/core/src/operations/properties.ts (a new id), readPBinding in packages/core/src/settings.ts (a stored setting)',
   },
   {
     // ADR 127 (R-77): a screen takes the list's place, and the list comes back, only through screens.ts. Blind spot: a

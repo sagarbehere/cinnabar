@@ -11,7 +11,7 @@ The classes of mistake that cost the most here, distilled from two architecture 
 
 4. **An editor saves what it opened with.** *Do:* send only the fields the person changed since opening (`changedFields`, `rowEditOf`); `Tx` writes only what differs from the stored row. *Guard:* `Tx.changed`; a typed `Changed<T>` is in `docs/backlog.md`.
 
-5. **Identity by a value that can change or repeat**: a key, a label, a name, a time. *Do:* ids or counters (§4 rule 5); resolve a key only where a person types it. *Guard:* the `PropId`/`PropKey` types and signature `prop-brand`; signature `property-command-by-key`.
+5. **Identity by a value that can change or repeat**: a key, a label, a name, a time. *Do:* ids or counters (§4 rule 5); resolve a key only where a person types it. *Guard:* the `PropId`/`PropKey` types, which stop a key going where an id is meant, and signature `prop-brand`; signature `property-command-by-key`.
 
 6. **A rule only the writer checks.** Sync and import store anything. Views got tolerant readers but settings, sorts and order keys didn't (R-111, R-72, R-116). *Do:* every stored value is read through a reader that tolerates what its write check refuses (reads it as unset or "needs repair", never throws), plus a deterministic repair when it matters. Per value, not per table. *Guard:* the import checks; the readers in architecture §1.
 
