@@ -38,7 +38,10 @@ export async function readSetting<T>(ctx: CoreContext, key: string): Promise<T |
   return usable(ctx, key, row?.value) as T | undefined;
 }
 
-export async function setSettingTx(tx: Tx, ctx: CoreContext, key: string, value: unknown): Promise<void> {
+/** A setting holds one value, never a list or a map, which two devices would read, change and write back (§4 rule 2). */
+type SettingValue = string | number | boolean;
+
+export async function setSettingTx(tx: Tx, ctx: CoreContext, key: string, value: SettingValue): Promise<void> {
   await tx.upsert('setting', settingId(ctx, key), { key, value: JSON.stringify(value), ...revived('setting') });
 }
 
