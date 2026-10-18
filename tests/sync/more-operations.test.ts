@@ -1,0 +1,213 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { asChanged } from '../../packages/core/src/changed';
+import { exportData } from '../../packages/core/src/export';
+import { builtinViewId } from '../../packages/core/src/ids';
+import { startAccount } from '../../packages/core/src/maintenance';
+import { importData } from '../../packages/core/src/operations/import';
+import { setPProperty, setWeekStart } from '../../packages/core/src/operations/settings';
+import { createTask, dropTasks, editTaskInRow, moveAmongSiblings, reopenTasks, updateTask } from '../../packages/core/src/operations/tasks';
+import { createSidebarGroup, createView, deleteView, pinTaskAsView, resetView, restoreBuiltinViews, setViewPinned, updateView } from '../../packages/core/src/operations/views';
+import { propertyForP } from '../../packages/core/src/property-for-p';
+import { weekStart } from '../../packages/core/src/settings';
+import { inTx } from '../../packages/core/src/tasks';
+import { addMockProperties, createTestCore, liveTasks, readTask, runOp, type TestCore } from '../../packages/core/src/testing';
+import { getView, loadSidebarGroups, loadViews, type ViewPatch } from '../../packages/core/src/views';
+import { twoReplicas, type TwoReplicas } from './harness';
+
+// [SYNC-06] §4 rule 10 (B-11): each operation driven on one device while the other edits, on real Evolu replicas
+// (ADR 049). Both devices end the same, and neither edit is lost.
+
+let sync: TwoReplicas;
+afterEach(() => sync?.close());
+
+const titlesOf = async (t: TestCore) => (await liveTasks(t)).map((r) => String(r.title));
+const same = async <T>(read: (t: TestCore) => Promise<T>): Promise<T> => {
+  const [onMac, onPhone] = [await read(sync.mac), await read(sync.phone)];
+  expect(onPhone).toEqual(onMac);
+  return onMac;
+};
+
+describe('tasks', () => {
+  it('[SYNC-06] [CMD-01] both devices add a task at the end of one list at once: both tasks, in one order on both', async () => {
+    sync = await twoReplicas();
+    const { mac, phone } = sync;
+    await sync.concurrently(async () => {
+      await runOp(mac, createTask, { title: 'Call mum' });
+      await runOp(phone, createTask, { title: 'Pay rent' });
+    });
+    expect((await same(titlesOf)).sort()).toEqual(['Call mum', 'Pay rent']);
+  });
+
+  it('[SYNC-06] [CMD-44] a row edit sets a date while the other device renames the task: both survive', async () => {
+    sync = await twoReplicas();
+    const { mac, phone } = sync;
+    const id = await mac.task({ title: 'Plan trip' });
+    await sync.settled();
+    await sync.concurrently(async () => {
+      await runOp(mac, editTaskInRow, { id, edit: asChanged({ values: { tags: [], do_date: '2026-10-05', props: {} } }) });
+      await runOp(phone, updateTask, { id, patch: { title: 'Plan the trip' } });
+    });
+    expect(await same((t) => readTask(t, id))).toMatchObject({ title: 'Plan the trip', do_date: '2026-10-05' });
+  });
+
+  it('[SYNC-06] [DATA-07] a task reopened while the other device renames it: open, and renamed', async () => {
+    sync = await twoReplicas();
+    const { mac, phone } = sync;
+    const id = await mac.task({ title: 'Plan trip', status: 'done' });
+    await sync.settled();
+    await sync.concurrently(async () => {
+      await inTx(mac.ctx, (tx) => reopenTasks(tx, mac.ctx, { ids: [id] }));
+      await runOp(phone, updateTask, { id, patch: { title: 'Plan the trip' } });
+    });
+    expect(await same((t) => readTask(t, id))).toMatchObject({ title: 'Plan the trip', status: 'open', completed_at: null });
+  });
+
+  it('[SYNC-06] [TREE-06] a task dropped inside another while the other device renames it: moved, and renamed', async () => {
+    sync = await twoReplicas();
+    const { mac, phone } = sync;
+    const [a, b] = [await mac.task({ title: 'A' }), await mac.task({ title: 'B' })];
+    await sync.settled();
+    await sync.concurrently(async () => {
+      await inTx(mac.ctx, (tx) => dropTasks(tx, mac.ctx, { ids: [a], target: b, placement: 'inside', manualSort: true }));
+      await runOp(phone, updateTask, { id: a, patch: { title: 'A, renamed' } });
+    });
+    expect(await same((t) => readTask(t, a))).toMatchObject({ title: 'A, renamed', parent_id: b });
+  });
+
+  it('[SYNC-06] [CMD-09] a task moved up while the other device moves its neighbour down: one order on both, each moved', async () => {
+    sync = await twoReplicas();
+    const { mac, phone } = sync;
+    const a = await mac.task({ title: 'A' });
+    await mac.task({ title: 'B' });
+    const c = await mac.task({ title: 'C' });
+    await sync.settled();
+    await sync.concurrently(async () => {
+      await inTx(mac.ctx, (tx) => moveAmongSiblings(tx, mac.ctx, { id: c, direction: -1 }));
+      await inTx(phone.ctx, (tx) => moveAmongSiblings(tx, phone.ctx, { id: a, direction: 1 }));
+    });
+    const order = await same(titlesOf);
+    expect(order.indexOf('C')).toBeLessThan(order.indexOf('B')); // C went above B
+    expect(order.indexOf('A')).toBeGreaterThan(order.indexOf('B')); // A went below B
+  });
+
+  it('[SYNC-06] [EXP-03] an import merged on one device while the other renames a task: the file’s task arrives, the rename stays', async () => {
+    sync = await twoReplicas();
+    const { mac, phone } = sync;
+    const id = await mac.task({ title: 'Plan trip' });
+    const elsewhere = createTestCore();
+    await elsewhere.task({ title: 'From the file' });
+    const text = JSON.stringify(await exportData(elsewhere.ctx));
+    await sync.settled();
+    await sync.concurrently(async () => {
+      await inTx(mac.ctx, async (tx) => void (await importData(tx, mac.ctx, { text, mode: 'merge' })));
+      await runOp(phone, updateTask, { id, patch: { title: 'Plan the trip' } });
+    });
+    expect((await same(titlesOf)).sort()).toEqual(['From the file', 'Plan the trip']);
+  });
+});
+
+describe('views and groups', () => {
+  it('[SYNC-06] both devices make a view at once: both views, in one sidebar order on both', async () => {
+    sync = await twoReplicas();
+    const { mac, phone } = sync;
+    await sync.concurrently(async () => {
+      await runOp(mac, createView, { name: 'Calls', filter: { all: [] }, pinned: true });
+      await runOp(phone, createView, { name: 'Errands', filter: { all: [] }, pinned: true });
+    });
+    const names = await same(async (t) => (await loadViews(t.ctx)).map((v) => v.name));
+    expect(names).toEqual(expect.arrayContaining(['Calls', 'Errands']));
+  });
+
+  it('[SYNC-06] both devices make a sidebar group at once: both groups, in one order on both', async () => {
+    sync = await twoReplicas();
+    const { mac, phone } = sync;
+    await sync.concurrently(async () => {
+      await inTx(mac.ctx, async (tx) => void (await createSidebarGroup(tx, mac.ctx, { name: 'Work' })));
+      await inTx(phone.ctx, async (tx) => void (await createSidebarGroup(tx, phone.ctx, { name: 'Home' })));
+    });
+    expect((await same(async (t) => (await loadSidebarGroups(t.ctx)).map((g) => g.name))).sort()).toEqual(['Home', 'Work']);
+  });
+
+  it('[SYNC-06] [VIEW-16] a view unpinned while the other device renames it: unpinned, and renamed', async () => {
+    sync = await twoReplicas();
+    const { mac, phone } = sync;
+    const id = await runOp(mac, createView, { name: 'Calls', filter: { all: [] }, pinned: true });
+    await sync.settled();
+    await sync.concurrently(async () => {
+      await inTx(mac.ctx, (tx) => setViewPinned(tx, mac.ctx, { id, pinned: false }));
+      await runOp(phone, updateView, { id, view: asChanged({ name: 'Phone calls' }) });
+    });
+    expect(await same((t) => getView(t.ctx, id))).toMatchObject({ name: 'Phone calls', pinned: false });
+  });
+
+  it('[SYNC-06] [VIEW-03] a built-in view reset while the other device renames it: its filter is the default again, and the name stays', async () => {
+    sync = await twoReplicas();
+    const { mac, phone } = sync;
+    await startAccount(mac.ctx, { created: true });
+    const id = builtinViewId(mac.ctx, 'today');
+    const seeded = await getView(mac.ctx, id);
+    await runOp(mac, updateView, { id, view: asChanged<ViewPatch>({ filter: { field: 'title', op: 'contains', value: 'x' } }) });
+    await sync.settled();
+    await sync.concurrently(async () => {
+      await inTx(mac.ctx, (tx) => resetView(tx, mac.ctx, { id }));
+      await runOp(phone, updateView, { id, view: asChanged({ name: 'My day' }) });
+    });
+    expect(await same((t) => getView(t.ctx, id))).toMatchObject({ name: 'My day', filter: seeded.filter });
+  });
+
+  it('[SYNC-06] [VIEW-02] both devices restore the built-in views at once: one of each, live on both', async () => {
+    sync = await twoReplicas();
+    const { mac, phone } = sync;
+    await startAccount(mac.ctx, { created: true });
+    const id = builtinViewId(mac.ctx, 'upcoming');
+    await inTx(mac.ctx, (tx) => deleteView(tx, mac.ctx, { id }));
+    await sync.settled();
+    await sync.concurrently(async () => {
+      await inTx(mac.ctx, async (tx) => void (await restoreBuiltinViews(tx, mac.ctx)));
+      await inTx(phone.ctx, async (tx) => void (await restoreBuiltinViews(tx, phone.ctx)));
+    });
+    const ids = await same(async (t) => (await loadViews(t.ctx)).map((v) => v.id));
+    expect(ids.filter((v) => v === id)).toEqual([id]);
+  });
+
+  it('[SYNC-06] [VIEW-05] a task pinned as a view while the other device renames it: the view follows the task', async () => {
+    sync = await twoReplicas();
+    const { mac, phone } = sync;
+    const task = await mac.task({ title: 'Plan trip' });
+    await sync.settled();
+    let view = '';
+    await sync.concurrently(async () => {
+      view = await runOp(mac, pinTaskAsView, { taskId: task, groupId: null });
+      await runOp(phone, updateTask, { id: task, patch: { title: 'Plan the trip' } });
+    });
+    expect(await same(async (t) => (await getView(t.ctx, view)).filter)).toEqual({ all: [{ field: 'status', op: 'eq', value: 'open' }, { under: task }] });
+    expect(await same((t) => readTask(t, task))).toMatchObject({ title: 'Plan the trip' });
+  });
+});
+
+describe('settings', () => {
+  it('[SYNC-06] [DATA-27] both devices change the week start at once: one value on both, one of the two', async () => {
+    sync = await twoReplicas();
+    const { mac, phone } = sync;
+    await sync.concurrently(async () => {
+      await inTx(mac.ctx, (tx) => setWeekStart(tx, mac.ctx, { day: 7 }));
+      await inTx(phone.ctx, (tx) => setWeekStart(tx, phone.ctx, { day: 6 }));
+    });
+    expect([6, 7]).toContain(await same((t) => weekStart(t.ctx)));
+  });
+
+  it('[SYNC-06] [PROP-23] P moved to a property on one device while the other turns it off for another: one binding on both', async () => {
+    sync = await twoReplicas();
+    const { mac, phone } = sync;
+    await addMockProperties(mac);
+    await sync.settled();
+    const idOf = async (t: TestCore, key: string) => (await t.schema()).properties.find((p) => p.key === key)!.id;
+    const [energy, priority] = [await idOf(phone, 'energy'), await idOf(mac, 'priority')];
+    await sync.concurrently(async () => {
+      await runOp(phone, setPProperty, { id: energy, on: true });
+      await runOp(mac, setPProperty, { id: priority, on: false });
+    });
+    const key = await same(async (t) => propertyForP(await t.schema())?.key ?? null);
+    expect(['energy', null]).toContain(key);
+  });
+});

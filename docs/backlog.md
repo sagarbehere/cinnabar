@@ -6,7 +6,6 @@ Format: `- **B-nn** what — why it matters (source: finding or commit).`
 
 ## Guards to build (ADR 134 decision 8, in order)
 
-- **B-11** Two-replica tests for the operations `tests/sync/operations.test.ts` lists as not yet covered (`createTask`, `createView`, `createSidebarGroup`, `editTaskInRow`, `setPProperty`, `importData`, `reopenTasks`, `dropTasks`, `moveAmongSiblings`, `setWeekStart`, `setViewPinned`, `resetView`, `restoreBuiltinViews`, `pinTaskAsView`) — §4 rule 10; each leaves the exempt list with its test.
 
 ## Deferred features (the owner's)
 

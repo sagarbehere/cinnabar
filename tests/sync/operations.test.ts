@@ -10,21 +10,7 @@ const SELF = 'tests/sync/operations.test.ts';
 
 /** The operations no two-replica test drives yet, each with its reason. A name leaves when a test covers it (the test below says so). */
 const EXEMPT: Readonly<Record<string, string>> = {
-  createTask: 'not yet covered — backlog (tests/sync makes its tasks through testing.ts helpers, never two creates at once)',
-  createView: 'not yet covered — backlog (tests/sync/chips and edits make views, but not concurrently)',
-  createSidebarGroup: 'not yet covered — backlog (tests/sync/change-signal makes one, but not concurrently)',
-  editTaskInRow: 'not yet covered — backlog (tests/sync/edits drives it, but not concurrently)',
-  setPProperty: 'not yet covered — backlog (tests/sync/settings drives it, but not concurrently)',
-  importData: 'not yet covered — backlog (an import on one device while the other edits)',
-  reopenTasks: 'not yet covered — backlog',
-  dropTasks: 'not yet covered — backlog',
-  moveAmongSiblings: 'not yet covered — backlog',
   writeInForm: 'a building block of changePropertyType (driven concurrently) and the late-value repair, not an operation a command calls alone',
-  setWeekStart: 'not yet covered — backlog',
-  setViewPinned: 'not yet covered — backlog',
-  resetView: 'not yet covered — backlog',
-  restoreBuiltinViews: 'not yet covered — backlog',
-  pinTaskAsView: 'not yet covered — backlog',
 };
 
 /**
