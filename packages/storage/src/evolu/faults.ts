@@ -1,7 +1,9 @@
 // [UI-73] Evolu's errors as storage faults (ADR 052): Evolu's error types stay behind the adapter.
+import type { EvoluError } from '@evolu/common/local-first';
 import type { StorageFault } from '../adapter';
 
-const KINDS: Record<string, StorageFault['kind']> = {
+// Typed by Evolu's own errors, so an upgrade that drops or renames one stops this compiling.
+const KINDS: Partial<Record<EvoluError['type'], StorageFault['kind']>> = {
   UnsupportedDbVersionError: 'needs-newer-version',
   OtherBuildRunningError: 'other-version-open',
   DatabaseHeldError: 'held-elsewhere',
@@ -10,7 +12,7 @@ const KINDS: Record<string, StorageFault['kind']> = {
 /** Which fault an Evolu error is; anything unrecognised (`UnknownError` included) is a runtime fault. */
 export function storageFault(error: unknown): StorageFault {
   const type = typeof error === 'object' && error !== null && 'type' in error ? String(error.type) : '';
-  return { kind: KINDS[type] ?? 'runtime', detail: error };
+  return { kind: (KINDS as Partial<Record<string, StorageFault['kind']>>)[type] ?? 'runtime', detail: error };
 }
 
 /**

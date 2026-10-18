@@ -12,7 +12,7 @@ Sync uses Evolu (ADR 004). All Phase 0 spike gates passed (ADR 014), so the fall
 `packages/storage` exposes a `StorageAdapter` interface: `query(kysely) → live result`, `mutate(ops[])` (one transaction), `subscribe`, `owner/mnemonic`, `export/import`.
 
 - **[SYNC-01]** `core` depends only on the `StorageAdapter` interface, never on Evolu directly. Enforced by dependency rules. (phase 1)
-- **[SYNC-02]** `mutate(ops[])` applies all ops in one transaction: either all persist or none do. (phase 1)
+- **[SYNC-02]** `mutate(ops[])` applies all ops in one transaction: either all persist or none do. An op storage can't hold (a column the schema doesn't have, a value it can't store, or a change too big to sync: over 640,000 bytes as sync encodes it) refuses the whole mutation before anything is written. (phase 1)
 - **[SYNC-03]** The storage layer tells the app whenever data changes, whether the change is local or arrives by sync, and whatever time it was made (a change made earlier on another device, offline or with a clock behind, counts too). The app then refreshes what it shows once, never once per change in a batch (ADR 057). (phase 1)
 - **[SYNC-04]** With sync disabled by config, the app stores all data locally through the same adapter and makes no network connections. (phase 2)
 

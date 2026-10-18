@@ -1,6 +1,6 @@
 # 094. No SQL that SQLite may refuse ever reaches the database
 
-- Status: **accepted (by owner, 2026-10-12, in conversation)**: option A (a parser in `packages/filter`) and the upstream report (decision 6)
+- Status: **accepted (by owner, 2026-10-12, in conversation)**: option A (a parser in `packages/filter`) and the upstream report (decision 6). **Revisited 2026-10-18:** Evolu fixed the bug (8.22.1); the parser stays (below)
 - Date: 2026-10-12
 - Amends: none; makes [FILT-11] and [PROP-18] true for a raw SQL fragment SQLite can't parse (R-24's rest)
 
@@ -66,3 +66,8 @@ None: nothing new is written; a stored view with a refused fragment is shown as 
 ## Revisit if
 
 Evolu catches query errors in its worker (then a wrong parse costs a failed query, not a wedged database, and the parser could be looser).
+
+## Revisited, 2026-10-18: Evolu catches query errors
+
+The condition above is met. Since `@evolu/common` 8.22.1 (evoluhq/evolu#734), a query SQLite refuses rejects, and later writes are stored. A wrong parse now costs a failed view, not lost writes; ADR 096's contract case holds that on both adapters. The parser stays as it is: it still keeps a fragment SQLite would refuse out of every view, the sidebar's counts and the agent's queries, and it says in the editor what to write instead ([FILT-11]). It could be loosened now without risking data, but nothing calls for that.
+

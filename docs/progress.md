@@ -22,7 +22,7 @@ _Last updated: 2026-10-18, end of the thirty-sixth session._
 
 ## Next: Phase 4, in this order
 
-0. **Upgrade Evolu** (8.11 → the latest 8.x) in one unit: the app's `@evolu/common` and `@evolu/web`, the relay's `@evolu/nodejs` (`infra/relay/README.md`), and evoluhq/evolu#734's case, fixed upstream on 2026-10-12, which ADR 096's contract test then turns into the ordinary case; then restage and reinstall the relay. Cheapest before real data syncs.
+0. **Evolu is 8.23.2** (done 2026-10-18; the relay's `@evolu/nodejs` 4.3.4, better-sqlite3 13 prebuilt): restage and reinstall the relay on the VPS (`infra/relay/README.md`). Next unit: the app's transports carry no `?ownerId=`, so the relay would refuse them (`evoluTransports`; the test relay should refuse them too).
 1. **The data guards** (`docs/backlog.md`, before the first synced write): B-01 distinct property-id and key types; B-02 a `Changed<T>` patch type; B-03 the whole-value JSON column allowlist; B-04 tolerant readers per stored value; B-11 two-replica tests for the 14 uncovered operations.
 2. **The relay setting and starting** (ADR 137 decisions 2–3): the relay in `LocalState`; [SYNC-19] and [UI-23] rewritten first (spec before code); *Start using Cinnabar* / *I already use Cinnabar*; the CSP allows `wss:` to any host (decision 9).
 3. **Settings → Sync** (decisions 4–7): turning sync on (the allowlist path; the owner id shown), *Add a device* (the QR code), the status dot, pause and stop.
@@ -51,7 +51,7 @@ The owner's extended testing runs alongside: the Mac app against the browser onc
 - **Remote:** `origin` = `git@github.com:sagarbehere/cinnabar.git`, both machines on `main`.
 - **Others on the owner's relay** (family, friends): each their own account; add their owner ids to `CINNABAR_RELAY_OWNERS`.
 - **Standing decisions:** npm, TypeScript 7; no Xcode or Docker Desktop; the iPhone as a PWA; AGPL for the app, MIT for `packages/filter`; leave `~/experiments/finzytrack` alone; say task / subtask / parent / branch, never "project".
-- **Upgrading Evolu:** read evoluhq/evolu#734 first (ADR 096); the relay's `@evolu/nodejs` moves with the app's `@evolu/common` (`infra/relay/README.md`).
+- **Upgrading Evolu:** read its changelog from the current version; the relay's `@evolu/nodejs` moves with the app's `@evolu/common` (`infra/relay/README.md`).
 
 ## Things to watch in daily use
 

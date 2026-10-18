@@ -67,9 +67,13 @@ describe.each(ADAPTERS)('storage contract: %s', (_name, open) => {
     const a = await open();
     const id = a.createId();
     await a.mutate([insert(id, { notes: 'n' })]);
+    const created = (await read(a, id))?.createdAt;
+    await tick();
     await a.mutate([{ type: 'insert', table: 'task', values: { id, status: 'done' } }]);
     await a.mutate([{ type: 'upsert', table: 'task', id, values: { isDeleted: 1 } }]);
-    expect(await read(a, id)).toMatchObject({ title: id, status: 'done', notes: 'n', isDeleted: 1 });
+    const after = await read(a, id);
+    expect(after).toMatchObject({ title: id, status: 'done', notes: 'n', isDeleted: 1, createdAt: created }); // Evolu 8.23.1: an upsert no longer moves createdAt
+    expect(String(after?.updatedAt) > String(created)).toBe(true);
   });
 
   it('writing null clears a column', async () => {
@@ -95,6 +99,16 @@ describe.each(ADAPTERS)('storage contract: %s', (_name, open) => {
       await expect(a.mutate([insert(ok), { type: 'update', table: 'task', id: ok, values: { notes: value as never } }])).rejects.toThrow(/can’t store/);
     }
     expect(await read(a, ok)).toBeUndefined();
+  });
+
+  it('[SYNC-02] a change too big to sync is refused before anything is written (Evolu 8.12’s limit)', async () => {
+    const a = await open();
+    const ok = a.createId();
+    const big = '漢'.repeat(700_000); // text that compresses poorly: repeated ASCII would fit
+    await expect(a.mutate([insert(ok), { type: 'update', table: 'task', id: ok, values: { notes: big } }])).rejects.toThrow(/can’t store a change of \d+ bytes/);
+    expect(await read(a, ok)).toBeUndefined();
+    await a.mutate([insert(ok, { notes: '漢'.repeat(100_000) })]); // well under it
+    expect(await read(a, ok)).toMatchObject({ title: ok });
   });
 
   it('every column of every table, id and isDeleted can be written', async () => {

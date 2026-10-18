@@ -2,6 +2,7 @@
 // spec, except the system columns, which use Evolu's names: createdAt, updatedAt, isDeleted.
 // The schema is append-only ([DATA-23]): never rename or remove a table or column, never change a type.
 import { UnknownColumnError, type MutationOp, type StorageColumns, type TableName } from './adapter';
+import { changeBytes, MAX_CHANGE_BYTES } from './evolu/size';
 
 export type ColumnType = 'text' | 'integer' | 'real' | 'json' | 'boolean';
 
@@ -103,7 +104,7 @@ const SQL_TYPE: Record<ColumnType, string> = { text: 'TEXT', integer: 'INTEGER',
  * Checks a whole mutation before any of it is written, on every adapter (ADR 049, [SYNC-02]):
  * columns the schema doesn't have are refused with `UnknownColumnError` (the owner's choice,
  * 2026-10-02: Evolu would quarantine the value without a word), and so is a value storage can't hold
- * (Evolu would throw halfway through the batch).
+ * or a change too big to sync (Evolu would throw halfway through the batch).
  */
 export function checkMutation(ops: readonly MutationOp[]): void {
   // Unknown columns first: a file from a newer version should say so ([EXP-08]), whatever its values.
@@ -114,6 +115,10 @@ export function checkMutation(ops: readonly MutationOp[]): void {
       const storable = v === null || typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v));
       if (!storable) throw new Error(`${op.table}.${c}: storage can’t store ${typeof v === 'number' ? String(v) : typeof v}`);
     }
+  }
+  for (const op of ops) {
+    const bytes = changeBytes(op.table, op.values);
+    if (bytes > MAX_CHANGE_BYTES) throw new Error(`${op.table}: storage can’t store a change of ${bytes} bytes (at most ${MAX_CHANGE_BYTES}, so it can sync)`);
   }
 }
 
