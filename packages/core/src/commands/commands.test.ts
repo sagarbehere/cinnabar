@@ -20,6 +20,7 @@ import { createView, pinTaskAsView } from '../operations/views';
 import { NOTHING_LOADED, propertyForP } from '../property-for-p';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { createProperty } from '../operations/properties';
+import { asChanged } from '../changed';
 
 const byTitle = (a: Record<string, unknown>, b: Record<string, unknown>) => String(a.title).localeCompare(String(b.title));
 
@@ -266,7 +267,7 @@ describe('renaming onto a key views still use (ADR 069)', () => {
   it('[CMD-44] a row edit that leaves the title alone keeps a title changed on another device, and its undo step is named for the task (ADR 126)', async () => {
     const x = await t.task({ title: 'Plan trip' });
     await writtenElsewhere(t, 'task', x, { title: 'Plan the trip' });
-    const events = await run('task.rename', { values: { tags: [], do_date: '2026-10-05', props: {} } }, { selection: [x] });
+    const events = await run('task.rename', asChanged({ values: { tags: [], do_date: '2026-10-05', props: {} } }), { selection: [x] });
     expect(await readTask(t, x)).toMatchObject({ title: 'Plan the trip', do_date: '2026-10-05' });
     expect(JSON.stringify(events)).toContain('Plan the trip');
   });
@@ -470,11 +471,11 @@ describe('task commands', () => {
     });
     const before = await getTask(t.ctx, schema, a);
     const events: unknown[] = [];
-    events.push(...(await run('task.rename', {
+    events.push(...(await run('task.rename', asChanged({
       title: 'Plan the trip',
       values: { tags: ['travel'], do_date: '2026-10-03', props: { priority: p2, context: [phone] } },
       clear: { tags: ['calls'], fields: ['due_date', 'someday', 'estimate'] },
-    }, { selection: [a] })));
+    }), { selection: [a] })));
     const after = await getTask(t.ctx, schema, a);
     expect(after).toMatchObject({ title: 'Plan the trip', do_date: '2026-10-03', due_date: null, someday__own: null, someday: true, priority: p2, estimate: null });
     expect(after?.tags).toEqual(['home', 'travel']); // a typed tag is added, a removed one goes

@@ -1,5 +1,6 @@
 import { sortingOf } from '../../packages/core/src/sorting';
 import { afterEach, describe, expect, it } from 'vitest';
+import { asChanged } from '../../packages/core/src/changed';
 import { createProperty } from '../../packages/core/src/operations/properties';
 import { createView, updateView } from '../../packages/core/src/operations/views';
 import { inTx } from '../../packages/core/src/tasks';
@@ -28,8 +29,8 @@ describe('a view’s chips on two devices', () => {
     id = await runOp(mac, createView, { pinned: true, name: 'Deep work', filter: { all: [] }, chips: 'chosen', chip_props: ['priority'] });
     await sync.settled();
     await sync.concurrently(async () => {
-      await runOp(mac, updateView, { id, view: input(await getView(mac.ctx, id), { chips: 'default' }) });
-      await runOp(phone, updateView, { id, view: input(await getView(phone.ctx, id), { chip_props: ['priority', 'energy'] }) });
+      await runOp(mac, updateView, { id, view: asChanged(input(await getView(mac.ctx, id), { chips: 'default' })) });
+      await runOp(phone, updateView, { id, view: asChanged(input(await getView(phone.ctx, id), { chip_props: ['priority', 'energy'] })) });
     });
     for (const t of [mac, phone]) {
       const v = await getView(t.ctx, id);

@@ -3,7 +3,7 @@ import {
   AppShell, BulkPane, CommandButton, ConfirmDialog, CreatingTasksHelp, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, KEY_OF, keyOfFor, DANGER_OF, PickerDialog, PropertySettings, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, TaskList, Toast, ViewEditor, ViewHeader, ViewNotice,
   bindKeys, browserThemeHost, CALLOUT_OFFSET, createKeyScopes, DOWNLOAD_URL_MS, holdScope, holdWhileShown, isTextField, keepsKeys, KEY_SCOPES, keyString, registryKeys, RUN_COMMAND, startTheme,
 } from '@cinnabar/ui';
-import { BANNER_TEXT, deviceLabel, DRAG_KEYS, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, platformName, type RowEdit } from '@cinnabar/core';
+import { BANNER_TEXT, deviceLabel, DRAG_KEYS, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, platformName, type Changed, type RowEdit } from '@cinnabar/core';
 import { FAULT_LOG } from './fault-log';
 import type { StorageFault } from '@cinnabar/storage/adapter';
 import { nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue';
@@ -178,7 +178,7 @@ async function stopDrag(drop: boolean): Promise<void> {
 }
 
 /** [CMD-44] The row editor's Enter, or a click elsewhere, with something changed. */
-async function rename(id: string, edit: RowEdit) {
+async function rename(id: string, edit: Changed<RowEdit>) {
   const s = store.value!;
   s.endRename();
   await s.saveRowEdit(id, edit);

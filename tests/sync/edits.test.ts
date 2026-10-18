@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { asChanged } from '../../packages/core/src/changed';
 import { editTaskInRow } from '../../packages/core/src/operations/tasks';
 import { createView, updateView } from '../../packages/core/src/operations/views';
 import { readTask, runOp } from '../../packages/core/src/testing';
@@ -19,10 +20,10 @@ describe('editors open while another device edits', () => {
     const id = await runOp(mac, createView, { name: 'Deep work', filter: { all: [] }, pinned: true });
     await sync.settled();
     const opened = draftOf(await getView(mac.ctx, id)); // the Mac's editor opens
-    await runOp(phone, updateView, { id, view: { name: 'Focus' } }); // the phone renames it, and it syncs
+    await runOp(phone, updateView, { id, view: asChanged({ name: 'Focus' }) }); // the phone renames it, and it syncs
     await sync.settled();
     const draft = { ...opened, filter: { field: 'title', op: 'contains', value: 'call' } as const }; // the Mac's edit
-    await runOp(mac, updateView, { id, view: changedFields(opened, draft) });
+    await runOp(mac, updateView, { id, view: changedFields(opened, draft, await getView(mac.ctx, id)) });
     await sync.settled();
     for (const device of [mac, phone]) expect(await getView(device.ctx, id)).toMatchObject({ name: 'Focus', filter: draft.filter });
   });
@@ -32,9 +33,9 @@ describe('editors open while another device edits', () => {
     const { mac, phone } = sync;
     const id = await mac.task({ title: 'Plan trip' });
     await sync.settled();
-    await runOp(phone, editTaskInRow, { id, title: 'Plan the trip' });
+    await runOp(phone, editTaskInRow, { id, edit: asChanged({ title: 'Plan the trip' }) });
     await sync.settled();
-    await runOp(mac, editTaskInRow, { id, values: { tags: [], do_date: '2026-10-05', props: {} } }); // its title untouched: none sent
+    await runOp(mac, editTaskInRow, { id, edit: asChanged({ values: { tags: [], do_date: '2026-10-05', props: {} } }) }); // its title untouched: none sent
     await sync.settled();
     for (const device of [mac, phone]) expect(await readTask(device, id)).toMatchObject({ title: 'Plan the trip', do_date: '2026-10-05' });
   });

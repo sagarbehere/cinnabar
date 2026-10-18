@@ -32,6 +32,7 @@ Every concept has one owner. Before writing code: find the concept here, search 
 | Decoding rows; reading in chunks | `packages/core/src/query.ts` | `decodeTaskRow`, `decodeOutlineRow`, `parsedJson`, `inChunks`, `propertyById`, `propertyByKey` | — |
 | A task's status | `packages/core/src/status.ts` | `statusIs`, `readStatus`, `statusOf` | `status-read` |
 | A view's sort; its grouping | `packages/core/src/sorting.ts`; `packages/core/src/grouping.ts` | `sortingOf`, `isManualSort`; `groupingOf` (stored shapes are `unknown`) | the types |
+| An editor's save: a patch only a diff makes (ADR 138) | `packages/core/src/changed.ts` | `Changed<T>`, made by `asChanged` only in `changedFields` (`packages/ui/src/logic/view-editor.ts`, which lays `viewRepairPatch` under the changes) and `rowEditOf` (`packages/ui/src/logic/quick-entry.ts`); `view.save` with an id, `updateView`, `task.rename`, `editTaskInRow` take it | the type, `changed-brand` |
 | A row edit's result; completion while typing; tag ranking | `packages/core/src/row-edit.ts`; `packages/core/src/completion.ts`; `packages/core/src/tags.ts` | `previewRowEdit`; `completionItems`; `rankTags`, `tagChoices` | property test |
 | Overdue | `packages/core/src/overdue.ts` | `isOverdue`, `dueState` | — |
 | Own and inherited values | `packages/core/src/own-values.ts` | `ownValues`, `holdsOwn`, `inheritedFrom`, `inheritedLists` | `own-column-in-ui` |
@@ -67,7 +68,7 @@ Every concept has one owner. Before writing code: find the concept here, search 
 | Dragging | `apps/app/src/drag.ts` | `startDrag`, `dragOver`, `endDrag` | — |
 | Lingering | `apps/app/src/state/linger.ts` | `lingerTimers`, `lingerIfLeft` | — |
 | Screens in the list's place | `apps/app/src/state/screens.ts` | `showScreen`, `toList` | `screen-assignment` |
-| The view editor's draft; a field's draft | `packages/ui/src/logic/view-editor.ts`; `packages/ui/src/logic/draft.ts` | `createViewEditor`, `changedFields`, `validDraft`; `useDraft` | — |
+| The view editor's draft; a field's draft | `packages/ui/src/logic/view-editor.ts`; `packages/ui/src/logic/draft.ts` | `createViewEditor`, `changedFields`, `validDraft`; `useDraft` | `changed-brand` |
 | Toasts | `packages/ui/src/logic/toast.ts` | `createToasts`, `TOAST_MS` | — |
 | Timings and layout numbers | `packages/ui/src/logic/timing.ts`; lengths from tokens | named constants, `timerNow` | `timer-literal` |
 | Colours, type, radii, shadows, layers; shared looks | `packages/ui/tokens.css`; `packages/ui/src/styles/app.css` | CSS variables by role; one class per shared look | stylelint, `design.test.ts`, `visually-hidden-by-hand` |
@@ -120,7 +121,7 @@ Imports are checked by dependency-cruiser; these contracts say what a layer's co
 ## 4. Rules for every write (sync safety)
 
 Every device writes independently; Evolu merges column by column, the later write winning. *Guard* names what enforces each rule.
-1. **Write only the columns that changed.** An editor sends only what the person changed since it opened, never its whole draft. *Guard:* `Tx.changed`; `changedFields`, `rowEditOf`.
+1. **Write only the columns that changed.** An editor sends only what the person changed since it opened, never its whole draft. *Guard:* `Tx.changed`; the `Changed<T>` type that only `changedFields` and `rowEditOf` make, `changed-brand`.
 2. **Never read, change and write back a value two devices could edit independently.** One row per independent value (a setting, a chosen option, a tag). Owner-approved whole values: a property's options; a view's filter, sort, grouping, chips, drop rules. *Guard:* — (B-03).
 3. **A rule enforced only by the writer isn't enforced.** Every stored value is read by a reader that tolerates what its check refuses, and an invariant has a deterministic repair in `maintenance()` (lowest id wins, by id, signed `repair`). *Guard:* the import checks; readers in §1 (B-04).
 4. **Nothing writes synced data at start-up or on refresh**, but repairs. Seeding happens only when this device creates the account (`startAccount`); repairs run in `maintenance()` at start and in the job each change posts, never in the read path, and write only what needs repair (ADR 057). *Guard:* `apps/app/src/state/second-start.test.ts` (a second start of a sound account writes nothing).

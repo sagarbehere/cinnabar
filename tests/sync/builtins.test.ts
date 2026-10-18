@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { asChanged } from '../../packages/core/src/changed';
 import { startAccount } from '../../packages/core/src/maintenance';
 import { deleteView, updateView } from '../../packages/core/src/operations/views';
 import { inTx } from '../../packages/core/src/tasks';
@@ -22,7 +23,7 @@ describe('built-in views under sync', () => {
     const upcoming = builtinViewId(mac.ctx, 'upcoming');
     const schema = await mac.schema();
     const view = await getView(mac.ctx, today);
-    await inTx(mac.ctx, (tx) => updateView(tx, mac.ctx, schema, { id: today, view: { ...viewInputOf(view), name: 'My day' } }));
+    await inTx(mac.ctx, (tx) => updateView(tx, mac.ctx, schema, { id: today, view: asChanged({ ...viewInputOf(view), name: 'My day' }) }));
     await inTx(mac.ctx, (tx) => deleteView(tx, mac.ctx, { id: upcoming }));
     await startAccount(phone.ctx, { created: false }); // the app's start on the phone: an account it didn't create
     sync.relay.release();

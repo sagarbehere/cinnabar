@@ -10,6 +10,7 @@ import { previewRowEdit } from './row-edit';
 import { inTx } from './tasks';
 import { addMockProperties, createTestCore, optionId, readTask, type TestCore, writtenElsewhere } from './testing';
 import { formatValue, namesUnknownOption } from './values';
+import { asChanged } from './changed';
 
 // [DATA-12] A value naming an option another device removed (Q27, ADR 087 decision 5): kept, shown as
 // "Unknown option", never matched by a filter, replaced by a pick.
@@ -68,7 +69,7 @@ describe('a value naming an option that no longer exists (Q27)', () => {
     await addMockProperties(t);
     const s = await t.schema();
     const id = await holding(t, 'context', [GONE]);
-    await inTx(t.ctx, (tx) => editTaskInRow(tx, t.ctx, s, { id, title: 'Plan trip', values: { tags: [], props: { context: [optionId(s, 'context', 'Laptop')] } } }));
+    await inTx(t.ctx, (tx) => editTaskInRow(tx, t.ctx, s, { id, edit: asChanged({ title: 'Plan trip', values: { tags: [], props: { context: [optionId(s, 'context', 'Laptop')] } } }) }));
     expect((await readTask(t, id)).context).toEqual([optionId(s, 'context', 'Laptop')]);
   });
 
@@ -80,7 +81,7 @@ describe('a value naming an option that no longer exists (Q27)', () => {
     const id = await holding(t, 'context', [GONE, laptop]);
     const edit = { values: { tags: [], props: { context: [phone] } } };
     const shown = previewRowEdit({ own: ownValues(await readTask(t, id), s), inherited: {} }, edit, s.properties).values.props.context;
-    await inTx(t.ctx, (tx) => editTaskInRow(tx, t.ctx, s, { id, title: 'Plan trip', ...edit }));
+    await inTx(t.ctx, (tx) => editTaskInRow(tx, t.ctx, s, { id, edit: asChanged({ title: 'Plan trip', ...edit }) }));
     expect(shown).toEqual([laptop, phone]);
     expect((await readTask(t, id)).context).toEqual(shown);
   });

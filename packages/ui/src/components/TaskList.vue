@@ -10,7 +10,7 @@ import { useKeyText } from '../logic/key-hints';
 import { bindKeys, everyKey, useFieldKeys } from '../logic/keymap';
 import type { MenuItem } from '../logic/menu';
 import { entryTaskOf, type QuickContext, type RowOwn } from '../logic/quick-entry';
-import { ENTRY_ROW_KEYS, type QuickEntry, type QuickValues, type RowEdit } from '@cinnabar/core';
+import { ENTRY_ROW_KEYS, type Changed, type QuickEntry, type QuickValues, type RowEdit } from '@cinnabar/core';
 import ContextMenu from './ContextMenu.vue';
 import EntryField from './EntryField.vue';
 import TaskRow from './TaskRow.vue';
@@ -50,7 +50,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   /** A row was clicked: its key, since a parent can appear in several date groups ([FILT-14]). */
   select: [key: string, mode: 'replace' | 'extend' | 'toggle'];
-  rename: [id: string, edit: RowEdit];
+  rename: [id: string, edit: Changed<RowEdit>];
   /** [UI-69] A second click on the one selected task's title: open the row editor. */
   edit: [key: string];
   'cancel-rename': [];
@@ -410,7 +410,7 @@ const entryHintId = useId();
           :linger="lingerOf(r.row.id)"
           :badge="drag?.newParentId === r.row.id ? 'new parent' : undefined"
           @select="(e: MouseEvent) => r.row.kind === 'task' && onSelect(r.row.key, e)"
-          @rename="(e: RowEdit) => r.row.kind === 'task' && emit('rename', r.row.id, e)"
+          @rename="(e: Changed<RowEdit>) => r.row.kind === 'task' && emit('rename', r.row.id, e)"
           @cancel-rename="emit('cancel-rename')"
           @open="r.row.kind === 'task' && onOpen(r.row.key)"
           @tag="(t: string) => emit('tag', t)"

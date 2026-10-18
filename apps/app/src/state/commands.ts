@@ -4,7 +4,7 @@
 import type { PropId } from '@cinnabar/filter';
 import {
   APP_DISPLAY_NAME, loadSchema, NOTHING_LOADED, toastFor, viewBranch,
-  type ArgsFor, type ArgsOf, type CommandId, type CommandContext, type CommandEvent, type CommandRegistry, type CoreContext, type RowEdit, type Schema, type UiActions, type UndoStack, type View,
+  type ArgsFor, type ArgsOf, type Changed, type CommandId, type CommandContext, type CommandEvent, type CommandRegistry, type CoreContext, type RowEdit, type Schema, type UiActions, type UndoStack, type View,
 } from '@cinnabar/core';
 import { taskOfKey, type createToasts } from '@cinnabar/ui/logic';
 import type { ComputedRef, ShallowRef } from 'vue';
@@ -192,7 +192,7 @@ export function createCommands(d: CommandDeps) {
   const idle = (): Promise<void> => d.enqueue(() => undefined, 'Wait').then(() => undefined);
 
   /** [CMD-44] Saves the row editor's changes to that task, whatever is selected by the time it runs. */
-  const saveRowEdit = (id: string, edit: RowEdit): Promise<void> => run('task.rename', edit, on([id]));
+  const saveRowEdit = (id: string, edit: Changed<RowEdit>): Promise<void> => run('task.rename', edit, on([id]));
 
   /** [TREE-11] The answer to "Complete … and its open subtasks?": run the command again with it, or not. */
   function answerAsk(subtasks: 'all' | 'only-this' | null): Promise<void> {

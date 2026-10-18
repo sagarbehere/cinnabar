@@ -6,7 +6,6 @@ Format: `- **B-nn** what — why it matters (source: finding or commit).`
 
 ## Guards to build (ADR 134 decision 8, in order)
 
-- **B-02** A `Changed<T>` patch type that only `changedFields` and `rowEditOf` make, so an editor can't send its whole draft — lesson 4 (R-110); first typed command arguments, ADR 138.
 - **B-03** An allowlist test over storage's `SCHEMA`: every JSON or list column is either one row per value or on the owner-approved whole-value list (a property's options; a view's filter, sort, grouping, chips, drop rules) — §4 rule 2 (R-50).
 - **B-04** Tolerant readers per stored value: a registry test that each write check (`…Problem`) names its reader, and a property test that the reader turns refused values into "unset" or "needs repair" without throwing — lesson 6 (R-111, R-116).
 - **B-11** Two-replica tests for the operations `tests/sync/operations.test.ts` lists as not yet covered (`createTask`, `createView`, `createSidebarGroup`, `editTaskInRow`, `setPProperty`, `importData`, `reopenTasks`, `dropTasks`, `moveAmongSiblings`, `setWeekStart`, `setViewPinned`, `resetView`, `restoreBuiltinViews`, `pinTaskAsView`) — §4 rule 10; each leaves the exempt list with its test.

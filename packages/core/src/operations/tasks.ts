@@ -2,6 +2,7 @@
 // here, so the app's commands and the agent's tools (Phase 4) get the same answer. Each runs
 // inside the caller's transaction, so a command stays one undo step.
 import { DATE_FIELDS, FLAG_FIELDS, isDateField, isFlagField, PATCHED_FIELDS, type Change, type FlagField } from '@cinnabar/filter';
+import type { Changed } from '../changed';
 import { CoreError, type CoreContext } from '../context';
 import { descendantIds, getTask, propertyByKey, queryTasks, type Schema } from '../query';
 import { inheritedLists, ownValues } from '../own-values';
@@ -279,13 +280,13 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
  * [CMD-44] Saves an edit made in the row: what `previewRowEdit` gives, writing only the fields that
  * change. A removed tint clears its field (Inbox and Someday inherit again, from an own on or off).
  */
-export async function editTaskInRow(tx: Tx, ctx: CoreContext, schema: Schema, input: RowEdit & { id: string }): Promise<void> {
-  const { id } = input;
+export async function editTaskInRow(tx: Tx, ctx: CoreContext, schema: Schema, input: { id: string; edit: Changed<RowEdit> }): Promise<void> {
+  const { id, edit } = input;
   const task = await getTask(ctx, schema, id);
   if (!task) throw new CoreError('That task doesn’t exist.');
   const own = ownValues(task, schema);
-  const next = previewRowEdit({ own, inherited: inheritedLists(task, schema) }, input, schema.properties).values;
-  const patch: TaskPatch = input.title !== undefined ? { title: input.title } : {}; // ADR 126: only a title the person changed
+  const next = previewRowEdit({ own, inherited: inheritedLists(task, schema) }, edit, schema.properties).values;
+  const patch: TaskPatch = edit.title !== undefined ? { title: edit.title } : {}; // ADR 126: only a title the person changed
   for (const f of DATE_FIELDS) if (!same(own[f], next[f])) patch[f] = next[f] ?? null;
   await updateTaskTx(tx, ctx, id, patch);
   for (const f of FLAG_FIELDS) if (own[f] !== next[f]) await setFlagTx(tx, ctx, id, f, next[f] ?? null);

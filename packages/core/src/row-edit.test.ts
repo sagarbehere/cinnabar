@@ -10,6 +10,7 @@ import { createTaskInViewTx, getView } from './views';
 import { previewRowEdit, type RowEdit } from './row-edit';
 import { inTx } from './tasks';
 import { addMockProperties, optionId, readTask, testCore, type TestCore } from './testing';
+import { asChanged } from './changed';
 
 describe('previewRowEdit', () => {
   const own: QuickValues = {
@@ -60,7 +61,7 @@ describe('editTaskInRow', () => {
     const schema = await t.schema();
     const id = await t.task({ title: 'Pack', someday: false, inbox: true, due_date: '2026-10-05', tags: ['home'], props: { context: [opt('context', 'Laptop')] } });
     await inTx(t.ctx, (tx) => editTaskInRow(tx, t.ctx, schema, {
-      id, title: 'Pack bags', values: { tags: ['travel'], props: { context: [opt('context', 'Phone')] } }, clear: { fields: ['someday', 'inbox', 'due_date'] },
+      id, edit: asChanged({ title: 'Pack bags', values: { tags: ['travel'], props: { context: [opt('context', 'Phone')] } }, clear: { fields: ['someday', 'inbox', 'due_date'] } }),
     }));
     expect(await readTask(t, id)).toMatchObject({
       title: 'Pack bags', someday__own: null, inbox__own: null, due_date__own: null,
@@ -102,7 +103,7 @@ describe('editTaskInRow', () => {
         clear: { tags: e.clearTags.filter((x) => own.tags.includes(x)), fields: e.clearFields.filter(has) },
       };
       const shown = previewRowEdit({ own, inherited: {} }, rowEdit, schema.properties).values;
-      await inTx(t.ctx, (tx) => editTaskInRow(tx, t.ctx, schema, { ...rowEdit, id }));
+      await inTx(t.ctx, (tx) => editTaskInRow(tx, t.ctx, schema, { id, edit: asChanged(rowEdit) }));
       expect(sorted(ownValues(await readTask(t, id), schema))).toEqual(sorted(shown));
     }), { numRuns: 100 });
   });
@@ -126,7 +127,7 @@ describe('adding an option to an inherited multi-select ([CMD-44], [DATA-31], AD
     const shown = async (id: string) => (await readTask(t, id)).context;
 
     const edited = await t.task({ title: 'Pack', parentId: parent });
-    await inTx(t.ctx, (tx) => editTaskInRow(tx, t.ctx, s, { id: edited, title: 'Pack', values: { tags: [], props: { context: [phone] } } }));
+    await inTx(t.ctx, (tx) => editTaskInRow(tx, t.ctx, s, { id: edited, edit: asChanged({ title: 'Pack', values: { tags: [], props: { context: [phone] } } }) }));
     expect(await shown(edited)).toEqual([laptop, phone]);
 
     let view = '';

@@ -9,7 +9,7 @@ The classes of mistake that cost the most here, distilled from two architecture 
 
 3. **A fix that writes new copies, or an owner callers can't reach.** The R-01 fix wrote new field lists (R-119); owners were private or in a layer the caller can't import, so callers copied them. *Do:* export the owner, or move it down to the lowest layer that needs it (filter, then core). *Guard:* signatures built from the catalogue they protect; jscpd.
 
-4. **An editor saves what it opened with.** *Do:* send only the fields the person changed since opening (`changedFields`, `rowEditOf`); `Tx` writes only what differs from the stored row. *Guard:* `Tx.changed`; a typed `Changed<T>` is in `docs/backlog.md`.
+4. **An editor saves what it opened with.** *Do:* send only the fields the person changed since opening (`changedFields`, `rowEditOf`); `Tx` writes only what differs from the stored row. *Guard:* `Tx.changed`; the two editors' saves take only a `Changed<T>`, which only those two diffs make (ADR 138), and signature `changed-brand`.
 
 5. **Identity by a value that can change or repeat**: a key, a label, a name, a time. *Do:* ids or counters (§4 rule 5); resolve a key only where a person types it. *Guard:* the `PropId`/`PropKey` types, which stop a key going where an id is meant, and signature `prop-brand`; signature `property-command-by-key`.
 

@@ -1,6 +1,7 @@
 // ADR 138: each command's arguments, by its id: the one list `add`, the registry's `run` and the app's `run`
 // are typed from. `undefined` among them: the command can run without (a key, the palette, a menu; [CMD-31]).
 import type { FlagField, PropId } from '@cinnabar/filter';
+import type { Changed } from '../changed';
 import type { NewProperty, PropertyEdit } from '../operations/properties';
 import type { PropertyDef } from '../query';
 import type { QuickValues } from '../quick-entry';
@@ -9,6 +10,11 @@ import type { DropPlacement, SubtaskChoice } from '../tasks';
 import type { ViewInput, ViewPatch } from '../views';
 import type { ThemePreference } from './theme';
 
+/**
+ * [CMD-44] The row editor's save, a diff (`rowEditOf`, ADR 138 decision 2); or the title alone (the detail pane's, decision 6),
+ * which can carry nothing else.
+ */
+export type RowSave = Changed<RowEdit> | { title: string; values?: never; clear?: never };
 /** Setting a date field: the date (null clears it), or none to open its picker. */
 type DateArgs = { date: string | null } | undefined;
 /** Setting a property by its key: a value or a toggled option; the key alone opens its values' picker, none the properties'. */
@@ -23,7 +29,7 @@ export interface CommandArgs {
   'selection.up': undefined;
   'selection.extendDown': undefined;
   'selection.extendUp': undefined;
-  'task.rename': RowEdit | undefined;
+  'task.rename': RowSave | undefined;
   'detail.open': undefined;
   'detail.close': undefined;
   'pane.close': undefined;
@@ -59,7 +65,7 @@ export interface CommandArgs {
   'view.jump.9': undefined;
   'view.edit': undefined;
   'view.new': undefined;
-  'view.save': { id: string; view: ViewPatch } | { id?: undefined; view: ViewInput };
+  'view.save': { id: string; view: Changed<ViewPatch> } | { id?: undefined; view: ViewInput };
   'view.delete': undefined;
   'view.reset': undefined;
   'view.restoreBuiltins': undefined;

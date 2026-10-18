@@ -2,6 +2,7 @@
 // caller's transaction, so a command stays one undo step. What a view may be is checked here for
 // every writer: the app's editor and the agent pass through `checkView`, and an import through
 // `viewShapeProblem` (`import-checks.ts`).
+import type { Changed } from '../changed';
 import { CoreError, type CoreContext } from '../context';
 import { deleted, notDeleted } from '../lifecycle';
 import { liveTask } from '../tasks';
@@ -85,8 +86,8 @@ const namedColumns = (merged: ViewInput, patch: ViewPatch) => {
   return Object.fromEntries(Object.entries(viewColumns(merged)).filter(([column]) => named[column] !== undefined));
 };
 
-/** Saves an edited view (built-in views too: they can be edited, not deleted). */
-export async function updateView(tx: Tx, ctx: CoreContext, schema: Schema, input: { id: string; view: ViewPatch }): Promise<void> {
+/** Saves an edited view (built-in views too: they can be edited, not deleted): what the editor changed (ADR 138). */
+export async function updateView(tx: Tx, ctx: CoreContext, schema: Schema, input: { id: string; view: Changed<ViewPatch> }): Promise<void> {
   const { id, view: patch } = input;
   const merged: ViewInput = { ...viewInputOf(await getView(ctx, id)), ...patch }; // checked as it will be stored
   checkView(schema, merged);

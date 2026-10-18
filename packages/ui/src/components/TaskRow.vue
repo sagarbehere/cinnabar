@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // One task in the list ([UI-07]): gutter chevron, circle checkbox, title, right-aligned chips.
 // [UI-06] [UI-70] The row editor edits the title and the task's own fields (ADR 040).
-import { ROW_EDITOR_KEYS, type RowEdit } from '@cinnabar/core';
+import { ROW_EDITOR_KEYS, type Changed, type RowEdit } from '@cinnabar/core';
 import type { Status } from '@cinnabar/filter';
 import { nextTick, ref, watch } from 'vue';
 import type { Chip as ChipData } from '../logic/format';
@@ -45,7 +45,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   select: [event: MouseEvent];
   /** [CMD-44] Enter or a click elsewhere with something changed. */
-  rename: [edit: RowEdit];
+  rename: [edit: Changed<RowEdit>];
   'cancel-rename': [];
   open: [];
   /** [UI-66] A tag chip was clicked. */
@@ -72,7 +72,7 @@ watch(
   { immediate: true },
 );
 /** [CMD-44] What Enter saves, or null when nothing changed; 'no title' when nothing is left for one. */
-const edit = (): RowEdit | null | 'no title' => field.value?.rowEdit ?? null; // the summary line's own (R-70)
+const edit = (): Changed<RowEdit> | null | 'no title' => field.value?.rowEdit ?? null; // the summary line's own (R-70)
 /** Enter saves (or does nothing without a title); a click elsewhere saves or, without a title, cancels. */
 function finish(how: 'enter' | 'blur') {
   if (done) return;

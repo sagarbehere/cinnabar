@@ -460,6 +460,14 @@ export const SIGNATURES: Signature[] = [
     owner: 'decodeProperty in packages/core/src/query.ts (a stored row), createProperty in packages/core/src/operations/properties.ts (a new id), readPBinding in packages/core/src/settings.ts (a stored setting)',
   },
   {
+    // ADR 138 decision 2 (lesson 4): an editor's save takes a `Changed` patch, which only the two diffs make. Every form
+    // that makes one: a call (`asChanged(x)`, `.map(asChanged)`), a cast (`as Changed<…>`), a call's type argument
+    // (`read<Changed<…>>(`). Blind spot: a cast through `never` or `any`, which no brand survives.
+    id: 'changed-brand', pattern: /\basChanged\s*[()<]|\bas\s+Changed\b|<\s*Changed\b[^>]*>+\s*\(/, scope: PRODUCT,
+    allowed: ['packages/core/src/changed.ts', 'packages/ui/src/logic/view-editor.ts', 'packages/ui/src/logic/quick-entry.ts'],
+    owner: 'changedFields in packages/ui/src/logic/view-editor.ts (a view\'s save), rowEditOf in packages/ui/src/logic/quick-entry.ts (a row edit\'s save)',
+  },
+  {
     // ADR 127 (R-77): a screen takes the list's place, and the list comes back, only through screens.ts. Blind spot: a
     // write that doesn't spell `state.screen =` (an aliased state, `Object.assign(state, { screen })`).
     id: 'screen-assignment', pattern: /\bstate\.screen\s*=(?!=)/, scope: ['apps/*/src/**/*.{ts,vue}'], allowed: ['apps/app/src/state/screens.ts'],

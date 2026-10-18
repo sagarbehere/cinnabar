@@ -1,7 +1,7 @@
 import { readTask, writtenElsewhere } from '@cinnabar/core/testing';
 import { describe, expect, it } from 'vitest';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
-import type { Schema } from '@cinnabar/core';
+import { asChanged, type Schema } from '@cinnabar/core';
 import { currentSchema } from './commands';
 import { createTestStore, inboxWith, jumpCommand, type TestStore } from './testing';
 
@@ -150,7 +150,7 @@ describe('the command runner (ADR 112)', () => {
     const { store, core, ids } = await inboxSelected(['Plan trip', 'Call mum']);
     store.select(ids[1]!, 'replace');
     await store.idle();
-    await store.saveRowEdit(ids[0]!, { title: 'Plan the trip' });
+    await store.saveRowEdit(ids[0]!, asChanged({ title: 'Plan the trip' }));
     expect([(await readTask(core, ids[0]!)).title, (await readTask(core, ids[1]!)).title]).toEqual(['Plan the trip', 'Call mum']);
   });
 

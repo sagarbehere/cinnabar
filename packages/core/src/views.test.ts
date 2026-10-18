@@ -9,10 +9,11 @@ import { inTx, updateTaskTx } from './tasks';
 import { addMockProperties, createTestCore, optionId, readTask, type TestCore, writtenElsewhere, runOp } from './testing';
 import { dropRuleProblems } from './rule-check';
 import { revert } from './undo-rows';
-import { applyViewToTasksTx, BUILTIN_VIEWS, createTaskInViewTx, seedNewAccount, getView, isDropTarget, loadViews, viewNeedsRepair, viewProblems, viewRepairPatch, type View, type ViewApplyResult, type ViewInput, NEW_VIEW, viewInputOf } from './views';
+import { applyViewToTasksTx, BUILTIN_VIEWS, createTaskInViewTx, seedNewAccount, getView, isDropTarget, loadViews, viewNeedsRepair, viewProblems, viewRepairPatch, type View, type ViewApplyResult, type ViewInput, type ViewPatch, NEW_VIEW, viewInputOf } from './views';
 import { builtinViewId } from './ids';
 import { createSidebarGroup, createView, deleteView, pinTaskAsView, resetView, restoreBuiltinViews, updateView, viewShapeProblem } from './operations/views';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
+import { asChanged } from './changed';
 
 let t: TestCore;
 beforeEach(async () => {
@@ -298,7 +299,7 @@ describe('views', () => {
     await expect(inTx(t.ctx, async (tx) => void (await createView(tx, t.ctx, s, { pinned: true, name: 'Board', filter: { all: [] }, layout: 'board', layout_opts: { column_prop: 'status' } })))).rejects.toThrow(/Only the list layout/);
     await seedNewAccount(t.ctx);
     const today = await getView(t.ctx, builtinViewId(t.ctx, 'today'));
-    await expect(inTx(t.ctx, (tx) => updateView(tx, t.ctx, s, { id: today.id, view: { ...viewInputOf(today), layout: 'calendar', layout_opts: { date_field: 'do_date' } } }))).rejects.toThrow(/Only the list layout/);
+    await expect(inTx(t.ctx, (tx) => updateView(tx, t.ctx, s, { id: today.id, view: asChanged({ ...viewInputOf(today), layout: 'calendar' as const, layout_opts: { date_field: 'do_date' } }) }))).rejects.toThrow(/Only the list layout/);
   });
 
   it('[VIEW-11] a view’s sort orders siblings (context) or all matches (flat); empty values last', async () => {
@@ -338,7 +339,7 @@ describe('[VIEW-18] what a view may be grouped by', () => {
       const input: ViewInput = { name: 'Odd', filter: { all: [] }, group_by: grouped(field) };
       await expect(inTx(t.ctx, async (tx) => void (await createView(tx, t.ctx, s, { ...input, pinned: true })))).rejects.toThrow(NOT_ALLOWED);
       const today = await builtin('today');
-      await expect(inTx(t.ctx, (tx) => updateView(tx, t.ctx, s, { id: today.id, view: { ...input, name: today.name } }))).rejects.toThrow(NOT_ALLOWED);
+      await expect(inTx(t.ctx, (tx) => updateView(tx, t.ctx, s, { id: today.id, view: asChanged({ ...input, name: today.name }) }))).rejects.toThrow(NOT_ALLOWED);
     }
   });
 
@@ -404,12 +405,12 @@ describe('an edit of a view writes what it names (ADR 126)', () => {
     const t = createTestCore();
     const id = await runOp(t, createView, { name: 'Plain', filter: { all: [] }, pinned: true });
     await writtenElsewhere(t, 'view', id, { name: 'Renamed elsewhere' });
-    await runOp(t, updateView, { id, view: { filter: { field: 'title', op: 'contains', value: 'x' } } });
+    await runOp(t, updateView, { id, view: asChanged<ViewPatch>({ filter: { field: 'title', op: 'contains', value: 'x' } }) });
     expect(await getView(t.ctx, id)).toMatchObject({ name: 'Renamed elsewhere', filter: { field: 'title', op: 'contains', value: 'x' } });
   });
   it('[DATA-09] a patch is checked as the view will be stored', async () => {
     const t = createTestCore();
     const id = await runOp(t, createView, { name: 'Plain', filter: { all: [] }, pinned: true });
-    await expect(runOp(t, updateView, { id, view: { name: ' ' } })).rejects.toThrow(/needs a name/);
+    await expect(runOp(t, updateView, { id, view: asChanged({ name: ' ' }) })).rejects.toThrow(/needs a name/);
   });
 });

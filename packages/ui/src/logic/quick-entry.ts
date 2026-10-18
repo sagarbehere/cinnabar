@@ -1,5 +1,5 @@
 // [UI-68] [CMD-43] Quick entry in the entry row: the summary line and the completion lists.
-import { completionItems, formatValue, inheritedLists, ownValues, quickFields, type CompletionItem, type OwnValues, type Schema, type PropertyDef, type QuickEntry, type QuickField, type QuickSpan, type QuickValues, type RowEdit } from '@cinnabar/core';
+import { asChanged, completionItems, formatValue, inheritedLists, ownValues, quickFields, type Changed, type CompletionItem, type OwnValues, type Schema, type PropertyDef, type QuickEntry, type QuickField, type QuickSpan, type QuickValues, type RowEdit } from '@cinnabar/core';
 import { builtinName, DATE_FIELDS, FLAG_FIELDS, typeLabel, type TaskRow } from '@cinnabar/filter';
 import { formatDayDate } from './format';
 
@@ -188,15 +188,15 @@ export function rowOwn(task: TaskRow, schema: Pick<Schema, 'properties'>, today:
  * for one. The saved title's words stay title text while unchanged; the title is sent only when it changed,
  * so a title another device changed while the row was open stays (ADR 126, R-70's owner).
  */
-export function rowEditOf(o: { saved: string; draft: string; parsed: { title: string; values: RowEdit['values']; typed: boolean }; clear: RowEdit['clear'] }): RowEdit | null | 'no title' {
+export function rowEditOf(o: { saved: string; draft: string; parsed: { title: string; values: RowEdit['values']; typed: boolean }; clear: RowEdit['clear'] }): Changed<RowEdit> | null | 'no title' {
   const title = o.draft === o.saved ? o.saved : o.parsed.title;
   if (!title.trim()) return 'no title';
   if (title === o.saved && !o.parsed.typed && !o.clear) return null;
-  return {
+  return asChanged<RowEdit>({ // the one maker of a row edit's `Changed` patch (ADR 138 decision 2)
     ...(title !== o.saved ? { title } : {}),
     ...(o.parsed.typed ? { values: o.parsed.values } : {}),
     ...(o.clear ? { clear: o.clear } : {}),
-  };
+  });
 }
 
 /** [CMD-44] The removed tints, as the edit's `clear`; none when every tint is left. */

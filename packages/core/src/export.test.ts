@@ -15,6 +15,7 @@ import { builtinViewId, taskPropId } from './ids';
 import { maintenance } from './maintenance';
 import { updateView } from './operations/views';
 import { NOTHING_LOADED } from './property-for-p';
+import { asChanged } from './changed';
 
 /** Noon on the fixture's day: an import at this time is later than the export, made from 9:00. */
 const NOON = Date.parse(`${FIXTURE_TODAY}T12:00:00.000Z`);
@@ -98,7 +99,7 @@ describe('export and import', () => {
     const inbox = builtinViewId(source.ctx, 'inbox');
     const s = await source.schema();
     const view = (await getView(source.ctx, inbox))!;
-    await inTx(source.ctx, (tx) => updateView(tx, source.ctx, s, { id: inbox, view: { ...viewInputOf(view), name: 'Capture' } }));
+    await inTx(source.ctx, (tx) => updateView(tx, source.ctx, s, { id: inbox, view: asChanged({ ...viewInputOf(view), name: 'Capture' }) }));
     await source.task({ title: 'Old task' });
     const file = await exportData(source.ctx);
 

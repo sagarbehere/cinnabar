@@ -2,7 +2,7 @@
 // text and the rule rows, made once per opening. The component binds to it and the store reads it,
 // so nothing keeps a copy: whether there are changes ([UI-67]) and the draft as it would be saved
 // are worked out here.
-import { groupingOf, NEW_VIEW, sameJson, ruleActions, ruleFields, sortingOf, sortsSubtasks as sortSortsSubtasks, type ChipsMode, type SortField, type DropAction, type DropRule, type GroupBy, type View, type ViewInput, type ViewPatch, type ViewRuleCheck, type ViewSort, viewShapeProblem } from '@cinnabar/core';
+import { asChanged, groupingOf, NEW_VIEW, sameJson, ruleActions, ruleFields, sortingOf, sortsSubtasks as sortSortsSubtasks, type Changed, type ChipsMode, type SortField, type DropAction, type DropRule, type GroupBy, type View, type ViewInput, type ViewPatch, type ViewRuleCheck, type ViewSort, viewRepairPatch, viewShapeProblem } from '@cinnabar/core';
 import { formatFilter, parseFilter, type Filter, type Op, type SchemaContext } from '@cinnabar/filter';
 import { computed, reactive } from 'vue';
 import { fromBuilder, newCondition, toBuilder, type BuilderCondition, type BuilderGroup, type BuilderModel } from './builder';
@@ -48,12 +48,14 @@ export const toViewInput = (draft: ViewDraft, base: View | undefined): ViewInput
 /**
  * [UI-21] [UI-67] What Save of an existing view sends: the fields the draft changed since the editor
  * opened, and only those (ADR 126), so another device's change to another field survives the save; on
- * the same field, the later save wins. Compared by value.
+ * the same field, the later save wins. Compared by value. Under them, what saving the stored view repairs
+ * ([PROP-12], ADR 124: a setting stored in a form this version can't use). The one maker of a view's
+ * `Changed` patch (ADR 138 decisions 2 and 5).
  */
-export function changedFields(opened: ViewDraft, draft: ViewDraft): ViewPatch {
+export function changedFields(opened: ViewDraft, draft: ViewDraft, stored: View | undefined): Changed<ViewPatch> {
   const out: Record<string, unknown> = {};
   for (const key of Object.keys(draft) as (keyof ViewDraft)[]) if (!sameJson(draft[key], opened[key])) out[key] = draft[key];
-  return out as ViewPatch;
+  return asChanged({ ...(stored ? viewRepairPatch(stored) : {}), ...(out as ViewPatch) });
 }
 
 /** [DROP-08] [UI-21] The draft as the view Save would store, for the rule checks and the preview (R-68). */

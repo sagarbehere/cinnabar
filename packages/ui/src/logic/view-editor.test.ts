@@ -184,10 +184,17 @@ describe('the draft and what Save stores (R-68)', () => {
 describe('what Save of an existing view sends (ADR 126)', () => {
   const opened: ViewDraft = { ...draftOf(undefined), name: 'Deep work', filter: { field: 'title', op: 'contains', value: 'x' } };
   it('[UI-21] only the settings changed since the editor opened, compared by value', () => {
-    expect(changedFields(opened, { ...opened })).toEqual({});
-    expect(changedFields(opened, { ...opened, filter: { field: 'title', op: 'contains', value: 'y' } })).toEqual({ filter: { field: 'title', op: 'contains', value: 'y' } });
-    expect(changedFields(opened, { ...opened, name: 'Focus', chip_props: ['priority'] })).toEqual({ name: 'Focus', chip_props: ['priority'] });
-    expect(changedFields(opened, { ...opened, filter: { field: 'title', op: 'contains', value: 'x' } })).toEqual({}); // a new object, the same value
+    const stored = draftAsView(opened, undefined); // a sound view: saving repairs nothing
+    expect(changedFields(opened, { ...opened }, stored)).toEqual({});
+    expect(changedFields(opened, { ...opened, filter: { field: 'title', op: 'contains', value: 'y' } }, stored)).toEqual({ filter: { field: 'title', op: 'contains', value: 'y' } });
+    expect(changedFields(opened, { ...opened, name: 'Focus', chip_props: ['priority'] }, stored)).toEqual({ name: 'Focus', chip_props: ['priority'] });
+    expect(changedFields(opened, { ...opened, filter: { field: 'title', op: 'contains', value: 'x' } }, stored)).toEqual({}); // a new object, the same value
+    expect(changedFields(opened, { ...opened, name: 'Focus' }, undefined)).toEqual({ name: 'Focus' }); // the view is gone: the save says so
+  });
+  it('[PROP-12] [UI-21] under the changes, what saving repairs: a setting stored in a form this version can’t use is written as read (ADR 124, ADR 138 decision 5)', () => {
+    const stored: View = { ...draftAsView(opened, undefined), chip_props: [], drop_rules: [], unreadable: ['chip_props', 'drop_rules'] };
+    expect(changedFields(opened, { ...opened, name: 'Focus' }, stored)).toEqual({ chip_props: [], drop_rules: [], name: 'Focus' });
+    expect(changedFields(opened, { ...opened, chip_props: ['priority'] }, stored)).toEqual({ chip_props: ['priority'], drop_rules: [] }); // the person's change wins
   });
   it('[UI-21] the session keeps the draft it opened with', () => {
     const session = createViewEditor(opened, () => ctx);

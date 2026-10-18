@@ -1,7 +1,7 @@
 // The view editor's screen (ADR 112): opening it on a session (ADR 099), the preview and the rule
 // check that follow its draft ([UI-21], [DROP-08]), saving, and leaving it ([UI-67]).
 import {
-  chipChoices, displayOutline, dropRuleSamples, queryTasks, viewChips, viewNeedsRepair, viewRepairPatch, viewRuleCheck,
+  chipChoices, displayOutline, dropRuleSamples, queryTasks, viewChips, viewNeedsRepair, viewRuleCheck,
   type CoreContext, type Schema, type View,
 } from '@cinnabar/core';
 import { isIsoDate, type TaskRow } from '@cinnabar/filter';
@@ -151,9 +151,9 @@ export function createEditor(d: EditorDeps) {
     const ed = state.editor;
     const draft = ed?.session.validDraft.value;
     if (!ed || !draft || !canSave(ed.session, ed.check)) return; // [DROP-08] the button's rule, for every way to save
-    // ADR 126: an existing view gets what this editor changed, over what saving repairs (ADR 124: a setting stored in a form this version can't use).
+    // ADR 126: an existing view gets what this editor changed, over what saving repairs (`changedFields`).
     const stored = ed.viewId ? state.views.find((v) => v.id === ed.viewId) : undefined;
-    const args = ed.viewId ? { id: ed.viewId, view: { ...(stored ? viewRepairPatch(stored) : {}), ...changedFields(ed.session.opened, draft) } } : { view: toViewInput(draft, undefined) };
+    const args = ed.viewId ? { id: ed.viewId, view: changedFields(ed.session.opened, draft, stored) } : { view: toViewInput(draft, undefined) };
     await d.runThen('view.save', args, {
       field: (problem) => (ed.error = problem),
       after: async () => {

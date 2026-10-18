@@ -6,6 +6,7 @@ import { addMockProperties, createTestCore, optionId, type TestCore, writtenElse
 import { createTaskInViewTx, seedNewAccount, getView, isDropTarget, loadViews, viewNeedsRepair, viewProblems, type View } from './views';
 import { builtinViewId } from './ids';
 import { createView, updateView } from './operations/views';
+import { asChanged } from './changed';
 
 let t: TestCore;
 beforeEach(async () => {
@@ -93,7 +94,7 @@ describe('[DROP-06] what a view’s rule may be (ADR 076)', () => {
       const input = { name: 'Odd', filter: { all: [] }, drop_rules: [rule] };
       await expect(inTx(t.ctx, async (tx) => void (await createView(tx, t.ctx, s, { ...input, pinned: true })))).rejects.toThrow(problem);
       const today = await getView(t.ctx, builtinViewId(t.ctx, 'today'));
-      await expect(inTx(t.ctx, (tx) => updateView(tx, t.ctx, s, { id: today.id, view: { name: today.name, filter: today.filter, drop_rules: [rule] } }))).rejects.toThrow(problem);
+      await expect(inTx(t.ctx, (tx) => updateView(tx, t.ctx, s, { id: today.id, view: asChanged({ name: today.name, filter: today.filter, drop_rules: [rule] }) }))).rejects.toThrow(problem);
     }
     for (const v of await loadViews(t.ctx)) expect(viewProblems(s, v), v.name).toEqual([]);
     const fine: DropRule[] = [

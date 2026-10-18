@@ -192,6 +192,26 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('packages/core/src/app-info.ts', text, sig).hits).toEqual([]);
   });
 
+  it('changed-brand: a save\'s patch made anywhere but the two diffs (ADR 138 decision 2)', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'changed-brand');
+    const text = [
+      "await run('view.save', { id, view: asChanged(draft) });",
+      'const edits = drafts.map(asChanged);',
+      'const view = draft as Changed<ViewPatch>;',
+      'const edit = read<Changed<RowEdit>>(text);',
+      "return asChanged<RowEdit>({ title });",
+      "import { asChanged, type Changed } from '@cinnabar/core';",
+      'const saveRowEdit = (id: string, edit: Changed<RowEdit>): Promise<void> => run(id, edit);',
+      'const edit = (): Changed<RowEdit> | null => field.value?.rowEdit ?? null;',
+      'export const hasChanged = 1; const x = wasChanged(y);',
+    ].join('\n');
+    expect(scanFile('apps/app/src/state/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5]);
+    expect(scanFile('packages/ui/src/components/X.vue', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5]);
+    expect(scanFile('packages/core/src/commands/defaults.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5]);
+    expect(scanFile('packages/ui/src/logic/view-editor.ts', text, sig).hits).toEqual([]);
+    expect(scanFile('packages/core/src/x.test.ts', text, sig).hits).toEqual([]);
+  });
+
   it('prop-brand: a property id or key made from a string outside decoding and creation (B-01)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'prop-brand');
     const text = [

@@ -11,7 +11,7 @@ import {
 import { getTask, queryTasks } from '../query';
 import { propertyForP, type LoadedProperties } from '../property-for-p';
 import { quickTaskFields, type QuickValues } from '../quick-entry';
-import type { RowEdit } from '../row-edit';
+import type { RowSave } from './args';
 import { runImport } from './import';
 import { CommandRegistry, type Command, type CommandContext, type RunContext } from './registry';
 import { addHistoryCommands } from './history';
@@ -41,11 +41,11 @@ const titleForP = (loaded: LoadedProperties) => propertyForP(loaded)?.name ?? 'S
  * [CMD-44] Saves the row editor's edit of one task: the title alone as a rename; otherwise the fields, and
  * the title only when the person changed it (ADR 126). The undo step is named for the task's title.
  */
-async function saveRowEdit(ctx: RunContext, id: string, edit: RowEdit): Promise<void> {
+async function saveRowEdit(ctx: RunContext, id: string, edit: RowSave): Promise<void> {
   if (!edit.values && !edit.clear) return edit.title === undefined ? undefined : update(ctx, 'Rename', { title: edit.title });
   const schema = await ctx.schema();
   const title = edit.title ?? String((await getTask(ctx.core, schema, id))?.title ?? '');
-  await undoable(ctx, named('Edited', title), (tx) => editTaskInRow(tx, ctx.core, schema, { ...edit, id }));
+  await undoable(ctx, named('Edited', title), (tx) => editTaskInRow(tx, ctx.core, schema, { id, edit }));
 }
 
 /** "Move to…" targets: any task (reparent) or a view that can take drops ([CMD-11], [DROP-07]). */

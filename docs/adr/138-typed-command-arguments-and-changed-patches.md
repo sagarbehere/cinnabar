@@ -33,6 +33,13 @@ The owner chose between: A, typed command arguments, then `Changed<T>`; B, `Chan
 - Every interface member that is a function is a property, not a method (ESLint `@typescript-eslint/method-signature-style`, the owner, 2026-10-18): a method's parameters are checked both ways, which is how an untyped `run(command: string, args: unknown)` once accepted a typed one.
 - One place stays looser, with its reason in the code: a control may leave out arguments its command needs (a component's prop can't be optional by command), so `controlRunner` passes what it has; the command then fails, and the queue reports it.
 
+## Where this lives (decision 2 built, 2026-10-18)
+
+- `packages/core/src/changed.ts`: `Changed<T>` (`T` and a brand with a private name: a plain object never has it, and a spread drops it, so a changed patch with more fields laid over or under it is a plain patch again) and `asChanged`. Signature `changed-brand` (calls, casts, type arguments) allows `asChanged` only in `changed.ts`, `packages/ui/src/logic/view-editor.ts` (`changedFields`) and `packages/ui/src/logic/quick-entry.ts` (`rowEditOf`); tests may call it to build a save's input.
+- `changedFields(opened, draft, stored)` lays `viewRepairPatch(stored)` under the changes (decision 5; it was in the app's `saveView`).
+- `CommandArgs['view.save']` with an id takes `Changed<ViewPatch>`, as `updateView` does. `CommandArgs['task.rename']` takes `RowSave`: `Changed<RowEdit>`, or `{ title }` that can carry nothing else (the detail pane's, decision 6). `editTaskInRow` takes `{ id, edit: Changed<RowEdit> }` (the edit no longer spread with the id, which would drop the brand). The row editor's emits and the store's `saveRowEdit` carry `Changed<RowEdit>`.
+- `packages/core/src/changed.test.ts` names each form that must not compile: a literal or a variable patch, a whole view with an id, an id that may be missing, a spread over or under a changed patch, a `Partial` of one, a union with a plain member, a type parameter bounded by the plain type.
+
 ## What makes each rule true
 
 - Decision 1: the type checker, on every call in product code and tests; a test with `@ts-expect-error` for an unknown id and for wrong arguments.

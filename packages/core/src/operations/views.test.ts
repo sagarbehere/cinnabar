@@ -6,6 +6,7 @@ import { createTestCore, type TestCore } from '../testing';
 import { seedNewAccount, getView } from '../views';
 import { builtinViewId } from '../ids';
 import { createSidebarGroup, createView, setViewPinned, updateView } from './views';
+import { asChanged } from '../changed';
 
 let t: TestCore;
 beforeEach(async () => {
@@ -45,7 +46,7 @@ describe('updateView (review F1 of d4df9ac)', () => {
         pinned: true, name: 'Deep work', filter: { all: [] }, chips: 'chosen', chip_props: [], sort: { kind: 'fields', fields: [{ field: 'title', dir: 'desc' }] }, hierarchy_mode: 'flat',
       });
     });
-    await inTx(t.ctx, (tx) => updateView(tx, t.ctx, schema, { id, view: { name: 'Deep work', filter: { field: 'status', op: 'eq', value: 'open' } } }));
+    await inTx(t.ctx, (tx) => updateView(tx, t.ctx, schema, { id, view: asChanged({ name: 'Deep work', filter: { field: 'status', op: 'eq', value: 'open' } }) }));
     const v = await getView(t.ctx, id);
     expect(v.filter).toEqual({ field: 'status', op: 'eq', value: 'open' });
     expect([v.chips, v.chip_props, v.sort, v.hierarchy_mode]).toEqual(['chosen', [], { kind: 'fields', fields: [{ field: 'title', dir: 'desc' }] }, 'flat']);
