@@ -3,7 +3,7 @@
 // it decides values (inheritance, depth, cycles); the storage's own columns come from `columns`.
 
 import type { PropId, PropKey } from '@cinnabar/filter';
-import { fromColumn, INHERITABLE_FIELDS, isFlagField, ownColumn, quoteIdent, quoteLiteral, rankColumn } from '@cinnabar/filter';
+import { fromColumn, INHERITABLE_FIELDS, isDateField, isFlagField, ownColumn, quoteIdent, quoteLiteral, rankColumn } from '@cinnabar/filter';
 import type { StorageColumns } from '@cinnabar/storage/adapter';
 import { notDeleted, taskIs } from './lifecycle';
 import { MAX_DEPTH, topLevel } from './tree';
@@ -29,6 +29,16 @@ const extra = (vals: string[]) => (vals.length ? `, ${vals.join(', ')}` : '');
  */
 export const storedPropValue = (propertyId: PropId, a: string) =>
   `(SELECT v.value FROM task_prop v WHERE v.task_id = ${a}.id AND v.property_id = ${quoteLiteral(propertyId)} AND ${notDeleted('v')} AND json_valid(v.value))`;
+/**
+ * [DATA-43] A date field's or the do time's stored value on row `a`, only when it is one: a real date in `YYYY-MM-DD`
+ * form (as `isIsoDate`, whose `Date.UTC` reads years before 0100 as 19xx), or `HH:MM`; else it reads as not set.
+ */
+const storedDate = (column: string, a: string) =>
+  `(CASE WHEN ${a}.${column} GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND ${a}.${column} >= '0100' AND date(${a}.${column}) = ${a}.${column} THEN ${a}.${column} END)`;
+const storedTime = (a: string) => `(CASE WHEN ${a}.do_time GLOB '[0-2][0-9]:[0-5][0-9]' AND ${a}.do_time < '24' THEN ${a}.do_time END)`;
+/** An inheritable built-in's own stored value on row `a`, as read ([DATA-43]). */
+const ownBuiltin = (f: string, a: string) => (isDateField(f) ? storedDate(f, a) : `${a}.${f}`);
+
 /** A `task_prop` value of `p` on row `a`. */
 const propValue = (p: PropertyColumn, a: string) => storedPropValue(p.id, a);
 
@@ -61,7 +71,7 @@ interface Carried {
 function carriedFields(properties: readonly PropertyColumn[], inherited: readonly string[]): Carried[] {
   const inheritedSet = new Set(inherited);
   return [
-    ...INHERITABLE_FIELDS.filter((f) => inheritedSet.has(f)).map((f) => ({ name: f, own: (a: string) => `${a}.${f}` })),
+    ...INHERITABLE_FIELDS.filter((f) => inheritedSet.has(f)).map((f) => ({ name: f, own: (a: string) => ownBuiltin(f, a) })),
     ...properties.flatMap((p) => (p.inherited ? [{
       name: p.key,
       own: (a: string) => ownValue(p, a),
@@ -95,11 +105,12 @@ tree(id, root_id, depth, path, ancestor_ids${extra(treeCols)}) AS (
 function builtinColumns(carriedIndex: ReadonlyMap<string, number>): string[] {
   return INHERITABLE_FIELDS.flatMap((f) => {
     const i = carriedIndex.get(f);
-    const effective = i === undefined ? `t.${f}` : `coalesce(tr.${col(i)}, t.${f})`;
-    const from = i === undefined ? `CASE WHEN t.${f} IS NOT NULL THEN t.id END` : `CASE WHEN t.${f} IS NOT NULL THEN t.id ELSE tr.${src(i)} END`;
+    const own = ownBuiltin(f, 't');
+    const effective = i === undefined ? own : `coalesce(tr.${col(i)}, ${own})`;
+    const from = i === undefined ? `CASE WHEN ${own} IS NOT NULL THEN t.id END` : `CASE WHEN ${own} IS NOT NULL THEN t.id ELSE tr.${src(i)} END`;
     return [
       `${isFlagField(f) ? `coalesce(${effective}, 0)` : effective} AS ${f}`,
-      `t.${f} AS ${ownColumn(f)}`,
+      `${own} AS ${ownColumn(f)}`,
       `${from} AS ${fromColumn(f)}`,
     ];
   });
@@ -146,7 +157,7 @@ export function tasksViewCtes(properties: readonly PropertyColumn[], o: { inheri
   const { created, changed } = o.columns;
   return `${treeCte(carried)},
 tasks_v AS (
-  SELECT t.id, t.parent_id, t.order_key, t.title, t.notes, ${readStatus('t')} AS status, t.completed_at, t.do_time,
+  SELECT t.id, t.parent_id, t.order_key, t.title, t.notes, ${readStatus('t')} AS status, t.completed_at, ${storedTime('t')} AS do_time,
          t.recurrence, t.created_by, t.updated_by, t.deleted_at, t.purged_at, t.creation_undone,
          ${builtinColumns(carriedIndex).join(',\n         ')},
          t.created_at AS created_at, coalesce(t.${changed}, t.${created}) AS updated_at,

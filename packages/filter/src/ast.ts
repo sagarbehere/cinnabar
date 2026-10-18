@@ -49,6 +49,32 @@ export const isUnder = (f: Filter): f is { under: TaskId; includeSelf?: boolean 
 export const isSql = (f: Filter): f is { sql: string } => 'sql' in f;
 export const isCondition = (f: Filter): f is Condition => 'field' in f;
 
+const OPS: readonly Op[] = ['eq', 'neq', 'lt', 'lte', 'gt', 'gte', 'in', 'nin', 'contains', 'has_any', 'has_all', 'has_none', 'is_empty', 'not_empty', 'within'] satisfies readonly Op[];
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const isLiteral = (v: unknown): v is Literal => typeof v === 'string' || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v));
+const isValue = (v: unknown): v is Value =>
+  isLiteral(v) || (Array.isArray(v) && v.every(isLiteral)) || (isRecord(v) && (typeof v.rel === 'string' || isRecord(v.rel)));
+const isCount = (v: unknown, n: number) => isRecord(v) && Object.keys(v).length === n;
+
+/**
+ * Whether a stored value has a filter's form (B-04, lesson 6): what every walk of a filter can take without
+ * throwing. Whether its fields, operators and values make sense is `validateFilter`'s question, not this one.
+ */
+export function isFilter(v: unknown): v is Filter {
+  if (!isRecord(v)) return false;
+  const one = ONE_KEY_FORMS.find(([key]) => key in v);
+  if (one) return isCount(v, 1) && one[1](v[one[0]]);
+  if ('under' in v) return typeof v.under === 'string' && (v.includeSelf === undefined || typeof v.includeSelf === 'boolean');
+  return typeof v.field === 'string' && (OPS as readonly unknown[]).includes(v.op) && (v.value === undefined || isValue(v.value));
+}
+/** The forms that are one key: a group, a negation, raw SQL. */
+const ONE_KEY_FORMS: readonly (readonly [string, (v: unknown) => boolean])[] = [
+  ['all', (v) => Array.isArray(v) && v.every(isFilter)],
+  ['any', (v) => Array.isArray(v) && v.every(isFilter)],
+  ['not', (v) => isFilter(v)],
+  ['sql', (v) => typeof v === 'string'],
+];
+
 /** A filter's leaves: what it tests, as opposed to how it combines tests. */
 export type FilterLeaf = Condition | { under: TaskId; includeSelf?: boolean } | { sql: string };
 

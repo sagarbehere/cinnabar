@@ -9,6 +9,7 @@ export {
   isAll,
   isAny,
   isCondition,
+  isFilter,
   isRelDate,
   isRelValue,
   isSql,

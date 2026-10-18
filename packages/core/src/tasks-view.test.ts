@@ -1,4 +1,4 @@
-import { INHERITABLE_FIELDS, PROPERTY_TYPES, ROW_FIELDS, TASKS_V_COLUMNS } from '@cinnabar/filter';
+import { INHERITABLE_FIELDS, PROPERTY_TYPES, ROW_FIELDS, TASKS_V_COLUMNS, type Filter } from '@cinnabar/filter';
 import { SCHEMA, type Row } from '@cinnabar/storage';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createProperty } from './operations/properties';
@@ -134,6 +134,22 @@ describe('tasks_v', () => {
     expect((await propertyUsage(t.ctx, await t.schema(), zone)).tasks).toBe(1);
     await maintenance(t.ctx); // the old-type repair reads values too: it runs, and leaves the row
     expect((await storedRows(t, 'task_prop')).filter((r) => r.task_id === id('alone')).map((r) => r.value)).toEqual(['{']);
+  });
+
+  it('[DATA-43] a stored date or do time that isn’t one reads as not set: an inherited date shows through, filters see none, and the row is left (OQ-25)', async () => {
+    await writtenElsewhere(t, [
+      task('parent', { due_date: '2026-10-20' }), task('child', { parent_id: id('parent'), due_date: '2026-02-30' }), // no such day
+      task('soon', { do_date: 'soon', deadline: '', do_time: '9:00' }), task('dated', { do_date: '2026-10-05', do_time: '09:00' }),
+    ]);
+    const rows = await byTitle();
+    expect(rows.child).toMatchObject({ due_date: '2026-10-20', due_date__own: null, due_date__from: id('parent') });
+    expect(rows.soon).toMatchObject({ do_date: null, do_date__own: null, deadline: null, do_time: null });
+    expect(rows.dated).toMatchObject({ do_date: '2026-10-05', do_time: '09:00' });
+    const titles = async (filter: Filter) => (await queryTasks(t.ctx, await t.schema(), { filter })).map((r) => r.title).sort();
+    expect(await titles({ field: 'do_date', op: 'lte', value: '2026-10-05' })).toEqual(['dated']); // as text, "" was before every date
+    expect(await titles({ field: 'do_date', op: 'gt', value: '2026-10-05' })).toEqual([]); // and "soon" after
+    expect(await titles({ field: 'do_date', op: 'is_empty' })).toEqual(['child', 'parent', 'soon']);
+    expect((await storedRows(t, 'task')).find((r) => r.id === id('soon'))).toMatchObject({ do_date: 'soon', do_time: '9:00' });
   });
 
   it('[DATA-12] the projection runs with a property of every type and no options (the class of the test above: SQL built from a list that can be empty)', async () => {

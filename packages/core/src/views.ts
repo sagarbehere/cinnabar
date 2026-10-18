@@ -1,6 +1,6 @@
 // Views, built-in seeds, and drop/add rules (docs/spec/views.md).
 import {
-  builtinField, compileFilter, DATE_FIELDS, findField, FLAG_FIELDS, MATCH_ALL,
+  builtinField, compileFilter, DATE_FIELDS, findField, FLAG_FIELDS, isFilter, MATCH_ALL,
   parseFilter, validateFilter, type Change, type Filter, type TaskRow,
 } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
@@ -52,7 +52,32 @@ export interface View {
 
 /** A view's JSON columns, with the words a problem names each by. */
 const VIEW_JSON_WORDS = { filter: 'filter', layout_opts: 'layout options', sort: 'sort', group_by: 'grouping', chip_props: 'chips', drop_rules: 'drop rules' } as const;
-type ViewJsonColumn = keyof typeof VIEW_JSON_WORDS;
+export type ViewJsonColumn = keyof typeof VIEW_JSON_WORDS;
+export const VIEW_JSON_COLUMNS = Object.keys(VIEW_JSON_WORDS) as ViewJsonColumn[];
+
+const isMap = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+/**
+ * [PROP-12] B-04: the form each JSON column must have for a view's readers to take it. A sort and a grouping are
+ * read by their own readers, which take anything (`sortingOf`, `groupingOf`); a rule's field, action and value
+ * are `ruleProblem`'s, once it is a rule.
+ */
+const VIEW_JSON_FORMS: Record<ViewJsonColumn, (v: unknown) => boolean> = {
+  filter: isFilter,
+  layout_opts: isMap,
+  sort: () => true,
+  group_by: () => true,
+  chip_props: (v) => Array.isArray(v) && v.every((k) => typeof k === 'string'),
+  drop_rules: (v) => Array.isArray(v) && v.every((r) => isMap(r) && typeof r.field === 'string' && typeof r.action === 'string'),
+};
+
+/**
+ * [PROP-12] ADR 124 decision 6: a view's stored JSON column as its readers can take it, or why not: text that isn't
+ * JSON, or JSON not of the column's form. The view's reader and an import's check both ask it (B-04).
+ */
+export function readViewJson(column: ViewJsonColumn, raw: string): { value: unknown } | { problem: string } {
+  const read = parsedJson(raw);
+  return read && VIEW_JSON_FORMS[column](read.value) ? read : { problem: `Its ${VIEW_JSON_WORDS[column]} isn’t readable.` };
+}
 
 // ---------------------------------------------------------------------------
 // Built-in views ([VIEW-01], [VIEW-08]). Defined only through the filter language.
@@ -162,18 +187,18 @@ export async function seedNewAccount(ctx: CoreContext): Promise<void> {
 
 function decodeView(r: Row): View {
   const unreadable: ViewJsonColumn[] = [];
-  /** ADR 124 decision 6: a column that isn't JSON reads as its default, and the view needs repair. */
+  /** ADR 124 decision 6: a column its readers can't take reads as its default, and the view needs repair. */
   const json = <T>(column: ViewJsonColumn, fallback: T): T => {
     const raw = r[column];
     if (typeof raw !== 'string' || raw === '') return fallback;
-    const read = parsedJson(raw);
-    if (read) return read.value as T;
+    const read = readViewJson(column, raw);
+    if ('value' in read) return read.value as T; // of the column's form
     unreadable.push(column);
     return fallback;
   };
   const view: View = {
     id: r.id as string,
-    name: r.name as string,
+    name: typeof r.name === 'string' ? r.name : '', // none: a view without a name, shown as such (B-04)
     icon: (r.icon as string | null) ?? null,
     color: (r.color as string | null) ?? null,
     filter: json<Filter>('filter', MATCH_ALL),

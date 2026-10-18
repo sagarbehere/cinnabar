@@ -13,7 +13,7 @@ The classes of mistake that cost the most here, distilled from two architecture 
 
 5. **Identity by a value that can change or repeat**: a key, a label, a name, a time. *Do:* ids or counters (§4 rule 5); resolve a key only where a person types it. *Guard:* the `PropId`/`PropKey` types, which stop a key going where an id is meant, and signature `prop-brand`; signature `property-command-by-key`.
 
-6. **A rule only the writer checks.** Sync and import store anything. Views got tolerant readers but settings, sorts and order keys didn't (R-111, R-72, R-116). *Do:* every stored value is read through a reader that tolerates what its write check refuses (reads it as unset or "needs repair", never throws), plus a deterministic repair when it matters. Per value, not per table. *Guard:* the import checks; the readers in architecture §1.
+6. **A rule only the writer checks.** Sync and import store anything. Views got tolerant readers but settings, sorts and order keys didn't (R-111, R-72, R-116). *Do:* every stored value is read through a reader that tolerates what its write check refuses (reads it as unset or "needs repair", never throws), plus a deterministic repair when it matters. Per value, not per table. *Guard:* `stored-readers.test.ts` (a reader test for every write check, B-04); the import checks ask the readers' decoders.
 
 7. **A second path around the rule.** A drop completed a parent without [TREE-11]'s question; screen switches ran outside the queue (R-95, R-78). *Do:* put the rule in the operation every path calls; before finishing, list every entry point that reaches the effect (keys, clicks, menus, drops, the palette, the agent). *Guard:* operations by id; `tx-call-in-command`; the queue's entry points.
 

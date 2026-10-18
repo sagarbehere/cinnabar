@@ -1,0 +1,190 @@
+import { globSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { isIsoDate, literalProblem, type TaskRow } from '@cinnabar/filter';
+import fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+import { taskOptionId, taskPropId, taskTagId } from './ids';
+import { createSidebarGroup, createView } from './operations/views';
+import { loadProperties, loadSchema, queryTasks, readOptions } from './query';
+import { tagUsage } from './tags';
+import { inTx } from './tasks';
+import { addMockProperties, createTestCore, runOp, storedAs, writtenElsewhere, type TestCore } from './testing';
+import { loadSidebarGroups, loadViews, readViewJson, viewNeedsRepair, type ViewJsonColumn } from './views';
+
+// B-04 (lesson 6, §4 rule 3): sync, an import or a newer version store what a write check refuses. Every stored
+// value's reader takes it without throwing, and reads it as unset, as needing repair, or (named) as it is. Each
+// entry says which write checks it stands for; every check is an entry's, or exempt with its reason.
+
+/** What core reads at start and on each refresh: none of it may throw. */
+async function readAll(t: TestCore) {
+  const schema = await loadSchema(t.ctx);
+  const views = await loadViews(t.ctx);
+  return {
+    tasks: await queryTasks(t.ctx, schema), properties: await loadProperties(t.ctx), views,
+    needRepair: new Set(views.filter((v) => viewNeedsRepair(schema, v)).map((v) => v.id)), groups: await loadSidebarGroups(t.ctx), tags: await tagUsage(t.ctx),
+  };
+}
+type Read = Awaited<ReturnType<typeof readAll>>;
+type Stored = string | null;
+interface Entry {
+  checks: readonly string[];
+  refused: fc.Arbitrary<Stored>;
+  /** Writes the refused value as another device would, and returns how it must read. */
+  store: (t: TestCore, v: Stored) => Promise<(r: Read) => void>;
+}
+
+const anyText = fc.oneof(fc.string(), fc.jsonValue().map((v) => JSON.stringify(v)), fc.constant(null));
+const blank = fc.constantFrom(null, '', '  ', '\n');
+
+const taskField = (column: string, refused: fc.Arbitrary<Stored>, reads: (task: TaskRow | undefined, v: Stored) => void): Entry => ({
+  checks: ['taskFieldProblem'],
+  refused,
+  store: async (t, v) => {
+    const id = await storedAs(t, { [column]: v });
+    return (r) => reads(r.tasks.find((x) => x.id === id), v);
+  },
+});
+const notSet = (column: 'do_date' | 'due_date' | 'deadline' | 'do_time') => (task: TaskRow | undefined) => expect(task?.[column]).toBeNull(); // [DATA-43]
+const notADate = fc.string().filter((s) => !isIsoDate(s));
+
+/** A view's JSON column: one its readers can't take reads as the default, and the view needs repair ([PROP-12]). */
+const viewColumn = (column: ViewJsonColumn): Entry => ({
+  checks: ['viewProblems', 'sortProblems', 'groupingProblems', 'ruleProblem', 'ruleProblems'],
+  refused: anyText.filter((v) => v !== null && v !== '' && 'problem' in readViewJson(column, v)),
+  store: async (t, v) => {
+    const id = await runOp(t, createView, { name: 'Deep work', filter: { all: [] }, pinned: true });
+    await writtenElsewhere(t, 'view', id, { [column]: v });
+    return (r) => {
+      expect(r.views.find((x) => x.id === id)?.unreadable).toContain(column);
+      expect(r.needRepair.has(id)).toBe(true);
+    };
+  },
+});
+const viewText = (column: 'name' | 'layout' | 'order_key', refused: fc.Arbitrary<Stored>, checks = ['viewShapeProblem']): Entry => ({
+  checks,
+  refused,
+  store: async (t, v) => {
+    const id = await runOp(t, createView, { name: 'Deep work', filter: { all: [] }, pinned: true });
+    await writtenElsewhere(t, 'view', id, { [column]: v });
+    return (r) => expect(r.views.find((x) => x.id === id)?.name).toEqual(expect.any(String));
+  },
+});
+/** A property's column: the property still loads, and the schema with it. */
+const propertyColumn = (column: string, refused: fc.Arbitrary<Stored>, checks: readonly string[], reads = (p: Read['properties'][number] | undefined, _v: Stored) => expect(typeof p?.key).toBe('string')): Entry => ({
+  checks,
+  refused,
+  store: async (t, v) => {
+    await addMockProperties(t);
+    const { id } = (await t.schema()).properties.find((x) => x.key === 'context')!;
+    await writtenElsewhere(t, 'property_def', id, { [column]: v });
+    return (r) => reads(r.properties.find((p) => p.id === id), v);
+  },
+});
+
+const STORED: Record<string, Entry> = {
+  'task.title': taskField('title', blank, (task) => expect(task).toBeDefined()),
+  'task.status': taskField('status', fc.string().filter((s) => s !== 'open' && s !== 'done'), (task) => expect(task?.status).toBe('open')),
+  'task.do_date': taskField('do_date', notADate, notSet('do_date')),
+  'task.due_date': taskField('due_date', notADate, notSet('due_date')),
+  'task.deadline': taskField('deadline', notADate, notSet('deadline')),
+  'task.do_time': taskField('do_time', fc.string().filter((s) => literalProblem('time', s) !== null), notSet('do_time')),
+  'task.order_key': { ...taskField('order_key', fc.oneof(fc.string(), fc.constant(null)), (task) => expect(task).toBeDefined()), checks: ['orderKeyProblem'] },
+  'task_tag.tag': {
+    checks: ['storedTagProblem', 'tagProblem'],
+    refused: fc.string().filter((s) => s === '' || s !== s.trim().toLowerCase() || /[\s,#]/.test(s)),
+    store: async (t, tag) => {
+      const id = await t.task({ title: 'Plan trip' });
+      await writtenElsewhere(t, 'task_tag', taskTagId(t.ctx, id, String(tag)), { task_id: id, tag, isDeleted: 0 });
+      return (r) => expect(r.tasks.map((x) => x.id)).toContain(id);
+    },
+  },
+  'task_prop.value': {
+    checks: ['valueProblem', 'literalProblem'],
+    refused: anyText,
+    store: async (t, value) => {
+      await addMockProperties(t);
+      const p = (await t.schema()).properties.find((x) => x.key === 'priority')!;
+      const id = await t.task({ title: 'Plan trip' });
+      await writtenElsewhere(t, 'task_prop', taskPropId(t.ctx, id, p.id), { task_id: id, property_id: p.id, value, isDeleted: 0 });
+      return (r) => expect(r.tasks.map((x) => x.id)).toContain(id);
+    },
+  },
+  'task_option.option_id': {
+    checks: [],
+    refused: fc.constantFrom(null, ''),
+    store: async (t, option) => {
+      await addMockProperties(t);
+      const p = (await t.schema()).properties.find((x) => x.type === 'multi_select')!;
+      const id = await t.task({ title: 'Plan trip' });
+      await writtenElsewhere(t, 'task_option', taskOptionId(t.ctx, id, p.id, String(option)), { task_id: id, property_id: p.id, option_id: option, isDeleted: 0 });
+      return (r) => expect(r.tasks.map((x) => x.id)).toContain(id);
+    },
+  },
+  'property_def.key': propertyColumn('key', fc.oneof(fc.string(), fc.constant(null)), ['propertyDefProblem', 'keyProblem']),
+  'property_def.name': propertyColumn('name', blank, ['propertyDefProblem']),
+  'property_def.type': propertyColumn('type', fc.oneof(fc.string(), fc.constant(null)), ['propertyDefProblem', 'propertyTypeProblem']),
+  'property_def.options': propertyColumn('options', anyText.filter((v) => v !== null && v !== '' && 'problem' in readOptions(v)), ['propertyDefProblem'], (p) => {
+    expect(p?.options).toEqual([]);
+    expect(p?.unreadable).toBe('Its options aren’t readable.'); // [DATA-12]
+  }),
+  'view.name': viewText('name', blank),
+  'view.layout': viewText('layout', fc.string()),
+  'view.order_key': viewText('order_key', fc.oneof(fc.string(), fc.constant(null)), ['orderKeyProblem']),
+  'property_def.order_key': propertyColumn('order_key', fc.oneof(fc.string(), fc.constant(null)), ['orderKeyProblem']),
+  'view.filter': viewColumn('filter'),
+  'view.layout_opts': viewColumn('layout_opts'),
+  'view.chip_props': viewColumn('chip_props'),
+  'view.drop_rules': viewColumn('drop_rules'),
+  'sidebar_group.name': {
+    checks: ['groupNameProblem'],
+    refused: blank,
+    store: async (t, name) => {
+      let id = '';
+      await inTx(t.ctx, async (tx) => void (id = await createSidebarGroup(tx, t.ctx, { name: 'Work' })));
+      await writtenElsewhere(t, 'sidebar_group', id, { name });
+      return (r) => expect(r.groups.map((g) => g.id)).toContain(id);
+    },
+  },
+};
+
+/** Checks no entry stands for, each with its reason. A check leaves when an entry names it. */
+const EXEMPT: Readonly<Record<string, string>> = {
+  settingProblem: 'its reader is the check itself (`SETTINGS`), with its own property test in settings.test.ts',
+  labelProblem: 'the device label is kept on one device (LocalState); a synced `updated_by` is only shown, as text',
+  importProblem: 'a check of a file being imported, not of a stored value',
+  importProblems: 'a check of a file being imported: it asks the checks above of each row',
+  dropRuleProblems: 'the view editor’s check of rules against sample tasks; nothing it checks is stored',
+  sqlGrammarProblem: 'part of raw SQL’s check (`checkReadOnlySql`), which `viewProblems` asks of a stored filter (view.filter)',
+};
+
+const REPO = fileURLToPath(new URL('../../..', import.meta.url));
+/** Every exported write check (`…Problem`, `…Problems`) of core and filter, from the modules themselves. */
+async function writeChecks(): Promise<string[]> {
+  const files = globSync('packages/{core,filter}/src/**/*.ts', { cwd: REPO }).filter((f) => !f.endsWith('.test.ts') && !f.includes('/testing'));
+  const names = new Set<string>();
+  for (const f of files) {
+    const mod = (await import(`${REPO}${f}`)) as Record<string, unknown>;
+    for (const [name, value] of Object.entries(mod)) if (typeof value === 'function' && /Problems?$/.test(name)) names.add(name);
+  }
+  return [...names].sort();
+}
+
+describe('stored values a write check refuses (B-04, lesson 6)', () => {
+  for (const [value, entry] of Object.entries(STORED)) {
+    it(`[DATA-12] [DATA-15] [DATA-43] [PROP-12] ${value}: its readers take it without throwing, and read it as unset or as needing repair`, async () => {
+      await fc.assert(fc.asyncProperty(entry.refused, async (v) => {
+        const t = createTestCore();
+        const reads = await entry.store(t, v);
+        reads(await readAll(t));
+      }), { numRuns: 60 });
+    });
+  }
+
+  it('every write check of core and filter is an entry’s, or exempt with its reason', async () => {
+    const checks = await writeChecks();
+    expect(checks.length).toBeGreaterThan(15);
+    const named = new Set(Object.values(STORED).flatMap((e) => e.checks));
+    expect(checks.filter((c) => !named.has(c) && !(c in EXEMPT)), 'a write check with no reader test: add an entry, or exempt it with a reason').toEqual([]);
+    expect(Object.keys(EXEMPT).filter((c) => named.has(c) || !checks.includes(c)), 'exempt, but named by an entry (or gone)').toEqual([]);
+  });
+});

@@ -8,16 +8,15 @@ import type { ExportFile } from '../export';
 import { isLiveRow } from '../lifecycle';
 import { orderKeyProblem } from '../ordering';
 import { plural } from '../plural';
-import { parsedJson, type PropertyDef } from '../query';
+import { parsedJson, readOptions, type PropertyDef } from '../query';
 import { storedTagProblem, taskFieldProblem, valueProblem } from '../tasks';
 import { propertyDefProblem } from './properties';
 import { settingProblem } from '../settings';
 import { groupNameProblem, viewShapeProblem } from './views';
+import { readViewJson, VIEW_JSON_COLUMNS } from '../views';
 
 /** How many problems the message names; the rest are counted. */
 const NAMED = 3;
-
-const VIEW_JSON = ['filter', 'layout_opts', 'sort', 'group_by', 'chip_props', 'drop_rules'] as const;
 
 /** A JSON column of a file's row, read: its value, or that it can't be read (every reader would fail on it). */
 function readJson(row: Row, column: string): { value: unknown } | { problem: string } {
@@ -61,13 +60,13 @@ const CHECKS: Partial<Record<TableName, (row: Row, file: FileView) => string[]>>
   },
   task_option: (row, file) => (typeof row.option_id === 'string' && row.option_id ? [] : [`An option on “${file.title(row.task_id)}”: It names no option.`]),
   property_def: (row) => {
-    const options = readJson(row, 'options');
+    const options = row.options == null ? { value: [] } : readOptions(String(row.options));
     if ('problem' in options) return [`Property “${String(row.name)}”: ${options.problem}`];
     const problem = propertyDefProblem({ key: String(row.key ?? ''), name: String(row.name ?? ''), type: row.type, options: (options.value ?? []) as { label: string; color?: unknown }[] });
     return [...(problem ? [problem] : []), ...orderKeyProblems(row)].map((p) => `Property “${String(row.name)}”: ${p}`);
   },
   view: (row) => {
-    const unreadable = VIEW_JSON.map((c) => readJson(row, c)).flatMap((r) => ('problem' in r ? [r.problem] : []));
+    const unreadable = VIEW_JSON_COLUMNS.flatMap((c) => (row[c] == null ? [] : [readViewJson(c, String(row[c]))])).flatMap((r) => ('problem' in r ? [r.problem] : []));
     const shape = viewShapeProblem({ name: String(row.name ?? ''), layout: (row.layout as string | null) ?? undefined });
     return [...unreadable, ...(shape ? [shape] : []), ...orderKeyProblems(row)].map((p) => `View “${String(row.name ?? '')}”: ${p}`);
   },

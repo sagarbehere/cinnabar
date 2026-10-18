@@ -58,17 +58,30 @@ export async function loadProperties(ctx: CoreContext): Promise<PropertyDef[]> {
   return rows.filter((r) => owner.get(r.key as string) === r.id).map(decodeProperty);
 }
 
-/** ADR 124 decision 7: options that aren't JSON read as none, and the property says why; a default value that isn't reads as none (nothing reads it yet, so nothing to mark). */
+const OPTIONS_UNREADABLE = 'Its options aren’t readable.';
+const isOption = (o: unknown): o is SelectOptionDef =>
+  typeof o === 'object' && o !== null && typeof (o as SelectOptionDef).id === 'string' && typeof (o as SelectOptionDef).label === 'string';
+/**
+ * [DATA-12] ADR 124 decision 7: a property's stored options as its readers can take them, or why not: text that
+ * isn't JSON, or JSON that isn't a list of options. The property's reader and an import's check both ask it (B-04).
+ */
+export function readOptions(raw: string): { value: SelectOptionDef[] } | { problem: string } {
+  const read = parsedJson(raw);
+  return read && Array.isArray(read.value) && read.value.every(isOption) ? { value: read.value } : { problem: OPTIONS_UNREADABLE };
+}
+
+/** ADR 124 decision 7: options its readers can't take read as none, and the property says why; a default value that isn't JSON reads as none (nothing reads it yet, so nothing to mark). */
 function decodeProperty(r: Row): PropertyDef {
-  const read = (column: 'options' | 'default_value') => (typeof r[column] === 'string' && r[column] !== '' ? parsedJson(r[column] as string) : { value: null });
-  const [options, fallback] = [read('options'), read('default_value')];
-  const unreadable = options ? null : 'Its options aren’t readable.';
+  const stored = r.options;
+  const options = typeof stored === 'string' && stored !== '' ? readOptions(stored) : { value: [] };
+  const fallback = typeof r.default_value === 'string' && r.default_value !== '' ? parsedJson(r.default_value) : { value: null };
+  const unreadable = 'problem' in options ? options.problem : null;
   return {
     id: asPropId(r.id as string),
-    key: asPropKey(r.key as string),
-    name: r.name as string,
+    key: asPropKey(typeof r.key === 'string' ? r.key : ''), // none: flagged by its key's check ([PROP-22], B-04)
+    name: typeof r.name === 'string' ? r.name : '',
     type: r.type as PropertyDef['type'],
-    options: (options?.value ?? []) as SelectOptionDef[],
+    options: 'value' in options ? options.value : [],
     default_value: fallback?.value ?? null,
     show_as_chip: r.show_as_chip === 1,
     inherited: r.inherited === 1,
