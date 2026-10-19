@@ -1,6 +1,6 @@
 // [UI-23] The sync dialog (ADR 139): its pages, what each page's actions run, and the empty list's hint. Starting
 // and joining are commands (`sync.start`, `sync.join`), which call `ui` here; the checks and words are core's.
-import { heldTaskCount, joinText, OWNER_ID_COPIED, PHRASE_COPIED, relayProblem, setRelay, setSyncPaused, SYNC_REMOVED } from '@cinnabar/core';
+import { heldTaskCount, joinText, JOIN_TEXT_COPIED, OWNER_ID_COPIED, PHRASE_COPIED, relayProblem, setRelay, setSyncPaused, SYNC_REMOVED } from '@cinnabar/core';
 import type { LocalState, SyncStatus } from '@cinnabar/storage/adapter';
 import type { SyncPage } from '@cinnabar/ui/logic';
 import { computed } from 'vue';
@@ -67,6 +67,12 @@ export function createSync(d: SyncDeps) {
     join: (phrase: string, relay: string) => d.runThen('sync.join', { phrase, relay }, { field: setError }),
     exportFirst: () => d.run('data.export'), // [EXP-01]
     copyPhrase: () => copyNow(d, d.account.phrase, PHRASE_COPIED, 'Copy the recovery phrase'),
+    /** [UI-80] ADR 149: Add a device's *Copy*: the code's own text, which Join takes pasted. */
+    copyJoinText: () => {
+      const text = deviceCode.value;
+      if (text === null) throw new Error('Add a device shows only while this device syncs.'); // its dialog needs the code
+      copyNow(d, text, JOIN_TEXT_COPIED, 'Copy the code’s text');
+    },
     ...settingsActions(d),
   };
 

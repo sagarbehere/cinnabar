@@ -56,7 +56,7 @@ export { DEVICE_STATE_KEYS, deviceLabel, platformName, type PlatformName, rename
 export { readRelay, readSyncPaused, relayProblem, setRelay, setSyncPaused } from './relay';
 export { UPDATE_READY, type UpdateState } from './updates';
 export { askToKeepOnOpen, KEEP_TITLE, keepWords, takeAskToKeep, type KeepState, type KeepWords } from './keeping';
-export { ADD_DEVICE_WARNING, addDeviceTypeText, heldTaskCount, joinPlan, joinReplacesText, joinText, JOIN_HINT, PHRASE_COPIED, PHRASE_WARNING } from './account';
+export { ADD_DEVICE_WARNING, addDeviceTypeText, heldTaskCount, joinPlan, joinReplacesText, joinText, JOIN_HINT, JOIN_TEXT_COPIED, PHRASE_COPIED, PHRASE_WARNING } from './account';
 export { OWNER_ID_COPIED, OWNER_ID_NOTE, REMOVE_SYNC_QUESTION, SYNC_REMOVED, syncShown, syncTitle, type SyncShown, type SyncTone } from './sync-status';
 export { parseDateInput } from './dates';
 export { displayOutline, type Outline, type OutlineItem } from './display';

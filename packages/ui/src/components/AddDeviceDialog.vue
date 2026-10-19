@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // [UI-80] Add a device (ADR 146): the warning first; then the code, until Done or Esc, or the numbered words in its
-// place (W). Its keys are a modal scope; the store holds the page, and the text the code holds is core's.
+// place (W); *Copy* copies the code's text (ADR 149). Its keys are a modal scope; the store holds the page, and the text the code holds is core's.
 import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
 import { ADD_DEVICE_KEYS, ADD_DEVICE_WARNING, addDeviceTypeText, ESCAPE } from '@cinnabar/core';
 import { computed, nextTick, ref, watch } from 'vue';
@@ -20,7 +20,7 @@ const props = defineProps<{
   /** This device's relay, named under the code. */
   relay: string;
 }>();
-const emit = defineEmits<{ 'show-code': []; 'toggle-words': []; close: [] }>();
+const emit = defineEmits<{ 'show-code': []; 'toggle-words': []; close: []; copy: [] }>();
 
 const TITLES: Record<AddDevicePage, string> = { warning: 'Add a device', code: 'Scan with your other device', words: 'Your recovery phrase' };
 const qr = computed(() => qrModules(props.text));
@@ -40,6 +40,8 @@ useKeymap({
     next: () => (enterRunsDefault(content.value?.$el, mainButton.value) ? next : undefined), // another button: its own Enter
     close: () => () => emit('close'),
     words: () => (props.page === 'warning' ? undefined : () => emit('toggle-words')),
+    // ADR 149: while no text is selected (then it copies that, as anywhere); the copy starts in the key's handler, which a browser requires.
+    copy: () => (props.page === 'warning' || document.getSelection()?.isCollapsed === false ? undefined : () => emit('copy')),
   }),
 });
 
@@ -47,6 +49,7 @@ const keyText = useKeyText();
 const enter = keyText('Enter');
 const escape = keyText(ESCAPE);
 const wordsKey = keyText(ADD_DEVICE_KEYS.words.keys[0]);
+const copyKey = keyText(ADD_DEVICE_KEYS.copy.keys[0]);
 const toggleLabel = computed(() => (props.page === 'words' ? 'Show the code' : 'Show the words'));
 </script>
 
@@ -75,6 +78,7 @@ const toggleLabel = computed(() => (props.page === 'words' ? 'Show the code' : '
           </template>
           <template v-else>
             <button type="button" class="dialog-button ad-left" :title="withKey(toggleLabel, wordsKey)" @click="emit('toggle-words')">{{ toggleLabel }} <kbd>{{ wordsKey }}</kbd></button>
+            <button type="button" class="dialog-button" :title="withKey('Copy', copyKey)" @click="emit('copy')">Copy <kbd>{{ copyKey }}</kbd></button>
             <button ref="mainButton" type="button" class="dialog-button button-primary" :title="withKey('Done', enter)" @click="next">Done <kbd>{{ enter }}</kbd></button>
           </template>
         </div>

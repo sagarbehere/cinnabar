@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- Add a device has *Copy* (⌘C) on its code and words pages (ADR 149): it copies the code's text, which *Join* on the other device takes pasted, relay included, so a browser on the same computer joins with one paste. Selecting the shown words (here and in set-up) now copies only the words, not their numbers.
 - When a new version of the web app is ready, a banner across the top says so (ADR 147): *Reload* starts it, × hides the banner until you next open the app (⌘K "Reload to update", "Hide the update notice"). The app looks for one each time it opens, and when you come back to it, at most once an hour. The desktop app doesn't have this.
 - The web app installs as an app (Add to Home Screen on the iPhone, Install in a desktop browser) and opens offline after the first visit: a service worker keeps the whole app (ADR 147). Cinnabar has its own icon, a tick in a circle in cinnabar red, in the Mac app too, where Tauri's placeholder was.
 - In a browser, Settings → Data shows whether the browser keeps your data for good (ADR 148): *Not yet protected*, *Protected*, or *The browser said no*, each explained. *Protect it* (⌘K "Protect data in this browser") asks the browser not to delete it when the computer runs low on disk space; starting or joining sync asks too. Firefox asks you; other browsers decide on their own. Nothing asks on a first visit any more, and the desktop app shows none of this, since it keeps its data like any app.

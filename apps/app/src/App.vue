@@ -455,6 +455,7 @@ async function rename(id: string, edit: Changed<RowEdit>) {
     v-if="store?.state.sync.addDevice && store.sync.deviceCode.value"
     :page="store.state.sync.addDevice" :text="store.sync.deviceCode.value" :phrase="store.sync.phrase" :relay="store.state.sync.relay ?? ''"
     @show-code="store!.sync.actions.showCode()" @toggle-words="store!.sync.actions.toggleWords()" @close="store!.sync.actions.closeAddDevice()"
+    @copy="store!.sync.actions.copyJoinText()"
   />
   <SyncDialog
     v-if="store?.state.sync.dialog"

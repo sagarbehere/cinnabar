@@ -102,7 +102,8 @@ test.describe('the sync status', () => {
     await expect(status(page, /^Sync is off/)).toBeVisible();
   });
 
-  test('[UI-80] Add a device: the warning first; the code, then the words and back with W; Esc and Done close it', async ({ keyboardOnlyEmpty: page }) => {
+  test('[UI-80] Add a device: the warning first; the code, then the words and back with W; Esc and Done close it', async ({ keyboardOnlyEmpty: page, browserName }) => {
+    if (browserName === 'chromium') await page.context().grantPermissions(['clipboard-read', 'clipboard-write']); // Copy (ADR 149)
     await syncThroughRelay(page);
     await palette(page, 'Add a device');
     const dialog = page.getByRole('dialog', { name: 'Add a device' });
@@ -119,10 +120,33 @@ test.describe('the sync status', () => {
     await page.keyboard.press('w');
     const words = page.getByRole('dialog', { name: 'Your recovery phrase' }).getByRole('list', { name: 'Recovery phrase' }).getByRole('listitem');
     await expect(words).toHaveCount(24);
+    await page.keyboard.press(`${mod}+c`); // [UI-80] ADR 149: Copy, from the words page too
+    await expect(toast(page)).toHaveText(/Copied: paste it into Join on the other device\./);
     await page.keyboard.press('w');
     await expect(code.getByRole('img', { name: /QR code/ })).toBeVisible();
     await page.keyboard.press('Enter'); // Done
     await expect(code).toBeHidden();
     await expect(settings(page).getByRole('switch', { name: 'Sync on this device' })).toBeVisible();
+  });
+
+  test('[UI-80] Copy puts the code’s text on the clipboard (ADR 149)', async ({ app: page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Playwright’s WebKit can’t be granted the clipboard to read it back');
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await syncThroughRelay(page);
+    await palette(page, 'Add a device');
+    await page.keyboard.press('Enter'); // Show the code
+    await page.getByRole('button', { name: 'Copy' }).click();
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toMatch(/^cinnabar-join:1\?relay=ws%3A%2F%2F127\.0\.0\.1%3A9&phrase=([a-z]+\+){23}[a-z]+$/);
+  });
+
+  test('[UI-80] a selection of the shown words holds only the words, which Join reads (ADR 149)', async ({ app: page }) => {
+    await syncThroughRelay(page);
+    await palette(page, 'Add a device');
+    await page.keyboard.press('Enter'); // Show the code
+    await page.keyboard.press('w');
+    await page.getByRole('list', { name: 'Recovery phrase' }).selectText();
+    const selected = await page.evaluate(() => document.getSelection()?.toString() ?? '');
+    expect(selected.trim().split(/\s+/)).toHaveLength(24);
+    expect(selected).toMatch(/^[a-z\s]+$/); // no numbers
   });
 });

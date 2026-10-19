@@ -166,6 +166,16 @@ describe('adding a device (ADR 146)', () => {
     expect(store.sync.deviceCode.value).toBe('cinnabar-join:1?relay=wss%3A%2F%2Fsync.example.com&phrase=test+words');
   });
 
+  it('[UI-80] Copy copies the code’s text, which Join takes pasted, and says so (ADR 149)', async () => {
+    const { store, account } = await dialogStore({ relay: 'wss://sync.example.com' });
+    await store.run('sync.addDevice');
+    store.sync.actions.showCode();
+    store.sync.actions.copyJoinText();
+    await store.idle();
+    expect(account.calls).toContain('copy cinnabar-join:1?relay=wss%3A%2F%2Fsync.example.com&phrase=test+words');
+    expect(store.state.toast?.message).toBe('Copied: paste it into Join on the other device.');
+  });
+
   it('[UI-80] no code while this device doesn’t sync', async () => {
     const { store } = await dialogStore();
     expect(store.sync.deviceCode.value).toBeNull();

@@ -14,6 +14,8 @@ export const JOIN_HINT = { before: `Already use ${APP_DISPLAY_NAME} on another d
 
 /** [UI-23] The toast after *Copy*. */
 export const PHRASE_COPIED = 'Recovery phrase copied.';
+/** [UI-80] ADR 149: after Add a device's *Copy*. */
+export const JOIN_TEXT_COPIED = 'Copied: paste it into Join on the other device.';
 
 /** [UI-23] Why typed words can't be joined. */
 const NOT_A_PHRASE = 'That isn’t a recovery phrase: type its words as the other device shows them.';

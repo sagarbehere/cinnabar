@@ -143,6 +143,7 @@ export const ADD_DEVICE_KEYS = {
   next: { title: 'Show the code · done', keys: [ENTER], match: 'any' },
   close: { title: 'Close it', keys: [ESCAPE], match: 'any' },
   words: { title: 'Show the words · the code', keys: ['W'] },
+  copy: { title: 'Copy the code’s text, for Join on another device', keys: ['Mod+C'] }, // ADR 149; a selection copies itself instead
 } as const satisfies Keymap;
 
 /** [UI-77] Settings → Sync while this device syncs; ⌘C copies its text instead while some is selected. */
