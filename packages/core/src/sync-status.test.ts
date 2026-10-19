@@ -5,8 +5,8 @@ import { LOST_GRACE_MS, syncShown, syncTitle } from './sync-status';
 const RELAY = 'wss://sync.example.com';
 const NOW = 1_000_000;
 const ago = (at: number) => `${(NOW - at) / 60_000}m ago`;
-const shown = (status: SyncStatus, o: { relay?: string | null; now?: number } = {}) =>
-  syncShown({ relay: o.relay === undefined ? RELAY : o.relay, status, now: o.now ?? NOW, ago });
+const shown = (status: SyncStatus, o: { relay?: string | null; now?: number; paused?: boolean } = {}) =>
+  syncShown({ relay: o.relay === undefined ? RELAY : o.relay, paused: o.paused ?? false, status, now: o.now ?? NOW, ago });
 
 describe('what the sync status says (ADR 143)', () => {
   it('[UI-76] local only with no relay: a ring, no words beside it', () => {
@@ -50,5 +50,12 @@ describe('what the sync status says (ADR 143)', () => {
       { state: 'skipped', detail: 'SomeLongErrorTypeName', syncedAt: null },
     ];
     for (const status of statuses) expect(shown(status, { now: NOW + LOST_GRACE_MS }).short?.length).toBeLessThanOrEqual(17);
+  });
+
+  it('[UI-78] paused reads as paused whatever storage reports, with its words beside the ring; with no relay, local only', () => {
+    for (const status of [{ state: 'none' }, { state: 'lost', since: 0, syncedAt: null }, { state: 'synced', syncedAt: NOW }] as const) {
+      expect(shown(status, { paused: true })).toMatchObject({ tone: 'paused', short: 'Sync paused', words: 'Sync is paused: changes made here are sent when you resume.', hint: null });
+    }
+    expect(shown({ state: 'none' }, { paused: true, relay: null }).tone).toBe('off');
   });
 });

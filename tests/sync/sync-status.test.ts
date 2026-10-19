@@ -52,6 +52,17 @@ describe('the sync status of a real replica', () => {
     expect(lost).toMatchObject({ state: 'lost', syncedAt: synced.state === 'synced' ? synced.syncedAt : null });
   });
 
+  it('[UI-78] [UI-79] closing the connection stops syncing: nothing syncs the owner until it starts again', async () => {
+    relay = await startTestRelay();
+    const { opened, reaches } = await watched('pause');
+    const stop = opened.syncThrough(relay.url);
+    await reaches('synced');
+    stop();
+    expect(await reaches('none')).toEqual({ state: 'none' });
+    opened.syncThrough(relay.url);
+    await reaches('synced');
+  });
+
   it('[UI-76] a relay that refuses the account reads as lost, like one that isn’t there (ADR 142)', async () => {
     refusing = createServer();
     refusing.on('upgrade', (_request, socket) => socket.end('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\nContent-Length: 0\r\n\r\n'));

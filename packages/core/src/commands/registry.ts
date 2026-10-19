@@ -65,6 +65,12 @@ export interface UiActions {
   openSyncSetup: () => void | Promise<void>;
   /** [UI-23] [SYNC-19] Keep this relay on this device and sync through it. */
   startSync: (relay: string) => void | Promise<void>;
+  /** [UI-78] Pause sync on this device (`true`), or resume it. */
+  pauseSync: (paused: boolean) => void | Promise<void>;
+  /** [UI-79] Ask whether to remove sync from this device. */
+  askRemoveSync: () => void | Promise<void>;
+  /** [UI-79] Remove sync from this device: the connection closed, the relay and the pause forgotten. */
+  removeSync: () => void | Promise<void>;
   /** [UI-23] ADR 140: join the account this phrase opens, through this relay, replacing this device's. */
   joinAccount: (phrase: string, relay: string) => void | Promise<void>;
   /** [CMD-49] Set this device's theme. */
@@ -118,6 +124,8 @@ export interface CommandContext {
   list?: boolean;
   /** [UI-23] This device syncs: it has a relay ([SYNC-19]). */
   syncing?: boolean;
+  /** [UI-78] Sync is paused on this device. */
+  syncPaused?: boolean;
   ui?: UiActions;
   /** The live properties and `P`'s binding as the screen last loaded them: what `needs` and a title ask ([CMD-07], [PROP-23]). */
   loaded: LoadedProperties;

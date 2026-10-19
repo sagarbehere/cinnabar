@@ -3,7 +3,7 @@ import {
   AppShell, BulkPane, CommandButton, ConfirmDialog, CreatingTasksHelp, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, KEY_OF, keyOfFor, DANGER_OF, PickerDialog, PropertySettings, JoinHint, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, SyncDialog, TaskList, Toast, ViewEditor, ViewHeader, ViewNotice,
   bindKeys, browserThemeHost, CALLOUT_OFFSET, createKeyScopes, DOWNLOAD_URL_MS, holdScope, holdWhileShown, isTextField, keepsKeys, KEY_SCOPES, keyString, registryKeys, RUN_COMMAND, startTheme,
 } from '@cinnabar/ui';
-import { BANNER_TEXT, deviceLabel, DRAG_KEYS, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, platformName, type Changed, type RowEdit } from '@cinnabar/core';
+import { BANNER_TEXT, deviceLabel, DRAG_KEYS, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, platformName, REMOVE_SYNC_QUESTION, type Changed, type RowEdit } from '@cinnabar/core';
 import { FAULT_LOG } from './fault-log';
 import type { StorageFault } from '@cinnabar/storage/adapter';
 import { nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue';
@@ -266,6 +266,8 @@ async function rename(id: string, edit: Changed<RowEdit>) {
       :sync="store.sync.shown.value"
       :account-id="store.sync.accountId"
       @copy-owner-id="store.sync.actions.copyOwnerId()"
+      :paused="store.state.sync.paused"
+      @sync-on="(on) => store!.sync.actions.setSyncOn(on)"
       @tag-select="(t) => store!.settings.tagActions.select(t)"
       @tag-rename="(f, t, m) => store!.settings.tagActions.rename(f, t, m)"
       @tag-show="(t) => store!.settings.tagActions.show(t)"
@@ -428,6 +430,15 @@ async function rename(id: string, edit: Changed<RowEdit>) {
     ]"
     @choose="(v) => store!.answerAsk(v as 'all' | 'only-this').then(focusList)"
     @cancel="store!.answerAsk(null).then(focusList)"
+  />
+  <!-- [UI-79] Before removing sync from this device (ADR 145): Cancel has the focus. -->
+  <ConfirmDialog
+    v-if="store?.state.sync.removeAsk"
+    :title="REMOVE_SYNC_QUESTION.title"
+    :message="REMOVE_SYNC_QUESTION.message"
+    :choices="[{ value: 'remove', label: REMOVE_SYNC_QUESTION.remove, key: 'R', danger: true }]"
+    @choose="store!.sync.actions.removeSync()"
+    @cancel="store!.sync.actions.keepSyncing()"
   />
   <SyncDialog
     v-if="store?.state.sync.dialog"

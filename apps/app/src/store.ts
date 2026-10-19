@@ -53,7 +53,7 @@ export interface AppOptions {
   /** [VIEW-02] This device has just created the account: its built-in views are written now, once (ADR 083). */
   newAccount: boolean;
   /** [UI-23] This device's account: its phrase, its relay as opened, and how it syncs and joins (`storage.ts`). */
-  account: SyncAccount & { relay: string | null };
+  account: SyncAccount & { relay: string | null; paused: boolean };
   /** [UI-73] A storage fault the store found itself: a queued job that never settled (ADR 053). Required, so none is dropped. */
   onFault: (fault: StorageFault) => void;
   /** [CMD-28] Whether a text field has the focus (`isTextField`, ADR 102): `editing`, and the countdown's pause ([UI-17]). */
@@ -81,7 +81,7 @@ export async function createAppStore(o: AppOptions) {
   const titleOf = (id: string): string => registry.titleOf(id, schema.value ?? NOTHING_LOADED);
   /** [UI-61] A command's key as shown (tooltips, menus, the palette), from the registry. */
   const keyOf = (id: string): string | undefined => registry.keyOf(id, o.platform);
-  const state = createAppState({ collapsed: (await o.localState.get<string[]>('collapsed')) ?? [], today: o.clock.today(), device: o.device, relay: o.account.relay });
+  const state = createAppState({ collapsed: (await o.localState.get<string[]>('collapsed')) ?? [], today: o.clock.today(), device: o.device, relay: o.account.relay, paused: o.account.paused });
 
   const view = computed(() => state.views.find((v) => v.id === state.viewId));
 

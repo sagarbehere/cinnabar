@@ -1,5 +1,6 @@
 // [SYNC-19] This device's relay (ADR 137 decision 2): kept on each device in its LocalState ([DATA-13]), never
-// synced, since a new device needs it before anything syncs. None set: the device is local-only.
+// synced, since a new device needs it before anything syncs. None set: the device is local-only. [UI-78] Whether
+// sync is paused here, kept beside it.
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { CoreError } from './context';
 
@@ -51,3 +52,14 @@ export async function setRelay(local: Pick<LocalState, 'set'>, text: string | nu
   await local.set(RELAY_KEY, asStored(text));
   return asStored(text);
 }
+
+/** The LocalState key the pause is kept under ([UI-78]). */
+const PAUSED_KEY = 'syncPaused';
+
+/** [UI-78] Whether sync is paused on this device (ADR 145): only a kept `true` is; anything else reads as not (lesson 6). */
+export async function readSyncPaused(local: Pick<LocalState, 'get'>): Promise<boolean> {
+  return (await local.get<unknown>(PAUSED_KEY)) === true;
+}
+
+/** [UI-78] Pauses or resumes sync on this device. */
+export const setSyncPaused = (local: Pick<LocalState, 'set'>, paused: boolean): Promise<void> => local.set(PAUSED_KEY, paused);

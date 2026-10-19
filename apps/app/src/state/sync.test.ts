@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CoreError, readRelay } from '@cinnabar/core';
+import { CoreError, readRelay, readSyncPaused } from '@cinnabar/core';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { createTestStore, testAccount } from './testing';
 
@@ -112,5 +112,38 @@ describe('the sync status (ADR 143)', () => {
     store.sync.actions.copyOwnerId(); // the button's click, or ⌘C: the copy starts in that handler
     await store.idle();
     expect([account.calls, store.state.toast?.message]).toEqual([['copy test-owner-id'], 'Owner id copied.']);
+  });
+});
+
+describe('pausing and removing sync (ADR 145)', () => {
+  it('[UI-78] the switch pauses: the pause is kept, the connection closed, the status paused; on resumes through the relay', async () => {
+    const { store, account, localState } = await dialogStore({ relay: 'wss://sync.example.com' });
+    await store.sync.actions.setSyncOn(false);
+    expect([store.state.sync.paused, await readSyncPaused(localState), account.calls, store.sync.shown.value.tone]).toEqual([true, true, ['disconnect'], 'paused']);
+    await store.sync.actions.setSyncOn(true);
+    expect([store.state.sync.paused, await readSyncPaused(localState), account.calls]).toEqual([false, false, ['disconnect', 'sync wss://sync.example.com']]);
+  });
+
+  it('[UI-78] a device that opens paused stays paused, and resumes from the palette', async () => {
+    const { store, account } = await dialogStore({ relay: 'wss://sync.example.com', paused: true });
+    expect(store.sync.shown.value.short).toBe('Sync paused');
+    await store.run('sync.resume');
+    expect(account.calls).toEqual(['sync wss://sync.example.com']);
+  });
+
+  it('[UI-79] Remove sync asks first; Keep syncing changes nothing; Remove sync forgets the relay and the pause, and Set up sync… is back', async () => {
+    const { store, account, localState } = await dialogStore({ relay: 'wss://sync.example.com', paused: true });
+    await store.run('sync.remove');
+    expect(store.state.sync.removeAsk).toBe(true);
+    store.sync.actions.keepSyncing();
+    await store.idle();
+    expect([store.state.sync.removeAsk, store.state.sync.relay, account.calls]).toEqual([false, 'wss://sync.example.com', []]);
+
+    await store.run('sync.remove');
+    await store.sync.actions.removeSync();
+    expect([store.state.sync.removeAsk, store.state.sync.relay, store.state.sync.paused, await readRelay(localState), await readSyncPaused(localState)]).toEqual([false, null, false, undefined, false]);
+    expect([account.calls, store.state.toast?.message, store.sync.shown.value.tone]).toEqual([['disconnect'], 'Removed sync from this device. Its data stays here.', 'off']);
+    await store.run('sync.setUp');
+    expect(store.state.sync.dialog?.page).toBe('choose');
   });
 });

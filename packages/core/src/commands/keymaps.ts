@@ -103,7 +103,7 @@ export const PICKER_KEYS = {
 /** [TREE-11] A question; a new answer's letter is declared here, so the sheet names it. */
 export const QUESTION_KEYS = {
   choose: { title: 'The highlighted answer', keys: [ENTER], match: 'shift' },
-  letter: { title: 'An answer by its letter', keys: ['O'], match: 'shift' },
+  letter: { title: 'An answer by its letter', keys: ['O', 'R'], match: 'shift' }, // R: [UI-79]'s Remove sync
   cancel: { title: 'Cancel', keys: [ESCAPE], match: 'shift' },
 } as const satisfies Keymap;
 /** A letter an answer of a question can have. */

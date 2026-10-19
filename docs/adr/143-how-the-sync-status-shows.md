@@ -1,6 +1,6 @@
 # 143. How the sync status shows: quiet when well, one status for every lost connection
 
-- Status: **accepted (by owner, 2026-10-18, in conversation)**: of the options rendered, footer B (quiet when well), Settings layout 1 (the status as the first row); one status for offline, unreachable and refused; a 5-second wait; the status opens Settings → Sync; then, of three ways to fit the words beside the footer's icons, shorter words (A)
+- Status: **accepted (by owner, 2026-10-18, in conversation)**: of the options rendered, footer B (quiet when well), Settings layout 1 (the status as the first row); one status for offline, unreachable and refused; a 5-second wait; the status opens Settings → Sync; then, of three ways to fit the words beside the footer's icons, shorter words (A); decision 5 amended by ADR 145 (the switch first, Stop in a box)
 - Date: 2026-10-18
 - Amends: ADR 137 decision 6 (offline is no longer its own status); ADR 142 decision 1 (its status covers being offline too)
 

@@ -1,6 +1,6 @@
 // [UI-23] The sync dialog (ADR 139): its pages, what each page's actions run, and the empty list's hint. Starting
 // and joining are commands (`sync.start`, `sync.join`), which call `ui` here; the checks and words are core's.
-import { heldTaskCount, OWNER_ID_COPIED, PHRASE_COPIED, relayProblem, setRelay } from '@cinnabar/core';
+import { heldTaskCount, OWNER_ID_COPIED, PHRASE_COPIED, relayProblem, setRelay, setSyncPaused, SYNC_REMOVED } from '@cinnabar/core';
 import type { LocalState, SyncStatus } from '@cinnabar/storage/adapter';
 import type { SyncPage } from '@cinnabar/ui/logic';
 import type { SectionDeps } from '../runner';
@@ -14,6 +14,8 @@ export interface SyncAccount {
   phrase: string;
   /** [SYNC-15] Starts syncing through the relay. */
   syncThrough: (relay: string) => void;
+  /** [UI-78] [UI-79] Closes the connection to the relay, if one is open. */
+  disconnect: () => void;
   /** [UI-77] Its id, which the relay sees as its owner id. */
   accountId: string;
   /** [UI-76] Calls `listener` with its sync status now and on every change. Returns how to stop. */
@@ -61,20 +63,9 @@ export function createSync(d: SyncDeps) {
     start: (relay: string) => d.runThen('sync.start', { relay }, { field: setError }),
     join: (phrase: string, relay: string) => d.runThen('sync.join', { phrase, relay }, { field: setError }),
     exportFirst: () => d.run('data.export'), // [EXP-01]
-    copyPhrase: () => copyNow(d.account.phrase, PHRASE_COPIED, 'Copy the recovery phrase'),
-    /** [UI-77] Settings → Sync's *Copy* and its ⌘C. */
-    copyOwnerId: () => copyNow(d.account.accountId, OWNER_ID_COPIED, 'Copy the owner id'),
+    copyPhrase: () => copyNow(d, d.account.phrase, PHRASE_COPIED, 'Copy the recovery phrase'),
+    ...settingsActions(d),
   };
-
-  /** Starts the copy while the key or click is being handled (a browser allows it only then), then says so in turn. */
-  function copyNow(text: string, done: string, name: string) {
-    const copied = d.account.copy(text).then(() => null, (error: unknown) => ({ error }));
-    d.post(async () => {
-      const failed = await copied;
-      if (failed) throw failed.error; // reported by the queue, as any job's error
-      d.toast(done);
-    }, name);
-  }
 
   /** What the sync commands call (`UiActions`), inside their jobs. */
   const ui = {
@@ -89,6 +80,7 @@ export function createSync(d: SyncDeps) {
       state.sync.dialog = null;
     },
     joinAccount: (phrase: string, relay: string) => d.account.join(phrase, relay),
+    ...connectionUi(d),
   };
 
   /** ADR 057: a step of the one refresh: whether the account holds a task, for the empty list's hint (none while it syncs). */
@@ -98,4 +90,50 @@ export function createSync(d: SyncDeps) {
 
   const { shown } = createSyncStatus({ state, watch: d.account.watchSyncStatus });
   return { actions, ui, reload, phrase: d.account.phrase, accountId: d.account.accountId, shown };
+}
+
+/** Starts the copy while the key or click is being handled (a browser allows it only then, ADR 144), then says so in turn. */
+function copyNow(d: SyncDeps, text: string, done: string, name: string) {
+  const copied = d.account.copy(text).then(() => null, (error: unknown) => ({ error }));
+  d.post(async () => {
+    const failed = await copied;
+    if (failed) throw failed.error; // reported by the queue, as any job's error
+    d.toast(done);
+  }, name);
+}
+
+/** Settings → Sync's own controls, at their key or click. */
+function settingsActions(d: SyncDeps) {
+  return {
+    /** [UI-78] The switch: on resumes, off pauses. */
+    setSyncOn: (on: boolean) => d.run(on ? 'sync.resume' : 'sync.pause'),
+    /** [UI-79] The question's answers. */
+    removeSync: () => d.run('sync.remove', { confirmed: true }),
+    keepSyncing: () => d.post(() => void (d.state.sync.removeAsk = false), 'Keep syncing'),
+    /** [UI-77] *Copy* beside the owner id, and its key. */
+    copyOwnerId: () => copyNow(d, d.account.accountId, OWNER_ID_COPIED, 'Copy the owner id'),
+  };
+}
+
+/** [UI-78] [UI-79] What pausing, resuming and removing sync call (`UiActions`), inside their commands' jobs (ADR 145). */
+function connectionUi(d: SyncDeps) {
+  const { state } = d;
+  return {
+    /** Kept on this device first, so a launch after it opens as it left. */
+    pauseSync: async (paused: boolean) => {
+      await setSyncPaused(d.localState, paused);
+      if (paused) d.account.disconnect();
+      else if (state.sync.relay !== null) d.account.syncThrough(state.sync.relay);
+      state.sync.paused = paused;
+    },
+    askRemoveSync: () => void (state.sync.removeAsk = true),
+    /** The connection closed, then the relay and the pause forgotten; Set up sync… comes back. */
+    removeSync: async () => {
+      d.account.disconnect();
+      await setRelay(d.localState, null);
+      await setSyncPaused(d.localState, false);
+      Object.assign(state.sync, { relay: null, paused: false, removeAsk: false });
+      d.toast(SYNC_REMOVED);
+    },
+  };
 }

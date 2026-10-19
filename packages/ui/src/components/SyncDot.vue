@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// [UI-76] The sync status's dot (ADR 143): a ring while not syncing, filled while it does, amber when the person needs
+// [UI-76] The sync status's dot (ADR 143): a ring while not syncing (off or paused, [UI-78]), filled while it does, amber when the person needs
 // to know. Its words are always beside it or in its control's name, so the colour is never the only cue.
 import type { SyncTone } from '@cinnabar/core';
 
@@ -19,7 +19,8 @@ defineProps<{ tone: SyncTone }>();
   border-radius: 50%;
 }
 
-.off {
+.off,
+.paused {
   border: 1.5px solid var(--mute);
 }
 

@@ -6,7 +6,7 @@ import type { SyncProblem, SyncStatus } from '@cinnabar/storage/adapter';
 export const LOST_GRACE_MS = 5000;
 
 /** [UI-76] The dot's look: a ring while not syncing, filled while it does, amber when the person needs to know. */
-export type SyncTone = 'off' | 'syncing' | 'synced' | 'attention';
+export type SyncTone = 'off' | 'paused' | 'syncing' | 'synced' | 'attention';
 
 export interface SyncShown {
   tone: SyncTone;
@@ -35,15 +35,16 @@ const problemWords = (problem: SyncProblem, detail: string) =>
   problem === 'other' ? { short: 'Sync problem', words: `Sync stopped with an error: ${detail}.` } : PROBLEMS[problem];
 
 /**
- * [UI-76] What the status shows: local only with no relay; syncing while it connects or before Evolu reports it
+ * [UI-76] What the status shows: local only with no relay; paused ([UI-78]); syncing while it connects or before Evolu reports it
  * (`none` with a relay), and while a lost connection is younger than `LOST_GRACE_MS`; synced; can't reach the relay
  * (lost, refused or offline alike, ADR 142, ADR 143); the problem that stopped it; or a change skipped.
  */
-export function syncShown(o: { relay: string | null; status: SyncStatus; now: number; ago: (at: number) => string }): SyncShown {
+export function syncShown(o: { relay: string | null; paused: boolean; status: SyncStatus; now: number; ago: (at: number) => string }): SyncShown {
   const shown = (tone: SyncTone, words: string, more: Partial<SyncShown> = {}): SyncShown =>
     ({ tone, words, short: null, lastSynced: null, hint: null, changesAt: null, ...more });
   const { status } = o;
   if (o.relay === null) return shown('off', 'Sync is off: this device keeps its data to itself.');
+  if (o.paused) return shown('paused', 'Sync is paused: changes made here are sent when you resume.', { short: 'Sync paused' }); // [UI-78]
   if (status.state === 'none') return shown('syncing', 'Syncing…');
   const lastSynced = status.syncedAt === null ? null : `Last synced ${o.ago(status.syncedAt)}.`;
   switch (status.state) {
@@ -73,3 +74,13 @@ export const OWNER_ID_NOTE = 'A relay with a list of owners needs this id added.
 
 /** [UI-77] The toast after *Copy owner id*. */
 export const OWNER_ID_COPIED = 'Owner id copied.';
+
+/** [UI-79] Removing sync from this device asks this first (ADR 145). */
+export const REMOVE_SYNC_QUESTION = {
+  title: 'Remove sync from this device?',
+  message: 'This device forgets the relay and stops sending and receiving changes. Its data stays here. To sync again, set up sync with the relay.',
+  remove: 'Remove sync',
+} as const;
+
+/** [UI-79] The toast once it is removed. */
+export const SYNC_REMOVED = 'Removed sync from this device. Its data stays here.';

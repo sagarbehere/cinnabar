@@ -1,6 +1,6 @@
 // Opens the local database, local-only; then syncs through this device's relay when one is set ([SYNC-15], [SYNC-19]).
 // Joining another account replaces it ([UI-23], ADR 140).
-import { DEVICE_STATE_KEYS, joinPlan, readRelay, setRelay } from '@cinnabar/core';
+import { DEVICE_STATE_KEYS, joinPlan, readRelay, readSyncPaused, setRelay } from '@cinnabar/core';
 import { STORAGE_NAME } from '@cinnabar/core/app-info';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
 import { isRecoveryPhrase, openEvoluWeb } from '@cinnabar/storage/evolu/web';
@@ -17,11 +17,29 @@ export async function openStorage(onFault: (fault: StorageFault | null) => void,
   const mnemonic = await phrases.read();
   const opened = await openEvoluWeb({ appName: STORAGE_NAME, onFault, ...(mnemonic ? { mnemonic } : {}) });
   const relay = await readRelay(opened.localState);
-  if (relay) opened.syncThrough(relay); // none: local-only, no connection ([SYNC-04])
+  const paused = await readSyncPaused(opened.localState); // [UI-78] a pause lasts until resumed
+  const connection = syncConnection(opened);
+  if (relay && !paused) connection.connect(relay); // none: local-only, no connection ([SYNC-04])
   const keep = async () => {
     if (!mnemonic) await phrases.keep(opened.mnemonic);
   };
-  return { ...opened, relay: relay ?? null, created: !mnemonic, keep };
+  return { ...opened, relay: relay ?? null, paused, connection, created: !mnemonic, keep };
+}
+
+/** [UI-78] [UI-79] This account's one connection to its relay: started, and closed when sync is paused or removed. */
+function syncConnection(opened: { syncThrough: (relay: string) => () => void }) {
+  let stop: (() => void) | null = null;
+  const disconnect = () => {
+    stop?.();
+    stop = null;
+  };
+  return {
+    connect: (relay: string) => {
+      disconnect();
+      stop = opened.syncThrough(relay);
+    },
+    disconnect,
+  };
 }
 
 /**
@@ -45,11 +63,11 @@ export async function joinAccount(typed: { phrase: string; relay: string }, o: {
   await o.phrases.keep(plan.phrase);
 }
 
-/** [UI-23] The account as the sync dialog uses it (`SyncAccount`): its phrase and relay, syncing, joining then reloading. */
-export function syncAccount(opened: Awaited<ReturnType<typeof openStorage>>, phrases: PhraseStore, host: { copy: (text: string) => Promise<void>; reload: () => void }): SyncAccount & { relay: string | null } {
+/** [UI-23] The account as the sync dialog and Settings → Sync use it (`SyncAccount`): its phrase and relay, syncing, pausing, joining then reloading. */
+export function syncAccount(opened: Awaited<ReturnType<typeof openStorage>>, phrases: PhraseStore, host: { copy: (text: string) => Promise<void>; reload: () => void }): SyncAccount & { relay: string | null; paused: boolean } {
   return {
-    phrase: opened.mnemonic, relay: opened.relay, copy: host.copy, accountId: opened.accountId, watchSyncStatus: opened.watchSyncStatus,
-    syncThrough: (relay) => void opened.syncThrough(relay),
+    phrase: opened.mnemonic, relay: opened.relay, paused: opened.paused, copy: host.copy, accountId: opened.accountId, watchSyncStatus: opened.watchSyncStatus,
+    syncThrough: opened.connection.connect, disconnect: opened.connection.disconnect,
     join: async (phrase, relay) => {
       await joinAccount({ phrase, relay }, { current: opened.mnemonic, phrases, local: opened.localState });
       host.reload();

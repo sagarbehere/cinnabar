@@ -9,7 +9,7 @@ import type { AppState } from './app-state';
 export function createSyncStatus(d: { state: AppState; watch: (listener: (status: SyncStatus) => void) => () => void }) {
   const now = ref(timerNow());
   const shown = computed(() =>
-    syncShown({ relay: d.state.sync.relay, status: d.state.sync.status, now: now.value, ago: (at) => formatAgo(at, now.value) }));
+    syncShown({ relay: d.state.sync.relay, paused: d.state.sync.paused, status: d.state.sync.status, now: now.value, ago: (at) => formatAgo(at, now.value) }));
   let handle: unknown;
   /** The next tick: in a minute, or sooner when the words change by time alone. */
   const schedule = () => {

@@ -39,6 +39,8 @@ interface AppStateStart {
   device: string;
   /** [SYNC-19] This device's relay, as the account opened; null: local-only. */
   relay: string | null;
+  /** [UI-78] Whether sync was paused here when the account opened. */
+  paused: boolean;
 }
 
 export function createAppState(o: AppStateStart) {
@@ -116,9 +118,10 @@ export function createAppState(o: AppStateStart) {
     /**
      * [UI-23] Sync on this device: its relay ([SYNC-19]; null, local-only), whether the account holds any task (the
      * empty list's hint), and the sync dialog while it's open (ADR 139): its page, the tasks joining would replace, an error.
-     * [UI-76] The account's sync status as storage last reported it.
+     * [UI-76] The account's sync status as storage last reported it. [UI-78] Whether sync is paused here; [UI-79] the
+     * question before removing sync, while it's open.
      */
-    sync: { relay: o.relay, holdsTasks: true, dialog: null as null | { page: SyncPage; tasks: number; error: string | null }, status: { state: 'none' } as SyncStatus },
+    sync: { relay: o.relay, paused: o.paused, holdsTasks: true, dialog: null as null | { page: SyncPage; tasks: number; error: string | null }, status: { state: 'none' } as SyncStatus, removeAsk: false },
     drag: null as null | DragState,
   });
 }

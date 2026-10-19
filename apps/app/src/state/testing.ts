@@ -66,12 +66,13 @@ const reporting = (storage: StorageAdapter, on: StorageEvents): StorageAdapter =
   });
 
 /** [UI-23] This device's account for a store under test: local-only, its sync, joins and copies recorded in `calls`. */
-export function testAccount(o: { relay?: string | null; join?: (phrase: string, relay: string) => Promise<void> } = {}) {
+export function testAccount(o: { relay?: string | null; paused?: boolean; join?: (phrase: string, relay: string) => Promise<void> } = {}) {
   const calls: string[] = [];
   const listeners: ((status: SyncStatus) => void)[] = [];
   return {
-    phrase: 'test words', relay: o.relay ?? null, calls,
+    phrase: 'test words', relay: o.relay ?? null, paused: o.paused ?? false, calls,
     syncThrough: (relay: string) => void calls.push(`sync ${relay}`),
+    disconnect: () => void calls.push('disconnect'),
     join: o.join ?? (async (phrase: string, relay: string) => void calls.push(`join ${phrase} ${relay}`)),
     copy: async (text: string) => void calls.push(`copy ${text}`),
     accountId: 'test-owner-id',

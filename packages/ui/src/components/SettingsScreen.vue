@@ -10,6 +10,8 @@ import { bindKeys, useFieldKeys, useKeymap } from '../logic/keymap';
 import { THEME_CHOICES, type ThemePreference } from '../logic/theme';
 import CommandButton from './CommandButton.vue';
 import Icon from './Icon.vue';
+import SettingsBox from './SettingsBox.vue';
+import Switch from './Switch.vue';
 import SyncDot from './SyncDot.vue';
 import TagSettings, { type SettingsTag } from './TagSettings.vue';
 import ViewSettings from './ViewSettings.vue';
@@ -45,6 +47,8 @@ const props = defineProps<{
   /** [UI-77] While it syncs: its status, as core words it ([UI-76]), and this account's id, the relay's owner id. */
   sync?: SyncShown | undefined;
   accountId?: string | undefined;
+  /** [UI-78] Sync is paused on this device. */
+  paused?: boolean | undefined;
 }>();
 const emit = defineEmits<{
   section: [section: SettingsSection];
@@ -66,6 +70,8 @@ const emit = defineEmits<{
   'tag-show': [tag: string];
   /** [UI-77] *Copy* beside the owner id, or its key (`SYNC_SETTINGS_KEYS`). */
   'copy-owner-id': [];
+  /** [UI-78] The switch *Sync on this device*: on resumes, off pauses. */
+  'sync-on': [on: boolean];
 }>();
 
 function onImport(e: Event, mode: 'merge' | 'empty') {
@@ -208,6 +214,10 @@ function onTheme(e: Event) {
       <div v-else-if="section === 'sync'" class="panel">
         <template v-if="relay">
           <div class="row">
+            <span>Sync on this device</span>
+            <Switch :checked="!paused" label="Sync on this device" @change="(on) => emit('sync-on', on)" />
+          </div>
+          <div class="row">
             <span>Status</span>
             <span class="value"><SyncDot v-if="sync" :tone="sync.tone" />{{ sync?.words }}</span>
           </div>
@@ -219,6 +229,10 @@ function onTheme(e: Event) {
             <span class="value"><code class="relay">{{ accountId }}</code><button type="button" class="button" :title="copyTitle" @click="emit('copy-owner-id')">Copy</button></span>
           </div>
           <p class="note">{{ OWNER_ID_NOTE }}</p>
+          <SettingsBox title="Remove sync from this device">
+            <p>Forgets the relay. This device keeps its data; to sync again, set up sync.</p>
+            <template #action><CommandButton command="sync.remove" label="Remove sync from this device…" class="button">Remove sync…</CommandButton></template>
+          </SettingsBox>
         </template>
         <template v-else>
           <div class="row">

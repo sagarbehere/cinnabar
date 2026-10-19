@@ -59,6 +59,9 @@ const ui: UiActions = {
   openSyncSetup: () => void uiCalls.push('sync setup'),
   startSync: (relay) => void uiCalls.push(`sync ${relay}`),
   joinAccount: (phrase, relay) => void uiCalls.push(`join ${phrase} ${relay}`),
+  pauseSync: (paused) => void uiCalls.push(`pause ${paused}`),
+  askRemoveSync: () => void uiCalls.push('ask remove'),
+  removeSync: () => void uiCalls.push('remove'),
 };
 
 beforeEach(async () => {
@@ -539,13 +542,13 @@ describe('task commands', () => {
 
   it('[CMD-32] commands say where they act: on their own screen, elsewhere, or on the list (ADR 064)', () => {
     const on = (screen: string | undefined) => registry.all().filter((c) => c.screen === screen).map((c) => c.id).sort();
-    expect(on('stays')).toEqual(['detail.close', 'edit.redo', 'edit.undo', 'help.filterSyntax', 'help.open', 'help.shortcuts', 'palette.open', 'selection.down', 'selection.up', 'settings.setTheme', 'sync.join', 'sync.start', 'trash.empty', 'trash.open', 'trash.purge', 'trash.restore']);
+    expect(on('stays')).toEqual(['detail.close', 'edit.redo', 'edit.undo', 'help.filterSyntax', 'help.open', 'help.shortcuts', 'palette.open', 'selection.down', 'selection.up', 'settings.setTheme', 'sync.join', 'sync.pause', 'sync.remove', 'sync.resume', 'sync.start', 'trash.empty', 'trash.open', 'trash.purge', 'trash.restore']);
     expect(on('goes')).toEqual(['settings.open', 'settings.renameDevice', 'sync.setUp', 'sync.status', ...Array.from({ length: 9 }, (_, i) => `view.jump.${i + 1}`)]);
   });
 
   it('the commands that delete something say so, and a control running them looks destructive (ADR 104)', () => {
     const danger = registry.all().filter((c) => c.danger).map((c) => c.id).sort();
-    expect(danger).toEqual(['property.delete', 'tag.delete', 'task.delete', 'trash.empty', 'trash.purge', 'view.delete']);
+    expect(danger).toEqual(['property.delete', 'sync.remove', 'tag.delete', 'task.delete', 'trash.empty', 'trash.purge', 'view.delete']); // sync.remove: it forgets the relay (ADR 145)
     expect(danger.every((id) => registry.dangerOf(id)) && !registry.dangerOf('task.rename')).toBe(true);
   });
 

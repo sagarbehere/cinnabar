@@ -6,7 +6,7 @@ import type { EditableProperty, SettingsViewGroup } from '../logic/screens';
 import SettingsScreen from '../components/SettingsScreen.vue';
 import type { SettingsTag } from '../components/TagSettings.vue';
 import ThemePair from './ThemePair.vue';
-import { OWNER_ID, SYNC_LOST, SYNC_SYNCED } from './sample';
+import { OWNER_ID, SYNC_LOST, SYNC_PAUSED, SYNC_SYNCED } from './sample';
 
 // [PROP-13] Two views choose their own chips.
 const note = (name: string, on: boolean) => chipDefaultNote({ name, show_as_chip: on }, ['Deep work', 'Errands']);
@@ -86,13 +86,18 @@ const tags: SettingsTag[] = [
       </ThemePair>
     </Variant>
     <Variant title="sync: through a relay">
-      <ThemePair width="900px" height="460px">
+      <ThemePair width="900px" height="620px">
         <SettingsScreen section="sync" :week-start="1" theme="system" device-name="Mac" relay="wss://sync.example.com" :sync="SYNC_SYNCED" :account-id="OWNER_ID" />
       </ThemePair>
     </Variant>
     <Variant title="sync: the relay out of reach">
-      <ThemePair width="900px" height="500px">
+      <ThemePair width="900px" height="660px">
         <SettingsScreen section="sync" :week-start="1" theme="system" device-name="Mac" relay="wss://sync.example.com" :sync="SYNC_LOST" :account-id="OWNER_ID" />
+      </ThemePair>
+    </Variant>
+    <Variant title="sync: paused">
+      <ThemePair width="900px" height="620px">
+        <SettingsScreen section="sync" :week-start="1" theme="system" device-name="Mac" relay="wss://sync.example.com" :sync="SYNC_PAUSED" :account-id="OWNER_ID" paused />
       </ThemePair>
     </Variant>
     <Variant title="views: one of yours selected">

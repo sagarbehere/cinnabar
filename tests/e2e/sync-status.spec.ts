@@ -68,4 +68,37 @@ test.describe('the sync status', () => {
     await page.keyboard.press(`${mod}+c`);
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(RELAY);
   });
+
+  test('[UI-78] [UI-79] Pause sync and Resume sync; the pause outlasts a reload; Remove sync asks, Esc keeps syncing, R removes it and forgets the relay', async ({ keyboardOnlyEmpty: page, browserName }) => {
+    await syncThroughRelay(page);
+    const syncOn = settings(page).getByRole('switch', { name: 'Sync on this device' });
+    await expect(syncOn).toBeChecked();
+
+    await palette(page, 'Pause sync');
+    await expect(syncOn).not.toBeChecked();
+    await expect(status(page, /^Sync is paused: changes made here are sent when you resume\.$/)).toHaveText('Sync paused');
+    if (browserName === 'chromium') { // Playwright's WebKit gives the page no lasting storage (as sync-setup.spec.ts)
+      await page.reload();
+      await expect(page.getByRole('tree')).toBeFocused();
+      await expect(status(page, /^Sync is paused/)).toBeVisible();
+      await palette(page, 'Sync status');
+    }
+    await palette(page, 'Resume sync');
+    await expect(syncOn).toBeChecked();
+
+    await palette(page, 'Remove sync from this device');
+    const question = page.getByRole('alertdialog', { name: 'Remove sync from this device?' });
+    await expect(question.getByRole('button', { name: /Cancel/ })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(question).toBeHidden();
+    await expect(syncOn).toBeChecked();
+
+    await palette(page, 'Remove sync from this device');
+    await expect(question.getByRole('button', { name: /^Remove sync/ })).toBeVisible();
+    await page.keyboard.press('r'); // its letter
+    await expect(toast(page)).toHaveText(/Removed sync from this device\. Its data stays here\./);
+    await expect(settings(page).getByText('Sync is off')).toBeVisible();
+    await expect(settings(page).getByRole('button', { name: 'Set up sync…' })).toBeVisible();
+    await expect(status(page, /^Sync is off/)).toBeVisible();
+  });
 });

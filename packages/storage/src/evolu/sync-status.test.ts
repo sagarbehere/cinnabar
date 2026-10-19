@@ -56,6 +56,7 @@ describe('the sync status as storage reads it (ADR 143)', () => {
     expect(statusOf(stateOf([open, open], [complete(primary, 2000), settled]))).toEqual({ state: 'skipped', detail: 'DecryptWithXChaCha20Poly1305Error', syncedAt: 2500 });
     const quota = { type: 'ProtocolQuotaError', ownerId: testAppOwner.id, at: at(1000) } as const;
     expect(statusOf(stateOf([open, open], [{ ...pending(primary), failure: quota }, settled]))).toMatchObject({ state: 'failed', problem: 'quota' });
+    expect(statusOf(stateOf([lost(4000)], [{ ...pending(primary), failure: quota }]))).toMatchObject({ state: 'failed', problem: 'quota' }); // it outlasts a disconnect
     // [UI-76] A lost connection outweighs the skip, which stays while it lasts.
     expect(statusOf(stateOf([lost(4000), lost(5000)], [pending(primary, 2000), settled]))).toEqual({ state: 'lost', since: 5000, syncedAt: 2500 });
     expect(statusOf(stateOf([lost(4000), open], [pending(primary, 2000), settled]))).toMatchObject({ state: 'skipped' });

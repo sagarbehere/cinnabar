@@ -8,7 +8,7 @@ defineProps<{ title: string; grow?: boolean }>();
 <template>
   <div class="settings-box">
     <div :class="{ grow }"><strong>{{ title }}</strong><slot /></div>
-    <slot name="action" />
+    <div class="action"><slot name="action" /></div>
   </div>
 </template>
 
@@ -22,6 +22,11 @@ defineProps<{ title: string; grow?: boolean }>();
   border: 1px solid var(--line);
   border-radius: var(--radius-box);
   background: var(--pane);
+}
+
+.action {
+  flex: none;
+  white-space: nowrap; /* its button keeps to one line; the sentence wraps instead */
 }
 
 .grow {

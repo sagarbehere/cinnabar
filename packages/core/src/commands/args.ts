@@ -86,6 +86,9 @@ export interface CommandArgs {
   'data.export': undefined;
   'sync.setUp': undefined;
   'sync.status': undefined;
+  'sync.pause': undefined;
+  'sync.resume': undefined;
+  'sync.remove': { confirmed: true } | undefined;
   'sync.start': { relay: string };
   'sync.join': { phrase: string; relay: string };
   'data.import': { text: string; mode: 'empty' | 'merge' };

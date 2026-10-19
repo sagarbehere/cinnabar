@@ -18,6 +18,9 @@ beforeEach(async () => {
     startSync: (relay: string) => void calls.push(`start ${relay}`),
     joinAccount: (phrase: string, relay: string) => void calls.push(`join ${phrase} ${relay}`),
     openSettings: (section?: string) => void calls.push(`settings ${section}`),
+    pauseSync: (paused: boolean) => void calls.push(`pause ${paused}`),
+    askRemoveSync: () => void calls.push('ask remove'),
+    removeSync: () => void calls.push('remove'),
   } as Partial<UiActions> as UiActions; // only what these commands call
   ctx = { core: t.ctx, undo: new UndoStack(), selection: [], editing: false, ui, loaded: NOTHING_LOADED, schema: () => loadSchema(t.ctx) };
 });
@@ -47,4 +50,25 @@ describe('the sync status (ADR 143)', () => {
     expect(registry.get('sync.status')?.screen).toBe('goes');
   });
 
+});
+
+describe('pausing and removing sync (ADR 145)', () => {
+  const offered = (c: Partial<CommandContext>) => registry.forPalette({ ...ctx, ...c }).map((x) => x.id).filter((id) => ['sync.pause', 'sync.resume', 'sync.remove'].includes(id));
+
+  it('[UI-78] Pause sync while it syncs, Resume sync while paused; neither while local only', async () => {
+    expect(offered({})).toEqual([]);
+    expect(offered({ syncing: true })).toEqual(['sync.pause', 'sync.remove']);
+    expect(offered({ syncing: true, syncPaused: true })).toEqual(['sync.resume', 'sync.remove']);
+    await registry.run('sync.pause', { ...ctx, syncing: true }, undefined);
+    await registry.run('sync.resume', { ...ctx, syncing: true, syncPaused: true }, undefined);
+    expect(calls).toEqual(['pause true', 'pause false']);
+  });
+
+  it('[UI-79] Remove sync asks first; the answer runs it again, confirmed; it is drawn as destructive', async () => {
+    await registry.run('sync.remove', { ...ctx, syncing: true }, undefined);
+    await registry.run('sync.remove', { ...ctx, syncing: true }, { confirmed: true });
+    expect(calls).toEqual(['ask remove', 'remove']);
+    expect(registry.get('sync.remove')?.danger).toBe(true);
+    expect(ctx.undo.canUndo).toBe(false);
+  });
 });
