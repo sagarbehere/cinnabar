@@ -32,7 +32,7 @@ Before each commit: `npm run verify:fast` (the `pre-commit` hook refuses a tree 
 ## Tooling notes
 - npm workspaces, Node pinned in `.nvmrc`. A package script: `npm run <x> -w @cinnabar/<pkg>`.
 - TypeScript 7 (`@typescript/native`, the `tsc` binary) does all type checking. `typescript` is aliased to `@typescript/typescript6` (`tsc6`) only for tools that need the classic API (typescript-eslint, dependency-cruiser).
-- Two machines, the Mac and a Linux VPS: pull before starting. `E2E_WORKERS` sets the Playwright workers; `E2E_SLOW_MACHINE=1` tests a pre-built app with longer waits (both set on the VPS). Visual snapshots run only on macOS.
+- Two machines, the Mac and a Linux VPS: pull before starting. `E2E_WORKERS` sets the Playwright workers; `E2E_SLOW_MACHINE=1` tests a pre-built app with longer waits (both set on the VPS); `E2E_BUILT=1` (the full run) tests the pre-built app at normal waits. Visual snapshots run only on macOS.
 - npm 11 blocks dependency install scripts until approved: `npm install-scripts ls`, then `approve` or `deny` (pinned in `package.json` `allowScripts`).
 
 ## Commands

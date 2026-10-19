@@ -2,8 +2,8 @@ import { defineConfig, devices } from '@playwright/test';
 import { WEBKIT_TRACE_ENV } from './scripts/test-impact/trace-env';
 import { servesBuiltApp } from './tests/e2e/support/server';
 
-// End-to-end tests run against the web build's dev server, in Chromium and in WebKit (the engine
-// of Tauri's macOS webview and of iOS Safari).
+// End-to-end tests run in Chromium and in WebKit (the engine of Tauri's macOS webview and of iOS Safari), against
+// the web build's dev server (verify:fast) or the built app (the full run, a slow machine; `tests/e2e/support/server.ts`).
 //
 // E2E_SLOW_MACHINE=1 (set on the VPS) is for a machine far slower than an M-series Mac. The dev
 // server sends hundreds of unbundled modules on every page load, which there took longer than the
