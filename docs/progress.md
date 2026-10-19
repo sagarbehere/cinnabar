@@ -15,7 +15,7 @@ _Last updated: 2026-10-19, end of the forty-second session._
 **Done in the forty-second session** (all pushed; details in `git log`):
 - **The favicon** ([UI-39], ADR 147 decision 7 amended): the mark alone, cropped, the dark theme's red in a dark browser; `public/icons/favicon.svg` by `npm run gen`, a 32 px PNG by `npm run icons`. Deployed by the owner.
 - **ADR 152** (proposed, deferred; B-27): deleting from the relay waits until before a release to everyone, perhaps until asked; Evolu's own request is [evoluhq/evolu#656](https://github.com/evoluhq/evolu/issues/656), whose design differs (other devices wipe; the owner id burned).
-- **ADR 153** (B-26, [SYNC-23]): the relay answers `GET /version` (protocol, `@evolu/common`); `deploy:web --relay wss://…` warns on another protocol, notes otherwise; `infra/relay/README.md`'s *Upgrading Evolu*.
+- **ADR 153** (B-26, [SYNC-23]): the relay answers `GET /version` (protocol, `@evolu/common`); `deploy:web --relay wss://…` warns on another protocol, notes otherwise; `infra/relay/README.md`'s *Upgrading Evolu*. The VPS relay updated by the owner (2026-10-20); `https://sync.cinnabar.app/version` answers.
 - **ADR 154** (B-25): Mac debug builds signed with a local self-signed certificate ("Cinnabar Local Signing", the login keychain) via `APPLE_SIGNING_IDENTITY`, so the Keychain remembers every build; the recipe in the ADR.
 - Owner checks done: the update banner, the version line, the Keychain prompt.
 
@@ -27,7 +27,6 @@ _Last updated: 2026-10-19, end of the forty-second session._
 
 ## Waiting on the owner
 
-- **Update the relay on the VPS** to this repo's `infra/relay/` (`rsync`, `stage.sh`, then `sudo bash ~/cinnabar-relay/install.sh`; `infra/relay/README.md`), so `/version` answers; until then `deploy:web --relay` says "not checked".
 - **Once, on the Mac:** `security set-key-partition-list -S apple-tool:,apple: -s -l "Cinnabar Local Signing" ~/Library/Keychains/login.keychain-db` (asks for the login password), so signing a build stops asking twice. The next build opened asks for the Keychain once more ("Always Allow"), then no more.
 
 ## Also due
