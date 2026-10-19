@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import viteConfig from '../../apps/app/vite.config';
-import { cspFor, headersFile, IMMUTABLE_PATHS, webHeaders } from '../../scripts/lib/csp';
+import { cspFor, headersFile, IMMUTABLE_PATHS, SERVICE_WORKER_PATH, webHeaders } from '../../scripts/lib/csp';
 
 const directives = (csp: string) => new Map(csp.split('; ').map((d) => [d.split(' ')[0], d.split(' ').slice(1)]));
 
@@ -30,7 +30,7 @@ describe('the web build’s headers (ADR 147 decision 3)', () => {
     const [all = '', hashed] = file.split(`${IMMUTABLE_PATHS}\n`);
     expect(all.split('\n')[0]).toBe('/*');
     for (const [name, value] of Object.entries(headers)) expect(all).toContain(`  ${name}: ${value}\n`);
-    expect(hashed).toBe('  Cache-Control: public, max-age=31536000, immutable\n');
+    expect(hashed).toBe(`  Cache-Control: public, max-age=31536000, immutable\n${SERVICE_WORKER_PATH}\n  Cache-Control: no-cache\n`); // the worker: checked on every load
     expect(webHeaders('dev')['Content-Security-Policy']).toBe(cspFor('dev'));
   });
 

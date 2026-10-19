@@ -3,7 +3,7 @@ import vue from '@vitejs/plugin-vue';
 import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
-import { headersFile, webHeaders } from '../../scripts/lib/csp';
+import { headersFile, SERVICE_WORKER_PATH, webHeaders } from '../../scripts/lib/csp';
 import { headTags, webManifest } from '../../scripts/lib/web-manifest';
 
 const tokens = readFileSync(new URL('../../packages/ui/tokens.css', import.meta.url), 'utf8');
@@ -24,6 +24,7 @@ const appName = (): Plugin => ({
 const webApp = () =>
   VitePWA({
     registerType: 'prompt',
+    filename: SERVICE_WORKER_PATH.slice(1), // the name `_headers` keeps from being cached
     injectRegister: false,
     manifest: webManifest(tokens),
     workbox: {
