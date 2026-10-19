@@ -1,13 +1,40 @@
+import { readFileSync } from 'node:fs';
 import vue from '@vitejs/plugin-vue';
 import { defineConfig, type Plugin } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
 import { headersFile, webHeaders } from '../../scripts/lib/csp';
+import { headTags, webManifest } from '../../scripts/lib/web-manifest';
+
+const tokens = readFileSync(new URL('../../packages/ui/tokens.css', import.meta.url), 'utf8');
 
 /** The window title comes from the one place the display name is written. */
 const appName = (): Plugin => ({
   name: 'app-display-name',
-  transformIndexHtml: (html) => html.replace('%APP_DISPLAY_NAME%', APP_DISPLAY_NAME),
+  // [UI-39] And the theme colours and the Apple touch icon, from the tokens (ADR 147 decision 7).
+  transformIndexHtml: (html) => html.replace('%APP_DISPLAY_NAME%', APP_DISPLAY_NAME).replace('<!-- %HEAD_TAGS% -->', headTags(tokens)),
 });
+
+/**
+ * [UI-39] The manifest and a service worker that precaches every file of the build and answers every page load with
+ * the cached page (ADR 147 decision 4). A new worker waits (`prompt`: no skipWaiting) until the person reloads
+ * (decisions 5, 6). The app registers it itself, only in a browser (`apps/app/src/service-worker.ts`); none on the
+ * development server. The relay is a WebSocket: nothing is cached at run time.
+ */
+const webApp = () =>
+  VitePWA({
+    registerType: 'prompt',
+    injectRegister: false,
+    manifest: webManifest(tokens),
+    workbox: {
+      globPatterns: ['**/*.{html,js,css,wasm,woff,woff2,png,svg,ico,webmanifest}'],
+      maximumFileSizeToCacheInBytes: 8 * 1024 * 1024, // the SQLite WebAssembly is over Workbox's 2 MB default
+      navigateFallback: 'index.html',
+      cleanupOutdatedCaches: true,
+      runtimeCaching: [],
+    },
+    devOptions: { enabled: false },
+  });
 
 /** [SYNC-22] Cloudflare Pages reads the build's `_headers` (ADR 147 decision 3); the Mac app ignores it. */
 const hostHeaders = (): Plugin => ({
@@ -19,7 +46,7 @@ const hostHeaders = (): Plugin => ({
 });
 
 export default defineConfig({
-  plugins: [vue(), appName(), hostHeaders()],
+  plugins: [vue(), appName(), hostHeaders(), webApp()],
   clearScreen: false,
   // Tauri expects a fixed port in development. allowedHosts: the VPS serves the dev build to the
   // owner's iPad over Tailscale (https://<machine>.<tailnet>.ts.net), and Vite otherwise refuses

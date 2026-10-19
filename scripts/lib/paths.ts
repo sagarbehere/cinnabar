@@ -90,7 +90,7 @@ const KINDS: readonly [RegExp, PathKind][] = [
   [/(^|\/)package(-lock)?\.json$|(^|\/)tsconfig[^/]*\.json$|^playwright\.config\.ts$|^\.(nvmrc|node-version|npmrc)$/, 'shared'],
   [/^apps\/app\/(vite\.config\.ts|index\.html|public\/.+)$|^packages\/storage\/src\/(schema|evolu\/schema)\.ts$|\.css$/, 'shared'],
   [/^(apps\/app|packages\/[^/]+)\/src\/.+\.(ts|vue|js)$/, 'app'],
-  [/^apps\/app\/src-tauri\/|^apps\/(?!app\/)|^infra\//, 'not-in-e2e'],
+  [/^apps\/app\/src-tauri\/|^apps\/app\/icon\/|^apps\/(?!app\/)|^infra\//, 'not-in-e2e'], // icon/: the icon's sources; the app loads the PNGs in public/
   [/^(scripts|\.github|\.claude)\/|^[^/]+\.(js|cjs|mjs|jsonc|yml|md)$|^[^/]+\.config\.d\.ts$|^vitest\.config\.ts$|^\.git(ignore|message)$|(^|\/)LICENSE$/, 'tooling'],
 ];
 

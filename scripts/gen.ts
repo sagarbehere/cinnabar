@@ -5,10 +5,12 @@
  * - packages/filter/src/generated/parser.js from grammar.peggy
  * - apps/app/src-tauri/tauri.conf.json from scripts/lib/tauri-config.ts (the display name and bundle
  *   id from packages/core/src/app-info.ts; the CSP, ADR 093)
+ * - apps/app/icon/*.svg from scripts/lib/app-icon.ts and the theme's tokens (`npm run icons` makes the PNGs from them)
  */
 import { readFileSync } from 'node:fs';
 import peggy from 'peggy';
 import { regenerate, type Artifact } from './lib/generated';
+import { macIcon, squareIcon } from './lib/app-icon';
 import { tauriConfig } from './lib/tauri-config';
 
 const ARTIFACTS: Artifact[] = [
@@ -21,6 +23,8 @@ const ARTIFACTS: Artifact[] = [
       )}`,
   },
   { path: 'apps/app/src-tauri/tauri.conf.json', render: () => `${JSON.stringify(tauriConfig(), null, 2)}\n` },
+  { path: 'apps/app/icon/app-icon-square.svg', render: () => squareIcon(readFileSync('packages/ui/tokens.css', 'utf8')) },
+  { path: 'apps/app/icon/app-icon-mac.svg', render: () => macIcon(readFileSync('packages/ui/tokens.css', 'utf8')) },
 ];
 
 const { written, stale } = await regenerate(ARTIFACTS, { check: process.argv.includes('--check') });

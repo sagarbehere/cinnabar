@@ -32,7 +32,9 @@ export default defineConfig({
   reporter: [[process.env.CI ? 'github' : 'list'], ...(process.env.E2E_JSON ? [['json', { outputFile: process.env.E2E_JSON }] as ['json', { outputFile: string }]] : [])],
   // ADR 042: records the coverage map when TEST_IMPACT_RECORD=1.
   globalSetup: './scripts/test-impact/global-setup.ts',
-  use: { baseURL: url, viewport: { width: 1440, height: 900 }, trace: 'retain-on-failure' },
+  // [UI-39] The built app registers a service worker; only the offline test lets it run (its own build), so every
+  // other test loads the app from the server, as before.
+  use: { baseURL: url, viewport: { width: 1440, height: 900 }, trace: 'retain-on-failure', serviceWorkers: 'block' },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
     // ADR 078: the full run sets E2E_WEBKIT_TRACE and keeps the traces of WebKit tests that come out SLOWER.

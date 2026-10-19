@@ -32,18 +32,6 @@ export function contrastRatio(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-/** Reads the custom properties of `:root` and `[data-theme='dark']` from tokens.css. */
-export function readThemes(css: string): { light: Record<string, string>; dark: Record<string, string> } {
-  const block = (selector: RegExp) => {
-    const m = selector.exec(css);
-    const vars: Record<string, string> = {};
-    for (const [, name, value] of (m?.[1] ?? '').matchAll(/--([\w-]+):\s*([^;]+);/g)) vars[name as string] = (value as string).trim();
-    return vars;
-  };
-  const light = block(/:root\s*\{([^}]*)\}/);
-  return { light, dark: { ...light, ...block(/\[data-theme='dark'\]\s*\{([^}]*)\}/) } };
-}
-
 // Timers a test advances by hand (`Timers` in logic/timing.ts).
 /** Fake timers: `advance(ms)` runs what is due. */
 export function fakeTimers() {

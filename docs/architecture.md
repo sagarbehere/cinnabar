@@ -88,6 +88,7 @@ Every concept has one owner. Before writing code: find the concept here, search 
 | Script helpers | `scripts/lib/` | `isCode`, `isTestFile`, `pathKind`, `changedPaths`, `git()`, `SPEC_ID` | `name-only-outside-lib` |
 | Which tests a change affects | `scripts/test-impact/` | `choose`, `fastSteps`, the tier lock | its tests |
 | Architecture checks; the review gate; the agent's guard | `scripts/arch/`; `scripts/review/` | `arch:check`, `review:record`, `guard.mjs` | their tests |
+| The web app's manifest, theme colours and icon; its service worker ([UI-39], ADR 147) | `scripts/lib/web-manifest.ts`, `scripts/lib/app-icon.ts`, the tokens read by `packages/ui/src/logic/tokens.ts`; `apps/app/vite.config.ts` (vite-plugin-pwa); `apps/app/src/service-worker.ts` | `webManifest`, `headTags`, `WEB_ICONS`; `squareIcon`, `macIcon` (`npm run gen`, then `npm run icons`); `readThemes`; `startServiceWorker` (a browser only) | `tests/integration/web-manifest.test.ts`, `gen:check`, `tests/e2e/offline.spec.ts` |
 | Every build's Content-Security-Policy; the web host's headers; the Mac app's config | `scripts/lib/csp.ts`; `scripts/lib/tauri-config.ts` | `cspFor` (the Mac app, the web build, the development server), `webHeaders`, `headersFile` (the build's `_headers`, written by `apps/app/vite.config.ts`); `tauriConfig`, `APP_CSP` | `gen:check`, `tests/integration/web-headers.test.ts`; the end-to-end fixture fails a test on a refusal |
 
 ## 2. What each layer may contain

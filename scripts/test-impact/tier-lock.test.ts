@@ -160,6 +160,7 @@ describe('npm scripts that start a test or check tool wait for a full run (ADR 0
     'docs:check': 'Q61: compares generated docs; light, and the commit hook runs it',
     'docs:gen': 'writes the generated docs; light',
     gen: 'generates the filter parser; light',
+    icons: 'makes the icon PNGs with `tauri icon`; no test tool',
     'gen:check': 'compares the generated parser; light',
     'verify:commit': 'is the full run: it takes the lock itself',
     'test:report': 'reads the run log',
