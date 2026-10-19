@@ -148,8 +148,8 @@
 | [144](144-copying-is-a-key-not-a-command.md) | Copying to the clipboard is a declared key and a button, not a palette command | accepted |
 | [145](145-pausing-and-stopping-sync.md) | Pausing and stopping sync on a device: a switch, a box, one question | accepted |
 | [146](146-adding-a-device.md) | Adding a device: a warning, then the code until Done, and the words on request | accepted |
-| [147](147-the-web-app-on-cloudflare-pages.md) | The web app: a direct upload to Cloudflare Pages, its headers, a precaching service worker, an update banner | proposed |
-| [148](148-keeping-data-in-the-browser.md) | Keeping data in the browser: asked for when sync starts, and from Settings → Data | proposed |
+| [147](147-the-web-app-on-cloudflare-pages.md) | The web app: a direct upload to Cloudflare Pages, its headers, a precaching service worker, an update banner | accepted |
+| [148](148-keeping-data-in-the-browser.md) | Keeping data in the browser: asked for when sync starts, and from Settings → Data | accepted |
 
 ## Rules
 

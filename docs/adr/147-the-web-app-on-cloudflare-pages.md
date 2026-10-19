@@ -1,6 +1,6 @@
 # 147. The web app: a direct upload to Cloudflare Pages, its headers, a precaching service worker, an update banner
 
-- Status: **proposed**: settled in conversation (2026-10-19): a direct upload from the Mac, of two (Git integration); vite-plugin-pwa (Workbox), of two (a hand-written worker); updates shown in a banner across the whole window that pushes it down, of six rendered (silent at the next launch, a line in Settings → General, a line in the sidebar, a toast that stays, a banner over the list only, a tab hanging from the top); × hides it until the next launch, of two (back after a day). The rest is proposed here.
+- Status: **accepted (by owner, 2026-10-19, in conversation)**: as written; first settled: a direct upload from the Mac, of two (Git integration); vite-plugin-pwa (Workbox), of two (a hand-written worker); updates shown in a banner across the whole window that pushes it down, of six rendered (silent at the next launch, a line in Settings → General, a line in the sidebar, a toast that stays, a banner over the list only, a tab hanging from the top); × hides it until the next launch, of two (back after a day).
 - Date: 2026-10-19
 - Amends: ADR 016 (how the build reaches the host, the service worker's update policy); ADR 137 decision 9 (the web build's half)
 
@@ -29,7 +29,7 @@ This deployment: the zone `cinnabar.app` is on the owner's Cloudflare account (f
 
 - The policy and the headers: `scripts/lib/tauri-config.ts`'s owner grows into the web build's headers (`APP_CSP`, the web's policy and `_headers` from one list of directives); a Vite plugin writes `_headers` and the manifest (`apps/app/vite.config.ts`).
 - The worker's registration and the update state: `apps/app/src/` (a platform module, ADR 016's "small interfaces"), the state in `apps/app/src/state/`; the words and the commands in core (`packages/core/src/commands/`); the banner a component in `packages/ui`.
-- The deploy: `scripts/deploy-web.ts`, its rules (clean tree, pushed `HEAD`) in a tested module beside it; the generic how-to in `infra/web/README.md`; this deployment's steps in `docs/process.md`.
+- The deploy: scripts/deploy-web.ts (to be written), its rules (clean tree, pushed `HEAD`) in a tested module beside it; the generic how-to in infra/web/README.md (to be written); this deployment's steps in `docs/process.md`.
 - Spec: [SYNC-14] (the deploy and the headers), [UI-39] (the manifest, the worker, offline launch), [UI-81] (the update banner).
 
 ## Sync impact
