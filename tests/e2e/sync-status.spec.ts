@@ -101,4 +101,28 @@ test.describe('the sync status', () => {
     await expect(settings(page).getByRole('button', { name: 'Set up sync…' })).toBeVisible();
     await expect(status(page, /^Sync is off/)).toBeVisible();
   });
+
+  test('[UI-80] Add a device: the warning first; the code, then the words and back with W; Esc and Done close it', async ({ keyboardOnlyEmpty: page }) => {
+    await syncThroughRelay(page);
+    await palette(page, 'Add a device');
+    const dialog = page.getByRole('dialog', { name: 'Add a device' });
+    await expect(dialog.getByRole('note')).toHaveText(/anyone who scans it can read and change all your data/);
+    await expect(page.getByRole('img', { name: /QR code/ })).toHaveCount(0); // nothing secret before Show the code
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+
+    await palette(page, 'Add a device');
+    await page.keyboard.press('Enter'); // Show the code
+    const code = page.getByRole('dialog', { name: 'Scan with your other device' });
+    await expect(code.getByRole('img', { name: /QR code/ })).toBeVisible();
+    await expect(code.getByText(`with the relay ${RELAY}.`)).toBeVisible();
+    await page.keyboard.press('w');
+    const words = page.getByRole('dialog', { name: 'Your recovery phrase' }).getByRole('list', { name: 'Recovery phrase' }).getByRole('listitem');
+    await expect(words).toHaveCount(24);
+    await page.keyboard.press('w');
+    await expect(code.getByRole('img', { name: /QR code/ })).toBeVisible();
+    await page.keyboard.press('Enter'); // Done
+    await expect(code).toBeHidden();
+    await expect(settings(page).getByRole('switch', { name: 'Sync on this device' })).toBeVisible();
+  });
 });

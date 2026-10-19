@@ -87,6 +87,7 @@ export interface CommandArgs {
   'sync.setUp': undefined;
   'sync.status': undefined;
   'sync.pause': undefined;
+  'sync.addDevice': undefined;
   'sync.resume': undefined;
   'sync.remove': { confirmed: true } | undefined;
   'sync.start': { relay: string };

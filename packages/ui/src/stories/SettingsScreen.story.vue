@@ -86,17 +86,17 @@ const tags: SettingsTag[] = [
       </ThemePair>
     </Variant>
     <Variant title="sync: through a relay">
-      <ThemePair width="900px" height="620px">
+      <ThemePair width="900px" height="740px">
         <SettingsScreen section="sync" :week-start="1" theme="system" device-name="Mac" relay="wss://sync.example.com" :sync="SYNC_SYNCED" :account-id="OWNER_ID" />
       </ThemePair>
     </Variant>
     <Variant title="sync: the relay out of reach">
-      <ThemePair width="900px" height="660px">
+      <ThemePair width="900px" height="780px">
         <SettingsScreen section="sync" :week-start="1" theme="system" device-name="Mac" relay="wss://sync.example.com" :sync="SYNC_LOST" :account-id="OWNER_ID" />
       </ThemePair>
     </Variant>
     <Variant title="sync: paused">
-      <ThemePair width="900px" height="620px">
+      <ThemePair width="900px" height="740px">
         <SettingsScreen section="sync" :week-start="1" theme="system" device-name="Mac" relay="wss://sync.example.com" :sync="SYNC_PAUSED" :account-id="OWNER_ID" paused />
       </ThemePair>
     </Variant>

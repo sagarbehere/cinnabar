@@ -22,6 +22,8 @@
   --sync-ok: #3e8e5a;
   --sync-busy: var(--acc); /* [UI-76] connecting or exchanging changes */
   --sync-attention: var(--star); /* [UI-76] the person needs to know: the relay out of reach, a problem */
+  --qr-dark: #000; /* [UI-80] a QR code is dark on light in both themes: readers need it */
+  --qr-light: #fff;
   --font-display: 'Newsreader', georgia, serif;
   --font-body: 'Instrument Sans', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;

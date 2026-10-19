@@ -14,7 +14,7 @@ export type { MenuItem } from './menu';
 export type { PickerItem } from './picker';
 export { rowOwn, type RowOwn } from './quick-entry';
 export { buildRows, taskOfKey, type ListRow, type RowData } from './rows';
-export type { EditableProperty, HelpPageKey, PropertyUsageInfo, SettingsSection, SettingsView, SettingsViewGroup, SyncPage, TypePreview } from './screens';
+export type { EditableProperty, HelpPageKey, PropertyUsageInfo, SettingsSection, SettingsView, SettingsViewGroup, SyncPage, AddDevicePage, TypePreview } from './screens';
 export { tagPickerItems } from './tags';
 export { browserThemeHost, startTheme, THEME_CHOICES, type ThemePreference } from './theme';
 export { CLICK_GUARD_MS, createTodayTick, DOWNLOAD_URL_MS, LINGER_MS, PREVIEW_DEBOUNCE_MS, QUEUE_WATCHDOG_MS, SAME_SPOT_PX, SYNC_TICK_MS, timerNow, windowTimers } from './timing';

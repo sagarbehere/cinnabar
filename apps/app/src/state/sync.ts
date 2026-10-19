@@ -1,8 +1,9 @@
 // [UI-23] The sync dialog (ADR 139): its pages, what each page's actions run, and the empty list's hint. Starting
 // and joining are commands (`sync.start`, `sync.join`), which call `ui` here; the checks and words are core's.
-import { heldTaskCount, OWNER_ID_COPIED, PHRASE_COPIED, relayProblem, setRelay, setSyncPaused, SYNC_REMOVED } from '@cinnabar/core';
+import { heldTaskCount, joinText, OWNER_ID_COPIED, PHRASE_COPIED, relayProblem, setRelay, setSyncPaused, SYNC_REMOVED } from '@cinnabar/core';
 import type { LocalState, SyncStatus } from '@cinnabar/storage/adapter';
 import type { SyncPage } from '@cinnabar/ui/logic';
+import { computed } from 'vue';
 import type { SectionDeps } from '../runner';
 import type { AppState } from './app-state';
 import { createSyncStatus } from './sync-status';
@@ -89,7 +90,9 @@ export function createSync(d: SyncDeps) {
   }
 
   const { shown } = createSyncStatus({ state, watch: d.account.watchSyncStatus });
-  return { actions, ui, reload, phrase: d.account.phrase, accountId: d.account.accountId, shown };
+  /** [UI-80] The text Add a device's code holds: this account's phrase and this device's relay. */
+  const deviceCode = computed(() => (state.sync.relay === null ? null : joinText(d.account.phrase, state.sync.relay)));
+  return { actions, ui, reload, phrase: d.account.phrase, accountId: d.account.accountId, shown, deviceCode };
 }
 
 /** Starts the copy while the key or click is being handled (a browser allows it only then, ADR 144), then says so in turn. */
@@ -110,6 +113,13 @@ function settingsActions(d: SyncDeps) {
     /** [UI-79] The question's answers. */
     removeSync: () => d.run('sync.remove', { confirmed: true }),
     keepSyncing: () => d.post(() => void (d.state.sync.removeAsk = false), 'Keep syncing'),
+    /** [UI-80] Add a device's steps: its UI state, queued after what was pressed before them (ADR 053). */
+    showCode: () => d.post(() => void (d.state.sync.addDevice = 'code'), 'Show the code'),
+    toggleWords: () => d.post(() => {
+      const page = d.state.sync.addDevice;
+      if (page === 'code' || page === 'words') d.state.sync.addDevice = page === 'code' ? 'words' : 'code';
+    }, 'Show the words or the code'),
+    closeAddDevice: () => d.post(() => void (d.state.sync.addDevice = null), 'Close Add a device'),
     /** [UI-77] *Copy* beside the owner id, and its key. */
     copyOwnerId: () => copyNow(d, d.account.accountId, OWNER_ID_COPIED, 'Copy the owner id'),
   };
@@ -127,6 +137,8 @@ function connectionUi(d: SyncDeps) {
       state.sync.paused = paused;
     },
     askRemoveSync: () => void (state.sync.removeAsk = true),
+    /** [UI-80] Opens on the warning: nothing secret shows before *Show the code* (ADR 146). */
+    openAddDevice: () => void (state.sync.addDevice = 'warning'),
     /** The connection closed, then the relay and the pause forgotten; Set up sync… comes back. */
     removeSync: async () => {
       d.account.disconnect();

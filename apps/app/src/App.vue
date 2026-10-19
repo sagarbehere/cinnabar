@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {
-  AppShell, BulkPane, CommandButton, ConfirmDialog, CreatingTasksHelp, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, KEY_OF, keyOfFor, DANGER_OF, PickerDialog, PropertySettings, JoinHint, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, SyncDialog, TaskList, Toast, ViewEditor, ViewHeader, ViewNotice,
+  AddDeviceDialog, AppShell, BulkPane, CommandButton, ConfirmDialog, CreatingTasksHelp, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, KEY_OF, keyOfFor, DANGER_OF, PickerDialog, PropertySettings, JoinHint, QuickFilterBar, SettingsScreen, ShortcutsHelp, Sidebar, SyncDialog, TaskList, Toast, ViewEditor, ViewHeader, ViewNotice,
   bindKeys, browserThemeHost, CALLOUT_OFFSET, createKeyScopes, DOWNLOAD_URL_MS, holdScope, holdWhileShown, isTextField, keepsKeys, KEY_SCOPES, keyString, registryKeys, RUN_COMMAND, startTheme,
 } from '@cinnabar/ui';
 import { BANNER_TEXT, deviceLabel, DRAG_KEYS, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, platformName, REMOVE_SYNC_QUESTION, type Changed, type RowEdit } from '@cinnabar/core';
@@ -439,6 +439,11 @@ async function rename(id: string, edit: Changed<RowEdit>) {
     :choices="[{ value: 'remove', label: REMOVE_SYNC_QUESTION.remove, key: 'R', danger: true }]"
     @choose="store!.sync.actions.removeSync()"
     @cancel="store!.sync.actions.keepSyncing()"
+  />
+  <AddDeviceDialog
+    v-if="store?.state.sync.addDevice && store.sync.deviceCode.value"
+    :page="store.state.sync.addDevice" :text="store.sync.deviceCode.value" :phrase="store.sync.phrase" :relay="store.state.sync.relay ?? ''"
+    @show-code="store!.sync.actions.showCode()" @toggle-words="store!.sync.actions.toggleWords()" @close="store!.sync.actions.closeAddDevice()"
   />
   <SyncDialog
     v-if="store?.state.sync.dialog"

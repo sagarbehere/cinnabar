@@ -19,6 +19,7 @@ beforeEach(async () => {
     joinAccount: (phrase: string, relay: string) => void calls.push(`join ${phrase} ${relay}`),
     openSettings: (section?: string) => void calls.push(`settings ${section}`),
     pauseSync: (paused: boolean) => void calls.push(`pause ${paused}`),
+    openAddDevice: () => void calls.push('add device'),
     askRemoveSync: () => void calls.push('ask remove'),
     removeSync: () => void calls.push('remove'),
   } as Partial<UiActions> as UiActions; // only what these commands call
@@ -70,5 +71,14 @@ describe('pausing and removing sync (ADR 145)', () => {
     expect(calls).toEqual(['ask remove', 'remove']);
     expect(registry.get('sync.remove')?.danger).toBe(true);
     expect(ctx.undo.canUndo).toBe(false);
+  });
+});
+
+describe('adding a device (ADR 146)', () => {
+  it('[UI-80] “Add a device…” only while this device syncs, and opens its dialog', async () => {
+    expect(registry.forPalette(ctx).map((c) => c.id)).not.toContain('sync.addDevice');
+    expect(registry.forPalette({ ...ctx, syncing: true }).map((c) => c.id)).toContain('sync.addDevice');
+    await registry.run('sync.addDevice', { ...ctx, syncing: true }, undefined);
+    expect(calls).toEqual(['add device']);
   });
 });

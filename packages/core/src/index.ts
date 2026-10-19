@@ -22,7 +22,7 @@ export {
   QUICK_FILTER_KEYS,
   ROW_EDITOR_KEYS,
   type ScopedKeymap,
-  SYNC_DIALOG_KEYS, SYNC_SETTINGS_KEYS,
+  SYNC_DIALOG_KEYS, SYNC_SETTINGS_KEYS, ADD_DEVICE_KEYS,
   TEXT_BOX_KEYS,
   TO_FIELDS_KEYS,
   VIEW_EDITOR_KEYS,
@@ -54,7 +54,7 @@ export { maintenance, type MaintenanceReport, repairToast, startAccount } from '
 export { updatedByText } from './updated-by';
 export { DEVICE_STATE_KEYS, deviceLabel, platformName, type PlatformName, renameDevice } from './device';
 export { readRelay, readSyncPaused, relayProblem, setRelay, setSyncPaused } from './relay';
-export { heldTaskCount, joinPlan, joinReplacesText, JOIN_HINT, PHRASE_COPIED, PHRASE_WARNING } from './account';
+export { ADD_DEVICE_WARNING, addDeviceTypeText, heldTaskCount, joinPlan, joinReplacesText, joinText, JOIN_HINT, PHRASE_COPIED, PHRASE_WARNING } from './account';
 export { OWNER_ID_COPIED, OWNER_ID_NOTE, REMOVE_SYNC_QUESTION, SYNC_REMOVED, syncShown, syncTitle, type SyncShown, type SyncTone } from './sync-status';
 export { parseDateInput } from './dates';
 export { displayOutline, type Outline, type OutlineItem } from './display';

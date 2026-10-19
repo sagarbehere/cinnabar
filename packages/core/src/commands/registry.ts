@@ -65,6 +65,8 @@ export interface UiActions {
   openSyncSetup: () => void | Promise<void>;
   /** [UI-23] [SYNC-19] Keep this relay on this device and sync through it. */
   startSync: (relay: string) => void | Promise<void>;
+  /** [UI-80] Open Add a device, on its warning. */
+  openAddDevice: () => void | Promise<void>;
   /** [UI-78] Pause sync on this device (`true`), or resume it. */
   pauseSync: (paused: boolean) => void | Promise<void>;
   /** [UI-79] Ask whether to remove sync from this device. */

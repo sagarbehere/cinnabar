@@ -1,6 +1,6 @@
 // [UI-23] Setting sync up and joining (ADR 139, ADR 140): what joining checks first, and what it says.
 import { describe, expect, it } from 'vitest';
-import { heldTaskCount, joinPlan, joinReplacesText, normalizePhrase } from './account';
+import { heldTaskCount, joinPlan, joinReplacesText, joinText, normalizePhrase, readJoinText } from './account';
 import { purgeTask } from './operations/trash';
 import { deleteTaskTx, inTx } from './tasks';
 import { createTestCore } from './testing';
@@ -40,5 +40,24 @@ describe('joining an account', () => {
   it('[UI-23] says how many tasks joining replaces', () => {
     expect(joinReplacesText(1)).toBe('This device holds 1 task. Joining replaces it with that account’s. Export it first to keep a copy.');
     expect(joinReplacesText(12)).toBe('This device holds 12 tasks. Joining replaces them with that account’s. Export them first to keep a copy.');
+  });
+});
+
+describe('the text an Add a device code holds (ADR 146)', () => {
+  it('[UI-80] holds the phrase and the relay in the app’s own form, and reads back as both', () => {
+    const text = joinText(` ${words.toUpperCase()} `, 'wss://sync.example.com/relay');
+    expect(text).toBe(`cinnabar-join:1?relay=wss%3A%2F%2Fsync.example.com%2Frelay&phrase=${words.replaceAll(' ', '+')}`);
+    expect(readJoinText(`  ${text}\n`)).toEqual({ phrase: words, relay: 'wss://sync.example.com/relay' });
+  });
+
+  it('[UI-80] any other text isn’t one: a phrase, a link, another version, or one missing a part', () => {
+    for (const other of [words, 'https://example.com/?relay=x&phrase=y', 'cinnabar-join:2?relay=x&phrase=y', 'cinnabar-join:1?relay=wss%3A%2F%2Fx', 'cinnabar-join:1?phrase=a+b']) {
+      expect(readJoinText(other)).toBeNull();
+    }
+  });
+
+  it('[UI-23] [UI-80] joining takes a code’s text in the phrase field, with its relay in place of the field’s', () => {
+    expect(joinPlan({ phrase: joinText(words, 'wss://sync.example.com'), relay: '', current: 'other words' }, isPhrase)).toEqual({ phrase: words, relay: 'wss://sync.example.com' });
+    expect(() => joinPlan({ phrase: joinText(words, 'ws://sync.example.com'), relay: 'wss://ok.example.com', current: 'x' }, isPhrase)).toThrow('needs wss://');
   });
 });

@@ -286,7 +286,7 @@ export async function createAppStore(o: AppOptions) {
       actions: settings.actions, views: settings.settingsViews, viewActions: settings.viewActions, selectView: settings.selectView, tagActions,
       editableProperties: settings.editableProperties, selectedPropertyKey: settings.selectedPropertyKey, builtinInherited: settings.builtinInherited,
     },
-    sync: { actions: sync.actions, phrase: sync.phrase, accountId: sync.accountId, shown: sync.shown }, // [UI-23] [UI-76] [UI-77]
+    sync: { actions: sync.actions, phrase: sync.phrase, accountId: sync.accountId, shown: sync.shown, deviceCode: sync.deviceCode }, // [UI-23] [UI-76] [UI-77] [UI-80]
     chipOptions, shortcutGroups, keyOf, dangerOf, lingerMs, doubleClickMs: o.timings?.doubleClickMs, dragView,
     startDrag: (id: string, x: number, y: number) => startDrag(drag, id, x, y),
     dragOver: (x: number, y: number, target: DragPoint) => dragOver(drag, x, y, target),

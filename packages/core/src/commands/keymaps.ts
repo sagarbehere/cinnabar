@@ -138,6 +138,13 @@ export const SYNC_DIALOG_KEYS = {
   exportFirst: { title: 'Export first (when joining)', keys: ['Mod+E'] },
 } as const satisfies Keymap;
 
+/** [UI-80] Add a device (ADR 146): on, then done; close; the code or the words. */
+export const ADD_DEVICE_KEYS = {
+  next: { title: 'Show the code · done', keys: [ENTER], match: 'any' },
+  close: { title: 'Close it', keys: [ESCAPE], match: 'any' },
+  words: { title: 'Show the words · the code', keys: ['W'] },
+} as const satisfies Keymap;
+
 /** [UI-77] Settings → Sync while this device syncs; ⌘C copies its text instead while some is selected. */
 export const SYNC_SETTINGS_KEYS = {
   copyOwnerId: { title: 'Settings → Sync: copy the owner id', keys: ['Mod+C'] },
@@ -151,7 +158,7 @@ export const DRAG_KEYS = {
 /** Every declared keymap, by name: the shortcut sheet places each once, and only these can be bound (`ScopedKeymap`; tests check both). */
 export const SCOPED_KEYMAPS = {
   ENTRY_ROW_KEYS, COMPLETION_KEYS, KEEP_TEXT_KEYS, ROW_EDITOR_KEYS, TO_FIELDS_KEYS, FIELD_TINT_KEYS, VIEW_EDITOR_KEYS,
-  CALENDAR_KEYS, CHIP_KEYS, PICKER_KEYS, QUESTION_KEYS, QUICK_FILTER_KEYS, TEXT_BOX_KEYS, DEVICE_NAME_KEYS, SYNC_DIALOG_KEYS, SYNC_SETTINGS_KEYS, DRAG_KEYS,
+  CALENDAR_KEYS, CHIP_KEYS, PICKER_KEYS, QUESTION_KEYS, QUICK_FILTER_KEYS, TEXT_BOX_KEYS, DEVICE_NAME_KEYS, SYNC_DIALOG_KEYS, SYNC_SETTINGS_KEYS, ADD_DEVICE_KEYS, DRAG_KEYS,
 } as const;
 /** A keymap a component may bind: one listed in `SCOPED_KEYMAPS`, so the sheet shows it. */
 export type ScopedKeymap = (typeof SCOPED_KEYMAPS)[keyof typeof SCOPED_KEYMAPS];

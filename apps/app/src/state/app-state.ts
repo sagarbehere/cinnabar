@@ -4,7 +4,7 @@ import type { PropId } from '@cinnabar/filter';
 import type { CompleteAgain, EntryPlace, OutlineItem, SubtasksQuestion, TagUsage, TrashItem, View } from '@cinnabar/core';
 import type { DateField, Filter, Status, TaskRow } from '@cinnabar/filter';
 import type {
-  HelpPageKey, PreviewRow, PropertyUsageInfo, RowOwn, RuleCheck, SettingsSection, SyncPage, ToastState, TypePreview, ViewEditorSession,
+  HelpPageKey, PreviewRow, PropertyUsageInfo, RowOwn, RuleCheck, SettingsSection, SyncPage, AddDevicePage, ToastState, TypePreview, ViewEditorSession,
 } from '@cinnabar/ui/logic';
 import type { SyncStatus } from '@cinnabar/storage/adapter';
 import { reactive, type Raw } from 'vue';
@@ -119,9 +119,9 @@ export function createAppState(o: AppStateStart) {
      * [UI-23] Sync on this device: its relay ([SYNC-19]; null, local-only), whether the account holds any task (the
      * empty list's hint), and the sync dialog while it's open (ADR 139): its page, the tasks joining would replace, an error.
      * [UI-76] The account's sync status as storage last reported it. [UI-78] Whether sync is paused here; [UI-79] the
-     * question before removing sync, while it's open.
+     * question before removing sync, while it's open. [UI-80] Add a device's page, while it's open.
      */
-    sync: { relay: o.relay, paused: o.paused, holdsTasks: true, dialog: null as null | { page: SyncPage; tasks: number; error: string | null }, status: { state: 'none' } as SyncStatus, removeAsk: false },
+    sync: { relay: o.relay, paused: o.paused, holdsTasks: true, dialog: null as null | { page: SyncPage; tasks: number; error: string | null }, status: { state: 'none' } as SyncStatus, removeAsk: false, addDevice: null as AddDevicePage | null },
     drag: null as null | DragState,
   });
 }

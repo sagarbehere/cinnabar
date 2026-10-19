@@ -7,6 +7,8 @@ export type SettingsSection = 'general' | 'views' | 'properties' | 'tags' | 'dat
 
 /** [UI-23] The sync dialog's pages (ADR 139): the two ways, then the relay and the phrase, or the join page. */
 export type SyncPage = 'choose' | 'relay' | 'phrase' | 'join';
+/** [UI-80] Add a device's pages: the warning, then the code or the words (ADR 146). */
+export type AddDevicePage = 'warning' | 'code' | 'words';
 
 /** [UI-60] Help's pages. */
 export type HelpPageKey = 'creating' | 'syntax' | 'keys';

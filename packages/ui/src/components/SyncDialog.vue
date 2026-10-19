@@ -8,7 +8,9 @@ import { computed, nextTick, ref, watch } from 'vue';
 import { useKeyText, withKey } from '../logic/key-hints';
 import { bindKeys, enterRunsDefault, useKeymap } from '../logic/keymap';
 import type { SyncPage } from '../logic/screens';
+import DialogNote from './DialogNote.vue';
 import Icon from './Icon.vue';
+import PhraseWords from './PhraseWords.vue';
 
 const props = defineProps<{
   page: SyncPage;
@@ -116,10 +118,8 @@ watch(() => props.page, async (page) => {
         </template>
 
         <template v-else-if="page === 'phrase'">
-          <ol class="sd-phrase" aria-label="Recovery phrase">
-            <li v-for="(w, i) in words" :key="i"><span class="sd-n">{{ i + 1 }}</span>{{ w }}</li>
-          </ol>
-          <p class="sd-warn" role="note"><Icon name="warning" :size="16" class="sd-warn-glyph" />{{ PHRASE_WARNING }}</p>
+          <PhraseWords :words="words" />
+          <DialogNote tone="warn">{{ PHRASE_WARNING }}</DialogNote>
         </template>
 
         <template v-else>
@@ -127,7 +127,7 @@ watch(() => props.page, async (page) => {
           <textarea id="sd-phrase" ref="phraseField" v-model="typedPhrase" class="sd-field form-control sd-words" placeholder="Its words, separated by spaces" spellcheck="false" autocomplete="off" />
           <label class="sd-label sd-gap" for="sd-join-relay">Relay</label>
           <input id="sd-join-relay" v-model="relay" class="sd-field form-control" placeholder="wss://sync.example.com" spellcheck="false" autocomplete="off" />
-          <p v-if="replaces" class="sd-info" role="note"><Icon name="info" :size="16" class="sd-info-glyph" />{{ joinReplacesText(tasks) }}</p>
+          <DialogNote v-if="replaces" tone="info">{{ joinReplacesText(tasks) }}</DialogNote>
         </template>
 
         <p v-if="error" class="sd-error" role="alert">{{ error }}</p>
@@ -168,8 +168,7 @@ watch(() => props.page, async (page) => {
   font-weight: 600;
 }
 
-.sd-step,
-.sd-n {
+.sd-step {
   font-size: var(--text-hint);
   color: var(--mute);
 }
@@ -195,8 +194,7 @@ watch(() => props.page, async (page) => {
   background: var(--row-sel);
 }
 
-.sd-glyph,
-.sd-info-glyph {
+.sd-glyph {
   flex: none;
   color: var(--acc);
 }
@@ -247,51 +245,6 @@ watch(() => props.page, async (page) => {
   font-size: var(--text-note);
   color: var(--mute);
   line-height: 1.45;
-}
-
-.sd-phrase {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 4px 10px;
-  margin: 0;
-  padding: 12px;
-  list-style: none;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  background: var(--bg);
-  font-family: var(--font-mono);
-  font-size: var(--text-note);
-}
-
-.sd-n {
-  display: inline-block;
-  width: 18px;
-  margin-right: 6px;
-  text-align: right;
-}
-
-.sd-warn,
-.sd-info {
-  display: flex;
-  gap: 10px;
-  margin: 12px 0 0;
-  padding: 10px 12px;
-  border-radius: var(--radius-control);
-  font-size: var(--text-note);
-  line-height: 1.45;
-}
-
-.sd-warn {
-  background: color-mix(in srgb, var(--red) 9%, var(--pane));
-}
-
-.sd-warn-glyph {
-  flex: none;
-  color: var(--red);
-}
-
-.sd-info {
-  background: var(--acc-soft);
 }
 
 .sd-error {

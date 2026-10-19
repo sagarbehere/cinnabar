@@ -60,6 +60,7 @@ const ui: UiActions = {
   startSync: (relay) => void uiCalls.push(`sync ${relay}`),
   joinAccount: (phrase, relay) => void uiCalls.push(`join ${phrase} ${relay}`),
   pauseSync: (paused) => void uiCalls.push(`pause ${paused}`),
+  openAddDevice: () => void uiCalls.push('add device'),
   askRemoveSync: () => void uiCalls.push('ask remove'),
   removeSync: () => void uiCalls.push('remove'),
 };
@@ -542,7 +543,7 @@ describe('task commands', () => {
 
   it('[CMD-32] commands say where they act: on their own screen, elsewhere, or on the list (ADR 064)', () => {
     const on = (screen: string | undefined) => registry.all().filter((c) => c.screen === screen).map((c) => c.id).sort();
-    expect(on('stays')).toEqual(['detail.close', 'edit.redo', 'edit.undo', 'help.filterSyntax', 'help.open', 'help.shortcuts', 'palette.open', 'selection.down', 'selection.up', 'settings.setTheme', 'sync.join', 'sync.pause', 'sync.remove', 'sync.resume', 'sync.start', 'trash.empty', 'trash.open', 'trash.purge', 'trash.restore']);
+    expect(on('stays')).toEqual(['detail.close', 'edit.redo', 'edit.undo', 'help.filterSyntax', 'help.open', 'help.shortcuts', 'palette.open', 'selection.down', 'selection.up', 'settings.setTheme', 'sync.addDevice', 'sync.join', 'sync.pause', 'sync.remove', 'sync.resume', 'sync.start', 'trash.empty', 'trash.open', 'trash.purge', 'trash.restore']);
     expect(on('goes')).toEqual(['settings.open', 'settings.renameDevice', 'sync.setUp', 'sync.status', ...Array.from({ length: 9 }, (_, i) => `view.jump.${i + 1}`)]);
   });
 

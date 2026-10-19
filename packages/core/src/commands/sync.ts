@@ -11,6 +11,8 @@ export function addSyncCommands(add: Add): void {
   // [UI-78] Each offered only when it applies; Settings → Sync's switch runs one of them.
   add(onlyWhen((ctx) => ctx.syncing === true && !ctx.syncPaused, stays(uiCommand('sync.pause', 'Pause sync', undefined, (ctx) => ui(ctx).pauseSync(true)))));
   add(onlyWhen((ctx) => ctx.syncing === true && ctx.syncPaused === true, stays(uiCommand('sync.resume', 'Resume sync', undefined, (ctx) => ui(ctx).pauseSync(false)))));
+  // [UI-80] The dialog with the code (ADR 146): only while this device syncs, as it holds the relay the code names.
+  add(onlyWhen((ctx) => ctx.syncing === true, stays(uiCommand('sync.addDevice', 'Add a device…', undefined, (ctx) => ui(ctx).openAddDevice()))));
   add({
     id: 'sync.remove',
     title: 'Remove sync from this device…',

@@ -229,10 +229,16 @@ function onTheme(e: Event) {
             <span class="value"><code class="relay">{{ accountId }}</code><button type="button" class="button" :title="copyTitle" @click="emit('copy-owner-id')">Copy</button></span>
           </div>
           <p class="note">{{ OWNER_ID_NOTE }}</p>
-          <SettingsBox title="Remove sync from this device">
-            <p>Forgets the relay. This device keeps its data; to sync again, set up sync.</p>
-            <template #action><CommandButton command="sync.remove" label="Remove sync from this device…" class="button">Remove sync…</CommandButton></template>
-          </SettingsBox>
+          <div class="boxes">
+            <SettingsBox title="Add a device">
+              <p>Shows a code your other device scans to join this account.</p>
+              <template #action><CommandButton command="sync.addDevice" label="Add a device…" class="button">Add a device…</CommandButton></template>
+            </SettingsBox>
+            <SettingsBox title="Remove sync from this device">
+              <p>Forgets the relay. This device keeps its data; to sync again, set up sync.</p>
+              <template #action><CommandButton command="sync.remove" label="Remove sync from this device…" class="button">Remove sync…</CommandButton></template>
+            </SettingsBox>
+          </div>
         </template>
         <template v-else>
           <div class="row">
@@ -323,6 +329,12 @@ function onTheme(e: Event) {
 
 .file {
   display: none;
+}
+
+.boxes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .value {

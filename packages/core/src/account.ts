@@ -1,5 +1,5 @@
 // [UI-23] Setting sync up and joining an account (ADR 139, ADR 140): the words the dialog shows, a typed phrase
-// in the form Evolu reads, and how many tasks this device holds. Whether words are a phrase is Evolu's (storage).
+// in the form Evolu reads, and how many tasks this device holds. [UI-80] The text an *Add a device* code holds (ADR 146). Whether words are a phrase is Evolu's (storage).
 import { APP_DISPLAY_NAME } from './app-info';
 import { type CoreContext, CoreError } from './context';
 import { taskIs } from './lifecycle';
@@ -22,12 +22,31 @@ const SAME_ACCOUNT = 'This device already uses that account.';
 /** [UI-23] A typed phrase as kept: lower case, one space between words, whatever was typed around them. */
 export const normalizePhrase = (text: string): string => text.trim().toLowerCase().split(/\s+/).join(' ');
 
+/** [UI-80] ADR 146: what an *Add a device* code holds, before its query. */
+const JOIN_TEXT = 'cinnabar-join:1?';
+
+/** [UI-80] The text an *Add a device* code holds: this account's phrase and this device's relay (ADR 146 decision 3). */
+export const joinText = (phrase: string, relay: string): string =>
+  `${JOIN_TEXT}${new URLSearchParams({ relay, phrase: normalizePhrase(phrase) }).toString()}`;
+
+/** [UI-80] The phrase and relay an *Add a device* code's text holds, or null for any other text. */
+export function readJoinText(text: string): { phrase: string; relay: string } | null {
+  const trimmed = text.trim();
+  if (!trimmed.startsWith(JOIN_TEXT)) return null;
+  const query = new URLSearchParams(trimmed.slice(JOIN_TEXT.length));
+  const phrase = query.get('phrase');
+  const relay = query.get('relay');
+  return phrase && relay ? { phrase, relay } : null;
+}
+
 /**
  * [UI-23] What joining opens, or why it can't (a `CoreError` with the reason): the typed phrase in its kept form,
  * which `isPhrase` (Evolu's check, in storage) accepts and which isn't this device's own account (`current`),
- * and a relay `relayProblem` accepts. Checked before anything is opened or kept.
+ * and a relay `relayProblem` accepts. Checked before anything is opened or kept. [UI-80] An *Add a device* code's
+ * text in the phrase field brings its own relay, in place of the relay field's.
  */
-export function joinPlan(o: { phrase: string; relay: string; current: string }, isPhrase: (phrase: string) => boolean): { phrase: string; relay: string } {
+export function joinPlan(typed: { phrase: string; relay: string; current: string }, isPhrase: (phrase: string) => boolean): { phrase: string; relay: string } {
+  const o = { ...typed, ...readJoinText(typed.phrase) };
   const phrase = normalizePhrase(o.phrase);
   if (!isPhrase(phrase)) throw new CoreError(NOT_A_PHRASE);
   if (phrase === normalizePhrase(o.current)) throw new CoreError(SAME_ACCOUNT);
@@ -45,3 +64,9 @@ export async function heldTaskCount(ctx: CoreContext): Promise<number> {
 /** [UI-23] What the join page says on a device that holds tasks. */
 export const joinReplacesText = (tasks: number): string =>
   `This device holds ${plural(tasks, 'task', 'tasks')}. Joining replaces ${pluralForm(tasks, 'it', 'them')} with that account’s. Export ${pluralForm(tasks, 'it', 'them')} first to keep a copy.`;
+
+/** [UI-80] *Add a device*'s first page (ADR 146 decision 1). */
+export const ADD_DEVICE_WARNING = 'The code holds this account’s recovery phrase: anyone who scans it can read and change all your data. Show it only to your own device, where no one else can see the screen.';
+
+/** [UI-80] Under the code: the other way, with this device's relay. */
+export const addDeviceTypeText = (relay: string): string => `Or type the recovery phrase on the other device, with the relay ${relay}.`;

@@ -147,3 +147,24 @@ describe('pausing and removing sync (ADR 145)', () => {
     expect(store.state.sync.dialog?.page).toBe('choose');
   });
 });
+
+describe('adding a device (ADR 146)', () => {
+  it('[UI-80] opens on the warning; Show the code, W swaps to the words and back, Done closes; the code holds the phrase and relay', async () => {
+    const { store } = await dialogStore({ relay: 'wss://sync.example.com' });
+    const page = () => store.state.sync.addDevice;
+    await store.run('sync.addDevice');
+    expect(page()).toBe('warning');
+    const a = store.sync.actions;
+    for (const [act, expected] of [[a.showCode, 'code'], [a.toggleWords, 'words'], [a.toggleWords, 'code'], [a.closeAddDevice, null]] as const) {
+      act();
+      await store.idle();
+      expect(page()).toBe(expected);
+    }
+    expect(store.sync.deviceCode.value).toBe('cinnabar-join:1?relay=wss%3A%2F%2Fsync.example.com&phrase=test+words');
+  });
+
+  it('[UI-80] no code while this device doesn’t sync', async () => {
+    const { store } = await dialogStore();
+    expect(store.sync.deviceCode.value).toBeNull();
+  });
+});
