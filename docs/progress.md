@@ -22,7 +22,7 @@ _Last updated: 2026-10-19, end of the forty-first session._
 
 ## Next: Phase 4's rest, in a fresh session
 
-1. **B-26 and B-25:** one Evolu protocol across the running relay and apps (an upgrade procedure, and `deploy:web` warning on a mismatch); a stable signature for Mac debug builds, so the Keychain stops asking after each rebuild.
+1. **B-25:** a stable signature for Mac debug builds, so the Keychain stops asking after each rebuild.
 2. **Phase 4's exit:** conflict, reparent-race and chaos tests, 10+ minutes idle ([SYNC-12]) with B-24's budget beside it; CI back on; the periodic architecture review (due at the exit).
 - Deleting from the relay is deferred (ADR 152, proposed; B-27): before a release to everyone.
 - Ask Evolu to keep close codes (ADR 142 decision 2): only with the owner's yes before filing.
@@ -44,7 +44,7 @@ _Last updated: 2026-10-19, end of the forty-first session._
 - **The owner's relay** admits the owner's account (owner id `m8uGUnw70HublRzygQ7dhw`, 2026-10-19). Others (family, friends): each their own account; add their owner ids to `CINNABAR_RELAY_OWNERS` (`ssh -t … "sudo sed -i 's/^CINNABAR_RELAY_OWNERS=.*/&,<id>/' /etc/cinnabar-relay/env && sudo systemctl restart cinnabar-relay"`).
 - **The web app:** deployed by the owner from the Mac (`docs/process.md`, the web app section; `infra/web/README.md`).
 - **Standing decisions:** npm, TypeScript 7; no Xcode or Docker Desktop; the iPhone as a PWA; AGPL for the app, MIT for `packages/filter`; leave `~/experiments/finzytrack` alone; say task / subtask / parent / branch, never "project".
-- **Upgrading Evolu:** read its changelog from the current version; the relay's `@evolu/nodejs` moves with the app's `@evolu/common` (`infra/relay/README.md`).
+- **Upgrading Evolu:** `infra/relay/README.md`'s procedure (ADR 153); `deploy:web --relay` warns on a protocol mismatch.
 
 ## Things to watch in daily use
 

@@ -21,6 +21,15 @@ ssh -t <you>@<server> 'sudo bash ~/cinnabar-relay/install.sh'  # the one root st
 
 The relay must speak the same Evolu protocol as the app: `package.json` here pins the app's `@evolu/common` and the `@evolu/nodejs` whose range takes it, and a test holds the two together. An Evolu upgrade of the app changes them in the same commit (`npm install --package-lock-only` here).
 
+## Upgrading Evolu
+
+The relay, the web app and the desktop app are deployed separately, so for a while they may run different Evolu versions (ADR 153). Each Evolu message starts with its protocol version and nothing negotiates it: a client whose protocol differs from the relay's stops syncing through it ("Update needed") and keeps its edits until both match; nothing is lost.
+1. Read Evolu's changelog from the version in `package.json` here. Look for a change of the protocol (`protocolVersion`).
+2. Upgrade the app's `@evolu/common` and the relay's packages in one commit (above).
+3. **No protocol change:** update the relay and the apps in any order.
+4. **A protocol change:** update the relay first, then the web app and every desktop app at once; devices sync again as each one updates.
+5. `curl -s https://sync.<your domain>/version` answers the protocol and the `@evolu/common` the relay runs (its log's first line says it too); `npm run deploy:web -- --project <name> --relay wss://sync.<your domain>` compares them with the build's before deploying and warns when the protocols differ.
+
 ## Admit an owner
 
 Add your owner id (shown by the app when sync is turned on) to `CINNABAR_RELAY_OWNERS` in `/etc/cinnabar-relay/env`, comma-separated for several, then `sudo systemctl restart cinnabar-relay`. A client connects to `wss://<host>?ownerId=<id>`; an owner not listed gets 401. Settings that don't read stop the service with their reason (`journalctl -u cinnabar-relay`).
@@ -42,7 +51,7 @@ The relay listens only for connections from the server itself. Every local accou
 - `systemctl status cinnabar-relay` is active; its log's first line counts the admitted owners.
 - Through the public address, refusals arrive as sent: a WebSocket to `wss://sync.<your domain>?ownerId=x` gets 400 and one with an owner id not listed gets 401, every time (B-15: a 5xx means the relay answered a refusal incompletely, or is down).
 - From another machine, `nc -vz -w 5 <server> 4000` gets no connection.
-- On the server, `curl -s 127.0.0.1:4000/health` answers `{"status":"ok"}` while the relay's database answers (also from outside, through the public address). Any other plain HTTP request gets no answer.
+- On the server, `curl -s 127.0.0.1:4000/health` answers `{"status":"ok"}` while the relay's database answers (also from outside, through the public address), and `curl -s 127.0.0.1:4000/version` its Evolu protocol and version (`{"protocol":1,"evolu":"8.23.2"}`). Any other plain HTTP request gets 426.
 - On the server, a WebSocket to `ws://127.0.0.1:4000?ownerId=x` is answered 400:
   `cd ~/cinnabar-relay/app && timeout 8 ../node/bin/node -e 'const {WebSocket}=require("ws"); new WebSocket("ws://127.0.0.1:4000?ownerId=x").on("unexpected-response",(q,r)=>{console.log(r.statusCode);process.exit(0)})'`
 - `systemd-analyze security cinnabar-relay` rates the sandbox (1.1, "OK", on Ubuntu 24.04).

@@ -24,8 +24,9 @@ npx wrangler@4.147.0 pages project create <project> --production-branch main
 ```
 Each deploy, from `main`, with HEAD committed and pushed (the script refuses anything else; the upload becomes the production deployment):
 ```sh
-npm run deploy:web -- --project <project>
+npm run deploy:web -- --project <project> --relay wss://<your relay>
 ```
+With `--relay`, it first asks the relay which Evolu protocol it speaks (`/version`) and warns if the build speaks another: such a web app wouldn't sync with it until both match (ADR 153, `infra/relay/README.md`).
 Then, once, in Cloudflare's dashboard: *Workers & Pages* → the project → *Custom domains* → add `app.<your domain>`. On a domain in the same account, Cloudflare adds its DNS record.
 
 Pages also serves each deployment at `<project>.pages.dev` and at an address per deployment. Each is an origin of its own, with its own empty data; nothing links to them (ADR 147 decision 8).

@@ -154,6 +154,8 @@
 | [150](150-the-version-line.md) | Settings → General shows the build's version: its commit date and short hash | accepted |
 | [151](151-flags-for-several-tasks.md) | Inbox and Someday for several tasks; "As parent" says what the parent gives; flags in the palette and the menu | accepted |
 | [152](152-deleting-from-the-relay.md) | Deleting an account's data from the relay: how, and when | proposed (deferred) |
+| [153](153-one-evolu-protocol-across-the-running-copies.md) | One Evolu protocol across the running relay and apps | accepted |
+| [154](154-a-stable-signature-for-mac-debug-builds.md) | A stable signature for the Mac app's debug builds | accepted |
 
 ## Rules
 

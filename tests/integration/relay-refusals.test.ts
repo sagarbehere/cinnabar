@@ -1,10 +1,13 @@
 import { createAppOwner, createOwnerSecret, createRandomBytes } from '@evolu/common';
+import { protocolVersion } from '@evolu/common/local-first';
+import { readFileSync } from 'node:fs';
 import http, { createServer, type Server } from 'node:http';
 import { syncBuiltinESMExports } from 'node:module';
 import { connect, type AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
 import { gateEveryServer, gateUpgrades, type GateOptions } from '../../infra/relay/refusals';
 import { relaySettings, upgradeCheck } from '../../infra/relay/settings';
+import { evoluVersion, type EvoluVersion } from '../../infra/relay/version';
 
 // [SYNC-20] B-15: the relay's refusals as a proxy reads them: whole responses, then a graceful end, before Evolu's handler.
 
@@ -13,9 +16,10 @@ let server: Server | undefined;
 afterEach(() => new Promise<void>((done) => (server ? server.close(() => done()) : done())));
 
 /** The gate's options as relay.ts gives them, its log and `ungated` recorded. */
+const VERSION: EvoluVersion = { protocol: 1, evolu: '8.23.2' };
 const options = (check: GateOptions['check'], more: Partial<GateOptions> = {}) => {
   const logged: string[] = [];
-  const o: GateOptions = { check, log: (message, error) => void logged.push(`${message}: ${(error as Error).message}`), ungated: () => void logged.push('ungated'), ...more };
+  const o: GateOptions = { check, version: VERSION, log: (message, error) => void logged.push(`${message}: ${(error as Error).message}`), ungated: () => void logged.push('ungated'), ...more };
   return { o, logged };
 };
 
@@ -28,6 +32,11 @@ async function relayLike(admitted: string, more: Partial<GateOptions> = {}) {
   server.addListener('upgrade', (request, socket) => {
     reached.push(request.url ?? '');
     socket.end('HTTP/1.1 101 Switching Protocols\r\n\r\n');
+  });
+  // Evolu's own plain-request handler: `/health`, and 426 for everything else.
+  server.on('request', (request, response) => {
+    reached.push(`${request.method} ${request.url}`);
+    response.writeHead(426).end();
   });
   await new Promise<void>((done) => server?.listen(0, '127.0.0.1', () => done()));
   const port = (server.address() as AddressInfo).port;
@@ -124,5 +133,25 @@ describe('the relay’s refusals (B-15)', () => {
     gateUpgrades(server, o);
     await new Promise<void>((done) => server?.listen(0, '127.0.0.1', () => done()));
     expect(logged).toEqual(['ungated']);
+  });
+
+  it('[SYNC-23] GET and HEAD /version answer the relay’s Evolu protocol and version, never cached; anything else reaches Evolu’s handler', async () => {
+    const t = await relayLike(ownerId());
+    const origin = `http://127.0.0.1:${t.port}`;
+    const got = await fetch(`${origin}/version`);
+    expect([got.status, got.headers.get('content-type'), got.headers.get('cache-control')]).toEqual([200, 'application/json', 'no-store']);
+    expect(await got.json()).toEqual(VERSION);
+    const head = await fetch(`${origin}/version?x=1`, { method: 'HEAD' });
+    expect([head.status, await head.text()]).toEqual([200, '']);
+    expect((await fetch(`${origin}/version`, { method: 'POST' })).status).toBe(426);
+    expect((await fetch(`${origin}/health`)).status).toBe(426); // the stand-in for Evolu's handler
+    expect(t.reached).toEqual(['POST /version', 'GET /health']);
+  });
+
+  it('[SYNC-23] the relay’s version is the protocol of the @evolu/common it runs and the version its package.json pins', () => {
+    const pinned = (JSON.parse(readFileSync('infra/relay/package.json', 'utf8')) as { dependencies: Record<string, string> }).dependencies['@evolu/common'];
+    expect(evoluVersion(JSON.parse(readFileSync('infra/relay/package.json', 'utf8')) as { dependencies: Record<string, string> })).toEqual({ protocol: protocolVersion, evolu: pinned });
+    expect(Number.isInteger(protocolVersion) && protocolVersion >= 1).toBe(true);
+    expect(() => evoluVersion({ dependencies: {} })).toThrow(/no @evolu\/common/);
   });
 });

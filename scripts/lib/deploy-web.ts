@@ -1,7 +1,10 @@
 /**
  * [SYNC-14] The web app's deploy to Cloudflare Pages (ADR 147 decision 1): what must hold before it, and the upload.
  * What is live is always a reviewed, pushed commit of `main`: nothing uncommitted, and a HEAD its upstream has.
+ * [SYNC-23] And whether the build speaks the relay's Evolu protocol (ADR 153).
  */
+import { VERSION_PATH } from '../../infra/relay/refusals';
+import type { EvoluVersion } from '../../infra/relay/version';
 
 /** Wrangler, pinned exactly and run by `npx`: not a dependency of the repo (it brings a large runtime of its own). */
 export const WRANGLER = 'wrangler@4.147.0';
@@ -34,4 +37,40 @@ export function projectArg(argv: readonly string[]): string | null {
 /** Wrangler's arguments: a production deployment of branch `main`, named by the commit. */
 export function wranglerArgs(o: { project: string; dir: string; commit: string; message: string }): string[] {
   return ['--yes', WRANGLER, 'pages', 'deploy', o.dir, '--project-name', o.project, '--branch', 'main', '--commit-hash', o.commit, '--commit-message', o.message, '--commit-dirty=false'];
+}
+
+/** Where a relay's version is read, from `--relay <address>` (its `wss://` or `https://` form); null when none is named. */
+export function relayVersionUrl(argv: readonly string[]): URL | null {
+  const i = argv.indexOf('--relay');
+  if (i < 0) return null;
+  const address = argv[i + 1];
+  if (!address || address.startsWith('-')) throw new Error('Name the relay: --relay wss://<host>');
+  const url = new URL(address);
+  const http = { 'wss:': 'https:', 'https:': 'https:', 'ws:': 'http:', 'http:': 'http:' }[url.protocol];
+  if (!http) throw new Error(`--relay: not a relay's address: ${address}`);
+  return new URL(VERSION_PATH, `${http}//${url.host}`);
+}
+
+/** The version a relay answered, or null when the answer isn't one (an older relay, another server). */
+export function readEvoluVersion(body: unknown): EvoluVersion | null {
+  if (typeof body !== 'object' || body === null) return null;
+  const { protocol, evolu } = body as Record<string, unknown>;
+  return Number.isInteger(protocol) && typeof evolu === 'string' ? { protocol: protocol as number, evolu } : null;
+}
+
+export type RelayAnswer = { version: EvoluVersion } | { problem: string } | null;
+
+/** What the deploy says about the relay: a warning when the build speaks another protocol (the deploy goes on, ADR 153). */
+export function relayCheck(build: EvoluVersion, relay: RelayAnswer): { level: 'ok' | 'note' | 'warning'; text: string } {
+  if (relay === null) return { level: 'note', text: 'Not checked against a relay: name it with --relay wss://<host> (ADR 153).' };
+  if ('problem' in relay) return { level: 'note', text: `Not checked against the relay: ${relay.problem}` };
+  const { version } = relay;
+  if (version.protocol !== build.protocol) {
+    return {
+      level: 'warning',
+      text: `The relay speaks Evolu protocol ${version.protocol} (@evolu/common ${version.evolu}); this build speaks ${build.protocol} (@evolu/common ${build.evolu}). The web app won't sync with it until both match: update the relay too (infra/relay/README.md, Upgrading Evolu).`,
+    };
+  }
+  if (version.evolu !== build.evolu) return { level: 'note', text: `The relay runs @evolu/common ${version.evolu}, this build ${build.evolu}: the same protocol (${build.protocol}), so they sync.` };
+  return { level: 'ok', text: `The relay speaks this build's Evolu protocol (${build.protocol}, @evolu/common ${build.evolu}).` };
 }

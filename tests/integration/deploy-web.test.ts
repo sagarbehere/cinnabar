@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { deployProblem, projectArg, WRANGLER, wranglerArgs } from '../../scripts/lib/deploy-web';
+import { deployProblem, projectArg, readEvoluVersion, relayCheck, relayVersionUrl, WRANGLER, wranglerArgs } from '../../scripts/lib/deploy-web';
 
 describe('the web app’s deploy (ADR 147 decision 1)', () => {
   it('[SYNC-14] deploys only a committed, pushed HEAD', () => {
@@ -27,5 +27,31 @@ describe('the web app’s deploy (ADR 147 decision 1)', () => {
       expect(named.length, doc).toBeGreaterThan(0);
       expect(new Set(named), doc).toEqual(new Set([WRANGLER]));
     }
+  });
+
+  it('[SYNC-23] the relay named by --relay is asked at /version, from its wss:// or https:// address', () => {
+    expect(relayVersionUrl(['--project', 'web-app'])).toBeNull();
+    expect(relayVersionUrl(['--relay', 'wss://sync.example.org'])?.href).toBe('https://sync.example.org/version');
+    expect(relayVersionUrl(['--relay', 'https://sync.example.org/'])?.href).toBe('https://sync.example.org/version');
+    expect(relayVersionUrl(['--relay', 'ws://localhost:4000?ownerId=x'])?.href).toBe('http://localhost:4000/version');
+    expect(() => relayVersionUrl(['--relay'])).toThrow(/Name the relay/);
+    expect(() => relayVersionUrl(['--relay', '--project'])).toThrow(/Name the relay/);
+    expect(() => relayVersionUrl(['--relay', 'ftp://sync.example.org'])).toThrow(/not a relay/);
+  });
+
+  it('[SYNC-23] only a version is read as one', () => {
+    expect(readEvoluVersion({ protocol: 1, evolu: '8.23.2' })).toEqual({ protocol: 1, evolu: '8.23.2' });
+    for (const body of [null, 'ok', { status: 'ok' }, { protocol: '1', evolu: '8.23.2' }, { protocol: 1.5, evolu: '8' }, { protocol: 1 }]) expect(readEvoluVersion(body)).toBeNull();
+  });
+
+  it('[SYNC-23] a relay on another protocol is a warning; another Evolu version on the same protocol a note; no relay, not checked', () => {
+    const build = { protocol: 1, evolu: '8.23.2' };
+    expect(relayCheck(build, { version: build }).level).toBe('ok');
+    const other = relayCheck(build, { version: { protocol: 2, evolu: '9.0.0' } });
+    expect(other.level).toBe('warning');
+    expect(other.text).toMatch(/protocol 2 .*this build speaks 1.*won't sync/);
+    expect(relayCheck(build, { version: { protocol: 1, evolu: '8.24.0' } })).toMatchObject({ level: 'note', text: expect.stringMatching(/same protocol \(1\), so they sync/) });
+    expect(relayCheck(build, { problem: 'refused' })).toEqual({ level: 'note', text: 'Not checked against the relay: refused' });
+    expect(relayCheck(build, null).text).toMatch(/Not checked against a relay: name it with --relay/);
   });
 });
