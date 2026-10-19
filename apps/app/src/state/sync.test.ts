@@ -182,8 +182,7 @@ describe('adding a device (ADR 146)', () => {
 
     await store.run('sync.remove');
     a.keepSyncing(); // Esc, then R
-    void a.removeSync();
-    await store.idle();
+    await a.removeSync(); // queued after it, so it runs once Keep syncing has
     expect([store.state.sync.relay, account.calls]).toEqual(['wss://sync.example.com', []]);
   });
 
@@ -195,16 +194,14 @@ describe('adding a device (ADR 146)', () => {
     a.checkRelay('wss://sync.example.com');
     await store.idle();
     a.back(); // Esc on the phrase page, then Enter, both still waiting
-    void a.start('wss://sync.example.com');
-    await store.idle();
+    await a.start('wss://sync.example.com'); // queued after Back, so it runs on the page Back left
     expect([store.state.sync.dialog?.page, store.state.sync.relay, await readRelay(localState)]).toEqual(['relay', null, undefined]);
 
     a.back();
     a.choose('join');
     await store.idle();
     a.back(); // Esc on the join page, then Enter
-    void a.join('some words', 'wss://sync.example.com');
-    await store.idle();
+    await a.join('some words', 'wss://sync.example.com');
     expect([store.state.sync.dialog?.page, account.calls]).toEqual(['choose', []]);
   });
 });
