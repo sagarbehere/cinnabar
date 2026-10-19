@@ -11,7 +11,7 @@ A single command registry drives shortcuts, the ⌘K palette, menus and context 
 
 Every user action is a `Command { id, title, keys?, when(ctx), run(ctx, args) }` in `packages/core/src/commands`.
 
-- **[CMD-01]** Every user action is registered as a command. The palette, menus, context menus and keyboard shortcuts are all built from the registry.
+- **[CMD-01]** Every user action is registered as a command. The palette, menus, context menus and keyboard shortcuts are all built from the registry. A copy to the clipboard is the one exception (ADR 144): a key its screen or dialog declares, listed in Help, and its button, each starting the copy while the key or click is handled, since a browser refuses a later one.
 - **[CMD-02]** No UI element calls a mutation directly; it dispatches a command. (manual: enforced by lint/dependency rules; review any new UI mutation path)
 - **[CMD-03]** A command is only offered and runnable when its `when(ctx)` returns true.
 - **[CMD-04]** Command ids are unique; registering a duplicate id fails.

@@ -145,6 +145,7 @@
 | [141](141-the-qr-code-library.md) | The QR code for adding a device: uqr | accepted |
 | [142](142-a-refused-relay-reads-as-unreachable.md) | A refused account and an unreachable relay are one status, for now | accepted; amended by 143 |
 | [143](143-how-the-sync-status-shows.md) | How the sync status shows: quiet when well, one status for every lost connection | accepted |
+| [144](144-copying-is-a-key-not-a-command.md) | Copying to the clipboard is a declared key and a button, not a palette command | accepted |
 
 ## Rules
 

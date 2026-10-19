@@ -49,12 +49,15 @@ describe('the sync status as storage reads it (ADR 143)', () => {
     expect(failed({ type: 'SyncFailed', at: at(2000) })).toEqual({ state: 'failed', problem: 'other', detail: 'SyncFailed', syncedAt: 1500 });
   });
 
-  it('[UI-76] a change skipped while the rest syncs is `skipped`, not a failure; a failure on any relay still wins', () => {
+  it('[UI-76] a change skipped while the rest syncs is `skipped`, not a failure; a failure on any relay, or every connection lost, outweighs it', () => {
     // As Evolu's own example: a change not made with this account's key, which the relay offers again every round.
     const undecryptable = { type: 'DecryptWithXChaCha20Poly1305Error', error: createUnknownError(new Error('invalid tag')), at: at(3000) } as const;
     const settled: SyncRoute = { type: 'Settled', transportId: backup, skippedError: undecryptable, completeAt: at(2500), lastSentAt: at(2900), lastReceivedAt: at(3000) };
     expect(statusOf(stateOf([open, open], [complete(primary, 2000), settled]))).toEqual({ state: 'skipped', detail: 'DecryptWithXChaCha20Poly1305Error', syncedAt: 2500 });
     const quota = { type: 'ProtocolQuotaError', ownerId: testAppOwner.id, at: at(1000) } as const;
     expect(statusOf(stateOf([open, open], [{ ...pending(primary), failure: quota }, settled]))).toMatchObject({ state: 'failed', problem: 'quota' });
+    // [UI-76] A lost connection outweighs the skip, which stays while it lasts.
+    expect(statusOf(stateOf([lost(4000), lost(5000)], [pending(primary, 2000), settled]))).toEqual({ state: 'lost', since: 5000, syncedAt: 2500 });
+    expect(statusOf(stateOf([lost(4000), open], [pending(primary, 2000), settled]))).toMatchObject({ state: 'skipped' });
   });
 });

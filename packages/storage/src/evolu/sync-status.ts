@@ -14,6 +14,12 @@ const PROBLEMS: Partial<Record<SyncRouteError['type'], SyncProblem>> = {
 const latest = (times: readonly (number | null)[]): number | null =>
   times.reduce<number | null>((max, t) => (t !== null && (max === null || t > max) ? t : max), null);
 
+/** Every connection is lost: since the last of them went. */
+function lostSince(relays: ReturnType<typeof syncStateToRelaySyncStates>, syncedAt: number | null): SyncStatus {
+  const lost = relays.flatMap(({ transport: { connection } }) => (connection.type === 'Disconnected' ? [connection.disconnectedAt] : []));
+  return { state: 'lost', since: Math.max(...lost), syncedAt };
+}
+
 /**
  * [UI-76] This owner's status in the database `name`, from a snapshot of Evolu's sync state (null before the first):
  * Evolu's own reading (`syncStateToOwnerSyncStatus`), with when a relay last finished syncing it, when every
@@ -30,14 +36,16 @@ export function readSyncStatus(...[state, name, ownerId]: Parameters<typeof sync
       return { state: 'syncing', syncedAt };
     case 'Synced':
       return { state: 'synced', syncedAt };
-    case 'Offline': {
-      // Evolu reads `Offline` only when every relay's connection is `Disconnected`, so each has a time.
-      const lost = relays.flatMap(({ transport: { connection } }) => (connection.type === 'Disconnected' ? [connection.disconnectedAt] : []));
-      return { state: 'lost', since: Math.max(...lost), syncedAt };
+    case 'Offline':
+      return lostSince(relays, syncedAt);
+    case 'Error': {
+      // Evolu's error is the newest failure, or with none, the newest change skipped while the rest syncs. A skip
+      // stays while a connection is lost (it recurs every round), so then the lost connection is what's true.
+      if (relays.some(({ route }) => route.type === 'Pending' && route.failure !== null)) {
+        return { state: 'failed', problem: PROBLEMS[status.error.type] ?? 'other', detail: status.error.type, syncedAt };
+      }
+      if (relays.every(({ transport }) => transport.connection.type === 'Disconnected')) return lostSince(relays, syncedAt);
+      return { state: 'skipped', detail: status.error.type, syncedAt };
     }
-    case 'Error':
-      // Evolu's error is the newest failure, or with none, the newest change skipped while the rest syncs.
-      if (!relays.some(({ route }) => route.type === 'Pending' && route.failure !== null)) return { state: 'skipped', detail: status.error.type, syncedAt };
-      return { state: 'failed', problem: PROBLEMS[status.error.type] ?? 'other', detail: status.error.type, syncedAt };
   }
 }
