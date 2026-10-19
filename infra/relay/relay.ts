@@ -25,7 +25,7 @@ gateEveryServer({
   version,
   log: (message, error) => deps.console.debug(message, error),
   ungated: () => {
-    deps.console.error('cinnabar-relay: the upgrade gate reached no listener; @evolu/nodejs changed how it serves (refusals.ts)');
+    deps.console.error('cinnabar-relay: the gate reached no upgrade or no request listener; @evolu/nodejs changed how it serves (refusals.ts)');
     process.exit(1);
   },
 });

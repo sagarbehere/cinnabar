@@ -60,6 +60,22 @@ export function readEvoluVersion(body: unknown): EvoluVersion | null {
 
 export type RelayAnswer = { version: EvoluVersion } | { problem: string } | null;
 
+/**
+ * What the relay's answer at `url` says: its version, or why it isn't one (another status, a page that isn't JSON, such
+ * as a login page in front of the relay), which the deploy reports as not checked and goes on (ADR 153 decision 2).
+ */
+export function relayAnswer(url: URL, status: number, body: string): RelayAnswer {
+  if (status < 200 || status > 299) return { problem: `${url.href} answered ${status} (a relay from before ADR 153?)` };
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(body);
+  } catch (e) {
+    return { problem: `${url.href} answered something other than JSON: ${(e as Error).message}` };
+  }
+  const version = readEvoluVersion(parsed);
+  return version ? { version } : { problem: `${url.href} answered something other than a version` };
+}
+
 /** What the deploy says about the relay: a warning when the build speaks another protocol (the deploy goes on, ADR 153). */
 export function relayCheck(build: EvoluVersion, relay: RelayAnswer): { level: 'ok' | 'note' | 'warning'; text: string } {
   if (relay === null) return { level: 'note', text: 'Not checked against a relay: name it with --relay wss://<host> (ADR 153).' };

@@ -154,4 +154,13 @@ describe('the relay’s refusals (B-15)', () => {
     expect(Number.isInteger(protocolVersion) && protocolVersion >= 1).toBe(true);
     expect(() => evoluVersion({ dependencies: {} })).toThrow(/no @evolu\/common/);
   });
+
+  it('[SYNC-23] a server that starts listening with no request listener gated says so: /version would get Evolu’s 426', async () => {
+    server = createServer();
+    const { o, logged } = options(() => 401);
+    gateUpgrades(server, o);
+    server.on('upgrade', () => undefined);
+    await new Promise<void>((done) => server?.listen(0, '127.0.0.1', () => done()));
+    expect(logged).toEqual(['ungated']);
+  });
 });

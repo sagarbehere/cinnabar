@@ -8,7 +8,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { evoluVersion } from '../infra/relay/version';
-import { deployProblem, projectArg, readEvoluVersion, relayCheck, relayVersionUrl, wranglerArgs, type RelayAnswer } from './lib/deploy-web';
+import { deployProblem, projectArg, relayAnswer, relayCheck, relayVersionUrl, wranglerArgs, type RelayAnswer } from './lib/deploy-web';
 import { git } from './lib/git';
 
 const project = projectArg(process.argv.slice(2));
@@ -28,10 +28,7 @@ async function askRelay(url: URL): Promise<RelayAnswer> {
     (e: unknown) => ({ problem: `${url.href}: ${e instanceof Error ? e.message : String(e)}` }),
   );
   if ('problem' in reached) return reached;
-  const { response } = reached;
-  if (!response.ok) return { problem: `${url.href} answered ${response.status} (a relay from before ADR 153?)` };
-  const version = readEvoluVersion(JSON.parse(await response.text()) as unknown);
-  return version ? { version } : { problem: `${url.href} answered something other than a version` };
+  return relayAnswer(url, reached.response.status, await reached.response.text());
 }
 
 const versionUrl = relayVersionUrl(process.argv.slice(2));

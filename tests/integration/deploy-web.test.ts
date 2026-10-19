@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { deployProblem, projectArg, readEvoluVersion, relayCheck, relayVersionUrl, WRANGLER, wranglerArgs } from '../../scripts/lib/deploy-web';
+import { deployProblem, projectArg, readEvoluVersion, relayAnswer, relayCheck, relayVersionUrl, WRANGLER, wranglerArgs } from '../../scripts/lib/deploy-web';
 
 describe('the web app’s deploy (ADR 147 decision 1)', () => {
   it('[SYNC-14] deploys only a committed, pushed HEAD', () => {
@@ -53,5 +53,13 @@ describe('the web app’s deploy (ADR 147 decision 1)', () => {
     expect(relayCheck(build, { version: { protocol: 1, evolu: '8.24.0' } })).toMatchObject({ level: 'note', text: expect.stringMatching(/same protocol \(1\), so they sync/) });
     expect(relayCheck(build, { problem: 'refused' })).toEqual({ level: 'note', text: 'Not checked against the relay: refused' });
     expect(relayCheck(build, null).text).toMatch(/Not checked against a relay: name it with --relay/);
+  });
+
+  it('[SYNC-23] an answer that isn’t a version (another status, a login page, other JSON) is reported as not checked, never stops the deploy', () => {
+    const url = new URL('https://sync.example.org/version');
+    expect(relayAnswer(url, 200, '{"protocol":1,"evolu":"8.23.2"}')).toEqual({ version: { protocol: 1, evolu: '8.23.2' } });
+    expect(relayAnswer(url, 426, '')).toEqual({ problem: 'https://sync.example.org/version answered 426 (a relay from before ADR 153?)' });
+    expect(relayAnswer(url, 200, '<!doctype html><title>Sign in</title>')).toMatchObject({ problem: expect.stringMatching(/other than JSON/) });
+    expect(relayAnswer(url, 200, '{"status":"ok"}')).toEqual({ problem: 'https://sync.example.org/version answered something other than a version' });
   });
 });

@@ -24,7 +24,10 @@ export interface GateOptions {
   version: EvoluVersion;
   /** A refused socket's error (the client or the proxy reset it): logged, as Evolu logs its own sockets' errors. */
   log: (message: string, error: unknown) => void;
-  /** A server began listening with no upgrade listener gated: the relay's internals changed, and refusals would be Evolu's again. */
+  /**
+   * A server began listening with no upgrade or no request listener gated: the relay's internals changed, and refusals
+   * would be Evolu's again, or `/version` would get its 426.
+   */
   ungated: () => void;
   refusedSocketMs?: number;
 }
@@ -57,21 +60,22 @@ function answerVersion(request: IncomingMessage, response: ServerResponse, versi
 /**
  * Puts the check in front of every `upgrade` listener `server` is given from now on, by `on`, `addListener` or
  * `prependListener`, and the version in front of every `request` listener; once it listens, it says whether an upgrade
- * listener was gated (`ungated` otherwise).
+ * listener and a request listener were gated (`ungated` otherwise).
  */
 export function gateUpgrades(server: http.Server, o: GateOptions): void {
-  let gated = 0;
+  const gated = { upgrade: 0, request: 0 };
   const wrap = (method: 'on' | 'addListener' | 'prependListener') => {
     const original = server[method].bind(server) as Listen; // one signature for every event: the methods' overloads are by name
     server[method] = ((event, listener) => {
       if (event === 'request') {
+        gated.request += 1;
         const evolu = listener as unknown as RequestListener;
         return original('request', (request: IncomingMessage, response: ServerResponse) => {
           if (!answerVersion(request, response, o.version)) evolu(request, response);
         });
       }
       if (event !== 'upgrade') return original(event, listener);
-      gated += 1;
+      gated.upgrade += 1;
       const evolu = listener as unknown as UpgradeListener;
       return original('upgrade', (request: IncomingMessage, socket: Duplex, head: Buffer) => {
         const refused = o.check(request.url);
@@ -84,7 +88,7 @@ export function gateUpgrades(server: http.Server, o: GateOptions): void {
   wrap('addListener');
   wrap('prependListener');
   server.once('listening', () => {
-    if (gated === 0) o.ungated();
+    if (gated.upgrade === 0 || gated.request === 0) o.ungated();
   });
 }
 
