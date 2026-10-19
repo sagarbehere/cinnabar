@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". Rewrite it at the end of a session that changed the state; keep it under its budget (6 KB, `docs:check`). History is in `git log` and `docs/archive/progress-2026-10.md`.
 
-_Last updated: 2026-10-19, end of the forty-first session._
+_Last updated: 2026-10-19, end of the forty-second session._
 
 ## Where we are
 
@@ -12,23 +12,23 @@ _Last updated: 2026-10-19, end of the forty-first session._
 | **4 — sync on: the Mac app and the browser** | **In progress.** The web app is live at `https://app.cinnabar.app`; the owner's Mac app and a browser sync through `wss://sync.cinnabar.app` (checked by hand, 2026-10-19). |
 | 5 — the iPhone · 6 — the Hermes agent · 7 — recurrence and notifications | Not started. |
 
-**Done in the forty-first session** (all pushed; details in `git log`):
-- **ADR 147** (the web app): one policy for every build (`scripts/lib/csp.ts`, `_headers`, [SYNC-22]); a precaching service worker, offline launch ([UI-39]); the icon (a tick in a circle, `npm run gen` then `npm run icons`); the update banner ([UI-81]), a visible window looking every 15 minutes; `npm run deploy:web -- --project cinnabar` (main, pushed only).
-- **ADR 148** (B-16): the browser asked to keep the data at sync start, after Join, from Settings → Data ([UI-40]). **ADR 149**: Add a device's *Copy*. **ADR 150**: Settings → General's *Version* (date · hash; `CINNABAR_VERSION` names a packaged build).
-- **ADR 151**: Inbox and Someday menus for several tasks ([UI-51]); "As parent (…)" names the parent's value ([UI-44], `tasks_v`'s `__parent`/`__pfrom`); ⌘K "Inbox: …"/"Someday: …" ([CMD-52]); *Mark processed* in the right-click menu.
-- **The full run's e2e uses the built app** (`E2E_BUILT`): 8.3 → 5.7 min, the run 12.4 → 10.1 min, and the Mac's run tests the exact web policy. Full runs every 2–4 units; a deploy waits for one only for worker or policy changes (`docs/process.md`).
-- **B-24 measured**: heap 5.5–11 MB, idle CPU ~0.03%, no leak over 1,200 view switches; the budget comes with Phase 4's exit.
-- Budgets raised (ADR 134): `architecture.md` 28 KB, `process.md` 14 KB. The zone's RUM is off (`docs/process.md`).
+**Done in the forty-second session** (all pushed; details in `git log`):
+- **The favicon** ([UI-39], ADR 147 decision 7 amended): the mark alone, cropped, the dark theme's red in a dark browser; `public/icons/favicon.svg` by `npm run gen`, a 32 px PNG by `npm run icons`. Deployed by the owner.
+- **ADR 152** (proposed, deferred; B-27): deleting from the relay waits until before a release to everyone, perhaps until asked; Evolu's own request is [evoluhq/evolu#656](https://github.com/evoluhq/evolu/issues/656), whose design differs (other devices wipe; the owner id burned).
+- **ADR 153** (B-26, [SYNC-23]): the relay answers `GET /version` (protocol, `@evolu/common`); `deploy:web --relay wss://…` warns on another protocol, notes otherwise; `infra/relay/README.md`'s *Upgrading Evolu*.
+- **ADR 154** (B-25): Mac debug builds signed with a local self-signed certificate ("Cinnabar Local Signing", the login keychain) via `APPLE_SIGNING_IDENTITY`, so the Keychain remembers every build; the recipe in the ADR.
+- Owner checks done: the update banner, the version line, the Keychain prompt.
 
 ## Next: Phase 4's rest, in a fresh session
 
-1. **Phase 4's exit:** conflict, reparent-race and chaos tests, 10+ minutes idle ([SYNC-12]) with B-24's budget beside it; CI back on; the periodic architecture review (due at the exit).
+1. **Phase 4's exit** (`docs/phases.md`): the Mac app and the browser converge under a scripted chaos test (random offline periods, concurrent edits); conflict and reparent-race integration tests (two replicas); 10+ minutes idle ([SYNC-12]) with B-24's budget beside it (the owner's yes first, rule 11); CI back on (fix the E2E tests that assume macOS first); the periodic architecture review (due at the exit); then `phase:exit` and `docs/status.json` → 4.
 - Deleting from the relay is deferred (ADR 152, proposed; B-27): before a release to everyone.
 - Ask Evolu to keep close codes (ADR 142 decision 2): only with the owner's yes before filing.
 
 ## Waiting on the owner
 
-- Nothing.
+- **Update the relay on the VPS** to this repo's `infra/relay/` (`rsync`, `stage.sh`, then `sudo bash ~/cinnabar-relay/install.sh`; `infra/relay/README.md`), so `/version` answers; until then `deploy:web --relay` says "not checked".
+- **Once, on the Mac:** `security set-key-partition-list -S apple-tool:,apple: -s -l "Cinnabar Local Signing" ~/Library/Keychains/login.keychain-db` (asks for the login password), so signing a build stops asking twice. The next build opened asks for the Keychain once more ("Always Allow"), then no more.
 
 ## Also due
 

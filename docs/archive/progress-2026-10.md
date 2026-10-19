@@ -448,3 +448,13 @@ They now live in [guidance-log.md](guidance-log.md) (ADR 046): read it at the st
 - **Pause and Remove sync** ([UI-78], [UI-79], ADR 145): the switch *Sync on this device* (off is paused, kept until resumed); *Remove sync from this device* (the owner's name for ADR 137's "Stop syncing") asks once, forgets the relay, keeps the data.
 - **Add a device** ([UI-80], ADR 146): a warning, then a QR code (`uqr`) holding `cinnabar-join:1?relay=…&phrase=…` until Done or Esc, or the 24 words (W); *Join* takes that text pasted. jsQR decodes it back in a test.
 - Queued answers after Esc no longer act on a dialog that went back or closed (start, join, show the code, remove sync).
+
+## The forty-first session (2026-10-19), from the handoff
+
+**Done in the forty-first session** (all pushed; details in `git log`):
+- **ADR 147** (the web app): one policy for every build (`scripts/lib/csp.ts`, `_headers`, [SYNC-22]); a precaching service worker, offline launch ([UI-39]); the icon (a tick in a circle, `npm run gen` then `npm run icons`); the update banner ([UI-81]), a visible window looking every 15 minutes; `npm run deploy:web -- --project cinnabar` (main, pushed only).
+- **ADR 148** (B-16): the browser asked to keep the data at sync start, after Join, from Settings → Data ([UI-40]). **ADR 149**: Add a device's *Copy*. **ADR 150**: Settings → General's *Version* (date · hash; `CINNABAR_VERSION` names a packaged build).
+- **ADR 151**: Inbox and Someday menus for several tasks ([UI-51]); "As parent (…)" names the parent's value ([UI-44], `tasks_v`'s `__parent`/`__pfrom`); ⌘K "Inbox: …"/"Someday: …" ([CMD-52]); *Mark processed* in the right-click menu.
+- **The full run's e2e uses the built app** (`E2E_BUILT`): 8.3 → 5.7 min, the run 12.4 → 10.1 min, and the Mac's run tests the exact web policy. Full runs every 2–4 units; a deploy waits for one only for worker or policy changes (`docs/process.md`).
+- **B-24 measured**: heap 5.5–11 MB, idle CPU ~0.03%, no leak over 1,200 view switches; the budget comes with Phase 4's exit.
+- Budgets raised (ADR 134): `architecture.md` 28 KB, `process.md` 14 KB. The zone's RUM is off (`docs/process.md`).
