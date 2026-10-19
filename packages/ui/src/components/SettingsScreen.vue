@@ -215,7 +215,7 @@ function onTheme(e: Event) {
           <div class="row">
             <span>{{ KEEP_TITLE }}</span>
             <span class="value">
-              <span :class="keep.button ? 'muted' : 'kept'">{{ keep.state }}</span>
+              <span :class="`keep-${keep.tone}`">{{ keep.state }}</span>
               <CommandButton v-if="keep.button" command="data.protect" :label="keep.button" class="button">{{ keep.button }}</CommandButton>
             </span>
           </div>
@@ -355,11 +355,11 @@ function onTheme(e: Event) {
   gap: 10px;
 }
 
-.kept {
+.keep-ok {
   color: var(--ok);
 }
 
-.muted {
+.keep-mute {
   color: var(--mute);
 }
 

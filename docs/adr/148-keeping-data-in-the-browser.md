@@ -26,8 +26,8 @@ The Mac app keeps its data in the app's own folder, as any app does; nothing del
 ## Where this lives
 
 - Turning Evolu's ask off: `packages/storage/src/evolu/web.ts`.
-- Asking and reading the state: a platform module in `apps/app/src/`; the asks at *Start syncing* and *Join* in `apps/app/src/state/sync.ts`; the state shown in `packages/ui/src/components/SettingsScreen.vue`'s Data section.
-- Words and command: `packages/core/src/` (a `storage-words.ts` beside `problems.ts`, the command in `packages/core/src/commands/`).
+- Asking and reading the state: `apps/app/src/keep-data.ts` (the browser's half); `apps/app/src/state/keeping.ts` (the state, and every ask, outside the queue), which *Start syncing* calls (`apps/app/src/state/sync.ts`); the join's note written in the joined account by `apps/app/src/storage.ts`; the state shown in `packages/ui/src/components/SettingsScreen.vue`'s Data section.
+- Words, tone and the note: `packages/core/src/keeping.ts`; the command in `packages/core/src/commands/data.ts`. (This section corrected 2026-10-19, review F1 of b51eefe: it had named a `storage-words.ts` and put the asks in `sync.ts`.)
 - Spec: [UI-40] rewritten; [UI-73] unchanged.
 
 ## Sync impact

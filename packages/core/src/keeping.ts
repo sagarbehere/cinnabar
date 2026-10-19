@@ -12,17 +12,20 @@ export const KEEP_TITLE = 'Keep your data in this browser';
 /** [UI-40] The state's words, the button (none once protected) and the notes under it. */
 export interface KeepWords {
   state: string;
+  /** How the state is drawn: `ok` once the data is kept, `mute` while it isn't (words carry it; colour is never the only cue). */
+  tone: 'ok' | 'mute';
   button: string | null;
   notes: string[];
 }
 
 export function keepWords(state: KeepState, syncing: boolean): KeepWords {
   if (state === 'protected') {
-    return { state: 'Protected', button: null, notes: ['Your tasks are saved in this browser, on this computer, and the browser won’t delete them to make room. They stay until you clear them yourself.'] };
+    return { state: 'Protected', tone: 'ok', button: null, notes: ['Your tasks are saved in this browser, on this computer, and the browser won’t delete them to make room. They stay until you clear them yourself.'] };
   }
   if (state === 'refused') {
     return {
       state: 'The browser said no',
+      tone: 'mute',
       button: 'Ask again',
       notes: [
         'Your tasks are saved in this browser, on this computer, but the browser may still delete them if the computer runs very low on disk space.',
@@ -33,6 +36,7 @@ export function keepWords(state: KeepState, syncing: boolean): KeepWords {
   }
   return {
     state: 'Not yet protected',
+    tone: 'mute',
     button: 'Protect it',
     notes: [
       `Your tasks are saved in this browser, on this computer. Browsers can delete what websites save when the computer runs very low on disk space. Protecting it asks the browser never to delete ${APP_DISPLAY_NAME}’s data for that reason; it then stays until you clear it yourself.`,

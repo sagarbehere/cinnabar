@@ -20,7 +20,7 @@ describe('the words of each state', () => {
 
   it('[UI-40] protected: no button', () => {
     expect(keepWords('protected', true)).toEqual({
-      state: 'Protected', button: null,
+      state: 'Protected', tone: 'ok', button: null,
       notes: ['Your tasks are saved in this browser, on this computer, and the browser won’t delete them to make room. They stay until you clear them yourself.'],
     });
   });

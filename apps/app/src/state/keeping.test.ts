@@ -16,6 +16,13 @@ describe('keeping the data in a browser (ADR 148)', () => {
     await store.run('data.protect');
     expect(store.state.toast?.message).toBe('Couldn’t finish “Protect data in this browser”.'); // not offered, so it doesn't run
     expect(await localState.get('askToKeepData')).toBeNull();
+
+    await store.run('sync.setUp');
+    store.sync.actions.choose('sync');
+    store.sync.actions.checkRelay('wss://sync.example.com');
+    await store.sync.actions.start('wss://sync.example.com');
+    await store.idle();
+    expect([store.state.sync.relay, store.state.keep, store.settings.keep.value]).toEqual(['wss://sync.example.com', null, null]); // synced, and nothing to ask
   });
 
   it('[UI-40] Settings → Data reads the state when it opens; Protect data in this browser asks, and the answer shows', async () => {
@@ -81,5 +88,8 @@ describe('the browser’s answers', () => {
     expect(await unknown.read()).toBe('refused'); // this launch's ask said no
     expect(await browserKeeping(storage, undefined).read()).toBe('unprotected');
     expect(await browserKeeping({ ...storage, persisted: async () => true }, undefined).read()).toBe('protected');
+    // Only that refusal means "doesn't know it": any other failure is reported, never read as an answer.
+    const failing = browserKeeping(storage, { query: () => Promise.reject(new Error('the browser broke')) });
+    await expect(failing.read()).rejects.toThrow('the browser broke');
   });
 });

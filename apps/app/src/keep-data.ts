@@ -25,7 +25,10 @@ export function browserKeeping(storage: BrowserStorage, permissions: BrowserPerm
     if (!permissions) return false;
     const answer = await permissions.query({ name: 'persistent-storage' }).then(
       (status) => status.state,
-      () => 'unknown', // arch-exception(catch-to-fallback): a browser that doesn't know the permission says nothing about it ([UI-40])
+      (error: unknown) => {
+        if (error instanceof TypeError) return 'unknown'; // arch-exception(catch-to-fallback): a browser that doesn't know the permission says nothing about it ([UI-40])
+        throw error;
+      },
     );
     return answer === 'denied';
   };
