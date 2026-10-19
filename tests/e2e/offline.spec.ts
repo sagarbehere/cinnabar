@@ -47,6 +47,10 @@ test('[UI-39] the web build installs as an app and launches offline after the fi
   expect([manifest.name, manifest.short_name, manifest.display]).toEqual([APP_DISPLAY_NAME, APP_DISPLAY_NAME, 'standalone']);
   expect(manifest.icons.map((i) => i.sizes)).toEqual(['192x192', '512x512']);
   await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveCount(1);
+  await expect(page.locator('link[rel="icon"]')).toHaveCount(2); // the favicon, an SVG and its PNG, both served
+  for (const href of await page.locator('link[rel="icon"]').evaluateAll((links) => links.map((l) => l.getAttribute('href')))) {
+    expect((await page.request.get(`${ORIGIN}${href}`)).ok(), `${href}`).toBe(true);
+  }
   await expect(page.locator('meta[name="theme-color"]')).toHaveCount(2);
 
   // [UI-82] The build names itself: its commit's date and short hash (ADR 150).

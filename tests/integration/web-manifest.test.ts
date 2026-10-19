@@ -2,8 +2,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
 import { readThemes, token } from '../../packages/ui/src/logic/tokens';
-import { macIcon, squareIcon } from '../../scripts/lib/app-icon';
-import { APPLE_TOUCH_ICON, headTags, WEB_ICONS, WEB_ICON_SIZES, webManifest } from '../../scripts/lib/web-manifest';
+import { favicon, macIcon, squareIcon } from '../../scripts/lib/app-icon';
+import { APPLE_TOUCH_ICON, FAVICON, headTags, WEB_ICONS, WEB_ICON_SIZES, webManifest } from '../../scripts/lib/web-manifest';
 
 const tokens = readFileSync('packages/ui/tokens.css', 'utf8');
 const { light, dark } = readThemes(tokens);
@@ -25,6 +25,22 @@ describe('the web app’s manifest (ADR 147 decision 7)', () => {
     const named = [...WEB_ICONS.map((i) => i.src), APPLE_TOUCH_ICON];
     expect(named.map((src) => Number(/(\d+)x\1\.png$/.exec(src)?.[1])).sort((a, b) => a - b)).toEqual([...WEB_ICON_SIZES]);
     for (const src of named) expect(existsSync(`apps/app/public/${src}`), src).toBe(true);
+  });
+
+  it('[UI-39] the page names a favicon, an SVG and its 32-pixel PNG, both kept', () => {
+    const tags = headTags(tokens);
+    expect(tags).toContain(`<link rel="icon" href="/${FAVICON.svg}" type="image/svg+xml" />`);
+    expect(tags).toContain(`<link rel="icon" href="/${FAVICON.png}" sizes="32x32" type="image/png" />`);
+    for (const src of [FAVICON.svg, FAVICON.png]) expect(existsSync(`apps/app/public/${src}`), src).toBe(true);
+  });
+
+  it('[UI-39] the favicon is the mark alone, cropped to the circle, in the light theme’s red or the dark theme’s', () => {
+    const svg = favicon(tokens);
+    expect(svg).not.toContain('<rect');
+    expect(svg).toContain('viewBox="226 226 572 572"');
+    expect(svg).toContain(`stroke="${light.red}"`);
+    expect(svg).toContain(`@media (prefers-color-scheme: dark) { * { stroke: ${dark.red}; } }`);
+    expect([...svg.matchAll(/#[0-9a-f]{3,8}\b/gi)].map((m) => m[0]).every((c) => c === light.red || c === dark.red)).toBe(true);
   });
 
   it('[UI-39] a token tokens.css doesn’t declare is refused, never written as undefined', () => {

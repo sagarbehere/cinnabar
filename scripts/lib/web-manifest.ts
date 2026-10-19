@@ -13,6 +13,8 @@ export const WEB_ICONS = [
 export const APPLE_TOUCH_ICON = 'icons/180x180.png';
 /** The sizes `npm run icons` makes: the manifest's and the Apple touch icon's. */
 export const WEB_ICON_SIZES = [180, 192, 512] as const;
+/** The browser tab's icon: the SVG `npm run gen` writes, and the PNG `npm run icons` makes from it for browsers without SVG favicons. */
+export const FAVICON = { svg: 'icons/favicon.svg', pngSize: 32, png: 'icons/32x32.png' } as const;
 
 export function webManifest(tokensCss: string) {
   const { light } = readThemes(tokensCss);
@@ -29,12 +31,14 @@ export function webManifest(tokensCss: string) {
   };
 }
 
-/** The page's theme colour per colour scheme (the browser's bar and the iPhone's status bar), and its Apple touch icon. */
+/** The page's theme colour per colour scheme (the browser's bar and the iPhone's status bar), its favicon and its Apple touch icon. */
 export function headTags(tokensCss: string): string {
   const { light, dark } = readThemes(tokensCss);
   return [
     `<meta name="theme-color" media="(prefers-color-scheme: light)" content="${token(light, 'bg')}" />`,
     `<meta name="theme-color" media="(prefers-color-scheme: dark)" content="${token(dark, 'bg')}" />`,
+    `<link rel="icon" href="/${FAVICON.png}" sizes="${FAVICON.pngSize}x${FAVICON.pngSize}" type="image/png" />`,
+    `<link rel="icon" href="/${FAVICON.svg}" type="image/svg+xml" />`,
     `<link rel="apple-touch-icon" href="/${APPLE_TOUCH_ICON}" />`,
   ].join('\n    ');
 }

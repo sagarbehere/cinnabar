@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- The web app's browser tab shows Cinnabar's icon, the tick in a circle in cinnabar red (a lighter red when the browser is dark).
 - With several tasks selected, the pane has Inbox and Someday menus (Yes, No, As parent; "Mixed" while they differ), so a whole selection leaves the Inbox or goes to Someday in one step (ADR 151). ⌘K has "Inbox: yes / no / as parent" and "Someday: yes / no / as parent" for the selection, and the right-click menu has "Mark processed" (E).
 - Settings → General shows the version: the date and short hash of the code the app was built from, "· modified" after a build with uncommitted changes (ADR 150).
 - Add a device has *Copy* (⌘C) on its code and words pages (ADR 149): it copies the code's text, which *Join* on the other device takes pasted, relay included, so a browser on the same computer joins with one paste. Selecting the shown words (here and in set-up) now copies only the words, not their numbers.
