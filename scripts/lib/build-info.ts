@@ -1,13 +1,20 @@
-// [UI-82] The facts of a build, read from git when it is built (ADR 150); `apps/app/vite.config.ts` hands them to the app.
+// [UI-82] The facts of a build, read when it is built (ADR 150); `apps/app/vite.config.ts` hands them to the app.
 import type { BuildFacts } from '../../packages/core/src/app-info';
 import { git } from './git';
 
-/** The checked-out commit's date and short hash, and whether anything is uncommitted. */
-export function buildFacts(cwd?: string): BuildFacts {
-  const o = cwd ? { cwd } : {};
+/**
+ * `CINNABAR_VERSION`, when set, names the build (a packager's release); else the checked-out commit's date and short
+ * hash, and whether anything is uncommitted; else, outside a git checkout (an archive), none. A build never fails for want of git.
+ */
+export function buildFacts(o: { env?: NodeJS.ProcessEnv; cwd?: string } = {}): BuildFacts {
+  const name = (o.env ?? process.env).CINNABAR_VERSION?.trim();
+  if (name) return { kind: 'named', name };
+  const at = o.cwd ? { cwd: o.cwd } : {};
+  if (git(['rev-parse', '--is-inside-work-tree'], { ...at, allowFail: true }) !== 'true') return { kind: 'unknown' };
   return {
-    date: git(['log', '-1', '--format=%cs'], o),
-    hash: git(['rev-parse', '--short', 'HEAD'], o),
-    modified: git(['status', '--porcelain'], o) !== '',
+    kind: 'commit',
+    date: git(['log', '-1', '--format=%cs'], at),
+    hash: git(['rev-parse', '--short', 'HEAD'], at),
+    modified: git(['status', '--porcelain'], at) !== '',
   };
 }

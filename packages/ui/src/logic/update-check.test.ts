@@ -43,4 +43,14 @@ describe('looking for a new version (ADR 147 decision 5)', () => {
     w.advance(10 * UPDATE_CHECK_MS);
     expect(w.state.looks).toHaveLength(1); // stopped
   });
+
+  it('[UI-81] a look when shown again starts the 15 minutes again: the next comes 15 minutes after it, not later', () => {
+    const w = watching();
+    w.state.shown = false;
+    w.advance(UPDATE_CHECK_MS + 60_000); // hidden through the first tick
+    w.state.shown = true;
+    w.watch.whenShown(); // shown again at 16 minutes: it looks
+    w.advance(UPDATE_CHECK_MS);
+    expect(w.state.looks).toEqual([UPDATE_CHECK_MS + 60_000, 2 * UPDATE_CHECK_MS + 60_000]);
+  });
 });

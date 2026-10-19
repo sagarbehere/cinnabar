@@ -440,3 +440,11 @@ They now live in [guidance-log.md](guidance-log.md) (ADR 046): read it at the st
   - `?linger=1500`: shorter countdowns for tests;
   - `?dblclick=100`: a shorter wait for a second click, for tests (`devTimings`, `apps/app/src/dev.ts`).
 - **Every ADR (000–109) is accepted and built, except 043 (exports), proposed and deferred** (see "Deferred"), 035 (times of day), scheduled for Phase 4. ADR 031's migration is replaced by 032. ADR 019 is partly superseded by 020 and amended by 021, 025, 036 and 037; 020 and 024 by 037; 021 and 025 by 036; 001 by 016; 027's last point is superseded by 029; ADR 023 supersedes OQ-02. **ADRs link both ways** (rule in `docs/adr/README.md`, since 2026-09-30): a new ADR names what it amends in its header, and the older one's status line links back, in the same commit. **Open questions:** OQ-18 (a small local AI model for typed input) is deferred until after Phase 4; all others are resolved (OQ-21: (a), 2026-10-14).
+
+## The fortieth session (2026-10-19), from the handoff
+
+**Done in the fortieth session** (all pushed; details in `git log`): Settings → Sync, in three units, each chosen from options rendered in the app's tokens.
+- **The status** ([UI-76], [UI-77], ADR 143): a quiet dot in the sidebar's footer, short words only when something needs attention ("Can’t reach relay", "Relay full", "Sync paused"…), its full words its tooltip and name; offline, unreachable and refused are one status, shown after 5 s; it opens Settings → Sync (Status, Relay, Owner id with Copy). Storage reads Evolu's `syncState` into its own `SyncStatus` (`packages/storage/src/evolu/sync-status.ts`); core words it (`packages/core/src/sync-status.ts`). Copying is a declared key and a button, not a palette command (ADR 144, [CMD-01]).
+- **Pause and Remove sync** ([UI-78], [UI-79], ADR 145): the switch *Sync on this device* (off is paused, kept until resumed); *Remove sync from this device* (the owner's name for ADR 137's "Stop syncing") asks once, forgets the relay, keeps the data.
+- **Add a device** ([UI-80], ADR 146): a warning, then a QR code (`uqr`) holding `cinnabar-join:1?relay=…&phrase=…` until Done or Esc, or the 24 words (W); *Join* takes that text pasted. jsQR decodes it back in a test.
+- Queued answers after Esc no longer act on a dialog that went back or closed (start, join, show the code, remove sync).

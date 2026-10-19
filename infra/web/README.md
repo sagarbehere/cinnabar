@@ -4,7 +4,7 @@ The web app is the same build as the desktop app's, served as static files over 
 
 ## What the build holds
 
-`npm run build -w @cinnabar/app` writes `apps/app/dist`:
+`npm run build -w @cinnabar/app` writes `apps/app/dist`. Settings → General shows its version: the commit's date and hash in a git checkout, or `CINNABAR_VERSION` when set at build time (a packager's release name), else "unknown build" ([UI-82]).
 
 | File | What it is |
 |---|---|
