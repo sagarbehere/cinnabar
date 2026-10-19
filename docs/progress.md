@@ -27,7 +27,7 @@ _Last updated: 2026-10-19, end of the forty-second session._
 
 ## Waiting on the owner
 
-- **Once, on the Mac:** `security set-key-partition-list -S apple-tool:,apple: -s -l "Cinnabar Local Signing" ~/Library/Keychains/login.keychain-db` (asks for the login password), so signing a build stops asking twice. The next build opened asks for the Keychain once more ("Always Allow"), then no more.
+- Nothing. (The next Mac build opened asks for the Keychain once more, "Always Allow", then no more: ADR 154.)
 
 ## Also due
 
