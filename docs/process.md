@@ -6,7 +6,7 @@ This file is the process as it is today (ADR 134 decision 6). It supersedes the 
 
 - **Start:** `git pull`; read `CLAUDE.md`, `docs/progress.md`, `docs/architecture.md`, `docs/lessons.md`; then the spec files and ADRs for the task. `npm run test:report` shows the tests' health.
 - **End:** a full run has passed on the session's last commit that changed more than `docs/`; everything is pushed; `docs/progress.md` says where things stand (under its budget: rewrite it, don't append).
-- **Two machines**, the Mac (`~/experiments/cinnabar`; the macOS app and the visual snapshots) and the VPS (`~/cinnabar`; `E2E_WORKERS=2`, `E2E_SLOW_MACHINE=1`), both on `main`. Pull first, push at the end of each unit.
+- **Two machines**, the Mac (`~/experiments/cinnabar`; the macOS app, signed with `APPLE_SIGNING_IDENTITY='Cinnabar Local Signing'` so the Keychain stops asking after each build, ADR 154; the visual snapshots) and the VPS (`~/cinnabar`; `E2E_WORKERS=2`, `E2E_SLOW_MACHINE=1`), both on `main`. Pull first, push at the end of each unit.
 
 ## A unit of work
 
